@@ -17,14 +17,12 @@ import time
 from components.inputs.output_contract import atomic_json, write_table
 from components.model.headless_stage_runs import LTHA_RESULT
 from components.nbc105.clause_05_dynamic_characteristics import drift_limit_ratio
-from components.nbc105.reinforcement_design import latest_design
+from components.nbc105.reinforcement_design import WALL_SCREEN, latest_design, nbc_failure
 
 FOLDER = Path("09_SOFTWARE_DIAGNOSTICS") / "CODE_CHECK"
 MASS_PERCENT, SPECTRUM_PAIRS, WALL_RATIO = 90., 3, 4.
 FIELDS = ("group", "item", "clause", "value", "limit", "result", "note")
 PASS, FAIL, NOT_RUN, REVIEW = "PASS", "FAIL", "NOT RUN", "REVIEW"
-WALL_SCREEN = "SHEAR_STRESS_ABOVE_WALL_LIMIT"
-SIDE_REFERENCES = {"", "IS_16700_8_5_8_SHEAR", WALL_SCREEN}    # older designs keep these in the reason
 
 
 def _json(path):
@@ -97,7 +95,7 @@ def design_rows(root, sha):
             members = data.get(group, [])
             if group in ("walls", "coupling_beams") and members and "is_shear_use" in members[0]:
                 label = group.replace("_", " ")
-                other = [m for m in members if set(m["reason"].split(";")) - SIDE_REFERENCES]
+                other = [m for m in members if nbc_failure(m)]
                 rows.append(_row("Design", label, clause[group], f"{len(other)} of {len(members)} not satisfied", "0", not other,
                                  "See the section table for individual reasons. Joint detailing remains open."))
                 over = sum(m["is_shear_use"] > 1 for m in members)

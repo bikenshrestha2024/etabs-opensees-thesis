@@ -32,6 +32,7 @@ SCOPE = "CALCULATED_FROM_NBC105_COMBINATIONS_NOT_PROJECT_DRAWINGS"
 FY = 500.                                 # user-confirmed Fe500, as in lintel_beam_hinge
 COVER = dict(BEAM=25., COLUMN=40.)        # clear cover to the hoop, from the section templates
 HOOP_ALLOWANCE = 16.                      # hoop size assumed when the bar position is set
+IS_SHEAR, WALL_SCREEN = "IS_16700_8_5_8_SHEAR", "SHEAR_STRESS_ABOVE_WALL_LIMIT"   # comparisons, never a failure
 DIAGONAL_DEG = 33.                        # as in lintel_beam_hinge
 BRACE_FY, BRACE_GAMMA, BRACE_ALPHA = 345., 1.1, .21   # IS 800:2007 §7.1.2.1, curve a for hot-finished hollow sections
 SIGNS3 = np.array([(a, b, c) for a in (1, -1) for b in (1, -1) for c in (1, -1)], dtype=float)
@@ -437,6 +438,15 @@ def design_braces(payload, actions, place):
 
 # --- walls -------------------------------------------------------------------------------------------------------
 
+def nbc_failure(member):
+    """True when a wall or coupling beam fails an NBC 105 Annex A rule.
+
+    Designs saved before 24 December 2026 keep the side references in the reason, so they are left out here.
+    [REF docs/source/components/nbc105/reinforcement_design.py.md]
+    """
+    return bool(set(member["reason"].split(";")) - {"", IS_SHEAR, WALL_SCREEN})
+
+
 def core_limits(*, fck, width, depth, force, axial_min=None):
     """NBC detailing flags and the IS side reference, in mm, kN and MPa. Compression positive, None for a beam.
 
@@ -468,7 +478,7 @@ def core_limits(*, fck, width, depth, force, axial_min=None):
                 is_min_width_at_fixed_V_mm=1000 * force / (d * limit),
                 is_min_effective_depth_mm=1000 * force / (width * limit),
                 core_review="VERIFY_EFFECTIVE_DEPTH_ANCHORAGE_AND_SUPPORT" if beam else "VERIFY_COMPLETE_AXIAL_ENVELOPE",
-                core_flags=";".join(reasons), reference_flags="IS_16700_8_5_8_SHEAR" if stress > limit else "")
+                core_flags=";".join(reasons), reference_flags=IS_SHEAR if stress > limit else "")
 
 
 def end_zone_hoops(zone, thickness, bar, fck):
@@ -612,7 +622,7 @@ def design_coupling_beams(actions):
         case, face = np.unravel_index(forces.argmax(), forces.shape)
         core = core_limits(fck=fck, width=t * 1000, depth=depth * 1000, force=float(forces.max()))
         # §5.5 asks for diagonal steel and sets no maximum stress. The wall limit of §5.2(3) is a comparison only.
-        core["reference_flags"] = ";".join(v for v in (core["reference_flags"], "SHEAR_STRESS_ABOVE_WALL_LIMIT" if stress > limit else "") if v)
+        core["reference_flags"] = ";".join(v for v in (core["reference_flags"], WALL_SCREEN if stress > limit else "") if v)
         out.append(dict(
             **core, shear_case=actions.names[case], shear_face=("LEFT", "RIGHT")[face],
             beam=row["member"], z_m=float(row["z_low_m"]), span_m=span, depth_m=depth, thickness_m=t, fck_MPa=fck,

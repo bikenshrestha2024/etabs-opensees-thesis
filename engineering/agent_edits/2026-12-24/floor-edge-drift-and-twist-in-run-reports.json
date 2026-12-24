@@ -1,0 +1,32 @@
+{
+  "task": "Improve the recorder output of the nonlinear runs so that the reports give the wanted results.",
+  "editor": "Claude Code",
+  "model": "claude-opus-5-6",
+  "utc": "2026-12-24T07:02:10Z",
+  "branch": "main",
+  "base_sha": "f3b4c022",
+  "edited_paths": [
+    "LITERATURE/NLTHA_LITERATURE_USE_MAP.csv",
+    "LITERATURE/NLTHA_LITERATURE_USE_MAP.md",
+    "components/nbc105/case_check.py",
+    "components/nbc105/reinforcement_design.py",
+    "components/nonlinear_time_history/designed_reinforcement.py",
+    "components/nonlinear_time_history/report_figures.py",
+    "components/nonlinear_time_history/report_tables.py",
+    "components/nonlinear_time_history/result_book.py",
+    "docs/source/components/nonlinear_time_history/report_figures.py.md",
+    "docs/source/components/nonlinear_time_history/report_tables.py.md",
+    "docs/source/components/nonlinear_time_history/result_book.py.md",
+    "docs/source/tests/test_run_report.py.md",
+    "engineering/agent_edits/2026-12-24/floor-edge-drift-and-twist-in-run-reports.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md",
+    "tests/test_reinforcement_design.py",
+    "tests/test_run_report.py"
+  ],
+  "finding": "The report of a run that is still going said that drift is the larger of the two floor edges, but it showed the drift at the floor centre. The edge file is written only when a run ends. Floor twist and the drift of each storey in time were recorded at every step and were not in the report.",
+  "change": "floor_edges() calculates the drift of both floor edges at every saved step from the recorded floor movement and twist. The report has the edge drift, the centre drift and the peak twist of every storey, a new sheet Storey histories and a new figure. The design message counts NBC 105 failures only.",
+  "result": "On a finished M0 trial the 100 peak edge drifts equal the file that the run wrote itself, with zero difference. In eight running analyses the edge drift is 1 to 13 % larger than the centre drift. The largest is 0.85 %, against the ULS limit of 2.5 %.",
+  "test_result": "Full suite on Windows in 24 parts: 7391 passed, 189 skipped, 3 failed. The three failures were there before this change (Windows line endings in archived files): test_lu_archive_retains_partial_evidence, test_v160_archive_keeps_three_distinct_modal_runs, test_trial_recorder_bundle_preserves_archived_final_frame_actions. The new tests failed before the change.",
+  "engineering_status": "Report and post-processing only. No model, solver setting or saved history changed. Partial records. Not design approval."
+}

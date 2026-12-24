@@ -344,3 +344,14 @@ def test_nbc_decides_the_pier_and_is_16700_is_a_side_reference(thickness, shear,
     assert row["is_shear_use"] > 1 and row["reference_flags"] == "IS_16700_8_5_8_SHEAR"
     assert row["reason"] == reason
     assert (row["use"] > 1) == (reason == "SECTION_TOO_SMALL_FOR_SHEAR")
+
+
+def test_the_design_message_counts_nbc_failures_only(tmp_path, capsys):
+    """A design saved before the rule keeps the IS flag in its reason."""
+    path = tmp_path / reinforcement_design.DESIGN
+    saved = dict(model_sha256="a", walls=[dict(reason="IS_16700_8_5_8_SHEAR"), dict(reason="WALL_LENGTH_TO_THICKNESS_LT_4;IS_16700_8_5_8_SHEAR")],
+                 coupling_beams=[dict(reason="SHEAR_STRESS_ABOVE_WALL_LIMIT")],
+                 summary=dict(walls=dict(not_satisfied=2), coupling_beams=dict(not_satisfied=1), beams=dict(not_satisfied=3)))
+    path.write_text(json.dumps(saved))
+    model.load_design(path, "a")
+    assert json.loads(capsys.readouterr().out.split("rule:")[1]) == {"walls": 1, "beams": 3}

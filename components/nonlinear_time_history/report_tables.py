@@ -26,7 +26,7 @@ AXES = "XY"
 CATEGORIES = dict(BEAM="Beams", COLUMN="Columns", WALL="Walls")
 NEAR = 0.95             # a brace within 5 % of a strength is named as being at it
 MOST_ROWS = 2100        # longest time table: a 41 s record at 0.02 s
-NAMES = ("Storeys", "Building history", "Beams", "Columns", "Walls", "Wall piers", "Openings", "Coupling beams", "Braces", "Dampers", "Slabs",
+NAMES = ("Storeys", "Building history", "Storey histories", "Beams", "Columns", "Walls", "Wall piers", "Openings", "Coupling beams", "Braces", "Dampers", "Slabs",
          "Material state count", "State timeline", "Material states", "Histories", "Energy", "Checks")
 
 
@@ -129,6 +129,13 @@ def _storeys(run):
         data[f"drift_{a}"] = run["drift"][a]
         data[f"ratio_{a}"] = np.asarray(run["drift"][a]) / limit
         columns += [Column(f"drift_{a}", f"Peak drift {a}", "0.000%")]
+    if run.get("edges"):
+        for a in AXES:
+            data[f"centre_{a}"] = abs(run["centre"][a]).max(axis=1)
+            columns.append(Column(f"centre_{a}", f"Drift {a} at the floor centre", "0.000%"))
+    if run.get("twist") is not None:
+        data["twist_mrad"] = 1000 * abs(run["twist"]).max(axis=1)
+        columns.append(Column("twist_mrad", "Peak floor twist (mrad)", "0.000"))
     columns.append(Column("limit", "Drift limit", "0.0%"))
     columns += [Column(f"ratio_{a}", f"Drift {a} / limit", "0.00", f"{{drift_{a}}}/{{limit}}") for a in AXES]
     if run["complete"]:
@@ -150,15 +157,42 @@ def _storeys(run):
                     columns.append(Column(f"{g}_{action}", f"{header}, {g} ({unit})", "#,##0"))
     rows = [{k: (int(v[i]) if k == "storey" else float(v[i])) for k, v in data.items()} for i in range(count)]
     return Table("Storeys", "Peak storey response", tuple(columns), rows,
-                 "Drift is the larger of the two floor edges. Each group has its own peak time, so the groups do not add up to the total.")
+                 ("Drift is the larger of the two floor edges. " if run.get("edge_drift", True) else
+                  "Drift is at the floor centre, because the floor twist or the floor geometry is not saved. ")
+                 + "Each group has its own peak time, so the groups do not add up to the total.")
+
+
+def _kept(time, values):
+    """Steps of a shortened time table: every n-th step and the two peaks of every column."""
+    step = max(1, math.ceil(len(time) / MOST_ROWS))
+    return step, sorted({*range(0, len(time), step), *(int(pick(v)) for v in values for pick in (np.argmax, np.argmin))})
+
+
+def _storey_history(run):
+    """Drift and twist of every storey in time, at the edge with the larger peak."""
+    if not run.get("centre"):
+        return None
+    data, columns = {}, [Column("time_s", "Time (s)", "0.000")]
+    for a in AXES:
+        for k, centre in enumerate(run["centre"][a]):
+            lines = run["edges"][a][k] if run["edges"] else [centre]
+            data[f"drift_{a}_{k + 1}"] = max(lines, key=lambda v: abs(v).max())
+            columns.append(Column(f"drift_{a}_{k + 1}", f"Storey {k + 1}: drift {a}", "0.000%"))
+    for k, twist in enumerate(run["twist"] if run["twist"] is not None else ()):
+        data[f"twist_{k + 1}"] = 1000 * twist
+        columns.append(Column(f"twist_{k + 1}", f"Storey {k + 1}: twist (mrad)", "0.000"))
+    step, kept = _kept(run["time"], data.values())
+    return Table("Storey histories", "Storey drift and floor twist in time", tuple(columns),
+                 [dict(time_s=float(run["time"][i]), **{k: float(v[i]) for k, v in data.items()}) for i in kept],
+                 ("Drift is at the floor edge with the larger peak." if run["edges"] else "Drift is at the floor centre.")
+                 + (f" One step in {step} and every peak are listed." if step > 1 else ""))
 
 
 def _building(run):
     time, data = run["time"], {}
     for a in AXES:
         data[f"roof_{a}"], data[f"shear_{a}"] = 1000 * run["disp"][a][-1], run["shear"][a]
-    step = max(1, math.ceil(len(time) / MOST_ROWS))
-    kept = sorted({*range(0, len(time), step), *(int(pick(v)) for v in data.values() for pick in (np.argmax, np.argmin))})
+    step, kept = _kept(time, data.values())
     return Table("Building history", "Roof displacement and base shear in time", (
         Column("time_s", "Time (s)", "0.000"), *(Column(f"roof_{a}", f"Roof displacement {a} (mm)", "0.00") for a in AXES),
         *(Column(f"shear_{a}", f"Base shear {a} (kN)", "#,##0") for a in AXES)),
@@ -630,7 +664,7 @@ def build(run):
     run["damper_speed"] = _speeds(run) if run["dampers"] and run["plan"]["level"] != "ELASTIC_TOWER" else {}
     run["materials"] = _states(run) if run["index"] else []
     run["payload"] = payload(run)
-    found = {"Storeys": _storeys(run), "Building history": _building(run)}
+    found = {"Storeys": _storeys(run), "Building history": _building(run), "Storey histories": _storey_history(run)}
     if run["index"]:
         found.update(Beams=_frames(run, "BEAM"), Columns=_frames(run, "COLUMN"), Walls=_walls(run))
         run["pier_table"] = found["Wall piers"] = _piers(run)

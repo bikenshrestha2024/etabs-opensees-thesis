@@ -279,3 +279,38 @@ def test_an_elastic_or_older_run_names_what_is_missing(run_folder):
     assert "Slabs" not in {t.name for t in report_tables.build(result_book.load_run(run_folder))}
     missing = report_tables.missing(found)
     assert "Histories" in missing and "Beams" not in missing
+
+
+def _turning_floors(run_folder):
+    """Floors of 20 x 10 m with the reference point at (5, 4). Floor k moves 10k mm in X and turns k mrad."""
+    data = run_folder / "NONLINEAR_RC" / "XY"
+    path = data / "Building_Nonlinear_history.csv"
+    rows = list(csv.DictReader(path.open(encoding="utf-8-sig")))
+    main = {k: [float(r[k]) for r in rows] for k in rows[0]}
+    for k in (1, 2):
+        main.update({f"Storey_{k}_RZ_rad": .001 * k * WAVE, f"Storey_{k}_drift_X": .01 / 3 * WAVE, f"Storey_{k}_drift_Y": .005 / 3 * WAVE})
+    _csv(path, main)
+    corners = {str(4 * k + n): [x, y, 3. * (k + 1)] for k in (0, 1) for n, (x, y) in enumerate(((0., 0.), (20., 0.), (20., 10.), (0., 10.)))}
+    (run_folder.parents[2] / report_tables.MODEL).write_text(json.dumps(dict(base_z_m=0., nodes=corners, shells=[], frames=[], diaphragms=[
+        dict(storey_number=k + 1, master_xyz=[5., 4., 3. * (k + 1)], slave_node_tags=[4 * k + n for n in range(4)]) for k in (1, 0)])))
+    (run_folder / "Completed.json").unlink()
+
+
+def test_drift_of_a_running_analysis_is_taken_at_the_floor_edges(run_folder):
+    """The edge file is written when a run ends. Before that the edges follow from the saved floor movement and twist."""
+    _turning_floors(run_folder)
+    found = {t.name: t for t in report_tables.build(result_book.load_run(run_folder))}
+    for row in found["Storeys"].rows:
+        # X at y = 0: 10 mm + 1 mrad x 4 m = 14 mm in 3 m. Y at x = 20: 5 mm + 1 mrad x 15 m = 20 mm in 3 m.
+        assert row["drift_X"] == pytest.approx(.014 / 3) and row["drift_Y"] == pytest.approx(.020 / 3)
+        assert row["centre_X"] == pytest.approx(.010 / 3) and row["centre_Y"] == pytest.approx(.005 / 3)
+        assert row["twist_mrad"] == pytest.approx(row["storey"])
+    assert "larger of the two floor edges" in found["Storeys"].note
+    at = {round(r["time_s"], 3): r for r in found["Storey histories"].rows}
+    assert at[.02]["drift_X_2"] == pytest.approx(.014 / 3) and at[.04]["drift_Y_1"] == pytest.approx(-.020 / 3)
+    assert at[.04]["twist_2"] == pytest.approx(-2)
+
+
+def test_drift_without_floor_twist_is_named_as_the_floor_centre(tables):
+    assert "floor centre" in tables["Storeys"].note and "edges" not in tables["Storeys"].note
+    assert "Storey histories" in tables and "twist_mrad" not in tables["Storeys"].rows[0]
