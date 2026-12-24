@@ -1,0 +1,29 @@
+{
+  "task": "Load the saved linear sizing studies directly in the main GUI, Module 37 and both linked Studios and check a larger common frame schedule.",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-24T16:43:48Z",
+  "branch": "feat/common-size-launch",
+  "base_sha": "5350e069e16329fd7185dc8cb746bd02bdbbbb20",
+  "tracker": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/pull/826",
+  "finding": "The main launcher required folder navigation and the torsion screen recognized only two beam sizes. The resized M1 rerun raised demand and introduced brace and wall flags.",
+  "change": "Reuse load_case, layout receipts, Run all checks, and both existing Studio project writers. Add sibling selection, pinned study inputs, explicit linear controls, and a checked 600 by 1050 section override.",
+  "test_result": "244 passed, 7 subtests passed and 1 skip in targeted pytest. Tested seven saved cases in the GUI, M6 to M3 in each Studio, linked project paths and dispatch of the dual-state linear preset.",
+  "engineering_status": "Research only. The 2 m V450 reference still has separate interaction and IS shear flags. Enlarged sections use gross-weight sensitivities. No nonlinear launch or design acceptance.",
+  "edited_paths": [
+    "components/model/wall_effective_stiffness.py",
+    "components/ui/application.py",
+    "components/ui/opensees_studio_module.py",
+    "components/ui/opensees_studio_native.py",
+    "components/ui/opensees_studio_run_all.py",
+    "docs/source/components/model/wall_effective_stiffness.py.md",
+    "docs/source/components/ui/application.py.md",
+    "docs/source/components/ui/opensees_studio_module.py.md",
+    "docs/source/components/ui/opensees_studio_native.py.md",
+    "docs/source/components/ui/opensees_studio_run_all.py.md",
+    "docs/source/tests/test_core_trial.py.md",
+    "docs/source/tests/test_run_all_checks.py.md",
+    "tests/test_core_trial.py",
+    "tests/test_run_all_checks.py"
+  ]
+}
