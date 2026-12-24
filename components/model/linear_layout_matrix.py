@@ -409,6 +409,7 @@ def render(out, tables):
     that same ceiling as a sensitivity. Check diagonal detailing under §5.5, actual depth and anchorage separately.
     IS §8.5.8 flags remain visible alongside NBC checks. A flush header only confirms width fit.</p><nav>"""]
     notes = {
+        "Locations": "One row per physical location. Old and new over count the layouts above the limit, from 0 to 7. M0 to M6 show current demand / limit. Locations common to all layouts come first. Beam screening uses gross depth.",
         "ShearSummary": "Member checks across alternative layouts. New excess and below after count individual changes, even when the net count stays constant. Use above 1 exceeds the IS screen. Check the separate NBC and detailing flags.",
         "ShearChanges": "Matched section and load comparison. Positive delta means more shear in the beam shell sensitivity. The required drop is a lower bound at gross beam depth. Within screen does not establish capacity. Check Core for independent axial and shear cases.",
         "DesignFiles": "Latest matching strength tables by layout. The batch column retains original worker failures even when a separate design rerun has saved all tables. Section checks are for review.",

@@ -168,6 +168,24 @@ def shear_summary(pairs):
                    drop_needed_pct=worst["drop_needed_pct"], case=worst["new_case"])
 
 
+def location_summary(pairs):
+    """Keep repeated failures at one location together. [REF docs/source/components/model/core_review.py.md]"""
+    groups = defaultdict(list)
+    for row in pairs:
+        groups[row["kind"], row["member"]].append(row)
+    for (kind, member), group in sorted(groups.items()):
+        by_layout = {r["layout"]: r for r in group}
+        matrix.check(len(group) == len(PRESETS) and set(by_layout) == set(PRESETS),
+                     "Missing or repeated layout at " + member)
+        worst = max(group, key=lambda r: r["new_use"])
+        over = sorted(r["layout"] for r in group if r["new_use"] > 1)
+        yield dict(kind=kind, member=member, old_over=sum(r["old_use"] > 1 for r in group),
+                   new_over=len(over), over_layouts=" ".join(over), governing_layout=worst["layout"],
+                   peak_use=worst["new_use"], drop_needed_pct=worst["drop_needed_pct"],
+                   governing_case=worst["new_case"],
+                   **{name: by_layout[name]["new_use"] for name in sorted(PRESETS)})
+
+
 def compare_shell_trial(root, baseline, tables):
     """Require the same physical model and source settings on each side. [REF docs/source/components/model/core_review.py.md]"""
     baseline = Path(baseline).resolve()
@@ -197,6 +215,8 @@ def compare_shell_trial(root, baseline, tables):
             sides.append(members)
         pairs.extend(compare_members(*sides))
     tables["ShearSummary"] = list(shear_summary(pairs))
+    tables["Locations"] = sorted(location_summary(pairs),
+                                 key=lambda r: (-r["new_over"], -r["peak_use"]))
     tables["ShearChanges"] = pairs
 
 

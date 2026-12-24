@@ -129,6 +129,19 @@ def test_matched_changes_include_new_excess_and_governing_case():
             compare_members([a], broken)
 
 
+def test_shared_locations_distinguish_layout_counts_and_missing_results():
+    from components.model.core_review import location_summary
+    a = dict(kind="PIER", member="one", old_use=2., new_use=1., new_case="X", drop_needed_pct=0.)
+    inputs = [dict(a, layout=f"M{i}") for i in range(7)]
+    inputs[5].update(new_use=1.25, drop_needed_pct=20.)
+    row, = location_summary(inputs)
+    assert row["old_over"] == 7 and row["new_over"] == 1
+    assert row["over_layouts"] == row["governing_layout"] == "M5"
+    for broken in (inputs[:-1], inputs + inputs[:1], inputs[:-1]+[dict(inputs[-1],member="other")]):
+        with pytest.raises(ValueError):
+            list(location_summary(broken))
+
+
 def test_anchorage_bound_is_separate_from_width_fit():
     from components.model.core_review import diagonal_projection
     beam = dict(depth_m=1.5, span_m=2., anchorage_mm=1350., beam="B", diagonals_required=True,

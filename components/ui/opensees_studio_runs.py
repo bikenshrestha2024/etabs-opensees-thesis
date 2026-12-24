@@ -347,7 +347,8 @@ def _recorder_links(case):
             return ""
         links = " · ".join(f'<a href="{escape(page.as_uri())}#{key}">{text}</a>' for key, text in (
             ("Storeys", "Roof and storeys"), ("Recorders", "Recorder files"), ("Core", "Piers and headers"),
-            ("ShearSummary", "Shear by layout"), ("ShearChanges", "Before and after shear"),
+            ("ShearSummary", "Shear by layout"), ("Locations", "Shared pier and opening checks"),
+            ("ShearChanges", "Before and after shear"),
             ("Initial", "Initial P-Delta"), ("Combinations", "Load combinations"))
             if source.with_name(key + ".csv").is_file())
         return f"<section><h2>M0–M6 linear comparison</h2><p>{links}</p>Saved {escape(page.parent.name)}</section>"
