@@ -245,6 +245,32 @@ def test_both_studios_start_the_same_window(monkeypatch, tmp_path, edition):
     assert opened == [case]
 
 
+def test_pinned_layouts_block_replaced_loads_and_mixed_templates(tmp_path, monkeypatch):
+    from components.model.outrigger_layout import CONFIG, LOADS, MODEL, PRESETS
+    from components.ui import opensees_studio_case as cases
+    pref = tmp_path / "prefs" / "study.json"
+    monkeypatch.setattr(window, "_study_preference", lambda: pref)
+    monkeypatch.setattr(cases, "load_case", lambda p: SimpleNamespace(root=p, can_launch_analyses=True))
+    for name in PRESETS:
+        d = tmp_path / name
+        d.mkdir()
+        (d / LOADS).write_text(name)
+        (d / MODEL).write_text("model")
+        (d / CONFIG).write_text(json.dumps(dict(outrigger_layout=dict(
+            variant=name, source_sha256={CONFIG: "settings", LOADS: "loads"}))))
+    root, source = window.remember_study(tmp_path)
+    assert json.loads(pref.read_bytes())["source"] == source
+    for name in PRESETS:
+        assert window.saved_layout(root, name, source).root.name == name
+    (root / "M4" / LOADS).write_text("changed")
+    with pytest.raises(ValueError, match="study changed"):
+        window.saved_layout(root, "M6", source)
+    bad = root / "M3" / CONFIG
+    bad.write_text(bad.read_text().replace("settings", "new"))
+    with pytest.raises(ValueError, match="M3"):
+        window.study_source(root)
+
+
 def test_main_gui_and_sequence_window_offer_run_all():
     root = Path(runner.__file__).resolve().parents[2]
     for name in ("application.py", "opensees_studio_sequence.py"):

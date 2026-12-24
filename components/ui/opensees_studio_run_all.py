@@ -51,6 +51,126 @@ def command(folder, site_file, *, stages, states, history_state, events, orienta
     return args + (["--update-case-code"] if update_code else [])
 
 
+def _study_preference():
+    from components.ui.opensees_studio import _studio_preference
+    path = _studio_preference()
+    return path.with_name("linear-layouts.json") if path else None
+
+
+def study_source(root):
+    """Require all seven named variants of one template, including its loads.
+
+    [REF docs/source/components/ui/opensees_studio_run_all.py.md]
+    """
+    from components.model.outrigger_layout import CONFIG, LOADS, MODEL, PRESETS
+    from components.inputs.export_mirror import require_unlinked_export_path
+    from components.shared.file_hashing import sha256_file
+    load_files = {}
+    source = None
+    for name in PRESETS:
+        folder = Path(root) / name
+        if not (folder / MODEL).is_file() or not (folder / LOADS).is_file():
+            raise ValueError(f"Missing saved model or loads in {folder}")
+        info = json.loads(require_unlinked_export_path(folder / CONFIG).read_bytes()).get("outrigger_layout", {})
+        identity = info.get("source_sha256")
+        if (info.get("variant") != name or not isinstance(identity, dict)
+                or not identity.get(CONFIG) or not identity.get(LOADS)
+                or (source is not None and identity != source)):
+            raise ValueError(f"{name} does not match the layout study. Check its source and loads.")
+        source = identity
+        load_files[name] = sha256_file(require_unlinked_export_path(folder / LOADS))
+    return dict(template=source, loads=load_files)
+
+
+def remember_study(root):
+    """Only the local profile holds the private path. [REF docs/source/components/ui/opensees_studio_run_all.py.md]"""
+    from components.inputs.output_contract import atomic_json
+    root = Path(root).resolve(strict=True)
+    source = study_source(root)
+    path = _study_preference()
+    if path:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        atomic_json(path, dict(root=str(root), source=source))
+    return root, source
+
+
+def saved_layout(root, name, source):
+    """Load the actual saved domain and verify its own load file before switching."""
+    from components.model.outrigger_layout import PRESETS
+    from components.ui.opensees_studio_case import load_case
+    if name not in PRESETS or study_source(root) != source:
+        raise ValueError("The study changed. Select its M0–M6 parent again.")
+    case = load_case(root / name)
+    if not case.can_launch_analyses:
+        raise ValueError(f"{name} has no runnable assembly.")
+    return case
+
+
+def open_layout_project(case, edition):
+    """Reopen a bound project or write a new, distinctly named review of this model."""
+    from components.ui import opensees_studio as studio
+    label, suffix = {"openseespy": ("OpenSeesPy", ".osmodel"), "tcl": ("Tcl", ".ospj")}[edition]
+    folder = case.root / "09_SOFTWARE_DIAGNOSTICS" / "OpenSees_Studio"
+    prefix = f"Linear_{case.root.name}_{case.model_sha256[:8]}_"
+    project = max(folder.glob(prefix + "*_" + label + suffix), default=None)
+    if project is None:
+        cmd = studio_command(case.root, case.model_sha256, time.strftime("%Y%m%d_%H%M%S"))
+        if studio.main(cmd[3:]):
+            raise RuntimeError("Could not create the linked Studio projects.")
+        project = folder / (cmd[-1] + "_" + label + suffix)
+    return studio.reopen_linked_project(project, edition=edition, export=case.root)
+
+
+def layout_bar(parent, select, *, checks=None):
+    """Shared one-click selector for the main GUI and Module 37."""
+    import tkinter as tk
+    from tkinter import ttk, filedialog, messagebox
+    from components.model.outrigger_layout import PRESETS
+
+    bar = ttk.Frame(parent)
+    label = tk.StringVar(bar, value="Choose study…")
+    path = _study_preference()
+    current = {}
+    if path and path.is_file():
+        try:
+            saved = json.loads(path.read_bytes())
+            current.update(root=Path(saved["root"]), source=saved["source"])
+            label.set(current["root"].name + "…")
+        except (OSError, ValueError, KeyError, TypeError):
+            current.clear()
+
+    def choose(name="M0"):
+        result = filedialog.askdirectory(parent=bar, title="Select the parent containing M0 through M6")
+        if result:
+            try:
+                selected = Path(result).resolve()
+                case = saved_layout(selected, name, study_source(selected))
+                select(case)
+                root, source = remember_study(selected)
+                current.update(root=root, source=source)
+                label.set(root.name + "…")
+                return True
+            except Exception as exc:
+                messagebox.showerror("Layout study", str(exc), parent=bar)
+        return False
+
+    def activate(name):
+        if not current:
+            return choose(name)
+        try:
+            case = saved_layout(current["root"], name, current["source"])
+            select(case)
+        except Exception as exc:
+            messagebox.showerror("Load saved layout", str(exc), parent=bar)
+
+    ttk.Label(bar, text="Saved layouts").pack(side="left", padx=4)
+    ttk.Button(bar, textvariable=label, command=choose).pack(side="left", padx=3)
+    for name in PRESETS:
+        ttk.Button(bar, text=name, width=4, command=lambda n=name: activate(n)).pack(side="left", padx=1)
+    if checks:
+        ttk.Button(bar, text="M0–M6 ESM / MRSM", command=checks).pack(side="left", padx=5)
+    return bar
+
 def schedule_command(folder, output):
     """The sizing schedule of all layouts in a folder. [REF docs/source/components/ui/opensees_studio_run_all.py.md]"""
     return [sys.executable, "-m", "components.nbc105.sizing_schedule", str(folder), "--output", str(output)]
@@ -540,6 +660,8 @@ def open_run_all(parent, case, *, linear=False):
             current = _same_case(case)
             values = site_values({key: text.get() for key, text in texts.items()})
             also = others if every.get() else []
+            if also and trial and len(also) == 6:
+                study_source(current.root.parent)
             busy = [p.name for p in (current.root, *also) if (read_status(p)[1] or {}).get("status") == "RUNNING"]
             if busy:
                 raise ValueError("Already running in " + ", ".join(busy) + ". Open the pier and load review for progress.")

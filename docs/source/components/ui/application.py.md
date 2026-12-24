@@ -1,5 +1,7 @@
 # application.py — source documentation
 
+The **Saved layouts** strip loads the known M0–M6 assemblies with their converted loads. Select a layout, then choose **M0–M6 ESM / MRSM** or a linked Studio button. Skip the ETABS export button when using saved models. [Instructions](opensees_studio_run_all.py.md#load-m0m6-directly).
+
 See [shared FVD and motion controls](studio_device_workflow.py.md) for selection persistence, study provenance and solver comparison.
 
 **Python source:** [components/ui/application.py](../../../../components/ui/application.py)

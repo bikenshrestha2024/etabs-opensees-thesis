@@ -1,5 +1,13 @@
 # Run all checks window
 
+## Load M0–M6 directly
+
+Use **Saved layouts** on the main screen or in Module 37. Choose the study folder containing M0 through M6 once. Each button opens its existing assembly. The local preference stores the parent, source hashes and seven load audit digests. Choosing another study selects M0. Replacing a load audit requires reselecting and reviewing the study. The main GUI clears previous EDB and storey filters on a successful switch.
+
+Use **M0–M6 ESM / MRSM** after selecting a model. Verify the site, both states and selected stages before pressing Start. The preset excludes histories. **Last saved review** opens matching results. In the member checks distinguish physical members from beam zones. Compare the ordinary checks, steel slenderness, adjacent member interactions and the separate IS wall and coupling screens. Proposed FVD pins have no viscous credit in these linear calculations.
+
+Use **Studio · Py** or **Studio · Tcl** on the main screen. The edition opens the matching saved review through its verified receipt. If the model has no generated project pair the launcher creates one. For a manually edited project, save a separate revision and regenerate the linked pair. Inside a linked Studio, select the sibling in **Layout study** and click **Open selected layout**. A new window preserves the original review. See [direct solver and reports](#run-all-checks-window).
+
 Open a 1.5 m case and choose **Compare 1.5 m with 2 m · Excel + Word**. Select the 2 m parent containing M0 through M6 and its finished recorder report. Use the new row of buttons for members, brace joints, drift, combinations and FVD hosts. [Build matching inputs](../model/core_trial.py.md).
 
 Show the steel orientation and model-bound 12 m X wall area basis in both linked workflows. Archived sites remain readable for comparison. The current study requires a new model instead of editing saved 6 m results.
