@@ -1,0 +1,7 @@
+# Run report tests
+
+[Test](../../../tests/test_run_report.py) · [Report](../components/nonlinear_time_history/run_report.py.md) · [Tables](../components/nonlinear_time_history/report_tables.py.md)
+
+A small saved run with two storeys and one member of each kind has known numbers. Every table must give them back: tension and compression, both shears, both moments, torsion, pier and coupling-beam actions, damper speed and material states with their times. The workbook must open with formulas and their stored results. The Word file must have captions, tables, pictures and the reference of the beam release. A report is never overwritten. A run without some files must name them as missing. A run without any saved step says so. One member can be saved alone with all its actions. No building solver runs.
+
+A run of the elastic tower has no rotations and no brace extension. It must still give the forces of its critical members and braces. A layout without dampers and braces must not list them as missing.

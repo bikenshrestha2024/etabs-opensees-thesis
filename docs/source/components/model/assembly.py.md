@@ -244,3 +244,7 @@ With an elastic wall-edge plan, skipped lintel shells still advance the element 
 `build_complete_model(..., damper_hosts="AUTO")` leaves out the steel braces that the dampers of a damped layout replace. Element tags of the other members do not change. The build report lists them under `damper_hosts`. See [damper hosts](damper_hosts.py.md).
 
 The element map is replaced in one step, and only when its content changed. Other stages copy and hash this file, so a partly written map stopped them.
+
+## Beams under a rigid floor
+
+Nonlinear beams get their integration points from [the axial release](beam_axial_release.py.md). `beam_axial_release.axial_ratio()` gives the share of the axial stiffness that stays. A share of 1 builds the beams as before, held by the rigid floor. Columns are never released.

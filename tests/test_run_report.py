@@ -1,0 +1,279 @@
+"""Tables, Excel workbook and Word report of one run, from small saved files. No solver is started."""
+import csv
+import json
+
+import numpy as np
+import pytest
+
+from components.nonlinear_time_history import full_recorders, material_states, member_histories, report_tables, result_book, run_report
+
+TIME = np.arange(6) * 0.02
+WAVE = np.array([0., 1., -1., .5, -.5, 0.])
+
+
+def _csv(path, columns):
+    with path.open("w", newline="", encoding="utf-8-sig") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(columns)
+        writer.writerows(zip(*columns.values()))
+
+
+def _peaks(data, native, file, tags, channels, low, high):
+    """One envelope file: minimum, maximum and absolute rows."""
+    low, high = np.array(low, float), np.array(high, float)
+    np.savetxt(data / file, [low.ravel(), high.ravel(), np.maximum(abs(low), abs(high)).ravel()])
+    native.append(dict(file=file, tags=tags, source=[str(t % 100) for t in tags], request=[], channels=channels))
+
+
+@pytest.fixture
+def run_folder(tmp_path):
+    """Two storeys with one beam and one column each, one wall pier, coupling beam, brace and damper."""
+    run, data = tmp_path / "M9" / "a" / "b" / "run", tmp_path / "M9" / "a" / "b" / "run" / "NONLINEAR_RC" / "XY"
+    data.mkdir(parents=True)
+    plan = dict(event="Kobe", orientation="XY", limit_state="ULS", level="NONLINEAR_RC", damping_percent=2.5, beam_axial=1e-5)
+    damper = dict(axis="X", bay="4-FG", storey=2, tag=710001, source_frame="12", kind="FVD", parameters=dict(Cd=100., K=1e5, alpha=1.))
+    (run / "Inputs.json").write_text(json.dumps(dict(plan=plan, layout="M9", devices=[damper], records=[dict(duration=.1)])))
+    (run / "Completed.json").write_text(json.dumps(dict(status="COMPLETED_FULL_RECORD", energy_balance=dict(status="PASS", max_relative_error=2e-4))))
+    main = dict(time_s=TIME, base_shear_X_kN=400 * WAVE, base_shear_Y_kN=200 * WAVE)
+    forces = dict(time_s=TIME)
+    for k in (1, 2):
+        for a, scale in (("X", 1.), ("Y", .5)):
+            main.update({f"Storey_{k}_U{a}_m": .01 * k * scale * WAVE, f"Storey_{k}_U{a}_absolute_accel_m_s2": 2 * k * scale * WAVE,
+                         f"Storey_{k}_drift_{a}": .02 * k * scale * WAVE})
+        for g in ("total", *full_recorders.GROUPS):
+            share = dict(total=1., walls=.75, columns=.25).get(g, 0.)
+            forces.update({f"S{k}_{g}_{q}": share * v / k * WAVE for q, v in
+                           dict(VX_kN=400., VY_kN=200., N_kN=0., MX_kNm=900., MY_kNm=800.).items()})
+    _csv(data / "Building_Nonlinear_history.csv", main)
+    _csv(data / full_recorders.STOREY, forces)
+    _csv(data / full_recorders.BEAMS, {"time_s": TIME, "L7_V_kN": 90 * WAVE, "L7_slip_m": .003 * WAVE})
+    _csv(data / full_recorders.BRACES, {"time_s": TIME, "B9_N_kN": np.where(WAVE > 0, 700, 1000) * WAVE, "B9_extension_m": .004 * WAVE})
+    (data / "Buckling_Braces.json").write_text(json.dumps(dict(braces=[dict(
+        source="9", tag=100009, buckling_kN=1000., yield_kN=1400., length_m=7., slenderness=50.)])))
+    _csv(data / "Device_Accepted_Step_History.csv", dict(
+        time_s=TIME, element_tag=[710001] * 6, relative_displacement_m=.01 * WAVE, relative_velocity_m_s=2 * WAVE, signed_force_kN=200 * WAVE))
+    zero = np.zeros(6)
+    _csv(data / "Energy_Balance.csv", dict(
+        time_s=TIME, input_kJ=10 * TIME, gravity_work_kJ=zero, kinetic_kJ=TIME, rayleigh_kJ=4 * TIME, strain_hysteretic_kJ=4 * TIME,
+        device_kJ=TIME, sum_kJ=10 * TIME, error_kJ=zero, relative_error=zero))
+    native, ends = [], [f"{c}_{e}" for e in "IJ" for c in full_recorders.LOCAL]
+    # N, Vy, Vz, T, My, Mz at end I and then at end J. End J has the axial force positive in tension.
+    beam_low = [[-30, -1, -50, -3, -400, 0, -20, -1, -60, -4, -300, 0], [-10, 0, -40, 0, -100, 0, -5, 0, -40, 0, -100, 0]]
+    beam_high = [[20, 2, 55, 3, 350, 0, 30, 1, 45, 4, 250, 0], [5, 0, 40, 0, 100, 0, 10, 0, 40, 0, 100, 0]]
+    turn = ["axial_m", "theta_z_I", "theta_z_J", "theta_y_I", "theta_y_J", "twist"]
+    for name, first in (("Beam", 100001), ("Column", 100011)):
+        tags = [first, first + 1]
+        _peaks(data, native, f"{name}_Peak_Local_Force.out", tags, ends, beam_low, beam_high)
+        _peaks(data, native, f"{name}_Peak_Chord_Rotation.out", tags, turn, [[0, 0, 0, -.004, 0, 0], [0] * 6], [[0, 0, 0, 0, .006, 0], [0] * 6])
+    _peaks(data, native, "Beam_Peak_Cover_I_Top_5.out", [100001], ["cover_stress_kN_m2", "cover_strain"], [[-30000, -.004]], [[0, .001]])
+    _peaks(data, native, "Slab_Peak_Force_Per_Metre.out", [103001], [f"{q}_{p}" for p in range(1, 5) for q in full_recorders.SLAB],
+           [[-k for k in range(32)]], [[0] * 32])
+    storey_of = {"100001": 0, "100002": 1, "100011": 0, "100012": 1, "103000": 0, "103001": 1, "100009": 1}
+    (data / full_recorders.INDEX).write_text(json.dumps(dict(
+        native=native, storey_of=storey_of, storey_base_z_m=[0., 3.], frame_tag_base=100001, through_s=.1, wall_shell_tags={"0": 103000})))
+    groups, columns = [], []
+
+    def group(category, members, channels, values, **more):
+        groups.append(dict(category=category, channels=channels, members=members, first=len(columns), **more))
+        columns.extend(values)
+
+    beam = ["N", "VY", "VZ", "T", "MY_I", "MZ_I", "MY_J", "MZ_J", "theta_y_I", "theta_y_J", "EPS_I", "KY_I", "EPS_J", "KY_J", "lengthening_m"]
+    for category, first in (("BEAM", 100001), ("COLUMN", 100011)):
+        names = beam if category == "BEAM" else [*beam[:10], "EPS_I", "KZ_I", "KY_I", "EPS_J", "KZ_J", "KY_J"]
+        group(category, [str(first % 100), str(first % 100 + 1)], names, [(k + 1) * WAVE * (.001 if "EPS" in n or "_m" in n else 1.)
+                                                                       for k in range(2) for n in names], tags=[first, first + 1])
+    group("COUPLING BEAM", ["7"], list(member_histories.COUPLING), [90 * WAVE, 5 * WAVE, 2 * WAVE, WAVE, 10 * WAVE, 0 * WAVE, .003 * WAVE],
+          tags=[9400001], length_m=[2.])
+    group("WALL", ["0"], ["first_vertical_strain", "last_vertical_strain", "curvature", "shear_deformation", "first_vertical_stress",
+                          "last_vertical_stress"], [.001 * WAVE, -.002 * WAVE, .01 * WAVE, 1e-4 * WAVE, 5000 * WAVE, 6000 * WAVE], tags=[103000])
+    group("PIER", ["X0_Z0-3_X0-2@0", "X0_Z0-3_X0-2@1.5"], list(member_histories.PIER),
+          [v * s * WAVE for s in (1., .5) for v in (300., 5000., 900., 20., 30., 40.)])
+    np.column_stack([TIME, *columns]).astype("<f4").tofile(data / member_histories.DATA)
+    (data / member_histories.INDEX).write_text(json.dumps(dict(columns=1 + len(columns), groups=groups)))
+    _csv(data / "Coupling_Beam_Checks.csv", dict(
+        beam=["7"], storey=["Story1"], bay=["W21"], shear_kN=[90.], capacity_kN=[100.], shear_ratio=[.9], hinge_rotation_rad=[.0015],
+        plateau_rad=[.045], strength_loss_rad=[.065], screen=["NOT_YIELDED"]))
+    _csv(data / "Wall_Pier_Checks.csv", dict(
+        pier=["X0_Z0-3_X0-2"], z_min_m=[0.], length_mm=[2000.], thickness_mm=[600.], shear_kN=[310.], stress_MPa=[5.], stress_limit_MPa=[4.],
+        stress_ratio=[1.25], steel_needed_mm2=[""], steel_provided_mm2=[402.], screen=["STRESS_ABOVE_LIMIT"]))
+    blank = {f"{m.lower()}_{side}_strain": "" for m in material_states.MATERIALS for side in ("compression", "tension")}
+    states = [("BEAM", "1", 100001, "STEEL_YIELDED", dict(CRACKED_s=.02, STEEL_YIELDED_s=.04)), ("BEAM", "2", 100002, "ELASTIC", {}),
+              ("COLUMN", "11", 100011, "CRACKED", dict(CRACKED_s=.04)), ("COLUMN", "12", 100012, "ELASTIC", {}), ("WALL", "0", 103000, "ELASTIC", {})]
+    rows = [{**dict(category=c, member=m, element=t), **blank, **{f"{e}_s": when.get(f"{e}_s", "") for e in material_states.EVENTS}, "state": s}
+            for c, m, t, s, when in states]
+    _csv(data / material_states.FILE, {k: [r[k] for r in rows] for k in rows[0]})
+    return run
+
+
+@pytest.fixture
+def tables(run_folder):
+    return {t.name: t for t in report_tables.build(result_book.load_run(run_folder))}
+
+
+def test_beam_and_column_tables_hold_every_force_action(tables):
+    first, second = tables["Beams"].rows
+    assert (first["storey"], first["member"], first["element"], second["storey"]) == (1, "1", 100001, 2)
+    assert (first["tension_kN"], first["compression_kN"]) == (30, 20)
+    assert (first["VZ_kN"], first["VY_kN"], first["T_kNm"]) == (60, 2, 4)
+    assert (first["MY_I_low_kNm"], first["MY_I_high_kNm"], first["MY_J_low_kNm"], first["MY_J_high_kNm"]) == (-400, 350, -300, 250)
+    assert first["rotation_mrad"] == pytest.approx(6) and first["lengthening_mm"] == pytest.approx(1)
+    assert first["state"] == "Steel yielded" and second["state"] == "Elastic and uncracked"
+    column = tables["Columns"].rows[0]
+    assert (column["compression_kN"], column["tension_kN"], column["VY_kN"], column["VZ_kN"], column["T_kNm"], column["MY_kNm"]) == (20, 30, 2, 60, 4, 400)
+
+
+def test_pier_opening_brace_and_damper_tables(tables):
+    pier = tables["Wall piers"].rows[0]
+    assert pier["storey"] == 1 and [round(pier[k]) for k in ("compression_kN", "tension_kN", "M_kNm", "V_OUT_kN", "M_OUT_kNm", "T_kNm")] == [
+        5000, 5000, 900, 20, 30, 40]
+    assert pier["shear_kN"] == 310 and pier["ratio"] == pytest.approx(1.25)
+    beam = tables["Coupling beams"].rows[0]
+    # The largest end moment is 10 + 90 x 2 / 2 at the peak of the wave.
+    assert beam["end_moment_kNm"] == pytest.approx(100) and beam["N_kN"] == pytest.approx(5) and beam["slip_mm"] == pytest.approx(3)
+    brace = tables["Braces"].rows[0]
+    assert (brace["storey"], brace["tension_kN"], brace["compression_kN"]) == (2, 700, 1000) and brace["state"] == "Reached the buckling load"
+    damper = tables["Dampers"].rows[0]
+    assert (damper["force_kN"], damper["stroke_mm"], damper["velocity_m_s"], damper["law_kN"]) == (200, 10, 2, 200)
+
+
+def test_material_states_are_counted_by_storey_and_time(tables):
+    row = next(r for r in tables["Material state count"].rows if r["storey"] == 1 and r["category"] == "Beams")
+    assert row["STEEL_YIELDED"] == 1 and row["ELASTIC"] == 0 and row["members"] == 1
+    timeline = tables["State timeline"].rows
+    at = {round(r["time_s"], 3): r for r in timeline}
+    assert at[0.0]["BEAM_CRACKED"] == 0 and at[0.02]["BEAM_CRACKED"] == 50 and at[0.04]["BEAM_STEEL_YIELDED"] == 50
+    assert tables["Material states"].rows[0]["cover_stress_MPa"] == pytest.approx(30)
+    slab = tables["Slabs"].rows
+    assert [r["storey"] for r in slab] == [2] and slab[0]["n11_kN_m"] == 24 and slab[0]["q23_kN_m"] == 31
+
+
+def test_storey_shear_is_compared_with_the_support_reactions(tables):
+    checks = {r["check"]: r for r in tables["Checks"].rows}
+    assert checks["Base shear X, columns, walls and braces against support reactions"]["value"] == pytest.approx(0)
+    assert checks["Peak storey drift X"]["value"] == pytest.approx(.04) and checks["Peak storey drift X"]["result"] == "ABOVE LIMIT"
+    assert checks["Full record reached"]["result"] == "OK"
+
+
+def test_energy_error_of_an_unfinished_run_is_a_share_of_the_peak_input(run_folder):
+    """The first steps have almost no input energy, so an error divided by the input so far means nothing."""
+    (run_folder / "Completed.json").unlink()
+    path = run_folder / "NONLINEAR_RC" / "XY" / "Energy_Balance.csv"
+    rows = list(csv.DictReader(path.open(encoding="utf-8-sig")))
+    rows[1].update(error_kJ=.01, relative_error=.5)
+    _csv(path, {k: [r[k] for r in rows] for k in rows[0]})
+    found = {t.name: t for t in report_tables.build(result_book.load_run(run_folder))}
+    check = next(r for r in found["Checks"].rows if r["check"] == "Largest energy balance error")
+    assert check["value"] == pytest.approx(.01 / 1.) and check["result"] == "OK"
+
+
+def test_a_shortened_history_keeps_the_peak_steps(run_folder, monkeypatch):
+    monkeypatch.setattr(report_tables, "MOST_ROWS", 2)
+    found = {t.name: t for t in report_tables.build(result_book.load_run(run_folder))}
+    shear = [r["shear_X"] for r in found["Building history"].rows]
+    assert len(shear) < len(TIME) and max(shear) == 400 and min(shear) == -400
+
+
+def test_one_member_can_be_saved_as_a_table_of_all_its_actions(run_folder):
+    path = run_report.member_table(run_folder, "beam", "2")
+    rows = list(csv.DictReader(path.open(encoding="utf-8-sig")))
+    assert len(rows) == len(TIME) and float(rows[1]["N"]) == 2 and float(rows[1]["MY_I"]) == 2 and path.parent.parent == run_folder
+    with pytest.raises(ValueError, match="1, 2"):
+        run_report.member_table(run_folder, "beam", "77")
+
+
+def test_members_saved_without_rotations_still_get_a_report(run_folder):
+    """The elastic tower saves the forces of its beams and columns and no rotations or strains."""
+    path = run_folder / "NONLINEAR_RC" / "XY" / member_histories.INDEX
+    index = json.loads(path.read_text())
+    for group in index["groups"]:
+        if group["category"] in ("BEAM", "COLUMN"):
+            group["channels"] = group["channels"][:8]
+    path.write_text(json.dumps(index))
+    data = run_folder / "NONLINEAR_RC" / "XY"
+    (data / "Buckling_Braces.json").unlink()                # its braces are elastic members and save no extension
+    _csv(data / full_recorders.BRACES, {"time_s": TIME, "B9_N_kN": 700 * WAVE, "B9_extension_m": np.full(6, np.nan)})
+    listed = json.loads((data / full_recorders.INDEX).read_text())
+    listed["native"].append(dict(file="Brace_Peak_Local_Force.out", tags=[100009], source=["9"], request=[], channels=[]))
+    (data / full_recorders.INDEX).write_text(json.dumps(listed))
+    out = run_report.build(run_folder)
+    card = json.loads((out / run_report.CARD).read_text(encoding="utf-8"))
+    assert {"35_Beam_Actions", "42_Brace"} <= set(card["figures"]) and "20_Beam_Loop" not in card["figures"]
+    run = result_book.load_run(run_folder)
+    brace = next(t for t in report_tables.build(run) if t.name == "Braces").rows[0]
+    assert (brace["storey"], brace["compression_kN"], brace["buckling_kN"], brace["longer_mm"]) == (2, 700, None, None)
+
+
+def test_report_says_where_the_outrigger_chord_force_goes(run_folder):
+    """The released beams show no axial force, also where they are the chords of the brace outriggers."""
+    run = result_book.load_run(run_folder)
+    text = run_report._limits(dict(run, tables={t.name: t for t in report_tables.build(run)}))
+    assert sum("chord force" in t for t in text) == 1
+
+
+def test_a_layout_without_dampers_and_braces_does_not_miss_them(run_folder):
+    data = run_folder / "NONLINEAR_RC" / "XY"
+    for name in ("Buckling_Braces.json", full_recorders.BRACES, "Device_Accepted_Step_History.csv"):
+        (data / name).unlink()
+    card = json.loads((run_folder / "Inputs.json").read_text())
+    (run_folder / "Inputs.json").write_text(json.dumps(dict(card, devices=[])))
+    run = result_book.load_run(run_folder)
+    found = {t.name: t for t in report_tables.build(run)}
+    assert not {"Braces", "Dampers"} & set(report_tables.missing(found, run))
+
+
+def test_a_run_without_a_saved_step_says_so(tmp_path):
+    (tmp_path / "Inputs.json").write_text(json.dumps(dict(plan=dict(level="ELASTIC_TOWER", orientation="XY"))))
+    with pytest.raises(ValueError, match="has not saved any earthquake step yet"):
+        result_book.load_run(tmp_path)
+
+
+def test_critical_member_histories_show_all_actions(tables):
+    table = tables["Histories"]
+    headers = [c.key for c in table.columns]
+    for wanted in ("beam_N", "beam_VZ", "beam_T", "beam_MY_I", "column_N", "column_MZ_J", "pier_M_kNm", "coupling_T_kNm", "brace_N", "damper_force"):
+        assert wanted in headers
+    assert len(table.rows) == len(TIME) and table.rows[1]["pier_V_kN"] == pytest.approx(300)
+
+
+def test_workbook_opens_with_formulas_and_their_results(run_folder):
+    openpyxl = pytest.importorskip("openpyxl")
+    pytest.importorskip("xlsxwriter")
+    out = run_report.build(run_folder, word=False)
+    path = out / run_report.WORKBOOK
+    values, formulas = (openpyxl.load_workbook(path, data_only=d) for d in (True, False))
+    assert values.sheetnames[0] == "Dashboard" and {"Beams", "Columns", "Wall piers", "Coupling beams", "Braces", "Dampers", "Checks"} <= set(values.sheetnames)
+    sheet = "Wall piers"
+    head = [c.value for c in formulas[sheet][report_tables.HEADER_ROW]]
+    at = head.index("Shear stress / limit") + 1
+    cell = formulas[sheet].cell(report_tables.HEADER_ROW + 1, at)
+    assert str(cell.value).startswith("=") and values[sheet].cell(report_tables.HEADER_ROW + 1, at).value == pytest.approx(1.25)
+    dashboard = [str(c.value) for row in formulas["Dashboard"] for c in row if c.value is not None]
+    assert any("MAX('Storeys'" in v for v in dashboard) and formulas["Dashboard"]._charts
+
+
+def test_word_report_has_captions_tables_and_references(run_folder):
+    docx = pytest.importorskip("docx")
+    out = run_report.build(run_folder, workbook=False)
+    doc = docx.Document(out / run_report.REPORT)
+    text = "\n".join(p.text for p in doc.paragraphs)
+    assert "Kobe XY" in text and "https://doi.org/10.1007/s10518-019-00723-z" in text and "not a design approval" in text
+    assert len(doc.tables) >= 6 and len(doc.inline_shapes) >= 5 and "Figure 1." in text and "Table 1." in text
+    beams = next(t for t in doc.tables if t.cell(0, 0).text == "Member")
+    state = [c.text for c in beams.rows[0].cells].index("State")
+    assert beams.cell(1, state).paragraphs[0].alignment is None and beams.cell(1, 2).paragraphs[0].alignment == docx.enum.text.WD_ALIGN_PARAGRAPH.RIGHT
+    assert run_report.build(run_folder, workbook=False) != out, "an earlier report is never overwritten"
+
+
+def test_an_elastic_or_older_run_names_what_is_missing(run_folder):
+    data = run_folder / "NONLINEAR_RC" / "XY"
+    for name in (member_histories.DATA, material_states.FILE, "Buckling_Braces.json"):
+        (data / name).unlink()
+    found = {t.name: t for t in report_tables.build(result_book.load_run(run_folder))}
+    assert found["Beams"].rows[0]["tension_kN"] == 30 and found["Beams"].rows[0]["lengthening_mm"] is None
+    assert "Histories" not in found and "Material states" not in found
+    index = json.loads((data / full_recorders.INDEX).read_text())
+    del index["storey_of"]["103001"]                 # saved before slabs had a storey
+    (data / full_recorders.INDEX).write_text(json.dumps(index))
+    assert "Slabs" not in {t.name for t in report_tables.build(result_book.load_run(run_folder))}
+    missing = report_tables.missing(found)
+    assert "Histories" in missing and "Beams" not in missing

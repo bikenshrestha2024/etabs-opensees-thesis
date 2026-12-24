@@ -38,7 +38,7 @@ Resolution rules and the full citation of every source that is not in the master
 | L204 | INDEXED | Guidelines for Nonlinear Structural Analysis for Design of Buildings, Part IIb – Reinforced Concrete Moment Frames | `core_wall_history` (1) |
 | LATBSDC 2020 | CITED_NOT_INDEXED | Los Angeles Tall Buildings Structural Design Council (2020) An Alternative Procedure for Seismic Analysis and Design of Tall Buildings Located in the Los Angeles Region (2020 edition) | `building_exploratory` (2), `damping_regions` (3), `runner_and_gui` (3), `soil_c_physics_preflight` (3) |
 | Liu et al. 2022 | INDEXED | Liu D., van den Boom S.J., Simone A., Aragón A.M. (2022) An interface-enriched generalized finite element formulation for locking-free coupling of non-conforming discretizations and contact, Computational Mechanics 70:477–499, doi:10.1007/s00466-022-02159-w | `core_wall_history` (1) |
-| Mander et al. 1988 | INDEXED | Mander J.B., Priestley M.J.N., Park R. (1988) Theoretical stress-strain model for confined concrete, J. Struct. Eng. 114(8):1804-1826, doi:10.1061/(ASCE)0733-9445(1988)114:8(1804) | `building_exploratory` (4), `designed_reinforcement` (2), `member_states` (1), `research_building_materials` (2) |
+| Mander et al. 1988 | INDEXED | Mander J.B., Priestley M.J.N., Park R. (1988) Theoretical stress-strain model for confined concrete, J. Struct. Eng. 114(8):1804-1826, doi:10.1061/(ASCE)0733-9445(1988)114:8(1804) | `building_exploratory` (4), `designed_reinforcement` (2), `material_states` (1), `member_states` (1), `research_building_materials` (2) |
 | NBC105-2025 | REGISTER | DUDBC (Government of Nepal) NBC 105:2025 Seismic Design of Buildings in Nepal (Second Revision); clause numbers as cited in this repository, verify against the DUDBC copy | `building_exploratory` (7), `damped_outrigger` (2), `damping_regions` (5), `designed_reinforcement` (2), `direct_existing_model` (1), `nbc105_2025_audit` (8), `nbc105_horizontal_input` (4), `research_building_materials` (4), `result_book` (1), `runner_and_gui` (2), `seismomatch_audit` (3), `soil_c_nltha_suite` (2), `soil_c_physics_preflight` (4), `thesis_quality` (1), `variant_comparison` (2), `wall_boundary_mapping` (4), `wall_coupling_checks` (1) |
 | Newmark 1959 | CITED_NOT_INDEXED | Newmark N.M. (1959) A method of computation for structural dynamics, J. Eng. Mech. Div., ASCE 85(EM3):67-94 | `outrigger_rom` (2), `runner_and_gui` (2) |
 | OpenSees documentation | OFFICIAL_DOCUMENTATION | OpenSees and OpenSeesPy documentation, https://opensees.github.io/OpenSeesDocumentation/ ; framework paper McKenna F. (2011) doi:10.1109/MCSE.2011.66 is L028 | `building_exploratory` (4), `concretecm_correction` (1), `core_wall_history` (2), `coupling_beam_probe` (2), `damped_nltha_input_register` (1), `damping_regions` (3), `device_recording` (2), `failure_evidence` (4), `full_recorders` (2), `ground_acceleration` (3), `literature_demo` (7), `literature_materials` (1), `material_source_sets` (2), `nbc105_horizontal_input` (5), `one_storey_wall_probe` (2), `pilot_recording` (2), `research_building_materials` (3), `runner_and_gui` (8), `taylor_native_research` (1), `taylor_uls_pilot` (1) |
@@ -69,16 +69,16 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 |---|---|---|---|---|---|
 | `batch_execution` | 290 | 7 | none: process scheduling and input-hash binding; no literature basis | - | 6 |
 | `buckling_braces` | 112 | 6 | yes | L053 | 5 |
-| `building_exploratory` | 1841 | 28 | yes | Charney 2008, Christopoulos & Filiatrault 2006, LATBSDC 2020, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, PEER TBI 2017, R01, Uang & Bertero 1990, Zareian & Medina 2010 | 11 |
+| `building_exploratory` | 1846 | 28 | yes | Charney 2008, Christopoulos & Filiatrault 2006, LATBSDC 2020, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, PEER TBI 2017, R01, Uang & Bertero 1990, Zareian & Medina 2010 | 11 |
 | `component_response` | 453 | 8 | yes | L007 | 7 |
 | `concretecm_correction` | 160 | 6 | yes | Chang & Mander 1994, OpenSees documentation | 4 |
 | `core_wall_history` | 607 | 11 | yes | Kolozvari Lopez Massone 2023, L007, L189, L204, Liu et al. 2022, OpenSees documentation, PEER 2015/12, R01 | 4 |
 | `coupled_wall_history` | 294 | 6 | yes | Kolozvari Lopez Massone 2023, L007, L189, PEER 2015/12, R01 | 3 |
 | `coupling_beam_probe` | 656 | 12 | yes | L112, L189, OpenSees documentation | 6 |
 | `damped_nltha_input_register` | 116 | 4 | yes | OpenSees documentation | 3 |
-| `damped_outrigger` | 726 | 21 | yes | NBC105-2025 | 19 |
+| `damped_outrigger` | 744 | 21 | yes | NBC105-2025 | 19 |
 | `damping_regions` | 178 | 14 | yes | Charney 2008, Chopra textbook, LATBSDC 2020, NBC105-2025, OpenSees documentation, PEER TBI 2017, Zareian & Medina 2010 | 0 |
-| `designed_reinforcement` | 280 | 14 | yes | Mander et al. 1988, NBC105-2025, PEER 2015/12, R01 | 9 |
+| `designed_reinforcement` | 292 | 15 | yes | Mander et al. 1988, NBC105-2025, PEER 2015/12, R01 | 10 |
 | `device_recording` | 303 | 11 | yes | L010, L012, L053, L054, L158, OpenSees documentation | 6 |
 | `direct_existing_model` | 1087 | 10 | yes | NBC105-2025 | 10 |
 | `energy_balance` | 262 | 8 | yes | Charney 2008, Christopoulos & Filiatrault 2006, Uang & Bertero 1990 | 0 |
@@ -86,7 +86,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `failure_evidence` | 372 | 6 | none: bounded diagnostic capture of solver state; no literature basis | OpenSees documentation | 1 |
 | `first_step_transition` | 221 | 5 | yes | - | 5 |
 | `full_record_gate` | 347 | 6 | none: numerical completeness checks of accepted states; NBC105-2025 §9.3 and PEER 2015/12 are separate acceptance gates not implemented here | - | 5 |
-| `full_recorders` | 393 | 8 | yes | OpenSees documentation | 6 |
+| `full_recorders` | 415 | 8 | yes | OpenSees documentation | 6 |
 | `ground_acceleration` | 86 | 3 | yes | OpenSees documentation | 0 |
 | `headless_run_tab` | 210 | 8 | yes | - | 8 |
 | `literature_demo` | 355 | 10 | yes | OpenSees documentation | 3 |
@@ -94,8 +94,9 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `lot_comparison` | 1446 | 6 | yes | - | 6 |
 | `material_draft` | 206 | 8 | yes | L006, L007, L047, PEER 2015/12, R01 | 4 |
 | `material_source_sets` | 218 | 8 | yes | OpenSees documentation, PEER 2015/12, R01 | 4 |
-| `member_histories` | 126 | 3 | yes | - | 3 |
-| `member_states` | 184 | 6 | yes | Mander et al. 1988 | 5 |
+| `material_states` | 156 | 6 | yes | Mander et al. 1988 | 5 |
+| `member_histories` | 181 | 3 | yes | - | 3 |
+| `member_states` | 191 | 6 | yes | Mander et al. 1988 | 5 |
 | `nbc105_2025_audit` | 127 | 10 | yes | L105, NBC105-2025 | 2 |
 | `nbc105_horizontal_input` | 178 | 7 | yes | NBC105-2025, OpenSees documentation | 0 |
 | `one_storey_wall_probe` | 202 | 6 | yes | Kolozvari Lopez Massone 2023, OpenSees documentation, PEER 2015/12, R01 | 2 |
@@ -106,9 +107,12 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `reduced_fvd_reference` | 108 | 4 | yes | L092, L197, L199 | 0 |
 | `rejected_steps` | 69 | 5 | yes | - | 5 |
 | `replay_prefix` | 222 | 4 | yes | - | 4 |
+| `report_figures` | 319 | 16 | yes | - | 16 |
+| `report_tables` | 658 | 7 | yes | - | 7 |
 | `research_building_materials` | 705 | 16 | yes | IS 456:2000, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, R01 | 9 |
-| `result_book` | 709 | 9 | yes | NBC105-2025 | 8 |
+| `result_book` | 715 | 9 | yes | NBC105-2025 | 8 |
 | `run_health` | 185 | 8 | yes | - | 8 |
+| `run_report` | 759 | 5 | yes | - | 5 |
 | `runner_and_gui` | 2113 | 27 | yes | Charney 2008, LATBSDC 2020, NBC105-2025, Newmark 1959, OpenSees documentation, PEER TBI 2017, Zareian & Medina 2010 | 12 |
 | `seismomatch_audit` | 98 | 4 | yes | NBC105-2025 | 1 |
 | `soil_c_nltha_suite` | 354 | 6 | yes | NBC105-2025 | 4 |
@@ -123,7 +127,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `thesis_quality` | 353 | 9 | none: finite-value, unit and hash checks; the default tolerances 1e-6 and 1e-7 are repository choices, not taken from a source | NBC105-2025, R10 | 8 |
 | `variant_comparison` | 325 | 6 | yes | L010, NBC105-2025 | 4 |
 | `wall_boundary_mapping` | 1156 | 20 | yes | NBC105-2025, PEER 2015/12, R01 | 16 |
-| `wall_coupling_checks` | 311 | 7 | yes | NBC105-2025 | 6 |
+| `wall_coupling_checks` | 322 | 7 | yes | NBC105-2025 | 6 |
 | `wall_diagnostics` | 153 | 3 | yes | Kolozvari Lopez Massone 2023, L007 | 2 |
 | `wall_material_review` | 159 | 3 | yes | L006, L007, L047, R01 | 3 |
 | `wall_topology` | 145 | 4 | yes | R12 | 3 |

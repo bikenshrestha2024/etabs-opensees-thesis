@@ -1,0 +1,11 @@
+quantity,held by the rigid floor,released,change %,both runs to 3.095 s
+Peak storey drift X (%),0.1633,0.1915,17.2,
+Peak base shear X (MN),22.41,18.2,-18.8,
+Peak roof displacement X (mm),103.2,117.9,14.3,
+Peak storey drift Y (%),0.1894,0.2642,39.5,
+Peak base shear Y (MN),18.45,17.75,-3.8,
+Peak roof displacement Y (mm),124.3,169.4,36.3,
+Largest beam end moment (kN·m),1464,1106,-24.4,
+Largest beam chord rotation (mrad),1.847,2.417,30.9,
+Largest column end moment (kN·m),2489,1871,-24.8,
+Largest column chord rotation (mrad),0.63,0.4816,-23.6,

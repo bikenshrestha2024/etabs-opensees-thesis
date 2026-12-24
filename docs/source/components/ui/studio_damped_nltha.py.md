@@ -8,6 +8,8 @@ Tab 4 of the FVD window. The stage name is `DAMPED_NLTHA`. It opens from the mai
 
 **Set all M0–M6 nonlinear** fills the form for full records in both directions with nonlinear beams, columns, walls, coupling beams, steel braces and FVDs. Each layout keeps its own damper size. Press **Start** to run them. `still_needed` leaves out a full record that is finished or still running with the same choices. The line under the table lists every layout and direction, including those with no run.
 
+**Beam axial × EA** is the axial stiffness share of the [beam release](../model/beam_axial_release.py.md). The start value 1e-05 lets cracked beams grow longer under the rigid floors, and 1 holds them as in earlier runs.
+
 **Hinge start × beam**, **Tolerance m** and **Time step s** are the settings checked in the [speed and accuracy study](../../../validation/20261223_NLTHA_SPEED/README.md). The nonlinear model starts with 0.005 s. An empty time step means the default of the chosen model. **Parallel runs** goes up to seven, one for each layout. A run needs about 2.5 GB of memory.
 
 The same queue runs without a window:
@@ -24,4 +26,4 @@ It runs M0 to M6 with every member nonlinear, XY of all layouts first and then Y
 
 The table reads the saved run folders of the exact model hash every five seconds. **Trial (partial)** means the record was not completed. An active run with no update for 15 minutes shows **NO RECENT UPDATE**. **Ended early** means the process is gone without a final result, for example after a stop or restart. Its time is the last accepted step. The drift columns are peak edge drifts beside the NBC 105:2025 limit. They are a screen and not design acceptance. Nonlinear RC runs keep their detailed results in the run folder.
 
-**Result figures** opens the [result book](../nonlinear_time_history/result_book.py.md) of the selected run and creates it when needed. A run that still goes or was stopped can be drawn too, as far as it was saved. For **Compare layouts**, tick **All linked M0–M6** and select one finished run of each layout with Ctrl. The runs need the same earthquake, direction, limit state, model options and length.
+**Result figures** opens the [result book](../nonlinear_time_history/result_book.py.md) of the selected run and creates it when needed. A run that still goes or was stopped can be drawn too, as far as it was saved. **Excel and Word report** writes the [run report](../nonlinear_time_history/run_report.py.md) with its dashboard and opens the folder. **Member history** asks for a kind and a name, such as `beam 742`, and saves every step of that member as a CSV file. For **Compare layouts**, tick **All linked M0–M6** and select one finished run of each layout with Ctrl. The runs need the same earthquake, direction, limit state, model options and length.

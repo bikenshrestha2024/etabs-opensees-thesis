@@ -4,6 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from components.model import beam_axial_release
 from components.nonlinear_time_history import damped_outrigger as d
 from components.ui import studio_damped_nltha as ui
 from components.ui import studio_device_workflow as workflow
@@ -278,8 +279,17 @@ def test_command_carries_hinge_tolerance_step_and_damper_size(tmp_path):
     job = _saved_plans(tmp_path)[0]
     assert job["plan"]["hinge_stiffness"] == d.HINGE_START == 20.0
     command = ui.job_command(job)
-    for name, value in (("--hinge-stiffness", "20.0"), ("--dt", "0.005"), ("--tolerance", "1e-06"), ("--cd", "5200.0")):
+    for name, value in (("--hinge-stiffness", "20.0"), ("--dt", "0.005"), ("--tolerance", "1e-06"), ("--cd", "5200.0"),
+                        ("--beam-axial", "1e-05")):
         assert command[command.index(name) + 1] == value
+
+
+def test_the_full_preset_releases_the_beams_and_the_report_button_calls_the_report(tmp_path):
+    assert float(ui.ALL_NONLINEAR["Beam axial × EA"]) == beam_axial_release.START
+    assert ui.report_command(tmp_path)[-2:] == ["components.nonlinear_time_history.run_report", str(tmp_path)]
+    assert ui.report_command(tmp_path, "coupling beam 844")[-3:] == ["--member", "coupling beam", "844"]
+    with pytest.raises(ValueError, match="beam 742"):
+        ui.report_command(tmp_path, "742")
 
 
 def test_queue_without_a_window_runs_all_jobs_and_records_each_result(tmp_path, monkeypatch):

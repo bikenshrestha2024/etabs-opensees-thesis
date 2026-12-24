@@ -22,6 +22,8 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [full_recorders.py](full_recorders.py)
 - [member_histories.py](member_histories.py) saves the response of every member for hysteresis loops.
 - [member_states.py](member_states.py) checks that every member is nonlinear and confined, and lists what yielded.
+- [material_states.py](material_states.py) follows cover, confined core and bars from elastic to crushed.
+- [run_report.py](run_report.py) writes the Excel and Word report with [report_tables.py](report_tables.py) and [report_figures.py](report_figures.py).
 - [result_book.py](result_book.py)
 - [buckling_braces.py](buckling_braces.py)
 - [rejected_steps.py](rejected_steps.py)

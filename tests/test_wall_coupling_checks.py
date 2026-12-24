@@ -64,8 +64,11 @@ def test_hinge_nodes_start_above_reserved_tags():
     ops.wipe()
 
 
-def _loaded_pier(ops):
-    """Two-panel pier, three rows high, with a stiff link beside its middle row and known top loads."""
+def _loaded_pier(ops, push_out=0., split=False):
+    """Two-panel pier, three rows high, with a stiff link beside its middle row and known top loads.
+
+    ``split`` cuts the second panel of every row into two elements, as the elastic model does at wall edges.
+    """
     ops.wipe()
     ops.model("basic", "-ndm", 3, "-ndf", 6)
     nodes = {}
@@ -81,12 +84,23 @@ def _loaded_pier(ops):
         n = [3 * k + i + 1, 3 * k + i + 2, 3 * k + i + 5, 3 * k + i + 4]
         ops.element("ShellMITC4", tag, *n, 1)
         shells.append(dict(object=str(tag), category="SHEAR WALL", nodes=n))
+    element_map = {f"AREA:{s['object']}": [int(s["object"])] for s in shells}
+    if split:
+        for k, z in enumerate((0., 1., 2.5, 3.5)):
+            ops.node(101 + k, 3., 0., z)
+        ops.fix(101, *[1] * 6)
+        for k, tag in enumerate((2, 4, 6)):
+            a, b, c, d = shells[tag - 1]["nodes"]
+            ops.remove("element", tag)
+            ops.element("ShellMITC4", tag, a, 101 + k, 102 + k, d, 1)
+            ops.element("ShellMITC4", 10 + tag, 101 + k, b, c, 102 + k, 1)
+            element_map[f"AREA:{tag}"].append(10 + tag)
     ops.geomTransf("Linear", 1, 1., 0., 0.)
     ops.element("elasticBeamColumn", 9_500_001, 6, 9, 9., 3e7, 1.2e7, 1., 1., 1., 1)
     ops.timeSeries("Constant", 1)
     ops.pattern("Plain", 1, 1)
     for n in (10, 11, 12):
-        ops.load(n, 10., 0., -1000., 0., 0., 0.)
+        ops.load(n, 10., push_out if n == 10 else 0., -1000., 0., 0., 0.)
     ops.system("UmfPack")
     ops.constraints("Transformation")
     ops.numberer("RCM")
@@ -94,7 +108,7 @@ def _loaded_pier(ops):
     ops.algorithm("Linear")
     ops.analysis("Static")
     assert ops.analyze(1) == 0
-    return dict(nodes=nodes, shells=shells), {f"AREA:{s['object']}": [int(s["object"])] for s in shells}
+    return dict(nodes=nodes, shells=shells), element_map
 
 
 def test_pier_force_is_the_applied_load_at_every_cut(tmp_path, monkeypatch):
@@ -119,6 +133,32 @@ def test_pier_force_is_the_applied_load_at_every_cut(tmp_path, monkeypatch):
     saved = json.loads((tmp_path / checks.SECTIONS).read_text())
     assert saved["samples"] == 1 and len(saved["cuts"]) == 3
     assert checks._pier_shear(tmp_path, {}, {}, {}, "X0_Z0-3.5_X0-4") == (pytest.approx(30.), "SIMULTANEOUS_AT_ACCEPTED_STEPS")
+    ops.wipe()
+
+
+def test_a_pier_of_split_shells_carries_the_same_load(tmp_path, monkeypatch):
+    ops = pytest.importorskip("openseespy.opensees")
+    payload, element_map = _loaded_pier(ops, split=True)
+    monkeypatch.setattr(checks, "_pier_shells", lambda *a: {"X0_Z0-3.5_X0-4": range(6)})
+    pier = checks.PierForces(ops, payload, "x", element_map, tmp_path)
+    pier.forces()
+    np.testing.assert_allclose(np.abs(pier.latest[:, 0]), 30., rtol=1e-6)
+    np.testing.assert_allclose(np.abs(pier.latest[:, 1]), 3000., rtol=1e-6)
+    np.testing.assert_allclose(np.abs(pier.latest[:, 2]), [30. * 3.5, 30. * 2.5, 30. * 1.], rtol=1e-6)
+    ops.wipe()
+
+
+def test_pier_shear_moment_and_torsion_across_the_wall(tmp_path, monkeypatch):
+    ops = pytest.importorskip("openseespy.opensees")
+    payload, element_map = _loaded_pier(ops, push_out=5.)
+    monkeypatch.setattr(checks, "_pier_shells", lambda *a: {"X0_Z0-3.5_X0-4": range(6)})
+    pier = checks.PierForces(ops, payload, "x", element_map, tmp_path)
+    pier.forces()
+    shear, moment, torsion = pier.latest[:, 3:].T
+    np.testing.assert_allclose(np.abs(shear), 5., rtol=1e-6)
+    np.testing.assert_allclose(np.abs(moment), [5. * 3.5, 5. * 2.5, 5. * 1.], rtol=1e-6)
+    # The push acts on one wall edge, 2 m from the middle of the wall.
+    np.testing.assert_allclose(np.abs(torsion), 10., rtol=1e-6)
     ops.wipe()
 
 

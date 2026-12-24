@@ -172,3 +172,8 @@ core_trial,components/model/core_trial.py,NEW_WITH_JUSTIFICATION,Build isolated 
 core_review,components/model/core_review.py,NEW_WITH_JUSTIFICATION,Compare direct results signed pier actions and pending combinations across layouts,NATIVE_TESTED
 pardiso_system,components/nonlinear_time_history/pardiso_system.py,NEW_WITH_JUSTIFICATION,Multi-core solution of the building equations with oneMKL PARDISO,NATIVE_TESTED
 concretecm_correction,components/nonlinear_time_history/concretecm_correction.py,NEW_WITH_JUSTIFICATION,Correct two ConcreteCM programming errors in memory before nonlinear wall runs,NATIVE_TESTED
+beam_axial_release,components/model/beam_axial_release.py,NEW_WITH_JUSTIFICATION,Axial release of fibre beams under rigid floors,SMALL_MODEL_TESTED
+material_states,components/nonlinear_time_history/material_states.py,NEW_WITH_JUSTIFICATION,States of cover core and bars from saved section strains,SMALL_MODEL_TESTED
+report_tables,components/nonlinear_time_history/report_tables.py,NEW_WITH_JUSTIFICATION,Tables of one saved NLTHA run,SOFTWARE_REGRESSION
+report_figures,components/nonlinear_time_history/report_figures.py,NEW_WITH_JUSTIFICATION,Member and material figures of one saved NLTHA run,SOFTWARE_REGRESSION
+run_report,components/nonlinear_time_history/run_report.py,NEW_WITH_JUSTIFICATION,Excel and Word report of one saved NLTHA run,SOFTWARE_REGRESSION

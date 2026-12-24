@@ -16,6 +16,7 @@ from pathlib import Path
 import numpy as np
 
 from components.inputs.output_contract import atomic_json
+from components.model import beam_axial_release
 from components.nonlinear_time_history import full_recorders as recorders
 
 INVENTORY = "Nonlinear_Member_Inventory.json"
@@ -29,11 +30,12 @@ def _confined(row):
     return bool(row) and row.get("fcc_MPa", 0) > row.get("fco_MPa", 0) and row.get("eps_cu", 0) > 0
 
 
-def inventory(ops, folder, *, frames, walls, hinges=(), devices=(), braces=(), report=None, frame_tag_base, required=True):
+def inventory(ops, folder, *, frames, walls, hinges=(), devices=(), braces=(), report=None, frame_tag_base, required=True, beam_axial=None):
     """Count elements by category and check fibres, bars and confinement of each one in the assembled model.
 
     ``report`` is the in-model report of the designed steel. With ``required`` a member that stayed elastic or
-    unconfined stops the run before the earthquake starts.
+    unconfined stops the run before the earthquake starts. ``beam_axial`` is the beam axial stiffness ratio that was
+    asked for; a model with another one is refused too.
     [REF docs/source/components/nonlinear_time_history/member_states.py.md]
     """
     report = report or {}
@@ -68,9 +70,14 @@ def inventory(ops, folder, *, frames, walls, hinges=(), devices=(), braces=(), r
     add("STEEL BRACE", braces, lambda t: bool(ops.eleResponse(t, "section", 3, "fiber", far, far, "stressStrain")), None,
         "Steel fibre sections with a small camber. Yields in tension and buckles in compression")
     add("DAMPER", devices, lambda t: len(ops.eleResponse(t, "force") or ops.eleResponse(t, "localForce") or ()) > 0, None, "Nonlinear viscous damper")
+    beams = list(frames.get("BEAM", ()))
+    released = sum(bool(ops.eleResponse(t, "section", beam_axial_release.RELEASE_POINT, "deformation")) for t in beams)
+    if beam_axial is not None and released != (len(beams) if beam_axial < beam_axial_release.HELD else 0):
+        problems.append(f"{released} of {len(beams)} beams have the beam axial release, but the ratio asked for is {beam_axial:g}")
     known = {t for tags in (*frames.values(), walls, hinges, braces, devices) for t in tags}
     rest = Counter(ops.eleType(t) for t in ops.getEleTags() if t not in known)
     result = dict(status="ALL_NONLINEAR_AND_CONFINED" if not problems else "INCOMPLETE", problems=problems, members=rows,
+                  beam_axial=dict(ratio=beam_axial, released_beams=released, beams=len(beams)),
                   other_elements=dict(rest), note="Other elements are the floor shells and rigid links, which stay elastic.", scope=SCOPE)
     atomic_json(Path(folder) / INVENTORY, result)
     if problems and required:

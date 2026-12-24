@@ -54,7 +54,7 @@ Longest check so far: M2 with 20 FVDs, Kobe YX, 2.0 s, 200 steps, 981 iterations
 python -m components.nonlinear_time_history.damped_outrigger "<case folder>" --event Kobe --orientation BOTH --limit-state ULS --duration 0
 ```
 
-Results go to `07_NONLINEAR_TIME_HISTORY/DAMPED_OUTRIGGER/<case>_<pair>_<direction>_<state>_<time>` in the case. `Completed.json` holds storey peaks, device force, stroke, speed and energy. The CSV files hold every accepted step. All [member and storey recorders](full_recorders.py.md) and the energy balance are always on, and the [result book](result_book.py.md) is drawn when the run ends.
+Results go to `07_NONLINEAR_TIME_HISTORY/DAMPED_OUTRIGGER/<case>_<pair>_<direction>_<state>_<time>` in the case. `Completed.json` holds storey peaks, device force, stroke, speed and energy. The CSV files hold every accepted step. All [member and storey recorders](full_recorders.py.md) and the energy balance are always on, and the [result book](result_book.py.md) and the [Excel and Word report](run_report.py.md) are written when the run ends.
 
 A run that stops on an error also gets its book. `partial_checks` then calculates the [wall and coupling-beam tables](wall_coupling_checks.py.md) from the peaks saved so far and marks them `PARTIAL_RECORD`. It refuses a model that changed after the run was started.
 
@@ -73,6 +73,10 @@ M2 with 20 FVDs, ULS, nonlinear RC, confined cores and coupling-beam hinges comp
 ## Trial with every confinement option, 23 December 2026
 
 M6 with 40 FVDs, ULS, Kobe XY, nonlinear RC, confined beams, columns and wall ends, completed 0.05 s with no failed attempt. All recorders returned complete files. The energy error was 1.3 %. The recorders added about 0.5 s per step to a 7.5 s solver step. The elastic tower completed 0.1 s on M0 and M2 with an energy error of 0.33 %.
+
+## Beams under the rigid floors
+
+`--beam-axial 1e-05` is the start value. It lets a cracked beam grow longer under a rigid floor, so the floor does not press false compression into it. `--beam-axial 1` repeats the held beams of earlier runs. See [the release guide](../model/beam_axial_release.py.md).
 
 ## Coupling-beam hinge stiffness
 

@@ -13,58 +13,111 @@ from pathlib import Path
 import numpy as np
 
 from components.inputs.output_contract import atomic_json
+from components.model import beam_axial_release
 
 DATA = "Member_History.f32"
 INDEX = "Member_History_Index.json"
 STEP_S = 0.02
-ENDS = ("MZ_I", "MZ_J", "MY_I", "MY_J")
 TURNS = ("theta_z_I", "theta_z_J", "theta_y_I", "theta_y_J")
-# category: (response, positions in the response, names)
-FRAME = {"BEAM": ((("basicForce",), (3, 4), ENDS[2:]), (("chordRotation",), (3, 4), TURNS[2:])),
-         "COLUMN": ((("basicForce",), (0, 1, 2, 3, 4), ("N", *ENDS)), (("chordRotation",), (1, 2, 3, 4), TURNS))}
-PIER = ("V_kN", "N_kN", "M_kNm")
+# (response, positions in the response, names). Shear, torsion and axial force are the same at both ends of a member.
+FORCES = ("localForce",), (6, 1, 2, 9, 4, 5, 10, 11), ("N", "VY", "VZ", "T", "MY_I", "MZ_I", "MY_J", "MZ_J")
+SECTIONS = {end: (("section", number, "deformation"), (0, 1, 2), (f"EPS_{end}", f"KZ_{end}", f"KY_{end}")) for number, end in ((1, "I"), (5, "J"))}
+# A rigid floor keeps beams from bending sideways, so KZ is left out for them.
+IN_PLANE = [(request, places[::2], names[::2]) for request, places, names in SECTIONS.values()]
+FRAME = {"BEAM": (FORCES, (("chordRotation",), (3, 4), TURNS[2:]), *IN_PLANE),
+         "COLUMN": (FORCES, (("chordRotation",), (1, 2, 3, 4), TURNS), *SECTIONS.values()),
+         "BRACE": (FORCES, (("section", 3, "deformation"), (0, 1, 2), ("EPS_MID", "KZ_MID", "KY_MID")))}
+PIER = ("V_kN", "N_kN", "M_kNm", "V_OUT_kN", "M_OUT_kNm", "T_kNm")
+COUPLING = ("V_kN", "N_kN", "V_OUT_kN", "T_kNm", "M_kNm", "M_OUT_kNm", "slip_m")
 
 
 class MemberHistories:
     """Sample the members of an assembled model into one binary file.
 
     ``frames`` maps a category to solver tags, ``source`` a tag to its member name. ``piers`` is the pier-force
-    sampler of the run, whose last forces are stored beside the members.
+    sampler of the run, whose last forces are stored beside the members. ``hinges`` maps a coupling beam to its
+    mid-span hinge. An ``elastic`` model saves the forces of its frames and no section strains.
     [REF docs/source/components/nonlinear_time_history/member_histories.py.md]
     """
 
-    def __init__(self, ops, folder, *, frames, walls=(), source=None, piers=None, step_s=STEP_S):
+    def __init__(self, ops, folder, *, frames, walls=(), source=None, piers=None, hinges=None, elastic=False, step_s=STEP_S):
         self.ops, self.folder, self.piers, self.step = ops, Path(folder), piers, float(step_s)
-        self.calls, self.groups, at = [], [], 0
+        self.calls, self.groups, self.scale, at = [], [], [], 0
         source = source or {}
-        plan = [(c, tag, parts) for c, parts in FRAME.items() for tag in frames.get(c, ())]
+        plan = [(c, tag, self._parts(c, tag, parts, elastic)) for c, parts in FRAME.items() for tag in frames.get(c, ())]
+        beams = self._coupling_beams(hinges or {})
+        plan += [("COUPLING BEAM", tag, ((("localForce",), order, COUPLING[:6]), (("deformation",), (0,), COUPLING[6:]))) for tag, order, _ in beams]
+        source = {**source, **{int(tag): str(name) for name, tag in (hinges or {}).items()}}
         panels = {tag: self._panels(tag) for tag in walls}
         plan += [("WALL", tag, ((("RCPanel", 1, "panel_strain"), (1,), ("first_vertical_strain",)),
                                 (("RCPanel", count, "panel_strain"), (1,), ("last_vertical_strain",)),
-                                (("Curvature",), (0,), ("curvature",)), (("ShearDef",), (0,), ("shear_deformation",))))
+                                (("Curvature",), (0,), ("curvature",)), (("ShearDef",), (0,), ("shear_deformation",)),
+                                (("RCPanel", 1, "panel_stress"), (1,), ("first_vertical_stress",)),
+                                (("RCPanel", count, "panel_stress"), (1,), ("last_vertical_stress",))))
                  for tag, count in panels.items() if count]
         for category, tag, parts in plan:
             names = []
-            for request, places, channels in parts:
+            for request, places, channels, *scale in parts:
                 if len(ops.eleResponse(tag, *request) or ()) <= max(places):
                     raise ValueError(f"Element {tag} does not return {request[0]}.")
                 self.calls.append((tag, request, places))
+                self.scale += [scale[0] if scale else 1.] * len(places)
                 names += channels
             if not self.groups or self.groups[-1]["category"] != category:
                 self.groups.append(dict(category=category, channels=names, first=at, members=[]))
             self.groups[-1]["members"].append(source.get(tag, str(tag)))
             self.groups[-1].setdefault("tags", []).append(int(tag))
             at += len(names)
+        for group in self.groups:
+            if group["category"] == "COUPLING BEAM":
+                group["length_m"] = [length for *_, length in beams]
         if piers is not None:
             self.groups.append(dict(category="PIER", channels=list(PIER), first=at,
                                     members=[f"{c['pier']}@{c['z_m']:g}" for c in piers.cuts]))
-            at += 3 * len(piers.cuts)
+            at += len(PIER) * len(piers.cuts)
         self.width, self.samples, self.next = at, 0, -np.inf
         self.stream = (self.folder / DATA).open("wb")
         atomic_json(self.folder / INDEX, dict(
             data=DATA, columns=1 + at, first_column="time_s", number="float32, little endian, one row per sample", step_s=self.step,
             groups=self.groups, units="kN, m, rad, s",
-            sign="Pier N is positive in compression. Beam and column values are the basic forces and chord rotations of OpenSees."))
+            sign="Pier N is positive in compression. Frame N is positive in tension; the other frame values are the OpenSees local end forces, "
+                 "with VY, VZ, MY_I and MZ_I at end I and MY_J, MZ_J and T at end J. Coupling-beam forces are at mid-span: the end moment is M plus or minus V times half the length."))
+
+    def _parts(self, category, tag, parts, elastic):
+        """What this member can report. An axial bar has one force. A released beam also reports how much longer it became."""
+        read = self.ops.eleResponse
+        if not read(tag, "localForce"):
+            return ((("axialForce",), (0,), ("N",)),)
+        if elastic:
+            return parts[:1]
+        if category == "BEAM" and read(tag, "section", beam_axial_release.RELEASE_POINT, "deformation"):
+            a, b = (np.array(self.ops.nodeCoord(n)) for n in self.ops.eleNodes(tag))
+            scale = beam_axial_release.lengthening_factor(float(np.linalg.norm(b - a)))
+            return (*parts, (("section", beam_axial_release.RELEASE_POINT, "deformation"), (0,), ("lengthening_m",), scale))
+        return parts
+
+    def _coupling_beams(self, hinges):
+        """(hinge tag, positions of COUPLING in its local force, beam length) of every coupling beam."""
+        ops, parts = self.ops, {}
+        for tag in ops.getEleTags() if hinges else ():
+            if ops.eleType(tag) == "ElasticTimoshenkoBeam3d":
+                ends = [int(n) for n in ops.eleNodes(tag)]
+                for node in ends:
+                    parts.setdefault(node, []).append((tag, ends))
+        out = []
+        for tag in map(int, hinges.values()):
+            span = np.zeros(3)
+            for node in map(int, ops.eleNodes(tag)):        # each half can be several elements in a row
+                used = set()
+                while following := [v for v in parts.get(node, ()) if v[0] not in used]:
+                    piece, ends = following[0]
+                    a, b = (np.array(ops.nodeCoord(n)) for n in ends)
+                    span += abs(b - a)
+                    used.add(piece)
+                    node = ends[1] if ends[0] == node else ends[0]
+            # The hinge lists its springs as vertical, X, Y, about X, about Y, about Z.
+            out.append((tag, (0, 1, 2, 3, 4, 5) if span[0] > span[1] else (0, 2, 1, 4, 3, 5), float(np.linalg.norm(span))))
+        return out
 
     def _panels(self, tag):
         count = 0
@@ -82,7 +135,9 @@ class MemberHistories:
             row.extend([value[k] for k in places])
         if self.piers is not None:
             row.extend(self.piers.latest.ravel())
-        row = np.array(row, dtype="<f4")
+        row = np.array(row)
+        row[1:1 + len(self.scale)] *= self.scale
+        row = row.astype("<f4")
         if len(row) != 1 + self.width or not np.isfinite(row).all():
             raise ValueError(f"A member response is missing or not finite at {time_s:g} s.")
         self.stream.write(row.tobytes())

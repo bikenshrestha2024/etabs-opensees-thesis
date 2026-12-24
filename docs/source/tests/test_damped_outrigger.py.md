@@ -4,4 +4,4 @@
 
 Checks solver selection, reuse and refresh of a kept factorization, step halving, input limits including the core options, the tolerance and time step of each model level, the longer-component clock, host-brace removal, the command shared by form and terminal, worker and memory limits, stop records and result rows. Uses stub solvers. Native response is checked by separate case runs.
 
-A run that stops still draws its result book and keeps its own error. Partial checks use the saved design and refuse another model.
+The preset must release the beams, and the report buttons must call the report command. A run that stops still draws its result book and keeps its own error. Partial checks use the saved design and refuse another model.

@@ -1,0 +1,23 @@
+# Excel and Word report of a run
+
+[Source](../../../../components/nonlinear_time_history/run_report.py) · [Tables](report_tables.py.md) · [Figures](report_figures.py.md) · [Tests](../../tests/test_run_report.py.md)
+
+```powershell
+python -m components.nonlinear_time_history.run_report "<run folder>"
+python -m components.nonlinear_time_history.run_report "<run folder>" --member beam 742
+```
+
+Every run writes its report when it ends. The form has the buttons **Excel and Word report** and **Member history**. A run that still goes or was stopped can be reported too. Its missing parts are named, never filled in. A new report gets a new folder and never replaces an earlier one.
+
+| File in `RUN_REPORT` | Content |
+|---|---|
+| `Run_Report.xlsx` | Dashboard, settings, one sheet for each kind of member, material states, histories, energy, checks, figures, literature |
+| `Run_Report.docx` | Main results, model, rigid floor and beam release, response, members, material states, checks, limits, references |
+| `Run_Report.json` | Status, main results and list of missing parts |
+| `figures` | One PNG per figure |
+
+The dashboard numbers are formulas that read the other sheets, and its charts are Excel charts. Its member sheets hold the peaks of every element: axial force in tension and compression, shear, bending moment, torsion, rotation and material state. The sheet **Histories** follows the critical member of each kind. `--member` saves every step of any other member. Kinds are beam, column, wall, pier and coupling beam.
+
+The Excel file needs the package `xlsxwriter` and the Word file `python-docx`. A missing package is named and the other file is still written.
+
+The report is a research output. It is not a design approval.

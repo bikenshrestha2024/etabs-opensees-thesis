@@ -1946,6 +1946,8 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
             raise ValueError("ULS tabulated property modifiers cannot be silently applied to the SLS model. Supply a separately reviewed SLS property mapping.")
     shell_audit={}
     tag=100000; used_sections={}; element_map={}; element_labels={}
+    from components.model import beam_axial_release
+    beam_axial=beam_axial_release.axial_ratio()
     elastic_wall_sections = {}
     for index,e in enumerate(data['frames']):
         tag+=1; p=e['properties']
@@ -1992,7 +1994,8 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
             target=selection.get('target') or cfg['frame_section_mapping'].get(p['section']); sec=section_tags.get(target)
             if designed: sec = designed['frames'].get(index, sec)
             if sec is None: raise ValueError(f"No nonlinear section mapping for {p['section']}")
-            ops.beamIntegration('Lobatto',tag,sec,5)
+            beam_axial_release.integrate(ops,tag,sec,beam_axial if e['category']=='BEAM' else beam_axial_release.HELD,
+                                         modulus=p['E'],area=p['A'])
             ops.element('forceBeamColumn',tag,*e['nodes'],tag,tag,'-iter',30,1e-10)
         element_map.setdefault('FRAME:'+e['object'],[]).append(tag)
     lintel_factors=lintel_elastic_candidate_factors() if mode=='nonlinear' else {}

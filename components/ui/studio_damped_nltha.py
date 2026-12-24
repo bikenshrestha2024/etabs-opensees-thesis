@@ -7,12 +7,14 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 from pathlib import Path
 import subprocess
 import sys
 import time
 
 from components.inputs.output_contract import atomic_json
+from components.model import beam_axial_release
 from components.nonlinear_time_history import damped_outrigger as runner, run_health
 
 TITLE = "4   Run damped NLTHA"
@@ -30,6 +32,7 @@ SLOW = next(text for text, level in LEVEL_TEXT.items() if level == "NONLINEAR_RC
 ALL_NONLINEAR = {"Model": SLOW, "Direction": "XY + YX", "Seconds (0 = full)": "0", "Solver": "AUTO", "Host braces": "REPLACE",
                  "Cd kN/(m/s)^α": "", "Cd factor": "1.0", "Column core": "CONFINED", "Beam core": "CONFINED", "Coupling beams": "HINGE",
                  "Wall ends": "ALL_ENDS", "Steel": "DESIGNED", "Steel braces": "BUCKLING", "Hinge start × beam": f"{runner.HINGE_START:g}",
+                 "Beam axial × EA": f"{beam_axial_release.START:g}",
                  "Tolerance m": f"{runner.TOLERANCE['NONLINEAR_RC']:g}", "Time step s": f"{runner.STEP_S['NONLINEAR_RC']:g}"}
 COLUMNS = {"Case": 60, "Pair": 90, "Dir": 40, "State": 46, "Status": 150, "Time s": 90, "Drift X %": 72,
            "Drift Y %": 72, "Limit %": 60, "Vx kN": 76, "Vy kN": 76, "FVD kN": 76, "Stroke mm": 76, "Pier stress": 80, "Beam hinge rad": 96, "Left h": 56}
@@ -57,10 +60,24 @@ def job_command(job):
                "--cd-factor", repr(p["cd_factor"]), "--column-core", p["column_core"], "--beam-core", p["beam_core"],
                "--coupling-beams", p["coupling_beams"], "--wall-boundaries", p["wall_boundaries"],
                "--reinforcement", p["reinforcement"], "--braces", p["braces"], "--recovery", p["recovery"],
-               "--hinge-stiffness", repr(p["hinge_stiffness"])]
+               "--hinge-stiffness", repr(p["hinge_stiffness"]), "--beam-axial", repr(p["beam_axial"])]
     for name in ("cd", "dt_s"):
         if p[name] is not None:
             command += ["--" + name.removesuffix("_s"), repr(p[name])]
+    return command
+
+
+def report_command(folder, member=None):
+    """Command that writes the Excel and Word report of a run, or the history of one member such as "beam 742".
+
+    [REF docs/source/components/ui/studio_damped_nltha.py.md]
+    """
+    command = [sys.executable, "-u", "-m", "components.nonlinear_time_history.run_report", str(folder)]
+    if member is not None:
+        kind, _, name = member.strip().rpartition(" ")
+        if not kind:
+            raise ValueError("Type the kind and the name, for example: beam 742, column 60 or coupling beam 844.")
+        command += ["--member", kind, name]
     return command
 
 
@@ -312,6 +329,8 @@ def main(argv=None):
     parser.add_argument("--tolerance", type=float, default=runner.TOLERANCE["NONLINEAR_RC"])
     parser.add_argument("--dt", type=float)
     parser.add_argument("--hinge-stiffness", type=float, choices=runner.HINGE_STIFFNESS, default=runner.HINGE_START)
+    parser.add_argument("--beam-axial", type=float, choices=beam_axial_release.RATIOS, default=beam_axial_release.START,
+                        help="Axial stiffness share at the soft point of each beam; 1 holds the beams as in older runs")
     parser.add_argument("--workers", type=int, choices=WORKERS, default=2)
     parser.add_argument("--dry-run", action="store_true", help="List the runs and stop")
     args = parser.parse_args(argv)
@@ -327,7 +346,7 @@ def main(argv=None):
                 parser.error("Not found: " + ", ".join(sorted(set(args.only) - set(known))))
             cases = [known[name] for name in args.only]
         options = dict(limit_state=args.limit_state, duration_s=args.duration, level="NONLINEAR_RC", reinforcement="DESIGNED",
-                       tolerance=args.tolerance, dt_s=args.dt, hinge_stiffness=args.hinge_stiffness)
+                       tolerance=args.tolerance, dt_s=args.dt, hinge_stiffness=args.hinge_stiffness, beam_axial=args.beam_axial)
         directions = ("XY", "YX") if args.orientation == "BOTH" else (args.orientation,)
         # One direction of every layout first, so the layouts can be compared early.
         jobs = [job for d in directions for job in make_jobs(cases, args.event or ["Kobe"], (d,), options)]
@@ -349,7 +368,7 @@ def build_tab(tab, case, linked_cases, guarded):
     [REF docs/source/components/ui/studio_damped_nltha.py.md]
     """
     import tkinter as tk
-    from tkinter import messagebox, ttk
+    from tkinter import messagebox, simpledialog, ttk
     from components.nonlinear_time_history import result_book
     from components.ui import opensees_studio_inputs as inputs
     from components.ui.output_folder import open_folder
@@ -413,6 +432,7 @@ def build_tab(tab, case, linked_cases, guarded):
     choice(6, 1, "Hinge start × beam", [f"{v:g}" for v in sorted(runner.HINGE_STIFFNESS)], f"{runner.HINGE_START:g}", 12)
     choice(6, 2, "Tolerance m", [f"{v:g}" for v in runner.TOLERANCES], f"{runner.TOLERANCE['ELASTIC_TOWER']:g}", 8)
     choice(7, 0, "Time step s", ["", "0.01", "0.005", "0.0025"], "", 12)
+    choice(7, 1, "Beam axial × EA", [f"{v:g}" for v in beam_axial_release.RATIOS], f"{beam_axial_release.START:g}", 12)
 
     def follow_model(*_):
         level = LEVEL_TEXT[values["Model"].get()]
@@ -421,10 +441,11 @@ def build_tab(tab, case, linked_cases, guarded):
 
     values["Model"].trace_add("write", follow_model)
     keep = tk.BooleanVar(win, value=True)
-    ttk.Checkbutton(form, text="Keep running when this window closes", variable=keep).grid(row=7, column=3, columnspan=3, sticky="w")
+    ttk.Checkbutton(form, text="Keep running when this window closes", variable=keep).grid(row=7, column=5, columnspan=2, sticky="w")
     ttk.Label(form, foreground="#555555", wraplength=640, text="Cores, coupling beams, wall ends, "
               "steel and brace model apply to the nonlinear RC model. DESIGNED uses the NBC 105 Annex A bars of every member and designs them "
-              "first when none are saved. TEMPLATE uses one bar layout per section size.").grid(row=5, column=3, columnspan=4, sticky="w")
+              "first when none are saved. TEMPLATE uses one bar layout per section size. A small beam axial share lets cracked beams "
+              "grow longer under the rigid floor. 1 holds them.").grid(row=5, column=3, columnspan=4, sticky="w")
 
     box = ttk.Frame(tab)
     box.pack(fill="both", expand=True, pady=4)
@@ -472,6 +493,7 @@ def build_tab(tab, case, linked_cases, guarded):
                               beam_core=values["Beam core"].get(), braces=values["Steel braces"].get(),
                               coupling_beams=values["Coupling beams"].get(), wall_boundaries=values["Wall ends"].get(),
                               hinge_stiffness=float(values["Hinge start × beam"].get()),
+                              beam_axial=float(values["Beam axial × EA"].get()),
                               tolerance=float(values["Tolerance m"].get()),
                               dt_s=float(values["Time step s"].get()) if values["Time step s"].get() else None,
                               reinforcement=values["Steel"].get() if values["Model"].get() == SLOW else "TEMPLATE"))
@@ -542,6 +564,32 @@ def build_tab(tab, case, linked_cases, guarded):
         done = (Path(picked) / "Completed.json").is_file()
         open_folder(done and result_book.latest_book(picked) or result_book.build(picked), parent=win, title=TITLE)
 
+    def write_report(member=None):
+        picked = folders.get(next(iter(table.selection()), None))
+        if picked is None or not (Path(picked) / "Inputs.json").is_file():
+            raise ValueError("Select a run first.")
+        process = subprocess.Popen(report_command(picked, member), cwd=Path(__file__).resolve().parents[2], stdout=subprocess.PIPE,
+                                   stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace",
+                                   env=dict(os.environ, PYTHONIOENCODING="utf-8"), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        line.set("Saving the member history." if member else "Writing the Excel and Word report. This takes about a minute.")
+
+        def finished():
+            if process.poll() is None:
+                win.after(500, finished)
+                return
+            said = process.stdout.read().strip().splitlines() or ["No message."]
+            made = next((s.removeprefix("[OUTPUT] ") for s in said if s.startswith("[OUTPUT] ")), None)
+            line.set(f"Saved {Path(made).name}." if made else said[-1])
+            if made:
+                open_folder(Path(made).parent if member else Path(made), parent=win, title=TITLE)
+
+        finished()
+
+    def member_history():
+        asked = simpledialog.askstring("Member history", "Kind and name, for example beam 742, column 60, wall 12,\ncoupling beam 844 or pier X6_Z0-2.3_X6-8@0", parent=win)
+        if asked:
+            write_report(asked)
+
     def compare():
         picked = [folders[i] for i in table.selection()]
         runs = {json.loads((Path(p) / "Inputs.json").read_bytes())["layout"] or Path(p).parents[2].name: p for p in picked}
@@ -561,6 +609,7 @@ def build_tab(tab, case, linked_cases, guarded):
     row = ttk.Frame(tab)
     row.pack(fill="x")
     for text, fn in (("Set all M0–M6 nonlinear", all_nonlinear), ("Start", start), ("Stop", stop), ("Open run folder", show_folder), ("Result figures", figures),
+                     ("Excel and Word report", write_report), ("Member history", member_history),
                      ("Compare layouts", compare), ("Steel design", steel), ("Reload pairs", reload_pairs)):
         ttk.Button(row, text=text, command=guarded(fn)).pack(side="left", padx=3)
     try:

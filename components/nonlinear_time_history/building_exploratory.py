@@ -1016,20 +1016,22 @@ def _run(config):
                 supports=support_nodes,devices=supplemental_devices,hinges=assembled_report.get('lintel_hinge_tags'),
                 braces=buckling_braces,peaks=peak_recorders,
                 bar_material=steel_report['bar_material_tag'] if steel_report else None,
-                yield_strain=steel_report['steel_fy_MPa']/steel_report['steel_E_MPa'] if steel_report else None)
+                yield_strain=steel_report['steel_fy_MPa']/steel_report['steel_E_MPa'] if steel_report else None,
+                steel_report=steel_report)
             if steel_report:
                 members=member_states.inventory(
                     ops,case,frames={k:v for k,v in full_recorders.frames.items() if k!='BRACE'},walls=full_recorders.walls,
                     hinges=full_recorders.hinges.values(),devices=full_recorders.devices,braces=full_recorders.braces,
                     report=steel_report,frame_tag_base=FRAME_SOLVER_TAG_BASE,
-                    required=config.get('all_members_nonlinear',False))
+                    required=config.get('all_members_nonlinear',False),beam_axial=config.get('beam_axial_stiffness_ratio'))
                 _safe_print('[NONLINEAR MEMBERS]',members['status'],
                             json.dumps({r['category']:r['nonlinear'] for r in members['members']}),flush=True)
             if config.get('member_histories'):
                 from components.nonlinear_time_history.member_histories import MemberHistories
                 member_histories=MemberHistories(
                     ops,case,frames=full_recorders.frames,walls=full_recorders.walls,
-                    source={**full_recorders.source,**{v:k for k,v in full_recorders.shells.items()}},piers=pier_forces)
+                    source={**full_recorders.source,**{v:k for k,v in full_recorders.shells.items()}},piers=pier_forces,
+                    hinges=full_recorders.hinges)
         if full_wall:
             material_file=case/'Research_Material_Assignment_V161.json'
             shutil.copy2(model/'Research_Material_Assignment_V161.json',material_file)
@@ -1399,6 +1401,9 @@ def _run(config):
             actions+=[full_recorders.close] if full_recorders is not None else []
             if steel_report and full_recorders is not None:
                 actions.append(lambda:_safe_print('[MEMBER STATES]',json.dumps(member_states.write(case,steel_report)),flush=True))
+                if member_histories is not None:
+                    from components.nonlinear_time_history import material_states
+                    actions.append(lambda:_safe_print('[MATERIAL STATES]',json.dumps(material_states.write(case,steel_report)),flush=True))
             for action in actions:
                 try:
                     action()
