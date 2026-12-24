@@ -452,6 +452,8 @@ def reference_rows():
         "PEER Report 2017/06", "4-24", table="4-3",
         url="https://peer.berkeley.edu/sites/default/files/publications/"
             "tbi-working-group-led-by-co-chairs-ron-hamburger-and-jack-moehle_10.9.2017.pdf#page=73")
+    # [REF L001 Smith and Willford (2007), pp. 501–517, doi:10.1002/tal.413]
+    # [REF L233 Zhu, McKenna and Scott (2018), pp. 6–11, doi:10.1016/j.softx.2017.10.009]
     # Use the thesis index for bibliographic data. No publisher link is inferred for a missing record.
     index = Path(__file__).resolve().parents[2] / "LITERATURE" / "MASTER_LITERATURE_INDEX.csv"
     papers = {}
