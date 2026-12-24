@@ -888,6 +888,7 @@ Date,Editor,Model,Title,Path
 2026-12-24,Codex,GPT-6,Compare a 1.5 m clear opening with the 2 m V450 control across M0 to M6 in the direct linear workflow,engineering/agent_edits/2026-12-24/inner-jamb-comparison.json
 2026-12-24,Codex,GPT-6,Open individual M0–M6 results on click and distinguish the full linear batch,engineering/agent_edits/2026-12-24/layout-click.json
 2026-12-24,Codex,GPT-6,"Interlink code clauses, figures, publications and saved run evidence across the seven linear layouts and both Studio companions",engineering/agent_edits/2026-12-24/linear-citation-links.json
+2026-12-24,Codex,GPT-6,Wait for the selected IS initial P-Delta check before NBC linear stages,engineering/agent_edits/2026-12-24/linear-initial-order.json
 2026-12-24,Claude Code,claude-opus-5-6,"Find why the wall pier stress is high, show the damper values, size all members alike in M0 to M6 for ULS and SLS, show every NBC 105:2025 l",engineering/agent_edits/2026-12-24/nbc-combinations-sizes-and-compression.json
 2026-12-24,Codex,GPT-6,Trace six component actions across M0 through M6 and test the NBC torsion recommendation without moving the openings or the framing,engineering/agent_edits/2026-12-24/nbc-torsion-audit.json
 2026-12-24,Claude Code,claude-opus-5-6,Follow NBC 105:2025 as the main standard for walls and coupling beams instead of the IS 16700 shear limit,engineering/agent_edits/2026-12-24/nbc105-decides-walls-and-coupling-beams.json

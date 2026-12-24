@@ -1,0 +1,20 @@
+{
+  "task": "Wait for the selected IS initial P-Delta check before NBC linear stages",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-24T17:47:50Z",
+  "branch": "fix/linear-initial-order",
+  "base_sha": "b5128e94919857a73a3e4acc827c6dd6a6135558",
+  "head_sha": "85bbcf885a4e19bc5629ca4d377d2cb923864e28",
+  "tracker": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/pull/829",
+  "finding": "The selected initial P-Delta stage could overlap the NBC stages when worker slots were available.",
+  "change": "Require selected gravity then the IS initial stage before the linear jobs. Preserve independent requests. Report waits and prerequisites separately in the single-case preview.",
+  "test_result": "455 tests, 170 subtests and four reference checks passed. Two Studio linear commands verified. M0 isolated OpenSeesPy run confirmed the initial stage finished first.",
+  "engineering_status": "No model or solver changes. Native comparison and design approval remain unverified.",
+  "edited_paths": [
+    "components/model/run_all_checks.py",
+    "tests/test_run_all_checks.py",
+    "docs/source/components/model/run_all_checks.py.md",
+    "docs/source/tests/test_run_all_checks.py.md"
+  ]
+}
