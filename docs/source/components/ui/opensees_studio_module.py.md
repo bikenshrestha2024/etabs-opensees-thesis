@@ -70,3 +70,5 @@ coupling-beam or brace table over the building height
 `DAMPED_NLTHA` opens the [damped run form](studio_damped_nltha.py.md). Other stage forms first offer to [update old case code](../model/case_runtime.py.md).
 
 **Run all checks** (`RUN_ALL_CHECKS`) opens the [combined run window](opensees_studio_run_all.py.md) for the linked export.
+
+Click a saved layout to load its verified assembly into the workbench and bring its [individual linear controls](opensees_studio_run_all.py.md#load-m0m6-directly) forward. The batch button opens a separate seven-layout window. Finish pending Studio operations before switching layouts.

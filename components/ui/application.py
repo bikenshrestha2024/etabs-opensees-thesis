@@ -2402,7 +2402,7 @@ class App:
             "FVD_MOTIONS")).grid(row=4,column=2,sticky="ew",padx=(8,0))
         from components.ui import opensees_studio_run_all as saved_runs
 
-        def select_layout(case):
+        def select_layout(case, *, batch=False):
             if getattr(self, "_conversion_process", None) is not None:
                 raise ValueError("Finish conversion before switching models.")
             self.edb.set("")
@@ -2410,6 +2410,7 @@ class App:
             self.expected_cap.set("")
             self.out.set(str(case.root))
             self._layout_status.set(f"{case.root.parent.name} / {case.root.name} · {case.model_sha256[:10]}")
+            saved_runs.open_run_all(self.root, case, single=not batch, linear=batch)
 
         def open_layout(edition):
             folder = self._model_review_folder()
@@ -2423,7 +2424,7 @@ class App:
                 messagebox.showerror("Linked Studio", str(exc), parent=self.root)
 
         bar = saved_runs.layout_bar(source, select_layout,
-            checks=lambda: self._open_linked_studio_stage(saved_runs.ACTION, linear=True))
+            checks=lambda case: select_layout(case, batch=True))
         bar.grid(row=5,column=0,columnspan=3,sticky="w")
         for title, edition in (("Studio · Py", "openseespy"), ("Studio · Tcl", "tcl")):
             ttk.Button(bar, text=title, command=lambda e=edition: open_layout(e)).pack(side="left", padx=2)

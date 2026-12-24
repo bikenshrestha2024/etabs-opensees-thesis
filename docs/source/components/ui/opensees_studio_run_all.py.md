@@ -2,11 +2,12 @@
 
 ## Load M0–M6 directly
 
-Use **Saved layouts** on the main screen or in Module 37. Choose the study folder containing M0 through M6 once. Each button opens its existing assembly. The local preference stores the parent, source hashes and seven load audit digests. Choosing another study selects M0. Replacing a load audit requires reselecting and reviewing the study. The main GUI clears previous EDB and storey filters on a successful switch.
+Use **Saved layouts** on the main screen or in Module 37. Choose the parent folder containing M0 through M6 once. The local preference stores the parent, source hashes and seven load audit digests. Choosing another study opens M0. Replacing a load audit requires reselecting and reviewing the study. The main GUI clears previous EDB and storey filters on a successful switch.
 
-Use **M0–M6 ESM / MRSM** after selecting a model. Verify the site, both states and selected stages before pressing Start. The preset excludes histories. **Last saved review** opens matching results. In the member checks distinguish physical members from beam zones. Compare the ordinary checks, steel slenderness, adjacent member interactions and the separate IS wall and coupling screens. Proposed FVD pins have no viscous credit in these linear calculations.
-
-Use **Studio · Py** or **Studio · Tcl** on the main screen. The edition opens the matching saved review through its verified receipt. If the model has no generated project pair the launcher creates one. For a manually edited project, save a separate revision and regenerate the linked pair. Inside a linked Studio, select the sibling in **Layout study** and click **Open selected layout**. A new window preserves the original review. See [direct solver and reports](#run-all-checks-window).
+- **M0** opens **Direct OpenSeesPy · M0 only**. Each of the seven buttons opens its own controls and raises the existing window on repeat clicks. Verify the model identifier, site values, stages and limit states before choosing **Start M0 only**.
+- **M0–M6 ESM / MRSM** opens a separate batch window. Its status line summarizes all seven layouts. The table shows the named layout only. **Start M0–M6** runs the selected stages across the study. Both direct routes exclude time histories.
+- **Saved results** are from a previous run. Opening a layout never runs calculations. Select a row for detail or double-click to open its results. **More tools** exposes additional checks and reports. A completed run still needs review of design flags, steel slenderness, adjacent members and wall and coupling checks. Proposed FVD pins have no viscous credit in these linear calculations.
+- **Studio · Py** and **Studio · Tcl** open the named model’s 3D review through its verified receipt. If the model has no generated project pair the launcher creates one. Save manual edits separately before regenerating the linked pair. Inside a linked Studio, choose a sibling in **Layout study** and click **Open selected layout**. A new window preserves the original review.
 
 Open a 1.5 m case and choose **Compare 1.5 m with 2 m · Excel + Word**. Select the 2 m parent containing M0 through M6 and its finished recorder report. Use the new row of buttons for members, brace joints, drift, combinations and FVD hosts. [Build matching inputs](../model/core_trial.py.md).
 

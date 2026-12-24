@@ -9,3 +9,5 @@ Checks the job list for every stage and limit state, blocking after a failure, t
 The design must wait for the ULS and SLS combinations, and the files of a finished layout must be compressed.
 
 The direct study tests check pinned inputs, changed audit detection, first-layout order, common site values, exclusion of histories and validation of the last layout before starting any job.
+
+The saved-layout tests distinguish previous, live and absent runs. With a Tk display they check the individual Start action, both Studio buttons, repeat clicks and separate batch controls without launching any analyses.
