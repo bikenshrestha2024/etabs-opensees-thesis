@@ -23,6 +23,8 @@ FOLDER = Path("09_SOFTWARE_DIAGNOSTICS") / "CODE_CHECK"
 MASS_PERCENT, SPECTRUM_PAIRS, WALL_RATIO = 90., 3, 4.
 FIELDS = ("group", "item", "clause", "value", "limit", "result", "note")
 PASS, FAIL, NOT_RUN, REVIEW = "PASS", "FAIL", "NOT RUN", "REVIEW"
+WALL_SCREEN = "SHEAR_STRESS_ABOVE_WALL_LIMIT"
+SIDE_REFERENCES = {"", "IS_16700_8_5_8_SHEAR", WALL_SCREEN}    # older designs keep these in the reason
 
 
 def _json(path):
@@ -94,25 +96,23 @@ def design_rows(root, sha):
         if r["designed"]:
             members = data.get(group, [])
             if group in ("walls", "coupling_beams") and members and "is_shear_use" in members[0]:
-                failed = sum(m["is_shear_use"] > 1 for m in members)
-                rows.append(_row("Design", group.replace("_", " ") + " nominal shear", "IS 16700 8.5.8",
-                                 f"{failed} of {len(members)} over limit", "0", FAIL if failed else REVIEW,
-                                 "Confirm full axial envelope." if group == "walls" else
-                                 "Gross depth lower bound. Verify bearing width, effective depth and joint detailing."))
-                screened = {"", "IS_16700_8_5_8_SHEAR"}
+                label = group.replace("_", " ")
+                other = [m for m in members if set(m["reason"].split(";")) - SIDE_REFERENCES]
+                rows.append(_row("Design", label, clause[group], f"{len(other)} of {len(members)} not satisfied", "0", not other,
+                                 "See the section table for individual reasons. Joint detailing remains open."))
+                over = sum(m["is_shear_use"] > 1 for m in members)
+                rows.append(_row("Design", label + " side reference", "IS 16700 8.5.8",
+                                 f"{over} of {len(members)} over limit", "not an NBC limit", REVIEW,
+                                 "NBC 105:2025 decides. " + (
+                                     "Confirm full axial envelope." if group == "walls" else
+                                     "Gross depth lower bound. Verify bearing width, effective depth and joint detailing.")))
                 if group == "coupling_beams":
-                    flag = "SHEAR_STRESS_ABOVE_WALL_LIMIT"
-                    screened.add(flag)
-                    above = sum(flag in m["reason"].split(";") for m in members)
+                    above = sum(WALL_SCREEN in (m["reason"] + ";" + m.get("reference_flags", "")).split(";") for m in members)
                     if above:
                         rows.append(_row("Design", "coupling beams above wall screen", "A 5.2 comparison",
                                          f"{above} of {len(members)} above wall limit", "0", REVIEW,
                                          "Project sensitivity. Check diagonal steel, axial interaction, development "
                                          "and confinement independently under Annex A 5.5."))
-                other = [m for m in members if set(m["reason"].split(";")) - screened]
-                rows.append(_row("Design", group.replace("_", " ") + " other section checks", clause[group],
-                                 f"{len(other)} of {len(members)} not satisfied", "0", not other,
-                                 "See the section table for individual reasons. Joint detailing remains open."))
                 continue
             note = f"highest use {r['highest_use']:.2f} at {r['highest_use_member']}, z {r['highest_use_z_m']:.1f} m" if r.get("highest_use") else ""
             reasons = ", ".join(f"{k} {v}" for k, v in (r.get("reasons") or {}).items())

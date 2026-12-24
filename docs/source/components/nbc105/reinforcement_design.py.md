@@ -31,6 +31,8 @@ The public command links here for the selection procedure. Compare any failed ca
 
 The [core section screen](../model/core_review.py.md) records the shear case and face independently of bending, axial tension and the IS 16700 §8.5.8 limit. The separate moment-equivalent shear remains a reinforcement-sizing demand. Gross-depth coupling stress is a lower bound. A clean numerical screen leaves actual joint design open.
 
+NBC 105:2025 Annex A decides. `reason` and `use` hold only Annex A results: length over thickness (§5.1(3)), wall shear up to 0.62√fck (§5.2(3)–(4)), bending, end zones, joints and the diagonal steel of coupling beams (§5.5.2). `reference_flags` lists an exceeded IS 16700 §8.5.8 limit, or a coupling beam stress above the wall limit. Both are comparisons and fail no member.
+
 ## Column hoop selection and results
 
 Filter longitudinal cages through the hoop and shear checks before vertical continuity, strength and joint checks. NBC 105:2025 Annex A §4.2.3(d), printed p.65, distinguishes leg centres from the outer link dimension under §4.3(c), pp.68–69. In the 1250 mm square example with 40 mm cover, five positions and a 12 mm link give (1170 − 12)/4 + 12 = 301.5 mm. Six positions give 243.6 mm. Verify arrangement, tie alignment, hooks, cover and clear spacing on drawings. If no cage works the failed reason remains visible and the CSV reports unavailable utilization. Write the design JSON after all tables and figures succeed.

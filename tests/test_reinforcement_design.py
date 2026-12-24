@@ -305,3 +305,42 @@ def test_edge_panels_of_the_walls_are_saved_with_the_steel(tmp_path):
     (tmp_path / model.REPORT).write_text(json.dumps(dict(layouts=[])), encoding="utf-8")
     model.save_wall_edges(tmp_path, {7: [330000, 330001]})
     assert json.loads((tmp_path / model.REPORT).read_text(encoding="utf-8")) == dict(layouts=[], wall_edge_panels_by_shell={"7": [330000, 330001]})
+
+
+def _core_actions(kind, thickness, shear, axial=-500.):
+    """One pier or coupling beam with gravity and one earthquake pair."""
+    from components.nbc105.reinforcement_design import Actions
+
+    beam = kind == "COUPLING_BEAM"
+    actions = Actions.__new__(Actions)
+    actions.names, actions.signed = ["ULS_GRAVITY", "MRSM_ULS_E_X_PM"], [True, False]
+    actions.walls = [dict(kind=kind, member="X6_Z0-2.3_X6-8", length_m="2", thickness_m=str(thickness), material="M45",
+                          z_low_m="2.3" if beam else "0", z_high_m="3.8" if beam else "2.3")]
+    actions.wall_g, actions.wall_e = np.zeros((2, 1, 2, 6)), np.zeros((2, 1, 2, 6))
+    actions.wall_g[..., 0], actions.wall_e[1, ..., 1] = axial, shear
+    return actions
+
+
+def test_nbc_decides_the_coupling_beam_and_is_16700_is_a_side_reference():
+    """Annex A 5.5 asks for diagonal steel and sets no maximum shear stress."""
+    from components.nbc105.reinforcement_design import design_coupling_beams
+
+    row = design_coupling_beams(_core_actions("COUPLING_BEAM", .5, 2600.))[0]
+    assert row["is_shear_use"] > 1.7 and row["diagonals_required"]
+    assert row["reason"] == "" and row["reference_flags"] == "IS_16700_8_5_8_SHEAR"
+    assert row["use"] == pytest.approx(row["diagonal_needed_mm2"] / row["diagonal_provided_mm2"]) and row["use"] <= 1
+    high = design_coupling_beams(_core_actions("COUPLING_BEAM", .5, 3300.))[0]
+    assert high["reason"] == ""
+    assert high["reference_flags"] == "IS_16700_8_5_8_SHEAR;SHEAR_STRESS_ABOVE_WALL_LIMIT"
+
+
+@pytest.mark.parametrize("thickness, shear, reason", [
+    (.5, 2600., ""), (.6, 2600., "WALL_LENGTH_TO_THICKNESS_LT_4"), (.5, 3500., "SECTION_TOO_SMALL_FOR_SHEAR")])
+def test_nbc_decides_the_pier_and_is_16700_is_a_side_reference(thickness, shear, reason):
+    """Annex A 5.1(3) and 5.2(3): length at least four thicknesses, stress up to 0.62 sqrt(fck)."""
+    from components.nbc105.reinforcement_design import design_walls
+
+    row = design_walls(_core_actions("PIER", thickness, shear, axial=500.))[0]
+    assert row["is_shear_use"] > 1 and row["reference_flags"] == "IS_16700_8_5_8_SHEAR"
+    assert row["reason"] == reason
+    assert (row["use"] > 1) == (reason == "SECTION_TOO_SMALL_FOR_SHEAR")
