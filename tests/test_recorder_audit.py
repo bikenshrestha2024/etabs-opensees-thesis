@@ -51,3 +51,19 @@ def test_legacy_header_does_not_count_as_complete(tmp_path):
     file.write_text("object,V_mid_kN\n462,0\n")
     with pytest.raises(ValueError, match="six actions"):
         list(audit.station_peaks([dict(file=file, channel="Coupling_Beam_Actions", layout="M0", state="Gravity", case="1D + 1L")]))
+
+
+def test_elastic_record_needs_matching_identity_and_every_step(tmp_path):
+    plan = dict(orientation="YX", level="ELASTIC_TOWER", event="Kobe", limit_state="ULS")
+    result = dict(**plan, model_sha256="m", status="COMPLETED_FULL_RECORD", method="KRYLOV", accepted_s=1.,
+                  record_s=1., accepted_steps=2, drift_screen=dict(X=dict(ratio=.002), Y=dict(ratio=.005)),
+                  base_shear_peak_kN=dict(X=1., Y=2.))
+    (tmp_path / "Completed.json").write_text(json.dumps(result))
+    (tmp_path / "Inputs.json").write_text(json.dumps(dict(model_sha256="m", plan=plan)))
+    path = tmp_path / "Full_Recorder_Index.json"
+    index = dict(samples=3, status="COMPLETE", native=[], unread_elements=[])
+    path.write_text(json.dumps(index))
+    assert audit.snapshot(tmp_path, "B")[0]["Y_drift_pct"] == .5
+    path.write_text(json.dumps(dict(index, samples=2)))
+    with pytest.raises(ValueError):
+        audit.snapshot(tmp_path, "B")

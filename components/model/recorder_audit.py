@@ -195,12 +195,36 @@ def _accepted(folder, run, through):
         yield from peaks.values()
 
 
+def _elastic(folder, index, label, tables):
+    inputs, result = (_read(folder / f) for f in ("Inputs.json", "Completed.json"))
+    plan = inputs["plan"]
+    check(result["status"] == "COMPLETED_FULL_RECORD" and result["level"] == "ELASTIC_TOWER" and
+          index["status"] == "COMPLETE" and result["model_sha256"] == inputs["model_sha256"] and
+          all(result[k] == plan[k] for k in ("event", "level", "orientation", "limit_state")) and
+          abs(result["record_s"] - result["accepted_s"]) < 1e-6 and
+          result["accepted_steps"] + 1 == index["samples"], "Unmatched elastic history")
+    info = dict(run=label, orientation=result["orientation"], through_s=result["accepted_s"],
+                target_s=result["record_s"], scope="Full elastic tower", status=index["status"],
+                model=result["model_sha256"], unread=len(index["unread_elements"]), file=str(folder / "Completed.json"),
+                event=result["event"], state=result["limit_state"], method=result["method"])
+    for axis in "XY":
+        info[axis + "_drift_pct"] = 100 * result["drift_screen"][axis]["ratio"]
+        info[axis + "_base_kN"] = result["base_shear_peak_kN"][axis]
+    if tables is not None:
+        for key, source in (("devices", "device_peaks"), ("floors", "storey_peaks")):
+            tables[key].extend(dict(run=label, orientation=result["orientation"], **r) for r in result[source])
+    return info
+
+
 def snapshot(folder, label, states=None, checks=None):
     """Read an independent, possibly partial run. [REF docs/source/components/model/recorder_audit.py.md]"""
     from components.nonlinear_time_history.member_histories import SavedHistories
     folder = Path(folder).resolve()
     path = folder / "Full_Recorder_Index.json"
     index = _read(path)
+    if (folder / "Completed.json").is_file() and (folder / "Inputs.json").is_file():
+        info = _elastic(folder, index, label, checks)
+        return info, list(_native(folder, index, label))
     perf = _read(folder / "Transient_Performance.json")
     binding = folder / "Material_Model_Binding.json"
     model = _read(binding).get("source_model_sha256") if binding.is_file() else "Unverified"
@@ -251,12 +275,16 @@ def snapshot(folder, label, states=None, checks=None):
         info["hinges_at_yield"] = sum(r["screen"] != "NOT_YIELDED" for r in result["coupling_beams"])
         for name in ("piers", "coupling_beams"):
             checks[name].extend(dict(run=label, **r) for r in result[name])
+    rows.extend(_native(folder, index, label))
+    check(_read(path)["through_s"] == index["through_s"], "Checkpoint changed during export. Retry this snapshot.")
+    return info, rows
+
+
+def _native(folder, index, label):
     for group in index["native"]:
         file = folder / group["file"]
         check(file.parent == folder and file.suffix == ".out", "Invalid recorder path")
         native = np.loadtxt(file, ndmin=2)
         tags, channels = group["tags"], group["channels"]
         check(native.shape == (3, len(tags) * len(channels)) and np.isfinite(native).all(), "Incomplete envelope " + str(file))
-        rows.extend(_peak(label, file.stem, tags, channels, native[:2].reshape(2, len(tags), -1), None, file))
-    check(_read(path)["through_s"] == index["through_s"], "Checkpoint changed during export. Retry this snapshot.")
-    return info, rows
+        yield from _peak(label, file.stem, tags, channels, native[:2].reshape(2, len(tags), -1), None, file)

@@ -25,6 +25,7 @@ GUIDE = [
     ("Dampers", "No viscous force credit in static or modal checks. Axial FVD force, displacement and velocity require a history. No intrinsic M or T. Verify piston stroke separately."),
     ("Materials", "Cover and core are fibre probes where assigned. Confirm confinement from the bound material file. Elastic stiffness gives no concrete stress-strain history."),
     ("Snapshots", "Histories are separate runs. Member values are sampled. Hinge and FVD rows use accepted steps. Native peaks have no time. File closure alone cannot prove completion."),
+    ("Elastic histories", "ElasticFloors uses m, m/s² and dimensionless drift. ElasticDevices lists individual peak force, speed, stroke and energy. Check the original Inputs and Completed files for model and device data."),
     ("Units", "kN, m, s, rad. Stress in kN/m² unless marked MPa. Strain is dimensionless. Storey drift columns ending in pct are already percentages."),
     ("Source", NBC + "#page=39"),
     ("Recorder", "https://opensees.github.io/OpenSeesDocumentation/user/manual/output/ElementRecorder.html")
@@ -265,13 +266,39 @@ def _document(path, tables, book):
                       "The largest signed magnitudes in different columns can occur at different locations. MRSM envelopes cannot reconstruct a simultaneous bending diagram.")
     doc.add_paragraph("For shear walls and openings, compare both pier cuts and the left, middle and right coupling stations in Recorders. "
                       "Check shell resultants, floor transfer and joint equilibrium separately. Openings have no material inside the void.")
-    if book["Snapshots"]:
+    elastic = [r for r in book["Snapshots"] if r["scope"] == "Full elastic tower"]
+    if elastic:
+        doc.add_page_break()
+        heading("Elastic tower   /   Completed histories", 18)
+        doc.add_paragraph("These separate tower runs use a different response model from the nonlinear RC cases. "
+                          "Read drift at the stated limit state. Each reported maximum can occur at a different time.")
+        results = [["Run", "Axis", "State", "Y drift %", "Roof Y mm", "Base Y kN", "FVD kN"]]
+        fig = Figure(figsize=(7, 3.8), layout="constrained")
+        ax, bx = fig.subplots(1, 2)
+        for info in elastic:
+            floors = sorted((r for r in book["ElasticFloors"] if r["run"] == info["run"]), key=lambda r: r["storey"])
+            devices = [r for r in book["ElasticDevices"] if r["run"] == info["run"]]
+            force = max((r["force_kN"] for r in devices), default=None)
+            results.append([info["run"], info["orientation"], info["state"], f"{info['Y_drift_pct']:.3f}",
+                            f"{1000*floors[-1]['Y_disp']:.1f}", f"{info['Y_base_kN']:,.0f}", f"{force:,.1f}" if force is not None else "—"])
+            for panel, key, scale in ((ax, "Y_drift", 100), (bx, "Y_disp", 1000)):
+                panel.plot([scale*r[key] for r in floors], [r["storey"] for r in floors], ".-", label=info["orientation"])
+            doc.add_paragraph(f"{info['run']}   {info['event']} {info['orientation']}   {info['through_s']:.2f} s   {info['method']}")
+        table(results)
+        for panel, unit in ((ax, "Y drift (%)"), (bx, "Y displacement (mm)")):
+            panel.set(xlabel=unit, ylabel="Storey")
+            panel.legend(frameon=False)
+        image(fig)
+        doc.add_paragraph("Figure 3. Recorded Y response by storey. ElasticDevices lists individual damper demand. "
+                          "These historical files may lack wall and opening channels. Verify the recorder inventory before comparison.")
+    nonlinear = [r for r in book["Snapshots"] if r["scope"] != "Full elastic tower"]
+    if nonlinear:
         doc.add_page_break()
         heading("Separate history snapshots", 18)
         doc.add_paragraph("Each row refers to a distinct run. These cases have their own material assignments. Never join two snapshots to extend a history or transfer their capacities to the elastic models.")
         table([["Run", "Axis", "Saved s", "Target s", "Index"]] + [
-            [r["run"], r["orientation"], f"{r['through_s']:.3f}", f"{r['target_s']:.2f}", r["status"]] for r in book["Snapshots"]])
-        for info in book["Snapshots"]:
+            [r["run"], r["orientation"], f"{r['through_s']:.3f}", f"{r['target_s']:.2f}", r["status"]] for r in nonlinear])
+        for info in nonlinear:
             heading(info["run"] + "   /   " + info["scope"])
             detail = [r for r in book["HistoryPeaks"] if r["run"] == info["run"]]
             for group, channel, label in (("Hinge steps", "V_kN", "Hinge shear"), ("PIER", "V_kN", "Sampled pier shear"),
@@ -308,13 +335,17 @@ def publish(out, tables, histories):
         k: v for k, v in r.items() if k not in ("layout", "state", "axis", "MRSM_pct")}) for r in tables["Direct"]]
     book = dict(ShearByMethod=tables["ShearByMethod"], Direct=direct, Gravity=tables["Gravity"],
                 Peaks=peaks, Diagram=line, DirectPeaks=stations, Snapshots=[], HistoryPeaks=[], MaterialStates=[])
-    checks = dict(piers=[], coupling_beams=[])
+    checks = dict(piers=[], coupling_beams=[], floors=[], devices=[])
     for index, folder in enumerate(dict.fromkeys(Path(f).resolve() for f in histories), 1):
         info, rows = snapshot(folder, f"Run {index}", book["MaterialStates"], checks)
         book["Snapshots"].append(info)
         book["HistoryPeaks"].extend(rows)
-    book.update(HistoryPiers=checks["piers"], HistoryHinges=checks["coupling_beams"])
+    book.update(HistoryPiers=checks["piers"], HistoryHinges=checks["coupling_beams"],
+                ElasticFloors=checks["floors"], ElasticDevices=checks["devices"])
     for name in ("Storeys", "Initial", "Core", "ShearSummary", "Combinations", "Recorders", "DesignFiles", "Sources"):
         book[name] = tables.get(name, [])
     _workbook(out / "Recorders.xlsx", book)
     _document(out / "Recorders.docx", tables, book)
+    tables["PeakActions"] = peaks
+    if book["Snapshots"]:
+        tables["HistoryScope"] = book["Snapshots"]

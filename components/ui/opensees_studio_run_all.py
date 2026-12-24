@@ -216,10 +216,14 @@ def open_run_all(parent, case, *, linear=False):
                 return
         options = ["--reports"] if reports else []
         if history:
-            path = filedialog.askdirectory(parent=win, title="Select the XY or YX folder containing Full_Recorder_Index.json")
-            if not path:
-                return
-            options.extend(["--history", path])
+            while True:
+                path = filedialog.askopenfilename(parent=win, title="Choose the recorder index in the run or XY / YX folder",
+                                                  filetypes=[("Recorder index", "Full_Recorder_Index.json")])
+                if not path:
+                    return
+                options.extend(["--history", str(Path(path).parent)])
+                if not messagebox.askyesno(LABEL, "Include another history in this report?", parent=win):
+                    break
         log = Path(tempfile.mkdtemp(prefix="linear-review-")) / "review.log"
         with log.open("wb") as stream:
             process = subprocess.Popen(

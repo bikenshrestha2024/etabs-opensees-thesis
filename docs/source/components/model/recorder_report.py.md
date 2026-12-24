@@ -2,7 +2,7 @@
 
 [Source](../../../../components/model/recorder_report.py) · [Input checks](recorder_audit.py.md)
 
-From **Run all checks** use **M0–M6 recorder dashboard · Excel + Word** after all seven gravity, ESM and MRSM runs. For a history snapshot use **Include a separate history** and select the XY or YX directory holding Full_Recorder_Index.json. From either Studio use the linked results page after refreshing the case. The native Run button does not reproduce this multi-model workflow.
+From **Run all checks** use **M0–M6 recorder dashboard · Excel + Word** after all seven gravity, ESM and MRSM runs. For a history snapshot use **Include a separate history** and select Full_Recorder_Index.json in the XY or YX directory. For a completed elastic tower choose the index beside Completed.json. Repeat for each separate run. From either Studio use the linked results page after refreshing the case. The native Run button does not reproduce this multi-model workflow.
 
 ```powershell
 python -m components.model.linear_layout_matrix STUDY --core --reports --baseline MATCHED_REFERENCE --history RUN/NONLINEAR_RC/XY --open

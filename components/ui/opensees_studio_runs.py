@@ -350,6 +350,7 @@ def _recorder_links(case):
             ("ShearSummary", "Shear by layout"), ("Locations", "Shared pier and opening checks"),
             ("ShearChanges", "Before and after shear"),
             ("ShearByMethod", "Gravity, ESM and MRSM shear"),
+            ("PeakActions", "Six component actions"), ("HistoryScope", "History scope"),
             ("Initial", "Initial P-Delta"), ("Combinations", "Load combinations"))
             if source.with_name(key + ".csv").is_file())
         for filename, label in (("Recorders.xlsx", "Excel dashboard"), ("Recorders.docx", "Word report")):
