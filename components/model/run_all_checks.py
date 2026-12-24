@@ -29,17 +29,18 @@ FOLDER = Path("09_SOFTWARE_DIAGNOSTICS") / "Run_All_Checks"
 STATUS, STOP, SITE = "Status.json", "STOP", "Site_Values.json"
 STATES = ("ULS", "SLS")
 STAGES = dict(
-    GRAVITY="Gravity 1.0D + 1.0L", COMBINATIONS="NBC load combinations (ESM and MRSM)",
+    GRAVITY="Gravity 1.0D + 1.0L", RAYLEIGH="Rayleigh period, floor by floor (NBC 105 §5.1.1)",
+    COMBINATIONS="NBC load combinations (ESM and MRSM)",
     DESIGN="Reinforcement design (NBC 105 Annex A)",
     DRIFT="ESM drift and P-Delta", MODAL="Modal", MRSM="Response spectrum", LTHA="Linear time history",
     NLTHA_TOWER="NLTHA, elastic tower + dampers", NLTHA_RC="NLTHA, nonlinear RC + dampers",
     IS_INITIAL="IS 16700 §7.2(d) initial P-Delta · 1.2D + 0.5L ± 1.5E (NBC ULS)", CHECK="NBC 105 result check")
-LINEAR_STAGES = ("GRAVITY", "COMBINATIONS", "DRIFT", "MODAL", "MRSM", "IS_INITIAL", "DESIGN", "CHECK")
+LINEAR_STAGES = ("GRAVITY", "RAYLEIGH", "COMBINATIONS", "DRIFT", "MODAL", "MRSM", "IS_INITIAL", "DESIGN", "CHECK")
 DEFAULT_STAGES = ("GRAVITY", "COMBINATIONS", "DESIGN", "DRIFT", "MODAL", "MRSM", "LTHA", "NLTHA_TOWER", "CHECK")
 # These build inside the export folder and write its gravity files, so only one may run at a time.
 EXCLUSIVE = ("GRAVITY", "MODAL", "MRSM", "LTHA")
 GIB = 2**30
-MEMORY = dict(IS_INITIAL=2 * GIB, GRAVITY=2 * GIB, COMBINATIONS=3 * GIB, DESIGN=GIB, CHECK=GIB, DRIFT=2 * GIB, MODAL=2 * GIB, MRSM=3 * GIB, LTHA=2 * GIB,
+MEMORY = dict(RAYLEIGH=GIB, IS_INITIAL=2 * GIB, GRAVITY=2 * GIB, COMBINATIONS=3 * GIB, DESIGN=GIB, CHECK=GIB, DRIFT=2 * GIB, MODAL=2 * GIB, MRSM=3 * GIB, LTHA=2 * GIB,
               NLTHA_TOWER=int(1.5 * GIB), NLTHA_RC=int(2.5 * GIB))
 FINISHED = ("DONE", "FAILED", "BLOCKED", "STOPPED")
 HEADLINES = ("[RESULT]", "[DRIFT]", "[ESM]", "[DONE]", "[DAMPER HOSTS] WARNING")
@@ -127,6 +128,11 @@ def make_jobs(folder, run, *, stages=DEFAULT_STAGES, states=STATES, site=None, h
             # The solver needs an output outside the export, then publishes the checked files into it.
             add(f"COMBINATIONS_{state}", "COMBINATIONS", state,
                 ["components.nbc105.linear_foundation_combinations", folder, "{scratch}", "--publish", "--state", state, *site_args])
+        if "RAYLEIGH" in stages:
+            # It waits for the combinations, so it compares with the period of this run.
+            add(f"RAYLEIGH_{state}", "RAYLEIGH", state,
+                ["components.nbc105.rayleigh_check", folder, "--output", run / f"RAYLEIGH_{state}", "--state", state, *site_args],
+                after=[f"COMBINATIONS_{state}"] if "COMBINATIONS" in stages else ())
         if "DRIFT" in stages:
             drift(state)
         if "MODAL" in stages:

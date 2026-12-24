@@ -6,4 +6,6 @@
 
 Every check writes `<KEY>.log`. `Status.json` is replaced after each change, so a window can show progress. `Summary.csv` holds the same rows. `result_line` takes the short result from the output of the check and adds no judgement.
 
+`NEEDS_EXPORT` lists the checks that need a model folder. `RAYLEIGH` starts the [Rayleigh check](../nbc105/rayleigh_check.py.md) for every limit state the model holds.
+
 `DONE` means exit code 0. It is not a pass of the structure.

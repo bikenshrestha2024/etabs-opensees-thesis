@@ -27,7 +27,9 @@ NOTE = ("This is the public copy. Short trials, single figures, model checks, ta
         "folders stay on the computer that ran them.\n\n"
         "**Wall area correction, 24 December 2026.** Equivalent static, response spectrum, steel design and sizing results saved from 22 to 24 December "
         "2026 used an Aw for the X walls that is 5.5 % too low (6 m bays in place of two connected 12 m walls). Their X base shear at ULS is too low. "
-        "Wait for the rerun before using them. See [wall grouping](../docs/nbc105/WALL_GROUPING_AW_METHOD.md).")
+        "Wait for the rerun before using them. The study `STUDIES/Common_sizes` was rerun with the correct area on 24 December 2026. "
+        "See [wall grouping](../docs/nbc105/WALL_GROUPING_AW_METHOD.md) and the "
+        "[period and mesh check](../REVIEW_MAIN/02_ESM/20261224_RAYLEIGH_LUMPED_MASS_AND_MESH_DIRECT_CHECK.md).")
 NODES = {"node", "node_i", "node_j", "solver_tag"}
 TEXT = (".csv", ".html", ".md")
 PACKED = (".xlsx", ".docx")

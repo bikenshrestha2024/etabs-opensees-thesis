@@ -158,8 +158,8 @@ opens the geometry and material review.
 
 | Module 37 name | Native project | How to open the selected case |
 | --- | --- | --- |
-| OpenSeesPy Studio (ogunc) | `.osmodel`, kN–m–tonne–s | **Prepare project…** copies the generated path and starts 0.0.93. Press **Ctrl+O** in Studio and paste it. [ogunc v0.0.93](https://github.com/ogunc/opensees-studio/tree/v0.0.93) |
-| Tcl-capable Studio (sumonrh) | `.ospj`, kN–mm–tonne–s | The workbench opens the project directly. The installed Windows build provides Tcl import/export and a Python/Tcl Script Console with OpenSeesPy. [sumonrh v1.0.34-alpha](https://github.com/sumonrh/OpenSeesStudio/releases/tag/v1.0.34-alpha) |
+| OpenSeesPy Studio (ogunc) | `.osmodel`, kN–m–tonne–s | **Prepare project…** copies the generated path and starts 0.0.93 or 0.0.94. Press **Ctrl+O** in Studio and paste it. [ogunc v0.0.94](https://github.com/ogunc/opensees-studio/releases/tag/v0.0.94) |
+| Tcl-capable Studio (sumonrh) | `.ospj`, kN–mm–tonne–s | The workbench opens the project directly. The installed Windows build provides Tcl import/export and a Python/Tcl Script Console with OpenSeesPy. [sumonrh v1.0.36-alpha](https://github.com/sumonrh/OpenSeesStudio/releases/tag/v1.0.36-alpha) |
 
 Use **Set executable…** in each edition's row to select its own
 `OpenSeesStudio.exe`. The paths are saved independently for your Windows
@@ -186,7 +186,7 @@ linked, newly generated projects show the same grid in both linked Studio
 editions. [Capture and display guide](../source/components/ui/etabs_grid_display.py.md)
 
 For ogunc, **Options → Solver** selects the OpenSeesPy engine. On Windows,
-ogunc 0.0.93 uses 64-bit Python 3.12 for OpenSeesPy 3.8.0.0. For a custom
+ogunc 0.0.93 and 0.0.94 use 64-bit Python 3.12 for OpenSeesPy 3.8.0.0. For a custom
 installation, you can select the compatible environment's Python executable.
 The sumonrh installer is discovered under `%LOCALAPPDATA%\Programs\OpenSees Studio`.
 [ogunc solver settings](https://github.com/ogunc/opensees-studio/blob/v0.0.93/src/opensees_studio/services/engines.py)
@@ -312,7 +312,7 @@ MRSM combination uses a residual-mass correction with its CQC actions.
 ### In-app Analysis and Results
 
 Register the source edition once to link the existing Analysis and Results controls. The validated
-versions are ogunc `v0.0.93` and sumonrh `v1.0.34-alpha`. Their source checkouts
+versions are ogunc `v0.0.93` and `v0.0.94`, and sumonrh `v1.0.34-alpha` and `v1.0.36-alpha`. Their source checkouts
 must be able to run in the GUI's Python environment. For ogunc, install the
 upstream Qt visualization dependencies in that environment or in
 `.thesis-deps` inside its source checkout.

@@ -150,6 +150,7 @@ run_all_checks,components/model/run_all_checks.py,NEW_WITH_JUSTIFICATION,One que
 headless_stage_runs,components/model/headless_stage_runs.py,NEW_WITH_JUSTIFICATION,Modal MRSM and LTHA with the GUI run folders but no form,NATIVE_MODEL_RUN
 damper_hosts,components/model/damper_hosts.py,NEW_WITH_JUSTIFICATION,Leave braces replaced by dampers out of elastic models,CHECKED_AGAINST_STOREY_SWEEP
 esm_drift_pdelta,components/nbc105/esm_drift_pdelta.py,NEW_WITH_JUSTIFICATION,Storey drift of signed ESM combinations first order and with P-Delta,CHECKED_AGAINST_STOREY_SWEEP
+rayleigh_check,components/nbc105/rayleigh_check.py,NEW_WITH_JUSTIFICATION,Floor table and Rayleigh period of one saved model for a check without an assistant,CHECKED_AGAINST_SAVED_ESM
 run_all_window,components/ui/opensees_studio_run_all.py,NEW_WITH_JUSTIFICATION,Shared run all checks window for the main GUI and both Studios,SOFTWARE_REGRESSION
 full_recorders,components/nonlinear_time_history/full_recorders.py,NEW_WITH_JUSTIFICATION,Member envelopes and storey force histories for both NLTHA levels,NATIVE_SHORT_TRIALS_ONLY
 member_histories,components/nonlinear_time_history/member_histories.py,NEW_WITH_JUSTIFICATION,Histories of every member for hysteresis loops,SMALL_MODEL_TESTED
