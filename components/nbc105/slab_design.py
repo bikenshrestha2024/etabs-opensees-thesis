@@ -93,6 +93,24 @@ def _inertia(moment, steel, d, thickness, fck, modulus):
     return min(max(cracked / part, cracked), gross) if part > 0 else gross
 
 
+def _solve_band(matrix, load, band):
+    """Solve a symmetric positive definite band matrix by elimination.
+
+    NumPy's own solver starts a second thread library beside the one of OpenSees, and Python then stops. Plain array steps do not.
+    [REF docs/source/components/nbc105/slab_design.py.md]
+    """
+    a, b = matrix.copy(), load.copy()
+    for i in range(len(b)):
+        rows = slice(i + 1, i + band + 1)
+        factor = a[rows, i] / a[i, i]
+        a[rows, i:i + band + 1] -= factor[:, None] * a[i, i:i + band + 1]
+        b[rows] -= factor * b[i]
+    for i in reversed(range(len(b))):
+        rows = slice(i + 1, i + band + 1)
+        b[i] = (b[i] - (a[i, rows] * b[rows]).sum()) / a[i, i]
+    return b
+
+
 @lru_cache(None)
 def plate(case, ratio):
     """Largest sag / (q l^4 / D) and the two middle moments / (q l^2) of an elastic plate, l the short span.
@@ -101,17 +119,18 @@ def plate(case, ratio):
     [REF docs/source/components/nbc105/slab_design.py.md]
     """
     size, held = 23, (SHORT_SPAN_ENDS[case], LONG_SPAN_ENDS[case])
-    parts = []
-    for length, ends in zip((1., ratio), held):
-        step = length / (size + 1)
+    parts, steps = [], [length / (size + 1) for length in (1., ratio)]
+    for step, ends in zip(steps, held):
         second = (np.eye(size, k=1) + np.eye(size, k=-1) - 2 * np.eye(size)) / step ** 2
         fourth = 6 * np.eye(size) - 4 * (np.eye(size, k=1) + np.eye(size, k=-1)) + np.eye(size, k=2) + np.eye(size, k=-2)
         fourth[0, 0] += 1 if ends > 0 else -1
         fourth[-1, -1] += 1 if ends > 1 else -1
         parts.append((second, fourth / step ** 4))
     (x2, x4), (y2, y4), one = *parts, np.eye(size)
-    sag = np.linalg.solve(np.kron(x4, one) + 2 * np.kron(x2, y2) + np.kron(one, y4), np.ones(size * size)).reshape(size, size)
-    across, along = -x2 @ sag, -sag @ y2.T
+    sag = _solve_band(np.kron(x4, one) + 2 * np.kron(x2, y2) + np.kron(one, y4), np.ones(size * size), 2 * size).reshape(size, size)
+    edges = np.pad(sag, 1)
+    across, along = (-np.diff(edges[cut], 2, axis=axis) / steps[axis] ** 2
+                     for axis, cut in enumerate(((slice(None), slice(1, -1)), (slice(1, -1), slice(None)))))
     return float(sag.max()), float((across + POISSON * along).max()), float((along + POISSON * across).max())
 
 

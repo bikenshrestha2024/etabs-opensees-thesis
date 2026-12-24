@@ -1,4 +1,9 @@
 """Floor slab panels on beams: moments, steel, shear, deflection and vibration."""
+import os
+import subprocess
+import sys
+from pathlib import Path
+
 import pytest
 
 from components.nbc105 import slab_design as slab
@@ -102,3 +107,37 @@ def test_every_panel_of_a_floor_becomes_one_named_row():
     assert (a["slab"], b["slab"], a["fck_MPa"], a["thickness_mm"]) == ("A", "B", 45., 140.)
     assert (a["dead_kN_m2"], a["live_kN_m2"]) == (5., 2.) and a["case"] == b["case"] == slab.panel_case(short=0, long=1)
     assert a["use"] == pytest.approx(b["use"]) and a["shear_kN_m"] == pytest.approx((1.2 * 5 + 1.5 * 2) * (6 - .48) / 2)
+
+
+AFTER_OPENSEES = """
+import openseespy.opensees as ops
+ops.model("basic", "-ndm", 3, "-ndf", 6)
+ops.section("ElasticMembranePlateSection", 1, 3.e7, .2, .2, 0.)
+for i in range(9):
+    for j in range(5):
+        ops.node(1 + i + 9 * j, .25 * i, 0., .3 * j)
+        if not i:
+            ops.fix(1 + 9 * j, 1, 1, 1, 1, 1, 1)
+for i in range(8):
+    for j in range(4):
+        a = 1 + i + 9 * j
+        ops.element("ShellMITC4", 1 + i + 8 * j, a, a + 1, a + 10, a + 9, 1)
+ops.timeSeries("Linear", 1)
+ops.pattern("Plain", 1, 1)
+ops.load(9, 0., 0., 1., 0., 0., 0.)
+ops.constraints("Plain"); ops.numberer("RCM"); ops.system("BandGeneral")
+ops.algorithm("Linear"); ops.integrator("LoadControl", 1.); ops.analysis("Static")
+assert ops.analyze(1) == 0
+from components.nbc105.slab_design import plate
+print(*plate(3, 1.5))
+"""
+
+
+def test_the_plate_runs_after_an_opensees_solution_without_special_settings():
+    """OpenSees and NumPy bring one thread library each, and Python stops when both start. The plate must not start NumPy's."""
+    pytest.importorskip("openseespy.opensees")
+    env = {k: v for k, v in os.environ.items() if k not in ("MKL_THREADING_LAYER", "OMP_NUM_THREADS", "KMP_DUPLICATE_LIB_OK")}
+    run = subprocess.run([sys.executable, "-c", AFTER_OPENSEES], cwd=Path(__file__).parents[1], env=env, capture_output=True, text=True,
+                         timeout=60)
+    assert run.returncode == 0, run.stderr[:300]
+    assert [float(v) for v in run.stdout.split()[-3:]] == pytest.approx([.00354538670558, .0471368303061, .0273158870955], rel=1e-9)

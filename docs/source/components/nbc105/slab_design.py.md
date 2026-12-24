@@ -17,6 +17,8 @@ NBC 105:2025 has no design rules for a floor panel, so IS 456:2000 gives them.
 
 `plate` solves the plate equation by finite differences for the edges of each panel. The tests compare it with the textbook values 0.00406 (hinged square), 0.00126 (fixed square) and 0.00772 (hinged, sides 1 to 1.5).
 
+The equations are solved by plain band elimination. `numpy.linalg` starts a second thread library beside the one of OpenSees, and Python then stops with OMP Error 15, for example in Spyder after a solver run. The slab design therefore needs no special settings.
+
 ## Assumptions
 
 - Clear cover 20 mm. Creep coefficient 1.6 (loading at 28 days, §6.2.5.1) and shrinkage 0.0003 (§6.2.4.1).
