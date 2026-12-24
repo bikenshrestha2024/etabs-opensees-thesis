@@ -1,0 +1,11 @@
+layout,state,trial,seconds,shared,batched,csv_count,manifest_sha256
+M3,ULS,Original,198.539,False,False,95,a8eb4b94f7e56da885b8ae623cc3d7adeb824810a8d56cfe1c56f9a42b9c034e
+M3,ULS,Control,256.415,False,False,95,a8eb4b94f7e56da885b8ae623cc3d7adeb824810a8d56cfe1c56f9a42b9c034e
+M3,ULS,Fast,211.284,True,False,95,a8eb4b94f7e56da885b8ae623cc3d7adeb824810a8d56cfe1c56f9a42b9c034e
+M3,ULS,Batch,140.701,True,True,95,a8eb4b94f7e56da885b8ae623cc3d7adeb824810a8d56cfe1c56f9a42b9c034e
+M3,SLS,Original,260.828,False,False,95,ce853bf2634dbd5dc1cc71817be0827c85957072c862b72c00c6fe8916a841af
+M3,SLS,Fast,212.681,True,False,95,ce853bf2634dbd5dc1cc71817be0827c85957072c862b72c00c6fe8916a841af
+M3,SLS,Batch,202.629,True,True,95,ce853bf2634dbd5dc1cc71817be0827c85957072c862b72c00c6fe8916a841af
+M5,ULS,Original,192.698,False,False,95,f15b6e775c0eaec3db220a87e779f5ffc9b4f0ff0e6a26f4a0f1dabc74eb49c7
+M5,ULS,M5Independent,210.054,False,True,95,f15b6e775c0eaec3db220a87e779f5ffc9b4f0ff0e6a26f4a0f1dabc74eb49c7
+M5,ULS,M5Shared,193.321,True,True,95,f15b6e775c0eaec3db220a87e779f5ffc9b4f0ff0e6a26f4a0f1dabc74eb49c7
