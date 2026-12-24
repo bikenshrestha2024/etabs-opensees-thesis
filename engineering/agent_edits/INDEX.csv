@@ -883,6 +883,7 @@ Date,Editor,Model,Title,Path
 2026-12-24,Codex,GPT-6,Investigate the 452 tension pier and 444 coupling shear flags without changing the fixed core or openings,engineering/agent_edits/2026-12-24/fixed-opening-shear.json
 2026-12-24,Claude Code,claude-opus-5-6,Improve the recorder output of the nonlinear runs so that the reports give the wanted results,engineering/agent_edits/2026-12-24/floor-edge-drift-and-twist-in-run-reports.json
 2026-12-24,Codex,GPT-6,"Check 442 pier and 428 coupling beam exceedances with the framing, footprint and openings fixed",engineering/agent_edits/2026-12-24/header-guided-check.json
+2026-12-24,Codex,GPT-6,Compare a 1.5 m clear opening with the 2 m V450 control across M0 to M6 in the direct linear workflow,engineering/agent_edits/2026-12-24/inner-jamb-comparison.json
 2026-12-24,Codex,GPT-6,"Interlink code clauses, figures, publications and saved run evidence across the seven linear layouts and both Studio companions",engineering/agent_edits/2026-12-24/linear-citation-links.json
 2026-12-24,Claude Code,claude-opus-5-6,"Find why the wall pier stress is high, show the damper values, size all members alike in M0 to M6 for ULS and SLS, show every NBC 105:2025 l",engineering/agent_edits/2026-12-24/nbc-combinations-sizes-and-compression.json
 2026-12-24,Codex,GPT-6,Trace six component actions across M0 through M6 and test the NBC torsion recommendation without moving the openings or the framing,engineering/agent_edits/2026-12-24/nbc-torsion-audit.json
