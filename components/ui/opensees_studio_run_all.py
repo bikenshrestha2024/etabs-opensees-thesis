@@ -207,7 +207,8 @@ def open_run_all(parent, case, *, linear=False):
             return
         baseline = None
         if compare:
-            baseline = filedialog.askdirectory(parent=win, title="Choose the original wall-shell M0–M6 parent folder")
+            basis = "NBC beam-shell" if trial.get("guided_header") else "original wall-shell"
+            baseline = filedialog.askdirectory(parent=win, title=f"Choose the {basis} M0–M6 parent folder")
             if not baseline:
                 return
         log = Path(tempfile.mkdtemp(prefix="linear-review-")) / "review.log"
@@ -285,7 +286,9 @@ def open_run_all(parent, case, *, linear=False):
     ttk.Button(actions, text="Piers, loads & recorders", command=lambda: report(True)).pack(side="left", padx=4)
     if trial:
         if "beam_shell_objects" in trial:
-            ttk.Button(win, text="Compare header shear with original M0–M6…",
+            label = ("Compare guided shells with NBC beam trial…" if trial.get("guided_header")
+                     else "Compare header shear with original M0–M6…")
+            ttk.Button(win, text=label,
                        command=lambda: report(True, True)).pack(anchor="w", padx=10)
         def history_case():
             from components.ui.opensees_studio_case import load_case

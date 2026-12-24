@@ -2,6 +2,8 @@
 
 ## Fixed opening comparison
 
+To compare the [guided header sensitivity](wall_effective_stiffness.py.md) with the beam-shell reference, repeat the BEAM build below in a fresh GUIDED folder with `--guided-header` replacing `--beam-shell-trial`. Run the same stages on GUIDED/M0 through GUIDED/M6, then use `python -m components.model.linear_layout_matrix GUIDED --core --baseline BEAM --open`. Retain the same source export, inputs, 32 supports and all M0–M6 framing layouts.
+
 For a matched pair use the same original export, declarations, motions and sizing archive on both builds. The second build adds only the header sensitivity. Keep outputs in separate folders.
 
 ```powershell

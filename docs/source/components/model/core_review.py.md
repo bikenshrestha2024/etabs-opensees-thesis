@@ -1,5 +1,7 @@
 # Pier and coupling force review
 
+The guided displacement trial must pair with the NBC beam-shell reference using the same opening IDs. The original beam trial still pairs with the wall-shell reference. ShearSummary counts both newly exceeded and newly cleared members independently and reports the largest current use and controlling combination per layout and member kind. Keep the per-member ShearChanges and Core tables with this summary.
+
 The Core table records the shear case, independent axial minimum case and both cut locations. Positive axial minimum denotes compression. IS 16700:2023 §8.5.8, printed p. 13, requires a reduced ceiling if any checked combination puts the pier in tension. Every coupling beam uses the reduced ceiling. For M45 the IS 456 Table 20 maximum of 4 MPa becomes 2 MPa. At fixed section the excess is max(0, V − limit × b × d / 1000) in kN for mm and MPa. The required drop divides this excess by V. For headers, using overall D gives an optimistic ceiling and a lower bound on the required reduction. A cage or diagonal detail cannot cancel an exceedance.
 
 ShearChanges matches layout, member and type across the two runs, allowing the critical face or load case to change. A reduction in shear can coincide with higher utilization if the axial sign changes. Demand and axial peaks are independent component envelopes. Keep the 16 MRSM cases and factored gravity distinct from diagnostic ESM. This is an earthquake screen with no wind envelope.

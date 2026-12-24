@@ -55,8 +55,64 @@ def test_header_factor_only_reaches_node_derived_openings(monkeypatch):
         header_trial(cfg, data, "ULS", "hash")
 
 
+def guided(factor, nx=2, nz=1, reverse=False):
+    ops = pytest.importorskip("openseespy.opensees")
+    ops.wipe()
+    ops.model("basic", "-ndm", 3, "-ndf", 6)
+    ops.section("ElasticMembranePlateSection", 1, 33541020.*factor, .2, .5, 0.)
+    def node(i, j):
+        return 1 + i + (nx+1)*j
+    ops.timeSeries("Linear", 1)
+    ops.pattern("Plain", 1, 1)
+    for i in range(nx+1):
+        for j in range(nz+1):
+            n = node(i,j)
+            ops.node(n, 2.*i/nx, 0., 1.5*j/nz)
+            if i==0:
+                ops.fix(n,1,1,1,1,1,1)
+            elif i==nx:
+                ops.fix(n,1,1,0,1,1,1)
+                ops.sp(n,3,.001)
+    for i in range(nx):
+        for j in range(nz):
+            a,b=(i+1,i) if reverse else (i,i+1)
+            ops.element("ShellMITC4",1+i+nx*j,node(a,j),node(b,j),node(b,j+1),node(a,j+1),1)
+    ops.constraints("Transformation")
+    ops.numberer("RCM")
+    ops.system("BandGeneral")
+    ops.algorithm("Linear")
+    ops.integrator("LoadControl",1.)
+    ops.analysis("Static")
+    assert ops.analyze(1)==0
+    ops.reactions()
+    k=[sum(ops.nodeReaction(node(i,j),3) for j in range(nz+1))/.001 for i in (0,nx)]
+    assert k[0]==pytest.approx(-k[1])
+    ops.wipe()
+    return k[1]
+
+
+def test_guided_shell_in_both_directions():
+    from components.model.wall_effective_stiffness import guided_factor
+    for reverse in (False, True):
+        assert guided(guided_factor(), reverse=reverse) == pytest.approx(583724.9337, rel=1e-7)
+    assert guided(.35) > guided(.35, 8, 4)
+
+
+def test_guided_mesh_rejects_split_or_stretched_panel():
+    from components.model.wall_effective_stiffness import check_guided_geometry
+    data = {"nodes": {str(i+1): [i%3, 0., 1.5*(i//3)] for i in range(6)},
+            "shells": [dict(object="1", nodes=tags, properties=dict(nu=.2, thickness=.5, material="M45"))
+                       for tags in ([1,2,5,4], [2,3,6,5])]}
+    check_guided_geometry(data, [0,1], set())
+    with pytest.raises(ValueError):
+        check_guided_geometry(data, [0,1], {frozenset([1,2,5,4])})
+    data["nodes"]["5"][0] = .9
+    with pytest.raises(ValueError):
+        check_guided_geometry(data, [0,1], set())
+
+
 def test_matched_changes_include_new_excess_and_governing_case():
-    from components.model.core_review import compare_members
+    from components.model.core_review import compare_members, shear_summary
 
     a = dict(layout="M2", kind="PIER", member="pier", D_or_length_mm=2000., width_mm=500.,
              is_shear_use=.8, V_kN=2560., is_limit_MPa=4., case="X", required_drop_pct=0.)
@@ -64,6 +120,10 @@ def test_matched_changes_include_new_excess_and_governing_case():
     row, = compare_members([a], [b])
     assert (row["change"], row["delta_kN"], row["new_case"]) == ("NEW EXCESS", -560., "Y")
     assert compare_members([b], [a])[0]["change"] == "BELOW AFTER"
+    stats, = shear_summary([row, dict(compare_members([b], [a])[0], member="other")])
+    assert stats["new_excess"] == stats["below_after"] == 1
+    assert stats["old_over"] == stats["new_over"] == 1
+    assert stats["governing_member"] == "pier"
     for broken in ([a, a], [], [dict(a, width_mm=750.)], [dict(a, layout="M4")]):
         with pytest.raises(ValueError):
             compare_members([a], broken)
