@@ -2038,6 +2038,7 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
         if lintel_top_edge_fractions is not None:
             plan_lintel_top_edges(data, beam_hinge_plan, lintel_top_edge_fractions)
         print('[LINTEL_BEAM_HINGE_CANDIDATE]',json.dumps(dict(objects=len(beam_hinge_plan),basis=beam_hinge_basis,stage=mode,fy_mpa=next(iter(beam_hinge_plan.values()))['fy_mpa'],status=next(iter(beam_hinge_plan.values()))['status'],demand_source=next(iter(beam_hinge_plan.values()))['demand_source'],spandrel_bay_map=next(iter(beam_hinge_plan.values()))['spandrel_bay_map'])),flush=True)
+    wall_edges={}
     for shell_index,e in enumerate(data['shells']):
         if str(e['object']) in beam_hinge_plan and e['category']=='SHEAR WALL':
             # The wall-edge plan names shells by tag, so a replaced spandrel keeps its number unused.
@@ -2064,8 +2065,10 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
                 element_labels[tag]['wall_macro_fiber_regions']=mapped['regions']
                 element_labels[tag]['wall_macro_fiber_widths_m']=widths
                 element_labels[tag]['wall_macro_fiber_fsam_tags']=mats
+                wall_edges[shell_index]=[mats[0],mats[-1]]
                 ops.element('E_SFI_MVLEM_3D',tag,*e['nodes'],len(widths),'-thick',*[p['thickness']]*len(widths),'-width',*widths,'-mat',*mats,'-Density',0.)
             else:
+                wall_edges[shell_index]=[fsam,fsam]
                 ops.element('E_SFI_MVLEM_3D',tag,*e['nodes'],fibers,'-thick',*[p['thickness']]*fibers,'-width',*[width/fibers]*fibers,'-mat',*[fsam]*fibers,'-Density',0.)
         elif floor_trial is not None and e['category'] == 'FLOOR':
             _add_thin_floor_panel(ops, tag, e, used_sections, floor_trial)
@@ -2121,6 +2124,7 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
             if elastic_edge_plan is not None and e["category"] == "SHEAR WALL":
                 elastic_wall_sections[tag] = used_sections[section_key]
         element_map.setdefault('AREA:'+e['object'],[]).append(tag)
+    if designed: designed['save_edges'](wall_edges)
     hinge_labels={}
     if beam_hinge_plan:
         overlap = sorted(oid for oid in beam_hinge_plan if element_map.get('AREA:'+oid))

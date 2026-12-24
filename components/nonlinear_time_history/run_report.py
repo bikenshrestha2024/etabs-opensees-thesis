@@ -28,6 +28,7 @@ WORKBOOK, REPORT, CARD = "Run_Report.xlsx", "Run_Report.docx", "Run_Report.json"
 FONT = "Arial"
 HEAD, BAND, WARN, GOOD = "#182941", "#F2F5F9", "#FBE3E3", "#E3F4E6"
 FIRST = report_tables.HEADER_ROW + 1        # first data row of every table sheet
+PLAIN, THOUSANDS = "General;-General", "#,##0,"      # axis formats: plain "General" takes the format of the cells, and the last comma divides by 1000
 YIELDED = list(material_states.EVENTS)[list(material_states.EVENTS).index("STEEL_YIELDED"):]
 # (what it is used for, reference, DOI). Every DOI was checked on Crossref on 24 December 2026.
 REFERENCES = (
@@ -284,7 +285,7 @@ class _Book:
             out.append(self._chart("Peak storey shear", "Storey shear (kN)", "Storey", [(f"Direction {a}", cells("Storeys", f"total_V{a}_kN"), storey) for a in AXES],
                                    x_axis=dict(num_format="#,##0", min=0), **top))
         time = cells("Building history", "time_s")
-        end = dict(x_axis=dict(num_format="General", min=0, max=float(np.ceil(self.run["time"][-1]))))
+        end = dict(x_axis=dict(num_format=PLAIN, min=0, max=float(np.ceil(self.run["time"][-1]))))
         out.append(self._chart("Roof displacement", "Time (s)", "Displacement (mm)", [(f"Direction {a}", time, cells("Building history", f"roof_{a}")) for a in AXES], **end))
         if "Energy" in tables:
             when = cells("Energy", "time_s")
@@ -292,14 +293,14 @@ class _Book:
                                                                        if any(r[c.key] for r in tables["Energy"].rows)], **end))
         keys = {c.key: c for c in tables["Histories"].columns} if "Histories" in tables else {}
         for title, x, y, a, b, style in (
-                ("Critical beam", "Chord rotation (rad)", "Moment (kN·m)", "beam_theta_y_I", "beam_MY_I", "General"),
-                ("Critical column", "Chord rotation (rad)", "Moment (kN·m)", "column_theta_y_I", "column_MY_I", "General"),
-                ("Critical wall pier", "In-plane moment (kN·m)", "Axial compression (kN)", "pier_M_kNm", "pier_N_kN", "#,##0"),
-                ("Critical coupling beam", "Mid-span slip (m)", "Shear (kN)", "coupling_slip_m", "coupling_V_kN", "General"),
-                ("Brace with the largest force", "Extension (m)", "Axial force (kN)", "brace_extension", "brace_N", "General"),
-                ("Damper with the largest force", "Displacement (m)", "Force (kN)", "damper_stroke", "damper_force", "General")):
+                ("Critical beam", "Chord rotation (rad)", "Moment (kN·m)", "beam_theta_y_I", "beam_MY_I", PLAIN),
+                ("Critical column", "Chord rotation (rad)", "Moment (kN·m)", "column_theta_y_I", "column_MY_I", PLAIN),
+                ("Critical wall pier", "In-plane moment (MN·m)", "Axial compression (MN)", "pier_M_kNm", "pier_N_kN", THOUSANDS),
+                ("Critical coupling beam", "Mid-span slip (m)", "Shear (kN)", "coupling_slip_m", "coupling_V_kN", PLAIN),
+                ("Brace with the largest force", "Extension (m)", "Axial force (kN)", "brace_extension", "brace_N", PLAIN),
+                ("Damper with the largest force", "Displacement (m)", "Force (kN)", "damper_stroke", "damper_force", PLAIN)):
             if a in keys and b in keys:
-                out.append(self._chart(title, x, y, [(title, cells("Histories", a), cells("Histories", b))], x_axis=dict(num_format=style)))
+                out.append(self._chart(title, x, y, [(title, cells("Histories", a), cells("Histories", b))], x_axis=dict(num_format=style), **(dict(y_axis=dict(num_format=style)) if style == THOUSANDS else {})))
         return out
 
     def _dashboard(self):
@@ -431,11 +432,11 @@ def findings(run):
         some = tables["Coupling beams"].rows
         worst = _best(tables["Coupling beams"], "rotation_mrad")
         out.append(f"{sum(r['state'] != 'Elastic' for r in some)} of {len(some)} coupling beams yielded in shear. The largest hinge rotation is {worst['rotation_mrad']:.1f} mrad. "
-                   f"Strength loss starts at {worst['plateau_mrad']:.0f} mrad.")
+                   f"Strength loss starts from {min(r['plateau_mrad'] for r in some):.0f} mrad.")
     if "Braces" in tables:
         some = tables["Braces"].rows
         out.append(f"The largest brace compression is {_best(tables['Braces'], 'compression_kN')['compression_kN']:,.0f} kN." if not some[0]["state"] else
-                   f"{sum('buckling' in r['state'] for r in some)} of {len(some)} braces reached the buckling load and {sum('yield' in r['state'] for r in some)} reached tension yield.")
+                   f"{sum('buckling' in r['state'] for r in some)} of {len(some)} braces reached at least {report_tables.NEAR:.0%} of the buckling load and {sum('yield' in r['state'] for r in some)} at least {report_tables.NEAR:.0%} of tension yield.")
     if "Dampers" in tables:
         worst, input_energy = _best(tables["Dampers"], "force_kN"), float(run["energy"]["input_kJ"][-1]) if run["energy"] else 0.
         taken = sum(r["energy_kJ"] for r in tables["Dampers"].rows)
@@ -648,15 +649,17 @@ class _Word:
                 ("stroke_mm", "Displacement (mm)", ".1f", 1.3), ("velocity_m_s", "Velocity (m/s)", ".3f", 1.1), ("energy_kJ", "Energy (kJ)", ",.0f", 1)))
         if "Material state count" in tables:
             self.heading("Material states")
-            kinds = {r["category"] for r in tables["Material state count"].rows}
             self.text("Each beam and column end has three materials: the unconfined cover, the core confined by the hoops, and the bars. The run saves the strain of the section, and "
-                      "the state of each material follows from its own strain limits." if "Beams" in kinds else
-                      "This run saved the material strains of the walls only. For the beams and columns it saved the peaks, so they show yielding but not the other states.")
+                      "the state of each material follows from its own strain limits. A wall element is judged at its two edges, by the plain concrete of the web or the confined concrete of the pier end.")
             self.figure("30_Member_States", "31_State_Timeline", "18_Yielded_Members", "19_Yield_Sequence")
             states, rows = [material_states.ELASTIC, *material_states.EVENTS], tables["Material state count"].rows
             self.table("Elements by the furthest material state", ("Members", "Elements", *(material_states.TEXT[s] for s in states)),
                        [(c, f"{sum(r['members'] for r in some):,}", *(f"{sum(r[s] for r in some):,}" for s in states)) for c in report_tables.CATEGORIES.values()
                         if (some := [r for r in rows if r["category"] == c])], (1.1, 1.1, 1.3, 1.1, 1.4, 1, 1.4, 1.2, 1.3))
+        elif self.run["states"]:
+            self.heading("Yielded members")
+            self.text("This run did not save what is needed for the state of every material. Its peak strains show which members yielded.")
+            self.figure("18_Yielded_Members", "19_Yield_Sequence")
         self.heading("Energy and checks")
         self.figure("10_Energy")
         show = lambda v, style: "" if v is None else format(v, ",.0f") if style in ("0", "#,##0") else f"{100 * v:.3g} %" if "%" in style else f"{v:.2f}"

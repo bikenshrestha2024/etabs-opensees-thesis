@@ -78,7 +78,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `damped_nltha_input_register` | 116 | 4 | yes | OpenSees documentation | 3 |
 | `damped_outrigger` | 744 | 21 | yes | NBC105-2025 | 19 |
 | `damping_regions` | 178 | 14 | yes | Charney 2008, Chopra textbook, LATBSDC 2020, NBC105-2025, OpenSees documentation, PEER TBI 2017, Zareian & Medina 2010 | 0 |
-| `designed_reinforcement` | 292 | 15 | yes | Mander et al. 1988, NBC105-2025, PEER 2015/12, R01 | 10 |
+| `designed_reinforcement` | 306 | 16 | yes | Mander et al. 1988, NBC105-2025, PEER 2015/12, R01 | 11 |
 | `device_recording` | 303 | 11 | yes | L010, L012, L053, L054, L158, OpenSees documentation | 6 |
 | `direct_existing_model` | 1087 | 10 | yes | NBC105-2025 | 10 |
 | `energy_balance` | 262 | 8 | yes | Charney 2008, Christopoulos & Filiatrault 2006, Uang & Bertero 1990 | 0 |
@@ -94,9 +94,9 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `lot_comparison` | 1446 | 6 | yes | - | 6 |
 | `material_draft` | 206 | 8 | yes | L006, L007, L047, PEER 2015/12, R01 | 4 |
 | `material_source_sets` | 218 | 8 | yes | OpenSees documentation, PEER 2015/12, R01 | 4 |
-| `material_states` | 156 | 6 | yes | Mander et al. 1988 | 5 |
+| `material_states` | 159 | 6 | yes | Mander et al. 1988 | 5 |
 | `member_histories` | 181 | 3 | yes | - | 3 |
-| `member_states` | 191 | 6 | yes | Mander et al. 1988 | 5 |
+| `member_states` | 194 | 6 | yes | Mander et al. 1988 | 5 |
 | `nbc105_2025_audit` | 127 | 10 | yes | L105, NBC105-2025 | 2 |
 | `nbc105_horizontal_input` | 178 | 7 | yes | NBC105-2025, OpenSees documentation | 0 |
 | `one_storey_wall_probe` | 202 | 6 | yes | Kolozvari Lopez Massone 2023, OpenSees documentation, PEER 2015/12, R01 | 2 |
@@ -107,12 +107,12 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `reduced_fvd_reference` | 108 | 4 | yes | L092, L197, L199 | 0 |
 | `rejected_steps` | 69 | 5 | yes | - | 5 |
 | `replay_prefix` | 222 | 4 | yes | - | 4 |
-| `report_figures` | 319 | 16 | yes | - | 16 |
+| `report_figures` | 321 | 16 | yes | - | 16 |
 | `report_tables` | 658 | 7 | yes | - | 7 |
 | `research_building_materials` | 705 | 16 | yes | IS 456:2000, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, R01 | 9 |
 | `result_book` | 715 | 9 | yes | NBC105-2025 | 8 |
 | `run_health` | 185 | 8 | yes | - | 8 |
-| `run_report` | 759 | 5 | yes | - | 5 |
+| `run_report` | 762 | 5 | yes | - | 5 |
 | `runner_and_gui` | 2113 | 27 | yes | Charney 2008, LATBSDC 2020, NBC105-2025, Newmark 1959, OpenSees documentation, PEER TBI 2017, Zareian & Medina 2010 | 12 |
 | `seismomatch_audit` | 98 | 4 | yes | NBC105-2025 | 1 |
 | `soil_c_nltha_suite` | 354 | 6 | yes | NBC105-2025 | 4 |

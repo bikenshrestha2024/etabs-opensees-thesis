@@ -93,23 +93,6 @@
   {
    "Access_note": "not checked",
    "Action": "READ FULL TEXT (implementation candidate)",
-   "Authors": "Jae Hyun Kim; Seung-Ho Choi; Sun-Jin Han; Jin-Ha Hwang; Hoseong Jeong; Kang Su Kim",
-   "Code_files": "",
-   "Code_status": "UNIMPLEMENTED",
-   "DOI": "10.1016/j.jobe.2022.105764",
-   "Date": "2023",
-   "ID": "L296",
-   "Journal": "Journal of Building Engineering 65, 105764",
-   "Needed_for": "REFERENCE_ONLY | DOI metadata checked on Crossref 2026-12-24. Effect of restrained beam elongation on frame strength. Cited at components/model/beam_axial_rele…",
-   "Priority": "HIGH",
-   "Reading_note": "Abstract read; full reading pending.",
-   "ScienceDirect_link": "https://doi.org/10.1016/j.jobe.2022.105764",
-   "Title": "Effect of beam elongation phenomenon on lateral load resistance of RC frame",
-   "Topic": "Concrete"
-  },
-  {
-   "Access_note": "not checked",
-   "Action": "READ FULL TEXT (implementation candidate)",
    "Authors": "Ren-Jie Tsai; Richard S. Henry; Kennth J. Elwood; Shyh-Jiann Hwang; Min-Yuan Cheng",
    "Code_files": "",
    "Code_status": "UNIMPLEMENTED",
@@ -718,6 +701,23 @@
    "ScienceDirect_link": "https://doi.org/10.1016/s0141-0296(03)00041-5",
    "Title": "Analysis of shear wall with openings using super elements",
    "Topic": "Shear_Wall"
+  },
+  {
+   "Access_note": "not checked",
+   "Action": "READ FULL TEXT",
+   "Authors": "Jae Hyun Kim; Seung-Ho Choi; Sun-Jin Han; Jin-Ha Hwang; Hoseong Jeong; Kang Su Kim",
+   "Code_files": "components/nonlinear_time_history/run_report.py",
+   "Code_status": "CITED_IN_CODE",
+   "DOI": "10.1016/j.jobe.2022.105764",
+   "Date": "2023",
+   "ID": "L296",
+   "Journal": "Journal of Building Engineering 65, 105764",
+   "Needed_for": "REFERENCE_ONLY | DOI metadata checked on Crossref 2026-12-24. Effect of restrained beam elongation on frame strength. Cited at components/model/beam_axial_rele…",
+   "Priority": "MEDIUM",
+   "Reading_note": "Abstract read; full reading pending.",
+   "ScienceDirect_link": "https://doi.org/10.1016/j.jobe.2022.105764",
+   "Title": "Effect of beam elongation phenomenon on lateral load resistance of RC frame",
+   "Topic": "Concrete"
   },
   {
    "Access_note": "Publisher article. Redistribution rights unverified.",

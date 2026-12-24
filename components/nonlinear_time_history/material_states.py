@@ -84,7 +84,7 @@ def _rows(time, category, names, tags, limits, low, high):
     for m in range(size):
         row = dict(category=category, member=names[m], element=tags[m])
         for material in MATERIALS:
-            found = material in low
+            found = material in low and not np.isnan(low[material][:, m]).any()      # NaN: this wall has no such concrete at its edges
             row[f"{material.lower()}_compression_strain"] = float(low[material][:, m].min(initial=0.)) if found else None
             row[f"{material.lower()}_tension_strain"] = float(high[material][:, m].max(initial=0.)) if found else None
         row.update({f"{event}_s": first[event][m] for event in EVENTS})
@@ -121,19 +121,22 @@ def members(saved, report):
                     a, b = centre - swing, centre + swing
                     low[material] = np.minimum(low[material], a) if end == "J" else a
                     high[material] = np.maximum(high[material], b) if end == "J" else b
-        elif category == "WALL":
+        elif category == "WALL" and "wall_edge_panels_by_shell" in report:
             names, channels, data = saved.group(category)
-            panels = [report["wall_panels_by_shell"].get(str(n)) for n in names]
-            limits = [layouts[p[1]] if p else steel for p in panels]
+            edges = [[layouts[t] for t in report["wall_edge_panels_by_shell"][str(n)]] for n in names]
+            limits = [{**a, **b} for a, b in edges]
             ends = [data[:, :, channels.index(c)] for c in ("first_vertical_strain", "last_vertical_strain")]
-            # A wall panel has no separate cover. Its concrete and its bars share one strain.
-            low = dict.fromkeys(("CORE", "STEEL"), np.minimum(*ends))
-            high = dict.fromkeys(("CORE", "STEEL"), np.maximum(*ends))
-        else:
+            # The concrete and the bars of a panel share one strain. The concrete of an edge is either plain or confined.
+            confined = np.array([["fcc_MPa" in panel for panel in pair] for pair in edges]).T
+            which = dict(COVER=~confined, CORE=confined, STEEL=np.ones_like(confined))
+            low = {m: np.fmin(*(np.where(w, e, np.nan) for w, e in zip(which[m], ends))) for m in MATERIALS}
+            high = {m: np.fmax(*(np.where(w, e, np.nan) for w, e in zip(which[m], ends))) for m in MATERIALS}
+            cracked = np.logical_or(*(e >= np.array([pair[k]["eps_cr"] for pair in edges]) for k, e in enumerate(ends)))
+        else:     # also the walls of a run from before 24 December 2026, which did not save the panels at their edges
             continue
         rows = _rows(time, category, names, tags, limits, low, high)
         if category == "WALL":
-            for m, at in enumerate(_first(time, high["CORE"] >= np.array([r.get("eps_cr") or np.inf for r in limits]))):
+            for m, at in enumerate(_first(time, cracked)):
                 rows[m]["CRACKED_s"] = at
                 rows[m]["state"] = "CRACKED" if at is not None and rows[m]["state"] == ELASTIC else rows[m]["state"]
         out += rows

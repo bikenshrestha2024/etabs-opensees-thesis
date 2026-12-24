@@ -68,8 +68,9 @@ def model():
     layout = dict(fco_MPa=36., fcc_MPa=45., eps_cu=.012, eps_cr=1e-4, eps_c0=EC, eps_cover_lost=SPALL, eps_cc=ECC, cover_material_tag=COVER, core_material_tag=CORE,
                   fibre_points_m=dict(COVER=[.245, .24], CORE=[.21, .21], STEEL=[.22, .22]))
     report = dict(steel_fy_MPa=FY, steel_E_MPa=E, bar_material_tag=BAR, frame_section={"0": SECTION, "1": SECTION},
-                  layouts=[dict(section_tag=SECTION, kind="COLUMN", **layout), dict(panel_tag=WEB, kind="WALL_WEB"),
-                           dict(panel_tag=END, kind="WALL_END_ZONE", **layout)], wall_panels_by_shell={"7": [WEB, END]})
+                  layouts=[dict(section_tag=SECTION, kind="COLUMN", **layout), dict(panel_tag=WEB, kind="WALL_WEB", eps_cr=1e-4, eps_c0=EC, eps_cover_lost=SPALL),
+                           dict(panel_tag=END, kind="WALL_END_ZONE", eps_cr=2e-4, fcc_MPa=45., eps_cc=ECC, eps_cu=.012)], wall_panels_by_shell={"7": [WEB, END]},
+                  wall_edge_panels_by_shell={"7": [WEB, END]})
     yield report
     ops.wipe()
 
@@ -163,6 +164,54 @@ def test_material_states_follow_the_strain_of_cover_core_and_steel(model, tmp_pa
         if event != "CRACKED":
             assert row[f"{event}_s"] == reached.get(event), event
     assert row["CRACKED_s"] is not None and row["state"] == max(reached, key=list(material_states.EVENTS).index)
+
+
+@pytest.mark.parametrize("edges, unconfined, confined", [([WEB, END], ["first"], ["last"]), ([END, WEB], ["last"], ["first"]), ([WEB, WEB], ["first", "last"], [])])
+def test_each_wall_edge_is_judged_by_its_own_concrete(model, tmp_path, edges, unconfined, confined):
+    """The web is plain concrete and the pier end is confined."""
+    model["wall_edge_panels_by_shell"]["7"] = edges
+    saved = member_histories.MemberHistories(ops, tmp_path, frames={}, walls=[101], source={101: "7"}, step_s=1.)
+    _analysis("DisplacementControl", 6, 1, 2e-4)
+    for step in range(20):
+        assert ops.analyze(1) == 0
+        saved.sample(float(step))
+    saved.close()
+    read = member_histories.SavedHistories(tmp_path)
+    strain = {e: read.member("WALL", "7")[f"{e}_vertical_strain"] for e in ("first", "last")}
+    assert strain["first"].max() > 1e-4 and strain["last"].min() < 0      # the push cracks one edge and presses the other
+    row, = material_states.members(read, model)
+    for name, some in (("cover", unconfined), ("core", confined), ("steel", ["first", "last"])):
+        low = min([0., *(strain[e].min() for e in some)]) if some else None
+        assert row[f"{name}_compression_strain"] == (pytest.approx(low) if some else None)
+    cracked = np.logical_or.reduce([strain[e] >= limit for some, limit in ((unconfined, 1e-4), (confined, 2e-4)) for e in some])
+    assert cracked.any() and row["CRACKED_s"] == read.time[cracked.argmax()] and row["state"] != "ELASTIC"
+
+
+def test_walls_of_a_run_without_panel_data_get_no_state(model, tmp_path):
+    """Such a run must not call its walls uncracked."""
+    saved = member_histories.MemberHistories(ops, tmp_path, frames={}, walls=[101], source={101: "7"}, step_s=1.)
+    saved.sample(0.)
+    saved.close()
+    del model["wall_edge_panels_by_shell"]
+    assert material_states.members(member_histories.SavedHistories(tmp_path), model) == []
+
+
+@pytest.mark.parametrize("edges, state", [([WEB, END], member_states.CRUSHED), ([END, WEB], member_states.YIELDED), ([END, END], member_states.YIELDED)])
+def test_strain_screen_uses_the_limit_of_each_wall_edge(model, tmp_path, edges, state):
+    """The first edge is pressed past the limit of plain concrete, which a confined edge still carries."""
+    recorder = recorders.FullRecorders(ops, PAYLOAD, tmp_path, wall_tags={7: 101}, supports=[1, 4, 5], bar_material=BAR, yield_strain=FY / E)
+    assert ops.analyze(1) == 0
+    recorder.sample(.1)
+    recorder.save(restart=False)
+    index = json.loads((tmp_path / recorders.INDEX).read_text(encoding="utf-8"))
+    for edge, low in (("First", -.007), ("Last", -.001)):
+        file = next(r for r in index["native"] if r["file"].startswith(f"Wall_Peak_{edge}_Panel_Strain_"))
+        peaks = np.zeros((3, len(file["channels"])))
+        peaks[0, 1] = low
+        np.savetxt(tmp_path / file["file"], peaks)
+    model["wall_edge_panels_by_shell"]["7"] = edges
+    row = next(r for r in member_states.states(tmp_path, model)["rows"] if r["category"] == "WALL")
+    assert row["compression_strain"] == -.007 and row["state"] == state
 
 
 def test_an_unloaded_member_stays_elastic(model, tmp_path):

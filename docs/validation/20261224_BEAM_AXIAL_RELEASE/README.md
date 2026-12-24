@@ -22,28 +22,30 @@ The [guide](../../source/components/model/beam_axial_release.py.md) lists the ef
 
 ## M0 building
 
-Kobe, XY, ULS, 0.005 s step, same steel, damping, hinges and code settings. Only the beams differ. Both runs to 3.67 s:
+Kobe, XY, ULS, 0.005 s step, same steel, damping, hinges and code settings. Only the beams differ. Both runs to 5.00 s:
 
 | Quantity | Held | Released | Change |
 |---|---:|---:|---:|
-| Peak storey drift X (%) | 0.315 | 0.321 | +2 % |
-| Peak base shear X (MN) | 28.6 | 18.2 | -36 % |
+| Peak storey drift X (%) | 0.315 | 0.364 | +16 % |
+| Peak base shear X (MN) | 30.2 | 30.2 | +0 % |
 | Peak roof displacement X (mm) | 243 | 222 | -9 % |
-| Peak storey drift Y (%) | 0.353 | 0.384 | +9 % |
-| Peak base shear Y (MN) | 30.9 | 21.8 | -29 % |
-| Peak roof displacement Y (mm) | 264 | 266 | +1 % |
-| Largest beam end moment (kN·m) | 2,167 | 1,537 | -29 % |
-| Largest beam chord rotation (mrad) | 3.13 | 4.13 | +32 % |
-| Largest column end moment (kN·m) | 4,887 | 2,688 | -45 % |
-| Largest column chord rotation (mrad) | 1.18 | 0.935 | -21 % |
+| Peak storey drift Y (%) | 0.624 | 0.603 | -3 % |
+| Peak base shear Y (MN) | 41 | 38.8 | -5 % |
+| Peak roof displacement Y (mm) | 484 | 413 | -15 % |
+| Largest beam end moment (kN·m) | 2,711 | 1,612 | -41 % |
+| Largest beam chord rotation (mrad) | 4.17 | 5.56 | +33 % |
+| Largest column end moment (kN·m) | 5,771 | 4,365 | -24 % |
+| Largest column chord rotation (mrad) | 1.18 | 1.31 | +11 % |
 
 ![Held and released beams in the M0 building](Beam_Release_Comparison.png)
 
-The largest axial force in any released beam was 0.21 kN. No step was rejected in either run.
+The largest axial force in any released beam was 0.31 kN. No step was rejected in either run.
 
-With held beams the frame takes too much load. The released beams carry smaller moments and turn more, the columns carry smaller moments, and the base shear is lower. Storey drift is slightly higher.
+The member results change most. Released beams carry smaller moments and turn more, and the columns carry smaller moments. The drift shape also changes: in direction Y the largest drift moves from storey 8 up to storey 20, with less drift below storey 14 and more above it.
 
-This is the weak start of the record. It shows the direction of the change and not the final results. The full runs of all layouts are repeated with released beams.
+The peak base shear hardly changes over these 5 s. In the first 3.67 s it was 36 % lower in X and 29 % lower in Y with released beams, so a short window does not give the final difference. At 5 s the roof displacement in Y was still growing in both runs. The full runs of all layouts are repeated with released beams.
+
+Drifts here are at the floor centre. The run report gives the drift at the floor edges, which includes the twist of the floor and is higher.
 
 Repeat the comparison:
 
