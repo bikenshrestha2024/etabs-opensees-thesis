@@ -396,13 +396,14 @@ def _portable_project(review, evidence, peer, brb):
         else:
             material = by_material[row["mat"]]
             E, nu = material["E"] * 1e6, material["nu"]
-            key = (kind, row["mat"], row["thickness"] if kind == "shell" else row["sec"])
+            key = (kind, row["mat"], row["sec"])
             if key not in sections:
                 section_id = len(sections) + 1
                 if kind == "shell":
                     thickness = row["thickness"] / 1000
                     sections[key] = dict(id=section_id, type="ElasticMembranePlateSection",
-                                         name=f"PEER B.3 shell {thickness:g} m", E=E, nu=nu, h=thickness)
+                                         name=(sections_by_tag[row["sec"]]["name"] if "member_group_counts" in evidence
+                                               else f"PEER B.3 shell {thickness:g} m"), E=E, nu=nu, h=thickness)
                 else:
                     geometry = sections_by_tag[row["sec"]]
                     sections[key] = dict(id=section_id, type="ElasticSection", name=geometry["name"],
@@ -458,6 +459,12 @@ def write_case_project(case, suffix, *, output_dir=None, linked_results=None, pr
     from components.sections import retained_fvd
     retained = retained_fvd.selection(case)
     if retained:
+        from components.model.lintel_beam_hinge import lintel_objects
+        from components.ui.studio_member_groups import assign
+        headers = {str(k) for k in json.loads(case.config_path.read_bytes())["core_trial"]["beam_shell_objects"]}
+        if headers != set(lintel_objects()):
+            raise ValueError("Review the R90 coupling beam register before grouping.")
+        assign(project, evidence, headers)
         legs = evidence["fvd_reference_materials"]
         if (len(legs) != int(retained["legs"]) or evidence["fvd_override_problems"]
                 or any(not leg["applied_to_studio_assembly"] for leg in legs)

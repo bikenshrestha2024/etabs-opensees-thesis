@@ -75,3 +75,5 @@ See the [M5 R90 linear column replay](../nbc105/r90_columns.py.md) for the revis
 ## Common R90 bars
 
 Run **More tools → M0–M6 member checks** and **Open bar schedule and flags** in the direct controls. Save both Studio projects again to include the matching report paths in the materials files and the project index. See [opening reinforcement and separate sensitivities](../nbc105/r90_fixed_detail.py.md). Proposed bars stay outside the active solver models.
+
+See [exact member selection](studio_member_groups.py.md) and the [fixed-size follow-up](../nbc105/r90_followup.py.md).

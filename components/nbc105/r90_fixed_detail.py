@@ -486,6 +486,13 @@ def seal(output, identities):
             "Trial.csv",
             "IS_bounds.csv",
             "Bar_options.csv",
+            "Followup.csv",
+            "Equilibrium.csv",
+            "Beam_detail.csv",
+            "Column_detail.csv",
+            "Beam_ends.csv",
+            "Opening_paths.csv",
+            "Joint_detail.csv",
         )
     ]
     data = {"study": identities, "files": {p.name: sha256_file(p) for p in paths}}
@@ -529,6 +536,13 @@ def snapshot(case):
             "Trial.csv",
             "IS_bounds.csv",
             "Bar_options.csv",
+            "Followup.csv",
+            "Equilibrium.csv",
+            "Beam_detail.csv",
+            "Column_detail.csv",
+            "Beam_ends.csv",
+            "Opening_paths.csv",
+            "Joint_detail.csv",
         ):
             if sha256_file(stamp.parent / key) != obj["files"][key]:
                 return None
@@ -536,6 +550,8 @@ def snapshot(case):
             "page": str(stamp.parent / "Members.html"),
             "schedule": str(stamp.parent / "Schedule.csv"),
             "summary": str(stamp.parent / "Outcome.csv"),
+            "detailing": str(stamp.parent / "Followup.csv"),
+            "opening_paths": str(stamp.parent / "Opening_paths.csv"),
             "scope": "R90 saved actions and fixed-size proposals. No automatic model change.",
         }
     except (OSError, ValueError, KeyError, TypeError):

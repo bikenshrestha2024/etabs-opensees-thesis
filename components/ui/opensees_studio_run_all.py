@@ -149,6 +149,10 @@ def open_layout_project(case, edition):
     folder = case.root / "09_SOFTWARE_DIAGNOSTICS" / "OpenSees_Studio"
     prefix = f"Linear_{case.root.name}_{case.model_sha256[:8]}_"
     project = max(folder.glob(prefix + "*_" + label + suffix), default=None)
+    if project is not None and not json.loads(project.with_suffix(".materials.json").read_bytes()).get("member_group_counts"):
+        from components.sections import retained_fvd
+        if retained_fvd.selection(case):
+            project = None
     if project is None:
         cmd = studio_command(case.root, case.model_sha256, time.strftime("%Y%m%d_%H%M%S"))
         if studio.main(cmd[3:]):
@@ -420,7 +424,9 @@ def save_linear_projects(root):
             detail = snapshot(case)
             if detail:
                 stream.write(f'<p><a href="{Path(detail["page"]).as_uri()}">R90 member checks and fixed-size trials</a>'
-                             f' · <a href="{Path(detail["schedule"]).as_uri()}">Proposed reinforcement schedule</a></p>')
+                             f' · <a href="{Path(detail["schedule"]).as_uri()}">Proposed reinforcement schedule</a>'
+                             f' · <a href="{Path(detail["detailing"]).as_uri()}">Detailing and remaining flags</a>'
+                             f' · <a href="{Path(detail["opening_paths"]).as_uri()}">Opening anchorage</a></p>')
             scripts = [verified_script(load_case(root / n)) for n in PRESETS]
             if all(scripts) and len({s.parent for s in scripts}) == 1:
                 script_index = scripts[0].with_name("Mesh.html")
@@ -951,6 +957,11 @@ def open_run_all(parent, case, *, linear=False, single=False):
                 messagebox.showerror(LABEL, str(exc), parent=win)
 
         ttk.Button(member_tools, text="Open bar schedule and flags", command=open_members).pack(side="left", padx=4)
+
+        if direct:
+            from components.ui.studio_member_groups import group_dialog
+            ttk.Button(heading, text="Member groups", command=lambda: group_dialog(
+                win, case, show_project)).pack(side="right", padx=3)
 
         def standalone():
             from components.model.linear_domain import verified_script

@@ -138,6 +138,13 @@ def test_studio_snapshot_rejects_edits(tmp_path, monkeypatch):
         "Trial.csv",
         "IS_bounds.csv",
         "Bar_options.csv",
+        "Followup.csv",
+        "Equilibrium.csv",
+        "Beam_detail.csv",
+        "Column_detail.csv",
+        "Beam_ends.csv",
+        "Opening_paths.csv",
+        "Joint_detail.csv",
     ):
         (out / name).write_text("example")
     detail.seal(

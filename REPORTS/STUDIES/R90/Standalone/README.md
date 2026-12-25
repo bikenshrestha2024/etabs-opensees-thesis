@@ -60,3 +60,9 @@ The frame trial includes 28 D40 for columns 89 and 109. The 46 remaining ESM fla
 [OpeningSchedule.csv](OpeningSchedule.csv) lists the same 100 positions for each layout. Six D36 bars per face fit the straight seat screen and leave 75 mm. D40 falls short by 132 mm. Reserving the face rows reduces the diagonal depth and increases IS flags. The worst gross-depth case is M5, X6_Z6.1_gap14-16 at 3,774 kN against 1,800 kN. No reinforcement arrangement alone clears that comparison at unchanged force and size.
 
 The 700 short local segments have a peak recorded NBC shear ratio of 0.757. Their length/thickness ratio of 3.33 remains below four under the local interpretation. Check all opening planes, cut bars, base sills and congestion separately. See [assumptions and references](../../../../docs/source/components/nbc105/r90_fixed_detail.py.md).
+
+## Follow-up on the 46 comparison flags
+
+[Residuals.csv](Residuals.csv) identifies all 46 occurrences. [Followup.csv](Followup.csv) separates the governing trial results by layout. In the new side-bar trial the 12 beam axial and bending exceedances clear, but all six of these beam positions fail the separate capacity shear screen. All 34 column occurrences exceed the equilibrium bound for symmetric Fe500 cages at 4%. The full reinforcement proposal remains on hold. The earlier IS wall shear results are unchanged.
+
+For [the group counts](MemberGroups.csv) choose **Member groups** in the main GUI. In either linked Studio choose the family from **Direct OpenSeesPy** and use **Only**. See the [Studio guide](../../../../docs/source/components/ui/studio_member_groups.py.md) and [detail checks](../../../../docs/source/components/nbc105/r90_followup.py.md).

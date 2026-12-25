@@ -176,6 +176,8 @@ def _analysis_dock(window, case):
                 sizes.setObjectName("Thesis_size_summary")
                 sizes.setWordWrap(True)
                 layout.addWidget(sizes)
+                from components.ui.studio_member_groups import controls
+                controls(window, layout)
                 view = QPushButton("All element sizes")
                 view.setObjectName("Thesis_element_sizes")
                 def show_sizes():
@@ -1330,6 +1332,8 @@ def _ogunc_combination_tree(explorer):
 
     def refresh(self, project):
         original(self, project)
+        from components.ui.studio_member_groups import explorer_groups
+        explorer_groups(self, project)
         branch = getattr(self, "_thesis_combinations", None)
         if branch is None:
             branch = self._thesis_combinations = QTreeWidgetItem(["Combinations"])
@@ -1415,6 +1419,22 @@ def _sumonrh(case, project, *, live_progress=False):
         raise ValueError("Use sumonrh OpenSees Studio 1.0.34-alpha or 1.0.36-alpha for linked projects.")
 
     class LinkedWindow(MainWindow):
+        def activate_selection(self):
+            from components.ui.studio_member_groups import isolate_tcl
+            if isolate_tcl(self.viewport):
+                self._status(f"Showing only {len(self.viewport.sel_elements)} selected elements")
+                return
+            super().activate_selection()
+
+        def _tree_clicked(self, item, col):
+            from PySide6.QtCore import Qt
+            data = item.data(0, Qt.UserRole)
+            if data and data[0] == "section" and data[1] is not None:
+                self.activate_all()
+                self._select_elements_using("section", data[1])
+                return
+            super()._tree_clicked(item, col)
+
         def check_model(self):
             from PySide6.QtWidgets import QMessageBox
             if not getattr(self, "_gui_runs", None) or not self._gui_runs.current():

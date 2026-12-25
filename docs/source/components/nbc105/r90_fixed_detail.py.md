@@ -27,3 +27,5 @@ This is a straight plan screen. Keep diagonals at D32 or smaller. D40 remains an
 * IS 16700 §8.5.8, p. 13 and IS 456 Table 20 give the separate shear screen. Keep 4 MPa for M45, reduced to 2 MPa for tension in any saved combination or for coupling beams. At fixed V and width, d required in mm is 1000 V in kN divided by width in mm and limit in MPa. Full concrete depth gives an optimistic lower bound on utilization. A value above one rules out a reinforcement-only solution at unchanged demand. Service results are diagnostic.
 
 The report signature records layout, configuration, load and bar identities. The GUI checks the selected model, configuration and design file plus the linked schedule and summary files before displaying the proposal. Regenerate both Studio projects after producing a fresh report.
+
+See the [follow-up on the 46 ESM flags](r90_followup.py.md) for revised beam, column, joint and anchorage checks.

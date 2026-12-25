@@ -613,6 +613,10 @@ def dashboard(output, tables):
         "<tr>" + "".join(f"<td>{escape(str(v))}</td>" for v in row.values()) + "</tr>"
         for row in tables["Outcome"]
     )
+    follow = tables["Followup"]
+    remaining = sum(x["column_ESM"] + x["beam_ESM"] for x in follow)
+    n_shear = sum(x["capacity_shear_flags"] for x in follow)
+    n_roof = sum(x["roof_ends_outside"] for x in follow)
     unresolved = sum(r["status"] != "PROPOSAL" for r in tables["Schedule"])
     local = sum(r["local_screen"] == "SHORT" for r in tables["Piers"])
     edge = sum(r["nbc_shear_use"] > 1 for r in tables["Short_piers"])
@@ -630,7 +634,15 @@ Force counts include repeated checks across combinations. SLS strength ratios ar
 <p>Annex B and IS shear are separate comparisons. IS tension classification includes all saved pairs.
 Schedule rows use the common envelope. Local pier proportions and 4% guidance are shown separately.
 FVD values come from reduced sizing. No nonlinear or construction approval.</p>
-<h2>Fixed sizes · ULS comparisons</h2>
+<h2>Revised detailing · research only</h2>
+<p><a href="Followup.csv">M0–M6 summary</a> · <a href="Equilibrium.csv">{remaining} ESM interaction flags after the side-bar trial</a>.
+The column bound assumes symmetric reinforcement. The full 2.75 factor remains in force for this comparison.</p>
+<p><a href="Beam_detail.csv">{n_shear} capacity shear flags across revised spans</a> ·
+<a href="Beam_ends.csv">End runs and hooks</a> · <a href="Column_detail.csv">Columns and splice zones</a> ·
+<a href="Joint_detail.csv">Joint hierarchy and ties</a>. A bending result alone cannot release a cage.</p>
+<p><a href="Opening_paths.csv">{n_roof} opening ends exceed the straight roof envelope</a>.
+Check the complete diagonal group, interruptions and confined terminations. Local NBC geometry stays separate from ACI terminology.</p>
+<h2>Previous fixed-size trial and separate IS shear · ULS</h2>
 <table><thead><tr><th>Layout</th><th>Method</th><th>Adjacent</th><th>Annex B saved flags</th><th>Trial flags</th><th>New flags</th>
 <th>IS pier flags</th><th>IS header flags</th><th>Revised header flags</th><th>Above gross limit, both groups</th></tr></thead><tbody>{outcomes}</tbody></table>
 <p><a href="Trial.csv">Common Fe500 trials</a> cover the affected objects in every adjacent case.
@@ -639,7 +651,7 @@ The saved bars remain active. Check shear, joint hierarchy, splices and confinem
 The gross bound is an optimistic limit.</p>
 <h2>Openings and short piers</h2>
 <p><a href="Schedule.csv">Proposed bar schedule</a> · {len(tables["Schedule"])} headers · {unresolved} outside the section screen.
-Use 6 D36 per face with separate diagonals. Jamb counts are per curtain. The face rows also serve as opening trim.
+The proposal includes 6 D36 per face with separate diagonals. Jamb counts are per curtain. The face rows also serve as opening trim.
 Verify full-height jambs, cut bars, anchorage paths, the base sill and congestion. See
 <a href="Bar_options.csv">32, 36 and 40 mm seat checks</a>.</p>
 <p><a href="Piers.csv">{local} local ratios below 4</a> across seven layouts.
@@ -730,6 +742,9 @@ def common_review(root, output):
     from components.ui.opensees_studio_case import load_case
 
     layouts = [f"M{i}" for i in range(7)]
+    from components.nbc105.r90_followup import beam_inputs, followup
+
+    inputs = {}
     identities = {}
     bank = {}
     designs, tables = {}, collections.defaultdict(list)
@@ -781,6 +796,9 @@ def common_review(root, output):
         place = {
             int(row["tag"]) - FRAME_SOLVER_TAG_BASE: i for i, row in enumerate(a.frames)
         }
+        if name == "M0":
+            reference_payload = case.payload
+        inputs[name] = beam_inputs(case.payload, a, place)
         uses = cc.member_uses(case.payload, m, a, place)
         for group, (members, values) in uses.items():
             if values.shape != (len(members), 25) or not np.isfinite(values).all():
@@ -838,6 +856,7 @@ def common_review(root, output):
         for name in layouts[1:]
     ):
         raise ValueError("Proposed schedules differ across layouts")
+    followup(tables, bank, designs["M0"], inputs, reference_payload)
     tables["Outcome"] = list(fixed.outcome_rows(tables))
     tables["Summary"] = list(summary_rows(tables))
     output.mkdir(parents=True, exist_ok=False)
