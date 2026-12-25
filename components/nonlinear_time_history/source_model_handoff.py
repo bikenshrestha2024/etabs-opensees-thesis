@@ -7,6 +7,7 @@ reinforcement, material parameters, MPC transfers, or physical acceptance.
 from __future__ import annotations
 import json
 import math
+import re
 import shutil
 from collections import Counter
 from pathlib import Path
@@ -109,6 +110,21 @@ def solver_reaction_support_tags(report, support_case="PHYSICAL_32"):
     return shared_solver_reaction_support_tags(report, support_case)
 
 
+def _own_tube(name, frames):
+    """Outer width and wall of hinged steel braces, or None when the name does not give the size of their own area and stiffness."""
+    from components.nonlinear_time_history.buckling_braces import square_tube
+    size=re.fullmatch(r"(\d+)\*(\d+)\*(\d+) SHS",name)
+    if not size or size[1]!=size[2]:
+        return None
+    for item in frames:
+        if item.get("category")!="BRACE" or not item.get("hinged_brace"):
+            return None
+        tube=square_tube(item["properties"]["A"],item["properties"]["Iy"])
+        if not all(math.isclose(got,int(named)/1000,rel_tol=.01) for got,named in zip(tube,(size[1],size[3]))):
+            return None
+    return dict(width=tube[0],wall=tube[1])
+
+
 def literature_section_inventory(data, config):
     """[REF docs/source/components/nonlinear_time_history/source_model_handoff.py.md]
     Create a non-approving, geometry-bound frame/wall/source literature ledger.
@@ -143,6 +159,12 @@ def literature_section_inventory(data, config):
             result[name]=dict(source_section=name,resized_from=resized[name],solver_section_name=None,solver_section_tag=None,
                               member_count=counts[name],categories=sorted(map(str,families[name])),research_template=None,
                               assignment_status="RESIZED_SECTION_NEEDS_DESIGNED_STEEL_OR_ITS_OWN_TUBE")
+            continue
+        tube=_own_tube(name,[f for f in frames if f["properties"]["section"]==name]) if target is None else None
+        if tube:
+            # The brace element is built from the area and stiffness in the model, so its name only has to agree with them.
+            result[name]=dict(source_section=name,solver_section_name=None,solver_section_tag=None,member_count=counts[name],
+                              categories=["BRACE"],tube_m=tube,research_template=None,assignment_status="STEEL_TUBE_FROM_ITS_OWN_AREA_AND_STIFFNESS")
             continue
         if not isinstance(target,str) or not target or target not in SECTION_TAGS:
             raise ValueError("Unmapped source frame section: "+str(name))

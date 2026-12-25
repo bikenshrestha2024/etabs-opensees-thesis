@@ -171,6 +171,19 @@ class ExistingModelNLTHATests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"Beam 480"):
             literature_section_inventory(data,cfg)
 
+    def test_a_steel_brace_is_listed_by_its_own_tube_and_a_wrong_name_is_refused(self):
+        def brace(name,**more):
+            return {"category":"BRACE","hinged_brace":True,"properties":{"section":name,"A":.024576,"Iy":.000605028352,"Iz":.000605028352},**more}
+        cfg={"frame_section_mapping":{"350*350*16 SHS":"SHS_350x350x16_STEEL_FIBER"},
+             "section_overrides":{"350*350*16 SHS":{"assigned_section":"400*400*20 SHS"}}}
+        row=literature_section_inventory({"frames":[brace("400*400*16 SHS")]*2,"shells":[]},cfg)["frame_sections"]["400*400*16 SHS"]
+        self.assertEqual((row["member_count"],row["solver_section_name"]),(2,None))
+        self.assertAlmostEqual(row["tube_m"]["width"],.4)
+        self.assertAlmostEqual(row["tube_m"]["wall"],.016)
+        for wrong in (brace("400*400*25 SHS"),brace("450*450*16 SHS"),brace("400*400*16 SHS",hinged_brace=False)):
+            with self.assertRaisesRegex(ValueError,"Unmapped source frame section"):
+                literature_section_inventory({"frames":[brace("400*400*16 SHS"),wrong],"shells":[]},cfg)
+
     def test_direct_config_is_xy_yx_nonlinear_walls_source_supports_and_full_record(self):
         with tempfile.TemporaryDirectory() as td:
             p=Path(td);src=p/"model";out=p/"output"

@@ -1,0 +1,131 @@
+"""Largest use of each member over the earthquake records. [REF docs/source/tests/test_record_demands.py.md]"""
+import json
+import os
+from pathlib import Path
+import tempfile
+import unittest
+
+from components.nonlinear_time_history import record_demands as r
+
+HOOPS = dict(stress_MPa=2.0, concrete_MPa=.5, stress_limit_MPa=4.0, provided_mm2_per_m=2000.)
+
+
+def design():
+    # d = 1,000 mm for the beam and 1,000 mm for the column with the numbers below
+    beam = dict(segments=[7], width_mm=500., V_analysis_kN=800., V_capacity_kN=1000., T_kNm=0., hoops=HOOPS)
+    column = dict(segment=2, size_mm=1100., V_analysis_kN=2200., V_capacity_kN=100., hoops=HOOPS)
+    return dict(beams=[beam], columns=[column])
+
+
+def row(check, use, storey=3, member="a"):
+    return dict(check=check, storey=storey, member=member, use=use, demand=use, limit=1.)
+
+
+class ShearStrengthTests(unittest.TestCase):
+    def test_the_solver_counts_frames_from_one_and_the_design_from_zero(self):
+        self.assertEqual(set(r.shear_strengths(design())), {100008, 100003})
+
+    def test_strength_is_concrete_and_hoops_up_to_the_stress_limit(self):
+        found = r.shear_strengths(design())
+        steel = 2.0 * .87 * 415                                  # N per mm of length
+        self.assertAlmostEqual(found[100008], (.5 * 500 + steel) * 1000 / 1e3)
+        self.assertAlmostEqual(found[100003], (.5 * 1100 + steel) * 1000 / 1e3)
+        strong = dict(HOOPS, provided_mm2_per_m=1e5)
+        self.assertAlmostEqual(r.shear_strengths(dict(beams=[dict(design()["beams"][0], hoops=strong)], columns=[]))[100008], 4.0 * 500 * 1000 / 1e3)
+
+    def test_torsion_is_taken_out_before_the_depth_is_read_back(self):
+        beam = dict(design()["beams"][0], V_capacity_kN=840., T_kNm=50.)      # 840 + 1.6*50/0.5 = 1,000 kN
+        self.assertAlmostEqual(r.shear_strengths(dict(beams=[beam], columns=[]))[100008], r.shear_strengths(design())[100008])
+
+
+class EnvelopeTests(unittest.TestCase):
+    def setUp(self):
+        self.runs = [dict(layout="M1", event=e, rows=[row("wall_shear", u, 3), row("wall_shear", v, 9, "b")])
+                     for e, u, v in (("Kobe", .8, .6), ("Landers", .5, 1.2), ("Gorkha", .2, .1))]
+
+    def test_largest_and_mean_of_the_records_with_the_place_of_the_largest(self):
+        found = r.envelope(self.runs)["M1", "wall_shear"]
+        self.assertEqual((found["max"], found["event"], found["storey"], found["member"]), (1.2, "Landers", 9, "b"))
+        self.assertAlmostEqual(found["mean"], (.8 + 1.2 + .2) / 3)
+        self.assertEqual(found["records"], 3)
+
+    def test_nbc_judges_the_mean_only_above_seven_records(self):
+        self.assertEqual(r.deciding(dict(max=1.2, mean=.7, records=7)), 1.2)
+        self.assertEqual(r.deciding(dict(max=1.2, mean=.7, records=8)), .7)
+
+    def test_storeys_hold_the_largest_of_all_records(self):
+        self.assertEqual(r.storeys(self.runs, "wall_shear"), {"M1": {3: .8, 9: 1.2}})
+
+    def test_a_member_kind_that_a_layout_does_not_have_is_left_out(self):
+        self.assertNotIn(("M1", "brace_tension"), r.envelope(self.runs))
+
+
+class SelectionTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+
+    def run_folder(self, name, stamp, model="now", **plan):
+        folder = self.root / "M1" / r.report_folder.NONLINEAR / name
+        folder.mkdir(parents=True)
+        plan = dict(level="NONLINEAR_RC", event="Kobe", orientation="XY", limit_state="ULS", duration_s=6.1, start_s=1.6, peak_window=True) | plan
+        (folder / "Inputs.json").write_text(json.dumps(dict(layout="M1", model_sha256=model, plan=plan)))
+        done = folder / "Completed.json"
+        done.write_text("{}")
+        os.utime(done, (stamp, stamp))
+        return folder
+
+    def test_the_newest_finished_peak_trial_of_the_present_model_is_used(self):
+        self.run_folder("old", 1)
+        new = self.run_folder("new", 2)
+        self.run_folder("other_model", 3, model="before")
+        self.run_folder("one_second", 4, peak_window=False, duration_s=1.0)
+        self.run_folder("elastic", 5, level="ELASTIC_TOWER")
+        (self.run_folder("stopped", 6) / "Completed.json").unlink()
+        self.assertEqual(r.runs_of(self.root / "M1", "now"), {("Kobe", "XY"): new})
+
+
+class SizeTests(unittest.TestCase):
+    def test_sizes_are_read_from_the_design(self):
+        found = r.sizes(dict(beams=[dict(width_mm=480., depth_mm=1000.)] * 2, columns=[dict(size_mm=1250.), dict(size_mm=1100.)], walls=[dict(thickness_mm=600.)],
+                             coupling_beams=[dict(thickness_m=.6, depth_m=1.5)], braces=[dict(section="400*400*16 SHS")], slabs=[dict(thickness_mm=140.)],
+                             dampers=[dict(Cd=5200, alpha=.4)]))
+        self.assertEqual(found, {"Beams": "480 × 1,000 mm", "Columns": "1,100 and 1,250 mm square", "Walls": "600 mm", "Coupling beams": "600 × 1,500 mm",
+                                 "Braces": "400*400*16 SHS", "Slabs": "140 mm", "Dampers": "Cd 5,200 kN(s/m)^0.4"})
+
+    def test_a_kind_without_members_has_no_size(self):
+        self.assertNotIn("Braces", r.sizes(dict(beams=[], columns=[], walls=[], coupling_beams=[], braces=[], slabs=[])))
+
+    def test_verdict_names_the_records_above_the_limit(self):
+        row = dict(records=8, max=.9, mean=.6, by_event=dict(Kobe=.9))
+        self.assertEqual(r.verdict(row), "Enough in every record")
+        row = dict(records=8, max=1.2, mean=.8, by_event=dict(Kobe=1.2, Landers=.8, Gorkha=1.1))
+        self.assertEqual(r.verdict(row), "Mean of the records is enough. Above the limit in Kobe, Gorkha")
+        self.assertEqual(r.verdict(dict(row, records=7)), "Above the limit in Kobe, Gorkha")
+        self.assertEqual(r.verdict(dict(row, mean=1.05)), "Above the limit in Kobe, Gorkha")
+
+
+class ReportTests(unittest.TestCase):
+    def test_tables_figures_workbook_and_report_are_written_once(self):
+        import openpyxl
+
+        runs = [dict(layout=m, event=e, orientation="XY", start_s=1.6, duration_s=6.1, full_record=False, status="COMPLETED_TRUNCATED_TRIAL", energy_error=.001, folder=f"{m}_{e}",
+                     base_shear_X_kN=1., base_shear_Y_kN=2., roof_X_mm=3., roof_Y_mm=4.,
+                     rows=[row("wall_shear", u * k, k) for k in (1, 2)] + [row("drift", .1 * k, k) for k in (1, 2)] + ([row("brace_tension", .7, 1)] if m == "M1" else []))
+                for m in ("M0", "M1") for e, u in (("Kobe", .6), ("Landers", .3))]
+        with tempfile.TemporaryDirectory() as folder:
+            target = Path(folder) / "Records"
+            r.write(runs, {"M0": {"Walls": "600 mm"}, "M1": {"Walls": "600 mm", "Braces": "SHS"}}, target)
+            names = {p.name for p in target.iterdir()}
+            self.assertLessEqual({"Record_Demands.xlsx", "Record_Demands.docx", "Record_Demands.csv", "01_Largest_Use.png", "02_Mean_Use.png", "03_Wall_Shear_by_Storey.png",
+                                  "04_Drift_by_Storey.png", "05_Governing_Record.png"}, names)
+            book = openpyxl.load_workbook(target / "Record_Demands.xlsx")
+            self.assertEqual(book.sheetnames, ["Summary", "Sizes", "By record", "By storey", "Runs"])
+            self.assertIn("sizing trial", " ".join(str(c.value) for c in book["Summary"]["A"][:3]))
+            with self.assertRaises(FileExistsError):
+                r.write(runs, {}, target)
+
+
+if __name__ == "__main__":
+    unittest.main()

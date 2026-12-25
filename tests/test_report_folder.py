@@ -225,6 +225,15 @@ def test_the_place_for_a_new_comparison(cases):
     assert folder.comparison(cases / "M2") != place
 
 
+def test_the_check_of_all_records_has_its_own_place_and_is_listed(cases):
+    place = folder.comparison(cases / "M1", folder.RECORDS, "Records")
+    assert place.parent == cases / "REPORTS/ALL_LAYOUTS/EARTHQUAKE_RECORDS" and place.name.startswith("Records_")
+    _write(place / "Record_Demands.xlsx")
+    row, = [r for r in folder.write_index(cases / "REPORTS") if "EARTHQUAKE_RECORDS" in r["file"]]
+    assert (row["layout"], row["stage"]) == ("M0–M6", "Earthquake records")
+    assert "EARTHQUAKE_RECORDS" in (cases / "REPORTS/README.md").read_text(encoding="utf-8")
+
+
 # --- the copy for GitHub --------------------------------------------------------------------------------------------------------
 
 def _workbook(path, text):

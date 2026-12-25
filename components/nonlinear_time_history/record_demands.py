@@ -1,0 +1,446 @@
+"""Largest use of every kind of member over all earthquake records of M0 to M6, beside the size of the member.
+
+    python -m components.nonlinear_time_history.record_demands "<folder that holds M0 to M6>"
+
+It reads the finished nonlinear runs of the present models and starts no analysis. NBC 105:2025 §9.3.3, printed p. 47, takes the largest
+value of fewer than 7 records and the mean of more than 7. Both are given. The code does not name exactly 7, so the largest is taken there.
+A run that covers only the seconds around the ground peak is a sizing trial. It is no complete check of §9.3.
+[REF docs/source/components/nonlinear_time_history/record_demands.py.md]
+"""
+from __future__ import annotations
+
+import argparse
+from collections import defaultdict
+from concurrent.futures import ProcessPoolExecutor
+import csv
+import json
+from pathlib import Path
+import sys
+from typing import NamedTuple
+
+import numpy as np
+
+from components.inputs.output_contract import atomic_json
+from components.validation import report_folder
+
+FRAME_TAG = 100001          # solver tag of the first frame. The design counts the same frames from 0.
+MEAN_ABOVE = 7              # records, NBC 105:2025 §9.3.3
+SAVED = "Record_Demands.json"
+
+
+class Check(NamedTuple):
+    """One limit of one kind of member. [REF docs/source/components/nonlinear_time_history/record_demands.py.md]"""
+    member: str
+    title: str
+    unit: str
+    basis: str
+
+
+CHECKS = {
+    "drift": Check("Storeys", "Drift", "ratio", "NBC 105:2025 §5.5.3, p. 37, 2.5% at ULS"),
+    "column_core": Check("Columns", "Strain of the confined core", "ratio of the strain limit", "Strain at hoop fracture of the designed hoops"),
+    "column_shear": Check("Columns", "Shear", "kN", "Design shear strength of the section and its hoops, IS 456:2000 §40"),
+    "beam_core": Check("Beams", "Strain of the confined core", "ratio of the strain limit", "Strain at hoop fracture of the designed hoops"),
+    "beam_shear": Check("Beams", "Shear", "kN", "Design shear strength of the section and its hoops, IS 456:2000 §40"),
+    "wall_core": Check("Walls", "Strain of the confined ends", "ratio of the strain limit", "Strain at hoop fracture of the designed hoops"),
+    "wall_shear": Check("Walls", "Shear stress of the whole wall", "MPa", "NBC 105:2025 Annex A §5.2, p. 77, 0.62√fck"),
+    "wall_bars": Check("Walls", "Horizontal steel of the piers", "mm²", "NBC 105:2025 Annex A §5.2, p. 77"),
+    "coupling_turn": Check("Coupling beams", "Hinge rotation", "mrad", "Rotation at which strength loss starts"),
+    "brace_tension": Check("Braces", "Tension", "kN", "Yield strength"),
+    "brace_compression": Check("Braces", "Compression", "kN", "Buckling strength"),
+    "damper_force": Check("Dampers", "Force with the design margins", "kN", "Assumed rating"),
+    "damper_stroke": Check("Dampers", "Stroke with the design margins", "mm", "Assumed rating"),
+}
+
+
+def shear_strengths(design):
+    """{solver tag: design shear strength in kN} of the beams and columns with their hoops.
+
+    Concrete and hoops add up to at most the stress limit of the section. The effective depth is read back from the shear stress of the design.
+    [REF docs/source/components/nonlinear_time_history/record_demands.py.md]
+    """
+    from components.nbc105.rc_section_design import STEEL_FACTOR, STIRRUP_FY_LIMIT
+
+    def strength(row, width, torsion=0.):
+        hoops = row["hoops"]
+        depth = (max(row["V_analysis_kN"], row["V_capacity_kN"]) + 1.6 * torsion / (width / 1e3)) * 1e3 / (width * hoops["stress_MPa"])
+        stress = hoops["concrete_MPa"] + hoops["provided_mm2_per_m"] / 1e3 * STEEL_FACTOR * STIRRUP_FY_LIMIT / width
+        return min(stress, hoops["stress_limit_MPa"]) * width * depth / 1e3
+
+    found = {FRAME_TAG + row["segment"]: strength(row, row["size_mm"]) for row in design["columns"]}
+    for row in design["beams"]:
+        found.update(dict.fromkeys((FRAME_TAG + s for s in row["segments"]), strength(row, row["width_mm"], row["T_kNm"])))
+    return found
+
+
+def member_rows(run, design):
+    """Every checked member of one run: check, storey, member, demand, limit and use. ``run`` comes from ``result_book.load_run``.
+
+    [REF docs/source/components/nonlinear_time_history/record_demands.py.md]
+    """
+    from components.nonlinear_time_history import report_tables
+    from components.nonlinear_time_history.damped_outrigger import DRIFT_LIMITS
+    from components.sections import damper_sizing
+
+    rows = []
+
+    def add(check, storey, member, demand, limit):
+        if demand is not None and limit:
+            rows.append(dict(check=check, storey=int(storey), member=str(member), demand=float(demand), limit=float(limit), use=float(demand) / float(limit)))
+
+    for axis, values in run["drift"].items():
+        for k, value in enumerate(values, 1):
+            add("drift", k, axis, value, DRIFT_LIMITS[run["plan"]["limit_state"]])
+    strength = shear_strengths(design)
+    for row in run["states"]:
+        kind = row["category"].lower()
+        add(f"{kind}_core", row["storey"], row["member"], row["core_ratio"] or None, 1.)
+        if kind != "wall":
+            add(f"{kind}_shear", row["storey"], row["member"], row["shear_kN"], strength.get(int(row["element"])))
+    piers, planes, coupling, braces = (t(run) for t in (report_tables._piers, report_tables._planes, report_tables._coupling, report_tables._braces))
+    for row in planes.rows if planes else ():
+        add("wall_shear", row["storey"], row["plane"], row["stress"], row["limit"])
+    for row in piers.rows if piers else ():
+        add("wall_bars", row["storey"], row["pier"], row["needed"], row["provided"])
+    for row in coupling.rows if coupling else ():
+        add("coupling_turn", row["storey"], row["beam"], row["rotation_mrad"], row["plateau_mrad"])
+    for row in braces.rows if braces else ():
+        add("brace_tension", row["storey"], row["brace"], row["tension_kN"], row["yield_kN"])
+        add("brace_compression", row["storey"], row["brace"], row["compression_kN"], row["buckling_kN"])
+    for row in damper_sizing.run_rows(run["folder"]):
+        storey = str(row["storey"]).split(" ")[-1]
+        add("damper_force", storey, row["axis"], row["design_force_kN"], row["rated_force_kN"])
+        add("damper_stroke", storey, row["axis"], row["design_stroke_mm"], row["rated_stroke_mm"])
+    return rows
+
+
+def runs_of(case, model_sha256):
+    """{(event, orientation): run folder} of the newest finished run of the present model: the full record, or the seconds around its peak.
+
+    [REF docs/source/components/nonlinear_time_history/record_demands.py.md]
+    """
+    found = {}
+    for done in sorted((Path(case) / report_folder.NONLINEAR).glob("*/Completed.json"), key=lambda p: p.stat().st_mtime):
+        card = json.loads((done.parent / "Inputs.json").read_text(encoding="utf-8"))
+        plan = card["plan"]
+        if (card["model_sha256"] == model_sha256 and plan["level"] == "NONLINEAR_RC" and plan["limit_state"] == "ULS"
+                and (plan.get("peak_window") or not plan.get("duration_s"))):
+            found[plan["event"], plan["orientation"]] = done.parent
+    return found
+
+
+def read_run(folder, design_file):
+    """One run as {layout, event, rows, ...}. It is kept beside the run, so a later call is fast.
+
+    [REF docs/source/components/nonlinear_time_history/record_demands.py.md]
+    """
+    from components.nonlinear_time_history import result_book
+
+    folder, design_file = Path(folder), Path(design_file)
+    saved, tag = folder / SAVED, [design_file.parent.name, list(CHECKS)]
+    if saved.is_file():
+        kept = json.loads(saved.read_text(encoding="utf-8"))
+        if kept["tag"] == tag:
+            return dict(kept, folder=str(folder))
+    run = result_book.load_run(folder)
+    plan = run["plan"]
+    row = dict(tag=tag, layout=json.loads((folder / "Inputs.json").read_text(encoding="utf-8"))["layout"], event=plan["event"], orientation=plan["orientation"],
+               start_s=plan.get("start_s") or 0., duration_s=float(run["time"][-1]), full_record=bool(run["complete"]), status=run["result"]["status"],
+               **{f"base_shear_{a}_kN": float(abs(run["shear"][a]).max()) for a in "XY"}, **{f"roof_{a}_mm": 1e3 * float(abs(run["disp"][a][-1]).max()) for a in "XY"},
+               energy_error=(run["result"].get("energy_balance") or {}).get("max_relative_error"),
+               rows=member_rows(run, json.loads(design_file.read_text(encoding="utf-8"))))
+    atomic_json(saved, row)
+    return dict(row, folder=str(folder))
+
+
+def envelope(runs):
+    """{(layout, check): largest use, its place and record, and the mean of the largest use of each record}.
+
+    [REF NBC105-2025 §9.3.3, printed p. 47, docs/source/components/nonlinear_time_history/record_demands.py.md]
+    """
+    peaks = defaultdict(dict)
+    for run in runs:
+        for row in run["rows"]:
+            mine = peaks[run["layout"], row["check"]]
+            if run["event"] not in mine or row["use"] > mine[run["event"]]["use"]:
+                mine[run["event"]] = row
+    found = {}
+    for key, records in peaks.items():
+        event = max(records, key=lambda e: records[e]["use"])
+        top = records[event]
+        found[key] = dict(max=top["use"], mean=float(np.mean([r["use"] for r in records.values()])), records=len(records), event=event,
+                          storey=top["storey"], member=top["member"], demand=top["demand"], limit=top["limit"], by_event={e: r["use"] for e, r in records.items()})
+    return found
+
+
+def deciding(row):
+    """The value that NBC takes: the mean of more than 7 records, else the largest. [REF NBC105-2025 §9.3.3, printed p. 47]"""
+    return row["mean"] if row["records"] > MEAN_ABOVE else row["max"]
+
+
+def storeys(runs, check):
+    """{layout: {storey: largest use of all records}}. [REF docs/source/components/nonlinear_time_history/record_demands.py.md]"""
+    found = {}
+    for run in runs:
+        mine = found.setdefault(run["layout"], {})
+        for row in run["rows"]:
+            if row["check"] == check:
+                mine[row["storey"]] = max(mine.get(row["storey"], 0.), row["use"])
+    return found
+
+
+def sizes(design):
+    """{kind of member: size in words} from a saved reinforcement design. [REF docs/source/components/nonlinear_time_history/record_demands.py.md]"""
+    def several(rows, text):
+        found = sorted({text(r) for r in rows})
+        return " and ".join(f"{v:,.0f}" for v in found) if found and not isinstance(found[0], str) else " and ".join(found)
+
+    found = {"Beams": several(design["beams"], lambda r: f"{r['width_mm']:,.0f} × {r['depth_mm']:,.0f} mm"),
+             "Columns": several(design["columns"], lambda r: r["size_mm"]), "Walls": several(design["walls"], lambda r: r["thickness_mm"]),
+             "Coupling beams": several(design["coupling_beams"], lambda r: f"{1e3 * r['thickness_m']:,.0f} × {1e3 * r['depth_m']:,.0f} mm"),
+             "Braces": several(design["braces"], lambda r: r["section"]), "Slabs": several(design.get("slabs") or [], lambda r: r["thickness_mm"]),
+             "Dampers": several(design.get("dampers") or [], lambda r: f"Cd {float(r['Cd']):,.0f} kN(s/m)^{float(r['alpha']):g}")}
+    words = {"Columns": " mm square", "Walls": " mm", "Slabs": " mm"}
+    return {k: v + words.get(k, "") for k, v in found.items() if v}
+
+
+def verdict(row):
+    """What the records say about the size, in words. [REF NBC105-2025 §9.3.3, printed p. 47]"""
+    above = ", ".join(e for e, u in row["by_event"].items() if u > 1)
+    if row["max"] <= 1:
+        return "Enough in every record"
+    return ("Mean of the records is enough. " if deciding(row) <= 1 else "") + f"Above the limit in {above}"
+
+
+# --- figures ----------------------------------------------------------------------------------------------------------------
+
+def _grid(rows, columns, value, *, size=(9.2, 5.6)):
+    """Table of uses, darker for a higher use. A use above the limit has a frame and bold figures."""
+    from matplotlib.colors import LinearSegmentedColormap
+    from matplotlib.patches import Rectangle
+
+    from components.nonlinear_time_history.result_book import INK, _figure
+
+    fig, (ax,) = _figure(1, 1, size)
+    ax.grid(False)
+    shades = LinearSegmentedColormap.from_list("use", ("#ffffff", "#cfe1f7", "#7fb1ea", "#257de0", "#123f73"))
+    data = np.array([[np.nan if value(r, c) is None else value(r, c) for c in columns] for r in rows], dtype=float)
+    ax.imshow(np.ma.masked_invalid(data), cmap=shades, vmin=0, vmax=1.25, aspect="auto")
+    for i, j in np.ndindex(data.shape):
+        use = data[i, j]
+        if np.isfinite(use):
+            ax.text(j, i, f"{use:.2f}", ha="center", va="center", fontsize=9, color="white" if use > .7 else INK, fontweight="bold" if use > 1 else "normal")
+            if use > 1:
+                ax.add_patch(Rectangle((j - .47, i - .45), .94, .9, fill=False, edgecolor=INK, linewidth=1.8))
+        else:
+            ax.text(j, i, "–", ha="center", va="center", fontsize=9, color=INK)
+    ax.set_xticks(range(len(columns)), columns)
+    ax.set_yticks(range(len(rows)), [f"{CHECKS[r].member}: {CHECKS[r].title.lower()}" if r in CHECKS else r for r in rows])
+    ax.tick_params(length=0, labelsize=8.5)
+    ax.xaxis.tick_top()
+    for side in ax.spines.values():
+        side.set_visible(False)
+    return fig
+
+
+def _by_storey(runs, check, scale, label, limit):
+    """One panel for each layout: every record thin, the largest of all records thick."""
+    from components.nonlinear_time_history.result_book import COLOURS, GRID, INK, MUTED, _figure
+
+    layouts = sorted({r["layout"] for r in runs})
+    across = min(4, len(layouts))
+    down = -(-len(layouts) // across)
+    fig, axes = _figure(across, down, (2.6 * across + .6, 3.5 * down + .6))
+    for ax in axes[len(layouts):]:
+        ax.set_axis_off()
+    for ax, layout in zip(axes, layouts):
+        mine, events = [r for r in runs if r["layout"] == layout], 0
+        for run in mine:
+            own = storeys([run], check)[layout]
+            events += 1
+            ax.plot([scale * own[k] for k in sorted(own)], sorted(own), color=MUTED, linewidth=.9, alpha=.6, label="Each record" if events == 1 else None)
+        top = storeys(mine, check)[layout]
+        ax.plot([scale * top[k] for k in sorted(top)], sorted(top), color=COLOURS[0], linewidth=2.2, label="Largest of the records")
+        ax.axvline(limit, color=INK, linestyle="--", linewidth=1.2, label="Limit")
+        ax.set_title(f"{layout}, {events} record{'s' if events > 1 else ''}", fontsize=9, color=INK)
+        ax.set(xlabel=label, ylabel="Storey", ylim=(.5, None))
+        ax.set_xlim(left=0)
+        ax.grid(color=GRID, linewidth=.6)
+    fig.legend(*axes[0].get_legend_handles_labels(), frameon=False, fontsize=8, loc="outside lower center", ncols=3)
+    return fig
+
+
+def _figures(runs, found):
+    layouts, events = sorted({r["layout"] for r in runs}), list(dict.fromkeys(r["event"] for r in runs))
+    checks = [c for c in CHECKS if any(k[1] == c for k in found)]
+    get = lambda key: lambda c, m: found[m, c][key] if (m, c) in found else None
+    per_record = lambda c, e: max((found[m, c]["by_event"][e] for m in layouts if e in found.get((m, c), {}).get("by_event", {})), default=None)
+    drawn = [("01_Largest_Use", "Largest use of each kind of member in any record. 1.00 is the limit", _grid(checks, layouts, get("max"))),
+             ("02_Mean_Use", "Mean over the records of the largest use in each record. 1.00 is the limit", _grid(checks, layouts, get("mean")))]
+    if "wall_shear" in checks:
+        drawn.append(("03_Wall_Shear_by_Storey", "Shear stress of the whole walls against 0.62√fck", _by_storey(runs, "wall_shear", 1., "Shear stress / limit", 1.)))
+    if "drift" in checks:
+        drawn.append(("04_Drift_by_Storey", "Storey drift, larger of both directions", _by_storey(runs, "drift", 2.5, "Storey drift (%)", 2.5)))
+    drawn.append(("05_Governing_Record", "Largest use of each record over all layouts. 1.00 is the limit", _grid(checks, events, per_record)))
+    return drawn
+
+
+# --- files ------------------------------------------------------------------------------------------------------------------
+
+def _basis(runs):
+    """What the runs cover, in one sentence."""
+    events, layouts = len({r["event"] for r in runs}), len({r["layout"] for r in runs})
+    if all(r["full_record"] for r in runs):
+        return f"{len(runs)} nonlinear runs of {layouts} layouts with {events} record pairs, full records."
+    return (f"{len(runs)} short nonlinear runs of {layouts} layouts with {events} record pairs, each from about 2 s before the largest ground acceleration to 3 s after it. "
+            "This is a sizing trial and no full-record check of NBC 105:2025 §9.3.")
+
+
+def _tables(runs, found, member_sizes):
+    from components.nonlinear_time_history.report_tables import Column, Table
+
+    use = lambda key="use", header="Use": Column(key, header, "0.00", "{demand}/{limit}")
+    order = {c: k for k, c in enumerate(CHECKS)}
+    keys = sorted(found, key=lambda k: (k[0], order[k[1]]))
+    rows = [dict(layout=m, kind=CHECKS[c].member, check=CHECKS[c].title, unit=CHECKS[c].unit, use=found[m, c]["max"], verdict=verdict(found[m, c]), basis=CHECKS[c].basis,
+                 **{k: found[m, c][k] for k in ("event", "storey", "member", "demand", "limit", "mean", "records")}) for m, c in keys]
+    summary = Table("Summary", "Largest use of every kind of member over the earthquake records", (
+        Column("layout", "Layout", "@"), Column("kind", "Member", "@"), Column("check", "Check", "@"), Column("demand", "Demand", "#,##0.000"), Column("limit", "Limit", "#,##0.000"),
+        Column("unit", "Unit", "@"), use("use", "Largest use"), Column("mean", "Mean use of the records", "0.00"), Column("records", "Records", "0"),
+        Column("event", "Governing record", "@"), Column("storey", "Storey", "0"), Column("member", "Member or wall", "@"), Column("verdict", "Result", "@"), Column("basis", "Limit from", "@")), rows, _basis(runs))
+    kinds = list(dict.fromkeys(k for own in member_sizes.values() for k in own))
+    size = Table("Sizes", "Sizes used in the runs", (Column("kind", "Member", "@"), *(Column(m, m, "@") for m in sorted(member_sizes))),
+                 [dict(kind=k, **{m: member_sizes[m].get(k, "–") for m in member_sizes}) for k in kinds], "Read from the reinforcement design of each layout.")
+    events = list(dict.fromkeys(r["event"] for r in runs))
+    record = Table("By record", "Largest use in each record", (Column("layout", "Layout", "@"), Column("kind", "Member", "@"), Column("check", "Check", "@"), *(Column(e, e, "0.00") for e in events)),
+                   [dict(layout=m, kind=CHECKS[c].member, check=CHECKS[c].title, **{e: found[m, c]["by_event"].get(e) for e in events}) for m, c in keys], "1.00 is the limit.")
+    floors = Table("By storey", "Largest use in each storey over the records", (Column("layout", "Layout", "@"), Column("kind", "Member", "@"), Column("check", "Check", "@"),
+                   Column("storey", "Storey", "0"), Column("use", "Largest use", "0.00")),
+                   [dict(layout=m, kind=CHECKS[c].member, check=CHECKS[c].title, storey=s, use=u) for c in CHECKS for m, own in sorted(storeys(runs, c).items()) for s, u in sorted(own.items())], "1.00 is the limit.")
+    done = Table("Runs", "Runs behind these results", (Column("layout", "Layout", "@"), Column("event", "Record", "@"), Column("orientation", "Directions", "@"), Column("start_s", "Begins at (s)", "0.00"),
+                 Column("duration_s", "Length (s)", "0.00"), Column("part", "Covers", "@"), Column("base_shear_X_kN", "Base shear X (kN)", "#,##0"), Column("base_shear_Y_kN", "Base shear Y (kN)", "#,##0"),
+                 Column("roof_X_mm", "Roof displacement X (mm)", "#,##0"), Column("roof_Y_mm", "Roof displacement Y (mm)", "#,##0"), Column("energy_error", "Energy balance error", "0.000%"), Column("run", "Run folder", "@")),
+                 [dict(r, part="Full record" if r["full_record"] else "Seconds around the ground peak", run=Path(r["folder"]).name) for r in sorted(runs, key=lambda r: (r["layout"], r["event"]))], "Every run ended by itself.")
+    return [summary, size, record, floors, done]
+
+
+def _workbook(path, tables):
+    import xlsxwriter
+
+    from components.nonlinear_time_history import run_report
+
+    class Book(run_report._Book):
+        def __init__(self):
+            self.book, self.formats = xlsxwriter.Workbook(str(path), dict(nan_inf_to_errors=False)), {}
+            for table in tables:
+                self._table(table)
+            self.book.close()
+
+    Book()
+
+
+def _report(path, runs, found, member_sizes, figures):
+    from components.nonlinear_time_history.run_report import _Word
+
+    word, layouts = _Word(dict(tables={}), figures), sorted({r["layout"] for r in runs})
+    word.text("Member sizes under the earthquake records", "Title")
+    word.text(_basis(runs))
+    above = sorted((k for k, r in found.items() if r["max"] > 1), key=lambda k: -found[k]["max"])
+    word.heading("Result")
+    if above:
+        word.text(f"{len(found) - len(above)} of {len(found)} checks stay within their limit in every record. These go above it:")
+        lines = []
+        for check in dict.fromkeys(c for _, c in above):
+            mine = [(m, found[m, c]) for m, c in above if c == check]
+            (layout, top), means = mine[0], sorted(r["mean"] for _, r in mine)
+            also = ", ".join(sorted(m for m, _ in mine[1:]))
+            lines.append(f"{CHECKS[check].member}, {CHECKS[check].title.lower()}: up to {top['max']:.2f} of the limit in {layout} ({top['event']}, storey {top['storey']})."
+                         + (f" Also above in {also}." if also else "") + f" Mean of the records {means[0]:.2f}" + (f" to {means[-1]:.2f}." if len(means) > 1 else "."))
+        word.bullets(lines)
+    else:
+        word.text(f"All {len(found)} checks stay within their limit in every record.")
+    word.text("NBC 105:2025 §9.3.3, p. 47, uses the mean of more than 7 records and the largest value of fewer. The code judges members of a nonlinear run by their deformation (§9.3.3.2, p. 48). "
+              "The wall shear stress limit and the brace strengths come from the linear design and serve as further checks. A brace is meant to yield or buckle before the members beside it (Annex B §6.1, p. 93).")
+    word.heading("Sizes")
+    kinds = list(dict.fromkeys(k for own in member_sizes.values() for k in own))
+    same = {k: sorted({own[k] for own in member_sizes.values() if k in own}) for k in kinds}
+    word.table("Sizes and largest use of each kind of member", ("Member", "Size", "Largest use", "Check", "Layout", "Record"),
+               [(k, " or ".join(same[k]), *((f"{found[top]['max']:.2f}", CHECKS[top[1]].title, top[0], found[top]["event"]) if top else ("–", "Not checked in these runs", "", "")))
+                for k in kinds for top in [max((q for q in found if CHECKS[q[1]].member == k), key=lambda q: found[q]["max"], default=None)]], widths=(1.5, 3, 1.1, 2.6, .9, 1.4), words=(0, 1, 3, 4, 5))
+    word.heading("Every check")
+    word.figure("01_Largest_Use", "02_Mean_Use", "05_Governing_Record")
+    word.heading("Over the height")
+    word.figure("03_Wall_Shear_by_Storey", "04_Drift_by_Storey")
+    word.heading("Runs")
+    word.table("Runs and their largest response", ("Layout", "Record", "Begins (s)", "Length (s)", "Base shear X (MN)", "Base shear Y (MN)", "Roof X (mm)", "Roof Y (mm)"),
+               [(r["layout"], r["event"], f"{r['start_s']:.2f}", f"{r['duration_s']:.2f}", f"{r['base_shear_X_kN'] / 1e3:.1f}", f"{r['base_shear_Y_kN'] / 1e3:.1f}", f"{r['roof_X_mm']:.0f}", f"{r['roof_Y_mm']:.0f}")
+                for r in sorted(runs, key=lambda r: (r["layout"], r["event"]))], words=(0, 1))
+    word.heading("Limits of this check")
+    word.bullets([*([] if all(r["full_record"] for r in runs) else ["Tall-building response can peak long after the ground peak. In seven past full Kobe runs the first 6.7 s held 56 to 75% of the earthquake part of the column force."]),
+                  "Only one of the two directions of each pair was run. NBC 105:2025 §9.3.2.3(c), p. 47, asks for both.",
+                  "Peaks of different members do not happen at the same time.", "Damper rating and margins are project assumptions. A maker must confirm them."])
+    word.doc.save(str(path))
+    return layouts
+
+
+def write(runs, member_sizes, target):
+    """Write figures, tables, workbook and Word report into a new folder. [REF docs/source/components/nonlinear_time_history/record_demands.py.md]"""
+    from components.nonlinear_time_history.result_book import INK, MUTED, SCOPE, _fresh
+
+    if not runs:
+        raise ValueError("No finished nonlinear run of the present models is saved.")
+    target, found = _fresh(target), envelope(runs)
+    figures = []
+    for name, title, figure in _figures(runs, found):
+        figure.suptitle(title, fontsize=10, color=INK)
+        figure.supxlabel(SCOPE, fontsize=7, color=MUTED)
+        figure.savefig(target / f"{name}.png")
+        figures.append((name, title, target / f"{name}.png"))
+    tables = _tables(runs, found, member_sizes)
+    _workbook(target / "Record_Demands.xlsx", tables)
+    with (target / "Record_Demands.csv").open("w", encoding="utf-8-sig", newline="") as stream:
+        writer = csv.writer(stream)
+        writer.writerow([c.key for c in tables[0].columns])
+        writer.writerows([row[c.key] for c in tables[0].columns] for row in tables[0].rows)
+    _report(target / "Record_Demands.docx", runs, found, member_sizes, figures)
+    return target
+
+
+def build(folder, target=None, *, workers=4, orientation="XY"):
+    """Read the finished runs of every layout in ``folder`` and write the report. Returns the new folder.
+
+    [REF docs/source/components/nonlinear_time_history/record_demands.py.md]
+    """
+    from components.nbc105.reinforcement_design import latest_design
+    from components.ui.studio_damped_nltha import layout_cases
+
+    asked, member_sizes = [], {}
+    for name, root, digest in layout_cases(folder):
+        picked = [run for (_, direction), run in runs_of(root, digest).items() if direction == orientation]
+        design = latest_design(root, digest) if picked else None
+        if picked and design is None:
+            print(f"[NO DESIGN] {name} is left out.", flush=True)
+        elif picked:
+            asked += [(run, design) for run in picked]
+            member_sizes[name] = sizes(json.loads(design.read_text(encoding="utf-8")))
+    with ProcessPoolExecutor(workers) as pool:
+        runs = list(pool.map(read_run, *zip(*asked))) if asked else []
+    return write(runs, member_sizes, target or report_folder.comparison(Path(folder) / "M0", report_folder.RECORDS, "Records"))
+
+
+def main(argv=None):
+    """[REF docs/source/components/nonlinear_time_history/record_demands.py.md]"""
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("folder", type=Path, help="Folder that holds M0 to M6")
+    parser.add_argument("--target", type=Path, help="New folder for the report")
+    parser.add_argument("--orientation", choices=("XY", "YX"), default="XY")
+    args = parser.parse_args(argv)
+    made = build(args.folder, args.target, orientation=args.orientation)
+    if args.target is None:
+        report_folder.write_index(report_folder.reports_root(Path(args.folder) / "M0"))
+    print(f"[OUTPUT] {made}", flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

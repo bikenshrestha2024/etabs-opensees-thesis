@@ -29,6 +29,7 @@ NONLINEAR = Path("07_NONLINEAR_TIME_HISTORY") / "DAMPED_OUTRIGGER"
 RUNS, ELASTIC, TRIALS, TOGETHER = "6_NONLINEAR", "6_ELASTIC_BUILDING", "6_NONLINEAR_TRIALS", "ALL_LAYOUTS"
 RUN_FOLDERS = (RUNS, ELASTIC, TRIALS)
 COMPARISONS = f"{TOGETHER}/LAYOUT_COMPARISON"
+RECORDS = f"{TOGETHER}/EARTHQUAKE_RECORDS"
 STUDIES = "STUDIES"     # public copies of further studies, each with the same folders as above
 KINDS = {".xlsx": "Excel report", ".docx": "Word report", ".pdf": "PDF report", ".html": "Web page", ".csv": "Table", ".png": "Figure", ".md": "Note"}
 SCOPE = "Research output, not a design approval."
@@ -120,9 +121,9 @@ def home(run):
     return reports_root(case) / case.name / _shelf(run) / run.name
 
 
-def comparison(case):
-    """A new, still empty name for a comparison of layouts. [REF docs/source/components/validation/report_folder.py.md]"""
-    first, number = reports_root(case) / COMPARISONS / time.strftime("Comparison_%Y%m%d_%H%M%S"), 1
+def comparison(case, place=COMPARISONS, name="Comparison"):
+    """A new, still empty name for a comparison of layouts or of earthquake records. [REF docs/source/components/validation/report_folder.py.md]"""
+    first, number = reports_root(case) / place / time.strftime(f"{name}_%Y%m%d_%H%M%S"), 1
     target = first
     while target.exists():
         number += 1
@@ -246,6 +247,8 @@ def _guess(path, root):
     title = f"{KINDS.get(path.suffix.lower(), 'File')} · {path.stem.replace('_', ' ')}"
     if path.relative_to(root).as_posix().startswith(COMPARISONS):
         return "M0–M6", "Layout comparison", f"{title} · {parts[2]}", "Layouts side by side"
+    if path.relative_to(root).as_posix().startswith(RECORDS):
+        return "M0–M6", "Earthquake records", f"{title} · {parts[2]}", "Largest use of the members over all records"
     return parts[0] if len(parts) > 1 else "", "", title, ""
 
 
@@ -302,7 +305,8 @@ def guide(rows, note=""):
                (f"<layout>/{ELASTIC}", "Time history with an elastic building, where only the dampers are nonlinear. No yielding of beams, columns or walls"),
                (f"<layout>/{TRIALS}", "Short trials and records that were stopped. Do not use them as results"),
                *((f"<layout>/{s.folder}", s.title) for s in STAGES[5:]),
-               (COMPARISONS, "Finished runs of several layouts side by side"), *((f"{TOGETHER}/{s.folder}", s.title) for s in BESIDE)]
+               (COMPARISONS, "Finished runs of several layouts side by side"),
+               (RECORDS, "Largest use of every kind of member over the earthquake records, beside its size"), *((f"{TOGETHER}/{s.folder}", s.title) for s in BESIDE)]
     held = {part for r in rows for part in Path(r["file"]).parts[1:2]}
     content += [(f"{STUDIES}/{name}", "The same folders for another set of member sizes") for name in sorted(
         {Path(r["file"]).parts[1] for r in rows if r["file"].startswith(f"{STUDIES}/")})]

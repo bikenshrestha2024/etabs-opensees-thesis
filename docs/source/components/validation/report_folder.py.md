@@ -19,7 +19,7 @@ The button **Open the reports folder** in tab 8 does the same and opens it.
 | `<layout>/6_ELASTIC_BUILDING/<run>` | Time history with an elastic building, where only the dampers are nonlinear |
 | `<layout>/6_NONLINEAR_TRIALS/<run>` | The same for a short trial or a record that was stopped |
 | `<layout>/7_STEEL_DESIGN`, `8_CODE_CHECK`, `9_MODEL_CHECKS` | Designed steel, NBC 105:2025 check table, support and weight audits |
-| `ALL_LAYOUTS` | Layout comparisons, linear review and outrigger storey study |
+| `ALL_LAYOUTS` | Layout comparisons, member checks over all earthquake records, linear review and outrigger storey study |
 | `INDEX.csv` | Layout, stage, model basis, origin and SHA-256 of every file |
 
 | Rule | Reason |

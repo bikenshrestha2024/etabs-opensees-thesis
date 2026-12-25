@@ -912,3 +912,4 @@ Date,Editor,Model,Title,Path
 2026-12-24,Claude Code,claude-opus-5-6,Check the member design of the 1.5 m door trial against the author's V10.7 workbook and correct the wall area,engineering/agent_edits/2026-12-24/x-wall-length-12m-aw.json
 2026-12-24,Claude Code,claude-opus-5-6,"Show which members yield, when and where on the base shear curve, and how the building softens, for one run and across layouts",engineering/agent_edits/2026-12-24/yield-order-and-softening-curves.json
 2026-12-25,Claude Code,claude-opus-5-6,"Run short nonlinear trials around the largest ground acceleration of every earthquake pair, to check the sizes of all members",engineering/agent_edits/2026-12-25/ground-peak-trials.json
+2026-12-25,Claude Code,claude-opus-5-6,Check every member of M0 to M6 over all earthquake records and settle its size,engineering/agent_edits/2026-12-25/record-demands.json

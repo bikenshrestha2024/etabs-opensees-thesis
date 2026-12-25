@@ -92,6 +92,17 @@ def report_command(folder, member=None):
     return command
 
 
+def records_command(case):
+    """Command that checks the members of M0 to M6 over all finished earthquake records.
+
+    [REF docs/source/components/ui/studio_damped_nltha.py.md]
+    """
+    folder = report_folder.study(case)
+    if folder == Path(case).resolve():
+        raise ValueError("Open a case that stands in a folder with M0 to M6.")
+    return [sys.executable, "-u", "-m", "components.nonlinear_time_history.record_demands", str(folder)]
+
+
 def _current_inputs(model, plan, cache):
     """Read each model, registered pair catalog and sizing receipt once per queue scan."""
     from components.nbc105.reinforcement_design import latest_design
@@ -690,14 +701,12 @@ def build_tab(tab, case, linked_cases, guarded):
         done = (Path(picked) / "Completed.json").is_file()
         open_folder(done and result_book.latest_book(picked) or result_book.build(picked), parent=win, title=TITLE)
 
-    def write_report(member=None):
-        picked = folders.get(next(iter(table.selection()), None))
-        if picked is None or not (Path(picked) / "Inputs.json").is_file():
-            raise ValueError("Select a run first.")
-        process = subprocess.Popen(report_command(picked, member), cwd=Path(__file__).resolve().parents[2], stdout=subprocess.PIPE,
+    def in_background(command, waiting, folder_of=Path):
+        """Run a report writer while the form stays usable, then open what it made."""
+        process = subprocess.Popen(command, cwd=Path(__file__).resolve().parents[2], stdout=subprocess.PIPE,
                                    stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace",
                                    env=dict(os.environ, PYTHONIOENCODING="utf-8"), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-        line.set("Saving the member history." if member else "Writing the Excel and Word report. This takes about a minute.")
+        line.set(waiting)
 
         def finished():
             if process.poll() is None:
@@ -707,9 +716,16 @@ def build_tab(tab, case, linked_cases, guarded):
             made = next((s.removeprefix("[OUTPUT] ") for s in said if s.startswith("[OUTPUT] ")), None)
             line.set(f"Saved {Path(made).name}." if made else said[-1])
             if made:
-                open_folder(Path(made).parent if member else Path(made), parent=win, title=TITLE)
+                open_folder(folder_of(made), parent=win, title=TITLE)
 
         finished()
+
+    def write_report(member=None):
+        picked = folders.get(next(iter(table.selection()), None))
+        if picked is None or not (Path(picked) / "Inputs.json").is_file():
+            raise ValueError("Select a run first.")
+        in_background(report_command(picked, member), "Saving the member history." if member else "Writing the Excel and Word report. This takes about a minute.",
+                      (lambda made: Path(made).parent) if member else Path)
 
     def member_history():
         asked = simpledialog.askstring("Member history", "Kind and name, for example beam 742, column 60, wall 12,\ncoupling beam 844 or pier X6_Z0-2.3_X6-8@0", parent=win)
@@ -725,6 +741,9 @@ def build_tab(tab, case, linked_cases, guarded):
         report_folder.write_index(report_folder.reports_root(case.root))
         open_folder(made, parent=win, title=TITLE)
 
+    def records():
+        in_background(records_command(case.root), "Checking every member over all finished records. This takes a minute or two.")
+
     def steel():
         from components.nbc105.reinforcement_design import latest_design
 
@@ -737,7 +756,7 @@ def build_tab(tab, case, linked_cases, guarded):
     row.pack(fill="x")
     for text, fn in (("Set all M0–M6 nonlinear", all_nonlinear), ("Start", start), ("Stop", stop), ("Open run folder", show_folder), ("Result figures", figures),
                      ("Excel and Word report", write_report), ("Member history", member_history),
-                     ("Compare layouts", compare), ("Steel design", steel), ("Reload pairs", reload_pairs)):
+                     ("Compare layouts", compare), ("Check all records", records), ("Steel design", steel), ("Reload pairs", reload_pairs)):
         ttk.Button(row, text=text, command=guarded(fn)).pack(side="left", padx=3)
     try:
         reload_pairs()

@@ -875,6 +875,7 @@
     "outrigger_rom.py": "Independent reduced-order screening of dampers. The building NLTHA solver does not use this model.",
     "pardiso_system.py": "Solves the same linear equations as UmfPack on several cores. The model, step and convergence test stay in OpenSees.",
     "peak_window.py": "Picks the seconds around the largest ground acceleration for a sizing trial. The trial is no full record of 9.3.2.",
+    "record_demands.py": "Compares members of research runs with their design limits over all records. A screen, not acceptance.",
     "reduced_fvd_reference.py": "Independent coupled Ritz-Maxwell screening reference; not used by the production building NLTHA solver.",
     "rejected_steps.py": "Lists the joint and members behind each rejected solver attempt. Evidence only; it changes no result.",
     "replay_prefix.py": "Accepted-step reconstruction for an exploratory coupling pilot. The comparison does not qualify the nonlinear structure or its material state.",

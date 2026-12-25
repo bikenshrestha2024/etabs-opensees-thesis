@@ -27,7 +27,7 @@ See the [guide](../source/components/model/run_all_checks.py.md).
 2. Pick the ground-motion pairs, direction and limit state. Tick **All linked M0–M6** to compare the layouts.
 3. Leave **Solver** on AUTO and press **Start** with 0.3 s. When the trial finishes, set **Seconds** to 0 for the full record.
 4. Watch progress in the table. **Pace** shows the iterations and seconds per step of a running nonlinear model, and **Left h** the hours that remain at that pace. **Open run folder** shows the histories and device results.
-5. Select a finished run and press **Result figures** for its drift, storey force, damper and energy figures. To compare layouts, select one finished run of each with Ctrl and press **Compare layouts**.
+5. Select a finished run and press **Result figures** for its drift, storey force, damper and energy figures. To compare layouts, select one finished run of each with Ctrl and press **Compare layouts**. **Check all records** compares every member of M0 to M6 with its limit over all finished records and writes Excel and Word files.
 
 For every beam, column, wall, coupling beam, brace and FVD nonlinear in all layouts, press **Nonlinear M0–M6** in **Run all checks**, then **Set all M0–M6 nonlinear** and **Start**. The runs go on after the window closes. [My own checks](MY_OWN_CHECKS.md#run-the-full-nonlinear-m0-to-m6-series-yourself) has the same from a terminal. The main GUI, Module 37 and both Studios start the same runner, so all of them use the settings of the [speed and accuracy study](../validation/20261223_NLTHA_SPEED/README.md).
 

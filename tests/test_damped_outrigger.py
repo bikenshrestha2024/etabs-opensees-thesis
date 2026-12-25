@@ -587,3 +587,10 @@ def test_a_run_that_is_still_setting_up_holds_the_next_start(tmp_path, monkeypat
     assert queue._room(dict(plan=plan))
     free["available"] = 7 * gib
     assert not queue._room(dict(plan=plan))
+
+
+def test_the_form_checks_all_records_of_the_folder_that_holds_the_layouts(tmp_path):
+    (tmp_path / "M3").mkdir()
+    assert ui.records_command(tmp_path / "M3")[-2:] == ["components.nonlinear_time_history.record_demands", str(tmp_path.resolve())]
+    with pytest.raises(ValueError, match="M0 to M6"):
+        ui.records_command(tmp_path)
