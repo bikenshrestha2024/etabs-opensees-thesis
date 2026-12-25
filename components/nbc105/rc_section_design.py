@@ -85,9 +85,28 @@ def use(demand, capacity):
     return out
 
 
-def table_19(percent):
-    """[REF IS 456:2000 Table 19, M40 and above]"""
-    return float(np.interp(percent, *np.array(TABLE_19_M40).T))
+# IS 456:2000 Tables 19 and 20, same reinforcement percentages as the M40 column above.
+_LOWER_SHEAR = {
+    30: (.29, .37, .50, .59, .66, .71, .76, .80, .84, .88, .91, .94, .96),
+    35: (.29, .37, .50, .59, .67, .73, .78, .82, .86, .90, .93, .96, .99),
+}
+
+
+def table_20(fck):
+    """IS 456 maximum shear stress in MPa for supported frame grades."""
+    if math.isfinite(fck) and fck >= 40:
+        return TABLE_20_M40
+    if fck not in _LOWER_SHEAR:
+        raise ValueError("Use M30, M35 or M40 and above for the shear tables.")
+    return {30: 3.5, 35: 3.7}[fck]
+
+
+def table_19(percent, fck=40):
+    """[REF IS 456:2000 Table 19] Interpolate only in percentage of tension reinforcement."""
+    table_20(fck)
+    grid, upper = np.array(TABLE_19_M40).T
+    return float(np.interp(percent, grid, _LOWER_SHEAR.get(fck, upper)))
+
 
 
 # --- beams -------------------------------------------------------------------------------------------------------
@@ -200,12 +219,11 @@ def select_beam_faces(axial, hogging, torque, *, width, depth, edge, fck, fy, co
 
 def select_beam_hoops(shear, torque, *, width, depth, edge, tension, fck, fy, hinge, smallest_bar, tie_centre):
     """Closed hoops for V (kN) and T (kN m). [REF IS 456 §§26.5.1.6, 40.4, 41.3-41.4; Annex A §4.1.3(d,f,g)]"""
-    if fck < 40:
-        raise ValueError("The shear table held here starts at M40.")
+    shear_limit = table_20(fck)
     d = effective_depth(depth, tension, edge)
     fys = min(fy, STIRRUP_FY_LIMIT)
     stress = (shear + 1.6 * torque / (width / 1e3)) * 1e3 / (width * d)
-    concrete = table_19(100 * tension.area / (width * d))
+    concrete = table_19(100 * tension.area / (width * d), fck)
     b1, d1 = width - 2 * (edge + tension.diameter / 2), depth - 2 * (edge + tension.diameter / 2)
     per_mm = max(torque * 1e6 / (b1 * d1 * STEEL_FACTOR * fys) + shear * 1e3 / (2.5 * d1 * STEEL_FACTOR * fys)
                  if stress > concrete else 0., (stress - concrete) * width / (STEEL_FACTOR * fys),
@@ -222,15 +240,15 @@ def select_beam_hoops(shear, torque, *, width, depth, edge, tension, fck, fy, hi
             for pitch in (75., 100., 125., 150., 200., 250., 300.):
                 if pitch <= limit + 1e-9 and legs * bar_area(dia) / pitch >= per_mm and 2 * bar_area(dia) / pitch >= outer:
                     choices.append((legs * bar_area(dia) / pitch, -pitch, dia, legs))
-    safe = stress <= TABLE_20_M40
+    safe = stress <= shear_limit
     if choices:
         _, pitch, dia, legs = min(choices)
     else:
         pitch, dia, legs = -75., 16., 6
     provided = legs * bar_area(dia) / -pitch
-    return dict(hoop_mm=dia, legs=legs, spacing_mm=-pitch, stress_MPa=stress, stress_limit_MPa=TABLE_20_M40,
+    return dict(hoop_mm=dia, legs=legs, spacing_mm=-pitch, stress_MPa=stress, stress_limit_MPa=shear_limit,
                 concrete_MPa=concrete, needed_mm2_per_m=per_mm * 1e3, provided_mm2_per_m=provided * 1e3,
-                use=max(stress / TABLE_20_M40, per_mm / provided),
+                use=max(stress / shear_limit, per_mm / provided),
                 reason="" if choices and safe else "SECTION_TOO_SMALL_FOR_SHEAR")
 
 
@@ -313,7 +331,8 @@ def select_column_hoops(shear, axial, *, size, edge, cover, cage, fck, fy, clear
     d = size - edge - cage.diameter / 2
     fys = min(fy, STIRRUP_FY_LIMIT)
     stress = shear * 1e3 / (size * d)
-    concrete = table_19(100 * cage.area / 2 / (size * d)) * min(1.5, 1 + 3 * max(axial, 0.) * 1e3 / (size ** 2 * fck))
+    shear_limit = table_20(fck)
+    concrete = table_19(100 * cage.area / 2 / (size * d), fck) * min(1.5, 1 + 3 * max(axial, 0.) * 1e3 / (size ** 2 * fck))
     per_mm = max((stress - concrete) * size / (STEEL_FACTOR * fys), .4 * size / (STEEL_FACTOR * fys))
     pitch = 25 * math.floor(min(size / 4, 8 * cage.diameter, 100.) / 25)
     core = size - 2 * cover
@@ -334,10 +353,10 @@ def select_column_hoops(shear, axial, *, size, edge, cover, cage, fck, fy, clear
     middle = next(s for s in (200., 175., 150., 125., pitch) if s <= size / 2 and (s == pitch or area / s >= per_mm))
     return dict(hoop_mm=dia, legs=legs, link_mm=link, spacing_mm=float(pitch), middle_spacing_mm=float(middle),
                 confined_length_mm=base["lo_mm"], ash_needed_mm2=ash_term * link, ash_provided_mm2=bar_area(dia),
-                stress_MPa=stress, concrete_MPa=concrete, stress_limit_MPa=TABLE_20_M40,
+                stress_MPa=stress, concrete_MPa=concrete, stress_limit_MPa=shear_limit,
                 needed_mm2_per_m=per_mm * 1e3, provided_mm2_per_m=area / pitch * 1e3,
-                use=max(stress / TABLE_20_M40, per_mm * pitch / area),
-                reason="" if stress <= TABLE_20_M40 else "SECTION_TOO_SMALL_FOR_SHEAR")
+                use=max(stress / shear_limit, per_mm * pitch / area),
+                reason="" if stress <= shear_limit else "SECTION_TOO_SMALL_FOR_SHEAR")
 
 
 # --- walls -------------------------------------------------------------------------------------------------------
@@ -397,7 +416,7 @@ def wall_weak_curve(length, thickness, steel, fck, fy):
 
 
 @lru_cache(None)
-def wall_choices(length, thickness, zone):
+def wall_choices(length, thickness, zone, *, practical=False):
     """(steel area, web bars, web ratio, end bars or None, end ratio) by rising area.
 
     [REF docs/source/components/nbc105/rc_section_design.py.md]
@@ -409,11 +428,15 @@ def wall_choices(length, thickness, zone):
         web = web_ratio(bars, thickness)
         if web < WALL_WEB_MIN_RATIO or bars[0] > thickness / 10 or bars[1] > min(length / 5, 3 * thickness, 450):
             continue
-        for ratio in (None, *EDGE_RATIOS):
+        # Annex A §5.3(4), p.78. In the constructability trial check actual bar area after rounding.
+        ratios = (*EDGE_RATIOS, .039) if practical else EDGE_RATIOS
+        for ratio in (None, *ratios):
             ends = None if ratio is None else edge_bars(ratio, thickness, zone)
             if ratio is not None and (ends is None or ends[2] < web or ends[2] > .06):
                 continue
             edge = web if ends is None else ends[2]
+            if practical and edge > .04:
+                continue
             found.append((thickness * (web * (length - 2 * zone) + 2 * edge * zone), bars, web, ends, edge))
     found.sort(key=lambda v: v[0])
     return tuple(found)

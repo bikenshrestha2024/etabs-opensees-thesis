@@ -70,3 +70,11 @@ NBC 105:2025 §5.3.2.2, printed p. 31, gives no ductility reduction at SLS, and 
 `WALL_SHEAR_FACTOR` is 3. The horizontal bars of a pier are sized for three times the analysis shear, up to the NBC stress limit of Annex A §5.2(3), printed p. 77. The NBC checks of the section keep the analysis shear, so no use ratio changes. `horizontal_steel_shear_kN` holds the shear used for the bars.
 
 The ULS forces are divided by the ductility factor, but a wall that stays strong in bending takes more shear in the earthquake. In the M6 trial above, the pier shear in the Kobe run was 1.8 times the design shear in the middle of all piers, 2.65 times at the 95th percentile and 3.3 times at most, and 121 of 225 piers needed more horizontal steel. NBC 105:2025 gives no such factor. The value 3 is the upper limit of `Ve = Ωv ωv Vu` in ACI 318-19 Eq. 18.10.3.1, used as a side reference. It only adds steel. `--wall-shear-factor 1` gives the NBC minimum.
+
+## Inverted-V centre wall study
+
+Use the saved column grade for the longitudinal interaction curve and joint flexural strength. Links and beam reinforcement retain their own grade. The catalogue SHS trials use IS 800 curve c pending supplier confirmation. Do not transfer the original yield-limited adjoining-member factor to the uncapped comparison. See the [trial assumptions and results](../../../../REPORTS/STUDIES/Market_sections/README.md).
+
+## Exported-size control and coupling check
+
+The Fe500 anchorage rule follows NBC 105:2025 Annex A Table 4.3 (p.74) and §5.5(3) (p.79). Record available horizontal seat on each side. A shared pier allocates half its length to each opening for this geometric trial.

@@ -12,6 +12,7 @@ size set is used everywhere. A pass is a number inside its limit, not a design a
 from __future__ import annotations
 
 import argparse
+import math
 from collections import Counter, defaultdict
 import csv
 import json
@@ -38,10 +39,12 @@ BASIS = (
     ("Walls with openings", "NBC 105:2025 Annex A §5.6(1)", "p. 79", "Shear strength is checked on the horizontal planes that pass through the openings."),
     ("Shear stress of walls", "NBC 105:2025 Annex A §5.2", "p. 77", "The mean shear stress stays below the largest value for the concrete grade."),
     ("Horizontal wall bars", "ACI 318-19 Eq. 18.10.3.1, side reference", "–", "Sized for three times the analysis shear, up to the NBC stress limit. NBC 105:2025 has no such factor, and it only adds steel."),
-    ("Coupling beams", "NBC 105:2025 Annex A §5.5", "pp. 78–79", "Diagonal bars carry the whole earthquake shear when the stress is high."),
+    ("Coupling beams", "NBC 105:2025 Annex A §5.5", "pp. 78–79", "Above the trigger, diagonal reinforcement carries the earthquake shear, bending and axial compression."),
+    ("Development", "NBC 105:2025 Annex A Table 4.3 and §5.5(3), Fig. 5-1", "pp. 74, 79–80", "For M45 and Fe500, straight tension development is 36 diameters and each diagonal needs 54 diameters of anchorage in the wall."),
+    ("Stiffness irregularity", "NBC 105:2025 §5.4.1.2", "p. 33", "Compare against 70% of the storey above and 80% of the mean of the next three. The centered ESM screen uses first-order drift."),
     ("Beams and columns", "NBC 105:2025 Annex A §§4.1–4.3", "pp. 60–72", "Bending, capacity shear and confining hoops."),
-    ("Brace slenderness", "NBC 105:2025 Annex B §6.1.1", "p. 93", "Eq. 6.1.1 for X. Eq. 6.1.2 for inverted V. K = 1, full pin-to-pin length."),
-    ("Beams and columns beside braces", "NBC 105:2025 Annex B §§6.1–6.2", "pp. 93–94", "G ± 1.1 × 1.25 × θ × E for axial force and bending. θ is 2.0, or the brace yield force over its earthquake force when that is less, so the braces yield first."),
+    ("Brace slenderness", "NBC 105:2025 Annex B §6.1.1", "p. 93", "Eq. 6.1.1 for X. Eq. 6.1.2 for V and inverted V. K = 1, full pin-to-pin length."),
+    ("Beams and columns beside braces", "NBC 105:2025 Annex B §§6.1–6.2", "pp. 93–94", "Use 1.1 × 1.25 × 2 = 2.75 on earthquake axial force and bending. Limiting the factor by brace yield is a separate research assumption."),
     ("Brace connections", "NBC 105:2025 Annex B §3.1(c), Eq. 3.1", "p. 87", "Each brace end must carry 1.1 × 1.25 × the brace yield force. Full penetration butt welds are deemed to satisfy it, §3.1(b). Plates and welds are not designed here."),
     ("Scope of Annex B", "NBC 105:2025 Annex B §1", "p. 81", "Written for steel structures. Concrete members beside the braces use it here as a capacity check. The value at the full 2.75 is listed for review."),
     ("Columns beside braces", "IS 800:2007 §§12.2.3, 12.5.1.1–2, side reference", "pp. 87–88", "Axial force at 2.5 E without moment, not more than 1.2 times the strength of the brace gives."),
@@ -73,7 +76,13 @@ def layout_sizes(layout):
         for row in {(r[group[:-1]], r["z_m"]): r for r in design[group]}.values():
             found[storey(group, row["z_m"], levels)][group].append(text(row))
     for row in design["walls"]:
-        found[storey("walls", row["z_m"], levels)][f"Wall {row['length_mm'] / 1e3:.1f} m long"].append(f"{row['thickness_mm']:.0f}")
+        key = f"Wall {row['length_mm'] / 1e3:.1f} m long"
+        if layout.get("centre_y_m"):
+            if row["pier"].startswith("Y"):
+                key = "Wall Y centre" if row["pier"].startswith("Y12_") else "Wall Y outer"
+            else:
+                key = "Wall X"
+        found[storey("walls", row["z_m"], levels)][key].append(f"{row['thickness_mm']:.0f}")
     for row in design["coupling_beams"]:
         text = f"{row['span_m']:.1f} m × {1e3 * row['depth_m']:.0f} × {1e3 * row['thickness_m']:.0f}"
         found[storey("walls", row["z_m"], levels)]["coupling"].append(text)
@@ -269,6 +278,250 @@ def coupling_beam_rows(layouts):
             for (span, depth, width, joined), number in sorted(sizes.items())]
 
 
+def check_trial_cases(folders):
+    """Require all project signed load cases, separately from independent 1D+1L gravity."""
+    expected = {"ULS_GRAVITY"}
+    for method in ("ESM", "MRSM"):
+        for state, families in (("ULS", ("E", "STABILITY")), ("SLS", ("E",))):
+            for family in families:
+                for axis in "XY":
+                    for sign in ("POS", "NEG"):
+                        for ecc in ("plus", "minus"):
+                            expected.add(f"{method}_{state}_{family}_{axis}_{sign}_PARALLEL_{axis}E{ecc}")
+    if set(folders) != expected:
+        raise ValueError("Expected the 49 signed parallel cases for this ordinary-occupancy study. Check the load basis.")
+
+
+def steel_trials(layout, braces):
+    """Fixed-force grade screen, NBC 105 Annex B §§2.1, 6.1.1 and supplementary IS 800 §7.1.2.1."""
+    from components.model.core_review import brace_screen
+    from components.nbc105.reinforcement_design import BRACE_GAMMA, BRACE_ALPHA, brace_strengths
+    rows = []
+    if not braces:
+        return rows
+    for fy in (250., 275., 300., 345., 350.):
+        def trial(brace):
+            # Back out the gross area of the same analysed section from the saved nominal yield resistance.
+            area = brace["yield_kN"] * BRACE_GAMMA * 1e3 / BRACE_FY
+            curve = brace.get("buckling_alpha", BRACE_ALPHA)
+            tension, compression = brace_strengths(area, brace["slenderness"], fy, curve)
+            ratio = max(brace["tension_kN"] / tension, brace["compression_kN"] / compression)
+            outside = brace_screen(brace["slenderness"], fy, pattern=brace["brace_layout"])["screen"] == "OUTSIDE"
+            return dict(layout=layout, fy=fy, member=brace["brace"], section=brace["section"], curve=curve,
+                        ratio=ratio, outside=outside, approval="REVIEW")
+        legs = list(map(trial, braces))
+        rows.append(dict(max(legs, key=lambda r: r["ratio"]), legs=len(legs),
+                         overstressed=sum(r["ratio"] > 1 for r in legs), slender=sum(r["outside"] for r in legs)))
+    return rows
+
+
+def diagonal_trials(actions, beams):
+    """Check a two-diagonal equilibrium bound, not a complete connection or detailing design.
+
+    NBC 105:2025 Annex A §5.5, pp.78–79 requires the triggered pair to carry axial
+    compression too. Use |N| conservatively, with shear or equivalent end moment from
+    the SAME cut and action set. 26° is an angle sensitivity, not prescribed by NBC.
+    """
+    import numpy as np
+    from components.nbc105 import rc_section_design as rc
+    from components.nbc105.reinforcement_design import FY, DIAGONAL_DEG
+    places = {row["member"]: i for i, row in enumerate(actions.walls) if row["kind"] == "COUPLING_BEAM"}
+    result = []
+    roof = max((b["z_m"] for b in beams if "z_m" in b), default=None)
+    for beam in beams:
+        member = beam["beam"]
+        loads, cases = actions.sets("wall", places[member], [0, 1, 4])
+        if not np.isfinite(loads).all() or beam["span_m"] <= 0:
+            raise ValueError("Invalid coupling action or span for " + member)
+        axial, shear, moment = np.abs(loads.T)
+        equivalent = np.maximum(shear, 2 * moment / beam["span_m"])
+        # Recompute forces for the shallower roof option rather than scaling a peak at 26 degrees.
+        angles = (DIAGONAL_DEG, 26., 16.) if roof is not None and beam.get("z_m") == roof else (DIAGONAL_DEG, 26.)
+        for angle in angles:
+            a = math.radians(angle)
+            demand = (equivalent / math.sin(a) + axial / math.cos(a)) * 1e3 / (1.74 * FY)
+            k = int(demand.argmax())
+            required = float(demand[k])
+            bars = max(4, math.ceil(required / rc.bar_area(32)))
+            saved = beam["diagonal_provided_mm2"]
+            result.append(dict(member=member, angle=angle, case=actions.names[cases[k]],
+                               trigger="YES" if beam["diagonals_required"] else "NO",
+                               axial=float(axial[k]), shear=float(shear[k]), moment=float(moment[k]),
+                               required=required, provided=saved, ratio=required / saved if saved else None,
+                               count32=bars, rise_mm=beam["span_m"] * 1e3 * math.tan(a),
+                               review="BAR AREA" if required > saved else "DETAILS"))
+    return result
+
+
+def cage_trials(layouts, *, roof_option=False):
+    """One cage per floor across the included layouts, or a separate shallow roof option.
+
+    Illustrative dimension check only. Two independent rectangular cages pass side by side.
+    The projected height at a vertical face is the normal dimension divided by cos(angle).
+    """
+    from components.nbc105.rc_section_design import bar_area
+    from components.nbc105.reinforcement_design import diagonal_anchorage_mm
+    degrees = 16 if roof_option else 26
+    groups = defaultdict(list)
+    roof_levels = set()
+    for layout in layouts:
+        trial = layout.get("trial", {})
+        if trial.get("diagonals"):
+            roof_levels.add(len(layout["levels"]))
+        beams = {b["beam"]: b for b in trial.get("common", {}).get("coupling_beams", ())}
+        for r in trial.get("diagonals", ()):
+            if r["angle"] != degrees:
+                continue
+            b = beams[r["member"]]
+            level = storey("walls", b["z_m"], layout["levels"])
+            if not roof_option or level == len(layout["levels"]):
+                groups[level].append((r, b, layout["name"]))
+    result = []
+    cover, hoop, gap = 40, 12, 40
+    for level, rows in sorted(groups.items()):
+        shapes = {(b["depth_m"], b["span_m"], b["thickness_m"]) for _, b, _ in rows}
+        if len(shapes) != 1:
+            raise ValueError("Compare only matching coupling dimensions within a storey.")
+        depth, span, width = (v * 1e3 for v in next(iter(shapes)))
+        critical, _, layout = max(rows, key=lambda item: item[0]["required"])
+        required = critical["required"]
+        angle = math.radians(degrees)
+        complete = all(len(b.get("seat_lengths_mm", ())) == 2 and b.get("fck_MPa")
+                       for _, b, _ in rows)
+        seat = min(min(b["seat_lengths_mm"]) for _, b, _ in rows) if complete else None
+        fck = min(b["fck_MPa"] for _, b, _ in rows) if complete else None
+        fits = []
+        for dia in (25, 28, 32):
+            length = diagonal_anchorage_mm(fck, dia) if complete else None
+            projection = length * math.cos(angle) if complete else None
+            if complete and projection + cover > seat:
+                continue
+            for across in (2, 3, 4):
+                for layers in range(2, 8):
+                    area = across * layers * bar_area(dia)
+                    cage = lambda n: 2 * hoop + n * dia + (n - 1) * max(dia, 25)
+                    spare_w = width - (2 * cover + gap + 2 * cage(across))
+                    spare_d = depth - (2 * cover + span * math.tan(angle) + cage(layers) / math.cos(angle))
+                    if roof_option and (not complete or spare_d < length * math.sin(angle)):
+                        continue
+                    if area >= required and min(spare_w, spare_d) >= 0:
+                        fits.append((area, dia, across, layers, spare_w, spare_d))
+        row = dict(storey=level, layout=layout, member=critical["member"], required=required,
+                   total=len(rows), steel="", provided=None, ratio=None, spare_w=None, spare_d=None, status="NO FIT",
+                   seat=seat, anchor=None, projection=None, vertical=None, margin=None, diameter=None,
+                   roof_excess=None, width=width, depth=depth, span=span, angle=degrees, roof_margin=None)
+        if fits:
+            area, dia, across, layers, w, d = min(fits)
+            row.update(steel=f"{across} x {layers} D{dia}", provided=area, ratio=required / area,
+                       spare_w=w, spare_d=d, diameter=dia, status="REVIEW")
+            if complete:
+                length = diagonal_anchorage_mm(fck, dia)
+                projection = length * math.cos(angle)
+                row.update(anchor=length, projection=projection, vertical=length * math.sin(angle),
+                           margin=seat - cover - projection)
+                if level in roof_levels:
+                    # Even putting the low end at bottom cover, the upper end
+                    # needs this much extra height. Ignore bar radii for a lower bound.
+                    clear = depth - 2 * cover - span * math.tan(angle)
+                    row["roof_excess"] = max(0., row["vertical"] - clear)
+                    row["roof_margin"] = d - row["vertical"]
+                    if row["roof_margin"] < 0:
+                        row["status"] = "ROOF DETAIL"
+        result.append(row)
+    return result
+
+
+def diagonal_rows(layouts):
+    return [dict(row, layout=l["name"]) for l in layouts for row in l.get("trial", {}).get("diagonals", ())]
+
+
+def trial_designs(folder, expected_sha):
+    """Re-design saved actions with uncapped Annex B §6.2 and a practical Annex A §5.3 cage search.
+
+    Fe550 is for longitudinal column bars only. No stiffness change, no rewriting of the saved design.
+    """
+    from components.nbc105 import reinforcement_design as rc
+    from components.shared.response_recorders import FRAME_SOLVER_TAG_BASE
+    from components.ui.opensees_studio_case import load_case
+    case = load_case(folder)
+    if case.model_sha256 != expected_sha:
+        raise ValueError("The model changed before grade comparison")
+    folders = rc.design_folders(case.root, case.model_sha256)
+    check_trial_cases(folders)
+    actions = rc.Actions(folders)
+    payload = case.payload
+    place = {int(r["tag"]) - FRAME_SOLVER_TAG_BASE: i for i, r in enumerate(actions.frames)}
+    if len(place) != len(actions.frames) or any(k < 0 or k >= len(payload["frames"]) or
+            str(payload["frames"][k]["object"]) != actions.frames[i]["object"] for k, i in place.items()):
+        raise ValueError("Check frame tags against the saved actions")
+    actions.adjacent = {i: rc.BRACE_NEIGHBOUR for i in rc.beside_braces(payload, place)}
+    beams = rc.design_beams(payload, actions, place)
+    walls = rc.design_walls(actions, practical=True)
+    common = dict(beams=beams, walls=walls, coupling_beams=rc.design_coupling_beams(actions),
+                  braces=rc.design_braces(payload, actions, place))
+    result = dict(model_sha256=expected_sha, config_sha256=case.config_sha256, cases=sorted(folders),
+                  factor=rc.BRACE_NEIGHBOUR, approved=False, common=common, alternatives={},
+                  diagonals=diagonal_trials(actions, common["coupling_beams"]))
+    for fy in (500, 550):
+        columns, joints = rc.design_columns(payload, actions, place, beams, column_fy=fy)
+        summary = rc.summarize(dict(common, columns=columns, joints=joints))
+        result["alternatives"][str(fy)] = dict(columns=columns, joints=joints, summary=summary)
+    return rc._clean(result)
+
+
+def trial_rows(layouts):
+    """Member counts for the two alternative column grades; all other steel stays unchanged."""
+    rows = []
+    for layout in layouts:
+        for fy, variant in layout.get("trial", {}).get("alternatives", {}).items():
+            for group, values in variant["summary"].items():
+                rows.append(dict(layout=layout["name"], grade="Fe"+fy, family=group, count=values["designed"],
+                                 flags=values["not_satisfied"], peak=values.get("highest_use"),
+                                 member=values.get("highest_use_member", "")))
+    return rows
+
+
+def grade_rows(layouts):
+    """Recheck recorded pier shear stresses only. NBC 105:2025 Annex A §5.2, MPa."""
+    rows = []
+    for layout in layouts:
+        walls = layout["design"]["walls"]
+        for grade in (30, 35, 40, 45):
+            limit = .62 * math.sqrt(grade)
+            data = [(w["shear_stress_MPa"], w) for w in walls if w.get("shear_stress_MPa") is not None
+                    and math.isfinite(w["shear_stress_MPa"]) and w["shear_stress_MPa"] >= 0]
+            stress, wall = max(data, key=lambda pair: pair[0], default=(None, {}))
+            over = sum(value > limit for value, _ in data)
+            equal = sum(value == limit for value, _ in data)
+            rows.append(dict(layout=layout["name"], grade=f"M{grade}", count=len(data), over=over,
+                             pier=wall.get("pier", ""), z=wall.get("z_m"), case=wall.get("shear_case", ""),
+                             stress=stress, limit=limit, peak=stress / limit if data else None,
+                             next="INCOMPLETE" if not data or len(data) != len(walls) else
+                             "OVER LIMIT" if over else "CHECK EQUALITY" if equal else "REANALYSE"))
+    return rows
+
+
+def device_limits(layouts):
+    """F = Cd |v|^alpha for the dashpot alone. The 3000 kN project assumption needs vendor confirmation."""
+    rows = []
+    for layout in layouts:
+        groups = Counter((leg["Cd"], leg["alpha"], leg["K"]) for leg in layout["devices"])
+        for (cd, alpha, stiffness), count in groups.items():
+            if not all(math.isfinite(x) and x > 0 for x in (cd, alpha, stiffness)):
+                raise ValueError("Invalid device parameters in " + layout["name"])
+            for scale in (.9, 1., 1.1):
+                rows.append(dict(layout=layout["name"], legs=count, scale=scale, Cd=cd*scale, alpha=alpha,
+                                 K=stiffness, rating=3000., speed=(3000 / (cd*scale)) ** (1 / alpha),
+                                 extension=3e6 / stiffness))
+    return rows
+
+
+def adjacent_review(design):
+    """Flag missing or excessive utilisation at the full Annex B §6.2 factor in the saved reinforcement."""
+    return sum(r.get("full_rule_use") is None or not math.isfinite(r["full_rule_use"]) or r["full_rule_use"] > 1
+               for group in ("beams", "columns") for r in design[group] if r.get("beside_brace"))
+
+
 def result_rows(layouts):
     """Load combinations and drift of every layout and limit state. [REF NBC105-2025 §3.6.1, printed pp. 19–20; §5.5.3, printed p. 37]"""
     from components.model.core_review import brace_screen
@@ -276,14 +529,18 @@ def result_rows(layouts):
     rows = []
     for layout in layouts:
         design = layout["design"]
-        short = sum(w.get("wall_length_mm", w["length_mm"]) < 4 * w["thickness_mm"] for w in design["walls"])
+        short = sum(w["length_mm"] < 4 * w["thickness_mm"] for w in design["walls"])
+        short_wall_rows = sum(w.get("wall_length_mm", w["length_mm"]) < 4 * w["thickness_mm"] for w in design["walls"])
         outside = sum(brace_screen(b["slenderness"], BRACE_FY, pattern=b.get("brace_layout", "X"))["screen"] == "OUTSIDE"
                       for b in design["braces"] if "slenderness" in b)
         flags = sum(group["not_satisfied"] for group in design.get("summary", {}).values())
         for state in STATES:
             own, drift = [r for r in layout["checks"] if r["state"] == state], [r for r in layout["drift"] if r["state"] == state]
             row = dict(layout=layout["name"], state=state, combinations=None, passed=None, highest_use=None, governing="", drift_pct=None, limit_pct=None, result="NOT RUN")
-            row.update(short_piers=short, x_review=outside, design_flags=flags)
+            row["diagonal_review"] = sum(r["trigger"] == "YES" and r["review"] == "BAR AREA"
+                                         for r in layout.get("trial", {}).get("diagonals", ()))
+            row["soft"] = sum(r["soft"] for r in layout.get("stiffness", []) if r["state"] == state)
+            row.update(adjacent_review=adjacent_review(design), short_piers=short, short_wall_rows=short_wall_rows, x_review=outside, design_flags=flags)
             if own:
                 cases, bad, worst = {r["case"] for r in own}, {r["case"] for r in own if r["result"] != "PASS"}, max(own, key=lambda r: r["highest_use"])
                 row.update(combinations=len(cases), passed=len(cases) - len(bad), highest_use=worst["highest_use"],
@@ -292,7 +549,7 @@ def result_rows(layouts):
                 row.update(drift_pct=max(max(r["ESM_pct"], r["MRSM_pct"]) for r in drift), limit_pct=drift[0]["limit_pct"])
             if own and drift:
                 row["result"] = "PASS" if row["passed"] == row["combinations"] and row["drift_pct"] <= row["limit_pct"] else "FAIL"
-                if row["result"] == "PASS" and (short or outside or flags):
+                if row["result"] == "PASS" and (short or short_wall_rows or outside or flags or row["adjacent_review"] or row["soft"] or row["diagonal_review"] or layout.get("missing")):
                     row["result"] = "REVIEW"
                 if "combinations" in design:
                     pairs = {n.replace("_POS_", "_PM_").replace("_NEG_", "_PM_")
@@ -345,6 +602,72 @@ def comparison_rows(layouts, compare):
     return [dict(element=key, **{name: own.get(key, "") for name, own in sets.items()}) for key in keys]
 
 
+def wall_clause_rows(layouts):
+    """Audit the scheduled bars of each rectangular pier. NBC 105:2025 Annex A §5, pp.76–80.
+
+    Two faces are assumed by the bar schedule. Neither installed curtains nor wall
+    continuity, foundations, opening trim or bar development follow from a mesh.
+    """
+    from components.nbc105.annex_a_rc_detailing import rc_wall_shear_design
+    from components.nbc105.rc_section_design import bar_area
+    out = []
+    for layout in layouts:
+        for w in layout["design"]["walls"]:
+            t, length = w["thickness_mm"], w["length_mm"]
+            wall = w.get("wall_length_mm")
+            spacing = min(length / 5, 3 * t, 450.)
+            row = dict(layout=layout["name"], pier=w["pier"], thickness=t, length=length,
+                       whole=wall / t if wall else None, local=length / t, spacing=spacing,
+                       minimum=.0025 * 1000 * t, max_db=t / 10, vsteel=None, hsteel=None,
+                       v_pitch=None, h_pitch=None, diameter=None, shear=None, limit=None,
+                       required=None, boundary=None, bending=None, joint=None, edge_ratio=None,
+                       detail="REVIEW", result="INCOMPLETE")
+            out.append(row)
+            if not all(w.get(k) is not None for k in (
+                    "web_bars", "horizontal_bars", "V_kN", "fck_MPa", "vertical_steel_mm2", "wall_length_mm",
+                    "bending_use", "out_of_plane_use", "joint_steel_needed_mm2", "edge_stress_MPa")):
+                continue
+            dv, sv = w["web_bars"]
+            dh, sh = w["horizontal_bars"]
+            end = w.get("end_bars")
+            if not all(math.isfinite(v) and v > 0 for v in (dv, sv, dh, sh, t, length, wall)):
+                raise ValueError("Invalid scheduled dimensions at " + w["pier"])
+            steel = w["vertical_steel_mm2"]
+            shear = rc_wall_shear_design(thickness_mm=t, wall_length_mm=length, fck_mpa=w["fck_MPa"],
+                                         fy_mpa=layout["design"]["steel_fy_MPa"], vertical_ratio=steel/(t*length),
+                                         horizontal_spacing_mm=1000., factored_shear_kn=w["V_kN"], rectangular=True)
+            row.update(vsteel=2000*bar_area(dv)/sv, hsteel=2000*bar_area(dh)/sh, v_pitch=sv, h_pitch=sh,
+                       diameter=max(dv, end[1] if end else 0.), shear=shear["shear_stress_mpa"],
+                       limit=shear["maximum_shear_strength_mpa"], required=shear["required_horizontal_mm2"],
+                       bending=max(w["bending_use"], w["out_of_plane_use"]), joint=steel-w["joint_steel_needed_mm2"])
+            issues = []
+            if t < 300 or wall < 4*t:
+                issues.append("5.1(2-3)")
+            if min(row["vsteel"], row["hsteel"]) < row["minimum"]:
+                issues.append("5.1(4)")
+            if row["diameter"] > t/10 or max(sv, sh) > spacing:
+                issues.append("5.1(8-9)")
+            if row["required"] is None or row["hsteel"] < row["required"]:
+                issues.append("5.2")
+            needed = w["end_zone_required"] or w["edge_stress_MPa"] > .2*w["fck_MPa"]
+            row["boundary"] = "REQUIRED" if needed else "NO TRIGGER"
+            if end:
+                row["edge_ratio"] = 100 * end[0]*bar_area(end[1])/(w["end_zone_mm"]*t)
+            if needed:
+                links = w.get("end_hoops") or {}
+                if (not end or not .8 <= row["edge_ratio"] <= 6
+                        or not math.isclose(w["end_zone_mm"], .2*length, abs_tol=.001)
+                        or w["end_zone_push_kN"] > w["end_zone_strength_kN"]
+                        or not links or links["ash_provided_mm2"] < links["ash_needed_mm2"]):
+                    issues.append("5.3")
+            if row["bending"] > 1:
+                issues.append("5.4")
+            if row["joint"] < 0:
+                issues.append("5.7")
+            row["result"] = ", ".join(issues) or "WITHIN SCREEN"
+    return out
+
+
 def tables(layouts, compare=None):
     """Every sheet of the workbook. [REF docs/source/components/nbc105/sizing_schedule.py.md]"""
     from components.nonlinear_time_history.report_tables import Column as C, Table
@@ -357,8 +680,9 @@ def tables(layouts, compare=None):
         Table("Result", "Result of every layout, NBC 105:2025", (
             text("layout", "Layout"), text("state", "Limit state"), C("combinations", "Load combinations", "0"), C("passed", "Paired force checks passed", "0"),
             C("highest_use", "Highest use", "0.00"), text("governing", "Governing member"), C("drift_pct", "Largest storey drift (%)", "0.000"), C("limit_pct", "Drift limit (%)", "0.0"),
-            text("result", "Screen"), C("short_piers", "Short piers", "0"), C("x_review", "Braces to review", "0"),
-            C("design_flags", "Design flags across both states", "0")), result_rows(layouts), SCOPE),
+            text("result", "Screen"), C("short_piers", "Piers L/t < 4", "0"), C("short_wall_rows", "Rows with wall L/t < 4", "0"), C("x_review", "Braces to review", "0"),
+            C("design_flags", "Design flags across both states", "0"), C("adjacent_review", "Review at 2.75 E (both states)", "0"), C("soft", "Soft storey flags", "0"),
+            C("diagonal_review", "Diagonal area flags across angles and states", "0")), result_rows(layouts), SCOPE),
         Table("Sizes by storey", "Sizes by storey for all layouts", (C("storey", "Storey", "0"), C("level_m", "Floor level (m)", "0.0"), *(text(k, _header(k)) for k in keys)), sizes, note),
         Table("Materials", "Concrete and steel grades", (text("element", "Element"), text("grade", "Grade")), material_rows(layouts), "Mn is the cube strength fck of the concrete in MPa."),
         Table("Steel by storey", "Steel by storey", (
@@ -391,7 +715,7 @@ def tables(layouts, compare=None):
             [dict(r, layout=layout["name"]) for layout in layouts for r in layout["storeys"]]),
         Table("Drift", "Design storey drift", (
             text("layout", "Layout"), text("state", "Limit state"), text("axis", "Direction"), C("storey", "Storey", "0"), C("ESM_pct", "Static method (%)", "0.000"),
-            C("MRSM_pct", "Response spectrum (%)", "0.000"), C("limit_pct", "Limit (%)", "0.0"),
+            C("MRSM_pct", "Response spectrum (%)", "0.000"), C("rotation_mrad", "ESM |Rz| P-Delta (mrad)", "0.0000"), C("limit_pct", "Limit (%)", "0.0"),
             C("result", "Result", "@", 'IF(MAX({ESM_pct},{MRSM_pct})<={limit_pct},"PASS","FAIL")')),
             [dict(r, layout=layout["name"], result="PASS" if max(r["ESM_pct"], r["MRSM_pct"]) <= r["limit_pct"] else "FAIL") for layout in layouts for r in layout["drift"]]),
         Table("Dampers", "Fluid viscous dampers", (
@@ -399,6 +723,79 @@ def tables(layouts, compare=None):
             C("K", "Stiffness of the leg (kN/m)", "#,##0")), [dict(r, layout=layout["name"]) for layout in layouts for r in layout["devices"]],
             "Force and stroke come from the nonlinear run of the layout."),
     ]
+    trials = trial_rows(layouts)
+    if trials:
+        found.append(Table("Column trials", "Full 2.75 E alongside braces and practical boundary cages", (
+            text("layout", "Layout"), text("grade", "Column bars"), text("family", "Group"), C("count", "Checks", "0"),
+            C("flags", "Flags", "0"), C("peak", "Highest use", "0.00000"), text("member", "Member")), trials,
+            "Fe500 hoops and beam steel throughout. Joint checks have counts. See the trial JSON for individual sections."))
+        steel = [row for layout in layouts for row in steel_trials(layout["name"], layout["trial"]["common"]["braces"])]
+        if steel:
+            found.append(Table("SHS trials", "Brace grade sensitivity at fixed envelope forces", (
+                text("layout", "Layout"), text("section", "Critical section"), text("member", "Critical leg"),
+                C("fy", "fy (MPa)", "0"), C("curve", "Imperfection factor", "0.00"), C("legs", "Legs", "0"),
+                C("ratio", "Highest use", "0.00000"), C("overstressed", "Strength flags", "0"),
+                C("slender", "KL/r flags", "0"), text("approval", "Status")), steel,
+                "Confirm certificates, section class, K, fabrication, gussets and adjoining members. 345 MPa needs Annex B §2.1(b) evidence."))
+    walls = wall_clause_rows(layouts)
+    if walls:
+        found.append(Table("Wall clauses", "NBC Annex A §5, saved design, two scheduled faces", (
+            text("layout", "Layout"), text("pier", "Pier"), C("thickness", "t (mm)", "0"),
+            C("length", "Pier (mm)", "0"), C("whole", "Wall L/t", "0.000"), C("local", "Pier L/t", "0.000"),
+            C("minimum", "Minimum each way (mm²/m)", "0.0"), C("vsteel", "Web vertical (mm²/m)", "0.0"),
+            C("hsteel", "Horizontal (mm²/m)", "0.0"), C("spacing", "Max spacing (mm)", "0"),
+            C("v_pitch", "Vertical pitch (mm)", "0"), C("h_pitch", "Horizontal pitch (mm)", "0"),
+            C("max_db", "Max longitudinal Ø (mm)", "0.0"), C("diameter", "Largest Ø (mm)", "0"),
+            C("shear", "Shear (MPa)", "0.0000"), C("limit", "Limit (MPa)", "0.0000"),
+            C("required", "§5.2 horizontal (mm²/m)", "0.0"), text("boundary", "Boundary"),
+            C("edge_ratio", "End steel (%)", "0.000"), C("bending", "Peak bending use", "0.0000"),
+            C("joint", "§5.7 steel margin (mm²)", "0.0"), text("result", "Flagged clauses"),
+            text("detail", "Drawings")), walls, "§5.1(3) uses wall length. Review piers below four separately. Confirm foundation, openings, joints, anchorage and laps."))
+    diagonal = diagonal_rows(layouts)
+    if diagonal:
+        found.append(Table("Diagonal fit", "Common 26° cage per floor and separate 16° roof option, bars per diagonal", (
+            C("storey", "Storey", "0"), C("total", "Headers", "0"), C("angle", "Angle (°)", "0"), text("layout", "Governs"),
+            text("member", "Opening"), C("width", "Width (mm)", "0"), C("depth", "Depth (mm)", "0"),
+            C("span", "Clear span (mm)", "0"), C("required", "Needed (mm²)", "0.0"), text("steel", "Across x layers"),
+            C("provided", "Trial (mm²)", "0.0"), C("ratio", "Area ratio", "0.0000"),
+            C("spare_w", "Spare width (mm)", "0.0"), C("spare_d", "Spare depth (mm)", "0.0"),
+            C("anchor", "1.5 Ld (mm)", "0.0"), C("projection", "Horizontal (mm)", "0.0"),
+            C("vertical", "Vertical (mm)", "0.0"), C("seat", "Allocated jamb (mm)", "0.0"),
+            C("margin", "Jamb left after cover (mm)", "0.0"), C("roof_excess", "Min. extra height at roof (mm)", "0.0"),
+            C("roof_margin", "Roof spare with cage (mm)", "0.0"), text("status", "Status")),
+            cage_trials(layouts) + cage_trials(layouts, roof_option=True),
+            "NBC A Table 4.3 and §5.5. Fe500. Shared jamb split equally. 40 mm cover and gap, 12 mm hoops, 20 mm aggregate. Blank seats need verification."))
+        found.append(Table("Coupling trial", "Axial force, shear and moment on each diagonal pair", (
+            text("layout", "Layout"), text("member", "Coupling beam"), text("trigger", "§5.5 trigger"),
+            C("angle", "Angle (°)", "0"), C("rise_mm", "Rise (mm)", "0"), text("case", "Pair"),
+            C("axial", "|N| (kN)", "0.0"), C("shear", "|V| (kN)", "0.0"), C("moment", "|M| (kNm)", "0.0"),
+            C("required", "Each diagonal (mm²)", "0.0"), C("provided", "Saved (mm²)", "0.0"),
+            C("ratio", "Area ratio", "0.0000"), C("count32", "32 mm bars each, area only", "0"),
+            text("review", "Review")), diagonal,
+            "Trial bound on the same cut. Verify angle, compression, crossing, anchorage, cover and special confinement separately."))
+    stiffness = [dict(row, layout=layout["name"], status="REVIEW" if row["soft"] else "WITHIN")
+                 for layout in layouts for row in layout.get("stiffness", [])]
+    if stiffness:
+        found.append(Table("Storey stiffness", "Centered first-order ESM, NBC 105 §5.4.1.2", (
+            text("layout", "Layout"), text("state", "State"), text("axis", "Axis"), C("storey", "Storey", "0"),
+            C("shear", "Shear (kN)", "#,##0"), C("delta", "Storey movement (mm)", "0.0000"),
+            C("k", "K (kN/m)", "#,##0"), C("adjacent", "K / K above", "0.00000"),
+            C("three", "K / mean K above", "0.00000"), text("status", "Screen")), stiffness,
+            "Review below 0.70 of the next storey or 0.80 of the mean of three above. Blanks have too few storeys above."))
+    found.append(Table("Concrete trials", "Pier shear at fixed recorded forces, NBC Annex A §5.2", (
+        text("layout", "Layout"), text("grade", "Grade"), C("count", "Piers", "0"), C("over", "Over limit", "0"),
+        text("pier", "Critical pier"), C("z", "Base (m)", "0.0"), text("case", "Combination"),
+        C("stress", "Shear (MPa)", "0.000"), C("limit", "Limit (MPa)", "0.000"), C("peak", "Ratio", "0.0000"),
+        text("next", "Action")), grade_rows(layouts),
+        "Screen only. A changed concrete grade requires new stiffness, forces, drift and member designs."))
+    limits = device_limits(layouts)
+    if limits:
+        found.append(Table("FVD limits", "Piston speed at an assumed 3,000 kN per leg", (
+            text("layout", "Layout"), C("legs", "Legs", "0"), C("scale", "Cd multiplier", "0.00"),
+            C("Cd", "Cd (kN(s/m)^α)", "#,##0"), C("alpha", "Exponent", "0.00"), C("K", "K (kN/m)", "#,##0"),
+            C("rating", "Assumed kN", "#,##0"), C("speed", "Piston speed (m/s)", "0.0000"),
+            C("extension", "Spring extension (mm)", "0.00")), limits,
+            "Constitutive limits only. Verify actual speed, total stroke, connections and rating separately."))
     slabs, dampers = slab_rows(layouts), damper_rows(layouts)
     if slabs:
         found.append(Table("Slabs", "Floor panels between the beams", (
@@ -460,7 +857,7 @@ def _word(path, layouts, compare, results, sizes, different):
     word.bullets(summary(results, different))
     word.text("The screen separates paired force checks from design flags. REVIEW means a separate check remains open. "
               "Geometry and steel counts repeat across both states. Annex B 6.1.1 (p. 93) uses K = 1 here. "
-              "The design raises the earthquake part beside braces up to the brace strength (Annex B §§6.1–6.2, pp. 93–94). The Members sheet lists the use at the full 2.75 for review.")
+              "The saved design limits earthquake demand using brace strength. Compare the full 2.75 factor on the Members sheet for Annex B §6.2, p. 94. The yield cap is a research assumption.")
     word.table("Load combinations and storey drift", ("Layout", "State", "Load cases", "Passed", "Highest use", "Governing member", "Drift (%)", "Limit (%)", "Result"), [
         (r["layout"], r["state"], *(("–",) * 3 if r["combinations"] is None else (r["combinations"], r["passed"], f"{r['highest_use']:.2f}")), r["governing"],
          *(("–", "–") if r["drift_pct"] is None else (f"{r['drift_pct']:.3f}", f"{r['limit_pct']:.1f}")), r["result"]) for r in results],
@@ -506,6 +903,67 @@ def _word(path, layouts, compare, results, sizes, different):
         word.heading("Comparison with other sizes")
         rows = comparison_rows(layouts, compare)
         word.table("Sizes beside other size sets", ("Element", "This schedule", *compare), [tuple(r.values()) for r in rows], None, tuple(range(len(compare) + 2)))
+    wall_data = wall_clause_rows(layouts)
+    if wall_data:
+        word.heading("Shear wall checks · NBC 105:2025 Annex A §5, pp. 76–80")
+        word.text("The web schedule assumes two curtains. Check both directions for 0.25% minimum steel. "
+                  "Compare connected walls and individual pier strips separately. A short strip needs classification. "
+                  "The table uses the saved bars. Boundary steel above 4% needs a congestion review even below the 6% limit.")
+        word.table("Counts by layout", ("Model", "Piers", "Pier L/t < 4", "§5.2 flags", "End steel > 4%", "Incomplete"),
+                   [(n, str(len(w)), str(sum(r["local"] < 4 for r in w)), str(sum("5.2" in r["result"] for r in w)),
+                     str(sum((r["edge_ratio"] or 0) > 4 for r in w)), str(sum(r["result"] == "INCOMPLETE" for r in w)))
+                    for n in names if (w := [r for r in wall_data if r["layout"] == n])], None, (0,))
+        word.text("Check §5.1(10) foundation continuity. Under §5.6 replace interrupted steel around all four opening edges. "
+                  "Confirm full-storey vertical bars and horizontal development. Verify §5.7 joint locations and crossing bars, "
+                  "§5.8 anchorage and §5.9 splices on drawings. Numeric margins alone cannot establish these details.")
+    diagonal = diagonal_rows(layouts)
+    if diagonal:
+        word.heading("Coupling beam diagonal review")
+        word.text("NBC Annex A §5.5 requires the triggered diagonal pairs to carry compression, shear and bending. "
+                  "This trial uses absolute axial force with the larger of shear and twice the end moment divided by the span. "
+                  "Count per diagonal is by area only. Check fit, stability, confinement and anchorage.")
+        word.table("Triggered beams exceeding the saved bar area", ("Layout", "Angle", "Triggered", "Over area", "Peak ratio", "Max 32 mm bars"),
+                   [(n, f"{angle}°", str(len(group)), str(sum(r["review"] == "BAR AREA" for r in group)),
+                     f"{max((r['ratio'] or 0 for r in group), default=0):.3f}" if all(r["ratio"] is not None for r in group) else "Missing",
+                     str(max(r["count32"] for r in group)))
+                    for n in names for angle in sorted({r["angle"] for r in diagonal})
+                    if (group := [r for r in diagonal if r["layout"] == n and r["angle"] == angle and r["trigger"] == "YES"])],
+                   None, (0,))
+        cages = cage_trials(layouts)
+        if cages:
+            word.text("Common 26° cage trial per storey with 40 mm cover, 12 mm hoops, 40 mm between cages and 20 mm aggregate. "
+                      "Fe500 anchorage uses NBC Annex A Table 4.3 p.74 and §5.5(3) p.79. "
+                      "The horizontal check assigns half a shared pier to each opening. Verify vertical clearance, "
+                      "especially above the roof, and clashes with boundary steel. Blank lengths require review.")
+            word.table("Both diagonals use the same bars", ("Storey", "Layout", "Each diagonal", "Area ratio", "Width left (mm)", "Depth left (mm)"),
+                       [(str(row["storey"]), row["layout"], row["steel"] or row["status"],
+                         *(f"{row[key]:.3f}" if row[key] is not None else "—" for key in ("ratio", "spare_w", "spare_d"))) for row in cages],
+                       None, (1, 2))
+            for row in cages:
+                if row.get("roof_excess"):
+                    word.text(f"Storey {row['storey']} needs a roof detail. Straight continuation of the upper diagonal "
+                              f"needs at least {math.ceil(row['roof_excess'])} mm of additional height if the wall ends at the roof. "
+                              "No bent or mechanical anchorage has been qualified.")
+            for row in cage_trials(layouts, roof_option=True):
+                if row["steel"]:
+                    word.text(f"Roof alternative at 16° with {row['steel']} per diagonal and {row['anchor']:.0f} mm anchorage. "
+                              f"Placing the low end at bottom cover leaves {row['roof_margin']:.1f} mm after the upward extension. "
+                              "Verify the descending leg, shifted force path, joint confinement and bar clashes.")
+                else:
+                    word.text("The separate 16° roof option needs further detailing. No complete fit was established.")
+            anchors = sorted({(r["diameter"], r["anchor"], r["projection"], r["vertical"], r["seat"])
+                              for r in cages if r["anchor"] is not None})
+            if anchors:
+                word.table("Straight anchorage at each end (mm)", ("Bar", "1.5 Ld", "Horizontal", "Vertical", "Jamb"),
+                           [tuple(f"{v:.0f}" for v in values) for values in anchors], None, ())
+    word.heading("Concrete and device trials")
+    variants = trial_rows(layouts)
+    if variants:
+        word.text("The column trials use the full 2.75 earthquake factor at adjoining members and a 4% wall boundary target. The paired force table above retains the original saved reinforcement.")
+        word.table("Member and joint flags with the alternate cages", ("Layout", "Fe500 columns", "Fe550 columns"),
+                   [(name, *(sum(r["flags"] for r in variants if r["layout"] == name and r["grade"] == grade)
+                              for grade in ("Fe500", "Fe550"))) for name in names], (2, 3, 3), (0,))
+    word.text("The Excel concrete trials hold shear fixed. Check a changed grade with a fresh model. Device limits are piston speeds at an assumed rating. Verify stroke and force against a qualified dynamic record.")
     word.heading("Rules used")
     word.table("Clauses", ("Item", "Clause", "Page", "Rule in short"), BASIS, (1.4, 1.9, .8, 4.2), (0, 1, 2, 3))
     word.text(f"{SCOPE} These are linear results of the static and response spectrum methods. The nonlinear earthquake runs are reported separately, and a pier can reach a higher shear there.")
@@ -517,14 +975,20 @@ def summary(results, different):
     count = Counter(r["result"] for r in results)
     inside = count["PASS"] + count["REVIEW"]        # REVIEW is given only when every force and drift check passes
     lines = [f"{inside} of {len(results)} force and drift checks of a layout and a limit state pass." if inside < len(results)
-             else "The recorded ULS and SLS combination and drift screens pass. The design also covers beams and columns beside braces up to the brace strength (Annex B §§6.1–6.2, pp. 93–94)."]
+             else "The recorded ULS and SLS combination and drift screens pass. The saved design uses a research cap at brace yield. Verify Annex B §§6.1–6.2 separately, including the full 2.75 factor."]
     names = lambda key: ", ".join(dict.fromkeys(r["layout"] for r in results if r[key]))
     if names("short_piers"):
-        lines.append(f"Review {names('short_piers')}. Some walls are shorter than four times their thickness (NBC 105:2025 Annex A §5.1(3), p. 76).")
+        lines.append(f"Review {names('short_piers')}. Individual piers have L/t below four. Verify wall classification separately (NBC 105:2025 Annex A §5.1(3), p. 76).")
     if names("x_review"):
         lines.append(f"Review {names('x_review')}. Steel legs fall outside the limits in NBC 105:2025 Annex B §6.1.1, p. 93. Confirm classification and restraint.")
+    if names("soft"):
+        lines.append(f"Review {names('soft')} for soft storeys. See the Storey stiffness sheet for levels and directions.")
+    if names("adjacent_review"):
+        lines.append(f"Review {names('adjacent_review')}. Full Annex B §6.2 utilisation is missing or exceeds one with the selected reinforcement.")
     if names("design_flags"):
         lines.append(f"Review {names('design_flags')}. The reinforcement design lists members with an open detailing rule.")
+    if any(r.get("diagonal_review") for r in results):
+        lines.append("See Coupling trial for triggered diagonals exceeding the saved steel area with axial force.")
     lines += [f"{r['layout']} {r['state']} {r['result'].lower()}" + (f", highest use {r['highest_use']:.2f} ({r['governing']})" if r["highest_use"] else "") + "."
               for r in results if r["result"] in ("FAIL", "NOT RUN")]
     lines.append("All concrete sizes are the same in every layout." if not different else "Sizes that differ between layouts: " + ", ".join(different) + ".")
@@ -537,12 +1001,20 @@ def write(layouts, out, *, compare=None):
     out.mkdir(parents=True)
     (sizes, different), results = size_rows(layouts), result_rows(layouts)
     for layout in layouts:
+        if layout.get("trial"):
+            atomic_json(out / f"Trial_{layout['name']}.json", layout["trial"])
         if layout.get("members"):
             rows = layout["members"]
             with (out / f"Member_Design_{layout['name']}.csv").open("w", encoding="utf-8-sig", newline="") as stream:
                 table = csv.DictWriter(stream, tuple(rows[0]))
                 table.writeheader()
                 table.writerows(rows)
+    cages = cage_trials(layouts) + cage_trials(layouts, roof_option=True)
+    if cages:
+        with (out / "Coupling_schedule.csv").open("w", encoding="utf-8-sig", newline="") as stream:
+            schedule = csv.DictWriter(stream, tuple(cages[0]))
+            schedule.writeheader()
+            schedule.writerows(cages)
     _book(out / WORKBOOK, tables(layouts, compare))
     try:
         _word(out / REPORT, layouts, compare, results, sizes, different)
@@ -553,7 +1025,43 @@ def write(layouts, out, *, compare=None):
     return out
 
 
-def _drift(root, sha):
+def centered_stiffness(rows, state, axis):
+    """Recover centered storey stiffness from the four signed parallel ESM cases.
+
+    NBC 105:2025 §5.4.1.2, p.33. Superposition applies only to the linear first-order
+    displacements. The concurrent storey shear is the applied force sum in kN.
+    """
+    levels = sorted({int(row["storey"]) for row in rows if row["axis"] == axis})
+    if not levels or levels != list(range(1, len(levels) + 1)):
+        raise ValueError("Need consecutive ESM storeys starting at one")
+    result, last = [], 0.
+    for level in levels:
+        disps, shears = [], []
+        for sign, factor in (("POS", 1), ("NEG", -1)):
+            for ecc in ("plus", "minus"):
+                name = f"ESM_{state}_E_{axis}_{sign}_PARALLEL_{axis}E{ecc}"
+                match = [r for r in rows if r["case"] == name and r["axis"] == axis and int(r["storey"]) == level]
+                if len(match) != 1:
+                    raise ValueError(f"Check signed eccentric case {name} at storey {level}")
+                disps.append(factor * float(match[0]["master_first_mm"]))
+                shears.append(factor * float(match[0]["storey_shear_kN"]))
+        if any(not math.isfinite(v) for v in disps + shears) or min(shears) <= 0 or not math.isclose(min(shears), max(shears)):
+            raise ValueError(f"Inconsistent signed ESM response at storey {level}")
+        u = math.fsum(disps) / 4
+        delta = u - last
+        if delta <= 0:
+            raise ValueError(f"Check zero or reversed centered displacement increment at storey {level}")
+        result.append(dict(state=state, axis=axis, storey=level, shear=shears[0], delta=delta, k=shears[0]*1000/delta))
+        last = u
+    for i, row in enumerate(result):
+        above = [r["k"] for r in result[i+1:i+4]]
+        adj = row["k"] / above[0] if above else None
+        three = 3 * row["k"] / sum(above) if len(above) == 3 else None
+        row.update(adjacent=adj, three=three, soft=(adj is not None and adj < .70) or (three is not None and three < .80))
+    return result
+
+
+def _drift(root, sha, *, stiffness=None):
     """Largest design drift of each storey, direction and limit state of both linear methods."""
     rows = []
     for state in STATES:
@@ -566,10 +1074,13 @@ def _drift(root, sha):
         with static[0].with_suffix(".csv").open(encoding="utf-8-sig", newline="") as stream:
             found = list(csv.DictReader(stream))
         for axis in "XY":
+            if stiffness is not None:
+                stiffness.extend(centered_stiffness(found, state, axis))
             for level in sorted({int(r["storey"]) for r in found}):
                 own = [r for r in found if r["axis"] == axis and int(r["storey"]) == level]
                 peak = max(s["design_drift_ratio"] for c in spectrum.values() if c["axis"] == axis for s in c["stories"] if s["story_number"] == level)
-                rows.append(dict(state=state, axis=axis, storey=level, ESM_pct=100 * max(float(r["design_drift"]) for r in own), MRSM_pct=100 * peak, limit_pct=100 * float(own[0]["limit"])))
+                rows.append(dict(state=state, axis=axis, storey=level, ESM_pct=100 * max(float(r["design_drift"]) for r in own), MRSM_pct=100 * peak, limit_pct=100 * float(own[0]["limit"]),
+                                 rotation_mrad=1000 * max(abs(float(r["master_rz_rad"])) for r in own) if all(r.get("master_rz_rad") for r in own) else None))
     return rows
 
 
@@ -590,7 +1101,8 @@ def read_layout(folder, *, sizes_only=False):
             grades.add(str(shell["properties"].get("material") or ""))
     receipt = _receipt(case)
     devices = [dict(storey=leg["storey"], bay=leg["bay"], axis=leg["axis"], **leg["parameters"]) for leg in json.loads(receipt.read_bytes())["proposed"]] if receipt.is_file() else []
-    out = dict(name=Path(folder).name, folder=str(root), levels=levels, slabs=dict(slabs), slab_grades=sorted(grades - {""}), design=json.loads(saved.read_bytes()), devices=devices, checks=[], storeys=[], drift=[], missing=missing)
+    trial = json.loads(case.config_path.read_bytes()).get("core_trial", {})
+    out = dict(name=Path(folder).name, folder=str(root), centre_y_m=trial.get("centre_y_m"), levels=levels, slabs=dict(slabs), slab_grades=sorted(grades - {""}), design=json.loads(saved.read_bytes()), devices=devices, checks=[], storeys=[], drift=[], missing=missing)
     if sizes_only:
         return out
     if (saved.parent / MEMBERS).is_file():
@@ -604,7 +1116,8 @@ def read_layout(folder, *, sizes_only=False):
         check = latest(root, sha)
     out.update(checks=check["rows"], storeys=check["storeys"])
     missing += check["missing"]
-    out["drift"] = _drift(root, sha)
+    out["stiffness"] = []
+    out["drift"] = _drift(root, sha, stiffness=out["stiffness"])
     if {r["state"] for r in out["drift"]} != set(STATES):
         missing.append("The storey drift of one limit state is not saved.")
     return out
@@ -618,10 +1131,15 @@ def main(argv=None):
     parser.add_argument("layouts", type=Path, nargs="+", help="Layout folders, or one folder that holds M0, M1 and so on")
     parser.add_argument("--compare", action="append", default=[], metavar="NAME=FOLDER", help="Another size set to show beside this one")
     parser.add_argument("--output", type=Path, help="New folder for the files. Default: Sizing_schedule beside the layouts")
+    parser.add_argument("--grade-review", action="store_true", help="Recheck Fe500 and Fe550 longitudinal column bars with full adjacent demand")
     args = parser.parse_args(argv)
     inside = lambda folder: sorted(p for p in Path(folder).iterdir() if p.is_dir() and re.fullmatch(r"M\d+", p.name))
     folders = [p for given in args.layouts for p in (inside(given) or [given])]
     layouts = [read_layout(p) for p in folders]
+    if args.grade_review:
+        for layout in layouts:
+            print("[TRIAL]", layout["name"], flush=True)
+            layout["trial"] = trial_designs(layout["folder"], layout["design"]["model_sha256"])
     compare = {name: [read_layout(p, sizes_only=True) for p in inside(folder)] for name, _, folder in (text.partition("=") for text in args.compare)}
     out = write(layouts, args.output or study(folders[0]) / FOLDER / time.strftime("%Y%m%d_%H%M%S"), compare=compare)
     card = json.loads((out / CARD).read_bytes())

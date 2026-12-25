@@ -74,7 +74,34 @@ def plan_for_model(plan, model, layout):
     raw = path.read_bytes()
     if sha256(raw).hexdigest() != layout["source_sha256"][name]:
         raise ValueError("The parent model changed after this layout was built. Rebuild the layout.")
-    return rebind_plan(plan, model, json.loads(raw))
+    parent = json.loads(raw)
+    grade = layout.get("concrete_trial_mpa")
+    if grade is not None:
+        _trial_moduli(parent, grade)
+    return rebind_plan(plan, model, parent)
+
+
+def _trial_moduli(parent, grade):
+    """Reconstruct allowed RC changes on the verified in-memory parent before strict comparison."""
+    from math import isclose, sqrt
+    if type(grade) is not int or grade not in (30, 35, 40):
+        raise ValueError("Unknown concrete trial grade.")
+    elastic = 5e6 * sqrt(grade)
+    for row in parent["frames"] + parent["shells"]:
+        if row["category"] == "BRACE":
+            continue
+        props = row["properties"]
+        if not isclose(props["E"], 5e6 * sqrt(45), rel_tol=1e-6):
+            raise ValueError("Concrete trial requires an M45 parent.")
+        if row["category"] in ("BEAM", "COLUMN"):
+            if not isclose(props["G"], props["E"] / 2.4, rel_tol=1e-6):
+                raise ValueError("Check parent concrete Poisson ratio.")
+            props["G"] = elastic / 2.4
+        elif props.get("material") == "M45":
+            props["material"] = f"M{grade}"
+        else:
+            raise ValueError("Unexpected material in M45 trial.")
+        props["E"] = elastic
 
 
 def apply_elastic_wall_edges(ops, model, plan, wall_sections, element_map):

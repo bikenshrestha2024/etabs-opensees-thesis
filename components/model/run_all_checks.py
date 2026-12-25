@@ -91,6 +91,14 @@ def trial_wall_areas(trial, layout, thickness, height_m):
 
     [REF docs/source/components/model/run_all_checks.py.md]
     """
+    if "centre_y_m" in trial:
+        from components.model.core_trial import centre_y_sections
+        if not trial.get("inverted_v_steel") or trial.get("v_steel"):
+            raise ValueError("Centre Y trial requires inverted V steel braces.")
+        expected = centre_y_sections(layout, trial["widths_m"], trial["centre_y_m"], trial["transfer_y_m"])
+        if (not set(expected).issubset(thickness)
+                or any(value != expected.get(obj, trial["widths_m"][0]) for obj, value in thickness.items())):
+            raise ValueError("Check the Y wall positions and uniform X wall and coupling thickness on every floor.")
     measured = pier_wall_areas(layout, thickness, height_m)
     if any(not math.isclose(measured[k], v, rel_tol=1e-6) for k, v in trial["aw_m2"].items()):
         raise ValueError("The saved wall areas do not match the walls and doors in this model "

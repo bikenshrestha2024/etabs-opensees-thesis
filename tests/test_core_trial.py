@@ -11,6 +11,20 @@ from components.nbc105.linear_combination_schedule import build_schedule
 from components.nbc105.reinforcement_design import core_limits
 
 
+def test_exported_tube_keeps_native_rounded_properties():
+    from components.model.assembly import _frame_property
+    section = "350*350*16 SHS"
+    row = dict(assigned_section=section, section_type="tube", width_m=.35, depth_m=.35,
+               tube_flange_thickness_m=.016, tube_web_thickness_m=.016,
+               E_kN_m2=210e6, G_kN_m2=80.77e6, weight_per_volume=76.973)
+    props = dict(A=.020918184213, Iy=.000384953387, Iz=.000384953387, J=.000610542716)
+    actual = _frame_property(row, {section: props})
+    assert all(actual[key] == v for key, v in props.items())
+    assert actual["A"] != _frame_property(row)["A"]
+    with pytest.raises(ValueError):
+        _frame_property(row, {section: dict(props, J=0.)})
+
+
 def test_inner_jamb_preserves_brace_apex_and_plate_area():
     from components.model.core_trial import inner_jamb_x, narrow_mesh
     assert [inner_jamb_x(i) for i in (6, 8, 9, 10, 12, 14, 15, 16, 18)] == [
@@ -749,3 +763,53 @@ def test_the_torsion_rule_follows_the_chosen_beam_size(monkeypatch):
         override = {"Beam 600*800": dict(assigned_section=f"Beam {1e3 * width:.0f}*{1e3 * depth:.0f}", width_m=width, depth_m=depth)}
         stiffness.torsion_trial(dict(core_trial=dict(trial, **({"resize": {"beam_m": size}} if size else {})), section_overrides=override), {})
     assert seen == ["Beam 600*800", "Beam 600*800", "Beam 480*1000", "Beam 450*900"]
+
+@pytest.mark.parametrize("width,wall,area,inertia,torsion", [
+    (450, 16, .027117, .0008406743, .0013468976),
+    (500, 16, .030317, .0011705041, .0018684234),
+    (500, 20, .037370, .0014146980, .0022747522),
+])
+def test_catalogue_tube_uses_published_section_in_the_model(width, wall, area, inertia, torsion):
+    from components.model.outrigger_layout import resize_chevrons
+    from components.model.assembly import _frame_property
+    row = dict(assigned_section="400*400*20 SHS", section_type="tube", width_m=.4, depth_m=.4,
+               tube_web_thickness_m=.02, tube_flange_thickness_m=.02,
+               E_kN_m2=2e8, G_kN_m2=8e7, weight_per_volume=77.)
+    leg = dict(object="1", brace_layout="V")
+    resize_chevrons([leg], {"1": row}, width, _frame_property, wall_mm=wall)
+    props = leg["properties"]
+    assert props["A"] == pytest.approx(area)
+    assert props["Iy"] == props["Iz"] == pytest.approx(inertia)
+    assert props["J"] == pytest.approx(torsion)
+    assert props["E"] == 2e8
+
+def test_concrete_sensitivity_updates_frame_and_shell_moduli_only():
+    from components.model.outrigger_layout import concrete_trial
+    steel = dict(material_name="Fe345", E_kN_m2=2e8)
+    column = dict(material_name="M45", poisson_ratio=.2, weight_per_volume=25.)
+    wall = dict(material_name="M45", material_values=dict(poisson_ratio=.2, weight_per_volume=25.))
+    data = dict(frame_assignments=[column, steel], area_assignments=[wall], area_property_definitions={})
+    concrete_trial(data, 30)
+    assert column["material_name"] == wall["material_name"] == "M30"
+    assert column["E_kN_m2"] == wall["material_values"]["E"] == pytest.approx(5e6 * 30**.5)
+    assert column["G_kN_m2"] == pytest.approx(column["E_kN_m2"]/2.4)
+    assert column["weight_per_volume"] == wall["material_values"]["weight_per_volume"] == 25.
+    assert steel == dict(material_name="Fe345", E_kN_m2=2e8)
+    with pytest.raises(ValueError):
+        concrete_trial(data, 38)
+
+
+def test_centre_y_wall_is_thicker_on_all_25_floors():
+    from components.model.core_trial import centre_y_sections
+    piers = [dict(id=f"Y{x}_{z}", start_xy_m=[x, 6], end_xy_m=[x, 12], source_objects=[f"{x}-{z}"],
+                  z_min_m=z * 3.8) for x in (6, 12, 18) for z in range(25)]
+    layout = dict(piers=piers)
+    widths = [.5, .5, .6, .5]
+    result = centre_y_sections(layout, widths, .8, .6)
+    assert len(result) == 75
+    assert all(t == (.8 if key.startswith("12-") else .6) for key, t in result.items())
+    for args in ((widths, .6, .6), (widths, .8, .65), ([.5, .9, .6, .5], .8, .6)):
+        with pytest.raises(ValueError, match="one X"):
+            centre_y_sections(layout, *args)
+    with pytest.raises(ValueError, match="25 storeys"):
+        centre_y_sections(dict(piers=piers[:-1]), widths, .8, .6)

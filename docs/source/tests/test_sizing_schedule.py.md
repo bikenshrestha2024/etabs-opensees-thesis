@@ -16,3 +16,9 @@ python -m pytest -q tests/test_sizing_schedule.py
 ```
 - The grades of concrete and steel are listed, and a layout with its own grade is named.
 - Slabs, joints and dampers are listed at the storey of their floor, with one governing row for each panel size.
+
+## Exported-size control and coupling check
+
+Verify signed simultaneous section actions, trial dimensions, two-cage fit, roof-height warnings and Studio report identity.
+
+NBC 105:2025 Annex A section 5, printed pp.76-80. The Wall clauses sheet separates the connected wall ratio from the pier ratio, checks two-face scheduled web steel, spacing, longitudinal diameter, shear, boundary, bending and construction joint values, and leaves detailing for review. Test incomplete schedules and the distinction between geometry and force flags. See REPORTS/STUDIES/Market_sections/Wall_section5.csv.

@@ -102,3 +102,11 @@ For separate pilots choose `--layouts M5`. Optional `--deep-beams` keeps 0.48 mÂ
 ## Wall area for the empirical period
 
 `build_template` measures Aw from the first-storey piers with [`pier_wall_areas`](../inputs/grouped_wall_aw.py.md): two connected 12 m X walls and three 6 m Y walls. Trials built from 23 to 24 December 2026 used `Lwi` = 6 m for the X walls. Their Aw X is 5.5 % too low, so their ULS ESM base shear in X is too low. Rebuild those trials before using their ESM or MRSM results.
+
+## Inverted-V centre wall study
+
+The `--centre-y` option applies the thicker Y line at x = 12 m for 25 storeys. The equal outer Y lines stay at x = 6 and 18 m. Set the 13th-storey thickness to the outer value. All X piers and headers must match. This option requires inverted-V steel. Use separate destinations for M30, M35, M40 and the M45 control. See the [trial assumptions and results](../../../../REPORTS/STUDIES/Market_sections/README.md).
+
+## Exported-size control and coupling check
+
+A column-only resize can retain the 600 Ã— 800 frame beams. The clear-beam length deductions still come from the original export. Check revised face offsets and overlapping volumes before detailed design.

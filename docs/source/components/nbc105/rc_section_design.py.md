@@ -17,3 +17,7 @@ Strength and bar choice for one section. It holds no project data.
 The bar menus hold common sizes. The first menu entry that meets every rule is taken, so the result is a small choice and not an optimum.
 
 The public section functions link to this table. The references identify the calculation basis. Confirm actual bar layouts and connection capacities separately.
+
+## Inverted-V centre wall study
+
+IS 456 Tables 19 and 20 now distinguish M30 and M35 from M40 and above. The optional wall cage search targets 4% after rounding bar counts, following NBC Annex A §5.3(4). See the [trial assumptions and results](../../../../REPORTS/STUDIES/Market_sections/README.md).

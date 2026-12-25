@@ -186,7 +186,7 @@ def design_panel(lx, ly, *, case, thickness, dead, live, beam_width, fck, fy, co
     weakest = min(strips.values(), key=lambda s: s["provided_mm2_m"] / s["d_mm"])
     shear = load * (lx - beam_width) / 2 / weakest["d_mm"]
     more = float(np.interp(t, (150, 175, 200, 225, 250, 275, 300), (1.3, 1.25, 1.2, 1.15, 1.1, 1.05, 1.)))      # §40.2.1.1
-    strength = more * rc.table_19(100 * weakest["provided_mm2_m"] / (1e3 * weakest["d_mm"]))
+    strength = more * rc.table_19(100 * weakest["provided_mm2_m"] / (1e3 * weakest["d_mm"]), fck)
     before = self_weight if self_weight is not None else 25. * thickness
     final, later = _deflection(span, case, other / span, dead, live, before, strips, t, fck)
     hertz = frequency(lx, ly, t, dead + SUSTAINED_LIVE * live, fck)

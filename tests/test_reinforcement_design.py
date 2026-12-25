@@ -570,6 +570,10 @@ def test_a_coupling_beam_is_compared_with_the_walls_it_joins():
     beam = dict(kind="COUPLING_BEAM", member="X6_Z2.3_gap8-10", thickness_m=.6, z_low_m=2.3, z_high_m=3.8)
     walls = [pier("X6_Z0-2.3_X6-8", .6), pier("X6_Z0-2.3_X10-14", .6), pier("X6_Z3.8-6.1_X6-8", .3, 3.8, 6.1), pier("X12_Z0-2.3_X6-8", .3), beam]
     assert reinforcement_design.joined_walls(walls, beam) == (600., 600.)
+    assert reinforcement_design.joined_walls(walls, beam, seats=True) == (2000., 4000.)
+    walls.append(dict(beam, member="X6_Z2.3_gap14-16"))
+    assert reinforcement_design.joined_walls(walls, beam, seats=True) == (2000., 2000.)
+    assert [reinforcement_design.diagonal_anchorage_mm(g, 32) for g in (30, 35, 40, 45)] == [2160, 1920, 1728, 1728]
     assert reinforcement_design.beam_width_flag(600., (600., 600.)) == ""
     assert reinforcement_design.beam_width_flag(500., (600., 600.)) == ""               # narrower is reported, not failed
     assert reinforcement_design.beam_width_flag(600., (500., 1000.)) == "COUPLING_BEAM_WIDER_THAN_WALL"
@@ -591,3 +595,33 @@ def test_slab_design_needs_the_saved_floor_loads(tmp_path):
     from types import SimpleNamespace
     payload = dict(frames=[dict(category="BEAM", physical_width_m=.48), dict(category="COLUMN", physical_width_m=1.1)], shells=[], nodes={})
     assert reinforcement_design.design_slabs(SimpleNamespace(root=tmp_path, payload=payload)) == []
+
+def test_supplementary_brace_curve_and_material_limits():
+    from components.nbc105.reinforcement_design import brace_strengths
+    hot = brace_strengths(27117, 27.5, 345., .21)
+    cold = brace_strengths(27117, 27.5, 345., .49)
+    assert hot[0] == cold[0] == pytest.approx(8504.8772727)
+    assert cold[1] < hot[1]
+    with pytest.raises(ValueError):
+        brace_strengths(27117, -1, 345., .49)
+
+def test_grade_trial_keeps_wall_choices_independent():
+    initial = rc.wall_choices(2000., 500., 400.)
+    selected = rc.wall_choices(2000., 500., 400., practical=True)
+    assert max(row[-1] for row in selected) <= .04
+    assert any(row[3] and row[3][:2] == (16, 25.) for row in selected)
+    assert max(row[-1] for row in initial) > .04
+    assert rc.wall_choices(2000., 500., 400.) == initial
+
+
+def test_column_grade_requires_an_explicit_supported_value():
+    with pytest.raises(ValueError, match="500"):
+        reinforcement_design.design_columns({}, None, {}, [], column_fy=600.)
+
+
+@pytest.mark.parametrize("fck,tau,maximum", [(30, .66, 3.5), (35, .67, 3.7), (40, .68, 4.), (45, .68, 4.)])
+def test_concrete_trial_shear_grade(fck, tau, maximum):
+    assert rc.table_19(1., fck) == pytest.approx(tau)
+    assert rc.table_20(fck) == maximum
+    with pytest.raises(ValueError, match="shear tables"):
+        rc.table_19(1., 32)

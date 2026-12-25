@@ -4,6 +4,8 @@ Every Excel, Word, PDF, web and table report in one place. Research output, not 
 
 This is the public copy. Short trials, single figures, model checks, tables with nodes of the model, raw histories and files that name private folders stay on the computer that ran them.
 
+[Exported-size control and 500 to 575 mm wall comparison](STUDIES/Market_sections/README.md) includes the separate diagonal, anchorage and full adjacent-member checks.
+
 **Newer sizes, 24 December 2026.** `STUDIES/Common_sizes` holds an older set of sizes. The [480 × 1,000 mm beam set](../docs/validation/20261224_COMMON_480_SIZES.md) replaces it as the proposal. Its [static and spectrum results for M0 to M6 and first nonlinear trials](../docs/validation/20261225_KOBE_TRIALS_480/README.md) are in a short note of 25 December. The sizes are not final, because the wall shear is above the linear limit in the trials.
 
 **Wall area correction, 24 December 2026.** The [brace comparison](../docs/validation/20261224_Braces12m.md) and the rerun of `STUDIES/Common_sizes` use two connected 12 m X wall lines. Earlier 6 m X area results are archived for traceability. See [wall grouping](../docs/nbc105/WALL_GROUPING_AW_METHOD.md) and the [period and mesh check](../REVIEW_MAIN/02_ESM/20261224_RAYLEIGH_LUMPED_MASS_AND_MESH_DIRECT_CHECK.md).
@@ -23,6 +25,7 @@ This is the public copy. Short trials, single figures, model checks, tables with
 | `ALL_LAYOUTS/LINEAR_REVIEW` | Linear review of all layouts |
 | `ALL_LAYOUTS/OUTRIGGER_STOREY_STUDY` | Outrigger storey study |
 | `STUDIES/Common_sizes` | The same folders for another set of member sizes |
+| `STUDIES/Market_sections` | The same folders for another set of member sizes |
 
 [INDEX.csv](INDEX.csv) lists every file with its layout, model basis, origin and SHA-256.
 
