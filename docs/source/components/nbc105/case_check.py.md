@@ -26,7 +26,7 @@ Give several exports and `--compare Layouts.csv` to set them side by side.
 
 NBC 105:2025 §9.3.2.3(c) asks for two analyses of each pair, with the two components interchanged. A full nonlinear run takes many hours, so this project accepts one direction as a check. The pair is then counted, and the row for both directions shows `REVIEW`. It becomes `PASS` when XY and YX are both finished. One direction is a project choice and does not meet the clause.
 
-The wall shear row separates piers above the stress limit from piers that need more horizontal steel. A second row grades whole walls on the planes through their openings (Annex A §5.6(1), printed p. 79) when the run saved that check.
+The wall shear row separates piers above the stress limit from piers that need more horizontal steel. A second row grades whole walls on the planes through their openings (Annex A §5.6(1), printed p. 79) when the run saved that check. Two more rows give the highest wall shear against [ACI 318-25](../nonlinear_time_history/aci_wall_shear.py.md). A value above 1.00 in one record is shown as REVIEW, because the mean of the records decides.
 
 The command reports the checks available for a single export. For a cross-layout comparison with per-case file checks use [Linear comparison](../model/linear_layout_matrix.py.md).
 

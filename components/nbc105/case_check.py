@@ -19,6 +19,7 @@ from components.model.headless_stage_runs import LTHA_RESULT
 from components.nbc105.clause_05_dynamic_characteristics import drift_limit_ratio
 from components.nbc105 import combination_checks
 from components.nbc105.reinforcement_design import WALL_SCREEN, latest_design, nbc_failure
+from components.nonlinear_time_history.aci_wall_shear import SCOPES as ACI_SCOPES
 from components.validation import report_sources
 
 FOLDER = Path("09_SOFTWARE_DIAGNOSTICS") / "CODE_CHECK"
@@ -246,6 +247,9 @@ def history_rows(root, sha):
                          *([_row(f"{title} {state}", f"{name}, wall shear through the openings", "A 5.6(1)", f"{walls} of {checks['planes']} walls above the stress limit", "0",
                                  (walls == 0) if full or walls else REVIEW, f"highest stress ratio {checks['highest_plane_stress_ratio']:.2f}")]
                            if checks.get("planes") else []),
+                         *(_row(f"{title} {state}", f"{name}, wall shear by ACI 318-25, {ACI_SCOPES[scope].lower()}", "ACI 318-25 A.11.3.2.1", f"{use:.2f}", "1.00",
+                                True if use <= 1 and full else REVIEW, "the mean of the records decides")
+                           for scope, use in (checks.get("aci_wall_shear_use") or {}).items()),
                          _row(f"{title} {state}", f"{name}, coupling beams", HINGE, f"{lost} of {checks['beams']} past strength loss", "0",
                               (lost == 0) if full or lost else REVIEW)]
     # One direction is the project check, because each run is long. §9.3.2.3(c) asks for both, so the second stays visible.

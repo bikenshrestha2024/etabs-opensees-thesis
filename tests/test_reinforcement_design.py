@@ -541,6 +541,43 @@ def test_horizontal_wall_steel_can_follow_a_chosen_multiple_of_the_shear():
     assert capped["horizontal_steel_shear_kN"] == pytest.approx(3327, rel=2e-3) and capped["reason"] == plain["reason"]
 
 
+def _pier_stack(storeys, shear=700., axial=-12000.):
+    """One pier over several storeys with the same forces in each."""
+    actions = _core_actions("PIER", .6, shear, axial)
+    actions.walls = [dict(actions.walls[0], member=f"X6_Z{k}-{k + 1}_X6-8", z_low_m=str(k), z_high_m=str(k + 1)) for k in range(storeys)]
+    actions.wall_g, actions.wall_e = (np.repeat(a, storeys, axis=1) for a in (actions.wall_g, actions.wall_e))
+    return actions
+
+
+def test_all_walls_can_have_the_same_chosen_bars():
+    """A chosen setup is used in every pier, by storey, and every pier is still checked with it."""
+    from components.nbc105.reinforcement_design import design_walls
+
+    low = dict(storeys=2, web=(20., 100.), end_bars=(12, 32.), horizontal=(25., 125.), hoop_mm=16.)
+    high = dict(storeys=None, web=(16., 125.), end_bars=(18, 16.), horizontal=(20., 100.), hoop_mm=12.)
+    rows = design_walls(_pier_stack(3), setup=(low, high))
+    assert [tuple(r["web_bars"]) for r in rows] == [(20., 100.), (20., 100.), (16., 125.)]
+    assert [tuple(r["end_bars"]) for r in rows] == [(12, 32.), (12, 32.), (18, 16.)]
+    assert [tuple(r["horizontal_bars"]) for r in rows] == [(25., 125.), (25., 125.), (20., 100.)]
+    assert [r["end_hoops"]["hoop_mm"] for r in rows] == [16., 16., 12.] and rows[0]["end_hoops"]["ash_provided_mm2"] == pytest.approx(np.pi * 64)
+    assert rows[0]["end_ratio"] == pytest.approx(12 * np.pi * 16 ** 2 / (400 * 600))
+    assert rows[0]["horizontal_ratio"] == pytest.approx(2 * np.pi * 12.5 ** 2 / (125 * 600))
+    assert all(r["use"] <= 1 and r["reason"] == "WALL_LENGTH_TO_THICKNESS_LT_4" for r in rows)   # one short pier alone, not a matter of bars
+    long = _pier_stack(1)
+    long.walls[0].update(length_m="6", member="Y6_Z0-1_X6-12")
+    assert tuple(design_walls(long, setup=(low, high))[0]["end_bars"]) == (36, 32.)           # the same bars per length of wall end
+
+
+def test_a_pier_that_needs_more_than_the_chosen_bars_is_named():
+    from components.nbc105.reinforcement_design import design_walls
+
+    weak = dict(storeys=None, web=(12., 200.), end_bars=(6, 16.), horizontal=(12., 200.), hoop_mm=12.)
+    assert "HORIZONTAL_BARS" in design_walls(_pier_stack(1), setup=(weak,))[0]["reason"]
+    bent = _pier_stack(1)
+    bent.wall_e[1, ..., 4] = 9000.
+    assert "SECTION_TOO_SMALL_FOR_BENDING" in design_walls(bent, setup=(weak,))[0]["reason"]
+
+
 @pytest.mark.parametrize("thickness,length", [(500, 2000), (1000, 4000), (800, 6000), (1200, 6000)])
 def test_bars_exist_up_to_the_nbc_wall_shear_limit(thickness, length):
     from components.nbc105 import rc_section_design as rc

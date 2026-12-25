@@ -115,6 +115,19 @@ See the [retained rib and damper schedule](../sections/retained_fvd.py.md) for t
 
 This command designs one layout alone. The study compares outrigger positions, so all layouts have to share their bars. Run the [common design](common_design.py.md) after it. It uses the same functions with the forces of all layouts, and `layout_design` and `save` write its result into each layout.
 
+## One bar setup for all shear walls, 25 December 2026
+
+All five shear walls have the same bars in M0 to M6. `SAME_WALL_BARS` holds the setup and `design_walls(..., setup=SAME_WALL_BARS)` uses it. Only the wall ends change above storey 5. The sizes stay.
+
+| Storeys | Web bars, both faces | Wall ends, per 400 mm of length | Horizontal bars, both faces | Hoops of the wall ends |
+|---|---|---|---|---|
+| 1–5 | 20 mm at 100 mm | 12 bars of 32 mm (4.0%) | 20 mm at 100 mm | 16 mm |
+| 6–25 | 20 mm at 100 mm | 18 bars of 16 mm (1.5%) | 20 mm at 100 mm | 12 mm |
+
+The change at storey 5 is a design choice. One setup over the full height would need 4% in the wall ends up to the roof.
+
+A setup is a choice, so `design_walls` does not make it larger. It checks every pier with the chosen bars: bending with axial force and the end zones (Annex A §§5.3–5.4, printed p. 78), the shear stress and horizontal bars (§5.2, printed pp. 76–77), the construction joints (§5.7, printed p. 80) and the elastic time histories (§8.1.3, printed pp. 42–43). `reason` names a pier for which the bars are too few, with `HORIZONTAL_BARS` for §5.2(4). The practical limit of 4% vertical steel in a wall end is in §5.3(4), printed p. 78.
+
 ## Piers under the elastic time histories
 
 A saved [elastic member check](../linear_time_history/member_check.py.md) adds one more demand to the vertical bars of the wall piers. X and Y act at the same instant there, which a spectrum combination does not show. On 25 December this added bars to one pier of M3 and two piers of M5. `elastic_history_use` is the use of the pier with the chosen bars, and `ELASTIC_TIME_HISTORY` marks a pier that the largest bars cannot help.

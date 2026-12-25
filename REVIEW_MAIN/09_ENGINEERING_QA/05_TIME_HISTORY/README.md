@@ -12,7 +12,9 @@
 
 ## Wall shear
 
-NBC 105:2025 §9.3.3, printed p. 48, judges the nonlinear time history by storey drift and inelastic deformation. The 0.62√fck limit of Annex A §5.2, printed p. 77, is a rule for the factored design shear and is shown as an extra screen. Sources, results and options are in the [note on wall shear](../../../docs/validation/20261225_WALL_SHEAR_NLTHA/README.md).
+NBC 105:2025 §9.3.3, printed p. 48, judges the nonlinear time history by storey drift and inelastic deformation and names no wall shear rule. Since 25 December 2026 the project uses the wall shear rule of ACI 318-25 Appendix A (§A.11.3.2.1, p. 630) with the margin of ASCE 7-22 (Eq. 16.4-1, p. 190) as its pass or fail check of the nonlinear runs. All values are in N, mm and MPa ([rule, units and choices](../../../docs/source/components/nonlinear_time_history/aci_wall_shear.py.md)). The 0.62√fck limit of Annex A §5.2, printed p. 77, stays the rule for ESM and MRSM.
+
+M1 with the present sizes does not pass. The mean of seven short trials is 1.34 times the allowed shear for all X walls together and 1.65 times for the worst pier. The strength is set by the concrete, so more bars do not help. Results and what would make it pass are in the [note on wall shear](../../../docs/validation/20261225_WALL_SHEAR_NLTHA/README.md).
 
 ## Coupling beams and the clauses of §9.3
 

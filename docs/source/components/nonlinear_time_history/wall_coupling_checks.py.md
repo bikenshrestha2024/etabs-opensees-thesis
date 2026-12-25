@@ -52,6 +52,8 @@ NBC 105:2025 Annex A §5.6(1), printed p. 79, asks for the shear strength of a w
 
 `Wall_Plane_Checks.csv` holds the table. The summary adds `planes`, `plane_screens` and `highest_plane_stress_ratio`.
 
+`Wall_Shear_ACI_Checks.csv` compares the same run with the [wall shear rule of ACI 318-25](aci_wall_shear.py.md), for all walls of a direction in a storey and for every pier. The summary adds `aci_wall_shear_use`. The mean of the records decides, so one run gives no verdict.
+
 M6 with FVDs, Kobe XY, ULS, first 9 s, M45 walls. These are trials and not an acceptance.
 
 | Walls | Highest pier ratio | Piers above the limit | Highest wall ratio | Walls above the limit |

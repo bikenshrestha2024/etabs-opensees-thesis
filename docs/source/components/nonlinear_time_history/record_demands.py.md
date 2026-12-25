@@ -17,7 +17,11 @@ In both Studios and the main window press **Check all records** in the damped NL
 | Beams, columns | Shear, both directions together | Design shear strength of concrete and hoops, IS 456:2000 §40, up to the stress limit of the section |
 | Walls | Strain of the horizontal bars, largest of all panels of a wall element | Yield strain fy / Es, 0.0025 for Fe500. Deformation check of NBC 105:2025 §9.3.3.2, printed p. 48 |
 | Walls | Compression strain of the diagonal concrete, both strut directions | 0.0035, IS 456:2000 §38.1(b). Deformation check of the same clause |
-| Walls | Shear stress on the planes through the openings, all piers of a wall together at one instant | 0.62√fck, NBC 105:2025 Annex A §5.2 and §5.6(1), printed pp. 77 and 79 |
+| Walls | Shear angle of a pier, area-weighted mean of the element peaks | 0.60%, FEMA 356 Table 6-19, p. 6-52, life safety. Deformation check of the same clause |
+| Walls | Shear on the planes through the openings, all piers of a wall together at one instant, over the net area | Expected strength, [PEER 2017/06](https://peer.berkeley.edu/sites/default/files/final_tbi_report_10.9.2017_0.pdf) Eq. 4-2, p. 4-29, with the least horizontal bars of its piers |
+| Walls | Shear of all walls of one direction in a storey, and of every pier, with the safety margin of tall building codes | 1.3 Q at most 0.75 × 0.9 Vne. [Project rule](aci_wall_shear.py.md) from ACI 318-25 §A.11.3.2.1, p. 630, with ASCE/SEI 7-22 Eq. 16.4-1, p. 190. NBC has no wall shear rule for nonlinear runs |
+| Walls | Vertical strain at the wall ends | 0.005 for the concrete and 0.01 for the bars, ACI 318-25 §A.11.3.2.1(c) and (d), p. 630. The shear strength above holds only below them |
+| Walls | The same shear as a stress on 0.8 of the net area, shown as a screen | 0.62√fck, NBC 105:2025 Annex A §5.2 and §5.6(1), printed pp. 77 and 79 |
 | Walls | Horizontal steel that a pier needs | Horizontal steel of the design |
 | Coupling beams | Hinge rotation | Rotation at which strength loss starts |
 | Braces | Shortening after the buckling load, extension after tension yield | [FEMA 356 Table 5-7](buckling_braces.py.md), p. 5-44, life safety. Deformation check of NBC 105:2025 §9.3.3.2 |

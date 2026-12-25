@@ -16,6 +16,7 @@ import re
 import numpy as np
 
 from components.inputs.output_contract import atomic_json
+from components.nonlinear_time_history import aci_wall_shear
 
 TARGETS = "Wall_Coupling_Targets.json"
 WALLS = "Wall_Peak_Global_Force.out"
@@ -361,9 +362,11 @@ def review(payload, model_sha256, folder, *, plan=None, material_basis=None, com
         piers.append(dict(
             pier=pier["id"], z_min_m=pier["z_min_m"], length_mm=pier["wall_length_mm"], thickness_mm=pier["thickness_mm"],
             shear_kN=given["factored_shear_kn"], stress_MPa=tau, stress_limit_MPa=limit, stress_ratio=tau / limit,
-            steel_needed_mm2=needed, steel_provided_mm2=provided,
+            steel_needed_mm2=needed, steel_provided_mm2=provided, horizontal_ratio=given["horizontal_ratio"],
             screen="STRESS_ABOVE_LIMIT" if tau >= limit else "MORE_HORIZONTAL_STEEL" if needed > provided else "WITHIN_SCREEN"))
     planes = plane_rows(folder, piers, [o["id"] for o in checked["openings"]])
+    floors = sorted(float(g["master_xyz"][2]) for g in payload.get("diaphragms") or ())
+    aci = aci_wall_shear.run_rows(folder, piers, planes, design["steel_fy_MPa"] if design else steel["steel_fy_MPa"], [payload.get("base_z_m", 0.), *floors[:-1]])
     beams = []
     if targets["hinges"]:
         count = len(targets["hinges"])
@@ -382,17 +385,18 @@ def review(payload, model_sha256, folder, *, plan=None, material_basis=None, com
         scope=SCOPE, model_sha256=model_sha256, record="FULL" if complete else "PARTIAL_RECORD", web_steel="CALCULATED_DESIGN" if design else steel,
         shear_basis=shear_basis,
         openings=len(checked["openings"]), openings_without_edge_steel=sum(o["detailing"] is None for o in checked["openings"]),
-        piers=piers, planes=planes, coupling_beams=beams, coupling_model="HINGE" if beams else "WALL_ELEMENTS_NO_HINGE_ROTATION",
+        piers=piers, planes=planes, aci_wall_shear=aci, coupling_beams=beams, coupling_model="HINGE" if beams else "WALL_ELEMENTS_NO_HINGE_ROTATION",
         summary=dict(piers=len(piers), pier_screens=_count(piers), beams=len(beams), beam_screens=_count(beams),
                      highest_pier_stress_ratio=max(p["stress_ratio"] for p in piers),
                      planes=len(planes), plane_screens=_count(planes),
                      highest_plane_stress_ratio=max((p["stress_ratio"] for p in planes), default=None),
+                     aci_wall_shear_use=aci_wall_shear.highest(aci), aci_wall_shear_rule=aci_wall_shear.RULE,
                      highest_beam_rotation_rad=max((b["hinge_rotation_rad"] for b in beams), default=None)),
         missing=checked["missing_evidence"])
     if not save:
         return result
     atomic_json(folder / CHECKS, result)
-    for stem, rows in (("Wall_Pier_Checks.csv", piers), ("Wall_Plane_Checks.csv", planes), ("Coupling_Beam_Checks.csv", beams)):
+    for stem, rows in (("Wall_Pier_Checks.csv", piers), ("Wall_Plane_Checks.csv", planes), (aci_wall_shear.FILE, aci), ("Coupling_Beam_Checks.csv", beams)):
         if rows:
             with (folder / stem).open("w", newline="", encoding="utf-8-sig") as stream:
                 writer = csv.DictWriter(stream, rows[0])

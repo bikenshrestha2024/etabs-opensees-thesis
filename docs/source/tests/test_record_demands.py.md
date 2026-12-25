@@ -6,4 +6,6 @@ The shear strength must be the concrete and hoop part up to the stress limit, wi
 
 The shear strains of the walls are read from made-up recorder files. All panels must count, bars in tension and compression, concrete in compression only, and the opening of a crack must not count. A run without these recorders gives no rows.
 
+The expected shear strength of a wall must follow PEER 2017/06 Eq. 4-2 with its upper limit, and a whole wall must take the least horizontal bars of its piers. The [ACI wall shear rule](test_aci_wall_shear.py.md) must be a check of the project and not a side reference, and the wall end strains must be compared with 0.005 and 0.01. The shear angle of a pier must be the area-weighted mean of displacement over height. A run without this recorder gives no rows.
+
 For a steel brace only the shortening beyond its buckling load and the extension beyond yield count against the deformation limit. A run without buckling braces gives no rows.

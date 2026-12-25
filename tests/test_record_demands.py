@@ -64,6 +64,52 @@ class WallBarTests(unittest.TestCase):
         self.assertEqual(r.wall_shear_strains(dict(data=Path("."), index=dict(native=[]), states=[])), ([], []))
 
 
+class WallShearStrengthTests(unittest.TestCase):
+    def test_expected_strength_grows_with_the_bars_up_to_the_concrete_limit(self):
+        """PEER 2017/06 Eq. 4-2 in psi: 1.5 (2 sqrt(f'ce) + rho fye), at most 15 sqrt(f'ce), with f'ce = 1.3 x 0.8 fck."""
+        psi = 4.4482216152605 / 25.4 ** 2                                         # MPa
+        root = (1.3 * .8 * 45 / psi) ** .5 * psi                                  # sqrt(f'ce) of the psi formula, in MPa
+        self.assertAlmostEqual(r.expected_wall_shear(45., 500., .004), 1.5 * (2 * root + 2.0), places=6)
+        self.assertAlmostEqual(r.expected_wall_shear(45., 500., .02), 15 * root, places=6)
+        self.assertAlmostEqual(15 * root, 8.52, places=2)
+
+    def test_the_aci_rule_is_a_check_of_the_project_and_not_a_side_reference(self):
+        for key in ("wall_shear_storey", "wall_shear_pier", "wall_aci_concrete", "wall_aci_bars"):
+            self.assertIn("ACI 318-25", r.CHECKS[key].basis)
+            self.assertNotIn("ide reference", r.CHECKS[key].basis)
+        self.assertIn("screen", r.CHECKS["wall_shear"].title)
+
+    def test_the_strains_that_the_aci_strength_asks_for(self):
+        """The strength holds for mean strains below 0.005 in the concrete and 0.01 in the vertical bars. The wall table is in thousandths."""
+        walls = [dict(storey=2, member="8924", tension=4., compression=1.5), dict(storey=1, member="8925", tension=None, compression=None)]
+        self.assertEqual(r.aci_strains(walls), [("wall_aci_concrete", 2, "8924", .0015, .005), ("wall_aci_bars", 2, "8924", .004, .01)])
+
+    def test_a_whole_wall_takes_the_least_bars_of_its_piers(self):
+        walls = [dict(pier="X6_Z0-2.3_X6-8", horizontal_ratio=.010), dict(pier="X6_Z0-2.3_X10-14", horizontal_ratio=.008),
+                 dict(pier="X6_Z3.8-6.1_X6-8", horizontal_ratio=.003), dict(pier="X12_Z0-2.3_X6-8", horizontal_ratio=.004)]
+        planes = [dict(storey=1, plane="X6_Z0-2.3_X6-18", shear_kN=24000., area=4.8, limit=.62 * 45 ** .5)]
+        (storey, plane, stress, strength), = r.wall_shear_strengths(planes, dict(walls=walls, steel_fy_MPa=500.))
+        self.assertEqual((storey, plane), (1, "X6_Z0-2.3_X6-18"))
+        self.assertAlmostEqual(stress, 5.0)
+        self.assertAlmostEqual(strength, r.expected_wall_shear(45., 500., .008))
+
+
+class WallShearAngleTests(unittest.TestCase):
+    def test_the_angle_of_a_pier_is_the_weighted_mean_of_its_elements(self):
+        """Shear displacement over height. A longer element counts more."""
+        with tempfile.TemporaryDirectory() as folder:
+            name = "Wall_Peak_Shear_Deformation.out"
+            native = [dict(file=name, tags=[501, 502, 503], channels=["shear_deformation"])]
+            (Path(folder) / name).write_text("-0.004 0.0 -0.001\n0.001 0.002 0.0\n0.004 0.002 0.001")
+            (Path(folder) / "Full_Recorder_Index.json").write_text(json.dumps(dict(native=native, wall_shell_tags={"40": 501, "41": 502, "42": 503})))
+            run = dict(data=Path(folder), index=dict(native=native, wall_shell_tags={"40": 501, "41": 502, "42": 503}))
+            shells = {40: ("P1", 2, 1.0, 1.0), 41: ("P1", 2, 1.0, 3.0), 42: ("P2", 3, .5, 1.0)}        # pier, storey, height, length
+            self.assertEqual([(s, p, round(a, 9)) for s, p, a in r.wall_shear_angles(run, shells)], [(2, "P1", (.004 * 1 + .002 * 3) / 4), (3, "P2", .002)])
+
+    def test_a_run_without_the_recorder_gives_no_rows(self):
+        self.assertEqual(r.wall_shear_angles(dict(data=Path("."), index=dict(native=[])), {}), [])
+
+
 class BraceDeformationTests(unittest.TestCase):
     def test_only_the_part_beyond_buckling_and_yield_counts(self):
         """The force stops rising when a brace buckles, so its shortening shows how far it went."""

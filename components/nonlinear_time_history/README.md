@@ -1,6 +1,6 @@
 # Nonlinear time-history analysis and M0–M6 investigations
 
-**Active owner:** `components/nonlinear_time_history/` · **Current Python modules:** 47 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/nonlinear_time_history/` · **Current Python modules:** 70 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -21,6 +21,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [peak_window.py](peak_window.py)
 - [record_demands.py](record_demands.py)
 - [wall_coupling_checks.py](wall_coupling_checks.py)
+- [aci_wall_shear.py](aci_wall_shear.py) checks the wall shear of nonlinear runs by ACI 318-25 Appendix A in SI units.
 - [full_recorders.py](full_recorders.py)
 - [member_histories.py](member_histories.py) saves the response of every member for hysteresis loops.
 - [member_states.py](member_states.py) checks that every member is nonlinear and confined, and lists what yielded.

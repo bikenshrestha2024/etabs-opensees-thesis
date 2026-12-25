@@ -1,0 +1,116 @@
+"""Wall shear of nonlinear time-history runs by ACI 318-25 Appendix A, with every number in N, mm and MPa.
+
+The code prints its formulas in inches, pounds and psi. A coefficient k in front of √f'c (psi) becomes k √PSI in front of √f'c (MPa), where
+PSI is one pound per square inch in MPa. Steel ratios have no unit, so the steel term keeps its form. No other conversion is used.
+
+[REF ACI 318-25 §A.7.3.4, p. 625, Table A.9.1, p. 628, §A.11.1 to §A.11.3.2.1.2, pp. 629-630, §18.10.4.1 and §18.10.4.4, p. 354, Table 21.2.1, p. 430]
+[REF ASCE/SEI 7-22 Eq. 16.4-1, p. 190]
+[REF docs/source/components/nonlinear_time_history/aci_wall_shear.py.md]
+"""
+from __future__ import annotations
+
+import csv
+import math
+from pathlib import Path
+import re
+from typing import NamedTuple
+
+PSI = 4.4482216152605 / 25.4 ** 2       # MPa in one psi: 1 lbf = 4.4482216152605 N and 1 in = 25.4 mm, both exact
+CYLINDER = .8                           # f'c / fck, NBC 105:2025 Annex A §5.2(2)
+EXPECTED_CONCRETE = 1.3                 # f'ce / f'c, Table A.9.1
+HIGHEST_CONCRETE = 12000 * PSI          # MPa, largest f'c that counts for shear, §18.10.4.1
+STRENGTH_FACTOR = .75 * .9              # φs of shear for a critical force, times B = 0.9 of the expected strength
+DEMAND_FACTOR = 1.3                     # on the mean of the records, risk category II, ASCE 7-22 Eq. 16.4-1
+WALLS_TOGETHER, SINGLE_PIER = 12, 15    # largest multiple of √f'c in psi, §A.11.3.2.1.2
+CONCRETE_STRAIN, BAR_STRAIN = .005, .01  # the strength holds while the mean strains stay below these, §A.11.3.2.1(c)-(d)
+STOREY_FORCES = "Storey_Forces_History.csv"
+FILE = "Wall_Shear_ACI_Checks.csv"
+SCOPES = dict(STOREY="All walls of one direction", PIER="Single pier")
+RULE = "ACI 318-25 §A.11.3.2.1, p. 630, with ASCE 7-22 Eq. 16.4-1, p. 190"
+
+
+class Limit(NamedTuple):
+    """Shear stresses on the net area Acv, in MPa. [REF docs/source/components/nonlinear_time_history/aci_wall_shear.py.md]"""
+    bars: float         # 1.5 (2 √f'ce + ρt fye)
+    concrete: float     # 12 √f'c for all walls that share a storey force, 15 √f'c for one pier
+    expected: float     # Vne, the smaller one
+    allowed: float      # largest mean shear of the records
+    governs: str
+
+
+def root_factor(k):
+    """Coefficient of √f'c in MPa for the coefficient ``k`` of √f'c in psi. [REF docs/source/components/nonlinear_time_history/aci_wall_shear.py.md]"""
+    return k * math.sqrt(PSI)
+
+
+def limit(fck, fy, ratio, *, single=False):
+    """Shear strength and allowed mean shear of a slender wall. ``fck`` and ``fy`` in MPa, ``ratio`` is the horizontal steel ratio.
+
+    1.3 Q <= φs B Rn with B Rn = 0.9 Vne. The printed §A.11.3.2.1.2 leaves √f'c out of the limit for walls that act together. It is read as
+    12 √f'c, which is 1.5 times the 8 √f'c of §18.10.4.4, as the 15 √f'c of one pier is 1.5 times 10.
+    The strength of the concrete stops at f'c = 12,000 psi. The specified yield strength stands for the expected one, which is on the safe side.
+    [REF ACI 318-25 §A.11.3.2.1.1 and §A.11.3.2.1.2, p. 630; ASCE/SEI 7-22 Eq. 16.4-1, p. 190; docs/source/components/nonlinear_time_history/aci_wall_shear.py.md]
+    """
+    if not all(math.isfinite(v) for v in (fck, fy, ratio)) or fck <= 0 or fy <= 0 or ratio < 0:
+        raise ValueError("Wall shear needs a positive concrete and steel strength and a steel ratio of zero or more.")
+    strength = min(CYLINDER * fck, HIGHEST_CONCRETE)
+    bars = 1.5 * (root_factor(2) * math.sqrt(EXPECTED_CONCRETE * strength) + ratio * fy)
+    concrete = root_factor(SINGLE_PIER if single else WALLS_TOGETHER) * math.sqrt(strength)
+    expected = min(bars, concrete)
+    return Limit(bars, concrete, expected, STRENGTH_FACTOR * expected / DEMAND_FACTOR, "bars" if bars < concrete else "concrete")
+
+
+def storey_shears(forces):
+    """{(direction, storey): largest shear of all walls together, in kN} from the storey force history of a run.
+
+    [REF docs/source/components/nonlinear_time_history/aci_wall_shear.py.md]
+    """
+    names = {name: re.fullmatch(r"S(\d+)_walls_V([XY])_kN", name) for name in forces or ()}
+    return {(m[2], int(m[1])): max(abs(float(v)) for v in forces[name]) for name, m in names.items() if m}
+
+
+def _row(scope, storey, member, stress, found):
+    return dict(scope=scope, storey=int(storey), member=member, stress_MPa=stress, limit_MPa=found.allowed, use=stress / found.allowed, decides=found.governs)
+
+
+def rows(planes, piers, shears, ratios, fy):
+    """All walls of one direction together, then every pier: stress on the net area over the allowed mean of the records.
+
+    Forces are in kN, lengths in mm and areas in m2. Walls peak at different times, so the storey force of the history counts and not the sum
+    of the wall peaks. It holds the small share of the cross walls. The least horizontal bars of the direction count for the storey.
+    [REF ACI 318-25 §A.11.3.2.1.2, p. 630; docs/source/components/nonlinear_time_history/aci_wall_shear.py.md]
+    """
+    together, found = {}, []
+    for row in planes:
+        level = row["plane"].rsplit("_", 1)[0] + "_"
+        place = together.setdefault((row["plane"][0], row["storey"]), dict(area=0., ratios=[], fck=(row["limit"] / .62) ** 2))
+        place["area"] += row["area"]
+        place["ratios"] += [v for pier, v in ratios.items() if pier.startswith(level)]
+    for (axis, storey), place in together.items():
+        if place["ratios"] and (axis, storey) in shears:
+            found.append(_row("STOREY", storey, f"All {axis} walls", shears[axis, storey] / place["area"] / 1e3, limit(place["fck"], fy, min(place["ratios"]))))
+    for row in piers:
+        if row["pier"] in ratios and row["shear_kN"] is not None and row["limit"]:
+            found.append(_row("PIER", row["storey"], row["pier"], row["shear_kN"] / (row["length_mm"] * row["thickness_mm"]) * 1e3,
+                              limit((row["limit"] / .62) ** 2, fy, ratios[row["pier"]], single=True)))
+    return found
+
+
+def run_rows(folder, piers, planes, fy, storey_base_z_m):
+    """The rows of one run from its pier and wall checks and its saved storey forces. [REF docs/source/components/nonlinear_time_history/aci_wall_shear.py.md]"""
+    storey = lambda z: max((k for k, base in enumerate(storey_base_z_m, 1) if base <= z + 1e-3), default=1)
+    path, history = Path(folder) / STOREY_FORCES, {}
+    if path.is_file():
+        with path.open(encoding="utf-8-sig", newline="") as stream:
+            for line in csv.DictReader(stream):
+                if None not in line.values() and None not in line:                # a line that is still being written is left out
+                    for name, value in line.items():
+                        history.setdefault(name, []).append(float(value or 0.))
+    return rows([dict(plane=p["plane"], storey=storey(p["z_min_m"]), area=p["net_area_m2"], limit=p["stress_limit_MPa"]) for p in planes],
+                [dict(p, storey=storey(p["z_min_m"]), limit=p["stress_limit_MPa"]) for p in piers],
+                storey_shears(history), {p["pier"]: p["horizontal_ratio"] for p in piers}, fy)
+
+
+def highest(found):
+    """{scope: highest use}. [REF docs/source/components/nonlinear_time_history/aci_wall_shear.py.md]"""
+    return {scope: max(r["use"] for r in found if r["scope"] == scope) for scope in SCOPES if any(r["scope"] == scope for r in found)}

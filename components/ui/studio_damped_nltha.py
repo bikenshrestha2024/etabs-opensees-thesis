@@ -275,8 +275,9 @@ def result_row(name, saved, now=None, alive=run_health.process_alive):
             *(number(shear.get(n), ",.0f") for n in "XY"),
             *("no FVD" if no_fvd else number(max((d[key] for d in legs or ()), default=None), form)
               for key, form in (("force_kN", ",.0f"), ("stroke_mm", ".2f"))),
-            # Shear stress over the NBC limit: whole walls through their openings, then the single piers.
-            "/".join(number(walls[k], ".2f") for k in ("highest_plane_stress_ratio", "highest_pier_stress_ratio") if walls.get(k) is not None),
+            # Shear over the ACI 318-25 rule: all walls of a direction, then the single piers. Runs of earlier versions saved the NBC design limit only.
+            "/".join(number(v, ".2f") for v in (walls.get("aci_wall_shear_use") or {}).values()) or
+            "/".join(number(walls[k], ".2f") + " NBC" for k in ("highest_plane_stress_ratio", "highest_pier_stress_ratio") if walls.get(k) is not None),
             number(walls.get("highest_beam_rotation_rad"), ".5f"),
             pace, number(left, ".2f") if active else "")
 

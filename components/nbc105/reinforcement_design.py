@@ -38,6 +38,13 @@ HOOP_ALLOWANCE = 16.                      # hoop size assumed when the bar posit
 # storeys. Three times the ULS shear, the upper limit of ACI 318-19 Eq. 18.10.3.1, was too little in storeys 22 and 23 of the Kobe
 # trials. A number sizes the bars for that many times the analysis shear instead. It only changes steel, and 1 gives the NBC minimum.
 WALL_SHEAR_FACTOR = None
+# One bar setup for all shear walls of M0 to M6: every wall has the same bars, and only the wall ends change above the last storey named.
+# ``end_bars`` is (count, diameter) for each 400 mm of wall end, so longer ends hold the same steel ratio. Two curtains of web and horizontal
+# bars. The setup is a design choice; ``design_walls`` checks every pier with it and names a pier that needs more.
+SAME_WALL_BARS = (
+    dict(storeys=5, web=(20., 100.), end_bars=(12, 32.), horizontal=(20., 100.), hoop_mm=16.),
+    dict(storeys=None, web=(20., 100.), end_bars=(18, 16.), horizontal=(20., 100.), hoop_mm=12.))
+END_BAR_LENGTH = 400.                     # mm of wall end that ``end_bars`` stands for, the end zone of the shortest pier
 IS_SHEAR, WALL_SCREEN = "IS_16700_8_5_8_SHEAR", "SHEAR_STRESS_ABOVE_WALL_LIMIT"   # comparisons, never a failure
 DIAGONAL_DEG = 33.                        # steepest diagonal, as in lintel_beam_hinge. Deeper bar groups lie flatter
 WALL_BAR_FACE = 90.                       # cover 40 with a 25 mm horizontal and a 25 mm vertical bar, when the wall bars are unknown
@@ -776,12 +783,27 @@ def end_zone_hoops(zone, thickness, bar, fck):
                  for d in (12., 16.) for h in (300., 250., 200., 150.) if rc.bar_area(d) >= term * h), None)
 
 
-def design_walls(actions, shear_factor=WALL_SHEAR_FACTOR, *, practical=False, history=None):
+def _chosen_wall_bars(setup, storey, length, thickness, zone):
+    """(the chosen bars of this storey, the one entry they give in the menu of the pier).
+
+    [REF NBC105-2025 Annex A §§5.1(4), 5.3(4), printed pp. 76 and 78; docs/source/components/nbc105/reinforcement_design.py.md]
+    """
+    bars = next(b for b in setup if b["storeys"] is None or storey < b["storeys"])
+    count, diameter = bars["end_bars"]
+    count *= max(1, round(zone / END_BAR_LENGTH))
+    web, edge = rc.web_ratio(bars["web"], thickness), count * rc.bar_area(diameter) / (thickness * zone)
+    steel = thickness * (web * (length - 2 * zone) + 2 * edge * zone)
+    return bars, ((steel, bars["web"], web, (count, diameter, edge), edge),)
+
+
+def design_walls(actions, shear_factor=WALL_SHEAR_FACTOR, *, practical=False, history=None, setup=None):
     """Web bars, end zones and horizontal bars of every pier storey. [REF NBC105-2025 Annex A §§5.1-5.8, printed pp. 76–80]
 
     The shear check uses the analysis shear. The horizontal bars carry the shear limit of the section, or ``shear_factor`` times the analysis shear.
     ``history`` gives the use of a pier with chosen bars under the elastic time histories, where X and Y act at the same instant (§8, printed
     pp. 42–43). A pier gets more vertical bars until that use is at most 1. Its size stays.
+    ``setup`` gives every pier the same chosen bars, as in ``SAME_WALL_BARS``, instead of the smallest ones that are enough. All checks stay,
+    and ``reason`` names a pier for which the chosen bars are too few.
     """
     piers = defaultdict(list)
     for at, row in enumerate(actions.walls):
@@ -795,7 +817,7 @@ def design_walls(actions, shear_factor=WALL_SHEAR_FACTOR, *, practical=False, hi
     for (plane, extent), storeys in stacks.items():
         storeys.sort()
         store = []
-        for low, name, rows in storeys:
+        for storey, (low, name, rows) in enumerate(storeys):
             first = actions.walls[rows[0]]
             length, t = 1e3 * float(first["length_m"]), 1e3 * float(first["thickness_m"])
             length, fck = round(length, 3), float(first["material"].lstrip("M"))
@@ -806,10 +828,11 @@ def design_walls(actions, shear_factor=WALL_SHEAR_FACTOR, *, practical=False, hi
             stress = float((n * 1e3 / (length * t) + 6 * m * 1e6 / (t * length ** 2)).max())
             g, e = np.abs(actions.wall_g[:, rows]), np.abs(actions.wall_e[:, rows])
             at = np.unravel_index((g[..., 1] + e[..., 1]).argmax(), g.shape[:-1])
-            store.append(dict(name=name, low=low, length=length, t=t, fck=fck, zone=zone, n=n, m=m, where=where, stress=stress,
+            chosen, menu = _chosen_wall_bars(setup, storey, length, t, zone) if setup else (None, rc.wall_choices(length, t, zone, practical=practical))
+            store.append(dict(name=name, low=low, chosen=chosen, length=length, t=t, fck=fck, zone=zone, n=n, m=m, where=where, stress=stress,
                               shear_case=actions.names[at[0]], shear_face=("BOTTOM", "TOP")[at[2]],
                               v=float((g[..., 1] + e[..., 1]).max()), out=float((g[..., 5] + e[..., 5]).max()), pick=0,
-                              menu=rc.wall_choices(length, t, zone, practical=practical),
+                              menu=menu,
                               push=float((n * zone / length + m * 1e3 / (length - zone)).max())))
         started = False
         for c in store:
@@ -873,15 +896,18 @@ def design_walls(actions, shear_factor=WALL_SHEAR_FACTOR, *, practical=False, hi
             needed = rc_wall_shear_design(thickness_mm=c["t"], wall_length_mm=c["length"], fck_mpa=c["fck"], fy_mpa=FY,
                                           vertical_ratio=steel / (c["t"] * c["length"]), horizontal_spacing_mm=100., rectangular=True,
                                           factored_shear_kn=strong)["required_horizontal_mm2"]
-            level = rc.horizontal_bars(needed / 100, c["t"], c["length"])
+            level = c["chosen"]["horizontal"] if setup else rc.horizontal_bars(needed / 100, c["t"], c["length"])
+            few = level is not None and rc.web_ratio(level, c["t"]) * c["t"] * 100 < needed
             push, strength = c["push"], short(c, c["pick"])
             hoops = end_zone_hoops(c["zone"], c["t"], ends[1], c["fck"]) if ends else None
+            if setup and hoops and hoops["hoop_mm"] < c["chosen"]["hoop_mm"]:
+                hoops = dict(hoops, hoop_mm=c["chosen"]["hoop_mm"], ash_provided_mm2=rc.bar_area(c["chosen"]["hoop_mm"]))
             sideways, shaken = across(c, c["pick"]), followed(c, c["pick"])
             core = core_limits(fck=c["fck"], width=c["t"], depth=c["length"], force=c["v"], axial_min=float(c["n"].min()), wall_length=whole[c["name"]])
             reasons = [core["core_flags"], "SECTION_TOO_SMALL_FOR_BENDING" if ratio.max() > 1 else "", "OUT_OF_PLANE_BENDING" if sideways > 1 else "",
                        "SECTION_TOO_SMALL_FOR_SHEAR" if too_small or level is None else "",
                        "END_ZONE_COMPRESSION" if c["edge"] and push > strength else "",
-                       "CONSTRUCTION_JOINT_STEEL" if c["joint"] > steel else "",
+                       "CONSTRUCTION_JOINT_STEEL" if c["joint"] > steel else "", "HORIZONTAL_BARS" if few else "",
                        "NO_END_ZONE_HOOP" if ends and hoops is None else "", "ELASTIC_TIME_HISTORY" if shaken is not None and shaken > 1 else ""]
             out.append(dict(
                 elastic_history_use=shaken, pier=c["name"], stack=f"{plane}_{extent}", z_m=c["low"], length_mm=c["length"], thickness_mm=c["t"], fck_MPa=c["fck"],

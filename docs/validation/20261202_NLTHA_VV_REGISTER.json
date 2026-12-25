@@ -864,6 +864,7 @@
     }
   ],
   "unmapped_modules": {
+    "aci_wall_shear.py": "Wall shear of nonlinear runs against ACI 318-25 Appendix A in SI units. The mean of the records decides; not acceptance.",
     "buckling_braces.py": "Gives the steel outrigger and belt braces compression buckling. Checked on one brace and short trials only.",
     "concretecm_correction.py": "Corrects two programming errors in the OpenSees wall concrete, in memory. Checked against a build of the corrected source.",
     "damped_outrigger.py": "Research runs of M0 to M6 with reviewed outrigger FVD legs. Short trials only; not production NLTHA evidence.",
