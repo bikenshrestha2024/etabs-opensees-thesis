@@ -43,6 +43,7 @@ ACI and ASCE use MCE_R shaking and at least 11 records. The project uses C(T)/Ω
 ## Where it shows
 
 - `Wall_Shear_ACI_Checks.csv` of a finished run, `aci_wall_shear` and `aci_wall_shear_use` in `Wall_Coupling_Checks.json`.
+- Reports of runs that were saved before this rule work it out from their saved forces and design bars (`older_rows`).
 - Table **Wall shear ACI**, one tile and the row **Highest wall shear by ACI 318-25** in the Excel and Word report.
 - **Wall/pier** column of the damped NLTHA form in the main window and both Studios.
 - Two rows in the code check of a case.

@@ -83,6 +83,31 @@ def _latest(root, stage, model_sha256, state="LINEAR_FOUNDATION_ULS"):
     return found
 
 
+def _refuse_shell_coupling_beams(root, folders, state):
+    """Stop when saved combinations model the coupling beams with other elements than this model does now.
+
+    Shell panels were stiffer than the beam elements, so their forces are higher and must not be mixed in.
+    [REF docs/source/components/nbc105/reinforcement_design.py.md]
+    """
+    from components.model.lintel_beam_hinge import coupling_beam_basis
+    from components.nbc105.linear_combination_schedule import FOUNDATION_RECEIPT
+
+    config = Path(root) / "OpenSees_Complete_Model_Config_V118.json"
+    if not config.is_file():
+        return
+    now = coupling_beam_basis(json.loads(config.read_bytes()), "elastic") or "SHELL"
+
+    def saved(path):
+        receipt = next((folder / FOUNDATION_RECEIPT for folder in (path, path.parent) if (folder / FOUNDATION_RECEIPT).is_file()), None)
+        return json.loads(receipt.read_bytes()).get("coupling_beam_basis", "SHELL") if receipt else "SHELL"
+
+    other = [name for name, path in folders.items() if saved(path) != now]
+    if other:
+        kind = "shell" if now != "SHELL" else "beam element"
+        raise ValueError(f"{len(other)} saved combinations have {kind} coupling beams, this model has not. "
+                         f"Run the {state} combinations again.")
+
+
 def combination_folders(root, model_sha256, *, include_esm=True, source=None, state="ULS"):
     """Folder of every combination used for the design (ULS) or for the serviceability check (SLS).
 
@@ -104,6 +129,7 @@ def combination_folders(root, model_sha256, *, include_esm=True, source=None, st
     old = [name for name, path in found.items() if not (path / WALL_ACTIONS).is_file()]
     if old:
         raise ValueError(f"{len(old)} saved combinations hold no wall section forces. Run the {state} combinations again.")
+    _refuse_shell_coupling_beams(root, found, state)
     return found
 
 

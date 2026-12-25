@@ -853,3 +853,19 @@ def test_centre_y_wall_is_thicker_on_all_25_floors():
             centre_y_sections(layout, *args)
     with pytest.raises(ValueError, match="25 storeys"):
         centre_y_sections(dict(piers=piers[:-1]), widths, .8, .6)
+
+
+def test_coupling_beams_are_beam_elements_in_every_linear_analysis(monkeypatch):
+    """The size study uses beam elements without a setting. A model that is not part of it keeps its source shells."""
+    from components.model.lintel_beam_hinge import coupling_beam_basis
+
+    study = dict(core_trial=dict(beam_shell_objects=["1"]))
+    monkeypatch.delenv("OPENSEES_LINTEL_BEAM_HINGE", raising=False)
+    assert coupling_beam_basis(study, "elastic") == "TBI"
+    assert coupling_beam_basis({}, "elastic") == "" and coupling_beam_basis(dict(core_trial={}), "elastic") == ""
+    guided = dict(core_trial=dict(beam_shell_objects=["1"], guided_header=True))
+    assert coupling_beam_basis(guided, "elastic") == "", "the guided shell comparison is about shells"
+    assert coupling_beam_basis(study, "nonlinear") == "", "a nonlinear run names its hinge basis itself"
+    for value, basis in (("", "TBI"), ("OFF", ""), ("NAISH", "NAISH"), ("TBI", "TBI")):
+        monkeypatch.setenv("OPENSEES_LINTEL_BEAM_HINGE", value)
+        assert coupling_beam_basis(study, "elastic") == basis

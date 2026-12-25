@@ -2069,9 +2069,11 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
         if set_factors: print('[WALL_SET_ELASTIC]',json.dumps(dict(objects=len(set_factors),factors=sorted(set(set_factors.values())),status='MODEL_HYPOTHESIS_NOT_ACCEPTANCE')),flush=True)
         lintel_factors=lintel_factors or set_factors
     if lintel_factors: print('[LINTEL_ELASTIC_CANDIDATE]',json.dumps(dict(objects=len(lintel_factors),factor=next(iter(lintel_factors.values())),status='ELASTIC_LINTEL_CANDIDATE_NOT_FINAL_NOT_ACCEPTANCE')),flush=True)
-    from components.model.lintel_beam_hinge import (lintel_beam_hinge_basis, lintel_beam_hinge_plan,
+    from components.model.lintel_beam_hinge import (coupling_beam_basis, lintel_beam_hinge_plan,
                                                     build_lintel_beam_hinges, plan_lintel_top_edges)
-    beam_hinge_basis=lintel_beam_hinge_basis()
+    beam_hinge_basis=coupling_beam_basis(cfg, mode)
+    if beam_hinge_basis and mode == 'elastic' and (comparison is not None or linear_shell_policy == 'TABULATED_REVIEWED_THIN_SHELL' or research_elastic_walls):
+        raise ValueError("Do not combine coupling beam elements with other wall overrides.")
     if mode == 'elastic' and not beam_hinge_basis and 'beam_shell_objects' in (cfg.get('core_trial') or {}):
         from components.model.wall_effective_stiffness import header_trial
         if comparison is not None or linear_shell_policy == 'TABULATED_REVIEWED_THIN_SHELL' or research_elastic_walls:

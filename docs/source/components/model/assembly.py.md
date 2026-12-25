@@ -268,3 +268,7 @@ Retain native ETABS tube A, I22, I33 and J together. Reject non-positive native 
 ## R90 study
 
 See the [retained rib and damper schedule](../sections/retained_fvd.py.md) for the 90 × 14 mm geometry, linear rerun, separate reduced sizing and input checks.
+
+## 2026-12-25: beam elements above the doors in linear builds
+
+`build` asks `coupling_beam_basis` of the [coupling beam module](lintel_beam_hinge.py.md). A layout of the size study replaces its 200 wall panels above the doors with 100 coupling beams made of beam elements, in elastic mode too. Research shell options that need the panels stop with a message. See the [validation note](../../../validation/20261225_COUPLING_BEAMS_AS_BEAM_ELEMENTS.md).

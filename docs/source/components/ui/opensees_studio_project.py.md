@@ -71,3 +71,7 @@ the self-weight audit's pattern rows may differ.
 See the [retained rib and damper schedule](../sections/retained_fvd.py.md) for the 90 × 14 mm geometry, linear rerun, separate reduced sizing and input checks.
 
 See the [M5 R90 linear column replay](../nbc105/r90_columns.py.md) for the revised cage, archived demand and separate Annex B sensitivity.
+
+## Coupling beams
+
+`_coupling_beams` takes the beam elements above the doors from the [coupling beam module](../model/lintel_beam_hinge.py.md). Each beam shows its true section, 600 × 1500 mm in the size study, and the effective inertia of PEER Table 4-3 (printed p. 4-24). The wall panels above the doors are left out. Element tags are those of the solver. The spring at midspan is rigid in the linear model, so both halves share one node here. The end ties and the reduced shear stiffness are not in the Studio project, and its audit file says so.

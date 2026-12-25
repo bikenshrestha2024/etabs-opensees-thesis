@@ -131,3 +131,7 @@ A setup is a choice, so `design_walls` does not make it larger. It checks every 
 ## Piers under the elastic time histories
 
 A saved [elastic member check](../linear_time_history/member_check.py.md) adds one more demand to the vertical bars of the wall piers. X and Y act at the same instant there, which a spectrum combination does not show. On 25 December this added bars to one pier of M3 and two piers of M5. `elastic_history_use` is the use of the pier with the chosen bars, and `ELASTIC_TIME_HISTORY` marks a pier that the largest bars cannot help.
+
+## Same coupling beam model in every combination, 25 December 2026
+
+`combination_folders` compares the coupling beam model of the saved combinations with the model of the case. Shell panels gave higher forces than the beam elements, so older results stop the design with a message. Run the combinations again. See the [validation note](../../../validation/20261225_COUPLING_BEAMS_AS_BEAM_ELEMENTS.md).

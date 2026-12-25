@@ -41,6 +41,39 @@ def _number(value, label, *, positive=False):
     return float(value)
 
 
+def _coupling_beams(case):
+    """Coupling beams of this case as Studio parts, or None. The spring at midspan is rigid here, so both halves share one node.
+
+    [REF docs/source/components/ui/opensees_studio_project.py.md]
+    """
+    from components.model.lintel_beam_hinge import coupling_beam_parts, rigid_link_section
+    from components.sections.coupling_beam_hinge import stiffness_factors
+
+    path = getattr(case, "config_path", None)
+    parts = coupling_beam_parts(case.payload, json.loads(path.read_bytes())) if path else None
+    if parts is None:
+        return None
+    joined = dict(e["nodes"][::-1] for e in parts["elements"] if e["category"] == "LINTEL_SHEAR_HINGE")
+    rows = []
+    for part in parts["elements"]:
+        if part["category"] not in ("LINTEL_BEAM", "LINTEL_RIGID_LINK"):
+            continue
+        beam = parts["plan"][part["object"]]
+        width, depth, along = beam["tw_m"], beam["depth_m"], [float(beam["axis"] == k) for k in range(3)]
+        if part["category"] == "LINTEL_BEAM":
+            factor = stiffness_factors(beam["ln_m"] / depth, beam["basis"])[0]
+            section = dict(name=f"Coupling beam {width * 1000:g} x {depth * 1000:g}", A=width * depth, Iy=width * depth ** 3 / 12 * factor,
+                           Iz=depth * width ** 3 / 12, J=1e-3 * width * depth, b=width, h=depth)
+            group, vecxz = "COUPLING BEAM", [0., 0., 1.]
+        else:
+            link = rigid_link_section(width, depth)
+            section = dict(name="Coupling beam link", A=link["area"], Iy=link["iy"], Iz=link["iz"], J=link["j"], b=width, h=depth)
+            group, vecxz = "COUPLING BEAM LINK", along
+        rows.append(dict(tag=part["tag"], object=part["object"], group=group, vecxz=vecxz, section=section,
+                         nodes=[joined.get(n, n) for n in part["nodes"]]))
+    return dict(objects=set(parts["plan"]), nodes={n: xyz for n, xyz in parts["nodes"].items() if n not in joined}, elements=rows)
+
+
 def _review_model(case, peer, brb):
     from components.model.load_and_diaphragm_audit import rigid_floor_check
     payload = case.payload
@@ -60,6 +93,9 @@ def _review_model(case, peer, brb):
                     support=[bool(flag) for flag in restraint])
 
     nodes = [node(tag, point, supports.get(tag, [0] * 6)) for tag, point in payload["nodes"].items()]
+    beams = _coupling_beams(case)
+    if beams:
+        nodes += [node(tag, point, [0] * 6) for tag, point in beams["nodes"].items()]
     constraints = []
     for index, diaphragm in enumerate(payload.get("diaphragms", ()), 1):
         tag = int(diaphragm["master_tag"])
@@ -82,13 +118,23 @@ def _review_model(case, peer, brb):
              E=brb["E0"], fy=brb["Fy"] / 1000, b=brb["b"], nu=.30, rho=0),
     ]
     sections = {}
-    elements, assignments = [], []
+    elements, assignments, number = [], [], _FIRST_ELEMENT_TAG - 1
+
+    def add(element, owner, role):
+        elements.append(element)
+        assignments.append(dict(studio_element=element["tag"], source_object=owner, source_role=role,
+                                studio_material=element["mat"], studio_section=element["sec"],
+                                studio_kind=element["kind"]))
+
     for family in ("frames", "shells"):
         for record in payload[family]:
+            number += 1
+            if beams and family == "shells" and str(record.get("object", "")) in beams["objects"]:
+                continue
             p = record["properties"]
             role = record["category"]
             owner = str(record.get("object", ""))
-            tag = _FIRST_ELEMENT_TAG + len(elements)
+            tag = number
             material = 3 if role == "BRACE" else 2 if family == "shells" else 1
             element = dict(tag=tag, nodes=[int(n) for n in record["nodes"]], mat=material, group=role)
             if family == "frames":
@@ -116,10 +162,15 @@ def _review_model(case, peer, brb):
                     sections[key] = dict(tag=len(sections) + 1, name=f"Shell {mm:g} mm",
                                          shape="Custom", catalog="Custom", h=mm, t=mm)
                 element.update(kind="shell", sec=sections[key]["tag"], shell_type="ShellMITC4", thickness=mm)
-            elements.append(element)
-            assignments.append(dict(studio_element=tag, source_object=owner, source_role=role,
-                                    studio_material=element["mat"], studio_section=element["sec"],
-                                    studio_kind=element["kind"]))
+            add(element, owner, role)
+    for row in beams["elements"] if beams else ():
+        section = row["section"]
+        if section["name"] not in sections:
+            sections[section["name"]] = dict(
+                tag=len(sections) + 1, name=section["name"], shape="Custom", catalog="Custom", A=section["A"] * 1e6,
+                **{k: section[k] * 1e12 for k in ("Iy", "Iz", "J")}, b=section["b"] * 1000, h=section["h"] * 1000)
+        add(dict(tag=row["tag"], nodes=row["nodes"], mat=1, group=row["group"], kind="beam",
+                 sec=sections[section["name"]]["tag"], vecxz=row["vecxz"]), row["object"], row["group"])
 
     project = dict(format="OpenSeesStudio", version=1, units="kN-mm-t",
                    title=f"Thesis literature materials - {case.model_sha256[:12]}",
@@ -145,7 +196,8 @@ def _review_model(case, peer, brb):
                     omitted_source_wall_mesh_restraint_tags=excluded,
                     unrepresented=["native mesh edge transfer", "full member release and stiffness model",
                                    "seismic mass", "reinforced member fiber assignments",
-                                   "nonlinear wall assembly", "BRB assemblies"],
+                                   "nonlinear wall assembly", "BRB assemblies",
+                                   *(["coupling beam shear stiffness 0.4 EcAg and end ties"] if beams else [])],
                     element_assignments=assignments)
     return project, evidence
 

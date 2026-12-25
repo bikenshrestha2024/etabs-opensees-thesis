@@ -226,6 +226,76 @@ def test_wall_section_forces_match_the_applied_loads(space, monkeypatch):
     assert values[0][6] == pytest.approx(values[1][0])
 
 
+@pytest.mark.parametrize("kind", ["shells", "beam elements"])
+def test_coupling_beam_forces_are_the_same_with_shells_and_with_beam_elements(space, monkeypatch, kind):
+    """A 2.0 x 1.5 m coupling beam held at its left face. The loads on its right face give both end sections by statics."""
+    from components.model.lintel_beam_hinge import ELEMENT_TAG_BASE, RIGID_LINK_TAG_BASE
+    from components.nonlinear_time_history import wall_boundary_mapping
+
+    nodes = {str(3 * k + i + 1): [8. + i, 6., 2.3 + 1.5 * k] for k in range(2) for i in range(3)}
+    shells = [dict(object="H", category="SHEAR WALL", nodes=[a, a + 1, a + 4, a + 3], properties=dict(thickness=.6, material="M45")) for a in (1, 2)]
+    monkeypatch.setattr(wall_boundary_mapping, "node_derived_pier_layout", lambda *_: dict(
+        piers=[], openings=[dict(id="X6_Z0-2.3_gap8-10", header_shell_indices=[0, 1])]))
+    ops.timeSeries("Linear", 1)
+    ops.pattern("Plain", 1, 1)
+    if kind == "shells":
+        for tag, xyz in nodes.items():
+            ops.node(int(tag), *xyz)
+        ops.fixX(8., 1, 1, 1, 1, 1, 1)
+        ops.section("ElasticMembranePlateSection", 1, 3e7, .2, .6, 0.)
+        for tag, shell in enumerate(shells, 101):
+            ops.element("ShellMITC4", tag, *shell["nodes"], 1)
+        for tag, push in ((3, 25.), (6, 75.)):
+            ops.load(tag, push, 15., -200., 0., 0., 0.)
+        tags = [101, 102]
+    else:
+        for tag, x in enumerate((8., 9., 9., 10.), 11):
+            ops.node(tag, x, 6., 3.05)
+        ops.fix(11, 1, 1, 1, 1, 1, 1)
+        ops.geomTransf("Linear", 1, 0., 0., 1.)
+        ops.uniaxialMaterial("Elastic", 1, 1e8)
+        beams = [ELEMENT_TAG_BASE + 1, ELEMENT_TAG_BASE + 2, ELEMENT_TAG_BASE + 3]
+        for tag, pair in zip(beams, ((11, 12), (13, 14))):
+            ops.element("ElasticTimoshenkoBeam", tag, *pair, 3e7, 1.25e7, .9, .01, .016, .027, .75, .86, 1)
+        ops.element("zeroLength", beams[2], 12, 13, "-mat", *[1] * 6, "-dir", 3, 1, 2, 4, 5, 6)
+        ops.load(14, 100., 30., -400., 0., (75. - 25.) * .75, 0.)
+        tags = [RIGID_LINK_TAG_BASE + 1, *beams, RIGID_LINK_TAG_BASE + 2]
+    ops.constraints("Plain")
+    ops.numberer("RCM")
+    ops.system("BandGeneral")
+    ops.integrator("LoadControl", 1.)
+    ops.algorithm("Linear")
+    ops.analysis("Static")
+    assert ops.analyze(1) == 0
+    sections = cuts.WallSections(ops, dict(nodes=nodes, shells=shells), "x", {"AREA:H": tags})
+    (left, right), = sections.sample(ops).reshape(1, 2, 6)
+    for at, arm in ((left, 2.), (right, 0.)):
+        assert at[:3] == pytest.approx([100., 400., -30.], abs=1e-3)
+        assert at[4] == pytest.approx(-400. * arm - 37.5, abs=1e-3) and abs(at[5]) == pytest.approx(30. * arm, abs=1e-3)
+
+
+def test_design_refuses_combinations_whose_coupling_beams_were_shells(tmp_path):
+    """The size study models the coupling beams with beam elements. Force tables of the earlier shells must not be mixed in."""
+    from components.nbc105.linear_combination_schedule import FOUNDATION_RECEIPT
+    from components.nbc105.linear_foundation_combinations import WALL_ACTIONS
+
+    def save(name, **receipt):
+        stage = "05_MRSM" if name.startswith("MRSM") else "03_ESM"
+        folder = tmp_path / stage / "RUNS/LINEAR_FOUNDATION_ULS" / name / "20261225" / "02_RESULTS"
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / WALL_ACTIONS).touch()
+        (folder / f"{name}.json").write_text(json.dumps(dict(model_sha256="a")))
+        (folder / FOUNDATION_RECEIPT).write_text(json.dumps(dict(model_sha256="a", **receipt)))
+
+    (tmp_path / "OpenSees_Complete_Model_Config_V118.json").write_text(json.dumps(dict(core_trial=dict(beam_shell_objects=["1"]))))
+    save("ULS_GRAVITY", coupling_beam_basis="TBI")
+    save("MRSM_ULS_E_X")
+    with pytest.raises(ValueError, match="1 saved combinations have shell coupling beams"):
+        reinforcement_design.combination_folders(tmp_path, "a")
+    save("MRSM_ULS_E_X", coupling_beam_basis="TBI")
+    assert sorted(reinforcement_design.combination_folders(tmp_path, "a")) == ["MRSM_ULS_E_X", "ULS_GRAVITY"]
+
+
 def test_a_design_of_another_model_is_refused(tmp_path):
     path = tmp_path / reinforcement_design.DESIGN
     path.write_text('{"model_sha256": "a", "summary": {}}')

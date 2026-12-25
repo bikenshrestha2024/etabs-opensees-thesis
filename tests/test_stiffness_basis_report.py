@@ -161,9 +161,42 @@ def test_the_members_are_read_from_the_model_with_their_code_factors(case):
     assert rows["Steel brace"]["factors"] == (1., 1.) and rows["Steel brace"]["size"] == (.4, .4, .016)
     shells = {r["kind"]: r for r in case["shells"]}
     assert shells["Shear wall"]["factors"] == TABLE["wall_cracked"] and shells["Shear wall"]["count"] == 4
-    assert shells["Coupling beam (wall panel above a door)"]["factors"] == TABLE["beam"]
+    assert not any("Coupling" in kind for kind in shells), "the coupling beams are beam elements, not wall panels"
+    beam, = case["coupling_beams"]                       # the made-up panel is 6 m long, 3.8 m deep and 0.6 m thick
+    assert (beam["width"], beam["depth"], beam["span"], beam["count"]) == (.6, pytest.approx(3.8), pytest.approx(6.), 1)
+    assert beam["bending"] == pytest.approx(.07 * 6 / 3.8) and beam["shear"] == .4
     assert shells["Slab"]["factors"] == (.25, .35) and shells["Slab"]["in_plane"] == (1., 1.)
     assert case["torsion_beams"] == 1
+
+
+def test_beam_stiffness_of_the_report_is_the_one_opensees_gives():
+    """2.0 m x 1.5 m x 0.6 m: end shear for 1 m relative movement of two fixed ends."""
+    ops = pytest.importorskip("openseespy.opensees")
+    from components.sections.coupling_beam_hinge import stiffness_factors
+
+    bending, shear = stiffness_factors(2. / 1.5)
+    ops.wipe()
+    ops.model("basic", "-ndm", 3, "-ndf", 6)
+    ops.node(1, 0., 0., 0.)
+    ops.node(2, 2., 0., 0.)
+    ops.fix(1, *[1] * 6)
+    ops.fix(2, 1, 1, 0, 1, 1, 1)
+    ops.geomTransf("Linear", 1, 0., 0., 1.)
+    area, inertia = .6 * 1.5, .6 * 1.5 ** 3 / 12
+    ops.element("ElasticTimoshenkoBeam", 1, 1, 2, E, E / 2.4, area, 1e-3 * area, bending * inertia, 1.5 * .6 ** 3 / 12, 5 / 6 * area, shear * 2.4 * area, 1)
+    ops.timeSeries("Linear", 1)
+    ops.pattern("Plain", 1, 1)
+    ops.load(2, 0., 0., 1., 0., 0., 0.)
+    ops.system("BandGeneral")
+    ops.numberer("Plain")
+    ops.constraints("Plain")
+    ops.integrator("LoadControl", 1.)
+    ops.algorithm("Linear")
+    ops.analysis("Static")
+    assert ops.analyze(1) == 0
+    measured = 1 / ops.nodeDisp(2, 3)
+    ops.wipe()
+    assert report.coupling_beam_stiffness(E, .6, 1.5, 2.) == pytest.approx(measured, rel=1e-9)
 
 
 def test_the_load_shape_is_found_again_from_the_storey_shear(tmp_path):

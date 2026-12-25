@@ -972,6 +972,11 @@ def open_run_all(parent, case, *, linear=False, single=False):
                      else "Compare header shear with original M0–M6…")
             ttk.Button(tools, text=label,
                        command=lambda: report(True, True, reports=bool(trial.get("resize")))).pack(anchor="w", padx=10)
+            from components.model.lintel_beam_hinge import coupling_beam_basis
+            ttk.Label(tools, wraplength=950, text=(
+                "Coupling beams are beam elements in every analysis (PEER 2017/06 Table 4-3, ASCE/SEI 41-23 §7.5.1)."
+                if coupling_beam_basis(dict(core_trial=trial), "elastic") else
+                "Coupling beams are wall shells in the linear analysis. Use this for a comparison only.")).pack(anchor="w", padx=10)
         def history_case():
             from components.ui.opensees_studio_case import load_case
             path = filedialog.askdirectory(parent=win, title="Choose a separately prepared history export")

@@ -609,7 +609,8 @@ def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=Fa
                            esm_member_segments=len(targets), wall_sections=0 if walls is None else len(walls.cuts),
                            signed_initial_pdelta="Separate engineering check", design_acceptance="NOT_VERIFIED",
                            vertical_applicability="Review NBC §4.3 and provide a matching vertical response",
-                           stiffness_basis=assembled["stiffness_basis"])
+                           stiffness_basis=assembled["stiffness_basis"],
+                           coupling_beam_basis=assembled.get("lintel_basis") or "SHELL")
             if source_file_fingerprints(case.root) != fingerprint or sha256_file(ledger) != story_sha:
                 raise ValueError("The selected export changed while computing ESM.")
             if not mrsm_only and collect is None:

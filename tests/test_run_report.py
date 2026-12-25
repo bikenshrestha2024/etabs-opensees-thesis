@@ -6,7 +6,7 @@ import shutil
 import numpy as np
 import pytest
 
-from components.nonlinear_time_history import full_recorders, material_states, member_histories, report_tables, result_book, run_report
+from components.nonlinear_time_history import aci_wall_shear, full_recorders, material_states, member_histories, report_tables, result_book, run_report
 
 TIME = np.arange(6) * 0.02
 WAVE = np.array([0., 1., -1., .5, -.5, 0.])
@@ -150,6 +150,21 @@ def test_pier_opening_brace_and_damper_tables(tables):
     assert (brace["storey"], brace["tension_kN"], brace["compression_kN"]) == (2, 700, 1000) and brace["state"] == "At the buckling load"
     damper = tables["Dampers"].rows[0]
     assert (damper["force_kN"], damper["stroke_mm"], damper["velocity_m_s"], damper["law_kN"]) == (200, 10, 2, 200)
+
+
+def test_a_run_saved_before_the_aci_rule_gets_its_rows_from_the_design(run_folder):
+    """Trials that were started earlier have pier checks, storey forces and their design, but no table of the ACI rule."""
+    data = run_folder / "NONLINEAR_RC" / "XY"
+    (data / "Wall_Shear_ACI_Checks.csv").unlink()
+    assert result_book.load_run(run_folder)["aci_checks"] == []                     # no design, no steel ratio
+    (run_folder / "Reinforcement_Design.json").write_text(json.dumps(dict(steel_fy_MPa=500., walls=[dict(pier="X0_Z0-3_X0-2", horizontal_ratio=.0105)])))
+    run = result_book.load_run(run_folder)
+    shear = max(abs(run["forces"]["S1_walls_VX_kN"]))
+    storey, pier = run["aci_checks"]
+    fck = (4. / .62) ** 2
+    assert storey["use"] == pytest.approx(shear / 3e3 / aci_wall_shear.limit(fck, 500., .0105).allowed)
+    assert pier["use"] == pytest.approx(310. / 1200. / aci_wall_shear.limit(fck, 500., .0105, single=True).allowed)
+    assert "Wall shear ACI" in {t.name for t in report_tables.build(run)}
 
 
 def test_wall_end_strains_can_be_read_before_the_report_adds_the_material_states(run_folder):

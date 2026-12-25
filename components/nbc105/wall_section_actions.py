@@ -1,4 +1,4 @@
-"""Section forces of wall piers and coupling beams from the shell nodal forces.
+"""Section forces of wall piers and coupling beams from the nodal forces of shells and beam elements.
 
 [REF docs/source/components/nbc105/wall_section_actions.py.md]
 Every value is a linear sum of element nodal forces at one instant or one mode, so it can be
@@ -26,8 +26,23 @@ def _terms(axis, sign, arm, vertical_cut):
             (4, 3 + out, -sign * turn), (5, 5, sign)]
 
 
+def coupling_beam_elements(ops, tags):
+    """The beam elements of one coupling beam from its left to its right face. Empty when shells model it.
+
+    A beam-modelled coupling beam also owns a midspan spring and links to the slab and the piers. They are not in the list.
+    [REF docs/source/components/nbc105/wall_section_actions.py.md]
+    """
+    from components.model.lintel_beam_hinge import ELEMENT_TAG_BASE, RIGID_LINK_TAG_BASE
+
+    own = [tag for tag in tags if ELEMENT_TAG_BASE < tag < RIGID_LINK_TAG_BASE]
+    ends = {tag: [np.asarray(ops.nodeCoord(int(n))) for n in ops.eleNodes(tag)] for tag in own}
+    return sorted((tag for tag in own if np.linalg.norm(ends[tag][1] - ends[tag][0]) > TOL), key=lambda tag: tuple(sum(ends[tag])))
+
+
 def wall_elements(ops, payload, element_map):
     """Solver tags of each source wall shell. A shell split by the wall-edge plan keeps both of its parts.
+
+    A coupling beam made of beam elements has no shells in the model, so it is left out.
 
     [REF docs/source/components/nbc105/wall_section_actions.py.md]
     """
@@ -39,6 +54,8 @@ def wall_elements(ops, payload, element_map):
         if payload["shells"][indices[0]]["category"] != "SHEAR WALL":
             continue
         tags = element_map.get("AREA:" + name, [])
+        if coupling_beam_elements(ops, tags):
+            continue
         if len(tags) < len(indices):
             raise ValueError(f"Wall {name} is not modelled with shell elements.")
         found.update((index, [tag]) for index, tag in zip(indices, tags))
@@ -68,7 +85,7 @@ class WallSections:
         ends_of = {tag: [int(n) for n in ops.eleNodes(tag)] for parts in tags.values() for tag in parts}
         place = {n: np.asarray(ops.nodeCoord(n)) for nodes in ends_of.values() for n in nodes}
         xyz = {n: np.asarray(v, dtype=float) for n, v in payload["nodes"].items()}
-        self.cuts, entries, used = [], [], {}
+        self.cuts, entries, used, beams = [], [], {}, {}
 
         def add(indices, axis, centre, faces, cut, vertical):
             row = len(self.cuts)
@@ -105,15 +122,31 @@ class WallSections:
             indices = opening["header_shell_indices"]
             points = np.array([xyz[str(n)] for i in indices for n in shells[i]["nodes"]])
             (left, right), (low, high) = ((points[:, k].min(), points[:, k].max()) for k in (axis, 2))
-            add(indices, axis, (low + high) / 2, ((left, 1.), (right, -1.)), dict(
+            cut = dict(
                 member=opening["id"], kind="COUPLING_BEAM", axis=axis, plane_m=float(points[0, 1 - axis]),
                 ends_m=(float(left), float(right)), z_low_m=float(low), z_high_m=float(high),
                 length_m=float(right - left), thickness_m=shells[indices[0]]["properties"]["thickness"],
-                material=shells[indices[0]]["properties"]["material"]), True)
-        self.tags = list(used)
+                material=shells[indices[0]]["properties"]["material"])
+            parts = coupling_beam_elements(ops, element_map.get("AREA:" + str(shells[indices[0]]["object"]), []))
+            if not parts:
+                add(indices, axis, (low + high) / 2, ((left, 1.), (right, -1.)), cut, True)
+                continue
+            for tag, end, level in ((parts[0], 0, left), (parts[-1], 1, right)):
+                node = np.asarray(ops.nodeCoord(int(ops.eleNodes(tag)[end])))
+                if max(abs(node[axis] - level), abs(node[2] - (low + high) / 2)) > TOL:
+                    raise ValueError(f"The beam elements of {cut['member']} do not end at the middle of its faces.")
+            beams[len(self.cuts)] = axis, parts[0], parts[-1]
+            self.cuts.append(cut)
+        self.tags, self.beams = list(used), [tag for _, *ends in beams.values() for tag in ends]
         self.links = self._corner_links(ops, entries, 24 * len(self.tags))
+        width = 24 * len(self.tags) + 30 * len(self.links)
+        # The end nodes lie on the axis of the beam, so its forces act without an arm.
+        for number, (row, (axis, *_)) in enumerate(beams.items()):
+            for half, sign in enumerate((1., -1.)):
+                column = width + 12 * (2 * number + half) + 6 * half
+                entries.extend((12 * row + 6 * half + c, column + dof, factor) for c, dof, factor in _terms(axis, sign, 0., True) if factor)
         r, c, v = zip(*entries)
-        self.map = csr_matrix((v, (r, c)), shape=(12 * len(self.cuts), 24 * len(self.tags) + 30 * len(self.links)))
+        self.map = csr_matrix((v, (r, c)), shape=(12 * len(self.cuts), width + 12 * len(self.beams)))
 
     def _corner_links(self, ops, entries, offset):
         """Add the wall-corner connectors to the pier cuts that they cross.
@@ -122,7 +155,10 @@ class WallSections:
         Its horizontal force belongs to the wall in that plane. Its vertical force follows the edge of the
         crossing wall, whose own shells span the full storey.
         """
-        links = [tag for tag in ops.getEleTags() if len(ops.eleNodes(tag)) == 5]
+        from components.model.lintel_beam_hinge import RIGID_LINK_TAG_BASE, RIGID_LINK_TAG_END
+
+        # The five-node ties of the coupling beams join a beam end to one pier edge. The pier shells already hold that force.
+        links = [tag for tag in ops.getEleTags() if len(ops.eleNodes(tag)) == 5 and not RIGID_LINK_TAG_BASE <= tag < RIGID_LINK_TAG_END]
         for number, tag in enumerate(links):
             nodes = [int(n) for n in ops.eleNodes(tag)]
             place = np.array([ops.nodeCoord(n) for n in nodes])
@@ -150,13 +186,14 @@ class WallSections:
 
     def sample(self, ops):
         """One row per cut: six actions at the first face, then six at the second, in kN and m."""
-        forces = np.asarray([ops.eleResponse(tag, "forces") for tag in self.tags], dtype=float)
-        if forces.shape != (len(self.tags), 24) or not np.isfinite(forces).all():
-            raise ValueError("OpenSees did not return finite nodal forces for every wall shell.")
-        links = np.asarray([ops.eleResponse(tag, "force") for tag in self.links], dtype=float)
-        if self.links and (links.shape != (len(self.links), 30) or not np.isfinite(links).all()):
-            raise ValueError("A corner connector did not return 30 finite force terms.")
-        return (self.map @ np.concatenate([forces.ravel(), links.ravel()])).reshape(len(self.cuts), 12)
+        found = []
+        for tags, response, size, name in ((self.tags, "forces", 24, "wall shell"), (self.links, "force", 30, "corner connector"),
+                                           (self.beams, "forces", 12, "coupling beam element")):
+            values = np.asarray([ops.eleResponse(tag, response) for tag in tags], dtype=float)
+            if tags and (values.shape != (len(tags), size) or not np.isfinite(values).all()):
+                raise ValueError(f"OpenSees did not return {size} finite nodal forces for every {name}.")
+            found.append(values.ravel())
+        return (self.map @ np.concatenate(found)).reshape(len(self.cuts), 12)
 
     def rows(self, combination, actions, envelopes=None):
         """Table rows of one combination. [REF docs/source/components/nbc105/wall_section_actions.py.md]"""

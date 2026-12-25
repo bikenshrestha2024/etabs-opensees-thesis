@@ -234,6 +234,7 @@ def load_run(folder):
     saved = (data / member_histories.INDEX).is_file() and (data / member_histories.DATA).is_file()
     run["members"] = member_histories.SavedHistories(data) if saved else None
     run["index"] = json.loads((data / recorders.INDEX).read_text(encoding="utf-8")) if (data / recorders.INDEX).is_file() else None
+    run["aci_checks"] = run["aci_checks"] or aci_wall_shear.older_rows(folder / "Reinforcement_Design.json", run)
     return run
 
 

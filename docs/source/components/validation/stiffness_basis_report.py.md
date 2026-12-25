@@ -34,3 +34,7 @@ Blue figures are inputs from the model. Black figures are formulas, and their ca
 ## Limits
 
 Research output, not a design approval. The report covers stiffness. The weak storey check of §5.4.1.1 needs the lateral strength of each storey. Results and review: [stiffness review note](../../../../REVIEW_MAIN/09_ENGINEERING_QA/06_STIFFNESS/README.md). Tests: [test guide](../../tests/test_stiffness_basis_report.py.md).
+
+## Coupling beams
+
+The sheet `Coupling beams` shows size, span, factors and stiffness of the beam elements above the doors. `coupling_beam_stiffness` gives the end shear for 1 m relative movement of two fixed ends, with bending and shear. A test compares it with one OpenSees beam. A model that still has wall panels above the doors keeps the earlier row of Table 3-1.

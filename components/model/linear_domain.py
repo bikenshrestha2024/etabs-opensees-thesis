@@ -22,8 +22,14 @@ def _require(ok, message):
         raise ValueError(message)
 
 
-def read_domain(ops, model, plan, hosts, supports):
+COUPLING_BEAM_FAMILY = {"LINTEL_BEAM": "COUPLING BEAM", "LINTEL_SHEAR_HINGE": "COUPLING BEAM SPRING",
+                        "LINTEL_RIGID_LINK": "COUPLING BEAM LINK", "LINTEL_JAMB_SHEAR_TIE": "COUPLING BEAM TIE"}
+
+
+def read_domain(ops, model, plan, hosts, supports, beams=None):
     """Compare the source plus the replay plan with the actual OpenSees domain.
+
+    ``beams`` holds the coupling beam elements that replace the shells above the doors.
 
     [REF https://openseespydoc.readthedocs.io/en/latest/src/outputcmds.html]
     [REF docs/source/components/model/linear_domain.py.md]
@@ -39,6 +45,9 @@ def read_domain(ops, model, plan, hosts, supports):
     _require(len(expected | masters | extra) == len(expected) + len(masters) + len(extra), "Duplicate node")
     expected.update(masters)
     expected.update(extra)
+    beam_nodes = beams["nodes"] if beams else {}
+    _require(not expected.keys() & beam_nodes.keys(), "Duplicate node")
+    expected.update(beam_nodes)
     tags = sorted(ops.getNodeTags())
     _require(set(tags) == expected.keys(), "OpenSees node inventory changed")
     _require(set(ops.getFixedNodes()) == fixed.keys(), "Unexpected support or master fixity")
@@ -54,7 +63,7 @@ def read_domain(ops, model, plan, hosts, supports):
             _require(list(ops.getRetainedNodes(tag)) == [slaves[tag]], f"Wrong diaphragm master at {tag}")
             _require(sorted(ops.getConstrainedDOFs(tag)) == [1, 2, 6], f"Check diaphragm DOFs at {tag}")
         role = ("master" if tag in masters else "support" if tag in fixed else
-                "wall return" if tag in extra else "diaphragm" if tag in slaves else "structural")
+                "wall return" if tag in extra else "coupling beam" if tag in beam_nodes else "diaphragm" if tag in slaves else "structural")
         nodes.append(dict(node=tag, x_m=xyz[0], y_m=xyz[1], z_m=xyz[2], role=role,
                           source_master=slaves.get(tag, ""), fixed=" ".join(map(str, fixed.get(tag, [])))))
 
@@ -62,8 +71,13 @@ def read_domain(ops, model, plan, hosts, supports):
     for i, frame in enumerate(model["frames"], FRAME_SOLVER_TAG_BASE):
         if str(frame["object"]) not in hosts:
             inventory[i] = (frame["category"], frame["object"], frame["nodes"])
-    for i, shell in enumerate(model["shells"], FRAME_SOLVER_TAG_BASE + len(model["frames"])):
+    i = FRAME_SOLVER_TAG_BASE + len(model["frames"])
+    for shell in model["shells"]:
+        if beams and str(shell["object"]) in beams["plan"]:
+            i += beams["keeps_shell_tags"]
+            continue
         inventory[i] = (shell["category"], shell["object"], shell["nodes"])
+        i += 1
     for split in plan.get("splits", []):
         group, source, parent = inventory.pop(split["parent"])
         _require(parent == split["parent_nodes"], "Incorrect shell parent")
@@ -73,6 +87,9 @@ def read_domain(ops, model, plan, hosts, supports):
     for link in plan.get("connectors", []):
         _require(link["tag"] not in inventory, "Duplicate wall connector")
         inventory[link["tag"]] = (link["kind"], "", link["nodes"])
+    for part in beams["elements"] if beams else ():
+        _require(part["tag"] not in inventory, "Duplicate coupling beam element")
+        inventory[part["tag"]] = (COUPLING_BEAM_FAMILY[part["category"]], part["object"], part["nodes"])
     actual = sorted(ops.getEleTags())
     _require(set(actual) == inventory.keys(), "OpenSees element inventory changed")
     rows, adjacent = [], {n: set() for n in expected}
@@ -81,10 +98,12 @@ def read_domain(ops, model, plan, hosts, supports):
         conn, kind = list(ops.eleNodes(tag)), ops.eleType(tag)
         _require(conn == original and len(set(conn)) == len(conn) and set(conn) <= expected.keys(),
                  f"OpenSees connectivity differs at {tag}")
-        if group in ("wall-slab", "wall-corner"):
+        if group in ("wall-slab", "wall-corner", "COUPLING BEAM TIE"):
             _require(kind == "ASDEmbeddedNodeElement", f"Unexpected connector type at {tag}")
         elif len(conn) == 4:
             _require(kind == "ShellMITC4", f"Unexpected shell type at {tag}")
+        elif group == "COUPLING BEAM SPRING":
+            _require(kind == "ZeroLength", f"Unexpected spring type at {tag}")
         else:
             _require(len(conn) == 2 and kind in ("ElasticBeam3d", "ElasticTimoshenkoBeam3d", "ForceBeamColumn3d"),
                      f"Unexpected frame type at {tag}")
@@ -144,7 +163,8 @@ const [points,members]=PAYLOAD;
 const get=id=>document.getElementById(id), level=get('level'), family=get('family'), view=get('view');
 const out=document.querySelector('output'), canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d');
 const colors={'BEAM':'#416580','COLUMN':'#142c55','BRACE':'#af3d15','FLOOR':'#7793a6',
-              'SHEAR WALL':'#047362','wall-corner':'#8448aa','wall-slab':'#ae6102'};
+              'SHEAR WALL':'#047362','wall-corner':'#8448aa','wall-slab':'#ae6102','COUPLING BEAM':'#c2187a',
+              'COUPLING BEAM LINK':'#d58ab3','COUPLING BEAM TIE':'#d58ab3','COUPLING BEAM SPRING':'#c2187a'};
 const heights=[...new Set(Object.values(points).filter(p=>p[3]==='master').map(p=>p[2]))].sort((a,b)=>a-b);
 heights.forEach((z,i)=>level.add(new Option((i+1)+' · '+z.toFixed(2)+' m',i+1)));
 for(const key of new Set(members.map(e=>e[1]))){
@@ -368,14 +388,14 @@ def _portable_model(ops, case, settings, hosts, snapshots, models, out):
     _require(set(headers) == set(register), "Coupling beam source objects differ")
     for e in elements:
         source = str(e["source"])
-        if e["family"] == "SHEAR WALL" and source in headers:
+        if e["family"] in ("SHEAR WALL", "COUPLING BEAM") and source in headers:
             headers[source].append(e["element"])
-    _require(all(headers.values()), "Missing coupling beam shells")
+    _require(all(headers.values()), "Missing coupling beam elements")
     info = dict(layout=case.root.name, model_sha256=case.model_sha256, config_sha256=case.config_sha256,
                 load_audit_sha256=selected["loads"], opensees=ops.version(),
                 supports=sorted(PROJECT_PRIMARY_32), brace_pins=braces, dampers=devices,
-                coupling_shells={k: dict(story=register[k]["story"], bay=register[k]["bay"], elements=v)
-                                 for k, v in headers.items()},
+                coupling_beams={k: dict(story=register[k]["story"], bay=register[k]["bay"], elements=v)
+                                for k, v in headers.items()},
                 patterns=dict(enumerate(case.payload["unfactored_patterns"], 700001)))
     _require(list(case.payload["gravity"]) == list(info["patterns"].values()), "Load pattern order differs")
     links = Script(ops).start()
@@ -437,6 +457,8 @@ def inspect_layout(folder, out, *, scripts=False):
     plan = settings.get("elastic_wall_edge_plan")
     if plan:
         plan = plan_for_model(plan, case.payload, layout)
+    from components.model.lintel_beam_hinge import coupling_beam_parts
+    beams = coupling_beam_parts(case.payload, settings)
     profiles = (("GRAVITY_1.0D_1.0L", "ULS"), ("SEISMIC_SOURCE", "ULS"), ("SEISMIC_SOURCE", "SLS"))
     variables = dict(OPENSEES_SUPPORT_CASE="PHYSICAL_32", OPENSEES_SEISMIC_MASS_POLICY="SOURCE_DISTRIBUTED",
                      OPENSEES_GRAVITY_GUI_MODE="", OPENSEES_GRAVITY_PROFILE="")
@@ -463,7 +485,7 @@ def inspect_layout(folder, out, *, scripts=False):
                     key = state.lower() if profile == "SEISMIC_SOURCE" else "gravity"
                     models[key] = recorder.lines
                 require_runtime_support_case("PHYSICAL_32", built)
-                current = read_domain(ops, case.payload, plan or {}, hosts, PROJECT_PRIMARY_32)
+                current = read_domain(ops, case.payload, plan or {}, hosts, PROJECT_PRIMARY_32, beams)
                 _require(snapshots is None or snapshots == current, f"Mesh differs for {profile} {state}")
                 snapshots = current
             if scripts:

@@ -10,6 +10,7 @@ PSI is one pound per square inch in MPa. Steel ratios have no unit, so the steel
 from __future__ import annotations
 
 import csv
+import json
 import math
 from pathlib import Path
 import re
@@ -98,7 +99,6 @@ def rows(planes, piers, shears, ratios, fy):
 
 def run_rows(folder, piers, planes, fy, storey_base_z_m):
     """The rows of one run from its pier and wall checks and its saved storey forces. [REF docs/source/components/nonlinear_time_history/aci_wall_shear.py.md]"""
-    storey = lambda z: max((k for k, base in enumerate(storey_base_z_m, 1) if base <= z + 1e-3), default=1)
     path, history = Path(folder) / STOREY_FORCES, {}
     if path.is_file():
         with path.open(encoding="utf-8-sig", newline="") as stream:
@@ -106,9 +106,28 @@ def run_rows(folder, piers, planes, fy, storey_base_z_m):
                 if None not in line.values() and None not in line:                # a line that is still being written is left out
                     for name, value in line.items():
                         history.setdefault(name, []).append(float(value or 0.))
-    return rows([dict(plane=p["plane"], storey=storey(p["z_min_m"]), area=p["net_area_m2"], limit=p["stress_limit_MPa"]) for p in planes],
-                [dict(p, storey=storey(p["z_min_m"]), limit=p["stress_limit_MPa"]) for p in piers],
-                storey_shears(history), {p["pier"]: p["horizontal_ratio"] for p in piers}, fy)
+    return _of_checks(piers, planes, storey_shears(history), {p["pier"]: p["horizontal_ratio"] for p in piers}, fy, storey_base_z_m)
+
+
+def _of_checks(piers, planes, shears, ratios, fy, storey_base_z_m):
+    """Rows from the pier and wall checks as numbers or as the text of their saved tables."""
+    storey = lambda row: max((k for k, base in enumerate(storey_base_z_m, 1) if base <= float(row["z_min_m"]) + 1e-3), default=1)
+    size = lambda row, name: float(row[name]) if row[name] not in (None, "") else None
+    return rows([dict(plane=p["plane"], storey=storey(p), area=size(p, "net_area_m2"), limit=size(p, "stress_limit_MPa")) for p in planes],
+                [dict(pier=p["pier"], storey=storey(p), limit=size(p, "stress_limit_MPa"), **{k: size(p, k) for k in ("shear_kN", "length_mm", "thickness_mm")}) for p in piers],
+                shears, ratios, fy)
+
+
+def older_rows(design_file, run):
+    """Rows of a run that was saved before this rule, from its checks, storey forces and design bars. Empty without a design.
+
+    [REF docs/source/components/nonlinear_time_history/aci_wall_shear.py.md]
+    """
+    if not Path(design_file).is_file() or not run["index"]:
+        return []
+    design = json.loads(Path(design_file).read_text(encoding="utf-8"))
+    ratios = {w["pier"]: w["horizontal_ratio"] or 0. for w in design.get("walls") or ()}
+    return _of_checks(run["pier_checks"], run["plane_checks"], storey_shears(run["forces"]), ratios, design["steel_fy_MPa"], run["index"]["storey_base_z_m"])
 
 
 def highest(found):

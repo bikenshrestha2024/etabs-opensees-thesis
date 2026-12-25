@@ -72,6 +72,22 @@ def lintel_beam_hinge_basis():
     return raw
 
 
+def coupling_beam_basis(cfg, mode):
+    """Stiffness basis of the beam elements that model the coupling beams in this build, or '' for wall shells.
+
+    The models of the size study use beam elements in gravity, ESM, MRSM and elastic time histories, as in the nonlinear
+    runs. OPENSEES_LINTEL_BEAM_HINGE=OFF builds the earlier shells for a comparison.
+    [REF L046 PEER TBI Guidelines v2.03 Table 4-3, printed p. 4-24]
+    [REF ASCE/SEI 41-23 §7.5.1, printed p. 130, a beam element with bending and shear deformation]
+    [REF NBC105-2025 §3.4, printed p. 18, effective stiffness from a rational analysis]
+    """
+    basis, trial = lintel_beam_hinge_basis(), cfg.get("core_trial") or {}
+    asked = os.environ.get("OPENSEES_LINTEL_BEAM_HINGE", "").strip()
+    if mode == "elastic" and not asked and trial.get("beam_shell_objects") and not trial.get("guided_header"):
+        return "TBI"
+    return basis
+
+
 def hinge_stiffness_factor():
     """Stiffness of the shear hinge before yield, as a multiple of the beam's own shear stiffness (numerical choice).
 
@@ -722,6 +738,56 @@ def build_lintel_beam_hinges(ops, data, plan, reserved_nodes=(), connection=JAMB
                                     section=section, lintel_beam_hinge=True)
         element_map[oid] = tags
     return element_map, labels
+
+
+class _Drawing:
+    """Takes the place of OpenSees and keeps the nodes and elements of the coupling beams. Nothing is solved.
+
+    [REF docs/source/components/model/lintel_beam_hinge.py.md]
+    """
+
+    def __init__(self, tags):
+        self.tags, self.nodes, self.elements = [int(t) for t in tags], {}, {}
+
+    def getNodeTags(self):
+        return [*self.tags, *self.nodes]
+
+    def getEleTags(self):
+        return []
+
+    getConstrainedNodes = getEleTags
+
+    def eleNodes(self, tag):
+        return self.elements[tag]
+
+    def node(self, tag, *xyz):
+        self.nodes[tag] = [float(v) for v in xyz]
+
+    def element(self, kind, tag, *rest):
+        count = 5 if kind == "ASDEmbeddedNodeElement" else 2
+        self.elements[tag] = [int(n) for n in rest[:count]]
+
+    def uniaxialMaterial(self, *_):
+        return None
+
+    geomTransf = uniaxialMaterial
+
+
+def coupling_beam_parts(data, cfg, mode="elastic"):
+    """Nodes and elements of the coupling beams of a linear model with their solver tags. None when shells model them.
+
+    The mesh check, the exported scripts and both Studios use it, so they show the elements that are solved.
+    [REF docs/source/components/model/lintel_beam_hinge.py.md]
+    """
+    basis = coupling_beam_basis(cfg, mode)
+    if not basis:
+        return None
+    plan, drawing = lintel_beam_hinge_plan(data, basis, with_demand=False), _Drawing(data["nodes"])
+    reserved = (cfg.get("elastic_wall_edge_plan") or {}).get("new_nodes", ())
+    objects, labels = build_lintel_beam_hinges(drawing, data, plan, reserved_nodes=reserved)
+    return dict(plan=plan, objects=objects, nodes=drawing.nodes, keeps_shell_tags=bool(cfg.get("elastic_wall_edge_plan")),
+                elements=[dict(tag=tag, nodes=drawing.elements[tag], object=labels[tag]["source_object"],
+                               category=labels[tag]["category"]) for tags in objects.values() for tag in tags])
 
 
 def env_value_for_choice(choice):
