@@ -5,7 +5,7 @@
 **Review status:** Source content was inspected for these specific behaviors. The single-lintel deflection test and full-building elastic modal check ran. Full nonlinear verification remains open.
 
 ## Since 25 December 2026: beam elements in every analysis
-`coupling_beam_basis` decides the stiffness rule of a build. The layouts of the size study use the beam elements of PEER Table 4-3 (printed p. 4-24) in gravity, ESM, MRSM and elastic histories too, without any setting. `OPENSEES_LINTEL_BEAM_HINGE=OFF` keeps the earlier shells for a comparison. Other models are unchanged.
+`coupling_beam_basis` decides the stiffness rule of a build. The layouts of the size study use the beam elements of PEER Table 4-3 (printed p. 4-24) in gravity, ESM, MRSM and elastic histories too, without any setting. Every other model gets the same beams when its mesh allows it (`takes_beam_elements`). A mesh with only one panel above a door, such as the first worked example, keeps its shells. `OPENSEES_LINTEL_BEAM_HINGE=OFF` keeps the shells for a comparison, for example with an ETABS model that has shells too. The older nonlinear form now starts with beams and lists shells last.
 
 `linear_coupling_beams` gives this rule for a saved export. The bar design and the elastic histories use it to refuse older results with shells.
 

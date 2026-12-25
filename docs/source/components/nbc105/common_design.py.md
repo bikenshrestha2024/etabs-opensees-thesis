@@ -26,6 +26,7 @@ The raised force beside a brace acts only in the combinations of the layout that
 - Every layout gets its own `REINFORCEMENT_DESIGN/<time>` folder with the same time stamp. `common_bars` in the design file lists the layouts.
 - Forces, uses and governing cases in the design file are the largest of all layouts. The case starts with the layout, for example `M5 MRSM_ULS_…`. The forces in `Member_Design_Table.csv` are those of the layout itself.
 - The use of a member in its own layout comes from the [combination check](combination_checks.py.md).
+- The line *Members not satisfied* counts the common concrete members and the steel braces of every layout. Until 25 December 2026 it left the braces out.
 - `different_bars` compares saved designs. The [check table](case_check.py.md) shows the result as *Sizes and bars of M0 to M6* and marks it `REVIEW` when they differ.
 
 ## Limits

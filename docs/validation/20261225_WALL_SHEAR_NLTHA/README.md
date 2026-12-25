@@ -155,7 +155,16 @@ The most stressed storey is close to 0.2. The upper storeys are hardly cracked a
 
 ## Weaker coupling beams do not lower the wall shear
 
-@@BEAMS@@
+The linear analysis had modelled the coupling beams with wall shells, which gave them too much force and too many bars ([beam elements in every analysis](../20261225_COUPLING_BEAMS_AS_BEAM_ELEMENTS.md)). M1 was run again with the bars that follow from beam elements. Everything else is setup A. The mean shear capacity of the beams falls from 3,943 to 3,228 kN.
+
+| M1, short trial | Kocaeli, before | Kocaeli, new bars | Landers, before | Landers, new bars |
+|---|---:|---:|---:|---:|
+| All X walls together in storey 2, same instant | 44.7 MN | 44.3 MN | 39.5 MN | 38.5 MN |
+| Worst single pier | 8.69 MPa | 8.40 MPa | 6.85 MPa | 6.55 MPa |
+| Coupling beams that yield | 63 of 100 | 84 of 100 | 40 of 100 | 73 of 100 |
+| Largest hinge rotation, strength loss starts at 35 mrad | 2.7 mrad | 3.9 mrad | 1.3 mrad | 2.3 mrad |
+
+Over all storeys the wall shear falls by 2% on average. A third Kocaeli trial had beams with half the first capacity, 1,972 kN on average. 96 of 100 yield, the largest rotation is 5.3 mrad, the wall shear falls by 4% on average and the X walls of storey 2 still carry 45.2 MN. The shear above a storey is set by the earthquake force and the bending strength of the whole wall. The coupling beams only move it between the piers. They are therefore not the cause of the high wall shear, and lighter bars are safe for the beams but do not solve the walls.
 
 ## What would make it pass
 

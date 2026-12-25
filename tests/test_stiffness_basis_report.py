@@ -169,6 +169,20 @@ def test_the_members_are_read_from_the_model_with_their_code_factors(case):
     assert case["torsion_beams"] == 1
 
 
+def test_an_older_model_reports_the_beam_elements_it_is_built_with(monkeypatch):
+    """A model without the settings of the size study gets beam elements from its mesh. The report must say the same."""
+    from components.model.lintel_beam_hinge import lintel_objects
+
+    monkeypatch.delenv("OPENSEES_LINTEL_BEAM_HINGE", raising=False)
+    root = Path(__file__).resolve().parents[1]
+    data = json.loads((root / "Saved_Project_V156/OpenSees_Complete_Model_Data_V118.json").read_text(encoding="utf-8-sig"))
+    cfg = dict(slab_bending_factor=.25)
+    beams, kinds = report._coupling_beams(data, cfg), {r["kind"] for r in report._shells(data, cfg)}
+    assert sum(b["count"] for b in beams) == len(lintel_objects()) == 100 and kinds == {"Slab", "Shear wall"}
+    monkeypatch.setenv("OPENSEES_LINTEL_BEAM_HINGE", "OFF")
+    assert not report._coupling_beams(data, cfg)
+
+
 def test_beam_stiffness_of_the_report_is_the_one_opensees_gives():
     """2.0 m x 1.5 m x 0.6 m: end shear for 1 m relative movement of two fixed ends."""
     ops = pytest.importorskip("openseespy.opensees")

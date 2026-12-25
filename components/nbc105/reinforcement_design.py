@@ -619,6 +619,36 @@ def brace_strengths(area, slender, fy, imperfection):
     return yielding, yielding * min(1., 1 / (phi + math.sqrt(phi ** 2 - lam ** 2)))
 
 
+def brace_free_lengths(payload):
+    """Length of every steel brace between the faces of the beams that hold its ends, {place in the frame list: metres}.
+
+    The part of the centre line inside a beam cannot buckle. Only beams along the plane of the brace count, with half their depth.
+    The gusset plates stay in the length and both ends count as pinned, K = 1.0.
+    [REF NBC105-2025 Annex B §1, printed p. 82, effective length between points of effective restraint;
+    ASCE/SEI 41-17 §9.5.2.3.2, printed p. 125, end to end of the brace with gusset plates]
+    """
+    beams = defaultdict(list)
+    for frame in payload["frames"]:
+        if frame["category"] == "BEAM" and frame.get("physical_depth_m"):
+            for node in (frame["nodes"][0], frame["nodes"][-1]):
+                beams[str(node)].append(frame)
+    line = lambda frame: np.subtract(*(payload["nodes"][str(frame["nodes"][k])] for k in (-1, 0)))
+
+    def in_plane(beam, along):
+        across = line(beam)
+        return abs(across[0] * along[1] - across[1] * along[0]) < 1e-6 * math.hypot(*across[:2]) * math.hypot(*along[:2])
+
+    lengths = {}
+    for index, frame in enumerate(payload["frames"]):
+        if frame["category"] != "BRACE":
+            continue
+        along, inside = line(frame), 0.
+        for node in (frame["nodes"][0], frame["nodes"][-1]):
+            inside += min((beam["physical_depth_m"] for beam in beams[str(node)] if in_plane(beam, along)), default=0.) / 2
+        lengths[index] = frame["length"] * (1 - inside / abs(along[2])) if abs(along[2]) > inside else frame["length"]
+    return lengths
+
+
 def design_braces(payload, actions, place):
     """Axial use of the steel outrigger members, and the force their end connections must carry.
 
@@ -627,7 +657,7 @@ def design_braces(payload, actions, place):
     steel it needs along the beam line is listed apart and is not in the beam bars.
     [REF IS 800:2007 §§6.2, 7.1.2.1, curve a; NBC105-2025 Annex B §3.1(c), Eq. 3.1, printed p. 87; §6.1.4, printed p. 94]
     """
-    out, factor = [], max(getattr(actions, "adjacent", {}).values(), default=1.)
+    out, factor, free = [], max(getattr(actions, "adjacent", {}).values(), default=1.), brace_free_lengths(payload)
     for index, at in place.items():
         frame = payload["frames"][index]
         if frame["category"] != "BRACE":
@@ -635,7 +665,7 @@ def design_braces(payload, actions, place):
         p = frame["properties"]
         area = p["A"] * 1e6
         radius = 1e3 * math.sqrt(min(p["Iy"], p["Iz"]) / p["A"])
-        slender = 1e3 * frame["length"] / radius
+        slender = 1e3 * free[index] / radius
         # Use curve c for the trial catalogue SHS pending confirmation of the manufacturing route. A tube with welded ribs takes curve b.
         alpha = (RIBBED_ALPHA if " ribs " in p["section"] else
                  .49 if p["section"] in ("450*450*16 SHS", "500*500*16 SHS", "500*500*20 SHS") else BRACE_ALPHA)
@@ -648,7 +678,7 @@ def design_braces(payload, actions, place):
         floor = raised * float(np.hypot(*(ends[1] - ends[0])[:2])) / frame["length"]
         out.append(dict(brace=str(frame["object"]), segment=index, z_m=float(payload["nodes"][str(frame["nodes"][0])][2]),
                         section=p["section"], brace_layout=frame.get("brace_layout", "X"),
-                        length_m=frame["length"], tension_kN=pull, compression_kN=push,
+                        length_m=frame["length"], effective_length_m=free[index], tension_kN=pull, compression_kN=push,
                         yield_kN=yielding, buckling_kN=buckling, slenderness=slender, use=ratio, buckling_alpha=alpha,
                         connection_kN=1.1 * 1.25 * BRACE_FY * area / 1e3, floor_pull_kN=floor, floor_steel_mm2=floor * 1e3 / (.87 * FY),
                         reason="" if ratio <= 1 else "BRACE_TOO_SMALL"))

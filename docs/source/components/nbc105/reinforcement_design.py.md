@@ -35,6 +35,16 @@ The public command links here for the selection procedure. Compare any failed ca
 
 A tube with welded ribs carries the area of tube and ribs. Its buckling strength uses column curve b instead of a. IS 800:2007 Table 10, printed p. 44, gives curve a for a hot rolled hollow section and curve b for a welded box section, because welding leaves stresses in the steel. It asks for curve c when the welds are thick, so the ribs need ordinary fillet welds. The table does not show a tube with ribs, so this choice needs the approval of the supervisor. The ribs also raise the yield force, so the force on the connection and the limit of the raised force on beams and columns beside the brace grow with the area.
 
+## Buckling length of the braces
+
+`brace_free_lengths` counts the brace between the faces of the beams that hold its ends. The part of the centre line inside a beam cannot bend, so it cannot buckle. The gusset plates stay in the length and both ends count as pinned, K = 1.0.
+
+- NBC 105:2025 Annex B §1, printed p. 82, defines the effective length between points of effective restraint. It gives no number for the part inside a joint.
+- ASCE/SEI 41-17 §9.5.2.3.2, printed p. 125, doi 10.1061/9780784414859, takes a V or chevron brace with gusset plates from end to end of the brace. For ends welded rigidly it allows 0.7 of the distance between work points.
+- Here each end loses half of the 1,000 mm beam: 4.841 m × 2.8 / 3.8 = 3.567 m. That is 0.74 of the full length, so it stays above the 0.7 rule.
+- A beam across the plane of the brace does not count, because the brace buckles past it.
+- The slenderness check of Annex B §6.1.1 uses the same length. The time-history model keeps the full length between joints, which gives a lower buckling force and is on the safe side for the brace.
+
 ## Members beside braces
 
 Braces must yield or buckle before the beams and columns beside them, NBC 105:2025 Annex B §6.1, printed p. 93. Eqs. 6.2.1–2, printed p. 94, check these members with G ± 1.1 γov θ E, where γov is 1.25 and θ is 2.0, so the factor is 2.75. A brace pushes along its own vertical plane. A beam that lies across that plane takes neither axial force nor bending from it, so `beside_braces` leaves such a beam on the ordinary combinations. Every column at a brace joint and every beam along the plane keeps the raised force.

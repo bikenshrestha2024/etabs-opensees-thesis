@@ -195,6 +195,13 @@ def coupling_beam_stiffness(modulus, width, depth, span):
     return 1 / (span ** 3 / (12 * modulus * bending * width * depth ** 3 / 12) + span / (shear * modulus * width * depth))
 
 
+def _headers(cfg):
+    """Names of the wall objects above the doors: those of the size study, or the registered ones for an older model."""
+    from components.model.lintel_beam_hinge import lintel_objects
+
+    return {str(v) for v in (cfg.get("core_trial") or {}).get("beam_shell_objects") or lintel_objects()}
+
+
 def _coupling_beams(data, cfg):
     """Coupling beams that the elastic model builds with beam elements, one row per size. Empty when shells model them.
 
@@ -203,10 +210,10 @@ def _coupling_beams(data, cfg):
     from components.model.lintel_beam_hinge import coupling_beam_basis
     from components.sections.coupling_beam_hinge import stiffness_factors
 
-    basis = coupling_beam_basis(cfg, "elastic")
+    basis = coupling_beam_basis(cfg, "elastic", data)
     if not basis:
         return []
-    names, places, found = {str(v) for v in cfg["core_trial"]["beam_shell_objects"]}, {}, {}
+    names, places, found = _headers(cfg), {}, {}
     for e in data["shells"]:
         if str(e["object"]) in names:
             points, _ = places.setdefault(str(e["object"]), ([], e["properties"]))
@@ -227,11 +234,12 @@ def _shells(data, cfg):
     basis = cfg.get("wall_flexural_stiffness_basis", "GROSS")
     walls = tuple(wall_stiffness_factor(basis, s) for s in STATES)
     slab = cfg["slab_bending_factor"], cfg.get("slab_bending_factor_sls", .35)
-    headers, found = {str(v) for v in (cfg.get("core_trial") or {}).get("beam_shell_objects", ())}, {}
+    beams, found = coupling_beam_basis(cfg, "elastic", data), {}
+    headers = _headers(cfg) if beams or (cfg.get("core_trial") or {}).get("beam_shell_objects") else ()
     for e in data["shells"]:
         p, floor = e["properties"], e["category"] == "FLOOR"
         header = not floor and str(e["object"]) in headers
-        if header and coupling_beam_basis(cfg, "elastic"):
+        if header and beams:
             continue
         kind = "Slab" if floor else "Coupling beam (wall panel above a door)" if header else "Shear wall"
         factors = slab if floor else TABLE["beam"] if header else walls

@@ -58,7 +58,7 @@ def test_parts_are_the_elements_that_the_solver_gets(wall):
     assert {n: list(ops.nodeCoord(n)) for n in parts["nodes"]} == {n: pytest.approx(xyz) for n, xyz in parts["nodes"].items()}
     beams = [e for e in parts["elements"] if e["category"] == "LINTEL_BEAM"]
     assert len(beams) == 2 and all(parts["nodes"][n][2] == pytest.approx(3.05) for e in beams for n in e["nodes"])
-    assert LB.coupling_beam_parts(wall, {}) is None, "a model outside the size study keeps its shells"
+    assert LB.coupling_beam_parts(wall, {})["objects"] == parts["objects"], "a model outside the size study gets the same beams"
     ops.wipe()
 
 
@@ -115,3 +115,34 @@ def test_workflow_audit_expects_the_mesh_with_the_beam_elements(wall, tmp_path, 
     old = mesh_counts(case, 20)
     assert old == dict(nodes=11272, elements=15570, frames=3770, shells=10600, connectors=1200)
     assert {k: new[k] - old[k] for k in old} == dict(nodes=4, elements=9, frames=9, shells=-2, connectors=2), "one beam above one door"
+
+
+def test_every_model_that_can_take_beams_gets_them(wall, tmp_path, monkeypatch):
+    """The project owner asked for beam elements in all models. Only a request or a mesh with one panel per door keeps shells."""
+    assert LB.coupling_beam_basis({}, "elastic", wall) == "TBI"
+    assert LB.coupling_beam_basis(dict(core_trial=dict(guided_header=True)), "elastic", wall) == "", "a comparison of shells stays one"
+    assert LB.coupling_beam_basis({}, "elastic", dict(wall, shells=[s for s in wall["shells"] if s["object"] != "H"])) == "", "no doors"
+    one_panel = [s for s in wall["shells"] if s["object"] != "H"] + [next(s for s in wall["shells"] if s["object"] == "H")]
+    assert LB.coupling_beam_basis({}, "elastic", dict(wall, shells=one_panel)) == ""
+    (tmp_path / "OpenSees_Complete_Model_Config_V118.json").write_text("{}", encoding="utf-8")
+    (tmp_path / LB.DATA_FILENAME).write_text(json.dumps(wall), encoding="utf-8")
+    assert LB.linear_coupling_beams(tmp_path) == "TBI"
+    monkeypatch.setenv("OPENSEES_LINTEL_BEAM_HINGE", "OFF")
+    assert LB.coupling_beam_basis({}, "elastic", wall) == "" and LB.linear_coupling_beams(tmp_path) == "SHELL"
+
+
+def test_a_request_for_shells_is_not_taken_as_no_request(monkeypatch):
+    """The coupled wall check and the older form can still ask for shells to compare with ETABS."""
+    import os
+
+    from components.model.lintel_demand_opensees import _converted_model
+    from components.nonlinear_time_history import runner_and_gui as form
+
+    first, *others = form.LINTEL_MODEL_CHOICES
+    shells = next(c for c in others if "shell panels" in c.lower())
+    assert LB.env_value_for_choice(first) == "TBI" and LB.env_value_for_choice(shells) == "OFF" and LB.env_value_for_choice(None) == ""
+    assert "Nothing is converted" in LB.preview_text(shells)
+    monkeypatch.delenv("OPENSEES_LINTEL_BEAM_HINGE", raising=False)
+    with _converted_model("SHELL"):
+        assert os.environ["OPENSEES_LINTEL_BEAM_HINGE"] == "OFF"
+    assert "OPENSEES_LINTEL_BEAM_HINGE" not in os.environ

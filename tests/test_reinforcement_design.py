@@ -871,3 +871,30 @@ def test_a_third_bar_at_each_corner_closes_the_gap_below_the_steel_limit():
             2 * rc.moment_capacity(rc.column_curve(size, plain, 56., 45., 500.), np.array([.98 * pull[0]]))[0]
     assert rc.bar_text(dict(bars=76, bar_mm=32., bundle=2, corner_bars=1)) == "76 T32 in pairs, 3 at each corner"
     assert rc.bar_text(dict(bars=72, bar_mm=32., bundle=2)) == "72 T32 in pairs" and rc.bar_text(dict(bars=28, bar_mm=25.)) == "28 T25"
+
+
+def test_a_brace_buckles_between_the_faces_of_the_beams():
+    """NBC 105:2025 Annex B §1, p. 82: effective length between points of restraint. ASCE/SEI 41-17 §9.5.2.3.2, p. 125: end to end of the brace."""
+    inertia = .000522059
+    brace = dict(category="BRACE", object="1", nodes=[1, 2], length=float(np.hypot(3, 3.8)), brace_layout="Inverted V",
+                 properties=dict(A=.026416, Iy=inertia, Iz=inertia, section="350*350*16 SHS ribs 90*14"))
+    beam = lambda name, a, b, depth: dict(category="BEAM", object=name, nodes=[a, b], physical_depth_m=depth, properties=dict(A=.48))
+    nodes = {"1": [0, 0, 45.6], "2": [3, 0, 49.4], "3": [6, 0, 49.4], "4": [0, 5, 45.6], "5": [6, 0, 45.6]}
+    actions = object.__new__(reinforcement_design.Actions)
+    actions.frame_g, actions.frame_e = np.zeros((1, 1, 2, 6)), np.full((1, 1, 2, 6), 7617.6)
+    design = lambda *beams: reinforcement_design.design_braces(dict(nodes=nodes, frames=[brace, *beams]), actions, {0: 0})[0]
+    plain = design(beam("across", 1, 4, 2.))
+    assert plain["effective_length_m"] == plain["length_m"] and plain["use"] > 1, "a beam across the plane does not hold the brace"
+    row = design(beam("top", 2, 3, 1.), beam("foot", 1, 5, 1.), beam("across", 1, 4, 2.))
+    assert row["length_m"] == plain["length_m"] and row["effective_length_m"] == pytest.approx(row["length_m"] * 2.8 / 3.8)
+    assert row["slenderness"] == pytest.approx(plain["slenderness"] * 2.8 / 3.8)
+    # Hand: KL/r 25.38, lambda 0.3355, curve b 0.34, chi 0.951, 0.951 x 8,285 = 7,879 kN
+    assert row["buckling_kN"] == pytest.approx(7879, rel=2e-3) and row["use"] == pytest.approx(.967, abs=2e-3) and not row["reason"]
+
+
+def test_the_summary_of_the_common_design_counts_the_braces_too():
+    from components.nbc105.common_design import not_satisfied
+
+    members = dict(beams=[dict(reason="")], columns=[], walls=[dict(reason="SHEAR")], coupling_beams=[])
+    made = dict(M1=dict(braces=[dict(reason="BRACE_TOO_SMALL"), dict(reason="")]), M0=dict(braces=[]))
+    assert not_satisfied(members, made) == {"walls": 1, "M1 braces": 1}

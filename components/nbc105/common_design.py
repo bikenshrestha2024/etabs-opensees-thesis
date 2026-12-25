@@ -164,6 +164,16 @@ def _publish(root, part, folders, quarter, members, common, stamp, figures):
     return design.save(case, result | dict(common_bars=common), part.actions, part.place, folders, figures=figures, stamp=stamp)
 
 
+def not_satisfied(members, designs):
+    """Number of members that fail in each group. The concrete members are common to all layouts, the braces belong to one each.
+
+    [REF docs/source/components/nbc105/common_design.py.md]
+    """
+    groups = {group: members[group] for group in ("beams", "columns", "walls", "coupling_beams")}
+    groups |= {f"{name} braces": design["braces"] for name, design in designs.items()}
+    return {group: count for group, rows in groups.items() if (count := sum(bool(row["reason"]) for row in rows))}
+
+
 def run(folder, *, figures=True, workers=4):
     """Design the common bars of M0 to M6 inside ``folder`` and save them in every layout. Returns {layout: folder of its design}.
 
@@ -186,8 +196,8 @@ def run(folder, *, figures=True, workers=4):
         stamp = time.strftime("%Y%m%d_%H%M%S")
         jobs = {name: pool.submit(_publish, roots[name], parts[name], *read[name][1:], members, common, stamp, figures) for name in parts}
         made = {name: job.result() for name, job in jobs.items()}
-    different = different_bars(saved_designs(folder))
-    failed = {group: n for group in ("beams", "columns", "walls", "coupling_beams") if (n := sum(bool(row["reason"]) for row in members[group]))}
+    saved = saved_designs(folder)
+    different, failed = different_bars(saved), not_satisfied(members, saved)
     print("[RESULT] The bars are the same in " + ", ".join(parts) if not different else f"[RESULT] The bars differ: {different}", flush=True)
     print(f"[RESULT] Members not satisfied: {failed or 'none'}\n[DONE] Common design in {time.perf_counter() - begun:.0f} s", flush=True)
     for name, out in made.items():

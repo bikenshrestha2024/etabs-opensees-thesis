@@ -131,13 +131,11 @@ class T(unittest.TestCase):
     def test_gui_choice_and_preview(self):
         from components.nonlinear_time_history import runner_and_gui as G
         ch = G.LINTEL_MODEL_CHOICES
-        self.assertEqual(LB.env_value_for_choice(ch[0]), "")
-        self.assertEqual(LB.env_value_for_choice(ch[1]), "TBI")
-        self.assertEqual(LB.env_value_for_choice(ch[2]), "NAISH")
+        self.assertEqual([LB.env_value_for_choice(c) for c in ch], ["TBI", "NAISH", "OFF"])
         self.assertEqual(LB.env_value_for_choice(None), "")
-        self.assertIn("Nothing is converted", LB.preview_text(ch[0]))
+        self.assertIn("Nothing is converted", LB.preview_text(ch[2]))
         with self.assertRaisesRegex(ValueError, r"ETABS.*13.*23"):
-            LB.preview_text(ch[1], str(DATA))
+            LB.preview_text(ch[0], str(DATA))
 
     def test_historical_model_cannot_consume_storey13_forces(self):
         with self.assertRaisesRegex(ValueError, r"ETABS.*13.*23"):
