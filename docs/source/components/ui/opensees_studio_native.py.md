@@ -111,3 +111,7 @@ Use **Size480 beam redesign** in either linked Studio dock or the main M0-M6 lin
 ## Size480 detail and stability
 
 Use **Size480 detail & stability** beside the original beam review for proposed wall cages, anchor lanes, symmetric corner column trials and independent frame sway checks. See the [method and limitations](../nbc105/size480_detail.py.md).
+
+## Joint routing proposal
+
+[Size480 3D cages and IS shear](../nbc105/size480_cages.py.md) uses a separate bar layout and recomputes section resistance. An explicit column interaction curve can represent redistributed bar groups. Original layouts and the earlier report command are preserved.

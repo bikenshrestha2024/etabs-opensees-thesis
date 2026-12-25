@@ -357,6 +357,12 @@ class StaggeredFace(rc.Face):
         return [(edge+12.5, 4*rc.bar_area(25)), (edge+62.5, 3*rc.bar_area(25))]
 
 
+class RouteFace(rc.Face):
+    """Move two bars inward to clear transverse column or wall steel."""
+    def positions(self, edge):
+        return [(edge+12.5, (self.count-2)*rc.bar_area(25)), (edge+62.5, 2*rc.bar_area(25))]
+
+
 def bar_depth(face, edge):
     return 1000-sum(y*area for y, area in face.positions(edge))/face.area
 
@@ -366,7 +372,9 @@ def menu(edge, split=False):
     choices = []
     for n in (4, 5, 6, 7, 8, 10, 12, 14, 16):
         face = rc.Face(n, 25., 2 if n > 8 or (split and n == 8) else 1)
-        if split and n == 7:
+        if split == "route" and n in (7, 8):
+            face = RouteFace(n, 25., 2)
+        elif split and n == 7:
             face = StaggeredFace(7, 25., 2)
         if not rc.beam_minimum_ratio(45, 500) <= face.area/(480*1000) <= rc.BEAM_MAX_RATIO:
             continue
@@ -406,7 +414,7 @@ def shear_use(face, edge, shear, torque):
     return max(stress/rc.table_20(45), need/(4*leg), outer/(2*leg))
 
 
-def choose(studies, *, split=False):
+def choose(studies, *, split=False, route=False):
     """Select once for each geometrically identical beam across all seven layouts."""
     schedule, demands, anchors = {}, [], []
     beams = studies[0]["beams"]
@@ -437,6 +445,9 @@ def choose(studies, *, split=False):
         if split and largest[0].count in (7, 8) and group.intersection(split):
             options = menu(41+25*beams[key]["axis"], True)
             largest = next(p for p in options if p[0].count == largest[0].count)
+        elif route and largest[0].count in (7, 8):
+            options = menu(41+25*beams[key]["axis"], "route")
+            largest = next(p for p in options if p[0].count == largest[0].count)
         if largest[0].count > 6:
             for k in group:
                 selected[k] = largest
@@ -447,7 +458,7 @@ def choose(studies, *, split=False):
         edge = 41 + 25*ref["axis"]  # interleave perpendicular 25 mm mats
         peak = max(y["M"] for x in members for y in x["actions"].values())
         face, mr = selected[key]
-        per = math.ceil(face.count/face.layers)
+        per = round(face.positions(edge)[0][1]/rc.bar_area(face.diameter))
         gap = (480-2*41-per*25)/(per-1)
         d = bar_depth(face, edge)
         check = (gap >= 25 and face.area/(480*d) <= .025 and 16*6 >= 65 and ref["clear"] >= 4 and 100 <= min(d/4, 8*25, 100)
@@ -458,6 +469,8 @@ def choose(studies, *, split=False):
                              gap_mm=gap, edge_mm=edge, effective_depth_mm=d, ratio=face.area/480000,
                              links="4 legs D16 @ 100", first_mm=50, side_each="2 D16",
                              Mr_kNm=mr, peak_M_kNm=peak, flexure=peak/mr, detail_screen=check)
+        if route:
+            schedule[key].update(outer=per, inner=face.count-per)
         for end, (kind, width) in enumerate(zip(ref["support"], ref["widths"])):
             pair = adjoining[ref["nodes"][end], ref["axis"]]
             continuous = len(pair) == 2
@@ -532,9 +545,9 @@ def joint_checks(study, schedule):
     return joints, columns
 
 
-def tables(studies, *, split=False):
+def tables(studies, *, split=False, route=False):
     require([s["layout"] for s in studies] == [f"M{i}" for i in range(7)], "Require M0 through M6")
-    schedule, demands, anchors = choose(studies, split=split)
+    schedule, demands, anchors = choose(studies, split=split, route=route)
     result = dict(Summary=[], Schedule=list(schedule.values()), BeamChecks=demands,
                   Anchorage=anchors, WallEnds=[], Joints=[], Columns=[], BuildingPD=[], FramePD=[])
     for study in studies:

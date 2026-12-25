@@ -21,3 +21,7 @@ The public section functions link to this table. The references identify the cal
 ## Inverted-V centre wall study
 
 IS 456 Tables 19 and 20 now distinguish M30 and M35 from M40 and above. The optional wall cage search targets 4% after rounding bar counts, following NBC Annex A §5.3(4). See the [trial assumptions and results](../../../../REPORTS/STUDIES/Market_sections/README.md).
+
+## Joint routing proposal
+
+[Size480 3D cages and IS shear](../nbc105/size480_cages.py.md) uses a separate bar layout and recomputes section resistance. An explicit column interaction curve can represent redistributed bar groups. Original layouts and the earlier report command are preserved.

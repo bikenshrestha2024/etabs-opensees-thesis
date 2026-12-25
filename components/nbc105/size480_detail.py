@@ -174,7 +174,7 @@ def wall_actions(design, actions):
     return result
 
 
-def study(root, review, name):
+def study(root, review, name, *, capture=None):
     extra = {}
     def audit(*args):
         extra["stability"] = stability(*args)
@@ -184,6 +184,8 @@ def study(root, review, name):
         if name in ("M0", "M2"):
             extra["trial"] = [row for tag in (960, 985, 1010, 1035)
                               for row in base_column(case.payload, design, actions, place, name, tag)]
+        if capture is not None:
+            extra.update(capture(name, case, design, actions))
     return b.collect(root, review, name, stability_check=audit, proposal=propose) | extra
 
 def ratio_checks(ratio):
@@ -322,14 +324,15 @@ def lanes(count, db, ny):
     raise ValueError("No nominal route")
 
 
-def detailing(studies):
+def detailing(studies, *, route=False):
     checks = walls(studies)
     split = {r["beam"] for study in studies for r in study["boundary"]
              if checks[study["layout"], r["pier"]]["db"] == 32}
-    result = b.tables(studies, split=split)
+    result = b.tables(studies, split=split, route=route)
     for row in result["Schedule"]:
         outer = math.ceil(row["bars_each_face"]/row["layers"])
-        row.update(outer=outer, inner=row["bars_each_face"]-outer)
+        if not route:
+            row.update(outer=outer, inner=row["bars_each_face"]-outer)
     result["WallChecks"] = list(checks.values())
     result["Stability"] = [v for study in studies for v in study["stability"]]
     result["BaseColumns"] = studies[0]["trial"] + studies[2]["trial"]
