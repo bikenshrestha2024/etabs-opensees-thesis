@@ -92,10 +92,23 @@ def grid():
                        margin=3000 - force, eligible=force <= 3000 and stroke <= 125)
 
 
-def open_report(case):
+def sensitivities(row):
+    """Published comparisons for a matched R90 layout. [REF docs/validation/R90_FIXED_SECTIONS.md]"""
+    with (REPORT / "FixedSections.csv").open(encoding="utf-8-sig", newline="") as stream:
+        return next(v for v in csv.DictReader(stream) if v["layout"] == row["layout"])
+
+
+def check_label(row):
+    """Avoid conflating the two screens with ordinary strength. [REF docs/validation/R90_FIXED_SECTIONS.md]"""
+    v = sensitivities(row)
+    return (f"Diagonal peak {v['peak']} · Annex B ESM {v['B_ESM']} flags · "
+            f"IS MRSM {v['IS_MRSM_pier']} piers / {v['IS_MRSM_beam']} beams")
+
+
+def open_report(case, *, checks=False):
     """Recheck the current case before opening the archived seven-layout comparison. [REF docs/source/components/sections/retained_fvd.py.md]"""
     import webbrowser
-    page = REPORT / "Review.html"
+    page = REPORT / ("Checks.html" if checks else "Review.html")
     if not selection(case) or not page.is_file():
         raise ValueError("No matching R90 report for this case.")
     webbrowser.open(page.as_uri())

@@ -192,13 +192,18 @@ def _analysis_dock(window, case):
                                          else "R90 · ESM, MRSM and Cd 5200")
                     sizing.setObjectName("Thesis_R90")
                     sizing.setToolTip(retained_fvd.label(row))
-                    def show_retained():
+                    def show_retained(_clicked=False, *, checks=False):
                         try:
-                            retained_fvd.open_report(load_case(case.root))
+                            retained_fvd.open_report(load_case(case.root), checks=checks)
                         except (OSError, ValueError, KeyError) as error:
                             QMessageBox.warning(window, "R90 sizing", str(error))
                     sizing.clicked.connect(show_retained)
                     layout.addWidget(sizing)
+                    detail = QPushButton("Diagonals · Annex B · IS shear")
+                    detail.setObjectName("Thesis_R90_Checks")
+                    detail.setToolTip(retained_fvd.check_label(row))
+                    detail.clicked.connect(lambda *_: show_retained(checks=True))
+                    layout.addWidget(detail)
             except (ValueError, KeyError, TypeError, OSError) as error:
                 layout.addWidget(QLabel(f"Element sizes unavailable · {error}"))
         layouts = QComboBox()

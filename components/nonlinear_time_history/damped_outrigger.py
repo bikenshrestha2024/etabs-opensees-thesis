@@ -23,7 +23,7 @@ import traceback
 from components.inputs.export_mirror import require_unlinked_export_path
 from components.inputs.output_contract import atomic_json
 from components.model import beam_axial_release
-from components.model.lintel_beam_hinge import HINGE_STIFFNESS_FACTORS as HINGE_STIFFNESS
+from components.model.lintel_beam_hinge import HINGE_STIFFNESS_FACTORS as HINGE_STIFFNESS, PINCHING
 from components.nbc105.clause_05_dynamic_characteristics import DRIFT_LIMITS
 from components.shared import disk_space
 from components.shared.file_hashing import sha256_file
@@ -522,6 +522,7 @@ def run_nonlinear_rc(case, plan, devices, records, out):
     switches = dict(OPENSEES_SUPPORT_CASE="PHYSICAL_32", OPENSEES_SEISMIC_MASS_POLICY="SOURCE_DISTRIBUTED",
                     OPENSEES_GRAVITY_PROFILE="SEISMIC_SOURCE", OPENSEES_LINTEL_BEAM_HINGE="", OPENSEES_LINTEL_DEMAND_JSON="",
                     OPENSEES_CONFINE_ALL_WALL_ENDS="1" if plan["wall_boundaries"] == "ALL_ENDS" else "",
+                    OPENSEES_LINTEL_PINCHING=plan.get("pinching", "REFERENCE"),
                     OPENSEES_LINTEL_HINGE_STIFFNESS=f"{plan['hinge_stiffness']:g}")
     # A plan saved before 24 December 2026 has no choice and keeps the beams it was run with.
     switches[beam_axial_release.SETTING] = repr(plan.get("beam_axial", beam_axial_release.HELD))
@@ -538,6 +539,8 @@ def run_nonlinear_rc(case, plan, devices, records, out):
                 atomic_json(demand, strengths)
             hinges = wall_coupling_checks.hinge_plan(payload, HINGE_BASIS, demand, case.root, plan["limit_state"])
             os.environ.update(OPENSEES_LINTEL_BEAM_HINGE=HINGE_BASIS, OPENSEES_LINTEL_DEMAND_JSON=str(demand))
+            mode = switches["OPENSEES_LINTEL_PINCHING"]
+            config["coupling_beam_pinching"] = dict(mode=mode, pinchX=PINCHING[mode][0], pinchY=PINCHING[mode][1])
             config["coupling_beam_hinge_stiffness_factor"] = plan["hinge_stiffness"]
             config["coupling_beam_demand_sha256"] = sha256_file(demand)
         (out / "NONLINEAR_RC").mkdir()
@@ -551,7 +554,7 @@ def run_nonlinear_rc(case, plan, devices, records, out):
     return dict(status="NONLINEAR_RC_PROCESS_FINISHED", level="NONLINEAR_RC", scope=SCOPE, event=plan["event"],
                 orientation=plan["orientation"], limit_state=plan["limit_state"], model_sha256=case.model_sha256,
                 devices=len(devices), results=str(out / "NONLINEAR_RC"), column_core=plan["column_core"],
-                beam_core=plan["beam_core"], coupling_beams=plan["coupling_beams"], hinge_stiffness=plan["hinge_stiffness"], beam_axial=config["beam_axial_stiffness_ratio"], wall_boundaries=plan["wall_boundaries"],
+                beam_core=plan["beam_core"], coupling_beams=plan["coupling_beams"], pinching=plan.get("pinching", "REFERENCE"), hinge_stiffness=plan["hinge_stiffness"], beam_axial=config["beam_axial_stiffness_ratio"], wall_boundaries=plan["wall_boundaries"],
                 reinforcement=plan["reinforcement"], braces=plan["braces"], wall_checks=checks["summary"],
                 summary=summary if isinstance(summary, dict) else None)
 
@@ -588,7 +591,7 @@ def make_plan(*, event, orientation, limit_state, duration_s=0.0, dt_s=None, met
               host_policy="REPLACE", level="ELASTIC_TOWER", damping_percent=2.5, modes=40, tolerance=None,
               cd=None, cd_factor=1.0, column_core="CONFINED", beam_core="CONFINED",
               coupling_beams="HINGE", wall_boundaries="ALL_ENDS", reinforcement="TEMPLATE",
-              braces="BUCKLING", recovery="KRYLOV_ONLY", hinge_stiffness=HINGE_START, beam_axial=beam_axial_release.START,
+              braces="BUCKLING", recovery="KRYLOV_ONLY", pinching="REFERENCE", hinge_stiffness=HINGE_START, beam_axial=beam_axial_release.START,
               start_s=0.0, peak_window=False):
     """Validate the run choices shared by the command line and the Studio form.
 
@@ -616,6 +619,8 @@ def make_plan(*, event, orientation, limit_state, duration_s=0.0, dt_s=None, met
         raise ValueError("A later start is available for the nonlinear building only.")
     if peak_window and (start_s or float(duration_s)):
         raise ValueError("The peak window sets the start and the length itself. Leave both at zero.")
+    if pinching not in PINCHING or (pinching != "REFERENCE" and (level != "NONLINEAR_RC" or coupling_beams != "HINGE")):
+        raise ValueError("Trial pinching requires nonlinear RC with hinged coupling beams.")
     if hinge_stiffness not in HINGE_STIFFNESS:
         raise ValueError("Choose a hinge stiffness factor of " + " or ".join(f"{v:g}" for v in HINGE_STIFFNESS) + ".")
     if not 0 < float(damping_percent) <= 5:
@@ -628,7 +633,7 @@ def make_plan(*, event, orientation, limit_state, duration_s=0.0, dt_s=None, met
                 dt_s=dt_s, method=method, host_policy=host_policy, level=level, damping_percent=float(damping_percent),
                 modes=int(modes), tolerance=float(tolerance), cd=cd, cd_factor=float(cd_factor), column_core=column_core, beam_core=beam_core,
                 coupling_beams=coupling_beams, wall_boundaries=wall_boundaries, reinforcement=reinforcement, braces=braces, recovery=recovery,
-                hinge_stiffness=float(hinge_stiffness), beam_axial=beam_axial_release.checked(beam_axial),
+                pinching=pinching, hinge_stiffness=float(hinge_stiffness), beam_axial=beam_axial_release.checked(beam_axial),
                 start_s=start_s, peak_window=bool(peak_window))
 
 
@@ -780,6 +785,8 @@ def main(argv=None):
                         help="Nonlinear RC level only: fibre braces that buckle, or axial bars that only yield")
     parser.add_argument("--recovery", choices=RECOVERY, default="KRYLOV_ONLY",
                         help="Nonlinear RC level only: Krylov iterations from the start, or Newton first")
+    parser.add_argument("--pinching", choices=PINCHING, default="REFERENCE",
+                        help="TRIAL uses illustrative pinchX 0.8 and pinchY 0.2, pending calibration.")
     parser.add_argument("--hinge-stiffness", type=float, choices=HINGE_STIFFNESS, default=HINGE_START,
                         help="Nonlinear RC level only: coupling-beam hinge stiffness before yield, as a multiple of the beam stiffness")
     parser.add_argument("--beam-axial", type=float, choices=beam_axial_release.RATIOS, default=beam_axial_release.START,
@@ -796,7 +803,7 @@ def main(argv=None):
                              level=args.level, damping_percent=args.damping, tolerance=args.tolerance,
                              cd=args.cd, cd_factor=args.cd_factor, column_core=args.column_core, beam_core=args.beam_core,
                              coupling_beams=args.coupling_beams, wall_boundaries=args.wall_boundaries,
-                             braces=args.braces, recovery=args.recovery, hinge_stiffness=args.hinge_stiffness, beam_axial=args.beam_axial,
+                             braces=args.braces, recovery=args.recovery, pinching=args.pinching, hinge_stiffness=args.hinge_stiffness, beam_axial=args.beam_axial,
                              reinforcement=args.reinforcement if args.level == "NONLINEAR_RC" else "TEMPLATE")
             try:
                 out, result = run(args.export, plan, expected_model_sha256=args.model_sha256)

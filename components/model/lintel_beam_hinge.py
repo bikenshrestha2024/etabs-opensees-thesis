@@ -72,6 +72,21 @@ def lintel_beam_hinge_basis():
     return raw
 
 
+# Reference and illustrative loop only. Calibrate with component cycles before use.
+# [REF https://opensees.berkeley.edu/OpenSees/manuals/usermanual/4052.htm]
+PINCHING = {"REFERENCE": (1., 1.), "TRIAL": (.8, .2)}
+
+
+def shear_material(ops, tag, points, mode):
+    """Keep the monotonic backbone fixed and change only reloading.
+    [REF https://opensees.github.io/OpenSeesDocumentation/user/manual/material/uniaxialMaterials/Hysteretic.html]
+    """
+    if mode not in PINCHING:
+        raise ValueError("Unknown coupling beam pinching model")
+    positive = [x for slip, force in points for x in (force, slip)]
+    ops.uniaxialMaterial("Hysteretic", tag, *positive, *(-x for x in positive), *PINCHING[mode], 0., 0., 0.)
+
+
 def hinge_stiffness_factor():
     """Stiffness of the shear hinge before yield, as a multiple of the beam's own shear stiffness (numerical choice).
 
@@ -674,6 +689,7 @@ def build_lintel_beam_hinges(ops, data, plan, reserved_nodes=(), connection=JAMB
             elem += 1; tags.append(elem)
             ops.element("ElasticTimoshenkoBeam", elem, a, b, e, g, area, 1.0e-3 * area, iy, iz, 5.0 / 6.0 * area, av, hz(ax))
             labels[elem] = dict(source_object=oid, category="LINTEL_BEAM", property="ElasticTimoshenkoBeam", nodes=[a, b], lintel_beam_hinge=True)
+        mode = os.environ.get("OPENSEES_LINTEL_PINCHING", "REFERENCE")
         bb = r["backbone"]
         if bb is None:      # elastic stage: no yielding, rigid mid-span shear spring; beam stiffness is the literature effective value
             mkey = None; mats[mkey] = k_rigid
@@ -682,10 +698,10 @@ def build_lintel_beam_hinges(ops, data, plan, reserved_nodes=(), connection=JAMB
             mkey = tuple(round(x, 9) for x in (s1, f1, s2, f2, s3, f3))
         if mkey not in mats:
             mats[mkey] = mat; mat += 1
-            ops.uniaxialMaterial("Hysteretic", mats[mkey], f1, s1, f2, s2, f3, s3, -f1, -s1, -f2, -s2, -f3, -s3, 1.0, 1.0, 0.0, 0.0, 0.0)
+            shear_material(ops, mats[mkey], bb["points"], mode)
         elem += 1; tags.append(elem)
         ops.element("zeroLength", elem, m1, m2, "-mat", mats[mkey], k_rigid, k_rigid, k_rigid, k_rigid, k_rigid, "-dir", 3, 1, 2, 4, 5, 6)
-        labels[elem] = dict(source_object=oid, category="LINTEL_SHEAR_HINGE", property="Hysteretic Naish2013 Table5" if bb else "rigid elastic (elastic stage)", nodes=[m1, m2], vu_kN=r["vu_kN"], vn_kN=r["vn_kN"], status=r["status"], nbc105_5_5=r["nbc105_5_5"])
+        labels[elem] = dict(source_object=oid, category="LINTEL_SHEAR_HINGE", pinching=mode if bb else None, property="Hysteretic Naish2013 Table5" if bb else "rigid elastic (elastic stage)", nodes=[m1, m2], vu_kN=r["vu_kN"], vn_kN=r["vn_kN"], status=r["status"], nbc105_5_5=r["nbc105_5_5"])
         for beam_node, pier_nodes in connections:
             for pn in pier_nodes:
                 link += 1; tags.append(link)

@@ -393,6 +393,7 @@ def save_linear_projects(root):
                      '<a href="Recorders.docx">Word</a></p>')
         if len(retained_rows) == len(PRESETS):
             stream.write(f'<p><a href="{(retained_fvd.REPORT / "Review.html").as_uri()}">R90 · ESM, MRSM and Cd 5200 sizing</a></p>')
+            stream.write(f'<p><a href="{(retained_fvd.REPORT / "Checks.html").as_uri()}">Diagonal bars, Annex B, IS shear and pinching</a></p>')
         if anchored:
             stream.write(f'<p><a href="{anchored.as_uri()}">Revised reinforcement and confinement</a> · '
                          'Use Recheck bars and ties in either linked Studio to repeat.</p>')
@@ -521,12 +522,14 @@ def open_run_all(parent, case, *, linear=False, single=False):
             retained = retained_fvd.selection(case)
             if retained:
                 lines.append(retained_fvd.label(retained))
-                def open_retained():
+                lines.append(retained_fvd.check_label(retained))
+                def open_retained(checks=False):
                     try:
-                        retained_fvd.open_report(_same_case(case))
+                        retained_fvd.open_report(_same_case(case), checks=checks)
                     except (KeyError, ValueError, OSError, RuntimeError) as exc:
                         messagebox.showerror("R90 sizing", str(exc), parent=win)
                 caption = "R90 · M5 columns 90 / 110" if retained["layout"] == "M5" else "R90 · Cd 5200"
+                ttk.Button(heading, text="Diagonals · Annex B · IS", command=lambda: open_retained(True)).pack(side="right")
                 ttk.Button(heading, text=caption, command=open_retained).pack(side="right", padx=4)
             dimensions = ttk.Label(strip, text="\n".join(lines),
                                    foreground="#07546B", justify="left", wraplength=1000)

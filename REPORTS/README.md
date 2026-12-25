@@ -29,7 +29,7 @@ This is the public copy. Short trials, single figures, model checks, tables with
 | `STUDIES/Anchored480` | The same folders for another set of member sizes |
 | `STUDIES/Common_sizes` | The same folders for another set of member sizes |
 | `STUDIES/Market_sections` | The same folders for another set of member sizes |
-| `STUDIES/R90` | The same folders for another set of member sizes |
+| `STUDIES/R90` | [Coupling reinforcement, separate Annex B and IS checks and trial pinching](STUDIES/R90/ALL_LAYOUTS/FVD_SIZING/R90_20261225_1453/Checks.html) |
 | `STUDIES/Size480_Beams` | The same folders for another set of member sizes |
 | `STUDIES/Size480_Cages` | The same folders for another set of member sizes |
 | `STUDIES/Size480_Clearance` | The same folders for another set of member sizes |

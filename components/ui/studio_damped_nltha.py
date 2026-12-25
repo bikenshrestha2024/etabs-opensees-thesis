@@ -38,7 +38,7 @@ SLOW = next(text for text, level in LEVEL_TEXT.items() if level == "NONLINEAR_RC
 PEAK = "ground peak"        # short trial around the largest ground acceleration instead of a number of seconds
 ALL_NONLINEAR = {"Model": SLOW, "Direction": "XY + YX", "Seconds (0 = full)": "0", "Solver": "AUTO", "Host braces": "REPLACE",
                  "Cd kN/(m/s)^α": "", "Cd factor": "1.0", "Column core": "CONFINED", "Beam core": "CONFINED", "Coupling beams": "HINGE",
-                 "Wall ends": "ALL_ENDS", "Steel": "DESIGNED", "Steel braces": "BUCKLING", "Hinge start × beam": f"{runner.HINGE_START:g}",
+                 "Wall ends": "ALL_ENDS", "Steel": "DESIGNED", "Steel braces": "BUCKLING", "Pinching (trial)": "REFERENCE", "Hinge start × beam": f"{runner.HINGE_START:g}",
                  "Beam axial × EA": f"{beam_axial_release.START:g}",
                  "Tolerance m": f"{runner.TOLERANCE['NONLINEAR_RC']:g}", "Time step s": f"{runner.STEP_S['NONLINEAR_RC']:g}"}
 COLUMNS = {"Case": 40, "Pair": 62, "Dir": 30, "State": 38, "Status": 114, "Time s": 76, "Drift X %": 57,
@@ -68,7 +68,7 @@ def job_command(job):
                "--cd-factor", repr(p["cd_factor"]), "--column-core", p["column_core"], "--beam-core", p["beam_core"],
                "--coupling-beams", p["coupling_beams"], "--wall-boundaries", p["wall_boundaries"],
                "--reinforcement", p["reinforcement"], "--braces", p["braces"], "--recovery", p["recovery"],
-               "--hinge-stiffness", repr(p["hinge_stiffness"]), "--beam-axial", repr(p["beam_axial"])]
+               "--pinching", p.get("pinching", "REFERENCE"), "--hinge-stiffness", repr(p["hinge_stiffness"]), "--beam-axial", repr(p["beam_axial"])]
     if p.get("start_s"):
         command += ["--start", repr(p["start_s"])]
     if p.get("peak_window"):
@@ -150,7 +150,7 @@ def _current_inputs(model, plan, cache):
 
 def _asked(plan):
     """The plan as it was asked for. A peak trial saves the start and length that its records gave; older runs have neither key."""
-    plan = dict(dict(start_s=0.0, peak_window=False), **plan)
+    plan = dict(dict(start_s=0.0, peak_window=False, pinching="REFERENCE"), **plan)
     return dict(plan, start_s=0.0, duration_s=0.0) if plan["peak_window"] else plan
 
 
@@ -454,6 +454,8 @@ def main(argv=None):
     parser.add_argument("--peak-window", action="store_true", help="Short trial from 2 s before the largest ground acceleration to 3 s after it")
     parser.add_argument("--tolerance", type=float, default=runner.TOLERANCE["NONLINEAR_RC"])
     parser.add_argument("--dt", type=float)
+    parser.add_argument("--pinching", choices=runner.PINCHING, default="REFERENCE",
+                        help="TRIAL uses illustrative pinchX 0.8 and pinchY 0.2, pending calibration.")
     parser.add_argument("--hinge-stiffness", type=float, choices=runner.HINGE_STIFFNESS, default=runner.HINGE_START)
     parser.add_argument("--beam-axial", type=float, choices=beam_axial_release.RATIOS, default=beam_axial_release.START,
                         help="Axial stiffness share at the soft point of each beam; 1 holds the beams as in older runs")
@@ -472,7 +474,7 @@ def main(argv=None):
                 parser.error("Not found: " + ", ".join(sorted(set(args.only) - set(known))))
             cases = [known[name] for name in args.only]
         options = dict(limit_state=args.limit_state, peak_window=args.peak_window, duration_s=args.duration, level="NONLINEAR_RC", reinforcement="DESIGNED",
-                       tolerance=args.tolerance, dt_s=args.dt, hinge_stiffness=args.hinge_stiffness, beam_axial=args.beam_axial)
+                       tolerance=args.tolerance, dt_s=args.dt, pinching=args.pinching, hinge_stiffness=args.hinge_stiffness, beam_axial=args.beam_axial)
         directions = ("XY", "YX") if args.orientation == "BOTH" else (args.orientation,)
         # One direction of every layout first, so the layouts can be compared early.
         jobs = [job for d in directions for job in make_jobs(cases, args.event or ["Kobe"], (d,), options)]
@@ -558,7 +560,11 @@ def build_tab(tab, case, linked_cases, guarded):
     choice(6, 1, "Hinge start × beam", [f"{v:g}" for v in sorted(runner.HINGE_STIFFNESS)], f"{runner.HINGE_START:g}", 12)
     choice(6, 2, "Tolerance m", [f"{v:g}" for v in runner.TOLERANCES], f"{runner.TOLERANCE['ELASTIC_TOWER']:g}", 8)
     choice(7, 0, "Time step s", ["", "0.01", "0.005", "0.0025"], "", 12)
+    choice(7, 2, "Pinching (trial)", list(runner.PINCHING), "REFERENCE", 12)
     choice(7, 1, "Beam axial × EA", [f"{v:g}" for v in beam_axial_release.RATIOS], f"{beam_axial_release.START:g}", 12)
+
+    ttk.Label(form, text="TRIAL is uncalibrated (0.8, 0.2). Nonlinear RC hinges only.").grid(
+        row=8, column=1, columnspan=4, sticky="w")
 
     def follow_model(*_):
         level = LEVEL_TEXT[values["Model"].get()]
@@ -567,7 +573,7 @@ def build_tab(tab, case, linked_cases, guarded):
 
     values["Model"].trace_add("write", follow_model)
     keep = tk.BooleanVar(win, value=True)
-    ttk.Checkbutton(form, text="Keep running when this window closes", variable=keep).grid(row=7, column=5, columnspan=2, sticky="w")
+    ttk.Checkbutton(form, text="Keep running when this window closes", variable=keep).grid(row=8, column=5, columnspan=2, sticky="w")
     ttk.Label(form, foreground="#555555", wraplength=640, text="Cores, coupling beams, wall ends, "
               "steel and brace model apply to the nonlinear RC model. DESIGNED uses the NBC 105 Annex A bars of every member and designs them "
               "first when none are saved. TEMPLATE uses one bar layout per section size. A small beam axial share lets cracked beams "
@@ -639,7 +645,7 @@ def build_tab(tab, case, linked_cases, guarded):
                               cd_factor=float(values["Cd factor"].get()), column_core=values["Column core"].get(),
                               beam_core=values["Beam core"].get(), braces=values["Steel braces"].get(),
                               coupling_beams=values["Coupling beams"].get(), wall_boundaries=values["Wall ends"].get(),
-                              hinge_stiffness=float(values["Hinge start × beam"].get()),
+                              pinching=values["Pinching (trial)"].get(), hinge_stiffness=float(values["Hinge start × beam"].get()),
                               beam_axial=float(values["Beam axial × EA"].get()),
                               tolerance=float(values["Tolerance m"].get()),
                               dt_s=float(values["Time step s"].get()) if values["Time step s"].get() else None,
