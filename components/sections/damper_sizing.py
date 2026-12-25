@@ -84,21 +84,30 @@ def study_rows(review):
                  force=row["reserve"], stroke=SPEED_SCENARIO * peak + ALLOWANCE, eligible=row["eligible"])]
 
 
-def case_rows(case, runs=()):
+def case_rows(case, runs=(), *, include_latest=True):
     """Rows of one saved layout: the damper study, then each given nonlinear run, else the newest finished run inside the case.
 
     [REF docs/source/components/sections/damper_sizing.py.md]
     """
-    from components.ui.studio_device_workflow import _receipt
-
-    path = _receipt(case)
+    from components.inputs.export_mirror import require_unlinked_export_path
+    from components.model.damper_hosts import review_path
+    from components.sections.retained_fvd import selection
+    retained = selection(case)
+    path = require_unlinked_export_path(review_path(case.root, case.model_sha256))
     if not path.is_file():
         return []
     review = json.loads(path.read_bytes())
-    rows = study_rows(review)
+    if retained and int(retained["legs"]):
+        # The published envelope already includes property and speed scenarios and travel allowance.
+        rows = [_row(retained["layout"], "X and Y", review["proposed"], review["selected"],
+                     "R90 reduced sizing, eight pairs XY and YX, two time steps",
+                     peak_force=float(retained["peak_kN"]), peak_stroke=float(retained["stroke_mm"]),
+                     force=float(retained["design_kN"]), stroke=float(retained["travel_mm"]))]
+    else:
+        rows = study_rows(review)
     if not rows:
         return []
-    if not runs:
+    if not runs and include_latest:
         done = [p.parents[2] for p in Path(case.root).glob("07_NONLINEAR_TIME_HISTORY/DAMPED_OUTRIGGER/*/NONLINEAR_RC/*/Device_Demand_Summary.csv")]
         full = [r for r in done if (r / "Completed.json").is_file()]
         runs = sorted(full, key=lambda r: (r / "Completed.json").stat().st_mtime_ns)[-1:]

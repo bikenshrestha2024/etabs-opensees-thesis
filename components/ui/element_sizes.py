@@ -13,11 +13,12 @@ from components.shared.file_hashing import sha256_file
 
 
 def mm(metres):
+    """Metres as text in millimetres. [REF docs/source/components/ui/element_sizes.py.md]"""
     return f"{round(metres*1000,3):g}"
 
 
 def inventory(case):
-    """One row per source object, family and storey, before meshing refinements."""
+    """One row per source object, family and storey, before meshing refinements. [REF docs/source/components/ui/element_sizes.py.md]"""
     data = case.payload
     cfg = json.loads(case.config_path.read_bytes())
     trial = cfg.get("core_trial",{})
@@ -82,7 +83,7 @@ def inventory(case):
 
 
 def lines(rows):
-    """Compact permanent header in both GUI frameworks. Show absences explicitly."""
+    """Compact permanent header in both GUI frameworks. Show absences explicitly. [REF docs/source/components/ui/element_sizes.py.md]"""
     sizes = defaultdict(set)
     for _,label,_,size,_,_ in rows:
         sizes[label].add(size)
@@ -97,7 +98,7 @@ def lines(rows):
 
 
 def storeys(case, rows=None):
-    """The same display values as the direct view, grouped by level."""
+    """The same display values as the direct view, grouped by level. [REF docs/source/components/ui/element_sizes.py.md]"""
     from collections import Counter
     grouped = defaultdict(Counter)
     for level,kind,_,size,_,_ in (inventory(case) if rows is None else rows):
@@ -110,7 +111,7 @@ def storeys(case, rows=None):
 
 
 def page(case, rows):
-    """Offline table with filters. No model uploads or extra solver jobs."""
+    """Offline table with filters. No model uploads or extra solver jobs. [REF docs/source/components/ui/element_sizes.py.md]"""
     def options(values):
         return "".join(f"<option>{escape(str(s))}</option>" for s in sorted(set(values)))
     first,second = map(escape,lines(rows))
@@ -152,7 +153,7 @@ apply();
 
 
 def save(case,rows):
-    """Write a content-specific, model-bound schedule beside the Studio companion."""
+    """Write a content-specific, model-bound schedule beside the Studio companion. [REF docs/source/components/ui/element_sizes.py.md]"""
     from components.inputs.export_mirror import require_unlinked_export_path
     from tempfile import NamedTemporaryFile
     if sha256_file(case.model_path)!=case.model_sha256 or sha256_file(case.config_path)!=case.config_sha256:
@@ -170,4 +171,5 @@ def save(case,rows):
 
 
 def show(case,rows):
+    """Open the saved schedule in the browser. [REF docs/source/components/ui/element_sizes.py.md]"""
     webbrowser.open(save(case,rows).as_uri())

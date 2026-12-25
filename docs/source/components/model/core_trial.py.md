@@ -112,3 +112,7 @@ The `--centre-y` option applies the thicker Y line at x = 12 m for 25 storeys. T
 ## Exported-size control and coupling check
 
 A column-only resize can retain the 600 × 800 frame beams. The clear-beam length deductions still come from the original export. Check revised face offsets and overlapping volumes before detailed design.
+
+## R90 study
+
+See the [retained rib and damper schedule](../sections/retained_fvd.py.md) for the 90 × 14 mm geometry, linear rerun, separate reduced sizing and input checks.

@@ -18,11 +18,13 @@ REPORT = Path(__file__).resolve().parents[2]/"REPORTS/STUDIES/Size480_Clearance"
 
 
 def require(ok, message):
+    """Stop with a clear message when a condition does not hold. [REF docs/source/components/model/anchored480.py.md]"""
     if not ok:
         raise ValueError(message)
 
 
 def table(name, variant):
+    """Rows of one saved table for one layout. [REF docs/source/components/model/anchored480.py.md]"""
     with (REPORT/(name+".csv")).open(encoding="utf-8-sig",newline="") as f:
         return [r for r in csv.DictReader(f) if r["layout"]==variant]
 

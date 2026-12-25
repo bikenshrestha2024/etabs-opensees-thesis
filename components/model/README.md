@@ -16,6 +16,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 
 - [active_model_selection.py](active_model_selection.py)
 - [analysis_basis.py](analysis_basis.py)
+- [anchored480.py](anchored480.py)
 - [assembly.py](assembly.py)
 - [model_data_workbook.py](model_data_workbook.py)
 - [case_review_workbook.py](case_review_workbook.py) exports the analysis-stage JSON index, model areas and material review to one workbook.

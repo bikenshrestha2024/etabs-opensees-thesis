@@ -11,7 +11,10 @@ E45 = 5000 * 45 ** .5 * 1e3
 
 
 def _frame(tag, category, section, area, modulus=E45):
-    return dict(object=str(tag), category=category, properties=dict(section=section, A=area, E=modulus))
+    props = dict(section=section, A=area, E=modulus)
+    if "ribs" in section:
+        props.update(ribs_m=[.09,.014], Iy=.0005220590453333335, Iz=.0005220590453333335, J=.000596155264)
+    return dict(object=str(tag), category=category, properties=props)
 
 
 def _model(tube=("350*350*16 SHS ribs 90*14", .026416)):
@@ -136,3 +139,11 @@ def test_a_study_with_a_missing_model_still_gets_a_note(tmp_path):
     assert "could not be compared" in rows["M3"]["differences"] and rows["M4"]["status"] == common.SAME
     assert "M3: The sections could not be compared" in common.note(root)
     assert common.main([str(root)]) == 1
+
+
+def test_ribbed_tube_cannot_be_replaced_by_similar_area_or_stale_inertia():
+    assert common.differences(_model(("350*350*20 SHS", .0264)))
+    for bad in (dict(ribs_m=[.1, .014]), dict(Iy=.0004), dict(J=.0007)):
+        model = _model()
+        model["frames"][-1]["properties"].update(bad)
+        assert common.differences(model)

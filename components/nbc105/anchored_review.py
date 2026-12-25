@@ -72,7 +72,7 @@ def profile(col, trial):
 
 
 def peaks(a, where, ratios, *, frame=True):
-    """Preserve case signs and identify the largest concurrent response per family."""
+    """Preserve case signs and identify the largest concurrent response per family. [REF docs/source/components/nbc105/anchored_review.py.md]"""
     require(len(where)==len(ratios) and np.isfinite(ratios).all(), "Unbounded interaction")
     grouped = np.full(len(a.names), -1.)
     np.maximum.at(grouped,where,ratios)
@@ -100,7 +100,7 @@ def beam_use(values, top, bottom):
 def beam_trial(row, values, width, extension, floor_area):
     """Local alternative within the loaded stub envelope, for review only.
 
-    [REF NBC105-2025 Annex A §§4.1.2,4.4.2. docs/source/components/nbc105/anchored_review.py.md]
+    [REF NBC105-2025 Annex A §§4.1.2,4.4.2, printed pp.60–61,72. docs/source/components/nbc105/anchored_review.py.md]
     """
     top, bottom = rc.Face(*row["top"]), rc.Face(*row["bottom"])
     def options(original):
@@ -401,7 +401,7 @@ def layout(root,review,name,out):
 
 
 def summary(tables):
-    """Count ordinary interaction, hoop design and separate sensitivities independently."""
+    """Count ordinary interaction, hoop design and separate sensitivities independently. [REF docs/source/components/nbc105/anchored_review.py.md]"""
     rows = []
     for i in range(7):
         name = f"M{i}"
@@ -442,7 +442,7 @@ def summary(tables):
 
 
 def page(tables):
-    """Portable summary. Full precision and governing cases are in the linked tables."""
+    """Portable summary. Full precision and governing cases are in the linked tables. [REF docs/source/components/nbc105/anchored_review.py.md]"""
     def table(fields):
         head = "".join(f"<th>{label}</th>" for _,label in fields)
         body = []
@@ -534,7 +534,7 @@ These counts are separate from ordinary RC interactions.</p>
 
 
 def publish(root, review, studies, out):
-    """Bind results to the exact solution and report the two independent design bases."""
+    """Bind results to the exact solution and report the two independent design bases. [REF docs/source/components/nbc105/anchored_review.py.md]"""
     out.update(cages.section_register(studies,root))
     out["AutoDesign"] = out.pop("SourceChecks")
     for row in out["Sections"]:
@@ -567,7 +567,7 @@ def publish(root, review, studies, out):
 
 
 def run(root):
-    """Recheck the selected seven models from the GUI, either Studio or the command line."""
+    """Recheck the selected seven models from the GUI, either Studio or the command line. [REF docs/source/components/nbc105/anchored_review.py.md]"""
     root, identity = b.linear_study(root)
     review = max((p.parent for p in root.glob("Linear_review/20*/Review.html")
                   if p.with_name("Storeys.csv").is_file()),default=None)

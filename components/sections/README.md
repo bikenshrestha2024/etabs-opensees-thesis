@@ -24,6 +24,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [coupling_beam_hinge.py](coupling_beam_hinge.py)
 - [column_confinement_option.py](column_confinement_option.py)
 - [concrete_grade.py](concrete_grade.py)
+- [retained_fvd.py](retained_fvd.py)
 - [steel_brace_models.py](steel_brace_models.py)
 - [damper_sizing.py](damper_sizing.py)
 - [fvd_building_sizing.py](fvd_building_sizing.py) — Size of the dampers on the present buildings, with Excel and Word.

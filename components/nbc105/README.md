@@ -17,6 +17,8 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [__init__.py](__init__.py)
 - [__main__.py](__main__.py)
 - [acceptance.py](acceptance.py)
+- [anchored_detail.py](anchored_detail.py)
+- [anchored_review.py](anchored_review.py)
 - [annex_a_rc_detailing.py](annex_a_rc_detailing.py)
 - [annex_b_steel_detailing.py](annex_b_steel_detailing.py)
 - [clause_01_scope_definitions.py](clause_01_scope_definitions.py)

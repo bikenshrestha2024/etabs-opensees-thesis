@@ -125,7 +125,7 @@ def resize_chevrons(frames, rows, width_mm, properties, *, wall_mm=20, ribs_mm=(
 
     if (width_mm, wall_mm) not in TUBES:
         raise ValueError(f"Choose a trial tube from {TUBES}.")
-    if ribs_mm and (len(ribs_mm) != 2 or min(ribs_mm) <= 0):
+    if ribs_mm and (len(ribs_mm) != 2 or not all(math.isfinite(x) and x > 0 for x in ribs_mm)):
         raise ValueError("Give the depth and the thickness of the ribs in mm.")
     width, wall, ribs = width_mm / 1000., wall_mm / 1000., [v / 1000. for v in ribs_mm or ()]
     name = f"{width_mm}*{width_mm}*{wall_mm} SHS" + (f" ribs {ribs_mm[0]:g}*{ribs_mm[1]:g}" if ribs else "")

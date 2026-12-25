@@ -1112,6 +1112,13 @@ def read_layout(folder, *, sizes_only=False):
     devices = [dict(storey=leg["storey"], bay=leg["bay"], axis=leg["axis"], **leg["parameters"]) for leg in json.loads(receipt.read_bytes())["proposed"]] if receipt.is_file() else []
     trial = json.loads(case.config_path.read_bytes()).get("core_trial", {})
     out = dict(name=Path(folder).name, folder=str(root), centre_y_m=trial.get("centre_y_m"), levels=levels, slabs=dict(slabs), slab_grades=sorted(grades - {""}), design=json.loads(saved.read_bytes()), devices=devices, checks=[], storeys=[], drift=[], missing=missing)
+    if devices:
+        from components.sections import damper_sizing, retained_fvd
+        if retained_fvd.selection(case):
+            # Refresh only the reduced comparison. Preserve any separate history rows in the saved design.
+            previous = out["design"].get("dampers", [])
+            out["design"]["dampers"] = damper_sizing.case_rows(case, include_latest=False) + [
+                row for row in previous if row["demand_from"].startswith("Nonlinear run,")]
     if sizes_only:
         return out
     if (saved.parent / MEMBERS).is_file():

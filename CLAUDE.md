@@ -5,7 +5,7 @@ Read `AGENTS.md` and `engineering/rules/CORE_RULES.md`. Use existing `.claude/sk
 
 ## Current common sections
 
-Codex and Claude use the same sections. Read [the rule in AGENTS.md](AGENTS.md) and run `python -m components.model.common_sections "<folder with M0 to M6>"` before any run. Steel braces are SHS 350 × 350 × 16 mm with one flat rib 90 × 14 mm on each face. Dampers have no ribs.
+Codex and Claude use the same sections. Read [the rule in AGENTS.md](AGENTS.md) and run `python -m components.model.common_sections "<folder with M0 to M6>"` before any run. Use the retained inverted-V SHS 350 × 350 × 16 mm with four 90 × 14 mm ribs on active steel, and Cd 5,200 per FVD leg. Keep older runs separate. See [R90](REPORTS/STUDIES/R90/ALL_LAYOUTS/FVD_SIZING/R90_20261225_1453/Review.html).
 
 ## Agent skills
 

@@ -247,6 +247,10 @@ def _run_row(record, case):
 
 def _fvd_text(case):
     try:
+        from components.sections import retained_fvd
+        retained = retained_fvd.selection(case)
+        if retained:
+            return retained_fvd.label(retained) + ". No viscous credit in ESM or MRSM. Verify full nonlinear response separately."
         scenario = studio_fvd_scenario(case)
         devices = sum(isinstance(item, dict) and item.get("target") == "FVD_MAXWELL"
                       for item in scenario.get("assignments", {}).values())
@@ -262,7 +266,7 @@ def _fvd_text(case):
             state = "enabled in the saved override" if scenario.get("active") else "staged for review"
             return f"{devices} FVD assignments {state}. Check each run's evidence for applied devices."
         return "No FVD assignment profile is linked to this assembly. Check individual runs for applied devices."
-    except (OSError, ValueError, TypeError):
+    except (OSError, ValueError, TypeError, KeyError):
         return "FVD assignment evidence could not be read."
 
 
@@ -371,7 +375,7 @@ def _recorder_links(case):
             ("OpeningResponse", "Opening response"), ("OpeningGroups", "Opening load cases"),
             ("OpeningPins", "Opening FVD hosts"), ("OpeningDemands", "Opening peak actions"),
             ("OpeningDetail", "Wall and coupling shear"),
-            ("Devices", "Proposed FVDs"), ("Transfer", "M3 transfer study"),
+            ("FVDsizing", "R90 FVD envelope"), ("Devices", "Proposed FVDs"), ("Transfer", "M3 transfer study"),
             ("PinActions", "FVD connection actions"),
             ("Sizing", "M5 section alternatives"),
             ("ShearByMethod", "Gravity, ESM and MRSM shear"),
@@ -379,6 +383,11 @@ def _recorder_links(case):
             ("Initial", "Initial P-Delta"), ("Combinations", "Load combinations"))
             if page.with_name(key + ".csv").is_file())
         from components.ui.opensees_studio_run_all import anchored480_report
+        from components.sections import retained_fvd
+        row = retained_fvd.selection(case)
+        if row:
+            url = (retained_fvd.REPORT / "Review.html").as_uri()
+            links += f' · <a href="{escape(url)}">R90 · {escape(retained_fvd.label(row))} · comparison</a>'
         anchored = anchored480_report(case.root.parent, page)
         if anchored:
             links += f' · <a href="{escape(anchored.as_uri())}">Revised bars, anchorage, confinement and separate sensitivities</a>'

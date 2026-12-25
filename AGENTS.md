@@ -30,7 +30,7 @@ Every Excel, Word, PDF and other report belongs in `REPORTS`: beside the cases M
 
 ## Current common sections — the same for Codex and Claude (user decision, 2026-12-25)
 
-All work uses one set of sections: columns 1100 and 1250 mm square, beams 480 × 1000 mm, walls and coupling beams 600 mm, slab 140 mm, concrete M45, steel braces SHS 350 × 350 × 16 mm with one flat rib 90 × 14 mm on each face in inverted V (no ribs at the dampers), dampers Cd 5,200 kN(s/m)^0.4 with α 0.4. The study folder is `Common480_SHS350x16_R90x14`. The plain SHS 350 × 350 × 20 mm of `Common480_SHS350x20` has the same steel area but shortened too much in M1 under earthquake records. The older `Size480` set with SHS 400 × 400 × 16 mm was over the buckling strength in M3, M4 and M5. Do not base new results on it.
+All work uses one set of sections: columns 1100 and 1250 mm square, beams 480 × 1000 mm, walls and coupling beams 600 mm, slab 140 mm, concrete M45, active inverted-V steel braces SHS 350 × 350 × 16 mm with one flat rib 90 × 14 mm on each face (no ribs at the dampers), dampers Cd 5,200 kN(s/m)^0.4 with α 0.4. The retained study is `Common480_SHS350x16_R90x14`. Keep `Common480_SHS350x20` as a separate comparison. Claude owns NLTHA. A linear or reduced sizing result gives no nonlinear approval. The older `Size480` set with SHS 400 × 400 × 16 mm was over the buckling strength in M3, M4 and M5. Do not base new results on it.
 
 Before a gravity, ESM, MRSM or NLTHA run, check the study:
 

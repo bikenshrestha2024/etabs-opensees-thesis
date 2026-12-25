@@ -25,6 +25,8 @@ The buckling strength uses column curve b of a welded box section (IS 800:2007 T
 
 Use is demand over limit, so 1.00 is the limit. Bars are chosen for each member, so a use near 1.00 means that the steel was fitted to the force. The wall column is the shear stress over 0.62√fck.
 
+**Coupling beams.** The values below cover shear and bending. Annex A §5.5, printed p. 79, also wants the diagonal bars to carry the earthquake compression. With that force all 596 beams where the rule applies need more bars, about 55% more diagonal steel in the same beam size. See the [clause check](../20261225_COUPLING_BEAM_AND_NLTHA_CLAUSES/README.md).
+
 | Layout | Beams | Columns | Wall shear stress | Coupling beams | Braces | Dampers | Members that fail | ULS combinations | SLS combinations |
 |---|---:|---:|---:|---:|---:|---:|---:|---|---|
 | M0 | 1.00 | 1.00 | 0.74 | 1.00 | – | – | 0 | 17 of 17 | 8 of 8 |
@@ -89,9 +91,28 @@ All other sizes hold on the mean. The whole-wall shear stress is above 0.62√fc
 
 M0 and M2 keep their trials, because their members did not change. The 40 trials of the other five layouts run again with the new brace.
 
+## Trials with all eight earthquakes
+
+These trials are running for M1, M3, M4, M5 and M6 with the ribbed brace. M0 and M2 have no steel braces that work, so their trials with the earlier models stay valid. The mean of the eight pairs decides (NBC 105:2025 §9.3.3, printed p. 47).
+
+First two finished pairs of M1, 25 December 2026, 15:47:
+
+| Check | Northridge | Gorkha | Gorkha, plain 20 mm tube |
+|---|---:|---:|---:|
+| Shortening of the worst brace after buckling | 0.92 | **1.01** | **1.39** |
+| Shear of the beams beside the braces | 0.92 | 0.89 | 0.90 |
+| Shear of the columns beside the braces | 0.55 | 0.55 | 0.55 |
+| Shear of all columns | 0.80 | 0.77 | 0.77 |
+| Horizontal steel of the piers | 0.98 | 0.98 | 0.97 |
+| Strain of the horizontal wall bars | 1.00 | 0.85 | 0.84 |
+| Storey drift | 0.41 | 0.35 | 0.35 |
+| Shear stress of the whole wall, extra screen | **1.64** | **1.46** | **1.46** |
+
+One brace goes 1% over its shortening limit in the Gorkha pair. Its mean over the two pairs is 0.95. Two pairs cannot decide a size, so this stays open until all eight are finished.
+
 ## Dampers
 
-M2, M4 and M6 keep Cd 5,200 kN(s/m)^0.4. Codex repeated the damper check on these models with eight earthquake pairs in both directions and elastic members. The design force is 2,829, 2,716 and 2,696 kN against the assumed 3,000 kN, and the travel is 49, 43 and 42 mm against the assumed 125 mm. A manufacturer has to confirm the ratings.
+M2, M4 and M6 keep Cd 5,200 kN(s/m)^0.4. Codex repeated the damper check on these models with eight earthquake pairs in both directions and elastic members. The design force is 2,829, 2,716 and 2,696 kN against the assumed 3,000 kN, and the travel is 49, 43 and 42 mm against the assumed 125 mm. A manufacturer has to confirm the ratings. [Report of the damper check](../../../REPORTS/STUDIES/R90/ALL_LAYOUTS/FVD_SIZING/R90_20261225_1453/FVD_R90.docx).
 
 ## Files
 

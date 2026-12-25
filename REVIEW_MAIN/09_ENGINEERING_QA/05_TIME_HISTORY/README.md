@@ -13,3 +13,7 @@
 ## Wall shear
 
 NBC 105:2025 §9.3.3, printed p. 48, judges the nonlinear time history by storey drift and inelastic deformation. The 0.62√fck limit of Annex A §5.2, printed p. 77, is a rule for the factored design shear and is shown as an extra screen. Sources, results and options are in the [note on wall shear](../../../docs/validation/20261225_WALL_SHEAR_NLTHA/README.md).
+
+## Coupling beams and the clauses of §9.3
+
+The [clause check of 25 December 2026](../../../docs/validation/20261225_COUPLING_BEAM_AND_NLTHA_CLAUSES/README.md) compares the trials with NBC 105:2025 §9.3, printed pp. 45–48, and the coupling beams with Annex A §5.5, printed pp. 78–79. The diagonal bars have to grow by about 55% when the earthquake compression is included.

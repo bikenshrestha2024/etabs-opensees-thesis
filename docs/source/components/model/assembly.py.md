@@ -264,3 +264,7 @@ The elastic compatibility sensitivity applies a factor to the torsion constant a
 ## Exported-size control and coupling check
 
 Retain native ETABS tube A, I22, I33 and J together. Reject non-positive native properties. The inverted-V layout replaces coordinates and connectivity while preserving the exported 350 × 350 × 16 tube properties. The fallback sharp-corner formula is only for sections without a native record.
+
+## R90 study
+
+See the [retained rib and damper schedule](../sections/retained_fvd.py.md) for the 90 × 14 mm geometry, linear rerun, separate reduced sizing and input checks.

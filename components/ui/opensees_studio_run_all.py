@@ -268,7 +268,7 @@ def anchored480_command(folder):
 
 
 def anchored480_report(folder, page):
-    """Link a saved report only to the same input and solution snapshot."""
+    """Link a saved report only to the same input and solution snapshot. [REF docs/source/components/ui/opensees_studio_run_all.py.md]"""
     import csv
     from components.shared.file_hashing import sha256_file
     manifest = max((folder/"REPORTS"/"Anchored480").glob("*/Snapshot.json"), default=None)
@@ -357,12 +357,18 @@ def save_linear_projects(root):
         raise ValueError("Build the M0–M6 recorder dashboard first.")
     check_linear_snapshot(page)
     stamp = time.strftime("%Y%m%d_%H%M%S")
+    from components.sections import retained_fvd
+    retained_rows = []
     saved = []
     for name in PRESETS:
         case = load_case(root / name)
         if matched_linear_review(case) != page:
             raise ValueError(f"Check the model and configuration for {name} before saving.")
         command = studio_command(case.root, case.model_sha256, stamp)
+        row = retained_fvd.selection(case)
+        if row:
+            retained_rows.append(row)
+            command[-1] += "_R90x14_Cd5200"
         if "anchored480" in json.loads(case.config_path.read_bytes()):
             command[-1] += "_Common480_Anchored"
         if studio_main(command[3:]):
@@ -385,6 +391,8 @@ def save_linear_projects(root):
                      'Use Direct OpenSeesPy → Run all checks for the solver model. The Studio tree is a review copy.</p>'
                      '<p><a href="Review.html">Linear results</a> · <a href="Recorders.xlsx">Excel</a> · '
                      '<a href="Recorders.docx">Word</a></p>')
+        if len(retained_rows) == len(PRESETS):
+            stream.write(f'<p><a href="{(retained_fvd.REPORT / "Review.html").as_uri()}">R90 · ESM, MRSM and Cd 5200 sizing</a></p>')
         if anchored:
             stream.write(f'<p><a href="{anchored.as_uri()}">Revised reinforcement and confinement</a> · '
                          'Use Recheck bars and ties in either linked Studio to repeat.</p>')
@@ -501,6 +509,7 @@ def open_run_all(parent, case, *, linear=False, single=False):
         strip = ttk.Frame(win)
         strip.pack(fill="x", padx=10, pady=(0, 5))
         try:
+            from components.sections import retained_fvd
             inventory = element_sizes.inventory(case)
             def open_sizes():
                 try:
@@ -508,7 +517,17 @@ def open_run_all(parent, case, *, linear=False, single=False):
                 except (OSError, ValueError, RuntimeError) as error:
                     messagebox.showerror("Element sizes", str(error), parent=win)
             ttk.Button(strip, text="All element sizes", command=open_sizes).pack(side="right", padx=4)
-            dimensions = ttk.Label(strip, text="\n".join(element_sizes.lines(inventory)),
+            lines = list(element_sizes.lines(inventory))
+            retained = retained_fvd.selection(case)
+            if retained:
+                lines.append(retained_fvd.label(retained))
+                def open_retained():
+                    try:
+                        retained_fvd.open_report(_same_case(case))
+                    except (KeyError, ValueError, OSError, RuntimeError) as exc:
+                        messagebox.showerror("R90 sizing", str(exc), parent=win)
+                ttk.Button(heading, text="R90 · Cd 5200", command=open_retained).pack(side="right", padx=4)
+            dimensions = ttk.Label(strip, text="\n".join(lines),
                                    foreground="#07546B", justify="left", wraplength=1000)
             dimensions.pack(side="left", fill="x", expand=True)
             dimensions.bind("<Configure>", lambda e: dimensions.configure(wraplength=max(200,e.width-8)))
@@ -866,7 +885,9 @@ def open_run_all(parent, case, *, linear=False, single=False):
             ttk.Button(steel_tools, text=title, command=lambda key=section: saved(key)).pack(side="left", padx=4)
         if trial.get("inverted_v_steel") or trial.get("v_steel") or trial.get("steel_width_mm"):
             shape = "V" if trial.get("v_steel") else "Inverted V" if trial.get("inverted_v_steel") else "X"
-            ttk.Label(steel_tools, text=f"{shape} · SHS {trial.get('steel_width_mm', 400)} mm · {trial.get('steel_wall_mm', 20)} mm wall where active").pack(side="left")
+            ribs = trial.get("steel_rib_mm")
+            rib_text = f" · ribs {ribs[0]:g} × {ribs[1]:g} mm" if ribs else ""
+            ttk.Label(steel_tools, text=f"{shape} · SHS {trial.get('steel_width_mm', 400)} mm · {trial.get('steel_wall_mm', 20)} mm wall where active{rib_text}").pack(side="left")
         if "centre_y_m" in trial:
             x, _, outer, _ = trial["widths_m"]
             ttk.Label(tools, text=f"All storeys  ·  X walls and coupling beams {x*1000:g} mm  ·  "

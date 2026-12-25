@@ -18,6 +18,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [assembled_mesh_view.py](assembled_mesh_view.py)
 - [building_exploratory_gui.py](building_exploratory_gui.py)
 - [case_selection.py](case_selection.py)
+- [element_sizes.py](element_sizes.py)
 - [etabs_grid_display.py](etabs_grid_display.py)
 - [exploratory_options.py](exploratory_options.py)
 - [history_inspection.py](history_inspection.py)

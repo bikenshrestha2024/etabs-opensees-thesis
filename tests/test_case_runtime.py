@@ -49,3 +49,21 @@ def test_failed_update_restores_the_old_code(tmp_path, monkeypatch, fault):
         cr.update_case_runtime(case, active)
     assert (case / cr.RUNTIME / "components/model/a.py").read_bytes() == b"old = 1\r\n"
     assert not (case / cr.RUNTIME / "components/added.py").exists()
+
+
+def test_bundled_linear_design_has_rating_dependencies(tmp_path):
+    """An M0 design still imports the rating module without a GUI or global checkout."""
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    directory = assembly.package_runtime(Path(__file__).resolve().parents[1], tmp_path)
+    check = """import sys
+from pathlib import Path
+sys.path.insert(0, str(Path.cwd()))
+from components.sections import damper_sizing, retained_fvd
+from tools.kobe_recovery import inverted_design
+assert Path.cwd() in Path(inverted_design.__file__).parents
+assert len(list(retained_fvd.grid())) == 18
+"""
+    subprocess.run([sys.executable, "-I", "-c", check], cwd=directory, check=True)

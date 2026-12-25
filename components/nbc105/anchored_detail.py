@@ -8,13 +8,13 @@ from components.nbc105.size480_cages import ld, rc, require, transfer_options
 
 
 def links(h, gross, core, spacing):
-    """NBC Annex A §4.3.3, M45, Fe500. One leg in mm²."""
+    """NBC Annex A §4.3.3, M45, Fe500. One leg in mm². [REF docs/source/components/nbc105/anchored_detail.py.md]"""
     require(0 < h <= 300.001 and 0 < core < gross and 0 < spacing <= 100, "Confinement dimensions")
     return max(.18*(gross/core-1), .05)*spacing*h*45/500
 
 
 def column_chain(name, data, saved, previous):
-    """Carry area down each stack. Fit separate bars and overlapping links at every floor."""
+    """Carry area down each stack. Fit separate bars and overlapping links at every floor. [REF docs/source/components/nbc105/anchored_detail.py.md]"""
     previous = {r["column"]:r for r in previous}
     above = {}
     for col in sorted(saved["columns"], key=lambda c:-c["storey"]):
@@ -53,7 +53,7 @@ def column_chain(name, data, saved, previous):
 
 
 def wall_option(row, action, forces):
-    """Re-evaluate boundary compression, shear and both moment axes for changed cages."""
+    """Re-evaluate boundary compression, shear and both moment axes for changed cages. [REF docs/source/components/nbc105/anchored_detail.py.md]"""
     from components.nbc105.size480_detail import curves
     w,n,_ = action
     if row["use"] <= 1:
@@ -78,7 +78,7 @@ def wall_option(row, action, forces):
 
 @lru_cache(None)
 def groups(db, count):
-    """Two diagonal groups side by side, 600 by 1500 section and 2000 clear span."""
+    """Two diagonal groups side by side, 600 by 1500 section and 2000 clear span. [REF docs/source/components/nbc105/anchored_detail.py.md]"""
     options = []
     # 40 cover, 16 mm transverse steel, 40 mm separation between two cages.
     for across in range(2,5):
@@ -114,7 +114,7 @@ def groups(db, count):
 
 
 def diagonal(name,v,source):
-    """§5.5 diagonal area including conservative axial and equivalent shear envelopes."""
+    """§5.5 diagonal area including conservative axial and equivalent shear envelopes. [REF docs/source/components/nbc105/anchored_detail.py.md]"""
     require(all(math.isclose(v[k],x) for k,x in (("span_m",2),("depth_m",1.5),("thickness_m",.6))),
             "Check coupling geometry")
     options = []
@@ -140,7 +140,7 @@ def diagonal(name,v,source):
     return min(options,key=lambda x:x[0])[1]
 
 def finish(tables):
-    """Assemble the usable schedules independently from the frozen bar counts."""
+    """Assemble the usable schedules independently from the frozen bar counts. [REF docs/source/components/nbc105/anchored_detail.py.md]"""
     import json
     starter_and_trim(tables)
     for r in tables["RevisedBeamZones"]:
@@ -184,7 +184,7 @@ def finish(tables):
 
 
 def counts(select):
-    """Separate fitted section results from unresolved detail and secondary checks."""
+    """Separate fitted section results from unresolved detail and secondary checks. [REF docs/source/components/nbc105/anchored_detail.py.md]"""
     columns, joints = select("DetailColumns"),select("DetailJointReview")
     walls, diagonals = select("DetailWalls"),select("DetailDiagonals")
     beams, stubs = select("BeamLinks"),select("StubLinks")
@@ -204,7 +204,7 @@ def counts(select):
         IS_coupling_over=sum(r["use"]>1 for r in select("ISCoupling")))
 
 def starter_and_trim(tables):
-    """Required projection into the mat and interrupted web steel. Annex A §§4.3, 5.6–5.9."""
+    """Required projection into the mat and interrupted web steel. Annex A §§4.3, 5.6–5.9. [REF docs/source/components/nbc105/anchored_detail.py.md]"""
     from components.nbc105.size480_cages import foundation
     edges = {}
     for r in tables["ColumnCages"]:

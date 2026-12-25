@@ -111,3 +111,7 @@ Use Linear for drift and scaling, JointPaths for independent hook projections, a
 ## Common sections
 
 The gravity, ESM and MRSM batch compares the sections of each model with the [common sections](../model/common_sections.py.md) before it starts. A difference is named in the window and in the pinned study file. It does not stop an older study from being opened again.
+
+## R90 study
+
+See the [retained rib and damper schedule](../sections/retained_fvd.py.md) for the 90 × 14 mm geometry, linear rerun, separate reduced sizing and input checks.

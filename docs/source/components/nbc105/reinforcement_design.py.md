@@ -94,3 +94,7 @@ Use the saved column grade for the longitudinal interaction curve and joint flex
 ## Exported-size control and coupling check
 
 The Fe500 anchorage rule follows NBC 105:2025 Annex A Table 4.3 (p.74) and §5.5(3) (p.79). Record available horizontal seat on each side. A shared pier allocates half its length to each opening for this geometric trial.
+
+## R90 study
+
+See the [retained rib and damper schedule](../sections/retained_fvd.py.md) for the 90 × 14 mm geometry, linear rerun, separate reduced sizing and input checks.

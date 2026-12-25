@@ -22,12 +22,19 @@ This is the public copy. Short trials, single figures, model checks, tables with
 | `<layout>/7_STEEL_DESIGN` | Designed steel, NBC 105:2025 |
 | `<layout>/8_CODE_CHECK` | Code check table, NBC 105:2025 |
 | `ALL_LAYOUTS/LAYOUT_COMPARISON` | Finished runs of several layouts side by side |
+| `ALL_LAYOUTS/FVD_SIZING` | Size of the dampers in M2, M4 and M6, the response of all layouts and the state of the nonlinear runs. [Review note](../REVIEW_MAIN/09_ENGINEERING_QA/07_DAMPER_SIZING/README.md) |
 | `ALL_LAYOUTS/LINEAR_REVIEW` | Linear review of all layouts |
 | `ALL_LAYOUTS/STIFFNESS` | How the stiffness is calculated, with formulas, clauses and comments. [Review note](../REVIEW_MAIN/09_ENGINEERING_QA/06_STIFFNESS/README.md) |
-| `ALL_LAYOUTS/FVD_SIZING` | Size of the dampers in M2, M4 and M6, the response of all layouts and the state of the nonlinear runs. [Review note](../REVIEW_MAIN/09_ENGINEERING_QA/07_DAMPER_SIZING/README.md) |
 | `ALL_LAYOUTS/OUTRIGGER_STOREY_STUDY` | Outrigger storey study |
+| `STUDIES/Anchored480` | The same folders for another set of member sizes |
 | `STUDIES/Common_sizes` | The same folders for another set of member sizes |
 | `STUDIES/Market_sections` | The same folders for another set of member sizes |
+| `STUDIES/R90` | The same folders for another set of member sizes |
+| `STUDIES/Size480_Beams` | The same folders for another set of member sizes |
+| `STUDIES/Size480_Cages` | The same folders for another set of member sizes |
+| `STUDIES/Size480_Clearance` | The same folders for another set of member sizes |
+| `STUDIES/Size480_Detail` | The same folders for another set of member sizes |
+| `STUDIES/Size480_Frame25` | The same folders for another set of member sizes |
 
 [INDEX.csv](INDEX.csv) lists every file with its layout, model basis, origin and SHA-256.
 
