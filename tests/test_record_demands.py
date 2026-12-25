@@ -126,6 +126,19 @@ class ReportTests(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 r.write(runs, {}, target)
 
+    def test_the_legend_stays_inside_the_figure_and_clear_of_the_footer(self):
+        for count in (1, 2, 4, 7):
+            runs = [dict(layout=f"M{m}", event="Kobe", rows=[row("wall_shear", .3 * k, k) for k in (1, 2, 3)]) for m in range(count)]
+            figure = r._captioned(r._by_storey(runs, "wall_shear", 1., "Shear stress / limit", 1.), "Shear stress of the whole walls")
+            figure.canvas.draw()
+            pen = figure.canvas.get_renderer()
+            box = figure.legends[0].get_window_extent(pen)
+            others = [figure._supxlabel.get_window_extent(pen), figure._suptitle.get_window_extent(pen), *(a.get_tightbbox(pen) for a in figure.axes if a.axison)]
+            with self.subTest(layouts=count):
+                self.assertFalse([o for o in others if box.overlaps(o)])
+                self.assertGreaterEqual(box.x0, 0)
+                self.assertLessEqual(box.x1, figure.bbox.x1)
+
 
 if __name__ == "__main__":
     unittest.main()

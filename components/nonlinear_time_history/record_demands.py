@@ -266,7 +266,12 @@ def _by_storey(runs, check, scale, label, limit):
         ax.set(xlabel=label, ylabel="Storey", ylim=(.5, None))
         ax.set_xlim(left=0)
         ax.grid(color=GRID, linewidth=.6)
-    fig.legend(*axes[0].get_legend_handles_labels(), frameon=False, fontsize=8, loc="outside lower center", ncols=3)
+    # The layout engine reserves one strip for both the legend and the footer, so the legend gets its own strip above the footer.
+    high = fig.get_size_inches()[1]
+    rows, footer = 1 if across > 1 else 3, .22
+    strip = (footer + .2 * rows + .05) / high
+    fig.get_layout_engine().set(rect=(0, strip, 1, 1 - strip))
+    fig.legend(*axes[0].get_legend_handles_labels(), frameon=False, fontsize=8, loc="lower center", bbox_to_anchor=(.5, footer / high), borderaxespad=0, borderpad=0, ncols=3 // rows)
     return fig
 
 
@@ -383,18 +388,25 @@ def _report(path, runs, found, member_sizes, figures):
     return layouts
 
 
+def _captioned(figure, title):
+    """Title above and scope note below the figure."""
+    from components.nonlinear_time_history.result_book import INK, MUTED, SCOPE
+
+    figure.suptitle(title, fontsize=10, color=INK)
+    figure.supxlabel(SCOPE, fontsize=7, color=MUTED)
+    return figure
+
+
 def write(runs, member_sizes, target):
     """Write figures, tables, workbook and Word report into a new folder. [REF docs/source/components/nonlinear_time_history/record_demands.py.md]"""
-    from components.nonlinear_time_history.result_book import INK, MUTED, SCOPE, _fresh
+    from components.nonlinear_time_history.result_book import _fresh
 
     if not runs:
         raise ValueError("No finished nonlinear run of the present models is saved.")
     target, found = _fresh(target), envelope(runs)
     figures = []
     for name, title, figure in _figures(runs, found):
-        figure.suptitle(title, fontsize=10, color=INK)
-        figure.supxlabel(SCOPE, fontsize=7, color=MUTED)
-        figure.savefig(target / f"{name}.png")
+        _captioned(figure, title).savefig(target / f"{name}.png")
         figures.append((name, title, target / f"{name}.png"))
     tables = _tables(runs, found, member_sizes)
     _workbook(target / "Record_Demands.xlsx", tables)

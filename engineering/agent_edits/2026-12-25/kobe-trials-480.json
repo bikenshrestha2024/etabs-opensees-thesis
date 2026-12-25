@@ -1,0 +1,33 @@
+{
+ "task": "Publish the first nonlinear Kobe trials with the common 480 x 1000 mm size set, with the linear and storey stiffness results of M0 to M6.",
+ "editor": "Claude Code",
+ "model": "claude-opus-5-6",
+ "utc": "2026-12-25T03:07:43Z",
+ "branch": "main",
+ "base_sha": "014046b5",
+ "edited_paths": [
+  "LITERATURE/NLTHA_LITERATURE_USE_MAP.md",
+  "REPORTS/README.md",
+  "components/nonlinear_time_history/record_demands.py",
+  "docs/source/components/nonlinear_time_history/window_study.py.md",
+  "docs/source/tests/test_record_demands.py.md",
+  "docs/validation/20261224_COMMON_480_SIZES.md",
+  "docs/validation/20261225_KOBE_TRIALS_480/Kobe_Trial_Demands.csv",
+  "docs/validation/20261225_KOBE_TRIALS_480/Largest_Use.png",
+  "docs/validation/20261225_KOBE_TRIALS_480/Linear_Results_M0-M6.csv",
+  "docs/validation/20261225_KOBE_TRIALS_480/README.md",
+  "docs/validation/20261225_KOBE_TRIALS_480/Storey_Stiffness.csv",
+  "docs/validation/20261225_KOBE_TRIALS_480/Use_by_Storey.csv",
+  "docs/validation/20261225_KOBE_TRIALS_480/Wall_Shear_by_Storey.png",
+  "docs/validation/20261225_KOBE_TRIALS_480/Window_Check_M6_Kobe.csv",
+  "engineering/agent_edits/2026-12-25/kobe-trials-480.json",
+  "engineering/agent_edits/INDEX.csv",
+  "engineering/agent_edits/INDEX.md",
+  "tests/test_record_demands.py"
+ ],
+ "finding": "The size set that passes every linear check carries up to 1.59 times 0.62 sqrt(fck) in the walls of M0 and M2 in the Kobe trials, storeys 1 to 7. M3 and M5 pass the soft storey check narrowly at storey 12 (0.714 and 0.715 against 0.70). The footer of two report figures covered the legend.",
+ "change": "A short note with tables and two figures. The legend of the height figures in the check over all records no longer lies on the footer. Older notes point to the new results.",
+ "result": "Trials of M0 and M2 finished with energy errors below 0.02%. All seven layouts pass 17 ULS and 8 SLS combinations. A trial shows 100 to 104% of the base shear of a full M6 record, 83% of the brace force and 75% of the column force from the earthquake. Sizes are not final.",
+ "test_result": "Full suite on Windows in 24 parts: 7663 passed, 189 skipped, 3 failed. The three failures were there before this change (Windows line endings in archived files): test_lu_archive_retains_partial_evidence, test_v160_archive_keeps_three_distinct_modal_runs, test_trial_recorder_bundle_preserves_archived_final_frame_actions.",
+ "engineering_status": "Sizing trials, not the full-record analyses of NBC 105:2025 9.3. Research output, not a design approval."
+}

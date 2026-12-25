@@ -1,0 +1,449 @@
+layout,member,check,storey,use
+M0,Storeys,Drift,1,0.106
+M0,Storeys,Drift,2,0.193
+M0,Storeys,Drift,3,0.210
+M0,Storeys,Drift,4,0.230
+M0,Storeys,Drift,5,0.249
+M0,Storeys,Drift,6,0.256
+M0,Storeys,Drift,7,0.262
+M0,Storeys,Drift,8,0.274
+M0,Storeys,Drift,9,0.279
+M0,Storeys,Drift,10,0.275
+M0,Storeys,Drift,11,0.269
+M0,Storeys,Drift,12,0.258
+M0,Storeys,Drift,13,0.243
+M0,Storeys,Drift,14,0.250
+M0,Storeys,Drift,15,0.254
+M0,Storeys,Drift,16,0.251
+M0,Storeys,Drift,17,0.251
+M0,Storeys,Drift,18,0.251
+M0,Storeys,Drift,19,0.251
+M0,Storeys,Drift,20,0.249
+M0,Storeys,Drift,21,0.248
+M0,Storeys,Drift,22,0.245
+M0,Storeys,Drift,23,0.243
+M0,Storeys,Drift,24,0.240
+M0,Storeys,Drift,25,0.237
+M2,Storeys,Drift,1,0.106
+M2,Storeys,Drift,2,0.188
+M2,Storeys,Drift,3,0.201
+M2,Storeys,Drift,4,0.228
+M2,Storeys,Drift,5,0.244
+M2,Storeys,Drift,6,0.253
+M2,Storeys,Drift,7,0.260
+M2,Storeys,Drift,8,0.266
+M2,Storeys,Drift,9,0.268
+M2,Storeys,Drift,10,0.260
+M2,Storeys,Drift,11,0.249
+M2,Storeys,Drift,12,0.236
+M2,Storeys,Drift,13,0.231
+M2,Storeys,Drift,14,0.245
+M2,Storeys,Drift,15,0.251
+M2,Storeys,Drift,16,0.248
+M2,Storeys,Drift,17,0.249
+M2,Storeys,Drift,18,0.250
+M2,Storeys,Drift,19,0.250
+M2,Storeys,Drift,20,0.248
+M2,Storeys,Drift,21,0.246
+M2,Storeys,Drift,22,0.243
+M2,Storeys,Drift,23,0.241
+M2,Storeys,Drift,24,0.238
+M2,Storeys,Drift,25,0.236
+M0,Columns,Strain of the confined core,1,0.250
+M0,Columns,Strain of the confined core,2,0.114
+M0,Columns,Strain of the confined core,3,0.093
+M0,Columns,Strain of the confined core,4,0.087
+M0,Columns,Strain of the confined core,5,0.081
+M0,Columns,Strain of the confined core,6,0.076
+M0,Columns,Strain of the confined core,7,0.073
+M0,Columns,Strain of the confined core,8,0.075
+M0,Columns,Strain of the confined core,9,0.071
+M0,Columns,Strain of the confined core,10,0.066
+M0,Columns,Strain of the confined core,11,0.066
+M0,Columns,Strain of the confined core,12,0.066
+M0,Columns,Strain of the confined core,13,0.060
+M0,Columns,Strain of the confined core,14,0.055
+M0,Columns,Strain of the confined core,15,0.052
+M0,Columns,Strain of the confined core,16,0.050
+M0,Columns,Strain of the confined core,17,0.048
+M0,Columns,Strain of the confined core,18,0.046
+M0,Columns,Strain of the confined core,19,0.044
+M0,Columns,Strain of the confined core,20,0.044
+M0,Columns,Strain of the confined core,21,0.043
+M0,Columns,Strain of the confined core,22,0.043
+M0,Columns,Strain of the confined core,23,0.044
+M0,Columns,Strain of the confined core,24,0.040
+M0,Columns,Strain of the confined core,25,0.065
+M2,Columns,Strain of the confined core,1,0.242
+M2,Columns,Strain of the confined core,2,0.113
+M2,Columns,Strain of the confined core,3,0.094
+M2,Columns,Strain of the confined core,4,0.086
+M2,Columns,Strain of the confined core,5,0.080
+M2,Columns,Strain of the confined core,6,0.077
+M2,Columns,Strain of the confined core,7,0.075
+M2,Columns,Strain of the confined core,8,0.075
+M2,Columns,Strain of the confined core,9,0.072
+M2,Columns,Strain of the confined core,10,0.068
+M2,Columns,Strain of the confined core,11,0.065
+M2,Columns,Strain of the confined core,12,0.061
+M2,Columns,Strain of the confined core,13,0.054
+M2,Columns,Strain of the confined core,14,0.061
+M2,Columns,Strain of the confined core,15,0.051
+M2,Columns,Strain of the confined core,16,0.048
+M2,Columns,Strain of the confined core,17,0.047
+M2,Columns,Strain of the confined core,18,0.045
+M2,Columns,Strain of the confined core,19,0.043
+M2,Columns,Strain of the confined core,20,0.044
+M2,Columns,Strain of the confined core,21,0.042
+M2,Columns,Strain of the confined core,22,0.042
+M2,Columns,Strain of the confined core,23,0.045
+M2,Columns,Strain of the confined core,24,0.039
+M2,Columns,Strain of the confined core,25,0.065
+M0,Columns,Shear,1,0.707
+M0,Columns,Shear,2,0.375
+M0,Columns,Shear,3,0.228
+M0,Columns,Shear,4,0.252
+M0,Columns,Shear,5,0.270
+M0,Columns,Shear,6,0.286
+M0,Columns,Shear,7,0.286
+M0,Columns,Shear,8,0.324
+M0,Columns,Shear,9,0.330
+M0,Columns,Shear,10,0.315
+M0,Columns,Shear,11,0.322
+M0,Columns,Shear,12,0.319
+M0,Columns,Shear,13,0.327
+M0,Columns,Shear,14,0.280
+M0,Columns,Shear,15,0.285
+M0,Columns,Shear,16,0.277
+M0,Columns,Shear,17,0.271
+M0,Columns,Shear,18,0.261
+M0,Columns,Shear,19,0.245
+M0,Columns,Shear,20,0.237
+M0,Columns,Shear,21,0.223
+M0,Columns,Shear,22,0.207
+M0,Columns,Shear,23,0.202
+M0,Columns,Shear,24,0.181
+M0,Columns,Shear,25,0.245
+M2,Columns,Shear,1,0.726
+M2,Columns,Shear,2,0.340
+M2,Columns,Shear,3,0.246
+M2,Columns,Shear,4,0.253
+M2,Columns,Shear,5,0.265
+M2,Columns,Shear,6,0.282
+M2,Columns,Shear,7,0.293
+M2,Columns,Shear,8,0.319
+M2,Columns,Shear,9,0.332
+M2,Columns,Shear,10,0.317
+M2,Columns,Shear,11,0.314
+M2,Columns,Shear,12,0.307
+M2,Columns,Shear,13,0.289
+M2,Columns,Shear,14,0.308
+M2,Columns,Shear,15,0.282
+M2,Columns,Shear,16,0.284
+M2,Columns,Shear,17,0.270
+M2,Columns,Shear,18,0.263
+M2,Columns,Shear,19,0.246
+M2,Columns,Shear,20,0.238
+M2,Columns,Shear,21,0.224
+M2,Columns,Shear,22,0.208
+M2,Columns,Shear,23,0.203
+M2,Columns,Shear,24,0.182
+M2,Columns,Shear,25,0.243
+M0,Beams,Strain of the confined core,1,0.061
+M0,Beams,Strain of the confined core,2,0.086
+M0,Beams,Strain of the confined core,3,0.103
+M0,Beams,Strain of the confined core,4,0.123
+M0,Beams,Strain of the confined core,5,0.131
+M0,Beams,Strain of the confined core,6,0.131
+M0,Beams,Strain of the confined core,7,0.152
+M0,Beams,Strain of the confined core,8,0.161
+M0,Beams,Strain of the confined core,9,0.184
+M0,Beams,Strain of the confined core,10,0.213
+M0,Beams,Strain of the confined core,11,0.214
+M0,Beams,Strain of the confined core,12,0.206
+M0,Beams,Strain of the confined core,13,0.164
+M0,Beams,Strain of the confined core,14,0.167
+M0,Beams,Strain of the confined core,15,0.155
+M0,Beams,Strain of the confined core,16,0.150
+M0,Beams,Strain of the confined core,17,0.150
+M0,Beams,Strain of the confined core,18,0.142
+M0,Beams,Strain of the confined core,19,0.137
+M0,Beams,Strain of the confined core,20,0.123
+M0,Beams,Strain of the confined core,21,0.119
+M0,Beams,Strain of the confined core,22,0.114
+M0,Beams,Strain of the confined core,23,0.114
+M0,Beams,Strain of the confined core,24,0.099
+M0,Beams,Strain of the confined core,25,0.091
+M2,Beams,Strain of the confined core,1,0.060
+M2,Beams,Strain of the confined core,2,0.087
+M2,Beams,Strain of the confined core,3,0.103
+M2,Beams,Strain of the confined core,4,0.122
+M2,Beams,Strain of the confined core,5,0.132
+M2,Beams,Strain of the confined core,6,0.130
+M2,Beams,Strain of the confined core,7,0.152
+M2,Beams,Strain of the confined core,8,0.165
+M2,Beams,Strain of the confined core,9,0.185
+M2,Beams,Strain of the confined core,10,0.198
+M2,Beams,Strain of the confined core,11,0.196
+M2,Beams,Strain of the confined core,12,0.166
+M2,Beams,Strain of the confined core,13,0.190
+M2,Beams,Strain of the confined core,14,0.154
+M2,Beams,Strain of the confined core,15,0.158
+M2,Beams,Strain of the confined core,16,0.151
+M2,Beams,Strain of the confined core,17,0.149
+M2,Beams,Strain of the confined core,18,0.138
+M2,Beams,Strain of the confined core,19,0.133
+M2,Beams,Strain of the confined core,20,0.116
+M2,Beams,Strain of the confined core,21,0.114
+M2,Beams,Strain of the confined core,22,0.109
+M2,Beams,Strain of the confined core,23,0.111
+M2,Beams,Strain of the confined core,24,0.098
+M2,Beams,Strain of the confined core,25,0.088
+M0,Beams,Shear,1,0.345
+M0,Beams,Shear,2,0.423
+M0,Beams,Shear,3,0.469
+M0,Beams,Shear,4,0.448
+M0,Beams,Shear,5,0.436
+M0,Beams,Shear,6,0.473
+M0,Beams,Shear,7,0.524
+M0,Beams,Shear,8,0.551
+M0,Beams,Shear,9,0.570
+M0,Beams,Shear,10,0.565
+M0,Beams,Shear,11,0.556
+M0,Beams,Shear,12,0.554
+M0,Beams,Shear,13,0.552
+M0,Beams,Shear,14,0.523
+M0,Beams,Shear,15,0.514
+M0,Beams,Shear,16,0.482
+M0,Beams,Shear,17,0.457
+M0,Beams,Shear,18,0.426
+M0,Beams,Shear,19,0.405
+M0,Beams,Shear,20,0.397
+M0,Beams,Shear,21,0.417
+M0,Beams,Shear,22,0.410
+M0,Beams,Shear,23,0.397
+M0,Beams,Shear,24,0.378
+M0,Beams,Shear,25,0.358
+M2,Beams,Shear,1,0.335
+M2,Beams,Shear,2,0.415
+M2,Beams,Shear,3,0.467
+M2,Beams,Shear,4,0.454
+M2,Beams,Shear,5,0.433
+M2,Beams,Shear,6,0.470
+M2,Beams,Shear,7,0.519
+M2,Beams,Shear,8,0.545
+M2,Beams,Shear,9,0.562
+M2,Beams,Shear,10,0.554
+M2,Beams,Shear,11,0.541
+M2,Beams,Shear,12,0.535
+M2,Beams,Shear,13,0.516
+M2,Beams,Shear,14,0.537
+M2,Beams,Shear,15,0.510
+M2,Beams,Shear,16,0.479
+M2,Beams,Shear,17,0.454
+M2,Beams,Shear,18,0.424
+M2,Beams,Shear,19,0.404
+M2,Beams,Shear,20,0.398
+M2,Beams,Shear,21,0.413
+M2,Beams,Shear,22,0.401
+M2,Beams,Shear,23,0.397
+M2,Beams,Shear,24,0.370
+M2,Beams,Shear,25,0.359
+M0,Walls,Strain of the confined ends,1,0.354
+M0,Walls,Strain of the confined ends,2,0.225
+M0,Walls,Strain of the confined ends,3,0.169
+M0,Walls,Strain of the confined ends,4,0.245
+M0,Walls,Strain of the confined ends,5,0.169
+M0,Walls,Strain of the confined ends,6,0.170
+M0,Walls,Strain of the confined ends,7,0.162
+M0,Walls,Strain of the confined ends,8,0.143
+M0,Walls,Strain of the confined ends,9,0.117
+M0,Walls,Strain of the confined ends,10,0.102
+M0,Walls,Strain of the confined ends,11,0.093
+M0,Walls,Strain of the confined ends,12,0.084
+M0,Walls,Strain of the confined ends,13,0.076
+M0,Walls,Strain of the confined ends,14,0.071
+M0,Walls,Strain of the confined ends,15,0.066
+M0,Walls,Strain of the confined ends,16,0.058
+M0,Walls,Strain of the confined ends,17,0.052
+M0,Walls,Strain of the confined ends,18,0.044
+M0,Walls,Strain of the confined ends,19,0.036
+M0,Walls,Strain of the confined ends,20,0.030
+M0,Walls,Strain of the confined ends,21,0.024
+M0,Walls,Strain of the confined ends,22,0.022
+M0,Walls,Strain of the confined ends,23,0.023
+M0,Walls,Strain of the confined ends,24,0.021
+M0,Walls,Strain of the confined ends,25,0.013
+M2,Walls,Strain of the confined ends,1,0.328
+M2,Walls,Strain of the confined ends,2,0.212
+M2,Walls,Strain of the confined ends,3,0.171
+M2,Walls,Strain of the confined ends,4,0.243
+M2,Walls,Strain of the confined ends,5,0.181
+M2,Walls,Strain of the confined ends,6,0.170
+M2,Walls,Strain of the confined ends,7,0.163
+M2,Walls,Strain of the confined ends,8,0.127
+M2,Walls,Strain of the confined ends,9,0.112
+M2,Walls,Strain of the confined ends,10,0.097
+M2,Walls,Strain of the confined ends,11,0.088
+M2,Walls,Strain of the confined ends,12,0.080
+M2,Walls,Strain of the confined ends,13,0.093
+M2,Walls,Strain of the confined ends,14,0.079
+M2,Walls,Strain of the confined ends,15,0.073
+M2,Walls,Strain of the confined ends,16,0.063
+M2,Walls,Strain of the confined ends,17,0.054
+M2,Walls,Strain of the confined ends,18,0.045
+M2,Walls,Strain of the confined ends,19,0.036
+M2,Walls,Strain of the confined ends,20,0.029
+M2,Walls,Strain of the confined ends,21,0.024
+M2,Walls,Strain of the confined ends,22,0.022
+M2,Walls,Strain of the confined ends,23,0.023
+M2,Walls,Strain of the confined ends,24,0.021
+M2,Walls,Strain of the confined ends,25,0.012
+M0,Walls,Shear stress of the whole wall,1,1.305
+M0,Walls,Shear stress of the whole wall,2,1.587
+M0,Walls,Shear stress of the whole wall,3,1.266
+M0,Walls,Shear stress of the whole wall,4,1.323
+M0,Walls,Shear stress of the whole wall,5,1.158
+M0,Walls,Shear stress of the whole wall,6,1.036
+M0,Walls,Shear stress of the whole wall,7,1.008
+M0,Walls,Shear stress of the whole wall,8,0.948
+M0,Walls,Shear stress of the whole wall,9,0.925
+M0,Walls,Shear stress of the whole wall,10,0.934
+M0,Walls,Shear stress of the whole wall,11,0.877
+M0,Walls,Shear stress of the whole wall,12,0.835
+M0,Walls,Shear stress of the whole wall,13,0.749
+M0,Walls,Shear stress of the whole wall,14,0.731
+M0,Walls,Shear stress of the whole wall,15,0.654
+M0,Walls,Shear stress of the whole wall,16,0.613
+M0,Walls,Shear stress of the whole wall,17,0.587
+M0,Walls,Shear stress of the whole wall,18,0.563
+M0,Walls,Shear stress of the whole wall,19,0.525
+M0,Walls,Shear stress of the whole wall,20,0.520
+M0,Walls,Shear stress of the whole wall,21,0.491
+M0,Walls,Shear stress of the whole wall,22,0.447
+M0,Walls,Shear stress of the whole wall,23,0.364
+M0,Walls,Shear stress of the whole wall,24,0.283
+M0,Walls,Shear stress of the whole wall,25,0.211
+M2,Walls,Shear stress of the whole wall,1,1.368
+M2,Walls,Shear stress of the whole wall,2,1.594
+M2,Walls,Shear stress of the whole wall,3,1.313
+M2,Walls,Shear stress of the whole wall,4,1.321
+M2,Walls,Shear stress of the whole wall,5,1.145
+M2,Walls,Shear stress of the whole wall,6,1.103
+M2,Walls,Shear stress of the whole wall,7,1.009
+M2,Walls,Shear stress of the whole wall,8,0.935
+M2,Walls,Shear stress of the whole wall,9,0.989
+M2,Walls,Shear stress of the whole wall,10,0.953
+M2,Walls,Shear stress of the whole wall,11,0.857
+M2,Walls,Shear stress of the whole wall,12,0.804
+M2,Walls,Shear stress of the whole wall,13,0.695
+M2,Walls,Shear stress of the whole wall,14,0.747
+M2,Walls,Shear stress of the whole wall,15,0.706
+M2,Walls,Shear stress of the whole wall,16,0.681
+M2,Walls,Shear stress of the whole wall,17,0.601
+M2,Walls,Shear stress of the whole wall,18,0.575
+M2,Walls,Shear stress of the whole wall,19,0.527
+M2,Walls,Shear stress of the whole wall,20,0.528
+M2,Walls,Shear stress of the whole wall,21,0.499
+M2,Walls,Shear stress of the whole wall,22,0.443
+M2,Walls,Shear stress of the whole wall,23,0.365
+M2,Walls,Shear stress of the whole wall,24,0.284
+M2,Walls,Shear stress of the whole wall,25,0.210
+M0,Walls,Horizontal steel of the piers,1,0.845
+M0,Walls,Horizontal steel of the piers,4,0.842
+M0,Walls,Horizontal steel of the piers,5,0.809
+M0,Walls,Horizontal steel of the piers,6,0.988
+M0,Walls,Horizontal steel of the piers,7,0.695
+M0,Walls,Horizontal steel of the piers,8,0.968
+M0,Walls,Horizontal steel of the piers,9,0.971
+M0,Walls,Horizontal steel of the piers,10,0.977
+M0,Walls,Horizontal steel of the piers,11,0.883
+M0,Walls,Horizontal steel of the piers,12,0.849
+M0,Walls,Horizontal steel of the piers,13,0.911
+M0,Walls,Horizontal steel of the piers,14,0.813
+M0,Walls,Horizontal steel of the piers,15,0.733
+M0,Walls,Horizontal steel of the piers,16,0.614
+M0,Walls,Horizontal steel of the piers,17,0.705
+M0,Walls,Horizontal steel of the piers,18,0.743
+M0,Walls,Horizontal steel of the piers,19,0.860
+M0,Walls,Horizontal steel of the piers,20,0.811
+M0,Walls,Horizontal steel of the piers,21,1.028
+M0,Walls,Horizontal steel of the piers,22,1.233
+M0,Walls,Horizontal steel of the piers,23,1.137
+M0,Walls,Horizontal steel of the piers,24,0.995
+M0,Walls,Horizontal steel of the piers,25,0.995
+M2,Walls,Horizontal steel of the piers,1,0.779
+M2,Walls,Horizontal steel of the piers,4,0.852
+M2,Walls,Horizontal steel of the piers,5,0.812
+M2,Walls,Horizontal steel of the piers,6,0.828
+M2,Walls,Horizontal steel of the piers,7,0.969
+M2,Walls,Horizontal steel of the piers,8,0.967
+M2,Walls,Horizontal steel of the piers,9,0.989
+M2,Walls,Horizontal steel of the piers,10,0.981
+M2,Walls,Horizontal steel of the piers,11,0.892
+M2,Walls,Horizontal steel of the piers,12,0.886
+M2,Walls,Horizontal steel of the piers,13,0.787
+M2,Walls,Horizontal steel of the piers,14,0.791
+M2,Walls,Horizontal steel of the piers,15,0.779
+M2,Walls,Horizontal steel of the piers,16,0.712
+M2,Walls,Horizontal steel of the piers,17,0.730
+M2,Walls,Horizontal steel of the piers,18,0.755
+M2,Walls,Horizontal steel of the piers,19,0.843
+M2,Walls,Horizontal steel of the piers,20,0.829
+M2,Walls,Horizontal steel of the piers,21,1.039
+M2,Walls,Horizontal steel of the piers,22,1.126
+M2,Walls,Horizontal steel of the piers,23,1.069
+M2,Walls,Horizontal steel of the piers,24,0.995
+M2,Walls,Horizontal steel of the piers,25,0.995
+M0,Coupling beams,Hinge rotation,1,0.023
+M0,Coupling beams,Hinge rotation,2,0.044
+M0,Coupling beams,Hinge rotation,3,0.058
+M0,Coupling beams,Hinge rotation,4,0.061
+M0,Coupling beams,Hinge rotation,5,0.058
+M0,Coupling beams,Hinge rotation,6,0.048
+M0,Coupling beams,Hinge rotation,7,0.045
+M0,Coupling beams,Hinge rotation,8,0.042
+M0,Coupling beams,Hinge rotation,9,0.037
+M0,Coupling beams,Hinge rotation,10,0.033
+M0,Coupling beams,Hinge rotation,11,0.033
+M0,Coupling beams,Hinge rotation,12,0.031
+M0,Coupling beams,Hinge rotation,13,0.024
+M0,Coupling beams,Hinge rotation,14,0.022
+M0,Coupling beams,Hinge rotation,15,0.019
+M0,Coupling beams,Hinge rotation,16,0.015
+M0,Coupling beams,Hinge rotation,17,0.013
+M0,Coupling beams,Hinge rotation,18,0.016
+M0,Coupling beams,Hinge rotation,19,0.019
+M0,Coupling beams,Hinge rotation,20,0.021
+M0,Coupling beams,Hinge rotation,21,0.022
+M0,Coupling beams,Hinge rotation,22,0.021
+M0,Coupling beams,Hinge rotation,23,0.018
+M0,Coupling beams,Hinge rotation,24,0.013
+M0,Coupling beams,Hinge rotation,25,0.006
+M2,Coupling beams,Hinge rotation,1,0.022
+M2,Coupling beams,Hinge rotation,2,0.047
+M2,Coupling beams,Hinge rotation,3,0.064
+M2,Coupling beams,Hinge rotation,4,0.067
+M2,Coupling beams,Hinge rotation,5,0.064
+M2,Coupling beams,Hinge rotation,6,0.049
+M2,Coupling beams,Hinge rotation,7,0.045
+M2,Coupling beams,Hinge rotation,8,0.040
+M2,Coupling beams,Hinge rotation,9,0.037
+M2,Coupling beams,Hinge rotation,10,0.033
+M2,Coupling beams,Hinge rotation,11,0.031
+M2,Coupling beams,Hinge rotation,12,0.028
+M2,Coupling beams,Hinge rotation,13,0.023
+M2,Coupling beams,Hinge rotation,14,0.024
+M2,Coupling beams,Hinge rotation,15,0.021
+M2,Coupling beams,Hinge rotation,16,0.019
+M2,Coupling beams,Hinge rotation,17,0.016
+M2,Coupling beams,Hinge rotation,18,0.017
+M2,Coupling beams,Hinge rotation,19,0.020
+M2,Coupling beams,Hinge rotation,20,0.022
+M2,Coupling beams,Hinge rotation,21,0.023
+M2,Coupling beams,Hinge rotation,22,0.021
+M2,Coupling beams,Hinge rotation,23,0.019
+M2,Coupling beams,Hinge rotation,24,0.013
+M2,Coupling beams,Hinge rotation,25,0.006
+M2,Dampers,Force with the design margins,13,0.738
+M2,Dampers,Stroke with the design margins,13,0.313

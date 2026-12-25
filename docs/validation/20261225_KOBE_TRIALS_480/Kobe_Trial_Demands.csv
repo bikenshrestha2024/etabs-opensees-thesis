@@ -1,0 +1,21 @@
+layout,member,check,demand,limit,unit,use,storey,basis
+M0,Storeys,Drift,0.006966,0.025,ratio,0.279,9,"NBC 105:2025 §5.5.3, p. 37, 2.5% at ULS"
+M0,Columns,Strain of the confined core,0.2498,1,ratio of the strain limit,0.250,1,Strain at hoop fracture of the designed hoops
+M0,Columns,Shear,2688,3801,kN,0.707,1,"Design shear strength of the section and its hoops, IS 456:2000 §40"
+M0,Beams,Strain of the confined core,0.2139,1,ratio of the strain limit,0.214,11,Strain at hoop fracture of the designed hoops
+M0,Beams,Shear,758.6,1332,kN,0.570,9,"Design shear strength of the section and its hoops, IS 456:2000 §40"
+M0,Walls,Strain of the confined ends,0.354,1,ratio of the strain limit,0.354,1,Strain at hoop fracture of the designed hoops
+M0,Walls,Shear stress of the whole wall,6.601,4.159,MPa,1.587,2,"NBC 105:2025 Annex A §5.2, p. 77, 0.62√fck"
+M0,Walls,Horizontal steel of the piers,278.9,226.2,mm²,1.233,22,"NBC 105:2025 Annex A §5.2, p. 77"
+M0,Coupling beams,Hinge rotation,2.301,37.67,mrad,0.061,4,Rotation at which strength loss starts
+M2,Storeys,Drift,0.006688,0.025,ratio,0.268,9,"NBC 105:2025 §5.5.3, p. 37, 2.5% at ULS"
+M2,Columns,Strain of the confined core,0.2423,1,ratio of the strain limit,0.242,1,Strain at hoop fracture of the designed hoops
+M2,Columns,Shear,2758,3801,kN,0.726,1,"Design shear strength of the section and its hoops, IS 456:2000 §40"
+M2,Beams,Strain of the confined core,0.1975,1,ratio of the strain limit,0.198,10,Strain at hoop fracture of the designed hoops
+M2,Beams,Shear,748.5,1332,kN,0.562,9,"Design shear strength of the section and its hoops, IS 456:2000 §40"
+M2,Walls,Strain of the confined ends,0.3282,1,ratio of the strain limit,0.328,1,Strain at hoop fracture of the designed hoops
+M2,Walls,Shear stress of the whole wall,6.63,4.159,MPa,1.594,2,"NBC 105:2025 Annex A §5.2, p. 77, 0.62√fck"
+M2,Walls,Horizontal steel of the piers,254.7,226.2,mm²,1.126,22,"NBC 105:2025 Annex A §5.2, p. 77"
+M2,Coupling beams,Hinge rotation,2.531,37.67,mrad,0.067,4,Rotation at which strength loss starts
+M2,Dampers,Force with the design margins,2215,3000,kN,0.738,13,Assumed rating
+M2,Dampers,Stroke with the design margins,39.07,125,mm,0.313,13,Assumed rating

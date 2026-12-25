@@ -35,3 +35,5 @@ Seven earlier full nonlinear Kobe runs show the same. The piece from 1.58 to 7.6
 ## What it does not show
 
 The building is linear here. The study places the window and gives no member force. A trial begins from rest, never reaches the end of the record and is no check of NBC 105:2025 §9.3, printed pp. 45–48. A member that is close to its limit in the trials needs the full record.
+
+One M6 model was run both ways with Kobe. The trial showed 100 to 104% of the base shear, 90 to 98% of the storey drift and 101% of the damper force, but only 83% of the brace force and 75% of the column force from the earthquake. See [the comparison](../../../validation/20261225_KOBE_TRIALS_480/README.md).
