@@ -701,7 +701,12 @@ def package_runtime(runtime_dir, folder):
     from components.model.lintel_beam_hinge import ETABS_DEMAND, OBJECT_REGISTER
     from components.sections.taylor_workbook import TEMPLATE_PATH, TEMPLATE_SHA256
     from components.shared.file_hashing import sha256_file
-    for relative in (OBJECT_REGISTER, ETABS_DEMAND, TEMPLATE_PATH):
+    # The case-local viewer replays the published study even if the checkout moves.
+    # [REF docs/source/components/model/anchored480.py.md]
+    reference = Path("REPORTS/STUDIES/Size480_Clearance")
+    fixed = [reference/(key+".csv") for key in ("Sections", "TransferTrial", "SourceAnchorage",
+             "WallChecks", "Diagonals", "Linear")] if (folder/"SourceBars480.json").is_file() else []
+    for relative in (OBJECT_REGISTER, ETABS_DEMAND, TEMPLATE_PATH, *fixed):
         # Only the published empty design is portable. Exclude edited project workbooks.
         if relative == TEMPLATE_PATH and (not (runtime_dir/relative).is_file()
                                           or sha256_file(runtime_dir/relative) != TEMPLATE_SHA256):
@@ -1258,6 +1263,11 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
                 p=cell['properties']
                 surface(pat,cell,-float(mult)*p['thickness']*p['weight']*cell['area']*
                         shell_weight_ratios.get(idx,1.))
+        if "anchored480" in cfg:
+            from components.model.anchored480 import stub_loads
+            for tag, end, load in stub_loads(cfg["anchored480"]["ends"], nodes):
+                source_context = dict(source="STUB:"+end, component="self_weight_exterior_stub")
+                add("Self Weight", tag, load)
         from components.model.load_case_purpose import seismic_story_load_column
         # Validate source category separately from coefficient before publishing
         # any model data or ESM ledger. A mislabeled factor must not become a

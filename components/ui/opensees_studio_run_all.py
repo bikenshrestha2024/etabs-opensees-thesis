@@ -262,6 +262,33 @@ def beam480_command(folder):
     return [sys.executable, "-u", "-X", "utf8", "-m", "components.nbc105.size480_beams", str(folder), "--open"]
 
 
+def anchored480_command(folder):
+    """Repeat the loaded stub and bar checks. [REF docs/source/components/nbc105/anchored_review.py.md]"""
+    return [sys.executable, "-u", "-X", "utf8", "-m", "components.nbc105.anchored_review", str(folder), "--open"]
+
+
+def anchored480_report(folder, page):
+    """Link a saved report only to the same input and solution snapshot."""
+    import csv
+    from components.shared.file_hashing import sha256_file
+    manifest = max((folder/"REPORTS"/"Anchored480").glob("*/Snapshot.json"), default=None)
+    if not manifest:
+        return None
+    item = json.loads(manifest.read_bytes())
+    report = manifest.with_name("Anchored480.html")
+    if item["sources"] != sha256_file(page.with_name("Sources.csv")) or item["report"] != sha256_file(report):
+        return None
+    if item["sections"] != sha256_file(manifest.with_name("Sections.csv")):
+        return None
+    with manifest.with_name("Sections.csv").open(encoding="utf-8-sig", newline="") as stream:
+        rows = list(csv.DictReader(stream))
+    if len(rows) != 7 or {r["layout"] for r in rows} != {f"M{i}" for i in range(7)}:
+        return None
+    if any(sha256_file(folder/r["layout"]/"SourceBars480.json") != r["frozen_design"] for r in rows):
+        return None
+    return report
+
+
 def cages480_command(folder):
     """[REF docs/source/components/nbc105/size480_cages.py.md]"""
     return [sys.executable, "-u", "-X", "utf8", "-m", "components.nbc105.size480_cages", str(folder), "--open"]
@@ -336,6 +363,8 @@ def save_linear_projects(root):
         if matched_linear_review(case) != page:
             raise ValueError(f"Check the model and configuration for {name} before saving.")
         command = studio_command(case.root, case.model_sha256, stamp)
+        if "anchored480" in json.loads(case.config_path.read_bytes()):
+            command[-1] += "_Common480_Anchored"
         if studio_main(command[3:]):
             raise RuntimeError(f"Studio project generation failed for {name}")
         directory = case.root / "09_SOFTWARE_DIAGNOSTICS" / "OpenSees_Studio"
@@ -346,6 +375,7 @@ def save_linear_projects(root):
                 raise FileNotFoundError(launch)
             saved.append((name, edition, launch))
     index = page.with_name(f"Studios_{stamp}.html")
+    anchored = anchored480_report(root, page)
     grade_root = root / "REPORTS" / "Grade_review"
     with index.open("x", encoding="utf-8") as stream:
         stream.write('<!doctype html><meta charset="utf-8"><title>M0–M6 projects</title>'
@@ -354,7 +384,11 @@ def save_linear_projects(root):
                      '<h1>OpenSees Studio projects</h1><p>Open the folder and double-click the listed launcher. '
                      'Use Direct OpenSeesPy → Run all checks for the solver model. The Studio tree is a review copy.</p>'
                      '<p><a href="Review.html">Linear results</a> · <a href="Recorders.xlsx">Excel</a> · '
-                     '<a href="Recorders.docx">Word</a></p><table>')
+                     '<a href="Recorders.docx">Word</a></p>')
+        if anchored:
+            stream.write(f'<p><a href="{anchored.as_uri()}">Anchored bars · fixed checks</a> · '
+                         'Use Replay anchored bars in either linked Studio to repeat.</p>')
+        stream.write("<table>")
         if grade_root.is_dir():
             stream.write(f'<caption><a href="{grade_root.as_uri()}/">Grade and diagonal trials</a>'
                          ' · Match the report to the current models before use.</caption>')
@@ -435,7 +469,8 @@ def open_run_all(parent, case, *, linear=False, single=False):
     win.geometry(f"{min(1240, win.winfo_screenwidth() - 60)}x{min(790, win.winfo_screenheight() - 110)}")
     label = source_limit_state(case.root)[0]
     source = label if label in runner.STATES else None
-    trial = json.loads(case.config_path.read_bytes()).get("core_trial")
+    settings = json.loads(case.config_path.read_bytes())
+    trial = settings.get("core_trial")
     independent = tk.BooleanVar(win, value=False)
     if direct:
         heading = ttk.Frame(win)
@@ -460,6 +495,25 @@ def open_run_all(parent, case, *, linear=False, single=False):
             f"{case.root.name}  ·  32 physical supports  ·  NBC 105 ULS and SLS  ·  First-order reaction combinations\n"
             "Run IS initial and ULS drift together to save eight signed P-Delta cases in both Studio projects. "
             "Review design flags separately.")).pack(anchor="w", padx=10, pady=(10, 4))
+
+    if trial and direct:
+        from components.ui import element_sizes
+        strip = ttk.Frame(win)
+        strip.pack(fill="x", padx=10, pady=(0, 5))
+        try:
+            inventory = element_sizes.inventory(case)
+            def open_sizes():
+                try:
+                    element_sizes.show(_same_case(case), inventory)
+                except (OSError, ValueError, RuntimeError) as error:
+                    messagebox.showerror("Element sizes", str(error), parent=win)
+            ttk.Button(strip, text="All element sizes", command=open_sizes).pack(side="right", padx=4)
+            dimensions = ttk.Label(strip, text="\n".join(element_sizes.lines(inventory)),
+                                   foreground="#07546B", justify="left", wraplength=1000)
+            dimensions.pack(side="left", fill="x", expand=True)
+            dimensions.bind("<Configure>", lambda e: dimensions.configure(wraplength=max(200,e.width-8)))
+        except (KeyError, TypeError, ValueError, OSError) as error:
+            ttk.Label(strip, text=f"Element sizes unavailable · {error}").pack(anchor="w")
 
     form = ttk.Frame(win)
     form.pack(fill="x", padx=10)
@@ -738,6 +792,10 @@ def open_run_all(parent, case, *, linear=False, single=False):
     ttk.Button(actions, text="Last saved review", command=saved).pack(side="left", padx=4)
     ttk.Button(actions, text="Storeys 3–23", command=placements).pack(side="left")
     ttk.Button(actions, text="Piers, loads & recorders", command=lambda: report(True)).pack(side="left", padx=4)
+    if "anchored480" in settings:
+        replay = ttk.Button(actions, text="Replay anchored bars",
+                            command=lambda: frame_check(anchored480_command, replay))
+        replay.pack(side="left", padx=4)
     tools = ttk.Frame(win)
     if direct:
         def toggle_tools():

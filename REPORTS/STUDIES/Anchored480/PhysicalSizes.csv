@@ -1,0 +1,8 @@
+﻿layout,concrete,devices_and_stubs
+M0,mm   ·   Beam 480 × 1000   ·   Column 1100 × 1100 / 1250 × 1250   ·   Wall 600   ·   Coupling 600 × 1500   ·   Slab 140,Brace none   ·   FVD none   ·   Stub 225 / 250 / 275 / 300 / 325 mm
+M1,mm   ·   Beam 480 × 1000   ·   Column 1100 × 1100 / 1250 × 1250   ·   Wall 600   ·   Coupling 600 × 1500   ·   Slab 140,Brace 350 × 350 × 20 SHS mm   ·   FVD none   ·   Stub 225 / 250 / 275 / 300 / 325 mm
+M2,mm   ·   Beam 480 × 1000   ·   Column 1100 × 1100 / 1250 × 1250   ·   Wall 600   ·   Coupling 600 × 1500   ·   Slab 140,"Brace none   ·   20 proposed FVD Cd 5200 · α 0.4 · K 362,478.461 kN/m   ·   Stub 225 / 250 / 275 / 300 / 325 mm"
+M3,mm   ·   Beam 480 × 1000   ·   Column 1100 × 1100 / 1250 × 1250   ·   Wall 600   ·   Coupling 600 × 1500   ·   Slab 140,Brace 350 × 350 × 20 SHS mm   ·   FVD none   ·   Stub 225 / 250 / 275 / 300 / 325 mm
+M4,mm   ·   Beam 480 × 1000   ·   Column 1100 × 1100 / 1250 × 1250   ·   Wall 600   ·   Coupling 600 × 1500   ·   Slab 140,"Brace 350 × 350 × 20 SHS mm   ·   20 proposed FVD Cd 5200 · α 0.4 · K 362,478.461 kN/m   ·   Stub 225 / 250 / 275 / 300 / 325 mm"
+M5,mm   ·   Beam 480 × 1000   ·   Column 1100 × 1100 / 1250 × 1250   ·   Wall 600   ·   Coupling 600 × 1500   ·   Slab 140,Brace 350 × 350 × 20 SHS mm   ·   FVD none   ·   Stub 225 / 250 / 275 / 300 / 325 mm
+M6,mm   ·   Beam 480 × 1000   ·   Column 1100 × 1100 / 1250 × 1250   ·   Wall 600   ·   Coupling 600 × 1500   ·   Slab 140,"Brace 350 × 350 × 20 SHS mm   ·   40 proposed FVD Cd 5200 · α 0.4 · K 362,478.461 kN/m   ·   Stub 225 / 250 / 275 / 300 / 325 mm"

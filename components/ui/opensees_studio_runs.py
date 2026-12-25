@@ -378,6 +378,10 @@ def _recorder_links(case):
             ("PeakActions", "Six component actions"), ("HistoryScope", "History scope"),
             ("Initial", "Initial P-Delta"), ("Combinations", "Load combinations"))
             if page.with_name(key + ".csv").is_file())
+        from components.ui.opensees_studio_run_all import anchored480_report
+        anchored = anchored480_report(case.root.parent, page)
+        if anchored:
+            links += f' · <a href="{escape(anchored.as_uri())}">Anchored bars and separate sensitivities</a>'
         for filename, label in (("Recorders.xlsx", "Excel dashboard"), ("Recorders.docx", "Word report")):
             if page.with_name(filename).is_file():
                 target = require_unlinked_export_path(page.with_name(filename))
@@ -395,6 +399,17 @@ def publish_results_page(case, *, stale=False):
     destination = results_page(case)
     runs = [] if stale else matching_saved_runs(case)
     sections = [] if stale else [_recorder_links(case), _live_progress_html(case)]
+    if not stale and case.root.name in {f"M{i}" for i in range(7)}:
+        from components.ui import element_sizes
+        try:
+            if json.loads(case.config_path.read_bytes()).get("core_trial"):
+                rows = element_sizes.inventory(case)
+                link = element_sizes.save(case, rows)
+                line = "<br>".join(map(escape, element_sizes.lines(rows)))
+                sections.insert(0, f'<section><h2>Element sizes</h2>{line}<p>'
+                                   f'<a href="{escape(link.as_uri())}">Browse members by storey</a></p></section>')
+        except (OSError, ValueError, TypeError, KeyError) as error:
+            sections.append(f"<p>Element sizes unavailable · {escape(str(error))}</p>")
     for stage, label in RESULT_STAGES.items():
         stage_rows = [_run_row(row, case) for row in runs if row["stage"] == canonical_stage_folder(stage)]
         rows = "".join(stage_rows) or '<tr><td colspan="5">No verified run links for this assembly.</td></tr>'

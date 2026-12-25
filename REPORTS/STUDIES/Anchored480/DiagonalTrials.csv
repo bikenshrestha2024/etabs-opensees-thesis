@@ -1,0 +1,17 @@
+﻿layout,beam,db_mm,count,trial,trial_use,straight_reserve_mm,status
+M1,X6_Z78.3_gap8-10,20.0,6,8,0.7532957123515829,854.0,Local area trial. Verify confinement and fit.
+M1,X6_Z78.3_gap14-16,20.0,6,8,0.7532957123477412,854.0,Local area trial. Verify confinement and fit.
+M1,X12_Z78.3_gap8-10,20.0,6,8,0.753295712365957,854.0,Local area trial. Verify confinement and fit.
+M1,X12_Z78.3_gap14-16,20.0,6,8,0.7532957123631316,854.0,Local area trial. Verify confinement and fit.
+M2,X6_Z40.3_gap8-10,20.0,16,18,0.8889895337639164,854.0,Local area trial. Verify confinement and fit.
+M2,X6_Z40.3_gap14-16,20.0,16,18,0.8889895337606316,854.0,Local area trial. Verify confinement and fit.
+M2,X12_Z40.3_gap8-10,20.0,16,18,0.888989533775072,854.0,Local area trial. Verify confinement and fit.
+M2,X12_Z40.3_gap14-16,20.0,16,18,0.8889895337718541,854.0,Local area trial. Verify confinement and fit.
+M4,X6_Z25.1_gap8-10,32.0,8,10,0.8021375823793236,200.0,Local area trial. Verify confinement and fit.
+M4,X6_Z25.1_gap14-16,32.0,8,10,0.8021375823762826,200.0,Local area trial. Verify confinement and fit.
+M4,X6_Z63.1_gap8-10,20.0,12,14,0.8581499426123518,854.0,Local area trial. Verify confinement and fit.
+M4,X6_Z63.1_gap14-16,20.0,12,14,0.8581499426089382,854.0,Local area trial. Verify confinement and fit.
+M4,X12_Z25.1_gap8-10,32.0,8,10,0.8021375823850587,200.0,Local area trial. Verify confinement and fit.
+M4,X12_Z25.1_gap14-16,32.0,8,10,0.8021375823819251,200.0,Local area trial. Verify confinement and fit.
+M4,X12_Z63.1_gap8-10,20.0,12,14,0.8581499426256349,854.0,Local area trial. Verify confinement and fit.
+M4,X12_Z63.1_gap14-16,20.0,12,14,0.8581499426218124,854.0,Local area trial. Verify confinement and fit.

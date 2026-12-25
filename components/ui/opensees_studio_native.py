@@ -168,6 +168,25 @@ def _analysis_dock(window, case):
     from components.model.outrigger_layout import PRESETS
     if case.root.name in PRESETS and hasattr(window, "_thesis_edition"):
         from PySide6.QtWidgets import QComboBox, QMessageBox
+        from components.ui import element_sizes
+        if json.loads(case.config_path.read_bytes()).get("core_trial"):
+            try:
+                inventory = element_sizes.inventory(case)
+                sizes = QLabel("\n".join(element_sizes.lines(inventory)))
+                sizes.setObjectName("Thesis_size_summary")
+                sizes.setWordWrap(True)
+                layout.addWidget(sizes)
+                view = QPushButton("All element sizes")
+                view.setObjectName("Thesis_element_sizes")
+                def show_sizes():
+                    try:
+                        element_sizes.show(case, inventory)
+                    except (OSError, ValueError) as error:
+                        QMessageBox.warning(window, "Element sizes", str(error))
+                view.clicked.connect(show_sizes)
+                layout.addWidget(view)
+            except (ValueError, KeyError, TypeError, OSError) as error:
+                layout.addWidget(QLabel(f"Element sizes unavailable · {error}"))
         layouts = QComboBox()
         layouts.setObjectName("Thesis_layout")
         layouts.addItems(list(PRESETS))
@@ -267,6 +286,12 @@ def _analysis_dock(window, case):
         cages_button.setToolTip("Check joint paths, splices, foundation starters and separate IS shear demands.")
         cages_button.clicked.connect(lambda: run_frame_report(cages_button, run_all_ui.cages480_command))
         layout.addWidget(cages_button)
+        if case.config_path and "anchored480" in json.loads(case.config_path.read_bytes()):
+            replay = QPushButton("Replay anchored bars")
+            replay.setObjectName("Thesis_anchored480")
+            replay.setToolTip("Fixed bars and exterior stubs for M0–M6. Separate Annex B and IS shear tables.")
+            replay.clicked.connect(lambda: run_frame_report(replay, run_all_ui.anchored480_command))
+            layout.addWidget(replay)
     for key, label in ((run_all_ui.ACTION, "Run all checks"), (sequence_ui.ACTION, "Model & readiness"),
                         (_NBC_COMBINATIONS, "Cases & combinations"),
                        (devices_ui.ACTION, "FVD sizing & motions"),
