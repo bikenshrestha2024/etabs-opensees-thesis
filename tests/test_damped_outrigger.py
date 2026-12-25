@@ -569,3 +569,21 @@ def test_a_finished_nonlinear_run_is_shown_as_a_full_record_and_not_repeated(tmp
     row = dict(zip(ui.COLUMNS, ui.result_row("M6", saved(False, 5.)), strict=True))
     assert (row["Status"], row["Time s"]) == ("Trial (partial)", "5.00 / 40.94")
     assert ui.still_needed([job], alive=lambda _: False) == [job]
+
+
+def test_a_run_that_is_still_setting_up_holds_the_next_start(tmp_path, monkeypatch):
+    """The modal solution of the set-up needs 7 GB for a moment. Afterwards the run needs 2 GB."""
+    from components.nonlinear_time_history import batch_execution as batch
+
+    plan = d.make_plan(event="Kobe", orientation="XY", limit_state="ULS", level="NONLINEAR_RC", reinforcement="DESIGNED")
+    queue, log = ui.Queue(), tmp_path / "run.log"
+    log.write_text("[EIGEN START]\n")
+    queue.workers, gib = 4, 2**30
+    queue.active = [dict(plan=plan, log=log, process=SimpleNamespace(pid=1))]
+    free = {"available": 14 * gib}
+    monkeypatch.setattr(batch, "_memory_sample", lambda pids: (free["available"], [2 * gib] * len(pids)))
+    assert not queue._room(dict(plan=plan))
+    log.write_text("[EIGEN START]\n[GRAVITY PROGRESS] factor=0.05/1\n")
+    assert queue._room(dict(plan=plan))
+    free["available"] = 7 * gib
+    assert not queue._room(dict(plan=plan))

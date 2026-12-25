@@ -24,6 +24,8 @@ TITLE = "4   Run damped NLTHA"
 # A tower worker held about 0.5 GB on the 11,000-node cases. Nonlinear RC runs held 4.9 GB.
 # Bytes to keep free per run. Measured peaks: 2.0 GiB with designed steel, 6.1 GiB with the finer template sections.
 MEMORY_BUDGET = {"ELASTIC_TOWER": int(1.5 * 2**30), "NONLINEAR_RC": 6 * 2**30, "DESIGNED": int(2.5 * 2**30)}
+# The modal solution during the set-up of a nonlinear run held 7.0 GiB for a moment. Gravity steps come after it.
+SETUP_MEMORY, SETUP_DONE = int(7.5 * 2**30), b"[GRAVITY PROGRESS]"
 ACTIVE = ("BUILDING", "GRAVITY", "MODAL", "RUNNING", "STARTING")
 STALE_S = 900
 WORKERS = (1, 2, 3, 4, 5, 6, 7)
@@ -32,6 +34,7 @@ LEVEL_TEXT = {"Elastic tower + nonlinear FVDs (fast)": "ELASTIC_TOWER",
               "Nonlinear RC frames and walls + FVDs (slow)": "NONLINEAR_RC"}
 SLOW = next(text for text, level in LEVEL_TEXT.items() if level == "NONLINEAR_RC")
 # Every beam, column, wall, coupling beam, steel brace and FVD nonlinear, over the full record. An empty Cd keeps each layout's own size.
+PEAK = "ground peak"        # short trial around the largest ground acceleration instead of a number of seconds
 ALL_NONLINEAR = {"Model": SLOW, "Direction": "XY + YX", "Seconds (0 = full)": "0", "Solver": "AUTO", "Host braces": "REPLACE",
                  "Cd kN/(m/s)^α": "", "Cd factor": "1.0", "Column core": "CONFINED", "Beam core": "CONFINED", "Coupling beams": "HINGE",
                  "Wall ends": "ALL_ENDS", "Steel": "DESIGNED", "Steel braces": "BUCKLING", "Hinge start × beam": f"{runner.HINGE_START:g}",
@@ -65,6 +68,10 @@ def job_command(job):
                "--coupling-beams", p["coupling_beams"], "--wall-boundaries", p["wall_boundaries"],
                "--reinforcement", p["reinforcement"], "--braces", p["braces"], "--recovery", p["recovery"],
                "--hinge-stiffness", repr(p["hinge_stiffness"]), "--beam-axial", repr(p["beam_axial"])]
+    if p.get("start_s"):
+        command += ["--start", repr(p["start_s"])]
+    if p.get("peak_window"):
+        command.append("--peak-window")
     for name in ("cd", "dt_s"):
         if p[name] is not None:
             command += ["--" + name.removesuffix("_s"), repr(p[name])]
@@ -113,8 +120,14 @@ def _current_inputs(model, plan, cache):
                 records=records if plan["orientation"] == "XY" else records[::-1], design_hash=cache.get(("design", model)))
 
 
+def _asked(plan):
+    """The plan as it was asked for. A peak trial saves the start and length that its records gave; older runs have neither key."""
+    plan = dict(dict(start_s=0.0, peak_window=False), **plan)
+    return dict(plan, start_s=0.0, duration_s=0.0) if plan["peak_window"] else plan
+
+
 def still_needed(jobs, alive=run_health.process_alive):
-    """Leave out jobs whose exact plan has a finished full record or a run that is still going.
+    """Leave out jobs whose exact plan has a finished full record, a finished peak trial or a run that is still going.
 
     [REF docs/source/components/ui/studio_damped_nltha.py.md]
     """
@@ -130,8 +143,9 @@ def still_needed(jobs, alive=run_health.process_alive):
         seen.add(key)
         if model not in scans:
             scans[model] = runner.saved_runs(*model)
+        done = ("COMPLETED_FULL_RECORD", *(["COMPLETED_TRUNCATED_TRIAL"] if job["plan"].get("peak_window") else []))
         for saved in scans[model]:
-            if saved["card"]["plan"] != job["plan"]:
+            if _asked(saved["card"]["plan"]) != _asked(job["plan"]):
                 continue
             if not saved["card"].get("config_sha256"):
                 continue  # historical review only, no input binding
@@ -144,10 +158,10 @@ def still_needed(jobs, alive=run_health.process_alive):
                 if config.is_file():
                     if not design or json.loads(config.read_bytes()).get("expected_reinforcement_sha256") != design:
                         continue
-                elif saved["result"].get("status") == "COMPLETED_FULL_RECORD":
+                elif saved["result"].get("status") in done:
                     continue
             ended = any((saved["folder"] / n).is_file() for n in ("Completed.json", "Failed.json"))
-            if saved["result"].get("status") == "COMPLETED_FULL_RECORD" or not ended and alive(saved["folder"]):
+            if saved["result"].get("status") in done or not ended and alive(saved["folder"]):
                 break
         else:
             pending.append(job)
@@ -234,14 +248,25 @@ class Queue:
         self.waiting.extend(jobs)
 
     def _room(self, job):
-        from components.nonlinear_time_history.batch_execution import _can_start_parallel_worker, _memory_sample
+        from components.nonlinear_time_history.batch_execution import _DESKTOP_RESERVE_BYTES, _can_start_parallel_worker, _memory_sample
 
         if not self.active:
             return True
         if len(self.active) >= self.workers:
             return False
         budget = max(run_memory(j["plan"]) for j in (job, *self.active))
-        return _can_start_parallel_worker(*_memory_sample([j["process"].pid for j in self.active]), budget)
+        available, resident = _memory_sample([j["process"].pid for j in self.active])
+        if not _can_start_parallel_worker(available, resident, budget):
+            return False
+        need = self._setup_need(job) + sum(max(0, self._setup_need(j) - used) for j, used in zip(self.active, resident))
+        return available >= _DESKTOP_RESERVE_BYTES + need
+
+    @staticmethod
+    def _setup_need(job):
+        """Memory a run may still reach: more while it sets up than while it follows the earthquake."""
+        log = job.get("log")
+        settled = job["plan"]["level"] != "NONLINEAR_RC" or (log and Path(log).is_file() and SETUP_DONE in Path(log).read_bytes()[:200_000])
+        return run_memory(job["plan"]) if settled else SETUP_MEMORY
 
     def pump(self):
         """Collect finished workers and start at most one more. [REF docs/source/components/ui/studio_damped_nltha.py.md]"""
@@ -395,6 +420,7 @@ def main(argv=None):
     parser.add_argument("--orientation", choices=("XY", "YX", "BOTH"), default="BOTH")
     parser.add_argument("--limit-state", choices=tuple(runner.DRIFT_LIMITS), default="ULS")
     parser.add_argument("--duration", type=float, default=0.0, help="Seconds; 0 runs the full record")
+    parser.add_argument("--peak-window", action="store_true", help="Short trial from 2 s before the largest ground acceleration to 3 s after it")
     parser.add_argument("--tolerance", type=float, default=runner.TOLERANCE["NONLINEAR_RC"])
     parser.add_argument("--dt", type=float)
     parser.add_argument("--hinge-stiffness", type=float, choices=runner.HINGE_STIFFNESS, default=runner.HINGE_START)
@@ -414,7 +440,7 @@ def main(argv=None):
             if set(args.only) - set(known):
                 parser.error("Not found: " + ", ".join(sorted(set(args.only) - set(known))))
             cases = [known[name] for name in args.only]
-        options = dict(limit_state=args.limit_state, duration_s=args.duration, level="NONLINEAR_RC", reinforcement="DESIGNED",
+        options = dict(limit_state=args.limit_state, peak_window=args.peak_window, duration_s=args.duration, level="NONLINEAR_RC", reinforcement="DESIGNED",
                        tolerance=args.tolerance, dt_s=args.dt, hinge_stiffness=args.hinge_stiffness, beam_axial=args.beam_axial)
         directions = ("XY", "YX") if args.orientation == "BOTH" else (args.orientation,)
         # One direction of every layout first, so the layouts can be compared early.
@@ -482,7 +508,7 @@ def build_tab(tab, case, linked_cases, guarded):
 
     choice(0, 0, "Direction", ["XY + YX", "XY", "YX"], "XY + YX", 12)
     choice(1, 0, "Limit state", list(runner.DRIFT_LIMITS), "ULS", 12)
-    choice(2, 0, "Seconds (0 = full)", ["0.3", "1", "5", "10", "0"], "0.3", 12)
+    choice(2, 0, "Seconds (0 = full)", ["0.3", "1", "5", "10", "0", PEAK], "0.3", 12)
     choice(3, 0, "Solver", ["AUTO", *runner.METHODS], "AUTO", 12)
     choice(0, 1, "Model", list(LEVEL_TEXT), next(iter(LEVEL_TEXT)), 42)
     choice(1, 1, "Host braces", ["REPLACE", "RETAIN"], "REPLACE", 12)
@@ -568,14 +594,15 @@ def build_tab(tab, case, linked_cases, guarded):
                  "For the shorter project check set Direction to XY. NBC 105:2025 asks for both.")
 
     def start():
-        seconds = float(values["Seconds (0 = full)"].get())
+        near_peak = values["Seconds (0 = full)"].get().strip() == PEAK
+        seconds = 0.0 if near_peak else float(values["Seconds (0 = full)"].get())
         if not math.isfinite(seconds) or seconds < 0:
             raise ValueError("Seconds must be 0 or a positive number.")
         direction = values["Direction"].get()
         cd = values["Cd kN/(m/s)^α"].get()
         jobs = make_jobs(cases(), [pairs.get(i) for i in pairs.curselection()],
                          ("XY", "YX") if "+" in direction else (direction,),
-                         dict(limit_state=values["Limit state"].get(), duration_s=seconds, method=values["Solver"].get(),
+                         dict(limit_state=values["Limit state"].get(), duration_s=seconds, peak_window=near_peak, method=values["Solver"].get(),
                               host_policy=values["Host braces"].get(), level=LEVEL_TEXT[values["Model"].get()],
                               damping_percent=float(values["Damping %"].get()), cd=float(cd) if cd else None,
                               cd_factor=float(values["Cd factor"].get()), column_core=values["Column core"].get(),
@@ -590,7 +617,7 @@ def build_tab(tab, case, linked_cases, guarded):
         if not jobs:
             raise ValueError("Every selected run already has a full record or is still running.")
         left_out = f" {listed - len(jobs)} already finished or running are left out." if listed > len(jobs) else ""
-        length = "full records, which can take hours each" if seconds == 0 else f"the first {seconds:g} s"
+        length = "the seconds around the ground peak, a sizing trial" if near_peak else "full records, which can take hours each" if seconds == 0 else f"the first {seconds:g} s"
         if messagebox.askyesno("Run damped NLTHA", f"Start {len(jobs)} run(s) over {length}?{left_out}", parent=win):
             if keep.get():
                 start_queue(jobs, int(values["Parallel runs"].get()))

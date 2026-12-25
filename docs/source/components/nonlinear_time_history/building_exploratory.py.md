@@ -176,3 +176,5 @@ Runs with nonlinear walls first call [the ConcreteCM correction](concretecm_corr
 ## Beams and material states
 
 `beam_axial_stiffness_ratio` in the run settings selects [the axial release of the beams](../model/beam_axial_release.py.md). The nonlinear member inventory counts the released beams and stops the run when the model differs from the setting. At the end of a run with member histories, [material states](material_states.py.md) writes when each beam, column and wall passed each limit of its cover, core and steel.
+
+`record_start_s` begins the ground motion at a later second of both components. It needs `duration_s`. The completion gate still compares with the whole record, so such a run stays a truncated trial. The saved OpenSeesPy script holds the same piece. See [peak window](peak_window.py.md).

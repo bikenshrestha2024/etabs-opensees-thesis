@@ -17,3 +17,7 @@ A finished fully nonlinear run must show as a full record with its drift and bas
 ## Damper columns, coupling-beam sizes and compression
 
 Peak damper force and stroke must be read from a finished and from a stopped run, and M0 must say that it has no FVD. A saved demand of another coupling-beam size must not be used again. A finished run must be compressed.
+
+## Memory during the set-up
+
+A run that is still setting up holds the next start until its log shows the first gravity step. With 7 GB free no further run starts.

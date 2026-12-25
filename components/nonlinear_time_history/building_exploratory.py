@@ -49,6 +49,33 @@ def exploratory_convergence_test(config):
         raise ValueError('diagnostic_energy_incr_tolerance must be a positive finite number')
     return 'EnergyIncr', float(energy)
 
+def same_length(records, end_s):
+    """Leave out the samples that only one component has, when the run ends before them. No sample is added.
+
+    [REF docs/source/components/nonlinear_time_history/peak_window.py.md]
+    """
+    shortest = min(len(r[0]) for r in records)
+    if all(len(r[0]) == shortest for r in records):
+        return records
+    if end_s > (shortest - 1) * records[0][1] + 1e-9:
+        raise ValueError('The run ends after the shorter component of the pair')
+    return [(values[:shortest], dt, unit) for values, dt, unit in records]
+
+
+def window_records(records, start_s):
+    """Cut the same first seconds from both records. Zero keeps the records as they are.
+
+    [REF docs/source/components/nonlinear_time_history/peak_window.py.md]
+    """
+    start = float(start_s or 0.0)
+    if start == 0:
+        return records
+    first = round(start / records[0][1]) if math.isfinite(start) else -1
+    if not 0 < first < min(len(r[0]) for r in records) - 1:
+        raise ValueError("The start must lie inside the record")
+    return [(values[first:], dt, unit) for values, dt, unit in records]
+
+
 _RUN_CONTEXT={}
 
 
@@ -803,6 +830,8 @@ def _run(config):
             input_source=source_pair_audit,runtime_endpoint=endpoint_policy,
             source_model_requires_independent_material_verification=True),
             indent=2,allow_nan=False),encoding='utf-8')
+    if config.get('record_start_s') and config.get('duration_s'):
+        records=same_length(records,float(config['record_start_s'])+float(config['duration_s']))
     from components.nonlinear_time_history.thesis_quality import audit_ground_motion_pair
     input_quality=audit_ground_motion_pair(records,[config['x_path'],config['y_path']])
     if suite_mode:
@@ -842,7 +871,15 @@ def _run(config):
     _safe_print('[NLTHA INPUT QUALITY] finite records, matching sampling and file hashes verified',flush=True)
     if abs(records[0][1]-records[1][1])>1e-10 or len(records[0][0])!=len(records[1][0]):raise ValueError('Pair duration/digitization mismatch; reconcile records explicitly')
     record_end = (len(records[0][0]) - 1) * records[0][1]
-    end = record_end if not config.get("duration_s") else min(float(config["duration_s"]), record_end)
+    # Time in the results counts from this second of the record. The gate below still compares with the whole record.
+    record_start = float(config.get('record_start_s') or 0.)
+    if record_start and not config.get('duration_s'):
+        raise ValueError('A later start needs a duration; it is a trial and never a full record')
+    records = window_records(records, record_start)
+    left = (len(records[0][0]) - 1) * records[0][1]
+    end = left if not config.get("duration_s") else min(float(config["duration_s"]), left)
+    if record_start:
+        _safe_print(f'[RECORD PIECE] {record_start:g} s to {record_start + end:g} s of {record_end:g} s. Time zero in the results is {record_start:g} s of the record.', flush=True)
     if wall_probe and end >= record_end:
         raise ValueError("A wall probe must end before the full input record.")
     if w42 and end >= record_end - 1e-8:
@@ -1425,7 +1462,7 @@ def _run(config):
                        requested_duration_s=end,record_duration_s=record_end,
                        integration_step_s=dt,started_at=datetime.datetime.now().astimezone().isoformat())
         direct_script.finish(
-            case/direct_script.NAME, dt=dt, end=record_end, tolerance=active_tol,
+            case/direct_script.NAME, dt=dt, end=end if record_start else record_end, tolerance=active_tol,
             title=f"{config.get('pair_id') or 'Record pair'}, {orientation}, {config.get('limit_state','ULS')}, model {assumptions['source_model_sha256'][:12]}",
             methods=[(KRYLOV_METHODS[name][0], limit) for name, limit in KRYLOV_LIMITS.items()],
             last=[*KRYLOV_METHODS.values(), (('NewtonLineSearch',), convergence_iters), (('Newton',), convergence_iters)],
@@ -1655,7 +1692,7 @@ def _run(config):
             response_artifacts_sha256=response_artifacts,
             material_overrides=material_overrides,
             status='COMPLETED_TRUNCATED_TRIAL' if end<record_end else 'COMPLETED_EXPLORATORY_RECORD',
-            physical_time_s=end,full_record_duration_s=record_end,
+            physical_time_s=end,full_record_duration_s=record_end,record_start_s=record_start,
             elapsed_s=time.perf_counter()-case_start,
             peak_roof_UX_m=max(abs(r[roof+'_UX_m']) for r in rows),
             peak_roof_UY_m=max(abs(r[roof+'_UY_m']) for r in rows),

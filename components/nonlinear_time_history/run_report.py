@@ -33,6 +33,7 @@ PLAIN, THOUSANDS = "General;-General", "#,##0,"      # axis formats: plain "Gene
 YIELDED = list(material_states.EVENTS)[list(material_states.EVENTS).index("STEEL_YIELDED"):]
 SETTINGS = (
     ("event", "Ground motion"), ("orientation", "Record directions"), ("limit_state", "Limit state"), ("level", "Model level"), ("duration_s", "Length asked for (s, 0 is the full record)"),
+    ("start_s", "Second of the record at which the run begins"),
     ("dt_s", "Time step (s)"), ("tolerance", "Convergence tolerance"), ("damping_percent", "Inherent damping (%)"), ("reinforcement", "Reinforcement"), ("beam_core", "Beam core"),
     ("column_core", "Column core"), ("wall_boundaries", "Confined wall ends"), ("coupling_beams", "Coupling beams"), ("hinge_stiffness", "Coupling-beam hinge stiffness factor"),
     ("beam_axial", "Beam axial stiffness share at the soft point"), ("braces", "Braces"), ("cd_factor", "Damper size factor"), ("method", "Solver method"))

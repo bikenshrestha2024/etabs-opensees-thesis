@@ -711,7 +711,9 @@ def _title(run):
     p, r = run["plan"], run["result"]
     word = ("run not finished" if r["status"] == "NOT_FINISHED" else
             "run stopped early" if r["status"].startswith(("FAILED", "STOPPED")) else "trial")
-    part = "full record" if run["complete"] else f"{word}, first {run['time'][-1]:g} s only"
+    start = p.get("start_s") or 0.0
+    seconds = f"{start:g} to {start + run['time'][-1]:g} s of the record" if start else f"first {run['time'][-1]:g} s only"
+    part = "full record" if run["complete"] else f"{word}, {seconds}"
     return f"{p['event']} {p['orientation']}, {p['limit_state']}, {LEVELS[p['level']]}, {part}"
 
 

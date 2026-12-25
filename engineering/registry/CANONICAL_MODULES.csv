@@ -190,3 +190,4 @@ slab_design,components/nbc105/slab_design.py,NEW_WITH_JUSTIFICATION,Bending shea
 damper_sizing,components/sections/damper_sizing.py,NEW_WITH_JUSTIFICATION,Damper force and stroke of the study and of nonlinear runs against the rating,FOCUSED_TESTS_PASSED
 sizing_schedule,components/nbc105/sizing_schedule.py,NEW_WITH_JUSTIFICATION,Sizes steel and code results of all layouts by storey,FOCUSED_TESTS_PASSED
 disk_space,components/shared/disk_space.py,NEW_WITH_JUSTIFICATION,In-place compression of finished run files with content check,FOCUSED_TESTS_PASSED
+peak_window,components/nonlinear_time_history/peak_window.py,NEW_WITH_JUSTIFICATION,Short piece of an earthquake pair around its largest ground acceleration for sizing trials,FOCUSED_TESTS_PASSED

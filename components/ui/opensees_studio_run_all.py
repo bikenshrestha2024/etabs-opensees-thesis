@@ -25,7 +25,7 @@ STALE_S = 60
 
 
 def command(folder, site_file, *, stages, states, history_state, events, orientation, duration, workers, update_code,
-            others=(), independent_axes=False):
+            others=(), independent_axes=False, peak_window=False):
     """Build the command line of one run from the window choices.
 
     [REF docs/source/components/ui/opensees_studio_run_all.py.md]
@@ -55,6 +55,8 @@ def command(folder, site_file, *, stages, states, history_state, events, orienta
         args += ["--site", str(site_file)]
     if independent_axes:
         args.append("--independent-axes")
+    if peak_window:
+        args.append("--peak-window")
     return args + (["--update-case-code"] if update_code else [])
 
 
@@ -459,6 +461,9 @@ def open_run_all(parent, case, *, linear=False, single=False):
         box = (ttk.Combobox(history, textvariable=chosen[key], values=values, width=7, state="readonly") if values
                else ttk.Entry(history, textvariable=chosen[key], width=9))
         box.grid(row=i, column=2, sticky="w")
+    near_peak = tk.BooleanVar(win, value=False)
+    ttk.Checkbutton(history, variable=near_peak, text="Nonlinear building only around the ground peak\n(short sizing trial, not a full record)").grid(
+        row=4, column=0, columnspan=3, sticky="w", pady=(4, 0))
 
     others = runner.layout_folders(case.root)[1:]
     every = tk.BooleanVar(win, value=False)
@@ -838,7 +843,7 @@ def open_run_all(parent, case, *, linear=False, single=False):
                            states=[k for k, v in states.items() if v.get()], history_state=chosen["state"].get(),
                            events=[events[i] for i in pairs.curselection()], orientation=chosen["direction"].get(),
                            duration=chosen["seconds"].get(), workers=chosen["workers"].get(), update_code=bool(old),
-                           others=also, independent_axes=independent.get())
+                           others=also, independent_axes=independent.get(), peak_window=near_peak.get())
             live["before"], live["log"] = runner.latest_run(case.root), work / "Run_All.log"
             with live["log"].open("xb") as stream:
                 live["process"] = subprocess.Popen(

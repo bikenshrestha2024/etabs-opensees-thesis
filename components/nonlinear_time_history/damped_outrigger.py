@@ -66,8 +66,10 @@ TOLERANCE = {"ELASTIC_TOWER": 1e-7, "NONLINEAR_RC": 1e-5}
 STEP_S = {"ELASTIC_TOWER": None, "NONLINEAR_RC": 0.005}
 
 
-def analysis_clock(record_a, record_b, duration_s=0.0, dt_s=None):
+def analysis_clock(record_a, record_b, duration_s=0.0, dt_s=None, start_s=0.0):
     """Return (dt, steps, end, full). Zero duration means the longer of the two components.
+
+    The end counts from ``start_s``, the second of the record at which the run begins.
 
     [REF docs/source/components/nonlinear_time_history/damped_outrigger.py.md]
     """
@@ -79,7 +81,11 @@ def analysis_clock(record_a, record_b, duration_s=0.0, dt_s=None):
         raise ValueError(f"The time step must be positive and at most {limit:g} s for this pair.")
     if not math.isfinite(duration) or duration < 0:
         raise ValueError("Duration must be zero (full record) or a positive number of seconds.")
-    end = full if duration == 0 else min(duration, full)
+    start = float(start_s)
+    if not 0 <= start < full:
+        raise ValueError("The start must lie inside the record.")
+    left = full - start
+    end = left if duration == 0 else min(duration, left)
     steps = math.ceil(end / dt - 1e-9)
     return dt, steps, steps * dt, full
 
@@ -469,11 +475,12 @@ def run_nonlinear_rc(case, plan, devices, records, out):
     """
     from components.nonlinear_time_history import building_exploratory, pardiso_system
 
-    dt, _, end, full = analysis_clock(*records, plan["duration_s"], plan.get("dt_s"))
+    dt, _, end, full = analysis_clock(*records, plan["duration_s"], plan.get("dt_s"), plan.get("start_s", 0.0))
     pair = records if plan["orientation"] == "XY" else records[::-1]
     config = dict(
         model_folder=str(case.root), output_dir=str(out / "NONLINEAR_RC"), x_path=pair[0]["source"],
         y_path=pair[1]["source"], dt_s=dt, duration_s=None if end >= full - 1e-9 else end, scale=1.0,
+        record_start_s=plan.get("start_s", 0.0),
         orientations=[plan["orientation"]], limit_state=plan["limit_state"], tracked_frame_tag=FRAME_SOLVER_TAG_BASE,
         nonlinear_walls=True, material_basis="PEER_2015_12_SINGLE_SOURCE", steelmpf_transition="PEER_APPENDIX_EXACT",
         gravity_system="UmfPack", transient_system="Pardiso" if pardiso_system.library() else "UmfPack",
@@ -572,8 +579,11 @@ def make_plan(*, event, orientation, limit_state, duration_s=0.0, dt_s=None, met
               host_policy="REPLACE", level="ELASTIC_TOWER", damping_percent=2.5, modes=40, tolerance=None,
               cd=None, cd_factor=1.0, column_core="CONFINED", beam_core="CONFINED",
               coupling_beams="HINGE", wall_boundaries="ALL_ENDS", reinforcement="TEMPLATE",
-              braces="BUCKLING", recovery="KRYLOV_ONLY", hinge_stiffness=HINGE_START, beam_axial=beam_axial_release.START):
+              braces="BUCKLING", recovery="KRYLOV_ONLY", hinge_stiffness=HINGE_START, beam_axial=beam_axial_release.START,
+              start_s=0.0, peak_window=False):
     """Validate the run choices shared by the command line and the Studio form.
+
+    ``peak_window`` leaves the start and the length to the records: a short trial around the largest ground acceleration.
 
     [REF NBC105-2025 §8.1.1, printed p. 42 (5% cap on linear viscous damping)] [REF docs/source/components/nonlinear_time_history/damped_outrigger.py.md]
     """
@@ -590,6 +600,13 @@ def make_plan(*, event, orientation, limit_state, duration_s=0.0, dt_s=None, met
         raise ValueError("Confined beam cores need confined column cores.")
     if level == "NONLINEAR_RC" and reinforcement == "DESIGNED" and (wall_boundaries == "WEB" or coupling_beams != "HINGE"):
         raise ValueError("The designed reinforcement needs wall end zones and coupling-beam hinges.")
+    start_s = float(start_s)
+    if not 0 <= start_s < float("inf") or (start_s and not float(duration_s) > 0):
+        raise ValueError("A later start needs a positive start second and a length in seconds.")
+    if (start_s or peak_window) and level != "NONLINEAR_RC":
+        raise ValueError("A later start is available for the nonlinear building only.")
+    if peak_window and (start_s or float(duration_s)):
+        raise ValueError("The peak window sets the start and the length itself. Leave both at zero.")
     if hinge_stiffness not in HINGE_STIFFNESS:
         raise ValueError("Choose a hinge stiffness factor of " + " or ".join(f"{v:g}" for v in HINGE_STIFFNESS) + ".")
     if not 0 < float(damping_percent) <= 5:
@@ -602,7 +619,8 @@ def make_plan(*, event, orientation, limit_state, duration_s=0.0, dt_s=None, met
                 dt_s=dt_s, method=method, host_policy=host_policy, level=level, damping_percent=float(damping_percent),
                 modes=int(modes), tolerance=float(tolerance), cd=cd, cd_factor=float(cd_factor), column_core=column_core, beam_core=beam_core,
                 coupling_beams=coupling_beams, wall_boundaries=wall_boundaries, reinforcement=reinforcement, braces=braces, recovery=recovery,
-                hinge_stiffness=float(hinge_stiffness), beam_axial=beam_axial_release.checked(beam_axial))
+                hinge_stiffness=float(hinge_stiffness), beam_axial=beam_axial_release.checked(beam_axial),
+                start_s=start_s, peak_window=bool(peak_window))
 
 
 def runs_folder(root):
@@ -638,6 +656,12 @@ def run(export, plan, *, expected_model_sha256=None):
     records = [row for row in _linked_motions(case) if row["event"] == plan["event"]]
     if len(records) != 2:
         raise ValueError(f"Link the registered {plan['event']} pair in the Ground motions tab first.")
+    if plan.get("peak_window"):
+        from components.nonlinear_time_history import peak_window
+
+        found = peak_window.of_files([row["source"] for row in records])
+        plan = dict(plan, start_s=found["start_s"], duration_s=found["duration_s"])
+        print(f"[PEAK WINDOW] largest ground acceleration at {found['peak_s']} s, run from {found['start_s']:g} s for {found['duration_s']:g} s", flush=True)
     if plan["orientation"] == "YX":
         records = records[::-1]
     layout = (json.loads(case.config_path.read_bytes()).get("outrigger_layout") or {})
@@ -719,6 +743,8 @@ def main(argv=None):
     parser.add_argument("--orientation", choices=("XY", "YX", "BOTH"), default="BOTH")
     parser.add_argument("--limit-state", choices=tuple(DRIFT_LIMITS), default="ULS")
     parser.add_argument("--duration", type=float, default=0.0, help="Seconds; 0 runs the full record")
+    parser.add_argument("--start", type=float, default=0.0, help="Second of the record at which the run begins; needs --duration")
+    parser.add_argument("--peak-window", action="store_true", help="Short trial from 2 s before the largest ground acceleration to 3 s after it")
     parser.add_argument("--dt", type=float)
     parser.add_argument("--method", choices=("AUTO", *METHODS), default="AUTO")
     parser.add_argument("--hosts", choices=HOSTS, default="REPLACE")
@@ -751,7 +777,7 @@ def main(argv=None):
     for event in args.event:
         for orientation in ("XY", "YX") if args.orientation == "BOTH" else (args.orientation,):
             plan = make_plan(event=event, orientation=orientation, limit_state=args.limit_state,
-                             duration_s=args.duration, dt_s=args.dt, method=args.method, host_policy=args.hosts,
+                             duration_s=args.duration, start_s=args.start, peak_window=args.peak_window, dt_s=args.dt, method=args.method, host_policy=args.hosts,
                              level=args.level, damping_percent=args.damping, tolerance=args.tolerance,
                              cd=args.cd, cd_factor=args.cd_factor, column_core=args.column_core, beam_core=args.beam_core,
                              coupling_beams=args.coupling_beams, wall_boundaries=args.wall_boundaries,

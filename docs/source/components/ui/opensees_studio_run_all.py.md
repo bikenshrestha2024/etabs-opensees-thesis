@@ -79,3 +79,5 @@ Choose **Code clauses and papers** to open the [citation index](../model/linear_
 **Sizes and load combinations · Excel + Word** checks every NBC 105:2025 combination of the seven layouts with their newest design and writes the [sizing schedule](../nbc105/sizing_schedule.py.md). The folder opens when it is ready.
 
 The complete seven-layout linear preset uses the [direct study command](../model/run_all_checks.py.md#direct-linear-workflow) in the main GUI and both linked Studios. It keeps the selected model first and shares the site settings across the batch. The direct command also reads the saved selection without starting a window.
+
+Tick **Nonlinear building only around the ground peak** for short sizing trials of the selected pairs, see [peak window](../nonlinear_time_history/peak_window.py.md). It changes the nonlinear building stage only. The linear history and the elastic tower keep the Seconds box.

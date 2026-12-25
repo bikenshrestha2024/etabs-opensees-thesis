@@ -91,3 +91,7 @@ The hinge starts at 20 times the beam stiffness in every building run. `--hinge-
 ## Coupling-beam demand and file size
 
 A saved coupling-beam demand is used again only when its span, depth, thickness and concrete equal those of the [current model](../model/lintel_demand_opensees.py.md). The run folder is [compressed in place](../shared/disk_space.py.md) when the run ends, also after a stop.
+
+## Part of a record
+
+`--start 1.7 --duration 6` runs 6 s from second 1.7 of the record. `--peak-window` picks the piece from the records: from about 2 s before the largest ground acceleration to 3 s after it, see [peak window](peak_window.py.md). Both work for the nonlinear building only. The saved plan holds `start_s` and `duration_s`, time zero in the results is `start_s`, and the run is always saved as a truncated trial.

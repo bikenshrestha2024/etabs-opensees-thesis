@@ -99,8 +99,10 @@ def trial_wall_areas(trial, layout, thickness, height_m):
 
 
 def make_jobs(folder, run, *, stages=DEFAULT_STAGES, states=STATES, site=None, history_state="ULS",
-              events=("Kobe",), orientations=("XY", "YX"), duration=0.0, independent_axes=False):
+              events=("Kobe",), orientations=("XY", "YX"), duration=0.0, independent_axes=False, peak_window=False):
     """List the jobs in run order, each with its command and the jobs it must wait for.
+
+    ``peak_window`` runs the nonlinear building only around the largest ground acceleration, as a sizing trial.
 
     The design uses the ULS combinations of this run, or the newest saved ones when that stage is not chosen. The
     check waits for every other stage and also runs when one of them failed.
@@ -182,7 +184,8 @@ def make_jobs(folder, run, *, stages=DEFAULT_STAGES, states=STATES, site=None, h
                 if stage in stages:
                     add(f"{stage}_{name}", stage, history_state,
                         ["components.nonlinear_time_history.damped_outrigger", folder, "--event", event, "--orientation",
-                         direction, "--limit-state", history_state, "--level", level, "--duration", duration],
+                         direction, "--limit-state", history_state, "--level", level,
+                         *(["--peak-window"] if peak_window and level == "NONLINEAR_RC" else ["--duration", duration])],
                         ["DESIGN"] if stage == "NLTHA_RC" and "DESIGN" in jobs else ())
     if "CHECK" in stages:
         add("CHECK", "CHECK", "", ["components.nbc105.case_check", folder], after=list(jobs))
@@ -535,6 +538,7 @@ def main(argv=None):
     parser.add_argument("--event", action="append", help="Linked earthquake pair; repeat for several (default Kobe)")
     parser.add_argument("--orientation", choices=("XY", "YX", "BOTH"), default="BOTH")
     parser.add_argument("--duration", type=float, default=0.0, help="History seconds; 0 runs the full record")
+    parser.add_argument("--peak-window", action="store_true", help="Nonlinear building only around the largest ground acceleration (sizing trial)")
     parser.add_argument("--workers", type=int, default=2)
     parser.add_argument("--independent-axes", action="store_true", help="Rebuild the modal basis for each MRSM direction")
     parser.add_argument("--update-case-code", action="store_true", help="Replace older code saved inside the export")
@@ -548,7 +552,7 @@ def main(argv=None):
     args.stages = args.stages or list(LINEAR_STAGES if args.linear_layouts else DEFAULT_STAGES)
     entered = json.loads(args.site.read_text(encoding="utf-8")) if args.site else None
     choices = dict(stages=args.stages, states=args.states, history_state=args.history_state,
-                   events=args.event or ["Kobe"], duration=args.duration, independent_axes=args.independent_axes,
+                   events=args.event or ["Kobe"], duration=args.duration, independent_axes=args.independent_axes, peak_window=args.peak_window,
                    orientations=("XY", "YX") if args.orientation == "BOTH" else (args.orientation,))
     if args.linear_layouts:
         try:
