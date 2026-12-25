@@ -570,7 +570,7 @@ def build_tab(tab, case, linked_cases, guarded):
 
     values["Model"].trace_add("write", follow_model)
     keep = tk.BooleanVar(win, value=True)
-    ttk.Checkbutton(form, text="Keep running when this window closes", variable=keep).grid(row=7, column=5, columnspan=2, sticky="w")
+    ttk.Checkbutton(form, text="Keep running when this window closes", variable=keep).grid(row=8, column=5, columnspan=2, sticky="w")
     ttk.Label(form, foreground="#555555", wraplength=640, text="Cores, coupling beams, wall ends, "
               "steel and brace model apply to the nonlinear RC model. DESIGNED uses the NBC 105 Annex A bars of every member and designs them "
               "first when none are saved. TEMPLATE uses one bar layout per section size. A small beam axial share lets cracked beams "

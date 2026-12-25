@@ -19,6 +19,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [acceptance.py](acceptance.py)
 - [anchored_detail.py](anchored_detail.py)
 - [anchored_review.py](anchored_review.py)
+- [r90_checks.py](r90_checks.py) — Replay of the diagonal bars of the ribbed-brace study, with separate Annex B and IS shear comparisons.
 - [r90_columns.py](r90_columns.py)
 - [annex_a_rc_detailing.py](annex_a_rc_detailing.py)
 - [annex_b_steel_detailing.py](annex_b_steel_detailing.py)

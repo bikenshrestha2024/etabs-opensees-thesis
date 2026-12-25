@@ -200,7 +200,7 @@ def shear_rows(layout, actions, beams):
 
 def at_same_end(actions, beam, angle, area):
     """Match shear, equivalent moment and axial envelopes at one end in one load pair.
-    [REF NBC 105:2025 Annex A §5.5(2) and docs/validation/R90_FIXED_SECTIONS.md]
+    [REF NBC 105:2025 Annex A §5.5(2), printed pp. 78–79] [REF docs/validation/R90_FIXED_SECTIONS.md]
     """
     at = next(i for i, v in enumerate(actions.walls) if v["member"] == beam["beam"])
     total = np.abs(actions.wall_g[:, at]) + np.abs(actions.wall_e[:, at])

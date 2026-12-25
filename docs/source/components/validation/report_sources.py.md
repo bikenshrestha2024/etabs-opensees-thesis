@@ -27,7 +27,7 @@ Print the tables again with `python -m components.validation.report_sources`.
 | Modal mass of the spectrum runs | §7.3 | pp. 40–41 | Number of Modes to be Considered | – |
 | Base shear of the spectrum against the static method | §7.5 | p. 41 | Scale Factor for Design Values of the Combined Response | – |
 | Inherent damping of at most 5 % | §8.1.1.5 | p. 42 | Damping | – |
-| Nonlinear hysteretic members in a three-dimensional model | §9.3.1.1 | p. 45 | Modeling | – |
+| Nonlinear hysteretic members with pinching, in a three-dimensional model | §9.3.1.1 | p. 45 | Modeling | – |
 | Gravity on the building during the earthquake | §9.3.1.2 | p. 45 | Gravity Load | – |
 | P-Delta | §9.3.1.3 | p. 45 | P-Delta Effect | – |
 | Hysteretic energy and inherent damping | §9.3.1.5 | p. 45 | Damping | – |

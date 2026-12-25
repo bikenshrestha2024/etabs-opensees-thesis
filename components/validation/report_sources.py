@@ -130,7 +130,7 @@ CLAUSES = (
     Clause("Modal mass of the spectrum runs", "7.3", "Number of Modes to be Considered"),
     Clause("Base shear of the spectrum against the static method", "7.5", "Scale Factor for Design Values of the Combined Response"),
     Clause("Inherent damping of at most 5 %", "8.1.1.5", "Damping"),
-    Clause("Nonlinear hysteretic members in a three-dimensional model", "9.3.1.1", "Modeling"),
+    Clause("Nonlinear hysteretic members with pinching, in a three-dimensional model", "9.3.1.1", "Modeling"),
     Clause("Gravity on the building during the earthquake", "9.3.1.2", "Gravity Load"),
     Clause("P-Delta", "9.3.1.3", "P-Delta Effect"),
     Clause("Hysteretic energy and inherent damping", "9.3.1.5", "Damping"),
