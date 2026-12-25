@@ -292,7 +292,7 @@ def _basis(runs):
     events, layouts = len({r["event"] for r in runs}), len({r["layout"] for r in runs})
     if all(r["full_record"] for r in runs):
         return f"{len(runs)} nonlinear runs of {layouts} layouts with {events} record pairs, full records."
-    return (f"{len(runs)} short nonlinear runs of {layouts} layouts with {events} record pairs, each from about 2 s before the largest ground acceleration to 3 s after it. "
+    return (f"{len(runs)} short nonlinear runs of {layouts} layouts with {events} record pairs, each a short piece of the record around its largest ground acceleration. "
             "This is a sizing trial and no full-record check of NBC 105:2025 §9.3.")
 
 

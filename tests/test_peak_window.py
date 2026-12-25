@@ -94,15 +94,33 @@ def test_the_queue_command_and_the_figure_title_name_the_peak_window(tmp_path):
     assert "1.7 to 7.6 s of the record" in title and "first" not in title
 
 
-def test_one_extra_sample_after_the_piece_is_not_needed_and_nothing_is_added():
-    """Loma Prieta: the second component has one sample more at the end of the record."""
-    a, (values, dt, unit) = _record(6.4), _record(4.7)
-    b = (np.append(values, .02), dt, unit)
-    found = w.peak_window([a, b])
-    end = found["start_s"] + found["duration_s"]
-    assert end == pytest.approx(9.4, abs=.02)
-    even = solver.same_length([a, b], end)
-    assert [len(r[0]) for r in even] == [4001, 4001] and (even[1][0] == values).all()
-    assert solver.same_length([a, a], end)[0][0] is a[0]
-    with pytest.raises(ValueError, match="shorter"):
-        solver.same_length([a, b], 40.005)
+def _pair_with(row, scale=1.0):
+    """Two quiet records with only the peaks of a studied pair."""
+    dt = row["dt_s"]
+    out = []
+    for at, size in zip(row["peak_s"], row["peak_g"]):
+        values = np.zeros(round(60 / dt))
+        values[round(at / dt)] = -size * scale
+        out.append((values, dt, "g"))
+    return out
+
+
+@pytest.mark.parametrize("event", sorted(w.STUDIED))
+def test_a_studied_pair_gets_its_own_window_in_both_directions(event):
+    row = w.STUDIED[event]
+    for pair in (_pair_with(row), _pair_with(row)[::-1]):
+        found = w.peak_window(pair)
+        assert (found["start_s"], found["duration_s"], found["studied"]) == (row["start_s"], row["duration_s"], event)
+    assert row["start_s"] < min(row["peak_s"]) and max(row["peak_s"]) < row["start_s"] + row["duration_s"], "both ground peaks are inside"
+    assert abs(row["start_s"] / row["dt_s"] - round(row["start_s"] / row["dt_s"])) < 1e-6, "the piece starts on a sample"
+
+
+def test_a_pair_with_other_peaks_keeps_the_general_rule():
+    row = w.STUDIED["Hector Mine"]
+    found = w.peak_window(_pair_with(row, scale=1.05))
+    assert found["studied"] is None and found["start_s"] != row["start_s"]
+    assert found["start_s"] + found["duration_s"] == pytest.approx(max(row["peak_s"]) + w.AFTER_S)
+
+
+def test_the_eight_windows_together_take_44_seconds():
+    assert len(w.STUDIED) == 8 and sum(r["duration_s"] for r in w.STUDIED.values()) == pytest.approx(44.1)

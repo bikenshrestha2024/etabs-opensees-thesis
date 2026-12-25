@@ -103,6 +103,14 @@ def records_command(case):
     return [sys.executable, "-u", "-m", "components.nonlinear_time_history.record_demands", str(folder)]
 
 
+def windows_command(case):
+    """Command that looks for the shortest useful piece of every linked earthquake pair on the modes of M0, M3 and M6.
+
+    [REF docs/source/components/ui/studio_damped_nltha.py.md]
+    """
+    return [*records_command(case)[:3], "components.nonlinear_time_history.window_study", str(report_folder.study(case))]
+
+
 def _current_inputs(model, plan, cache):
     """Read each model, registered pair catalog and sizing receipt once per queue scan."""
     from components.nbc105.reinforcement_design import latest_design
@@ -744,6 +752,9 @@ def build_tab(tab, case, linked_cases, guarded):
     def records():
         in_background(records_command(case.root), "Checking every member over all finished records. This takes a minute or two.")
 
+    def windows():
+        in_background(windows_command(case.root), "Trying every start and end of the linked pairs on the building's modes. This takes about a minute.")
+
     def steel():
         from components.nbc105.reinforcement_design import latest_design
 
@@ -756,7 +767,7 @@ def build_tab(tab, case, linked_cases, guarded):
     row.pack(fill="x")
     for text, fn in (("Set all M0–M6 nonlinear", all_nonlinear), ("Start", start), ("Stop", stop), ("Open run folder", show_folder), ("Result figures", figures),
                      ("Excel and Word report", write_report), ("Member history", member_history),
-                     ("Compare layouts", compare), ("Check all records", records), ("Steel design", steel), ("Reload pairs", reload_pairs)):
+                     ("Compare layouts", compare), ("Check all records", records), ("Study windows", windows), ("Steel design", steel), ("Reload pairs", reload_pairs)):
         ttk.Button(row, text=text, command=guarded(fn)).pack(side="left", padx=3)
     try:
         reload_pairs()

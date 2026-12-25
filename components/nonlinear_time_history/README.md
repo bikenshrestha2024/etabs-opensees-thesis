@@ -1,6 +1,6 @@
 # Nonlinear time-history analysis and M0–M6 investigations
 
-**Active owner:** `components/nonlinear_time_history/` · **Current Python modules:** 45 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/nonlinear_time_history/` · **Current Python modules:** 46 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -78,6 +78,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [wall_boundary_mapping.py](wall_boundary_mapping.py) — explicit source-bound wall macro-fiber regions (research only)
 - [wall_diagnostics.py](wall_diagnostics.py)
 - [wall_topology.py](wall_topology.py)
+- [window_study.py](window_study.py)
 - [taylor_case.py](taylor_case.py)
 
 > This list reflects the current checked-in Python files. Do not delete, rename or relocate an active module until its importers, GUI callbacks, saved-case readers and native regression evidence have been verified together. Source-specific guides are under `docs/source/components/nonlinear_time_history/` where available.

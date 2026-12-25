@@ -192,3 +192,4 @@ sizing_schedule,components/nbc105/sizing_schedule.py,NEW_WITH_JUSTIFICATION,Size
 disk_space,components/shared/disk_space.py,NEW_WITH_JUSTIFICATION,In-place compression of finished run files with content check,FOCUSED_TESTS_PASSED
 peak_window,components/nonlinear_time_history/peak_window.py,NEW_WITH_JUSTIFICATION,Short piece of an earthquake pair around its largest ground acceleration for sizing trials,FOCUSED_TESTS_PASSED
 record_demands,components/nonlinear_time_history/record_demands.py,NEW_WITH_JUSTIFICATION,Largest use of every kind of member over all earthquake records beside its size,FOCUSED_TESTS_PASSED
+window_study,components/nonlinear_time_history/window_study.py,NEW_WITH_JUSTIFICATION,Shortest piece of every earthquake pair that still shows the largest demand of the building,FOCUSED_TESTS_PASSED

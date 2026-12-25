@@ -592,5 +592,7 @@ def test_a_run_that_is_still_setting_up_holds_the_next_start(tmp_path, monkeypat
 def test_the_form_checks_all_records_of_the_folder_that_holds_the_layouts(tmp_path):
     (tmp_path / "M3").mkdir()
     assert ui.records_command(tmp_path / "M3")[-2:] == ["components.nonlinear_time_history.record_demands", str(tmp_path.resolve())]
-    with pytest.raises(ValueError, match="M0 to M6"):
-        ui.records_command(tmp_path)
+    assert ui.windows_command(tmp_path / "M3")[-2:] == ["components.nonlinear_time_history.window_study", str(tmp_path.resolve())]
+    for command in (ui.records_command, ui.windows_command):
+        with pytest.raises(ValueError, match="M0 to M6"):
+            command(tmp_path)
