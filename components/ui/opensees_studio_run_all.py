@@ -234,6 +234,11 @@ def layout_bar(parent, select, *, checks=None):
                    command=lambda: activate(current.get("active", "M0"), batch=True)).pack(side="left", padx=5)
     return bar
 
+def frame_quarter_command(folder):
+    """Isolated solver for the linked study. [REF docs/source/components/ui/opensees_studio_run_all.py.md]"""
+    return [sys.executable, "-u", "-X", "utf8", "-m", "components.nbc105.frame_quarter", str(folder), "--open"]
+
+
 def schedule_command(folder, output, *, grade_review=False):
     """The sizing schedule of all layouts in a folder. [REF docs/source/components/ui/opensees_studio_run_all.py.md]"""
     return [sys.executable, "-m", "components.nbc105.sizing_schedule", str(folder),
@@ -723,8 +728,16 @@ def open_run_all(parent, case, *, linear=False, single=False):
     grades.pack(side="left", padx=4)
     if not direct:
         ttk.Button(exports, text="Include a separate history…", command=lambda: report(True, reports=True, history=True)).pack(side="left")
+    def quarter_check():
+        folder = layouts()
+        if folder:
+            background(lambda: frame_quarter_command(folder), quarter, "Checking frames…",
+                       lambda args, lines: detail.set(lines[-1] if lines else "See REPORTS/Frame25"))
+
     mesh_tools = ttk.Frame(tools)
     mesh_tools.pack(anchor="w", padx=10)
+    quarter = ttk.Button(mesh_tools, text="25% independent frame", command=quarter_check)
+    quarter.pack(side="left", padx=4)
     ttk.Button(mesh_tools, text="Section forces", command=lambda: saved("SectionRanges")).pack(side="left", padx=4)
     ttk.Button(mesh_tools, text="FVD pins", command=lambda: saved("PinActions")).pack(side="left", padx=4)
     ttk.Button(mesh_tools, text="Check OpenSees mesh · M0–M6",

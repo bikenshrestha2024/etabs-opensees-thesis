@@ -89,3 +89,7 @@ Open the direct linear controls for a saved layout and choose More tools, then F
 ## Exported-size control and coupling check
 
 In More tools use Fe500 / Fe550 + SHS trials to generate the Excel and Word comparison. Coupling cages · CSV selects the latest seven-layout report matching the active model and configuration. Verify the other six models and the date of the run before use.
+
+## Size480 independent frame check
+
+Use **25% independent frame** in the linear window or either linked Studio dock. The [independent ULS check](../nbc105/frame_quarter.py.md) runs all seven layouts in a separate OpenSeesPy process. Review the member ratios even when all applied loads balance. Annex B sensitivity remains separate.

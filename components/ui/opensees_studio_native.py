@@ -207,6 +207,50 @@ def _analysis_dock(window, case):
 
         linear_button.clicked.connect(run_linear)
         layout.addWidget(linear_button)
+        quarter = QPushButton("25% independent frame")
+        quarter.setObjectName("Thesis_frame_quarter")
+        quarter.setToolTip("Check the seven saved ULS frame designs separately from Annex B.")
+
+        def run_quarter():
+            from tempfile import mkdtemp
+            from PySide6.QtCore import QTimer
+            from components.nonlinear_time_history.batch_execution import _native_worker_environment
+
+            try:
+                if not window._gui_runs.current():
+                    raise ValueError("Reopen the linked model before running analyses.")
+                log = Path(mkdtemp(prefix="frame25-")) / "check.log"
+                with log.open("xb") as stream:
+                    worker = subprocess.Popen(
+                        run_all_ui.frame_quarter_command(case.root.parent),
+                        cwd=Path(__file__).resolve().parents[2], env=_native_worker_environment(),
+                        stdout=stream, stderr=subprocess.STDOUT,
+                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            except (OSError, RuntimeError, ValueError) as error:
+                QMessageBox.warning(window, "Independent frame", str(error))
+                return
+            quarter.setEnabled(False)
+            quarter.setText("Checking M0–M6…")
+            timer = QTimer(quarter)
+
+            def poll():
+                if worker.poll() is None:
+                    return
+                timer.stop()
+                timer.deleteLater()
+                quarter.setEnabled(True)
+                quarter.setText("25% independent frame")
+                output = log.read_text(encoding="utf-8", errors="replace")
+                if worker.returncode:
+                    QMessageBox.warning(window, "Independent frame", output[-500:] + f"\n{log}")
+                else:
+                    quarter.setToolTip(output.strip().splitlines()[-1] if output.strip() else "See REPORTS/Frame25")
+
+            timer.timeout.connect(poll)
+            timer.start(750)
+
+        quarter.clicked.connect(run_quarter)
+        layout.addWidget(quarter)
     for key, label in ((run_all_ui.ACTION, "Run all checks"), (sequence_ui.ACTION, "Model & readiness"),
                         (_NBC_COMBINATIONS, "Cases & combinations"),
                        (devices_ui.ACTION, "FVD sizing & motions"),

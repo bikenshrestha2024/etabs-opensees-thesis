@@ -609,3 +609,7 @@ M0-M6,Linear study,"Gravity, ESM and MRSM recorders",ETref,STUDIES/Market_sectio
 M0-M6,Linear study,Common diagonal options,ETref,STUDIES/Market_sections/Coupling_schedule.csv,2026-12-25 09:25:30,6.0,public copy,b9e27da32f404afeb26427ba151b44e6734b66ec1acafc5a7c3332175bd1a101,
 M0–M6,How the stiffness is calculated,Excel report · How the stiffness is calculated · Stiffness Basis,"Beams 480 × 1,000 mm",ALL_LAYOUTS/STIFFNESS/Stiffness_Basis.xlsx,2026-12-25 09:15:00,267.0,public copy,d23d4966a19a8d59b0b22276962622363e3f77c5c26a027538239897060fdbb4,Stiffness_Basis/Stiffness_Basis.xlsx
 M0–M6,How the stiffness is calculated,Word report · How the stiffness is calculated · Stiffness Basis,"Beams 480 × 1,000 mm",ALL_LAYOUTS/STIFFNESS/Stiffness_Basis.docx,2026-12-25 09:15:01,336.1,public copy,a8120077e03494a9336dec2f0ed35bdbca39aece10949abd627e9f4d05032443,Stiffness_Basis/Stiffness_Basis.docx
+M0-M6,Frame25,Balance,Size480,STUDIES/Size480_Frame25/Balance.csv,2026-12-25 10:17:08,3.2,public copy,e9d0bbb78f0d972ab040cc0cbaae59232a6c5b6bed4f8d807930ff04fa295e12,
+M0-M6,Frame25,Frame25,Size480,STUDIES/Size480_Frame25/Frame25.html,2026-12-25 10:17:08,3.0,public copy,160ba0f820c69599fda3390b84d44a8b6ee8a4378b95445f74902dabffb105b3,
+M0-M6,Frame25,Members,Size480,STUDIES/Size480_Frame25/Members.csv,2026-12-25 10:17:08,3150.5,public copy,392200901e731d8037664dd8450f1e0bee7345558c14b145492c13b14bef9f4b,
+M0-M6,Frame25,Summary,Size480,STUDIES/Size480_Frame25/Summary.csv,2026-12-25 10:17:08,2.6,public copy,7723c829f72f4cd074318106e0e602207ecd49c613cd6cf57171e427e43f0c59,

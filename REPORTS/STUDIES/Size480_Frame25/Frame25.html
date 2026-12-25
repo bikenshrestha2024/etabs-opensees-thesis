@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Independent moment frames</title>
+<style>body{max-width:1200px;margin:4% auto;padding:1em;font:17px/1.55 system-ui;color:#16304a}
+table{width:100%;border-collapse:collapse;text-align:right}td,th{padding:.6em}th{background:#16304a;color:white}
+tr:nth-child(even){background:#edf4f6}td:last-child{font-weight:bold}a{color:#066067}p{max-width:90ch}</style>
+<h1>Independent moment frames · 25% of ULS base shear</h1>
+<p>Size480 · NBC 105:2025 §1.3 · Research check of the saved reinforcement. Counts are distinct
+members with a demand/capacity ratio above 1. Equilibrium alone cannot establish strength.</p>
+<table><tr><th>Layout<th>X kN<th>Y kN<th>Beams over<th>Columns over<th>X peak<th>Y peak<th>Governing member<th>Result</tr>
+<tr><td>M0</td><td>6,219.63</td><td>6,312.30</td><td>168</td><td>0</td><td>1.236</td><td>1.458</td><td>Beam 692 · P-M-T</td><td>EXCEEDS</td></tr><tr><td>M1</td><td>6,658.83</td><td>6,316.55</td><td>250</td><td>0</td><td>1.316</td><td>1.695</td><td>Beam 342 · P-M-T</td><td>EXCEEDS</td></tr><tr><td>M2</td><td>6,224.70</td><td>6,320.02</td><td>168</td><td>0</td><td>1.237</td><td>1.460</td><td>Beam 692 · P-M-T</td><td>EXCEEDS</td></tr><tr><td>M3</td><td>6,832.73</td><td>6,324.21</td><td>264</td><td>0</td><td>1.344</td><td>1.633</td><td>Beam 341 · P-M-T</td><td>EXCEEDS</td></tr><tr><td>M4</td><td>6,529.29</td><td>6,327.68</td><td>230</td><td>0</td><td>1.291</td><td>1.424</td><td>Beam 818 · P-M-T</td><td>EXCEEDS</td></tr><tr><td>M5</td><td>6,963.15</td><td>6,336.12</td><td>284</td><td>0</td><td>1.366</td><td>1.637</td><td>Beam 269 · P-M-T</td><td>EXCEEDS</td></tr><tr><td>M6</td><td>6,591.61</td><td>6,343.06</td><td>240</td><td>0</td><td>1.302</td><td>1.430</td><td>Beam 638 · P-M-T</td><td>EXCEEDS</td></tr>
+</table><p><a href="Summary.csv">Summary and model hashes</a> · <a href="Balance.csv">Applied and reacted loads</a> ·
+<a href="Members.csv">Member ratios and governing pairs</a></p>
+<h2>How to read the check</h2>
+<p>For each direction take 25% of the larger full-building ESM reference and scaled MRSM envelope.
+Apply the §6 vertical distribution and both ±5% eccentricities to a first-order OpenSees frame with rigid floors.
+Only column-to-column spans and columns resist the lateral loads. No wall, coupling beam, brace,
+slab bending or damper resistance is credited. Annex B sensitivity stays separate.</p>
+<p>Combine each signed frame response with the intact building’s gravity actions from the paired ULS
+records. PM identifies the pair. Check saved beam axial, bending, torsion and shear interaction and column
+biaxial interaction and shear. The static distribution is a modelling choice. This screen does not
+establish second-order stability, capacity design, joint strength, anchorage, detailing or collector adequacy.</p>
+<a href="https://ebps.kathmandu.gov.np/UploadFiles/NBC_105_2025_Sesmic_Design.pdf">NBC 105:2025</a></html>

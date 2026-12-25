@@ -99,3 +99,7 @@ The Run outputs tab shows **Diagrams…** for member-action tables and for the c
 
 
 The Direct OpenSeesPy heading identifies the layout and linear section trial. Choose Run all checks to see active neighbouring layouts and review published pier and coupling demands.
+
+## Size480 independent frame check
+
+Use **25% independent frame** in the linear window or either linked Studio dock. The [independent ULS check](../nbc105/frame_quarter.py.md) runs all seven layouts in a separate OpenSeesPy process. Review the member ratios even when all applied loads balance. Annex B sensitivity remains separate.
