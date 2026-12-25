@@ -52,3 +52,41 @@ def test_table_distinguishes_count_and_ratio():
     table = q.page([summary], [dict(layout="M0", axis=a, target_kN=220.) for a in "XY"])
     assert "EXCEEDS" in table and "1.400" in table and "Beam 27" in table
     assert "Members.csv" in table and "Balance.csv" in table
+
+
+def _actions():
+    import numpy as np
+    actions = q.design.Actions.__new__(q.design.Actions)
+    actions.names = ["ULS_GRAVITY", "ESM_ULS_E_X_PM_PARALLEL_XEplus", "MRSM_ULS_E_X_PM_PARALLEL_XEplus"]
+    actions.signed = [True, True, False]
+    actions.frame_g, actions.frame_e = np.full((3, 2, 2, 6), 10.), np.full((3, 2, 2, 6), 4.)
+    actions.wall_g, actions.wall_e = np.full((3, 1, 2, 6), 7.), np.full((3, 1, 2, 6), 3.)
+    return actions
+
+
+def test_the_design_gets_the_frame_alone_as_extra_combinations():
+    import numpy as np
+    actions = _actions()
+    q.add_cases(actions, {5: 0, 9: 1}, {9}, {"XEplus": np.full((1, 2, 6), 25.)})
+    assert actions.names[3:] == ["FRAME25_ULS_E_X_PM_PARALLEL_XEplus"] and actions.signed[3:] == [True]
+    assert (actions.frame_g[3] == 10.).all() and (actions.wall_g[3] == 7.).all()
+    assert (actions.frame_e[3, 1] == 25.).all()                      # a member of the frame
+    assert not actions.frame_e[3, 0].any() and not actions.wall_e[3].any()      # a beam that ends on a wall, and the walls
+    assert (actions.frame_e[:3] == 4.).all()                         # the whole building stays as it was
+    actions.adjacent = {1: 2.}                                       # the brace rule belongs to the whole building
+    values, cases = actions.bending_sets(1, [0, 4, 5])
+    assert values[cases == 3].max() == 35.
+
+
+def test_the_share_follows_the_larger_shear_of_the_saved_records(tmp_path):
+    import json
+    folders = {"ESM_ULS_A": tmp_path / "e", "MRSM_ULS_A": tmp_path / "m", "ULS_GRAVITY": tmp_path / "e"}
+    axes = {a: dict(base_shear_kN=v, adopted_s=2.) for a, v in (("X", 400.), ("Y", 300.))}
+    for name, extra in (("e", {}), ("m", dict(modal=dict(cases={f"{a}_{s}": dict(scaled_base_shear_kN=v) for a, v in (("X", 390.), ("Y", 360.))
+                                                                for s in ("Eminus", "Eplus")})))):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / q.SOURCE).write_text(json.dumps(dict(model_sha256="abc", esm_axes=axes, site=dict(soil="C"), **extra)))
+    source, demands = q.saved_demands(folders, "abc")
+    assert demands == {"X": 100., "Y": 90.} and source["site"] == dict(soil="C")
+    with pytest.raises(ValueError):
+        q.saved_demands(folders, "another model")

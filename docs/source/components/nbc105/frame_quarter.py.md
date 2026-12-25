@@ -12,6 +12,10 @@ Select the Size480 study in **Saved layouts → M0–M6 ESM / MRSM → 25% indep
 
 Keep the seven local exports, their signed ULS static records, ULS spectra, matched reinforcement schedules and the latest **Compare M0–M6** review together. After changes, regenerate these records before checking. The worker verifies case identity and consumes the latest saved design matching each model. Each run writes a new `REPORTS/Frame25/<timestamp>` folder in the study. An EXCEEDS report is a completed analysis with strength flags. No sizes, bar schedules, load cases or Studio models are changed.
 
+## In the bar design
+
+The table linked above tests the bars of 24 December and found beams short of steel. Since 25 December the [bar design](reinforcement_design.py.md) adds the forces of this frame as extra combinations, so new designs carry them. `design_cases` solves the frame, `saved_demands` reads the base shears kept with the ULS combinations and `add_cases` joins the forces with the gravity part of each static pair. The spectrum shear is the larger of the two shifted cases saved there. The command above stays an independent check of a finished design.
+
 ## Basis and limits
 
 Nepal Department of Urban Development and Building Construction, [NBC 105:2025, Seismic Design of Buildings in Nepal](https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf#page=24), §1.3, printed p. 3, specifies an independent moment frame minimum for dual systems. The following frame idealisation and loading procedure are engineering choices. The definition alone does not prescribe this exact submodel.

@@ -17,7 +17,7 @@ Total records: 922. Full list: [INDEX.csv](INDEX.csv).
 |---|---|---|---|
 | 2026-12-25 | Claude Code | Find the shortest piece of every earthquake pair, both components together, that still shows the largest demand | [2026-12-25/window-study.json](2026-12-25/window-study.json) |
 | 2026-12-25 | Claude Code | Run the short trials of all eight earthquake pairs on M0 to M6 and judge the wall shear by deformation | [2026-12-25/wall-shear-strain.json](2026-12-25/wall-shear-strain.json) |
-| 2026-12-25 | Claude Code | Give the walls enough horizontal bars for every earthquake and find one brace size that passes in all layouts | [2026-12-25/wall-bars-brace-tube.json](2026-12-25/wall-bars-brace-tube.json) |
+| 2026-12-25 | Claude Code | Give walls and beams enough bars for every case and find one brace size that passes in all layouts | [2026-12-25/wall-bars-brace-tube.json](2026-12-25/wall-bars-brace-tube.json) |
 | 2026-12-25 | Claude Code | Explain and document how the stiffness of members and storeys is calculated, in Excel, in Word and in the review folder | [2026-12-25/stiffness-basis.json](2026-12-25/stiffness-basis.json) |
 | 2026-12-25 | Claude Code | Check every member of M0 to M6 over all earthquake records and settle its size | [2026-12-25/record-demands.json](2026-12-25/record-demands.json) |
 | 2026-12-25 | Codex | Check the exported sizes, size the coupling headers and compare 525, 550 and 575 mm walls with the same inverted-V arrangements | [2026-12-25/market-sections.json](2026-12-25/market-sections.json) |

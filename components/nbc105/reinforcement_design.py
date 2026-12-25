@@ -956,8 +956,12 @@ def summarize(design):
     return out
 
 
-def design(payload, model_sha256, folders, *, wall_shear_factor=WALL_SHEAR_FACTOR):
-    """Design every member and return one dictionary. [REF docs/source/components/nbc105/reinforcement_design.py.md]"""
+def design(payload, model_sha256, folders, *, wall_shear_factor=WALL_SHEAR_FACTOR, frame_alone=None):
+    """Design every member and return one dictionary.
+
+    ``frame_alone`` is the case folder. With it the beams and columns also carry 25% of the base shear without the walls and braces.
+    [REF NBC105-2025 §1.3 dual system, printed p. 3; docs/source/components/nbc105/reinforcement_design.py.md]
+    """
     actions = Actions(folders)
     place = {}
     from components.shared.response_recorders import FRAME_SOLVER_TAG_BASE
@@ -966,6 +970,11 @@ def design(payload, model_sha256, folders, *, wall_shear_factor=WALL_SHEAR_FACTO
         if str(payload["frames"][index]["object"]) != row["object"]:
             raise ValueError("The saved member forces do not match the model's member list.")
         place[index] = at
+    quarter = None
+    if frame_alone:
+        from components.nbc105 import frame_quarter
+
+        quarter = frame_quarter.design_cases(frame_alone, payload, model_sha256, folders, actions, place)
     actions.adjacent = brace_factors(payload, actions, place)
     beams = design_beams(payload, actions, place)
     columns, joints = design_columns(payload, actions, place, beams)
@@ -973,6 +982,7 @@ def design(payload, model_sha256, folders, *, wall_shear_factor=WALL_SHEAR_FACTO
                   basis="NBC 105:2025 Annex A with IS 456:2000 section strength. IS 16700:2023 §8.5.8 is a side reference and decides nothing", approved=False,
                   beside_brace=dict(factors=sorted({round(v, 3) for v in actions.adjacent.values()}), uncapped=BRACE_NEIGHBOUR, segments=len(actions.adjacent),
                                     basis="Annex B §6.2, printed p. 94, for steel structures. The factor stops where the braces yield (§6.1, printed p. 93)"),
+                  frame_alone=quarter,
                   beams=beams, columns=columns, joints=joints, walls=design_walls(actions, wall_shear_factor),
                   wall_shear_factor=wall_shear_factor,
                   coupling_beams=design_coupling_beams(actions), braces=design_braces(payload, actions, place))
@@ -1000,7 +1010,14 @@ def run(export, output=None, *, include_esm=True, source=None, figures=True, wal
     started = time.perf_counter()
     case = load_case(export)
     folders = design_folders(case.root, case.model_sha256, include_esm=include_esm, source=source)
-    result, actions, place = design(case.payload, case.model_sha256, folders, wall_shear_factor=wall_shear_factor)
+    frames = include_esm and any(name.startswith("ESM_ULS_") for name in folders)
+    result, actions, place = design(case.payload, case.model_sha256, folders, wall_shear_factor=wall_shear_factor,
+                                    frame_alone=case.root if frames else None)
+    if frames:
+        share = result["frame_alone"]["base_shear_kN"]
+        print(f"[FRAME] Beams and columns also carry 25% of the base shear alone: X {share['X']:,.0f} kN, Y {share['Y']:,.0f} kN", flush=True)
+    else:
+        print("[NOTE] The frame alone under 25% of the base shear is not in this design. It needs the ESM combinations.", flush=True)
     from components.sections import damper_sizing
 
     result["slabs"], result["dampers"] = design_slabs(case), damper_sizing.case_rows(case)

@@ -23,6 +23,10 @@ from components.shared.response_recorders import FRAME_SOLVER_TAG_BASE
 from components.validation import report_folder
 
 
+SOURCE = lin.FOUNDATION_RECEIPT                          # saved beside every combination: site, periods and base shears
+CASES = "FRAME25_"                                      # start of the names of the extra combinations of the bar design
+
+
 def target(reference, spectrum):
     """Full-system §7.5 shear governs. Do not recompute V from a softer frame period."""
     if len(spectrum) != 3 or not all(math.isfinite(v) and v > 0 for v in [reference, *spectrum]):
@@ -93,6 +97,33 @@ def domain(ops, data, keep, groups):
 
 
 def excitation(ops, data, keep, groups, folder, esm, spectra, actions, place):
+    demands = {}
+    for axis in "XY":
+        ref = esm["esm_axes"][axis]["base_shear_kN"]
+        cases = [spectra[axis + "_E" + suffix] for suffix in ("0", "minus", "plus")]
+        for v in cases:
+            if (v["model_sha256"] != esm["model_sha256"] or v["limit_state"] != "ULS"
+                    or v["support_case"] != "PHYSICAL_32" or v["mass_participation_percent"] < 90
+                    or not math.isclose(v["reference_ESM_base_shear_kN"], ref, rel_tol=1e-7)
+                    or not math.isclose(v["scaled_modal_base_shear_kN"],
+                                        max(ref, v["unscaled_modal_base_shear_kN"]), rel_tol=1e-7)):
+                raise ValueError("Check saved spectrum identity, mass and scaling")
+        demands[axis] = target(ref, [v["scaled_modal_base_shear_kN"] for v in cases])
+    lateral, balances = frame_forces(ops, data, keep, groups, folder, esm, demands)
+    ids = sorted(keep)
+    actions.adjacent = {}  # No brace load path in this domain. Keep Annex B outside.
+    actions.frame_e[:] = 0.
+    for j, case in enumerate(actions.names):
+        if case != "ULS_GRAVITY":
+            actions.frame_e[j, [place[i] for i in ids]] = lateral[case.split("_")[-1]]
+    return balances
+
+
+def frame_forces(ops, data, keep, groups, folder, esm, demands):
+    """Member forces of the frame alone under ``demands`` in kN for X and Y: ({axis and eccentricity: member, end, component}, balance rows).
+
+    [REF NBC105-2025 §§1.3, 5.6, 6.3, printed pp. 3, 37, 39; docs/source/components/nbc105/frame_quarter.py.md]
+    """
     bases, xyz = domain(ops, data, keep, groups)
     stories = lin.read_story_csv(folder / "NBC105_ESM_Story_Weights_Assembled_V118.csv")
     widths = lin._floor_geometry(data, groups)
@@ -108,15 +139,7 @@ def excitation(ops, data, keep, groups, folder, esm, spectra, actions, place):
                                  diagnostic_reference=True)
         if not math.isclose(dist["base_shear_kN"], ref, rel_tol=1e-7):
             raise ValueError("Storey weights or site changed")
-        cases = [spectra[axis + "_E" + suffix] for suffix in ("0", "minus", "plus")]
-        for v in cases:
-            if (v["model_sha256"] != esm["model_sha256"] or v["limit_state"] != "ULS"
-                    or v["support_case"] != "PHYSICAL_32" or v["mass_participation_percent"] < 90
-                    or not math.isclose(v["reference_ESM_base_shear_kN"], ref, rel_tol=1e-7)
-                    or not math.isclose(v["scaled_modal_base_shear_kN"],
-                                        max(ref, v["unscaled_modal_base_shear_kN"]), rel_tol=1e-7)):
-                raise ValueError("Check saved spectrum identity, mass and scaling")
-        demand = target(ref, [v["scaled_modal_base_shear_kN"] for v in cases])
+        demand = demands[axis]
         for sign, suffix in [(-1, "minus"), (1, "plus")]:
             loads = lin._esm_loads(dist, ai, widths[axis], sign)
             loads = {k: v*demand/ref for k, v in loads.items()}
@@ -132,12 +155,66 @@ def excitation(ops, data, keep, groups, folder, esm, spectra, actions, place):
             balances.append(dict(axis=axis, eccentricity=sign*.05, design_kN=4*demand,
                                  target_kN=demand, resisted_kN=-sum(rx[:, ai]),
                                  force_error_kN=max(abs(residual[:3])), moment_error_kNm=max(abs(residual[3:]))))
-    actions.adjacent = {}  # No brace load path in this domain. Keep Annex B outside.
-    actions.frame_e[:] = 0.
-    for j, case in enumerate(actions.names):
-        if case != "ULS_GRAVITY":
-            actions.frame_e[j, [place[i] for i in ids]] = lateral[case.split("_")[-1]]
-    return balances
+    return lateral, balances
+
+
+def saved_demands(folders, model_sha256):
+    """The saved base shear record and 25% of the larger ULS shear of the static and spectrum method for X and Y, in kN.
+
+    [REF NBC105-2025 §§1.3, 7.5, printed pp. 3, 41; docs/source/components/nbc105/frame_quarter.py.md]
+    """
+    def record(method):
+        name = next((n for n in sorted(folders) if n.startswith(method + "_ULS_")), None)
+        path = next((p for base in ([folders[name], folders[name].parent] if name else ()) if (p := Path(base) / SOURCE).is_file()), None)
+        if path is None:
+            raise ValueError(f"The saved ULS combinations hold no {method} base shear. Run the ULS combinations again.")
+        found = json.loads(path.read_bytes())
+        if found["model_sha256"] != model_sha256:
+            raise ValueError("The saved base shears belong to another model.")
+        return found
+
+    esm, spectrum = record("ESM"), record("MRSM")["modal"]["cases"]
+    return esm, {axis: DUAL_SYSTEM_MIN_FRAME_SHARE * max(esm["esm_axes"][axis]["base_shear_kN"],
+                                                         *(spectrum[f"{axis}_E{s}"]["scaled_base_shear_kN"] for s in ("minus", "plus"))) for axis in "XY"}
+
+
+def add_cases(actions, place, keep, lateral):
+    """Add the frame alone to the forces of the bar design: one more combination for each static ULS pair.
+
+    Its gravity part is the one of the pair in the whole building. Members outside the frame get no earthquake part.
+    [REF NBC105-2025 §§1.3, 3.6.1, printed pp. 3, 19-20; docs/source/components/nbc105/frame_quarter.py.md]
+    """
+    pairs = [j for j, name in enumerate(actions.names) if name.startswith("ESM_ULS_")]
+    frame = np.zeros_like(actions.frame_g[pairs])
+    for k, j in enumerate(pairs):
+        frame[k, [place[i] for i in sorted(keep)]] = lateral[actions.names[j].split("_")[-1]]
+    actions.frame_g = np.concatenate((actions.frame_g, actions.frame_g[pairs]))
+    actions.wall_g = np.concatenate((actions.wall_g, actions.wall_g[pairs]))
+    actions.frame_e = np.concatenate((actions.frame_e, frame))
+    actions.wall_e = np.concatenate((actions.wall_e, np.zeros_like(actions.wall_e[pairs])))
+    actions.names = actions.names + [CASES + actions.names[j].removeprefix("ESM_") for j in pairs]
+    actions.signed = actions.signed + [True] * len(pairs)
+
+
+def design_cases(folder, data, model_sha256, folders, actions, place):
+    """Solve the frame alone and add its forces to the bar design. Returns what the design file says about it.
+
+    [REF NBC105-2025 §1.3, printed p. 3; docs/source/components/nbc105/frame_quarter.py.md]
+    """
+    import openseespy.opensees as ops
+
+    source, demands = saved_demands(folders, model_sha256)
+    spans = design.beam_zones(data)
+    keep = retained(data, spans)
+    groups = sorted(data["diaphragms"], key=lambda g: g["master_xyz"][2])
+    try:
+        lateral, balances = frame_forces(ops, data, keep, groups, Path(folder), source, demands)
+    finally:
+        ops.wipe()
+    add_cases(actions, place, keep, lateral)
+    return dict(share=DUAL_SYSTEM_MIN_FRAME_SHARE, base_shear_kN=demands, spans=sum(set(s["segments"]) <= keep for s in spans),
+                columns=sum(data["frames"][i]["category"] == "COLUMN" for i in keep),
+                force_error_kN=max(b["force_error_kN"] for b in balances), basis="NBC 105:2025 §1.3 dual system, printed p. 3")
 
 
 def check_saved(data, spans, keep, actions, place, schedule):
