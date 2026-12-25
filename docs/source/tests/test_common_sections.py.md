@@ -4,6 +4,7 @@
 
 - A model with the current sections has no difference.
 - An older brace, a different wall or slab, another concrete or another damper is named.
+- The brace area in the list is the area of the tube with its four ribs.
 - The brace places that dampers replace are not counted.
 - The study check names every layout that differs and the command ends with exit code 1.
 - A model that cannot be read is named and stops no run.

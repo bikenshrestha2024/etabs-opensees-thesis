@@ -28,3 +28,9 @@ The citation test checks both NBC page conventions, table and figure numbers, DO
 ## Exported-size control and coupling check
 
 Check native SHS property preservation and reject invalid torsion. Exercise trial options and storey thickness checks.
+
+## Ribs on the braces
+
+Ribs add area, weight and bending stiffness to the active braces and appear in the section name. The tube size, beams and the steel that stands for the weight of a damper stay the same. A rib without thickness is refused.
+
+The plain 350 × 16 mm tube keeps the rounded section of the export. With ribs it is rebuilt with sharp corners like the other tubes.

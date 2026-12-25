@@ -31,6 +31,10 @@ Run the load combinations of both limit states first, or use **Run all checks**,
 The public command links here for the selection procedure. Compare any failed capacity checks alongside the [linear placement results](../model/linear_layout_matrix.py.md).
 
 
+## Braces with ribs
+
+A tube with welded ribs carries the area of tube and ribs. Its buckling strength uses column curve b instead of a. IS 800:2007 Table 10, printed p. 44, gives curve a for a hot rolled hollow section and curve b for a welded box section, because welding leaves stresses in the steel. It asks for curve c when the welds are thick, so the ribs need ordinary fillet welds. The table does not show a tube with ribs, so this choice needs the approval of the supervisor. The ribs also raise the yield force, so the force on the connection and the limit of the raised force on beams and columns beside the brace grow with the area.
+
 ## Members beside braces
 
 Braces must yield or buckle before the beams and columns beside them, NBC 105:2025 Annex B §6.1, printed p. 93. Eqs. 6.2.1–2, printed p. 94, check these members with G ± 1.1 γov θ E, where γov is 1.25 and θ is 2.0, so the factor is 2.75. A brace pushes along its own vertical plane. A beam that lies across that plane takes neither axial force nor bending from it, so `beside_braces` leaves such a beam on the ordinary combinations. Every column at a brace joint and every beam along the plane keeps the raised force.

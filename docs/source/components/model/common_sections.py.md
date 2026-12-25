@@ -14,13 +14,15 @@ The command prints one line for each layout. It ends with exit code 1 when a lay
 |---|---|
 | Columns | 1100 × 1100 and 1250 × 1250 mm |
 | Beams | 480 × 1000 mm |
-| Braces of M1, M3 and M5 | square hollow section 350 × 350 × 20 mm, inverted V |
+| Steel braces of M1, M3, M4, M5 and M6 | square hollow section 350 × 350 × 16 mm with one flat rib 90 × 14 mm along the middle of each face, inverted V |
 | Core walls and coupling beams | 600 mm |
 | Slab | 140 mm |
 | Concrete | M45 |
 | Dampers of M2, M4 and M6 | Cd 5,200 kN(s/m)^0.4, α 0.4, K 362,478 kN/m for each leg |
 
-The older set with 400 × 400 × 16 mm braces was 3 to 5% over the buckling strength in M3, M4 and M5. It is kept for reference and shows as `OLD SECTIONS`.
+The ribs and the thinner wall have the same steel area as the plain 350 × 350 × 20 mm tube used earlier on 25 December, 26,416 against 26,400 mm². Weight and stiffness stay the same, but the wall between corner and rib is only half as wide, so the brace may shorten more after buckling. The [guide of the buckling braces](../nonlinear_time_history/buckling_braces.py.md) gives the reason and the numbers. Dampers have no ribs.
+
+Older sets show as `OLD SECTIONS`. The plain 350 × 350 × 20 mm tube shortened too much in M1 under earthquake records. The 400 × 400 × 16 mm tube was 3 to 5% over the buckling strength in M3, M4 and M5.
 
 The models of M2, M4 and M6 still list their former brace section at the places of the dampers. The linear and nonlinear builders leave these members out, so the check does not count them.
 

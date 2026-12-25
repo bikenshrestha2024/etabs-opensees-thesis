@@ -80,6 +80,10 @@ Buildings 16(4), 711. Section 3.1 and Table 4 link damper force capacity,
 damping coefficient and computed stroke demand for the analyzed layouts.
 [DOI 10.3390/buildings16040711](https://doi.org/10.3390/buildings16040711)
 
+## Ribs on the braces
+
+`resize_chevrons` takes `ribs_mm`, the depth and thickness of one flat rib along the middle of each tube face. The section is then named like `350*350*16 SHS ribs 90*14`. Its area, weight and bending stiffness include the ribs. The torsion constant stays that of the tube, because the braces are hinged. Only the steel braces of M1, M3, M4, M5 and M6 get ribs. Dampers get none, so M2 stays as it is, and M0 has no braces. See [buckling braces](../nonlinear_time_history/buckling_braces.py.md).
+
 ## Fixed core and initial analysis
 
 The fixed-footprint trial changes the 20 M1 steel diagonals to a nominal 400 × 400 × 20 mm hollow square. The source rows remain intact. Assembly recomputes the trial area, stiffness and weight. This uses ideal sharp corners. Obtain the product properties and check buckling class, local slenderness, connection capacity and clearance. Other layouts keep their original steel and device host rules.

@@ -9,3 +9,7 @@
 [Adopted review](../../07_TIME_HISTORY/20261113_NBC_GRAVITY_PRELOAD_TO_EQ_TRANSIENT_DECISION.md) · [Detailed signed EL Q&A](../02_PDELTA_INITIAL_STATES/01_SIGNED_EL_VS_GRAVITY_START.md) · [Q&A home](../README.md)
 
 **Status:** existing runner already uses loadConst; native complete-history acceptance still open.
+
+## Wall shear
+
+NBC 105:2025 §9.3.3, printed p. 48, judges the nonlinear time history by storey drift and inelastic deformation. The 0.62√fck limit of Annex A §5.2, printed p. 77, is a rule for the factored design shear and is shown as an extra screen. Sources, results and options are in the [note on wall shear](../../../docs/validation/20261225_WALL_SHEAR_NLTHA/README.md).

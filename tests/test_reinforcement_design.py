@@ -545,6 +545,18 @@ def test_brace_connection_is_stronger_than_the_brace():
     assert row["floor_pull_kN"] == pytest.approx(11868 * 3 / 4.8)
 
 
+def test_a_tube_with_welded_ribs_takes_the_curve_of_a_welded_box():
+    """IS 800:2007 Table 10, printed p. 44: hot rolled hollow section a, welded box section b."""
+    def strength(section):
+        brace = dict(category="BRACE", object="1", nodes=[1, 2], length=4.84, properties=dict(A=.0312, Iy=5.7e-4, Iz=5.7e-4, section=section))
+        actions = object.__new__(reinforcement_design.Actions)
+        actions.frame_g, actions.frame_e = np.zeros((1, 1, 2, 6)), np.full((1, 1, 2, 6), 5000.)
+        row, = reinforcement_design.design_braces(dict(nodes={"1": [0, 0, 45.6], "2": [3, 0, 49.4]}, frames=[brace]), actions, {0: 0})
+        return row["buckling_alpha"], row["buckling_kN"]
+    plain, ribbed = strength("350*350*20 SHS"), strength("350*350*20 SHS ribs 100*12")
+    assert (plain[0], ribbed[0]) == (.21, .34) and ribbed[1] < plain[1]
+
+
 def test_wall_length_rule_counts_the_connected_wall_with_its_openings():
     """NBC 105:2025 Annex A 5.1(3), p. 76, asks for length / thickness >= 4 of a wall. 5.6(1), p. 79, treats a wall with openings as one wall."""
     names = [("PIER", "X6_Z0-2.3_X6-8"), ("PIER", "X6_Z0-2.3_X10-14"), ("PIER", "X6_Z0-2.3_X16-18"), ("PIER", "Y6_Z0-3.8_X6-12"),

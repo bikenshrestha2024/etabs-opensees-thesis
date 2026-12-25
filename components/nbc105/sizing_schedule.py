@@ -58,8 +58,10 @@ def _size(row):
 
 
 def _section(name):
-    found = re.fullmatch(r"(\d+)\*(\d+)\*(\d+) SHS", name)
-    return "SHS {} × {} × {}".format(*found.groups()) if found else name
+    found = re.fullmatch(r"(\d+)\*(\d+)\*(\d+) SHS(?: ribs ([\d.]+)\*([\d.]+))?", name)
+    if not found:
+        return name
+    return "SHS {} × {} × {}".format(*found.groups()[:3]) + (" with ribs {} × {}".format(*found.groups()[3:]) if found[4] else "")
 
 
 def _counted(values, always=False):

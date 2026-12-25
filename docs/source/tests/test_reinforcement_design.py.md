@@ -27,3 +27,5 @@ The horizontal wall bars carry the shear limit of the section in every wall, or 
 Check Fe500 development by concrete grade and the straight-bar seat length at a shared pier.
 
 `test_a_third_bar_at_each_corner_closes_the_gap_below_the_steel_limit` checks the count, the 4% limit, the saved row, the fibres of the nonlinear model and the gain in bending strength under tension.
+
+`test_a_tube_with_welded_ribs_takes_the_curve_of_a_welded_box` checks that ribs move a brace from curve a to curve b, which lowers the buckling strength of the same section.

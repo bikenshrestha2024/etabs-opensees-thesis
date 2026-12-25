@@ -73,7 +73,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | Module | Lines | Tags | Module-level tag | Sources cited | Internal cross-references |
 |---|---|---|---|---|---|
 | `batch_execution` | 333 | 9 | none: process scheduling and input-hash binding; no literature basis | - | 8 |
-| `buckling_braces` | 134 | 7 | yes | L053 | 6 |
+| `buckling_braces` | 170 | 9 | yes | L053 | 8 |
 | `building_exploratory` | 1915 | 33 | yes | Charney 2008, Christopoulos & Filiatrault 2006, L031, L045, L046, L299, L300, L301, LATBSDC 2020, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, PEER TBI 2017, R01, Uang & Bertero 1990, Zareian & Medina 2010 | 16 |
 | `component_response` | 453 | 8 | yes | L007 | 7 |
 | `concretecm_correction` | 160 | 6 | yes | Chang & Mander 1994, OpenSees documentation | 4 |
@@ -125,7 +125,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `soil_c_nltha_suite` | 354 | 6 | yes | NBC105-2025 | 4 |
 | `soil_c_physics_preflight` | 226 | 7 | yes | L046, LATBSDC 2020, NBC105-2025, PEER TBI 2017, R10 | 2 |
 | `soil_c_run_matrix` | 316 | 6 | none: run-configuration generator; the NBC105-2025 pairing checks are in soil_c_nltha_suite | - | 5 |
-| `source_model_handoff` | 232 | 7 | yes | - | 7 |
+| `source_model_handoff` | 235 | 7 | yes | - | 7 |
 | `source_purity` | 159 | 9 | yes | EN 1992-1-1:2023, L006, L031, L068, L074, L094, PEER 2015/12 | 3 |
 | `steel02_carreno_reference` | 108 | 4 | yes | Carreño et al. 2020 | 3 |
 | `step_performance` | 119 | 8 | yes | OpenSees documentation | 7 |

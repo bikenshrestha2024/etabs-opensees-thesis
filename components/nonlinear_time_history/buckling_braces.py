@@ -39,8 +39,33 @@ def square_tube(area, inertia):
     return width, (width - math.sqrt(inner2)) / 2
 
 
-def add_brace(ops, tag, nodes, *, area, inertia, fy, e, g, first_node, first_element, camber_ratio=CAMBER_RATIO):
+def rib_section(width, ribs):
+    """Area and second moment of area that flat ribs add to a square tube. One rib stands along the middle of each face over the full length.
+
+    ``ribs`` is (depth, thickness) in m, or empty for a plain tube.
+    [REF docs/source/components/nonlinear_time_history/buckling_braces.py.md]
+    """
+    if not ribs:
+        return 0., 0.
+    depth, thick = ribs
+    return 4 * depth * thick, depth * thick * ((depth ** 2 + thick ** 2) / 6 + (width + depth) ** 2 / 2)
+
+
+def source_tube(frame):
+    """Area and second moment of area of the tube of a source brace, and its ribs, which the section of the model includes.
+
+    [REF docs/source/components/nonlinear_time_history/buckling_braces.py.md]
+    """
+    p = frame["properties"]
+    ribs = tuple(p.get("ribs_m") or ())
+    area, inertia = rib_section(frame["physical_width_m"], ribs) if ribs else (0., 0.)
+    return p["A"] - area, p["Iy"] - inertia, ribs
+
+
+def add_brace(ops, tag, nodes, *, area, inertia, fy, e, g, first_node, first_element, camber_ratio=CAMBER_RATIO, ribs=()):
     """Build one brace between two existing nodes. The lower half keeps ``tag``. Units kN and m.
+
+    ``area`` and ``inertia`` belong to the tube. ``ribs`` adds their steel to the fibres.
 
     [REF docs/source/components/nonlinear_time_history/buckling_braces.py.md]
     """
@@ -64,6 +89,13 @@ def add_brace(ops, tag, nodes, *, area, inertia, fy, e, g, first_node, first_ele
         ops.patch("rect", first_element, rule["flange_layers_each"], WALL_STRIPS, y, -half, y + wall, half)
     for z in (-half, inner):
         ops.patch("rect", first_element, rule["web_layers"], 2, -inner, z, inner, z + wall)
+    if ribs:
+        deep, thick = ribs
+        for y in (-half - deep, half):
+            ops.patch("rect", first_element, rule["web_layers"], 2, y, -thick / 2, y + deep, thick / 2)
+        for z in (-half - deep, half):
+            ops.patch("rect", first_element, 2, WALL_STRIPS, -thick / 2, z, thick / 2, z + deep)
+        area, inertia = (a + b for a, b in zip((area, inertia), rib_section(width, ribs)))
     ops.geomTransf("Corotational", first_element, *np.cross(axis, side).tolist())
     ops.beamIntegration("Lobatto", first_element, first_element, rule["integration_points"])
     ops.element("forceBeamColumn", tag, foot, mid, first_element, first_element, "-iter", 30, 1e-10)
@@ -76,7 +108,7 @@ def add_brace(ops, tag, nodes, *, area, inertia, fy, e, g, first_node, first_ele
     ops.element("zeroLength", first_element + 2, head, upper, "-mat", stiff, stiff, stiff, "-dir", 1, 2, 3, *orient)
     slender = length / math.sqrt(inertia / area)
     return dict(tag=tag, elements=[tag, first_element, first_element + 1, first_element + 2], nodes=[foot, mid, head],
-                ends=[lower, upper], length_m=length, camber_m=rule["camber_ratio"] * length, width_m=width, wall_m=wall,
+                ends=[lower, upper], length_m=length, camber_m=rule["camber_ratio"] * length, width_m=width, wall_m=wall, ribs_m=list(ribs),
                 slenderness=slender, yield_kN=fy * area,
                 buckling_kN=source.aisc1993_critical_stress(slender, fy, e) * area)
 
@@ -99,8 +131,9 @@ def install_buckling_braces(ops, payload, *, fy):
             raise ValueError(f"Brace {frame['object']} is not a hinged axial brace.")
         if not math.isclose(p["Iy"], p["Iz"], rel_tol=.01):
             raise ValueError(f"Brace {frame['object']} is not a square tube.")
+        area, inertia, ribs = source_tube(frame)
         ops.remove("element", tag)
-        out.append(dict(add_brace(ops, tag, frame["nodes"], area=p["A"], inertia=p["Iy"], fy=fy, e=p["E"], g=p["G"],
+        out.append(dict(add_brace(ops, tag, frame["nodes"], area=area, inertia=inertia, ribs=ribs, fy=fy, e=p["E"], g=p["G"],
                                   first_node=node, first_element=element), source=str(frame["object"])))
         node, element = node + 10, element + 10
     return out
@@ -109,19 +142,22 @@ def install_buckling_braces(ops, payload, *, fy):
 def deformation_limits(brace):
     """Buckling and yield deformation of one saved brace and how far it may go beyond them, in mm.
 
-    ``brace`` is a row of Buckling_Braces.json. NBC 105:2025 §9.3.3.2, printed p. 48, asks for the limits of a material standard and names none.
+    ``brace`` is a row of Buckling_Braces.json. A rib along the middle of a face halves the free width of that wall, so the ratio of
+    width to wall is halved too. FEMA 356 does not name ribs. NBC 105:2025 §9.3.3.2, printed p. 48, asks for the limits of a material standard and names none.
     [REF FEMA 356 (2000) Table 5-7, p. 5-44, and §5.5.2.3.2, p. 5-28; docs/source/components/nonlinear_time_history/buckling_braces.py.md]
     """
     from components.nbc105.rc_section_design import E_STEEL
 
     width, wall, length = brace["width_m"], brace["wall_m"], 1e3 * brace["length_m"]
-    area = 1e6 * (width ** 2 - (width - 2 * wall) ** 2)
+    ribs = brace.get("ribs_m") or ()
+    area = 1e6 * (width ** 2 - (width - 2 * wall) ** 2 + rib_section(width, ribs)[0])
+    free = width / 2 if ribs else width
     fy = 1e3 * brace["yield_kN"] / area
     buckling, yielding = (1e3 * brace[k] / area / E_STEEL * length for k in ("buckling_kN", "yield_kN"))
     root = math.sqrt(fy / KSI_MPA)
-    times = float(np.interp(width / wall, [v / root for v in TUBE_WALL_LIMITS], TUBE_SHORTENING))
+    times = float(np.interp(free / wall, [v / root for v in TUBE_WALL_LIMITS], TUBE_SHORTENING))
     return dict(buckling_mm=buckling, yield_mm=yielding, shortening_mm=times * buckling, extension_mm=BRACE_EXTENSION * yielding,
-                width_over_wall=width / wall, shortening_times=times)
+                width_over_wall=free / wall, shortening_times=times)
 
 
 def extension(ops, brace):

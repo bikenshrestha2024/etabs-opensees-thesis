@@ -5,7 +5,7 @@ Read `AGENTS.md` and `engineering/rules/CORE_RULES.md`. Use existing `.claude/sk
 
 ## Current common sections
 
-Codex and Claude use the same sections. Read [the rule in AGENTS.md](AGENTS.md) and run `python -m components.model.common_sections "<folder with M0 to M6>"` before any run. Braces are SHS 350 × 350 × 20 mm.
+Codex and Claude use the same sections. Read [the rule in AGENTS.md](AGENTS.md) and run `python -m components.model.common_sections "<folder with M0 to M6>"` before any run. Steel braces are SHS 350 × 350 × 16 mm with one flat rib 90 × 14 mm on each face. Dampers have no ribs.
 
 ## Agent skills
 

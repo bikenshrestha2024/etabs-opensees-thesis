@@ -102,6 +102,28 @@ def test_cycles_yield_in_tension_and_weaken_in_compression(model):
     assert abs(second) < 0.85 * abs(first)
 
 
+def test_ribs_halve_the_free_width_of_the_wall_and_keep_the_tube(model):
+    """One flat rib along the middle of each face. FEMA 356 Table 5-7, p. 5-44, then gives the limit of a stocky wall."""
+    ribs = (.1, .012)
+    area, inertia = b.rib_section(OUTER, ribs)
+    assert area == pytest.approx(4 * .1 * .012)
+    assert inertia == pytest.approx(2 * (.012 * .1 ** 3 / 12 + .0012 * .225 ** 2) + 2 * .1 * .012 ** 3 / 12)
+    assert b.rib_section(OUTER, ()) == (0., 0.)
+    frame = model["frames"][0]
+    frame["physical_width_m"] = OUTER
+    frame["properties"].update(A=AREA + area, Iy=INERTIA + inertia, Iz=INERTIA + inertia, ribs_m=list(ribs))
+    brace, = b.install_buckling_braces(ops, model, fy=FY)
+    assert (brace["width_m"], brace["wall_m"], brace["ribs_m"]) == (pytest.approx(OUTER), pytest.approx(WALL), list(ribs))
+    assert brace["yield_kN"] == pytest.approx(FY * (AREA + area))
+    path = drive(brace, [-0.06])
+    assert path[0][1] / path[0][0] == pytest.approx(E * (AREA + area) / brace["length_m"], rel=0.02)
+    assert max(-n for _, n in path) == pytest.approx(brace["buckling_kN"], rel=0.12)
+    limits = b.deformation_limits(brace)
+    assert limits["width_over_wall"] == pytest.approx(OUTER / WALL / 2) and limits["shortening_times"] == 4
+    assert limits["buckling_mm"] == pytest.approx(1e3 * brace["buckling_kN"] / E / (AREA + area) * brace["length_m"])
+    assert limits["yield_mm"] == pytest.approx(1e3 * FY / E * brace["length_m"])
+
+
 def test_other_shapes_and_fixed_ends_stop_the_run(model):
     model["frames"][0]["properties"]["Iz"] *= 2
     with pytest.raises(ValueError, match="square tube"):

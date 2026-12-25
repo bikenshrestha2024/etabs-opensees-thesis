@@ -112,6 +112,37 @@ def test_width_trial_only_changes_two_moved_legs():
         resize_chevrons(frames, rows, 700, _frame_property)
 
 
+def test_ribs_go_on_the_steel_braces_only_and_not_on_the_steel_behind_a_damper():
+    from components.model.outrigger_layout import resize_chevrons
+    from components.model.assembly import _frame_property
+    from components.nonlinear_time_history.buckling_braces import rib_section
+
+    props = dict(assigned_section="400*400*20 SHS", section_type="tube", width_m=.4, depth_m=.4, tube_web_thickness_m=.02,
+                 tube_flange_thickness_m=.02, E_kN_m2=2e8, G_kN_m2=8e7, weight_per_volume=77.)
+    frames = [dict(object=n, category=c, properties=_frame_property(props), physical_width_m=.4, physical_depth_m=.4)
+              for n, c in (("1", "BRACE"), ("host", "BRACE"), ("beam", "BEAM"))]
+    frames[0]["brace_layout"] = "Inverted V"
+    rows = {f["object"]: props.copy() for f in frames}
+    resize_chevrons(frames, rows, 350, _frame_property, wall_mm=20, ribs_mm=(100, 12))
+    p, (area, inertia) = frames[0]["properties"], rib_section(.35, (.1, .012))
+    assert p["A"] == pytest.approx(.0264 + area) and p["Iy"] == p["Iz"] == pytest.approx((.35 ** 4 - .31 ** 4) / 12 + inertia)
+    assert p["section"] == rows["1"]["assigned_section"] == "350*350*20 SHS ribs 100*12" and p["ribs_m"] == [.1, .012]
+    assert frames[0]["physical_width_m"] == .35
+    for at, name in ((1, "host"), (2, "beam")):
+        assert rows[name] == props and "ribs_m" not in frames[at]["properties"]
+    with pytest.raises(ValueError, match="rib"):
+        resize_chevrons([dict(object="1", brace_layout="V")], {"1": props.copy()}, 350, _frame_property, wall_mm=20, ribs_mm=(100, 0))
+
+
+def test_the_exported_350_tube_is_rebuilt_only_when_it_gets_ribs():
+    """The plain 350 x 16 mm tube keeps the rounded section of the export. With ribs it is a new section like every other tube."""
+    from components.model.outrigger_layout import keeps_exported_tube
+
+    plain = dict(steel_width_mm=350, steel_wall_mm=16)
+    assert keeps_exported_tube(plain) and not keeps_exported_tube(dict(plain, steel_rib_mm=[100, 14]))
+    assert not keeps_exported_tube(dict(steel_width_mm=350, steel_wall_mm=20)) and not keeps_exported_tube({})
+
+
 def test_every_brace_type_takes_the_same_tube_and_the_damper_host_keeps_its_own():
     """X, V and inverted V are compared with one tube size. The brace behind a damper is not resized."""
     from components.model.outrigger_layout import invert_steel, resize_chevrons

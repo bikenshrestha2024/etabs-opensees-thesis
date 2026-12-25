@@ -30,6 +30,8 @@ For a second study add `--steel-width-mm 450` to the first command and repeat in
 
 Every brace type takes the same tubes. Combine `--common-shs` (X), `--v-steel` or `--inverted-v-steel` with `--steel-width-mm 400 --steel-wall-mm 16`. The allowed tubes are in `TUBES` of [outrigger_layout](outrigger_layout.py.md). The brace behind a damper keeps 400 × 400 × 20 mm for its weight.
 
+`--steel-wall-mm 16 --steel-rib-mm 90 14` adds one flat rib of that depth and thickness along the middle of each tube face of the steel braces. Dampers get no ribs. It needs a resized tube.
+
 `--deep-beams` gives 480 × 1,000 mm beams on every floor and `--beam-mm 450 1000` another lighter size. Use one size over the full height and in every layout, so that outrigger positions stay comparable. `--shallow-floors` keeps 600 × 800 mm beams on named floors and breaks that rule. It is only for tests. `--columns-mm 1100 1250` sets the small and large square columns.
 
 ## Isolating M3 sizing effects

@@ -252,6 +252,13 @@ def test_grade_reanalysis_refuses_subset_of_49_signed_cases():
         sizing.check_trial_cases({"ULS_GRAVITY": None})
 
 
+def test_brace_names_say_when_the_tube_has_ribs():
+    from components.nbc105.sizing_schedule import _section
+    assert _section("350*350*20 SHS") == "SHS 350 × 350 × 20"
+    assert _section("350*350*20 SHS ribs 100*12") == "SHS 350 × 350 × 20 with ribs 100 × 12"
+    assert _section("Beam 480*1000") == "Beam 480*1000"
+
+
 def test_grade_review_rates_steel_separately_from_section_class():
     brace = dict(brace="B", length_m=4.8, section="450*450*16 SHS", brace_layout="V",
                  yield_kN=27117 * 345 / 1100, slenderness=27.5, tension_kN=7000., compression_kN=7200.,

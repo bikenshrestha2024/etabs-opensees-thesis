@@ -184,6 +184,19 @@ class ExistingModelNLTHATests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"Unmapped source frame section"):
                 literature_section_inventory({"frames":[brace("400*400*16 SHS"),wrong],"shells":[]},cfg)
 
+    def test_a_ribbed_brace_is_listed_by_its_tube_when_name_and_ribs_agree(self):
+        from components.nonlinear_time_history.buckling_braces import rib_section
+        area,inertia=rib_section(.4,(.1,.012))
+        def brace(name,ribs):
+            return {"category":"BRACE","hinged_brace":True,"physical_width_m":.4,"properties":{
+                "section":name,"A":.024576+area,"Iy":.000605028352+inertia,"Iz":.000605028352+inertia,"ribs_m":ribs}}
+        name="400*400*16 SHS ribs 100*12"
+        row=literature_section_inventory({"frames":[brace(name,[.1,.012])],"shells":[]},{"frame_section_mapping":{}})["frame_sections"][name]
+        self.assertAlmostEqual(row["tube_m"]["wall"],.016)
+        for wrong in (brace(name,[.1,.010]),brace("400*400*16 SHS",[.1,.012])):
+            with self.assertRaisesRegex(ValueError,"Unmapped source frame section"):
+                literature_section_inventory({"frames":[wrong],"shells":[]},{"frame_section_mapping":{}})
+
     def test_direct_config_is_xy_yx_nonlinear_walls_source_supports_and_full_record(self):
         with tempfile.TemporaryDirectory() as td:
             p=Path(td);src=p/"model";out=p/"output"

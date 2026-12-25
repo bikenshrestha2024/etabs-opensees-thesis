@@ -47,6 +47,27 @@ A thin wide wall buckles locally, and the model does not show that. The limit of
 
 Source read for this table: Federal Emergency Management Agency (2000), *Prestandard and Commentary for the Seismic Rehabilitation of Buildings*, FEMA 356, §5.5.2.3.2, p. 5-28, and Table 5-7, p. 5-44, <https://www.nehrp.gov/pdf/fema356.pdf>.
 
+## Ribs on the tube
+
+`rib_section` adds one flat rib along the middle of each face over the full length. The tube keeps its size. The model of a ribbed brace holds the whole steel area in `A`, `Iy` and `Iz` and the rib in `ribs_m` (depth, thickness). `source_tube` takes the ribs out again, so the tube is still rebuilt from its own area and stiffness, and `add_brace` puts tube and ribs in the fibres.
+
+A rib halves the free width of the wall it stands on. `deformation_limits` therefore halves the ratio of width to wall. For SHS 350 × 350 × 20 it falls from 17.5 to 8.75, and for SHS 350 × 350 × 16 it becomes 10.9. The allowed shortening is then 4 times the buckling deformation, the value of a stocky wall in FEMA 356 Table 5-7, p. 5-44. **That table does not name ribs. Counting the free width between corner and rib is a judgement of this project and needs the approval of the supervisor.** The rib must be stiff enough to hold the wall and must be welded over the full length.
+
+The worst brace of the M1 building runs, 1232 in the Northridge record, was driven again through the movement it had in the building (36.5 mm shortening):
+
+| Brace | Steel area | Peak compression | Use of the shortening limit |
+|---|---|---|---|
+| SHS 350 × 350 × 20, plain | 26,400 mm² | 8,710 kN | 1.27 |
+| SHS 350 × 350 × 20, ribs 100 × 12 mm | 31,200 mm² | 10,334 kN | 0.94 |
+| SHS 350 × 350 × 16, ribs 100 × 14 mm | 26,976 mm² | 8,950 kN | 0.94 |
+| SHS 350 × 350 × 16, ribs 90 × 14 mm | 26,416 mm² | 8,758 kN | 0.94 |
+
+Ribs on the 20 mm tube make the brace 19% stronger. NBC 105:2025 Annex B §6.1, printed p. 93, asks the braces to give way before the beams and columns beside them, so those members must then carry more. In the ESM and MRSM design of M3 with that brace, 10 columns at storey 12 are too small (up to 1.25 times their strength) and one wall pier reaches 1.05. The 16 mm tube with ribs of 90 × 14 mm has the area of the plain 20 mm tube. It gives the same shortening limit and leaves the beams and columns with the same force.
+
+The rib size is bounded on both sides. With 100 × 14 mm the storey with the braces becomes stiffer, and storey 12 of M3 falls from 0.6996 to 0.6955 of the stiffness of the storey above in the X direction (limit 0.70, NBC 105:2025 §5.4.1.2, printed p. 33). M5 also falls below the limit. With 88 × 14 mm the braces of M1 reach 1.00 of their buckling strength. A thickness of 14 mm keeps the rib itself from buckling: 90/14 = 6.4 is below 8.4 √(250/345) = 7.15, the limit of a plastic welded outstand in IS 800:2007 Table 2, printed p. 18.
+
+The Gorkha record shortens brace 1232 of M1 by 39.3 mm. Alone it uses 1.03 of the limit with ribs and 1.39 without. The mean of the records decides (NBC 105:2025 §9.3.3, printed p. 47).
+
 ## Limits
 
 - Local buckling of the tube wall and fracture are not modelled. Check the peak shortening and the midspan strain of a run before using its brace forces.

@@ -18,7 +18,7 @@ SAME, DIFFERENT = "CURRENT_SECTIONS", "OTHER_SECTIONS"
 FRAMES = {                                              # section name and area in m2
     "COLUMN": {"Col 1100*1100": 1.21, "Col 1250*1250": 1.5625},
     "BEAM": {"Beam 480*1000": .48},
-    "BRACE": {"350*350*20 SHS": .0264},
+    "BRACE": {"350*350*16 SHS ribs 90*14": .026416},    # four flat ribs, one along the middle of each face
 }
 SHELLS = {"SHEAR WALL": .6, "FLOOR": .14}               # thickness in m; a coupling beam is the wall above a door
 CONCRETE = 45.                                          # fck in MPa

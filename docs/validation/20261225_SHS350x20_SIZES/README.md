@@ -2,6 +2,8 @@
 
 25 December 2026 · NBC 105:2025 · research output, not a design approval
 
+> **Newer sizes:** the steel braces are now [SHS 350 × 350 × 16 with ribs](../20261225_SHS350x16_R90x14_SIZES/README.md). All other sizes and bars of this page stay.
+
 **One set of sizes passes the static and the spectrum design in all seven layouts.** Only the braces and the amount of steel changed since the [sizes of 24 December](../20261224_COMMON_480_SIZES.md). No concrete section grew.
 
 | Element | Size in every layout and storey | Change |

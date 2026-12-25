@@ -35,4 +35,6 @@ In both Studios and the main window press **Check all records** in the damped NL
 
 NBC 105:2025 §9.3.3.2, printed p. 48, judges members of a nonlinear run by their deformation. A wall fails in shear when its horizontal bars yield or when its diagonal concrete crushes, so both strains are checked. NBC gives no number for them. The yield strain and 0.0035 are chosen on the safe side, because confined wall ends can take more. The wall shear stress and the strength of the braces come from the linear design and serve as further checks. A brace is meant to yield or buckle before the members beside it (Annex B §6.1, printed p. 93), so a use of 1.0 there is no failure of the building.
 
+The sources, the results and the options are in the [note on wall shear](../../../validation/20261225_WALL_SHEAR_NLTHA/README.md).
+
 The values of a run are kept beside it in `Record_Demands.json`, so a second call is fast. Nothing here is a design approval.

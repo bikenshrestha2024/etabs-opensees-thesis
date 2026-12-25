@@ -963,7 +963,7 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
                 if tube != (350, 16) or trial["native_shs"] != "350*350*16 SHS":
                     raise ValueError("The native section option requires the exported 350 mm tube.")
             elif tube != (400, 20):
-                resize_chevrons(frame_elements, frame_rows, tube[0], _frame_property, wall_mm=tube[1])
+                resize_chevrons(frame_elements, frame_rows, tube[0], _frame_property, wall_mm=tube[1], ribs_mm=trial.get("steel_rib_mm") or ())
                 for item in hinged_release_review:
                     item["etabs_section"] = frame_rows[item["etabs_unique_frame_id"]]["assigned_section"]
         if 'elastic_etabs_comparison' in cfg:
