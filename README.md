@@ -1,6 +1,6 @@
 # ETABS to OpenSeesPy - NBC 105:2025 thesis research
 
-**R90 | 25 December 2026** · [Open the M0–M6 workflow](docs/source/components/sections/retained_fvd.py.md) · [ESM / MRSM table](REPORTS/STUDIES/R90/ALL_LAYOUTS/FVD_SIZING/R90_20261225_1453/Linear_M0_M6.csv) · [Cd 5,200 workbook](REPORTS/STUDIES/R90/ALL_LAYOUTS/FVD_SIZING/R90_20261225_1453/FVD_R90.xlsx)
+**R90 | 25 December 2026** · [M5 columns 90 and 110](docs/source/components/nbc105/r90_columns.py.md) · [Open the M0–M6 workflow](docs/source/components/sections/retained_fvd.py.md) · [ESM / MRSM table](REPORTS/STUDIES/R90/ALL_LAYOUTS/FVD_SIZING/R90_20261225_1453/Linear_M0_M6.csv) · [Cd 5,200 workbook](REPORTS/STUDIES/R90/ALL_LAYOUTS/FVD_SIZING/R90_20261225_1453/FVD_R90.xlsx)
 
 
 Run [Direct OpenSeesPy](tools/Direct_OpenSees.cmd) to preview or run the saved M0–M6 linear study without opening ETABS or Studio. [Command line and case selection](docs/source/components/model/run_all_checks.py.md#direct-linear-workflow)

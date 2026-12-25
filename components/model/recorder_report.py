@@ -400,6 +400,13 @@ def _document(path, tables, book):
         table([["Layout", "Method", "Beam", "Column", "Pier", "Coupling", "Brace", "Joint"]] + [
             [name, method] + [r["flagged"] for r in book["MemberChecks"] if r["layout"] == name and r["method"] == method]
             for name in PRESETS for method in ("MRSM", "ESM")])
+        if book.get("R90Columns"):
+            heading("M5 transfer column proposal")
+            doc.add_paragraph("Both stacks through storey 12 use 60 D36 and 4 D20 Fe500 bars with D16 links at 100 mm. "
+                              "The last column adds the separate full Annex B sensitivity. See R90Columns and R90Joints for the replay.")
+            table([["Method", "Column", "Ordinary", "Capped", "Annex B"]] + [
+                [r["method"], r["column"]] + [f"{r[k]:.4f}" for k in ("ordinary_use", "capped_use", "envelope_use")]
+                for r in book["R90Columns"] if r["storey"] == 12])
         heading("Steel and unverified details")
         outside = sum(r["screen"] == "OUTSIDE" for r in book["SteelBraces"])
         doc.add_paragraph(f"{outside} of {len(book['SteelBraces'])} active steel legs lie outside the NBC Annex B §6.1.1 limits, p. 93. K = 1 with full leg length. Only X braces have a lower limit. Verify applicability, connections and restraint. The brace column above covers axial resistance only.")
@@ -567,6 +574,9 @@ def publish(out, tables, histories, *, opening=None):
                  "OpenSeesMesh", "SectionRanges", "PinActions", "References", "Sections", "Sizing", "Storeys", "Initial",
                  "Core", "ShearSummary", "ShearChanges", "Combinations", "Recorders", "DesignFiles", "Sources"):
         book[name] = tables.get(name, [])
+    for key in ("R90Columns", "R90Joints"):
+        if tables.get(key):
+            book[key] = tables[key]
     if tables.get("FVDsizing"):
         book["FVDsizing"] = tables["FVDsizing"]
     _workbook(out / "Recorders.xlsx", book)

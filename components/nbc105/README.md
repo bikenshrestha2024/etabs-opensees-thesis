@@ -19,6 +19,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [acceptance.py](acceptance.py)
 - [anchored_detail.py](anchored_detail.py)
 - [anchored_review.py](anchored_review.py)
+- [r90_columns.py](r90_columns.py)
 - [annex_a_rc_detailing.py](annex_a_rc_detailing.py)
 - [annex_b_steel_detailing.py](annex_b_steel_detailing.py)
 - [clause_01_scope_definitions.py](clause_01_scope_definitions.py)

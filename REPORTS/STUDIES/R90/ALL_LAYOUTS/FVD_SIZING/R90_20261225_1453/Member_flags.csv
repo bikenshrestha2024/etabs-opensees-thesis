@@ -1,3 +1,3 @@
-layout,method,group,row,member,station,elevation_m,check,reason,reported_case,peak_use,strong_column,joint_shear
-M5,MRSM,columns,112,90,,41.79999999999999,FLAG,SECTION_TOO_SMALL_FOR_BENDING,MRSM_ULS_STABILITY_Y_PM_PARALLEL_YEplus,1.0175181823511414,,
-M5,MRSM,columns,137,110,,41.79999999999999,FLAG,SECTION_TOO_SMALL_FOR_BENDING,MRSM_ULS_STABILITY_Y_PM_PARALLEL_YEplus,1.0175181823534736,,
+layout,method,group,row,member,station,elevation_m,check,reason,reported_case,peak_use,strong_column,joint_shear,basis,proposed,revised_ordinary,revised_amplified
+M5,MRSM,columns,112,90,,41.79999999999999,FLAG,SECTION_TOO_SMALL_FOR_BENDING,MRSM_ULS_STABILITY_Y_PM_PARALLEL_YEplus,1.0175181823511414,,,Original amplified screen before revision,60 D36 + 4 D20,0.3163283329395107,0.9873770827471436
+M5,MRSM,columns,137,110,,41.79999999999999,FLAG,SECTION_TOO_SMALL_FOR_BENDING,MRSM_ULS_STABILITY_Y_PM_PARALLEL_YEplus,1.0175181823534736,,,Original amplified screen before revision,60 D36 + 4 D20,0.3163283329387046,0.9873770827490889

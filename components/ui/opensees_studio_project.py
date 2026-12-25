@@ -471,6 +471,8 @@ def write_case_project(case, suffix, *, output_dir=None, linked_results=None, pr
                     raise ValueError("Studio damper work points or properties disagree with R90.")
                 leg.update(active_in_source=False, source_provenance="R90 reduced sizing. Hosts omitted in direct linear runs.")
         evidence["retained_r90"] = retained
+        if retained["layout"] == "M5":
+            evidence["linear_column_review"] = retained_fvd.column_review(retained)
         if int(retained["braces"]):
             # Both editions share the same review stiffness. Convert kN/m² to kN/mm².
             moduli = {f["properties"]["E"] for f in case.payload["frames"] if f["properties"].get("ribs_m")}

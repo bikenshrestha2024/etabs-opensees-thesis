@@ -188,7 +188,8 @@ def _analysis_dock(window, case):
                 from components.sections import retained_fvd
                 row = retained_fvd.selection(case)
                 if row:
-                    sizing = QPushButton("R90 · ESM, MRSM and Cd 5200")
+                    sizing = QPushButton("R90 · M5 columns 90 / 110" if row["layout"] == "M5"
+                                         else "R90 · ESM, MRSM and Cd 5200")
                     sizing.setObjectName("Thesis_R90")
                     sizing.setToolTip(retained_fvd.label(row))
                     def show_retained():

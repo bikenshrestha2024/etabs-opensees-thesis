@@ -83,3 +83,5 @@ When the latest reinforcement design includes both limit states, the recorder vi
 ## Inverted-V centre wall study
 
 The core report distinguishes the two outer Y lines from the centre Y line. All three thicknesses are listed in order at the transfer storey. See the [trial assumptions and results](../../../../REPORTS/STUDIES/Market_sections/README.md).
+
+See the [M5 R90 linear column replay](../nbc105/r90_columns.py.md) for the revised cage, archived demand and separate Annex B sensitivity.

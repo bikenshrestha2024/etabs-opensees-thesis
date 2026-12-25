@@ -43,19 +43,36 @@ def selection(case):
     return row
 
 
+def column_review(row):
+    """Read the published linear proposal only for the matching M5 snapshot. [REF docs/source/components/sections/retained_fvd.py.md]"""
+    if row["layout"] != "M5":
+        return []
+    path = REPORT / "R90Columns.csv"
+    if not path.is_file():
+        raise ValueError("Restore the M5 column replay from the R90 bundle.")
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        data = list(csv.DictReader(stream))
+    if len(data) != 48 or any(r["model"] != row["model"] or r["config"] != row["config"]
+                             or r["loads"] != row["loads"] for r in data):
+        raise ValueError("M5 replay and retained model disagree.")
+    transfer = [r for r in data if r["storey"] == "12"]
+    if {(r["method"], r["column"]) for r in transfer} != {
+            (method, tag) for method in ("ESM", "MRSM") for tag in ("90", "110")}:
+        raise ValueError("Incomplete M5 transfer review.")
+    return transfer
+
+
 def label(row):
-    """Show the separate reduced-model envelope, including layouts with no damper. [REF docs/source/components/sections/retained_fvd.py.md]"""
+    """Keep ordinary results and the full brace sensitivity visible together. [REF docs/source/components/sections/retained_fvd.py.md]"""
     if not int(row["legs"]):
-        note = ""
-        path = REPORT / "Member_flags.csv"
-        if path.is_file():
-            with path.open(encoding="utf-8-sig", newline="") as stream:
-                flagged = [item for item in csv.DictReader(stream) if item["layout"] == row["layout"]]
-            if flagged:
-                note = " · archived ULS review: " + ", ".join(
-                    f"{item['method']} {item['group']} #{item['member']} ({float(item['peak_use']):.3f})"
-                    for item in flagged)
-        return f"{row['layout']} · no FVDs{note}"
+        checks = column_review(row)
+        if checks:
+            def peak(method, key):
+                return max(float(r[key]) for r in checks if r["method"] == method)
+            return (f"M5 · no FVDs · #90 / #110 · {checks[0]['proposed']} · MRSM {peak('MRSM', 'ordinary_use'):.3f}"
+                    f" · Annex B ×2.75 MRSM {peak('MRSM', 'before_capped'):.3f} → {peak('MRSM', 'envelope_use'):.3f}"
+                    f" · ESM ×2.75 {peak('ESM', 'envelope_use'):.3f}")
+        return f"{row['layout']} · no FVDs"
     return (f"{row['layout']} · {row['legs']} FVDs · Cd {row['Cd']} · reduced sizing per leg "
             f"{float(row['design_kN']):,.1f} kN · {float(row['travel_mm']):.2f} mm")
 
