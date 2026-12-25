@@ -121,3 +121,12 @@ def test_command_line_exit_code(tmp_path, capsys):
 
 def test_a_model_that_cannot_be_compared_is_named_and_stops_nothing(tmp_path):
     assert "could not be compared" in common.case_differences(tmp_path)[0]
+
+
+def test_a_study_with_a_missing_model_still_gets_a_note(tmp_path):
+    root = _study(tmp_path / "new")
+    next((root / "M3").glob("OpenSees_Complete_Model_Data_V118.json")).unlink()
+    rows = {r["layout"]: r for r in common.study(root)}
+    assert "could not be compared" in rows["M3"]["differences"] and rows["M4"]["status"] == common.SAME
+    assert "M3: The sections could not be compared" in common.note(root)
+    assert common.main([str(root)]) == 1

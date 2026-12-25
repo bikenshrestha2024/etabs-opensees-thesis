@@ -24,7 +24,7 @@ NBC 105:2025 §9.3.3, p. 47, uses the mean of more than seven records for member
 ## Check of the method
 
 - The response agrees within 0.2% with an independent solution of the same equations in a test.
-- The full elastic building of M2 was also solved step by step with the same dampers. Over the first 1.9 s of Northridge the floor movements agree within 0.6%. The method of this page gives 8% more damper force and 5% more stroke, because 96 modes leave out small local movements of the beams. That is on the safe side.
+- The full elastic building of M2 was also solved step by step with the same dampers. Over the first 3.6 s of Northridge the floor movements agree within 2%. The method of this page gives 0.5% more damper force and 4% more stroke.
 
 ## Limits
 

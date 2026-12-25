@@ -262,7 +262,7 @@ def _analysis_dock(window, case):
         detail.setToolTip("Review wall cages, anchorage, M2 column 985 and independent frame P-Delta.")
         detail.clicked.connect(lambda: run_frame_report(detail, run_all_ui.detail480_command))
         layout.addWidget(detail)
-        cages_button = QPushButton("Size480 3D cages & IS shear")
+        cages_button = QPushButton("Size480 clearances & IS shear")
         cages_button.setObjectName("Thesis_size480_cages")
         cages_button.setToolTip("Check joint paths, splices, foundation starters and separate IS shear demands.")
         cages_button.clicked.connect(lambda: run_frame_report(cages_button, run_all_ui.cages480_command))

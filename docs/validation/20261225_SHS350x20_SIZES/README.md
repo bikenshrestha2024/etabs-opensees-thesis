@@ -80,7 +80,7 @@ What this means:
 
 ## Same sections for Codex and Claude
 
-Codex worked on the older set with SHS 400 × 400 × 16 braces until 25 December. The older braces were 3 to 5% over their buckling strength in M3, M4 and M5. Columns, beams, walls, slab and concrete were already equal. Everyone now uses the set of this page. The [list of common sections](../../source/components/model/common_sections.py.md) is checked by the GUI, both Studios, the headless tools and every nonlinear run.
+Codex worked on the older set with SHS 400 × 400 × 16 braces until 25 December. The older braces were 3 to 5% over their buckling strength in M3, M4 and M5. Columns, beams, walls, slab and concrete were already equal. Everyone now uses the set of this page. The seven model files in [Codex's section register](../../../REPORTS/STUDIES/Size480_Clearance/Sections.csv) have the same SHA-256 as the files of the 56 nonlinear trials. The [list of common sections](../../source/components/model/common_sections.py.md) is checked by the GUI, both Studios, the headless tools and every nonlinear run.
 
 The separate frame, beam and bar cage checks were repeated on this set. The first three columns show demand over strength: with the bars saved in the models, with one common beam schedule for all seven layouts, and with that schedule when the frames stand alone. Their limit is 1.00.
 
@@ -94,7 +94,9 @@ The separate frame, beam and bar cage checks were repeated on this set. The firs
 | M5 | 0.95 | 0.94 | 0.98 | 1.89 | 0 | 0 |
 | M6 | 0.96 | 0.97 | 0.97 | 1.65 | 0 | 0 |
 
-Three points of the checks were corrected for this set. The common beam schedule adds a 2% reserve. At four joints of M0 and M2 the extra bar made the beams too strong for the column rule of NBC 105:2025 Annex A §4.4.4, p. 74, so these beams now take the bars that the force needs. The cage check now also knows ten pairs on a side and the third bar in the corners of some columns of M5 and M6.
+The common beam schedule adds a 2% reserve. At four joints of M0 and M2 the extra bar made the beams too strong for the column rule of NBC 105:2025 Annex A §4.4.4, printed p. 74, so these beams now take the bars that the force needs.
+
+The later [clearance study of Codex](../../../REPORTS/STUDIES/Size480_Clearance/README.md) spreads the bars of the columns further apart and lists its own open points: hooks at the outer columns, foundation uplift and a harder brace transfer check with the spectrum method alone.
 
 [Table with all values](Frame_and_Cage_Checks.csv)
 
@@ -106,22 +108,23 @@ One damper size passes in M2, M4 and M6 under the eight full earthquakes with el
 
 The short trials of all eight earthquake pairs on all seven layouts run with these sizes and bars since 25 December. The mean of the eight pairs decides (§9.3.3, printed p. 47). Their results come here when all 56 are finished. Until then these sizes are final for the static and the spectrum design only.
 
-**First three finished trials, 25 December 2026, 12:23.** One or two records cannot decide a size. Use is demand over limit.
+**First five finished trials, 25 December 2026, 12:30.** M1 with Loma Prieta, M3 and M4 with Loma Prieta and Northridge. Use is demand over limit. One or two records cannot decide a size.
 
-| Check | M3, Loma Prieta and Northridge, largest | M4, Loma Prieta |
-|---|---:|---:|
-| Storey drift, §5.5.3, p. 37 | 0.43 | 0.31 |
-| Shear in columns | 0.89 | 0.80 |
-| Shear in beams | 0.93 | 0.69 |
-| Hinges of the coupling beams | 0.13 | 0.12 |
-| Horizontal steel of the piers | 0.98 | 0.98 |
-| Shortening of the braces after buckling | 0.91 | 0.24 |
-| Dampers, force and stroke | – | 0.79 and 0.32 |
-| Strain of the horizontal wall bars | **1.02** | 0.85 |
-| Strain of the diagonal wall concrete | **1.02** | **1.09** |
-| Shear stress of the whole wall, extra screen | **1.97** | **2.03** |
+| Check | M1, Loma Prieta | M3, largest | M3, mean of 2 | M4, largest | M4, mean of 2 |
+|---|---:|---:|---:|---:|---:|
+| Storey drift, §5.5.3, p. 37 | 0.32 | 0.43 | 0.38 | 0.38 | 0.34 |
+| Shear in columns | 0.84 | 0.89 | 0.83 | 0.80 | 0.79 |
+| Shear in beams | 0.81 | 0.93 | 0.86 | **1.08** | 0.88 |
+| Hinges of the coupling beams | 0.11 | 0.13 | 0.12 | 0.12 | 0.12 |
+| Horizontal steel of the piers | 0.99 | 0.98 | 0.97 | 0.98 | 0.98 |
+| Strain of the horizontal wall bars | 0.82 | **1.02** | 1.00 | **1.02** | 0.94 |
+| Strain of the diagonal wall concrete | **1.08** | **1.02** | 0.90 | **1.09** | 0.91 |
+| Shortening of the braces after buckling | **1.13** | 0.91 | 0.75 | 0.68 | 0.46 |
+| Damper force | – | – | – | 0.79 | 0.79 |
+| Damper stroke | – | – | – | 0.33 | 0.32 |
+| Shear stress of the whole wall, extra screen | **1.73** | **1.97** | **1.97** | **2.03** | **1.83** |
 
-The new wall bars and the new tube work: before, the pier steel reached 1.26 and the braces of M3 reached 1.83. The two wall strains are above their limit in single records. The mean of the eight decides (§9.3.3, printed p. 47).
+The new wall bars and the new tube work: with the old sizes the pier steel reached 1.26 and the braces of M3 reached 1.83. Some values are above their limit in a single record: the braces of M1, the beam shear of M4 and two strains of the walls. The mean of the eight decides (§9.3.3, printed p. 47).
 
 **Open point.** In these trials the shear stress of whole walls is about twice the largest stress of the linear design, 0.62√fck (Annex A §5.2, printed p. 77). The static and the spectrum design meet that limit. NBC 105:2025 §9.3.3.2, printed p. 48, judges a nonlinear run by the deformation of the members, so this check is an extra screen here. The supervisor has to confirm this reading, because more bars cannot lower this stress.
 

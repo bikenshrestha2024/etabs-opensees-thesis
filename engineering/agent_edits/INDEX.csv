@@ -911,6 +911,7 @@ Date,Editor,Model,Title,Path
 2026-12-24,Claude Code,claude-opus-5-6,Link the author's reviews of the 12 m X walls to the corrected wall area,engineering/agent_edits/2026-12-24/x-wall-12m-review-links.json
 2026-12-24,Claude Code,claude-opus-5-6,Check the member design of the 1.5 m door trial against the author's V10.7 workbook and correct the wall area,engineering/agent_edits/2026-12-24/x-wall-length-12m-aw.json
 2026-12-24,Claude Code,claude-opus-5-6,"Show which members yield, when and where on the base shear curve, and how the building softens, for one run and across layouts",engineering/agent_edits/2026-12-24/yield-order-and-softening-curves.json
+2026-12-25,Claude Code,claude-opus-5-6,"Size the dampers on the present buildings M0 to M6 with Excel and Word files, and make Codex, Claude, the GUI and both Studios use one set o",engineering/agent_edits/2026-12-25/damper-size-present-buildings.json
 2026-12-25,Codex,GPT-6,Verify independent quarter-shear moment frames on Size480 M0-M6. Keep Annex B separate,engineering/agent_edits/2026-12-25/frame-quarter.json
 2026-12-25,Claude Code,claude-opus-5-6,"Run short nonlinear trials around the largest ground acceleration of every earthquake pair, to check the sizes of all members",engineering/agent_edits/2026-12-25/ground-peak-trials.json
 2026-12-25,Codex,GPT-6,Find a common wall and inverted-V tube meeting wall shear and brace axial screens,engineering/agent_edits/2026-12-25/iv-wall.json
@@ -919,6 +920,7 @@ Date,Editor,Model,Title,Path
 2026-12-25,Claude Code,claude-opus-5-6,Check every member of M0 to M6 over all earthquake records and settle its size,engineering/agent_edits/2026-12-25/record-demands.json
 2026-12-25,Codex,GPT-6,"Redesign Size480 beam reinforcement for all layouts and verify independent, intact and P-Delta demands",engineering/agent_edits/2026-12-25/size480-beams.json
 2026-12-25,Codex,GPT-6,"Retain Size480, isolate IS shear flags, check 3D reinforcement routing, splices and foundation development",engineering/agent_edits/2026-12-25/size480-cages.json
+2026-12-25,Codex,GPT-6,"Align the Size480 linear GUI with the shared SHS350x20 models, separate parallel bars and check both methods",engineering/agent_edits/2026-12-25/size480-clearance.json
 2026-12-25,Codex,GPT-6,"Retain Size480 and review wall ends, reinforcement, column 985 and independent frame stability",engineering/agent_edits/2026-12-25/size480-detail.json
 2026-12-25,Claude Code,claude-opus-5-6,"Explain and document how the stiffness of members and storeys is calculated, in Excel, in Word and in the review folder",engineering/agent_edits/2026-12-25/stiffness-basis.json
 2026-12-25,Claude Code,claude-opus-5-6,Give walls and beams enough bars for every case and find one brace size that passes in all layouts,engineering/agent_edits/2026-12-25/wall-bars-brace-tube.json

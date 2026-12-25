@@ -95,10 +95,16 @@ def case_differences(folder):
 
     [REF docs/source/components/model/common_sections.py.md]
     """
+    return _compared(folder)[0]
+
+
+def _compared(folder):
+    """Differences of a layout and the sizes of its beams and columns, or the reason and no sizes."""
     try:
-        return list(_layout(folder)[0])
+        found, places = _layout(folder)
+        return list(found), places
     except (OSError, KeyError, ValueError) as error:
-        return [f"The sections could not be compared: {error}"]
+        return [f"The sections could not be compared: {error}"], {}
 
 
 def study(root):
@@ -110,9 +116,9 @@ def study(root):
 
     rows, first = [], None
     for name in PRESETS:
-        found, places = _layout(Path(root) / name)
-        found, first = list(found), first or places
-        moved = sum(places.get(k) != first.get(k) for k in {*places, *first})
+        found, places = _compared(Path(root) / name)
+        first = first or places
+        moved = sum(places.get(k) != first.get(k) for k in {*places, *first}) if places else 0
         if moved:
             found.append(f"{moved} beams or columns have another size than in {next(iter(PRESETS))}")
         rows.append(dict(layout=name, status=DIFFERENT if found else SAME, differences="; ".join(found)))
