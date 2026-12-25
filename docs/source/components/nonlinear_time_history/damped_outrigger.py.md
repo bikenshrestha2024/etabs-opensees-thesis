@@ -86,6 +86,10 @@ M6 with 40 FVDs, ULS, Kobe XY, nonlinear RC, confined beams, columns and wall en
 
 The hinge starts at 20 times the beam stiffness in every building run. `--hinge-stiffness 200` repeats the earlier stiffer start. The factor is saved in the run configuration and result. See [the hinge guide](../model/lintel_beam_hinge.py.md#hinge-stiffness-before-yield).
 
+## Coupling-beam hinge pinching
+
+`--hinge-pinching TESTED` is the start value: the hinge reloads with the [pinching of a tested short beam](../sections/coupling_beam_hinge.py.md#pinching). `NONE` repeats runs before 25 December 2026. Saved plans of those runs do not name the setting and are read as `NONE`. The choice is saved in the run configuration, the result and the reports.
+
 ## Recorder audit and stiffness review
 
 `partial_checks(out, save=False)` binds the model and design as usual and returns recorded shear checks without writing into a running case.

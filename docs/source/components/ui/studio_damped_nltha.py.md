@@ -10,6 +10,8 @@ Tab 4 of the FVD window. The stage name is `DAMPED_NLTHA`. It opens from the mai
 
 **Beam axial × EA** is the axial stiffness share of the [beam release](../model/beam_axial_release.py.md). The start value 1e-05 lets cracked beams grow longer under the rigid floors, and 1 holds them as in earlier runs.
 
+**Hinge pinching** `TESTED` gives the coupling beams the [pinched loops of a tested short beam](../sections/coupling_beam_hinge.py.md#pinching). `NONE` repeats runs before 25 December 2026. A run without pinching never counts as a finished run with it.
+
 **Hinge start × beam**, **Tolerance m** and **Time step s** are the settings checked in the [speed and accuracy study](../../../validation/20261223_NLTHA_SPEED/README.md). The nonlinear model starts with 0.005 s. An empty time step means the default of the chosen model. **Parallel runs** goes up to seven, one for each layout. A run needs about 2.5 GB of memory.
 
 Select a result row for measured solver and recorder time. Coverage is

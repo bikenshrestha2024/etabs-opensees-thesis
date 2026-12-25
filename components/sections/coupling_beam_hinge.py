@@ -1,6 +1,7 @@
 """Diagonally reinforced RC coupling-beam shear hinge: literature stiffness and plastic-rotation backbone (data only, no OpenSees import).
 
 [REF L112 Naish, Fry, Klemencic & Wallace (2013) ACI Struct J 110(6) 1067-1076: Table 5 (diagonally reinforced, plastic hinge rotations a, b and residual c, ln/h <= 2.0 rows), effective stiffness 0.15 EcIg (conclusion 1; tested 2.0 <= ln/h <= 4.0), V_n-hinge model Fig. 5(b), Fig. 6]
+[REF L304 Koh, Han, Heo & Lee (2017) J. Earthq. Eng. Soc. Korea 21(6) 303-310: §4.1.2 p. 306 and Table 2 p. 308 (pinching of diagonally reinforced beams)]
 [REF L046 PEER TBI Guidelines v2.03 Table 4-3: coupling beam flexure 0.07 (ln/h) EcIg capped at 0.3, shear 0.4 EcAg]
 [REF docs/source/components/sections/coupling_beam_hinge.py.md]
 The selected demand supplies a candidate Vn. Actual reinforcement and strength remain unverified.
@@ -68,6 +69,34 @@ def shear_hinge_backbone(*, vn_kN, ln_m, depth_m, tw_m, fc_mpa, k_beam_kN_per_m,
     pts = [(sy, vn_kN), (sy + p["a"] * ln_m, vn_kN), (sy + p["b"] * ln_m, p["c"] * vn_kN)]
     return dict(points=pts, residual_extent_m=residual_extent_rad * ln_m, shear_ratio_psi_units=ratio, table5=p,
                 status="LITERATURE_HINGE_VN_IS_INPUT_REINFORCEMENT_TYPE_USER_STATED_NOT_VERIFIED")
+
+
+PINCHING = ("TESTED", "NONE")
+# 1.0 in the paper: reloading aims at the last peak. OpenSees Pinching4 divides by zero at 1.0 itself.
+RELOAD_TO_PEAK = 0.99
+# Pinching4 skips an envelope branch whose slope is exactly zero and then returns forces far above Vn.
+PLATEAU_RISE = 1e-4
+
+
+def hinge_material(points, pinching="TESTED"):
+    """OpenSees material of the shear hinge as (type, arguments after the tag), the same in both directions.
+
+    TESTED: reloading leaves the stiff branch at a share of Vn below zero and runs straight to the last peak. The share comes from
+    the short beam P07 (clear span / depth 1.5, bars at 33°). Table 5 comes from cyclic tests, so no further strength loss is added.
+    NONE: reloading starts at zero force, as in runs before the pinching was added.
+    [REF L304 Koh et al. 2017 Table 2, printed p. 308] [REF NBC105-2025 §9.3.1.1, printed p. 45]
+    """
+    (s1, f1), (s2, f2), (s3, f3) = points
+    if pinching == "NONE":
+        return "Hysteretic", [f1, s1, f2, s2, f3, s3, -f1, -s1, -f2, -s2, -f3, -s3, 1.0, 1.0, 0.0, 0.0, 0.0]
+    if pinching != "TESTED":
+        raise ValueError("The hinge pinching must be " + " or ".join(PINCHING))
+    from components.sections.verified_source_values import value
+
+    unload = value("koh2017.P07.uForce", "1")
+    no_damage = [0.0] * 15
+    return "Pinching4", [f1, s1, f2 * (1 + 0.5 * PLATEAU_RISE), 0.5 * (s1 + s2), f2 * (1 + PLATEAU_RISE), s2, f3, s3,
+                         RELOAD_TO_PEAK, RELOAD_TO_PEAK, unload, *no_damage, 1.0, "energy"]
 
 
 def beam_shear_stiffness(*, e_kpa, nu, ln_m, depth_m, tw_m, bending_factor, shear_factor):
