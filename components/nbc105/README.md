@@ -56,4 +56,5 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [slab_design.py](slab_design.py) — Bending, shear, deflection and vibration of the floor panels.
 - [frame_quarter.py](frame_quarter.py) — Frames without walls and braces under 25% of the base shear, with and without P-Delta.
 - [size480_beams.py](size480_beams.py) — One common bar schedule for the beams of all layouts.
+- [size480_detail.py](size480_detail.py) — Wall cages, anchorage and sway stability of the common beam schedule.
 - [sizing_schedule.py](sizing_schedule.py) — Sizes, steel and checks of all layouts by storey.

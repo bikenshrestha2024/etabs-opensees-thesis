@@ -28,3 +28,7 @@ The separate process builds a fresh proposal in `REPORTS/Beam480/<timestamp>` un
 ## References
 
 Government of Nepal, Department of Urban Development and Building Construction, *NBC 105:2025, Seismic Design of Buildings in Nepal*, [§1.3 p. 3](https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf#page=24), §§3.2, 3.4 Table 3-1, 3.6, 5.5.3, 5.6, 6.3 and 7.5. [Annex A §§4.1–4.5, printed pp. 60–75](https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf#page=83), in particular Eqs. 4.1.3.1–4, 4.2.3.1–2, 4.3.3, 4.4.1.1–3, Figs. 4-10 to 4-12, Table 4.3 and Eq. 4.4.4. Bureau of Indian Standards, *IS 16700:2023, Criteria for Structural Safety of Tall Concrete Buildings*, §7.2(d) for the project initial combination. No DOI assigned here.
+
+## Size480 detail and stability
+
+Use **Size480 detail & stability** beside the original beam review for proposed wall cages, anchor lanes, symmetric corner column trials and independent frame sway checks. See the [method and limitations](../nbc105/size480_detail.py.md).

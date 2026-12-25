@@ -107,3 +107,7 @@ Use **25% independent frame** in the linear window or either linked Studio dock.
 ## Size480 reinforcement proposal
 
 Use **Size480 beam redesign** in either linked Studio dock or the main M0-M6 linear window. The [combined verification](../nbc105/size480_beams.py.md) adds signed second-order frame cases and checks a proposed schedule. **25% independent frame** continues to check the original saved cages. Both run in separate processes.
+
+## Size480 detail and stability
+
+Use **Size480 detail & stability** beside the original beam review for proposed wall cages, anchor lanes, symmetric corner column trials and independent frame sway checks. See the [method and limitations](../nbc105/size480_detail.py.md).

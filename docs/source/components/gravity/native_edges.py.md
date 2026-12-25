@@ -23,3 +23,7 @@ The comparison rejects duplicate physical-support mappings and solved-coordinate
 ## 2026-12-09 missing-input recovery
 
 `missing_project_inputs` lists canonical paths. `recover_project_inputs` reuses original reviewed ZIPs or staged directories with their original manifests; it checks every member SHA by streaming, enforces all three mesh sizes and uses the existing project/ETABS reference checks. Existing differing files are refused, and new files are published from a temporary sibling directory by exclusive hard links (same filesystem; NTFS or another hard-link-capable filesystem required). Newly published files are removed on failure; no original bytes are rewritten. The CLI supports recovery-only and the GUI can recover a complete manually selected set before solving. This is a packaging and discovery change, not an edge-equation generator or engineering acceptance. See [Module 17](../../../programs/10_GRAVITY.md) and `tests/test_gravity_native_edges.py`.
+
+## Saved mesh
+
+Derive excluded source nodes from the saved restraint IDs outside the physical supports. Check the identities against the model or transfer plan. The historical point count is descriptive. A change to the mesh still requires its own verified model and results.

@@ -365,6 +365,17 @@ def _capacity_gravity_factors(payload, config):
     return factors
 
 
+def check_mesh_exclusions(source, supports, excluded, wall_nodes, live, fixed):
+    """Use this export's identities. Refining a wall does not add foundations.
+
+    [REF docs/source/components/nbc105/linear_foundation_combinations.py.md]
+    """
+    expected = {int(tag) for tag in source} - set(supports)
+    if (len(excluded) != len(expected) or set(excluded) != expected
+            or not expected <= set(live) & wall_nodes or expected & set(fixed)):
+        raise ValueError("Excluded source restraints must match live unrestrained shear-wall nodes.")
+
+
 def _member_actions(ops, targets):
     actions = np.asarray([ops.eleResponse(tag, "localForce") for tag, _ in targets], dtype=float)
     if actions.shape != (len(targets), 12) or not np.isfinite(actions).all():
@@ -508,9 +519,8 @@ def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=Fa
             mesh = assembled["support_case_evidence"]["excluded_mesh_point_tags"]
             wall_nodes = {int(n) for shell in case.payload["shells"] if shell["category"] == "SHEAR WALL"
                           for n in shell["nodes"]}
-            if (len(mesh) != 44 or not set(mesh) <= set(ops.getNodeTags()) & wall_nodes
-                    or set(mesh) & set(ops.getFixedNodes())):
-                raise ValueError("The 44 wall mesh nodes must exist outside the physical support restraints.")
+            check_mesh_exclusions(case.payload["supports"], supports, mesh, wall_nodes,
+                                  ops.getNodeTags(), ops.getFixedNodes())
             coords = {int(n): v for n, v in case.payload["nodes"].items()}
             coords.update({int(g["master_tag"]): g["master_xyz"] for g in groups})
             support_positions = np.asarray([coords[n] for n in supports])
