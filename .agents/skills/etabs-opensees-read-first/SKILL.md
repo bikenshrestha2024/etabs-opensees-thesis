@@ -1,6 +1,6 @@
 ---
 name: etabs-opensees-read-first
-description: Mandatory project preflight before ANY source, document, migration, test, GUI, ETABS/OpenSees or analysis edit. Enforces 32 physical supports versus 44 shear-wall mesh points, separate full 1D+1L gravity and NBC 105:2025 Table 5-1 seismic weight, source provenance and honest native validation.
+description: Mandatory project preflight before ANY source, document, migration, test, GUI, ETABS/OpenSees or analysis edit. Enforces 32 physical supports and source-derived mesh connectivity, separate full 1D+1L gravity and NBC 105:2025 Table 5-1 seismic weight, source provenance and honest native validation.
 ---
 
 # ETABS / OpenSees thesis — READ FIRST engineering agent skill
@@ -9,7 +9,7 @@ description: Mandatory project preflight before ANY source, document, migration,
 
 ## 0. Acknowledge the project facts, not an old assumption
 
-The user's confirmed physical foundation comprises **32 actual support joints**. **44 other base-mapped points are shear-wall mesh points**, not extra independent foundation supports. The export's 76 mapped point records are a *mixed list*, not 76 actual foundations. The active 32 tags are **1,2,3,4,5,6,7,8,13,14,23,24,25,26,35,36,41,42,51,52,53,54,63,64,69,70,71,72,73,74,75,76**. Reconstruct wall shell mesh attachments and source edge/constraint transfer instead of falsely classifying 44 mesh nodes as foundation fixities, or disconnecting their shell load path.
+The user's confirmed physical foundation comprises **32 actual support joints**. In the archived ETABS comparison, **44 other base-mapped points were shear-wall mesh points**, not extra independent foundation supports. The export's 76 mapped point records are a *mixed list*, not 76 actual foundations. The active 32 tags are **1,2,3,4,5,6,7,8,13,14,23,24,25,26,35,36,41,42,51,52,53,54,63,64,69,70,71,72,73,74,75,76**. Reconstruct wall shell mesh attachments and source edge/constraint transfer instead of falsely classifying mesh nodes as foundation fixities, or disconnecting their shell load path.
 
 The primary **full gravity case uses 100% DL and 100% LL, `GRAVITY_1.0D_1.0L`**, not `DL+0.3LL`. **Seismic weight is a different case/purpose**, governed by NBC 105:2025 §5.2, Table 5-1. The user's current categorized seismic ledger is dead 1.0, storage live 0.6 if applicable, other live 0.3, roof live 0.0 under the code's relevant category. Verify classifications against the official table and model source. **Never exchange these factor sets**.
 
@@ -27,8 +27,7 @@ Before editing source files or adding documentation:
 ```text
 READ-FIRST CONTRACT: checked / unavailable (show actual paths read)
 PHYSICAL FOUNDATION SUPPORTS: 32
-SHEAR-WALL MESH POINTS: 44; not independent foundations
-MAPPED BASE IDs: 76 = 32 physical supports + 44 shear-wall mesh points
+WALL LOAD PATH: verify connectivity on the actual mesh. No fixed mesh count.
 GRAVITY BENCHMARK: 1.0D + 1.0L (100% of each; assigned roof LL 1.0 when present)
 SEISMIC WEIGHT: NBC 105:2025 §5.2/Table 5-1 (category-specific participation)
 SOURCE IDENTITY: EDB SHA / workbook SHA / case / model variant (values or UNAVAILABLE)
@@ -46,11 +45,11 @@ If an AI cannot actually inspect a source or run a native model, state **UNAVAIL
 The correct root-cause workflow for joint mismatch is:
 
 - Establish same source EDB/worksheet fingerprint, source ETABS case, 32 physical-support mapping, 1.0D+1.0L, wall geometry, source material/section factors and result JSON SHA before comparing.
-- Identify the 44 mesh points' role from **actual ETABS authored physical supports vs generated analytical mesh and edge constraint transfer**, distinguishing point object IDs, generated shell nodes, local/global axes, MPC/ties and rigid-end offsets.
+- Identify the generated mesh points' role from **actual ETABS authored physical supports vs generated analytical mesh and edge constraint transfer**, distinguishing point object IDs, generated shell nodes, local/global axes, MPC/ties and rigid-end offsets.
 - Compare shell/beam/column load paths under separated Dead and Live sources; verify clear beam weight, stiffness end zones, slab load transfer, diaphragm constraints, wall-openings geometry, foundation moments and signs.
 - Match native ETABS wall shell in-plane, plate and transverse shear modifiers where physically possible; if `ShellMITC4`/`ElasticMembranePlateSection` cannot reproduce independent shear factors, explicitly report the approximation rather than claiming exact native stiffness.
 - Recover and reconcile common foundation **section cut** six-component reactions/force transfer; separately list per-joint ETABS and OpenSees `Rz` residuals, signed total, max abs, sum abs, RMS, and unmatched source mesh nodes. A "32 matches / no ambiguity" coordinate mapping does **not** prove equal stiffness or physical constraints.
-- Only implement a structural correction when a controlled test validates its mechanism. **Never "repair" by fitting support forces, deleting mesh points, assigning 44 extra fixities, renormalizing point reactions, hiding zero-FZ rows, or treating zero global imbalance as validation.**
+- Only implement a structural correction when a controlled test validates its mechanism. **Never "repair" by fitting support forces, deleting mesh points, assigning extra fixities, renormalizing point reactions, hiding zero-FZ rows, or treating zero global imbalance as validation.**
 - Preserve the original 76/97 support numerical runs solely for sensitivity studies with unique source and results hashes. They may be generated on user request but cannot replace the 32-support actual foundation scenario.
 
 
@@ -83,7 +82,7 @@ Before making another physical gravity-conversion correction, read `docs/validat
 
 **On every edit**:
 - Write the smallest regression test first where practical, then run it.
-- Run appropriate syntax/import, source-mapping, 32 support/44 mesh and gravity-vs-seismic load firewall tests; test saved-case retrieval/aliases and module path migration.
+- Run appropriate syntax/import, source-mapping, 32 physical supports and actual mesh continuity and gravity-vs-seismic load firewall tests; test saved-case retrieval/aliases and module path migration.
 - Re-run actual Windows ETABS and OpenSees source-equivalent analysis before saying the joint reaction error is *solved*. Report model hash, matched cases, `max|ΔR|`, `Σ|ΔR|`, total mismatch, tolerances, native analytical mesh/cut evidence, and exact run output.
 - If only docs/static tests are changed, **report only documentation/static verification**.
 - For nontrivial code changes, create a dedicated PR, verify CI, and merge only under applicable engineering review rules. Commit all relevant new instruction/code/test/docs without public native files.
@@ -106,8 +105,7 @@ Stop and report missing reads instead of editing on guessed assumptions.
 
 ENGINEERING FACTS FOR THIS EXACT PROJECT:
 - 32 true physical foundation supports, with the exact established 32 support tags.
-- 44 remaining base-mapped points are shear-wall mesh joints, NOT 44 more
-  independent physical supports. 76 mapped points != 76 foundations.
+- Generate the mesh from source geometry and settings. Preserve wall transfer to the physical supports. No fixed number of wall mesh points is required.
 - Keep mesh-to-wall and native auto-edge/MPC/parent-foundation force paths;
   do NOT convert every mesh point to a fixed support or sever its topology.
 - 32 physical support model is the primary gravity reference even though its
