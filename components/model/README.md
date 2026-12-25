@@ -77,3 +77,6 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [damper_hosts.py](damper_hosts.py) — Leaves the braces that dampers replace out of elastic models.
 - [beam_axial_release.py](beam_axial_release.py) — Lets nonlinear beams lengthen under a rigid floor.
 - [direct_script.py](direct_script.py) — Writes a nonlinear building run as one plain OpenSeesPy script.
+- [portable_linear.py](portable_linear.py) — Standalone seismic analysis that goes inside the written OpenSeesPy scripts.
+- [r90_line_beams.py](r90_line_beams.py) — Nodes and elements of the 100 coupling beams, for the check of the written scripts and of the Studio view.
+- [r90_wall_mesh.py](r90_wall_mesh.py) — Compares the wall panels of the model with a separate trial mesh.

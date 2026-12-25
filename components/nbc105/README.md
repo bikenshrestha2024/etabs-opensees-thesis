@@ -65,3 +65,5 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [size480_detail.py](size480_detail.py) — Wall cages, anchorage and sway stability of the common beam schedule.
 - [size480_cages.py](size480_cages.py) — 3D cage paths, splices, foundation starters and the separate IS 16700 shear screen of the common schedule.
 - [sizing_schedule.py](sizing_schedule.py) — Sizes, steel and checks of all layouts by storey.
+- [r90_fixed_detail.py](r90_fixed_detail.py) — Bar proposals for fixed member sizes. No change to the solver.
+- [r90_followup.py](r90_followup.py) — Further checks of the fixed sizes.
