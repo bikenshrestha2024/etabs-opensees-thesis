@@ -23,3 +23,7 @@ Nepal Department of Urban Development and Building Construction, [NBC 105:2025, 
 5. Use the existing RC section functions and saved reinforcement for column P–My–Mz, column shear (no axial compression credit), beam axial force and equivalent bending including torsion at support faces and zone cuts, and shear with torsion against saved links. See [RC section equations](rc_section_design.py.md) and [design conventions](reinforcement_design.py.md) for NBC Annex A and supplementary IS 456 checks. Ratios above one flag exceedances. X and Y peaks include the corresponding concurrent gravity part. Gravity-only ratios are listed separately. Counts group zones by physical object and member family.
 
 The result tests saved reinforcement under these assumptions. It does not determine collapse strength or prove all possible designs with the same section sizes fail. Review joint locations, effective spans, stiffness and torsion assumptions, secondary moments, capacity design, anchorage, collectors and detailing before accepting the dual-system classification.
+
+## Size480 reinforcement proposal
+
+Use **Size480 beam redesign** in either linked Studio dock or the main M0-M6 linear window. The [combined verification](../nbc105/size480_beams.py.md) adds signed second-order frame cases and checks a proposed schedule. **25% independent frame** continues to check the original saved cages. Both run in separate processes.

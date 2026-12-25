@@ -48,7 +48,7 @@ def retained(data, spans):
     return keep
 
 
-def domain(ops, data, keep, groups):
+def domain(ops, data, keep, groups, *, second_order=False):
     """Use only the actual column bases of the 32 supports. No wall constraints."""
     ops.wipe()
     ops.model("basic", "-ndm", 3, "-ndf", 6)
@@ -86,13 +86,13 @@ def domain(ops, data, keep, groups):
         beam = f["category"] == "BEAM"
         flex = .35 if beam else .70
         tag = FRAME_SOLVER_TAG_BASE + i
-        ops.geomTransf("Linear", tag, *f["basis"][2])
+        ops.geomTransf("PDelta" if second_order and not beam else "Linear", tag, *f["basis"][2])
         ops.element("elasticBeamColumn", tag, *f["nodes"], p["A"], p["E"], p["G"],
                     p["J"] * (.10 if beam else 1.), flex*p["Iy"], flex*p["Iz"], tag)
     return bases, xyz
 
 
-def excitation(ops, data, keep, groups, folder, esm, spectra, actions, place):
+def excitation(ops, data, keep, groups, folder, esm, spectra, actions, place, *, patterns=None):
     bases, xyz = domain(ops, data, keep, groups)
     stories = lin.read_story_csv(folder / "NBC105_ESM_Story_Weights_Assembled_V118.csv")
     widths = lin._floor_geometry(data, groups)
@@ -120,6 +120,8 @@ def excitation(ops, data, keep, groups, folder, esm, spectra, actions, place):
         for sign, suffix in [(-1, "minus"), (1, "plus")]:
             loads = lin._esm_loads(dist, ai, widths[axis], sign)
             loads = {k: v*demand/ref for k, v in loads.items()}
+            if patterns is not None:
+                patterns[axis + "E" + suffix] = loads
             rx, _ = lin._solve_static(ops, bases, xyz, loads)
             residual = lin._resultant(rx, np.array([xyz[n] for n in bases])) + lin._resultant(
                 np.array(list(loads.values())), np.array([xyz[n] for n in loads]))

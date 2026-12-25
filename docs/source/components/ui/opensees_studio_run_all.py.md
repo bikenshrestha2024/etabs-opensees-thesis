@@ -93,3 +93,7 @@ In More tools use Fe500 / Fe550 + SHS trials to generate the Excel and Word comp
 ## Size480 independent frame check
 
 Use **25% independent frame** in the linear window or either linked Studio dock. The [independent ULS check](../nbc105/frame_quarter.py.md) runs all seven layouts in a separate OpenSeesPy process. Review the member ratios even when all applied loads balance. Annex B sensitivity remains separate.
+
+## Size480 reinforcement proposal
+
+Use **Size480 beam redesign** in either linked Studio dock or the main M0-M6 linear window. The [combined verification](../nbc105/size480_beams.py.md) adds signed second-order frame cases and checks a proposed schedule. **25% independent frame** continues to check the original saved cages. Both run in separate processes.

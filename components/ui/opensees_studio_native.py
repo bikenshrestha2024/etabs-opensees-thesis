@@ -211,7 +211,8 @@ def _analysis_dock(window, case):
         quarter.setObjectName("Thesis_frame_quarter")
         quarter.setToolTip("Check the seven saved ULS frame designs separately from Annex B.")
 
-        def run_quarter():
+        def run_frame_report(button, make):
+            title = button.text()
             from tempfile import mkdtemp
             from PySide6.QtCore import QTimer
             from components.nonlinear_time_history.batch_execution import _native_worker_environment
@@ -222,35 +223,40 @@ def _analysis_dock(window, case):
                 log = Path(mkdtemp(prefix="frame25-")) / "check.log"
                 with log.open("xb") as stream:
                     worker = subprocess.Popen(
-                        run_all_ui.frame_quarter_command(case.root.parent),
+                        make(case.root.parent),
                         cwd=Path(__file__).resolve().parents[2], env=_native_worker_environment(),
                         stdout=stream, stderr=subprocess.STDOUT,
                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             except (OSError, RuntimeError, ValueError) as error:
-                QMessageBox.warning(window, "Independent frame", str(error))
+                QMessageBox.warning(window, title, str(error))
                 return
-            quarter.setEnabled(False)
-            quarter.setText("Checking M0–M6…")
-            timer = QTimer(quarter)
+            button.setEnabled(False)
+            button.setText("Checking M0–M6…")
+            timer = QTimer(button)
 
             def poll():
                 if worker.poll() is None:
                     return
                 timer.stop()
                 timer.deleteLater()
-                quarter.setEnabled(True)
-                quarter.setText("25% independent frame")
+                button.setEnabled(True)
+                button.setText(title)
                 output = log.read_text(encoding="utf-8", errors="replace")
                 if worker.returncode:
-                    QMessageBox.warning(window, "Independent frame", output[-500:] + f"\n{log}")
+                    QMessageBox.warning(window, title, output[-500:] + f"\n{log}")
                 else:
-                    quarter.setToolTip(output.strip().splitlines()[-1] if output.strip() else "See REPORTS/Frame25")
+                    button.setToolTip(output.strip().splitlines()[-1] if output.strip() else "See REPORTS")
 
             timer.timeout.connect(poll)
             timer.start(750)
 
-        quarter.clicked.connect(run_quarter)
+        quarter.clicked.connect(lambda: run_frame_report(quarter, run_all_ui.frame_quarter_command))
         layout.addWidget(quarter)
+        proposal = QPushButton("Size480 beam redesign")
+        proposal.setObjectName("Thesis_size480_beams")
+        proposal.setToolTip("Proposed reinforcement for ESM, MRSM and 25% frames. Leaves original cages unchanged.")
+        proposal.clicked.connect(lambda: run_frame_report(proposal, run_all_ui.beam480_command))
+        layout.addWidget(proposal)
     for key, label in ((run_all_ui.ACTION, "Run all checks"), (sequence_ui.ACTION, "Model & readiness"),
                         (_NBC_COMBINATIONS, "Cases & combinations"),
                        (devices_ui.ACTION, "FVD sizing & motions"),
