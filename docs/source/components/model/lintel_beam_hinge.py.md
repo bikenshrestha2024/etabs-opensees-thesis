@@ -90,7 +90,7 @@ The two links at each beam end are pinned at the wall and pass only the beam end
 
 ## Hinge pinching
 
-`OPENSEES_LINTEL_HINGE_PINCHING` is `TESTED` (default) or `NONE`. See the [hinge law](../sections/coupling_beam_hinge.py.md#pinching). The element label names the material, so the Studios and the element map show it.
+`OPENSEES_LINTEL_HINGE_PINCHING` is `TESTED` (default), `NONE` or `TRIAL`. See the [hinge law](../sections/coupling_beam_hinge.py.md#pinching). The element label names the material, so the Studios and the element map show it.
 
 ## Hinge stiffness before yield
 

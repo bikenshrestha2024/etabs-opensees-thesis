@@ -619,6 +619,8 @@ def make_plan(*, event, orientation, limit_state, duration_s=0.0, dt_s=None, met
         raise ValueError("A later start is available for the nonlinear building only.")
     if peak_window and (start_s or float(duration_s)):
         raise ValueError("The peak window sets the start and the length itself. Leave both at zero.")
+    if hinge_pinching == "TRIAL" and (level != "NONLINEAR_RC" or coupling_beams != "HINGE"):
+        raise ValueError("Trial pinching requires nonlinear RC with hinged coupling beams.")
     if hinge_stiffness not in HINGE_STIFFNESS:
         raise ValueError("Choose a hinge stiffness factor of " + " or ".join(f"{v:g}" for v in HINGE_STIFFNESS) + ".")
     if not 0 < float(damping_percent) <= 5:
@@ -786,7 +788,7 @@ def main(argv=None):
     parser.add_argument("--hinge-stiffness", type=float, choices=HINGE_STIFFNESS, default=HINGE_START,
                         help="Nonlinear RC level only: coupling-beam hinge stiffness before yield, as a multiple of the beam stiffness")
     parser.add_argument("--hinge-pinching", choices=PINCHING, default=PINCHING[0],
-                        help="Nonlinear RC level only: pinched loops of the coupling-beam hinge as tested, or none as in older runs")
+                        help="Nonlinear RC level only: pinched loops of the coupling-beam hinge as tested, none as in older runs, or an illustrative trial")
     parser.add_argument("--beam-axial", type=float, choices=beam_axial_release.RATIOS, default=beam_axial_release.START,
                         help="Nonlinear RC level only: axial stiffness of the beams under the rigid floor. 1 holds their length, a small value lets them lengthen")
     args = parser.parse_args(argv)

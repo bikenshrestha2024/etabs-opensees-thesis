@@ -89,11 +89,11 @@ def hinge_pinching():
 
     [REF docs/source/components/sections/coupling_beam_hinge.py.md]
     """
-    from components.sections.coupling_beam_hinge import PINCHING
+    from components.sections.coupling_beam_hinge import CHOICES, PINCHING
 
     value = os.environ.get("OPENSEES_LINTEL_HINGE_PINCHING", "").strip().upper() or PINCHING[0]
     if value not in PINCHING:
-        raise ValueError("OPENSEES_LINTEL_HINGE_PINCHING must be " + " or ".join(PINCHING))
+        raise ValueError("OPENSEES_LINTEL_HINGE_PINCHING must be " + CHOICES)
     return value
 
 
@@ -699,7 +699,7 @@ def build_lintel_beam_hinges(ops, data, plan, reserved_nodes=(), connection=JAMB
             ops.uniaxialMaterial(kind, mats[mkey], *arguments)
         elem += 1; tags.append(elem)
         ops.element("zeroLength", elem, m1, m2, "-mat", mats[mkey], k_rigid, k_rigid, k_rigid, k_rigid, k_rigid, "-dir", 3, 1, 2, 4, 5, 6)
-        labels[elem] = dict(source_object=oid, category="LINTEL_SHEAR_HINGE", property={"TESTED": "Pinching4 Naish2013 Table5, Koh2017 pinching", "NONE": "Hysteretic Naish2013 Table5"}[pinching] if bb else "rigid elastic (elastic stage)", nodes=[m1, m2], vu_kN=r["vu_kN"], vn_kN=r["vn_kN"], status=r["status"], nbc105_5_5=r["nbc105_5_5"])
+        labels[elem] = dict(source_object=oid, category="LINTEL_SHEAR_HINGE", pinching=pinching if bb else None, property={"TESTED": "Pinching4 Naish2013 Table5, Koh2017 pinching", "NONE": "Hysteretic Naish2013 Table5", "TRIAL": "Hysteretic Naish2013 Table5, illustrative pinching"}[pinching] if bb else "rigid elastic (elastic stage)", nodes=[m1, m2], vu_kN=r["vu_kN"], vn_kN=r["vn_kN"], status=r["status"], nbc105_5_5=r["nbc105_5_5"])
         for beam_node, pier_nodes in connections:
             for pn in pier_nodes:
                 link += 1; tags.append(link)

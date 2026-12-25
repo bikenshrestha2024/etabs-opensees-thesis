@@ -456,7 +456,7 @@ def main(argv=None):
     parser.add_argument("--dt", type=float)
     parser.add_argument("--hinge-stiffness", type=float, choices=runner.HINGE_STIFFNESS, default=runner.HINGE_START)
     parser.add_argument("--hinge-pinching", choices=runner.PINCHING, default=runner.PINCHING[0],
-                        help="Pinched loops of the coupling beams as tested; NONE repeats older runs")
+                        help="Pinched loops of the coupling beams as tested; NONE repeats older runs, TRIAL is an illustration only")
     parser.add_argument("--beam-axial", type=float, choices=beam_axial_release.RATIOS, default=beam_axial_release.START,
                         help="Axial stiffness share at the soft point of each beam; 1 holds the beams as in older runs")
     parser.add_argument("--workers", type=int, choices=WORKERS, default=2)

@@ -1,7 +1,7 @@
 # coupling_beam_hinge.py — Diagonally reinforced coupling-beam shear hinge (literature data)
 
 **Python source:** [components/sections/coupling_beam_hinge.py](../../../../components/sections/coupling_beam_hinge.py)
-**Current Git blob SHA:** 31d0c2ce9a5d094320a86c313809e729d4d1cb14
+**Current Git blob SHA:** 69b6c7e9830665ea6717d372f826287e5e7e92ac
 **Review status:** Source content was inspected for these specific behaviors. Table 5 values were read from the rendered page 1074 of the private Naish 2013 PDF; physical validation not executed.
 
 ## What this file currently implements
@@ -17,6 +17,7 @@ NBC 105:2025 §9.3.1.1, printed p. 45, asks for hysteretic pinching in the nonli
 - One full cycle takes about 13 % less energy than without pinching. Strength, bars and sizes do not change.
 - No extra strength loss per cycle is added. Table 5 of Naish comes from cyclic tests and already has it.
 - `NONE` is the `Hysteretic` hinge of runs before 25 December 2026. It has no pinching.
+- `TRIAL` is `Hysteretic` with pinchX 0.8 and pinchY 0.2. These numbers are an [illustration](../../../validation/R90_FIXED_SECTIONS.md#pinching-control) for a sensitivity run and come from no coupling-beam test.
 - The [UCLA study](https://www.acifoundation.org/Portals/12/Files/PDFs/FEMA-P695-Final-Report.pdf) (L305), pp. 58–60, uses the same hinge with other Pinching4 values for beams with span to depth 2.4 and 3.3. In the same test cycle its two diagonal-beam sets give about the same energy as the hinge without pinching, or 12 % more. P07 gives less, so it is the cautious choice.
 
 Checked in `tests/test_coupling_hinge_pinching.py`: first loading, reloading line at three rotations, energy, and an irregular path.

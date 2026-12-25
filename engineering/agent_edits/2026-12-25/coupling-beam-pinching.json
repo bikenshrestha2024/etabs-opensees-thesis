@@ -26,10 +26,13 @@
   "docs/source/components/validation/report_sources.py.md",
   "docs/source/tests/test_coupling_hinge_pinching.py.md",
   "docs/validation/20261225_COUPLING_BEAM_AND_NLTHA_CLAUSES/README.md",
-  "tests/test_coupling_hinge_pinching.py"
+  "docs/validation/R90_FIXED_SECTIONS.md",
+  "engineering/agent_edits/2026-12-25/coupling-beam-pinching.json",
+  "tests/test_coupling_hinge_pinching.py",
+  "tests/test_r90_checks.py"
  ],
  "finding": "NBC 105:2025 9.3.1.1, printed p. 45, asks for hysteretic pinching. The coupling-beam shear hinge used the OpenSees Hysteretic material with none.",
- "change": "The hinge uses Pinching4 with the unloading ratio of specimen P07 of Koh et al. (2017), Table 2, printed p. 308. Strength, rotation points, bars and sizes are the same. The setting is saved with each run, shown in the GUI and the reports, and NONE repeats older runs.",
+ "change": "The hinge uses Pinching4 with the unloading ratio of specimen P07 of Koh et al. (2017), Table 2, printed p. 308. Strength, rotation points, bars and sizes are the same. The setting is saved with each run, shown in the GUI and the reports, and NONE repeats older runs. The separate illustrative switch that came with the R90 review (pinchX 0.8, pinchY 0.2) is now the choice TRIAL of the same setting.",
  "result": "One full cycle takes about 13 percent less energy than before. First loading is the same. All 56 short earthquake trials start again with the new hinge.",
  "test_result": "PENDING_FULL_SUITE",
  "engineering_status": "RESEARCH_MODEL. Pinching taken from one tested short beam. The supervisor has to confirm the choice. Not a design approval."

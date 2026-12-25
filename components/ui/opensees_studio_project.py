@@ -471,6 +471,7 @@ def write_case_project(case, suffix, *, output_dir=None, linked_results=None, pr
                     raise ValueError("Studio damper work points or properties disagree with R90.")
                 leg.update(active_in_source=False, source_provenance="R90 reduced sizing. Hosts omitted in direct linear runs.")
         evidence["retained_r90"] = retained
+        evidence["r90_fixed_section_review"] = retained_fvd.sensitivities(retained)
         if retained["layout"] == "M5":
             evidence["linear_column_review"] = retained_fvd.column_review(retained)
         if int(retained["braces"]):
@@ -505,7 +506,7 @@ def write_case_project(case, suffix, *, output_dir=None, linked_results=None, pr
             project["settings"]["thesis_excitation_patterns"] = inputs["uniform_excitation"]
     project.update(fields)
     if retained:
-        description = "R90 · " + retained_fvd.label(retained) + ". Direct ESM / MRSM exclude viscous action."
+        description = "R90 · " + retained_fvd.label(retained) + ". Direct ESM / MRSM exclude viscous action. " + retained_fvd.check_label(retained)
         if suffix == ".osmodel":
             project["meta"]["description"] += " " + description
         else:

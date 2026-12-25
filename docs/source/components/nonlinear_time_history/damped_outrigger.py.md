@@ -88,7 +88,7 @@ The hinge starts at 20 times the beam stiffness in every building run. `--hinge-
 
 ## Coupling-beam hinge pinching
 
-`--hinge-pinching TESTED` is the start value: the hinge reloads with the [pinching of a tested short beam](../sections/coupling_beam_hinge.py.md#pinching). `NONE` repeats runs before 25 December 2026. Saved plans of those runs do not name the setting and are read as `NONE`. The choice is saved in the run configuration, the result and the reports.
+`--hinge-pinching TESTED` is the start value: the hinge reloads with the [pinching of a tested short beam](../sections/coupling_beam_hinge.py.md#pinching). `NONE` repeats runs before 25 December 2026. `TRIAL` is an illustrative sensitivity. Saved plans of those runs do not name the setting and are read as `NONE`. The choice is saved in the run configuration, the result and the reports.
 
 ## Recorder audit and stiffness review
 

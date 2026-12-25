@@ -386,6 +386,8 @@ def _recorder_links(case):
         from components.sections import retained_fvd
         row = retained_fvd.selection(case)
         if row:
+            checks = (retained_fvd.REPORT / "Checks.html").as_uri()
+            links += f' · <a href="{escape(checks)}">{escape(retained_fvd.check_label(row))}</a>'
             url = (retained_fvd.REPORT / "Review.html").as_uri()
             links += f' · <a href="{escape(url)}">R90 · {escape(retained_fvd.label(row))} · comparison</a>'
         anchored = anchored480_report(case.root.parent, page)
