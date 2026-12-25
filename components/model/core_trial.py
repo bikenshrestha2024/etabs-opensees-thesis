@@ -159,6 +159,31 @@ def resize_plan(widths, transfer_y, slab, deep_beams):
                         if source else "Verify slab deflection, punching, vibration, joint anchorage and clearances"))
 
 
+def centre_y_sections(layout, widths, centre, transfer):
+    """Assign the three 6 m Y lines by coordinate at every level, including storey 13. [REF docs/source/components/model/core_trial.py.md]"""
+    x, middle_x, outer, header = widths
+    if not (x == middle_x == header and transfer == outer and .3 <= outer < centre <= 1.5):
+        raise ValueError("Use one X thickness including the headers and two equal, thinner outer Y lines.")
+    result, levels = {}, set()
+    for pier in layout["piers"]:
+        a, b = pier["start_xy_m"], pier["end_xy_m"]
+        if a[1] == b[1]:
+            continue
+        line = a[0]
+        key = line, pier["z_min_m"]
+        if (line != b[0] or line not in (6., 12., 18.) or sorted([a[1], b[1]]) != [6., 12.]
+                or key in levels or not pier["source_objects"]):
+            raise ValueError("Unexpected Y line in " + pier["id"])
+        levels.add(key)
+        width = centre if line == 12 else outer
+        for obj in pier["source_objects"]:
+            if result.setdefault(str(obj), width) != width:
+                raise ValueError("One object spans different Y lines.")
+    if len(levels) != 75 or len({z for _, z in levels}) != 25:
+        raise ValueError("Expected all three Y walls on 25 storeys.")
+    return result
+
+
 def floor_beams(model, levels):
     """Beam objects on the given floors, sorted. Every floor must hold at least one. [REF docs/source/components/model/core_trial.py.md]"""
     found = {}
@@ -199,7 +224,7 @@ def build_template(source, dest, widths, declarations=None, transfer_y=None, *, 
                    beam_shell_trial=False, guided_header=False, compatibility_torsion=False,
                    trial_slab=None, deep_beams=False, source_600=False, isolate=None, common_shs=False,
                    inverted_v_steel=False, v_steel=False, steel_width_mm=400, steel_wall_mm=20, narrow=False,
-                   columns_mm=None, shallow_floors=()):
+                   columns_mm=None, shallow_floors=(), centre_y=None):
     """Keep the source evidence untouched. [REF docs/source/components/model/core_trial.py.md]"""
     from components.model.assembly import prepare_complete_export
 
@@ -255,6 +280,14 @@ def build_template(source, dest, widths, declarations=None, transfer_y=None, *, 
         if len(transfer) != 3:
             raise ValueError("Expected three complete storey 13 Y wall objects.")
         sizes.update(dict.fromkeys(transfer, transfer_y))
+    if centre_y is not None:
+        if (not inverted_v_steel or trial_slab is None or isolate or source_600 or narrow):
+            raise ValueError("Use the inverted V section trial with the original doors for the centre Y study.")
+        y_sizes = centre_y_sections(node_derived_pier_layout(model, geometry_sha256(model)), widths, centre_y, transfer_y)
+        if set(y_sizes) != {key for key, kind in mapping.items() if kind == 2}:
+            raise ValueError("Centre Y schedule does not cover exactly the three Y lines.")
+        sizes.update(y_sizes)
+        plan["review"] = f"Uniform X with matching headers. Y at x=12 m is {centre_y:g} m, both outer Y walls {transfer_y:g} m throughout."
     for area in assignments["area_assignments"]:
         name = str(area["etabs_area_object"])
         if name in mapping and (not source_600 or sizes[name] != .6):
@@ -280,6 +313,8 @@ def build_template(source, dest, widths, declarations=None, transfer_y=None, *, 
                                wall_line_lengths_m=dict(X=[12., 12.], Y=[6., 6., 6.]),
                                acceptance="SENSITIVITY_ONLY_VERIFY_JOINTS_AND_CLEARANCES"),
                nonlinear_materials_file="", nonlinear_parameters_reviewed=False, nonlinear_wall_fsam_tags={})
+    if centre_y is not None:
+        cfg["core_trial"]["centre_y_m"] = centre_y
     if narrow:
         cfg["core_trial"]["inner_jamb_opening_m"] = 1.5
     if fixed:
@@ -304,10 +339,12 @@ def build_template(source, dest, widths, declarations=None, transfer_y=None, *, 
             cfg["section_overrides"] = {"Beam 600*800": dict(assigned_section=beam_name(plan["beam_m"]), width_m=width, depth_m=depth)}
     larger = column_trial(columns_mm) if columns_mm else {}
     if larger:
-        if trial_slab is None or not deep_beams or isolate or frame_trial:
+        if trial_slab is None or isolate or frame_trial:
             raise ValueError("Larger common columns belong to the common section schedule.")
         # The ETABS clear beam lengths stay, so the beam weight inside the wider column is counted on the safe side.
-        cfg["section_overrides"].update({key: dict(assigned_section=name, width_m=w, depth_m=d) for key, (name, w, d) in larger.items()})
+        cfg.setdefault("section_overrides", {}).update({
+            key: dict(assigned_section=name, width_m=w, depth_m=d) for key, (name, w, d) in larger.items()
+        })
         cfg["core_trial"]["columns_mm"] = [float(v) for v in columns_mm]
     kept = floor_beams(model, shallow_floors) if shallow_floors else []
     if kept:
@@ -400,6 +437,8 @@ def main():
     parser.add_argument("--trial-slab", type=float, help="Section study slab thickness in m, 0.125 to 0.15")
     parser.add_argument("--deep-beams", action="store_true", help="Try 480 by 1000 mm beams at equal area")
     parser.add_argument("--beam-mm", type=float, nargs=2, metavar=("WIDTH", "DEPTH"), help="One lighter beam size for every storey, in place of 600 x 800 mm")
+    parser.add_argument("--centre-y", type=float, help="Thickness in metres of Y at x=12 m, all storeys. Use inverted V and equal X widths.")
+    parser.add_argument("--concrete-mpa", type=int, choices=(30, 35, 40), help="Optional derived RC trial instead of M45")
     parser.add_argument("--columns-mm", type=float, nargs=2, metavar=("SMALL", "LARGE"),
                         help="Common square columns in place of 1100 and 1250 mm")
     parser.add_argument("--shallow-floors", type=float, nargs="+", default=(), metavar="Z",
@@ -429,11 +468,11 @@ def main():
                             trial_slab=args.trial_slab, deep_beams=[v / 1e3 for v in args.beam_mm] if args.beam_mm else args.deep_beams, source_600=args.source_600,
                             isolate=args.m3_factor, common_shs=args.common_shs, inverted_v_steel=args.inverted_v_steel,
                             steel_width_mm=args.steel_width_mm, steel_wall_mm=args.steel_wall_mm, v_steel=args.v_steel, narrow=args.narrow,
-                            columns_mm=args.columns_mm, shallow_floors=args.shallow_floors)
+                            columns_mm=args.columns_mm, shallow_floors=args.shallow_floors, centre_y=args.centre_y)
     for name in (args.layouts or ("M3", "M5", "M0", "M1", "M2", "M4", "M6")):
         belt, cap, damped = PRESETS[name]
         build_layout(template, args.output / name, [] if name == "M0" else [13],
-                     belt=belt, cap=cap, damped=damped, source_model_sha=digest)
+                     belt=belt, cap=cap, damped=damped, source_model_sha=digest, concrete_mpa=args.concrete_mpa)
         if damped and args.motions:
             from components.ui.opensees_studio_case import load_case
             from components.ui.opensees_studio_inputs import link_registered_motions

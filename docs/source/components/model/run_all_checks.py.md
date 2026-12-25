@@ -114,3 +114,7 @@ For a section trial the wall areas are measured again from the model with `trial
 A completed job records solver execution. Verify applicability, stiffness, member and connection design, and separate site evidence before making a compliance claim.
 
 `--peak-window` runs the `NLTHA_RC` stage only [around the largest ground acceleration](../nonlinear_time_history/peak_window.py.md) of each pair. Such a run is a sizing trial and not one of the full records of NBC 105:2025 §9.3 (printed pp. 45–48).
+
+## Inverted-V centre wall study
+
+Before solving a centre-Y trial, the runner checks every source object against its intended thickness and recalculates the grouped first-storey wall areas. An upper-storey mismatch blocks execution even if the base areas still match. See the [trial assumptions and results](../../../../REPORTS/STUDIES/Market_sections/README.md).

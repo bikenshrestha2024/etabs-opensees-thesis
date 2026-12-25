@@ -22,3 +22,7 @@ The plan contains `new_nodes` in metres, `splits` identifying the original shell
 Check the source geometry, supported load path, station inventory, node and shell connectivity, interpolation and connector actions independently before using a plan. Keep the original beam weight ledger, native assignment tables, and corrected clear lengths with their source EDB. Independently compare full 1D+1L gravity and verify the NBC Table 5-1 seismic mass. A matching base resultant establishes global weight reconciliation. Native constraint coefficients and reactions at individual foundations need a compatible recovery method. [NBC 105:2025, Table 3-1 and §5.2](https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf)
 
 The ESM metadata, MRSM case results and linear-history initial-state evidence record the actual plan digest. OpenSeesPy supports independent preliminary XY and YX workers in separate run directories through `preliminary_orientation`. Both completed histories and the swapped waveform identities must be verified before a paired comparison. Source data and solver files remain in their model-owned export.
+
+## Inverted-V centre wall study
+
+For declared lower grades, reconstruct only the expected changes to the parent M45 elastic properties in memory. The original parent digest, wall geometry, restraints and non-brace frame records must still match the derived trial. See the [trial assumptions and results](../../../../REPORTS/STUDIES/Market_sections/README.md).

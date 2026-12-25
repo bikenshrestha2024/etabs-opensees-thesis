@@ -27,3 +27,7 @@ The equations are solved by plain band elimination. `numpy.linalg` starts a seco
 - The span is measured between beam faces plus the effective depth, §22.2, p. 35.
 - The floor loads come from `Gravity_Source_Load_Detail_V131.csv` of the export. Without that file the slab is not designed.
 - Punching, openings, floor forces between the outriggers and the walls, and bar curtailment are not checked.
+
+## Inverted-V centre wall study
+
+Panel concrete shear resistance uses the material grade in IS 456 Table 19. The M30 and M35 columns differ from M40 and above. See the [trial assumptions and results](../../../../REPORTS/STUDIES/Market_sections/README.md).

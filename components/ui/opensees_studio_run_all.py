@@ -234,9 +234,29 @@ def layout_bar(parent, select, *, checks=None):
                    command=lambda: activate(current.get("active", "M0"), batch=True)).pack(side="left", padx=5)
     return bar
 
-def schedule_command(folder, output):
+def schedule_command(folder, output, *, grade_review=False):
     """The sizing schedule of all layouts in a folder. [REF docs/source/components/ui/opensees_studio_run_all.py.md]"""
-    return [sys.executable, "-m", "components.nbc105.sizing_schedule", str(folder), "--output", str(output)]
+    return [sys.executable, "-m", "components.nbc105.sizing_schedule", str(folder),
+            *(["--grade-review"] if grade_review else []), "--output", str(output)]
+
+
+def coupling_report(folder, name, model_sha256, config_sha256):
+    """Find the latest completed grade report for the active layout and configuration. [REF docs/source/components/ui/opensees_studio_run_all.py.md]"""
+    from components.model.outrigger_layout import PRESETS
+    if name not in PRESETS:
+        raise ValueError("Choose M0 through M6 before opening a coupling schedule.")
+    directory = Path(folder) / "REPORTS" / "Grade_review"
+    reports = sorted(directory.glob("*/Sizing_Schedule.json"), key=lambda p: p.stat().st_mtime_ns, reverse=True)
+    for card in reports:
+        trial = card.with_name(f"Trial_{name}.json")
+        schedule = card.with_name("Coupling_schedule.csv")
+        if not trial.is_file() or not schedule.is_file():
+            continue
+        data = json.loads(trial.read_bytes())
+        if (data.get("model_sha256") == model_sha256 and data.get("config_sha256") == config_sha256
+                and set(json.loads(card.read_bytes())["layouts"]) == set(PRESETS)):
+            return schedule
+    raise ValueError("Run Fe500 / Fe550 + SHS trials for this study to create the coupling schedule.")
 
 
 def studio_command(folder, digest, stamp):
@@ -288,6 +308,7 @@ def save_linear_projects(root):
                 raise FileNotFoundError(launch)
             saved.append((name, edition, launch))
     index = page.with_name(f"Studios_{stamp}.html")
+    grade_root = root / "REPORTS" / "Grade_review"
     with index.open("x", encoding="utf-8") as stream:
         stream.write('<!doctype html><meta charset="utf-8"><title>M0–M6 projects</title>'
                      '<style>body{font:17px/1.65 system-ui;max-width:960px;margin:4% auto;color:#19354b}'
@@ -296,6 +317,9 @@ def save_linear_projects(root):
                      'Use Direct OpenSeesPy → Run all checks for the solver model. The Studio tree is a review copy.</p>'
                      '<p><a href="Review.html">Linear results</a> · <a href="Recorders.xlsx">Excel</a> · '
                      '<a href="Recorders.docx">Word</a></p><table>')
+        if grade_root.is_dir():
+            stream.write(f'<caption><a href="{grade_root.as_uri()}/">Grade and diagonal trials</a>'
+                         ' · Match the report to the current models before use.</caption>')
         for layout, edition, path in saved:
             stream.write(f'<tr><td>{layout}</td><td>{edition}</td><td><a href="{path.parent.as_uri()}/">'
                          f'Open folder</a></td><td>{path.name}</td></tr>')
@@ -610,16 +634,21 @@ def open_run_all(parent, case, *, linear=False, single=False):
             open_folder(case.root / "09_SOFTWARE_DIAGNOSTICS" / "OpenSees_Studio", parent=win, title=LABEL)
         background(lambda: studio_command(case.root, case.model_sha256, time.strftime("%Y%m%d_%H%M%S")), save_pair, "Saving projects…", finished)
 
-    def schedule():
+    def schedule(grade_review=False):
         folder = layouts()
         if folder is None:
             return
 
         def finished(args, lines):
+            if not (Path(args[-1]) / "Sizing_Schedule.json").is_file():
+                messagebox.showerror(LABEL, "Sizing report incomplete. Check the log.\n" + "\n".join(lines[-3:]), parent=win)
+                return
             detail.set("  ".join(lines[:2]))
             open_folder(Path(args[-1]), parent=win, title=LABEL)
         # The command returns 1 when a member or a drift is above its limit. The files are written in both cases.
-        background(lambda: schedule_command(folder, folder / "Sizing_schedule" / time.strftime("%Y%m%d_%H%M%S")), sizes, "Checking all layouts…", finished, (0, 1))
+        target = folder / "REPORTS" / ("Grade_review" if grade_review else "Sizing_schedule") / time.strftime("%Y%m%d_%H%M%S")
+        background(lambda: schedule_command(folder, target, grade_review=grade_review),
+                   grades if grade_review else sizes, "Checking all layouts…", finished, (0, 1))
 
     def placements():
         from components.ui import studio_device_workflow as devices
@@ -628,6 +657,16 @@ def open_run_all(parent, case, *, linear=False, single=False):
     def nonlinear():
         from components.ui import studio_device_workflow as devices
         devices.open_workflow(win, case, tab=3)
+
+    def show_coupling():
+        import webbrowser
+        try:
+            _same_case(case)
+            path = coupling_report(case.root.parent, case.root.name, case.model_sha256, case.config_sha256)
+            detail.set(f"{path.parent.name} · {case.root.name} matches. Verify other layouts and dates before using common bars.")
+            webbrowser.open(path.resolve().as_uri())
+        except (OSError, ValueError, KeyError, RuntimeError) as exc:
+            messagebox.showerror(LABEL, str(exc), parent=win)
 
     def saved(section=None):
         import webbrowser
@@ -680,6 +719,8 @@ def open_run_all(parent, case, *, linear=False, single=False):
     ttk.Button(exports, text="M0–M6 recorder dashboard · Excel + Word", command=lambda: report(True, reports=True)).pack(side="left")
     sizes = ttk.Button(exports, text="Sizes and load combinations · Excel + Word", command=schedule)
     sizes.pack(side="left", padx=4)
+    grades = ttk.Button(exports, text="Fe500 / Fe550 + SHS trials", command=lambda: schedule(True))
+    grades.pack(side="left", padx=4)
     if not direct:
         ttk.Button(exports, text="Include a separate history…", command=lambda: report(True, reports=True, history=True)).pack(side="left")
     mesh_tools = ttk.Frame(tools)
@@ -703,12 +744,18 @@ def open_run_all(parent, case, *, linear=False, single=False):
                                ("Drift", "OpeningResponse"), ("Combinations", "OpeningGroups"), ("FVD hosts", "OpeningPins")):
                 ttk.Button(doors, text=title, command=lambda k=key: saved(k)).pack(side="left", padx=3)
         steel_tools.pack(anchor="w", padx=10)
+        ttk.Button(steel_tools, text="Coupling cages · CSV", command=show_coupling).pack(side="left", padx=4)
         for title, section in (("Steel legs §6.1", "SteelBraces"), ("Adjoining members §6.2", "AdjacentCapacity"),
                                ("Trial bars", "TrialBars"), ("Axial and moment demands", "BraceNeighbours")):
             ttk.Button(steel_tools, text=title, command=lambda key=section: saved(key)).pack(side="left", padx=4)
         if trial.get("inverted_v_steel") or trial.get("v_steel") or trial.get("steel_width_mm"):
             shape = "V" if trial.get("v_steel") else "Inverted V" if trial.get("inverted_v_steel") else "X"
             ttk.Label(steel_tools, text=f"{shape} · SHS {trial.get('steel_width_mm', 400)} mm · {trial.get('steel_wall_mm', 20)} mm wall where active").pack(side="left")
+        if "centre_y_m" in trial:
+            x, _, outer, _ = trial["widths_m"]
+            ttk.Label(tools, text=f"All storeys  ·  X walls and coupling beams {x*1000:g} mm  ·  "
+                      f"Y outer {outer*1000:g} mm  ·  Y centre {trial['centre_y_m']*1000:g} mm  ·  "
+                      "Check coupling cages and rotation in the grade report.").pack(anchor="w", padx=10)
         if trial.get("guided_header") or trial.get("compatibility_candidates"):
             ttk.Checkbutton(tools, text="MRSM verification run · solve modes separately for X and Y (slower)",
                             variable=independent).pack(anchor="w", padx=10)

@@ -970,6 +970,9 @@ def collect(root):
             row["guided_E_multiplier"] = guided_factor()
         row["sections_m"] = str(trial.get("widths_m", "Source"))
         row["transfer_Y_m"] = trial.get("transfer_y_m")
+        if "centre_y_m" in trial:
+            row["sections_m"] = (f"X and headers {trial['widths_m'][0]} / outer Y {trial['widths_m'][2]} / centre Y {trial['centre_y_m']}")
+            row["transfer_Y_m"] = f"{trial['widths_m'][2]} / {trial['centre_y_m']} / {trial['widths_m'][2]}"
         row["beam_weight_policy"] = cfg.get("etabs_beam_weight_policy")
         row["gross_frame_trial"] = trial.get("gross_frame_trial", "")
         row["brace_trial"] = trial.get("brace_assumption", "")

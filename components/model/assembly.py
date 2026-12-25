@@ -953,7 +953,11 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
             if len(moved) != dict(M0=0, M1=20, M2=0, M3=56, M4=36, M5=112, M6=72).get(layout["variant"]):
                 raise ValueError("Unexpected number of conventional chevron legs.")
             report["v_steel" if trial.get("v_steel") else "inverted_v_steel" if chevron else "x_steel"] = moved
-            if tube != (400, 20):
+            if trial.get("native_shs"):
+                # Reconnect the exported tube without replacing the rounded section by a rectangular approximation.
+                if tube != (350, 16) or trial["native_shs"] != "350*350*16 SHS":
+                    raise ValueError("The native section option requires the exported 350 mm tube.")
+            elif tube != (400, 20):
                 resize_chevrons(frame_elements, frame_rows, tube[0], _frame_property, wall_mm=tube[1])
                 for item in hinged_release_review:
                     item["etabs_section"] = frame_rows[item["etabs_unique_frame_id"]]["assigned_section"]

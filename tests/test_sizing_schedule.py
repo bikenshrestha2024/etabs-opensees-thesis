@@ -39,6 +39,10 @@ def test_force_pass_cannot_clear_short_pier_or_unchecked_brace_classification():
     assert rows[0]["short_piers"] == 2 and rows[-1]["x_review"] == 1
     steel["design"]["braces"][0].update(brace_layout="Inverted V", slenderness=31.2)
     assert sizing.result_rows([steel])[0]["x_review"] == 0
+    for pier in short["design"]["walls"]:
+        pier["wall_length_mm"] = 12000.
+    reviewed = sizing.result_rows([short])[0]
+    assert reviewed["short_piers"] == 2 and reviewed["short_wall_rows"] == 0 and reviewed["result"] == "REVIEW"
     short["design"]["combinations"] = ["ULS_GRAVITY"]
     assert sizing.result_rows([short])[0]["result"] == "NOT RUN"
 
@@ -92,6 +96,9 @@ def test_the_studio_window_starts_the_same_command(tmp_path, monkeypatch):
         (tmp_path / name).mkdir()
     monkeypatch.setattr(sizing, "read_layout", lambda folder, sizes_only=False: _layout(folder.name))
     args = schedule_command(tmp_path, tmp_path / "out")
+    trial = schedule_command(tmp_path, tmp_path / "trial", grade_review=True)
+    assert "--grade-review" in trial and "--grade-review" not in args
+    assert trial[-1] == str(tmp_path / "trial")
     assert args[1:3] == ["-m", "components.nbc105.sizing_schedule"] and sizing.main(args[3:]) == 0
     assert '"M0",\n    "M1"' in (tmp_path / "out" / sizing.CARD).read_text(encoding="utf-8").replace("\r", "")
 
@@ -106,7 +113,7 @@ def test_the_workbook_and_the_report_are_written(tmp_path):
     layouts = [_layout("M0", brace=None), _layout("M1")]
     out = sizing.write(layouts, tmp_path / "S", compare={"Present": [_layout("M0", wall=600., brace=None)]})
     book = openpyxl.load_workbook(out / sizing.WORKBOOK, data_only=True)
-    assert book.sheetnames == ["Result", "Sizes by storey", "Materials", "Steel by storey", "Members", "Load combinations", "Use by storey", "Drift", "Dampers", "Size comparison", "Basis"]
+    assert book.sheetnames == ["Result", "Sizes by storey", "Materials", "Steel by storey", "Members", "Load combinations", "Use by storey", "Drift", "Dampers", "Wall clauses", "Concrete trials", "Size comparison", "Basis"]
     text = " ".join(str(c.value) for row in book["Size comparison"].iter_rows() for c in row if c.value is not None)
     assert "600" in text and "Present" in text
     from docx import Document
@@ -197,3 +204,147 @@ def test_slabs_joints_and_dampers_are_listed_with_their_storey(tmp_path):
     sizing.write([layout], tmp_path / "out")
     book = openpyxl.load_workbook(tmp_path / "out" / sizing.WORKBOOK)
     assert {"Slabs", "Damper sizing"} <= set(book.sheetnames)
+
+def test_grade_screen_is_a_rejection_check_at_fixed_forces():
+    layout = _layout("M1")
+    for wall in layout["design"]["walls"]:
+        wall.update(shear_stress_MPa=3.8, end_ratio=.039)
+    rows = sizing.grade_rows([layout])
+    assert [r["over"] for r in rows] == [2, 2, 0, 0]
+    assert rows[0]["peak"] == pytest.approx(3.8 / (.62 * 30 ** .5))
+    assert rows[-1]["next"] == "REANALYSE"
+    layout["design"]["walls"][0]["shear_stress_MPa"] = None
+    assert all(r["next"] == "INCOMPLETE" for r in sizing.grade_rows([layout]))
+
+
+def test_full_adjacent_overrun_cannot_hide_behind_a_force_pass():
+    layout = _layout("M3")
+    layout["design"]["columns"][0].update(beside_brace=True, full_rule_use=1.00001)
+    rows = sizing.result_rows([layout])
+    assert all(r["result"] == "REVIEW" and r["adjacent_review"] == 1 for r in rows)
+    layout["design"]["columns"][0]["full_rule_use"] = None
+    assert sizing.result_rows([layout])[0]["result"] == "REVIEW"
+
+
+def test_piston_speed_is_a_limit_and_does_not_claim_a_record_pass():
+    layout = _layout("M2")
+    layout["devices"] = [dict(Cd=5200., alpha=.4, K=362478.)]
+    rows = sizing.device_limits([layout])
+    assert len(rows) == 3
+    assert rows[1]["speed"] == pytest.approx((3000/5200)**2.5)
+    assert rows[1]["extension"] == pytest.approx(3000000/362478)
+    assert rows[2]["speed"] < rows[1]["speed"] < rows[0]["speed"]
+
+def test_centered_stiffness_uses_paired_signed_first_order_displacements():
+    rows = [dict(case=f"ESM_ULS_E_X_{sign}_PARALLEL_XE{ecc}", axis="X", storey=i,
+                 master_first_mm=s*(displacement+twist), storey_shear_kN=force*s)
+            for i, (displacement, force) in enumerate(((2., 130.), (3., 100.), (3.9, 90.), (4.7, 80.)), 1)
+            for ecc, twist in (("plus", i*.2), ("minus", -i*.2)) for sign, s in (("POS", 1), ("NEG", -1))]
+    first = sizing.centered_stiffness(rows, "ULS", "X")[0]
+    assert first["adjacent"] == pytest.approx(.65)
+    assert first["three"] == pytest.approx(.65)
+    assert first["soft"] and first["k"] == pytest.approx(65000)
+    with pytest.raises(ValueError, match="eccentric"):
+        sizing.centered_stiffness(rows[1:], "ULS", "X")
+
+def test_grade_reanalysis_refuses_subset_of_49_signed_cases():
+    with pytest.raises(ValueError, match="49"):
+        sizing.check_trial_cases({"ULS_GRAVITY": None})
+
+
+def test_grade_review_rates_steel_separately_from_section_class():
+    brace = dict(brace="B", length_m=4.8, section="450*450*16 SHS", brace_layout="V",
+                 yield_kN=27117 * 345 / 1100, slenderness=27.5, tension_kN=7000., compression_kN=7200.,
+                 buckling_alpha=.49)
+    trials = sizing.steel_trials("M1", [brace])
+    assert len(trials) == 5
+    assert trials[-1]["ratio"] < 1 < trials[0]["ratio"]
+    assert all(row["approval"] == "REVIEW" for row in trials)
+
+
+def test_diagonal_trial_keeps_axial_moment_and_shear_on_the_same_cut():
+    import math
+    import numpy as np
+    from types import SimpleNamespace
+
+    actions = SimpleNamespace(walls=[dict(member="CB", kind="COUPLING_BEAM")], names=["A", "B"],
+                              sets=lambda *args: (np.array([[0, 100, 0], [-200, 10, 90]]), [0, 1]))
+    beam = dict(beam="CB", span_m=2., diagonals_required=True, diagonal_provided_mm2=300.)
+    rows = sizing.diagonal_trials(actions, [beam])
+    a = math.radians(33)
+    expected = 1e3 * (90 / math.sin(a) + 200 / math.cos(a)) / 870
+    assert len(rows) == 2 and rows[0]["required"] == pytest.approx(expected)
+    assert rows[0]["case"] == "B" and rows[0]["review"] == "BAR AREA"
+    layout = _layout("M3")
+    layout["trial"] = dict(diagonals=rows)
+    assert all(r["result"] == "REVIEW" for r in sizing.result_rows([layout]))
+
+
+def test_common_diagonal_fit_rejects_narrow_crossing_and_uses_worst_layout():
+    def data(name, demand):
+        b = dict(beam="CB", span_m=2., depth_m=1.5, thickness_m=.6, z_m=2.3)
+        return dict(name=name, levels=[3.8], trial=dict(common=dict(coupling_beams=[b]),
+                    diagonals=[dict(member="CB", angle=26, required=demand)]))
+
+    a, b = data("M0", 6000.), data("M1", 12000.)
+    fit, = sizing.cage_trials([a, b])
+    assert fit["layout"] == "M1" and fit["status"] == "REVIEW"
+    assert fit["provided"] >= 12000 and min(fit["spare_w"], fit["spare_d"]) >= 0
+    assert fit["margin"] is None
+    for item in (a, b):
+        item["trial"]["common"]["coupling_beams"][0].update(fck_MPa=45., seat_lengths_mm=[2000, 2000])
+    anchored, = sizing.cage_trials([a, b])
+    assert anchored["anchor"] == 54 * anchored["diameter"]
+    assert anchored["status"] == "ROOF DETAIL" and anchored["roof_excess"] > 0
+    assert anchored["projection"] + anchored["margin"] == pytest.approx(1960.)
+    a["trial"]["diagonals"].append(dict(member="CB", angle=16, required=7800.))
+    roof, = sizing.cage_trials([a], roof_option=True)
+    assert roof["angle"] == 16 and roof["roof_margin"] >= 0 and roof["provided"] >= 7800
+    a["trial"]["diagonals"][-1]["required"] = 51000
+    assert sizing.cage_trials([a], roof_option=True)[0]["status"] == "NO FIT"
+    b["trial"]["common"]["coupling_beams"][0]["seat_lengths_mm"] = [1000, 2000]
+    assert sizing.cage_trials([a, b])[0]["status"] == "NO FIT"
+    b["trial"]["common"]["coupling_beams"][0]["thickness_m"] = .25
+    with pytest.raises(ValueError, match="matching coupling"):
+        sizing.cage_trials([a, b])
+    assert sizing.cage_trials([b])[0]["status"] == "NO FIT"
+
+
+def test_coupling_shortcut_checks_both_fingerprints_and_scope(tmp_path):
+    import json
+    from components.ui.opensees_studio_run_all import coupling_report
+    report = tmp_path / "REPORTS/Grade_review/Full"
+    report.mkdir(parents=True)
+    schedule = report / "Coupling_schedule.csv"
+    schedule.write_text("storey,steel")
+    trial = report / "Trial_M3.json"
+    trial.write_text(json.dumps(dict(model_sha256="a", config_sha256="b")))
+    card = report / "Sizing_Schedule.json"
+    card.write_text(json.dumps(dict(layouts=["M3"])))
+    with pytest.raises(ValueError):
+        coupling_report(tmp_path, "M3", "a", "b")
+    card.write_text(json.dumps(dict(layouts=[f"M{i}" for i in range(7)])))
+    assert coupling_report(tmp_path, "M3", "a", "b") == schedule
+    with pytest.raises(ValueError):
+        coupling_report(tmp_path, "M3", "a", "c")
+    with pytest.raises(ValueError):
+        coupling_report(tmp_path, "M3", "c", "b")
+
+
+def test_wall_clause_review_checks_both_curtains_and_keeps_geometry_separate():
+    layout = _layout("M0", wall=600.)
+    layout["design"]["steel_fy_MPa"] = 500.
+    w = layout["design"]["walls"][0]
+    w.update(wall_length_mm=12000., web_bars=[16, 200], horizontal_bars=[16, 200],
+             V_kN=100., fck_MPa=45., bending_use=.8, out_of_plane_use=.5,
+             joint_steel_needed_mm2=1000., edge_stress_MPa=10., end_zone_push_kN=100.,
+             end_zone_strength_kN=300., end_hoops=dict(ash_provided_mm2=200, ash_needed_mm2=150))
+    ok, missing = sizing.wall_clause_rows([layout])
+    assert missing["result"] == "INCOMPLETE"
+    assert ok["result"] == "WITHIN SCREEN" and ok["minimum"] == 1500.
+    assert ok["whole"] == 20 and ok["local"] < 4 and ok["spacing"] == 400.
+    assert ok["vsteel"] == pytest.approx(2010.6193, abs=.001)
+    w.update(web_bars=[12, 450], V_kN=5000., end_zone_push_kN=500., joint_steel_needed_mm2=30000.)
+    flags = sizing.wall_clause_rows([layout])[0]["result"]
+    for clause in ("5.1(4)", "5.1(8-9)", "5.2", "5.3", "5.7"):
+        assert clause in flags

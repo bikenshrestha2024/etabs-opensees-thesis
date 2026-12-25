@@ -171,3 +171,27 @@ def test_layout_plan_requires_the_recorded_parent_model(tmp_path):
     (tmp_path / name).write_bytes(raw + b" ")
     with pytest.raises(ValueError, match="parent model changed"):
         plan_for_model(plan, model, layout)
+
+
+@pytest.mark.parametrize("grade", [30, 35, 40])
+def test_concrete_trial_replays_verified_parent_with_new_modulus_only(tmp_path, grade):
+    from copy import deepcopy
+    parent, model, plan = _layout_pair()
+    name = "OpenSees_Complete_Model_Data_V118.json"
+    e = 5e6 * 45 ** .5
+    parent["frames"][0]["properties"] = dict(E=e, G=e / 2.4)
+    parent["shells"][0]["properties"] = dict(material="M45", E=e, thickness=.6)
+    raw = json.dumps(parent).encode()
+    (tmp_path / name).write_bytes(raw)
+    layout = dict(source_export=str(tmp_path), source_sha256={name: sha256(raw).hexdigest()},
+                  concrete_trial_mpa=grade)
+    model = deepcopy(model)
+    e = 5e6 * grade ** .5
+    model["frames"][0]["properties"].update(E=e, G=e / 2.4)
+    model["shells"][0]["properties"].update(E=e, material=f"M{grade}")
+    assert plan_for_model(plan, model, layout)["geometry_sha256"] == geometry_sha256(model)
+    with pytest.raises(ValueError, match="Unknown concrete"):
+        plan_for_model(plan, model, dict(layout, concrete_trial_mpa=25))
+    model["shells"][0]["properties"]["thickness"] = .7
+    with pytest.raises(ValueError, match="parent shells"):
+        plan_for_model(plan, model, layout)

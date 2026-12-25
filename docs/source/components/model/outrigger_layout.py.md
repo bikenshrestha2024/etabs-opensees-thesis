@@ -83,3 +83,11 @@ damping coefficient and computed stroke demand for the analyzed layouts.
 ## Fixed core and initial analysis
 
 The fixed-footprint trial changes the 20 M1 steel diagonals to a nominal 400 × 400 × 20 mm hollow square. The source rows remain intact. Assembly recomputes the trial area, stiffness and weight. This uses ideal sharp corners. Obtain the product properties and check buckling class, local slenderness, connection capacity and clearance. Other layouts keep their original steel and device host rules.
+
+## Inverted-V centre wall study
+
+The SHS 450 × 450 × 16 and 500 × 500 × 16 or 20 options use catalogue A, I and J. Device host mass remains separate. The optional grade override updates frame E and G and shell E and material assignment before assembly. It keeps source metadata and density. See the [trial assumptions and results](../../../../REPORTS/STUDIES/Market_sections/README.md).
+
+## Exported-size control and coupling check
+
+For the exported SHS 350 × 350 × 16 baseline retain the native properties. An inverted-V leg must not inherit a temporary 400 mm trial section.

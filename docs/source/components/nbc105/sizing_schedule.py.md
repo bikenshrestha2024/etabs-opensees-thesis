@@ -46,3 +46,13 @@ NBC 105:2025 Annex A §5.1(3), printed p. 76, asks for a wall length of at least
 ## Force checks and open details
 
 The 49 numerical files per layout appear as 17 ULS rows and eight SLS rows per active group. Each signed pair shares one envelope. Separate gravity contributes one ULS case. The Result sheet counts paired force checks. REVIEW means the force and drift checks cleared but a geometry, X-brace or other design issue remains. Short pier and steel counts describe physical sizes and repeat on both lines. NOT RUN marks missing coverage. See the companion recorder report for the independent ULS MRSM and ESM designs and the conditional brace checks. The combined schedule uses one reinforcement design across both methods and states for each layout.
+
+## Inverted-V centre wall study
+
+Use `--grade-review` on a study with all 49 signed load cases per layout. The report separates the saved paired checks from the full 2.75 E force sensitivity. It checks diagonal area using N, V and M on the same cut, then searches for one 26° trial cage per storey across layouts. Fit means a rectangular envelope only. The ESM rotation column reports the peak absolute P-Delta diaphragm rotation. See the [trial assumptions and results](../../../../REPORTS/STUDIES/Market_sections/README.md).
+
+## Exported-size control and coupling check
+
+Coupling_schedule.csv holds the same one-per-storey candidates as the Diagonal fit sheet. NBC Annex A Table 4.3, p.74 gives 45, 40 and 36 diameters in M30, M35 and M40+ for Fe500. Apply §5.5(3), p.79 once. Split a shared seat at mid-length. A positive roof excess means straight continuation cannot fit a flush roof termination even if bar radii are ignored.
+
+NBC 105:2025 Annex A section 5, printed pp.76-80. The Wall clauses sheet separates the connected wall ratio from the pier ratio, checks two-face scheduled web steel, spacing, longitudinal diameter, shear, boundary, bending and construction joint values, and leaves detailing for review. Test incomplete schedules and the distinction between geometry and force flags. See REPORTS/STUDIES/Market_sections/Wall_section5.csv.

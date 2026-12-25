@@ -1,0 +1,8 @@
+layout,beams_flags,braces_flags,columns_flags,coupling_beams_flags,joints_flags,walls_flags,columns_Fe550_flags,max_pier_shear_MPa,max_brace_use,triggered_33,area_flags_33,triggered_26,area_flags_26
+M0,0,0,0,0,0,4,0,3.251446,,80,80,80,80
+M1,4,16,6,0,0,0,6,3.27326,1.330106,84,84,84,84
+M2,0,0,0,0,0,4,0,3.254171,,80,80,80,80
+M3,0,10,10,0,0,3,10,4.72398,1.143249,84,84,84,84
+M4,0,8,8,0,0,0,4,3.272006,1.145056,84,84,84,84
+M5,0,6,10,0,0,1,10,4.390192,1.078806,96,96,96,96
+M6,0,4,8,0,0,0,4,3.280964,1.085186,92,92,92,92

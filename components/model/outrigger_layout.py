@@ -40,7 +40,11 @@ MODEL = "OpenSees_Complete_Model_Data_V118.json"
 MATERIALS = "ETABS_Materials.csv"
 RECEIPT = "Outrigger_Layout.json"
 # Square tubes of the steel comparison, width and wall in mm. 450 x 20 is a fabricated or special order size.
-TUBES = ((300, 12), (300, 16), (350, 12), (350, 16), (350, 20), (400, 12), (400, 16), (400, 20), (450, 20))
+TUBES = ((300, 12), (300, 16), (350, 12), (350, 16), (350, 20), (400, 12), (400, 16), (400, 20), (450, 16), (450, 20), (500, 16), (500, 20))
+# APL Apollo, Column Brochure 2026, PDF p.30. A in cm², I and J in cm⁴.
+CATALOGUE_SHS = {(450, 16): (271.17, 84067.43, 134689.76),
+                 (500, 16): (303.17, 117050.41, 186842.34),
+                 (500, 20): (373.70, 141469.80, 227475.22)}
 
 
 def invert_steel(nodes, frames, roles, damped, basis, *, lower=False, crossed=False):
@@ -117,7 +121,13 @@ def resize_chevrons(frames, rows, width_mm, properties, *, wall_mm=20):
             raise ValueError("Check the common 400 mm tube before resizing.")
         row.update(assigned_section=f"{width_mm}*{width_mm}*{wall_mm} SHS", width_m=width, depth_m=width,
                    tube_flange_thickness_m=wall, tube_web_thickness_m=wall)
-        f.update(properties=properties(row), physical_width_m=width, physical_depth_m=width)
+        section = properties(row)
+        if (width_mm, wall_mm) in CATALOGUE_SHS:
+            # APL Apollo Column brochure, SHS table. Area cm² to m², I and J cm⁴ to m⁴.
+            # Rounded corners affect both stiffness and weight. Grade requires separate certification.
+            area, inertia, torsion = CATALOGUE_SHS[width_mm, wall_mm]
+            section.update(A=area*1e-4, Iy=inertia*1e-8, Iz=inertia*1e-8, J=torsion*1e-8)
+        f.update(properties=section, physical_width_m=width, physical_depth_m=width)
 
 
 def resolve_belt_storeys(storeys, belt=False, belt_storeys=None):
@@ -265,8 +275,27 @@ def plan_layout(topology, settings, storeys, *, belt=False, cap=False, damped=Fa
     return result, removed, added, final_roles
 
 
+def concrete_trial(sections, grade):
+    """Update derived assignments only. E in kN/m² per IS 456 §6.2.3.1, unit weight and Poisson ratio unchanged. [REF docs/source/components/model/outrigger_layout.py.md]"""
+    if grade not in (30, 35, 40):
+        raise ValueError("Use M30, M35 or M40 for a sensitivity, or leave the M45 template unchanged.")
+    elastic = 5e6 * math.sqrt(grade)
+    label = f"M{grade}"
+    note = "RESEARCH GRADE OVERRIDE. Raw API values refer to the source M45."
+    for row in sections["frame_assignments"]:
+        if row.get("material_name") == "M45":
+            shear = elastic / (2 * (1 + float(row["poisson_ratio"])))
+            row.update(material_name=label, E_kN_m2=elastic, G_kN_m2=shear, G_from_E_nu=shear, material_values_status=note)
+    for row in [*sections["area_assignments"], *sections["area_property_definitions"].values()]:
+        if row.get("material_name") == "M45":
+            values = row["material_values"]
+            shear = elastic / (2 * (1 + float(values["poisson_ratio"])))
+            values.update(material_name=label, E=elastic, G=shear, G_from_E_nu=shear, status=note)
+            row.update(material_name=label, extraction_status=note)
+
+
 def build_layout(source, destination, storeys, *, belt=False, cap=False, damped=False, source_model_sha=None,
-                 belt_storeys=None):
+                 belt_storeys=None, concrete_mpa=None):
     """Assemble a fresh, separately identifiable OpenSees export using the canonical builder.
 
     [REF docs/source/components/model/outrigger_layout.py.md]
@@ -324,6 +353,12 @@ def build_layout(source, destination, storeys, *, belt=False, cap=False, damped=
         device_assignment="REVIEW_REQUIRED" if damped else "CONVENTIONAL_BRACES",
     )
     trial = config.get("core_trial", {})
+    if concrete_mpa is not None:
+        if not config.get("core_trial"):
+            raise ValueError("A concrete trial needs a separate M45 core template.")
+        concrete_trial(sections, concrete_mpa)
+        config["core_trial"]["concrete_trial_mpa"] = concrete_mpa
+        config["outrigger_layout"]["concrete_trial_mpa"] = concrete_mpa
     variant = config["outrigger_layout"]["variant"]
     if trial.get("m3_factor") and variant != "M3":
         raise ValueError("The transfer pier sensitivity is limited to M3.")
@@ -337,9 +372,20 @@ def build_layout(source, destination, storeys, *, belt=False, cap=False, damped=
         tube = (trial.get("steel_width_mm", 400), trial.get("steel_wall_mm", 20))
         if tube != (400, 20):
             trial["brace_assumption"] = f"{tube[0]}*{tube[0]}*{tube[1]} SHS active steel only. Retain 400*400*20 host mass. Verify both."
-        config.setdefault("section_overrides", {})["350*350*16 SHS"] = dict(
-            assigned_section="400*400*20 SHS", width_m=.4, depth_m=.4,
-            tube_flange_thickness_m=.02, tube_web_thickness_m=.02)
+        if tube == (350, 16):
+            # Keep the exported A, I22, I33 and J for the native section, including any device hosts.
+            section = "350*350*16 SHS"
+            native = metadata.get("frame_section_properties", {}).get(section, {})
+            if any(not math.isfinite(float(native.get(k, 0))) or float(native[k]) <= 0 for k in ("A", "Iy", "Iz", "J")):
+                raise ValueError("The 350 mm baseline needs the original ETABS section properties.")
+            trial["native_shs"] = section
+            trial["brace_assumption"] = section + " with exported section properties including host mass."
+        if tube in CATALOGUE_SHS:
+            trial["brace_assumption"] += " APL Apollo catalogue section. Verify grade, fabrication and buckling curve."
+        if not trial.get("native_shs"):
+            config.setdefault("section_overrides", {})["350*350*16 SHS"] = dict(
+                assigned_section="400*400*20 SHS", width_m=.4, depth_m=.4,
+                tube_flange_thickness_m=.02, tube_web_thickness_m=.02)
     receipt = dict(config["outrigger_layout"], source_role_basis="EXPLICIT_ROLES_OR_WALL_AND_ROOF_TOPOLOGY",
                    role_counts=dict(Counter(roles.values())), removed=sorted(removed), added=[
                        dict(template=original, role=role, member=row["etabs_object"], storey=row["storey_number"],
@@ -360,6 +406,18 @@ def build_layout(source, destination, storeys, *, belt=False, cap=False, damped=
     if not report.get("elastic_assembled"):
         raise ValueError("Variant assembly failed. See the export report for its original errors.")
     assembled = json.loads((destination / MODEL).read_bytes())
+    if concrete_mpa is not None:
+        target = 5e6 * math.sqrt(concrete_mpa)
+        rc = [f for f in assembled["frames"] if f["category"] in ("BEAM", "COLUMN")]
+        if (not rc or not assembled["shells"] or
+                any(not math.isclose(f["properties"]["E"], target) for f in rc + assembled["shells"]) or
+                any(f["properties"]["material"] != f"M{concrete_mpa}" for f in assembled["shells"])):
+            raise ValueError("Incomplete concrete grade assignment. Check the M45 source.")
+    if trial.get("native_shs"):
+        for frame in assembled["frames"]:
+            if frame["category"] == "BRACE" and (frame["properties"]["section"] != section or any(
+                    frame["properties"][k] != native[k] for k in ("A", "Iy", "Iz", "J"))):
+                raise ValueError("The assembled brace lost the ETABS section properties.")
     if assembled["supports"] != base_model["supports"]:
         raise ValueError("The variant changed the source base restraint inventory.")
     actual = {str(member["object"]) for member in assembled["frames"]}

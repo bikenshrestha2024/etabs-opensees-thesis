@@ -449,8 +449,10 @@ def _beam_sum(sides):
                value(pair[0], "Mr_sagging_kNm") + value(pair[1], "Mr_hogging_kNm"))
 
 
-def design_columns(payload, actions, place, beams):
+def design_columns(payload, actions, place, beams, *, column_fy=FY):
     """Cages, hoops, strong-column and joint checks. [REF NBC105-2025 Annex A §§4.2-4.4, printed pp. 64–74; IS 456 §39]"""
+    if column_fy not in (500., 550.):
+        raise ValueError("Trial column bars must be Fe500 or Fe550")
     edge = COVER["COLUMN"] + HOOP_ALLOWANCE
     joints = _joints(payload, beams)
     lines = defaultdict(list)
@@ -487,7 +489,7 @@ def design_columns(payload, actions, place, beams):
                               menu=feasible or menu, pick=0, options=options, analysis=analysis, capacity=capacity))
 
         def used(c, k):
-            return rc.column_use(c["menu"][k], c["N"], c["My"], c["Mz"], size=c["size"], edge=edge, fck=c["fck"], fy=FY,
+            return rc.column_use(c["menu"][k], c["N"], c["My"], c["Mz"], size=c["size"], edge=edge, fck=c["fck"], fy=column_fy,
                                  height_mm=1e3 * c["frame"]["length"])
 
         for c in store:
@@ -495,7 +497,7 @@ def design_columns(payload, actions, place, beams):
             c["needed"] = c["menu"][c["pick"]].area       # before vertical continuity and the strong-column rule add steel
 
         def strength(c):
-            curve = rc.column_curve(c["size"], c["menu"][c["pick"]], edge, c["fck"], FY)
+            curve = rc.column_curve(c["size"], c["menu"][c["pick"]], edge, c["fck"], column_fy)
             return float(np.nan_to_num(rc.moment_capacity(curve, c["plain"])).min())
 
         def continuous():
@@ -530,10 +532,10 @@ def design_columns(payload, actions, place, beams):
             factor, full = actions.adjacent.get(place[c["index"]], 1.), None
             if factor > 1:                                # the uncapped rule of Annex B §6.2, for review only
                 values, _ = actions.bending_sets(place[c["index"]], [0, 4, 5], factor=BRACE_NEIGHBOUR)
-                full = min(9.99, float(rc.column_use(cage, -values[:, 0], values[:, 1], values[:, 2], size=c["size"], edge=edge, fck=c["fck"], fy=FY,
+                full = min(9.99, float(rc.column_use(cage, -values[:, 0], values[:, 1], values[:, 2], size=c["size"], edge=edge, fck=c["fck"], fy=column_fy,
                                            height_mm=1e3 * frame["length"]).max()))
             rows.append(dict(
-                column=str(frame["object"]), segment=c["index"], x_m=xy[0], y_m=xy[1],
+                column=str(frame["object"]), longitudinal_fy_MPa=column_fy, segment=c["index"], x_m=xy[0], y_m=xy[1],
                 z_m=float(payload["nodes"][str(frame["nodes"][0])][2]), storey=k + 1, size_mm=c["size"], fck_MPa=c["fck"],
                 case=actions.names[c["case"][worst]], N_kN=float(c["N"][worst]), My_kNm=float(c["My"][worst]), Mz_kNm=float(c["Mz"][worst]),
                 N_max_kN=float(c["N"].max()), N_min_kN=float(c["N"].min()), V_analysis_kN=analysis, V_capacity_kN=capacity,
@@ -564,6 +566,20 @@ def design_columns(payload, actions, place, beams):
     return rows, joint_rows
 
 
+def brace_strengths(area, slender, fy, imperfection):
+    """Axial gross tension yield and compression resistance in kN for mm², KL/r and MPa.
+
+    Supplementary IS 800:2007 §§6.2, 7.1.2.1 and Tables 7, 10. No connection or local class check.
+    [REF docs/source/components/nbc105/reinforcement_design.py.md]
+    """
+    if not all(math.isfinite(x) and x > 0 for x in (area, slender, fy, imperfection)):
+        raise ValueError("Expected positive area, slenderness, yield stress and imperfection factor")
+    lam = math.sqrt(fy * slender ** 2 / (math.pi ** 2 * 200000.))
+    phi = .5 * (1 + imperfection * (lam - .2) + lam ** 2)
+    yielding = fy / BRACE_GAMMA * area / 1e3
+    return yielding, yielding * min(1., 1 / (phi + math.sqrt(phi ** 2 - lam ** 2)))
+
+
 def design_braces(payload, actions, place):
     """Axial use of the steel outrigger members, and the force their end connections must carry.
 
@@ -581,10 +597,9 @@ def design_braces(payload, actions, place):
         area = p["A"] * 1e6
         radius = 1e3 * math.sqrt(min(p["Iy"], p["Iz"]) / p["A"])
         slender = 1e3 * frame["length"] / radius
-        lam = math.sqrt(BRACE_FY * slender ** 2 / (math.pi ** 2 * 200000.))
-        phi = .5 * (1 + BRACE_ALPHA * (lam - .2) + lam ** 2)
-        yielding = BRACE_FY / BRACE_GAMMA * area / 1e3
-        buckling = yielding * min(1., 1 / (phi + math.sqrt(phi ** 2 - lam ** 2)))
+        # Use curve c for the trial catalogue SHS pending confirmation of the manufacturing route.
+        alpha = .49 if p["section"] in ("450*450*16 SHS", "500*500*16 SHS", "500*500*20 SHS") else BRACE_ALPHA
+        yielding, buckling = brace_strengths(area, slender, BRACE_FY, alpha)
         g, e = actions.frame_g[:, at, :, 0], actions.frame_e[:, at, :, 0]
         pull, push = float((g + abs(e)).max()), float((abs(e) - g).max())
         ratio = max(pull / yielding, push / buckling)
@@ -594,7 +609,7 @@ def design_braces(payload, actions, place):
         out.append(dict(brace=str(frame["object"]), segment=index, z_m=float(payload["nodes"][str(frame["nodes"][0])][2]),
                         section=p["section"], brace_layout=frame.get("brace_layout", "X"),
                         length_m=frame["length"], tension_kN=pull, compression_kN=push,
-                        yield_kN=yielding, buckling_kN=buckling, slenderness=slender, use=ratio,
+                        yield_kN=yielding, buckling_kN=buckling, slenderness=slender, use=ratio, buckling_alpha=alpha,
                         connection_kN=1.1 * 1.25 * BRACE_FY * area / 1e3, floor_pull_kN=floor, floor_steel_mm2=floor * 1e3 / (.87 * FY),
                         reason="" if ratio <= 1 else "BRACE_TOO_SMALL"))
     return out
@@ -639,19 +654,45 @@ def connected_lengths(walls):
     return out
 
 
-def joined_walls(walls, beam):
-    """Thickness in mm of the piers at both ends of a coupling beam, below it. [REF NBC105-2025 Annex A §5.5(1), printed p. 78]"""
+def diagonal_anchorage_mm(fck, diameter):
+    """Fe500 tension bars, NBC 105:2025 Annex A Table 4.3 p.74 and §5.5(3) p.79. [REF docs/source/components/nbc105/reinforcement_design.py.md]"""
+    if not math.isfinite(fck) or fck < 20 or not math.isfinite(diameter) or diameter <= 0 or FY != 500:
+        raise ValueError("Check the concrete and Fe500 diagonal bar grade and size.")
+    # Round an intermediate concrete grade down to the next tabulated grade.
+    factor = next(ld for grade, ld in ((40, 36), (35, 40), (30, 45), (25, 49), (20, 57)) if fck >= grade)
+    return 1.5 * factor * diameter
+
+
+def joined_walls(walls, beam, *, seats=False):
+    """Adjacent pier thicknesses, or plan length available to each end (mm).
+
+    Split a jamb between two adjacent headers at mid-length for the straight-bar
+    projection screen only. Always verify the vertical path and boundary steel.
+    [REF docs/source/components/nbc105/reinforcement_design.py.md]
+    """
     plane, _, extent = beam["member"].split("_", 2)
     low, high = (float(v) for v in extent.removeprefix("gap").split("-"))
+    neighbours = []
+    if seats:
+        for row in walls:
+            if (row["kind"] == "COUPLING_BEAM" and row["member"].startswith(plane + "_")
+                    and abs(float(row["z_low_m"]) - float(beam["z_low_m"])) < 1e-3):
+                neighbours.extend(float(v) for v in row["member"].split("_gap")[1].split("-"))
     found = {}
     for row in walls:
         side, _, run = row["member"].split("_", 2)
         if row["kind"] == "PIER" and side == plane and abs(float(row["z_high_m"]) - float(beam["z_low_m"])) < 1e-3:
             start, end = (float(v) for v in run.lstrip("XY").split("-"))
+            def dimension(far):
+                if not seats:
+                    return round(1e3 * float(row["thickness_m"]), 3)
+                shared = any(abs(edge - far) < 1e-3 for edge in neighbours)
+                return round((end - start) * (500 if shared else 1000), 3)
+
             if abs(end - low) < 1e-3:
-                found["left"] = round(1e3 * float(row["thickness_m"]), 3)
+                found["left"] = dimension(start)
             if abs(start - high) < 1e-3:
-                found["right"] = round(1e3 * float(row["thickness_m"]), 3)
+                found["right"] = dimension(end)
     return tuple(found[k] for k in ("left", "right") if k in found)
 
 
@@ -707,7 +748,7 @@ def end_zone_hoops(zone, thickness, bar, fck):
                  for d in (12., 16.) for h in (300., 250., 200., 150.) if rc.bar_area(d) >= term * h), None)
 
 
-def design_walls(actions, shear_factor=WALL_SHEAR_FACTOR):
+def design_walls(actions, shear_factor=WALL_SHEAR_FACTOR, *, practical=False):
     """Web bars, end zones and horizontal bars of every pier storey. [REF NBC105-2025 Annex A §§5.1-5.8, printed pp. 76–80]
 
     The shear check uses the analysis shear. Only the horizontal bars follow ``shear_factor``.
@@ -738,7 +779,7 @@ def design_walls(actions, shear_factor=WALL_SHEAR_FACTOR):
             store.append(dict(name=name, low=low, length=length, t=t, fck=fck, zone=zone, n=n, m=m, where=where, stress=stress,
                               shear_case=actions.names[at[0]], shear_face=("BOTTOM", "TOP")[at[2]],
                               v=float((g[..., 1] + e[..., 1]).max()), out=float((g[..., 5] + e[..., 5]).max()), pick=0,
-                              menu=rc.wall_choices(length, t, zone),
+                              menu=rc.wall_choices(length, t, zone, practical=practical),
                               push=float((n * zone / length + m * 1e3 / (length - zone)).max())))
         started = False
         for c in store:
@@ -854,8 +895,9 @@ def design_coupling_beams(actions):
             V_kN=float(total[..., 1].max()), M_kNm=float(total[..., 4].max()), N_kN=float(total[..., 0].max()), design_shear_kN=shear,
             earthquake_stress_MPa=quake, diagonals_required=bool(needed), diagonal_bars=[count, db] if count else None,
             diagonal_needed_mm2=area, diagonal_provided_mm2=provided, design_strength_kN=1.74 * provided * FY * math.sin(math.radians(DIAGONAL_DEG)) / 1e3,
-            hoop_spacing_limit_mm=100., anchorage_mm=1.5 * 36 * db if db else None, shear_stress_MPa=stress, wall_shear_stress_limit_MPa=limit,
+            hoop_spacing_limit_mm=100., anchorage_mm=diagonal_anchorage_mm(fck, db) if db else None, shear_stress_MPa=stress, wall_shear_stress_limit_MPa=limit,
             wall_line=line, opening_m=[float(v) for v in opening.removeprefix("gap").split("-")], joined_wall_mm=list(joined),
+            seat_lengths_mm=list(joined_walls(actions.walls, row, seats=True)),
             width_matches_wall=len(joined) == 2 and all(abs(v - 1e3 * t) < .5 for v in joined),
             use=area / provided if provided else math.inf,
             reason=";".join(v for v in (core["core_flags"], misfit, "" if count else "NO_DIAGONAL_BAR_CHOICE") if v)))

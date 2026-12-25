@@ -24,3 +24,7 @@ The citation test checks both NBC page conventions, table and figure numbers, DO
 - The layout comparison uses the 12 m wall with its doors for the length rule and leaves coupling beams out of it.
 - Named floors keep the 600 × 800 mm beams, and no other property changes there.
 - Aw follows the door width and the whole 12 m wall. A pier with two thicknesses, or a trial with an earlier wall area, is refused.
+
+## Exported-size control and coupling check
+
+Check native SHS property preservation and reject invalid torsion. Exercise trial options and storey thickness checks.

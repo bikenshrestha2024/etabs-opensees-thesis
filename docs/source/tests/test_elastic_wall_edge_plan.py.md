@@ -5,3 +5,7 @@
 connectivity and a small recording domain. Reject parent substitution,
 non-brace changes, missing links and nodes reached only through braces.
 Native preload results require the separate [layout checks](../../../tools/kobe_recovery/layout_preload.py.md).
+
+## Exported-size control and coupling check
+
+Retain the geometry and offset checks when testing alternative frame sections.
