@@ -40,9 +40,17 @@ Each launch creates a unique adjacent folder. Require `complete.json` or `comple
 
 IS §6.3.3 Table 4 lists Indian minimum design base-shear coefficients from 0.7 to 2.4 percent for the height band up to 120 m. No Indian zone was assigned to this Nepal site. The minimum observed scaled shear divided by the matched seismic weight exceeds 7 percent. This magnitude comparison does not select an Indian zone or replace the NBC scaling check.
 
-IS §7.2(a)–(c), Tables 5–6 and §§7.3.3–8 require separate attention to joint offsets, diaphragm behaviour, cracked properties and foundation flexibility. The current run retains the NBC profiles, rigid diaphragm assumptions and 32 physical foundations. The 44 mesh locations are not 44 extra supports. Independent verification of wall-edge transfer, soil sensitivity and the IS wind branch requires additional evidence.
+IS §7.2(a)–(c), Tables 5–6 and §§7.3.3–8 require separate attention to joint offsets, diaphragm behaviour, cracked properties and foundation flexibility. The current run retains the NBC profiles, rigid diaphragm assumptions and 32 physical foundations. The wall mesh follows the current geometry and does not add foundation restraints. Independent verification of wall-edge transfer, soil sensitivity and the IS wind branch requires additional evidence.
 
 A complete code review still needs the site investigation and soil classification, system eligibility, torsional and vertical irregularity, diaphragm and wall load paths, stiffness and foundation sensitivity, wind, strength, connections, capacity design and detailing. These scripts do not establish equivalence to an EDB or an approved foundation model. They do not repeat the design workflow's signed MRSM member combinations, Annex B sensitivities or separate IS shear checks. Response-history, device qualification and nonstructural checks remain outside this linear analysis.
+
+## Native Tcl eigenvalues
+
+The retained model has a cluster of close frequencies across mode 40. Asking native ARPACK for exactly 40 stalled on the Windows build. After committing the gravity preload, the script rebuilds the analysis objects with a linear algorithm and the same constraints, RCM numbering and UmfPack. It requests 67 generalized eigenvalues to move the cutoff beyond the cluster. This count is specific to the tested R90 models. A model change requires a new convergence check.
+
+The script validates the count, positivity, finiteness and ordering. It uses only entries 1–40 for the 33 Hz screen, cumulative mass (zero-based index 39), modal forces, CQC, scaling and drift. It retains the original geometry, mass, preload, damping, response mode count and tolerances. The extra modes give no credit toward 90% participation. See [OpenSees ARPACK implementation](https://github.com/OpenSees/OpenSees/blob/master/SRC/system_of_eqn/eigenSOE/ArpackSolver.cpp) and [validation results](../../../../REPORTS/STUDIES/R90/Standalone/README.md).
+
+Use **More tools → M0–M6 member checks** in the linked GUI for the [common reinforcement review](../../../validation/R90_FIXED_SECTIONS.md#recheck-the-common-r90-bars-from-the-gui). This separate operation requires the matching working study and its signed combination recorders.
 
 ## Sources
 

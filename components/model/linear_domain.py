@@ -634,7 +634,7 @@ Without --run these commands only build the model.</p>
 <p>In this folder use <code>python M6.py --run all</code> or <code>OpenSees M6.tcl --run all</code>.
 Choose M0 through M6 and all, gravity, uls or sls. Each solve writes a new folder.
 Python needs the project Conda runtime with PythonSparse, SciPy and threadpoolctl.
-Tcl uses native ARPACK and may take much longer.</p>
+Native Tcl ARPACK solves 67 modes and uses the first 40 for mass and response. OpenSeesPy uses 40.</p>
 <p>Full D + L gravity is separate from the seismic preload. ULS ESM is a comparison.
 Check MRSM drift, mass and scaled forces. Completion alone does not establish design acceptance.</p>""" if args.scripts else ""
     page.write_text(f"""<!doctype html><html lang="en"><meta charset="utf-8"><title>OpenSees mesh</title>

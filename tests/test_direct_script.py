@@ -325,4 +325,7 @@ def test_portable_program_solves_both_states(tmp_path):
     tcl = path.with_suffix(".tcl").read_text(encoding="utf8")
     assert "timeSeries Linear 700002 -factor $live" in tcl
     assert "proc spectrum95" in tcl and "proc esm95" in tcl
+    assert "eigen -genBandArpack 67" in tcl and "set lam [lrange $solved 0 39]" in tcl
+    assert "partiMassRatiosCumuM$a] 39]" in tcl
+    assert "partiMassRatiosCumuM$a] end]" not in tcl
     assert "end95 $out $state" in tcl and "_scaled_elements.bin" in tcl

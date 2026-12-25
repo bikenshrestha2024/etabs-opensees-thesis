@@ -9,3 +9,5 @@ python -m components.nbc105.r90_checks "<study folder>" "<linear review folder>"
 ```
 
 No building model is solved and no live run is changed.
+
+Use [the common schedule workflow](../../../validation/R90_FIXED_SECTIONS.md#recheck-the-common-r90-bars-from-the-gui) for the current seven-layout member checks, assumptions, limits and file descriptions. The older two-input replay remains available for comparison.

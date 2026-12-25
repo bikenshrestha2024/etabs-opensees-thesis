@@ -919,6 +919,20 @@ def open_run_all(parent, case, *, linear=False, single=False):
                               command=lambda: frame_check(cages480_command, cages_button))
     cages_button.pack(side="left", padx=4)
     if retained:
+        def check_members():
+            from components.validation.report_folder import TOGETHER, reports_root
+
+            out = reports_root(case.root) / TOGETHER / "Member_review" / str(time.time_ns())
+            background(lambda: [sys.executable, "-m", "components.nbc105.r90_checks",
+                                 str(case.root.parent), str(out), "--common"],
+                       members_button, "Checking M0–M6…",
+                       lambda args, lines: open_folder(out, parent=win, title=LABEL))
+
+        member_tools = ttk.Frame(tools)
+        member_tools.pack(anchor="w", padx=10)
+        members_button = ttk.Button(member_tools, text="M0–M6 member checks", command=check_members)
+        members_button.pack(side="left", padx=4)
+
         def standalone():
             from components.model.linear_domain import verified_script
             from components.ui.opensees_studio_case import load_case
@@ -944,7 +958,7 @@ def open_run_all(parent, case, *, linear=False, single=False):
             engine = option("Engine", ["OpenSeesPy", "OpenSees Tcl"])
             target = option("Layout", ["M0–M6", *[f"M{i}" for i in range(7)]], 0 if linear else int(name[1])+1)
             stage = option("Run", ["All", "Gravity", "ULS", "SLS"])
-            status = tk.StringVar(value="Tcl uses native ARPACK and can take much longer.")
+            status = tk.StringVar(value="Tcl solves 67 modes with ARPACK. Both engines use 40 for mass and response.")
             ttk.Label(form, textvariable=status, wraplength=520).pack(anchor="w", pady=10)
             actions_row = ttk.Frame(form)
             actions_row.pack(fill="x")

@@ -125,3 +125,5 @@ The main launcher places the study selector and layout buttons on two rows on th
 The retained R90 form offers **Python / Tcl models** and **Write .py / .tcl**. Both use the [native export](../model/linear_domain.py.md) and run outside the GUI. The folder shortcut checks both hashes before opening.
 
 **Run scripts…** launches a verified single layout or a sequential M0–M6 queue in Python or native Tcl. Export first if the scripts predate the solver or the source model has changed. Closing the parent cancels this local queue. The main workflow has its own job controls. See the [solver guide](../model/portable_linear.py.md).
+
+In the retained R90 checks form, **More tools → M0–M6 member checks** reads the current signed combinations and common reinforcement. It opens a new folder under REPORTS/ALL_LAYOUTS/Member_review. Start with Members.html. Both Studio companion launchers use the same controls. See [scope and assumptions](../../../validation/R90_FIXED_SECTIONS.md#recheck-the-common-r90-bars-from-the-gui).

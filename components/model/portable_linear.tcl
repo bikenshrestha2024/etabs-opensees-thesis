@@ -199,13 +199,28 @@ proc cqc95 {values} {
 proc spectrum95 {state out ref} {
     global masters supports elevations widths rho95
     set gravity [gravity95 $state]
-    set lam [eigen -genBandArpack 40]
+    # Keep the committed preload. A fresh linear analysis avoids carrying
+    # the gravity algorithm into the eigensolve. The R90 cluster straddles
+    # mode 40. Converge through the gap at 67, then truncate BEFORE any
+    # participation, missing mass, response spectrum or CQC calculations.
+    wipeAnalysis
+    system95 0 1.
+    set start [clock milliseconds]
+    set solved [eigen -genBandArpack 67]
+    if {[llength $solved]!=67} {error "Expected all 67 ARPACK eigenvalues"}
+    set last 0.
+    foreach value $solved {
+        if {!($value>0. && $value<Inf && $value>=$last)} {error "Invalid ARPACK spectrum"}
+        set last $value
+    }
+    set lam [lrange $solved 0 39]
+    puts "ARPACK $state solved 67, retaining 40 in [expr {([clock milliseconds]-$start)/1000.}] s"
     if {[llength $lam]!=40 || [lindex $lam 0]<=0 || sqrt([lindex $lam end])>=66*acos(-1)} {
         error "Check eigenvalues and NBC 7.3 missing mass"
     }
     set props [modalProperties -return]
     foreach a {X Y} {
-        set coverage($a) [lindex [dict get $props partiMassRatiosCumuM$a] end]
+        set coverage($a) [lindex [dict get $props partiMassRatiosCumuM$a] 39]
         if {!($coverage($a)>=90 && $coverage($a)<=100.001)} {error "Modal mass $a"}
     }
     set rho95 {}
