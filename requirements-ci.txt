@@ -16,3 +16,5 @@ shapely
 scipy
 # Compiled time integration for the paired offline study (Python 3.12 / NumPy 2.1).
 numba==0.61.2
+# DataFrame fixtures and modal input tables in the earthquake-window study.
+pandas==2.2.3

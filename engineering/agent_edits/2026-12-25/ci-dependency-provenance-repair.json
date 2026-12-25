@@ -1,0 +1,22 @@
+{
+  "task": "Restore headless dependency, standalone provenance tags and model catalog",
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "utc": "2026-12-25T15:12:41Z",
+  "branch": "review/20261225-ci-dependency-and-provenance",
+  "base_sha": "02f2ca66d6c40b8a2566ed5d0ee59c2068de5df3",
+  "edited_paths": [
+    "requirements-ci.txt",
+    "components/model/portable_linear.py",
+    "components/model/README.md",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md",
+    "engineering/agent_edits/2026-12-25/ci-dependency-provenance-repair.json"
+  ],
+  "tracker": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/issues/75#issuecomment-8069648802",
+  "finding": "Current main 10/14 workflows passed. Missing pandas stops pytest collection; four public portable_linear symbols lack REF tags; direct module README link is missing.",
+  "change": "Declare pandas 2.2.3 in headless requirements, add internal-guide tags only to four docstrings and add direct source link. No equations, executable solver instructions, tests, tolerances, or project inputs changed.",
+  "test_result": "Baseline actual CI runs 51794136975, 51794136909, 51794136931, 51794136811 failed. Existing index CSV and Markdown reproduced byte-for-byte from parsed rows using canonical formatting. Fresh candidate CI and full generator check pending. Local checkout DNS failed; no production tests or native runs executed.",
+  "engineering_status": "NOT_VERIFIED native; documentation and dependency repair only. Keep 32 physical supports and source-derived mesh, full D+L and separate NBC Table 5-1. No physical settings modified.",
+  "benchmark": "Not run; CI repair prioritized. Previous measurements unchanged."
+}

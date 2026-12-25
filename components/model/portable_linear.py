@@ -10,7 +10,10 @@ import numpy as np
 
 
 def coefficient(period, state, dynamic=False):
-    """NBC 105:2025 Table 4-1 soil C, §§6.1 and 7.1. Fixed R90 site and system."""
+    """NBC 105:2025 Table 4-1 soil C, §§6.1 and 7.1. Fixed R90 site and system.
+
+    [REF docs/source/components/model/portable_linear.py.md]
+    """
     if not 0 < period <= 6 or state not in ("uls", "sls"):
         raise ValueError("Invalid spectrum period or state")
     shape = 1 + 15*period if dynamic and period < .1 else min(2.5, 2.5/period, 10/period**2)
@@ -18,13 +21,21 @@ def coefficient(period, state, dynamic=False):
 
 
 def scale_forces(esm, raw):
-    """NBC §7.5 p.41. Apply only to forces, story shear and reactions."""
+    """NBC §7.5 p.41. Apply only to forces, story shear and reactions.
+
+    [REF docs/source/components/model/portable_linear.py.md]
+    """
     if min(esm, raw) <= 0 or not math.isfinite(esm+raw):
         raise ValueError("Invalid base shear")
     return max(1., esm/raw)
 
 
 def cqc(values, rho):
+    """Combine modal response components using the supplied CQC correlation matrix.
+
+    Return nonnegative envelopes in the input response units, not simultaneous actions.
+    [REF docs/source/components/model/portable_linear.py.md]
+    """
     matrix = np.asarray(values).reshape(len(rho), -1)
     q = np.sum(matrix * (rho @ matrix), axis=0)
     if not np.all(np.isfinite(q)) or np.any(q < -1.e-9*np.maximum(1., np.sum(matrix**2, axis=0))):
@@ -307,7 +318,10 @@ def _spectrum(folder, state, references):
 
 
 def run_standalone(stage="all", output=None):
-    """Solve a fresh domain per stiffness profile. Never reuse a saved result."""
+    """Solve a fresh domain per stiffness profile. Never reuse a saved result.
+
+    [REF docs/source/components/model/portable_linear.py.md]
+    """
     from datetime import datetime
     from threadpoolctl import threadpool_limits
     if stage not in ("all", "gravity", "uls", "sls"):
