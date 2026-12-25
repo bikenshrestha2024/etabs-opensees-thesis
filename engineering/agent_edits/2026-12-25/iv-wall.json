@@ -1,0 +1,21 @@
+{
+ "task": "Find a common wall and inverted-V tube meeting wall shear and brace axial screens.",
+ "editor": "Codex",
+ "model": "GPT-6",
+ "utc": "2026-12-25T03:53:34Z",
+ "branch": "main",
+ "base_sha": "ab5439b4",
+ "edited_paths": [
+  "REPORTS/INDEX.csv",
+  "REPORTS/STUDIES/Market_sections/README.md",
+  "REPORTS/STUDIES/Market_sections/IVstudy.csv",
+  "engineering/agent_edits/2026-12-25/iv-wall.json",
+  "engineering/agent_edits/INDEX.csv",
+  "engineering/agent_edits/INDEX.md"
+ ],
+ "finding": "500 mm tubes overloaded the central M3 pier. The 400 mm nominal tube is sensitive to buckling curve.",
+ "change": "Publish both uniform wall trials and the limits of the force checks.",
+ "result": "See IVstudy.csv for per-layout shear, brace and other strength flags. M3 and M5 have stiffness irregularities.",
+ "test_result": "Checked 12 sets of 33 ULS combinations with model fingerprints. M0 and M2 have no steel legs.",
+ "engineering_status": "Research only. Section supply and details unconfirmed. First-order ULS screen only."
+}

@@ -912,6 +912,7 @@ Date,Editor,Model,Title,Path
 2026-12-24,Claude Code,claude-opus-5-6,Check the member design of the 1.5 m door trial against the author's V10.7 workbook and correct the wall area,engineering/agent_edits/2026-12-24/x-wall-length-12m-aw.json
 2026-12-24,Claude Code,claude-opus-5-6,"Show which members yield, when and where on the base shear curve, and how the building softens, for one run and across layouts",engineering/agent_edits/2026-12-24/yield-order-and-softening-curves.json
 2026-12-25,Claude Code,claude-opus-5-6,"Run short nonlinear trials around the largest ground acceleration of every earthquake pair, to check the sizes of all members",engineering/agent_edits/2026-12-25/ground-peak-trials.json
+2026-12-25,Codex,GPT-6,Find a common wall and inverted-V tube meeting wall shear and brace axial screens,engineering/agent_edits/2026-12-25/iv-wall.json
 2026-12-25,Claude Code,claude-opus-5-6,"Publish the first nonlinear Kobe trials with the common 480 x 1000 mm size set, with the linear and storey stiffness results of M0 to M6",engineering/agent_edits/2026-12-25/kobe-trials-480.json
 2026-12-25,Codex,GPT-6,"Check the exported sizes, size the coupling headers and compare 525, 550 and 575 mm walls with the same inverted-V arrangements",engineering/agent_edits/2026-12-25/market-sections.json
 2026-12-25,Claude Code,claude-opus-5-6,Check every member of M0 to M6 over all earthquake records and settle its size,engineering/agent_edits/2026-12-25/record-demands.json
