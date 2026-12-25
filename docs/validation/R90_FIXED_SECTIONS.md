@@ -71,3 +71,7 @@ Bureau of Indian Standards, *IS 16700:2023, Criteria for Structural Safety of Ta
 ## Updated common R90 comparison
 
 The [fixed section review](../source/components/nbc105/r90_fixed_detail.py.md) and [current counts](../../REPORTS/STUDIES/R90/Standalone/README.md) use the common saved reinforcement and all signed pairs. Earlier trial counts above refer to other bar schedules or tension classifications. Use Outcome.csv for the common comparison, Schedule.csv for individual openings and Short_piers.csv for cut envelopes. The proposed face rows reduce effective depth. The IS shear comparison therefore needs a separate recalculation.
+
+## Explicit coupling beam rerun
+
+See [the M0–M6 report](../../REPORTS/STUDIES/R90/Standalone/Explicit/README.md) for the common wall areas, signed end recorders, distinct gravity and member checks and updated two-layer opening proposal. The original shell results remain archived. Use the linked beam runner in the GUI or either Studio.

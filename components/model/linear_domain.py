@@ -234,6 +234,8 @@ def analysis_inputs(case, settings):
     from components.nbc105.esm_drift_pdelta import read_story_csv, build_schedule, initial_rows
     from components.nbc105.linear_combination_schedule import _patterns
     from components.model.r90_workflow import linear_reference
+    from components.model.outrigger_storey_sweep import SYSTEM
+    from components.model.run_all_checks import study_wall_areas
     from components.shared.file_hashing import sha256_file
     path = case.root / "NBC105_ESM_Story_Weights_Assembled_V118.csv"
     stories = sorted(read_story_csv(path), key=lambda row: float(row["height_m"]))
@@ -251,9 +253,9 @@ def analysis_inputs(case, settings):
     schedule = {}
     for state in ("ULS", "SLS"):
         saved = linear_reference(case, state)
-        _require(saved["site"] == dict(soil="C", Z=.35, I=1., rmu=3.5, omegau=1.4, omegas=1.2)
+        _require(saved["site"] == {k: SYSTEM[k] for k in ("soil", "Z", "I", "rmu", "omegau", "omegas")}
                  and abs(sum(weights)-saved["scaling"]["X_E0"]["weight_kN"]) < .001, "Site or weight mismatch")
-        rows = [v for v in build_schedule(case.payload, settings, method="ESM", state=state, zoning=.35)
+        rows = [v for v in build_schedule(case.payload, settings, method="ESM", state=state, zoning=SYSTEM["Z"])
                 if v["status"] == "REQUIRES_RESPONSE_BASIS"]
         _require(len(rows) == (16 if state == "ULS" else 8), "Incomplete earthquake schedule")
         if state == "ULS":
@@ -268,9 +270,11 @@ def analysis_inputs(case, settings):
             _require(len(dead) == 1 and bool(a) != bool(b), "Unsupported static case")
             cases.append([row["case"], axis, a or b, ecc, dead.pop(), factors.get("Live", 0.)])
     vertical = {k: -sum(v[2] for v in loads.values()) for k, loads in case.payload["unfactored_patterns"].items()}
+    areas = study_wall_areas(settings)
+    _require(areas, "Missing core wall areas")
     return dict(fullWeight=sum(vertical.values()), liveWeight=vertical["Live"],
                 preloadWeight=case.payload["total_downward_load_kN"], masters=masters, z=z, weights=weights, width=[18., 36.], schedule=schedule,
-                aw=[settings["core_trial"]["aw_m2"][k] for k in "XY"], weights_sha256=sha256_file(path))
+                aw=[areas[k] for k in "XY"], weights_sha256=sha256_file(path))
 
 
 def _native_body(lines, patterns):

@@ -598,6 +598,16 @@ def dashboard(output, tables):
     links = " · ".join(
         f'<a href="{key}.csv">{key.replace("_", " ")}</a>' for key in tables
     )
+    note = ""
+    if "Response" in tables:
+        rows = tables["NBC_wall_shear"]
+        note = ("<h2>Explicit line beams · ULS wall shear</h2><p>" + " · ".join(
+            f"{method} peak {max(x['tau_MPa'] for x in rows if x['method']==method):.4f} MPa"
+            for method in ("Gravity","ESM","MRSM")) +
+            f" · {sum(x['result'] != 'CHECKED' for x in rows)} open of {len(rows)} checks.</p>"
+            "<p>Response shows gravity-preloaded drift and first-order member spectra separately. "
+            "Both use the same ESM reference. NBC_wall_shear checks the two curtains at both pier faces. "
+            "Detail trials below are separate from the retained bars.</p>")
     items = tables["Summary"]
     heading = "".join(f"<th>{k.replace('_', ' ').title()}</th>" for k in items[0])
 
@@ -627,8 +637,8 @@ def dashboard(output, tables):
 table{{border-collapse:collapse;width:100%}}td,th{{padding:5px 10px;text-align:left;border-bottom:1px solid #ddd}}
 th{{position:sticky;top:0;background:#183853;color:white}}.flag{{background:#ffeddb;color:#873211}}
 #only:checked ~ table .ok{{display:none}} a{{color:#095d94}}</style>
-<h1>R90 · M0–M6 member review</h1>
-<p>{links}</p>
+<h1>R90 · M0–M6 member review{" · Explicit coupling beams" if "Response" in tables else ""}</h1>
+<p>{links}</p>{note}
 <p>Saved linear actions and common reinforcement. MRSM governs ULS. ESM is a comparison at ULS.
 Force counts include repeated checks across combinations. SLS strength ratios are diagnostic.</p>
 <p>Annex B and IS shear are separate comparisons. IS tension classification includes all saved pairs.
@@ -651,7 +661,7 @@ The saved bars remain active. Check shear, joint hierarchy, splices and confinem
 The gross bound is an optimistic limit.</p>
 <h2>Openings and short piers</h2>
 <p><a href="Schedule.csv">Proposed bar schedule</a> · {len(tables["Schedule"])} headers · {unresolved} outside the section screen.
-The proposal includes 6 D36 per face with separate diagonals. Jamb counts are per curtain. The face rows also serve as opening trim.
+Each face uses 6 D36 or two rows of 5 D32 as listed, with separate diagonals. Jamb counts are per curtain. The face rows also serve as opening trim.
 Verify full-height jambs, cut bars, anchorage paths, the base sill and congestion. See
 <a href="Bar_options.csv">32, 36 and 40 mm seat checks</a>.</p>
 <p><a href="Piers.csv">{local} local ratios below 4</a> across seven layouts.
@@ -723,7 +733,7 @@ def longitudinal_limit(beam):
     }
 
 
-def common_review(root, output):
+def common_review(root, output, *, beam_batch=None):
     """Re-evaluate the installed common bars without selecting new steel.
     [REF docs/validation/R90_FIXED_SECTIONS.md]
     """
@@ -780,12 +790,16 @@ def common_review(root, output):
             or sum(z["legs"] for z in m["dampers"]) != int(sel["legs"])
         ):
             raise ValueError("Incomplete or inconsistent common schedule: " + name)
-        files = rd.design_folders(case.root, case.model_sha256)
+        if beam_batch:
+            from components.nbc105.r90_beam_review import verified_cases, pier_shear
+            files = verified_cases(case, beam_batch, tables)
+        else:
+            files = rd.design_folders(case.root, case.model_sha256)
         if (
             sorted(files) != sorted(m["combinations"])
             or len(files) != 49
             or any(
-                not p.resolve().is_relative_to(case.root.resolve())
+                not p.resolve().is_relative_to((beam_batch or case.root).resolve())
                 for p in files.values()
             )
         ):
@@ -798,6 +812,8 @@ def common_review(root, output):
         }
         if name == "M0":
             reference_payload = case.payload
+        if beam_batch:
+            tables["NBC_wall_shear"].extend(pier_shear(name, a, m))
         inputs[name] = beam_inputs(case.payload, a, place)
         uses = cc.member_uses(case.payload, m, a, place)
         for group, (members, values) in uses.items():
@@ -868,7 +884,7 @@ def common_review(root, output):
             writer.writeheader()
             writer.writerows(rows)
     dashboard(output, tables)
-    fixed.seal(output, identities)
+    fixed.seal(output, identities, beam=bool(beam_batch))
     print("[RESULT] " + str(output), flush=True)
 
 

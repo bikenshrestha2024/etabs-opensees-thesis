@@ -160,7 +160,12 @@ def _site_inputs(case, state, entered=None):
     if (source["source_edb_sha256"] != case.source_edb_sha256
             or source["assembled_model_sha256"] != case.model_sha256):
         raise ValueError("The NBC period inputs do not match the selected export.")
-    areas = dict(source["aw_candidate_m2"])
+    from components.model.run_all_checks import study_wall_areas
+
+    config_path = getattr(case, "config_path", None)
+    config = json.loads(config_path.read_bytes()) if config_path else {}
+    trial = study_wall_areas(config, entered)
+    areas = dict(trial or source["aw_candidate_m2"])
     if entered is None:
         values = import_project_inputs(Path(__file__).resolve().parents[2], case.root, state,
                                        structural_system_row=RC_DUAL_SHEAR_WALL_ROW)["values"]
@@ -173,9 +178,14 @@ def _site_inputs(case, state, entered=None):
                     structural_system_basis=values["structural_system_basis"])
     else:
         site, typed = entered_site(entered)
-        areas.update(typed)
-        source = dict(source, aw_candidate_m2=areas)
+        if not trial:
+            areas.update(typed)
         site["basis"] = "ENTERED_BY_USER"
+    source = dict(source, aw_candidate_m2=areas)
+    if trial:
+        source["aw_evidence"] = {axis: dict(basis="core_trial.aw_m2", selected_m2=value,
+                                             diagnostic=source["aw_evidence"].get(axis))
+                                 for axis, value in areas.items()}
     if not all(areas.get(a, 0) for a in AXES):
         raise ValueError("The selected case has no source-screened wall Aw in both directions.")
     return site, {key: source[key] for key in
@@ -492,7 +502,7 @@ def _both_ends(values, frames):
 
 
 def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=False,
-        expected_source=None, state="ULS", site=None, collect=None):
+        expected_source=None, state="ULS", site=None, collect=None, line_beams=False):
     """Recover source-bound first-order ULS or SLS reactions at the 32 physical supports.
 
     ``site`` holds typed site values and optional wall areas. Without it the matched workbook is read.
@@ -533,6 +543,10 @@ def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=Fa
     widths = _floor_geometry(case.payload, groups)
     overrides = dict(OPENSEES_GRAVITY_PROFILE="SEISMIC_SOURCE", OPENSEES_SUPPORT_CASE="PHYSICAL_32",
                      OPENSEES_SEISMIC_MASS_POLICY="SOURCE_DISTRIBUTED", OPENSEES_GRAVITY_GUI_MODE="")
+    if line_beams:
+        if publish:
+            raise ValueError("Use a separate beam results folder, never the shell reference.")
+        overrides["OPENSEES_LINTEL_BEAM_HINGE"] = "TBI"
     before = {key: os.environ.get(key) for key in overrides}
     try:
         with TemporaryDirectory(prefix="nbc-first-order-") as tmp:
@@ -559,6 +573,9 @@ def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=Fa
             walls = (WallSections(ops, case.payload, case.model_sha256, json.loads(element_map.read_bytes()))
                      if targets and wall_nodes else None)
 
+            if line_beams and (assembled.get("lintel_basis") != "TBI" or walls is None
+                               or len(walls.line_faces) != 100):
+                raise ValueError("Expected 100 explicit R90 coupling beams")
             def member_values():
                 frames = _member_actions(ops, targets)
                 return frames if walls is None else np.vstack([frames, walls.sample(ops)])
@@ -599,7 +616,7 @@ def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=Fa
                 if not np.allclose(directly_combined, actions, rtol=1e-7, atol=.005):
                     raise RuntimeError("Direct combined ESM member actions disagree with signed superposition.")
                 member_residual = float(np.max(abs(directly_combined - actions)))
-            receipt = dict(limit_state=state, model_sha256=case.model_sha256, config_sha256=case.config_sha256,
+            receipt = dict(coupling_beam_basis=assembled.get("lintel_basis") or "shell", limit_state=state, model_sha256=case.model_sha256, config_sha256=case.config_sha256,
                            source_edb_sha256=case.source_edb_sha256, site=site, wall=wall, esm_axes=esm_axes,
                            story_weight_sha256=story_sha, source_sha256=fingerprint,
                            native_opensees=ops.version(), physical_supports=supports, wall_mesh_points=mesh,
@@ -660,6 +677,7 @@ def main():
     parser.add_argument("output")
     parser.add_argument("--modes", type=int, default=48)
     parser.add_argument("--publish", action="store_true")
+    parser.add_argument("--line-beams", action="store_true")
     parser.add_argument("--state", choices=tuple(FOUNDATION_STATES), default="ULS")
     parser.add_argument("--site", type=Path, help="JSON with soil, Z, I, rmu, omegau, omegas and optional aw_x_m2, aw_y_m2")
     parser.add_argument("--expected-source", nargs=3, metavar=("MODEL", "CONFIG", "EDB"))
@@ -667,7 +685,7 @@ def main():
     method.add_argument("--esm-only", action="store_true", help="Save the signed static and ESM cases only.")
     method.add_argument("--mrsm-only", action="store_true", help="Save the component-wise MRSM cases only.")
     opts = parser.parse_args()
-    run(opts.export, opts.output, modes=opts.modes, publish=opts.publish,
+    run(opts.export, opts.output, modes=opts.modes, publish=opts.publish, line_beams=opts.line_beams,
         esm_only=opts.esm_only, mrsm_only=opts.mrsm_only, expected_source=opts.expected_source, state=opts.state,
         site=json.loads(opts.site.read_text(encoding="utf-8")) if opts.site else None)
 

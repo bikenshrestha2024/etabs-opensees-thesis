@@ -78,16 +78,18 @@ def schedule(b, trim, limit):
     )
     if (width, depth, span, b["fck_MPa"], rd.FY) != (600, 1500, 2000, 45, 500):
         raise ValueError("Review geometry or material outside R90")
-    # Extra per edge. A pair of jamb curtains and a single header face row.
-    db = 36
+    # Reserve each layer plus one clear diameter before refitting the diagonals.
+    # Both options are proposals only. Retain the single layer where it suffices.
+    db, layers, per_row = (36, 1, 6) if trim["horizontal_each_edge_mm2"] <= 6 * rc.bar_area(36) else (32, 2, 5)
     area = rc.bar_area(db)
     per_curtain = math.ceil(trim["vertical_each_jamb_mm2"] / (2 * area))
-    face_count = 6
+    face_count = layers * per_row
     face_area = face_count * area
     cover = rd.COVER["WALL"]
     hoop = rd.HOOP_ALLOWANCE
-    clear = (width - 2 * (cover + hoop) - face_count * db) / (face_count - 1)
-    reserve = cover + hoop + db + db
+    clear = (width - 2 * (cover + hoop) - per_row * db) / (per_row - 1)
+    inner_face = cover + hoop + (2 * layers - 1) * db
+    reserve = inner_face + db
     seat = min(b["seat_lengths_mm"])
     # Reducing the search envelope affects geometry only. The concrete depth
     # and all recorded forces stay fixed. No credit for horizontal bars.
@@ -110,7 +112,7 @@ def schedule(b, trim, limit):
         depth
         - diagonal_depth
         - group["cage_mm"][1] / (2 * math.cos(angle))
-        - (cover + hoop + db)
+        - inner_face
     )
     diagonal_area = group["count"] * rc.bar_area(group["db"])
     anchor = rd.diagonal_anchorage_mm(45, group["db"])
@@ -134,6 +136,9 @@ def schedule(b, trim, limit):
         "jamb_run_mm": (2 * per_curtain - 1) * db,
         "jamb_height_mm": 3800,
         "face_bars_each": face_count,
+        "face_layers": layers,
+        "bars_per_layer": per_row,
+        "clear_between_layers_mm": db if layers > 1 else None,
         "face_provided_mm2": face_area,
         "face_limit_mm2": limit,
         "face_clear_mm": clear,
@@ -467,7 +472,7 @@ def outcome_rows(tables):
             }
 
 
-def seal(output, identities):
+def seal(output, identities, *, beam=False):
     """Publish last so the GUI cannot link an incomplete report.
     [REF docs/source/components/nbc105/r90_fixed_detail.py.md]
     """
@@ -495,11 +500,13 @@ def seal(output, identities):
             "Joint_detail.csv",
         )
     ]
+    if beam:
+        paths = sorted(output.glob("*.csv")) + [output / "Members.html"]
     data = {"study": identities, "files": {p.name: sha256_file(p) for p in paths}}
     (output / "Snapshot.json").write_text(json.dumps(data, indent=2), encoding="utf-8")
 
 
-def snapshot(case):
+def snapshot(case, *, beam=False):
     """Find the latest sealed study for this layout. Never auto-apply a trial.
     [REF docs/source/components/nbc105/r90_fixed_detail.py.md]
     """
@@ -509,7 +516,7 @@ def snapshot(case):
     from components.shared.file_hashing import sha256_file
     from components.validation.report_folder import TOGETHER, reports_root
 
-    root = reports_root(case.root) / TOGETHER / "Member_review"
+    root = reports_root(case.root) / TOGETHER / ("Beam_review" if beam else "Member_review")
     stamp = max(
         root.glob("*/Snapshot.json"), key=lambda p: p.stat().st_mtime_ns, default=None
     )
@@ -527,6 +534,10 @@ def snapshot(case):
         path = rd.latest_design(case.root, case.model_sha256)
         if path is None or sha256_file(path) != info["bars"]:
             return None
+        if beam:
+            for key in ("Response.csv", "NBC_wall_shear.csv", "Summary.csv", "Combinations.csv"):
+                if sha256_file(stamp.parent / key) != obj["files"][key]:
+                    return None
         for key in (
             "Members.html",
             "Outcome.csv",

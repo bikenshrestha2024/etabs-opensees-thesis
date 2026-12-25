@@ -922,6 +922,7 @@ Date,Editor,Model,Title,Path
 2026-12-25,Codex,GPT-6,Find a common wall and inverted-V tube meeting wall shear and brace axial screens,engineering/agent_edits/2026-12-25/iv-wall.json
 2026-12-25,Claude Code,claude-opus-5-6,"Publish the first nonlinear Kobe trials with the common 480 x 1000 mm size set, with the linear and storey stiffness results of M0 to M6",engineering/agent_edits/2026-12-25/kobe-trials-480.json
 2026-12-25,Codex,GPT-6,"Check the exported sizes, size the coupling headers and compare 525, 550 and 575 mm walls with the same inverted-V arrangements",engineering/agent_edits/2026-12-25/market-sections.json
+2026-12-25,Codex,GPT-6,Rerun all R90 linear layouts using explicit coupling beams and align wall areas across the workflow,engineering/agent_edits/2026-12-25/r90-beam-design.json
 2026-12-25,Codex,GPT-6,"Include supplier D36 and D40 options, check fixed R90 opening details, local piers and separate sensitivities across M0 to M6",engineering/agent_edits/2026-12-25/r90-fixed-detail.json
 2026-12-25,Codex,GPT-6,"Verify the fixed R90 diagonals, keep Annex B ESM and IS shear separate, and expose a pinching sensitivity for future work",engineering/agent_edits/2026-12-25/r90-fixed-section-replay.json
 2026-12-25,Codex,GPT-6,"Resolve exact Studio member selection and review R90 fixed-section ESM, detailing, anchorage and pier issues",engineering/agent_edits/2026-12-25/r90-groups-followup.json

@@ -44,6 +44,11 @@ def test_opening_schedule_separates_face_and_diagonal_steel():
     }
     trim = {"vertical_each_jamb_mm2": 9818, "horizontal_each_edge_mm2": 5969}
     item = detail.schedule(b, trim, 10800)
+    revised = detail.schedule(b, dict(trim, horizontal_each_edge_mm2=7226), 10800)
+    assert (revised["face_layers"], revised["bars_per_layer"], revised["bar_mm"]) == (2, 5, 32)
+    assert revised["face_provided_mm2"] >= 7226
+    assert revised["diagonal_d_mm"] < item["diagonal_d_mm"]
+    assert revised["diagonal_clear_mm"] >= 32 and revised["diagonal_use"] <= 1
     assert item["jamb_provided_mm2"] >= 9818
     assert 5969 <= item["face_provided_mm2"] <= 10800
     assert item["diagonal_use"] <= 1
