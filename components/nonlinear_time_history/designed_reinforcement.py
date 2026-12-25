@@ -21,6 +21,7 @@ import numpy as np
 
 from components.inputs.output_contract import atomic_json
 from components.nbc105.reinforcement_design import nbc_failure
+from components.nonlinear_time_history import wall_steel_plates
 
 ENV_DESIGN = "OPENSEES_REINFORCEMENT_DESIGN"
 ENV_CONFINE_ALL_ENDS = "OPENSEES_CONFINE_ALL_WALL_ENDS"     # "1" confines every pier end, also where the design needs no end zone
@@ -240,7 +241,9 @@ class DesignedModel:
         from components.nonlinear_time_history.wall_boundary_mapping import node_derived_pier_layout
 
         rows, out = {r["pier"]: r for r in self.design["walls"]}, {}
-        for pier in node_derived_pier_layout(payload, model_sha256)["piers"]:
+        piers = node_derived_pier_layout(payload, model_sha256)["piers"]
+        self.plates = wall_steel_plates.thicknesses(self.design["walls"], {p["id"]: p["source_shell_indices"] for p in piers})
+        for pier in piers:
             row = rows.pop(pier["id"])
             fck, level = row["fck_MPa"], row["horizontal_ratio"]
             web = self._panel("WEB", self._concrete(fck), level, row["web_ratio"], self._limits(fck))
@@ -289,13 +292,14 @@ def install(ops, payload, folder, model_sha256, torsion=None):
     summary = dict(status=STATUS, design_sha256=sha256_file(path), frame_elements=len(frames), frame_sections=len(model.sections),
                    wall_shells=len(walls), wall_panels=len(model.panels), beams_with_cracked_torsion=len(torsion or {}),
                    pier_ends_confined_beyond_the_design=model.added_ends, steel_fy_MPa=model.fy,
-                   steel_E_MPa=model.card["frame_section"]["E0_mpa"], bar_material_tag=model._bar())
+                   steel_E_MPa=model.card["frame_section"]["E0_mpa"], bar_material_tag=model._bar(), wall_shells_with_steel_plate=len(model.plates))
     atomic_json(Path(folder) / REPORT, dict(summary, curve_shapes="PEER 2015/12 Appendix B.3", confinement="Mander et al. (1988) with the designed hoops",
                                             steel_law=model.bar_law(),
                                             layouts=model.rows, frame_section={str(k): v for k, v in frames.items()},
-                                            wall_panels_by_shell={str(k): v for k, v in walls.items()}))
+                                            wall_panels_by_shell={str(k): v for k, v in walls.items()},
+                                            wall_plate_m_by_shell={str(k): v for k, v in model.plates.items()}))
     print("[DESIGNED REINFORCEMENT]", json.dumps(summary), flush=True)
-    return dict(frames=frames, walls=walls, save_edges=lambda edges: save_wall_edges(folder, edges))
+    return dict(frames=frames, walls=walls, plates=model.plates, save_edges=lambda edges: save_wall_edges(folder, edges))
 
 
 def coupling_beam_demand(design, payload, demand):

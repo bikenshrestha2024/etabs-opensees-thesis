@@ -21,6 +21,7 @@ from pathlib import Path
 import numpy as np
 
 from components.inputs.output_contract import atomic_json
+from components.nonlinear_time_history import wall_steel_plates
 from components.nonlinear_time_history.buckling_braces import extension
 from components.shared.response_recorders import FRAME_SOLVER_TAG_BASE
 
@@ -43,6 +44,7 @@ PART_SAMPLES = 100      # accepted steps between two saves of the member peaks
 CORNER_M = 10.0         # a point far outside the section, so OpenSees picks the corner bar
 CORNERS = ((1, 1, "Top"), (1, -1, "Bottom"), (-1, 1, "Top2"), (-1, -1, "Bottom2"))
 SLAB = ("n11_kN_m", "n22_kN_m", "n12_kN_m", "m11_kNm_m", "m22_kNm_m", "m12_kNm_m", "q13_kN_m", "q23_kN_m")
+PLATE_STRAIN = ("eps_11", "eps_22", "gamma_12", "kappa_11", "kappa_22", "kappa_12", "gamma_13", "gamma_23")
 
 
 def _quietly(action, *args):
@@ -137,7 +139,7 @@ def _response(ops, tag, *names):
     return []
 
 
-def native_plan(ops, frames, walls, bar_material=None, steel_report=None, slabs=(), *, gaps=None, braces=None):
+def native_plan(ops, frames, walls, bar_material=None, steel_report=None, slabs=(), *, gaps=None, braces=None, plates=()):
     """List the native envelope recorders that this assembled model can serve.
 
     ``frames`` maps a category to solver tags. Each row holds a file name, tags, the response request and
@@ -147,6 +149,7 @@ def native_plan(ops, frames, walls, bar_material=None, steel_report=None, slabs=
     ``slabs`` are the floor shells. They get the peaks of their forces and moments per metre.
     ``braces`` are the fibre braces that can buckle, {tag: row of Buckling_Braces.json}. They get the force at midspan and the stress and
     strain of the tube corners and of the rib tips there, where a buckled brace bends most.
+    ``plates`` are the steel plates in the walls. They get the peaks of force per metre and of strain at their four points.
     [REF docs/source/components/nonlinear_time_history/full_recorders.py.md]
     """
     plan = []
@@ -204,6 +207,8 @@ def native_plan(ops, frames, walls, bar_material=None, steel_report=None, slabs=
                             ("section", section, "fiber", y * CORNER_M, z * CORNER_M, int(material), "stressStrain"),
                             [f"{part.lower()}_stress_kN_m2", f"{part.lower()}_strain"])
     add("Slab_Peak_Force_Per_Metre", slabs, ("stresses",), [f"{q}_{p}" for p in range(1, 5) for q in SLAB])
+    add("Wall_Plate_Peak_Force_Per_Metre", plates, ("stresses",), [f"{q}_{p}" for p in range(1, 5) for q in SLAB])
+    add("Wall_Plate_Peak_Strain", plates, ("strains",), [f"{q}_{p}" for p in range(1, 5) for q in PLATE_STRAIN])
     add("Wall_Peak_Shear_Deformation", walls, ("ShearDef",), ["shear_deformation"])
     add("Wall_Peak_Curvature", walls, ("Curvature",), ["curvature_1_per_m"])
     panels = defaultdict(list)
@@ -291,6 +296,7 @@ class FullRecorders:
         # ``wall_tags`` is a list of solver tags, or a mapping of the export's shell index to its tag.
         self.shells = {str(k): int(v) for k, v in wall_tags.items()} if isinstance(wall_tags, dict) else {}
         self.walls = sorted(set(self.shells.values() if self.shells else wall_tags) & present)
+        self.plates = sorted(wall_steel_plates.placed(ops).values())
         self.hinges = {str(k): int(v) for k, v in (hinges or {}).items()}
         self.supports = [int(n) for n in supports]
         self.fibre_braces = {int(b["tag"]): b for b in braces}
@@ -302,7 +308,8 @@ class FullRecorders:
         self.braces = self.frames.get("BRACE", [])
         self.slabs = [t for t in sorted(present - set(self.walls)) if ops.eleType(t).startswith("Shell")]
         self.unavailable = []
-        self.native = native_plan(ops, self.frames, self.walls, bar_material, steel_report, self.slabs, gaps=self.unavailable, braces=self.fibre_braces)
+        self.native = native_plan(ops, self.frames, self.walls, bar_material, steel_report, self.slabs, gaps=self.unavailable, braces=self.fibre_braces,
+                                  plates=self.plates)
         self.peaks = peaks or PeakRecorders(ops, folder)
         for row in self.native:
             self.peaks.add(row["file"], row["tags"], row["request"], yield_strain if "_Peak_Bar_" in row["file"] else None)
@@ -335,7 +342,7 @@ class FullRecorders:
         ops, kind = self.ops, {}
         for category, name in (("COLUMN", "columns"), ("BRACE", "braces")):
             kind.update(dict.fromkeys(self.frames.get(category, ()), name))
-        kind.update(dict.fromkeys(self.walls, "walls"))
+        kind.update(dict.fromkeys((*self.walls, *self.plates), "walls"))
         kind.update(dict.fromkeys(self.devices, "dampers"))
         level = np.array(self.base)
         xyz, self.storey_of, self.place_of = {}, {}, {}      # storey of the members, and of every element

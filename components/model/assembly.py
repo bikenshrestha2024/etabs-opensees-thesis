@@ -2191,7 +2191,13 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
             if elastic_edge_plan is not None and e["category"] == "SHEAR WALL":
                 elastic_wall_sections[tag] = used_sections[section_key]
         element_map.setdefault('AREA:'+e['object'],[]).append(tag)
-    if designed: designed['save_edges'](wall_edges)
+    if designed:
+        designed['save_edges'](wall_edges)
+        from components.nonlinear_time_history import wall_steel_plates
+        plates={k:v for k,v in designed.get('plates',{}).items() if k in wall_edges}
+        for shell_index,plate_tag in wall_steel_plates.place(ops,{k:data['shells'][k]['nodes'] for k in plates},plates).items():
+            element_labels[plate_tag]=dict(source_object=str(data['shells'][shell_index]['object']),category='WALL_STEEL_PLATE',
+                nodes=data['shells'][shell_index]['nodes'],thickness_m=plates[shell_index])
     hinge_labels={}
     if beam_hinge_plan:
         overlap = sorted(oid for oid in beam_hinge_plan if element_map.get('AREA:'+oid))

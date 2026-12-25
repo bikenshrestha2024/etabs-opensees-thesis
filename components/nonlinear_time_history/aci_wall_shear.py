@@ -16,6 +16,8 @@ from pathlib import Path
 import re
 from typing import NamedTuple
 
+from components.nonlinear_time_history import wall_steel_plates
+
 PSI = 4.4482216152605 / 25.4 ** 2       # MPa in one psi: 1 lbf = 4.4482216152605 N and 1 in = 25.4 mm, both exact
 CYLINDER = .8                           # f'c / fck, NBC 105:2025 Annex A §5.2(2)
 EXPECTED_CONCRETE = 1.3                 # f'ce / f'c, Table A.9.1
@@ -74,30 +76,39 @@ def _row(scope, storey, member, stress, found):
     return dict(scope=scope, storey=int(storey), member=member, stress_MPa=stress, limit_MPa=found.allowed, use=stress / found.allowed, decides=found.governs)
 
 
-def rows(planes, piers, shears, ratios, fy):
+def rows(planes, piers, shears, ratios, fy, plates=None):
     """All walls of one direction together, then every pier: stress on the net area over the allowed mean of the records.
 
     Forces are in kN, lengths in mm and areas in m2. Walls peak at different times, so the storey force of the history counts and not the sum
     of the wall peaks. It holds the small share of the cross walls. The least horizontal bars of the direction count for the storey.
+    ``plates`` gives the thickness in mm of the steel plate of a pier. The plate alone must carry the factored shear, or the concrete
+    wall alone. The two strengths are never added.
     [REF ACI 318-25 §A.11.3.2.1.2, p. 630; docs/source/components/nonlinear_time_history/aci_wall_shear.py.md]
     """
-    together, found = {}, []
+    together, found, plates = {}, [], plates or {}
+    carried = {p["pier"]: wall_steel_plates.strength_stress(plates[p["pier"]], p["thickness_mm"]) / DEMAND_FACTOR for p in piers if plates.get(p["pier"])}
+    area = {p["pier"]: p["length_mm"] * p["thickness_mm"] / 1e6 for p in piers}
+
+    def better(wall, plate):
+        return wall._replace(allowed=plate, governs="plate") if plate > wall.allowed else wall
+
     for row in planes:
         level = row["plane"].rsplit("_", 1)[0] + "_"
-        place = together.setdefault((row["plane"][0], row["storey"]), dict(area=0., ratios=[], fck=(row["limit"] / .62) ** 2))
+        place = together.setdefault((row["plane"][0], row["storey"]), dict(area=0., ratios=[], plate=0., fck=(row["limit"] / .62) ** 2))
         place["area"] += row["area"]
+        place["plate"] += sum(v * area[pier] for pier, v in carried.items() if pier.startswith(level))
         place["ratios"] += [v for pier, v in ratios.items() if pier.startswith(level)]
     for (axis, storey), place in together.items():
         if place["ratios"] and (axis, storey) in shears:
-            found.append(_row("STOREY", storey, f"All {axis} walls", shears[axis, storey] / place["area"] / 1e3, limit(place["fck"], fy, min(place["ratios"]))))
+            found.append(_row("STOREY", storey, f"All {axis} walls", shears[axis, storey] / place["area"] / 1e3, better(limit(place["fck"], fy, min(place["ratios"])), place["plate"] / place["area"])))
     for row in piers:
         if row["pier"] in ratios and row["shear_kN"] is not None and row["limit"]:
             found.append(_row("PIER", row["storey"], row["pier"], row["shear_kN"] / (row["length_mm"] * row["thickness_mm"]) * 1e3,
-                              limit((row["limit"] / .62) ** 2, fy, ratios[row["pier"]], single=True)))
+                              better(limit((row["limit"] / .62) ** 2, fy, ratios[row["pier"]], single=True), carried.get(row["pier"], 0.))))
     return found
 
 
-def run_rows(folder, piers, planes, fy, storey_base_z_m):
+def run_rows(folder, piers, planes, fy, storey_base_z_m, plates=None):
     """The rows of one run from its pier and wall checks and its saved storey forces. [REF docs/source/components/nonlinear_time_history/aci_wall_shear.py.md]"""
     path, history = Path(folder) / STOREY_FORCES, {}
     if path.is_file():
@@ -106,16 +117,16 @@ def run_rows(folder, piers, planes, fy, storey_base_z_m):
                 if None not in line.values() and None not in line:                # a line that is still being written is left out
                     for name, value in line.items():
                         history.setdefault(name, []).append(float(value or 0.))
-    return _of_checks(piers, planes, storey_shears(history), {p["pier"]: p["horizontal_ratio"] for p in piers}, fy, storey_base_z_m)
+    return _of_checks(piers, planes, storey_shears(history), {p["pier"]: p["horizontal_ratio"] for p in piers}, fy, storey_base_z_m, plates)
 
 
-def _of_checks(piers, planes, shears, ratios, fy, storey_base_z_m):
+def _of_checks(piers, planes, shears, ratios, fy, storey_base_z_m, plates=None):
     """Rows from the pier and wall checks as numbers or as the text of their saved tables."""
     storey = lambda row: max((k for k, base in enumerate(storey_base_z_m, 1) if base <= float(row["z_min_m"]) + 1e-3), default=1)
     size = lambda row, name: float(row[name]) if row[name] not in (None, "") else None
     return rows([dict(plane=p["plane"], storey=storey(p), area=size(p, "net_area_m2"), limit=size(p, "stress_limit_MPa")) for p in planes],
                 [dict(pier=p["pier"], storey=storey(p), limit=size(p, "stress_limit_MPa"), **{k: size(p, k) for k in ("shear_kN", "length_mm", "thickness_mm")}) for p in piers],
-                shears, ratios, fy)
+                shears, ratios, fy, plates)
 
 
 def older_rows(design_file, run):
@@ -127,7 +138,8 @@ def older_rows(design_file, run):
         return []
     design = json.loads(Path(design_file).read_text(encoding="utf-8"))
     ratios = {w["pier"]: w["horizontal_ratio"] or 0. for w in design.get("walls") or ()}
-    return _of_checks(run["pier_checks"], run["plane_checks"], storey_shears(run["forces"]), ratios, design["steel_fy_MPa"], run["index"]["storey_base_z_m"])
+    return _of_checks(run["pier_checks"], run["plane_checks"], storey_shears(run["forces"]), ratios, design["steel_fy_MPa"], run["index"]["storey_base_z_m"],
+                      {w["pier"]: w["plate_mm"] for w in design.get("walls") or () if w.get("plate_mm")})
 
 
 def highest(found):

@@ -72,9 +72,10 @@ class MemberHistories:
             if group["category"] == "COUPLING BEAM":
                 group["length_m"] = [length for *_, length in beams]
         if piers is not None:
-            self.groups.append(dict(category="PIER", channels=list(PIER), first=at,
+            channels = [*PIER, *(["V_PLATE_kN"] if piers.plates else [])]      # the part of V_kN in the steel plate
+            self.groups.append(dict(category="PIER", channels=channels, first=at,
                                     members=[f"{c['pier']}@{c['z_m']:g}" for c in piers.cuts]))
-            at += len(PIER) * len(piers.cuts)
+            at += len(channels) * len(piers.cuts)
         self.width, self.samples, self.next = at, 0, -np.inf
         self.stream = (self.folder / DATA).open("wb")
         atomic_json(self.folder / INDEX, dict(
