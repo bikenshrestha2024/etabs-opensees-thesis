@@ -698,7 +698,7 @@ def open_run_all(parent, case, *, linear=False, single=False):
         every.set(True)
         detail.set("M0–M6 · both states · no histories. Verify site inputs and press Start to run.")
 
-    def report(core=False, compare=False, reports=False, history=False, tool=None, transfer=False, openings=False):
+    def report(core=False, compare=False, reports=False, history=False, tool=None, transfer=False, openings=False, scripts=False):
         folder = layouts()
         if not folder:
             return
@@ -710,6 +710,8 @@ def open_run_all(parent, case, *, linear=False, single=False):
             if not baseline:
                 return
         options = ["--reports"] if reports else []
+        if scripts:
+            options.append("--scripts")
         if openings:
             path = filedialog.askdirectory(parent=win, title="Select the matching 2 m M0–M6 study with recorder reports")
             if not path:
@@ -908,6 +910,21 @@ def open_run_all(parent, case, *, linear=False, single=False):
     cages_button = ttk.Button(beam_tools, text="Size480 bars & anchorage",
                               command=lambda: frame_check(cages480_command, cages_button))
     cages_button.pack(side="left", padx=4)
+    if retained:
+        def native_code():
+            from components.model.linear_domain import verified_script
+            try:
+                script = verified_script(_same_case(case))
+                if script:
+                    open_folder(script.parent)
+                elif messagebox.askyesno("Standalone OpenSeesPy", "Write seven Python and Tcl models and verify Python replay? "
+                                         "This takes a few minutes and starts no analyses.", parent=win):
+                    report(tool="components.model.linear_domain", scripts=True)
+            except (OSError, KeyError, ValueError, RuntimeError) as error:
+                messagebox.showerror("Standalone OpenSeesPy", str(error), parent=win)
+        ttk.Button(actions, text="Python / Tcl models", command=native_code).pack(side="left", before=review, padx=4)
+        ttk.Button(exports, text="Write .py / .tcl", command=lambda: report(
+            tool="components.model.linear_domain", scripts=True)).pack(side="left", padx=4)
     mesh_tools = ttk.Frame(tools)
     mesh_tools.pack(anchor="w", padx=10)
     ttk.Button(mesh_tools, text="Section forces", command=lambda: saved("SectionRanges")).pack(side="left", padx=4)

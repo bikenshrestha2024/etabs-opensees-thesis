@@ -202,3 +202,71 @@ def test_numbers_of_numpy_are_written_as_plain_numbers():
     script = ds.Script(ops)
     script.add("node", (np.int64(4), np.float64(0.1), *np.array([1.5, 2.5])))
     assert script.lines == ["ops.node(4, 0.1, 1.5, 2.5)"]
+
+
+def test_portable_model_rebuilds_without_project(tmp_path):
+    """Exercise the generated code with just OpenSeesPy and the standard library."""
+    import runpy
+    from components.model.linear_domain import write_native
+    recorder = ds.Script(ops).start()
+    try:
+        ops.wipe()
+        ops.model("basic", "-ndm", 3, "-ndf", 6)
+        for n in range(1, 50):
+            ops.node(n, 0., 0., float(n))
+        ops.fix(1, 1, 1, 1, 1, 1, 1)
+        ops.geomTransf("PDelta", 1, 1., 0., 0.)
+        ops.element("elasticBeamColumn", 100, 1, 2, .1, 1e6, 4e5, .01, .02, .03, 1)
+        ops.mass(2, 1., 1., 1., 0., 0., 0.)
+        models = {}
+        for key, factor in (("gravity", 1.), ("uls", .3), ("sls", .3)):
+            lines = recorder.lines.copy()
+            lines += ["ops.timeSeries('Linear', 700001)", "ops.pattern('Plain', 700001, 700001)",
+                      f"ops.load(2, 0.0, 0.0, {-factor}, 0.0, 0.0, 0.0)"]
+            models[key] = lines
+    finally:
+        recorder.stop()
+    device = ["ops.uniaxialMaterial('ViscousDamper', 20, 1000., 25., 0.4, 0.)",
+              "ops.element('twoNodeLink', 20, 2, 3, '-mat', 20, '-dir', 1)"]
+    path = tmp_path / "M2.py"
+    write_native(path, models, device, {"layout": "M2", "patterns": {700001: "Live"}})
+    tcl = path.with_suffix(".tcl").read_text(encoding="utf-8")
+    assert "pattern Plain 700001 700001 {" in tcl
+    assert "        load 2 0.0 0.0 -1.0 0.0 0.0 0.0" in tcl
+    assert "if {!$linearOnly}" in tcl and "element twoNodeLink 20 2 3" in tcl
+    build = runpy.run_path(str(path))["build"]
+    build()
+    assert ops.getEleTags() == [20, 100]
+    assert ops.getNodeLoadData(700001)[2] == -1.
+    assert ops.nodeMass(2, 1) == 1.
+    assert len(ops.getNodeTags()) == 49
+    build("sls", linear=True)
+    assert ops.getEleTags() == [100]
+    assert ops.getNodeLoadData(700001)[2] == -.3
+    with pytest.raises(ValueError):
+        build("wrong")
+    ops.wipe()
+
+def test_portable_index_requires_both_intact_scripts(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from components.model.linear_domain import verified_script
+    from components.sections import retained_fvd
+    from components.shared.file_hashing import sha256_file
+
+    monkeypatch.setattr(retained_fvd, "selection", lambda case: True)
+    case = SimpleNamespace(root=tmp_path / "M2", model_sha256="model", config_sha256="config")
+    folder = tmp_path / "OpenSees_Python" / "latest"
+    folder.mkdir(parents=True)
+    py, tcl = folder / "M2.py", folder / "M2.tcl"
+    py.write_text("model")
+    tcl.write_text("domain")
+    index = folder / "Domains.csv"
+    data = "layout,model,config,script_sha256,tcl_sha256\n"
+    data += "".join(f"M{i},model,config,{sha256_file(py)},{sha256_file(tcl)}\n" for i in range(7))
+    index.write_text(data)
+    assert verified_script(case) == py
+    tcl.write_text("modified")
+    assert verified_script(case) is None
+    tcl.write_text("domain")
+    case.model_sha256 = "new"
+    assert verified_script(case) is None

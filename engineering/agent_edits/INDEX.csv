@@ -933,6 +933,7 @@ Date,Editor,Model,Title,Path
 2026-12-25,Codex,GPT-6,"Retain Size480, isolate IS shear flags, check 3D reinforcement routing, splices and foundation development",engineering/agent_edits/2026-12-25/size480-cages.json
 2026-12-25,Codex,GPT-6,"Align the Size480 linear GUI with the shared SHS350x20 models, separate parallel bars and check both methods",engineering/agent_edits/2026-12-25/size480-clearance.json
 2026-12-25,Codex,GPT-6,"Retain Size480 and review wall ends, reinforcement, column 985 and independent frame stability",engineering/agent_edits/2026-12-25/size480-detail.json
+2026-12-25,Codex,GPT-6,Write direct standalone OpenSees models for the seven retained R90 layouts,engineering/agent_edits/2026-12-25/standalone-r90-models.json
 2026-12-25,Claude Code,claude-opus-5-6,"Explain and document how the stiffness of members and storeys is calculated, in Excel, in Word and in the review folder",engineering/agent_edits/2026-12-25/stiffness-basis.json
 2026-12-25,Claude Code,claude-opus-5-6,Give walls and beams enough bars for every case and find one brace size that passes in all layouts,engineering/agent_edits/2026-12-25/wall-bars-brace-tube.json
 2026-12-25,Claude Code,claude-opus-5-6,Run the short trials of all eight earthquake pairs on M0 to M6 and judge the wall shear by deformation,engineering/agent_edits/2026-12-25/wall-shear-strain.json

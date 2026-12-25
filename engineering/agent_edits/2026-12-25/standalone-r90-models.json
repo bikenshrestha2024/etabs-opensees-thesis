@@ -1,0 +1,24 @@
+{
+ "task": "Write direct standalone OpenSees models for the seven retained R90 layouts.",
+ "editor": "Codex",
+ "model": "GPT-6",
+ "utc": "2026-12-25T12:13:28Z",
+ "branch": "main",
+ "base_sha": "958b39a5",
+ "edited_paths": [
+  "components/model/linear_domain.py",
+  "components/ui/opensees_studio_run_all.py",
+  "docs/source/components/model/linear_domain.py.md",
+  "docs/source/components/ui/opensees_studio_run_all.py.md",
+  "docs/source/tests/test_direct_script.py.md",
+  "engineering/agent_edits/2026-12-25/standalone-r90-models.json",
+  "engineering/agent_edits/INDEX.csv",
+  "engineering/agent_edits/INDEX.md",
+  "tests/test_direct_script.py"
+ ],
+ "finding": "The linear mesh readback already assembled three domains but could not export native commands. Replaced steel hosts must stay out of the model before adding reviewed links.",
+ "change": "Record isolated assemblies, emit separate native Python and Tcl files for M0 through M6, verify Python replay and attach export and folder actions to the shared checks form.",
+ "result": "OpenSees 3.8.0. Seven 10-step UmfPack full gravity solves with 32 supports balanced within 1.7e-9 kN. Verified native Tcl with all ordered connections, six-component loads and physical support tags in 27 builds. Local private outputs under OpenSees_Python/20261225_175442_716941.",
+ "test_result": "164 tests and 36 subtests passed, 1 directory link test skipped. Verified M6 single and M2 shared GUI folder actions in Downloads. Both script sets generated, ZIP verified.",
+ "engineering_status": "Elastic structure with PDelta and optional retained FVD links. No new seismic response runs, design acceptance, nonlinear RC simulation or ETABS equivalence claim."
+}
