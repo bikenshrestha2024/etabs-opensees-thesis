@@ -70,6 +70,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 > This list reflects the current checked-in Python files. Do not delete, rename or relocate an active module until its importers, GUI callbacks, saved-case readers and native regression evidence have been verified together. Source-specific guides are under `docs/source/components/model/` where available.
 
 - [run_all_checks.py](run_all_checks.py) — Gravity, combinations, drift and P-Delta, modal, MRSM, LTHA and NLTHA in one queue.
+- [r90_workflow.py](r90_workflow.py) — Links the reviewed linear results to the history runs of the ribbed-brace study.
 - [headless_stage_runs.py](headless_stage_runs.py) — Modal, MRSM and LTHA without opening a form.
 - [common_sections.py](common_sections.py) — The one list of current common sections, and the check that a case uses them.
 - [damper_hosts.py](damper_hosts.py) — Leaves the braces that dampers replace out of elastic models.

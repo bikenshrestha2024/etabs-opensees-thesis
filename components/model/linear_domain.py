@@ -213,7 +213,209 @@ window.onresize=draw;update();
     (out / f"{name}.html").write_text(page.replace("LAYOUT", escape(name)).replace("PAYLOAD", payload), encoding="utf-8")
 
 
-def inspect_layout(folder, out):
+def _native_body(lines, patterns):
+    """Keep long numeric tables readable without compiling 40,000 individual load statements."""
+    from itertools import groupby
+    for op, group in groupby(lines, key=lambda line: line.partition("(")[0]):
+        calls = list(group)
+        if op in {"ops.node", "ops.mass", "ops.load"} and len(calls) > 30:
+            yield "    for row in json.loads('''["
+            for i, call in enumerate(calls):
+                yield "        [" + call[len(op)+1:-1] + ("]," if i+1 < len(calls) else "]")
+            yield "    ]'''):"
+            yield f"        {op}(*row)"
+        else:
+            for call in calls:
+                if op == "ops.pattern":
+                    tag = int(call.split(",")[1])
+                    yield f"    # {patterns[tag]!r} (nodal forces and moments)"
+                yield "    " + call
+
+
+def _write_tcl(path, blocks, builds, devices, info):
+    """Tcl Plain patterns own their load blocks. Accept only the flat tokens used by these elastic domains.
+    [REF docs/source/components/model/linear_domain.py.md]
+    """
+    import re
+    safe = re.compile(r"ops\.([A-Za-z0-9]+)\(([A-Za-z0-9_., '+-]*)\)")
+    def command(line):
+        match = safe.fullmatch(line)
+        _require(match, "Unexpected Tcl model argument")
+        return match[1] + " " + match[2].replace("'", "").replace(",", "")
+
+    with path.open("x", encoding="utf-8", newline="\n") as stream:
+        def emit(line):
+            print(line, file=stream)
+
+        emit(f"# {info['layout']} | kN, m, s | elastic structure | model SHA-256 {info.get('model_sha256', '')}")
+        emit("# Before source, set modelCase to gravity, uls or sls and linearOnly to 1 to omit FVDs.")
+        emit("# Builds a new domain, clearing any current model. No analysis.")
+        emit("if {![info exists modelCase]} {set modelCase gravity}")
+        emit("if {![info exists linearOnly]} {set linearOnly 0}")
+        for lines, name in blocks.items():
+            emit("proc " + name + " {} {")
+            pattern = False
+            for line in lines:
+                if pattern and not line.startswith("ops.load("):
+                    emit("    }")
+                    pattern = False
+                if line.startswith("ops.pattern("):
+                    tag = int(line.split(",")[1])
+                    emit("    # " + info["patterns"][tag])
+                    emit("    " + command(line) + " {")
+                    pattern = True
+                else:
+                    emit(("        " if pattern else "    ") + command(line))
+            if pattern:
+                emit("    }")
+            emit("}")
+        emit("switch -- $modelCase {")
+        for key, (structure, loads) in builds.items():
+            emit(f"    {key} {{{structure}; {loads}}}")
+        emit('    default {error "Choose gravity, uls or sls"}')
+        emit("}")
+        if devices:
+            emit("if {!$linearOnly} {")
+            for line in devices:
+                emit("    " + command(line))
+            emit("}")
+        emit('puts "Built ' + info["layout"] + ' $modelCase [llength [getNodeTags]] nodes [llength [getEleTags]] elements"')
+
+
+def write_native(path, models, devices, info):
+    """One portable Python file per layout. Only exact duplicate blocks are shared.
+    [REF docs/source/components/model/linear_domain.py.md]
+    """
+    from pprint import pformat
+    blocks, builds = {}, {}
+    for key, commands in models.items():
+        index = next(i for i, line in enumerate(commands) if line.startswith("ops.timeSeries("))
+        builds[key] = tuple(blocks.setdefault(tuple(part), f"_{name}_{key}")
+                            for name, part in (("structure", commands[:index]), ("loads", commands[index:])))
+    _write_tcl(path.with_suffix(".tcl"), blocks, builds, devices, info)
+    with path.open("x", encoding="utf-8", newline="\n") as stream:
+        def emit(line=""):
+            print(line, file=stream)
+
+        emit('"""Direct OpenSeesPy model in kN, m, s. Building wipes the current domain.')
+        emit('Elastic frame and shell structure with PDelta. No analysis or ground motion.')
+        emit('Default installs reviewed FVD links where present. Use --linear for the host-free linear domain.')
+        emit('Gravity applies full D + L. ULS and SLS select stiffness and seismic preload only.')
+        emit('"""')
+        emit("import json\nimport openseespy.opensees as ops\n")
+        emit("MODEL = " + pformat(info, width=108))
+        for lines, name in blocks.items():
+            emit(f"\n\ndef {name}():")
+            for line in _native_body(lines, info["patterns"]):
+                emit(line)
+        if devices:
+            emit("\n\ndef _dampers():")
+            for line in _native_body(devices, {}):
+                emit(line)
+        emit('\n\ndef build(case="gravity", *, linear=False):')
+        emit('    """Build in the active Python process and return the tag map. Loads are not solved."""')
+        emit('    choices = {')
+        for key, (structure, loads) in builds.items():
+            emit(f"        {key!r}: ({structure}, {loads}),")
+        emit('    }')
+        emit('    if case not in choices:')
+        emit('        raise ValueError("Choose gravity, uls or sls")')
+        emit('    structure, loads = choices[case]')
+        emit('    structure()')
+        emit('    loads()')
+        if devices:
+            emit('    if not linear:')
+            emit('        _dampers()')
+        emit('    return MODEL')
+        emit("""
+if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--case", choices=("gravity", "uls", "sls"), default="gravity")
+    parser.add_argument("--linear", action="store_true", help="omit FVD links for linear checks")
+    args = parser.parse_args()
+    build(args.case, linear=args.linear)
+    print(MODEL["layout"], args.case, len(ops.getNodeTags()), "nodes,", len(ops.getEleTags()), "elements")
+    for tag, name in MODEL["patterns"].items():
+        print(tag, name, -sum(ops.getNodeLoadData(tag)[2::6]), "kN down")
+""")
+
+
+def _portable_model(ops, case, settings, hosts, snapshots, models, out):
+    """Bind reviewed work points, then replay all three native builds before publication.
+    [REF docs/source/components/model/linear_domain.py.md]
+    """
+    import runpy
+    from components.model.direct_script import Script
+    from components.model.lintel_beam_hinge import lintel_objects
+    from components.nonlinear_time_history.damped_outrigger import install_devices, select_devices
+    from components.sections.retained_fvd import selection
+    from components.ui.studio_device_workflow import _receipt
+
+    selected = selection(case)
+    _require(selected and case.can_launch_analyses, "Select the retained R90 study with matching load audit")
+    devices = select_devices(case, json.loads(_receipt(case).read_bytes())) if hosts else []
+    _require(len(devices) == len(hosts) == int(selected["legs"]) and
+             {str(row["source_frame"]) for row in devices} == set(hosts), "FVD assignment differs")
+    nodes, elements = snapshots
+    braces = {e["element"]: (e["node_1"], e["node_2"]) for e in elements if e["family"] == "BRACE"}
+    _require(len(braces) == int(selected["braces"]), "Steel assignment differs")
+    pins = {d["tag"]: (d["node_i"], d["node_j"]) for d in devices}
+    _require(len(pins) == len(devices) and len({frozenset(p) for p in (*pins.values(), *braces.values())})
+             == len(pins) + len(braces), "Duplicate or overlapping brace and FVD pins")
+    headers = {str(k): [] for k in settings["core_trial"]["beam_shell_objects"]}
+    register = lintel_objects()
+    _require(set(headers) == set(register), "Coupling beam source objects differ")
+    for e in elements:
+        source = str(e["source"])
+        if e["family"] == "SHEAR WALL" and source in headers:
+            headers[source].append(e["element"])
+    _require(all(headers.values()), "Missing coupling beam shells")
+    info = dict(layout=case.root.name, model_sha256=case.model_sha256, config_sha256=case.config_sha256,
+                load_audit_sha256=selected["loads"], opensees=ops.version(),
+                supports=sorted(PROJECT_PRIMARY_32), brace_pins=braces, dampers=devices,
+                coupling_shells={k: dict(story=register[k]["story"], bay=register[k]["bay"], elements=v)
+                                 for k, v in headers.items()},
+                patterns=dict(enumerate(case.payload["unfactored_patterns"], 700001)))
+    _require(list(case.payload["gravity"]) == list(info["patterns"].values()), "Load pattern order differs")
+    links = Script(ops).start()
+    try:
+        # Host members have already been omitted during linear assembly.
+        install_devices(ops, case.payload, devices, "RETAIN")
+    finally:
+        links.stop()
+    _require(not links.problems, str(links.problems))
+    path = out / (case.root.name + ".py")
+    with TemporaryDirectory(dir=out) as scratch:
+        candidate = Path(scratch) / path.name
+        write_native(candidate, models, links.lines, info)
+        build = runpy.run_path(str(candidate))["build"]
+        for key, original in models.items():
+            replay = Script(ops).start()
+            try:
+                build(key, linear=True)
+            finally:
+                replay.stop()
+            _require(not replay.problems and replay.lines == original, f"{key} changed during replay")
+            _require(len(ops.getNodeTags()) == len(nodes) and len(ops.getEleTags()) == len(elements),
+                     "Standalone domain count mismatch")
+            for tag, name in info["patterns"].items():
+                source = case.payload["unfactored_patterns" if key == "gravity" else "gravity"][name]
+                tags, data = ops.getNodeLoadTags(tag), ops.getNodeLoadData(tag)
+                _require(len(tags) == len(source) and len(data) == 6 * len(tags)
+                         and all(list(data[i*6:i*6+6]) == source[str(n)] for i, n in enumerate(tags)),
+                         f"{key} nodal loads differ for {name}")
+            if pins:
+                build(key)
+                _require(len(ops.getEleTags()) == len(elements) + len(pins) and
+                         all(tuple(ops.eleNodes(tag)) == ends and ops.eleType(tag) == "TwoNodeLink"
+                             for tag, ends in pins.items()), "Installed FVD links differ")
+        candidate.with_suffix(".tcl").rename(path.with_suffix(".tcl"))
+        candidate.rename(path)
+    print(f"Verified {path.name}: {len(braces)} steel, {len(devices)} FVD, {len(headers)} coupling beams", flush=True)
+
+
+def inspect_layout(folder, out, *, scripts=False):
     """Rebuild three unloaded domains. No response or acceptance is inferred.
 
     [REF docs/source/components/model/linear_domain.py.md]
@@ -239,6 +441,8 @@ def inspect_layout(folder, out):
     variables = dict(OPENSEES_SUPPORT_CASE="PHYSICAL_32", OPENSEES_SEISMIC_MASS_POLICY="SOURCE_DISTRIBUTED",
                      OPENSEES_GRAVITY_GUI_MODE="", OPENSEES_GRAVITY_PROFILE="")
     before = {k: os.environ.get(k) for k in variables}
+    from components.model.direct_script import Script
+    models = {}
     snapshots = None
     try:
         with TemporaryDirectory(prefix="mesh-") as tmp:
@@ -247,11 +451,23 @@ def inspect_layout(folder, out):
             os.environ.update(variables)
             for profile, state in profiles:
                 os.environ["OPENSEES_GRAVITY_PROFILE"] = profile
-                built = build_complete_model(local, mode="elastic", preload=False, limit_state=state, damper_hosts=hosts)
+                recorder = Script(ops).start() if scripts else None
+                try:
+                    built = build_complete_model(local, mode="elastic", preload=False, limit_state=state, damper_hosts=hosts)
+                finally:
+                    if recorder:
+                        recorder.stop()
+                if recorder:
+                    _require(not recorder.problems and not built["fvd_parameters"] and
+                             built["geometric_transformation"] == "PDelta", "Unexpected native command or device")
+                    key = state.lower() if profile == "SEISMIC_SOURCE" else "gravity"
+                    models[key] = recorder.lines
                 require_runtime_support_case("PHYSICAL_32", built)
                 current = read_domain(ops, case.payload, plan or {}, hosts, PROJECT_PRIMARY_32)
                 _require(snapshots is None or snapshots == current, f"Mesh differs for {profile} {state}")
                 snapshots = current
+            if scripts:
+                _portable_model(ops, case, settings, hosts, snapshots, models, out)
     finally:
         ops.wipe()
         for key, value in before.items():
@@ -270,37 +486,77 @@ def inspect_layout(folder, out):
                 model=case.model_sha256, config=case.config_sha256)
 
 
+def verified_script(case):
+    """Locate an intact export for this exact configuration without executing it.
+    [REF docs/source/components/model/linear_domain.py.md]
+    """
+    from components.shared.file_hashing import sha256_file
+    from components.sections.retained_fvd import selection
+
+    if not selection(case):
+        return None
+    for index in sorted((case.root.parent / "OpenSees_Python").glob("*/Domains.csv"), reverse=True):
+        with index.open(encoding="utf-8-sig", newline="") as stream:
+            rows = list(csv.DictReader(stream))
+        if len(rows) != 7:
+            continue
+        for row in rows:
+            if (row["layout"], row["model"], row["config"]) == (case.root.name, case.model_sha256, case.config_sha256):
+                script = index.parent / (case.root.name + ".py")
+                tcl = script.with_suffix(".tcl")
+                if (script.is_file() and sha256_file(script) == row["script_sha256"]
+                        and tcl.is_file() and sha256_file(tcl) == row.get("tcl_sha256")):
+                    return script
+    return None
+
+
 def main(argv=None):
     """[REF docs/source/components/model/linear_domain.py.md]"""
     from components.model.outrigger_layout import PRESETS
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("layouts", type=Path)
     parser.add_argument("--open", action="store_true")
+    parser.add_argument("--scripts", action="store_true", help="Write standalone R90 Python and Tcl files and verify the Python replay")
     args = parser.parse_args(argv)
     root = args.layouts.resolve()
-    out = root / "OpenSees_mesh" / datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+    out = root / ("OpenSees_Python" if args.scripts else "OpenSees_mesh") / datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     out.mkdir(parents=True)
-    results = [inspect_layout(root / name, out) for name in PRESETS]
-    _write(out / "Domains.csv", results)
+    results = [inspect_layout(root / name, out, scripts=args.scripts) for name in PRESETS]
     page = out / "Mesh.html"
     cols = list(results[0])[:-2]
+    if args.scripts:
+        from components.shared.file_hashing import sha256_file
+        for result in results:
+            result["script_sha256"] = sha256_file(out / (result["layout"] + ".py"))
+            result["tcl_sha256"] = sha256_file(out / (result["layout"] + ".tcl"))
     rows = []
     for r in results:
         name = r["layout"]
         cells = "".join(f"<td>{escape(str(r[k]))}</td>" for k in cols)
         links = "".join(f'<td><a href="{name}_{k}.csv">{k}</a></td>' for k in ("Nodes", "Elements"))
+        if args.scripts:
+            links += f' <a href="{name}.py" download>Python</a> <a href="{name}.tcl" download>Tcl</a>'
         rows.append(f'<tr>{cells}{links}<td><a href="{name}.html">Inspect {name}</a></td></tr>')
     heading = "".join(f"<th>{k.replace('_', ' ')}</th>" for k in cols)
+    instructions = """<h2>Standalone OpenSeesPy and Tcl</h2>
+<p>In OpenSees Tcl, run <code>source M6.tcl</code>. Set <code>modelCase</code> and <code>linearOnly</code> first to change the defaults. Both scripts wipe the current domain.</p>
+<p>Each Python file includes its own nodes, mesh, opening headers, supports and five load patterns.
+Use <code>python M6.py</code> to build M6 with dampers or
+<code>python M6.py --case uls --linear</code> for the ULS linear domain.
+The element totals below exclude FVD links. The omitted host count gives the number of FVDs added by default.
+These commands build the domain only. Import the file and call <code>build()</code> before your solver commands.</p>""" if args.scripts else ""
     page.write_text(f"""<!doctype html><html lang="en"><meta charset="utf-8"><title>OpenSees mesh</title>
 <style>body{{font:16px/1.6 system-ui;color:#19354b;max-width:1100px;margin:4% auto}}
 table{{border-collapse:collapse;width:100%}}td,th{{padding:.55em;text-align:right}}
 th{{background:#19354b;color:white}}tr:nth-child(even){{background:#eaf3f3}}a{{color:#076859}}</style>
 <h1>OpenSees mesh by layout</h1><p>Gravity, ULS and SLS builds matched the converted data and reviewed wall-edge plan.
 Every structural node has a path to a physical support through elements. Diaphragm masters are counted separately from supports.</p>
+{instructions}
 <table><thead><tr>{heading}<th colspan="2">Solver tags</th><th>3D view</th></tr></thead><tbody>{''.join(rows)}</tbody></table>
 <p><a href="Domains.csv">Model and configuration hashes</a>. The node coordinates are in metres.
 Element nodes appear in OpenSees order. These are unloaded builds. Check stiffness, forces, stability and design separately.</p></html>""",
                     encoding="utf-8")
+    _write(out / "Domains.csv", results)
     print(page, flush=True)
     if args.open:
         import webbrowser

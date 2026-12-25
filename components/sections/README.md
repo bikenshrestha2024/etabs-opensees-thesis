@@ -1,6 +1,6 @@
 # Section/material/element mapping and device definitions
 
-**Active owner:** `components/sections/` · **Current Python modules:** 61 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/sections/` · **Current Python modules:** 62 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -25,6 +25,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [column_confinement_option.py](column_confinement_option.py)
 - [concrete_grade.py](concrete_grade.py)
 - [retained_fvd.py](retained_fvd.py)
+- [r90_pinching.py](r90_pinching.py) — Fit of the pinching choice D80_FIT to two published cyclic tests.
 - [steel_brace_models.py](steel_brace_models.py)
 - [damper_sizing.py](damper_sizing.py)
 - [fvd_building_sizing.py](fvd_building_sizing.py) — Size of the dampers on the present buildings, with Excel and Word.
