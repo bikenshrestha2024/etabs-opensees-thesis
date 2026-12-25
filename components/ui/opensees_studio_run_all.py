@@ -244,6 +244,11 @@ def beam480_command(folder):
     return [sys.executable, "-u", "-X", "utf8", "-m", "components.nbc105.size480_beams", str(folder), "--open"]
 
 
+def detail480_command(folder):
+    """[REF docs/source/components/nbc105/size480_detail.py.md]"""
+    return [sys.executable, "-u", "-X", "utf8", "-m", "components.nbc105.size480_detail", str(folder), "--open"]
+
+
 def schedule_command(folder, output, *, grade_review=False):
     """The sizing schedule of all layouts in a folder. [REF docs/source/components/ui/opensees_studio_run_all.py.md]"""
     return [sys.executable, "-m", "components.nbc105.sizing_schedule", str(folder),
@@ -747,7 +752,10 @@ def open_run_all(parent, case, *, linear=False, single=False):
     ttk.Label(beam_tools, text="Saved cages").pack(side="left", padx=4)
     proposal = ttk.Button(beam_tools, text="Size480 beam redesign", command=lambda: frame_check(beam480_command, proposal))
     proposal.pack(side="left", padx=4)
-    ttk.Label(beam_tools, text="Proposed bars · ESM / MRSM + 25% · joints · anchorage · P–Delta").pack(side="left")
+    detail_button = ttk.Button(beam_tools, text="Size480 detail & stability",
+                               command=lambda: frame_check(detail480_command, detail_button))
+    detail_button.pack(side="left", padx=4)
+    ttk.Label(beam_tools, text="Walls · anchorage · M2 · 25% P–Delta").pack(side="left")
     mesh_tools = ttk.Frame(tools)
     mesh_tools.pack(anchor="w", padx=10)
     ttk.Button(mesh_tools, text="Section forces", command=lambda: saved("SectionRanges")).pack(side="left", padx=4)

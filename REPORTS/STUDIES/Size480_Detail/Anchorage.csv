@@ -1,0 +1,1501 @@
+﻿beam,end,support,detail,through_each_face,develop_each_face,required_mm,available_mm,tail_mm,horizontal_ok,review,longest_mm,vertical_reserve_mm
+251,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+251,J,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+252,I,column,hook,0,6,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+252,J,column,through,4,2,900,1100.0,0,True,"Develop surplus bars, check cutoff",900,843.0
+253,I,column,hook,0,6,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+253,J,column,through,5,1,900,1100.0,0,True,"Develop surplus bars, check cutoff",900,843.0
+254,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+254,J,column,through,7,0,900,1100.0,0,True,Continuous,900,843.0
+255,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+255,J,column,through,7,0,900,1100.0,0,True,Continuous,900,843.0
+256,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+256,J,column,through,7,0,900,1100.0,0,True,Continuous,900,843.0
+257,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+257,J,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+258,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+258,J,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+259,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+259,J,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+260,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+260,J,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+261,I,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+261,J,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+262,I,column,through,4,0,900,1100.0,0,True,Continuous,900,843.0
+262,J,column,through,4,0,900,1100.0,0,True,Continuous,900,843.0
+263,I,column,through,5,0,900,1100.0,0,True,Continuous,900,843.0
+263,J,column,through,5,0,900,1100.0,0,True,Continuous,900,843.0
+264,I,column,through,7,0,900,1100.0,0,True,Continuous,900,843.0
+264,J,column,through,7,0,900,1100.0,0,True,Continuous,900,843.0
+265,I,column,through,7,0,900,1100.0,0,True,Continuous,900,843.0
+265,J,column,through,7,0,900,1100.0,0,True,Continuous,900,843.0
+266,I,column,through,7,0,900,1100.0,0,True,Continuous,900,843.0
+266,J,column,through,7,0,900,1100.0,0,True,Continuous,900,843.0
+267,I,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+267,J,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+268,I,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+268,J,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+269,I,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+269,J,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+270,I,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+270,J,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+271,I,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+271,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+272,I,column,through,4,2,900,1100.0,0,True,"Develop surplus bars, check cutoff",900,843.0
+272,J,column,hook,0,6,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+273,I,column,through,5,1,900,1100.0,0,True,"Develop surplus bars, check cutoff",900,843.0
+273,J,column,hook,0,6,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+274,I,column,through,7,0,900,1100.0,0,True,Continuous,900,843.0
+274,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+275,I,column,through,7,0,900,1100.0,0,True,Continuous,900,843.0
+275,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+276,I,column,through,7,0,900,1100.0,0,True,Continuous,900,843.0
+276,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+277,I,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+277,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+278,I,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+278,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+279,I,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+279,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+280,I,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+280,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+281,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+281,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+282,I,column,hook,0,8,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+282,J,wall,hook,0,8,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+283,I,column,hook,0,8,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+283,J,wall,hook,0,8,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+284,I,column,hook,0,10,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+284,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+285,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+285,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+286,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+286,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+287,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+287,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+288,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+288,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+289,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+289,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+290,I,wall,hook,0,8,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+290,J,column,hook,0,8,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+291,I,wall,hook,0,8,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+291,J,column,hook,0,8,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+292,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+292,J,column,hook,0,10,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+293,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+293,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+294,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+294,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+295,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+295,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+296,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+296,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+297,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+297,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+298,I,column,hook,0,7,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+298,J,wall,hook,0,7,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+299,I,column,hook,0,8,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+299,J,wall,hook,0,8,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+300,I,column,hook,0,10,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+300,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+301,I,column,hook,0,10,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+301,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+302,I,column,hook,0,10,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+302,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+303,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+303,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+304,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+304,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+305,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+305,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+306,I,wall,hook,0,7,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+306,J,column,hook,0,7,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+307,I,wall,hook,0,8,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+307,J,column,hook,0,8,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+308,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+308,J,column,hook,0,10,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+309,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+309,J,column,hook,0,10,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+310,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+310,J,column,hook,0,10,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+311,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+311,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+312,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+312,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+313,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+313,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+314,I,column,hook,0,8,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+314,J,wall,hook,0,8,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+315,I,column,hook,0,8,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+315,J,wall,hook,0,8,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+316,I,column,hook,0,10,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+316,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+317,I,column,hook,0,10,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+317,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+318,I,column,hook,0,10,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+318,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+319,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+319,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+320,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+320,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+321,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+321,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+322,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+322,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+323,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+323,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+324,I,wall,hook,0,8,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+324,J,column,hook,0,8,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+325,I,wall,hook,0,8,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+325,J,column,hook,0,8,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+326,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+326,J,column,hook,0,10,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+327,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+327,J,column,hook,0,10,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+328,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+328,J,column,hook,0,10,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+329,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+329,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+330,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+330,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+331,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+331,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+332,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+332,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+333,I,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+333,J,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+334,I,column,through,4,0,900,1100.0,0,True,Continuous,900,843.0
+334,J,column,through,4,0,900,1100.0,0,True,Continuous,900,843.0
+335,I,column,through,5,0,900,1100.0,0,True,Continuous,900,843.0
+335,J,column,through,5,0,900,1100.0,0,True,Continuous,900,843.0
+336,I,column,through,7,0,900,1100.0,0,True,Continuous,900,843.0
+336,J,column,through,7,0,900,1100.0,0,True,Continuous,900,843.0
+337,I,column,through,7,0,900,1100.0,0,True,Continuous,900,843.0
+337,J,column,through,7,0,900,1100.0,0,True,Continuous,900,843.0
+338,I,column,through,7,0,900,1100.0,0,True,Continuous,900,843.0
+338,J,column,through,7,0,900,1100.0,0,True,Continuous,900,843.0
+339,I,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+339,J,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+340,I,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+340,J,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+341,I,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+341,J,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+342,I,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+342,J,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+343,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+343,J,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+344,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+344,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+345,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+345,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+346,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+346,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+347,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+347,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+348,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+348,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+349,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+349,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+350,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+350,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+351,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+351,J,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+352,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+352,J,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+353,I,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+353,J,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+354,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+354,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+355,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+355,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+356,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+356,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+357,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+357,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+358,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+358,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+359,I,column,through,4,1,900,1250.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+359,J,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+360,I,column,through,4,1,900,1250.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+360,J,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+361,I,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+361,J,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+362,I,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+362,J,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+363,I,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+363,J,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+364,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+364,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+365,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+365,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+366,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+366,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+367,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+367,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+368,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+368,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+369,I,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+369,J,column,through,4,1,900,1250.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+370,I,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+370,J,column,through,4,1,900,1250.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+371,I,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+371,J,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+372,I,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+372,J,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+373,I,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+373,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+374,I,column,through,7,0,900,1100.0,0,True,Continuous,900,893.0
+374,J,wall,hook,0,7,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+375,I,column,through,8,0,900,1100.0,0,True,Continuous,900,893.0
+375,J,wall,hook,0,8,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+376,I,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+376,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+377,I,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+377,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+378,I,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+378,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+379,I,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+379,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+380,I,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+380,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+381,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+381,J,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+382,I,wall,hook,0,7,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+382,J,column,through,7,0,900,1100.0,0,True,Continuous,900,893.0
+383,I,wall,hook,0,8,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+383,J,column,through,8,0,900,1100.0,0,True,Continuous,900,893.0
+384,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+384,J,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+385,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+385,J,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+386,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+386,J,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+387,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+387,J,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+388,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+388,J,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+389,I,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+389,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+390,I,column,through,7,0,900,1100.0,0,True,Continuous,900,893.0
+390,J,wall,hook,0,7,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+391,I,column,through,8,0,900,1100.0,0,True,Continuous,900,893.0
+391,J,wall,hook,0,8,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+392,I,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+392,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+393,I,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+393,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+394,I,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+394,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+395,I,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+395,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+396,I,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+396,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+397,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+397,J,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+398,I,wall,hook,0,7,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+398,J,column,through,7,0,900,1100.0,0,True,Continuous,900,893.0
+399,I,wall,hook,0,8,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+399,J,column,through,8,0,900,1100.0,0,True,Continuous,900,893.0
+400,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+400,J,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+401,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+401,J,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+402,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+402,J,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+403,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+403,J,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+404,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+404,J,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+405,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+405,J,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+406,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+406,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+407,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+407,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+408,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+408,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+409,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+409,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+410,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+410,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+411,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+411,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+412,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+412,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+413,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+413,J,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+414,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+414,J,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+415,I,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+415,J,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+416,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+416,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+417,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+417,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+418,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+418,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+419,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+419,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+420,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+420,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+421,I,column,through,4,1,900,1250.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+421,J,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+422,I,column,through,4,1,900,1250.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+422,J,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+423,I,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+423,J,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+424,I,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+424,J,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+425,I,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+425,J,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+426,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+426,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+427,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+427,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+428,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+428,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+429,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+429,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+430,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+430,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+431,I,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+431,J,column,through,4,1,900,1250.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+432,I,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+432,J,column,through,4,1,900,1250.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+433,I,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+433,J,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+434,I,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+434,J,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+435,I,column,hook,0,6,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+435,J,column,through,4,2,900,1100.0,0,True,"Develop surplus bars, check cutoff",900,843.0
+436,I,column,through,4,0,900,1100.0,0,True,Continuous,900,843.0
+436,J,column,through,4,0,900,1100.0,0,True,Continuous,900,843.0
+437,I,column,through,4,2,900,1100.0,0,True,"Develop surplus bars, check cutoff",900,843.0
+437,J,column,hook,0,6,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+438,I,column,hook,0,7,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+438,J,wall,hook,0,7,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+439,I,wall,hook,0,7,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+439,J,column,hook,0,7,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+440,I,column,hook,0,7,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+440,J,wall,hook,0,7,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+441,I,wall,hook,0,7,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+441,J,column,hook,0,7,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+442,I,column,hook,0,7,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+442,J,wall,hook,0,7,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+443,I,wall,hook,0,7,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+443,J,column,hook,0,7,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+444,I,column,through,4,0,900,1100.0,0,True,Continuous,900,843.0
+444,J,column,through,4,0,900,1100.0,0,True,Continuous,900,843.0
+445,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+445,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+446,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+446,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+447,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+447,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+448,I,column,through,7,0,900,1100.0,0,True,Continuous,900,893.0
+448,J,wall,hook,0,7,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+449,I,wall,hook,0,7,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+449,J,column,through,7,0,900,1100.0,0,True,Continuous,900,893.0
+450,I,column,through,7,0,900,1100.0,0,True,Continuous,900,893.0
+450,J,wall,hook,0,7,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+451,I,wall,hook,0,7,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+451,J,column,through,7,0,900,1100.0,0,True,Continuous,900,893.0
+452,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+452,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+453,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+453,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+454,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+454,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+455,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+455,J,column,through,4,1,900,1100.0,0,True,"Develop surplus bars, check cutoff",900,843.0
+456,I,column,through,4,0,900,1100.0,0,True,Continuous,900,843.0
+456,J,column,through,4,0,900,1100.0,0,True,Continuous,900,843.0
+457,I,column,through,4,1,900,1100.0,0,True,"Develop surplus bars, check cutoff",900,843.0
+457,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+458,I,column,hook,0,7,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+458,J,wall,hook,0,7,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+459,I,wall,hook,0,7,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+459,J,column,hook,0,7,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+460,I,column,hook,0,6,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+460,J,wall,hook,0,6,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+461,I,wall,hook,0,6,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+461,J,column,hook,0,6,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+462,I,column,hook,0,7,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+462,J,wall,hook,0,7,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+463,I,wall,hook,0,7,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+463,J,column,hook,0,7,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+464,I,column,through,4,0,900,1100.0,0,True,Continuous,900,843.0
+464,J,column,through,4,0,900,1100.0,0,True,Continuous,900,843.0
+465,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+465,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+466,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+466,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+467,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+467,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+468,I,column,through,7,0,900,1100.0,0,True,Continuous,900,893.0
+468,J,wall,hook,0,7,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+469,I,wall,hook,0,7,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+469,J,column,through,7,0,900,1100.0,0,True,Continuous,900,893.0
+470,I,column,through,7,0,900,1100.0,0,True,Continuous,900,893.0
+470,J,wall,hook,0,7,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+471,I,wall,hook,0,7,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+471,J,column,through,7,0,900,1100.0,0,True,Continuous,900,893.0
+472,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+472,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+473,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+473,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+474,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+474,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+475,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+475,J,column,through,4,1,900,1100.0,0,True,"Develop surplus bars, check cutoff",900,843.0
+476,I,column,through,4,0,900,1100.0,0,True,Continuous,900,843.0
+476,J,column,through,4,0,900,1100.0,0,True,Continuous,900,843.0
+477,I,column,through,4,1,900,1100.0,0,True,"Develop surplus bars, check cutoff",900,843.0
+477,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+478,I,column,hook,0,6,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+478,J,wall,hook,0,6,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+479,I,wall,hook,0,6,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+479,J,column,hook,0,6,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+480,I,column,hook,0,6,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+480,J,wall,hook,0,6,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+481,I,wall,hook,0,6,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+481,J,column,hook,0,6,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+482,I,column,hook,0,6,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+482,J,wall,hook,0,6,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+483,I,wall,hook,0,6,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+483,J,column,hook,0,6,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+484,I,column,through,4,0,900,1100.0,0,True,Continuous,900,843.0
+484,J,column,through,4,0,900,1100.0,0,True,Continuous,900,843.0
+485,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+485,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+486,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+486,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+487,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+487,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+488,I,column,through,4,2,900,1100.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+488,J,wall,hook,0,6,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+489,I,wall,hook,0,6,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+489,J,column,through,4,2,900,1100.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+490,I,column,through,4,2,900,1100.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+490,J,wall,hook,0,6,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+491,I,wall,hook,0,6,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+491,J,column,through,4,2,900,1100.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+492,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+492,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+493,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+493,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+494,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+494,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+495,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+495,J,column,through,4,1,900,1100.0,0,True,"Develop surplus bars, check cutoff",900,843.0
+496,I,column,through,4,0,900,1100.0,0,True,Continuous,900,843.0
+496,J,column,through,4,0,900,1100.0,0,True,Continuous,900,843.0
+497,I,column,through,4,1,900,1100.0,0,True,"Develop surplus bars, check cutoff",900,843.0
+497,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+498,I,column,hook,0,6,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+498,J,wall,hook,0,6,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+499,I,wall,hook,0,6,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+499,J,column,hook,0,6,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+500,I,column,hook,0,6,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+500,J,wall,hook,0,6,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+501,I,wall,hook,0,6,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+501,J,column,hook,0,6,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+502,I,column,hook,0,6,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+502,J,wall,hook,0,6,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+503,I,wall,hook,0,6,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+503,J,column,hook,0,6,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+504,I,column,through,4,0,900,1100.0,0,True,Continuous,900,843.0
+504,J,column,through,4,0,900,1100.0,0,True,Continuous,900,843.0
+505,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+505,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+506,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+506,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+507,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+507,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+508,I,column,through,4,2,900,1100.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+508,J,wall,hook,0,6,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+509,I,wall,hook,0,6,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+509,J,column,through,4,2,900,1100.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+510,I,column,through,4,2,900,1100.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+510,J,wall,hook,0,6,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+511,I,wall,hook,0,6,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+511,J,column,through,4,2,900,1100.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+512,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+512,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+513,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+513,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+514,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+514,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+515,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+515,J,column,through,4,0,900,1100.0,0,True,Continuous,900,843.0
+516,I,column,through,4,0,900,1100.0,0,True,Continuous,900,843.0
+516,J,column,through,4,0,900,1100.0,0,True,Continuous,900,843.0
+517,I,column,through,4,0,900,1100.0,0,True,Continuous,900,843.0
+517,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+518,I,column,hook,0,5,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+518,J,wall,hook,0,5,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+519,I,wall,hook,0,5,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+519,J,column,hook,0,5,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+520,I,column,hook,0,5,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+520,J,wall,hook,0,5,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+521,I,wall,hook,0,5,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+521,J,column,hook,0,5,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+522,I,column,hook,0,5,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+522,J,wall,hook,0,5,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+523,I,wall,hook,0,5,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+523,J,column,hook,0,5,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+524,I,column,through,4,0,900,1100.0,0,True,Continuous,900,843.0
+524,J,column,through,4,0,900,1100.0,0,True,Continuous,900,843.0
+525,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+525,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+526,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+526,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+527,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+527,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+528,I,column,through,4,1,900,1100.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+528,J,wall,hook,0,5,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+529,I,wall,hook,0,5,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+529,J,column,through,4,1,900,1100.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+530,I,column,through,4,1,900,1100.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+530,J,wall,hook,0,5,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+531,I,wall,hook,0,5,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+531,J,column,through,4,1,900,1100.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+532,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+532,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+533,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+533,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+534,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+534,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+535,I,column,through,8,0,900,1100.0,0,True,Continuous,900,893.0
+535,J,wall,hook,0,8,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+536,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+536,J,column,hook,0,10,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+537,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+537,J,column,hook,0,10,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+538,I,wall,hook,0,8,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+538,J,column,through,8,0,900,1100.0,0,True,Continuous,900,893.0
+539,I,wall,hook,0,8,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+539,J,column,through,8,0,900,1100.0,0,True,Continuous,900,893.0
+540,I,column,hook,0,10,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+540,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+541,I,column,hook,0,10,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+541,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+542,I,column,through,8,0,900,1100.0,0,True,Continuous,900,893.0
+542,J,wall,hook,0,8,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+543,I,column,through,8,0,900,1100.0,0,True,Continuous,900,893.0
+543,J,wall,hook,0,8,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+544,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+544,J,column,hook,0,10,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+545,I,wall,hook,0,8,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+545,J,column,hook,0,8,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+546,I,wall,hook,0,8,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+546,J,column,through,8,0,900,1100.0,0,True,Continuous,900,893.0
+547,I,wall,hook,0,8,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+547,J,column,through,8,0,900,1100.0,0,True,Continuous,900,893.0
+548,I,column,hook,0,8,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+548,J,wall,hook,0,8,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+549,I,column,hook,0,10,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+549,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+550,I,column,through,8,0,900,1100.0,0,True,Continuous,900,893.0
+550,J,wall,hook,0,8,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+551,I,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+551,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+552,I,column,through,4,2,900,1100.0,0,True,"Develop surplus bars, check cutoff",900,843.0
+552,J,column,hook,0,6,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+553,I,column,through,5,1,900,1100.0,0,True,"Develop surplus bars, check cutoff",900,843.0
+553,J,column,hook,0,6,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+554,I,column,through,7,0,900,1100.0,0,True,Continuous,900,843.0
+554,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+555,I,column,through,7,0,900,1100.0,0,True,Continuous,900,843.0
+555,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+556,I,column,through,7,0,900,1100.0,0,True,Continuous,900,843.0
+556,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+557,I,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+557,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+558,I,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+558,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+559,I,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+559,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+560,I,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+560,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+561,I,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+561,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+562,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+562,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+563,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+563,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+564,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+564,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+565,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+565,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+566,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+566,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+567,I,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+567,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+568,I,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+568,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+569,I,column,through,4,2,900,1100.0,0,True,"Develop surplus bars, check cutoff",900,843.0
+569,J,column,hook,0,6,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+570,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+570,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+571,I,column,through,4,1,900,1100.0,0,True,"Develop surplus bars, check cutoff",900,843.0
+571,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+572,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+572,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+573,I,column,through,4,1,900,1100.0,0,True,"Develop surplus bars, check cutoff",900,843.0
+573,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+574,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+574,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+575,I,column,through,4,1,900,1100.0,0,True,"Develop surplus bars, check cutoff",900,843.0
+575,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+576,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+576,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+577,I,column,through,4,0,900,1100.0,0,True,Continuous,900,843.0
+577,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+578,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+578,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+579,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+579,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+580,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+580,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+581,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+581,J,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+582,I,column,hook,0,6,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+582,J,column,through,4,2,900,1100.0,0,True,"Develop surplus bars, check cutoff",900,843.0
+583,I,column,hook,0,6,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+583,J,column,through,5,1,900,1100.0,0,True,"Develop surplus bars, check cutoff",900,843.0
+584,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+584,J,column,through,7,0,900,1100.0,0,True,Continuous,900,843.0
+585,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+585,J,column,through,7,0,900,1100.0,0,True,Continuous,900,843.0
+586,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+586,J,column,through,7,0,900,1100.0,0,True,Continuous,900,843.0
+587,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+587,J,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+588,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+588,J,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+589,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+589,J,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+590,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+590,J,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+591,I,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+591,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+592,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+592,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+593,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+593,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+594,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+594,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+595,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+595,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+596,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+596,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+597,I,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+597,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+598,I,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+598,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+599,I,column,hook,0,6,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+599,J,column,through,4,2,900,1100.0,0,True,"Develop surplus bars, check cutoff",900,843.0
+600,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+600,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+601,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+601,J,column,through,4,1,900,1100.0,0,True,"Develop surplus bars, check cutoff",900,843.0
+602,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+602,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+603,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+603,J,column,through,4,1,900,1100.0,0,True,"Develop surplus bars, check cutoff",900,843.0
+604,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+604,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+605,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+605,J,column,through,4,1,900,1100.0,0,True,"Develop surplus bars, check cutoff",900,843.0
+606,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+606,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+607,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+607,J,column,through,4,0,900,1100.0,0,True,Continuous,900,843.0
+608,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+608,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+609,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+609,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+610,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+610,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+611,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,143.0
+611,J,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+612,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,143.0
+612,J,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+613,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,143.0
+613,J,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+614,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,143.0
+614,J,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+615,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,143.0
+615,J,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+616,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,143.0
+616,J,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+617,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+617,J,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+618,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+618,J,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+619,I,column,hook,0,6,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+619,J,column,through,6,0,900,1100.0,0,True,Continuous,900,843.0
+620,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+620,J,column,through,4,0,900,1100.0,0,True,Continuous,900,843.0
+621,I,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+621,J,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+622,I,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+622,J,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+623,I,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+623,J,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+624,I,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+624,J,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+625,I,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+625,J,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+626,I,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+626,J,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+627,I,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+627,J,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+628,I,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+628,J,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+629,I,column,through,6,0,900,1100.0,0,True,Continuous,900,843.0
+629,J,column,through,6,0,900,1100.0,0,True,Continuous,900,843.0
+630,I,column,through,4,0,900,1100.0,0,True,Continuous,900,843.0
+630,J,column,through,4,0,900,1100.0,0,True,Continuous,900,843.0
+631,I,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+631,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,143.0
+632,I,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+632,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,143.0
+633,I,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+633,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,143.0
+634,I,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+634,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,143.0
+635,I,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+635,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,143.0
+636,I,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+636,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,143.0
+637,I,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+637,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+638,I,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+638,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+639,I,column,through,6,0,900,1100.0,0,True,Continuous,900,843.0
+639,J,column,hook,0,6,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+640,I,column,through,4,0,900,1100.0,0,True,Continuous,900,843.0
+640,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+641,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+641,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+642,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+642,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+643,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+643,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+644,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+644,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+645,I,column,hook,0,5,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+645,J,wall,hook,0,5,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+646,I,column,hook,0,4,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+646,J,wall,hook,0,4,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+647,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+647,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+648,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+648,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+649,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+649,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+650,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+650,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+651,I,wall,hook,0,5,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+651,J,column,hook,0,5,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+652,I,wall,hook,0,4,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+652,J,column,hook,0,4,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+653,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+653,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+654,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+654,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+655,I,column,hook,0,10,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+655,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+656,I,column,hook,0,10,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+656,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+657,I,column,hook,0,5,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+657,J,wall,hook,0,5,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+658,I,column,hook,0,4,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+658,J,wall,hook,0,4,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+659,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+659,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+660,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+660,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+661,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+661,J,column,hook,0,10,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+662,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+662,J,column,hook,0,10,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+663,I,wall,hook,0,5,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+663,J,column,hook,0,5,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+664,I,wall,hook,0,4,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+664,J,column,hook,0,4,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+665,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+665,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+666,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+666,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+667,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+667,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+668,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+668,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+669,I,column,hook,0,10,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+669,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+670,I,column,hook,0,10,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+670,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+671,I,column,hook,0,8,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+671,J,wall,hook,0,8,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+672,I,column,hook,0,7,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+672,J,wall,hook,0,7,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+673,I,column,hook,0,5,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+673,J,wall,hook,0,5,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+674,I,column,hook,0,4,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+674,J,wall,hook,0,4,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+675,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+675,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+676,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+676,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+677,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+677,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+678,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+678,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+679,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+679,J,column,hook,0,10,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+680,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+680,J,column,hook,0,10,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+681,I,wall,hook,0,8,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+681,J,column,hook,0,8,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+682,I,wall,hook,0,7,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+682,J,column,hook,0,7,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+683,I,wall,hook,0,5,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+683,J,column,hook,0,5,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+684,I,wall,hook,0,4,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+684,J,column,hook,0,4,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+685,I,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+685,J,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+686,I,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+686,J,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+687,I,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+687,J,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+688,I,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+688,J,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+689,I,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+689,J,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+690,I,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+690,J,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+691,I,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+691,J,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+692,I,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+692,J,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+693,I,column,through,6,0,900,1100.0,0,True,Continuous,900,843.0
+693,J,column,through,6,0,900,1100.0,0,True,Continuous,900,843.0
+694,I,column,through,4,0,900,1100.0,0,True,Continuous,900,843.0
+694,J,column,through,4,0,900,1100.0,0,True,Continuous,900,843.0
+695,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+695,J,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+696,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+696,J,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+697,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+697,J,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+698,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+698,J,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+699,I,column,hook,0,6,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+699,J,column,through,6,0,900,1250.0,0,True,Continuous,900,893.0
+700,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+700,J,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+701,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+701,J,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+702,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+702,J,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+703,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+703,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+704,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+704,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+705,I,column,through,5,1,900,1250.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+705,J,column,through,6,0,900,1250.0,0,True,Continuous,900,893.0
+706,I,column,through,5,1,900,1250.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+706,J,column,through,6,0,900,1250.0,0,True,Continuous,900,893.0
+707,I,column,through,5,1,900,1250.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+707,J,column,through,6,0,900,1250.0,0,True,Continuous,900,893.0
+708,I,column,through,5,1,900,1250.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+708,J,column,through,6,0,900,1250.0,0,True,Continuous,900,893.0
+709,I,column,through,6,0,900,1250.0,0,True,Continuous,900,893.0
+709,J,column,through,6,0,900,1250.0,0,True,Continuous,900,893.0
+710,I,column,through,5,1,900,1250.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+710,J,column,through,6,0,900,1250.0,0,True,Continuous,900,893.0
+711,I,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+711,J,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+712,I,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+712,J,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+713,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+713,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+714,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+714,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+715,I,column,through,6,0,900,1250.0,0,True,Continuous,900,893.0
+715,J,column,through,5,1,900,1250.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+716,I,column,through,6,0,900,1250.0,0,True,Continuous,900,893.0
+716,J,column,through,5,1,900,1250.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+717,I,column,through,6,0,900,1250.0,0,True,Continuous,900,893.0
+717,J,column,through,5,1,900,1250.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+718,I,column,through,6,0,900,1250.0,0,True,Continuous,900,893.0
+718,J,column,through,5,1,900,1250.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+719,I,column,through,6,0,900,1250.0,0,True,Continuous,900,893.0
+719,J,column,through,6,0,900,1250.0,0,True,Continuous,900,893.0
+720,I,column,through,6,0,900,1250.0,0,True,Continuous,900,893.0
+720,J,column,through,5,1,900,1250.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+721,I,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+721,J,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+722,I,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+722,J,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+723,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+723,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+724,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+724,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+725,I,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+725,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+726,I,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+726,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+727,I,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+727,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+728,I,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+728,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+729,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+729,J,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+730,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+730,J,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+731,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+731,J,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+732,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+732,J,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+733,I,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+733,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+734,I,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+734,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+735,I,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+735,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+736,I,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+736,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+737,I,column,through,4,1,900,1100.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+737,J,wall,hook,0,5,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+738,I,column,through,4,0,900,1100.0,0,True,Continuous,900,893.0
+738,J,wall,hook,0,4,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+739,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+739,J,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+740,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+740,J,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+741,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+741,J,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+742,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+742,J,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+743,I,wall,hook,0,5,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+743,J,column,through,4,1,900,1100.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+744,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+744,J,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+745,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+745,J,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+746,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+746,J,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+747,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+747,J,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+748,I,column,hook,0,6,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+748,J,column,through,6,0,900,1250.0,0,True,Continuous,900,893.0
+749,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+749,J,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+750,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+750,J,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+751,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+751,J,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+752,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+752,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+753,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+753,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+754,I,column,through,5,1,900,1250.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+754,J,column,through,6,0,900,1250.0,0,True,Continuous,900,893.0
+755,I,column,through,5,1,900,1250.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+755,J,column,through,6,0,900,1250.0,0,True,Continuous,900,893.0
+756,I,column,through,5,1,900,1250.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+756,J,column,through,6,0,900,1250.0,0,True,Continuous,900,893.0
+757,I,column,through,5,1,900,1250.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+757,J,column,through,6,0,900,1250.0,0,True,Continuous,900,893.0
+758,I,column,through,6,0,900,1250.0,0,True,Continuous,900,893.0
+758,J,column,through,6,0,900,1250.0,0,True,Continuous,900,893.0
+759,I,column,through,5,1,900,1250.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+759,J,column,through,6,0,900,1250.0,0,True,Continuous,900,893.0
+760,I,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+760,J,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+761,I,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+761,J,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+762,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+762,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+763,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+763,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+764,I,column,through,6,0,900,1250.0,0,True,Continuous,900,893.0
+764,J,column,through,5,1,900,1250.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+765,I,column,through,6,0,900,1250.0,0,True,Continuous,900,893.0
+765,J,column,through,5,1,900,1250.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+766,I,column,through,6,0,900,1250.0,0,True,Continuous,900,893.0
+766,J,column,through,5,1,900,1250.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+767,I,column,through,6,0,900,1250.0,0,True,Continuous,900,893.0
+767,J,column,through,5,1,900,1250.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+768,I,column,through,6,0,900,1250.0,0,True,Continuous,900,893.0
+768,J,column,through,6,0,900,1250.0,0,True,Continuous,900,893.0
+769,I,column,through,6,0,900,1250.0,0,True,Continuous,900,893.0
+769,J,column,through,5,1,900,1250.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+770,I,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+770,J,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+771,I,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+771,J,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+772,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+772,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+773,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+773,J,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+774,I,column,through,4,0,900,1100.0,0,True,Continuous,900,893.0
+774,J,wall,hook,0,4,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+775,I,column,through,4,1,900,1100.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+775,J,wall,hook,0,5,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+776,I,wall,hook,0,5,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+776,J,column,through,4,1,900,1100.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+777,I,wall,hook,0,4,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+777,J,column,through,4,0,900,1100.0,0,True,Continuous,900,893.0
+778,I,wall,hook,0,4,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+778,J,column,through,4,0,900,1100.0,0,True,Continuous,900,893.0
+779,I,column,through,7,0,900,1100.0,0,True,Continuous,900,793.0
+779,J,wall,hook,0,7,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+780,I,wall,hook,0,8,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+780,J,column,hook,0,8,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+781,I,wall,hook,0,7,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+781,J,column,hook,0,7,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+782,I,wall,hook,0,7,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+782,J,column,through,7,0,900,1100.0,0,True,Continuous,900,793.0
+783,I,wall,hook,0,7,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+783,J,column,through,7,0,900,1100.0,0,True,Continuous,900,793.0
+784,I,column,through,7,0,900,1100.0,0,True,Continuous,900,793.0
+784,J,wall,hook,0,7,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+785,I,column,hook,0,8,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+785,J,wall,hook,0,8,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+786,I,column,hook,0,7,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+786,J,wall,hook,0,7,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+787,I,column,through,5,1,900,1100.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+787,J,wall,hook,0,6,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+788,I,column,through,5,1,900,1100.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+788,J,wall,hook,0,6,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+789,I,column,hook,0,7,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+789,J,wall,hook,0,7,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+790,I,column,hook,0,6,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+790,J,wall,hook,0,6,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+791,I,wall,hook,0,6,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+791,J,column,through,5,1,900,1100.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+792,I,wall,hook,0,6,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+792,J,column,through,5,1,900,1100.0,0,True,"Develop surplus bars, check cutoff",900,893.0
+793,I,wall,hook,0,6,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+793,J,column,hook,0,6,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+794,I,wall,hook,0,7,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+794,J,column,hook,0,7,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+795,I,column,through,8,0,900,1100.0,0,True,Continuous,900,893.0
+795,J,wall,hook,0,8,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+796,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+796,J,column,hook,0,10,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+797,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+797,J,column,hook,0,10,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+798,I,wall,hook,0,8,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+798,J,column,through,8,0,900,1100.0,0,True,Continuous,900,893.0
+799,I,wall,hook,0,8,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+799,J,column,through,8,0,900,1100.0,0,True,Continuous,900,893.0
+800,I,column,hook,0,10,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+800,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+801,I,column,hook,0,10,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+801,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+802,I,column,through,8,0,900,1100.0,0,True,Continuous,900,893.0
+802,J,wall,hook,0,8,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,293.0
+803,I,column,through,8,0,900,1100.0,0,True,Continuous,900,793.0
+803,J,wall,hook,0,8,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+804,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+804,J,column,hook,0,10,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+805,I,wall,hook,0,8,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+805,J,column,hook,0,8,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+806,I,wall,hook,0,8,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+806,J,column,through,8,0,900,1100.0,0,True,Continuous,900,793.0
+807,I,wall,hook,0,8,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+807,J,column,through,8,0,900,1100.0,0,True,Continuous,900,793.0
+808,I,column,hook,0,8,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,450,243.0
+808,J,wall,hook,0,8,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,450,243.0
+809,I,column,hook,0,10,384.20411984532467,1181.5,300,True,Check bend arcs and 3D routing,510,143.0
+809,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,143.0
+810,I,column,through,8,0,900,1100.0,0,True,Continuous,900,793.0
+810,J,wall,hook,0,8,384.20411984532467,531.5,300,True,Check bend arcs and 3D routing,510,193.0
+811,I,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+811,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,143.0
+812,I,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+812,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,143.0
+813,I,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+813,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,143.0
+814,I,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+814,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,143.0
+815,I,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+815,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,143.0
+816,I,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+816,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,143.0
+817,I,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+817,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+818,I,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+818,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+819,I,column,through,6,0,900,1100.0,0,True,Continuous,900,843.0
+819,J,column,hook,0,6,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+820,I,column,through,4,0,900,1100.0,0,True,Continuous,900,843.0
+820,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+821,I,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+821,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+822,I,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+822,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+823,I,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+823,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+824,I,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+824,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+825,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+825,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+826,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+826,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+827,I,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+827,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+828,I,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+828,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+829,I,column,through,6,0,900,1250.0,0,True,Continuous,900,893.0
+829,J,column,hook,0,6,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+830,I,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+830,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+831,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,143.0
+831,J,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+832,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,143.0
+832,J,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+833,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,143.0
+833,J,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+834,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,143.0
+834,J,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+835,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,143.0
+835,J,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+836,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,143.0
+836,J,column,through,10,0,900,1100.0,0,True,Continuous,900,743.0
+837,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+837,J,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+838,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+838,J,column,through,8,0,900,1100.0,0,True,Continuous,900,843.0
+839,I,column,hook,0,6,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+839,J,column,through,6,0,900,1100.0,0,True,Continuous,900,843.0
+840,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+840,J,column,through,4,0,900,1100.0,0,True,Continuous,900,843.0
+841,I,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+841,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+842,I,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+842,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+843,I,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+843,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+844,I,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+844,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+845,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+845,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+846,I,column,through,4,0,900,1250.0,0,True,Continuous,900,893.0
+846,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+847,I,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+847,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+848,I,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+848,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+849,I,column,through,6,0,900,1250.0,0,True,Continuous,900,893.0
+849,J,column,hook,0,6,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+850,I,column,through,5,0,900,1250.0,0,True,Continuous,900,893.0
+850,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+861,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+861,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+862,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+862,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+863,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+863,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+864,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+864,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+865,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+865,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+866,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+866,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+867,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+867,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+868,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+868,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+869,I,column,hook,0,6,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+869,J,column,hook,0,6,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+870,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+870,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+871,I,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+871,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+872,I,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+872,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+873,I,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+873,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+874,I,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+874,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+875,I,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+875,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+876,I,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+876,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+877,I,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+877,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+878,I,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+878,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+879,I,column,through,4,0,900,1100.0,0,True,Continuous,900,893.0
+879,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+880,I,column,through,4,0,900,1100.0,0,True,Continuous,900,893.0
+880,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+881,I,column,through,4,0,900,1100.0,0,True,Continuous,900,893.0
+881,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+882,I,column,through,4,0,900,1100.0,0,True,Continuous,900,893.0
+882,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+883,I,column,through,7,0,900,1100.0,0,True,Continuous,900,793.0
+883,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+884,I,column,through,7,0,900,1100.0,0,True,Continuous,900,793.0
+884,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+885,I,column,through,5,0,900,1100.0,0,True,Continuous,900,893.0
+885,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+886,I,column,through,5,0,900,1100.0,0,True,Continuous,900,893.0
+886,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+887,I,column,through,8,0,900,1100.0,0,True,Continuous,900,893.0
+887,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+888,I,column,through,8,0,900,1100.0,0,True,Continuous,900,893.0
+888,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+889,I,column,through,8,0,900,1100.0,0,True,Continuous,900,793.0
+889,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+890,I,column,through,8,0,900,1100.0,0,True,Continuous,900,793.0
+890,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+891,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+891,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+892,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+892,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+893,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+893,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+894,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+894,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+895,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+895,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+896,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+896,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+897,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+897,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+898,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+898,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+899,I,column,hook,0,6,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+899,J,column,hook,0,6,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+900,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+900,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+901,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+901,J,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+902,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+902,J,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+903,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+903,J,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+904,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+904,J,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+905,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+905,J,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+906,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+906,J,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+907,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+907,J,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+908,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+908,J,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+909,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+909,J,column,through,4,0,900,1100.0,0,True,Continuous,900,893.0
+910,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+910,J,column,through,4,0,900,1100.0,0,True,Continuous,900,893.0
+911,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+911,J,column,through,4,0,900,1100.0,0,True,Continuous,900,893.0
+912,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+912,J,column,through,4,0,900,1100.0,0,True,Continuous,900,893.0
+913,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+913,J,column,through,7,0,900,1100.0,0,True,Continuous,900,793.0
+914,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+914,J,column,through,7,0,900,1100.0,0,True,Continuous,900,793.0
+915,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+915,J,column,through,5,0,900,1100.0,0,True,Continuous,900,893.0
+916,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+916,J,column,through,5,0,900,1100.0,0,True,Continuous,900,893.0
+917,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+917,J,column,through,8,0,900,1100.0,0,True,Continuous,900,893.0
+918,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+918,J,column,through,8,0,900,1100.0,0,True,Continuous,900,893.0
+919,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+919,J,column,through,8,0,900,1100.0,0,True,Continuous,900,793.0
+920,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+920,J,column,through,8,0,900,1100.0,0,True,Continuous,900,793.0
+1086,I,column,hook,0,6,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1086,J,column,hook,0,6,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1087,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1087,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1088,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1088,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1089,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1089,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1090,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1090,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1091,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1091,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1092,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1092,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1093,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1093,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1094,I,column,hook,0,6,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1094,J,column,hook,0,6,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1095,I,column,hook,0,6,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1095,J,column,hook,0,6,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1096,I,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+1096,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+1097,I,column,through,7,0,900,1100.0,0,True,Continuous,900,893.0
+1097,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+1098,I,column,through,8,0,900,1100.0,0,True,Continuous,900,893.0
+1098,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+1099,I,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+1099,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+1100,I,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+1100,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+1101,I,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+1101,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+1102,I,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+1102,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+1103,I,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+1103,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+1104,I,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+1104,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+1105,I,column,through,7,0,900,1100.0,0,True,Continuous,900,893.0
+1105,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+1106,I,column,through,8,0,900,1100.0,0,True,Continuous,900,893.0
+1106,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+1107,I,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+1107,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+1108,I,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+1108,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+1109,I,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+1109,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+1110,I,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+1110,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+1111,I,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+1111,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+1112,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1112,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1113,I,column,through,7,0,900,1100.0,0,True,Continuous,900,893.0
+1113,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+1114,I,column,through,7,0,900,1100.0,0,True,Continuous,900,893.0
+1114,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+1115,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1115,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1116,I,column,through,7,0,900,1100.0,0,True,Continuous,900,893.0
+1116,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+1117,I,column,through,7,0,900,1100.0,0,True,Continuous,900,893.0
+1117,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+1118,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1118,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1119,I,column,through,4,0,900,1100.0,0,True,Continuous,900,893.0
+1119,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+1120,I,column,through,4,0,900,1100.0,0,True,Continuous,900,893.0
+1120,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+1121,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1121,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1122,I,column,through,4,0,900,1100.0,0,True,Continuous,900,893.0
+1122,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+1123,I,column,through,4,0,900,1100.0,0,True,Continuous,900,893.0
+1123,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+1124,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1124,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1125,I,column,through,4,0,900,1100.0,0,True,Continuous,900,893.0
+1125,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+1126,I,column,through,4,0,900,1100.0,0,True,Continuous,900,893.0
+1126,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+1127,I,column,through,8,0,900,1100.0,0,True,Continuous,900,893.0
+1127,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+1128,I,column,through,8,0,900,1100.0,0,True,Continuous,900,893.0
+1128,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+1129,I,column,through,8,0,900,1100.0,0,True,Continuous,900,893.0
+1129,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+1130,I,column,through,8,0,900,1100.0,0,True,Continuous,900,893.0
+1130,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+1181,I,column,hook,0,6,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1181,J,column,hook,0,6,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1182,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1182,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1183,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1183,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1184,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1184,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1185,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1185,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1186,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1186,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1187,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1187,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1188,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1188,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1189,I,column,hook,0,6,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1189,J,column,hook,0,6,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1190,I,column,hook,0,6,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1190,J,column,hook,0,6,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1191,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+1191,J,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+1192,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+1192,J,column,through,7,0,900,1100.0,0,True,Continuous,900,893.0
+1193,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+1193,J,column,through,8,0,900,1100.0,0,True,Continuous,900,893.0
+1194,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+1194,J,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+1195,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+1195,J,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+1196,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+1196,J,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+1197,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+1197,J,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+1198,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+1198,J,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+1199,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+1199,J,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+1200,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+1200,J,column,through,7,0,900,1100.0,0,True,Continuous,900,893.0
+1201,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+1201,J,column,through,8,0,900,1100.0,0,True,Continuous,900,893.0
+1202,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+1202,J,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+1203,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+1203,J,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+1204,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+1204,J,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+1205,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+1205,J,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+1206,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,510,193.0
+1206,J,column,through,10,0,900,1100.0,0,True,Continuous,900,793.0
+1207,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1207,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1208,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+1208,J,column,through,7,0,900,1100.0,0,True,Continuous,900,893.0
+1209,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+1209,J,column,through,7,0,900,1100.0,0,True,Continuous,900,893.0
+1210,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1210,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1211,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+1211,J,column,through,7,0,900,1100.0,0,True,Continuous,900,893.0
+1212,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+1212,J,column,through,7,0,900,1100.0,0,True,Continuous,900,893.0
+1213,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1213,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1214,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+1214,J,column,through,4,0,900,1100.0,0,True,Continuous,900,893.0
+1215,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+1215,J,column,through,4,0,900,1100.0,0,True,Continuous,900,893.0
+1216,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1216,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1217,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+1217,J,column,through,4,0,900,1100.0,0,True,Continuous,900,893.0
+1218,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+1218,J,column,through,4,0,900,1100.0,0,True,Continuous,900,893.0
+1219,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1219,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,243.0
+1220,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+1220,J,column,through,4,0,900,1100.0,0,True,Continuous,900,893.0
+1221,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+1221,J,column,through,4,0,900,1100.0,0,True,Continuous,900,893.0
+1222,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+1222,J,column,through,8,0,900,1100.0,0,True,Continuous,900,893.0
+1223,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+1223,J,column,through,8,0,900,1100.0,0,True,Continuous,900,893.0
+1224,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+1224,J,column,through,8,0,900,1100.0,0,True,Continuous,900,893.0
+1225,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check bend arcs and 3D routing,450,293.0
+1225,J,column,through,8,0,900,1100.0,0,True,Continuous,900,893.0

@@ -323,8 +323,9 @@ def build_staged_model(folder):
                 and np.allclose(hj, expected_j, atol=1e-9, rtol=0)):
             raise ValueError(f"Edge operator differs from the source geometry for node {n}")
     base = {n for n, i, j, *_ in edges if i in supports and j in supports}
-    if len(base) != 44 or not base <= {int(tag) for tag in model["supports"]} - supports:
-        raise ValueError("Expected 44 wall-base mesh points transferring through physical supports")
+    # The archived mesh establishes the required transfer points by ID.
+    if base != {int(tag) for tag in model["supports"]} - supports:
+        raise ValueError("Wall-base transfers differ from the source restraints outside the physical supports")
     floors = sum(shell["category"] == "FLOOR" for shell in model["shells"])
     if not floors:
         raise ValueError("Native edge gravity model does not contain the refined floor mesh")

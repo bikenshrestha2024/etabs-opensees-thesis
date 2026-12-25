@@ -257,6 +257,11 @@ def _analysis_dock(window, case):
         proposal.setToolTip("Proposed reinforcement for ESM, MRSM and 25% frames. Leaves original cages unchanged.")
         proposal.clicked.connect(lambda: run_frame_report(proposal, run_all_ui.beam480_command))
         layout.addWidget(proposal)
+        detail = QPushButton("Size480 detail & stability")
+        detail.setObjectName("Thesis_size480_detail")
+        detail.setToolTip("Review wall cages, anchorage, M2 column 985 and independent frame P-Delta.")
+        detail.clicked.connect(lambda: run_frame_report(detail, run_all_ui.detail480_command))
+        layout.addWidget(detail)
     for key, label in ((run_all_ui.ACTION, "Run all checks"), (sequence_ui.ACTION, "Model & readiness"),
                         (_NBC_COMBINATIONS, "Cases & combinations"),
                        (devices_ui.ACTION, "FVD sizing & motions"),
