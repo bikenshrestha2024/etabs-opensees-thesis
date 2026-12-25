@@ -33,10 +33,11 @@ SCOPE = "CALCULATED_FROM_NBC105_COMBINATIONS_NOT_PROJECT_DRAWINGS"
 FY = 500.                                 # user-confirmed Fe500, as in lintel_beam_hinge
 COVER = dict(BEAM=25., COLUMN=40., WALL=40.)        # clear cover to the hoop, from the section templates
 HOOP_ALLOWANCE = 16.                      # hoop size assumed when the bar position is set
-# Horizontal wall bars are sized for this many times the analysis shear, up to the NBC stress limit. A wall that stays strong in
-# bending takes more shear in an earthquake than the reduced ULS forces show. NBC 105:2025 has no such factor. 3 is the upper
-# limit of Ve = Omega_v x omega_v x Vu in ACI 318-19 Eq. 18.10.3.1. It only adds steel, and 1 gives the NBC minimum.
-WALL_SHEAR_FACTOR = 3.
+# Horizontal wall bars carry the largest shear the section may take, 0.62 sqrt(fck) of NBC 105:2025 Annex A §5.2(3), printed p. 77.
+# A wall that stays strong in bending takes more shear in an earthquake than the reduced ULS forces show, most of all in the upper
+# storeys. Three times the ULS shear, the upper limit of ACI 318-19 Eq. 18.10.3.1, was too little in storeys 22 and 23 of the Kobe
+# trials. A number sizes the bars for that many times the analysis shear instead. It only changes steel, and 1 gives the NBC minimum.
+WALL_SHEAR_FACTOR = None
 IS_SHEAR, WALL_SCREEN = "IS_16700_8_5_8_SHEAR", "SHEAR_STRESS_ABOVE_WALL_LIMIT"   # comparisons, never a failure
 DIAGONAL_DEG = 33.                        # as in lintel_beam_hinge
 BRACE_FY, BRACE_GAMMA, BRACE_ALPHA = 345., 1.1, .21   # IS 800:2007 §7.1.2.1, curve a for hot-finished hollow sections
@@ -751,7 +752,7 @@ def end_zone_hoops(zone, thickness, bar, fck):
 def design_walls(actions, shear_factor=WALL_SHEAR_FACTOR, *, practical=False):
     """Web bars, end zones and horizontal bars of every pier storey. [REF NBC105-2025 Annex A §§5.1-5.8, printed pp. 76–80]
 
-    The shear check uses the analysis shear. Only the horizontal bars follow ``shear_factor``.
+    The shear check uses the analysis shear. The horizontal bars carry the shear limit of the section, or ``shear_factor`` times the analysis shear.
     """
     piers = defaultdict(list)
     for at, row in enumerate(actions.walls):
@@ -827,8 +828,8 @@ def design_walls(actions, shear_factor=WALL_SHEAR_FACTOR, *, practical=False):
                                          factored_shear_kn=c["v"], rectangular=True)
             too_small = shear["required_horizontal_mm2"] is None
             # A section over its shear limit keeps the bars for that limit, and the reason stays on the row.
-            most = .999 * c["v"] * shear["maximum_shear_strength_mpa"] / shear["shear_stress_mpa"] if c["v"] else 0.
-            strong = min(shear_factor * c["v"], most)
+            most = .999 * shear["maximum_shear_strength_mpa"] * .8 * c["t"] * c["length"] / 1e3
+            strong = most if shear_factor is None else min(shear_factor * c["v"], most)
             needed = rc_wall_shear_design(thickness_mm=c["t"], wall_length_mm=c["length"], fck_mpa=c["fck"], fy_mpa=FY,
                                           vertical_ratio=steel / (c["t"] * c["length"]), horizontal_spacing_mm=100., rectangular=True,
                                           factored_shear_kn=strong)["required_horizontal_mm2"]
@@ -1062,7 +1063,7 @@ def main(argv=None):
     parser.add_argument("--spectrum-only", action="store_true", help="Leave the ESM combinations out of the design")
     parser.add_argument("--no-figures", action="store_true")
     parser.add_argument("--wall-shear-factor", type=float, default=WALL_SHEAR_FACTOR,
-                        help="Horizontal wall bars for this many times the analysis shear (default %(default)g, NBC minimum 1)")
+                        help="Horizontal wall bars for this many times the analysis shear, 1 for the NBC minimum. Left out, they carry the shear limit of the wall")
     args = parser.parse_args(argv)
     run(args.export, args.output, include_esm=not args.spectrum_only, source=args.combinations, figures=not args.no_figures,
         wall_shear_factor=args.wall_shear_factor)

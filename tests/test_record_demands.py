@@ -64,6 +64,27 @@ class WallBarTests(unittest.TestCase):
         self.assertEqual(r.wall_shear_strains(dict(data=Path("."), index=dict(native=[]), states=[])), ([], []))
 
 
+class BraceDeformationTests(unittest.TestCase):
+    def test_only_the_part_beyond_buckling_and_yield_counts(self):
+        """The force stops rising when a brace buckles, so its shortening shows how far it went."""
+        area = .4 ** 2 - .368 ** 2
+        card = dict(source="1238", width_m=.4, wall_m=.016, length_m=4.84, yield_kN=345000 * area, buckling_kN=.93 * 345000 * area)
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "Buckling_Braces.json").write_text(json.dumps(dict(braces=[card])))
+            run = dict(data=Path(folder))
+            limits = r.brace_limits(run)["1238"]
+            rows = [dict(storey="13", brace="1238", shorter_mm=limits["buckling_mm"] + 5, longer_mm=limits["yield_mm"] - 1)]
+            found = r.brace_deformations(run, rows)
+        self.assertEqual([(c, s, m) for c, s, m, _, _ in found], [("brace_shortening", "13", "1238"), ("brace_extension", "13", "1238")])
+        self.assertAlmostEqual(found[0][3], 5)
+        self.assertAlmostEqual(found[0][4], limits["shortening_mm"])
+        self.assertEqual(found[1][3], 0)                                         # below yield
+
+    def test_a_run_without_buckling_braces_gives_no_rows(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual(r.brace_deformations(dict(data=Path(folder)), []), [])
+
+
 class EnvelopeTests(unittest.TestCase):
     def setUp(self):
         self.runs = [dict(layout="M1", event=e, rows=[row("wall_shear", u, 3), row("wall_shear", v, 9, "b")])

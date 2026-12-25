@@ -38,7 +38,7 @@ BASIS = (
     ("Length of a wall", "NBC 105:2025 Annex A §5.1(3)", "p. 76", "The length of a wall is at least four times its thickness."),
     ("Walls with openings", "NBC 105:2025 Annex A §5.6(1)", "p. 79", "Shear strength is checked on the horizontal planes that pass through the openings."),
     ("Shear stress of walls", "NBC 105:2025 Annex A §5.2", "p. 77", "The mean shear stress stays below the largest value for the concrete grade."),
-    ("Horizontal wall bars", "ACI 318-19 Eq. 18.10.3.1, side reference", "–", "Sized for three times the analysis shear, up to the NBC stress limit. NBC 105:2025 has no such factor, and it only adds steel."),
+    ("Horizontal wall bars", "Annex A §5.2(3)", "77", "Sized in every storey for the largest shear the section may take, 0.62√fck. More than the ULS shear needs, for the higher shear of an earthquake."),
     ("Coupling beams", "NBC 105:2025 Annex A §5.5", "pp. 78–79", "Above the trigger, diagonal reinforcement carries the earthquake shear, bending and axial compression."),
     ("Development", "NBC 105:2025 Annex A Table 4.3 and §5.5(3), Fig. 5-1", "pp. 74, 79–80", "For M45 and Fe500, straight tension development is 36 diameters and each diagonal needs 54 diameters of anchorage in the wall."),
     ("Stiffness irregularity", "NBC 105:2025 §5.4.1.2", "p. 33", "Compare against 70% of the storey above and 80% of the mean of the next three. The centered ESM screen uses first-order drift."),

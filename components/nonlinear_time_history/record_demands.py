@@ -49,6 +49,8 @@ CHECKS = {
     "wall_shear": Check("Walls", "Shear stress of the whole wall", "MPa", "NBC 105:2025 Annex A §5.2, p. 77, 0.62√fck"),
     "wall_bars": Check("Walls", "Horizontal steel of the piers", "mm²", "NBC 105:2025 Annex A §5.2, p. 77"),
     "coupling_turn": Check("Coupling beams", "Hinge rotation", "mrad", "Rotation at which strength loss starts"),
+    "brace_shortening": Check("Braces", "Shortening after buckling", "mm", "FEMA 356 Table 5-7, p. 5-44, life safety. Deformation check of NBC 105:2025 §9.3.3.2, p. 48"),
+    "brace_extension": Check("Braces", "Extension after yield", "mm", "FEMA 356 Table 5-7, p. 5-44, life safety. Deformation check of NBC 105:2025 §9.3.3.2, p. 48"),
     "brace_tension": Check("Braces", "Tension", "kN", "Yield strength"),
     "brace_compression": Check("Braces", "Compression", "kN", "Buckling strength"),
     "damper_force": Check("Dampers", "Force with the design margins", "kN", "Assumed rating"),
@@ -105,6 +107,30 @@ def wall_shear_strains(run):
     return largest(("SteelX",), "steel_strain", lambda v: np.abs(v).max(axis=0)), largest(("Strut1", "Strut2"), "concrete_strain", lambda v: np.maximum(-v[0], 0.))
 
 
+def brace_limits(run):
+    """{brace: deformation limits} of the steel braces that can buckle. [REF docs/source/components/nonlinear_time_history/record_demands.py.md]"""
+    from components.nonlinear_time_history.buckling_braces import deformation_limits
+    from components.nonlinear_time_history.report_tables import BRACES
+
+    path = Path(run["data"]) / BRACES
+    return {str(b["source"]): deformation_limits(b) for b in json.loads(path.read_text(encoding="utf-8"))["braces"]} if path.is_file() else {}
+
+
+def brace_deformations(run, rows):
+    """Shortening beyond the buckling load and extension beyond yield of every brace: (check, storey, brace, mm, limit in mm).
+
+    The force stops rising when a brace buckles, so the force alone does not show how far the brace went.
+    [REF FEMA 356 (2000) Table 5-7, p. 5-44; NBC105-2025 §9.3.3.2, printed p. 48; docs/source/components/nonlinear_time_history/record_demands.py.md]
+    """
+    limits, out = brace_limits(run), []
+    for row in rows:
+        own = limits.get(row["brace"])
+        if own and row["shorter_mm"] is not None:
+            out += [("brace_shortening", row["storey"], row["brace"], max(0., row["shorter_mm"] - own["buckling_mm"]), own["shortening_mm"]),
+                    ("brace_extension", row["storey"], row["brace"], max(0., row["longer_mm"] - own["yield_mm"]), own["extension_mm"])]
+    return out
+
+
 def member_rows(run, design):
     """Every checked member of one run: check, storey, member, demand, limit and use. ``run`` comes from ``result_book.load_run``.
 
@@ -140,6 +166,8 @@ def member_rows(run, design):
         add("wall_bars", row["storey"], row["pier"], row["needed"], row["provided"])
     for row in coupling.rows if coupling else ():
         add("coupling_turn", row["storey"], row["beam"], row["rotation_mrad"], row["plateau_mrad"])
+    for found in brace_deformations(run, braces.rows if braces else ()):
+        add(*found)
     for row in braces.rows if braces else ():
         add("brace_tension", row["storey"], row["brace"], row["tension_kN"], row["yield_kN"])
         add("brace_compression", row["storey"], row["brace"], row["compression_kN"], row["buckling_kN"])
@@ -401,7 +429,7 @@ def _report(path, runs, found, member_sizes, figures):
     else:
         word.text(f"All {len(found)} checks stay within their limit in every record.")
     word.text("NBC 105:2025 §9.3.3, p. 47, uses the mean of more than 7 records and the largest value of fewer. The code judges members of a nonlinear run by their deformation (§9.3.3.2, p. 48). "
-              "For the shear of the walls these are the strains of the horizontal bars and of the diagonal concrete. The wall shear stress limit and the brace strengths come from the linear design and serve as further checks. A brace is meant to yield or buckle before the members beside it (Annex B §6.1, p. 93).")
+              "For the shear of the walls these are the strains of the horizontal bars and of the diagonal concrete, and for the braces the shortening after buckling and the extension after yield (FEMA 356 Table 5-7, p. 5-44). The wall shear stress limit and the brace strengths come from the linear design and serve as further checks. A brace is meant to yield or buckle before the members beside it (Annex B §6.1, p. 93).")
     word.heading("Sizes")
     kinds = list(dict.fromkeys(k for own in member_sizes.values() for k in own))
     same = {k: sorted({own[k] for own in member_sizes.values() if k in own}) for k in kinds}

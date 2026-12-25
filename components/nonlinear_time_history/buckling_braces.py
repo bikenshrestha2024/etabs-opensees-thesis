@@ -21,6 +21,10 @@ source_value = source.vsv.value
 CAMBER_RATIO = source_value("uriz2008.brace.camber_max")
 PIN_FACTOR = 1000.0  # pin stiffness over EA/L
 WALL_STRIPS = 4      # fibres along a wall, across the bending direction
+KSI_MPA = 6.894757
+# FEMA 356 (2000), Table 5-7, printed p. 5-44, life safety of primary braces. Plastic deformation as a multiple of the axial deformation
+# at the buckling load (rectangular tubes, between d/t = 90 and 190 over the root of fy in ksi) and at tension yield.
+TUBE_WALL_LIMITS, TUBE_SHORTENING, BRACE_EXTENSION = (90., 190.), (4., 1.), 7.
 
 
 def square_tube(area, inertia):
@@ -100,6 +104,24 @@ def install_buckling_braces(ops, payload, *, fy):
                                   first_node=node, first_element=element), source=str(frame["object"])))
         node, element = node + 10, element + 10
     return out
+
+
+def deformation_limits(brace):
+    """Buckling and yield deformation of one saved brace and how far it may go beyond them, in mm.
+
+    ``brace`` is a row of Buckling_Braces.json. NBC 105:2025 §9.3.3.2, printed p. 48, asks for the limits of a material standard and names none.
+    [REF FEMA 356 (2000) Table 5-7, p. 5-44, and §5.5.2.3.2, p. 5-28; docs/source/components/nonlinear_time_history/buckling_braces.py.md]
+    """
+    from components.nbc105.rc_section_design import E_STEEL
+
+    width, wall, length = brace["width_m"], brace["wall_m"], 1e3 * brace["length_m"]
+    area = 1e6 * (width ** 2 - (width - 2 * wall) ** 2)
+    fy = 1e3 * brace["yield_kN"] / area
+    buckling, yielding = (1e3 * brace[k] / area / E_STEEL * length for k in ("buckling_kN", "yield_kN"))
+    root = math.sqrt(fy / KSI_MPA)
+    times = float(np.interp(width / wall, [v / root for v in TUBE_WALL_LIMITS], TUBE_SHORTENING))
+    return dict(buckling_mm=buckling, yield_mm=yielding, shortening_mm=times * buckling, extension_mm=BRACE_EXTENSION * yielding,
+                width_over_wall=width / wall, shortening_times=times)
 
 
 def extension(ops, brace):

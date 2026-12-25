@@ -20,7 +20,8 @@ In both Studios and the main window press **Check all records** in the damped NL
 | Walls | Shear stress on the planes through the openings, all piers of a wall together at one instant | 0.62√fck, NBC 105:2025 Annex A §5.2 and §5.6(1), printed pp. 77 and 79 |
 | Walls | Horizontal steel that a pier needs | Horizontal steel of the design |
 | Coupling beams | Hinge rotation | Rotation at which strength loss starts |
-| Braces | Tension and compression | Yield and buckling strength |
+| Braces | Shortening after the buckling load, extension after tension yield | [FEMA 356 Table 5-7](buckling_braces.py.md), p. 5-44, life safety. Deformation check of NBC 105:2025 §9.3.3.2 |
+| Braces | Tension and compression | Yield and buckling strength. A force near 1.0 means that the brace has reached its strength, not how far it went |
 | Dampers | Force and stroke with the design margins | Assumed rating of 3,000 kN and 125 mm |
 
 | Rule | Reason |

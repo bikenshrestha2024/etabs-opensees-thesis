@@ -20,7 +20,7 @@ One full direction counts an earthquake pair. The row for both directions must s
 
 The combinations of both limit states and both earthquake methods are tested in [test_combination_checks](test_combination_checks.py.md).
 
-The horizontal wall bars follow three times the analysis shear and stop at the NBC stress limit, while every use ratio stays the same. Bars must exist up to that limit for each wall thickness in use. The code check grades whole walls through their openings only when the run saved that check.
+The horizontal wall bars carry the shear limit of the section in every wall, or a chosen multiple of the analysis shear up to that limit, while every use ratio stays the same. Bars must exist up to that limit for each wall thickness in use. The code check grades whole walls through their openings only when the run saved that check.
 
 ## Exported-size control and coupling check
 

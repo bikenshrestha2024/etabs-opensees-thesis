@@ -453,11 +453,22 @@ def test_one_direction_is_accepted_and_the_nbc_rule_for_both_is_named(tmp_path):
     assert (rows[both]["value"], rows[both]["result"]) == ("3 of 3", "PASS")
 
 
-def test_horizontal_wall_steel_covers_the_shear_of_a_strong_wall():
-    """The bars follow three times the analysis shear, up to the NBC stress limit. The NBC checks keep the analysis shear."""
-    from components.nbc105.reinforcement_design import WALL_SHEAR_FACTOR, design_walls
+def test_horizontal_wall_bars_carry_the_largest_shear_the_section_may_take():
+    """Every wall gets the bars of the NBC stress limit, so an earthquake cannot need more. The NBC checks keep the analysis shear."""
+    from components.nbc105.reinforcement_design import design_walls
 
-    assert WALL_SHEAR_FACTOR == 3.
+    small, large = (design_walls(_core_actions("PIER", .5, v, axial=500.))[0] for v in (70., 700.))
+    limit = small["shear_stress_limit_MPa"] * .8 * 500 * 2000 / 1e3
+    assert small["horizontal_steel_shear_kN"] == pytest.approx(limit, rel=2e-3) == large["horizontal_steel_shear_kN"]
+    assert small["horizontal_bars"] == large["horizontal_bars"] and small["horizontal_ratio"] > .008
+    assert small["shear_use"] == pytest.approx(large["shear_use"] / 10)
+    assert not small["reason"] and not large["reason"]
+
+
+def test_horizontal_wall_steel_can_follow_a_chosen_multiple_of_the_shear():
+    """A chosen factor sizes the bars for that many times the analysis shear, up to the NBC stress limit."""
+    from components.nbc105.reinforcement_design import design_walls
+
     plain, strong = (design_walls(_core_actions("PIER", .5, 700., axial=500.), shear_factor=f)[0] for f in (1., 3.))
     assert strong["horizontal_steel_shear_kN"] == pytest.approx(3 * plain["horizontal_steel_shear_kN"]) == pytest.approx(3 * strong["V_kN"])
     assert strong["horizontal_ratio"] > plain["horizontal_ratio"]

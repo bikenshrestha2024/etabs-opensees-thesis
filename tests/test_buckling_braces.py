@@ -66,6 +66,21 @@ def test_square_tube_recovers_the_section():
         b.square_tube(0.1, 0.0001)
 
 
+def test_deformation_limits_follow_the_width_of_the_wall():
+    """FEMA 356 Table 5-7, p. 5-44, life safety: 4 to 1 times the buckling deformation for d/t from 90 to 190 over the root of fy in ksi."""
+    def tube(width, wall):
+        area = width ** 2 - (width - 2 * wall) ** 2
+        return b.deformation_limits(dict(width_m=width, wall_m=wall, length_m=5., yield_kN=FY * area, buckling_kN=.9 * FY * area))
+
+    wide, thick = tube(.4, .016), tube(.35, .02)
+    assert wide["yield_mm"] == pytest.approx(5000 * FY / E) and wide["buckling_mm"] == pytest.approx(.9 * wide["yield_mm"])
+    assert wide["shortening_mm"] == pytest.approx(1.397 * wide["buckling_mm"], rel=2e-3)          # d/t 25
+    assert thick["shortening_mm"] == pytest.approx(2.988 * thick["buckling_mm"], rel=2e-3)        # d/t 17.5
+    assert tube(.2, .02)["shortening_mm"] == pytest.approx(4 * wide["buckling_mm"])               # stocky wall
+    assert tube(.4, .010)["shortening_mm"] == pytest.approx(1 * wide["buckling_mm"])              # slender wall
+    assert wide["extension_mm"] == pytest.approx(7 * wide["yield_mm"])
+
+
 def test_brace_buckles_near_the_design_load(model):
     brace, = b.install_buckling_braces(ops, model, fy=FY)
     assert ops.eleType(BASE) == "ForceBeamColumn3d" and brace["source"] == "858"

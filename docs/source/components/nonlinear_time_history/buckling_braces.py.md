@@ -25,6 +25,28 @@ Source: L053, Uriz and Mahin (2008), PEER 2008/08, chapter 4. No value comes fro
 
 After buckling the compression force falls to about 2,000 kN at 80 mm shortening. In a repeated cycle the brace no longer reaches its first buckling load. The peak is 10% above the column curve because the model has camber but no residual stress.
 
+## How far a brace may deform
+
+`deformation_limits` gives the axial deformation at the buckling load and at tension yield, and how far a brace may go beyond them. NBC 105:2025 §9.3.3.2, printed p. 48, asks for the limits of a material standard and names none, so FEMA 356 (2000), Table 5-7, printed p. 5-44, is used at life safety for primary braces.
+
+| Direction | Plastic deformation | Tube |
+|---|---|---|
+| Shortening | 4 times the buckling deformation | width / wall up to 90/√fy, fy in ksi |
+| Shortening | 1 time the buckling deformation | width / wall from 190/√fy |
+| Extension | 7 times the yield deformation | all |
+
+Between the two widths the value is interpolated, as the table says. With fy 345 MPa:
+
+| Tube | Width / wall | Allowed shortening after buckling |
+|---|---|---|
+| SHS 400 × 400 × 16 | 25.0 | 1.4 times |
+| SHS 400 × 400 × 20 | 20.0 | 2.5 times |
+| SHS 350 × 350 × 20 | 17.5 | 3.0 times |
+
+A thin wide wall buckles locally, and the model does not show that. The limit of the table stands for it. The buckling load is the one of the nominal yield stress, which gives a smaller deformation than the expected stress and is on the safe side.
+
+Source read for this table: Federal Emergency Management Agency (2000), *Prestandard and Commentary for the Seismic Rehabilitation of Buildings*, FEMA 356, §5.5.2.3.2, p. 5-28, and Table 5-7, p. 5-44, <https://www.nehrp.gov/pdf/fema356.pdf>.
+
 ## Limits
 
 - Local buckling of the tube wall and fracture are not modelled. Check the peak shortening and the midspan strain of a run before using its brace forces.
