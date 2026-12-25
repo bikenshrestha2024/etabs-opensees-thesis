@@ -149,9 +149,12 @@ def open_layout_project(case, edition):
     folder = case.root / "09_SOFTWARE_DIAGNOSTICS" / "OpenSees_Studio"
     prefix = f"Linear_{case.root.name}_{case.model_sha256[:8]}_"
     project = max(folder.glob(prefix + "*_" + label + suffix), default=None)
-    if project is not None and not json.loads(project.with_suffix(".materials.json").read_bytes()).get("member_group_counts"):
+    if project is not None:
         from components.sections import retained_fvd
-        if retained_fvd.selection(case):
+        from components.ui.studio_member_groups import SIZED
+        meta = json.loads(project.with_suffix(".materials.json").read_bytes())
+        if retained_fvd.selection(case) and (set(meta.get("member_group_counts", {})) != set(SIZED.values())
+                                              or not meta.get("linear_wall_mesh")):
             project = None
     if project is None:
         cmd = studio_command(case.root, case.model_sha256, time.strftime("%Y%m%d_%H%M%S"))
@@ -697,6 +700,15 @@ def open_run_all(parent, case, *, linear=False, single=False):
                 caption = "R90 · M5 columns 90 / 110" if retained["layout"] == "M5" else "R90 · Cd 5200"
                 ttk.Button(sizing, text="Diagonals · Annex B · IS", command=lambda: open_retained(True)).pack(side="right")
                 ttk.Button(sizing, text=caption, command=open_retained).pack(side="right", padx=4)
+
+                def show_mesh():
+                    from components.model import r90_wall_mesh
+                    try:
+                        r90_wall_mesh.show(_same_case(case))
+                    except (KeyError, OSError, ValueError, RuntimeError) as error:
+                        messagebox.showerror("Wall mesh", str(error), parent=win)
+
+                ttk.Button(sizing, text="Wall and coupling mesh", command=show_mesh).pack(side="left")
             for line in lines:
                 _wrapped(strip, text=line, foreground="#07546B")
         except (KeyError, TypeError, ValueError, OSError) as error:

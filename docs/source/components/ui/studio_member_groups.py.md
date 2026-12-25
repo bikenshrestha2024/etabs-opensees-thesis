@@ -1,12 +1,12 @@
-# Select one member family in either Studio
+# Select one member size in either Studio
 
 In the direct R90 form, open **M0** through **M6**, then **Member groups**. The GUI checks both project hashes and compares their tag lists before displaying counts and offering **Copy element tags**. For older exports use **Save both Studio projects** or the seven-layout export. Reopen from the main GUI or use the new companion .cmd. An existing window keeps the project it already loaded.
 
-1. Choose **Beams**, **Columns**, **Braces**, **FVD**, **Shear walls**, **Coupling beams** or **Slabs** in the **Direct OpenSeesPy** dock.
-2. **Select** highlights that group. **Only** hides every other family. **All** restores visibility. Absent groups show zero in the selector and are disabled.
+1. Choose **Beams**, **Columns · 1100 × 1100 mm** (300) or **Columns · 1250 × 1250 mm** (150), **Braces**, **FVD**, **Shear walls**, **Coupling beams** or **Slabs** in the **Direct OpenSeesPy** dock.
+2. **Select** highlights that group. **Only** hides all other sizes and families. **All** restores visibility. Absent groups show zero in the selector and are disabled.
 3. Tcl Studio also provides **Structure Groups**. Double-click the group and choose **Activate**. The linked window preserves the exact element IDs when only elements are selected. The original viewport added other members whenever their ends belonged to visible nodes. Intentional node selections retain Studio’s native behavior.
 4. In OpenSeesPy Studio expand **Member groups** in Model Explorer and click a row. Both editions retain the individual FVD bay groups.
 
 Build groups after replacing damper hosts. Only existing shear-wall panels whose source objects match the complete lintel register enter the coupling-beam group. Both shell sections keep the same original material and thickness. The elastic beam formulation is also used by columns, so classification uses the source role. FVDs remain proposed devices in the review project. No change to mass, stiffness, physical members, results or force participation follows from visibility.
 
-[Counts by layout](../../../../REPORTS/STUDIES/R90/Standalone/MemberGroups.csv) refer to elements. The 200 coupling panels represent 100 headers. The seven families partition all project elements. Individual FVD location groups overlap the FVD family by design. Linked behavior is supplied by the project adapters for sumonrh 1.0.36-alpha and ogunc 0.0.94. The installed applications remain unchanged.
+[Counts by layout](../../../../REPORTS/STUDIES/R90/Standalone/MemberGroups.csv) refer to elements. The 200 coupling panels represent 100 headers. The eight size groups partition all project elements. The linear wall split plan adds 175 nodes and increases the wall count from 3,200 to 3,400 panels. The 200 coupling panels are counted separately. See the [wall mesh comparison](../model/r90_wall_mesh.py.md). Individual FVD location groups overlap the FVD family by design. Linked behavior is supplied by the project adapters for sumonrh 1.0.36-alpha and ogunc 0.0.94. The installed applications remain unchanged.

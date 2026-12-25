@@ -460,8 +460,12 @@ def write_case_project(case, suffix, *, output_dir=None, linked_results=None, pr
     retained = retained_fvd.selection(case)
     if retained:
         from components.model.lintel_beam_hinge import lintel_objects
-        from components.ui.studio_member_groups import assign
-        headers = {str(k) for k in json.loads(case.config_path.read_bytes())["core_trial"]["beam_shell_objects"]}
+        from components.ui.studio_member_groups import assign, replay_wall_splits
+        from components.model.elastic_wall_edges import plan_for_model
+        config = json.loads(case.config_path.read_bytes())
+        plan = plan_for_model(config["elastic_wall_edge_plan"], case.payload, config["outrigger_layout"])
+        replay_wall_splits(project, evidence, plan)
+        headers = {str(k) for k in config["core_trial"]["beam_shell_objects"]}
         if headers != set(lintel_objects()):
             raise ValueError("Review the R90 coupling beam register before grouping.")
         assign(project, evidence, headers)

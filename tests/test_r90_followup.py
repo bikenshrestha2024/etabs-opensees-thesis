@@ -33,13 +33,20 @@ def test_coupling_beams_are_shells_with_their_own_section():
     roles = ["BEAM", "COLUMN", "BRACE", "FVD", "SHEAR WALL", "SHEAR WALL", "FLOOR"]
     kinds = ["beam", "beam", "truss", "damper", "shell", "shell", "shell"]
     project = {
-        "sections": [{"tag": i} for i in (1, 2, 3)],
+        "sections": [
+            {"tag": 1, "b": 480, "h": 1000},
+            {"tag": 2, "t": 600},
+            {"tag": 3, "t": 140},
+            {"tag": 4, "b": 1100, "h": 1100},
+            {"tag": 5, "b": 350, "h": 350},
+            {"tag": 6, "b": 1250, "h": 1250},
+        ],
         "structure_groups": {"FVD bay": [4]},
         "elements": [
             {
                 "tag": i,
                 "group": role,
-                "sec": 3 if i == 7 else 2 if i >= 5 else 1,
+                "sec": [1, 4, 5, 5, 2, 2, 3, 6][i - 1],
                 "kind": kinds[i - 1],
             }
             for i, role in enumerate(roles, 1)
@@ -50,13 +57,17 @@ def test_coupling_beams_are_shells_with_their_own_section():
             {"studio_element": i, "source_object": str(i)} for i in range(1, 8)
         ]
     }
+    project["elements"].append({"tag": 8, "sec": 6, "kind": "beam", "group": "COLUMN"})
+    evidence["element_assignments"].append({"studio_element": 8, "source_object": "8"})
     groups.assign(project, evidence, {"6"})
-    assert project["structure_groups"]["06 Coupling beams"] == [6]
-    assert project["structure_groups"]["05 Shear walls"] == [5]
-    assert project["structure_groups"]["04 FVD"] == [4]
+    assert project["structure_groups"]["02 Columns · 1100 × 1100 mm"] == [2]
+    assert project["structure_groups"]["03 Columns · 1250 × 1250 mm"] == [8]
+    assert project["structure_groups"][groups.SIZED["COUPLING BEAM"]] == [6]
+    assert project["structure_groups"][groups.SIZED["SHEAR WALL"]] == [5]
+    assert project["structure_groups"][groups.SIZED["FVD"]] == [4]
     assert project["structure_groups"]["FVD bay"] == [4]
     assert project["elements"][5]["sec"] != project["elements"][4]["sec"]
-    assert sum(evidence["member_group_counts"].values()) == 7
+    assert sum(evidence["member_group_counts"].values()) == 8
 
 
 def test_symmetric_column_bound_in_tension():
@@ -77,3 +88,51 @@ def test_side_steel_cannot_turn_a_shear_failure_into_a_pass():
     assert row["sway_kN"] == pytest.approx(2.8 * mr / 5.375)
     assert row["capacity_shear"] == "FLAG"
     assert row["tail_mm"] == 432 and row["straight_mm"] == 1296
+
+
+def test_wall_replay_preserves_native_tags_and_source():
+    plan = {
+        "new_nodes": {"5": [0, 0, 1], "6": [1, 0, 1]},
+        "connectors": [{"kind": "wall-corner"}],
+        "splits": [
+            {
+                "parent": 7,
+                "parent_nodes": [1, 2, 3, 4],
+                "children": [[7, [1, 2, 6, 5]], [9, [5, 6, 3, 4]]],
+            }
+        ],
+    }
+    project = {
+        "nodes": [{"tag": i} for i in range(1, 5)],
+        "elements": [{"tag": 7, "group": "SHEAR WALL", "nodes": [1, 2, 3, 4]}],
+    }
+    evidence = {"element_assignments": [{"studio_element": 7, "source_object": "pier"}]}
+    groups.replay_wall_splits(project, evidence, plan)
+    assert project["nodes"][-1]["z"] == 1000
+    assert not any(project["nodes"][-1]["support"])
+    assert [(e["tag"], e["nodes"]) for e in project["elements"]] == [
+        (7, [1, 2, 6, 5]),
+        (9, [5, 6, 3, 4]),
+    ]
+    assert [e["source_object"] for e in evidence["element_assignments"]] == [
+        "pier",
+        "pier",
+    ]
+    assert evidence["linear_wall_mesh"]["solver_only_connectors"] == {"wall-corner": 1}
+
+
+def test_mesh_trial_reuses_jamb_nodes_and_detects_detached_header():
+    from components.model.r90_wall_mesh import inspect, refine
+
+    nodes = {i + 4 * z: (i, 0, z) for i in range(4) for z in (0, 1)}
+    panels = [
+        (10 + i, "header" if i == 1 else "pier", (i, i + 1, i + 5, i + 4))
+        for i in range(3)
+    ]
+    coords, trial = refine(nodes, panels, [0.25, 0.5, 0.75])
+    assert len(coords) == 20 and len(trial) == 12
+    assert (
+        inspect(coords, trial, {"header"})[0] == inspect(nodes, panels, {"header"})[0]
+    )
+    with pytest.raises(ValueError, match="interfaces"):
+        inspect(coords, trial[1:], {"header"})

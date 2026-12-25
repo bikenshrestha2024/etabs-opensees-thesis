@@ -146,3 +146,7 @@ In the retained R90 checks form, **More tools → M0–M6 member checks** reads 
 Run **More tools → M0–M6 member checks** and **Open bar schedule and flags** in the direct controls. Save both Studio projects again to include the matching report paths in the materials files and the project index. See [opening reinforcement and separate sensitivities](../nbc105/r90_fixed_detail.py.md). Proposed bars stay outside the active solver models.
 
 See [exact member selection](studio_member_groups.py.md) and the [fixed-size follow-up](../nbc105/r90_followup.py.md).
+
+## R90 member sizes and wall mesh
+
+In **Model & sizes**, choose **Wall and coupling mesh** for a side-by-side elevation and node and panel tables. **Member groups** distinguishes both column sizes. See the [mesh guide](../model/r90_wall_mesh.py.md).

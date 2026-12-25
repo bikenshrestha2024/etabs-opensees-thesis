@@ -15,11 +15,96 @@ FAMILIES = {
 }
 
 
+# Keep the old labels readable in projects already open in a linked Studio.
+SIZED = {
+    "BEAM": "01 Beams · 480 × 1000 mm",
+    "COLUMN": "02 Columns · 1100 × 1100 mm",
+    "LARGE_COLUMN": "03 Columns · 1250 × 1250 mm",
+    "BRACE": "04 Braces · SHS 350 × 350 × 16 · ribs 90 × 14 mm",
+    "FVD": "05 FVD · Cd 5200 · α 0.4",
+    "SHEAR WALL": "06 Shear walls · 600 mm",
+    "COUPLING BEAM": "07 Coupling beams · 600 × 1500 mm",
+    "FLOOR": "08 Slabs · 140 mm",
+}
+
+
+def _groups_for(groups):
+    return SIZED if SIZED["BEAM"] in groups else FAMILIES
+
+
+def _size_group(role, section):
+    if role in ("COLUMN", "BEAM", "BRACE"):
+        dims = section["b"], section["h"]
+        if role == "COLUMN" and dims == (1250, 1250):
+            return SIZED["LARGE_COLUMN"]
+        expected = {"COLUMN": (1100, 1100), "BEAM": (480, 1000), "BRACE": (350, 350)}
+        if dims != expected[role]:
+            raise ValueError(f"Unexpected R90 {role} dimensions {dims}")
+    elif role != "FVD" and section["t"] != (140 if role == "FLOOR" else 600):
+        raise ValueError(f"Unexpected R90 {role} thickness")
+    return SIZED[role]
+
+
+def replay_wall_splits(project, evidence, plan):
+    """Show the linear domain's actual shell tags without drawing fictitious connector members.
+
+    [REF docs/source/components/ui/studio_member_groups.py.md]
+    """
+    by_tag = {n["tag"]: n for n in project["nodes"]}
+    for key, xyz in plan["new_nodes"].items():
+        tag = int(key)
+        if tag in by_tag or len(xyz) != 3:
+            raise ValueError(f"Invalid return node {tag}")
+        node = dict(
+            tag=tag,
+            support=[False] * 6,
+            **{k: v * 1000 for k, v in zip("xyz", xyz, strict=True)},
+        )
+        by_tag[tag] = node
+        project["nodes"].append(node)
+
+    splits = {s["parent"]: s for s in plan["splits"]}
+    if len(splits) != len(plan["splits"]):
+        raise ValueError("Duplicate wall split parent")
+    elements, assignments = [], []
+    for el, record in zip(
+        project["elements"], evidence["element_assignments"], strict=True
+    ):
+        split = splits.pop(el["tag"], None)
+        if split is None:
+            elements.append(el)
+            assignments.append(record)
+            continue
+        if (
+            el["group"] != "SHEAR WALL"
+            or el["nodes"] != split["parent_nodes"]
+            or record["studio_element"] != el["tag"]
+            or not split["children"]
+        ):
+            raise ValueError(f"Wall split does not match panel {el['tag']}")
+        for tag, ids in split["children"]:
+            if len(ids) != 4 or len(set(ids)) != 4 or not set(ids) <= by_tag.keys():
+                raise ValueError(f"Invalid child panel {tag}")
+            elements.append(dict(el, tag=tag, nodes=ids))
+            assignments.append(dict(record, studio_element=tag, wall_parent=el["tag"]))
+    if splits:
+        raise ValueError("Unmatched linear wall split parents")
+    project["elements"] = elements
+    evidence["element_assignments"] = assignments
+    evidence["linear_wall_mesh"] = {
+        "added_nodes": len(plan["new_nodes"]),
+        "split_parents": len(plan["splits"]),
+        "solver_only_connectors": dict(
+            Counter(link["kind"] for link in plan["connectors"])
+        ),
+    }
+
+
 def assign(project, evidence, headers):
     """Partition final Studio tags after replacement of FVD hosts.
     [REF docs/source/components/ui/studio_member_groups.py.md]
     """
-    groups = {name: [] for name in FAMILIES.values()}
+    groups = {name: [] for name in SIZED.values()}
     found = Counter()
     seen = set()
     sections = {s["tag"]: s for s in project["sections"]}
@@ -54,17 +139,19 @@ def assign(project, evidence, headers):
         elif role == "FVD":
             if el["kind"] != "damper":
                 raise ValueError("Expected a device at every FVD tag")
-        a["selection_group"] = FAMILIES[role]
-        groups[FAMILIES[role]].append(tag)
+        # A damper's section points at the replaced host. Use the device role first.
+        name = _size_group(role, sections[el["sec"]])
+        a["selection_group"] = name
+        groups[name].append(tag)
     if not headers or set(found) != set(headers):
         raise ValueError("Missing coupling beam shell objects")
     local = project.get("structure_groups", {})
     if any(
-        n in groups or not set(tags).issubset(groups[FAMILIES["FVD"]])
+        n in groups or not set(tags).issubset(groups[SIZED["FVD"]])
         for n, tags in local.items()
     ):
         raise ValueError("Unexpected FVD location membership")
-    # Keep local pairs, but put the seven family selectors first.
+    # Keep local pairs, but put the size selectors first.
     project["structure_groups"] = {**{k: v for k, v in groups.items() if v}, **local}
     evidence["member_group_counts"] = {k: len(v) for k, v in groups.items()}
 
@@ -105,16 +192,23 @@ def controls(window, layout):
         )
 
     groups = current()
-    if not groups.get(FAMILIES["BEAM"]):
+    names = _groups_for(groups)
+    if not groups.get(names["BEAM"]):
         return
     row = QHBoxLayout()
     selector = QComboBox()
     selector.setObjectName("ThesisMemberGroup")
-    for name in FAMILIES.values():
+    selector.setSizeAdjustPolicy(
+        QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
+    )
+    selector.setMinimumContentsLength(15)
+    selector.currentTextChanged.connect(selector.setToolTip)
+    for name in _groups_for(groups).values():
         count = len(groups.get(name, ()))
         selector.addItem(f"{name[3:]} ({count:,})", name)
         if not count:
             selector.model().item(selector.count() - 1).setEnabled(False)
+    selector.setToolTip(selector.currentText())
     row.addWidget(selector, 1)
 
     def show(mode):
@@ -145,8 +239,14 @@ def controls(window, layout):
         button.setObjectName("ThesisMember" + mode)
         button.clicked.connect(lambda checked=False, mode=mode: show(mode))
         row.addWidget(button)
-    layout.addWidget(QLabel("Member groups · element counts"))
+    layout.addWidget(QLabel("Member groups · element counts by size"))
     layout.addLayout(row)
+    if names is SIZED:
+        hint = QLabel(
+            "100 coupling beams · 2 shells each. Edge connectors are solver-only."
+        )
+        hint.setWordWrap(True)
+        layout.addWidget(hint)
 
 
 def explorer_groups(tree, project):
@@ -170,7 +270,7 @@ def explorer_groups(tree, project):
     branch.takeChildren()
     groups = {g.name: g.element_ids for g in getattr(project, "groups", ())}
     tree._thesis_ids = []
-    for name in FAMILIES.values():
+    for name in _groups_for(groups).values():
         if groups.get(name):
             tree._thesis_ids.append(tuple(groups[name]))
             QTreeWidgetItem(branch, [f"{name[3:]} ({len(groups[name]):,})"])
@@ -200,7 +300,8 @@ def group_dialog(parent, case, open_project):
             meta = json.loads(path.with_suffix(".materials.json").read_bytes())
             if (
                 meta["model_sha256"] != case.model_sha256
-                or not meta.get("member_group_counts")
+                or set(meta.get("member_group_counts", {})) != set(SIZED.values())
+                or meta.get("linked_config_sha256") != case.config_sha256
                 or meta["studio_project_sha256"] != sha256_file(path)
             ):
                 raise ValueError("Save both Studio projects again for this model.")
@@ -210,8 +311,13 @@ def group_dialog(parent, case, open_project):
                 if suffix == "Tcl.ospj"
                 else {g["name"]: g["element_ids"] for g in project["groups"]}
             )
+            if any(
+                len(raw.get(name, [])) != count
+                for name, count in meta["member_group_counts"].items()
+            ):
+                raise ValueError("The saved size counts differ from the project.")
             selections.append(
-                {name: sorted(raw.get(name, [])) for name in FAMILIES.values()}
+                {name: sorted(raw.get(name, [])) for name in SIZED.values()}
             )
         if selections[0] != selections[1]:
             raise ValueError(
@@ -229,7 +335,7 @@ def group_dialog(parent, case, open_project):
         body, text="Select a group in either Studio and choose Only to isolate it."
     ).grid(row=0, columnspan=3, pady=6)
     feedback = tk.StringVar(
-        win, value="Counts refer to elements, including mesh panels."
+        win, value="100 coupling beams · 2 shell panels per beam. Counts are elements."
     )
 
     def copy(group, tags):
@@ -248,10 +354,12 @@ def group_dialog(parent, case, open_project):
             command=lambda n=name[3:], t=tags: copy(n, t),
             state="normal" if tags else "disabled",
         ).grid(row=i, column=2, pady=2)
-    ttk.Label(body, textvariable=feedback).grid(row=8, columnspan=3, pady=8)
+    ttk.Label(body, textvariable=feedback).grid(
+        row=len(selections[0]) + 1, columnspan=3, pady=8
+    )
     for col, (label, edition) in enumerate(
         (("Studio · Py", "openseespy"), ("Studio · Tcl", "tcl"))
     ):
         ttk.Button(body, text=label, command=lambda e=edition: open_project(e)).grid(
-            row=9, column=2 * col
+            row=len(selections[0]) + 2, column=2 * col
         )
