@@ -542,7 +542,7 @@ def design_columns(payload, actions, place, beams, *, column_fy=FY):
                 N_max_kN=float(c["N"].max()), N_min_kN=float(c["N"].min()), V_analysis_kN=analysis, V_capacity_kN=capacity,
                 T_kNm=float((np.abs(g[..., 3]) + np.abs(e[..., 3])).max()),
                 beside_brace=factor > 1, brace_factor=factor, full_rule_use=full,
-                bars_per_side=cage.per_side, bar_mm=cage.diameter, bars=cage.count, bundle=cage.bundle, steel_needed_mm2=c["needed"], steel_ratio=cage.area / c["size"] ** 2,
+                bars_per_side=cage.per_side, bar_mm=cage.diameter, bars=cage.count, bundle=cage.bundle, corner_bars=cage.corner, steel_needed_mm2=c["needed"], steel_ratio=cage.area / c["size"] ** 2,
                 Mr_kNm=strength(c), hoops=hoops, bending_use=float(ratio.max()), use=float(max(ratio.max(), hoops["use"])),
                 reason=";".join(v for v in ("SECTION_TOO_SMALL_FOR_BENDING" if ratio.max() > 1 else "", hoops["reason"]) if v)))
         for k, node, axis, sides, need, roof in checks:

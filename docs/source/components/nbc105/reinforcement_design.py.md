@@ -51,6 +51,8 @@ A coupling beam is only the part of the wall above a door. It is designed with i
 
 A column that needs more bars than fit singly may use pairs in contact, IS 456:2000 §26.1.1, up to the 4 % limit of Annex A §4.2.2, printed p. 65.
 
+Whole rows of pairs stop at about 3.7% steel in the 1,100 and 1,250 mm columns. A third bar in each corner, on the inner side of the pair, brings them to 3.99% and 3.91%. It is used only when no lighter cage is enough: beside the braces at storey 12 of M5 and M6, and in the same columns below. The saved row names it `corner_bars`, `rc_section_design.saved_cage` reads it back, and the nonlinear model gives the corner fibre the area of three bars. Check on the drawings that three bars in contact fit at the corners and that the laps stay below 4%.
+
 ## Linear core trials
 
 The [core section screen](../model/core_review.py.md) records the shear case and face independently of bending, axial tension and the IS 16700 §8.5.8 limit. The separate moment-equivalent shear remains a reinforcement-sizing demand. Gross-depth coupling stress is a lower bound. A clean numerical screen leaves actual joint design open.

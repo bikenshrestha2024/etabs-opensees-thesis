@@ -15,6 +15,7 @@ import webbrowser
 
 import numpy as np
 
+from components.nbc105.clause_05_dynamic_characteristics import DRIFT_LIMITS
 from components.nbc105 import frame_quarter as q, esm_drift_pdelta as pd
 from components.ui.opensees_studio_case import load_case
 from components.ui.opensees_studio_run_all import linear_study
@@ -120,7 +121,7 @@ def drift_checks(case, review):
                 if state != "Initial":
                     require(math.isclose(float(r["design_drift"]), second*card["factors"]["amplifier"])
                             and math.isclose(float(r["use"]), float(r["design_drift"])/float(r["limit"]))
-                            and float(r["limit"]) == (.025 if state == "ULS" else .006), "Drift mismatch")
+                            and float(r["limit"]) == DRIFT_LIMITS[state], "Drift mismatch")
             worst = max(rs, key=lambda r: float(r["elastic_drift_pdelta"]))
             result.append(dict(layout=name, case=key, storey=worst["storey"], state=state,
                                elastic_pct=100*float(worst["elastic_drift_pdelta"]),
@@ -268,7 +269,7 @@ def column_values(data, design, a, place):
         i = c["segment"]
         f = data["frames"][i]
         require(c["column"] == str(f["object"]) and c.get("longitudinal_fy_MPa", design["steel_fy_MPa"]) == 500, "Column identity changed")
-        cage = rc.Cage(c["bars_per_side"], c["bar_mm"], c["bundle"])
+        cage = rc.saved_cage(c)
         size = c["size_mm"]
         v, keys = a.sets("frame", place[i], [0, 4, 5])
         edge = D.COVER["COLUMN"]+D.HOOP_ALLOWANCE

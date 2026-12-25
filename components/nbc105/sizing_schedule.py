@@ -178,7 +178,7 @@ def _steel(group, row):
     if group == "beams":
         return _size(row), f"top {row['top'][0]} T{row['top'][1]:.0f}, bottom {row['bottom'][0]} T{row['bottom'][1]:.0f}", _hoops(row)
     if group == "columns":
-        return f"{row['size_mm']:.0f} × {row['size_mm']:.0f}", f"{row['bars']} T{row['bar_mm']:.0f}" + (" in pairs" if row.get("bundle") == 2 else ""), _hoops(row)
+        return f"{row['size_mm']:.0f} × {row['size_mm']:.0f}", rc.bar_text(row), _hoops(row)
     if group == "walls":
         ends = f"each end {row['end_bars'][0]} T{row['end_bars'][1]:.0f} in {row['end_zone_mm']:.0f} mm, " if row.get("end_bars") else ""
         level = "horizontal T{:.0f} at {:.0f}".format(*row["horizontal_bars"]) if row.get("horizontal_bars") else ""

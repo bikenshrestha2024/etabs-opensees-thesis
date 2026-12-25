@@ -319,7 +319,7 @@ def check_saved(data, spans, keep, actions, place, schedule):
         if i not in keep or c["column"] != str(f["object"]):
             raise ValueError("Column identity changed")
         v, k = actions.sets("frame", at, [0, 4, 5])
-        cage = rc.Cage(c["bars_per_side"], c["bar_mm"], c["bundle"])
+        cage = rc.saved_cage(c)
         size = c["size_mm"]
         edge = design.COVER["COLUMN"] + design.HOOP_ALLOWANCE
         use = rc.column_use(cage, -v[:, 0], v[:, 1], v[:, 2], size=size, edge=edge,

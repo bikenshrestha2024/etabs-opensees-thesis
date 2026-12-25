@@ -258,26 +258,40 @@ def select_beam_hoops(shear, torque, *, width, depth, edge, tension, fck, fy, hi
 class Cage:
     """Square column cage with the same bars on every side, single or in pairs in contact.
 
+    ``corner`` is the number of extra bars in each corner, in contact with the pair there and on its inner side.
     [REF docs/source/components/nbc105/rc_section_design.py.md]
     """
     per_side: int
     diameter: float
     bundle: int = 1
+    corner: int = 0
 
     @property
     def count(self):
-        return self.bundle * (4 * self.per_side - 4)
+        return self.bundle * (4 * self.per_side - 4) + 4 * self.corner
 
     @property
     def area(self):
         return self.count * bar_area(self.diameter)
 
 
+def saved_cage(row):
+    """The cage of one column of a saved design. [REF docs/source/components/nbc105/rc_section_design.py.md]"""
+    return Cage(row["bars_per_side"], row["bar_mm"], row.get("bundle", 1), row.get("corner_bars", 0))
+
+
+def bar_text(row):
+    """The main bars of one column of a saved design in words. [REF docs/source/components/nbc105/rc_section_design.py.md]"""
+    corner = f", {row['bundle'] + row['corner_bars']} at each corner" if row.get("corner_bars") else ""
+    return f"{row['bars']} T{row['bar_mm']:.0f}" + (" in pairs" if row.get("bundle") == 2 else "") + corner
+
+
 @lru_cache(None)
 def column_cages(size, edge):
     """Cages from 1% to 4% steel by rising area. Pairs in contact follow when one layer cannot give the area.
 
-    A pair is spaced as one bar of equal area. [REF NBC105-2025 Annex A §4.2.2, printed p.65; IS 456:2000 §26.1.1]
+    A pair is spaced as one bar of equal area. A third bar in each corner comes last, for columns that no whole row of pairs suits below 4%.
+    IS 456 allows up to four bars in contact. [REF NBC105-2025 Annex A §4.2.2, printed p.65; IS 456:2000 §26.1.1]
     """
     found = []
     for db in (25., 32., 36.):
@@ -297,7 +311,9 @@ def column_cages(size, edge):
             if pitch >= 2.5 * joined and pitch <= 300 and single < cage.area <= COLUMN_RATIOS[1] * size ** 2:
                 pairs.append(cage)
     pairs.sort(key=lambda c: (c.area, c.count))
-    return tuple(found + pairs)
+    most = pairs[-1].area if pairs else math.inf
+    corners = [c for p in pairs if most < (c := Cage(p.per_side, p.diameter, 2, 1)).area <= COLUMN_RATIOS[1] * size ** 2]
+    return tuple(found + pairs + sorted(corners, key=lambda c: (c.area, c.count)))
 
 
 @lru_cache(None)
@@ -305,7 +321,8 @@ def column_curve(size, cage, edge, fck, fy):
     """[REF IS 456:2000 §§38.1, 39.1 and docs/source/components/nbc105/rc_section_design.py.md]"""
     ys = np.linspace(edge + cage.diameter / 2, size - edge - cage.diameter / 2, cage.per_side)
     a = cage.bundle * bar_area(cage.diameter)
-    return interaction(size, size, [(y, a * (cage.per_side if k in (0, cage.per_side - 1) else 2))
+    extra = 2 * cage.corner * bar_area(cage.diameter)
+    return interaction(size, size, [(y, a * cage.per_side + extra if k in (0, cage.per_side - 1) else 2 * a)
                                     for k, y in enumerate(ys)], fck, fy)
 
 

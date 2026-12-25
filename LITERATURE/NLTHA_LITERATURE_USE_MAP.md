@@ -83,7 +83,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `damped_nltha_input_register` | 116 | 4 | yes | OpenSees documentation | 3 |
 | `damped_outrigger` | 806 | 23 | yes | NBC105-2025 | 21 |
 | `damping_regions` | 236 | 17 | yes | Charney 2008, Chopra textbook, L045, L046, L301, LATBSDC 2020, NBC105-2025, OpenSees documentation, PEER TBI 2017, Zareian & Medina 2010 | 0 |
-| `designed_reinforcement` | 313 | 17 | yes | L031, Mander et al. 1988, NBC105-2025, PEER 2015/12, R01 | 11 |
+| `designed_reinforcement` | 314 | 17 | yes | L031, Mander et al. 1988, NBC105-2025, PEER 2015/12, R01 | 11 |
 | `device_recording` | 344 | 12 | yes | L010, L012, L053, L054, L158, OpenSees documentation | 7 |
 | `direct_existing_model` | 1087 | 10 | yes | NBC105-2025 | 10 |
 | `energy_balance` | 280 | 8 | yes | Charney 2008, Christopoulos & Filiatrault 2006, L045, L299, L300, Uang & Bertero 1990 | 0 |

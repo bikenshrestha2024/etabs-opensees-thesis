@@ -496,7 +496,7 @@ def adjacent_capacity(layout, method, data, actions, saved, neighbours):
             row = columns[index]
             matrix.check(row["column"] == key[1], "Wrong column design")
             p, my, mz = vectors.T
-            use = rc.column_use(rc.Cage(row["bars_per_side"], row["bar_mm"], row.get("bundle", 1)), -p, my, mz,
+            use = rc.column_use(rc.saved_cage(row), -p, my, mz,
                                 size=row["size_mm"], edge=COVER["COLUMN"] + HOOP_ALLOWANCE,
                                 fck=row["fck_MPa"], fy=FY, height_mm=1e3 * data["frames"][index]["length"])
             bars = f"{row['bars']}x{row['bar_mm']:g}"

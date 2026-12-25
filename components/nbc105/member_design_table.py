@@ -96,10 +96,9 @@ def member_rows(design, actions, place):
                 steel_needed_mm2=max(use * face.area, low * area), steel_provided_mm2=face.area, steel_pct=100 * face.area / area,
                 steel_min_pct=100 * low, steel_max_pct=100 * rc.BEAM_MAX_RATIO, bending_use=use, **_shear(r["hoops"]))))
     for r in design["columns"]:
-        pairs = " in pairs" if r.get("bundle") == 2 else ""
         out.append(_outside(r, _row(
             "Column", r["column"], r["z_m"], member_forces(actions, "frame", [place[r["segment"]]]), r, part="", size_mm=f"{r['size_mm']:.0f} x {r['size_mm']:.0f}",
-            V_design_kN=max(r["V_analysis_kN"], r["V_capacity_kN"]), clear_cover_mm=cover["COLUMN"], bars=f"{r['bars']} T{r['bar_mm']:.0f}{pairs}",
+            V_design_kN=max(r["V_analysis_kN"], r["V_capacity_kN"]), clear_cover_mm=cover["COLUMN"], bars=rc.bar_text(r),
             steel_needed_mm2=r["steel_needed_mm2"], steel_provided_mm2=r["steel_ratio"] * r["size_mm"] ** 2, steel_pct=100 * r["steel_ratio"],
             steel_min_pct=100 * rc.COLUMN_RATIOS[0], steel_max_pct=100 * rc.COLUMN_RATIOS[1], bending_use=r["bending_use"], **_shear(r["hoops"]))))
     for r in design["braces"]:

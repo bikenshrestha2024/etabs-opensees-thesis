@@ -77,7 +77,7 @@ def test_paired_column_bars_only_add_steel_beyond_one_layer():
         assert pairs and min(c.area for c in pairs) > max(c.area for c in single)
         assert max(c.area for c in cages) <= .04 * size ** 2 + 1e-6
         for c in pairs:
-            assert c.count == 2 * (4 * c.per_side - 4) and c.area == pytest.approx(c.count * rc.bar_area(c.diameter))
+            assert c.count == 2 * (4 * c.per_side - 4) + 4 * c.corner and c.area == pytest.approx(c.count * rc.bar_area(c.diameter))
             pitch = (size - 2 * 56. - math.sqrt(2) * c.diameter) / (c.per_side - 1)
             assert pitch - math.sqrt(2) * c.diameter >= max(math.sqrt(2) * c.diameter, 40.)      # IS 456 26.3.2(a) with the equal-area bar
         assert max(c.area for c in cages) >= .037 * size ** 2
@@ -636,3 +636,26 @@ def test_concrete_trial_shear_grade(fck, tau, maximum):
     assert rc.table_20(fck) == maximum
     with pytest.raises(ValueError, match="shear tables"):
         rc.table_19(1., 32)
+
+
+def test_a_third_bar_at_each_corner_closes_the_gap_below_the_steel_limit():
+    """Whole rows of pairs stop at 3.7% steel. NBC 105:2025 Annex A §4.2.2(c), printed p. 65, allows 4%."""
+    from components.nonlinear_time_history import designed_reinforcement as model
+    for size, bars in ((1100., 60), (1250., 76)):
+        cages = rc.column_cages(size, 56.)
+        top = cages[-1]
+        assert top.corner == 1 and top.count == bars and .039 < top.area / size ** 2 <= .04
+        assert not any(c.corner for c in cages if c.area < max(c.area for c in cages if not c.corner))    # lighter columns keep their bars
+        saved = rc.saved_cage(dict(bars_per_side=top.per_side, bar_mm=top.diameter, bundle=top.bundle, corner_bars=top.corner))
+        assert saved == top and rc.saved_cage(dict(bars_per_side=8, bar_mm=25.)) == rc.Cage(8, 25.)
+        fibres = model.column_bars(size, top.per_side, top.diameter, 56., top.bundle, top.corner)
+        assert sum(a for *_, a in fibres) == pytest.approx(top.area)
+        corner = max(y for y, *_ in fibres)
+        assert sorted({round(a / rc.bar_area(top.diameter)) for y, z, a in fibres if abs(y) == abs(z) == corner}) == [3]
+        # Pure tension: every bar yields.
+        plain = rc.Cage(top.per_side, top.diameter, top.bundle)
+        pull = [-rc.STEEL_FACTOR * 500. * c.area / 1e3 for c in (plain, top)]
+        assert rc.moment_capacity(rc.column_curve(size, top, 56., 45., 500.), np.array([.98 * pull[0]]))[0] > \
+            2 * rc.moment_capacity(rc.column_curve(size, plain, 56., 45., 500.), np.array([.98 * pull[0]]))[0]
+    assert rc.bar_text(dict(bars=76, bar_mm=32., bundle=2, corner_bars=1)) == "76 T32 in pairs, 3 at each corner"
+    assert rc.bar_text(dict(bars=72, bar_mm=32., bundle=2)) == "72 T32 in pairs" and rc.bar_text(dict(bars=28, bar_mm=25.)) == "28 T25"
