@@ -1,0 +1,31 @@
+{
+ "task": "Integrate gravity, P-Delta, ESM, MRSM and base shear scaling in standalone R90 Python and Tcl models.",
+ "editor": "Codex",
+ "model": "GPT-6",
+ "utc": "2026-12-25T13:01:13Z",
+ "branch": "main",
+ "base_sha": "97a50255",
+ "edited_paths": [
+  "REPORTS/STUDIES/R90/Standalone/README.md",
+  "REPORTS/STUDIES/R90/Standalone/Scaling.csv",
+  "REPORTS/STUDIES/R90/Standalone/States.csv",
+  "components/model/README.md",
+  "components/model/linear_domain.py",
+  "components/model/portable_linear.py",
+  "components/model/portable_linear.tcl",
+  "components/ui/opensees_studio_run_all.py",
+  "docs/source/components/model/linear_domain.py.md",
+  "docs/source/components/model/portable_linear.py.md",
+  "docs/source/components/ui/opensees_studio_run_all.py.md",
+  "docs/source/tests/test_direct_script.py.md",
+  "engineering/agent_edits/2026-12-25/standalone-r90-analysis.json",
+  "engineering/agent_edits/INDEX.csv",
+  "engineering/agent_edits/INDEX.md",
+  "tests/test_direct_script.py"
+ ],
+ "finding": "The previous export built domains only. ULS ESM is a comparison and scaling reference. Preserve D + L, seismic preload, 32 supports and separate IS initial sensitivity.",
+ "change": "Export linear solver templates, 25-level inputs, signed static cases, modal CQC and force-only scaling. Add a sequential queue to both Studio companions and the main GUI.",
+ "result": "Python M0-M6 gravity and both states. Maximum MRSM drift 0.7714 percent ULS and 0.1453 percent SLS rounded upward. 84 reference cases agreed to 1e-6 kN in storey shear. See REPORTS/STUDIES/R90/Standalone.",
+ "test_result": "167 tests and 36 subtests passed, one directory link skip. Fourteen Studio projects. Downloads GUI gravity M6 Python and M2 Tcl. Native Tcl seven full gravity checks, M0 static cases and reduced 25-level spectrum test. Tcl procedures with PythonSparse matched all 84 MRSM cases including support reactions and storeys. Compared normalized modes and gamma via CQC to NPZ forces for all cases. Direct Tcl CQC recorder matched 328800 M0 channels per ULS case within 3.4e-9 in native units. Final local export 20261225_184422_438843.",
+ "engineering_status": "Global linear checks only. Full native Tcl ARPACK unresolved on this machine. The Tcl cross-check with PythonSparse shares the eigen solver. No certification, seismic design acceptance, EDB equivalence or nonlinear run."
+}

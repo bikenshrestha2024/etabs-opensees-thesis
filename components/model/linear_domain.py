@@ -213,6 +213,52 @@ window.onresize=draw;update();
     (out / f"{name}.html").write_text(page.replace("LAYOUT", escape(name)).replace("PAYLOAD", payload), encoding="utf-8")
 
 
+def analysis_inputs(case, settings):
+    """Freeze only source inputs. The portable runtime recomputes all responses.
+    [REF docs/source/components/model/portable_linear.py.md]
+    """
+    from components.nbc105.esm_drift_pdelta import read_story_csv, build_schedule, initial_rows
+    from components.nbc105.linear_combination_schedule import _patterns
+    from components.model.r90_workflow import linear_reference
+    from components.shared.file_hashing import sha256_file
+    path = case.root / "NBC105_ESM_Story_Weights_Assembled_V118.csv"
+    stories = sorted(read_story_csv(path), key=lambda row: float(row["height_m"]))
+    groups = sorted(case.payload["diaphragms"], key=lambda g: g["master_xyz"][2])
+    z = [float(v["height_m"]) for v in stories]
+    masters = [int(row["master_node_tag"]) for row in stories]
+    weights = [float(v["dead_load_kN"])+.3*float(v["other_live_load_kN"])+.6*float(v["storage_live_load_kN"])
+               for v in stories]
+    _require(len(z) == len(groups) == 25 and case.payload["base_z_m"] == 0 and math.isclose(z[-1], 95), "R90 elevations")
+    for tag, height, g in zip(masters, z, groups):
+        _require(g["master_tag"] == tag and math.dist(g["master_xyz"], [12, 9, height]) < 1.e-7, "Floor identity")
+        points = [case.payload["nodes"][str(n)] for n in g["slave_node_tags"]]
+        _require([(min(p[i] for p in points), max(p[i] for p in points)) for i in (0, 1)] ==
+                 [(-6, 30), (0, 18)], "Plan bounds")
+    schedule = {}
+    for state in ("ULS", "SLS"):
+        saved = linear_reference(case, state)
+        _require(saved["site"] == dict(soil="C", Z=.35, I=1., rmu=3.5, omegau=1.4, omegas=1.2)
+                 and abs(sum(weights)-saved["scaling"]["X_E0"]["weight_kN"]) < .001, "Site or weight mismatch")
+        rows = [v for v in build_schedule(case.payload, settings, method="ESM", state=state, zoning=.35)
+                if v["status"] == "REQUIRES_RESPONSE_BASIS"]
+        _require(len(rows) == (16 if state == "ULS" else 8), "Incomplete earthquake schedule")
+        if state == "ULS":
+            rows.extend(initial_rows(_patterns(case.payload["unfactored_patterns"], settings, {})))
+        cases = schedule[state.lower()] = []
+        for row in rows:
+            a, b = row["Ex_factor"], row["Ey_factor"]
+            axis = "X" if a else "Y"
+            ecc = {"Eplus": 1, "Eminus": -1}[row[axis+"_eccentricity"]]
+            factors = row["load_pattern_factors"]
+            dead = {v for k, v in factors.items() if k != "Live"}
+            _require(len(dead) == 1 and bool(a) != bool(b), "Unsupported static case")
+            cases.append([row["case"], axis, a or b, ecc, dead.pop(), factors.get("Live", 0.)])
+    vertical = {k: -sum(v[2] for v in loads.values()) for k, loads in case.payload["unfactored_patterns"].items()}
+    return dict(fullWeight=sum(vertical.values()), liveWeight=vertical["Live"],
+                preloadWeight=case.payload["total_downward_load_kN"], masters=masters, z=z, weights=weights, width=[18., 36.], schedule=schedule,
+                aw=[settings["core_trial"]["aw_m2"][k] for k in "XY"], weights_sha256=sha256_file(path))
+
+
 def _native_body(lines, patterns):
     """Keep long numeric tables readable without compiling 40,000 individual load statements."""
     from itertools import groupby
@@ -232,7 +278,7 @@ def _native_body(lines, patterns):
                 yield "    " + call
 
 
-def _write_tcl(path, blocks, builds, devices, info):
+def _write_tcl(path, blocks, builds, devices, info, analysis):
     """Tcl Plain patterns own their load blocks. Accept only the flat tokens used by these elastic domains.
     [REF docs/source/components/model/linear_domain.py.md]
     """
@@ -249,11 +295,12 @@ def _write_tcl(path, blocks, builds, devices, info):
 
         emit(f"# {info['layout']} | kN, m, s | elastic structure | model SHA-256 {info.get('model_sha256', '')}")
         emit("# Before source, set modelCase to gravity, uls or sls and linearOnly to 1 to omit FVDs.")
-        emit("# Builds a new domain, clearing any current model. No analysis.")
+        emit("# Builds a new domain, clearing any current model. Use --run all for linear analysis.")
         emit("if {![info exists modelCase]} {set modelCase gravity}")
         emit("if {![info exists linearOnly]} {set linearOnly 0}")
         for lines, name in blocks.items():
-            emit("proc " + name + " {} {")
+            args = "{first 0}" if name.startswith("_structure") else "{dead 1.} {live 1.}"
+            emit("proc " + name + " {" + args + "} {")
             pattern = False
             for line in lines:
                 if pattern and not line.startswith("ops.load("):
@@ -265,9 +312,34 @@ def _write_tcl(path, blocks, builds, devices, info):
                     emit("    " + command(line) + " {")
                     pattern = True
                 else:
-                    emit(("        " if pattern else "    ") + command(line))
+                    cmd = command(line).replace("geomTransf PDelta ", 'geomTransf [expr {$first ? "Linear" : "PDelta"}] ')
+                    if name == "_loads_gravity" and cmd.startswith("timeSeries Linear "):
+                        tag = int(cmd.split()[2])
+                        cmd += " -factor " + ("$live" if info["patterns"][tag] == "Live" else "$dead")
+                    emit(("        " if pattern else "    ") + cmd)
             if pattern:
                 emit("    }")
+            emit("}")
+        if analysis:
+            emit('if {[info exists argv] && [lindex $argv 0] eq "--run"} {')
+            def values(key, data):
+                emit("set " + key + " {" + " ".join(map(str, data)) + "}")
+            for key in ("fullWeight", "liveWeight", "preloadWeight"):
+                values(key, [float(analysis[key])])
+            for key, src in zip(("masters", "weights", "widths", "elevations", "areas"),
+                                ("masters", "weights", "width", "z", "aw")):
+                values(key, analysis[src])
+            values("supports", info["supports"])
+            for i, key in enumerate(("structures", "loads")):
+                values(key, [f"{k} {v[i]}" for k, v in builds.items()])
+            for state, cases in analysis["schedule"].items():
+                tokens = [" ".join(map(str, row)) for row in cases]
+                _require(all(re.fullmatch(r"[ A-Za-z0-9_.+-]+", row) for row in tokens), "Tcl load case")
+                values("cases", ["{" + row + "}" for row in tokens])
+                emit("dict set schedule " + state + " $cases")
+            emit(Path(__file__).with_name("portable_linear.tcl").read_text(encoding="utf8"))
+            emit("run95 [lindex $argv 1]")
+            emit("exit 0")
             emit("}")
         emit("switch -- $modelCase {")
         for key, (structure, loads) in builds.items():
@@ -282,7 +354,7 @@ def _write_tcl(path, blocks, builds, devices, info):
         emit('puts "Built ' + info["layout"] + ' $modelCase [llength [getNodeTags]] nodes [llength [getEleTags]] elements"')
 
 
-def write_native(path, models, devices, info):
+def write_native(path, models, devices, info, *, analysis=None):
     """One portable Python file per layout. Only exact duplicate blocks are shared.
     [REF docs/source/components/model/linear_domain.py.md]
     """
@@ -292,22 +364,23 @@ def write_native(path, models, devices, info):
         index = next(i for i, line in enumerate(commands) if line.startswith("ops.timeSeries("))
         builds[key] = tuple(blocks.setdefault(tuple(part), f"_{name}_{key}")
                             for name, part in (("structure", commands[:index]), ("loads", commands[index:])))
-    _write_tcl(path.with_suffix(".tcl"), blocks, builds, devices, info)
+    _write_tcl(path.with_suffix(".tcl"), blocks, builds, devices, info, analysis)
     with path.open("x", encoding="utf-8", newline="\n") as stream:
         def emit(line=""):
             print(line, file=stream)
 
         emit('"""Direct OpenSeesPy model in kN, m, s. Building wipes the current domain.')
-        emit('Elastic frame and shell structure with PDelta. No analysis or ground motion.')
+        emit('Elastic frame and shell structure with PDelta. Use --run all for linear analysis. No ground motion.')
         emit('Default installs reviewed FVD links where present. Use --linear for the host-free linear domain.')
         emit('Gravity applies full D + L. ULS and SLS select stiffness and seismic preload only.')
         emit('"""')
         emit("import json\nimport openseespy.opensees as ops\n")
         emit("MODEL = " + pformat(info, width=108))
         for lines, name in blocks.items():
-            emit(f"\n\ndef {name}():")
+            args = "first=False" if name.startswith("_structure") else ""
+            emit(f"\n\ndef {name}({args}):")
             for line in _native_body(lines, info["patterns"]):
-                emit(line)
+                emit(line.replace("ops.geomTransf('PDelta',", "ops.geomTransf('Linear' if first else 'PDelta',"))
         if devices:
             emit("\n\ndef _dampers():")
             for line in _native_body(devices, {}):
@@ -327,13 +400,25 @@ def write_native(path, models, devices, info):
             emit('    if not linear:')
             emit('        _dampers()')
         emit('    return MODEL')
+        if analysis:
+            emit("STRUCTURES = {" + ", ".join(f"{k!r}: {v[0]}" for k, v in builds.items()) + "}")
+            emit("INPUT = " + pformat(analysis, width=108))
+            source = Path(__file__)
+            eigen = source.parents[1] / "shared/eigen_solver.py"
+            emit(eigen.read_text(encoding="utf8").split("def solve_eigen(")[0])
+            emit(source.with_name("portable_linear.py").read_text(encoding="utf8"))
         emit("""
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--case", choices=("gravity", "uls", "sls"), default="gravity")
     parser.add_argument("--linear", action="store_true", help="omit FVD links for linear checks")
+    if "INPUT" in globals():
+        parser.add_argument("--run", choices=("all", "gravity", "uls", "sls"))
     args = parser.parse_args()
+    if getattr(args, "run", None):
+        run_standalone(args.run)
+        raise SystemExit(0)
     build(args.case, linear=args.linear)
     print(MODEL["layout"], args.case, len(ops.getNodeTags()), "nodes,", len(ops.getEleTags()), "elements")
     for tag, name in MODEL["patterns"].items():
@@ -388,7 +473,7 @@ def _portable_model(ops, case, settings, hosts, snapshots, models, out):
     path = out / (case.root.name + ".py")
     with TemporaryDirectory(dir=out) as scratch:
         candidate = Path(scratch) / path.name
-        write_native(candidate, models, links.lines, info)
+        write_native(candidate, models, links.lines, info, analysis=analysis_inputs(case, settings))
         build = runpy.run_path(str(candidate))["build"]
         for key, original in models.items():
             replay = Script(ops).start()
@@ -544,7 +629,14 @@ def main(argv=None):
 Use <code>python M6.py</code> to build M6 with dampers or
 <code>python M6.py --case uls --linear</code> for the ULS linear domain.
 The element totals below exclude FVD links. The omitted host count gives the number of FVDs added by default.
-These commands build the domain only. Import the file and call <code>build()</code> before your solver commands.</p>""" if args.scripts else ""
+Without --run these commands only build the model.</p>
+<h2>Run the standalone linear checks</h2>
+<p>In this folder use <code>python M6.py --run all</code> or <code>OpenSees M6.tcl --run all</code>.
+Choose M0 through M6 and all, gravity, uls or sls. Each solve writes a new folder.
+Python needs the project Conda runtime with PythonSparse, SciPy and threadpoolctl.
+Tcl uses native ARPACK and may take much longer.</p>
+<p>Full D + L gravity is separate from the seismic preload. ULS ESM is a comparison.
+Check MRSM drift, mass and scaled forces. Completion alone does not establish design acceptance.</p>""" if args.scripts else ""
     page.write_text(f"""<!doctype html><html lang="en"><meta charset="utf-8"><title>OpenSees mesh</title>
 <style>body{{font:16px/1.6 system-ui;color:#19354b;max-width:1100px;margin:4% auto}}
 table{{border-collapse:collapse;width:100%}}td,th{{padding:.55em;text-align:right}}

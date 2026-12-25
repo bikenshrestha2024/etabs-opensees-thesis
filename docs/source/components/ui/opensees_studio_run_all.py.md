@@ -123,3 +123,5 @@ See the [M5 R90 linear column replay](../nbc105/r90_columns.py.md) for the revis
 The main launcher places the study selector and layout buttons on two rows on the Direct tab. Module 37 retains its compact selector. Loading is asynchronous. A result arriving after the user switches to ETABS updates only the saved Direct selection. Studio links do not repin the study on startup.
 
 The retained R90 form offers **Python / Tcl models** and **Write .py / .tcl**. Both use the [native export](../model/linear_domain.py.md) and run outside the GUI. The folder shortcut checks both hashes before opening.
+
+**Run scripts…** launches a verified single layout or a sequential M0–M6 queue in Python or native Tcl. Export first if the scripts predate the solver or the source model has changed. Closing the parent cancels this local queue. The main workflow has its own job controls. See the [solver guide](../model/portable_linear.py.md).

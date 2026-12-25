@@ -2,7 +2,7 @@
 
 [REF docs/source/components/ui/opensees_studio_run_all.py.md]
 
-The window only starts ``components.model.run_all_checks`` and reads its status file, so a run goes on when the
+The normal workflow starts ``components.model.run_all_checks`` and reads its status file, so a run goes on when the
 window closes and can be watched or stopped again later.
 """
 from __future__ import annotations
@@ -415,6 +415,14 @@ def save_linear_projects(root):
                      '<a href="Recorders.docx">Word</a></p>')
         if len(retained_rows) == len(PRESETS):
             from components.model.r90_workflow import rows as mesh_rows
+            from components.model.linear_domain import verified_script
+            scripts = [verified_script(load_case(root / n)) for n in PRESETS]
+            if all(scripts) and len({s.parent for s in scripts}) == 1:
+                script_index = scripts[0].with_name("Mesh.html")
+                with scripts[0].open("rb") as source:
+                    if script_index.is_file() and b"--run" in source.read(800):
+                        stream.write(f'<p><a href="{script_index.as_uri()}">Standalone Python and Tcl scripts</a>'
+                                     ' · Open Run scripts in the linked checks window for gravity, ESM and MRSM.</p>')
             mesh = max((root / "OpenSees_mesh").glob("*/Domains.csv"), default=None)
             if mesh and mesh.with_name("Mesh.html").is_file() and {
                 (q["layout"], q["model"], q["config"]) for q in mesh_rows(mesh)
@@ -911,6 +919,129 @@ def open_run_all(parent, case, *, linear=False, single=False):
                               command=lambda: frame_check(cages480_command, cages_button))
     cages_button.pack(side="left", padx=4)
     if retained:
+        def standalone():
+            from components.model.linear_domain import verified_script
+            from components.ui.opensees_studio_case import load_case
+
+            panel = tk.Toplevel(win)
+            panel.title("Standalone linear analysis")
+            panel.transient(win)
+            form = ttk.Frame(panel, padding=14)
+            form.pack(fill="both", expand=True)
+            ttk.Label(form, text="R90  /  standalone linear analysis", font=("Segoe UI", 12, "bold")).pack(anchor="w")
+            ttk.Label(form, text="Uses the exported site values and sections. Form edits do not change these files.\n"
+                      "All runs D + L, ULS and SLS. Each state includes ESM, P-Delta and scaled MRSM.\n"
+                      "ULS ESM is a comparison. IS initial cases are separate. No time histories.").pack(anchor="w", pady=8)
+            choices = ttk.Frame(form)
+            choices.pack(anchor="w")
+            def option(title, items, index=0):
+                box = ttk.LabelFrame(choices, text=title, padding=4)
+                box.pack(side="left", padx=3)
+                field = ttk.Combobox(box, values=items, state="readonly", width=16)
+                field.current(index)
+                field.pack()
+                return field
+            engine = option("Engine", ["OpenSeesPy", "OpenSees Tcl"])
+            target = option("Layout", ["M0–M6", *[f"M{i}" for i in range(7)]], 0 if linear else int(name[1])+1)
+            stage = option("Run", ["All", "Gravity", "ULS", "SLS"])
+            status = tk.StringVar(value="Tcl uses native ARPACK and can take much longer.")
+            ttk.Label(form, textvariable=status, wraplength=520).pack(anchor="w", pady=10)
+            actions_row = ttk.Frame(form)
+            actions_row.pack(fill="x")
+            queue, active = [], []
+            log = Path(tempfile.mkdtemp(prefix="standalone-")) / "run.log"
+
+            def finish(text):
+                status.set(text)
+                queue.clear()
+                start.configure(state="normal")
+                stop.configure(state="disabled")
+                for field in (engine, target, stage):
+                    field.configure(state="readonly")
+
+            def advance():
+                try:
+                    if active:
+                        process = active[0]
+                        if process.poll() is None:
+                            panel.after(900, advance)
+                            return
+                        active.clear()
+                        if process.returncode:
+                            finish(f"Solver stopped with code {process.returncode}. Check the log and completion file.")
+                            return
+                    if not queue:
+                        finish("Queue finished. Review the drift, mass and scaling results in each output folder.")
+                        return
+                    script, command, env = queue.pop(0)
+                    status.set(f"Running {script.name} · {stage.get()} · {len(queue)} queued")
+                    with log.open("ab") as stream:
+                        active.append(subprocess.Popen(command, cwd=script.parent, env=env, stdin=subprocess.DEVNULL,
+                            stdout=stream, stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)))
+                    panel.after(900, advance)
+                except OSError as error:
+                    finish(str(error))
+
+            def launch():
+                try:
+                    tcl = engine.current() == 1
+                    env = {**_native_worker_environment(), "PYTHONUTF8": "1", "OMP_NUM_THREADS": "1",
+                           "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"}
+                    exe = sys.executable
+                    if tcl:
+                        prefix = Path(sys.prefix)
+                        native = prefix / "native-opensees/04ed155c/bin/OpenSees.exe"
+                        exe = str(native) if native.is_file() else filedialog.askopenfilename(
+                            title="Choose OpenSees executable", parent=panel)
+                        if not exe:
+                            return
+                        if (prefix / "Library/lib/tcl8.6").is_dir():
+                            env["PATH"] = str(prefix / "Library/bin") + os.pathsep + env.get("PATH", "")
+                            env["TCL_LIBRARY"] = str(prefix / "Library/lib/tcl8.6")
+                    selected = [target.get()] if target.current() else [f"M{i}" for i in range(7)]
+                    current = _same_case(case)
+                    for layout in selected:
+                        other = current if current.root.name == layout else load_case(current.root.parent/layout)
+                        script = verified_script(other)
+                        if not script or not other.can_launch_analyses:
+                            raise ValueError(f"{layout} needs a reviewed export. Use Write .py / .tcl.")
+                        if tcl:
+                            script = script.with_suffix(".tcl")
+                        with script.open("rb") as source:
+                            if b"--run" not in source.read(800):
+                                raise ValueError("Older model-only export. Use Write .py / .tcl.")
+                        if queue and queue[0][0].parent != script.parent:
+                            raise ValueError("Mixed exports. Write all seven layouts again.")
+                        queue.append((script, [exe, str(script), "--run", stage.get().lower()], env))
+                    folder = queue[0][0].parent
+                    if not messagebox.askyesno("Run standalone scripts",
+                            f"Run {len(queue)} local {engine.get()} script(s) in sequence from\n{folder}?", parent=panel):
+                        queue.clear()
+                        return
+                    results.configure(state="normal", command=lambda: open_folder(folder))
+                    for field in (engine, target, stage):
+                        field.configure(state="disabled")
+                    start.configure(state="disabled")
+                    stop.configure(state="normal")
+                    advance()
+                except (OSError, KeyError, ValueError, RuntimeError) as error:
+                    finish(str(error))
+
+            def cancel():
+                queue.clear()
+                if active and active[0].poll() is None:
+                    active[0].terminate()
+                    status.set("Stopping solver…")
+
+            start = ttk.Button(actions_row, text="Run scripts", command=launch)
+            stop = ttk.Button(actions_row, text="Stop queue", command=cancel, state="disabled")
+            results = ttk.Button(actions_row, text="Output folder", state="disabled")
+            for button in (start, stop, results, ttk.Button(actions_row, text="Log folder", command=lambda: open_folder(log.parent))):
+                button.pack(side="left", padx=4)
+            panel.protocol("WM_DELETE_WINDOW", lambda: status.set("Stop the queue before closing.") if active else panel.destroy())
+            panel.bind("<Destroy>", lambda event: cancel() if event.widget == panel else None, add="+")
+
+        ttk.Button(actions, text="Run scripts…", command=standalone).pack(side="left", before=review, padx=4)
         def native_code():
             from components.model.linear_domain import verified_script
             try:
