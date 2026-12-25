@@ -5,8 +5,8 @@ import csv
 import numpy as np
 import pytest
 
-from components.model.lintel_beam_hinge import shear_material
 from components.nonlinear_time_history.damped_outrigger import make_plan
+from components.sections.coupling_beam_hinge import hinge_material
 from components.sections.lintel_diagonal_design import hinge_for_demand
 from components.sections.retained_fvd import REPORT
 
@@ -63,13 +63,13 @@ def test_all_fixed_section_results():
     )
 
 
-def test_pinching_only_on_nonlinear_hinge():
+def test_trial_pinching_only_on_nonlinear_hinge():
     inputs = {"event": "Kobe", "orientation": "XY", "limit_state": "ULS"}
-    assert make_plan(**inputs)["pinching"] == "REFERENCE"
+    assert make_plan(**inputs)["hinge_pinching"] == "TESTED"
     with pytest.raises(ValueError, match="pinching"):
-        make_plan(**inputs, pinching="TRIAL")
+        make_plan(**inputs, hinge_pinching="TRIAL")
     assert (
-        make_plan(**inputs, pinching="TRIAL", level="NONLINEAR_RC")["pinching"]
+        make_plan(**inputs, hinge_pinching="TRIAL", level="NONLINEAR_RC")["hinge_pinching"]
         == "TRIAL"
     )
 
@@ -87,9 +87,10 @@ def test_same_monotonic_response_and_different_reloading():
     assert np.allclose(path, [float(r["slip_m"]) for r in rows])
     result = {}
     try:
-        for mode in ("REFERENCE", "TRIAL"):
+        for mode, setting in (("REFERENCE", "NONE"), ("TRIAL", "TRIAL")):    # the table keeps the first name of NONE
             ops.wipe()
-            shear_material(ops, 1, points, mode)
+            kind, arguments = hinge_material(points, setting)
+            ops.uniaxialMaterial(kind, 1, *arguments)
             ops.testUniaxialMaterial(1)
             values = []
             for x in path:
@@ -105,9 +106,9 @@ def test_same_monotonic_response_and_different_reloading():
         ops.wipe()
 
 
-def test_legacy_jobs_retain_reference_identity():
+def test_legacy_jobs_stay_without_pinching():
     from components.ui.studio_damped_nltha import _asked
 
     legacy = {"duration_s": 0}
-    assert _asked(legacy) == _asked({**legacy, "pinching": "REFERENCE"})
-    assert _asked(legacy) != _asked({**legacy, "pinching": "TRIAL"})
+    assert _asked(legacy) == _asked({**legacy, "hinge_pinching": "NONE"})
+    assert _asked(legacy) != _asked({**legacy, "hinge_pinching": "TRIAL"})

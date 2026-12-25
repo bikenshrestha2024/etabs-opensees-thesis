@@ -147,4 +147,4 @@ def linear_evidence(row):
                 (s, a + "_" + e) for s in ("ULS", "SLS") for a in "XY" for e in ("E0", "Eplus", "Eminus")}):
         raise ValueError("Restore the matching R90 assignments and force factors.")
     return dict(assignment=assignment, scaling=scaling, history="Direct OpenSeesPy · controls only",
-                pinching="REFERENCE by default, D80_FIT specimen sensitivity available")
+                pinching="TESTED (P07) by default, D80_FIT specimen sensitivity available")

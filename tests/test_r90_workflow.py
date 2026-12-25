@@ -5,11 +5,11 @@ import math
 import pytest
 
 from components.model import r90_workflow as wf
-from components.model.lintel_beam_hinge import PINCHING
 from components.model.run_all_checks import make_jobs
 from components.nbc105.r90_checks import sensitivity_bounds
 from components.nonlinear_time_history.damped_outrigger import make_plan
 from components.sections import retained_fvd as rf
+from components.sections.coupling_beam_hinge import D80_PINCH, hinge_material
 from components.sections.r90_pinching import trace
 
 
@@ -142,15 +142,17 @@ def test_fit_is_separate_and_specimen_specific(tmp_path):
     (tmp_path / "D80-1.5_partial.txt").write_bytes(b"altered")
     with pytest.raises(ValueError, match="revision"):
         trace(tmp_path, "D80-1.5")
-    assert PINCHING["D80_FIT"] == (0.94, 0.99)
+    assert D80_PINCH == (0.94, 0.99)
     plan = make_plan(
         event="Kobe",
         orientation="YX",
         limit_state="ULS",
         level="NONLINEAR_RC",
-        pinching="D80_FIT",
+        hinge_pinching="D80_FIT",
     )
-    assert plan["pinching"] == "D80_FIT"
+    assert plan["hinge_pinching"] == "D80_FIT"
+    kind, args = hinge_material([(1, 2), (2, 2), (3, 1)], "D80_FIT")
+    assert kind == "Hysteretic" and tuple(args[-5:-3]) == D80_PINCH
     data = table("PinchingFit")
     assert len(data) == 18
     for sample in ("D80-1.5", "D80-2.5"):
@@ -160,6 +162,6 @@ def test_fit_is_separate_and_specimen_specific(tmp_path):
                 for q in data
                 if q["specimen"] == sample and q["range"] == phase
             }
-            assert (err[PINCHING["D80_FIT"]] > err[(1, 1)]) == (
+            assert (err[D80_PINCH] > err[(1, 1)]) == (
                 sample == "D80-2.5" and phase == "2-3%"
             )

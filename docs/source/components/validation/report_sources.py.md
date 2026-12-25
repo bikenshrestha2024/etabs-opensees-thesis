@@ -27,7 +27,7 @@ Print the tables again with `python -m components.validation.report_sources`.
 | Modal mass of the spectrum runs | §7.3 | pp. 40–41 | Number of Modes to be Considered | – |
 | Base shear of the spectrum against the static method | §7.5 | p. 41 | Scale Factor for Design Values of the Combined Response | – |
 | Inherent damping of at most 5 % | §8.1.1.5 | p. 42 | Damping | – |
-| Nonlinear hysteretic members in a three-dimensional model | §9.3.1.1 | p. 45 | Modeling | – |
+| Nonlinear hysteretic members with pinching, in a three-dimensional model | §9.3.1.1 | p. 45 | Modeling | – |
 | Gravity on the building during the earthquake | §9.3.1.2 | p. 45 | Gravity Load | – |
 | P-Delta | §9.3.1.3 | p. 45 | P-Delta Effect | – |
 | Hysteretic energy and inherent damping | §9.3.1.5 | p. 45 | Damping | – |
@@ -62,6 +62,7 @@ Print the tables again with `python -m components.validation.report_sources`.
 | L007 | Wall element E-SFI-MVLEM-3D | Kolozvari K., López C.N., Massone L.M. (2023) | Efficient three-dimensional shear-flexure interaction model for reinforced concrete walls | Engineering Structures 294, 116700 | Whole paper | <https://doi.org/10.1016/j.engstruct.2023.116700> |
 | L006 | Shape of the wall concrete and bar curves | Kolozvari K., Orakcal K., Wallace J.W. (2015) | Shear-Flexure Interaction Modeling for Reinforced Concrete Structural Walls and Columns under Reversed Cyclic Loading | PEER Report 2015/12 | Appendix B.3 | <https://peer.berkeley.edu/publications/2015-12> |
 | L112 | Rotation limits a, b and residual strength of the coupling beams | Naish D., Fry A., Klemencic R., Wallace J. (2013) | Reinforced Concrete Coupling Beams—Part II: Modeling | ACI Structural Journal 110(6), 1067–1076 | Table 5 and Fig. 5(b) | <https://doi.org/10.14359/51686161> |
+| L304 | Pinching of the coupling beams | Koh H., Han S.W., Heo C.D., Lee C.S. (2017) | Calibration of Parameters for Predicting Hysteretic Behavior of Diagonally Reinforced Concrete Coupling Beams | Journal of the Earthquake Engineering Society of Korea 21(6), 303–310 | Section 4.1.2, p. 306, and Table 2, p. 308, specimen P07 | <https://doi.org/10.5000/EESK.2017.21.6.303> |
 | L046 | Stiffness of the coupling beams, and 2.5 % inherent damping | PEER Tall Buildings Initiative (2017) | Guidelines for Performance-Based Seismic Design of Tall Buildings Version 2.03 | PEER Report 2017/06 | Table 4-3, p. 4-24; Section 4.2.7, p. 4-7 | <https://peer.berkeley.edu/publications/2017-06> |
 | L089 | Steel braces that buckle, element | Uriz P., Filippou F.C., Mahin S.A. (2008) | Model for Cyclic Inelastic Buckling of Steel Braces | Journal of Structural Engineering 134(4), 619–628 | Whole paper | <https://doi.org/10.1061/(ASCE)0733-9445(2008)134:4(619)> |
 | L053 | Steel braces that buckle, camber and fibres | Uriz P., Mahin S.A. (2008) | Toward Earthquake-Resistant Design of Concentrically Braced Steel-Frame Structures | PEER Report 2008/08 | Chapter 4 | <https://peer.berkeley.edu/publications/2008-08> |

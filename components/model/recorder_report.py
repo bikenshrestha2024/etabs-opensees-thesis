@@ -451,7 +451,7 @@ def _document(path, tables, book):
             [r["layout"], r["opening_m"], r["IS_piers"], r["IS_coupling"], r["NBC_diagonals"],
              f'{r["max_coupling_V_kN"]:,.1f}'] for r in book["OpeningDetail"]])
         doc.add_paragraph("¹ Number of beams triggering diagonal reinforcement under NBC 105:2025 Annex A "
-                          "§5.5, Eqs. 5.5.2(a)–(b), pp. 78–79. The design screen uses 33° for both widths. "
+                          "§5.5, Eqs. 5.5.2(a)–(b), pp. 78–79. The design starts at 33° and lowers the angle for deeper bar groups. "
                           "Verify the actual bar angle, confinement and anchorage under Fig. 5-1. Check all four "
                           "opening edges under §5.6. The IS counts refer to the supplied base edition.")
     if book.get("Transfer"):

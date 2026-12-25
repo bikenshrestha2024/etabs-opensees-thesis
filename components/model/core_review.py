@@ -668,7 +668,7 @@ def opening_study(base, root, tables):
             details.append(dict(layout=name, opening_m=width, IS_piers=shear_flags("walls"),
                                 IS_coupling=shear_flags("coupling_beams"),
                                 NBC_diagonals=sum(r["diagonals_required"] for r in links),
-                                trial_angle_deg=DIAGONAL_DEG,
+                                trial_angle_deg=min(r.get("diagonal_angle_deg", DIAGONAL_DEG) for r in links),
                                 max_coupling_V_kN=max(r["V_kN"] for r in links),
                                 max_diagonal_mm2=max(r["diagonal_needed_mm2"] for r in links),
                                 max_trial_anchor_mm=max((r["anchorage_mm"] or 0) for r in links)))

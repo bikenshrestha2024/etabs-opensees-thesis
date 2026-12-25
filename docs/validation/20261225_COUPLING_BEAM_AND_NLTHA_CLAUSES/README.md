@@ -53,7 +53,7 @@ Recalculated from the printed equations with dw = 0.8 lw, τc from Eq. 5.2.2 and
 
 | Clause | Rule | Trials | Status |
 |---|---|---|---|
-| §9.3.1.1 | 3D model with nonlinear hysteresis, strength loss and pinching | Beams, columns, walls, coupling beams, braces and dampers are nonlinear. The coupling beam hinge has strength loss but no pinching | Review |
+| §9.3.1.1 | 3D model with nonlinear hysteresis, strength loss and pinching | Beams, columns, walls, coupling beams, braces and dampers are nonlinear. Since 25 December, 17:00, the coupling beam hinge also has pinching, see below | Met for the coupling beams. The trials are being repeated |
 | §9.3.1.2 | Gravity load of §5.2 | 1.0 dead + 0.3 live, applied first | Met |
 | §9.3.1.3 | P-Delta | Included | Met |
 | §9.3.1.5 | Inherent damping | 2.5% | Met |
@@ -68,6 +68,20 @@ Recalculated from the printed equations with dw = 0.8 lw, τc from Eq. 5.2.2 and
 | §9.3.3.2 | Inelastic deformation within the material standard | Coupling beam rotation at most 0.12 of the value where strength loss starts. Shortening of one M1 brace 1.01 with Gorkha, mean 0.95. Both with the first bars | Provisional |
 
 The trials cover a few seconds around the strongest shaking. They are for choosing sizes. §9.3 needs the full records.
+
+### Pinching of the coupling beams
+
+No size, bar or strength changed. Only the way the hinge reloads is new.
+
+| Item | Value | Source |
+|---|---|---|
+| Material | OpenSees `Pinching4`, same strength and rotation points as before | Naish et al. 2013, Table 5, p. 1074, [10.14359/51686161](https://doi.org/10.14359/51686161) |
+| Force where reloading leaves the stiff branch | 0.15 of the strength, on the other side of zero | Koh, Han, Heo and Lee 2017, Table 2, p. 308, specimen P07, [10.5000/EESK.2017.21.6.303](https://doi.org/10.5000/EESK.2017.21.6.303) |
+| Reloading target | The last peak | Same paper, §4.1.2, p. 306 |
+| Energy of one full cycle | About 13% less than without pinching | Checked on one beam of 600 × 1,500 mm |
+| Energy with the slips of a real trial | 7% less with Gorkha, 8% less with Northridge | All 100 hinges of M1, driven with the slips recorded in the first 4.8 s and 4.4 s of the trials without pinching. No invalid number, and no force above the strength |
+
+P07 is the closest test: clear span to depth 1.5 and bars at 33°, against 1.33 and 24.5° to 33° here. It is one small specimen, so the supervisor should confirm the choice. The other five tests in the table range from 0.25 of the strength on the other side of zero to 0.30 on the same side.
 
 ## Coupling beams in the trials
 

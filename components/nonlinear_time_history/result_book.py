@@ -853,7 +853,7 @@ def compare(layouts, target):
     runs = {name: load_run(folder) for name, folder in layouts.items()}
     settings = ("event", "orientation", "limit_state", "level", "damping_percent", "column_core", "beam_core",
                 "coupling_beams", "wall_boundaries", "reinforcement", "braces")
-    later = dict(hinge_stiffness=1., beam_axial=1.)      # settings that older runs do not name, with the value they had
+    later = dict(hinge_stiffness=1., hinge_pinching="NONE", beam_axial=1.)      # settings that older runs do not name, with the value they had
     keys = {name: (*(r["plan"].get(k) for k in settings), *(r["plan"].get(k, v) for k, v in later.items()), round(float(r["time"][-1]), 6))
             for name, r in runs.items()}
     if len(set(keys.values())) != 1:

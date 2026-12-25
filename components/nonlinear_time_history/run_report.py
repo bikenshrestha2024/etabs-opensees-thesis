@@ -36,6 +36,7 @@ SETTINGS = (
     ("start_s", "Second of the record at which the run begins"),
     ("dt_s", "Time step (s)"), ("tolerance", "Convergence tolerance"), ("damping_percent", "Inherent damping (%)"), ("reinforcement", "Reinforcement"), ("beam_core", "Beam core"),
     ("column_core", "Column core"), ("wall_boundaries", "Confined wall ends"), ("coupling_beams", "Coupling beams"), ("hinge_stiffness", "Coupling-beam hinge stiffness factor"),
+    ("hinge_pinching", "Coupling-beam hinge pinching"),
     ("beam_axial", "Beam axial stiffness share at the soft point"), ("braces", "Braces"), ("cd_factor", "Damper size factor"), ("method", "Solver method"))
 
 

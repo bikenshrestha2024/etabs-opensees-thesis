@@ -6773,5 +6773,12 @@ for _name, _printed in (('rDisp', 0.05), ('rForce', 0.55), ('uForce', 0.01),
     _add(f'lee2022.{_name}', _printed, '1', 'L189', 'p. 59, Table 2-17', 'Printed positive-side Pinching4 parameter')
 _add('lee2022.flexure_coefficient', 0.07, '1', 'L189', 'p. 57, Section 2.6', 'Coefficient multiplying clear span/depth for effective bending stiffness')
 
+# L304: pinching of diagonally reinforced coupling beams. The force on unloading, as a share of the monotonic strength.
+for _name, _printed in (("CB-2A", -0.1), ("P07", -0.15), ("DCB-1", -0.25), ("CB24F", 0.05), ("SD-3.5", -0.1), ("CB30-DB", 0.3)):
+    _add(f"koh2017.{_name}.uForce", _printed, "1", "L304", "p. 308, Table 2", "Calibrated Pinching4 uForce of the test, with rDisp = rForce = 1.0")
+# L305: the same midspan hinge as in this project, calibrated on longer beams. Kept for comparison.
+for _name, _printed in (("CB24F", 0.70), ("CB24F-PT", 0.55), ("FB33", 0.35)):
+    _add(f"tauberg2019.{_name}.rForce", _printed, "1", "L305", "p. 60, Fig. 3.8", "REFERENCE_ONLY: Pinching4 rForceP with rDispP 0.05 and uForceP 0.01")
+
 if __name__ == "__main__":
     _main()
