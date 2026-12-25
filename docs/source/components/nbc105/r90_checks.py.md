@@ -11,3 +11,9 @@ python -m components.nbc105.r90_checks "<study folder>" "<linear review folder>"
 No building model is solved and no live run is changed.
 
 Use [the common schedule workflow](../../../validation/R90_FIXED_SECTIONS.md#recheck-the-common-r90-bars-from-the-gui) for the current seven-layout member checks, assumptions, limits and file descriptions. The older two-input replay remains available for comparison.
+
+## Common R90 bars
+
+Run **More tools → M0–M6 member checks** and **Open bar schedule and flags** in the direct controls. Save both Studio projects again to include the matching report paths in the materials files and the project index. See [opening reinforcement and separate sensitivities](../nbc105/r90_fixed_detail.py.md). Proposed bars stay outside the active solver models.
+
+The GUI already uses sequential MKL for its member worker. For combined OpenSeesPy and NumPy tests in the Windows conda environment, set `$env:MKL_THREADING_LAYER="SEQUENTIAL"` before starting Python. Setting the thread count alone did not prevent a native abort in the mixed-process test suite.

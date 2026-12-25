@@ -11,7 +11,9 @@ from types import SimpleNamespace
 import numpy as np
 
 from components.model import core_review as core
+from components.nbc105 import r90_fixed_detail as fixed
 from components.nbc105 import rc_section_design as rc
+from components.nbc105.r90_fixed_detail import yielding_length_mm
 from components.sections import retained_fvd
 from components.shared.response_recorders import FRAME_SOLVER_TAG_BASE
 
@@ -607,6 +609,13 @@ def dashboard(output, tables):
         return f'<tr class="{"flag" if item["flags"] else "ok"}">{cells}</tr>'
 
     rows = "".join(map(line, items))
+    outcomes = "".join(
+        "<tr>" + "".join(f"<td>{escape(str(v))}</td>" for v in row.values()) + "</tr>"
+        for row in tables["Outcome"]
+    )
+    unresolved = sum(r["status"] != "PROPOSAL" for r in tables["Schedule"])
+    local = sum(r["local_screen"] == "SHORT" for r in tables["Piers"])
+    edge = sum(r["nbc_shear_use"] > 1 for r in tables["Short_piers"])
     (output / "Members.html").write_text(
         f"""<!doctype html><meta charset="utf-8">
 <title>R90 | Member review</title>
@@ -620,7 +629,23 @@ th{{position:sticky;top:0;background:#183853;color:white}}.flag{{background:#ffe
 Force counts include repeated checks across combinations. SLS strength ratios are diagnostic.</p>
 <p>Annex B and IS shear are separate comparisons. IS tension classification includes all saved pairs.
 Schedule rows use the common envelope. Local pier proportions and 4% guidance are shown separately.
-IS_faces and Openings give face limits and estimated trim requirements. Both schedules are pending. FVD values come from reduced sizing. No nonlinear or construction approval.</p>
+FVD values come from reduced sizing. No nonlinear or construction approval.</p>
+<h2>Fixed sizes · ULS comparisons</h2>
+<table><thead><tr><th>Layout</th><th>Method</th><th>Adjacent</th><th>Annex B saved flags</th><th>Trial flags</th><th>New flags</th>
+<th>IS pier flags</th><th>IS header flags</th><th>Revised header flags</th><th>Above gross limit, both groups</th></tr></thead><tbody>{outcomes}</tbody></table>
+<p><a href="Trial.csv">Common Fe500 trials</a> cover the affected objects in every adjacent case.
+The saved bars remain active. Check shear, joint hierarchy, splices and confinement before adopting any trial.
+<a href="IS_bounds.csv">IS shear</a> compares recorded demand with the original depth, proposed diagonal depth and full concrete depth.
+The gross bound is an optimistic limit.</p>
+<h2>Openings and short piers</h2>
+<p><a href="Schedule.csv">Proposed bar schedule</a> · {len(tables["Schedule"])} headers · {unresolved} outside the section screen.
+Use 6 D36 per face with separate diagonals. Jamb counts are per curtain. The face rows also serve as opening trim.
+Verify full-height jambs, cut bars, anchorage paths, the base sill and congestion. See
+<a href="Bar_options.csv">32, 36 and 40 mm seat checks</a>.</p>
+<p><a href="Piers.csv">{local} local ratios below 4</a> across seven layouts.
+<a href="Short_piers.csv">{edge} recorded short-pier shear exceedances</a>.
+A wall-line ratio above 4 does not clear a short local segment.</p>
+<h2>Saved schedule and original force screens</h2>
 <input type="checkbox" id="only" checked> <label for="only">Show only rows with flags</label>
 <table><thead><tr>{heading}</tr></thead><tbody>{rows}</tbody></table>""",
         encoding="utf-8",
@@ -673,15 +698,6 @@ def opening_requirements(beam, walls):
     }
 
 
-def yielding_length_mm(fck, fy, db):
-    """Conditional single uncoated deformed bar in tension, M40 or higher.
-    [REF IS 456:2000 §26.2.1 pp.42–43, IS 16700:2023 §8.5.10 p.13]
-    """
-    if not all(math.isfinite(x) and x > 0 for x in (fck, fy, db)) or fck < 40:
-        raise ValueError("Check bar and concrete properties for bond strength")
-    return 1.25 * db * fy / (4 * 1.9 * 1.6)
-
-
 def longitudinal_limit(beam):
     """IS 16700:2023 §8.5.11 Table 7, printed p.14. [REF docs/validation/R90_FIXED_SECTIONS.md]"""
     ratio = beam["span_m"] / beam["depth_m"]
@@ -710,9 +726,12 @@ def common_review(root, output):
     from components.nbc105 import (
         reinforcement_design as rd,
     )
+    from components.shared.file_hashing import sha256_file
     from components.ui.opensees_studio_case import load_case
 
     layouts = [f"M{i}" for i in range(7)]
+    identities = {}
+    bank = {}
     designs, tables = {}, collections.defaultdict(list)
     for name in layouts:
         print("Checking", name, flush=True)
@@ -724,6 +743,12 @@ def common_review(root, output):
         if not path:
             raise ValueError("Missing common design: " + name)
         m = designs[name] = json.loads(path.read_bytes())
+        identities[name] = {
+            "model": case.model_sha256,
+            "config": case.config_sha256,
+            "loads": sel["loads"],
+            "bars": sha256_file(path),
+        }
         counts = {
             "beams": 1750,
             "columns": 450,
@@ -765,7 +790,8 @@ def common_review(root, output):
             method = "Gravity" if pair == "ULS_GRAVITY" else pair.split("_")[0]
             row["state"] = "SLS" if "_SLS_" in pair else "ULS"
             tables["Combinations"].append(dict(layout=name, method=method, **row))
-        tables["IS_shear"].extend(shear_rows(name, a, m["coupling_beams"]))
+        checks = list(shear_rows(name, a, m["coupling_beams"]))
+        tables["IS_shear"].extend(checks)
         tables["Details"].extend(detailing(name, m, case.payload))
         tables["Openings"].extend(
             dict(layout=name, **opening_requirements(b, m["walls"]))
@@ -774,6 +800,7 @@ def common_review(root, output):
         tables["IS_faces"].extend(
             dict(layout=name, **longitudinal_limit(b)) for b in m["coupling_beams"]
         )
+        fixed.wall_review(name, m, a, checks, tables)
         if m["braces"]:
             for method in ("ESM", "MRSM"):
                 subset = {
@@ -790,9 +817,28 @@ def common_review(root, output):
                 )
                 if not adjacent:
                     raise ValueError("Missing adjacent members: " + name)
+                fixed.collect_vectors(bank, name, method, act, case.payload, adjacent)
                 tables["Annex_B"].extend(adjacent)
     if common_design.different_bars(designs):
         raise ValueError("M0–M6 have different reinforcement schedules")
+    tables["Trial"].extend(
+        fixed.common_trial(bank, designs["M0"], tables["Annex_B"], options)
+    )
+    if any(
+        [
+            {k: v for k, v in x.items() if k != "layout"}
+            for x in tables["Schedule"]
+            if x["layout"] == name
+        ]
+        != [
+            {k: v for k, v in x.items() if k != "layout"}
+            for x in tables["Schedule"]
+            if x["layout"] == "M0"
+        ]
+        for name in layouts[1:]
+    ):
+        raise ValueError("Proposed schedules differ across layouts")
+    tables["Outcome"] = list(fixed.outcome_rows(tables))
     tables["Summary"] = list(summary_rows(tables))
     output.mkdir(parents=True, exist_ok=False)
     for title, rows in tables.items():
@@ -803,6 +849,7 @@ def common_review(root, output):
             writer.writeheader()
             writer.writerows(rows)
     dashboard(output, tables)
+    fixed.seal(output, identities)
     print("[RESULT] " + str(output), flush=True)
 
 

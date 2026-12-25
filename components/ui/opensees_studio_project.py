@@ -470,6 +470,10 @@ def write_case_project(case, suffix, *, output_dir=None, linked_results=None, pr
                         or dict(Cd=leg["Cd_kN_s_m_alpha"], K=leg["K_kN_m"], alpha=leg["alpha"]) != src["parameters"]):
                     raise ValueError("Studio damper work points or properties disagree with R90.")
                 leg.update(active_in_source=False, source_provenance="R90 reduced sizing. Hosts omitted in direct linear runs.")
+        from components.nbc105.r90_fixed_detail import snapshot
+        detail = snapshot(case)
+        if detail:
+            evidence["r90_member_review"] = detail
         evidence["retained_r90"] = retained
         evidence["r90_fixed_section_review"] = retained_fvd.sensitivities(retained)
         evidence["r90_workflow"] = retained_fvd.linear_evidence(retained)

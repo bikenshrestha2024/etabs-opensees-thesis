@@ -416,6 +416,11 @@ def save_linear_projects(root):
         if len(retained_rows) == len(PRESETS):
             from components.model.r90_workflow import rows as mesh_rows
             from components.model.linear_domain import verified_script
+            from components.nbc105.r90_fixed_detail import snapshot
+            detail = snapshot(case)
+            if detail:
+                stream.write(f'<p><a href="{Path(detail["page"]).as_uri()}">R90 member checks and fixed-size trials</a>'
+                             f' · <a href="{Path(detail["schedule"]).as_uri()}">Proposed reinforcement schedule</a></p>')
             scripts = [verified_script(load_case(root / n)) for n in PRESETS]
             if all(scripts) and len({s.parent for s in scripts}) == 1:
                 script_index = scripts[0].with_name("Mesh.html")
@@ -932,6 +937,20 @@ def open_run_all(parent, case, *, linear=False, single=False):
         member_tools.pack(anchor="w", padx=10)
         members_button = ttk.Button(member_tools, text="M0–M6 member checks", command=check_members)
         members_button.pack(side="left", padx=4)
+
+        def open_members():
+            import webbrowser
+            from components.nbc105.r90_fixed_detail import snapshot
+            try:
+                detail = snapshot(_same_case(case))
+                if not detail:
+                    messagebox.showinfo(LABEL, "Run M0–M6 member checks to create a matching report.", parent=win)
+                    return
+                webbrowser.open(Path(detail["page"]).as_uri())
+            except (OSError, ValueError, RuntimeError) as exc:
+                messagebox.showerror(LABEL, str(exc), parent=win)
+
+        ttk.Button(member_tools, text="Open bar schedule and flags", command=open_members).pack(side="left", padx=4)
 
         def standalone():
             from components.model.linear_domain import verified_script
