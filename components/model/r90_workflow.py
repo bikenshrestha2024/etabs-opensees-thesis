@@ -14,16 +14,19 @@ SITE = ("soil", "Z", "I", "rmu", "omegau", "omegas")
 
 
 def require(value, message):
+    """Stop with this message when a check fails. [REF docs/validation/R90_HISTORY_LINKS.md]"""
     if not value:
         raise ValueError("R90 workflow: " + message)
 
 
 def rows(path):
+    """Rows of a CSV file. [REF docs/validation/R90_HISTORY_LINKS.md]"""
     with path.open(encoding="utf-8-sig", newline="") as stream:
         return list(csv.DictReader(stream))
 
 
 def same(a, b):
+    """Two numbers agree within rounding. [REF docs/validation/R90_HISTORY_LINKS.md]"""
     return math.isclose(float(a), float(b), rel_tol=1e-8, abs_tol=1e-8)
 
 

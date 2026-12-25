@@ -41,7 +41,7 @@ DIRECTIONS = _directions()
 
 
 class Basis(NamedTuple):
-    """Modes with P-Delta. ``unit`` is the member force of a unit of each mode (mode x cut x ...)."""
+    """Modes with P-Delta. ``unit`` is the member force of a unit of each mode (mode x cut x ...). [REF docs/source/components/linear_time_history/member_check.py.md]"""
     omega: np.ndarray
     factors: np.ndarray     # direction x mode
     unit: np.ndarray

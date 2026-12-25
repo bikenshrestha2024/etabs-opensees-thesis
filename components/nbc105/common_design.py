@@ -28,7 +28,7 @@ BARS = dict(beams=("width_mm", "depth_mm", "top", "bottom", "side", "hoops"),
 
 
 class Part(NamedTuple):
-    """Model, forces and member places of one layout, and the use of its piers under the elastic time histories."""
+    """Model, forces and member places of one layout, and the use of its piers under the elastic time histories. [REF docs/source/components/nbc105/common_design.py.md]"""
     payload: dict
     actions: object
     place: dict
@@ -36,7 +36,7 @@ class Part(NamedTuple):
 
 
 class CommonActions(design.Actions):
-    """Forces of several layouts as one list of combinations. The name of each combination starts with its layout."""
+    """Forces of several layouts as one list of combinations. The name of each combination starts with its layout. [REF docs/source/components/nbc105/common_design.py.md]"""
 
     def __init__(self, parts, members):
         self.parts, self.rows, self.names, self.signed = list(parts.values()), [], [], []

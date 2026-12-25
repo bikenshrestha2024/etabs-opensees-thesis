@@ -813,12 +813,15 @@ def build_tab(tab, case, linked_cases, guarded):
             raise ValueError("No steel design is saved for this case. Use Run all checks with the design stage.")
         open_folder(saved.parent, parent=win, title="Reinforcement design")
 
-    row = ttk.Frame(tab)
-    row.pack(fill="x")
-    for text, fn in (("Set all M0–M6 nonlinear", all_nonlinear), ("Start", start), ("Stop", stop), ("Open run folder", show_folder), ("Result figures", figures),
-                     ("Excel and Word report", write_report), ("Member history", member_history),
-                     ("Compare layouts", compare), ("Check all records", records), ("Elastic member check", elastic), ("Study windows", windows), ("Size dampers", dampers), ("Steel design", steel), ("Same bars M0–M6", same_bars), ("Reload pairs", reload_pairs)):
-        ttk.Button(row, text=text, command=guarded(fn)).pack(side="left", padx=3)
+    this_run = (("Set all M0–M6 nonlinear", all_nonlinear), ("Start", start), ("Stop", stop), ("Open run folder", show_folder), ("Result figures", figures),
+                ("Excel and Word report", write_report), ("Member history", member_history), ("Reload pairs", reload_pairs))
+    whole_study = (("Same bars M0–M6", same_bars), ("Steel design", steel), ("Elastic member check", elastic), ("Size dampers", dampers),
+                   ("Compare layouts", compare), ("Check all records", records), ("Study windows", windows))
+    for buttons in (this_run, whole_study):
+        row = ttk.Frame(tab)
+        row.pack(fill="x", pady=(0, 3))
+        for text, fn in buttons:
+            ttk.Button(row, text=text, command=guarded(fn)).pack(side="left", padx=3)
     try:
         reload_pairs()
     except (OSError, ValueError, KeyError, TypeError) as exc:

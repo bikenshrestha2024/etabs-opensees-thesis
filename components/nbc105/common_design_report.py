@@ -37,7 +37,7 @@ BASIS = (
 
 
 class Layout(NamedTuple):
-    """Everything that is saved for one layout. ``own`` is the last bar design of this layout alone, or None."""
+    """Everything that is saved for one layout. ``own`` is the last bar design of this layout alone, or None. [REF docs/source/components/nbc105/common_design_report.py.md]"""
     payload: dict
     design: dict
     own: dict | None
