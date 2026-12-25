@@ -224,7 +224,7 @@ Source: `docs/validation/20261202_NLTHA_CONTAINER_RUN_EVIDENCE.json`; runbook: `
 
 - **Gates:** G08. **Clauses:** NBC105-2025 9.3.3; 9.3.3.1; 5.5.3; 9.3.3.2.
 - **Highest gate in repo:** `SOURCE_CHECKED`. **Blocker:** `USER_DECISION`.
-- **Modules:** `components/nonlinear_time_history/energy_balance.py`, `components/nonlinear_time_history/component_response.py`, `components/nonlinear_time_history/pilot_recording.py`, `components/nbc105/acceptance.py`
+- **Modules:** `components/nonlinear_time_history/energy_balance.py`, `components/nonlinear_time_history/member_energy.py`, `components/nonlinear_time_history/component_response.py`, `components/nonlinear_time_history/pilot_recording.py`, `components/nbc105/acceptance.py`
 - **Tests:** `tests/test_energy_history_running_peak.py`, `tests/test_history_edge_drift_keys.py`, `tests/test_linear_drift_extrema.py`, `tests/test_nbc105_followup_drift_bases.py`, `tests/test_nbc105_engineering_acceptance.py`, `tests/test_recorder_field_union.py`, `tests/verify_response_recorders.py`, `tests/test_nltha_component_response.py`, `tests/test_damped_pilot_recording.py`
 - **Verified (container):** Energy balance closes in the test models. Drift extrema and accepted component channels are tested, and the 0.100 s Kobe pilot recorded both orientations.
 - **Open:**

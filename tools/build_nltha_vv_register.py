@@ -241,7 +241,7 @@ STEPS = [
          blocker="WINDOWS_RUN"),
     dict(id="S10", title="Response recording and performance outputs", gates=["G08"],
          clauses=["NBC105-2025 9.3.3", "9.3.3.1", "5.5.3", "9.3.3.2"],
-         modules=[NT + "energy_balance.py", NT + "component_response.py", NT + "pilot_recording.py",
+         modules=[NT + "energy_balance.py", NT + "member_energy.py", NT + "component_response.py", NT + "pilot_recording.py",
                   NB + "acceptance.py"],
          tests=["tests/test_energy_history_running_peak.py", "tests/test_history_edge_drift_keys.py",
                 "tests/test_linear_drift_extrema.py", "tests/test_nbc105_followup_drift_bases.py",

@@ -700,6 +700,7 @@
       ],
       "modules": [
         "components/nonlinear_time_history/energy_balance.py",
+        "components/nonlinear_time_history/member_energy.py",
         "components/nonlinear_time_history/component_response.py",
         "components/nonlinear_time_history/pilot_recording.py",
         "components/nbc105/acceptance.py"
