@@ -326,10 +326,12 @@ def column_curve(size, cage, edge, fck, fy):
                                     for k, y in enumerate(ys)], fck, fy)
 
 
-def column_use(cage, axial, moment_y, moment_z, *, size, edge, fck, fy, height_mm):
+def column_use(cage, axial, moment_y, moment_z, *, size, edge, fck, fy, height_mm, curve=None):
     """Biaxial use with the minimum eccentricity. [REF IS 456:2000 §§25.4, 39.3, 39.6]"""
     axial = np.asarray(axial, float)
-    capacity = moment_capacity(column_curve(size, cage, edge, fck, fy), axial)
+    if curve is None:
+        curve = column_curve(size, cage, edge, fck, fy)
+    capacity = moment_capacity(curve, axial)
     least = np.maximum(axial, 0) * max(height_mm / 500 + size / 30, 20.) / 1e3
     puz = (.45 * fck * (size ** 2 - cage.area) + .75 * fy * cage.area) / 1e3
     power = np.clip(1 + (axial / puz - .2) / .6, 1., 2.)

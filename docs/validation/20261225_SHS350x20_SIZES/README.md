@@ -51,24 +51,32 @@ Drift limits are 2.5% at ULS and 0.6% at SLS (§5.5.3, printed p. 37). "Frame al
 
 ## Storey stiffness
 
-A storey is soft below 0.70 of the stiffness of the storey above, or below 0.80 of the mean of the three above (§5.4.1.2, printed p. 33). No layout has a soft storey, but **M3 and M5 are only just above the limit at storey 12 in X**. Do not make the braces of storey 13 stiffer without checking this again.
+A storey is soft below 0.70 of the stiffness of the storey above, or below 0.80 of the mean of the three above (§5.4.1.2, printed p. 33). **M3 is at the limit: storey 12 in X has 0.6996 of the stiffness of storey 13, so by the letter of the rule it is a soft storey. M5 is just above with 0.7009.** All other layouts have room. The ratios use the design loads of the static method (§6.3, printed p. 39). With a straight-line load shape M3 gives 0.7005, so the result depends on the load shape.
+
+What this means:
+
+- A soft storey makes the building irregular (§5.4, printed p. 32). The static method alone is then not allowed at ULS (§3.2.1, printed p. 17). It is not allowed for this height anyway.
+- The response spectrum method may be used for all types of structures (§3.2.2, printed p. 17). The design uses it, so no member check changes.
+- With the old SHS 400 × 400 × 16 braces M3 had 0.713 and M5 0.714. The thicker tube makes storey 13 slightly stiffer. M1 needs this tube, so it stays in all layouts.
+- The model takes the tube with sharp corners. A rolled tube has rounded corners and about 1.6% less steel by our estimate, which would bring M3 to about 0.703. Check this with the section table of the supplier.
+- Do not make the braces of storey 13 stiffer without checking this again.
 
 | Layout | Direction | To the storey above, limit 0.70 | To the mean of three above, limit 0.80 |
 |---|---|---|---|
-| M0 | X | 1.046, storey 12 | 1.095, storey 11 |
-| M0 | Y | 1.045, storey 13 | 1.091, storey 12 |
-| M1 | X | 0.879, storey 12 | 0.952, storey 11 |
-| M1 | Y | 0.891, storey 12 | 0.947, storey 10 |
-| M2 | X | 1.047, storey 12 | 1.095, storey 11 |
-| M2 | Y | 1.045, storey 12 | 1.093, storey 12 |
-| M3 | X | 0.701, storey 12 | 0.819, storey 11 |
-| M3 | Y | 0.830, storey 12 | 0.903, storey 10 |
-| M4 | X | 0.812, storey 12 | 0.918, storey 11 |
-| M4 | Y | 0.945, storey 12 | 1.017, storey 11 |
-| M5 | X | 0.702, storey 12 | 0.815, storey 11 |
-| M5 | Y | 0.828, storey 12 | 0.900, storey 10 |
-| M6 | X | 0.812, storey 12 | 0.915, storey 11 |
-| M6 | Y | 0.944, storey 12 | 1.014, storey 11 |
+| M0 | X | 1.039, storey 12 | 1.080, storey 12 |
+| M0 | Y | 1.038, storey 13 | 1.077, storey 12 |
+| M1 | X | 0.876, storey 12 | 0.944, storey 11 |
+| M1 | Y | 0.889, storey 12 | 0.940, storey 10 |
+| M2 | X | 1.040, storey 12 | 1.081, storey 12 |
+| M2 | Y | 1.038, storey 13 | 1.078, storey 12 |
+| M3 | X | 0.700, storey 12 | 0.813, storey 11 |
+| M3 | Y | 0.829, storey 12 | 0.896, storey 10 |
+| M4 | X | 0.808, storey 12 | 0.908, storey 11 |
+| M4 | Y | 0.940, storey 12 | 1.006, storey 11 |
+| M5 | X | 0.701, storey 12 | 0.809, storey 11 |
+| M5 | Y | 0.827, storey 12 | 0.893, storey 10 |
+| M6 | X | 0.809, storey 12 | 0.906, storey 11 |
+| M6 | Y | 0.940, storey 12 | 1.004, storey 11 |
 
 ## Nonlinear trials
 
@@ -79,7 +87,8 @@ The short trials of all eight earthquake pairs on all seven layouts run with the
 | File | Content |
 |---|---|
 | [Linear_Results_M0-M6.csv](Linear_Results_M0-M6.csv) | Use, drift, base shear and beam steel |
-| [Storey_Stiffness.csv](Storey_Stiffness.csv) | Lowest stiffness ratios |
+| [Storey_Stiffness.csv](Storey_Stiffness.csv) | Lowest stiffness ratios with the design loads and with a straight-line load |
+| [Sizing_Schedule.xlsx](../../../REPORTS/ALL_LAYOUTS/LINEAR_REVIEW/20261225_SHS350x20/Sizing_Schedule.xlsx) and [Word report](../../../REPORTS/ALL_LAYOUTS/LINEAR_REVIEW/20261225_SHS350x20/Sizing_Schedule.docx) | Sizes, bars, forces, combinations, drift and dampers of every layout |
 
 Reference: Federal Emergency Management Agency (2000), *Prestandard and Commentary for the Seismic Rehabilitation of Buildings*, FEMA 356, Table 5-7, p. 5-44, <https://www.nehrp.gov/pdf/fema356.pdf>.
 

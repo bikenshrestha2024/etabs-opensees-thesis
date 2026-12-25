@@ -244,6 +244,11 @@ def beam480_command(folder):
     return [sys.executable, "-u", "-X", "utf8", "-m", "components.nbc105.size480_beams", str(folder), "--open"]
 
 
+def cages480_command(folder):
+    """[REF docs/source/components/nbc105/size480_cages.py.md]"""
+    return [sys.executable, "-u", "-X", "utf8", "-m", "components.nbc105.size480_cages", str(folder), "--open"]
+
+
 def detail480_command(folder):
     """[REF docs/source/components/nbc105/size480_detail.py.md]"""
     return [sys.executable, "-u", "-X", "utf8", "-m", "components.nbc105.size480_detail", str(folder), "--open"]
@@ -755,7 +760,9 @@ def open_run_all(parent, case, *, linear=False, single=False):
     detail_button = ttk.Button(beam_tools, text="Size480 detail & stability",
                                command=lambda: frame_check(detail480_command, detail_button))
     detail_button.pack(side="left", padx=4)
-    ttk.Label(beam_tools, text="Walls · anchorage · M2 · 25% P–Delta").pack(side="left")
+    cages_button = ttk.Button(beam_tools, text="Size480 3D cages & IS shear",
+                              command=lambda: frame_check(cages480_command, cages_button))
+    cages_button.pack(side="left", padx=4)
     mesh_tools = ttk.Frame(tools)
     mesh_tools.pack(anchor="w", padx=10)
     ttk.Button(mesh_tools, text="Section forces", command=lambda: saved("SectionRanges")).pack(side="left", padx=4)
