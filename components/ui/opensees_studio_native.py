@@ -287,9 +287,9 @@ def _analysis_dock(window, case):
         cages_button.clicked.connect(lambda: run_frame_report(cages_button, run_all_ui.cages480_command))
         layout.addWidget(cages_button)
         if case.config_path and "anchored480" in json.loads(case.config_path.read_bytes()):
-            replay = QPushButton("Replay anchored bars")
+            replay = QPushButton("Recheck bars and ties")
             replay.setObjectName("Thesis_anchored480")
-            replay.setToolTip("Fixed bars and exterior stubs for M0–M6. Separate Annex B and IS shear tables.")
+            replay.setToolTip("Compare original and revised bars, anchorage and confinement for M0–M6. Separate Annex B and IS shear tables.")
             replay.clicked.connect(lambda: run_frame_report(replay, run_all_ui.anchored480_command))
             layout.addWidget(replay)
     for key, label in ((run_all_ui.ACTION, "Run all checks"), (sequence_ui.ACTION, "Model & readiness"),

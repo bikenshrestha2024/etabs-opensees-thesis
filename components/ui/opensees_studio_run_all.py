@@ -386,8 +386,8 @@ def save_linear_projects(root):
                      '<p><a href="Review.html">Linear results</a> · <a href="Recorders.xlsx">Excel</a> · '
                      '<a href="Recorders.docx">Word</a></p>')
         if anchored:
-            stream.write(f'<p><a href="{anchored.as_uri()}">Anchored bars · fixed checks</a> · '
-                         'Use Replay anchored bars in either linked Studio to repeat.</p>')
+            stream.write(f'<p><a href="{anchored.as_uri()}">Revised reinforcement and confinement</a> · '
+                         'Use Recheck bars and ties in either linked Studio to repeat.</p>')
         stream.write("<table>")
         if grade_root.is_dir():
             stream.write(f'<caption><a href="{grade_root.as_uri()}/">Grade and diagonal trials</a>'
@@ -793,7 +793,7 @@ def open_run_all(parent, case, *, linear=False, single=False):
     ttk.Button(actions, text="Storeys 3–23", command=placements).pack(side="left")
     ttk.Button(actions, text="Piers, loads & recorders", command=lambda: report(True)).pack(side="left", padx=4)
     if "anchored480" in settings:
-        replay = ttk.Button(actions, text="Replay anchored bars",
+        replay = ttk.Button(actions, text="Recheck bars and ties",
                             command=lambda: frame_check(anchored480_command, replay))
         replay.pack(side="left", padx=4)
     tools = ttk.Frame(win)

@@ -381,7 +381,7 @@ def _recorder_links(case):
         from components.ui.opensees_studio_run_all import anchored480_report
         anchored = anchored480_report(case.root.parent, page)
         if anchored:
-            links += f' · <a href="{escape(anchored.as_uri())}">Anchored bars and separate sensitivities</a>'
+            links += f' · <a href="{escape(anchored.as_uri())}">Revised bars, anchorage, confinement and separate sensitivities</a>'
         for filename, label in (("Recorders.xlsx", "Excel dashboard"), ("Recorders.docx", "Word report")):
             if page.with_name(filename).is_file():
                 target = require_unlinked_export_path(page.with_name(filename))

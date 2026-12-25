@@ -16,6 +16,7 @@ import webbrowser
 import numpy as np
 
 from components.model import anchored480 as anchor
+from components.nbc105 import anchored_detail as detail
 from components.nbc105.size480_cages import b, q, rc, require
 from components.nbc105 import size480_cages as cages
 
@@ -299,6 +300,18 @@ def alternate(name,data,saved,plan,a,place,spans,keep,out):
     columns(name,data,revised,rerouted,a,place,alt)
     for table in ("BeamZones","JointReview","Columns","Anchorage"):
         out["Revised"+table].extend(alt[table])
+    # Keep the original trial intact. Recompute PMM, shear and joints for the continuous option.
+    cages_new = list(detail.column_chain(name,data,revised,alt["Columns"]))
+    out["ColumnCages"].extend(cages_new)
+    updated = defaultdict(list)
+    columns(name,data,revised,dict(rerouted,columns=cages_new),a,place,updated)
+    for table in ("Columns","JointReview","AnnexB"):
+        out["Detail"+table].extend(updated[table])
+    for cage,row in zip(cages_new,sorted(updated["Columns"],key=lambda c:-c["storey"]),strict=True):
+        require(cage["column"]==row["column"], "Cage order")
+        cage["pitch_mm"] = min(cage["pitch_mm"],row["spacing_mm"])
+        cage["min_legs"] = row["legs"]
+        require(row["hoop_mm"]<=cage["link_mm"], "Check column tie size")
 
 
 def core(name,fresh,a,out):
@@ -335,6 +348,9 @@ def core(name,fresh,a,out):
     require(not source,"Missing wall")
     cages.recheck([dict(layout=name,wall=wall)],rows)
     out["WallCages"].extend(rows)
+    for row,action in zip(rows,wall,strict=True):
+        require(row["pier"]==action[0]["pier"], "Wall order")
+        out["DetailWalls"].append(detail.wall_option(row,action,D))
     schedule = {r["beam"]:r for r in anchor.table("Diagonals",name)}
     require(len(schedule)==100, "Missing coupling beams")
     for v in fresh["coupling_beams"]:
@@ -347,6 +363,7 @@ def core(name,fresh,a,out):
         out["Diagonals"].append(dict(layout=name,beam=v["beam"],count=count,db_mm=db,
             V_kN=v["V_kN"],M_kNm=v["M_kNm"],required_mm2=v["diagonal_needed_mm2"],
             use=v["diagonal_needed_mm2"]/(count*rc.bar_area(db)),straight_reserve_mm=reserve))
+        out["DetailDiagonals"].append(detail.diagonal(name,v,out["Diagonals"][-1]))
         if v["diagonal_needed_mm2"]>count*rc.bar_area(db):
             n = 2*math.ceil(v["diagonal_needed_mm2"]/(2*rc.bar_area(db)))
             out["DiagonalTrials"].append(dict(layout=name,beam=v["beam"],db_mm=db,count=count,trial=n,
@@ -420,7 +437,7 @@ def summary(tables):
             hook_open=sum(not r["fits"] for r in ends),hook_margin_mm=min(r["min_margin_mm"] for r in ends),
             annex_transfer_over=sum(r["transfer"]>1 for r in side),
             uncapped_over=sum(r["uncapped"]>1 for r in side),IS_ULS_over=sum(r["ULS_exceeds"] for r in shear),
-            IS_all_over=sum(r["previous"] for r in shear)))
+            IS_all_over=sum(r["previous"] for r in shear), **detail.counts(select)))
     return rows
 
 
@@ -466,7 +483,26 @@ See Linear for limits, mass participation, force scaling and drift flags. Signed
 IS 16700 §7.2(d) initial load cases. Frame25 and Stability cover the separate moment frame.</p>
 {grid([("gravity_kN","D + L · kN"),("weight_kN","Seismic W · kN"),("ESM_ULS_pct","ESM ULS"),
 ("MRSM_ULS_pct","MRSM ULS"),("ESM_SLS_pct","ESM SLS"),("MRSM_SLS_pct","MRSM SLS")])}
-<h2>Proposed bars and anchorage</h2>
+<h2>Revised reinforcement and confinement</h2>
+<p>Use the following schedules together for the 20 mm tube with loaded exterior extensions.
+The original checks below are retained for comparison. The 16 mm ribbed study uses different forces.</p>
+<p><a href="BeamLinks.csv">Beam bars and links</a> · <a href="StubLinks.csv">Exterior hooks</a> ·
+<a href="ColumnCages.csv">Column bars and ties</a> · <a href="DetailJointReview.csv">Joints</a> ·
+<a href="DetailWalls.csv">Wall boundaries</a> · <a href="DetailDiagonals.csv">Coupling groups</a> ·
+<a href="OpeningTrim.csv">Opening steel allowances</a> · <a href="DetailStarters.csv">Starter depths</a></p>
+{grid([("revised_beam_over","Beam strength over"),("beam_fit_open","Beam fit open"),
+("stub_fit_open","Stub fit open"),("cage_peak","Column peak"),("cage_over","Columns over"),
+("cage_joint_open","Joints open"),("cage_step_open","Steel increases")])}
+{grid([("boundary_peak","Wall peak"),("boundary_over","Walls over"),
+("boundary_practical_review","Above 4%"),("coupling_peak","Diagonal peak"),("coupling_over","Diagonals over")])}
+<p>NBC 105:2025 Annex A §§4.1–4.5 and §§5.3–5.5. Column steel area is carried down each stack with
+separated bars. ColumnCages gives the proposed full-height confinement. DetailColumns reports the shear
+check before adopting the stronger link. StubLinks checks projections and spacing in section.
+Coupling groups include axial force, a geometry-limited inclination and a 54-diameter straight length allowance.
+The 1,575 wall rows retain an axial envelope review. Verify the full load range, actual bends,
+overlapping links, opening trims, splices and foundation anchorage in three dimensions.
+These section checks do not establish NLTHA performance or release a construction design.</p>
+<h2>Original proposal before revisions</h2>
 <p>Each layout has 450 columns and 1,750 beam zones. The ratios use the registered longitudinal steel
 with the coordinate changes in TransferTrial. Beam use includes equivalent torsion. Values above 1 require review.
 The hoop schedule is calculated anew. BeamTrials and DiagonalTrials, when listed, are local options
@@ -485,6 +521,9 @@ The area check considers the quarter-area rule, excluding full routing and lap c
 {grid([("revised_beam_over","Zones over"),("revised_hoop_over","Hoops open"),("revised_joint_over","Joint flags"),
 ("revised_hook_open","Projection flags"),("revised_floor_open","Area flags")])}
 <h2>Separate sensitivities</h2>
+<p>Revised column schedules and separate IS coupling comparison</p>
+{grid([("detail_annex_over","Annex B capped over"),("detail_uncapped_over","Uncapped over"),("IS_coupling_over","IS coupling over")])}
+<p>Original column schedules and separate IS pier comparison</p>
 <p>Annex B §6.2 counts column and method pairs exceeding unity, including the project brace-yield cap and
 a separate uncapped case. IS 16700 §8.5.8 counts pier checks above its reference limit.
 These counts are separate from ordinary RC interactions.</p>
@@ -503,6 +542,7 @@ def publish(root, review, studies, out):
         row["frozen_design"] = anchor.table("Sections",row["layout"])[0]["source_design"]
     out["Linear"] = cages.linear_review(studies,review)
     out.update(cages.verify_methods(review,out["Linear"]))
+    detail.finish(out)
     out["Summary"] = summary(out)
     dest = root/q.report_folder.NAME/"Anchored480"/datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     dest.mkdir(parents=True)

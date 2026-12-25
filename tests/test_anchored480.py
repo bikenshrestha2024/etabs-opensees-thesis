@@ -137,3 +137,79 @@ def test_beam_trial_keeps_load_envelope():
     pick = check.beam_trial(row,demand,1100,325,0.)
     assert pick["trial_use"]<=1 and pick["required_mm"]<=325
     assert check.beam_trial(row,demand,1100,5,0.)["status"]=="Open"
+
+
+def test_confinement_checks_both_ash_limits():
+    from components.nbc105.anchored_detail import links
+    assert links(260,480*1000,400*920,75)==pytest.approx(.18*(480/368-1)*75*260*45/500)
+    assert links(250,1250**2,1170**2,100)==pytest.approx(.05*100*250*45/500)
+    with pytest.raises(ValueError):
+        links(301,1250**2,1170**2,100)
+    with pytest.raises(ValueError):
+        links(250,1250**2,1170**2,101)
+
+
+def test_coupling_includes_axial_and_projected_depth():
+    from components.nbc105 import anchored_detail as d
+    import math
+    v = dict(span_m=2,depth_m=1.5,thickness_m=.6,opening_m=(8,10),beam="A",
+             design_shear_kN=3446,N_kN=2578)
+    old = dict(count=16,db_mm=25)
+    r = d.diagonal("M2",v,old)
+    angle = math.radians(r["angle_deg"])
+    assert 2*r["cage_width_mm"]+40+80<=600
+    assert 2000*math.tan(angle)+r["cage_depth_mm"]/math.cos(angle)+80<=1500
+    assert r["h_mm"]<=300 and r["Ash_required"]<=r["Ash_provided"]
+    assert r["required_mm2"]==pytest.approx((3446/math.sin(angle)+2578/math.cos(angle))*1000/870)
+    assert r["use"]<=1 and r["anchorage_mm"]==54*r["db_mm"]
+    assert r["hoops_per_group"]==2
+    assert d.diagonal("M2",dict(v,N_kN=50000),old)["use"]>1
+    with pytest.raises(ValueError):
+        d.diagonal("M2",dict(v,span_m=1.5),old)
+
+
+def test_continuous_cages_require_connected_stack():
+    from components.nbc105 import anchored_detail as d
+    data = {"frames":[dict(nodes=[1,2],length=3.8)]}
+    col = dict(size_mm=1100,storey=24,segment=0,column="20")
+    with pytest.raises(ValueError,match="disconnected"):
+        list(d.column_chain("M0",data,dict(columns=[col]),[]))
+
+
+def test_missing_anchorage_cannot_report_zero():
+    from components.nbc105 import anchored_detail as d
+    with pytest.raises(ValueError,match="Incomplete"):
+        d.counts(lambda key: [])
+
+
+def test_split_trim_and_mat_allowances():
+    from components.nbc105 import anchored_detail as d
+    from collections import defaultdict
+    tables = defaultdict(list)
+    for span,pitch in (("X6-8",100),("X10-14",150)):
+        tables["DetailWalls"].append(dict(layout="M0",pier="X6_Z0-2.3_"+span,storey=1,
+                                           db=32,web_db=25,web_mean_mm=pitch))
+    tables["DetailDiagonals"].append(dict(layout="M0",beam="X6_Z2.3_gap8-10"))
+    d.starter_and_trim(tables)
+    row, = tables["OpeningTrim"]
+    assert row["D25_per_jamb"]==20 and row["D25_per_header_sill"]==16
+    assert row["horizontal_Ld_each_mm"]==900
+    assert len(tables["DetailStarters"])==4
+    assert tables["DetailStarters"][0]["minimum_depth_mm"]==36*32+179
+
+
+def test_progress_binds_design_to_its_case(tmp_path,monkeypatch):
+    from tools import brace_progress as live
+    for key in (live.MODEL,live.CONFIG):
+        (tmp_path/key).write_text(key)
+    monkeypatch.setattr(live,"latest_run",lambda path:tmp_path)
+    record=dict(model_sha256="wrong",config_sha256=live.current(tmp_path/live.CONFIG),
+                status="FINISHED",jobs=[dict(status="DONE",key="DESIGN",output=str(tmp_path))])
+    path=tmp_path/live.STATUS
+    path.write_text(json.dumps(record))
+    assert live.progress(tmp_path)[0]=="Stale run"
+    record["model_sha256"]=live.current(tmp_path/live.MODEL)
+    path.write_text(json.dumps(record))
+    (tmp_path/"Reinforcement_Design.json").write_text(json.dumps(dict(model_sha256="old")))
+    with pytest.raises(ValueError,match="Stale design"):
+        live.progress(tmp_path)

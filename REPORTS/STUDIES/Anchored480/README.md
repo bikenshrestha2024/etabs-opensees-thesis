@@ -30,7 +30,26 @@ All 98 requested stages completed. The 32 supports are distinct from the mesh no
 
 M2 governs each column and limit state. ULS ESM is a comparison for this 95 m model. MRSM governs the ULS linear assessment. For the separate independent moment frame see [Frame25](Frame25.csv) and [Stability](Stability.csv). The maximum frame θ was 0.20817 at M6 level 5 under the IS initial quarter ESM sensitivity. Keep this distinct from the full building response.
 
-## Fixed steel and local alternatives
+## Updated reinforcement schedules
+
+Use **Recheck bars and ties** in either linked Studio or the direct GUI. The [calculation notes](../../../docs/source/components/nbc105/anchored_detail.py.md) describe applicable clauses and assumptions. The source design remains the comparison. For the revised option use these tables together.
+
+| Schedule | Result on the stored A480 actions |
+|---|---|
+| [Beam links](BeamLinks.csv) and [exterior hooks](StubLinks.csv) | 12250 beam zones and 3850 ends checked. Minimum calculated stub tip cover 44 mm. |
+| [Column coordinates and confinement](ColumnCages.csv), [interaction](DetailColumns.csv) and [joints](DetailJointReview.csv) | 3150 cages. No upward area increases or joint screen flags. Peak ordinary use 0.9969843. Maximum proposed steel ratio 3.9891%. |
+| [Wall boundaries](DetailWalls.csv) | 1575 rows. Peak 0.9994281. The axial envelope review field remains open. |
+| [Coupling groups](DetailDiagonals.csv) | 700 groups of paired diagonals including axial allowance. Peak 0.9999073. 232 sections require overlapping link arrangements. |
+| [Opening steel](OpeningTrim.csv) and [mat starters](DetailStarters.csv) | 700 opening estimates and 252 starter allowances. Maximum nominal mat depth requirement for the proposed straight development detail is 1475 mm before other foundation checks. |
+| [Revised Annex B](DetailAnnexB.csv) | 8 capped and 190 uncapped column and method pairs over unity. IS shear comparisons remain separate and unchanged. |
+
+The assembled forces are reused for the revised resistance checks. Confirm complete axial envelopes, trim fit, three-dimensional bar paths, joints, starter geometry and splice qualification. Very small positive margins and the separate exceedances preclude a blanket design pass. Do not treat the tables as approved nonlinear input.
+
+### Monitor the separate rib trial
+
+See the [separate rib trial snapshot](RibTrials.md). From the code root run `python -m tools.brace_progress "<study folder>"` with the parent of M0–M6. The read-only window refreshes every 20 seconds. It checks model and configuration identity before displaying linear status. A design ratio comes only from the design stage of that run. The last column shows the latest matching building trial, independently of brace-only history replays. The 350 × 350 × 16 tube with 100 × 14 ribs has separate forces and cannot validate the retained 20 mm tube.
+
+## Original steel and local alternatives
 
 - The 136 local column changes are included. The peak ordinary interaction across 3150 columns was 0.996642. Review 70 upward steel increases for continuity.
 - The frozen beam bars exceeded unity in 1010 of 12250 zones. [Local revisions](BeamTrials.csv) gave [peak use](RevisedBeamZones.csv) of 0.9999821. Revised joint, hoop and projection screens had zero flags. A margin this small needs independent review. Projection and vertical depth do not verify routing, development, splices or congestion.
