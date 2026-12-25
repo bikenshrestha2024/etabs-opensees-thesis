@@ -114,8 +114,9 @@ def fit_check(member, widths):
                 no_spread_gross_over=bound > member["is_limit_MPa"])
 
 
-def diagonal_projection(beam, shorter_pier_mm, angle_deg=DIAGONAL_DEG):
+def diagonal_projection(beam, shorter_pier_mm, angle_deg=None):
     """Straight-bar geometry only. [REF docs/source/components/model/core_review.py.md]"""
+    angle_deg = beam.get("diagonal_angle_deg", DIAGONAL_DEG) if angle_deg is None else angle_deg
     angle = math.radians(angle_deg)
     if not 0 < angle < math.pi / 2 or not shorter_pier_mm > 0:
         raise ValueError("Check the diagonal angle and available pier length")

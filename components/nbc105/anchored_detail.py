@@ -1,7 +1,6 @@
 """Discrete reinforcement options for the anchored Common480 replay.
 [REF docs/source/components/nbc105/anchored_detail.py.md]
 """
-from functools import lru_cache
 import math
 
 from components.nbc105.size480_cages import ld, rc, require, transfer_options
@@ -10,7 +9,7 @@ from components.nbc105.size480_cages import ld, rc, require, transfer_options
 def links(h, gross, core, spacing):
     """NBC Annex A §4.3.3, M45, Fe500. One leg in mm². [REF docs/source/components/nbc105/anchored_detail.py.md]"""
     require(0 < h <= 300.001 and 0 < core < gross and 0 < spacing <= 100, "Confinement dimensions")
-    return max(.18*(gross/core-1), .05)*spacing*h*45/500
+    return rc.link_area(spacing,h,gross,core,45,500)
 
 
 def column_chain(name, data, saved, previous):
@@ -76,57 +75,30 @@ def wall_option(row, action, forces):
     return trial
 
 
-@lru_cache(None)
 def groups(db, count):
     """Two diagonal groups side by side, 600 by 1500 section and 2000 clear span. [REF docs/source/components/nbc105/anchored_detail.py.md]"""
-    options = []
-    # 40 cover, 16 mm transverse steel, 40 mm separation between two cages.
-    for across in range(2,5):
-        if count % across:
-            continue
-        deep = count//across
-        if deep < 2:
-            continue
-        pitch = db+max(25,db)
-        width = 32+db+(across-1)*pitch
-        depth = 32+db+(deep-1)*pitch
-        if width>240 or depth>500:
-            continue
-        # Fit the projected outer group depth at each wall face.
-        angle = math.radians(33.)
-        while angle>0 and 2000*math.tan(angle)+depth/math.cos(angle)>1420:
-            angle -= math.radians(.25)
-        if angle<=0:
-            continue
-        # Two overlapping closed hoops can restrain the deeper groups.
-        # Both surround at least one shared row. Stagger the two planes.
-        split = depth>300
-        along = (deep//2)*pitch+32+db if split else depth
-        h = max(width,along)
-        spacing = min(50, (width+80)//4, (depth+80)//4)
-        if h>300:
-            continue
-        ash = links(h,(width+80)*(depth+80),width*depth,spacing)
-        if ash>rc.bar_area(16):
-            continue
-        options.append((angle,across,deep,width,depth,ash,spacing,h,2 if split else 1))
-    return tuple(options)
+    # 40 cover, 16 mm transverse steel, 40 mm separation between two cages. The design of the source case uses the same rule.
+    return rc.diagonal_groups(db,count,width_limit=240,depth=1500,span=2000,fck=45,fy=500)
 
 
 def diagonal(name,v,source):
     """§5.5 diagonal area including conservative axial and equivalent shear envelopes. [REF docs/source/components/nbc105/anchored_detail.py.md]"""
     require(all(math.isclose(v[k],x) for k,x in (("span_m",2),("depth_m",1.5),("thickness_m",.6))),
             "Check coupling geometry")
+    # The design already counts the axial force and the wall bars, so its own group stays as it is.
+    own = v.get("diagonal_columns") if tuple(v.get("diagonal_bars") or ())==(source["count"],source["db_mm"]) else None
     options = []
-    for db in (16,20,25,32):
+    for db in (source["db_mm"],) if own else (16,20,25,32):
         reserve = min(v["opening_m"][0]-6,18-v["opening_m"][1])*1000-56-db/2-ld(db,True)
         if reserve<0:
             continue
-        for count in range(4,33,2):
+        for count in (source["count"],) if own else range(4,33,2):
             area = count*rc.bar_area(db)
             if area < source["count"]*rc.bar_area(source["db_mm"])-.001:
                 continue
             for angle,a,d,width,depth,ash,spacing,h,sets in groups(db,count):
+                if own and a!=own:
+                    continue
                 need = 1000*(v["design_shear_kN"]/math.sin(angle)+abs(v["N_kN"])/math.cos(angle))/(1.74*500)
                 use = need/area
                 options.append(((use>1, area if use<=1 else use, use),dict(

@@ -22,7 +22,7 @@ The combinations are those of NBC 105:2025 §3.6.1, printed pp. 19–20:
 | Beams | bending with torsion and axial force, and the hoops |
 | Columns | bending about both axes with axial force, and the hoops |
 | Wall piers | bending about both axes, the push in the end zone, and the mean shear stress against Annex A Eq. 5.2.3 |
-| Coupling beams | shear, or the shear that belongs to the end moment, against the diagonal bars |
+| Coupling beams | shear, or the shear that belongs to the end moment, together with the axial force of the same combination, against the diagonal bars |
 | Steel braces | pull against yielding and push against buckling |
 
 A spectrum value has no sign, so every sign set is tried, as in the design. The hoops of beams and columns were chosen for the larger of the analysis shear and the shear of a yielding member. The table scales that use with the shear of the combination.

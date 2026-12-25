@@ -11,3 +11,5 @@
 ```powershell
 python -m pytest -q tests/test_combination_checks.py
 ```
+
+`test_the_axial_force_counts_in_the_check_of_a_coupling_beam` gives a coupling beam an axial force that its bars were not chosen for. The check must fail with the old bars and pass with the redesigned ones.

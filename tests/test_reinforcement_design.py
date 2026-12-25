@@ -401,6 +401,69 @@ def test_nbc_decides_the_coupling_beam_and_is_16700_is_a_side_reference():
     assert high["reference_flags"] == "IS_16700_8_5_8_SHEAR;SHEAR_STRESS_ABOVE_WALL_LIMIT"
 
 
+def test_the_diagonals_of_a_coupling_beam_also_carry_the_axial_force():
+    """Annex A 5.5(2): shear, bending and axial compression are resisted by the diagonal bars alone."""
+    from components.nbc105.reinforcement_design import design_coupling_beams
+
+    plain, pushed = _core_actions("COUPLING_BEAM", .6, 2600., axial=0.), _core_actions("COUPLING_BEAM", .6, 2600., axial=-200.)
+    pushed.wall_e[1, ..., 0] = 2000.
+    alone, both = design_coupling_beams(plain)[0], design_coupling_beams(pushed)[0]
+    angle = math.radians(both["diagonal_angle_deg"])
+    assert both["N_kN"] == 2200. and both["design_shear_kN"] == 2600.
+    assert both["diagonal_needed_mm2"] == pytest.approx((2600e3 / math.sin(angle) + 2200e3 / math.cos(angle)) / (1.74 * 500))
+    assert both["diagonal_provided_mm2"] > 1.3 * alone["diagonal_provided_mm2"]
+    assert 0 < both["use"] <= 1 and both["reason"] == ""
+    # The hinge of the nonlinear model gets the shear strength of the bars at their own angle.
+    assert both["design_strength_kN"] == pytest.approx(1.74 * both["diagonal_provided_mm2"] * 500 * math.sin(angle) / 1e3)
+
+
+def test_the_diagonal_groups_fit_between_the_wall_bars_and_reach_their_anchorage():
+    from components.nbc105.reinforcement_design import design_coupling_beams
+
+    actions = _core_actions("COUPLING_BEAM", .6, 3200.)
+    actions.wall_e[1, ..., 0] = 2300.
+    row = design_coupling_beams(actions)[0]
+    (count, db), (wide, deep), angle = row["diagonal_bars"], row["diagonal_cage_mm"], math.radians(row["diagonal_angle_deg"])
+    assert 2 * wide + max(25, db) + 2 * row["wall_bar_face_mm"] <= 600
+    assert 2000 * math.tan(angle) + deep / math.cos(angle) + 80 <= 1500 + 1e-6
+    assert row["anchorage_mm"] + 56 + db / 2 <= min(row["seat_lengths_mm"]) == 2000
+    assert count % row["diagonal_columns"] == 0 and row["diagonal_hoops_mm"][1] <= 100
+    # Thicker bars in the wall beside the beam leave less room, so the cage gets narrower.
+    pier = dict(pier="X6_Z0-2.3_X6-8", horizontal_bars=(32., 100.), web_bars=(32., 200.), end_bars=[12, 32.])
+    tight = design_coupling_beams(actions, [pier])[0]
+    assert tight["wall_bar_face_mm"] == 40 + 32 + 32 and tight["reason"] == ""
+    assert 2 * tight["diagonal_cage_mm"][0] + max(25, tight["diagonal_bars"][1]) + 2 * 104 <= 600
+
+
+def test_a_member_without_a_bar_choice_can_be_saved(tmp_path):
+    """The first redesign with the axial force stopped here, because a table does not take an infinite use."""
+    from components.inputs.output_contract import write_table
+
+    row = reinforcement_design.design_coupling_beams(_core_actions("COUPLING_BEAM", .5, 12000.))[0]
+    rows = reinforcement_design.table_rows([row, dict(reason="COLUMN_WEAK;NO_HOOP_CHOICE", hoops_use=math.inf, use=math.inf)])
+    assert rows[0]["use"] == "UNAVAILABLE_NO_DIAGONAL_BAR_CHOICE"
+    assert rows[1]["use"] == rows[1]["hoops_use"] == "UNAVAILABLE_NO_HOOP_CHOICE"
+    write_table(tmp_path / "Coupling_Beam_Design.csv", rows[:1], columns=tuple(rows[0]))
+    with pytest.raises(ValueError):                              # any other infinite value still stops the run
+        write_table(tmp_path / "x.csv", reinforcement_design.table_rows([dict(reason="", use=math.inf)]), columns=("reason", "use"))
+
+
+def test_horizontal_wall_bars_stay_thin_enough_for_the_diagonals_beside_them():
+    """20 mm at 125 replaces 25 mm at 200: slightly more steel, and 5 mm more room on each side for the diagonal bars."""
+    needed = 2 * rc.bar_area(25) / 200
+    assert rc.horizontal_bars(needed, 600., 2000.) == (20., 125.)
+    assert 2 * rc.bar_area(20) / 125 >= needed
+    assert rc.horizontal_bars(2 * rc.bar_area(25) / 150, 600., 2000.) == (25., 150.)       # no 20 mm choice is enough here
+    assert rc.horizontal_bars(2 * rc.bar_area(16) / 150, 600., 2000.) == (16., 150.)
+
+
+def test_a_coupling_beam_without_a_bar_group_that_fits_is_reported():
+    from components.nbc105.reinforcement_design import design_coupling_beams
+
+    row = design_coupling_beams(_core_actions("COUPLING_BEAM", .5, 12000.))[0]
+    assert row["diagonal_bars"] is None and row["use"] == math.inf and "NO_DIAGONAL_BAR_CHOICE" in row["reason"]
+
+
 @pytest.mark.parametrize("thickness, shear, reason", [
     (.5, 2600., ""), (.6, 2600., "WALL_LENGTH_TO_THICKNESS_LT_4"), (.5, 3500., "SECTION_TOO_SMALL_FOR_SHEAR")])
 def test_nbc_decides_the_pier_and_is_16700_is_a_side_reference(thickness, shear, reason):

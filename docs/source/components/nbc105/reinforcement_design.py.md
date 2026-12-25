@@ -51,6 +51,18 @@ Annex B §1, printed p. 81, covers steel structures. Here it is a capacity check
 
 A coupling beam is only the part of the wall above a door. It is designed with its own clear span and depth, never with the length of the wall. `wall_line` and `opening_m` say where it is. `joined_wall_mm` lists the thickness of the piers at both ends. A beam that is wider than either pier, or that has a wall at one end only, fails (§5.5(1), printed p. 78). `width_matches_wall` is true when the beam and both piers have one thickness.
 
+## Axial force in the coupling beams, 25 December 2026
+
+Until 25 December the diagonal bars were chosen for the shear and the bending only. NBC 105:2025 Annex A §5.5(2), printed p. 79, also asks them to carry the axial compression. The bars now carry the largest shear, or 2M / span, together with the largest axial force of all combinations. See the [section rules](rc_section_design.py.md) for the formula and the cages.
+
+- `N_kN` is the largest axial force, compression or tension. Taking the largest V and N together is on the safe side.
+- `diagonal_angle_deg`, `diagonal_columns`, `diagonal_cage_mm` and `diagonal_hoops_mm` describe the cage. The last one holds diameter, spacing and hoops per layer.
+- `wall_bar_face_mm` is the depth that cover, horizontal and vertical wall bars need on each side. The thickest bars of the piers beside, below and above the beam count. Two cages and the gap between them fit in the rest.
+- `anchorage_mm` is 1.5 times the development length (§5.5(3), printed p. 79). Only bars that reach this length inside `seat_lengths_mm`, with cover and hoop, are used. The longest is 1,728 mm for a 32 mm bar.
+- `design_strength_kN` is 1.74 Asd fy sin α without any axial force. The nonlinear hinge uses it.
+
+A beam without a group that fits gets the reason `NO_DIAGONAL_BAR_CHOICE`, and the CSV names it in place of a use ratio. The straight bars of the top storey need a roof detail, because no wall stands above the beam.
+
 ## Column bars in pairs
 
 A column that needs more bars than fit singly may use pairs in contact, IS 456:2000 §26.1.1, up to the 4 % limit of Annex A §4.2.2, printed p. 65.

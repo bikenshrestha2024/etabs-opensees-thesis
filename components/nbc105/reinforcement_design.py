@@ -39,7 +39,8 @@ HOOP_ALLOWANCE = 16.                      # hoop size assumed when the bar posit
 # trials. A number sizes the bars for that many times the analysis shear instead. It only changes steel, and 1 gives the NBC minimum.
 WALL_SHEAR_FACTOR = None
 IS_SHEAR, WALL_SCREEN = "IS_16700_8_5_8_SHEAR", "SHEAR_STRESS_ABOVE_WALL_LIMIT"   # comparisons, never a failure
-DIAGONAL_DEG = 33.                        # as in lintel_beam_hinge
+DIAGONAL_DEG = 33.                        # steepest diagonal, as in lintel_beam_hinge. Deeper bar groups lie flatter
+WALL_BAR_FACE = 90.                       # cover 40 with a 25 mm horizontal and a 25 mm vertical bar, when the wall bars are unknown
 BRACE_FY, BRACE_GAMMA, BRACE_ALPHA = 345., 1.1, .21   # IS 800:2007 §7.1.2.1, curve a for hot-finished hollow sections
 RIBBED_ALPHA = .34                                       # curve b of a welded box section with ordinary welds, IS 800:2007 Table 10, printed p. 44
 BRACE_NEIGHBOUR = 1.1 * 1.25 * 2.         # NBC 105:2025 Annex B §6.2, Eqs. 6.2.1-2, printed p. 94: P and M of the earthquake part
@@ -699,6 +700,26 @@ def joined_walls(walls, beam, *, seats=False):
     return tuple(found[k] for k in ("left", "right") if k in found)
 
 
+def wall_bar_face(piers, beam):
+    """Distance in mm from the wall face to the inner side of its vertical bars, where the diagonals of a beam pass.
+
+    The diagonals run into the piers beside, below and above the beam, so the thickest bars of these piers count.
+    [REF docs/source/components/nbc105/reinforcement_design.py.md]
+    """
+    line, _, opening = beam["member"].split("_", 2)
+    low, high = (float(v) for v in opening.removeprefix("gap").split("-"))
+    bottom, top = float(beam["z_low_m"]) - 1., float(beam["z_high_m"]) + 1.
+    faces = []
+    for pier in piers:
+        side, levels, run = pier["pier"].split("_", 2)
+        start, end = (float(v) for v in run.lstrip("XY").split("-"))
+        z0, z1 = (float(v) for v in levels.lstrip("Z").split("-"))
+        if side == line and min(abs(end - low), abs(start - high)) < 1e-3 and z0 < top and z1 > bottom:
+            vertical = max(bars[-1 if name == "end_bars" else 0] for name in ("web_bars", "end_bars") if (bars := pier.get(name)))
+            faces.append(COVER["WALL"] + (pier["horizontal_bars"] or (25.,))[0] + vertical)
+    return max(faces, default=WALL_BAR_FACE)
+
+
 def beam_width_flag(width, joined):
     """A coupling beam needs a wall at both ends and may not be wider than either. [REF NBC105-2025 Annex A §5.5(1), printed p. 78]"""
     if len(joined) != 2:
@@ -863,9 +884,10 @@ def design_walls(actions, shear_factor=WALL_SHEAR_FACTOR, *, practical=False):
     return out
 
 
-def design_coupling_beams(actions):
-    """Diagonal bars from V with the moment that goes with it. A coupling beam is only the part of the wall above a door.
+def design_coupling_beams(actions, piers=()):
+    """Diagonal bars from V with the moment that goes with it, and the axial force. A coupling beam is only the part above a door.
 
+    ``piers`` are the designed wall piers. The diagonals have to pass between their bars.
     [REF NBC105-2025 Annex A §5.5, printed pp.78-80]
     """
     out = []
@@ -880,7 +902,14 @@ def design_coupling_beams(actions):
         shear = float(max(total[..., 1].max(), 2 * total[..., 4].max() / span))
         quake = float(e[..., 1].max() / (t * depth) / 1e3)
         needed = coupling_beam_diagonal_required(shear_stress_mpa=quake, fck_mpa=fck, clear_span_mm=1e3 * span, depth_mm=1e3 * depth)
-        count, db, area = rc.coupling_beam_bars(shear, fy=FY, angle_deg=DIAGONAL_DEG)
+        axial, seats = float(total[..., 0].max()), joined_walls(actions.walls, row, seats=True)
+        face_mm = wall_bar_face(piers, row)
+        # The straight end of a bar, 1.5 times the development length, has to stay inside the pier with its cover and hoop.
+        reach = [d for d in (16., 20., 25., 32.) if diagonal_anchorage_mm(fck, d) + COVER["WALL"] + 16 + d / 2 <= min(seats, default=math.inf)]
+        group = rc.coupling_beam_bars(shear, axial, thickness=1e3 * t, depth=1e3 * depth, span=1e3 * span, fck=fck, fy=FY, wall_face=face_mm, bars=reach)
+        count, db = (group["count"], group["db"]) if group else (None, None)
+        angle = group["angle_deg"] if group else DIAGONAL_DEG
+        area = group["needed_mm2"] if group else float(rc.diagonal_steel_mm2(shear, axial, fy=FY, angle_deg=angle))
         provided = count * rc.bar_area(db) if count else 0.
         stress = shear / (t * depth) / 1e3
         limit = .62 * math.sqrt(fck)
@@ -895,12 +924,14 @@ def design_coupling_beams(actions):
         out.append(dict(
             **core, shear_case=actions.names[case], shear_face=("LEFT", "RIGHT")[face],
             beam=row["member"], z_m=float(row["z_low_m"]), span_m=span, depth_m=depth, thickness_m=t, fck_MPa=fck,
-            V_kN=float(total[..., 1].max()), M_kNm=float(total[..., 4].max()), N_kN=float(total[..., 0].max()), design_shear_kN=shear,
+            V_kN=float(total[..., 1].max()), M_kNm=float(total[..., 4].max()), N_kN=axial, design_shear_kN=shear,
             earthquake_stress_MPa=quake, diagonals_required=bool(needed), diagonal_bars=[count, db] if count else None,
-            diagonal_needed_mm2=area, diagonal_provided_mm2=provided, design_strength_kN=1.74 * provided * FY * math.sin(math.radians(DIAGONAL_DEG)) / 1e3,
+            diagonal_needed_mm2=area, diagonal_provided_mm2=provided, design_strength_kN=1.74 * provided * FY * math.sin(math.radians(angle)) / 1e3,
+            diagonal_angle_deg=angle, diagonal_columns=group["across"] if group else None, diagonal_cage_mm=group["cage_mm"] if group else None,
+            diagonal_hoops_mm=group["hoops_mm"] if group else None, wall_bar_face_mm=face_mm,
             hoop_spacing_limit_mm=100., anchorage_mm=diagonal_anchorage_mm(fck, db) if db else None, shear_stress_MPa=stress, wall_shear_stress_limit_MPa=limit,
             wall_line=line, opening_m=[float(v) for v in opening.removeprefix("gap").split("-")], joined_wall_mm=list(joined),
-            seat_lengths_mm=list(joined_walls(actions.walls, row, seats=True)),
+            seat_lengths_mm=list(seats),
             width_matches_wall=len(joined) == 2 and all(abs(v - 1e3 * t) < .5 for v in joined),
             use=area / provided if provided else math.inf,
             reason=";".join(v for v in (core["core_flags"], misfit, "" if count else "NO_DIAGONAL_BAR_CHOICE") if v)))
@@ -932,6 +963,20 @@ def _flat(rows):
         out.append(flat)
     names = list(dict.fromkeys(k for row in out for k in row))
     return [{k: row.get(k, "") for k in names} for row in out]
+
+
+def table_rows(rows):
+    """Flat rows for a CSV. A member without a possible bar choice has no use ratio, so its cell names the reason.
+
+    [REF docs/source/components/nbc105/reinforcement_design.py.md]
+    """
+    rows = _flat(rows)
+    for row in rows:
+        missing = [code for code in str(row.get("reason", "")).split(";") if code in ("NO_HOOP_CHOICE", "NO_DIAGONAL_BAR_CHOICE")]
+        for key in ("hoops_use", "use"):
+            if missing and row.get(key) == math.inf:
+                row[key] = "UNAVAILABLE_" + missing[0]
+    return rows
 
 
 def summarize(design):
@@ -980,14 +1025,15 @@ def design(payload, model_sha256, folders, *, wall_shear_factor=WALL_SHEAR_FACTO
     actions.adjacent = brace_factors(payload, actions, place)
     beams = design_beams(payload, actions, place)
     columns, joints = design_columns(payload, actions, place, beams)
+    walls = design_walls(actions, wall_shear_factor)
     result = dict(scope=SCOPE, model_sha256=model_sha256, steel_fy_MPa=FY, cover_mm=COVER, combinations=sorted(folders),
                   basis="NBC 105:2025 Annex A with IS 456:2000 section strength. IS 16700:2023 §8.5.8 is a side reference and decides nothing", approved=False,
                   beside_brace=dict(factors=sorted({round(v, 3) for v in actions.adjacent.values()}), uncapped=BRACE_NEIGHBOUR, segments=len(actions.adjacent),
                                     basis="Annex B §6.2, printed p. 94, for steel structures. The factor stops where the braces yield (§6.1, printed p. 93)"),
                   frame_alone=quarter,
-                  beams=beams, columns=columns, joints=joints, walls=design_walls(actions, wall_shear_factor),
+                  beams=beams, columns=columns, joints=joints, walls=walls,
                   wall_shear_factor=wall_shear_factor,
-                  coupling_beams=design_coupling_beams(actions), braces=design_braces(payload, actions, place))
+                  coupling_beams=design_coupling_beams(actions, walls), braces=design_braces(payload, actions, place))
     result["summary"] = summarize(result)
     return result, actions, place
 
@@ -1034,12 +1080,7 @@ def run(export, output=None, *, include_esm=True, source=None, figures=True, wal
                         ("walls", "Wall_Pier_Design.csv"), ("coupling_beams", "Coupling_Beam_Design.csv"), ("braces", "Brace_Checks.csv"),
                         ("slabs", slab_design.FILE), ("dampers", damper_sizing.FILE)):
         if result[group]:
-            rows = _flat(result[group])
-            for row in rows:
-                if "NO_HOOP_CHOICE" in str(row.get("reason", "")).split(";"):
-                    for key in ("hoops_use", "use"):
-                        if row.get(key) == math.inf:
-                            row[key] = "UNAVAILABLE_NO_HOOP_CHOICE"
+            rows = table_rows(result[group])
             write_table(out / name, rows, columns=tuple(rows[0]))
             files.append(out / name)
     from components.nbc105 import member_design_table

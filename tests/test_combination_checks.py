@@ -44,11 +44,11 @@ def test_the_worst_combination_gives_the_use_of_the_design():
     payload, a, place = _case()
     design = _design(payload, a, place)
     found = checks.member_uses(payload, design, a, place)
-    for group, key in (("columns", "bending_use"), ("walls", "use"), ("coupling_beams", None), ("braces", "use")):
+    for group, key in (("columns", "bending_use"), ("walls", "use"), ("coupling_beams", "use"), ("braces", "use")):
         rows, uses = found[group]
         assert uses.shape == (len(design[group]), 2) and rows == design[group]
         for row, use in zip(rows, uses):
-            want = row[key] if key else row["design_shear_kN"] / row["design_strength_kN"]
+            want = row[key]
             assert use.max() >= want * (1 - 1e-9) and use.max() <= max(want, row["use"]) * (1 + 1e-9)
     assert found["beams"][1].max(1) == pytest.approx([r["bending_use"] for r in design["beams"]], rel=1e-6, abs=.4)
     assert (found["braces"][1][:, 1] > found["braces"][1][:, 0]).all()           # the earthquake governs the brace
@@ -63,6 +63,18 @@ def test_a_combination_above_the_strength_is_a_fail_and_names_the_member():
     assert (brace["result"], brace["passed"], brace["checked"], brace["member"]) == ("FAIL", 0, 1, "D1")
     assert all(r["result"] == "PASS" for r in checks.table(payload, design, a, place, state="ULS"))
     assert brace["combination"] == "DL + 0.3 LL ± Ex" and brace["clause"] == "3.6.1"
+
+
+def test_the_axial_force_counts_in_the_check_of_a_coupling_beam():
+    """[REF NBC105-2025 Annex A 5.5(2), printed p. 79]"""
+    payload, a, place = _case()
+    design = _design(payload, a, place)
+    a.wall_e[1, 1, :, 0] = 2500.
+    rows = [r for r in checks.table(payload, design, a, place, state="ULS") if r["group"] == "Coupling beams"]
+    assert [r["result"] for r in rows] == ["PASS", "FAIL"]                       # the bars were chosen without this force
+    again = _design(payload, a, place)
+    use = checks.member_uses(payload, again, a, place)["coupling_beams"][1]
+    assert use.max() == pytest.approx(again["coupling_beams"][0]["use"]) and use.max() <= 1
 
 
 def test_names_of_the_combinations_are_written_as_in_the_code():

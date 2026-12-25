@@ -187,7 +187,7 @@ def _steel(group, row):
         level = "horizontal T{:.0f} at {:.0f}".format(*row["horizontal_bars"]) if row.get("horizontal_bars") else ""
         return f"{row['length_mm']:.0f} × {row['thickness_mm']:.0f}", f"{ends}{row['vertical_steel_mm2']:,.0f} mm² vertical in all", level
     if group == "coupling_beams":
-        return f"{1e3 * row['depth_m']:.0f} × {1e3 * row['thickness_m']:.0f}", "{} T{:.0f} in each diagonal".format(*row["diagonal_bars"]), ""
+        return f"{1e3 * row['depth_m']:.0f} × {1e3 * row['thickness_m']:.0f}", rc.diagonal_text(row), "T{:.0f} at {:.0f} around each diagonal".format(*row["diagonal_hoops_mm"]) if row.get("diagonal_hoops_mm") else ""
     return _section(row["section"]), "", ""
 
 
@@ -891,7 +891,8 @@ def _word(path, layouts, compare, results, sizes, different):
                 for r in wall_part_rows(layouts)], None, (6,))
     beams = coupling_beam_rows(layouts)
     if beams:
-        word.text("A coupling beam is only the part of the wall above a door. It is designed with its own span and depth (Annex A §5.5, pp. 78–79) and may not be wider than the piers it joins.")
+        word.text("A coupling beam is only the part of the wall above a door. It is designed with its own span and depth (Annex A §5.5, pp. 78–79) and may not be wider than the piers it joins. "
+                  "Its diagonal bars alone carry the shear, the bending and the axial force together (§5.5(2), p. 79). The bars pass between the wall bars and end inside the piers.")
         word.table("Coupling beams above the openings", ("Clear span (mm)", "Depth (mm)", "Width (mm)", "Joins walls of (mm)", "Beams per layout", "Width check"),
                    [(f"{r['span_mm']:.0f}", f"{r['depth_mm']:.0f}", f"{r['width_mm']:.0f}", r["joined"], str(r["beams"]), r["result"]) for r in beams], None, (3, 5))
     slabs, dampers = slab_rows(layouts), damper_rows(layouts)

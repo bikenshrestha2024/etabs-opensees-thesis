@@ -16,4 +16,4 @@ NBC 105:2025 §9.3.3, printed p. 48, judges the nonlinear time history by storey
 
 ## Coupling beams and the clauses of §9.3
 
-The [clause check of 25 December 2026](../../../docs/validation/20261225_COUPLING_BEAM_AND_NLTHA_CLAUSES/README.md) compares the trials with NBC 105:2025 §9.3, printed pp. 45–48, and the coupling beams with Annex A §5.5, printed pp. 78–79. The diagonal bars have to grow by about 55% when the earthquake compression is included.
+The [clause check of 25 December 2026](../../../docs/validation/20261225_COUPLING_BEAM_AND_NLTHA_CLAUSES/README.md) compares the trials with NBC 105:2025 §9.3, printed pp. 45–48, and the coupling beams with Annex A §5.5, printed pp. 78–79. The diagonal bars now carry the axial force too. This took about 55% more diagonal steel in the same beam size, and all 700 beams pass. The trials run again with the new bars.

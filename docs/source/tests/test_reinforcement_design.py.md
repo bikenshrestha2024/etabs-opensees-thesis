@@ -29,3 +29,13 @@ Check Fe500 development by concrete grade and the straight-bar seat length at a 
 `test_a_third_bar_at_each_corner_closes_the_gap_below_the_steel_limit` checks the count, the 4% limit, the saved row, the fibres of the nonlinear model and the gain in bending strength under tension.
 
 `test_a_tube_with_welded_ribs_takes_the_curve_of_a_welded_box` checks that ribs move a brace from curve a to curve b, which lowers the buckling strength of the same section.
+
+## Axial force in the coupling beams
+
+`test_the_diagonals_of_a_coupling_beam_also_carry_the_axial_force` checks the steel for V and N together and the shear strength that goes to the nonlinear hinge.
+
+`test_the_diagonal_groups_fit_between_the_wall_bars_and_reach_their_anchorage` checks the free width between the wall bars, the depth at the wall face, the anchorage in the pier and the hoop spacing. Thicker wall bars give a narrower cage.
+
+`test_a_coupling_beam_without_a_bar_group_that_fits_is_reported` and `test_a_member_without_a_bar_choice_can_be_saved` cover a beam that is too small. The reason stands in the table, and any other infinite value still stops the run.
+
+`test_horizontal_wall_bars_stay_thin_enough_for_the_diagonals_beside_them` checks that 20 mm at 125 replaces 25 mm at 200.

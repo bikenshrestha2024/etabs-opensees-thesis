@@ -286,6 +286,13 @@ def bar_text(row):
     return f"{row['bars']} T{row['bar_mm']:.0f}" + (" in pairs" if row.get("bundle") == 2 else "") + corner
 
 
+def diagonal_text(row):
+    """The bars of each diagonal of one coupling beam of a saved design in words. [REF docs/source/components/nbc105/rc_section_design.py.md]"""
+    count, size = row["diagonal_bars"] or (0, 0.)
+    layout = f", {row['diagonal_columns']} side by side, {row['diagonal_angle_deg']:g}° steep" if row.get("diagonal_columns") else ""
+    return f"{count} T{size:.0f} in each diagonal{layout}"
+
+
 @lru_cache(None)
 def column_cages(size, edge):
     """Cages from 1% to 4% steel by rising area. Pairs in contact follow when one layer cannot give the area.
@@ -462,19 +469,86 @@ def wall_choices(length, thickness, zone, *, practical=False):
 
 
 def horizontal_bars(needed_per_mm, thickness, length):
-    """Smallest two-curtain horizontal bars. [REF NBC105-2025 Annex A §§5.1(4,8,9), 5.2(4), printed pp. 76–77]"""
-    for bars in (*WEB_BARS, (28., 100.)):       # the last one is for walls thicker than 1.1 m at the shear limit
+    """Smallest two-curtain horizontal bars, 20 mm at most where these are enough.
+
+    Thicker bars push the vertical bars inwards, where the diagonals of the coupling beams have to pass.
+    [REF NBC105-2025 Annex A §§5.1(4,8,9), 5.2(4), printed pp. 76–77]
+    """
+    for bars in (*sorted(WEB_BARS, key=lambda v: v[0] > 20), (28., 100.)):       # the last one is for walls thicker than 1.1 m at the shear limit
         if (2 * bar_area(bars[0]) / bars[1] >= needed_per_mm and bars[0] <= thickness / 10
                 and bars[1] <= min(length / 5, 3 * thickness, 450)):
             return bars
     return None
 
 
-def coupling_beam_bars(shear, *, fy, angle_deg):
-    """Bars of each diagonal: (count, diameter, needed area). [REF NBC105-2025 Annex A Eq. 5.5.2(b), printed p.79]"""
-    from components.sections.lintel_diagonal_design import diagonal_area_mm2
+def link_area(spacing, h, gross, core, fck, fy):
+    """Area of one confining link in mm². [REF NBC105-2025 Annex A Eq. 4.3.3, printed p.69]"""
+    return max(.18 * (gross / core - 1), .05) * spacing * h * fck / fy
 
-    needed = diagonal_area_mm2(float(shear), fy, angle_deg)
-    choices = [(n * bar_area(d), n, d) for d in (16., 20., 25., 32., 36.) for n in (4, 6, 8, 10, 12, 14, 16)
-               if n * bar_area(d) >= needed]
-    return (*min(choices)[1:], needed) if choices else (None, None, needed)
+
+def diagonal_steel_mm2(shear, axial, *, fy, angle_deg):
+    """Area of each diagonal for the shear (or 2M / span) and the axial force together, forces in kN.
+
+    §5.5(2) wants the diagonals alone to carry shear, bending and axial compression, but Eq. 5.5.2(b) holds only the
+    shear. Two straight diagonals in equilibrium add N / cos(angle) to V / sin(angle). Tension counts the same way,
+    because only the steel can carry it.
+    [REF NBC105-2025 Annex A §5.5(2) and Eq. 5.5.2(b), printed p.79]
+    """
+    from components.sections.lintel_diagonal_design import ASD_COEFF
+
+    angle = math.radians(angle_deg)
+    return (np.abs(shear) / math.sin(angle) + np.abs(axial) / math.cos(angle)) * 1e3 / (ASD_COEFF * fy)
+
+
+@lru_cache(None)
+def diagonal_groups(db, count, *, width_limit, depth, span, fck, fy, steepest=33., cover=40., hoop=16.):
+    """Rectangular cages of ``count`` bars that fit in a coupling beam, in mm and degrees.
+
+    One diagonal of each direction lies on each side of the mid-plane. A cage is ``width_limit`` wide at most, and at
+    the wall face its projected depth stays inside the cover. The angle falls from ``steepest`` until it does. A cage
+    deeper than 300 mm gets two overlapping hoops, so that no hoop is longer than 300 mm (§4.3).
+    [REF NBC105-2025 Annex A §§4.3, 5.5(2)-(4), Fig. 5-1, printed pp.67-70, 78-80]
+    [REF docs/source/components/nbc105/rc_section_design.py.md]
+    """
+    found = []
+    for across in range(2, 5):
+        deep = count // across
+        if count % across or deep < 2:
+            continue
+        pitch = db + max(25, db)
+        wide, high = (2 * hoop + db + (n - 1) * pitch for n in (across, deep))
+        if wide > width_limit or high > 500:
+            continue
+        angle = math.radians(steepest)
+        while angle > 0 and span * math.tan(angle) + high / math.cos(angle) > depth - 2 * cover:
+            angle -= math.radians(.25)
+        if angle <= 0:
+            continue
+        split = high > 300                           # both hoops enclose at least one shared row, in staggered planes
+        leg = max(wide, (deep // 2) * pitch + 2 * hoop + db if split else high)
+        spacing = min(50, (wide + 2 * cover) // 4, (high + 2 * cover) // 4)
+        ash = link_area(spacing, leg, (wide + 2 * cover) * (high + 2 * cover), wide * high, fck, fy)
+        if leg <= 300 and ash <= bar_area(hoop):
+            found.append((angle, across, deep, wide, high, ash, spacing, leg, 2 if split else 1))
+    return tuple(found)
+
+
+def coupling_beam_bars(shear, axial, *, thickness, depth, span, fck, fy, wall_face, bars=(16., 20., 25., 32.)):
+    """Lightest bar group of each diagonal that carries shear and axial force and passes between the wall bars, or None.
+
+    ``wall_face`` is the distance from the concrete face to the inner side of the vertical wall bars in mm.
+    [REF NBC105-2025 Annex A §5.5, printed pp.78-80] [REF docs/source/components/nbc105/rc_section_design.py.md]
+    """
+    choices = []
+    for db in bars:
+        limit = (thickness - 2 * wall_face - max(25., db)) / 2
+        for count in range(4, 37):
+            for angle, across, deep, wide, high, _, spacing, _, sets in diagonal_groups(
+                    db, count, width_limit=limit, depth=depth, span=span, fck=fck, fy=fy):
+                degrees, area = math.degrees(angle), count * bar_area(db)
+                needed = float(diagonal_steel_mm2(shear, axial, fy=fy, angle_deg=degrees))
+                if needed <= area:
+                    choices.append((area, count, -degrees, dict(
+                        count=count, db=db, across=across, deep=deep, angle_deg=degrees, needed_mm2=needed,
+                        cage_mm=[wide, high], hoops_mm=[16., spacing, sets])))
+    return min(choices, key=lambda c: c[:3])[3] if choices else None

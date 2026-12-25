@@ -127,13 +127,12 @@ def member_rows(design, actions, place):
                 steel_min_pct=100 * BOUNDARY_VERTICAL_MIN_RATIO, steel_max_pct=100 * BOUNDARY_VERTICAL_MAX_RATIO, bending_use=r["bending_use"],
                 hoops=f"T{hoops['hoop_mm']:.0f} at {hoops['spacing_mm']:.0f}" if hoops else "")))
     for r in design["coupling_beams"]:
-        count, size = r["diagonal_bars"] or (0, 0.)
         out.append(_row(
             "Coupling beam", r["beam"], r["z_m"], member_forces(actions, "wall", piers[r["beam"]]), r, part="Above opening", V_design_kN=r["design_shear_kN"],
             size_mm=f"{1e3 * r['thickness_m']:.0f} x {1e3 * r['depth_m']:.0f}, span {1e3 * r['span_m']:.0f}", clear_cover_mm=cover["WALL"],
-            governing_case=r["shear_case"], bars=f"{count} T{size:.0f} in each diagonal", steel_needed_mm2=r["diagonal_needed_mm2"],
+            governing_case=r["shear_case"], bars=rc.diagonal_text(r), steel_needed_mm2=r["diagonal_needed_mm2"],
             steel_provided_mm2=r["diagonal_provided_mm2"], steel_pct=1e-4 * r["diagonal_provided_mm2"] / (r["thickness_m"] * r["depth_m"]),
-            hoops=f"around each diagonal at {r['hoop_spacing_limit_mm']:.0f} or less", shear_use=r["use"]))
+            hoops="T{:.0f} at {:.0f} around each diagonal".format(*r["diagonal_hoops_mm"]) if r.get("diagonal_hoops_mm") else f"around each diagonal at {r['hoop_spacing_limit_mm']:.0f} or less", shear_use=r["use"]))
     for r in design.get("slabs", ()):
         for part, bars in r["strips"].items():
             out.append(_outside(r, _row(

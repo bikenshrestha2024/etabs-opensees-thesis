@@ -168,6 +168,19 @@ def test_coupling_includes_axial_and_projected_depth():
         d.diagonal("M2",dict(v,span_m=1.5),old)
 
 
+def test_the_detail_keeps_the_bar_group_of_the_design():
+    """A design that already counts the axial force and the fit gives the same bars to the detail schedule."""
+    from components.nbc105 import anchored_detail as d, rc_section_design as rc
+    v = dict(span_m=2,depth_m=1.5,thickness_m=.6,opening_m=(8,10),beam="A",design_shear_kN=3446,N_kN=2578)
+    own = rc.coupling_beam_bars(3446,2578,thickness=600,depth=1500,span=2000,fck=45,fy=500,wall_face=92)
+    v.update(diagonal_bars=[own["count"],own["db"]],diagonal_columns=own["across"])
+    r = d.diagonal("M2",v,dict(count=own["count"],db_mm=own["db"]))
+    assert (r["count"],r["db_mm"],r["across"],r["deep"])==(own["count"],own["db"],own["across"],own["deep"])
+    assert r["angle_deg"]==pytest.approx(own["angle_deg"]) and r["use"]<=1
+    # Other bars, for example after a change of diameter, are chosen again.
+    assert d.diagonal("M2",v,dict(count=16,db_mm=25))["count"]%2==0
+
+
 def test_continuous_cages_require_connected_stack():
     from components.nbc105 import anchored_detail as d
     data = {"frames":[dict(nodes=[1,2],length=3.8)]}

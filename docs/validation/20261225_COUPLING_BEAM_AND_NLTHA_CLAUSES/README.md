@@ -1,6 +1,6 @@
 # Coupling beams, wall shear and the clauses for the nonlinear runs, 25 December 2026
 
-The wall piers pass NBC 105:2025 Annex A §5.2. The coupling beams pass for shear and bending. They do not pass when the earthquake compression is added to the diagonal bars, as Annex A §5.5 asks: all 596 beams where the rule applies have too few bars. About 55% more diagonal steel solves it with the same beam size. The nonlinear trials meet most of §9.3, and the open points are listed below.
+**All 700 coupling beams and all wall piers of M0 to M6 pass.** The diagonal bars of the coupling beams now carry the shear, the bending and the axial force together, as NBC 105:2025 Annex A §5.5 asks. The first design left out the axial force, and 596 beams where the rule applies had too few bars. The new bars need about 55% more diagonal steel. No concrete or steel size changed. The nonlinear trials meet most of §9.3, and the open points are listed below. All trials run again with the new bars.
 
 Checked on the present sizes, [SHS 350 × 16 with 90 × 14 ribs](../20261225_SHS350x16_R90x14_SIZES/README.md), with the saved ULS and SLS forces of the static and spectrum methods.
 
@@ -9,27 +9,29 @@ Checked on the present sizes, [SHS 350 × 16 with 90 × 14 ribs](../20261225_SHS
 | Rule | Result |
 |---|---|
 | Diagonal bars are required when the earthquake shear stress is above 0.1√fck · Ls/D = 0.894 MPa | Required in 80 to 96 beams of each layout. All beams have them |
-| The diagonal bars alone carry the earthquake shear, bending **and axial compression** | Shear and bending pass. With the compression, the bars are too few |
-| Asd = Vu / (1.74 fy sin α), Eq. 5.5.2(b) | Used by the design. This equation has no axial term, which is why the compression was missed |
-| At least 4 bars per diagonal, anchored 1.5 times the development length | At least 4 bars. Longest anchorage 1,944 mm, available 2,000 mm |
+| The diagonal bars alone carry the earthquake shear, bending **and axial compression** | Included since the second design of 25 December. All beams pass |
+| Asd = Vu / (1.74 fy sin α), Eq. 5.5.2(b) | Used, with a second term for the axial force. The equation itself has none, which is why the force was missed at first |
+| At least 4 bars per diagonal, anchored 1.5 times the development length | At least 4 bars. Longest anchorage 1,728 mm, 1,944 mm available after cover and hoop |
 
-Use is steel needed over steel provided. The table counts all 100 beams of a layout, also those below 0.894 MPa.
+Use is steel needed over steel provided. The table counts all 100 beams of a layout, also those below 0.894 MPa. The last column is the weight of all diagonal bars with their anchorage.
 
-| Layout | Use, shear and bending | Use with compression | Beams with too few bars | Use with more bars | Extra diagonal steel |
-|---|---:|---:|---:|---:|---:|
-| M0 | 1.00 | **1.49** | 100 of 100 | 1.00 | +53% |
-| M1 | 1.00 | **1.49** | 96 of 100 | 1.00 | +55% |
-| M2 | 1.00 | **1.49** | 100 of 100 | 1.00 | +54% |
-| M3 | 0.99 | **1.46** | 96 of 100 | 0.99 | +57% |
-| M4 | 1.00 | **1.48** | 96 of 100 | 1.00 | +57% |
-| M5 | 0.99 | **1.50** | 100 of 100 | 1.00 | +57% |
-| M6 | 0.98 | **1.49** | 100 of 100 | 1.00 | +54% |
+| Layout | First bars, shear and bending | First bars, with axial force | Beams with too few first bars | New bars, with axial force | Beams with too few new bars | Diagonal steel |
+|---|---:|---:|---:|---:|---:|---:|
+| M0 | 1.00 | **1.49** | 100 of 100 | 0.990 | 0 of 100 | 36 → 56 t |
+| M1 | 1.00 | **1.49** | 96 of 100 | 0.989 | 0 of 100 | 38 → 58 t |
+| M2 | 1.00 | **1.49** | 100 of 100 | 0.986 | 0 of 100 | 36 → 56 t |
+| M3 | 0.99 | **1.46** | 96 of 100 | 0.994 | 0 of 100 | 39 → 62 t |
+| M4 | 1.00 | **1.48** | 96 of 100 | 0.994 | 0 of 100 | 37 → 57 t |
+| M5 | 0.99 | **1.50** | 100 of 100 | 0.984 | 0 of 100 | 43 → 67 t |
+| M6 | 0.98 | **1.49** | 100 of 100 | 0.998 | 0 of 100 | 39 → 59 t |
 
-Compression was added as Asd = [V / sin α + N / cos α] / (1.74 fy), from the equilibrium of the two diagonals. NBC states the rule but not this formula, so it is an engineering reading for the supervisor to confirm. V, the moment and N come from the same load combination with the signs that give the most steel. N includes gravity, up to 700 kN. With the earthquake part of N alone, 672 of the 700 beams still have too few bars and the highest use is 1.36.
+The steel of one diagonal is Asd = [V / sin α + N / cos α] / (1.74 fy), from the equilibrium of the two diagonals. NBC states the rule but not this formula, so it is an engineering reading for the supervisor to confirm. The design takes the largest V and the largest N of all combinations, compression or tension. N includes gravity, up to 700 kN. The [combination check](../../source/components/nbc105/combination_checks.py.md) repeats it with V and N of the same combination.
 
-Example, layout M0, wall Y = 6 m, level 2.3 m: shear 2,719 kN and compression 2,217 kN need 12 bars of 32 mm in each diagonal. The present design has 12 bars of 25 mm.
+Example, layout M0, wall Y = 6 m, level 2.3 m: shear 2,719 kN and axial force 2,217 kN need 12 bars of 32 mm in each diagonal. The first design had 12 bars of 25 mm.
 
-The bars needed and their angle come from the same cage rule as [Codex's detail study](../../../REPORTS/STUDIES/Anchored480/README.md). Crossing with the pier bars has not been checked. All 700 beams are in [Coupling_Beams.csv](Coupling_Beams.csv).
+**The bars fit.** One diagonal of each direction lies on each side of the middle of the wall. Both pass between the vertical wall bars, with 40 mm cover, 16 mm hoops every 42 to 50 mm and a clear gap of at least 25 mm or one bar. The angle is 24.5° to 33°, because a deep group of bars has to lie flatter to stay inside the beam. To leave this space, horizontal wall bars of 25 mm at 200 mm became 20 mm at 125 mm, which adds up to 1.6% to the horizontal wall steel. [Codex's detail schedule](../../../REPORTS/STUDIES/Anchored480/README.md) uses the same cage rule and keeps the same bars. All 700 beams are in [Coupling_Beams.csv](Coupling_Beams.csv).
+
+**Still open on the drawings.** The beams of the top storey have no wall above them, so the upper end of their diagonal bars needs a roof detail. Crossing with the end-zone hoops of the piers has to be drawn.
 
 The highest design shear stress of a coupling beam is 4.19 MPa (M5). §5.5 gives no upper limit for it.
 
@@ -39,13 +41,13 @@ Recalculated from the printed equations with dw = 0.8 lw, τc from Eq. 5.2.2 and
 
 | Layout | Highest pier stress (MPa) | Whole wall across the doors, stress / limit | Horizontal bars needed / provided | Piers that fail |
 |---|---:|---:|---:|---:|
-| M0 | 3.08 | 0.73 | 0.70 | 0 of 225 |
-| M1 | 3.33 | 0.73 | 0.72 | 0 of 225 |
-| M2 | 3.08 | 0.73 | 0.69 | 0 of 225 |
-| M3 | 4.01 | 0.97 | 0.86 | 0 of 225 |
-| M4 | 3.26 | 0.73 | 0.70 | 0 of 225 |
-| M5 | 3.84 | 0.92 | 0.83 | 0 of 225 |
-| M6 | 3.29 | 0.73 | 0.71 | 0 of 225 |
+| M0 | 3.08 | 0.73 | 0.69 | 0 of 225 |
+| M1 | 3.33 | 0.73 | 0.71 | 0 of 225 |
+| M2 | 3.08 | 0.73 | 0.67 | 0 of 225 |
+| M3 | 4.01 | 0.97 | 0.84 | 0 of 225 |
+| M4 | 3.26 | 0.73 | 0.68 | 0 of 225 |
+| M5 | 3.84 | 0.92 | 0.81 | 0 of 225 |
+| M6 | 3.29 | 0.73 | 0.69 | 0 of 225 |
 
 ## Nonlinear trials, §9.3, printed pp. 45–48
 
@@ -62,13 +64,13 @@ Recalculated from the printed equations with dw = 0.8 lw, τc from Eq. 5.2.2 and
 | §9.3.2.3(c) | Two runs per pair with the directions exchanged | XY only | Review. One direction is the project's choice to save time |
 | §9.3.2.4 | Time step at most the record step, T1/100, Tn and 0.01 s | 0.005 s. The strictest limit is 0.005 s | Met |
 | §9.3.3 | Mean with more than seven records, otherwise the maximum | Mean of eight | Met when all eight finish |
-| §9.3.3.1 | Storey drift | Highest 0.41 of the limit in the two finished M1 trials | Met so far |
-| §9.3.3.2 | Inelastic deformation within the material standard | Coupling beam rotation at most 0.12 of the value where strength loss starts. Shortening of one M1 brace 1.01 with Gorkha, mean 0.95 | Provisional |
+| §9.3.3.1 | Storey drift | Highest 0.41 of the limit in two M1 trials with the first bars | Met so far |
+| §9.3.3.2 | Inelastic deformation within the material standard | Coupling beam rotation at most 0.12 of the value where strength loss starts. Shortening of one M1 brace 1.01 with Gorkha, mean 0.95. Both with the first bars | Provisional |
 
 The trials cover a few seconds around the strongest shaking. They are for choosing sizes. §9.3 needs the full records.
 
 ## Coupling beams in the trials
 
-In M1, 99 of 100 coupling beams yield with Northridge and 94 with Gorkha. That is the intended behaviour. The largest rotation is 0.0044 rad. The axial force is much higher than in the static and spectrum methods: up to 7,990 kN in the lowest storeys of M1, against at most 2,705 kN. The hinge does not reduce its strength for this force, so the supervisor should see this point.
+With the first bars 99 of 100 coupling beams of M1 yielded with Northridge and 94 with Gorkha. That is the intended behaviour. The largest rotation was 0.0044 rad. The axial force was much higher than in the static and spectrum methods: up to 7,990 kN in the lowest storeys, against at most 2,705 kN. The hinge does not reduce its strength for this force, so the supervisor should see this point.
 
-With more diagonal bars the coupling beams get stronger and push harder on the walls. The trials have to run again if the bars change.
+The new bars make the shear strength of the coupling beams 1.32 to 1.37 times higher on average, so they push harder on the walls. All 56 trials, M0 to M6 with eight earthquakes each, therefore run again from the start. The three finished and eight stopped trials with the first bars are kept apart and are not used in any result.

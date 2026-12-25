@@ -56,6 +56,8 @@ def test_every_member_has_forces_steel_percentage_and_cover():
     assert wall["steel_pct"] == pytest.approx(2.1488) and wall["steel_min_pct"] == .25
     assert zone["part"] == "End zone" and (zone["steel_min_pct"], zone["steel_max_pct"]) == (.8, 6.) and zone["steel_pct"] == pytest.approx(3.)
     assert link["steel_needed_mm2"] == 7000. and link["bars"] == "10 T32 in each diagonal"
+    new = dict(diagonal_bars=[15, 32.], diagonal_columns=3, diagonal_angle_deg=27.75, diagonal_hoops_mm=[16., 50., 1])
+    assert rc.diagonal_text(new) == "15 T32 in each diagonal, 3 side by side, 27.75° steep"
 
 
 def test_a_failed_or_out_of_range_member_is_never_shown_as_passed():

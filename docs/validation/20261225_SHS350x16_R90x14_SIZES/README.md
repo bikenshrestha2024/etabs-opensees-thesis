@@ -25,17 +25,17 @@ The buckling strength uses column curve b of a welded box section (IS 800:2007 T
 
 Use is demand over limit, so 1.00 is the limit. Bars are chosen for each member, so a use near 1.00 means that the steel was fitted to the force. The wall column is the shear stress over 0.62√fck.
 
-**Coupling beams.** The values below cover shear and bending. Annex A §5.5, printed p. 79, also wants the diagonal bars to carry the earthquake compression. With that force all 596 beams where the rule applies need more bars, about 55% more diagonal steel in the same beam size. See the [clause check](../20261225_COUPLING_BEAM_AND_NLTHA_CLAUSES/README.md).
+**Coupling beams.** Since the second design of 25 December the diagonal bars carry the shear, the bending and the axial force together (Annex A §5.5, printed p. 79). This needs about 55% more diagonal steel, 56 to 67 t instead of 36 to 43 t in the whole building, in the same beam size. Horizontal wall bars are 20 mm at most, so that the diagonals pass between the wall bars. See the [clause check](../20261225_COUPLING_BEAM_AND_NLTHA_CLAUSES/README.md).
 
 | Layout | Beams | Columns | Wall shear stress | Coupling beams | Braces | Dampers | Members that fail | ULS combinations | SLS combinations |
 |---|---:|---:|---:|---:|---:|---:|---:|---|---|
 | M0 | 1.00 | 1.00 | 0.74 | 1.00 | – | – | 0 | 17 of 17 | 8 of 8 |
 | M1 | 1.00 | 0.97 | 0.80 | 1.00 | 1.00 | – | 0 | 17 of 17 | 8 of 8 |
-| M2 | 1.00 | 1.00 | 0.74 | 1.00 | – | 0.98 | 0 | 17 of 17 | 8 of 8 |
-| M3 | 1.00 | 0.99 | 0.97 | 0.99 | 0.85 | – | 0 | 17 of 17 | 8 of 8 |
-| M4 | 1.00 | 1.00 | 0.78 | 1.00 | 0.86 | 0.90 | 0 | 17 of 17 | 8 of 8 |
-| M5 | 1.00 | 0.99 | 0.92 | 0.99 | 0.82 | – | 0 | 17 of 17 | 8 of 8 |
-| M6 | 1.00 | 0.98 | 0.79 | 0.98 | 0.83 | 0.93 | 0 | 17 of 17 | 8 of 8 |
+| M2 | 1.00 | 1.00 | 0.74 | 0.99 | – | 0.94 | 0 | 17 of 17 | 8 of 8 |
+| M3 | 1.00 | 0.99 | 0.97 | 1.00 | 0.85 | – | 0 | 17 of 17 | 8 of 8 |
+| M4 | 1.00 | 1.00 | 0.78 | 1.00 | 0.86 | 0.91 | 0 | 17 of 17 | 8 of 8 |
+| M5 | 1.00 | 0.99 | 0.92 | 1.00 | 0.82 | – | 0 | 17 of 17 | 8 of 8 |
+| M6 | 1.00 | 0.98 | 0.79 | 1.00 | 0.83 | 0.90 | 0 | 17 of 17 | 8 of 8 |
 
 | Layout | Static drift ULS X / Y (%) | Spectrum drift ULS X / Y (%) | Static drift SLS X / Y (%) | Frame alone X / Y (kN) | Largest column steel (%) |
 |---|---|---|---|---|---:|
@@ -89,13 +89,13 @@ Ten trials were finished with the plain tube. Use is demand over limit. "Mean" i
 
 All other sizes hold on the mean. The whole-wall shear stress is above 0.62√fck (Annex A §5.2, printed p. 77), as in every earlier study. NBC 105:2025 §9.3.3.2, printed p. 48, judges a nonlinear run by deformation, and the strains of the bars and of the concrete stay below their limits on the mean. The supervisor has to confirm this reading. The [note on wall shear](../20261225_WALL_SHEAR_NLTHA/README.md) has the sources and the options. The mean decides only with more than seven records (§9.3.3, printed p. 47).
 
-M0 and M2 keep their trials, because their members did not change. The 40 trials of the other five layouts run again with the new brace.
+These ten trials show the effect of the plain tube only. The trials of all seven layouts run again, see the next section.
 
 ## Trials with all eight earthquakes
 
-These trials are running for M1, M3, M4, M5 and M6 with the ribbed brace. M0 and M2 have no steel braces that work, so their trials with the earlier models stay valid. The mean of the eight pairs decides (NBC 105:2025 §9.3.3, printed p. 47).
+All 56 trials run again since 25 December 2026, 16:21, because the diagonal bars of the coupling beams changed in every layout. The mean of the eight pairs decides (NBC 105:2025 §9.3.3, printed p. 47).
 
-First two finished pairs of M1, 25 December 2026, 15:47:
+Two pairs of M1 were finished with the ribbed brace and the first diagonal bars. They show the effect of the ribs and are not part of the final result:
 
 | Check | Northridge | Gorkha | Gorkha, plain 20 mm tube |
 |---|---:|---:|---:|
@@ -108,7 +108,7 @@ First two finished pairs of M1, 25 December 2026, 15:47:
 | Storey drift | 0.41 | 0.35 | 0.35 |
 | Shear stress of the whole wall, extra screen | **1.64** | **1.46** | **1.46** |
 
-One brace goes 1% over its shortening limit in the Gorkha pair. Its mean over the two pairs is 0.95. Two pairs cannot decide a size, so this stays open until all eight are finished.
+One brace goes 1% over its shortening limit in the Gorkha pair. Its mean over the two pairs is 0.95. Two pairs cannot decide a size, so this stays open until the eight new trials are finished.
 
 ## Dampers
 
