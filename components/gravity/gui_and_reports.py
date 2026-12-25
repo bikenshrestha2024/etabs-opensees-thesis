@@ -93,7 +93,7 @@ class GravityAnalysisGUI:
         self.reaction_support_var = tk.StringVar(value=", ".join(map(str, sorted(PROJECT_PRIMARY_32))))
         self.position_support_var = tk.StringVar()
         self.reaction_support_verification_var = tk.StringVar(
-            value="32 physical foundation tags; 44 shear-wall mesh points in original source require native transfer verification")
+            value="32 physical foundation tags. Wall mesh follows the model. Verify ETABS transfer separately.")
         self.load_var = tk.StringVar()
         self.solved_reaction_var = tk.StringVar(value="Checking saved case…")
         self.solved_reaction_status_var = tk.StringVar(

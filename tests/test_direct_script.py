@@ -261,12 +261,74 @@ def test_portable_index_requires_both_intact_scripts(tmp_path, monkeypatch):
     py.write_text("model")
     tcl.write_text("domain")
     index = folder / "Domains.csv"
-    data = "layout,model,config,script_sha256,tcl_sha256\n"
-    data += "".join(f"M{i},model,config,{sha256_file(py)},{sha256_file(tcl)}\n" for i in range(7))
+    data = "layout,model,config,coupling,script_sha256,tcl_sha256\n"
+    data += "".join(f"M{i},model,config,TBI,{sha256_file(py)},{sha256_file(tcl)}\n" for i in range(7))
     index.write_text(data)
     assert verified_script(case) == py
+    index.write_text(data.replace(",TBI,", ",shell,"))
+    assert verified_script(case) is None
+    index.write_text(data)
     tcl.write_text("modified")
     assert verified_script(case) is None
     tcl.write_text("domain")
     case.model_sha256 = "new"
     assert verified_script(case) is None
+
+def test_portable_spectrum_scaling_and_eligibility():
+    from components.model.portable_linear import coefficient, cqc, scale_forces
+    import numpy as np
+    assert coefficient(2, "uls") == pytest.approx(1.25*.35/(3.5*1.4))
+    assert coefficient(2, "sls") == pytest.approx(.2*1.25*.35/1.2)
+    assert coefficient(.05, "uls", dynamic=True) == pytest.approx(1.75*.35/4.9)
+    assert scale_forces(100, 80) == 1.25 and scale_forces(100, 120) == 1
+    with pytest.raises(ValueError):
+        scale_forces(10, 0)
+    assert cqc(np.array([2., -1.]), np.ones((2, 2))) == pytest.approx(1)
+
+
+def test_portable_program_solves_both_states(tmp_path):
+    """Independent 25-mass oscillator chain, exercising the generated entry point."""
+    import json
+    import numpy as np
+    from components.model.linear_domain import write_native
+    lines = ["ops.wipe()", "ops.model('basic', '-ndm', 3, '-ndf', 6)",
+             "ops.node(1, 0, 0, 0)", "ops.fix(1, 1, 1, 1, 1, 1, 1)"]
+    for tag, stiffness in enumerate((27000, 28000, 33000), 1):
+        lines.append(f"ops.uniaxialMaterial('Elastic', {tag}, {stiffness})")
+    for n in range(2, 27):
+        lines += [f"ops.node({n}, 0, 0, {(n-1)*3.8})", f"ops.mass({n}, 50, 50, 50, 0, 0, 0)",
+                  f"ops.fix({n}, 0, 0, 0, 1, 1, 1)",
+                  f"ops.element('twoNodeLink', {n}, {n-1}, {n}, '-mat', 1, 2, 3, '-dir', 1, 2, 3, "
+                  "'-orient', 1, 0, 0, 0, 1, 0)"]
+    patterns = dict(enumerate(("Floor Finish", "Live", "Partition", "Wall", "Self Weight"), 700001))
+    models = {}
+    for state in ("gravity", "uls", "sls"):
+        commands = models[state] = lines.copy()
+        for tag, label in patterns.items():
+            f = -.3 if label == "Live" and state != "gravity" else -1.
+            commands.extend([f"ops.timeSeries('Linear', {tag})", f"ops.pattern('Plain', {tag}, {tag})",
+                             f"ops.load(26, 0, 0, {f}, 0, 0, 0)"])
+    inputs = dict(masters=list(range(2, 27)), z=[3.8*i for i in range(1, 26)], width=[18., 36.],
+                  weights=[490.5]*25, aw=[2., 2.], fullWeight=5., liveWeight=1., preloadWeight=4.3,
+                  schedule={s: [[s+a, a, 1., 1, 1., .3] for a in "XY"] for s in ("uls", "sls")})
+    path = tmp_path / "M0.py"
+    write_native(path, models, [], dict(layout="M0", supports=[1], patterns=patterns, model_sha256="toy"),
+                 analysis=inputs)
+    subprocess.run([sys.executable, str(path), "--run", "all"], cwd=tmp_path, check=True, timeout=100)
+    results = next(tmp_path.glob("M0_py_*"))
+    summary = json.loads((results/"complete.json").read_text())
+    assert summary["gravity_kN"] == pytest.approx(5.)
+    for state in ("uls", "sls"):
+        spectra = summary[state]["mrsm"]
+        assert len(spectra) == 6
+        assert spectra["X_E0"]["mass_pct"] >= 90
+        assert spectra["X_E0"]["displacement_factor"] == 1.
+        assert np.loadtxt(results/f"{state}_X_E0_stories.csv", delimiter=",").shape == (25, 5)
+    assert spectra["X_E0"]["raw_kN"] == pytest.approx(336.63977833, rel=1.e-6)
+    tcl = path.with_suffix(".tcl").read_text(encoding="utf8")
+    assert "timeSeries Linear 700002 -factor $live" in tcl
+    assert "proc spectrum95" in tcl and "proc esm95" in tcl
+    assert "eigen -genBandArpack 67" in tcl and "set lam [lrange $solved 0 39]" in tcl
+    assert "partiMassRatiosCumuM$a] 39]" in tcl
+    assert "partiMassRatiosCumuM$a] end]" not in tcl
+    assert "end95 $out $state" in tcl and "_scaled_elements.bin" in tcl

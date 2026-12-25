@@ -2,7 +2,7 @@
 
 [REF docs/source/components/ui/opensees_studio_run_all.py.md]
 
-The window only starts ``components.model.run_all_checks`` and reads its status file, so a run goes on when the
+The normal workflow starts ``components.model.run_all_checks`` and reads its status file, so a run goes on when the
 window closes and can be watched or stopped again later.
 """
 from __future__ import annotations
@@ -145,10 +145,21 @@ def open_layout_project(case, edition):
     [REF docs/source/components/ui/opensees_studio_run_all.py.md]
     """
     from components.ui import opensees_studio as studio
+    from components.ui.studio_line_beams import beam_project
+    beam = beam_project(case, edition)
+    if beam:
+        return studio.reopen_linked_project(beam, edition=edition, export=case.root)
     label, suffix = {"openseespy": ("OpenSeesPy", ".osmodel"), "tcl": ("Tcl", ".ospj")}[edition]
     folder = case.root / "09_SOFTWARE_DIAGNOSTICS" / "OpenSees_Studio"
     prefix = f"Linear_{case.root.name}_{case.model_sha256[:8]}_"
     project = max(folder.glob(prefix + "*_" + label + suffix), default=None)
+    if project is not None:
+        from components.sections import retained_fvd
+        from components.ui.studio_member_groups import SIZED
+        meta = json.loads(project.with_suffix(".materials.json").read_bytes())
+        if retained_fvd.selection(case) and (set(meta.get("member_group_counts", {})) != set(SIZED.values())
+                                              or not meta.get("linear_wall_mesh")):
+            project = None
     if project is None:
         cmd = studio_command(case.root, case.model_sha256, time.strftime("%Y%m%d_%H%M%S"))
         if studio.main(cmd[3:]):
@@ -415,6 +426,21 @@ def save_linear_projects(root):
                      '<a href="Recorders.docx">Word</a></p>')
         if len(retained_rows) == len(PRESETS):
             from components.model.r90_workflow import rows as mesh_rows
+            from components.model.linear_domain import verified_script
+            from components.nbc105.r90_fixed_detail import snapshot
+            detail = snapshot(case)
+            if detail:
+                stream.write(f'<p><a href="{Path(detail["page"]).as_uri()}">R90 member checks and fixed-size trials</a>'
+                             f' · <a href="{Path(detail["schedule"]).as_uri()}">Proposed reinforcement schedule</a>'
+                             f' · <a href="{Path(detail["detailing"]).as_uri()}">Detailing and remaining flags</a>'
+                             f' · <a href="{Path(detail["opening_paths"]).as_uri()}">Opening anchorage</a></p>')
+            scripts = [verified_script(load_case(root / n)) for n in PRESETS]
+            if all(scripts) and len({s.parent for s in scripts}) == 1:
+                script_index = scripts[0].with_name("Mesh.html")
+                with scripts[0].open("rb") as source:
+                    if script_index.is_file() and b"--run" in source.read(800):
+                        stream.write(f'<p><a href="{script_index.as_uri()}">Standalone Python and Tcl scripts</a>'
+                                     ' · Open Run scripts in the linked checks window for gravity, ESM and MRSM.</p>')
             mesh = max((root / "OpenSees_mesh").glob("*/Domains.csv"), default=None)
             if mesh and mesh.with_name("Mesh.html").is_file() and {
                 (q["layout"], q["model"], q["config"]) for q in mesh_rows(mesh)
@@ -474,7 +500,102 @@ def _layout_results(case, statuses, batch):
         f"{n} {(s or {}).get('status', '—').replace('_', ' ').title()}" for n, s in sorted(statuses.items()))
 
 
-def open_run_all(parent, case, *, linear=False, single=False):
+def _stage_preview(lines, width, measure):
+    """Fit the first message to the column. Leave full data in the stage detail pane."""
+    if not lines:
+        return ""
+    first = lines[0].removeprefix("[RESULT] ").replace("\n", " ")
+    more = f"  (+{len(lines) - 1})" if len(lines) > 1 else ""
+    if measure(first + more) <= width:
+        return first + more
+    lo, hi = 0, len(first)
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        if measure(first[:mid] + "…" + more) <= width:
+            lo = mid
+        else:
+            hi = mid - 1
+    return first[:lo].rstrip() + "…" + more
+
+
+def _direct_page(book, title):
+    """Scroll just the settings or tools when the window is small or fonts are large."""
+    import tkinter as tk
+    from tkinter import ttk
+
+    page = ttk.Frame(book)
+    book.add(page, text=title)
+    page.rowconfigure(0, weight=1)
+    page.columnconfigure(0, weight=1)
+    canvas = tk.Canvas(page, highlightthickness=0, width=1, height=1,
+                       background=ttk.Style(book).lookup("TFrame", "background") or "SystemButtonFace")
+    canvas.grid(row=0, column=0, sticky="nsew")
+    vertical = ttk.Scrollbar(page, command=canvas.yview)
+    horizontal = ttk.Scrollbar(page, orient="horizontal", command=canvas.xview)
+    canvas.configure(yscrollcommand=vertical.set, xscrollcommand=horizontal.set)
+    body = ttk.Frame(canvas, padding=14)
+    item = canvas.create_window(0, 0, anchor="nw", window=body)
+
+    def resize(_event):
+        width, height = canvas.winfo_width(), canvas.winfo_height()
+        w, h = body.winfo_reqwidth(), body.winfo_reqheight()
+        canvas.itemconfigure(item, width=max(w, width))
+        canvas.configure(scrollregion=canvas.bbox(item))
+        if h > height:
+            vertical.grid(row=0, column=1, sticky="ns")
+        else:
+            vertical.grid_remove()
+        if w > width:
+            horizontal.grid(row=1, column=0, sticky="ew")
+        else:
+            horizontal.grid_remove()
+
+    def wheel(event):
+        if str(event.widget).startswith(str(canvas)) and event.widget.winfo_class() != "TCombobox":
+            canvas.yview_scroll(-int(event.delta / 120), "units")
+
+    body.bind("<Configure>", resize)
+    canvas.bind("<Configure>", resize)
+    book.winfo_toplevel().bind("<MouseWheel>", wheel, add="+")
+    return body
+
+
+def _tool_group(parent, title):
+    """Place related commands on their own lines and wrap at button boundaries."""
+    from tkinter import ttk
+
+    section = ttk.LabelFrame(parent, text=title, padding=6)
+    section.pack(fill="x", pady=(0, 10))
+    row = ttk.Frame(section)
+    row.pack(fill="x")
+    row.pack_propagate(False)
+
+    def arrange(event):
+        x = y = height = 0
+        for button in row.winfo_children():
+            w, h = button.winfo_reqwidth(), button.winfo_reqheight()
+            if x and x + w > event.width:
+                x, y = 0, y + height + 5
+                height = 0
+            button.place(x=x, y=y)
+            x += w + 6
+            height = max(height, h)
+        row.configure(height=y + height)
+
+    row.bind("<Configure>", arrange)
+    return row
+
+
+def _wrapped(parent, **kwargs):
+    from tkinter import ttk
+
+    label = ttk.Label(parent, justify="left", wraplength=500, **kwargs)
+    label.pack(fill="x", pady=4)
+    label.bind("<Configure>", lambda event: label.configure(wraplength=max(200, event.width - 4)))
+    return label
+
+
+def open_run_all(parent, case, *, linear=False, single=False, beam_engine=None):
     """Open the form, start or stop a run and show the live table.
 
     [REF docs/source/components/ui/opensees_studio_run_all.py.md]
@@ -502,8 +623,10 @@ def open_run_all(parent, case, *, linear=False, single=False):
     win = tk.Toplevel(parent)
     if direct:
         win._direct_layout = key
+        win.minsize(min(780, win.winfo_screenwidth() - 60), min(500, win.winfo_screenheight() - 110))
     win.title(f"Direct OpenSeesPy · {scope} · {case.root.parent.name} · Gravity / ESM / MRSM" if direct else LABEL)
-    win.geometry(f"{min(1240, win.winfo_screenwidth() - 60)}x{min(790, win.winfo_screenheight() - 110)}")
+    width, height = (1080, 700) if direct else (1240, 790)
+    win.geometry(f"{min(width, win.winfo_screenwidth() - 60)}x{min(height, win.winfo_screenheight() - 110)}")
     label = source_limit_state(case.root)[0]
     source = label if label in runner.STATES else None
     settings = json.loads(case.config_path.read_bytes())
@@ -530,10 +653,24 @@ def open_run_all(parent, case, *, linear=False, single=False):
         for title, edition in (("Studio · Tcl", "tcl"), ("Studio · Py", "openseespy")):
             ttk.Button(heading, text=title, command=lambda e=edition: show_project(e)).pack(side="right", padx=3)
         ttk.Label(heading, text=f"Open {name} in 3D").pack(side="right", padx=6)
+        style = ttk.Style(win)
+        style.configure("Direct.TNotebook.Tab", padding=(14, 6))
+        book = ttk.Notebook(win, style="Direct.TNotebook")
+        result_page = ttk.Frame(book, padding=10)
+        book.add(result_page, text="Results")
+        setup = _direct_page(book, "Run setup")
+        model = _direct_page(book, "Model & sizes")
+        tools = _direct_page(book, "More tools")
+        # Reserve run controls even if a page needs scrolling.
+        bar = ttk.Frame(win)
+        bar.pack(side="bottom", fill="x", padx=12, pady=10)
+        book.pack(fill="both", expand=True, padx=12, pady=(10, 0))
+        feedback = ttk.Label(win, foreground="#144d6c", wraplength=720)
         data = case.payload
-        ttk.Label(win, text=f"{case.root.parent.name} / {name}   ·   {len(data['nodes']):,} nodes   ·   "
-                  f"{len(data['frames']):,} frame segments   ·   {len(data['shells']):,} shell panels   ·   "
-                  f"Model {case.model_sha256[:10]}").pack(anchor="w", padx=10, pady=(0, 4))
+        _wrapped(model, text=f"{case.root.parent.name} / {name}   ·   Model {case.model_sha256[:10]}",
+                 font=("Segoe UI", 11, "bold"))
+        _wrapped(model, text=f"{len(data['nodes']):,} nodes   ·   {len(data['frames']):,} frame segments   ·   "
+                 f"{len(data['shells']):,} shell panels")
     else:
         ttk.Label(win, wraplength=1060, justify="left", text=(
             f"{case.root.name}  ·  32 physical supports  ·  NBC 105 ULS and SLS  ·  First-order reaction combinations\n"
@@ -542,8 +679,9 @@ def open_run_all(parent, case, *, linear=False, single=False):
 
     if trial and direct:
         from components.ui import element_sizes
-        strip = ttk.Frame(win)
-        strip.pack(fill="x", padx=10, pady=(0, 5))
+        strip = ttk.LabelFrame(model, text="Sections and retained sizing", padding=10)
+        strip.pack(fill="x", pady=10)
+        sizing = _tool_group(model, "Sizes and design reports")
         try:
             from components.sections import retained_fvd
             inventory = element_sizes.inventory(case)
@@ -552,7 +690,7 @@ def open_run_all(parent, case, *, linear=False, single=False):
                     element_sizes.show(_same_case(case), inventory)
                 except (OSError, ValueError, RuntimeError) as error:
                     messagebox.showerror("Element sizes", str(error), parent=win)
-            ttk.Button(strip, text="All element sizes", command=open_sizes).pack(side="right", padx=4)
+            ttk.Button(sizing, text="All element sizes", command=open_sizes).pack(side="right", padx=4)
             lines = list(element_sizes.lines(inventory))
             retained = retained_fvd.selection(case)
             if retained:
@@ -564,19 +702,33 @@ def open_run_all(parent, case, *, linear=False, single=False):
                     except (KeyError, ValueError, OSError, RuntimeError) as exc:
                         messagebox.showerror("R90 sizing", str(exc), parent=win)
                 caption = "R90 · M5 columns 90 / 110" if retained["layout"] == "M5" else "R90 · Cd 5200"
-                ttk.Button(heading, text="Diagonals · Annex B · IS", command=lambda: open_retained(True)).pack(side="right")
-                ttk.Button(heading, text=caption, command=open_retained).pack(side="right", padx=4)
-            dimensions = ttk.Label(strip, text="\n".join(lines),
-                                   foreground="#07546B", justify="left", wraplength=1000)
-            dimensions.pack(side="left", fill="x", expand=True)
-            dimensions.bind("<Configure>", lambda e: dimensions.configure(wraplength=max(200,e.width-8)))
+                ttk.Button(sizing, text="Diagonals · Annex B · IS", command=lambda: open_retained(True)).pack(side="right")
+                ttk.Button(sizing, text=caption, command=open_retained).pack(side="right", padx=4)
+
+                def show_mesh():
+                    from components.model import r90_wall_mesh
+                    try:
+                        r90_wall_mesh.show(_same_case(case))
+                    except (KeyError, OSError, ValueError, RuntimeError) as error:
+                        messagebox.showerror("Wall mesh", str(error), parent=win)
+
+                ttk.Button(sizing, text="Wall and coupling mesh", command=show_mesh).pack(side="left")
+            for line in lines:
+                _wrapped(strip, text=line, foreground="#07546B")
         except (KeyError, TypeError, ValueError, OSError) as error:
             ttk.Label(strip, text=f"Element sizes unavailable · {error}").pack(anchor="w")
 
-    form = ttk.Frame(win)
-    form.pack(fill="x", padx=10)
+    if direct:
+        scripts_group = _tool_group(model, "Scripts and separate analyses")
+        projects = _tool_group(model, "Studio projects")
+    form = ttk.Frame(setup if direct else win)
+    form.pack(fill="x", padx=0 if direct else 10)
+    if direct:
+        form.columnconfigure(0, weight=1)
     stages = ttk.LabelFrame(form, text="Stages", padding=6)
     stages.grid(row=0, column=0, sticky="nsew")
+    if direct:
+        stages.columnconfigure((0, 1), weight=1)
     ticks = {}
     visible = 0
     for key, title in runner.STAGES.items():
@@ -587,7 +739,7 @@ def open_run_all(parent, case, *, linear=False, single=False):
         visible += 1
         disabled = trial and not retained and key.startswith(("LTHA", "NLTHA"))
         ttk.Checkbutton(stages, text=title, variable=ticks[key], state="disabled" if disabled else "normal").grid(
-            row=i // 2, column=i % 2, sticky="w", padx=4)
+            row=i // 2, column=i % 2, sticky="w", padx=4, pady=3 if direct else 0)
     states = {}
     for i, state in enumerate(runner.STATES):
         states[state] = tk.BooleanVar(win, value=source in (None, state))
@@ -595,7 +747,11 @@ def open_run_all(parent, case, *, linear=False, single=False):
                         state="normal" if source in (None, state) else "disabled").grid(row=len(runner.STAGES), column=i, sticky="w", padx=4)
 
     site = ttk.LabelFrame(form, text="NBC 105 site and system values", padding=6)
-    site.grid(row=0, column=1, sticky="nsew", padx=8)
+    if direct:
+        site.grid(row=1, column=0, sticky="ew", pady=12)
+        site.columnconfigure((1, 3), weight=1)
+    else:
+        site.grid(row=0, column=1, sticky="nsew", padx=8)
     texts = {}
     area_note = "Leave all empty to use the matched workbook."
     try:
@@ -608,10 +764,10 @@ def open_run_all(parent, case, *, linear=False, single=False):
     for i, (key, title) in enumerate(FIELDS):
         texts[key] = tk.StringVar(win, value=str(known.get(key, "")))
         ttk.Label(site, text=title).grid(row=i % 4, column=2 * (i // 4), sticky="w")
-        ttk.Entry(site, textvariable=texts[key], width=10,
+        ttk.Entry(site, textvariable=texts[key], width=22 if direct else 10,
                   state="readonly" if trial and key.startswith("aw_") else "normal").grid(
-                      row=i % 4, column=2 * (i // 4) + 1, padx=4)
-    ttk.Label(site, text=area_note, wraplength=350).grid(row=4, column=0, columnspan=4, sticky="w")
+                      row=i % 4, column=2 * (i // 4) + 1, padx=8 if direct else 4, pady=2 if direct else 0, sticky="w")
+    ttk.Label(site, text=area_note, wraplength=640 if direct else 350).grid(row=4, column=0, columnspan=4, sticky="w")
 
     history = ttk.LabelFrame(form, text="Time histories", padding=6)
     if not direct:
@@ -646,8 +802,8 @@ def open_run_all(parent, case, *, linear=False, single=False):
     others = runner.layout_folders(case.root)[1:]
     every = tk.BooleanVar(win, value=False)
     if direct:
-        row = ttk.Frame(win)
-        row.pack(fill="x", padx=10, pady=(6, 0))
+        row = ttk.Frame(setup)
+        row.pack(fill="x", pady=(2, 8))
         run_order = " → ".join(p.name for p in (case.root, *others)) if linear else name
         ttk.Label(row, text=f"Run order   {run_order}     ·     No time histories").pack(side="left")
         if retained:
@@ -656,7 +812,7 @@ def open_run_all(parent, case, *, linear=False, single=False):
                     open_run_all(win, _same_case(case))
                 except (KeyError, OSError, ValueError, RuntimeError) as exc:
                     messagebox.showerror(LABEL, str(exc), parent=win)
-            ttk.Button(row, text="LTHA / NLTHA controls", command=histories).pack(side="left", padx=8)
+            ttk.Button(scripts_group, text="LTHA / NLTHA controls", command=histories).pack(side="left", padx=8)
         ttk.Combobox(row, textvariable=chosen["workers"], values=("1", "2", "3", "4", "5", "6"),
                      width=3, state="readonly").pack(side="right")
         ttk.Label(row, text="Parallel jobs per layout  ").pack(side="right")
@@ -696,7 +852,8 @@ def open_run_all(parent, case, *, linear=False, single=False):
             tick.set(True)
         # Retain the user's worker choice. Runner still applies memory and writer limits.
         every.set(True)
-        detail.set("M0–M6 · both states · no histories. Verify site inputs and press Start to run.")
+        if not direct:
+            detail.set("M0–M6 · both states · no histories. Verify site inputs and press Start to run.")
 
     def report(core=False, compare=False, reports=False, history=False, tool=None, transfer=False, openings=False, scripts=False):
         folder = layouts()
@@ -791,9 +948,16 @@ def open_run_all(parent, case, *, linear=False, single=False):
 
         poll()
 
+    def report_feedback(text):
+        if direct:
+            feedback.configure(text=text)
+            feedback.pack(fill="x", padx=12, pady=3, before=book)
+        else:
+            detail.set(text)
+
     def save_studios():
         def finished(args, _):
-            detail.set(f"Saved {args[-1]} · use the .cmd beside each project for the linked workflow.")
+            report_feedback(f"Saved {args[-1]} · use the .cmd beside each project for the linked workflow.")
             open_folder(case.root / "09_SOFTWARE_DIAGNOSTICS" / "OpenSees_Studio", parent=win, title=LABEL)
         background(lambda: studio_command(case.root, case.model_sha256, time.strftime("%Y%m%d_%H%M%S")), save_pair, "Saving projects…", finished)
 
@@ -806,7 +970,7 @@ def open_run_all(parent, case, *, linear=False, single=False):
             if not (Path(args[-1]) / "Sizing_Schedule.json").is_file():
                 messagebox.showerror(LABEL, "Sizing report incomplete. Check the log.\n" + "\n".join(lines[-3:]), parent=win)
                 return
-            detail.set("  ".join(lines[:2]))
+            report_feedback("  ".join(lines[:2]))
             open_folder(Path(args[-1]), parent=win, title=LABEL)
         # The command returns 1 when a member or a drift is above its limit. The files are written in both cases.
         target = folder / "REPORTS" / ("Grade_review" if grade_review else "Sizing_schedule") / time.strftime("%Y%m%d_%H%M%S")
@@ -826,7 +990,7 @@ def open_run_all(parent, case, *, linear=False, single=False):
         try:
             _same_case(case)
             path = coupling_report(case.root.parent, case.root.name, case.model_sha256, case.config_sha256)
-            detail.set(f"{path.parent.name} · {case.root.name} matches. Verify other layouts and dates before using common bars.")
+            report_feedback(f"{path.parent.name} · {case.root.name} matches. Verify other layouts and dates before using common bars.")
             webbrowser.open(path.resolve().as_uri())
         except (OSError, ValueError, KeyError, RuntimeError) as exc:
             messagebox.showerror(LABEL, str(exc), parent=win)
@@ -852,10 +1016,13 @@ def open_run_all(parent, case, *, linear=False, single=False):
             else:
                 os.startfile(page)
 
-    actions = ttk.Frame(win)
-    actions.pack(fill="x", padx=10, pady=4)
+    if direct:
+        actions = _tool_group(tools, "Layout comparison and results")
+    else:
+        actions = ttk.Frame(win)
+        actions.pack(fill="x", padx=10, pady=4)
     if single:
-        ttk.Button(actions, text="M0–M6 ESM / MRSM", command=lambda: open_run_all(parent, case, linear=True)).pack(side="left")
+        ttk.Button(bar, text="M0–M6 ESM / MRSM", command=lambda: open_run_all(parent, case, linear=True)).pack(side="right")
     elif not linear:
         ttk.Button(actions, text="Select M0–M6 linear stages", command=preset).pack(side="left")
     review = ttk.Button(actions, text="Compare M0–M6", command=report)
@@ -867,21 +1034,18 @@ def open_run_all(parent, case, *, linear=False, single=False):
         replay = ttk.Button(actions, text="Recheck bars and ties",
                             command=lambda: frame_check(anchored480_command, replay))
         replay.pack(side="left", padx=4)
-    tools = ttk.Frame(win)
-    if direct:
-        def toggle_tools():
-            if tools.winfo_manager():
-                tools.pack_forget()
-                toggle.configure(text="More tools ▾")
-            else:
-                tools.pack(fill="x", before=bar)
-                toggle.configure(text="Fewer tools ▴")
-        toggle = ttk.Button(actions, text="More tools ▾", command=toggle_tools)
-        toggle.pack(side="left")
-    else:
+    if not direct:
+        tools = ttk.Frame(win)
         tools.pack(fill="x")
-    exports = ttk.Frame(tools)
-    exports.pack(anchor="w", padx=10)
+
+    def command_row(title):
+        if direct:
+            return _tool_group(tools, title)
+        frame = ttk.Frame(tools)
+        frame.pack(anchor="w", padx=10)
+        return frame
+
+    exports = command_row("Reports and references")
     ttk.Button(exports, text="Code clauses and papers", command=lambda: saved("References")).pack(side="left", padx=4)
     ttk.Button(exports, text="M0–M6 recorder dashboard · Excel + Word", command=lambda: report(True, reports=True)).pack(side="left")
     sizes = ttk.Button(exports, text="Sizes and load combinations · Excel + Word", command=schedule)
@@ -895,13 +1059,13 @@ def open_run_all(parent, case, *, linear=False, single=False):
         folder = layouts()
         if folder:
             background(lambda: make(folder), button, "Checking frames…",
-                       lambda args, lines: detail.set(lines[-1] if lines else "See REPORTS"))
+                       lambda args, lines: report_feedback(lines[-1] if lines else "See REPORTS"))
 
-    beam_tools = ttk.Frame(tools)
-    beam_tools.pack(anchor="w", padx=10)
+    beam_tools = command_row("Independent frame and saved cages")
     quarter = ttk.Button(beam_tools, text="25% independent frame", command=lambda: frame_check(frame_quarter_command, quarter))
     quarter.pack(side="left", padx=4)
-    ttk.Label(beam_tools, text="Saved cages").pack(side="left", padx=4)
+    if not direct:
+        ttk.Label(beam_tools, text="Saved cages").pack(side="left", padx=4)
     proposal = ttk.Button(beam_tools, text="Size480 beam redesign", command=lambda: frame_check(beam480_command, proposal))
     proposal.pack(side="left", padx=4)
     detail_button = ttk.Button(beam_tools, text="Size480 detail & stability",
@@ -911,6 +1075,166 @@ def open_run_all(parent, case, *, linear=False, single=False):
                               command=lambda: frame_check(cages480_command, cages_button))
     cages_button.pack(side="left", padx=4)
     if retained:
+        def check_members():
+            from components.validation.report_folder import TOGETHER, reports_root
+
+            out = reports_root(case.root) / TOGETHER / "Member_review" / str(time.time_ns())
+            background(lambda: [sys.executable, "-m", "components.nbc105.r90_checks",
+                                 str(case.root.parent), str(out), "--common"],
+                       members_button, "Checking M0–M6…",
+                       lambda args, lines: open_folder(out, parent=win, title=LABEL))
+
+        member_tools = command_row("R90 member design")
+        members_button = ttk.Button(member_tools, text="Shell reference · M0–M6 member checks", command=check_members)
+        members_button.pack(side="left", padx=4)
+
+        def open_members():
+            import webbrowser
+            from components.nbc105.r90_fixed_detail import snapshot
+            try:
+                detail = snapshot(_same_case(case))
+                if not detail:
+                    messagebox.showinfo(LABEL, "Run M0–M6 member checks to create a matching report.", parent=win)
+                    return
+                webbrowser.open(Path(detail["page"]).as_uri())
+            except (OSError, ValueError, RuntimeError) as exc:
+                messagebox.showerror(LABEL, str(exc), parent=win)
+
+        ttk.Button(member_tools, text="Open bar schedule and flags", command=open_members).pack(side="left", padx=4)
+
+        if direct:
+            from components.ui.studio_member_groups import group_dialog
+            ttk.Button(heading, text="Member groups", command=lambda: group_dialog(
+                win, case, show_project)).pack(side="right", padx=3)
+
+        def standalone():
+            from components.model.linear_domain import verified_script
+            from components.ui.opensees_studio_case import load_case
+
+            panel = tk.Toplevel(win)
+            panel.title("Standalone linear analysis")
+            if beam_engine is None:
+                panel.transient(win)
+            else:
+                win.withdraw()
+                panel.bind("<Destroy>", lambda event: parent.quit() if event.widget == panel else None)
+            form = ttk.Frame(panel, padding=14)
+            form.pack(fill="both", expand=True)
+            ttk.Label(form, text="R90  /  Timoshenko coupling beams · TBI stiffness", font=("Segoe UI", 12, "bold")).pack(anchor="w")
+            ttk.Label(form, text="Uses the exported site values and sections. Form edits do not change these files.\n"
+                      "All runs D + L, ULS and SLS. Each state includes ESM, P-Delta and scaled MRSM.\n"
+                      "ULS ESM is a comparison. IS initial cases are separate. No time histories.").pack(anchor="w", pady=8)
+            choices = ttk.Frame(form)
+            choices.pack(anchor="w")
+            def option(title, items, index=0):
+                box = ttk.LabelFrame(choices, text=title, padding=4)
+                box.pack(side="left", padx=3)
+                field = ttk.Combobox(box, values=items, state="readonly", width=16)
+                field.current(index)
+                field.pack()
+                return field
+            engine = option("Engine", ["OpenSeesPy", "OpenSees Tcl"], int(beam_engine == "tcl"))
+            target = option("Layout", ["M0–M6", *[f"M{i}" for i in range(7)]], 0 if linear else int(name[1])+1)
+            stage = option("Run", ["All", "Gravity", "ULS", "SLS"])
+            status = tk.StringVar(value="Tcl solves 67 modes with ARPACK. Both engines use 40 for mass and response.")
+            ttk.Label(form, textvariable=status, wraplength=520).pack(anchor="w", pady=10)
+            actions_row = ttk.Frame(form)
+            actions_row.pack(fill="x")
+            queue, active = [], []
+            log = Path(tempfile.mkdtemp(prefix="standalone-")) / "run.log"
+
+            def finish(text):
+                status.set(text)
+                queue.clear()
+                start.configure(state="normal")
+                stop.configure(state="disabled")
+                for field in (engine, target, stage):
+                    field.configure(state="readonly")
+
+            def advance():
+                try:
+                    if active:
+                        process = active[0]
+                        if process.poll() is None:
+                            panel.after(900, advance)
+                            return
+                        active.clear()
+                        if process.returncode:
+                            finish(f"Solver stopped with code {process.returncode}. Check the log and completion file.")
+                            return
+                    if not queue:
+                        finish("Queue finished. Review the drift, mass and scaling results in each output folder.")
+                        return
+                    script, command, env = queue.pop(0)
+                    status.set(f"Running {script.name} · {stage.get()} · {len(queue)} queued")
+                    with log.open("ab") as stream:
+                        active.append(subprocess.Popen(command, cwd=script.parent, env=env, stdin=subprocess.DEVNULL,
+                            stdout=stream, stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)))
+                    panel.after(900, advance)
+                except OSError as error:
+                    finish(str(error))
+
+            def launch():
+                try:
+                    tcl = engine.current() == 1
+                    env = {**_native_worker_environment(), "PYTHONUTF8": "1", "OMP_NUM_THREADS": "1",
+                           "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"}
+                    exe = sys.executable
+                    if tcl:
+                        prefix = Path(sys.prefix)
+                        native = prefix / "native-opensees/04ed155c/bin/OpenSees.exe"
+                        exe = str(native) if native.is_file() else filedialog.askopenfilename(
+                            title="Choose OpenSees executable", parent=panel)
+                        if not exe:
+                            return
+                        if (prefix / "Library/lib/tcl8.6").is_dir():
+                            env["PATH"] = str(prefix / "Library/bin") + os.pathsep + env.get("PATH", "")
+                            env["TCL_LIBRARY"] = str(prefix / "Library/lib/tcl8.6")
+                    selected = [target.get()] if target.current() else [f"M{i}" for i in range(7)]
+                    current = _same_case(case)
+                    for layout in selected:
+                        other = current if current.root.name == layout else load_case(current.root.parent/layout)
+                        script = verified_script(other)
+                        if not script or not other.can_launch_analyses:
+                            raise ValueError(f"{layout} needs a reviewed export. Use Write beam scripts + Studios.")
+                        if tcl:
+                            script = script.with_suffix(".tcl")
+                        with script.open("rb") as source:
+                            if b"--run" not in source.read(800):
+                                raise ValueError("Older model-only export. Use Write beam scripts + Studios.")
+                        if queue and queue[0][0].parent != script.parent:
+                            raise ValueError("Mixed exports. Write all seven layouts again.")
+                        queue.append((script, [exe, str(script), "--run", stage.get().lower()], env))
+                    folder = queue[0][0].parent
+                    if not messagebox.askyesno("Run standalone scripts",
+                            f"Run {len(queue)} local {engine.get()} script(s) in sequence from\n{folder}?", parent=panel):
+                        queue.clear()
+                        return
+                    results.configure(state="normal", command=lambda: open_folder(folder))
+                    for field in (engine, target, stage):
+                        field.configure(state="disabled")
+                    start.configure(state="disabled")
+                    stop.configure(state="normal")
+                    advance()
+                except (OSError, KeyError, ValueError, RuntimeError) as error:
+                    finish(str(error))
+
+            def cancel():
+                queue.clear()
+                if active and active[0].poll() is None:
+                    active[0].terminate()
+                    status.set("Stopping solver…")
+
+            start = ttk.Button(actions_row, text="Run scripts", command=launch)
+            stop = ttk.Button(actions_row, text="Stop queue", command=cancel, state="disabled")
+            results = ttk.Button(actions_row, text="Output folder", state="disabled")
+            for button in (start, stop, results, ttk.Button(actions_row, text="Log folder", command=lambda: open_folder(log.parent))):
+                button.pack(side="left", padx=4)
+            panel.protocol("WM_DELETE_WINDOW", lambda: status.set("Stop the queue before closing.") if active else panel.destroy())
+            panel.bind("<Destroy>", lambda event: cancel() if event.widget == panel else None, add="+")
+
+        if not direct:
+            ttk.Button(actions, text="Run beam model…", command=standalone).pack(side="left", padx=4, before=review)
         def native_code():
             from components.model.linear_domain import verified_script
             try:
@@ -922,30 +1246,27 @@ def open_run_all(parent, case, *, linear=False, single=False):
                     report(tool="components.model.linear_domain", scripts=True)
             except (OSError, KeyError, ValueError, RuntimeError) as error:
                 messagebox.showerror("Standalone OpenSeesPy", str(error), parent=win)
-        ttk.Button(actions, text="Python / Tcl models", command=native_code).pack(side="left", before=review, padx=4)
-        ttk.Button(exports, text="Write .py / .tcl", command=lambda: report(
+        ttk.Button(scripts_group if direct else actions, text="Python / Tcl models", command=native_code).pack(side="left", padx=4, before=None if direct else review)
+        ttk.Button(scripts_group if direct else exports, text="Write beam scripts + Studios", command=lambda: report(
             tool="components.model.linear_domain", scripts=True)).pack(side="left", padx=4)
-    mesh_tools = ttk.Frame(tools)
-    mesh_tools.pack(anchor="w", padx=10)
+    mesh_tools = command_row("Mesh, forces and storeys")
     ttk.Button(mesh_tools, text="Section forces", command=lambda: saved("SectionRanges")).pack(side="left", padx=4)
     ttk.Button(mesh_tools, text="FVD pins", command=lambda: saved("PinActions")).pack(side="left", padx=4)
-    ttk.Button(mesh_tools, text="Check OpenSees mesh · M0–M6",
+    ttk.Button(mesh_tools, text="Check shell reference mesh · M0–M6" if retained else "Check OpenSees mesh · M0–M6",
                command=lambda: report(tool="components.model.linear_domain")).pack(side="left", padx=4)
-    ttk.Button(mesh_tools, text="Save all 14 Studio projects",
+    ttk.Button(projects if direct else mesh_tools, text="Save all 14 Studio projects",
                command=lambda: report(tool="components.ui.opensees_studio_run_all")).pack(side="left", padx=4)
     ttk.Button(mesh_tools, text="Storey sizes", command=lambda: saved("StoreySizes")).pack(side="left", padx=4)
     ttk.Button(mesh_tools, text="M3 transfer study", command=lambda: report(True, reports=True, transfer=True)).pack(side="left", padx=4)
     if trial:
-        steel_tools = ttk.Frame(tools)
         if trial.get("inner_jamb_opening_m") == 1.5:
-            doors = ttk.Frame(tools)
-            doors.pack(anchor="w", padx=10)
+            doors = command_row("Opening comparisons")
             ttk.Button(doors, text="Compare 1.5 m with 2 m · Excel + Word",
                        command=lambda: report(True, reports=True, openings=True)).pack(side="left")
             for title, key in (("Members", "OpeningMembers"), ("Shear", "OpeningDetail"), ("Demands", "OpeningDemands"), ("Brace joints", "OpeningTransfer"),
                                ("Drift", "OpeningResponse"), ("Combinations", "OpeningGroups"), ("FVD hosts", "OpeningPins")):
                 ttk.Button(doors, text=title, command=lambda k=key: saved(k)).pack(side="left", padx=3)
-        steel_tools.pack(anchor="w", padx=10)
+        steel_tools = command_row("Braces and coupling beams")
         ttk.Button(steel_tools, text="Coupling cages · CSV", command=show_coupling).pack(side="left", padx=4)
         for title, section in (("Steel legs §6.1", "SteelBraces"), ("Adjoining members §6.2", "AdjacentCapacity"),
                                ("Trial bars", "TrialBars"), ("Axial and moment demands", "BraceNeighbours")):
@@ -961,11 +1282,11 @@ def open_run_all(parent, case, *, linear=False, single=False):
                       f"Y outer {outer*1000:g} mm  ·  Y centre {trial['centre_y_m']*1000:g} mm  ·  "
                       "Check coupling cages and rotation in the grade report.").pack(anchor="w", padx=10)
         if trial.get("guided_header") or trial.get("compatibility_candidates"):
-            ttk.Checkbutton(tools, text="MRSM verification run · solve modes separately for X and Y (slower)",
+            ttk.Checkbutton(setup if direct else tools, text="MRSM verification run · solve modes separately for X and Y (slower)",
                             variable=independent).pack(anchor="w", padx=10)
         if "beam_shell_objects" in trial:
             if trial.get("resize"):
-                ttk.Label(tools, text=trial["resize"]["review"], wraplength=950).pack(anchor="w", padx=10)
+                ttk.Label(tools, text=trial["resize"]["review"], wraplength=640 if direct else 950).pack(anchor="w", padx=10)
             label = ("Compare sections with Fixed G · Excel + Word…" if trial.get("resize")
                      else "Compare 10% J with NBC beam trial…" if trial.get("compatibility_candidates")
                      else "Compare guided shells with NBC beam trial…" if trial.get("guided_header")
@@ -994,31 +1315,94 @@ def open_run_all(parent, case, *, linear=False, single=False):
             ttk.Button(actions, text="Open history model…", command=history_case).pack(side="left")
     elif not direct:
         ttk.Button(actions, text="Nonlinear M0–M6", command=nonlinear).pack(side="left", padx=4)
-    bar = ttk.Frame(win)
-    bar.pack(fill="x", padx=10, pady=6)
     note = tk.StringVar(win)
+    detail = tk.StringVar(win)
     if direct:
         summary = tk.StringVar(win, value=f"{name} · Reading saved results…")
-        ttk.Label(win, textvariable=summary, foreground="#144d6c", wraplength=1120).pack(anchor="w", padx=10, pady=3)
-    results = ttk.Frame(win)
-    columns = dict(stage=230, state=50, status=90, time=70, result=600)
+        _wrapped(result_page, textvariable=summary, foreground="#144d6c")
+        links = ttk.Frame(result_page)
+        links.pack(side="bottom", fill="x", pady=(6, 0))
+        preview = ttk.LabelFrame(result_page, text="Stage details", padding=6)
+        preview.pack(side="bottom", fill="x")
+        full = tk.Text(preview, height=4, width=1, wrap="word", font="TkDefaultFont",
+                       relief="flat", padx=6, pady=3, state="disabled")
+        scroll = ttk.Scrollbar(preview, command=full.yview)
+        scroll.pack(side="right", fill="y")
+        full.configure(yscrollcommand=scroll.set)
+        full.pack(fill="x", expand=True)
+
+        def show_detail(*_):
+            full.configure(state="normal")
+            full.delete("1.0", "end")
+            full.insert("1.0", detail.get())
+            full.configure(state="disabled")
+
+        detail.trace_add("write", show_detail)
+        detail.set("Select a stage to read its full result here.")
+        # Keep the run identifier and current status above the table.
+        _wrapped(result_page, textvariable=note)
+        from tkinter import font
+        body_font = font.nametofont("TkDefaultFont")
+        style.configure("Direct.Treeview", rowheight=body_font.metrics("linespace") + 8)
+        short_titles = {"IS_INITIAL": "Initial P-Delta", "COMBINATIONS": "Load combinations",
+                        "DESIGN": "Reinforcement design", "RAYLEIGH": "Rayleigh period",
+                        "MRSM": "MRSM spectrum"}
+        columns = dict(stage=body_font.measure("Reinforcement design") + 30, state=62,
+                       status=body_font.measure("RUNNING") + 30, time=68, result=420)
+    else:
+        result_page = win
+        bar = links = ttk.Frame(win)
+        bar.pack(fill="x", padx=10, pady=6)
+        columns = dict(stage=230, state=50, status=90, time=70, result=600)
+    results = ttk.Frame(result_page)
     table = ttk.Treeview(results, columns=tuple(columns), show="headings", height=12, selectmode="browse")
     for (key, width), title in zip(columns.items(), ("Stage", "State", "Status", "Time s", "Result"), strict=True):
-        table.heading(key, text=title)
+        table.heading(key, text=title, anchor="w" if direct and key in ("stage", "result") else "center")
         table.column(key, width=width, stretch=key == "result")
+    if direct:
+        table.configure(style="Direct.Treeview")
+        table.heading("result", text="Result preview")
+        table.column("result", minwidth=150)
+        table.tag_configure("alternate", background="#f2f6fa")
+        for key in ("state", "status", "time"):
+            table.column(key, anchor="center")
+        horizontal = ttk.Scrollbar(results, orient="horizontal", command=table.xview)
+
+        def scroll_if_needed(first, last):
+            horizontal.set(first, last)
+            if float(first) > 0 or float(last) < 1:
+                if not horizontal.winfo_manager():
+                    horizontal.pack(side="bottom", fill="x", before=table)
+            elif horizontal.winfo_manager():
+                horizontal.pack_forget()
+        table.configure(xscrollcommand=scroll_if_needed)
     for status, colour in (("DONE", "#256442"), ("RUNNING", "#095D8C"), ("FAILED", "#9C2C24"), ("BLOCKED", "#9C2C24")):
-        table.tag_configure(status, foreground=colour)
+        table.tag_configure(status, foreground="#23384b" if direct and status == "DONE" else colour)
     scrollbar = ttk.Scrollbar(results, orient="vertical", command=table.yview)
     table.configure(yscrollcommand=scrollbar.set)
     scrollbar.pack(side="right", fill="y")
     table.pack(fill="both", expand=True)
-    results.pack(fill="both", expand=True, padx=10)
-    ttk.Label(win, textvariable=note, wraplength=1060, justify="left").pack(anchor="w", padx=10, pady=6)
-    detail = tk.StringVar(win)
-    ttk.Label(win, textvariable=detail, wraplength=1060, justify="left").pack(anchor="w", padx=10, pady=(0, 8))
+    results.pack(fill="both", expand=True, padx=0 if direct else 10, pady=6 if direct else 0)
+    if not direct:
+        ttk.Label(win, textvariable=note, wraplength=1060, justify="left").pack(anchor="w", padx=10, pady=6)
+        ttk.Label(win, textvariable=detail, wraplength=1060, justify="left").pack(anchor="w", padx=10, pady=(0, 8))
     live = dict(run=None, jobs={}, process=None, log=None, timer=None)
 
-    def refresh():
+
+    if direct:
+        def preview_text(job):
+            return _stage_preview(job["results"], table.column("result", "width") - 10, body_font.measure)
+
+        def resize_previews():
+            for key, job in live["jobs"].items():
+                if table.exists(key):
+                    table.set(key, "result", preview_text(job))
+
+        # Tk finalizes the stretch column after the Configure event.
+        table.bind("<Configure>", lambda _: table.after_idle(resize_previews))
+        table.bind("<ButtonRelease-1>", lambda _: table.after_idle(resize_previews))
+
+    def refresh(*, initial=False):
         live["timer"] = win.after(2000, refresh)
         process = live["process"]
         try:
@@ -1044,37 +1428,50 @@ def open_run_all(parent, case, *, linear=False, single=False):
         stop_button.configure(state="normal" if active else "disabled")
         elsewhere = ("  ·  Running " + " / ".join(other_active)) if other_active else ""
         if direct:
-            summary.set(_layout_results(case, statuses, linear))
+            summary.set(("Shell reference · " if retained else "") + _layout_results(case, statuses, linear))
             if status and (status.get("model_sha256"), status.get("config_sha256")) != (case.model_sha256, case.config_sha256):
                 table.delete(*table.get_children())
                 live.update(run=None, jobs={})
+                detail.set("")
                 summary.set(f"{name} · Previous results belong to a different model or configuration.")
                 note.set("Run the current model to see matching results.")
                 return
         if status is None:
             table.delete(*table.get_children())
             live.update(run=None, jobs={})
+            if direct:
+                if initial:
+                    book.select(1)
+                detail.set("Choose stages in Run setup, then press Start.")
             note.set(case.root.name + " has no run yet." + elsewhere)
             return
         if run != live["run"]:
             table.delete(*table.get_children())
         live.update(run=run, jobs={job["key"]: job for job in status["jobs"]})
-        for key, job in live["jobs"].items():
+        for index, (key, job) in enumerate(live["jobs"].items()):
             seconds = job.get("seconds") or (time.time() - job["started"] if job["status"] == "RUNNING" else "")
             history_name = key.removeprefix(job["stage"]).strip("_").removesuffix(job["state"]).strip("_").replace("_", " ")
             values = (f"{job['title']} {history_name}".strip(), job["state"], job["status"],
                       f"{seconds:.0f}" if seconds != "" else "", "  |  ".join(job["results"]))
+            if direct:
+                title = short_titles.get(job["stage"], job["title"])
+                values = (f"{title} {history_name}".strip(), *values[1:4], preview_text(job))
+            tags = (job["status"], "alternate") if direct and index % 2 else (job["status"],)
             if table.exists(key):
-                table.item(key, values=values, tags=(job["status"],))
+                table.item(key, values=values, tags=tags)
             else:
-                table.insert("", "end", iid=key, values=values, tags=(job["status"],))
+                table.insert("", "end", iid=key, values=values, tags=tags)
         note.set(f"{case.root.name}: {status['status']}  ·  {run.name}  ·  double-click a stage to open its result folder"
                  + elsewhere)
         show_selected()
 
     def show_selected(_event=None):
         job = live["jobs"].get(next(iter(table.selection()), None))
-        detail.set("\n".join(job["results"]) if job else "Select a stage to read its full result here.")
+        text = "\n".join(job["results"]) if job else "Select a stage to read its full result here."
+        if direct and job:
+            text = f"{job['title']}  {job['state']}  ·  {job['status']}\n{text}"
+        if text != detail.get():
+            detail.set(text)
 
     def start():
         try:
@@ -1108,6 +1505,8 @@ def open_run_all(parent, case, *, linear=False, single=False):
                     line, cwd=runner.ROOT, env={**_native_worker_environment(), "PYTHONUTF8": "1"}, stdout=stream,
                     stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             start_button.configure(state="disabled")
+            if direct:
+                book.select(result_page)
             note.set("Starting…")
         except (OSError, ValueError, RuntimeError) as error:
             messagebox.showerror(LABEL, str(error), parent=win)
@@ -1130,24 +1529,44 @@ def open_run_all(parent, case, *, linear=False, single=False):
         else:
             messagebox.showinfo(LABEL, "Select a stage that has started.", parent=win)
 
-    start_button = ttk.Button(bar, text=f"Start {scope}" if direct else "Start", command=start)
+    if direct and retained:
+        ttk.Button(bar, text="Run beam model…", command=standalone).pack(side="left", padx=(0, 6))
+    start_label = ("Run shell reference" if retained else f"Start {scope}") if direct else "Start"
+    start_button = ttk.Button(bar, text=start_label, command=start)
     stop_button = ttk.Button(bar, text="Stop", command=stop, state="disabled")
-    save_pair = ttk.Button(bar, text="Save both Studio projects", command=save_studios)
+    save_pair = ttk.Button(projects if direct else bar, text="Save shell reference" if retained else "Save both Studio projects", command=save_studios)
     save_pair.pack(side="right")
-    for button in (start_button, stop_button, ttk.Button(bar, text="Open result folder", command=open_selected),
-                   ttk.Button(bar, text="Open log", command=open_log),
-                   ttk.Button(bar, text="Open run folder", command=lambda: live["run"] and open_folder(
+    for button in (start_button, stop_button, ttk.Button(links, text="Open result folder", command=open_selected),
+                   ttk.Button(links, text="Open log", command=open_log),
+                   ttk.Button(links, text="Open run folder", command=lambda: live["run"] and open_folder(
                        live["run"], parent=win, title=LABEL))):
         button.pack(side="left", padx=(0, 6))
+    if direct:
+        if not scripts_group.winfo_children():
+            scripts_group.master.pack_forget()
+        plan = ttk.Label(bar, foreground="#144d6c")
+        plan.pack(side="left", padx=8)
+
+        def show_plan(*_):
+            selected = " + ".join(k for k, v in states.items() if v.get()) or "No limit state"
+            count = sum(tick.get() for tick in ticks.values())
+            plan.configure(text=f"{count} stages   ·   {selected}   ·   {chosen['workers'].get()} jobs per layout")
+
+        for variable in (*ticks.values(), *states.values(), chosen["workers"]):
+            variable.trace_add("write", show_plan)
+        show_plan()
     table.bind("<Double-1>", open_selected)
     table.bind("<<TreeviewSelect>>", show_selected)
     win.bind("<Destroy>", lambda event: win.after_cancel(live["timer"]) if event.widget is win and live["timer"] else None)
-    refresh()
+    refresh(initial=True)
     if linear:
         preset()
         if not every.get():
             win.destroy()
             return None
+    if beam_engine is not None:
+        standalone()
+        return win
     if direct:
         win.lift()
         win.focus_set()
@@ -1160,7 +1579,17 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Save both Studio projects for each reviewed layout.")
     parser.add_argument("layouts", type=Path)
     parser.add_argument("--open", action="store_true")
+    parser.add_argument("--beam-runner", choices=("openseespy", "tcl"))
     args = parser.parse_args()
+    if args.beam_runner:
+        import tkinter as tk
+        from components.ui.opensees_studio_case import load_case
+        root = tk.Tk()
+        root.withdraw()
+        open_run_all(root, load_case(args.layouts.resolve()), single=True, beam_engine=args.beam_runner)
+        root.mainloop()
+        root.destroy()
+        raise SystemExit(0)
     index = save_linear_projects(args.layouts.resolve())
     print(index, flush=True)
     if args.open:

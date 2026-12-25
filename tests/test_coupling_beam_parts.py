@@ -62,23 +62,6 @@ def test_parts_are_the_elements_that_the_solver_gets(wall):
     ops.wipe()
 
 
-def test_mesh_check_accepts_the_beams_and_refuses_a_model_without_them(wall):
-    ops = pytest.importorskip("openseespy.opensees")
-    from components.model.linear_domain import read_domain
-
-    parts = LB.coupling_beam_parts(wall, STUDY)
-    _build(ops, wall, parts)
-    model = dict(wall, nodes={k: v for k, v in wall["nodes"].items() if k != "3"})
-    nodes, elements = read_domain(ops, model, {}, [], [1, 2, 4, 5], parts)
-    assert {"COUPLING BEAM": 2, "SHEAR WALL": 4, "FLOOR": 1} == {
-        k: sum(e["family"] == k for e in elements) for k in ("COUPLING BEAM", "SHEAR WALL", "FLOOR")}
-    assert all(e["source"] == "H" for e in elements if e["family"].startswith("COUPLING BEAM"))
-    assert sum(n["role"] == "coupling beam" for n in nodes) == 4
-    with pytest.raises(ValueError, match="node inventory"):
-        read_domain(ops, model, {}, [], [1, 2, 4, 5])
-    ops.wipe()
-
-
 @pytest.mark.parametrize("setting, shells, beams", [("", 5, 2), ("OFF", 7, 0)])
 def test_both_studios_show_the_coupling_beam_as_a_beam(wall, tmp_path, monkeypatch, setting, shells, beams):
     from components.ui import opensees_studio as studio

@@ -1,0 +1,21 @@
+{
+  "task": "Merge the two versions of the coupling beam elements",
+  "editor": "Claude Code",
+  "model": "Claude Opus 5.6",
+  "utc": "2026-12-25T18:12:15Z",
+  "branch": "main",
+  "base_sha": "a4d681fa",
+  "edited_paths": [
+    "components/model/linear_domain.py",
+    "components/ui/opensees_studio_project.py",
+    "components/ui/studio_member_groups.py",
+    "tests/test_coupling_beam_parts.py",
+    "tests/test_opensees_studio_cases.py",
+    "tests/test_r90_followup.py"
+  ],
+  "finding": "Two sessions replaced the wall panels above the doors by beam elements at the same time. After the merge the normal Studio project of an R90 layout stopped, because the size groups expected panels.",
+  "change": "Kept the strict domain check of the R90 scripts and tied its choice of beams to the common setting. The size groups accept beam elements, and the links get a group of their own.",
+  "result": "M1 and M5 write both Studio projects with 200 coupling beam elements and no panel above a door, in the normal and in the geometry-only view.",
+  "test_result": "The new group test failed first, then passed. The full suite runs on the merged code before the push.",
+  "engineering_status": "Research model. Not a design approval."
+}

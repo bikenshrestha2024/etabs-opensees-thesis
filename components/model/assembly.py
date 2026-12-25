@@ -1859,8 +1859,8 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
         print('[MODEL SUPPORT CASE]',json.dumps({
             k:v for k,v in support_case_evidence.items() if k!='supports'
         },sort_keys=True),flush=True)
-        print('[MODEL SUPPORT NATIVE GATE] NOT_VERIFIED: 44 shear-wall mesh points '
-              'require source-matched ETABS auto-edge/MPC force transfer.',flush=True)
+        print('[MODEL SUPPORT NATIVE GATE] NOT_VERIFIED: ETABS equivalence requires '
+              'source-matched wall-base force transfer. No fixed mesh count.',flush=True)
     print('[GRAVITY WALL SUPPORT STRATEGY]',
           json.dumps(dict(strategy=requested_strategy,
                           added_mesh_fixed_nodes=added_gravity_supports,

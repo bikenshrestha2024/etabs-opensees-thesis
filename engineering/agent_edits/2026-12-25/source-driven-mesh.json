@@ -1,0 +1,22 @@
+{
+ "task": "Make the wall mesh count optional.",
+ "editor": "Codex",
+ "model": "GPT-6",
+ "utc": "2026-12-25T13:14:23Z",
+ "branch": "main",
+ "base_sha": "d62ae660",
+ "edited_paths": [
+  ".agents/skills/etabs-opensees-read-first/SKILL.md",
+  "AGENTS.md",
+  "engineering/agent_edits/2026-12-25/source-driven-mesh.json",
+  "engineering/agent_edits/INDEX.csv",
+  "engineering/agent_edits/INDEX.md",
+  "engineering/rules/READ_FIRST_PHYSICAL_MODEL_CONTRACT.md",
+  "tests/test_read_first_engineering_contract.py"
+ ],
+ "finding": "The template still prescribed the archival count.",
+ "change": "Require the actual connected mesh and the 32 physical supports.",
+ "result": "Updated repository instructions and contract tests.",
+ "test_result": "Ran read-first and layout mesh tests.",
+ "engineering_status": "Guidance only. No change to solver nodes or restraints."
+}

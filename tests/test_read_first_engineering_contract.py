@@ -30,7 +30,7 @@ class ReadFirstEngineeringContractTests(unittest.TestCase):
         skill = contents(SKILL)
         for required in (
             "32 genuine foundation support",
-            "44 shear-wall",
+            "generate the mesh from the source geometry and model settings",
             "GRAVITY_1.0D_1.0L",
             "Table 5-1",
             "LEGACY_GROSS_SHELL",
@@ -43,6 +43,11 @@ class ReadFirstEngineeringContractTests(unittest.TestCase):
         self.assertIn("## 6. Complete agent/task prompt", skill)
         self.assertIn("BEFORE ANY EDIT", skill)
         self.assertIn("not a source of solver PASS", skill)
+
+    def test_current_mesh_size_is_source_driven(self) -> None:
+        self.assertIn("44 wall mesh points is not required", contents("AGENTS.md"))
+        self.assertNotIn("SHEAR-WALL MESH POINTS: 44", contents(SKILL))
+        self.assertNotIn("MAPPED BASE IDs: 76", contents(SKILL))
 
     def test_canonical_primary_tags_exactly_32(self) -> None:
         contract = contents(CONTRACT)

@@ -1,0 +1,32 @@
+{
+ "task": "Include supplier D36 and D40 options, check fixed R90 opening details, local piers and separate sensitivities across M0 to M6.",
+ "editor": "Codex",
+ "model": "GPT-6",
+ "utc": "2026-12-25T16:02:34Z",
+ "branch": "main",
+ "base_sha": "02f2ca66",
+ "edited_paths": [
+  "REPORTS/STUDIES/R90/Standalone/CommonTrial.csv",
+  "REPORTS/STUDIES/R90/Standalone/OpeningSchedule.csv",
+  "REPORTS/STUDIES/R90/Standalone/Outcome.csv",
+  "REPORTS/STUDIES/R90/Standalone/README.md",
+  "components/nbc105/r90_checks.py",
+  "components/nbc105/r90_fixed_detail.py",
+  "components/ui/opensees_studio_project.py",
+  "components/ui/opensees_studio_run_all.py",
+  "docs/source/components/nbc105/r90_checks.py.md",
+  "docs/source/components/nbc105/r90_fixed_detail.py.md",
+  "docs/source/components/ui/opensees_studio_project.py.md",
+  "docs/source/components/ui/opensees_studio_run_all.py.md",
+  "docs/validation/R90_FIXED_SECTIONS.md",
+  "engineering/agent_edits/2026-12-25/r90-fixed-detail.json",
+  "engineering/agent_edits/INDEX.csv",
+  "engineering/agent_edits/INDEX.md",
+  "tests/test_r90_fixed_detail.py"
+ ],
+ "finding": "D36 straight face margin 75 mm. D40 lacks 132 mm in the same seat. Face rows reduce available diagonal depth. Full concrete depth cannot clear all IS shear checks.",
+ "change": "Add per-opening trim and face proposals, short-pier cut checks, common adjacent-member cage trials and IS stress bounds to the GUI and linked Studio reports.",
+ "result": "Replayed all seven saved layouts. 449275 force checks unchanged. Proposed 700 opening schedules. Adjacent MRSM interaction flags 114 to 0 and ESM 286 to 46 in trial only. At gross depth 514 MRSM and 752 ESM IS flags persist.",
+ "test_result": "Sequential MKL as in GUI workers. 253 tests passed with one directory-link skip. Final rerun 252 passed and two skipped including an unavailable display. 36 subtests passed. Member check invoked from GUI. Validated 14 Studio projects. Combined suite aborted without sequential MKL.",
+ "engineering_status": "Research proposals only. No change to active reinforcement, sizes, loads, FVD or solver. 700 local proportions below four. Critical planes, detailing and applicability remain open. No NLTHA or construction approval."
+}

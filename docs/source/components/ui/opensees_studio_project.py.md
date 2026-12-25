@@ -1,5 +1,7 @@
 # Installed OpenSees Studio project adapter
 
+For current R90 models see the [beam workflow](studio_line_beams.py.md). Earlier shell counts and linked design reports apply to the shell reference.
+
 Shells receive nonzero review section IDs grouped by thickness. The shell thickness and material still define their properties. Regenerate old projects containing section 0. The review representation cannot supply nonlinear calibration.
 
 [Source](../../../../components/ui/opensees_studio_project.py) · [Module 37](../../../programs/OPENSEES_STUDIO.md)
@@ -9,8 +11,7 @@ the requested Studio project after its OpenSeesPy script and source trace.
 A supplied portable project name sets the display title and the project, script and evidence file stems.
 The Studio review keeps saved dimensions, connectivity and element tags.
 It converts metres to millimetres, m² to mm², and m⁴ to mm⁴. For the established
-thesis export it preserves the 32 physical supports and the additional 44
-wall-mesh nodes.
+thesis export it preserves the 32 physical supports. Return nodes follow the selected mesh plan.
 
 The preferred `.osmodel` stores review sections and materials in the
 native thesis units (kN, m, tonne and seconds). Its ElasticSection gives the
@@ -71,6 +72,16 @@ the self-weight audit's pattern rows may differ.
 See the [retained rib and damper schedule](../sections/retained_fvd.py.md) for the 90 × 14 mm geometry, linear rerun, separate reduced sizing and input checks.
 
 See the [M5 R90 linear column replay](../nbc105/r90_columns.py.md) for the revised cage, archived demand and separate Annex B sensitivity.
+
+## Common R90 bars
+
+Run **More tools → M0–M6 member checks** and **Open bar schedule and flags** in the direct controls. Save both Studio projects again to include the matching report paths in the materials files and the project index. See [opening reinforcement and separate sensitivities](../nbc105/r90_fixed_detail.py.md). Proposed bars stay outside the active solver models.
+
+See [exact member selection](studio_member_groups.py.md) and the [fixed-size follow-up](../nbc105/r90_followup.py.md).
+
+## R90 member sizes and wall mesh
+
+The R90 export replays the linear wall splits before assigning the eight size groups. Evidence records the wall parents and connector counts. The review projects omit solver-only edge connectors. See the [mesh guide](../model/r90_wall_mesh.py.md).
 
 ## Coupling beams
 

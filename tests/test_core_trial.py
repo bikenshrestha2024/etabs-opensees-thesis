@@ -389,11 +389,11 @@ def test_header_factor_only_reaches_node_derived_openings(monkeypatch):
         header_trial(cfg, data, "ULS", "hash")
 
 
-def guided(factor, nx=2, nz=1, reverse=False):
+def guided(factor, nx=2, nz=1, reverse=False, thickness=.5):
     ops = pytest.importorskip("openseespy.opensees")
     ops.wipe()
     ops.model("basic", "-ndm", 3, "-ndf", 6)
-    ops.section("ElasticMembranePlateSection", 1, 33541020.*factor, .2, .5, 0.)
+    ops.section("ElasticMembranePlateSection", 1, 33541020.*factor, .2, thickness, 0.)
     def node(i, j):
         return 1 + i + (nx+1)*j
     ops.timeSeries("Linear", 1)
@@ -423,6 +423,15 @@ def guided(factor, nx=2, nz=1, reverse=False):
     assert k[0]==pytest.approx(-k[1])
     ops.wipe()
     return k[1]
+
+
+@pytest.mark.parametrize("factor", [.35, .70])
+def test_r90_guided_shell_refinement(factor):
+    # [REF docs/source/components/model/r90_wall_mesh.py.md]
+    base = guided(factor, thickness=.6)
+    for nx, nz, ratio in [(2, 4, .96305), (8, 6, .73736), (16, 12, .71475), (32, 24, .70761)]:
+        k = guided(factor, nx, nz, reverse=True, thickness=.6)
+        assert k / base == pytest.approx(ratio, abs=1e-5)
 
 
 def test_guided_shell_in_both_directions():
