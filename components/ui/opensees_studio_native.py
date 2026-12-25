@@ -77,6 +77,19 @@ def _linked_run_picker(window):
         window._open_gui_stage(choices[picked])
 
 
+def _beam_runner(window, case):
+    from PySide6.QtWidgets import QMessageBox
+    try:
+        from components.ui.studio_line_beams import beam_project
+        if not window._gui_runs.current() or beam_project(case, window._thesis_edition) != window._beam_review:
+            raise ValueError("Reopen the current beam export to run the matching scripts.")
+        subprocess.Popen([sys.executable, "-m", "components.ui.opensees_studio_run_all", str(case.root),
+                          "--beam-runner", window._thesis_edition], cwd=Path(__file__).resolve().parents[2],
+                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except (ValueError, OSError, RuntimeError) as exc:
+        QMessageBox.warning(window, "Beam analysis", str(exc))
+
+
 def _route_bound_run(window, stage=None):
     runs = getattr(window, "_gui_runs", None)
     if runs is None:
@@ -88,6 +101,9 @@ def _route_bound_run(window, stage=None):
 
         QMessageBox.information(window, "Reopen linked thesis analysis",
                                 "Open this review with its matching launcher or Module 37 to use the saved assembly.")
+        return True
+    if isinstance(getattr(window, "_beam_review", None), Path):
+        window._open_gui_stage(stage)
         return True
     if sequence_ui.ACTION not in window._gui_stages:
         from PySide6.QtWidgets import QMessageBox
@@ -144,7 +160,6 @@ def _tcl_check(project, case):
 
 
 def _analysis_dock(window, case):
-    from PySide6.QtCore import Qt
     from PySide6.QtWidgets import QDockWidget, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget
     from components.inputs.project_workbooks import source_limit_state
 
@@ -165,6 +180,16 @@ def _analysis_dock(window, case):
     heading.setWordWrap(True)
     heading.setToolTip(str(case.root))
     layout.addWidget(heading)
+    if isinstance(getattr(window, "_beam_review", None), Path):
+        from components.ui.studio_member_groups import controls
+        heading.setText(f"{state} · TBI beam geometry · 600 × 1500 mm\n"
+                        "Use the linked scripts for shear, joints and pier transfers. Studio edits are view only.")
+        controls(window, layout)
+        run = QPushButton("Run beam model…")
+        run.setObjectName("ThesisBeamRun")
+        run.clicked.connect(lambda: _beam_runner(window, case))
+        layout.addWidget(run)
+        return _attach_dock(window, body, layout, dock, scroll)
     from components.model.outrigger_layout import PRESETS
     if case.root.name in PRESETS and hasattr(window, "_thesis_edition"):
         from PySide6.QtWidgets import QComboBox, QMessageBox
@@ -176,6 +201,8 @@ def _analysis_dock(window, case):
                 sizes.setObjectName("Thesis_size_summary")
                 sizes.setWordWrap(True)
                 layout.addWidget(sizes)
+                from components.ui.studio_member_groups import controls
+                controls(window, layout)
                 view = QPushButton("All element sizes")
                 view.setObjectName("Thesis_element_sizes")
                 def show_sizes():
@@ -188,6 +215,19 @@ def _analysis_dock(window, case):
                 from components.sections import retained_fvd
                 row = retained_fvd.selection(case)
                 if row:
+                    from components.model import r90_wall_mesh
+                    mesh = QPushButton("Wall and coupling mesh")
+                    mesh.setObjectName("Thesis_WallMesh")
+
+                    def show_mesh():
+                        try:
+                            from components.ui.opensees_studio_module import _same_case
+                            r90_wall_mesh.show(_same_case(case))
+                        except (KeyError, OSError, ValueError, RuntimeError) as error:
+                            QMessageBox.warning(window, "Wall mesh", str(error))
+
+                    mesh.clicked.connect(show_mesh)
+                    layout.addWidget(mesh)
                     sizing = QPushButton("R90 · M5 columns 90 / 110" if row["layout"] == "M5"
                                          else "R90 · ESM, MRSM and Cd 5200")
                     sizing.setObjectName("Thesis_R90")
@@ -328,6 +368,11 @@ def _analysis_dock(window, case):
         button.setObjectName(f"Thesis_{key}")
         button.clicked.connect(lambda checked=False, stage=key: _route_bound_run(window, stage))
         layout.addWidget(button)
+    _attach_dock(window, body, layout, dock, scroll)
+
+
+def _attach_dock(window, body, layout, dock, scroll):
+    from PySide6.QtCore import Qt
     layout.addStretch()
     scroll.setWidget(body)
     scroll.setMinimumWidth(body.sizeHint().width() + 24)
@@ -363,6 +408,8 @@ def _start_stage_window(case, stage, *, linear=False):
 def _open_gui_stage(window, case, runs, stage, *, edition=None):
     from PySide6.QtWidgets import QMessageBox
 
+    if isinstance(getattr(window, "_beam_review", None), Path):
+        return _beam_runner(window, case)
     if stage in _NBC_REFERENCE_MODULES:
         return _open_nbc_reference(window, _NBC_REFERENCE_MODULES[stage])
     if stage == DIRECT_HISTORY and edition:
@@ -822,7 +869,7 @@ def _writer(window, case, edition, project_snapshot, belongs, log):
     receipts.setInterval(250)
 
     def snapshot():
-        if not belongs():
+        if isinstance(getattr(window, "_beam_review", None), Path) or not belongs():
             return None
         # Capture independent inputs while the native UI owns the model.
         return json.loads(json.dumps(project_snapshot(), allow_nan=False))
@@ -1310,6 +1357,8 @@ def _ogunc(case, project, *, live_progress=False):
 
         window._runner.run_cases = run
         window._thesis_edition = "openseespy"
+        from components.ui.studio_line_beams import is_beam_view
+        window._beam_review = project if is_beam_view(project) else None
         _analysis_dock(window, case)
         if live_progress:
             QTimer.singleShot(0, lambda: _show_live_nltha(window, case, window._gui_runs))
@@ -1330,6 +1379,8 @@ def _ogunc_combination_tree(explorer):
 
     def refresh(self, project):
         original(self, project)
+        from components.ui.studio_member_groups import explorer_groups
+        explorer_groups(self, project)
         branch = getattr(self, "_thesis_combinations", None)
         if branch is None:
             branch = self._thesis_combinations = QTreeWidgetItem(["Combinations"])
@@ -1415,6 +1466,22 @@ def _sumonrh(case, project, *, live_progress=False):
         raise ValueError("Use sumonrh OpenSees Studio 1.0.34-alpha or 1.0.36-alpha for linked projects.")
 
     class LinkedWindow(MainWindow):
+        def activate_selection(self):
+            from components.ui.studio_member_groups import isolate_tcl
+            if isolate_tcl(self.viewport):
+                self._status(f"Showing only {len(self.viewport.sel_elements)} selected elements")
+                return
+            super().activate_selection()
+
+        def _tree_clicked(self, item, col):
+            from PySide6.QtCore import Qt
+            data = item.data(0, Qt.UserRole)
+            if data and data[0] == "section" and data[1] is not None:
+                self.activate_all()
+                self._select_elements_using("section", data[1])
+                return
+            super()._tree_clicked(item, col)
+
         def check_model(self):
             from PySide6.QtWidgets import QMessageBox
             if not getattr(self, "_gui_runs", None) or not self._gui_runs.current():
@@ -1584,6 +1651,8 @@ def _sumonrh(case, project, *, live_progress=False):
     window._open_gui_stage = lambda stage: _open_gui_stage(window, case, window._gui_runs, stage, edition="tcl")
     window._exchange_writer = _writer(window, case, "tcl", initial.to_dict, belongs, window._log)
     window._thesis_edition = "tcl"
+    from components.ui.studio_line_beams import is_beam_view
+    window._beam_review = project if is_beam_view(project) else None
     _analysis_dock(window, case)
 
     window._gui_runs.changed.connect(window._update_linked_results_actions)

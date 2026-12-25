@@ -1,6 +1,6 @@
 # Live linear OpenSeesPy mesh
 
-Choose **Check OpenSees mesh · M0–M6** in Run all checks. Open **Inspect M0** through **Inspect M6** for an offline wireframe drawn from the readback. Filter by family or storey, switch between 3D and orthographic views, or locate an OpenSees node or element tag. Use solver tags from the adjacent CSV files. An element search reports its ordered nodes and parent object where known. A node search lists connected elements, including wall connectors. Each storey includes its top and bottom planes so never sum counts from filtered views. Connector rays identify participating nodes and do not represent extra bars. A diaphragm master can have zero incident elements.
+Choose **Check shell reference mesh · M0–M6** in Run all checks. Open **Inspect M0** through **Inspect M6** for an offline wireframe drawn from the readback. Filter by family or storey, switch between 3D and orthographic views, or locate an OpenSees node or element tag. Use solver tags from the adjacent CSV files. An element search reports its ordered nodes and parent object where known. A node search lists connected elements, including wall connectors. Each storey includes its top and bottom planes so never sum counts from filtered views. Connector rays identify participating nodes and do not represent extra bars. A diaphragm master can have zero incident elements.
 
 [Source](../../../../components/model/linear_domain.py) · [Run window](../ui/opensees_studio_run_all.py.md) · [Assembly](assembly.py.md)
 
@@ -16,7 +16,7 @@ Test with `python -m pytest tests/test_linear_layout_matrix.py`.
 
 ## Standalone R90 models for Python and Tcl
 
-In Direct OpenSeesPy choose an R90 layout and **Python / Tcl models**. The same button is in Run all checks from either Studio. It opens the verified files or offers to build them when absent. Use **More tools → Write .py / .tcl** in Direct to regenerate all seven. From the repository root you can also run
+In Direct OpenSeesPy choose an R90 layout and **Python / Tcl models**. It opens the verified files or offers to build them when absent. Use **Model & sizes → Write beam scripts + Studios** in Direct to regenerate all seven. From the repository root you can also run
 
 ```powershell
 python -m components.model.linear_domain "path\to\Common480_SHS350x16_R90x14" --scripts --open
@@ -48,7 +48,7 @@ source M6.tcl
 puts [llength [getNodeTags]]
 ```
 
-The direct builder preserves recorded PDelta transformations, six DOFs per node, 25 rigid diaphragms, 32 physical supports and distributed source mass. Each layout has 11,672 nodes, 3,300 beam segments, 450 columns, 10,400 final shell panels and 1,400 embedded connectors. The 100 coupling beams are beam elements above the doors, each with two beam parts, a rigid spring at midspan, links and two ties at the pier edges. No shell panel stays above a door, so the stiffness counts once. The scripts retain the elastic section properties used by the solver, including the ribbed steel brace properties wherever present.
+The direct builder preserves recorded PDelta transformations, six DOFs per node, 25 rigid diaphragms, 32 physical supports and distributed source mass. Each beam layout has 11,672 nodes, 3,300 frame beam segments, 450 columns, 10,400 shells and 1,400 embedded connectors. The [100 coupling beams](r90_line_beams.py.md) use 200 Timoshenko segments, 100 elastic centre joints and 600 transfer arms. The 200 old header shells are removed. The scripts retain the elastic section properties used by the solver, including the ribbed steel brace properties wherever present.
 
 | Layout | Outrigger | Belt at 13 | Cap at 25 | Steel legs | FVD legs | Linear elements | With devices |
 |---|---|---|---|---:|---:|---:|---:|
@@ -62,6 +62,6 @@ The direct builder preserves recorded PDelta transformations, six DOFs per node,
 
 Default builds install the reviewed links at their actual pins before solving. See [R90 sizing](../../../../REPORTS/STUDIES/R90/ALL_LAYOUTS/FVD_SIZING/R90_20261225_1453/Selection.csv), [ViscousDamper](https://openseespydoc.readthedocs.io/en/latest/src/ViscousDamper.html) and [twoNodeLink](https://openseespydoc.readthedocs.io/en/latest/src/twoNodeLink.html). The device uses K in kN/m, Cd 5200 in kN/(m/s)^0.4 and alpha 0.4. Linear mode omits the devices and their replaced steel hosts. The retained host weight and mass stay as assigned.
 
-Patterns 700001–700005 are Floor Finish, Live, Partition, Wall and Self Weight. Gravity uses full D + L. The uls and sls options select the corresponding stiffness and seismic preload with 30% ordinary occupied live load, including the occupied top floor. Seismic mass stays separate. The patterns use all six nodal force and moment components in kN and kN m. The scripts stop after building the domain. Use the main workflow for signed earthquake combinations, initial P-Delta sensitivity, modal analysis, ESM, MRSM and design checks. These elastic models do not implement nonlinear RC hinges, time integration or a calibrated NLTHA.
+Patterns 700001–700005 are Floor Finish, Live, Partition, Wall and Self Weight. Gravity uses full D + L. The uls and sls options select the corresponding stiffness and seismic preload with 30% ordinary occupied live load, including the occupied top floor. Seismic mass stays separate. The patterns use all six nodal force and moment components in kN and kN m. By default the scripts stop after building the domain. Use [--run all](portable_linear.py.md) for gravity, signed static cases, initial P-Delta sensitivity, modal analysis, ESM and scaled MRSM. Use the main workflow for design checks. These elastic models do not implement nonlinear RC hinges, time integration or a calibrated NLTHA.
 
 The exporter compares the native Python command stream for each linear build with the isolated assembly and checks every installed nodal load against the source. The Tcl writer translates the same blocks using nested Plain load patterns. The generator does not run a Tcl interpreter. Recheck compatibility if moving to a different OpenSees build, especially support for ASDEmbeddedNodeElement.

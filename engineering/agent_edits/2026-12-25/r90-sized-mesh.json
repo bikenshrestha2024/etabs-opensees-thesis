@@ -1,0 +1,32 @@
+{
+ "task": "Group R90 members by size in both Studios and examine wall and coupling beam meshes.",
+ "editor": "Codex",
+ "model": "GPT-6",
+ "utc": "2026-12-25T16:57:55Z",
+ "branch": "main",
+ "base_sha": "5cac5014",
+ "edited_paths": [
+  "REPORTS/STUDIES/R90/Standalone/MemberGroups.csv",
+  "REPORTS/STUDIES/R90/Standalone/README.md",
+  "components/model/r90_wall_mesh.py",
+  "components/ui/opensees_studio_native.py",
+  "components/ui/opensees_studio_project.py",
+  "components/ui/opensees_studio_run_all.py",
+  "components/ui/studio_member_groups.py",
+  "docs/source/components/model/r90_wall_mesh.py.md",
+  "docs/source/components/ui/opensees_studio_native.py.md",
+  "docs/source/components/ui/opensees_studio_project.py.md",
+  "docs/source/components/ui/opensees_studio_run_all.py.md",
+  "docs/source/components/ui/studio_member_groups.py.md",
+  "engineering/agent_edits/2026-12-25/r90-sized-mesh.json",
+  "engineering/agent_edits/INDEX.csv",
+  "engineering/agent_edits/INDEX.md",
+  "tests/test_core_trial.py",
+  "tests/test_r90_followup.py"
+ ],
+ "finding": "One column group hid two sizes. Studio geometry missed 200 wall panel splits. Each of 100 coupling beams has two linear shell elements.",
+ "change": "Group each size independently, replay linear wall splits in Studio exports and compare a separate 8 by 6 coupling mesh with shared pier edges.",
+ "result": "Matched 14 linked projects to 21 linear domains for nodes and member connectivity, excluding solver-only transfer connectors and review devices. The 8 by 6 isolated shell test gave 26.3% lower stiffness than 2 by 1.",
+ "test_result": "295 tests and 12 subtests passed. Checked M6 selection in both Studios and the main GUI, all 125 mesh views and M0 to M6 trial geometry.",
+ "engineering_status": "Geometry trial only. No change to active solver inputs or saved responses. No full response rerun or NLTHA. Building mesh convergence remains open."
+}

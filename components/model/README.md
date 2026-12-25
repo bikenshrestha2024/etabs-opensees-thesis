@@ -40,6 +40,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [analysis_sequence.py](analysis_sequence.py)
 - [initial_pdelta.py](initial_pdelta.py)
 - [joint_volume_ownership.py](joint_volume_ownership.py)
+- [Standalone gravity, P-Delta, ESM and MRSM](../../docs/source/components/model/portable_linear.py.md) · [R90 results](../../REPORTS/STUDIES/R90/Standalone/README.md)
 - [linear_domain.py](linear_domain.py) · [Live OpenSeesPy node, element and mesh checks](../../docs/source/components/model/linear_domain.py.md)
 - [linear_layout_matrix.py](linear_layout_matrix.py) · [Seven-layout solver and placement review](../../docs/source/components/model/linear_layout_matrix.py.md)
 - [core_trial.py](core_trial.py) · [Rebuild the isolated wall sections](../../docs/source/components/model/core_trial.py.md)

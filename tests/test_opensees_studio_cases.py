@@ -191,8 +191,9 @@ def test_studio_trees_show_combinations_and_the_reference_damper():
     shown = SimpleNamespace(combinations=[row], analyses=[SimpleNamespace(id=4, name="GRAVITY")])
     for _ in range(2):  # a second refresh must not repeat the branch
         tree.refresh(shown)
-    assert [tree.topLevelItem(i).text(0) for i in range(tree.topLevelItemCount())] == ["Combinations (1)"]
-    assert tree.topLevelItem(0).child(0).toolTip(0) == "1 × GRAVITY"
+    seen = [item for i in range(tree.topLevelItemCount()) if not (item := tree.topLevelItem(i)).isHidden()]
+    assert [item.text(0) for item in seen] == ["Combinations (1)"]      # a project without member groups shows no empty branch
+    assert seen[0].child(0).toolTip(0) == "1 × GRAVITY"
     tree.refresh(None)
     assert tree.topLevelItem(0).text(0) == "Combinations (0)"
 

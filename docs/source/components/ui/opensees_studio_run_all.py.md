@@ -1,5 +1,7 @@
 # Run all checks window
 
+For current R90 models see the [beam workflow](studio_line_beams.py.md). Earlier shell counts and linked design reports apply to the shell reference.
+
 ## Load M0–M6 directly
 
 Use **Saved layouts** on the main screen or in Module 37. Choose the parent folder containing M0 through M6 once. The local preference stores the parent, source hashes and seven load audit digests. Choosing another study opens M0. Replacing a load audit requires reselecting and reviewing the study. The main GUI retains the EDB and storey filters on the ETABS tab only.
@@ -8,6 +10,19 @@ Use **Saved layouts** on the main screen or in Module 37. Choose the parent fold
 - **M0–M6 ESM / MRSM** opens a separate batch window. Its status line summarizes all seven layouts. The table shows the named layout only. **Start M0–M6** runs the selected stages across the study. Both direct routes exclude time histories.
 - **Saved results** are from a previous run. Opening a layout never runs calculations. Select a row for detail or double-click to open its results. **More tools** exposes additional checks and reports. A completed run still needs review of design flags, steel slenderness, adjacent members and wall and coupling checks. Proposed FVD pins have no viscous credit in these linear calculations.
 - **Studio · Py** and **Studio · Tcl** open the named model’s 3D review through its verified receipt. If the model has no generated project pair the launcher creates one. Save manual edits separately before regenerating the linked pair. Inside a linked Studio, choose a sibling in **Layout study** and click **Open selected layout**. A new window preserves the original review.
+
+### Direct window tabs
+
+The main GUI and both Studio launchers share this window. Start, Stop, the next run's stage count, limit states and parallel jobs stay in the footer. The 3D shortcuts stay at the top. **Member groups** is available for the retained study.
+
+| Tab | What to do |
+| --- | --- |
+| Results | Read saved or live stages for the named layout. A preview ending in (+2) has two more messages. Select the row to read or copy all lines and the original stage title. Open the log or folders here. |
+| Run setup | Select stages, ULS and SLS, check site inputs and choose parallel jobs. Check the run order before starting. The separate-axis verification option appears for supported trials. |
+| Model & sizes | Check the model ID, mesh counts, sections and retained FVD sizing. Open the available design reports, scripts, separate history controls or save Studio projects here. |
+| More tools | Compare layouts, review members, inspect forces and generate reports. The available groups depend on the saved model. |
+
+An empty case opens Run setup. A case with saved data opens Results. Starting a run shows Results. Automatic status updates keep your selected tab. When the window is narrow, buttons wrap and the tab scrolls independently.
 
 Open a 1.5 m case and choose **Compare 1.5 m with 2 m · Excel + Word**. Select the 2 m parent containing M0 through M6 and its finished recorder report. Use the new row of buttons for members, brace joints, drift, combinations and FVD hosts. [Build matching inputs](../model/core_trial.py.md).
 
@@ -54,7 +69,7 @@ In OpenSeesPy Studio the **Run All** button opens this window when the review is
 
 ## Linear core trials
 
-Choose **Piers, loads & recorders** to inspect the [core review](../model/core_review.py.md) during reruns. Active neighbouring layouts appear below the stage list. Open the trial projects through their launchers to use the shared OpenSeesPy controls in both editions.
+Choose **Piers, loads & recorders** to inspect the [core review](../model/core_review.py.md) during reruns. Active neighbouring layouts appear in the run status line. Open the trial projects through their launchers to use the shared OpenSeesPy controls in both editions.
 
 ## Fixed core and initial analysis
 
@@ -122,4 +137,18 @@ See the [M5 R90 linear column replay](../nbc105/r90_columns.py.md) for the revis
 
 The main launcher places the study selector and layout buttons on two rows on the Direct tab. Module 37 retains its compact selector. Loading is asynchronous. A result arriving after the user switches to ETABS updates only the saved Direct selection. Studio links do not repin the study on startup.
 
-The retained R90 form offers **Python / Tcl models** and **Write .py / .tcl**. Both use the [native export](../model/linear_domain.py.md) and run outside the GUI. The folder shortcut checks both hashes before opening.
+The retained R90 form offers **Python / Tcl models** and **Write beam scripts + Studios**. Both use the [native export](../model/linear_domain.py.md) and run outside the GUI. The folder shortcut checks both hashes before opening.
+
+**Run beam model…** launches a verified single layout or a sequential M0–M6 queue in Python or native Tcl. Export first if the scripts predate the solver or the source model has changed. Closing the parent cancels this local queue. The main workflow has its own job controls. See the [solver guide](../model/portable_linear.py.md).
+
+In the retained R90 checks form, **More tools → M0–M6 member checks** reads the current signed combinations and common reinforcement. It opens a new folder under REPORTS/ALL_LAYOUTS/Member_review. Start with Members.html. Both Studio companion launchers use the same controls. See [scope and assumptions](../../../validation/R90_FIXED_SECTIONS.md#recheck-the-common-r90-bars-from-the-gui).
+
+## Common R90 bars
+
+Run **More tools → M0–M6 member checks** and **Open bar schedule and flags** in the direct controls. Save both Studio projects again to include the matching report paths in the materials files and the project index. See [opening reinforcement and separate sensitivities](../nbc105/r90_fixed_detail.py.md). Proposed bars stay outside the active solver models.
+
+See [exact member selection](studio_member_groups.py.md) and the [fixed-size follow-up](../nbc105/r90_followup.py.md).
+
+## R90 member sizes and wall mesh
+
+In **Model & sizes**, choose **Wall and coupling mesh** for a side-by-side elevation and node and panel tables. **Member groups** distinguishes both column sizes. See the [mesh guide](../model/r90_wall_mesh.py.md).

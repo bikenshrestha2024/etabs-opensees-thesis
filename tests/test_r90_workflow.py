@@ -165,3 +165,65 @@ def test_fit_is_separate_and_specimen_specific(tmp_path):
             assert (err[D80_PINCH] > err[(1, 1)]) == (
                 sample == "D80-2.5" and phase == "2-3%"
             )
+
+
+@pytest.mark.parametrize("span,limit", [(1.5,5400), (2.0,10800), (3.0,13500)])
+def test_is_face_limit_keeps_diagonal_group_separate(span,limit):
+    from components.nbc105.r90_checks import longitudinal_limit
+    beam = dict(beam="B", span_m=span, depth_m=1.5, thickness_m=.6, diagonal_provided_mm2=20000)
+    item = longitudinal_limit(beam)
+    assert item["limit_per_face_mm2"] == pytest.approx(limit)
+    assert item["status"].startswith("OPEN")
+
+
+def test_separate_member_scopes_and_counts():
+    from components.nbc105.r90_checks import summary_rows
+    def check(peak):
+        return dict(layout="M3", method="ESM", state="ULS", group="Beam", checked=2, passed=2, highest_use=peak)
+    rows = list(summary_rows(dict(
+        Combinations=[check(.5),check(.92)],
+        Annex_B=[dict(layout="M3", method="ESM",family="BEAM",interaction=1.1,result="FLAG")],
+        IS_shear=[dict(layout="M3", method="ESM",state="ULS",kind="PIER",depth_use=.6,any_combination_use=1.2)],
+        Details=[dict(layout="M3",check="Practical guidance",result="FLAG")])))
+    scopes = {row["scope"]: row for row in rows}
+    assert scopes["NBC force"]["checks"] == 4
+    assert scopes["NBC force"]["peak_use"] == .92
+    assert scopes["NBC force"]["flags"] == 0
+    assert {key for key, r in scopes.items() if r["flags"]} == {"Annex B 6.2","IS 8.5.8","Schedule"}
+
+
+def test_any_combination_classifies_tension_across_states_without_halving_twice():
+    from types import SimpleNamespace
+    import numpy as np
+    from components.nbc105.r90_checks import shear_rows
+    names = ["ULS_GRAVITY"] + [f"{method}_{state}_{i}" for method in ("ESM","MRSM")
+                               for state,n in [("ULS",8),("SLS",4)] for i in range(n)]
+    walls = [dict(kind="PIER" if i<225 else "COUPLING_BEAM", member=str(i),
+                  thickness_m=.6,length_m=2.,z_high_m=1.5,z_low_m=0.,material="M45") for i in range(325)]
+    beams = [dict(beam=str(i),diagonal_angle_deg=30.) for i in range(225,325)]
+    g = np.zeros((25,325,2,6))
+    g[...,0] = -10
+    g[...,1] = 2000
+    g[-1,0,:,0] = 10
+    g[13,1,:,0] = 10
+    actions = SimpleNamespace(names=names,walls=walls,wall_g=g,wall_e=np.zeros_like(g))
+    out = {z["member"]:z for z in shear_rows("M0",actions,beams) if z["method"]=="Gravity"}
+    assert out["0"]["all_uls_tension_use"] < 1 < out["0"]["any_combination_use"]
+    assert [out[k]["any_combination_limit_MPa"] for k in ("0","1","2","225")] == [2.,2.,4.,2.]
+
+
+def test_opening_estimate_requires_both_jambs_and_keeps_faces_open():
+    from components.nbc105.r90_checks import opening_requirements, yielding_length_mm
+
+    beam = dict(beam="B", opening_m=[8,10], wall_line="X6", z_m=2.3)
+    walls = [dict(pier=f"X6_Z0-2.3_X{run}", web_bars=[20,pitch], horizontal_bars=[20,125])
+             for run,pitch in [("6-8",100),("10-14",125)]]
+    r = opening_requirements(beam,walls)
+    assert r["vertical_each_jamb_mm2"] == pytest.approx(20*math.pi*100)
+    assert r["horizontal_each_edge_mm2"] == pytest.approx(19*math.pi*100)
+    assert r["status"].startswith("OPEN")
+    with pytest.raises(ValueError):
+        opening_requirements(beam,walls[:1])
+    assert yielding_length_mm(45,500,32) == pytest.approx(1644.73684)
+    with pytest.raises(ValueError):
+        yielding_length_mm(30,500,32)
