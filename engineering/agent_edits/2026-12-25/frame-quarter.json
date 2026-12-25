@@ -1,0 +1,32 @@
+{
+ "task": "Verify independent quarter-shear moment frames on Size480 M0-M6. Keep Annex B separate.",
+ "editor": "Codex",
+ "model": "GPT-6",
+ "utc": "2026-12-25T04:35:52Z",
+ "branch": "main",
+ "base_sha": "f5cd82d1",
+ "edited_paths": [
+  "REPORTS/INDEX.csv",
+  "REPORTS/STUDIES/Size480_Frame25/Balance.csv",
+  "REPORTS/STUDIES/Size480_Frame25/Frame25.html",
+  "REPORTS/STUDIES/Size480_Frame25/Members.csv",
+  "REPORTS/STUDIES/Size480_Frame25/README.md",
+  "REPORTS/STUDIES/Size480_Frame25/Summary.csv",
+  "components/nbc105/frame_quarter.py",
+  "components/ui/opensees_studio_native.py",
+  "components/ui/opensees_studio_run_all.py",
+  "docs/source/components/nbc105/frame_quarter.py.md",
+  "docs/source/components/ui/opensees_studio_native.py.md",
+  "docs/source/components/ui/opensees_studio_run_all.py.md",
+  "docs/source/tests/test_frame_quarter.py.md",
+  "engineering/agent_edits/2026-12-25/frame-quarter.json",
+  "engineering/agent_edits/INDEX.csv",
+  "engineering/agent_edits/INDEX.md",
+  "tests/test_frame_quarter.py"
+ ],
+ "finding": "Whole-system strength checks alone cannot verify independent frame resistance.",
+ "change": "Solve the frame submodel and check signed actions against saved cages from the GUI and both linked Studio docks.",
+ "result": "All 28 load cases balance. Beam P-M-T exceeds one in X and Y in every layout. Peak 1.695 at M1 beam 342. No column flags in scope.",
+ "test_result": "115 tests passed. Repeated 20,300 ratios, verified all 14 project and model links, checked Tk and both Qt command bindings with intercepted subprocess launches.",
+ "engineering_status": "First-order independent strength screen only. No acceptance or changes to Size480. Joint, detailing, second-order and capacity-design checks remain open."
+}
