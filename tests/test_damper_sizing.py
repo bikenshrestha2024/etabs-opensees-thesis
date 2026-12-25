@@ -107,6 +107,12 @@ def test_r90_selection_requires_matching_inputs(tmp_path, monkeypatch):
 
 def test_retained_member_review_stays_separate_from_device_sizing():
     from components.sections import retained_fvd
-    note = retained_fvd.label(dict(layout="M5", legs="0"))
+    import csv
+    with (retained_fvd.REPORT / "Selection.csv").open(encoding="utf8") as stream:
+        record = next(r for r in csv.DictReader(stream) if r["layout"] == "M5")
+    note = retained_fvd.label(record)
+    assert "0.987" in note and "1.802" in note
+    with pytest.raises(ValueError, match="disagree"):
+        retained_fvd.column_review(dict(record, loads="different"))
     assert "MRSM" in note and "#90" in note and "#110" in note and "1.018" in note
     assert "MRSM" not in retained_fvd.label(dict(layout="M0", legs="0"))

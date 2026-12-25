@@ -496,10 +496,16 @@ def adjacent_capacity(layout, method, data, actions, saved, neighbours):
             row = columns[index]
             matrix.check(row["column"] == key[1], "Wrong column design")
             p, my, mz = vectors.T
-            use = rc.column_use(rc.saved_cage(row), -p, my, mz,
-                                size=row["size_mm"], edge=COVER["COLUMN"] + HOOP_ALLOWANCE,
-                                fck=row["fck_MPa"], fy=FY, height_mm=1e3 * data["frames"][index]["length"])
-            bars = f"{row['bars']}x{row['bar_mm']:g}"
+            height = 1e3 * data["frames"][index]["length"]
+            if "linear_cage" in row:
+                from components.nbc105.r90_columns import interaction, LABEL
+                matrix.check(row["linear_cage"] == LABEL and layout == "M5", "Unknown linear cage")
+                use, bars = interaction(vectors, height), LABEL
+            else:
+                use = rc.column_use(rc.saved_cage(row), -p, my, mz,
+                                    size=row["size_mm"], edge=COVER["COLUMN"] + HOOP_ALLOWANCE,
+                                    fck=row["fck_MPa"], fy=FY, height_mm=height)
+                bars = f"{row['bars']}x{row['bar_mm']:g}"
         k = int(np.argmax(use))
         ratio = float(use[k]) if np.isfinite(use[k]) else math.inf
         if key not in peaks or ratio > peaks[key][0]:
@@ -732,6 +738,16 @@ def opening_study(base, root, tables):
                   OpeningGroups=groups, OpeningPins=forces, OpeningDemands=demands)
 
 
+def _transfer_case(folder, digest):
+    """Only prescribe R90 bars for the retained M5 assembly, configuration and loads."""
+    if folder.name != "M5":
+        return False
+    from components.ui.opensees_studio_case import load_case
+    from components.sections.retained_fvd import selection
+    case = load_case(folder)
+    return case.model_sha256 == digest and bool(selection(case))
+
+
 def screen_members(root, out, tables):
     """Report separate envelopes. Never transfer ESM reinforcement into the MRSM design.
 
@@ -750,23 +766,34 @@ def screen_members(root, out, tables):
         if reviewed is None:
             raise ValueError(f"Run design for {name} before requesting member checks")
         saved = matrix.read(reviewed)
+        transfer = _transfer_case(folder, digest)
         trial = None
         for method in ("MRSM", "ESM"):
             files = {r["case"]: Path(r["file"]).parent for r in tables["Combinations"] if r["layout"] == name
                      and r["status"] == "SOLVER_OUTPUT" and r["state"] == "ULS"
                      and r["case"].startswith(("ULS_GRAVITY", method + "_ULS"))}
             matrix.check(len(files) == 17 and "ULS_GRAVITY" in files, f"Incomplete {method} load set on {name}")
-            if method == "MRSM" and saved["combinations"] == sorted(files):
+            if not transfer and method == "MRSM" and saved["combinations"] == sorted(files):
                 result = saved
                 actions = Actions(files) if result["braces"] else None
             else:
                 result, actions, _ = design(data, digest, files)
+            if transfer:
+                from components.nbc105.r90_columns import replay
+                columns, joints = replay(data, result, actions, method)
+                tables.setdefault("R90Columns", []).extend(columns)
+                tables.setdefault("R90Joints", []).extend(joints)
             if result["braces"]:
                 neighbours = brace_neighbours(name, method, data, actions)
                 adjacent.extend(neighbours)
                 resistance.extend(adjacent_capacity(name, method, data, actions, saved, neighbours))
                 if trial is None:
                     trial = _trial_cages(folder, digest, data, neighbours)
+                if transfer:
+                    revised = {row["column"] for row in columns}
+                    for member in trial["columns"]:
+                        if member["column"] in revised:
+                            member["linear_cage"] = columns[0]["proposed"]
                 alternatives.extend(adjacent_capacity(name, method, data, actions, trial, neighbours))
             del actions
             details = []
@@ -1068,10 +1095,16 @@ def collect(root):
                 data = matrix.read(design)
                 # Keep the joint ULS/SLS design separate from the MRSM sensitivity.
                 matched = data["combinations"] == sorted(e["case"] for e in selected)
-                if not matched and set(data["combinations"]).issuperset(e["case"] for e in selected):
+                transfer = _transfer_case(folder, model)
+                if (transfer or not matched) and set(data["combinations"]).issuperset(e["case"] for e in selected):
                     from components.nbc105.reinforcement_design import design as calculate
-                    data = calculate(matrix.read(folder / MODEL), model,
-                                     {e["case"]: Path(e["file"]).parent for e in selected})[0]
+                    payload = matrix.read(folder / MODEL)
+                    data, actions, _ = calculate(payload, model, {e["case"]: Path(e["file"]).parent for e in selected})
+                    if transfer:
+                        from components.nbc105.r90_columns import replay
+                        replay(payload, data, actions, "MRSM")
+                        matched = False
+                    del actions
                 if data["combinations"] == sorted(e["case"] for e in selected):
                     items = data["braces"]
                     available = ["Beam_Design", "Column_Design", "Joint_Checks", "Wall_Pier_Design",

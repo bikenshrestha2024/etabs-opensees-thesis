@@ -526,7 +526,8 @@ def open_run_all(parent, case, *, linear=False, single=False):
                         retained_fvd.open_report(_same_case(case))
                     except (KeyError, ValueError, OSError, RuntimeError) as exc:
                         messagebox.showerror("R90 sizing", str(exc), parent=win)
-                ttk.Button(heading, text="R90 · Cd 5200", command=open_retained).pack(side="right", padx=4)
+                caption = "R90 · M5 columns 90 / 110" if retained["layout"] == "M5" else "R90 · Cd 5200"
+                ttk.Button(heading, text=caption, command=open_retained).pack(side="right", padx=4)
             dimensions = ttk.Label(strip, text="\n".join(lines),
                                    foreground="#07546B", justify="left", wraplength=1000)
             dimensions.pack(side="left", fill="x", expand=True)
