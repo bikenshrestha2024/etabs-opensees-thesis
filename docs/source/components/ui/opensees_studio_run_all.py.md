@@ -104,9 +104,9 @@ Use **Size480 detail & stability** beside the original beam review for proposed 
 
 ## Joint routing proposal
 
-[Size480 clearances & IS shear](../nbc105/size480_cages.py.md) uses a separate bar layout and recomputes section resistance. An explicit column interaction curve can represent redistributed bar groups. Original layouts and the earlier report command are preserved.
+[Size480 bars & anchorage](../nbc105/size480_cages.py.md) opens the saved column replay, separate Annex B trials, nonlinear input comparison and exterior stub loading. The independent bar proposal follows. An explicit column interaction curve can represent redistributed bar groups. Original layouts and the earlier report command are preserved.
 
-Use Linear for drift and scaling, JointPaths for independent hook projections, and StubOption for the separate added-load study.
+Use Linear for drift and scaling, JointPaths for independent hook projections, and SourceAnchorage for the proposed additional loads.
 
 ## Common sections
 

@@ -918,6 +918,7 @@ Date,Editor,Model,Title,Path
 2026-12-25,Claude Code,claude-opus-5-6,"Publish the first nonlinear Kobe trials with the common 480 x 1000 mm size set, with the linear and storey stiffness results of M0 to M6",engineering/agent_edits/2026-12-25/kobe-trials-480.json
 2026-12-25,Codex,GPT-6,"Check the exported sizes, size the coupling headers and compare 525, 550 and 575 mm walls with the same inverted-V arrangements",engineering/agent_edits/2026-12-25/market-sections.json
 2026-12-25,Claude Code,claude-opus-5-6,Check every member of M0 to M6 over all earthquake records and settle its size,engineering/agent_edits/2026-12-25/record-demands.json
+2026-12-25,Codex,GPT-6,"Replay Common480_SHS350x20 source reinforcement and separate MRSM, brace-transfer and exterior anchorage checks",engineering/agent_edits/2026-12-25/shared480-anchorage.json
 2026-12-25,Codex,GPT-6,"Redesign Size480 beam reinforcement for all layouts and verify independent, intact and P-Delta demands",engineering/agent_edits/2026-12-25/size480-beams.json
 2026-12-25,Codex,GPT-6,"Retain Size480, isolate IS shear flags, check 3D reinforcement routing, splices and foundation development",engineering/agent_edits/2026-12-25/size480-cages.json
 2026-12-25,Codex,GPT-6,"Align the Size480 linear GUI with the shared SHS350x20 models, separate parallel bars and check both methods",engineering/agent_edits/2026-12-25/size480-clearance.json

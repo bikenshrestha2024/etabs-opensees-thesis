@@ -24,6 +24,32 @@ The section study matches all 56 published drift and 14 ULS spectrum base shear 
 
 The saved OpenSees solutions were reused. V = Cd W and all 84 CQC results were recalculated, all 700 storey envelopes reviewed and independent 25% frame checks rerun. Minimum directional mass participation was 92.91%. The 2.50% ULS and 0.60% SLS drift checks pass. NBC 105:2025 §§3.2.1–3.2.2, p. 17, permit SLS ESM. At 95 m with a period above 0.5 s, ULS ESM cannot stand alone. Its full results remain in the review. See [BuildingPD](BuildingPD.csv) for the separate IS §7.2(d) initial check.
 
+## Same reinforcement as the saved study
+
+[SharedColumns](SharedColumns.csv) replays the exact 3,150 source column schedules, before the independent bar changes. The method uses the saved design representation of bar groups. Proposed coordinates in [TransferTrial](TransferTrial.csv) separate individual bars. Existing nonlinear inputs are unchanged.
+
+| Layout | Gravity ULS | ESM ULS | MRSM ULS | Frame 25% P-Δ | Source MRSM over with Annex B | Local trials | Peak trial |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| M0 | 0.5958 | 0.9744 | 0.6978 | 0.7719 | 0 | 0 | — |
+| M1 | 0.5002 | 0.9710 | 0.6602 | 0.7725 | 16 | 16 | 0.9317 |
+| M2 | 0.5963 | 0.9748 | 0.6984 | 0.7733 | 0 | 0 | — |
+| M3 | 0.4712 | 0.6464 | 0.5355 | 0.4505 | 24 | 24 | 0.9990 |
+| M4 | 0.5319 | 0.6417 | 0.5749 | 0.4706 | 36 | 36 | 0.9877 |
+| M5 | 0.4692 | 0.5668 | 0.5096 | 0.4537 | 28 | 32 | 0.9872 |
+| M6 | 0.5217 | 0.6306 | 0.5328 | 0.4635 | 28 | 28 | 0.9913 |
+
+The first four numbers are maximum axial and biaxial moment interaction ratios with the saved bars. No ratio exceeds one. [AnnexB](AnnexB.csv) is a separate sensitivity for 236 columns next to braces. The MRSM-only factor puts 132 saved cages and 132 independent cages over unity, with 136 distinct affected columns. All 136 have a local trial solution for these forces. This is a member screen. Continuity, joint, shear, tie and splice design must be rechecked before adopting the trial.
+
+At M5 storey 12, columns 90 and 110 have ordinary MRSM use 0.3190. The separate factor 2.75 raises this to 1.0226 for the source bars. The proposed two rings of 40 and 20 D36 bars plus four D20 bars at the inner corners give 3.9891% steel, 40 mm minimum clear distance and use 0.9872. NBC 105:2025 Annex A §4.2.2, printed p.65, limits column steel to 4%. This trial also suits M5 columns 50, 70, 210 and 230. For M3 columns 90 and 110 the 76 D32 trial reaches 0.99905. The small reserve warrants a new check after any load change. Refining concrete strips from 160 to 800 and the neutral-axis sampling fivefold gave 0.99893 for M3 and 0.98715 for M5 at the same MRSM factors.
+
+[ReinforcementLinks](ReinforcementLinks.csv) compares the saved design, model and configuration with nonlinear input copies at report time. The public table uses anonymous run labels. MATCH refers only to the inputs. Three failed M4 jobs used older reinforcement. Missing configurations are unverified. No nonlinear analysis was started.
+
+## Common exterior anchorage proposal
+
+[SourceAnchorage](SourceAnchorage.csv) uses actual top and bottom bar sizes and layer counts. The 550 column ends per layout need an alternative to the original hook routing. Following NBC 105:2025 Annex A §4.4.2, printed pp.72–73, Figs.4-11 and 4-12, the proposed extensions are 225 mm at 36 ends, 250 at 74, 275 at 334, 300 at 58 and 325 at 48. Each corresponding end takes the largest required length across M0–M6. All 3,850 pass the projection and vertical depth screens. The minimum horizontal reserve is 130 mm. Local wall confinement, stub reinforcement and actual core fit remain open.
+
+The common proposal adds 1,817.4 kN gross dead load per layout at 25 kN/m³. The joint forces and moments in the table are unfactored increments. The private table also identifies joint tags. Use the common length, include the mass and eccentricity once, account for any concrete overlap, and rerun gravity, P-Δ, ESM and MRSM before adoption. All reported response ratios refer to the unchanged model.
+
 ## Why the results differ
 
 [SourceChecks](SourceChecks.csv) reports no flags for the saved combined selection. [MemberChecks](MemberChecks.csv) screens 24,271 ULS records per method. ESM has zero flags. MRSM has two, both for M5 storey 12 at columns 90 and 110. The difference is repeatable in both local recorder reports.
@@ -36,6 +62,6 @@ The separate MRSM-only screen selects fresh bars, whereas applying its factors t
 
 ## Open design issues
 
-- The exterior hook projection is short at 550 column ends per layout under NBC Annex A §4.4.2(b). [StubOption](StubOption.csv) gives the Fig. 4-12 alternative. A 350 mm extension adds about 2,310 kN gross per layout and requires revised mass and analysis. Wall seat confinement also needs confirmation.
+- The original exterior hooks remain short at 550 column ends per layout. See the common proposal above. [StubOption](StubOption.csv) gives the Fig. 4-12 alternative. A 350 mm extension adds about 2,310 kN gross per layout and requires revised mass and analysis. Wall seat confinement also needs confirmation.
 - The separate [IS 16700 shear screen](IS_Piers.csv) gives 467 ULS ESM pier flags, including 378 also over in MRSM, and 420 [coupling flags](Diagonals.csv) over all states. Confirm foundation uplift resistance. These checks remain separate from the NBC interaction results.
 - The linear design review gives no approval to start or accept a nonlinear campaign.

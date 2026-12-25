@@ -1,6 +1,6 @@
 # Size480 joint routing and independent IS shear review
 
-Choose the saved **Common480_SHS350x20** parent for the shared 25 December design. Keep the former Size480 study as a separate 400 × 400 × 16 reference. Use **Saved layouts → M0–M6 ESM / MRSM → More tools → Size480 clearances & IS shear**. For each linked Studio, open the Linear project through its matching .cmd companion and use Direct OpenSeesPy. Restart linked windows after an update. OpenSees Studio's own solver controls do not run these checks.
+Choose the saved **Common480_SHS350x20** parent for the shared 25 December design. Keep the former Size480 study as a separate 400 × 400 × 16 reference. Use **Saved layouts → M0–M6 ESM / MRSM → More tools → Size480 bars & anchorage**. For each linked Studio, open the Linear project through its matching .cmd companion and use Direct OpenSeesPy. Restart linked windows after an update. OpenSees Studio's own solver controls do not run these checks.
 
 ```powershell
 & D:/condaenvs/etabs_env312/python.exe -m components.nbc105.size480_cages "../outputs/Common480_SHS350x20" --open
@@ -58,3 +58,13 @@ Nepal Department of Urban Development and Building Construction, *NBC 105:2025 S
 
 - Bureau of Indian Standards, *IS 456:2000 Plain and Reinforced Concrete — Code of Practice*, §26.3.2, printed pp. 45–46. The horizontal parallel-bar rule supplements this design. [Nepal NBC 110](https://dudbc.gov.np/content/2404/2404-nbc-110-plain-and-reinforced/) references an earlier edition. Confirm the applicable adopted edition.
 - Ali Ajaam, Samir Yasso, David Darwin, Matthew O’Reilly and Jayne Sperry (2018), [Anchorage Strength of Closely Spaced Hooked Bars](https://doi.org/10.14359/51702065), ACI Structural Journal 115(4), 1143–1152. The 67 joint tests show reduced anchorage strength with close spacing. The study motivates separate anchorage checks. Its experimental spacing range is not an NBC acceptance limit.
+
+## Shared reinforcement and exterior projection
+
+The top panel reads the source bars before the coordination trial. SharedColumns uses the saved cage curve and both member ends. Compression is positive in the table. MRSM retains the sign envelope for the simultaneous axial and two bending components within each case. SLS is a strength diagnostic. See [IS 456 interaction and minimum eccentricity](rc_section_design.py.md) and [the combination reader](reinforcement_design.py.md). The earlier MemberChecks table designs bars again for each method. AnnexB isolates the extra transfer demand of NBC 105:2025 Annex B §6.2, printed p.94, using the project's yield cap for each method. IS shear remains in IS_Piers and Diagonals.
+
+TransferTrial selects a separated, doubly symmetric cage with at least the source area, 1–4% steel and interaction at most one for the ordinary, independent-frame and method-specific transfer demands. Coordinates give local x, y and radius in mm. These alternatives are for review only. The source groups follow their saved analytical idealization. ReinforcementLinks requires both the expected and actual file digests plus the corresponding model, configuration, layout and copy path. Missing and changed inputs remain visible.
+
+SourceAnchorage uses a proposed inside bend diameter of eight bar diameters, a straight tail of twelve diameters and separate planes for every layer. The nearest tangent is beyond the column face. The extension includes 40 mm cover and 16 mm link allowance. The trial checks depth and horizontal length, using the larger of fy db / (4.85 √fck) and column depth less cover. The maximum extension at the corresponding beam end in all seven layouts governs. Fz is negative and Mx, My equal the cross product of the horizontal arm from the column centre and that force. Local dimensions are in mm and the global loads are kN and kN·m. Added mass and moments remain outside the saved model. StubOption is a separate earlier uniform D25 exercise.
+
+Source — Government of Nepal, Department of Urban Development and Building Construction, [Seismic Design of Buildings in Nepal, NBC 105:2025](https://dudbc.gov.np/content/2399/2399-nbc-105-seismic-design-of-bu/), Annex A §§4.2.2, 4.4.2, printed pp.65, 72–73, Figs.4-11 and 4-12. Refer to the supplied 2025 edition for equations and figures. [Results and limitations](../../../../REPORTS/STUDIES/Size480_Clearance/README.md).

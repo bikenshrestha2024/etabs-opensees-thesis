@@ -153,3 +153,59 @@ def test_350_study_extra_corners_and_m4_close_row():
     bars = c.column_points(1250,32,14,1)
     lanes = c.windows(6,tuple(sorted(set((y-28.5,y+28.5) for _,y,_ in bars))))
     assert min(abs(v-y)-28.5 for v in lanes for _,y,_ in bars) >= 10
+
+
+def test_transfer_steel_is_symmetric_and_within_column_limit():
+    for size in (1100,1250):
+        for area,_,points,curve,gap in c.transfer_options(size):
+            assert .01 <= area/size**2 <= .04
+            assert area == pytest.approx(sum(np.pi*r*r for x,y,r in points))
+            assert {(x,y,r) for x,y,r in points} == {(-y,x,r) for x,y,r in points}
+            assert len(points)==len(set(points)) and gap>=25
+            assert np.all(np.isfinite(curve))
+    a,_,points,_,gap = next(v for v in c.transfer_options(1250) if v[1]=="60 D36 + 4 D20")
+    assert len(points)==64 and gap==40
+    assert a/1250**2 == pytest.approx(.039890686878)
+
+
+def test_shared_stubs_preserve_eccentric_dead_load():
+    end = c.source_hook(1100,(12,20,2),(6,25,1))
+    assert end["projection_ok"] and end["required_b_mm"]==1060
+    assert end["tail_for_largest_mm"]==300
+    assert end["extension_mm"]==275
+    assert end["min_margin_mm"]==150
+    with pytest.raises(ValueError):
+        c.source_hook(1100,(12,20,3),(6,25,1))
+    rows = [dict(end,layout=f"M{i}",node=i,storey=1,beam="251",end="I",width_mm=1100,
+                 x_m=0,y_m=0,dx=0,dy=-1) for i in range(7)]
+    rows[-1]["extension_mm"]=325
+    c.common_stubs(rows)
+    assert all(r["common_extension_mm"]==325 and r["Fz_kN"]==pytest.approx(-3.9)
+               and r["Mx_kNm"]==pytest.approx(3.9*.7125) and r["My_kNm"]==0 for r in rows)
+    rows[1]["dx"]=1
+    with pytest.raises(ValueError):
+        c.common_stubs(rows)
+
+
+def test_reinforcement_links_check_actual_bytes_and_config(tmp_path):
+    import json
+    ref = dict(layout="M1",model="abc",config="123",source_design="")
+    links = lambda: c.reinforcement_links(tmp_path,[ref])[0]
+    assert links()["alignment"]=="NO COPY"
+    path=tmp_path/"M1"/"07_NONLINEAR_TIME_HISTORY"/"DAMPED_OUTRIGGER"/"run"
+    path.mkdir(parents=True)
+    inp=path/"Inputs.json"
+    card=dict(layout="M1",model_sha256="abc",config_sha256="123")
+    inp.write_text(json.dumps(card))
+    assert links()["alignment"]=="CHECK"
+    saved=path/"Reinforcement_Design.json"
+    saved.write_text("{}")
+    ref["source_design"]=c.q.sha256_file(saved)
+    (path/"Nonlinear_RC_Config.json").write_text(json.dumps(dict(reinforcement_design=str(saved),
+        expected_model_sha256="abc",expected_reinforcement_sha256=ref["source_design"])))
+    assert links()["alignment"]=="MATCH"
+    inp.write_text(json.dumps(dict(card,config_sha256="other")))
+    assert links()["alignment"]=="CHECK"
+    inp.write_text(json.dumps(card))
+    saved.write_text("changed")
+    assert links()["alignment"]=="CHECK"
