@@ -477,6 +477,26 @@ def shear_use(face, edge, shear, torque):
     return max(stress/rc.table_20(45), need/(4*leg), outer/(2*leg))
 
 
+def keep_columns_stronger(selected, peaks, beams, adjoining, studies):
+    """Drop the selection reserve of beams that would outgrow their column. Their strength still covers the demand.
+
+    The columns of a joint must carry more than 1.2 times the beams that meet there. No roof joint is checked.
+    [REF NBC105-2025 Annex A §4.4.4, Eq. 4.4.4, printed p. 74; docs/source/components/nbc105/size480_beams.py.md]
+    """
+    for study in studies:
+        above = {c["nodes"][0]: c["Mr"] for c in study["columns"].values()}
+        for c in study["columns"].values():
+            node = c["nodes"][1]
+            for axis in (0, 1) if node in above else ():
+                line = adjoining.get((node, axis), ())
+                if line and c["Mr"]+above[node] <= rc.COLUMN_BEAM_RATIO*sum(selected[k][1] for k in line):
+                    for k in line:
+                        plain = pick(peaks[k], 41+25*beams[k]["axis"])
+                        if plain[0].count < selected[k][0].count:
+                            selected[k] = plain
+    return selected
+
+
 def choose(studies, *, split=False, route=False):
     """Select once for each geometrically identical beam across all seven layouts.
 
@@ -492,6 +512,7 @@ def choose(studies, *, split=False, route=False):
         for node, kind in zip(b["nodes"], b["support"]):
             if kind == "column":
                 adjoining[node, b["axis"]].append(key)
+    selected = keep_columns_stronger(selected, peaks, beams, adjoining, studies)
     # Keep heavy mats continuous. Smaller single-row bars can terminate with 36db
     # inside the column, preserving the column-to-beam hierarchy in M0 and M2.
     pending = set(beams)

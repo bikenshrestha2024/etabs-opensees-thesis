@@ -63,3 +63,16 @@ def test_capacity_shear_is_sensitive_to_twist():
     face, _ = b.pick(1500, 41)
     assert b.shear_use(face, 41, 700, 100) > b.shear_use(face, 41, 700, 0)
     assert b.shear_use(face, 41, 2500, 0) > 1
+
+
+def test_the_selection_reserve_gives_way_to_a_stronger_column():
+    # 1,099.5 kNm needs 5 bars at a use of 0.98 and 6 bars with the reserve. The column carries only the 5 bars.
+    peaks, beams = {"1": 1099.5, "2": 1099.5}, {k: dict(axis=0) for k in "12"}
+    chosen = {k: b.pick(v/.98, 41) for k, v in peaks.items()}
+    assert [chosen[k][0].count for k in "12"] == [6, 6]
+    column = lambda mr: [dict(columns={"a": dict(nodes=(1, 2), Mr=mr), "b": dict(nodes=(2, 3), Mr=mr)})]
+    line = {(2, 0): ["1", "2"]}
+    assert b.keep_columns_stronger(dict(chosen), peaks, beams, line, column(1600.)) == chosen
+    eased = b.keep_columns_stronger(dict(chosen), peaks, beams, line, column(1400.))
+    assert [eased[k][0].count for k in "12"] == [5, 5]
+    assert all(eased[k][1] >= peaks[k] for k in "12")

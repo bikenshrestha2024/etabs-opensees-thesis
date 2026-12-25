@@ -3,6 +3,10 @@
 # Claude Code — ETABS–OpenSees Thesis
 Read `AGENTS.md` and `engineering/rules/CORE_RULES.md`. Use existing `.claude/skills/token-saving/SKILL.md` rather than creating redundant skills. Scan existing modules/tests before editing; do not rewrite existing research methods. Preserve scientific source and Windows/Spyder compatibility. One bounded task and minimal file slices per session. Do not modify source EDB or mislabel solver PASS as engineering acceptance. Save actual edit evidence to `engineering/agent_edits/` when a change is made; model label UNKNOWN if not available.
 
+## Current common sections
+
+Codex and Claude use the same sections. Read [the rule in AGENTS.md](AGENTS.md) and run `python -m components.model.common_sections "<folder with M0 to M6>"` before any run. Braces are SHS 350 × 350 × 20 mm.
+
 ## Agent skills
 
 ### Issue tracker

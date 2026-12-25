@@ -1,5 +1,7 @@
 # Size480 joint and shear review
 
+> Older braces: these results used SHS 400 × 400 × 16. The current common braces are SHS 350 × 350 × 20. [Same checks on the current sections](../../../docs/validation/20261225_SHS350x20_SIZES/README.md#same-sections-for-codex-and-claude).
+
 Open [Cages480.html](Cages480.html) locally for 14 rotatable views and [Summary.csv](Summary.csv) for layout totals. See [calculation method and limitations](../../../docs/source/components/nbc105/size480_cages.py.md). This separate research proposal leaves the previously analysed geometry, stiffness, load cases and original cages intact.
 
 | Layout | ULS ESM pier flags | ULS MRSM pier flags | Peak IS ratio | Separate coupling flags | Ends with <10 mm nominal vertical bar clearance |

@@ -1,0 +1,123 @@
+"""Everyone works with the same sections: the shared list, the check of a model and of a whole study."""
+import copy
+import json
+
+import pytest
+
+from components.model import common_sections as common, damper_hosts
+from components.model.outrigger_layout import CONFIG, LOADS, MODEL, PRESETS
+
+E45 = 5000 * 45 ** .5 * 1e3
+
+
+def _frame(tag, category, section, area, modulus=E45):
+    return dict(object=str(tag), category=category, properties=dict(section=section, A=area, E=modulus))
+
+
+def _model(tube=("350*350*20 SHS", .0264)):
+    wall = dict(property="Wall 600", thickness=.6, E=E45)
+    return dict(
+        frames=[_frame(1, "COLUMN", "Col 1100*1100", 1.21), _frame(2, "COLUMN", "Col 1250*1250", 1.5625),
+                _frame(3, "BEAM", "Beam 480*1000", .48), _frame(4, "BRACE", *tube, 2.1e8)],
+        shells=[dict(object="5", category="SHEAR WALL", properties=wall),
+                dict(object="6", category="FLOOR", properties=dict(wall, property="Slab 140", thickness=.14))])
+
+
+def _study(root, change=None):
+    for name in PRESETS:
+        (root / name).mkdir(parents=True)
+        model = _model()
+        if change:
+            change(name, model)
+        (root / name / MODEL).write_text(json.dumps(model))
+        (root / name / LOADS).write_text("{}")
+        (root / name / CONFIG).write_text(json.dumps(dict(outrigger_layout=dict(
+            variant=name, source_sha256={CONFIG: "a", LOADS: "b"}))))
+    return root
+
+
+def test_the_current_sections_have_no_difference():
+    assert common.differences(_model()) == []
+
+
+def test_an_older_brace_tube_is_named_with_the_current_one():
+    found = common.differences(_model(("400*400*16 SHS", .024576)))
+    assert found == ["Steel braces: 400*400*16 SHS instead of 350*350*20 SHS"]
+
+
+def test_a_right_name_with_another_area_is_found():
+    assert "0.02458" in common.differences(_model(("350*350*20 SHS", .024576)))[0]
+
+
+def test_braces_replaced_by_dampers_do_not_count():
+    old = _model(("400*400*20 SHS", .0304))
+    assert common.differences(old, replaced=["4"]) == []
+    assert common.differences(old)
+
+
+@pytest.mark.parametrize("part, key, value, word", [
+    (0, "thickness", .5, "Walls and coupling beams: 500 mm instead of 600 mm"),
+    (1, "thickness", .15, "Floor slab: 150 mm instead of 140 mm"),
+    (0, "E", 5000 * 60 ** .5 * 1e3, "Concrete: M60 instead of M45")])
+def test_shell_thickness_and_concrete_are_compared(part, key, value, word):
+    model = copy.deepcopy(_model())
+    model["shells"][part]["properties"][key] = value
+    assert common.differences(model) == [word]
+
+
+def test_damper_values_are_compared():
+    card = dict(common.DAMPER)
+    assert common.differences(_model(), dampers=[card]) == []
+    assert common.differences(_model(), dampers=[dict(card, Cd=5471)]) == ["Dampers: Cd 5471 instead of 5200"]
+
+
+def test_a_study_reports_every_layout_and_columns_that_change_place(tmp_path):
+    assert {r["status"] for r in common.study(_study(tmp_path / "same"))} == {common.SAME}
+
+    def swap(name, model):
+        if name == "M3":
+            model["frames"][0]["properties"], model["frames"][1]["properties"] = (
+                model["frames"][1]["properties"], model["frames"][0]["properties"])
+    rows = {r["layout"]: r for r in common.study(_study(tmp_path / "moved", swap))}
+    assert rows["M0"]["status"] == common.SAME and rows["M3"]["status"] == common.DIFFERENT
+    assert "2 beams or columns" in rows["M3"]["differences"]
+
+
+def test_replaced_braces_come_from_the_saved_damper_review(tmp_path):
+    root = _study(tmp_path, lambda name, model: name == "M2" and model.update(_model(("400*400*20 SHS", .0304))))
+    assert {r["layout"] for r in common.study(root) if r["status"] == common.DIFFERENT} == {"M2"}
+    from components.shared.file_hashing import sha256_file
+    path = damper_hosts.review_path(root / "M2", sha256_file(root / "M2" / MODEL))
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps(dict(proposed=[dict(source_frame="4", parameters=common.DAMPER)])))
+    assert {r["status"] for r in common.study(root)} == {common.SAME}
+
+
+def test_the_shared_study_warns_about_old_sections_and_keeps_working(tmp_path, capsys):
+    from components.ui import opensees_studio_run_all as ui
+    ui.linear_study(_study(tmp_path / "new"))
+    assert "[SECTIONS]" not in capsys.readouterr().out
+    old = _study(tmp_path / "old", lambda name, model: model.update(_model(("400*400*16 SHS", .024576))))
+    assert ui.linear_study(old)[0] == old.resolve()
+    assert "400*400*16 SHS instead of 350*350*20 SHS" in capsys.readouterr().out
+
+
+def test_the_pinned_study_keeps_its_section_note(tmp_path, monkeypatch):
+    from components.ui import opensees_studio_run_all as ui
+    pin = tmp_path / "profile" / "linear-layouts.json"
+    monkeypatch.setattr(ui, "_study_preference", lambda: pin)
+    ui.remember_study(_study(tmp_path / "new"))
+    assert json.loads(pin.read_bytes())["sections"] == common.SAME
+    ui.remember_study(_study(tmp_path / "old", lambda n, m: m.update(_model(("400*400*16 SHS", .024576)))))
+    assert json.loads(pin.read_bytes())["sections"].startswith("OLD SECTIONS")
+    assert ui.linear_study()[0] == (tmp_path / "old").resolve()
+
+
+def test_command_line_exit_code(tmp_path, capsys):
+    assert common.main([str(_study(tmp_path / "new"))]) == 0
+    assert common.main([str(_study(tmp_path / "old", lambda n, m: m["shells"][1]["properties"].update(thickness=.2)))]) == 1
+    assert "200 mm" in capsys.readouterr().out
+
+
+def test_a_model_that_cannot_be_compared_is_named_and_stops_nothing(tmp_path):
+    assert "could not be compared" in common.case_differences(tmp_path)[0]

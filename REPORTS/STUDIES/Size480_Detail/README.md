@@ -1,5 +1,7 @@
 # Size480 reinforcement and elastic stability review
 
+> Older braces: these results used SHS 400 × 400 × 16. The current common braces are SHS 350 × 350 × 20. [Same checks on the current sections](../../../docs/validation/20261225_SHS350x20_SIZES/README.md#same-sections-for-codex-and-claude).
+
 Open [Detail480.html](Detail480.html) locally or read [Summary.csv](Summary.csv) on GitHub. The [method, references, assumptions and rerun instructions](../../../docs/source/components/nbc105/size480_detail.py.md) describe what is covered.
 
 The study retains Size480 and the previously analysed mesh. It uses the saved gravity, ESM and MRSM actions with fresh direct OpenSeesPy independent frame solves. The model is unchanged. Use the proposal separately from the source schedules.

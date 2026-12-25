@@ -14,6 +14,7 @@ The canonical `REVIEW_MAIN/00_MODEL`, `01_GRAVITY`, `05_LINEAR_TH`, `06_NONLINEA
 | [04_ETABS_OPENSEES](04_ETABS_OPENSEES/README.md) | Can ETABS's initial-case tangent stiffness be directly copied into OpenSees NLTHA? | Static linearization and full nonlinear constitutive-history continuation are different; see source/test crosswalk | **Not certified** |
 | [05_TIME_HISTORY](05_TIME_HISTORY/README.md) | What must be preserved when switching from gravity to ground motion? | Converged gravity, `loadConst`, `wipeAnalysis`, new excitation patterns, baseline reference, paired XY/YX | **Requires native end-to-end checks** |
 | [06_STIFFNESS](06_STIFFNESS/README.md) | How is the stiffness of members and storeys calculated? Is any storey soft? | NBC Table 3-1 factors, storey stiffness K = V/δ, Excel and Word files with formulas, clauses, sources and comments | **No soft storey in M0 to M6. Weak storey strength check still open** |
+| [07_DAMPER_SIZING](07_DAMPER_SIZING/README.md) | Is the damper size right for the present buildings M2, M4 and M6? | Eight full earthquake pairs, both orientations, six sizes, Excel and Word files with sources and comments | **Cd 5,200 passes with elastic members. Nonlinear trials still running** |
 
 ## Native EQX/EQY evidence ZIP · 2026-12-07
 

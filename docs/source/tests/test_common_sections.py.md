@@ -1,0 +1,14 @@
+# Tests of the current common sections
+
+[Test](../../../tests/test_common_sections.py) · [Module](../components/model/common_sections.py.md)
+
+- A model with the current sections has no difference.
+- An older brace, a different wall or slab, another concrete or another damper is named.
+- The brace places that dampers replace are not counted.
+- The study check names every layout that differs and the command ends with exit code 1.
+- A model that cannot be read is named and stops no run.
+- The layout list of the GUI and Studio shows the result.
+
+```powershell
+python -m pytest -q tests/test_common_sections.py
+```

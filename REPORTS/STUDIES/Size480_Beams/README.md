@@ -1,5 +1,7 @@
 # Size480 · common beam redesign
 
+> Older braces: these results used SHS 400 × 400 × 16. The current common braces are SHS 350 × 350 × 20. [Same checks on the current sections](../../../docs/validation/20261225_SHS350x20_SIZES/README.md#same-sections-for-codex-and-claude).
+
 **The proposed reinforcement clears the calculated strength checks for all seven layouts.** Physical hook placement, confinement continuity, couplers, cover and clearances need a drawing review. The proposal is separate from the [original frame result](../Size480_Frame25/README.md). It does not authorise construction or nonlinear analysis.
 
 | Layout | ESM ULS | MRSM ULS | ESM SLS | MRSM SLS | Independent 25% | 25% with P–Δ | Min ΣMc/ΣMb | Wall ends needing local hoops* |

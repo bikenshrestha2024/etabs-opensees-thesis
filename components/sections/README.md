@@ -26,6 +26,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [concrete_grade.py](concrete_grade.py)
 - [steel_brace_models.py](steel_brace_models.py)
 - [damper_sizing.py](damper_sizing.py)
+- [fvd_building_sizing.py](fvd_building_sizing.py) — Size of the dampers on the present buildings, with Excel and Word.
 - [damped_outrigger_analysis.py](damped_outrigger_analysis.py)
 - [brace_lot_plan.py](brace_lot_plan.py)
 - [fvd_outrigger_integration.py](fvd_outrigger_integration.py)

@@ -15,3 +15,5 @@
 ```powershell
 python -m pytest -q tests/test_report_folder.py
 ```
+
+- The damper sizing has its own place in the folder and is listed in the index.

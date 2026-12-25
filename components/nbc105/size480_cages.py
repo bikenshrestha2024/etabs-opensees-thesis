@@ -110,7 +110,7 @@ def capture(name, case, design, a):
             straight_reserve_mm=avail-ld(db, True), hoop_max_mm=100,
             all_state_lower_bound=v["is_shear_use"], separate_flag=bool(v["reference_flags"]),
             scope="Check inclination, opening trim, confinement and crossing groups"))
-    cols = {c["column"]:(c["bars_per_side"], c["bundle"]) for c in design["columns"]}
+    cols = {c["column"]:rc.saved_cage(c) for c in design["columns"]}
     require(len(cols) == 450 and len(diag) == 100, "Incomplete schedule")
     return dict(updates=adjust(case.payload,design,a),iso=shear(name, design, a), diagonal=diag, edges=cols)
 
@@ -160,13 +160,42 @@ def centres(size, db, n, bundle):
     lanes = windows(6,tuple((x-r,x+r) for x in default))
     if min(abs(x-y)-r for x in default for y in lanes) >= 0:
         return default
-    if bundle == 2:
+    if bundle == 2 and n == 8:
         positive = [90.,250.,364.,a]
+    elif bundle == 2 and n % 2 == 0:    # two beam-bar lanes at the axis, two on each side, the other pairs spread evenly
+        positive = [80.,*np.linspace(230.,a,n//2-1)]
     else:
         positive = np.linspace(170. if n%2 else 110., a, n//2)
     out = tuple(sorted(list(positive)+[-x for x in positive]+[0.]*(n%2)))
     require(len(out)==n and min(np.diff(out)) >= db*bundle+40, "Check transverse lanes")
     return out
+
+
+def cage_layers(size, cage):
+    """Depth in mm and steel area of every bar row. Third corner bars count with the outer rows, as in the column design.
+
+    [REF docs/source/components/nbc105/size480_cages.py.md]
+    """
+    area = rc.bar_area(cage.diameter)
+    return [(size/2+y, area*(cage.bundle*cage.per_side+2*cage.corner if j in (0,cage.per_side-1) else 2*cage.bundle))
+            for j,y in enumerate(centres(size,cage.diameter,cage.per_side,cage.bundle))]
+
+
+def cage_points(size, cage):
+    """Plan position and envelope radius in mm of every bar or pair, with the third bar inside each corner.
+
+    A pair in contact has the envelope radius of one bar diameter. Its third bar touches both bars on the inner side of the corner.
+    [REF docs/source/components/nbc105/size480_cages.py.md]
+    """
+    db, a = cage.diameter, size/2-56-cage.diameter/2
+    pos = centres(size,db,cage.per_side,cage.bundle)
+    radius = db/2 if cage.bundle == 1 else db
+    points = [(x,y,radius) for x in pos for y in (-a,a)]
+    points += [(x,y,radius) for x in (-a,a) for y in pos[1:-1]]
+    if cage.corner:
+        inner = a-db*math.sqrt(3/8)
+        points += [(x,y,db/2) for x in (-inner,inner) for y in (-inner,inner)]
+    return points
 
 
 def adjust(data, design, actions):
@@ -181,9 +210,8 @@ def adjust(data, design, actions):
         pos = centres(size, db, n, bundle)
         if np.allclose(np.diff(pos),pos[1]-pos[0]):
             continue
-        cage = rc.Cage(n,db,bundle)
-        layers = [(size/2+y,bundle*rc.bar_area(db)*(n if j in (0,n-1) else 2)) for j,y in enumerate(pos)]
-        curve = rc.interaction(size,size,layers,45,500)
+        cage = rc.saved_cage(c)
+        curve = rc.interaction(size,size,cage_layers(size,cage),45,500)
         v, cases = actions.sets("frame",place[c["segment"]],[0,4,5])
         height = data["frames"][c["segment"]]["length"]
         require(c["fck_MPa"]==45 and math.isclose(height,3.8), "Check column basis")
@@ -232,16 +260,13 @@ def verticals(d, checks):
     col = {}
     base, splices = [], []
     for key, c in d["columns"].items():
-        n, bundle = d["edges"][key]
+        cage = d["edges"][key]
+        n, bundle = cage.per_side, cage.bundle
         size, db, h = c["size"], c["diameter"], c["hoops"]
-        require((4*n-4)*bundle*rc.bar_area(db) == c["area"] or
-                math.isclose((4*n-4)*bundle*rc.bar_area(db), c["area"]), "Cage count mismatch")
-        a = size/2-56-db/2
+        require(math.isclose(cage.area, c["area"]), "Cage count mismatch")
         # A bundled pair occupies an envelope. Exact orientation requires its fabrication section.
-        radius = db/2 if bundle == 1 else db
         pos = centres(size,db,n,bundle)
-        points = [(x,y,radius) for x in pos for y in (-a,a)]
-        points += [(x,y,radius) for x in (-a,a) for y in pos[1:-1]]
+        points = cage_points(size,cage)
         col[c["nodes"][1]] = (points, bundle)
         if c["storey"] == 1:
             base.append(foundation(name,"Column",key,db,c["nodes"][0]))

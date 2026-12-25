@@ -30,6 +30,7 @@ RUNS, ELASTIC, TRIALS, TOGETHER = "6_NONLINEAR", "6_ELASTIC_BUILDING", "6_NONLIN
 RUN_FOLDERS = (RUNS, ELASTIC, TRIALS)
 COMPARISONS = f"{TOGETHER}/LAYOUT_COMPARISON"
 RECORDS = f"{TOGETHER}/EARTHQUAKE_RECORDS"
+DAMPERS = f"{TOGETHER}/FVD_SIZING"
 STUDIES = "STUDIES"     # public copies of further studies, each with the same folders as above
 KINDS = {".xlsx": "Excel report", ".docx": "Word report", ".pdf": "PDF report", ".html": "Web page", ".csv": "Table", ".png": "Figure", ".md": "Note"}
 SCOPE = "Research output, not a design approval."
@@ -251,6 +252,8 @@ def _guess(path, root):
         return "M0–M6", "Layout comparison", f"{title} · {parts[2]}", "Layouts side by side"
     if path.relative_to(root).as_posix().startswith(RECORDS):
         return "M0–M6", "Earthquake records", f"{title} · {parts[2]}", "Largest use of the members over all records"
+    if path.relative_to(root).as_posix().startswith(DAMPERS):
+        return "M0–M6", "Damper sizing", f"{title} · {parts[2]}", "Damper size of M2, M4 and M6 with the response of all layouts"
     return parts[0] if len(parts) > 1 else "", "", title, ""
 
 
@@ -308,7 +311,8 @@ def guide(rows, note=""):
                (f"<layout>/{TRIALS}", "Short trials and records that were stopped. Do not use them as results"),
                *((f"<layout>/{s.folder}", s.title) for s in STAGES[5:]),
                (COMPARISONS, "Finished runs of several layouts side by side"),
-               (RECORDS, "Largest use of every kind of member over the earthquake records, beside its size"), *((f"{TOGETHER}/{s.folder}", s.title) for s in BESIDE)]
+               (RECORDS, "Largest use of every kind of member over the earthquake records, beside its size"),
+               (DAMPERS, "Size of the dampers in M2, M4 and M6, the response of all layouts and the state of the nonlinear runs"), *((f"{TOGETHER}/{s.folder}", s.title) for s in BESIDE)]
     held = {part for r in rows for part in Path(r["file"]).parts[1:2]}
     content += [(f"{STUDIES}/{name}", "The same folders for another set of member sizes") for name in sorted(
         {Path(r["file"]).parts[1] for r in rows if r["file"].startswith(f"{STUDIES}/")})]

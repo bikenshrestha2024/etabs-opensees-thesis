@@ -36,7 +36,7 @@ def test_staggered_paths_include_straight_and_curved_interference():
 
 
 def test_column_positions_preserve_count_symmetry_and_routes():
-    for size,dia,n,bundle in [(1100,32,8,2),(1250,36,12,1),(1100,36,11,1)]:
+    for size,dia,n,bundle in [(1100,32,8,2),(1250,36,12,1),(1100,36,11,1),(1250,32,10,2)]:
         x = c.centres(size,dia,n,bundle)
         assert len(x)==n and np.allclose(x,-np.array(x)[::-1])
         radius = dia*bundle/2+12.5
@@ -69,3 +69,18 @@ def test_command_and_starter(tmp_path):
     f = c.foundation("M3","Column","985",36,1)
     assert f["minimum_depth_mm"] == 1475
     assert f["yielding_sensitivity_mm"] == 1799
+
+
+def test_a_third_bar_in_each_corner_is_drawn_and_counted():
+    from components.nbc105 import rc_section_design as rc
+    pairs, triple = rc.Cage(8, 36., 2), rc.Cage(8, 36., 2, 1)
+    assert (triple.count, len(c.cage_points(1250., triple))) == (60, len(c.cage_points(1250., pairs)) + 4)
+    extra = [q for q in c.cage_points(1250., triple) if q not in c.cage_points(1250., pairs)]
+    a = 625 - 56 - 18
+    for x, y, radius in extra:
+        assert abs(x) == abs(y) < a and radius == 18
+        # The third bar touches both bars of the pair, whose centres lie 18 mm on either side of (a, a) across the diagonal.
+        assert np.hypot(np.hypot(a - abs(x), a - abs(y)), 18) == pytest.approx(36)
+    # Each face row gains two bars, near the outer row.
+    extra_area = sum(v for _, v in c.cage_layers(1250., triple)) - sum(v for _, v in c.cage_layers(1250., pairs))
+    assert extra_area == pytest.approx(4 * rc.bar_area(36))

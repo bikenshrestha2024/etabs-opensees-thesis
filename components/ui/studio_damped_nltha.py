@@ -112,6 +112,14 @@ def windows_command(case):
     return [*records_command(case)[:3], "components.nonlinear_time_history.window_study", str(report_folder.study(case))]
 
 
+def dampers_command(case):
+    """Command that sizes the dampers of M2, M4 and M6 over the full linked earthquakes and writes Excel and Word.
+
+    [REF docs/source/components/sections/fvd_building_sizing.py.md]
+    """
+    return [*records_command(case)[:3], "components.sections.fvd_building_sizing", str(report_folder.study(case))]
+
+
 def _current_inputs(model, plan, cache):
     """Read each model, registered pair catalog and sizing receipt once per queue scan."""
     from components.nbc105.reinforcement_design import latest_design
@@ -759,6 +767,9 @@ def build_tab(tab, case, linked_cases, guarded):
     def windows():
         in_background(windows_command(case.root), "Trying every start and end of the linked pairs on the building's modes. This takes about a minute.")
 
+    def dampers():
+        in_background(dampers_command(case.root), "Sizing the dampers of M2, M4 and M6 over the full earthquakes. This takes about ten minutes.")
+
     def steel():
         from components.nbc105.reinforcement_design import latest_design
 
@@ -771,7 +782,7 @@ def build_tab(tab, case, linked_cases, guarded):
     row.pack(fill="x")
     for text, fn in (("Set all M0–M6 nonlinear", all_nonlinear), ("Start", start), ("Stop", stop), ("Open run folder", show_folder), ("Result figures", figures),
                      ("Excel and Word report", write_report), ("Member history", member_history),
-                     ("Compare layouts", compare), ("Check all records", records), ("Study windows", windows), ("Steel design", steel), ("Reload pairs", reload_pairs)):
+                     ("Compare layouts", compare), ("Check all records", records), ("Study windows", windows), ("Size dampers", dampers), ("Steel design", steel), ("Reload pairs", reload_pairs)):
         ttk.Button(row, text=text, command=guarded(fn)).pack(side="left", padx=3)
     try:
         reload_pairs()

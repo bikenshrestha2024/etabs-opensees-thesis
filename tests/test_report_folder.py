@@ -230,6 +230,15 @@ def test_the_place_for_a_new_comparison(cases):
     assert folder.comparison(cases / "M2") != place
 
 
+def test_the_damper_sizing_has_its_own_place_and_is_listed(cases):
+    place = folder.comparison(cases / "M1", folder.DAMPERS, "Dampers")
+    assert place.parent == cases / "REPORTS/ALL_LAYOUTS/FVD_SIZING" and place.name.startswith("Dampers_")
+    _write(place / "FVD_Sizing.docx")
+    row, = [r for r in folder.write_index(cases / "REPORTS") if "FVD_SIZING" in r["file"]]
+    assert (row["layout"], row["stage"]) == ("M0–M6", "Damper sizing")
+    assert "FVD_SIZING" in (cases / "REPORTS/README.md").read_text(encoding="utf-8")
+
+
 def test_the_check_of_all_records_has_its_own_place_and_is_listed(cases):
     place = folder.comparison(cases / "M1", folder.RECORDS, "Records")
     assert place.parent == cases / "REPORTS/ALL_LAYOUTS/EARTHQUAKE_RECORDS" and place.name.startswith("Records_")

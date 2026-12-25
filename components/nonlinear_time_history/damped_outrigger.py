@@ -657,6 +657,8 @@ def run(export, plan, *, expected_model_sha256=None):
     from components.ui.opensees_studio_inputs import _linked_motions
     from components.ui.studio_device_workflow import _receipt
 
+    from components.model import common_sections
+
     case = load_case(Path(export))
     if not case.can_launch_analyses:
         raise ValueError("Select a complete, runnable export.")
@@ -685,7 +687,11 @@ def run(export, plan, *, expected_model_sha256=None):
     out = runs_folder(case.root) / name
     out.mkdir(parents=True)
     print("[OUTPUT]", out, flush=True)
+    sections = common_sections.case_differences(case.root)
+    if sections:
+        print("[SECTIONS] Not the current common sections. " + "; ".join(sections), flush=True)
     atomic_json(out / "Inputs.json", dict(
+        other_sections=sections,
         plan=plan, scope=SCOPE, layout=layout.get("variant"), storeys=layout.get("storeys"), devices=devices,
         model_sha256=case.model_sha256, config_sha256=case.config_sha256, source_edb_sha256=case.source_edb_sha256,
         sizing_sha256=sha256_file(receipt) if devices else None,

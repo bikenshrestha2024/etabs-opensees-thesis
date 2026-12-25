@@ -1080,7 +1080,7 @@
    "Access_note": "Consult the publisher for access and redistribution terms.",
    "Action": "ALREADY READ - cite from repo notes",
    "Authors": "Akcelyan S., Lignos D.G., Hikino T.",
-   "Code_files": "components/nonlinear_time_history/reduced_fvd_reference.py;components/sections/devices.py;components/sections/verified_source_values.py;components/validation/report_sources.py;components/validation/stiffness_basis_report.py;components/validation/visual_materials.py",
+   "Code_files": "components/nonlinear_time_history/reduced_fvd_reference.py;components/sections/devices.py;components/sections/fvd_building_sizing.py;components/sections/verified_source_values.py;components/validation/report_sources.py;components/validation/stiffness_basis_report.py;…",
    "Code_status": "CITED_IN_CODE",
    "DOI": "10.1016/j.soildyn.2018.06.021",
    "Date": "2018-10",

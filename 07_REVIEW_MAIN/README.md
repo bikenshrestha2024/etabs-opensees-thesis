@@ -1,4 +1,6 @@
 > **How the stiffness is calculated** [Review note of 25 December 2026](../REVIEW_MAIN/09_ENGINEERING_QA/06_STIFFNESS/README.md) with [Excel](../REPORTS/ALL_LAYOUTS/STIFFNESS/Stiffness_Basis.xlsx) and [Word](../REPORTS/ALL_LAYOUTS/STIFFNESS/Stiffness_Basis.docx). No soft storey in M0 to M6. The lowest ratio is 0.714 and the limit is 0.70.
+>
+> **How the dampers are sized** [Review note of 25 December 2026](../REVIEW_MAIN/09_ENGINEERING_QA/07_DAMPER_SIZING/README.md) with [Excel](../REPORTS/ALL_LAYOUTS/FVD_SIZING/20261225_SHS350x20/FVD_Sizing.xlsx) and [Word](../REPORTS/ALL_LAYOUTS/FVD_SIZING/20261225_SHS350x20/FVD_Sizing.docx).
 
 > **X wall length 12 m** [Completed geometry review](../REVIEW_MAIN/02_ESM/Aw_Validation/20261112_EXPORT_NODE_GEOMETRY_REVIEW_COMPLETED.md) and [correction of 24 December 2026](../docs/nbc105/WALL_GROUPING_AW_METHOD.md). Each X wall is one connected 12 m wall with two doors. Do not return to four 6 m walls.
 

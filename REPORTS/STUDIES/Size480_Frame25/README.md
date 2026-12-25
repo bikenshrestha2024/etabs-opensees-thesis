@@ -1,5 +1,7 @@
 # Size480 independent moment frames
 
+> Older braces: these results used SHS 400 × 400 × 16. The current common braces are SHS 350 × 350 × 20. [Same checks on the current sections](../../../docs/validation/20261225_SHS350x20_SIZES/README.md#same-sections-for-codex-and-claude).
+
 **None of the seven saved reinforcement schedules clears the 25% strength screen.** Beam axial force, flexure and torsion interaction governs in both directions. The full-building checks and the Annex B sensitivity answer different questions.
 
 | Layout | 25% X (kN) | 25% Y (kN) | X peak | Y peak | Beams over 1 of 500 | Columns over 1 of 450 | Governing beam |

@@ -104,18 +104,23 @@ def linear_study(parent=None):
     source = study_source(root)
     if saved is not None and source != saved["source"]:
         raise ValueError("The study or loads changed. Review and reselect the study in Saved layouts.")
+    from components.model import common_sections
+    note = common_sections.note(root)
+    if note != common_sections.SAME:
+        print("[SECTIONS]", note, flush=True)
     return root, source
 
 
 def remember_study(root):
     """Only the local profile holds the private path. [REF docs/source/components/ui/opensees_studio_run_all.py.md]"""
     from components.inputs.output_contract import atomic_json
+    from components.model import common_sections
     root = Path(root).resolve(strict=True)
     source = study_source(root)
     path = _study_preference()
     if path:
         path.parent.mkdir(parents=True, exist_ok=True)
-        atomic_json(path, dict(root=str(root), source=source))
+        atomic_json(path, dict(root=str(root), source=source, sections=common_sections.note(root)))
     return root, source
 
 
@@ -159,10 +164,12 @@ def layout_bar(parent, select, *, checks=None):
     """
     import tkinter as tk
     from tkinter import ttk, filedialog, messagebox
+    from components.model import common_sections
     from components.model.outrigger_layout import PRESETS
 
     bar = ttk.Frame(parent)
     label = tk.StringVar(bar, value="Choose study…")
+    sections = tk.StringVar(bar)
     path = _study_preference()
     current = {}
     if path and path.is_file():
@@ -170,6 +177,7 @@ def layout_bar(parent, select, *, checks=None):
             saved = json.loads(path.read_bytes())
             current.update(root=Path(saved["root"]), source=saved["source"])
             label.set(current["root"].name + "…")
+            sections.set(_section_label(saved.get("sections")))
         except (OSError, ValueError, KeyError, TypeError):
             current.clear()
 
@@ -196,7 +204,7 @@ def layout_bar(parent, select, *, checks=None):
             try:
                 expected = source or study_source(root)
                 case = saved_layout(root, name, expected)
-                result_case.set_result((case, expected))
+                result_case.set_result((case, expected, _section_label(common_sections.note(root))))
             except Exception as exc:
                 result_case.set_exception(exc)
 
@@ -208,7 +216,8 @@ def layout_bar(parent, select, *, checks=None):
             for button in buttons:
                 button.state(["!disabled"])
             try:
-                case, expected = result_case.result()
+                case, expected, note = result_case.result()
+                sections.set(note)
                 if source is None:
                     if remember_study(root)[1] != expected:
                         raise ValueError("Study changed while opening. Select the study again.")
@@ -232,7 +241,16 @@ def layout_bar(parent, select, *, checks=None):
     if checks:
         ttk.Button(bar, text="M0–M6 ESM / MRSM",
                    command=lambda: activate(current.get("active", "M0"), batch=True)).pack(side="left", padx=5)
+    ttk.Label(bar, textvariable=sections).pack(side="left", padx=5)
     return bar
+
+
+def _section_label(note):
+    """Short words beside the study name: the common sections, or the first thing that differs."""
+    from components.model.common_sections import SAME
+    if not note:
+        return ""
+    return "Current sections" if note == SAME else note if len(note) < 90 else note[:87] + "…"
 
 def frame_quarter_command(folder):
     """Isolated solver for the linked study. [REF docs/source/components/ui/opensees_studio_run_all.py.md]"""

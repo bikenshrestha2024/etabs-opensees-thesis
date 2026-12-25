@@ -28,6 +28,18 @@ Always use the selected ETABS export case as the owning root; preserve `01_ETABS
 
 Every Excel, Word, PDF and other report belongs in `REPORTS`: beside the cases M0 to M6 on the computer, and in [REPORTS](REPORTS/README.md) of this repository. Use `components/validation/report_folder.py` for the place of a new report and `tools/publish_reports.py` for the public copy. Do not leave reports only inside a run folder. See the [guide](docs/source/components/validation/report_folder.py.md).
 
+## Current common sections — the same for Codex and Claude (user decision, 2026-12-25)
+
+All work uses one set of sections: columns 1100 and 1250 mm square, beams 480 × 1000 mm, walls and coupling beams 600 mm, slab 140 mm, concrete M45, braces SHS 350 × 350 × 20 mm in inverted V, dampers Cd 5,200 kN(s/m)^0.4 with α 0.4. The study folder is `Common480_SHS350x20`. The older `Size480` set with SHS 400 × 400 × 16 mm was over the buckling strength in M3, M4 and M5. Do not base new results on it.
+
+Before a gravity, ESM, MRSM or NLTHA run, check the study:
+
+```powershell
+python -m components.model.common_sections "<folder with M0 to M6>"
+```
+
+Exit code 0 means the same sections. The list is in [common_sections.py](components/model/common_sections.py), with a [guide](docs/source/components/model/common_sections.py.md). Change a section only there, together with new checks of all seven layouts.
+
 ## Environment
 Windows; Spyder IDE; Python 3.12; conda-forge only. Keep source modules import-compatible and canonical numbered launchers usable. Resolve current filenames and historical aliases through `components/shared/workflow_registry.py`; use `tools/run_workflow.py` for retired external command names. Preserve engineering evidence-stage identifiers independently of launcher display numbers. No external upload of sensitive ETABS exports or internal model datasets without permission.
 

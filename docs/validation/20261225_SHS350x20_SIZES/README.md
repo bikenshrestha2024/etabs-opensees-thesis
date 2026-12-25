@@ -78,9 +78,52 @@ What this means:
 | M6 | X | 0.809, storey 12 | 0.906, storey 11 |
 | M6 | Y | 0.940, storey 12 | 1.004, storey 11 |
 
+## Same sections for Codex and Claude
+
+Codex worked on the older set with SHS 400 × 400 × 16 braces until 25 December. The older braces were 3 to 5% over their buckling strength in M3, M4 and M5. Columns, beams, walls, slab and concrete were already equal. Everyone now uses the set of this page. The [list of common sections](../../source/components/model/common_sections.py.md) is checked by the GUI, both Studios, the headless tools and every nonlinear run.
+
+The separate frame, beam and bar cage checks were repeated on this set. The first three columns show demand over strength: with the bars saved in the models, with one common beam schedule for all seven layouts, and with that schedule when the frames stand alone. Their limit is 1.00.
+
+| Layout | Saved bars, frames alone with 25% | Common beam bars, all cases | Common beam bars, frames alone with P-Delta | Columns over beams, more than 1.2 | Beams, columns, joints, walls over | Bars that clash |
+|---|---:|---:|---:|---:|---:|---:|
+| M0 | 0.95 | 0.98 | 0.97 | 1.22 | 0 | 0 |
+| M1 | 0.95 | 0.93 | 0.97 | 1.65 | 0 | 0 |
+| M2 | 0.95 | 0.98 | 0.97 | 1.22 | 0 | 0 |
+| M3 | 0.95 | 0.94 | 0.97 | 1.73 | 0 | 0 |
+| M4 | 0.95 | 0.97 | 0.97 | 1.58 | 0 | 0 |
+| M5 | 0.95 | 0.94 | 0.98 | 1.89 | 0 | 0 |
+| M6 | 0.96 | 0.97 | 0.97 | 1.65 | 0 | 0 |
+
+Three points of the checks were corrected for this set. The common beam schedule adds a 2% reserve. At four joints of M0 and M2 the extra bar made the beams too strong for the column rule of NBC 105:2025 Annex A §4.4.4, p. 74, so these beams now take the bars that the force needs. The cage check now also knows ten pairs on a side and the third bar in the corners of some columns of M5 and M6.
+
+[Table with all values](Frame_and_Cage_Checks.csv)
+
+## Dampers
+
+One damper size passes in M2, M4 and M6 under the eight full earthquakes with elastic members: Cd 5,200 kN(s/m)^0.4. It uses 0.94, 0.91 and 0.90 of the assumed 3,000 kN and at most 0.39 of the assumed 125 mm. M0, M1, M3 and M5 have no dampers. [Review note with steps, sources and comments](../../../REVIEW_MAIN/09_ENGINEERING_QA/07_DAMPER_SIZING/README.md).
+
 ## Nonlinear trials
 
 The short trials of all eight earthquake pairs on all seven layouts run with these sizes and bars since 25 December. The mean of the eight pairs decides (§9.3.3, printed p. 47). Their results come here when all 56 are finished. Until then these sizes are final for the static and the spectrum design only.
+
+**First three finished trials, 25 December 2026, 12:23.** One or two records cannot decide a size. Use is demand over limit.
+
+| Check | M3, Loma Prieta and Northridge, largest | M4, Loma Prieta |
+|---|---:|---:|
+| Storey drift, §5.5.3, p. 37 | 0.43 | 0.31 |
+| Shear in columns | 0.89 | 0.80 |
+| Shear in beams | 0.93 | 0.69 |
+| Hinges of the coupling beams | 0.13 | 0.12 |
+| Horizontal steel of the piers | 0.98 | 0.98 |
+| Shortening of the braces after buckling | 0.91 | 0.24 |
+| Dampers, force and stroke | – | 0.79 and 0.32 |
+| Strain of the horizontal wall bars | **1.02** | 0.85 |
+| Strain of the diagonal wall concrete | **1.02** | **1.09** |
+| Shear stress of the whole wall, extra screen | **1.97** | **2.03** |
+
+The new wall bars and the new tube work: before, the pier steel reached 1.26 and the braces of M3 reached 1.83. The two wall strains are above their limit in single records. The mean of the eight decides (§9.3.3, printed p. 47).
+
+**Open point.** In these trials the shear stress of whole walls is about twice the largest stress of the linear design, 0.62√fck (Annex A §5.2, printed p. 77). The static and the spectrum design meet that limit. NBC 105:2025 §9.3.3.2, printed p. 48, judges a nonlinear run by the deformation of the members, so this check is an extra screen here. The supervisor has to confirm this reading, because more bars cannot lower this stress.
 
 ## Files
 
@@ -89,6 +132,7 @@ The short trials of all eight earthquake pairs on all seven layouts run with the
 | [Linear_Results_M0-M6.csv](Linear_Results_M0-M6.csv) | Use, drift, base shear and beam steel |
 | [Storey_Stiffness.csv](Storey_Stiffness.csv) | Lowest stiffness ratios with the design loads and with a straight-line load |
 | [Sizing_Schedule.xlsx](../../../REPORTS/ALL_LAYOUTS/LINEAR_REVIEW/20261225_SHS350x20/Sizing_Schedule.xlsx) and [Word report](../../../REPORTS/ALL_LAYOUTS/LINEAR_REVIEW/20261225_SHS350x20/Sizing_Schedule.docx) | Sizes, bars, forces, combinations, drift and dampers of every layout |
+| [FVD_Sizing.xlsx](../../../REPORTS/ALL_LAYOUTS/FVD_SIZING/20261225_SHS350x20/FVD_Sizing.xlsx) and [Word report](../../../REPORTS/ALL_LAYOUTS/FVD_SIZING/20261225_SHS350x20/FVD_Sizing.docx) | Damper size, every tested size and earthquake, all seven layouts and the state of the 56 trials |
 
 Reference: Federal Emergency Management Agency (2000), *Prestandard and Commentary for the Seismic Rehabilitation of Buildings*, FEMA 356, Table 5-7, p. 5-44, <https://www.nehrp.gov/pdf/fema356.pdf>.
 

@@ -593,7 +593,8 @@ def test_the_form_checks_all_records_of_the_folder_that_holds_the_layouts(tmp_pa
     (tmp_path / "M3").mkdir()
     assert ui.records_command(tmp_path / "M3")[-2:] == ["components.nonlinear_time_history.record_demands", str(tmp_path.resolve())]
     assert ui.windows_command(tmp_path / "M3")[-2:] == ["components.nonlinear_time_history.window_study", str(tmp_path.resolve())]
-    for command in (ui.records_command, ui.windows_command):
+    assert ui.dampers_command(tmp_path / "M3")[-2:] == ["components.sections.fvd_building_sizing", str(tmp_path.resolve())]
+    for command in (ui.records_command, ui.windows_command, ui.dampers_command):
         with pytest.raises(ValueError, match="M0 to M6"):
             command(tmp_path)
 

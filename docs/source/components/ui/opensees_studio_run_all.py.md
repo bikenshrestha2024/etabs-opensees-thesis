@@ -105,3 +105,7 @@ Use **Size480 detail & stability** beside the original beam review for proposed 
 ## Joint routing proposal
 
 [Size480 3D cages and IS shear](../nbc105/size480_cages.py.md) uses a separate bar layout and recomputes section resistance. An explicit column interaction curve can represent redistributed bar groups. Original layouts and the earlier report command are preserved.
+
+## Common sections
+
+The gravity, ESM and MRSM batch compares the sections of each model with the [common sections](../model/common_sections.py.md) before it starts. A difference is named in the window and in the pinned study file. It does not stop an older study from being opened again.
