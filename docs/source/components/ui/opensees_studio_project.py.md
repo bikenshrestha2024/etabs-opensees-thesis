@@ -65,3 +65,7 @@ The project and its source trace reference the case's shared
 retains both source and display EDB hashes when separately converted
 assemblies have the same configuration and input values. Only the order of
 the self-weight audit's pattern rows may differ.
+
+## R90 study
+
+See the [retained rib and damper schedule](../sections/retained_fvd.py.md) for the 90 × 14 mm geometry, linear rerun, separate reduced sizing and input checks.

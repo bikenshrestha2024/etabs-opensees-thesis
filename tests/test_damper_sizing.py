@@ -53,3 +53,60 @@ def test_study_row_uses_the_reviewed_grid():
     assert (row["axis"], row["legs"], row["design_force_kN"]) == ("X and Y", 4, 2938.)
     assert row["design_stroke_mm"] == pytest.approx(1.3 * 31.75 + 10) and row["use"] == pytest.approx(2938 / 3000)
     assert sizing.study_rows(dict(review, proposed=[])) == []
+
+
+def test_published_r90_grid_retains_refined_envelope():
+    from components.sections import retained_fvd
+    values = {r["layout"]: r for r in retained_fvd.grid() if r["cd"] == 5200}
+    assert set(values) == {"M2", "M4", "M6"}
+    assert values["M4"]["reserve"] == pytest.approx(2716.421165)
+    assert values["M2"]["travel"] == pytest.approx(48.958664)
+    assert all(row["eligible"] for row in values.values())
+
+
+def test_r90_selection_requires_matching_inputs(tmp_path, monkeypatch):
+    import hashlib
+    from types import SimpleNamespace
+    from components.model.outrigger_layout import LOADS
+    from components.model.common_sections import DAMPER
+    from components.sections import retained_fvd as source
+
+    root = tmp_path / "M2"
+    root.mkdir()
+    case = SimpleNamespace(root=root, model_sha256="aa", config_sha256="bb")
+    legs = [dict(tag=1, parameters=DAMPER, node_i=123, node_j=456, storey=13)]
+    case.payload = {"nodes": {"456": [1, 2, 49.4]}}
+    receipt = dict(proposed=legs, active=False, layout="M2", selected=DAMPER,
+                   identity=dict(model_sha256="aa", config_sha256="bb"))
+    path = source.review_path(root, "aa")
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps(receipt))
+    placement = hashlib.sha256(json.dumps(legs, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    (root / LOADS).write_bytes(b"loads")
+    table = ("layout,model,config,loads,placement,legs,Cd,K,alpha,peak_kN,stroke_mm,design_kN,travel_mm\n"
+             f"M2,aa,bb,{hashlib.sha256(b'loads').hexdigest()},{placement},1,5200,{DAMPER['K']},0.4,2000,29,2800,49\n")
+    monkeypatch.setattr(source, "REPORT", root)
+    monkeypatch.setattr(source, "SELECTION_SHA", hashlib.sha256(table.encode()).hexdigest())
+    (root / "Selection.csv").write_text(table)
+    row, = sizing.case_rows(case, include_latest=False)
+    assert (row["design_force_kN"], row["design_stroke_mm"], row["z_m"]) == (2800, 49, 49.4)
+    case.config_sha256 = "other"
+    assert source.selection(case) is None
+    case.config_sha256 = "bb"
+    legs[0]["node_i"] = 789
+    path.write_text(json.dumps(receipt))
+    with pytest.raises(ValueError, match="work points"):
+        source.selection(case)
+    (root / LOADS).write_bytes(b"other")
+    with pytest.raises(ValueError, match="load audit"):
+        source.selection(case)
+    (root / "Selection.csv").write_text(table.replace("2800", "1800"))
+    with pytest.raises(ValueError, match="Restore"):
+        source.selection(case)
+
+
+def test_retained_member_review_stays_separate_from_device_sizing():
+    from components.sections import retained_fvd
+    note = retained_fvd.label(dict(layout="M5", legs="0"))
+    assert "MRSM" in note and "#90" in note and "#110" in note and "1.018" in note
+    assert "MRSM" not in retained_fvd.label(dict(layout="M0", legs="0"))

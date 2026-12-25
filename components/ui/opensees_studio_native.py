@@ -185,6 +185,19 @@ def _analysis_dock(window, case):
                         QMessageBox.warning(window, "Element sizes", str(error))
                 view.clicked.connect(show_sizes)
                 layout.addWidget(view)
+                from components.sections import retained_fvd
+                row = retained_fvd.selection(case)
+                if row:
+                    sizing = QPushButton("R90 · ESM, MRSM and Cd 5200")
+                    sizing.setObjectName("Thesis_R90")
+                    sizing.setToolTip(retained_fvd.label(row))
+                    def show_retained():
+                        try:
+                            retained_fvd.open_report(load_case(case.root))
+                        except (OSError, ValueError, KeyError) as error:
+                            QMessageBox.warning(window, "R90 sizing", str(error))
+                    sizing.clicked.connect(show_retained)
+                    layout.addWidget(sizing)
             except (ValueError, KeyError, TypeError, OSError) as error:
                 layout.addWidget(QLabel(f"Element sizes unavailable · {error}"))
         layouts = QComboBox()

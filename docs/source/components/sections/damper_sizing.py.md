@@ -20,3 +20,7 @@ The reinforcement design runs it too and writes `Damper_Sizing.csv` for M2, M4 a
 | Vertical force at the foot | vertical part of one leg |
 
 The margins, rating and spare travel are the project assumptions of the damper study. NBC 105:2025 has no damper rule, and a maker must confirm the values. Temperature, fatigue, pins, clevises and anchor plates are not checked.
+
+## R90 study
+
+See the [retained rib and damper schedule](../sections/retained_fvd.py.md) for the 90 × 14 mm geometry, linear rerun, separate reduced sizing and input checks.

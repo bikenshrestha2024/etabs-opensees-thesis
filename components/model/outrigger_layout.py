@@ -107,11 +107,27 @@ def invert_steel(nodes, frames, roles, damped, basis, *, lower=False, crossed=Fa
     return [record for _, record, _ in changes]
 
 
-def resize_chevrons(frames, rows, width_mm, properties, *, wall_mm=20):
-    """Change the active steel only. [REF docs/source/components/model/outrigger_layout.py.md]"""
+def keeps_exported_tube(trial):
+    """True for the plain 350 x 16 mm tube, which keeps the rounded section of the export. With ribs it is a new section.
+
+    [REF docs/source/components/model/outrigger_layout.py.md]
+    """
+    return (trial.get("steel_width_mm"), trial.get("steel_wall_mm")) == (350, 16) and not trial.get("steel_rib_mm")
+
+
+def resize_chevrons(frames, rows, width_mm, properties, *, wall_mm=20, ribs_mm=()):
+    """Change the active steel. ``ribs_mm`` is the depth and thickness of one flat rib along the middle of each face.
+
+    Dampers get no ribs, and the steel that stands for their weight keeps its section. The ribs count in the area, the weight and the bending stiffness. They leave the torsion constant of the tube as it is.
+    [REF docs/source/components/model/outrigger_layout.py.md]
+    """
+
     if (width_mm, wall_mm) not in TUBES:
         raise ValueError(f"Choose a trial tube from {TUBES}.")
-    width, wall = width_mm / 1000., wall_mm / 1000.
+    if ribs_mm and (len(ribs_mm) != 2 or not all(math.isfinite(x) and x > 0 for x in ribs_mm)):
+        raise ValueError("Give the depth and the thickness of the ribs in mm.")
+    width, wall, ribs = width_mm / 1000., wall_mm / 1000., [v / 1000. for v in ribs_mm or ()]
+    name = f"{width_mm}*{width_mm}*{wall_mm} SHS" + (f" ribs {ribs_mm[0]:g}*{ribs_mm[1]:g}" if ribs else "")
     for f in frames:
         if f.get("brace_layout") not in ("X", "V", "Inverted V"):
             continue
@@ -119,7 +135,7 @@ def resize_chevrons(frames, rows, width_mm, properties, *, wall_mm=20):
         if (row["assigned_section"] != "400*400*20 SHS" or
                 row["tube_flange_thickness_m"] != .02 or row["tube_web_thickness_m"] != .02):
             raise ValueError("Check the common 400 mm tube before resizing.")
-        row.update(assigned_section=f"{width_mm}*{width_mm}*{wall_mm} SHS", width_m=width, depth_m=width,
+        row.update(assigned_section=name, width_m=width, depth_m=width,
                    tube_flange_thickness_m=wall, tube_web_thickness_m=wall)
         section = properties(row)
         if (width_mm, wall_mm) in CATALOGUE_SHS:
@@ -127,6 +143,12 @@ def resize_chevrons(frames, rows, width_mm, properties, *, wall_mm=20):
             # Rounded corners affect both stiffness and weight. Grade requires separate certification.
             area, inertia, torsion = CATALOGUE_SHS[width_mm, wall_mm]
             section.update(A=area*1e-4, Iy=inertia*1e-8, Iz=inertia*1e-8, J=torsion*1e-8)
+        if ribs:
+            # Two offset ribs and two centred ribs per principal axis, SI units.
+            depth, thick = ribs
+            area = 4 * depth * thick
+            inertia = depth * thick * ((depth ** 2 + thick ** 2) / 6 + (width + depth) ** 2 / 2)
+            section.update(A=section["A"] + area, Iy=section["Iy"] + inertia, Iz=section["Iz"] + inertia, ribs_m=ribs)
         f.update(properties=section, physical_width_m=width, physical_depth_m=width)
 
 
@@ -372,7 +394,7 @@ def build_layout(source, destination, storeys, *, belt=False, cap=False, damped=
         tube = (trial.get("steel_width_mm", 400), trial.get("steel_wall_mm", 20))
         if tube != (400, 20):
             trial["brace_assumption"] = f"{tube[0]}*{tube[0]}*{tube[1]} SHS active steel only. Retain 400*400*20 host mass. Verify both."
-        if tube == (350, 16):
+        if keeps_exported_tube(trial):
             # Keep the exported A, I22, I33 and J for the native section, including any device hosts.
             section = "350*350*16 SHS"
             native = metadata.get("frame_section_properties", {}).get(section, {})
@@ -380,6 +402,9 @@ def build_layout(source, destination, storeys, *, belt=False, cap=False, damped=
                 raise ValueError("The 350 mm baseline needs the original ETABS section properties.")
             trial["native_shs"] = section
             trial["brace_assumption"] = section + " with exported section properties including host mass."
+        if trial.get("steel_rib_mm"):
+            trial["brace_assumption"] += " One {:g} x {:g} mm flat rib along the middle of each face of the active steel, none at the dampers.".format(
+                *trial["steel_rib_mm"])
         if tube in CATALOGUE_SHS:
             trial["brace_assumption"] += " APL Apollo catalogue section. Verify grade, fabrication and buckling curve."
         if not trial.get("native_shs"):

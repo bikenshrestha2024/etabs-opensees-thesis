@@ -11,10 +11,13 @@ E45 = 5000 * 45 ** .5 * 1e3
 
 
 def _frame(tag, category, section, area, modulus=E45):
-    return dict(object=str(tag), category=category, properties=dict(section=section, A=area, E=modulus))
+    props = dict(section=section, A=area, E=modulus)
+    if "ribs" in section:
+        props.update(ribs_m=[.09,.014], Iy=.0005220590453333335, Iz=.0005220590453333335, J=.000596155264)
+    return dict(object=str(tag), category=category, properties=props)
 
 
-def _model(tube=("350*350*20 SHS", .0264)):
+def _model(tube=("350*350*16 SHS ribs 90*14", .026416)):
     wall = dict(property="Wall 600", thickness=.6, E=E45)
     return dict(
         frames=[_frame(1, "COLUMN", "Col 1100*1100", 1.21), _frame(2, "COLUMN", "Col 1250*1250", 1.5625),
@@ -42,11 +45,11 @@ def test_the_current_sections_have_no_difference():
 
 def test_an_older_brace_tube_is_named_with_the_current_one():
     found = common.differences(_model(("400*400*16 SHS", .024576)))
-    assert found == ["Steel braces: 400*400*16 SHS instead of 350*350*20 SHS"]
+    assert found == ["Steel braces: 400*400*16 SHS instead of 350*350*16 SHS ribs 90*14"]
 
 
 def test_a_right_name_with_another_area_is_found():
-    assert "0.02458" in common.differences(_model(("350*350*20 SHS", .024576)))[0]
+    assert "0.02458" in common.differences(_model(("350*350*16 SHS ribs 90*14", .024576)))[0]
 
 
 def test_braces_replaced_by_dampers_do_not_count():
@@ -99,7 +102,7 @@ def test_the_shared_study_warns_about_old_sections_and_keeps_working(tmp_path, c
     assert "[SECTIONS]" not in capsys.readouterr().out
     old = _study(tmp_path / "old", lambda name, model: model.update(_model(("400*400*16 SHS", .024576))))
     assert ui.linear_study(old)[0] == old.resolve()
-    assert "400*400*16 SHS instead of 350*350*20 SHS" in capsys.readouterr().out
+    assert "400*400*16 SHS instead of 350*350*16 SHS ribs 90*14" in capsys.readouterr().out
 
 
 def test_the_pinned_study_keeps_its_section_note(tmp_path, monkeypatch):
@@ -130,3 +133,11 @@ def test_a_study_with_a_missing_model_still_gets_a_note(tmp_path):
     assert "could not be compared" in rows["M3"]["differences"] and rows["M4"]["status"] == common.SAME
     assert "M3: The sections could not be compared" in common.note(root)
     assert common.main([str(root)]) == 1
+
+
+def test_ribbed_tube_cannot_be_replaced_by_similar_area_or_stale_inertia():
+    assert common.differences(_model(("350*350*20 SHS", .0264)))
+    for bad in (dict(ribs_m=[.1, .014]), dict(Iy=.0004), dict(J=.0007)):
+        model = _model()
+        model["frames"][-1]["properties"].update(bad)
+        assert common.differences(model)

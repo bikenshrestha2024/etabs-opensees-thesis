@@ -125,6 +125,15 @@ def test_every_brace_type_takes_the_same_tube_and_the_damper_host_keeps_its_own(
     assert [leg["nodes"] for leg in legs] == [[1, 4], [3, 2]] and {leg["brace_layout"] for leg in legs} == {"X"}
     props = dict(assigned_section="400*400*20 SHS", section_type="tube", width_m=.4, depth_m=.4, tube_web_thickness_m=.02,
                  tube_flange_thickness_m=.02, E_kN_m2=2.1e8, G_kN_m2=8e7, weight_per_volume=77.)
+    host = dict(object="2", category="BRACE")
+    resize_chevrons([*legs, host], {"0": props.copy(), "1": props.copy()}, 350, _frame_property,
+                     wall_mm=16, ribs_mm=(90, 14))
+    assert "properties" not in host
+    section = legs[0]["properties"]
+    assert section["A"] == pytest.approx(.026416)
+    assert section["Iy"] == section["Iz"] == pytest.approx(.0005220590453333335)
+    assert section["J"] == pytest.approx(.000596155264)
+    assert section["ribs_m"] == [.09, .014]
     rows = {"0": props.copy(), "1": props.copy()}
     resize_chevrons(legs, rows, 350, _frame_property, wall_mm=16)
     assert legs[0]["properties"]["A"] == pytest.approx(.35 ** 2 - .318 ** 2) and rows["1"]["assigned_section"] == "350*350*16 SHS"

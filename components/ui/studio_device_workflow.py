@@ -405,10 +405,19 @@ def open_workflow(parent, case, *, tab=0):
         t.pack(expand=True, fill="both")
         return t
 
+    from components.sections import retained_fvd
+    retained = None
+    try:
+        retained = retained_fvd.selection(case)
+    except (KeyError, ValueError, OSError) as exc:
+        status.set(f"R90 sizing unavailable. {exc}")
     details = tk.StringVar(win, value="Link the study folder containing Layouts_Study to compare M2, M4 and M6.")
     ttk.Label(sizing_tab, textvariable=details, wraplength=940).pack(anchor="w")
     grid = table(sizing_tab, {"Layout":68, "Cd":74, "Drift %":82, "Bound kN":96, "Travel mm":94,
                              "1.30v kN":96, "Margin kN":96, "Screen":100}, 12)
+    if retained:
+        grid.heading("Travel mm", text="Design mm")
+        grid.heading("1.30v kN", text="Design kN")
     grid.tag_configure("chosen", background="#d4efe8", foreground="#10453b")
     grid.tag_configure("fail", foreground="#9c2c24")
     ttk.Label(sizing_tab, text="Reduced centre drift · 0.85 / 1 / 1.15 Cd · 3,000 kN and 125 mm assumed limits · "
@@ -425,10 +434,13 @@ def open_workflow(parent, case, *, tab=0):
         grid.delete(*grid.get_children())
         legs.delete(*legs.get_children())
         p = result["selected"]
-        details.set(f"Saved research comparison   ·   576 reduced histories   ·   common Cd {p['Cd']:,} kN/(m/s)^α"
+        details.set(f"Historical comparison   ·   576 reduced histories   ·   common Cd {p['Cd']:,} kN/(m/s)^α"
                     f"   ·   K {p['K']:,.2f} kN/m   ·   α {p['alpha']}\n"
                     "Smallest worst nominal drift among candidates passing all three layouts. Recheck to refresh.")
-        for r in result["grid"]:
+        if retained:
+            details.set(retained_fvd.label(retained) + "\nR90 · eight pairs, XY and YX · maximum drift, design travel and force. "
+                        "Cd 5200 uses the envelope of both time steps. Historical review kept separately.")
+        for r in (retained_fvd.grid() if retained else result["grid"]):
             mark = "chosen" if r["cd"] == p["Cd"] else "pass" if r["eligible"] else "fail"
             grid.insert("", "end", tags=(mark,), values=(r["layout"], r["cd"], f"{r['drift']:.5f}",
                         *(f"{r[f]:,.2f}" for f in ("force", "travel", "reserve", "margin")), mark))
@@ -453,7 +465,12 @@ def open_workflow(parent, case, *, tab=0):
     def stage_resize():
         from components.sections.fvd_nonlinear_resize import launch
         launch(win, case.root)
-    for text, fn in (("Link sizing study…",lambda:verify(True)), ("Recheck sizing",lambda:verify(False)),
+    if retained:
+        if not int(retained["legs"]):
+            details.set(retained_fvd.label(retained) + " · see M2, M4 and M6 for the retained damper sizing.")
+        ttk.Button(sizing_actions, text="R90 · Cd 5200", command=guarded(lambda: retained_fvd.open_report(case))).pack(side="left")
+    historical = () if retained else (("Link sizing study…",lambda:verify(True)), ("Recheck sizing",lambda:verify(False)))
+    for text, fn in (*historical,
                      ("View inverted V",lambda:draw_bay()),
                      ("Stage separate sizing…",stage_resize),
                      ("Review files", lambda:open_folder(_receipt(case).parent, parent=win, title=LABEL))):

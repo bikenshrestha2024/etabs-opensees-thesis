@@ -706,7 +706,12 @@ def package_runtime(runtime_dir, folder):
     reference = Path("REPORTS/STUDIES/Size480_Clearance")
     fixed = [reference/(key+".csv") for key in ("Sections", "TransferTrial", "SourceAnchorage",
              "WallChecks", "Diagonals", "Linear")] if (folder/"SourceBars480.json").is_file() else []
-    for relative in (OBJECT_REGISTER, ETABS_DEMAND, TEMPLATE_PATH, *fixed):
+    from components.sections.retained_fvd import BUNDLE
+    sizing = [BUNDLE / file.name for file in (runtime_dir / BUNDLE).glob("*") if file.is_file()]
+    # The design worker imports the inverted-V rating module even for a layout with zero legs.
+    rating = [Path("tools/kobe_recovery") / (name + ".py")
+              for name in ("apex_projection", "diagonal_rating", "inverted_design")]
+    for relative in (OBJECT_REGISTER, ETABS_DEMAND, TEMPLATE_PATH, *fixed, *sizing, *rating):
         # Only the published empty design is portable. Exclude edited project workbooks.
         if relative == TEMPLATE_PATH and (not (runtime_dir/relative).is_file()
                                           or sha256_file(runtime_dir/relative) != TEMPLATE_SHA256):
@@ -960,10 +965,11 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
             report["v_steel" if trial.get("v_steel") else "inverted_v_steel" if chevron else "x_steel"] = moved
             if trial.get("native_shs"):
                 # Reconnect the exported tube without replacing the rounded section by a rectangular approximation.
-                if tube != (350, 16) or trial["native_shs"] != "350*350*16 SHS":
+                if trial.get("steel_rib_mm") or tube != (350, 16) or trial["native_shs"] != "350*350*16 SHS":
                     raise ValueError("The native section option requires the exported 350 mm tube.")
             elif tube != (400, 20):
-                resize_chevrons(frame_elements, frame_rows, tube[0], _frame_property, wall_mm=tube[1])
+                resize_chevrons(frame_elements, frame_rows, tube[0], _frame_property,
+                                wall_mm=tube[1], ribs_mm=trial.get("steel_rib_mm") or ())
                 for item in hinged_release_review:
                     item["etabs_section"] = frame_rows[item["etabs_unique_frame_id"]]["assigned_section"]
         if 'elastic_etabs_comparison' in cfg:

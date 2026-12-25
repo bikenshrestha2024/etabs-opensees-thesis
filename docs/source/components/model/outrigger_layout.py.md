@@ -91,3 +91,7 @@ The SHS 450 × 450 × 16 and 500 × 500 × 16 or 20 options use catalogue A, I a
 ## Exported-size control and coupling check
 
 For the exported SHS 350 × 350 × 16 baseline retain the native properties. An inverted-V leg must not inherit a temporary 400 mm trial section.
+
+## R90 study
+
+See the [retained rib and damper schedule](../sections/retained_fvd.py.md) for the 90 × 14 mm geometry, linear rerun, separate reduced sizing and input checks.

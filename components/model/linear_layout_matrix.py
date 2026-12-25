@@ -531,6 +531,8 @@ def render(out, tables):
         "OpeningGroups": "The denominators are design zones, which can change when jambs move. Compare pass counts by physical object in OpeningMembers.",
         "OpeningPins": "Absolute peaks in the supporting frame at proposed FVD attachment points. Device capacities remain unverified.",
         "OpeningDemands": "Independent absolute peaks from the design envelopes. They can occur on different members and under different cases.",
+        "FVDsizing": "R90 reduced-model envelope per leg from eight pairs in XY and YX. K in kN/m and Cd in kN(s/m)^α. "
+                     "The linear models omit host stiffness and take no viscous credit. Ratings and connections require confirmation.",
         "PinActions": "Local frame actions at proposed inverted-V connections. Hosts are source brace IDs. Use the parent case files for static equilibrium. Modal bounds are independent. Device force, stroke and capacity require separate evidence.",
         "References": "Use printed pages when editions differ. Supplied PDF numbers refer to the local copies. Links target the publication or the Kathmandu NBC copy. Blank fields mean inapplicable or unverified. Sources contains the actual run hashes.",
         "NBCDesign": "NBC 105 Annex A design screens. Geometry and shear may overlap. Verify diagonal development and actual connection details. Rerun Design for missing or legacy layouts.",
@@ -669,6 +671,10 @@ def main(argv=None):
     if args.reports and tables.get("Core"):
         from components.model.core_review import size_register
         size_register(root, tables)
+        from components.sections.retained_fvd import summary_rows
+        sizing = summary_rows(root, tables["Sources"])
+        if sizing:
+            tables["FVDsizing"] = sizing
     if args.m3_trial:
         from components.model.core_review import transfer_study
         transfer_study(root, tables, args.m3_trial)

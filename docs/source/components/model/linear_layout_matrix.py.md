@@ -78,3 +78,7 @@ Choose **Code clauses and papers** in the linear checks window, or open Referenc
 The [saved register](../../../validation/20261224_WALL_600/References.csv) records printed pages separately from the supplied PDF page numbers. NBC page links use the [Kathmandu copy](https://ebps.kathmandu.gov.np/UploadFiles/NBC_105_2025_Sesmic_Design.pdf), which has one fewer preliminary page. Use the clause as the primary locator. The Indian references use the supplied BIS editions. Check later amendments before design reliance. Blank fields mean inapplicable or unverified.
 
 The report reads L001, L206 and L233 from the [master literature index](../../../../LITERATURE/MASTER_LITERATURE_INDEX.csv). Keep that file with the checkout. Paper page spans are bibliographic ranges. The paper records explain the method or software and do not establish the project's input values. The PEER effective stiffness table applies to a separate trial. See [the study](../../../validation/20261224_WALL_600/README.md) for the model assumptions.
+
+## R90 study
+
+See the [retained rib and damper schedule](../sections/retained_fvd.py.md) for the 90 × 14 mm geometry, linear rerun, separate reduced sizing and input checks.

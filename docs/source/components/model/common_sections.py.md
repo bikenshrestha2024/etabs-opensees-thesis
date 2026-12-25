@@ -14,7 +14,7 @@ The command prints one line for each layout. It ends with exit code 1 when a lay
 |---|---|
 | Columns | 1100 × 1100 and 1250 × 1250 mm |
 | Beams | 480 × 1000 mm |
-| Braces of M1, M3 and M5 | square hollow section 350 × 350 × 20 mm, inverted V |
+| Active braces of M1, M3, M4, M5 and M6 | SHS 350 × 350 × 16 mm with four 90 × 14 mm ribs, inverted V |
 | Core walls and coupling beams | 600 mm |
 | Slab | 140 mm |
 | Concrete | M45 |

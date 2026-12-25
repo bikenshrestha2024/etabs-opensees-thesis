@@ -41,6 +41,7 @@ WALL_SHEAR_FACTOR = None
 IS_SHEAR, WALL_SCREEN = "IS_16700_8_5_8_SHEAR", "SHEAR_STRESS_ABOVE_WALL_LIMIT"   # comparisons, never a failure
 DIAGONAL_DEG = 33.                        # as in lintel_beam_hinge
 BRACE_FY, BRACE_GAMMA, BRACE_ALPHA = 345., 1.1, .21   # IS 800:2007 §7.1.2.1, curve a for hot-finished hollow sections
+RIBBED_ALPHA = .34                                       # curve b of a welded box section with ordinary welds, IS 800:2007 Table 10, printed p. 44
 BRACE_NEIGHBOUR = 1.1 * 1.25 * 2.         # NBC 105:2025 Annex B §6.2, Eqs. 6.2.1-2, printed p. 94: P and M of the earthquake part
 SIGNS3 = np.array([(a, b, c) for a in (1, -1) for b in (1, -1) for c in (1, -1)], dtype=float)
 
@@ -598,8 +599,9 @@ def design_braces(payload, actions, place):
         area = p["A"] * 1e6
         radius = 1e3 * math.sqrt(min(p["Iy"], p["Iz"]) / p["A"])
         slender = 1e3 * frame["length"] / radius
-        # Use curve c for the trial catalogue SHS pending confirmation of the manufacturing route.
-        alpha = .49 if p["section"] in ("450*450*16 SHS", "500*500*16 SHS", "500*500*20 SHS") else BRACE_ALPHA
+        # Use curve c for the trial catalogue SHS pending confirmation of the manufacturing route. A tube with welded ribs takes curve b.
+        alpha = (RIBBED_ALPHA if " ribs " in p["section"] else
+                 .49 if p["section"] in ("450*450*16 SHS", "500*500*16 SHS", "500*500*20 SHS") else BRACE_ALPHA)
         yielding, buckling = brace_strengths(area, slender, BRACE_FY, alpha)
         g, e = actions.frame_g[:, at, :, 0], actions.frame_e[:, at, :, 0]
         pull, push = float((g + abs(e)).max()), float((abs(e) - g).max())

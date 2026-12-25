@@ -1,0 +1,105 @@
+"""Read the retained R90 sizing only for the case and leg geometry used in that study.
+[REF docs/source/components/sections/retained_fvd.py.md]
+"""
+import csv
+import hashlib
+import json
+from pathlib import Path
+
+from components.model.common_sections import DAMPER
+from components.model.damper_hosts import review_path
+from components.shared.file_hashing import sha256_file
+
+BUNDLE = Path("REPORTS/STUDIES/R90/ALL_LAYOUTS/FVD_SIZING/R90_20261225_1453")
+REPORT = Path(__file__).resolve().parents[2] / BUNDLE
+SELECTION_SHA = "969b93ab646708fb7c1b6de797f800beb028e285741928da5815d8bac5b73142"
+
+
+def selection(case):
+    """Return None for other studies. Refuse to apply archived demands to modified inputs."""
+    from components.model.outrigger_layout import LOADS
+
+    path = REPORT / "Selection.csv"
+    if not path.is_file():
+        return None
+    text = path.read_text(encoding="utf-8")
+    if hashlib.sha256(text.encode()).hexdigest() != SELECTION_SHA:
+        raise ValueError("Restore the published R90 selection table before using its results.")
+    row = next((q for q in csv.DictReader(text.splitlines()) if q["layout"] == Path(case.root).name
+                and q["model"] == case.model_sha256 and q["config"] == case.config_sha256), None)
+    if not row:
+        return None
+    if sha256_file(case.root / LOADS) != row["loads"]:
+        raise ValueError("R90 load audit changed. Review the saved sizing.")
+    if int(row["legs"]):
+        review = json.loads(review_path(case.root, case.model_sha256).read_bytes())
+        identity = review["identity"]
+        data = json.dumps(review["proposed"], sort_keys=True, separators=(",", ":")).encode()
+        if (identity["model_sha256"] != case.model_sha256 or identity["config_sha256"] != case.config_sha256
+                or review["layout"] != row["layout"] or review["selected"] != DAMPER
+                or any(float(row[k]) != v for k, v in DAMPER.items())
+                or review["active"] is not False or hashlib.sha256(data).hexdigest() != row["placement"]):
+            raise ValueError("R90 device parameters or work points changed. Review the saved sizing.")
+    return row
+
+
+def label(row):
+    """Show the separate reduced-model envelope, including layouts with no damper."""
+    if not int(row["legs"]):
+        note = ""
+        path = REPORT / "Member_flags.csv"
+        if path.is_file():
+            with path.open(encoding="utf-8-sig", newline="") as stream:
+                flagged = [item for item in csv.DictReader(stream) if item["layout"] == row["layout"]]
+            if flagged:
+                note = " · archived ULS review: " + ", ".join(
+                    f"{item['method']} {item['group']} #{item['member']} ({float(item['peak_use']):.3f})"
+                    for item in flagged)
+        return f"{row['layout']} · no FVDs{note}"
+    return (f"{row['layout']} · {row['legs']} FVDs · Cd {row['Cd']} · reduced sizing per leg "
+            f"{float(row['design_kN']):,.1f} kN · {float(row['travel_mm']):.2f} mm")
+
+
+def grid():
+    """Use the refined envelope for the retained row of the coarse sweep."""
+    with (REPORT / "Envelope.csv").open(encoding="utf-8-sig", newline="") as f:
+        envelope = {r["layout"]: r for r in csv.DictReader(f)}
+    with (REPORT / "Sweep.csv").open(encoding="utf-8-sig", newline="") as f:
+        for row in csv.DictReader(f):
+            cd = int(row["cd"])
+            chosen = envelope[row["layout"]] if cd == DAMPER["Cd"] else {}
+            force = float(chosen.get("design_kN", row["design_force_kN"]))
+            stroke = float(chosen.get("travel_mm", row["design_stroke_mm"]))
+            yield dict(layout=row["layout"], cd=cd, drift=float(row["max_drift_percent"]),
+                       force=float(row["peak_force_kN"]), travel=stroke, reserve=force,
+                       margin=3000 - force, eligible=force <= 3000 and stroke <= 125)
+
+
+def open_report(case):
+    """Recheck the current case before opening the archived seven-layout comparison."""
+    import webbrowser
+    page = REPORT / "Review.html"
+    if not selection(case) or not page.is_file():
+        raise ValueError("No matching R90 report for this case.")
+    webbrowser.open(page.as_uri())
+
+
+def summary_rows(root, sources):
+    """Only attach sizing when the direct table covers the seven matching exports."""
+    from components.ui.opensees_studio_case import load_case
+    from components.model.outrigger_layout import PRESETS
+
+    if {(s["layout"], s["state"], s["axis"]) for s in sources} != {
+            (m, state, axis) for m in PRESETS for state in ("ULS", "SLS") for axis in "XY"}:
+        return []
+    rows = []
+    for layout in PRESETS:
+        case = load_case(root / layout)
+        match = selection(case)
+        if not match or any(s["model"] != match["model"] or s["config"] != match["config"]
+                            for s in sources if s["layout"] == layout):
+            return []
+        rows.append(dict(layout=layout, steel_braces=int(match["braces"]), legs=int(match["legs"]),
+                         **{k: float(match[k]) if match[k] else "" for k in
+                            ("Cd", "K", "alpha", "peak_kN", "stroke_mm", "design_kN", "travel_mm")}))
+    return rows

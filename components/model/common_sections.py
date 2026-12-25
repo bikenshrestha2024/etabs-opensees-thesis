@@ -1,8 +1,7 @@
 """The common sections of M0 to M6 that everyone uses, and the check that a saved model really has them.
 
-These sizes pass gravity, equivalent static and response spectrum checks in all seven layouts with one size per element type over
-the full height. Gravity, ESM, MRSM and nonlinear runs all start from them, whoever runs them. Change them here only, after the new
-sizes pass in every layout.
+The retained linear study uses a 16 mm tube with four 90 × 14 mm ribs.
+A section match identifies the research model. Member checks and nonlinear verification are separate.
 [REF docs/source/components/model/common_sections.py.md]
 """
 from __future__ import annotations
@@ -18,7 +17,7 @@ SAME, DIFFERENT = "CURRENT_SECTIONS", "OTHER_SECTIONS"
 FRAMES = {                                              # section name and area in m2
     "COLUMN": {"Col 1100*1100": 1.21, "Col 1250*1250": 1.5625},
     "BEAM": {"Beam 480*1000": .48},
-    "BRACE": {"350*350*20 SHS": .0264},
+    "BRACE": {"350*350*16 SHS ribs 90*14": .026416},
 }
 SHELLS = {"SHEAR WALL": .6, "FLOOR": .14}               # thickness in m; a coupling beam is the wall above a door
 CONCRETE = 45.                                          # fck in MPa
@@ -51,6 +50,11 @@ def differences(payload, *, replaced=(), dampers=()):
                 grades.add(_grade(p["E"]))
             if not math.isclose(p["A"], wanted.get(p["section"], -1), rel_tol=1e-6):
                 other[p["section"]] = f" with {p['A']:.4g} m2" if p["section"] in wanted else ""
+            elif kind == "BRACE":
+                expected = dict(Iy=.0005220590453333335, Iz=.0005220590453333335, J=.000596155264)
+                if p.get("ribs_m") != [.09, .014] or any(
+                        not math.isclose(p.get(k, 0.), v, rel_tol=1e-6) for k, v in expected.items()):
+                    other[p["section"]] = " with different ribs or inertia"
         if other:
             found.append(f"{NAMES[kind]}: {_join(k + v for k, v in other.items())} instead of {_join(wanted)}")
     for kind, wanted in SHELLS.items():

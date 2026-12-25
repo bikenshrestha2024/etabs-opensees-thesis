@@ -323,6 +323,15 @@ def _document(path, tables, book):
                       "The largest signed magnitudes in different columns can occur at different locations. MRSM envelopes cannot reconstruct a simultaneous bending diagram.")
     doc.add_paragraph("For shear walls and openings, compare both pier cuts and the left, middle and right coupling stations in Recorders. "
                       "Check shell resultants, floor transfer and joint equilibrium separately. Openings have no material inside the void.")
+    if book.get("FVDsizing"):
+        heading("R90 damper sizing per leg")
+        doc.add_paragraph("Eight motion pairs in both orientations, reduced model. "
+                          "The linear analysis takes no viscous credit. The 3,000 kN and 125 mm limits are assumptions. "
+                          "Confirm hardware and connections and verify the nonlinear building separately.")
+        table([["Layout", "Ribbed steel", "FVDs", "Cd", "α", "K kN/m", "Force kN", "Travel mm"]] + [
+            [v["layout"], str(v["steel_braces"]), str(v["legs"])] +
+            [f"{v[k]:,.2f}" if v[k] != "" else "–" for k in ("Cd", "alpha", "K", "design_kN", "travel_mm")]
+            for v in book["FVDsizing"]])
     if book.get("PinActions"):
         doc.add_page_break()
         heading("Frame demands at inverted-V connections", 18)
@@ -558,6 +567,8 @@ def publish(out, tables, histories, *, opening=None):
                  "OpenSeesMesh", "SectionRanges", "PinActions", "References", "Sections", "Sizing", "Storeys", "Initial",
                  "Core", "ShearSummary", "ShearChanges", "Combinations", "Recorders", "DesignFiles", "Sources"):
         book[name] = tables.get(name, [])
+    if tables.get("FVDsizing"):
+        book["FVDsizing"] = tables["FVDsizing"]
     _workbook(out / "Recorders.xlsx", book)
     _document(out / "Recorders.docx", tables, book)
     tables["PeakActions"] = peaks
