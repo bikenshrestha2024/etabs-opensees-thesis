@@ -760,7 +760,7 @@ def open_run_all(parent, case, *, linear=False, single=False):
     detail_button = ttk.Button(beam_tools, text="Size480 detail & stability",
                                command=lambda: frame_check(detail480_command, detail_button))
     detail_button.pack(side="left", padx=4)
-    cages_button = ttk.Button(beam_tools, text="Size480 clearances & IS shear",
+    cages_button = ttk.Button(beam_tools, text="Size480 bars & anchorage",
                               command=lambda: frame_check(cages480_command, cages_button))
     cages_button.pack(side="left", padx=4)
     mesh_tools = ttk.Frame(tools)
