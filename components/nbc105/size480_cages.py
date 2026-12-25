@@ -110,9 +110,23 @@ def capture(name, case, design, a):
             straight_reserve_mm=avail-ld(db, True), hoop_max_mm=100,
             all_state_lower_bound=v["is_shear_use"], separate_flag=bool(v["reference_flags"]),
             scope="Check inclination, opening trim, confinement and crossing groups"))
-    cols = {c["column"]:(c["bars_per_side"], c["bundle"]) for c in design["columns"]}
+    # Local trial only. The saved layout and the nonlinear job inputs stay intact.
+    for member in design["columns"]:
+        tag = int(member["column"])
+        if name in ("M0","M2") and tag in (56,76,216,236):
+            level, candidate = 5, rc.Cage(7,32)
+        elif name=="M3" and tag in (50,70,90,110,210,230):
+            level, candidate = 12, rc.Cage(8,36,2,1)
+        else:
+            continue
+        require(member["storey"]==level and member["size_mm"]==1250, "Changed column assignment")
+        if member["bars"]*rc.bar_area(member["bar_mm"]) < candidate.area:
+            member.update(bars_per_side=candidate.per_side,bar_mm=candidate.diameter,bars=candidate.count,
+                          bundle=candidate.bundle,corner_bars=candidate.corner,steel_ratio=candidate.area/1250**2)
+    cols = {c["column"]:(c["bars_per_side"], c["bundle"], c.get("corner_bars",0)) for c in design["columns"]}
     require(len(cols) == 450 and len(diag) == 100, "Incomplete schedule")
-    return dict(updates=adjust(case.payload,design,a),iso=shear(name, design, a), diagonal=diag, edges=cols)
+    return dict(updates=adjust(case.payload,design,a),iso=shear(name, design, a), diagonal=diag, edges=cols,
+                method_pmm=column_families(name,case.payload,design,a))
 
 
 def reactions(review, name, root):
@@ -150,22 +164,90 @@ def reactions(review, name, root):
 
 @lru_cache(None)
 def centres(size, db, n, bundle):
-    """Bar centres of a square column cage in mm from the column axis.
+    """Symmetric extra space between groups at the beam entry. All dimensions in mm.
 
     [REF docs/source/components/nbc105/size480_cages.py.md]
     """
     a = size/2-56-db/2
     default = tuple(np.linspace(-a,a,n))
-    r = db*bundle/2+12.5
+    r = db/2+12.5
     lanes = windows(6,tuple((x-r,x+r) for x in default))
-    if min(abs(x-y)-r for x in default for y in lanes) >= 0:
+    if bundle == 1 and min(abs(x-y)-r for x in default for y in lanes) >= 10:
         return default
-    if bundle == 2:
-        positive = [90.,250.,364.,a]
-    else:
-        positive = np.linspace(170. if n%2 else 110., a, n//2)
+    positive = np.linspace(182. if n%2 else 116., a, n//2)
+    if (size,db,n,bundle)==(1250,32,14,1):
+        positive = np.r_[116.,193.+72*np.arange(6)]
     out = tuple(sorted(list(positive)+[-x for x in positive]+[0.]*(n%2)))
-    require(len(out)==n and min(np.diff(out)) >= db*bundle+40, "Check transverse lanes")
+    require(len(out)==n and min(np.diff(out)) >= db+max(25,db), "Check transverse lanes")
+    return out
+
+
+@lru_cache(None)
+def column_points(size, db, n, bundle, corner=0):
+    """Preserve source steel area with one or two independent, concentric rings.
+
+    [REF docs/source/components/nbc105/size480_cages.py.md]
+    """
+    require(bundle in (1,2), "Unsupported source count")
+    bars = []
+    for ring in range(bundle):
+        pos = centres(size-2*ring*(db+40),db,n,bundle)
+        a = pos[-1]
+        bars.extend((x,y,db/2) for x in pos for y in (-a,a))
+        bars.extend((x,y,db/2) for x in (-a,a) for y in pos[1:-1])
+    require(corner in (0,1), "Review corner reinforcement")
+    if corner:
+        u = a-db-40
+        require(u>0, "No room for corner steel")
+        bars.extend((x,y,db/2) for x in (-u,u) for y in (-u,u))
+    for i,(x,y,_) in enumerate(bars):
+        for u,v,_ in bars[:i]:
+            require(math.hypot(x-u,y-v)-db >= max(db,25)-1e-6, "Check isolated verticals")
+    return tuple(bars)
+
+
+def column_families(name, data, design, actions):
+    """Separate intact PMM envelopes from the brace transfer sensitivity.
+
+    [REF docs/source/components/nbc105/size480_cages.py.md]
+    """
+    place = {int(f["tag"])-q.FRAME_SOLVER_TAG_BASE:j for j,f in enumerate(actions.frames)}
+    import copy
+    factors = b.D.brace_factors(data,actions,place)
+    separate = {}
+    for method in ("ESM","MRSM"):
+        subset = copy.copy(actions)
+        subset.names = [k if k.startswith(method+"_ULS_") else "" for k in actions.names]
+        separate[method] = b.D.brace_factors(data,subset,place)
+    out = []
+    for c in design["columns"]:
+        index = place[c["segment"]]
+        size, db = c["size_mm"], c["bar_mm"]
+        cage = rc.saved_cage(c)
+        pos = centres(size,db,cage.per_side,cage.bundle)
+        if cage.bundle==1 and not cage.corner and np.allclose(np.diff(pos),pos[1]-pos[0]):
+            curve = rc.column_curve(size,cage,b.D.COVER["COLUMN"]+b.D.HOOP_ALLOWANCE,45,500)
+        else:
+            bars = column_points(size,db,cage.per_side,cage.bundle,cage.corner)
+            curve = rc.interaction(size,size,[(size/2+y,rc.bar_area(db)) for _,y,_ in bars],45,500)
+        row = dict(layout=name,column=c["column"],storey=c["storey"],brace_factor=factors.get(index,1.))
+        for prefix,factor in (("",1.),("transfer_",row["brace_factor"]),
+                              ("ESM",separate["ESM"].get(index,1.)),("MRSM",separate["MRSM"].get(index,1.))):
+            v,cases = actions.sets("frame",index,[0,4,5],factor=factor)
+            ratios = rc.column_use(cage,-v[:,0],v[:,1],v[:,2],size=size,edge=56,fck=45,fy=500,
+                                   height_mm=1000*data["frames"][c["segment"]]["length"],curve=curve)
+            labels = np.array([b.family(actions.names[i]) for i in cases])
+            if prefix in separate:
+                row[prefix+"_only_factor"] = factor
+                use = max(ratios[labels==prefix+"_ULS"])
+                require(math.isfinite(use), "Invalid separate method response")
+                row[prefix+"_only_transfer"] = use if factor>1 else ""
+                continue
+            for family in (("ESM_ULS","MRSM_ULS") if prefix else b.FAMILIES[:5]):
+                value = max(ratios[labels==family])
+                require(math.isfinite(value),"Invalid column interaction")
+                row[prefix+family] = value if not prefix or factor>1 else ""
+        out.append(row)
     return out
 
 
@@ -179,10 +261,10 @@ def adjust(data, design, actions):
     for c in design["columns"]:
         size, db, n, bundle = c["size_mm"], c["bar_mm"], c["bars_per_side"], c["bundle"]
         pos = centres(size, db, n, bundle)
-        if np.allclose(np.diff(pos),pos[1]-pos[0]):
+        if bundle == 1 and not c.get("corner_bars") and np.allclose(np.diff(pos),pos[1]-pos[0]):
             continue
-        cage = rc.Cage(n,db,bundle)
-        layers = [(size/2+y,bundle*rc.bar_area(db)*(n if j in (0,n-1) else 2)) for j,y in enumerate(pos)]
+        cage = rc.saved_cage(c)
+        layers = [(size/2+y,rc.bar_area(db)) for _,y,_ in column_points(size,db,n,bundle,cage.corner)]
         curve = rc.interaction(size,size,layers,45,500)
         v, cases = actions.sets("frame",place[c["segment"]],[0,4,5])
         height = data["frames"][c["segment"]]["length"]
@@ -192,7 +274,7 @@ def adjust(data, design, actions):
         mr = rc.moment_capacity(curve,-v[cases>0,0])
         require(np.isfinite(ratios).all() and np.isfinite(mr).all(), "Cage axial range")
         updates[c["column"]] = dict(PMM=max(ratios),Mr=min(mr))
-        link = max(np.diff(pos))+db*bundle+32
+        link = max(np.diff(pos))+db+32
         require(link <= 300, "Check revised cross ties")
         h = c["hoops"]
         h.update(hoop_mm=16., legs=n, spacing_mm=100., middle_spacing_mm=100., link_mm=link,
@@ -223,6 +305,94 @@ def foundation(name, kind, member, db, tag=""):
                 confinement_into_mat_mm=300, status="Verify mat, base joint and starter locations")
 
 
+@lru_cache(None)
+def wall_locations(z, db, nx, cells):
+    """Boundary from pier edge, web from same origin. Reflect boundary at far end.
+
+    [REF docs/source/components/nbc105/size480_cages.py.md]
+    """
+    edge = 56+db/2
+    end = np.linspace(edge,z-edge,nx)
+    web = z+(np.arange(cells)+.5)*3*z/cells
+    if z == 400:
+        end[0] = 76
+    elif z == 1200:
+        end[0] = 78
+        end[1:] = np.linspace(295,z-edge,nx-1)
+    elif z == 800 and cells == 24:
+        half = np.r_[86,221,np.linspace(290,1150,10)]
+        web = np.r_[2000-half[::-1],2000+half]
+    return tuple(end), tuple(web)
+
+
+def recheck(studies, rows):
+    """Move vertical steel along the wall only. Minor-axis coordinates are unchanged.
+
+    [REF docs/source/components/nbc105/size480_cages.py.md]
+    """
+    actions = {(d["layout"],w["pier"]):(w,n,m) for d in studies for w,n,m in d["wall"]}
+    curves = {}
+    for row in rows:
+        w,n,m = actions[row["layout"],row["pier"]]
+        z,db,nx,cells,web = key = tuple(row[k] for k in ("zone_mm","db","nx","web_cells","web_db"))
+        end, curtain = wall_locations(z,db,nx,cells)
+        require(row["ny"] == 3, "Unknown boundary bar count")
+        if key not in curves:
+            layers = [(x,(3 if j in (0,nx-1) else 2)*rc.bar_area(db)) for j,x in enumerate(end)]
+            layers += [(5*z-x,a) for x,a in layers]
+            layers.extend((x,2*rc.bar_area(web)) for x in curtain)
+            require(math.isclose(sum(a for _,a in layers),row["total_mm2"]), "Wall area mismatch")
+            curves[key] = rc.interaction(600,5*z,layers,45,500)
+        major = max(rc.use(np.asarray(m),rc.moment_capacity(curves[key],np.asarray(n))))
+        use = max(major,row["minor"],row["compression_kN"]/row["end_capacity_kN"],row["shear_use"],
+                  row["horizontal_needed_mm2_m"]/(20*rc.bar_area(20)),w["joint_steel_needed_mm2"]/row["total_mm2"])
+        h = max(max(np.diff(end)),244-db/2)+db+32
+        ash = max(.18*(600*z/((z-80)*520)-1),.05)*75*h*45/500
+        gap = min(min(np.diff(end)),244-db/2)-db
+        require(math.isfinite(use) and h<=300 and ash<=row["Ash_mm2"] and gap>=max(db,25)
+                and min(np.diff(curtain))-web>=max(web,25), "Check wall detail")
+        row.update(major=major,use=use,clear_mm=gap,h_mm=h,Ash_req_mm2=ash,
+                   end_mm=positions(end),web_mm=positions(curtain),web_max_mm=max(np.diff(curtain)))
+        row["web_mean_mm"] = row.pop("web_pitch")
+
+
+def positions(values):
+    return " / ".join(f"{x:.6f}" for x in values)
+
+
+def parallel_clearance(p, axis, tail, lanes):
+    """Tail to each vertical. Separate bars, 20 mm assumed aggregate, IS 456 §26.3.2.
+
+    [REF docs/source/components/nbc105/size480_cages.py.md]
+    """
+    gap = np.hypot(p[:,axis,None]-tail,p[:,1-axis,None]-lanes)-p[:,2,None]-12.5
+    return float(gap.min()), float((gap-np.maximum(25,2*p[:,2,None])).min())
+
+
+@lru_cache(None)
+def tail_runs(wall, width, outer, inner, steel):
+    """Keep the top and bottom hooks in separate planes, stagger by at least 50 mm.
+
+    [REF docs/source/components/nbc105/size480_cages.py.md]
+    """
+    p = np.array(steel)
+    start = 875 if wall else width-75
+    runs = []
+    for lanes in (outer,outer,inner,inner):
+        if not lanes:
+            break
+        candidates = np.arange(start, 384.21-1e-6, -1)
+        require(len(candidates)>0, "Insufficient hook envelope")
+        for run in candidates:
+            if parallel_clearance(p,0,run-width/2,lanes)[1] >= 0:
+                break
+        else:
+            run = start
+        runs.append(run)
+        start = run-50
+    return runs
+
+
 def verticals(d, checks):
     """Centrelines in global mm. Vertical bars are assumed continuous through the joint.
 
@@ -232,20 +402,16 @@ def verticals(d, checks):
     col = {}
     base, splices = [], []
     for key, c in d["columns"].items():
-        n, bundle = d["edges"][key]
+        n, bundle, corner = d["edges"][key]
         size, db, h = c["size"], c["diameter"], c["hoops"]
-        require((4*n-4)*bundle*rc.bar_area(db) == c["area"] or
-                math.isclose((4*n-4)*bundle*rc.bar_area(db), c["area"]), "Cage count mismatch")
-        a = size/2-56-db/2
-        # A bundled pair occupies an envelope. Exact orientation requires its fabrication section.
-        radius = db/2 if bundle == 1 else db
+        require(math.isclose(((4*n-4)*bundle+4*corner)*rc.bar_area(db), c["area"]), "Cage count mismatch")
         pos = centres(size,db,n,bundle)
-        points = [(x,y,radius) for x in pos for y in (-a,a)]
-        points += [(x,y,radius) for x in (-a,a) for y in pos[1:-1]]
+        points = column_points(size,db,n,bundle,corner)
         col[c["nodes"][1]] = (points, bundle)
         if c["storey"] == 1:
             base.append(foundation(name,"Column",key,db,c["nodes"][0]))
-        splices.append(dict(layout=name, member=key, storey=c["storey"], db=db, bundle=bundle,
+        splices.append(dict(layout=name, member=key, storey=c["storey"], db=db, rings=bundle, extra_per_corner=corner,
+                     inner_centres_mm=positions(centres(size-2*(db+40),db,n,bundle)) if bundle==2 else '',
                      centres_mm=" / ".join(f"{x:.3f}" for x in pos), revised=key in d["updates"],
                      **splice(1000*c["height"]-1000, size-56-db/2, db, h["hoop_mm"], h["spacing_mm"], True)))
     wall = defaultdict(list)
@@ -264,15 +430,16 @@ def verticals(d, checks):
         def add(x, y, dia):
             wall[r["storey"]].append((centre+y, x, dia/2) if axis else (x, centre+y, dia/2))
         edge = 56+db/2
-        for j, t in enumerate(np.linspace(edge,z-edge,r["nx"])):
+        end, curtain = wall_locations(z,db,r['nx'],r['web_cells'])
+        for j, t in enumerate(end):
             for x in (lo+t,hi-t):
                 for y in (-300+edge,300-edge):
                     add(x,y,db)
                 if j in (0,r["nx"]-1):
                     add(x,0,db)
-        for j in range(r["web_cells"]):
+        for x in curtain:
             for y in (-240+web/2,240-web/2):
-                add(lo+z+(j+.5)*r["web_pitch"],y,web)
+                add(lo+x,y,web)
     return col, {i:np.array(v) for i,v in wall.items()}, base, splices
 
 
@@ -332,7 +499,41 @@ def cross_gap(a, b):
     return float(cKDTree(sample(a)).query(sample(b))[0].min()-25)
 
 
-def joints(d, checks, schedule, anchors):
+def vertical_clearances(walls):
+    """All pairs in the same storey, including intersections of perpendicular walls.
+
+    [REF docs/source/components/nbc105/size480_cages.py.md]
+    """
+    rows = []
+    for level,p in sorted(walls.items()):
+        # Include every pair whose possible gap is below the largest diameter / aggregate rule.
+        ij = cKDTree(p[:,:2]).query_pairs(2*max(25,2*p[:,2].max()),output_type="ndarray")
+        a, b = p[ij[:,0]],p[ij[:,1]]
+        gap = np.linalg.norm(a[:,:2]-b[:,:2],axis=1)-a[:,2]-b[:,2]
+        needed = np.maximum(25,2*np.maximum(a[:,2],b[:,2]))
+        rows.append(dict(storey=level, verticals=len(p), overlaps=int(sum(gap<0)),
+                         spacing_flags=int(sum(gap<needed-1e-6))))
+    return rows
+
+
+def stub_option(width, runs, p, axis, side, lanes):
+    """Separate NBC Fig. 4-12 trial. Keep the entire bend beyond the original column face.
+
+    [REF docs/source/components/nbc105/size480_cages.py.md]
+    """
+    require(len(runs) in (2,4), "Expected top and bottom hook pairs")
+    length = 350
+    paths = [width+275-50*i for i in range(len(runs))]
+    # Smallest projection has its tangent 12.5 mm outside the original column.
+    clear = min(parallel_clearance(p,axis,side*(x-width/2),lanes)[1] for x in paths)
+    return dict(extension_mm=length, option_runs_mm=positions(paths),
+                tangent_past_face_mm=min(paths)-112.5-width,
+                beyond_b_mm=min(paths)-(width-40), end_to_link_clear_mm=length-275-12.5-25-16,
+                parallel_surplus_mm=clear, gross_added_D_kN=.48*1.*length/1000*25,
+                status="Alternative only. Check confinement, facade, loading and reanalyse.")
+
+
+def joints(d, checks, schedule, anchors, options=None):
     """Check beam paths against vertical steel and perpendicular beam paths at shared supports.
 
     [REF docs/source/components/nbc105/size480_cages.py.md]
@@ -370,7 +571,10 @@ def joints(d, checks, schedule, anchors):
             turns = a["detail"] == "hook"
             offsets = tuple(sorted(set((y-rad-12.5,y+rad+12.5) for y,rad in p[:,[1-axis,2]])))
             lanes = windows(r["outer"], offsets)
-            margin = math.inf
+            if turns:
+                steel = tuple(sorted((side*v[axis],v[1-axis],v[2]) for v in p))
+                lengths = tail_runs(is_wall,width,tuple(lanes),tuple(lanes[:r["inner"]]),steel)
+            margin = parallel = surplus = math.inf
             tails = []
             for layer,n in enumerate([r["outer"], r["inner"]]):
                 if not n:
@@ -378,8 +582,10 @@ def joints(d, checks, schedule, anchors):
                 top = r["edge_mm"]+12.5+50*layer
                 for bottom in (False, True):
                     # Stagger opposing tails even when the 12db extensions overlap in elevation.
-                    run = (875 if is_wall else width-75)-100*layer-50*bottom
                     if turns:
+                        run = lengths[len(tails)]
+                        clear, extra = parallel_clearance(p,axis,side*(run-width/2),lanes[:n])
+                        parallel, surplus = min(parallel,clear), min(surplus,extra)
                         tails.append(run)
                         local = hook(run,top,bottom)
                     else:
@@ -394,13 +600,23 @@ def joints(d, checks, schedule, anchors):
                         # Projection is exact against full-height vertical centre lines.
                         long = np.maximum(np.maximum(min(xyz[:,axis])-p[:,axis],p[:,axis]-max(xyz[:,axis])),0.)
                         margin = min(margin,float(min(np.hypot(long,p[:,1-axis]-lane)-p[:,2]-12.5)))
-            records.append(dict(layout=d["layout"], beam=key, end=end, storey=r["storey"],
-                support=a["support"], kind=a["detail"], bundle=bundle,
+            if turns and not is_wall and options is not None:
+                options.append(dict(layout=d["layout"],beam=key,end=end,storey=r["storey"],
+                    **stub_option(width,tails,p,axis,side,lanes)))
+            # Equation (b) is checked independently of the shorter equation (a).
+            records.append(dict(projection_short_mm=max(0.,width-40-min(tails)) if turns else 0.,
+                min_projection_mm=min(tails) if turns else width,
+                projection_a_ok=(min(tails) if turns else width) >= a["required_mm"],
+                layout=d["layout"], beam=key, end=end, storey=r["storey"],
+                support=a["support"], kind=a["detail"], column_rings="" if is_wall else bundle,
+                parallel_gap_mm=round(parallel,4) if turns else "", parallel_short_mm=max(0.,-surplus),
+                tail_to_tail_clear_mm=min(-np.diff(tails))-25 if turns else "",
+                lane_clear_mm=min(np.diff(lanes))-25,
                 x_m=ref["xyz"][i][0], y_m=ref["xyz"][i][1], axis=r["direction"],
                 lanes_mm=" / ".join(f"{v:g}" for v in lanes), vertical_gap_mm=round(margin,3),
                 mandrel_mm=200 if turns else 0, tail_mm=300 if turns else 0,
                 runs_mm=" / ".join(f"{v:g}" for v in tails), length_a_mm=round(a["required_mm"],3),
-                far_cover_target_mm=width-40 if turns else "", check_b="REVIEW 4.4.2(b)" if turns else "Through"))
+                far_cover_target_mm=width-40 if turns else "", check_b=("VERIFY CORE" if min(tails)>=width-40 else "SHORT") if turns else "Through"))
         gap = cross_gap(*paths) if any(v["kind"] == "hook" for v in records) else None
         for row in records:
             row.update(cross_gap_sample_mm="" if gap is None else round(gap,3),
@@ -414,18 +630,178 @@ def joints(d, checks, schedule, anchors):
                 views[kind] = (score,records[0],full_wall if is_wall else p,paths)
     require(len(rows)==1500, "Incomplete end inventory")
     return rows, bases, splices, list(views.values())
+def verify_methods(review, linear):
+    """Recalculate base shears and compare both methods to the 25-storey envelopes.
 
-def design(studies):
+    [REF docs/source/components/nbc105/size480_cages.py.md]
+    """
+    import json
+    from components.nbc105.clause_07_modal_response_spectrum import cqc_correlation_matrix
+
+    def key(row):
+        return row["layout"],row["state"],row["axis"]
+
+    def match(actual, expected, what):
+        require(math.isclose(float(actual),float(expected),rel_tol=1e-7,abs_tol=1e-8), f"Mismatch in {what}")
+
+    def raw(source, kind):
+        path = Path(source[kind]).resolve()
+        require(path.is_relative_to((review.parents[1]/source["layout"]).resolve()), "Foreign solver output")
+        return json.loads(path.read_text(encoding="utf-8-sig"))
+
+    sources = {key(s):s for s in q.read_csv(review/"Sources.csv")}
+    levels = q.read_csv(review/"Storeys.csv")
+    pairs = []
+    for row in linear:
+        name,state,axis = k = key(row)
+        s = sources[k]
+        esm, modal, cases = (raw(s,x) for x in ("ESM","modal","MRSM"))
+        require(esm["model_sha256"]==modal["model_sha256"]==s["model"]
+                and esm["config_sha256"]==modal["model_config_sha256"]==s["config"]
+                and esm["limit_state"]==modal["limit_state"]==state, "Different linear model")
+        force = float(row["Cd"])*float(row["W_kN"])
+        info = esm["esm_axes"][axis]
+        for field,value in (("base_shear_kN",force),("seismic_weight_kN",row["W_kN"]),("adopted_s",row["T_ESM_s"])):
+            match(info[field],value,field)
+        match(force,row["ESM_kN"],"ESM §6")
+        match(esm["summary"][axis]["design_drift"]*100,row["ESM_pct"],"ESM edge drift")
+        match(modal[f"cumulative_U{axis}_percent"],row["mass_pct"],"mass")
+        require(str(info["eligible"])==row["ESM_eligible"], "ESM applicability changed")
+        floors = sorted((x for x in levels if key(x)==k),key=lambda x:int(x["storey"]))
+        require([int(x["storey"]) for x in floors]==list(range(1,26)), "Missing storey")
+        for method in ("ESM","MRSM"):
+            match(max(float(x[method+"_edge_pct"]) for x in floors),row[method+"_pct"],method+" drift")
+        envelope = np.zeros(25)
+        for sign,code in ((0,"0"),(1,"plus"),(-1,"minus")):
+            label = axis+"_E"+code
+            v = cases[label]
+            require(v["model_sha256"]==s["model"] and v["modal_numeric_sha256"]==modal["modal_numeric_sha256"]
+                    and v["limit_state"]==state and v["axis"]==axis and v["accidental_eccentricity_sign"]==sign
+                    and v["combination"].startswith("CQC"), "Different spectrum basis")
+            damping = v["spectrum_basis"]["modal_damping_ratio"]
+            omega = [x["omega_rad_s"] for x in v["modal_rows"]]
+            shear = np.asarray(v["modal_base_shears_kN"])
+            require(len(omega)==len(shear)==modal["returned_modes"], "Missing modes")
+            rho = cqc_correlation_matrix(omega,damping)
+            base = math.sqrt(shear @ rho @ shear)
+            scale = max(1.,force/base)
+            match(base,v["unscaled_modal_base_shear_kN"],"raw CQC")
+            match(force,v["reference_ESM_base_shear_kN"],"reference shear")
+            match(scale,v["force_scale"],"§7.5 force factor")
+            match(scale*base,v["scaled_modal_base_shear_kN"],"MRSM base")
+            match(v["displacement_scale_from_7_5"],1,"unscaled displacement")
+            require([x["story_number"] for x in v["stories"]]==list(range(1,26)), "Incomplete modal storeys")
+            drift = np.array([x["design_drift_ratio"]*100 for x in v["stories"]])
+            envelope = np.maximum(envelope,drift)
+            pairs.append(dict(layout=name,state=state,case=label,modes=len(omega),damping=damping,
+                              ESM_kN=force,CQC_kN=base,scale=scale,MRSM_kN=scale*base,
+                              MRSM_peak_pct=max(drift),mass_pct=v["mass_participation_percent"]))
+        for floor,value in zip(floors,envelope,strict=True):
+            match(value,floor["MRSM_edge_pct"],"MRSM floor envelope")
+    combinations = [{k:v for k,v in r.items() if k!="file"} for r in q.read_csv(review/"Combinations.csv")]
+    for name in {r["layout"] for r in linear}:
+        labels = [x["case"] for x in combinations if x["layout"]==name and x["status"]=="SOLVER_OUTPUT"]
+        require(len(set(labels))==len(labels)==49 and "ULS_GRAVITY" in labels, "Incomplete combinations")
+        for method in ("ESM","MRSM"):
+            for state,count in (("ULS",16),("SLS",8)):
+                require(sum(x.startswith(f"{method}_{state}_") for x in labels)==count, "Incomplete "+method)
+    return dict(MethodChecks=pairs,Storeys=levels,Combinations=combinations)
+
+
+def linear_review(studies,review):
+    """Retain the recorded method eligibility, scaling and drift with each coordinated schedule.
+
+    [REF docs/source/components/nbc105/size480_cages.py.md]
+    """
+    layouts = {d["layout"]:d for d in studies}
+    def indexed(file):
+        rows = q.read_csv(review/file)
+        out = {(r["layout"],r["state"],r["axis"]):r for r in rows}
+        require(len(out)==len(rows)==28, "Incomplete linear review")
+        return out
+    direct, sources = indexed("Direct.csv"), indexed("Sources.csv")
+    gravity = {r["layout"]:r for r in q.read_csv(review/"Gravity.csv")}
+    rows = []
+    for name, d in layouts.items():
+        g = gravity[name]
+        require(int(g["supports"])==32 and abs(float(g["load_kN"])-float(g["reaction_kN"]))<.01,
+                "Gravity reaction mismatch")
+        for state in ("ULS","SLS"):
+            for axis in ("X","Y"):
+                key = name,state,axis
+                r,s = direct[key],sources[key]
+                require((s["model"],s["config"])==(d["model"],d["config"]), "Stale linear review")
+                v = {k:float(r[k]) for k in ("ESM_pct","MRSM_pct","limit_pct","mass_pct","MRSM_raw_kN",
+                                              "scale","MRSM_kN","ESM_kN")}
+                require(all(math.isfinite(x) and x>0 for x in v.values())
+                        and math.isclose(v["MRSM_raw_kN"]*v["scale"],v["MRSM_kN"],rel_tol=1e-6),
+                        "Invalid linear values")
+                rows.append(dict(**r,gravity_kN=g["load_kN"],gravity_residual_kN=g["residual_kN"],
+                    drift_over=max(v["ESM_pct"],v["MRSM_pct"])>v["limit_pct"],
+                    mass_short=v["mass_pct"]<90, shear_short=v["MRSM_kN"]<v["ESM_kN"]-.01))
+    return rows
+
+
+
+def section_register(studies,root):
+    """Bind the report to the actual seven designs and retained models, independent of folder names.
+
+    [REF docs/source/components/nbc105/size480_cages.py.md]
+    """
+    import json
+    from components.model.outrigger_layout import MODEL, CONFIG
+    rows, checks = [], []
+    for d in studies:
+        name = d["layout"]
+        folder = root/name
+        path = b.D.latest_design(folder,d["model"])
+        require(path and q.sha256_file(path)==d["design"] and q.sha256_file(folder/MODEL)==d["model"]
+                and q.sha256_file(folder/CONFIG)==d["config"], "Model or reinforcement changed during check")
+        saved = json.loads(path.read_bytes())
+        require(saved["model_sha256"]==d["model"] and saved["steel_fy_MPa"]==500, "Different bar design")
+        members = saved["beams"]+saved["columns"]+saved["walls"]+saved["coupling_beams"]+saved["slabs"]
+        require(all(v["fck_MPa"]==45 for v in members)
+                and {(v["width_mm"],v["depth_mm"]) for v in saved["beams"]}=={(480,1000)}
+                and {v["size_mm"] for v in saved["columns"]}=={1100,1250}
+                and {v["thickness_mm"] for v in saved["walls"]}=={600}
+                and {(round(v["thickness_m"]*1000),round(v["depth_m"]*1000))
+                     for v in saved["coupling_beams"]}=={(600,1500)}
+                and {v["thickness_mm"] for v in saved["slabs"]}=={140}, "Different concrete sections")
+        braces = {(v["section"],v["brace_layout"]) for v in saved["braces"]}
+        dampers = {(v["Cd"],v["alpha"],v["K_kN_m"]) for v in saved.get("dampers",[])}
+        require(len(braces)==int(name in ("M1","M3","M4","M5","M6")) and
+                len(dampers)==int(name in ("M2","M4","M6")), "Device or brace layout changed")
+        section, pattern = next(iter(braces),("",""))
+        cd, alpha, stiffness = next(iter(dampers),("","",""))
+        rows.append(dict(layout=name,beam_mm="480 x 1000",square_columns_mm="1100 / 1250",slab_mm=140,
+                         wall_mm=600,coupling_mm="600 x 1500",concrete="M45",bars="Fe500",
+                         brace=section,pattern=pattern,Cd=cd,alpha=alpha,K_kN_m=stiffness,
+                         model=d["model"],config=d["config"],source_design=d["design"]))
+        for family,v in saved["summary"].items():
+            checks.append(dict(layout=name,family=family,designed=v["designed"],flags=v["not_satisfied"],
+                               highest_use=v.get("highest_use",""),governing=v.get("highest_use_member","")))
+    require(len({(r["brace"],r["pattern"]) for r in rows if r["brace"]})==1
+            and len({(r["Cd"],r["alpha"],r["K_kN_m"]) for r in rows if r["Cd"]})==1,
+            "Mixed steel or device properties across layouts")
+    return dict(Sections=rows,SourceChecks=checks)
+
+
+def design(studies, review):
     """Route the bars of the common schedule and check paths, splices and starters.
 
     [REF docs/source/components/nbc105/size480_cages.py.md]
     """
     t = detailing(studies,route=True)
+    recheck(studies,t["WallChecks"])
     beams = {r["beam"]:r for r in t["Schedule"]}
     anchors = {(r["beam"],r["end"]):r for r in t["Anchorage"]}
-    output = {k:t[k] for k in ("Schedule","BeamChecks","Columns","Joints","WallChecks")}
-    output.update(Summary=[],IS_Piers=[],Diagonals=[],SupportReactions=[],Starters=[],
+    output = {k:t[k] for k in ("Schedule","BeamChecks","Columns","Joints","WallChecks","BuildingPD","Stability")}
+    output.update(Summary=[],Linear=linear_review(studies,review),BeamUtilization=[],ColumnUtilization=[],WallVerticals=[],StubOption=[],IS_Piers=[],Diagonals=[],SupportReactions=[],Starters=[],
                   ColumnSplices=[],BeamSplices=[],JointPaths=[],WallSplices=[])
+    output.update(verify_methods(review,output["Linear"]))
+    output.update(section_register(studies,review.parents[1]))
+    output["MemberChecks"] = [{k:v for k,v in row.items() if k!="file"}
+                              for row in q.read_csv(review/"MemberChecks.csv")]
     for key,r in beams.items():
         output["BeamSplices"].append(dict(beam=key,level=r["storey"],
             **splice(r["clear_m"]*1000,r["effective_depth_mm"],25,16,100,False)))
@@ -438,24 +814,40 @@ def design(studies):
     for d,base in zip(studies,t["Summary"],strict=True):
         name = d["layout"]
         print("Routing "+name,flush=True)
-        paths,foot,col,views = joints(d,t["WallChecks"],beams,anchors)
+        paths,foot,col,views = joints(d,t["WallChecks"],beams,anchors,output["StubOption"])
         output["JointPaths"].extend(paths)
         output["Starters"].extend(foot)
         output["ColumnSplices"].extend(col)
+        output["ColumnUtilization"].extend(d["method_pmm"])
         output["SupportReactions"].extend(d["supports"])
         output["IS_Piers"].extend(d["iso"])
         output["Diagonals"].extend(d["diagonal"])
         for score,r,p,lines in views:
             examples.append(dict(label=f"{name} {r['support']} | L{r['storey']} | grid ({r['x_m']}, {r['y_m']})",
                                  bars=np.round(p,2).tolist(),lines=[[np.round(v,2).tolist() for v in axis] for axis in lines]))
-        output["Summary"].append(dict(layout=name,previous=sum(x["previous"] for x in d["iso"]),
-            ESM_ULS=sum(x["ESM_ULS"]>1 for x in d["iso"]),MRSM_ULS=sum(x["MRSM_ULS"]>1 for x in d["iso"]),
+        own = [r for r in t["WallChecks"] if r["layout"]==name]
+        vertical = vertical_clearances(verticals(d,own)[1])
+        output["WallVerticals"].extend(dict(layout=name,**r) for r in vertical)
+        output["BeamUtilization"].append(dict(layout=name,**{k:base[k] for k in b.FAMILIES}))
+        output["Summary"].append(dict(layout=name,
+            standalone_transfer_flags=sum(any(v[k] != "" and v[k]>1 for k in
+                ("ESM_only_transfer","MRSM_only_transfer")) for v in d["method_pmm"]),
+            contacts=sum(x["vertical_gap_mm"]==0 for x in paths),
+            nominal_below_10mm=sum(x["vertical_gap_mm"]<10 for x in paths),
+            parallel_flags=sum(x["parallel_short_mm"]>1e-6 or x["lane_clear_mm"]<25-1e-6
+                               or (x["kind"]=="hook" and x["tail_to_tail_clear_mm"]<25-1e-6) for x in paths),
+            wall_spacing=sum(x["spacing_flags"] for x in vertical),
+            projection_a_short=sum(not x["projection_a_ok"] for x in paths),
+            projection_b_short=sum(x["projection_short_mm"]>0 for x in paths),
+            wall_flags=sum(x["use"]>1 or not x["code_ratio_ok"] for x in own),
+            wall_peak=max(x["use"] for x in own),
+            IS_previous=sum(x["previous"] for x in d["iso"]),
+            IS_ESM_ULS=sum(x["ESM_ULS"]>1 for x in d["iso"]),IS_MRSM_ULS=sum(x["MRSM_ULS"]>1 for x in d["iso"]),
             IS_peak=max(x["ULS_use"] for x in d["iso"]),
             separate_coupling=sum(x["separate_flag"] for x in d["diagonal"]),
             beam_flags=base["beam_flags"],column_flags=base["column_flags"],joint_flags=base["joint_flags"],
             beam_peak=max(base[k] for k in b.FAMILIES),revised_columns=len(d["updates"]),
             path_interferences=sum(x["interference"] for x in paths),
-            nominal_below_10mm=sum(x["vertical_gap_mm"]<10 for x in paths),
             min_Fz_kN=min(x["min_Fz_kN"] for x in d["supports"]),
             model=d["model"],config=d["config"],source_design=d["design"]))
     return output, examples
@@ -468,25 +860,45 @@ def page(t,examples):
     """
     import json
     links = " ".join(f'<a href="{key}.csv">{key} ({len(v):,})</a>' for key,v in t.items())
+    from html import escape
+    steel = escape(next(x["brace"] for x in t["Sections"] if x["brace"]))
     fields = list(t["Summary"][0])[:-3]
     header = "".join(f"<th>{k.replace('_',' ')}</th>" for k in fields)
     rows = "".join("<tr>"+"".join(f"<td>{round(r[k],4) if isinstance(r[k],float) else r[k]}</td>"
                                    for k in fields)+"</tr>" for r in t["Summary"])
-    return """<!doctype html><html lang="en"><meta charset="utf-8"><title>Size480 | Cage review</title>
+    return """<!doctype html><html lang="en"><meta charset="utf-8"><title>Size480 | Independent bars</title>
 <style>body{font:16px/1.5 system-ui;color:#132f45;max-width:1450px;margin:auto;padding:2%}
 aside{background:#fff2ce;padding:16px}select{padding:8px}th,td{padding:6px;text-align:right;border-bottom:1px solid #cdd}
 th{background:#15334a;color:white}table{font-size:14px;border-collapse:collapse}a{display:inline-block;padding:6px;color:#075d61}
 canvas{background:#eff4f8;width:100%;max-width:950px;display:block;touch-action:none;cursor:grab}</style>
-<h1>Size480 · Cage coordination and separate IS review</h1>
+<h1>Size480 · """+steel+""" · ESM and MRSM</h1>
+<p><a href="Sections.csv">Shared sections and model hashes</a>
+<a href="SourceChecks.csv">Source reinforcement checks</a>
+<a href="MemberChecks.csv">Source ULS checks by method</a></p>
+<p>The source design and independent bar proposal share member dimensions. The proposed bar positions differ.
+Check transfer columns separately in ColumnUtilization. No nonlinear inputs are replaced.</p>
 <aside>Research design only. IS wall and coupling shear exceptions, hook projection under NBC §4.4.2(b),
 splice qualification, 3D shop coordination and foundation design remain open. Counts refer to member or end records.
+Use Linear for saved gravity, drift, mass and shear scaling. ESM is a comparison where eligibility is false.
 Nominal path checks exclude links, slab reinforcement, diagonal cages and installation tolerances.</aside>
+<p>Independent D25 bars · 50 mm minimum centres in each row · 300 mm straight tails.
+The 10 mm crossing alert is a project warning. Parallel runs have a separate spacing check.
+Projection b short counts ends where at least one hook centre falls short of depth less 40 mm cover.
+A zero contact count alone cannot establish anchorage.</p>
+<p><a href="StubOption.csv">NBC Fig. 4-12 stub alternative</a> · 350 mm extension at column hooks only. Additional self-weight requires a new model and analysis. The tables and views below retain the original structure.</p>
+<h2>Gravity, ESM and MRSM</h2>
+<p><a href="Linear.csv">Both directions and limit states</a>
+<a href="MethodChecks.csv">Base shear and CQC by eccentricity</a>
+<a href="Storeys.csv">All storeys</a>
+<a href="Combinations.csv">Signed combinations</a>
+<a href="BeamUtilization.csv">Beam utilization by method</a>
+<a href="ColumnUtilization.csv">Column PMM and separate brace transfer sensitivity</a></p>
 <h2>Layout comparison</h2><div style="overflow:auto"><table><thead><tr>"""+header+"</tr></thead>"+rows+"""</table></div>
 <p>IS ratios use ULS shear with the any-combination axial trigger. The ESM and MRSM counts overlap.
 Column, beam and joint flags refer to the recalculated strength screens. Negative vertical reactions require uplift review.</p>
 <h2>Joint views</h2><select id="picker"></select>
 <p>Drag to rotate a representative wall or column joint from each layout. Blue and orange show beam centre lines.
-Grey shows vertical bar positions. Line weights are schematic. Dimensions in the tables are mm.</p>
+Grey shows vertical bar positions. Widths reflect diameters. Depth order is schematic. Dimensions in the tables are mm.</p>
 <canvas width="1000" height="760" id="view"></canvas>
 <h2>Calculation tables</h2>"""+links+"""
 <p>Use the accompanying method guide for scope and exclusions. The model retains the saved elastic Size480 mesh.
@@ -503,8 +915,8 @@ function draw(){
   path.forEach(([x,y,z])=>ctx.lineTo(500+.45*(x*Math.cos(a)-y*Math.sin(a)),
   380+.45*((x*Math.sin(a)+y*Math.cos(a))*Math.sin(b)+(z-500)*Math.cos(b))));ctx.stroke()
  }
- v.bars.forEach(([x,y])=>line([[x,y,-100],[x,y,1100]],'#7b889580',3));
- v.lines.forEach((s,i)=>s.forEach(p=>line(p,i?'#bc5618':'#095eaa',3)))
+ v.bars.forEach(([x,y,r])=>line([[x,y,-100],[x,y,1100]],'#7b889580',.9*r));
+ v.lines.forEach((s,i)=>s.forEach(p=>line(p,i?'#bc5618':'#095eaa',11.25)))
 }
 can.onpointerdown=e=>can.setPointerCapture(e.pointerId);
 can.onpointermove=e=>{if(can.hasPointerCapture(e.pointerId)){a+=e.movementX*.012;b+=e.movementY*.012;draw()}};
@@ -518,12 +930,14 @@ def run(root):
     [REF docs/source/components/nbc105/size480_cages.py.md]
     """
     root, source = b.linear_study(root)
-    review = max(d for d in (root/"Linear_review").glob("20*") if d.is_dir())
+    review = max((p.parent for p in root.glob("Linear_review/20*/Review.html")
+                  if p.with_name("MemberChecks.csv").is_file()), default=None)
+    require(review is not None, "Build the M0–M6 recorder dashboard before checking sections")
     studies = []
     for i in range(7):
         print(f"Checking M{i}", flush=True)
         studies.append(solve(root, review, f"M{i}"))
-    data, views = design(studies)
+    data, views = design(studies,review)
     require(b.linear_study(root)[1] == source, "Layouts changed during redesign")
     out = root/q.report_folder.NAME/"Cages480"/datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     out.mkdir(parents=True)
