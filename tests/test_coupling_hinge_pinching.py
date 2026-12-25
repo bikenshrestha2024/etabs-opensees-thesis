@@ -73,9 +73,9 @@ def test_the_setting_is_checked(monkeypatch, points):
     monkeypatch.setenv("OPENSEES_LINTEL_HINGE_PINCHING", "none")
     assert beams.hinge_pinching() == "NONE"
     monkeypatch.setenv("OPENSEES_LINTEL_HINGE_PINCHING", "0.5")
-    with pytest.raises(ValueError, match="TESTED, NONE or TRIAL"):
+    with pytest.raises(ValueError, match="TESTED, NONE, TRIAL or D80_FIT"):
         beams.hinge_pinching()
-    with pytest.raises(ValueError, match="TESTED, NONE or TRIAL"):
+    with pytest.raises(ValueError, match="TESTED, NONE, TRIAL or D80_FIT"):
         hinge.hinge_material(points, "SOME")
 
 

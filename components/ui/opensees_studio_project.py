@@ -472,6 +472,7 @@ def write_case_project(case, suffix, *, output_dir=None, linked_results=None, pr
                 leg.update(active_in_source=False, source_provenance="R90 reduced sizing. Hosts omitted in direct linear runs.")
         evidence["retained_r90"] = retained
         evidence["r90_fixed_section_review"] = retained_fvd.sensitivities(retained)
+        evidence["r90_workflow"] = retained_fvd.linear_evidence(retained)
         if retained["layout"] == "M5":
             evidence["linear_column_review"] = retained_fvd.column_review(retained)
         if int(retained["braces"]):

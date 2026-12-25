@@ -151,6 +151,9 @@ def _current_inputs(model, plan, cache):
             raise ValueError("The model changed. Reopen the linked case.")
         layout = json.loads(case.config_path.read_bytes()).get("outrigger_layout") or {}
         sizing = sha256_file(_receipt(case)) if layout.get("damped") else None
+        from components.sections import retained_fvd
+        if layout and retained_fvd.selection(case):
+            cache["retained", model] = case
         cache[model] = case.config_sha256, sizing, _linked_motions(case)
     config, sizing, motions = cache[model]
     if plan["reinforcement"] == "DESIGNED" and ("design", model) not in cache:
@@ -160,7 +163,14 @@ def _current_inputs(model, plan, cache):
                for r in motions if r["event"] == plan["event"]]
     if len(records) != 2:
         raise ValueError(f"Link the {plan['event']} motion pair first.")
-    return dict(config_sha256=config, sizing_sha256=sizing,
+    extra = {}
+    if ("retained", model) in cache:
+        from components.model.r90_workflow import retained_history
+        key = ("linear_reference", model, plan["limit_state"])
+        if key not in cache:
+            cache[key] = retained_history(cache["retained", model], plan["limit_state"])
+        extra["linear_reference"] = cache[key]
+    return dict(config_sha256=config, sizing_sha256=sizing, **extra,
                 records=records if plan["orientation"] == "XY" else records[::-1], design_hash=cache.get(("design", model)))
 
 
@@ -472,7 +482,7 @@ def main(argv=None):
     parser.add_argument("--dt", type=float)
     parser.add_argument("--hinge-stiffness", type=float, choices=runner.HINGE_STIFFNESS, default=runner.HINGE_START)
     parser.add_argument("--hinge-pinching", choices=runner.PINCHING, default=runner.PINCHING[0],
-                        help="Pinched loops of the coupling beams as tested; NONE repeats older runs, TRIAL is an illustration only")
+                        help="Pinched loops of the coupling beams as tested; NONE repeats older runs, TRIAL is illustrative, D80_FIT uses D80-1.5")
     parser.add_argument("--beam-axial", type=float, choices=beam_axial_release.RATIOS, default=beam_axial_release.START,
                         help="Axial stiffness share at the soft point of each beam; 1 holds the beams as in older runs")
     parser.add_argument("--workers", type=int, choices=WORKERS, default=2)

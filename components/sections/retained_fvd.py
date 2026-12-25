@@ -133,3 +133,18 @@ def summary_rows(root, sources):
                          **{k: float(match[k]) if match[k] else "" for k in
                             ("Cd", "K", "alpha", "peak_kN", "stroke_mm", "design_kN", "travel_mm")}))
     return rows
+
+
+def linear_evidence(row):
+    """Expose the reviewed references in both editions. [REF docs/validation/R90_HISTORY_LINKS.md]"""
+    def own(name):
+        with (REPORT / name).open(encoding="utf-8-sig", newline="") as stream:
+            return [q for q in csv.DictReader(stream) if q["layout"] == row["layout"]]
+    assignment, = own("Assigned.csv")
+    scaling = own("Scaling.csv")
+    if (any(assignment[k] != row[v] for k, v in (("legs", "legs"), ("steel", "braces")))
+            or len(scaling) != 12 or {(q["state"], q["case"]) for q in scaling} != {
+                (s, a + "_" + e) for s in ("ULS", "SLS") for a in "XY" for e in ("E0", "Eplus", "Eminus")}):
+        raise ValueError("Restore the matching R90 assignments and force factors.")
+    return dict(assignment=assignment, scaling=scaling, history="Direct OpenSeesPy · controls only",
+                pinching="TESTED (P07) by default, D80_FIT specimen sensitivity available")

@@ -239,6 +239,15 @@ def test_the_damper_sizing_has_its_own_place_and_is_listed(cases):
     assert "FVD_SIZING" in (cases / "REPORTS/README.md").read_text(encoding="utf-8")
 
 
+def test_the_common_bars_have_their_own_place_and_are_listed(cases):
+    place = folder.comparison(cases / "M1", folder.BARS, "Bars")
+    assert place.parent == cases / "REPORTS/ALL_LAYOUTS/COMMON_BARS"
+    _write(place / "Common_Bars.xlsx")
+    row, = [r for r in folder.write_index(cases / "REPORTS") if "COMMON_BARS" in r["file"]]
+    assert (row["layout"], row["stage"]) == ("M0–M6", "Common bars")
+    assert "COMMON_BARS" in (cases / "REPORTS/README.md").read_text(encoding="utf-8")
+
+
 def test_the_check_of_all_records_has_its_own_place_and_is_listed(cases):
     place = folder.comparison(cases / "M1", folder.RECORDS, "Records")
     assert place.parent == cases / "REPORTS/ALL_LAYOUTS/EARTHQUAKE_RECORDS" and place.name.startswith("Records_")

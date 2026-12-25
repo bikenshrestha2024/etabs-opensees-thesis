@@ -29,3 +29,5 @@ Checked in `tests/test_coupling_hinge_pinching.py`: first loading, reloading lin
 - Plastic rotations a and b are chord rotations of the beam; the hinge spring displacement is rotation times ln.
 - Slip/extension springs are not modelled (their effect is inside the effective stiffness).
 - The optional nonlinear conversion uses this candidate backbone. It has no project calibration or acceptance in the verified source register.
+
+[D80_FIT](../../../validation/R90_HISTORY_LINKS.md) is a separate normalized Hysteretic fit. It leaves the TESTED Pinching4 option unchanged.

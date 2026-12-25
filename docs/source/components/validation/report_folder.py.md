@@ -44,3 +44,7 @@ The [stiffness report](stiffness_basis_report.py.md) is saved in `Stiffness_Basi
 ## Damper sizing
 
 `ALL_LAYOUTS/FVD_SIZING` holds the [damper size of M2, M4 and M6](../sections/fvd_building_sizing.py.md) with the response of all layouts, one folder for each calculation.
+
+## Common bars
+
+`ALL_LAYOUTS/COMMON_BARS` holds the Excel and Word report of the bars that M0 to M6 share ([guide](../nbc105/common_design_report.py.md)).

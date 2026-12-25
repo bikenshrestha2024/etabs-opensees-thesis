@@ -71,8 +71,10 @@ def shear_hinge_backbone(*, vn_kN, ln_m, depth_m, tw_m, fc_mpa, k_beam_kN_per_m,
                 status="LITERATURE_HINGE_VN_IS_INPUT_REINFORCEMENT_TYPE_USER_STATED_NOT_VERIFIED")
 
 
-PINCHING = ("TESTED", "NONE", "TRIAL")
-CHOICES = "TESTED, NONE or TRIAL"
+PINCHING = ("TESTED", "NONE", "TRIAL", "D80_FIT")
+CHOICES = "TESTED, NONE, TRIAL or D80_FIT"
+# [REF docs/validation/R90_HISTORY_LINKS.md] D80 partial traces. Independent of the P07 Pinching4 parameters.
+D80_PINCH = (0.94, 0.99)
 # Illustration only, no test of a coupling beam. [REF https://opensees.berkeley.edu/OpenSees/manuals/usermanual/4052.htm]
 TRIAL_PINCH = (0.8, 0.2)
 # 1.0 in the paper: reloading aims at the last peak. OpenSees Pinching4 divides by zero at 1.0 itself.
@@ -87,6 +89,7 @@ def hinge_material(points, pinching="TESTED"):
     TESTED: reloading leaves the stiff branch at a share of Vn below zero and runs straight to the last peak. The share comes from
     the short beam P07 (clear span / depth 1.5, bars at 33°). Table 5 comes from cyclic tests, so no further strength loss is added.
     NONE: reloading starts at zero force, as in runs before the pinching was added.
+    D80_FIT: normalized D80-1.5 Hysteretic sensitivity.
     TRIAL: strong pinching with illustrative numbers, for a sensitivity run only.
     [REF L304 Koh et al. 2017 Table 2, printed p. 308] [REF NBC105-2025 §9.3.1.1, printed p. 45]
     """
@@ -94,7 +97,7 @@ def hinge_material(points, pinching="TESTED"):
     if pinching not in PINCHING:
         raise ValueError("The hinge pinching must be " + CHOICES)
     if pinching != "TESTED":
-        pinch = TRIAL_PINCH if pinching == "TRIAL" else (1.0, 1.0)
+        pinch = {"TRIAL": TRIAL_PINCH, "D80_FIT": D80_PINCH, "NONE": (1., 1.)}[pinching]
         return "Hysteretic", [f1, s1, f2, s2, f3, s3, -f1, -s1, -f2, -s2, -f3, -s3, *pinch, 0.0, 0.0, 0.0]
     from components.sections.verified_source_values import value
 

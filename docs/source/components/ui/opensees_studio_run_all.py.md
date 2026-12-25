@@ -2,7 +2,7 @@
 
 ## Load M0–M6 directly
 
-Use **Saved layouts** on the main screen or in Module 37. Choose the parent folder containing M0 through M6 once. The local preference stores the parent, source hashes and seven load audit digests. Choosing another study opens M0. Replacing a load audit requires reselecting and reviewing the study. The main GUI clears previous EDB and storey filters on a successful switch.
+Use **Saved layouts** on the main screen or in Module 37. Choose the parent folder containing M0 through M6 once. The local preference stores the parent, source hashes and seven load audit digests. Choosing another study opens M0. Replacing a load audit requires reselecting and reviewing the study. The main GUI retains the EDB and storey filters on the ETABS tab only.
 
 - **M0** opens **Direct OpenSeesPy · M0 only**. Each of the seven buttons opens its own controls and raises the existing window on repeat clicks. Verify the model identifier, site values, stages and limit states before choosing **Start M0 only**.
 - **M0–M6 ESM / MRSM** opens a separate batch window. Its status line summarizes all seven layouts. The table shows the named layout only. **Start M0–M6** runs the selected stages across the study. Both direct routes exclude time histories.
@@ -117,3 +117,7 @@ The gravity, ESM and MRSM batch compares the sections of each model with the [co
 See the [retained rib and damper schedule](../sections/retained_fvd.py.md) for the 90 × 14 mm geometry, linear rerun, separate reduced sizing and input checks.
 
 See the [M5 R90 linear column replay](../nbc105/r90_columns.py.md) for the revised cage, archived demand and separate Annex B sensitivity.
+
+## Main launcher
+
+The main launcher places the study selector and layout buttons on two rows on the Direct tab. Module 37 retains its compact selector. Loading is asynchronous. A result arriving after the user switches to ETABS updates only the saved Direct selection. Studio links do not repin the study on startup.

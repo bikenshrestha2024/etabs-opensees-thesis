@@ -33,6 +33,8 @@ def test_no_two_fields_share_a_place(tmp_path):
                 for column in range(info["column"], info["column"] + info["columnspan"]):
                     places[row, column].append(text)
         assert "Hinge pinching" in texts
+        selector, = [w for w in form.winfo_children() if isinstance(w, ttk.Combobox) and "D80_FIT" in w.cget("values")]
+        assert selector.get() == "TESTED"
         assert {k: v for k, v in places.items() if len(v) > 1} == {}
     finally:
         window.destroy()

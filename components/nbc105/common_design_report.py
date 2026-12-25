@@ -18,7 +18,7 @@ from typing import NamedTuple
 from components.nbc105 import common_design, reinforcement_design as design
 from components.nbc105 import rc_section_design as rc
 
-NAME, PLACE = "Common_Bars", "ALL_LAYOUTS/COMMON_BARS"
+NAME = "Common_Bars"
 STEEL = 7.85                                             # t/m3
 METHODS = dict(Gravity="Gravity 1.2 DL + 1.5 LL", ESM="ESM, ULS", MRSM="MRSM, ULS", SLS="ESM and MRSM, SLS", LTHA="Elastic time history, mean of the records")
 BASIS = (
@@ -225,7 +225,7 @@ def publish(folder, target=None):
 
     check(folder)
     first = Path(folder) / "M0"
-    made = write(read(folder), target or report_folder.comparison(first, PLACE, "Bars"))
+    made = write(read(folder), target or report_folder.comparison(first, report_folder.BARS, "Bars"))
     if target is None:
         report_folder.write_index(report_folder.reports_root(first))
     print("[OUTPUT]", made, flush=True)

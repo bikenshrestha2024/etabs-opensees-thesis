@@ -160,7 +160,7 @@ def damping_modes(modal):
                 Tn_x_s=period[count["X"]], Tn_y_s=period[count["Y"]])
 
 
-def run_ltha(folder, state, event, orientation, duration, modal, periods, *, damping_percent=5.0):
+def run_ltha(folder, state, event, orientation, duration, modal, periods, *, damping_percent=5.0, linear_mrsm=None, linear_static=None):
     """Run one registered pair in one direction on the elastic model. ``duration`` 0 is the full record.
 
     Fluid dampers are not elastic members, so this model never holds them.
@@ -181,6 +181,16 @@ def run_ltha(folder, state, event, orientation, duration, modal, periods, *, dam
     pairs = linked_gui_pairs(case)
     if pair_id not in {row["pair_id"] for row in pairs}:
         raise ValueError(f"{event} is not a linked earthquake pair of this export.")
+    basis = None
+    if linear_mrsm or linear_static:
+        from components.model.r90_workflow import retained_history
+        basis = retained_history(case, state, linear_static, linear_mrsm)
+        modes = damping_modes(modal)
+        if modal["model_config_sha256"] != case.config_sha256 or any(
+            not math.isclose(modes[k], basis["damping_modes"][k], rel_tol=1e-5)
+            for k in ("damping_period_1_s", "damping_period_2_s")
+        ):
+            raise ValueError("LTHA damping modes differ from the MRSM reference.")
     model = folder / LINEAR_MODEL
     run = prepare_history_run(model, "LTHA", state, "PAIRED_3D", model_length_unit="m")
     output = run / "02_RESULTS"
@@ -191,6 +201,9 @@ def run_ltha(folder, state, event, orientation, duration, modal, periods, *, dam
                   selected_pair_ids=[pair_id], preliminary_selection=True, preliminary_orientation=orientation,
                   pair_scale_factor=1.0, linear_transient_solver="UmfPack", execute_linear_time_history=True, trial_duration_s=duration or None,
                   torsion_sensitive=True, support_case=SUPPORT, seismic_mass_policy=MASS, gravity_profile=GRAVITY)
+
+    if basis:
+        config["linear_reference"] = basis
 
     def work():
         path = run / "00_INPUT_SOURCE" / "LTHA_Config.json"
@@ -216,6 +229,7 @@ def main(argv=None):
     parser.add_argument("--modes", type=int, default=40)
     parser.add_argument("--independent-axes", action="store_true", help="Solve separate X and Y modal bases for MRSM")
     parser.add_argument("--site", type=Path, help="JSON with soil, Z, I, rmu, omegau and omegas (MRSM)")
+    parser.add_argument("--linear-mrsm", type=Path)
     parser.add_argument("--static", type=Path, help="ESM_Drift_and_PDelta.json of the same export and state (MRSM, LTHA)")
     parser.add_argument("--modal", type=Path, help="Modal result of the same export and state (LTHA)")
     parser.add_argument("--event", default="Kobe")
@@ -247,7 +261,8 @@ def main(argv=None):
         run_mrsm(args.export, args.state, site, periods, nmodes=args.modes, independent_axes=args.independent_axes)
     else:
         run_ltha(args.export, args.state, args.event, args.orientation, args.duration,
-                 matching(args.modal, "modal"), periods)
+                 matching(args.modal, "modal"), periods, linear_mrsm=args.linear_mrsm,
+                 linear_static=args.static if args.linear_mrsm else None)
     return 0
 
 

@@ -108,7 +108,7 @@ def trial_wall_areas(trial, layout, thickness, height_m):
 
 
 def make_jobs(folder, run, *, stages=DEFAULT_STAGES, states=STATES, site=None, history_state="ULS",
-              events=("Kobe",), orientations=("XY", "YX"), duration=0.0, independent_axes=False, peak_window=False):
+              events=("Kobe",), orientations=("XY", "YX"), duration=0.0, independent_axes=False, peak_window=False, linked_history=False):
     """List the jobs in run order, each with its command and the jobs it must wait for.
 
     ``peak_window`` runs the nonlinear building only around the largest ground acceleration, as a sizing trial.
@@ -183,6 +183,17 @@ def make_jobs(folder, run, *, stages=DEFAULT_STAGES, states=STATES, site=None, h
     if "LTHA_MEMBERS" in stages:
         # It checks the saved bars, so it follows the design. A design made after it also carries these records in the wall piers.
         add("LTHA_MEMBERS", "LTHA_MEMBERS", "ULS", ["components.linear_time_history.member_check", folder], ["DESIGN"] if "DESIGN" in jobs else ())
+    links, history_needs = [], []
+    if linked_history and stages.intersection({"LTHA", "NLTHA_RC", "NLTHA_TOWER"}):
+        # A history needs its own state. Force scaling never multiplies an accelerogram.
+        key, reference = drift(history_state)
+        spectrum = f"MRSM_{history_state}"
+        if spectrum not in jobs:
+            add(spectrum, "MRSM", history_state,
+                ["components.model.headless_stage_runs", "MRSM", folder, "--state", history_state,
+                 "--static", reference, *(["--independent-axes"] if independent_axes else [])], [key])
+        links = ["--linear-mrsm", "{mrsm}"]
+        history_needs = [spectrum]
     for event in events:
         for direction in orientations:
             name = f"{event.replace(' ', '_')}_{direction}_{history_state}"
@@ -190,15 +201,16 @@ def make_jobs(folder, run, *, stages=DEFAULT_STAGES, states=STATES, site=None, h
                 key, static = drift(history_state)
                 add(f"LTHA_{name}", "LTHA", history_state,
                     ["components.model.headless_stage_runs", "LTHA", folder, "--state", history_state, "--static", static,
-                     "--modal", "{modal}", "--event", event, "--orientation", direction, "--duration", duration],
-                    [key, modal(history_state)])
+                     "--modal", "{modal}", *links, "--event", event, "--orientation", direction, "--duration", duration],
+                    [key, modal(history_state), *history_needs])
             for stage, level in (("NLTHA_TOWER", "ELASTIC_TOWER"), ("NLTHA_RC", "NONLINEAR_RC")):
                 if stage in stages:
                     add(f"{stage}_{name}", stage, history_state,
                         ["components.nonlinear_time_history.damped_outrigger", folder, "--event", event, "--orientation",
                          direction, "--limit-state", history_state, "--level", level,
+                         *(["--linear-static", reference, *links] if links else []),
                          *(["--peak-window"] if peak_window and level == "NONLINEAR_RC" else ["--duration", duration])],
-                        ["DESIGN"] if stage == "NLTHA_RC" and "DESIGN" in jobs else ())
+                        history_needs + (["DESIGN"] if stage == "NLTHA_RC" and "DESIGN" in jobs else []))
     if "CHECK" in stages:
         add("CHECK", "CHECK", "", ["components.nbc105.case_check", folder], after=list(jobs))
     return list(jobs.values())
@@ -269,6 +281,9 @@ class Runner:
         from components.nonlinear_time_history.batch_execution import _native_worker_environment, use_fast_cores
 
         command = list(job["command"])
+        if "{mrsm}" in command:
+            source = _output(self.by_key[f"MRSM_{job['state']}"]["log"])
+            command[command.index("{mrsm}")] = str(Path(source) / "02_RESULTS" / "MRSM_Results_V132.json")
         if "{modal}" in command:
             source = _output(self.by_key[f"MODAL_{job['state']}"]["log"])
             command[command.index("{modal}")] = str(Path(source) / "02_RESULTS" / "NBC105_Modal_V111.json")
@@ -380,7 +395,13 @@ def prepare(folder, *, site=None, update_code=False, preview=False, expected=Non
         from components.model.damper_hosts import trial_hosts
         trial_hosts(case.root, case.model_sha256, case.config_sha256, settings)
         if {"LTHA", "NLTHA_TOWER", "NLTHA_RC"}.intersection(choices.get("stages", DEFAULT_STAGES)):
-            raise ValueError("This section trial has no verified history assignments. Select linear stages.")
+            from components.model.r90_workflow import SITE as fields, retained_history
+            basis = retained_history(case, choices.get("history_state", "ULS"))
+            if not site or any(site.get(k) != basis["site"][k] for k in fields):
+                raise ValueError("Use the reviewed R90 site for linked records.")
+            if not set(choices.get("events", ("Kobe",))).issubset(basis["assignments"]["events"]):
+                raise ValueError("Choose an event from this layout's linked pairs.")
+            choices["linked_history"] = True
         if not site or any(site.get("aw_" + k.lower() + "_m2") != v for k, v in trial["aw_m2"].items()):
             raise ValueError("Use the trial's recalculated grouped wall areas.")
         from components.nonlinear_time_history.wall_boundary_mapping import node_derived_pier_layout
@@ -578,7 +599,11 @@ def main(argv=None):
         site = entered or study_site_values(export) or None
         print("[SITE]", export.name, json.dumps(site) if site else "from the matched workbook", flush=True)
         if args.dry_run:
-            for job in make_jobs(export, Path("RUN"), site=site, **choices):
+            if set(choices["stages"]).intersection({"LTHA", "NLTHA_RC", "NLTHA_TOWER"}):
+                planned = prepare(export, site=site, update_code=True, preview=True, **choices)[1]
+            else:
+                planned = make_jobs(export, Path("RUN"), site=site, **choices)
+            for job in planned:
                 print(job["key"], "requires", ", ".join(job["needs"]) or "no prerequisites",
                       "waits for completion of " + ", ".join(job["after"]) if job["after"] else "")
             continue
