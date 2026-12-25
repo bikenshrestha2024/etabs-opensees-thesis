@@ -54,4 +54,6 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [combination_checks.py](combination_checks.py) — Every member against every load combination.
 - [member_design_table.py](member_design_table.py) — Forces, steel, percentage and cover of every designed member.
 - [slab_design.py](slab_design.py) — Bending, shear, deflection and vibration of the floor panels.
+- [frame_quarter.py](frame_quarter.py) — Frames without walls and braces under 25% of the base shear, with and without P-Delta.
+- [size480_beams.py](size480_beams.py) — One common bar schedule for the beams of all layouts.
 - [sizing_schedule.py](sizing_schedule.py) — Sizes, steel and checks of all layouts by storey.

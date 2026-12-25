@@ -69,6 +69,8 @@ def test_the_design_gets_the_frame_alone_as_extra_combinations():
     actions = _actions()
     q.add_cases(actions, {5: 0, 9: 1}, {9}, {"XEplus": np.full((1, 2, 6), 25.)})
     assert actions.names[3:] == ["FRAME25_ULS_E_X_PM_PARALLEL_XEplus"] and actions.signed[3:] == [True]
+    q.add_cases(actions, {5: 0, 9: 1}, {9}, {"XEplus": np.full((1, 2, 6), 5.)}, q.SWAY_CASES)
+    assert actions.names[4:] == ["FRAME25_PD_ULS_E_X_PM_PARALLEL_XEplus"]
     assert (actions.frame_g[3] == 10.).all() and (actions.wall_g[3] == 7.).all()
     assert (actions.frame_e[3, 1] == 25.).all()                      # a member of the frame
     assert not actions.frame_e[3, 0].any() and not actions.wall_e[3].any()      # a beam that ends on a wall, and the walls
@@ -90,3 +92,30 @@ def test_the_share_follows_the_larger_shear_of_the_saved_records(tmp_path):
     assert demands == {"X": 100., "Y": 90.} and source["site"] == dict(soil="C")
     with pytest.raises(ValueError):
         q.saved_demands(folders, "another model")
+
+
+def test_second_order_forces_follow_a_cantilever(monkeypatch):
+    """One 4 m column with 2,000 kN of floor load and 100 kN sideways: base moment H·h + P·u, u = H / (3EI/h³ - P/h)."""
+    import numpy as np
+    ops = pytest.importorskip("openseespy.opensees")
+    e, i, h, load, push = 3e7, 1e-3, 4., 2000., 100.
+
+    def domain(ops, data, keep, groups, *, second_order=False):
+        ops.wipe()
+        ops.model("basic", "-ndm", 3, "-ndf", 6)
+        xyz = {1: (0., 0., 0.), 2: (0., 0., h)}
+        for n, at in xyz.items():
+            ops.node(n, *at)
+        ops.fix(1, *[1] * 6)
+        ops.geomTransf("PDelta" if second_order else "Linear", 1, 0., 1., 0.)
+        ops.element("elasticBeamColumn", q.FRAME_SOLVER_TAG_BASE, 1, 2, .5, e, e / 2, i, i, i, 1)
+        return [1], xyz
+
+    monkeypatch.setattr(q, "domain", domain)
+    data = dict(frames=[dict(category="COLUMN", nodes=[1, 2], properties=dict(A=.5, E=e))])
+    got = q.sway_forces(ops, data, {0}, [dict(master_tag=2, master_xyz=(0., 0., h))], [load],
+                        {"XEplus": {2: np.array([push, 0., 0., 0., 0., 0.])}})["XEplus"]
+    ops.wipe()
+    sway = push / (3 * e * i / h**3 - load / h)
+    assert abs(got[0, 0, 4:]).max() == pytest.approx(push * h + load * sway, rel=1e-4)
+    assert abs(got[0, :, 0]).max() == pytest.approx(0., abs=1.)       # the floor load itself is not counted twice

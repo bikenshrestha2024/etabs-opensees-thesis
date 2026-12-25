@@ -1015,7 +1015,7 @@ def run(export, output=None, *, include_esm=True, source=None, figures=True, wal
                                     frame_alone=case.root if frames else None)
     if frames:
         share = result["frame_alone"]["base_shear_kN"]
-        print(f"[FRAME] Beams and columns also carry 25% of the base shear alone: X {share['X']:,.0f} kN, Y {share['Y']:,.0f} kN", flush=True)
+        print(f"[FRAME] Beams and columns also carry 25% of the base shear alone, with P-Delta: X {share['X']:,.0f} kN, Y {share['Y']:,.0f} kN", flush=True)
     else:
         print("[NOTE] The frame alone under 25% of the base shear is not in this design. It needs the ESM combinations.", flush=True)
     from components.sections import damper_sizing

@@ -1,0 +1,1501 @@
+﻿beam,end,support,detail,through_each_face,develop_each_face,required_mm,available_mm,tail_mm,horizontal_ok,review
+251,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+251,J,column,through,8,0,900,1100.0,0,True,Check routing
+252,I,column,hook,0,6,384.20411984532467,1031.5,300,True,Check routing
+252,J,column,through,4,2,900,1100.0,0,True,Check routing
+253,I,column,hook,0,6,384.20411984532467,1031.5,300,True,Check routing
+253,J,column,through,5,1,900,1100.0,0,True,Check routing
+254,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+254,J,column,through,7,0,900,1100.0,0,True,Check routing
+255,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+255,J,column,through,7,0,900,1100.0,0,True,Check routing
+256,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+256,J,column,through,7,0,900,1100.0,0,True,Check routing
+257,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+257,J,column,through,8,0,900,1100.0,0,True,Check routing
+258,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+258,J,column,through,8,0,900,1100.0,0,True,Check routing
+259,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+259,J,column,through,8,0,900,1100.0,0,True,Check routing
+260,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+260,J,column,through,8,0,900,1100.0,0,True,Check routing
+261,I,column,through,8,0,900,1100.0,0,True,Check routing
+261,J,column,through,8,0,900,1100.0,0,True,Check routing
+262,I,column,through,4,0,900,1100.0,0,True,Check routing
+262,J,column,through,4,0,900,1100.0,0,True,Check routing
+263,I,column,through,5,0,900,1100.0,0,True,Check routing
+263,J,column,through,5,0,900,1100.0,0,True,Check routing
+264,I,column,through,7,0,900,1100.0,0,True,Check routing
+264,J,column,through,7,0,900,1100.0,0,True,Check routing
+265,I,column,through,7,0,900,1100.0,0,True,Check routing
+265,J,column,through,7,0,900,1100.0,0,True,Check routing
+266,I,column,through,7,0,900,1100.0,0,True,Check routing
+266,J,column,through,7,0,900,1100.0,0,True,Check routing
+267,I,column,through,8,0,900,1100.0,0,True,Check routing
+267,J,column,through,8,0,900,1100.0,0,True,Check routing
+268,I,column,through,8,0,900,1100.0,0,True,Check routing
+268,J,column,through,8,0,900,1100.0,0,True,Check routing
+269,I,column,through,8,0,900,1100.0,0,True,Check routing
+269,J,column,through,8,0,900,1100.0,0,True,Check routing
+270,I,column,through,8,0,900,1100.0,0,True,Check routing
+270,J,column,through,8,0,900,1100.0,0,True,Check routing
+271,I,column,through,8,0,900,1100.0,0,True,Check routing
+271,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+272,I,column,through,4,2,900,1100.0,0,True,Check routing
+272,J,column,hook,0,6,384.20411984532467,1031.5,300,True,Check routing
+273,I,column,through,5,1,900,1100.0,0,True,Check routing
+273,J,column,hook,0,6,384.20411984532467,1031.5,300,True,Check routing
+274,I,column,through,7,0,900,1100.0,0,True,Check routing
+274,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+275,I,column,through,7,0,900,1100.0,0,True,Check routing
+275,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+276,I,column,through,7,0,900,1100.0,0,True,Check routing
+276,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+277,I,column,through,8,0,900,1100.0,0,True,Check routing
+277,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+278,I,column,through,8,0,900,1100.0,0,True,Check routing
+278,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+279,I,column,through,8,0,900,1100.0,0,True,Check routing
+279,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+280,I,column,through,8,0,900,1100.0,0,True,Check routing
+280,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+281,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+281,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+282,I,column,hook,0,8,384.20411984532467,1181.5,300,True,Check routing
+282,J,wall,hook,0,8,384.20411984532467,531.5,300,True,Confirm boundary confinement
+283,I,column,hook,0,8,384.20411984532467,1181.5,300,True,Check routing
+283,J,wall,hook,0,8,384.20411984532467,531.5,300,True,Confirm boundary confinement
+284,I,column,hook,0,10,384.20411984532467,1181.5,300,True,Check routing
+284,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+285,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+285,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+286,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+286,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+287,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+287,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+288,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+288,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+289,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+289,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+290,I,wall,hook,0,8,384.20411984532467,531.5,300,True,Confirm boundary confinement
+290,J,column,hook,0,8,384.20411984532467,1181.5,300,True,Check routing
+291,I,wall,hook,0,8,384.20411984532467,531.5,300,True,Confirm boundary confinement
+291,J,column,hook,0,8,384.20411984532467,1181.5,300,True,Check routing
+292,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+292,J,column,hook,0,10,384.20411984532467,1181.5,300,True,Check routing
+293,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+293,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+294,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+294,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+295,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+295,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+296,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+296,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+297,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+297,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+298,I,column,hook,0,7,384.20411984532467,1181.5,300,True,Check routing
+298,J,wall,hook,0,7,384.20411984532467,531.5,300,True,Confirm boundary confinement
+299,I,column,hook,0,8,384.20411984532467,1181.5,300,True,Check routing
+299,J,wall,hook,0,8,384.20411984532467,531.5,300,True,Confirm boundary confinement
+300,I,column,hook,0,10,384.20411984532467,1181.5,300,True,Check routing
+300,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+301,I,column,hook,0,10,384.20411984532467,1181.5,300,True,Check routing
+301,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+302,I,column,hook,0,10,384.20411984532467,1181.5,300,True,Check routing
+302,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+303,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+303,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+304,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+304,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+305,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+305,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+306,I,wall,hook,0,7,384.20411984532467,531.5,300,True,Confirm boundary confinement
+306,J,column,hook,0,7,384.20411984532467,1181.5,300,True,Check routing
+307,I,wall,hook,0,8,384.20411984532467,531.5,300,True,Confirm boundary confinement
+307,J,column,hook,0,8,384.20411984532467,1181.5,300,True,Check routing
+308,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+308,J,column,hook,0,10,384.20411984532467,1181.5,300,True,Check routing
+309,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+309,J,column,hook,0,10,384.20411984532467,1181.5,300,True,Check routing
+310,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+310,J,column,hook,0,10,384.20411984532467,1181.5,300,True,Check routing
+311,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+311,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+312,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+312,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+313,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+313,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+314,I,column,hook,0,8,384.20411984532467,1181.5,300,True,Check routing
+314,J,wall,hook,0,8,384.20411984532467,531.5,300,True,Confirm boundary confinement
+315,I,column,hook,0,8,384.20411984532467,1181.5,300,True,Check routing
+315,J,wall,hook,0,8,384.20411984532467,531.5,300,True,Confirm boundary confinement
+316,I,column,hook,0,10,384.20411984532467,1181.5,300,True,Check routing
+316,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+317,I,column,hook,0,10,384.20411984532467,1181.5,300,True,Check routing
+317,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+318,I,column,hook,0,10,384.20411984532467,1181.5,300,True,Check routing
+318,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+319,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+319,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+320,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+320,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+321,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+321,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+322,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+322,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+323,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+323,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+324,I,wall,hook,0,8,384.20411984532467,531.5,300,True,Confirm boundary confinement
+324,J,column,hook,0,8,384.20411984532467,1181.5,300,True,Check routing
+325,I,wall,hook,0,8,384.20411984532467,531.5,300,True,Confirm boundary confinement
+325,J,column,hook,0,8,384.20411984532467,1181.5,300,True,Check routing
+326,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+326,J,column,hook,0,10,384.20411984532467,1181.5,300,True,Check routing
+327,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+327,J,column,hook,0,10,384.20411984532467,1181.5,300,True,Check routing
+328,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+328,J,column,hook,0,10,384.20411984532467,1181.5,300,True,Check routing
+329,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+329,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+330,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+330,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+331,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+331,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+332,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+332,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+333,I,column,through,8,0,900,1100.0,0,True,Check routing
+333,J,column,through,8,0,900,1100.0,0,True,Check routing
+334,I,column,through,4,0,900,1100.0,0,True,Check routing
+334,J,column,through,4,0,900,1100.0,0,True,Check routing
+335,I,column,through,5,0,900,1100.0,0,True,Check routing
+335,J,column,through,5,0,900,1100.0,0,True,Check routing
+336,I,column,through,7,0,900,1100.0,0,True,Check routing
+336,J,column,through,7,0,900,1100.0,0,True,Check routing
+337,I,column,through,7,0,900,1100.0,0,True,Check routing
+337,J,column,through,7,0,900,1100.0,0,True,Check routing
+338,I,column,through,7,0,900,1100.0,0,True,Check routing
+338,J,column,through,7,0,900,1100.0,0,True,Check routing
+339,I,column,through,8,0,900,1100.0,0,True,Check routing
+339,J,column,through,8,0,900,1100.0,0,True,Check routing
+340,I,column,through,8,0,900,1100.0,0,True,Check routing
+340,J,column,through,8,0,900,1100.0,0,True,Check routing
+341,I,column,through,8,0,900,1100.0,0,True,Check routing
+341,J,column,through,8,0,900,1100.0,0,True,Check routing
+342,I,column,through,8,0,900,1100.0,0,True,Check routing
+342,J,column,through,8,0,900,1100.0,0,True,Check routing
+343,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+343,J,column,through,5,0,900,1250.0,0,True,Check routing
+344,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+344,J,column,through,4,0,900,1250.0,0,True,Check routing
+345,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+345,J,column,through,4,0,900,1250.0,0,True,Check routing
+346,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+346,J,column,through,4,0,900,1250.0,0,True,Check routing
+347,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+347,J,column,through,4,0,900,1250.0,0,True,Check routing
+348,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+348,J,column,through,4,0,900,1250.0,0,True,Check routing
+349,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+349,J,column,through,4,0,900,1250.0,0,True,Check routing
+350,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+350,J,column,through,4,0,900,1250.0,0,True,Check routing
+351,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+351,J,column,through,5,0,900,1250.0,0,True,Check routing
+352,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+352,J,column,through,5,0,900,1250.0,0,True,Check routing
+353,I,column,through,5,0,900,1250.0,0,True,Check routing
+353,J,column,through,5,0,900,1250.0,0,True,Check routing
+354,I,column,through,4,0,900,1250.0,0,True,Check routing
+354,J,column,through,4,0,900,1250.0,0,True,Check routing
+355,I,column,through,4,0,900,1250.0,0,True,Check routing
+355,J,column,through,4,0,900,1250.0,0,True,Check routing
+356,I,column,through,4,0,900,1250.0,0,True,Check routing
+356,J,column,through,4,0,900,1250.0,0,True,Check routing
+357,I,column,through,4,0,900,1250.0,0,True,Check routing
+357,J,column,through,4,0,900,1250.0,0,True,Check routing
+358,I,column,through,4,0,900,1250.0,0,True,Check routing
+358,J,column,through,4,0,900,1250.0,0,True,Check routing
+359,I,column,through,4,1,900,1250.0,0,True,Check routing
+359,J,column,through,5,0,900,1250.0,0,True,Check routing
+360,I,column,through,4,1,900,1250.0,0,True,Check routing
+360,J,column,through,5,0,900,1250.0,0,True,Check routing
+361,I,column,through,5,0,900,1250.0,0,True,Check routing
+361,J,column,through,5,0,900,1250.0,0,True,Check routing
+362,I,column,through,5,0,900,1250.0,0,True,Check routing
+362,J,column,through,5,0,900,1250.0,0,True,Check routing
+363,I,column,through,5,0,900,1250.0,0,True,Check routing
+363,J,column,through,5,0,900,1250.0,0,True,Check routing
+364,I,column,through,4,0,900,1250.0,0,True,Check routing
+364,J,column,through,4,0,900,1250.0,0,True,Check routing
+365,I,column,through,4,0,900,1250.0,0,True,Check routing
+365,J,column,through,4,0,900,1250.0,0,True,Check routing
+366,I,column,through,4,0,900,1250.0,0,True,Check routing
+366,J,column,through,4,0,900,1250.0,0,True,Check routing
+367,I,column,through,4,0,900,1250.0,0,True,Check routing
+367,J,column,through,4,0,900,1250.0,0,True,Check routing
+368,I,column,through,4,0,900,1250.0,0,True,Check routing
+368,J,column,through,4,0,900,1250.0,0,True,Check routing
+369,I,column,through,5,0,900,1250.0,0,True,Check routing
+369,J,column,through,4,1,900,1250.0,0,True,Check routing
+370,I,column,through,5,0,900,1250.0,0,True,Check routing
+370,J,column,through,4,1,900,1250.0,0,True,Check routing
+371,I,column,through,5,0,900,1250.0,0,True,Check routing
+371,J,column,through,5,0,900,1250.0,0,True,Check routing
+372,I,column,through,5,0,900,1250.0,0,True,Check routing
+372,J,column,through,5,0,900,1250.0,0,True,Check routing
+373,I,column,through,10,0,900,1100.0,0,True,Check routing
+373,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+374,I,column,through,7,0,900,1100.0,0,True,Check routing
+374,J,wall,hook,0,7,384.20411984532467,531.5,300,True,Confirm boundary confinement
+375,I,column,through,8,0,900,1100.0,0,True,Check routing
+375,J,wall,hook,0,8,384.20411984532467,531.5,300,True,Confirm boundary confinement
+376,I,column,through,10,0,900,1100.0,0,True,Check routing
+376,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+377,I,column,through,10,0,900,1100.0,0,True,Check routing
+377,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+378,I,column,through,10,0,900,1100.0,0,True,Check routing
+378,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+379,I,column,through,10,0,900,1100.0,0,True,Check routing
+379,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+380,I,column,through,10,0,900,1100.0,0,True,Check routing
+380,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+381,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+381,J,column,through,10,0,900,1100.0,0,True,Check routing
+382,I,wall,hook,0,7,384.20411984532467,531.5,300,True,Confirm boundary confinement
+382,J,column,through,7,0,900,1100.0,0,True,Check routing
+383,I,wall,hook,0,8,384.20411984532467,531.5,300,True,Confirm boundary confinement
+383,J,column,through,8,0,900,1100.0,0,True,Check routing
+384,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+384,J,column,through,10,0,900,1100.0,0,True,Check routing
+385,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+385,J,column,through,10,0,900,1100.0,0,True,Check routing
+386,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+386,J,column,through,10,0,900,1100.0,0,True,Check routing
+387,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+387,J,column,through,10,0,900,1100.0,0,True,Check routing
+388,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+388,J,column,through,10,0,900,1100.0,0,True,Check routing
+389,I,column,through,10,0,900,1100.0,0,True,Check routing
+389,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+390,I,column,through,7,0,900,1100.0,0,True,Check routing
+390,J,wall,hook,0,7,384.20411984532467,531.5,300,True,Confirm boundary confinement
+391,I,column,through,8,0,900,1100.0,0,True,Check routing
+391,J,wall,hook,0,8,384.20411984532467,531.5,300,True,Confirm boundary confinement
+392,I,column,through,10,0,900,1100.0,0,True,Check routing
+392,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+393,I,column,through,10,0,900,1100.0,0,True,Check routing
+393,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+394,I,column,through,10,0,900,1100.0,0,True,Check routing
+394,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+395,I,column,through,10,0,900,1100.0,0,True,Check routing
+395,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+396,I,column,through,10,0,900,1100.0,0,True,Check routing
+396,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+397,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+397,J,column,through,10,0,900,1100.0,0,True,Check routing
+398,I,wall,hook,0,7,384.20411984532467,531.5,300,True,Confirm boundary confinement
+398,J,column,through,7,0,900,1100.0,0,True,Check routing
+399,I,wall,hook,0,8,384.20411984532467,531.5,300,True,Confirm boundary confinement
+399,J,column,through,8,0,900,1100.0,0,True,Check routing
+400,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+400,J,column,through,10,0,900,1100.0,0,True,Check routing
+401,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+401,J,column,through,10,0,900,1100.0,0,True,Check routing
+402,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+402,J,column,through,10,0,900,1100.0,0,True,Check routing
+403,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+403,J,column,through,10,0,900,1100.0,0,True,Check routing
+404,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+404,J,column,through,10,0,900,1100.0,0,True,Check routing
+405,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+405,J,column,through,5,0,900,1250.0,0,True,Check routing
+406,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+406,J,column,through,4,0,900,1250.0,0,True,Check routing
+407,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+407,J,column,through,4,0,900,1250.0,0,True,Check routing
+408,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+408,J,column,through,4,0,900,1250.0,0,True,Check routing
+409,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+409,J,column,through,4,0,900,1250.0,0,True,Check routing
+410,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+410,J,column,through,4,0,900,1250.0,0,True,Check routing
+411,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+411,J,column,through,4,0,900,1250.0,0,True,Check routing
+412,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+412,J,column,through,4,0,900,1250.0,0,True,Check routing
+413,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+413,J,column,through,5,0,900,1250.0,0,True,Check routing
+414,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+414,J,column,through,5,0,900,1250.0,0,True,Check routing
+415,I,column,through,5,0,900,1250.0,0,True,Check routing
+415,J,column,through,5,0,900,1250.0,0,True,Check routing
+416,I,column,through,4,0,900,1250.0,0,True,Check routing
+416,J,column,through,4,0,900,1250.0,0,True,Check routing
+417,I,column,through,4,0,900,1250.0,0,True,Check routing
+417,J,column,through,4,0,900,1250.0,0,True,Check routing
+418,I,column,through,4,0,900,1250.0,0,True,Check routing
+418,J,column,through,4,0,900,1250.0,0,True,Check routing
+419,I,column,through,4,0,900,1250.0,0,True,Check routing
+419,J,column,through,4,0,900,1250.0,0,True,Check routing
+420,I,column,through,4,0,900,1250.0,0,True,Check routing
+420,J,column,through,4,0,900,1250.0,0,True,Check routing
+421,I,column,through,4,1,900,1250.0,0,True,Check routing
+421,J,column,through,5,0,900,1250.0,0,True,Check routing
+422,I,column,through,4,1,900,1250.0,0,True,Check routing
+422,J,column,through,5,0,900,1250.0,0,True,Check routing
+423,I,column,through,5,0,900,1250.0,0,True,Check routing
+423,J,column,through,5,0,900,1250.0,0,True,Check routing
+424,I,column,through,5,0,900,1250.0,0,True,Check routing
+424,J,column,through,5,0,900,1250.0,0,True,Check routing
+425,I,column,through,5,0,900,1250.0,0,True,Check routing
+425,J,column,through,5,0,900,1250.0,0,True,Check routing
+426,I,column,through,4,0,900,1250.0,0,True,Check routing
+426,J,column,through,4,0,900,1250.0,0,True,Check routing
+427,I,column,through,4,0,900,1250.0,0,True,Check routing
+427,J,column,through,4,0,900,1250.0,0,True,Check routing
+428,I,column,through,4,0,900,1250.0,0,True,Check routing
+428,J,column,through,4,0,900,1250.0,0,True,Check routing
+429,I,column,through,4,0,900,1250.0,0,True,Check routing
+429,J,column,through,4,0,900,1250.0,0,True,Check routing
+430,I,column,through,4,0,900,1250.0,0,True,Check routing
+430,J,column,through,4,0,900,1250.0,0,True,Check routing
+431,I,column,through,5,0,900,1250.0,0,True,Check routing
+431,J,column,through,4,1,900,1250.0,0,True,Check routing
+432,I,column,through,5,0,900,1250.0,0,True,Check routing
+432,J,column,through,4,1,900,1250.0,0,True,Check routing
+433,I,column,through,5,0,900,1250.0,0,True,Check routing
+433,J,column,through,5,0,900,1250.0,0,True,Check routing
+434,I,column,through,5,0,900,1250.0,0,True,Check routing
+434,J,column,through,5,0,900,1250.0,0,True,Check routing
+435,I,column,hook,0,6,384.20411984532467,1031.5,300,True,Check routing
+435,J,column,through,4,2,900,1100.0,0,True,Check routing
+436,I,column,through,4,0,900,1100.0,0,True,Check routing
+436,J,column,through,4,0,900,1100.0,0,True,Check routing
+437,I,column,through,4,2,900,1100.0,0,True,Check routing
+437,J,column,hook,0,6,384.20411984532467,1031.5,300,True,Check routing
+438,I,column,hook,0,7,384.20411984532467,1181.5,300,True,Check routing
+438,J,wall,hook,0,7,384.20411984532467,531.5,300,True,Confirm boundary confinement
+439,I,wall,hook,0,7,384.20411984532467,531.5,300,True,Confirm boundary confinement
+439,J,column,hook,0,7,384.20411984532467,1181.5,300,True,Check routing
+440,I,column,hook,0,7,384.20411984532467,1181.5,300,True,Check routing
+440,J,wall,hook,0,7,384.20411984532467,531.5,300,True,Confirm boundary confinement
+441,I,wall,hook,0,7,384.20411984532467,531.5,300,True,Confirm boundary confinement
+441,J,column,hook,0,7,384.20411984532467,1181.5,300,True,Check routing
+442,I,column,hook,0,7,384.20411984532467,1181.5,300,True,Check routing
+442,J,wall,hook,0,7,384.20411984532467,531.5,300,True,Confirm boundary confinement
+443,I,wall,hook,0,7,384.20411984532467,531.5,300,True,Confirm boundary confinement
+443,J,column,hook,0,7,384.20411984532467,1181.5,300,True,Check routing
+444,I,column,through,4,0,900,1100.0,0,True,Check routing
+444,J,column,through,4,0,900,1100.0,0,True,Check routing
+445,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+445,J,column,through,4,0,900,1250.0,0,True,Check routing
+446,I,column,through,4,0,900,1250.0,0,True,Check routing
+446,J,column,through,4,0,900,1250.0,0,True,Check routing
+447,I,column,through,4,0,900,1250.0,0,True,Check routing
+447,J,column,through,4,0,900,1250.0,0,True,Check routing
+448,I,column,through,7,0,900,1100.0,0,True,Check routing
+448,J,wall,hook,0,7,384.20411984532467,531.5,300,True,Confirm boundary confinement
+449,I,wall,hook,0,7,384.20411984532467,531.5,300,True,Confirm boundary confinement
+449,J,column,through,7,0,900,1100.0,0,True,Check routing
+450,I,column,through,7,0,900,1100.0,0,True,Check routing
+450,J,wall,hook,0,7,384.20411984532467,531.5,300,True,Confirm boundary confinement
+451,I,wall,hook,0,7,384.20411984532467,531.5,300,True,Confirm boundary confinement
+451,J,column,through,7,0,900,1100.0,0,True,Check routing
+452,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+452,J,column,through,4,0,900,1250.0,0,True,Check routing
+453,I,column,through,4,0,900,1250.0,0,True,Check routing
+453,J,column,through,4,0,900,1250.0,0,True,Check routing
+454,I,column,through,4,0,900,1250.0,0,True,Check routing
+454,J,column,through,4,0,900,1250.0,0,True,Check routing
+455,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+455,J,column,through,4,1,900,1100.0,0,True,Check routing
+456,I,column,through,4,0,900,1100.0,0,True,Check routing
+456,J,column,through,4,0,900,1100.0,0,True,Check routing
+457,I,column,through,4,1,900,1100.0,0,True,Check routing
+457,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+458,I,column,hook,0,7,384.20411984532467,1181.5,300,True,Check routing
+458,J,wall,hook,0,7,384.20411984532467,531.5,300,True,Confirm boundary confinement
+459,I,wall,hook,0,7,384.20411984532467,531.5,300,True,Confirm boundary confinement
+459,J,column,hook,0,7,384.20411984532467,1181.5,300,True,Check routing
+460,I,column,hook,0,6,384.20411984532467,1181.5,300,True,Check routing
+460,J,wall,hook,0,6,384.20411984532467,531.5,300,True,Confirm boundary confinement
+461,I,wall,hook,0,6,384.20411984532467,531.5,300,True,Confirm boundary confinement
+461,J,column,hook,0,6,384.20411984532467,1181.5,300,True,Check routing
+462,I,column,hook,0,7,384.20411984532467,1181.5,300,True,Check routing
+462,J,wall,hook,0,7,384.20411984532467,531.5,300,True,Confirm boundary confinement
+463,I,wall,hook,0,7,384.20411984532467,531.5,300,True,Confirm boundary confinement
+463,J,column,hook,0,7,384.20411984532467,1181.5,300,True,Check routing
+464,I,column,through,4,0,900,1100.0,0,True,Check routing
+464,J,column,through,4,0,900,1100.0,0,True,Check routing
+465,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+465,J,column,through,4,0,900,1250.0,0,True,Check routing
+466,I,column,through,4,0,900,1250.0,0,True,Check routing
+466,J,column,through,4,0,900,1250.0,0,True,Check routing
+467,I,column,through,4,0,900,1250.0,0,True,Check routing
+467,J,column,through,4,0,900,1250.0,0,True,Check routing
+468,I,column,through,7,0,900,1100.0,0,True,Check routing
+468,J,wall,hook,0,7,384.20411984532467,531.5,300,True,Confirm boundary confinement
+469,I,wall,hook,0,7,384.20411984532467,531.5,300,True,Confirm boundary confinement
+469,J,column,through,7,0,900,1100.0,0,True,Check routing
+470,I,column,through,7,0,900,1100.0,0,True,Check routing
+470,J,wall,hook,0,7,384.20411984532467,531.5,300,True,Confirm boundary confinement
+471,I,wall,hook,0,7,384.20411984532467,531.5,300,True,Confirm boundary confinement
+471,J,column,through,7,0,900,1100.0,0,True,Check routing
+472,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+472,J,column,through,4,0,900,1250.0,0,True,Check routing
+473,I,column,through,4,0,900,1250.0,0,True,Check routing
+473,J,column,through,4,0,900,1250.0,0,True,Check routing
+474,I,column,through,4,0,900,1250.0,0,True,Check routing
+474,J,column,through,4,0,900,1250.0,0,True,Check routing
+475,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+475,J,column,through,4,1,900,1100.0,0,True,Check routing
+476,I,column,through,4,0,900,1100.0,0,True,Check routing
+476,J,column,through,4,0,900,1100.0,0,True,Check routing
+477,I,column,through,4,1,900,1100.0,0,True,Check routing
+477,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+478,I,column,hook,0,6,384.20411984532467,1181.5,300,True,Check routing
+478,J,wall,hook,0,6,384.20411984532467,531.5,300,True,Confirm boundary confinement
+479,I,wall,hook,0,6,384.20411984532467,531.5,300,True,Confirm boundary confinement
+479,J,column,hook,0,6,384.20411984532467,1181.5,300,True,Check routing
+480,I,column,hook,0,6,384.20411984532467,1181.5,300,True,Check routing
+480,J,wall,hook,0,6,384.20411984532467,531.5,300,True,Confirm boundary confinement
+481,I,wall,hook,0,6,384.20411984532467,531.5,300,True,Confirm boundary confinement
+481,J,column,hook,0,6,384.20411984532467,1181.5,300,True,Check routing
+482,I,column,hook,0,6,384.20411984532467,1181.5,300,True,Check routing
+482,J,wall,hook,0,6,384.20411984532467,531.5,300,True,Confirm boundary confinement
+483,I,wall,hook,0,6,384.20411984532467,531.5,300,True,Confirm boundary confinement
+483,J,column,hook,0,6,384.20411984532467,1181.5,300,True,Check routing
+484,I,column,through,4,0,900,1100.0,0,True,Check routing
+484,J,column,through,4,0,900,1100.0,0,True,Check routing
+485,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+485,J,column,through,4,0,900,1250.0,0,True,Check routing
+486,I,column,through,4,0,900,1250.0,0,True,Check routing
+486,J,column,through,4,0,900,1250.0,0,True,Check routing
+487,I,column,through,4,0,900,1250.0,0,True,Check routing
+487,J,column,through,4,0,900,1250.0,0,True,Check routing
+488,I,column,through,4,2,900,1100.0,0,True,Check routing
+488,J,wall,hook,0,6,384.20411984532467,531.5,300,True,Confirm boundary confinement
+489,I,wall,hook,0,6,384.20411984532467,531.5,300,True,Confirm boundary confinement
+489,J,column,through,4,2,900,1100.0,0,True,Check routing
+490,I,column,through,4,2,900,1100.0,0,True,Check routing
+490,J,wall,hook,0,6,384.20411984532467,531.5,300,True,Confirm boundary confinement
+491,I,wall,hook,0,6,384.20411984532467,531.5,300,True,Confirm boundary confinement
+491,J,column,through,4,2,900,1100.0,0,True,Check routing
+492,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+492,J,column,through,4,0,900,1250.0,0,True,Check routing
+493,I,column,through,4,0,900,1250.0,0,True,Check routing
+493,J,column,through,4,0,900,1250.0,0,True,Check routing
+494,I,column,through,4,0,900,1250.0,0,True,Check routing
+494,J,column,through,4,0,900,1250.0,0,True,Check routing
+495,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+495,J,column,through,4,1,900,1100.0,0,True,Check routing
+496,I,column,through,4,0,900,1100.0,0,True,Check routing
+496,J,column,through,4,0,900,1100.0,0,True,Check routing
+497,I,column,through,4,1,900,1100.0,0,True,Check routing
+497,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+498,I,column,hook,0,6,384.20411984532467,1181.5,300,True,Check routing
+498,J,wall,hook,0,6,384.20411984532467,531.5,300,True,Confirm boundary confinement
+499,I,wall,hook,0,6,384.20411984532467,531.5,300,True,Confirm boundary confinement
+499,J,column,hook,0,6,384.20411984532467,1181.5,300,True,Check routing
+500,I,column,hook,0,6,384.20411984532467,1181.5,300,True,Check routing
+500,J,wall,hook,0,6,384.20411984532467,531.5,300,True,Confirm boundary confinement
+501,I,wall,hook,0,6,384.20411984532467,531.5,300,True,Confirm boundary confinement
+501,J,column,hook,0,6,384.20411984532467,1181.5,300,True,Check routing
+502,I,column,hook,0,6,384.20411984532467,1181.5,300,True,Check routing
+502,J,wall,hook,0,6,384.20411984532467,531.5,300,True,Confirm boundary confinement
+503,I,wall,hook,0,6,384.20411984532467,531.5,300,True,Confirm boundary confinement
+503,J,column,hook,0,6,384.20411984532467,1181.5,300,True,Check routing
+504,I,column,through,4,0,900,1100.0,0,True,Check routing
+504,J,column,through,4,0,900,1100.0,0,True,Check routing
+505,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+505,J,column,through,4,0,900,1250.0,0,True,Check routing
+506,I,column,through,4,0,900,1250.0,0,True,Check routing
+506,J,column,through,4,0,900,1250.0,0,True,Check routing
+507,I,column,through,4,0,900,1250.0,0,True,Check routing
+507,J,column,through,4,0,900,1250.0,0,True,Check routing
+508,I,column,through,4,2,900,1100.0,0,True,Check routing
+508,J,wall,hook,0,6,384.20411984532467,531.5,300,True,Confirm boundary confinement
+509,I,wall,hook,0,6,384.20411984532467,531.5,300,True,Confirm boundary confinement
+509,J,column,through,4,2,900,1100.0,0,True,Check routing
+510,I,column,through,4,2,900,1100.0,0,True,Check routing
+510,J,wall,hook,0,6,384.20411984532467,531.5,300,True,Confirm boundary confinement
+511,I,wall,hook,0,6,384.20411984532467,531.5,300,True,Confirm boundary confinement
+511,J,column,through,4,2,900,1100.0,0,True,Check routing
+512,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+512,J,column,through,4,0,900,1250.0,0,True,Check routing
+513,I,column,through,4,0,900,1250.0,0,True,Check routing
+513,J,column,through,4,0,900,1250.0,0,True,Check routing
+514,I,column,through,4,0,900,1250.0,0,True,Check routing
+514,J,column,through,4,0,900,1250.0,0,True,Check routing
+515,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+515,J,column,through,4,0,900,1100.0,0,True,Check routing
+516,I,column,through,4,0,900,1100.0,0,True,Check routing
+516,J,column,through,4,0,900,1100.0,0,True,Check routing
+517,I,column,through,4,0,900,1100.0,0,True,Check routing
+517,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+518,I,column,hook,0,5,384.20411984532467,1181.5,300,True,Check routing
+518,J,wall,hook,0,5,384.20411984532467,531.5,300,True,Confirm boundary confinement
+519,I,wall,hook,0,5,384.20411984532467,531.5,300,True,Confirm boundary confinement
+519,J,column,hook,0,5,384.20411984532467,1181.5,300,True,Check routing
+520,I,column,hook,0,5,384.20411984532467,1181.5,300,True,Check routing
+520,J,wall,hook,0,5,384.20411984532467,531.5,300,True,Confirm boundary confinement
+521,I,wall,hook,0,5,384.20411984532467,531.5,300,True,Confirm boundary confinement
+521,J,column,hook,0,5,384.20411984532467,1181.5,300,True,Check routing
+522,I,column,hook,0,5,384.20411984532467,1181.5,300,True,Check routing
+522,J,wall,hook,0,5,384.20411984532467,531.5,300,True,Confirm boundary confinement
+523,I,wall,hook,0,5,384.20411984532467,531.5,300,True,Confirm boundary confinement
+523,J,column,hook,0,5,384.20411984532467,1181.5,300,True,Check routing
+524,I,column,through,4,0,900,1100.0,0,True,Check routing
+524,J,column,through,4,0,900,1100.0,0,True,Check routing
+525,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+525,J,column,through,4,0,900,1250.0,0,True,Check routing
+526,I,column,through,4,0,900,1250.0,0,True,Check routing
+526,J,column,through,4,0,900,1250.0,0,True,Check routing
+527,I,column,through,4,0,900,1250.0,0,True,Check routing
+527,J,column,through,4,0,900,1250.0,0,True,Check routing
+528,I,column,through,4,1,900,1100.0,0,True,Check routing
+528,J,wall,hook,0,5,384.20411984532467,531.5,300,True,Confirm boundary confinement
+529,I,wall,hook,0,5,384.20411984532467,531.5,300,True,Confirm boundary confinement
+529,J,column,through,4,1,900,1100.0,0,True,Check routing
+530,I,column,through,4,1,900,1100.0,0,True,Check routing
+530,J,wall,hook,0,5,384.20411984532467,531.5,300,True,Confirm boundary confinement
+531,I,wall,hook,0,5,384.20411984532467,531.5,300,True,Confirm boundary confinement
+531,J,column,through,4,1,900,1100.0,0,True,Check routing
+532,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+532,J,column,through,4,0,900,1250.0,0,True,Check routing
+533,I,column,through,4,0,900,1250.0,0,True,Check routing
+533,J,column,through,4,0,900,1250.0,0,True,Check routing
+534,I,column,through,4,0,900,1250.0,0,True,Check routing
+534,J,column,through,4,0,900,1250.0,0,True,Check routing
+535,I,column,through,8,0,900,1100.0,0,True,Check routing
+535,J,wall,hook,0,8,384.20411984532467,531.5,300,True,Confirm boundary confinement
+536,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+536,J,column,hook,0,10,384.20411984532467,1181.5,300,True,Check routing
+537,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+537,J,column,hook,0,10,384.20411984532467,1181.5,300,True,Check routing
+538,I,wall,hook,0,8,384.20411984532467,531.5,300,True,Confirm boundary confinement
+538,J,column,through,8,0,900,1100.0,0,True,Check routing
+539,I,wall,hook,0,8,384.20411984532467,531.5,300,True,Confirm boundary confinement
+539,J,column,through,8,0,900,1100.0,0,True,Check routing
+540,I,column,hook,0,10,384.20411984532467,1181.5,300,True,Check routing
+540,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+541,I,column,hook,0,10,384.20411984532467,1181.5,300,True,Check routing
+541,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+542,I,column,through,8,0,900,1100.0,0,True,Check routing
+542,J,wall,hook,0,8,384.20411984532467,531.5,300,True,Confirm boundary confinement
+543,I,column,through,8,0,900,1100.0,0,True,Check routing
+543,J,wall,hook,0,8,384.20411984532467,531.5,300,True,Confirm boundary confinement
+544,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+544,J,column,hook,0,10,384.20411984532467,1181.5,300,True,Check routing
+545,I,wall,hook,0,8,384.20411984532467,531.5,300,True,Confirm boundary confinement
+545,J,column,hook,0,8,384.20411984532467,1181.5,300,True,Check routing
+546,I,wall,hook,0,8,384.20411984532467,531.5,300,True,Confirm boundary confinement
+546,J,column,through,8,0,900,1100.0,0,True,Check routing
+547,I,wall,hook,0,8,384.20411984532467,531.5,300,True,Confirm boundary confinement
+547,J,column,through,8,0,900,1100.0,0,True,Check routing
+548,I,column,hook,0,8,384.20411984532467,1181.5,300,True,Check routing
+548,J,wall,hook,0,8,384.20411984532467,531.5,300,True,Confirm boundary confinement
+549,I,column,hook,0,10,384.20411984532467,1181.5,300,True,Check routing
+549,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+550,I,column,through,8,0,900,1100.0,0,True,Check routing
+550,J,wall,hook,0,8,384.20411984532467,531.5,300,True,Confirm boundary confinement
+551,I,column,through,8,0,900,1100.0,0,True,Check routing
+551,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+552,I,column,through,4,2,900,1100.0,0,True,Check routing
+552,J,column,hook,0,6,384.20411984532467,1031.5,300,True,Check routing
+553,I,column,through,5,1,900,1100.0,0,True,Check routing
+553,J,column,hook,0,6,384.20411984532467,1031.5,300,True,Check routing
+554,I,column,through,7,0,900,1100.0,0,True,Check routing
+554,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+555,I,column,through,7,0,900,1100.0,0,True,Check routing
+555,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+556,I,column,through,7,0,900,1100.0,0,True,Check routing
+556,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+557,I,column,through,8,0,900,1100.0,0,True,Check routing
+557,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+558,I,column,through,8,0,900,1100.0,0,True,Check routing
+558,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+559,I,column,through,8,0,900,1100.0,0,True,Check routing
+559,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+560,I,column,through,8,0,900,1100.0,0,True,Check routing
+560,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+561,I,column,through,5,0,900,1250.0,0,True,Check routing
+561,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+562,I,column,through,4,0,900,1250.0,0,True,Check routing
+562,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+563,I,column,through,4,0,900,1250.0,0,True,Check routing
+563,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+564,I,column,through,4,0,900,1250.0,0,True,Check routing
+564,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+565,I,column,through,4,0,900,1250.0,0,True,Check routing
+565,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+566,I,column,through,4,0,900,1250.0,0,True,Check routing
+566,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+567,I,column,through,5,0,900,1250.0,0,True,Check routing
+567,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+568,I,column,through,5,0,900,1250.0,0,True,Check routing
+568,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+569,I,column,through,4,2,900,1100.0,0,True,Check routing
+569,J,column,hook,0,6,384.20411984532467,1031.5,300,True,Check routing
+570,I,column,through,4,0,900,1250.0,0,True,Check routing
+570,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+571,I,column,through,4,1,900,1100.0,0,True,Check routing
+571,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+572,I,column,through,4,0,900,1250.0,0,True,Check routing
+572,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+573,I,column,through,4,1,900,1100.0,0,True,Check routing
+573,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+574,I,column,through,4,0,900,1250.0,0,True,Check routing
+574,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+575,I,column,through,4,1,900,1100.0,0,True,Check routing
+575,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+576,I,column,through,4,0,900,1250.0,0,True,Check routing
+576,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+577,I,column,through,4,0,900,1100.0,0,True,Check routing
+577,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+578,I,column,through,4,0,900,1250.0,0,True,Check routing
+578,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+579,I,column,through,4,0,900,1250.0,0,True,Check routing
+579,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+580,I,column,through,4,0,900,1250.0,0,True,Check routing
+580,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+581,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+581,J,column,through,8,0,900,1100.0,0,True,Check routing
+582,I,column,hook,0,6,384.20411984532467,1031.5,300,True,Check routing
+582,J,column,through,4,2,900,1100.0,0,True,Check routing
+583,I,column,hook,0,6,384.20411984532467,1031.5,300,True,Check routing
+583,J,column,through,5,1,900,1100.0,0,True,Check routing
+584,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+584,J,column,through,7,0,900,1100.0,0,True,Check routing
+585,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+585,J,column,through,7,0,900,1100.0,0,True,Check routing
+586,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+586,J,column,through,7,0,900,1100.0,0,True,Check routing
+587,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+587,J,column,through,8,0,900,1100.0,0,True,Check routing
+588,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+588,J,column,through,8,0,900,1100.0,0,True,Check routing
+589,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+589,J,column,through,8,0,900,1100.0,0,True,Check routing
+590,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+590,J,column,through,8,0,900,1100.0,0,True,Check routing
+591,I,column,through,5,0,900,1250.0,0,True,Check routing
+591,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+592,I,column,through,4,0,900,1250.0,0,True,Check routing
+592,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+593,I,column,through,4,0,900,1250.0,0,True,Check routing
+593,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+594,I,column,through,4,0,900,1250.0,0,True,Check routing
+594,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+595,I,column,through,4,0,900,1250.0,0,True,Check routing
+595,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+596,I,column,through,4,0,900,1250.0,0,True,Check routing
+596,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+597,I,column,through,5,0,900,1250.0,0,True,Check routing
+597,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+598,I,column,through,5,0,900,1250.0,0,True,Check routing
+598,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+599,I,column,hook,0,6,384.20411984532467,1031.5,300,True,Check routing
+599,J,column,through,4,2,900,1100.0,0,True,Check routing
+600,I,column,through,4,0,900,1250.0,0,True,Check routing
+600,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+601,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+601,J,column,through,4,1,900,1100.0,0,True,Check routing
+602,I,column,through,4,0,900,1250.0,0,True,Check routing
+602,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+603,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+603,J,column,through,4,1,900,1100.0,0,True,Check routing
+604,I,column,through,4,0,900,1250.0,0,True,Check routing
+604,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+605,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+605,J,column,through,4,1,900,1100.0,0,True,Check routing
+606,I,column,through,4,0,900,1250.0,0,True,Check routing
+606,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+607,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+607,J,column,through,4,0,900,1100.0,0,True,Check routing
+608,I,column,through,4,0,900,1250.0,0,True,Check routing
+608,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+609,I,column,through,4,0,900,1250.0,0,True,Check routing
+609,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+610,I,column,through,4,0,900,1250.0,0,True,Check routing
+610,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+611,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+611,J,column,through,10,0,900,1100.0,0,True,Check routing
+612,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+612,J,column,through,10,0,900,1100.0,0,True,Check routing
+613,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+613,J,column,through,10,0,900,1100.0,0,True,Check routing
+614,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+614,J,column,through,10,0,900,1100.0,0,True,Check routing
+615,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+615,J,column,through,10,0,900,1100.0,0,True,Check routing
+616,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+616,J,column,through,10,0,900,1100.0,0,True,Check routing
+617,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+617,J,column,through,8,0,900,1100.0,0,True,Check routing
+618,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+618,J,column,through,8,0,900,1100.0,0,True,Check routing
+619,I,column,hook,0,6,384.20411984532467,1031.5,300,True,Check routing
+619,J,column,through,6,0,900,1100.0,0,True,Check routing
+620,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+620,J,column,through,4,0,900,1100.0,0,True,Check routing
+621,I,column,through,10,0,900,1100.0,0,True,Check routing
+621,J,column,through,10,0,900,1100.0,0,True,Check routing
+622,I,column,through,10,0,900,1100.0,0,True,Check routing
+622,J,column,through,10,0,900,1100.0,0,True,Check routing
+623,I,column,through,10,0,900,1100.0,0,True,Check routing
+623,J,column,through,10,0,900,1100.0,0,True,Check routing
+624,I,column,through,10,0,900,1100.0,0,True,Check routing
+624,J,column,through,10,0,900,1100.0,0,True,Check routing
+625,I,column,through,10,0,900,1100.0,0,True,Check routing
+625,J,column,through,10,0,900,1100.0,0,True,Check routing
+626,I,column,through,10,0,900,1100.0,0,True,Check routing
+626,J,column,through,10,0,900,1100.0,0,True,Check routing
+627,I,column,through,8,0,900,1100.0,0,True,Check routing
+627,J,column,through,8,0,900,1100.0,0,True,Check routing
+628,I,column,through,8,0,900,1100.0,0,True,Check routing
+628,J,column,through,8,0,900,1100.0,0,True,Check routing
+629,I,column,through,6,0,900,1100.0,0,True,Check routing
+629,J,column,through,6,0,900,1100.0,0,True,Check routing
+630,I,column,through,4,0,900,1100.0,0,True,Check routing
+630,J,column,through,4,0,900,1100.0,0,True,Check routing
+631,I,column,through,10,0,900,1100.0,0,True,Check routing
+631,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+632,I,column,through,10,0,900,1100.0,0,True,Check routing
+632,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+633,I,column,through,10,0,900,1100.0,0,True,Check routing
+633,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+634,I,column,through,10,0,900,1100.0,0,True,Check routing
+634,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+635,I,column,through,10,0,900,1100.0,0,True,Check routing
+635,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+636,I,column,through,10,0,900,1100.0,0,True,Check routing
+636,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+637,I,column,through,8,0,900,1100.0,0,True,Check routing
+637,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+638,I,column,through,8,0,900,1100.0,0,True,Check routing
+638,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+639,I,column,through,6,0,900,1100.0,0,True,Check routing
+639,J,column,hook,0,6,384.20411984532467,1031.5,300,True,Check routing
+640,I,column,through,4,0,900,1100.0,0,True,Check routing
+640,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+641,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+641,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+642,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+642,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+643,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+643,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+644,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+644,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+645,I,column,hook,0,5,384.20411984532467,1181.5,300,True,Check routing
+645,J,wall,hook,0,5,384.20411984532467,531.5,300,True,Confirm boundary confinement
+646,I,column,hook,0,4,384.20411984532467,1181.5,300,True,Check routing
+646,J,wall,hook,0,4,384.20411984532467,531.5,300,True,Confirm boundary confinement
+647,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+647,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+648,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+648,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+649,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+649,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+650,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+650,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+651,I,wall,hook,0,5,384.20411984532467,531.5,300,True,Confirm boundary confinement
+651,J,column,hook,0,5,384.20411984532467,1181.5,300,True,Check routing
+652,I,wall,hook,0,4,384.20411984532467,531.5,300,True,Confirm boundary confinement
+652,J,column,hook,0,4,384.20411984532467,1181.5,300,True,Check routing
+653,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+653,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+654,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+654,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+655,I,column,hook,0,10,384.20411984532467,1181.5,300,True,Check routing
+655,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+656,I,column,hook,0,10,384.20411984532467,1181.5,300,True,Check routing
+656,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+657,I,column,hook,0,5,384.20411984532467,1181.5,300,True,Check routing
+657,J,wall,hook,0,5,384.20411984532467,531.5,300,True,Confirm boundary confinement
+658,I,column,hook,0,4,384.20411984532467,1181.5,300,True,Check routing
+658,J,wall,hook,0,4,384.20411984532467,531.5,300,True,Confirm boundary confinement
+659,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+659,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+660,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+660,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+661,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+661,J,column,hook,0,10,384.20411984532467,1181.5,300,True,Check routing
+662,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+662,J,column,hook,0,10,384.20411984532467,1181.5,300,True,Check routing
+663,I,wall,hook,0,5,384.20411984532467,531.5,300,True,Confirm boundary confinement
+663,J,column,hook,0,5,384.20411984532467,1181.5,300,True,Check routing
+664,I,wall,hook,0,4,384.20411984532467,531.5,300,True,Confirm boundary confinement
+664,J,column,hook,0,4,384.20411984532467,1181.5,300,True,Check routing
+665,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+665,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+666,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+666,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+667,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+667,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+668,I,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+668,J,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+669,I,column,hook,0,10,384.20411984532467,1181.5,300,True,Check routing
+669,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+670,I,column,hook,0,10,384.20411984532467,1181.5,300,True,Check routing
+670,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+671,I,column,hook,0,8,384.20411984532467,1181.5,300,True,Check routing
+671,J,wall,hook,0,8,384.20411984532467,531.5,300,True,Confirm boundary confinement
+672,I,column,hook,0,7,384.20411984532467,1181.5,300,True,Check routing
+672,J,wall,hook,0,7,384.20411984532467,531.5,300,True,Confirm boundary confinement
+673,I,column,hook,0,5,384.20411984532467,1181.5,300,True,Check routing
+673,J,wall,hook,0,5,384.20411984532467,531.5,300,True,Confirm boundary confinement
+674,I,column,hook,0,4,384.20411984532467,1181.5,300,True,Check routing
+674,J,wall,hook,0,4,384.20411984532467,531.5,300,True,Confirm boundary confinement
+675,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+675,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+676,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+676,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+677,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+677,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+678,I,wall,hook,0,12,384.20411984532467,531.5,300,True,Confirm boundary confinement
+678,J,column,hook,0,12,384.20411984532467,1181.5,300,True,Check routing
+679,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+679,J,column,hook,0,10,384.20411984532467,1181.5,300,True,Check routing
+680,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+680,J,column,hook,0,10,384.20411984532467,1181.5,300,True,Check routing
+681,I,wall,hook,0,8,384.20411984532467,531.5,300,True,Confirm boundary confinement
+681,J,column,hook,0,8,384.20411984532467,1181.5,300,True,Check routing
+682,I,wall,hook,0,7,384.20411984532467,531.5,300,True,Confirm boundary confinement
+682,J,column,hook,0,7,384.20411984532467,1181.5,300,True,Check routing
+683,I,wall,hook,0,5,384.20411984532467,531.5,300,True,Confirm boundary confinement
+683,J,column,hook,0,5,384.20411984532467,1181.5,300,True,Check routing
+684,I,wall,hook,0,4,384.20411984532467,531.5,300,True,Confirm boundary confinement
+684,J,column,hook,0,4,384.20411984532467,1181.5,300,True,Check routing
+685,I,column,through,10,0,900,1100.0,0,True,Check routing
+685,J,column,through,10,0,900,1100.0,0,True,Check routing
+686,I,column,through,10,0,900,1100.0,0,True,Check routing
+686,J,column,through,10,0,900,1100.0,0,True,Check routing
+687,I,column,through,10,0,900,1100.0,0,True,Check routing
+687,J,column,through,10,0,900,1100.0,0,True,Check routing
+688,I,column,through,10,0,900,1100.0,0,True,Check routing
+688,J,column,through,10,0,900,1100.0,0,True,Check routing
+689,I,column,through,10,0,900,1100.0,0,True,Check routing
+689,J,column,through,10,0,900,1100.0,0,True,Check routing
+690,I,column,through,10,0,900,1100.0,0,True,Check routing
+690,J,column,through,10,0,900,1100.0,0,True,Check routing
+691,I,column,through,8,0,900,1100.0,0,True,Check routing
+691,J,column,through,8,0,900,1100.0,0,True,Check routing
+692,I,column,through,8,0,900,1100.0,0,True,Check routing
+692,J,column,through,8,0,900,1100.0,0,True,Check routing
+693,I,column,through,6,0,900,1100.0,0,True,Check routing
+693,J,column,through,6,0,900,1100.0,0,True,Check routing
+694,I,column,through,4,0,900,1100.0,0,True,Check routing
+694,J,column,through,4,0,900,1100.0,0,True,Check routing
+695,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+695,J,column,through,5,0,900,1250.0,0,True,Check routing
+696,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+696,J,column,through,5,0,900,1250.0,0,True,Check routing
+697,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+697,J,column,through,5,0,900,1250.0,0,True,Check routing
+698,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+698,J,column,through,5,0,900,1250.0,0,True,Check routing
+699,I,column,hook,0,6,384.20411984532467,1031.5,300,True,Check routing
+699,J,column,through,6,0,900,1250.0,0,True,Check routing
+700,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+700,J,column,through,5,0,900,1250.0,0,True,Check routing
+701,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+701,J,column,through,5,0,900,1250.0,0,True,Check routing
+702,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+702,J,column,through,5,0,900,1250.0,0,True,Check routing
+703,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+703,J,column,through,4,0,900,1250.0,0,True,Check routing
+704,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+704,J,column,through,4,0,900,1250.0,0,True,Check routing
+705,I,column,through,5,1,900,1250.0,0,True,Check routing
+705,J,column,through,6,0,900,1250.0,0,True,Check routing
+706,I,column,through,5,1,900,1250.0,0,True,Check routing
+706,J,column,through,6,0,900,1250.0,0,True,Check routing
+707,I,column,through,5,1,900,1250.0,0,True,Check routing
+707,J,column,through,6,0,900,1250.0,0,True,Check routing
+708,I,column,through,5,1,900,1250.0,0,True,Check routing
+708,J,column,through,6,0,900,1250.0,0,True,Check routing
+709,I,column,through,6,0,900,1250.0,0,True,Check routing
+709,J,column,through,6,0,900,1250.0,0,True,Check routing
+710,I,column,through,5,1,900,1250.0,0,True,Check routing
+710,J,column,through,6,0,900,1250.0,0,True,Check routing
+711,I,column,through,5,0,900,1250.0,0,True,Check routing
+711,J,column,through,5,0,900,1250.0,0,True,Check routing
+712,I,column,through,5,0,900,1250.0,0,True,Check routing
+712,J,column,through,5,0,900,1250.0,0,True,Check routing
+713,I,column,through,4,0,900,1250.0,0,True,Check routing
+713,J,column,through,4,0,900,1250.0,0,True,Check routing
+714,I,column,through,4,0,900,1250.0,0,True,Check routing
+714,J,column,through,4,0,900,1250.0,0,True,Check routing
+715,I,column,through,6,0,900,1250.0,0,True,Check routing
+715,J,column,through,5,1,900,1250.0,0,True,Check routing
+716,I,column,through,6,0,900,1250.0,0,True,Check routing
+716,J,column,through,5,1,900,1250.0,0,True,Check routing
+717,I,column,through,6,0,900,1250.0,0,True,Check routing
+717,J,column,through,5,1,900,1250.0,0,True,Check routing
+718,I,column,through,6,0,900,1250.0,0,True,Check routing
+718,J,column,through,5,1,900,1250.0,0,True,Check routing
+719,I,column,through,6,0,900,1250.0,0,True,Check routing
+719,J,column,through,6,0,900,1250.0,0,True,Check routing
+720,I,column,through,6,0,900,1250.0,0,True,Check routing
+720,J,column,through,5,1,900,1250.0,0,True,Check routing
+721,I,column,through,5,0,900,1250.0,0,True,Check routing
+721,J,column,through,5,0,900,1250.0,0,True,Check routing
+722,I,column,through,5,0,900,1250.0,0,True,Check routing
+722,J,column,through,5,0,900,1250.0,0,True,Check routing
+723,I,column,through,4,0,900,1250.0,0,True,Check routing
+723,J,column,through,4,0,900,1250.0,0,True,Check routing
+724,I,column,through,4,0,900,1250.0,0,True,Check routing
+724,J,column,through,4,0,900,1250.0,0,True,Check routing
+725,I,column,through,10,0,900,1100.0,0,True,Check routing
+725,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+726,I,column,through,10,0,900,1100.0,0,True,Check routing
+726,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+727,I,column,through,10,0,900,1100.0,0,True,Check routing
+727,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+728,I,column,through,10,0,900,1100.0,0,True,Check routing
+728,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+729,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+729,J,column,through,10,0,900,1100.0,0,True,Check routing
+730,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+730,J,column,through,10,0,900,1100.0,0,True,Check routing
+731,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+731,J,column,through,10,0,900,1100.0,0,True,Check routing
+732,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+732,J,column,through,10,0,900,1100.0,0,True,Check routing
+733,I,column,through,10,0,900,1100.0,0,True,Check routing
+733,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+734,I,column,through,10,0,900,1100.0,0,True,Check routing
+734,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+735,I,column,through,10,0,900,1100.0,0,True,Check routing
+735,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+736,I,column,through,10,0,900,1100.0,0,True,Check routing
+736,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+737,I,column,through,4,1,900,1100.0,0,True,Check routing
+737,J,wall,hook,0,5,384.20411984532467,531.5,300,True,Confirm boundary confinement
+738,I,column,through,4,0,900,1100.0,0,True,Check routing
+738,J,wall,hook,0,4,384.20411984532467,531.5,300,True,Confirm boundary confinement
+739,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+739,J,column,through,10,0,900,1100.0,0,True,Check routing
+740,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+740,J,column,through,10,0,900,1100.0,0,True,Check routing
+741,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+741,J,column,through,10,0,900,1100.0,0,True,Check routing
+742,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+742,J,column,through,10,0,900,1100.0,0,True,Check routing
+743,I,wall,hook,0,5,384.20411984532467,531.5,300,True,Confirm boundary confinement
+743,J,column,through,4,1,900,1100.0,0,True,Check routing
+744,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+744,J,column,through,5,0,900,1250.0,0,True,Check routing
+745,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+745,J,column,through,5,0,900,1250.0,0,True,Check routing
+746,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+746,J,column,through,5,0,900,1250.0,0,True,Check routing
+747,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+747,J,column,through,5,0,900,1250.0,0,True,Check routing
+748,I,column,hook,0,6,384.20411984532467,1031.5,300,True,Check routing
+748,J,column,through,6,0,900,1250.0,0,True,Check routing
+749,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+749,J,column,through,5,0,900,1250.0,0,True,Check routing
+750,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+750,J,column,through,5,0,900,1250.0,0,True,Check routing
+751,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+751,J,column,through,5,0,900,1250.0,0,True,Check routing
+752,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+752,J,column,through,4,0,900,1250.0,0,True,Check routing
+753,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+753,J,column,through,4,0,900,1250.0,0,True,Check routing
+754,I,column,through,5,1,900,1250.0,0,True,Check routing
+754,J,column,through,6,0,900,1250.0,0,True,Check routing
+755,I,column,through,5,1,900,1250.0,0,True,Check routing
+755,J,column,through,6,0,900,1250.0,0,True,Check routing
+756,I,column,through,5,1,900,1250.0,0,True,Check routing
+756,J,column,through,6,0,900,1250.0,0,True,Check routing
+757,I,column,through,5,1,900,1250.0,0,True,Check routing
+757,J,column,through,6,0,900,1250.0,0,True,Check routing
+758,I,column,through,6,0,900,1250.0,0,True,Check routing
+758,J,column,through,6,0,900,1250.0,0,True,Check routing
+759,I,column,through,5,1,900,1250.0,0,True,Check routing
+759,J,column,through,6,0,900,1250.0,0,True,Check routing
+760,I,column,through,5,0,900,1250.0,0,True,Check routing
+760,J,column,through,5,0,900,1250.0,0,True,Check routing
+761,I,column,through,5,0,900,1250.0,0,True,Check routing
+761,J,column,through,5,0,900,1250.0,0,True,Check routing
+762,I,column,through,4,0,900,1250.0,0,True,Check routing
+762,J,column,through,4,0,900,1250.0,0,True,Check routing
+763,I,column,through,4,0,900,1250.0,0,True,Check routing
+763,J,column,through,4,0,900,1250.0,0,True,Check routing
+764,I,column,through,6,0,900,1250.0,0,True,Check routing
+764,J,column,through,5,1,900,1250.0,0,True,Check routing
+765,I,column,through,6,0,900,1250.0,0,True,Check routing
+765,J,column,through,5,1,900,1250.0,0,True,Check routing
+766,I,column,through,6,0,900,1250.0,0,True,Check routing
+766,J,column,through,5,1,900,1250.0,0,True,Check routing
+767,I,column,through,6,0,900,1250.0,0,True,Check routing
+767,J,column,through,5,1,900,1250.0,0,True,Check routing
+768,I,column,through,6,0,900,1250.0,0,True,Check routing
+768,J,column,through,6,0,900,1250.0,0,True,Check routing
+769,I,column,through,6,0,900,1250.0,0,True,Check routing
+769,J,column,through,5,1,900,1250.0,0,True,Check routing
+770,I,column,through,5,0,900,1250.0,0,True,Check routing
+770,J,column,through,5,0,900,1250.0,0,True,Check routing
+771,I,column,through,5,0,900,1250.0,0,True,Check routing
+771,J,column,through,5,0,900,1250.0,0,True,Check routing
+772,I,column,through,4,0,900,1250.0,0,True,Check routing
+772,J,column,through,4,0,900,1250.0,0,True,Check routing
+773,I,column,through,4,0,900,1250.0,0,True,Check routing
+773,J,column,through,4,0,900,1250.0,0,True,Check routing
+774,I,column,through,4,0,900,1100.0,0,True,Check routing
+774,J,wall,hook,0,4,384.20411984532467,531.5,300,True,Confirm boundary confinement
+775,I,column,through,4,1,900,1100.0,0,True,Check routing
+775,J,wall,hook,0,5,384.20411984532467,531.5,300,True,Confirm boundary confinement
+776,I,wall,hook,0,5,384.20411984532467,531.5,300,True,Confirm boundary confinement
+776,J,column,through,4,1,900,1100.0,0,True,Check routing
+777,I,wall,hook,0,4,384.20411984532467,531.5,300,True,Confirm boundary confinement
+777,J,column,through,4,0,900,1100.0,0,True,Check routing
+778,I,wall,hook,0,4,384.20411984532467,531.5,300,True,Confirm boundary confinement
+778,J,column,through,4,0,900,1100.0,0,True,Check routing
+779,I,column,through,7,0,900,1100.0,0,True,Check routing
+779,J,wall,hook,0,7,384.20411984532467,531.5,300,True,Confirm boundary confinement
+780,I,wall,hook,0,8,384.20411984532467,531.5,300,True,Confirm boundary confinement
+780,J,column,hook,0,8,384.20411984532467,1181.5,300,True,Check routing
+781,I,wall,hook,0,7,384.20411984532467,531.5,300,True,Confirm boundary confinement
+781,J,column,hook,0,7,384.20411984532467,1181.5,300,True,Check routing
+782,I,wall,hook,0,7,384.20411984532467,531.5,300,True,Confirm boundary confinement
+782,J,column,through,7,0,900,1100.0,0,True,Check routing
+783,I,wall,hook,0,7,384.20411984532467,531.5,300,True,Confirm boundary confinement
+783,J,column,through,7,0,900,1100.0,0,True,Check routing
+784,I,column,through,7,0,900,1100.0,0,True,Check routing
+784,J,wall,hook,0,7,384.20411984532467,531.5,300,True,Confirm boundary confinement
+785,I,column,hook,0,8,384.20411984532467,1181.5,300,True,Check routing
+785,J,wall,hook,0,8,384.20411984532467,531.5,300,True,Confirm boundary confinement
+786,I,column,hook,0,7,384.20411984532467,1181.5,300,True,Check routing
+786,J,wall,hook,0,7,384.20411984532467,531.5,300,True,Confirm boundary confinement
+787,I,column,through,5,1,900,1100.0,0,True,Check routing
+787,J,wall,hook,0,6,384.20411984532467,531.5,300,True,Confirm boundary confinement
+788,I,column,through,5,1,900,1100.0,0,True,Check routing
+788,J,wall,hook,0,6,384.20411984532467,531.5,300,True,Confirm boundary confinement
+789,I,column,hook,0,7,384.20411984532467,1181.5,300,True,Check routing
+789,J,wall,hook,0,7,384.20411984532467,531.5,300,True,Confirm boundary confinement
+790,I,column,hook,0,6,384.20411984532467,1181.5,300,True,Check routing
+790,J,wall,hook,0,6,384.20411984532467,531.5,300,True,Confirm boundary confinement
+791,I,wall,hook,0,6,384.20411984532467,531.5,300,True,Confirm boundary confinement
+791,J,column,through,5,1,900,1100.0,0,True,Check routing
+792,I,wall,hook,0,6,384.20411984532467,531.5,300,True,Confirm boundary confinement
+792,J,column,through,5,1,900,1100.0,0,True,Check routing
+793,I,wall,hook,0,6,384.20411984532467,531.5,300,True,Confirm boundary confinement
+793,J,column,hook,0,6,384.20411984532467,1181.5,300,True,Check routing
+794,I,wall,hook,0,7,384.20411984532467,531.5,300,True,Confirm boundary confinement
+794,J,column,hook,0,7,384.20411984532467,1181.5,300,True,Check routing
+795,I,column,through,8,0,900,1100.0,0,True,Check routing
+795,J,wall,hook,0,8,384.20411984532467,531.5,300,True,Confirm boundary confinement
+796,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+796,J,column,hook,0,10,384.20411984532467,1181.5,300,True,Check routing
+797,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+797,J,column,hook,0,10,384.20411984532467,1181.5,300,True,Check routing
+798,I,wall,hook,0,8,384.20411984532467,531.5,300,True,Confirm boundary confinement
+798,J,column,through,8,0,900,1100.0,0,True,Check routing
+799,I,wall,hook,0,8,384.20411984532467,531.5,300,True,Confirm boundary confinement
+799,J,column,through,8,0,900,1100.0,0,True,Check routing
+800,I,column,hook,0,10,384.20411984532467,1181.5,300,True,Check routing
+800,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+801,I,column,hook,0,10,384.20411984532467,1181.5,300,True,Check routing
+801,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+802,I,column,through,8,0,900,1100.0,0,True,Check routing
+802,J,wall,hook,0,8,384.20411984532467,531.5,300,True,Confirm boundary confinement
+803,I,column,through,8,0,900,1100.0,0,True,Check routing
+803,J,wall,hook,0,8,384.20411984532467,531.5,300,True,Confirm boundary confinement
+804,I,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+804,J,column,hook,0,10,384.20411984532467,1181.5,300,True,Check routing
+805,I,wall,hook,0,8,384.20411984532467,531.5,300,True,Confirm boundary confinement
+805,J,column,hook,0,8,384.20411984532467,1181.5,300,True,Check routing
+806,I,wall,hook,0,8,384.20411984532467,531.5,300,True,Confirm boundary confinement
+806,J,column,through,8,0,900,1100.0,0,True,Check routing
+807,I,wall,hook,0,8,384.20411984532467,531.5,300,True,Confirm boundary confinement
+807,J,column,through,8,0,900,1100.0,0,True,Check routing
+808,I,column,hook,0,8,384.20411984532467,1181.5,300,True,Check routing
+808,J,wall,hook,0,8,384.20411984532467,531.5,300,True,Confirm boundary confinement
+809,I,column,hook,0,10,384.20411984532467,1181.5,300,True,Check routing
+809,J,wall,hook,0,10,384.20411984532467,531.5,300,True,Confirm boundary confinement
+810,I,column,through,8,0,900,1100.0,0,True,Check routing
+810,J,wall,hook,0,8,384.20411984532467,531.5,300,True,Confirm boundary confinement
+811,I,column,through,10,0,900,1100.0,0,True,Check routing
+811,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+812,I,column,through,10,0,900,1100.0,0,True,Check routing
+812,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+813,I,column,through,10,0,900,1100.0,0,True,Check routing
+813,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+814,I,column,through,10,0,900,1100.0,0,True,Check routing
+814,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+815,I,column,through,10,0,900,1100.0,0,True,Check routing
+815,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+816,I,column,through,10,0,900,1100.0,0,True,Check routing
+816,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+817,I,column,through,8,0,900,1100.0,0,True,Check routing
+817,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+818,I,column,through,8,0,900,1100.0,0,True,Check routing
+818,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+819,I,column,through,6,0,900,1100.0,0,True,Check routing
+819,J,column,hook,0,6,384.20411984532467,1031.5,300,True,Check routing
+820,I,column,through,4,0,900,1100.0,0,True,Check routing
+820,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+821,I,column,through,5,0,900,1250.0,0,True,Check routing
+821,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+822,I,column,through,5,0,900,1250.0,0,True,Check routing
+822,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+823,I,column,through,5,0,900,1250.0,0,True,Check routing
+823,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+824,I,column,through,5,0,900,1250.0,0,True,Check routing
+824,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+825,I,column,through,4,0,900,1250.0,0,True,Check routing
+825,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+826,I,column,through,4,0,900,1250.0,0,True,Check routing
+826,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+827,I,column,through,5,0,900,1250.0,0,True,Check routing
+827,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+828,I,column,through,5,0,900,1250.0,0,True,Check routing
+828,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+829,I,column,through,6,0,900,1250.0,0,True,Check routing
+829,J,column,hook,0,6,384.20411984532467,1031.5,300,True,Check routing
+830,I,column,through,5,0,900,1250.0,0,True,Check routing
+830,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+831,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+831,J,column,through,10,0,900,1100.0,0,True,Check routing
+832,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+832,J,column,through,10,0,900,1100.0,0,True,Check routing
+833,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+833,J,column,through,10,0,900,1100.0,0,True,Check routing
+834,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+834,J,column,through,10,0,900,1100.0,0,True,Check routing
+835,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+835,J,column,through,10,0,900,1100.0,0,True,Check routing
+836,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+836,J,column,through,10,0,900,1100.0,0,True,Check routing
+837,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+837,J,column,through,8,0,900,1100.0,0,True,Check routing
+838,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+838,J,column,through,8,0,900,1100.0,0,True,Check routing
+839,I,column,hook,0,6,384.20411984532467,1031.5,300,True,Check routing
+839,J,column,through,6,0,900,1100.0,0,True,Check routing
+840,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+840,J,column,through,4,0,900,1100.0,0,True,Check routing
+841,I,column,through,5,0,900,1250.0,0,True,Check routing
+841,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+842,I,column,through,5,0,900,1250.0,0,True,Check routing
+842,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+843,I,column,through,5,0,900,1250.0,0,True,Check routing
+843,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+844,I,column,through,5,0,900,1250.0,0,True,Check routing
+844,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+845,I,column,through,4,0,900,1250.0,0,True,Check routing
+845,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+846,I,column,through,4,0,900,1250.0,0,True,Check routing
+846,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+847,I,column,through,5,0,900,1250.0,0,True,Check routing
+847,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+848,I,column,through,5,0,900,1250.0,0,True,Check routing
+848,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+849,I,column,through,6,0,900,1250.0,0,True,Check routing
+849,J,column,hook,0,6,384.20411984532467,1031.5,300,True,Check routing
+850,I,column,through,5,0,900,1250.0,0,True,Check routing
+850,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+861,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+861,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+862,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+862,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+863,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+863,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+864,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+864,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+865,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+865,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+866,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+866,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+867,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+867,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+868,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+868,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+869,I,column,hook,0,6,384.20411984532467,1031.5,300,True,Check routing
+869,J,column,hook,0,6,384.20411984532467,1031.5,300,True,Check routing
+870,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+870,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+871,I,column,through,10,0,900,1100.0,0,True,Check routing
+871,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+872,I,column,through,10,0,900,1100.0,0,True,Check routing
+872,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+873,I,column,through,10,0,900,1100.0,0,True,Check routing
+873,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+874,I,column,through,10,0,900,1100.0,0,True,Check routing
+874,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+875,I,column,through,10,0,900,1100.0,0,True,Check routing
+875,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+876,I,column,through,10,0,900,1100.0,0,True,Check routing
+876,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+877,I,column,through,10,0,900,1100.0,0,True,Check routing
+877,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+878,I,column,through,10,0,900,1100.0,0,True,Check routing
+878,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+879,I,column,through,4,0,900,1100.0,0,True,Check routing
+879,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+880,I,column,through,4,0,900,1100.0,0,True,Check routing
+880,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+881,I,column,through,4,0,900,1100.0,0,True,Check routing
+881,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+882,I,column,through,4,0,900,1100.0,0,True,Check routing
+882,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+883,I,column,through,7,0,900,1100.0,0,True,Check routing
+883,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+884,I,column,through,7,0,900,1100.0,0,True,Check routing
+884,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+885,I,column,through,5,0,900,1100.0,0,True,Check routing
+885,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+886,I,column,through,5,0,900,1100.0,0,True,Check routing
+886,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+887,I,column,through,8,0,900,1100.0,0,True,Check routing
+887,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+888,I,column,through,8,0,900,1100.0,0,True,Check routing
+888,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+889,I,column,through,8,0,900,1100.0,0,True,Check routing
+889,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+890,I,column,through,8,0,900,1100.0,0,True,Check routing
+890,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+891,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+891,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+892,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+892,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+893,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+893,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+894,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+894,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+895,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+895,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+896,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+896,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+897,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+897,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+898,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+898,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+899,I,column,hook,0,6,384.20411984532467,1031.5,300,True,Check routing
+899,J,column,hook,0,6,384.20411984532467,1031.5,300,True,Check routing
+900,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+900,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+901,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+901,J,column,through,10,0,900,1100.0,0,True,Check routing
+902,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+902,J,column,through,10,0,900,1100.0,0,True,Check routing
+903,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+903,J,column,through,10,0,900,1100.0,0,True,Check routing
+904,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+904,J,column,through,10,0,900,1100.0,0,True,Check routing
+905,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+905,J,column,through,10,0,900,1100.0,0,True,Check routing
+906,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+906,J,column,through,10,0,900,1100.0,0,True,Check routing
+907,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+907,J,column,through,10,0,900,1100.0,0,True,Check routing
+908,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+908,J,column,through,10,0,900,1100.0,0,True,Check routing
+909,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+909,J,column,through,4,0,900,1100.0,0,True,Check routing
+910,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+910,J,column,through,4,0,900,1100.0,0,True,Check routing
+911,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+911,J,column,through,4,0,900,1100.0,0,True,Check routing
+912,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+912,J,column,through,4,0,900,1100.0,0,True,Check routing
+913,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+913,J,column,through,7,0,900,1100.0,0,True,Check routing
+914,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+914,J,column,through,7,0,900,1100.0,0,True,Check routing
+915,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+915,J,column,through,5,0,900,1100.0,0,True,Check routing
+916,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+916,J,column,through,5,0,900,1100.0,0,True,Check routing
+917,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+917,J,column,through,8,0,900,1100.0,0,True,Check routing
+918,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+918,J,column,through,8,0,900,1100.0,0,True,Check routing
+919,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+919,J,column,through,8,0,900,1100.0,0,True,Check routing
+920,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+920,J,column,through,8,0,900,1100.0,0,True,Check routing
+1086,I,column,hook,0,6,384.20411984532467,1031.5,300,True,Check routing
+1086,J,column,hook,0,6,384.20411984532467,1031.5,300,True,Check routing
+1087,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1087,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1088,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1088,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1089,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1089,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1090,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1090,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1091,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+1091,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+1092,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+1092,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+1093,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+1093,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+1094,I,column,hook,0,6,384.20411984532467,1031.5,300,True,Check routing
+1094,J,column,hook,0,6,384.20411984532467,1031.5,300,True,Check routing
+1095,I,column,hook,0,6,384.20411984532467,1031.5,300,True,Check routing
+1095,J,column,hook,0,6,384.20411984532467,1031.5,300,True,Check routing
+1096,I,column,through,10,0,900,1100.0,0,True,Check routing
+1096,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+1097,I,column,through,7,0,900,1100.0,0,True,Check routing
+1097,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+1098,I,column,through,8,0,900,1100.0,0,True,Check routing
+1098,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+1099,I,column,through,10,0,900,1100.0,0,True,Check routing
+1099,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+1100,I,column,through,10,0,900,1100.0,0,True,Check routing
+1100,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+1101,I,column,through,10,0,900,1100.0,0,True,Check routing
+1101,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+1102,I,column,through,10,0,900,1100.0,0,True,Check routing
+1102,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+1103,I,column,through,10,0,900,1100.0,0,True,Check routing
+1103,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+1104,I,column,through,10,0,900,1100.0,0,True,Check routing
+1104,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+1105,I,column,through,7,0,900,1100.0,0,True,Check routing
+1105,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+1106,I,column,through,8,0,900,1100.0,0,True,Check routing
+1106,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+1107,I,column,through,10,0,900,1100.0,0,True,Check routing
+1107,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+1108,I,column,through,10,0,900,1100.0,0,True,Check routing
+1108,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+1109,I,column,through,10,0,900,1100.0,0,True,Check routing
+1109,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+1110,I,column,through,10,0,900,1100.0,0,True,Check routing
+1110,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+1111,I,column,through,10,0,900,1100.0,0,True,Check routing
+1111,J,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+1112,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1112,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1113,I,column,through,7,0,900,1100.0,0,True,Check routing
+1113,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+1114,I,column,through,7,0,900,1100.0,0,True,Check routing
+1114,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+1115,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1115,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1116,I,column,through,7,0,900,1100.0,0,True,Check routing
+1116,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+1117,I,column,through,7,0,900,1100.0,0,True,Check routing
+1117,J,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+1118,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1118,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1119,I,column,through,4,0,900,1100.0,0,True,Check routing
+1119,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1120,I,column,through,4,0,900,1100.0,0,True,Check routing
+1120,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1121,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1121,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1122,I,column,through,4,0,900,1100.0,0,True,Check routing
+1122,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1123,I,column,through,4,0,900,1100.0,0,True,Check routing
+1123,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1124,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1124,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1125,I,column,through,4,0,900,1100.0,0,True,Check routing
+1125,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1126,I,column,through,4,0,900,1100.0,0,True,Check routing
+1126,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1127,I,column,through,8,0,900,1100.0,0,True,Check routing
+1127,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+1128,I,column,through,8,0,900,1100.0,0,True,Check routing
+1128,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+1129,I,column,through,8,0,900,1100.0,0,True,Check routing
+1129,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+1130,I,column,through,8,0,900,1100.0,0,True,Check routing
+1130,J,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+1181,I,column,hook,0,6,384.20411984532467,1031.5,300,True,Check routing
+1181,J,column,hook,0,6,384.20411984532467,1031.5,300,True,Check routing
+1182,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1182,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1183,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1183,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1184,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1184,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1185,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1185,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1186,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+1186,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+1187,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+1187,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+1188,I,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+1188,J,column,hook,0,5,384.20411984532467,1031.5,300,True,Check routing
+1189,I,column,hook,0,6,384.20411984532467,1031.5,300,True,Check routing
+1189,J,column,hook,0,6,384.20411984532467,1031.5,300,True,Check routing
+1190,I,column,hook,0,6,384.20411984532467,1031.5,300,True,Check routing
+1190,J,column,hook,0,6,384.20411984532467,1031.5,300,True,Check routing
+1191,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+1191,J,column,through,10,0,900,1100.0,0,True,Check routing
+1192,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+1192,J,column,through,7,0,900,1100.0,0,True,Check routing
+1193,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+1193,J,column,through,8,0,900,1100.0,0,True,Check routing
+1194,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+1194,J,column,through,10,0,900,1100.0,0,True,Check routing
+1195,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+1195,J,column,through,10,0,900,1100.0,0,True,Check routing
+1196,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+1196,J,column,through,10,0,900,1100.0,0,True,Check routing
+1197,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+1197,J,column,through,10,0,900,1100.0,0,True,Check routing
+1198,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+1198,J,column,through,10,0,900,1100.0,0,True,Check routing
+1199,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+1199,J,column,through,10,0,900,1100.0,0,True,Check routing
+1200,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+1200,J,column,through,7,0,900,1100.0,0,True,Check routing
+1201,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+1201,J,column,through,8,0,900,1100.0,0,True,Check routing
+1202,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+1202,J,column,through,10,0,900,1100.0,0,True,Check routing
+1203,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+1203,J,column,through,10,0,900,1100.0,0,True,Check routing
+1204,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+1204,J,column,through,10,0,900,1100.0,0,True,Check routing
+1205,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+1205,J,column,through,10,0,900,1100.0,0,True,Check routing
+1206,I,column,hook,0,10,384.20411984532467,1031.5,300,True,Check routing
+1206,J,column,through,10,0,900,1100.0,0,True,Check routing
+1207,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1207,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1208,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+1208,J,column,through,7,0,900,1100.0,0,True,Check routing
+1209,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+1209,J,column,through,7,0,900,1100.0,0,True,Check routing
+1210,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1210,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1211,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+1211,J,column,through,7,0,900,1100.0,0,True,Check routing
+1212,I,column,hook,0,7,384.20411984532467,1031.5,300,True,Check routing
+1212,J,column,through,7,0,900,1100.0,0,True,Check routing
+1213,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1213,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1214,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1214,J,column,through,4,0,900,1100.0,0,True,Check routing
+1215,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1215,J,column,through,4,0,900,1100.0,0,True,Check routing
+1216,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1216,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1217,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1217,J,column,through,4,0,900,1100.0,0,True,Check routing
+1218,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1218,J,column,through,4,0,900,1100.0,0,True,Check routing
+1219,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1219,J,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1220,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1220,J,column,through,4,0,900,1100.0,0,True,Check routing
+1221,I,column,hook,0,4,384.20411984532467,1031.5,300,True,Check routing
+1221,J,column,through,4,0,900,1100.0,0,True,Check routing
+1222,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+1222,J,column,through,8,0,900,1100.0,0,True,Check routing
+1223,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+1223,J,column,through,8,0,900,1100.0,0,True,Check routing
+1224,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+1224,J,column,through,8,0,900,1100.0,0,True,Check routing
+1225,I,column,hook,0,8,384.20411984532467,1031.5,300,True,Check routing
+1225,J,column,through,8,0,900,1100.0,0,True,Check routing

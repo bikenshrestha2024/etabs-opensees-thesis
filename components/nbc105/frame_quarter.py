@@ -25,23 +25,34 @@ from components.validation import report_folder
 
 SOURCE = lin.FOUNDATION_RECEIPT                          # saved beside every combination: site, periods and base shears
 CASES = "FRAME25_"                                      # start of the names of the extra combinations of the bar design
+SWAY_CASES = "FRAME25_PD_"                              # the same with the floor loads acting on the swayed frame
 
 
 def target(reference, spectrum):
-    """Full-system §7.5 shear governs. Do not recompute V from a softer frame period."""
+    """Full-system §7.5 shear governs. Do not recompute V from a softer frame period.
+
+    [REF NBC105-2025 §§1.3, 7.5, printed pp. 3, 41; docs/source/components/nbc105/frame_quarter.py.md]
+    """
     if len(spectrum) != 3 or not all(math.isfinite(v) and v > 0 for v in [reference, *spectrum]):
         raise ValueError("Need positive ESM and all three MRSM reference shears")
     return DUAL_SYSTEM_MIN_FRAME_SHARE * max(reference, *spectrum)
 
 
 def verdict(rows):
-    """Balance only proves delivery of the prescribed loading."""
+    """Balance only proves delivery of the prescribed loading.
+
+    [REF docs/source/components/nbc105/frame_quarter.py.md]
+    """
     if not rows or any(not math.isfinite(x["ratio"]) or x["ratio"] < 0 for x in rows):
         raise ValueError("No valid resistance evidence")
     return "EXCEEDS" if any(x["ratio"] > 1 for x in rows) else "WITHIN SCREEN"
 
 
 def retained(data, spans):
+    """Frame segments whose spans end on a column at both ends, and all columns.
+
+    [REF docs/source/components/nbc105/frame_quarter.py.md]
+    """
     frames = data["frames"]
     keep = {i for i, f in enumerate(frames) if f["category"] == "COLUMN"}
     columns = {n for i in keep for n in frames[i]["nodes"]}
@@ -52,8 +63,11 @@ def retained(data, spans):
     return keep
 
 
-def domain(ops, data, keep, groups):
-    """Use only the actual column bases of the 32 supports. No wall constraints."""
+def domain(ops, data, keep, groups, *, second_order=False):
+    """Use only the actual column bases of the 32 supports. No wall constraints.
+
+    [REF NBC105-2025 Table 3-1, printed p. 19; docs/source/components/nbc105/frame_quarter.py.md]
+    """
     ops.wipe()
     ops.model("basic", "-ndm", 3, "-ndf", 6)
     tags = {n for i in keep for n in data["frames"][i]["nodes"]}
@@ -90,13 +104,17 @@ def domain(ops, data, keep, groups):
         beam = f["category"] == "BEAM"
         flex = .35 if beam else .70
         tag = FRAME_SOLVER_TAG_BASE + i
-        ops.geomTransf("Linear", tag, *f["basis"][2])
+        ops.geomTransf("PDelta" if second_order and not beam else "Linear", tag, *f["basis"][2])
         ops.element("elasticBeamColumn", tag, *f["nodes"], p["A"], p["E"], p["G"],
                     p["J"] * (.10 if beam else 1.), flex*p["Iy"], flex*p["Iz"], tag)
     return bases, xyz
 
 
-def excitation(ops, data, keep, groups, folder, esm, spectra, actions, place):
+def excitation(ops, data, keep, groups, folder, esm, spectra, actions, place, *, patterns=None):
+    """Put 25% of the design base shear on the frame alone and keep its member forces in ``actions``.
+
+    [REF docs/source/components/nbc105/frame_quarter.py.md]
+    """
     demands = {}
     for axis in "XY":
         ref = esm["esm_axes"][axis]["base_shear_kN"]
@@ -109,7 +127,7 @@ def excitation(ops, data, keep, groups, folder, esm, spectra, actions, place):
                                         max(ref, v["unscaled_modal_base_shear_kN"]), rel_tol=1e-7)):
                 raise ValueError("Check saved spectrum identity, mass and scaling")
         demands[axis] = target(ref, [v["scaled_modal_base_shear_kN"] for v in cases])
-    lateral, balances = frame_forces(ops, data, keep, groups, folder, esm, demands)
+    lateral, balances = frame_forces(ops, data, keep, groups, folder, esm, demands, patterns=patterns)
     ids = sorted(keep)
     actions.adjacent = {}  # No brace load path in this domain. Keep Annex B outside.
     actions.frame_e[:] = 0.
@@ -119,7 +137,7 @@ def excitation(ops, data, keep, groups, folder, esm, spectra, actions, place):
     return balances
 
 
-def frame_forces(ops, data, keep, groups, folder, esm, demands):
+def frame_forces(ops, data, keep, groups, folder, esm, demands, *, patterns=None):
     """Member forces of the frame alone under ``demands`` in kN for X and Y: ({axis and eccentricity: member, end, component}, balance rows).
 
     [REF NBC105-2025 §§1.3, 5.6, 6.3, printed pp. 3, 37, 39; docs/source/components/nbc105/frame_quarter.py.md]
@@ -143,6 +161,8 @@ def frame_forces(ops, data, keep, groups, folder, esm, demands):
         for sign, suffix in [(-1, "minus"), (1, "plus")]:
             loads = lin._esm_loads(dist, ai, widths[axis], sign)
             loads = {k: v*demand/ref for k, v in loads.items()}
+            if patterns is not None:
+                patterns[axis + "E" + suffix] = loads
             rx, _ = lin._solve_static(ops, bases, xyz, loads)
             residual = lin._resultant(rx, np.array([xyz[n] for n in bases])) + lin._resultant(
                 np.array(list(loads.values())), np.array([xyz[n] for n in loads]))
@@ -156,6 +176,51 @@ def frame_forces(ops, data, keep, groups, folder, esm, demands):
                                  target_kN=demand, resisted_kN=-sum(rx[:, ai]),
                                  force_error_kN=max(abs(residual[:3])), moment_error_kNm=max(abs(residual[3:]))))
     return lateral, balances
+
+
+def seismic_weights(folder, source):
+    """Seismic weight of each storey in kN from the bottom up, from the saved storey table.
+
+    [REF NBC105-2025 §5.2 Table 5-1, printed p. 30; docs/source/components/nbc105/frame_quarter.py.md]
+    """
+    site, info = source["site"], source["esm_axes"]["X"]
+    found = lin.calculate_esm(lin.read_story_csv(folder / "NBC105_ESM_Story_Weights_Assembled_V118.csv"), period_s=info["adopted_s"],
+                              soil_type=site["soil"], zoning_factor_z=site["Z"], importance_factor_i=site["I"], limit_state="ULS",
+                              r_mu=site["rmu"], omega_u=site["omegau"], omega_s=site["omegas"], diagnostic_reference=True)
+    return [row["seismic_weight_kN"] for row in found["stories"]]
+
+
+def sway_forces(ops, data, keep, groups, weights, patterns):
+    """Member forces of the frame alone when the floor loads act on the swayed shape (P-Delta), in kN and kN·m.
+
+    ``weights`` are the seismic floor weights in kN from the bottom up and ``patterns`` the floor forces of ``frame_forces``. The columns of a
+    storey share its weight by axial stiffness. The forces of the weight alone are taken off, because the bar design has the gravity part already.
+    [REF NBC105-2025 §§1.3, 5.2, printed pp. 3, 30; docs/source/components/nbc105/frame_quarter.py.md]
+    """
+    from components.nbc105 import esm_drift_pdelta as pd
+
+    bases, xyz = domain(ops, data, keep, groups, second_order=True)
+    masters, ids = [int(g["master_tag"]) for g in groups], sorted(keep)
+    targets = [(FRAME_SOLVER_TAG_BASE+i, None) for i in ids]
+    floors = {}
+    for i in ids:
+        f = data["frames"][i]
+        if f["category"] == "COLUMN":
+            floors.setdefault(round(xyz[f["nodes"][-1]][2], 5), {})[f["nodes"][-1]] = f["properties"]["A"]*f["properties"]["E"]
+    gravity = {}
+    for group, weight in zip(groups, weights, strict=True):
+        shares = floors[round(group["master_xyz"][2], 5)]
+        gravity.update({n: np.array([0., 0., -weight*ea/sum(shares.values()), 0., 0., 0.]) for n, ea in shares.items()})
+    pd._solve(ops, bases, xyz, gravity, masters, pdelta=True)
+    alone = lin._member_actions(ops, targets)
+    forces = {}
+    for name, lateral in patterns.items():
+        loads = pd._add({n: v.copy() for n, v in gravity.items()}, lateral)
+        pd._solve(ops, bases, xyz, loads, masters, pdelta=True)
+        ends = lin._member_actions(ops, targets)-alone
+        ends[:, :6] *= -1
+        forces[name] = ends.reshape(-1, 2, 6)
+    return forces
 
 
 def saved_demands(folders, model_sha256):
@@ -178,7 +243,7 @@ def saved_demands(folders, model_sha256):
                                                          *(spectrum[f"{axis}_E{s}"]["scaled_base_shear_kN"] for s in ("minus", "plus"))) for axis in "XY"}
 
 
-def add_cases(actions, place, keep, lateral):
+def add_cases(actions, place, keep, lateral, prefix=CASES):
     """Add the frame alone to the forces of the bar design: one more combination for each static ULS pair.
 
     Its gravity part is the one of the pair in the whole building. Members outside the frame get no earthquake part.
@@ -192,7 +257,7 @@ def add_cases(actions, place, keep, lateral):
     actions.wall_g = np.concatenate((actions.wall_g, actions.wall_g[pairs]))
     actions.frame_e = np.concatenate((actions.frame_e, frame))
     actions.wall_e = np.concatenate((actions.wall_e, np.zeros_like(actions.wall_e[pairs])))
-    actions.names = actions.names + [CASES + actions.names[j].removeprefix("ESM_") for j in pairs]
+    actions.names = actions.names + [prefix + actions.names[j].removeprefix("ESM_") for j in pairs]
     actions.signed = actions.signed + [True] * len(pairs)
 
 
@@ -207,18 +272,25 @@ def design_cases(folder, data, model_sha256, folders, actions, place):
     spans = design.beam_zones(data)
     keep = retained(data, spans)
     groups = sorted(data["diaphragms"], key=lambda g: g["master_xyz"][2])
+    patterns = {}
     try:
-        lateral, balances = frame_forces(ops, data, keep, groups, Path(folder), source, demands)
+        lateral, balances = frame_forces(ops, data, keep, groups, Path(folder), source, demands, patterns=patterns)
+        weights = seismic_weights(Path(folder), source)
+        swayed = sway_forces(ops, data, keep, groups, weights, patterns)
     finally:
         ops.wipe()
     add_cases(actions, place, keep, lateral)
+    add_cases(actions, place, keep, swayed, SWAY_CASES)
     return dict(share=DUAL_SYSTEM_MIN_FRAME_SHARE, base_shear_kN=demands, spans=sum(set(s["segments"]) <= keep for s in spans),
                 columns=sum(data["frames"][i]["category"] == "COLUMN" for i in keep),
-                force_error_kN=max(b["force_error_kN"] for b in balances), basis="NBC 105:2025 §1.3 dual system, printed p. 3")
+                force_error_kN=max(b["force_error_kN"] for b in balances), sway_weight_kN=sum(weights), basis="NBC 105:2025 §1.3 dual system, printed p. 3")
 
 
 def check_saved(data, spans, keep, actions, place, schedule):
-    """Check existing bars. Never replace, optimise, or apply a brace overstrength factor."""
+    """Check existing bars. Never replace, optimise, or apply a brace overstrength factor.
+
+    [REF docs/source/components/nbc105/frame_quarter.py.md]
+    """
     fy = schedule["steel_fy_MPa"]
     columns = {c["segment"]: c for c in schedule["columns"]}
     beams = {(b["beam"], b["zone"]): b for b in schedule["beams"]}
@@ -310,12 +382,19 @@ def check_saved(data, spans, keep, actions, place, schedule):
 
 
 def read_csv(path):
+    """Rows of a saved table as dictionaries.
+
+    [REF docs/source/components/nbc105/frame_quarter.py.md]
+    """
     with path.open(encoding="utf-8-sig", newline="") as stream:
         return list(csv.DictReader(stream))
 
 
 def evaluate(root, review, name):
-    """Bind the study, signed gravity actions, full-building targets and reinforcement."""
+    """Bind the study, signed gravity actions, full-building targets and reinforcement.
+
+    [REF docs/source/components/nbc105/frame_quarter.py.md]
+    """
     import openseespy.opensees as ops
     from components.ui.opensees_studio_case import load_case
     folder = root / name
@@ -384,6 +463,10 @@ def evaluate(root, review, name):
 
 
 def page(summaries, balance):
+    """Build the page of the results as HTML text.
+
+    [REF docs/source/components/nbc105/frame_quarter.py.md]
+    """
     def row(s):
         xy = [next(b["target_kN"] for b in balance if b["layout"] == s["layout"] and b["axis"] == a)
               for a in "XY"]
@@ -414,6 +497,10 @@ establish second-order stability, capacity design, joint strength, anchorage, de
 
 
 def run(root):
+    """Run the study of all layouts and save its tables and page.
+
+    [REF docs/source/components/nbc105/frame_quarter.py.md]
+    """
     from components.ui.opensees_studio_run_all import linear_study
     root, source = linear_study(root)
     review = max((d for d in (root / "Linear_review").glob("20*") if d.is_dir()), default=None)
