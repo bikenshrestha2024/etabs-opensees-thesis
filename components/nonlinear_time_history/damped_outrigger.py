@@ -447,7 +447,7 @@ def coupling_demand_saved(root, model_sha256, limit_state):
     return any((runs_folder(root) / "Coupling_Beam_Demand").glob(name))
 
 
-def coupling_demand(case, limit_state):
+def coupling_demand(case, limit_state, site=None):
     """Elastic coupling-beam shear of this exact model, solved once and reused. Sizes the hinges only.
 
     [REF docs/source/components/model/lintel_demand_opensees.py.md]
@@ -457,6 +457,10 @@ def coupling_demand(case, limit_state):
 
     spectrum = dict(limit_state=limit_state, soil="C", Z=0.35, I=1.0, rmu=3.5, omegau=1.4, omegas=1.2, damping=0.05)
     folder = runs_folder(case.root) / "Coupling_Beam_Demand"
+    if site and any(spectrum[key] != value for key, value in site.items()):
+        import hashlib
+        spectrum.update(site)
+        folder /= hashlib.sha256(json.dumps(spectrum, sort_keys=True).encode()).hexdigest()[:16]
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / f"{limit_state}_{HINGE_BASIS}_{case.model_sha256[:12]}_{case.config_sha256[:12]}.json"
     if path.is_file():
@@ -477,7 +481,7 @@ def coupling_demand(case, limit_state):
     return path
 
 
-def run_nonlinear_rc(case, plan, devices, records, out):
+def run_nonlinear_rc(case, plan, devices, records, out, *, linear_reference=None):
     """Send the same devices to the confined-frame and nonlinear-wall research runner.
 
     [REF docs/source/components/nonlinear_time_history/building_exploratory.py.md]
@@ -511,6 +515,11 @@ def run_nonlinear_rc(case, plan, devices, records, out):
 
         saved = latest_design(case.root, case.model_sha256) or run_design(case.root)[0] / DESIGN
         design = load_design(saved, case.model_sha256)
+        if linear_reference and (len(set(design["combinations"])) != 49 or len(design["coupling_beams"]) != 100
+                                 or any(sum(name.startswith(prefix) for name in design["combinations"]) != count
+                                        for prefix, count in (("ESM_ULS_", 16), ("MRSM_ULS_", 16),
+                                                              ("ESM_SLS_", 8), ("MRSM_SLS_", 8)))):
+            raise ValueError("Rebuild the R90 design with both ESM and MRSM at ULS and SLS.")
         shutil.copyfile(saved, out / DESIGN)
         config.update(reinforcement_design=str(out / DESIGN), expected_reinforcement_sha256=sha256_file(out / DESIGN))
     if plan["wall_boundaries"] != "WEB":
@@ -532,7 +541,7 @@ def run_nonlinear_rc(case, plan, devices, records, out):
     hinges = None
     try:
         if plan["coupling_beams"] == "HINGE":
-            demand = coupling_demand(case, plan["limit_state"])
+            demand = coupling_demand(case, plan["limit_state"], (linear_reference or {}).get("site"))
             if design:
                 strengths = coupling_beam_demand(design, payload, json.loads(demand.read_bytes()))
                 demand = out / "Coupling_Beam_Strength.json"
@@ -568,7 +577,9 @@ def partial_checks(out, *, save=True):
     from components.ui.opensees_studio_case import load_case
 
     out = Path(out)
-    plan = json.loads((out / "Inputs.json").read_bytes())["plan"]
+    inputs = json.loads((out / "Inputs.json").read_bytes())
+    plan = inputs["plan"]
+    linear_reference = inputs.get("linear_reference")
     config = json.loads((out / "Nonlinear_RC_Config.json").read_bytes())
     case = load_case(Path(config["model_folder"]))
     if case.model_sha256 != config["expected_model_sha256"]:
@@ -581,7 +592,7 @@ def partial_checks(out, *, save=True):
 
         design = load_design(out / DESIGN, case.model_sha256)
     if plan["coupling_beams"] == "HINGE":
-        demand = out / "Coupling_Beam_Strength.json" if design else coupling_demand(case, plan["limit_state"])
+        demand = out / "Coupling_Beam_Strength.json" if design else coupling_demand(case, plan["limit_state"], (linear_reference or {}).get("site"))
         hinges = wall_coupling_checks.hinge_plan(payload, HINGE_BASIS, demand, case.root, plan["limit_state"])
     return wall_coupling_checks.review(payload, case.model_sha256, out / "NONLINEAR_RC" / plan["orientation"], plan=hinges,
                                        material_basis=config["material_basis"], complete=False, design=design, save=save)
@@ -653,7 +664,7 @@ def _draw_book(out):
             print(f"[{name} FAILED]\n{traceback.format_exc()}", flush=True)
 
 
-def run(export, plan, *, expected_model_sha256=None):
+def run(export, plan, *, expected_model_sha256=None, linear_static=None, linear_mrsm=None):
     """Run one orientation from saved inputs and publish it under the owning case.
 
     [REF docs/source/components/nonlinear_time_history/damped_outrigger.py.md]
@@ -681,6 +692,11 @@ def run(export, plan, *, expected_model_sha256=None):
     if plan["orientation"] == "YX":
         records = records[::-1]
     layout = (json.loads(case.config_path.read_bytes()).get("outrigger_layout") or {})
+    from components.sections import retained_fvd
+    basis = None
+    if linear_static or linear_mrsm or (layout and retained_fvd.selection(case)):
+        from components.model.r90_workflow import retained_history
+        basis = retained_history(case, plan["limit_state"], linear_static, linear_mrsm)
     receipt = _receipt(case)
     devices = []
     if layout.get("damped"):
@@ -696,14 +712,15 @@ def run(export, plan, *, expected_model_sha256=None):
     if sections:
         print("[SECTIONS] Not the current common sections. " + "; ".join(sections), flush=True)
     atomic_json(out / "Inputs.json", dict(
-        other_sections=sections,
+        other_sections=sections, linear_reference=basis,
         plan=plan, scope=SCOPE, layout=layout.get("variant"), storeys=layout.get("storeys"), devices=devices,
         model_sha256=case.model_sha256, config_sha256=case.config_sha256, source_edb_sha256=case.source_edb_sha256,
         sizing_sha256=sha256_file(receipt) if devices else None,
         records=[{k: r[k] for k in ("event", "component", "dt", "duration", "source_sha256")} for r in records]))
     solve = run_elastic_tower if plan["level"] == "ELASTIC_TOWER" else run_nonlinear_rc
     try:
-        result = solve(case, plan, devices, records, out)
+        extra = {"linear_reference": basis} if basis and plan["level"] == "NONLINEAR_RC" else {}
+        result = solve(case, plan, devices, records, out, **extra)
     except Exception as error:
         (out / "Failure.log").write_text(traceback.format_exc(), encoding="utf-8")
         atomic_json(out / "Failed.json", dict(status="FAILED", reason=str(error), scope=SCOPE))
@@ -785,8 +802,10 @@ def main(argv=None):
                         help="Nonlinear RC level only: fibre braces that buckle, or axial bars that only yield")
     parser.add_argument("--recovery", choices=RECOVERY, default="KRYLOV_ONLY",
                         help="Nonlinear RC level only: Krylov iterations from the start, or Newton first")
+    parser.add_argument("--linear-static", type=Path)
+    parser.add_argument("--linear-mrsm", type=Path)
     parser.add_argument("--pinching", choices=PINCHING, default="REFERENCE",
-                        help="TRIAL uses illustrative pinchX 0.8 and pinchY 0.2, pending calibration.")
+                        help="D80_FIT uses a specimen fit (0.94, 0.99). TRIAL is illustrative. REFERENCE is unchanged.")
     parser.add_argument("--hinge-stiffness", type=float, choices=HINGE_STIFFNESS, default=HINGE_START,
                         help="Nonlinear RC level only: coupling-beam hinge stiffness before yield, as a multiple of the beam stiffness")
     parser.add_argument("--beam-axial", type=float, choices=beam_axial_release.RATIOS, default=beam_axial_release.START,
@@ -806,7 +825,10 @@ def main(argv=None):
                              braces=args.braces, recovery=args.recovery, pinching=args.pinching, hinge_stiffness=args.hinge_stiffness, beam_axial=args.beam_axial,
                              reinforcement=args.reinforcement if args.level == "NONLINEAR_RC" else "TEMPLATE")
             try:
-                out, result = run(args.export, plan, expected_model_sha256=args.model_sha256)
+                links = {}
+                if args.linear_static or args.linear_mrsm:
+                    links = dict(linear_static=args.linear_static, linear_mrsm=args.linear_mrsm)
+                out, result = run(args.export, plan, expected_model_sha256=args.model_sha256, **links)
                 print(f"[DONE] {event} {orientation} {result['status']} {out}", flush=True)
             except Exception:
                 failures += 1

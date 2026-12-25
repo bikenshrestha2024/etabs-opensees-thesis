@@ -37,6 +37,8 @@ Total diagonal area increases by 54.33%, counting one group per beam. This is an
 
 ## Pinching control
 
+The [subsequent R90 integration](R90_HISTORY_LINKS.md) adds D80_FIT as a third option and gives the updated operating instructions. The two original options below are unchanged.
+
 In the linked damped-outrigger form, choose nonlinear RC and HINGE. The control **Pinching (trial)** accepts REFERENCE (1, 1) or TRIAL (0.8, 0.2). The CLI option is `--pinching TRIAL`. Older plans retain REFERENCE. The mode is part of the job identity, model labels and run configuration. No existing jobs were converted.
 
 The [OpenSees Hysteretic material](https://opensees.github.io/OpenSeesDocumentation/user/manual/material/uniaxialMaterials/Hysteretic.html) uses pinchX for deformation and pinchY for force on reloading. The [OpenSees example](https://opensees.berkeley.edu/OpenSees/manuals/usermanual/4052.htm) motivates an illustrative sensitivity only. No coupling-beam test calibration is claimed. Keep the same backbone and zero damage parameters. A 360-step isolated material check to ±52.73 mm produces the same first peak, 3,124.8 kN, and different unloading and reloading loops. PinchingLoop.csv contains the full path. This does not establish building rotation, damper performance or NLTHA acceptance. The nonlinear runs remain under Claude’s control.

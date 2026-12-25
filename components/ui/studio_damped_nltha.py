@@ -135,6 +135,9 @@ def _current_inputs(model, plan, cache):
             raise ValueError("The model changed. Reopen the linked case.")
         layout = json.loads(case.config_path.read_bytes()).get("outrigger_layout") or {}
         sizing = sha256_file(_receipt(case)) if layout.get("damped") else None
+        from components.sections import retained_fvd
+        if layout and retained_fvd.selection(case):
+            cache["retained", model] = case
         cache[model] = case.config_sha256, sizing, _linked_motions(case)
     config, sizing, motions = cache[model]
     if plan["reinforcement"] == "DESIGNED" and ("design", model) not in cache:
@@ -144,7 +147,14 @@ def _current_inputs(model, plan, cache):
                for r in motions if r["event"] == plan["event"]]
     if len(records) != 2:
         raise ValueError(f"Link the {plan['event']} motion pair first.")
-    return dict(config_sha256=config, sizing_sha256=sizing,
+    extra = {}
+    if ("retained", model) in cache:
+        from components.model.r90_workflow import retained_history
+        key = ("linear_reference", model, plan["limit_state"])
+        if key not in cache:
+            cache[key] = retained_history(cache["retained", model], plan["limit_state"])
+        extra["linear_reference"] = cache[key]
+    return dict(config_sha256=config, sizing_sha256=sizing, **extra,
                 records=records if plan["orientation"] == "XY" else records[::-1], design_hash=cache.get(("design", model)))
 
 
@@ -455,7 +465,7 @@ def main(argv=None):
     parser.add_argument("--tolerance", type=float, default=runner.TOLERANCE["NONLINEAR_RC"])
     parser.add_argument("--dt", type=float)
     parser.add_argument("--pinching", choices=runner.PINCHING, default="REFERENCE",
-                        help="TRIAL uses illustrative pinchX 0.8 and pinchY 0.2, pending calibration.")
+                        help="D80_FIT uses specimen data. TRIAL is illustrative. REFERENCE is unchanged.")
     parser.add_argument("--hinge-stiffness", type=float, choices=runner.HINGE_STIFFNESS, default=runner.HINGE_START)
     parser.add_argument("--beam-axial", type=float, choices=beam_axial_release.RATIOS, default=beam_axial_release.START,
                         help="Axial stiffness share at the soft point of each beam; 1 holds the beams as in older runs")
@@ -563,7 +573,7 @@ def build_tab(tab, case, linked_cases, guarded):
     choice(7, 2, "Pinching (trial)", list(runner.PINCHING), "REFERENCE", 12)
     choice(7, 1, "Beam axial × EA", [f"{v:g}" for v in beam_axial_release.RATIOS], f"{beam_axial_release.START:g}", 12)
 
-    ttk.Label(form, text="TRIAL is uncalibrated (0.8, 0.2). Nonlinear RC hinges only.").grid(
+    ttk.Label(form, text="D80_FIT uses specimen data. TRIAL is illustrative. RC hinges only.").grid(
         row=8, column=1, columnspan=4, sticky="w")
 
     def follow_model(*_):

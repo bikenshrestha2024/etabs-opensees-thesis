@@ -38,15 +38,18 @@ def options(size, fy):
     ]
 
 
-def attempts(a, payload):
-    """Replay flagged elements at 2.75 times earthquake action. [REF NBC 105:2025 Annex B §6.2 p.94]"""
+def attempts(a, payload, *, factor=core.AMPLIFICATION, faces=None):
+    """Replay flagged elements. Only the default 2.75 represents the full screen. [REF NBC 105:2025 Annex B §6.2 p.94]"""
     from components.nonlinear_time_history.designed_reinforcement import beam_bars
 
     ids = [i for i, k in enumerate(a.names) if k.startswith("ESM_ULS_") or i == 0]
     act = SimpleNamespace(
-        frame_g=a.frame_g[ids], frame_e=a.frame_e[ids], signed=np.array(a.signed)[ids]
+        frame_g=a.frame_g[ids],
+        frame_e=a.frame_e[ids] * (factor / core.AMPLIFICATION),
+        signed=np.array(a.signed)[ids],
     )
-    faces = core._beam_cuts(payload)
+    if faces is None:
+        faces = core._beam_cuts(payload)
     groups = collections.defaultdict(list)
     for i, b in enumerate(a.frames):
         j = int(b["tag"]) - FRAME_SOLVER_TAG_BASE
@@ -226,7 +229,7 @@ def replay(root, review, output):
             return list(csv.DictReader(file))
 
     cases, trials = rows("Combinations.csv"), rows("TrialBars.csv")
-    totals, shear, bars = [], [], []
+    totals, shear, bars, factors = [], [], [], []
     for layout in (f"M{i}" for i in range(7)):
         case = load_case(root / layout)
         sel = retained_fvd.selection(case)
@@ -284,7 +287,12 @@ def replay(root, review, output):
             actions.frame_e[:, indices],
         )
         actions.selection = sel
-        attempts_here = attempts(actions, case.payload)
+        faces = core._beam_cuts(case.payload)
+        for multiplier in (1.0, 1.375, 2.0, core.AMPLIFICATION):
+            attempts_here = attempts(
+                actions, case.payload, factor=multiplier, faces=faces
+            )
+            factors.extend(dict(factor=multiplier, **v) for v in attempts_here)
         if len(attempts_here) != len(flagged):
             raise ValueError("Unmatched Annex B members")
         totals.extend(attempts_here)
@@ -294,6 +302,8 @@ def replay(root, review, output):
     output.mkdir(parents=True, exist_ok=False)
     for name, values in [
         ("AnnexBTrials", totals),
+        ("BraceFactors", factors),
+        ("ShearBounds", list(sensitivity_bounds(shear))),
         ("ShearChecks", shear),
         ("Interactions", bars),
     ]:
@@ -301,6 +311,35 @@ def replay(root, review, output):
             writer = csv.DictWriter(file, fieldnames=values[0], lineterminator="\n")
             writer.writeheader()
             writer.writerows(values)
+
+
+def sensitivity_bounds(shear):
+    """Even full section depth is only an upper bound, not a design.
+    [REF docs/validation/R90_HISTORY_LINKS.md]
+    """
+    groups = collections.defaultdict(list)
+    for row in shear:
+        gross = float(row["gross_beam_or_pier_use"])
+        # Pier screen uses d = 0.8L. Beam gross ratio already uses full height.
+        if row["kind"] == "PIER":
+            gross *= 0.8
+        groups[row["layout"], row["method"], row["state"], row["kind"]].append(
+            (gross, row["member"], float(row["depth_use"]))
+        )
+    for (layout, method, state, kind), values in sorted(groups.items()):
+        peak, worst, _ = max(values)
+        yield dict(
+            layout=layout,
+            method=method,
+            state=state,
+            kind=kind,
+            checked=len(values),
+            flagged=sum(v[2] > 1 for v in values),
+            over_gross=sum(v[0] > 1 for v in values),
+            gross_peak=peak,
+            worst=worst,
+            minimum_drop_pct=100 * max(0, 1 - 1 / peak) if peak else 0,
+        )
 
 
 if __name__ == "__main__":

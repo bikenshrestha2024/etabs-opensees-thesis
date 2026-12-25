@@ -204,6 +204,11 @@ def _analysis_dock(window, case):
                     detail.setToolTip(retained_fvd.check_label(row))
                     detail.clicked.connect(lambda *_: show_retained(checks=True))
                     layout.addWidget(detail)
+                    history = QPushButton("R90 · LTHA / NLTHA controls")
+                    history.setObjectName("Thesis_R90_History")
+                    history.setToolTip("Check ESM and MRSM references before starting any selected history.")
+                    history.clicked.connect(lambda *_: _start_stage_window(case, run_all_ui.ACTION))
+                    layout.addWidget(history)
             except (ValueError, KeyError, TypeError, OSError) as error:
                 layout.addWidget(QLabel(f"Element sizes unavailable · {error}"))
         layouts = QComboBox()

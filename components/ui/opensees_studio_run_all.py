@@ -392,6 +392,12 @@ def save_linear_projects(root):
                      '<p><a href="Review.html">Linear results</a> · <a href="Recorders.xlsx">Excel</a> · '
                      '<a href="Recorders.docx">Word</a></p>')
         if len(retained_rows) == len(PRESETS):
+            from components.model.r90_workflow import rows as mesh_rows
+            mesh = max((root / "OpenSees_mesh").glob("*/Domains.csv"), default=None)
+            if mesh and mesh.with_name("Mesh.html").is_file() and {
+                (q["layout"], q["model"], q["config"]) for q in mesh_rows(mesh)
+            } == {(q["layout"], q["model"], q["config"]) for q in retained_rows}:
+                stream.write(f'<p><a href="{mesh.with_name("Mesh.html").as_uri()}">Gravity, ULS and SLS mesh</a></p>')
             stream.write(f'<p><a href="{(retained_fvd.REPORT / "Review.html").as_uri()}">R90 · ESM, MRSM and Cd 5200 sizing</a></p>')
             stream.write(f'<p><a href="{(retained_fvd.REPORT / "Checks.html").as_uri()}">Diagonal bars, Annex B, IS shear and pinching</a></p>')
         if anchored:
@@ -480,6 +486,13 @@ def open_run_all(parent, case, *, linear=False, single=False):
     source = label if label in runner.STATES else None
     settings = json.loads(case.config_path.read_bytes())
     trial = settings.get("core_trial")
+    from components.sections import retained_fvd
+    retained = None
+    if trial and not direct:
+        try:
+            retained = retained_fvd.selection(case)
+        except (OSError, KeyError, ValueError) as error:
+            ttk.Label(win, text=f"History unavailable · {error}").pack(anchor="w")
     independent = tk.BooleanVar(win, value=False)
     if direct:
         heading = ttk.Frame(win)
@@ -550,7 +563,7 @@ def open_run_all(parent, case, *, linear=False, single=False):
             continue
         i = visible
         visible += 1
-        disabled = trial and key.startswith(("LTHA", "NLTHA"))
+        disabled = trial and not retained and key.startswith(("LTHA", "NLTHA"))
         ttk.Checkbutton(stages, text=title, variable=ticks[key], state="disabled" if disabled else "normal").grid(
             row=i // 2, column=i % 2, sticky="w", padx=4)
     states = {}
@@ -582,7 +595,11 @@ def open_run_all(parent, case, *, linear=False, single=False):
     if not direct:
         history.grid(row=0, column=2, sticky="nsew")
     try:
-        events = [] if direct else [pair["pair_id"].replace("-", " ") for pair in linked_gui_pairs(case)]
+        if retained and not direct:
+            from components.ui.opensees_studio_inputs import _linked_motions
+            events = list(dict.fromkeys(record["event"] for record in _linked_motions(case)))
+        else:
+            events = [] if direct else [pair["pair_id"].replace("-", " ") for pair in linked_gui_pairs(case)]
     except (OSError, ValueError):
         events = []
     pairs = tk.Listbox(history, selectmode="extended", height=4, width=20, exportselection=False)
@@ -611,6 +628,13 @@ def open_run_all(parent, case, *, linear=False, single=False):
         row.pack(fill="x", padx=10, pady=(6, 0))
         run_order = " → ".join(p.name for p in (case.root, *others)) if linear else name
         ttk.Label(row, text=f"Run order   {run_order}     ·     No time histories").pack(side="left")
+        if retained:
+            def histories():
+                try:
+                    open_run_all(win, _same_case(case))
+                except (KeyError, OSError, ValueError, RuntimeError) as exc:
+                    messagebox.showerror(LABEL, str(exc), parent=win)
+            ttk.Button(row, text="LTHA / NLTHA controls", command=histories).pack(side="left", padx=8)
         ttk.Combobox(row, textvariable=chosen["workers"], values=("1", "2", "3", "4", "5", "6"),
                      width=3, state="readonly").pack(side="right")
         ttk.Label(row, text="Parallel jobs per layout  ").pack(side="right")
@@ -920,7 +944,9 @@ def open_run_all(parent, case, *, linear=False, single=False):
                     open_run_all(win, other)
                 except (OSError, ValueError, KeyError, RuntimeError) as exc:
                     messagebox.showerror(LABEL, str(exc), parent=win)
-        if not direct:
+        if not direct and retained:
+            ttk.Button(actions, text="NLTHA · pinching", command=nonlinear).pack(side="left")
+        elif not direct:
             ttk.Button(actions, text="Open history model…", command=history_case).pack(side="left")
     elif not direct:
         ttk.Button(actions, text="Nonlinear M0–M6", command=nonlinear).pack(side="left", padx=4)

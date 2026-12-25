@@ -74,7 +74,7 @@ def lintel_beam_hinge_basis():
 
 # Reference and illustrative loop only. Calibrate with component cycles before use.
 # [REF https://opensees.berkeley.edu/OpenSees/manuals/usermanual/4052.htm]
-PINCHING = {"REFERENCE": (1., 1.), "TRIAL": (.8, .2)}
+PINCHING = {"REFERENCE": (1., 1.), "TRIAL": (.8, .2), "D80_FIT": (.94, .99)}
 
 
 def shear_material(ops, tag, points, mode):
