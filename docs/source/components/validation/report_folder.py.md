@@ -38,3 +38,5 @@ The folder calculates nothing. A report is research output and not a design appr
 The load combination tables go to `8_LOAD_COMBINATIONS` of each layout, and the [sizing schedule](../nbc105/sizing_schedule.py.md) goes to `ALL_LAYOUTS/SIZING_SCHEDULE`.
 
 Public copies of further studies are in `STUDIES/<name>` with the same folders inside. See [public copy](../../tools/publish_reports.py.md).
+
+The [stiffness report](stiffness_basis_report.py.md) is saved in `Stiffness_Basis` beside the cases and goes to `ALL_LAYOUTS/STIFFNESS`. Launcher 41 writes the same report for one case, and the newest of these goes to `8_STIFFNESS` of that layout.

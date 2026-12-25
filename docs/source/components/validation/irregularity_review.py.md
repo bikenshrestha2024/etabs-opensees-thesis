@@ -36,3 +36,7 @@ Scope of tests: synthetic direct-module import, exec-root facade, exported-runti
 Added docstrings to 12 previously undocumented definitions and verified [REF] tags to 5 public symbols (`launch`, `plan_checks`, `plan_figure`, `run_model_review`, `show_plans`).
 Documentation only; behaviour unchanged (AST identical with docstrings stripped).
 Limitation: The review is a numerical screen needing OpenSeesPy; clause labels are those recorded in the check rows and were not re-checked against the official NBC text.
+
+## Shape of the reference load
+
+`load_shape` returns the exponent k of the reference load. With a saved period it follows NBC 105:2025 §6.3 (printed p. 39): k = 1 up to T = 0.5 s, k = 2 from T = 2.5 s, linear between. Without a saved period it uses a straight line, k = 1. The program prints the choice, and the response table holds `load_exponent_k` and `load_period_s`. Storey stiffness depends on the shape of the load, so compare ratios within one table.

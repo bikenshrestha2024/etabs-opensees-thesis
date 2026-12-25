@@ -1,6 +1,6 @@
 # Engineering questions and answers — review index
 
-**Project** 25-storey asymmetric high-rise, ETABS-to-OpenSeesPy, NBC 105:2025. **Updated** 2026-12-07. Engineering acceptance remains open.
+**Project** 25-storey asymmetric high-rise, ETABS-to-OpenSeesPy, NBC 105:2025. **Updated** 2026-12-25. Engineering acceptance remains open.
 
 The canonical `REVIEW_MAIN/00_MODEL`, `01_GRAVITY`, `05_LINEAR_TH`, `06_NONLINEAR_TH` and `07_TIME_HISTORY` issue records remain authoritative. The Q&A entries here explain assumptions and direct readers to those issues; they do **not** replace result logs or move any historical evidence.
 
@@ -13,6 +13,7 @@ The canonical `REVIEW_MAIN/00_MODEL`, `01_GRAVITY`, `05_LINEAR_TH`, `06_NONLINEA
 | [03_GRAVITY_MASS](03_GRAVITY_MASS/README.md) | Is NBC §5.2 gravity the same as the full 1D+1L benchmark or IS initial P-Delta load combination? | Three purposes, independent load-pattern ledgers and support-reaction checks | **Source-load identity pending** |
 | [04_ETABS_OPENSEES](04_ETABS_OPENSEES/README.md) | Can ETABS's initial-case tangent stiffness be directly copied into OpenSees NLTHA? | Static linearization and full nonlinear constitutive-history continuation are different; see source/test crosswalk | **Not certified** |
 | [05_TIME_HISTORY](05_TIME_HISTORY/README.md) | What must be preserved when switching from gravity to ground motion? | Converged gravity, `loadConst`, `wipeAnalysis`, new excitation patterns, baseline reference, paired XY/YX | **Requires native end-to-end checks** |
+| [06_STIFFNESS](06_STIFFNESS/README.md) | How is the stiffness of members and storeys calculated? Is any storey soft? | NBC Table 3-1 factors, storey stiffness K = V/δ, Excel and Word files with formulas, clauses, sources and comments | **No soft storey in M0 to M6. Weak storey strength check still open** |
 
 ## Native EQX/EQY evidence ZIP · 2026-12-07
 

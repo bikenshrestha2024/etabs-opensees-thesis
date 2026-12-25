@@ -21,6 +21,7 @@ This is the public copy. Short trials, single figures, model checks, tables with
 | `<layout>/8_CODE_CHECK` | Code check table, NBC 105:2025 |
 | `ALL_LAYOUTS/LAYOUT_COMPARISON` | Finished runs of several layouts side by side |
 | `ALL_LAYOUTS/LINEAR_REVIEW` | Linear review of all layouts |
+| `ALL_LAYOUTS/STIFFNESS` | How the stiffness is calculated, with formulas, clauses and comments. [Review note](../REVIEW_MAIN/09_ENGINEERING_QA/06_STIFFNESS/README.md) |
 | `ALL_LAYOUTS/OUTRIGGER_STOREY_STUDY` | Outrigger storey study |
 | `STUDIES/Common_sizes` | The same folders for another set of member sizes |
 

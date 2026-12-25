@@ -46,6 +46,17 @@ def plan_checks(data):
 
 
 @timed_outputs('NBC irregularity centered model response and plan review','output_dir')
+def load_shape(values,axis):
+    """Return the exponent k of the reference load, the period behind it and a plain note of its origin.
+
+    NBC 105:2025 §6.3 gives k = 1 up to T = 0.5 s and k = 2 from T = 2.5 s, linear between. A case without a saved period gets
+    a straight line, k = 1. The soft storey check compares storeys of one load, so the note must say which load it was.
+    [REF NBC105-2025 §6.3, printed p. 39]
+    """
+    period=values.get('workbook_adopted_t'+axis.lower())
+    if period is None:return 1.,None,'straight line, because the case holds no saved period'
+    return max(1.,min(2.,1.+(float(period)-.5)/2.)),float(period),'NBC 105:2025 §6.3 with the saved period'
+
 def run_model_review(folder,output_dir,states=('SLS','ULS'),review_file=None):
     """Run the model irregularity review for the requested limit states and write its outputs. [REF NBC105-2025 §§5.4.1.1, 5.4.2.1-5.4.2.2, printed pp. 33–34 (repo citation)]"""
     import os
@@ -90,7 +101,7 @@ def run_model_review(folder,output_dir,states=('SLS','ULS'),review_file=None):
                 low=groups[i-1]['master_xyz'][2] if i else data['base_z_m'];members=[(data['nodes'][str(n)],float(m)) for n,m in data['nodal_mass'].items() if low+1e-7<data['nodes'][str(n)][2]<=g['master_xyz'][2]+1e-7];mass=sum(m for p,m in members)
                 if mass<=0:raise ValueError('Nonpositive effective floor mass at '+str(g['storey_number']))
                 masses.append(mass);centers.append([sum(p[j]*m for p,m in members)/mass for j in (0,1)]);heights.append(g['master_xyz'][2]-data['base_z_m'])
-            values=import_project_inputs(_runtime_repo_root(),folder,state)['values'];period=values.get('workbook_adopted_t'+axis.lower());k=1. if period is None else max(1.,min(2.,1.+(float(period)-.5)/2.));shape=[m*h**k for m,h in zip(masses,heights)];base_force=.01*sum(masses)*GRAVITY_M_S2;forces=[base_force*v/sum(shape) for v in shape]
+            values=import_project_inputs(_runtime_repo_root(),folder,state)['values'];k,period,shape=load_shape(values,axis);print('[REFERENCE LOAD SHAPE]',state,axis,'k =',round(k,4),'|',shape,flush=True);shape=[m*h**k for m,h in zip(masses,heights)];base_force=.01*sum(masses)*GRAVITY_M_S2;forces=[base_force*v/sum(shape) for v in shape]
             ops.timeSeries('Linear',880001);ops.pattern('Plain',880001,880001)
             for g,cm,force in zip(groups,centers,forces):
                 f=[0.]*6;f[dof]=force;f[5]=-(cm[1]-g['master_xyz'][1])*force if axis=='X' else (cm[0]-g['master_xyz'][0])*force;ops.load(g['master_tag'],*f)
@@ -102,7 +113,7 @@ def run_model_review(folder,output_dir,states=('SLS','ULS'),review_file=None):
             for i,g in enumerate(groups):
                 u=[a-b for a,b in zip(ops.nodeDisp(g['master_tag']),baseline[g['master_tag']])];delta=u[dof]-below_u;below_u=u[dof];shear=sum(forces[i:]);K=shear/abs(delta) if abs(delta)>1e-12 else None;story_rows.append(dict(story_number=g['storey_number'],story_stiffness_kN_per_m=K))
                 pts=[data['nodes'][str(n)] for n in g['slave_node_tags']];end=[abs(u[dof]+(-1 if axis=='X' else 1)*u[5]*(position-g['master_xyz'][perp])) for position in (min(p[perp] for p in pts),max(p[perp] for p in pts))];ratio=max(end)/min(end) if min(end)>1e-12 else math.inf if max(end)>1e-12 else None
-                responses.append(dict(limit_state=state,axis=axis,storey=g['storey_number'],gravity_profile=load_basis['profile'],support_case=selected_case,master_displacement_m=u[dof],master_rotation_rad=u[5],interstorey_displacement_m=delta,story_stiffness_kN_per_m=K,reference_story_shear_kN=shear,end_min_m=min(end),end_max_m=max(end),torsion_ratio='UNBOUNDED' if ratio==math.inf else ratio,reference_base_shear_kN=base_force,equilibrium_relative_error=error))
+                responses.append(dict(limit_state=state,axis=axis,storey=g['storey_number'],load_exponent_k=k,load_period_s=period,gravity_profile=load_basis['profile'],support_case=selected_case,master_displacement_m=u[dof],master_rotation_rad=u[5],interstorey_displacement_m=delta,story_stiffness_kN_per_m=K,reference_story_shear_kN=shear,end_min_m=min(end),end_max_m=max(end),torsion_ratio='UNBOUNDED' if ratio==math.inf else ratio,reference_base_shear_kN=base_force,equilibrium_relative_error=error))
                 for clause,name,threshold in [('5.4.2.1','Torsion',1.5),('5.4.2.2','Extreme torsion',2.5)]:checks.append(dict(clause=clause,check=state+' '+axis+' '+name,storey=g['storey_number'],value='UNBOUNDED' if ratio==math.inf else ratio,threshold=threshold,status='IRREGULAR' if ratio is not None and ratio>threshold else 'PASS' if ratio is not None else 'NOT EVALUATED',note='Centered CM reference loading; end displacement ratio. Extreme torsion requires configuration revision.'))
             soft=[r for r in irregularity(data,story_rows)['checks'] if r['check'].startswith('Soft story')]
             for row in soft:row['check']=state+' '+axis+' '+row['check'];row['note']='V/interstorey displacement under 1% W height-distributed perturbation about gravity. Numerical stiffness screen; not a strength capacity.'

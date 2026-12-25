@@ -36,9 +36,15 @@ loads.
 
 | File | Content |
 |---|---|
+| `Stiffness_Basis.xlsx` | With `--export`: the whole calculation from the member to the storey, with formulas, clauses, sources and comments |
+| `Stiffness_Basis.docx` | With `--export`: the same explanation as a report with a worked example |
 | `Storey_Stiffness.docx` | Word report: read-first note, figure, soft storeys (or the full profile when none) |
 | `Storey_Stiffness.xlsx` | Excel: summary, profile, soft storeys, read-first note |
 | `Storey_Stiffness_Profile.png` | Stiffness against storey (log scale) per axis, soft storeys circled in red |
 | `Storey_Stiffness_Profile.csv` | Every storey: stiffness, both ratios, status |
 | `Soft_Storeys.csv` | Flagged storeys only |
 | `Storey_Stiffness.json` | Full result and source |
+
+## How the stiffness is calculated
+
+Read the [stiffness review note](../../REVIEW_MAIN/09_ENGINEERING_QA/06_STIFFNESS/README.md). It explains the factors of NBC 105:2025 Table 3-1 (printed p. 19), the slab factor of IS 16700:2023, storey stiffness K = V / δ and the results of M0 to M6. The [module guide](../source/components/validation/stiffness_basis_report.py.md) shows how to write one pair of files for all layouts.

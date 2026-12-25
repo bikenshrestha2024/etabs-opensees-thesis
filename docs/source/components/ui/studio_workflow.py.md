@@ -19,9 +19,10 @@ launcher or process exit confirms an engineering result.
 
 ## Stiffness and load transfer
 
-Use **Numbered operations** for 38–44. Commands 38, 39 and 41 take an
-explicit export or a matrix, snapshot or table respectively. Command 40
-binds the selected export. Supply the results folder for 42, the device set
+Use **Numbered operations** for 38–44. Commands 38 and 39 take an
+explicit matrix or snapshot. Command 40 binds the selected export. Command 41
+uses the selected export, unless you type `--table` with a storey table or
+`--export` with another case. Supply the results folder for 42, the device set
 and exports for 43, or the exports and spectrum for 44. Enter one argument
 per line. The elastic [coupled-wall check](../../../programs/COUPLED_WALL_CHECK.md)
 does not evaluate a nonlinear dynamic joint balance.

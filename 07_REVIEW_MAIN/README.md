@@ -1,3 +1,5 @@
+> **How the stiffness is calculated** [Review note of 25 December 2026](../REVIEW_MAIN/09_ENGINEERING_QA/06_STIFFNESS/README.md) with [Excel](../REPORTS/ALL_LAYOUTS/STIFFNESS/Stiffness_Basis.xlsx) and [Word](../REPORTS/ALL_LAYOUTS/STIFFNESS/Stiffness_Basis.docx). No soft storey in M0 to M6. The lowest ratio is 0.714 and the limit is 0.70.
+
 > **X wall length 12 m** [Completed geometry review](../REVIEW_MAIN/02_ESM/Aw_Validation/20261112_EXPORT_NODE_GEOMETRY_REVIEW_COMPLETED.md) and [correction of 24 December 2026](../docs/nbc105/WALL_GROUPING_AW_METHOD.md). Each X wall is one connected 12 m wall with two doors. Do not return to four 6 m walls.
 
 > **Gravity P0** [Dated 32/76/97 source and support redistribution review](../REVIEW_MAIN/01_GRAVITY/20261112_GRAVITY_GUI_AND_LOAD_PATH_EVIDENCE_REVIEW.md). The reviewed cases balance global reactions. Foundation reaction and element load-transfer equivalence remain unresolved.
@@ -29,7 +31,7 @@ This numbered folder is the **front door** to the thesis review backbone. Existi
 | 07 | ETABS/OpenSees cross-model evidence | [Comparison](../REVIEW_MAIN/07_ETABS_OPENSEES/REVIEW.md) | Matched physical source and demand |
 | 08 | Software/security | [Software/security](../REVIEW_MAIN/08_SOFTWARE_SECURITY/REVIEW.md) | GUI, logs, ZIP export and protection |
 | TH | Cross-cutting time-history research | [History reviews](../REVIEW_MAIN/07_TIME_HISTORY/REVIEW.md) | Saved workbook routing, performance and full-height bay verification |
-| 09 | Engineering Q&A | [Engineering Q&A](../REVIEW_MAIN/09_ENGINEERING_QA/README.md) | Code basis, gravity purpose, P-Delta and saved evidence locations |
+| 09 | Engineering Q&A | [Engineering Q&A](../REVIEW_MAIN/09_ENGINEERING_QA/README.md) | Code basis, stiffness, gravity purpose, P-Delta and saved evidence locations |
 | Audit | Repository audit | [Repository audit review](../REVIEW_MAIN/09_REPOSITORY_AUDIT/REVIEW.md) | Active inventory, source identity and report publication |
 | Handoff | Module handoff and readiness | [Handoff review](../REVIEW_MAIN/09_SOFTWARE_SECURITY/REVIEW.md) | Readiness report ownership and source-bound evidence |
 | 90 | Standard issue record | [Issue template](../REVIEW_MAIN/90_TEMPLATES/ISSUE_TEMPLATE.md) | Reproducible discrepancy closure |

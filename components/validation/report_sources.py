@@ -21,7 +21,7 @@ _PDF_PAGES = {25: (46, 48), 26: (47, 49)}       # the code prints these two page
 _POST_DUPLICATE_PAGE_OFFSET = PRINTED_PAGE_OFFSET + 2
 # First and last printed page. An item in brackets has its own page when the clause runs over two pages.
 PAGES = {
-    "3.2.1": (17, 17), "3.4": (18, 19), "4.1.2": (22, 24), "5.2": (30, 30), "5.5.3": (37, 37), "5.6": (37, 37), "7": (40, 41), "7.3": (40, 41), "7.5": (41, 41),
+    "3.2.1": (17, 17), "3.4": (18, 19), "4.1.2": (22, 24), "5.2": (30, 30), "5.4.1.2": (33, 33), "5.5.3": (37, 37), "5.6": (37, 37), "7": (40, 41), "7.3": (40, 41), "7.5": (41, 41),
     "8": (42, 43), "8.1.1.5": (42, 42), "9.3": (45, 48), "9.3.1.1": (45, 45), "9.3.1.2": (45, 45), "9.3.1.3": (45, 45), "9.3.1.5": (45, 45), "9.3.2.1": (46, 46),
     "9.3.2.2": (46, 47), "9.3.2.3": (47, 47), "9.3.2.4": (47, 47), "9.3.3": (47, 48),
     "A": (53, 80), "A.4.1": (60, 64), "A.4.2": (64, 67), "A.4.3": (67, 70), "A.4.4": (70, 74), "A.5.1": (76, 76), "A.5.2": (76, 77), "A.5.2(3)": (77, 77), "A.5.2(4)": (77, 77),
@@ -124,6 +124,7 @@ CLAUSES = (
     Clause("Cracked stiffness in the elastic runs", "3.4", "Effective Stiffness of Cracked Sections", "Table 3-1, p. 19"),
     Clause("Target spectrum of the ground motions", "4.1.2", "Spectral Shape Factor, Ch(T)", "Figure 4-1, p. 22; Figure 4-2, p. 23; Table 4-1, p. 24"),
     Clause("Seismic weight, separate from full gravity 1.0D + 1.0L", "5.2", "Seismic Weight", "Table 5-1, p. 30"),
+    Clause("Soft storey check of the storey stiffness", "5.4.1.2", "Soft Story"),
     Clause("Storey drift limits of ULS and SLS", "5.5.3", "Inter-Story Deflections"),
     Clause("Accidental eccentricity of the static and spectrum runs", "5.6", "Accidental Eccentricity"),
     Clause("Modal mass of the spectrum runs", "7.3", "Number of Modes to be Considered"),

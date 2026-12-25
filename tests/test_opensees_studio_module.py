@@ -566,6 +566,18 @@ def test_studio_stiffness_and_wall_commands_preserve_input_modes(tmp_path):
         wf.command_arguments(key, tmp_path, "--exp=other")
 
 
+def test_the_storey_stiffness_command_takes_the_selected_case_unless_a_table_is_given(tmp_path):
+    from components.ui import studio_workflow as wf
+
+    key = "storey_stiffness"
+    assert wf.ROUTES[key].context == "optional"
+    assert wf.command_arguments(key, tmp_path, "") == ("--export", str(tmp_path))
+    assert wf.command_arguments(key, tmp_path, "--states\nULS") == ("--export", str(tmp_path), "--states", "ULS")
+    for own in ("--table\na path\n--out\nb path", "--table=a path\n--out\nb path", "--export\nanother case"):
+        assert wf.command_arguments(key, tmp_path, own) == tuple(own.splitlines()), "typed inputs win"
+    assert wf.command_arguments(key, None, "--states\nULS") == ("--states", "ULS")
+
+
 def test_studio_command_locks_the_verified_model_and_preserves_windows_paths(tmp_path):
     from components.ui import studio_workflow
 

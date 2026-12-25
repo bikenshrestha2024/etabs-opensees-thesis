@@ -73,7 +73,7 @@ ROUTES = {
     "stiffness_conditioning": _Route("Stiffness conditioning and weak directions", "explicit", "command"),
     "nodal_transfer": _Route("Node and element load transfer", "explicit", "command"),
     "stiffness_sensitivity": _Route("Stiffness modifier sensitivity", "export", "command"),
-    "storey_stiffness": _Route("Storey stiffness and soft-storey review", "explicit", "command"),
+    "storey_stiffness": _Route("Storey stiffness and soft-storey review", "optional", "command"),
     "stiffness_change": _Route("Stiffness change in completed histories", "explicit", "command"),
     "fvd_layout_study": _Route("FVD layout study", "explicit", "command"),
     "coupled_wall_check": _Route("Coupled wall piers and coupling beams", "explicit", "command"),
@@ -162,6 +162,9 @@ def command_arguments(module_id, folder, arguments):
         raise ValueError("Select an export or assembly before running this operation.")
     if module_id in _POSITIONAL_FOLDER:
         return (str(folder), *entered)
+    if module_id == "storey_stiffness":     # a typed table or case replaces the selected case
+        typed = any(token.partition("=")[0] in ("--export", "--table") for token in entered)
+        return entered if typed or folder is None else ("--export", str(folder), *entered)
     locked = {
         "nbc105_input_sync": ("--export", ()),
         "stiffness_sensitivity": ("--export", ()),

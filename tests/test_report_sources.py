@@ -71,6 +71,11 @@ def test_listed_clauses_have_the_printed_title_table_and_figure():
         assert c.link.startswith("https://") and "#page=" in c.link
 
 
+def test_the_soft_storey_rule_is_in_the_list_of_sources():
+    row = next(c for c in sources.CLAUSES if c.clause == "5.4.1.2")
+    assert (row.label, row.page, row.title) == ("§5.4.1.2", "p. 33", "Soft Story")
+
+
 def test_papers_agree_with_the_literature_index():
     with (ROOT / "LITERATURE" / "MASTER_LITERATURE_INDEX.csv").open(encoding="utf-8-sig", newline="") as stream:
         index = {r["ID"]: r for r in csv.DictReader(stream)}

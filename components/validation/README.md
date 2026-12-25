@@ -70,6 +70,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [sfi_worker.py](sfi_worker.py)
 - [steel_calibration_gui.py](steel_calibration_gui.py)
 - [steel_calibration_results.py](steel_calibration_results.py)
+- [stiffness_basis_report.py](stiffness_basis_report.py)
 - [stiffness_conditioning.py](stiffness_conditioning.py)
 - [stiffness_conditioning_report.py](stiffness_conditioning_report.py)
 - [stiffness_history.py](stiffness_history.py)

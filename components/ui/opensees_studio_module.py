@@ -1263,7 +1263,7 @@ class StudioModule:
         selected_export = self.export
         checkpoint_case = self.case
         selected_case = checkpoint_case if route.context == "assembly" else None
-        folder = selected_case.root if selected_case is not None else selected_export if route.context == "export" else None
+        folder = selected_case.root if selected_case is not None else selected_export if route.context in ("export", "optional") else None
         dialog = tk.Toplevel(self.window)
         dialog.title(route.title)
         dialog.geometry("780x585")

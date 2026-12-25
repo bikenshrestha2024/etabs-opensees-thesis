@@ -50,6 +50,12 @@ def main(argv=None):
     result = sp.screen(profiles)
     for path in publish(result, info, out):
         print(path)
+    if args.export:
+        # Excel and Word file with the hand calculation, clauses and sources. [REF docs/source/components/validation/stiffness_basis_report.py.md]
+        from components.validation import stiffness_basis_report as basis
+        case = basis.read_case(folder.name, folder, [out / "irregularity_review"])
+        for path in basis.publish([case], out):
+            print(path)
     if run is not None:
         from components.inputs.output_contract import record_case_status
         record_case_status(run, "COMPLETED_SOLVER_ONLY", message="Diagnostic stiffness screen; not acceptance")

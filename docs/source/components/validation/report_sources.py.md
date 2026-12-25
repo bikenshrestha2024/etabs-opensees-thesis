@@ -21,6 +21,7 @@ Print the tables again with `python -m components.validation.report_sources`.
 | Cracked stiffness in the elastic runs | §3.4 | pp. 18–19 | Effective Stiffness of Cracked Sections | Table 3-1, p. 19 |
 | Target spectrum of the ground motions | §4.1.2 | pp. 22–24 | Spectral Shape Factor, Ch(T) | Figure 4-1, p. 22; Figure 4-2, p. 23; Table 4-1, p. 24 |
 | Seismic weight, separate from full gravity 1.0D + 1.0L | §5.2 | p. 30 | Seismic Weight | Table 5-1, p. 30 |
+| Soft storey check of the storey stiffness | §5.4.1.2 | p. 33 | Soft Story | – |
 | Storey drift limits of ULS and SLS | §5.5.3 | p. 37 | Inter-Story Deflections | – |
 | Accidental eccentricity of the static and spectrum runs | §5.6 | p. 37 | Accidental Eccentricity | – |
 | Modal mass of the spectrum runs | §7.3 | pp. 40–41 | Number of Modes to be Considered | – |
