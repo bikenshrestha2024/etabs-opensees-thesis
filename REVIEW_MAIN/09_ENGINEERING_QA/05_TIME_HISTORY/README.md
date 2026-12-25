@@ -14,9 +14,11 @@
 
 NBC 105:2025 §9.3.3, printed p. 48, judges the nonlinear time history by storey drift and inelastic deformation and names no wall shear rule. Since 25 December 2026 the project uses the wall shear rule of ACI 318-25 Appendix A (§A.11.3.2.1, p. 630) with the margin of ASCE 7-22 (Eq. 16.4-1, p. 190) as its pass or fail check of the nonlinear runs. All values are in N, mm and MPa ([rule, units and choices](../../../docs/source/components/nonlinear_time_history/aci_wall_shear.py.md)). The 0.62√fck limit of Annex A §5.2, printed p. 77, stays the rule for ESM and MRSM.
 
-M1 with the present sizes does not pass. The mean of seven short trials is 1.34 times the allowed shear for all X walls together and 1.65 times for the worst pier. The strength is set by the concrete, so more bars do not help. Results and what would make it pass are in the [note on wall shear](../../../docs/validation/20261225_WALL_SHEAR_NLTHA/README.md).
+M1 with the present sizes does not pass. With the same bars in every wall the mean of six short trials is 1.41 times the allowed shear for all X walls together and 1.67 times for the worst pier. The strength is set by the concrete, so more bars do not help. Weaker coupling beams do not help either. Results and what would make it pass are in the [note on wall shear](../../../docs/validation/20261225_WALL_SHEAR_NLTHA/README.md).
 
 ## Coupling beams and the clauses of §9.3
+
+Since the evening of 25 December 2026 the coupling beams are beam elements in every analysis, linear and nonlinear, by decision of the project owner. PEER 2017/06 Table 4-3, printed p. 4-24, and ASCE/SEI 41-23 §7.5.1, printed pp. 130–131, model them this way. [Sources, model and checks](../../../docs/validation/20261225_COUPLING_BEAMS_AS_BEAM_ELEMENTS.md).
 
 The [clause check of 25 December 2026](../../../docs/validation/20261225_COUPLING_BEAM_AND_NLTHA_CLAUSES/README.md) compares the trials with NBC 105:2025 §9.3, printed pp. 45–48, and the coupling beams with Annex A §5.5, printed pp. 78–79. The diagonal bars now carry the axial force too. This took about 55% more diagonal steel in the same beam size, and all 700 beams pass.
 

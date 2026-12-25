@@ -39,7 +39,7 @@ All forces of a member belong to one instant. `instants` looks in 20 directions 
 | `Elastic_Storey_Drift.csv` | storey drift in every record |
 | `Elastic_Modes.npz` | member forces of every mode, about 4 MB |
 
-`member_history` gives the full force history of any member from `Elastic_Modes.npz` and a record, without a new solver run. The next check of the same model reuses this file.
+`member_history` gives the full force history of any member from `Elastic_Modes.npz` and a record, without a new solver run. The next check of the same model reuses this file. It also names how the coupling beams were modelled (`coupling_beam_basis`). Modes saved while they were shells are left aside and solved again, because the model file does not show the difference.
 
 ## Use in the bar design
 

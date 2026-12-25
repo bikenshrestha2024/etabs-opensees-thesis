@@ -4,7 +4,7 @@
 
 ## Why the shells were replaced
 
-The linear model had two wall shell panels above each door, with the beam factor 0.35 of NBC 105:2025 Table 3-1 (printed p. 19). For one beam of 2.0 m span, 1.5 m depth and 0.6 m width this gives about 1,650 kN/mm. The beam element of the nonlinear model has 700 kN/mm. The linear analysis therefore gave the coupling beams too much force, and the bars designed for that force made them too strong in the nonlinear runs. They hardly yielded and passed high shear to the walls.
+The linear model had two wall shell panels above each door, with the beam factor 0.35 of NBC 105:2025 Table 3-1 (printed p. 19). For one beam of 2.0 m span, 1.5 m depth and 0.6 m width this gives about 1,650 kN/mm. The beam element of the nonlinear model has 700 kN/mm. The linear analysis therefore gave the coupling beams too much force, above all axial force, and the bars designed for it were heavier than needed. The two analyses also described the same beam in two ways.
 
 NBC 105:2025 §3.4 (printed p. 18) asks for a rational analysis of the elastic bending and shear stiffness of cracked members. Table 3-1 is the fallback.
 
@@ -25,7 +25,8 @@ NBC 105:2025 §3.4 (printed p. 18) asks for a rational analysis of the elastic b
 - A `zeroLength` spring at midspan. It is rigid in the linear analysis and holds the shear hinge with pinching in the nonlinear analysis.
 - Links pass the end moment and the end shear to the edge of the pier. An embedded tie passes the shear once.
 - The same elements serve gravity, ESM, MRSM, drift and P-Delta, the Rayleigh period, elastic histories and NLTHA.
-- `OPENSEES_LINTEL_BEAM_HINGE=OFF` builds the earlier shells for a comparison. A design refuses to mix both kinds of results.
+- `OPENSEES_LINTEL_BEAM_HINGE=OFF` builds the earlier shells for a comparison. A design and an elastic history refuse saved results of the other kind.
+- The diagonal bars carry the shear and the axial force of the same combination at the same beam end (NBC 105:2025 Annex A §5.5(2), printed p. 79). The two largest values of different combinations were added before.
 
 `ElasticTimoshenkoBeam` reads the inertia about local y before the inertia about local z. The OpenSees manual lists them the other way round. One beam solved in OpenSees gives 700,470 kN/m with the order used here, equal to the hand value 1 / (ln³/(12EI) + ln/(0.4EA)).
 

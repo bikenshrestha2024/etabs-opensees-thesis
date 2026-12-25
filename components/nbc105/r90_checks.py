@@ -205,11 +205,12 @@ def at_same_end(actions, beam, angle, area):
     """Match shear, equivalent moment and axial envelopes at one end in one load pair.
     [REF NBC 105:2025 Annex A §5.5(2), printed pp. 78–79] [REF docs/validation/R90_FIXED_SECTIONS.md]
     """
+    from components.nbc105.reinforcement_design import diagonal_forces
+
     at = next(i for i, v in enumerate(actions.walls) if v["member"] == beam["beam"])
     total = np.abs(actions.wall_g[:, at]) + np.abs(actions.wall_e[:, at])
-    shear = np.maximum(total[..., 1], 2 * total[..., 4] / beam["span_m"])
     return float(
-        rc.diagonal_steel_mm2(shear, total[..., 0], fy=500, angle_deg=angle).max()
+        rc.diagonal_steel_mm2(*diagonal_forces(total, beam["span_m"]), fy=500, angle_deg=angle).max()
         / area
     )
 

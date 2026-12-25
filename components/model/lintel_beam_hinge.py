@@ -88,6 +88,15 @@ def coupling_beam_basis(cfg, mode):
     return basis
 
 
+def linear_coupling_beams(root):
+    """How the linear model of an export models its coupling beams now: the stiffness basis, "SHELL", or None without a model file.
+
+    [REF docs/source/components/model/lintel_beam_hinge.py.md]
+    """
+    config = Path(root) / "OpenSees_Complete_Model_Config_V118.json"
+    return (coupling_beam_basis(json.loads(config.read_bytes()), "elastic") or "SHELL") if config.is_file() else None
+
+
 def hinge_stiffness_factor():
     """Stiffness of the shear hinge before yield, as a multiple of the beam's own shear stiffness (numerical choice).
 

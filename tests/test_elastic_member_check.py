@@ -188,3 +188,22 @@ def test_the_saved_modes_give_the_history_of_any_member(tmp_path):
     modes = mc.with_pdelta(*(found[k] for k in ("omega", "factors", "unit", "phi")), weight_kN=found["weight_kN"], height_m=found["height_m"], turn_m2=found["turn_m2"])
     expected = np.einsum("tk,kec->tec", mc.modal_history(modes.omega, modes.factors, pair, DT), modes.unit[:, 1]) - np.einsum("at,aec->tec", np.array(pair), found["residual"][:, 1])
     assert history[0].shape == (len(pair[0]), 2, 6) and history[0] == pytest.approx(expected, abs=1e-4)
+
+
+@pytest.mark.parametrize("kept, used", [(None, False), ("SHELL", False), ("TBI", True)])
+def test_saved_modes_with_other_coupling_beams_are_not_used_again(tmp_path, monkeypatch, kept, used):
+    """Modes saved while the coupling beams were shells belong to another structure, although the model file is the same."""
+    import json
+
+    from components.inputs.output_contract import canonical_stage_folder
+
+    monkeypatch.delenv("OPENSEES_LINTEL_BEAM_HINGE", raising=False)
+    (tmp_path / "OpenSees_Complete_Model_Config_V118.json").write_text(json.dumps(dict(core_trial=dict(beam_shell_objects=["450"]))), encoding="utf-8")
+    folder = tmp_path / canonical_stage_folder("LTHA") / mc.FOLDER / "20261225_120000"
+    folder.mkdir(parents=True)
+    one = np.zeros(1)
+    found = dict(omega=one, factors=np.zeros((1, 2)), unit=np.zeros((1, 1, 2, 6)), residual=np.zeros((2, 1, 2, 6)), phi=np.zeros((1, 1, 3)), mass_t=np.ones(2),
+                 weight_kN=one, height_m=one, turn_m2=one, corners_m=np.zeros((1, 4, 2)), gravity={"DL": np.zeros((1, 2, 6))}, frames=[], walls=[], dampers_left_out=0,
+                 modes_asked=1) | (dict(coupling_beam_basis=kept) if kept else {})
+    mc.save_basis(folder / mc.MODES, found, "abc")
+    assert (mc.saved_basis(tmp_path, "abc") is not None) == used

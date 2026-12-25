@@ -2,7 +2,7 @@
 
 **Decision of 25 December 2026, evening.** The nonlinear runs are now judged by the wall shear rule of ACI 318-25 Appendix A (§A.11.3.2.1, p. 630) with the margin of ASCE 7-22 (Eq. 16.4-1, p. 190). NBC 105:2025 names no such rule for the nonlinear time history. Its 0.62√fck limit stays the rule for ESM and MRSM, and all walls pass it there. [Rule, units and choices](../../source/components/nonlinear_time_history/aci_wall_shear.py.md).
 
-**Result.** M1 does not pass with the present sizes. On the mean of seven short trials all X walls together are at 1.34 and the worst single pier at 1.65 of the allowed shear. The concrete sets the limit, so bars cannot change it. [What would make it pass](#what-would-make-it-pass).
+**Result.** M1 does not pass with the present sizes. With the same bars in every wall (setup A) the mean of six short trials puts all X walls together at 1.41 and the worst single pier at 1.67 of the allowed shear. With the bars before, seven trials gave 1.34 and 1.65. The concrete sets the limit, so bars cannot change it, and weaker coupling beams do not help either. [What would make it pass](#what-would-make-it-pass).
 
 **Units.** ACI prints its formulas in psi. The code works in N, mm and MPa with 1 psi = 4.4482216152605 / 25.4² MPa. A test repeats the whole check in lb, in and psi and gets the same ratio to 12 digits. In MPa the factors 2, 12 and 15 on √f'c are 0.166, 0.996 and 1.245.
 
@@ -125,36 +125,87 @@ The strains of the horizontal bars now stay within yield. Setup A has horizontal
 
 Setup A is taken. B does not help the concrete, needs more steel and draws slightly more shear. The mean of the records decides the concrete strain.
 
-## Same bars in every wall, first two records
+## Same bars in every wall, six records
 
-Setup A in Kocaeli and Landers. The other six records are running.
+Setup A in Northridge, Loma-Prieta, Kobe, Chi-Chi, Kocaeli and Landers. NBC §9.3.3 takes the mean only above seven records, so this mean is provisional.
 
-| Level | Old bars, 7 records | Setup A, 2 records | Limit |
-|---|---:|---:|---:|
-| All X walls together, storey 2 | 1.34 | 1.41 | 1.00 |
-| Worst single pier | 1.65 | 1.64 | 1.00 |
+| Level | Old bars, 7 records | Setup A, 6 records | Limit | Above 1.0 with setup A |
+|---|---:|---:|---:|---|
+| All X walls together, storey 2 | 1.34 | 1.41 | 1.00 | X in storeys 2 to 11, Y in storeys 2 and 3 |
+| Worst single pier | 1.65 | 1.67 | 1.00 | 46 of 225 piers |
 
 At the shear peak of Kocaeli the X walls carry 43.1 MN in storey 2. The wall at Y = 12 m takes 31.6 MN of it, and its 4 m pier between the doors 20.8 MN, 8.7 MPa. Two of the three piers of the wall at Y = 6 m are in tension at that moment, and this wall takes only 11.4 MN. The strains at the wall ends stay at 0.0039 in the concrete and 0.0043 in the bars, below the 0.005 and 0.01 of the rule.
 
+## The walls are not modelled too stiff
+
+A wall that is too stiff in shear attracts too much shear, so this was checked. PEER 2017/06 Table 4-3, printed p. 4-24, gives 0.2 EcAg for the shear stiffness of a wall in a nonlinear model, and the commentary on p. 4-25 keeps this value where shear is a linear spring. The model here has no such spring. Its wall material (`FSAM` in `E_SFI_MVLEM_3D`) cracks in shear by itself.
+
+Secant shear stiffness of the X piers at their peak shear, as a part of Ec, median of the piers in a storey, setup A:
+
+| Storey | Kocaeli | Loma-Prieta | Northridge |
+|---|---:|---:|---:|
+| 1 | 0.25 | 0.12 | 0.27 |
+| 2 | 0.14 | 0.17 | 0.15 |
+| 3 | 0.13 | 0.55 | 0.24 |
+| 4 | 0.22 | 0.55 | 0.26 |
+| 5 | 0.24 | 0.32 | 0.30 |
+| 8 | 0.45 | 0.47 | 0.50 |
+
+The most stressed storey is close to 0.2. The upper storeys are hardly cracked and stay near the elastic 0.42. The high wall shear is therefore a real demand and not a result of this stiffness.
+
+## Weaker coupling beams do not lower the wall shear
+
+@@BEAMS@@
+
 ## What would make it pass
 
-Elastic screen of M1 with all eight records in the trial windows and 5% damping. It changes the model in memory only. The elastic wall shear of the present M1 is 0.93 to 1.03 of the nonlinear mean in storeys 2 to 10. The use of a variant is the nonlinear use of the present M1, times the change of the elastic stress, times the change of the limit. The weight of thicker walls is left out. A nonlinear trial has to confirm any choice.
+Elastic screen of M1 with all eight records in the trial windows and 5% damping. It changes the model in memory only. The use of a variant is the nonlinear use of the present M1, times the change of the elastic stress, times the change of the limit. In the elastic model the X shear of storey 2 is about 1.4 times the nonlinear mean, because yielding is left out. The weight of thicker walls is left out as well. A nonlinear trial has to confirm any choice.
 
-| Walls of M1 | All walls of a direction | Single pier | Piers above 1.0 |
+| Walls of M1 | All walls of a direction, highest use |
+|---|---:|
+| Present, 600 mm, M45, two doors per X wall | 1.34 |
+| 600 mm, M45, one door closed in each X wall, all storeys | 1.15 |
+| 500 mm, M45 | 1.48 |
+| 800 mm, M45 | 1.10 |
+| 600 mm, M60 | 1.21 |
+| 600 mm, M80 | 1.11 |
+| 800 mm, M60 | 0.98 |
+
+"One door closed" means that each 12 m X wall keeps one 2 m door in every storey, at opposite ends. Single piers stay above 1.0 in every row in the nonlinear estimate. The project owner decided on 25 December not to raise sizes or grade further, so the thicker walls and the higher grades are not followed.
+
+### Steel plates inside the 600 mm walls
+
+This keeps every size and M45, because the shear is carried by a plate in the middle of the wall and no longer by the concrete.
+
+| Source | Place | What it says |
+|---|---|---|
+| NBC 105:2025 | Table 5-2, rows 19 and 20, printed p. 32 | A dual system with steel and concrete composite shear walls has the same factors as the present one: Rμ 3.5, Ωu 1.4, Ωs 1.2. The design earthquake forces stay the same |
+| ANSI/AISC 341-10 | §H6.5b, Eq. H6-1, printed p. 9.1–100 | Shear strength 0.9 × 0.6 × Fy × area of the plate. The concrete is not counted |
+| ANSI/AISC 341-10 | §H6.5c, printed p. 9.1–101, and §H6.4a, p. 9.1–100 | At least 100 mm of concrete on each side, 0.25% bars in both directions, studs, plate of 9.5 mm or more |
+| ANSI/AISC 341-10 | Commentary H6.1, printed p. 9.1–300 | Meant for storeys with large shear where a plain concrete wall gets too thick |
+| EN 1998-1:2004 | §7.11, printed pp. 186–187 | Same idea. Shear strength from the yield stress of the plate, 100 mm of concrete on each side, openings stiffened |
+
+AISC 341-10 is the edition at hand. The 2022 edition has to be checked before a final design.
+
+First estimate from the mean of six records with setup A, 1.3 times the mean and steel with Fy = 345 MPa. The plate alone carries the shear:
+
+| Storeys | X walls, worst pier | X walls together | Y walls, worst pier |
 |---|---:|---:|---:|
-@@ROWS@@
+| 1 | 24 mm | 13 mm | 15 mm |
+| 2–3 | 27 mm | 18 mm | 19 mm |
+| 4–5 | 22 mm | 18 mm | 16 mm |
+| 6–8 | 19 mm | 17 mm | 15 mm |
+| 9–12 | 16 mm | 15 mm | 12 mm |
 
-"One door closed" means that each 12 m X wall keeps one 2 m door in every storey, at opposite ends. The coupling beam above a closed door becomes part of the wall.
+In Y the pier of storey 13 also needs 18 mm.
 
-- No single change is enough.
-- Thinner walls make it worse.
-- A higher grade helps less than its strength, because stiffer walls attract more shear.
-- Closing one door per X wall lowers the X shear stress by about 16% and joins the 4 m middle pier with an end pier.
+This is not a design. The plate also makes the wall stiffer and stronger in bending, which raises the shear again. From the 800 mm row above, which attracts 10% more shear force, a 27 mm plate adds about 8%. It also has to pass the diagonal bars of the coupling beams and the hoops of the wall ends. A nonlinear trial has to include it.
 
 | Other options | Effect |
 |---|---|
 | More horizontal or vertical bars | No change of the limit, because the concrete decides. Stronger wall ends draw more shear |
 | Bars of 36 or 40 mm | Less crowded wall ends, same shear strength |
+| Weaker coupling beams | Hardly any change, see above |
 | Dampers at the outrigger storey | Lower the peak at storey 13 only, not in storeys 2 to 11 |
 
-The common sizes are unchanged until one option is chosen.
+The common sizes are unchanged.

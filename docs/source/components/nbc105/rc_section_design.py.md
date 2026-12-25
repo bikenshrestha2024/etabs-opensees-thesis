@@ -24,7 +24,7 @@ The public section functions link to this table. The references identify the cal
 
 `diagonal_groups` lists the cages that fit. One diagonal of each direction lies on each side of the mid-plane, 2 to 4 bars side by side, with 40 mm cover, 16 mm hoops and a clear gap of at least 25 mm or one bar. The angle starts at 33° and falls in steps of 0.25° until the cage stays inside the cover at the wall face. A cage deeper than 300 mm has two overlapping hoops (Annex A §4.3, printed pp. 67–70). The [detail schedule](anchored_detail.py.md) uses the same function.
 
-`coupling_beam_bars` takes the lightest group that carries the force and passes between the vertical bars of the wall. `horizontal_bars` prefers bars up to 20 mm, because a 25 mm bar pushes the vertical bars 5 mm further into this space.
+`coupling_beam_bars` takes the lightest group that carries the force and passes between the vertical bars of the wall. It accepts arrays, so that V and N of the same combination stay together. `horizontal_bars` prefers bars up to 20 mm, because a 25 mm bar pushes the vertical bars 5 mm further into this space.
 
 ## Inverted-V centre wall study
 

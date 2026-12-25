@@ -21,7 +21,7 @@ import numpy as np
 
 from components.inputs.output_contract import atomic_json, write_table
 from components.nbc105 import rc_section_design as rc
-from components.nbc105.reinforcement_design import (Actions, COVER, DIAGONAL_DEG, FY, HOOP_ALLOWANCE, beam_zones, combination_folders, latest_design, zone_actions)
+from components.nbc105.reinforcement_design import (Actions, COVER, DIAGONAL_DEG, FY, HOOP_ALLOWANCE, beam_zones, combination_folders, diagonal_forces, latest_design, zone_actions)
 
 FOLDER = Path("09_SOFTWARE_DIAGNOSTICS") / "COMBINATION_CHECK"
 NAME = "Combination_Check"
@@ -121,10 +121,9 @@ def _walls(payload, rows, actions, place):
 def _coupling_beams(payload, rows, actions, place):
     at = {wall["member"]: k for k, wall in enumerate(actions.walls) if wall["kind"] == "COUPLING_BEAM"}
     for row in rows:
-        total = _sum(actions, "wall", at[row["beam"]])
-        # A straight diagonal pair carries M = V x span / 2 at the wall face, and the axial force, as in the design.
-        shear, angle = np.maximum(total[:, 1], 2 * total[:, 4] / row["span_m"]), row.get("diagonal_angle_deg", DIAGONAL_DEG)
-        yield rc.diagonal_steel_mm2(shear, total[:, 0], fy=FY, angle_deg=angle) / max(row["diagonal_provided_mm2"], 1e-9)
+        total, angle = np.abs(actions.wall_g[:, at[row["beam"]]]) + np.abs(actions.wall_e[:, at[row["beam"]]]), row.get("diagonal_angle_deg", DIAGONAL_DEG)
+        steel = rc.diagonal_steel_mm2(*diagonal_forces(total, row["span_m"]), fy=FY, angle_deg=angle)
+        yield steel.reshape(len(steel), -1).max(1) / max(row["diagonal_provided_mm2"], 1e-9)
 
 
 def _braces(payload, rows, actions, place):

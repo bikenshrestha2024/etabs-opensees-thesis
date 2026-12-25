@@ -191,7 +191,8 @@ def _records(case):
 
 def save_basis(path, found, model_sha256):
     """Keep the member forces of gravity and of every mode in one compressed file. [REF docs/source/components/linear_time_history/member_check.py.md]"""
-    names = dict(model_sha256=model_sha256, modes_asked=int(found["modes_asked"]), gravity=list(found["gravity"]), frames=found["frames"], dampers_left_out=int(found["dampers_left_out"]),
+    names = dict(model_sha256=model_sha256, coupling_beam_basis=found.get("coupling_beam_basis", "SHELL"),
+                 modes_asked=int(found["modes_asked"]), gravity=list(found["gravity"]), frames=found["frames"], dampers_left_out=int(found["dampers_left_out"]),
                  walls=[{k: v for k, v in w.items() if isinstance(v, (str, int, float))} for w in found["walls"]])
     np.savez_compressed(path, names=json.dumps(names), gravity=np.asarray(list(found["gravity"].values()), "f4"),
                         **{k: np.asarray(found[k], "f4") for k in ("unit", "residual")},
@@ -212,12 +213,15 @@ def _modes(found):
 
 
 def saved_basis(root, model_sha256):
-    """Newest saved modes of this exact model, or None. [REF docs/source/components/linear_time_history/member_check.py.md]"""
+    """Newest saved modes of this exact model with the coupling beams it has now, or None. [REF docs/source/components/linear_time_history/member_check.py.md]"""
     from components.inputs.output_contract import canonical_stage_folder
+    from components.model.lintel_beam_hinge import linear_coupling_beams
 
+    now = linear_coupling_beams(root)
     for path in sorted((Path(root) / canonical_stage_folder("LTHA") / FOLDER).glob(f"*/{MODES}"), reverse=True):
         found = read_basis(path)
-        if found["model_sha256"] == model_sha256:
+        same_beams = now is None or found.get("coupling_beam_basis", "SHELL") == now
+        if found["model_sha256"] == model_sha256 and same_beams:
             return found
     return None
 

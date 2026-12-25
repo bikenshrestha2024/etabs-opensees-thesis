@@ -637,7 +637,8 @@ def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=Fa
                              for r in rows if r["method"] == "MRSM" and r["status"] == "REQUIRES_RESPONSE_BASIS"},
                     frames=[dict(object=f["object"], tag=tag, category=f["category"]) for tag, f in targets], walls=[] if walls is None else list(walls.cuts),
                     height_m=np.diff(level), corners_m=[np.array([(x, y) for x in (a[0], b[0]) for y in (a[1], b[1])]) for a, b in zip(low, high)],
-                    turn_m2=((high - low) ** 2).sum(1) / 12 + ((high + low) ** 2).sum(1) / 4, dampers_left_out=len(hosts or ()))
+                    turn_m2=((high - low) ** 2).sum(1) / 12 + ((high + low) ** 2).sum(1) / 4, dampers_left_out=len(hosts or ()),
+                    coupling_beam_basis=assembled.get("lintel_basis") or "SHELL")
                 return
             _write_method(case, out, [r for r in rows if r["method"] == "MRSM"],
                           dict(receipt, method="MRSM", modal=info), supports, coords, gravity, esm, mrsm, publish,

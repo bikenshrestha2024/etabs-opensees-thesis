@@ -536,6 +536,7 @@ def diagonal_groups(db, count, *, width_limit, depth, span, fck, fy, steepest=33
 def coupling_beam_bars(shear, axial, *, thickness, depth, span, fck, fy, wall_face, bars=(16., 20., 25., 32.)):
     """Lightest bar group of each diagonal that carries shear and axial force and passes between the wall bars, or None.
 
+    ``shear`` and ``axial`` are single values, or arrays with the two forces that act together in each combination.
     ``wall_face`` is the distance from the concrete face to the inner side of the vertical wall bars in mm.
     [REF NBC105-2025 Annex A §5.5, printed pp.78-80] [REF docs/source/components/nbc105/rc_section_design.py.md]
     """
@@ -546,7 +547,7 @@ def coupling_beam_bars(shear, axial, *, thickness, depth, span, fck, fy, wall_fa
             for angle, across, deep, wide, high, _, spacing, _, sets in diagonal_groups(
                     db, count, width_limit=limit, depth=depth, span=span, fck=fck, fy=fy):
                 degrees, area = math.degrees(angle), count * bar_area(db)
-                needed = float(diagonal_steel_mm2(shear, axial, fy=fy, angle_deg=degrees))
+                needed = float(np.max(diagonal_steel_mm2(shear, axial, fy=fy, angle_deg=degrees)))
                 if needed <= area:
                     choices.append((area, count, -degrees, dict(
                         count=count, db=db, across=across, deep=deep, angle_deg=degrees, needed_mm2=needed,

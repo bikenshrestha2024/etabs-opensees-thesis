@@ -8,6 +8,8 @@ Resolution rules and the full citation of every source that is not in the master
 
 | Source | Kind | Title or citation | Modules (tag count) |
 |---|---|---|---|
+| ACI 318-25 | OFFICIAL_DOCUMENTATION | American Concrete Institute (2025) ACI CODE-318-25: Building Code for Structural Concrete, Code Requirements and Commentary. Appendix A, printed from p. 621, and §18.10.4, p. 354. No DOI stated | `aci_wall_shear` (3), `record_demands` (1), `report_tables` (1) |
+| ASCE/SEI 7-22 | OFFICIAL_DOCUMENTATION | American Society of Civil Engineers (2022) ASCE/SEI 7-22: Minimum Design Loads and Associated Criteria for Buildings and Other Structures. Eq. 16.4-1, printed p. 190 | `aci_wall_shear` (2) |
 | Carreño et al. 2020 | INDEXED | Carreño R., Lotfizadeh K.H., Conte J.P., Restrepo J.I. (2020) Material Model Parameters for the Giuffrè-Menegotto-Pinto Uniaxial Steel Stress-Strain Model, J. Struct. Eng. 146(2):04019205, doi:10.1061/(ASCE)ST.1943-541X.0002505 | `steel02_carreno_reference` (1) |
 | Chang & Mander 1994 | INDEXED | Chang G.A., Mander J.B. (1994) Seismic Energy Based Fatigue Damage Analysis of Bridge Columns Part I, NCEER-94-0006 | `concretecm_correction` (1) |
 | Charney 2008 | INDEXED | Charney F.A. (2008) Unintended Consequences of Modeling Damping in Structures, J. Struct. Eng. 134(4):581-592, doi:10.1061/(ASCE)0733-9445(2008)134:4(581) | `building_exploratory` (3), `damping_regions` (4), `energy_balance` (1), `runner_and_gui` (2) |
@@ -72,7 +74,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 
 | Module | Lines | Tags | Module-level tag | Sources cited | Internal cross-references |
 |---|---|---|---|---|---|
-| `aci_wall_shear` | 117 | 10 | yes | - | 8 |
+| `aci_wall_shear` | 136 | 11 | yes | ACI 318-25, ASCE/SEI 7-22 | 9 |
 | `batch_execution` | 333 | 9 | none: process scheduling and input-hash binding; no literature basis | - | 8 |
 | `buckling_braces` | 170 | 9 | yes | L053 | 8 |
 | `building_exploratory` | 1925 | 33 | yes | Charney 2008, Christopoulos & Filiatrault 2006, L031, L045, L046, L299, L300, L301, LATBSDC 2020, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, PEER TBI 2017, R01, Uang & Bertero 1990, Zareian & Medina 2010 | 16 |
@@ -112,14 +114,14 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `pardiso_system` | 106 | 6 | yes | - | 6 |
 | `peak_window` | 90 | 4 | yes | NBC105-2025 | 3 |
 | `pilot_recording` | 424 | 13 | yes | OpenSees documentation, R05 | 10 |
-| `record_demands` | 616 | 23 | yes | NBC105-2025 | 21 |
+| `record_demands` | 616 | 23 | yes | ACI 318-25, NBC105-2025 | 21 |
 | `reduced_fvd_reference` | 108 | 4 | yes | L092, L197, L199 | 0 |
 | `rejected_steps` | 69 | 5 | yes | - | 5 |
 | `replay_prefix` | 222 | 4 | yes | - | 4 |
 | `report_figures` | 329 | 17 | yes | - | 17 |
-| `report_tables` | 776 | 9 | yes | NBC105-2025 | 8 |
+| `report_tables` | 776 | 9 | yes | ACI 318-25, NBC105-2025 | 8 |
 | `research_building_materials` | 705 | 16 | yes | IS 456:2000, L031, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, R01 | 9 |
-| `result_book` | 934 | 15 | yes | NBC105-2025 | 14 |
+| `result_book` | 935 | 15 | yes | NBC105-2025 | 14 |
 | `run_health` | 213 | 8 | yes | - | 8 |
 | `run_report` | 796 | 5 | yes | - | 5 |
 | `runner_and_gui` | 2115 | 28 | yes | Charney 2008, L045, L046, L301, L302, L303, LATBSDC 2020, NBC105-2025, Newmark 1959, OpenSees documentation, PEER TBI 2017, Scott & Fenves 2010, Zareian & Medina 2010 | 12 |
@@ -145,5 +147,4 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 
 ## Unresolved tags
 
-- `aci_wall_shear` line 6: ACI 318-25 §A.7.3.4, p. 625, Table A.9.1, p. 628, §A.11.1 to §A.11.3.2.1.2, pp. 629-630, §
-- `aci_wall_shear` line 7: ASCE/SEI 7-22 Eq. 16.4-1, p. 190
+None.

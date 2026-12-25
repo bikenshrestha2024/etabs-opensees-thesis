@@ -89,13 +89,12 @@ def _refuse_shell_coupling_beams(root, folders, state):
     Shell panels were stiffer than the beam elements, so their forces are higher and must not be mixed in.
     [REF docs/source/components/nbc105/reinforcement_design.py.md]
     """
-    from components.model.lintel_beam_hinge import coupling_beam_basis
+    from components.model.lintel_beam_hinge import linear_coupling_beams
     from components.nbc105.linear_combination_schedule import FOUNDATION_RECEIPT
 
-    config = Path(root) / "OpenSees_Complete_Model_Config_V118.json"
-    if not config.is_file():
+    now = linear_coupling_beams(root)
+    if now is None:
         return
-    now = coupling_beam_basis(json.loads(config.read_bytes()), "elastic") or "SHELL"
 
     def saved(path):
         receipt = next((folder / FOUNDATION_RECEIPT for folder in (path, path.parent) if (folder / FOUNDATION_RECEIPT).is_file()), None)
@@ -953,9 +952,19 @@ def design_walls(actions, shear_factor=WALL_SHEAR_FACTOR, *, practical=False, hi
     return out
 
 
+def diagonal_forces(total, span):
+    """Shear, or 2M / span if larger, and axial force that the diagonals carry together, for every combination and beam end.
+
+    A straight diagonal pair carries M = V x span / 2 at the wall face. ``total`` ends with N, V, V_out, T, M, M_out.
+    [REF NBC105-2025 Annex A §5.5(2), printed p. 79] [REF docs/source/components/nbc105/reinforcement_design.py.md]
+    """
+    return np.maximum(total[..., 1], 2 * total[..., 4] / span), total[..., 0]
+
+
 def design_coupling_beams(actions, piers=()):
     """Diagonal bars from V with the moment that goes with it, and the axial force. A coupling beam is only the part above a door.
 
+    The diagonals carry the shear and the axial force of one combination at one beam end, never the largest of each together.
     ``piers`` are the designed wall piers. The diagonals have to pass between their bars.
     [REF NBC105-2025 Annex A §5.5, printed pp.78-80]
     """
@@ -967,18 +976,19 @@ def design_coupling_beams(actions, piers=()):
         fck = float(row["material"].lstrip("M"))
         g, e = np.abs(actions.wall_g[:, at]), np.abs(actions.wall_e[:, at])
         total = g + e
-        # A straight diagonal pair carries M = V x span / 2 at the wall face, so the larger of the two governs.
-        shear = float(max(total[..., 1].max(), 2 * total[..., 4].max() / span))
+        pairs = diagonal_forces(total, span)
+        shear = float(pairs[0].max())
         quake = float(e[..., 1].max() / (t * depth) / 1e3)
         needed = coupling_beam_diagonal_required(shear_stress_mpa=quake, fck_mpa=fck, clear_span_mm=1e3 * span, depth_mm=1e3 * depth)
         axial, seats = float(total[..., 0].max()), joined_walls(actions.walls, row, seats=True)
         face_mm = wall_bar_face(piers, row)
         # The straight end of a bar, 1.5 times the development length, has to stay inside the pier with its cover and hoop.
         reach = [d for d in (16., 20., 25., 32.) if diagonal_anchorage_mm(fck, d) + COVER["WALL"] + 16 + d / 2 <= min(seats, default=math.inf)]
-        group = rc.coupling_beam_bars(shear, axial, thickness=1e3 * t, depth=1e3 * depth, span=1e3 * span, fck=fck, fy=FY, wall_face=face_mm, bars=reach)
+        group = rc.coupling_beam_bars(*pairs, thickness=1e3 * t, depth=1e3 * depth, span=1e3 * span, fck=fck, fy=FY, wall_face=face_mm, bars=reach)
         count, db = (group["count"], group["db"]) if group else (None, None)
         angle = group["angle_deg"] if group else DIAGONAL_DEG
-        area = group["needed_mm2"] if group else float(rc.diagonal_steel_mm2(shear, axial, fy=FY, angle_deg=angle))
+        steel = rc.diagonal_steel_mm2(*pairs, fy=FY, angle_deg=angle)
+        area, worst = float(steel.max()), np.unravel_index(steel.argmax(), steel.shape)
         provided = count * rc.bar_area(db) if count else 0.
         stress = shear / (t * depth) / 1e3
         limit = .62 * math.sqrt(fck)
@@ -994,6 +1004,7 @@ def design_coupling_beams(actions, piers=()):
             **core, shear_case=actions.names[case], shear_face=("LEFT", "RIGHT")[face],
             beam=row["member"], z_m=float(row["z_low_m"]), span_m=span, depth_m=depth, thickness_m=t, fck_MPa=fck,
             V_kN=float(total[..., 1].max()), M_kNm=float(total[..., 4].max()), N_kN=axial, design_shear_kN=shear,
+            diagonal_case=actions.names[worst[0]], diagonal_V_kN=float(pairs[0][worst]), diagonal_N_kN=float(pairs[1][worst]),
             earthquake_stress_MPa=quake, diagonals_required=bool(needed), diagonal_bars=[count, db] if count else None,
             diagonal_needed_mm2=area, diagonal_provided_mm2=provided, design_strength_kN=1.74 * provided * FY * math.sin(math.radians(angle)) / 1e3,
             diagonal_angle_deg=angle, diagonal_columns=group["across"] if group else None, diagonal_cage_mm=group["cage_mm"] if group else None,

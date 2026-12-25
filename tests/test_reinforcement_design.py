@@ -487,6 +487,36 @@ def test_the_diagonals_of_a_coupling_beam_also_carry_the_axial_force():
     assert both["design_strength_kN"] == pytest.approx(1.74 * both["diagonal_provided_mm2"] * 500 * math.sin(angle) / 1e3)
 
 
+def test_shear_and_axial_force_of_the_diagonals_come_from_the_same_combination():
+    """The largest shear and the largest axial force of different combinations never act together."""
+    from components.nbc105.combination_checks import _coupling_beams
+    from components.nbc105.reinforcement_design import design_coupling_beams
+
+    actions = _core_actions("COUPLING_BEAM", .6, 2600., axial=0.)
+    alone = design_coupling_beams(actions)[0]
+    actions.wall_e[0, ..., 0], actions.wall_e[0, ..., 1] = 2200., 300.
+    row = design_coupling_beams(actions)[0]
+    angle = math.radians(row["diagonal_angle_deg"])
+    assert row["diagonal_bars"] == alone["diagonal_bars"]
+    assert row["diagonal_needed_mm2"] == pytest.approx(2600e3 / math.sin(angle) / (1.74 * 500))
+    assert (row["diagonal_case"], row["diagonal_V_kN"], row["diagonal_N_kN"]) == ("MRSM_ULS_E_X_PM", 2600., 0.)
+    # The largest value of each force stays in the row, and the check of every combination agrees with the design.
+    assert (row["N_kN"], row["design_shear_kN"]) == (2200., 2600.)
+    place = next(_coupling_beams({}, [row], actions, {}))
+    assert np.max(place) == pytest.approx(row["use"])
+
+
+def test_each_end_of_a_coupling_beam_is_checked_with_its_own_forces():
+    from components.nbc105.combination_checks import _coupling_beams
+    from components.nbc105.reinforcement_design import design_coupling_beams
+
+    actions = _core_actions("COUPLING_BEAM", .6, 0., axial=0.)
+    actions.wall_e[1, 0, :, 1], actions.wall_e[1, 0, :, 0] = (2600., 300.), (0., 2200.)
+    row = design_coupling_beams(actions)[0]
+    assert (row["diagonal_V_kN"], row["diagonal_N_kN"]) == (2600., 0.)
+    assert np.max(next(_coupling_beams({}, [row], actions, {}))) == pytest.approx(row["use"])
+
+
 def test_the_diagonal_groups_fit_between_the_wall_bars_and_reach_their_anchorage():
     from components.nbc105.reinforcement_design import design_coupling_beams
 
