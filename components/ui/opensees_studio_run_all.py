@@ -145,6 +145,10 @@ def open_layout_project(case, edition):
     [REF docs/source/components/ui/opensees_studio_run_all.py.md]
     """
     from components.ui import opensees_studio as studio
+    from components.ui.studio_line_beams import beam_project
+    beam = beam_project(case, edition)
+    if beam:
+        return studio.reopen_linked_project(beam, edition=edition, export=case.root)
     label, suffix = {"openseespy": ("OpenSeesPy", ".osmodel"), "tcl": ("Tcl", ".ospj")}[edition]
     folder = case.root / "09_SOFTWARE_DIAGNOSTICS" / "OpenSees_Studio"
     prefix = f"Linear_{case.root.name}_{case.model_sha256[:8]}_"
@@ -591,7 +595,7 @@ def _wrapped(parent, **kwargs):
     return label
 
 
-def open_run_all(parent, case, *, linear=False, single=False):
+def open_run_all(parent, case, *, linear=False, single=False, beam_engine=None):
     """Open the form, start or stop a run and show the live table.
 
     [REF docs/source/components/ui/opensees_studio_run_all.py.md]
@@ -1081,7 +1085,7 @@ def open_run_all(parent, case, *, linear=False, single=False):
                        lambda args, lines: open_folder(out, parent=win, title=LABEL))
 
         member_tools = command_row("R90 member design")
-        members_button = ttk.Button(member_tools, text="M0–M6 member checks", command=check_members)
+        members_button = ttk.Button(member_tools, text="Shell reference · M0–M6 member checks", command=check_members)
         members_button.pack(side="left", padx=4)
 
         def open_members():
@@ -1109,10 +1113,14 @@ def open_run_all(parent, case, *, linear=False, single=False):
 
             panel = tk.Toplevel(win)
             panel.title("Standalone linear analysis")
-            panel.transient(win)
+            if beam_engine is None:
+                panel.transient(win)
+            else:
+                win.withdraw()
+                panel.bind("<Destroy>", lambda event: parent.quit() if event.widget == panel else None)
             form = ttk.Frame(panel, padding=14)
             form.pack(fill="both", expand=True)
-            ttk.Label(form, text="R90  /  standalone linear analysis", font=("Segoe UI", 12, "bold")).pack(anchor="w")
+            ttk.Label(form, text="R90  /  Timoshenko coupling beams · TBI stiffness", font=("Segoe UI", 12, "bold")).pack(anchor="w")
             ttk.Label(form, text="Uses the exported site values and sections. Form edits do not change these files.\n"
                       "All runs D + L, ULS and SLS. Each state includes ESM, P-Delta and scaled MRSM.\n"
                       "ULS ESM is a comparison. IS initial cases are separate. No time histories.").pack(anchor="w", pady=8)
@@ -1125,7 +1133,7 @@ def open_run_all(parent, case, *, linear=False, single=False):
                 field.current(index)
                 field.pack()
                 return field
-            engine = option("Engine", ["OpenSeesPy", "OpenSees Tcl"])
+            engine = option("Engine", ["OpenSeesPy", "OpenSees Tcl"], int(beam_engine == "tcl"))
             target = option("Layout", ["M0–M6", *[f"M{i}" for i in range(7)]], 0 if linear else int(name[1])+1)
             stage = option("Run", ["All", "Gravity", "ULS", "SLS"])
             status = tk.StringVar(value="Tcl solves 67 modes with ARPACK. Both engines use 40 for mass and response.")
@@ -1188,12 +1196,12 @@ def open_run_all(parent, case, *, linear=False, single=False):
                         other = current if current.root.name == layout else load_case(current.root.parent/layout)
                         script = verified_script(other)
                         if not script or not other.can_launch_analyses:
-                            raise ValueError(f"{layout} needs a reviewed export. Use Write .py / .tcl.")
+                            raise ValueError(f"{layout} needs a reviewed export. Use Write beam scripts + Studios.")
                         if tcl:
                             script = script.with_suffix(".tcl")
                         with script.open("rb") as source:
                             if b"--run" not in source.read(800):
-                                raise ValueError("Older model-only export. Use Write .py / .tcl.")
+                                raise ValueError("Older model-only export. Use Write beam scripts + Studios.")
                         if queue and queue[0][0].parent != script.parent:
                             raise ValueError("Mixed exports. Write all seven layouts again.")
                         queue.append((script, [exe, str(script), "--run", stage.get().lower()], env))
@@ -1225,7 +1233,8 @@ def open_run_all(parent, case, *, linear=False, single=False):
             panel.protocol("WM_DELETE_WINDOW", lambda: status.set("Stop the queue before closing.") if active else panel.destroy())
             panel.bind("<Destroy>", lambda event: cancel() if event.widget == panel else None, add="+")
 
-        ttk.Button(scripts_group if direct else actions, text="Run scripts…", command=standalone).pack(side="left", padx=4, before=None if direct else review)
+        if not direct:
+            ttk.Button(actions, text="Run beam model…", command=standalone).pack(side="left", padx=4, before=review)
         def native_code():
             from components.model.linear_domain import verified_script
             try:
@@ -1238,12 +1247,12 @@ def open_run_all(parent, case, *, linear=False, single=False):
             except (OSError, KeyError, ValueError, RuntimeError) as error:
                 messagebox.showerror("Standalone OpenSeesPy", str(error), parent=win)
         ttk.Button(scripts_group if direct else actions, text="Python / Tcl models", command=native_code).pack(side="left", padx=4, before=None if direct else review)
-        ttk.Button(scripts_group if direct else exports, text="Write .py / .tcl", command=lambda: report(
+        ttk.Button(scripts_group if direct else exports, text="Write beam scripts + Studios", command=lambda: report(
             tool="components.model.linear_domain", scripts=True)).pack(side="left", padx=4)
     mesh_tools = command_row("Mesh, forces and storeys")
     ttk.Button(mesh_tools, text="Section forces", command=lambda: saved("SectionRanges")).pack(side="left", padx=4)
     ttk.Button(mesh_tools, text="FVD pins", command=lambda: saved("PinActions")).pack(side="left", padx=4)
-    ttk.Button(mesh_tools, text="Check OpenSees mesh · M0–M6",
+    ttk.Button(mesh_tools, text="Check shell reference mesh · M0–M6" if retained else "Check OpenSees mesh · M0–M6",
                command=lambda: report(tool="components.model.linear_domain")).pack(side="left", padx=4)
     ttk.Button(projects if direct else mesh_tools, text="Save all 14 Studio projects",
                command=lambda: report(tool="components.ui.opensees_studio_run_all")).pack(side="left", padx=4)
@@ -1414,7 +1423,7 @@ def open_run_all(parent, case, *, linear=False, single=False):
         stop_button.configure(state="normal" if active else "disabled")
         elsewhere = ("  ·  Running " + " / ".join(other_active)) if other_active else ""
         if direct:
-            summary.set(_layout_results(case, statuses, linear))
+            summary.set(("Shell reference · " if retained else "") + _layout_results(case, statuses, linear))
             if status and (status.get("model_sha256"), status.get("config_sha256")) != (case.model_sha256, case.config_sha256):
                 table.delete(*table.get_children())
                 live.update(run=None, jobs={})
@@ -1515,9 +1524,12 @@ def open_run_all(parent, case, *, linear=False, single=False):
         else:
             messagebox.showinfo(LABEL, "Select a stage that has started.", parent=win)
 
-    start_button = ttk.Button(bar, text=f"Start {scope}" if direct else "Start", command=start)
+    if direct and retained:
+        ttk.Button(bar, text="Run beam model…", command=standalone).pack(side="left", padx=(0, 6))
+    start_label = ("Run shell reference" if retained else f"Start {scope}") if direct else "Start"
+    start_button = ttk.Button(bar, text=start_label, command=start)
     stop_button = ttk.Button(bar, text="Stop", command=stop, state="disabled")
-    save_pair = ttk.Button(projects if direct else bar, text="Save both Studio projects", command=save_studios)
+    save_pair = ttk.Button(projects if direct else bar, text="Save shell reference" if retained else "Save both Studio projects", command=save_studios)
     save_pair.pack(side="right")
     for button in (start_button, stop_button, ttk.Button(links, text="Open result folder", command=open_selected),
                    ttk.Button(links, text="Open log", command=open_log),
@@ -1547,6 +1559,9 @@ def open_run_all(parent, case, *, linear=False, single=False):
         if not every.get():
             win.destroy()
             return None
+    if beam_engine is not None:
+        standalone()
+        return win
     if direct:
         win.lift()
         win.focus_set()
@@ -1559,7 +1574,17 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Save both Studio projects for each reviewed layout.")
     parser.add_argument("layouts", type=Path)
     parser.add_argument("--open", action="store_true")
+    parser.add_argument("--beam-runner", choices=("openseespy", "tcl"))
     args = parser.parse_args()
+    if args.beam_runner:
+        import tkinter as tk
+        from components.ui.opensees_studio_case import load_case
+        root = tk.Tk()
+        root.withdraw()
+        open_run_all(root, load_case(args.layouts.resolve()), single=True, beam_engine=args.beam_runner)
+        root.mainloop()
+        root.destroy()
+        raise SystemExit(0)
     index = save_linear_projects(args.layouts.resolve())
     print(index, flush=True)
     if args.open:

@@ -926,6 +926,7 @@ Date,Editor,Model,Title,Path
 2026-12-25,Codex,GPT-6,"Verify the fixed R90 diagonals, keep Annex B ESM and IS shear separate, and expose a pinching sensitivity for future work",engineering/agent_edits/2026-12-25/r90-fixed-section-replay.json
 2026-12-25,Codex,GPT-6,"Resolve exact Studio member selection and review R90 fixed-section ESM, detailing, anchorage and pier issues",engineering/agent_edits/2026-12-25/r90-groups-followup.json
 2026-12-25,Codex,GPT-6,"Bind the R90 linear workflow, mesh and FVD assignments to both Studio editions and history controls, calibrate pinching and test the fixed-s",engineering/agent_edits/2026-12-25/r90-history-links.json
+2026-12-25,Codex,GPT-6,Use explicit R90 coupling beams in the standalone linear workflow and check the nonlinear modelling basis,engineering/agent_edits/2026-12-25/r90-line-beams.json
 2026-12-25,Codex,GPT-6,Retain inverted-V SHS 350x350x16 with four 90x14 ribs and Cd 5200. Link the latest M0 to M6 linear results and damper sizing in the GUI and ,engineering/agent_edits/2026-12-25/r90-linear-fvd.json
 2026-12-25,Codex,GPT-6,"Resolve M5 columns 90 and 110 in the retained R90 linear review, keep sensitivities separate and leave Claude's NLTHA alone",engineering/agent_edits/2026-12-25/r90-m5-columns.json
 2026-12-25,Codex,GPT-6,"Improve native Tcl ARPACK performance, review R90 member checks and remove obsolete fixed mesh count notices",engineering/agent_edits/2026-12-25/r90-native-members.json

@@ -1,6 +1,6 @@
 # R90 linear response check · 25 December 2026
 
-Use [the standalone guide](../../../../docs/source/components/model/portable_linear.py.md) to rerun the analysis. The geometry is the retained Common480 SHS350×16 study with 90×14 ribs and Cd 5200 where installed. Elastic checks give no credit for damper action.
+The original seven-layout tables below use shell headers. See [the beam model](../../../../docs/source/components/model/r90_line_beams.py.md) and [M6 beam results](Beam_M6.csv) for the later standalone run. The geometry is the retained Common480 SHS350×16 study with 90×14 ribs and Cd 5200 where installed. Elastic checks give no credit for damper action.
 
 [States.csv](States.csv) lists all 14 layout and limit-state combinations with their model hashes. [Scaling.csv](Scaling.csv) lists all 84 axis and eccentricity cases. Drift columns in Scaling are ratios. The ESM and IS peaks are axis envelopes repeated for comparison with each MRSM case.
 

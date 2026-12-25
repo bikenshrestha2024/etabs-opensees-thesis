@@ -261,10 +261,13 @@ def test_portable_index_requires_both_intact_scripts(tmp_path, monkeypatch):
     py.write_text("model")
     tcl.write_text("domain")
     index = folder / "Domains.csv"
-    data = "layout,model,config,script_sha256,tcl_sha256\n"
-    data += "".join(f"M{i},model,config,{sha256_file(py)},{sha256_file(tcl)}\n" for i in range(7))
+    data = "layout,model,config,coupling,script_sha256,tcl_sha256\n"
+    data += "".join(f"M{i},model,config,TBI,{sha256_file(py)},{sha256_file(tcl)}\n" for i in range(7))
     index.write_text(data)
     assert verified_script(case) == py
+    index.write_text(data.replace(",TBI,", ",shell,"))
+    assert verified_script(case) is None
+    index.write_text(data)
     tcl.write_text("modified")
     assert verified_script(case) is None
     tcl.write_text("domain")

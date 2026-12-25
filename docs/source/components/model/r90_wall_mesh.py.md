@@ -1,4 +1,6 @@
-# R90 wall and coupling beam mesh
+# R90 shell reference mesh
+
+For the current standalone beam model see the [coupling beam guide](r90_line_beams.py.md).
 
 Open **Model & sizes → Wall and coupling mesh** in the direct workflow or **Wall and coupling mesh** in either linked Studio. Choose a storey and an elevation. Hover for panel dimensions and tags. Download **Nodes** and **Panels** for each mesh. The trial uses local IDs.
 

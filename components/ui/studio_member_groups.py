@@ -243,7 +243,9 @@ def controls(window, layout):
     layout.addLayout(row)
     if names is SIZED:
         hint = QLabel(
-            "100 coupling beams · 2 shells each. Edge connectors are solver-only."
+            "100 coupling beams · two beam halves each. Solver scripts include joints and transfers."
+            if getattr(window, "_beam_review", False)
+            else "100 coupling beams · 2 shells each. Edge connectors are solver-only."
         )
         hint.setWordWrap(True)
         layout.addWidget(hint)
@@ -292,9 +294,16 @@ def group_dialog(parent, case, open_project):
     folder = case.root / "09_SOFTWARE_DIAGNOSTICS" / "OpenSees_Studio"
     prefix = f"Linear_{case.root.name}_{case.model_sha256[:8]}_"
     try:
+        from components.ui.studio_line_beams import beam_project
+
         selections = []
+        line = beam_project(case, "tcl")
         for suffix in ("Tcl.ospj", "OpenSeesPy.osmodel"):
-            path = max(folder.glob(prefix + "*_" + suffix), default=None)
+            path = (
+                beam_project(case, "tcl" if suffix == "Tcl.ospj" else "openseespy")
+                if line
+                else max(folder.glob(prefix + "*_" + suffix), default=None)
+            )
             if path is None:
                 raise ValueError("Save both Studio projects first.")
             meta = json.loads(path.with_suffix(".materials.json").read_bytes())
@@ -335,7 +344,10 @@ def group_dialog(parent, case, open_project):
         body, text="Select a group in either Studio and choose Only to isolate it."
     ).grid(row=0, columnspan=3, pady=6)
     feedback = tk.StringVar(
-        win, value="100 coupling beams · 2 shell panels per beam. Counts are elements."
+        win,
+        value="100 coupling beams · 2 beam halves each."
+        if line
+        else "100 coupling beams · 2 shell panels per beam. Counts are elements.",
     )
 
     def copy(group, tags):

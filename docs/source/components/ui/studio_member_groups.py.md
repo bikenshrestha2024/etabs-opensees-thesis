@@ -1,5 +1,7 @@
 # Select one member size in either Studio
 
+For current R90 models see the [beam workflow](studio_line_beams.py.md). Earlier shell counts and linked design reports apply to the shell reference.
+
 In the direct R90 form, open **M0** through **M6**, then **Member groups**. The GUI checks both project hashes and compares their tag lists before displaying counts and offering **Copy element tags**. For older exports use **Save both Studio projects** or the seven-layout export. Reopen from the main GUI or use the new companion .cmd. An existing window keeps the project it already loaded.
 
 1. Choose **Beams**, **Columns · 1100 × 1100 mm** (300) or **Columns · 1250 × 1250 mm** (150), **Braces**, **FVD**, **Shear walls**, **Coupling beams** or **Slabs** in the **Direct OpenSeesPy** dock.

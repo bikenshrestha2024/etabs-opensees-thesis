@@ -1,5 +1,7 @@
 # Native Studio Analysis and Results controls
 
+For current R90 models see the [beam workflow](studio_line_beams.py.md). Earlier shell counts and linked design reports apply to the shell reference.
+
 In either linked review [select a sibling layout](opensees_studio_run_all.py.md#load-m0m6-directly) in Direct OpenSeesPy. The two native formats retain separate project files. The M0–M6 button starts the shared linear settings window and preserves the model and configuration binding.
 
 The linked launchers load a separate source copy for each edition. The verified upgrades are [ogunc v0.0.94](https://github.com/ogunc/opensees-studio/releases/tag/v0.0.94) at 33b7afa and [sumonrh v1.0.36-alpha](https://github.com/sumonrh/OpenSeesStudio/releases/tag/v1.0.36-alpha) at b0a39ec. The previous 0.0.93 and 1.0.34-alpha adapters remain available. Initialize wheel accumulation on the portable canvas if absent before the first zoom.
