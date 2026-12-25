@@ -1,0 +1,30 @@
+{
+ "task": "Run the short trials of all eight earthquake pairs on M0 to M6 and judge the wall shear by deformation.",
+ "editor": "Claude Code",
+ "model": "claude-opus-5-6",
+ "utc": "2026-12-25T04:22:37Z",
+ "branch": "main",
+ "base_sha": "4a67d117",
+ "edited_paths": [
+  "LITERATURE/NLTHA_LITERATURE_USE_MAP.csv",
+  "LITERATURE/NLTHA_LITERATURE_USE_MAP.md",
+  "components/nonlinear_time_history/damped_outrigger.py",
+  "components/nonlinear_time_history/record_demands.py",
+  "components/ui/studio_damped_nltha.py",
+  "docs/source/components/nonlinear_time_history/damped_outrigger.py.md",
+  "docs/source/components/nonlinear_time_history/record_demands.py.md",
+  "docs/source/components/ui/studio_damped_nltha.py.md",
+  "docs/source/tests/test_damped_outrigger.py.md",
+  "docs/source/tests/test_record_demands.py.md",
+  "engineering/agent_edits/2026-12-25/wall-shear-strain.json",
+  "engineering/agent_edits/INDEX.csv",
+  "engineering/agent_edits/INDEX.md",
+  "tests/test_damped_outrigger.py",
+  "tests/test_record_demands.py"
+ ],
+ "finding": "The queue kept 7.5 GB free for the start of every nonlinear run, but only the first run of a layout needs it, so two trials ran where five fit. The check over all records had no deformation check for the shear of the walls, although NBC 105:2025 9.3.3.2, printed p. 48, asks for deformations.",
+ "change": "The queue counts a run with 2.5 GB once the coupling-beam solution of its model is saved. The check over all records also compares the strain of the horizontal wall bars with the yield strain and the strain of the diagonal concrete with 0.0035.",
+ "result": "Kobe trials of M0 and M2 to M6: horizontal bars at most 0.72 of the yield strain and diagonal concrete at most 0.79 of 0.0035. Set-up peak of later runs 2.3 GB, so five trials run at once.",
+ "test_result": "Full suite in 24 parts: all pass except three tests that fail without this change (test_lu_archive_retains_partial_evidence, test_v160_archive_keeps_three_distinct_modal_runs, test_trial_recorder_bundle_preserves_archived_final_frame_actions)",
+ "engineering_status": "Short sizing trials with one pair so far. Research output, not a design approval."
+}

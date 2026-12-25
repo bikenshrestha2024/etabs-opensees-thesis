@@ -38,6 +38,32 @@ class ShearStrengthTests(unittest.TestCase):
         self.assertAlmostEqual(r.shear_strengths(dict(beams=[beam], columns=[]))[100008], r.shear_strengths(design())[100008])
 
 
+class WallBarTests(unittest.TestCase):
+    def test_every_panel_of_a_wall_counts_and_the_limit_is_the_yield_strain(self):
+        """The nonlinear check of NBC 105:2025 §9.3.3.2 needs a deformation, so the horizontal bars are read from the recorders."""
+        files = {"Wall_Peak_First_Panel_SteelX_2.out": ([-.0004, 0.], [.0010, .0002]), "Wall_Peak_Last_Panel_SteelX_2.out": ([-.0001, -.0003], [.0020, .0001]),
+                 "Wall_Peak_Last_Panel_SteelY_2.out": ([0., 0.], [.0100, .0100]), "Wall_Peak_First_Panel_Strut1_2.out": ([-.0021, -.0002], [.0090, .0001]),
+                 "Wall_Peak_Last_Panel_Strut2_2.out": ([-.0007, -.0014], [.0001, .0080])}
+        with tempfile.TemporaryDirectory() as folder:
+            native = []
+            for name, (low, high) in files.items():
+                part = "concrete" if "Strut" in name else "steel"
+                native.append(dict(file=name, tags=[501, 502], channels=[f"{part}_strain", f"{part}_stress_kN_m2"]))
+                peaks = (low, high, [max(-a, b) for a, b in zip(low, high)])
+                (Path(folder) / name).write_text("\n".join(" ".join(f"{v} 1.0" for v in one) for one in peaks))
+            (Path(folder) / "Full_Recorder_Index.json").write_text(json.dumps(dict(native=native)))
+            run = dict(data=Path(folder), index=dict(native=native), states=[
+                dict(category="WALL", member="40", element="501", storey="13"), dict(category="WALL", member="41", element="502", storey="2"),
+                dict(category="BEAM", member="7", element="100001", storey="1")])
+            bars, struts = r.wall_shear_strains(run)
+        self.assertEqual(bars, [("13", "40", .0020), ("2", "41", .0003)])
+        self.assertEqual(struts, [("13", "40", .0021), ("2", "41", .0014)])      # opening of a crack is no compression
+        self.assertAlmostEqual(r.yield_strain(dict(steel_fy_MPa=500.)), .0025)
+
+    def test_a_run_without_these_recorders_gives_no_rows(self):
+        self.assertEqual(r.wall_shear_strains(dict(data=Path("."), index=dict(native=[]), states=[])), ([], []))
+
+
 class EnvelopeTests(unittest.TestCase):
     def setUp(self):
         self.runs = [dict(layout="M1", event=e, rows=[row("wall_shear", u, 3), row("wall_shear", v, 9, "b")])

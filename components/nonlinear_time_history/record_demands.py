@@ -25,6 +25,7 @@ from components.validation import report_folder
 
 FRAME_TAG = 100001          # solver tag of the first frame. The design counts the same frames from 0.
 MEAN_ABOVE = 7              # records, NBC 105:2025 §9.3.3
+CRUSHING_STRAIN = .0035     # concrete without confinement, IS 456:2000 §38.1(b)
 SAVED = "Record_Demands.json"
 
 
@@ -43,6 +44,8 @@ CHECKS = {
     "beam_core": Check("Beams", "Strain of the confined core", "ratio of the strain limit", "Strain at hoop fracture of the designed hoops"),
     "beam_shear": Check("Beams", "Shear", "kN", "Design shear strength of the section and its hoops, IS 456:2000 §40"),
     "wall_core": Check("Walls", "Strain of the confined ends", "ratio of the strain limit", "Strain at hoop fracture of the designed hoops"),
+    "wall_shear_bars": Check("Walls", "Strain of the horizontal bars", "strain", "Yield strain of the bars. Deformation check of NBC 105:2025 §9.3.3.2, p. 48"),
+    "wall_shear_struts": Check("Walls", "Strain of the diagonal concrete", "strain", "0.0035, IS 456:2000 §38.1(b). Deformation check of NBC 105:2025 §9.3.3.2, p. 48"),
     "wall_shear": Check("Walls", "Shear stress of the whole wall", "MPa", "NBC 105:2025 Annex A §5.2, p. 77, 0.62√fck"),
     "wall_bars": Check("Walls", "Horizontal steel of the piers", "mm²", "NBC 105:2025 Annex A §5.2, p. 77"),
     "coupling_turn": Check("Coupling beams", "Hinge rotation", "mrad", "Rotation at which strength loss starts"),
@@ -73,6 +76,35 @@ def shear_strengths(design):
     return found
 
 
+def yield_strain(design):
+    """Strain at which the designed bars yield. [REF docs/source/components/nonlinear_time_history/record_demands.py.md]"""
+    from components.nbc105.rc_section_design import E_STEEL
+
+    return design["steel_fy_MPa"] / E_STEEL
+
+
+def wall_shear_strains(run):
+    """Shear deformation of every wall element: its horizontal bars and its diagonal concrete, each as [(storey, wall element, largest strain)].
+
+    A wall fails in shear when the horizontal bars yield or when the diagonal concrete crushes. The bars count in tension and
+    compression, the concrete in compression only. All panels of the element are read.
+    [REF NBC105-2025 §9.3.3.2, printed p. 48, docs/source/components/nonlinear_time_history/record_demands.py.md]
+    """
+    from components.nonlinear_time_history.full_recorders import read_peaks
+
+    names = [r["file"] for r in run["index"].get("native", ()) if r["file"].startswith("Wall_Peak_")]
+
+    def largest(kinds, channel, value):
+        found = {}
+        for name in (n for n in names if any(f"_Panel_{kind}_" in n for kind in kinds)):
+            row, peaks = read_peaks(run["data"], name)
+            for tag, strain in zip(row["tags"], value(peaks[:2, :, row["channels"].index(channel)])):
+                found[int(tag)] = max(found.get(int(tag), 0.), float(strain))
+        return [(row["storey"], row["member"], found[int(row["element"])]) for row in run["states"] if row["category"] == "WALL" and int(row["element"]) in found]
+
+    return largest(("SteelX",), "steel_strain", lambda v: np.abs(v).max(axis=0)), largest(("Strut1", "Strut2"), "concrete_strain", lambda v: np.maximum(-v[0], 0.))
+
+
 def member_rows(run, design):
     """Every checked member of one run: check, storey, member, demand, limit and use. ``run`` comes from ``result_book.load_run``.
 
@@ -98,6 +130,10 @@ def member_rows(run, design):
         if kind != "wall":
             add(f"{kind}_shear", row["storey"], row["member"], row["shear_kN"], strength.get(int(row["element"])))
     piers, planes, coupling, braces = (t(run) for t in (report_tables._piers, report_tables._planes, report_tables._coupling, report_tables._braces))
+    bars, struts = wall_shear_strains(run)
+    for check, found, limit in (("wall_shear_bars", bars, yield_strain(design)), ("wall_shear_struts", struts, CRUSHING_STRAIN)):
+        for storey, member, strain in found:
+            add(check, storey, member, strain, limit)
     for row in planes.rows if planes else ():
         add("wall_shear", row["storey"], row["plane"], row["stress"], row["limit"])
     for row in piers.rows if piers else ():
@@ -365,7 +401,7 @@ def _report(path, runs, found, member_sizes, figures):
     else:
         word.text(f"All {len(found)} checks stay within their limit in every record.")
     word.text("NBC 105:2025 §9.3.3, p. 47, uses the mean of more than 7 records and the largest value of fewer. The code judges members of a nonlinear run by their deformation (§9.3.3.2, p. 48). "
-              "The wall shear stress limit and the brace strengths come from the linear design and serve as further checks. A brace is meant to yield or buckle before the members beside it (Annex B §6.1, p. 93).")
+              "For the shear of the walls these are the strains of the horizontal bars and of the diagonal concrete. The wall shear stress limit and the brace strengths come from the linear design and serve as further checks. A brace is meant to yield or buckle before the members beside it (Annex B §6.1, p. 93).")
     word.heading("Sizes")
     kinds = list(dict.fromkeys(k for own in member_sizes.values() for k in own))
     same = {k: sorted({own[k] for own in member_sizes.values() if k in own}) for k in kinds}

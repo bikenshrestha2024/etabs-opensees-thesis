@@ -438,6 +438,15 @@ def run_elastic_tower(case, plan, devices, records, out):
     return result
 
 
+def coupling_demand_saved(root, model_sha256, limit_state):
+    """True when an earlier run of this model saved the elastic coupling-beam shear. Its solution needs the most memory.
+
+    [REF docs/source/components/nonlinear_time_history/damped_outrigger.py.md]
+    """
+    name = f"{limit_state}_{HINGE_BASIS}_{str(model_sha256)[:12]}_*.json"
+    return any((runs_folder(root) / "Coupling_Beam_Demand").glob(name))
+
+
 def coupling_demand(case, limit_state):
     """Elastic coupling-beam shear of this exact model, solved once and reused. Sizes the hinges only.
 

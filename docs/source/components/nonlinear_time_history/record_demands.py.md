@@ -15,6 +15,8 @@ In both Studios and the main window press **Check all records** in the damped NL
 | Storeys | Largest drift of the two floor edges | 2.5% at ULS, NBC 105:2025 §5.5.3, printed p. 37 |
 | Beams, columns, wall ends | Compression strain of the confined core | Strain at hoop fracture of the designed hoops |
 | Beams, columns | Shear, both directions together | Design shear strength of concrete and hoops, IS 456:2000 §40, up to the stress limit of the section |
+| Walls | Strain of the horizontal bars, largest of all panels of a wall element | Yield strain fy / Es, 0.0025 for Fe500. Deformation check of NBC 105:2025 §9.3.3.2, printed p. 48 |
+| Walls | Compression strain of the diagonal concrete, both strut directions | 0.0035, IS 456:2000 §38.1(b). Deformation check of the same clause |
 | Walls | Shear stress on the planes through the openings, all piers of a wall together at one instant | 0.62√fck, NBC 105:2025 Annex A §5.2 and §5.6(1), printed pp. 77 and 79 |
 | Walls | Horizontal steel that a pier needs | Horizontal steel of the design |
 | Coupling beams | Hinge rotation | Rotation at which strength loss starts |
@@ -30,6 +32,6 @@ In both Studios and the main window press **Check all records** in the damped NL
 | The solver number of a frame is its place in the model plus 100001 | The design counts from 0 and the solver from 1. The bars of the neighbour would be compared otherwise |
 | The effective depth is read back from the shear stress of the design | The check uses the same section as the design |
 
-NBC 105:2025 §9.3.3.2, printed p. 48, judges members of a nonlinear run by their deformation. The wall shear stress and the strength of the braces come from the linear design and serve as further checks. A brace is meant to yield or buckle before the members beside it (Annex B §6.1, printed p. 93), so a use of 1.0 there is no failure of the building.
+NBC 105:2025 §9.3.3.2, printed p. 48, judges members of a nonlinear run by their deformation. A wall fails in shear when its horizontal bars yield or when its diagonal concrete crushes, so both strains are checked. NBC gives no number for them. The yield strain and 0.0035 are chosen on the safe side, because confined wall ends can take more. The wall shear stress and the strength of the braces come from the linear design and serve as further checks. A brace is meant to yield or buckle before the members beside it (Annex B §6.1, printed p. 93), so a use of 1.0 there is no failure of the building.
 
 The values of a run are kept beside it in `Record_Demands.json`, so a second call is fast. Nothing here is a design approval.

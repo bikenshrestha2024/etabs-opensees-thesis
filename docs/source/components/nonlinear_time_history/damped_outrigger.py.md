@@ -15,6 +15,8 @@ Runs a linked ground-motion pair on a saved M0 to M6 case with the reviewed FVD 
 
 `ELASTIC_TOWER` uses elastic members with the limit-state stiffness, so the FVDs are the only nonlinear elements. `NONLINEAR_RC` sends the same devices to [the nonlinear building runner](building_exploratory.py.md) with fibre frames and nonlinear walls. That route uses literature material assumptions.
 
+The elastic coupling-beam shear that sizes the hinges is solved once for each model and limit state and saved in `Coupling_Beam_Demand`. `coupling_demand_saved` tells the [queue](../ui/studio_damped_nltha.py.md) that this step, which needs the most memory, is done.
+
 Options of the nonlinear RC level:
 
 | Option | Default | Other |

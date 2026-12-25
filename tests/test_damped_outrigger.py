@@ -596,3 +596,23 @@ def test_the_form_checks_all_records_of_the_folder_that_holds_the_layouts(tmp_pa
     for command in (ui.records_command, ui.windows_command):
         with pytest.raises(ValueError, match="M0 to M6"):
             command(tmp_path)
+
+
+def test_only_the_first_run_of_a_layout_reserves_the_large_setup_memory(tmp_path, monkeypatch):
+    """The coupling-beam solution is saved for each layout, so later runs never reach that peak."""
+    from components.nonlinear_time_history import batch_execution
+
+    monkeypatch.setattr(batch_execution, "_memory_sample", lambda pids: (5 * 2**30, [int(2.5 * 2**30)] * len(pids)))
+    choice = dict(OPTIONS, level="NONLINEAR_RC", reinforcement="DESIGNED")
+    first, second = ui.make_jobs([("M2", tmp_path, "a" * 64)], ["A", "B"], ("XY",), choice)
+    log = tmp_path / "first.log"
+    log.write_bytes(ui.SETUP_DONE)
+    queue = ui.Queue()
+    queue.workers, queue.active = 4, [dict(first, process=Process(), log=log)]
+    assert not queue._room(second)
+    saved = ui.runner.runs_folder(tmp_path) / "Coupling_Beam_Demand"
+    saved.mkdir(parents=True)
+    (saved / f"SLS_{ui.runner.HINGE_BASIS}_{'a' * 12}_{'b' * 12}.json").write_text("{}")
+    assert not queue._room(second)
+    (saved / f"ULS_{ui.runner.HINGE_BASIS}_{'a' * 12}_{'b' * 12}.json").write_text("{}")
+    assert queue._room(second)

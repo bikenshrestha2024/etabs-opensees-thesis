@@ -24,7 +24,8 @@ TITLE = "4   Run damped NLTHA"
 # A tower worker held about 0.5 GB on the 11,000-node cases. Nonlinear RC runs held 4.9 GB.
 # Bytes to keep free per run. Measured peaks: 2.0 GiB with designed steel, 6.1 GiB with the finer template sections.
 MEMORY_BUDGET = {"ELASTIC_TOWER": int(1.5 * 2**30), "NONLINEAR_RC": 6 * 2**30, "DESIGNED": int(2.5 * 2**30)}
-# The modal solution during the set-up of a nonlinear run held 7.0 GiB for a moment. Gravity steps come after it.
+# The coupling-beam solution in the first nonlinear run of a layout held 7.0 GiB for a moment. It is saved, so later runs
+# of the layout stay below their own budget. Gravity steps come after it.
 SETUP_MEMORY, SETUP_DONE = int(7.5 * 2**30), b"[GRAVITY PROGRESS]"
 ACTIVE = ("BUILDING", "GRAVITY", "MODAL", "RUNNING", "STARTING")
 STALE_S = 900
@@ -284,8 +285,11 @@ class Queue:
     def _setup_need(job):
         """Memory a run may still reach: more while it sets up than while it follows the earthquake."""
         log = job.get("log")
-        settled = job["plan"]["level"] != "NONLINEAR_RC" or (log and Path(log).is_file() and SETUP_DONE in Path(log).read_bytes()[:200_000])
-        return run_memory(job["plan"]) if settled else SETUP_MEMORY
+        plan, root = job["plan"], job.get("root")
+        settled = (plan["level"] != "NONLINEAR_RC"
+                   or (root and runner.coupling_demand_saved(root, job["model_sha256"], plan["limit_state"]))
+                   or (log and Path(log).is_file() and SETUP_DONE in Path(log).read_bytes()[:200_000]))
+        return run_memory(plan) if settled else SETUP_MEMORY
 
     def pump(self):
         """Collect finished workers and start at most one more. [REF docs/source/components/ui/studio_damped_nltha.py.md]"""
