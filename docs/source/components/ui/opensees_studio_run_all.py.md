@@ -9,6 +9,19 @@ Use **Saved layouts** on the main screen or in Module 37. Choose the parent fold
 - **Saved results** are from a previous run. Opening a layout never runs calculations. Select a row for detail or double-click to open its results. **More tools** exposes additional checks and reports. A completed run still needs review of design flags, steel slenderness, adjacent members and wall and coupling checks. Proposed FVD pins have no viscous credit in these linear calculations.
 - **Studio · Py** and **Studio · Tcl** open the named model’s 3D review through its verified receipt. If the model has no generated project pair the launcher creates one. Save manual edits separately before regenerating the linked pair. Inside a linked Studio, choose a sibling in **Layout study** and click **Open selected layout**. A new window preserves the original review.
 
+### Direct window tabs
+
+The main GUI and both Studio launchers share this window. Start, Stop, the next run's stage count, limit states and parallel jobs stay in the footer. The 3D shortcuts stay at the top. **Member groups** is available for the retained study.
+
+| Tab | What to do |
+| --- | --- |
+| Results | Read saved or live stages for the named layout. A preview ending in (+2) has two more messages. Select the row to read or copy all lines and the original stage title. Open the log or folders here. |
+| Run setup | Select stages, ULS and SLS, check site inputs and choose parallel jobs. Check the run order before starting. The separate-axis verification option appears for supported trials. |
+| Model & sizes | Check the model ID, mesh counts, sections and retained FVD sizing. Open the available design reports, scripts, separate history controls or save Studio projects here. |
+| More tools | Compare layouts, review members, inspect forces and generate reports. The available groups depend on the saved model. |
+
+An empty case opens Run setup. A case with saved data opens Results. Starting a run shows Results. Automatic status updates keep your selected tab. When the window is narrow, buttons wrap and the tab scrolls independently.
+
 Open a 1.5 m case and choose **Compare 1.5 m with 2 m · Excel + Word**. Select the 2 m parent containing M0 through M6 and its finished recorder report. Use the new row of buttons for members, brace joints, drift, combinations and FVD hosts. [Build matching inputs](../model/core_trial.py.md).
 
 Show the steel orientation and model-bound 12 m X wall area basis in both linked workflows. Archived sites remain readable for comparison. The current study requires a new model instead of editing saved 6 m results.
@@ -54,7 +67,7 @@ In OpenSeesPy Studio the **Run All** button opens this window when the review is
 
 ## Linear core trials
 
-Choose **Piers, loads & recorders** to inspect the [core review](../model/core_review.py.md) during reruns. Active neighbouring layouts appear below the stage list. Open the trial projects through their launchers to use the shared OpenSeesPy controls in both editions.
+Choose **Piers, loads & recorders** to inspect the [core review](../model/core_review.py.md) during reruns. Active neighbouring layouts appear in the run status line. Open the trial projects through their launchers to use the shared OpenSeesPy controls in both editions.
 
 ## Fixed core and initial analysis
 

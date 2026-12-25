@@ -1,0 +1,21 @@
+{
+ "task": "Reduce crowding in the direct OpenSeesPy window for individual layouts and the M0–M6 batch.",
+ "editor": "Codex",
+ "model": "GPT-6",
+ "utc": "2026-12-25T16:39:53Z",
+ "branch": "main",
+ "base_sha": "293046b1",
+ "edited_paths": [
+  "components/ui/opensees_studio_run_all.py",
+  "docs/source/components/ui/opensees_studio_run_all.py.md",
+  "engineering/agent_edits/2026-12-25/direct-window.json",
+  "engineering/agent_edits/INDEX.csv",
+  "engineering/agent_edits/INDEX.md",
+  "tests/test_run_all_checks.py"
+ ],
+ "finding": "Settings, sizing, tools and stage results competed for the same window height. Long result lines and site values were clipped.",
+ "change": "Split the direct view into four tabs with persistent run and Studio controls, wrapping tool groups, full site entries, compact result previews and selectable stage details.",
+ "result": "Checked saved results for all seven layouts and the batch. Inspected the M6 tabs at 1080 by 700 and 800 by 520. Checked member groups and saved report navigation.",
+ "test_result": "262 distinct tests and 36 subtests passed across runs including isolated Tk checks. Directory link test skipped on this host.",
+ "engineering_status": "GUI only. No changes to analysis inputs, member assignments, solver or stored results. No NLTHA."
+}

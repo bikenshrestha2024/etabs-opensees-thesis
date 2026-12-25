@@ -394,6 +394,8 @@ def test_saved_case_opens_individual_results_and_distinct_batch(tmp_path, monkey
                            config_sha256="cfg", payload=dict(nodes=[], frames=[], shells=[]))
     monkeypatch.setattr(runner, "study_site_values", lambda folder: SITE)
     monkeypatch.setattr(window, "read_status", lambda folder: (None, None))
+    # Import Studio annotations before replacing subprocess.Popen in this test.
+    from components.ui import opensees_studio_module  # noqa: F401
     monkeypatch.setattr(window.subprocess, "Popen", lambda *a, **kw: pytest.fail("unexpected process"))
 
     def buttons(widget):
@@ -407,7 +409,45 @@ def test_saved_case_opens_individual_results_and_distinct_batch(tmp_path, monkey
         assert "Start M0 only" in list(buttons(only))
         assert only == window.open_run_all(root, case, single=True)
         assert "Studio · Py" in list(buttons(only)) and "Studio · Tcl" in list(buttons(only))
+        tabs = next(w for w in only.winfo_children() if isinstance(w, ttk.Notebook))
+        assert [tabs.tab(tab, "text") for tab in tabs.tabs()] == [
+            "Results", "Run setup", "Model & sizes", "More tools"]
+        assert tabs.index("current") == 1  # No saved analysis yet.
+
+        def descendants(widget):
+            for item in widget.winfo_children():
+                yield item
+                yield from descendants(item)
+
+        only.geometry("800x520")
+        for tab in tabs.tabs():
+            tabs.select(tab)
+            root.update()
+            for item in descendants(only):
+                if isinstance(item, ttk.Button) and item.cget("text") in {
+                        "Studio · Py", "Studio · Tcl", "Start M0 only", "Stop"}:
+                    assert item.winfo_viewable() and item.winfo_width() >= item.winfo_reqwidth()
+        canvas = next(w for w in descendants(only.nametowidget(tabs.select())) if isinstance(w, tk.Canvas))
+        body = canvas.winfo_children()[0]
+        assert body.winfo_height() >= body.winfo_reqheight()
+        assert int(canvas.cget("scrollregion").split()[-1]) >= body.winfo_reqheight()
+
+        messages = ["[RESULT] " + "Long result " * 30, "Y direction result"]
+        job = dict(key="MRSM_ULS", stage="MRSM", state="ULS", title="Response spectrum",
+                   seconds=7, status="DONE", results=messages)
+        status = dict(model_sha256="abc", config_sha256="cfg", jobs=[job], status="FINISHED")
+        monkeypatch.setattr(window, "read_status", lambda folder: (folder / "saved", status))
         batch = window.open_run_all(root, case, linear=True)
+        root.update()
+        saved = next(w for w in batch.winfo_children() if isinstance(w, ttk.Notebook))
+        assert saved.index("current") == 0
+        table = next(w for w in descendants(batch) if isinstance(w, ttk.Treeview))
+        table.selection_set("MRSM_ULS")
+        root.update()
+        assert table.set("MRSM_ULS", "result").endswith("…  (+1)")
+        full = next(w for w in descendants(batch) if isinstance(w, tk.Text))
+        assert "\n".join(messages) in full.get("1.0", "end")
+        assert full.cget("state") == "disabled"
         assert batch != only and "Start M0–M6" in list(buttons(batch))
     finally:
         root.destroy()
