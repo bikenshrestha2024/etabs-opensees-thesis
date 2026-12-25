@@ -2,6 +2,8 @@
 
 25 December 2026 · NBC 105:2025 · research output, not a design approval
 
+**These trials used the SHS 400 × 400 × 16 braces and the bars of 24 December.** The braces and bars were changed because of them. See the [sizes with the new braces](../20261225_SHS350x20_SIZES/README.md).
+
 The [common sizes](../20261224_COMMON_480_SIZES.md) pass every static and spectrum check in all seven layouts. In the first two nonlinear trials drift, columns, beams, coupling beams and dampers have room, but **the walls carry up to 1.59 times the shear stress that the linear design allows**. The sizes are therefore not final. They will be settled when all seven layouts have run with all eight earthquake pairs.
 
 | Element | Size in every layout and storey |

@@ -21,6 +21,7 @@ import re
 import time
 
 from components.inputs.output_contract import atomic_json
+from components.nbc105 import rc_section_design as rc
 from components.nbc105.combination_checks import GROUPS, STATES, latest, run as run_combinations, storey
 from components.nbc105.member_design_table import FILE as MEMBERS
 from components.nbc105.reinforcement_design import BRACE_FY, latest_design
@@ -325,7 +326,6 @@ def diagonal_trials(actions, beams):
     [REF docs/source/components/nbc105/sizing_schedule.py.md]
     """
     import numpy as np
-    from components.nbc105 import rc_section_design as rc
     from components.nbc105.reinforcement_design import FY, DIAGONAL_DEG
     places = {row["member"]: i for i, row in enumerate(actions.walls) if row["kind"] == "COUPLING_BEAM"}
     result = []
