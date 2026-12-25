@@ -1,6 +1,6 @@
-"""Static safety for the native Tk main-launcher reorganization.
+"""Launcher safety for the native Tk main-launcher reorganization.
 
-No ETABS/COM/OpenSees imports or GUI display required.
+The live path-switch test skips when Tk has no display.
 [REF docs/source/tests/test_main_launcher_workflow_layout.py.md]
 """
 import ast
@@ -275,6 +275,95 @@ class LauncherWorkflowLayoutTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("--execute", result.stdout)
+
+
+class LauncherPaths(unittest.TestCase):
+    """Exercise Tk event handling with a tiny saved case and no analysis workers."""
+
+    def test_independent_paths_and_late_selection(self):
+        try:
+            import tkinter as tk
+            from tkinter import ttk, messagebox
+            root = tk.Tk()
+        except (ImportError, RuntimeError) as exc:
+            self.skipTest(str(exc))
+        except tk.TclError as exc:
+            self.skipTest(str(exc))
+        self.addCleanup(root.destroy)
+        root.withdraw()
+        from hashlib import sha256
+        from types import SimpleNamespace
+        import ETABS_to_OpenSeesPy_Section_Review_V116_NBC105_Area_NLTHA as gui
+        from components.ui import opensees_studio_run_all as runs
+        from components.model.outrigger_layout import CONFIG, MODEL
+
+        def walk(widget):
+            for child in widget.winfo_children():
+                yield child
+                yield from walk(child)
+
+        callbacks = {}
+
+        def selector(parent, select, **kwargs):
+            callbacks.update(select=select, **kwargs)
+            return ttk.Frame(parent)
+
+        errors = []
+        root.report_callback_exception = lambda kind, exc, tb: errors.append(exc)
+        with TemporaryDirectory() as temp, patch.dict(os.environ, {"OPENSEES_PROJECT_FOLDER": temp}), \
+                patch.object(runs, "layout_bar", side_effect=selector), \
+                patch.object(runs, "open_run_all") as launch, \
+                patch.object(messagebox, "showwarning") as warning, patch.object(messagebox, "showerror") as error:
+            folder = Path(temp).resolve() / "M2"
+            folder.mkdir()
+            for name in (CONFIG, MODEL):
+                (folder / name).write_bytes(b"{}")
+            digest = sha256(b"{}").hexdigest()
+            case = SimpleNamespace(root=folder, model_sha256=digest, config_sha256=digest)
+            app = gui.App(root)
+            root.update()
+            paths, stages = [w for w in walk(root) if isinstance(w, ttk.Notebook)]
+            app.edb.set("original.edb")
+            app.expected_cap.set("25")
+            app.expected_outrigger.set("13")
+
+            def switch(index):
+                paths.select(index)
+                root.update()
+                self.assertEqual(errors, [])
+                self.assertEqual(app._direct_mode, bool(index))
+
+            switch(1)
+            self.assertFalse(app.out.get())
+            self.assertFalse(stages.winfo_manager())
+            callbacks["on_load"](True)
+            switch(0)
+            callbacks["select"](case)
+            launch.assert_not_called()
+            self.assertEqual(app.out.get(), temp)
+            switch(1)
+            self.assertEqual(app._model_review_folder(), str(folder))
+            self.assertEqual(stages.tab(0, "state"), "hidden")
+            callbacks["select"](case)
+            launch.assert_called_once_with(root, case, single=True, linear=False)
+            callbacks["checks"](case)
+            launch.assert_called_with(root, case, single=False, linear=True)
+            app._run()
+            warning.assert_called_once()
+            error.assert_not_called()
+            (folder / CONFIG).write_bytes(b"changed")
+            self.assertIsNone(app._model_review_folder())
+            error.assert_called_once()
+            switch(0)
+            self.assertEqual(stages.tab(0, "state"), "normal")
+            self.assertEqual((app.edb.get(), app.out.get(), app.expected_cap.get(),
+                              app.expected_outrigger.get()), ("original.edb", temp, "25", "13"))
+            edb = folder.parent / "source.edb"
+            edb.touch()
+            app.edb.set(str(edb))
+            app.out.set(str(folder))
+            app._run()
+            self.assertEqual(error.call_args.args[0], "Saved OpenSees layout")
 
 
 if __name__=="__main__":

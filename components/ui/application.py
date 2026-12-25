@@ -2365,6 +2365,8 @@ class App:
         self.categorize_export=tk.BooleanVar(value=False)
         ttk.Label(toolbar,text='Active launcher: '+Path(__file__).name).pack(side="right",padx=8)
         def repair_runtime():
+            if self._direct_mode and not self._model_review_folder():
+                return
             from OpenSees_Release_Health_V142 import repair
             try:repair(Path(__file__).resolve().parent,self.out.get());messagebox.showinfo('Runtime updated','Selected export runtime refreshed. Re-export loads if its audit has zero assignments; old analysis results were not recalculated.',parent=self.root)
             except Exception as exc:messagebox.showerror('Runtime repair',str(exc),parent=self.root)
@@ -2385,15 +2387,38 @@ class App:
         style.configure("Primary.TButton",background="#2563eb",foreground="white",font=("Segoe UI",10,"bold"),padding=10)
         from OpenSees_Research_UI_V123 import scrollable_form
         shell=scrollable_form(root,padding=12,min_width=1000)
-        head=tk.Frame(shell,bg="#152238",padx=20,pady=16); head.pack(fill="x",pady=(0,14))
-        tk.Label(head,text="ETABS → OPENSEESPY | NBC 105:2025",bg="#152238",fg="white",font=("Segoe UI",18,"bold")).pack(anchor="w")
-        tk.Label(head,text="Follow the engineering stages in order. Specialist tools remain available through their stage or Search.",bg="#152238",fg="#cbd5e1",font=("Segoe UI",10)).pack(anchor="w",pady=(4,0))
-        source=ttk.LabelFrame(shell,text="ETABS IMPORT — SOURCE MODEL AND EXPORT LOCATION",padding=10); source.pack(fill="x",pady=(0,8))
+        # Keep the ETABS entry bound to its original variable. Analysis actions
+        # read self.out at dispatch, so a direct layout never becomes an export target.
+        self._etabs_folder = self.out
+        self._direct_folder = tk.StringVar(root)
+        self._direct_mode = False
+        self._direct_identity = None
+        self._direct_loading = False
+        from components.model.outrigger_layout import CONFIG, PRESETS
+        initial = Path(self.out.get()).expanduser()
+        linked = initial if initial.name in PRESETS and (initial / CONFIG).is_file() else None
+        if linked:
+            self._etabs_folder.set(self._DEFAULT_EXPORT_FOLDER)
+        head = tk.Frame(shell, bg="#152238", padx=18, pady=12)
+        head.pack(fill="x")
+        tk.Label(head, text="OpenSeesPy   /   NBC 105:2025", bg="#152238", fg="white",
+                 font=("Segoe UI", 17, "bold")).pack(anchor="w")
+        style.configure("Route.TNotebook.Tab", padding=(20, 9), font=("Segoe UI", 11, "bold"))
+        style.map("Route.TNotebook.Tab", background=[("selected", "#2563eb")],
+                  foreground=[("selected", "white")])
+        paths = ttk.Notebook(shell, style="Route.TNotebook")
+        paths.pack(fill="x", pady=(0, 12))
+        etabs = ttk.Frame(paths, padding=8)
+        direct = ttk.Frame(paths, padding=12)
+        paths.add(etabs, text="ETABS → OpenSeesPy")
+        paths.add(direct, text="Direct OpenSeesPy   ·   M0–M6")
+        source = ttk.LabelFrame(etabs, text="ETABS model and export location", padding=10)
+        source.pack(fill="x", pady=(0, 8))
         source.columnconfigure(1,weight=1)
         ttk.Label(source,text="ETABS model (.EDB)").grid(row=0,column=0,sticky="w",padx=(0,8),pady=3)
         ttk.Entry(source,textvariable=self.edb).grid(row=0,column=1,sticky="ew",pady=3)
         ttk.Button(source,text="Browse…",command=self._browse_file).grid(row=0,column=2,padx=(8,0),pady=3)
-        ttk.Label(source,text="Shared case folder").grid(row=1,column=0,sticky="w",padx=(0,8),pady=3)
+        ttk.Label(source,text="ETABS export folder").grid(row=1,column=0,sticky="w",padx=(0,8),pady=3)
         ttk.Entry(source,textvariable=self.out).grid(row=1,column=1,sticky="ew",pady=3)
         ttk.Button(source,text="Browse…",command=self._browse_dir).grid(row=1,column=2,padx=(8,0),pady=3)
         ttk.Button(source,text="Select verified clear-beam model…",
@@ -2402,35 +2427,64 @@ class App:
             "FVD_MOTIONS")).grid(row=4,column=2,sticky="ew",padx=(8,0))
         from components.ui import opensees_studio_run_all as saved_runs
 
-        def select_layout(case, *, batch=False):
-            if getattr(self, "_conversion_process", None) is not None:
-                raise ValueError("Finish conversion before switching models.")
-            self.edb.set("")
-            self.expected_outrigger.set("")
-            self.expected_cap.set("")
-            self.out.set(str(case.root))
-            self._layout_status.set(f"{case.root.parent.name} / {case.root.name} · {case.model_sha256[:10]}")
-            saved_runs.open_run_all(self.root, case, single=not batch, linear=batch)
+        ttk.Label(direct, text="Open a saved OpenSees model", font=("Segoe UI", 13, "bold")).pack(anchor="w")
+        ttk.Label(direct, text="Choose a study and a layout to review its mesh, loads and results. "
+                  "Opening controls does not start a calculation.", wraplength=890).pack(anchor="w", pady=(2, 10))
 
-        def open_layout(edition):
+        direct_actions = ttk.Frame(direct)
+
+        def direct_loading(busy):
+            self._direct_loading = busy
+            for button in direct_actions.winfo_children():
+                button.state(["disabled" if busy or not self._direct_identity else "!disabled"])
+
+        def select_layout(case, *, batch=False, opening=False):
+            # A slow load may finish after the user has returned to ETABS.
+            self._direct_identity = (case.model_sha256, case.config_sha256)
+            self._direct_folder.set(str(case.root))
+            self._layout_status.set(f"{case.root.name}   ·   {case.root.parent.name}   ·   Model {case.model_sha256[:10]}")
+            direct_loading(False)
+            if self._direct_mode:
+                show_tools()
+                if not opening:
+                    saved_runs.open_run_all(self.root, case, single=not batch, linear=batch)
+
+        def open_layout(edition=None):
+            if not self._direct_mode:
+                return
             folder = self._model_review_folder()
             if not folder:
                 return
             try:
                 from components.ui.opensees_studio_case import load_case
                 case = load_case(folder)
-                saved_runs.open_layout_project(case, edition)
+                if (case.model_sha256, case.config_sha256) != self._direct_identity:
+                    raise ValueError("Model or configuration changed. Choose the layout again.")
+                if edition:
+                    saved_runs.open_layout_project(case, edition)
+                else:
+                    saved_runs.open_run_all(self.root, case, single=True)
             except Exception as exc:
-                messagebox.showerror("Linked Studio", str(exc), parent=self.root)
+                messagebox.showerror("Direct OpenSeesPy", str(exc), parent=self.root)
 
-        bar = saved_runs.layout_bar(source, select_layout,
+        bar = saved_runs.layout_bar(direct, select_layout, stacked=True, linked=linked, on_load=direct_loading,
             checks=lambda case: select_layout(case, batch=True))
-        bar.grid(row=5,column=0,columnspan=3,sticky="w")
-        for title, edition in (("Studio · Py", "openseespy"), ("Studio · Tcl", "tcl")):
-            ttk.Button(bar, text=title, command=lambda e=edition: open_layout(e)).pack(side="left", padx=2)
-        self._layout_status = tk.StringVar(source)
-        self.out.trace_add("write", lambda *_: self._layout_status.set(""))
-        ttk.Label(bar, textvariable=self._layout_status).pack(side="left", padx=5)
+        bar.pack(fill="x")
+        card = ttk.Frame(direct, style="Card.TFrame", padding=12)
+        card.pack(fill="x", pady=(12, 8))
+        self._layout_status = tk.StringVar(root, value="Select M0–M6 above to load a model.")
+        ttk.Label(card, textvariable=self._layout_status, background="white", foreground="#114a76",
+                  font=("Segoe UI", 11, "bold")).pack(anchor="w")
+        ttk.Entry(card, textvariable=self._direct_folder, state="readonly").pack(fill="x", pady=(6, 0))
+        direct_actions.pack(fill="x")
+        for title, callback in (
+            ("Gravity / ESM / MRSM", open_layout),
+            ("FVDs & motions", lambda: self._open_linked_studio_stage("FVD_MOTIONS")),
+            ("LTHA / NLTHA controls", lambda: self._open_linked_studio_stage(saved_runs.ACTION)),
+            ("Studio · Py", lambda: open_layout("openseespy")),
+            ("Studio · Tcl", lambda: open_layout("tcl")),
+        ):
+            ttk.Button(direct_actions, text=title, command=callback, state="disabled").pack(side="left", padx=(0, 6))
         self.include_live.set(True)
         ttk.Checkbutton(source,text="Include live area load in ETABS load audit preview",variable=self.include_live).grid(row=2,column=0,columnspan=2,sticky="w",pady=(4,0))
         ttk.Checkbutton(source,text="Also create SHA-verified categorized copies (optional; slower on large exports)",variable=self.categorize_export).grid(row=3,column=0,columnspan=3,sticky="w",pady=(4,0))
@@ -2439,7 +2493,7 @@ class App:
         levels.grid(row=6,column=1,sticky="w")
         ttk.Entry(levels,textvariable=self.expected_outrigger,width=12).pack(side="left")
         ttk.Entry(levels,textvariable=self.expected_cap,width=12).pack(side="left",padx=8)
-        runbar=ttk.Frame(shell); runbar.pack(fill="x",pady=(0,8))
+        runbar=ttk.Frame(etabs); runbar.pack(fill="x",pady=(0,8))
         self.runbtn=ttk.Button(runbar,text="RUN ETABS → OPENSEESPY EXPORT  |  Assemble model, loads, mass and analysis-file manifest",style="Primary.TButton",command=self._run)
         self.runbtn.pack(fill="x",ipady=5)
         self._conversion_process = None
@@ -2462,6 +2516,8 @@ class App:
         ttk.Button(nav,text="Clear search",command=lambda:workflow_search.set("")).pack(side="right",padx=4)
         stage_tabs=ttk.Notebook(shell);stage_tabs.pack(fill="both",expand=True,pady=(0,12))
         self._launcher_actions=[]
+        case_labels = []
+        etabs_actions = set()
         stage_frames=[]
         stage_groups=[]
         group_stages={}
@@ -2470,10 +2526,12 @@ class App:
             panel.grid(row=1,column=column,sticky="nsew",padx=6,pady=(6,12))
             group_stages[str(panel)]=stage_name
             return panel
-        def action(parent,text,command):
+        def action(parent,text,command, *, etabs_only=False):
             """Record GUI dispatch separately from a solver or export worker."""
             button=ttk.Button(parent,text=text,command=lambda:self._invoke_workflow_action(text,command))
             button.pack(fill="x",pady=4)
+            if etabs_only or parent in (group_0_0, group_0_1):
+                etabs_actions.add(button)
             self._launcher_actions.append((group_stages[str(parent)],str(text),button))
             return button
         stage_0=ttk.Frame(stage_tabs,padding=8)
@@ -2490,8 +2548,9 @@ class App:
         stage_1.columnconfigure(1,weight=1,uniform="stagecols")
         model_header = ttk.Frame(stage_1)
         model_header.grid(row=0,column=0,columnspan=2,sticky="ew",padx=10,pady=(4,8))
-        ttk.Label(model_header,text="Review and build the OpenSees model from the selected saved export.").pack(anchor="w")
-        ttk.Label(model_header,textvariable=self.out,wraplength=980).pack(anchor="w",pady=(2,0))
+        ttk.Label(model_header,text="Review the mesh, sections and loads for the selected model.").pack(anchor="w")
+        case_labels.append(ttk.Label(model_header, textvariable=self.out,wraplength=980))
+        case_labels[-1].pack(anchor="w", pady=(2, 0))
         group_1_0=make_group(stage_1,"Sections and reinforcement","Build the model",0)
         group_1_1=make_group(stage_1,"Load path and devices","Build the model",1)
         stage_frames.append(stage_1)
@@ -2502,7 +2561,8 @@ class App:
         gravity_header = ttk.Frame(stage_2)
         gravity_header.grid(row=0,column=0,columnspan=2,sticky="ew",padx=10,pady=(4,8))
         ttk.Label(gravity_header,text="Review gravity, seismic mass, combinations and initial P-Delta.").pack(anchor="w")
-        ttk.Label(gravity_header,textvariable=self.out,wraplength=980).pack(anchor="w",pady=(2,0))
+        case_labels.append(ttk.Label(gravity_header, textvariable=self.out,wraplength=980))
+        case_labels[-1].pack(anchor="w", pady=(2, 0))
         group_2_0=make_group(stage_2,"Gravity verification","Gravity & NBC setup",0)
         group_2_1=make_group(stage_2,"NBC prerequisites","Gravity & NBC setup",1)
         stage_frames.append(stage_2)
@@ -2513,7 +2573,8 @@ class App:
         linear_header = ttk.Frame(stage_3)
         linear_header.grid(row=0,column=0,columnspan=2,sticky="ew",padx=10,pady=(4,8))
         ttk.Label(linear_header,text="Equivalent static, modal, response spectrum and linear time history.").pack(anchor="w")
-        ttk.Label(linear_header,textvariable=self.out,wraplength=980).pack(anchor="w",pady=(2,0))
+        case_labels.append(ttk.Label(linear_header, textvariable=self.out,wraplength=980))
+        case_labels[-1].pack(anchor="w", pady=(2, 0))
         group_3_0=make_group(stage_3,"Static and modal","Linear analysis",0)
         group_3_1=make_group(stage_3,"Dynamic linear","Linear analysis",1)
         stage_frames.append(stage_3)
@@ -2524,7 +2585,8 @@ class App:
         nonlinear_header=ttk.Frame(stage_4)
         nonlinear_header.grid(row=0,column=0,columnspan=2,sticky="ew",padx=10,pady=(4,8))
         ttk.Label(nonlinear_header,text="Review readiness, then run controlled nonlinear models and paired records.",wraplength=1050).pack(anchor="w")
-        ttk.Label(nonlinear_header,textvariable=self.out,wraplength=980).pack(anchor="w",pady=(2,0))
+        case_labels.append(ttk.Label(nonlinear_header, textvariable=self.out,wraplength=980))
+        case_labels[-1].pack(anchor="w", pady=(2, 0))
         group_4_0=make_group(stage_4,"Readiness and modelling","Nonlinear analysis",0)
         group_4_1=make_group(stage_4,"Research and progression","Nonlinear analysis",1)
         stage_frames.append(stage_4)
@@ -2563,15 +2625,15 @@ class App:
         ttk.Label(group_0_1,text="For ETABS/Excel gravity source-load review. This workbook does not calculate 32/76/97 solver reactions; use reaction comparison reports for restraint equivalence.",wraplength=420,justify="left",foreground="#59677b").pack(anchor="w",pady=(0,6))
         action(group_0_1,text="ETABS / OpenSees ID lookup + Excel support audit",command=self._open_id_lookup)
         action(group_0_1,text="Open ETABS frame / area load audit",command=self._open_load_audit_explanation)
-        action(group_1_0,text="Rebuild assembled model from saved ETABS export",command=self._rebuild_complete_export)
+        action(group_1_0,text="Rebuild assembled model from saved ETABS export",etabs_only=True,command=self._rebuild_complete_export)
         action(group_1_1,text="3D actual assembled 4×4 mesh (on demand)",command=self._open_assembled_mesh_view)
-        action(group_1_0,text="ETABS section mapping → OpenSees fiber sections",command=self._open_section_mapping)
+        action(group_1_0,text="ETABS section mapping → OpenSees fiber sections",command=self._open_section_mapping,etabs_only=True)
         action(group_1_0,text="OpenSees RC fiber section builder — Concrete01 + Steel02",command=self._open_fiber_section_builder)
-        action(group_1_0,text="ETABS RC column size / bar review",command=self._open_column_section_review)
+        action(group_1_0,text="ETABS RC column size / bar review",command=self._open_column_section_review,etabs_only=True)
         action(group_1_1,text='Slab load path / mesh + Excel formulas',command=self._open_slab_mesh_stage)
         action(group_2_1,text='ULS/SLS drift / deflection + combination / PDelta review',command=lambda:self._open_gravity_nbc_review('OpenSees_Case_Review_V142'))
         action(group_2_1,text='NBC settings audit - values and unresolved inputs',command=lambda:self._open_gravity_nbc_review('components.validation.settings_audit'))
-        action(group_6_0,text='ETABS comparison - modal / ESM / MRSM',command=lambda:self._launch_selected_tool('components.validation.etabs_comparison'))
+        action(group_6_0,text='ETABS comparison - modal / ESM / MRSM',command=lambda:self._launch_selected_tool('components.validation.etabs_comparison'),etabs_only=True)
         action(group_5_0,text='07 — Literature profiles - exact values / formulation / run',command=lambda:self._launch_selected_tool('components.validation.material_catalog'))
         action(group_5_1,text='Saved component graphs - all 8 materials / devices',command=self._open_component_results)
         action(group_5_0,text='06 — Individual material / device setup and tuning',command=lambda:self._launch_selected_tool('components.validation.parameter_gui'))
@@ -2582,15 +2644,15 @@ class App:
         action(group_5_1,text='Wall validation - Kolozvari 2023 / Lu 2015',command=lambda:__import__('OpenSees_Wall_Validation_V147').launch(self.root))
         action(group_1_0,text="OpenSees material + section library — RC, walls, slab, SHS, FVD, BRB",command=self._open_material_values)
         action(group_1_1,text="37 — OpenSees Studio — converted model and analyses",command=self._open_opensees_studio_module)
-        action(group_1_1,text="ETABS grid plan",command=lambda:self._open_linked_studio_stage("ETABS_GRID_PLAN"))
-        action(group_1_1,text="FVD / BRB ETABS brace replacement guide",command=self._open_fvd_brb_guide)
+        action(group_1_1,text="ETABS grid plan",command=lambda:self._open_linked_studio_stage("ETABS_GRID_PLAN"),etabs_only=True)
+        action(group_1_1,text="FVD / BRB ETABS brace replacement guide",command=self._open_fvd_brb_guide,etabs_only=True)
         action(group_1_1,text="Taylor Excel — size and stage Storey 13 + cap FVDs",command=self._open_taylor_design)
         action(group_1_1,text="Storey 13 FVD sizing — stage inactive case",command=self._open_storey13_fvd_stage)
         action(group_1_1,text="Export assembled model data to Excel",command=self._export_assembled_model_workbook)
         action(group_1_1,text="Export all case JSON to Excel",command=lambda: self._export_assembled_model_workbook(all_case_json=True))
         action(group_1_1,text="Export load purposes to Excel and JSON",command=self._export_load_purpose_review)
         action(group_2_0,text="OpenSees gravity analysis — run, plot + report",command=self._open_gravity_analysis)
-        action(group_2_0,text="Elastic comparison settings — select JSON + rebuild",command=self._open_elastic_comparison_settings)
+        action(group_2_0,text="Elastic comparison settings — select JSON + rebuild",command=self._open_elastic_comparison_settings,etabs_only=True)
         action(group_2_0,text="Generate detailed storey-gravity Excel from saved model (no ETABS)",command=self._generate_storey_gravity_excel)
         action(group_2_1,text="NBC 105: load combinations, stiffness + mass source",command=self._open_nbc105_settings)
         action(group_2_1,text="ULS / SLS design checks - combinations, drift, sections",command=lambda:self._open_gravity_nbc_review('OpenSees_Design_Checks_V135'))
@@ -2607,7 +2669,7 @@ class App:
         action(group_4_1,text="Literature nonlinear demo - run, compare + animate",command=lambda:__import__("OpenSees_Literature_Demo_GUI_V137").launch(self.root))
         action(group_4_1,text="Building nonlinear research - frames + FSAM walls",command=lambda:self._launch_selected_tool("OpenSees_Building_Exploratory_GUI_V138"))
         action(group_4_1,text="NLTHA independent model / record batch",command=lambda:self._launch_selected_tool("components.ui.nltha_batch_gui"))
-        action(group_1_1,text="ETABS area mesh → OpenSees floors/wall panels",command=self._open_area_integration)
+        action(group_1_1,text="ETABS area mesh → OpenSees floors/wall panels",command=self._open_area_integration,etabs_only=True)
         action(group_4_1,text="OpenSees stability + outrigger case progression",command=self._open_project_progression)
         action(group_1_1,text="NBC 105:2025 coverage register — open items",
                command=lambda:self._open_linked_studio_stage("NBC105_COVERAGE_REGISTER"))
@@ -2647,7 +2709,7 @@ class App:
                 if stage_tabs.select()==str(search_tab):
                     stage_tabs.select(previous_workflow_stage[0])
                 return
-            matches=[(stage,label,original) for stage,label,original in self._launcher_actions if needle in (stage+" "+label).casefold()]
+            matches=[(stage,label,original) for stage,label,original in self._launcher_actions if needle in (stage+" "+label).casefold() and not (self._direct_mode and original in etabs_actions)]
             search_note.configure(text=f"{len(matches)} matching tool(s) — select an action to open its original module.")
             if not matches:
                 ttk.Label(search_results,text="No matching tools. Try a shorter keyword (e.g. wall, modal, gravity).").pack(anchor="w",pady=5)
@@ -2673,6 +2735,62 @@ class App:
         ttk.Button(log_actions,text="Scroll to start",command=lambda:self.logbox.yview_moveto(0)).pack(side="left",padx=3)
         ttk.Button(log_actions,text="Scroll to latest",command=lambda:self.logbox.yview_moveto(1)).pack(side="left",padx=3)
         self.log("Select the ETABS EDB and run ETABS → OpenSeesPy Import + Audit. ETABS is closed without saving. The generated connectivity/load audit is not a fully load-complete analysis model; review self-weight multipliers and all skipped load records before analysis.")
+
+        # Preserve each path's last stage and the exact packing order of its tools.
+        positions = {}
+        for _, _, button in self._launcher_actions:
+            if button in etabs_actions and button.master not in (group_0_0, group_0_1):
+                siblings = button.master.pack_slaves()
+                following = siblings[siblings.index(button)+1:]
+                positions[button] = following[:1]
+        stages = {False: str(stage_0), True: str(stage_1)}
+
+        def show_tools():
+            if not nav.winfo_manager():
+                nav.pack(fill="x", pady=(0, 9))
+                stage_tabs.pack(fill="both", expand=True, pady=(0, 12))
+
+        def switch_path(_event=None):
+            use_direct = paths.select() == str(direct)
+            if use_direct == self._direct_mode:
+                return
+            if self._conversion_process is not None:
+                paths.select(etabs)
+                messagebox.showinfo("Conversion running", "Finish or cancel the ETABS conversion before switching paths.", parent=root)
+                return
+            workflow_search.set("")
+            stages[self._direct_mode] = stage_tabs.select()
+            self._direct_mode = use_direct
+            self.out = self._direct_folder if use_direct else self._etabs_folder
+            for label in case_labels:
+                label.configure(textvariable=self.out)
+            if use_direct:
+                stage_tabs.hide(stage_0)
+                for button in positions:
+                    button.pack_forget()
+                logcard.pack_forget()
+                if not self.out.get():
+                    nav.pack_forget()
+                    stage_tabs.pack_forget()
+            else:
+                stage_tabs.add(stage_0)
+                for button, following in reversed(positions.items()):
+                    button.pack(fill="x", pady=4, **({"before": following[0]} if following else {}))
+                show_tools()
+                logcard.pack(fill="both", expand=True)
+            group_6_0.configure(text="File audit" if use_direct else "ETABS equivalence")
+            for index, page in enumerate(stage_frames[1:], start=1):
+                title = stage_tabs.tab(page, "text").split(". ", 1)[-1]
+                stage_tabs.tab(page, text=f"{index if use_direct else index + 1}. {title}")
+            previous_workflow_stage[0] = stages[use_direct]
+            stage_tabs.select(stages[use_direct])
+            root.title(("Direct OpenSeesPy" if use_direct else "ETABS → OpenSeesPy") + " | NBC 105:2025 Research Workflow")
+
+        paths.bind("<<NotebookTabChanged>>", switch_path)
+        if linked:
+            paths.select(direct)
+            switch_path()
+
     def _open_spectrum_diagnostics(self):
         folder = self._model_review_folder()
         if folder is None:
@@ -2981,7 +3099,7 @@ class App:
             return
         try:
             from components.inputs.project_workbooks import _source_edb_path
-            selected=self.edb.get().strip()
+            selected="" if getattr(self, "_direct_mode", False) is True else self.edb.get().strip()
             exported=_source_edb_path(folder)
             from components.gravity.gui_and_reports import launch
             from OpenSees_Complete_Export_V118 import autoselect_inputs
@@ -3679,6 +3797,13 @@ class App:
                 'Wait for the current import to finish before opening its model files.', parent=self.root)
             return None
         selected = self.out.get().strip()
+        direct = getattr(self, "_direct_mode", False) is True
+        if direct and self._direct_loading:
+            messagebox.showinfo("Direct OpenSeesPy", "Wait for the saved layout to finish loading.", parent=self.root)
+            return None
+        if direct and (not selected or not Path(selected).is_dir()):
+            messagebox.showwarning("Direct OpenSeesPy", "Choose a saved layout from M0 through M6.", parent=self.root)
+            return None
         if not selected or not Path(selected).expanduser().is_dir():
             messagebox.showwarning('Select a saved export',
                 'Choose the folder that contains the ETABS export.', parent=self.root)
@@ -3693,6 +3818,16 @@ class App:
                 parent=self.root,
             )
             return None
+        if direct:
+            from components.model.outrigger_layout import CONFIG, MODEL
+            from components.shared.file_hashing import sha256_file
+            try:
+                if (sha256_file(folder / MODEL), sha256_file(folder / CONFIG)) != self._direct_identity:
+                    raise ValueError("Model or configuration changed. Choose the layout again.")
+            except (OSError, ValueError) as exc:
+                messagebox.showerror("Direct OpenSeesPy", str(exc), parent=self.root)
+                return None
+            return str(folder)
         try:
             expected, cap = self._expected_project_storeys()
             box = getattr(self, "edb", None)
@@ -3976,6 +4111,9 @@ class App:
                                 "Check progress below or cancel the active run.",
                                 parent=self.root)
             return
+        if getattr(self, "_direct_mode", False) is True:
+            messagebox.showwarning("Direct OpenSeesPy", "Switch to the ETABS path to export a model.", parent=self.root)
+            return
         edb = Path(self.edb.get().strip()).expanduser()
         output = Path(self.out.get().strip()).expanduser()
         if not edb.is_file() or edb.suffix.lower() != ".edb":
@@ -3986,6 +4124,11 @@ class App:
         if not str(self.out.get()).strip():
             messagebox.showerror("Missing output folder",
                                  "Select a project export folder.", parent=self.root)
+            return
+        from components.model.outrigger_layout import CONFIG, PRESETS
+        if output.name in PRESETS and (output / CONFIG).is_file():
+            messagebox.showerror("Saved OpenSees layout", "Choose a separate ETABS export folder. "
+                                 "Open the saved layout on the Direct OpenSeesPy tab.", parent=self.root)
             return
         self._conversion_operation = None
         try:

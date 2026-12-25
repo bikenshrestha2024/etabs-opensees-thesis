@@ -927,6 +927,7 @@ Date,Editor,Model,Title,Path
 2026-12-25,Codex,GPT-6,"Resolve M5 columns 90 and 110 in the retained R90 linear review, keep sensitivities separate and leave Claude's NLTHA alone",engineering/agent_edits/2026-12-25/r90-m5-columns.json
 2026-12-25,Claude Code,claude-opus-5-6,Check every member of M0 to M6 over all earthquake records and settle its size,engineering/agent_edits/2026-12-25/record-demands.json
 2026-12-25,Claude Code,claude-opus-5-6,"Use SHS 350x350x16 with four flat ribs of 90x14 mm for the steel braces of M1, M3, M4, M5 and M6, and answer whether NBC 105:2025 asks for a",engineering/agent_edits/2026-12-25/ribbed-braces.json
+2026-12-25,Codex,GPT-6,Give ETABS exports and saved OpenSees layouts independent main GUI paths,engineering/agent_edits/2026-12-25/separate-gui-paths.json
 2026-12-25,Codex,GPT-6,"Replay Common480_SHS350x20 source reinforcement and separate MRSM, brace-transfer and exterior anchorage checks",engineering/agent_edits/2026-12-25/shared480-anchorage.json
 2026-12-25,Codex,GPT-6,"Redesign Size480 beam reinforcement for all layouts and verify independent, intact and P-Delta demands",engineering/agent_edits/2026-12-25/size480-beams.json
 2026-12-25,Codex,GPT-6,"Retain Size480, isolate IS shear flags, check 3D reinforcement routing, splices and foundation development",engineering/agent_edits/2026-12-25/size480-cages.json

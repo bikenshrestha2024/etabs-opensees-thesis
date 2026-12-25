@@ -157,7 +157,7 @@ def open_layout_project(case, edition):
     return studio.reopen_linked_project(project, edition=edition, export=case.root)
 
 
-def layout_bar(parent, select, *, checks=None):
+def layout_bar(parent, select, *, checks=None, stacked=False, linked=None, on_load=None):
     """Shared one-click selector for the main GUI and Module 37.
 
     [REF docs/source/components/ui/opensees_studio_run_all.py.md]
@@ -181,7 +181,13 @@ def layout_bar(parent, select, *, checks=None):
         except (OSError, ValueError, KeyError, TypeError):
             current.clear()
 
-    def activate(name, *, browse=False, batch=False):
+    if linked and current.get("root") != linked.parent:
+        # Studio links have their own selection. Do not rewrite the user's pinned study.
+        current.update(root=linked.parent, source=None)
+        label.set(linked.parent.name + "…")
+        sections.set("")
+
+    def activate(name, *, browse=False, batch=False, opening=False):
         import gc
         from concurrent.futures import Future
         from threading import Thread
@@ -193,11 +199,14 @@ def layout_bar(parent, select, *, checks=None):
             root, source = Path(result).resolve(), None
         else:
             root, source = current["root"], current["source"]
-        buttons = [child for child in bar.winfo_children() if isinstance(child, ttk.Button)]
+        buttons = [child for row in dict.fromkeys((study, layouts)) for child in row.winfo_children()
+                   if isinstance(child, ttk.Button)]
         before = label.get()
         label.set("Loading " + name + "…")
         for button in buttons:
             button.state(["disabled"])
+        if on_load:
+            on_load(True)
         result_case = Future()
 
         def read():
@@ -213,18 +222,23 @@ def layout_bar(parent, select, *, checks=None):
                 bar.after(60, display)
                 return
             label.set(before)
+            if on_load:
+                on_load(False)
             for button in buttons:
                 button.state(["!disabled"])
             try:
                 case, expected, note = result_case.result()
-                sections.set(note)
                 if source is None:
-                    if remember_study(root)[1] != expected:
+                    if not opening and remember_study(root)[1] != expected:
                         raise ValueError("Study changed while opening. Select the study again.")
                     current.update(root=root, source=expected)
                     label.set(root.name + "…")
-                (checks if batch else select)(case)
+                sections.set(note)
                 current["active"] = name
+                if opening:
+                    select(case, opening=True)
+                else:
+                    (checks if batch else select)(case)
             except Exception as exc:
                 messagebox.showerror("Load saved layout", str(exc), parent=bar)
 
@@ -234,14 +248,22 @@ def layout_bar(parent, select, *, checks=None):
         Thread(target=read, daemon=True).start()
         bar.after(60, display)
 
-    ttk.Label(bar, text="Saved layouts").pack(side="left", padx=4)
-    ttk.Button(bar, textvariable=label, command=lambda: activate("M0", browse=True)).pack(side="left", padx=3)
+    study = layouts = bar
+    if stacked:
+        study = ttk.Frame(bar)
+        layouts = ttk.Frame(bar)
+        study.pack(fill="x", pady=(0, 6))
+        layouts.pack(fill="x")
+    ttk.Label(study, text="Saved layouts").pack(side="left", padx=4)
+    ttk.Button(study, textvariable=label, command=lambda: activate("M0", browse=True)).pack(side="left", padx=3)
     for name in PRESETS:
-        ttk.Button(bar, text=name, width=4, command=lambda n=name: activate(n)).pack(side="left", padx=1)
+        ttk.Button(layouts, text=name, width=4, command=lambda n=name: activate(n)).pack(side="left", padx=1)
     if checks:
-        ttk.Button(bar, text="M0–M6 ESM / MRSM",
+        ttk.Button(layouts, text="M0–M6 ESM / MRSM",
                    command=lambda: activate(current.get("active", "M0"), batch=True)).pack(side="left", padx=5)
-    ttk.Label(bar, textvariable=sections).pack(side="left", padx=5)
+    ttk.Label(study, textvariable=sections).pack(side="left", padx=5)
+    if linked:
+        bar.after_idle(lambda: activate(linked.name, opening=True))
     return bar
 
 

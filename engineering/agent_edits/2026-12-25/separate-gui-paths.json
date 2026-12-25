@@ -1,0 +1,24 @@
+{
+ "task": "Give ETABS exports and saved OpenSees layouts independent main GUI paths.",
+ "editor": "Codex",
+ "model": "GPT-6",
+ "utc": "2026-12-25T11:57:17Z",
+ "branch": "main",
+ "base_sha": "c9aea703",
+ "edited_paths": [
+  "components/ui/application.py",
+  "components/ui/opensees_studio_run_all.py",
+  "docs/source/components/ui/application.py.md",
+  "docs/source/components/ui/opensees_studio_run_all.py.md",
+  "docs/source/tests/test_main_launcher_workflow_layout.py.md",
+  "engineering/agent_edits/2026-12-25/separate-gui-paths.json",
+  "engineering/agent_edits/INDEX.csv",
+  "engineering/agent_edits/INDEX.md",
+  "tests/test_main_launcher_workflow_layout.py"
+ ],
+ "finding": "The saved layout selector shared the ETABS export target and cleared the EDB and expected storeys.",
+ "change": "Separate the two model sources with tabs, preserve independent paths and stages, validate saved identities and protect the saved folders from export. Route Studio links back to Direct.",
+ "result": "Verified Downloads M0 selection and two round trips to ETABS. Checked both Studio dispatches, FVD and history arguments with external launches intercepted. Verified M2 via the Studio project folder environment without starting a run.",
+ "test_result": "151 passed, 1 directory-link test skipped and 36 subtests passed.",
+ "engineering_status": "GUI only. No ETABS conversion, structural model changes or time histories."
+}

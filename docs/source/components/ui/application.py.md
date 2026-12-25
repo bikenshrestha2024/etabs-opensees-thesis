@@ -149,3 +149,11 @@ The Studio owns its own project files. These menu actions require only the Studi
 The Load path and devices group launches the same workbook inspector used in the NLTHA window. Import must finish before staging. Each candidate uses a fresh folder outside the export. See the [workflow](../nonlinear_time_history/taylor_case.py.md).
 
 **Run damped NLTHA** opens the shared [run form](studio_damped_nltha.py.md) through `DAMPED_NLTHA`.
+
+## Separate model sources
+
+Select **ETABS → OpenSeesPy** to choose an EDB, set its export folder and run conversion, or review an existing export. Select **Direct OpenSeesPy** for a saved M0–M6 study. Choose its parent folder once, then click a layout to open its checks. **M0–M6 ESM / MRSM** opens the batch controls. Start runs explicitly in the checks window.
+
+The Direct tab shows the selected folder and model identifier. Its Studio buttons, FVD and history controls use that selection. Each path keeps its own folder and active stage in this window. Returning to ETABS restores the EDB and expected storeys. Import and rebuild actions stay on the ETABS path. Wait for an active conversion to finish or cancel it before switching.
+
+A Studio link to a saved M0–M6 folder with an assembly configuration starts on Direct and loads the case without running it. If the model or configuration changes on disk, reselect the layout before opening linked tools.
