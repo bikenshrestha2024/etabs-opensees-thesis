@@ -20,7 +20,7 @@ import numpy as np
 
 from components.inputs.output_contract import atomic_json
 from components.nbc105.constants import GRAVITY_M_S2
-from components.nonlinear_time_history import full_recorders as recorders, member_histories, member_states
+from components.nonlinear_time_history import full_recorders as recorders, member_energy, member_histories, member_states
 from components.nonlinear_time_history.damped_outrigger import DRIFT_LIMITS, outcome
 from components.nonlinear_time_history.designed_reinforcement import REPORT as DESIGNED
 from components.validation import report_folder
@@ -34,7 +34,8 @@ SCOPE = "Research result. A finished solution is not a design approval."
 RESIDUAL_S = 5.0        # residual drift is the mean over this last part of a full record
 ENERGY = (("input_kJ", "Earthquake input"), ("kinetic_kJ", "Kinetic"), ("rayleigh_kJ", "Inherent damping"),
           ("strain_hysteretic_kJ", "Frame and wall members"), ("dampers_kJ", "Fluid viscous dampers"),
-          ("coupling_beam_slip_kJ", "Coupling-beam shear slip"), ("braces_kJ", "Steel braces"))
+          ("coupling_beam_slip_kJ", "Coupling-beam shear slip"), ("braces_kJ", "Steel braces"),
+          ("Beams_kJ", "Beams"), ("Columns_kJ", "Columns"), ("Walls_kJ", "Walls"), ("Slabs_kJ", "Slabs"))
 MEMBERS = (("COLUMN", "Columns"), ("BEAM", "Beams"), ("WALL", "Walls"))
 YIELD_ORDER = (("COUPLING BEAM", "Coupling beams"), ("BEAM", "Beams"), ("COLUMN", "Columns"), ("WALL", "Walls"), ("STEEL BRACE", "Steel braces"))
 FIRST_CYCLE = 0.1       # the early stiffness comes from the first half cycle with at least this share of the largest movement
@@ -71,11 +72,12 @@ def _pairs(table, force, moved):
     return [(table["time_s"], table[n + moved], table[n + force]) for n in names]
 
 
-def energy_parts(energy, dampers, beams, braces):
+def energy_parts(energy, dampers, beams, braces, split=None):
     """Energy balance with dampers, coupling-beam slip and braces apart.
 
     The solver's ``device_kJ`` holds all elements without Rayleigh damping: dampers, coupling-beam
     springs, braces and rigid links. The first three come from their own saved force and displacement.
+    ``split`` is the saved energy of every kind of member. With it, beams, columns, walls and slabs replace the one sum of all of them.
     [REF docs/source/components/nonlinear_time_history/result_book.py.md]
     """
     if energy is None:
@@ -84,7 +86,12 @@ def energy_parts(energy, dampers, beams, braces):
     parts = dict(dampers_kJ=_work(time, [d[1:] for d in dampers]),
                  coupling_beam_slip_kJ=_work(time, _pairs(beams, "_V_kN", "_slip_m")),
                  braces_kJ=_work(time, _pairs(braces, "_N_kN", "_extension_m")))
-    return {**{n: v for n, v in energy.items() if n != "device_kJ"}, **parts, "links_kJ": device - sum(parts.values())}
+    out = {**{n: v for n, v in energy.items() if n != "device_kJ"}, **parts, "links_kJ": device - sum(parts.values())}
+    own = {n: split[n][:len(time)] for n in ("Beams_kJ", "Columns_kJ", "Walls_kJ", "Slabs_kJ") if n in split} if split else {}
+    if own and all(len(v) == len(time) for v in own.values()):
+        rest = out.pop("strain_hysteretic_kJ") - sum(own.values())
+        out.update(own, links_kJ=out["links_kJ"] + rest)
+    return out
 
 
 def _rows(path):
@@ -211,7 +218,7 @@ def load_run(folder):
     run["columns"] = _table(data / recorders.COLUMNS)
     run["beams"] = _table(data / recorders.BEAMS)
     run["braces"] = _table(data / recorders.BRACES)
-    run["energy"] = energy_parts(_table(data / "Energy_Balance.csv"), run["dampers"], run["beams"], run["braces"])
+    run["energy"] = energy_parts(_table(data / "Energy_Balance.csv"), run["dampers"], run["beams"], run["braces"], _table(data / member_energy.KINDS))
     if plan["level"] == "NONLINEAR_RC" and not (folder / "Completed.json").is_file():
         # The two tables are saved at the end of a run. Before that they come from the peaks so far.
         run["beam_checks"], run["pier_checks"], run["plane_checks"] = _checks_so_far(folder)
@@ -480,7 +487,7 @@ def _energy(run):
         return None
     fig, (ax,) = _figure(1)
     for colour, (name, label) in zip(COLOURS, ENERGY):
-        if abs(e[name]).max() > 0:
+        if name in e and abs(e[name]).max() > 0:
             ax.plot(e["time_s"], e[name] / 1000, color=colour, linewidth=1.8, label=label)
     ax.set(xlabel="Time (s)", ylabel="Energy (MJ)")
     _legend(ax)

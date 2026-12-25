@@ -75,6 +75,9 @@ class EnergyBalanceRecorder:
       stiffness_basis      initial or committed stiffness, for receipt metadata.
       append_only_history  enable constant-time peak tracking when rows are
                            only appended by this recorder (default False).
+      kinds                optional {element tag: kind of member}. The energy of
+                           every element is then kept too, and ``kind_rows`` holds
+                           its sum for each kind.
     Limitations:
       Do not edit, reorder, replace or clear rows during append-only recording.
       Use the default history scan for callers that mutate history.
@@ -84,8 +87,9 @@ class EnergyBalanceRecorder:
 
     def __init__(self, ops, *, structural_tags, device_tags=(), ground_accel,
                  alpha_m=0., beta_k=0., rayleigh_tags=None, mass_nodes=None,
-                 append_only_history=False, stiffness_basis='committed'):
+                 append_only_history=False, stiffness_basis='committed', kinds=None):
         self.ops = ops
+        self.kinds, self.kind_rows = kinds, []
         self.structural = [int(t) for t in structural_tags]
         self.devices = [int(t) for t in device_tags]
         self.ground = {int(k): v for k, v in ground_accel.items()}
@@ -166,6 +170,18 @@ class EnergyBalanceRecorder:
                 at += count
             self._work.append((np.array(force, dtype=np.int64), np.array(disp, dtype=np.int64)))
         self._force_count = at
+        if self.kinds is not None:
+            from components.nonlinear_time_history.member_energy import REST
+
+            tags = self.structural + self.devices
+            place = {tag: k for k, tag in enumerate(tags)}
+            owner = [np.repeat([place[t] for t in group], [min(len(ops.eleForce(t)), sum(len(first[n]) for n in self._ele_nodes[t])) for t in group])
+                     for group in (self.structural, self.devices)]
+            self._owner = np.concatenate(owner).astype(np.int64)
+            named = [self.kinds.get(tag, REST) for tag in tags]
+            self._kind_names = [*dict.fromkeys(self.kinds.values()), REST] if REST in named else list(dict.fromkeys(self.kinds.values()))
+            self._kind_of = np.array([self._kind_names.index(name) for name in named], dtype=np.int64)
+            self._element_energy = np.zeros(len(tags))
 
     def start(self, t0=0.):
         """Record the reference state (energies zero at t0).
@@ -198,6 +214,9 @@ class EnergyBalanceRecorder:
         for group, (force, disp) in zip(('strain', 'device'), self._work):
             du = change[disp]
             self.energy[group] += .5 * float(prev['f'][force] @ du + cur['f'][force] @ du)
+        if self.kinds is not None:
+            force, disp = (np.concatenate(v) for v in zip(*self._work))
+            self._element_energy += np.bincount(self._owner, .5 * (prev['f'][force] + cur['f'][force]) * change[disp], len(self._element_energy))
         self._prev = cur
         self._append(t)
 
@@ -215,10 +234,17 @@ class EnergyBalanceRecorder:
         else:
             peak = max([abs(e['input'])] + [abs(r['input_kJ']) for r in self.rows]) or 0.
         err = e['input'] + wg - total
+        if self.kinds is not None:
+            total_of = np.bincount(self._kind_of, self._element_energy, len(self._kind_names))
+            self.kind_rows.append(dict(time_s=float(t), **{f'{name}_kJ': float(v) for name, v in zip(self._kind_names, total_of)}))
         self.rows.append(dict(time_s=float(t), input_kJ=e['input'], gravity_work_kJ=wg, kinetic_kJ=kin,
                               rayleigh_kJ=e['rayleigh'], strain_hysteretic_kJ=e['strain'],
                               device_kJ=e['device'], sum_kJ=total, error_kJ=err,
                               relative_error=(abs(err) / peak) if peak > 0 else 0.))
+
+    def member_energy(self):
+        """{element tag: energy taken since the start, in kJ}. Empty without ``kinds``."""
+        return {} if self.kinds is None else dict(zip(self.structural + self.devices, self._element_energy.tolist()))
 
     # -- outputs ---------------------------------------------------------
     def summary(self, tolerance=DEFAULT_ENERGY_TOLERANCE):

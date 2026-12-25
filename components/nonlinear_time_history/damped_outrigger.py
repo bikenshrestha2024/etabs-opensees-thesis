@@ -303,7 +303,7 @@ def run_elastic_tower(case, plan, devices, records, out):
                          if str(n) in case.payload["nodes"]])[:, :2] for f in floors]
     bounds = np.array([[xy.min(0), xy.max(0)] for xy in plan_xy])
     u0 = np.array([ops.nodeDisp(n) for n in masters])
-    from components.nonlinear_time_history.full_recorders import FullRecorders
+    from components.nonlinear_time_history.full_recorders import FullRecorders, LiveTable
     from components.nbc105.wall_section_actions import wall_elements
     walls = wall_elements(ops, case.payload, json.loads((out / "Element_Map.json").read_bytes()))
     recorders = FullRecorders(ops, case.payload, out, supports=supports, devices=devices,
@@ -334,9 +334,12 @@ def run_elastic_tower(case, plan, devices, records, out):
     from components.nonlinear_time_history.energy_balance import EnergyBalanceRecorder
 
     groups = classify_elements(ops, extra_excluded_tags=[r["tag"] for r in devices])
+    from components.nonlinear_time_history import member_energy
+
+    member_kinds = member_energy.kinds(recorders)
     energy_balance = EnergyBalanceRecorder(
         ops, structural_tags=groups["structural"], device_tags=groups["excluded"], alpha_m=alpha_m, beta_k=beta_kc,
-        append_only_history=True, ground_accel={axis + 1: (lambda t, g=g: float(np.interp(t, *g, right=0.0)))
+        append_only_history=True, kinds=member_kinds, ground_accel={axis + 1: (lambda t, g=g: float(np.interp(t, *g, right=0.0)))
                                                 for axis, g in enumerate(ground)})
     energy_balance.start(0.0)
     count = len(floors)
@@ -413,6 +416,11 @@ def run_elastic_tower(case, plan, devices, records, out):
     members.close()
     piers.save()
     balance = energy_balance.write(out)
+    kind_table = LiveTable(out / member_energy.KINDS)
+    for row in energy_balance.kind_rows:
+        kind_table.add([row])
+    kind_table.close()
+    member_energy.write(out, energy_balance.member_energy(), member_kinds, recorders)
     ops.wipe()
     limit = DRIFT_LIMITS[state]
     complete = end >= full - 1e-9

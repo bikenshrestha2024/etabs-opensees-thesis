@@ -30,7 +30,7 @@ The recorder asks each element for a response first and records only what the el
 |---|---|
 | `Storey_Forces_History.csv` | Shear, axial force and overturning moment of each storey: total, walls, columns, braces, dampers and links |
 | `Column_Axial_History.csv` | Axial force of every column with gravity, compression positive |
-| `Support_Reaction_History.csv` | Forces at the 32 physical supports |
+| `Support_Reaction_History.csv` | Three forces and three moments at each of the 32 physical supports |
 | `Coupling_Beam_History.csv` | Shear and mid-span slip of every coupling-beam hinge |
 | `Brace_History.csv` | Axial force and extension of every brace. For [buckling braces](buckling_braces.py.md) the extension is the change of distance between the frame joints |
 | `Storey_Force_Envelopes.csv` | Peaks of the storey forces with their times, saved with the member peaks |
@@ -55,3 +55,12 @@ A slab strip under a known pull must return its force per metre and its storey. 
 ## Recorder audit and stiffness review
 
 New histories request all four section corners at both frame ends and every returned RC panel, including both reinforcement directions. Fibre probes select the nearest matching material, so two probes can represent the same fibre. The index gives local y and z signs, unavailable response groups, devices and hinge IDs. Validate both the index and the data files. A closed recorder can represent a partial earthquake. [OpenSees element recorder](https://opensees.github.io/OpenSeesDocumentation/user/manual/output/ElementRecorder.html).
+
+## Braces and supports, 25 December 2026
+
+- The supports now record MX, MY and MZ beside the three forces. With them the overturning moment at the base can be checked against the storey moments.
+- `Brace_Peak_Midspan_Force.out` holds the axial force and the bending at the middle of each buckling brace, where the bend forms.
+- `Brace_Peak_Tube_Fibre_*.out` and `Brace_Peak_Rib_Fibre_*.out` hold the peak stress and strain at the edges of the tube and of the welded ribs. They show yielding of the steel, not only the shortening of the brace.
+- `Brace_Envelopes.csv` lists the smallest and largest axial force and extension of every brace with their times.
+- The two files with the overall axial force and deformation of a truss are no longer requested for buckling braces. A brace made of fibre elements does not answer them, so they were empty.
+- [Member energy](member_energy.py.md) adds the work of each member and member kind.

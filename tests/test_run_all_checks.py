@@ -435,3 +435,9 @@ def test_separate_initial_and_sls_requests_do_not_invent_dependencies(tmp_path):
     assert single["IS_INITIAL"]["needs"] == []
     sls = _jobs(tmp_path, stages=["MRSM"], states=["SLS"])
     assert sls["DRIFT_SLS"]["needs"] == [] and "IS_INITIAL" not in sls
+
+
+def test_the_member_check_under_the_records_follows_the_design(tmp_path):
+    jobs = {j["key"]: j for j in runner.make_jobs(tmp_path, tmp_path, stages=["COMBINATIONS", "DESIGN", "LTHA_MEMBERS", "CHECK"], states=["ULS"])}
+    assert jobs["LTHA_MEMBERS"]["needs"] == ["DESIGN"] and jobs["LTHA_MEMBERS"]["command"][3] == "components.linear_time_history.member_check"
+    assert "LTHA_MEMBERS" in jobs["CHECK"]["after"] and "LTHA_MEMBERS" in runner.DEFAULT_STAGES and runner.MEMORY["LTHA_MEMBERS"]

@@ -1,6 +1,6 @@
 # Nonlinear time-history analysis and M0–M6 investigations
 
-**Active owner:** `components/nonlinear_time_history/` · **Current Python modules:** 46 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/nonlinear_time_history/` · **Current Python modules:** 47 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -38,6 +38,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [direct_existing_model.py](direct_existing_model.py)
 - [damping_regions.py](damping_regions.py)
 - [device_recording.py](device_recording.py)
+- [member_energy.py](member_energy.py) — Work of each member and member kind.
 - [energy_balance.py](energy_balance.py)
 - [equilibrated_sparse.py](equilibrated_sparse.py) provides an opt-in tangent solver.
 - [failure_evidence.py](failure_evidence.py)

@@ -105,3 +105,7 @@ A saved coupling-beam demand is used again only when its span, depth, thickness 
 ## Common sections
 
 Every run compares its model with the [common sections](../model/common_sections.py.md). Differences are printed at the start and saved as `other_sections` in `Inputs.json`. A run with other sections must not be compared with runs of the common set.
+
+## Added results, 25 December 2026
+
+Each run also saves `Energy_By_Member_Kind.csv`, `Member_Energy.csv` ([member energy](member_energy.py.md)), `Brace_Envelopes.csv`, the brace fibre peaks and the support moments ([recorders](full_recorders.py.md)).

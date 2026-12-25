@@ -1,0 +1,86 @@
+"""The report shows one bar schedule and the checks of every layout. [REF docs/source/components/nbc105/common_design_report.py.md]"""
+import copy
+
+import pytest
+
+from components.nbc105 import common_design as common
+from components.nbc105 import common_design_report as report
+from components.nbc105.reinforcement_design import design_braces
+from tests.test_common_design import _part
+
+
+def _layouts():
+    parts = {"M0": _part(1.), "M1": _part(1.2)}
+    members = common.design_members(parts)
+    out = {}
+    for name, part in parts.items():
+        rows = [dict(state=s, case=c, group="RC beams", checked=2, passed=2, highest_use=u, member="B1", storey=1, combination="", result="PASS")
+                for s, c, u in (("ULS", "ULS_GRAVITY", .4), ("ULS", "ESM_ULS_1", .8), ("ULS", "MRSM_ULS_1", .9), ("SLS", "MRSM_SLS_1", .7))]
+        history = dict(records=list("ABCDEFGH"), drift=dict(X=.005, Y=.006), rows=[dict(group="RC beams", checked=2, passed=2, highest_use=.6, result="PASS")])
+        design = dict(copy.deepcopy(members), braces=design_braces(part.payload, part.actions, part.place), slabs=[], dampers=[], common_bars=dict(layouts=["M0", "M1"]))
+        out[name] = report.Layout(part.payload, design, copy.deepcopy(design), rows, history)
+    return out
+
+
+def test_the_uses_of_every_method_stand_side_by_side():
+    use, = report.uses(_layouts())["RC beams"]["M0"],
+    assert use == dict(Gravity=.4, ESM=.8, MRSM=.9, SLS=.7, LTHA=.6)
+
+
+def test_the_schedule_holds_each_member_once_with_its_bars():
+    tables = {t.name: t for t in report.tables(_layouts())}
+    design = _layouts()["M0"].design
+    assert len(tables["Beams"].rows) == len(design["beams"]) and len(tables["Columns"].rows) == len(design["columns"])
+    assert tables["Walls"].rows[0]["vertical"] == design["walls"][0]["vertical_steel_mm2"]
+    assert "T" in tables["Beams"].rows[0]["top"] and tables["Coupling beams"].rows[0]["bars"]
+
+
+def test_the_steel_weight_counts_every_metre_of_bar():
+    layout = _layouts()["M0"]
+    weight = report.steel_t(layout.payload, layout.design)
+    column = layout.design["columns"][0]
+    assert weight["Columns"] == pytest.approx(2 * column["steel_ratio"] * 1.1 ** 2 * 3.8 * 7.85)
+    beam = layout.design["beams"]
+    assert weight["Beams"] == pytest.approx(sum((r["top"][0] * r["top"][1] ** 2 + r["bottom"][0] * r["bottom"][1] ** 2) for r in beam) / len(beam) * 3.14159265 / 4e6 * 6 * 7.85, rel=.35)
+
+
+def test_a_layout_with_other_bars_or_without_a_check_is_refused():
+    layouts = _layouts()
+    layouts["M1"].design["walls"][0]["web_bars"] = [99, 100.]
+    with pytest.raises(ValueError, match="walls"):
+        report.tables(layouts)
+    layouts = _layouts()
+    layouts["M1"] = layouts["M1"]._replace(history=None)
+    with pytest.raises(ValueError, match="M1"):
+        report.tables(layouts)
+
+
+def test_the_workbook_and_the_word_report_are_written(tmp_path):
+    from docx import Document
+    from openpyxl import load_workbook
+
+    out = report.write(_layouts(), tmp_path / "Report")
+    book = load_workbook(out / "Common_Bars.xlsx")
+    assert {"Result", "Beams", "Columns", "Walls", "Coupling beams", "Steel weight", "Method"} <= set(book.sheetnames)
+    text = "\n".join(p.text for p in Document(out / "Common_Bars.docx").paragraphs)
+    assert "same" in text and "§8.1.3" in text
+
+
+def test_missing_checks_run_once_for_each_layout_before_the_report(monkeypatch, tmp_path):
+    from components.linear_time_history import member_check
+    from components.nbc105 import combination_checks
+    from components.ui import studio_damped_nltha as ui
+
+    cases, ran = [("M0", tmp_path / "M0", "a"), ("M1", tmp_path / "M1", "b")], []
+    monkeypatch.setattr(ui, "layout_cases", lambda folder: cases)
+    monkeypatch.setattr(report.design, "latest_design", lambda root, digest: root / "T2" / report.design.DESIGN)
+    monkeypatch.setattr(combination_checks, "latest", lambda root, digest: dict(design="T2" if root.name == "M0" else "T1"))
+    monkeypatch.setattr(member_check, "latest", lambda root, digest: None)
+    report.check(tmp_path, runner=lambda command: ran.append((command[-2].rsplit(".", 1)[1], command[-1])) or 0)
+    assert sorted(ran) == [("combination_checks", str(tmp_path / "M1")), ("member_check", str(tmp_path / "M0")), ("member_check", str(tmp_path / "M1"))]
+
+
+def test_the_button_also_checks_and_writes_the_report(tmp_path):
+    from components.ui.studio_damped_nltha import common_command
+
+    assert common_command(tmp_path / "M0")[-2:] == [str(tmp_path), "--report"]

@@ -59,3 +59,7 @@ On five finished runs the wall count from the histories equals the count of the 
 `compare()` adds the loops, the softening curves and a chart of the members past yield for every layout, and writes the counts, first times and stiffness to `Layout_Comparison.csv`. It also refuses runs that differ in hinge stiffness or in the soft axial part of the beams. Until 24 December 2026 it accepted such a mix.
 
 `load_run` keeps the whole-wall checks in `plane_checks`. Runs that ended before 24 December 2026 have no such table, and the list is then empty.
+
+## Energy of the member kinds, 25 December 2026
+
+Runs with `Energy_By_Member_Kind.csv` show beams, columns, walls and slabs as separate parts of the energy figure and table. Earlier runs keep the one line for the concrete members.

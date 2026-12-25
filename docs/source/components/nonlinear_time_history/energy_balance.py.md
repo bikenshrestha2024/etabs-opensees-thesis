@@ -40,3 +40,7 @@ work use the same committed nodal and element states.
 ## Kobe study
 
 The recorder reads each node once per step, holds displacements and element forces in two numpy vectors and adds the work of all elements as one dot product. The result agrees with the earlier element loop to 1e-13 of its value. A change in the number of force values stops the run. Preserve element ordering and double precision when summing work. The memory figures in the study describe only the recorder. See the [study workflow](../../../../tools/kobe_recovery/README.md).
+
+## Work of each member kind, 25 December 2026
+
+With `kinds` the recorder also keeps the work of beams, columns, walls, coupling beams, slabs, braces, dampers and links apart, and the work of each member. It uses the same products as the balance, so closure and totals stay the same. [Member energy](member_energy.py.md) writes the files.

@@ -33,15 +33,16 @@ STAGES = dict(
     COMBINATIONS="NBC load combinations (ESM and MRSM)",
     DESIGN="Reinforcement design (NBC 105 Annex A)",
     DRIFT="ESM drift and P-Delta", MODAL="Modal", MRSM="Response spectrum", LTHA="Linear time history",
+    LTHA_MEMBERS="Every member under the linked records, elastic (NBC 105 §8)",
     NLTHA_TOWER="NLTHA, elastic tower + dampers", NLTHA_RC="NLTHA, nonlinear RC + dampers",
     IS_INITIAL="IS 16700 §7.2(d) initial P-Delta · 1.2D + 0.5L ± 1.5E (NBC ULS)", CHECK="NBC 105 result check")
 LINEAR_STAGES = ("GRAVITY", "RAYLEIGH", "COMBINATIONS", "DRIFT", "MODAL", "MRSM", "IS_INITIAL", "DESIGN", "CHECK")
-DEFAULT_STAGES = ("GRAVITY", "COMBINATIONS", "DESIGN", "DRIFT", "MODAL", "MRSM", "LTHA", "NLTHA_TOWER", "CHECK")
+DEFAULT_STAGES = ("GRAVITY", "COMBINATIONS", "DESIGN", "DRIFT", "MODAL", "MRSM", "LTHA", "LTHA_MEMBERS", "NLTHA_TOWER", "CHECK")
 # These build inside the export folder and write its gravity files, so only one may run at a time.
 EXCLUSIVE = ("GRAVITY", "MODAL", "MRSM", "LTHA")
 GIB = 2**30
 MEMORY = dict(RAYLEIGH=GIB, IS_INITIAL=2 * GIB, GRAVITY=2 * GIB, COMBINATIONS=3 * GIB, DESIGN=GIB, CHECK=GIB, DRIFT=2 * GIB, MODAL=2 * GIB, MRSM=3 * GIB, LTHA=2 * GIB,
-              NLTHA_TOWER=int(1.5 * GIB), NLTHA_RC=int(2.5 * GIB))
+              LTHA_MEMBERS=2 * GIB, NLTHA_TOWER=int(1.5 * GIB), NLTHA_RC=int(2.5 * GIB))
 FINISHED = ("DONE", "FAILED", "BLOCKED", "STOPPED")
 HEADLINES = ("[RESULT]", "[DRIFT]", "[ESM]", "[DONE]", "[DAMPER HOSTS] WARNING")
 
@@ -179,6 +180,9 @@ def make_jobs(folder, run, *, stages=DEFAULT_STAGES, states=STATES, site=None, h
     if "DESIGN" in stages:
         add("DESIGN", "DESIGN", "ULS", ["components.nbc105.reinforcement_design", folder],
             [key for key in ("COMBINATIONS_ULS", "COMBINATIONS_SLS") if key in jobs])
+    if "LTHA_MEMBERS" in stages:
+        # It checks the saved bars, so it follows the design. A design made after it also carries these records in the wall piers.
+        add("LTHA_MEMBERS", "LTHA_MEMBERS", "ULS", ["components.linear_time_history.member_check", folder], ["DESIGN"] if "DESIGN" in jobs else ())
     for event in events:
         for direction in orientations:
             name = f"{event.replace(' ', '_')}_{direction}_{history_state}"

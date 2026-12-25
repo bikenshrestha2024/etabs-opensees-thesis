@@ -1316,6 +1316,9 @@ def _run(config):
         # device, constant-gravity work). Opt-in because it loops over every
         # element at every accepted substep in Python.
         energy_recorder=None
+        from components.nonlinear_time_history import member_energy
+        coupling_parts=member_energy.coupling_parts(ops,full_recorders.hinges) if full_recorders is not None else {}
+        member_kinds=member_energy.kinds(full_recorders,coupling_parts) if full_recorders is not None else None
         if config.get('energy_balance',False):
             from components.nonlinear_time_history.damping_regions import classify_elements
             from components.nonlinear_time_history.energy_balance import EnergyBalanceRecorder
@@ -1329,7 +1332,7 @@ def _run(config):
                 ops,structural_tags=energy_groups['structural'],
                 device_tags=energy_groups['excluded'],
                 ground_accel={1:_ground(0),2:_ground(1)},
-                alpha_m=alpha,beta_k=beta,append_only_history=True)
+                alpha_m=alpha,beta_k=beta,append_only_history=True,kinds=member_kinds)
         from components.nonlinear_time_history.full_record_gate import (
             verify_numeric_accepted_row)
         from components.nonlinear_time_history.step_performance import StepLog
@@ -1437,7 +1440,9 @@ def _run(config):
                 if full_recorders is not None:
                     if 'energy' not in live_tables:
                         live_tables['energy']=LiveTable(case/'Energy_Balance.csv')
+                        live_tables['energy_kinds']=LiveTable(case/member_energy.KINDS)
                     live_tables['energy'].add(energy_recorder.rows[-1:])
+                    live_tables['energy_kinds'].add(energy_recorder.kind_rows[-1:])
             rows.append(row)
             timing["capture_s"]+=time.perf_counter()-capture_started
             timing["accepted_rows"]+=1
@@ -1447,6 +1452,8 @@ def _run(config):
             actions+=[member_histories.close] if member_histories is not None else []
             actions+=[pier_forces.save] if pier_forces is not None else []
             actions+=[full_recorders.close] if full_recorders is not None else []
+            if full_recorders is not None and energy_recorder is not None:
+                actions.append(lambda:member_energy.write(case,energy_recorder.member_energy(),member_kinds,full_recorders,coupling_parts))
             if steel_report and full_recorders is not None:
                 actions.append(lambda:_safe_print('[MEMBER STATES]',json.dumps(member_states.write(case,steel_report)),flush=True))
                 if member_histories is not None:
@@ -1646,6 +1653,9 @@ def _run(config):
             recorder_files.append(('Energy_Balance.csv',[
                 'relative input, kinetic, Rayleigh, strain/hysteretic, device and gravity work (kJ)',
                 'balance error and relative error per accepted step']))
+            if full_recorders is not None:
+                recorder_files.append((member_energy.KINDS,['energy of beams, columns, walls, slabs, coupling beams, braces and dampers (kJ)']))
+                recorder_files.append((member_energy.MEMBERS,['energy of every member at the end of the run (kJ)']))
         if device_rows:
             recorder_files.append(('Device_Accepted_Step_History.csv',
                 ['active FVD/BRB basicForce or axialForce, relative displacement/velocity']))

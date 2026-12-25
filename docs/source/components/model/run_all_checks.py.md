@@ -118,3 +118,7 @@ A completed job records solver execution. Verify applicability, stiffness, membe
 ## Inverted-V centre wall study
 
 Before solving a centre-Y trial, the runner checks every source object against its intended thickness and recalculates the grouped first-storey wall areas. An upper-storey mismatch blocks execution even if the base areas still match. See the [trial assumptions and results](../../../../REPORTS/STUDIES/Market_sections/README.md).
+
+## Elastic check of every member
+
+The stage `LTHA_MEMBERS` runs the [elastic member check](../linear_time_history/member_check.py.md) after the bar design. It needs the linked records. It is part of the default stages and not of `--linear-layouts`, which works without records. After a study of M0 to M6, run the [common design](../nbc105/common_design.py.md), so that all layouts have the same bars.

@@ -110,3 +110,11 @@ The Fe500 anchorage rule follows NBC 105:2025 Annex A Table 4.3 (p.74) and §5.5
 ## R90 study
 
 See the [retained rib and damper schedule](../sections/retained_fvd.py.md) for the 90 × 14 mm geometry, linear rerun, separate reduced sizing and input checks.
+
+## Same bars in M0 to M6, 25 December 2026
+
+This command designs one layout alone. The study compares outrigger positions, so all layouts have to share their bars. Run the [common design](common_design.py.md) after it. It uses the same functions with the forces of all layouts, and `layout_design` and `save` write its result into each layout.
+
+## Piers under the elastic time histories
+
+A saved [elastic member check](../linear_time_history/member_check.py.md) adds one more demand to the vertical bars of the wall piers. X and Y act at the same instant there, which a spectrum combination does not show. On 25 December this added bars to one pier of M3 and two piers of M5. `elastic_history_use` is the use of the pier with the chosen bars, and `ELASTIC_TIME_HISTORY` marks a pier that the largest bars cannot help.

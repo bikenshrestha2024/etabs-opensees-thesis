@@ -88,25 +88,34 @@ def _columns(payload, rows, actions, place):
         yield np.maximum(_largest(bending, cases, count), shear / max(row["V_analysis_kN"], row["V_capacity_kN"], 1e-9) * row["hoops"]["use"])
 
 
+def pier_uses(row, actions, places):
+    """Use of one wall pier in every combination. ``places`` are its rows in the wall forces.
+
+    [REF NBC105-2025 Annex A §§5.2–5.8, printed pp. 76–80; docs/source/components/nbc105/combination_checks.py.md]
+    """
+    count = len(actions.names)
+    length, t, zone, fck = row["length_mm"], row["thickness_mm"], row["end_zone_mm"], row["fck_MPa"]
+    curve = rc.wall_curve(length, t, row["web_ratio"], row["end_ratio"], zone, fck, FY)
+    weak = rc.wall_weak_curve(length, t, row["vertical_steel_mm2"], fck, FY)
+    out = np.zeros(count)
+    for at in places:
+        values, cases = actions.sets("wall", at, [0, 4])
+        axial, moment, total = -values[:, 0], np.abs(values[:, 1]), _sum(actions, "wall", at)
+        uses = [rc.use(moment, rc.moment_capacity(curve, axial)), rc.use(total[cases, 5], rc.moment_capacity(weak, axial))]
+        if row["end_zone_required"]:
+            uses.append((axial * zone / length + moment * 1e3 / (length - zone)) / row["end_zone_strength_kN"])
+        stress = total[:, 1] * 1e3 / (.8 * t * length)                      # Annex A Eq. 5.2.1
+        out = np.maximum(out, np.maximum(_largest(np.max(uses, axis=0), cases, count), stress / row["shear_stress_limit_MPa"]))
+    return out
+
+
 def _walls(payload, rows, actions, place):
-    count, parts = len(actions.names), {}
+    parts = {}
     for at, wall in enumerate(actions.walls):
         if wall["kind"] == "PIER":
             parts.setdefault(wall["member"], []).append(at)
     for row in rows:
-        length, t, zone, fck = row["length_mm"], row["thickness_mm"], row["end_zone_mm"], row["fck_MPa"]
-        curve = rc.wall_curve(length, t, row["web_ratio"], row["end_ratio"], zone, fck, FY)
-        weak = rc.wall_weak_curve(length, t, row["vertical_steel_mm2"], fck, FY)
-        out = np.zeros(count)
-        for at in parts[row["pier"]]:
-            values, cases = actions.sets("wall", at, [0, 4])
-            axial, moment, total = -values[:, 0], np.abs(values[:, 1]), _sum(actions, "wall", at)
-            uses = [rc.use(moment, rc.moment_capacity(curve, axial)), rc.use(total[cases, 5], rc.moment_capacity(weak, axial))]
-            if row["end_zone_required"]:
-                uses.append((axial * zone / length + moment * 1e3 / (length - zone)) / row["end_zone_strength_kN"])
-            stress = total[:, 1] * 1e3 / (.8 * t * length)                      # Annex A Eq. 5.2.1
-            out = np.maximum(out, np.maximum(_largest(np.max(uses, axis=0), cases, count), stress / row["shear_stress_limit_MPa"]))
-        yield out
+        yield pier_uses(row, actions, parts[row["pier"]])
 
 
 def _coupling_beams(payload, rows, actions, place):

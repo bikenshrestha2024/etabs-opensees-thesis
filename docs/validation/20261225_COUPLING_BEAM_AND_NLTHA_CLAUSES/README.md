@@ -2,6 +2,8 @@
 
 **All 700 coupling beams and all wall piers of M0 to M6 pass.** The diagonal bars of the coupling beams now carry the shear, the bending and the axial force together, as NBC 105:2025 Annex A §5.5 asks. The first design left out the axial force, and 596 beams where the rule applies had too few bars. The new bars need about 55% more diagonal steel. No concrete or steel size changed. The nonlinear trials meet most of §9.3, and the open points are listed below. All trials run again with the new bars.
 
+**Since 17:50 all layouts share [one bar design](../20261225_COMMON_BARS/README.md).** The rules below stay the same. The numbers belong to the earlier design of each layout alone. With the common bars the highest use of a coupling beam is 0.99.
+
 Checked on the present sizes, [SHS 350 × 16 with 90 × 14 ribs](../20261225_SHS350x16_R90x14_SIZES/README.md), with the saved ULS and SLS forces of the static and spectrum methods.
 
 ## Coupling beams, Annex A §5.5, printed pp. 78–79

@@ -120,3 +120,19 @@ def test_the_code_check_table_shows_the_combinations(tmp_path, monkeypatch):
         ("Load combinations, ULS", "1 of 2 pass for every member", "FAIL"), ("Load combinations, SLS", "", "NOT RUN")]
     assert "1.20" in found[0]["note"]
     assert case_check.combination_rows(tmp_path, "a", "another design")[0]["result"] == "NOT RUN"
+
+
+def test_the_code_check_table_shows_the_elastic_time_histories(tmp_path, monkeypatch):
+    from components.linear_time_history import member_check
+    from components.nbc105 import case_check
+
+    rows = [dict(group="Shear wall piers", checked=225, passed=224, highest_use=1.12, member="X6", storey=2, over_in_a_record=3, result="FAIL"),
+            dict(group="RC beams", checked=9, passed=9, highest_use=.7, member="B1", storey=4, over_in_a_record=0, result="PASS")]
+    saved = dict(design="20261225_1", rows=rows, records=list("ABCDEFGH"), drift=dict(X=.005, Y=.03))
+    monkeypatch.setattr(member_check, "latest", lambda root, sha: saved)
+    found = case_check.elastic_history_rows(tmp_path, "a", "20261225_1")
+    assert [(r["item"], r["value"], r["result"], r["clause"]) for r in found] == [
+        ("Shear wall piers", "224 of 225 pass", "FAIL", "8.1.3"), ("RC beams", "9 of 9 pass", "PASS", "8.1.3"),
+        ("Storey drift X", "0.500%", "PASS", "5.5.3"), ("Storey drift Y", "3.000%", "FAIL", "5.5.3")]
+    assert "1.12" in found[0]["note"] and "mean of 8 records" in found[0]["note"]
+    assert [r["result"] for r in case_check.elastic_history_rows(tmp_path, "a", "newer")] == ["NOT RUN"]

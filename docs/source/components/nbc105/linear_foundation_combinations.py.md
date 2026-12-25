@@ -84,3 +84,7 @@ An export-bound [applicability record](linear_combination_schedule.py.md) can cl
 ## Saved mesh
 
 Derive excluded source nodes from the saved restraint IDs outside the physical supports. Check the identities against the model or transfer plan. The historical point count is descriptive. A change to the mesh still requires its own verified model and results.
+
+## Member forces of each mode
+
+`modal_member_basis` returns the forces of every member for every mode, for gravity and for a unit ground acceleration. It uses the same model as the response spectrum and publishes nothing. The [elastic member check](../linear_time_history/member_check.py.md) combines these forces in time.

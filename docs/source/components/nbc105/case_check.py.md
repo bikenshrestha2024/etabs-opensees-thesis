@@ -40,3 +40,8 @@ The Annex A §5.2 wall ceiling on a beam is a project sensitivity reported as RE
 ## Load combinations
 
 One row for each limit state shows how many saved combinations every member passes (§3.6.1, printed pp. 19–20). The command repeats the [load combination check](combination_checks.py.md) when the newest design has none.
+
+## Rows added on 25 December 2026
+
+- *LTHA members* shows the [elastic member check](../linear_time_history/member_check.py.md) of each member group and the elastic drift. It is `NOT RUN` until that check has used the newest bar design.
+- *Sizes and bars of M0 to M6* compares the saved designs of the layouts in the same folder. It is `REVIEW` when they differ, see [common bars](common_design.py.md).

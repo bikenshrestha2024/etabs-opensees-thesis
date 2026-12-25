@@ -31,6 +31,8 @@ COLUMNS = "Column_Axial_History.csv"
 REACTIONS = "Support_Reaction_History.csv"
 BEAMS = "Coupling_Beam_History.csv"
 BRACES = "Brace_History.csv"
+BRACE_PEAKS = "Brace_Envelopes.csv"
+REACTION = ("FX_kN", "FY_kN", "FZ_kN", "MX_kNm", "MY_kNm", "MZ_kNm")
 GROUPS = ("walls", "columns", "braces", "dampers", "links")
 ACTIONS = ("VX_kN", "VY_kN", "N_kN", "MX_kNm", "MY_kNm")
 LEVEL_TOLERANCE_M = 1e-3
@@ -135,7 +137,7 @@ def _response(ops, tag, *names):
     return []
 
 
-def native_plan(ops, frames, walls, bar_material=None, steel_report=None, slabs=(), *, gaps=None):
+def native_plan(ops, frames, walls, bar_material=None, steel_report=None, slabs=(), *, gaps=None, braces=None):
     """List the native envelope recorders that this assembled model can serve.
 
     ``frames`` maps a category to solver tags. Each row holds a file name, tags, the response request and
@@ -143,6 +145,8 @@ def native_plan(ops, frames, walls, bar_material=None, steel_report=None, slabs=
     ``bar_material`` is the material tag of the bars. It adds the strain of the corner bars at both member ends.
     ``steel_report`` is the in-model report of the designed steel. It adds stress and strain of the outer cover and core fibres.
     ``slabs`` are the floor shells. They get the peaks of their forces and moments per metre.
+    ``braces`` are the fibre braces that can buckle, {tag: row of Buckling_Braces.json}. They get the force at midspan and the stress and
+    strain of the tube corners and of the rib tips there, where a buckled brace bends most.
     [REF docs/source/components/nonlinear_time_history/full_recorders.py.md]
     """
     plan = []
@@ -165,8 +169,11 @@ def native_plan(ops, frames, walls, bar_material=None, steel_report=None, slabs=
     for category, tags in frames.items():
         name = category.title().replace(" ", "_")
         if category == "BRACE":
-            add("Brace_Peak_Axial_Force", tags, ("axialForce",), ["N_tension_positive_kN"])
-            add("Brace_Peak_Axial_Deformation", tags, ("deformations",), ["extension_m"])
+            bars = [t for t in tags if t not in (braces or {})]
+            if bars:
+                add("Brace_Peak_Axial_Force", bars, ("axialForce",), ["N_tension_positive_kN"])
+                add("Brace_Peak_Axial_Deformation", bars, ("deformations",), ["extension_m"])
+            _brace_fibres(add, tags, braces or {})
             add("Brace_Peak_Local_Force", tags, ("localForce",), ends)
             add("Brace_Peak_Midspan_Strain", tags, ("section", 3, "deformation"),
                 ["axial_strain", "kappa_z_1_per_m", "kappa_y_1_per_m", "twist_1_per_m"])
@@ -221,6 +228,49 @@ def native_plan(ops, frames, walls, bar_material=None, steel_report=None, slabs=
     return plan
 
 
+def _brace_fibres(add, tags, braces):
+    """Midspan force and fibres of the braces that can buckle, one set of files for every section size."""
+    sizes = defaultdict(list)
+    for tag in tags:
+        if tag in braces:
+            sizes[braces[tag]["width_m"], braces[tag]["wall_m"], tuple(braces[tag].get("ribs_m") or ())].append(tag)
+    if sizes:
+        add("Brace_Peak_Midspan_Force", [t for t in tags if t in braces], ("section", 3, "force"), ["N_tension_positive_kN", "Mz_kNm", "My_kNm", "T_kNm"])
+    for number, ((width, wall, ribs), own) in enumerate(sizes.items(), 1):
+        corner = (width - wall) / 2
+        places = [("Tube", y * corner, z * corner, name) for y, z, name in CORNERS]
+        if ribs:
+            tip = width / 2 + ribs[0]
+            places += [("Rib", y * tip, z * tip, name) for (y, z), name in zip(((1, 0), (-1, 0), (0, 1), (0, -1)), (c[2] for c in CORNERS))]
+        for part, y, z, name in places:
+            add(f"Brace_Peak_{part}_Fibre_{name}_{number}", own, ("section", 3, "fiber", y, z, "stressStrain"), ["steel_stress_kN_m2", "steel_strain"])
+
+
+class BracePeaks:
+    """Smallest and largest force and extension of every brace with their times, from the values of every accepted step.
+
+    [REF docs/source/components/nonlinear_time_history/full_recorders.py.md]
+    """
+
+    def __init__(self, members):
+        self.members = list(members)
+        self.low = np.full((len(self.members), 2), np.inf)
+        self.high, self.when = -self.low, np.full((2, *self.low.shape), np.nan)
+
+    def add(self, time_s, values):
+        """``values`` lists force and extension of one brace after the other."""
+        now = np.asarray(values, float).reshape(-1, 2)
+        self.when[0][now < self.low], self.when[1][now > self.high] = time_s, time_s
+        self.low, self.high = np.fmin(self.low, now), np.fmax(self.high, now)
+
+    def write(self, folder):
+        with (Path(folder) / BRACE_PEAKS).open("w", newline="", encoding="utf-8-sig") as stream:
+            writer = csv.writer(stream)
+            writer.writerow(("member", *(f"{q}{side}{end}" for q, unit in (("N", "_kN"), ("extension", "_m")) for side in ("_min", "_max") for end in (unit, "_time_s"))))
+            for k, member in enumerate(self.members):
+                writer.writerow((member, *(f"{v[k, q]:.7g}" for q in (0, 1) for v in (self.low, self.when[0], self.high, self.when[1]))))
+
+
 class FullRecorders:
     """Start all recorders after gravity and sample the storey actions at every accepted step.
 
@@ -252,7 +302,7 @@ class FullRecorders:
         self.braces = self.frames.get("BRACE", [])
         self.slabs = [t for t in sorted(present - set(self.walls)) if ops.eleType(t).startswith("Shell")]
         self.unavailable = []
-        self.native = native_plan(ops, self.frames, self.walls, bar_material, steel_report, self.slabs, gaps=self.unavailable)
+        self.native = native_plan(ops, self.frames, self.walls, bar_material, steel_report, self.slabs, gaps=self.unavailable, braces=self.fibre_braces)
         self.peaks = peaks or PeakRecorders(ops, folder)
         for row in self.native:
             self.peaks.add(row["file"], row["tags"], row["request"], yield_strain if "_Peak_Bar_" in row["file"] else None)
@@ -261,11 +311,12 @@ class FullRecorders:
         storey = [f"S{k + 1}_{g}_{a}" for k in range(len(self.base)) for g in ("total", *GROUPS) for a in ACTIONS]
         self._open(STOREY, storey)
         self._open(COLUMNS, [f"C{self.source[t]}_S{k + 1}_N_kN" for t, k in self.column_cuts])
-        self._open(REACTIONS, [f"N{n}_{c}_kN" for n in self.supports for c in ("FX", "FY", "FZ")])
+        self._open(REACTIONS, [f"N{n}_{c}" for n in self.supports for c in REACTION])
         if self.hinges:
             self._open(BEAMS, [f"L{name}_{q}" for name in self.hinges for q in ("V_kN", "slip_m")])
         if self.braces:
             self._open(BRACES, [f"B{self.source[t]}_{q}" for t in self.braces for q in ("N_kN", "extension_m")])
+        self.brace_peaks = BracePeaks(self.source[t] for t in self.braces)
         self.samples = 0
         self.gravity = self.storey_actions()[0]
         self.low = np.full(self.gravity.shape, np.inf)
@@ -287,7 +338,7 @@ class FullRecorders:
         kind.update(dict.fromkeys(self.walls, "walls"))
         kind.update(dict.fromkeys(self.devices, "dampers"))
         level = np.array(self.base)
-        xyz, self.storey_of = {}, {}
+        xyz, self.storey_of, self.place_of = {}, {}, {}      # storey of the members, and of every element
         members = {t for tags in self.frames.values() for t in tags} | set(self.walls)
         terms, self.column_cuts, self.unread = [], [], []
         for tag in sorted(present):
@@ -296,9 +347,10 @@ class FullRecorders:
                 if n not in xyz:
                     xyz[n] = ops.nodeCoord(n)
             z = np.array([xyz[n][2] for n in nodes])
+            # A beam and a slab belong to the storey below their floor.
+            self.place_of[tag] = max(0, int(np.searchsorted(level, z.mean() - LEVEL_TOLERANCE_M, side="right")) - 1)
             if tag in members or ops.eleType(tag).startswith("Shell"):
-                # A beam and a slab belong to the storey below their floor.
-                self.storey_of[tag] = max(0, int(np.searchsorted(level, z.mean() - LEVEL_TOLERANCE_M, side="right")) - 1)
+                self.storey_of[tag] = self.place_of[tag]
             storey = int(np.argmin(abs(level - z.min())))
             if abs(level[storey] - z.min()) > LEVEL_TOLERANCE_M or z.max() - z.min() <= LEVEL_TOLERANCE_M:
                 continue
@@ -355,11 +407,12 @@ class FullRecorders:
         if not reactions_ready:
             ops.reactions()
         rows = {STOREY: full.ravel(), COLUMNS: axial,
-                REACTIONS: [ops.nodeReaction(n, d) for n in self.supports for d in (1, 2, 3)]}
+                REACTIONS: [ops.nodeReaction(n, d) for n in self.supports for d in range(1, 7)]}
         if self.hinges:
             rows[BEAMS] = [v for tag in self.hinges.values() for v in self._hinge(tag)]
         if self.braces:
             rows[BRACES] = [v for tag in self.braces for v in self._brace(tag)]
+            self.brace_peaks.add(time_s, rows[BRACES])
         for name, values in rows.items():
             self.writers[name].writerow([f"{time_s:.6g}", *(f"{v:.6g}" for v in values)])
         self.samples += 1
@@ -396,6 +449,8 @@ class FullRecorders:
     def save(self, restart=True):
         """Save the member and storey peaks up to now."""
         self.peaks.save(self.time_s, restart)
+        if self.braces:
+            self.brace_peaks.write(self.folder)
         with (self.folder / STOREY_PEAKS).open("w", newline="", encoding="utf-8-sig") as stream:
             writer = csv.writer(stream)
             writer.writerow(("storey", "group", "action", "min", "min_time_s", "max", "max_time_s"))

@@ -176,6 +176,10 @@ class Actions:
         if gravity:
             _, self.shear_gravity = table(folders["ULS_GRAVITY"] / CAPACITY_GRAVITY, MEMBER_COMPONENTS, "GRAVITY_1.0D_0.5L")
 
+    def gravity_shear(self, at):
+        """Forces of 1.0D + 0.5L of the given members, one array for each layout. [REF docs/source/components/nbc105/common_design.py.md]"""
+        return [self.shear_gravity[at]]
+
     def bending_sets(self, index, components, *, at=None, factor=None):
         """Sets for axial force and bending, with G + factor x E added for a beam or column beside a brace.
 
@@ -391,11 +395,10 @@ def design_beams(payload, actions, place):
         if all(ends):
             sway = rc.OVERSTRENGTH * max(ends[0][1] + ends[1][0], ends[0][0] + ends[1][1]) / clear
         at = [place[i] for i in span["segments"]]
-        gravity = actions.shear_gravity[at]
-        turn = (gravity[-1, 1, 4] - gravity[0, 0, 4]) / length
+        floors = [(gravity, (gravity[-1, 1, 4] - gravity[0, 0, 4]) / length) for gravity in actions.gravity_shear(at)]
         for kind, d in data.items():
             chosen = [k for k, zone in enumerate(span["zones"]) if zone == kind]
-            simple = float(np.abs(gravity[chosen][:, :, 2] - turn).max())
+            simple = max(float(np.abs(gravity[chosen][:, :, 2] - turn).max()) for gravity, turn in floors)
             capacity = simple + sway if sway else 0.
             top, bottom, bending, reason = faces[kind]
             twist = rc.torsion_moment(d["T"], width, depth)
@@ -463,6 +466,7 @@ def design_columns(payload, actions, place, beams, *, column_fy=FY):
         if frame["category"] == "COLUMN":
             lines[tuple(round(v, 4) for v in payload["nodes"][str(frame["nodes"][0])][:2])].append(index)
     rows, joint_rows = [], []
+    shaken = [k for k, name in enumerate(actions.names) if not name.endswith("ULS_GRAVITY")]
     for xy, indices in lines.items():
         indices.sort(key=lambda i: payload["frames"][i]["start"] + payload["nodes"][str(payload["frames"][i]["nodes"][0])][2])
         store = []
@@ -487,7 +491,7 @@ def design_columns(payload, actions, place, beams, *, column_fy=FY):
                 max(analysis, capacity), float((-plain[:, 0]).min()), size=size, edge=edge, cover=COVER["COLUMN"],
                 cage=cage, fck=fck, fy=FY, clear_mm=1e3 * frame["length"] - beam_depth) for cage in menu}
             feasible = tuple(cage for cage in menu if not options[cage]["reason"])
-            store.append(dict(index=i, frame=frame, size=size, fck=fck, plain=-plain[plain_case > 0, 0],
+            store.append(dict(index=i, frame=frame, size=size, fck=fck, plain=-plain[np.isin(plain_case, shaken), 0],
                               N=-values[:, 0], My=values[:, 1], Mz=values[:, 2], case=where,
                               menu=feasible or menu, pick=0, options=options, analysis=analysis, capacity=capacity))
 
@@ -772,10 +776,12 @@ def end_zone_hoops(zone, thickness, bar, fck):
                  for d in (12., 16.) for h in (300., 250., 200., 150.) if rc.bar_area(d) >= term * h), None)
 
 
-def design_walls(actions, shear_factor=WALL_SHEAR_FACTOR, *, practical=False):
+def design_walls(actions, shear_factor=WALL_SHEAR_FACTOR, *, practical=False, history=None):
     """Web bars, end zones and horizontal bars of every pier storey. [REF NBC105-2025 Annex A §§5.1-5.8, printed pp. 76–80]
 
     The shear check uses the analysis shear. The horizontal bars carry the shear limit of the section, or ``shear_factor`` times the analysis shear.
+    ``history`` gives the use of a pier with chosen bars under the elastic time histories, where X and Y act at the same instant (§8, printed
+    pp. 42–43). A pier gets more vertical bars until that use is at most 1. Its size stays.
     """
     piers = defaultdict(list)
     for at, row in enumerate(actions.walls):
@@ -834,14 +840,25 @@ def design_walls(actions, shear_factor=WALL_SHEAR_FACTOR, *, practical=False):
             curve = rc.wall_curve(c["length"], c["t"], web, edge, c["zone"], c["fck"], FY)
             return rc.use(c["m"], rc.moment_capacity(curve, c["n"]))
 
+        def followed(c, k):
+            """Use of the pier under the elastic time histories with these bars."""
+            steel, _, web, ends, edge = c["menu"][k]
+            return None if history is None else float(history(dict(
+                pier=c["name"], length_mm=c["length"], thickness_mm=c["t"], end_zone_mm=c["zone"], fck_MPa=c["fck"], web_ratio=web, end_ratio=edge,
+                vertical_steel_mm2=steel, end_zone_required=bool(c["edge"]), end_zone_strength_kN=short(c, k),
+                shear_stress_limit_MPa=math.inf)))              # the bars do not change the shear limit of the section
+
+        def enough(c, k):
+            return used(c, k).max() <= 1 and (history is None or followed(c, k) <= 1)
+
         for c in store:
-            c["pick"] = next((k for k in range(len(c["menu"])) if allowed(c, k) and used(c, k).max() <= 1), len(c["menu"]) - 1)
+            c["pick"] = next((k for k in range(len(c["menu"])) if allowed(c, k) and enough(c, k)), len(c["menu"]) - 1)
             c["needed"] = c["menu"][c["pick"]][0]         # before the bars of the storey above are carried down
         for below, above in zip(store[-2::-1], store[:0:-1]):
             need = above["menu"][above["pick"]]
             if not allowed(below, below["pick"], need[2], need[4]):
                 below["pick"] = next((k for k in range(len(below["menu"])) if allowed(below, k, need[2], need[4])
-                                      and used(below, k).max() <= 1), below["pick"])
+                                      and enough(below, k)), below["pick"])
         for c in store:
             steel, web_bars, web, ends, edge = c["menu"][c["pick"]]
             ratio = used(c, c["pick"])
@@ -859,15 +876,15 @@ def design_walls(actions, shear_factor=WALL_SHEAR_FACTOR, *, practical=False):
             level = rc.horizontal_bars(needed / 100, c["t"], c["length"])
             push, strength = c["push"], short(c, c["pick"])
             hoops = end_zone_hoops(c["zone"], c["t"], ends[1], c["fck"]) if ends else None
-            sideways = across(c, c["pick"])
+            sideways, shaken = across(c, c["pick"]), followed(c, c["pick"])
             core = core_limits(fck=c["fck"], width=c["t"], depth=c["length"], force=c["v"], axial_min=float(c["n"].min()), wall_length=whole[c["name"]])
             reasons = [core["core_flags"], "SECTION_TOO_SMALL_FOR_BENDING" if ratio.max() > 1 else "", "OUT_OF_PLANE_BENDING" if sideways > 1 else "",
                        "SECTION_TOO_SMALL_FOR_SHEAR" if too_small or level is None else "",
                        "END_ZONE_COMPRESSION" if c["edge"] and push > strength else "",
                        "CONSTRUCTION_JOINT_STEEL" if c["joint"] > steel else "",
-                       "NO_END_ZONE_HOOP" if ends and hoops is None else ""]
+                       "NO_END_ZONE_HOOP" if ends and hoops is None else "", "ELASTIC_TIME_HISTORY" if shaken is not None and shaken > 1 else ""]
             out.append(dict(
-                pier=c["name"], stack=f"{plane}_{extent}", z_m=c["low"], length_mm=c["length"], thickness_mm=c["t"], fck_MPa=c["fck"],
+                elastic_history_use=shaken, pier=c["name"], stack=f"{plane}_{extent}", z_m=c["low"], length_mm=c["length"], thickness_mm=c["t"], fck_MPa=c["fck"],
                 case=actions.names[c["where"][worst]], N_kN=float(c["n"][worst]), M_kNm=float(c["m"][worst]), N_max_kN=float(c["n"].max()),
                 N_min_kN=float(c["n"].min()), M_max_kNm=float(c["m"].max()), M_out_of_plane_kNm=c["out"], V_kN=c["v"],
                 edge_stress_MPa=c["stress"], end_zone_required=bool(c["edge"]), end_zone_mm=c["zone"],
@@ -1003,39 +1020,64 @@ def summarize(design):
     return out
 
 
-def design(payload, model_sha256, folders, *, wall_shear_factor=WALL_SHEAR_FACTOR, frame_alone=None):
-    """Design every member and return one dictionary.
-
-    ``frame_alone`` is the case folder. With it the beams and columns also carry 25% of the base shear without the walls and braces.
-    [REF NBC105-2025 §1.3 dual system, printed p. 3; docs/source/components/nbc105/reinforcement_design.py.md]
-    """
-    actions = Actions(folders)
-    place = {}
+def member_places(payload, actions):
+    """{number of a frame in the model: its row in the saved forces}. [REF docs/source/components/nbc105/reinforcement_design.py.md]"""
     from components.shared.response_recorders import FRAME_SOLVER_TAG_BASE
+
+    place = {}
     for at, row in enumerate(actions.frames):
         index = int(row["tag"]) - FRAME_SOLVER_TAG_BASE
         if str(payload["frames"][index]["object"]) != row["object"]:
             raise ValueError("The saved member forces do not match the model's member list.")
         place[index] = at
-    quarter = None
+    return place
+
+
+def design(payload, model_sha256, folders, *, wall_shear_factor=WALL_SHEAR_FACTOR, frame_alone=None, history=None):
+    """Design every member of one layout and return one dictionary.
+
+    ``frame_alone`` is the case folder. With it the beams and columns also carry 25% of the base shear without the walls and braces.
+    ``history`` is the use of a wall pier under the elastic time histories, see ``design_walls``.
+    [REF NBC105-2025 §1.3 dual system, printed p. 3; docs/source/components/nbc105/reinforcement_design.py.md]
+    """
+    actions, place, quarter = gather(payload, model_sha256, folders, frame_alone=frame_alone)
+    beams = design_beams(payload, actions, place)
+    columns, joints = design_columns(payload, actions, place, beams)
+    walls = design_walls(actions, wall_shear_factor, history=history)
+    members = dict(beams=beams, columns=columns, joints=joints, walls=walls, coupling_beams=design_coupling_beams(actions, walls))
+    result = layout_design(payload, model_sha256, folders, actions, place, quarter, members, wall_shear_factor=wall_shear_factor, history=history is not None)
+    return result, actions, place
+
+
+def gather(payload, model_sha256, folders, *, frame_alone=None):
+    """Forces of one layout with the frame-alone cases and the brace factors: (actions, places, what the file says of the frame alone).
+
+    [REF docs/source/components/nbc105/reinforcement_design.py.md]
+    """
+    actions, quarter = Actions(folders), None
+    place = member_places(payload, actions)
     if frame_alone:
         from components.nbc105 import frame_quarter
 
         quarter = frame_quarter.design_cases(frame_alone, payload, model_sha256, folders, actions, place)
     actions.adjacent = brace_factors(payload, actions, place)
-    beams = design_beams(payload, actions, place)
-    columns, joints = design_columns(payload, actions, place, beams)
-    walls = design_walls(actions, wall_shear_factor)
+    return actions, place, quarter
+
+
+def layout_design(payload, model_sha256, folders, actions, place, quarter, members, *, wall_shear_factor, history):
+    """Contents of the design file of one layout: the given concrete members and the braces of this layout.
+
+    [REF docs/source/components/nbc105/reinforcement_design.py.md]
+    """
     result = dict(scope=SCOPE, model_sha256=model_sha256, steel_fy_MPa=FY, cover_mm=COVER, combinations=sorted(folders),
                   basis="NBC 105:2025 Annex A with IS 456:2000 section strength. IS 16700:2023 §8.5.8 is a side reference and decides nothing", approved=False,
                   beside_brace=dict(factors=sorted({round(v, 3) for v in actions.adjacent.values()}), uncapped=BRACE_NEIGHBOUR, segments=len(actions.adjacent),
                                     basis="Annex B §6.2, printed p. 94, for steel structures. The factor stops where the braces yield (§6.1, printed p. 93)"),
                   frame_alone=quarter,
-                  beams=beams, columns=columns, joints=joints, walls=walls,
-                  wall_shear_factor=wall_shear_factor,
-                  coupling_beams=design_coupling_beams(actions, walls), braces=design_braces(payload, actions, place))
+                  **members, wall_shear_factor=wall_shear_factor, piers_follow_elastic_history=history,
+                  braces=design_braces(payload, actions, place))
     result["summary"] = summarize(result)
-    return result, actions, place
+    return result
 
 
 def _clean(value):
@@ -1059,21 +1101,37 @@ def run(export, output=None, *, include_esm=True, source=None, figures=True, wal
     case = load_case(export)
     folders = design_folders(case.root, case.model_sha256, include_esm=include_esm, source=source)
     frames = include_esm and any(name.startswith("ESM_ULS_") for name in folders)
+    from components.linear_time_history.member_check import pier_history
+
+    history = pier_history(case)
     result, actions, place = design(case.payload, case.model_sha256, folders, wall_shear_factor=wall_shear_factor,
-                                    frame_alone=case.root if frames else None)
+                                    frame_alone=case.root if frames else None, history=history)
+    print("[NOTE] The wall piers also follow the elastic time histories, X and Y together." if history else
+          "[NOTE] No elastic time history of the members is saved yet, so the wall piers follow the load combinations only.", flush=True)
     if frames:
         share = result["frame_alone"]["base_shear_kN"]
         print(f"[FRAME] Beams and columns also carry 25% of the base shear alone, with P-Delta: X {share['X']:,.0f} kN, Y {share['Y']:,.0f} kN", flush=True)
     else:
         print("[NOTE] The frame alone under 25% of the base shear is not in this design. It needs the ESM combinations.", flush=True)
+    out = save(case, result, actions, place, folders, output=output, figures=figures)
+    print(f"[DONE] Reinforcement design in {time.perf_counter() - started:.0f} s", flush=True)
+    print("[NOTE] These bars suit this layout alone. For the same bars in M0 to M6 run components.nbc105.common_design on the folder that holds them.", flush=True)
+    print("[OUTPUT]", out, flush=True)
+    return out, result
+
+
+def save(case, result, actions, place, folders, *, output=None, figures=True, stamp=None):
+    """Add slabs and dampers, then write the design, its tables and figures inside the layout. Returns the new folder.
+
+    [REF docs/source/components/nbc105/reinforcement_design.py.md]
+    """
     from components.sections import damper_sizing
 
     result["slabs"], result["dampers"] = design_slabs(case), damper_sizing.case_rows(case)
     result["summary"] = summarize(result)
     result["earthquake_method"] = "MRSM and ESM" if any(name.startswith("ESM") for name in folders) else "MRSM scaled to the ESM base shear"
     result["limit_states"] = [state for state in ("ULS", "SLS") if any(f"{state}_" in name for name in folders)]
-    stamp = time.strftime("%Y%m%d_%H%M%S")
-    out = Path(output) if output else Path(case.root) / "09_SOFTWARE_DIAGNOSTICS" / STATE / stamp
+    out = Path(output) if output else Path(case.root) / "09_SOFTWARE_DIAGNOSTICS" / STATE / (stamp or time.strftime("%Y%m%d_%H%M%S"))
     out.mkdir(parents=True, exist_ok=False)
     files = [out / DESIGN]
     for group, name in (("beams", "Beam_Design.csv"), ("columns", "Column_Design.csv"), ("joints", "Joint_Checks.csv"),
@@ -1101,9 +1159,7 @@ def run(export, output=None, *, include_esm=True, source=None, figures=True, wal
         if group == "joints":
             text += f" · strong column fails {row['strong_column_fail']} · joint shear fails {row['joint_shear_fail']}"
         print(f"[RESULT] {group.replace('_', ' ')}: {text}", flush=True)
-    print(f"[DONE] Reinforcement design in {time.perf_counter() - started:.0f} s", flush=True)
-    print("[OUTPUT]", out, flush=True)
-    return out, result
+    return out
 
 
 def latest_design(root, model_sha256):

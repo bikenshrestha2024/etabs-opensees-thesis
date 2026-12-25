@@ -43,3 +43,8 @@ The FVD columns show the largest force and stroke of every run, also of one that
 ## Short trials around the ground peak
 
 Choose `ground peak` under Seconds, or give the windowless queue `--peak-window`. Each selected pair then runs only [around its largest ground acceleration](../nonlinear_time_history/peak_window.py.md). A finished trial of the same model, design and settings is left out of the next queue. It never counts as a full record.
+
+## Buttons added on 25 December 2026
+
+- **Elastic member check** runs every member of the open layout under the linked records on the elastic building ([guide](../linear_time_history/member_check.py.md)).
+- **Same bars M0–M6** designs one set of bars that carries all layouts of the folder ([guide](../nbc105/common_design.py.md)). Use it before the nonlinear runs, because they read the newest bar design of each layout.

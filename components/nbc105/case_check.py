@@ -139,6 +139,29 @@ def design_rows(root, sha):
     return rows
 
 
+def common_rows(root):
+    """Are the sizes and bars the same in the layouts beside this one? Only then do the layouts differ by their outriggers alone.
+
+    [REF docs/source/components/nbc105/common_design.py.md]
+    """
+    from components.model.outrigger_layout import PRESETS
+    from components.nbc105 import common_design
+
+    root = Path(root)
+    if root.name not in PRESETS:
+        return []
+    try:
+        designs = common_design.saved_designs(root.parent)
+    except ValueError:
+        designs = {}
+    if len(designs) < 2:
+        return []
+    different = common_design.different_bars(designs)
+    value = f"the same in {len(designs)} layouts" if not different else ", ".join(f"{n} {group.replace('_', ' ')}" for group, n in different.items()) + " differ"
+    return [_row("Design", "Sizes and bars of M0 to M6", "Project rule", value, "the same", not different or REVIEW,
+                 "" if not different else "Run the common design, so that the layouts differ by their outriggers alone")]
+
+
 def combination_rows(root, sha, design):
     """Every saved load combination with the final sizes and steel. [REF NBC105-2025 §3.6.1, printed pp. 19–20]"""
     saved = combination_checks.latest(root, sha)
@@ -154,6 +177,23 @@ def combination_rows(root, sha, design):
         rows.append(_row("Design", f"Load combinations, {state}", "3.6.1", f"{len(cases) - len(bad)} of {len(cases)} pass for every member", "all", not bad,
                          f"highest use {worst['highest_use']:.2f}, {worst['group']} {worst['member']}, storey {worst['storey']}, {worst['combination']}"))
     return rows
+
+
+def elastic_history_rows(root, sha, design):
+    """Every member under all linked records at once, elastic. [REF NBC105-2025 §§5.5.3, 8.1.3, printed pp. 37, 42–43]"""
+    from components.linear_time_history import member_check
+
+    saved = member_check.latest(root, sha)
+    if saved is None or saved["design"] != design:
+        return [_row("LTHA members", "All members", "8.1.3", "", "", NOT_RUN, "Run the elastic member check after the steel design, then this check again.")]
+    count = len(saved["records"])
+    basis = f"mean of {count} records" if count > 7 else f"largest of {count} records"
+    rows = [_row("LTHA members", r["group"], "8.1.3", f"{r['passed']} of {r['checked']} pass", "all", r["result"] == PASS,
+                 f"highest use {r['highest_use']:.2f}, {basis}, {r['member']}, storey {r['storey']}; {r['over_in_a_record']} above 1 in a single record")
+            for r in saved["rows"]]
+    limit = drift_limit_ratio("ULS")
+    return rows + [_row("LTHA members", f"Storey drift {axis}", "5.5.3", _percent(value), _percent(limit), value <= limit, f"{basis}, elastic")
+                   for axis, value in saved["drift"].items()]
 
 
 def history_rows(root, sha):
@@ -232,7 +272,8 @@ def run(export):
             combination_checks.run(export)
         except ValueError as error:
             print(f"[NOTE] The load combinations are not checked. {error}", flush=True)
-    rows = static_rows(root, case.model_sha256) + design_rows(root, case.model_sha256) + combination_rows(root, case.model_sha256, name) + history_rows(root, case.model_sha256)
+    rows = static_rows(root, case.model_sha256) + design_rows(root, case.model_sha256) + common_rows(root) + combination_rows(root, case.model_sha256, name) \
+        + elastic_history_rows(root, case.model_sha256, name) + history_rows(root, case.model_sha256)
     out = root / FOLDER / time.strftime("%Y%m%d_%H%M%S")
     out.mkdir(parents=True)
     count = Counter(r["result"] for r in rows)

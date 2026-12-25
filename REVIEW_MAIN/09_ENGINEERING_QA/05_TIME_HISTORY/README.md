@@ -19,3 +19,9 @@ NBC 105:2025 §9.3.3, printed p. 48, judges the nonlinear time history by storey
 The [clause check of 25 December 2026](../../../docs/validation/20261225_COUPLING_BEAM_AND_NLTHA_CLAUSES/README.md) compares the trials with NBC 105:2025 §9.3, printed pp. 45–48, and the coupling beams with Annex A §5.5, printed pp. 78–79. The diagonal bars now carry the axial force too. This took about 55% more diagonal steel in the same beam size, and all 700 beams pass.
 
 §9.3.1.1, printed p. 45, also asks for pinching. The coupling beam hinge now has the [pinching of a tested short beam](../../../docs/source/components/sections/coupling_beam_hinge.py.md#pinching) (Koh et al. 2017, Table 2, p. 308, specimen P07). Sizes, bars and strength did not change. All trials run again with the new bars and the pinching.
+
+## Same bars in all layouts and the elastic check of every member
+
+M0 to M6 share one bar design since 25 December 2026, so the layouts differ only by their outriggers. The [review note](../../../docs/validation/20261225_COMMON_BARS/README.md) holds the results of gravity, ESM, MRSM and the elastic time histories of every member (NBC 105:2025 §§8.1.1–8.1.3, printed pp. 42–43). All members pass. The nonlinear trials run again with these bars.
+
+New recorders in the nonlinear runs: support moments, energy of each member, brace force at midspan, and stress and strain of the tube and the ribs ([guide](../../../docs/source/components/nonlinear_time_history/full_recorders.py.md)).

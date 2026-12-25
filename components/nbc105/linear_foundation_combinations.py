@@ -210,7 +210,7 @@ def _esm_basis(ops, supports, coords, stories, widths, site, wall, state, member
     return records, axes
 
 
-def _mrsm_basis(ops, supports, coords, stories, widths, site, esm_axes, state, modes, member_sample=None):
+def _mrsm_basis(ops, supports, coords, stories, widths, site, esm_axes, state, modes, member_sample=None, collect=None):
     _clean_state(ops)
     ops.constraints("Transformation")
     ops.numberer("RCM")
@@ -282,6 +282,9 @@ def _mrsm_basis(ops, supports, coords, stories, widths, site, esm_axes, state, m
             if member_sample and member_mode_reference is None:
                 modal_load = {tag: v for tag, v in zip(tags, mass_phi, strict=True) if v.any()}
                 member_mode_reference = mode, modal_load, member_unit
+        if collect is not None:
+            collect.setdefault("unit", []).append(member_unit)
+            collect.setdefault("phi", []).append(phi[master_indices][:, [0, 1, 5]])
         sa = design_cd(2 * np.pi / w, cfg) * GRAVITY_M_S2
         for index, axis in enumerate(AXES):
             # Eigenvectors from the existing sparse solver are M-normalized.
@@ -321,6 +324,8 @@ def _mrsm_basis(ops, supports, coords, stories, widths, site, esm_axes, state, m
         index = AXES.index(axis)
         scale = force_scale_factor(esm_axes[axis]["base_shear_kN"], base[index])
         responses[(axis, ecc)] = (np.hypot(combine(values, rho), residual_reactions) * scale, base * scale)
+        if collect is not None:                          # both eccentricities together leave the plain direction
+            collect.setdefault("residual", {}).setdefault(axis, []).append(member_sample() / zpa / len(ECCENTRICITY))
         if member_sample:
             members[(axis, ecc)] = np.hypot(combine(member_modes[(axis, ecc)], rho), member_sample()) * scale
         details[axis + "_" + ecc] = dict(unscaled_base_shear_kN=float(base[index]),
@@ -328,6 +333,10 @@ def _mrsm_basis(ops, supports, coords, stories, widths, site, esm_axes, state, m
                                         residual_base_reaction_kN=float(residual_resultant[index]),
                                         force_scale=float(scale),
                                         scaled_base_shear_kN=float(base[index] * scale))
+    if collect is not None:
+        collect.update(omega=omega[active], factors=factors[:2][:, active], mass_t=np.asarray([mass[:, k].sum() for k in range(2)]),
+                       weight_kN=floor_mass * GRAVITY_M_S2, unit=np.asarray(collect["unit"]), phi=np.asarray(collect["phi"]),
+                       residual=np.stack([sum(collect["residual"][axis]) for axis in AXES]))
     return responses, dict(modes=modes, modes_recovered=modes_used, mass_percent=dict(zip(AXES, mass_pct)),
                            highest_frequency_hz=float(max(frequencies[active])), damping=.05, cases=details,
                            omitted_force_treatment="Residual-rigid nodal inertia, SRSS with CQC",
@@ -463,8 +472,27 @@ def _write_method(case, out, rows, report, supports, coords, gravity, esm, mrsm,
     print(f"[{stage}] saved {len(results) // (len(supports) + 1)} numerical combinations.", flush=True)
 
 
+def modal_member_basis(source, *, modes=48, state="ULS", site=None):
+    """Member forces of gravity and of the inertia load of every mode, for a time history of every member. Saves nothing.
+
+    The forces come from the same solution as the spectrum combinations. The arrays have one row for each member with both ends.
+    [REF NBC105-2025 §8.1.1, printed p. 42 and docs/source/components/linear_time_history/member_check.py.md]
+    """
+    found = {}
+    with TemporaryDirectory(prefix="nbc-modal-members-") as folder:
+        run(source, Path(folder) / "basis", modes=modes, state=state, site=site, collect=found)
+    return found
+
+
+def _both_ends(values, frames):
+    """(..., member, end, component) with the frame I end turned to the positive face, as in the saved tables."""
+    values = values.reshape(*values.shape[:-1], 2, 6).copy()
+    values[..., :frames, 0, :] *= -1
+    return values
+
+
 def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=False,
-        expected_source=None, state="ULS", site=None):
+        expected_source=None, state="ULS", site=None, collect=None):
     """Recover source-bound first-order ULS or SLS reactions at the 32 physical supports.
 
     ``site`` holds typed site values and optional wall areas. Without it the matched workbook is read.
@@ -584,17 +612,32 @@ def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=Fa
                            stiffness_basis=assembled["stiffness_basis"])
             if source_file_fingerprints(case.root) != fingerprint or sha256_file(ledger) != story_sha:
                 raise ValueError("The selected export changed while computing ESM.")
-            if not mrsm_only:
+            if not mrsm_only and collect is None:
                 _write_method(case, out, [r for r in rows if r["method"] in ("ESM", "Static")],
                               dict(receipt, method="ESM"), supports, coords, gravity, esm, {}, publish,
                               targets=targets, member_gravity=member_gravity, walls=walls, capacity_gravity=capacity_gravity)
             if esm_only:
                 return
             mrsm, info, member_mrsm = _mrsm_basis(
-                ops, supports, coords, stories, widths, site, esm_axes, state, modes, member_sample,
+                ops, supports, coords, stories, widths, site, esm_axes, state, modes, member_sample, collect,
             )
             if source_file_fingerprints(case.root) != fingerprint or sha256_file(ledger) != story_sha:
                 raise ValueError("The selected export changed while computing MRSM.")
+            if collect is not None:
+                from components.nbc105.combination_checks import describe
+
+                level = [min(coords[n][2] for n in supports), *(float(g["master_xyz"][2]) for g in groups)]
+                corner = [np.asarray([[case.payload["nodes"][str(n)][k] - g["master_xyz"][k] for k in range(2)] for n in g["slave_node_tags"]]) for g in groups]
+                low, high = (np.asarray([f(c, axis=0) for c in corner]) for f in (np.min, np.max))
+                count = len(targets)
+                collect.update(
+                    unit=_both_ends(collect["unit"], count), residual=_both_ends(collect["residual"], count),
+                    gravity={describe(r["case"]).split(" ±")[0]: _both_ends(member_gravity[tuple(sorted(r["load_pattern_factors"].items()))], count)
+                             for r in rows if r["method"] == "MRSM" and r["status"] == "REQUIRES_RESPONSE_BASIS"},
+                    frames=[dict(object=f["object"], tag=tag, category=f["category"]) for tag, f in targets], walls=[] if walls is None else list(walls.cuts),
+                    height_m=np.diff(level), corners_m=[np.array([(x, y) for x in (a[0], b[0]) for y in (a[1], b[1])]) for a, b in zip(low, high)],
+                    turn_m2=((high - low) ** 2).sum(1) / 12 + ((high + low) ** 2).sum(1) / 4, dampers_left_out=len(hosts or ()))
+                return
             _write_method(case, out, [r for r in rows if r["method"] == "MRSM"],
                           dict(receipt, method="MRSM", modal=info), supports, coords, gravity, esm, mrsm, publish,
                           targets=targets, member_gravity=member_gravity, member_mrsm=member_mrsm, walls=walls)

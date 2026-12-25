@@ -594,7 +594,9 @@ def test_the_form_checks_all_records_of_the_folder_that_holds_the_layouts(tmp_pa
     assert ui.records_command(tmp_path / "M3")[-2:] == ["components.nonlinear_time_history.record_demands", str(tmp_path.resolve())]
     assert ui.windows_command(tmp_path / "M3")[-2:] == ["components.nonlinear_time_history.window_study", str(tmp_path.resolve())]
     assert ui.dampers_command(tmp_path / "M3")[-2:] == ["components.sections.fvd_building_sizing", str(tmp_path.resolve())]
-    for command in (ui.records_command, ui.windows_command, ui.dampers_command):
+    assert ui.common_command(tmp_path / "M3")[-3:] == ["components.nbc105.common_design", str(tmp_path.resolve()), "--report"]
+    assert ui.elastic_command(tmp_path / "M3")[-2:] == ["components.linear_time_history.member_check", str(tmp_path / "M3")]
+    for command in (ui.records_command, ui.windows_command, ui.dampers_command, ui.common_command):
         with pytest.raises(ValueError, match="M0 to M6"):
             command(tmp_path)
 

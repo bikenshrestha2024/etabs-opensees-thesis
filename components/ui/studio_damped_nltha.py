@@ -104,6 +104,22 @@ def records_command(case):
     return [sys.executable, "-u", "-m", "components.nonlinear_time_history.record_demands", str(folder)]
 
 
+def common_command(case):
+    """Command that gives M0 to M6 the same bars in every beam, column, wall and coupling beam, checks every layout and writes the report.
+
+    [REF docs/source/components/nbc105/common_design.py.md]
+    """
+    return [*records_command(case)[:3], "components.nbc105.common_design", str(report_folder.study(case)), "--report"]
+
+
+def elastic_command(case):
+    """Command that checks every member of this layout under all linked records, elastic and with P-Delta.
+
+    [REF docs/source/components/linear_time_history/member_check.py.md]
+    """
+    return [sys.executable, "-u", "-m", "components.linear_time_history.member_check", str(case)]
+
+
 def windows_command(case):
     """Command that looks for the shortest useful piece of every linked earthquake pair on the modes of M0, M3 and M6.
 
@@ -767,6 +783,12 @@ def build_tab(tab, case, linked_cases, guarded):
     def records():
         in_background(records_command(case.root), "Checking every member over all finished records. This takes a minute or two.")
 
+    def same_bars():
+        in_background(common_command(case.root), "Designing one set of bars that carries M0 to M6. All checks and the Excel and Word report follow. This takes about ten minutes.")
+
+    def elastic():
+        in_background(elastic_command(case.root), "Checking every member under the linked records on the elastic building. This takes one to three minutes.")
+
     def windows():
         in_background(windows_command(case.root), "Trying every start and end of the linked pairs on the building's modes. This takes about a minute.")
 
@@ -785,7 +807,7 @@ def build_tab(tab, case, linked_cases, guarded):
     row.pack(fill="x")
     for text, fn in (("Set all M0–M6 nonlinear", all_nonlinear), ("Start", start), ("Stop", stop), ("Open run folder", show_folder), ("Result figures", figures),
                      ("Excel and Word report", write_report), ("Member history", member_history),
-                     ("Compare layouts", compare), ("Check all records", records), ("Study windows", windows), ("Size dampers", dampers), ("Steel design", steel), ("Reload pairs", reload_pairs)):
+                     ("Compare layouts", compare), ("Check all records", records), ("Elastic member check", elastic), ("Study windows", windows), ("Size dampers", dampers), ("Steel design", steel), ("Same bars M0–M6", same_bars), ("Reload pairs", reload_pairs)):
         ttk.Button(row, text=text, command=guarded(fn)).pack(side="left", padx=3)
     try:
         reload_pairs()
