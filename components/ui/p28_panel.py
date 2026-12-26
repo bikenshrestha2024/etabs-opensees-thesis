@@ -33,10 +33,10 @@ def _chs_controls(box, window, case):
             index = page(case)
             if action == "results":
                 webbrowser.open(index.as_uri())
-            elif action == "details":
-                if 'id="details"' not in index.read_text(encoding="utf-8"):
-                    raise ValueError("This CHS457 report predates the detail trials. Rebuild the detail tables first.")
-                webbrowser.open(index.as_uri() + "#details")
+            elif action in ("details", "rerun"):
+                if f'id="{action}"' not in index.read_text(encoding="utf-8"):
+                    raise ValueError("This CHS457 report predates the requested trial. Rebuild the comparison tables first.")
+                webbrowser.open(index.as_uri() + "#" + action)
             elif action == "Revit":
                 webbrowser.open((index.parent.parent / "Revit" / "index.html").as_uri())
             else:
@@ -75,6 +75,11 @@ def _chs_controls(box, window, case):
         trial,
         text="Results, connection checks and R84 histories",
         command=lambda: choose("results"),
+    ).pack(fill="x", pady=(0, 6))
+    ttk.Button(
+        trial,
+        text="M60 wall trial · both Studios & Revit",
+        command=lambda: choose("rerun"),
     ).pack(fill="x", pady=(0, 6))
     for label, action in (
         ("Detail trials", "details"),

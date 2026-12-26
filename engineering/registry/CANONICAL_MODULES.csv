@@ -261,3 +261,14 @@ chs457_plate,components/nbc105/chs457_plate.py,NEW_WITH_JUSTIFICATION,Compare pl
 chs457_coupling,components/nbc105/chs457_coupling.py,NEW_WITH_JUSTIFICATION,Replay common diagonal cages under the recorded coupling forces,FOCUSED_TESTS_PASSED
 chs457_frame,components/nbc105/chs457_frame.py,NEW_WITH_JUSTIFICATION,Recheck the common reinforcement across matched circular trial actions,FOCUSED_TESTS_PASSED
 chs457_detail_ifc,components/ui/chs457_detail_ifc.py,NEW_WITH_JUSTIFICATION,Export a separate shared coordination overlay for stud grids and beam ends,FOCUSED_TESTS_PASSED
+chs457_net,components/nbc105/chs457_net.py,NEW_WITH_JUSTIFICATION,Apply matched membrane and bending stiffness to concrete leaves surrounding P28,FOCUSED_TESTS_PASSED
+chs457_recheck,components/nbc105/chs457_recheck.py,NEW_WITH_JUSTIFICATION,Match full linear receipts and compare gross and net shear on both wall grades,FOCUSED_TESTS_PASSED
+chs457_end,components/nbc105/chs457_end.py,NEW_WITH_JUSTIFICATION,Compare paired CHS457 end forces and a one-pin joint,FOCUSED_TESTS_PASSED
+chs457_hooks,components/nbc105/chs457_hooks.py,NEW_WITH_JUSTIFICATION,Check exterior hook projections and bar clearance at common beam ends,FOCUSED_TESTS_PASSED
+chs457_split,components/nbc105/chs457_split.py,NEW_WITH_JUSTIFICATION,Recover strength after the split anchorage depth changes,FOCUSED_TESTS_PASSED
+chs457_transfer,components/nbc105/chs457_transfer.py,NEW_WITH_JUSTIFICATION,Check wall transfer and foundation groups at multiple plate extensions,FOCUSED_TESTS_PASSED
+chs457_material_ifc,components/ui/chs457_material_ifc.py,NEW_WITH_JUSTIFICATION,Export M60 views for Revit without changing reference geometry,FOCUSED_TESTS_PASSED
+chs457_material_studio,components/ui/chs457_material_studio.py,NEW_WITH_JUSTIFICATION,Publish view-only M60 models for both Studio formats,FOCUSED_TESTS_PASSED
+chs457_reactions,components/nbc105/chs457_reactions.py,NEW_WITH_JUSTIFICATION,Reconcile recorded support reactions with wall cuts and loads applied at the base,FOCUSED_TESTS_PASSED
+chs457_vertical,components/nbc105/chs457_vertical.py,NEW_WITH_JUSTIFICATION,Design common NET60 boundary and web steel from signed wall actions,FOCUSED_TESTS_PASSED
+chs457_horizontal,components/nbc105/chs457_horizontal.py,NEW_WITH_JUSTIFICATION,Size wall shear reinforcement and opening trim from the NET60 pier envelopes,FOCUSED_TESTS_PASSED

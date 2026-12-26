@@ -133,3 +133,5 @@ See [exact member selection](studio_member_groups.py.md) and the [fixed-size fol
 Open **Wall and coupling mesh** in the Direct OpenSeesPy dock. Use **Only** on either column size to isolate its elements. See the [mesh guide](../model/r90_wall_mesh.py.md).
 
 [CHS457 detail trials](../../../validation/CHS457_DETAIL.md) share the seven-layout dashboard and optional foundation overlay. Select the trial separately from the active R84 history. The trial leaves the solver and the saved load cases unchanged.
+
+[CHS457 reruns](../../../validation/CHS457_RECHECK.md) distinguish M45 and the net M60 wall trial. The domain card applies only to plated walls. The review geometry and the solver receipts are checked separately.

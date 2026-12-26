@@ -44,6 +44,12 @@ def replay(root, study, name):
     source = root / "OpenSees_Python" / trial.EXPORT / (name + ".py")
     folder = study / "Run" / name
     _, sha = walls._identity(folder, name)
+    card = json.loads((folder / "Trial.json").read_bytes()).get("wall_trial")
+    if card is not None:
+        from components.nbc105.chs457_net import wall_card
+
+        require(card == wall_card(), "invalid net wall card")
+        spec["wall_trial"] = card
     report = json.loads((folder / "complete.json").read_bytes())
     target = study / "Modes" / name
     target.mkdir(exist_ok=False, parents=True)
@@ -150,13 +156,30 @@ def _wall_rows(root, study, info):
             for k, a in zip(v["cases"], v["actions"], strict=True)
         }
         members = v["members"]
+        elevations = v["z_m"]
+        faces = v["faces"]
+        require(
+            tuple(faces) == ("bottom", "top") and elevations.shape == (375, 2),
+            "pier faces",
+        )
     require(
         len(design) == len(set(members)) == 225
         and set(members) == {r["pier"] for r in design},
         "wall identity",
     )
     current = json.loads((study / "Run" / name / "complete.json").read_bytes())
+    require(info["model"] == current["model_sha256"], "changed wall trial")
+    card = json.loads((study / "Run" / name / "Trial.json").read_bytes()).get(
+        "wall_trial"
+    )
+    if card is not None:
+        from components.nbc105.chs457_net import wall_card
+
+        require(card == wall_card(), "invalid wall properties")
     combos = _cases(current["inputs"])
+    keys_by_group = {
+        group.removesuffix("_bound"): keys for group, keys in combos.items()
+    }
     values = {}
     for group, keys in combos.items():
         if group.startswith("MRSM"):
@@ -170,10 +193,16 @@ def _wall_rows(root, study, info):
         idx = np.flatnonzero(members == row["pier"])
         L, b, t = row["length_mm"], row["thickness_mm"], row["plate_mm"]
         require(t == 28 and b == 600 and L > 0, "section")
+        if card is not None:
+            # [REF NBC105-2025 Annex A §5.2, p. 77] Keep the archived IS
+            # reference labelled and separate from this grade-dependent limit.
+            row = dict(row, shear_stress_limit_MPa=0.62 * np.sqrt(card["grade_MPa"]))
         for group, x in values.items():
             # Total is obtained from the signed layers in every mode before CQC.
             rc, steel, _, total = np.moveaxis(np.take(x, idx, axis=2), 1, 0)
-            gross = total[..., 1].max() * 1000 / (0.8 * b * L)
+            shear = total[..., 1]
+            case_idx, strip, face = np.unravel_index(shear.argmax(), shear.shape)
+            gross = shear.max() * 1000 / (0.8 * b * L)
             net = rc[..., 1].max() * 1000 / (0.8 * (b - t) * L)
             plate, _ = elastic_use(row, steel[..., 0], steel[..., 4], steel[..., 1])
             yield {
@@ -195,6 +224,10 @@ def _wall_rows(root, study, info):
                 "plate_V_kN": steel[..., 1].max(),
                 "plate_V_index": plate["plate_shear_use"],
                 "plate_interaction": plate["plate_use"],
+                "V_case": keys_by_group[group][case_idx],
+                "V_face": faces[face],
+                "V_z_m": elevations[idx[strip], face],
+                "V_total_kN": shear[case_idx, strip, face],
             }
 
 

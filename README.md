@@ -166,3 +166,7 @@ Start with [the detailed source-bound verification runbook](docs/review/ETABS_EQ
 ## CHS457 detail trials
 
 [Review the common reinforcement and remaining wall, anchor and connection checks](docs/validation/CHS457_DETAIL.md) · [M0–M6 results](REPORTS/STUDIES/CHS457/index.html) · [Thirteen supplied files](LITERATURE/CHS457_DETAIL_EVIDENCE.csv). The GUI and both Studio panels use the CHS457 dashboard. Keep R84 histories separate.
+
+[CHS457 reruns and M60 wall comparison](docs/validation/CHS457_RECHECK.md) · [Paired M0–M6 runs](REPORTS/STUDIES/CHS457/Recheck/Matched.csv) · [Wall checks](REPORTS/STUDIES/CHS457/Recheck/WallCases.csv) · [Anchorage trial](docs/validation/CHS457_SPLIT.md)
+
+[Wall reinforcement from analysis](docs/validation/CHS457_RECHECK.md#wall-reinforcement-from-analysis) · [225 pier schedules](REPORTS/STUDIES/CHS457/Recheck/Horizontal_Piers.csv) · [Reactions](docs/validation/CHS457_REACTIONS.md)

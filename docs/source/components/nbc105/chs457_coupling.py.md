@@ -33,3 +33,5 @@ The existing [cage search](rc_section_design.py.md) supplies D16 to D32 combinat
 The longest outer leg is 256 mm from 64 mm bar pitch, three intervals, one bar diameter and two hoop diameters. The [inclined envelope](../ui/p28_anchorage.py.md) screens both extensions by symmetry. Return clearance deducts another half cage height times sin θ. The vertical check includes half cage height divided by cos θ and limits each envelope to 1,875 mm from its centre. These checks leave the actual bars, hooks, connectors, splices and working tolerances for coordinated detailing. The stagger gap is a geometric diagnostic.
 
 `Lepage_pitch_nominal` is (s/db)√(500/(60 × 6.894757293)) in consistent MPa units. The range flag covers normalized pitch alone. Actual material data and tests of comparable restraint would be needed before assigning rotation capacity. The trial is independent of the archived nonlinear hinges.
+
+[CHS457 reruns](../../../validation/CHS457_RECHECK.md) distinguish M45 and the net M60 wall trial. The domain card applies only to plated walls. The review geometry and the solver receipts are checked separately.

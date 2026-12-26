@@ -241,6 +241,10 @@ def rewrite(source, spec):
         seen == Counter({t: 2 for t in spec["changes"]}), "missing ULS or SLS edits"
     )
     source = "\n".join(output)
+    if "wall_trial" in spec:
+        from components.nbc105.chs457_net import convert
+
+        source = convert(source, spec)
     require(
         source.count("ops.mass(*row)") == 2 and source.count("ops.load(*row)") == 10,
         "wrong load counts",

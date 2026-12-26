@@ -38,13 +38,18 @@ DESIGN = dict(
 )
 
 
-def verify(root, study, name):
+def verify(root, study, name, *, geometry=None):
     """Cross-check a completed replay with its pinned source and independent model. [REF docs/validation/CHS457.md]"""
     run = study / "Run"
     folder = run / name
     direct = root / "OpenSees_Python" / trial.EXPORT
     files = trial.mv.receipt(folder)
     expected = trial.plan(root, name)
+    if geometry is not None:
+        # Only the frame/connection topology comes from the M45 Studio file.
+        # Grade-specific results must carry the wall card inside the domain hash.
+        from components.nbc105.chs457_net import wall_card
+        expected["wall_trial"] = wall_card()
     text = (direct / (name + ".py")).read_text(encoding="utf-8-sig")
     data = ast.literal_eval(text.split("\nINPUT = ", 1)[1].split("\n#", 1)[0].strip())
     expected.update(
@@ -62,7 +67,7 @@ def verify(root, study, name):
         and current["stage"] == "all",
         "trial identity",
     )
-    case = load_case(study / name)
+    case = load_case((study if geometry is None else geometry) / name)
     p = case.payload
     require(
         math.isclose(
@@ -323,9 +328,9 @@ def _checks(name, p, a, place, groups, design):
     return records, summary
 
 
-def extract(root, study, name):
+def extract(root, study, name, *, geometry=None):
     """Process one verified run. No response-history solver. [REF docs/validation/CHS457.md]"""
-    info, initial, spectra, case, current, files = verify(root, study, name)
+    info, initial, spectra, case, current, files = verify(root, study, name, geometry=geometry)
     source = (
         root
         / name

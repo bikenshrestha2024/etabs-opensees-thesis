@@ -250,11 +250,69 @@ def _details(out):
 <a href="Brace/Collector.csv">Collector alternatives</a><a href="Plate/Anchorage.csv">Anchor groups</a></section>"""
 
 
+def _more(out):
+    if not (out / "Recheck").is_dir():
+        return {}
+    from components.nbc105 import chs457_recheck
+
+    tables = chs457_recheck.links()
+    for folder, (_, names) in tables.items():
+        require(
+            all((out / folder / (s + ".csv")).is_file() for s in names),
+            f"incomplete comparison {folder}",
+        )
+    return tables
+
+
+def _material_views(out):
+    from components.nbc105 import chs457_net
+
+    studio = out.parent / "StudioNet60"
+    revit = out.parent / "Revit/Net60"
+    manifests = [studio / "Views.json", revit / "Net60.json"]
+    projects, ifc = [json.loads(p.read_bytes()) for p in manifests]
+    require(
+        projects["solver_wall_card"] == chs457_net.wall_card()
+        and set(projects["layouts"]) == set(NAMES),
+        "changed M60 trial",
+    )
+    studio_files = {"index.html": projects["index_sha256"]}
+    for layout, editions in projects["layouts"].items():
+        require(set(editions) == {"OpenSeesPy", "Tcl"}, "missing Studio edition")
+        for key, record in editions.items():
+            suffix = "osmodel" if key == "OpenSeesPy" else "ospj"
+            name = f"CHS457_NET60_{layout}_P28_View_{key}.{suffix}"
+            require(record["name"] == name, "wrong M60 project")
+            studio_files[name] = record["sha256"]
+    require(
+        set(ifc["files"])
+        == {
+            "index.html",
+            *(f"Net60_{n}.{ext}" for n in NAMES for ext in ("ifc", "csv")),
+        },
+        "missing M60 IFC or schedule",
+    )
+    for folder, files in ((studio, studio_files), (revit, ifc["files"])):
+        require(
+            all(sha256_file(folder / name) == digest for name, digest in files.items()),
+            "changed M60 views",
+        )
+    return [sha256_file(p) for p in manifests]
+
+
 def dashboard(out, local=False):
     """Render only the audited CSVs and explicit evidence boundaries. [REF docs/validation/CHS457.md]"""
     response, strength, history = _views(out)
     details = _details(out)
     detail_link = '<a href="#details">Detail trials</a>' if details else ""
+    extra = _more(out)
+    comparison = ""
+    if extra:
+        from components.nbc105 import chs457_recheck
+
+        require(bool(details), "missing reference tables")
+        comparison = chs457_recheck.render(out, _table, local)
+        detail_link = '<a href="#rerun">M60 comparison</a><a href="#wall-bars">Wall bars &amp; reactions</a>' + detail_link
     evidence = ""
     for category, title in [
         ("Forces", "Linear actions"),
@@ -262,7 +320,11 @@ def dashboard(out, local=False):
         ("Walls", "Static wall cuts"),
         ("Connections", "Connection trials"),
         ("History", "R84 history records"),
-        *((folder, title) for folder, (title, _) in DETAILS.items() if details),
+        *(
+            (folder, title)
+            for folder, (title, _) in {**DETAILS, **extra}.items()
+            if details
+        ),
     ]:
         links = "".join(
             f'<a href="{category}/{p.name}">{escape(p.stem.replace("_", " "))}</a>'
@@ -294,9 +356,9 @@ table{{width:100%;font-size:14px;white-space:nowrap;border-collapse:collapse;tex
 <h1>Rib-free CHS 457.2 × 19.05 mm</h1>
 <p>480 × 1000 beams · 1100 and 1250 square columns · 140 slab · 600 wall with centred 28 plate · 600 × 1500 explicit coupling beams. Dimensions in mm. M0 and M2 have no active steel braces.</p>
 {detail_link}<a href="#forces">Member checks</a><a href="#events">R84 records</a><a href="#data">Data files</a>{review}</header>
-<section><h2>Linear response</h2>{response}
+{comparison}<section><h2>M45 reference · Linear response</h2>{response}
 <p>Drift is the largest of X and Y. The initial stability check uses 1.2D + 0.5L ± 1.5E. The spectrum scale applies to forces only. Each stiffness profile uses 40 modes.</p></section>
-<section id="forces"><h2>Member checks · design review open</h2>
+<section id="forces"><h2>M45 member checks · design review open</h2>
 <p>Beam, column and coupling cells give the largest index followed by the count above one. MRSM uses the gravity preload plus scaled component bounds. ULS ESM is a comparison. Use the data files for gravity, SLS and initial stability.</p>{strength}
 <p>CHS assumes full pin length. The plate column checks steel shear alone. Gross wall demand includes steel and concrete. IS uses the saved reference limits separately. See WallChecks for net concrete and steel interaction. Annex B capacity design, independent frame resistance and final detailing remain separate.</p>
 <aside>One 12 mm perimeter fillet is inadequate at the trial connection target. The two-fork concept needs verified sharing, collector anchorage and cyclic rotation. The solver shares nodes between the plate and wall. Individual stud forces need a calibrated interface model. Fixed opening and plate junction checks remain open.</aside>
@@ -340,8 +402,11 @@ def publish(study):
         == {sha256_file(study / "Forces/Braces.csv")},
         "connection actions",
     )
+    extra = _more(study)
+    require(extra or not (out / "Recheck").exists(), "stale rerun")
+    views = _material_views(out) if extra else []
     if _details(study):
-        for folder, (_, names) in DETAILS.items():
+        for folder, (_, names) in {**DETAILS, **extra}.items():
             sub = out / folder
             sub.mkdir(exist_ok=True)
             for title in names:
@@ -364,7 +429,7 @@ def publish(study):
         if p.is_file() and p.name != "Receipt.json"
     }
     (out / "Receipt.json").write_text(
-        json.dumps({"files": lock, "revit": sha256_file(rev)}, indent=2)
+        json.dumps({"files": lock, "revit": sha256_file(rev), "views": views}, indent=2)
     )
     return out
 
@@ -394,6 +459,8 @@ def page(case):
             path.is_relative_to(out.resolve()) and sha256_file(path) == digest,
             "changed report",
         )
+    if lock.get("views") or "Recheck/Matched.csv" in lock["files"]:
+        require(lock.get("views") == _material_views(out), "changed M60 manifests")
     names = ("model", "config") if trial else ("reference", "source_config")
     match = [
         r for r in rows(out / "Forces/Layouts.csv") if r["layout"] == case.root.name

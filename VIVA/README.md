@@ -50,3 +50,7 @@ All numerical demonstrations below use kN, m and s unless a row explicitly uses 
 - [Prioritized paper list](13_READING_LIST.md) and [19 DOIs for import](13_DOIs.txt)
 
 - [Record selection, Rayleigh damping and damper brace flexibility](15_MOTIONS.md) · [What the revised bars and connectors can carry](../docs/validation/CHS457_DETAIL.md)
+
+- [Why a gross wall check can clear while transfer and anchorage stay open](../docs/validation/CHS457_RECHECK.md)
+
+- [Why base reactions differ from pier cuts](../docs/validation/CHS457_REACTIONS.md) · [Wall axial load, bending and confinement](../docs/validation/CHS457_VERTICAL.md)

@@ -68,3 +68,5 @@ chs457_report.publish(study)
 ```
 
 The [common ledger](../../LITERATURE/CHS457_DETAIL_EVIDENCE.csv) distinguishes exact duplicate uploads, a different cover and the Lepage conference paper from the later journal paper. The research chapters explain the specific equations and specimen limits used. No measurement from a different specimen changed the active history solver.
+
+[Paired M45 and net M60 reruns](CHS457_RECHECK.md) preserve these results and compare new wall actions, exterior bar positions, one-pin joints and foundation depth trials.
