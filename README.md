@@ -4,6 +4,8 @@
 
 **[P28 CHS and transfer floors](docs/validation/P28_MOVE.md)** · [Offline report](REPORTS/STUDIES/R90/Standalone/Plate28/Move). In the GUI or either Studio choose **P28 · Whole building → CHS results, R84 & Revit**. The 35 mm tube retains M1 axial flags. The connector and anchorage options remain research alternatives.
 
+**[Northridge XY and verification of schedule 235303](docs/validation/20261227_NORTHRIDGE_550/README.md)** · All seven linear checks are recorded. M6 startup covers 0.020 s. Full histories and connection acceptance remain open.
+
 **Current building, 26 December 2026** · [Sizes, checks and connections of M0 to M6](docs/validation/20261226_CURRENT_BUILDING/README.md): beams 550 × 1,000, columns 1,100 and 1,250, walls and coupling beams 600 with a 36 mm plate in the piers, **round braces 406.4 × 20 mm without ribs**, dampers Cd 5,200, one set of bars. Everything named R84, R90, P28 or CHS457 below is an older study and stays as an archive. [The papers against the design](docs/validation/20261226_PAPERS_AGAINST_DESIGN/README.md).
 
 **P28 member design** · [Read the sizing and confinement checks](docs/validation/P28_DETAIL.md) · [Get the offline tables](REPORTS/STUDIES/R90/Standalone/Plate28/Detail). Open **P28 · Whole building → Sizes & confinement** in the GUI or either Studio. Saved motions exceed the revised beam screen and the combined design remains open.

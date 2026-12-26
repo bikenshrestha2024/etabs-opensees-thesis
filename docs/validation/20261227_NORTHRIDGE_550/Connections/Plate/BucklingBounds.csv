@@ -1,0 +1,11 @@
+t_mm,L_mm,model,h_mm,nominal_kN_mm,ideal_min_D_Nmm,Dsteel_Nmm,Drc_eff_Nmm,steel_lower_bound_over_nominal,ideal_composite_lower_bound_over_nominal,scope
+36,2000,storey,3800,7.452,2365044783.0062914,854505494.5054945,314379141934.49994,0.3613062639005518,133.28865892691505,Classical bending energy lower bound. Continuous simply supported edges and perfect interface only
+36,2000,opening band,2300,7.452,1719780618.3247745,854505494.5054945,314379141934.49994,0.49686889443949067,183.2987557076159,Classical bending energy lower bound. Continuous simply supported edges and perfect interface only
+36,4000,storey,3800,7.452,5730804966.969254,854505494.5054945,314379141934.49994,0.14910741151210408,55.00687063090149,Classical bending energy lower bound. Continuous simply supported edges and perfect interface only
+36,4000,opening band,2300,7.452,3001740149.2225747,854505494.5054945,314379141934.49994,0.284670042051043,105.01696741160232,Classical bending energy lower bound. Continuous simply supported edges and perfect interface only
+36,6000,storey,3800,7.452,7781578750.747901,854505494.5054945,314379141934.49994,0.10981132773646562,40.51024316867676,Classical bending energy lower bound. Continuous simply supported edges and perfect interface only
+28,2000,storey,3800,5.796,1839479275.67156,402051282.05128205,314415105361.49994,0.21856798680403755,171.1447151415268,Classical bending energy lower bound. Continuous simply supported edges and perfect interface only
+28,2000,opening band,2300,5.796,1337607147.5859358,402051282.05128205,314415105361.49994,0.30057501021648203,235.3584587311167,Classical bending energy lower bound. Continuous simply supported edges and perfect interface only
+28,4000,storey,3800,5.796,4457292752.087197,402051282.05128205,314415105361.49994,0.09020077980361853,70.62967907955634,Classical bending energy lower bound. Continuous simply supported edges and perfect interface only
+28,4000,opening band,2300,5.796,2334686782.728669,402051282.05128205,314415105361.49994,0.17220780321606305,134.84342266914626,Classical bending energy lower bound. Continuous simply supported edges and perfect interface only
+28,6000,storey,3800,5.796,6052339028.359479,402051282.05128205,314415105361.49994,0.06642907480354093,52.015783512524784,Classical bending energy lower bound. Continuous simply supported edges and perfect interface only

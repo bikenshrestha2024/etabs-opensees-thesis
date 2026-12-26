@@ -1,6 +1,6 @@
 # Current building M0 to M6: sizes, checks and connections
 
-State on 26 December 2026, late evening. Research output, not a design approval. No earthquake run belongs to this building yet.
+The [27 December update](../20261227_NORTHRIDGE_550/README.md) records the seven linear jobs, connection checks and M6 Northridge XY startup. No full record or final design approval is claimed.
 
 ## Sizes for M0 to M6
 

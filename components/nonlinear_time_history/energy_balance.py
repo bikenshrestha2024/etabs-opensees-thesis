@@ -61,6 +61,91 @@ def _flat(ops, query, tags):
     return np.asarray(out, dtype=np.float64)
 
 
+class BaseMotionAudit:
+    """Record physical support and other base-node actions on separate channels.
+
+    [REF docs/source/components/nonlinear_time_history/energy_balance.py.md]
+    No extra fixities, calls to reactions or changes to the reported base shear.
+    """
+
+    def __init__(self, ops, base_z, supports):
+        self.ops = ops
+        self.nodes = []
+        physical = set(map(int, supports))
+        for n in sorted(ops.getNodeTags()):
+            if abs(ops.nodeCoord(n)[2] - base_z) > 1e-7:
+                continue
+            self.nodes.append((n, "Support" if n in physical else "Mesh",
+                               tuple(ops.nodeMass(n, dof) for dof in (1, 2))))
+        if not physical.issubset(n for n, _, _ in self.nodes):
+            raise ValueError("A physical support is outside the base plane")
+
+    def before(self, time_s, ground):
+        """Read ordinary nodal reactions before the Rayleigh query. [REF docs/source/components/nonlinear_time_history/energy_balance.py.md]"""
+        row = {"time_s": time_s, "ground_X_m_s2": ground[0], "ground_Y_m_s2": ground[1]}
+        for n, kind, masses in self.nodes:
+            r, a = self.ops.nodeReaction(n), self.ops.nodeAccel(n)
+            for i, axis in enumerate("XY"):
+                prefix = f"{kind}_{n}_{axis}"
+                row[prefix + "_ordinary_kN"] = r[i]
+                row[prefix + "_relative_m_s2"] = a[i]
+                row[prefix + "_mass_t"] = masses[i]
+                row[prefix + "_absolute_inertia_kN"] = masses[i] * (a[i] + ground[i])
+        return row
+
+    def after(self, row, rayleigh_active):
+        """Read the independently assembled damping reaction. [REF docs/source/components/nonlinear_time_history/energy_balance.py.md]"""
+        for n, kind, _ in self.nodes:
+            r = self.ops.nodeReaction(n) if rayleigh_active else (0., 0.)
+            for i, axis in enumerate("XY"):
+                row[f"{kind}_{n}_{axis}_rayleigh_kN"] = r[i]
+        if not all(map(math.isfinite, row.values())):
+            raise ValueError("Nonfinite base audit response")
+        return row
+
+
+def base_motion_check(folder):
+    """Compare ordinary reaction increments to the first-storey lower-end cut.
+
+    Applicable to uniform horizontal excitation with other external loads held
+    constant after gravity. [REF docs/source/components/nonlinear_time_history/energy_balance.py.md]
+    """
+    folder = Path(folder)
+    zero, data, last = {}, [], -1.
+    with (folder / "Base_Motion_Audit.csv").open(encoding="utf-8-sig") as raw, \
+         (folder / "Storey_Forces_History.csv").open(encoding="utf-8-sig") as forces:
+        source = csv.DictReader(raw)
+        columns = source.fieldnames or []
+        ids = {key.split("_")[1]: key.split("_")[0] for key in columns if key.endswith("_X_mass_t")}
+        if not ids or len(ids) != sum(key.endswith("_X_mass_t") for key in columns):
+            raise ValueError("Empty or duplicated base node inventory")
+        for row, cut in zip(source, csv.DictReader(forces), strict=True):
+            t = float(row["time_s"])
+            if not (t > last and (last >= 0. or t == 0.) and
+                    math.isclose(t, float(cut["time_s"]), rel_tol=0, abs_tol=1e-9)):
+                raise ValueError("Base and floor clocks must align from the gravity baseline")
+            last = t
+            for axis in "XY":
+                def total(group, suffix):
+                    return math.fsum(float(row[f"{kind}_{n}_{axis}_{suffix}"])
+                                     for n, kind in ids.items() if kind == group)
+                a, b = total("Support", "ordinary_kN"), total("Mesh", "ordinary_kN")
+                acc = float(row[f"ground_{axis}_m_s2"])
+                mass = total("Support", "mass_t") + total("Mesh", "mass_t")
+                a0, b0, acc0 = zero.setdefault(axis, (a, b, acc))
+                imposed = mass * (acc - acc0)
+                section = float(cut[f"S1_total_V{axis}_kN"])
+                delta = a - a0 + (b - b0) - imposed - section
+                if not math.isfinite(delta):
+                    raise ValueError("Missing finite cut or nodal result")
+                data.append(dict(time_s=t, axis=axis, support_increment_kN=a-a0, mesh_increment_kN=b-b0,
+                                 mass_t=mass, ground_increment_m_s2=acc-acc0, mass_ground_kN=imposed,
+                                 cut_kN=section, unadjusted_gap_kN=a-a0-section, residual_kN=delta))
+    if len(data) <= 2:
+        raise ValueError("Need a gravity state and accepted transient steps")
+    return data
+
+
 def work_groups(groups, active_devices):
     """Assign work once using actual devices independently of Rayleigh exclusions.
 

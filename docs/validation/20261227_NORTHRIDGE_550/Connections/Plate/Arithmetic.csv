@@ -1,0 +1,21 @@
+item,value,unit
+steel only shear per stud,62.1991166764088,kN
+steel only tension per stud,71.76821154970244,kN
+minimum head diameter,30.400000000000002,mm
+minimum length,152.0,mm
+minimum pitch,76.0,mm
+maximum pitch,608.0,mm
+spacing to use isolated tensile resistance,480.0,mm
+reinforcement area to equal nominal shank at 500 MPa,255.17586328783094,mm2
+available two 16 legs,402.1238596594935,mm2
+nominal steel transfer per mm,7.452,kN/mm
+expected steel transfer per mm,8.1972,kN/mm
+double 27 leg fillet steel only,8.419520443588219,kN/mm
+45 boundary gross yielding shear,9.315,kN/mm
+45 boundary rupture shear,9.112499999999999,kN/mm
+45 boundary tension,13.9725,kN/mm
+I300x250x45x45 strong axis I,404291250.0,mm4
+mass change P36 minus P28,1344.0903908799999,kN
+peak ESM pier discontinuity,10362.109778194545,kN
+gross tension area if one 345 MPa tie took all jump,33372.33422929,mm2
+stud count if one shank group took all jump,167,studs

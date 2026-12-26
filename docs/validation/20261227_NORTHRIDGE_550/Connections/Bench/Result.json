@@ -1,0 +1,40 @@
+{
+  "exe_sha256": "96db31675832e2e469593933fe3b68a8ba3a35f596e61477af8fa5db99f4a85a",
+  "python_engine": "3.8.0",
+  "tcl": {
+    "steps": 400,
+    "peak_link_kN": 975.8016456378889,
+    "terminal_work_kJ": 11.53906218919854,
+    "approximate_dashpot_work_kJ": 11.539062187121806,
+    "scope": "Synthetic checks only. No joint calibration or project demands."
+  },
+  "python": {
+    "steps": 400,
+    "peak_link_kN": 975.8016456378889,
+    "terminal_work_kJ": 11.53906218919854,
+    "approximate_dashpot_work_kJ": 11.539062187121806,
+    "scope": "Synthetic checks only. No joint calibration or project demands."
+  },
+  "max_abs_difference": {
+    "time_s": 2.0650148258027912e-14,
+    "u_x_m": 6.776263578034403e-21,
+    "phi_z_rad": 0.0,
+    "slip_force_kN": 4.773423111155838e-21,
+    "gusset_moment_kNm": 4.456911163835525e-21,
+    "link_deformation_m": 3.3881317890172014e-21,
+    "link_force_kN": 0.0,
+    "pin_x_kN": 0.0,
+    "pin_z_kN": 0.0
+  },
+  "tcl_columns": [
+    "time_s",
+    "u_x_m",
+    "phi_z_rad",
+    "slip_force_kN",
+    "gusset_moment_kNm",
+    "link_deformation_m",
+    "link_force_kN",
+    "pin_x_kN",
+    "pin_z_kN"
+  ]
+}

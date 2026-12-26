@@ -1324,7 +1324,7 @@ def _run(config):
         member_kinds=member_energy.kinds(full_recorders,coupling_parts) if full_recorders is not None else None
         if config.get('energy_balance',False):
             from components.nonlinear_time_history.damping_regions import classify_elements
-            from components.nonlinear_time_history.energy_balance import EnergyBalanceRecorder, work_groups
+            from components.nonlinear_time_history.energy_balance import BaseMotionAudit, EnergyBalanceRecorder, work_groups
             energy_groups=classify_elements(
                 ops,extra_excluded_tags=excluded_tags)
             def _ground(index):
@@ -1338,6 +1338,8 @@ def _run(config):
         from components.nonlinear_time_history.full_record_gate import (
             verify_numeric_accepted_row)
         from components.nonlinear_time_history.step_performance import StepLog
+        base_audit = (BaseMotionAudit(ops, data['base_z_m'], support_nodes)
+                      if energy_recorder is not None and full_recorders is not None and config.get('base_motion_audit') else None)
         timing=dict(solver_and_recovery_s=0.,capture_s=0.,csv_s=0.,intervals=0,accepted_rows=0)
         def capture():
             capture_started=time.perf_counter()
@@ -1436,6 +1438,8 @@ def _run(config):
                         live_tables['devices']=LiveTable(case/'Device_Accepted_Step_History.csv')
                     live_tables['devices'].add(sampled)
             if energy_recorder is not None:
+                if base_audit is not None:
+                    base_row = base_audit.before(row['time_s'], ground_xy)
                 # Last, because it replaces the static reactions by the Rayleigh part.
                 if energy_recorder.rows:energy_recorder.step(row['time_s'])
                 else:energy_recorder.start(row['time_s'])
@@ -1443,6 +1447,10 @@ def _run(config):
                     if 'energy' not in live_tables:
                         live_tables['energy']=LiveTable(case/'Energy_Balance.csv')
                         live_tables['energy_kinds']=LiveTable(case/member_energy.KINDS)
+                    if base_audit is not None:
+                        if 'base_audit' not in live_tables:
+                            live_tables['base_audit'] = LiveTable(case / 'Base_Motion_Audit.csv')
+                        live_tables['base_audit'].add([base_audit.after(base_row, bool(alpha or beta))])
                     live_tables['energy'].add(energy_recorder.rows[-1:])
                     live_tables['energy_kinds'].add(energy_recorder.kind_rows[-1:])
             rows.append(row)

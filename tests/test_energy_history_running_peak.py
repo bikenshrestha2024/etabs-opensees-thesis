@@ -108,3 +108,45 @@ def test_endpoint_audit_keeps_original_input_and_gate(tmp_path):
         row = list(csv.DictReader(stream))[-1]
     assert float(row["mean_accel_momentum_kJ"]) == .5
     assert float(row["difference_kJ"]) == .5
+
+
+def test_base_diagnostic_separates_mesh_inertia_without_creating_supports():
+    import pytest
+    from components.nonlinear_time_history.energy_balance import BaseMotionAudit
+    class Base:
+        def getNodeTags(self): return [9, 1, 12]
+        def nodeCoord(self, n): return [1, 1, 3.8 if n == 12 else 0.]
+        def nodeMass(self, n, d): return 2. if n == 9 else 0.
+        def nodeAccel(self, n): return [-1., 0.]
+        def nodeReaction(self, n): return [n * self.factor, 0.]
+    base = Base()
+    base.factor = 1.
+    observer = BaseMotionAudit(base, 0., [1])
+    row = observer.before(.01, (3., 1.))
+    base.factor = .1
+    observer.after(row, True)
+    assert row["Mesh_9_X_ordinary_kN"] == 9.
+    assert row["Mesh_9_X_absolute_inertia_kN"] == 4.
+    assert row["Support_1_X_rayleigh_kN"] == .1
+    assert not any("Support_9_" in k or "_12_" in k for k in row)
+    with pytest.raises(ValueError, match="outside"):
+        BaseMotionAudit(base, 0., [12])
+
+
+def test_base_free_body_uses_excitation_load_once_and_checks_clocks(tmp_path):
+    import pytest
+    from components.nonlinear_time_history.energy_balance import base_motion_check
+    (tmp_path / "Base_Motion_Audit.csv").write_text(
+        "time_s,ground_X_m_s2,ground_Y_m_s2,Support_1_X_mass_t,Support_1_Y_mass_t,"
+        "Mesh_2_X_mass_t,Mesh_2_Y_mass_t,Support_1_X_ordinary_kN,Support_1_Y_ordinary_kN,"
+        "Mesh_2_X_ordinary_kN,Mesh_2_Y_ordinary_kN\n"
+        "0,0,0,0,0,2,2,100,200,5,4\n.1,.5,1,0,0,2,2,110,220,7,4\n")
+    path = tmp_path / "Storey_Forces_History.csv"
+    template = "time_s,S1_total_VX_kN,S1_total_VY_kN\n0,0,0\n{},11,18\n"
+    path.write_text(template.format(.1))
+    got = base_motion_check(tmp_path)
+    assert all(r["residual_kN"] == 0. for r in got)
+    assert got[-1]["unadjusted_gap_kN"] == 2.
+    path.write_text(template.format(.12))
+    with pytest.raises(ValueError, match="clocks"):
+        base_motion_check(tmp_path)
