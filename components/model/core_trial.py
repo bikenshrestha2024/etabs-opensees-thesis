@@ -220,10 +220,20 @@ def _same_frame(before, after, enlarged, deep=False, sizes=None, kept=()):
             and all(props[k] > before["properties"][k] for k in ("Iy", "Iz", "J")))
 
 
+def steel_tube(round_mm, *, square=(400, 20), ribs=None, chevrons=True):
+    """Settings of a round tube for the steel legs. It replaces the square tube and its ribs, so it cannot be combined with them.
+
+    [REF docs/source/components/model/core_trial.py.md]
+    """
+    if ribs or tuple(square) != (400, 20) or not chevrons:
+        raise ValueError("A round tube needs X, V or inverted V braces, and no square tube size or ribs beside it.")
+    return dict(steel_round_mm=[float(v) for v in round_mm])
+
+
 def build_template(source, dest, widths, declarations=None, transfer_y=None, *, fixed=False, frame_trial=None,
                    beam_shell_trial=False, guided_header=False, compatibility_torsion=False,
                    trial_slab=None, deep_beams=False, source_600=False, isolate=None, common_shs=False,
-                   inverted_v_steel=False, v_steel=False, steel_width_mm=400, steel_wall_mm=20, steel_rib_mm=None, narrow=False,
+                   inverted_v_steel=False, v_steel=False, steel_width_mm=400, steel_wall_mm=20, steel_rib_mm=None, steel_round_mm=None, narrow=False,
                    columns_mm=None, shallow_floors=(), centre_y=None, wall_plate_mm=None):
     """Keep the source evidence untouched. [REF docs/source/components/model/core_trial.py.md]"""
     from components.model.assembly import prepare_complete_export
@@ -342,6 +352,9 @@ def build_template(source, dest, widths, declarations=None, transfer_y=None, *, 
         if (steel_width_mm, steel_wall_mm) == (400, 20) or not cfg["core_trial"].get("common_shs"):
             raise ValueError("Ribs need X, V or inverted V braces with a resized tube.")
         cfg["core_trial"]["steel_rib_mm"] = list(steel_rib_mm)
+    if steel_round_mm:
+        cfg["core_trial"].update(steel_tube(steel_round_mm, square=(steel_width_mm, steel_wall_mm), ribs=steel_rib_mm,
+                                            chevrons=cfg["core_trial"].get("common_shs")))
     if trial_slab is not None:
         cfg["core_trial"]["resize"] = plan
         if deep_beams:
@@ -466,6 +479,7 @@ def main():
     parser.add_argument("--steel-width-mm", type=int, choices=sorted({w for w, _ in TUBES}), default=400, help="Active square tube, X, V or inverted V")
     parser.add_argument("--steel-wall-mm", type=int, choices=sorted({t for _, t in TUBES}), default=20, help="Wall thickness of that tube")
     parser.add_argument("--steel-rib-mm", type=float, nargs=2, metavar=("DEPTH", "THICKNESS"), help="One flat rib along the middle of each tube face")
+    parser.add_argument("--steel-round-mm", type=float, nargs=2, metavar=("DIAMETER", "WALL"), help="Round tube without ribs for the steel legs")
     parser.add_argument("--layouts", nargs="+", choices=tuple(PRESETS), help="Limit pilot builds to selected layouts")
     parser.add_argument("--declarations", type=Path, help="Documented NBC combination settings for new copies")
     parser.add_argument("--motions", type=Path, help="Folder holding the eight registered pairs")
@@ -482,7 +496,7 @@ def main():
                             guided_header=args.guided_header, compatibility_torsion=args.compatibility_torsion,
                             trial_slab=args.trial_slab, deep_beams=[v / 1e3 for v in args.beam_mm] if args.beam_mm else args.deep_beams, source_600=args.source_600,
                             isolate=args.m3_factor, common_shs=args.common_shs, inverted_v_steel=args.inverted_v_steel,
-                            steel_width_mm=args.steel_width_mm, steel_wall_mm=args.steel_wall_mm, steel_rib_mm=args.steel_rib_mm, v_steel=args.v_steel, narrow=args.narrow,
+                            steel_width_mm=args.steel_width_mm, steel_wall_mm=args.steel_wall_mm, steel_rib_mm=args.steel_rib_mm, steel_round_mm=args.steel_round_mm, v_steel=args.v_steel, narrow=args.narrow,
                             columns_mm=args.columns_mm, shallow_floors=args.shallow_floors, centre_y=args.centre_y, wall_plate_mm=args.wall_plate_mm)
     for name in (args.layouts or ("M3", "M5", "M0", "M1", "M2", "M4", "M6")):
         belt, cap, damped = PRESETS[name]

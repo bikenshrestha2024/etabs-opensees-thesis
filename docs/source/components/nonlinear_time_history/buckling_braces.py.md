@@ -102,6 +102,24 @@ Ribs on the 20 mm tube make the brace 19% stronger. NBC 105:2025 Annex B §6.1, 
 
 The rib size is bounded on both sides. With 100 × 14 mm the storey with the braces becomes stiffer, and storey 12 of M3 falls from 0.6996 to 0.6955 of the stiffness of the storey above in the X direction (limit 0.70, NBC 105:2025 §5.4.1.2, printed p. 33). M5 also falls below the limit. With 88 × 14 mm the braces of M1 reach 1.00 of their buckling strength. A thickness of 14 mm keeps the rib itself from buckling: 90/14 = 6.4 is below 8.4 √(250/345) = 7.15, the limit of a plastic welded outstand in IS 800:2007 Table 2, printed p. 18.
 
+## Round tube without ribs, a proposal
+
+The frame property `round_m` holds the outer diameter and the wall of a round tube. `round_section` gives its area and second moment of area. The fibres lie in 24 parts around the tube and two through its wall. `deformation_limits` then uses the row for round tubes of ANSI/AISC 342-22 Table C3.4, printed pp. 38 to 39, with D/t over 0.053 E/(Ry Fy) = 27.9 from ANSI/AISC 341-22 Table D1.1a, printed p. 9.1-17.
+
+One brace of the building, 4.841 m between joints and 3.567 m clear, pushed 36 mm:
+
+| Tube | Steel (mm²) | Outer width | Force kept at 30 mm | Pull on the beam at 25 mm | Allowed shortening, whole |
+|---|---|---|---|---|---|
+| SHS 350 × 16 with ribs 84 × 15 | 26,416 | 518 mm with the ribs | 0.71 of yield | 1,789 kN | 23.1 mm |
+| CHS 355.6 × 25 | 25,965 | 356 mm | 0.52 | 3,002 kN | 78.6 mm |
+| CHS 323.9 × 35, trial of Codex | 31,766 | 324 mm | 0.44 | 4,337 kN | 161.9 mm |
+| CHS 406.4 × 22.2 | 26,795 | 406 mm | 0.62 | 2,376 kN | 51.3 mm |
+| **CHS 457.2 × 19.05** | 26,222 | 457 mm | 0.70 | 1,724 kN | 33.5 mm |
+
+A small thick tube may shorten most, but it loses more force when it buckles, and the difference pulls the beam down. The 457.2 × 19.05 mm tube keeps the force of the ribbed tube and still may shorten 10 mm more. It is narrower than the 480 mm beam and has no ribs to weld.
+
+The row for round tubes follows the data of earlier standards (commentary, printed p. 169). `shortening_at_width_limit_mm` therefore also gives the limit without extra room for a thick wall. For this tube the whole shortening is then 27.4 mm.
+
 ## Limits
 
 - Local buckling of the tube wall and fracture are not modelled. Check the peak shortening and the midspan strain of a run before using its brace forces.

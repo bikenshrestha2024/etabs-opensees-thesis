@@ -115,6 +115,36 @@ def keeps_exported_tube(trial):
     return (trial.get("steel_width_mm"), trial.get("steel_wall_mm")) == (350, 16) and not trial.get("steel_rib_mm")
 
 
+def _common_legs(frames, rows):
+    """Steel legs of the chevrons with their source rows. Each still has the common 400 mm tube."""
+    for f in frames:
+        if f.get("brace_layout") not in ("X", "V", "Inverted V"):
+            continue
+        row = rows[f["object"]]
+        if (row["assigned_section"] != "400*400*20 SHS" or
+                row["tube_flange_thickness_m"] != .02 or row["tube_web_thickness_m"] != .02):
+            raise ValueError("Check the common 400 mm tube before resizing.")
+        yield f, row
+
+
+def round_chevrons(frames, rows, round_mm, properties):
+    """Give every steel leg one round tube without ribs. ``round_mm`` is its outer diameter and wall in mm.
+
+    Dampers and the steel that stands for their weight stay as they are.
+    [REF docs/source/components/model/outrigger_layout.py.md]
+    """
+    from components.nonlinear_time_history.buckling_braces import round_section
+
+    if len(round_mm) != 2:
+        raise ValueError("Give the outer diameter and the wall of the round tube.")
+    outer, wall = (round(v / 1000., 9) for v in round_mm)
+    area, inertia = round_section(outer, wall)
+    for f, row in _common_legs(frames, rows):
+        row.update(assigned_section="{:g}*{:g} CHS".format(*round_mm), width_m=outer, depth_m=outer, tube_flange_thickness_m=wall, tube_web_thickness_m=wall)
+        f.update(properties=dict(properties(row), A=area, Iy=inertia, Iz=inertia, J=2 * inertia, round_m=[outer, wall]),
+                 physical_width_m=outer, physical_depth_m=outer)
+
+
 def resize_chevrons(frames, rows, width_mm, properties, *, wall_mm=20, ribs_mm=()):
     """Change the active steel. ``ribs_mm`` is the depth and thickness of one flat rib along the middle of each face.
 
@@ -129,13 +159,7 @@ def resize_chevrons(frames, rows, width_mm, properties, *, wall_mm=20, ribs_mm=(
         raise ValueError("Give the depth and the thickness of the ribs in mm.")
     width, wall, ribs = width_mm / 1000., wall_mm / 1000., [v / 1000. for v in ribs_mm or ()]
     name = f"{width_mm}*{width_mm}*{wall_mm} SHS" + (f" ribs {ribs_mm[0]:g}*{ribs_mm[1]:g}" if ribs else "")
-    for f in frames:
-        if f.get("brace_layout") not in ("X", "V", "Inverted V"):
-            continue
-        row = rows[f["object"]]
-        if (row["assigned_section"] != "400*400*20 SHS" or
-                row["tube_flange_thickness_m"] != .02 or row["tube_web_thickness_m"] != .02):
-            raise ValueError("Check the common 400 mm tube before resizing.")
+    for f, row in _common_legs(frames, rows):
         row.update(assigned_section=name, width_m=width, depth_m=width,
                    tube_flange_thickness_m=wall, tube_web_thickness_m=wall)
         section = properties(row)
@@ -390,7 +414,9 @@ def build_layout(source, destination, storeys, *, belt=False, cap=False, damped=
             raise ValueError(f"Check the original {variant} steel diagonals.")
         config["core_trial"]["brace_assumption"] = "400*400*20 SHS, ideal sharp corners, verify product and connections"
         tube = (trial.get("steel_width_mm", 400), trial.get("steel_wall_mm", 20))
-        if tube != (400, 20):
+        if trial.get("steel_round_mm"):
+            trial["brace_assumption"] = "{:g}*{:g} CHS active steel only. Retain 400*400*20 host mass. Verify both.".format(*trial["steel_round_mm"])
+        elif tube != (400, 20):
             trial["brace_assumption"] = f"{tube[0]}*{tube[0]}*{tube[1]} SHS active steel only. Retain 400*400*20 host mass. Verify both."
         if keeps_exported_tube(trial):
             # Keep the exported A, I22, I33 and J for the native section, including any device hosts.

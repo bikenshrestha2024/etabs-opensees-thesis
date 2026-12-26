@@ -222,6 +222,15 @@ def select_beam_faces(axial, hogging, torque, *, width, depth, edge, fck, fy, co
     return top, bottom, worst, reason if worst > 1 else ""
 
 
+def hoop_shear(row):
+    """Shear in kN for which the hoops of a designed beam or column were chosen, the largest of three.
+
+    These are the shear of the analysis, the shear of a yielding member and, above braces, the pull of a buckled brace.
+    [REF NBC105-2025 Annex A §4.1.3(f), printed p. 63, and Annex B §6.1, printed p. 93]
+    """
+    return max(row["V_analysis_kN"], row["V_capacity_kN"], row.get("V_brace_pull_kN", 0.))
+
+
 def select_beam_hoops(shear, torque, *, width, depth, edge, tension, fck, fy, hinge, smallest_bar, tie_centre):
     """Closed hoops for V (kN) and T (kN m). [REF IS 456 §§26.5.1.6, 40.4, 41.3-41.4; Annex A §4.1.3(d,f,g)]"""
     shear_limit = table_20(fck)

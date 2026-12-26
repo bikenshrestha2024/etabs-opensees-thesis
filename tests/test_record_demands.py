@@ -38,6 +38,48 @@ class ShearStrengthTests(unittest.TestCase):
         beam = dict(design()["beams"][0], V_capacity_kN=840., T_kNm=50.)      # 840 + 1.6*50/0.5 = 1,000 kN
         self.assertAlmostEqual(r.shear_strengths(dict(beams=[beam], columns=[]))[100008], r.shear_strengths(design())[100008])
 
+    def test_hoops_sized_for_a_brace_pull_do_not_shrink_the_beam(self):
+        # The stress of the hoops belongs to the largest of three shears. Here the pull of the brace gives the 1,000 kN.
+        beam = dict(design()["beams"][0], V_analysis_kN=300., V_capacity_kN=600., V_brace_pull_kN=1000.)
+        self.assertAlmostEqual(r.shear_strengths(dict(beams=[beam], columns=[]))[100008], r.shear_strengths(design())[100008])
+
+
+class BeamTorsionTests(unittest.TestCase):
+    """The torsion of a beam acts together with its shear, but a cracked beam in a frame carries no more than its cracking torque."""
+
+    def run_of(self, shear, torque):
+        import numpy as np
+        channels = ["N", "VY", "VZ", "T", "MY", "MZ"]
+        values = np.zeros((len(shear), 1, 6))
+        values[:, 0, 1], values[:, 0, 3] = shear, torque
+        members = mock.Mock(time=np.arange(len(shear)) * .1, index=dict(groups=[dict(category="BEAM", tags=[100008])]))
+        members.group.return_value = (["7"], channels, values)
+        return dict(members=members, states=[dict(category="BEAM", member="7", element="100008", storey="13")])
+
+    def test_the_cracking_torque_of_a_solid_section(self):
+        # ACI 318-25 Table 22.7.5.1(a) in psi: 4 sqrt(f'c) Acp^2 / pcp, with f'c = 0.8 x 45 MPa
+        psi = 4.4482216152605 / 25.4 ** 2
+        self.assertAlmostEqual(r.cracking_torque(480., 1000., 45.), 4 * (36 / psi) ** .5 * psi * 480000. ** 2 / 2960. / 1e6, places=6)
+        self.assertAlmostEqual(r.cracking_torque(480., 1000., 45.), 155.1, places=1)
+
+    def test_shear_and_torsion_count_at_the_same_time(self):
+        made = design()
+        made["beams"][0].update(depth_mm=1000., fck_MPa=45.)
+        limit = r.shear_strengths(made)[100008]
+        found = r.beam_shear_torsion(self.run_of([-900., 100., 0.], [10., -60., 0.]), made)
+        self.assertEqual([(k, s, m) for k, s, m, *_ in found], [("beam_shear_torsion", "13", "7")])
+        self.assertAlmostEqual(found[0][3], 900 + 1.6 * 10 / .5)          # not 900 with 60, which never meet
+        self.assertAlmostEqual(found[0][4], limit)
+
+    def test_the_torque_stops_at_cracking(self):
+        made = design()
+        made["beams"][0].update(depth_mm=1000., fck_MPa=45.)
+        found = r.beam_shear_torsion(self.run_of([100.], [900.]), made)
+        self.assertAlmostEqual(found[0][3], 100 + 1.6 * r.cracking_torque(500., 1000., 45.) / .5)
+
+    def test_a_run_without_member_histories_gives_no_rows(self):
+        self.assertEqual(r.beam_shear_torsion(dict(members=None, states=[]), design()), [])
+
 
 class WallBarTests(unittest.TestCase):
     def test_every_panel_of_a_wall_counts_and_the_limit_is_the_yield_strain(self):

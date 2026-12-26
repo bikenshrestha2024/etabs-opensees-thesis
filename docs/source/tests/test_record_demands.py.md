@@ -13,5 +13,6 @@ For a steel brace only the shortening beyond its buckling load and the extension
 - The expected strength of a whole wall is that of its plates where they are stronger.
 - The mean must belong to one member. Several places on one member count with the largest.
 - A wall that its plate carries must say so, and the same wall without its plate must appear as a side value. Side values must be named in the result.
+- Hoops chosen for the pull of a brace must not make the beam look shallower than it is.
 - Values that were read with another limit must be read again.
 - The size table must name the steel plate of the walls.

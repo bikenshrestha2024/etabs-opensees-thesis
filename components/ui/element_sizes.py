@@ -188,8 +188,9 @@ def open_plated_ifc(case):
     """Only open the exchange for this exact plated case. [REF docs/validation/R90_REVIT.md]"""
     import webbrowser
     from components.ui.opensees_studio_module import _same_case
-    from components.ui.r90_plated_ifc import page
-    report = page(_same_case(case))
+    from components.ui import common_revit, r90_plated_ifc
+    case = _same_case(case)
+    report = common_revit.page(case) or r90_plated_ifc.page(case)
     if report is None:
-        raise ValueError("No matching plated IFC. See docs/validation/R90_REVIT.md to regenerate this study.")
+        raise ValueError("No matching Revit files for this model. Run: python -m components.ui.common_revit \"STUDY_FOLDER\"")
     webbrowser.open(report.as_uri())

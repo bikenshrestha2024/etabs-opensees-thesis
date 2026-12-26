@@ -75,6 +75,12 @@ def _outside(row, part):
     return part
 
 
+def _brace_text(name):
+    """Name of a brace tube for the tables, for example SHS 350 x 350 x 16 ribs 84 x 15 or CHS 457.2 x 19.05."""
+    kind = "CHS" if name.endswith(" CHS") else "SHS"
+    return f"{kind} " + name.replace(f" {kind}", "").replace("*", " x ")
+
+
 def member_rows(design, actions, place):
     """Rows of beams (top and bottom), columns, braces, walls (whole pier and end zone), coupling beams, slabs, joints and dampers.
 
@@ -92,18 +98,18 @@ def member_rows(design, actions, place):
             low = rc.beam_minimum_ratio(r["fck_MPa"], fy)
             out.append(_outside(r, _row(
                 "Beam", r["beam"], r["z_m"], forces, r, part=f"{r['zone'].capitalize()} {part}", size_mm=f"{r['width_mm']:.0f} x {r['depth_mm']:.0f}",
-                V_design_kN=max(r["V_analysis_kN"], r["V_capacity_kN"]), clear_cover_mm=cover["BEAM"], bars=f"{face.count} T{face.diameter:.0f}",
+                V_design_kN=rc.hoop_shear(r), clear_cover_mm=cover["BEAM"], bars=f"{face.count} T{face.diameter:.0f}",
                 steel_needed_mm2=max(use * face.area, low * area), steel_provided_mm2=face.area, steel_pct=100 * face.area / area,
                 steel_min_pct=100 * low, steel_max_pct=100 * rc.BEAM_MAX_RATIO, bending_use=use, **_shear(r["hoops"]))))
     for r in design["columns"]:
         out.append(_outside(r, _row(
             "Column", r["column"], r["z_m"], member_forces(actions, "frame", [place[r["segment"]]]), r, part="", size_mm=f"{r['size_mm']:.0f} x {r['size_mm']:.0f}",
-            V_design_kN=max(r["V_analysis_kN"], r["V_capacity_kN"]), clear_cover_mm=cover["COLUMN"], bars=rc.bar_text(r),
+            V_design_kN=rc.hoop_shear(r), clear_cover_mm=cover["COLUMN"], bars=rc.bar_text(r),
             steel_needed_mm2=r["steel_needed_mm2"], steel_provided_mm2=r["steel_ratio"] * r["size_mm"] ** 2, steel_pct=100 * r["steel_ratio"],
             steel_min_pct=100 * rc.COLUMN_RATIOS[0], steel_max_pct=100 * rc.COLUMN_RATIOS[1], bending_use=r["bending_use"], **_shear(r["hoops"]))))
     for r in design["braces"]:
         out.append(_row("Steel brace", r["brace"], r["z_m"], member_forces(actions, "frame", [place[r["segment"]]]), r, part="",
-                        bars="SHS " + r["section"].replace(" SHS", "").replace("*", " x "), size_mm=r["section"].replace(" SHS", "").replace("*", " x ")))
+                        bars=_brace_text(r["section"]), size_mm=_brace_text(r["section"]).partition(" ")[2]))
     piers = {}
     for at, wall in enumerate(actions.walls):
         piers.setdefault(wall["member"], []).append(at)

@@ -38,13 +38,19 @@ In both Studios and the main window press **Check all records** in the damped NL
 | A full record or a [short trial around the ground peak](peak_window.py.md) counts, any other piece does not | A piece without the peak says nothing about the size |
 | A newer run of the same record replaces the older one | One value for each record |
 | The solver number of a frame is its place in the model plus 100001 | The design counts from 0 and the solver from 1. The bars of the neighbour would be compared otherwise |
-| The effective depth is read back from the shear stress of the design | The check uses the same section as the design |
+| The effective depth is read back from the shear stress of the design, with the [shear the hoops were chosen for](../nbc105/rc_section_design.py.md) | The check uses the same section as the design. Beams above braces have hoops for the pull of a buckled brace. Without it their depth came out as 566 mm instead of 951 mm, and their strength too low |
 
 NBC 105:2025 §9.3.3.2, printed p. 48, judges members of a nonlinear run by their deformation. A wall fails in shear when its horizontal bars yield or when its diagonal concrete crushes, so both strains are checked. NBC gives no number for them. The yield strain and 0.0035 are chosen on the safe side, because confined wall ends can take more. The wall shear stress and the strength of the braces come from the linear design and serve as further checks. A brace is meant to yield or buckle before the members beside it (Annex B §6.1, printed p. 93), so a use of 1.0 there is no failure of the building.
 
 The sources, the results and the options are in the [note on wall shear](../../../validation/20261225_WALL_SHEAR_NLTHA/README.md).
 
 The values of a run are kept beside it in `Record_Demands.json`, so a second call is fast. Nothing here is a design approval.
+
+## Beams with torsion
+
+`beam_shear_torsion` adds the torsion of the same moment to the shear of a beam. IS 456:2000 §41.3.1 gives the equivalent shear V + 1.6 T/b. The model keeps the beams elastic in torsion. In a frame the torque of a real beam stops rising when the beam cracks, ACI 318-25 §22.7.3.2, printed p. 462, so the torsion counts up to the cracking torque of Table 22.7.5.1, printed p. 464. For the 480 × 1,000 mm beam in M45 that is 155 kN·m.
+
+In the finished M1 runs with 90 × 14 mm ribs the largest use rises from 0.87 to 0.93 in Kocaeli and from 0.77 to 0.87 in Chi-Chi. With the stronger trial bars it stays at 1.11 and 1.15, because shear alone decides there.
 
 ## Walls with a steel plate
 

@@ -1379,7 +1379,10 @@ def open_run_all(parent, case, *, linear=False, single=False, beam_engine=None):
             shape = "V" if trial.get("v_steel") else "Inverted V" if trial.get("inverted_v_steel") else "X"
             ribs = trial.get("steel_rib_mm")
             rib_text = f" · ribs {ribs[0]:g} × {ribs[1]:g} mm" if ribs else ""
-            ttk.Label(steel_tools, text=f"{shape} · SHS {trial.get('steel_width_mm', 400)} mm · {trial.get('steel_wall_mm', 20)} mm wall where active{rib_text}").pack(side="left")
+            tube = f"SHS {trial.get('steel_width_mm', 400)} mm · {trial.get('steel_wall_mm', 20)} mm wall"
+            if trial.get("steel_round_mm"):
+                tube = "CHS {:g} mm · {:g} mm wall".format(*trial["steel_round_mm"])
+            ttk.Label(steel_tools, text=f"{shape} · {tube} where active{rib_text}").pack(side="left")
         if "centre_y_m" in trial:
             x, _, outer, _ = trial["widths_m"]
             ttk.Label(tools, text=f"All storeys  ·  X walls and coupling beams {x*1000:g} mm  ·  "

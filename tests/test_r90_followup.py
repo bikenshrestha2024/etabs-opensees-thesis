@@ -183,3 +183,19 @@ def test_mesh_trial_reuses_jamb_nodes_and_detects_detached_header():
     )
     with pytest.raises(ValueError, match="interfaces"):
         inspect(coords, trial[1:], {"header"})
+
+
+def test_the_brace_group_shows_the_section_of_the_model():
+    label = groups.brace_group("350*350*16 SHS ribs 84*15")
+    assert label == "04 Braces · SHS 350 × 350 × 16 · ribs 84 × 15 mm"
+    assert groups.brace_group("457.2*19.05 CHS") == "04 Braces · CHS 457.2 × 19.05 mm"
+    assert groups.brace_group("350*350*16 SHS ribs 90*14") == groups.SIZED["BRACE"]
+    assert groups.brace_group("unknown") == groups.brace_group(None) == groups.SIZED["BRACE"]
+    project = dict(sections=[dict(tag=1, b=350, h=350), dict(tag=2, name="Coupling beam 600 x 1500", b=600, h=1500)],
+                   elements=[dict(tag=1, group="BRACE", kind="beam", sec=1), dict(tag=2, group="COUPLING BEAM", kind="beam", sec=2)])
+    evidence = dict(element_assignments=[dict(studio_element=1, source_object="7"), dict(studio_element=2, source_object="8")])
+    groups.assign(project, evidence, {"8"}, "350*350*16 SHS ribs 84*15")
+    assert project["structure_groups"][label] == [1] and groups.SIZED["BRACE"] not in evidence["member_group_counts"]
+    assert groups.complete(evidence)
+    shown = {**project["structure_groups"], groups.SIZED["BEAM"]: [3]}
+    assert groups._groups_for(shown)["BRACE"] == label and groups._groups_for({groups.SIZED["BEAM"]: [3]})["BRACE"] == groups.SIZED["BRACE"]

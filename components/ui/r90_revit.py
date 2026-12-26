@@ -379,8 +379,8 @@ def merge_frames(parts, nodes):
     return p, q
 
 
-def brace_bodies(a, b, across, device):
-    """Four tube walls and four external ribs in metres. Damper proxy is schematic only. [REF docs/source/components/ui/r90_revit.py.md]"""
+def brace_bodies(a, b, across, device, ribs=(0.09, 0.014)):
+    """Four tube walls and four external ribs, given by depth and thickness in metres. Damper proxy is schematic only. [REF docs/source/components/ui/r90_revit.py.md]"""
     centre = (a + b) / 2
     length = math.dist(a, b)
     z = (b - a) / length
@@ -394,21 +394,26 @@ def brace_bodies(a, b, across, device):
     if device:
         return (body(0, 0, 0.08, 0.08),)
     shapes = []
+    depth, thickness = ribs
+    offset = 0.175 + depth / 2
     for side in [-1, 1]:
         shapes.extend(
             [
                 body(side * 0.167, 0, 0.016, 0.350),
                 body(0, side * 0.167, 0.318, 0.016),
-                body(side * 0.220, 0, 0.09, 0.014),
-                body(0, side * 0.220, 0.014, 0.09),
+                body(side * offset, 0, depth, thickness),
+                body(0, side * offset, thickness, depth),
             ]
         )
     return tuple(shapes)
 
 
-def members(case):
-    """Building elements of one saved layout. [REF docs/source/components/ui/r90_revit.py.md]"""
-    selected = selection(case)
+def members(case, *, layout=None, plate=0.025, ribs=(0.09, 0.014)):
+    """Building elements of one saved layout. A reviewed study passes its own layout row, wall plate and ribs in metres.
+
+    [REF docs/source/components/ui/r90_revit.py.md]
+    """
+    selected = layout or selection(case)
     if not selected:
         raise ValueError("Verified retained R90 saved layout required")
     model = case.payload
@@ -433,11 +438,11 @@ def members(case):
             z = (b - a) / math.dist(a, b)
             transverse = np.cross(Z, z)
             transverse /= np.linalg.norm(transverse)
-            bodies = brace_bodies(a, b, transverse, kind == "FVD")
+            bodies = brace_bodies(a, b, transverse, kind == "FVD", ribs)
             section = (
                 "Cd5200 alpha0.4 AXIS ONLY"
                 if kind == "FVD"
-                else "SHS350x350x16 4 ribs 90x14"
+                else "SHS350x350x16 4 ribs {:g}x{:g}".format(*(1000 * v for v in ribs))
             )
         else:
             section = f["properties"]["section"]
@@ -514,12 +519,12 @@ def members(case):
             size = hi - lo
             code = f"{level:02d}-{'XY'[axis]}{line:g}-{lo[axis]:g}"
             source = "/".join(oids)
-            size[normal] = 0.025
+            size[normal] = plate
             yield Part(
-                "PLATE", "P" + code, level, "Steel 25 mm", (box(centre, size),), source
+                "PLATE", "P" + code, level, f"Steel {1000 * plate:g} mm", (box(centre, size),), source
             )
-            size[normal] = (0.600 - 0.025) / 2
-            offset = np.eye(3)[normal] * (0.600 + 0.025) / 4
+            size[normal] = (0.600 - plate) / 2
+            offset = np.eye(3)[normal] * (0.600 + plate) / 4
             yield Part(
                 "WALL",
                 "W" + code,
@@ -1253,6 +1258,10 @@ def table(path, rows):
         out.writerows(rows)
 
 
+# Members that are the same in every layout. Braces and dampers come from the layout itself.
+FIXED_COUNTS = {"COLUMN": 450, "BEAM": 750, "SLAB": 350, "WALL": 225, "PLATE": 225, "COUPLING": 100}
+
+
 def export(case, out, *, parts=None):
     """Write the coordination file of one layout and count its elements. [REF docs/source/components/ui/r90_revit.py.md]"""
     name = case.root.name
@@ -1260,16 +1269,7 @@ def export(case, out, *, parts=None):
     parts = list(members(case)) if parts is None else parts
     counts = Counter(p.kind for p in parts)
     if counts != Counter(
-        {
-            "COLUMN": 450,
-            "BEAM": 750,
-            "BRACE": int(selected["braces"]),
-            "FVD": int(selected["legs"]),
-            "SLAB": 350,
-            "WALL": 225,
-            "PLATE": 225,
-            "COUPLING": 100,
-        }
+        {**FIXED_COUNTS, "BRACE": int(selected["braces"]), "FVD": int(selected["legs"])}
     ):
         raise ValueError(f"Check physical inventory {counts}")
     volume = sum(math.prod(p.bodies[0].size) for p in parts if p.kind == "PLATE")

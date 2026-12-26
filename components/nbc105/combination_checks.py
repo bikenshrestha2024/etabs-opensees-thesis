@@ -74,7 +74,7 @@ def _beams(payload, rows, actions, place):
                              rc.use(np.maximum(extra - moment, 0), rc.moment_capacity(curves[1], axial)))
         shear = np.max([_sum(actions, "frame", place[i])[:, 2] for i, z in zip(span["segments"], span["zones"]) if z == kind], axis=0)
         # The hoops were chosen for the largest of the analysis shear, the shear of a yielding beam and the pull of the braces.
-        hoops = shear / max(row["V_analysis_kN"], row["V_capacity_kN"], row.get("V_brace_pull_kN", 0.), 1e-9) * row["hoops"]["use"]
+        hoops = shear / max(rc.hoop_shear(row), 1e-9) * row["hoops"]["use"]
         yield np.maximum(_largest(bending, cases, count), hoops)
 
 
@@ -86,7 +86,7 @@ def _columns(payload, rows, actions, place):
         bending = rc.column_use(rc.saved_cage(row), -values[:, 0], values[:, 1], values[:, 2], size=row["size_mm"], edge=edge,
                                 fck=row["fck_MPa"], fy=FY, height_mm=1e3 * payload["frames"][row["segment"]]["length"])
         shear = _sum(actions, "frame", at)[:, 1:3].max(1)
-        yield np.maximum(_largest(bending, cases, count), shear / max(row["V_analysis_kN"], row["V_capacity_kN"], 1e-9) * row["hoops"]["use"])
+        yield np.maximum(_largest(bending, cases, count), shear / max(rc.hoop_shear(row), 1e-9) * row["hoops"]["use"])
 
 
 def pier_uses(row, actions, places):

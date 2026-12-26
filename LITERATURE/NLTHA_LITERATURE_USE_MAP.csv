@@ -1,6 +1,6 @@
 Source,Kind,Title_or_citation,Module,Tag_count
 ACI 318-25,OFFICIAL_DOCUMENTATION,"American Concrete Institute (2025) ACI CODE-318-25: Building Code for Structural Concrete, Code Requirements and Commentary. Appendix A, printed from p. 621, and §18.10.4, p. 354. No DOI stated",aci_wall_shear,5
-ACI 318-25,OFFICIAL_DOCUMENTATION,"American Concrete Institute (2025) ACI CODE-318-25: Building Code for Structural Concrete, Code Requirements and Commentary. Appendix A, printed from p. 621, and §18.10.4, p. 354. No DOI stated",record_demands,3
+ACI 318-25,OFFICIAL_DOCUMENTATION,"American Concrete Institute (2025) ACI CODE-318-25: Building Code for Structural Concrete, Code Requirements and Commentary. Appendix A, printed from p. 621, and §18.10.4, p. 354. No DOI stated",record_demands,5
 ACI 318-25,OFFICIAL_DOCUMENTATION,"American Concrete Institute (2025) ACI CODE-318-25: Building Code for Structural Concrete, Code Requirements and Commentary. Appendix A, printed from p. 621, and §18.10.4, p. 354. No DOI stated",report_tables,1
 ANSI/AISC 341-22,OFFICIAL_DOCUMENTATION,"American Institute of Steel Construction (2022) ANSI/AISC 341-22: Seismic Provisions for Structural Steel Buildings. §H6, printed pp. 9.1-124 to 9.1-128, commentary pp. 9.1-399 to 9.1-401",buckling_braces,1
 ANSI/AISC 341-22,OFFICIAL_DOCUMENTATION,"American Institute of Steel Construction (2022) ANSI/AISC 341-22: Seismic Provisions for Structural Steel Buildings. §H6, printed pp. 9.1-124 to 9.1-128, commentary pp. 9.1-399 to 9.1-401",wall_steel_plates,5
@@ -18,6 +18,7 @@ Chopra textbook,CITED_NOT_INDEXED,"Chopra A.K., Dynamics of Structures: Theory a
 Christopoulos & Filiatrault 2006,INDEXED,"Christopoulos C., Filiatrault A. (2006) Principles of Passive Supplemental Damping and Seismic Isolation, IUSS Press, Pavia, ISBN 88-7358-037-8",building_exploratory,2
 Christopoulos & Filiatrault 2006,INDEXED,"Christopoulos C., Filiatrault A. (2006) Principles of Passive Supplemental Damping and Seismic Isolation, IUSS Press, Pavia, ISBN 88-7358-037-8",energy_balance,3
 EN 1992-1-1:2023,INDEXED,EN 1992-1-1:2023 Eurocode 2 Part 1-1,source_purity,1
+IS 456:2000,INDEXED,"IS 456:2000 Plain and reinforced concrete, code of practice",record_demands,1
 IS 456:2000,INDEXED,"IS 456:2000 Plain and reinforced concrete, code of practice",research_building_materials,1
 Kolozvari Lopez Massone 2023,INDEXED,"Kolozvari K., Lopez C.N., Massone L.M. (2023) Efficient three-dimensional shear-flexure interaction model for reinforced concrete walls, Eng. Struct., doi:10.1016/j.engstruct.2023.116700",core_wall_history,1
 Kolozvari Lopez Massone 2023,INDEXED,"Kolozvari K., Lopez C.N., Massone L.M. (2023) Efficient three-dimensional shear-flexure interaction model for reinforced concrete walls, Eng. Struct., doi:10.1016/j.engstruct.2023.116700",coupled_wall_history,1

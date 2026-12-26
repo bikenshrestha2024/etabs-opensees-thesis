@@ -47,6 +47,8 @@ CHECKS = {
     "column_shear": Check("Columns", "Shear", "kN", "Design shear strength of the section and its hoops, IS 456:2000 §40"),
     "beam_core": Check("Beams", "Strain of the confined core", "ratio of the strain limit", "Strain at hoop fracture of the designed hoops"),
     "beam_shear": Check("Beams", "Shear", "kN", "Design shear strength of the section and its hoops, IS 456:2000 §40"),
+    "beam_shear_torsion": Check("Beams", "Shear with the torsion of the same moment", "kN", "Equivalent shear V + 1.6 T/b, IS 456:2000 §41.3.1. The torsion counts up to the "
+                                "cracking torque, ACI 318-25 §22.7.3.2, p. 462"),
     "wall_core": Check("Walls", "Strain of the confined ends", "ratio of the strain limit", "Strain at hoop fracture of the designed hoops"),
     "wall_shear_bars": Check("Walls", "Strain of the horizontal bars", "strain", "Yield strain of the bars. Deformation check of NBC 105:2025 §9.3.3.2, p. 48"),
     "wall_shear_struts": Check("Walls", "Strain of the diagonal concrete", "strain", "0.0035, IS 456:2000 §38.1(b). Deformation check of NBC 105:2025 §9.3.3.2, p. 48"),
@@ -76,11 +78,11 @@ def shear_strengths(design):
     Concrete and hoops add up to at most the stress limit of the section. The effective depth is read back from the shear stress of the design.
     [REF docs/source/components/nonlinear_time_history/record_demands.py.md]
     """
-    from components.nbc105.rc_section_design import STEEL_FACTOR, STIRRUP_FY_LIMIT
+    from components.nbc105.rc_section_design import STEEL_FACTOR, STIRRUP_FY_LIMIT, hoop_shear
 
     def strength(row, width, torsion=0.):
         hoops = row["hoops"]
-        depth = (max(row["V_analysis_kN"], row["V_capacity_kN"]) + 1.6 * torsion / (width / 1e3)) * 1e3 / (width * hoops["stress_MPa"])
+        depth = (hoop_shear(row) + 1.6 * torsion / (width / 1e3)) * 1e3 / (width * hoops["stress_MPa"])
         stress = hoops["concrete_MPa"] + hoops["provided_mm2_per_m"] / 1e3 * STEEL_FACTOR * STIRRUP_FY_LIMIT / width
         return min(stress, hoops["stress_limit_MPa"]) * width * depth / 1e3
 
@@ -88,6 +90,42 @@ def shear_strengths(design):
     for row in design["beams"]:
         found.update(dict.fromkeys((FRAME_TAG + s for s in row["segments"]), strength(row, row["width_mm"], row["T_kNm"])))
     return found
+
+
+def cracking_torque(width, depth, fck):
+    """Torque in kN m at which a solid rectangular section cracks. Sizes in mm, fck in MPa, cylinder strength 0.8 fck.
+
+    [REF ACI 318-25 Table 22.7.5.1(a), printed p. 464; docs/source/components/nonlinear_time_history/record_demands.py.md]
+    """
+    root = (.8 * fck * aci_wall_shear.PSI) ** .5              # the formula is written in psi
+    return 4 * root * (width * depth) ** 2 / (2 * (width + depth)) / 1e6
+
+
+def beam_shear_torsion(run, design):
+    """Largest equivalent shear V + 1.6 T/b of every beam from its saved history: (check, storey, beam, kN, limit in kN).
+
+    Shear and torsion of the same moment count. The model keeps the beam elastic in torsion. In a frame the torque of a real beam stops
+    rising when the beam cracks, so more than the cracking torque does not count.
+    [REF IS 456:2000 §41.3.1; ACI 318-25 §22.7.3.2, printed p. 462; docs/source/components/nonlinear_time_history/record_demands.py.md]
+    """
+    if run["members"] is None or not len(run["members"].time):
+        return []
+    names, channels, values = run["members"].group("BEAM")
+    tags = next(g["tags"] for g in run["members"].index["groups"] if g["category"] == "BEAM")
+    column = {k: channels.index(k) for k in ("VY", "VZ", "T")}
+    storeys = {int(r["element"]): r["storey"] for r in run["states"] if r["category"] == "BEAM"}
+    limits = shear_strengths(design)
+    sizes = {FRAME_TAG + s: (b["width_mm"], cracking_torque(b["width_mm"], b["depth_mm"], b["fck_MPa"])) for b in design["beams"] for s in b["segments"]}
+    out = []
+    for at, (name, tag) in enumerate(zip(names, tags)):
+        if tag not in limits or tag not in sizes or tag not in storeys:
+            continue
+        width, cracks = sizes[tag]
+        history = np.asarray(values[:, at, :], float)
+        shear = np.hypot(history[:, column["VY"]], history[:, column["VZ"]])
+        torque = np.minimum(abs(history[:, column["T"]]), cracks)
+        out.append(("beam_shear_torsion", storeys[tag], name, float((shear + 1.6 * torque / (width / 1e3)).max()), limits[tag]))
+    return out
 
 
 def yield_strain(design):
@@ -267,6 +305,8 @@ def member_rows(run, design):
         add(f"{kind}_core", row["storey"], row["member"], row["core_ratio"] or None, 1.)
         if kind != "wall":
             add(f"{kind}_shear", row["storey"], row["member"], row["shear_kN"], strength.get(int(row["element"])))
+    for found in beam_shear_torsion(run, design):
+        add(*found)
     piers, planes, coupling, braces = (t(run) for t in (report_tables._piers, report_tables._planes, report_tables._coupling, report_tables._braces))
     bars, struts = wall_shear_strains(run)
     for check, found, limit in (("wall_shear_bars", bars, yield_strain(design)), ("wall_shear_struts", struts, CRUSHING_STRAIN)):

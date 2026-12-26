@@ -238,12 +238,14 @@ def _brace_fibres(add, tags, braces):
     sizes = defaultdict(list)
     for tag in tags:
         if tag in braces:
-            sizes[braces[tag]["width_m"], braces[tag]["wall_m"], tuple(braces[tag].get("ribs_m") or ())].append(tag)
+            sizes[braces[tag]["width_m"], braces[tag]["wall_m"], tuple(braces[tag].get("ribs_m") or ()), bool(braces[tag].get("round"))].append(tag)
     if sizes:
         add("Brace_Peak_Midspan_Force", [t for t in tags if t in braces], ("section", 3, "force"), ["N_tension_positive_kN", "Mz_kNm", "My_kNm", "T_kNm"])
-    for number, ((width, wall, ribs), own) in enumerate(sizes.items(), 1):
+    for number, ((width, wall, ribs, is_round), own) in enumerate(sizes.items(), 1):
         corner = (width - wall) / 2
         places = [("Tube", y * corner, z * corner, name) for y, z, name in CORNERS]
+        if is_round:    # the four ends of the two axes, because a round tube has no corners
+            places = [("Tube", y * corner, z * corner, name) for (y, z), name in zip(((1, 0), (-1, 0), (0, 1), (0, -1)), (c[2] for c in CORNERS))]
         if ribs:
             tip = width / 2 + ribs[0]
             places += [("Rib", y * tip, z * tip, name) for (y, z), name in zip(((1, 0), (-1, 0), (0, 1), (0, -1)), (c[2] for c in CORNERS))]

@@ -2,6 +2,7 @@
 [REF docs/source/components/ui/studio_member_groups.py.md]
 """
 
+import re
 from collections import Counter
 
 from components.nonlinear_time_history.wall_steel_plates import GROUP as PLATE, PART
@@ -32,16 +33,33 @@ SIZED = {
 
 LINKS = "Coupling beam links"
 PLATES = "09 Steel plates in the walls"      # only in models that have them
+BRACES = "04 Braces · "                      # the rest of this name is the brace section of the model
+
+
+def brace_group(section):
+    """Name of the brace group for a section name such as 350*350*16 SHS ribs 84*15 or 457.2*19.05 CHS.
+
+    [REF docs/source/components/ui/studio_member_groups.py.md]
+    """
+    found = re.match(r"([\d.]+)\*(?:([\d.]+)\*)?([\d.]+) (SHS|CHS)(?: ribs ([\d.]+)\*([\d.]+))?$", str(section))
+    if not found:
+        return SIZED["BRACE"]
+    size = " × ".join(v for v in found.group(1, 2, 3) if v)
+    ribs = " · ribs {} × {} mm".format(*found.group(5, 6)) if found.group(5) else " mm" if found.group(4) == "CHS" else ""
+    return f"{BRACES}{found.group(4)} {size}{ribs}"
 
 
 def _groups_for(groups):
     names = SIZED if SIZED["BEAM"] in groups else FAMILIES
+    if names is SIZED:
+        names = {**SIZED, "BRACE": next((g for g in groups if g.startswith(BRACES)), SIZED["BRACE"])}
     return {**names, PLATE: PLATES} if PLATES in groups else names
 
 
 def complete(evidence):
     """True when a saved Studio project has every size group. [REF docs/source/components/ui/studio_member_groups.py.md]"""
-    return set(SIZED.values()) <= set(evidence.get("member_group_counts", {}))
+    saved = evidence.get("member_group_counts", {})
+    return set(SIZED.values()) - {SIZED["BRACE"]} <= set(saved) and any(g.startswith(BRACES) for g in saved)
 
 
 def _size_group(role, section):
@@ -121,14 +139,15 @@ def replay_wall_splits(project, evidence, plan):
     }
 
 
-def assign(project, evidence, headers):
+def assign(project, evidence, headers, brace=None):
     """Partition final Studio tags after replacement of FVD hosts.
 
     Coupling beams come as beam elements, or as wall panels when the project was built with them. The rigid links at the
-    beam ends get a group of their own, outside the size selectors.
+    beam ends get a group of their own, outside the size selectors. `brace` is the section name of the braces in the model.
     [REF docs/source/components/ui/studio_member_groups.py.md]
     """
-    groups = {name: [] for name in SIZED.values()}
+    braces = brace_group(brace)
+    groups = {braces if role == "BRACE" else name: [] for role, name in SIZED.items()}
     found = Counter()
     seen = set()
     sections = {s["tag"]: s for s in project["sections"]}
@@ -177,6 +196,7 @@ def assign(project, evidence, headers):
                 raise ValueError("Expected a device at every FVD tag")
         # A damper's section points at the replaced host. Use the device role first.
         name = _size_group(role, sections[el["sec"]])
+        name = braces if role == "BRACE" else name
         a["selection_group"] = name
         groups[name].append(tag)
     if not headers or set(found) != set(headers):

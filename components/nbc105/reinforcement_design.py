@@ -732,6 +732,16 @@ def brace_free_lengths(payload):
     return lengths
 
 
+def brace_curve(section):
+    """Imperfection factor of the buckling curve of one brace section.
+
+    A tube with welded ribs and a round tube of any make take curve b. Large catalogue tubes take curve c until their make is confirmed.
+    [REF IS 800:2007 §7.1.2.1, Tables 7 and 10; docs/source/components/nbc105/reinforcement_design.py.md]
+    """
+    return (RIBBED_ALPHA if " ribs " in section or section.endswith(" CHS") else
+            .49 if section in ("450*450*16 SHS", "500*500*16 SHS", "500*500*20 SHS") else BRACE_ALPHA)
+
+
 def design_braces(payload, actions, place):
     """Axial use of the steel outrigger members, and the force their end connections must carry.
 
@@ -749,9 +759,7 @@ def design_braces(payload, actions, place):
         area = p["A"] * 1e6
         radius = 1e3 * math.sqrt(min(p["Iy"], p["Iz"]) / p["A"])
         slender = 1e3 * free[index] / radius
-        # Use curve c for the trial catalogue SHS pending confirmation of the manufacturing route. A tube with welded ribs takes curve b.
-        alpha = (RIBBED_ALPHA if " ribs " in p["section"] else
-                 .49 if p["section"] in ("450*450*16 SHS", "500*500*16 SHS", "500*500*20 SHS") else BRACE_ALPHA)
+        alpha = brace_curve(p["section"])
         yielding, buckling = brace_strengths(area, slender, BRACE_FY, alpha)
         g, e = actions.frame_g[:, at, :, 0], actions.frame_e[:, at, :, 0]
         pull, push = float((g + abs(e)).max()), float((abs(e) - g).max())

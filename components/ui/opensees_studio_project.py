@@ -536,7 +536,10 @@ def write_case_project(case, suffix, *, output_dir=None, linked_results=None, pr
         headers = {str(k) for k in config["core_trial"]["beam_shell_objects"]}
         if headers != set(lintel_objects()):
             raise ValueError("Review the R90 coupling beam register before grouping.")
-        assign(project, evidence, headers)
+        # The host of a damper is no steel brace. A layout without steel braces shows the common tube at its empty group.
+        from components.model.common_sections import FRAMES as COMMON
+        tubes = [f["properties"]["section"] for f in case.payload["frames"] if f["properties"].get("ribs_m") or f["properties"].get("round_m")]
+        assign(project, evidence, headers, next(iter(tubes or COMMON["BRACE"])))
         if line_review:
             from components.ui.studio_line_beams import replace_headers
             replace_headers(project, evidence, case.payload, plan)
@@ -565,11 +568,13 @@ def write_case_project(case, suffix, *, output_dir=None, linked_results=None, pr
                 evidence["linear_column_review"] = retained_fvd.column_review(retained)
         if int(layout["braces"]):
             # Both editions share the same review stiffness. Convert kN/m² to kN/mm².
-            (modulus, ribs), = {(f["properties"]["E"], tuple(f["properties"]["ribs_m"])) for f in case.payload["frames"] if f["properties"].get("ribs_m")}
+            from components.nbc105.sizing_schedule import _section
+            (modulus, section), = {(f["properties"]["E"], f["properties"]["section"]) for f in case.payload["frames"]
+                                   if f["properties"].get("ribs_m") or f["properties"].get("round_m")}
             steel = next(card for card in project["materials"] if card["tag"] == 3)
-            steel.update(E=modulus / 1e6, name=f"SHS 350 × 350 × 16 · ribs {1e3 * ribs[0]:g} × {1e3 * ribs[1]:g} · {modulus / 1e6:g} GPa")
+            steel.update(E=modulus / 1e6, name=f"{_section(section).replace(' with ribs', ' · ribs')} · {modulus / 1e6:g} GPa")
             evidence["studio_material_sources"][1].update(source=case.model_sha256,
-                citation="Saved model of this layout", application="Elastic modulus of active ribbed steel braces")
+                citation="Saved model of this layout", application="Elastic modulus of the active steel braces")
     fields, inputs = ({}, {"load_patterns": [], "motion_series": [], "uniform_excitation": []}) if line_review else studio_input_fields(case, suffix)
     evidence["load_inputs"] = inputs
     evidence["studio_edition"] = "ogunc" if suffix == ".osmodel" else "sumonrh"

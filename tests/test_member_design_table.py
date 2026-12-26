@@ -60,6 +60,13 @@ def test_every_member_has_forces_steel_percentage_and_cover():
     assert rc.diagonal_text(new) == "15 T32 in each diagonal, 3 side by side, 27.75° steep"
 
 
+def test_the_design_shear_of_a_beam_includes_the_pull_of_its_braces():
+    design = _design()
+    design["beams"][0]["V_brace_pull_kN"] = 1650.
+    top, bottom, column, *_ = table.member_rows(design, _actions(3, 2), {0: 0, 1: 1, 2: 2})
+    assert (top["V_design_kN"], bottom["V_design_kN"], column["V_design_kN"]) == (1650., 1650., 500.)
+
+
 def test_a_failed_or_out_of_range_member_is_never_shown_as_passed():
     design = _design()
     design["columns"][0]["reason"] = "SECTION_TOO_SMALL_FOR_BENDING"

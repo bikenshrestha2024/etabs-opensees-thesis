@@ -112,7 +112,16 @@ def solver_reaction_support_tags(report, support_case="PHYSICAL_32"):
 
 def _own_tube(name, frames):
     """Outer width and wall of hinged steel braces, or None when the name does not give the size of their own area and stiffness."""
-    from components.nonlinear_time_history.buckling_braces import source_tube, square_tube
+    from components.nonlinear_time_history.buckling_braces import round_section, source_tube, square_tube
+    named=re.fullmatch(r"([\d.]+)\*([\d.]+) CHS",name)
+    if named:
+        tube=[float(v)/1000 for v in named.groups()]
+        wanted=round_section(*tube)
+        if any(item.get("category")!="BRACE" or not item.get("hinged_brace") or
+               not all(math.isclose(item["properties"][k],v,rel_tol=1e-6) for k,v in zip(("A","Iy","Iz"),(*wanted,wanted[1])))
+               for item in frames):
+            return None
+        return dict(width=tube[0],wall=tube[1])
     size=re.fullmatch(r"(\d+)\*(\d+)\*(\d+) SHS(?: ribs ([\d.]+)\*([\d.]+))?",name)
     if not size or size[1]!=size[2]:
         return None

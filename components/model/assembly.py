@@ -961,7 +961,7 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
         tube = (trial.get("steel_width_mm", 400), trial.get("steel_wall_mm", 20))
         chevron = trial.get("inverted_v_steel") or trial.get("v_steel")
         if (chevron or tube != (400, 20)) and cfg.get("outrigger_layout"):
-            from components.model.outrigger_layout import invert_steel, resize_chevrons
+            from components.model.outrigger_layout import invert_steel, resize_chevrons, round_chevrons
             layout = cfg["outrigger_layout"]
             moved = invert_steel(nodes, frame_elements, cfg["display_member_roles"], layout["damped"], _basis,
                                  lower=trial.get("v_steel", False), crossed=not chevron)
@@ -972,9 +972,12 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
                 # Reconnect the exported tube without replacing the rounded section by a rectangular approximation.
                 if trial.get("steel_rib_mm") or tube != (350, 16) or trial["native_shs"] != "350*350*16 SHS":
                     raise ValueError("The native section option requires the exported 350 mm tube.")
-            elif tube != (400, 20):
-                resize_chevrons(frame_elements, frame_rows, tube[0], _frame_property,
-                                wall_mm=tube[1], ribs_mm=trial.get("steel_rib_mm") or ())
+            elif trial.get("steel_round_mm") or tube != (400, 20):
+                if trial.get("steel_round_mm"):
+                    round_chevrons(frame_elements, frame_rows, trial["steel_round_mm"], _frame_property)
+                else:
+                    resize_chevrons(frame_elements, frame_rows, tube[0], _frame_property,
+                                    wall_mm=tube[1], ribs_mm=trial.get("steel_rib_mm") or ())
                 for item in hinged_release_review:
                     item["etabs_section"] = frame_rows[item["etabs_unique_frame_id"]]["assigned_section"]
         if 'elastic_etabs_comparison' in cfg:

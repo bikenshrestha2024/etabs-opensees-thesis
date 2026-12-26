@@ -58,6 +58,8 @@ def _size(row):
 
 
 def _section(name):
+    if round_tube := re.fullmatch(r"([\d.]+)\*([\d.]+) CHS", name):
+        return "CHS {} × {}".format(*round_tube.groups())
     found = re.fullmatch(r"(\d+)\*(\d+)\*(\d+) SHS(?: ribs ([\d.]+)\*([\d.]+))?", name)
     if not found:
         return name

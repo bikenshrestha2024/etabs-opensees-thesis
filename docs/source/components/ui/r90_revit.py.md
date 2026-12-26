@@ -12,6 +12,8 @@ The argument is the retained study containing M0 through M6. The module uses `lo
 
 The exporter uses metre coordinates and nominal physical dimensions, and never starts Revit or OpenSees. IFC GlobalIds derive from the layout and source key. Results or member forces must be read from the appropriate analysis run. A future geometry variant requires its own reviewed source identities.
 
+`members` also takes the layout row, wall plate and ribs of another reviewed study. [common_revit](common_revit.py.md) uses this for the common sizes.
+
 ## Connector and roof layers
 
 The optional layers use the [shared grid](../model/p25_connector_grid.py.md) and the bar axes from [the roof study](../../../../components/nbc105/p25_roof.py). The IFC writer converts mm to m once at the geometry boundary. It uses a repeated swept-solid representation per grid variant and a separate product for each face. To identify a stud, use plate tag, face, column and row. Columns and rows are numbered from one.

@@ -87,8 +87,30 @@ Eight records, short windows around the strongest part, 2.5% damping, confined s
 
 | Layout | Records finished | Result |
 |---|---:|---|
-| M1 | 0 of 8, five running | in work |
+| M1 | 0 of 8 | first five interrupted, all are repeated |
 | M0, M2 to M6 | 0 of 8 | start after M1 |
+
+**First five runs of M1, interrupted when the computer program was closed.** They do not count for the mean, but the strongest part of Kocaeli was complete.
+
+| Record | Reached | Largest brace shortening | Limit | Use after buckling |
+|---|---:|---:|---:|---:|
+| Kocaeli | 3.40 of 3.50 s | 33.4 mm | 23.1 mm | 1.62 |
+| Chi-Chi | 3.10 of 5.50 s | 26.5 mm | 23.1 mm | 1.21 |
+| Loma Prieta | 3.60 of 7.00 s | 27.2 mm | 23.1 mm | 1.25 |
+| Northridge | 3.19 of 6.50 s | 19.6 mm | 23.1 mm | 0.79 |
+| Kobe | 4.00 of 6.10 s | 16.2 mm | 23.1 mm | 0.58 |
+
+**The beams above the braces hold so far.** Largest use of the beams in shear, with torsion, in the part that was calculated:
+
+| Record | Largest shear with torsion | Strength | Use |
+|---|---:|---:|---:|
+| Kocaeli | 1,639 kN | 1,751 kN | 0.94 |
+| Chi-Chi | 1,601 kN | 1,751 kN | 0.91 |
+| Loma Prieta | 1,469 kN | 1,778 kN | 0.83 |
+| Northridge | 1,295 kN | 1,778 kN | 0.73 |
+| Kobe | 738 kN | 1,363 kN | 0.54 |
+
+These beams have hoops for a brace pull shear of 1,650 kN. The braces are therefore the only check above its limit in these pieces of runs that was looked at here. Walls, columns and coupling beams follow when the records are complete.
 
 **What the earlier runs say about this list.** The study with the former ribs, without wall plates and without the stronger beams has seven finished records of M1. Hector Mine stopped at 4.09 of 4.50 s and is not counted. Against the limit of the new ribs, the brace with the largest mean uses 0.92. In single records the worst brace uses 0.87 to 1.86. The average may decide only when more than seven records are complete (main code §9.3.3, printed p. 47), so all eight have to finish.
 

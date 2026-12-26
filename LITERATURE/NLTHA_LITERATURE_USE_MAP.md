@@ -8,7 +8,7 @@ Resolution rules and the full citation of every source that is not in the master
 
 | Source | Kind | Title or citation | Modules (tag count) |
 |---|---|---|---|
-| ACI 318-25 | OFFICIAL_DOCUMENTATION | American Concrete Institute (2025) ACI CODE-318-25: Building Code for Structural Concrete, Code Requirements and Commentary. Appendix A, printed from p. 621, and §18.10.4, p. 354. No DOI stated | `aci_wall_shear` (5), `record_demands` (3), `report_tables` (1) |
+| ACI 318-25 | OFFICIAL_DOCUMENTATION | American Concrete Institute (2025) ACI CODE-318-25: Building Code for Structural Concrete, Code Requirements and Commentary. Appendix A, printed from p. 621, and §18.10.4, p. 354. No DOI stated | `aci_wall_shear` (5), `record_demands` (5), `report_tables` (1) |
 | ANSI/AISC 341-22 | OFFICIAL_DOCUMENTATION | American Institute of Steel Construction (2022) ANSI/AISC 341-22: Seismic Provisions for Structural Steel Buildings. §H6, printed pp. 9.1-124 to 9.1-128, commentary pp. 9.1-399 to 9.1-401 | `buckling_braces` (1), `wall_steel_plates` (5) |
 | ANSI/AISC 342-22 | OFFICIAL_DOCUMENTATION | American Institute of Steel Construction (2022) ANSI/AISC 342-22: Seismic Provisions for Evaluation and Retrofit of Existing Structural Steel Buildings. §C3.3a.1, printed p. 32; Table C3.4, printed pp. 38-39; §C6, printed pp. 89-92; commentary p. 169 | `buckling_braces` (1), `record_demands` (1) |
 | ANSI/AISC 360-22 | OFFICIAL_DOCUMENTATION | American Institute of Steel Construction (2022) ANSI/AISC 360-22: Specification for Structural Steel Buildings. §B4.1b, printed p. 16.1-22; §E3, printed pp. 16.1-40 to 41; §I8.3, printed pp. 16.1-116 to 119 | `buckling_braces` (1) |
@@ -19,7 +19,7 @@ Resolution rules and the full citation of every source that is not in the master
 | Chopra textbook | CITED_NOT_INDEXED | Chopra A.K., Dynamics of Structures: Theory and Applications to Earthquake Engineering, Pearson (edition not recorded in the code; chapter on damping as cited in the tag) | `damping_regions` (1) |
 | Christopoulos & Filiatrault 2006 | INDEXED | Christopoulos C., Filiatrault A. (2006) Principles of Passive Supplemental Damping and Seismic Isolation, IUSS Press, Pavia, ISBN 88-7358-037-8 | `building_exploratory` (2), `energy_balance` (3) |
 | EN 1992-1-1:2023 | INDEXED | EN 1992-1-1:2023 Eurocode 2 Part 1-1 | `source_purity` (1) |
-| IS 456:2000 | INDEXED | IS 456:2000 Plain and reinforced concrete, code of practice | `research_building_materials` (1) |
+| IS 456:2000 | INDEXED | IS 456:2000 Plain and reinforced concrete, code of practice | `record_demands` (1), `research_building_materials` (1) |
 | Kolozvari Lopez Massone 2023 | INDEXED | Kolozvari K., Lopez C.N., Massone L.M. (2023) Efficient three-dimensional shear-flexure interaction model for reinforced concrete walls, Eng. Struct., doi:10.1016/j.engstruct.2023.116700 | `core_wall_history` (1), `coupled_wall_history` (1), `one_storey_wall_probe` (1), `wall_diagnostics` (1) |
 | L006 | INDEXED | Shear-Flexure Interaction Modeling for Reinforced Concrete Structural Walls and Columns under Reversed Cyclic Loading | `material_draft` (1), `source_purity` (2), `wall_material_review` (1) |
 | L007 | INDEXED | Efficient three-dimensional shear-flexure interaction model for reinforced concrete walls | `component_response` (1), `core_wall_history` (1), `coupled_wall_history` (1), `material_draft` (1), `wall_diagnostics` (1), `wall_material_review` (1) |
@@ -81,7 +81,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 |---|---|---|---|---|---|
 | `aci_wall_shear` | 164 | 13 | yes | ACI 318-25, ASCE/SEI 7-22 | 11 |
 | `batch_execution` | 333 | 9 | none: process scheduling and input-hash binding; no literature basis | - | 8 |
-| `buckling_braces` | 185 | 11 | yes | ANSI/AISC 341-22, ANSI/AISC 342-22, ANSI/AISC 360-22, L053 | 8 |
+| `buckling_braces` | 208 | 12 | yes | ANSI/AISC 341-22, ANSI/AISC 342-22, ANSI/AISC 360-22, L053 | 9 |
 | `building_exploratory` | 1925 | 33 | yes | Charney 2008, Christopoulos & Filiatrault 2006, L031, L045, L046, L299, L300, L301, LATBSDC 2020, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, PEER TBI 2017, R01, Uang & Bertero 1990, Zareian & Medina 2010 | 16 |
 | `component_response` | 453 | 8 | yes | L007 | 7 |
 | `concretecm_correction` | 160 | 6 | yes | Chang & Mander 1994, OpenSees documentation | 4 |
@@ -99,7 +99,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `failure_evidence` | 372 | 6 | none: bounded diagnostic capture of solver state; no literature basis | OpenSees documentation | 1 |
 | `first_step_transition` | 221 | 5 | yes | - | 5 |
 | `full_record_gate` | 347 | 6 | none: numerical completeness checks of accepted states; NBC105-2025 §9.3, printed pp. 45–48 and PEER 2015/12 are separate acceptance gates not implemented here | - | 5 |
-| `full_recorders` | 489 | 9 | yes | OpenSees documentation | 7 |
+| `full_recorders` | 491 | 9 | yes | OpenSees documentation | 7 |
 | `ground_acceleration` | 86 | 3 | yes | OpenSees documentation | 0 |
 | `headless_run_tab` | 210 | 8 | yes | - | 8 |
 | `literature_demo` | 355 | 10 | yes | OpenSees documentation | 3 |
@@ -119,7 +119,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `pardiso_system` | 106 | 6 | yes | - | 6 |
 | `peak_window` | 90 | 4 | yes | NBC105-2025 | 3 |
 | `pilot_recording` | 424 | 13 | yes | OpenSees documentation, R05 | 10 |
-| `record_demands` | 665 | 26 | yes | ACI 318-25, ANSI/AISC 342-22, NBC105-2025 | 24 |
+| `record_demands` | 705 | 28 | yes | ACI 318-25, ANSI/AISC 342-22, IS 456:2000, NBC105-2025 | 26 |
 | `reduced_fvd_reference` | 108 | 4 | yes | L092, L197, L199 | 0 |
 | `rejected_steps` | 69 | 5 | yes | - | 5 |
 | `replay_prefix` | 222 | 4 | yes | - | 4 |
@@ -134,7 +134,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `soil_c_nltha_suite` | 354 | 6 | yes | NBC105-2025 | 4 |
 | `soil_c_physics_preflight` | 226 | 7 | yes | L046, LATBSDC 2020, NBC105-2025, PEER TBI 2017, R10 | 2 |
 | `soil_c_run_matrix` | 316 | 6 | none: run-configuration generator; the NBC105-2025 pairing checks are in soil_c_nltha_suite | - | 5 |
-| `source_model_handoff` | 235 | 7 | yes | - | 7 |
+| `source_model_handoff` | 244 | 7 | yes | - | 7 |
 | `source_purity` | 159 | 9 | yes | EN 1992-1-1:2023, L006, L031, L068, L074, L094, PEER 2015/12 | 3 |
 | `steel02_carreno_reference` | 108 | 4 | yes | Carreño et al. 2020 | 3 |
 | `step_performance` | 119 | 8 | yes | OpenSees documentation | 7 |

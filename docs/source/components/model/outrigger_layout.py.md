@@ -80,6 +80,10 @@ Buildings 16(4), 711. Section 3.1 and Table 4 link damper force capacity,
 damping coefficient and computed stroke demand for the analyzed layouts.
 [DOI 10.3390/buildings16040711](https://doi.org/10.3390/buildings16040711)
 
+## Round tubes
+
+`round_chevrons` gives every steel leg one round tube without ribs. The section is named like `457.2*19.05 CHS` and carries its size in `round_m`. Dampers and the steel that stands for their weight stay as they are. This is a trial option, not the common size.
+
 ## Ribs on the braces
 
 `resize_chevrons` takes `ribs_mm`, the depth and thickness of one flat rib along the middle of each tube face. The section is then named like `350*350*16 SHS ribs 90*14`. Its area, weight and bending stiffness include the ribs. The torsion constant stays that of the tube, because the braces are hinged. Only the steel braces of M1, M3, M4, M5 and M6 get ribs. Dampers get none, so M2 stays as it is, and M0 has no braces. See [buckling braces](../nonlinear_time_history/buckling_braces.py.md).

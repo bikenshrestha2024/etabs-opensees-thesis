@@ -8,7 +8,7 @@ Strength and bar choice for one section. It holds no project data.
 |---|---|
 | N–M strength | IS 456:2000 §38.1 stress block and Fe500 curve, strain planes of §§38.1 and 39.1 |
 | Beam bars | NBC 105:2025 Annex A §4.1.2: minimum, 2.5 % maximum, half the top steel at the bottom of the column face |
-| Beam hoops | IS 456 §40.4 with Table 19 and §41 torsion, spacing of Annex A §4.1.3 |
+| Beam hoops | IS 456 §40.4 with Table 19 and §41 torsion, spacing of Annex A §4.1.3. `hoop_shear` gives the shear they were chosen for: analysis, yielding member or brace pull, whichever is largest |
 | Column bars | Annex A §4.2.2, 1 to 4 %. Biaxial bending by IS 456 §39.6 |
 | Column hoops | Annex A §§4.2.3 and 4.3 |
 | Wall bars | Annex A §§5.1 to 5.4, end zones and construction joints included |

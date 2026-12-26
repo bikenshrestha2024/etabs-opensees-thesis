@@ -20,3 +20,7 @@ The normal review shows the coupling beams as the elastic runs model them: 200 b
 ## Steel plates in the walls
 
 A model with [wall plates](../nonlinear_time_history/wall_steel_plates.py.md) has a ninth group, "Steel plates in the walls". Its elements keep the tags of the solver. When the wall edge plan splits a wall panel, the plate on it is split in the same way. A model without plates keeps the eight groups.
+
+## Name of the brace group
+
+`brace_group` makes the name from the brace section saved in the model, such as `04 Braces · SHS 350 × 350 × 16 · ribs 84 × 15 mm`. Projects saved earlier with the text `ribs 90 × 14 mm` still open. Save them again to get the right name.
