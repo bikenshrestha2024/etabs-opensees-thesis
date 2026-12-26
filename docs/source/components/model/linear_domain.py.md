@@ -67,3 +67,7 @@ Patterns 700001–700005 are Floor Finish, Live, Partition, Wall and Self Weight
 The exporter compares the native Python command stream for each linear build with the isolated assembly and checks every installed nodal load against the source. The Tcl writer translates the same blocks using nested Plain load patterns. The generator does not run a Tcl interpreter. Recheck compatibility if moving to a different OpenSees build, especially support for ASDEmbeddedNodeElement.
 
 The check of the OpenSees mesh also lists the [wall plates](../nonlinear_time_history/wall_steel_plates.py.md). Each one must stand on the nodes of its wall panel. The written scripts contain them like every other element.
+
+The scripts and their Studio pair can be written for the retained study and for every study with the current common sections. They need the saved linear review of all seven layouts.
+
+`floor_weights` gives the seismic weight of each floor from the saved story table: dead load in full, 0.3 of the ordinary live load and 0.6 of storage, NBC 105:2025 §5.2 Table 5-1, printed p. 30.

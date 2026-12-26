@@ -86,6 +86,20 @@ def test_coupling_beam_elements_join_their_size_group():
         groups.assign(project, evidence, {"6"})
 
 
+def test_the_steel_plates_have_a_group_of_their_own():
+    from components.nonlinear_time_history import wall_steel_plates as plates
+
+    rows = [("SHEAR WALL", "shell", 1), ("COUPLING BEAM", "beam", 2), (plates.GROUP, "shell", 3)]
+    project = dict(sections=[dict(tag=1, t=600), dict(tag=2, name="Coupling beam 600 x 1500", b=600, h=1500), dict(tag=3, name="Steel plate 25 mm", t=25.)],
+                   elements=[dict(tag=i, group=g, kind=k, sec=s) for i, (g, k, s) in enumerate(rows, 1)])
+    evidence = dict(element_assignments=[dict(studio_element=i, source_object=o) for i, o in enumerate(("5", "6", "5"), 1)])
+    groups.assign(project, evidence, {"6"})
+    assert project["structure_groups"][groups.PLATES] == [3] and evidence["member_group_counts"][groups.PLATES] == 1
+    assert project["structure_groups"][groups.SIZED["SHEAR WALL"]] == [1] and project["sections"][2]["name"] == "Steel plates in the walls · 25 mm"
+    assert groups.PLATES in groups._groups_for(project["structure_groups"]).values() and groups.complete(evidence)
+    assert not groups.complete({}) and groups.complete(dict(member_group_counts={name: 1 for name in groups.SIZED.values()}))
+
+
 def test_symmetric_column_bound_in_tension():
     limit = 0.87 * 500 * 0.04 * 1100**2 / 1000
     assert check.tension_bound(limit, 0, 0, 1100) == pytest.approx(1)
@@ -135,6 +149,23 @@ def test_wall_replay_preserves_native_tags_and_source():
         "pier",
     ]
     assert evidence["linear_wall_mesh"]["solver_only_connectors"] == {"wall-corner": 1}
+
+
+def test_the_steel_plate_of_a_split_panel_is_split_with_it():
+    """The plates take the tags of the solver, so a reader finds the same plate in Studio and in the results."""
+    from components.nonlinear_time_history import wall_steel_plates as plates
+
+    ends = [1, 2, 3, 4]
+    children = [[7, [1, 2, 6, 5]], [9, [5, 6, 3, 4]]]
+    plan = dict(new_nodes={"5": [0, 0, 1], "6": [1, 0, 1]}, connectors=[], splits=[dict(parent=7, parent_nodes=ends, children=children)])
+    own = plates.TAG_BASE + 2
+    project = dict(nodes=[dict(tag=i) for i in range(1, 5)],
+                   elements=[dict(tag=7, group="SHEAR WALL", nodes=ends), dict(tag=own, group=plates.GROUP, nodes=ends)])
+    evidence = dict(element_assignments=[dict(studio_element=tag, source_object="pier") for tag in (7, own)])
+    groups.replay_wall_splits(project, evidence, plan)
+    assert [(e["tag"], e["nodes"]) for e in project["elements"]] == [*map(tuple, children), (own, children[0][1]), (own + plates.PART, children[1][1])]
+    shells = [dict(properties={}), dict(properties={}), dict(properties=dict(steel_plate_m=.025))]
+    assert {e["tag"] for e in project["elements"][2:]} == set(plates.elastic_members(shells, {2: [7, 9]}))
 
 
 def test_mesh_trial_reuses_jamb_nodes_and_detects_detached_header():

@@ -523,10 +523,10 @@ def write_case_project(case, suffix, *, output_dir=None, linked_results=None, pr
     _apply_sized_dampers(project, lines, evidence, case)
     _apply_fvd_locations(project, evidence, case)
     from components.sections import retained_fvd
-    retained = retained_fvd.selection(case)
-    if line_review and (not retained or linked_results is not None):
-        raise ValueError("A beam geometry review needs R90 and no attached shell results.")
-    if retained:
+    retained, layout = retained_fvd.selection(case), retained_fvd.study_layout(case)
+    if line_review and (not layout or linked_results is not None):
+        raise ValueError("A beam geometry review needs the current common sections or R90, and no attached shell results.")
+    if layout:
         from components.model.lintel_beam_hinge import lintel_objects
         from components.ui.studio_member_groups import assign, replay_wall_splits
         from components.model.elastic_wall_edges import plan_for_model
@@ -542,18 +542,18 @@ def write_case_project(case, suffix, *, output_dir=None, linked_results=None, pr
             replace_headers(project, evidence, case.payload, plan)
             evidence.update(linked_export=str(case.root), linked_config_sha256=case.config_sha256)
         legs = evidence["fvd_reference_materials"]
-        if (len(legs) != int(retained["legs"]) or evidence["fvd_override_problems"]
+        if (len(legs) != int(layout["legs"]) or evidence["fvd_override_problems"]
                 or any(not leg["applied_to_studio_assembly"] for leg in legs)
-                or len([el for el in project["elements"] if el["group"] == "BRACE"]) != int(retained["braces"])):
-            raise ValueError("Studio braces or damper assignments disagree with R90.")
+                or len([el for el in project["elements"] if el["group"] == "BRACE"]) != int(layout["braces"])):
+            raise ValueError("Studio braces or damper assignments disagree with the saved layout.")
         if legs:
             expected = json.loads(retained_fvd.review_path(case.root, case.model_sha256).read_bytes())["proposed"]
             for leg, src in zip(legs, expected, strict=True):
                 if (leg["source_frame"] != src["source_frame"] or leg["nodes"] != [src["node_i"], src["node_j"]]
                         or dict(Cd=leg["Cd_kN_s_m_alpha"], K=leg["K_kN_m"], alpha=leg["alpha"]) != src["parameters"]):
-                    raise ValueError("Studio damper work points or properties disagree with R90.")
-                leg.update(active_in_source=False, source_provenance="R90 reduced sizing. Hosts omitted in direct linear runs.")
-        if not line_review:
+                    raise ValueError("Studio damper work points or properties disagree with the saved sizing.")
+                leg.update(active_in_source=False, source_provenance="Reduced sizing study. Hosts omitted in direct linear runs.")
+        if retained and not line_review:
             from components.nbc105.r90_fixed_detail import snapshot
             detail = snapshot(case)
             if detail:
@@ -563,14 +563,14 @@ def write_case_project(case, suffix, *, output_dir=None, linked_results=None, pr
             evidence["r90_workflow"] = retained_fvd.linear_evidence(retained)
             if retained["layout"] == "M5":
                 evidence["linear_column_review"] = retained_fvd.column_review(retained)
-        if int(retained["braces"]):
+        if int(layout["braces"]):
             # Both editions share the same review stiffness. Convert kN/m² to kN/mm².
             moduli = {f["properties"]["E"] for f in case.payload["frames"] if f["properties"].get("ribs_m")}
             modulus, = moduli
             steel = next(card for card in project["materials"] if card["tag"] == 3)
             steel.update(E=modulus / 1e6, name=f"SHS 350 × 350 × 16 · ribs 90 × 14 · {modulus / 1e6:g} GPa")
             evidence["studio_material_sources"][1].update(source=case.model_sha256,
-                citation="Saved R90 model", application="Elastic modulus of active ribbed steel braces")
+                citation="Saved model of this layout", application="Elastic modulus of active ribbed steel braces")
     fields, inputs = ({}, {"load_patterns": [], "motion_series": [], "uniform_excitation": []}) if line_review else studio_input_fields(case, suffix)
     evidence["load_inputs"] = inputs
     evidence["studio_edition"] = "ogunc" if suffix == ".osmodel" else "sumonrh"

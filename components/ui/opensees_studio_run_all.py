@@ -155,10 +155,9 @@ def open_layout_project(case, edition):
     project = max(folder.glob(prefix + "*_" + label + suffix), default=None)
     if project is not None:
         from components.sections import retained_fvd
-        from components.ui.studio_member_groups import SIZED
+        from components.ui.studio_member_groups import complete
         meta = json.loads(project.with_suffix(".materials.json").read_bytes())
-        if retained_fvd.selection(case) and (set(meta.get("member_group_counts", {})) != set(SIZED.values())
-                                              or not meta.get("linear_wall_mesh")):
+        if retained_fvd.study_layout(case) and not (complete(meta) and meta.get("linear_wall_mesh")):
             project = None
     if project is None:
         cmd = studio_command(case.root, case.model_sha256, time.strftime("%Y%m%d_%H%M%S"))

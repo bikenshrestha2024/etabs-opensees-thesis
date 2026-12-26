@@ -106,6 +106,39 @@ def test_replaced_braces_come_from_the_saved_damper_review(tmp_path):
     assert {r["status"] for r in common.study(root)} == {common.SAME}
 
 
+def test_a_layout_with_the_current_sections_gets_the_studio_groups_and_scripts(tmp_path):
+    """Its identity and member counts come from the saved layout. Another study gets none, and archived results stay with their own study."""
+    from types import SimpleNamespace
+
+    from components.sections import retained_fvd
+    from components.shared.file_hashing import sha256_file
+
+    def layout_of(root, name, **config):
+        folder = root / name
+        saved = json.loads((folder / CONFIG).read_text())
+        saved["outrigger_layout"].update(damped=name == "M2")
+        (folder / CONFIG).write_text(json.dumps(dict(saved, elastic_wall_edge_plan={"any": 1}, **config)))
+        case = SimpleNamespace(root=folder, model_sha256=sha256_file(folder / MODEL), config_sha256=sha256_file(folder / CONFIG),
+                               config_path=folder / CONFIG, payload=json.loads((folder / MODEL).read_text()))
+        return case
+
+    root = _study(tmp_path / "new")
+    steel = layout_of(root, "M1")
+    row = retained_fvd.study_layout(steel)
+    assert (row["layout"], row["braces"], row["legs"]) == ("M1", 1, 0) and row["model"] == steel.model_sha256
+    assert row["loads"] == sha256_file(root / "M1" / LOADS) and retained_fvd.selection(steel) is None
+    damped = layout_of(root, "M2")
+    assert retained_fvd.study_layout(damped) is None, "a damped layout needs its damper review first"
+    review = damper_hosts.review_path(root / "M2", damped.model_sha256)
+    review.parent.mkdir(parents=True)
+    review.write_text(json.dumps(dict(identity=dict(model_sha256=damped.model_sha256, config_sha256=damped.config_sha256),
+                                      proposed=[dict(source_frame="4", parameters=common.DAMPER)])))
+    row = retained_fvd.study_layout(damped)
+    assert (row["braces"], row["legs"]) == (0, 1), "a damper takes the place of its brace"
+    old = _study(tmp_path / "old", lambda n, m: m["shells"][1]["properties"].update(thickness=.2))
+    assert retained_fvd.study_layout(layout_of(old, "M1")) is None
+
+
 def test_the_shared_study_warns_about_old_sections_and_keeps_working(tmp_path, capsys):
     from components.ui import opensees_studio_run_all as ui
     ui.linear_study(_study(tmp_path / "new"))

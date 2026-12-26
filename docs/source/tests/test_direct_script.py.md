@@ -9,3 +9,4 @@ Other tests check that the script imports only OpenSeesPy and the standard libra
 The standalone tests use a small elastic domain with a reviewed-style link and different live factors, verify Tcl Plain block syntax, rebuild Python in both modes, and check that changed files or model identity invalidate the saved pair.
 
 The 25-level independent oscillator test invokes the exported Python file as a separate process through both states. It checks full gravity, six directional results, participating mass and raw spectral shear against a Tcl benchmark. The reduced fixture is a software check only.
+- The written scripts take the floor weights of NBC 105:2025 Table 5-1.

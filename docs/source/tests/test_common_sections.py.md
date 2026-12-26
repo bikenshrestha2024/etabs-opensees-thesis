@@ -14,3 +14,4 @@
 python -m pytest -q tests/test_common_sections.py
 ```
 - A model without the steel plates of the walls, or with another thickness, is named. The part above a door needs none.
+- A layout with the current sections gets its Studio groups and scripts. A damped layout needs its damper review first, and an older study gets none.

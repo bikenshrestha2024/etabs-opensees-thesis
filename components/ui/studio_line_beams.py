@@ -131,8 +131,8 @@ def beam_project(case, edition):
 
     script = verified_script(case)
     if not script:
-        from components.sections.retained_fvd import selection
-        if case.root.name in {f"M{i}" for i in range(7)} and selection(case):
+        from components.sections.retained_fvd import study_layout
+        if case.root.name in {f"M{i}" for i in range(7)} and study_layout(case):
             raise ValueError("Use Model & sizes → Write beam scripts + Studios first. The shell reference is separate.")
         return None
     project = path_for(script, edition)

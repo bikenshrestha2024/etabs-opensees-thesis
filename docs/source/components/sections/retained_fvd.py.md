@@ -33,3 +33,7 @@ Set `$study` to the directory containing M0 through M6. The full run archives an
 [Flagged columns](../../../../REPORTS/STUDIES/R90/ALL_LAYOUTS/FVD_SIZING/R90_20261225_1453/Member_flags.csv) · [Counts by layout and method](../../../../REPORTS/STUDIES/R90/ALL_LAYOUTS/FVD_SIZING/R90_20261225_1453/Member_summary.csv)
 
 The [M5 linear replay](../nbc105/r90_columns.py.md) keeps the original amplified bending flags beside the revision. The revised MRSM use is 0.316 ordinary and 0.987 under the full brace multiplier. Full Annex B ESM still reaches 1.802. In the linear CSV the ULS counts repeat on each directional row of a layout. Use the counts by method for totals. SLS results cover response only. For an updated study use the live recorder dashboard. Keep the published R90 review as a dated reference.
+
+## Layouts with the current common sections, 26 December 2026
+
+`selection` belongs to the retained study only, because its tables hold results of that study. `study_layout` also accepts every other study whose layouts have the [current common sections](../model/common_sections.py.md). It gives the hashes, the number of active steel braces and the number of dampers, taken from the saved model and its damper review. Both Studios, the standalone scripts and the mesh check use `study_layout`, so a new study needs no entry in a table. A damped layout without a current damper review gets nothing.

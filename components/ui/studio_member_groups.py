@@ -4,6 +4,8 @@
 
 from collections import Counter
 
+from components.nonlinear_time_history.wall_steel_plates import GROUP as PLATE, PART
+
 FAMILIES = {
     "BEAM": "01 Beams",
     "COLUMN": "02 Columns",
@@ -29,10 +31,17 @@ SIZED = {
 
 
 LINKS = "Coupling beam links"
+PLATES = "09 Steel plates in the walls"      # only in models that have them
 
 
 def _groups_for(groups):
-    return SIZED if SIZED["BEAM"] in groups else FAMILIES
+    names = SIZED if SIZED["BEAM"] in groups else FAMILIES
+    return {**names, PLATE: PLATES} if PLATES in groups else names
+
+
+def complete(evidence):
+    """True when a saved Studio project has every size group. [REF docs/source/components/ui/studio_member_groups.py.md]"""
+    return set(SIZED.values()) <= set(evidence.get("member_group_counts", {}))
 
 
 def _size_group(role, section):
@@ -95,6 +104,12 @@ def replay_wall_splits(project, evidence, plan):
             assignments.append(dict(record, studio_element=tag, wall_parent=el["tag"]))
     if splits:
         raise ValueError("Unmatched linear wall split parents")
+    shown = {tuple(s["parent_nodes"]): s["children"] for s in plan["splits"]}
+    for i in reversed([i for i, el in enumerate(elements) if el["group"] == PLATE and tuple(el["nodes"]) in shown]):
+        el, record = elements[i], assignments[i]                    # a plate lies on the same nodes as its wall panel
+        own = [(el["tag"] + PART * k, ids) for k, (_, ids) in enumerate(shown[tuple(el["nodes"])])]
+        elements[i:i + 1] = [dict(el, tag=tag, nodes=ids) for tag, ids in own]
+        assignments[i:i + 1] = [dict(record, studio_element=tag, wall_parent=el["tag"]) for tag, _ in own]
     project["elements"] = elements
     evidence["element_assignments"] = assignments
     evidence["linear_wall_mesh"] = {
@@ -117,16 +132,21 @@ def assign(project, evidence, headers):
     found = Counter()
     seen = set()
     sections = {s["tag"]: s for s in project["sections"]}
-    header, links = None, []
+    header, links, plates = None, [], []
     for el, a in zip(project["elements"], evidence["element_assignments"], strict=True):
         tag = el["tag"]
         role = el["group"]
-        if tag in seen or tag != a["studio_element"] or role not in (*FAMILIES, "COUPLING BEAM LINK"):
+        if tag in seen or tag != a["studio_element"] or role not in (*FAMILIES, "COUPLING BEAM LINK", PLATE):
             raise ValueError("Invalid Studio element identity or role")
         seen.add(tag)
         if role == "COUPLING BEAM LINK":
             a["selection_group"] = LINKS
             links.append(tag)
+            continue
+        if role == PLATE:
+            a["selection_group"] = PLATES
+            sections[el["sec"]]["name"] = f"Steel plates in the walls · {sections[el['sec']]['t']:g} mm"
+            plates.append(tag)
             continue
         if role == "SHEAR WALL":
             if el["kind"] != "shell":
@@ -168,6 +188,8 @@ def assign(project, evidence, headers):
     ):
         raise ValueError("Unexpected FVD location membership")
     # Keep local pairs, but put the size selectors first.
+    if plates:
+        groups[PLATES] = plates
     project["structure_groups"] = {**{k: v for k, v in groups.items() if v}, **({LINKS: links} if links else {}), **local}
     evidence["member_group_counts"] = {k: len(v) for k, v in groups.items()}
 
@@ -257,7 +279,7 @@ def controls(window, layout):
         row.addWidget(button)
     layout.addWidget(QLabel("Member groups · element counts by size"))
     layout.addLayout(row)
-    if names is SIZED:
+    if names["BEAM"] == SIZED["BEAM"]:
         hint = QLabel(
             "100 coupling beams · two beam halves each. Solver scripts include joints and transfers."
             if getattr(window, "_beam_review", False)
@@ -325,7 +347,7 @@ def group_dialog(parent, case, open_project):
             meta = json.loads(path.with_suffix(".materials.json").read_bytes())
             if (
                 meta["model_sha256"] != case.model_sha256
-                or set(meta.get("member_group_counts", {})) != set(SIZED.values())
+                or not complete(meta)
                 or meta.get("linked_config_sha256") != case.config_sha256
                 or meta["studio_project_sha256"] != sha256_file(path)
             ):
@@ -342,7 +364,7 @@ def group_dialog(parent, case, open_project):
             ):
                 raise ValueError("The saved size counts differ from the project.")
             selections.append(
-                {name: sorted(raw.get(name, [])) for name in SIZED.values()}
+                {name: sorted(raw.get(name, [])) for name in meta["member_group_counts"]}
             )
         if selections[0] != selections[1]:
             raise ValueError(

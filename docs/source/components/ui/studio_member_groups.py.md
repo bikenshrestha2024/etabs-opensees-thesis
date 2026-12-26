@@ -16,3 +16,7 @@ Build groups after replacing damper hosts. Only existing shear-wall panels whose
 ## Coupling beams as beam elements
 
 The normal review shows the coupling beams as the elastic runs model them: 200 beam elements in group 07, 600 × 1500 mm. The rigid links at the beam ends have their own group, "Coupling beam links", outside the eight size selectors. A project built with wall panels above the doors still gets the same group. See the [coupling beam module](../model/lintel_beam_hinge.py.md).
+
+## Steel plates in the walls
+
+A model with [wall plates](../nonlinear_time_history/wall_steel_plates.py.md) has a ninth group, "Steel plates in the walls". Its elements keep the tags of the solver. When the wall edge plan splits a wall panel, the plate on it is split in the same way. A model without plates keeps the eight groups.

@@ -232,13 +232,23 @@ window.onresize=draw;update();
     (out / f"{name}.html").write_text(page.replace("LAYOUT", escape(name)).replace("PAYLOAD", payload), encoding="utf-8")
 
 
+def floor_weights(stories):
+    """Seismic weight of every floor in kN from the rows of the saved story table.
+
+    [REF NBC105-2025 §5.2 Table 5-1, printed p. 30; docs/source/components/model/portable_linear.py.md]
+    """
+    from components.nbc105.constants import NBC105_TABLE_5_1_SEISMIC_WEIGHT_FACTORS as SHARE
+
+    parts = dict(dead="dead_load_kN", other_live="other_live_load_kN", storage_live="storage_live_load_kN")
+    return [sum(SHARE[k] * float(v[name]) for k, name in parts.items()) for v in stories]
+
+
 def analysis_inputs(case, settings):
     """Freeze only source inputs. The portable runtime recomputes all responses.
     [REF docs/source/components/model/portable_linear.py.md]
     """
     from components.equivalent_static.code_basis import NBC105_LOAD_FACTORS
     from components.nbc105.clause_05_dynamic_characteristics import DRIFT_LIMITS
-    from components.nbc105.constants import NBC105_TABLE_5_1_SEISMIC_WEIGHT_FACTORS as SHARE
     from components.nbc105.esm_drift_pdelta import read_story_csv, build_schedule, initial_rows
     from components.nbc105.linear_combination_schedule import _patterns
     from components.model.r90_workflow import linear_reference
@@ -250,8 +260,7 @@ def analysis_inputs(case, settings):
     groups = sorted(case.payload["diaphragms"], key=lambda g: g["master_xyz"][2])
     z = [float(v["height_m"]) for v in stories]
     masters = [int(row["master_node_tag"]) for row in stories]
-    parts = dict(dead="dead_load_kN", other="other_live_load_kN", storage="storage_live_load_kN")
-    weights = [sum(SHARE[k]*float(v[name]) for k, name in parts.items()) for v in stories]
+    weights = floor_weights(stories)
     _require(len(z) == len(groups) == 25 and case.payload["base_z_m"] == 0 and math.isclose(z[-1], 95), "R90 elevations")
     for tag, height, g in zip(masters, z, groups):
         _require(g["master_tag"] == tag and math.dist(g["master_xyz"], [12, 9, height]) < 1.e-7, "Floor identity")
@@ -463,11 +472,11 @@ def _portable_model(ops, case, settings, hosts, snapshots, models, out):
     from components.model.direct_script import Script
     from components.model.lintel_beam_hinge import lintel_objects
     from components.nonlinear_time_history.damped_outrigger import install_devices, select_devices
-    from components.sections.retained_fvd import selection
+    from components.sections.retained_fvd import study_layout
     from components.ui.studio_device_workflow import _receipt
 
-    selected = selection(case)
-    _require(selected and case.can_launch_analyses, "Select the retained R90 study with matching load audit")
+    selected = study_layout(case)
+    _require(selected and case.can_launch_analyses, "Select a study with the current common sections and matching load audit")
     devices = select_devices(case, json.loads(_receipt(case).read_bytes())) if hosts else []
     _require(len(devices) == len(hosts) == int(selected["legs"]) and
              {str(row["source_frame"]) for row in devices} == set(hosts), "FVD assignment differs")
@@ -617,9 +626,9 @@ def verified_script(case):
     [REF docs/source/components/model/linear_domain.py.md]
     """
     from components.shared.file_hashing import sha256_file
-    from components.sections.retained_fvd import selection
+    from components.sections.retained_fvd import study_layout
 
-    if case.root.name not in {f"M{i}" for i in range(7)} or not selection(case):
+    if case.root.name not in {f"M{i}" for i in range(7)} or not study_layout(case):
         return None
     for index in sorted((case.root.parent / "OpenSees_Python").glob("*/Domains.csv"), reverse=True):
         with index.open(encoding="utf-8-sig", newline="") as stream:
@@ -643,7 +652,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("layouts", type=Path)
     parser.add_argument("--open", action="store_true")
-    parser.add_argument("--scripts", action="store_true", help="Write standalone R90 Python and Tcl files and verify the Python replay")
+    parser.add_argument("--scripts", action="store_true", help="Write standalone Python and Tcl files and verify the Python replay")
     args = parser.parse_args(argv)
     root = args.layouts.resolve()
     out = root / ("OpenSees_Python" if args.scripts else "OpenSees_mesh") / datetime.now().strftime("%Y%m%d_%H%M%S_%f")
