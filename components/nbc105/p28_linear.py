@@ -17,8 +17,11 @@ from components.nbc105 import r90_checks
 from components.nbc105 import reinforcement_design as rd
 from components.nbc105.linear_combination_schedule import FOUNDATION_RECEIPT
 from components.nbc105.p25 import require
-from components.nbc105.p25_ribs import section, strengths
-from components.nbc105.p28_interaction import TRIALS
+from components.nbc105.p25_ribs import strengths
+from components.nbc105.p28_interaction import JOINT_TRIALS, OPTIONS, rib_section
+from components.nbc105.p28_interaction import (
+    TRIALS as TRIALS,  # noqa: PLC0414 - baseline public API
+)
 from components.sections.retained_fvd import study_layout
 from components.shared.file_hashing import sha256_file
 from components.shared.response_recorders import FRAME_SOLVER_TAG_BASE
@@ -183,7 +186,7 @@ def cases_trial(case, batch, trial, tables, member_directory):
                 and tuple(
                     d["interaction"][k] for k in ("brace_E", "plate_E", "b_mm", "t_mm")
                 )
-                == TRIALS[trial]
+                == OPTIONS[trial]
                 and d["limit_state"] == state
                 and d["method"] == method
                 and d["wall_sections"] == 475
@@ -242,7 +245,7 @@ def checks(name, case, design, actions, trial, tables):
         int(r["tag"]) - FRAME_SOLVER_TAG_BASE: i for i, r in enumerate(actions.frames)
     }
     uses = cc.member_uses(case.payload, design, actions, place)
-    _fb, fp, b, t = TRIALS.get(trial, (1.0, 1.0, 90, 14))
+    _fb, fp, b, t = OPTIONS.get(trial, (1.0, 1.0, 90, 14))
     levels = np.array(["SLS" if "_SLS_" in c else "ULS" for c in actions.names])
     basis = case.payload["wall_flexural_stiffness_basis"]
     for state in STATES:
@@ -261,9 +264,9 @@ def checks(name, case, design, actions, trial, tables):
             ]
             values = np.asarray(list(cc._walls(case.payload, walls, actions, place)))
             uses["walls"][1][:, levels == state] = values[:, levels == state]
-    if trial == "R70":
+    if trial == "R70" or trial in JOINT_TRIALS:
         for i, row in enumerate(design["braces"]):
-            area, inertia = section(b, t)
+            area, inertia = rib_section(b, t)
             slender = row["effective_length_m"] * 1000 / (inertia / area) ** 0.5
             y, c = rd.brace_strengths(area, slender, rd.BRACE_FY, row["buckling_alpha"])
             updated = dict(row, yield_kN=y, buckling_kN=c)
@@ -350,6 +353,7 @@ def checks(name, case, design, actions, trial, tables):
                 tables["Braces"].append(
                     dict(layout=name, brace=leg["brace"], model_use=leg["use"], **row)
                 )
+    if trial == BASE or trial in JOINT_TRIALS:
         tables["IS"].extend(r90_checks.shear_rows(name, actions, cages, excluded_mm=28))
     tables["Net_wall"].extend(
         dict(trial=trial, state="SLS" if "_SLS_" in row["case"] else "ULS", **row)
@@ -411,7 +415,7 @@ def inspect(batch, name, trial=BASE, member_directory="matched"):
     actions = rd.Actions(files)
     require(len(set(actions.names)) == len(actions.names) == 25, "case pairs")
     checks(name, case, d, actions, trial, tables)
-    if trial == BASE and d["braces"]:
+    if (trial == BASE or trial in JOINT_TRIALS) and d["braces"]:
         for method in ("ESM", "MRSM"):
             act = rd.Actions(
                 {
@@ -426,6 +430,10 @@ def inspect(batch, name, trial=BASE, member_directory="matched"):
                     name, method, case.payload, act, d, neighbors
                 )
             )
+    if trial in JOINT_TRIALS:
+        from components.nbc105.p28_joint import connection_checks
+
+        connection_checks(name, trial, case, d, actions, tables)
     return tables
 
 
@@ -443,7 +451,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("batch", type=Path)
     parser.add_argument("name", choices=NAMES)
-    parser.add_argument("--trial", choices=[BASE, *TRIALS], default=BASE)
+    parser.add_argument("--trial", choices=[BASE, *OPTIONS], default=BASE)
     parser.add_argument(
         "--member-directory", choices=["matched", "verified"], default="matched"
     )

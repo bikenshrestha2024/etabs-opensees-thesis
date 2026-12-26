@@ -221,3 +221,10 @@ p28_recorders,components/nbc105/p28_recorders.py,NEW_WITH_JUSTIFICATION,Static a
 p28_history,components/nbc105/p28_history.py,NEW_WITH_JUSTIFICATION,Read-only check of completed P28 nonlinear evidence,FOCUSED_TESTS_PASSED
 p28_anchorage,components/ui/p28_anchorage.py,NEW_WITH_JUSTIFICATION,Roof cage clearance and proposed IFC layer,FOCUSED_TESTS_PASSED
 p28_connectors,components/nbc105/p28_connectors.py,NEW_WITH_JUSTIFICATION,Common connector placement and transfer sensitivity,FOCUSED_TESTS_PASSED
+p28_joint,components/nbc105/p28_joint.py,NEW_WITH_JUSTIFICATION,Joint study solver queue and shared apex actions,FOCUSED_TESTS_PASSED
+p28_joint_audit,components/nbc105/p28_joint_audit.py,NEW_WITH_JUSTIFICATION,Independent static capture and signed steel and RC wall cuts,FOCUSED_TESTS_PASSED
+p28_joint_report,components/nbc105/p28_joint_report.py,NEW_WITH_JUSTIFICATION,Joint study dashboard and reproducible run entry point,FOCUSED_TESTS_PASSED
+p28_joint_bars,components/nbc105/p28_joint_bars.py,NEW_WITH_JUSTIFICATION,Common beam reinforcement envelope for joint alternatives,FOCUSED_TESTS_PASSED
+p28_leg,components/nbc105/p28_leg.py,NEW_WITH_JUSTIFICATION,Elastic face diagnostics and brace end development alternatives,FOCUSED_TESTS_PASSED
+p28_transfer,components/nbc105/p28_transfer.py,NEW_WITH_JUSTIFICATION,Local stud grid and boundary spring transfer comparisons,FOCUSED_TESTS_PASSED
+p28_joint_ifc,components/ui/p28_joint_ifc.py,NEW_WITH_JUSTIFICATION,Revit frame and brace detail coordination layers,FOCUSED_TESTS_PASSED

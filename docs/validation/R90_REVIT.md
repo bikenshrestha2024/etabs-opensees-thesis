@@ -1,5 +1,7 @@
 # R90 · wall plate coordination in Revit 2027
 
+**Joint alternatives** · In **P28 · Whole building → Ribs & connectors → Revit**, use [one frame and one brace alternative](../source/components/ui/p28_joint_ifc.py.md) with the common P28 plates. The adjusted Face150 model avoids the screened contacts by shortening the steel path. Development remains open. The [sparse stud model](../source/components/nbc105/p28_transfer.py.md) replaces the dense layer and loses opposite-face restraint. Keep each coordination view separate.
+
 For the [28 mm whole-building study](P28_LINEAR.md), choose **P28 · Whole building → Member and interaction results**. In Revit link the host for one layout, its common plate layer, [P28_Cages.ifc](../source/components/ui/p28_anchorage.py.md) and [Studs.ifc](../source/components/nbc105/p28_connectors.py.md) once each at the same origin. The latter two layers are proposed coordination geometry. The candidate connectors exceed the upper transfer screen. Keep the older embedded boundary flanges out of this overlay.
 
 ## Choose one wall system

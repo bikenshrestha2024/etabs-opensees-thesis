@@ -39,7 +39,7 @@ def movement(values):
     )
 
 
-def compare(batch, name, baseline, trace=None):
+def compare(batch, name, baseline, trace=None, *, trials=TRIALS, change=movement):
     base = locate(batch, name, BASE, baseline)
     demands = {}
     if trace is not None:
@@ -79,7 +79,7 @@ def compare(batch, name, baseline, trace=None):
                         (1, j, end, row["kind"], row["member"], row["z_low_m"])
                     )
         traced = {}
-    for trial in (BASE, *TRIALS):
+    for trial in (BASE, *trials):
         a = base if trial == BASE else locate(batch, name, trial, baseline)
         require(
             a.frames == base.frames
@@ -182,7 +182,7 @@ def compare(batch, name, baseline, trace=None):
                         segment=row.get("tag", row.get("z_low_m")),
                         end=int(end),
                         pair=base.names[p],
-                        **movement(values),
+                        **change(values),
                     )
 
 

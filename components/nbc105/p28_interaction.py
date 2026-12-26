@@ -19,6 +19,32 @@ TRIALS = {
 }
 
 
+# Joint comparisons are isolated from the earlier four fixed P28 tests.
+# Each entry denotes condensed brace EA, steel-layer modulus, rib projection and thickness.
+# Two equal springs at the ends give 1 / (1 + 2 EA / (L k_end)).
+JOINT_TRIALS = {
+    "B90P90": (0.90, 0.90, 84, 15),
+    "B75P75": (0.75, 0.75, 45, 14),
+    "B90P75": (0.90, 0.75, 84, 15),
+    "B75P90": (0.75, 0.90, 45, 14),
+}
+OPTIONS = TRIALS | JOINT_TRIALS
+
+
+def rib_section(b, t):
+    """Four single plates or eight smaller radial plates at ±80 mm on the SHS flats."""
+    if (b, t) not in ((84, 15), (45, 14)):
+        return section(b, t)
+    copies, offset = (2, 80) if b == 45 else (1, 0)
+    tube, inertia = section(0, 0)
+    area = tube + 4 * copies * b * t
+    inertia += (
+        2 * copies * b * t * ((b * b + t * t) / 12 + (175 + b / 2) ** 2 + offset**2)
+    )
+    require(area == 26416, "Rib comparison changed mass")
+    return area, inertia
+
+
 def install(ops, case, trial):
     """Rebuild affected elements before static loading. Hold all mass and geometry fixed."""
     from components.ui.r90_plated_ifc import PINS
@@ -28,7 +54,7 @@ def install(ops, case, trial):
         PINS.get(name, ())[:2] == (case.model_sha256, case.config_sha256),
         "Use the verified P28 cohort",
     )
-    fb, fp, b, t = TRIALS[trial]
+    fb, fp, b, t = OPTIONS[trial]
     before = set(ops.getEleTags())
     tags = sorted(i for i in before if wp.TAG_BASE <= i < wp.TAG_END)
     require(len(tags) == 3400, "Unexpected steel wall mesh")
@@ -37,7 +63,7 @@ def install(ops, case, trial):
         if member["category"] != "BRACE" or i not in before:
             continue
         p = member["properties"]
-        a, inertia = section(b, t)
+        a, inertia = rib_section(b, t)
         require(
             p.get("ribs_m") == [0.09, 0.014]
             and isclose(a, p["A"] * 1e6)
@@ -83,6 +109,11 @@ def install(ops, case, trial):
     require(set(ops.getEleTags()) == before, "Trial changed element tags")
     return {
         "trial": trial,
+        "ribs_per_face": 2 if b == 45 else 1,
+        "offset_mm": 80 if b == 45 else 0,
+        "end_spring_multiple_EA_L": 2 * fb / (1 - fb)
+        if trial in JOINT_TRIALS
+        else None,
         "brace_E": fb,
         "plate_E": fp,
         "b_mm": b,
@@ -112,7 +143,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
     parser.add_argument("out", type=Path)
-    parser.add_argument("trial", choices=TRIALS)
-    parser.add_argument("name", choices=("M1", "M6"))
+    parser.add_argument("trial", choices=OPTIONS)
+    parser.add_argument("name", choices=tuple(f"M{i}" for i in range(7)))
     parser.add_argument("state", choices=("ULS", "SLS"))
     solve(**vars(parser.parse_args()))
