@@ -27,6 +27,21 @@ def test_the_uses_of_every_method_stand_side_by_side():
     assert use == dict(Gravity=.4, ESM=.8, MRSM=.9, SLS=.7, LTHA=.6)
 
 
+def test_the_report_also_shows_the_use_under_the_design_rules(tmp_path):
+    """A column beside braces works harder under the raised brace force of Annex B §6.2 than under the forces of its layout."""
+    from docx import Document
+
+    layouts = _layouts()
+    layouts["M1"].design["columns"][0]["use"] = .987
+    assert report.design_uses(layouts)["RC columns"] == .987
+    row, = [r for r in {t.name: t for t in report.tables(layouts)}["Design rules"].rows if r["group"] == "RC columns"]
+    assert row["use"] == .987
+    doc = Document(report.write(layouts, tmp_path / "Report") / "Common_Bars.docx")
+    cells = [c.text for t in doc.tables for r in t.rows for c in r.cells]
+    assert "0.99" in cells
+    assert "in all checks" not in "\n".join(p.text for p in doc.paragraphs)
+
+
 def test_the_schedule_holds_each_member_once_with_its_bars():
     tables = {t.name: t for t in report.tables(_layouts())}
     design = _layouts()["M0"].design

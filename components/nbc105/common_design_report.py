@@ -31,7 +31,7 @@ BASIS = (
     ("Steel plates in the walls", "Vn = 0.6 Asp Fy, φ 0.90, without the concrete. Shear with axial force and bending of the plate by its plastic strength", "ANSI/AISC 341-22 §H6.5b, Eq. H6-1, p. 9.1-126"),
     ("Coupling beams", "Diagonal bars for shear, bending and axial force", "NBC 105:2025 Annex A §5.5, pp. 78–79"),
     ("Members beside braces", "G ± 1.1 · 1.25 · θ · E, with θ up to 2.0 and never above brace yield", "NBC 105:2025 Annex B §§6.1–6.2, pp. 93–94"),
-    ("Steel braces", "Yield and buckling. Tube with welded ribs: curve b", "IS 800:2007 §§6.2, 7.1.2.1, Table 10, p. 44"),
+    ("Steel braces", "Yield and buckling. Round tubes and tubes with welded ribs: curve b", "IS 800:2007 §§6.2, 7.1.2.1, Table 10, p. 44"),
     ("Elastic time history", "Eight matched pairs, X and Y together, P-Delta, 5% damping, earthquake forces divided by Rμ = 3.5, mean of the records", "NBC 105:2025 §§8.1.1–8.1.3, pp. 42–43"),
     ("Section strength", "Strength of concrete sections in bending and shear", "IS 456:2000 §§38–41"),
 )
@@ -83,6 +83,20 @@ def uses(layouts):
             mine[_method(row)] = max(mine.get(_method(row), 0.), row["highest_use"])
         for row in (one.history or {}).get("rows", ()):
             out.setdefault(row["group"], {}).setdefault(name, {})["LTHA"] = row["highest_use"]
+    return out
+
+
+def design_uses(layouts):
+    """{member group: highest use in the bar design}. It adds the raised force beside braces and the shear of a yielding member to the forces of the layouts.
+
+    [REF NBC105-2025 Annex A §§4.1–4.3, printed pp. 60–70; Annex B §6.2, printed p. 94]
+    """
+    groups = dict(beams="RC beams", columns="RC columns", walls="Shear wall piers", coupling_beams="Coupling beams", slabs="Slabs", braces="Steel braces", dampers="Dampers")
+    out = {}
+    for key, group in groups.items():
+        found = [row["use"] for one in layouts.values() for row in one.design.get(key) or () if row.get("use") is not None]
+        if found:
+            out[group] = max(found)
     return out
 
 
@@ -139,6 +153,10 @@ def tables(layouts):
         Table("Result", "Highest use of every kind of member with the common bars. 1.00 is the limit",
               (text("group", "Member"), text("layout", "Layout"), *(two(k, v) for k, v in METHODS.items()), two("highest", "Highest"), text("result", "Result")), result,
               "Forces of the layout itself. A pass is a number inside its limit, not a design approval."),
+        Table("Design rules", "Highest use in the bar design, all layouts together. 1.00 is the limit",
+              (text("group", "Member"), two("use", "Highest use"), text("result", "Result")),
+              [dict(group=group, use=use, result="PASS" if use <= 1 + 1e-9 else "FAIL") for group, use in design_uses(layouts).items()],
+              "The design also raises the earthquake force beside braces (NBC 105:2025 Annex B §6.2, p. 94) and gives beams and columns the shear of their yielding ends (Annex A §§4.1–4.3, pp. 60–70)."),
         Table("Codes", "Walls and coupling beams code by code, highest use in all layouts. 1.00 is the limit",
               (text("rule", "Rule"), text("source", "Source, printed page"), text("role", "Role"), two("use", "Highest use"), text("over", "Over the limit"), text("member", "Member")),
               [dict(rule=rule, source=one["source"], role="Decides" if one["decides"] else "Side value", use=one["use"], over=f"{one['over']} of {one['members']}", member=one["member"])
@@ -172,11 +190,11 @@ def write(layouts, target):
     made, target = {t.name: t for t in tables(layouts)}, Path(target)
     target.mkdir(parents=True)
     _workbook(target / f"{NAME}.xlsx", list(made.values()))
-    found, names, title = uses(layouts), list(layouts), "Highest use in all checks with the common bars. 1.00 is the limit"
+    found, names, title = uses(layouts), list(layouts), "Highest use of the common bars under the forces of each layout. 1.00 is the limit"
     grid = _grid(list(found), names, lambda group, name: max(found[group][name].values()) if name in found[group] else None, size=(9.2, 3.2))
     _captioned(grid, title).savefig(target / "Highest_Use.png")
     word = _Word(dict(tables={}), [("Highest_Use", title, target / "Highest_Use.png")])
-    failed = [row for row in made["Result"].rows if row["result"] == "FAIL"]
+    failed = [row for row in made["Result"].rows + [dict(r, layout="the bar design") for r in made["Design rules"].rows] if row["result"] == "FAIL"]
     word.text("One bar design for " + names[0] + " to " + names[-1], "Title")
     word.text("Every beam, column, wall, coupling beam and slab has the same size and the same bars in all layouts. The layouts differ only by their outriggers and dampers, so their results can be compared directly.")
     for setup in filter(None, (bars_of_walls(layouts), plates_of_walls(layouts))):
@@ -188,6 +206,9 @@ def write(layouts, target):
     for group in found:
         word.table(f"{group}, highest use", ("Layout", *METHODS), [(r["layout"], *(number(r[m]) for m in METHODS)) for r in made["Result"].rows if r["group"] == group])
     word.text("Gravity is 1.2 DL + 1.5 LL. ESM and MRSM are the ULS combinations of the static and the spectrum method. SLS holds both methods. LTHA is the mean of the elastic time histories (NBC 105:2025 §8.1.3, pp. 42–43).")
+    word.heading("Design rules")
+    word.table(made["Design rules"].title, ("Member", "Highest use", "Result"), [(r["group"], number(r["use"]), r["result"]) for r in made["Design rules"].rows], widths=(3, 1.4, 1.4))
+    word.text(made["Design rules"].note)
     word.heading("Code by code")
     word.table("Walls and coupling beams, highest use in all layouts. 1.00 is the limit", ("Rule", "Source, printed page", "Role", "Highest use", "Over the limit"),
                [(r["rule"], r["source"], r["role"], number(r["use"]), r["over"]) for r in made["Codes"].rows], widths=(3, 3.6, 1.2, 1.2, 1.4), words=(0, 1, 2))

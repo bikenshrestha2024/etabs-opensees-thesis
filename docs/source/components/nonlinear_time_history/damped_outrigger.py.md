@@ -109,3 +109,7 @@ Every run compares its model with the [current building](../model/common_section
 ## Added results, 25 December 2026
 
 Each run also saves `Energy_By_Member_Kind.csv`, `Member_Energy.csv` ([member energy](member_energy.py.md)), `Brace_Envelopes.csv`, the brace fibre peaks and the support moments ([recorders](full_recorders.py.md)).
+
+## Controlled comparison
+
+Both elastic and nonlinear workers expose transient status and pause requests under Control in the run directory. Only the analysis duration and recording gates establish completion. Pause status describes a live process.

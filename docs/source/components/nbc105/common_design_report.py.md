@@ -15,6 +15,7 @@ The files go to `REPORTS/ALL_LAYOUTS/COMMON_BARS/Bars_<time>`.
 | Excel sheet | Content |
 |---|---|
 | Result | highest use of each member group in each layout, for gravity, ESM, MRSM, SLS and the elastic time histories |
+| Design rules | highest use of each member group in the bar design itself, with the raised force beside braces (NBC 105:2025 Annex B §6.2, p. 94) and the shear of yielding ends (Annex A §§4.1–4.3, pp. 60–70) |
 | Elastic drift | storey drift, mean of the records |
 | Steel weight | tonnes of longitudinal steel, own bars of each layout beside the common bars |
 | Beams, Columns, Walls, Coupling beams | bars of every member, listed once, with the layout that governs |

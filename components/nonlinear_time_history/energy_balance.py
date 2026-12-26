@@ -61,6 +61,24 @@ def _flat(ops, query, tags):
     return np.asarray(out, dtype=np.float64)
 
 
+def work_groups(groups, active_devices):
+    """Assign work once using actual devices independently of Rayleigh exclusions.
+
+    [REF docs/source/components/nonlinear_time_history/energy_balance.py.md]
+    """
+    damped = list(map(int, groups["structural"]))
+    excluded = list(map(int, groups["excluded"]))
+    devices = [int(row["tag"]) for row in active_devices]
+    tags = damped + excluded
+    selected = set(devices)
+    if len(set(tags)) != len(tags) or len(selected) != len(devices):
+        raise ValueError("Duplicate element in energy ledger")
+    if not selected.issubset(excluded):
+        raise ValueError("An active device is missing or belongs to the Rayleigh stiffness group")
+    return dict(structural_tags=[tag for tag in tags if tag not in selected],
+                device_tags=devices, rayleigh_tags=damped)
+
+
 class EnergyBalanceRecorder:
     """Accumulate the relative energy balance after each converged step.
 
@@ -145,9 +163,10 @@ class EnergyBalanceRecorder:
             vel = velocities[self._velocity_index]
         momentum = self._mass * vel
         # Ground motion input power uses the relative nodal velocity.
-        p_in = -math.fsum(float(get_acceleration(t)) * float(momentum[self._mass_dof == dof].sum())
-                          for dof, get_acceleration in self.ground.items())
-        return dict(t=float(t), p_in=p_in, p_d=self._rayleigh_power(velocities), kin=.5 * float(momentum @ vel),
+        ground = tuple((float(acc(t)), float(momentum[self._mass_dof == dof].sum()))
+                       for dof, acc in self.ground.items())
+        p_in = -math.fsum(a * p for a, p in ground)
+        return dict(t=float(t), p_in=p_in, ground=ground, p_d=self._rayleigh_power(velocities), kin=.5 * float(momentum @ vel),
                     u=_flat(ops, 'nodeDisp', self._disp_nodes),
                     f=_flat(ops, 'eleForce', self.structural + self.devices))
 
@@ -191,6 +210,7 @@ class EnergyBalanceRecorder:
         """
         self._connect()
         self._prev = self._snapshot(t0)
+        self.input_audit = [(float(t0), 0., 0., 0.)]
         self._kin0 = self._prev['kin']
         self._u0 = self._prev['u']
         self._gravity_load = np.zeros(len(self._u0))
@@ -209,6 +229,14 @@ class EnergyBalanceRecorder:
             raise ValueError('An element returned a different number of forces than at the start.')
         dt = cur['t'] - prev['t']
         self.energy['input'] += .5 * (prev['p_in'] + cur['p_in']) * dt
+        # Compare two endpoint quadratures under linear acceleration and
+        # momentum interpolation. Keep the established power check unchanged.
+        if self.ground:
+            delta = -.25 * dt * math.fsum((a + b) * (p + q)
+                        for (a, p), (b, q) in zip(prev["ground"], cur["ground"]))
+            paired = self.input_audit[-1][2] + delta
+            work = self.energy["input"]
+            self.input_audit.append((float(t), work, paired, work - paired))
         self.energy['rayleigh'] += .5 * (prev['p_d'] + cur['p_d']) * dt
         change = cur['u'] - prev['u']
         for group, (force, disp) in zip(('strain', 'device'), self._work):
@@ -262,6 +290,11 @@ class EnergyBalanceRecorder:
             w = csv.DictWriter(fh, fieldnames=COLUMNS)
             w.writeheader()
             w.writerows(self.rows)
+        if self.ground and getattr(self, "input_audit", None):
+            with (folder / (stem + "_InputAudit.csv")).open("w", newline="", encoding="utf-8") as fh:
+                audit = csv.writer(fh)
+                audit.writerow(("time_s", "endpoint_power_kJ", "mean_accel_momentum_kJ", "difference_kJ"))
+                audit.writerows(self.input_audit)
         out = self.summary(tolerance)
         beta_key = 'betaKinit_s' if self.stiffness_basis == 'initial' else 'betaKcomm_s'
         out.update(alphaM_per_s=self.alpha_m, **{beta_key: self.beta_k},

@@ -125,6 +125,35 @@ def wall_end_core(row, bar, hoops, fco, eps_co, fyh, coefficient, cover=40.):
     return confined_concrete(row["thickness_mm"], row["end_zone_mm"], cover, hoops["hoop_mm"], hoops["spacing_mm"], bar, *across, fco, eps_co, fyh, coefficient)
 
 
+def _frame_cores():
+    """Translate the two driver switches. Legacy direct assembly omitted both.
+    [REF docs/source/components/nonlinear_time_history/designed_reinforcement.py.md]
+    """
+    from components.sections.column_confinement_option import (
+        ENV_CORE_MODEL, ENV_MODE, MODE_CONSISTENT, MODE_UNCONFINED, MODE_UNCONFINED_CONSISTENT,
+    )
+    from components.nonlinear_time_history.research_building_materials import BEAM_CORE_ENV
+
+    def enabled(key, default):
+        if key not in os.environ:
+            return default
+        value = os.environ[key].strip().upper()
+        if value in ("", MODE_UNCONFINED, MODE_UNCONFINED_CONSISTENT):
+            return False
+        if value == MODE_CONSISTENT:
+            return True
+        raise ValueError(f"Unsupported designed core switch {key}={value!r}")
+
+    column = enabled(ENV_MODE, True)
+    beam = enabled(BEAM_CORE_ENV, column)
+    if beam and not column:
+        raise ValueError("Confined beam cores need confined column cores.")
+    law = "Concrete04" if column else "Concrete01"
+    if ENV_MODE in os.environ and os.environ.get(ENV_CORE_MODEL, law).strip().lower() != law.lower():
+        raise ValueError(f"Selected designed column core requires {law}.")
+    return {"BEAM": beam, "COLUMN": column}
+
+
 class DesignedModel:
     """Defines each distinct layout once and gives its tag to every member that uses it.
 
@@ -172,13 +201,15 @@ class DesignedModel:
         """
         from components.sections.definitions import RC_SECTION_CONFIG, rectangular_torsion_J
 
-        key = (kind, width, depth, fck, tuple(bars), cover, hoop, spacing, across_width, across_depth, torsion_factor, confined)
+        key = (kind, width, depth, fck, tuple(bars), cover, hoop, spacing, tie_bar, across_width, across_depth, torsion_factor, confined)
         if key in self.sections:
             return self.sections[key]
         grade, ops = self._grade(fck), self.ops
         fco, eps = grade["fc_cylinder_mpa"], abs(grade["eps_c0"])
-        core = frame_core((kind, width, depth, fck, bars, cover, hoop, spacing, tie_bar, across_width, across_depth), fco, eps, self.fy, self.coefficient)
         frame = self.card["frame_section"]
+        core = (frame_core((kind, width, depth, fck, bars, cover, hoop, spacing, tie_bar, across_width, across_depth),
+                           fco, eps, self.fy, self.coefficient) if confined
+                else dict(fcc=fco, ecc=eps, ecu=abs(frame["cover_epsU"])))
         cover_law = ["Concrete01", -fco * 1e3, -eps, 0., frame["cover_epsU"]]
         core_law = ["Concrete04", -core["fcc"] * 1e3, -core["ecc"], -core["ecu"], 2e3 * fco / eps] if confined else cover_law
         cover_tag = self._material(("cover", fck), *cover_law)
@@ -207,7 +238,7 @@ class DesignedModel:
                               fco_MPa=fco, fcc_MPa=core["fcc"], eps_cc=core["ecc"], eps_cu=core["ecu"],
                               eps_cr=grade["et"], eps_c0=eps, eps_cover_lost=abs(frame["cover_epsU"]),
                               cover_material_tag=cover_tag, core_material_tag=core_tag,
-                              cover_law=cover_law, core_law=core_law,
+                              core_confined=confined, cover_law=cover_law, core_law=core_law,
                               # Outermost fibre of each material, measured from the section centre
                               fibre_points_m=dict(COVER=[h - inset / side / 2, b - b / cover_over], CORE=[cy - cy / across, cz - cz / over],
                                                   STEEL=[max(v[0] for v in bars) / 1e3, max(v[1] for v in bars) / 1e3])))
@@ -218,13 +249,16 @@ class DesignedModel:
 
         ``torsion`` holds the share of the uncracked torsional stiffness of a beam object. [REF NBC105-2025 §3.4, printed p. 19]
         """
+        self.frame_cores = _frame_cores()
         cover, out = self.design["cover_mm"], {}
         for row in self.design["beams"]:
             section = beam_section(row, cover["BEAM"])
             for i in row["segments"]:
-                out[i] = self.section(*section, (torsion or {}).get(str(payload["frames"][i].get("object")), 1.))
+                out[i] = self.section(*section, (torsion or {}).get(str(payload["frames"][i].get("object")), 1.),
+                                      confined=self.frame_cores["BEAM"])
         for row in self.design["columns"]:
-            out[row["segment"]] = self.section(*column_section(row, cover["COLUMN"]))
+            out[row["segment"]] = self.section(*column_section(row, cover["COLUMN"]),
+                                               confined=self.frame_cores["COLUMN"])
         wanted = {i for i, f in enumerate(payload["frames"]) if f["category"] in ("BEAM", "COLUMN")}
         if set(out) != wanted:
             raise ValueError(f"The reinforcement design covers {len(out)} of {len(wanted)} beam and column elements.")
@@ -327,11 +361,11 @@ def install(ops, payload, folder, model_sha256, torsion=None):
 
     model = DesignedModel(ops, load_design(path, model_sha256), os.environ.get(ENV_CONFINE_ALL_ENDS) == "1")
     frames, walls = model.frames(payload, torsion), model.walls(payload, model_sha256)
-    summary = dict(status=STATUS, design_sha256=sha256_file(path), frame_elements=len(frames), frame_sections=len(model.sections),
+    summary = dict(status=STATUS, frame_cores_confined=model.frame_cores, design_sha256=sha256_file(path), frame_elements=len(frames), frame_sections=len(model.sections),
                    wall_shells=len(walls), wall_panels=len(model.panels), beams_with_cracked_torsion=len(torsion or {}),
                    pier_ends_confined_beyond_the_design=model.added_ends, steel_fy_MPa=model.fy,
                    steel_E_MPa=model.card["frame_section"]["E0_mpa"], bar_material_tag=model._bar(), wall_shells_with_steel_plate=len(model.plates))
-    atomic_json(Path(folder) / REPORT, dict(summary, curve_shapes="PEER 2015/12 Appendix B.3", confinement="Mander et al. (1988) with the designed hoops",
+    atomic_json(Path(folder) / REPORT, dict(summary, curve_shapes="PEER 2015/12 Appendix B.3", confinement="Mander et al. (1988) for confined cores. Unconfined cores use the cover law.",
                                             steel_law=model.bar_law(),
                                             layouts=model.rows, frame_section={str(k): v for k, v in frames.items()},
                                             wall_panels_by_shell={str(k): v for k, v in walls.items()},

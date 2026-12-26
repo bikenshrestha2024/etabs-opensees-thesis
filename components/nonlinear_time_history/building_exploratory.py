@@ -1067,6 +1067,7 @@ def _run(config):
                     ops,case,frames={k:v for k,v in full_recorders.frames.items() if k!='BRACE'},walls=full_recorders.walls,
                     hinges=full_recorders.hinges.values(),devices=full_recorders.devices,braces=full_recorders.braces,
                     report=steel_report,frame_tag_base=FRAME_SOLVER_TAG_BASE,
+                    frame_cores=config.get("requested_frame_cores"),
                     required=config.get('all_members_nonlinear',False),beam_axial=config.get('beam_axial_stiffness_ratio'))
                 _safe_print('[NONLINEAR MEMBERS]',members['status'],
                             json.dumps({r['category']:r['nonlinear'] for r in members['members']}),flush=True)
@@ -1323,7 +1324,7 @@ def _run(config):
         member_kinds=member_energy.kinds(full_recorders,coupling_parts) if full_recorders is not None else None
         if config.get('energy_balance',False):
             from components.nonlinear_time_history.damping_regions import classify_elements
-            from components.nonlinear_time_history.energy_balance import EnergyBalanceRecorder
+            from components.nonlinear_time_history.energy_balance import EnergyBalanceRecorder, work_groups
             energy_groups=classify_elements(
                 ops,extra_excluded_tags=excluded_tags)
             def _ground(index):
@@ -1331,8 +1332,7 @@ def _run(config):
                     records,time_s=t,orientation=orientation,excitation=excitation,
                     additional_spectral_scale=scale)[index]
             energy_recorder=EnergyBalanceRecorder(
-                ops,structural_tags=energy_groups['structural'],
-                device_tags=energy_groups['excluded'],
+                ops,**work_groups(energy_groups, active_devices),
                 ground_accel={1:_ground(0),2:_ground(1)},
                 alpha_m=alpha,beta_k=beta,append_only_history=True,kinds=member_kinds)
         from components.nonlinear_time_history.full_record_gate import (
@@ -1476,13 +1476,17 @@ def _run(config):
             methods=[(KRYLOV_METHODS[name][0], limit) for name, limit in KRYLOV_LIMITS.items()],
             last=[*KRYLOV_METHODS.values(), (('NewtonLineSearch',), convergence_iters), (('Newton',), convergence_iters)],
             floors={s['story_name']: s['node'] for s in stories})
-        with history.open('w',newline='',encoding='utf-8-sig') as stream, component_context as component_accepted:
+        from components.nonlinear_time_history.pilot_control import PilotControl
+        with PilotControl(config.get("live_control_folder"), event=config.get("pair_id"), orientation=orientation) as control, \
+             history.open('w',newline='',encoding='utf-8-sig') as stream, component_context as component_accepted:
             # Iterations and time of every accepted step. [REF docs/source/components/nonlinear_time_history/step_performance.py.md]
             accept = _capture_history_writer(stream, capture, rows, timing)
             step_log = live_tables['step_performance'] = StepLog(ops, case)
             accept = step_log.wrap(accept)
             try:
                 while ops.getTime()<end-1e-10:
+                    # Pause only between accepted intervals, outside the solver timer.
+                    control.boundary("STEP", time_s=float(ops.getTime()), streams=(stream,), target_s=end)
                     tick = time.perf_counter()
                     overhead_before = timing['capture_s'] + timing['csv_s']
                     try:

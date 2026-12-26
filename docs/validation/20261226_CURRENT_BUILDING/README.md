@@ -82,6 +82,20 @@ Elastic time history of the earthquake pairs with the same bars. The drift limit
 | M5 | 0.70 | 0.49 | 0.64 | 0.90 | 0.53 | 0.54 %, 0.67 % | 0 |
 | M6 | 0.73 | 0.49 | 0.61 | 0.85 | 0.46 | 0.55 %, 0.70 % | 0 |
 
+## Members beside braces
+
+NBC 105:2025 Annex B §6.2, p. 94, raises the earthquake force of beams and columns beside braces by 1.1 × 1.25 × 2.0 = 2.75. The bar design stops this factor where the brace yields, because §6.1, p. 93, asks that the brace yields first. A beam at right angles to a brace keeps the factor 1.0. The table repeats the check with other code than the design uses, `components/model/core_review.py`, for the ULS cases of ESM and MRSM.
+
+| Layout | Members | Factor of the design | Over the limit | Highest use | Over the limit if 2.75 had no stop |
+|---|---:|---|---:|---:|---:|
+| M1 | 58 | 1.85, across 1.0 | 0 | 0.97 | 42 |
+| M3 | 94 | 2.14 | 0 | 0.99 | 48 |
+| M4 | 84 | 2.24, across 1.0 | 0 | 0.99 | 70 |
+| M5 | 188 | 2.23 and 2.75 | 0 | 0.99 | 52 |
+| M6 | 168 | 2.31 and 2.75, across 1.0 | 0 | 0.99 | 80 |
+
+The review page of all layouts shows the last column for each method, 398 flags in all. The clause itself names no stop at brace yield, so the supervisor should confirm it.
+
 ## Nonlinear model under gravity
 
 M1 and M6 were built as for the earthquake trials, with the bars above, and loaded with gravity only (seismic weight of NBC 105:2025 main code §5.2, Table 5-1, p. 30). No earthquake was applied.

@@ -44,3 +44,7 @@ The recorder reads each node once per step, holds displacements and element forc
 ## Work of each member kind, 25 December 2026
 
 With `kinds` the recorder also keeps the work of beams, columns, walls, coupling beams, slabs, braces, dampers and links apart, and the work of each member. It uses the same products as the balance, so closure and totals stay the same. [Member energy](member_energy.py.md) writes the files.
+
+## Damped tower checks
+
+The input audit saves both trapezoidal power and the work obtained by multiplying endpoint-mean acceleration and momentum by the accepted interval. The second quantity is a quadrature sensitivity. It does not change the original energy criterion. Work assigned to devices uses the active tag list and includes recoverable energy. Stiffness-damping exclusions alone do not identify a damper. A change of partition must preserve the total. See Uang and Bertero (1990), https://doi.org/10.1002/eqe.4290190108.

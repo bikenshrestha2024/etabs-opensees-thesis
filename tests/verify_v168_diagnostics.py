@@ -71,7 +71,7 @@ class V168DiagnosticsTests(unittest.TestCase):
             output = Path(folder)
             building_exploratory._publish_trial_case_recorders(output, case, [], ops, len(by_tag))
             written = (output / filename).read_bytes()
-            self.assertEqual(written.replace(b"\r\n", b"\n"), (archive / "XY" / filename).read_bytes())
+            self.assertEqual(written.replace(b"\r\n", b"\n"), (archive / "XY" / filename).read_bytes().replace(b"\r\n", b"\n"))
             index = json.loads((output / "Response_Recorder_Index.json").read_bytes())
             self.assertEqual([row["name"] for row in index["files"]], [filename])
             published = json.loads((output / "Case_Summary.json").read_bytes())

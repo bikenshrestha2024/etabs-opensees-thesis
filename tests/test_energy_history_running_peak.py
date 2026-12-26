@@ -75,3 +75,36 @@ def test_rayleigh_and_mass_share_one_velocity_read_per_node_and_state():
     assert recorder._prev["kin"] == 33.
     assert recorder._prev["p_in"] == -10.
     assert recorder._prev["p_d"] == 16.
+
+
+def test_device_work_excludes_undamped_structure():
+    import pytest
+    from components.nonlinear_time_history.energy_balance import work_groups
+    groups = {"structural": [1], "excluded": [2, 3, 4]}
+    assert work_groups(groups, [{"tag": 3}]) == dict(
+        structural_tags=[1, 2, 4], device_tags=[3], rayleigh_tags=[1])
+    assert work_groups(groups, [])["structural_tags"] == [1, 2, 3, 4]
+    for bad in ([1], [3, 3], [5]):
+        with pytest.raises(ValueError):
+            work_groups(groups, [{"tag": tag} for tag in bad])
+
+
+def test_endpoint_audit_keeps_original_input_and_gate(tmp_path):
+    import csv
+    class SingleMass:
+        def getNodeTags(self): return [1]
+        def nodeDisp(self, node): return [0.]
+        def nodeVel(self, node): return [self.v]
+        def nodeMass(self, node, dof): return 1.
+    m = SingleMass()
+    m.v = 0.
+    ledger = EnergyBalanceRecorder(m, structural_tags=[], ground_accel={1: lambda t: -2*t})
+    ledger.start()
+    m.v = 1.
+    ledger.step(1.)
+    assert ledger.write(tmp_path)["status"] == "FAIL"
+    assert ledger.rows[-1]["input_kJ"] == 1.
+    with (tmp_path / "Energy_Balance_InputAudit.csv").open() as stream:
+        row = list(csv.DictReader(stream))[-1]
+    assert float(row["mean_accel_momentum_kJ"]) == .5
+    assert float(row["difference_kJ"]) == .5

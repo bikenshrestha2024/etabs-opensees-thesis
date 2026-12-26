@@ -273,6 +273,7 @@ Source: `docs/validation/20261202_NLTHA_CONTAINER_RUN_EVIDENCE.json`; runbook: `
 
 ## Modules deliberately not mapped
 
+- `pilot_control.py`: Pauses and resumes a live run between accepted steps and saves its state. It adds no analysis and no acceptance.
 - `replay_prefix.py`: Accepted-step reconstruction for an exploratory coupling pilot. The comparison does not qualify the nonlinear structure or its material state.
 - `reduced_fvd_reference.py`: Independent coupled Ritz-Maxwell screening reference; not used by the production building NLTHA solver.
 - `damped_outrigger.py`: Research runs of M0 to M6 with reviewed outrigger FVD legs. Short trials only; not production NLTHA evidence.

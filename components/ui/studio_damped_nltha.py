@@ -259,6 +259,14 @@ def result_row(name, saved, now=None, alive=run_health.process_alive):
                 status = health["state"]
     if status in ACTIVE and progress.is_file() and (now or time.time()) - progress.stat().st_mtime > STALE_S:
         status = "NO RECENT UPDATE"
+    if active and status != "Ended early":
+        from components.nonlinear_time_history.pilot_control import read_status
+        control = read_status(saved["folder"] / "Control")
+        if control.get("live") and alive(control["pid"]):
+            if control.get("status") == "PAUSED_LIVE":
+                status, left, pace = "PAUSED LIVE", None, ""
+            elif control.get("pause_requested"):
+                status = "PAUSE REQUESTED"
     drift = {n: v["ratio"] for n, v in (r.get("drift_screen") or {}).items()} or r.get("peak_drift") or {}
     shear, legs = r.get("base_shear_peak_kN") or {}, r.get("device_peaks")
     if legs is None and plan["level"] == "NONLINEAR_RC":        # the nonlinear runs keep the damper peaks in their own folder
@@ -736,6 +744,23 @@ def build_tab(tab, case, linked_cases, guarded):
                 queue.stop()
                 refresh(False)
 
+    def live_control(paused):
+        """Pause or resume one selected transient worker without closing OpenSees.
+
+        [REF docs/source/components/ui/studio_damped_nltha.py.md]
+        """
+        from components.nonlinear_time_history.pilot_control import read_status, request_pause
+        ids = table.selection()
+        if len(ids) != 1:
+            raise ValueError("Select one live run.")
+        path = folders[ids[0]] / "Control"
+        state = read_status(path)
+        if not state.get("live") or not run_health.process_alive(state["pid"]):
+            raise ValueError("Wait for transient steps. Closed workers need a new run.")
+        request_pause(path, paused=paused, run_id=state["run_id"])
+        cost.set("Pause requested. Wait for PAUSED LIVE before hibernating. Keep the worker open."
+                 if paused else "Resume requested for the selected live worker.")
+
     def show_folder():
         picked = next(iter(table.selection()), None)
         target = folders.get(picked) or runner.runs_folder(case.root)
@@ -818,7 +843,8 @@ def build_tab(tab, case, linked_cases, guarded):
                 ("Excel and Word report", write_report), ("Member history", member_history), ("Reload pairs", reload_pairs))
     whole_study = (("Same bars M0–M6", same_bars), ("Steel design", steel), ("Elastic member check", elastic), ("Size dampers", dampers),
                    ("Compare layouts", compare), ("Check all records", records), ("Study windows", windows))
-    for buttons in (this_run, whole_study):
+    live = (("Pause selected", lambda: live_control(True)), ("Resume selected", lambda: live_control(False)))
+    for buttons in (this_run, whole_study, live):
         row = ttk.Frame(tab)
         row.pack(fill="x", pady=(0, 3))
         for text, fn in buttons:
