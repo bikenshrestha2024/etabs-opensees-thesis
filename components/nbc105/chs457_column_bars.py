@@ -432,13 +432,13 @@ def _tables(data, beams):
     }
 
 
-def build(source, study, out):
+def build(source, study, out, *,net45=False):
     """Recheck the shared M45 cages using the revised beam schedule.
     [REF docs/validation/CHS457_COLUMN_BARS.md]
     """
     from components.nbc105.chs457_beam_bars import apply_schedule
 
-    data = frame._load(source, study)
+    data = frame._load(source, study,net45=net45)
     beams = apply_schedule(data[1]["beams"], rows(study / "BeamBars/Schedule.csv"))
     tables = _tables(data, beams)
     for name, table in tables.items():

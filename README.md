@@ -172,3 +172,9 @@ Start with [the detailed source-bound verification runbook](docs/review/ETABS_EQ
 [Wall reinforcement from analysis](docs/validation/CHS457_RECHECK.md#wall-reinforcement-from-analysis) · [225 pier schedules](REPORTS/STUDIES/CHS457/Recheck/Horizontal_Piers.csv) · [Reactions](docs/validation/CHS457_REACTIONS.md)
 
 [M45 common rebar by storey · M0–M6](docs/validation/CHS457_BARS.md) · [Beam marks](REPORTS/STUDIES/CHS457/BeamBars/Marks.csv) · [Column types](REPORTS/STUDIES/CHS457/ColumnBars/Types.csv) · [Wall bands](REPORTS/STUDIES/CHS457/WallBars/Bands.csv) · [Coupling diagonals](REPORTS/STUDIES/CHS457/CouplingBars/Schedule.csv)
+
+## M45 net wall study and 20 mm controls
+
+[Study and governing assumptions](docs/validation/CHS406.md) · [Schedules and force comparisons](REPORTS/STUDIES/CHS406/README.md)
+
+Use the 19.05 mm CHS406.4 net-wall results for the matched seven-layout run. Keep the 20 mm first-order archive, the 20 mm P-Delta controls and previous CHS457 runs separate. Brace 1232 depends on both the force basis and the unsupported length. For M3 storey 13 report concrete shear, steel shear and the total at the same cut. The plate share requires connection verification. Research only, with open detailing. Claude retains the nonlinear tower runs.

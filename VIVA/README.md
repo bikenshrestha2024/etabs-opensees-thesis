@@ -56,3 +56,9 @@ All numerical demonstrations below use kN, m and s unless a row explicitly uses 
 - [Why base reactions differ from pier cuts](../docs/validation/CHS457_REACTIONS.md) · [Wall axial load, bending and confinement](../docs/validation/CHS457_VERTICAL.md)
 
 [Why common M45 steel can reduce with height, and where it cannot](../docs/validation/CHS457_BARS.md)
+
+## M45 net wall study and 20 mm controls
+
+[Study and governing assumptions](../docs/validation/CHS406.md) · [Schedules and force comparisons](../REPORTS/STUDIES/CHS406/README.md)
+
+Use the 19.05 mm CHS406.4 net-wall results for the matched seven-layout run. Keep the 20 mm first-order archive, the 20 mm P-Delta controls and previous CHS457 runs separate. Brace 1232 depends on both the force basis and the unsupported length. For M3 storey 13 report concrete shear, steel shear and the total at the same cut. The plate share requires connection verification. Research only, with open detailing. Claude retains the nonlinear tower runs.

@@ -7,3 +7,5 @@ Dimensions come from the assembled physical section fields and the shell mesh, i
 The page also lists the unconfined and confined concrete of the newest saved design, from [member strengths](../nbc105/member_strengths.py.md).
 
 The line of a wall also names its steel plate. See the guide of the [wall plates](../nonlinear_time_history/wall_steel_plates.py.md).
+
+Linked the 28 mm plate to verified CHS406 geometry. See [CHS406](../../../validation/CHS406.md).

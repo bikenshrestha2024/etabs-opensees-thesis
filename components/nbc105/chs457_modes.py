@@ -38,17 +38,18 @@ def project(obj, tags, sizes, modal):
     ).reshape(len(modal), -1)
 
 
-def replay(root, study, name):
+def replay(root, study, name, *, net45=False):
     """Replay only spectra. Refuse any change in reference response. [REF docs/validation/CHS457.md]"""
-    spec = trial.plan(root, name)
+    from components.nbc105 import chs406
+    spec = chs406.plan(root,name) if net45 else trial.plan(root, name)
     source = root / "OpenSees_Python" / trial.EXPORT / (name + ".py")
     folder = study / "Run" / name
-    _, sha = walls._identity(folder, name)
+    _, sha = walls._identity(folder, name, net45=net45)
     card = json.loads((folder / "Trial.json").read_bytes()).get("wall_trial")
     if card is not None:
         from components.nbc105.chs457_net import wall_card
 
-        require(card == wall_card(), "invalid net wall card")
+        require(card == wall_card(45 if net45 else 60), "invalid net wall card")
         spec["wall_trial"] = card
     report = json.loads((folder / "complete.json").read_bytes())
     target = study / "Modes" / name
@@ -116,7 +117,7 @@ def replay(root, study, name):
     save(target / "Audit.csv", checks)
 
 
-def _wall_rows(root, study, info):
+def _wall_rows(root, study, info, *, net45=False):
     from components.nbc105 import chs457_forces as ff
     from components.nbc105.p28_linear import rows
     from components.nbc105.p28_move_members import _cases
@@ -175,7 +176,7 @@ def _wall_rows(root, study, info):
     if card is not None:
         from components.nbc105.chs457_net import wall_card
 
-        require(card == wall_card(), "invalid wall properties")
+        require(card == wall_card(45 if net45 else 60), "invalid wall properties")
     combos = _cases(current["inputs"])
     keys_by_group = {
         group.removesuffix("_bound"): keys for group, keys in combos.items()
@@ -231,7 +232,7 @@ def _wall_rows(root, study, info):
             }
 
 
-def build(root, study):
+def build(root, study, *, net45=False):
     """Join mode-wise and static results at the physical pier. [REF docs/validation/CHS457.md]"""
     from components.nbc105.p28_linear import rows, save
 
@@ -243,7 +244,7 @@ def build(root, study):
     )
     save(
         study / "Modes/WallChecks.csv",
-        (r for entry in index for r in _wall_rows(root, study, entry)),
+        (r for entry in index for r in _wall_rows(root, study, entry, net45=net45)),
     )
 
 

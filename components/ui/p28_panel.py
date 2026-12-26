@@ -35,7 +35,9 @@ def _chs_controls(box, window, case):
                 webbrowser.open(index.as_uri())
             elif action in ("details", "rerun", "m45-bars"):
                 if f'id="{action}"' not in index.read_text(encoding="utf-8"):
-                    raise ValueError("This CHS457 report predates the requested trial. Rebuild the comparison tables first.")
+                    raise ValueError(
+                        "This CHS457 report predates the requested trial. Rebuild the comparison tables first."
+                    )
                 webbrowser.open(index.as_uri() + "#" + action)
             elif action == "Revit":
                 webbrowser.open((index.parent.parent / "Revit" / "index.html").as_uri())
@@ -167,12 +169,94 @@ def _show_r84(window, case):
     _chs_controls(box, window, case)
 
 
+def _net_study(case):
+    from components.nbc105.chs406 import SOURCE
+
+    return case.root.parent.name == SOURCE
+
+
+def _show_net(window, case):
+    """Open the matched analysis or a geometry review. [REF docs/validation/CHS406.md]"""
+    from tkinter import messagebox, ttk
+    from components.nbc105.chs406_report import asset
+    from components.ui.opensees_studio_run_all import open_layout_project
+    from components.ui.opensees_studio_case import load_case
+
+    window.title("M45 · CHS 406.4 × 19.05 · 28 mm wall plate")
+    box = ttk.Frame(window, padding=18)
+    box.pack(fill="both", expand=True)
+    ttk.Label(
+        box, text="Net wall stiffness   /   M0–M6", font=("Segoe UI", 15, "bold")
+    ).pack(anchor="w")
+    ttk.Label(
+        box, text="M45   ·   572 mm concrete   +   28 mm steel   ·   Fixed openings"
+    ).pack(anchor="w", pady=(4, 12))
+    pick = ttk.Combobox(
+        box, values=[f"M{i}" for i in range(7)], state="readonly", width=10
+    )
+    pick.set(case.root.name)
+    pick.pack(anchor="w")
+
+    def choose(key):
+        try:
+            name = pick.get()
+            active = (
+                case if name == case.root.name else load_case(case.root.parent / name)
+            )
+            _check_case(active)
+            if key in ("ospj", "osmodel"):
+                return open_layout_project(
+                    active, "tcl" if key == "ospj" else "openseespy"
+                )
+            path = asset(active, key)
+            if key == "ifc":
+                os.startfile(path.parent)
+            else:
+                webbrowser.open(
+                    path.as_uri() + "#" + (name if key in ("views", "results") else key)
+                )
+        except (KeyError, OSError, ValueError, RuntimeError) as error:
+            messagebox.showerror("Net M45", str(error), parent=window)
+
+    for caption, items in (
+        (
+            "Verified runs and design checks",
+            (
+                ("Gravity & seismic", "results"),
+                ("Rebar & shear", "bars"),
+                ("FVD sizing", "fvd"),
+            ),
+        ),
+        (
+            "3D assignment review",
+            (
+                ("3D view", "views"),
+                ("Studio Py", "osmodel"),
+                ("Studio Tcl", "ospj"),
+                ("Revit IFC folder", "ifc"),
+            ),
+        ),
+    ):
+        group = ttk.LabelFrame(box, text=caption, padding=8)
+        group.pack(fill="x", pady=(12, 0))
+        for text, key in items:
+            ttk.Button(group, text=text, command=lambda k=key: choose(k)).pack(
+                side="left", fill="x", expand=True, padx=3
+            )
+    ttk.Label(
+        box,
+        wraplength=490,
+        justify="left",
+        text="The Studio projects show the assignments. Use the saved net-wall run for forces. In Revit, link the IFC named for the selected layout.",
+    ).pack(anchor="w", pady=(14, 0))
+
+
 def _check_case(case):
     from components.ui.opensees_studio_module import _same_case
     from components.ui.r90_plated_ifc import _matches
 
     active = _same_case(case)
-    if _r84_study(active) or _chs_study(active):
+    if _r84_study(active) or _chs_study(active) or _net_study(active):
         return
     if not _matches(active):
         raise ValueError("Open a current P28 / R90 layout first.")
@@ -195,6 +279,8 @@ def show(window, case):
     from components.nbc105.p28_review import page
     from components.ui.r90_plated_ifc import page as ifc
 
+    if _net_study(case):
+        return _show_net(window, case)
     if _chs_study(case):
         window.title("CHS 457 · Linear trial")
         box = ttk.Frame(window, padding=18)

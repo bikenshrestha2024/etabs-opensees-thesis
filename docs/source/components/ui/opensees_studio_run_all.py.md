@@ -154,3 +154,5 @@ See [exact member selection](studio_member_groups.py.md) and the [fixed-size fol
 In **Model & sizes**, choose **Wall and coupling mesh** for a side-by-side elevation and node and panel tables. **Member groups** distinguishes both column sizes. See the [mesh guide](../model/r90_wall_mesh.py.md).
 
 The Direct OpenSeesPy tabs defer wrapping until mapped. Wrapped labels may shrink with the panel so geometry requests cannot oscillate while switching tabs. The P28 panel links to [CHS457](../../../validation/CHS457.md).
+
+Added the Net M45 study shortcut to the stacked Direct OpenSeesPy layout bar. See [CHS406](../../../validation/CHS406.md).

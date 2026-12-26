@@ -16,11 +16,11 @@ _FY, _FC = 500, 60
 _B, _NET = 600, 572
 
 
-def _forces(study, info, grade=_FC):
+def _forces(study, info, grade=_FC, *, net45=False):
     n = info["layout"]
     run = study / "Run" / n
-    _, identity = chs457_walls._identity(run, n)
-    chs457_net.check_grade(json.loads((run / "Trial.json").read_bytes()), grade)
+    _, identity = chs457_walls._identity(run, n,net45=net45)
+    chs457_net.check_grade(json.loads((run / "Trial.json").read_bytes()), grade,net45=net45)
     require(
         info["model"] == identity,
         "wrong pier domain",
@@ -78,13 +78,13 @@ def _forces(study, info, grade=_FC):
     return members, heights, labels, np.array(data)
 
 
-def _load(study, grade=_FC):
+def _load(study, grade=_FC, *,net45=False):
     index = rows(study / "Walls/Index.csv")
     require([r["layout"] for r in index] == list(NAMES), "layout coverage")
     blocks = []
     first = None
     for info in index:
-        names, z, labels, d = _forces(study, info, grade)
+        names, z, labels, d = _forces(study, info, grade,net45=net45)
         if first is None:
             first = names, z, labels
         require(

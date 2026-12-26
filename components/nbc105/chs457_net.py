@@ -11,29 +11,33 @@ from components.nbc105 import chs457 as trial
 from components.nbc105.p28_linear import NAMES, require
 
 
-def wall_card():
+def wall_card(grade=60):
     """Equivalent membrane and plate rigidities for two equal concrete leaves.
     [REF docs/validation/CHS457_RECHECK.md]
     """
+    require(grade in (45,60),"wall study grade")
     gross, plate = 0.6, 0.028
     net = gross - plate
     # Centre plate occupies -14 to +14 mm. Preserve both integrals of E and E*z².
     h = sqrt((gross**3 - plate**3) / net)
     return {
-        "grade_MPa": 60,
+        "grade_MPa": grade,
         "gross_m": gross,
         "plate_m": plate,
         "h_equiv_m": h,
-        "E_equiv_kPa": 5e6 * sqrt(60) * net / h,
+        "E_equiv_kPa": 5e6 * sqrt(grade) * net / h,
         "rc_panels": 3400,
-        "material": "M60_P28_net",
+        "material": f"M{grade}_P28_net",
     }
 
 
-def check_grade(spec, grade):
+def check_grade(spec, grade, *, net45=False):
     """Keep the pinned original RC and the plated M60 alternative distinct.
     [REF docs/validation/CHS457_RECHECK.md]
     """
+    if net45:
+        require(grade==45 and spec.get("section_mm")==[406.4,19.05] and spec.get("wall_trial")==wall_card(45), "wrong net study")
+        return
     require(
         (grade == 45 and "wall_trial" not in spec)
         or (grade == 60 and spec.get("wall_trial") == wall_card()),
@@ -45,7 +49,7 @@ def convert(text, spec):
     """Apply only to RC shell tags paired with P28, retaining unplated RC.
     [REF docs/validation/CHS457_RECHECK.md]
     """
-    card = wall_card()
+    card = wall_card(45 if spec.get("section_mm") in ([406.4,19.05], [406.4,20.0]) else 60)
     require(spec["wall_trial"] == card, "unknown wall trial")
     lines = text.splitlines()
     walls_at = {}

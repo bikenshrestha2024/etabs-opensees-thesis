@@ -105,6 +105,6 @@ def test_refuse_partial_or_unverified_input(tmp_path, monkeypatch):
         plate.build(tmp_path, tmp_path / "Review")
     with pytest.raises(ValueError, match="separate"):
         plate.build(tmp_path, tmp_path / "Modes")
-    monkeypatch.setattr(plate.walls, "_identity", lambda *_: ({}, "correct"))
+    monkeypatch.setattr(plate.walls, "_identity", lambda *_, net45=False: ({}, "correct"))
     with pytest.raises(ValueError, match="static identity"):
         next(plate._records(tmp_path, {"layout": "M1", "model": "wrong"}))

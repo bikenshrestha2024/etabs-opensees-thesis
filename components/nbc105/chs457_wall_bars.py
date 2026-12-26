@@ -173,9 +173,16 @@ def _openings(schedule):
     )
     # Continuous vertical replacement steel, carried through all storeys.
     n = max(r["vertical_extra_25_per_edge_face"] for r in all_trim)
-    width = 100 + 50 * (n - 1)
+    # Increase the trim spacing where the denser M45 vertical web leaves
+    # less than 4% total in the gross strip. Keep the opening fixed and
+    # check the two projecting jamb strips fit in a 2 m end pier.
+    base_ratio = max(r["web_ratio"] for r in schedule)
+    pitch = next((p for p in range(50, 105, 5)
+                 if base_ratio + 2*n*v.rc.bar_area(25)/((100+p*(n-1))*h.GROSS) <= .04), None)
+    require(pitch is not None, "jamb trim density")
+    width = 100 + pitch * (n - 1)
     require(
-        width <= 1200
+        width <= 1000
         and max(r["web_ratio"] for r in schedule)
         + 2 * n * v.rc.bar_area(25) / (width * h.GROSS)
         <= 0.04,
@@ -188,14 +195,15 @@ def _openings(schedule):
             r,
             jamb_full_height_25_each_face=n,
             jamb_strip_mm=width,
+            jamb_pitch_mm=pitch,
             head_sill_25_each_face=nh,
             head_strip_mm=100 + 50 * (nh - 1),
         )
 
 
-def build(study):
+def build(study, *,net45=False):
     """Read all 46 cases, return schedule and separate diagnostics. [REF docs/validation/CHS457_WALL_BARS.md]"""
-    names, z, labels, d = v._load(study, GRADE)
+    names, z, labels, d = v._load(study, GRADE,net45=net45)
     positions = v._inventory(names, z)
     selected = _select(positions, labels, d, z)
     records = rows(study / "Modes/WallChecks.csv")

@@ -117,3 +117,9 @@ The [paired CHS457 reruns](docs/validation/CHS457_RECHECK.md) compare M45 to a n
 The original Ø20 at 100 mm web is a comparison assumption only. Refer to [the demand-derived pier schedules](REPORTS/STUDIES/CHS457/Recheck/Horizontal_Piers.csv) and [reaction reconciliation](docs/validation/CHS457_REACTIONS.md). These are proposals for the NET60 wall trial. Do not transfer them to a different model hash or count plate and concrete action twice.
 
 Use [CHS457 all-M45 common proposals](docs/validation/CHS457_BARS.md) for the M45 reference. Keep M60 net shell results separate. Six gross ESM flags, local 2 m geometry, coupling width and anchor conflicts and joint and plate transfer checks remain open. Do not promote these schedules into the history domain without revalidation.
+
+## M45 net wall study and 20 mm controls
+
+[Study and governing assumptions](docs/validation/CHS406.md) · [Schedules and force comparisons](REPORTS/STUDIES/CHS406/README.md)
+
+Use the 19.05 mm CHS406.4 net-wall results for the matched seven-layout run. Keep the 20 mm first-order archive, the 20 mm P-Delta controls and previous CHS457 runs separate. Brace 1232 depends on both the force basis and the unsupported length. For M3 storey 13 report concrete shear, steel shear and the total at the same cut. The plate share requires connection verification. Research only, with open detailing. Claude retains the nonlinear tower runs.

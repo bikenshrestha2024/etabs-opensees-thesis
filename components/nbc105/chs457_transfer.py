@@ -198,17 +198,18 @@ def _base(key, keys, w, c, r, depth):
     }
 
 
-def build(study: Path, out: Path, *, net=False):
+def build(study: Path, out: Path, *, net=False, net45=False):
     """Check the stored seven-layout actions. [REF docs/validation/CHS457_TRANSFER.md]"""
     study, out = Path(study), Path(out)
     info = rows(study / "Walls/Index.csv")
     require([s["layout"] for s in info] == list(NAMES), "layout coverage")
-    if net:
+    require(not (net and net45),"ambiguous net grade")
+    if net or net45:
         import json
 
         from components.nbc105.chs457_net import wall_card
         for n in NAMES:
-            require(json.loads((study/"Run"/n/"Trial.json").read_bytes())["wall_trial"]==wall_card(),"net transfer grade")
+            require(json.loads((study/"Run"/n/"Trial.json").read_bytes())["wall_trial"]==wall_card(45 if net45 else 60),"net transfer grade")
         existing = {(r["layout"],r["pier"]):r for r in rows(study/"Modes/WallChecks.csv")
                     if r["action"]=="ESM_ULS" and "_Z45.6-49.4_" in r["pier"] and r["pier"].startswith("Y")}
         require(len(existing)==21,"transfer section coverage")
@@ -227,7 +228,7 @@ def build(study: Path, out: Path, *, net=False):
         coupons = _coupons()
         for entry in info:
             name = entry["layout"]
-            for group, keys, c, r, m, z in plate._records(study, entry):
+            for group, keys, c, r, m, z in plate._records(study, entry,net45=net45):
                 require(group in ACTIONS, "action label")
                 panels = [
                     (label, idx[0], width)
@@ -281,7 +282,7 @@ def build(study: Path, out: Path, *, net=False):
             == 245,
             "summary",
         )
-        if net:
+        if net or net45:
             for item in walls:
                 ref=existing[item["layout"],item["pier"]]
                 require(isclose(item["gross_index"],float(ref["gross_index"]),abs_tol=1e-9),"net cut disagreement")

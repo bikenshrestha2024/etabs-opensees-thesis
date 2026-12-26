@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M0–M6 · CHS406 structural assignments</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#163248;background:#f4f6f6;font:15px/1.45 system-ui,sans-serif}
+main{max-width:1230px;margin:auto;padding:1.6rem}header,nav,.tools,.downloads{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem}
+header{justify-content:space-between}h1,h2,p{margin:0}h1{font-size:clamp(1.45rem,3vw,2rem);line-height:1.2;letter-spacing:-.035em}
+h2{font-size:1.1rem}small,.muted{color:#496474}small{font-weight:650;font-size:.78rem;letter-spacing:.09em;text-transform:uppercase}
+nav{margin:1.1rem 0}button,select,.downloads a,header a{background:white;border:1px solid #c6d3dc;padding:.45rem .82rem;border-radius:6px;color:#15465f;cursor:pointer;font:inherit;text-decoration:none;font-weight:600}
+nav button{min-width:58px}button:hover,.downloads a:hover,header a:hover{background:#e2edf2}
+button[aria-pressed=true],header a{background:#163d56;color:white}header a:hover{background:#235576}
+section{display:grid;grid-template-columns:minmax(0,1fr) 23rem;gap:1rem}
+.viewer,aside{background:white;border:1px solid #dae3e7;border-radius:12px}
+.viewer{display:flex;flex-direction:column;overflow:hidden}.tools,aside{padding:1rem}
+.tools{justify-content:space-between}.tools div{display:flex;gap:.3rem;flex-wrap:wrap}
+canvas{display:block;width:100%;height:100%;position:absolute;cursor:grab;touch-action:none}
+canvas:active{cursor:grabbing}figure{margin:0;position:relative;min-height:455px;flex:1;background:linear-gradient(170deg,#eef5f7,#fbfcfd)}
+figcaption{color:#4d6b7d;padding:.7rem 1rem;font-size:.86rem}
+#layers{margin:.75rem 0;display:grid;gap:.26rem}
+#layers label{display:grid;grid-template-columns:1.15rem .6rem 1fr auto;gap:.5rem;align-items:center;cursor:pointer}
+input{accent-color:#176875;width:1rem;height:1rem}i{height:.6rem;border-radius:30%}
+b{font-variant-numeric:tabular-nums;font-size:.92rem}
+hr{border:0;border-top:1px solid #deeaee;margin:.92rem 0}
+.downloads{margin:.6rem 0}aside p,aside a,footer{font-size:.88rem}a{color:#006083}
+#clashes{background:#fff5df;color:#734519;border-left:3px solid #db9432;padding:.55rem .75rem;margin-top:.75rem}
+footer{margin:1rem 0;color:#425e6e}footer a{float:right}
+@media(max-width:870px){section{grid-template-columns:1fr}main{padding:.8rem}figure{min-height:60vh}nav button{min-width:2.5em;padding:.42rem .63rem}}
+</style>
+<main>
+<header><div><small>M45 throughout · 25 storeys · 95 m</small><h1>Structural assignments</h1></div><a href="../../index.html">Analysis progress ↗</a></header>
+<nav id="layouts" aria-label="Building layout"></nav>
+<section>
+<div class="viewer">
+<div class="tools"><div><button id="iso">3D</button><button id="plan">Plan</button><button id="side">Elevation</button></div>
+<label>Storey <select id="floor"><option value="0">All</option></select></label></div>
+<figure><canvas aria-label="Schematic 3D member assignments. Drag to rotate. The storey selector isolates a level."></canvas></figure>
+<figcaption>Drag to rotate. Lines and panel outlines show work points and positions. Use the IFC for physical dimensions.</figcaption>
+</div>
+<aside><h2 id="layout"></h2><p class="muted" id="where"></p>
+<div id="layers"></div>
+<p class="muted">Physical counts for this view · sizes in mm. Each coupling beam spans an opening. One plate lies between two 286 mm concrete leaves.</p>
+<hr><h2>Open this layout</h2><div class="downloads" id="files"></div>
+<p id="links"></p>
+<p id="clashes"></p>
+</aside></section>
+<footer><a href="Views.json">Verification manifest</a>Geometry review only · 32 foundation supports. Studio shows the wall envelope and the plate. The separate solver accounts for displaced concrete. FVD axes show reference locations only.</footer>
+</main>
+<script>
+"use strict";
+const model=/*MODEL_DATA*/;
+const el=id=>document.getElementById(id), canvas=document.querySelector("canvas"), ctx=canvas.getContext("2d");
+const layers={
+ SLAB:["Slab · 140","#94a8b6",false],BEAM:["Beam · 480 × 1000","#4f6980",true],
+ COLUMN1100:["Column · 1100 × 1100","#718799",true], COLUMN1250:["Column · 1250 × 1250","#3a607e",true],
+ WALL:["Wall · 600","#66b2b8",true], PLATE:["Central plate · 28","#2a767c",true],
+ COUPLING:["Coupling · 600 × 1500","#7751ae",true],
+ BRACE:["CHS · 406.4 × 19.05","#d55b19",true], FVD:["FVD axis · Cd 5200","#1566da",true]
+};
+const names=Object.keys(model.layouts);
+let current=names.includes(location.hash.slice(1))?location.hash.slice(1):"M1",yaw=.61,tilt=.33;
+const rows=()=>model.scene[current].filter(r=>!+el("floor").value || r[1]===+el("floor").value);
+for(let k=1;k<=25;k++)el("floor").add(new Option(String(k),String(k)));
+for(const [k,[size,color,on]] of Object.entries(layers)){
+ const label=document.createElement("label");
+ label.innerHTML='<input type="checkbox" id="'+k+'"><i style="background:'+color+'"></i><span>'+size+'</span><b id="n'+k+'"></b>';
+ el("layers").append(label);
+ el(k).checked=on;
+ el(k).onchange=draw;
+}
+for(const name of names){
+ const button=document.createElement("button");button.textContent=name;button.id=name;
+ button.onclick=()=>{current=name;history.replaceState(null,"","#"+name);refresh()};
+ el("layouts").append(button);
+}
+function refresh(){
+ const group=model.layouts[current].ifc;
+ const visible=rows();
+ for(const k in layers)el("n"+k).textContent=visible.filter(r=>r[0]===k).length;
+ for(const name of names)el(name).setAttribute("aria-pressed",String(name===current));
+ el("layout").textContent=current+" · Member assignments";
+ const levels=k=>[...new Set(model.scene[current].filter(r=>r[0]===k).map(r=>r[1]))].sort((a,b)=>a-b).join(", ")||"none";
+ el("where").textContent="Brace levels "+levels("BRACE")+" · FVD levels "+levels("FVD");
+ const link=(suffix,label)=>'<a href="'+current+suffix+'">'+label+'</a>';
+ el("files").innerHTML=link(".osmodel","Studio Py")+link(".ospj","Studio Tcl")+link(".ifc","Revit IFC");
+ el("links").innerHTML=link("_members.csv","Member IDs")+" · "+link("_supports.csv","Supports")+" · "+link("_contacts.csv","Contacts");
+ el("clashes").textContent=group.plate_junctions+" plate intersections need detailing. "+group.opening_envelopes+" reserved opening conflicts in the envelope check.";
+ draw();
+}
+function draw(){
+ const W=canvas.clientWidth,H=canvas.clientHeight,dpr=window.devicePixelRatio||1;
+ canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.scale(dpr,dpr);
+ const project=(x,y,z)=>[x*Math.cos(yaw)-y*Math.sin(yaw),-z*Math.cos(tilt)+(x*Math.sin(yaw)+y*Math.cos(yaw))*Math.sin(tilt)];
+ const top=Math.abs(Math.cos(tilt))<.001;
+ const data=rows().map(([k,l,...coords])=>{
+   const pts=[];for(let i=0;i<coords.length;i+=3)pts.push(project(coords[i],coords[i+1],coords[i+2]));
+   return [k,pts];
+ });
+ const all=data.flatMap(r=>r[1]), X=all.map(p=>p[0]), Y=all.map(p=>p[1]);
+ const xm=Math.min(...X),xM=Math.max(...X),ym=Math.min(...Y),yM=Math.max(...Y);
+ const scale=Math.min((W-52)/(xM-xm),(H-48)/(yM-ym));
+ const toX=x=>W/2+scale*(x-(xm+xM)/2), toY=y=>H/2+scale*(y-(ym+yM)/2);
+ ctx.lineCap="round";ctx.lineJoin="round";
+ for(const k in layers){
+  if(!el(k).checked)continue;
+  const feature=k==="FVD"||k==="BRACE", panel=k==="WALL"||k==="COUPLING";
+  ctx.strokeStyle=ctx.fillStyle=layers[k][1];
+  ctx.lineWidth=feature?3:k==="COUPLING"?1.6:k==="COLUMN1250"?1.3:k==="PLATE"?1.1:.8;
+  if(top && panel)ctx.lineWidth=.6*scale;
+  for(const [kind,pts] of data){
+   if(k!==kind)continue;
+   if(top && k.startsWith("COLUMN")){
+    const d=scale*(k==="COLUMN1100"?1.1:1.25);
+    ctx.globalAlpha=.9;ctx.fillRect(toX(pts[0][0])-d/2,toY(pts[0][1])-d/2,d,d);
+    continue;
+   }
+   ctx.beginPath();
+   pts.forEach(([x,y],i)=>i?ctx.lineTo(toX(x),toY(y)):ctx.moveTo(toX(x),toY(y)));
+   if(pts.length===4){ctx.closePath();ctx.globalAlpha=panel?.24:.025;ctx.fill()}
+   ctx.globalAlpha=feature?1:panel?.88:k==="PLATE"?.71:.47;ctx.stroke();
+  }
+ }
+}
+el("floor").onchange=refresh;
+el("iso").onclick=()=>{yaw=.61;tilt=.33;draw()};
+el("plan").onclick=()=>{yaw=0;tilt=-Math.PI/2;draw()};
+el("side").onclick=()=>{yaw=0;tilt=0;draw()};
+canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId);
+canvas.onpointermove=e=>{
+ if(canvas.hasPointerCapture(e.pointerId)){yaw+=e.movementX*.009;tilt=Math.min(Math.PI/2,Math.max(-Math.PI/2,tilt+e.movementY*.007));draw()}
+};
+refresh();new ResizeObserver(draw).observe(canvas);
+</script>
+</html>

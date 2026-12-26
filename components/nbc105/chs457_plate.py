@@ -164,10 +164,10 @@ def _group_matrix(width, depth, pitch, axis, *, corners=True):
     return x, z + z0, np.stack((u / 2, vertical / 2, normal), axis=1)
 
 
-def _records(study, info):
+def _records(study, info, *, net45=False):
     name = info["layout"]
     run = study / "Run" / name
-    _, model = walls._identity(run, name)
+    _, model = walls._identity(run, name,net45=net45)
     archive = study / "Walls" / name / "Signed.npz"
     require(
         info["model"] == model
@@ -288,9 +288,9 @@ def _anchor(key, keys, width, centre, radius, depth, pitch):
     }
 
 
-def _layout(study, info):
+def _layout(study, info, *, net45=False):
     name = info["layout"]
-    for group, keys, c, r, members, z in _records(study, info):
+    for group, keys, c, r, members, z in _records(study, info,net45=net45):
         cuts = []
         base = []
         for label, idx, width, level in _panels(members, z):
@@ -367,7 +367,7 @@ def _layout(study, info):
             )
 
 
-def build(study: Path, out: Path):
+def build(study: Path, out: Path, *,net45=False):
     """Verify the seven receipts and export postprocessing tables, no solver.
     [REF docs/validation/CHS457_PLATE.md]
     """
@@ -383,7 +383,7 @@ def build(study: Path, out: Path):
     require([r["layout"] for r in index] == list(NAMES), "M0–M6 required")
     summary, base, cuts = [], [], []
     for info in index:
-        for row, anchors, web in _layout(study, info):
+        for row, anchors, web in _layout(study, info,net45=net45):
             summary.append(row)
             base.extend(anchors)
             cuts.extend(web)

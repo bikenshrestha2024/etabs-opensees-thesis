@@ -17,13 +17,13 @@ SEISMIC = ("ESM_ULS", "MRSM_ULS", "ESM_SLS", "MRSM_SLS")
 ACTIONS = ("gravity", "ULS_gravity", *SEISMIC)
 
 
-def _read(source, study, name, geometry=None):
-    info, _, _, case, current, files = ff.verify(source, study, name, geometry=geometry)
+def _read(source, study, name, geometry=None, *, net45=False):
+    info, _, _, case, current, files = ff.verify(source, study, name, geometry=geometry,net45=net45)
     a, place, groups = ff._actions(source, study, name, case.payload, current, files)
     return info, case.payload, a, place, groups
 
 
-def _load(source, study, case_folder=None):
+def _load(source, study, case_folder=None, *, net45=False):
     # Only the shared 3750 RC frame segments are stacked. The arm steel varies.
     blocks = []
     actions = joint.BeamActions.__new__(joint.BeamActions)
@@ -31,7 +31,7 @@ def _load(source, study, case_folder=None):
     labels = []
     first = schedule = identity = None
     for name in NAMES:
-        info, p, a, place, groups = _read(source, study, name, case_folder)
+        info, p, a, place, groups = _read(source, study, name, case_folder,net45=net45)
         path = (
             source
             / name

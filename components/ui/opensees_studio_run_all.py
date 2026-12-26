@@ -146,6 +146,14 @@ def open_layout_project(case, edition):
     """
     from components.ui import opensees_studio as studio
     from components.ui.studio_line_beams import beam_project
+    from components.ui.p28_panel import _net_study
+    if _net_study(case):
+        from components.nbc105.chs406_report import asset
+        project = asset(case, {"openseespy": "osmodel", "tcl": "ospj"}[edition])
+        linked = studio.launch_native_review(project, case, edition)
+        if linked is None:
+            raise ValueError(f"Configure the linked {edition} Studio source or open {project} via File → Open.")
+        return linked
     beam = beam_project(case, edition)
     if beam:
         return studio.reopen_linked_project(beam, edition=edition, export=case.root)
@@ -271,6 +279,29 @@ def layout_bar(parent, select, *, checks=None, stacked=False, linked=None, on_lo
     if checks:
         ttk.Button(layouts, text="M0–M6 ESM / MRSM",
                    command=lambda: activate(current.get("active", "M0"), batch=True)).pack(side="left", padx=5)
+    def net_review():
+        from components.nbc105.chs406 import SOURCE
+        from components.ui.opensees_studio_case import load_case
+        from components.ui.p28_panel import open_panel
+        try:
+            root = current.get("root")
+            folder = root.with_name(SOURCE) if root else None
+            if not folder or not folder.is_dir():
+                folder = Path(__file__).resolve().parents[3] / "outputs" / SOURCE
+            if not folder.is_dir():
+                folder = Path.home() / "Documents" / "ChatGPT" / "Opensees" / "outputs" / SOURCE
+            if not folder.is_dir():
+                result = filedialog.askdirectory(parent=bar, title="Select " + SOURCE)
+                if not result:
+                    return
+                folder = Path(result)
+                if folder.name != SOURCE:
+                    raise ValueError("Choose the CHS406 comparison folder.")
+            open_panel(load_case(folder/current.get("active","M0")))
+        except (OSError, RuntimeError, KeyError, ValueError) as exc:
+            messagebox.showerror("M45 net-wall review", str(exc), parent=bar)
+    if stacked:
+        ttk.Button(study,text="Net M45 · 3D",command=net_review).pack(side="left",padx=4)
     ttk.Label(study, textvariable=sections).pack(side="left", padx=5)
     if linked:
         bar.after_idle(lambda: activate(linked.name, opening=True))
@@ -711,8 +742,9 @@ def open_run_all(parent, case, *, linear=False, single=False, beam_engine=None):
                         messagebox.showerror("Wall plate IFC", str(error), parent=win)
                 ttk.Button(sizing, text=f"Plate {plate_mm} mm · Revit", command=plated_ifc).pack(side="left", padx=4)
                 if str(plate_mm) == "28":
-                    from components.ui.p28_panel import open_panel
-                    ttk.Button(sizing, text="P28 · Whole building", command=lambda: open_panel(case)).pack(side="left", padx=4)
+                    from components.ui.p28_panel import open_panel, _net_study
+                    title = "Net M45 · 3D and results" if _net_study(case) else "P28 · Whole building"
+                    ttk.Button(sizing, text=title, command=lambda: open_panel(case)).pack(side="left", padx=4)
             retained = retained_fvd.selection(case)
             if retained:
                 lines.append(retained_fvd.label(retained))

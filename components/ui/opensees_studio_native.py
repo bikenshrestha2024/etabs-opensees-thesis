@@ -80,6 +80,9 @@ def _linked_run_picker(window):
 def _beam_runner(window, case):
     from PySide6.QtWidgets import QMessageBox
     try:
+        if _net_review(window._beam_review, case):
+            from components.ui.p28_panel import open_panel
+            return open_panel(case)
         from components.ui.studio_line_beams import beam_project
         if not window._gui_runs.current() or beam_project(case, window._thesis_edition) != window._beam_review:
             raise ValueError("Reopen the current beam export to run the matching scripts.")
@@ -193,8 +196,8 @@ def _analysis_dock(window, case):
         plated_ifc.clicked.connect(open_plated_ifc)
         layout.addWidget(plated_ifc)
         if str(plate_mm) == "28":
-            from components.ui.p28_panel import open_panel
-            title = "P28 · Whole building"
+            from components.ui.p28_panel import open_panel, _net_study
+            title = "Net M45 · 3D and results" if _net_study(case) else "P28 · Whole building"
             if case.root.parent.name == "CHS457":
                 title = "CHS 457 · M45 / M60 and Revit"
             system = QPushButton(title)
@@ -207,6 +210,8 @@ def _analysis_dock(window, case):
         controls(window, layout)
         if plate_mm:
             heading.setText(f"{state} · {plate_mm} mm centred plate already included · P25 comparisons excluded")
+            if _net_study(case):
+                heading.setText(f"{case.root.name} · M45 · CHS 406.4 × 19.05 · 28 mm plate\nAssignment view only. Open Net M45 for verified runs.")
             return _attach_dock(window, body, layout, dock, scroll)
         run = QPushButton("Run beam model…")
         run.setObjectName("ThesisBeamRun")
@@ -837,11 +842,24 @@ def _add_source_paths(source, edition):
     os.environ["PYTHONPATH"] = os.pathsep.join(paths)
 
 
+def _net_review(project, case):
+    from components.ui.p28_panel import _net_study
+    return project.parent.name == "Views" and _net_study(case)
+
+
 def _load_link(args):
     project_path = require_unlinked_export_path(args.project.expanduser().absolute())
+    case = load_case(args.export)
+    if project_path.parent.name == "Views" and project_path.parent.parent.name == "ALL_LAYOUTS":
+        from components.ui.p28_panel import _net_study
+        if _net_study(case):
+            from components.nbc105.chs406_report import asset
+            kind = {"openseespy": "osmodel", "tcl": "ospj"}[args.edition]
+            if case.model_sha256 != args.model_sha256 or asset(case, kind) != project_path:
+                raise ValueError("Reopen the matching CHS406 view.")
+            return case, project_path
     trace = require_unlinked_export_path(project_path.with_suffix(".materials.json"))
     evidence = json.loads(trace.read_bytes())
-    case = load_case(args.export)
     if (case.model_sha256 != args.model_sha256 or evidence.get("model_sha256") != case.model_sha256
             or ("linked_config_sha256" in evidence and evidence["linked_config_sha256"] != case.config_sha256)
             or ("linked_source_edb_sha256" in evidence and evidence["linked_source_edb_sha256"] != case.source_edb_sha256)
@@ -1440,7 +1458,7 @@ def _ogunc(case, project, *, live_progress=False):
         window._runner.run_cases = run
         window._thesis_edition = "openseespy"
         from components.ui.studio_line_beams import is_beam_view
-        window._beam_review = project if is_beam_view(project) else None
+        window._beam_review = project if _net_review(project, case) or is_beam_view(project) else None
         _analysis_dock(window, case)
         if live_progress:
             QTimer.singleShot(0, lambda: _show_live_nltha(window, case, window._gui_runs))
@@ -1734,7 +1752,7 @@ def _sumonrh(case, project, *, live_progress=False):
     window._exchange_writer = _writer(window, case, "tcl", initial.to_dict, belongs, window._log)
     window._thesis_edition = "tcl"
     from components.ui.studio_line_beams import is_beam_view
-    window._beam_review = project if is_beam_view(project) else None
+    window._beam_review = project if _net_review(project, case) or is_beam_view(project) else None
     _analysis_dock(window, case)
 
     window._gui_runs.changed.connect(window._update_linked_results_actions)

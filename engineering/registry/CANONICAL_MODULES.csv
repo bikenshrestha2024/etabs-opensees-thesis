@@ -277,3 +277,13 @@ chs457_column_bars,components/nbc105/chs457_column_bars.py,NEW_WITH_JUSTIFICATIO
 chs457_coupling_bars,components/nbc105/chs457_coupling_bars.py,NEW_WITH_JUSTIFICATION,Check M45 diagonal steel and its fit at the plated jambs,FOCUSED_TESTS_PASSED
 chs457_wall_bars,components/nbc105/chs457_wall_bars.py,NEW_WITH_JUSTIFICATION,Design M45 pier reinforcement with fixed openings and shared elevation bands,FOCUSED_TESTS_PASSED
 chs457_bars,components/nbc105/chs457_bars.py,NEW_WITH_JUSTIFICATION,Audit M45 materials and publish the coordinated reinforcement schedules,FOCUSED_TESTS_PASSED
+chs406,components/nbc105/chs406.py,NEW_WITH_JUSTIFICATION,Run the reconciled M45 net stiffness study,FOCUSED_TESTS_PASSED
+chs406_anchors,components/nbc105/chs406_anchors.py,NEW_WITH_JUSTIFICATION,Check diagonal reinforcement and plate clearance,FOCUSED_TESTS_PASSED
+chs406_compare,components/nbc105/chs406_compare.py,NEW_WITH_JUSTIFICATION,Compare gross and net wall forces with matching 20 mm runs,FOCUSED_TESTS_PASSED
+chs406_ends,components/nbc105/chs406_ends.py,NEW_WITH_JUSTIFICATION,Check frame end development and joint routes,FOCUSED_TESTS_PASSED
+chs406_fvd,components/nbc105/chs406_fvd.py,NEW_WITH_JUSTIFICATION,Verify the common FVD card on the reduced M45 model,FOCUSED_TESTS_PASSED
+chs406_isolation,components/nbc105/chs406_isolation.py,NEW_WITH_JUSTIFICATION,Isolate the stiffness and geometric effects on M1 brace 1232,FOCUSED_TESTS_PASSED
+chs406_report,components/nbc105/chs406_report.py,NEW_WITH_JUSTIFICATION,Verify M45 study results and link local assignment files,FOCUSED_TESTS_PASSED
+chs406_thickness,components/nbc105/chs406_thickness.py,NEW_WITH_JUSTIFICATION,Verify 20 mm tube controls with matched gravity,FOCUSED_TESTS_PASSED
+chs406_transfer,components/nbc105/chs406_transfer.py,NEW_WITH_JUSTIFICATION,Check plate transfer and stud demand at storey 13,FOCUSED_TESTS_PASSED
+chs406_views,components/ui/chs406_views.py,NEW_WITH_JUSTIFICATION,Export the matched M45 geometry to Studio and Revit,FOCUSED_TESTS_PASSED

@@ -358,7 +358,7 @@ def _recover(root, run, name, obj, manifest):
     return results, cuts, piers
 
 
-def _identity(folder, name):
+def _identity(folder, name, *, net45=False):
     read = lambda file: json.loads((folder / file).read_bytes())
     hashes = read("Verified.json")
     for filename in ("Trial.json", "complete.json"):
@@ -373,7 +373,7 @@ def _identity(folder, name):
     require(
         trial["layout"] == done["layout"] == name
         and trial["base_script"] == chs457.SOURCE[name]
-        and trial["section_mm"] == [457.2, 19.05]
+        and trial["section_mm"] == ([406.4, 19.05] if net45 else [457.2, 19.05])
         and trial["model"] == trial["reference_model"]
         and trial["steel"] == len(trial["changes"]) == chs457.LEGS[name]
         and all(x["kind"] == "BRACE" for x in trial["changes"].values())
@@ -386,10 +386,13 @@ def _identity(folder, name):
         == {x + "_domain.npz" for x in _cases()},
         "static schedule",
     )
+    if net45:
+        from components.nbc105.chs457_net import check_grade
+        check_grade(trial,45,net45=True)
     return hashes, code
 
 
-def build(root, study, out):
+def build(root, study, out, *, net45=False):
     """Rebuild completed static cuts. Keep incomplete runs visible and separate.
     [REF docs/validation/CHS457.md]
     """
@@ -415,7 +418,7 @@ def build(root, study, out):
         index.append(entry)
         if not (run / "Verified.json").is_file():
             continue
-        hashes, model = _identity(run, name)
+        hashes, model = _identity(run, name, net45=net45)
         results, cuts, piers = _recover(root, run, name, sections(root, name), hashes)
         dest = out / name / "Signed.npz"
         dest.parent.mkdir(exist_ok=True)

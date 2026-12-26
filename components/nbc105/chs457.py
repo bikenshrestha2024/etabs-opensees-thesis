@@ -39,7 +39,7 @@ SIZE = (0.4572, 0.01905)
 LEGS = dict(zip(NAMES, (0, 20, 0, 56, 36, 112, 72), strict=True))
 
 
-def plan(root, name):
+def plan(root, name, *, size=SIZE):
     """Only the active pin-ended steel legs change. [REF docs/validation/CHS457.md]"""
     folder = root / "OpenSees_Python" / EXPORT
     require(
@@ -58,7 +58,7 @@ def plan(root, name):
         if r["family"] == "BRACE"
     }
     require(len(active) == LEGS[name], "wrong active steel count")
-    area, inertia = round_section(*SIZE)
+    area, inertia = round_section(*size)
     storey = [0.0] * 25
     delta = defaultdict(lambda: [0.0] * 6)
     changes = {}
@@ -104,7 +104,7 @@ def plan(root, name):
         "model": case.model_sha256,
         "config": case.config_sha256,
         "base_script": SOURCE[name],
-        "section_mm": [457.2, 19.05],
+        "section_mm": [round(1000 * dim, 6) for dim in size],
         "changes": changes,
         "delta": dict(delta),
         "storey_kN": storey,

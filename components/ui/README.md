@@ -95,3 +95,4 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [chs457_detail_ifc.py](chs457_detail_ifc.py) · [Guide](../../docs/source/components/ui/chs457_detail_ifc.py.md)
 - [chs457_material_ifc.py](chs457_material_ifc.py) · [Guide](../../docs/source/components/ui/chs457_material_ifc.py.md)
 - [chs457_material_studio.py](chs457_material_studio.py) · [Guide](../../docs/source/components/ui/chs457_material_studio.py.md)
+- [chs406_views.py](chs406_views.py) · [Guide](../../docs/source/components/ui/chs406_views.py.md)

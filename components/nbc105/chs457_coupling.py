@@ -21,9 +21,9 @@ _DOC = "09_SOFTWARE_DIAGNOSTICS/REINFORCEMENT_DESIGN/20261226_114843/Reinforceme
 _EPS = 1e-9
 
 
-def _read(study, name, geometry=None):
+def _read(study, name, geometry=None, *, net45=False):
     root = study.parent / _ROOT
-    info, _, _, case, current, files = forces.verify(root, study, name, geometry=geometry)
+    info, _, _, case, current, files = forces.verify(root, study, name, geometry=geometry,net45=net45)
     path = root / name / _DOC
     require(sha256_file(path) == forces.DESIGN[name], "wrong R84 reinforcement")
     design = json.loads(path.read_bytes())

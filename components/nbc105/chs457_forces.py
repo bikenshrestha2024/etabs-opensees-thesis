@@ -39,14 +39,20 @@ DESIGN = dict(
 )
 
 
-def verify(root, study, name, *, geometry=None):
+def verify(root, study, name, *, geometry=None, net45=False):
     """Cross-check a completed replay with its pinned source and independent model. [REF docs/validation/CHS457.md]"""
     run = study / "Run"
     folder = run / name
     direct = root / "OpenSees_Python" / trial.EXPORT
     files = trial.mv.receipt(folder)
-    expected = trial.plan(root, name)
-    if geometry is not None:
+    from components.nbc105 import chs406
+    if net45:
+        require(geometry is None, "select a single net study")
+        expected=chs406.plan(root,name)
+        geometry=root.parent/chs406.SOURCE
+    else:
+        expected = trial.plan(root, name)
+    if geometry is not None and not net45:
         # Only the frame/connection topology comes from the M45 Studio file.
         # Grade-specific results must carry the wall card inside the domain hash.
         from components.nbc105.chs457_net import wall_card
@@ -91,7 +97,7 @@ def verify(root, study, name, *, geometry=None):
             f["object"] == leg["member"]
             and f["nodes"] == leg["nodes"]
             and not a.get("ribs_m")
-            and tuple(a["round_m"]) == trial.SIZE
+            and tuple(a["round_m"]) == (chs406.SIZE if net45 else trial.SIZE)
             and np.allclose(
                 [a["A"], a["Iy"], a["Iz"]],
                 [leg["area"], leg["iy"], leg["iz"]],
@@ -330,9 +336,9 @@ def _checks(name, p, a, place, groups, design):
     return records, summary
 
 
-def extract(root, study, name, *, geometry=None):
+def extract(root, study, name, *, geometry=None,net45=False):
     """Process one verified run. No response-history solver. [REF docs/validation/CHS457.md]"""
-    info, initial, spectra, case, current, files = verify(root, study, name, geometry=geometry)
+    info, initial, spectra, case, current, files = verify(root, study, name, geometry=geometry,net45=net45)
     source = (
         root
         / name

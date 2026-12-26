@@ -654,11 +654,11 @@ def _build(p, design, a, place, labels, baseline, out):
     return tables
 
 
-def build(source, study, out):
+def build(source, study, out, *,net45=False):
     """Read verified M45 force domains. Do not substitute a wall or section sensitivity.
     [REF docs/validation/CHS457_BEAM_BARS.md]
     """
-    p, d, a, place, labels = frame._load(source, study)
+    p, d, a, place, labels = frame._load(source, study,net45=net45)
     b = d["beams"]
     baseline = frame._propose(p, b, a, place, frame._check(p, b, a, place))
     return _build(p, d, a, place, labels, baseline, out)

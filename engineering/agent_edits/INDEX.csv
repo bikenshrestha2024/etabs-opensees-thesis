@@ -952,6 +952,7 @@ Date,Editor,Model,Title,Path
 2026-12-25,Claude Code,claude-opus-5-6,Run the short trials of all eight earthquake pairs on M0 to M6 and judge the wall shear by deformation,engineering/agent_edits/2026-12-25/wall-shear-strain.json
 2026-12-25,Claude Code,claude-opus-5-6,"Find the shortest piece of every earthquake pair, both components together, that still shows the largest demand",engineering/agent_edits/2026-12-25/window-study.json
 2026-12-26,Claude,claude-opus-5-6,"Check braces, studs and wall plates against the 2022 AISC standards",engineering/agent_edits/2026-12-26/aisc-2022-standards.json
+2026-12-26,Codex,GPT-6,"Compare M45, CHS406.4 and P28 across M0–M6. Resolve the different steel and shear ratios, M2 devices and the NBC period basis",engineering/agent_edits/2026-12-26/chs406.json
 2026-12-26,Codex,GPT-6,"Check rib-free CHS457 M0–M6 with P28 and explicit coupling beams, reconcile saved R84 windows and review the 26 supplied papers for the comm",engineering/agent_edits/2026-12-26/chs457.json
 2026-12-26,Codex,GPT-6,"Check M45 throughout. Derive common M0 to M6 beam, column, wall and coupling schedules from critical actions, allowing reductions up the tow",engineering/agent_edits/2026-12-26/chs457_bars.json
 2026-12-26,Codex,GPT-6,"Review the thirteen supplied PDF files against rib-free CHS457, P28 anchorage and linear force checks across M0–M6. Leave nonlinear historie",engineering/agent_edits/2026-12-26/chs457_detail.json

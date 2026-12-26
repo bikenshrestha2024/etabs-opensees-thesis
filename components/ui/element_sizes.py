@@ -220,6 +220,10 @@ def open_plated_ifc(case):
     from components.ui.opensees_studio_module import _same_case
     from components.ui import common_revit, r90_plated_ifc
     case = _same_case(case)
+    from components.ui.p28_panel import _net_study
+    if _net_study(case):
+        from components.nbc105.chs406_report import asset
+        return webbrowser.open(asset(case, "views").as_uri()+"#"+case.root.name)
     report = common_revit.page(case) or r90_plated_ifc.page(case)
     if report is None:
         raise ValueError("No matching Revit files for this model. Run: python -m components.ui.common_revit \"STUDY_FOLDER\"")
