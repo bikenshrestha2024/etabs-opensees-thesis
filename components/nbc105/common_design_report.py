@@ -113,6 +113,7 @@ def tables(layouts):
 
     [REF docs/source/components/nbc105/common_design_report.py.md]
     """
+    from components.nbc105.case_check import code_uses
     from components.nonlinear_time_history.report_tables import Column, Table
 
     different = common_design.different_bars({name: one.design for name, one in layouts.items()})
@@ -134,10 +135,15 @@ def tables(layouts):
     for row in steel:
         row["total"] = sum(v for k, v in row.items() if k != "layout")
     size = lambda a, b: f"{a:.0f} × {b:.0f}"
+    codes = {name: code_uses(one.design) for name, one in layouts.items()}
     pages = [
         Table("Result", "Highest use of every kind of member with the common bars. 1.00 is the limit",
               (text("group", "Member"), text("layout", "Layout"), *(two(k, v) for k, v in METHODS.items()), two("highest", "Highest"), text("result", "Result")), result,
               "Forces of the layout itself. A pass is a number inside its limit, not a design approval."),
+        Table("Codes", "Walls and coupling beams code by code, highest use. 1.00 is the limit",
+              (text("rule", "Rule"), text("source", "Source, printed page"), text("role", "Role"), *(two(name, name) for name in names)),
+              [dict(rule=rule, source=one["source"], role="Decides" if one["decides"] else "Side value", **{name: codes[name].get(rule, {}).get("use") for name in names})
+               for rule, one in codes[names[0]].items()], "NBC 105:2025 decides, and AISC 341 for the steel plates, for which NBC has no rule. A side value above 1.00 is no failure."),
         Table("Elastic drift", "Largest storey drift under the records, elastic. The ULS limit is 2.5%", (text("layout", "Layout"), Column("X", "X", "0.00%"), Column("Y", "Y", "0.00%"), whole("records", "Records")), drift),
         Table("Steel weight", "Longitudinal steel in tonnes, without laps, hoops and horizontal wall bars",
               (text("layout", "Bars"), *(whole(k, k) for k in ("Beams", "Columns", "Walls", "Coupling beams")), whole("total", "Total")), steel,
@@ -183,6 +189,10 @@ def write(layouts, target):
     for group in found:
         word.table(f"{group}, highest use", ("Layout", *METHODS), [(r["layout"], *(number(r[m]) for m in METHODS)) for r in made["Result"].rows if r["group"] == group])
     word.text("Gravity is 1.2 DL + 1.5 LL. ESM and MRSM are the ULS combinations of the static and the spectrum method. SLS holds both methods. LTHA is the mean of the elastic time histories (NBC 105:2025 §8.1.3, pp. 42–43).")
+    word.heading("Code by code")
+    word.table("Walls and coupling beams, highest use in ULS. 1.00 is the limit", ("Rule", "Source, printed page", "Role", *names),
+               [(r["rule"], r["source"], r["role"], *(number(r[name]) for name in names)) for r in made["Codes"].rows], widths=(3, 3.4, 1.2, *(.8 for _ in names)), words=(0, 1, 2))
+    word.text(made["Codes"].note)
     word.heading("Steel")
     word.table("Longitudinal steel in tonnes, without laps, hoops and horizontal wall bars", ("Bars", "Beams", "Columns", "Walls", "Coupling beams", "Total"),
                [(r["layout"], *(f"{r[k]:.0f}" for k in ("Beams", "Columns", "Walls", "Coupling beams", "total"))) for r in made["Steel weight"].rows], widths=(3, 1, 1, 1, 1.4, 1))

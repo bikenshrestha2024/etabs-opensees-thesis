@@ -100,12 +100,42 @@ def static_rows(root, sha):
     return rows
 
 
+PLATE_ALONE, ACI_BEAMS = "Whole wall shear on the plate alone", "Coupling beam shear, diagonal bars"
+CODES = (       # rule, source, members, name, needed values, use, True when the rule decides
+    ("Wall shear stress, concrete part", "NBC 105:2025 Annex A §5.2, pp. 76–77", "walls", "pier", ("shear_use",), lambda m: m["shear_use"], True),
+    ("Steel plate, its own part", "ANSI/AISC 341-10 Eq. H6-1, p. 9.1-100", "walls", "pier", ("plate_use",), lambda m: max(m["plate_shear_use"], m["plate_use"]), True),
+    (PLATE_ALONE, "ANSI/AISC 341-10 Eq. H6-1, p. 9.1-100", "walls", "pier", ("plate_share", "plate_shear_kN"),
+     lambda m: m["V_kN"] * (1 + m["plate_share"]["V"]) / m["plate_shear_kN"], False),        # V_kN is the part of the concrete wall
+    ("Coupling beam, diagonal steel", "NBC 105:2025 Annex A §5.5, pp. 78–79", "coupling_beams", "beam", ("use",), lambda m: m["use"], True),
+    (ACI_BEAMS, aci_wall_shear.BEAM_RULE, "coupling_beams", "beam", ("shear_stress_MPa",), lambda m: m["shear_stress_MPa"] / aci_wall_shear.coupling_beam_limit(m["fck_MPa"]), False),
+    ("Wall shear stress, concrete part, IS", "IS 16700:2023 §8.5.8, p. 13", "walls", "pier", ("is_shear_use",), lambda m: m["is_shear_use"], False),
+    ("Coupling beam shear stress, IS", "IS 16700:2023 §8.5.8, p. 13", "coupling_beams", "beam", ("is_shear_use",), lambda m: m["is_shear_use"], False),
+)
+
+
+def code_uses(data):
+    """{rule: source, highest use, its member, members over the limit, members, whether the rule decides} of a saved bar design.
+
+    A rule is left out when the design was saved without its values, or without steel plates.
+    [REF NBC105-2025 Annex A §§5.2, 5.5, printed pp. 76–79] [REF docs/source/components/nbc105/case_check.py.md]
+    """
+    out = {}
+    for rule, source, group, name, needed, use, decides in CODES:
+        members = [m for m in data.get(group, []) if all(m.get(k) is not None for k in needed)]
+        if members:
+            uses = [use(m) for m in members]
+            worst = max(range(len(uses)), key=uses.__getitem__)
+            out[rule] = dict(source=source, use=uses[worst], member=members[worst].get(name, ""), over=sum(u > 1 + 1e-9 for u in uses), members=len(uses), decides=decides)
+    return out
+
+
 def design_rows(root, sha):
     """Result of the reinforcement design. [REF NBC105-2025 Annex A §§4-5, printed pp. 60–80]"""
     path = latest_design(root, sha)
     if path is None:
         return [_row("Design", "Reinforcement", "Annex A", "", "", NOT_RUN)]
     data, rows = _json(path), []
+    codes = code_uses(data)
     clause = dict(beams="A 4.1", columns="A 4.2-4.3", joints="A 4.4", walls="A 5.1-5.7", coupling_beams="A 5.5", braces="IS 800 7.1",
                   slabs="IS 456 22-24", dampers="Project rating")
     for group, r in data["summary"].items():
@@ -122,10 +152,10 @@ def design_rows(root, sha):
                                  "NBC 105:2025 decides. " + (
                                      "Confirm full axial envelope." if group == "walls" else
                                      "Gross depth lower bound. Verify bearing width, effective depth and joint detailing.")))
-                if group == "coupling_beams" and "shear_stress_MPa" in members[0]:
-                    uses = [m["shear_stress_MPa"] / aci_wall_shear.coupling_beam_limit(m["fck_MPa"]) for m in members]
-                    rows.append(_row("Design", label + " by ACI 318-25", "ACI 318-25 R18.10.7.4", f"{sum(u > 1 for u in uses)} of {len(uses)} over limit, highest use {max(uses):.2f}",
-                                     "1.00", max(uses) <= 1 or REVIEW, "Limit for diagonal bars, compared with the IS value above. NBC 105:2025 decides."))
+                if group == "coupling_beams" and ACI_BEAMS in codes:
+                    aci = codes[ACI_BEAMS]
+                    rows.append(_row("Design", label + " by ACI 318-25", "ACI 318-25 R18.10.7.4", f"{aci['over']} of {aci['members']} over limit, highest use {aci['use']:.2f}",
+                                     "1.00", not aci["over"] or REVIEW, "Limit for diagonal bars, compared with the IS value above. NBC 105:2025 decides."))
                 if group == "coupling_beams":
                     above = sum(WALL_SCREEN in (m["reason"] + ";" + m.get("reference_flags", "")).split(";") for m in members)
                     if above:
@@ -153,11 +183,10 @@ def design_rows(root, sha):
         rows.append(_row("Design", "Steel plates in the walls", "AISC 341-10 Eq. H6-1",
                          f"{' and '.join(f'{v:g}' for v in sorted({w['plate_mm'] for w in plated}))} mm, highest use {use:.2f}", "1.00", use <= 1,
                          f"at {worst['pier']}. The plate alone for its share of the wall force, the concrete wall for the rest."))
-        if all("plate_shear_kN" in w for w in plated):
-            worst = max(plated, key=lambda w: w["V_kN"] / w["plate_shear_kN"])
-            use = worst["V_kN"] / worst["plate_shear_kN"]
-            rows.append(_row("Design", "Whole wall shear on the steel plate alone", "AISC 341-10 Eq. H6-1", f"highest use {use:.2f}", "1.00", use <= 1 or REVIEW,
-                             f"at {worst['pier']}, with no concrete counted. A pier over the IS concrete limit still has this path."))
+        if PLATE_ALONE in codes:
+            alone = codes[PLATE_ALONE]
+            rows.append(_row("Design", "Whole wall shear on the steel plate alone", "AISC 341-10 Eq. H6-1", f"highest use {alone['use']:.2f}", "1.00", not alone["over"] or REVIEW,
+                             f"at {alone['member']}, with no concrete counted. A pier over the IS concrete limit still has this path."))
     return rows
 
 

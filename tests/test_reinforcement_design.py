@@ -744,18 +744,22 @@ def test_the_case_check_compares_other_codes_without_letting_them_decide(tmp_pat
     """The whole wall shear on the plate alone, and the coupling beams against ACI 318-25."""
     def rows(shear, stress):
         wall = dict(pier="X6_Z0-2.3_X6-8", length_mm=2000., thickness_mm=600., length_over_thickness=3.3, wall_length_over_thickness=20., reason="",
-                    is_shear_use=.9, plate_mm=25., plate_shear_use=.1, plate_use=.5, plate_shear_kN=9315., V_kN=shear)
+                    is_shear_use=.9, plate_mm=25., plate_shear_use=.1, plate_use=.5, plate_shear_kN=9315., V_kN=shear, plate_share=dict(V=.5, N=.5))
         beam = dict(beam="X6_Z28.9_gap8-10", reason="", is_shear_use=1.8, fck_MPa=45., shear_stress_MPa=stress)
         path = tmp_path / "design.json"
         path.write_text(json.dumps(dict(summary=dict(walls=dict(designed=1), coupling_beams=dict(designed=1)), walls=[wall], coupling_beams=[beam])))
         monkeypatch.setattr(case_check, "latest_design", lambda root, sha: path)
         return {r["item"]: r for r in case_check.design_rows(tmp_path, "a")}
 
-    found = rows(4657.5, 3.59)
+    found = rows(3105., 3.59)                            # the concrete part. The plate holds half as much, so the wall holds 4,657.5 kN
     plate, beam = found["Whole wall shear on the steel plate alone"], found["coupling beams by ACI 318-25"]
     assert (plate["value"], plate["result"]) == ("highest use 0.50", "PASS") and "X6_Z0-2.3_X6-8" in plate["note"]
     assert (beam["value"], beam["result"]) == ("0 of 1 over limit, highest use 0.85", "PASS") and "p. 365" in beam["source"]
-    found = rows(12000., 4.5)
+    old = json.loads((tmp_path / "design.json").read_text())
+    del old["walls"][0]["plate_share"]                   # a design saved before the share was stored has no such row
+    (tmp_path / "design.json").write_text(json.dumps(old))
+    assert "Whole wall shear on the steel plate alone" not in {r["item"] for r in case_check.design_rows(tmp_path, "a")}
+    found = rows(8000., 4.5)
     assert found["Whole wall shear on the steel plate alone"]["result"] == "REVIEW" == found["coupling beams by ACI 318-25"]["result"]
 
 

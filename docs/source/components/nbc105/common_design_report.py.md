@@ -25,3 +25,5 @@ The Word file also states the one bar setup of all shear walls, which `bars_of_w
 The report stops when the bars differ between the layouts or when a check is missing. The weights leave out laps, hoops and horizontal wall bars.
 
 With steel plates in the walls the workbook has a column for the plate, and the Word report names its thickness and its weight. The weight is given apart from the bars. See the guide of the [wall plates](../nonlinear_time_history/wall_steel_plates.py.md).
+
+The table **Codes** and the section *Code by code* list the walls and coupling beams of every layout by NBC 105:2025 Annex A, AISC 341, ACI 318-25 and IS 16700. Only NBC 105:2025 and the AISC rule for the plates decide. The values come from [`code_uses`](case_check.py.md).

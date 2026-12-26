@@ -97,6 +97,24 @@ def test_the_report_names_the_steel_plates_and_their_weight(tmp_path):
     assert any("Eq. H6-1" in cell.text for table in word.tables for row in table.rows for cell in row.cells)
 
 
+def test_walls_and_coupling_beams_are_listed_code_by_code(tmp_path):
+    """NBC and AISC decide. ACI 318 and IS 16700 stand beside them. Every value comes from the saved design of the layout."""
+    from docx import Document
+
+    layouts = _layouts()
+    for one in layouts.values():
+        for row in one.design["walls"]:
+            row.update(plate_mm=25., plate_share=dict(V=.5, N=.5), plate_shear_kN=2 * row["V_kN"], plate_shear_use=.25, plate_use=.4)
+    codes = {r["rule"]: r for r in {t.name: t for t in report.tables(layouts)}["Codes"].rows}
+    wall = codes["Wall shear stress, concrete part"]
+    assert wall["M1"] == pytest.approx(max(r["shear_use"] for r in layouts["M1"].design["walls"])) and wall["role"] == "Decides"
+    assert "Annex A §5.2, pp. 76–77" in wall["source"]
+    assert codes["Steel plate, its own part"]["M0"] == .4 and codes["Whole wall shear on the plate alone"]["M0"] == pytest.approx(.75)
+    assert {codes[k]["role"] for k in codes if "ACI" in codes[k]["source"] or "IS 16700" in codes[k]["source"]} == {"Side value"}
+    word = Document(report.write(layouts, tmp_path / "Report") / "Common_Bars.docx")
+    assert "Code by code" in [p.text for p in word.paragraphs]
+
+
 def test_missing_checks_run_once_for_each_layout_before_the_report(monkeypatch, tmp_path):
     from components.linear_time_history import member_check
     from components.nbc105 import combination_checks

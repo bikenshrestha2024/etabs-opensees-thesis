@@ -51,3 +51,7 @@ Check Fe500 development by concrete grade and the straight-bar seat length at a 
 `test_a_brace_buckles_between_the_faces_of_the_beams` compares the length, slenderness and strength with a hand calculation. A beam across the plane of the brace does not shorten it.
 
 `test_the_summary_of_the_common_design_counts_the_braces_too` checks that a brace that fails appears in the summary of the common design.
+
+## Other codes
+
+`test_the_case_check_compares_other_codes_without_letting_them_decide` checks the whole wall shear on the plate alone and the coupling beams against ACI 318-25. A value above the limit gives `REVIEW`, never `FAIL`. A design saved without the plate share has no such row.

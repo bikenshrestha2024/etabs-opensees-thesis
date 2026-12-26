@@ -16,4 +16,4 @@ Applies the same storey forces to the R90 walls without and with a steel plate, 
 python -m components.nbc105.r90_plate_static <study folder>
 ```
 
-The storey forces are the same in both models. The change of period, weight and base shear is part of the wall plate design, not of this comparison.
+The storey forces are the same in both models. The change of period, weight and base shear is part of the [wall plate design](../nonlinear_time_history/wall_steel_plates.py.md), not of this comparison.

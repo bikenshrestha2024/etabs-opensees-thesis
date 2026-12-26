@@ -70,3 +70,5 @@ Two clauses of NBC 105:2025 have the number 5.2. The table writes which one it m
 | Whole wall shear on the steel plate alone | The same equation, no concrete counted | Shows the second path of a pier above the IS concrete limit |
 | Coupling beams by ACI 318-25 | 0.85 · 10√f'c (psi), diagonal bars | Side value |
 | Walls and coupling beams, side reference | IS 16700 §8.5.8 | Side value, never a `FAIL` |
+
+`code_uses(data)` works out these uses once from a saved bar design. The case check and the report of the common bars both read it, so the two can not differ. `V_kN` of a wall is the part of the concrete wall. The whole wall shear is `V_kN` times (1 + elastic share of the plate).
