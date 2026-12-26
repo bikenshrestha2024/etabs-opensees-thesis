@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M0 to M6 · sizes and progress</title>
+<style>
+:root{--page:#f9f9f7;--card:#fcfcfb;--ink:#0b0b0b;--soft:#52514e;--line:#e1e0d9;--accent:#184f95;--good:#006300;--run:#184f95;--bad:#b32424;--warn:#8a4b00}
+@media (prefers-color-scheme:dark){:root{--page:#0d0d0d;--card:#1a1a19;--ink:#fff;--soft:#c3c2b7;--line:#2c2c2a;--accent:#86b6ef;--good:#0ca30c;--run:#86b6ef;--bad:#e66767;--warn:#fab219}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.45 "Segoe UI",system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline;padding:14px 20px 10px}
+h1{font-size:20px;margin:0}h2{font-size:16px;margin:0 0 8px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;padding:0 20px 24px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+#view{padding:0;overflow:hidden;position:relative;min-height:max(420px,min(72vh,760px))}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;background:#eef1f3;cursor:grab;touch-action:none}
+canvas:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+#help{position:absolute;left:12px;bottom:8px;color:#52514e;font-size:13px;pointer-events:none}
+aside{display:flex;flex-direction:column;gap:12px}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+button,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:5px 10px;cursor:pointer}
+button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--card);font-weight:600}
+label{display:flex;gap:8px;align-items:center;padding:2px 0}
+i{width:14px;height:14px;border-radius:3px;flex:none;border:1px solid rgba(128,128,128,.5)}
+.soft{color:var(--soft)}.wide{grid-column:1/-1;overflow-x:auto}
+td.state{white-space:nowrap}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}thead th{color:var(--soft);font-weight:600}
+.DONE,.PASS{color:var(--good)}.RUNNING,.DOING{color:var(--run)}.FAIL,.FAILED{color:var(--bad)}.STOPPED,.SLOW{color:var(--warn)}.WAITING,.NEXT{color:var(--soft)}
+td small{display:block;color:var(--soft)}
+progress{width:74px;height:8px;accent-color:var(--accent);display:block}
+#picked{position:absolute;left:12px;top:12px;margin:0;padding:10px 14px;max-width:260px;background:var(--card);border:1px solid var(--line);border-radius:8px}#drawing svg{display:block;width:100%;max-width:1100px;margin:0 auto 10px;border-radius:6px}#picked dt{color:var(--soft);font-size:13px}#picked dd{margin:0 0 6px}
+input[type=range]{width:100%}
+@media (max-width:900px){main{grid-template-columns:1fr}}
+</style>
+<header><h1 id="title">M0 to M6 · sizes and progress</h1><select id="study" aria-label="Study" hidden></select><span class="soft" id="when" role="status">Reading the study …</span></header>
+<main>
+<section class="card" id="view"><canvas id="gl" tabindex="0" aria-label="3D building. Arrow keys turn it, plus and minus zoom."></canvas>
+<div id="help">Drag to turn · right-drag to move · wheel to zoom · click a member for its size, bars and use</div>
+<dl id="picked" hidden></dl></section>
+<aside>
+<section class="card"><h2>Layout</h2><div class="row" id="layouts"></div></section>
+<section class="card"><h2>Colour by</h2><div class="row" id="modes"><button data-mode="kind" aria-pressed="true">Part and size</button><button data-mode="use" aria-pressed="false">Highest use</button></div>
+<div id="legend" style="margin-top:8px"></div></section>
+<section class="card"><h2>Storeys</h2><div id="range" class="soft">1 to 25</div>
+<input type="range" id="low" min="1" max="25" value="1" aria-label="Lowest storey"><input type="range" id="high" min="1" max="25" value="25" aria-label="Highest storey">
+<div class="row"><button id="whole">Whole building</button><button id="outrigger">Storey 13</button></div></section>
+<section class="card" id="revit" hidden><h2>Revit</h2><div class="soft">Insert → Link IFC → PROGRESS_3D/Revit in this study. <b>Use</b> files have the colours of the highest use, <b>Parts</b> files the colours of the parts.</div></section>
+</aside>
+<section class="card wide"><h2>Checks of every layout</h2><table id="stages"></table></section>
+<section class="card wide"><h2>Short earthquake trials</h2><table id="runs"></table>
+<p class="soft">A number is the highest use of the brace shortening, with 1.00 as the limit. Short trials cover only the strong part of a record. They are not full earthquake results.</p></section>
+<section class="card wide" id="ends" hidden><h2>Brace ends, plate welds and studs</h2><div id="drawing"></div><table id="build"></table><table id="ends_checks"></table>
+<p class="soft">First sizes of the steel parts. The strength of the concrete around the studs, bar clashes and the foundation still have to be checked. The dampers use the ends of their maker.</p></section>
+<section class="card wide"><h2>Who does what</h2><table id="work"></table></section>
+</main>
+<script>
+const LOOK = /*LOOK*/null;
+const SAVED = /*SAVED*/null;
+</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), make=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
+const WORD={DONE:["✓","Done"],PASS:["✓","Pass"],RUNNING:["▶","Running"],DOING:["▶","Doing"],FAIL:["✕","Over the limit"],FAILED:["✕","Failed"],STOPPED:["■","Stopped"],SLOW:["■","Slow step"],WAITING:["○","Waiting"],NEXT:["○","Next"]};
+let data=null,layout=null,mode="kind",hidden=new Set(["SLAB"]),low=1,high=25,picked=null,parts=[],study=0;
+const word=s=>WORD[s]||["?",s];
+
+/* ---------- 3D ---------- */
+const canvas=$("gl"),gl=canvas.getContext("webgl",{antialias:true});
+const cam={yaw:-.9,pitch:.32,dist:150,at:[12,9,47]};let count=[0,0],loc,mvp=null,eye=[0,0,0];
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const unit=a=>{const n=Math.hypot(...a);return a.map(v=>v/n)},rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+function axes(b){const z=b.length>6?b.slice(6,9):[0,0,1],x=b.length>6?b.slice(9,12):[1,0,0];return[x,cross(z,x),z]}
+function solid(out,b,color,alpha){
+ const[x,y,z]=axes(b),c=b.slice(0,3),h=[b[3]/2,b[4]/2,b[5]/2];
+ const at=(i,j,k)=>[0,1,2].map(n=>c[n]+i*h[0]*x[n]+j*h[1]*y[n]+k*h[2]*z[n]),push=(p,n)=>out.push(...p,...n,...color,alpha);
+ const quad=(p,q,r,s,n)=>{for(const v of[p,q,r,p,r,s])push(v,n)};
+ if(b[12]){const n=18;for(let i=0;i<n;i++){const a=2*Math.PI*i/n,e=2*Math.PI*(i+1)/n,p=[Math.cos(a),Math.sin(a)],q=[Math.cos(e),Math.sin(e)],m=(a+e)/2;
+  quad(at(...p,-1),at(...q,-1),at(...q,1),at(...p,1),[0,1,2].map(k=>Math.cos(m)*x[k]+Math.sin(m)*y[k]))}return}
+ const neg=v=>v.map(q=>-q);
+ quad(at(1,-1,-1),at(1,1,-1),at(1,1,1),at(1,-1,1),x);quad(at(-1,1,-1),at(-1,-1,-1),at(-1,-1,1),at(-1,1,1),neg(x));
+ quad(at(1,1,-1),at(-1,1,-1),at(-1,1,1),at(1,1,1),y);quad(at(-1,-1,-1),at(1,-1,-1),at(1,-1,1),at(-1,-1,1),neg(y));
+ quad(at(-1,-1,1),at(1,-1,1),at(1,1,1),at(-1,1,1),z);quad(at(-1,1,-1),at(1,1,-1),at(1,-1,-1),at(-1,-1,-1),neg(z));
+}
+const useOf=key=>{const u=data.uses;return((u.own||{})[layout]||{})[key]||(u.common||{})[key]};
+const band=u=>u==null?LOOK.bands[0]:LOOK.bands.slice(1).find(b=>u<=b[0]);
+const shown=p=>!hidden.has(p[0])&&p[2]>=low&&p[2]<=high;
+function build(){
+ parts=data&&layout?[...data.geometry.common,...(data.geometry.own[layout]||[])]:[];
+ if(!gl)return;
+ const firm=[],clear=[];
+ for(const p of parts){if(!shown(p))continue;const u=useOf(p[1]);let c=rgb(mode==="use"?band(u&&u[0])[2]:LOOK.kinds[p[0]][1]);
+  const see=(p[0]==="WALL"&&!hidden.has("PLATE")&&mode==="kind")||p[0]==="SLAB";
+  if(picked===p[1])c=[1,.85,.1];
+  for(const b of p[4])solid(see&&picked!==p[1]?clear:firm,b,c,see?.38:1)}
+ count=[firm.length/10,clear.length/10];gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(firm.concat(clear)),gl.STATIC_DRAW);draw();
+}
+function setup(){
+ if(!gl){$("help").textContent="This browser cannot show the 3D view. The tables below still work.";return}
+ const shader=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o},prog=gl.createProgram();
+ gl.attachShader(prog,shader(gl.VERTEX_SHADER,"attribute vec3 p,n;attribute vec4 c;uniform mat4 m;varying vec4 v;void main(){float l=.62+.38*abs(dot(n,normalize(vec3(.35,.6,.72))));v=vec4(c.rgb*l,c.a);gl_Position=m*vec4(p,1.);}"));
+ gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,"precision mediump float;varying vec4 v;void main(){gl_FragColor=vec4(v.rgb*v.a,v.a);}"));
+ gl.linkProgram(prog);gl.useProgram(prog);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+ for(const[name,size,from]of[["p",3,0],["n",3,12],["c",4,24]]){const a=gl.getAttribLocation(prog,name);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,size,gl.FLOAT,false,40,from)}
+ loc=gl.getUniformLocation(prog,"m");gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+}
+function draw(){
+ if(!gl)return;const w=canvas.clientWidth,h=canvas.clientHeight,r=window.devicePixelRatio||1;
+ if(canvas.width!==Math.round(w*r)||canvas.height!==Math.round(h*r)){canvas.width=Math.round(w*r);canvas.height=Math.round(h*r)}
+ gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ const cp=Math.cos(cam.pitch),away=[Math.cos(cam.yaw)*cp,Math.sin(cam.yaw)*cp,Math.sin(cam.pitch)];eye=cam.at.map((v,i)=>v+away[i]*cam.dist);
+ const z=away,x=unit(cross([0,0,1],z)),y=cross(z,x),f=1/Math.tan(.35),near=.5,far=1200,a=w/h;
+ const view=[x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,eye),-dot(y,eye),-dot(z,eye),1];
+ const proj=[f/a,0,0,0,0,f,0,0,0,0,(far+near)/(near-far),-1,0,0,2*far*near/(near-far),0];mvp=new Float32Array(16);
+ for(let c=0;c<4;c++)for(let q=0;q<4;q++)for(let k=0;k<4;k++)mvp[c*4+q]+=proj[k*4+q]*view[c*4+k];
+ cam.x=x;cam.y=y;cam.z=z;gl.uniformMatrix4fv(loc,false,mvp);
+ gl.depthMask(true);gl.drawArrays(gl.TRIANGLES,0,count[0]);gl.depthMask(false);gl.drawArrays(gl.TRIANGLES,count[0],count[1]);gl.depthMask(true);
+}
+function pick(px,py){
+ const w=canvas.clientWidth,h=canvas.clientHeight,t=Math.tan(.35),u=(2*px/w-1)*t*w/h,v=(1-2*py/h)*t,ray=unit([0,1,2].map(i=>u*cam.x[i]+v*cam.y[i]-cam.z[i]));
+ let best=Infinity,found=null;
+ for(const p of parts){if(!shown(p)||(p[0]==="WALL"&&!hidden.has("PLATE")&&mode==="kind"))continue;
+  for(const b of p[4]){const ax=axes(b),rel=sub(eye,b);let a=0,e=Infinity;
+   for(let i=0;i<3&&a<=e;i++){const o=dot(rel,ax[i]),d=dot(ray,ax[i]),s=b[3+i]/2;if(Math.abs(d)<1e-9){if(Math.abs(o)>s)e=-1;continue}
+    const q=(-s-o)/d,r=(s-o)/d;a=Math.max(a,Math.min(q,r));e=Math.min(e,Math.max(q,r))}
+   if(a<=e&&a<best){best=a;found=p}}}
+ return found;
+}
+function choose(p){
+ picked=p?p[1]:null;const box=$("picked");box.replaceChildren();box.hidden=!p;
+ if(p){const u=useOf(p[1]),rows=[["Part",LOOK.kinds[p[0]][0]],["Number",p[1].replace(/^[A-Z]+/,"")],["Storey",p[2]],["Size",p[3]],["Highest use",u?u[0].toFixed(2)+" of 1.00 · "+band(u[0])[1]:"Not checked yet"]];
+  if(u)rows.push(["Bars or force",u[1]]);for(const[a,b]of rows)box.append(make("dt",a),make("dd",b))}
+ build();
+}
+let drag=null;
+canvas.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY,moved:0,pan:e.button===2||e.shiftKey};canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener("pointermove",e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;drag.moved+=Math.abs(dx)+Math.abs(dy);
+ if(drag.pan){const s=cam.dist*.73/canvas.clientHeight;cam.at=cam.at.map((v,i)=>v-dx*s*cam.x[i]+dy*s*cam.y[i])}else{cam.yaw-=dx*.006;cam.pitch=Math.max(-1.4,Math.min(1.5,cam.pitch+dy*.006))}draw()});
+canvas.addEventListener("pointerup",e=>{if(drag&&drag.moved<4&&!drag.pan){const r=canvas.getBoundingClientRect();choose(pick(e.clientX-r.left,e.clientY-r.top))}drag=null});
+canvas.addEventListener("contextmenu",e=>e.preventDefault());
+canvas.addEventListener("wheel",e=>{e.preventDefault();cam.dist=Math.max(6,Math.min(500,cam.dist*Math.exp(e.deltaY*.001)));draw()},{passive:false});
+canvas.addEventListener("keydown",e=>{const k={ArrowLeft:()=>cam.yaw-=.1,ArrowRight:()=>cam.yaw+=.1,ArrowUp:()=>cam.pitch=Math.min(1.5,cam.pitch+.1),ArrowDown:()=>cam.pitch=Math.max(-1.4,cam.pitch-.1),"+":()=>cam.dist*=.9,"=":()=>cam.dist*=.9,"-":()=>cam.dist*=1.1}[e.key];if(k){k();e.preventDefault();draw()}});
+new ResizeObserver(draw).observe(canvas);
+
+/* ---------- controls and tables ---------- */
+function legend(){
+ const box=$("legend");box.replaceChildren();if(!data)return;
+ for(const[k,[name,color]]of Object.entries(LOOK.kinds)){const mine=parts.filter(p=>p[0]===k);if(!mine.length)continue;
+  const l=make("label"),c=make("input");c.type="checkbox";c.checked=!hidden.has(k);c.onchange=()=>{c.checked?hidden.delete(k):hidden.add(k);build()};l.append(c);
+  if(mode==="kind"){const i=make("i");i.style.background=color;l.append(i)}
+  const t=make("span",name);t.append(make("small"," "+[...new Set(mine.map(p=>p[3]))].join(", "),"soft"));l.append(t);box.append(l)}
+ if(mode==="use"){const h=make("div","Use of the strength, 1.00 is the limit","soft");h.style.marginTop="8px";box.append(h);
+  for(const[,name,color]of LOOK.bands){const l=make("label"),i=make("i");i.style.background=color;l.append(i,make("span",name));box.append(l)}}
+}
+function pressed(box,test){for(const b of box.children)b.setAttribute("aria-pressed",test(b))}
+function pickLayout(name){layout=name;picked=null;pressed($("layouts"),b=>b.textContent===name);build();legend();choose(null)}
+function status(cell,s,text){const[sign,name]=word(s);cell.append(make("span",sign+" "+name,s));if(text)cell.append(make("small",text))}
+function tables(){
+ const s=data.state;$("when").textContent=(SAVED?"Saved ":"Read ")+(s.read||"")+(SAVED?"":" · refreshes every 20 seconds");
+ $("revit").hidden=!(s.revit||[]).length;
+ const head=(t,names)=>{const h=make("thead"),r=make("tr");names.forEach(n=>r.append(make("th",n)));h.append(r);const b=make("tbody");t.replaceChildren(h,b);return b};
+ let b=head($("stages"),["Layout",...Object.values(LOOK.stages)]);
+ for(const[name,found]of Object.entries(s.stages||{})){const r=make("tr");r.append(make("th",name));for(const k in LOOK.stages){const c=make("td");status(c,found[k].state,found[k].text);r.append(c)}b.append(r)}
+ b=head($("runs"),["Layout",...LOOK.events]);
+ for(const name of Object.keys(s.stages||{})){const r=make("tr");r.append(make("th",name));
+  for(const e of LOOK.events){const c=make("td"),q=(s.runs||[]).find(v=>v.layout===name&&v.event===e);
+   if(!q)c.append(make("span","○","WAITING"));else{const over=q.brace>1;status(c,over?"FAIL":q.state==="DONE"&&q.brace!=null?"PASS":q.state,null);
+    if(q.brace!=null)c.append(make("small","Brace "+q.member+": "+q.brace.toFixed(2)+(q.state==="DONE"?"":" so far")));
+    if(q.state!=="DONE"&&q.part!=null){const p=make("progress");p.max=1;p.value=q.part;p.setAttribute("aria-label",name+" "+e);c.append(p,make("small",q.reached_s.toFixed(1)+" of "+q.target_s.toFixed(1)+" s"))}}
+   r.append(c)}b.append(r)}
+ b=head($("work"),["Who","Work","State","Note"]);
+ for(const w of s.work||[]){const r=make("tr"),c=make("td",null,"state");status(c,w.state);r.append(make("th",w.who),make("td",w.task),c,make("td",w.note,"soft"));b.append(r)}
+}
+$("modes").onclick=e=>{if(!e.target.dataset.mode)return;mode=e.target.dataset.mode;pressed($("modes"),b=>b.dataset.mode===mode);build();legend()};
+function storeys(a,b){low=Math.min(a,b);high=Math.max(a,b);$("low").value=low;$("high").value=high;$("range").textContent=low===high?"Storey "+low:low+" to "+high;build()}
+$("low").oninput=()=>storeys(+$("low").value,Math.max(+$("low").value,high));$("high").oninput=()=>storeys(Math.min(low,+$("high").value),+$("high").value);
+$("whole").onclick=()=>{Object.assign(cam,{dist:150,at:[12,9,47]});storeys(1,25)};$("outrigger").onclick=()=>{Object.assign(cam,{dist:62,at:[12,9,47.5]});storeys(13,13)};
+function connections(found){
+ $("ends").hidden=!found;if(!found)return;$("drawing").innerHTML=found.drawing;const rows=(t,names,list)=>{const h=make("thead"),r=make("tr"),b=make("tbody");names.forEach(n=>r.append(make("th",n)));h.append(r);
+  for(const l of list){const q=make("tr");l.forEach((v,i)=>q.append(make(i?"td":"th",v)));b.append(q)}t.replaceChildren(h,b)};
+ rows($("build"),["Part for the "+found.tube+" brace","Size"],found.parts);
+ rows($("ends_checks"),["Check","Use, limit 1.00","Rule"],found.checks.map(c=>[c[0],c[1].toFixed(2),c[2]]));
+}
+function open(found){
+ data=found;$("title").textContent=data.study+" · sizes and progress";document.title=$("title").textContent;connections(data.connections);
+ const box=$("layouts");box.replaceChildren();for(const n of data.layouts){const b=make("button",n);b.onclick=()=>pickLayout(n);box.append(b)}
+ const all=[...data.geometry.common,...Object.values(data.geometry.own).flat()].flatMap(p=>p[4]);
+ if(all.length){const mid=i=>(Math.min(...all.map(b=>b[i]))+Math.max(...all.map(b=>b[i])))/2;cam.at=[mid(0),mid(1),mid(2)]}
+ pickLayout(data.layouts.includes(layout)?layout:data.layouts.includes("M1")?"M1":data.layouts[0]);
+}
+async function ask(what){const r=await fetch("/"+what+"?study="+study),v=await r.json();if(v.error)throw new Error(v.error);return v}
+async function refresh(){try{const s=await ask("state");if(data){data.state=s;tables()}}catch(e){$("when").textContent="Not updated: "+e.message+". Open the page again if this stays."}}
+async function load(){try{$("when").textContent="Reading the building. The first time takes about 20 seconds …";const b=await ask("building");b.state={};open(b);$("when").textContent="Reading the checks …";await refresh()}catch(e){$("when").textContent=e.message}}
+setup();
+if(SAVED){open(SAVED);tables()}else{
+ if(LOOK.studies.length>1){const s=$("study");s.hidden=false;LOOK.studies.forEach((n,i)=>{const o=make("option",n);o.value=i;s.append(o)});s.onchange=()=>{study=+s.value;load()}}
+ load();setInterval(refresh,20000)}
+</script>
+</html>

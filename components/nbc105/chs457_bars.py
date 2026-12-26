@@ -7,7 +7,7 @@ from math import isclose, sqrt
 from pathlib import Path
 
 from components.nbc105 import chs457, chs457_net, chs457_walls
-from components.nbc105.p28_linear import NAMES, require, rows, save, sha256_file
+from components.nbc105.p28_linear import NAMES, SLAB_MM, require, rows, save, sha256_file
 
 GROUPS = ("gravity", "ULS_gravity", "ESM_ULS", "MRSM_ULS", "ESM_SLS", "MRSM_SLS")
 
@@ -107,7 +107,7 @@ def materials(source, study):
                 "reference_shell_mm": 600,
                 "net_concrete_mm": 572,
                 "plate_mm": 28,
-                "slab_mm": 140,
+                "slab_mm": SLAB_MM,
             }
         )
     save(study / "Reactions45/Materials.csv", audited)

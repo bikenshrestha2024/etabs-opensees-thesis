@@ -165,6 +165,16 @@ def _case_window(case, thesis_python=None):
 
     thesis_action.triggered.connect(open_thesis_module)
 
+    from components.ui import progress_board
+    if case.root.name in progress_board.LAYOUTS:
+        def open_progress():
+            try:
+                progress_board.start(case.root.parent, python=thesis_python)
+            except OSError as error:
+                window.statusBar().showMessage(f"Could not open the progress page. {error}", 10000)
+
+        toolbar.addAction(progress_board.TITLE, open_progress)
+
     inspector = QWidget()
     layout = QVBoxLayout(inspector)
     heading = QLabel("Saved model assignments")

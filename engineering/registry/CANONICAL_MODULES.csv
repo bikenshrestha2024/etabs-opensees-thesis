@@ -277,3 +277,5 @@ chs457_column_bars,components/nbc105/chs457_column_bars.py,NEW_WITH_JUSTIFICATIO
 chs457_coupling_bars,components/nbc105/chs457_coupling_bars.py,NEW_WITH_JUSTIFICATION,Check M45 diagonal steel and its fit at the plated jambs,FOCUSED_TESTS_PASSED
 chs457_wall_bars,components/nbc105/chs457_wall_bars.py,NEW_WITH_JUSTIFICATION,Design M45 pier reinforcement with fixed openings and shared elevation bands,FOCUSED_TESTS_PASSED
 chs457_bars,components/nbc105/chs457_bars.py,NEW_WITH_JUSTIFICATION,Audit M45 materials and publish the coordinated reinforcement schedules,FOCUSED_TESTS_PASSED
+brace_end,components/nbc105/brace_end.py,NEW_WITH_JUSTIFICATION,"Gusset, welds and studs of a round brace and the wall plate",FOCUSED_TESTS_PASSED
+progress_board,components/ui/progress_board.py,NEW_WITH_JUSTIFICATION,"3D page of sizes, use, progress and work list",FOCUSED_TESTS_PASSED

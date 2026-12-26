@@ -1,0 +1,49 @@
+# Brace ends, plate welds and studs
+
+[Code](../../../../components/nbc105/brace_end.py) · [Tests](../../tests/test_brace_end.py.md) · [Sizes and results](../../../validation/20261226_CHS406x20_SIZES/README.md)
+
+First sizes of the steel connections of a round brace and of the 28 mm wall plate.
+
+```
+python -m components.nbc105.brace_end --tube-mm 406.4 20
+```
+
+## How the brace end works
+
+The tube is slotted and welded to one gusset plate. The gusset continues into the middle of the concrete beam as one plate with headed studs on both faces. The brace force goes from the tube through the slot welds into the gusset and from the studs into the beam. A bare strip of twice the gusset thickness lets the brace bend sideways without tearing the plate.
+
+## Forces
+
+| Force | Rule | Value for 406.4 × 20 mm |
+|---|---|---|
+| Connection force | NBC 105:2025 Annex B §3.1(c), Eq. 3.1, p. 87: 1.1 × 1.25 × design yield strength × area | 11,517 kN |
+| Expected tension | ANSI/AISC 341-22 §F2.6c(1), p. 9.1-74: Ry Fy Ag | 10,470 kN |
+| Expected compression | ANSI/AISC 341-22 §F2.3, p. 9.1-69: smaller of Ry Fy Ag and Fne Ag / 0.877 | 10,470 kN or less |
+
+The larger NBC force is used for tension. After one brace has buckled, 0.3 of its expected compression stays (ANSI/AISC 341-22 §F2.3).
+
+## Functions
+
+- `connection_force(tube)` and `expected_compression(tube)` give the forces in kN.
+- `shear_lag(tube, plate, length)` gives the eccentricity and the factor U of ANSI/AISC 360-22 Table D3.1, case 5, p. 16.1-34.
+- `tube_end(tube, ...)` checks the slot welds, the slotted tube with its side plates and the gusset in tension, tearing and compression.
+- `stud_forces(...)` shares a force and a moment among the studs of a plate in proportion to their distance from its middle.
+- `embedded_plate(tube, ...)` checks the studs for both braces at full force, after one brace has buckled, and with one brace alone.
+- `wall_plate(pitch)` checks the studs of every pier width and the edge weld of the 28 mm plate.
+- `parts(tube)` lists what to build and `drawing(tube)` draws it to scale.
+
+Every row has its rule with page, the demand, the strength and the use. A use of 1.00 is the limit.
+
+## What is not covered
+
+- Concrete breakout and pryout of the stud groups, and the stirrups that must act as anchor bars.
+- Beam bars and stirrups that cross the plate inside the beam.
+- Lower brace ends at the columns, where the plate has to pass the column bars.
+- The base of the wall plate and the foundation. This needs the raft depth.
+- The edge members of ANSI/AISC 341-22 §H6.5d at the full strength of the plate. The design forces use only a small part of the plate.
+- Fracture of the welds and the tube under repeated loading.
+- Damper ends. They follow the maker of the damper.
+
+The connections make the free length of the tube shorter than in the model. The model keeps the longer length.
+
+These sizes are a proposal for the supervisor and the fabricator. They do not change the analysis model.

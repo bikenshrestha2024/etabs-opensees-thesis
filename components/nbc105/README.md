@@ -141,6 +141,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [chs457_net.py](chs457_net.py) · [Guide](../../docs/source/components/nbc105/chs457_net.py.md)
 - [chs457_recheck.py](chs457_recheck.py) · [Guide](../../docs/source/components/nbc105/chs457_recheck.py.md)
 - [chs457_end.py](chs457_end.py) · [Guide](../../docs/source/components/nbc105/chs457_end.py.md)
+- [brace_end.py](brace_end.py) · [Guide](../../docs/source/components/nbc105/brace_end.py.md) · Gusset, welds, side plates and studs of a round brace, and the welds and studs of the wall plate.
 - [chs457_hooks.py](chs457_hooks.py) · [Guide](../../docs/source/components/nbc105/chs457_hooks.py.md)
 - [chs457_split.py](chs457_split.py) · [Guide](../../docs/source/components/nbc105/chs457_split.py.md)
 - [chs457_transfer.py](chs457_transfer.py) · [Guide](../../docs/source/components/nbc105/chs457_transfer.py.md)
