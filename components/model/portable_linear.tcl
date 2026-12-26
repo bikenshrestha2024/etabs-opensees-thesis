@@ -112,7 +112,7 @@ proc edges95 {u axis} {
     return $drifts
 }
 proc esm95 {state out} {
-    global structures pending weights elevations areas schedule
+    global structures pending weights elevations areas schedule strengthGravity
     [dict get $structures $state] 1
     set pending {}
     set ref {}
@@ -139,7 +139,7 @@ proc esm95 {state out} {
     [dict get $structures $state]
     set pending {}
     if {$state eq "uls"} {
-        solve95 0 0 {} 1.2 1.5 1
+        solve95 0 0 {} {*}$strengthGravity 1
         save95 $out/ULS_gravity_supports.csv $::lastReactions
     }
     set stream [open $out/${state}_static.csv w]

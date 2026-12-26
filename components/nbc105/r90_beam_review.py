@@ -1,6 +1,6 @@
 """Review R90 line-beam forces without publishing over shell or history runs.
 
-[REF docs/validation/R90_FIXED_SECTIONS.md]
+[REF docs/source/components/nbc105/r90_beam_review.py.md; docs/validation/R90_FIXED_SECTIONS.md]
 """
 
 import argparse
@@ -18,7 +18,10 @@ from components.shared.file_hashing import sha256_file
 
 
 def initial_pdelta(path):
-    """Eight signed IS 16700 §7.2(d) cases on 25 floors using the R90 ULS earthquake."""
+    """Eight signed IS 16700 §7.2(d) cases on 25 floors using the R90 ULS earthquake.
+
+    [REF docs/source/components/nbc105/r90_beam_review.py.md]
+    """
     with path.open(newline="", encoding="utf-8-sig") as f:
         rows = [r for r in csv.DictReader(f) if r["case"].startswith("IS_INITIAL")]
     expected = {
@@ -46,7 +49,10 @@ def initial_pdelta(path):
 
 
 def verified_cases(case, batch, tables):
-    """Keep first-order member actions separate from second-order drift and initial IS cases."""
+    """Keep first-order member actions separate from second-order drift and initial IS cases.
+
+    [REF docs/source/components/nbc105/r90_beam_review.py.md]
+    """
     from components.model.linear_domain import verified_script
     from components.model.outrigger_storey_sweep import SYSTEM
 
@@ -263,7 +269,10 @@ def pier_shear(name, actions, design):
 
 
 def plan(root):
-    """Fresh serial jobs for the same queue and stop button in all three GUIs."""
+    """Fresh serial jobs for the same queue and stop button in all three GUIs.
+
+    [REF docs/source/components/nbc105/r90_beam_review.py.md]
+    """
     from datetime import datetime, timezone
 
     from components.model.linear_domain import verified_script
@@ -345,6 +354,7 @@ def plan(root):
 
 
 def main():
+    """Check one finished batch and save its tables. [REF docs/source/components/nbc105/r90_beam_review.py.md]"""
     from components.nbc105.r90_checks import common_review
 
     parser = argparse.ArgumentParser(description=__doc__)
