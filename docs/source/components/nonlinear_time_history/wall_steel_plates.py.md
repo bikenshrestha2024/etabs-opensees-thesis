@@ -27,14 +27,14 @@ A nonlinear run
 
 | Step | Rule | Place |
 |---|---|---|
-| Strength | Vn = 0.6 Asp Fy, φ 0.90. The concrete is not counted | ANSI/AISC 341-10 Eq. H6-1, printed p. 9.1-100 |
+| Strength | Vn = 0.6 Asp Fy, φ 0.90. The concrete is not counted | ANSI/AISC 341-22 Eq. H6-1, printed p. 9.1-126 |
 | Demand | 1.3 times the mean of the records | ASCE/SEI 7-22 Eq. 16.4-1, p. 190 |
-| Least plate | 9.5 mm. Here 10 mm | ANSI/AISC 341-10 §H6.4a, printed p. 9.1-100 |
-| Concrete cover of the plate | 100 mm each side, bars at least 0.25% both ways, studs or ties | ANSI/AISC 341-10 §H6.5c, printed p. 9.1-101 |
+| Least plate | 10 mm | ANSI/AISC 341-22 §H6.4a, printed p. 9.1-125 |
+| Concrete cover of the plate | 100 mm each side, bars at least 0.25% both ways, studs or ties | ANSI/AISC 341-22 §H6.5c, printed p. 9.1-126 |
 
 The mean stress over the wall may reach 0.9 × 0.6 × 345 × t / (600 × 1.3). That is 6.7 MPa for 28 mm. A wall passes with the plate alone or with the reinforced concrete alone. The two strengths are never added.
 
-The 2022 edition of AISC 341 was not available. Check it before a final design. EN 1998-1:2004 §7.11, printed pp. 186-187, has rules for the same kind of wall.
+The 2022 edition replaced the 2010 one here on 26 December 2026. The formula, φ and the concrete cover are the same. §H6.1 and §H6.6c, printed pp. 9.1-124 and 9.1-127, ask for steel or composite members along the edges of the plate. This model has none, so the supervisor has to accept that use of the rule. EN 1998-1:2004 §7.11, printed pp. 186-187, has rules for the same kind of wall.
 
 ## Papers
 
@@ -102,7 +102,7 @@ The second trial had 25 mm at every storey. M1 ran through Kobe with it. All 50 
 - shear against 0.9 × 0.6 Fy × t × length, Eq. H6-1,
 - axial force and bending against the plastic strength (N/Np)² + M/Mp ≤ 1, with the stress reduced for the shear by von Mises.
 
-The second check is an engineering judgement on the safe side. AISC 341-10 asks only for the shear.
+The second check is an engineering judgement on the safe side. AISC 341-22 asks only for the shear.
 
 `require_no_plate` stops the [P25 study](../../../validation/P25.md) and the [quick comparison](../../../validation/R90_PLATE_REVIEW.md) on a model that already has the plate. They add their own plate to a model without one, so its weight and stiffness would count twice.
 

@@ -219,11 +219,14 @@ def _analysis_dock(window, case):
             plate.clicked.connect(open_plate)
             layout.addWidget(plate)
 
-        def open_p25():
+        def open_p25(_checked=False, *, details=False):
             import webbrowser
             from PySide6.QtWidgets import QMessageBox
             from components.nbc105.p25_review import page
             report = page(case)
+            if details and report:
+                from components.nbc105.p25_detail_report import current
+                report = current(report.parent)
             if report:
                 webbrowser.open(report.as_uri())
             else:
@@ -231,6 +234,9 @@ def _analysis_dock(window, case):
         study = QPushButton("P25 results · Python / Tcl · IFC")
         study.clicked.connect(open_p25)
         layout.addWidget(study)
+        details_button = QPushButton("Plate sensitivity · H6 · details")
+        details_button.clicked.connect(lambda *_: open_p25(details=True))
+        layout.addWidget(details_button)
         return _attach_dock(window, body, layout, dock, scroll)
     from components.model.outrigger_layout import PRESETS
     if case.root.name in PRESETS and hasattr(window, "_thesis_edition"):

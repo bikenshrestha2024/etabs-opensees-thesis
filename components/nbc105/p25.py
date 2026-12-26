@@ -24,8 +24,17 @@ OFFSET = 8000000
 SECTION = 8700000
 # Two outer concrete skins. Preserve membrane EA and bending EI by matching
 # the zeroth and second thickness moments about their common centre.
-TE = math.sqrt((0.6**3 - T**3) / (0.6 - T))
-EF = (0.6 - T) / TE
+
+
+def skins(thickness):
+    """Equivalent RC thickness (m), stiffness fraction. Only analysed candidates. [REF docs/source/components/nbc105/p25.py.md]"""
+    if thickness not in (0.020, T, 0.030):
+        raise ValueError("Study thickness must be 20, 25 or 30 mm")
+    effective = math.sqrt((0.6**3 - thickness**3) / (0.6 - thickness))
+    return effective, (0.6 - thickness) / effective
+
+
+TE, EF = skins(T)
 
 
 def require(check, msg):
@@ -34,8 +43,18 @@ def require(check, msg):
         raise ValueError(msg)
 
 
-def plan(case, script):
+def plan(case, script, *, thickness=T, participation=1.0):
     """Plate elements, added weight and added mass of one layout, from the verified beam script and the saved model. [REF docs/source/components/nbc105/p25.py.md]"""
+    skins(thickness)
+    require(
+        participation == 1.0 or (participation == 0.5 and thickness == T),
+        "plate stiffness",
+    )
+    variant = (
+        {}
+        if (thickness, participation) == (T, 1.0)
+        else {"sensitivity_m": thickness, "stiffness_factor": participation}
+    )
     model = case.payload
     require_no_plate(model)
     name = case.root.name
@@ -73,12 +92,12 @@ def plan(case, script):
             and math.isclose(prop["weight"], 24.992618),
             "wall properties",
         )
-        volume += s["area"] * T
+        volume += s["area"] * thickness
         included += 1
         for n in s["nodes"]:
-            extra[int(n)] += s["area"] * T * (STEEL - prop["weight"]) / 4
+            extra[int(n)] += s["area"] * thickness * (STEEL - prop["weight"]) / 4
     require(
-        included == 3200 and abs(volume - 80.75) < 0.0001,
+        included == 3200 and abs(volume - 3230 * thickness) < 0.0001,
         f"wall coverage {included}, {volume}",
     )
     require(
@@ -101,6 +120,7 @@ def plan(case, script):
             for j, share in storey_shares(model["nodes"][key][2], z, 0.0):
                 dz[j] += w * share
     return {
+        **variant,
         "layout": name,
         "model": case.model_sha256,
         "config": case.config_sha256,
@@ -134,11 +154,13 @@ def _capture(path):
 """
 
 
-def generate(case, out):
+def generate(case, out, *, thickness=T, participation=1.0):
     """Write the plated script of one layout with its plate data into a new folder. [REF docs/source/components/nbc105/p25.py.md]"""
     script = verified_script(case)
     require(script, "verified beam scripts required")
-    spec = plan(case, script)
+    spec = plan(case, script, thickness=thickness, participation=participation)
+    te, ef = skins(thickness)
+    modulus = "2e8" if participation == 1.0 else "1e8"
     name = case.root.name
     folder = out / name
     folder.mkdir(parents=True, exist_ok=False)
@@ -153,7 +175,7 @@ def generate(case, out):
     # Do not alter a slab or a coupling beam. Both concrete and plate sections have zero
     # density because their weights and masses are already assigned explicitly.
     def section(m):
-        return f"    ops.section('ElasticMembranePlateSection', 500000, {float(m[1]) * EF!r}, 0.2, {TE!r}, 0.0)\n    ops.section('ElasticMembranePlateSection', {SECTION}, 2e8, 0.3, {T}, 0.0)"
+        return f"    ops.section('ElasticMembranePlateSection', 500000, {float(m[1]) * ef!r}, 0.2, {te!r}, 0.0)\n    ops.section('ElasticMembranePlateSection', {SECTION}, {modulus}, 0.3, {thickness}, 0.0)"
 
     sub(
         r"^    ops.section\('ElasticMembranePlateSection', 500000, (\S+), 0.2, 0.6, 0.0\)",
@@ -272,16 +294,29 @@ def generate(case, out):
         ),
         1,
     )
+    if "sensitivity_m" in spec:
+        src = (
+            f"# Research sensitivity {1000 * thickness:g} mm, plate stiffness factor {participation:g}\n"
+            + src
+        )
+        src = src.replace(
+            "INPUT['preloadWeight']+=",
+            f"INPUT['plate_variant']=({thickness!r},{participation!r})\nINPUT['preloadWeight']+=",
+        )
     (folder / f"{name}.py").write_text(src, encoding="utf8")
     return folder
 
 
-def solve(root, out, name):
+def solve(root, out, name, *, thickness=T, participation=1.0):
     """Run gravity, static and modal steps of one plated layout. [REF docs/source/components/nbc105/p25.py.md]"""
     from threadpoolctl import threadpool_limits
 
     case = load_case(root / name)
-    folder = generate(case, out)
+    folder = generate(case, out, thickness=thickness, participation=participation)
+    if (thickness, participation) != (T, 1.0):
+        from components.nbc105 import p25_tcl
+
+        p25_tcl.generate(case, out)
     code = runpy.run_path(str(folder / f"{name}.py"))
     with threadpool_limits(limits=1):
         code["build"]("uls", linear=True)

@@ -99,6 +99,19 @@ def compare_source(case, spec):
     )
 
 
+def gross_web_floor(row):
+    """NBC Annex A 5.1(4) gross mesh floor with 5.2 shear evaluated on net RC. [REF docs/source/components/nbc105/p25_schedule.py.md]"""
+    from components.nbc105.annex_a_rc_detailing import WALL_WEB_MIN_RATIO
+
+    if row["required_mm2"] is None:
+        return row
+    floor = WALL_WEB_MIN_RATIO * 600 * row["spacing_mm"]
+    result = dict(row, required_mm2=max(floor, row["required_mm2"]))
+    if row["provided_mm2"] < floor and row["result"] == "CHECKED":
+        result["result"] = "MESH REVIEW"
+    return result
+
+
 def net_wall(w):
     """Net RC section sensitivity. Preserve web steel and recheck mixed boundary on net area.
     [REF NBC 105:2025 Annex A §§5.1–5.3, pp. 76–78]
@@ -201,7 +214,9 @@ def revised(tables, parts, designs):
         tables["Proposed_IS"].extend(
             shear_rows(name, a, design["coupling_beams"], excluded_mm=25)
         )
-        tables["Proposed_net_shear"].extend(pier_shear(name, a, design))
+        tables["Proposed_net_shear"].extend(
+            gross_web_floor(row) for row in pier_shear(name, a, design)
+        )
         walls, values = checks["walls"]
         for w, force in zip(walls, values, strict=True):
             ratio = w["end_ratio"]

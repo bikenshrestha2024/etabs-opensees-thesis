@@ -1246,20 +1246,22 @@ def open_run_all(parent, case, *, linear=False, single=False, beam_engine=None):
             results = ttk.Button(actions_row, text="Output folder", state="disabled")
             for button in (start, stop, results, ttk.Button(actions_row, text="Log folder", command=lambda: open_folder(log.parent))):
                 button.pack(side="left", padx=4)
-            def beam_checks(plated=False):
-                if plated:
+            def beam_checks(plated=False, sensitivity=False):
+                if sensitivity:
+                    from components.nbc105.p25_sensitivity import queue_plan as plan
+                elif plated:
                     from components.nbc105.p25_review import queue_plan as plan
                 else:
                     from components.nbc105.r90_beam_review import plan
                 if active or queue:
                     return
                 if not messagebox.askyesno("M0–M6 · OpenSeesPy",
-                        ("Run all seven 25 mm plate models with updated mass and check the saved bars? " if plated
+                        ("Run 21 plate sensitivity analyses? This keeps the P25 analysis, saves separate 20, 30 and reduced-stiffness 25 mm results, and refreshes the detail reports and Revit25 exports. " if sensitivity else "Run all seven 25 mm plate models with updated mass and check the saved bars? " if plated
                          else "Run all seven beam models and both limit states, then check the saved common bars? ") +
                         "This uses OpenSeesPy and the saved R90 inputs. No time histories.", parent=panel):
                     return
                 try:
-                    folder, jobs = plan(_same_case(case).root.parent)
+                    folder, jobs = plan(_same_case(case) if sensitivity else _same_case(case).root.parent)
                     env = {**_native_worker_environment(), "PYTHONUTF8": "1", "OMP_NUM_THREADS": "1",
                            "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1", "MKL_THREADING_LAYER": "SEQUENTIAL"}
                     for label, args in jobs:
@@ -1287,18 +1289,25 @@ def open_run_all(parent, case, *, linear=False, single=False, beam_engine=None):
                     else:
                         messagebox.showinfo(LABEL, "Regenerate the matching wall plate comparison.", parent=win)
                 ttk.Button(checks, text="Wall plate · fixed forces", command=open_plate).pack(side="right")
-            def open_p25():
+            def open_p25(details=False):
                 import webbrowser
                 from components.nbc105.p25_review import page
                 report = page(_same_case(case))
+                if details and report:
+                    from components.nbc105.p25_detail_report import current
+                    report = current(report.parent)
                 if report:
                     webbrowser.open(report.as_uri())
                 else:
-                    messagebox.showinfo(LABEL, "Run the 25 mm plate study for a current report.", parent=win)
+                    messagebox.showinfo(LABEL, "Finish the matching P25 study and sensitivity review first.", parent=win)
             study = ttk.LabelFrame(form, text="25 mm embedded plate · updated mass · separate study", padding=5)
             study.pack(fill="x", pady=4)
             ttk.Button(study, text="Run M0–M6 + member checks (Py)", command=lambda: beam_checks(True)).pack(side="left")
             ttk.Button(study, text="P25 results · Python / Tcl · IFC", command=open_p25).pack(side="right")
+            detail_row = ttk.Frame(form)
+            detail_row.pack(fill="x", pady=3)
+            ttk.Button(detail_row, text="Run plate sensitivity…", command=lambda: beam_checks(sensitivity=True)).pack(side="left")
+            ttk.Button(detail_row, text="Plate sensitivity · H6 · details", command=lambda: open_p25(True)).pack(side="right")
             panel.protocol("WM_DELETE_WINDOW", lambda: status.set("Stop the queue before closing.") if active else panel.destroy())
             panel.bind("<Destroy>", lambda event: cancel() if event.widget == panel else None, add="+")
 

@@ -3,7 +3,7 @@
 Each plate is one shell element on the four nodes of its wall element, so concrete and steel move together. The steel is that of the
 braces and their ribs. No size and no concrete grade changes. The thickness is saved once, with the wall shells of the exported model.
 
-[REF ANSI/AISC 341-10 §H6.5b, Eq. H6-1, printed p. 9.1-100, §H6.4a, printed p. 9.1-100, §H6.5c, printed p. 9.1-101]
+[REF ANSI/AISC 341-22 §H6.5b, Eq. H6-1, printed p. 9.1-126, §H6.4a, printed p. 9.1-125, §H6.5c, printed p. 9.1-126]
 [REF Wang et al. 2024, doi:10.3390/buildings14071972; Li et al. 2025, doi:10.3390/buildings15020291]
 [REF docs/source/components/nonlinear_time_history/wall_steel_plates.py.md]
 """
@@ -22,7 +22,7 @@ PART = 100_000                          # tag step between the parts of a wall s
 TAG_BASE, TAG_END = 8_000_000, 8_900_000        # element tag = base + position of the wall shell in the export
 MATERIAL, FIBRE = 8_000_001, 8_000_002
 SECTION_BASE = 8_001_000                # plus the plate thickness in tenths of a millimetre
-LEAST_MM = 10.                          # the code asks for 3/8 inch, 9.5 mm
+LEAST_MM = 10.                          # 3/8 inch in the code, given there as 10 mm
 STRENGTH_FACTOR, SHEAR_YIELD = .9, .6   # Eq. H6-1
 
 
@@ -35,7 +35,7 @@ def of_wall(trial, category, name):
     """Plate thickness in m of one area of the export, from ``wall_plate_mm`` of the section trial. All wall piers have the same plate.
 
     The coupling beams above the doors are beam elements and have none.
-    [REF ANSI/AISC 341-10 §H6.4a, printed p. 9.1-100, least thickness]
+    [REF ANSI/AISC 341-22 §H6.4a, printed p. 9.1-125, least thickness]
     [REF docs/source/components/nonlinear_time_history/wall_steel_plates.py.md]
     """
     plate = float((trial or {}).get("wall_plate_mm") or 0.)
@@ -85,7 +85,7 @@ def of_piers(payload, model_sha256):
 def thicknesses(walls, shells_of):
     """{position of the wall shell: plate thickness in m} from the rows of the design. A row without ``plate_mm`` has no plate.
 
-    [REF ANSI/AISC 341-10 §H6.4a, printed p. 9.1-100, least thickness]
+    [REF ANSI/AISC 341-22 §H6.4a, printed p. 9.1-125, least thickness]
     [REF docs/source/components/nonlinear_time_history/wall_steel_plates.py.md]
     """
     found = {}
@@ -175,7 +175,7 @@ def elastic_use(row, n, m, v):
 
     Shear follows Eq. H6-1. Axial force and bending follow the plastic strength of a rectangle, M / Mp + (N / Np)² <= 1, with 0.9 Fy lowered
     by the shear stress of the same pier (von Mises). ``v`` is the largest shear, or one value for each axial force and moment.
-    [REF ANSI/AISC 341-10 Eq. H6-1, printed p. 9.1-100; docs/source/components/nonlinear_time_history/wall_steel_plates.py.md]
+    [REF ANSI/AISC 341-22 Eq. H6-1, printed p. 9.1-126; docs/source/components/nonlinear_time_history/wall_steel_plates.py.md]
     """
     length, plate = row["length_mm"], row["plate_mm"]
     area = length * plate
@@ -195,6 +195,6 @@ def placed(ops):
 def strength_stress(plate_mm, wall_mm):
     """Design shear strength of the plate over the area of the wall, MPa. The concrete is not counted.
 
-    [REF ANSI/AISC 341-10 Eq. H6-1, printed p. 9.1-100; docs/source/components/nonlinear_time_history/wall_steel_plates.py.md]
+    [REF ANSI/AISC 341-22 Eq. H6-1, printed p. 9.1-126; docs/source/components/nonlinear_time_history/wall_steel_plates.py.md]
     """
     return STRENGTH_FACTOR * SHEAR_YIELD * FY * plate_mm / wall_mm

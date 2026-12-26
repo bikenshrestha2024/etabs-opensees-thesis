@@ -16,7 +16,7 @@ python -m components.nbc105.case_check "<export>"
 | Bars of beams, columns, joints, walls and coupling beams | Annex A 4 and 5 |
 | Length over thickness of the connected wall with its openings, a single pier is `REVIEW` | Annex A 5.1(3), 5.6(1) |
 | Wall shear of nonlinear runs | ACI 318-25 §A.11.3.2.1, p. 630. Annex A 5.2 is a side value there |
-| Steel plates in the walls | ANSI/AISC 341-10 Eq. H6-1, p. 9.1-100 |
+| Steel plates in the walls | ANSI/AISC 341-22 Eq. H6-1, p. 9.1-126 |
 | Coupling-beam rotation of nonlinear runs | [Naish et al. (2013)](https://doi.org/10.14359/51686161), Table 5 |
 | Number of earthquake pairs with a full nonlinear run, one direction is enough | 9.3.2.1 |
 | Pairs run in both directions | 9.3.2.3(c) |
@@ -66,7 +66,7 @@ Two clauses of NBC 105:2025 have the number 5.2. The table writes which one it m
 
 | Row | Limit | Role |
 |---|---|---|
-| Steel plates in the walls | ANSI/AISC 341-10 Eq. H6-1 | Decides the plate, because NBC 105:2025 has no rule for it |
+| Steel plates in the walls | ANSI/AISC 341-22 Eq. H6-1 | Decides the plate, because NBC 105:2025 has no rule for it |
 | Whole wall shear on the steel plate alone | The same equation, no concrete counted | Shows the second path of a pier above the IS concrete limit |
 | Coupling beams by ACI 318-25 | 0.85 · 10√f'c (psi), diagonal bars | Side value |
 | Walls and coupling beams, side reference | IS 16700 §8.5.8 | Side value, never a `FAIL` |

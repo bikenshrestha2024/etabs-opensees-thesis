@@ -28,7 +28,7 @@ BASIS = (
     ("Columns", "Bending about both axes with axial force, columns stronger than beams, hoops", "NBC 105:2025 Annex A §§4.2–4.3, pp. 64–72"),
     ("Beam-column joints", "Joint shear and strong column", "NBC 105:2025 Annex A §4.4, pp. 70–74"),
     ("Walls", "Bending with axial force, end zones, shear limit 0.62√fck", "NBC 105:2025 Annex A §§5.1–5.8, pp. 76–80"),
-    ("Steel plates in the walls", "Vn = 0.6 Asp Fy, φ 0.90, without the concrete. Shear with axial force and bending of the plate by its plastic strength", "ANSI/AISC 341-10 §H6.5b, Eq. H6-1, p. 9.1-100"),
+    ("Steel plates in the walls", "Vn = 0.6 Asp Fy, φ 0.90, without the concrete. Shear with axial force and bending of the plate by its plastic strength", "ANSI/AISC 341-22 §H6.5b, Eq. H6-1, p. 9.1-126"),
     ("Coupling beams", "Diagonal bars for shear, bending and axial force", "NBC 105:2025 Annex A §5.5, pp. 78–79"),
     ("Members beside braces", "G ± 1.1 · 1.25 · θ · E, with θ up to 2.0 and never above brace yield", "NBC 105:2025 Annex B §§6.1–6.2, pp. 93–94"),
     ("Steel braces", "Yield and buckling. Tube with welded ribs: curve b", "IS 800:2007 §§6.2, 7.1.2.1, Table 10, p. 44"),
@@ -237,7 +237,7 @@ def _basis(layouts):
 
 
 def plates_of_walls(layouts):
-    """The steel plates of the walls in words, or "" without plates. [REF ANSI/AISC 341-10 §H6.5b, Eq. H6-1, printed p. 9.1-100]"""
+    """The steel plates of the walls in words, or "" without plates. [REF ANSI/AISC 341-22 §H6.5b, Eq. H6-1, printed p. 9.1-126]"""
     walls = next(iter(layouts.values())).design["walls"]
     sizes = sorted({row.get("plate_mm") or 0. for row in walls})
     if not any(sizes):

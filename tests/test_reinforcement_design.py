@@ -749,7 +749,7 @@ def test_the_case_check_has_a_row_for_the_steel_plates(tmp_path, monkeypatch):
 
     assert rows() == []
     good, = rows(plate_mm=25., plate_shear_use=.4, plate_use=.7)
-    assert (good["value"], good["result"], good["clause"]) == ("25 mm, highest use 0.70", "PASS", "AISC 341-10 Eq. H6-1") and "9.1-100" in good["source"]
+    assert (good["value"], good["result"], good["clause"]) == ("25 mm, highest use 0.70", "PASS", "AISC 341-22 Eq. H6-1") and "9.1-126" in good["source"]
     assert rows(plate_mm=25., plate_shear_use=1.2, plate_use=.7)[0]["result"] == "FAIL"
 
 

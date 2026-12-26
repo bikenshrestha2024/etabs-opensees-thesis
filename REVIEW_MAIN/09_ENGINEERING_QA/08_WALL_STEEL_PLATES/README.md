@@ -44,8 +44,8 @@ One bar design serves M0 to M6. No member size changed. Every beam, column, join
 | Rule | Source, printed page | Role | Highest use, without | Highest use, with | Over the limit, with |
 |---|---|---|---:|---:|---:|
 | Wall shear stress, concrete part | NBC 105:2025 Annex A §5.2, pp. 76–77 | Decides | 0.98 | 0.72 | 0 of 225 |
-| Steel plate, its own part | ANSI/AISC 341-10 Eq. H6-1, p. 9.1-100 | Decides | – | 0.49 | 0 of 225 |
-| Whole wall shear on the plate alone | ANSI/AISC 341-10 Eq. H6-1, p. 9.1-100 | Side value | – | 0.42 | 0 of 225 |
+| Steel plate, its own part | ANSI/AISC 341-22 Eq. H6-1, p. 9.1-126 | Decides | – | 0.49 | 0 of 225 |
+| Whole wall shear on the plate alone | ANSI/AISC 341-22 Eq. H6-1, p. 9.1-126 | Side value | – | 0.42 | 0 of 225 |
 | Coupling beam, diagonal steel | NBC 105:2025 Annex A §5.5, pp. 78–79 | Decides | 1.00 | 1.00 | 0 of 100 |
 | Coupling beam shear, diagonal bars | ACI 318-25 §18.10.7.4 commentary, p. 365, φ 0.85 of §21.2.4.4, p. 435 | Side value | 0.88 | 0.97 | 0 of 100 |
 | Wall shear stress, concrete part | IS 16700:2023 §8.5.8, p. 13 | Side value | 1.51 | 1.50 | 32 of 225 |
@@ -66,7 +66,7 @@ The P25 study stays at 25 mm and also proposes other bars, with 28 mm bars at th
 
 ## Why 28 mm
 
-The thickness comes from the short nonlinear earthquake runs of M1. The limit is ACI 318-25 §A.11.3.2.1, p. 630, with 1.3 times the mean of the records (ASCE/SEI 7-22 Eq. 16.4-1, p. 190) and the plate strength of ANSI/AISC 341-10 Eq. H6-1, p. 9.1-100. With 28 mm the mean stress of a wall may reach 6.7 MPa.
+The thickness comes from the short nonlinear earthquake runs of M1. The limit is ACI 318-25 §A.11.3.2.1, p. 630, with 1.3 times the mean of the records (ASCE/SEI 7-22 Eq. 16.4-1, p. 190) and the plate strength of ANSI/AISC 341-22 Eq. H6-1, p. 9.1-126. With 28 mm the mean stress of a wall may reach 6.7 MPa.
 
 | Plate | Runs of M1 | Whole walls, highest use | Single piers, highest use |
 |---|---|---:|---:|
@@ -85,9 +85,12 @@ The estimate uses the plated runs where they exist, and else the runs without pl
 | Point | Comment |
 |---|---|
 | Plate and concrete are never added | A wall passes with the plate alone or with the reinforced concrete alone. Tests show that both work together, so this is on the safe side |
-| Edition of AISC 341 | The rules come from the 2010 edition. The 2022 edition was not available and has to be checked before a final design |
-| Edges of the plate | AISC 341-10 §H6 is written for plates held by steel or composite columns and beams. Here the reinforced wall ends and the floors hold the plate. The supervisor has to accept this use of the rule |
-| Bond | The model has full bond. Studs or ties have to be designed (AISC 341-10 §H6.5c, printed p. 9.1-101) |
+| Edition of AISC 341 | The rules come from the 2022 edition, read on 26 December 2026. Strength formula, φ and concrete cover are the same as in the 2010 edition used before, so no result changes |
+| Concrete is not counted | The commentary to §H6.5b, printed p. 9.1-400, gives the reason: there is not enough research yet to add both strengths |
+| Edges of the plate | **Not met as written.** AISC 341-22 §H6.1, printed p. 9.1-124, and §H6.6c, p. 9.1-127, ask for steel or composite members along all edges, with the plate welded or bolted to them. Here the reinforced wall ends and the floors hold the plate. The supervisor has to accept this use of the rule, or steel sections have to be added inside the wall ends |
+| Doors | §H6.4e, printed p. 9.1-125, asks for members around openings where the analysis needs them. The commentary, p. 9.1-399, names large doors. The plate ends at the 2 m doors, so its free edge needs a detail |
+| Members beside the plate | §H6.3b, printed p. 9.1-125, designs them for the expected strength of the plate, 0.6 Ry Fy Asp. This check is open |
+| Bond and buckling | The model has full bond. Studs have to be designed for the tension from buckling and for the shear between plate and concrete (§H6.6d, printed p. 9.1-127). §H6.5c, p. 9.1-126, also asks for an elastic buckling analysis. The [study with the 25 mm plate](../../../docs/validation/P25_H6.md) has one with studs at 250 mm. It has to be repeated for 28 mm |
 | Crossing bars | The plate leaves 286 mm of concrete on each side. The [cages of the diagonal bars](../../../docs/source/components/nbc105/reinforcement_design.py.md) are chosen to fit into that depth with a clear gap to the plate. The trim bars at the doors have to fit as well, and the hoops of the wall ends have to stay on one side of the plate or pass through holes. This needs a drawing |
 | IS 16700:2023 §8.5.8, p. 13 | Side reference. Its limit counts no plate and no diagonal bars |
 | Splices | The plate needs splices, for example at each floor. Their welds have to carry the full plate shear |
@@ -95,7 +98,7 @@ The estimate uses the plated runs where they exist, and else the runs without pl
 ## References
 
 - Department of Urban Development and Building Construction (2025). *NBC 105:2025 Seismic Design of Buildings in Nepal*. Clauses and printed pages as above.
-- American Institute of Steel Construction (2010). *ANSI/AISC 341-10 Seismic Provisions for Structural Steel Buildings*, §H6, printed pp. 9.1-99 to 9.1-101.
+- American Institute of Steel Construction (2022). *ANSI/AISC 341-22 Seismic Provisions for Structural Steel Buildings*, §H6, printed pp. 9.1-124 to 9.1-128, commentary pp. 9.1-399 to 9.1-401.
 - ACI Committee 318 (2025). *ACI CODE-318-25*, §A.11, pp. 629–630, and §18.10.7, pp. 364–366.
 - American Society of Civil Engineers (2022). *ASCE/SEI 7-22*, Eq. 16.4-1, p. 190.
 - CEN (2004). *EN 1998-1*, §7.11, printed pp. 186–187.

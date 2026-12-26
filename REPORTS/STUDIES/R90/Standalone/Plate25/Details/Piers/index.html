@@ -1,0 +1,122 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>P25 | Pier returns</title>
+<style>
+body{max-width:1050px;padding:1rem;margin:auto;font:17px/1.5 Segoe UI,Arial,sans-serif;color:#16344a}
+h1,h2{line-height:1.15} h2{margin-top:1.6em} a{color:#006a67} nav a{margin-right:1em}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(375px,100%),1fr));gap:1em}
+figure{margin:0;padding:1em;background:#f1f6f9;border-radius:8px}svg{display:block;width:100%}
+table{border-collapse:collapse;width:100%;white-space:nowrap}th,td{text-align:right;border-bottom:1px solid #d5e0e6;padding:.5em}
+td:first-child,th:first-child{text-align:left}th{background:#143951;color:white}tr:first-child td{background:#ecf4f7}
+.note{background:#fff4df;border-left:4px solid #ca7d00;padding:1em}.wide{overflow:auto}</style>
+<nav><a href="../../P25.html">P25 review</a><a href="Layouts.csv">Layout checks</a>
+<a href="Locations.csv">700 locations</a><a href="Options.csv">Opening options</a></nav>
+<h1>How to count the short wall segments</h1>
+<p>At each opening level, the two outer U sections share four X arms between them.
+The centre section is I-shaped. Each of the three connecting Y webs is counted once.
+Amber lines mark the 25 mm plate axis. Plan dimensions are in mm.</p>
+<div class="plans"><figure><svg viewBox="0 0 800 415" role="img" aria-label="Plan at an opening with two U sections and a central I section">
+    <g fill="none" stroke-linejoin="miter" stroke-width="30">
+      <path stroke="#007672" d="M200.0 60 H100 V360 H200.0 M600.0 60 H700 V360 H600.0"/>
+      <path stroke="#214c77" d="M300.0 60 H500.0 M400 60 V360 M300.0 360 H500.0"/>
+    </g><g fill="none" stroke="#ffc365" stroke-width="2">
+      <path d="M200.0 60 H100 V360 H200.0 M600.0 60 H700 V360 H600.0"/>
+      <path d="M300.0 60 H500.0 M400 60 V360 M300.0 360 H500.0"/>
+    </g>
+    <g text-anchor="middle" fill="#16344a" font-family="Arial" font-size="23">
+    <text x="150.0" y="30">2000</text><text x="400" y="30">4000</text>
+    <text x="650.0" y="30">2000</text>
+    <text x="250.0" y="67">2000</text><text x="550.0" y="67">2000</text>
+    <text x="240" y="213">U · X6</text><text x="550" y="213">U · X18</text>
+    <text x="400" y="401">I · X12</text><text x="48" y="213" transform="rotate(-90 48 213)">6000</text>
+    </g></svg><figcaption><b>Analysed geometry</b> · 2,000 mm openings</figcaption></figure>
+<figure><svg viewBox="0 0 800 415" role="img" aria-label="Plan at an opening with two U sections and a central I section">
+    <g fill="none" stroke-linejoin="miter" stroke-width="30">
+      <path stroke="#007672" d="M225.0 60 H100 V360 H225.0 M575.0 60 H700 V360 H575.0"/>
+      <path stroke="#214c77" d="M300.0 60 H500.0 M400 60 V360 M300.0 360 H500.0"/>
+    </g><g fill="none" stroke="#ffc365" stroke-width="2">
+      <path d="M225.0 60 H100 V360 H225.0 M575.0 60 H700 V360 H575.0"/>
+      <path d="M300.0 60 H500.0 M400 60 V360 M300.0 360 H500.0"/>
+    </g>
+    <g text-anchor="middle" fill="#16344a" font-family="Arial" font-size="23">
+    <text x="162.5" y="30">2500</text><text x="400" y="30">4000</text>
+    <text x="637.5" y="30">2500</text>
+    <text x="262.5" y="67">1500</text><text x="537.5" y="67">1500</text>
+    <text x="240" y="213">U · X6</text><text x="550" y="213">U · X18</text>
+    <text x="400" y="401">I · X12</text><text x="48" y="213" transform="rotate(-90 48 213)">6000</text>
+    </g></svg><figcaption><b>Unsolved option</b> · 1,500 mm openings</figcaption></figure></div>
+<p class="note"><b>Classification stays open.</b> Each outer arm gives 2,000 / 600 = 3.333 against 4.
+Including 300 mm to the far web face gives only 3.833. The longer centreline dimension of each
+connected section is 6,000 mm, giving 10 if the section is accepted as one nonplanar wall.
+That interpretation needs independent review of the entire section and force transfer. The 12 m
+line length cannot replace the local shear depth.</p>
+<h2>What the model shows</h2>
+<p>Across seven layouts and 25 storeys the check identified 350 U sections and 175 I sections.
+The outer arms share floor nodes with their webs. The opening heads use embedded edge constraints.
+In 25,200 static comparisons the largest translation difference from linear edge interpolation is
+0.2105 mm at M5 storey 1 (IS_INITIAL_X_NEG_Eminus).
+This is a numerical constraint diagnostic. It cannot establish plate bond, stud capacity or monolithic behaviour.</p>
+<p>The gross minimum for horizontal steel is 150 mm² at 100 mm spacing. It raises
+4,377 of 4,725 net shear requirements.
+Two D20 bars provide 628.32 mm². There are 0 horizontal steel flags.
+The retained shear stresses use 575 mm of concrete and 0.8 times each local length.</p>
+<h2>Changing the openings</h2>
+<p>Only the first row has solved forces. Seat margins include inclined cage projection, 40 mm cover and a 16 mm
+link allowance. The lower cage is 14 D36 and the roof comparison uses the separate D32 proposal.
+The final column isolates the change in 2M/L with original forces, original lower D36 and roof D25 cages
+and one previously governing end per beam. It cannot predict the result of a new analysis.</p>
+<div class="wide"><table><thead><tr><th>Piers, mm</th><th>Opening, mm</th><th>Min L/t</th><th>Short</th>
+<th>Lower, mm</th><th>Roof, mm</th><th>2M/L flags</th></tr></thead><tbody><tr><td>2000 / 4000 / 2000</td>
+      <td>2000</td><td>3.333</td><td>700</td>
+      <td>+24.5</td><td>+175.5</td>
+      <td>0</td></tr><tr><td>2500 / 3000 / 2500</td>
+      <td>2000</td><td>4.167</td><td>0</td>
+      <td>-475.5</td><td>-324.5</td>
+      <td>0</td></tr><tr><td>2400 / 4000 / 2400</td>
+      <td>1600</td><td>4.000</td><td>0</td>
+      <td>+24.5</td><td>+175.5</td>
+      <td>190</td></tr><tr><td>2500 / 4000 / 2500</td>
+      <td>1500</td><td>4.167</td><td>0</td>
+      <td>+24.5</td><td>+175.5</td>
+      <td>230</td></tr></tbody></table></div>
+<p>Narrowing to 1,600 mm reaches the geometric
+minimum exactly. A 1,500 mm opening leaves 100 mm of length reserve, requires 500 mm end zones where
+boundaries are triggered, and adds 69 m³ of gross wall volume per layout. Steel occupies 4.75 m³ more
+within the revised member volumes. Shorter spans require new diagonal and trim checks.</p>
+<h2>Can the 2 m width be kept?</h2>
+<div class="plans"><figure><svg viewBox="0 0 800 415" role="img" aria-label="Plan at an opening with two U sections and a central I section">
+    <g fill="none" stroke-linejoin="miter" stroke-width="30">
+      <path stroke="#007672" d="M225.0 60 H100 V360 H225.0 M575.0 60 H700 V360 H575.0"/>
+      <path stroke="#214c77" d="M325.0 60 H475.0 M400 60 V360 M325.0 360 H475.0"/>
+    </g><g fill="none" stroke="#ffc365" stroke-width="2">
+      <path d="M225.0 60 H100 V360 H225.0 M575.0 60 H700 V360 H575.0"/>
+      <path d="M325.0 60 H475.0 M400 60 V360 M325.0 360 H475.0"/>
+    </g>
+    <g text-anchor="middle" fill="#16344a" font-family="Arial" font-size="23">
+    <text x="162.5" y="30">2500</text><text x="400" y="30">3000</text>
+    <text x="637.5" y="30">2500</text>
+    <text x="275.0" y="67">2000</text><text x="525.0" y="67">2000</text>
+    <text x="240" y="213">U · X6</text><text x="550" y="213">U · X18</text>
+    <text x="400" y="401">I · X12</text><text x="48" y="213" transform="rotate(-90 48 213)">6000</text>
+    </g></svg><figcaption><b>Unsolved option</b> · each opening moves inward by 500 mm</figcaption></figure>
+<div><p>At X = 8.5–10.5 and 13.5–15.5 m the shortest arm is 2,500 mm.
+All 700 local proportions reach 4.167, but the central pier now offers only 1,500 mm per seat.
+Existing D36 lower anchors and proposed D32 roof anchors exceed that space.</p>
+<p><a href="Shifted.csv">Alternative cages</a> use 30 D25 per lower diagonal at 19° and
+the separate 36 D20 roof trial. Their longitudinal seat reserves are at least
+87.0 mm below the roof and 319.0 mm at the roof.</p></div></div>
+<p>The lower peak would be 0.9575 if the old forces remained unchanged.
+The staggered links leave just 4.5–5 mm between adjacent crossing layers and 0.5–4.5 mm beyond the transverse
+allowances. These details are congested. Verify hook fit, concrete placement, stud conflicts, collector
+forces and revised 500 / 600 mm end zones before relying on the proposal.</p>
+<p class="note"><b>Width and confinement remain open.</b> Section A–A of NBC Fig. 5-1 marks
+half the beam width (300 mm). The 140 mm lower reference and both 141–145 mm single-leaf trials
+are narrower. A <a href="Split.csv">split layout</a> projects to 311 mm
+across both leaves, with a 36.7 mm eccentricity per diagonal.
+No closed link path around the crossing bars or through the anchorage zone has been established.
+Do not route a hoop through the plate or assume these separate bar rows act as one confined group.</p>
+<p>
+Preserve the original openings until the architecture, forces, reinforcement, plate connections,
+mesh and seismic weight have been verified for a replacement.</p>
+<p><a href="https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf#page=99">NBC 105:2025</a>,
+Annex A pp. 55, 74 and 76–79, §§5.1–5.6 ·
+<a href="https://openseesdocumentation.readthedocs.io/en/latest/user/manual/model/elements/ASDEmbeddedNodeElement.html">OpenSees embedded node reference</a></p></html>

@@ -953,6 +953,7 @@ Date,Editor,Model,Title,Path
 2026-12-25,Claude Code,claude-opus-5-6,"Find the shortest piece of every earthquake pair, both components together, that still shows the largest demand",engineering/agent_edits/2026-12-25/window-study.json
 2026-12-26,Claude Code,Claude Opus 5.6,Repair the floor weights of the standalone OpenSees scripts,engineering/agent_edits/2026-12-26/floor-weight-keys.json
 2026-12-26,Codex,GPT-6,"Reanalyse R90 with 25 mm wall plates, check revised common bars, integrate both scripts and prepare the viva",engineering/agent_edits/2026-12-26/p25.json
+2026-12-26,Codex,GPT-6,"Test R90 plate sensitivity with fixed openings and review AISC H6, 700 local proportions, 56 roof ends and IFC coordination",engineering/agent_edits/2026-12-26/p25_h6.json
 2026-12-26,Claude,claude-opus-5-6,List the R90 plate comparison modules,engineering/agent_edits/2026-12-26/plate-comparison-guides.json
 2026-12-26,Codex,GPT-6,"Assess embedded wall plates, retained RC and alternative R90 reinforcement",engineering/agent_edits/2026-12-26/r90-plates.json
 2026-12-26,Claude,claude-opus-5-6,Steel plates inside the shear walls in every analysis,engineering/agent_edits/2026-12-26/wall-steel-plates.json

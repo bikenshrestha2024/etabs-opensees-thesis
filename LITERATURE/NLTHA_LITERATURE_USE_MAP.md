@@ -9,7 +9,7 @@ Resolution rules and the full citation of every source that is not in the master
 | Source | Kind | Title or citation | Modules (tag count) |
 |---|---|---|---|
 | ACI 318-25 | OFFICIAL_DOCUMENTATION | American Concrete Institute (2025) ACI CODE-318-25: Building Code for Structural Concrete, Code Requirements and Commentary. Appendix A, printed from p. 621, and §18.10.4, p. 354. No DOI stated | `aci_wall_shear` (4), `record_demands` (2), `report_tables` (1) |
-| ANSI/AISC 341-10 | OFFICIAL_DOCUMENTATION | American Institute of Steel Construction (2010) ANSI/AISC 341-10: Seismic Provisions for Structural Steel Buildings. §H6, printed pp. 9.1-99 to 9.1-101. The 2022 edition must be checked before a final design | `wall_steel_plates` (5) |
+| ANSI/AISC 341-22 | OFFICIAL_DOCUMENTATION | American Institute of Steel Construction (2022) ANSI/AISC 341-22: Seismic Provisions for Structural Steel Buildings. §H6, printed pp. 9.1-124 to 9.1-128, commentary pp. 9.1-399 to 9.1-401 | `wall_steel_plates` (5) |
 | ASCE/SEI 7-22 | OFFICIAL_DOCUMENTATION | American Society of Civil Engineers (2022) ASCE/SEI 7-22: Minimum Design Loads and Associated Criteria for Buildings and Other Structures. Eq. 16.4-1, printed p. 190 | `aci_wall_shear` (2) |
 | Carreño et al. 2020 | INDEXED | Carreño R., Lotfizadeh K.H., Conte J.P., Restrepo J.I. (2020) Material Model Parameters for the Giuffrè-Menegotto-Pinto Uniaxial Steel Stress-Strain Model, J. Struct. Eng. 146(2):04019205, doi:10.1061/(ASCE)ST.1943-541X.0002505 | `steel02_carreno_reference` (1) |
 | Chang & Mander 1994 | INDEXED | Chang G.A., Mander J.B. (1994) Seismic Energy Based Fatigue Damage Analysis of Bridge Columns Part I, NCEER-94-0006 | `concretecm_correction` (1) |
@@ -145,7 +145,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `wall_coupling_checks` | 437 | 9 | yes | NBC105-2025 | 6 |
 | `wall_diagnostics` | 153 | 3 | yes | Kolozvari Lopez Massone 2023, L007 | 2 |
 | `wall_material_review` | 159 | 3 | yes | L006, L007, L047, R01 | 3 |
-| `wall_steel_plates` | 201 | 19 | yes | ANSI/AISC 341-10, Li et al. 2025, NBC105-2025, OpenSees documentation, Wang et al. 2024 | 14 |
+| `wall_steel_plates` | 201 | 19 | yes | ANSI/AISC 341-22, Li et al. 2025, NBC105-2025, OpenSees documentation, Wang et al. 2024 | 14 |
 | `wall_topology` | 145 | 4 | yes | R12 | 3 |
 | `window_study` | 347 | 15 | yes | NBC105-2025 | 14 |
 

@@ -48,6 +48,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [recorder_audit.py](recorder_audit.py) · [Check member actions and separate nonlinear records](../../docs/source/components/model/recorder_audit.py.md)
 - [recorder_report.py](recorder_report.py) · [Build the Excel dashboard and Word report](../../docs/source/components/model/recorder_report.py.md)
 - [linear_shell_stiffness.py](linear_shell_stiffness.py)
+- [p25_connector_grid.py](p25_connector_grid.py) · [Guide](../../docs/source/components/model/p25_connector_grid.py.md)
 - [lintel_beam_hinge.py](lintel_beam_hinge.py) is the default-off beam-plus-shear-hinge lintel option.
 - [lintel_demand_opensees.py](lintel_demand_opensees.py) derives lintel Vu from an elastic modal analysis of the converted model.
 - [load_accounting.py](load_accounting.py)

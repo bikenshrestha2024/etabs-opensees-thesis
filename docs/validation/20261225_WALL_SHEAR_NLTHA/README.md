@@ -189,12 +189,12 @@ This keeps every size and M45, because the shear is carried by a plate in the mi
 | Source | Place | What it says |
 |---|---|---|
 | NBC 105:2025 | Table 5-2, rows 19 and 20, printed p. 32 | A dual system with steel and concrete composite shear walls has the same factors as the present one: Rμ 3.5, Ωu 1.4, Ωs 1.2. The design earthquake forces stay the same |
-| ANSI/AISC 341-10 | §H6.5b, Eq. H6-1, printed p. 9.1–100 | Shear strength 0.9 × 0.6 × Fy × area of the plate. The concrete is not counted |
-| ANSI/AISC 341-10 | §H6.5c, printed p. 9.1–101, and §H6.4a, p. 9.1–100 | At least 100 mm of concrete on each side, 0.25% bars in both directions, studs, plate of 9.5 mm or more |
-| ANSI/AISC 341-10 | Commentary H6.1, printed p. 9.1–300 | Meant for storeys with large shear where a plain concrete wall gets too thick |
+| ANSI/AISC 341-22 | §H6.5b, Eq. H6-1, printed p. 9.1–126 | Shear strength 0.9 × 0.6 × Fy × area of the plate. The concrete is not counted |
+| ANSI/AISC 341-22 | §H6.5c, printed p. 9.1–126, and §H6.4a, p. 9.1–125 | At least 100 mm of concrete on each side, 0.25% bars in both directions, studs, plate of 10 mm or more |
+| ANSI/AISC 341-22 | Commentary H6.1, printed p. 9.1–399 | Meant for storeys with large shear where a plain concrete wall gets too thick |
 | EN 1998-1:2004 | §7.11, printed pp. 186–187 | Same idea. Shear strength from the yield stress of the plate, 100 mm of concrete on each side, openings stiffened |
 
-AISC 341-10 is the edition at hand. The 2022 edition has to be checked before a final design.
+This table first cited the 2010 edition. The 2022 edition was read on 26 December 2026 and has the same formula and the same cover.
 
 First estimate from the mean of six records with setup A, 1.3 times the mean and steel with Fy = 345 MPa. The plate alone carries the shear:
 

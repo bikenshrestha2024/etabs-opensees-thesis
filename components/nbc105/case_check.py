@@ -51,7 +51,7 @@ def _source(clause):
     if clause.startswith("ACI "):
         return aci_wall_shear.BEAM_RULE if "18.10.7" in clause else aci_wall_shear.RULE
     if clause.startswith("AISC "):
-        return "ANSI/AISC 341-10, p. 9.1-100"
+        return "ANSI/AISC 341-22, p. 9.1-126"
     return f"doi:{report_sources.paper('L112').doi}" if clause == HINGE else "not NBC, side reference" if clause.startswith("IS ") else "project check"
 
 
@@ -103,8 +103,8 @@ def static_rows(root, sha):
 PLATE_ALONE, ACI_BEAMS = "Whole wall shear on the plate alone", "Coupling beam shear, diagonal bars"
 CODES = (       # rule, source, members, name, needed values, use, True when the rule decides
     ("Wall shear stress, concrete part", "NBC 105:2025 Annex A §5.2, pp. 76–77", "walls", "pier", ("shear_use",), lambda m: m["shear_use"], True),
-    ("Steel plate, its own part", "ANSI/AISC 341-10 Eq. H6-1, p. 9.1-100", "walls", "pier", ("plate_use",), lambda m: max(m["plate_shear_use"], m["plate_use"]), True),
-    (PLATE_ALONE, "ANSI/AISC 341-10 Eq. H6-1, p. 9.1-100", "walls", "pier", ("plate_share", "plate_shear_kN"),
+    ("Steel plate, its own part", "ANSI/AISC 341-22 Eq. H6-1, p. 9.1-126", "walls", "pier", ("plate_use",), lambda m: max(m["plate_shear_use"], m["plate_use"]), True),
+    (PLATE_ALONE, "ANSI/AISC 341-22 Eq. H6-1, p. 9.1-126", "walls", "pier", ("plate_share", "plate_shear_kN"),
      lambda m: m["V_kN"] * (1 + m["plate_share"]["V"]) / m["plate_shear_kN"], False),        # V_kN is the part of the concrete wall
     ("Coupling beam, diagonal steel", "NBC 105:2025 Annex A §5.5, pp. 78–79", "coupling_beams", "beam", ("use",), lambda m: m["use"], True),
     (ACI_BEAMS, aci_wall_shear.BEAM_RULE, "coupling_beams", "beam", ("shear_stress_MPa",), lambda m: m["shear_stress_MPa"] / aci_wall_shear.coupling_beam_limit(m["fck_MPa"]), False),
@@ -180,12 +180,12 @@ def design_rows(root, sha):
     if plated:
         worst = max(plated, key=lambda w: max(w["plate_shear_use"], w["plate_use"]))
         use = max(worst["plate_shear_use"], worst["plate_use"])
-        rows.append(_row("Design", "Steel plates in the walls", "AISC 341-10 Eq. H6-1",
+        rows.append(_row("Design", "Steel plates in the walls", "AISC 341-22 Eq. H6-1",
                          f"{' and '.join(f'{v:g}' for v in sorted({w['plate_mm'] for w in plated}))} mm, highest use {use:.2f}", "1.00", use <= 1,
                          f"at {worst['pier']}. The plate alone for its share of the wall force, the concrete wall for the rest."))
         if PLATE_ALONE in codes:
             alone = codes[PLATE_ALONE]
-            rows.append(_row("Design", "Whole wall shear on the steel plate alone", "AISC 341-10 Eq. H6-1", f"highest use {alone['use']:.2f}", "1.00", not alone["over"] or REVIEW,
+            rows.append(_row("Design", "Whole wall shear on the steel plate alone", "AISC 341-22 Eq. H6-1", f"highest use {alone['use']:.2f}", "1.00", not alone["over"] or REVIEW,
                              f"at {alone['member']}, with no concrete counted. A pier over the IS concrete limit still has this path."))
     return rows
 
