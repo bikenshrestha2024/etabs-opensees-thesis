@@ -137,7 +137,7 @@ def _layout(root, study, name, ref, grade=60, *,net45=False):
     folder = study / "Run" / name
     files, code = walls._identity(folder, name,net45=net45)
     receipt = json.loads((folder / "Trial.json").read_bytes())
-    chs457_net.check_grade(receipt, grade,net45=net45)
+    chs457_net.check_grade(receipt, grade, net45=net45, study=study)
     require(ref["model"] == code, "reaction identity")
     params = json.loads((folder / "complete.json").read_bytes())["inputs"]
     obj = walls.sections(root, name)

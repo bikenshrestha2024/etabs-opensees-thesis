@@ -35,7 +35,7 @@ BRACES = "Brace_History.csv"
 BRACE_PEAKS = "Brace_Envelopes.csv"
 REACTION = ("FX_kN", "FY_kN", "FZ_kN", "MX_kNm", "MY_kNm", "MZ_kNm")
 GROUPS = ("walls", "columns", "braces", "dampers", "links")
-ACTIONS = ("VX_kN", "VY_kN", "N_kN", "MX_kNm", "MY_kNm")
+ACTIONS = ("VX_kN", "VY_kN", "N_kN", "MX_kNm", "MY_kNm", "MZ_kNm")
 LEVEL_TOLERANCE_M = 1e-3
 LOCAL = ("N", "Vy", "Vz", "T", "My", "Mz")
 
@@ -206,6 +206,11 @@ def native_plan(ops, frames, walls, bar_material=None, steel_report=None, slabs=
                         add(f"{category.title()}_Peak_{part}_{end}_{corner}_{material}", tags,
                             ("section", section, "fiber", y * CORNER_M, z * CORNER_M, int(material), "stressStrain"),
                             [f"{part.lower()}_stress_kN_m2", f"{part.lower()}_strain"])
+    # Section Q13/Q23 cannot recover load transfer for thin DKGQ.
+    # Preserve the four signed nodal force/moment envelopes for both
+    # formulations. Independent extrema must never be added as a free body.
+    add("Slab_Peak_Nodal_Actions", slabs, ("forces",),
+        [f"node{p}_{c}" for p in range(1, 5) for c in REACTION])
     add("Slab_Peak_Force_Per_Metre", slabs, ("stresses",), [f"{q}_{p}" for p in range(1, 5) for q in SLAB])
     add("Wall_Plate_Peak_Force_Per_Metre", plates, ("stresses",), [f"{q}_{p}" for p in range(1, 5) for q in SLAB])
     add("Wall_Plate_Peak_Strain", plates, ("strains",), [f"{q}_{p}" for p in range(1, 5) for q in PLATE_STRAIN])
@@ -308,7 +313,7 @@ class FullRecorders:
         self.origin = np.array(floors[0]["master_xyz"][:2], dtype=float)
         self._find_cuts(present)
         self.braces = self.frames.get("BRACE", [])
-        self.slabs = [t for t in sorted(present - set(self.walls)) if ops.eleType(t).startswith("Shell")]
+        self.slabs = [t for t in sorted(present - set(self.walls) - set(self.plates)) if ops.eleType(t).startswith("Shell")]
         self.unavailable = []
         self.native = native_plan(ops, self.frames, self.walls, bar_material, steel_report, self.slabs, gaps=self.unavailable, braces=self.fibre_braces,
                                   plates=self.plates)
@@ -392,9 +397,10 @@ class FullRecorders:
             if value is None:
                 value = _response(self.ops, tag, "globalForce", "globalForces", "forces")
             table[k, :len(value)] = value
-        f = np.column_stack([table[self.rows, self.start + d] for d in range(5)])
+        f = np.column_stack([table[self.rows, self.start + d] for d in range(6)])
         x, y = self.arm.T
-        part = np.column_stack([f[:, 0], f[:, 1], f[:, 2], f[:, 3] + y * f[:, 2], f[:, 4] - x * f[:, 2]])
+        part = np.column_stack([f[:, 0], f[:, 1], f[:, 2], f[:, 3] + y * f[:, 2], f[:, 4] - x * f[:, 2],
+                                f[:, 5] + x * f[:, 1] - y * f[:, 0]])
         out = np.zeros((len(self.base), len(GROUPS), len(ACTIONS)))
         np.add.at(out, (self.storey, self.group), part)
         return out, f[self.column_rows, 2]
@@ -423,7 +429,7 @@ class FullRecorders:
             rows[BRACES] = [v for tag in self.braces for v in self._brace(tag)]
             self.brace_peaks.add(time_s, rows[BRACES])
         for name, values in rows.items():
-            self.writers[name].writerow([f"{time_s:.6g}", *(f"{v:.6g}" for v in values)])
+            self.writers[name].writerow([f"{time_s:.15g}", *(f"{v:.10g}" for v in values)])
         self.samples += 1
         self.time_s = time_s
         if self.samples % 20 == 0:
@@ -449,6 +455,8 @@ class FullRecorders:
             status=status, samples=self.samples, through_s=self.time_s, storey_base_z_m=self.base, origin_xy_m=self.origin.tolist(),
             unavailable_responses=self.unavailable, fibre_corner_yz={name: (y, z) for y, z, name in CORNERS},
             devices=self.devices, coupling_hinges=self.hinges,
+            shell_elements=dict(slab=self.slabs, steel_plate=self.plates, wall=self.walls),
+            slab_force_note="Use signed same-step nodal actions for cuts. DKGQ section transverse shear is unavailable.",
             gravity_storey_actions=dict(groups=GROUPS, actions=ACTIONS, values=self.gravity.tolist()),
             frame_tag_base=FRAME_SOLVER_TAG_BASE, storey_of=self.storey_of, wall_shell_tags=self.shells,
             unread_elements=self.unread, native=[dict(r, source=[self.source.get(t) for t in r["tags"]]) for r in self.native],

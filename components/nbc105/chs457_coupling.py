@@ -10,6 +10,7 @@ from pathlib import Path
 
 import numpy as np
 
+from components.nbc105 import chs406
 from components.nbc105 import chs457_forces as forces
 from components.nbc105 import rc_section_design as rc
 from components.nbc105 import reinforcement_design as rd
@@ -17,18 +18,18 @@ from components.nbc105.p28_linear import NAMES, require, rows, save, sha256_file
 from components.ui.p28_anchorage import envelopes, geometry
 
 _ROOT = "Common480_SHS350x16_R84x15_P28"
-_DOC = "09_SOFTWARE_DIAGNOSTICS/REINFORCEMENT_DESIGN/20261226_114843/Reinforcement_Design.json"
 _EPS = 1e-9
 
 
 def _read(study, name, geometry=None, *, net45=False):
     root = study.parent / _ROOT
     info, _, _, case, current, files = forces.verify(root, study, name, geometry=geometry,net45=net45)
-    path = root / name / _DOC
-    require(sha256_file(path) == forces.DESIGN[name], "wrong R84 reinforcement")
+    path = forces.schedule(root, study, name)
+    require(sha256_file(path) == info["reinforcement"], "coupling schedule identity")
     design = json.loads(path.read_bytes())
+    identity_key = "model" if study.name == chs406.NET20 else "reference"
     require(
-        design["model_sha256"] == info["reference"]
+        design["model_sha256"] == info[identity_key]
         and design["steel_fy_MPa"] == 500
         and design["cover_mm"]["WALL"] == 40,
         "reinforcement identity",
@@ -269,6 +270,7 @@ def build(study: Path, out: Path, *, geometry=None):
     baseline = {(row["layout"], row["member"]): row for row in records}
     require(len(records) == len(baseline) == 700, "invalid comparison coverage")
     result = {"Schedule": [], "Checks": [], "Flags": [], "Summary": []}
+    digests = {n: sha256_file(forces.schedule(study.parent / _ROOT, study, n)) for n in NAMES}
     for i, r in enumerate(bars):
         draw = _trial(r, demand[:, include, i])
         result["Schedule"].append(draw)
@@ -283,7 +285,7 @@ def build(study: Path, out: Path, *, geometry=None):
                 "layout": name,
                 "member": r["beam"],
                 "trial_sha256": data[j][-1],
-                "design_sha256": forces.DESIGN[name],
+                "design_sha256": digests[name],
             }
             for action, sl in groups.items():
                 b, side = _peak(previous[j], sl)

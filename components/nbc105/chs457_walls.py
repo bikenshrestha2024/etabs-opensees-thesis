@@ -359,6 +359,7 @@ def _recover(root, run, name, obj, manifest):
 
 
 def _identity(folder, name, *, net45=False):
+    from components.nbc105 import chs406
     read = lambda file: json.loads((folder / file).read_bytes())
     hashes = read("Verified.json")
     for filename in ("Trial.json", "complete.json"):
@@ -373,7 +374,7 @@ def _identity(folder, name, *, net45=False):
     require(
         trial["layout"] == done["layout"] == name
         and trial["base_script"] == chs457.SOURCE[name]
-        and trial["section_mm"] == ([406.4, 19.05] if net45 else [457.2, 19.05])
+        and trial["section_mm"] == (chs406.section(folder.parent.parent) if net45 else [457.2, 19.05])
         and trial["model"] == trial["reference_model"]
         and trial["steel"] == len(trial["changes"]) == chs457.LEGS[name]
         and all(x["kind"] == "BRACE" for x in trial["changes"].values())
@@ -388,7 +389,7 @@ def _identity(folder, name, *, net45=False):
     )
     if net45:
         from components.nbc105.chs457_net import check_grade
-        check_grade(trial,45,net45=True)
+        check_grade(trial, 45, net45=True, study=folder.parent.parent)
     return hashes, code
 
 

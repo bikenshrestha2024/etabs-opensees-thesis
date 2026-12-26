@@ -12,6 +12,7 @@ import functools
 import json
 import math
 import re
+import secrets
 import subprocess
 import sys
 import threading
@@ -129,7 +130,7 @@ def member_uses(design, frames, parts):
 
     def add(key, use, text):
         if key not in found or use > found[key][0]:
-            found[key] = [round(float(use), 4), text]
+            found[key] = [float(use), text]
 
     for row in design.get("beams", ()):
         hoops = row["hoops"]
@@ -194,7 +195,7 @@ def building(study):
     study = Path(study)
     names = [n for n in LAYOUTS if (study / n / MODEL).is_file()]
     designs = [sorted((study / n).glob(DESIGNS))[-1:] for n in names]
-    basis = {"version": VERSION} | {n: [fingerprint(study / n / MODEL), *(p.parent.name for p in found)] for n, found in zip(names, designs)}
+    basis = {"version": VERSION, "study": study.name} | {n: [fingerprint(study / n / MODEL), *(p.parent.name for p in found)] for n, found in zip(names, designs)}
     cache = study / FOLDER / "Building.json"
     if cache.is_file():
         saved = json.loads(cache.read_bytes())
@@ -206,7 +207,9 @@ def building(study):
         design = latest_design(study / name, case.model_sha256)
         uses[name] = member_uses(design, case.payload["frames"], parts[name]) if design else {}
         del case
-    ends = next(filter(None, map(connections, parts.values())), None)
+    # A P28 edge weld and stud screen cannot be labelled as P36.
+    from components.nbc105.slab550_setup import STUDY
+    ends = None if study.name == STUDY else next(filter(None, map(connections, parts.values())), None)
     result = dict(basis=basis, layouts=names, geometry=pack(parts), uses=_pack_uses(uses), connections=ends)
     cache.parent.mkdir(exist_ok=True)
     atomic_json(cache, result)
@@ -246,8 +249,8 @@ def write_revit(out, layout, parts, uses):
             values = [("Size", label(size_words(part.section))), ("Storey", f"IFCINTEGER({part.level})"), ("Use band", label(words))]
             values += [("Highest use", f"IFCREAL({rev.real(use)})"), ("Bars or force", label(text))] if use is not None else []
             rows = [model.entity("IFCPROPERTYSINGLEVALUE", rev.quoted(key), "$", value, "$") for key, value in values]
-            card = model.rooted("IFCPROPERTYSET", part.key + "/set", "Thesis check", "$", rev.listing(rows))
-            model.rooted("IFCRELDEFINESBYPROPERTIES", part.key + "/properties", "Thesis check", "$", rev.listing([member]), card)
+            card = model.rooted("IFCPROPERTYSET", part.key + "/set", "Thesis check", rev.listing(rows))
+            model.rooted("IFCRELDEFINESBYPROPERTIES", part.key + "/properties", "Thesis check", rev.listing([member]), card)
         text = model.finish()
         for old, new in ((f"R90_{layout}_{name}_P25.ifc", f"{layout}_{name}.ifc"), ("OpenSees R90 geometry", "OpenSees geometry"), ("'R90'", "'Thesis'"),
                          (f"'R90 {layout}_{name}'", f"'{layout} {name}'")):
@@ -314,6 +317,11 @@ def _newest(root, sha):
     return None
 
 
+def _review_hold(root, sha):
+    from components.nbc105.slab550_setup import review_note
+    return review_note(root, sha)
+
+
 def stages(root):
     """{stage: state and words} of one layout. Results of an older model do not count. [REF docs/source/components/ui/progress_board.py.md]"""
     from components.linear_time_history import member_check
@@ -332,12 +340,19 @@ def stages(root):
     row = _newest(root, sha)
     if row:
         over, highest = row
-        found["members"] = dict(state="FAIL" if over else "PASS", text=f"{over} over the limit, highest {highest:.2f}" if over else f"Highest use {highest:.2f}")
+        peak = f"{highest:.6f}" if abs(highest-1) < .01 else f"{highest:.2f}"
+        found["members"] = dict(state="FAIL" if over else "PASS", text=f"{over} over the limit, highest {peak}" if over else f"Highest use {peak}")
     elastic = member_check.latest(root, sha)
     if elastic:
         rows = elastic["rows"]
         over = sum(r["checked"] - r["passed"] for r in rows)
         found["elastic"] = dict(state="FAIL" if over else "PASS", text=f"{over} over the limit" if over else f"Highest use {max(r['highest_use'] for r in rows):.2f}")
+    if note := _review_hold(root, sha):
+        for key in ("members", "elastic"):
+            status = found[key]
+            if status["state"] != "FAIL":
+                status["state"] = "WAITING"
+            status["text"] = "Archived. " + status["text"] + " " + note
     return found
 
 
@@ -408,12 +423,12 @@ def state(study):
 
 # ---------------------------------------------------------------- page
 
-def page(saved=None, studies=()):
+def page(saved=None, studies=(), *, launch_token=None):
     """The complete page. ``saved`` puts all data into the file, otherwise the page asks the live address. [REF docs/source/components/ui/progress_board.py.md]"""
     from components.ui.r90_revit import COLOUR
 
     look = dict(kinds={k: [NAMES[k], "#" + "".join(f"{round(255 * v):02x}" for v in COLOUR[k])] for k in NAMES}, bands=[[b[0] if b[0] != math.inf else 1e9, *b[1:]] for b in BANDS],
-                stages=STAGES, events=EVENTS, studies=list(studies))
+                stages=STAGES, events=EVENTS, studies=list(studies), launch=launch_token)
     show = lambda value: json.dumps(value, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     return TEMPLATE.read_text(encoding="utf-8").replace("/*LOOK*/null", show(look)).replace("/*SAVED*/null", show(saved))
 
@@ -443,10 +458,86 @@ class Server(ThreadingHTTPServer):
 
     def __init__(self, studies, read=_read, port=0):
         self.studies, self.read, self.used, self.lock = dict(studies), read, time.monotonic(), threading.Lock()
+        self.launch_token = secrets.token_urlsafe(32)
+        self.launch_lock = threading.Lock()
+        self.last_launch = -float("inf")
         super().__init__(("127.0.0.1", port), _Handler)
 
 
+def _dashboard(root, name):
+    from components.nbc105.chs406 import NET20, SOURCE20
+    from components.nbc105.chs406_report import asset
+    from components.ui.opensees_studio_case import load_case
+
+    if root.name != SOURCE20 or name not in LAYOUTS:
+        raise ValueError("Select the 20 mm CHS406 study")
+    expected = root.parent / NET20 / "REPORTS" / "index.html"
+    if expected.resolve(strict=True) != expected or asset(load_case(root / name), "results") != expected:
+        raise ValueError("Unexpected dashboard location")
+    if not webbrowser.open(expected.as_uri()):
+        raise OSError("The local dashboard could not open.")
+
+
 class _Handler(BaseHTTPRequestHandler):
+    def do_POST(self):
+        # This local action can start Revit. Never accept a path from the browser.
+        host = f"127.0.0.1:{self.server.server_port}"
+        if (self.path not in ("/open-revit", "/open-net20") or self.headers.get("Host") != host
+                or self.headers.get("Origin") != "http://" + host
+                or self.headers.get_content_type() != "application/json"
+                or self.headers.get("Transfer-Encoding")
+                or not secrets.compare_digest(self.headers.get("X-Review", "").encode(),
+                                              self.server.launch_token.encode())):
+            self.send_error(403)
+            return
+        from components.nbc105.chs406 import SOURCE20
+        from components.nbc105.chs406_report import asset
+        from components.ui.opensees_studio_case import load_case
+        from components.ui.revit406 import open_revit
+
+        try:
+            size = int(self.headers.get("Content-Length", 0))
+            if not 0 < size < 256:
+                raise ValueError("Invalid request size")
+            self.connection.settimeout(10)
+            data = json.loads(self.rfile.read(size))
+            dashboard = self.path == "/open-net20"
+            fields = {"study", "layout"} if dashboard else {"study", "layout", "colour"}
+            if not isinstance(data, dict) or set(data) != fields:
+                raise ValueError("Invalid fields")
+            index, name, colour = data["study"], data["layout"], data.get("colour")
+            if (type(index) is not int or not 0 <= index < len(self.server.studies)
+                    or name not in LAYOUTS or (not dashboard and colour not in ("Use", "Parts"))):
+                raise ValueError("Invalid layout or colour")
+            root = Path(list(self.server.studies.values())[index])
+            if root.name != SOURCE20:
+                raise ValueError("Select the 20 mm CHS406 study")
+            if not self.server.launch_lock.acquire(blocking=False):
+                raise ValueError("Revit is starting")
+            try:
+                if dashboard:
+                    _dashboard(root, name)
+                    result = {"message": "Opened the verified NET20_406 results in your browser."}
+                else:
+                    if time.monotonic() - self.server.last_launch < 45:
+                        raise ValueError("A Revit session was requested recently. Check Revit first.")
+                    path = asset(load_case(root / name), colour)
+                    session = open_revit(root, name, colour, net_folder=path.parent)
+                    self.server.last_launch = time.monotonic()
+                    result = {"message": f"Requested {name} · {colour} in Revit. Session {session.name}"}
+            finally:
+                self.server.launch_lock.release()
+            code = 200
+        except (ValueError, KeyError, RuntimeError, OSError, TypeError) as exc:
+            result, code = {"message": str(exc)[:300]}, 400
+        body = json.dumps(result).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
     def do_GET(self):
         host = (self.headers.get("Host") or "").rsplit(":", 1)[0]
         address = urlsplit(self.path)
@@ -456,7 +547,7 @@ class _Handler(BaseHTTPRequestHandler):
         self.server.used = time.monotonic()
         try:
             if address.path == "/":
-                body, kind = page(studies=self.server.studies), "text/html"
+                body, kind = page(studies=self.server.studies, launch_token=self.server.launch_token), "text/html"
             else:
                 roots = list(self.server.studies.values())
                 number = int(parse_qs(address.query).get("study", ["0"])[0])
@@ -466,6 +557,7 @@ class _Handler(BaseHTTPRequestHandler):
             body, kind = json.dumps(dict(error=f"{type(error).__name__}: {error}"[:300])), "application/json"
         data = body.encode("utf-8")
         self.send_response(200)
+        self.send_header("X-Frame-Options", "DENY")
         self.send_header("Content-Type", kind + "; charset=utf-8")
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
@@ -493,6 +585,22 @@ def serve(folders, *, browser=True):
     app.server_close()
 
 
+def latest_study(previous=None):
+    """Locate a complete CHS20 study for an unpinned launch. [REF docs/source/components/ui/progress_board.py.md]"""
+    from components.model.outrigger_layout import CONFIG, LOADS
+    from components.nbc105.chs406 import SOURCE20
+
+    folders = (Path(previous).parent,) if previous else (
+        ROOT.parent / "outputs", Path.home() / "Documents/ChatGPT/Opensees/outputs")
+    from components.nbc105.slab550_setup import STUDY
+    for parent in folders:
+        for preferred in (STUDY, SOURCE20):
+            candidate = parent / preferred
+            if all((candidate / name / file).is_file() for name in LAYOUTS for file in (MODEL, CONFIG, LOADS)):
+                return candidate
+    return None
+
+
 def studies(study, most=8):
     """The study and up to ``most`` others beside it, newest first. [REF docs/source/components/ui/progress_board.py.md]"""
     study = Path(study).resolve()
@@ -501,7 +609,8 @@ def studies(study, most=8):
         models = [folder / n / MODEL for n in LAYOUTS[:2]]
         if folder != study and all(m.is_file() for m in models):
             others[folder] = max(m.stat().st_mtime for m in models)
-    return [study, *sorted(others, key=others.get, reverse=True)[:most]]
+    current = latest_study(study)
+    return [study, *sorted(others, key=lambda p: (p == current, others[p]), reverse=True)[:most]]
 
 
 def start(study, python=None, popen=subprocess.Popen):
@@ -513,11 +622,14 @@ def start(study, python=None, popen=subprocess.Popen):
 def main(argv=None):
     """Command line. [REF docs/source/components/ui/progress_board.py.md]"""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("study", type=Path, help="folder that holds M0 to M6. The other studies beside it are offered in a list")
+    parser.add_argument("study", type=Path, nargs="?", help="folder containing M0 to M6. Defaults to the 20 mm CHS406 study")
     parser.add_argument("--save", action="store_true", help="write the page as one file and stop")
     parser.add_argument("--revit", action="store_true", help="write the Revit files of all layouts and stop")
     parser.add_argument("--no-browser", action="store_true")
     args = parser.parse_args(argv)
+    args.study = args.study or latest_study()
+    if not args.study:
+        parser.error("Select the study folder containing M0 through M6.")
     if args.revit:
         revit(args.study)
     if args.save:

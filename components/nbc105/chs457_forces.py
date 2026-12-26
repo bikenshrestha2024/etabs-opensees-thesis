@@ -39,6 +39,35 @@ DESIGN = dict(
 )
 
 
+NET20_DESIGN = {
+    "M0": "5a3ce3de5e65b2b0640d380616577e03d5a52757f4dd9fa2558425238d7f947e",
+    "M1": "3819b5860d9a4d09f61b51f9894b550f5be86ae18332cb6a8116fe45b5016f4e",
+    "M2": "00b8f194ce2981c32718203502bca425d2a748dd077c5dd56721524ca325b291",
+    "M3": "3a59eb9a2e66ffe56019b9f2909f868e206c8fe62bb1d2d2f028db22b16bb5ab",
+    "M4": "6231187c6975b58e541b4613a460ee048bd574f7c1b5bb9ad4e6a82725d353ee",
+    "M5": "041e4468473c9f887308c2efedf3c755f31cdfffdf4a1732299607c909c55750",
+    "M6": "056218c616a6a66bd331c9ab41691e9149a23ca607f458d4ce5ec80d84caba78"
+}
+
+
+def schedule(root, study, name):
+    """Use one approved input identity per study. No cross-study fallbacks. [REF docs/validation/NET20_406.md]"""
+    from components.nbc105 import chs406
+    current = study.name == chs406.NET20
+    if current:
+        _, folder, timestamp = chs406.profile(study)
+        root20 = root.parent / folder / name / "09_SOFTWARE_DIAGNOSTICS/REINFORCEMENT_DESIGN"
+        require(max(p.parent.name for p in root20.glob("*/Reinforcement_Design.json") if p.parent.name.replace("_","").isdigit()) == timestamp,
+                "Newer CHS20 reinforcement available. Reconcile its model and refresh all seven pins.")
+        source = root.parent / folder
+        expected = NET20_DESIGN[name]
+    else:
+        source, timestamp, expected = root, "20261226_114843", DESIGN[name]
+    path = source / name / "09_SOFTWARE_DIAGNOSTICS/REINFORCEMENT_DESIGN" / timestamp / "Reinforcement_Design.json"
+    require(sha256_file(path) == expected, "unexpected schedule " + name)
+    return path
+
+
 def verify(root, study, name, *, geometry=None, net45=False):
     """Cross-check a completed replay with its pinned source and independent model. [REF docs/validation/CHS457.md]"""
     run = study / "Run"
@@ -48,8 +77,8 @@ def verify(root, study, name, *, geometry=None, net45=False):
     from components.nbc105 import chs406
     if net45:
         require(geometry is None, "select a single net study")
-        expected=chs406.plan(root,name)
-        geometry=root.parent/chs406.SOURCE
+        expected=chs406.plan(root, name, study=study)
+        geometry=root.parent / chs406.profile(study)[1]
     else:
         expected = trial.plan(root, name)
     if geometry is not None and not net45:
@@ -97,7 +126,7 @@ def verify(root, study, name, *, geometry=None, net45=False):
             f["object"] == leg["member"]
             and f["nodes"] == leg["nodes"]
             and not a.get("ribs_m")
-            and tuple(a["round_m"]) == (chs406.SIZE if net45 else trial.SIZE)
+            and tuple(a["round_m"]) == (chs406.profile(study)[0] if net45 else trial.SIZE)
             and np.allclose(
                 [a["A"], a["Iy"], a["Iz"]],
                 [leg["area"], leg["iy"], leg["iz"]],
@@ -127,7 +156,7 @@ def verify(root, study, name, *, geometry=None, net45=False):
         model=case.model_sha256,
         config=case.config_sha256,
         source_config=spec["config"],
-        reinforcement=DESIGN[name],
+        reinforcement=NET20_DESIGN[name] if study.name == chs406.NET20 else DESIGN[name],
     )
     for r in spectra:
         r.pop("old_mrsm")
@@ -202,7 +231,14 @@ def _actions(root, study, name, p, current, files):
         with np.load(study / "Run" / name / path, allow_pickle=False) as x:
             v = align(tags, widths, x["tags"], x["sizes"], x["global_end_forces"])
         require(not modal or np.all(v[wall_ids] >= 0), "negative CQC")
-        return members._section(v[ids], basis, modal), v[wall_ids] * (
+        frame = v[ids]
+        if modal and study.name == "NET20_406":
+            # Every active frame force comes from K(preload) times modal displacements.
+            # The opening links are linear and use the independently verified original cuts.
+            from components.nbc105 import net20_frames
+            frame = net20_frames.read(study, name, key, current["model_sha256"],
+                                      np.array(list(place))+BASE)
+        return members._section(frame, basis, modal), v[wall_ids] * (
             1 if modal else signs
         )
 
@@ -339,18 +375,16 @@ def _checks(name, p, a, place, groups, design):
 def extract(root, study, name, *, geometry=None,net45=False):
     """Process one verified run. No response-history solver. [REF docs/validation/CHS457.md]"""
     info, initial, spectra, case, current, files = verify(root, study, name, geometry=geometry,net45=net45)
-    source = (
-        root
-        / name
-        / "09_SOFTWARE_DIAGNOSTICS/REINFORCEMENT_DESIGN/20261226_114843/Reinforcement_Design.json"
-    )
-    require(sha256_file(source) == DESIGN[name], "unexpected schedule")
+    from components.nbc105 import chs406
+    source = schedule(root, study, name)
     design = json.loads(source.read_bytes())
-    require(design["model_sha256"] == info["reference"], "cross-layout schedule")
+    require(design["model_sha256"] == info["model" if study.name == chs406.NET20 else "reference"], "cross-layout schedule")
     p = case.payload
     a, place, groups = _actions(root, study, name, p, current, files)
     braces = list(_braces(name, p, a, place, groups))
     table, summary = _checks(name, p, a, place, groups, design)
+    if study.name == chs406.NET20:
+        info.update(frame_receipt=sha256_file(study/"Frame20"/name/"Audit.csv"))
     result = {
         "Layouts": [info],
         "Initial": initial,
@@ -371,6 +405,9 @@ def combine(study):
     for name in NAMES:
         path = study / "Extract" / name / "Layouts.csv"
         (r,) = rows(path)
+        if study.name == "NET20_406":
+            require(r.get("frame_receipt") == sha256_file(study/"Frame20"/name/"Audit.csv")
+                    and r["reinforcement"] == NET20_DESIGN[name], "stale member extract")
         require(
             r["layout"] == name
             and sha256_file(study / "Run" / name / "Verified.json") == r["manifest"],

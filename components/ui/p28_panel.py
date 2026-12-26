@@ -170,9 +170,9 @@ def _show_r84(window, case):
 
 
 def _net_study(case):
-    from components.nbc105.chs406 import SOURCE
+    from components.nbc105.chs406 import SOURCE, SOURCE20
 
-    return case.root.parent.name == SOURCE
+    return case.root.parent.name in (SOURCE, SOURCE20)
 
 
 def _show_net(window, case):
@@ -182,7 +182,10 @@ def _show_net(window, case):
     from components.ui.opensees_studio_run_all import open_layout_project
     from components.ui.opensees_studio_case import load_case
 
-    window.title("M45 · CHS 406.4 × 19.05 · 28 mm wall plate")
+    from components.nbc105.chs406 import SOURCE20
+    current = case.root.parent.name == SOURCE20
+    tube = "20" if current else "19.05"
+    window.title(f"M45 · CHS 406.4 × {tube} · 28 mm wall plate")
     box = ttk.Frame(window, padding=18)
     box.pack(fill="both", expand=True)
     ttk.Label(
@@ -209,6 +212,11 @@ def _show_net(window, case):
                     active, "tcl" if key == "ospj" else "openseespy"
                 )
             path = asset(active, key)
+            if current and key in ("Parts", "Use"):
+                from components.ui.revit406 import open_revit
+                session = open_revit(active.root.parent, name, key, net_folder=path.parent)
+                status.set(f"Revit launch requested for {name} · {key} · {session.name}")
+                return
             if key == "ifc":
                 os.startfile(path.parent)
             else:
@@ -218,6 +226,11 @@ def _show_net(window, case):
         except (KeyError, OSError, ValueError, RuntimeError) as error:
             messagebox.showerror("Net M45", str(error), parent=window)
 
+    from tkinter import StringVar
+    status = StringVar(master=window, value=(
+        "Net-wall results. Revit opens a new review model for the selected layout."
+        if current else "The Studio projects show assignments. Use the saved net-wall run for forces."
+    ))
     for caption, items in (
         (
             "Verified runs and design checks",
@@ -243,11 +256,18 @@ def _show_net(window, case):
             ttk.Button(group, text=text, command=lambda k=key: choose(k)).pack(
                 side="left", fill="x", expand=True, padx=3
             )
+    if current:
+        revit = ttk.LabelFrame(box, text="Open in Revit 2027 · net-wall study", padding=8)
+        revit.pack(fill="x", pady=(12, 0))
+        for mode, label in (("Parts", "Colour by member"), ("Use", "Colour by demand ratio")):
+            ttk.Button(revit, text=label, command=lambda k=mode: choose(k)).pack(
+                side="left", fill="x", expand=True, padx=3
+            )
     ttk.Label(
         box,
         wraplength=490,
         justify="left",
-        text="The Studio projects show the assignments. Use the saved net-wall run for forces. In Revit, link the IFC named for the selected layout.",
+        textvariable=status,
     ).pack(anchor="w", pady=(14, 0))
 
 

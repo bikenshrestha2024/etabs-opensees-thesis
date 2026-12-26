@@ -1,0 +1,9 @@
+# Slab load audit for the 550 mm trial
+
+Run `python -m components.nbc105.slab_transfer_550 ../outputs` with all seven Common550_CHS406x20_P36 archives present. The [implementation](../../../../components/nbc105/slab_transfer_550.py) checks archived inputs and service reactions only. No case, load or design is changed.
+
+Under Slab_Transfer_550, Loads/M*.csv records positive downward service components by node. The audit reconstructs each rectangular slab cell, checks each of its four qA/4 shares by object and node, and tests all nodal pattern components against the configured load factors. It keeps the 26,100 kN line load separate from area partitions. Floor 25 is occupied. Forces are in kN, lengths in metres, moments in kNm about the global origin. The gravity balance includes equivalent joint couples and the 32 physical reactions.
+
+LoadAudit contains seven summary rows, 175 geometry rows, 700 component totals, 175 active floor masses, 42 gravity equilibrium components and 343 archived combination factor records. The static factored gravity case occurs once per layout. The combination table gives only the vertical gravity terms and reports the stiffness basis in the source receipt. The configured mass ledger uses 9.81 m/s² and 30% ordinary live load. Source exclusions at physical supports and at other restrained mesh nodes are reported separately. Review the unflagged zero-elevation weight assigned to level 1 before changing the base model.
+
+Geometry clips clear beam footprints to the slab plan, then counts intersections with and without beam overlap. Its potential duplication assumes the full slab thickness falls within the beam depth. This estimate is for sensitivity only. Verify actual elevations and insertion points before adopting any deduction. Do not add the existing volume audit to this estimate or subtract end offsets again. The SHS dead loads of damper host members also require comparison with actual device and connection mass.

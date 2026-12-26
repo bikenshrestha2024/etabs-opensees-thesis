@@ -2,6 +2,8 @@
 
 [Source](../../../../components/nonlinear_time_history/full_recorders.py) · [Runner](damped_outrigger.py.md) · [Result book](result_book.py.md)
 
+The storey cut uses moments at a common origin, including the element torsion and the signed moment arm of the translational forces. Classify plates separately from concrete slab panels. Preserve the DKGQ end resultants in the signed records. Review [the 550/P36 setup](../../../validation/FLOOR_TRANSFER.md) before interpreting a damped model.
+
 Both levels of the damped-outrigger runner use this one recorder set. It starts after gravity is frozen.
 
 When a nonlinear pier cut has already read the signed global force for a

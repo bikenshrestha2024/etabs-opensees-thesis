@@ -30,16 +30,18 @@ FOLDERS = (
     "Interface",
 )
 FORCES = ("Braces", "Initial", "Layouts", "Spectra")
+NET_FOLDERS = ("Balance","Plate20","BraceEnds","Tcl20")
 
 
 def asset(case, key):
     """Reject cross-layout links and stale receipts. [REF docs/validation/CHS406.md]"""
     name = case.root.name
     require(
-        name in NAMES and case.root.parent.name == chs406.SOURCE,
+        name in NAMES and case.root.parent.name in (chs406.SOURCE, chs406.SOURCE20),
         "Select a CHS406 M45 case",
     )
-    study = case.root.parent.with_name("CHS406_NET45")
+    current = case.root.parent.name == chs406.SOURCE20
+    study = case.root.parent.with_name(chs406.NET20 if current else "CHS406_NET45")
     report = study / "REPORTS"
     folder = report / "ALL_LAYOUTS/Views"
     views = json.loads((folder / "Views.json").read_bytes())
@@ -53,6 +55,10 @@ def asset(case, key):
         and sha256_file(trial) == row["trial_sha256"],
         "Model or views changed. Refresh the CHS406 study.",
     )
+    if current and key in ("Parts", "Use"):
+        file = f"Revit20/{name}_{key}.ifc"
+        require(sha256_file(folder / file) == row["files"][file], "Revit file changed")
+        return folder / file
     if key in ("views", "ifc", "ospj", "osmodel"):
         file = "index.html" if key == "views" else name + "." + key
         digest = views["index_sha256"] if key == "views" else row["files"][file]
@@ -113,7 +119,7 @@ def _read(study):
             r["manifest"] == sha256_file(base / "Verified.json")
             and receipt["Trial.json"] == sha256_file(base / "Trial.json")
             and spec["comparison_sha256"] == r["model"]
-            and spec["section_mm"] == [406.4, 19.05]
+            and spec["section_mm"] == chs406.section(study)
             and spec["wall_trial"] == wall_card(45)
             and a["trial"] == c["trial_sha256"] == r["trial"],
             "study identity",
@@ -176,6 +182,8 @@ def _read(study):
                     "layout": n,
                     "action": action,
                     "beam": b["peak"],
+                    "common_link_peak": b["shared_link_peak"],
+                    "common_link_flags": b["shared_link_flags"],
                     "column": col["peak"],
                     "wall_section": w["peak"],
                     "gross_shear": w["gross_index"],
@@ -357,6 +365,7 @@ def dashboard(folder, local=False):
     index = {r["layout"]: r for r in get("Forces/Layouts")}
     demands = get("FVD/Demands")
     checks = get("Checks")
+    current = (folder/"Balance/Audit.csv").exists()
     content = [
         """<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>M45 • Net wall comparison</title>
@@ -379,6 +388,11 @@ CHS 406.4 × 19.05 mm without ribs &nbsp; / &nbsp; 28 mm central plate &nbsp; / 
 <section id="runs"><h2>Seven completed linear analyses</h2><p class="warn">Design remains open. Review M1 braces, M3 wall shear and the anchorage details before adopting a common set.</p>
 <p>Drifts are percentages of storey height. The first four rows are undamped references. Each run has 32 foundation supports. Gravity uses full live load. Seismic weight and stability preload are recorded independently.</p>"""
     ]
+    if current:
+        content[0] = (content[0].replace("406.4 × 19.05", "406.4 × 20")
+                      .replace("Review M1 braces, M3 wall shear and the anchorage details before adopting a common set.",
+                               "Review the current beam shear, M3 wall demand, anchorage and connection flags before adoption.")
+                      .replace('<a href="#wall">', '<a href="#balance">Reaction checks</a><a href="#wall">'))
     if local:
         content.append(
             '<p class="links">'
@@ -446,8 +460,22 @@ CHS 406.4 × 19.05 mm without ribs &nbsp; / &nbsp; 28 mm central plate &nbsp; / 
         + "</details></section>"
     )
     content.append("""<section id="compare"><h2>Why the 20 mm results differ</h2>
-<p>Claude’s saved common reinforcement design uses first-order forces and gross concrete stiffness. Its seven archives report no unsatisfied members in the categories below. Each archive marks approval false. Common cages share envelopes across the layouts.</p>""")
+<p>Claude’s saved common reinforcement design uses first-order forces and gross concrete stiffness. Read the unsatisfied counts for the indicated common-bar version below. Each archive marks approval false. Common cages share envelopes across the layouts.</p>""")
     archive = get("Comparison/Archive")
+    if current:
+        balance = get("Balance/Audit")
+        applied = balance[0]["source"]
+        residual = max(abs(float(r["base_error_kN"])) for r in balance)
+        link = get("BeamBars/Summary")[0]
+        content.append(f'<h3 id="balance">Reaction checks</h3><p>Across {len(balance)} spectra the maximum '
+                       f'base shear difference was {residual:.6f} kN. Modal forces use gravity preload in the '
+                       f'P-Delta tangent.</p><p class="warn">Archived slab assumption. '
+                       f'{int(link["shared_link_flags"])} common shear and torsion flags, '
+                       f'peak {float(link["shared_link_peak"]):.4f}. The action table lists flexure separately. '
+                       'Recheck the floor mesh and brace pull before design use.</p>')
+        require(all(r["archive"] == applied and r["design_sha256"]==index[r["layout"]]["reinforcement"]
+                    for r in archive), "schedule version mismatch")
+        content.append(f'<p class="warn">CHS20 common schedule {escape(applied)} · {archive[0]["beams_not_satisfied"]} beam zones flagged in the common design. The same zones recur across layouts. See the separate net-wall member checks below.</p>')
     require(
         [r["layout"] for r in archive] == list(NAMES)
         and all(r["braces_designed"] == index[r["layout"]]["steel"]
@@ -582,7 +610,10 @@ Periods are in seconds. Selection uses unrounded values.</p>"""
             + "</details>"
         )
     content.append(
-        "<h3>Independent tube thickness reruns</h3><p>The 20 mm tests apply to M1 and M3 only. The primary tables retain 19.05 mm throughout. Full-pin and face lengths bracket the compression check. Connection restraint needs independent verification.</p>"
+        "<h3>Independent tube thickness reruns</h3><p>"
+        + ("The seven primary runs use 20 mm tubes wherever CHS is present. The 19.05 mm rows are archived controls."
+           if current else "The 20 mm tests apply to M1 and M3 only. The primary tables retain 19.05 mm throughout.")
+        + " Full-pin and face lengths bracket the compression check. Connection restraint needs independent verification.</p>"
     )
     content.append(
         _table(
@@ -602,13 +633,13 @@ Periods are in seconds. Selection uses unrounded values.</p>"""
         )
     )
     content.append("""<p>IS 16700 §7.2(d) initial stability uses 1.2D + 0.5L ± 1.5E. Keep its amplified forces, the IS shear reference and the Annex B steel-frame sensitivity separate. A satisfactory initial drift ratio does not verify member strength under the amplified forces.</p></section>
-<section id="wall"><h2>Storey 13 / M3 · Y wall transfer</h2><p>The recorded shear includes concrete, steel and any corner contribution at one face and sign. The net RC share assumes perfect bond. Diversion is the minimum shear the steel path would need to carry for the remaining 572 mm concrete. The implied thickness uses the current forces and would change the model if adopted.</p>""")
+<section id="wall"><h2>Storey 13 · Y wall transfer</h2><p>The recorded shear includes concrete, steel and any corner contribution at one face and sign. The net RC share assumes perfect bond. Diversion is the minimum shear the steel path would need to carry for the remaining 572 mm concrete. The implied thickness uses the current forces and would change the model if adopted.</p>""")
     content.append(
         _table(
-            "Pier|Tube mm|Total kN|RC kN|Plate kN|Gross ratio|Min diversion kN|Min gross incl. plate mm",
+            "Layout|Pier|Tube mm|Total kN|RC kN|Plate kN|Gross ratio|Min diversion kN|Min gross incl. plate mm",
             (
                 (
-                    r["pier"],
+                    r["layout"], r["pier"],
                     r["tube_mm"],
                     *(
                         _num(r[k], 4 if k == "gross_index" else 1)
@@ -705,7 +736,7 @@ Periods are in seconds. Selection uses unrounded values.</p>"""
     content.append(
         '</section><section id="files"><h2>Evidence and full schedules</h2><p>Review initial stability, anchorage and connection assumptions individually. No nonlinear tower analysis is included.</p>'
     )
-    for group in ("Forces", *FOLDERS):
+    for group in ("Forces", *FOLDERS, *(NET_FOLDERS if current else ())):
         content.append(
             "<h3>"
             + group
@@ -743,7 +774,12 @@ def publish(study):
     checks = _read(study)
     save(target / "Checks.csv", checks)
     files = [study / "Forces" / (s + ".csv") for s in FORCES]
-    for g in FOLDERS:
+    extra = ()
+    if study.name == chs406.NET20:
+        from components.nbc105 import net20_frames
+        net20_frames.audit(study)
+        extra = NET_FOLDERS
+    for g in FOLDERS + extra:
         paths = sorted((study / g).glob("*.csv"))
         require(paths, "missing " + g)
         files.extend(paths)

@@ -47,7 +47,7 @@ def solve_gross(root, study, n):
         )
 
 
-def _source(root, n):
+def _source(root, n, study=None):
     folder = root.parent / "Common480_CHS406x20_P28" / n
     design = (
         folder
@@ -55,6 +55,8 @@ def _source(root, n):
         / ARCHIVE
         / "Reinforcement_Design.json"
     )
+    if study is not None and study.name == "NET20_406":
+        design = forces.schedule(root, study, n)
     d = json.loads(design.read_bytes())
     [source] = (folder / "03_ESM/RUNS/LINEAR_FOUNDATION_ULS" / KEY).glob(
         "*/02_RESULTS/Linear_Combination_Source.json"
@@ -97,7 +99,7 @@ def _ratios(vrc, vplate):
 
 
 def _cases(root, study, n):
-    d, x, source, _ = _source(root, n)
+    d, x, source, _ = _source(root, n, study)
     base = {
         "layout": n,
         "wall_card": "gross",
@@ -144,7 +146,10 @@ def _cases(root, study, n):
             **_ratios(v, v * w["plate_share"]["V"]),
         )
     for gross in (True, False):
+        from components.nbc105.chs406 import NET20
         alt = study.with_name("CHS406_GROSS45_20" if gross else "CHS406_NET45_20")
+        if not gross and study.name == NET20:
+            alt = study
         folder = alt / "Run" / n
         spec, p = (_gross if gross else tube._plan)(root, n)
         trial = json.loads((folder / "Trial.json").read_bytes())
@@ -202,10 +207,10 @@ def build(root, study):
     root, study = Path(root), Path(study)
     data = []
     for n in NAMES:
-        d, x, _, hashes = _source(root, n)
+        d, x, _, hashes = _source(root, n, study)
         row = {
             "layout": n,
-            "archive": ARCHIVE,
+            "archive": forces.schedule(root,study,n).parent.name if study.name=="NET20_406" else ARCHIVE,
             "approved": d["approved"],
             "geometry": x["geometry"],
             "stiffness": x["stiffness_basis"],

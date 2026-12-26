@@ -289,3 +289,20 @@ chs406_transfer,components/nbc105/chs406_transfer.py,NEW_WITH_JUSTIFICATION,Chec
 chs406_views,components/ui/chs406_views.py,NEW_WITH_JUSTIFICATION,Export the matched M45 geometry to Studio and Revit,FOCUSED_TESTS_PASSED
 brace_end,components/nbc105/brace_end.py,NEW_WITH_JUSTIFICATION,"Gusset, welds and studs of a round brace and the wall plate",FOCUSED_TESTS_PASSED
 progress_board,components/ui/progress_board.py,NEW_WITH_JUSTIFICATION,"3D page of sizes, use, progress and work list",FOCUSED_TESTS_PASSED
+net20_beam_options,components/nbc105/net20_beam_options.py,NEW_WITH_JUSTIFICATION,Audit the two CHS406 common beam envelopes without changing any design.,FOCUSED_TESTS_PASSED
+net20_ends,components/nbc105/net20_ends.py,NEW_WITH_JUSTIFICATION,Beam embedment checks from recorded CHS forces on the NET20 study only.,FOCUSED_TESTS_PASSED
+net20_equilibrium,components/nbc105/net20_equilibrium.py,NEW_WITH_JUSTIFICATION,Independent signed nodal and member audit of the NET20 campaign.,FOCUSED_TESTS_PASSED
+net20_frames,components/nbc105/net20_frames.py,NEW_WITH_JUSTIFICATION,"Current net M45/CHS20 domain, with tangent-consistent modal frame forces.",FOCUSED_TESTS_PASSED
+net20_plate,components/nbc105/net20_plate.py,NEW_WITH_JUSTIFICATION,Replay wall-web and raft transfer alternatives without altering the model.,FOCUSED_TESTS_PASSED
+net20_slab,components/nbc105/net20_slab.py,NEW_WITH_JUSTIFICATION,Signed floor transfer at shared joints of the NET20 service gravity replay.,FOCUSED_TESTS_PASSED
+net20_slab_control,components/nbc105/net20_slab_control.py,NEW_WITH_JUSTIFICATION,Matched CHS406.4x20 static load-path controls.,FOCUSED_TESTS_PASSED
+net20_supports,components/nbc105/net20_supports.py,NEW_WITH_JUSTIFICATION,"Recover signed support actions before CQC, with equilibrium and replay checks.",FOCUSED_TESTS_PASSED
+net20_tangent,components/nbc105/net20_tangent.py,NEW_WITH_JUSTIFICATION,Independent support-only recovery with preload geometric stiffness.,FOCUSED_TESTS_PASSED
+net20_tcl,components/nbc105/net20_tcl.py,NEW_WITH_JUSTIFICATION,Create standalone native Tcl models from the checked NET20 Python domains.,FOCUSED_TESTS_PASSED
+net550_floor,components/nbc105/net550_floor.py,NEW_WITH_JUSTIFICATION,Prescribed-interface convergence check for the current M1 floor.,FOCUSED_TESTS_PASSED
+net550_screen,components/nbc105/net550_screen.py,NEW_WITH_JUSTIFICATION,"Read-only checks of the Common550 DKGQ, full concrete thickness, linear trial.",FOCUSED_TESTS_PASSED
+slab550_path,components/nbc105/slab550_path.py,NEW_WITH_JUSTIFICATION,First-order signed floor transfer from the active CHS406/P36 runtime.,FOCUSED_TESTS_PASSED
+slab550_setup,components/nbc105/slab550_setup.py,NEW_WITH_JUSTIFICATION,"Join load, section and connection evidence without starting a solver.",FOCUSED_TESTS_PASSED
+slab550_wall_check,components/nbc105/slab550_wall_check.py,NEW_WITH_JUSTIFICATION,Read-only gravity and section audit for the 550/P36 research set.,FOCUSED_TESTS_PASSED
+slab_transfer_550,components/nbc105/slab_transfer_550.py,NEW_WITH_JUSTIFICATION,Floor load and weight audit of the separate 550 mm beam trial.,FOCUSED_TESTS_PASSED
+revit406,components/ui/revit406.py,NEW_WITH_JUSTIFICATION,Open an isolated CHS406 IFC copy in Revit 2027.,FOCUSED_TESTS_PASSED

@@ -6,6 +6,7 @@ from copy import deepcopy
 
 import numpy as np
 
+from components.nbc105 import chs406
 from components.nbc105 import chs457_forces as ff
 from components.nbc105 import p28_joint_bars as joint
 from components.nbc105 import rc_section_design as rc
@@ -32,17 +33,11 @@ def _load(source, study, case_folder=None, *, net45=False):
     first = schedule = identity = None
     for name in NAMES:
         info, p, a, place, groups = _read(source, study, name, case_folder,net45=net45)
-        path = (
-            source
-            / name
-            / "09_SOFTWARE_DIAGNOSTICS/REINFORCEMENT_DESIGN/20261226_114843/Reinforcement_Design.json"
-        )
-        require(
-            sha256_file(path) == ff.DESIGN[name] == info["reinforcement"],
-            "schedule identity",
-        )
+        path = ff.schedule(source, study, name)
+        require(sha256_file(path) == info["reinforcement"], "schedule identity")
         d = json.loads(path.read_bytes())
-        require(d["model_sha256"] == info["reference"], "schedule source")
+        identity_key = "model" if study.name == chs406.NET20 else "reference"
+        require(d["model_sha256"] == info[identity_key], "schedule source")
         idx = [
             i for i, f in enumerate(p["frames"]) if f["category"] in ("BEAM", "COLUMN")
         ]
@@ -375,16 +370,7 @@ def build(source, study, out, *, geometry=None):
     columns, joints = _joint_checks(p, d, new, a, place)
     tables["Joints"] = joints
     tables["Ends"] = list(_exterior(p, new, columns))
-    designs = {
-        n: json.loads(
-            (
-                source
-                / n
-                / "09_SOFTWARE_DIAGNOSTICS/REINFORCEMENT_DESIGN/20261226_114843/Reinforcement_Design.json"
-            ).read_bytes()
-        )
-        for n in NAMES
-    }
+    designs = {n: json.loads(ff.schedule(source, study, n).read_bytes()) for n in NAMES}
     if geometry is None:
         tables["Walls"] = list(_wall_alternatives(study, designs))
         require(len(tables["Walls"])==6,"unexpected M45 wall coverage")

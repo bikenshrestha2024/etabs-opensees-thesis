@@ -1,5 +1,5 @@
 # Standalone R90 elastic analyses. kN, m, s.
-# [REF docs/source/components/model/portable_linear.py.md]
+# [REF docs/source/components/model/portable_linear.py.md, docs/validation/NET20_TANGENT.md]
 proc cd95 {t state dynamic} {
     if {$t <= 0 || $t > 6} {error "NBC spectrum period outside (0,6]"}
     set shape [expr {$dynamic && $t < 0.1 ? 1+15*$t : min(2.5,2.5/$t,10./($t*$t))}]
@@ -196,6 +196,74 @@ proc cqc95 {values} {
     if {abs($q)==Inf || $q < -1.e-9*max(1.,$norm)} {error "Invalid CQC"}
     return [expr {sqrt(max(0.,$q))}]
 }
+# Gravity-tangent recovery, see docs/validation/NET20_TANGENT.md.
+# Only generated, offset-free PDelta elasticBeamColumn elements participate.
+# Use the element's transformation argument, never its tag or category.
+proc preload95 {state} {
+    global structures loads supports
+    set definition [info body [dict get $structures $state]]
+    set loading [info body [dict get $loads $state]]
+    if {[regexp {(^|\n)\s*eleLoad\s} "$definition\n$loading"]} {
+        error "Direct element loads require separate tangent recovery"
+    }
+    set transforms {}
+    set frames {}
+    foreach original [split $definition "\n"] {
+        set line [string trim $original]
+        if {[string first "geomTransf " $line]==0 && [string first "PDelta" $line]>=0} {
+            if {![regexp {^geomTransf (?:\[expr .*"PDelta".*\]|PDelta) ([0-9]+) \S+ \S+ \S+$} $line -> tag]} {
+                error "Unsupported PDelta transformation or offset: $line"
+            }
+            dict set transforms $tag 1
+        } elseif {[string first "element elasticBeamColumn " $line]==0} {
+            set transform [lindex $line 11]
+            if {![dict exists $transforms $transform]} {continue}
+            lassign $line cmd type tag i j
+            lassign [nodeCoord $i] xi yi zi
+            lassign [nodeCoord $j] xj yj zj
+            set a [expr {$xj-$xi}]
+            set b [expr {$yj-$yi}]
+            set c [expr {$zj-$zi}]
+            set length [expr {sqrt($a*$a+$b*$b+$c*$c)}]
+            if {$length<=0} {error "Invalid frame length $tag"}
+            set x [expr {$a/$length}]
+            set y [expr {$b/$length}]
+            set z [expr {$c/$length}]
+            set f [eleForce $tag]
+            if {[llength $f]!=12} {error "Unexpected frame channels $tag"}
+            set n [expr {$x*[lindex $f 6]+$y*[lindex $f 7]+$z*[lindex $f 8]}]
+            dict set frames $tag [list $i $j $x $y $z $length $n \
+                [expr {$i in $supports}] [expr {$j in $supports}]]
+        }
+    }
+    return $frames
+}
+proc tangent95 {frame f target} {
+    upvar 1 $target add
+    lassign $frame i j x y z length preload si sj
+    lassign [nodeDisp $i] xi yi zi
+    lassign [nodeDisp $j] xj yj zj
+    set a [expr {$xi-$xj}]
+    set b [expr {$yi-$yj}]
+    set c [expr {$zi-$zj}]
+    set axial [expr {$a*$x+$b*$y+$c*$z}]
+    set current [expr {$x*[lindex $f 6]+$y*[lindex $f 7]+$z*[lindex $f 8]}]
+    set gain [expr {($preload-$current)/$length}]
+    foreach k {0 1 2} l {6 7 8} u [list $a $b $c] dir [list $x $y $z] {
+        set d [expr {$gain*($u-$axial*$dir)}]
+        lset f $k [expr {[lindex $f $k]+$d}]
+        lset f $l [expr {[lindex $f $l]-$d}]
+        if {$si} {
+            if {![info exists add($i,$k)]} {set add($i,$k) 0.}
+            set add($i,$k) [expr {$add($i,$k)+$d}]
+        }
+        if {$sj} {
+            if {![info exists add($j,$k)]} {set add($j,$k) 0.}
+            set add($j,$k) [expr {$add($j,$k)-$d}]
+        }
+    }
+    return $f
+}
 proc spectrum95 {state out ref} {
     global masters supports elevations widths rho95 driftLimit
     set gravity [gravity95 $state]
@@ -244,7 +312,12 @@ proc spectrum95 {state out ref} {
         if {$h>1.e-7} {lset fm $i [expr {[lindex $fm $i]+$m}]} else {set i -1}
         lappend nodes [list $n $m $i]
     }
+    set frames [preload95 $state]
     responseSpectrumAnalysis 1 -Tn 0. 6. -Sa 0. 0. -mode 1
+    # Capture both reaction and element baselines at zero spectral acceleration.
+    reactions
+    set zeroReactions {}
+    foreach n $supports {lappend zeroReactions {*}[nodeReaction $n]}
     set tags [getEleTags]
     set index [open $out/${state}_elements.csv w]
     puts $index "element,components"
@@ -293,27 +366,44 @@ proc spectrum95 {state out ref} {
         set val [expr {$sa/abs($part)}]
         responseSpectrumAnalysis $dof -Tn 0. 6. -Sa $val $val -mode $mode
         set sign [expr {$part<0 ? -1 : 1}]
+        array unset add
         set forces {}
         set k -1
         foreach tag $tags {
-            foreach v [eleForce $tag] {lappend forces [expr {$sign*($v-[lindex $base [incr k]])}]}
+            set row [eleForce $tag]
+            if {[dict exists $frames $tag]} {
+                set row [tangent95 [dict get $frames $tag] $row add]
+            }
+            foreach v $row {lappend forces [expr {$sign*($v-[lindex $base [incr k]])}]}
         }
         puts -nonewline $bin [binary format d* $forces]
         reactions
         set reactions {}
         set k -1
         foreach n $supports {
-            foreach v [nodeReaction $n] {lappend reactions [expr {$sign*($v-[lindex $gravity [incr k]])}]}
+            set direction 0
+            foreach v [nodeReaction $n] {
+                if {[info exists add($n,$direction)]} {set v [expr {$v+$add($n,$direction)}]}
+                lappend reactions [expr {$sign*($v-[lindex $zeroReactions [incr k]])}]
+                incr direction
+            }
         }
         set u [read95]
         foreach a {X Y} axis {0 1} width $widths {
             set p [lindex [dict get $props partiFactorM$a] $j]
+            # Sum signed supports in this mode. CQC of absolute values at
+            # separate nodes would not preserve the base resultant.
+            set signed 0.
+            for {set m $axis} {$m<[llength $reactions]} {incr m 6} {
+                set signed [expr {$signed+[lindex $reactions $m]}]
+            }
             set drift [edges95 $u $axis]
             foreach label {E0 Eplus Eminus} ecc {0 1 -1} {
                 set key ${a}_$label
                 set g [expr {$p+$ecc*.05*$width*$torque/$gm}]
                 lappend gamma($key) $g
                 lappend shear($key) [expr {$gm*$sa*$p*$g}]
+                lappend reactionBase($key) [expr {$signed*$g}]
                 set s 0.
                 set i [llength $masters]
                 foreach f [lreverse $levels($a)] {
@@ -332,6 +422,8 @@ proc spectrum95 {state out ref} {
     close $bin
     close $modes
     set summary [open $out/${state}_mrsm.csv w]
+    set balance [open $out/${state}_base_balance.csv w]
+    puts $balance "axis_case,inertia_kN,support_kN,absolute_error_kN,relative_error,status"
     puts $summary "axis_case,raw_kN,scale,scaled_kN,drift,mass_pct,displacement_factor,limit,drift_ok"
     set amp [expr {$state eq "uls" ? 3.5 : 1.}]
     set limit [dict get $driftLimit $state]
@@ -341,6 +433,11 @@ proc spectrum95 {state out ref} {
             set raw [cqc95 $shear($key)]
             if {$raw<=0 || $target<=0} {error "Nonpositive shear"}
             set scale [expr {max(1.,$target/$raw)}]
+            set recovered [cqc95 $reactionBase($key)]
+            set gap [expr {abs($recovered-$raw)/$raw}]
+            set status [expr {$gap<=1.e-4 ? "MATCH" : "OPEN"}]
+            puts $balance "$key,[expr {$scale*$raw}],[expr {$scale*$recovered}],[expr {$scale*abs($recovered-$raw)}],$gap,$status"
+            if {$status eq "OPEN"} {puts stderr "MRSM support balance OPEN: $state $key $gap"}
             set scales($key) $scale
             set prefix $out/${state}_$key
             set f [open ${prefix}_gamma.csv w]
@@ -373,6 +470,7 @@ proc spectrum95 {state out ref} {
         }
     }
     close $summary
+    close $balance
     end95 $out $state [llength $base]
 }
 # Compile a symmetric CQC expression once per case. The coefficients come

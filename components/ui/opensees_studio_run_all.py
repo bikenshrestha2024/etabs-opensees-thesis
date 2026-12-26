@@ -120,7 +120,7 @@ def remember_study(root):
     path = _study_preference()
     if path:
         path.parent.mkdir(parents=True, exist_ok=True)
-        atomic_json(path, dict(root=str(root), source=source, sections=common_sections.note(root)))
+        atomic_json(path, dict(root=str(root), source=source, sections=common_sections.note(root), explicit=True))
     return root, source
 
 
@@ -191,6 +191,7 @@ def layout_bar(parent, select, *, checks=None, stacked=False, linked=None, on_lo
     sections = tk.StringVar(bar)
     path = _study_preference()
     current = {}
+    saved = {}
     if path and path.is_file():
         try:
             saved = json.loads(path.read_bytes())
@@ -200,6 +201,14 @@ def layout_bar(parent, select, *, checks=None, stacked=False, linked=None, on_lo
         except (OSError, ValueError, KeyError, TypeError):
             current.clear()
 
+    # Older automatically pinned launchers did not distinguish a deliberate
+    # historical choice from their default. Never redirect a linked project.
+    if not linked and (not current or not saved.get("explicit")):
+        latest = progress_board.latest_study(current.get("root"))
+        if latest and latest != current.get("root"):
+            current.update(root=latest, source=None)
+            label.set(latest.name + "…")
+            sections.set("")
     if linked and current.get("root") != linked.parent:
         # Studio links have their own selection. Do not rewrite the user's pinned study.
         current.update(root=linked.parent, source=None)
@@ -289,28 +298,38 @@ def layout_bar(parent, select, *, checks=None, stacked=False, linked=None, on_lo
         ttk.Button(layouts, text="M0–M6 ESM / MRSM",
                    command=lambda: activate(current.get("active", "M0"), batch=True)).pack(side="left", padx=5)
     def net_review():
-        from components.nbc105.chs406 import SOURCE
+        from components.nbc105.chs406 import SOURCE, SOURCE20
         from components.ui.opensees_studio_case import load_case
         from components.ui.p28_panel import open_panel
         try:
             root = current.get("root")
-            folder = root.with_name(SOURCE) if root else None
+            from components.nbc105.slab550_setup import STUDY, REPORT
+            if root and root.name == STUDY:
+                import os
+                output = root.parent / REPORT
+                if not (output/"Setup.json").is_file():
+                    raise ValueError("P36 model setup report is not available.")
+                os.startfile(str(output))
+                return
+            # Keep an explicitly selected 19.05 mm comparison available.
+            source = SOURCE if root and root.name == SOURCE else SOURCE20
+            folder = root.with_name(source) if root else None
             if not folder or not folder.is_dir():
-                folder = Path(__file__).resolve().parents[3] / "outputs" / SOURCE
+                folder = Path(__file__).resolve().parents[3] / "outputs" / source
             if not folder.is_dir():
-                folder = Path.home() / "Documents" / "ChatGPT" / "Opensees" / "outputs" / SOURCE
+                folder = Path.home() / "Documents" / "ChatGPT" / "Opensees" / "outputs" / source
             if not folder.is_dir():
-                result = filedialog.askdirectory(parent=bar, title="Select " + SOURCE)
+                result = filedialog.askdirectory(parent=bar, title="Select " + source)
                 if not result:
                     return
                 folder = Path(result)
-                if folder.name != SOURCE:
+                if folder.name != source:
                     raise ValueError("Choose the CHS406 comparison folder.")
             open_panel(load_case(folder/current.get("active","M0")))
         except (OSError, RuntimeError, KeyError, ValueError) as exc:
             messagebox.showerror("M45 net-wall review", str(exc), parent=bar)
     if stacked:
-        ttk.Button(study,text="Net M45 · 3D",command=net_review).pack(side="left",padx=4)
+        ttk.Button(study,text="M45 review",command=net_review).pack(side="left",padx=4)
     ttk.Label(study, textvariable=sections).pack(side="left", padx=5)
     if linked:
         bar.after_idle(lambda: activate(linked.name, opening=True))

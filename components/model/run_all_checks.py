@@ -402,6 +402,13 @@ def prepare(folder, *, site=None, update_code=False, preview=False, expected=Non
     from components.ui.opensees_studio_case import load_case
 
     case = load_case(folder)
+    # Saved results remain readable. Never refresh a held export from a different
+    # runtime, or launch histories with force evidence under review.
+    from components.nbc105.slab550_setup import review_note
+    if update_code or {"LTHA", "NLTHA_TOWER", "NLTHA_RC"}.intersection(choices.get("stages", DEFAULT_STAGES)):
+        note = review_note(case.root, case.model_sha256)
+        if note:
+            raise ValueError(f"{note} Use a separate corrected export. This study is retained for comparison.")
     info = dict(export=str(case.root), model_sha256=case.model_sha256, config_sha256=case.config_sha256,
                 site_basis="ENTERED" if site else "MATCHED_WORKBOOK")
     if preview and not case.can_launch_analyses:

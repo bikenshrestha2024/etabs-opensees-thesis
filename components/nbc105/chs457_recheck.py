@@ -217,12 +217,7 @@ def _web(root, study, option):
     ratio = steel / (600 * 100)
     inventory = {}
     for n in NAMES:
-        path = (
-            root
-            / n
-            / "09_SOFTWARE_DIAGNOSTICS/REINFORCEMENT_DESIGN/20261226_114843/Reinforcement_Design.json"
-        )
-        require(sha256_file(path) == ff.DESIGN[n], "web schedule identity")
+        path = ff.schedule(root, study, n)
         design = json.loads(path.read_bytes())
         require(
             design["steel_fy_MPa"] == 500 and len(design["walls"]) == 225,

@@ -99,10 +99,13 @@ def build(root, study):
         "corner_kN",
     ]
     table = []
-    for size, records in [
-        (19.05, rows(study / "Transfer/Walls.csv")),
-        (20, _alternate(root, study)),
-    ]:
+    from components.nbc105.chs406 import NET20
+    newer = study.name == NET20
+    primary = 20 if newer else 19.05
+    sources = [(primary, rows(study / "Transfer/Walls.csv"))]
+    if not newer:
+        sources.append((20, _alternate(root, study)))
+    for size, records in sources:
         for r in records:
             v, steel = map(float, (r["total_kN"], r["plate_kN"]))
             require(
@@ -112,7 +115,7 @@ def build(root, study):
                 "layer balance",
             )
             section = _section(v, steel)
-            if size == 19.05:
+            if size == primary:
                 require(
                     isclose(section["gross_index"], float(r["gross_index"])),
                     "different wall cuts",
@@ -128,7 +131,12 @@ def build(root, study):
                     release="OPEN",
                 )
             )
-    require(len(table) == 24, "storey 13 comparison")
+    expected = {(primary, f"M{i}", f"Y{y}_Z45.6-49.4_X6-12")
+                for i in range(7) for y in (6, 12, 18)}
+    if not newer:
+        expected.update((20, "M3", f"Y{y}_Z45.6-49.4_X6-12") for y in (6, 12, 18))
+    require(len(table) == len(expected) and
+            {(r["tube_mm"],r["layout"],r["pier"]) for r in table} == expected, "storey 13 comparison")
     trials = []
     with threadpool_limits(limits=1):
         for pitch in (150, 125, 100):
@@ -136,7 +144,7 @@ def build(root, study):
                 grid = _grid(pitch, k, refine)
                 for demand, force in (
                     (
-                        "ESM maximum absolute P28 cut, 19.05",
+                        f"ESM maximum absolute P28 cut, {primary}",
                         max(
                             float(r["max_abs_plate_kN"])
                             for r in rows(study / "Transfer/Walls.csv")

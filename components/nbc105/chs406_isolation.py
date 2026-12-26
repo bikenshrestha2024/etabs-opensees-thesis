@@ -136,7 +136,8 @@ def build(root, study, alternate):
         math.isclose(brace["buckling_kN"], float(comparison["face_kN"])),
         "different resistance",
     )
-    require(psutil.virtual_memory().available >= 3 * 1024**3, "RAM")
+    from components.nbc105.chs406_fvd import _memory
+    _memory(1500 if study.name == "NET20_406" else 3072)
     with threadpool_limits(limits=1):
         values = {
             (net, second): axial

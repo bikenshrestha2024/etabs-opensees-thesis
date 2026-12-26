@@ -222,13 +222,62 @@ def _gravity(profile):
     print("gravity", profile, applied, reactions[:, 2].sum(), flush=True)
     return reactions
 
+def _preload_frames(ops, tags, supports, frame_tags):
+    """Freeze the axial term for offset-free, unloaded elastic PDelta frames.
+
+    [REF docs/validation/NET20_TANGENT.md]
+    """
+    if not frame_tags:
+        return None
+    selected = [(k, t) for k, t in enumerate(tags) if t in frame_tags]
+    if len(selected) != len(frame_tags):
+        raise ValueError("PDelta transform / frame mismatch")
+    ids, elements = map(np.array, zip(*selected))
+    nodes = np.array([ops.eleNodes(int(t)) for t in elements], dtype=int)
+    unique, mapping = np.unique(nodes, return_inverse=True)
+    ij = mapping.reshape(-1, 2)
+    xyz = np.array([ops.nodeCoord(int(n)) for n in unique])
+    chords = xyz[ij[:, 1]] - xyz[ij[:, 0]]
+    length = np.linalg.norm(chords, axis=1)
+    if not np.all(length > 0):
+        raise ValueError("Degenerate PDelta member")
+    axis = chords / length[:, None]
+    axial = np.einsum("ij,ij->i", [ops.eleForce(int(t))[6:9] for t in elements], axis)
+    index = {n: j for j, n in enumerate(supports)}
+    anchors = np.array([[index.get(n, -1) for n in pair] for pair in nodes])
+    return ids, unique, ij, axis, length, axial, anchors
+
+
+def _recover_tangent(ops, data, sizes, baseline, modal, reaction, sign):
+    """Recover K(preload) times modal displacement, before participation and CQC.
+
+    [REF docs/validation/NET20_TANGENT.md]
+    """
+    if data is None:
+        return
+    ids, nodes, ij, axis, length, axial, anchors = data
+    if not np.all(np.asarray(sizes)[ids] == 12):
+        raise ValueError("Expected 12 frame end components")
+    start = (np.cumsum(sizes)-sizes)[ids, None] + np.arange(3)
+    current = np.einsum("ij,ij->i", baseline[start+6] + sign*modal[start+6], axis)
+    u = np.array([ops.nodeDisp(int(n))[:3] for n in nodes])
+    rel = u[ij[:, 0]] - u[ij[:, 1]]
+    transverse = rel - axis * np.sum(rel*axis, axis=1)[:, None]
+    delta = sign * ((axial-current)/length)[:, None] * transverse
+    modal[start] += delta
+    modal[start+6] -= delta
+    for j, force in enumerate((delta, -delta)):
+        fixed = anchors[:, j] >= 0
+        np.add.at(reaction[:, :3], anchors[fixed, j], force[fixed])
+
+
 def _spectrum(folder, state, references):
     """NBC §§7.1–7.5. Reuse the current gravity state and one modal field for both axes."""
     import gc
     global _sparse
     _sparse = _Sparse()
     gc.collect()
-    gravity = _gravity(state)
+    _gravity(state)
     lam = np.array(ops.eigen("PythonSparse", 40, {"solver": SparseEigen(), "scheme": "CSR"}))
     if len(lam) != 40 or not np.all(np.isfinite(lam) & (lam > 0)):
         raise RuntimeError("Invalid spectrum modes")
@@ -254,8 +303,12 @@ def _spectrum(folder, state, references):
         return np.concatenate([ops.eleForce(n) for n in tags])
     def rsa(dof, sa, mode):
         ops.responseSpectrumAnalysis(dof, "-Tn", 0., 6., "-Sa", sa, sa, "-mode", mode)
+    frames = _preload_frames(ops, tags, supports, PDELTA_TAGS)
     rsa(1, 0., 1)
     baseline = forces()
+    # RSA sets modal trial displacements. Match the zero-spectrum state used for end forces.
+    ops.reactions()
+    zero_reactions = np.array([ops.nodeReaction(n) for n in supports])
     sizes = [len(ops.eleForce(tag)) for tag in tags]
     if not np.all(np.isfinite(baseline)):
         raise RuntimeError("Invalid element force response")
@@ -278,8 +331,9 @@ def _spectrum(folder, state, references):
         rsa(excite+1, sa/abs(factor), mode)
         sign = np.sign(factor)
         ops.reactions()
-        reaction = (np.array([ops.nodeReaction(n) for n in supports])-gravity)*sign
+        reaction = (np.array([ops.nodeReaction(n) for n in supports])-zero_reactions)*sign
         modal[j] = (forces()-baseline)*sign
+        _recover_tangent(ops, frames, sizes, baseline, modal[j], reaction, sign)
         rows.append((gm, torque, level, _masters()*sign, reaction, sa))
     results = {}
     np.savetxt(folder/(state+"_modes.csv"), np.c_[periods, part[:, :2], props["partiMassRatiosMX"],
@@ -295,11 +349,14 @@ def _spectrum(folder, state, references):
             shear = scale*cqc(np.array([np.cumsum(level[i,::-1])[::-1]*gamma[j]*sa
                                          for j,(_,_,level,_,_,sa) in enumerate(rows)]), rho)
             reactions = scale*cqc(np.array([row[4]*gamma[j] for j,row in enumerate(rows)]), rho)
+            resultant = scale*float(cqc(np.array([row[4][:, i].sum()*gamma[j] for j,row in enumerate(rows)]), rho))
+            if not math.isclose(resultant, scale*raw, rel_tol=1.e-4, abs_tol=.001):
+                raise ArithmeticError(f"{state} {key} support resultant {resultant} vs spectral base {scale*raw} kN")
             amp = 3.5 if state == "uls" else 1.
             drift = amp*cqc(np.array([_edges(row[3], axis)*gamma[j] for j,row in enumerate(rows)]), rho)
             disp = amp*cqc(np.array([row[3][:, i]*gamma[j] for j,row in enumerate(rows)]), rho)
             peak = float(drift.max())
-            results[key] = dict(raw_kN=raw, scale=scale, scaled_kN=scale*raw, drift=peak,
+            results[key] = dict(raw_kN=raw, scale=scale, scaled_kN=scale*raw, drift=peak, support_kN=resultant,
                                 mass_pct=coverage[i], displacement_factor=1., storey=int(np.argmax(drift)//2+1))
             prefix = state+"_"+key
             np.savetxt(folder/(prefix+"_stories.csv"), np.c_[INPUT["z"], shear, disp, drift], delimiter=",",

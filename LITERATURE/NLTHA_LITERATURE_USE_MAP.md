@@ -90,7 +90,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `coupled_wall_history` | 294 | 6 | yes | Kolozvari Lopez Massone 2023, L007, L189, PEER 2015/12, R01 | 3 |
 | `coupling_beam_probe` | 656 | 12 | yes | L112, L189, OpenSees documentation | 6 |
 | `damped_nltha_input_register` | 116 | 4 | yes | OpenSees documentation | 3 |
-| `damped_outrigger` | 849 | 23 | yes | NBC105-2025 | 21 |
+| `damped_outrigger` | 866 | 24 | yes | NBC105-2025 | 22 |
 | `damping_regions` | 236 | 17 | yes | Charney 2008, Chopra textbook, L045, L046, L301, LATBSDC 2020, NBC105-2025, OpenSees documentation, PEER TBI 2017, Zareian & Medina 2010 | 0 |
 | `designed_reinforcement` | 353 | 22 | yes | L031, Mander et al. 1988, NBC105-2025, PEER 2015/12, R01 | 16 |
 | `device_recording` | 344 | 12 | yes | L010, L012, L053, L054, L158, OpenSees documentation | 7 |
@@ -100,7 +100,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `failure_evidence` | 372 | 6 | none: bounded diagnostic capture of solver state; no literature basis | OpenSees documentation | 1 |
 | `first_step_transition` | 221 | 5 | yes | - | 5 |
 | `full_record_gate` | 347 | 6 | none: numerical completeness checks of accepted states; NBC105-2025 §9.3, printed pp. 45–48 and PEER 2015/12 are separate acceptance gates not implemented here | - | 5 |
-| `full_recorders` | 491 | 9 | yes | OpenSees documentation | 7 |
+| `full_recorders` | 499 | 9 | yes | OpenSees documentation | 7 |
 | `ground_acceleration` | 86 | 3 | yes | OpenSees documentation | 0 |
 | `headless_run_tab` | 210 | 8 | yes | - | 8 |
 | `literature_demo` | 355 | 10 | yes | OpenSees documentation | 3 |

@@ -178,7 +178,7 @@ def _summary(name, thickness, info, p, rows):
     return row
 
 
-def build(root, study, alternate, names=("M1", "M3")):
+def build(root, study, alternate, names=("M1", "M3"), *, output=None):
     """Separate full-pin axial envelopes from both independent domains. [REF docs/validation/CHS406_THICKNESS.md]"""
     summaries, legs = [], []
     require(
@@ -207,7 +207,7 @@ def build(root, study, alternate, names=("M1", "M3")):
             )
             summaries.append(summary)
             legs.extend(dict(r, thickness_mm=thickness) for r in rows)
-    target = study / "Thickness"
+    target = (output or study) / "Thickness"
     save(target / "Braces.csv", legs)
     save(target / "Summary.csv", summaries)
     return summaries
