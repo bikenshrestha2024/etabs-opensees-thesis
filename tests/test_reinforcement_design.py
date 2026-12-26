@@ -229,7 +229,7 @@ def test_wall_section_forces_match_the_applied_loads(space, monkeypatch):
 @pytest.mark.parametrize("kind", ["shells", "beam elements"])
 def test_coupling_beam_forces_are_the_same_with_shells_and_with_beam_elements(space, monkeypatch, kind):
     """A 2.0 x 1.5 m coupling beam held at its left face. The loads on its right face give both end sections by statics."""
-    from components.model.lintel_beam_hinge import ELEMENT_TAG_BASE, RIGID_LINK_TAG_BASE
+    from components.model.lintel_beam_hinge import ELEMENT_TAG_BASE
     from components.nonlinear_time_history import wall_boundary_mapping
 
     nodes = {str(3 * k + i + 1): [8. + i, 6., 2.3 + 1.5 * k] for k in range(2) for i in range(3)}
@@ -259,7 +259,7 @@ def test_coupling_beam_forces_are_the_same_with_shells_and_with_beam_elements(sp
             ops.element("ElasticTimoshenkoBeam", tag, *pair, 3e7, 1.25e7, .9, .01, .016, .027, .75, .86, 1)
         ops.element("zeroLength", beams[2], 12, 13, "-mat", *[1] * 6, "-dir", 3, 1, 2, 4, 5, 6)
         ops.load(14, 100., 30., -400., 0., (75. - 25.) * .75, 0.)
-        tags = [RIGID_LINK_TAG_BASE + 1, *beams, RIGID_LINK_TAG_BASE + 2]
+        tags = beams
     ops.constraints("Plain")
     ops.numberer("RCM")
     ops.system("BandGeneral")

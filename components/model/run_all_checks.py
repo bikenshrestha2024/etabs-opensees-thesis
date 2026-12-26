@@ -47,6 +47,26 @@ FINISHED = ("DONE", "FAILED", "BLOCKED", "STOPPED")
 HEADLINES = ("[RESULT]", "[DRIFT]", "[ESM]", "[DONE]", "[DAMPER HOSTS] WARNING")
 
 
+def study_wall_areas(config, entered=None):
+    """Use both axes from the same core trial. Never merge a different geometry.
+    [REF NBC 105:2025 §5.1.2, docs/validation/R90_FIXED_SECTIONS.md]
+    """
+    check_wall_basis(config, entered)
+    trial = config.get("core_trial") or {}
+    if not trial or "aw_m2" not in trial:
+        return None
+    result = {}
+    for axis in "XY":
+        value = float(trial["aw_m2"].get(axis) or 0)
+        supplied = (entered or {}).get(f"aw_{axis.lower()}_m2")
+        if not math.isfinite(value) or value <= 0:
+            raise ValueError(f"Invalid core trial Aw {axis}")
+        if supplied not in (None, "") and not math.isclose(float(supplied), value, rel_tol=1e-8):
+            raise ValueError(f"Aw {axis} differs from this model ({value:.12g} m²). Reload the layout or rebuild the study.")
+        result[axis] = value
+    return result
+
+
 def check_wall_basis(config, site):
     """Keep historical 6 m X runs readable but exclude them from new study launches.
 
@@ -77,12 +97,12 @@ def study_site_values(folder):
             and entered.get("aw_x_m2") == EARLIER_AW_X_M2):
         # Migrate only the original unmodified reference default in memory.
         entered["aw_x_m2"] = WALL_AREA_M2["X"]
-    check_wall_basis(config, entered)
+    areas = study_wall_areas(config, entered)
     if entered is not None:
-        return entered
+        return entered if not areas else dict(entered, aw_x_m2=areas["X"], aw_y_m2=areas["Y"])
     if not config.get("outrigger_layout"):
         return {}
-    areas = config["core_trial"]["aw_m2"] if "core_trial" in config else WALL_AREA_M2
+    areas = areas or WALL_AREA_M2
     return {**{key: SYSTEM[key] for key in ("soil", "Z", "I", "rmu", "omegau", "omegas")},
             "aw_x_m2": areas["X"], "aw_y_m2": areas["Y"]}
 
@@ -389,7 +409,7 @@ def prepare(folder, *, site=None, update_code=False, preview=False, expected=Non
     if expected is not None and info != expected:
         raise ValueError(f"Assembly changed after planning: {folder}")
     settings = json.loads(case.config_path.read_bytes())
-    check_wall_basis(settings, site)
+    areas = study_wall_areas(settings, site)
     trial = settings.get("core_trial")
     if trial:
         from components.model.damper_hosts import trial_hosts
@@ -402,8 +422,9 @@ def prepare(folder, *, site=None, update_code=False, preview=False, expected=Non
             if not set(choices.get("events", ("Kobe",))).issubset(basis["assignments"]["events"]):
                 raise ValueError("Choose an event from this layout's linked pairs.")
             choices["linked_history"] = True
-        if not site or any(site.get("aw_" + k.lower() + "_m2") != v for k, v in trial["aw_m2"].items()):
+        if not site or not areas:
             raise ValueError("Use the trial's recalculated grouped wall areas.")
+        site = dict(site, aw_x_m2=areas["X"], aw_y_m2=areas["Y"])
         from components.nonlinear_time_history.wall_boundary_mapping import node_derived_pier_layout
         model = json.loads(case.model_path.read_bytes())
         trial_wall_areas(trial, node_derived_pier_layout(model, case.model_sha256),

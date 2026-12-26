@@ -195,7 +195,7 @@ def test_studio_trees_show_combinations_and_the_reference_damper():
     assert [item.text(0) for item in seen] == ["Combinations (1)"]      # a project without member groups shows no empty branch
     assert seen[0].child(0).toolTip(0) == "1 × GRAVITY"
     tree.refresh(None)
-    assert tree.topLevelItem(0).text(0) == "Combinations (0)"
+    assert [item.text(0) for i in range(tree.topLevelItemCount()) if not (item := tree.topLevelItem(i)).isHidden()] == ["Combinations (0)"]
 
     tcl = widgets.QTreeWidget()
     materials = widgets.QTreeWidgetItem(widgets.QTreeWidgetItem(tcl, ["Model"]), ["Materials"])
