@@ -309,7 +309,7 @@ def test_portable_program_solves_both_states(tmp_path):
             commands.extend([f"ops.timeSeries('Linear', {tag})", f"ops.pattern('Plain', {tag}, {tag})",
                              f"ops.load(26, 0, 0, {f}, 0, 0, 0)"])
     inputs = dict(masters=list(range(2, 27)), z=[3.8*i for i in range(1, 26)], width=[18., 36.],
-                  weights=[490.5]*25, aw=[2., 2.], fullWeight=5., liveWeight=1., preloadWeight=4.3,
+                  weights=[490.5]*25, aw=[2., 2.], driftLimit=dict(uls=.025, sls=.006), fullWeight=5., liveWeight=1., preloadWeight=4.3,
                   schedule={s: [[s+a, a, 1., 1, 1., .3] for a in "XY"] for s in ("uls", "sls")})
     path = tmp_path / "M0.py"
     write_native(path, models, [], dict(layout="M0", supports=[1], patterns=patterns, model_sha256="toy"),
@@ -318,6 +318,7 @@ def test_portable_program_solves_both_states(tmp_path):
     results = next(tmp_path.glob("M0_py_*"))
     summary = json.loads((results/"complete.json").read_text())
     assert summary["gravity_kN"] == pytest.approx(5.)
+    assert [summary[s]["limit"] for s in ("uls", "sls")] == [.025, .006]
     for state in ("uls", "sls"):
         spectra = summary[state]["mrsm"]
         assert len(spectra) == 6
@@ -328,6 +329,7 @@ def test_portable_program_solves_both_states(tmp_path):
     tcl = path.with_suffix(".tcl").read_text(encoding="utf8")
     assert "timeSeries Linear 700002 -factor $live" in tcl
     assert "proc spectrum95" in tcl and "proc esm95" in tcl
+    assert "set driftLimit {uls 0.025 sls 0.006}" in tcl and "[dict get $driftLimit $state]" in tcl
     assert "eigen -genBandArpack 67" in tcl and "set lam [lrange $solved 0 39]" in tcl
     assert "partiMassRatiosCumuM$a] 39]" in tcl
     assert "partiMassRatiosCumuM$a] end]" not in tcl

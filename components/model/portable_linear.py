@@ -340,7 +340,7 @@ def run_standalone(stage="all", output=None):
             for state in (("uls", "sls") if stage == "all" else (stage,)):
                 ref, peak = _esm(folder, state, STRUCTURES[state], vectors)
                 spectra = _spectrum(folder, state, ref)
-                limit = .025 if state == "uls" else .006
+                limit = INPUT["driftLimit"][state]
                 report[state] = dict(reference=ref, peak=peak, mrsm=spectra, limit=limit,
                     esm_role="comparison" if state == "uls" else "serviceability",
                     esm_drift_ok=max(peak["ESM_"+a] for a in "XY") <= limit,

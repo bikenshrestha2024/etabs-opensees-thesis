@@ -360,8 +360,9 @@ def opening_paths(tables, design):
             w, h = walls[b["wall_line"], round(b["z_m"], 4), edge, end]
             length = w["length_mm"]
             ratio = length / w["thickness_mm"]
-            free = seat - 56 - 18 - x["extension_each_end_mm"]
-            run = length / 2 - w["end_zone_mm"] - x["jamb_run_mm"] - 36
+            trim_diameter = x.get("bar_mm", 36)
+            free = seat - 56 - trim_diameter / 2 - x["extension_each_end_mm"]
+            run = length / 2 - w["end_zone_mm"] - x["jamb_run_mm"] - trim_diameter
             tables["Opening_paths"].append(
                 {
                     "layout": x["layout"],

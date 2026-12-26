@@ -67,3 +67,4 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [sizing_schedule.py](sizing_schedule.py) — Sizes, steel and checks of all layouts by storey.
 - [r90_fixed_detail.py](r90_fixed_detail.py) — Bar proposals for fixed member sizes. No change to the solver.
 - [r90_followup.py](r90_followup.py) — Further checks of the fixed sizes.
+- [r90_beam_review.py](r90_beam_review.py) — Checks the forces of the coupling beam elements in the written scripts of M0 to M6.

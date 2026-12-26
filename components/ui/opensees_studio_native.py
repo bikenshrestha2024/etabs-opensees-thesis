@@ -189,6 +189,22 @@ def _analysis_dock(window, case):
         run.setObjectName("ThesisBeamRun")
         run.clicked.connect(lambda: _beam_runner(window, case))
         layout.addWidget(run)
+
+        def beam_results():
+            import webbrowser
+            from PySide6.QtWidgets import QMessageBox
+            from components.nbc105.r90_fixed_detail import snapshot
+
+            detail = snapshot(case, beam=True)
+            if detail is None:
+                QMessageBox.information(window, "Explicit beams", "Use Run beam model → Run all + member checks for a matching report.")
+                return
+            webbrowser.open(Path(detail["page"]).as_uri())
+
+        report = QPushButton("Beam results and reinforcement")
+        report.setObjectName("ThesisBeamResults")
+        report.clicked.connect(beam_results)
+        layout.addWidget(report)
         return _attach_dock(window, body, layout, dock, scroll)
     from components.model.outrigger_layout import PRESETS
     if case.root.name in PRESETS and hasattr(window, "_thesis_edition"):

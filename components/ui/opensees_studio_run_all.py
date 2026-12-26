@@ -428,7 +428,7 @@ def save_linear_projects(root):
             from components.model.r90_workflow import rows as mesh_rows
             from components.model.linear_domain import verified_script
             from components.nbc105.r90_fixed_detail import snapshot
-            detail = snapshot(case)
+            detail = snapshot(case, beam=True)
             if detail:
                 stream.write(f'<p><a href="{Path(detail["page"]).as_uri()}">R90 member checks and fixed-size trials</a>'
                              f' · <a href="{Path(detail["schedule"]).as_uri()}">Proposed reinforcement schedule</a>'
@@ -1088,11 +1088,11 @@ def open_run_all(parent, case, *, linear=False, single=False, beam_engine=None):
         members_button = ttk.Button(member_tools, text="Shell reference · M0–M6 member checks", command=check_members)
         members_button.pack(side="left", padx=4)
 
-        def open_members():
+        def open_members(*, beam=direct):
             import webbrowser
             from components.nbc105.r90_fixed_detail import snapshot
             try:
-                detail = snapshot(_same_case(case))
+                detail = snapshot(_same_case(case), beam=beam)
                 if not detail:
                     messagebox.showinfo(LABEL, "Run M0–M6 member checks to create a matching report.", parent=win)
                     return
@@ -1166,7 +1166,7 @@ def open_run_all(parent, case, *, linear=False, single=False, beam_engine=None):
                         finish("Queue finished. Review the drift, mass and scaling results in each output folder.")
                         return
                     script, command, env = queue.pop(0)
-                    status.set(f"Running {script.name} · {stage.get()} · {len(queue)} queued")
+                    status.set(f"Running {script.name} · {len(queue)} queued")
                     with log.open("ab") as stream:
                         active.append(subprocess.Popen(command, cwd=script.parent, env=env, stdin=subprocess.DEVNULL,
                             stdout=stream, stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)))
@@ -1230,6 +1230,33 @@ def open_run_all(parent, case, *, linear=False, single=False, beam_engine=None):
             results = ttk.Button(actions_row, text="Output folder", state="disabled")
             for button in (start, stop, results, ttk.Button(actions_row, text="Log folder", command=lambda: open_folder(log.parent))):
                 button.pack(side="left", padx=4)
+            def beam_checks():
+                from components.nbc105.r90_beam_review import plan
+                if active or queue:
+                    return
+                if not messagebox.askyesno("M0–M6 · OpenSeesPy",
+                        "Run all seven beam models and both limit states, then check the saved common bars? "
+                        "This uses OpenSeesPy and the saved R90 inputs. No time histories.", parent=panel):
+                    return
+                try:
+                    folder, jobs = plan(_same_case(case).root.parent)
+                    env = {**_native_worker_environment(), "PYTHONUTF8": "1", "OMP_NUM_THREADS": "1",
+                           "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1", "MKL_THREADING_LAYER": "SEQUENTIAL"}
+                    for label, args in jobs:
+                        queue.append((Path(__file__).resolve().parents[2]/label, [sys.executable, "-X", "utf8", "-u", *args], env))
+                    results.configure(state="normal", command=lambda: open_folder(folder))
+                    for field in (engine, target, stage):
+                        field.configure(state="disabled")
+                    start.configure(state="disabled")
+                    stop.configure(state="normal")
+                    advance()
+                except (OSError, KeyError, ValueError, RuntimeError) as error:
+                    finish(str(error))
+
+            checks = ttk.LabelFrame(form, text="M0–M6 · Explicit beams and common reinforcement", padding=5)
+            checks.pack(fill="x", pady=8)
+            ttk.Button(checks, text="Run all + member checks (Py)", command=beam_checks).pack(side="left")
+            ttk.Button(checks, text="Open beam report", command=lambda: open_members(beam=True)).pack(side="right")
             panel.protocol("WM_DELETE_WINDOW", lambda: status.set("Stop the queue before closing.") if active else panel.destroy())
             panel.bind("<Destroy>", lambda event: cancel() if event.widget == panel else None, add="+")
 

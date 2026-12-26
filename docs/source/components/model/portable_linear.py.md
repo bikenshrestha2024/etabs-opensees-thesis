@@ -56,3 +56,5 @@ Use **More tools → M0–M6 member checks** in the linked GUI for the [common r
 
 * [DUDBC, NBC 105:2025](https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf) and the supplied BIS IS 16700:2023 first revision. Page references use printed numbering.
 * OpenSees documentation on [eigen](https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/eigen.html), [modal properties](https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/modalProperties.html) and [response spectrum analysis](https://opensees.github.io/OpenSeesDocumentation/user/manual/analysis/responseSpectrumAnalysis.html).
+
+The drift limits come with the other inputs from `DRIFT_LIMITS`, NBC 105:2025 §5.5.3, printed p. 37. The script does not hold its own copy.
