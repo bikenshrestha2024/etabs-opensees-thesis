@@ -1,5 +1,6 @@
 """Verify archived V160 interpretation and managed publication."""
 import json
+from hashlib import sha256
 from pathlib import Path
 
 import pytest
@@ -16,7 +17,12 @@ def test_v160_archive_keeps_three_distinct_modal_runs(capsys):
     assert report['targeted_checks']['spectrum_boundary_checks'] == 12
     assert report['targeted_checks']['sparse_vs_native_relative_error'] == pytest.approx(3.45163e-16, rel=1e-5, abs=0)
     assert len(report['artifacts']) == 6
-    assert {item['release_match'] for item in report['artifacts']} == {'CRLF_NORMALIZED'}
+    for item in report['artifacts']:
+        raw = (audit.ROOT / item['source']).read_bytes()
+        assert sha256(raw).hexdigest() == item['sha256']
+        crlf = raw.replace(b'\r\n', b'\n').replace(b'\n', b'\r\n')
+        assert item['release_match'] == ('EXACT' if raw == crlf else 'CRLF_NORMALIZED')
+        assert sha256(crlf).hexdigest() == item['release_sha256']
     runs = report['modal_runs']
     assert runs['native']['gravity_checkpoint'] is None
     assert runs['native']['limit_state'] is None
