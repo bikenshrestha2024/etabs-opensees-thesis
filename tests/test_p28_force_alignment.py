@@ -138,3 +138,11 @@ def test_paired_combinations_require_each_member_group(tmp_path):
     receipt.write_text(json.dumps(check), encoding="utf8")
     with pytest.raises(ValueError, match="combination groups"):
         fa._common_checks(rec, design, tmp_path)
+
+
+def test_kocaeli_whole_section_and_elastic_range():
+    limits = fa._shortening(3.5674117498, 33.4341)
+    assert limits["elastic_mm"] == pytest.approx(6.4250715, abs=0.0001)
+    assert limits["allowance_mm"] == pytest.approx(16.634874, abs=0.001)
+    assert limits["use"] == pytest.approx(1.624, abs=0.002)
+    assert fa._shortening(3.5674117498, 5.0)["use"] == 0

@@ -81,6 +81,7 @@
     "REPORTS/STUDIES/R90/Standalone/Plate28/Move/R84/Runs.csv",
     "REPORTS/STUDIES/R90/Standalone/Plate28/Move/R84/Sampled.csv",
     "REPORTS/STUDIES/R90/Standalone/Plate28/Move/R84/Separate_flags.csv",
+    "REPORTS/STUDIES/R90/Standalone/Plate28/Move/R84/Whole_face.csv",
     "REPORTS/STUDIES/R90/Standalone/Plate28/Move/README.md",
     "REPORTS/STUDIES/R90/Standalone/Plate28/Move/Spectrum.csv",
     "REPORTS/STUDIES/R90/Standalone/Plate28/Move/index.html",
@@ -128,8 +129,8 @@
   ],
   "existing_code_search": "Reviewed common_sections, core_review, combination_checks, record_demands, rc_section_design, the archive and P28 study chain, Studio adapter and current Revit links. Integrated upstream through d8908735 including the brace-pull correction.",
   "finding": "Archive and active models have different ribs and bars. Earlier nonlinear reporting omitted brace pull during strength reconstruction. Signed static cuts, CQC bounds and synchronous motion histories have different meanings.",
-  "change": "Add separate OpenSeesPy trial and IFC overlays. Reconcile station actions, common reinforcement, changed hoop strengths, material commands, recorded histories and device estimates. Link the evidence from the GUI and both Studio panels.",
-  "result": "Seven CHS studies with 336 response captures. R84 force audit reproduces 3584520 extrema and 592 brace ratios. Fixed schedule has 455575 recorded checks with no primary flags and 282 separate sensitivity entries. Corrected 1176 zone limits recorded. M5 single elastic record exceeds one.",
+  "change": "Add separate OpenSeesPy trial and IFC overlays. Reconcile station actions, common reinforcement, changed hoop strengths, material commands, recorded histories and device estimates. Link the evidence from the GUI and both Studio panels. Merge 9934a555 and compare current whole-face limits with rib-only and free-face assumptions on the same measured R84 shortening.",
+  "result": "Seven CHS studies with 336 response captures. R84 force audit reproduces 3584520 extrema and 592 brace ratios. Fixed schedule has 455575 recorded checks with no primary flags and 282 separate sensitivity entries. Corrected 1176 zone limits recorded. M5 single elastic record exceeds one. M1 brace 1239 Kocaeli partial history is 1.624 under the current whole-face check versus 1.539 rib only. All 322 material rows reproduced after the merge.",
   "test_result": "695 tests and 60 subtests passed with one Windows symlink skip using sequential MKL after a mixed runtime conflict. Five alignment tests passed including added duplicate coverage. Mandatory checks passed with two fixture skips. Ruff clean. Tk and both Qt panel routes verified. 17 IFC files checked using IfcOpenShell. 77 staged report hashes verified.",
   "engineering_status": "Research only. CHS retains eight M1 axial flags. Review P28 perimeter restraint, collectors, revised weight, joint and hook geometry, short piers, IS and Annex B checks and actual histories. No new building NLTHA or native Revit clash clearance. No replacement of the R84 reference."
 }

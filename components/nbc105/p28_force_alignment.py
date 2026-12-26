@@ -360,6 +360,69 @@ def _common_checks(rec, design, diag):
     return trace, sensitivities
 
 
+def _shortening(clear_m, shortening_mm):
+    """Apply the current production brace rule to the saved motion, in mm."""
+    from components.nbc105 import p28_leg as leg
+
+    b, t = leg.OPTIONS["R84"]
+    limits = leg.bb.deformation_limits(
+        {
+            "width_m": 0.35,
+            "wall_m": 0.016,
+            "ribs_m": (b / 1000, t / 1000),
+            "yield_kN": leg.AREA * leg.FY / 1000,
+        },
+        clear_m,
+    )
+    plastic = max(0.0, shortening_mm - limits["buckling_mm"])
+    return {
+        "clear_m": clear_m,
+        "shortening_mm": shortening_mm,
+        "elastic_mm": limits["buckling_mm"],
+        "plastic_mm": plastic,
+        "whole_section_width_use": limits["whole_section_use"],
+        "allowance_mm": limits["shortening_mm"],
+        "use": plastic / limits["shortening_mm"],
+    }
+
+
+def brace_windows(source):
+    """Separate whole-section response from panel-only alternatives. [REF docs/validation/P28_MOVE.md]"""
+    lengths = defaultdict(set)
+    for r in rows(source / "Brace_basis.csv"):
+        lengths[r["layout"]].add(round(float(r["effective_m"]), 10))
+    summary = []
+    for sample in rows(source / "Sampled.csv"):
+        if sample["study"] != "R84" or not sample.get("brace"):
+            continue
+        # Only identical lengths permit inferring the governing R84 leg from peak shortening.
+        candidates = lengths[sample["layout"]]
+        require(
+            len(candidates) == 1, "different brace lengths require per-leg histories"
+        )
+        clear = next(iter(candidates))
+        summary.append(
+            {
+                **{
+                    key: sample[key]
+                    for key in (
+                        "layout",
+                        "run",
+                        "event",
+                        "brace",
+                        "brace_t_s",
+                        "through_s",
+                        "shortening_unrestrained",
+                        "shortening_restrained",
+                    )
+                },
+                **_shortening(clear, -float(sample["min_extension_mm"])),
+            }
+        )
+    if summary:
+        save(source / "Whole_face.csv", summary)
+
+
 def beam_limits(study, source):
     """Trace every R84 shear limit affected by the brace pull correction. [REF docs/validation/P28_MOVE.md]"""
     selected = matched(source)
@@ -453,6 +516,7 @@ def build(root, out):
     save(source / "Elastic.csv", elastic)
     save(source / "FVD.csv", devices)
     beam_limits(study, source)
+    brace_windows(source)
     print("Mismatched extrema", sum(r["over_1e_9"] for r in forces), flush=True)
 
 

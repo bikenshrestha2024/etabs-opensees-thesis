@@ -748,8 +748,12 @@ def dashboard(out, private=True):
     sampled = {
         r["run"]: r for r in rows(out / "R84/Sampled.csv") if r["study"] == "R84"
     }
+    cover_file = out / "R84/Whole_face.csv"
+    if cover_file.exists():
+        for rec in rows(cover_file):
+            sampled[rec["run"]]["whole_face_use"] = rec["use"]
     actual = table(
-        "Layout|Motion|Axis|State|Status|Last s|Target s|Sample s|Free|Restrained|Whole pier",
+        "Layout|Motion|Axis|State|Status|Last s|Target s|Sample s|Free face|Rib only|Whole face|Whole pier",
         (
             [
                 p.get(k, "")
@@ -762,6 +766,7 @@ def dashboard(out, private=True):
                     "through_s",
                     "shortening_unrestrained",
                     "shortening_restrained",
+                    "whole_face_use",
                     "whole_use",
                 )
             ]
@@ -769,7 +774,7 @@ def dashboard(out, private=True):
         ),
     )
     compared = table(
-        "Motion|Ref.|Common s|Changed segments|R84 shortening|Restrained|Whole pier|Plate share",
+        "Motion|Ref.|Common s|Changed segments|Free face|Rib only|Whole pier|Plate share",
         (
             [p["event"], p["reference"], f(p["through_s"]), p["beam_segments_changed"]]
             + [
@@ -843,7 +848,7 @@ def dashboard(out, private=True):
     {links(("R84/Hoop_limits.csv", "Affected beam zones · previous and corrected strengths"))}
     <p>Matching design hashes · LTHA · XY · 5% · eight pairs. Highest average use {f(maximum(elastic, "peak_use"), 6)}. Highest individual use {f(worst["single_peak"], 6)} at {escape(worst["layout"])} · {escape(worst["single_member"])} · {escape(worst["single_record"])}. The elastic check excludes damper forces. The archive includes earlier bar schedules. Match the design hash in Materials before using an entry.</p>
     {links(("R84/Elastic.csv", "LTHA by design revision"))}</section>
-    <section><h2>Claude’s 84 × 15 mm rib study</h2>{reference_note}<p>Read-only snapshot. Last recorded times and completion receipts are distinct. Different beam schedules confound the rib comparison. No CHS history was run here.</p>{actual}
+    <section><h2>Claude’s 84 × 15 mm rib study</h2>{reference_note}<p>Read-only snapshot. Last recorded times and completion receipts are distinct. Different beam schedules confound the rib comparison. No CHS history was run here. Whole face uses the current post-buckling check. Free face and rib only are sensitivities. Whole pier refers to the wall.</p>{links(("R84/Whole_face.csv", "Current brace check · plastic shortening"))}{actual}
     <details><summary>Compare common durations and restraint assumptions</summary>{compared}</details>
     {links(("R84/Linear.csv", "R84 drift and spectra"), ("R84/Linear_members.csv", "R84 force checks"), ("R84/Runs.csv", "All attempts"), ("R84/Matched.csv", "Common windows"), ("R84/Layouts.csv", "Layout identity"), ("R84/Sampled.csv", "Observed responses"))}</section>
     <section><h2>Revit coordination</h2><p>Link one beam option and the corresponding CHS layout. These overlays occupy the same axes as the source members. Review replacements separately. The connector example is a local trial only.</p>{ifc}</section></main></html>"""

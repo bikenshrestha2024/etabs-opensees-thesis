@@ -18,6 +18,60 @@
 
 The list is in [common_sections](../../source/components/model/common_sections.py.md). The study folder is `Common480_SHS350x16_R84x15_P28`.
 
+The full list with forces, bars, uses and strengths is in the Excel and Word files of the [size report](../../../REPORTS/ALL_LAYOUTS/LINEAR_REVIEW/20261226_SHS350x16_R84x15). The bars are in `Common_Bars` in the same folder.
+
+## One member, several strengths
+
+M45 concrete has a cube strength of 45 MPa. Each check uses another part of it, so the same member can show 20.1, 36 or 52 MPa and all are right.
+
+| Member | Linear checks (gravity, ESM, MRSM) | Nonlinear, outside the hoops | Nonlinear, inside the hoops | Strain where the core crushes |
+|---|---:|---:|---:|---:|
+| Beams 480 × 1,000 | 20.1 MPa | 36 MPa | 37.7 to 46.2 MPa | 0.57 to 1.01% |
+| Columns 1,100 square | 20.1 MPa | 36 MPa | 52.0 to 58.8 MPa | 0.83 to 1.01% |
+| Columns 1,250 square | 20.1 MPa | 36 MPa | 50.7 to 51.0 MPa | 0.81 to 0.82% |
+| Walls 600, ends of a pier | 20.1 MPa | 36 MPa | 49.8 to 73.3 MPa | 0.94 to 1.54% |
+| Walls 600, web of a pier | 20.1 MPa | 36 MPa | no closed hoops | – |
+| Coupling beams 600 × 1,500 | diagonal bars alone | diagonal bars alone | not used by the model | – |
+
+Plain concrete has its peak at a strain of 0.2%. Every layout has the same values, because the bars and hoops are the same.
+
+| Bending strength at the axial force of the governing case | Design | Unconfined | Confined | Curvature ductility, unconfined and confined |
+|---|---:|---:|---:|---:|
+| Beam 877, tension at the top | 1,101 kNm | 1,521 kNm | 1,697 kNm | 9.8 and 17.4 |
+| Column 1,100, largest compression 19,289 kN | 7,789 kNm | 12,833 kNm | 15,499 kNm | 1.8 and 5.7 |
+| Column 1,250, largest compression 25,592 kN | 10,394 kNm | 17,792 kNm | 21,734 kNm | 1.9 and 5.4 |
+
+The hoops change the strength of a beam a little and the ductility of a column a lot. The method is in the guide of the [member strengths](../../source/components/nbc105/member_strengths.py.md).
+
+## Why two sets of forces were in use
+
+On 26 December two buildings were checked side by side, and their numbers were compared as if they were one.
+
+| | This list | Trial with round braces (`P28_Move`) |
+|---|---|---|
+| Braces | SHS 350 × 350 × 16 with 84 × 15 ribs, 26,416 mm² | Round 323.9 × 35 mm, 31,766 mm² |
+| Beams above the braces | 480 × 1,000 mm | 480 × 1,200 mm, ten beams |
+| Buckling curve, IS 800:2007 | b | c, stricter |
+| Brace 1232 of M1, ESM compression | 7,024 of 7,875 kN, use 0.89 | 7,763 of 7,241 kN, use 1.07 |
+
+The heavier tube is stiffer and attracts about 11% more force. A second reader check of **this** list gave the same result as the design: about 24,000 member checks for each earthquake method over M0 to M6, none above its limit. The trial keeps its own name and does not replace this list.
+
+One number was wrong in the first reading of the interrupted runs. The beams above the braces were read with a shear strength of 1,043 kN, because the shear from the pull of the brace was left out when the depth was read back. The right value is 1,751 kN. The check of the runs now uses the same function as the design.
+
+## Wall plate or steel at the corners
+
+The plate stays. The piers and whole walls need shear strength, and steel at the corners gives bending strength only. ANSI/AISC 341-22 §H4.5a(a), printed p. 9.1-117, gives the shear to the wall itself. The reasons are in the guide of the [wall plates](../../source/components/nonlinear_time_history/wall_steel_plates.py.md#steel-at-the-pier-corners-instead-of-a-plate).
+
+## Dampers
+
+| Layout | Legs | Damper | Design force of 3,000 kN | Design stroke of 125 mm |
+|---|---:|---|---:|---:|
+| M2 | 20 | Cd 5,200 kN(s/m)^0.4, leg stiffness 362 kN/mm | 2,938 kN | 51 mm |
+| M4 | 20 | the same | 2,701 kN | 49 mm |
+| M6 | 40 | the same | 2,783 kN | 46 mm |
+
+The design force adds 15% to the damper constant and 30% to the speed. Nine finished nonlinear building runs with the same damper and earlier brace sizes gave at most 1,918 kN and 29 mm. The rating of 3,000 kN and 125 mm is an assumption that a maker must confirm. Runs of M2, M4 and M6 with this list are still to come.
+
 ## Why the ribs changed
 
 The limit of the brace is the shortening after it buckles, ANSI/AISC 342-22 Table C3.4, printed pp. 38–39. It depends on how well the tube wall is held.

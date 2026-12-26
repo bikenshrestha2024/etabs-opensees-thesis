@@ -94,6 +94,37 @@ def confined_concrete(width, depth, cover, hoop, spacing, bar, across_width, acr
     return dict(fcc=result["fcc_mpa"], ecc=result["eps_cc"], ecu=result["eps_cu_by_coefficient"][str(coefficient)])
 
 
+def beam_section(row, cover):
+    """Arguments of ``DesignedModel.section`` for a designed beam. [REF docs/source/components/nonlinear_time_history/designed_reinforcement.py.md]"""
+    from components.nbc105.reinforcement_design import HOOP_ALLOWANCE
+
+    hoops = row["hoops"]
+    bars = beam_bars(row["width_mm"], row["depth_mm"], row["top"], row["bottom"], row["side"], cover + HOOP_ALLOWANCE)
+    return ("BEAM", row["width_mm"], row["depth_mm"], row["fck_MPa"], bars, cover, hoops["hoop_mm"], hoops["spacing_mm"],
+            min(row["top"][1], row["bottom"][1]), hoops["legs"], 2 + row["side"][0])
+
+
+def column_section(row, cover):
+    """Arguments of ``DesignedModel.section`` for a designed column. [REF docs/source/components/nonlinear_time_history/designed_reinforcement.py.md]"""
+    from components.nbc105.reinforcement_design import HOOP_ALLOWANCE
+
+    hoops, size = row["hoops"], row["size_mm"]
+    bars = column_bars(size, row["bars_per_side"], row["bar_mm"], cover + HOOP_ALLOWANCE, row.get("bundle", 1), row.get("corner_bars", 0))
+    return ("COLUMN", size, size, row["fck_MPa"], bars, cover, hoops["hoop_mm"], hoops["spacing_mm"], row["bar_mm"], hoops["legs"], hoops["legs"])
+
+
+def frame_core(section, fco, eps_co, fyh, coefficient):
+    """Confined concrete inside the hoops of a beam or column. [REF docs/source/components/nonlinear_time_history/designed_reinforcement.py.md]"""
+    _, width, depth, _, _, cover, hoop, spacing, tie_bar, across_width, across_depth = section
+    return confined_concrete(width, depth, cover, hoop, spacing, tie_bar, across_width, across_depth, fco, eps_co, fyh, coefficient)
+
+
+def wall_end_core(row, bar, hoops, fco, eps_co, fyh, coefficient, cover=40.):
+    """Confined concrete inside the hoops of a pier end. [REF docs/source/components/nonlinear_time_history/designed_reinforcement.py.md]"""
+    across = [max(2, math.ceil((side - 2 * cover) / hoops["link_mm"]) + 1) for side in (row["thickness_mm"], row["end_zone_mm"])]
+    return confined_concrete(row["thickness_mm"], row["end_zone_mm"], cover, hoops["hoop_mm"], hoops["spacing_mm"], bar, *across, fco, eps_co, fyh, coefficient)
+
+
 class DesignedModel:
     """Defines each distinct layout once and gives its tag to every member that uses it.
 
@@ -134,19 +165,24 @@ class DesignedModel:
 
     # --- frames ---
 
-    def section(self, kind, width, depth, fck, bars, cover, hoop, spacing, tie_bar, across_width, across_depth, torsion_factor=1.):
-        """Fibre section with cover, hoop-confined core and every bar. [REF docs/source/components/nonlinear_time_history/designed_reinforcement.py.md]"""
+    def section(self, kind, width, depth, fck, bars, cover, hoop, spacing, tie_bar, across_width, across_depth, torsion_factor=1., confined=True):
+        """Fibre section with cover, hoop-confined core and every bar. ``confined=False`` gives the core the plain concrete of the cover, for comparison only.
+
+        [REF docs/source/components/nonlinear_time_history/designed_reinforcement.py.md]
+        """
         from components.sections.definitions import RC_SECTION_CONFIG, rectangular_torsion_J
 
-        key = (kind, width, depth, fck, tuple(bars), cover, hoop, spacing, across_width, across_depth, torsion_factor)
+        key = (kind, width, depth, fck, tuple(bars), cover, hoop, spacing, across_width, across_depth, torsion_factor, confined)
         if key in self.sections:
             return self.sections[key]
         grade, ops = self._grade(fck), self.ops
         fco, eps = grade["fc_cylinder_mpa"], abs(grade["eps_c0"])
-        core = confined_concrete(width, depth, cover, hoop, spacing, tie_bar, across_width, across_depth, fco, eps, self.fy, self.coefficient)
+        core = frame_core((kind, width, depth, fck, bars, cover, hoop, spacing, tie_bar, across_width, across_depth), fco, eps, self.fy, self.coefficient)
         frame = self.card["frame_section"]
-        cover_tag = self._material(("cover", fck), "Concrete01", -fco * 1e3, -eps, 0., frame["cover_epsU"])
-        core_tag = self._material(("core", *core.values()), "Concrete04", -core["fcc"] * 1e3, -core["ecc"], -core["ecu"], 2e3 * fco / eps)
+        cover_law = ["Concrete01", -fco * 1e3, -eps, 0., frame["cover_epsU"]]
+        core_law = ["Concrete04", -core["fcc"] * 1e3, -core["ecc"], -core["ecu"], 2e3 * fco / eps] if confined else cover_law
+        cover_tag = self._material(("cover", fck), *cover_law)
+        core_tag = self._material(("core", *core.values()), *core_law) if confined else cover_tag
         bar_tag = self._bar()
         tag = self.sections[key] = FRAME_TAG_BASE + len(self.sections)
         template = next(v for k, v in RC_SECTION_CONFIG.items() if ("BEAM" in k) == (kind == "BEAM"))
@@ -171,8 +207,7 @@ class DesignedModel:
                               fco_MPa=fco, fcc_MPa=core["fcc"], eps_cc=core["ecc"], eps_cu=core["ecu"],
                               eps_cr=grade["et"], eps_c0=eps, eps_cover_lost=abs(frame["cover_epsU"]),
                               cover_material_tag=cover_tag, core_material_tag=core_tag,
-                              cover_law=["Concrete01", -fco * 1e3, -eps, 0., frame["cover_epsU"]],
-                              core_law=["Concrete04", -core["fcc"] * 1e3, -core["ecc"], -core["ecu"], 2e3 * fco / eps],
+                              cover_law=cover_law, core_law=core_law,
                               # Outermost fibre of each material, measured from the section centre
                               fibre_points_m=dict(COVER=[h - inset / side / 2, b - b / cover_over], CORE=[cy - cy / across, cz - cz / over],
                                                   STEEL=[max(v[0] for v in bars) / 1e3, max(v[1] for v in bars) / 1e3])))
@@ -183,21 +218,13 @@ class DesignedModel:
 
         ``torsion`` holds the share of the uncracked torsional stiffness of a beam object. [REF NBC105-2025 §3.4, printed p. 19]
         """
-        from components.nbc105.reinforcement_design import HOOP_ALLOWANCE
-
         cover, out = self.design["cover_mm"], {}
         for row in self.design["beams"]:
-            bars = beam_bars(row["width_mm"], row["depth_mm"], row["top"], row["bottom"], row["side"], cover["BEAM"] + HOOP_ALLOWANCE)
-            hoops = row["hoops"]
+            section = beam_section(row, cover["BEAM"])
             for i in row["segments"]:
-                out[i] = self.section("BEAM", row["width_mm"], row["depth_mm"], row["fck_MPa"], bars, cover["BEAM"], hoops["hoop_mm"],
-                                      hoops["spacing_mm"], min(row["top"][1], row["bottom"][1]), hoops["legs"], 2 + row["side"][0],
-                                      (torsion or {}).get(str(payload["frames"][i].get("object")), 1.))
+                out[i] = self.section(*section, (torsion or {}).get(str(payload["frames"][i].get("object")), 1.))
         for row in self.design["columns"]:
-            hoops, size = row["hoops"], row["size_mm"]
-            bars = column_bars(size, row["bars_per_side"], row["bar_mm"], cover["COLUMN"] + HOOP_ALLOWANCE, row.get("bundle", 1), row.get("corner_bars", 0))
-            out[row["segment"]] = self.section("COLUMN", size, size, row["fck_MPa"], bars, cover["COLUMN"], hoops["hoop_mm"],
-                                               hoops["spacing_mm"], row["bar_mm"], hoops["legs"], hoops["legs"])
+            out[row["segment"]] = self.section(*column_section(row, cover["COLUMN"]))
         wanted = {i for i, f in enumerate(payload["frames"]) if f["category"] in ("BEAM", "COLUMN")}
         if set(out) != wanted:
             raise ValueError(f"The reinforcement design covers {len(out)} of {len(wanted)} beam and column elements.")
@@ -255,11 +282,8 @@ class DesignedModel:
             if bar is not None:
                 if not hoops:
                     raise ValueError(f"No hoop confines the ends of pier {pier['id']}.")
-                cover, grade = 40., self._grade(fck)
-                gaps = lambda side: max(2, math.ceil((side - 2 * cover) / hoops["link_mm"]) + 1)
-                core = confined_concrete(row["thickness_mm"], row["end_zone_mm"], cover, hoops["hoop_mm"], hoops["spacing_mm"], bar,
-                                         gaps(row["thickness_mm"]), gaps(row["end_zone_mm"]), grade["fc_cylinder_mpa"], abs(grade["eps_c0"]),
-                                         self.fy, self.coefficient)
+                grade = self._grade(fck)
+                core = wall_end_core(row, bar, hoops, grade["fc_cylinder_mpa"], abs(grade["eps_c0"]), self.fy, self.coefficient)
                 end = self._panel("END_ZONE", self._concrete(fck, core), level, row["end_ratio"] if row["end_bars"] else row["web_ratio"],
                                   dict(fcc_MPa=core["fcc"], eps_cc=core["ecc"], eps_cu=core["ecu"], eps_cr=self._limits(fck)["eps_cr"]))
             out.update((i, (web, end)) for i in pier["source_shell_indices"])
@@ -275,6 +299,17 @@ def save_wall_edges(folder, edges):
     """
     path = Path(folder) / REPORT
     atomic_json(path, dict(json.loads(path.read_text(encoding="utf-8")), wall_edge_panels_by_shell={str(k): v for k, v in edges.items()}))
+
+
+def section_notes(design_file, templates):
+    """What the notes of a run say about its concrete sections. A run with a design never lists the old templates as its members.
+
+    [REF docs/source/components/nonlinear_time_history/designed_reinforcement.py.md]
+    """
+    if not design_file:
+        return dict(RC_template_inputs=templates)
+    return dict(frame_materials=f"Beams, columns and walls have the sizes, bars and hoops of the reinforcement design. Their strengths and strains are in {REPORT}",
+                RC_template_inputs="NOT USED in this run. The members come from the reinforcement design. Only the fibre count and Poisson ratio of the old templates are read")
 
 
 def install(ops, payload, folder, model_sha256, torsion=None):
