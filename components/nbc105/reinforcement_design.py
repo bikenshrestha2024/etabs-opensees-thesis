@@ -767,23 +767,29 @@ def joined_walls(walls, beam, *, seats=False):
     return tuple(found[k] for k in ("left", "right") if k in found)
 
 
+def _piers_beside(piers, beam):
+    """The designed piers beside, below and above a coupling beam, where its diagonals run on."""
+    line, _, opening = beam["member"].split("_", 2)
+    low, high = (float(v) for v in opening.removeprefix("gap").split("-"))
+    bottom, top = float(beam["z_low_m"]) - 1., float(beam["z_high_m"]) + 1.
+    for pier in piers:
+        side, levels, run = pier["pier"].split("_", 2)
+        start, end = (float(v) for v in run.lstrip("XY").split("-"))
+        z0, z1 = (float(v) for v in levels.lstrip("Z").split("-"))
+        if side == line and min(abs(end - low), abs(start - high)) < 1e-3 and z0 < top and z1 > bottom:
+            yield pier
+
+
 def wall_bar_face(piers, beam):
     """Distance in mm from the wall face to the inner side of its vertical bars, where the diagonals of a beam pass.
 
     The diagonals run into the piers beside, below and above the beam, so the thickest bars of these piers count.
     [REF docs/source/components/nbc105/reinforcement_design.py.md]
     """
-    line, _, opening = beam["member"].split("_", 2)
-    low, high = (float(v) for v in opening.removeprefix("gap").split("-"))
-    bottom, top = float(beam["z_low_m"]) - 1., float(beam["z_high_m"]) + 1.
     faces = []
-    for pier in piers:
-        side, levels, run = pier["pier"].split("_", 2)
-        start, end = (float(v) for v in run.lstrip("XY").split("-"))
-        z0, z1 = (float(v) for v in levels.lstrip("Z").split("-"))
-        if side == line and min(abs(end - low), abs(start - high)) < 1e-3 and z0 < top and z1 > bottom:
-            vertical = max(bars[-1 if name == "end_bars" else 0] for name in ("web_bars", "end_bars") if (bars := pier.get(name)))
-            faces.append(COVER["WALL"] + (pier["horizontal_bars"] or (25.,))[0] + vertical)
+    for pier in _piers_beside(piers, beam):
+        vertical = max(bars[-1 if name == "end_bars" else 0] for name in ("web_bars", "end_bars") if (bars := pier.get(name)))
+        faces.append(COVER["WALL"] + (pier["horizontal_bars"] or (25.,))[0] + vertical)
     return max(faces, default=WALL_BAR_FACE)
 
 
@@ -1005,7 +1011,7 @@ def design_coupling_beams(actions, piers=()):
     """Diagonal bars from V with the moment that goes with it, and the axial force. A coupling beam is only the part above a door.
 
     The diagonals carry the shear and the axial force of one combination at one beam end, never the largest of each together.
-    ``piers`` are the designed wall piers. The diagonals have to pass between their bars.
+    ``piers`` are the designed wall piers. The diagonals have to pass between their bars and beside their steel plate.
     [REF NBC105-2025 Annex A §5.5, printed pp.78-80]
     """
     out = []
@@ -1022,9 +1028,11 @@ def design_coupling_beams(actions, piers=()):
         needed = coupling_beam_diagonal_required(shear_stress_mpa=quake, fck_mpa=fck, clear_span_mm=1e3 * span, depth_mm=1e3 * depth)
         axial, seats = float(total[..., 0].max()), joined_walls(actions.walls, row, seats=True)
         face_mm = wall_bar_face(piers, row)
+        plate_mm = max((p.get("plate_mm") or 0. for p in _piers_beside(piers, row)), default=0.)
         # The straight end of a bar, 1.5 times the development length, has to stay inside the pier with its cover and hoop.
         reach = [d for d in (16., 20., 25., 32.) if diagonal_anchorage_mm(fck, d) + COVER["WALL"] + 16 + d / 2 <= min(seats, default=math.inf)]
-        group = rc.coupling_beam_bars(*pairs, thickness=1e3 * t, depth=1e3 * depth, span=1e3 * span, fck=fck, fy=FY, wall_face=face_mm, bars=reach)
+        group = rc.coupling_beam_bars(*pairs, thickness=1e3 * t, depth=1e3 * depth, span=1e3 * span, fck=fck, fy=FY, wall_face=face_mm,
+                                      plate=plate_mm, bars=reach)
         count, db = (group["count"], group["db"]) if group else (None, None)
         angle = group["angle_deg"] if group else DIAGONAL_DEG
         steel = rc.diagonal_steel_mm2(*pairs, fy=FY, angle_deg=angle)
@@ -1048,7 +1056,7 @@ def design_coupling_beams(actions, piers=()):
             earthquake_stress_MPa=quake, diagonals_required=bool(needed), diagonal_bars=[count, db] if count else None,
             diagonal_needed_mm2=area, diagonal_provided_mm2=provided, design_strength_kN=1.74 * provided * FY * math.sin(math.radians(angle)) / 1e3,
             diagonal_angle_deg=angle, diagonal_columns=group["across"] if group else None, diagonal_cage_mm=group["cage_mm"] if group else None,
-            diagonal_hoops_mm=group["hoops_mm"] if group else None, wall_bar_face_mm=face_mm,
+            diagonal_hoops_mm=group["hoops_mm"] if group else None, wall_bar_face_mm=face_mm, wall_plate_mm=plate_mm,
             hoop_spacing_limit_mm=100., anchorage_mm=diagonal_anchorage_mm(fck, db) if db else None, shear_stress_MPa=stress, wall_shear_stress_limit_MPa=limit,
             wall_line=line, opening_m=[float(v) for v in opening.removeprefix("gap").split("-")], joined_wall_mm=list(joined),
             seat_lengths_mm=list(seats),

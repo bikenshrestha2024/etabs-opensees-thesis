@@ -535,6 +535,19 @@ def test_the_diagonal_groups_fit_between_the_wall_bars_and_reach_their_anchorage
     assert 2 * tight["diagonal_cage_mm"][0] + max(25, tight["diagonal_bars"][1]) + 2 * 104 <= 600
 
 
+def test_the_diagonal_groups_stay_beside_the_steel_plate_of_the_walls():
+    """The diagonals run on into the piers, where the plate takes the middle of the wall. Each cage keeps clear of it."""
+    from components.nbc105.reinforcement_design import design_coupling_beams
+
+    actions = _core_actions("COUPLING_BEAM", .6, 3200.)
+    actions.wall_e[1, ..., 0] = 2300.
+    bare = dict(pier="X6_Z0-2.3_X6-8", horizontal_bars=(20., 100.), web_bars=(20., 100.), end_bars=[12, 32.])
+    before, row = (design_coupling_beams(actions, [pier])[0] for pier in (bare, dict(bare, plate_mm=25.)))
+    beside = lambda r: (600 - 25) / 2 - r["wall_bar_face_mm"] - r["diagonal_cage_mm"][0] - max(25, r["diagonal_bars"][1])
+    assert before["wall_plate_mm"] == 0 and beside(before) < 0                        # this cage would run into the plate
+    assert row["wall_plate_mm"] == 25 and row["reason"] == "" and row["use"] <= 1 and beside(row) >= 0
+
+
 def test_a_member_without_a_bar_choice_can_be_saved(tmp_path):
     """The first redesign with the axial force stopped here, because a table does not take an infinite use."""
     from components.inputs.output_contract import write_table

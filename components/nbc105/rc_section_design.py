@@ -533,16 +533,19 @@ def diagonal_groups(db, count, *, width_limit, depth, span, fck, fy, steepest=33
     return tuple(found)
 
 
-def coupling_beam_bars(shear, axial, *, thickness, depth, span, fck, fy, wall_face, bars=(16., 20., 25., 32.)):
+def coupling_beam_bars(shear, axial, *, thickness, depth, span, fck, fy, wall_face, plate=0., bars=(16., 20., 25., 32.)):
     """Lightest bar group of each diagonal that carries shear and axial force and passes between the wall bars, or None.
 
     ``shear`` and ``axial`` are single values, or arrays with the two forces that act together in each combination.
     ``wall_face`` is the distance from the concrete face to the inner side of the vertical wall bars in mm.
+    ``plate`` is the thickness of a steel plate in the middle of the walls beside the beam. The bars run on into these
+    walls, so each cage keeps the clear distance of its bars, 25 mm at least, to the plate.
     [REF NBC105-2025 Annex A §5.5, printed pp.78-80] [REF docs/source/components/nbc105/rc_section_design.py.md]
     """
     choices = []
     for db in bars:
-        limit = (thickness - 2 * wall_face - max(25., db)) / 2
+        gap = max(25., db)
+        limit = (thickness - plate) / 2 - wall_face - (gap if plate else gap / 2)
         for count in range(4, 37):
             for angle, across, deep, wide, high, _, spacing, _, sets in diagonal_groups(
                     db, count, width_limit=limit, depth=depth, span=span, fck=fck, fy=fy):

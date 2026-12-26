@@ -63,7 +63,7 @@ IS 16700 halves its limit for a wall in tension and for a coupling beam and coun
 | Edition of AISC 341 | The rules come from the 2010 edition. The 2022 edition was not available and has to be checked before a final design |
 | Edges of the plate | AISC 341-10 §H6 is written for plates held by steel or composite columns and beams. Here the reinforced wall ends and the floors hold the plate. The supervisor has to accept this use of the rule |
 | Bond | The model has full bond. Studs or ties have to be designed (AISC 341-10 §H6.5c, printed p. 9.1-101) |
-| Crossing bars | The plate leaves 287.5 mm of concrete on each side. The diagonal bars and the trim bars at the doors have to fit into that depth, and the hoops of the wall ends have to stay on one side of the plate or pass through holes. This needs a drawing |
+| Crossing bars | The plate leaves 287.5 mm of concrete on each side. The [cages of the diagonal bars](../../../docs/source/components/nbc105/reinforcement_design.py.md) are chosen to fit into that depth with a clear gap to the plate. The trim bars at the doors have to fit as well, and the hoops of the wall ends have to stay on one side of the plate or pass through holes. This needs a drawing |
 | IS 16700:2023 §8.5.8, p. 13 | Side reference. Its limit counts no plate and no diagonal bars |
 | Splices | The plate needs splices, for example at each floor. Their welds have to carry the full plate shear |
 
