@@ -25,7 +25,7 @@ PAGES = {
     "8": (42, 43), "8.1.1.5": (42, 42), "9.3": (45, 48), "9.3.1.1": (45, 45), "9.3.1.2": (45, 45), "9.3.1.3": (45, 45), "9.3.1.5": (45, 45), "9.3.2.1": (46, 46),
     "9.3.2.2": (46, 47), "9.3.2.3": (47, 47), "9.3.2.4": (47, 47), "9.3.3": (47, 48),
     "A": (53, 80), "A.4.1": (60, 64), "A.4.2": (64, 67), "A.4.3": (67, 70), "A.4.4": (70, 74), "A.5.1": (76, 76), "A.5.2": (76, 77), "A.5.2(3)": (77, 77), "A.5.2(4)": (77, 77),
-    "A.5.3": (78, 78), "A.5.4": (78, 78), "A.5.5": (78, 79), "A.5.5(2)": (78, 79), "A.5.7": (80, 80)}
+    "A.5.3": (78, 78), "A.5.4": (78, 78), "A.5.5": (78, 79), "A.5.5(2)": (78, 79), "A.5.6": (79, 80), "A.5.7": (80, 80)}
 _CLAUSE = re.compile(r"(?:Annex )?(?P<annex>A)?\s*§?(?P<first>\d+(?:\.\d+)*)?(?P<item>\([0-9a-z]+\))?(?:-(?P<last>\d+(?:\.\d+)*))?(?: comparison)?")
 
 
@@ -55,12 +55,24 @@ def clause_page(clause):
 
     [REF docs/source/components/validation/report_sources.py.md]
     """
+    first, *others = clause.split(", ")
+    if others:
+        found = [clause_page(c) for c in (first, *("A " * first.startswith("A ") + c for c in others))]
+        return " and ".join(found) if all(found) else ""
     pages = _pages(clause)
     return "" if pages is None else f"p. {pages[0]}" if pages[0] == pages[1] else f"pp. {pages[0]}–{pages[1]}"
 
 
 def _label(clause):
     return f"Annex A §{clause[2:]}" if clause.startswith("A ") else f"§{clause}"
+
+
+def clause_name(clause):
+    """Clause for a table that mixes both parts of the code: ``main code §5.2`` is the seismic weight, ``Annex A §5.2`` the wall shear.
+
+    [REF docs/source/components/validation/report_sources.py.md]
+    """
+    return _label(clause) if clause.startswith("A ") else f"main code §{clause}" if clause[:1].isdigit() else clause
 
 
 def nbc(clause):

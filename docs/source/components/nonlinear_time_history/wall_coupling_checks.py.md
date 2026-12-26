@@ -47,7 +47,7 @@ NBC 105:2025 Annex A §5.6(1), printed p. 79, asks for the shear strength of a w
 
 - `wall_planes` joins the piers of one wall that an opening separates. A wall without openings is a plane of one pier.
 - The shear is the sum of the piers at one instant. `PierForces` updates the sum at every accepted step. Older runs use the saved member histories, which hold one value every 0.02 s.
-- The stress is this shear over 0.8 times the net area of the piers (§5.2(1), printed p. 76). The limit is the one of the piers (§5.2(3), printed p. 77).
+- The stress is this shear over 0.8 times the net area of the piers (Annex A §5.2(1), printed p. 76). The limit is the one of the piers (Annex A §5.2(3), printed p. 77).
 - A cut at the top of the openings runs through the coupling beams and is left out.
 
 `Wall_Plane_Checks.csv` holds the table. The summary adds `planes`, `plane_screens` and `highest_plane_stress_ratio`.

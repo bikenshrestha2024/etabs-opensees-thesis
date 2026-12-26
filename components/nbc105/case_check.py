@@ -57,7 +57,7 @@ def _source(clause):
 
 def _row(group, item, clause, value, limit, good, note=""):
     result = good if isinstance(good, str) else PASS if good else FAIL
-    return dict(zip(FIELDS, (group, item, clause, value, limit, result, note, _source(clause))))
+    return dict(zip(FIELDS, (group, item, report_sources.clause_name(clause), value, limit, result, note, _source(clause))))
 
 
 def _percent(ratio):

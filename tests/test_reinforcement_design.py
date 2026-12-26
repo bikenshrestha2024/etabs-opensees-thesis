@@ -603,7 +603,7 @@ def test_one_direction_is_accepted_and_the_nbc_rule_for_both_is_named(tmp_path):
     assert (rows[number]["value"], rows[number]["result"], rows[both]["result"]) == ("0", "FAIL", "NOT RUN")
     rows = finished("Kobe", "XY", STRESS_ABOVE_LIMIT=82, MORE_HORIZONTAL_STEEL=121, WITHIN_SCREEN=22)
     assert (rows[number]["value"], rows[number]["result"]) == ("1", "FAIL")
-    assert (rows[both]["value"], rows[both]["result"], rows[both]["clause"]) == ("0 of 1", "REVIEW", "9.3.2.3(c)")
+    assert (rows[both]["value"], rows[both]["result"], rows[both]["clause"]) == ("0 of 1", "REVIEW", "main code §9.3.2.3(c)")
     assert "project check" in rows[both]["note"] and "Kobe XY" in rows[number]["note"]
     wall = rows["Kobe XY, wall shear"]
     assert wall["result"] == "FAIL" and wall["value"] == "82 of 225 piers above the stress limit, 121 need more horizontal steel"
@@ -706,7 +706,7 @@ def test_the_code_check_grades_whole_walls_through_their_openings(tmp_path):
             summary=dict(cases=[case]), wall_checks=walls)))
         return next(r for r in case_check.history_rows(tmp_path, "a") if r["item"] == "Kobe XY, wall shear through the openings")
 
-    assert (row(12)["result"], row(12)["value"], row(12)["clause"]) == ("FAIL", "12 of 125 walls above the stress limit", "A 5.6(1)")
+    assert (row(12)["result"], row(12)["value"], row(12)["clause"]) == ("FAIL", "12 of 125 walls above the stress limit", "Annex A §5.6(1)")
     assert "1.19" in row(12)["note"] and row(0)["result"] == "PASS"
 
 
@@ -721,7 +721,7 @@ def test_aci_decides_the_wall_shear_of_a_nonlinear_run(tmp_path):
         status="NONLINEAR_RC_PROCESS_FINISHED", level="NONLINEAR_RC", event="Kobe", orientation="XY", limit_state="ULS", model_sha256="a",
         summary=dict(cases=[case]), wall_checks=walls)))
     rows = [r for r in case_check.history_rows(tmp_path, "a") if "wall shear" in r["item"]]
-    nbc, aci = [r for r in rows if r["clause"].startswith("A 5")], [r for r in rows if r["clause"].startswith("ACI")]
+    nbc, aci = [r for r in rows if r["clause"].startswith("Annex A §5")], [r for r in rows if r["clause"].startswith("ACI")]
     assert [r["result"] for r in nbc] == ["REVIEW", "REVIEW"] and all("ACI 318-25 decides" in r["note"] for r in nbc)
     assert [r["result"] for r in aci] == ["REVIEW", "PASS"] and all("p. 630" in r["source"] for r in aci)
 

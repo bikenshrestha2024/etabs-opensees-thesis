@@ -131,7 +131,7 @@ def test_code_tags_of_papers_carry_an_index_number_or_a_doi():
 def test_code_check_rows_name_the_printed_page(tmp_path):
     rows = case_check.static_rows(tmp_path, "x") + case_check.design_rows(tmp_path, "x") + case_check.history_rows(tmp_path, "x")
     found = {r["clause"]: r["source"] for r in rows}
-    assert found["5.5.3"] == "NBC 105:2025, p. 37" and found["9.3.2.3(c)"] == "NBC 105:2025, p. 47" and found["Annex A"] == "NBC 105:2025, pp. 53–80"
+    assert found["main code §5.5.3"] == "NBC 105:2025, p. 37" and found["main code §9.3.2.3(c)"] == "NBC 105:2025, p. 47" and found["Annex A"] == "NBC 105:2025, pp. 53–80"
     assert all(r["source"] for r in rows)
     assert case_check._row("NLTHA", "coupling beams", "Naish 2013 Table 5", "0", "0", True)["source"] == "doi:10.14359/51686161"
     assert case_check._row("Design", "x", "IS 16700 8.5.8", "0", "0", True)["source"] == "not NBC, side reference"
@@ -288,3 +288,14 @@ def test_a_script_is_shown_and_never_started(tmp_path, monkeypatch):
     studio_results.open_result(tmp_path / "Report.docx")
     assert shown == [["notepad.exe", str(tmp_path / "Direct_OpenSeesPy_Model.py")]]
     assert started == [tmp_path / "Report.docx"]
+
+@pytest.mark.parametrize("clause, name", [
+    ("5.2", "main code §5.2"), ("A 5.2", "Annex A §5.2"), ("A 5.1(3), 5.6(1)", "Annex A §5.1(3), 5.6(1)"), ("A 5.2 comparison", "Annex A §5.2 comparison"),
+    ("9.3.2.3(c)", "main code §9.3.2.3(c)"), ("IS 16700 8.5.8", "IS 16700 8.5.8"), ("numerical", "numerical")])
+def test_a_clause_name_says_main_code_or_annex(clause, name):
+    """§5.2 of the main code is the seismic weight. §5.2 of Annex A is the wall shear. A table has to say which one it means."""
+    assert sources.clause_name(clause) == name
+
+
+def test_two_clauses_of_one_check_have_both_pages():
+    assert sources.clause_page("A 5.1(3), 5.6(1)") == "p. 76 and p. 79"

@@ -676,7 +676,7 @@ def test_is_shear_is_a_side_reference_and_nbc_decides(tmp_path, monkeypatch):
     rows = case_check.design_rows(tmp_path, "digest")
     assert not [r["item"] for r in rows if r["result"] == "FAIL"]
     assert [(r["item"], r["result"], r["clause"]) for r in rows if r["item"] in ("walls", "coupling beams")] == [
-        ("walls", "PASS", "A 5.1-5.7"), ("coupling beams", "PASS", "A 5.5")]
+        ("walls", "PASS", "Annex A §5.1-5.7"), ("coupling beams", "PASS", "Annex A §5.5")]
     side = {r["item"]: r for r in rows if r["clause"] == "IS 16700 8.5.8"}
     assert {k: r["result"] for k, r in side.items()} == {
         "walls side reference": "REVIEW", "coupling beams side reference": "REVIEW"}

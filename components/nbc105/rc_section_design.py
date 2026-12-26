@@ -489,7 +489,7 @@ def link_area(spacing, h, gross, core, fck, fy):
 def diagonal_steel_mm2(shear, axial, *, fy, angle_deg):
     """Area of each diagonal for the shear (or 2M / span) and the axial force together, forces in kN.
 
-    §5.5(2) wants the diagonals alone to carry shear, bending and axial compression, but Eq. 5.5.2(b) holds only the
+    Annex A §5.5(2) wants the diagonals alone to carry shear, bending and axial compression, but Eq. 5.5.2(b) holds only the
     shear. Two straight diagonals in equilibrium add N / cos(angle) to V / sin(angle). Tension counts the same way,
     because only the steel can carry it.
     [REF NBC105-2025 Annex A §5.5(2) and Eq. 5.5.2(b), printed p.79]

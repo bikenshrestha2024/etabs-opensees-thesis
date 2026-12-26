@@ -1038,7 +1038,7 @@ def design_coupling_beams(actions, piers=()):
         line, _, opening = row["member"].split("_", 2)
         misfit = beam_width_flag(1e3 * t, joined)
         core = core_limits(fck=fck, width=t * 1000, depth=depth * 1000, force=float(forces.max()))
-        # §5.5 asks for diagonal steel and sets no maximum stress. The wall limit of §5.2(3) is a comparison only.
+        # Annex A §5.5 asks for diagonal steel and sets no maximum stress. The wall limit of Annex A §5.2(3) is a comparison only.
         core["reference_flags"] = ";".join(v for v in (core["reference_flags"], WALL_SCREEN if stress > limit else "") if v)
         out.append(dict(
             **core, shear_case=actions.names[case], shear_face=("LEFT", "RIGHT")[face],

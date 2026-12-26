@@ -919,7 +919,7 @@ def _word(path, layouts, compare, results, sizes, different):
         word.text("The web schedule assumes two curtains. Check both directions for 0.25% minimum steel. "
                   "Compare connected walls and individual pier strips separately. A short strip needs classification. "
                   "The table uses the saved bars. Boundary steel above 4% needs a congestion review even below the 6% limit.")
-        word.table("Counts by layout", ("Model", "Piers", "Pier L/t < 4", "§5.2 flags", "End steel > 4%", "Incomplete"),
+        word.table("Counts by layout", ("Model", "Piers", "Pier L/t < 4", "Annex A §5.2 flags", "End steel > 4%", "Incomplete"),
                    [(n, str(len(w)), str(sum(r["local"] < 4 for r in w)), str(sum("5.2" in r["result"] for r in w)),
                      str(sum((r["edge_ratio"] or 0) > 4 for r in w)), str(sum(r["result"] == "INCOMPLETE" for r in w)))
                     for n in names if (w := [r for r in wall_data if r["layout"] == n])], None, (0,))

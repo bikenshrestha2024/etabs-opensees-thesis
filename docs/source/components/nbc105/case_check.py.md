@@ -52,3 +52,12 @@ One row for each limit state shows how many saved combinations every member pass
 NBC 105:2025 Annex A §5.2 limits the wall shear of the bar design, where the earthquake forces are divided by the ductility factor. A nonlinear run gives the full force. The project judges it by [ACI 318-25](../nonlinear_time_history/aci_wall_shear.py.md). So a run with the ACI check shows the Annex A value as `REVIEW`, never as `FAIL`. Runs saved before the ACI check keep the earlier rule.
 
 A design with [steel plates in the walls](../nonlinear_time_history/wall_steel_plates.py.md) has one more row with the plate and its highest use.
+
+## Main code and annex
+
+Two clauses of NBC 105:2025 have the number 5.2. The table writes which one it means.
+
+| Clause | Subject | Printed page |
+|---|---|---|
+| Main code §5.2, Table 5-1 | Seismic weight | p. 30 |
+| Annex A §5.2 | Wall shear stress limit, 0.62√fck, and horizontal wall steel | pp. 76–77 |

@@ -570,11 +570,11 @@ def _pier_screen(pier, thickness, matched, evidence, coupled):
     violations = list(minima["violations"])
     missing = list(minima["missing_evidence"])
     if shear is None:
-        missing.append("5.2 factored wall shear, effective depth, vertical steel, strengths and spacing")
+        missing.append("Annex A 5.2 factored wall shear, effective depth, vertical steel, strengths and spacing")
     elif shear["redesign_required"]:
         violations.append("WALL_SHEAR_REDESIGN_REQUIRED")
     elif shear["at_maximum_review"]:
-        missing.append("5.2(4) equality at maximum shear stress")
+        missing.append("Annex A 5.2(4) equality at maximum shear stress")
     elif evidence.get("horizontal_ratio") is not None:
         provided = float(evidence["horizontal_ratio"])*thickness*float(evidence["horizontal_spacing_mm"])
         if provided < shear["required_horizontal_mm2"]:
