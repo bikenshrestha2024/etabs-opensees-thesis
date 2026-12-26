@@ -68,3 +68,6 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [r90_fixed_detail.py](r90_fixed_detail.py) — Bar proposals for fixed member sizes. No change to the solver.
 - [r90_followup.py](r90_followup.py) — Further checks of the fixed sizes.
 - [r90_beam_review.py](r90_beam_review.py) — Checks the forces of the coupling beam elements in the written scripts of M0 to M6.
+- [r90_corrective.py](r90_corrective.py) — Bar alternatives at the same member sizes. Rejected trials stay visible.
+- [r90_plate_static.py](r90_plate_static.py) — Bare walls and walls with a steel plate under the same lateral forces, M0 to M6.
+- [r90_plate_audit.py](r90_plate_audit.py) — Wall shear shared between concrete and steel plate in finished trials.

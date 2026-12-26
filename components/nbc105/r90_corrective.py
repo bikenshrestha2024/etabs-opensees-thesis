@@ -112,7 +112,10 @@ def practical_wall(row):
 
 
 def wall_trials(name, actions, design):
-    """Evaluate the same proposal against every layout's own combinations."""
+    """Evaluate the same proposal against every layout's own combinations.
+
+    [REF docs/validation/R90_PLATE_REVIEW.md]
+    """
     from components.nbc105.r90_beam_review import pier_shear
 
     for row in design["walls"]:
@@ -163,6 +166,8 @@ def wall_trials(name, actions, design):
 def joint_option(trial, design, joints):
     """NBC 105:2025 Annex A §§4.3,4.4.1.1–3, pp.67–72. No beneficial column shear.
     Bound developed tension by counting all side bars at both ends simultaneously.
+
+    [REF docs/validation/R90_PLATE_REVIEW.md]
     """
     node, direction = trial["node"], trial["direction"]
     (saved,) = [
@@ -211,7 +216,10 @@ def joint_option(trial, design, joints):
 
 
 def roof_trials(tables, design, actions, name):
-    """Pair N, V and M at the same face and in the same combination using the shared design function."""
+    """Pair N, V and M at the same face and in the same combination using the shared design function.
+
+    [REF docs/validation/R90_PLATE_REVIEW.md]
+    """
     headers = {b["beam"]: b for b in design["coupling_beams"]}
     for row in tables["Schedule"]:
         if row["layout"] != name:
@@ -240,7 +248,10 @@ def roof_trials(tables, design, actions, name):
 
 
 def details(tables, design, payload):
-    """Keep original trial failures visible. Never combine unrelated capacity and interaction trials."""
+    """Keep original trial failures visible. Never combine unrelated capacity and interaction trials.
+
+    [REF docs/validation/R90_PLATE_REVIEW.md]
+    """
     joints = rd._joints(payload, design["beams"])
     for trial in tables["Joint_detail"]:
         if trial["steel_screen"] != "REVIEW":
