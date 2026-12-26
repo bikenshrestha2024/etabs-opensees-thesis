@@ -48,3 +48,5 @@ All numerical demonstrations below use kN, m and s unless a row explicitly uses 
 
 - [Shared review of 26 papers, model decisions and nonlinear evidence](14_EVIDENCE.md) · [24 journal DOIs](14_DOIs.txt)
 - [Prioritized paper list](13_READING_LIST.md) and [19 DOIs for import](13_DOIs.txt)
+
+- [Record selection, Rayleigh damping and damper brace flexibility](15_MOTIONS.md) · [What the revised bars and connectors can carry](../docs/validation/CHS457_DETAIL.md)

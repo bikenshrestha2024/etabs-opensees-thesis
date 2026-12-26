@@ -256,3 +256,8 @@ chs457_connections,components/nbc105/chs457_connections.py,NEW_WITH_JUSTIFICATIO
 chs457_history,components/nbc105/chs457_history.py,NEW_WITH_JUSTIFICATION,Differentiate saved R84 hinge rotations and completion receipts from CHS trials,FOCUSED_TESTS_PASSED
 chs457_walls,components/nbc105/chs457_walls.py,NEW_WITH_JUSTIFICATION,Reconstruct signed steel and concrete forces at P28 wall interfaces,FOCUSED_TESTS_PASSED
 chs457_export,components/ui/chs457_export.py,NEW_WITH_JUSTIFICATION,Build and read back separate rib-free Studio cases and Revit geometry,FOCUSED_TESTS_PASSED
+chs457_brace,components/nbc105/chs457_brace.py,NEW_WITH_JUSTIFICATION,Check product assumptions and transition forces against CHS457 actions,FOCUSED_TESTS_PASSED
+chs457_plate,components/nbc105/chs457_plate.py,NEW_WITH_JUSTIFICATION,Compare plate and stud transfer at the wall and base of each layout,FOCUSED_TESTS_PASSED
+chs457_coupling,components/nbc105/chs457_coupling.py,NEW_WITH_JUSTIFICATION,Replay common diagonal cages under the recorded coupling forces,FOCUSED_TESTS_PASSED
+chs457_frame,components/nbc105/chs457_frame.py,NEW_WITH_JUSTIFICATION,Recheck the common reinforcement across matched circular trial actions,FOCUSED_TESTS_PASSED
+chs457_detail_ifc,components/ui/chs457_detail_ifc.py,NEW_WITH_JUSTIFICATION,Export a separate shared coordination overlay for stud grids and beam ends,FOCUSED_TESTS_PASSED

@@ -112,7 +112,7 @@ The highest shear stress is 5.7 MPa. The upper limit for design is 0.83√f'c = 
 
 The trial with the round tube was designed for M1 alone. 66 of its 100 coupling beams have fewer diagonal bars, 13% less on average, and the bars of many beams and columns differ too. Up to the same instant the largest shortening of both braces differs by at most 1.2 mm in the runs so far. The comparison is good enough to choose a brace, but not a final check. A chosen round brace needs the common bars of M0 to M6 first, and then the runs again.
 
-**The round brace went over its limit in two of seven finished records.** Shortening after buckling over its limit: Kocaeli 0.98, Loma Prieta 1.11, Chi-Chi 0.79, Northridge 1.21, Kobe 0.64, Landers 0.49, Hector Mine 0.82. The highest mean of one brace is 0.59. The square brace has 1.62, 1.73 and 1.25 in the first three records and a mean of 1.14, where the round one has 0.76. NBC 105:2025 main code §9.3.3, printed p. 47, takes the average when there are more than seven records. Gorkha is still running, and even a result like Northridge would leave the mean at 0.67. A larger tube or a thicker wall plate [is not needed](../20261226_PAPERS_AGAINST_DESIGN/README.md#larger-tube-or-thicker-plate). The [note on the 26 papers](../20261226_PAPERS_AGAINST_DESIGN/README.md#brace-square-or-round) adds the fracture estimate.
+**The round brace went over its limit in two of seven finished records.** Shortening after buckling over its limit: Kocaeli 0.98, Loma Prieta 1.11, Chi-Chi 0.79, Northridge 1.21, Kobe 0.64, Landers 0.49, Hector Mine 0.82. The highest mean of one brace is 0.59. The square brace has 1.62, 1.73 and 1.25 in the first three records and a mean of 1.14, where the round one has 0.76. NBC 105:2025 main code §9.3.3, printed p. 47, takes the average when there are more than seven records. Gorkha is still running, and even a result like Northridge would leave the mean at 0.67. A larger tube or a thicker wall plate [is not needed](../20261226_PAPERS_AGAINST_DESIGN/README.md#larger-tube-or-thicker-plate). The [note on the papers](../20261226_PAPERS_AGAINST_DESIGN/README.md#brace-square-or-round) adds the fracture estimate.
 
 ## Dampers
 
@@ -227,7 +227,7 @@ The model does not contain the fracture of a brace. A record far beyond the limi
 
 ## Still open
 
-The [note on the 26 papers](../20261226_PAPERS_AGAINST_DESIGN/README.md) compares these sizes with the tests, also the square with the round brace.
+The [note on the papers](../20261226_PAPERS_AGAINST_DESIGN/README.md) compares these sizes with the tests, also the square with the round brace.
 
 - **Share of force after buckling, 0.60.** It comes from the fibre brace of this project. ANSI/AISC 341-22 §F2.3(b), printed p. 9.1-69, uses 0.3 for slender braces in steel frames. With 0.3 these beams would reach 1.74. The supervisor has to approve 0.60.
 - **Ribs on a tube are not named in the AISC table.** The reading of the rib as a support of the wall is a judgement of this project.

@@ -131,13 +131,13 @@ The table shows one more thing. The model can carry far more shear than the 5 MP
 
 | Paper | What it says | For our building |
 |---|---|---|
-| [Elchalakani et al. 2003](https://doi.org/10.1061/(ASCE)0733-9445(2003)129:4(507)), pp. 508 to 512 | 20 round tubes in cyclic push and pull. Thick ones took one cycle of 15 times the yield movement without breaking. Thin ones broke at 4 to 5 times, after 6 to 13 cycles | Our tube falls into their fully ductile group: wall slenderness 33 of 50. The runs reach about 6 times. Their tubes were held at both ends and cold formed, and their strength was 0.81 of the design curves on average. **Order a hot-finished tube** |
-| [Lepage et al. 2022](https://doi.org/10.17603/ds2-46wc-n185), 12NCEE paper 10806, Eq. 3, p. 3. The link leads to their test data | Rotation a coupling beam can take, from its hoop spacing | 8.3% for D25 bars with hoops at 46 mm. The runs turn the hinge by 0.36% after yield |
+| [Elchalakani et al. 2003](https://doi.org/10.1061/(ASCE)0733-9445(2003)129:4(507)), L335, pp. 508 to 512 | 20 round tubes in cyclic push and pull. Thick ones took one cycle of 15 times the yield movement without breaking. Thin ones broke at 4 to 5 times, after 6 to 13 cycles | Our tube falls into their fully ductile group: wall slenderness 33 of 50. The runs reach about 6 times. Their tubes were held at both ends and cold formed, and their strength was 0.81 of the design curves on average. **Order a hot-finished tube** |
+| [Lepage et al. 2022](https://doi.org/10.17603/ds2-46wc-n185), 12NCEE paper 10806, L336, Eq. 3, p. 3. The link leads to their test data | Rotation a coupling beam can take, from its hoop spacing | 8.3% for D25 bars with hoops at 46 mm. The runs turn the hinge by 0.36% after yield |
 | [Poudel et al. 2021](https://doi.org/10.14359/51732991), L259, pp. 298 to 302 | Beams held along their length were 15 and 30% stronger and could turn 2 and 9% less | No change. See the table above |
-| [Qi et al. 2019](https://doi.org/10.18057/IJASC.2019.15.4.5), Eqs. 3 to 7 | Pull on the studs once the plate buckles between them | Their plates were 10 to 20 mm. Our 28 mm plate with studs at 250 mm lies well below the range of their formulas and should not buckle. The studs are then needed to join concrete and plate |
+| [Qi et al. 2019](https://doi.org/10.18057/IJASC.2019.15.4.5), L338, Eqs. 3 to 7 | Pull on the studs once the plate buckles between them | Their plates were 10 to 20 mm. Our 28 mm plate with studs at 250 mm lies well below the range of their formulas and should not buckle. The studs are then needed to join concrete and plate |
 | [Hall 2006](https://doi.org/10.1002/eqe.541), L280, pp. 531 to 533 and 543 | Damping from the first stiffness can grow to 46% of the building's force and hide damage | We use the last stiffness, and braces and dampers get none. The mass part is about 5% of the force in the first mode, 7% if the building softens by a third. He also warns that the last stiffness can jump. The energy error of our Northridge run is 0.01% |
-| [Baker 2011](https://doi.org/10.1061/(ASCE)ST.1943-541X.0000215), pp. 323 to 329 | Records matched to the whole code spectrum are on the safe side, since no real record is that strong at every period | Our records are matched this way, as NBC 105:2025 asks. Good to say in the thesis |
-| [Londoño et al. 2014](https://doi.org/10.1002/eqe.2433), Eqs. 6 and 7, pp. 2002 and 2003 | A soft support takes away damper force. They aim for 98% of it | About 98% in the first mode at our 1,918 kN, and 78% at a period of 0.5 s. The formula is for linear dampers. Ours were put in with their stiffness at that force. The support is in the model |
+| [Baker 2011](https://doi.org/10.1061/(ASCE)ST.1943-541X.0000215), L337, pp. 323 to 329 | Records matched to the whole code spectrum are on the safe side, since no real record is that strong at every period | Our records are matched this way, as NBC 105:2025 asks. Good to say in the thesis |
+| [Londoño et al. 2014](https://doi.org/10.1002/eqe.2433), L339, Eqs. 6 and 7, pp. 2002 and 2003 | A soft support takes away damper force. They aim for 98% of it | About 98% in the first mode at our 1,918 kN, and 78% at a period of 0.5 s. The formula is for linear dampers. Ours were put in with their stiffness at that force. The support is in the model |
 
 ## Why Claude and Codex show different numbers
 
@@ -147,7 +147,7 @@ The forces agree. The question behind the number differs.
 |---|---|---|---|
 | Force left in a buckled brace | 0.60 | 0.30 in the [joint study](../CHS457_CONNECTIONS.md) | 0.30 is the AISC 341 value. With 1.25 times the yield force it gives a pull of 6,213 kN. Use 0.30 for the joint. Use 0.60 for the beam bars and check the beam in every run. The supervisor has to confirm 0.60 |
 | Wall shear at storey 13 of M3 in ESM | 2.99 of 4.16 MPa, use 0.72 | 4.56 of 4.16 MPa, use 1.10 | Claude takes the force in the concrete, Codex the force of concrete and plate over the concrete section. 2.99 × 1.51 = 4.53. NBC 105:2025 Annex A §5.2, pp. 76 and 77, knows no plate. With the plate checked by itself, 0.72 is the use of the concrete. In MRSM both pass, 0.91 in the stricter way |
-| Beams and coupling beams in ESM | 1.00 | 1.01 and 1.004 | Codex put the round brace into bars that were chosen for the square one. A chosen round brace gets its own bars |
+| Beams and coupling beams in ESM | 1.00 | 1.01 and 1.004 | Codex put the round brace into bars that were chosen for the square one. A chosen round brace gets its own bars. Codex has [a proposal](../CHS457_DETAIL.md) with the same bars for M0 to M6. It brings both below 1, the highest at 0.99999. The runs do not have these bars yet |
 | Length of the brace | 3.567 m between the beams | 4.842 m between the joints | Lehman et al., p. 899, found the true length of the brace right for its buckling load. Use 3.567 m for strength and limits. The model has 4.842 m |
 | Coupling beam 0.07 | Use of the limit | The same | 2.6 mrad over 35 mrad, not an angle |
 
@@ -162,4 +162,4 @@ The forces agree. The question behind the number differs.
 | 5 | Edge steel of the plate, brace ends for 12.4 MN, anchorage of plate and bars at the base | Codex, then the supervisor |
 | 6 | One run of M1 with friction 0.5, and the comparison of matched and original records | Claude |
 
-Papers and DOIs: [list for import](../../../VIVA/14_DOIs.txt) · [file ledger](../../../LITERATURE/CHS457_EVIDENCE.csv).
+Papers and DOIs: [list for import](../../../VIVA/14_DOIs.txt) · [file ledger](../../../LITERATURE/CHS457_EVIDENCE.csv) · [ledger of the seven later papers](../../../LITERATURE/CHS457_DETAIL_EVIDENCE.csv).

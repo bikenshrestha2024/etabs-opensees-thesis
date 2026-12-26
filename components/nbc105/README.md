@@ -134,3 +134,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [chs457_connections.py](chs457_connections.py) · [Guide](../../docs/source/components/nbc105/chs457_connections.py.md)
 - [chs457_history.py](chs457_history.py) · [Guide](../../docs/source/components/nbc105/chs457_history.py.md)
 - [chs457_walls.py](chs457_walls.py) · [Guide](../../docs/source/components/nbc105/chs457_walls.py.md)
+- [chs457_brace.py](chs457_brace.py) · [Guide](../../docs/source/components/nbc105/chs457_brace.py.md)
+- [chs457_plate.py](chs457_plate.py) · [Guide](../../docs/source/components/nbc105/chs457_plate.py.md)
+- [chs457_coupling.py](chs457_coupling.py) · [Guide](../../docs/source/components/nbc105/chs457_coupling.py.md)
+- [chs457_frame.py](chs457_frame.py) · [Guide](../../docs/source/components/nbc105/chs457_frame.py.md)

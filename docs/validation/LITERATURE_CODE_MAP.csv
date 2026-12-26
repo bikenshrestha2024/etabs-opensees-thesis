@@ -270,7 +270,7 @@ L255,MASTER,10.1177/87552930251378247,,UNKNOWN,UNIMPLEMENTED,,,,Shake-table test
 L256,MASTER,10.1186/s40069-019-0352-1,,UNKNOWN,UNIMPLEMENTED,,,,Cyclic Loading Test of Structural Walls with Small Openings
 L257,MASTER,10.1193/051816eqs082m,,UNKNOWN,CITED_IN_CODE,components/validation/reference_library.py,,DOI,Dynamic Response Evaluation of Damped‐Outrigger Systems with Various Heights
 L258,MASTER,10.14359/51686160,,UNKNOWN,UNIMPLEMENTED,,,,Reinforced Concrete Coupling Beams—Part I: Testing
-L259,MASTER,10.14359/51732991,,UNKNOWN,UNIMPLEMENTED,,,,Diagonally Reinforced Concrete Coupling Beams: Effects of Axial Restraint
+L259,MASTER,10.14359/51732991,,UNKNOWN,CITED_IN_CODE,components/validation/report_sources.py,,DOI,Diagonally Reinforced Concrete Coupling Beams: Effects of Axial Restraint
 L260,MASTER,10.14359/51734139,,UNKNOWN,UNIMPLEMENTED,,,,Nonlinear Modeling Parameters of Reinforced Concrete Coupling Beams
 L261,MASTER,10.14359/51743301,,UNKNOWN,UNIMPLEMENTED,,,,Cyclic Lateral Load Test for Shear Wall with Coupling Slab
 L262,MASTER,10.14359/51744395,,UNKNOWN,UNIMPLEMENTED,,,,Cyclic Responses of Axially Restrained Diagonally Reinforced Coupling Beams
@@ -291,7 +291,7 @@ L276,MASTER,10.3390/buildings16214188,,UNKNOWN,UNIMPLEMENTED,,,,Influence of Fri
 L277,MASTER,10.5281/zenodo.6795612,,UNKNOWN,UNIMPLEMENTED,,,,Dataset from Experimental and Nonlinear Finite Element Modeling Investigating an Innovative Buckling Restrained Bracing System for Rehabilitation of Seismic Deficient Structures
 L278,MASTER,10.5459/bnzsee.18.2.165-190,,UNKNOWN,UNIMPLEMENTED,,,,Anchorage of transverse reinforcement in rectangular reinforced concrete columns in seismic design
 L279,MASTER,10.6028/nist.gcr.17-917-46v1,,UNKNOWN,UNIMPLEMENTED,,,,Guidelines for nonlinear structural analysis and design of buildings. part I - general
-L280,MASTER,10.1002/eqe.541,,UNKNOWN,UNIMPLEMENTED,,,,Problems encountered from the use (or misuse) of Rayleigh damping
+L280,MASTER,10.1002/eqe.541,,UNKNOWN,CITED_IN_CODE,components/validation/report_sources.py,,DOI,Problems encountered from the use (or misuse) of Rayleigh damping
 L281,MASTER,10.1002/tal.188,,UNKNOWN,UNIMPLEMENTED,,,,Viscous damper development and future trends
 L282,MASTER,10.1007/978-3-031-15104-0_25,,UNKNOWN,UNIMPLEMENTED,,,,Hybrid Simulation Testing of Coupling Beams
 L283,MASTER,10.1016/j.advengsoft.2022.103286,,UNKNOWN,UNIMPLEMENTED,,,,Imposing displacements in implicit direct time integration & a patch test
@@ -346,3 +346,8 @@ L331,MASTER,10.1016/j.engstruct.2021.113492,,UNKNOWN,CITED_IN_CODE,components/va
 L332,MASTER,10.1186/s40069-019-0365-9,,UNKNOWN,CITED_IN_CODE,components/validation/crack_friction_check.py;components/validation/report_sources.py,,DOI;ID;REF-tag,A Hysteretic Constitutive Model for Reinforced Concrete Panel Elements
 L333,MASTER,10.1002/eqe.3320,,UNKNOWN,CITED_IN_CODE,components/validation/report_sources.py,,DOI,Seismic performance of chevron-configured special concentrically braced frames with yielding beams
 L334,MASTER,,,UNKNOWN,UNIMPLEMENTED,,,,Study on Seismic Behavior of RC Composite Core Walls with Concealed Steel Truss Subjected to Combined Action
+L335,MASTER,10.1061/(asce)0733-9445(2003)129:4(507),,UNKNOWN,CITED_IN_CODE,components/validation/report_sources.py,,DOI,Tests of Cold-Formed Circular Tubular Braces under Cyclic Axial Loading
+L336,MASTER,,,UNKNOWN,UNIMPLEMENTED,,,,Chord Rotation Capacity of Diagonally-Reinforced Concrete Coupling Beams
+L337,MASTER,10.1061/(asce)st.1943-541x.0000215,,UNKNOWN,CITED_IN_CODE,components/validation/report_sources.py,,DOI,Conditional Mean Spectrum: Tool for Ground-Motion Selection
+L338,MASTER,10.18057/ijasc.2019.15.4.5,,UNKNOWN,CITED_IN_CODE,components/validation/report_sources.py,,DOI,Tensile Force and Bending Moment Demands on Headed Stud for the Design of Composite Steel Plate Shear Wall
+L339,MASTER,10.1002/eqe.2433,,UNKNOWN,CITED_IN_CODE,components/validation/report_sources.py,,DOI,Supporting brace sizing in structures with added linear viscous fluid dampers: A filter design solution
