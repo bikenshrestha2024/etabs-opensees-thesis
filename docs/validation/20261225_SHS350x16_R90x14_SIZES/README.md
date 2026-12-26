@@ -8,6 +8,8 @@
 
 ## Why
 
+**Newer limit since 26 December.** The numbers below use FEMA 356. The project now uses ANSI/AISC 342-22 Table C3.4, printed pp. 38–39. The brace still passes in the mean of the eight records. See [how far a brace may deform](../../source/components/nonlinear_time_history/buckling_braces.py.md#how-far-a-brace-may-deform).
+
 In the Gorkha record brace 1232 of M1 shortened by 39.3 mm. The plain tube may shorten by 30.4 mm (7.6 mm until it buckles and 22.8 mm after that; FEMA 356 Table 5-7, p. 5-44). The mean of three records was 1.10 times the limit.
 
 A rib halves the free width of the tube wall. The wall then counts as stocky and the brace may shorten by 38.3 mm. **FEMA 356 does not name ribs. Counting the free width between corner and rib is a judgement of this project and needs the approval of the supervisor.**

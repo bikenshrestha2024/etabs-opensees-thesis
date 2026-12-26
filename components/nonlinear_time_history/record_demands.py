@@ -57,8 +57,8 @@ CHECKS = {
     "wall_shear": Check("Walls", "Shear stress against the design limit, as a screen", "MPa", "NBC 105:2025 Annex A §5.2, p. 77, 0.62√fck. A rule for the factored design shear"),
     "wall_bars": Check("Walls", "Horizontal steel of the piers", "mm²", "NBC 105:2025 Annex A §5.2, p. 77"),
     "coupling_turn": Check("Coupling beams", "Hinge rotation", "mrad", "Rotation at which strength loss starts"),
-    "brace_shortening": Check("Braces", "Shortening after buckling", "mm", "FEMA 356 Table 5-7, p. 5-44, life safety. Deformation check of NBC 105:2025 §9.3.3.2, p. 48"),
-    "brace_extension": Check("Braces", "Extension after yield", "mm", "FEMA 356 Table 5-7, p. 5-44, life safety. Deformation check of NBC 105:2025 §9.3.3.2, p. 48"),
+    "brace_shortening": Check("Braces", "Shortening after buckling", "mm", "ANSI/AISC 342-22 Table C3.4, p. 38, life safety. Deformation check of NBC 105:2025 §9.3.3.2, p. 48"),
+    "brace_extension": Check("Braces", "Extension after yield", "mm", "ANSI/AISC 342-22 Table C3.4, p. 39, life safety. Deformation check of NBC 105:2025 §9.3.3.2, p. 48"),
     "brace_tension": Check("Braces", "Tension", "kN", "Yield strength"),
     "brace_compression": Check("Braces", "Compression", "kN", "Buckling strength"),
     "damper_force": Check("Dampers", "Force with the design margins", "kN", "Assumed rating"),
@@ -202,22 +202,24 @@ def wall_shear_angles(run, shells):
     return [(storey, pier, float(total[storey, pier] / area[storey, pier])) for storey, pier in area]
 
 
-def brace_limits(run):
-    """{brace: deformation limits} of the steel braces that can buckle. [REF docs/source/components/nonlinear_time_history/record_demands.py.md]"""
+def brace_limits(run, design=None):
+    """{brace: deformation limits} of the steel braces that can buckle, with the clear length of the design when there is one. [REF docs/source/components/nonlinear_time_history/record_demands.py.md]"""
     from components.nonlinear_time_history.buckling_braces import deformation_limits
     from components.nonlinear_time_history.report_tables import BRACES
 
     path = Path(run["data"]) / BRACES
-    return {str(b["source"]): deformation_limits(b) for b in json.loads(path.read_text(encoding="utf-8"))["braces"]} if path.is_file() else {}
+    clear = {str(b["brace"]): b.get("effective_length_m") for b in (design or {}).get("braces") or ()}
+    return {str(b["source"]): deformation_limits(b, clear.get(str(b["source"]))) for b in json.loads(path.read_text(encoding="utf-8"))["braces"]} if path.is_file() else {}
 
 
-def brace_deformations(run, rows):
+def brace_deformations(run, rows, design=None):
     """Shortening beyond the buckling load and extension beyond yield of every brace: (check, storey, brace, mm, limit in mm).
 
-    The force stops rising when a brace buckles, so the force alone does not show how far the brace went.
-    [REF FEMA 356 (2000) Table 5-7, p. 5-44; NBC105-2025 §9.3.3.2, printed p. 48; docs/source/components/nonlinear_time_history/record_demands.py.md]
+    The force stops rising when a brace buckles, so the force alone does not show how far the brace went. The whole change of length between
+    the joints counts for the clear length of the brace, because the parts inside the beams stay rigid.
+    [REF ANSI/AISC 342-22 Table C3.4, printed pp. 38-39; NBC105-2025 §9.3.3.2, printed p. 48; docs/source/components/nonlinear_time_history/record_demands.py.md]
     """
-    limits, out = brace_limits(run), []
+    limits, out = brace_limits(run, design), []
     for row in rows:
         own = limits.get(row["brace"])
         if own and row["shorter_mm"] is not None:
@@ -271,7 +273,7 @@ def member_rows(run, design):
         add("wall_bars", row["storey"], row["pier"], row["needed"], row["provided"])
     for row in coupling.rows if coupling else ():
         add("coupling_turn", row["storey"], row["beam"], row["rotation_mrad"], row["plateau_mrad"])
-    for found in brace_deformations(run, braces.rows if braces else ()):
+    for found in brace_deformations(run, braces.rows if braces else (), design):
         add(*found)
     for row in braces.rows if braces else ():
         add("brace_tension", row["storey"], row["brace"], row["tension_kN"], row["yield_kN"])
@@ -534,7 +536,7 @@ def _report(path, runs, found, member_sizes, figures):
     else:
         word.text(f"All {len(found)} checks stay within their limit in every record.")
     word.text("NBC 105:2025 §9.3.3, p. 47, uses the mean of more than 7 records and the largest value of fewer. The code judges members of a nonlinear run by their deformation (§9.3.3.2, p. 48). "
-              "For the shear of the walls these are the strains of the horizontal bars and of the diagonal concrete, and for the braces the shortening after buckling and the extension after yield (FEMA 356 Table 5-7, p. 5-44). NBC names no wall shear rule for nonlinear runs. The project therefore checks the shear strength of the walls by ACI 318-25 Appendix A (§A.11.3.2.1, p. 630) with the margin of ASCE 7-22 (Eq. 16.4-1, p. 190), for all walls of a direction and for every pier. All values are in N, mm and MPa. The shear stress limit of the linear design and the brace strengths are further screens. A brace is meant to yield or buckle before the members beside it (Annex B §6.1, p. 93).")
+              "For the shear of the walls these are the strains of the horizontal bars and of the diagonal concrete, and for the braces the shortening after buckling and the extension after yield (ANSI/AISC 342-22 Table C3.4, pp. 38-39). NBC names no wall shear rule for nonlinear runs. The project therefore checks the shear strength of the walls by ACI 318-25 Appendix A (§A.11.3.2.1, p. 630) with the margin of ASCE 7-22 (Eq. 16.4-1, p. 190), for all walls of a direction and for every pier. All values are in N, mm and MPa. The shear stress limit of the linear design and the brace strengths are further screens. A brace is meant to yield or buckle before the members beside it (Annex B §6.1, p. 93).")
     word.heading("Sizes")
     kinds = list(dict.fromkeys(k for own in member_sizes.values() for k in own))
     same = {k: sorted({own[k] for own in member_sizes.values() if k in own}) for k in kinds}

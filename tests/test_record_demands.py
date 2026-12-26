@@ -142,6 +142,18 @@ class BraceDeformationTests(unittest.TestCase):
         self.assertAlmostEqual(found[0][4], limits["shortening_mm"])
         self.assertEqual(found[1][3], 0)                                         # below yield
 
+    def test_the_limit_uses_the_clear_length_of_the_design(self):
+        """The part of the centre line inside the beams cannot shorten, ANSI/AISC 342-22 §C3.3a.1, p. 32: end to end of the brace."""
+        area = .35 ** 2 - .318 ** 2
+        card = dict(source="1232", width_m=.35, wall_m=.016, length_m=4.841, yield_kN=345000 * area, buckling_kN=.9 * 345000 * area)
+        design = dict(braces=[dict(brace="1232", length_m=4.841, effective_length_m=3.567)])
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "Buckling_Braces.json").write_text(json.dumps(dict(braces=[card])))
+            run, rows = dict(data=Path(folder)), [dict(storey="13", brace="1232", shorter_mm=20., longer_mm=0.)]
+            self.assertEqual(r.brace_limits(run, design)["1232"]["length_m"], 3.567)
+            strict, loose = (r.brace_deformations(run, rows, d)[0] for d in (design, dict(braces=[])))
+        self.assertGreater(strict[3] / strict[4], loose[3] / loose[4])
+
     def test_a_run_without_buckling_braces_gives_no_rows(self):
         with tempfile.TemporaryDirectory() as folder:
             self.assertEqual(r.brace_deformations(dict(data=Path(folder)), []), [])

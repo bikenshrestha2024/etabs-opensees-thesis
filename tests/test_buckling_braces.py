@@ -66,19 +66,29 @@ def test_square_tube_recovers_the_section():
         b.square_tube(0.1, 0.0001)
 
 
-def test_deformation_limits_follow_the_width_of_the_wall():
-    """FEMA 356 Table 5-7, p. 5-44, life safety: 4 to 1 times the buckling deformation for d/t from 90 to 190 over the root of fy in ksi."""
-    def tube(width, wall):
-        area = width ** 2 - (width - 2 * wall) ** 2
-        return b.deformation_limits(dict(width_m=width, wall_m=wall, length_m=5., yield_kN=FY * area, buckling_kN=.9 * FY * area))
+def test_deformation_limits_of_the_ribbed_brace():
+    """ANSI/AISC 342-22 Table C3.4, pp. 38-39, rectangular HSS, life safety. SHS 350 x 16 with ribs 90 x 14, Fy 345 MPa, worked out by hand."""
+    width, wall, ribs = .35, .016, (.09, .014)
+    area = width ** 2 - (width - 2 * wall) ** 2 + 4 * .09 * .014
+    card = dict(width_m=width, wall_m=wall, ribs_m=list(ribs), length_m=4.841, yield_kN=345000 * area, buckling_kN=1.)
+    clear = b.deformation_limits(card, 3.567)
+    assert clear["width_use"] == pytest.approx(90 / 14 / 6.887, rel=1e-3)                          # the rib governs, 0.30 root(E / Ry Fy)
+    assert clear["buckling_mm"] == pytest.approx(6.427, rel=1e-3) and clear["yield_mm"] == pytest.approx(6.768, rel=1e-3)
+    assert clear["shortening_mm"] == pytest.approx(.7 * 3.387 * 6.427, rel=1e-3)
+    assert clear["extension_mm"] == pytest.approx(.7 * 5.099 * 6.768, rel=1e-3)
+    whole = b.deformation_limits(card)
+    assert whole["length_m"] == 4.841 and whole["shortening_mm"] > 1.5 * clear["shortening_mm"]    # a longer brace may shorten more
 
-    wide, thick = tube(.4, .016), tube(.35, .02)
-    assert wide["yield_mm"] == pytest.approx(5000 * FY / E) and wide["buckling_mm"] == pytest.approx(.9 * wide["yield_mm"])
-    assert wide["shortening_mm"] == pytest.approx(1.397 * wide["buckling_mm"], rel=2e-3)          # d/t 25
-    assert thick["shortening_mm"] == pytest.approx(2.988 * thick["buckling_mm"], rel=2e-3)        # d/t 17.5
-    assert tube(.2, .02)["shortening_mm"] == pytest.approx(4 * wide["buckling_mm"])               # stocky wall
-    assert tube(.4, .010)["shortening_mm"] == pytest.approx(1 * wide["buckling_mm"])              # slender wall
-    assert wide["extension_mm"] == pytest.approx(7 * wide["yield_mm"])
+
+def test_a_plain_tube_may_shorten_less():
+    """The wall of a plain 350 x 16 tube is 18.9 wide against 14.9, ANSI/AISC 341-22 Table D1.1a, p. 9.1-16. A rib brings it to 9.0."""
+    def tube(ribs):
+        area = .35 ** 2 - .318 ** 2 + (4 * ribs[0] * ribs[1] if ribs else 0)
+        return b.deformation_limits(dict(width_m=.35, wall_m=.016, ribs_m=ribs, length_m=3.567, yield_kN=345000 * area, buckling_kN=1.))
+
+    plain, ribbed = tube(()), tube((.09, .014))
+    assert plain["width_use"] == pytest.approx(18.875 / 14.922, rel=1e-3)
+    assert plain["shortening_mm"] < .8 * ribbed["shortening_mm"]
 
 
 def test_brace_buckles_near_the_design_load(model):
@@ -102,8 +112,8 @@ def test_cycles_yield_in_tension_and_weaken_in_compression(model):
     assert abs(second) < 0.85 * abs(first)
 
 
-def test_ribs_halve_the_free_width_of_the_wall_and_keep_the_tube(model):
-    """One flat rib along the middle of each face. FEMA 356 Table 5-7, p. 5-44, then gives the limit of a stocky wall."""
+def test_ribs_keep_the_tube(model):
+    """One flat rib along the middle of each face."""
     ribs = (.1, .012)
     area, inertia = b.rib_section(OUTER, ribs)
     assert area == pytest.approx(4 * .1 * .012)
@@ -119,9 +129,8 @@ def test_ribs_halve_the_free_width_of_the_wall_and_keep_the_tube(model):
     assert path[0][1] / path[0][0] == pytest.approx(E * (AREA + area) / brace["length_m"], rel=0.02)
     assert max(-n for _, n in path) == pytest.approx(brace["buckling_kN"], rel=0.12)
     limits = b.deformation_limits(brace)
-    assert limits["width_over_wall"] == pytest.approx(OUTER / WALL / 2) and limits["shortening_times"] == 4
-    assert limits["buckling_mm"] == pytest.approx(1e3 * brace["buckling_kN"] / E / (AREA + area) * brace["length_m"])
-    assert limits["yield_mm"] == pytest.approx(1e3 * FY / E * brace["length_m"])
+    assert limits["yield_mm"] == pytest.approx(1.1e3 * FY / E * brace["length_m"])
+    assert limits["buckling_mm"] < limits["yield_mm"] and limits["length_m"] == brace["length_m"]
 
 
 def test_other_shapes_and_fixed_ends_stop_the_run(model):

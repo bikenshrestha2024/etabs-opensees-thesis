@@ -35,6 +35,8 @@ The public command links here for the selection procedure. Compare any failed ca
 
 A tube with welded ribs carries the area of tube and ribs. Its buckling strength uses column curve b instead of a. IS 800:2007 Table 10, printed p. 44, gives curve a for a hot rolled hollow section and curve b for a welded box section, because welding leaves stresses in the steel. It asks for curve c when the welds are thick, so the ribs need ordinary fillet welds. The table does not show a tube with ribs, so this choice needs the approval of the supervisor. The ribs also raise the yield force, so the force on the connection and the limit of the raised force on beams and columns beside the brace grow with the area.
 
+The ribs also keep the wall of the tube from buckling early. The widths of wall and rib against ANSI/AISC 341-22 Table D1.1a, printed p. 9.1-16, are in [ribs on the tube](../nonlinear_time_history/buckling_braces.py.md#ribs-on-the-tube).
+
 ## Buckling length of the braces
 
 `brace_free_lengths` counts the brace between the faces of the beams that hold its ends. The part of the centre line inside a beam cannot bend, so it cannot buckle. The gusset plates stay in the length and both ends count as pinned, K = 1.0.

@@ -19,6 +19,8 @@
 
 **Braces.** In the Kobe trials the force of the braces in M3 and M5 stopped at the buckling strength, so a force check showed only 1.05. Their deformation shows that they buckled: the worst brace shortened 2.2 times its buckling deformation. The new tube has 7% more steel and nearly the same stiffness, but a thicker wall. By FEMA 356 (2000), Table 5-7, p. 5-44, it may shorten 3.0 times its buckling deformation after buckling, against 1.4 times for the old one. NBC 105:2025 §9.3.3.2, printed p. 48, asks for such a deformation limit and gives no number. A larger tube would take more force and make storey 13 too stiff compared with storey 12.
 
+This limit was replaced on 26 December by ANSI/AISC 342-22 Table C3.4, printed pp. 38–39. See [how far a brace may deform](../../source/components/nonlinear_time_history/buckling_braces.py.md#how-far-a-brace-may-deform).
+
 **Horizontal wall bars.** Some door piers in storeys 22 and 23 needed up to 26% more bars in the Kobe trials. Every wall now has the bars of the largest shear stress that the section may take, 0.62√fck (Annex A §5.2(3), printed p. 77). No earthquake below that stress can need more.
 
 **Beam bars.** NBC 105:2025 §1.3, printed p. 3, asks that the frames of a dual system carry at least 25% of the base shear alone. The [check of the independent frames](../../../REPORTS/STUDIES/Size480_Frame25/README.md) found 168 to 284 of 500 beams short of bars in every layout. The [bar design](../../source/components/nbc105/reinforcement_design.py.md) now includes this load case, also with the building weight acting on the swayed frame (P-Delta).

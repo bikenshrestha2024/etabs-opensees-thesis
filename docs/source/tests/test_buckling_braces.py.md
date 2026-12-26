@@ -4,6 +4,6 @@
 
 One 350×350×16 brace is pushed and pulled along its axis in OpenSeesPy. The tests check the axial stiffness against EA/L, the first buckling load against the AISC 1993 column curve within 12%, the tension yield force, and the lower compression strength in the second cycle. A section that is not a square tube, or a brace without released ends, must stop the run.
 
-The deformation limits follow FEMA 356 Table 5-7, p. 5-44. A tube with width / wall 25 may shorten 1.4 times its buckling deformation after buckling, one with 17.5 may shorten 3.0 times, and the values stay at 4 and 1 outside the range of the table.
+The deformation limits follow ANSI/AISC 342-22 Table C3.4, printed pp. 38–39. The common brace, SHS 350 × 16 with ribs of 90 × 14 mm, is compared with a calculation by hand for its clear length of 3.567 m. A longer brace may shorten more, and a tube without ribs may shorten less.
 
-A tube with four flat ribs keeps its width and wall, carries the added area in its stiffness and strength, and gets the limit of a stocky wall, because the rib halves the free width.
+A tube with four flat ribs keeps its width and wall, carries the added area in its stiffness and strength, and its buckling deformation stays below its yield deformation.

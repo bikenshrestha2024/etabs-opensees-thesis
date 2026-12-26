@@ -92,7 +92,15 @@ Assumed studs: 19 × 180 mm, Fu 450 MPa, every 250 mm across and 237.5 mm up, on
 | 4 m | 0.42 | 1.93 | 5.33 | 14.8 | 49.8 kN | 0.80 |
 | 6 m | 0.33 | 1.84 | 5.24 | 14.7 | 49.8 kN | 0.80 |
 
-A value above 1.0 means that the plate yields before it buckles. The 4 and 6 m panels need the studs. The edges of the panel are taken as held. The pull in the studs after yielding, the concrete around them and their weight of about 320 kN per building are not in this check or in the model. The numbers come from `mode` and `transfer` in [p25_h6.py](../../../components/nbc105/p25_h6.py).
+A value above 1.0 means that the plate yields before it buckles. The 4 and 6 m panels need the studs. The edges of the panel are taken as held. The pull in the studs after yielding, the concrete around them and their weight of about 320 kN per building are not in this check or in the model. 
+| Rule for a stud | Source, printed page | Here |
+|---|---|---|
+| Height at least 8 diameters where it is pulled | ANSI/AISC 360-22 §I8.3, p. 16.1-116 | 180 / 19 = 9.5, met |
+| Shear 0.65 Fu As, tension 0.75 Fu As, less 25% in earthquakes | §I8.3, pp. 16.1-117 to 118; AISC 341-22 §D2.8 | 62.2 kN and 71.8 kN |
+| Spacing 4 to 32 diameters | §I8.3e, p. 16.1-119 | 237.5 and 250 mm lie between 76 and 608 mm, met |
+| Spacing below 3 heights needs bars that anchor the stud, or ACI 318 | §I8.3, pp. 16.1-117 to 118 | **Open.** 250 mm is below 540 mm |
+
+The numbers come from `mode` and `transfer` in [p25_h6.py](../../../components/nbc105/p25_h6.py).
 
 ## Comments for the reviewer
 
@@ -101,6 +109,8 @@ A value above 1.0 means that the plate yields before it buckles. The 4 and 6 m p
 | Plate and concrete are never added | A wall passes with the plate alone or with the reinforced concrete alone. Tests show that both work together, so this is on the safe side |
 | Edition of AISC 341 | The rules come from the 2022 edition, read on 26 December 2026. Strength formula, φ and concrete cover are the same as in the 2010 edition used before, so no result changes |
 | Concrete is not counted | The commentary to §H6.5b, printed p. 9.1-400, gives the reason: there is not enough research yet to add both strengths |
+| Later standard with the same view | ANSI/AISC 342-22 §C6.3, printed p. 90, lets the concrete count only if a proven connection makes plate and concrete act as one. Without it only the plate counts. It also lets a plate inside concrete be taken as one that does not buckle |
+| Plate strain in the nonlinear runs | AISC 342-22 Table C6.2, printed p. 92, allows a plastic shear strain of 13 times the yield strain at life safety, about 3.8%. The project already limits the wall to 0.60%, so its own limit is stricter. §C6.1, p. 89, covers shear without axial force, so this is a side reference |
 | Edges of the plate | **Not met as written.** AISC 341-22 §H6.1, printed p. 9.1-124, and §H6.6c, p. 9.1-127, ask for steel or composite members along all edges, with the plate welded or bolted to them. Here the reinforced wall ends and the floors hold the plate. The supervisor has to accept this use of the rule, or steel sections have to be added inside the wall ends |
 | Doors | §H6.4e, printed p. 9.1-125, asks for members around openings where the analysis needs them. The commentary, p. 9.1-399, names large doors. The plate ends at the 2 m doors, so its free edge needs a detail |
 | Members beside the plate | §H6.3b, printed p. 9.1-125, designs them for the expected strength of the plate, 0.6 Ry Fy Asp. This check is open |
@@ -113,6 +123,8 @@ A value above 1.0 means that the plate yields before it buckles. The 4 and 6 m p
 
 - Department of Urban Development and Building Construction (2025). *NBC 105:2025 Seismic Design of Buildings in Nepal*. Clauses and printed pages as above.
 - American Institute of Steel Construction (2022). *ANSI/AISC 341-22 Seismic Provisions for Structural Steel Buildings*, §H6, printed pp. 9.1-124 to 9.1-128, commentary pp. 9.1-399 to 9.1-401.
+- American Institute of Steel Construction (2022). *ANSI/AISC 360-22 Specification for Structural Steel Buildings*, §I8.3, printed pp. 16.1-116 to 16.1-119.
+- American Institute of Steel Construction (2022). *ANSI/AISC 342-22 Seismic Provisions for Evaluation and Retrofit of Existing Structural Steel Buildings*, §C6, printed pp. 89–92.
 - ACI Committee 318 (2025). *ACI CODE-318-25*, §A.11, pp. 629–630, and §18.10.7, pp. 364–366.
 - American Society of Civil Engineers (2022). *ASCE/SEI 7-22*, Eq. 16.4-1, p. 190.
 - CEN (2004). *EN 1998-1*, §7.11, printed pp. 186–187.

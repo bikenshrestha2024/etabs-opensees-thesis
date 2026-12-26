@@ -682,8 +682,8 @@ def sweep(forces):
         for spacing in (i / 2 for i in range(128, 161)):
             h = 7 * spacing + 64
             trim = min(
-                dz * cos - (1000 + reach) * sin - h / 2 - d * 1.5
-                for d, dz, reach in TRIM
+                dz * cos - (1000 + reach) * sin - h / 2 - bar_mm * 1.5
+                for bar_mm, dz, reach in TRIM
             )
             roof = 750 - 1000 * math.tan(rad) - ANCHOR * sin - h / (2 * cos) - 40
             seat = 2000 - 40 - 16 - ANCHOR * cos - h * sin / 2

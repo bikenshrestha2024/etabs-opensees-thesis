@@ -21,10 +21,11 @@ source_value = source.vsv.value
 CAMBER_RATIO = source_value("uriz2008.brace.camber_max")
 PIN_FACTOR = 1000.0  # pin stiffness over EA/L
 WALL_STRIPS = 4      # fibres along a wall, across the bending direction
-KSI_MPA = 6.894757
-# FEMA 356 (2000), Table 5-7, printed p. 5-44, life safety of primary braces. Plastic deformation as a multiple of the axial deformation
-# at the buckling load (rectangular tubes, between d/t = 90 and 190 over the root of fy in ksi) and at tension yield.
-TUBE_WALL_LIMITS, TUBE_SHORTENING, BRACE_EXTENSION = (90., 190.), (4., 1.), 7.
+# Expected over nominal yield stress of plate and rolled steel with Fy 345 MPa, ANSI/AISC 341-22 Table A3.2, printed p. 9.1-6
+EXPECTED_YIELD = 1.1
+# ANSI/AISC 342-22 Table C3.4, rectangular HSS, printed pp. 38-39: factor and exponent of the slenderness, and the share for life safety
+SHORTENING, EXTENSION, LIFE_SAFETY = (3., 1.), (4.7, .24), .7
+WALL_WIDTH, RIB_WIDTH = .65, .30        # highly ductile braces, ANSI/AISC 341-22 Table D1.1a, printed p. 9.1-16
 
 
 def square_tube(area, inertia):
@@ -139,25 +140,32 @@ def install_buckling_braces(ops, payload, *, fy):
     return out
 
 
-def deformation_limits(brace):
-    """Buckling and yield deformation of one saved brace and how far it may go beyond them, in mm.
+def deformation_limits(brace, clear_m=None):
+    """Deformation of one saved brace at buckling and at yield, and how far it may go beyond them at life safety, in mm.
 
-    ``brace`` is a row of Buckling_Braces.json. A rib along the middle of a face halves the free width of that wall, so the ratio of
-    width to wall is halved too. FEMA 356 does not name ribs. NBC 105:2025 §9.3.3.2, printed p. 48, asks for the limits of a material standard and names none.
-    [REF FEMA 356 (2000) Table 5-7, p. 5-44, and §5.5.2.3.2, p. 5-28; docs/source/components/nonlinear_time_history/buckling_braces.py.md]
+    ``brace`` is a row of Buckling_Braces.json. ``clear_m`` is its length between the beams that hold it. Without it the length of the model counts.
+    ``width_use`` is the larger of the widths of tube wall and rib over their limit. The table does not name ribs: a rib along the middle of a face
+    counts as an edge that holds the wall, and the rib itself as a free flange. NBC 105:2025 §9.3.3.2, printed p. 48, names no limits of its own.
+    [REF ANSI/AISC 342-22 Table C3.4, printed pp. 38-39, §C3.3a.1, printed p. 32, §C3.4a.1b, printed p. 34]
+    [REF ANSI/AISC 341-22 Table D1.1a, printed p. 9.1-16; ANSI/AISC 360-22 §B4.1b(d), printed p. 16.1-22, §E3, printed pp. 16.1-40 to 41]
+    [REF docs/source/components/nonlinear_time_history/buckling_braces.py.md]
     """
     from components.nbc105.rc_section_design import E_STEEL
 
-    width, wall, length = brace["width_m"], brace["wall_m"], 1e3 * brace["length_m"]
-    ribs = brace.get("ribs_m") or ()
-    area = 1e6 * (width ** 2 - (width - 2 * wall) ** 2 + rib_section(width, ribs)[0])
-    free = width / 2 if ribs else width
-    fy = 1e3 * brace["yield_kN"] / area
-    buckling, yielding = (1e3 * brace[k] / area / E_STEEL * length for k in ("buckling_kN", "yield_kN"))
-    root = math.sqrt(fy / KSI_MPA)
-    times = float(np.interp(free / wall, [v / root for v in TUBE_WALL_LIMITS], TUBE_SHORTENING))
-    return dict(buckling_mm=buckling, yield_mm=yielding, shortening_mm=times * buckling, extension_mm=BRACE_EXTENSION * yielding,
-                width_over_wall=free / wall, shortening_times=times)
+    width, wall, length, ribs = brace["width_m"], brace["wall_m"], float(clear_m or brace["length_m"]), tuple(brace.get("ribs_m") or ())
+    more_area, more_inertia = rib_section(width, ribs)
+    inside = width - 2 * wall
+    area, inertia = width ** 2 - inside ** 2 + more_area, (width ** 4 - inside ** 4) / 12 + more_inertia
+    fy = brace["yield_kN"] / area / 1e3
+    expected, slender = EXPECTED_YIELD * fy, length / math.sqrt(inertia / area)
+    root, flat = math.sqrt(E_STEEL / expected), width - 3 * wall
+    use = max((flat - ribs[1]) / 2 / wall / (WALL_WIDTH * root), ribs[0] / ribs[1] / (RIB_WIDTH * root)) if ribs else flat / wall / (WALL_WIDTH * root)
+    elastic = math.pi ** 2 * E_STEEL / slender ** 2
+    strength = .658 ** (expected / elastic) * expected if expected <= 2.25 * elastic else .877 * elastic
+    buckling, yielding = (1e3 * length * stress / E_STEEL for stress in (strength, expected))
+    beyond = lambda rule, start: LIFE_SAFETY * rule[0] / use * (slender * math.sqrt(fy / E_STEEL)) ** rule[1] * start
+    return dict(length_m=length, buckling_mm=buckling, yield_mm=yielding, shortening_mm=beyond(SHORTENING, buckling), extension_mm=beyond(EXTENSION, yielding),
+                width_use=use)
 
 
 def extension(ops, brace):

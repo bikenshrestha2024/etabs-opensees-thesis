@@ -27,46 +27,60 @@ After buckling the compression force falls to about 2,000 kN at 80 mm shortening
 
 ## How far a brace may deform
 
-`deformation_limits` gives the axial deformation at the buckling load and at tension yield, and how far a brace may go beyond them. NBC 105:2025 §9.3.3.2, printed p. 48, asks for the limits of a material standard and names none, so FEMA 356 (2000), Table 5-7, printed p. 5-44, is used at life safety for primary braces.
+`deformation_limits` gives the axial deformation at which a brace buckles and yields, and how far it may go beyond them. NBC 105:2025 §9.3.3.2, main code, printed p. 48, asks for the limits of a material standard and names none. The project uses ANSI/AISC 342-22, Table C3.4, printed pp. 38–39, rectangular tubes, life safety. Until 26 December 2026 it used FEMA 356 (2000), Table 5-7, p. 5-44. The commentary of AISC 342-22, printed p. 169, says that the older values were based on few and small tests, and that the new ones for tubes come from 69 tests.
 
-| Direction | Plastic deformation | Tube |
+| Quantity | Rule | Source, printed page |
 |---|---|---|
-| Shortening | 4 times the buckling deformation | width / wall up to 90/√fy, fy in ksi |
-| Shortening | 1 time the buckling deformation | width / wall from 190/√fy |
-| Extension | 7 times the yield deformation | all |
+| Buckling and yield stress | Column curve and yield with the expected yield stress, 1.1 × 345 = 379.5 MPa | AISC 342-22 §C3.3a.1, p. 32; AISC 360-22 §E3, pp. 16.1-40 to 41; Ry from AISC 341-22 Table A3.2, p. 9.1-6 |
+| Shortening after buckling | 0.7 × n × buckling deformation, n = 3.0 (λ/λhd)⁻¹ · (Lc/r)/√(E/Fy) | Table C3.4, p. 38 |
+| Extension after yield | 0.7 × n × yield deformation, n = 4.7 (λ/λhd)⁻¹ · ((Lc/r)/√(E/Fy))^0.24 | Table C3.4, p. 39 |
+| Largest width λhd | 0.65 √(E/RyFy) = 14.9 for the tube wall, 0.30 √(E/RyFy) = 6.9 for a rib | AISC 341-22 Table D1.1a, p. 9.1-16 |
+| Width of the tube wall | Outside width less three wall thicknesses | AISC 360-22 §B4.1b(d), p. 16.1-22 |
 
-Between the two widths the value is interpolated, as the table says. With fy 345 MPa:
+`Lc` is the length of the brace from end to end. The parts of the centre line inside the beams cannot shorten, so `record_demands` takes the clear length of the brace design (`effective_length_m`). A saved design without that length gets the length of the model. A short brace may shorten less than a long one. All braces of this project are 4.84 m between the joints and 3.57 m between the beams.
 
-| Tube | Width / wall | Allowed shortening after buckling |
-|---|---|---|
-| SHS 400 × 400 × 16 | 25.0 | 1.4 times |
-| SHS 400 × 400 × 20 | 20.0 | 2.5 times |
-| SHS 350 × 350 × 20 | 17.5 | 3.0 times |
+| Tube | Widest part over its limit | Shortening after buckling | Extension after yield |
+|---|---:|---:|---:|
+| SHS 400 × 400 × 16 | 1.47 | 8.7 mm | 14.9 mm |
+| SHS 350 × 350 × 16 | 1.26 | 11.5 mm | 18.0 mm |
+| SHS 350 × 350 × 20 | 0.97 | 15.2 mm | 23.4 mm |
+| **SHS 350 × 350 × 16, ribs 90 × 14 mm** | **0.93** | **15.2 mm** | **24.2 mm** |
 
-A thin wide wall buckles locally, and the model does not show that. The limit of the table stands for it. The buckling load is the one of the nominal yield stress, which gives a smaller deformation than the expected stress and is on the safe side.
+The common brace buckles at 6.4 mm, so it may shorten by 21.7 mm in total. The old rule with the length of the model gave 38.5 mm.
 
-Source read for this table: Federal Emergency Management Agency (2000), *Prestandard and Commentary for the Seismic Rehabilitation of Buildings*, FEMA 356, §5.5.2.3.2, p. 5-28, and Table 5-7, p. 5-44, <https://www.nehrp.gov/pdf/fema356.pdf>.
+A thin wide wall buckles locally, and the model does not show that. The limit of the table stands for it.
+
+**Connections are open.** Footnote [e] of the table lowers the limits where the gusset plate cannot turn enough. AISC 342-22 §C7.4a, printed pp. 97–98, needs no such check where the welds follow AISC 341-22 §F2.6c.4 and have tough weld metal. The project has no gusset design yet, so its drawings must ask for such welds or this check has to be added.
+
+## Finished runs of M1 against this limit
+
+The mean of the eight records decides (NBC 105:2025 §9.3.3, main code, printed p. 47).
+
+| Runs of M1 | Mean of eight records, highest brace | Largest single record | Length in the rule |
+|---|---:|---:|---|
+| No wall plates | 0.44 | 1.08, Chi-Chi | 4.84 m, no clear length in that design |
+| Wall plates of 30 and 20 mm | 0.43 | 1.68, Kocaeli, 3 of 20 braces above 1 | 3.57 m |
+
+No brace is above the limit in the mean. The extension stays below 0.2 in every record. Single records above 1 mean that a few braces would be damaged beyond life safety in that earthquake. NBC judges the mean, so this is a remark and not a failure.
 
 ## Ribs on the tube
 
 `rib_section` adds one flat rib along the middle of each face over the full length. The tube keeps its size. The model of a ribbed brace holds the whole steel area in `A`, `Iy` and `Iz` and the rib in `ribs_m` (depth, thickness). `source_tube` takes the ribs out again, so the tube is still rebuilt from its own area and stiffness, and `add_brace` puts tube and ribs in the fibres.
 
-A rib halves the free width of the wall it stands on. `deformation_limits` therefore halves the ratio of width to wall. For SHS 350 × 350 × 20 it falls from 17.5 to 8.75, and for SHS 350 × 350 × 16 it becomes 10.9. The allowed shortening is then 4 times the buckling deformation, the value of a stocky wall in FEMA 356 Table 5-7, p. 5-44. **That table does not name ribs. Counting the free width between corner and rib is a judgement of this project and needs the approval of the supervisor.** The rib must be stiff enough to hold the wall and must be welded over the full length.
+A rib holds the wall in the middle, so the free width of the wall runs from the corner to the rib. The rib itself is a flange with one free edge. `deformation_limits` takes the worse of the two, as footnote [f] of Table C3.4 asks. **The table does not name ribs on tubes. This reading is a judgement of the project and needs the approval of the supervisor.** The rib must be stiff enough to hold the wall and must be welded over the full length.
 
-The worst brace of the M1 building runs, 1232 in the Northridge record, was driven again through the movement it had in the building (36.5 mm shortening):
+| Brace | Steel area | Peak compression | Tube wall over its limit | Rib over its limit |
+|---|---:|---:|---:|---:|
+| SHS 350 × 350 × 20, plain | 26,400 mm² | 8,710 kN | 0.97 | – |
+| SHS 350 × 350 × 20, ribs 100 × 12 mm | 31,200 mm² | 10,334 kN | 0.47 | 1.21 |
+| SHS 350 × 350 × 16, ribs 100 × 14 mm | 26,976 mm² | 8,950 kN | 0.60 | 1.04 |
+| **SHS 350 × 350 × 16, ribs 90 × 14 mm** | 26,416 mm² | 8,758 kN | 0.60 | **0.93** |
 
-| Brace | Steel area | Peak compression | Use of the shortening limit |
-|---|---|---|---|
-| SHS 350 × 350 × 20, plain | 26,400 mm² | 8,710 kN | 1.27 |
-| SHS 350 × 350 × 20, ribs 100 × 12 mm | 31,200 mm² | 10,334 kN | 0.94 |
-| SHS 350 × 350 × 16, ribs 100 × 14 mm | 26,976 mm² | 8,950 kN | 0.94 |
-| SHS 350 × 350 × 16, ribs 90 × 14 mm | 26,416 mm² | 8,758 kN | 0.94 |
+The rib of 90 × 14 mm is the only one of the three that is itself stocky enough. With a steel of Ry 1.3 its limit would fall from 6.9 to 6.3 and the rib (6.4) would be just over, so the Ry of the plate has to be confirmed. The peak compression comes from one brace driven through the movement that brace 1232 had in the Northridge record.
 
 Ribs on the 20 mm tube make the brace 19% stronger. NBC 105:2025 Annex B §6.1, printed p. 93, asks the braces to give way before the beams and columns beside them, so those members must then carry more. In the ESM and MRSM design of M3 with that brace, 10 columns at storey 12 are too small (up to 1.25 times their strength) and one wall pier reaches 1.05. The 16 mm tube with ribs of 90 × 14 mm has the area of the plain 20 mm tube. It gives the same shortening limit and leaves the beams and columns with the same force.
 
 The rib size is bounded on both sides. With 100 × 14 mm the storey with the braces becomes stiffer, and storey 12 of M3 falls from 0.6996 to 0.6955 of the stiffness of the storey above in the X direction (limit 0.70, NBC 105:2025 §5.4.1.2, printed p. 33). M5 also falls below the limit. With 88 × 14 mm the braces of M1 reach 1.00 of their buckling strength. A thickness of 14 mm keeps the rib itself from buckling: 90/14 = 6.4 is below 8.4 √(250/345) = 7.15, the limit of a plastic welded outstand in IS 800:2007 Table 2, printed p. 18.
-
-The Gorkha record shortens brace 1232 of M1 by 39.3 mm. Alone it uses 1.03 of the limit with ribs and 1.39 without. The mean of the records decides (NBC 105:2025 §9.3.3, printed p. 47).
 
 ## Limits
 
