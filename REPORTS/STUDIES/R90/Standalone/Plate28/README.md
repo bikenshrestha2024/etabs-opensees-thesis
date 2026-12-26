@@ -1,5 +1,7 @@
 # P28 · Whole-building comparison
 
+[Member design, reinforcement, motion windows and recorder audit](Detail/README.md)
+
 [Joint sensitivity and revised beam trial](Joint) · [How to interpret transfer, rib and connector checks](../../../../../docs/validation/P28_JOINT.md)
 
 Read the [methods, values and limits](../../../../../docs/validation/P28_LINEAR.md). Save this folder and open **index.html** locally to navigate the CSVs. The whole-building GUI also links the private IFC files. The public copy omits source models, motion files, raw recorder arrays and IFC geometry.

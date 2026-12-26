@@ -1,6 +1,7 @@
 """Launch a verified, isolated whole-building comparison. No history solver.
 [REF docs/validation/P28_LINEAR.md]
 [REF docs/validation/P28_JOINT.md]
+[REF docs/validation/P28_DETAIL.md]
 """
 
 import os
@@ -55,6 +56,11 @@ def show(window, case):
 
         return report(selected)
 
+    def detail_page(selected):
+        from components.nbc105.p28_detail_report import page as report
+
+        return report(selected)
+
     def link(get):
         try:
             report = get(case)
@@ -70,6 +76,7 @@ def show(window, case):
     links.pack(fill="x")
     for label, func in [
         ("Ribs & connectors", joint_page),
+        ("Sizes & confinement", detail_page),
         ("Baseline results", page),
         ("Revit host and plates", ifc),
     ]:
@@ -80,7 +87,7 @@ def show(window, case):
         outer,
         wraplength=510,
         justify="left",
-        text="Compare rib details, brace connections and wall plate connectors. Local buckling and composite transfer remain under review.",
+        text="Review the current sections, beam and column trials, connector demands and saved motion windows. All alternatives remain under review.",
     ).pack(anchor="w", pady=14)
     box = ttk.LabelFrame(outer, text="New analysis  ·  all seven layouts", padding=12)
     box.pack(fill="x")
@@ -93,7 +100,7 @@ def show(window, case):
             "ESM and MRSM, member checks and static recorders.\n\n"
             "2. Use the completed baseline for the joint study across M0–M6 "
             "and the M1 and M6 crossover trials.\n\n"
-            "Both queues read saved motion results. Neither starts a time history."
+            "3. Check detailing against the pinned P28 force sets and read saved motion windows. These jobs never start time histories."
         ),
     ).pack(anchor="w")
     job = {}
@@ -111,6 +118,7 @@ def show(window, case):
         else:
             run.configure(state="normal")
             joint.configure(state="normal")
+            detail.configure(state="normal")
             stop.configure(state="disabled")
             if job["stop"].exists():
                 result = "Stop requested. Check the log for the last completed job."
@@ -127,6 +135,8 @@ def show(window, case):
                 raise ValueError(
                     "Complete the matching M0–M6 baseline before the joint study."
                 )
+            if study == "detail" and not joint_page(case):
+                raise ValueError("Open a matching completed joint study first.")
             launch(study)
         except (ValueError, OSError, KeyError) as error:
             messagebox.showerror("P28", str(error), parent=window)
@@ -136,7 +146,9 @@ def show(window, case):
         path = folder / "run.log"
         marker = folder / "stop"
         module = (
-            "components.nbc105.p28_joint_report"
+            "components.nbc105.p28_detail_report"
+            if study == "detail"
+            else "components.nbc105.p28_joint_report"
             if study
             else "components.nbc105.p28_pipeline"
         )
@@ -171,10 +183,15 @@ def show(window, case):
             log=path,
             stop=marker,
             process=process,
-            label="Joint study" if study else "Baseline",
+            label="Detail checks"
+            if study == "detail"
+            else "Joint study"
+            if study
+            else "Baseline",
         )
         run.configure(state="disabled")
         joint.configure(state="disabled")
+        detail.configure(state="disabled")
         stop.configure(state="normal")
         log.configure(state="normal")
         poll()
@@ -188,13 +205,14 @@ def show(window, case):
     bar.pack(anchor="w", pady=(10, 0))
     run = ttk.Button(bar, text="Run M0–M6 baseline", command=begin)
     joint = ttk.Button(bar, text="Run joint study", command=lambda: begin(True))
+    detail = ttk.Button(bar, text="Check detailing", command=lambda: begin("detail"))
     stop = ttk.Button(
         bar, text="Stop after current jobs", command=request_stop, state="disabled"
     )
     log = ttk.Button(
         bar, text="Open log", command=lambda: os.startfile(job["log"]), state="disabled"
     )
-    for button in (run, joint, stop, log):
+    for button in (run, joint, detail, stop, log):
         button.pack(side="left", padx=4)
     ttk.Label(outer, textvariable=status, wraplength=510, foreground="#305773").pack(
         anchor="w", pady=(12, 0)

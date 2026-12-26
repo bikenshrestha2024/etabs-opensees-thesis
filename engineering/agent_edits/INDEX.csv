@@ -956,6 +956,7 @@ Date,Editor,Model,Title,Path
 2026-12-26,Codex,GPT-6,"Reanalyse R90 with 25 mm wall plates, check revised common bars, integrate both scripts and prepare the viva",engineering/agent_edits/2026-12-26/p25.json
 2026-12-26,Codex,GPT-6,Test one 25 mm embedded plate with fixed openings and check placement of 90 × 14 ribs on M0–M6. Distinguish the existing 28 mm plate model,engineering/agent_edits/2026-12-26/p25_boundary.json
 2026-12-26,Codex,GPT-6,"Test R90 plate sensitivity with fixed openings and review AISC H6, 700 local proportions, 56 roof ends and IFC coordination",engineering/agent_edits/2026-12-26/p25_h6.json
+2026-12-26,Codex,GPT-6,"Check P28 detailing, pinned force sets and available saved motions for M0 to M6. Link the evidence to the GUI, Revit coordination and both S",engineering/agent_edits/2026-12-26/p28_detail.json
 2026-12-26,Codex,GPT-6,Test alternative ribs and brace ends together with connector sensitivities for the fixed-opening P28 M0 to M6 layouts. Link the results acro,engineering/agent_edits/2026-12-26/p28_joint.json
 2026-12-26,Codex,GPT-6,Retain P28 and 90 × 14 ribs. Verify the seven whole buildings and compare the 70 × 18 alternative with controlled changes to brace and plate,engineering/agent_edits/2026-12-26/p28_linear.json
 2026-12-26,Claude,claude-opus-5-6,List the R90 plate comparison modules,engineering/agent_edits/2026-12-26/plate-comparison-guides.json

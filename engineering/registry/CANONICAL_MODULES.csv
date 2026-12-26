@@ -228,3 +228,12 @@ p28_joint_bars,components/nbc105/p28_joint_bars.py,NEW_WITH_JUSTIFICATION,Common
 p28_leg,components/nbc105/p28_leg.py,NEW_WITH_JUSTIFICATION,Elastic face diagnostics and brace end development alternatives,FOCUSED_TESTS_PASSED
 p28_transfer,components/nbc105/p28_transfer.py,NEW_WITH_JUSTIFICATION,Local stud grid and boundary spring transfer comparisons,FOCUSED_TESTS_PASSED
 p28_joint_ifc,components/ui/p28_joint_ifc.py,NEW_WITH_JUSTIFICATION,Revit frame and brace detail coordination layers,FOCUSED_TESTS_PASSED
+p28_beam_verify,components/nbc105/p28_beam_verify.py,NEW_WITH_JUSTIFICATION,Recompute paired frame demands and individual-bar column layouts,FOCUSED_TESTS_PASSED
+p28_brace_path,components/nbc105/p28_brace_path.py,NEW_WITH_JUSTIFICATION,Brace section and collector demands under saved actions,FOCUSED_TESTS_PASSED
+p28_window_check,components/nbc105/p28_window_check.py,NEW_WITH_JUSTIFICATION,Recover concurrent shear and torsion and whole-pier checks,FOCUSED_TESTS_PASSED
+p28_plate_path,components/nbc105/p28_plate_path.py,NEW_WITH_JUSTIFICATION,Plate perimeter and anchorage transfer bounds,FOCUSED_TESTS_PASSED
+p28_stub_ifc,components/ui/p28_stub_ifc.py,NEW_WITH_JUSTIFICATION,Common trial exterior beam end envelopes,FOCUSED_TESTS_PASSED
+p28_detail_report,components/nbc105/p28_detail_report.py,NEW_WITH_JUSTIFICATION,Verified P28 section comparison,FOCUSED_TESTS_PASSED
+p28_detailing,components/nbc105/p28_detailing.py,NEW_WITH_JUSTIFICATION,P28 member and confined region schedules,FOCUSED_TESTS_PASSED
+p28_channels,components/nbc105/p28_channels.py,NEW_WITH_JUSTIFICATION,Non-overlapping P28 recorder audit,FOCUSED_TESTS_PASSED
+p28_run_index,components/nbc105/p28_run_index.py,NEW_WITH_JUSTIFICATION,Saved history inventory and material event checks,FOCUSED_TESTS_PASSED
