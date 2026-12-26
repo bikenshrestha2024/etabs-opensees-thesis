@@ -1257,6 +1257,16 @@ def open_run_all(parent, case, *, linear=False, single=False, beam_engine=None):
             checks.pack(fill="x", pady=8)
             ttk.Button(checks, text="Run all + member checks (Py)", command=beam_checks).pack(side="left")
             ttk.Button(checks, text="Open beam report", command=lambda: open_members(beam=True)).pack(side="right")
+            from components.nbc105.r90_plate_static import plate_page
+            if plate_page(case):
+                def open_plate():
+                    import webbrowser
+                    page = plate_page(_same_case(case))
+                    if page:
+                        webbrowser.open(page.as_uri())
+                    else:
+                        messagebox.showinfo(LABEL, "Regenerate the matching wall plate comparison.", parent=win)
+                ttk.Button(checks, text="Wall plate · fixed forces", command=open_plate).pack(side="right")
             panel.protocol("WM_DELETE_WINDOW", lambda: status.set("Stop the queue before closing.") if active else panel.destroy())
             panel.bind("<Destroy>", lambda event: cancel() if event.widget == panel else None, add="+")
 

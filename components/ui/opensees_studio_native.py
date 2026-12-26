@@ -205,6 +205,19 @@ def _analysis_dock(window, case):
         report.setObjectName("ThesisBeamResults")
         report.clicked.connect(beam_results)
         layout.addWidget(report)
+        from components.nbc105.r90_plate_static import plate_page
+        if plate_page(case):
+            def open_plate():
+                import webbrowser
+                from PySide6.QtWidgets import QMessageBox
+                page = plate_page(case)
+                if page:
+                    webbrowser.open(page.as_uri())
+                else:
+                    QMessageBox.warning(window, "Wall plate", "Regenerate the matching wall plate comparison.")
+            plate = QPushButton("Wall plate · fixed forces")
+            plate.clicked.connect(open_plate)
+            layout.addWidget(plate)
         return _attach_dock(window, body, layout, dock, scroll)
     from components.model.outrigger_layout import PRESETS
     if case.root.name in PRESETS and hasattr(window, "_thesis_edition"):
