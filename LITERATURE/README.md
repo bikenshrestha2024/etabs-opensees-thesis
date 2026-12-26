@@ -141,3 +141,5 @@ The pinned 105-entry index (including L105 NBC 105:2025) contains 25 prose full-
 Elsevier/ScienceDirect reading list (26 papers, priority, read status, code usage, DOI links): [ELSEVIER_READING_LIST.html](ELSEVIER_READING_LIST.html) (searchable), [CSV](ELSEVIER_READING_LIST.csv), built by `tools/build_elsevier_reading_list.py` ([guide](../docs/source/tools/build_elsevier_reading_list.py.md)); an Excel copy is made with `--xlsx`.
 
 Plain-text paper digests readable by any assistant or person (Claude, Codex, ChatGPT, Gemini, DeepSeek and others): [PAPER_DIGESTS](PAPER_DIGESTS/README.md), with a machine-readable [CSV](PAPER_DIGESTS/INDEX.csv) and [JSON](PAPER_DIGESTS/INDEX.json) index built by `tools/build_paper_digest_index.py` ([guide](../docs/source/tools/build_paper_digest_index.py.md)).
+
+[The 26 supplied papers](CHS457_EVIDENCE.csv) are indexed by DOI or proceedings number, file digest and project application. See [the linked reviews](../VIVA/14_EVIDENCE.md) and [remaining priority paper](PAPERS_STILL_NEEDED.md).

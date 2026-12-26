@@ -1,5 +1,7 @@
 # Select one member size in either Studio
 
+The separate [CHS457 comparison](chs457_export.py.md) uses a circular brace group driven by the section name and outside diameter. It verifies both before populating the selector and excludes all damper hosts.
+
 For current R90 models see the [beam workflow](studio_line_beams.py.md). Earlier shell counts and linked design reports apply to the shell reference.
 
 In the direct R90 form, open **M0** through **M6**, then **Member groups**. The GUI checks both project hashes and compares their tag lists before displaying counts and offering **Copy element tags**. For older exports use **Save both Studio projects** or the seven-layout export. Reopen from the main GUI or use the new companion .cmd. An existing window keeps the project it already loaded.

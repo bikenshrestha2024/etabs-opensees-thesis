@@ -1,4 +1,4 @@
-> **READ FIRST — REQUIRED BEFORE ALL EDITS:** Start with root [AGENTS.md](AGENTS.md), [the physical-model contract](engineering/rules/READ_FIRST_PHYSICAL_MODEL_CONTRACT.md), and [the complete mandatory agent skill](.agents/skills/etabs-opensees-read-first/SKILL.md). Use [Claude preflight alias](.claude/skills/etabs-opensees-read-first/SKILL.md). The real foundation has **32 supports + 44 shear-wall mesh points** (not 76 physical supports). Full gravity is **100% DL + 100% LL**; seismic weight is **NBC 105:2025 Table 5-1**, a different case. Emit preflight acknowledgement before editing. Do not claim native acceptance from total reaction balance.
+> **READ FIRST — REQUIRED BEFORE ALL EDITS:** Start with root [AGENTS.md](AGENTS.md), [the physical-model contract](engineering/rules/READ_FIRST_PHYSICAL_MODEL_CONTRACT.md), and [the complete mandatory agent skill](.agents/skills/etabs-opensees-read-first/SKILL.md). Use [Claude preflight alias](.claude/skills/etabs-opensees-read-first/SKILL.md). The real foundation has **32 physical supports**. Derive wall mesh points from the selected geometry. Full gravity is **100% DL + 100% LL**; seismic weight is **NBC 105:2025 Table 5-1**, a different case. Emit preflight acknowledgement before editing. Do not claim native acceptance from total reaction balance.
 
 # Claude Code — ETABS–OpenSees Thesis
 Read `AGENTS.md` and `engineering/rules/CORE_RULES.md`. Use existing `.claude/skills/token-saving/SKILL.md` rather than creating redundant skills. Scan existing modules/tests before editing; do not rewrite existing research methods. Preserve scientific source and Windows/Spyder compatibility. One bounded task and minimal file slices per session. Do not modify source EDB or mislabel solver PASS as engineering acceptance. Save actual edit evidence to `engineering/agent_edits/` when a change is made; model label UNKNOWN if not available.
@@ -26,3 +26,7 @@ Before touching a literature-based value or an NLTHA run, use `.claude/skills/li
 
 ### Multi-agent coordination
 Before editing or resuming work, follow the [shared handoff protocol](engineering/agent_edits/HANDOFF.md).
+
+## Common evidence for outrigger comparisons
+
+See [the shared M0–M6 evidence](VIVA/14_EVIDENCE.md), [paper IDs and versions](LITERATURE/CHS457_EVIDENCE.csv) and [CHS457 linear study](docs/validation/CHS457.md). R84 nonlinear histories and CHS457 linear results have different section hashes. Match the layout, reinforcement, loads, coordinate system, station and time basis before comparing demands. Keep Annex B and IS shear separate. The full-web average is a literature comparison. Preserve the design indices and connection exceptions.

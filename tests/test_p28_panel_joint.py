@@ -150,7 +150,14 @@ def test_current_r84_open_is_read_only_and_checks_identity(panel, tmp_path):
     report.touch()
     panel.buttons.clear()
     p28_panel.show(panel.window, case)
-    assert set(panel.buttons) == {"R84 linear review", "CHS results, R84 & Revit"}
+    assert set(panel.buttons) == {
+        "R84 linear review",
+        "CHS 323.9 · R90, R84 & Revit",
+        "Results, connection checks and R84 histories",
+        "M5 · Studio Py",
+        "M5 · Studio Tcl",
+        "Revit IFC",
+    }
     link = panel.buttons["R84 linear review"]["command"]
     source = folder / "Sources.csv"
     source.write_text("layout,model,config\nM5,abc,wrong\n")

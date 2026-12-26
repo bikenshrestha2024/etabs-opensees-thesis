@@ -158,3 +158,7 @@ The user's native ETABS v23 screenshot shows **EQX+ P Delta Initial** as Nonline
 Start with [the detailed source-bound verification runbook](docs/review/ETABS_EQX_EQY_PDELTA_NATIVE_VALIDATION_RUNBOOK_20261109.md). The new read-only Spyder tool [`tools/ETABS_EQX_EQY_PDELTA_EXPORT.py`](tools/ETABS_EQX_EQY_PDELTA_EXPORT.py) captures saved native case names, all available base-reaction steps and story tables without running analysis or changing the EDB. An upload-ready ZIP contains source hashes and missing-table status. The [four-case input template](examples/EQ_PDelta_4Case_Input_TEMPLATE.json) intentionally leaves unverified results blank. The offline matrix compares signed raw base shear, recovered story shear, roof/master displacements and drift only with compatible source IDs, P-Delta tangent, eccentricity, case definitions and steps.
 
 **Not yet verified:** corrected 32-support gravity reactions, independent full native EQX/EQY results, OpenSees equivalent tangent-state reuse, wall section-cut story shear, matched ULS/SLS stiffness and 5% eccentricity. Existing ESM story shear is an integrated assigned-force *input*, not verified internal section shear. No EQX/EQY results have been fabricated or seismic factors silently changed.
+
+### CHS 457.2 × 19.05 mm and P28
+
+[Linear study and limitations](docs/validation/CHS457.md) · [M0–M6 results](REPORTS/STUDIES/CHS457/) · [Connection checks](docs/validation/CHS457_CONNECTIONS.md) · [Thesis papers](VIVA/13_READING_LIST.md)

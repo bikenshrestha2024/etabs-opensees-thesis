@@ -91,3 +91,4 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [r90_revit.py](r90_revit.py) — Coordination model (IFC) of the seven layouts for Revit.
 - [studio_line_beams.py](studio_line_beams.py) — Coupling beam centre lines in both Studio projects.
 - [studio_member_groups.py](studio_member_groups.py) — Member size groups in both Studios.
+- [chs457_export.py](chs457_export.py) · [Guide](../../docs/source/components/ui/chs457_export.py.md)

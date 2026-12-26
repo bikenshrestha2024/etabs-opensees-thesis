@@ -537,6 +537,10 @@ def _direct_page(book, title):
 
     def resize(_event):
         width, height = canvas.winfo_width(), canvas.winfo_height()
+        # Before a tab is first mapped the canvas is one pixel wide. Fitting the
+        # content to its own wrapped width at this point can oscillate forever.
+        if width <= 1 or height <= 1:
+            return
         w, h = body.winfo_reqwidth(), body.winfo_reqheight()
         canvas.itemconfigure(item, width=max(w, width))
         canvas.configure(scrollregion=canvas.bbox(item))
@@ -579,7 +583,8 @@ def _tool_group(parent, title):
             button.place(x=x, y=y)
             x += w + 6
             height = max(height, h)
-        row.configure(height=y + height)
+        if row.winfo_reqheight() != y + height:
+            row.configure(height=y + height)
 
     row.bind("<Configure>", arrange)
     return row
@@ -588,9 +593,14 @@ def _tool_group(parent, title):
 def _wrapped(parent, **kwargs):
     from tkinter import ttk
 
-    label = ttk.Label(parent, justify="left", wraplength=500, **kwargs)
+    label = ttk.Label(parent, justify="left", width=1, wraplength=500, **kwargs)
     label.pack(fill="x", pady=4)
-    label.bind("<Configure>", lambda event: label.configure(wraplength=max(200, event.width - 4)))
+    def wrap(event):
+        width = max(200, event.width - 4)
+        if label.winfo_pixels(label.cget("wraplength")) != width:
+            label.configure(wraplength=width)
+
+    label.bind("<Configure>", wrap)
     return label
 
 

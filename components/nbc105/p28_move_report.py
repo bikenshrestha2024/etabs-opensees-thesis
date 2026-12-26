@@ -113,6 +113,13 @@ def verify(root, run, name, levels):
         and report["stage"] == "all",
         "trial identity",
     )
+    return _verify_outputs(
+        direct, run, name, levels, spec, report, baseline, sha, files
+    )
+
+
+def _verify_outputs(direct, run, name, levels, spec, report, baseline, sha, files):
+    folder = run / name
     meas = audit_mass(
         direct / (name + ".py"), spec, report, baseline, run / (name + ".log")
     )
@@ -230,7 +237,9 @@ def verify(root, run, name, levels):
                         limit=current["limit"],
                         drift_check="OK" if status else "OVER",
                         esm_drift=current["peak"]["ESM_" + axis],
-                        old_mrsm=baseline[state]["mrsm"][key]["drift"],
+                        old_mrsm=baseline[state]["mrsm"][key]["drift"]
+                        if state in baseline
+                        else "",
                     )
                 )
     require(len(initial) == 8, "initial P-delta coverage")
@@ -265,8 +274,10 @@ def verify(root, run, name, levels):
         info[state + "_mrsm_pct"] = 100 * max(
             z["drift"] for z in report[state]["mrsm"].values()
         )
-        info[state + "_old_mrsm_pct"] = 100 * max(
-            z["drift"] for z in baseline[state]["mrsm"].values()
+        info[state + "_old_mrsm_pct"] = (
+            100 * max(z["drift"] for z in baseline[state]["mrsm"].values())
+            if state in baseline
+            else ""
         )
     return info, initial, spectra
 

@@ -1,5 +1,7 @@
 # Revit coordination export
 
+For [CHS457](chs457_export.py.md) the same writer emits a hollow circular profile for each active steel leg. Its enclosing box is conservative for the opening check. Device axes remain schematic.
+
 [Python source](../../../../components/ui/r90_revit.py) · [Tests](../../../../tests/test_r90_revit.py) · [Geometry basis, checks and Autodesk references](../../../validation/R90_REVIT.md)
 
 Run from the repository using the project's Python 3.12 Conda environment.

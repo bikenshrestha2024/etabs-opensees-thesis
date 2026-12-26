@@ -262,14 +262,18 @@ def rewrite(source, spec):
 
 def compute(root, destination, name, levels):
     """Generate and solve both stiffness profiles and audit the recorded states. [REF docs/source/components/nbc105/p28_move.py.md]"""
-    import numpy as np
-
     root = Path(root).resolve()
     batch = root / "OpenSees_Python" / SOURCE / "BeamChecks_P28"
     spec = plan(root, name, _levels(levels))
+    _solve(batch, destination, name, spec, rec.SCRIPTS[name])
+
+
+def _solve(batch, destination, name, spec, script_hash):
+    import numpy as np
+
     script = batch.parent / (name + ".py")
     source = script.read_bytes()
-    require(rec.hashlib.sha256(source).hexdigest() == rec.SCRIPTS[name], "script drift")
+    require(rec.hashlib.sha256(source).hexdigest() == script_hash, "script drift")
     text = rewrite(source.decode("utf-8-sig"), spec)
     ns = {"__name__": "_move_study", "__file__": str(script)}
     exec(compile(rec.instrument(text), str(script), "exec"), ns)  # noqa: S102

@@ -62,12 +62,17 @@ def complete(evidence):
     return set(SIZED.values()) - {SIZED["BRACE"]} <= set(saved) and any(g.startswith(BRACES) for g in saved)
 
 
-def _size_group(role, section):
+def _size_group(role, section, brace=None):
     if role in ("COLUMN", "BEAM", "BRACE"):
         dims = section["b"], section["h"]
         if role == "COLUMN" and dims == (1250, 1250):
             return SIZED["LARGE_COLUMN"]
         expected = {"COLUMN": (1100, 1100), "BEAM": (480, 1000), "BRACE": (350, 350)}
+        if role == "BRACE" and brace and brace.endswith(" CHS"):
+            if section.get("name") != brace:
+                raise ValueError("CHS group and brace section differ")
+            diameter = float(brace.partition("*")[0])
+            expected["BRACE"] = (diameter, diameter)
         if dims != expected[role]:
             raise ValueError(f"Unexpected R90 {role} dimensions {dims}")
     elif role == "COUPLING BEAM" and "t" not in section:
@@ -195,7 +200,7 @@ def assign(project, evidence, headers, brace=None):
             if el["kind"] != "damper":
                 raise ValueError("Expected a device at every FVD tag")
         # A damper's section points at the replaced host. Use the device role first.
-        name = _size_group(role, sections[el["sec"]])
+        name = _size_group(role, sections[el["sec"]], brace)
         name = braces if role == "BRACE" else name
         a["selection_group"] = name
         groups[name].append(tag)

@@ -523,7 +523,11 @@ def write_case_project(case, suffix, *, output_dir=None, linked_results=None, pr
     _apply_sized_dampers(project, lines, evidence, case)
     _apply_fvd_locations(project, evidence, case)
     from components.sections import retained_fvd
-    retained, layout = retained_fvd.selection(case), retained_fvd.study_layout(case)
+    from components.ui.chs457_export import studio_trial
+    trial = studio_trial(case)
+    retained, layout = retained_fvd.selection(case), trial or retained_fvd.study_layout(case)
+    if trial:
+        evidence["chs457_trial"] = trial
     if line_review and (not layout or linked_results is not None):
         raise ValueError("A beam geometry review needs the current common sections or R90, and no attached shell results.")
     if layout:
@@ -539,7 +543,7 @@ def write_case_project(case, suffix, *, output_dir=None, linked_results=None, pr
         # The host of a damper is no steel brace. A layout without steel braces shows the common tube at its empty group.
         from components.model.common_sections import FRAMES as COMMON
         tubes = [f["properties"]["section"] for f in case.payload["frames"] if f["properties"].get("ribs_m") or f["properties"].get("round_m")]
-        assign(project, evidence, headers, next(iter(tubes or COMMON["BRACE"])))
+        assign(project, evidence, headers, trial["section"] if trial else next(iter(tubes or COMMON["BRACE"])))
         if line_review:
             from components.ui.studio_line_beams import replace_headers
             replace_headers(project, evidence, case.payload, plan)
@@ -555,7 +559,7 @@ def write_case_project(case, suffix, *, output_dir=None, linked_results=None, pr
                 if (leg["source_frame"] != src["source_frame"] or leg["nodes"] != [src["node_i"], src["node_j"]]
                         or dict(Cd=leg["Cd_kN_s_m_alpha"], K=leg["K_kN_m"], alpha=leg["alpha"]) != src["parameters"]):
                     raise ValueError("Studio damper work points or properties disagree with the saved sizing.")
-                leg.update(active_in_source=False, source_provenance="Reduced sizing study. Hosts omitted in direct linear runs.")
+                leg.update(active_in_source=False, source_provenance=trial["scope"] if trial else "Reduced sizing study. Hosts omitted in direct linear runs.")
         if retained and not line_review:
             from components.nbc105.r90_fixed_detail import snapshot
             detail = snapshot(case)
@@ -581,7 +585,7 @@ def write_case_project(case, suffix, *, output_dir=None, linked_results=None, pr
     grid_overlay = etabs_grid_display.load_grid(case)
     if suffix == ".osmodel":
         project = _portable_project(project, evidence, peer, brb)
-        if fields.get("spectra"):
+        if fields.get("spectra") or trial:
             masses = opensees_studio_cases.horizontal_masses(case.payload)
             for node in project["nodes"]:
                 if node["id"] in masses:
@@ -606,6 +610,11 @@ def write_case_project(case, suffix, *, output_dir=None, linked_results=None, pr
         evidence["load_inputs"] = {"review_only": True}
     else:
         project.update(fields)
+    if trial:
+        if suffix == ".osmodel":
+            project["meta"]["description"] += " " + trial["scope"]
+        else:
+            project["settings"]["thesis_chs457"] = trial["scope"]
     if retained and not line_review:
         description = "R90 · " + retained_fvd.label(retained) + ". Direct ESM / MRSM exclude viscous action. " + retained_fvd.check_label(retained)
         if suffix == ".osmodel":

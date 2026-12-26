@@ -1,5 +1,7 @@
 # Installed OpenSees Studio project adapter
 
+The [CHS457 comparison](chs457_export.py.md) uses its own verified receipt and separates inherited FVD parameters from qualification. The portable review carries nodal masses even before spectra are available. Earthquake patterns still require the matching case results.
+
 For current R90 models see the [beam workflow](studio_line_beams.py.md). Earlier shell counts and linked design reports apply to the shell reference.
 
 Shells receive nonzero review section IDs grouped by thickness. The shell thickness and material still define their properties. Regenerate old projects containing section 0. The review representation cannot supply nonlinear calibration.

@@ -1,0 +1,293 @@
+"""Join independent CHS builds and keep R84 histories separate from the linear trial.
+[REF docs/validation/CHS457.md]
+"""
+
+import json
+import shutil
+from datetime import datetime, timezone
+from html import escape
+from pathlib import Path
+
+from components.nbc105 import chs457_forces as ff
+from components.nbc105.p28_linear import NAMES, require, rows, sha256_file
+
+
+def _table(headers, series):
+    heading = "".join('<th scope="col">' + escape(str(k)) + "</th>" for k in headers)
+    body = "".join(
+        "<tr>" + "".join("<td>" + escape(str(x)) + "</td>" for x in row) + "</tr>"
+        for row in series
+    )
+    return f'<div class="scroll"><table><thead><tr>{heading}</tr></thead><tbody>{body}</tbody></table></div>'
+
+
+def _views(out):
+    layouts = rows(out / "Forces/Layouts.csv")
+    require([r["layout"] for r in layouts] == list(NAMES), "layout set")
+    frames = rows(out / "Forces/Members.csv")
+    braces = rows(out / "Forces/Braces.csv")
+    walls = rows(out / "Modes/WallChecks.csv")
+    require(
+        len(braces) == sum(ff.trial.LEGS.values())
+        and len(frames) == 147
+        and len(walls) == 7 * 225 * 7,
+        "incomplete screens",
+    )
+    for d in layouts:
+        n = d["layout"]
+        require(
+            int(d["steel"]) == ff.trial.LEGS[n]
+            and int(d["dampers"]) == ff.DEVICES[n]
+            and int(d["supports"]) == 32,
+            "layout mismatch",
+        )
+    response = _table(
+        [
+            "Layout",
+            "CHS",
+            "FVD",
+            "D + L · kN",
+            "P–Δ max ratio",
+            "Modes · min mass",
+            "ESM ULS",
+            "MRSM ULS",
+            "ESM SLS",
+            "MRSM SLS",
+        ],
+        (
+            [
+                r["layout"],
+                r["steel"],
+                r["dampers"],
+                f"{float(r['gravity_kN']):,.2f}",
+                f"{float(r['initial_ratio']):.4f}",
+                f"{float(r['min_mass_pct']):.2f}%",
+            ]
+            + [
+                f"{float(r[k + '_pct']):.3f}%"
+                for k in ("uls_esm", "uls_mrsm", "sls_esm", "sls_mrsm")
+            ]
+            for r in layouts
+        ),
+    )
+    table = []
+    for name in NAMES:
+        for action in ("MRSM_ULS", "ESM_ULS"):
+            f = {
+                r["family"]: r
+                for r in frames
+                if r["layout"] == name and r["action"] == action
+            }
+            b = [float(r[action + "_full"]) for r in braces if r["layout"] == name]
+            w = [r for r in walls if r["layout"] == name and r["action"] == action]
+            require(
+                len(w) == 225 and len(f) == 3 and len(b) == ff.trial.LEGS[name],
+                "layout counts",
+            )
+            table.append(
+                [name, action.replace("_ULS", "")]
+                + [
+                    f"{float(f[k]['peak']):.4f} · {f[k]['over']}"
+                    for k in ("beams", "columns", "coupling_beams")
+                ]
+                + [f"{max(b):.4f}" if b else "—"]
+                + [
+                    f"{max(float(r[k]) for r in w):.4f}"
+                    for k in ("gross_index", "plate_V_index", "IS_fixed_reference")
+                ]
+            )
+    strength = _table(
+        [
+            "Layout",
+            "ULS",
+            "Beam zones",
+            "Columns",
+            "Coupling",
+            "CHS",
+            "Wall gross",
+            "Plate V",
+            "IS ref.",
+        ],
+        table,
+    )
+    history = []
+    for r in rows(out / "History/Runs.csv"):
+        if r["current_R84"] != "True" or r["issue"]:
+            continue
+
+        def fmt(key, digits, r=r):
+            return f"{float(r[key]):.{digits}f}" if r[key] else "—"
+
+        history.append(
+            [
+                r["layout"],
+                r["event"],
+                r["orientation"],
+                r["status"].replace("_", " "),
+                fmt("achieved_s", 3),
+                r["peak_beam"],
+                fmt("max_rotation_rad", 8),
+                fmt("max_plateau_use", 6),
+                r["main_over"] or "—",
+            ]
+        )
+    return (
+        response,
+        strength,
+        _table(
+            [
+                "Layout",
+                "Record",
+                "Axis",
+                "Receipt",
+                "Time · s",
+                "Beam",
+                "Peak · rad",
+                "Max ratio",
+                "Flags",
+            ],
+            history,
+        ),
+    )
+
+
+def dashboard(out, local=False):
+    """Render only the audited CSVs and explicit evidence boundaries. [REF docs/validation/CHS457.md]"""
+    response, strength, history = _views(out)
+    evidence = ""
+    for category, title in [
+        ("Forces", "Linear actions"),
+        ("Modes", "Mode-wise wall cuts"),
+        ("Walls", "Static wall cuts"),
+        ("Connections", "Connection trials"),
+        ("History", "R84 history records"),
+    ]:
+        links = "".join(
+            f'<a href="{category}/{p.name}">{escape(p.stem.replace("_", " "))}</a>'
+            for p in sorted((out / category).glob("*.csv"))
+        )
+        evidence += f"<h3>{title}</h3>{links}"
+    when = escape((out / "As_of.txt").read_text().strip())
+    review = (
+        '<a href="../Revit/index.html">Studio projects &amp; Revit IFC ↗</a>'
+        if local
+        else '<a href="../../../VIVA/13_READING_LIST.md">Thesis papers ↗</a>'
+    )
+    evidence_root = (
+        (Path(__file__).resolve().parents[2] / "VIVA").as_uri()
+        if local
+        else "../../../VIVA"
+    )
+    evidence += f'<h3>Thesis evidence</h3><a href="{escape(evidence_root)}/14_EVIDENCE.md">26 papers and model checks</a>'
+    text = f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CHS 457 · Linear comparison</title><style>
+*{{box-sizing:border-box}}body{{margin:0;background:#f2f5f8;color:#132d42;font:16px/1.55 system-ui,sans-serif}}
+main{{max-width:1220px;margin:auto;padding:clamp(12px,3vw,36px)}}header,section{{padding:clamp(12px,2vw,26px);border:1px solid #d8e3ec;background:white;margin:0 0 18px;border-radius:12px}}
+header{{background:#102c43;color:white}}h1,h2,h3,p{{margin:0 0 14px}}h1{{font-size:clamp(23px,4vw,38px)}}h2{{font-size:22px}}h3{{font-size:16px;margin-top:12px}}p{{max-width:96ch}}small{{color:#a1d8d9;letter-spacing:1px}}a{{display:inline-block;color:#075e6a;padding:6px 12px;background:#e6f5f5;border-radius:6px;margin:2px}}.scroll{{overflow-x:auto;margin-bottom:16px}}
+table{{width:100%;font-size:14px;white-space:nowrap;border-collapse:collapse;text-align:right;font-variant-numeric:tabular-nums}}td,th{{padding:8px 10px;border-bottom:1px solid #dde6ed}}th{{background:#e9f0f6}}tr:nth-child(even){{background:#f6f9fc}}th:first-child,td:first-child{{text-align:left;position:sticky;left:0;background:#e9f0f6}}aside{{border-left:4px solid #c07127;padding:12px;background:#fff4df;color:#582902;margin:12px 0}}
+</style><main><header><small>DIRECT OPENSEESPY &nbsp; / &nbsp; M0–M6 &nbsp; / &nbsp; {when}</small>
+<h1>Rib-free CHS 457.2 × 19.05 mm</h1>
+<p>480 × 1000 beams · 1100 and 1250 square columns · 140 slab · 600 wall with centred 28 plate · 600 × 1500 explicit coupling beams. Dimensions in mm. M0 and M2 have no active steel braces.</p>
+<a href="#forces">Member checks</a><a href="#events">R84 records</a><a href="#data">Data files</a>{review}</header>
+<section><h2>Linear response</h2>{response}
+<p>Drift is the largest of X and Y. The initial stability check uses 1.2D + 0.5L ± 1.5E. The spectrum scale applies to forces only. Each stiffness profile uses 40 modes.</p></section>
+<section id="forces"><h2>Member checks · design review open</h2>
+<p>Beam, column and coupling cells give the largest index followed by the count above one. MRSM uses the gravity preload plus scaled component bounds. ULS ESM is a comparison. Use the data files for gravity, SLS and initial stability.</p>{strength}
+<p>CHS assumes full pin length. The plate column checks steel shear alone. Gross wall demand includes steel and concrete. IS uses the saved reference limits separately. See WallChecks for net concrete and steel interaction. Annex B capacity design, independent frame resistance and final detailing remain separate.</p>
+<aside>One 12 mm perimeter fillet is inadequate at the trial connection target. The two-fork concept needs verified sharing, collector anchorage and cyclic rotation. The solver shares nodes between the plate and wall. Individual stud forces need a calibrated interface model. Fixed opening and plate junction checks remain open.</aside>
+<p>Cd 5200, α 0.4 is the historical FVD candidate. Device ends in the connection table use the earlier reduced study. The linear trial gives no new device force or stroke rating.</p></section>
+<section id="events"><h2>Saved R84 history records · square braces only</h2>{history}
+<p>Each row is one attempt. Short windows and unfinished records cannot qualify a layout. Beam rotation is slip divided by clear span. A displayed 0.07 can be the rounded ratio to a softening reference. The largest rotation and largest ratio can occur on different members. See Hinges for the pair from each member.</p></section>
+<section id="data"><h2>Evidence files</h2>{evidence}</section></main></html>"""
+    (out / "index.html").write_bytes(text.encode("utf8"))
+
+
+def publish(study):
+    """Bind geometry, histories, connection records and linear receipts. [REF docs/validation/CHS457.md]"""
+    out = study / "REPORTS/ALL_LAYOUTS/CHS457"
+    out.mkdir(parents=True, exist_ok=True)
+    rev = out.parent / "Revit/Revit.json"
+    layouts = json.loads(rev.read_bytes())["layouts"]
+    for r in rows(study / "Forces/Layouts.csv"):
+        name = r["layout"]
+        record = layouts[name]
+        require(
+            (r["model"], r["config"], r["reference"], r["source_config"])
+            == (
+                record["model"],
+                record["config"],
+                record["reference_model"],
+                record["reference_config"],
+            )
+            and abs(float(r["preload_kN"]) - record["preload_kN"]) < 0.01,
+            "Revit mismatch",
+        )
+        require(
+            sha256_file(study / "Run" / name / "Verified.json") == r["manifest"],
+            "changed solver evidence",
+        )
+    require(
+        {
+            r["CHS457_sha256"]
+            for r in rows(study / "Connections/Summary.csv")
+            if r["detail"] == "CHS457"
+        }
+        == {sha256_file(study / "Forces/Braces.csv")},
+        "connection actions",
+    )
+    for category in ("Forces", "Modes", "Walls", "History", "Connections"):
+        sub = out / category
+        sub.mkdir(exist_ok=True)
+        for p in (study / category).glob("*.csv"):
+            shutil.copyfile(p, sub / p.name)
+    (out / "As_of.txt").write_text(
+        datetime.now(timezone.utc).isoformat(timespec="seconds")
+    )
+    dashboard(out, local=True)
+    lock = {
+        str(p.relative_to(out).as_posix()): sha256_file(p)
+        for p in out.rglob("*")
+        if p.is_file() and p.name != "Receipt.json"
+    }
+    (out / "Receipt.json").write_text(
+        json.dumps({"files": lock, "revit": sha256_file(rev)}, indent=2)
+    )
+    return out
+
+
+def page(case):
+    """Refuse a stale or mixed model or report. [REF docs/validation/CHS457.md]"""
+    study = case.root.parent
+    trial = study.name == "CHS457"
+    require(
+        trial or study.name == "Common480_SHS350x16_R84x15_P28", "select R84 or CHS457"
+    )
+    out = study.with_name("CHS457") / "REPORTS/ALL_LAYOUTS/CHS457"
+    lock = json.loads((out / "Receipt.json").read_bytes())
+    rev = out.parent / "Revit"
+    require(
+        sha256_file(rev / "Revit.json") == lock["revit"]
+        and sha256_file(rev / "index.html")
+        == json.loads((rev / "Revit.json").read_bytes())["files"]["index.html"],
+        "changed Revit report",
+    )
+    require(
+        {"index.html", "Forces/Layouts.csv"} <= set(lock["files"]), "incomplete report"
+    )
+    for rel, digest in lock["files"].items():
+        path = (out / rel).resolve()
+        require(
+            path.is_relative_to(out.resolve()) and sha256_file(path) == digest,
+            "changed report",
+        )
+    names = ("model", "config") if trial else ("reference", "source_config")
+    match = [
+        r for r in rows(out / "Forces/Layouts.csv") if r["layout"] == case.root.name
+    ]
+    require(
+        len(match) == 1
+        and tuple(match[0][k] for k in names)
+        == (case.model_sha256, case.config_sha256),
+        "CHS457 study does not match the selected layout",
+    )
+    return out / "index.html"

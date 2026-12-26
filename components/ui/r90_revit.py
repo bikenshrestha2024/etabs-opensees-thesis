@@ -58,11 +58,12 @@ ZERO = (0.0, 0.0, 0.0)
 
 @dataclass(frozen=True)
 class Solid:
-    """Rectangular solid with its centre, size and axes, in metres. [REF docs/source/components/ui/r90_revit.py.md]"""
+    """Rectangular or hollow circular extrusion and its bounding box, in metres. [REF docs/source/components/ui/r90_revit.py.md]"""
     centre: tuple
     size: tuple
     along: tuple = Z
     across: tuple = X
+    tube_wall: float | None = None
 
     def bounds(self):
         axes = np.array([self.across, np.cross(self.along, self.across), self.along])
@@ -280,14 +281,14 @@ class Ifc:
                 - [0, 0, 3.8 * (part.level - 1)]
             )
             pos = self.axis(origin, s.along, s.across)
-            profile = self.entity(
-                "IFCRECTANGLEPROFILEDEF",
-                ".AREA.",
-                "$",
-                self.profile_axis,
-                real(w),
-                real(h),
-            )
+            if s.tube_wall is not None:
+                if w != h or not 0 < 2 * s.tube_wall < w:
+                    raise ValueError("Invalid circular hollow profile")
+                profile = self.entity("IFCCIRCLEHOLLOWPROFILEDEF", ".AREA.", "$",
+                                      self.profile_axis, real(w / 2), real(s.tube_wall))
+            else:
+                profile = self.entity("IFCRECTANGLEPROFILEDEF", ".AREA.", "$",
+                                      self.profile_axis, real(w), real(h))
             solid = self.entity(
                 "IFCEXTRUDEDAREASOLID", profile, pos, self.up, real(length)
             )
@@ -438,12 +439,18 @@ def members(case, *, layout=None, plate=0.025, ribs=(0.09, 0.014)):
             z = (b - a) / math.dist(a, b)
             transverse = np.cross(Z, z)
             transverse /= np.linalg.norm(transverse)
-            bodies = brace_bodies(a, b, transverse, kind == "FVD", ribs)
-            section = (
-                "Cd5200 alpha0.4 AXIS ONLY"
-                if kind == "FVD"
-                else "SHS350x350x16 4 ribs {:g}x{:g}".format(*(1000 * v for v in ribs))
-            )
+            if kind == "BRACE" and f["properties"].get("round_m"):
+                diameter, wall = f["properties"]["round_m"]
+                bodies = (Solid(tuple((a + b) / 2), (diameter, diameter, math.dist(a, b)),
+                                tuple(z), tuple(transverse), wall),)
+                section = f"CHS {1000*diameter:g}x{1000*wall:g} mm"
+            else:
+                bodies = brace_bodies(a, b, transverse, kind == "FVD", ribs)
+                section = (
+                    "Cd5200 alpha0.4 AXIS ONLY"
+                    if kind == "FVD"
+                    else "SHS350x350x16 4 ribs {:g}x{:g}".format(*(1000 * v for v in ribs))
+                )
         else:
             section = f["properties"]["section"]
             if kind == "COLUMN":

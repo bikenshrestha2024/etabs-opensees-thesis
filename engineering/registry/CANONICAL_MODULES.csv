@@ -248,3 +248,11 @@ p28_move_report,components/nbc105/p28_move_report.py,NEW_WITH_JUSTIFICATION,Audi
 p28_move_members,components/nbc105/p28_move_members.py,NEW_WITH_JUSTIFICATION,Recover beam and brace response bounds from direct trial captures,FOCUSED_TESTS_PASSED
 p28_force_alignment,components/nbc105/p28_force_alignment.py,NEW_WITH_JUSTIFICATION,Reconcile six force channels against common R84 source cases,FOCUSED_TESTS_PASSED
 p28_material_card,components/nbc105/p28_material_card.py,NEW_WITH_JUSTIFICATION,Reconstruct confined and unconfined R84 assignments and compare saved histograms,FOCUSED_TESTS_PASSED
+chs457,components/nbc105/chs457.py,NEW_WITH_JUSTIFICATION,Create the CHS 457.2 trial from byte-pinned R84 scripts and preserve FVD hosts,FOCUSED_TESTS_PASSED
+chs457_forces,components/nbc105/chs457_forces.py,NEW_WITH_JUSTIFICATION,Bind signed frame actions and coupling faces to the saved R84 bars,FOCUSED_TESTS_PASSED
+chs457_modes,components/nbc105/chs457_modes.py,NEW_WITH_JUSTIFICATION,Recover pier section cuts from signed eigenfields before spectrum combination,FOCUSED_TESTS_PASSED
+chs457_report,components/nbc105/chs457_report.py,NEW_WITH_JUSTIFICATION,Link verified CHS457 outputs and distinct R84 records to Studio and the GUI,FOCUSED_TESTS_PASSED
+chs457_connections,components/nbc105/chs457_connections.py,NEW_WITH_JUSTIFICATION,Check CHS and R84 connection actions against isolated transfer fixtures,FOCUSED_TESTS_PASSED
+chs457_history,components/nbc105/chs457_history.py,NEW_WITH_JUSTIFICATION,Differentiate saved R84 hinge rotations and completion receipts from CHS trials,FOCUSED_TESTS_PASSED
+chs457_walls,components/nbc105/chs457_walls.py,NEW_WITH_JUSTIFICATION,Reconstruct signed steel and concrete forces at P28 wall interfaces,FOCUSED_TESTS_PASSED
+chs457_export,components/ui/chs457_export.py,NEW_WITH_JUSTIFICATION,Build and read back separate rib-free Studio cases and Revit geometry,FOCUSED_TESTS_PASSED

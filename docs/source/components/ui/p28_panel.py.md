@@ -3,3 +3,5 @@
 [Source](../../../../components/ui/p28_panel.py) · [Tests](../../../../tests/test_p28_panel_joint.py) · [Methods, values and limits](../../../validation/P28_LINEAR.md)
 
 `open_panel` opens the comparison of a saved case in its own process and `show` builds the window. It reads results and can start the linear study. It never starts an earthquake run.
+
+See [the rib-free trial](../../../validation/CHS457.md) for the shared solver, independent verification and GUI access.

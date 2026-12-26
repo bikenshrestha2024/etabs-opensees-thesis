@@ -45,3 +45,6 @@ Start your answer with the physical mechanism. Then show the comparison, identif
 The [reference force report](../REPORTS/STUDIES/R90/Standalone/Explicit/README.md), its [fixed-force plate comparison](../REPORTS/STUDIES/R90/Standalone/Explicit/Plate_static.csv), a reanalysed plated model and a completed nonlinear time history answer different questions. Keep a separate row for each. The [evidence card](09_EVIDENCE_CARD.md) is a reusable template. Never quote an earlier trial as the current tower's response.
 
 All numerical demonstrations below use kN, m and s unless a row explicitly uses mm, MPa or another unit. Code references are keyed to [the source notes](08_REFERENCES.md). Figures and equations are explanatory sketches and calculations. Use verified project exports for actual plans and elevations.
+
+- [Shared review of 26 papers, model decisions and nonlinear evidence](14_EVIDENCE.md) · [24 journal DOIs](14_DOIs.txt)
+- [Prioritized paper list](13_READING_LIST.md) and [19 DOIs for import](13_DOIs.txt)

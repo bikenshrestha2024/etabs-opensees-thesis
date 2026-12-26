@@ -105,3 +105,7 @@ For the independent `etabs-opensees-thesis` repository, also follow [canonical c
 
 ## Literature-based values and NLTHA (2026-12-02)
 For any nonlinear-model value taken from a paper or standard, and for any NLTHA run, follow [the canonical literature-values rules](engineering/rules/LITERATURE_VALUES_AND_NLTHA.md): values come from `components/sections/verified_source_values.py`, one source per component (`source_purity.py`, `--require-single-source`), conflicts between papers are recorded as `DIFFERS_DOCUMENTED` and never silently resolved, papers are marked read only when actually read, and NLTHA uses only the registered SHA256-matched A/B record pair.
+
+## Common evidence for outrigger comparisons
+
+See [the shared M0–M6 evidence](VIVA/14_EVIDENCE.md), [paper IDs and versions](LITERATURE/CHS457_EVIDENCE.csv) and [CHS457 linear study](docs/validation/CHS457.md). R84 nonlinear histories and CHS457 linear results have different section hashes. Match the layout, reinforcement, loads, coordinate system, station and time basis before comparing demands. Keep Annex B and IS shear separate. The full-web average is a literature comparison. Preserve the design indices and connection exceptions.

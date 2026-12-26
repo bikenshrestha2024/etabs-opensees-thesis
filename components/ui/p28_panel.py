@@ -17,6 +17,71 @@ def _r84_study(case):
     return case.root.parent.name == "Common480_SHS350x16_R84x15_P28"
 
 
+def _chs_study(case):
+    return case.root.parent.name == "CHS457"
+
+
+def _chs_controls(box, window, case):
+    """Match either source ID to the independent study before opening a review."""
+    from tkinter import messagebox, ttk
+
+    from components.nbc105.chs457_report import page
+
+    def choose(action):
+        try:
+            _check_case(case)
+            index = page(case)
+            if action == "results":
+                webbrowser.open(index.as_uri())
+            elif action == "Revit":
+                webbrowser.open((index.parent.parent / "Revit" / "index.html").as_uri())
+            else:
+                from components.ui.opensees_studio_case import load_case
+
+                selected = load_case(index.parents[3] / case.root.name)
+                if page(selected) != index:
+                    raise ValueError("Reopen the matching CHS trial.")
+                suffix = "osmodel" if action == "OpenSeesPy" else "ospj"
+                project = (
+                    selected.root
+                    / "09_SOFTWARE_DIAGNOSTICS/OpenSees_Studio"
+                    / f"CHS457_{case.root.name}_P28_{action}.{suffix}"
+                )
+                if not project.is_file():
+                    raise ValueError("Missing Studio project.")
+                subprocess.Popen(
+                    [
+                        sys.executable,
+                        "-m",
+                        "components.ui.opensees_studio",
+                        str(project),
+                        "--detach",
+                    ],
+                    cwd=Path(__file__).resolve().parents[2],
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                )
+        except (OSError, KeyError, ValueError, RuntimeError) as error:
+            messagebox.showerror("CHS 457", str(error), parent=window)
+
+    trial = ttk.LabelFrame(
+        box, text="CHS 457.2 × 19.05 mm  ·  No ribs  ·  P28", padding=10
+    )
+    trial.pack(fill="x", pady=(12, 0))
+    ttk.Button(
+        trial,
+        text="Results, connection checks and R84 histories",
+        command=lambda: choose("results"),
+    ).pack(fill="x", pady=(0, 6))
+    for label, action in (
+        (f"{case.root.name} · Studio Py", "OpenSeesPy"),
+        (f"{case.root.name} · Studio Tcl", "Tcl"),
+        ("Revit IFC", "Revit"),
+    ):
+        ttk.Button(trial, text=label, command=lambda key=action: choose(key)).pack(
+            side="left", padx=2, expand=True, fill="x"
+        )
+
+
 def _show_r84(window, case):
     """Keep the active R84 model separate from the CHS replay input."""
     from tkinter import messagebox, ttk
@@ -72,17 +137,19 @@ def _show_r84(window, case):
     ).pack(anchor="w")
     ttk.Label(
         box,
-        text="Linear review and saved motion windows. The CHS trial uses a separate pinned R90 input. Open that study to change beam levels.",
+        text="The 457.2 mm trial retains the R84 concrete sections. The older 323.9 mm trial uses R90 and movable beam levels.",
         wraplength=480,
         justify="left",
     ).pack(anchor="w", pady=12)
     for label, comparison in (
         ("R84 linear review", False),
-        ("CHS results, R84 & Revit", True),
+        ("CHS 323.9 · R90, R84 & Revit", True),
     ):
         ttk.Button(box, text=label, command=lambda c=comparison: browse(c)).pack(
             fill="x", pady=3
         )
+
+    _chs_controls(box, window, case)
 
 
 def _check_case(case):
@@ -90,7 +157,7 @@ def _check_case(case):
     from components.ui.r90_plated_ifc import _matches
 
     active = _same_case(case)
-    if _r84_study(active):
+    if _r84_study(active) or _chs_study(active):
         return
     if not _matches(active):
         raise ValueError("Open a current P28 / R90 layout first.")
@@ -113,6 +180,19 @@ def show(window, case):
     from components.nbc105.p28_review import page
     from components.ui.r90_plated_ifc import page as ifc
 
+    if _chs_study(case):
+        window.title("CHS 457 · Linear trial")
+        box = ttk.Frame(window, padding=18)
+        box.pack(fill="both", expand=True)
+        ttk.Label(
+            box,
+            text=f"{case.root.name}   /   CHS 457.2 × 19.05   ·   P28",
+            font=("Segoe UI", 14, "bold"),
+        ).pack(anchor="w")
+        ttk.Label(
+            box, text="Linear trial only. The recorded R84 histories use square braces."
+        ).pack(anchor="w", pady=6)
+        return _chs_controls(box, window, case)
     if _r84_study(case):
         return _show_r84(window, case)
     window.title("P28  /  M0–M6  •  Whole-building checks")
