@@ -20,7 +20,7 @@ FRAMES = {                                              # section name and area 
     "BRACE": {"350*350*16 SHS ribs 90*14": .026416},    # four flat ribs, one along the middle of each face
 }
 SHELLS = {"SHEAR WALL": .6, "FLOOR": .14}               # thickness in m; a coupling beam is the wall above a door
-PLATE = .025                                            # steel plate in the middle of every wall pier, in m; none above a door
+PLATE = .028                                            # steel plate in the middle of every wall pier, in m; none above a door
 CONCRETE = 45.                                          # fck in MPa
 DAMPER = {"Cd": 5200, "alpha": .4, "K": 362478.46104403114}      # kN(s/m)^alpha, -, kN/m for one leg
 NAMES = {"COLUMN": "Columns", "BEAM": "Beams", "BRACE": "Steel braces", "SHEAR WALL": "Walls and coupling beams", "FLOOR": "Floor slab"}

@@ -22,7 +22,7 @@ def _model(tube=("350*350*16 SHS ribs 90*14", .026416)):
     return dict(
         frames=[_frame(1, "COLUMN", "Col 1100*1100", 1.21), _frame(2, "COLUMN", "Col 1250*1250", 1.5625),
                 _frame(3, "BEAM", "Beam 480*1000", .48), _frame(4, "BRACE", *tube, 2.1e8)],
-        shells=[dict(object="5", category="SHEAR WALL", properties=dict(wall, steel_plate_m=.025)),
+        shells=[dict(object="5", category="SHEAR WALL", properties=dict(wall, steel_plate_m=common.PLATE)),
                 dict(object="7", category="SHEAR WALL", properties=wall),                    # above a door, without a plate
                 dict(object="6", category="FLOOR", properties=dict(wall, property="Slab 140", thickness=.14))])
 
@@ -67,9 +67,9 @@ def test_braces_replaced_by_dampers_do_not_count():
 
 @pytest.mark.parametrize("part, key, value, word", [
     (0, "thickness", .5, "Walls and coupling beams: 500 mm instead of 600 mm"),
-    (0, "steel_plate_m", .02, "Steel plates in the walls: 20 mm instead of 25 mm"),
-    (0, "steel_plate_m", None, "Steel plates in the walls: none instead of 25 mm"),
-    (1, "steel_plate_m", .02, "Steel plates in the walls: 20 mm and 25 mm instead of 25 mm"),
+    (0, "steel_plate_m", .02, "Steel plates in the walls: 20 mm instead of 28 mm"),
+    (0, "steel_plate_m", None, "Steel plates in the walls: none instead of 28 mm"),
+    (1, "steel_plate_m", .02, "Steel plates in the walls: 20 mm and 28 mm instead of 28 mm"),
     (2, "thickness", .15, "Floor slab: 150 mm instead of 140 mm"),
     (0, "E", 5000 * 60 ** .5 * 1e3, "Concrete: M60 instead of M45")])
 def test_shell_thickness_and_concrete_are_compared(part, key, value, word):

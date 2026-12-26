@@ -32,7 +32,7 @@ A nonlinear run
 | Least plate | 9.5 mm. Here 10 mm | ANSI/AISC 341-10 §H6.4a, printed p. 9.1-100 |
 | Concrete cover of the plate | 100 mm each side, bars at least 0.25% both ways, studs or ties | ANSI/AISC 341-10 §H6.5c, printed p. 9.1-101 |
 
-The mean stress over the wall may reach 0.9 × 0.6 × 345 × t / (600 × 1.3). That is 6.0 MPa for 25 mm. A wall passes with the plate alone or with the reinforced concrete alone. The two strengths are never added.
+The mean stress over the wall may reach 0.9 × 0.6 × 345 × t / (600 × 1.3). That is 6.7 MPa for 28 mm. A wall passes with the plate alone or with the reinforced concrete alone. The two strengths are never added.
 
 The 2022 edition of AISC 341 was not available. Check it before a final design. EN 1998-1:2004 §7.11, printed pp. 186-187, has rules for the same kind of wall.
 
@@ -78,7 +78,16 @@ The first trial had 30 mm in storeys 1 to 5, 20 mm in storeys 6 to 15 and none a
 | All walls of a direction, 50 checks | 1.76, 16 above 1 | 0.95, none above 1 |
 | Single piers, 225 checks | 1.95, 49 above 1 | 1.39, 6 above 1 |
 
-Four of the six piers stand in storey 16, just above the end of the plate. A plate that ends hands its shear to the bare wall at once. The other two were at 1.01 and 1.06 in storeys 6 and 7, where the plate changes size. The thickness that each storey needs was 18 to 26 mm in storeys 1 to 11. So one plate of 25 mm runs over the full height. That also keeps one size per member in M0 to M6. The steel ratio is 4.2% of the wall, inside the range of Li et al. (2025).
+Four of the six piers stand in storey 16, just above the end of the plate. A plate that ends hands its shear to the bare wall at once. The other two were at 1.01 and 1.06 in storeys 6 and 7, where the plate changes size. The thickness that each storey needs was 18 to 26 mm in storeys 1 to 11. So the plate runs over the full height in one thickness. That also keeps one size per member in M0 to M6.
+
+The second trial had 25 mm at every storey. M1 ran through Kobe with it. All 50 checks of whole walls passed, with 0.98 as the highest. Eight of 225 single piers reached 1.04 to 1.14 in this record. The mean of the records decides, so the other records were added: the plated runs where they exist, and else the runs without plates times the rise that the plate caused in the four records with both runs, 1.05 for piers and 1.14 for whole walls. That estimate for seven records gave
+
+| Highest use, mean of seven records | 25 mm | 28 mm | 30 mm |
+|---|---:|---:|---:|
+| Single piers, 225 checks | 1.06, one above 1 | 0.95 | 0.88 |
+| All walls of a direction, 50 checks | 0.89 | 0.80 | 0.74 |
+
+**One plate of 28 mm stands in every wall pier of M0 to M6.** The steel ratio is 4.7% of the wall, inside the range of Li et al. (2025). The eight earthquake runs of each layout replace this estimate.
 
 ## Elastic model
 
@@ -86,9 +95,9 @@ Four of the six piers stand in storey 16, just above the end of the plate. A pla
 |---|---|---|
 | Element | `ShellMITC4` with `ElasticMembranePlateSection` on the nodes of the wall panel | Same element as the wall |
 | Stiffness | E 200 GPa, ν 0.3, full thickness | Steel does not crack. The concrete wall keeps the reduced stiffness of NBC 105:2025 §3.4, Table 3-1, pp. 18-19 |
-| Weight | 7,850 kg/m³ less the concrete that the plate replaces | About 1.3 kN/m² for 25 mm |
+| Weight | 7,850 kg/m³ less the concrete that the plate replaces | About 1.5 kN/m² for 28 mm |
 
-`elastic_share` gives the force of the plate over the force of the concrete wall, from the two stiffnesses. For 25 mm in a 600 mm wall at ULS it is 0.46 for shear and 0.52 for axial force and bending. So the plate takes about a third of the whole wall force. `elastic_use` then checks the plate as a strip of steel:
+`elastic_share` gives the force of the plate over the force of the concrete wall, from the two stiffnesses. For 28 mm in a 600 mm wall at ULS it is 0.51 for shear and 0.59 for axial force and bending. So the plate takes about a third of the whole wall force. `elastic_use` then checks the plate as a strip of steel:
 
 - shear against 0.9 × 0.6 Fy × t × length, Eq. H6-1,
 - axial force and bending against the plastic strength (N/Np)² + M/Mp ≤ 1, with the stress reduced for the shear by von Mises.

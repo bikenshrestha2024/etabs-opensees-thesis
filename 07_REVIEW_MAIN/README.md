@@ -2,7 +2,7 @@
 >
 > **Present sizes and bars** [Same sizes and same bars in M0 to M6](../docs/validation/20261225_COMMON_BARS/README.md) with [Excel](../REPORTS/ALL_LAYOUTS/COMMON_BARS/20261225_SHS350x16_R90x14/Common_Bars.xlsx) and [Word](../REPORTS/ALL_LAYOUTS/COMMON_BARS/20261225_SHS350x16_R90x14/Common_Bars.docx), and [why the braces have ribs](../docs/validation/20261225_SHS350x16_R90x14_SIZES/README.md). **Wall shear in the nonlinear runs** [What NBC 105 asks and what can be done](../docs/validation/20261225_WALL_SHEAR_NLTHA/README.md). **Coupling beams are beam elements in every analysis** [Best practice, model and checks](../docs/validation/20261225_COUPLING_BEAMS_AS_BEAM_ELEMENTS.md). **Coupling beams and §9.3** [Clause check of Annex A §§5.2, 5.5 and §9.3](../docs/validation/20261225_COUPLING_BEAM_AND_NLTHA_CLAUSES/README.md).
 >
-> **Steel plates inside the shear walls** [Review note of 26 December 2026](../REVIEW_MAIN/09_ENGINEERING_QA/08_WALL_STEEL_PLATES/README.md). One 25 mm plate in every wall pier of M0 to M6.
+> **Steel plates inside the shear walls** [Review note of 26 December 2026](../REVIEW_MAIN/09_ENGINEERING_QA/08_WALL_STEEL_PLATES/README.md). One 28 mm plate in every wall pier of M0 to M6.
 >
 > **How the dampers are sized** [Review note of 25 December 2026](../REVIEW_MAIN/09_ENGINEERING_QA/07_DAMPER_SIZING/README.md) with [Excel](../REPORTS/ALL_LAYOUTS/FVD_SIZING/20261225_SHS350x20/FVD_Sizing.xlsx) and [Word](../REPORTS/ALL_LAYOUTS/FVD_SIZING/20261225_SHS350x20/FVD_Sizing.docx).
 

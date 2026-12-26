@@ -80,5 +80,6 @@ All modules follow [the active integration and latest-source policy](../../docs/
 > This list reflects the current checked-in Python files. Do not delete, rename or relocate an active module until its importers, GUI callbacks, saved-case readers and native regression evidence have been verified together. Source-specific guides are under `docs/source/components/ui/` where available.
 
 - [opensees_studio_run_all.py](opensees_studio_run_all.py) — Run all checks window for the main GUI and both Studios.
+- [r90_revit.py](r90_revit.py) — Coordination model (IFC) of the seven layouts for Revit.
 - [studio_line_beams.py](studio_line_beams.py) — Coupling beam centre lines in both Studio projects.
 - [studio_member_groups.py](studio_member_groups.py) — Member size groups in both Studios.
