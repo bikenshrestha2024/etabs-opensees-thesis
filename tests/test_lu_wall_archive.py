@@ -1,5 +1,6 @@
 """Check the historical Lu failure and publication by artifact role."""
 import json
+from hashlib import sha256
 from pathlib import Path
 
 import pytest
@@ -20,7 +21,31 @@ def test_lu_archive_retains_partial_evidence(capsys):
     assert report['saved_axial_equilibrium_status'] == 'MEASURED_NOT_ACCEPTED'
     assert report['numeric_gravity_check_available'] is False
     assert report['engineering_acceptance'] == 'NOT_VERIFIED'
-    assert {item['release_match'] for item in report['artifacts']} == {'EXACT', 'CRLF_NORMALIZED'}
+    # Windows may already check out all bytes in their released form.
+    # Independently verify each published and released digest, including EOL conversion.
+    assert report['artifacts']
+    for item in report['artifacts']:
+        raw = (audit.ROOT / item['source']).read_bytes()
+        assert sha256(raw).hexdigest() == item['sha256']
+        if item['release_match'] == 'EXACT':
+            expected = raw
+        else:
+            assert item['release_match'] == 'CRLF_NORMALIZED'
+            assert not item['source'].endswith('.png')
+            expected = raw.replace(b'\r\n', b'\n').replace(b'\n', b'\r\n')
+            assert raw != expected
+        assert sha256(expected).hexdigest() == item['release_sha256']
+
+
+def test_lu_text_normalization_does_not_change_published_bytes():
+    original = b'1,2\n'
+    released = b'1,2\r\n'
+    entry = dict(bytes=len(released), sha256=sha256(released).hexdigest())
+    result = audit._verify_file('trial', 'x.csv', 'x.csv', original, entry)
+    assert result['release_match'] == 'CRLF_NORMALIZED'
+    assert result['sha256'] == sha256(original).hexdigest()
+    with pytest.raises(ValueError):
+        audit._verify_file('trial', 'x.png', 'x.png', original, entry)
 
 
 def test_lu_archive_publication_keeps_source_bytes(tmp_path, capsys):

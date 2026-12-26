@@ -518,7 +518,7 @@ def design_beams(payload, actions, place, *, minimum_faces=None):
                 values, _ = zone_actions(payload, actions, place, span, kind, factor=BRACE_NEIGHBOUR)
                 full = min(9.99, max(uses(-values[:, 0], values[:, 1], rc.torsion_moment(values[:, 2], width, depth))))
             hoops = rc.select_beam_hoops(max(d["V"], capacity, pull_shear), d["Tmax"], width=width, depth=depth, edge=edge,
-                                         tension=min(top, bottom, key=lambda f: f.area), fck=fck, fy=FY,
+                                         tension=top, opposite=bottom, fck=fck, fy=FY,
                                          hinge=kind != "MIDDLE" or bool(pulled), smallest_bar=min(top.diameter, bottom.diameter),
                                          tie_centre=COVER["BEAM"] + 6)
             worst = int(np.argmax(np.abs(d["M"])))

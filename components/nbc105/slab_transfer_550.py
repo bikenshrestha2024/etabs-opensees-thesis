@@ -10,6 +10,7 @@ from pathlib import Path
 
 import numpy as np
 
+from components.nbc105.constants import NBC105_TABLE_5_1_SEISMIC_WEIGHT_FACTORS as SHARE
 from components.nbc105.p28_linear import NAMES, require, rows, save, sha256_file
 
 MODEL = "OpenSees_Complete_Model_Data_V118.json"
@@ -343,7 +344,7 @@ def _mass(name, model, parent, mass, physical, out):
         _check(float(row["other_live_load_kN"]), 1920.0, "occupied floor")
         _check(float(row["storage_live_load_kN"]), 0.0, "storage")
         _check(float(row["roof_live_load_kN_ignored"]), 0.0, "roof")
-        w = float(row["dead_load_kN"]) + 0.3 * float(row["other_live_load_kN"])
+        w = float(row["dead_load_kN"]) + SHARE["other_live"] * float(row["other_live_load_kN"])
         _check(w, levels[i], "allocated seismic weight")
         out["Mass"].append(
             {

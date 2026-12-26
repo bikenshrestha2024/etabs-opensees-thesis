@@ -98,3 +98,42 @@ def test_gravity_is_selected_from_the_combination_job_not_the_latest(tmp_path):
     selected, stages, gravity = screen._job(tmp_path, cases, "same")
     assert selected == gravity.parent.name == "matching"
     assert stages["LOAD_PATH"] == "FAILED"
+
+
+@pytest.mark.parametrize("factor", [1.0, 1.02])
+def test_saved_shear_allowance_preserves_torsion_and_rejects_mixed_tables(factor):
+    def zone(v, f):
+        face = [6, 20., 1]
+        depth = screen.rc.effective_depth(1000., screen.rc.Face(*face), 41.)
+        stress = (v*f + 1.6*80/.55) / (.55*depth)
+        return dict(top=face, bottom=face, V_capacity_kN=v, V_analysis_kN=50.,
+                    T_kNm=80., hoops=dict(stress_MPa=stress))
+    rows = [zone(800., factor), zone(1000., factor)]
+    assert screen._saved_shear_factor(rows) == factor
+    for other in (2.02 - factor, 1.006):
+        with pytest.raises(ValueError, match="shear allowance"):
+            screen._saved_shear_factor(rows + [zone(950., other)])
+
+
+@pytest.mark.parametrize("shear,torque,top,bottom,area", [
+    (1595.184844872115, 22.954437094, (18,16.,2), (7,25.,1), 4056.434),
+    (1382.777430769834, 12.318865187, (14,16.,2), (8,20.,1), 3418.274),
+])
+def test_reversal_checks_deeper_bar_layer_on_larger_face(shear, torque, top, bottom, area):
+    top, bottom = map(lambda v: screen.rc.Face(*v), (top, bottom))
+    kw = dict(width=550, depth=1000, edge=41, fck=45, fy=500, hinge=False,
+              smallest_bar=16., tie_centre=31)
+    select = screen.rc.select_beam_hoops
+    one = select(shear, torque, tension=bottom, **kw)
+    both = select(shear, torque, tension=bottom, opposite=top, **kw)
+    assert both == select(shear, torque, tension=top, opposite=bottom, **kw)
+    assert top.area > bottom.area
+    assert both["needed_mm2_per_m"] == pytest.approx(area)
+    assert one["provided_mm2_per_m"] < area < both["provided_mm2_per_m"]
+    assert both["stress_MPa"] > one["stress_MPa"]
+    assert both["use"] < 1 and not both["reason"]
+    row = dict(top=[top.count, top.diameter, top.layers], bottom=[bottom.count, bottom.diameter, bottom.layers], V_capacity_kN=shear, V_analysis_kN=0.,
+               T_kNm=torque, hoops=both)
+    assert screen._saved_shear_factor([row]) == 1.
+    with pytest.raises(ValueError, match="Mixed beam"):
+        screen._saved_shear_factor([row, dict(row, hoops=one)])

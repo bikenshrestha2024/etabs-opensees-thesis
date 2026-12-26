@@ -114,16 +114,25 @@ def test_the_brace_keeps_more_than_the_share_up_to_its_shortening_limit(monkeypa
     assert rd.BUCKLED_SHARE < at_limit < rd.BUCKLED_SHARE + .1
 
 
-def test_the_top_bars_at_the_ends_grow_when_the_middle_is_full():
+@pytest.mark.parametrize("factor,over_limit", [(1.13, False), (1.15, True)])
+def test_the_top_bars_at_the_ends_grow_when_the_middle_is_full(factor, over_limit):
     weak = _payload()
     place = {i: i for i in range(len(weak["frames"]))}
-    actions = _Actions(len(place), {2: 1.15 * PULL})
+    actions = _Actions(len(place), {2: factor * PULL})
     actions.bending_sets = lambda *a, **k: (np.array([[0., 300., 0.], [0., -300., 0.]]), np.zeros(2, int))
     rows = {b["zone"]: b for b in rd.design_beams(weak, actions, place)}
-    assert not [b for b in rd.design_beams(weak, actions, place) if b["reason"]]
+    # The 1.15 case closes the flexural mechanism, but reversal places the
+    # two-layer bottom cage in tension. More stirrups cannot fix the stress cap.
+    issues = {k: r["reason"] for k, r in rows.items() if r["reason"]}
+    assert issues == ({"MIDDLE": "SECTION_TOO_SMALL_FOR_SHEAR"} if over_limit else {})
+    h = rows["MIDDLE"]["hoops"]
+    assert (h["stress_MPa"] > h["stress_limit_MPa"]) == over_limit
+    if over_limit:
+        assert h["stress_MPa"] == pytest.approx(4.03677346)
+        assert h["provided_mm2_per_m"] > h["needed_mm2_per_m"]
     actions.pulls = {}
     before = {b["zone"]: b for b in rd.design_beams(weak, actions, place)}
-    assert rows["MIDDLE"]["brace_pull_use"] <= 1 and not any(b["reason"] for b in rows.values())
+    assert rows["MIDDLE"]["brace_pull_use"] <= 1
     for zone in ("START", "END"):
         assert rc.Face(*rows[zone]["top"]).area > rc.Face(*before[zone]["top"]).area
         assert rc.Face(*rows[zone]["bottom"]).area >= .5 * rc.Face(*rows[zone]["top"]).area         # Annex A §4.1.2(d)

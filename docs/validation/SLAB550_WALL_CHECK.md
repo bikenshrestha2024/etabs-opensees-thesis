@@ -1,5 +1,7 @@
 # P36 wall audit for the 550 mm beam study
 
+> Historical control for the gross concrete model. Use the [corrected wall evidence](FLOOR_TRANSFER.md) and the [230921 hoop check](20261226_FLOOR550/Hoop_review.md) for the later schedule.
+
 [Source and reproduction](../source/components/nbc105/slab550_wall_check.py.md) · [Audit code](../../components/nbc105/slab550_wall_check.py) · [Floor transfer](SLAB550_PATH.md)
 
 ## What the archived runtime used

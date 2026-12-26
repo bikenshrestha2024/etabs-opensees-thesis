@@ -231,9 +231,8 @@ def hoop_shear(row):
     return max(row["V_analysis_kN"], row["V_capacity_kN"], row.get("V_brace_pull_kN", 0.))
 
 
-def select_beam_hoops(shear, torque, *, width, depth, edge, tension, fck, fy, hinge, smallest_bar, tie_centre):
+def _beam_hoop_limits(shear, torque, *, width, depth, edge, tension, fck, fy, hinge, smallest_bar, tie_centre):
     """Closed hoops for V (kN) and T (kN m). [REF IS 456 §§26.5.1.6, 40.4, 41.3-41.4; Annex A §4.1.3(d,f,g)]"""
-    shear_limit = table_20(fck)
     d = effective_depth(depth, tension, edge)
     fys = min(fy, STIRRUP_FY_LIMIT)
     stress = (shear + 1.6 * torque / (width / 1e3)) * 1e3 / (width * d)
@@ -248,6 +247,26 @@ def select_beam_hoops(shear, torque, *, width, depth, edge, tension, fck, fy, hi
     x1, y1 = width - 2 * tie_centre, depth - 2 * tie_centre
     if torque and stress > concrete:
         limit = min(limit, x1, (x1 + y1) / 4)        # IS 456 §26.5.1.7
+    return stress, concrete, per_mm, outer, limit
+
+
+def select_beam_hoops(shear, torque, *, width, depth, edge, tension, fck, fy, hinge, smallest_bar,
+                      tie_centre, opposite=None):
+    """Check each possible tension face before choosing a common transverse cage.
+
+    A larger area in two layers can have less effective depth. The worst stress,
+    total area, outer-leg demand and pitch limit can come from different faces.
+    """
+    faces = (tension,) if opposite is None else (tension, opposite)
+    limits = [_beam_hoop_limits(shear, torque, width=width, depth=depth, edge=edge, tension=f,
+                                fck=fck, fy=fy, hinge=hinge, smallest_bar=smallest_bar,
+                                tie_centre=tie_centre) for f in faces]
+    shear_limit = table_20(fck)
+    stress = max(v[0] for v in limits)
+    # Report the concrete contribution paired with the controlling area.
+    _, concrete, per_mm, _, _ = max(limits, key=lambda v: (v[2], v[0], v[1]))
+    outer = max(v[3] for v in limits)
+    limit = min(v[4] for v in limits)
     choices = []
     for dia in (10., 12., 16.):
         for legs in (4, 6):
@@ -261,6 +280,7 @@ def select_beam_hoops(shear, torque, *, width, depth, edge, tension, fck, fy, hi
         pitch, dia, legs = -75., 16., 6
     provided = legs * bar_area(dia) / -pitch
     return dict(hoop_mm=dia, legs=legs, spacing_mm=-pitch, stress_MPa=stress, stress_limit_MPa=shear_limit,
+                **({"both_tension_faces": True} if opposite is not None else {}),
                 concrete_MPa=concrete, needed_mm2_per_m=per_mm * 1e3, provided_mm2_per_m=provided * 1e3,
                 use=max(stress / shear_limit, per_mm / provided),
                 reason="" if choices and safe else "SECTION_TOO_SMALL_FOR_SHEAR")

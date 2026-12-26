@@ -10,6 +10,7 @@ from pathlib import Path
 
 import numpy as np
 
+from components.nbc105.constants import NBC105_TABLE_5_1_SEISMIC_WEIGHT_FACTORS as SHARE
 from components.nbc105.p28_linear import NAMES, require, rows, save, sha256_file
 
 
@@ -92,7 +93,7 @@ def _cases(complete, source, folder):
         recorded = defaultdict(list)
         for row in rows(folder / f"{state}_static.csv"):
             recorded[row["case"]].append(float(row["Fi_kN"]))
-        yield state + "_preload", dead + 0.3 * live, 0.0
+        yield state + "_preload", dead + SHARE["other_live"] * live, 0.0
         for case, axis, factor, ecc, d, l in inputs["schedule"][state]:
             applied = d * dead + l * live
             ref = complete[state]["reference"][axis]

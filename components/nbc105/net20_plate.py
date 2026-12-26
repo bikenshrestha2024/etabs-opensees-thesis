@@ -10,6 +10,7 @@ from pathlib import Path
 import numpy as np
 from threadpoolctl import threadpool_limits
 
+from components.nbc105.constants import NBC105_TABLE_5_1_SEISMIC_WEIGHT_FACTORS as SHARE
 from components.nbc105 import chs406
 from components.nbc105 import chs457_plate as plate
 from components.nbc105 import chs457_reactions as reactions
@@ -402,7 +403,7 @@ def _centres(run, root, files, mesh, tags, xyz, params, name):
     dead, live = reactions._loads(
         script.read_text(encoding="utf-8-sig"), receipt["delta"], max(mesh.coords) + 1
     )
-    applied = dead + 0.3 * live
+    applied = dead + SHARE["other_live"] * live
     weight = params["preloadWeight"]
     require(isclose(-applied[:, 2].sum(), weight, rel_tol=1e-8), "preload weight")
     centres = {}

@@ -31,3 +31,7 @@ For each of 56 inverted V apexes, the projected nominal yield is 345 MPa times t
 The uncapped NBC Annex B §6.2 comparison uses 2.75E and retains the archive ceiling of 9.99 on reported use. The IS 16700:2023 §8.5.8 comparison is independent. Count RC flags once per common schedule. Local pier aspect ratios and end ratios remain review items. No output authorizes adoption or construction.
 
 See [the audit tests](../../tests/test_net550_screen.py.md).
+
+## Two-face envelope
+
+The [230921 check](../../../validation/20261226_FLOOR550/Hoop_review.md) verifies a single shear factor over every archived zone. Allow only 1.00 or 1.02 on the maximum shear before adding torsion. Reverse-engineering the factor documents the saved stress, without validating mesh convergence. Archived schedules use the smaller steel area. New schedules marked `both_tension_faces` use the maximum face stress. Reject mixed rules. Independently recompute the provided area from diameter, leg count and spacing. The second face can govern even if it contains more steel.
