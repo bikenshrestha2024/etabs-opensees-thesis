@@ -1,6 +1,6 @@
 # NBC 105:2025 reference rules (Clauses 1–10, Annex A/B)
 
-**Active owner:** `components/nbc105/` · **Python files including the package initializer:** 89 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/nbc105/` · **Python files including the package initializer:** 97 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -26,7 +26,12 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [p25_restraint.py](p25_restraint.py) · [Guide](../../docs/source/components/nbc105/p25_restraint.py.md) · Restraint of the plate edges.
 - [p25_ribs.py](p25_ribs.py) · [Guide](../../docs/source/components/nbc105/p25_ribs.py.md) · Ribs of the brace tube with the design forces.
 - [p25_slip.py](p25_slip.py) · [Guide](../../docs/source/components/nbc105/p25_slip.py.md) · Shear transfer coupon.
+- [p28_beam_verify.py](p28_beam_verify.py) · [Guide](../../docs/source/components/nbc105/p28_beam_verify.py.md) · Beam bars and columns with one bar per tie.
+- [p28_brace_path.py](p28_brace_path.py) · [Guide](../../docs/source/components/nbc105/p28_brace_path.py.md) · Other brace sections and collectors at the saved forces.
+- [p28_channels.py](p28_channels.py) · [Guide](../../docs/source/components/nbc105/p28_channels.py.md) · Index of the recorded channels.
 - [p28_connectors.py](p28_connectors.py) · [Guide](../../docs/source/components/nbc105/p28_connectors.py.md) · Studs between the 28 mm plate and the concrete.
+- [p28_detail_report.py](p28_detail_report.py) · [Guide](../../docs/source/components/nbc105/p28_detail_report.py.md) · Report of the detail checks.
+- [p28_detailing.py](p28_detailing.py) · [Guide](../../docs/source/components/nbc105/p28_detailing.py.md) · Bar and hoop schedules of all members.
 - [p28_forces.py](p28_forces.py) · [Guide](../../docs/source/components/nbc105/p28_forces.py.md) · Member forces of the stiffness trials at the same cuts.
 - [p28_history.py](p28_history.py) · [Guide](../../docs/source/components/nbc105/p28_history.py.md) · Finished earthquake runs, read only.
 - [p28_interaction.py](p28_interaction.py) · [Guide](../../docs/source/components/nbc105/p28_interaction.py.md) · Stiffness trials for braces and plates.
@@ -37,9 +42,12 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [p28_leg.py](p28_leg.py) · [Guide](../../docs/source/components/nbc105/p28_leg.py.md) · Rib options, ends and welds of the braces.
 - [p28_linear.py](p28_linear.py) · [Guide](../../docs/source/components/nbc105/p28_linear.py.md) · Member checks with the 28 mm plate.
 - [p28_pipeline.py](p28_pipeline.py) · [Guide](../../docs/source/components/nbc105/p28_pipeline.py.md) · Starts the linear study from the GUI and both Studios.
+- [p28_plate_path.py](p28_plate_path.py) · [Guide](../../docs/source/components/nbc105/p28_plate_path.py.md) · Transfer at the plate edges and anchors.
 - [p28_recorders.py](p28_recorders.py) · [Guide](../../docs/source/components/nbc105/p28_recorders.py.md) · Recorder inventory of the static solves.
 - [p28_review.py](p28_review.py) · [Guide](../../docs/source/components/nbc105/p28_review.py.md) · Whole-building review with an offline page.
+- [p28_run_index.py](p28_run_index.py) · [Guide](../../docs/source/components/nbc105/p28_run_index.py.md) · Inventory of the saved earthquake runs.
 - [p28_transfer.py](p28_transfer.py) · [Guide](../../docs/source/components/nbc105/p28_transfer.py.md) · Force transfer between plate and concrete.
+- [p28_window_check.py](p28_window_check.py) · [Guide](../../docs/source/components/nbc105/p28_window_check.py.md) · Shear with torsion and whole piers in saved runs.
 - [r90_checks.py](r90_checks.py) — Replay of the diagonal bars of the ribbed-brace study, with separate Annex B and IS shear comparisons.
 - [r90_columns.py](r90_columns.py)
 - [annex_a_rc_detailing.py](annex_a_rc_detailing.py)

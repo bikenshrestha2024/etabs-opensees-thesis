@@ -96,3 +96,17 @@ def test_linear_queues_share_stop_log_and_interlock(panel, joint):
     panel.window.after.call_args.args[1]()
     assert base["state"] == study["state"] == "normal"
     assert stop["state"] == "disabled"
+
+
+def test_detail_queue_checks_joint_then_honours_stop(panel):
+    panel.joint.page.return_value = None
+    button = panel.buttons["Check detailing"]
+    button["command"]()
+    panel.run.assert_not_called()
+    panel.joint.page.return_value = panel.report
+    button["command"]()
+    args = panel.run.call_args.args[0]
+    assert args[-4] == "components.nbc105.p28_detail_report"
+    assert button["state"] == panel.buttons["Run joint study"]["state"] == "disabled"
+    panel.buttons["Stop after current jobs"]["command"]()
+    assert Path(args[-1]).is_file()

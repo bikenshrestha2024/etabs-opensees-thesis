@@ -65,6 +65,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [p28_anchorage.py](p28_anchorage.py) · [Guide](../../docs/source/components/ui/p28_anchorage.py.md) · Anchorage of the bars beside the plate.
 - [p28_joint_ifc.py](p28_joint_ifc.py) · [Guide](../../docs/source/components/ui/p28_joint_ifc.py.md) · IFC models of the joint study.
 - [p28_panel.py](p28_panel.py) · [Guide](../../docs/source/components/ui/p28_panel.py.md) · Comparison window of the 28 mm plate study.
+- [p28_stub_ifc.py](p28_stub_ifc.py) · [Guide](../../docs/source/components/ui/p28_stub_ifc.py.md) · IFC envelopes of the beam ends.
 - [plot_utilities.py](plot_utilities.py)
 - [r90_plated_ifc.py](r90_plated_ifc.py) · [Guide](../../docs/source/components/ui/r90_plated_ifc.py.md) · IFC overlay of the plated walls.
 - [reference_documents.py](reference_documents.py)

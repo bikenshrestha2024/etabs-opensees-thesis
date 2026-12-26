@@ -1,5 +1,7 @@
 # Thesis viva · Damped outriggers in a 95 m building
 
+**Why can the proposed bars clear 25 linear force sets while beam 379 exceeds the saved motion screen?** [Compare the evidence](../docs/validation/P28_DETAIL.md). Explain the difference between sampled simultaneous shear and torsion and component-wise maxima. Trace the load from brace to collector to the wall, then identify which changes to mass and stiffness invalidate the original response.
+
 **Why does M2 govern even though it has no steel leg?** [Compare the stiffness trials](../docs/validation/P28_JOINT.md). Explain the effect of the wall plate on beam demand. Use M6 to distinguish the axial force, beam moment and pier shear at fixed cuts from simultaneous joint forces. Discuss why neither a drift pass nor a clear IFC view establishes connection capacity.
 
 **Why can a brace improvement increase beam demand?** Trace [M1 brace 1239, beam 332, column 230 and the plated core](../docs/validation/P28_LINEAR.md). Explain why equal rib area leaves the pin-ended linear response unchanged and why the nonlinear windows do not establish full-record acceptance.

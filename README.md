@@ -2,6 +2,8 @@
 
 **Common sizes, 26 December 2026** · [One list for M0 to M6](docs/validation/20261226_SHS350x16_R84x15_SIZES/README.md): beams 480 × 1,000, columns 1,100 and 1,250, walls and coupling beams 600 with a 28 mm plate in the piers, braces SHS 350 × 350 × 16 with ribs 84 × 15, dampers Cd 5,200. Studies named R90 below use the former ribs of 90 × 14 mm and stay for comparison.
 
+**P28 member design** · [Read the sizing and confinement checks](docs/validation/P28_DETAIL.md) · [Get the offline tables](REPORTS/STUDIES/R90/Standalone/Plate28/Detail). Open **P28 · Whole building → Sizes & confinement** in the GUI or either Studio. Saved motions exceed the revised beam screen and the combined design remains open.
+
 **P28 ribs and connectors** · [Read the M0–M6 load-path study](docs/validation/P28_JOINT.md) · [Download the dashboard and trial schedules](REPORTS/STUDIES/R90/Standalone/Plate28/Joint). In either Studio or the GUI choose **P28 · Whole building → Ribs & connectors**. The proposed frame reinforcement clears the tested envelopes with very little reserve. Brace and wall connections remain open.
 
 **28 mm plate and 90 × 14 ribs** · [M0–M6 whole-building results](docs/validation/P28_LINEAR.md) · [Downloadable study](REPORTS/STUDIES/R90/Standalone/Plate28). The 70 × 18 comparison keeps axial area unchanged. Partial nonlinear histories and connector sensitivity still flag the system.
