@@ -93,6 +93,22 @@ class WallShearStrengthTests(unittest.TestCase):
         self.assertAlmostEqual(stress, 5.0)
         self.assertAlmostEqual(strength, r.expected_wall_shear(45., 500., .008))
 
+    def test_a_steel_plate_sets_the_strength_where_it_is_stronger(self):
+        """The plate alone or the concrete wall alone counts, never both. The pier without a plate lowers the share of the whole wall."""
+        walls = [dict(pier=f"X6_Z0-2.3_X{ends}", horizontal_ratio=.002, length_mm=size, thickness_mm=600., plate_mm=plate)
+                 for ends, size, plate in (("6-8", 2000., 60.), ("10-14", 4000., 60.), ("16-18", 2000., 0.))]
+        planes = [dict(storey=1, plane="X6_Z0-2.3_X6-18", shear_kN=24000., area=4.8, limit=.62 * 45 ** .5)]
+        found, = r.wall_shear_strengths(planes, dict(walls=walls, steel_fy_MPa=500.))
+        self.assertAlmostEqual(found[3], max(.6 * 345 * 60 / 600 * 6 / 8, r.expected_wall_shear(45., 500., .002)))
+        self.assertAlmostEqual(found[3], 15.525)
+
+    def test_the_aci_rows_of_the_run_are_used_as_saved(self):
+        """The saved rows already know the steel plates. A second calculation here would judge a plated wall by its concrete."""
+        saved = [dict(scope="STOREY", storey="2", member="All X walls", stress_MPa="4.5", limit_MPa="5.97"),
+                 dict(scope="PIER", storey="2", member="X6_Z3.8-6.1_X6-8", stress_MPa="5.0", limit_MPa="5.97")]
+        self.assertEqual(r.aci_shear(dict(aci_checks=saved)), [("wall_shear_storey", 2, "All X walls", 4.5, 5.97), ("wall_shear_pier", 2, "X6_Z3.8-6.1_X6-8", 5.0, 5.97)])
+        self.assertEqual(r.aci_shear({}), [])
+
 
 class WallShearAngleTests(unittest.TestCase):
     def test_the_angle_of_a_pier_is_the_weighted_mean_of_its_elements(self):

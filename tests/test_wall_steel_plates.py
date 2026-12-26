@@ -125,3 +125,97 @@ def test_recorders_keep_the_plates_with_the_walls(tmp_path, monkeypatch):
     assert [r for r in peaks.rows if r[0].startswith("Wall_Plate_Peak_Force") and len(r[1]) == 6]
     assert member_energy.kinds(whole)[plates.TAG_BASE] == "Wall steel plates"
     ops.wipe()
+
+
+def _wall_shells(plate=.025):
+    """Two wall shells and one door header of the exported model, M45 and 600 mm."""
+    concrete = dict(property="Wall", material="M45", thickness=.6, E=33541e3, nu=.2, weight=25.)
+    return [dict(object="1", category="SHEAR WALL", nodes=[1, 2, 3, 4], properties=dict(concrete, steel_plate_m=plate)),
+            dict(object="2", category="SHEAR WALL", nodes=[4, 3, 6, 5], properties=dict(concrete, steel_plate_m=plate)),
+            dict(object="9", category="SHEAR WALL", nodes=[2, 7, 8, 3], properties=concrete)]
+
+
+def test_one_setting_gives_every_wall_its_plate_and_leaves_the_door_headers():
+    trial = dict(wall_plate_mm=25., beam_shell_objects=["9"])
+    assert plates.of_wall(trial, "SHEAR WALL", "1") == .025
+    assert plates.of_wall(trial, "SHEAR WALL", 9) == plates.of_wall(trial, "FLOOR", "4") == plates.of_wall({}, "SHEAR WALL", "1") == 0.
+    with pytest.raises(ValueError, match="10 mm"):
+        plates.of_wall(dict(trial, wall_plate_mm=6.), "SHEAR WALL", "1")
+    with pytest.raises(ValueError, match="coupling beams"):
+        plates.of_wall(dict(wall_plate_mm=25.), "SHEAR WALL", "1")
+
+
+def test_the_steel_replaces_concrete_in_the_weight():
+    with_plate, _, header = (s["properties"] for s in _wall_shells())
+    assert plates.wall_weight(header) == pytest.approx(.6 * 25.)
+    assert plates.wall_weight(with_plate) == pytest.approx(.575 * 25. + .025 * plates.WEIGHT)
+
+
+def test_the_elastic_plate_takes_the_share_of_its_stiffness():
+    """Wall and plate share their nodes, so the plate force follows from the wall force. That is how the member checks read it."""
+    ops = pytest.importorskip("openseespy.opensees")
+    ops.wipe()
+    ops.model("basic", "-ndm", 3, "-ndf", 6)
+    for n, (x, z) in enumerate(((0., 0.), (2., 0.), (2., 1.9), (0., 1.9), (0., 3.8), (2., 3.8)), 1):
+        ops.node(n, x, 0., z)
+        ops.fix(n, *([1] * 6 if n < 3 else [0, 1, 0, 1, 0, 1]))
+    shells, factor = _wall_shells()[:2], .5
+    ops.section("ElasticMembranePlateSection", 1, shells[0]["properties"]["E"] * factor, .2, .6, 0.)
+    parts = {0: [101], 1: [102]}
+    for index, (tag,) in parts.items():
+        ops.element("ShellMITC4", tag, *shells[index]["nodes"], 1)
+    placed = plates.place_elastic(ops, shells, parts)
+    assert placed == {0: [plates.TAG_BASE], 1: [plates.TAG_BASE + 1]}
+    assert [list(ops.eleNodes(tags[0])) for tags in placed.values()] == [s["nodes"] for s in shells]
+    ops.timeSeries("Linear", 1)
+    ops.pattern("Plain", 1, 1)
+    for n in (5, 6):
+        ops.load(n, 500., 0., -4000., 0., 0., 0.)
+    ops.constraints("Plain"), ops.numberer("RCM"), ops.system("UmfPack"), ops.algorithm("Linear")
+    ops.integrator("LoadControl", 1.), ops.analysis("Static", "-noWarnings")
+    assert ops.analyze(1) == 0
+
+    def cut(tag):
+        force = np.reshape(ops.eleResponse(tag, "forces"), (4, 6))[:2]
+        return np.array([force[:, 0].sum(), force[:, 2].sum(), (force[:, 2] * [-1., 1.]).sum() - force[:, 4].sum()])
+
+    wall, plate = cut(102), cut(plates.TAG_BASE + 1)
+    np.testing.assert_allclose(np.abs((wall + plate)[:2]), [1000., 8000.], rtol=1e-8)
+    share = plates.elastic_share(shells[0]["properties"], factor)
+    assert plate[0] / wall[0] == pytest.approx(share["V"], rel=.01)
+    assert share["N"] >= plate[1] / wall[1] > .9 * share["N"]             # a little more than the real share, on the safe side
+    assert share["N"] >= plate[2] / wall[2] > .85 * share["N"]
+    ops.wipe()
+
+
+def test_the_wall_design_checks_the_plate_and_keeps_the_bars_for_the_concrete():
+    from components.nbc105.combination_checks import pier_uses
+    from components.nbc105.reinforcement_design import design_walls
+    from tests.test_reinforcement_design import _core_actions
+
+    actions = _core_actions("PIER", .6, 700., axial=500.)
+    plain = design_walls(actions)[0]
+    assert "plate_mm" not in plain
+    actions.plates = {plain["pier"]: (25., dict(V=.46, N=.52))}
+    row = design_walls(actions)[0]
+    assert {k: row[k] for k in ("web_bars", "end_bars", "horizontal_bars", "V_kN", "reason")} == {k: plain[k] for k in ("web_bars", "end_bars", "horizontal_bars", "V_kN", "reason")}
+    capacity = .9 * .6 * plates.FY * 25. * row["length_mm"] / 1e3
+    assert row["plate_mm"] == 25. and row["plate_shear_kN"] == pytest.approx(capacity) and row["plate_shear_use"] == pytest.approx(.46 * row["V_kN"] / capacity)
+    assert 0 < row["plate_use"] < 1
+    actions.plates = {plain["pier"]: (25., dict(V=60., N=.52))}
+    weak = design_walls(actions)[0]
+    assert "STEEL_PLATE_SHEAR" in weak["reason"] and weak["plate_use"] > 1 and pier_uses(weak, actions, [0]).max() > 1
+
+
+def test_the_elastic_plate_is_checked_as_a_full_plastic_strip():
+    """Shear against Eq. H6-1. Axial force and bending against a rectangle whose yield stress is lowered by the shear."""
+    row = dict(length_mm=2000., thickness_mm=600., plate_mm=25.)
+    fy, area = .9 * plates.FY, 2000. * 25.
+    shear = plates.elastic_use(row, n=np.zeros(1), m=np.zeros(1), v=.9 * .6 * plates.FY * area / 1e3)[0]
+    assert shear["plate_shear_use"] == pytest.approx(1.)
+    axial = plates.elastic_use(row, n=np.array([-fy * area / 1e3, 0.]), m=np.zeros(2), v=0.)[0]
+    bending = plates.elastic_use(row, n=np.zeros(1), m=np.array([fy * 25. * 2000. ** 2 / 4 / 1e6]), v=0.)[0]
+    assert axial["plate_use"] == pytest.approx(1.) and bending["plate_use"] == pytest.approx(1.) and axial["plate_shear_use"] == 0.
+    both = plates.elastic_use(row, n=np.array([.5 * fy * area / 1e3]), m=np.array([.75 * fy * 25. * 2000. ** 2 / 4 / 1e6]), v=0.)[0]
+    assert both["plate_use"] == pytest.approx(1.)
+    assert plates.elastic_use(row, n=np.array([.5 * fy * area / 1e3]), m=np.zeros(1), v=.5 * shear["plate_shear_kN"])[0]["plate_use"] > .25

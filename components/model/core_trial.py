@@ -224,7 +224,7 @@ def build_template(source, dest, widths, declarations=None, transfer_y=None, *, 
                    beam_shell_trial=False, guided_header=False, compatibility_torsion=False,
                    trial_slab=None, deep_beams=False, source_600=False, isolate=None, common_shs=False,
                    inverted_v_steel=False, v_steel=False, steel_width_mm=400, steel_wall_mm=20, steel_rib_mm=None, narrow=False,
-                   columns_mm=None, shallow_floors=(), centre_y=None):
+                   columns_mm=None, shallow_floors=(), centre_y=None, wall_plate_mm=None):
     """Keep the source evidence untouched. [REF docs/source/components/model/core_trial.py.md]"""
     from components.model.assembly import prepare_complete_export
 
@@ -332,6 +332,12 @@ def build_template(source, dest, widths, declarations=None, transfer_y=None, *, 
             cfg["core_trial"]["v_steel" if v_steel else "inverted_v_steel"] = True
         if (steel_width_mm, steel_wall_mm) != (400, 20):
             cfg["core_trial"].update(steel_width_mm=steel_width_mm, steel_wall_mm=steel_wall_mm)
+    if wall_plate_mm:
+        from components.nonlinear_time_history.wall_steel_plates import of_wall
+        if not compatibility_torsion:
+            raise ValueError("Wall plates need the common section schedule with the coupling beam list.")
+        of_wall(dict(wall_plate_mm=wall_plate_mm, beam_shell_objects=["door header"]), "SHEAR WALL", "")
+        cfg["core_trial"]["wall_plate_mm"] = float(wall_plate_mm)
     if steel_rib_mm:
         if (steel_width_mm, steel_wall_mm) == (400, 20) or not cfg["core_trial"].get("common_shs"):
             raise ValueError("Ribs need X, V or inverted V braces with a resized tube.")
@@ -421,6 +427,9 @@ def build_template(source, dest, widths, declarations=None, transfer_y=None, *, 
             raise ValueError("Trial slab thickness did not reach the solver model.")
         if s["category"] == "SHEAR WALL" and s["properties"]["thickness"] != sizes[str(s["object"])]:
             raise ValueError("Trial thickness did not reach the solver model.")
+        if s["properties"].get("steel_plate_m", 0.) != (
+                (wall_plate_mm or 0.) / 1e3 if s["category"] == "SHEAR WALL" and mapping[str(s["object"])] != 3 else 0.):
+            raise ValueError("The wall plates did not reach the solver model.")
     return sha256((dest / MODEL).read_bytes()).hexdigest()
 
 
@@ -441,6 +450,7 @@ def main():
     parser.add_argument("--trial-slab", type=float, help="Section study slab thickness in m, 0.125 to 0.15")
     parser.add_argument("--deep-beams", action="store_true", help="Try 480 by 1000 mm beams at equal area")
     parser.add_argument("--beam-mm", type=float, nargs=2, metavar=("WIDTH", "DEPTH"), help="One lighter beam size for every storey, in place of 600 x 800 mm")
+    parser.add_argument("--wall-plate-mm", type=float, metavar="T", help="Steel plate in the middle of every wall pier, one thickness for every storey and layout")
     parser.add_argument("--centre-y", type=float, help="Thickness in metres of Y at x=12 m, all storeys. Use inverted V and equal X widths.")
     parser.add_argument("--concrete-mpa", type=int, choices=(30, 35, 40), help="Optional derived RC trial instead of M45")
     parser.add_argument("--columns-mm", type=float, nargs=2, metavar=("SMALL", "LARGE"),
@@ -473,7 +483,7 @@ def main():
                             trial_slab=args.trial_slab, deep_beams=[v / 1e3 for v in args.beam_mm] if args.beam_mm else args.deep_beams, source_600=args.source_600,
                             isolate=args.m3_factor, common_shs=args.common_shs, inverted_v_steel=args.inverted_v_steel,
                             steel_width_mm=args.steel_width_mm, steel_wall_mm=args.steel_wall_mm, steel_rib_mm=args.steel_rib_mm, v_steel=args.v_steel, narrow=args.narrow,
-                            columns_mm=args.columns_mm, shallow_floors=args.shallow_floors, centre_y=args.centre_y)
+                            columns_mm=args.columns_mm, shallow_floors=args.shallow_floors, centre_y=args.centre_y, wall_plate_mm=args.wall_plate_mm)
     for name in (args.layouts or ("M3", "M5", "M0", "M1", "M2", "M4", "M6")):
         belt, cap, damped = PRESETS[name]
         build_layout(template, args.output / name, [] if name == "M0" else [13],

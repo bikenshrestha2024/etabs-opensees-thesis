@@ -118,6 +118,9 @@ def member_rows(design, actions, place):
             bars=f"web T{web[0]:.0f} at {web[1]:.0f} on both faces", steel_needed_mm2=r["vertical_needed_mm2"], steel_provided_mm2=r["vertical_steel_mm2"],
             steel_pct=100 * r["vertical_steel_mm2"] / (r["length_mm"] * r["thickness_mm"]), steel_min_pct=100 * WALL_WEB_MIN_RATIO,
             bending_use=r["bending_use"], **shear)))
+        if r.get("plate_mm"):
+            out.append(_row("Shear wall", r["pier"], r["z_m"], forces, r, part="Steel plate", size_mm=f"{r['length_mm']:.0f} x {r['plate_mm']:.0f}",
+                            bars=f"plate {r['plate_mm']:.0f} mm in the middle of the wall", bending_use=r["plate_use"], shear_use=r["plate_shear_use"]))
         if r["end_bars"]:
             hoops = r.get("end_hoops") or {}
             area = r["end_ratio"] * r["end_zone_mm"] * r["thickness_mm"]

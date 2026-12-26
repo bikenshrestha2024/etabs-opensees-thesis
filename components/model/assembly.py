@@ -817,6 +817,11 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
         wall_max_cell_size_m=validate_wall_max_cell_size(cfg.get('wall_max_cell_size_m'))
         nodes,shells,area_children=_mesh_areas(source_nodes,topology['elements'],area_rows,materials,cfg.get('floor_subdivisions',4),
                                                wall_max_cell_size_m=wall_max_cell_size_m,regular_grid_m=cfg.get('regular_grid_m'))
+        from components.nonlinear_time_history import wall_steel_plates
+        for cell in shells:
+            plate = wall_steel_plates.of_wall(cfg.get("core_trial"), cell["category"], cell["object"])
+            if plate:
+                cell["properties"][wall_steel_plates.PROPERTY] = plate
         opening = cfg.get("core_trial", {}).get("inner_jamb_opening_m")
         if opening is not None:
             # [REF docs/source/components/model/core_trial.py.md] Keep the original mesh incidence.
@@ -1267,7 +1272,7 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
                 source_context=dict(source='AREA:'+str(cell['object']),component='self_weight_'+str(cell['category']).lower(),
                                     joint_volume_retained_ratio=shell_weight_ratios.get(idx,1.))
                 p=cell['properties']
-                surface(pat,cell,-float(mult)*p['thickness']*p['weight']*cell['area']*
+                surface(pat,cell,-float(mult)*wall_steel_plates.wall_weight(p)*cell['area']*
                         shell_weight_ratios.get(idx,1.))
         if "anchored480" in cfg:
             from components.model.anchored480 import stub_loads
@@ -1335,6 +1340,7 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
         payload=dict(config_sha256=hashlib.sha256(config_path.read_bytes()).hexdigest(),nodes=nodes,frames=frame_elements,shells=shells,gravity=gravity,unfactored_patterns=patterns,nodal_mass=nodal_mass,supports=supports,
                      diaphragms=groups,total_downward_load_kN=total,gravity_by_pattern_kN=ledger,base_z_m=base_z)
         payload['load_provenance']=load_provenance
+        payload['wall_flexural_stiffness_basis']=cfg['wall_flexural_stiffness_basis']
         if cfg.get('regular_grid_m') is not None:
             payload['regular_grid_m']=cfg['regular_grid_m']
         payload['slab_self_weight_audit']={
@@ -2195,6 +2201,9 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
         designed['save_edges'](wall_edges)
         from components.nonlinear_time_history import wall_steel_plates
         plates={k:v for k,v in designed.get('plates',{}).items() if k in wall_edges}
+        saved={k:v for k in wall_edges if (v:=data['shells'][k]['properties'].get(wall_steel_plates.PROPERTY))}
+        if saved and (saved.keys()!=plates.keys() or any(abs(plates[k]-v)>1e-9 for k,v in saved.items())):
+            raise ValueError('The wall plates of the design differ from the plates of the exported model. Make the design again.')
         for shell_index,plate_tag in wall_steel_plates.place(ops,{k:data['shells'][k]['nodes'] for k in plates},plates).items():
             element_labels[plate_tag]=dict(source_object=str(data['shells'][shell_index]['object']),category='WALL_STEEL_PLATE',
                 nodes=data['shells'][shell_index]['nodes'],thickness_m=plates[shell_index])
@@ -2225,6 +2234,15 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
             ops, data, plan_for_model(elastic_edge_plan, dict(data, supports=source_supports_for_mass),
                                       cfg.get("outrigger_layout")), elastic_wall_sections, element_map)
         print("[ELASTIC WALL EDGE PLAN]", json.dumps(elastic_wall_edges, sort_keys=True), flush=True)
+    if mode == "elastic":
+        from components.nonlinear_time_history import wall_steel_plates
+        shells = data["shells"]
+        if any(s["properties"].get(wall_steel_plates.PROPERTY) for s in shells):
+            from components.nbc105.wall_section_actions import wall_elements
+            for index, tags in wall_steel_plates.place_elastic(ops, shells, wall_elements(ops, data, element_map, lines={})).items():
+                element_labels.update({tag: dict(source_object=str(shells[index]["object"]), category="WALL_STEEL_PLATE",
+                                                 nodes=[int(n) for n in ops.eleNodes(tag)],
+                                                 thickness_m=shells[index]["properties"][wall_steel_plates.PROPERTY]) for tag in tags})
     if linear_shell_policy=="TABULATED_REVIEWED_THIN_SHELL":
         # Report is bound to the model's original config hash; the shell model
         # has not been silently "accepted" as ETABS equivalent.

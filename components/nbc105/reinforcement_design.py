@@ -153,6 +153,7 @@ class Actions:
     [REF docs/source/components/nbc105/reinforcement_design.py.md]
     """
     adjacent = {}                                        # place of a beam or column beside a brace: its earthquake factor
+    plates = {}                                          # pier: thickness and elastic share of the steel plate in the wall
 
     def __init__(self, folders):
         from components.nbc105.linear_foundation_combinations import (
@@ -860,6 +861,8 @@ def design_walls(actions, shear_factor=WALL_SHEAR_FACTOR, *, practical=False, hi
     ``setup`` gives every pier the same chosen bars, as in ``SAME_WALL_BARS``, instead of the smallest ones that are enough. All checks stay,
     and ``reason`` names a pier for which the chosen bars are too few.
     """
+    from components.nonlinear_time_history import wall_steel_plates
+
     piers = defaultdict(list)
     for at, row in enumerate(actions.walls):
         if row["kind"] == "PIER":
@@ -964,6 +967,12 @@ def design_walls(actions, shear_factor=WALL_SHEAR_FACTOR, *, practical=False, hi
                        "END_ZONE_COMPRESSION" if c["edge"] and push > strength else "",
                        "CONSTRUCTION_JOINT_STEEL" if c["joint"] > steel else "", "HORIZONTAL_BARS" if few else "",
                        "NO_END_ZONE_HOOP" if ends and hoops is None else "", "ELASTIC_TIME_HISTORY" if shaken is not None and shaken > 1 else ""]
+            plate = {}
+            if c["name"] in actions.plates:
+                size, share = actions.plates[c["name"]]
+                plate = dict(plate_mm=size, plate_share=share)
+                plate.update(wall_steel_plates.elastic_use(dict(plate, length_mm=c["length"]), share["N"] * c["n"], share["N"] * c["m"], share["V"] * c["v"])[0])
+                reasons += ["STEEL_PLATE_SHEAR" if plate["plate_shear_use"] > 1 else "", "STEEL_PLATE" if plate["plate_use"] > 1 else ""]
             out.append(dict(
                 elastic_history_use=shaken, pier=c["name"], stack=f"{plane}_{extent}", z_m=c["low"], length_mm=c["length"], thickness_mm=c["t"], fck_MPa=c["fck"],
                 case=actions.names[c["where"][worst]], N_kN=float(c["n"][worst]), M_kNm=float(c["m"][worst]), N_max_kN=float(c["n"].max()),
@@ -977,6 +986,7 @@ def design_walls(actions, shear_factor=WALL_SHEAR_FACTOR, *, practical=False, hi
                 shear_use=shear["shear_stress_mpa"] / shear["maximum_shear_strength_mpa"],
                 **core, shear_case=c["shear_case"], shear_face=c["shear_face"],
                 use=float(max(ratio.max(), sideways, shear["shear_stress_mpa"] / shear["maximum_shear_strength_mpa"], push / strength if c["edge"] else 0.)),
+                **plate,
                 length_over_thickness=c["length"] / c["t"], wall_length_mm=whole[c["name"]], wall_length_over_thickness=whole[c["name"]] / c["t"], more_end_steel_than_4_percent=edge > .04,
                 reason=";".join(v for v in reasons if v)))
     return out
@@ -1147,6 +1157,8 @@ def gather(payload, model_sha256, folders, *, frame_alone=None):
 
     [REF docs/source/components/nbc105/reinforcement_design.py.md]
     """
+    from components.nonlinear_time_history import wall_steel_plates
+
     actions, quarter = Actions(folders), None
     place = member_places(payload, actions)
     if frame_alone:
@@ -1154,6 +1166,7 @@ def gather(payload, model_sha256, folders, *, frame_alone=None):
 
         quarter = frame_quarter.design_cases(frame_alone, payload, model_sha256, folders, actions, place)
     actions.adjacent = brace_factors(payload, actions, place)
+    actions.plates = wall_steel_plates.of_piers(payload, model_sha256)
     return actions, place, quarter
 
 

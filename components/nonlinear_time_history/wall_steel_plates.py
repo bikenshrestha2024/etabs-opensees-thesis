@@ -1,7 +1,7 @@
-"""Steel plates in the middle of the concrete walls of the nonlinear model.
+"""Steel plates in the middle of the concrete walls, for the elastic and the nonlinear model.
 
 Each plate is one shell element on the four nodes of its wall element, so concrete and steel move together. The steel is that of the
-braces and their ribs. No size and no concrete grade changes.
+braces and their ribs. No size and no concrete grade changes. The thickness is saved once, with the wall shells of the exported model.
 
 [REF ANSI/AISC 341-10 §H6.5b, Eq. H6-1, printed p. 9.1-100, §H6.4a, printed p. 9.1-100, §H6.5c, printed p. 9.1-101]
 [REF Wang et al. 2024, doi:10.3390/buildings14071972; Li et al. 2025, doi:10.3390/buildings15020291]
@@ -9,14 +9,67 @@ braces and their ribs. No size and no concrete grade changes.
 """
 from __future__ import annotations
 
+import numpy as np
+
+from components.nbc105.constants import GRAVITY_M_S2
 from components.nbc105.reinforcement_design import BRACE_FY as FY   # MPa, one steel for braces, ribs and plates
 
 E, POISSON = 2e8, .3                    # kN/m2, structural steel
+WEIGHT = 7.85 * GRAVITY_M_S2            # kN/m3, 7,850 kg/m3
+PROPERTY = "steel_plate_m"              # field of the wall shells in the exported model
+PART = 100_000                          # tag step between the parts of a wall shell that the wall-edge plan splits
 TAG_BASE, TAG_END = 8_000_000, 8_900_000        # element tag = base + position of the wall shell in the export
 MATERIAL, FIBRE = 8_000_001, 8_000_002
 SECTION_BASE = 8_001_000                # plus the plate thickness in tenths of a millimetre
 LEAST_MM = 10.                          # the code asks for 3/8 inch, 9.5 mm
 STRENGTH_FACTOR, SHEAR_YIELD = .9, .6   # Eq. H6-1
+
+
+def _least(plate_mm, where):
+    if plate_mm < LEAST_MM:
+        raise ValueError(f"The plate of {where} must be at least {LEAST_MM:g} mm thick.")
+
+
+def of_wall(trial, category, name):
+    """Plate thickness in m of one area of the export, from ``wall_plate_mm`` of the section trial. All wall piers have the same plate.
+
+    The coupling beams above the doors are beam elements and have none.
+    [REF ANSI/AISC 341-10 §H6.4a, printed p. 9.1-100, least thickness]
+    [REF docs/source/components/nonlinear_time_history/wall_steel_plates.py.md]
+    """
+    plate = float((trial or {}).get("wall_plate_mm") or 0.)
+    if not plate or category != "SHEAR WALL":
+        return 0.
+    _least(plate, "the walls")
+    if not trial.get("beam_shell_objects"):
+        raise ValueError("Wall plates need the list of coupling beams of the section trial.")
+    return 0. if str(name) in map(str, trial["beam_shell_objects"]) else plate / 1e3
+
+
+def wall_weight(properties):
+    """Weight of a wall or slab in kN/m2. The plate takes the place of concrete. [REF docs/source/components/nonlinear_time_history/wall_steel_plates.py.md]"""
+    return properties["thickness"] * properties["weight"] + properties.get(PROPERTY, 0.) * (WEIGHT - properties["weight"])
+
+
+def of_piers(payload, model_sha256):
+    """{pier: (plate thickness in mm, its elastic share)} of the exported model. Empty for walls without plates.
+
+    [REF docs/source/components/nonlinear_time_history/wall_steel_plates.py.md]
+    """
+    from components.model.wall_effective_stiffness import DEFAULT_NEW_EXPORT_BASIS, wall_stiffness_factor
+    from components.nonlinear_time_history.wall_boundary_mapping import node_derived_pier_layout
+
+    shells = payload["shells"]
+    if not any(s["properties"].get(PROPERTY) for s in shells):
+        return {}
+    factor = wall_stiffness_factor(payload.get("wall_flexural_stiffness_basis", DEFAULT_NEW_EXPORT_BASIS), "ULS")
+    found = {}
+    for pier in node_derived_pier_layout(payload, model_sha256)["piers"]:
+        properties = [shells[i]["properties"] for i in pier["source_shell_indices"]]
+        if len({p.get(PROPERTY) for p in properties}) != 1 or not properties[0].get(PROPERTY):
+            raise ValueError(f"The plate of pier {pier['id']} is missing or changes within the pier.")
+        found[pier["id"]] = 1e3 * properties[0][PROPERTY], elastic_share(properties[0], factor)
+    return found
 
 
 def thicknesses(walls, shells_of):
@@ -30,8 +83,7 @@ def thicknesses(walls, shells_of):
         plate = float(row.get("plate_mm") or 0.)
         if not plate:
             continue
-        if plate < LEAST_MM:
-            raise ValueError(f"The plate of pier {row['pier']} must be at least {LEAST_MM:g} mm thick.")
+        _least(plate, f"pier {row['pier']}")
         found.update(dict.fromkeys(shells_of[row["pier"]], plate / 1e3))
     return found
 
@@ -57,6 +109,54 @@ def place(ops, nodes, thickness):
         tags[index] = TAG_BASE + index
         ops.element("ASDShellQ4", tags[index], *map(int, nodes[index]), sections[size], "-noeas", "-drillingNL")
     return tags
+
+
+def place_elastic(ops, shells, parts):
+    """Add the plates to the elastic model. ``parts`` holds the element tags of each wall shell. Returns {position: plate tags}.
+
+    The wall keeps the cracked stiffness of the code. The steel keeps its full stiffness.
+    [REF NBC105-2025 §3.4 Table 3-1, printed pp. 18–19, cracked wall; docs/source/components/nonlinear_time_history/wall_steel_plates.py.md]
+    """
+    sections, placed_tags = {}, {}
+    for index, tags in sorted(parts.items()):
+        size = shells[index]["properties"].get(PROPERTY)
+        if not size:
+            continue
+        if size not in sections:
+            sections[size] = SECTION_BASE + round(1e4 * size)
+            ops.section("ElasticMembranePlateSection", sections[size], E, POISSON, size, 0.)
+        placed_tags[index] = [TAG_BASE + PART * k + index for k in range(len(tags))]
+        for own, wall in zip(placed_tags[index], tags):
+            ops.element("ShellMITC4", own, *map(int, ops.eleNodes(wall)), sections[size])
+    return placed_tags
+
+
+def elastic_share(properties, factor):
+    """Force of the plate over the force of the concrete wall in the elastic model: V for shear, N for axial force and bending.
+
+    Both elements have the same nodes and so the same strains. The value for N uses the stiffness without side movement, a little too much.
+    [REF docs/source/components/nonlinear_time_history/wall_steel_plates.py.md]
+    """
+    steel, concrete = E * properties[PROPERTY], properties["E"] * factor * properties["thickness"]
+    return dict(V=steel / (1 + POISSON) / (concrete / (1 + properties["nu"])),
+                N=steel / (1 - POISSON ** 2) / (concrete / (1 - properties["nu"] ** 2)))
+
+
+def elastic_use(row, n, m, v):
+    """Use of the plate under its own part of the elastic forces, in kN and m. 1 is the limit.
+
+    Shear follows Eq. H6-1. Axial force and bending follow the plastic strength of a rectangle, M / Mp + (N / Np)² <= 1, with 0.9 Fy lowered
+    by the shear stress of the same pier (von Mises). ``v`` is the largest shear, or one value for each axial force and moment.
+    [REF ANSI/AISC 341-10 Eq. H6-1, printed p. 9.1-100; docs/source/components/nonlinear_time_history/wall_steel_plates.py.md]
+    """
+    length, plate = row["length_mm"], row["plate_mm"]
+    area = length * plate
+    capacity = STRENGTH_FACTOR * SHEAR_YIELD * FY * area / 1e3
+    v = np.asarray(v, dtype=float)
+    left = 1 - 3 * (v * 1e3 / area / (STRENGTH_FACTOR * FY)) ** 2
+    stress = STRENGTH_FACTOR * FY * np.maximum(left, 1e-9) ** .5
+    use = np.abs(m) * 1e6 / (stress * plate * length ** 2 / 4) + (np.asarray(n) * 1e3 / (stress * area)) ** 2
+    return dict(plate_shear_kN=capacity, plate_shear_use=float(v.max()) / capacity, plate_use=float(np.max(use))), np.maximum(use, v / capacity)
 
 
 def placed(ops):

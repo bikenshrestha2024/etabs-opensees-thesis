@@ -23,7 +23,7 @@ HOOPS = ("legs", "hoop_mm", "spacing_mm", "middle_spacing_mm")
 # What has to be the same in every layout: sizes, longitudinal bars and hoops.
 BARS = dict(beams=("width_mm", "depth_mm", "top", "bottom", "side", "hoops"),
             columns=("size_mm", "bars_per_side", "bar_mm", "bundle", "corner_bars", "hoops"),
-            walls=("length_mm", "thickness_mm", "web_bars", "end_bars", "horizontal_bars", "end_hoops"),
+            walls=("length_mm", "thickness_mm", "plate_mm", "web_bars", "end_bars", "horizontal_bars", "end_hoops"),
             coupling_beams=("depth_m", "thickness_m", "diagonal_bars", "diagonal_columns", "diagonal_hoops_mm"), slabs=("thickness_mm", "strips"))
 
 
@@ -51,7 +51,7 @@ class CommonActions(design.Actions):
             self.names += [f"{name} {case}" for case in part.actions.names]
             self.signed += list(part.actions.signed)
         first = self.parts[0].actions
-        self.frames, self.walls = [first.frames[k] for k in self.rows[0]], first.walls
+        self.frames, self.walls, self.plates = [first.frames[k] for k in self.rows[0]], first.walls, first.plates
         self.frame_g, self.frame_e = (np.concatenate([getattr(p.actions, key)[:, at] for p, at in zip(self.parts, self.rows)]) for key in ("frame_g", "frame_e"))
         self.wall_g, self.wall_e = (np.concatenate([getattr(p.actions, key) for p in self.parts]) for key in ("wall_g", "wall_e"))
 
@@ -88,6 +88,8 @@ def combine(parts):
             raise ValueError(f"{other} and {name} differ in {', '.join(wrong[:5])}. The bars can be the same only where size and place are.")
         if [{k: v for k, v in w.items() if k != "cut"} for w in part.actions.walls] != cuts:
             raise ValueError(f"The walls of {other} and {name} differ.")
+        if part.actions.plates != first.actions.plates:
+            raise ValueError(f"The steel plates in the walls of {other} and {name} differ.")
         if {n: xyz for n, xyz in part.payload["nodes"].items()} != first.payload["nodes"]:
             raise ValueError(f"The points of {other} and {name} differ.")
     members = sorted(i for i in pieces if i in first.place)

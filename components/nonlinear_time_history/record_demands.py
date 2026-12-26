@@ -21,7 +21,7 @@ from typing import NamedTuple
 import numpy as np
 
 from components.inputs.output_contract import atomic_json
-from components.nonlinear_time_history import aci_wall_shear
+from components.nonlinear_time_history import aci_wall_shear, wall_steel_plates
 from components.validation import report_folder
 
 FRAME_TAG = 100001          # solver tag of the first frame. The design counts the same frames from 0.
@@ -130,16 +130,29 @@ def expected_wall_shear(fck, fy, ratio):
 def wall_shear_strengths(planes, design):
     """[(storey, wall, shear stress on the net area, expected strength)] of every whole wall. The pier with the least horizontal bars counts.
 
+    The steel plates alone set the strength where they are stronger than the concrete wall. The two are never added.
+
     [REF NBC105-2025 Annex A §5.6(1), printed p. 79; docs/source/components/nonlinear_time_history/record_demands.py.md]
     """
     found = []
     for row in planes:
         level = row["plane"].rsplit("_", 1)[0] + "_"
-        ratios = [w["horizontal_ratio"] or 0. for w in design.get("walls") or () if w["pier"].startswith(level)]
+        piers = [w for w in design.get("walls") or () if w["pier"].startswith(level)]
+        ratios = [w["horizontal_ratio"] or 0. for w in piers]
+        plates = sum(w["length_mm"] * w["plate_mm"] for w in piers if w.get("plate_mm")) * wall_steel_plates.SHEAR_YIELD * wall_steel_plates.FY
         if ratios and row["shear_kN"] is not None:
             found.append((row["storey"], row["plane"], row["shear_kN"] / row["area"] / 1e3,
-                          expected_wall_shear((row["limit"] / .62) ** 2, design["steel_fy_MPa"], min(ratios))))
+                          max(expected_wall_shear((row["limit"] / .62) ** 2, design["steel_fy_MPa"], min(ratios)), plates / (row["area"] * 1e6))))
     return found
+
+
+def aci_shear(run):
+    """[(check, storey, member, stress, allowed mean)] of the wall shear rule, as the run saved it, with its steel plates.
+
+    [REF ACI 318-25 §A.11.3.2.1, p. 630; docs/source/components/nonlinear_time_history/record_demands.py.md]
+    """
+    return [(f"wall_shear_{row['scope'].lower()}", int(row["storey"]), row["member"], float(row["stress_MPa"]), float(row["limit_MPa"]))
+            for row in run.get("aci_checks") or ()]
 
 
 def aci_strains(walls):
@@ -246,9 +259,8 @@ def member_rows(run, design):
         add("wall_shear", row["storey"], row["plane"], row["stress"], row["limit"])
     for found in wall_shear_strengths(planes.rows if planes else (), design):
         add("wall_shear_strength", *found)
-    ratios = {w["pier"]: w["horizontal_ratio"] or 0. for w in design.get("walls") or ()}
-    for row in aci_wall_shear.rows(planes.rows if planes else (), piers.rows if piers else (), aci_wall_shear.storey_shears(run.get("forces")), ratios, design.get("steel_fy_MPa")):
-        add(f"wall_shear_{row['scope'].lower()}", row["storey"], row["member"], row["stress_MPa"], row["limit_MPa"])
+    for found in aci_shear(run):
+        add(*found)
     walls = report_tables._walls(run) if run["index"] else None
     for found in aci_strains(walls.rows if walls else ()):
         add(*found)

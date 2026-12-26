@@ -104,6 +104,10 @@ def pier_uses(row, actions, places):
         uses = [rc.use(moment, rc.moment_capacity(curve, axial)), rc.use(total[cases, 5], rc.moment_capacity(weak, axial))]
         if row["end_zone_required"]:
             uses.append((axial * zone / length + moment * 1e3 / (length - zone)) / row["end_zone_strength_kN"])
+        if row.get("plate_mm"):                                             # AISC 341 Eq. H6-1 and the plastic strength of the strip
+            from components.nonlinear_time_history.wall_steel_plates import elastic_use
+            share = row["plate_share"]
+            uses.append(elastic_use(row, share["N"] * axial, share["N"] * moment, share["V"] * total[cases, 1])[1])
         stress = total[:, 1] * 1e3 / (.8 * t * length)                      # Annex A Eq. 5.2.1
         out = np.maximum(out, np.maximum(_largest(np.max(uses, axis=0), cases, count), stress / row["shear_stress_limit_MPa"]))
     return out

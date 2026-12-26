@@ -328,7 +328,8 @@ def _aci(run):
         Column("scope", "Checked together", "@"), Column("storey", "Storey", "0"), Column("member", "Wall or pier", "@"), Column("stress", "Shear stress on the net area (MPa)", "0.00"),
         Column("limit", "Allowed mean of the records (MPa)", "0.00"), Column("use", "Stress / allowed", "0.00", "{stress}/{limit}"), Column("decides", "Strength set by", "@")), rows,
         aci_wall_shear.RULE + ". Allowed stress = 0.75 × 0.9 Vne / 1.3 with Vne = 1.5 (0.166 √f'ce + ρ fy) in MPa, at most 1.00 √f'c for all walls of a direction and "
-        "1.25 √f'c for one pier. The code prints these in psi as 2, 12 and 15. The rule judges the mean of the records, so one run alone is no verdict.")
+        "1.25 √f'c for one pier. The code prints these in psi as 2, 12 and 15. A wall with a steel plate may use the plate alone instead: "
+        "0.9 × 0.6 Fy × plate / wall thickness / 1.3, ANSI/AISC 341-10 Eq. H6-1, p. 9.1-100. The rule judges the mean of the records, so one run alone is no verdict.")
 
 
 def _coupling(run):
