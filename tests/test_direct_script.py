@@ -274,6 +274,14 @@ def test_portable_index_requires_both_intact_scripts(tmp_path, monkeypatch):
     case.model_sha256 = "new"
     assert verified_script(case) is None
 
+def test_the_written_scripts_take_the_floor_weights_of_table_5_1():
+    """Dead load in full, 0.3 of the ordinary live load and 0.6 of storage, read with the column names of the saved story table."""
+    from components.model.linear_domain import floor_weights
+
+    row = dict(dead_load_kN="1000", other_live_load_kN="200", storage_live_load_kN="50")
+    assert floor_weights([row, dict(row, dead_load_kN="0")]) == pytest.approx([1000 + 60 + 30, 90])
+
+
 def test_portable_spectrum_scaling_and_eligibility():
     from components.model.portable_linear import coefficient, cqc, scale_forces
     import numpy as np

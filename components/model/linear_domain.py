@@ -227,13 +227,23 @@ window.onresize=draw;update();
     (out / f"{name}.html").write_text(page.replace("LAYOUT", escape(name)).replace("PAYLOAD", payload), encoding="utf-8")
 
 
+def floor_weights(stories):
+    """Seismic weight of every floor in kN from the rows of the saved story table.
+
+    [REF NBC105-2025 §5.2 Table 5-1, printed p. 30; docs/source/components/model/portable_linear.py.md]
+    """
+    from components.nbc105.constants import NBC105_TABLE_5_1_SEISMIC_WEIGHT_FACTORS as SHARE
+
+    parts = dict(dead="dead_load_kN", other_live="other_live_load_kN", storage_live="storage_live_load_kN")
+    return [sum(SHARE[k] * float(v[name]) for k, name in parts.items()) for v in stories]
+
+
 def analysis_inputs(case, settings):
     """Freeze only source inputs. The portable runtime recomputes all responses.
     [REF docs/source/components/model/portable_linear.py.md]
     """
     from components.equivalent_static.code_basis import NBC105_LOAD_FACTORS
     from components.nbc105.clause_05_dynamic_characteristics import DRIFT_LIMITS
-    from components.nbc105.constants import NBC105_TABLE_5_1_SEISMIC_WEIGHT_FACTORS as SHARE
     from components.nbc105.esm_drift_pdelta import read_story_csv, build_schedule, initial_rows
     from components.nbc105.linear_combination_schedule import _patterns
     from components.model.r90_workflow import linear_reference
@@ -245,8 +255,7 @@ def analysis_inputs(case, settings):
     groups = sorted(case.payload["diaphragms"], key=lambda g: g["master_xyz"][2])
     z = [float(v["height_m"]) for v in stories]
     masters = [int(row["master_node_tag"]) for row in stories]
-    parts = dict(dead="dead_load_kN", other="other_live_load_kN", storage="storage_live_load_kN")
-    weights = [sum(SHARE[k]*float(v[name]) for k, name in parts.items()) for v in stories]
+    weights = floor_weights(stories)
     _require(len(z) == len(groups) == 25 and case.payload["base_z_m"] == 0 and math.isclose(z[-1], 95), "R90 elevations")
     for tag, height, g in zip(masters, z, groups):
         _require(g["master_tag"] == tag and math.dist(g["master_xyz"], [12, 9, height]) < 1.e-7, "Floor identity")
