@@ -23,3 +23,7 @@ NBC 105:2025 §3.4, printed p. 19, recommends 10 % of the uncracked torsional st
 ## Walls with a plate
 
 The wall strips are 564 mm thick, so the bar ratios of the panels grow by 600 / 564 and the bar area stays. A design without `net_mm` is refused. See [wall steel plates](wall_steel_plates.py.md#concrete-beside-the-plate).
+
+## Controlled comparison
+
+Designed RC frames now read the column and beam options separately. A plain core uses the cover law and records its actual material and strain limits. A confined core uses hoop geometry. Treat earlier unconfined requests as unverified until checked against actual material tags. The beam axial release is independent of this switch.

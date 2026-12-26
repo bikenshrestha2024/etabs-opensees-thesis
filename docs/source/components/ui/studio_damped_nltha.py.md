@@ -48,3 +48,7 @@ Choose `ground peak` under Seconds, or give the windowless queue `--peak-window`
 
 - **Elastic member check** runs every member of the open layout under the linked records on the elastic building ([guide](../linear_time_history/member_check.py.md)).
 - **Same bars M0–M6** designs one set of bars that carries all layouts of the folder ([guide](../nbc105/common_design.py.md)). Use it before the nonlinear runs, because they read the newest bar design of each layout.
+
+## Controlled comparison
+
+Select a single running row and use **Pause selected**. Wait for **PAUSED LIVE** before Windows hibernation. Keep the worker open. On wake choose **Resume selected**. A stopped or crashed OpenSees process needs a new attempt. A short window never satisfies full duration.

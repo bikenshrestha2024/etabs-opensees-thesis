@@ -331,14 +331,14 @@ def run_elastic_tower(case, plan, devices, records, out):
     ops.analysis("Transient")
     ground = [(np.arange(r["npts"]) * r["dt"], np.loadtxt(r["samples_path"]) * GRAVITY_M_S2) for r in records]
     from components.nonlinear_time_history.damping_regions import classify_elements
-    from components.nonlinear_time_history.energy_balance import EnergyBalanceRecorder
+    from components.nonlinear_time_history.energy_balance import EnergyBalanceRecorder, work_groups
 
     groups = classify_elements(ops, extra_excluded_tags=[r["tag"] for r in devices])
     from components.nonlinear_time_history import member_energy
 
     member_kinds = member_energy.kinds(recorders)
     energy_balance = EnergyBalanceRecorder(
-        ops, structural_tags=groups["structural"], device_tags=groups["excluded"], alpha_m=alpha_m, beta_k=beta_kc,
+        ops, **work_groups(groups, devices), alpha_m=alpha_m, beta_k=beta_kc,
         append_only_history=True, kinds=member_kinds, ground_accel={axis + 1: (lambda t, g=g: float(np.interp(t, *g, right=0.0)))
                                                 for axis, g in enumerate(ground)})
     energy_balance.start(0.0)
@@ -352,10 +352,13 @@ def run_elastic_tower(case, plan, devices, records, out):
     stepper = Stepper(ops, method, dt)
     solver_s, last_print = 0.0, 0.0
     drift = [None, None]
-    with (out / "Story_and_Base_History.csv").open("w", newline="", encoding="utf-8") as g, \
+    from components.nonlinear_time_history.pilot_control import PilotControl
+    with PilotControl(out / "Control", event=plan["event"], orientation=plan["orientation"]) as control, \
+         (out / "Story_and_Base_History.csv").open("w", newline="", encoding="utf-8") as g, \
          (out / "Device_History.csv").open("w", newline="", encoding="utf-8") as d:
         writers = [None, None]
         for step in range(1, steps + 1):
+            control.boundary("STEP", time_s=float(ops.getTime()), streams=(g, d), target_s=steps * dt)
             tick = time.perf_counter()
             try:
                 stepper.step()
@@ -578,6 +581,9 @@ def run_nonlinear_rc(case, plan, devices, records, out, *, linear_reference=None
             config["coupling_beam_hinge_pinching"] = switches["OPENSEES_LINTEL_HINGE_PINCHING"]
             config["coupling_beam_demand_sha256"] = sha256_file(demand)
         (out / "NONLINEAR_RC").mkdir()
+        config["live_control_folder"] = str((out / "Control").resolve())
+        config["requested_frame_cores"] = {"BEAM": plan["beam_core"] == "CONFINED",
+                                           "COLUMN": plan["column_core"] == "CONFINED"}
         atomic_json(out / "Nonlinear_RC_Config.json", config)
         summary = building_exploratory.run(config)
     finally:

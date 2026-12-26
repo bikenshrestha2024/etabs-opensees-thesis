@@ -1,6 +1,6 @@
 # Nonlinear time-history analysis and M0–M6 investigations
 
-**Active owner:** `components/nonlinear_time_history/` · **Current Python modules:** 70 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/nonlinear_time_history/` · **Current Python modules:** 72 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -65,6 +65,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [pilot_recording.py](pilot_recording.py) records synchronized FVD, storey, connection and support demands.
 - [paper_specimen_sources.py](paper_specimen_sources.py)
 - [reduced_fvd_reference.py](reduced_fvd_reference.py) — coupled Ritz/Maxwell research reference; not a production NLTHA path.
+- [pilot_control.py](pilot_control.py)
 - [replay_prefix.py](replay_prefix.py)
 - [research_building_materials.py](research_building_materials.py)
 - [runner_and_gui.py](runner_and_gui.py)

@@ -313,6 +313,20 @@ def test_inventory_accepts_only_nonlinear_and_confined_members(model, tmp_path):
     assert "1 wall shells have no confined end panel" in _inventory(model, tmp_path, required=False)["problems"]
 
 
+def test_inventory_requires_matching_plain_core_evidence_for_comparison(model, tmp_path):
+    requested = {"COLUMN": False, "BEAM": False}
+    with pytest.raises(ValueError, match="plain core"):
+        _inventory(model, tmp_path, frame_cores=requested)
+    section = model["layouts"][0]
+    law = ["Concrete01", -36000., -.002, 0., -.004]
+    section.update(fcc_MPa=36., core_material_tag=COVER, core_law=law, cover_law=law)
+    assert _inventory(model, tmp_path, frame_cores=requested)["status"] == "UNCONFINED_COMPARISON"
+    with pytest.raises(ValueError, match="not confined"):
+        _inventory(model, tmp_path)
+    with pytest.raises(ValueError, match="axial release"):
+        _inventory(model, tmp_path, frame_cores=requested, beam_axial=beam_axial_release.HELD)
+
+
 def test_states_follow_the_strain_of_the_corner_bars(model, tmp_path):
     recorder = recorders.FullRecorders(ops, PAYLOAD, tmp_path, wall_tags={7: 101}, supports=[1, 4, 5], bar_material=BAR, yield_strain=FY / E)
     strain = lambda: max(abs(ops.eleResponse(BASE, "section", 1, "fiber", y, z, BAR, "stressStrain")[1]) for y in (-.22, .22) for z in (-.22, .22))

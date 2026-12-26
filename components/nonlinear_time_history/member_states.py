@@ -30,7 +30,7 @@ def _confined(row):
     return bool(row) and row.get("fcc_MPa", 0) > row.get("fco_MPa", 0) and row.get("eps_cu", 0) > 0
 
 
-def inventory(ops, folder, *, frames, walls, hinges=(), devices=(), braces=(), report=None, frame_tag_base, required=True, beam_axial=None):
+def inventory(ops, folder, *, frames, walls, hinges=(), devices=(), braces=(), report=None, frame_tag_base, required=True, beam_axial=None, frame_cores=None):
     """Count elements by category and check fibres, bars and confinement of each one in the assembled model.
 
     ``report`` is the in-model report of the designed steel. With ``required`` a member that stayed elastic or
@@ -54,9 +54,25 @@ def inventory(ops, folder, *, frames, walls, hinges=(), devices=(), braces=(), r
 
     far = recorders.CORNER_M
     fibre = lambda t: bool(ops.eleResponse(t, "section", 1, "fiber", far, far, *([int(bar)] if bar else []), "stressStrain"))
+    comparison = False
     for category in ("BEAM", "COLUMN"):
-        add(category, frames.get(category, ()), fibre,
-            lambda t: _confined(layouts.get(section_of.get(str(t - frame_tag_base)))), "Fibre section, hoop-confined core")
+        tags = list(frames.get(category, ()))
+        def section(t):
+            return layouts.get(section_of.get(str(t - frame_tag_base))) or {}
+        if (frame_cores or {}).get(category) is False:
+            # Only a deliberate plain-core control can take this path. All
+            # other nonlinear, wall, hinge and axial checks remain mandatory.
+            comparison = True
+            add(category, tags, fibre, None, "Unconfined fibre control, comparison only")
+            rows[-1]["confined"] = sum(_confined(section(t)) for t in tags)
+            for tag in tags:
+                r = section(tag)
+                if not (r.get("core_material_tag") is not None and r["core_material_tag"] == r.get("cover_material_tag")
+                        and r.get("core_law") and r["core_law"] == r.get("cover_law")
+                        and r["core_law"][0] == "Concrete01" and not _confined(r)):
+                    problems.append(f"{category} {tag} does not match the requested plain core")
+        else:
+            add(category, tags, fibre, lambda t: _confined(section(t)), "Fibre section, hoop-confined core")
     end = [r for r in layouts.values() if r.get("kind") == "WALL_END_ZONE"]
     ends_of = report.get("wall_panels_by_shell", {})
     plain_ends = sum(v[0] == v[1] for v in ends_of.values())
@@ -76,7 +92,8 @@ def inventory(ops, folder, *, frames, walls, hinges=(), devices=(), braces=(), r
         problems.append(f"{released} of {len(beams)} beams have the beam axial release, but the ratio asked for is {beam_axial:g}")
     known = {t for tags in (*frames.values(), walls, hinges, braces, devices) for t in tags}
     rest = Counter(ops.eleType(t) for t in ops.getEleTags() if t not in known)
-    result = dict(status="ALL_NONLINEAR_AND_CONFINED" if not problems else "INCOMPLETE", problems=problems, members=rows,
+    success = "UNCONFINED_COMPARISON" if comparison else "ALL_NONLINEAR_AND_CONFINED"
+    result = dict(status=success if not problems else "INCOMPLETE", problems=problems, members=rows,
                   beam_axial=dict(ratio=beam_axial, released_beams=released, beams=len(beams)),
                   other_elements=dict(rest), note="Other elements are the floor shells and rigid links, which stay elastic.", scope=SCOPE)
     atomic_json(Path(folder) / INVENTORY, result)

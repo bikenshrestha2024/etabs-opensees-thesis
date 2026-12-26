@@ -1,0 +1,63 @@
+"""Exercise the DESIGNED route with a recording stub. No OpenSees domain."""
+from unittest.mock import Mock
+
+import pytest
+
+from components.nonlinear_time_history import designed_reinforcement as dr
+
+
+@pytest.fixture
+def frame(monkeypatch):
+    for variable in ("OPENSEES_BEAM_CORE_CONFINEMENT", "OPENSEES_COLUMN_CORE_CONFINEMENT",
+                     "OPENSEES_COLUMN_CORE_MODEL", "OPENSEES_COLUMN_CONFINEMENT_ECU_COEFFICIENT"):
+        monkeypatch.delenv(variable, raising=False)
+    beam = dict(segments=[0], width_mm=550, depth_mm=1000, fck_MPa=45.,
+                top=[6, 25., 1], bottom=[8, 25., 1], side=[2, 16.],
+                hoops=dict(hoop_mm=12., spacing_mm=75., legs=4))
+    column = dict(segment=1, size_mm=1100., bars_per_side=8, bar_mm=25., fck_MPa=45.,
+                  hoops=dict(hoop_mm=16., spacing_mm=100., legs=5))
+    design = dict(steel_fy_MPa=500., cover_mm=dict(BEAM=25., COLUMN=40.), beams=[beam], columns=[column])
+    return dr.DesignedModel(Mock(), design), dict(frames=[dict(category="BEAM"), dict(category="COLUMN")])
+
+
+@pytest.mark.parametrize("beam,column", [(True, True), (False, True), (False, False), (None, None)])
+def test_frame_switches_update_patch_and_recorded_law(frame, monkeypatch, beam, column):
+    built, payload = frame
+    if column is not None:
+        monkeypatch.setenv("OPENSEES_COLUMN_CORE_CONFINEMENT", "LITERATURE_CONSISTENT" if column else "UNCONFINED")
+        monkeypatch.setenv("OPENSEES_COLUMN_CORE_MODEL", "Concrete04" if column else "Concrete01")
+        monkeypatch.setenv("OPENSEES_BEAM_CORE_CONFINEMENT", "LITERATURE_CONSISTENT" if beam else "")
+    tags = built.frames(payload)
+    expected = {"BEAM": beam is not False, "COLUMN": column is not False}
+    assert built.frame_cores == expected
+    materials = {args[1]: [args[0], *args[2:]] for args, _ in built.ops.uniaxialMaterial.call_args_list}
+    for i, row in enumerate(built.rows):
+        assert tags[i] == row["section_tag"]
+        confined = expected[row["kind"]]
+        assert row["core_confined"] is confined
+        tag = row["core_material_tag"]
+        assert built.ops.patch.call_args_list[5*i].args[1] == tag
+        assert materials[tag] == row["core_law"]
+        law = materials[tag]
+        assert law[0] == ("Concrete04" if confined else "Concrete01")
+        assert row["fcc_MPa"] == pytest.approx(-law[1] / 1000)
+        assert row["eps_cc"] == pytest.approx(-law[2])
+        assert row["eps_cu"] == pytest.approx(-law[3 if confined else 4])
+        if not confined:
+            assert tag == row["cover_material_tag"]
+            assert row["fcc_MPa"] == row["fco_MPa"]
+
+
+@pytest.mark.parametrize("beam,column,law", [
+    ("LITERATURE_CONSISTENT", "UNCONFINED", "Concrete01"),
+    ("unknown", "LITERATURE_CONSISTENT", "Concrete04"),
+    ("", "UNCONFINED", "Concrete04"),
+])
+def test_reject_inconsistent_core_pair_before_creating_materials(frame, monkeypatch, beam, column, law):
+    built, payload = frame
+    monkeypatch.setenv("OPENSEES_BEAM_CORE_CONFINEMENT", beam)
+    monkeypatch.setenv("OPENSEES_COLUMN_CORE_CONFINEMENT", column)
+    monkeypatch.setenv("OPENSEES_COLUMN_CORE_MODEL", law)
+    with pytest.raises(ValueError, match="core"):
+        built.frames(payload)
+    built.ops.uniaxialMaterial.assert_not_called()
