@@ -1,5 +1,7 @@
 # Thesis viva · Damped outriggers in a 95 m building
 
+**Can I call the 25 mm or 28 mm wall final?** No. [Compare the two models](../docs/validation/P25_BOUNDARY.md). Explain how a nearly full beam ratio, a blocked anchorage and an estimated nonlinear pier response answer three different questions. [Open the IFC layers for one model at a time](../docs/validation/R90_REVIT.md).
+
 [Why 25 mm plates and four 90 × 14 ribs?](../docs/validation/P25_BOUNDARY.md) · [Force checks and remaining conflicts](../REPORTS/STUDIES/R90/Standalone/Plate25/Boundary/README.md)
 
 **Plate defence** · [Practice questions and numbers](12_PLATE_DEFENCE.md) · [Verification and remaining design issues](../docs/validation/P25_H6.md)

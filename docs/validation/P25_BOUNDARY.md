@@ -1,5 +1,9 @@
 # Fixed openings • plate and rib decision
 
+**Two studies are active.** GitHub main at d3c9252f includes [Claude’s 28 mm plated model](../../REVIEW_MAIN/09_ENGINEERING_QA/08_WALL_STEEL_PLATES/README.md). Its 600 mm walls leave 286 mm on each side. The reported M1 nonlinear estimate of peak pier use changes from 1.06 at 25 mm to 0.95 at 28 mm. That estimate used extrapolated records. A completed Kobe result on that study’s 25 mm variant had a worst pier use of 1.14. The [earlier M1 brace comparison](20261225_SHS350x16_R90x14_SIZES/README.md) gives a Gorkha shortening ratio of 1.01 with the initial coupling bars. Those are separate trials. They preclude selecting either final thickness or the rib detail from the linear table alone. The explicit boundary study below retains the requested 25 mm. The P28 model uses its original plate with no added P25 steel.
+
+The seven P28 payloads each contain 3,200 plated wall panels. The 200 original coupling patches per layout and 7,000 slab panels have no added steel. Their [Revit layers](R90_REVIT.md) share the R90 leg positions. These checks compare placement only. Claude’s history runs are independent.
+
 **Research basis for M0–M6.** Retain one 25 mm steel web on the 600 mm wall mid-plane and four 90 × 14 mm external longitudinal ribs on each inverted-V SHS 350 × 350 × 16 steel leg. Keep every opening, 600 × 1,500 RC coupling beam and FVD axis fixed. This is a controlled comparison. Neither the primary member force envelope nor the elastic buckling result gives permission to fabricate or to declare a composite system qualified.
 
 [Dashboard and numerical results](../../REPORTS/STUDIES/R90/Standalone/Plate25/Boundary/README.md) · [Clause calculations](P25_BOUNDARY_CLAUSES.md) · [Base P25](P25.md) · [Earlier sensitivity](P25_H6.md) · [Revit exchange](../source/components/ui/p25_boundary_ifc.py.md)

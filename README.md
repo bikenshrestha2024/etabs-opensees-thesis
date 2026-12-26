@@ -1,5 +1,7 @@
 # ETABS to OpenSeesPy - NBC 105:2025 thesis research
 
+**Current model and separate comparison** · [R90 with an existing 28 mm plate](REVIEW_MAIN/09_ENGINEERING_QA/08_WALL_STEEL_PLATES/README.md) · [Revit links by plate size](docs/validation/R90_REVIT.md). The 25 mm boundary trial below starts from the unplated reference. Never overlay the two.
+
 **R90 / P25 embedded boundary study** · [Placement, loads and limits](docs/validation/P25_BOUNDARY.md) · [M0–M6 force and coordination results](REPORTS/STUDIES/R90/Standalone/Plate25/Boundary/README.md)
 
 [25 mm plate sensitivity and AISC H6](docs/validation/P25_H6.md) · [Roof and pier studies](REPORTS/STUDIES/R90/Standalone/Plate25/Details/index.html) · [Plate viva](VIVA/12_PLATE_DEFENCE.md)

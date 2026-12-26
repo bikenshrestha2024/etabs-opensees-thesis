@@ -1,5 +1,16 @@
 # R90 · wall plate coordination in Revit 2027
 
+## Choose one wall system
+
+| Saved model | Revit exchange | Where to open |
+|---|---|---|
+| Common480_SHS350x16_R90x14_P28 | [One centred 28 mm plate, 286 mm RC either side](../source/components/ui/r90_plated_ifc.py.md) | **Plate 28 mm · Revit** in Direct OpenSeesPy or either Studio. Link P28_Plates.ifc and one P28 layout. |
+| Common480_SHS350x16_R90x14 with Boundary25 mass trial | [25 mm clear webs and embedded boundaries](P25_BOUNDARY.md) | **Plate & ribs · C-H6.2 · Revit** under the explicit beam workflow. For the [revised cage](../source/components/ui/p25_rise_ifc.py.md) link Rise.ifc once, with the previous cage hidden. |
+
+To reproduce the first exchange, run `python -m components.ui.r90_plated_ifc "../outputs/Common480_SHS350x16_R90x14_P28"`. The receiving project must use the same coordinates. The branch with 28 mm plates has its own evidence. Do not reuse P25 steel boundaries, stud schedules or acceptance results for it. Both exchanges remain geometry for review. Native Revit project import and built-in interference checks require confirmation in Revit.
+
+## P25 variants
+
 [Separate boundary and rib layers for Revit](../source/components/ui/p25_boundary_ifc.py.md) · [Engineering scope](P25_BOUNDARY.md)
 
 [Structural checks, connector interaction and evidence limits](P25_H6.md) · [Two-leaf roof geometry](../source/components/nbc105/p25_roof.py.md)
