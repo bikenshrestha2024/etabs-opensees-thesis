@@ -30,7 +30,7 @@ STOREY_FORCES = "Storey_Forces_History.csv"
 FILE = "Wall_Shear_ACI_Checks.csv"
 SCOPES = dict(STOREY="All walls of one direction", PIER="Single pier")
 RULE = "ACI 318-25 §A.11.3.2.1, p. 630, with ASCE 7-22 Eq. 16.4-1, p. 190"
-BEAM_RULE = "ACI 318-25 R18.10.7.4, p. 365, with φ 0.85 of §21.2.4.4, p. 435"
+BEAM_RULE = "ACI 318-25 §18.10.7.4 commentary, p. 365, with φ 0.85 of §21.2.4.4, p. 435"
 
 
 class Limit(NamedTuple):
@@ -50,7 +50,7 @@ def root_factor(k):
 def coupling_beam_limit(fck):
     """Largest design shear stress of a coupling beam with diagonal bars, in MPa on the gross section: 0.85 times 10 √f'c in psi.
 
-    [REF ACI 318-25 R18.10.7.4, p. 365 and §21.2.4.4, p. 435; docs/source/components/nonlinear_time_history/aci_wall_shear.py.md]
+    [REF ACI 318-25 §18.10.7.4 commentary, p. 365 and §21.2.4.4, p. 435; docs/source/components/nonlinear_time_history/aci_wall_shear.py.md]
     """
     return .85 * root_factor(10) * math.sqrt(CYLINDER * fck)
 

@@ -47,7 +47,7 @@ One bar design serves M0 to M6. No member size changed. Every beam, column, join
 | Steel plate, its own part | ANSI/AISC 341-10 Eq. H6-1, p. 9.1-100 | Decides | – | 0.50 | 0 of 225 |
 | Whole wall shear on the plate alone | ANSI/AISC 341-10 Eq. H6-1, p. 9.1-100 | Side value | – | 0.46 | 0 of 225 |
 | Coupling beam, diagonal steel | NBC 105:2025 Annex A §5.5, pp. 78–79 | Decides | 1.00 | 1.00 | 0 of 100 |
-| Coupling beam shear, diagonal bars | ACI 318-25 R18.10.7.4, p. 365, φ 0.85 of §21.2.4.4, p. 435 | Side value | 0.88 | 0.96 | 0 of 100 |
+| Coupling beam shear, diagonal bars | ACI 318-25 §18.10.7.4 commentary, p. 365, φ 0.85 of §21.2.4.4, p. 435 | Side value | 0.88 | 0.96 | 0 of 100 |
 | Wall shear stress, concrete part | IS 16700:2023 §8.5.8, p. 13 | Side value | 1.51 | 1.54 | 34 of 225 |
 | Coupling beam shear stress | IS 16700:2023 §8.5.8, p. 13 | Side value | 1.87 | 2.03 | 72 of 100 |
 
@@ -61,8 +61,9 @@ IS 16700 halves its limit for a wall in tension and for a coupling beam and coun
 |---|---|
 | Plate and concrete are never added | A wall passes with the plate alone or with the reinforced concrete alone. Tests show that both work together, so this is on the safe side |
 | Edition of AISC 341 | The rules come from the 2010 edition. The 2022 edition was not available and has to be checked before a final design |
+| Edges of the plate | AISC 341-10 §H6 is written for plates held by steel or composite columns and beams. Here the reinforced wall ends and the floors hold the plate. The supervisor has to accept this use of the rule |
 | Bond | The model has full bond. Studs or ties have to be designed (AISC 341-10 §H6.5c, printed p. 9.1-101) |
-| Crossing bars | The diagonal bars of the coupling beams and the hoops of the wall ends cross the plate. Holes or welded couplers need a drawing |
+| Crossing bars | The plate leaves 287.5 mm of concrete on each side. The diagonal bars and the trim bars at the doors have to fit into that depth, and the hoops of the wall ends have to stay on one side of the plate or pass through holes. This needs a drawing |
 | IS 16700:2023 §8.5.8, p. 13 | Side reference. Its limit counts no plate and no diagonal bars |
 | Splices | The plate needs splices, for example at each floor. Their welds have to carry the full plate shear |
 

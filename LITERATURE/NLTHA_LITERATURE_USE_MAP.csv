@@ -165,7 +165,6 @@ R05,REGISTER,,pilot_recording,1
 R10,REGISTER,,soil_c_physics_preflight,1
 R10,REGISTER,,thesis_quality,1
 R12,REGISTER,,wall_topology,1
-R18,REGISTER,,aci_wall_shear,1
 Scott & Fenves 2010,INDEXED,"Scott M.H., Fenves G.L. (2010) Krylov subspace accelerated Newton algorithm: application to dynamic progressive collapse simulation of frames, J. Struct. Eng. 136(5):473-480, doi:10.1061/(ASCE)ST.1943-541X.0000143",runner_and_gui,1
 Taylor manual,OFFICIAL_DOCUMENTATION,"Taylor Devices Inc. Fluid Viscous Dampers, General Guidelines for Engineers Including a Brief History. 3-24 digital edition, printed pp. 43–44, Eqs. 7.1.4–7.1.6 and Table 7.1.1. No DOI stated",taylor_case,1
 Uang & Bertero 1990,INDEXED,"Uang C.-M., Bertero V.V. (1990) Evaluation of seismic energy in structures, Earthquake Engineering & Structural Dynamics 19(1):77-90, doi:10.1002/eqe.4290190108",building_exploratory,3

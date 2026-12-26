@@ -60,4 +60,4 @@ A wall passes with its steel plate alone or with its reinforced concrete alone. 
 
 ## Coupling beams with diagonal bars
 
-`coupling_beam_limit(fck)` gives the largest design shear stress: 0.85 · 10√f'c in psi, which is 0.85 · 0.83√f'c in MPa (ACI 318-25 R18.10.7.4, p. 365, and §21.2.4.4, p. 435). M45 has f'c = 0.8 · 45 = 36 MPa and a limit of 4.24 MPa. The case check shows it beside the IS 16700 §8.5.8 value of 2 MPa, which counts no diagonal bars. NBC 105:2025 Annex A §5.5 decides.
+`coupling_beam_limit(fck)` gives the largest design shear stress: 0.85 · 10√f'c in psi, which is 0.85 · 0.83√f'c in MPa (ACI 318-25 §18.10.7.4 commentary, p. 365, and §21.2.4.4, p. 435). M45 has f'c = 0.8 · 45 = 36 MPa and a limit of 4.24 MPa. The case check shows it beside the IS 16700 §8.5.8 value of 2 MPa, which counts no diagonal bars. NBC 105:2025 Annex A §5.5 decides.

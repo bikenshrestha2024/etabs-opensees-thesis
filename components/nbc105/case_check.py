@@ -49,7 +49,7 @@ def _source(clause):
     if page:
         return f"{report_sources.CODE}, {page}"
     if clause.startswith("ACI "):
-        return aci_wall_shear.BEAM_RULE if "R18" in clause else aci_wall_shear.RULE
+        return aci_wall_shear.BEAM_RULE if "18.10.7" in clause else aci_wall_shear.RULE
     if clause.startswith("AISC "):
         return "ANSI/AISC 341-10, p. 9.1-100"
     return f"doi:{report_sources.paper('L112').doi}" if clause == HINGE else "not NBC, side reference" if clause.startswith("IS ") else "project check"
@@ -154,7 +154,7 @@ def design_rows(root, sha):
                                      "Gross depth lower bound. Verify bearing width, effective depth and joint detailing.")))
                 if group == "coupling_beams" and ACI_BEAMS in codes:
                     aci = codes[ACI_BEAMS]
-                    rows.append(_row("Design", label + " by ACI 318-25", "ACI 318-25 R18.10.7.4", f"{aci['over']} of {aci['members']} over limit, highest use {aci['use']:.2f}",
+                    rows.append(_row("Design", label + " by ACI 318-25", "ACI 318-25 §18.10.7.4 commentary", f"{aci['over']} of {aci['members']} over limit, highest use {aci['use']:.2f}",
                                      "1.00", not aci["over"] or REVIEW, "Limit for diagonal bars, compared with the IS value above. NBC 105:2025 decides."))
                 if group == "coupling_beams":
                     above = sum(WALL_SCREEN in (m["reason"] + ";" + m.get("reference_flags", "")).split(";") for m in members)
