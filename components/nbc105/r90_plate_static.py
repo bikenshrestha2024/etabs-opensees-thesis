@@ -18,7 +18,10 @@ from components.validation.report_folder import TOGETHER, reports_root
 
 
 def pier(axis, line, lo, hi):
-    """R90 wall lines and opening edges. Reject a panel straddling a void."""
+    """R90 wall lines and opening edges. Reject a panel straddling a void.
+
+    [REF docs/validation/R90_PLATE_REVIEW.md]
+    """
     for coordinate in ((6, 12), (6, 12, 18))[axis]:
         if abs(coordinate - line) > 1e-6:
             continue
@@ -77,6 +80,10 @@ def overlay(ops, mm):
 
 
 def trial(case):
+    """Bare and plated walls of one layout under the same lateral forces. Rows for every pier, direction and eccentricity.
+
+    [REF docs/validation/R90_PLATE_REVIEW.md]
+    """
     path = verified_script(case)
     if not path:
         raise ValueError("Regenerate verified explicit beam scripts first")
@@ -158,7 +165,10 @@ def trial(case):
 
 
 def sensitivity(rows):
-    """Check each pier at both eccentricities before comparing absolute envelopes."""
+    """Check each pier at both eccentricities before comparing absolute envelopes.
+
+    [REF docs/validation/R90_PLATE_REVIEW.md]
+    """
     summary = []
     for axis in "XY":
         subset = [x for x in rows if x["axis"] == axis]
@@ -209,6 +219,10 @@ def sensitivity(rows):
 
 
 def identity(case):
+    """Hashes of the model, its settings and its written script.
+
+    [REF docs/validation/R90_PLATE_REVIEW.md]
+    """
     script = verified_script(case)
     if not script:
         raise ValueError("Missing R90 beam script")
@@ -216,7 +230,10 @@ def identity(case):
 
 
 def publish(output, identities):
-    """Link a completed comparison only after validation of all 3,150 cases."""
+    """Link a completed comparison only after validation of all 3,150 cases.
+
+    [REF docs/validation/R90_PLATE_REVIEW.md]
+    """
     summary = []
     body = []
     for name in [f"M{i}" for i in range(7)]:
@@ -268,7 +285,10 @@ Shared nodes assume full transfer. Check connections and foundations before taki
 
 
 def plate_page(case):
-    """Hide incomplete, mismatched and edited comparisons."""
+    """Hide incomplete, mismatched and edited comparisons.
+
+    [REF docs/validation/R90_PLATE_REVIEW.md]
+    """
     folder = reports_root(case.root) / TOGETHER / "Plate_static"
     stamp = max(folder.glob("*/Plate.json"), default=None)
     if not stamp:

@@ -49,7 +49,10 @@ def split(history, index, duration):
 
 
 def check(z, model, designs):
-    """Keep plate stress, total demand, RC + link residual and Claude's independent metrics distinct."""
+    """Keep plate stress, total demand, RC + link residual and Claude's independent metrics distinct.
+
+    [REF docs/validation/R90_PLATE_REVIEW.md]
+    """
 
     def get(name):
         return json.loads((z / (name + ".json")).read_bytes())
@@ -147,7 +150,10 @@ def check(z, model, designs):
 
 
 def audit(case):
-    """Collect finalised windows only. Never read active .part data."""
+    """Collect finalised windows only. Never read active .part data.
+
+    [REF docs/validation/R90_PLATE_REVIEW.md]
+    """
     model = (case / "OpenSees_Complete_Model_Data_V118.json").read_bytes()
     designs = {}
     for path in (case / "09_SOFTWARE_DIAGNOSTICS/REINFORCEMENT_DESIGN").glob(
