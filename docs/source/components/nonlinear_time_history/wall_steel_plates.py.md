@@ -95,6 +95,8 @@ Four of the six piers stand in storey 16, just above the end of the plate. A pla
 
 The second check is an engineering judgement on the safe side. AISC 341-10 asks only for the shear.
 
+`require_no_plate` stops the [P25 study](../../../validation/P25.md) and the [quick comparison](../../../validation/R90_PLATE_REVIEW.md) on a model that already has the plate. They add their own plate to a model without one, so its weight and stiffness would count twice.
+
 The wall forces used for the bars come from the concrete panels of the model. The part of the plate is left out there, because the plate has its own check. Concrete wall and plate together carry the whole force.
 
 ## Limits

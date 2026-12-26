@@ -48,6 +48,44 @@ def split(history, index, duration):
     return names, total, plate, total - plate
 
 
+def material_rows(wall, fy, total_kN, plate_kN, residual_kN):
+    """Three distinct screens at a single pier. Peak forces can occur at different times.
+
+    No addition of strengths and no switching an ACI row to a steel resistance.
+    [REF VIVA/11_NONLINEAR_ACCEPTANCE.md, NBC 105:2025 A §5.2, AISC 341-22 H6.5b–c]
+    """
+    from components.nonlinear_time_history.aci_wall_shear import limit
+
+    length = wall["length_mm"]
+    t = wall["thickness_mm"]
+    plate = float(wall.get("plate_mm") or 0)
+    if not (
+        0 <= plate < t
+        and length > 0
+        and all(math.isfinite(x) and x >= 0 for x in (total_kN, plate_kN, residual_kN))
+        and (plate or plate_kN <= 1.0e-4)
+    ):
+        raise ValueError("Invalid plate or force record")
+    net = length * (t - plate)
+    rc = limit(
+        wall["fck_MPa"], fy, wall["horizontal_ratio"] * t / (t - plate), single=True
+    )
+    # Only a hypothetical stiffened-plate resistance against the entire shear.
+    # AISC H6 boundaries, buckling restraint, studs and load transfer are unverified.
+    steel = 0.9 * 0.6 * 345 * plate * length / 1000 / 1.3
+    return {
+        "rc_link_NBC_MPa": residual_kN * 1000 / (0.8 * net),
+        "rc_link_NBC_limit_MPa": 0.62 * math.sqrt(wall["fck_MPa"]),
+        "rc_link_ACI_use": residual_kN * 1000 / net / rc.allowed,
+        "ACI_total_use": total_kN * 1000 / net / rc.allowed,
+        "ACI_RC_only_limit_MPa": rc.allowed,
+        "plate_mean_MPa": plate_kN * 1000 / (length * plate) if plate else None,
+        "plate_only_kN": steel if plate else None,
+        "plate_whole_demand_use": total_kN / steel if plate else None,
+        "release": "OPEN",
+    }
+
+
 def check(z, model, designs):
     """Keep plate stress, total demand, RC + link residual and Claude's independent metrics distinct.
 
@@ -117,6 +155,9 @@ def check(z, model, designs):
                 **meta,
                 pier=key,
                 plate_mm=t,
+                **material_rows(
+                    w, bars["steel_fy_MPa"], peak(total), peak(steel), peak(rc)
+                ),
                 cut=names[k],
                 time_at_residual_s=float(x[i, 0]),
                 total_at_residual_kN=total[i, k],

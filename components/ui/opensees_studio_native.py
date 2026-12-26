@@ -218,6 +218,19 @@ def _analysis_dock(window, case):
             plate = QPushButton("Wall plate · fixed forces")
             plate.clicked.connect(open_plate)
             layout.addWidget(plate)
+
+        def open_p25():
+            import webbrowser
+            from PySide6.QtWidgets import QMessageBox
+            from components.nbc105.p25_review import page
+            report = page(case)
+            if report:
+                webbrowser.open(report.as_uri())
+            else:
+                QMessageBox.information(window, "Updated mass", "Use Run beam model → 25 mm embedded plate.")
+        study = QPushButton("P25 results · Python / Tcl · IFC")
+        study.clicked.connect(open_p25)
+        layout.addWidget(study)
         return _attach_dock(window, body, layout, dock, scroll)
     from components.model.outrigger_layout import PRESETS
     if case.root.name in PRESETS and hasattr(window, "_thesis_edition"):

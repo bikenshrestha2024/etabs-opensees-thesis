@@ -1,6 +1,6 @@
 # NBC 105:2025 reference rules (Clauses 1–10, Annex A/B)
 
-**Active owner:** `components/nbc105/` · **Current Python modules:** 25 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/nbc105/` · **Python files including the package initializer:** 63 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -71,3 +71,17 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [r90_corrective.py](r90_corrective.py) — Bar alternatives at the same member sizes. Rejected trials stay visible.
 - [r90_plate_static.py](r90_plate_static.py) — Bare walls and walls with a steel plate under the same lateral forces, M0 to M6.
 - [r90_plate_audit.py](r90_plate_audit.py) — Wall shear shared between concrete and steel plate in finished trials.
+
+## P25 linear study
+
+[Calculation and checks](../../docs/validation/P25.md) · [Interpretation](../../VIVA/PLATED_RESULTS.md)
+
+- [p25.py](p25.py) · [Guide](../../docs/source/components/nbc105/p25.py.md)
+- [p25_coupling.py](p25_coupling.py) · [Guide](../../docs/source/components/nbc105/p25_coupling.py.md)
+- [p25_dashboard.py](p25_dashboard.py) · [Guide](../../docs/source/components/nbc105/p25_dashboard.py.md)
+- [p25_members.py](p25_members.py) · [Guide](../../docs/source/components/nbc105/p25_members.py.md)
+- [p25_parity.py](p25_parity.py) · [Guide](../../docs/source/components/nbc105/p25_parity.py.md)
+- [p25_review.py](p25_review.py) · [Guide](../../docs/source/components/nbc105/p25_review.py.md)
+- [p25_schedule.py](p25_schedule.py) · [Guide](../../docs/source/components/nbc105/p25_schedule.py.md)
+- [p25_tcl.py](p25_tcl.py) · [Guide](../../docs/source/components/nbc105/p25_tcl.py.md)
+- [r90_plate_detail.py](r90_plate_detail.py) · [Guide](../../docs/source/components/nbc105/r90_plate_detail.py.md)

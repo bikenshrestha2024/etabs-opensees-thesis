@@ -12,6 +12,7 @@ from pathlib import Path
 import numpy as np
 
 from components.model.linear_domain import verified_script
+from components.nonlinear_time_history.wall_steel_plates import require_no_plate
 from components.shared.file_hashing import sha256_file
 from components.ui.opensees_studio_case import load_case
 from components.validation.report_folder import TOGETHER, reports_root
@@ -84,6 +85,7 @@ def trial(case):
 
     [REF docs/validation/R90_PLATE_REVIEW.md]
     """
+    require_no_plate(case.payload)
     path = verified_script(case)
     if not path:
         raise ValueError("Regenerate verified explicit beam scripts first")

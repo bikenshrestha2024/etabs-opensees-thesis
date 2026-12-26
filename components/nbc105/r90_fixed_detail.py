@@ -506,7 +506,7 @@ def seal(output, identities, *, beam=False):
     (output / "Snapshot.json").write_text(json.dumps(data, indent=2), encoding="utf-8")
 
 
-def snapshot(case, *, beam=False):
+def snapshot(case, *, beam=False, plate=False):
     """Find the latest sealed study for this layout. Never auto-apply a trial.
     [REF docs/source/components/nbc105/r90_fixed_detail.py.md]
     """
@@ -517,8 +517,10 @@ def snapshot(case, *, beam=False):
     from components.validation.report_folder import TOGETHER, reports_root
 
     root = reports_root(case.root) / TOGETHER / ("Beam_review" if beam else "Member_review")
+    if plate:
+        root = root.parent
     stamp = max(
-        root.glob("*/Snapshot.json"), key=lambda p: p.stat().st_mtime_ns, default=None
+        root.glob("P25_*/review/Snapshot.json" if plate else "*/Snapshot.json"), key=lambda p: p.stat().st_mtime_ns, default=None
     )
     if stamp is None:
         return None
@@ -527,6 +529,15 @@ def snapshot(case, *, beam=False):
         if set(obj["study"]) != {f"M{i}" for i in range(7)}:
             return None
         info = obj["study"][case.root.name]
+        if plate:
+            folder = stamp.parent.parent / case.root.name
+            if (not beam or sha256_file(folder / "Plate.json") != info["spec"]
+                    or sha256_file(folder / (case.root.name + ".py")) != info["python"]
+                    or sha256_file(folder / (case.root.name + ".tcl")) != info["tcl"]
+                    or not {"Plate.csv","Coverage.csv","Diagonal_trial.csv","Proposed_checks.csv",
+                            "Comparison.csv","Detail_Headers.csv"} <= obj["files"].keys()
+                    or any(sha256_file(stamp.parent / key) != value for key, value in obj["files"].items())):
+                return None
         if info["model"] != case.model_sha256 or info["config"] != case.config_sha256:
             return None
         if sha256_file(case.root / LOADS) != info["loads"]:

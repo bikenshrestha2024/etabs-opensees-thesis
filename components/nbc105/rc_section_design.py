@@ -179,7 +179,7 @@ def torsion_moment(torque, width, depth):
     return np.abs(torque) * (1 + depth / width) / 1.7
 
 
-def select_beam_faces(axial, hogging, torque, *, width, depth, edge, fck, fy, column_face, floor_area=0.):
+def select_beam_faces(axial, hogging, torque, *, width, depth, edge, fck, fy, column_face, floor_area=0., minimum_areas=(0., 0.)):
     """Smallest top and bottom bars for concurrent sets of N, hogging moment and torque.
 
     Returns (top, bottom, use, reason). [REF NBC105-2025 Annex A §4.1.2, printed pp.60-61; IS 456 §41.4.2]
@@ -203,6 +203,11 @@ def select_beam_faces(axial, hogging, torque, *, width, depth, edge, fck, fy, co
         for side in (0, 1):
             other = (bottom, top)[side]
             fits = [f for f in menu if allowed(f, other if side and column_face else None)]
+            # A plated trial can retain a lower bound from a separately checked common cage.
+            # Never silently drop that bound if the chosen practical menu cannot meet it.
+            fits = [f for f in fits if f.area + 1.e-8 >= minimum_areas[side]]
+            if not fits:
+                raise ValueError("Retained beam steel exceeds the feasible face menu")
             fits = [f for f in fits if f.area >= (top, bottom)[side].area] or fits[-1:]
             pick = next((f for f in fits if ratio(f, other, needs[side]) <= 1), None)
             if pick is None:

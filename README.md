@@ -1,5 +1,9 @@
 # ETABS to OpenSeesPy - NBC 105:2025 thesis research
 
+**P25 · 26 December 2026** · [M0–M6 results](VIVA/PLATED_RESULTS.md) · [Viva preparation](VIVA/README.md) · [Schedules and comparison tables](REPORTS/STUDIES/R90/Standalone/Plate25/README.md) · [Reproduce the plate study](docs/validation/P25.md) · [Revit coordination](docs/validation/R90_REVIT.md)
+
+In the direct workflow, open **Run scripts → Wall → 25 mm plate** for one layout or select **Run M0–M6 + member checks (Py)** under the plate heading. The proposed bars clear the recorded force checks. Separate geometry and design issues remain open.
+
 **R90 | 25 December 2026** · [M5 columns 90 and 110](docs/source/components/nbc105/r90_columns.py.md) · [Open the M0–M6 workflow](docs/source/components/sections/retained_fvd.py.md) · [ESM / MRSM table](REPORTS/STUDIES/R90/ALL_LAYOUTS/FVD_SIZING/R90_20261225_1453/Linear_M0_M6.csv) · [Cd 5,200 workbook](REPORTS/STUDIES/R90/ALL_LAYOUTS/FVD_SIZING/R90_20261225_1453/FVD_R90.xlsx)
 
 

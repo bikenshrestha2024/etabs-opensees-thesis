@@ -1,0 +1,66 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>P25 · M0–M6 | Linear study</title>
+<style>
+body{margin:auto;padding:3% 4%;max-width:1400px;background:#f5f8fa;color:#132c41;font:16px/1.5 system-ui,sans-serif}
+h1{font-size:clamp(26px,3vw,40px);margin:10px 0}h2{font-size:19px;margin:0 0 10px}header{border-top:5px solid #08756a;padding-top:20px}
+section,article{padding:20px 22px;background:white;border:1px solid #dbe5eb;border-radius:10px;margin:12px 0}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}p{margin:8px 0 15px}
+small{color:#476273}a{color:#075b82;display:inline-block;margin:3px 14px 3px 0;text-underline-offset:3px}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}td,th{padding:10px;border-bottom:1px solid #e1eaef;text-align:right}
+thead{background:#17374b;color:#fff}tbody tr:hover{background:#edf8f6}.open{background:#fff1d2;color:#673f05;padding:15px 18px;border-radius:7px}
+</style><header><b>R90 &nbsp; / &nbsp; 25 mm embedded plate &nbsp; / &nbsp; Updated mass</b>
+<h1>Gravity, P–Δ and seismic response</h1>
+<p>One proposed schedule across M0–M6 · 449,275 paired member checks ·
+0 proposed force flags</p></header>
+<p class="open"><b>Design review remains open.</b> 700 local pier proportions require review.
+Check plate transfer, boundary members and bar clearances. Nonlinear acceptance is separate.</p>
+<section><h2>Layout comparison</h2><div style="overflow:auto"><table><thead><tr><th>Layout</th><th>Steel / FVD legs</th><th>D + L<br>kN</th><th>Seismic<br>kN</th>
+<th>MRSM<br>ULS drift</th><th>MRSM<br>SLS drift</th><th>Force flags<br>saved → proposed</th><th>Peak use</th><th>Annex B</th><th>IS shear<br>ULS</th><th>Scripts</th></tr></thead>
+<tbody><tr><th>M0</th><td>0 / 0</td>
+        <td>311,287.7</td><td>275,908.1</td>
+        <td>0.752%</td><td>0.146%</td>
+        <td>714 → 0</td>
+        <td>0.99813</td>
+        <td>0</td>
+        <td>170</td><td> </td></tr><tr><th>M1</th><td>20 / 0</td>
+        <td>311,484.6</td><td>276,104.9</td>
+        <td>0.686%</td><td>0.138%</td>
+        <td>54 → 0</td>
+        <td>0.99946</td>
+        <td>74</td>
+        <td>184</td><td> </td></tr><tr><th>M2</th><td>0 / 20</td>
+        <td>311,620.1</td><td>276,240.4</td>
+        <td>0.752%</td><td>0.146%</td>
+        <td>722 → 0</td>
+        <td>0.99855</td>
+        <td>0</td>
+        <td>174</td><td> </td></tr><tr><th>M3</th><td>56 / 0</td>
+        <td>311,839.0</td><td>276,459.3</td>
+        <td>0.675%</td><td>0.137%</td>
+        <td>72 → 0</td>
+        <td>0.97406</td>
+        <td>68</td>
+        <td>190</td><td> </td></tr><tr><th>M4</th><td>36 / 20</td>
+        <td>311,974.5</td><td>276,594.8</td>
+        <td>0.708%</td><td>0.140%</td>
+        <td>438 → 0</td>
+        <td>0.99047</td>
+        <td>84</td>
+        <td>176</td><td> </td></tr><tr><th>M5</th><td>112 / 0</td>
+        <td>312,390.3</td><td>277,010.6</td>
+        <td>0.678%</td><td>0.135%</td>
+        <td>134 → 0</td>
+        <td>0.98945</td>
+        <td>72</td>
+        <td>204</td><td> </td></tr><tr><th>M6</th><td>72 / 40</td>
+        <td>312,661.3</td><td>277,281.6</td>
+        <td>0.708%</td><td>0.140%</td>
+        <td>112 → 0</td>
+        <td>0.99307</td>
+        <td>98</td>
+        <td>196</td><td> </td></tr></tbody></table></div><p><small>Peak use includes SLS force diagnostics and ULS ESM comparisons. Annex B counts adjacent-member flags. IS counts depth-based flags by member and method. FVD locations are reserved for histories.</small></p>
+<a href="Comparison.csv">Comparison</a> <a href="Response.csv">Response</a> <a href="Coverage.csv">Coverage</a> <a href="Source_check.csv">Source check</a> <a href="Native_gravity.csv">Native gravity</a>  </section>
+<main><article><h2>Common frame schedule</h2> <a href="Proposed_beams.csv">Beams</a> <a href="Proposed_columns.csv">Columns</a> <a href="Proposed_joints.csv">Joints</a> <a href="Proposed_checks.csv">Checks</a></article>
+<article><h2>Core and openings</h2><p>Peak diagonal use 0.9931. Plate section proxy 0.7916 of nominal yield.</p>
+<a href="Diagonal_trial.csv">Diagonal trial</a> <a href="Plate.csv">Plate</a> <a href="Proposed_net_shear.csv">Net shear</a> <a href="Proposed_boundary.csv">Boundary</a> <a href="Detail_Headers.csv">Detail headers</a> <a href="Detail_Trim_offset.csv">Detail trim offset</a> <a href="Detail_Roof_split.csv">Detail roof split</a></article>
+<article><h2>Separate checks</h2><a href="Proposed_Annex_B.csv">Annex b</a> <a href="Proposed_IS.csv">Is</a> <a href="Piers.csv">Piers</a> <a href="Detail_Piers.csv">Detail piers</a> <a href="Detail_Joints.csv">Detail joints</a> <a href="Detail_Beam_flags.csv">Detail beam flags</a> <a href="Combinations.csv">Combinations</a></article></main></html>

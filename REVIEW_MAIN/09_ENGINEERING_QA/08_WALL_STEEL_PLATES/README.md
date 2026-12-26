@@ -53,6 +53,17 @@ One bar design serves M0 to M6. No member size changed. Every beam, column, join
 
 IS 16700 halves its limit for a wall in tension and for a coupling beam and counts neither the plate nor the diagonal bars. The 34 wall piers above it can carry their whole shear on the plate alone. The coupling beams stay above it. They follow NBC 105:2025 Annex A §5.5, which asks for diagonal bars and sets no stress limit, and they stay inside the ACI limit for beams with diagonal bars.
 
+## A second check with other scripts
+
+The [P25 study](../../../VIVA/PLATED_RESULTS.md) adds the same plate to the saved model without plates and solves it with its own scripts. This page uses a model that has the plate from the start. The two agree.
+
+| M1 | This page | P25 study |
+|---|---:|---:|
+| Dead and live load | 311,485 kN | 311,485 kN |
+| Base shear X at ULS | 26,581 kN | 26,489 kN |
+
+The P25 study also proposes other bars, with 28 mm bars at the wall ends. The earthquake runs of this page use the [common design](../../../docs/source/components/nbc105/common_design.py.md), the same bars in M0 to M6. A model that already has the plate cannot get a second one, because `require_no_plate` stops the P25 scripts.
+
 @@NLTHA@@
 
 ## Comments for the reviewer

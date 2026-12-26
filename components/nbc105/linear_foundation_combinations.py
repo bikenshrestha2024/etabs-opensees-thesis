@@ -462,7 +462,14 @@ def _write_method(case, out, rows, report, supports, coords, gravity, esm, mrsm,
             write_table(member_path, records, columns=tuple(records[0]))
             additional.append(member_path)
             if walls is not None:
-                records = list(walls.rows(row["case"], actions[count:], None if envelopes is None else envelopes[count:]))
+                last = count + len(walls.cuts)
+                if report.get("plate"):
+                    steel_path = member_path.with_name("Plate_cuts.npz")
+                    np.savez_compressed(steel_path, static=actions[last:], spectrum=(
+                        np.zeros_like(actions[last:]) if envelopes is None else envelopes[last:]),
+                        members=[w["member"] for w in walls.cuts])
+                    additional.append(steel_path)
+                records = list(walls.rows(row["case"], actions[count:last], None if envelopes is None else envelopes[count:last]))
                 write_table(member_path.with_name(WALL_ACTIONS), records, columns=tuple(records[0]))
                 additional.append(member_path.with_name(WALL_ACTIONS))
             if row["case"] == "ULS_GRAVITY" and capacity_gravity is not None:
@@ -502,7 +509,7 @@ def _both_ends(values, frames):
 
 
 def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=False,
-        expected_source=None, state="ULS", site=None, collect=None, line_beams=False):
+        expected_source=None, state="ULS", site=None, collect=None, line_beams=False, plate_spec=None):
     """Recover source-bound first-order ULS or SLS reactions at the 32 physical supports.
 
     ``site`` holds typed site values and optional wall areas. Without it the matched workbook is read.
@@ -555,6 +562,12 @@ def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=Fa
             os.environ.update(overrides)
             assembled = build_complete_model(local, mode="elastic", preload=False, limit_state=state,
                                              first_order=True, damper_hosts=hosts, element_map_output=element_map)
+            plate = None
+            if plate_spec is not None:
+                if not line_beams or publish or collect is not None:
+                    raise ValueError("Use an isolated plated beam study")
+                from components.nbc105.p25_members import install, steel_actions
+                plate = install(ops, case, stories, state, plate_spec)
             require_seismic_build_report(assembled)
             require_runtime_support_case("PHYSICAL_32", assembled)
             supports = sorted(solver_reaction_support_tags(assembled, "PHYSICAL_32"))
@@ -578,6 +591,8 @@ def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=Fa
                 raise ValueError("Expected 100 explicit R90 coupling beams")
             def member_values():
                 frames = _member_actions(ops, targets)
+                if plate:
+                    return np.vstack([frames, walls.sample(ops), steel_actions(ops, walls)])
                 return frames if walls is None else np.vstack([frames, walls.sample(ops)])
 
             member_gravity = {}
@@ -616,7 +631,7 @@ def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=Fa
                 if not np.allclose(directly_combined, actions, rtol=1e-7, atol=.005):
                     raise RuntimeError("Direct combined ESM member actions disagree with signed superposition.")
                 member_residual = float(np.max(abs(directly_combined - actions)))
-            receipt = dict(limit_state=state, model_sha256=case.model_sha256, config_sha256=case.config_sha256,
+            receipt = dict(plate=plate, limit_state=state, model_sha256=case.model_sha256, config_sha256=case.config_sha256,
                            source_edb_sha256=case.source_edb_sha256, site=site, wall=wall, esm_axes=esm_axes,
                            story_weight_sha256=story_sha, source_sha256=fingerprint,
                            native_opensees=ops.version(), physical_supports=supports, wall_mesh_points=mesh,

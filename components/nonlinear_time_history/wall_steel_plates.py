@@ -52,6 +52,15 @@ def wall_weight(properties):
     return properties["thickness"] * properties["weight"] + properties.get(PROPERTY, 0.) * (WEIGHT - properties["weight"])
 
 
+def require_no_plate(payload):
+    """Stop a study that adds its own plate when the walls of the model already have one, so that nothing counts twice.
+
+    [REF docs/source/components/nonlinear_time_history/wall_steel_plates.py.md]
+    """
+    if any(s["properties"].get(PROPERTY) for s in payload["shells"]):
+        raise ValueError("The model already has a steel plate in its walls. Run it without the separate plate option.")
+
+
 def of_piers(payload, model_sha256):
     """{pier: (plate thickness in mm, its elastic share)} of the exported model. Empty for walls without plates.
 
