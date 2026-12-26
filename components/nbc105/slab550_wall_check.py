@@ -117,6 +117,7 @@ def _derive(folder):
         abs(mass_weight[n] - G * nodal.get(n, 0.0))
         for n in set(mass_weight) | set(nodal)
     )
+    from components.nbc105.constants import NBC105_TABLE_5_1_SEISMIC_WEIGHT_FACTORS as SHARE
     seismic = sum(
         float(r["dead_load_kN"])
         + SHARE["other_live"] * float(r["other_live_load_kN"])

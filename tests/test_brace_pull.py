@@ -116,17 +116,27 @@ def test_the_share_after_buckling_belongs_to_the_common_brace(monkeypatch):
     assert at_limit == pytest.approx(.495, abs=.01) and 0 < rd.BUCKLED_SHARE - at_limit < .05
 
 
-def test_the_top_bars_at_the_ends_grow_when_the_middle_is_full():
+@pytest.mark.parametrize("factor,over_limit", [(.95, False), (1., True)])
+def test_the_top_bars_at_the_ends_grow_when_the_middle_is_full(factor, over_limit):
     weak = _payload()
     weak["frames"] = [dict(f, physical_width_m=.48) for f in weak["frames"]]          # a narrow beam has no room for more bars in the middle
     place = {i: i for i in range(len(weak["frames"]))}
-    actions = _Actions(len(place), {2: PULL})
+    actions = _Actions(len(place), {2: factor * PULL})
     actions.bending_sets = lambda *a, **k: (np.array([[0., 300., 0.], [0., -300., 0.]]), np.zeros(2, int))
     rows = {b["zone"]: b for b in rd.design_beams(weak, actions, place)}
-    assert not [b for b in rd.design_beams(weak, actions, place) if b["reason"]]
+    # The full pull closes the flexural mechanism, but reversal places the
+    # two-layer bottom cage in tension. More stirrups cannot fix the stress cap.
+    # Both factors include the margins MESH_MOMENT and MESH_SHEAR for the floor mesh.
+    issues = {k: r["reason"] for k, r in rows.items() if r["reason"]}
+    assert issues == ({"MIDDLE": "SECTION_TOO_SMALL_FOR_SHEAR"} if over_limit else {})
+    h = rows["MIDDLE"]["hoops"]
+    assert (h["stress_MPa"] > h["stress_limit_MPa"]) == over_limit
+    if over_limit:
+        assert h["stress_MPa"] == pytest.approx(4.11751, abs=1e-5)
+        assert h["provided_mm2_per_m"] > h["needed_mm2_per_m"]
     actions.pulls = {}
     before = {b["zone"]: b for b in rd.design_beams(weak, actions, place)}
-    assert rows["MIDDLE"]["brace_pull_use"] <= 1 and not any(b["reason"] for b in rows.values())
+    assert rows["MIDDLE"]["brace_pull_use"] <= 1
     for zone in ("START", "END"):
         assert rc.Face(*rows[zone]["top"]).area > rc.Face(*before[zone]["top"]).area
         assert rc.Face(*rows[zone]["bottom"]).area >= .5 * rc.Face(*rows[zone]["top"]).area         # Annex A §4.1.2(d)

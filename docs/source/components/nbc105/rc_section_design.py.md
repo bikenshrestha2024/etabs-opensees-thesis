@@ -35,3 +35,7 @@ IS 456 Tables 19 and 20 now distinguish M30 and M35 from M40 and above. The opti
 ## Joint routing proposal
 
 [Size480 3D cages and IS shear](../nbc105/size480_cages.py.md) uses a separate bar layout and recomputes section resistance. An explicit column interaction curve can represent redistributed bar groups. Original layouts and the earlier report command are preserved.
+
+## Reversing beam shear
+
+Pass the opposite face for a reversible beam. With a common action envelope the selector evaluates each face at its own effective depth. It requires the greater total steel, greater outer-leg steel for torsion and tighter pitch, and checks maximum stress independently. The concrete contribution field corresponds to the governing total area. `both_tension_faces` identifies these rows. [Worked check and archive limits](../../../validation/20261226_FLOOR550/Hoop_review.md).

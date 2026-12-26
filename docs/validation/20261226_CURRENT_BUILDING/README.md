@@ -26,8 +26,9 @@ All layouts have the same sizes and the same bars at every storey.
 | Concrete beside the plate only, 564 of 600 mm | The space of the plate counted twice ([rule](../../source/components/nonlinear_time_history/wall_steel_plates.py.md#concrete-beside-the-plate)) |
 | Braces listed on their own in the load path | They were counted as slab ([load path](../../source/components/gravity/load_path.py.md)) |
 | Beam bars for 0.5% more moment, hoops for 2% more shear | The 1.5 m floor mesh gives 96% of the gravity moment at the column face, and the load beside a column goes straight into its node |
+| Hoops checked with tension at the top and at the bottom | A top face with two layers of bars has less depth. Eight zones of beams 380, 388, 396, 404 and 508 to 511 needed up to 0.9% more hoops ([review](../20261226_FLOOR550/Hoop_review.md)). Only their hoops changed |
 
-Codex found the double count of the plate and the label of the braces.
+Codex found the double count of the plate, the label of the braces and the hoop check.
 
 ## Gravity load path
 

@@ -1,8 +1,12 @@
 # M0–M6 · model setup before response histories
 
-**Hold production analyses.** This review binds the 550 × 1000 mm M45 beam, 140 mm floor, 600 mm plated wall, 36 mm central steel plate and CHS 406.4 × 20 mm trial to corrected design 20261226_230155 and the separate 20261226_223525 archive. The 36 mm plate is a study alternative. No selection of a final plate or beam size is implied. The previously specified 480/P28 models are [separate comparisons](NET20_406.md). Preserve the fixed core openings. Revit and foundations are outside this stage.
+**Hold production analyses.** The initial review bound the 550 × 1000 mm M45 beam, 140 mm floor, 600 mm plated wall, 36 mm central steel plate and CHS 406.4 × 20 mm trial to corrected design 20261226_230155 and the separate 20261226_223525 archive. The 36 mm plate is a study alternative. No selection of a final plate or beam size is implied. The previously specified 480/P28 models are [separate comparisons](NET20_406.md). Preserve the fixed core openings. Revit and foundations are outside this stage.
 
-## Current net schedule · 20261226_230155
+## Superseding review · 20261226_230921
+
+**Hold.** The [two-face check](20261226_FLOOR550/Hoop_review.md) found eight common beam zones with area ratios up to 1.008752 after both tension faces were considered. The updated schedule changes 124 hoop arrangements and includes elastic pier histories. See the [eight trial changes](20261226_FLOOR550/Hoop_review.csv) and the [new evidence](20261226_FLOOR550/Screen_230921.json). The historical tables below retain their own dates and assumptions.
+
+## Previous net schedule · 20261226_230155
 
 This supersedes the gross member table for review. The model remains on hold. The revised files contain 49 corrected cases per layout, 343 in total. The saved source basis is `BESIDE_PLATE`. The revised 2,911 common RC records match exactly across all seven designs (1,786 beam zones, 450 columns, 225 wall rows, 100 coupling beams and 350 slab rows). The 564 mm net concrete fields and plate-to-RC force ratios match the section calculation. See [scope and evidence](../source/components/nbc105/net550_screen.py.md).
 

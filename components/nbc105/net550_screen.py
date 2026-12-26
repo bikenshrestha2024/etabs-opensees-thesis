@@ -211,7 +211,26 @@ def _demand(row, arms, share, yield_vertical):
     return load * max(arms) / span + simple, moment(load) / resistance
 
 
-def _beams(rows, payload):
+def _saved_shear_factor(rows):
+    """Identify a uniform archived allowance on V only. Never fit arbitrary factors."""
+    candidates = {1., 1.02}
+    variants = {r["hoops"].get("both_tension_faces", False) for r in rows}
+    _check(len(variants) == 1 and type(next(iter(variants))) is bool, "Mixed beam tension-face rules")
+    both = variants.pop()
+    for r in rows:
+        v = max(r["V_analysis_kN"], r["V_capacity_kN"], r.get("V_brace_pull_kN", 0.))
+        faces = [rc.Face(*r[k]) for k in ("top", "bottom")]
+        if not both:
+            faces = [min(faces, key=lambda f: f.area)]
+        d = min(rc.effective_depth(1000., face, 41.) for face in faces)
+        stress = r["hoops"]["stress_MPa"]
+        candidates = {k for k in candidates
+                      if math.isclose(stress, (k*v + 1.6*r["T_kNm"]/.55)/(.55*d))}
+    _check(len(candidates) == 1, "Unknown, mixed or ambiguous saved shear allowance")
+    return candidates.pop()
+
+
+def _beams(rows, payload, shear_factor):
     # The frozen .54 study and the current .60 sensitivity must never mask the .30 comparator.
     vertical = math.pi * (406.4 - 20) * 20 * 345 / 1000 * 3.8 / math.hypot(3, 3.8)
     middle = {r["beam"]: r for r in rows if "apex_node" in r}
@@ -229,13 +248,16 @@ def _beams(rows, payload):
         for r in rows:
             _check((r["width_mm"], r["depth_mm"], r["fck_MPa"]) == (550, 1000, 45), r["beam"])
             floor = demands.get(r["beam"], (0, 0))[0]
-            v = max(floor, r["V_analysis_kN"], r["V_capacity_kN"])
+            v = shear_factor * max(floor, r["V_analysis_kN"], r["V_capacity_kN"])
             faces = sorted([rc.Face(*r[k]) for k in ("top", "bottom")], key=lambda f: f.area)
             hoops = [rc.select_beam_hoops(v, r["T_kNm"], width=550, depth=1000, edge=41, tension=face,
                      fck=45, fy=500, hinge=r["zone"] != "MIDDLE" or bool(floor),
                      smallest_bar=min(f.diameter for f in faces), tie_centre=31) for face in faces]
             if label == "archive":
-                _check(math.isclose(hoops[0]["stress_MPa"], r["hoops"]["stress_MPa"]), r["beam"])
+                peak = max(h["stress_MPa"] for h in hoops) if r["hoops"].get("both_tension_faces") else hoops[0]["stress_MPa"]
+                _check(math.isclose(peak, r["hoops"]["stress_MPa"]), r["beam"])
+                _check(math.isclose(r["hoops"]["provided_mm2_per_m"], rc.bar_area(r["hoops"]["hoop_mm"])
+                                    * r["hoops"]["legs"] * 1000 / r["hoops"]["spacing_mm"]), r["beam"])
             stresses.append(max(h["stress_MPa"] / h["stress_limit_MPa"] for h in hoops))
             links.append(max(h["needed_mm2_per_m"] for h in hoops) / r["hoops"]["provided_mm2_per_m"])
         output[label] = dict(residual=share, pull_kN=vertical * (1-share),
@@ -298,7 +320,8 @@ def audit(outputs, *, corrected=False):
                         for q in payload["shells"] if q["category"] == "SHEAR WALL")
         _check(walls == {(0.6, .036): 3200, (0.6, None): 200}, walls)
         if i == 1:
-            pull = _beams(data["beams"], payload)
+            shear_factor = _saved_shear_factor(data["beams"])
+            pull = _beams(data["beams"], payload, shear_factor)
         job, jobs, gravity_path = _job(base, cases, results["model_sha256"])
         gravity = _read(gravity_path)
         total = -sum(v[2] for loads in payload["unfactored_patterns"].values() for v in loads.values())
@@ -312,7 +335,8 @@ def audit(outputs, *, corrected=False):
     def flags(group, key):
         return _count([r[key] for r in common[group] if r.get(key) is not None])
     condition = "net 564 mm" if corrected else "full 600 mm"
-    return dict(source=stamp, layouts=checks, pull=pull, wall_concrete=NET if corrected else "GROSS_PLUS_STEEL",
+    return dict(source=stamp, layouts=checks, pull=pull, saved_beam_shear_factor=shear_factor,
+                wall_concrete=NET if corrected else "GROSS_PLUS_STEEL",
                 design_tool_sha256=design_tools, design_tool_mismatch=len(set(design_tools.values())) > 1,
                 status="HOLD",
                 runtime_sha256=runtime, ancillary_failures={k: [j for j, s in v["jobs"].items() if s != "DONE"]

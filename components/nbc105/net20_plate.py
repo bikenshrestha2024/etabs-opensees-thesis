@@ -10,6 +10,7 @@ from pathlib import Path
 import numpy as np
 from threadpoolctl import threadpool_limits
 
+from components.nbc105.constants import NBC105_TABLE_5_1_SEISMIC_WEIGHT_FACTORS as SHARE
 from components.nbc105 import chs406
 from components.nbc105 import chs457_plate as plate
 from components.nbc105 import chs457_reactions as reactions

@@ -1,5 +1,7 @@
 # Where the 550/P36 floor loads go
 
+> Historical control for the gross concrete model. Use the [corrected wall evidence](FLOOR_TRANSFER.md) and the [230921 hoop check](20261226_FLOOR550/Hoop_review.md) for the later schedule.
+
 [Runner](../../components/nbc105/slab550_path.py) · [Reproduction instructions](../source/components/nbc105/slab550_path.py.md) · [Unit tests](../../tests/test_slab550_path.py)
 
 ## First receiving nodes
