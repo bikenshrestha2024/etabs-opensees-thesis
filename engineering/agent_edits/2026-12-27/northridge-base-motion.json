@@ -1,0 +1,24 @@
+{
+  "task": "Reconcile first-storey and physical support channels on M6 and report the current M0 to M6 basis",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-26T18:41:26Z",
+  "branch": "main",
+  "base_sha": "635a84cb",
+  "edited_paths": [
+    "README.md",
+    "components/nonlinear_time_history/building_exploratory.py",
+    "components/nonlinear_time_history/damped_outrigger.py",
+    "components/nonlinear_time_history/energy_balance.py",
+    "tests/test_energy_history_running_peak.py",
+    "docs/source/components/nonlinear_time_history/energy_balance.py.md",
+    "docs/validation/20261226_CURRENT_BUILDING/README.md",
+    "docs/validation/20261227_NORTHRIDGE_550"
+  ],
+  "existing_code_search": "Compared the physical reaction history with the lower-end cut, the element inventory and the Rayleigh reaction query.",
+  "finding": "The first-storey cut includes elements attached to 65 additional base mesh nodes and the uniform excitation acts on their assigned mass.",
+  "change": "Record separate ordinary reactions, acceleration, nodal mass and damping for all base nodes. Check the signed free body after removing the baseline. Retain the original support definition and all pilot statuses.",
+  "result": "18 comparisons close within 4e-8 kN. The independent spectral reaction difference remains open. No full record is qualified.",
+  "test_result": "M6 XY short steps at 0.005, 0.0025 and 0.00125 s plus repeated 0.0025 s base audit. Original history, device and energy tables were unchanged on repeat. Eight energy unit tests passed.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED"
+}

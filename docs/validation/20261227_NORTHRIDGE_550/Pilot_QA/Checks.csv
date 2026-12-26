@@ -1,0 +1,58 @@
+check,status,evidence
+M6 identity,PASS,212f1c121ab59c275439f43ca060057c4d904c0aee31c59ca0fcc8f458afbccf
+235303 design identity,PASS,f75bfe138cf29898a14dbc1fa8a683696b826d35be68fbb68c014e87d3a1ad07
+Northridge ULS XY,PASS,"XY, step 0.005 s, stop 0.02 s, scale 1"
+Motion files,PASS,"RSN1086, 090 and 360, 1,999 ordinates each at 0.02 s"
+Installed core and cover laws,PASS,225 distinct M45 frame sections
+Beam and column hoop diameter and pitch,PASS,0 mismatches / 3750
+P36 assignment,PASS,"3,200 steel shell assignments beside 564 mm concrete schedule"
+Installation before gravity,PASS,"REPLACE, 40 source legs"
+Damper placement,PASS,"20 each at 13 and 25, Cd 5200, K 362478.461044 kN/m, alpha 0.4"
+Physical CHS only,PASS,"406.4 x 20 mm circular, no ribs"
+Physical supports,PASS,32 unique support tags
+Host end coordinates,PASS,"40 lower source nodes, upper beam midpoints matched, 20 inverted V pairs"
+Startup scope,PASS,0.02 of 39.96 s
+Accepted increments,PASS,4 x 0.005 s
+Support_Reaction_History,PASS,5 states x 193 columns
+Column_Axial_History,PASS,5 states x 451 columns
+Brace_History,PASS,5 states x 145 columns
+Coupling_Beam_History,PASS,5 states x 201 columns
+Building_Nonlinear_history,PASS,5 states x 325 columns
+Storey_Forces_History,PASS,5 states x 901 columns
+Energy_Balance,PASS,5 states x 10 columns
+Applied X,PASS,[0.         0.00309015 0.0061803  0.00927045 0.0123606 ] m/s2
+Applied Y,PASS,[0.         0.03063172 0.06126345 0.09189517 0.1225269 ] m/s2
+Support sum Fx_kN,PASS,max difference 1.80711e-07 in component units
+Base shear X,PASS,final -13.73196010 kN
+Support sum Fy_kN,PASS,max difference 1.06961e-06 in component units
+Base shear Y,PASS,final -189.97594364 kN
+Support sum Fz_kN,PASS,max difference 3.86587e-05 in component units
+Support sum Mx_kNm,PASS,max difference 1.41889e-06 in component units
+Support sum My_kNm,PASS,max difference 9.21079e-07 in component units
+Support sum Mz_kNm,PASS,max difference 1.0772e-11 in component units
+25-storey signed component sums,PASS,max difference 8e-08 in kN or kN m
+FVD accepted data and demand peaks,PASS,"200 samples, 40 devices, mismatches 0"
+Domain inventory,PASS,"18578 runtime elements, including ancillary elements"
+Recorder index,PASS,Use signed same-step nodal actions for cuts. DKGQ section transverse shear is unavailable.
+Exclusive primary groups,PASS,"{'BEAM': 3300, 'COLUMN': 450, 'BRACE': 72, 'COUPLING BEAM': 100, 'WALL': 3200, 'STEEL PLATE': 3200, 'SLAB': 7000, 'FVD': 40}"
+Native envelopes,PASS,"445 files, 0 invalid, 17222 unique tags"
+Native tag coverage,PASS,"0 missing, 0 unexpected"
+Member binary BEAM,PASS,3300 rows x 19 channels
+Member binary COLUMN,PASS,450 rows x 18 channels
+Member binary BRACE,PASS,72 rows x 11 channels
+Member binary COUPLING BEAM,PASS,100 rows x 7 channels
+Member binary WALL,PASS,3200 rows x 6 channels
+Member binary PIER,PASS,375 rows x 7 channels
+Member binary extent,PASS,"(2, 94118) including time, 0 and 0.020 s"
+Modal receipt,PASS,"T1 = 2.113906256 s, 90 percent reached both axes"
+Recorded patterns,PASS,"Matched XY, factors 9.81, no vertical"
+Simultaneous end actions,PASS,7644 end-state rows
+Gravity support ledger,PASS,reaction difference 2.5e-05 kN vs log
+Damping and energy group counts,PASS,"{'ForceBeamColumn3d': 144, 'TwoNodeLink': 40, 'ZeroLength': 244, 'ASDEmbeddedNodeElement': 200, 'ElasticBeam3d': 600}"
+Member energy keys,PASS,17362 member / segment rows
+Energy reproduction,PASS,5.79926986% normalized by peak absolute input
+Numerical energy tolerance,FAIL,5.799270% vs 5.0%. Original status FAIL
+Support increment vs storey 1 cut,REVIEW,"Different definitions. See BaseCut.csv. Nodal inertia, damping and restraint terms unavailable for closure."
+Coupling and wall manifests,PASS,"('Strength of the designed diagonal bars, NBC 105:2025 Annex A Eq. 5.5.2(b)', 'NODE_POSITION_GEOMETRY_PEER_FSAM_RESEARCH_ONLY')"
+Coupling beams by actual opening,PASS,100 design strengths matched by geometry with hinge nominal resistance = V_design / 0.87
+Source base connectivity,PASS,"18 frame bases, 79 wall nodes including 14 active supports. Other shell mass 72.355906 t."

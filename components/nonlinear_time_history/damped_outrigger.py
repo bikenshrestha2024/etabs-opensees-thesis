@@ -582,6 +582,7 @@ def run_nonlinear_rc(case, plan, devices, records, out, *, linear_reference=None
             config["coupling_beam_demand_sha256"] = sha256_file(demand)
         (out / "NONLINEAR_RC").mkdir()
         config["live_control_folder"] = str((out / "Control").resolve())
+        config["base_motion_audit"] = True
         config["requested_frame_cores"] = {"BEAM": plan["beam_core"] == "CONFINED",
                                            "COLUMN": plan["column_core"] == "CONFINED"}
         atomic_json(out / "Nonlinear_RC_Config.json", config)

@@ -1,0 +1,40 @@
+{
+  "exe_sha256": "305a1bc20ff2b9c1337c0b305194824c0c6331cd89285795b6e8cf0ea9fabc50",
+  "python_engine": "3.8.0",
+  "tcl": {
+    "steps": 400,
+    "peak_link_kN": 975.8016456378889,
+    "terminal_work_kJ": 11.539062189198553,
+    "approximate_dashpot_work_kJ": 11.539062187121818,
+    "scope": "Synthetic checks only. No joint calibration or project demands."
+  },
+  "python": {
+    "steps": 400,
+    "peak_link_kN": 975.8016456378889,
+    "terminal_work_kJ": 11.53906218919854,
+    "approximate_dashpot_work_kJ": 11.539062187121806,
+    "scope": "Synthetic checks only. No joint calibration or project demands."
+  },
+  "max_abs_difference": {
+    "time_s": 2.0650148258027912e-14,
+    "u_x_m": 1.0842021724855044e-19,
+    "phi_z_rad": 8.673617379884035e-19,
+    "slip_force_kN": 1.0658141036401503e-14,
+    "gusset_moment_kNm": 3.552713678800501e-15,
+    "link_deformation_m": 2.3418766925686896e-17,
+    "link_force_kN": 2.4442670110147446e-12,
+    "pin_x_kN": 1.5063505998114124e-12,
+    "pin_z_kN": 1.9326762412674725e-12
+  },
+  "tcl_columns": [
+    "time_s",
+    "u_x_m",
+    "phi_z_rad",
+    "slip_force_kN",
+    "gusset_moment_kNm",
+    "link_deformation_m",
+    "link_force_kN",
+    "pin_x_kN",
+    "pin_z_kN"
+  ]
+}
