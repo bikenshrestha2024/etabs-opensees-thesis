@@ -50,6 +50,9 @@ DIAGONAL_DEG = 33.                        # steepest diagonal, as in lintel_beam
 WALL_BAR_FACE = 90.                       # cover 40 with a 25 mm horizontal and a 25 mm vertical bar, when the wall bars are unknown
 BRACE_FY, BRACE_GAMMA, BRACE_ALPHA = 345., 1.1, .21   # IS 800:2007 §7.1.2.1, curve a for hot-finished hollow sections
 RIBBED_ALPHA = .34                                       # curve b of a welded box section with ordinary welds, IS 800:2007 Table 10, printed p. 44
+BUCKLED_SHARE = .6           # push that an outrigger brace of this study keeps at its shortening limit, over its yield force: fibre brace in growing cycles
+END_BAR_STEP = 1.05          # growth of the top bars at the beam ends when the bars at the apex are not enough
+CODE_BUCKLED_SHARE = .3      # the same share in ANSI/AISC 341-22 §F2.3, printed p. 9.1-69. Shown for review
 BRACE_NEIGHBOUR = 1.1 * 1.25 * 2.         # NBC 105:2025 Annex B §6.2, Eqs. 6.2.1-2, printed p. 94: P and M of the earthquake part
 SIGNS3 = np.array([(a, b, c) for a in (1, -1) for b in (1, -1) for c in (1, -1)], dtype=float)
 
@@ -331,9 +334,34 @@ def _supports(payload):
     return half
 
 
-def beam_zones(payload):
+def brace_pulls(payload, place):
+    """{beam node: downward force in kN} where two active braces meet a beam from below, away from a column or wall.
+
+    One brace yields in tension while the other has buckled, so part of its vertical pull is left for the beam. The elastic combinations never
+    hold this force, because push and pull are equal there. ``place`` lists the solved members, so diagonals that dampers replace do not count.
+    [REF NBC105-2025 Annex B §6.1, printed p. 93; ANSI/AISC 341-22 §F2.3(b), printed p. 9.1-69; docs/source/components/nbc105/reinforcement_design.py.md]
+    """
+    nodes, held, meeting = payload["nodes"], _supports(payload), defaultdict(list)
+    for i in place:
+        frame = payload["frames"][i]
+        if frame["category"] == "BRACE":
+            low, high = sorted((frame["nodes"][0], frame["nodes"][-1]), key=lambda n: nodes[str(n)][2])
+            way = np.array(nodes[str(high)], float) - nodes[str(low)]
+            meeting[high].append((way / np.linalg.norm(way), BRACE_FY * 1e3 * frame["properties"]["A"]))
+    found = {}
+    for node, braces in meeting.items():
+        if node in held or len(braces) != 2:
+            continue
+        (a, first), (b, second) = braces
+        if float(a[:2] @ b[:2]) < 0 < min(a[2], b[2]):
+            found[node] = (1 - BUCKLED_SHARE) * max(first * a[2], second * b[2])
+    return found
+
+
+def beam_zones(payload, apexes=()):
     """Runs of beam segments between supports, cut into end and middle zones of 2d.
 
+    ``apexes`` are nodes where braces meet the beam. The pieces on both sides of such a node are one middle zone, so they get the same bars.
     [REF NBC105-2025 Annex A §4.1.3(f), printed p.63]
     """
     support = _supports(payload)
@@ -362,7 +390,11 @@ def beam_zones(payload):
             middle = (row["start"] + row["end"]) / 2
             kinds.append("START" if faces[0] is not None and middle < start + faces[0] + reach else
                          "END" if faces[1] is not None and middle > end - faces[1] - reach else "MIDDLE")
-        out.append(dict(beam=name, segments=run, zones=kinds, start_m=start, end_m=end, half_width_m=faces))
+        apex = next((row["end"] for row in rows[:-1] if row["nodes"][1] in apexes), None)
+        if apex is not None:
+            kinds = ["MIDDLE" if apex in (row["start"], row["end"]) else "START" if row["end"] < apex else "END" for row in rows]
+        out.append(dict(beam=name, segments=run, zones=kinds, start_m=start, end_m=end, half_width_m=faces) | ({} if apex is None else dict(
+            apex_m=apex, apex_node=next(row["nodes"][1] for row in rows if row["end"] == apex))))
     return out
 
 
@@ -387,11 +419,33 @@ def zone_actions(payload, actions, place, span, kind, *, factor=None):
     return np.concatenate(parts), np.concatenate(cases)
 
 
+def _carry_pull(pull, span, faces, simple, *, width, depth, edge, fck):
+    """Bottom bars at a brace apex that let the beam carry the pull with hinges at the apex and at both column faces.
+
+    Returns the face, the numbers of the check and the reason. ``simple`` is the largest shear of the span under 1.0D + 0.5L as a simple beam.
+    [REF NBC105-2025 Annex B §6.1, printed p. 93, and Annex A §4.1.2(c), printed p. 60; docs/source/components/nbc105/reinforcement_design.py.md]
+    """
+    left, right = span["apex_m"] - span["start_m"] - (span["half_width_m"][0] or 0.), span["end_m"] - span["apex_m"] - (span["half_width_m"][1] or 0.)
+    clear, length = left + right, span["end_m"] - span["start_m"]
+    def strength(tension, compression):
+        return float(rc.moment_capacity(rc.beam_curve(width, depth, tension, compression, edge, fck, FY), 0.))
+    ends = [strength(*faces[kind][:2]) if kind in faces and half is not None else 0. for kind, half in zip(("START", "END"), span["half_width_m"])]
+    held, gravity = (ends[0] * right + ends[1] * left) / clear, simple * clear ** 2 / (4 * length)
+    top, bottom = faces["MIDDLE"][:2]
+    need = pull * left * right / clear + gravity
+    fits = [f for f in rc.beam_faces(width, edge) if bottom.area <= f.area <= rc.BEAM_MAX_RATIO * width * rc.effective_depth(depth, f, edge)]
+    chosen = next((f for f in fits if held + strength(f, top) >= need), fits[-1])
+    carried = held + strength(chosen, top)
+    code = pull * (1 - CODE_BUCKLED_SHARE) / (1 - BUCKLED_SHARE) * left * right / clear + gravity
+    return chosen, dict(apex_node=span["apex_node"], brace_pull_kN=pull, brace_pull_gravity_kNm=gravity, brace_pull_use=need / carried, brace_pull_code_use=code / carried), \
+        "" if carried >= need else "SECTION_TOO_SMALL_FOR_BRACE_PULL", pull * max(left, right) / clear + simple
+
+
 def design_beams(payload, actions, place, *, minimum_faces=None):
     """Bars and hoops of every beam zone. [REF NBC105-2025 Annex A §4.1, printed pp. 60–64; IS 456 §§38, 40, 41]"""
     edge = COVER["BEAM"] + HOOP_ALLOWANCE
-    result = []
-    for span in beam_zones(payload):
+    result, pulls = [], getattr(actions, "pulls", {})
+    for span in beam_zones(payload, pulls):
         rows = [payload["frames"][i] for i in span["segments"]]
         width, depth = 1e3 * rows[0]["physical_width_m"], 1e3 * rows[0]["physical_depth_m"]
         fck, length = _grade(rows[0]["properties"]["E"]), span["end_m"] - span["start_m"]
@@ -410,16 +464,36 @@ def design_beams(payload, actions, place, *, minimum_faces=None):
             values, cases = zone_actions(payload, actions, place, span, kind)
             data[kind] = dict(N=-values[:, 0], M=values[:, 1], T=values[:, 2], case=cases, V=float(max(shear)),
                               Tmax=float(max(torque)), Nmax=axial)
-        faces, floor = {}, 0.
-        for _ in range(3):
-            for kind, d in data.items():
-                faces[kind] = rc.select_beam_faces(d["N"], d["M"], d["T"], width=width, depth=depth, edge=edge, fck=fck, fy=FY,
-                                                   column_face=kind != "MIDDLE", floor_area=floor,
-                                                   minimum_areas=minimum_faces[(span["beam"], kind)] if minimum_faces else (0., 0.))
-            need = .25 * max(faces[k][0].area for k in faces if k != "MIDDLE") if set(faces) - {"MIDDLE"} else 0.
-            if need <= floor:
-                break
-            floor = need
+
+        def select(least, data=data, width=width, depth=depth, fck=fck):
+            faces, floor = {}, 0.
+            for _ in range(3):
+                for kind, d in data.items():
+                    faces[kind] = rc.select_beam_faces(d["N"], d["M"], d["T"], width=width, depth=depth, edge=edge, fck=fck, fy=FY,
+                                                       column_face=kind != "MIDDLE", floor_area=floor, minimum_areas=least[kind])
+                need = .25 * max(faces[k][0].area for k in faces if k != "MIDDLE") if set(faces) - {"MIDDLE"} else 0.
+                if need <= floor:
+                    break
+                floor = need
+            return faces
+
+        least = {kind: minimum_faces[(span["beam"], kind)] if minimum_faces else (0., 0.) for kind in data}
+        faces = select(least)
+        at = [place[i] for i in span["segments"]]
+        floors = [(gravity, (gravity[-1, 1, 4] - gravity[0, 0, 4]) / length) for gravity in actions.gravity_shear(at)]
+        pulled, pull_reason, pull_shear = {}, "", 0.
+        if "apex_node" in span:
+            hanging = max(float(np.abs(gravity[:, :, 2] - turn).max()) for gravity, turn in floors)
+            while True:
+                bars, pulled, pull_reason, pull_shear = _carry_pull(pulls[span["apex_node"]], span, faces, hanging, width=width, depth=depth, edge=edge, fck=fck)
+                if not pull_reason:
+                    break
+                least = {k: v if k == "MIDDLE" else (END_BAR_STEP * faces[k][0].area, v[1]) for k, v in least.items()}      # the middle is full
+                try:
+                    faces = select(least)
+                except ValueError:                        # no larger bars fit at the ends either
+                    break
+            faces["MIDDLE"] = (faces["MIDDLE"][0], bars, *faces["MIDDLE"][2:])
         strength = {}
         for kind, (top, bottom, *_rest) in faces.items():
             strength[kind] = [float(rc.moment_capacity(rc.beam_curve(width, depth, a, b, edge, fck, FY), 0.))
@@ -428,8 +502,6 @@ def design_beams(payload, actions, place, *, minimum_faces=None):
         sway = 0.
         if all(ends):
             sway = rc.OVERSTRENGTH * max(ends[0][1] + ends[1][0], ends[0][0] + ends[1][1]) / clear
-        at = [place[i] for i in span["segments"]]
-        floors = [(gravity, (gravity[-1, 1, 4] - gravity[0, 0, 4]) / length) for gravity in actions.gravity_shear(at)]
         for kind, d in data.items():
             chosen = [k for k, zone in enumerate(span["zones"]) if zone == kind]
             simple = max(float(np.abs(gravity[chosen][:, :, 2] - turn).max()) for gravity, turn in floors)
@@ -445,9 +517,9 @@ def design_beams(payload, actions, place, *, minimum_faces=None):
             if factor > 1:                                # the uncapped rule of Annex B §6.2, for review only
                 values, _ = zone_actions(payload, actions, place, span, kind, factor=BRACE_NEIGHBOUR)
                 full = min(9.99, max(uses(-values[:, 0], values[:, 1], rc.torsion_moment(values[:, 2], width, depth))))
-            hoops = rc.select_beam_hoops(max(d["V"], capacity), d["Tmax"], width=width, depth=depth, edge=edge,
+            hoops = rc.select_beam_hoops(max(d["V"], capacity, pull_shear), d["Tmax"], width=width, depth=depth, edge=edge,
                                          tension=min(top, bottom, key=lambda f: f.area), fck=fck, fy=FY,
-                                         hinge=kind != "MIDDLE", smallest_bar=min(top.diameter, bottom.diameter),
+                                         hinge=kind != "MIDDLE" or bool(pulled), smallest_bar=min(top.diameter, bottom.diameter),
                                          tie_centre=COVER["BEAM"] + 6)
             worst = int(np.argmax(np.abs(d["M"])))
             compressed = d["Nmax"] * 1e3 / (width * depth) > .08 * fck
@@ -460,8 +532,10 @@ def design_beams(payload, actions, place, *, minimum_faces=None):
                 top=[top.count, top.diameter, top.layers], bottom=[bottom.count, bottom.diameter, bottom.layers], side=list(rc.side_bars(width, depth)),
                 Mr_hogging_kNm=strength[kind][0], Mr_sagging_kNm=strength[kind][1], hoops=hoops, bending_use=bending,
                 use_hogging=use_hogging, use_sagging=use_sagging,
-                beside_brace=factor > 1, brace_factor=factor, full_rule_use=full, use=max(bending, hoops["use"]),
-                reason=";".join(v for v in (reason, hoops["reason"], "COLUMN_RULES_FOR_AXIAL_FORCE" if compressed else "") if v)))
+                beside_brace=factor > 1, brace_factor=factor, full_rule_use=full,
+                use=max(bending, hoops["use"], pulled["brace_pull_use"] if pulled and kind == "MIDDLE" else 0.),
+                reason=";".join(v for v in (reason, pull_reason if kind == "MIDDLE" else "", hoops["reason"], "COLUMN_RULES_FOR_AXIAL_FORCE" if compressed else "") if v))
+                | (dict(pulled if kind == "MIDDLE" else {}, V_brace_pull_kN=pull_shear) if pulled else {}))
     return result
 
 
@@ -1181,7 +1255,7 @@ def gather(payload, model_sha256, folders, *, frame_alone=None):
         from components.nbc105 import frame_quarter
 
         quarter = frame_quarter.design_cases(frame_alone, payload, model_sha256, folders, actions, place)
-    actions.adjacent = brace_factors(payload, actions, place)
+    actions.adjacent, actions.pulls = brace_factors(payload, actions, place), brace_pulls(payload, place)
     actions.plates = wall_steel_plates.of_piers(payload, model_sha256)
     return actions, place, quarter
 

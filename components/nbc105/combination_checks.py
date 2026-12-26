@@ -59,7 +59,8 @@ def _sum(actions, which, at):
 
 def _beams(payload, rows, actions, place):
     edge, count = COVER["BEAM"] + HOOP_ALLOWANCE, len(actions.names)
-    zones = [(span, kind) for span in beam_zones(payload) for kind in dict.fromkeys(span["zones"])]
+    apexes = {row["apex_node"] for row in rows if "apex_node" in row}
+    zones = [(span, kind) for span in beam_zones(payload, apexes) for kind in dict.fromkeys(span["zones"])]
     if len(zones) != len(rows):
         raise ValueError("The beam design does not match the beams of the model.")
     for row, (span, kind) in zip(rows, zones):
@@ -72,8 +73,8 @@ def _beams(payload, rows, actions, place):
         bending = np.maximum(rc.use(np.maximum(moment + extra, 0), rc.moment_capacity(curves[0], axial)),
                              rc.use(np.maximum(extra - moment, 0), rc.moment_capacity(curves[1], axial)))
         shear = np.max([_sum(actions, "frame", place[i])[:, 2] for i, z in zip(span["segments"], span["zones"]) if z == kind], axis=0)
-        # The hoops were chosen for the larger of the analysis shear and the shear of a yielding beam.
-        hoops = shear / max(row["V_analysis_kN"], row["V_capacity_kN"], 1e-9) * row["hoops"]["use"]
+        # The hoops were chosen for the largest of the analysis shear, the shear of a yielding beam and the pull of the braces.
+        hoops = shear / max(row["V_analysis_kN"], row["V_capacity_kN"], row.get("V_brace_pull_kN", 0.), 1e-9) * row["hoops"]["use"]
         yield np.maximum(_largest(bending, cases, count), hoops)
 
 

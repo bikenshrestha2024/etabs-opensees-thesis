@@ -44,9 +44,10 @@ After buckling the compression force falls to about 2,000 kN at 80 mm shortening
 | SHS 400 × 400 × 16 | 1.47 | 8.7 mm | 14.9 mm |
 | SHS 350 × 350 × 16 | 1.26 | 11.5 mm | 18.0 mm |
 | SHS 350 × 350 × 20 | 0.97 | 15.2 mm | 23.4 mm |
-| **SHS 350 × 350 × 16, ribs 90 × 14 mm** | **0.93** | **15.2 mm** | **24.2 mm** |
+| SHS 350 × 350 × 16, ribs 90 × 14 mm, until 26 December 2026 | 0.93 | 15.2 mm | 24.2 mm |
+| **SHS 350 × 350 × 16, ribs 84 × 15 mm** | **0.86** | **16.6 mm** | **26.3 mm** |
 
-The common brace buckles at 6.4 mm, so it may shorten by 21.7 mm in total. The old rule with the length of the model gave 38.5 mm.
+The common brace buckles at 6.4 mm, so it may shorten by 23.1 mm in total. The old rule with the length of the model gave 38.5 mm.
 
 A thin wide wall buckles locally, and the model does not show that. The limit of the table stands for it.
 
@@ -72,16 +73,30 @@ The model shortens over the whole 4.84 m between the joints, and the limit count
 
 `rib_section` adds one flat rib along the middle of each face over the full length. The tube keeps its size. The model of a ribbed brace holds the whole steel area in `A`, `Iy` and `Iz` and the rib in `ribs_m` (depth, thickness). `source_tube` takes the ribs out again, so the tube is still rebuilt from its own area and stiffness, and `add_brace` puts tube and ribs in the fibres.
 
-A rib holds the wall in the middle, so the free width of the wall runs from the corner to the rib. The rib itself is a flange with one free edge. `deformation_limits` takes the worse of the two, as footnote [f] of Table C3.4 asks. **The table does not name ribs on tubes. This reading is a judgement of the project and needs the approval of the supervisor.** The rib must be stiff enough to hold the wall and must be welded over the full length.
+A rib holds the wall in the middle, so the free width of the wall runs from the corner to the rib. The rib itself is a flange with one free edge. `deformation_limits` takes the worst of wall, rib and the [whole section](../sections/strip_buckling.py.md), as footnote [f] of Table C3.4 asks for the first two. **The table does not name ribs on tubes. This reading is a judgement of the project and needs the approval of the supervisor.** The rib must be stiff enough to hold the wall and must be welded over the full length.
+
+The table alone is not enough. It would choose a short thick rib of 70 × 18 mm, with 0.60 for the wall and 0.51 for the rib. But that rib bends easily, and the whole face then buckles in one long wave at the stress of the former rib. `whole_section_use` is the width ratio of a plain wall that buckles at the same stress. All ribs here have the same steel area:
+
+| Ribs on SHS 350 × 350 × 16 | Table, wall or rib | Whole section | Shortening after buckling |
+|---|---:|---:|---:|
+| none | 1.26 | 1.40 | 11.5 mm |
+| 90 × 14 mm | 0.93 | 0.92 | 15.2 mm |
+| **84 × 15 mm** | 0.81 | **0.86** | **16.6 mm** |
+| 79 × 16 mm | 0.72 | 0.88 | 16.3 mm |
+| 70 × 18 mm | 0.60 | 0.92 | 15.6 mm |
+
+The rib of 84 × 15 mm is the best of them. It has exactly the steel of the 90 × 14 mm rib, so weight, axial stiffness, yield force, periods and storey stiffness do not change.
+
+The table below is the earlier comparison that led to the 16 mm tube.
 
 | Brace | Steel area | Peak compression | Tube wall over its limit | Rib over its limit |
 |---|---:|---:|---:|---:|
 | SHS 350 × 350 × 20, plain | 26,400 mm² | 8,710 kN | 0.97 | – |
 | SHS 350 × 350 × 20, ribs 100 × 12 mm | 31,200 mm² | 10,334 kN | 0.47 | 1.21 |
 | SHS 350 × 350 × 16, ribs 100 × 14 mm | 26,976 mm² | 8,950 kN | 0.60 | 1.04 |
-| **SHS 350 × 350 × 16, ribs 90 × 14 mm** | 26,416 mm² | 8,758 kN | 0.60 | **0.93** |
+| SHS 350 × 350 × 16, ribs 90 × 14 mm | 26,416 mm² | 8,758 kN | 0.60 | 0.93 |
 
-The rib of 90 × 14 mm is the only one of the three that is itself stocky enough. With a steel of Ry 1.3 its limit would fall from 6.9 to 6.3 and the rib (6.4) would be just over, so the Ry of the plate has to be confirmed. The peak compression comes from one brace driven through the movement that brace 1232 had in the Northridge record.
+The rib of 90 × 14 mm was the only one of the three that is itself stocky enough. With a steel of Ry 1.3 its limit would fall from 6.9 to 6.3 and the rib (6.4) would be just over, so the Ry of the plate has to be confirmed. The peak compression comes from one brace driven through the movement that brace 1232 had in the Northridge record.
 
 Ribs on the 20 mm tube make the brace 19% stronger. NBC 105:2025 Annex B §6.1, printed p. 93, asks the braces to give way before the beams and columns beside them, so those members must then carry more. In the ESM and MRSM design of M3 with that brace, 10 columns at storey 12 are too small (up to 1.25 times their strength) and one wall pier reaches 1.05. The 16 mm tube with ribs of 90 × 14 mm has the area of the plain 20 mm tube. It gives the same shortening limit and leaves the beams and columns with the same force.
 

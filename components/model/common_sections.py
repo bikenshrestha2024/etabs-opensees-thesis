@@ -1,6 +1,6 @@
 """The common sections of M0 to M6 that everyone uses, and the check that a saved model really has them.
 
-The retained linear study uses a 16 mm tube with four 90 × 14 mm ribs.
+The steel braces are a 350 × 16 mm tube with four 84 × 15 mm ribs. Older studies have ribs of 90 × 14 mm with the same area.
 A section match identifies the research model. Member checks and nonlinear verification are separate.
 [REF docs/source/components/model/common_sections.py.md]
 """
@@ -12,12 +12,13 @@ import json
 import math
 from pathlib import Path
 
-SINCE = "2026-12-25"
+SINCE = "2026-12-26"
 SAME, DIFFERENT = "CURRENT_SECTIONS", "OTHER_SECTIONS"
+TUBE_MM, RIBS_MM = (350, 16), (84, 15)                 # square tube, and depth and thickness of one rib along the middle of each face
 FRAMES = {                                              # section name and area in m2
     "COLUMN": {"Col 1100*1100": 1.21, "Col 1250*1250": 1.5625},
     "BEAM": {"Beam 480*1000": .48},
-    "BRACE": {"350*350*16 SHS ribs 90*14": .026416},    # four flat ribs, one along the middle of each face
+    "BRACE": {"{0}*{0}*{1} SHS ribs {2}*{3}".format(*TUBE_MM, *RIBS_MM): .026416},
 }
 SHELLS = {"SHEAR WALL": .6, "FLOOR": .14}               # thickness in m; a coupling beam is the wall above a door
 PLATE = .028                                            # steel plate in the middle of every wall pier, in m; none above a door
@@ -28,6 +29,16 @@ NAMES = {"COLUMN": "Columns", "BEAM": "Beams", "BRACE": "Steel braces", "SHEAR W
 
 def _grade(modulus):
     return round((modulus / 1e3 / 5000) ** 2, 1)
+
+
+@functools.lru_cache(maxsize=1)
+def _brace():
+    """Second moments of area and torsion constant of the common brace in m4. The ribs leave the torsion constant of the tube as it is."""
+    from components.nonlinear_time_history.buckling_braces import rib_section
+
+    width, wall = (v / 1000 for v in TUBE_MM)
+    inertia = (width ** 4 - (width - 2 * wall) ** 4) / 12 + rib_section(width, [v / 1000 for v in RIBS_MM])[1]
+    return dict(Iy=inertia, Iz=inertia, J=wall * (width - wall) ** 3)
 
 
 def _join(values):
@@ -52,9 +63,8 @@ def differences(payload, *, replaced=(), dampers=()):
             if not math.isclose(p["A"], wanted.get(p["section"], -1), rel_tol=1e-6):
                 other[p["section"]] = f" with {p['A']:.4g} m2" if p["section"] in wanted else ""
             elif kind == "BRACE":
-                expected = dict(Iy=.0005220590453333335, Iz=.0005220590453333335, J=.000596155264)
-                if p.get("ribs_m") != [.09, .014] or any(
-                        not math.isclose(p.get(k, 0.), v, rel_tol=1e-6) for k, v in expected.items()):
+                if p.get("ribs_m") != [v / 1000 for v in RIBS_MM] or any(
+                        not math.isclose(p.get(k, 0.), v, rel_tol=1e-6) for k, v in _brace().items()):
                     other[p["section"]] = " with different ribs or inertia"
         if other:
             found.append(f"{NAMES[kind]}: {_join(k + v for k, v in other.items())} instead of {_join(wanted)}")

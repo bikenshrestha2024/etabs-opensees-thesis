@@ -565,10 +565,9 @@ def write_case_project(case, suffix, *, output_dir=None, linked_results=None, pr
                 evidence["linear_column_review"] = retained_fvd.column_review(retained)
         if int(layout["braces"]):
             # Both editions share the same review stiffness. Convert kN/m² to kN/mm².
-            moduli = {f["properties"]["E"] for f in case.payload["frames"] if f["properties"].get("ribs_m")}
-            modulus, = moduli
+            (modulus, ribs), = {(f["properties"]["E"], tuple(f["properties"]["ribs_m"])) for f in case.payload["frames"] if f["properties"].get("ribs_m")}
             steel = next(card for card in project["materials"] if card["tag"] == 3)
-            steel.update(E=modulus / 1e6, name=f"SHS 350 × 350 × 16 · ribs 90 × 14 · {modulus / 1e6:g} GPa")
+            steel.update(E=modulus / 1e6, name=f"SHS 350 × 350 × 16 · ribs {1e3 * ribs[0]:g} × {1e3 * ribs[1]:g} · {modulus / 1e6:g} GPa")
             evidence["studio_material_sources"][1].update(source=case.model_sha256,
                 citation="Saved model of this layout", application="Elastic modulus of active ribbed steel braces")
     fields, inputs = ({}, {"load_patterns": [], "motion_series": [], "uniform_excitation": []}) if line_review else studio_input_fields(case, suffix)

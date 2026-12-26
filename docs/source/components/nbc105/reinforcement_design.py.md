@@ -24,7 +24,7 @@ Run the load combinations of both limit states first, or use **Run all checks**,
 ## Limits
 
 - `approved` is always false. This is a calculated design and not a project drawing.
-- Floors are rigid diaphragms in this analysis, so beams carry no axial force. The pull of an outrigger brace on the beam and joint is not in the beam bars. `floor_pull_kN` lists the horizontal part of the raised brace force, up to yield, and `floor_steel_mm2` the extra steel it needs along the beam line in the beam and slab.
+- Floors are rigid diaphragms in this analysis, so beams carry no axial force. The horizontal pull of an outrigger brace on the beam and joint is not in the beam bars. The vertical pull after one brace buckles is, see [beams above the braces](#beams-above-the-braces). `floor_pull_kN` lists the horizontal part of the raised brace force, up to yield, and `floor_steel_mm2` the extra steel it needs along the beam line in the beam and slab.
 - Foundations and anchorage lengths are not designed. [Slab panels](slab_design.py.md) and [dampers](../sections/damper_sizing.py.md) have their own rules. Each brace lists the force its connection must carry, and plates and welds are not designed.
 - `length_over_thickness` is the ratio of one pier, for review.
 
@@ -56,6 +56,22 @@ A brace cannot deliver more than its yield force. `brace_factors` therefore uses
 Annex B §1, printed p. 81, covers steel structures. Here it is a capacity check of concrete members beside steel braces. IS 800:2007 §12.2.3, p. 87, uses 2.5 E for steel frames.
 
 `connection_kN` is 1.1 × 1.25 × yield force, Annex B Eq. 3.1, printed p. 87. Full penetration butt welds are deemed to satisfy the rule, §3.1(b).
+
+## Beams above the braces
+
+Two steel braces of an inverted V meet in the middle of a beam. In the elastic combinations one pushes as much as the other pulls, so the beam gets no vertical force there. In a strong earthquake one brace buckles. It then pushes less than the other still pulls, and the rest pulls the beam down. NBC 105:2025 Annex B §6.1, printed p. 93, asks that the beams do not yield before the braces yield in tension or reach their strength after buckling. Until 26 December 2026 no combination held this pull. In the earthquake runs of M1 the beams bent down by 11 to 22 mm at the braces, and about a third of the brace shortening came from that.
+
+`brace_pulls` finds every beam point where two active braces meet from below, away from a column or wall. Braces that dampers replace are not in the solved model and give no pull. `_carry_pull` then sizes the beam:
+
+- **Pull.** (1 − 0.60) × yield force × sine of the brace angle = 2,861 kN for the common brace. `BUCKLED_SHARE` is 0.60. The fibre brace of the project keeps 0.65 to 0.67 of its yield force at its shortening limit of 23.1 mm, and 0.60 at 29 mm. The largest pull in 13 finished runs of M1, with 10 brace pairs each, was 0.40 of the yield force, 2,858 kN.
+- **Strength.** The beam carries the pull with hinges at the braces and at both column faces: bending strength at the braces (bottom bars) and at the faces (top bars) together. Gravity is 1.0D + 0.5L.
+- **Bars.** The bottom bars of both beam pieces beside the braces grow first, 3 m in total. If the largest bars there are not enough, the top bars at the beam ends grow in steps of 5%. The steel limit stays 2.5% (Annex A §4.1.2(c), printed p. 60).
+- **Hoops.** Half of the pull is added to the gravity shear for the whole beam, and the hoops beside the braces are as close as in a hinge zone.
+- **All layouts.** The [common design](common_design.py.md) takes the largest pull of any layout, so the beams at storeys 13 and 25 have the same bars in M0 to M6.
+
+`brace_pull_use` is the use of this check. `brace_pull_code_use` shows the same check with 0.30, the share after buckling in ANSI/AISC 341-22 §F2.3, printed p. 9.1-69, which is written for steel frames with slender braces. **It reaches about 1.55 for these beams.** The braces here are short and stocky and keep twice as much. NBC gives no number. The supervisor has to approve the value of 0.60. The reason `SECTION_TOO_SMALL_FOR_BRACE_PULL` names a beam that cannot carry the pull.
+
+Sway shear of the frame is not added to the shear of the pull. The nonlinear runs hold both together, and their beam shear is checked there.
 
 ## Length of a wall with openings
 

@@ -47,6 +47,11 @@ class CommonActions(design.Actions):
             for k, own in enumerate(at):
                 if own in part.actions.adjacent:
                     self.adjacent[k] = max(self.adjacent.get(k, 0.), part.actions.adjacent[own])
+        # A beam that carries braces in one layout keeps its bars in the others.
+        self.pulls = {}
+        for part in self.parts:
+            for node, pull in getattr(part.actions, "pulls", {}).items():
+                self.pulls[node] = max(self.pulls.get(node, 0.), pull)
         for name, part in parts.items():
             self.names += [f"{name} {case}" for case in part.actions.names]
             self.signed += list(part.actions.signed)

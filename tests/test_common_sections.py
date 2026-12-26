@@ -8,16 +8,17 @@ from components.model import common_sections as common, damper_hosts
 from components.model.outrigger_layout import CONFIG, LOADS, MODEL, PRESETS
 
 E45 = 5000 * 45 ** .5 * 1e3
+INERTIA = .0005185421753333336           # tube 350 x 16 and four ribs of 84 x 15 mm
 
 
 def _frame(tag, category, section, area, modulus=E45):
     props = dict(section=section, A=area, E=modulus)
     if "ribs" in section:
-        props.update(ribs_m=[.09,.014], Iy=.0005220590453333335, Iz=.0005220590453333335, J=.000596155264)
+        props.update(ribs_m=[.084, .015], Iy=INERTIA, Iz=INERTIA, J=.000596155264)
     return dict(object=str(tag), category=category, properties=props)
 
 
-def _model(tube=("350*350*16 SHS ribs 90*14", .026416)):
+def _model(tube=("350*350*16 SHS ribs 84*15", .026416)):
     wall = dict(property="Wall 600", thickness=.6, E=E45)
     return dict(
         frames=[_frame(1, "COLUMN", "Col 1100*1100", 1.21), _frame(2, "COLUMN", "Col 1250*1250", 1.5625),
@@ -46,17 +47,27 @@ def test_the_current_sections_have_no_difference():
 
 def test_an_older_brace_tube_is_named_with_the_current_one():
     for old in (("400*400*16 SHS", .024576), ("350*350*20 SHS", .0264)):
-        assert common.differences(_model(old)) == [f"Steel braces: {old[0]} instead of 350*350*16 SHS ribs 90*14"]
+        assert common.differences(_model(old)) == [f"Steel braces: {old[0]} instead of 350*350*16 SHS ribs 84*15"]
 
 
 def test_the_area_of_the_brace_is_the_tube_with_its_four_ribs():
     from components.nonlinear_time_history.buckling_braces import rib_section
     (area,) = common.FRAMES["BRACE"].values()
-    assert area == pytest.approx(.35 ** 2 - .318 ** 2 + rib_section(.35, (.09, .014))[0], rel=1e-9)
+    assert area == pytest.approx(.35 ** 2 - .318 ** 2 + rib_section(.35, (.084, .015))[0], rel=1e-9)
+
+
+def test_the_former_ribs_have_the_same_area_and_are_still_found():
+    model = _model(("350*350*16 SHS ribs 90*14", .026416))
+    model["frames"][3]["properties"].update(ribs_m=[.09, .014], Iy=.0005220590453333335, Iz=.0005220590453333335)
+    assert common.differences(model) == ["Steel braces: 350*350*16 SHS ribs 90*14 instead of 350*350*16 SHS ribs 84*15"]
+
+
+def test_the_common_rib_is_written_once():
+    assert common.RIBS_MM == (84, 15) and list(common.FRAMES["BRACE"]) == ["350*350*16 SHS ribs 84*15"]
 
 
 def test_a_right_name_with_another_area_is_found():
-    assert "0.02458" in common.differences(_model(("350*350*16 SHS ribs 90*14", .024576)))[0]
+    assert "0.02458" in common.differences(_model(("350*350*16 SHS ribs 84*15", .024576)))[0]
 
 
 def test_braces_replaced_by_dampers_do_not_count():
@@ -145,7 +156,7 @@ def test_the_shared_study_warns_about_old_sections_and_keeps_working(tmp_path, c
     assert "[SECTIONS]" not in capsys.readouterr().out
     old = _study(tmp_path / "old", lambda name, model: model.update(_model(("400*400*16 SHS", .024576))))
     assert ui.linear_study(old)[0] == old.resolve()
-    assert "400*400*16 SHS instead of 350*350*16 SHS ribs 90*14" in capsys.readouterr().out
+    assert "400*400*16 SHS instead of 350*350*16 SHS ribs 84*15" in capsys.readouterr().out
 
 
 def test_the_pinned_study_keeps_its_section_note(tmp_path, monkeypatch):

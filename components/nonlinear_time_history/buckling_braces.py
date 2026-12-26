@@ -144,8 +144,9 @@ def deformation_limits(brace, clear_m=None):
     """Deformation of one saved brace at buckling and at yield, and how far it may go beyond them at life safety, in mm.
 
     ``brace`` is a row of Buckling_Braces.json. ``clear_m`` is its length between the beams that hold it. Without it the length of the model counts.
-    ``width_use`` is the larger of the widths of tube wall and rib over their limit. The table does not name ribs: a rib along the middle of a face
-    counts as an edge that holds the wall, and the rib itself as a free flange. NBC 105:2025 §9.3.3.2, printed p. 48, names no limits of its own.
+    ``width_use`` is the largest of the widths of tube wall and rib over their limit. The table does not name ribs: a rib along the middle of a face
+    counts as an edge that holds the wall, and the rib itself as a free flange. ``whole_section_use`` tests that reading. It is the width over the
+    limit of a plain wall that buckles at the same stress as tube and ribs together. NBC 105:2025 §9.3.3.2, printed p. 48, names no limits of its own.
     [REF ANSI/AISC 342-22 Table C3.4, printed pp. 38-39, §C3.3a.1, printed p. 32, §C3.4a.1b, printed p. 34]
     [REF ANSI/AISC 341-22 Table D1.1a, printed p. 9.1-16; ANSI/AISC 360-22 §B4.1b(d), printed p. 16.1-22, §E3, printed pp. 16.1-40 to 41]
     [REF docs/source/components/nonlinear_time_history/buckling_braces.py.md]
@@ -159,13 +160,19 @@ def deformation_limits(brace, clear_m=None):
     fy = brace["yield_kN"] / area / 1e3
     expected, slender = EXPECTED_YIELD * fy, length / math.sqrt(inertia / area)
     root, flat = math.sqrt(E_STEEL / expected), width - 3 * wall
-    use = max((flat - ribs[1]) / 2 / wall / (WALL_WIDTH * root), ribs[0] / ribs[1] / (RIB_WIDTH * root)) if ribs else flat / wall / (WALL_WIDTH * root)
+    whole = None
+    if ribs:
+        from components.sections import strip_buckling
+
+        whole = math.sqrt(4 * math.pi ** 2 * E_STEEL / 12 / (1 - strip_buckling.POISSON ** 2)
+                          / strip_buckling.square_tube(round(width, 6), round(wall, 6), tuple(round(v, 6) for v in ribs))[0]) / (WALL_WIDTH * root)
+    use = max((flat - ribs[1]) / 2 / wall / (WALL_WIDTH * root), ribs[0] / ribs[1] / (RIB_WIDTH * root), whole) if ribs else flat / wall / (WALL_WIDTH * root)
     elastic = math.pi ** 2 * E_STEEL / slender ** 2
     strength = .658 ** (expected / elastic) * expected if expected <= 2.25 * elastic else .877 * elastic
     buckling, yielding = (1e3 * length * stress / E_STEEL for stress in (strength, expected))
     beyond = lambda rule, start: LIFE_SAFETY * rule[0] / use * (slender * math.sqrt(fy / E_STEEL)) ** rule[1] * start
     return dict(length_m=length, buckling_mm=buckling, yield_mm=yielding, shortening_mm=beyond(SHORTENING, buckling), extension_mm=beyond(EXTENSION, yielding),
-                width_use=use)
+                width_use=use, whole_section_use=whole)
 
 
 def extension(ops, brace):
