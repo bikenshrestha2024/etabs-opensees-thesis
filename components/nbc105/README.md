@@ -147,3 +147,8 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [chs457_reactions.py](chs457_reactions.py) · [Guide](../../docs/source/components/nbc105/chs457_reactions.py.md)
 - [chs457_vertical.py](chs457_vertical.py) · [Guide](../../docs/source/components/nbc105/chs457_vertical.py.md)
 - [chs457_horizontal.py](chs457_horizontal.py) · [Guide](../../docs/source/components/nbc105/chs457_horizontal.py.md)
+- [chs457_beam_bars.py](chs457_beam_bars.py) · [Guide](../../docs/source/components/nbc105/chs457_beam_bars.py.md)
+- [chs457_column_bars.py](chs457_column_bars.py) · [Guide](../../docs/source/components/nbc105/chs457_column_bars.py.md)
+- [chs457_coupling_bars.py](chs457_coupling_bars.py) · [Guide](../../docs/source/components/nbc105/chs457_coupling_bars.py.md)
+- [chs457_wall_bars.py](chs457_wall_bars.py) · [Guide](../../docs/source/components/nbc105/chs457_wall_bars.py.md)
+- [chs457_bars.py](chs457_bars.py) · [Guide](../../docs/source/components/nbc105/chs457_bars.py.md)

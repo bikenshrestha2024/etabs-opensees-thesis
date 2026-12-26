@@ -160,6 +160,7 @@ def test_current_r84_open_is_read_only_and_checks_identity(panel, tmp_path):
         "CHS 323.9 · R90, R84 & Revit",
         "Results, connection checks and R84 histories",
         "Detail trials",
+        "M45 · Common bars by storey",
         "M60 wall trial · both Studios & Revit",
         "M5 · Studio Py",
         "M5 · Studio Tcl",
@@ -173,6 +174,10 @@ def test_current_r84_open_is_read_only_and_checks_identity(panel, tmp_path):
     panel.report.write_text('<section id="details"></section>')
     panel.buttons["Detail trials"]["command"]()
     p28_panel.webbrowser.open.assert_called_once_with(panel.report.as_uri() + "#details")
+    p28_panel.webbrowser.open.reset_mock()
+    panel.report.write_text('<section id="m45-bars"></section>')
+    panel.buttons["M45 · Common bars by storey"]["command"]()
+    p28_panel.webbrowser.open.assert_called_once_with(panel.report.as_uri() + "#m45-bars")
     p28_panel.webbrowser.open.reset_mock()
     panel.report.write_text('<section id="rerun"></section>')
     panel.buttons["M60 wall trial · both Studios & Revit"]["command"]()

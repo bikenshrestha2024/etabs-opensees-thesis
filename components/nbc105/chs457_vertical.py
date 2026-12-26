@@ -16,13 +16,13 @@ _FY, _FC = 500, 60
 _B, _NET = 600, 572
 
 
-def _forces(study, info):
+def _forces(study, info, grade=_FC):
     n = info["layout"]
     run = study / "Run" / n
     _, identity = chs457_walls._identity(run, n)
-    card = json.loads((run / "Trial.json").read_bytes())["wall_trial"]
+    chs457_net.check_grade(json.loads((run / "Trial.json").read_bytes()), grade)
     require(
-        info["model"] == identity and card == chs457_net.wall_card(),
+        info["model"] == identity,
         "wrong pier domain",
     )
     groups = _cases(json.loads((run / "complete.json").read_bytes())["inputs"])
@@ -78,13 +78,13 @@ def _forces(study, info):
     return members, heights, labels, np.array(data)
 
 
-def _load(study):
+def _load(study, grade=_FC):
     index = rows(study / "Walls/Index.csv")
     require([r["layout"] for r in index] == list(NAMES), "layout coverage")
     blocks = []
     first = None
     for info in index:
-        names, z, labels, d = _forces(study, info)
+        names, z, labels, d = _forces(study, info, grade)
         if first is None:
             first = names, z, labels
         require(
@@ -99,7 +99,7 @@ def _load(study):
 
 
 @cache
-def _cages(L):
+def _cages(L, grade=_FC):
     zone = L // 5
     cages = []
     # Keep each hoop within one concrete leaf, with 40 mm nominal cover.
@@ -117,7 +117,7 @@ def _cages(L):
                         continue
                     ag = zone * _NET / 2
                     acc = (zone - 80) * (_NET / 2 - 80)
-                    ash = max(0.18 * (ag / acc - 1), 0.05) * sv * h * _FC / _FY
+                    ash = max(0.18 * (ag / acc - 1), 0.05) * sv * h * grade / _FY
                     if rc.bar_area(tie) >= ash:
                         cages.append((area, count, db, pitch, offset, sv, tie, h, ash))
                         break
@@ -128,7 +128,7 @@ def _cages(L):
 
 
 @cache
-def _menu(L):
+def _menu(L, grade=_FC):
     # The gross web fraction counts two curtains. Boundary bars replace web bars within 0.2L at each end.
     candidates = []
     center = 3 * L // 5
@@ -140,7 +140,7 @@ def _menu(L):
             if not 0.0025 <= ratio <= 0.04:
                 continue
             web_area = ratio * center * _B
-            for cage in _cages(L):
+            for cage in _cages(L, grade):
                 boundary_area = cage[0]
                 rho = boundary_area / (_B * (L // 5))
                 if rho < ratio:
@@ -151,7 +151,7 @@ def _menu(L):
 
 
 @cache
-def _curves(L, choice):
+def _curves(L, choice, grade=_FC):
     _, total, _, db, spacing, cage = choice
     _, count, size, pitch, offset, *_ = cage
     strong = []
@@ -167,18 +167,27 @@ def _curves(L, choice):
             strong.append((a, 4 * rc.bar_area(size)))
     for y in (offset, _NET / 2 - offset, _NET / 2 + offset, _NET - offset):
         weak.append((y, 2 * count * rc.bar_area(size)))
+    # Optional symmetric pair inside each concrete leaf on a 4 by 4 cage.
+    if len(cage) == 10:
+        extra = rc.bar_area(cage[-1])
+        require(count == 4 and L == 2000, "incompatible supplemental bars")
+        for x in (offset + pitch, offset + 2 * pitch):
+            for a in (x, L - x):
+                strong.append((a, 2 * extra))
+        for y in (_NET / 4, 3 * _NET / 4):
+            weak.append((y, 4 * extra))
     require(
         all(abs(sum(a for x, a in layers) - total) < 1e-5 for layers in (strong, weak)),
         "bar count mismatch",
     )
     # Collapse the central void symmetrically only for weak-axis strength.
-    return rc.interaction(_NET, L, strong, _FC, _FY), rc.interaction(
-        L, _NET, weak, _FC, _FY
+    return rc.interaction(_NET, L, strong, grade, _FY), rc.interaction(
+        L, _NET, weak, grade, _FY
     )
 
 
-def _short(area, steel):
-    return (0.4 * _FC * (area - steel) + 0.67 * _FY * steel) / 1000
+def _short(area, steel, grade=_FC):
+    return (0.4 * grade * (area - steel) + 0.67 * _FY * steel) / 1000
 
 
 def _demand(L, data):
@@ -190,9 +199,9 @@ def _demand(L, data):
     return joint, boundary, gross
 
 
-def _resistance(L, choice, data):
+def _resistance(L, choice, data, grade=_FC):
     lo, hi, _, m, w = data.T
-    curves = _curves(L, choice)
+    curves = _curves(L, choice, grade)
     # Component bounds for one cut and spectrum case only. Check both axial limits.
     out = np.zeros(len(data))
     for axial in (lo, hi):
@@ -201,7 +210,7 @@ def _resistance(L, choice, data):
     return out
 
 
-def _select(L, data, above, interface):
+def _select(L, data, above, interface, grade=_FC):
     joints, boundary, _ = _demand(L, data)
     # Carry the controlling cut immediately below each schedule transition into the upper band.
     joint = max(np.max(joints), interface)
@@ -209,20 +218,20 @@ def _select(L, data, above, interface):
     tension = -min(data[:, 0])
     compression = max(data[:, 1])
     checks = []
-    for choice in _menu(L):
+    for choice in _menu(L, grade):
         _, area, rho, _, _, cage = choice
         if above and (rho < above[2] or cage[0] < above[5][0]):
             continue
-        end_cap = _short(_NET * L / 5, cage[0])
+        end_cap = _short(_NET * L / 5, cage[0], grade)
         demand = max(
             joint / area,
             push / end_cap,
-            compression / _short(_NET * L, area),
+            compression / _short(_NET * L, area, grade),
             tension * 1000 / (0.87 * _FY * area),
         )
         if demand > 0.98:
             continue
-        peak = max(_resistance(L, choice, data))
+        peak = max(_resistance(L, choice, data, grade))
         checks.append((peak, choice))
         if peak <= 0.98:
             return choice
@@ -301,9 +310,9 @@ def _design(inventory, labels, d, z):
     return selections
 
 
-def _bars(L, start, choice):
+def _bars(L, start, choice, grade=_FC):
     practical, area, ratio, db, pitch, cage = choice
-    edge, count, diameter, edge_pitch, offset, sv, tie, h, ash = cage
+    edge, count, diameter, edge_pitch, offset, sv, tie, h, ash = cage[:9]
     return {
         "length_mm": L,
         "from_storey": start,
@@ -326,19 +335,19 @@ def _bars(L, start, choice):
         "Ash_required_mm2": ash,
         "each_end_mm2": edge,
         "provided_mm2": area,
-        "short_end_kN": _short(_NET * L / 5, edge),
-        "short_wall_kN": _short(_NET * L, area),
+        "short_end_kN": _short(_NET * L / 5, edge, grade),
+        "short_wall_kN": _short(_NET * L, area, grade),
     }
 
 
-def _checks(rows_for_pier, L, choice, labels, d, z):
+def _checks(rows_for_pier, L, choice, labels, d, z, grade=_FC):
     ids = rows_for_pier
     data = d[:, :, ids]
     flat = data.reshape(-1, 5)
     joint, push, gross = _demand(L, flat)
-    nm = _resistance(L, choice, flat)
-    short = push / _short(_NET * L / 5, choice[5][0])
-    axial = np.maximum(flat[:, 1], 0) / _short(_NET * L, choice[1])
+    nm = _resistance(L, choice, flat, grade)
+    short = push / _short(_NET * L / 5, choice[5][0], grade)
+    axial = np.maximum(flat[:, 1], 0) / _short(_NET * L, choice[1], grade)
     results = np.stack(
         (nm, short, joint / choice[1], axial, gross, joint, push), axis=1
     ).reshape((*data.shape[:-1], 7))

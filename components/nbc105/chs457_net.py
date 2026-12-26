@@ -30,6 +30,17 @@ def wall_card():
     }
 
 
+def check_grade(spec, grade):
+    """Keep the pinned original RC and the plated M60 alternative distinct.
+    [REF docs/validation/CHS457_RECHECK.md]
+    """
+    require(
+        (grade == 45 and "wall_trial" not in spec)
+        or (grade == 60 and spec.get("wall_trial") == wall_card()),
+        "wrong wall grade",
+    )
+
+
 def convert(text, spec):
     """Apply only to RC shell tags paired with P28, retaining unplated RC.
     [REF docs/validation/CHS457_RECHECK.md]

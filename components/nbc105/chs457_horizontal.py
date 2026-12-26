@@ -21,12 +21,12 @@ LENGTHS = (2000, 4000, 6000)
 SPACINGS = range(100, 301, 25)
 
 
-def _required(length, v, width):
+def _required(length, v, width, grade=60):
     """Horizontal steel in both curtains per metre, or no solution at the ceiling."""
     calc = rc_wall_shear_design(
         thickness_mm=width,
         wall_length_mm=length,
-        fck_mpa=60,
+        fck_mpa=grade,
         fy_mpa=500,
         vertical_ratio=MIN_RATIO,
         horizontal_spacing_mm=1000,

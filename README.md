@@ -170,3 +170,5 @@ Start with [the detailed source-bound verification runbook](docs/review/ETABS_EQ
 [CHS457 reruns and M60 wall comparison](docs/validation/CHS457_RECHECK.md) · [Paired M0–M6 runs](REPORTS/STUDIES/CHS457/Recheck/Matched.csv) · [Wall checks](REPORTS/STUDIES/CHS457/Recheck/WallCases.csv) · [Anchorage trial](docs/validation/CHS457_SPLIT.md)
 
 [Wall reinforcement from analysis](docs/validation/CHS457_RECHECK.md#wall-reinforcement-from-analysis) · [225 pier schedules](REPORTS/STUDIES/CHS457/Recheck/Horizontal_Piers.csv) · [Reactions](docs/validation/CHS457_REACTIONS.md)
+
+[M45 common rebar by storey · M0–M6](docs/validation/CHS457_BARS.md) · [Beam marks](REPORTS/STUDIES/CHS457/BeamBars/Marks.csv) · [Column types](REPORTS/STUDIES/CHS457/ColumnBars/Types.csv) · [Wall bands](REPORTS/STUDIES/CHS457/WallBars/Bands.csv) · [Coupling diagonals](REPORTS/STUDIES/CHS457/CouplingBars/Schedule.csv)

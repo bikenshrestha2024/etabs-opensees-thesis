@@ -54,3 +54,5 @@ All numerical demonstrations below use kN, m and s unless a row explicitly uses 
 - [Why a gross wall check can clear while transfer and anchorage stay open](../docs/validation/CHS457_RECHECK.md)
 
 - [Why base reactions differ from pier cuts](../docs/validation/CHS457_REACTIONS.md) · [Wall axial load, bending and confinement](../docs/validation/CHS457_VERTICAL.md)
+
+[Why common M45 steel can reduce with height, and where it cannot](../docs/validation/CHS457_BARS.md)

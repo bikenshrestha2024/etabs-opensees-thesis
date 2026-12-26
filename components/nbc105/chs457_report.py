@@ -256,6 +256,9 @@ def _more(out):
     from components.nbc105 import chs457_recheck
 
     tables = chs457_recheck.links()
+    from components.nbc105 import chs457_bars
+    if any((out / key).exists() for key in chs457_bars.links()):
+        tables.update(chs457_bars.links())
     for folder, (_, names) in tables.items():
         require(
             all((out / folder / (s + ".csv")).is_file() for s in names),
@@ -313,6 +316,10 @@ def dashboard(out, local=False):
         require(bool(details), "missing reference tables")
         comparison = chs457_recheck.render(out, _table, local)
         detail_link = '<a href="#rerun">M60 comparison</a><a href="#wall-bars">Wall bars &amp; reactions</a>' + detail_link
+    if "WallBars" in extra:
+        from components.nbc105 import chs457_bars
+        comparison = chs457_bars.render(out, _table) + comparison
+        detail_link = '<a href="#m45-bars">M45 bars by storey</a>' + detail_link
     evidence = ""
     for category, title in [
         ("Forces", "Linear actions"),
@@ -352,6 +359,7 @@ def dashboard(out, local=False):
 main{{max-width:1220px;margin:auto;padding:clamp(12px,3vw,36px)}}header,section{{padding:clamp(12px,2vw,26px);border:1px solid #d8e3ec;background:white;margin:0 0 18px;border-radius:12px}}
 header{{background:#102c43;color:white}}h1,h2,h3,p{{margin:0 0 14px}}h1{{font-size:clamp(23px,4vw,38px)}}h2{{font-size:22px}}h3{{font-size:16px;margin-top:12px}}p{{max-width:96ch}}small{{color:#a1d8d9;letter-spacing:1px}}a{{display:inline-block;color:#075e6a;padding:6px 12px;background:#e6f5f5;border-radius:6px;margin:2px}}.scroll{{overflow-x:auto;margin-bottom:16px}}
 table{{width:100%;font-size:14px;white-space:nowrap;border-collapse:collapse;text-align:right;font-variant-numeric:tabular-nums}}td,th{{padding:8px 10px;border-bottom:1px solid #dde6ed}}th{{background:#e9f0f6}}tr:nth-child(even){{background:#f6f9fc}}th:first-child,td:first-child{{text-align:left;position:sticky;left:0;background:#e9f0f6}}aside{{border-left:4px solid #c07127;padding:12px;background:#fff4df;color:#582902;margin:12px 0}}
+#bars-floor{{padding:8px;font:inherit;border:1px solid #90abba;border-radius:6px}}#m45-bars summary{{cursor:pointer;color:#075e6a;font-weight:600}}#m45-bars [hidden]{{display:none}}
 </style><main><header><small>DIRECT OPENSEESPY &nbsp; / &nbsp; M0–M6 &nbsp; / &nbsp; {when}</small>
 <h1>Rib-free CHS 457.2 × 19.05 mm</h1>
 <p>480 × 1000 beams · 1100 and 1250 square columns · 140 slab · 600 wall with centred 28 plate · 600 × 1500 explicit coupling beams. Dimensions in mm. M0 and M2 have no active steel braces.</p>
@@ -404,6 +412,7 @@ def publish(study):
     )
     extra = _more(study)
     require(extra or not (out / "Recheck").exists(), "stale rerun")
+    require("WallBars" in extra or not (out / "WallBars").exists(), "stale M45 schedules")
     views = _material_views(out) if extra else []
     if _details(study):
         for folder, (_, names) in {**DETAILS, **extra}.items():

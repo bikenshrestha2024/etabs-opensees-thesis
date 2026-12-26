@@ -1,0 +1,5 @@
+# Audit M45 materials and publish the coordinated reinforcement schedules
+
+[Source](../../../../components/nbc105/chs457_bars.py) · [Tests](../../tests/test_chs457_bars.py.md) · [Basis](../../../validation/CHS457_BARS.md)
+
+Use the archived reference with gross M45 stiffness and the common 572 mm concrete resistance calculation. Match every layout, floor and member. Keep initial stability results and the M60 comparison in their own tables. Read [the coordinated build order](../../../validation/CHS457_BARS.md#reproduce) before refreshing the report.

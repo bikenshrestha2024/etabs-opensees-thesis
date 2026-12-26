@@ -36,3 +36,5 @@ The [CHS457 bar, brace and connector trial](docs/validation/CHS457_DETAIL.md) re
 The [paired CHS457 reruns](docs/validation/CHS457_RECHECK.md) compare M45 to a net M60 wall trial with the same P28 geometry. Do not merge the material cards. Three net M3 cuts need verified transfer and the split hook trial fails at 164 ends. Keep connection, pryout, short-pier and history review open. The M60 Studio views carry no analysis settings.
 
 The original Ø20 at 100 mm web is a comparison assumption only. Refer to [the demand-derived pier schedules](REPORTS/STUDIES/CHS457/Recheck/Horizontal_Piers.csv) and [reaction reconciliation](docs/validation/CHS457_REACTIONS.md). These are proposals for the NET60 wall trial. Do not transfer them to a different model hash or count plate and concrete action twice.
+
+Use [CHS457 all-M45 common proposals](docs/validation/CHS457_BARS.md) for the M45 reference. Keep M60 net shell results separate. Six gross ESM flags, local 2 m geometry, coupling width and anchor conflicts and joint and plate transfer checks remain open. Do not promote these schedules into the history domain without revalidation.

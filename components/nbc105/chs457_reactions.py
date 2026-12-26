@@ -133,14 +133,12 @@ def _read(folder, files, key):
     return path
 
 
-def _layout(root, study, name, ref):
+def _layout(root, study, name, ref, grade=60):
     folder = study / "Run" / name
     files, code = walls._identity(folder, name)
     receipt = json.loads((folder / "Trial.json").read_bytes())
-    require(
-        receipt["wall_trial"] == chs457_net.wall_card() and ref["model"] == code,
-        "NET60 identity",
-    )
+    chs457_net.check_grade(receipt, grade)
+    require(ref["model"] == code, "reaction identity")
     params = json.loads((folder / "complete.json").read_bytes())["inputs"]
     obj = walls.sections(root, name)
     mesh = obj.native_mesh
@@ -248,7 +246,7 @@ def _layout(root, study, name, ref):
         yield row
 
 
-def build(root, study, out):
+def build(root, study, out, *, grade=60):
     """Verify M0–M6 signed static forces and moments in kN and kN m.
     [REF docs/validation/CHS457_REACTIONS.md]
     """
@@ -259,7 +257,7 @@ def build(root, study, out):
     summary = []
     for ref in refs:
         name = ref["layout"]
-        cases = list(_layout(root, study, name, ref))
+        cases = list(_layout(root, study, name, ref, grade))
         require(
             len(cases) == 34
             and {r["case"] for r in cases}

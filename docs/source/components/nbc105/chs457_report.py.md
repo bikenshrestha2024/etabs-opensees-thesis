@@ -7,3 +7,5 @@ The procedure uses the stamped R84 assembly and a separate CHS457 workspace. Rej
 [CHS457 detail trials](../../../validation/CHS457_DETAIL.md) share the seven-layout dashboard and optional foundation overlay. Select the trial separately from the active R84 history. The trial leaves the solver and the saved load cases unchanged.
 
 [CHS457 reruns](../../../validation/CHS457_RECHECK.md) distinguish M45 and the net M60 wall trial. The domain card applies only to plated walls. The review geometry and the solver receipts are checked separately.
+
+[Common M45 reinforcement](../../../validation/CHS457_BARS.md) has an independent storey selector and separate CSV links. Partial M45 folders block publication.

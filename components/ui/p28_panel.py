@@ -33,7 +33,7 @@ def _chs_controls(box, window, case):
             index = page(case)
             if action == "results":
                 webbrowser.open(index.as_uri())
-            elif action in ("details", "rerun"):
+            elif action in ("details", "rerun", "m45-bars"):
                 if f'id="{action}"' not in index.read_text(encoding="utf-8"):
                     raise ValueError("This CHS457 report predates the requested trial. Rebuild the comparison tables first.")
                 webbrowser.open(index.as_uri() + "#" + action)
@@ -75,6 +75,11 @@ def _chs_controls(box, window, case):
         trial,
         text="Results, connection checks and R84 histories",
         command=lambda: choose("results"),
+    ).pack(fill="x", pady=(0, 6))
+    ttk.Button(
+        trial,
+        text="M45 · Common bars by storey",
+        command=lambda: choose("m45-bars"),
     ).pack(fill="x", pady=(0, 6))
     ttk.Button(
         trial,

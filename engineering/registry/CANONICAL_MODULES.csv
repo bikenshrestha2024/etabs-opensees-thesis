@@ -272,3 +272,8 @@ chs457_material_studio,components/ui/chs457_material_studio.py,NEW_WITH_JUSTIFIC
 chs457_reactions,components/nbc105/chs457_reactions.py,NEW_WITH_JUSTIFICATION,Reconcile recorded support reactions with wall cuts and loads applied at the base,FOCUSED_TESTS_PASSED
 chs457_vertical,components/nbc105/chs457_vertical.py,NEW_WITH_JUSTIFICATION,Design common NET60 boundary and web steel from signed wall actions,FOCUSED_TESTS_PASSED
 chs457_horizontal,components/nbc105/chs457_horizontal.py,NEW_WITH_JUSTIFICATION,Size wall shear reinforcement and opening trim from the NET60 pier envelopes,FOCUSED_TESTS_PASSED
+chs457_beam_bars,components/nbc105/chs457_beam_bars.py,NEW_WITH_JUSTIFICATION,Envelope M45 beam sections by repeated plan location and transfer zone,FOCUSED_TESTS_PASSED
+chs457_column_bars,components/nbc105/chs457_column_bars.py,NEW_WITH_JUSTIFICATION,Size common M45 column cages and recheck beam column joints,FOCUSED_TESTS_PASSED
+chs457_coupling_bars,components/nbc105/chs457_coupling_bars.py,NEW_WITH_JUSTIFICATION,Check M45 diagonal steel and its fit at the plated jambs,FOCUSED_TESTS_PASSED
+chs457_wall_bars,components/nbc105/chs457_wall_bars.py,NEW_WITH_JUSTIFICATION,Design M45 pier reinforcement with fixed openings and shared elevation bands,FOCUSED_TESTS_PASSED
+chs457_bars,components/nbc105/chs457_bars.py,NEW_WITH_JUSTIFICATION,Audit M45 materials and publish the coordinated reinforcement schedules,FOCUSED_TESTS_PASSED

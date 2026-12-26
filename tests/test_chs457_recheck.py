@@ -14,7 +14,8 @@ PUBLIC = Path(__file__).resolve().parents[1] / "REPORTS/STUDIES/CHS457"
 
 def test_matched_runs_and_net_demand():
     folder = PUBLIC / "Recheck"
-    assert report._more(PUBLIC) == review.links()
+    from components.nbc105 import chs457_bars
+    assert report._more(PUBLIC) == {**review.links(), **chs457_bars.links()}
     assert 'id="rerun"' in review.render(PUBLIC, report._table, False)
     matched = rows(folder / "Matched.csv")
     assert [r["layout"] for r in matched] == list(NAMES)
