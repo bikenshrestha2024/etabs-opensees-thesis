@@ -11,7 +11,23 @@
 3. **Storey.** The floors are pushed sideways. Storey stiffness is the storey shear divided by the movement between two floors: **K = V / δ**.
 4. **Check.** A storey is soft if K is below 70% of the storey above, or below 80% of the mean of the three storeys above (NBC 105:2025 §5.4.1.2, printed p. 33).
 
-**No layout has a soft storey.** The lowest ratio is 0.714 at storey 12 of M3 in direction X. The limit is 0.70, so there is little margin.
+**Correction of 26 December 2026.** M3 has soft storeys in direction X at ULS. The first version of this page found none, with 0.714 as the lowest ratio. That model had shells above the doors. The coupling beams are beam elements now and are softer, so the core is softer too, and the steel belt at storey 13 stands out more.
+
+| ULS, direction X | Beam elements, no plate in the walls | Beam elements, 28 mm plate in the walls | Soft storeys with the plate |
+|---|---|---|---|
+| M0 | 1.033 / 1.067 | in work | |
+| M1 | 0.848 / 0.896 | in work | |
+| M2 | 1.033 / 1.067 | in work | |
+| M3 | **0.656 / 0.742** | 0.709 / **0.786** | 10 and 11 |
+| M4 | 0.769 / 0.844 | in work | |
+| M5 | **0.658 / 0.741** | in work | |
+| M6 | 0.770 / 0.844 | in work | |
+
+First number: K divided by K of the storey above, limit 0.70. Second number: K divided by the mean of the three storeys above, limit 0.80. The load is the static load of NBC 105:2025 main code §6.3 with its accidental eccentricity averaged out, without P-Delta. Direction Y and SLS have no soft storey in M3.
+
+What it means: a soft storey is a vertical irregularity (main code §5.4.1.2, printed p. 33). It is not a failed member. The static method alone is not allowed at ULS for an irregular building (§3.2.1, printed p. 17). The design also uses the response spectrum method, which is allowed for all types of structures (§3.2.2, printed p. 17), and the drift stays far below its limit. Dampers in place of the steel belt keep M4 and M6 above both limits without plates.
+
+The tables and the example below belong to the first version.
 
 ![How storey stiffness is measured](Stiffness_Method.png)
 
