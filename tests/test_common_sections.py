@@ -243,7 +243,9 @@ def test_the_round_tube_cannot_be_replaced_by_similar_area_or_stale_inertia():
 
 
 ARCHIVE_READERS = {"chs406.py", "chs457_coupling.py", "chs457_end.py", "chs457_history.py", "chs457_hooks.py", "chs457_report.py", "chs457_split.py",
-                   "chs457_export.py", "chs406_compare.py", "chs406_isolation.py", "chs406_thickness.py", "p28_force_alignment.py", "p28_material_card.py", "p28_move_report.py", "p28_r84_review.py", "p28_panel.py"}
+                   "chs457_export.py", "chs406_compare.py", "chs406_isolation.py", "chs406_thickness.py", "p28_force_alignment.py", "p28_material_card.py", "p28_move_report.py", "p28_r84_review.py", "p28_panel.py",
+                   # Codex's checks of the closed study with 480 mm beams and 28 mm plates. They say nothing about the current building.
+                   "net20_beam_options.py", "net20_plate.py", "net20_slab.py", "net20_slab_control.py"}
 
 
 def test_no_new_module_starts_from_an_older_study():

@@ -282,6 +282,35 @@ def test_the_written_scripts_take_the_floor_weights_of_table_5_1():
     assert floor_weights([row, dict(row, dead_load_kN="0")]) == pytest.approx([1000 + 60 + 30, 90])
 
 
+def test_plated_walls_take_the_weights_of_their_own_study_and_no_other(tmp_path, monkeypatch):
+    import json
+    from types import SimpleNamespace
+    from components.model import linear_domain as domain
+    from components.nbc105.linear_combination_schedule import FOUNDATION_RECEIPT
+    from components.sections import retained_fvd
+    from components.shared.file_hashing import sha256_file
+
+    weights = tmp_path / "Weights.csv"
+    weights.write_text("floor,kN\n1,1000\n", encoding="utf-8")
+    case = SimpleNamespace(root=tmp_path / "M1", model_sha256="new building", config_sha256="its settings")
+    folder = case.root / "03_ESM/RUNS/LINEAR_FOUNDATION_ULS/a/b/02_RESULTS"
+    folder.mkdir(parents=True)
+    receipt = dict(model_sha256=case.model_sha256, config_sha256=case.config_sha256, story_weight_sha256=sha256_file(weights),
+                   method="ESM", limit_state="ULS", coupling_beam_basis="TBI", physical_supports=list(range(32)),
+                   site=dict(soil="C"), esm_axes={a: dict(seismic_weight_kN=1000.) for a in "XY"})
+    (folder / FOUNDATION_RECEIPT).write_text(json.dumps(receipt), encoding="utf-8")
+
+    monkeypatch.setattr(retained_fvd, "study_layout", lambda case: dict(layout="M1"))
+    assert domain._plated_reference(case, "ULS", weights) == (dict(soil="C"), 1000.)
+    case.model_sha256 = "another building"
+    with pytest.raises(ValueError, match="No matched ULS"):
+        domain._plated_reference(case, "ULS", weights)
+    # A study with other sizes stays refused.
+    monkeypatch.setattr(retained_fvd, "study_layout", lambda case: None)
+    with pytest.raises(ValueError, match="Unverified"):
+        domain._plated_reference(case, "ULS", weights)
+
+
 def test_portable_spectrum_scaling_and_eligibility():
     from components.model.portable_linear import coefficient, cqc, scale_forces
     import numpy as np

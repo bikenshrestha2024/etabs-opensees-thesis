@@ -34,6 +34,11 @@ input[type=range]{width:100%}
 </style>
 <header><h1 id="title">M0 to M6 · sizes and progress</h1><select id="study" aria-label="Study" hidden></select><span class="soft" id="when" role="status">Reading the study …</span></header>
 <main>
+<section class="card wide" id="setup550" hidden><strong>550 mm beam study · Setup under review</strong>
+<span>Member ratios are preliminary. Check slab transfer, net wall stiffness, reinforcement and active damper assignments before earthquake trials. The old 28 mm plate connection checks are excluded.</span></section>
+<section class="card wide" id="archive20" hidden><strong>Gross stiffness archive · comparison only</strong>
+<span>Use the NET20_406 dashboard for the net M45 wall analysis and preliminary foundation checks.</span>
+<button id="dashboard20" hidden>Open NET20_406 dashboard</button><span class="soft" id="dashboardStatus" role="status"></span></section>
 <section class="card" id="view"><canvas id="gl" tabindex="0" aria-label="3D building. Arrow keys turn it, plus and minus zoom."></canvas>
 <div id="help">Drag to turn · right-drag to move · wheel to zoom · click a member for its size, bars and use</div>
 <dl id="picked" hidden></dl></section>
@@ -44,6 +49,10 @@ input[type=range]{width:100%}
 <section class="card"><h2>Storeys</h2><div id="range" class="soft">1 to 25</div>
 <input type="range" id="low" min="1" max="25" value="1" aria-label="Lowest storey"><input type="range" id="high" min="1" max="25" value="25" aria-label="Highest storey">
 <div class="row"><button id="whole">Whole building</button><button id="outrigger">Storey 13</button></div></section>
+<section class="card" id="net20" hidden><h2>Revit 2027 · net M45</h2>
+<p class="soft">Open the selected 20 mm layout. The ratio colours come from the net-wall checks. This page shows the saved design study.</p>
+<div class="row"><button id="parts20">Open by member</button><button id="use20">Open by ratio</button></div>
+<p class="soft" id="launch20" role="status"></p></section>
 <section class="card" id="revit" hidden><h2>Revit</h2><div class="soft">Insert → Link IFC → PROGRESS_3D/Revit in this study. <b>Use</b> files have the colours of the highest use, <b>Parts</b> files the colours of the parts.</div></section>
 </aside>
 <section class="card wide"><h2>Checks of every layout</h2><table id="stages"></table></section>
@@ -127,7 +136,7 @@ function pick(px,py){
 }
 function choose(p){
  picked=p?p[1]:null;const box=$("picked");box.replaceChildren();box.hidden=!p;
- if(p){const u=useOf(p[1]),rows=[["Part",LOOK.kinds[p[0]][0]],["Number",p[1].replace(/^[A-Z]+/,"")],["Storey",p[2]],["Size",p[3]],["Highest use",u?u[0].toFixed(2)+" of 1.00 · "+band(u[0])[1]:"Not checked yet"]];
+ if(p){const u=useOf(p[1]),rows=[["Part",LOOK.kinds[p[0]][0]],["Number",p[1].replace(/^[A-Z]+/,"")],["Storey",p[2]],["Size",p[3]],["Highest use",u?u[0].toFixed(Math.abs(1-u[0])<.01?6:3)+" of 1.00 · "+band(u[0])[1]:"Not checked yet"]];
   if(u)rows.push(["Bars or force",u[1]]);for(const[a,b]of rows)box.append(make("dt",a),make("dd",b))}
  build();
 }
@@ -157,6 +166,10 @@ function status(cell,s,text){const[sign,name]=word(s);cell.append(make("span",si
 function tables(){
  const s=data.state;$("when").textContent=(SAVED?"Saved ":"Read ")+(s.read||"")+(SAVED?"":" · refreshes every 20 seconds");
  $("revit").hidden=!(s.revit||[]).length;
+ $("net20").hidden=!LOOK.launch || data.study!=="Common480_CHS406x20_P28";
+ $("setup550").hidden=data.study!=="Common550_CHS406x20_P36";
+ $("archive20").hidden=data.study!=="Common480_CHS406x20_P28";
+ $("dashboard20").hidden=$("net20").hidden;
  const head=(t,names)=>{const h=make("thead"),r=make("tr");names.forEach(n=>r.append(make("th",n)));h.append(r);const b=make("tbody");t.replaceChildren(h,b);return b};
  let b=head($("stages"),["Layout",...Object.values(LOOK.stages)]);
  for(const[name,found]of Object.entries(s.stages||{})){const r=make("tr");r.append(make("th",name));for(const k in LOOK.stages){const c=make("td");status(c,found[k].state,found[k].text);r.append(c)}b.append(r)}
@@ -191,6 +204,28 @@ async function ask(what){const r=await fetch("/"+what+"?study="+study),v=await r
 async function refresh(){try{const s=await ask("state");if(data){data.state=s;tables()}}catch(e){$("when").textContent="Not updated: "+e.message+". Open the page again if this stays."}}
 async function load(){try{$("when").textContent="Reading the building. The first time takes about 20 seconds …";const b=await ask("building");b.state={};open(b);$("when").textContent="Reading the checks …";await refresh()}catch(e){$("when").textContent=e.message}}
 setup();
+async function openRevit(colour){
+ if(!layout || !LOOK.launch)return;
+ $("parts20").disabled=$("use20").disabled=true;
+ $("launch20").textContent="Checking "+layout+" and preparing Revit …";
+ try{
+  const res=await fetch("/open-revit",{method:"POST",headers:{"Content-Type":"application/json","X-Review":LOOK.launch},body:JSON.stringify({study,layout,colour})});
+  $("launch20").textContent=(await res.json()).message;
+ }catch(e){$("launch20").textContent="Open the current live board from the GUI to retry."}
+ finally{$("parts20").disabled=$("use20").disabled=false}
+}
+$("parts20").onclick=()=>openRevit("Parts");
+$("use20").onclick=()=>openRevit("Use");
+$("dashboard20").onclick=async()=>{
+ if(!layout || !LOOK.launch || data.study!==LOOK.studies[study])return;
+ $("dashboard20").disabled=true;
+ $("dashboardStatus").textContent="Checking the model and report …";
+ try{
+  const res=await fetch("/open-net20",{method:"POST",headers:{"Content-Type":"application/json","X-Review":LOOK.launch},body:JSON.stringify({study,layout})});
+  $("dashboardStatus").textContent=(await res.json()).message;
+ }catch(e){$("dashboardStatus").textContent="Reopen the live board from the GUI."}
+ finally{$("dashboard20").disabled=false}
+};
 if(SAVED){open(SAVED);tables()}else{
  if(LOOK.studies.length>1){const s=$("study");s.hidden=false;LOOK.studies.forEach((n,i)=>{const o=make("option",n);o.value=i;s.append(o)});s.onchange=()=>{study=+s.value;load()}}
  load();setInterval(refresh,20000)}

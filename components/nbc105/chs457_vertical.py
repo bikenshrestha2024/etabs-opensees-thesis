@@ -20,7 +20,7 @@ def _forces(study, info, grade=_FC, *, net45=False):
     n = info["layout"]
     run = study / "Run" / n
     _, identity = chs457_walls._identity(run, n,net45=net45)
-    chs457_net.check_grade(json.loads((run / "Trial.json").read_bytes()), grade,net45=net45)
+    chs457_net.check_grade(json.loads((run / "Trial.json").read_bytes()), grade, net45=net45, study=run.parent.parent)
     require(
         info["model"] == identity,
         "wrong pier domain",

@@ -185,6 +185,42 @@ def test_mesh_trial_reuses_jamb_nodes_and_detects_detached_header():
         inspect(coords, trial[1:], {"header"})
 
 
+def test_a_plated_wall_shows_the_concrete_beside_the_plate():
+    from components.nonlinear_time_history import wall_steel_plates as plates
+
+    def view(concrete, plate):
+        rows = [("SHEAR WALL", "shell", 1), ("SHEAR WALL", "shell", 4), ("COUPLING BEAM", "beam", 2), (plates.GROUP, "shell", 3)]
+        return (dict(sections=[dict(tag=1, t=concrete), dict(tag=2, name="Coupling beam", b=600, h=1500), dict(tag=3, name="Plate", t=plate), dict(tag=4, t=600.)],
+                     elements=[dict(tag=i, group=g, kind=k, sec=s) for i, (g, k, s) in enumerate(rows, 1)]),
+                dict(element_assignments=[dict(studio_element=i, source_object=o) for i, o in enumerate("5765", 1)]))
+
+    project, evidence = view(564., 36.)
+    groups.assign(project, evidence, {"6"})
+    assert project["structure_groups"][groups.SIZED["SHEAR WALL"]] == [1, 2]
+    assert project["sections"][0]["name"] == "Shear walls · 600 mm, 564 mm of it concrete" and project["sections"][3]["name"] == "Shear walls · 600 mm"
+    for concrete, plate in ((564., 28.), (500., 36.)):
+        with pytest.raises(ValueError, match="SHEAR WALL"):
+            groups.assign(*view(concrete, plate), {"6"})
+
+
+def test_the_beam_group_shows_the_size_of_the_model_and_takes_one_size_only():
+    def view(*sizes):
+        rows = [("BEAM", "beam", i) for i in range(1, len(sizes) + 1)] + [("COUPLING BEAM", "beam", 9)]
+        project = dict(sections=[dict(tag=i, name="Beam", b=float(b), h=float(h)) for i, (b, h) in enumerate(sizes, 1)]
+                       + [dict(tag=9, name="Coupling beam", b=600, h=1500)],
+                       elements=[dict(tag=i, group=g, kind=k, sec=s) for i, (g, k, s) in enumerate(rows, 1)])
+        return project, dict(element_assignments=[dict(studio_element=i, source_object=str(s)) for i, (_, _, s) in enumerate(rows, 1)])
+
+    for size, name in (((550, 1000), "01 Beams · 550 × 1000 mm"), ((480, 1000), groups.SIZED["BEAM"])):
+        project, evidence = view(size)
+        groups.assign(project, evidence, {"9"})
+        assert project["structure_groups"][name] == [1] and groups.complete(evidence)
+        assert groups._groups_for(project["structure_groups"])["BEAM"] == name
+    for sizes in (((600, 800),), ((550, 1000), (480, 1000))):
+        with pytest.raises(ValueError, match="BEAM"):
+            groups.assign(*view(*sizes), {"9"})
+
+
 def test_the_brace_group_shows_the_section_of_the_model():
     label = groups.brace_group("350*350*16 SHS ribs 84*15")
     assert label == "04 Braces · SHS 350 × 350 × 16 · ribs 84 × 15 mm"

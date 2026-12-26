@@ -1,14 +1,14 @@
 order,task,who,state,note
-1,"Complete the model: floor element, load path, wall concrete beside the plate",Claude,DONE,Floors ShellDKGQ. Plated walls count 564 mm of concrete in every model. All 35 load path checks pass. Older results are refused
-2,"Gravity, ESM, MRSM and one set of bars for M0 to M6",Claude,DONE,"Study Common550_CHS406x20_P36. No member over the limit, same bars in all layouts. Tables are in docs/validation/20261226_CURRENT_BUILDING"
-3,"Short trials of M0 to M6 in eight earthquakes, M1 first",Claude,NEXT,"56 runs, each must pass on its own"
-4,"Brace ends: gusset, groove welds and studs in the 550 mm beam",Codex,NEXT,First sizes are in components/nbc105/brace_end.py. Concrete strength and bar clashes remain
-5,"Welds, studs and base of the 36 mm wall plate",Codex,NEXT,Needs the raft depth
-6,Give the raft depth and its bars,You,WAITING,Needed for the base of the wall plate
-7,Confirm the deformation limits of the braces and walls,Supervisor,WAITING,ASCE 7-22 and AISC 342-22
-8,Full-length earthquake runs of M0 to M6,Claude,WAITING,Start only after your go-ahead
-9,"Independent check of ESM, MRSM, net wall and P-Delta for M0 to M6",Codex,NEXT,"Use the newest bars in Common550_CHS406x20_P36, not 223525 or 230155. The net wall is already in the common code, so do not apply chs406 or chs457 net wall changes to it"
-10,"Beam shear on a finer floor mesh, read at the column face",Codex,NEXT,"Codex found 37 to 77 kN at the node of beam 287. The hoops now carry 2% more shear for it. Confirm at the face, 0.55 m from the node"
-11,Slab weight inside the beams,Codex,NEXT,"The slab counts over the whole floor and the beams at full depth, about 206 kN per floor twice. This is on the safe side, 2.5% of the self weight. Change it only after the supervisor agrees"
-12,Share of force a brace keeps after buckling,Supervisor,WAITING,"The beams use 0.54, measured in our trials. AISC 341-22 F2.3 gives 0.30. With 0.30 more beam zones would need bars"
-13,Shortcuts Linear M0-M6 and Review M0-M6 in the Downloads copy,Codex,NEXT,They still open the ribbed R90 building. Point them to Common550_CHS406x20_P36
+1,"Complete the model: floor element, load path, wall concrete beside the plate",Claude,DONE,Floors ShellDKGQ. Plated walls count 564 mm of concrete. Codex confirmed all 14 ULS and SLS builds and that the wall mass deducts the displaced concrete once
+2,"Gravity, ESM, MRSM and one set of bars for M0 to M6",Claude,DONE,"Bars 230921 in Common550_CHS406x20_P36. No member over the limit, same bars in all layouts. Tables are in docs/validation/20261226_CURRENT_BUILDING"
+3,Reconcile each floor and its support reactions,Codex,DOING,"All 35 load path checks pass in the common code, M2 and M4 included. Check overlaps, partitions, host mass and physical station forces"
+4,Match the updated model to the common reinforcement,Codex,DOING,Use the bars 230921. They replace 223525 and 230155 and carry 0.5% more moment and 2% more shear for the floor mesh. Plates and dampers are active in the nonlinear M1 and M6
+5,Confirm local force and rotation convergence,Codex,DOING,"M1 storey 13 is sensitive to point transfer and mesh. M5 storey 8 responds differently. The shear at the node of beam 287 grows from 37 to 77 kN. Read it at the column face, 0.55 m from the node"
+6,Recheck all members and connections for each updated layout,Codex,NEXT,"First sizes of brace ends, welds and studs are in components/nbc105/brace_end.py. Verify signed demands, end restraint, anchorage, confinement, near-limit zones and Annex B"
+7,Slab weight inside the beams,Codex,NEXT,"Slab over the whole floor and beams at full depth count about 206 kN per floor twice. This is on the safe side, 2.5% of the self weight. Change it only after the supervisor agrees"
+8,Shortcuts Linear M0-M6 and Review M0-M6 in the Downloads copy,Codex,NEXT,They still open the ribbed R90 building. Point them to Common550_CHS406x20_P36
+9,Give the raft depth and its bars,You,WAITING,Needed for the base of the wall plate
+10,"Check demand limits, recorders and the force after buckling",Supervisor,WAITING,"Deformation limits of braces and walls, damper rating, and 0.54 of the brace force after buckling from our trials against 0.30 in AISC 341-22 F2.3"
+11,"Short earthquake trials of M0 to M6, M1 first",Claude,WAITING,"Held by the setup check in components/nbc105/slab550_setup.py until the model setup is accepted. 56 runs, each must pass on its own. Verify bars, devices, plate and earthquake records in each assembled model"
+12,Full-length earthquake runs of M0 to M6,Claude,WAITING,Start only after your go-ahead
+13,Foundation and Revit details,Codex,WAITING,Revit files of the new sizes are written for all seven layouts. The foundation needs the raft depth

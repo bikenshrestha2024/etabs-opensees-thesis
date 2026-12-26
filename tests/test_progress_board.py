@@ -113,6 +113,12 @@ def test_a_member_over_its_limit_is_named_as_failed(tmp_path):
     assert board.stages(root)["members"] == dict(state="FAIL", text="1 over the limit, highest 1.20")
 
 
+def test_near_limit_ratio_keeps_precision(tmp_path):
+    root, sha = _layout(tmp_path)
+    _save_design(root, _design(sha, use=.99995542))
+    assert board.stages(root)["members"]["text"] == "Highest use 0.999955"
+
+
 def test_a_running_job_without_its_process_is_stopped(tmp_path):
     root, sha = _layout(tmp_path)
     _run_all(root, sha, ("GRAVITY", "RUNNING"))
@@ -199,15 +205,17 @@ def test_the_local_page_answers_only_this_computer():
         app.server_close()
 
 
-def test_the_gui_opens_the_page_of_the_chosen_study(tmp_path, monkeypatch):
+@pytest.mark.parametrize(("pinned", "expected"), [(True, "Study"), (False, "Common480_CHS406x20_P28")])
+def test_the_gui_opens_the_page_of_the_chosen_study(tmp_path, monkeypatch, pinned, expected):
     import tkinter as tk
     from tkinter import ttk
 
     from components.ui import opensees_studio_run_all as gui
 
     saved = tmp_path / "linear-layouts.json"
-    saved.write_text(json.dumps(dict(root=str(tmp_path / "Study"), source="a")), encoding="utf-8")
+    saved.write_text(json.dumps({"root": str(tmp_path / "Study"), "source": "a", "explicit": pinned}), encoding="utf-8")
     monkeypatch.setattr(gui, "_study_preference", lambda: saved)
+    monkeypatch.setattr(board, "latest_study", lambda *_: tmp_path / "Common480_CHS406x20_P28")
     opened = []
     monkeypatch.setattr(board, "start", lambda study, **k: opened.append(study))
     try:
@@ -219,7 +227,7 @@ def test_the_gui_opens_the_page_of_the_chosen_study(tmp_path, monkeypatch):
         bar = gui.layout_bar(window, lambda *a, **k: None, stacked=True)
         buttons = [w for row in bar.winfo_children() for w in row.winfo_children() if isinstance(w, ttk.Button)]
         next(b for b in buttons if str(b.cget("text")) == board.TITLE).invoke()
-        assert opened == [tmp_path / "Study"]
+        assert opened == [tmp_path / expected]
     finally:
         window.destroy()
 
@@ -228,3 +236,62 @@ def test_both_studios_have_the_button():
     for name in ("opensees_studio_native.py", "opensees_studio_view.py"):
         text = (board.ROOT / "components/ui" / name).read_text(encoding="utf-8")
         assert "progress_board.TITLE" in text and "progress_board.start(case.root.parent" in text
+
+
+def test_unpinned_board_prefers_complete_chs20_and_explicit_legacy_wins(tmp_path, monkeypatch):
+    from components.model.outrigger_layout import CONFIG, LOADS
+    from components.nbc105.chs406 import SOURCE20
+    monkeypatch.setattr(board, "ROOT", tmp_path / "repo")
+    current = tmp_path / "outputs" / SOURCE20
+    legacy = current.with_name("R84")
+    for name in board.LAYOUTS:
+        (current / name).mkdir(parents=True)
+        for file in (MODEL, CONFIG, LOADS):
+            (current / name / file).write_text("{}")
+    assert board.latest_study() == current
+    assert board.studies(legacy) == [legacy, current]
+    launched = []
+    monkeypatch.setattr(board, "serve", lambda folders, **kw: launched.append(folders[0]))
+    board.main([])
+    board.main([str(legacy)])
+    assert launched == [current, legacy]
+    (current / "M6" / LOADS).unlink()
+    assert board.latest_study(legacy) is None
+
+
+def test_dashboard_requires_local_authorized_post_and_pinned_html(tmp_path, monkeypatch):
+    from components.nbc105 import chs406, chs406_report
+    from components.ui import opensees_studio_case as cases
+    root = tmp_path / chs406.SOURCE20
+    file = tmp_path / chs406.NET20 / "REPORTS" / "index.html"
+    file.parent.mkdir(parents=True)
+    file.write_text("checked")
+    monkeypatch.setattr(cases, "load_case", lambda case: case)
+    monkeypatch.setattr(chs406_report, "asset", lambda case, key: file)
+    opened = []
+    monkeypatch.setattr(board.webbrowser, "open", lambda url: opened.append(url) or True)
+    app = board.Server({root.name: root, "R84": tmp_path / "R84"})
+    threading.Thread(target=app.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{app.server_port}"
+
+    def request(token, **data):
+        headers = {"Origin": base, "X-Review": token, "Content-Type": "application/json"}
+        req = urllib.request.Request(base + "/open-net20", json.dumps(data).encode() if data else b"", headers)
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            return resp.status
+    try:
+        with pytest.raises(urllib.error.HTTPError):
+            request("wrong")
+        with pytest.raises(urllib.error.HTTPError):
+            request(app.launch_token, study=0, layout="M0", path="other.html")
+        with pytest.raises(urllib.error.HTTPError):
+            request(app.launch_token, study=1, layout="M0")
+        assert request(app.launch_token, study=0, layout="M0") == 200
+        monkeypatch.setattr(chs406_report, "asset", lambda *args: file.with_name("other.html"))
+        with pytest.raises(urllib.error.HTTPError):
+            request(app.launch_token, study=0, layout="M0")
+        assert opened == [file.as_uri()]
+        assert "Gross stiffness archive" in board.page()
+    finally:
+        app.shutdown()
+        app.server_close()

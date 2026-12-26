@@ -517,13 +517,30 @@ def run_nonlinear_rc(case, plan, devices, records, out, *, linear_reference=None
                   wall_coupling_checks=True, full_recorders=True, member_histories=True,
                   all_members_nonlinear=(plan["reinforcement"], plan["wall_boundaries"], plan["braces"]) == ("DESIGNED", "ALL_ENDS", "BUCKLING"), energy_balance=True, brace_model=plan["braces"])
     payload = json.loads(case.model_path.read_text(encoding="utf-8-sig"))
+    # A P36 model without the selected design can omit all steel shells from
+    # the nonlinear domain even when the gravity weight includes the steel.
+    # [REF docs/validation/FLOOR_TRANSFER.md]
+    plated_550 = any(s.get("properties", {}).get("steel_plate_m") == .036
+                     for s in payload.get("shells", ())) and any(
+        f.get("properties", {}).get("section") == "Beam 550*1000" for f in payload.get("frames", ()))
+    if plated_550 and plan["reinforcement"] != "DESIGNED":
+        raise ValueError("The 550/P36 nonlinear study needs the matching reinforcement to install its plate.")
     design = None
     if plan["reinforcement"] == "DESIGNED":
         from components.nbc105.reinforcement_design import DESIGN, latest_design, run as run_design
         from components.nonlinear_time_history.designed_reinforcement import coupling_beam_demand, load_design
 
-        saved = latest_design(case.root, case.model_sha256) or run_design(case.root)[0] / DESIGN
+        saved = latest_design(case.root, case.model_sha256)
+        if plated_550 and not saved:
+            raise ValueError("No matched P36 common reinforcement schedule. Check all seven layouts before histories.")
+        saved = saved or run_design(case.root)[0] / DESIGN
         design = load_design(saved, case.model_sha256)
+        if plated_550:
+            from components.nbc105.slab550_setup import check_schedule
+            from components.nonlinear_time_history import wall_steel_plates
+            check_schedule(design["walls"])
+            if not hasattr(wall_steel_plates, "nonlinear_concrete"):
+                raise ValueError("Use a P36 runtime with net nonlinear wall sections before starting histories.")
         if linear_reference and (len(set(design["combinations"])) != 49 or len(design["coupling_beams"]) != 100
                                  or any(sum(name.startswith(prefix) for name in design["combinations"]) != count
                                         for prefix, count in (("ESM_ULS_", 16), ("MRSM_ULS_", 16),

@@ -250,10 +250,10 @@ def _plated_reference(case, state, weights_path):
     """
     from components.shared.file_hashing import sha256_file
     from components.nbc105.linear_combination_schedule import FOUNDATION_RECEIPT
-    from components.ui.r90_plated_ifc import PINS
+    from components.sections import retained_fvd
 
-    _require(PINS.get(case.root.name, ())[:2] == (case.model_sha256, case.config_sha256),
-             "Unverified plated study")
+    # The current building or a pinned older one. The ledger below must carry the same model, settings and weights.
+    _require(retained_fvd.study_layout(case), "Unverified plated study")
     ledger = sha256_file(weights_path)
     sources = case.root / "03_ESM" / "RUNS" / ("LINEAR_FOUNDATION_" + state)
     for file in sorted(sources.glob("*/*/02_RESULTS/" + FOUNDATION_RECEIPT), reverse=True):
@@ -473,6 +473,18 @@ def write_native(path, models, devices, info, *, analysis=None):
             source = Path(__file__)
             eigen = source.parents[1] / "shared/eigen_solver.py"
             emit(eigen.read_text(encoding="utf8").split("def solve_eigen(")[0])
+            import re
+            tags = set()
+            for commands in models.values():
+                for line in commands:
+                    match = re.match(r"ops\.geomTransf\('PDelta',\s*(\d+),", line.strip())
+                    if match:
+                        if "-jntOffset" in line or "-consistent" in line:
+                            raise ValueError("Unsupported PDelta offset or transformation option")
+                        tags.add(int(match[1]))
+            if tags and any("ops.eleLoad(" in line for cmd in models.values() for line in cmd):
+                raise ValueError("Modal recovery requires nodally applied loads")
+            emit("PDELTA_TAGS = set(" + repr(sorted(tags)) + ")")
             emit(source.with_name("portable_linear.py").read_text(encoding="utf8"))
         emit("""
 if __name__ == "__main__":

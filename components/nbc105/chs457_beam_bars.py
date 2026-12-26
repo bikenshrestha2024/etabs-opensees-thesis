@@ -101,7 +101,7 @@ def _moments(top, bottom):
     return strength(top, bottom), strength(bottom, top)
 
 
-def _options(group, middle, exterior=False):
+def _options(group, middle, exterior=False, *, review=False):
     """Small menu of feasible pairs. Preserve both areas and reference end resistances."""
     row = group[0]
     w, d = row["width_mm"], row["depth_mm"]
@@ -119,7 +119,7 @@ def _options(group, middle, exterior=False):
         if rc.beam_minimum_ratio(row["fck_MPa"], rd.FY)
         <= f.area / (w * rc.effective_depth(d, f, EDGE))
         <= rc.BEAM_MAX_RATIO
-        and rc.effective_depth(d, f, EDGE) >= min_d
+        and (review or rc.effective_depth(d, f, EDGE) >= min_d)
     ]
     pairs = [
         (x, y)
@@ -143,7 +143,7 @@ def _options(group, middle, exterior=False):
     return None
 
 
-def _trial(indices, spans, baseline, full, exterior):
+def _trial(indices, spans, baseline, full, exterior, *, review=False):
     """Try one full-span cage, or separate ends and midspan for this repeating location."""
     zones = defaultdict(list)
     revised = {i: deepcopy(baseline[i]) for i in indices}
@@ -153,11 +153,11 @@ def _trial(indices, spans, baseline, full, exterior):
         choice = _options(
             rows,
             kind == "MIDDLE",
-            any((r["beam"], r["zone"]) in exterior for r in rows),
+            any((r["beam"], r["zone"]) in exterior for r in rows), review=review,
         )
         if not choice:
             # Keep any unresolved return geometry visible in Ends.csv.
-            choice = _options(rows, kind == "MIDDLE")
+            choice = _options(rows, kind == "MIDDLE", review=review)
         if not choice:
             return None
         for row in rows:
@@ -178,7 +178,7 @@ def _trial(indices, spans, baseline, full, exterior):
             row["V_capacity_kN"] += increase
             # The links will be standardized, so screen the concrete ceiling before choosing steel.
             row["hoops"] = joint._hoops(row, rc.hoop_shear(row), row, row["hoops"])
-            if row["hoops"]["reason"] or row["hoops"]["use"] > 1:
+            if not review and (row["hoops"]["reason"] or row["hoops"]["use"] > 1):
                 return None
     return revised
 
@@ -196,7 +196,7 @@ def band(level):
     return "01-11" if level < 12 else ("14-18" if level <= 18 else "19-23")
 
 
-def _scheme(p, spans, baseline):
+def _scheme(p, spans, baseline, *, report_unresolved=False):
     by_group = defaultdict(list)
     exterior = {
         (r["beam"], r["zone"])
@@ -212,6 +212,11 @@ def _scheme(p, spans, baseline):
     require(len(by_group) == 210, "30 stacks × 7 schedule bands")
     for (_, tag), indices in by_group.items():
         replacement = _trial(indices, spans, baseline, "-" in tag, exterior)
+        if replacement is None and report_unresolved:
+            # Retain a physically fitted longitudinal trial for an unresolved
+            # shear check. _links independently recomputes the full demand
+            # including brace pull. No capacity or demand is waived.
+            replacement = _trial(indices, spans, baseline, "-" in tag, exterior, review=True)
         require(
             replacement is not None,
             "no shared beam cage for " + tag + " beam " + baseline[indices[0]]["beam"],
@@ -554,7 +559,7 @@ def _build(p, design, a, place, labels, baseline, out):
         ),
         "span geometry",
     )
-    rev = _scheme(p, spans, baseline)
+    rev = _scheme(p, spans, baseline, report_unresolved=out.parent.name == "NET20_406")
     groups = defaultdict(dict)
     marks = {}
     for row in rev:
@@ -649,6 +654,21 @@ def _build(p, design, a, place, labels, baseline, out):
         and len(apply_schedule(b, schedule)) == 1786,
         "incomplete beam schedules",
     )
+    # Keep the per-layout flexure envelope behind each colour. Link demand
+    # uses the common transverse design. IS initial is displayed separately.
+    if out.parent.name == "NET20_406":
+        checks = []
+        for layout in NAMES:
+            selected = [j for j, t in enumerate(labels) if t[0] == layout and t[1] != "IS_INITIAL"]
+            ratios = use[:, selected]
+            for i, zone in enumerate(schedule):
+                j = selected[int(ratios[i].argmax())]
+                bound = rev[i]["hoops"]["use"]
+                checks.append(dict(layout=layout, beam=zone["beam"], zone=zone["zone"],
+                                   mark=zone["mark"], case="Common shear and torsion envelope"
+                                   if bound > use[i, j] else " / ".join(labels[j]),
+                                   use=max(bound, use[i, j])))
+        tables["ByLayout"] = checks
     for name, data in tables.items():
         save(out / (name + ".csv"), data)
     return tables

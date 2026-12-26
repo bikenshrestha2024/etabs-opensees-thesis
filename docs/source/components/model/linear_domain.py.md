@@ -19,8 +19,10 @@ Test with `python -m pytest tests/test_linear_layout_matrix.py`.
 In Direct OpenSeesPy choose an R90 layout and **Python / Tcl models**. It opens the verified files or offers to build them when absent. Use **Model & sizes → Write beam scripts + Studios** in Direct to regenerate all seven. From the repository root you can also run
 
 ```powershell
-python -m components.model.linear_domain "path\to\Common480_SHS350x16_R90x14" --scripts --open
+python -m components.model.linear_domain "path\to\Common550_CHS406x20_P36" --scripts --open
 ```
+
+For walls with steel plates the site data and weight come from the saved combination run of the same model, settings and floor weights. The study must have the current sizes or be a pinned older one ([retained_fvd](../sections/retained_fvd.py.md)).
 
 Keep the seven model folders together for generation. After generation each script stands alone. The timestamped folder under `OpenSees_Python` contains Mesh.html, solver node and element tables, Python and Tcl scripts and Domains.csv with file hashes. Keep these geometry-bearing outputs private. Open the scripts in an editor or run them in OpenSees. Executing a build **wipes the existing OpenSees domain**. No ETABS, project imports, ground motion or spreadsheet is needed to build a generated file.
 

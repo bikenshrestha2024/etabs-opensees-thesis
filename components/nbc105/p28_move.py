@@ -241,6 +241,10 @@ def rewrite(source, spec):
         seen == Counter({t: 2 for t in spec["changes"]}), "missing ULS or SLS edits"
     )
     source = "\n".join(output)
+    # Upgrade frozen exports in memory. Leave their source receipts intact.
+    if "for n in supports])-gravity)*sign" in source:
+        from components.nbc105.net20_supports import correct
+        source = correct(source)
     if "wall_trial" in spec:
         from components.nbc105.chs457_net import convert
 
@@ -279,6 +283,11 @@ def _solve(batch, destination, name, spec, script_hash):
     source = script.read_bytes()
     require(rec.hashlib.sha256(source).hexdigest() == script_hash, "script drift")
     text = rewrite(source.decode("utf-8-sig"), spec)
+    if destination.parent.parent.name == "NET20_406":
+        # Keep raw modal displacement evaluation only for the separate diagnostic replay.
+        from components.nbc105.net20_frames import _upgrade
+        from components.nbc105.chs457 import LEGS
+        text = _upgrade(text, 3750 + LEGS[name]) + text[text.index("def run_standalone"):]
     ns = {"__name__": "_move_study", "__file__": str(script)}
     exec(compile(rec.instrument(text), str(script), "exec"), ns)  # noqa: S102
     data = ns["INPUT"]

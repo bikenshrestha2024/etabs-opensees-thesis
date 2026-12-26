@@ -222,7 +222,9 @@ def _analysis_dock(window, case):
         if plate_mm:
             heading.setText(f"{state} · {plate_mm} mm centred plate already included · P25 comparisons excluded")
             if _net_study(case):
-                heading.setText(f"{case.root.name} · M45 · CHS 406.4 × 19.05 · 28 mm plate\nAssignment view only. Open Net M45 for verified runs.")
+                from components.nbc105.chs406 import SOURCE20
+                gauge = "20" if case.root.parent.name == SOURCE20 else "19.05"
+                heading.setText(f"{case.root.name} · M45 · CHS 406.4 × {gauge} · 28 mm plate\nAssignment view only. Open Net M45 for verified runs.")
             return _attach_dock(window, body, layout, dock, scroll)
         run = QPushButton("Run beam model…")
         run.setObjectName("ThesisBeamRun")

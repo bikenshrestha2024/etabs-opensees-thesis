@@ -17,6 +17,18 @@ PAIRS = {"M2": "M1", "M4": "M3", "M6": "M5"}
 CARD = sizing.damper_card()
 
 
+def _memory(headroom_mib):
+    """Queue single-thread operations without changing any modes, records or tolerances."""
+    import time
+    import psutil
+
+    for _ in range(180):
+        if psutil.virtual_memory().available >= headroom_mib * 1024**2:
+            return
+        time.sleep(5)
+    raise MemoryError(f"Need {headroom_mib} MiB available before the next operation")
+
+
 def _verify_links(name, links):
     expected = (13, 25) if name == "M6" else (13,) if name in PAIRS else ()
     require(
@@ -42,9 +54,9 @@ def _verify_links(name, links):
     )
 
 
-def _domain(root, name):
+def _domain(root, name, study=None):
     script = root / "OpenSees_Python" / chs457.EXPORT / (name + ".py")
-    spec = chs406.plan(root, name)
+    spec = chs406.plan(root, name, study=study)
     source = script.read_bytes()
     require(hashlib.sha256(source).hexdigest() == chs457.SOURCE[name], "changed source")
     ns = {"__name__": "_sizing_basis", "__file__": str(script)}
@@ -71,18 +83,15 @@ def _domain(root, name):
 
 def modal_basis(root, study, name):
     """Extract mass-normalized leg and floor modes on the pinned domain. [REF docs/validation/CHS406_FVD.md]"""
-    import psutil
     from threadpoolctl import threadpool_limits
 
     from components.ui.opensees_studio_case import load_case
 
-    require(
-        name in chs406.PRIORITY and psutil.virtual_memory().available >= 3 * 1024**3,
-        "layout or RAM",
-    )
+    require(name in chs406.PRIORITY, "layout")
+    _memory(2070 if study.name == chs406.NET20 else 3072)
     folder = study / "FVD_Work" / name
     folder.mkdir(parents=True, exist_ok=True)
-    ns, identity, spec = _domain(root, name)
+    ns, identity, spec = _domain(root, name, study)
     links = ns["MODEL"]["dampers"]
     ops = ns["ops"]
     modes = sizing.MODES
@@ -391,7 +400,6 @@ def _comparisons(rows, bases):
 
 def _step_checks(bases, rows, waves):
     """Repeat the force, speed and travel governing pairs with half the inner step."""
-    import psutil
     from threadpoolctl import threadpool_limits
 
     for name in PAIRS:
@@ -404,7 +412,7 @@ def _step_checks(bases, rows, waves):
             r = max(mine, key=lambda r: r[key])
             pair, dt = waves[r["event"]]
             ag = pair if r["orientation"] == "XY" else pair[:, ::-1]
-            require(psutil.virtual_memory().available >= 3 * 1024**3, "RAM below 3 GiB")
+            _memory(960)
             with threadpool_limits(limits=1):
                 out = sizing.respond(
                     bases[name],
@@ -432,7 +440,6 @@ def _step_checks(bases, rows, waves):
 
 def _screen(folder, waves, motions):
     """Reuse a reduced response only for the same motions, mode shapes and kernel."""
-    import psutil
     from threadpoolctl import threadpool_limits
 
     from components.nbc105 import constants
@@ -463,7 +470,7 @@ def _screen(folder, waves, motions):
         result = json.loads(cache.read_bytes())
         if result["key"] == key:
             return result
-    require(psutil.virtual_memory().available >= 3 * 1024**3, "RAM below 3 GiB")
+    _memory(960)
     print("Elastic screening", folder.name, flush=True)
     with threadpool_limits(limits=1):
         records, legs = _simulate(b, waves)

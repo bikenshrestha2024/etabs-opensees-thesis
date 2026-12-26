@@ -31,12 +31,13 @@ def wall_card(grade=60):
     }
 
 
-def check_grade(spec, grade, *, net45=False):
+def check_grade(spec, grade, *, net45=False, study=None):
     """Keep the pinned original RC and the plated M60 alternative distinct.
     [REF docs/validation/CHS457_RECHECK.md]
     """
     if net45:
-        require(grade==45 and spec.get("section_mm")==[406.4,19.05] and spec.get("wall_trial")==wall_card(45), "wrong net study")
+        from components.nbc105 import chs406
+        require(grade==45 and spec.get("section_mm")==chs406.section(study or ".") and spec.get("wall_trial")==wall_card(45), "wrong net study")
         return
     require(
         (grade == 45 and "wall_trial" not in spec)

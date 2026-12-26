@@ -102,14 +102,15 @@ def test_storey_uses_matching_pier_forces_only_in_current_step(frame, tmp_path, 
     recorder.close()
 
 
-def test_slab_forces_per_metre_belong_to_the_storey_below_the_floor(frame, tmp_path):
+@pytest.mark.parametrize("shell", ["ShellMITC4", "ShellDKGQ"])
+def test_slab_forces_per_metre_belong_to_the_storey_below_the_floor(frame, tmp_path, shell):
     """A strip 2 m wide at the second floor is pulled with 80 kN, so its membrane force is 40 kN/m."""
     ops.section("ElasticMembranePlateSection", 1, 3e7, 0.0, 0.2, 0.0)
     for tag, x, y in ((91, 0., 5.), (92, 3., 5.), (93, 3., 7.), (94, 0., 7.)):
         ops.node(tag, x, y, 2 * HEIGHT)
     ops.fix(91, *[1] * 6)
     ops.fix(94, 1, 0, 1, 1, 1, 1)
-    ops.element("ShellMITC4", 900001, 91, 92, 93, 94, 1)
+    ops.element(shell, 900001, 91, 92, 93, 94, 1)
     ops.fix(92, 0, 0, 1, 1, 1, 1)
     ops.fix(93, 0, 0, 1, 1, 1, 1)
     recorder = f.FullRecorders(ops, frame, tmp_path, wall_tags=[], supports=[1, 2])
@@ -122,6 +123,9 @@ def test_slab_forces_per_metre_belong_to_the_storey_below_the_floor(frame, tmp_p
     recorder.close()
     row, data = f.read_peaks(tmp_path, "Slab_Peak_Force_Per_Metre.out")
     assert row["tags"] == [900001] and data.shape == (3, 1, 32)
+    elem, nodal = f.read_peaks(tmp_path, "Slab_Peak_Nodal_Actions.out")
+    assert elem["tags"] == [900001] and nodal.shape == (3, 1, 24)
+    assert nodal[2,0,6] == pytest.approx(40.0)
     np.testing.assert_allclose(data[1][0, [row["channels"].index(f"n11_kN_m_{p}") for p in range(1, 5)]], 40., rtol=1e-6)
     assert json.loads((tmp_path / f.INDEX).read_text())["storey_of"]["900001"] == 1
 
@@ -204,3 +208,26 @@ def test_a_file_held_open_by_another_program_does_not_stop_the_run(frame, tmp_pa
     assert ops.analyze(1) == 0
     peaks.save(2., restart=False)
     assert np.loadtxt(tmp_path / "held.out").shape == (3, 12)
+
+
+def test_storey_torsion_is_resultant_including_arm_and_applied_couple(frame, tmp_path):
+    recorder = f.FullRecorders(ops, frame, tmp_path, wall_tags=[], supports=[1, 2])
+    ops.pattern("Plain", 2, 1)
+    ops.load(22, 0, PUSH, 0, 0, 0, 7)
+    assert ops.analyze(1) == 0
+    recorder.sample(1.0)
+    recorder.close()
+    with (tmp_path / f.STOREY).open() as stream:
+        r = next(csv.DictReader(stream))
+    for k in (1, 2):
+        assert float(r[f"S{k}_total_MZ_kNm"]) == pytest.approx(-7 - (BAY-1)*PUSH)
+
+
+def test_steel_plates_are_not_floor_shells(frame, tmp_path, monkeypatch):
+    monkeypatch.setattr(f.wall_steel_plates, "placed", lambda ops: {1: 900001})
+    ops.section("ElasticMembranePlateSection", 10, 2.e8, .3, .028, 0.)
+    ops.element("ShellMITC4", 900001, 1, 2, 12, 11, 10)
+    recorder = f.FullRecorders(ops, frame, tmp_path, wall_tags=[], supports=[1, 2])
+    assert recorder.plates == [900001] and not recorder.slabs
+    recorder.sample(1.0)
+    recorder.close()

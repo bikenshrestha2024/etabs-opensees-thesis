@@ -87,9 +87,13 @@ def _verify_geometry(project, evidence, folder, name):
     require(not tags, "missing structural elements")
 
 
+def _tube(spec):
+    return "{:g}*{:g} CHS".format(*spec["section_mm"])
+
+
 def _verify_sizes(project, evidence, spec):
     nb, nf = export.COUNTS[spec["layout"]]
-    sizes = dict(groups.SIZED, BRACE=groups.brace_group(SECTION))
+    sizes = dict(groups.SIZED, BRACE=groups.brace_group(_tube(spec)))
     counts = {
         sizes[k]: v
         for k, v in dict(
@@ -145,7 +149,7 @@ def _verify_sizes(project, evidence, spec):
             e["nodes"] == row["nodes"]
             and e["kind"] == "truss"
             and e["mat"] == 3
-            and s["name"] == SECTION
+            and s["name"] == _tube(spec)
             and math.isclose(s["A"], row["area"] * 1e6)
             and math.isclose(s["Iy"], row["iy"] * 1e12)
             and math.isclose(s["Iz"], row["iz"] * 1e12),
@@ -194,12 +198,14 @@ def _check_devices(case, evidence, count, reference):
 
 def _studio(case, spec, mesh, folder):
     name = spec["layout"]
+    study_id = chs406.NET20 if case.root.parent.name == chs406.SOURCE20 else STUDY
+    note = NOTE.replace(STUDY, study_id)
     cfg = json.loads(case.config_path.read_bytes())
     core = cfg["core_trial"]
     require(
         spec["comparison_sha256"] == case.model_sha256
         and cfg["outrigger_layout"]["variant"] == name
-        and core["steel_round_mm"] == spec["section_mm"] == [406.4, 19.05]
+        and core["steel_round_mm"] == spec["section_mm"] == chs406.section(study_id)
         and core["wall_plate_mm"] == 28
         and spec["wall_trial"]["material"] == "M45_P28_net",
         "stale layout or section",
@@ -216,7 +222,7 @@ def _studio(case, spec, mesh, folder):
         cfg["elastic_wall_edge_plan"], case.payload, cfg["outrigger_layout"]
     )
     groups.replay_wall_splits(project, evidence, wall_plan)
-    groups.assign(project, evidence, set(core["beam_shell_objects"]), SECTION)
+    groups.assign(project, evidence, set(core["beam_shell_objects"]), _tube(spec))
     _verify_sizes(project, evidence, spec)
     _verify_geometry(project, evidence, mesh, name)
     # Use M45 base elastic properties from this exact input, avoiding the default
@@ -233,8 +239,8 @@ def _studio(case, spec, mesh, folder):
         "M45 modulus",
     )
     E = values.pop()
-    project["title"] = f"{name} · {STUDY} · VIEW ONLY"
-    project["settings"]["thesis_chs406"] = NOTE
+    project["title"] = f"{name} · {study_id} · VIEW ONLY"
+    project["settings"]["thesis_chs406"] = note
     for m in project["materials"]:
         if m["tag"] in (1, 2):
             m.update(
@@ -243,12 +249,12 @@ def _studio(case, spec, mesh, folder):
                 + ("frame and coupling" if m["tag"] == 1 else "wall envelope and slab"),
             )
         elif m["tag"] == 3:
-            m["name"] = "CHS 406.4 × 19.05 mm · no ribs"
+            m["name"] = "CHS 406.4 × {:g} mm · no ribs".format(spec["section_mm"][1])
     for s in project["sections"]:
         if s["name"] == "400*400*20 SHS":
             s["name"] = "FVD host reference only"
     portable = studio._portable_project(project, evidence, peer, brb)
-    portable["meta"]["description"] = NOTE
+    portable["meta"]["description"] = note
     for data, key, suffix in ((project, "tag", "ospj"), (portable, "id", "osmodel")):
         data["materials"] = [
             m for m in data["materials"] if m[key] not in (4, 5, 6, 964000)
@@ -305,7 +311,7 @@ def _view_data(parts):
     return records
 
 
-def _ifc(case, name, folder):
+def _ifc(case, name, folder, study_id=STUDY):
     nb, nf = export.COUNTS[name]
     parts = list(rev.members(case, layout={"legs": nf}, plate=0.028))
     counts = Counter(p.kind for p in parts)
@@ -313,14 +319,14 @@ def _ifc(case, name, folder):
         counts == Counter(**rev.FIXED_COUNTS, BRACE=nb, FVD=nf),
         "wrong count of physical members",
     )
-    model = rev.Ifc(f"{STUDY}_{name}")
+    model = rev.Ifc(f"{study_id}_{name}")
     members = []
     references = defaultdict(list)
     for p in parts:
         gid = model.add(p)
         mat = {
             "PLATE": "Steel P28",
-            "BRACE": "CHS 406.4 x 19.05",
+            "BRACE": f"CHS 406.4 x {chs406.section(study_id)[1]:g}",
             "FVD": "Axis only",
         }.get(p.kind, "M45")
         if p.kind != "FVD":
@@ -406,10 +412,76 @@ def _trial(spec, path):
     return sha256_file(path)
 
 
+def _net_uses(study, layout, parts):
+    """Map only checked quantities. No borrowed slab colours or inferred connection results."""
+    import re
+    from components.nbc105.p28_linear import rows
+    from components.ui.progress_board import STOREY_M
+
+    def records(key):
+        for r in rows(study / (key + ".csv")):
+            if r["layout"] == layout and r.get("action") != "IS_INITIAL":
+                yield r
+
+    uses = {}
+    def add(k, ratio, text):
+        u = float(ratio)
+        require(math.isfinite(u) and u >= 0, "invalid ratio")
+        if k not in uses or u > uses[k][0]:
+            uses[k] = [u, "NET20 / " + text]
+
+    for r in records("BeamBars/ByLayout"):
+        add("F" + r["beam"], r["use"], f"Flexure {r['mark']} {r['case']}")
+    for r in records("ColumnBars/Checks"):
+        add("F" + r["column"], r["use"], f"PM and shear {r['mark']} {r['action']}")
+    for r in records("Forces/Braces"):
+        for a in ("gravity", "ULS_gravity", "ESM_ULS", "MRSM_ULS", "ESM_SLS", "MRSM_SLS"):
+            add("F" + r["brace"], r[a + "_full"], f"Pin to pin {a}")
+    for r in records("FVD/Devices"):
+        u = max(float(r["design_force_kN"]) / 3000, float(r["design_stroke_mm"]) / 125)
+        add("F" + r["source_frame"], u, "Reduced force and stroke / 3000 kN, 125 mm")
+    for r in records("Modes/WallChecks"):
+        axis, line, low, start = re.match(
+            r"([XY])([\d.]+)_Z([\d.]+)-[\d.]+_[XY]([\d.]+)-", r["pier"]
+        ).groups()
+        k = f"{int(float(low)/STOREY_M + 1e-6)+1:02d}-{axis}{float(line):g}-{float(start):g}"
+        add("W" + k, r["gross_index"], f"Total shear on gross wall {r['action']}")
+        add("P" + k, r["plate_interaction"], f"Plate stress only {r['action']}, connectors open")
+    cb = {}
+    for r in records("Anchors/Checks"):
+        line, low, start = map(float, re.match(
+            r"X([\d.]+)_Z([\d.]+)_gap([\d.]+)-", r["member"]
+        ).groups())
+        cb[line, int(low/STOREY_M + 1e-6)+1, start] = r
+    for part in parts:
+        if part.kind == "COUPLING":
+            (x, y, _), (w, *_) = part.bodies[0].centre, part.bodies[0].size
+            r = cb[round(float(y), 3), part.level, round(float(x-w/2), 3)]
+            u = max(float(r[a]) for a in
+                    ("gravity", "ULS_gravity", "ESM_ULS", "MRSM_ULS", "ESM_SLS", "MRSM_SLS"))
+            add(part.key, u, f"Diagonal area {r['mark']}, anchorage open")
+    require(set(uses) == {p.key for p in parts if p.kind != "SLAB"},
+            f"{layout} incomplete net colour assignments")
+    return uses
+
+
+def _coloured(study, case, folder):
+    from components.ui import progress_board as board
+    from components.ui.revit406 import _checked
+    n = case.root.name
+    parts = list(rev.members(case, layout={"legs": export.COUNTS[n][1]}, plate=0.028))
+    target = folder / "Revit20"
+    target.mkdir(exist_ok=True)
+    files = board.write_revit(target, n, parts, _net_uses(study, n, parts))
+    for path in files:
+        _checked(path, n, path.stem.split("_")[-1])
+    return [p.relative_to(folder).as_posix() for p in files]
+
+
 def build(study):
     """Export all seven matched layouts without invoking a solver. [REF docs/validation/CHS406_VIEWS.md]"""
     study = Path(study).resolve()
-    require(study.name == STUDY, "expected isolated CHS406_NET45 output")
+    require(study.name in (STUDY, chs406.NET20), "expected isolated CHS406_NET45 output or NET20_406")
     root = study.parent / export.ROOT
     mesh = root / "OpenSees_Python" / chs457.EXPORT
     folder = study / VIEWS
@@ -417,15 +489,17 @@ def build(study):
     records = {}
     display = {}
     for name in NAMES:
-        case = load_case(study.parent / chs406.SOURCE / name)
-        spec = chs406.plan(root, name)
+        case = load_case(study.parent / chs406.profile(study)[1] / name)
+        spec = chs406.plan(root, name, study=study)
         trial = _trial(spec, study / "Run" / name / "Trial.json")
         project = _studio(case, spec, mesh, folder)
-        coordination, display[name] = _ifc(case, name, folder)
+        coordination, display[name] = _ifc(case, name, folder, study.name)
         outputs = [f"{name}.{ext}" for ext in ("osmodel", "ospj", "ifc")]
         outputs.extend([f"{name}_members.csv", f"{name}_supports.csv"])
         if coordination["plate_junctions"] or coordination["opening_envelopes"]:
             outputs.append(f"{name}_contacts.csv")
+        if study.name == chs406.NET20:
+            outputs.extend(_coloured(study, case, folder))
         records[name] = {
             "source_sha256": case.model_sha256,
             "config_sha256": case.config_sha256,
@@ -449,6 +523,8 @@ def build(study):
             flush=True,
         )
     template = Path(__file__).with_suffix(".html").read_text(encoding="utf-8")
+    if study.name == chs406.NET20:
+        template = template.replace("406.4 × 19.05", "406.4 × 20")
     index = folder / "index.html"
     data = json.dumps(
         {"scene": display, "layouts": records}, separators=(",", ":"), allow_nan=False
@@ -457,8 +533,8 @@ def build(study):
     atomic_json(
         folder / "Views.json",
         {
-            "study": STUDY,
-            "note": NOTE,
+            "study": study.name,
+            "note": NOTE.replace(STUDY, study.name),
             "layouts": records,
             "index_sha256": sha256_file(index),
         },

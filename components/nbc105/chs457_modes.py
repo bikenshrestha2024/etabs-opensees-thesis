@@ -41,7 +41,7 @@ def project(obj, tags, sizes, modal):
 def replay(root, study, name, *, net45=False):
     """Replay only spectra. Refuse any change in reference response. [REF docs/validation/CHS457.md]"""
     from components.nbc105 import chs406
-    spec = chs406.plan(root,name) if net45 else trial.plan(root, name)
+    spec = chs406.plan(root, name, study=study) if net45 else trial.plan(root, name)
     source = root / "OpenSees_Python" / trial.EXPORT / (name + ".py")
     folder = study / "Run" / name
     _, sha = walls._identity(folder, name, net45=net45)
@@ -144,12 +144,7 @@ def _wall_rows(root, study, info, *, net45=False):
             "modal source",
         )
         modal[key] = np.load(path, allow_pickle=False)
-    schedule = (
-        root
-        / name
-        / "09_SOFTWARE_DIAGNOSTICS/REINFORCEMENT_DESIGN/20261226_114843/Reinforcement_Design.json"
-    )
-    require(sha256_file(schedule) == ff.DESIGN[name], "wall schedule")
+    schedule = ff.schedule(root, study, name)
     design = json.loads(schedule.read_bytes())["walls"]
     with np.load(archive, allow_pickle=False) as v:
         stat = {
