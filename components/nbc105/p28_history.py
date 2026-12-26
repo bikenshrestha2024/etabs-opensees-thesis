@@ -40,12 +40,13 @@ PLATES_MM = (25, 28, 30, 32)
 
 
 def require(value, reason):
+    """Stop with the reason when a check does not hold. [REF docs/source/components/nbc105/p28_history.py.md]"""
     if not value:
         raise ValueError(reason)
 
 
 def duration_class(gate, start, status):
-    """Require a genuine completed window. Incomplete steps never count."""
+    """Require a genuine completed window. Incomplete steps never count. [REF docs/source/components/nbc105/p28_history.py.md]"""
     actual = gate["achieved_time_s"]
     duration = gate["full_record_duration_s"]
     require(
@@ -121,7 +122,7 @@ def rib_check(brace, clear, shorter, longer, depth, thick):
 
 
 def envelope(rows):
-    """One peak per check per run. Keep every individual exceedance."""
+    """One peak per check per run. Keep every individual exceedance. [REF docs/source/components/nbc105/p28_history.py.md]"""
     groups = defaultdict(list)
     flags = []
     for r in rows:
@@ -147,7 +148,7 @@ def envelope(rows):
 
 
 def sensitivity(run, design, rows):
-    """Replay saved axial excursions and compare pier and storey shear at fixed MPa."""
+    """Replay saved axial excursions and compare pier and storey shear at fixed MPa. [REF docs/source/components/nbc105/p28_history.py.md]"""
     rib_rows = []
     lengths = {
         str(b["brace"]): b["effective_length_m"] for b in design.get("braces") or ()
@@ -219,7 +220,7 @@ def _json(path):
 
 
 def review(folder, case, info):
-    """Re-read the actual saved recorders with their own reinforcement, never the last linear design."""
+    """Re-read the actual saved recorders with their own reinforcement, never the last linear design. [REF docs/source/components/nbc105/p28_history.py.md]"""
     saved = _json(folder / "Inputs.json")
     p = saved["plan"]
     completed = _json(folder / "Completed.json")
@@ -319,7 +320,7 @@ def _write(path, rows):
 
 
 def build(root, out):
-    """Inventory each attempt. No averaging of windows, full records, or repeated starts."""
+    """Inventory each attempt. No averaging of windows, full records, or repeated starts. [REF docs/source/components/nbc105/p28_history.py.md]"""
     root, out = Path(root).resolve(), Path(out).resolve()
     require(
         out.is_relative_to(reports.reports_root(root / "M0") / reports.TOGETHER),

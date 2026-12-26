@@ -25,7 +25,7 @@ T = studs.PLATE_MM
 
 @lru_cache(maxsize=4)
 def grid(width, height) -> tuple[tuple[float, float], ...]:
-    """Two faces share these local shank centre coordinates above the plate origin, mm."""
+    """Two faces share these local shank centre coordinates above the plate origin, mm. [REF docs/source/components/nbc105/p25_restraint.py.md]"""
     require(
         width in COLUMNS and height in ROWS, "Unknown clear panel in embedded frame"
     )
@@ -38,14 +38,14 @@ def grid(width, height) -> tuple[tuple[float, float], ...]:
 
 
 def transformed(rc_factor):
-    """Full compatibility, common midplane. Remove the steel strip from the RC integral."""
+    """Full compatibility, common midplane. Remove the steel strip from the RC integral. [REF docs/source/components/nbc105/p25_restraint.py.md]"""
     require(0 <= rc_factor <= 1, "RC factor")
     ec = 33541.02 * rc_factor
     return 1 + (h.flexure(600, ec, 0.2) - h.flexure(T, ec, 0.2)) / h.flexure(T)
 
 
 def transfer(width, height):
-    """H6.6d(2) upper transfer target for unknown expected RC contribution."""
+    """H6.6d(2) upper transfer target for unknown expected RC contribution. [REF docs/source/components/nbc105/p25_restraint.py.md]"""
     sites = grid(width, height)
     d, length = studs.STEM_MM, studs.LENGTH_MM
     v, p = h.steel_limits(d)
@@ -91,7 +91,7 @@ def transfer(width, height):
 
 
 def kink(row, bow):
-    """Conditional two-strip end reaction in kN for a prescribed buckled shape."""
+    """Conditional two-strip end reaction in kN for a prescribed buckled shape. [REF docs/source/components/nbc105/p25_restraint.py.md]"""
     require(bow >= 0 and math.isfinite(bow), "local amplitude")
     a, b = row["pitch_x_mm"], row["pitch_z_mm"]
     axial = 0.6 * h.RY * h.FY * T * math.hypot(a, b) / 1000
@@ -103,7 +103,7 @@ def mode(width, height, order, stations=()):
 
     The projected symmetric operator is P K^(-1/2) G K^(-1/2) P, where
     P projects onto the nullspace of the whitened point evaluation matrix.
-    """
+    [REF docs/source/components/nbc105/p25_restraint.py.md]"""
     require(
         width > 0 and height > 0 and order >= 8 and len(set(stations)) == len(stations),
         "Ritz inputs",
@@ -195,7 +195,7 @@ def mode(width, height, order, stations=()):
 
 
 def tension(row, mode_row):
-    """One tensile shank per point. Compare alternate hypotheses independently."""
+    """One tensile shank per point. Compare alternate hypotheses independently. [REF docs/source/components/nbc105/p25_restraint.py.md]"""
     v, t = row["steel_shear_kN"], row["steel_tension_kN"]
     coef = mode_row["reaction_kN_per_mm"]
     for bow in (0.5, 1, 2, 3, 5):
@@ -229,7 +229,7 @@ def alternative_grids():
 
     An unqualified rigid load distributor would be needed to allocate one
     station force among four shanks. The head coordinates alone cannot do so.
-    """
+    [REF docs/source/components/nbc105/p25_restraint.py.md]"""
     from collections import Counter
 
     counts = Counter((p["width"], p["height"]) for p in boundary.panels())
@@ -308,7 +308,7 @@ def anchor_limits():
 
     Independent steel for each action. This is a nominal force sensitivity,
     without a developed bar path or any claim of breakout suppression.
-    """
+    [REF docs/source/components/nbc105/p25_restraint.py.md]"""
     fu_as = h.FU * math.pi * studs.STEM_MM**2 / 4000
     v, t = h.steel_limits(studs.STEM_MM)
     for row in alternative_grids():
@@ -337,7 +337,7 @@ def anchor_limits():
 
 
 def write(out: Path):
-    """No building results are reused or changed. Expand only the inventory by panel."""
+    """No building results are reused or changed. Expand only the inventory by panel. [REF docs/source/components/nbc105/p25_restraint.py.md]"""
     from collections import Counter
 
     panels = boundary.panels()

@@ -30,7 +30,7 @@ COMBINATIONS = [(BASE, n) for n in NAMES] + sorted(p28_joint.cases())
 
 
 def change(v):
-    """Two-factor difference of differences at one fixed response component."""
+    """Two-factor difference of differences at one fixed response component. [REF docs/source/components/nbc105/p28_joint_report.py.md]"""
     require(
         set(v) == {BASE, *JOINT_TRIALS}
         and all(isfinite(x) for x in v.values())
@@ -47,6 +47,7 @@ def change(v):
 
 
 def interaction(batch, out, baseline):
+    """Fixed cut comparison of the brace and plate trials. [REF docs/source/components/nbc105/p28_joint_report.py.md]"""
     trace = []
     data = [
         r
@@ -72,6 +73,7 @@ def interaction(batch, out, baseline):
 
 
 def summarize(trial, name, block):
+    """Counts and largest use of one trial and layout. [REF docs/source/components/nbc105/p28_joint_report.py.md]"""
     checks = block["Checks"]
     flags = block["Flags"]
     require(checks, "missing checks")
@@ -136,6 +138,7 @@ def summarize(trial, name, block):
 
 
 def aggregate(batch, out):
+    """Join the tables of all trials and layouts. [REF docs/source/components/nbc105/p28_joint_report.py.md]"""
     merged = defaultdict(list)
     for trial, name in COMBINATIONS:
         folder = batch / "review" / trial / name
@@ -179,6 +182,7 @@ def aggregate(batch, out):
 
 
 def direct(batch, out):
+    """Join the audited direct solutions and check their row counts. [REF docs/source/components/nbc105/p28_joint_report.py.md]"""
     paths = [batch / "joint/audit" / t / n for t in MAIN for n in NAMES]
     for key, count in (("Response", 168), ("Plate_cuts", 6300), ("Captures", 14)):
         records = [r for path in paths for r in rows(path / (key + ".csv"))]
@@ -220,7 +224,7 @@ def direct(batch, out):
 
 
 def source_for(root):
-    """Match the latest sealed P28 baseline to its own member-force folders."""
+    """Match the latest sealed P28 baseline to its own member-force folders. [REF docs/source/components/nbc105/p28_joint_report.py.md]"""
     source = p28_transfer._saved(root)
     for name in NAMES:
         case, _, _ = schedule(root, name)
@@ -254,6 +258,7 @@ def source_for(root):
 
 
 def verify_results(out, source):
+    """Check keys, counts and governing values of the written tables. [REF docs/source/components/nbc105/p28_joint_report.py.md]"""
     checks = {
         (r["trial"], r["layout"], r["pair"]): r
         for r in rows(out / "Checks.csv")
@@ -300,6 +305,7 @@ REQUIRED = {
 
 
 def seal(out, source):
+    """Verify the tables, then write the time and the hashes. [REF docs/source/components/nbc105/p28_joint_report.py.md]"""
     verify_results(out, source)
     (out / "As_of.txt").write_text(
         datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"), encoding="utf8"
@@ -321,7 +327,7 @@ def seal(out, source):
 
 
 def page(case):
-    """Only display a sealed dashboard for the same model, design and baseline."""
+    """Only display a sealed dashboard for the same model, design and baseline. [REF docs/source/components/nbc105/p28_joint_report.py.md]"""
     try:
         if not _matches(case):
             return None
@@ -370,6 +376,7 @@ def page(case):
 
 
 def execute(root, stop=None, workers=2):
+    """Run the whole joint study into a new batch folder. [REF docs/source/components/nbc105/p28_joint_report.py.md]"""
     from components.nbc105 import p28_joint_audit, p28_joint_bars, p28_leg
     from components.shared.disk_space import compress
     from components.ui import p28_joint_ifc
@@ -423,7 +430,7 @@ def execute(root, stop=None, workers=2):
 
 
 def dashboard(out, private=True):
-    """Offline report. Every CSV and geometry link is local to the study."""
+    """Offline report. Every CSV and geometry link is local to the study. [REF docs/source/components/nbc105/p28_joint_report.py.md]"""
 
     def data(name):
         return rows(out / (name + ".csv"))

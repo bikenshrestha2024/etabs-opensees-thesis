@@ -14,6 +14,7 @@ from components.validation.report_folder import TOGETHER, reports_root
 
 
 def aggregate(batch, out):
+    """Join the member checks of all layouts and trials. [REF docs/validation/P28_LINEAR.md]"""
     tables = defaultdict(list)
     expected = {(BASE, n) for n in NAMES} | {
         (t, n) for n in ("M1", "M6") for t in TRIALS
@@ -80,6 +81,7 @@ def aggregate(batch, out):
 
 
 def table(head, body):
+    """HTML table from a header and rows. [REF docs/validation/P28_LINEAR.md]"""
     def line(tag, values):
         return (
             "<tr>"
@@ -97,6 +99,7 @@ def table(head, body):
 
 
 def dashboard(out, private=True):
+    """Offline page of the review tables. [REF docs/validation/P28_LINEAR.md]"""
     def get(name):
         path = out / (name + ".csv")
         return rows(path) if path.is_file() else []
@@ -369,6 +372,7 @@ def dashboard(out, private=True):
 
 
 def seal(out):
+    """Write the hashes of the review files. [REF docs/validation/P28_LINEAR.md]"""
     paths = [
         p
         for p in out.rglob("*")
@@ -396,6 +400,7 @@ def seal(out):
 
 
 def page(case):
+    """Path of the latest review page of a case, or none. [REF docs/validation/P28_LINEAR.md]"""
     from components.nbc105.p28_linear import schedule
 
     try:
@@ -437,6 +442,7 @@ def page(case):
 
 
 def build(batch, out, baseline="matched"):
+    """Write the whole-building review of a finished batch. [REF docs/validation/P28_LINEAR.md]"""
     from components.nbc105 import p28_forces, p28_history
 
     batch, out = Path(batch).resolve(), Path(out).resolve()

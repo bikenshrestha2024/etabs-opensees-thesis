@@ -19,7 +19,7 @@ from components.validation.report_folder import TOGETHER, reports_root
 
 
 def decode(encoded, nx, nz):
-    """Restore the placement from P28 connector masks. Reject out-of-range bits."""
+    """Restore the placement from P28 connector masks. Reject out-of-range bits. [REF docs/source/components/nbc105/p28_transfer.py.md]"""
     data = [[int(r, 16) for r in face.split(",")] for face in encoded.split("|")]
     require(
         len(data) == 2
@@ -33,7 +33,7 @@ def decode(encoded, nx, nz):
 
 
 def reduced(mask):
-    """Every second retained head in each row, reversing offset at the next occupied row."""
+    """Every second retained head in each row, reversing offset at the next occupied row. [REF docs/source/components/nbc105/p28_transfer.py.md]"""
     keep = np.zeros_like(mask)
     for face, m in enumerate(mask):
         for j, row in enumerate(np.flatnonzero(m.any(axis=1))):
@@ -59,7 +59,7 @@ def _solve(mat, base, top):
 
 
 class Panel:
-    """Unit top translation on RC plates. The steel ends transfer through finite springs."""
+    """Unit top translation on RC plates. The steel ends transfer through finite springs. [REF docs/source/components/nbc105/p28_transfer.py.md]"""
 
     def __init__(self, width, x, z, refine=1):
         require(refine in (1, 2), "refinement")
@@ -283,7 +283,7 @@ def _mesh(source, data):
 
 
 def build(root, out):
-    """Verify seven pinned layouts and assess the common plate and head geometry."""
+    """Verify seven pinned layouts and assess the common plate and head geometry. [REF docs/source/components/nbc105/p28_transfer.py.md]"""
     root = Path(root).resolve()
     out = Path(out)
     folder = _saved(root)
@@ -356,7 +356,7 @@ def build(root, out):
 
 
 def sparse_ifc(root, out):
-    """Emit the staggered overlay as an alternative to the original dense proxy layer."""
+    """Emit the staggered overlay as an alternative to the original dense proxy layer. [REF docs/source/components/nbc105/p28_transfer.py.md]"""
     from tempfile import TemporaryDirectory
 
     out = Path(out)
@@ -400,7 +400,7 @@ def sparse_ifc(root, out):
 
 
 def project_demands(out, source, *, baseline=False):
-    """Scale coupon response to the largest in-plane shear of each pier and load family."""
+    """Scale coupon response to the largest in-plane shear of each pier and load family. [REF docs/source/components/nbc105/p28_transfer.py.md]"""
     out = Path(out)
     mapping = {r["member"]: r["pattern"] for r in rows(out / "Panel_map.csv")}
     transfer = {(r["pattern"], r["scenario"]): r for r in rows(out / "Transfer.csv")}

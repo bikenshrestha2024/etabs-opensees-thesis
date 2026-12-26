@@ -228,3 +228,4 @@ p28_joint_bars,components/nbc105/p28_joint_bars.py,NEW_WITH_JUSTIFICATION,Common
 p28_leg,components/nbc105/p28_leg.py,NEW_WITH_JUSTIFICATION,Elastic face diagnostics and brace end development alternatives,FOCUSED_TESTS_PASSED
 p28_transfer,components/nbc105/p28_transfer.py,NEW_WITH_JUSTIFICATION,Local stud grid and boundary spring transfer comparisons,FOCUSED_TESTS_PASSED
 p28_joint_ifc,components/ui/p28_joint_ifc.py,NEW_WITH_JUSTIFICATION,Revit frame and brace detail coordination layers,FOCUSED_TESTS_PASSED
+strip_buckling,components/sections/strip_buckling.py,NEW_WITH_JUSTIFICATION,Elastic buckling of the whole tube face with its ribs,FOCUSED_TESTS_PASSED

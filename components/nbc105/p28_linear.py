@@ -34,11 +34,13 @@ STATES = ("ULS", "SLS")
 
 
 def rows(path):
+    """Read a CSV table as a list of rows. [REF docs/validation/P28_LINEAR.md]"""
     with path.open(encoding="utf-8-sig", newline="") as f:
         return list(csv.DictReader(f))
 
 
 def save(path, data):
+    """Write rows as a CSV table. An empty table is an error. [REF docs/validation/P28_LINEAR.md]"""
     data = list(data)
     require(bool(data), f"empty table {path.name}")
     path.parent.mkdir(exist_ok=True, parents=True)
@@ -49,6 +51,7 @@ def save(path, data):
 
 
 def schedule(root, name):
+    """Case, design and study information of one reviewed layout. [REF docs/validation/P28_LINEAR.md]"""
     case = load_case(root / name)
     require(_matches(case), "unreviewed case")
     sel = study_layout(case)
@@ -99,6 +102,7 @@ def schedule(root, name):
 
 def revised_cages(design):
     # The revised roof proposal is confined to the four roof openings.
+    """Coupling beam cages with the revised roof detail. [REF docs/validation/P28_LINEAR.md]"""
     out = []
     for row in design["coupling_beams"]:
         if isclose(row["z_m"], 93.5):
@@ -114,6 +118,7 @@ def revised_cages(design):
 
 
 def capture(case, batch):
+    """Collect the recorded element forces of one layout. [REF docs/validation/P28_LINEAR.md]"""
     name = case.root.name
     src = batch.parent
     tags = rows(src / (name + "_Elements.csv"))
@@ -150,7 +155,7 @@ def capture(case, batch):
 
 
 def cases_trial(case, batch, trial, tables, member_directory):
-    """Force scaling is checked against each trial's own ESM base shear."""
+    """Force scaling is checked against each trial's own ESM base shear. [REF docs/validation/P28_LINEAR.md]"""
     files = {}
     name = case.root.name
     for state in STATES:
@@ -240,7 +245,7 @@ def cases_trial(case, batch, trial, tables, member_directory):
 
 
 def checks(name, case, design, actions, trial, tables):
-    """Concurrent action envelopes with one common schedule and separate sensitivities."""
+    """Concurrent action envelopes with one common schedule and separate sensitivities. [REF docs/validation/P28_LINEAR.md]"""
     place = {
         int(r["tag"]) - FRAME_SOLVER_TAG_BASE: i for i, r in enumerate(actions.frames)
     }
@@ -364,6 +369,7 @@ def checks(name, case, design, actions, trial, tables):
 
 
 def inspect(batch, name, trial=BASE, member_directory="matched"):
+    """Check every member zone of one layout and trial for all load pairs. [REF docs/validation/P28_LINEAR.md]"""
     root = batch.parents[2]
     case, d, info = schedule(root, name)
     tables = defaultdict(list)
@@ -438,6 +444,7 @@ def inspect(batch, name, trial=BASE, member_directory="matched"):
 
 
 def process(batch, name, trial=BASE, member_directory="matched"):
+    """Write the member checks of one layout and trial. [REF docs/validation/P28_LINEAR.md]"""
     tables = inspect(batch, name, trial, member_directory)
     target = batch / "review" / trial / name
     target.mkdir(parents=True, exist_ok=False)

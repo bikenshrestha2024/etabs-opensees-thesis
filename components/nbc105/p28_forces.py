@@ -13,6 +13,7 @@ from components.nbc105.wall_section_actions import WALL_COMPONENTS
 
 
 def locate(batch, layout, trial, baseline):
+    """Folder of the ULS and SLS member forces of one layout and trial. [REF docs/validation/P28_LINEAR.md]"""
     source = batch / baseline if trial == BASE else batch / "interaction" / trial
     found = {}
     for state in ("ULS", "SLS"):
@@ -27,7 +28,7 @@ def locate(batch, layout, trial, baseline):
 
 
 def movement(values):
-    """Change at the reference maximum, keeping member and cut fixed."""
+    """Change at the reference maximum, keeping member and cut fixed. [REF docs/validation/P28_LINEAR.md]"""
     ref = values[BASE]
     require(ref > 0 and np.isfinite(list(values.values())).all(), "missing force")
     delta = {key: 100 * (values[key] / ref - 1) for key in TRIALS}
@@ -40,6 +41,7 @@ def movement(values):
 
 
 def compare(batch, name, baseline, trace=None, *, trials=TRIALS, change=movement):
+    """Forces of one layout in each trial at the same cut, end and load pair as the baseline. [REF docs/validation/P28_LINEAR.md]"""
     base = locate(batch, name, BASE, baseline)
     demands = {}
     if trace is not None:
@@ -187,6 +189,7 @@ def compare(batch, name, baseline, trace=None, *, trials=TRIALS, change=movement
 
 
 def build(batch, out, baseline):
+    """Write the force comparison of M1 and M6 and return its rows. [REF docs/validation/P28_LINEAR.md]"""
     trace = []
     data = [r for m in ("M1", "M6") for r in compare(Path(batch), m, baseline, trace)]
     require(

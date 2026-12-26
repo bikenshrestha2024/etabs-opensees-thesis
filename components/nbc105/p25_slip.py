@@ -15,7 +15,7 @@ def coupon(width, height, k, refine=1):
     Apply horizontal shear at the RC top, supported only by the steel base.
     Symmetry condenses the two equal concrete leaves and stud pairs. Both
     spring directions lie IN the plane, neither represents stud uplift.
-    """
+    [REF docs/source/components/nbc105/p25_slip.py.md]"""
     import openseespy.opensees as ops
 
     require(k > 0 and refine in (1, 2, 4), "invalid coupon")
@@ -125,6 +125,7 @@ def coupon(width, height, k, refine=1):
 
 
 def write(out):
+    """Run the shear transfer coupons and write their table. [REF docs/source/components/nbc105/p25_slip.py.md]"""
     import csv
 
     out.mkdir(exist_ok=True, parents=True)

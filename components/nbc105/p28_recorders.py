@@ -35,7 +35,7 @@ SCRIPTS = {
 
 
 def instrument(source):
-    """Add capture calls only. The primary script stays unmodified."""
+    """Add capture calls only. The primary script stays unmodified. [REF docs/source/components/nbc105/p28_recorders.py.md]"""
     for key, hook in (
         (
             '        np.savetxt(folder/"ULS_gravity_supports.csv"',
@@ -83,7 +83,7 @@ def _ids(batch, name):
 
 
 def replay(batch, name):
-    """One native process per layout, with no writes to the primary analysis."""
+    """One native process per layout, with no writes to the primary analysis. [REF docs/source/components/nbc105/p28_recorders.py.md]"""
     from threadpoolctl import threadpool_limits
 
     script = _source(batch, name)
@@ -172,6 +172,7 @@ def _child(batch, name):
 
 
 def build(batch, workers=2):
+    """Repeat the static solves of all layouts and write the recorder inventory. [REF docs/source/components/nbc105/p28_recorders.py.md]"""
     batch = Path(batch).resolve()
     require(workers in (1, 2), "use one or two workers")
     (batch / "recorders").mkdir(exist_ok=True)
@@ -181,7 +182,7 @@ def build(batch, workers=2):
 
 
 def compare_supports(observed, reference):
-    """Compare signed Fx, Fy, Fz [kN] and Mx, My, Mz [kN m] at 32 supports."""
+    """Compare signed Fx, Fy, Fz [kN] and Mx, My, Mz [kN m] at 32 supports. [REF docs/source/components/nbc105/p28_recorders.py.md]"""
 
     def ordered(values):
         require(
@@ -308,6 +309,7 @@ def _family_widths(batch, name, nodes, tags):
 
 def check_size(block, widths):
     # The modal engine returns unsorted OpenSees tags. Align by tag, never by row.
+    """Check the end vector width of every element. [REF docs/source/components/nbc105/p28_recorders.py.md]"""
     require(
         np.array_equal(block["sizes"][block["tags"].argsort()], widths),
         "different end vector width",
@@ -342,7 +344,7 @@ def _modal(primary, tags, widths=None):
 
 
 def audit(batch):
-    """Verify saved primary products and all static captures before writing results."""
+    """Verify saved primary products and all static captures before writing results. [REF docs/source/components/nbc105/p28_recorders.py.md]"""
     batch = Path(batch).resolve()
     out = batch / "recorders"
     coverage, parity, families = [], [], []

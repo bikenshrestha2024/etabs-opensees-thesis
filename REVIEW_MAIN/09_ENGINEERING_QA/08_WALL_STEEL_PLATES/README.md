@@ -78,7 +78,7 @@ The thickness comes from the short nonlinear earthquake runs of M1. The limit is
 
 The estimate uses the plated runs where they exist, and else the runs without plates times the rise that the plate caused in the four records with both runs (1.05 for piers, 1.14 for whole walls). 28 mm is the thinnest plate of the three that brings every pier below 1.
 
-**Still open.** The eight short earthquake runs of M1 with 28 mm, and then those of the other layouts, replace this estimate. Until then the wall shear in the nonlinear runs is not shown to pass.
+**Still open.** The eight short earthquake runs of M1 with 28 mm, and then those of the other layouts, replace this estimate. Until then the wall shear in the nonlinear runs is not shown to pass. First runs with 28 mm and stronger beams above the braces, Kocaeli and Northridge: whole walls 0.84 at most and 0.78 in the mean, single piers 1.02 at most and 0.96 in the mean. The runs continue with the [common sizes](../../../docs/validation/20261226_SHS350x16_R84x15_SIZES/README.md).
 
 ## Buckling of the plate and studs
 

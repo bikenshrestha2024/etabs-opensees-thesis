@@ -10,6 +10,7 @@ from math import prod
 
 @dataclass(frozen=True)
 class Section:
+    """One embedded H section: depth, width, web and flange in mm. [REF docs/source/components/model/p25_boundary.py.md]"""
     depth: int
     width: int
     web: int
@@ -59,7 +60,7 @@ LEVELS = (300, 1900) + tuple(range(3500, 94701, 1900))
 
 
 def stations():
-    """Junctions share a single concrete-filled built-up box in both directions."""
+    """Junctions share a single concrete-filled built-up box in both directions. [REF docs/source/components/model/p25_boundary.py.md]"""
     for x in Y_LINES:
         for y in X_LINES:
             yield x, y, "X", "BOX"
@@ -71,6 +72,7 @@ def stations():
 
 
 def runs():
+    """Yield each straight wall run with its axis, line, ends and openings. [REF docs/source/components/model/p25_boundary.py.md]"""
     for axis, lines, spans in (("X", X_LINES, X_RUNS), ("Y", Y_LINES, Y_RUNS)):
         for at in lines:
             for lo, hi in spans:
@@ -78,11 +80,12 @@ def runs():
 
 
 def point(axis, u, v, z):
+    """Model coordinates of a point given along and across a wall line. [REF docs/source/components/model/p25_boundary.py.md]"""
     return (u, v, z) if axis == "X" else (v, u, z)
 
 
 def panels():
-    """Net 25 mm plates between flange faces. The origin is on the midplane."""
+    """Net 25 mm plates between flange faces. The origin is on the midplane. [REF docs/source/components/model/p25_boundary.py.md]"""
     rows = []
     for axis, at, lo, hi in runs():
         for i, (a, b) in enumerate(itertools.pairwise(LEVELS)):
@@ -100,7 +103,7 @@ def panels():
 
 
 def members():
-    """Interoperable flange/web solids clipped at member faces, with no steel overlap."""
+    """Interoperable flange/web solids clipped at member faces, with no steel overlap. [REF docs/source/components/model/p25_boundary.py.md]"""
     rows = []
     for x, y, axis, kind in stations():
         u, v = point(axis, x, y, 0)[:2]
@@ -154,5 +157,5 @@ def members():
 
 
 def volume(row):
-    """Steel volume in m³ with no steel counted in the filled core of a box."""
+    """Steel volume in m³ with no steel counted in the filled core of a box. [REF docs/source/components/model/p25_boundary.py.md]"""
     return sum(prod(b[i + 3] - b[i] for i in range(3)) for b in row["boxes"]) / 1e9

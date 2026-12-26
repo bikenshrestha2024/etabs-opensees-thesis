@@ -22,6 +22,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [case_review_workbook.py](case_review_workbook.py) exports the analysis-stage JSON index, model areas and material review to one workbook.
 - [case_runtime.py](case_runtime.py) updates the analysis code bundled in a saved case and archives the old copy.
 - [load_audit_review.py](load_audit_review.py) compares ETABS and assembled area loads and exports the three load purposes to Excel and JSON.
+- [p25_boundary.py](p25_boundary.py) · [Guide](../../docs/source/components/model/p25_boundary.py.md) · Openings and embedded steel of the 25 mm plate trial.
 - [shell_mesh_quality.py](shell_mesh_quality.py)
 - [rigid_end_zones.py](rigid_end_zones.py)
 - [etabs_comparison_preset.py](etabs_comparison_preset.py)

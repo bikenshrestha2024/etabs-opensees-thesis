@@ -14,6 +14,7 @@ from components.nbc105.r90_beam_review import verified_cases
 
 
 def replay(batch):
+    """Repeat the diagonal check for every layout of a finished batch. [REF docs/source/components/nbc105/p25_boundary_diagonals.py.md]"""
     root = batch.parents[2]
     manifest = json.loads((batch / "review/Snapshot.json").read_bytes())
     results = []
@@ -34,6 +35,7 @@ def replay(batch):
 
 
 def check(name, actions, design):
+    """Coupling beam checks of one layout with the diagonal rise moved by −2, 0 and +2 mm. [REF docs/source/components/nbc105/p25_boundary_diagonals.py.md]"""
     rows = []
     for change in (-2, 0, 2):
         for r in p25_coupling.trial(name, actions, design, rise_offset_mm=change):

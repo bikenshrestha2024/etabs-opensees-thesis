@@ -25,7 +25,7 @@ REVIEW = "Sensitivity only. Recheck joints, column hierarchy, anchorage, detaili
 
 
 class BeamActions(rd.Actions):
-    """Retain only the beam arrays needed by design_beams, one force block at a time."""
+    """Retain only the beam arrays needed by design_beams, one force block at a time. [REF docs/source/components/nbc105/p28_joint_bars.py.md]"""
 
     def __init__(self, size, members):
         self.names, self.signed, self.adjacent = [], [], {}
@@ -344,7 +344,7 @@ def _report(saved, proposed, labels, before, after):
 
 
 def build(batch, out, baseline="verified"):
-    """Recheck saved and proposed bars on all 625 paired case rows without changing a model."""
+    """Recheck saved and proposed bars on all 625 paired case rows without changing a model. [REF docs/source/components/nbc105/p28_joint_bars.py.md]"""
     batch, out = Path(batch).resolve(), Path(out).resolve()
     jobs = [(BASE, n) for n in NAMES] + list(p28_joint.cases())
     require(len(jobs) == len(set(jobs)) == 25, "incomplete set of joint studies")

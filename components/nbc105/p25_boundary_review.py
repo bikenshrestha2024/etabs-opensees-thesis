@@ -16,11 +16,12 @@ LAYOUTS = tuple(f"M{i}" for i in range(7))
 
 
 def widths(width):
-    """Only one horizontal cut, never add vertically stacked bays in series."""
+    """Only one horizontal cut, never add vertically stacked bays in series. [REF docs/source/components/nbc105/p25_boundary_review.py.md]"""
     return {2000: 1250, 4000: 2500, 6000: 4650}[width]
 
 
 def cuts(batch):
+    """Compare the plate and boundary forces at the pier cuts. [REF docs/source/components/nbc105/p25_boundary_review.py.md]"""
     folder = batch / "review"
     piers = _read(folder / "Piers.csv")
     cases = _read(folder / "Plate.csv")
@@ -63,6 +64,7 @@ def cuts(batch):
 
 
 def summary(batch, steel):
+    """One row per layout with the governing results. [REF docs/source/components/nbc105/p25_boundary_review.py.md]"""
     def read(key):
         return _read(batch / "review" / (key + ".csv"))
 
@@ -223,7 +225,7 @@ def summary(batch, steel):
 
 
 def page(case):
-    """Reject stale reports, incomplete bundles and changed studies."""
+    """Reject stale reports, incomplete bundles and changed studies. [REF docs/source/components/nbc105/p25_boundary_review.py.md]"""
     try:
         parent = reports_root(case.root) / TOGETHER
         evidence = max(
@@ -259,6 +261,7 @@ def page(case):
 
 
 def build(batch):
+    """Write all review tables of a finished batch. [REF docs/source/components/nbc105/p25_boundary_review.py.md]"""
     batch = Path(batch).resolve()
     from components.nbc105 import p25_joints, p25_restraint, p25_slip
     from components.nbc105.p25_boundary_run import takeoff
@@ -331,6 +334,7 @@ def build(batch):
 
 
 def html(rows, private=True):
+    """Offline page of the review tables. [REF docs/source/components/nbc105/p25_boundary_review.py.md]"""
     def link(dest, label):
         return f'<a href="{dest}">{escape(label)}</a>'
 

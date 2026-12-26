@@ -22,7 +22,7 @@ DIGEST = "9c5bc56da877140e228dbf2cb29629ef778fd3bbf2b7ebd7c54f192ac4956265"
 
 
 def schedule(root):
-    """Read the common beam schedule at the reviewed P28 model identities."""
+    """Read the common beam schedule at the reviewed P28 model identities. [REF docs/source/components/ui/p28_anchorage.py.md]"""
     for layout, (model, _, _) in plated.PINS.items():
         path = Path(root) / layout
         p = (
@@ -55,7 +55,7 @@ def envelopes(row):
 
     Keep 25 mm or db to the plate. Split remaining room between wall bars
     and plate as evenly as possible. A narrow outer margin prompts a review.
-    """
+    [REF docs/source/components/ui/p28_anchorage.py.md]"""
     xc = (row["opening_m"][0] + 1) * 1000
     y = int(row["wall_line"][1:]) * 1000
     z = round(row["z_m"] * 1000) + 750
@@ -122,7 +122,7 @@ def roof_trial(row):
 
     §5.5 area comparison using the independent maxima of shear (including
     equivalent moment shear) and axial demand, with absolute compression term.
-    """
+    [REF docs/source/components/ui/p28_anchorage.py.md]"""
     if (
         row["z_m"] < 93
         or row["diagonal_bars"] != [12, 20.0]
@@ -155,7 +155,7 @@ def roof_trial(row):
 
 
 def cages(root, *, revised=False):
-    """Common 200 cage footprints for the two-sided stud search."""
+    """Common 200 cage footprints for the two-sided stud search. [REF docs/source/components/ui/p28_anchorage.py.md]"""
     for row in schedule(root):
         yield from envelopes(roof_trial(row) if revised and row["z_m"] > 93 else row)
 
@@ -165,7 +165,7 @@ def geometry(c):
 
     The anchorage begins at each jamb. Section depth is normal to the
     diagonal, hence the 1/cos projection at a constant-x cut.
-    """
+    [REF docs/source/components/ui/p28_anchorage.py.md]"""
     theta = math.radians(c["angle_deg"])
     half = c["height"] / (2 * math.cos(theta))
     above = max(c["a"][2], c["b"][2]) + half
@@ -200,7 +200,7 @@ def geometry(c):
 
 
 def bar_paths(c):
-    """Parametric bar axes in mm. Extend 1.5 Ld for every individual bar."""
+    """Parametric bar axes in mm. Extend 1.5 Ld for every individual bar. [REF docs/source/components/ui/p28_anchorage.py.md]"""
     transverse = np.array([0.0, 1.0, 0.0])
     vertical = np.array([0.0, 0.0, 1.0]) / math.cos(math.radians(c["angle_deg"]))
     deep = c["n"] // c["across"]
@@ -223,7 +223,7 @@ def bar_paths(c):
 
 
 def flat(row):
-    """Separate endpoint coordinates for export, preserving the original tags."""
+    """Separate endpoint coordinates for export, preserving the original tags. [REF docs/source/components/ui/p28_anchorage.py.md]"""
     fixed = {k: v for k, v in row.items() if k not in ("a", "b")}
     for label, side in (("i", "a"), ("j", "b")):
         for axis, value in zip("xyz", row[side], strict=True):
@@ -232,7 +232,7 @@ def flat(row):
 
 
 def blocked_by_old_jamb(bars):
-    """Counterfactual only, had the P25 trial flanges been kept in these walls."""
+    """Counterfactual only, had the P25 trial flanges been kept in these walls. [REF docs/source/components/ui/p28_anchorage.py.md]"""
     from components.model.p25_boundary import members
     from components.ui.p25_boundary_ifc import bar_gaps, candidate
 
@@ -253,7 +253,7 @@ def blocked_by_old_jamb(bars):
 
 
 def evaluate(rows):
-    """Check pairwise separation of conservative three-dimensional cage bounds."""
+    """Check pairwise separation of conservative three-dimensional cage bounds. [REF docs/source/components/ui/p28_anchorage.py.md]"""
     checks, boxes = zip(*(geometry(c) for c in rows), strict=True)
     boxes = np.array(boxes)
     lo, hi = boxes[:, :3], boxes[:, 3:]
@@ -272,7 +272,7 @@ def evaluate(rows):
 
 
 def export_ifc(path, bars):
-    """Source axes are absolute, the Revit writer uses storey-local metres."""
+    """Source axes are absolute, the Revit writer uses storey-local metres. [REF docs/source/components/ui/p28_anchorage.py.md]"""
     model = rev.Ifc("P28_Cages")
     for p in bars:
         a, b = p["a"], p["b"]
@@ -294,7 +294,7 @@ def export_ifc(path, bars):
 
 
 def overview(label, rows, bars):
-    """Summary for one common tower layout. All check counts are per tower."""
+    """Summary for one common tower layout. All check counts are per tower. [REF docs/source/components/ui/p28_anchorage.py.md]"""
     roof = [q for q in rows if q["level"] == 25]
     return {
         "trial": label,
@@ -323,7 +323,7 @@ def overview(label, rows, bars):
 
 
 def build(root, out):
-    """Verify live source geometry, then write a separate review and one IFC."""
+    """Verify live source geometry, then write a separate review and one IFC. [REF docs/source/components/ui/p28_anchorage.py.md]"""
     root, out = Path(root), Path(out)
     for layout in plated.PINS:
         if not plated.page(rev.load_case(root / layout)):

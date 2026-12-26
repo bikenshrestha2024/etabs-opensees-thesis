@@ -23,7 +23,7 @@ SETBACK_MM = 150
 
 
 def profile(leg, variant):
-    """Replace the four exterior ribs, keeping the original SHS and local axes."""
+    """Replace the four exterior ribs, keeping the original SHS and local axes. [REF docs/source/components/ui/p28_joint_ifc.py.md]"""
     if leg.kind != "BRACE" or len(leg.bodies) != 8 or variant not in DETAILS:
         raise ValueError("Expected an R90 steel leg and a recognised alternative")
     d, t, centres = DETAILS[variant]
@@ -55,7 +55,7 @@ def intervals(part, boxes):
 
     Same separating axes as p25_boundary_ifc.contact_range, vectorised over
     every host and the mutually parallel, equal-length prisms of one leg.
-    """
+    [REF docs/source/components/ui/p28_joint_ifc.py.md]"""
     if not len(boxes):
         return np.zeros(0, dtype=int), np.zeros(0), np.zeros(0)
     s = part.bodies[0]
@@ -85,7 +85,7 @@ def intervals(part, boxes):
 
 
 def cuts(part, boxes):
-    """Round required axial setbacks up to 5 mm on a 25 mm expanded host."""
+    """Round required axial setbacks up to 5 mm on a 25 mm expanded host. [REF docs/source/components/ui/p28_joint_ifc.py.md]"""
     expanded = boxes + np.array([-RESERVE_MM] * 3 + [RESERVE_MM] * 3)
     _, start, end = intervals(part, expanded)
     length = part.bodies[0].size[2] * 1000
@@ -97,7 +97,7 @@ def cuts(part, boxes):
 
 
 def split(part, pair):
-    """Expose two tube-only zones and a separate rib set, counted once each."""
+    """Expose two tube-only zones and a separate rib set, counted once each. [REF docs/source/components/ui/p28_joint_ifc.py.md]"""
     i, j = pair
     length = part.bodies[0].size[2] * 1000
     if min(i, j) < 0 or i + j + 2 * SETBACK_MM >= length:
@@ -124,7 +124,7 @@ def split(part, pair):
 
 
 def hosts(case):
-    """RC boxes in m. Source frame intersections retain centreline joins."""
+    """RC boxes in m. Source frame intersections retain centreline joins. [REF docs/source/components/ui/p28_joint_ifc.py.md]"""
     from components.nonlinear_time_history.wall_boundary_mapping import (
         node_derived_pier_layout,
     )
@@ -215,7 +215,7 @@ def hosts(case):
 
 
 def cheeks(part, pair, projection):
-    """Two 400 × 45 plates per end, 150 mm lap on untrimmed U faces."""
+    """Two 400 × 45 plates per end, 150 mm lap on untrimmed U faces. [REF docs/source/components/ui/p28_joint_ifc.py.md]"""
     if projection not in (150, 600):
         raise ValueError("Unknown projection")
     s = part.bodies[0]
@@ -246,7 +246,7 @@ def cheeks(part, pair, projection):
 
 
 def contact(a, b):
-    """Transform b into a's basis for the shared solid intersection check."""
+    """Transform b into a's basis for the shared solid intersection check. [REF docs/source/components/ui/p28_joint_ifc.py.md]"""
     local = np.array([a.across, np.cross(a.along, a.across), a.along])
     target = np.array(a.size) * 500
     b_local = rev.Solid(
@@ -259,7 +259,7 @@ def contact(a, b):
 
 
 def pairs(parts, *, external=False, limit=None):
-    """Yield penetrations between different products, excluding coplanar faces."""
+    """Yield penetrations between different products, excluding coplanar faces. [REF docs/source/components/ui/p28_joint_ifc.py.md]"""
     extents = np.array([old.bounds_mm(p) for p in parts])
     for i, p in enumerate(parts[:limit]):
         for k in old.candidate(extents[i], extents):
@@ -275,7 +275,7 @@ def pairs(parts, *, external=False, limit=None):
 
 
 def write(out, tag, parts, manifest, case, variant, layer):
-    """IFC2x3 and STEP id/quantity readback. Global origin inherited from P28."""
+    """IFC2x3 and STEP id/quantity readback. Global origin inherited from P28. [REF docs/source/components/ui/p28_joint_ifc.py.md]"""
     file = base.write_ifc(out, tag, parts)
     content = file.read_text(encoding="ascii")
     expected = {rev.guid(tag + "/" + p.key) for p in parts}
@@ -309,7 +309,7 @@ def write(out, tag, parts, manifest, case, variant, layer):
 
 
 def inspect(leg, variant, extents, targets, layout):
-    """Screen each axis in millimetres. Keep source tag, end and obstruction."""
+    """Screen each axis in millimetres. Keep source tag, end and obstruction. [REF docs/source/components/ui/p28_joint_ifc.py.md]"""
     member = profile(leg, variant)
     around = old.bounds_mm(member) + np.array([-30] * 3 + [30] * 3)
     indices = old.candidate(around, extents)
@@ -367,7 +367,7 @@ def inspect(leg, variant, extents, targets, layout):
 
 
 def build(root, out):
-    """Export alternatives once for each pinned layout. No solver or Revit execution."""
+    """Export alternatives once for each pinned layout. No solver or Revit execution. [REF docs/source/components/ui/p28_joint_ifc.py.md]"""
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     root = Path(root).resolve()

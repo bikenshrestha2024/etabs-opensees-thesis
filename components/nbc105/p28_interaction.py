@@ -32,7 +32,7 @@ OPTIONS = TRIALS | JOINT_TRIALS
 
 
 def rib_section(b, t):
-    """Four single plates or eight smaller radial plates at ±80 mm on the SHS flats."""
+    """Four single plates or eight smaller radial plates at ±80 mm on the SHS flats. [REF docs/validation/P28_LINEAR.md]"""
     if (b, t) not in ((84, 15), (45, 14)):
         return section(b, t)
     copies, offset = (2, 80) if b == 45 else (1, 0)
@@ -46,7 +46,7 @@ def rib_section(b, t):
 
 
 def install(ops, case, trial):
-    """Rebuild affected elements before static loading. Hold all mass and geometry fixed."""
+    """Rebuild affected elements before static loading. Hold all mass and geometry fixed. [REF docs/validation/P28_LINEAR.md]"""
     from components.ui.r90_plated_ifc import PINS
 
     name = case.root.name
@@ -126,7 +126,7 @@ def install(ops, case, trial):
 
 
 def solve(root, out, trial, name, state):
-    """One member-force solution per isolated process, including base shear scaling."""
+    """One member-force solution per isolated process, including base shear scaling. [REF docs/validation/P28_LINEAR.md]"""
     from components.nbc105.linear_foundation_combinations import run
     from components.shared.disk_space import compress
 

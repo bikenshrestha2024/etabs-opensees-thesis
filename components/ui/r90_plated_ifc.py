@@ -67,7 +67,7 @@ def _matches(case):
 
 
 def page(case):
-    """Only expose a complete matching export for the selected StudioCase."""
+    """Only expose a complete matching export for the selected StudioCase. [REF docs/source/components/ui/r90_plated_ifc.py.md]"""
     try:
         if not _matches(case):
             return None
@@ -85,7 +85,7 @@ def page(case):
 
 
 def core(payload, piers, headers):
-    """Take one solid per contiguous rectangular pier. Retain its source indices."""
+    """Take one solid per contiguous rectangular pier. Retain its source indices. [REF docs/source/components/ui/r90_plated_ifc.py.md]"""
     shells = payload["shells"]
     plated = {i for i, s in enumerate(shells) if s["properties"].get("steel_plate_m")}
     used = set()
@@ -131,7 +131,7 @@ def core(payload, piers, headers):
 
 
 def layout(case, headers):
-    """Only the 100 headers and the actual layout legs, avoiding any plate duplication."""
+    """Only the 100 headers and the actual layout legs, avoiding any plate duplication. [REF docs/source/components/ui/r90_plated_ifc.py.md]"""
     nodes = {int(k): np.array(x) for k, x in case.payload["nodes"].items()}
     devices = {}
     if PINS[case.root.name][2]:
@@ -186,6 +186,7 @@ def layout(case, headers):
 
 
 def by_object(payload):
+    """Group the plated wall shells by their design object. [REF docs/source/components/ui/r90_plated_ifc.py.md]"""
     grouped = {}
     for s in payload["shells"]:
         if s["category"] == "SHEAR WALL" and not s["properties"].get("steel_plate_m"):
@@ -194,6 +195,7 @@ def by_object(payload):
 
 
 def write_ifc(out, tag, parts):
+    """Write the overlay IFC file from its parts. [REF docs/source/components/ui/r90_plated_ifc.py.md]"""
     model = rev.Ifc(tag)
     for p in parts:
         model.add(p)
@@ -205,7 +207,7 @@ def write_ifc(out, tag, parts):
 
 
 def generate(root):
-    """Read all seven verified saved P28 layouts. No solver, no case writes."""
+    """Read all seven verified saved P28 layouts. No solver, no case writes. [REF docs/source/components/ui/r90_plated_ifc.py.md]"""
     from components.nonlinear_time_history.wall_boundary_mapping import (
         node_derived_pier_layout,
     )

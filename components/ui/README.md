@@ -60,7 +60,13 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [opensees_studio_view.py](opensees_studio_view.py)
 - [organized_results.py](organized_results.py)
 - [output_folder.py](output_folder.py)
+- [p25_boundary_ifc.py](p25_boundary_ifc.py) · [Guide](../../docs/source/components/ui/p25_boundary_ifc.py.md) · IFC model of the embedded steel trial.
+- [p25_rise_ifc.py](p25_rise_ifc.py) · [Guide](../../docs/source/components/ui/p25_rise_ifc.py.md) · IFC model of the changed diagonal rise.
+- [p28_anchorage.py](p28_anchorage.py) · [Guide](../../docs/source/components/ui/p28_anchorage.py.md) · Anchorage of the bars beside the plate.
+- [p28_joint_ifc.py](p28_joint_ifc.py) · [Guide](../../docs/source/components/ui/p28_joint_ifc.py.md) · IFC models of the joint study.
+- [p28_panel.py](p28_panel.py) · [Guide](../../docs/source/components/ui/p28_panel.py.md) · Comparison window of the 28 mm plate study.
 - [plot_utilities.py](plot_utilities.py)
+- [r90_plated_ifc.py](r90_plated_ifc.py) · [Guide](../../docs/source/components/ui/r90_plated_ifc.py.md) · IFC overlay of the plated walls.
 - [reference_documents.py](reference_documents.py)
 - [response_viewer.py](response_viewer.py)
 - [results.py](results.py)

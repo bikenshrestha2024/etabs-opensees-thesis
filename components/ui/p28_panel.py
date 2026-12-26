@@ -20,6 +20,7 @@ def _check_case(case):
 
 
 def open_panel(case):
+    """Open the comparison window of a case in its own process. [REF docs/validation/P28_LINEAR.md]"""
     _check_case(case)
     subprocess.Popen(
         [sys.executable, "-m", "components.ui.p28_panel", str(case.root)],
@@ -29,6 +30,7 @@ def open_panel(case):
 
 
 def show(window, case):
+    """Build the comparison window. [REF docs/validation/P28_LINEAR.md]"""
     from tkinter import StringVar, messagebox, ttk
 
     from components.nbc105.p28_review import page

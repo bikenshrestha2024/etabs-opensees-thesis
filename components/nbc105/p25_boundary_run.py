@@ -16,6 +16,7 @@ LABEL = "C-H6.2 quantity trial / P25 reference stiffness only"
 
 
 def segment(axis, at, u, level):
+    """Boundary section at one position and storey of a wall line. [REF docs/source/components/nbc105/p25_boundary_run.py.md]"""
     if axis == "X":
         p25.require(
             at in b.X_LINES
@@ -30,7 +31,7 @@ def segment(axis, at, u, level):
 
 
 def takeoff():
-    """Volumes in m³ by physical pier and storey. Split shared boxes once."""
+    """Volumes in m³ by physical pier and storey. Split shared boxes once. [REF docs/source/components/nbc105/p25_boundary_run.py.md]"""
     quantities = defaultdict(Counter)
     webs = {x["tag"]: x for x in b.panels()}
     stud_m3 = (
@@ -69,7 +70,7 @@ def takeoff():
 
 
 def apply(case, spec):
-    """Replace P25 weight only. Same centreline RC volumes and quarter-load policy."""
+    """Replace P25 weight only. Same centreline RC volumes and quarter-load policy. [REF docs/source/components/nbc105/p25_boundary_run.py.md]"""
     p25.require("sensitivity_m" not in spec, "use reference P25")
     model = case.payload
     ledger = takeoff()
@@ -132,7 +133,7 @@ def apply(case, spec):
 
 
 def run(root, out, jobs=2):
-    """Conda workers run in isolated processes. Never overwrite an earlier analysis."""
+    """Conda workers run in isolated processes. Never overwrite an earlier analysis. [REF docs/source/components/nbc105/p25_boundary_run.py.md]"""
     import os
     import subprocess
     import sys
@@ -176,13 +177,14 @@ def run(root, out, jobs=2):
 
 
 def native_exe():
+    """Path of the native OpenSees program in the active environment. [REF docs/source/components/nbc105/p25_boundary_run.py.md]"""
     import sys
 
     return Path(sys.prefix) / "native-opensees/04ed155c/bin/OpenSees.exe"
 
 
 def queue_plan(root):
-    """One cancellable job per action. Completed bundles remain separate."""
+    """One cancellable job per action. Completed bundles remain separate. [REF docs/source/components/nbc105/p25_boundary_run.py.md]"""
     from datetime import UTC, datetime
 
     from components.validation.report_folder import TOGETHER, reports_root
@@ -218,6 +220,7 @@ def queue_plan(root):
 
 
 def native(root, batch, name):
+    """Run the exported Tcl model of one layout with the native OpenSees program. [REF docs/source/components/nbc105/p25_boundary_run.py.md]"""
     import os
     import subprocess
     import sys
@@ -247,6 +250,7 @@ def native(root, batch, name):
 
 
 def finish(root, batch):
+    """Run the replay and the review after the analyses. [REF docs/source/components/nbc105/p25_boundary_run.py.md]"""
     from components.nbc105.p25_boundary_diagonals import replay
     from components.nbc105.p25_boundary_review import build
     from components.nbc105.r90_checks import common_review

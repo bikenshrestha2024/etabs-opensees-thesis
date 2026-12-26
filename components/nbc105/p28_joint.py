@@ -11,6 +11,7 @@ from components.nbc105.p28_linear import STATES, require
 
 
 def cases():
+    """Yield every trial and layout of the joint study in running order. [REF docs/source/components/nbc105/p28_joint.py.md]"""
     for trial in JOINT_TRIALS:
         for name in (
             ("M1", "M6", "M3", "M5", "M4", "M0", "M2")
@@ -21,6 +22,7 @@ def cases():
 
 
 def launch(batch, workers=2, stop=None):
+    """Run the joint study cases in separate processes, one to four at a time. [REF docs/source/components/nbc105/p28_joint.py.md]"""
     batch = Path(batch).resolve()
     require(
         1 <= workers <= 4 and (batch / "site.json").is_file(),
@@ -81,7 +83,7 @@ def launch(batch, workers=2, stop=None):
 
 
 def replay(batch, trial, name):
-    """Rebuild with the same condensed leg and plate model at *every* domain reset."""
+    """Rebuild with the same condensed leg and plate model at *every* domain reset. [REF docs/source/components/nbc105/p28_joint.py.md]"""
     import hashlib
     import json
 
@@ -166,7 +168,7 @@ def replay(batch, trial, name):
 
 
 def global_queue(batch, workers=2, stop=None):
-    """Two joint combinations over all layouts with the full direct runner."""
+    """Two joint combinations over all layouts with the full direct runner. [REF docs/source/components/nbc105/p28_joint.py.md]"""
     import time
 
     import psutil
@@ -231,7 +233,7 @@ def global_queue(batch, workers=2, stop=None):
 
 
 def connection_checks(name, trial, case, design, actions, tables):
-    """Condensed end travel and concurrent ESM vertical reactions at shared apex nodes."""
+    """Condensed end travel and concurrent ESM vertical reactions at shared apex nodes. [REF docs/source/components/nbc105/p28_joint.py.md]"""
     import math
 
     import numpy as np
@@ -338,7 +340,7 @@ def connection_checks(name, trial, case, design, actions, tables):
 
 
 def review(batch, baseline="matched", stop=None):
-    """Audit member-force folders only after both state receipts are present."""
+    """Audit member-force folders only after both state receipts are present. [REF docs/source/components/nbc105/p28_joint.py.md]"""
     from components.nbc105.p28_linear import process
     from components.shared.disk_space import compress
 

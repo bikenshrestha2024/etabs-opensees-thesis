@@ -69,7 +69,7 @@ Two steel braces of an inverted V meet in the middle of a beam. In the elastic c
 - **Hoops.** Half of the pull is added to the gravity shear for the whole beam, and the hoops beside the braces are as close as in a hinge zone.
 - **All layouts.** The [common design](common_design.py.md) takes the largest pull of any layout, so the beams at storeys 13 and 25 have the same bars in M0 to M6.
 
-`brace_pull_use` is the use of this check. `brace_pull_code_use` shows the same check with 0.30, the share after buckling in ANSI/AISC 341-22 §F2.3, printed p. 9.1-69, which is written for steel frames with slender braces. **It reaches about 1.55 for these beams.** The braces here are short and stocky and keep twice as much. NBC gives no number. The supervisor has to approve the value of 0.60. The reason `SECTION_TOO_SMALL_FOR_BRACE_PULL` names a beam that cannot carry the pull.
+`brace_pull_use` is the use of this check. `brace_pull_code_use` shows the same check with 0.30, the share after buckling in ANSI/AISC 341-22 §F2.3, printed p. 9.1-69, which is written for steel frames with slender braces. **It reaches 1.74 for these beams.** The braces here are short and stocky and keep twice as much. NBC gives no number. The supervisor has to approve the value of 0.60. The reason `SECTION_TOO_SMALL_FOR_BRACE_PULL` names a beam that cannot carry the pull.
 
 Sway shear of the frame is not added to the shear of the pull. The nonlinear runs hold both together, and their beam shear is checked there.
 

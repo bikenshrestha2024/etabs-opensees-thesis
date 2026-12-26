@@ -46,7 +46,7 @@ def _trials():
 
 
 def stiffness():
-    """AISC 341-22 F5.4a centreline checks including a lost-restraint sensitivity."""
+    """AISC 341-22 F5.4a centreline checks including a lost-restraint sensitivity. [REF docs/source/components/nbc105/p25_joints.py.md]"""
     rows = []
     spans = sorted({(axis, name, L, clear) for axis, name, L, clear, _ in _geometry()})
     heights = sorted({b - a for a, b in zip(model.LEVELS, model.LEVELS[1:])})
@@ -82,7 +82,7 @@ def stiffness():
 
 
 def slenderness():
-    """Table D1.1b cases 7, 12 and 13. Bare box is the stricter steel-only screen."""
+    """Table D1.1b cases 7, 12 and 13. Bare box is the stricter steel-only screen. [REF docs/source/components/nbc105/p25_joints.py.md]"""
     rows = []
     scale = sqrt(ES / (RY * FY))
     for name, s in {**model.SECTIONS, "INITIAL_RAIL": _trials()["initial"]}.items():
@@ -114,7 +114,7 @@ def slenderness():
 
 
 def shear():
-    """F5.6b with E1-1 and 0, 1 or 2 same-sign tension field reactions, kN."""
+    """F5.6b with E1-1 and 0, 1 or 2 same-sign tension field reactions, kN. [REF docs/source/components/nbc105/p25_joints.py.md]"""
     rows = []
     spans = sorted({(axis, clear) for axis, _, _, clear, _ in _geometry()})
     for axis, clear in spans:
@@ -154,7 +154,7 @@ def shear():
 
 
 def moment_ratios():
-    """E3-1–3 sensitivity, revised HBE only. Distinct per-axis joints at shared boxes."""
+    """E3-1–3 sensitivity, revised HBE only. Distinct per-axis joints at shared boxes. [REF docs/source/components/nbc105/p25_joints.py.md]"""
     rows = []
     cases = {
         (r["axis"], r["Lcf_mm"], r["panels_added"]): r
@@ -239,7 +239,7 @@ def _alternatives():
 
 
 def vbe_sensitivity():
-    """Projected ratio envelope excluding plate reactions. No model assignments."""
+    """Projected ratio envelope excluding plate reactions. No model assignments. [REF docs/source/components/nbc105/p25_joints.py.md]"""
     rows = []
     for name, variant, s, demand, count in _alternatives():
         nominal = FY * s.plastic_modulus / 1e6
@@ -273,7 +273,7 @@ def vbe_sensitivity():
 
 
 def panel_zones():
-    """I-jamb J10.6 proxy only. Actual column shear and continuity plates unknown."""
+    """I-jamb J10.6 proxy only. Actual column shear and continuity plates unknown. [REF docs/source/components/nbc105/p25_joints.py.md]"""
     rows = []
     rail = model.SECTIONS["RAIL"]
     face = 1.1 * RY * FY * rail.plastic_modulus / 1e6
@@ -339,7 +339,7 @@ def panel_zones():
 
 
 def write(out: Path):
-    """Write deterministic, shared M0–M6 geometry sensitivities to the given folder."""
+    """Write deterministic, shared M0–M6 geometry sensitivities to the given folder. [REF docs/source/components/nbc105/p25_joints.py.md]"""
     tables = {
         "Stiffness": stiffness(),
         "Slenderness": slenderness(),

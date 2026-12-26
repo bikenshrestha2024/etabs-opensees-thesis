@@ -22,7 +22,7 @@ from components.nbc105.p28_linear import (
 
 
 def panel_indices(batch, name, panels):
-    """Each pier bottom edge is summed separately. Do not combine modal maxima here."""
+    """Each pier bottom edge is summed separately. Do not combine modal maxima here. [REF docs/source/components/nbc105/p28_joint_audit.py.md]"""
     xyz = {
         r["node"]: tuple(round(1e3 * float(r[k])) for k in ("x_m", "y_m", "z_m"))
         for r in rows(batch.parent / f"{name}_Nodes.csv")
@@ -74,7 +74,7 @@ def panel_indices(batch, name, panels):
 
 
 def recover(folder, indices, panels, transfer, trial, name):
-    """Peak lower steel-layer shear and concurrent RC value, by state, over signed ESM cases."""
+    """Peak lower steel-layer shear and concurrent RC value, by state, over signed ESM cases. [REF docs/source/components/nbc105/p28_joint_audit.py.md]"""
     indices_at = None
     for state, count in (("ULS", 16), ("SLS", 8)):
         paths = sorted(folder.glob(f"ESM_{state}_*_domain.npz"))
@@ -135,6 +135,7 @@ def recover(folder, indices, panels, transfer, trial, name):
 
 
 def review_direct(batch, trial, name, source, out):
+    """Check one direct solution against its receipt and collect drift, plate and wall forces. [REF docs/source/components/nbc105/p28_joint_audit.py.md]"""
     folder = batch / "joint" / trial / name
     receipt = json.loads((folder / "Study.json").read_bytes())
     report = json.loads((folder / "complete.json").read_bytes())

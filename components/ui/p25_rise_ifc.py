@@ -18,7 +18,7 @@ from components.ui import r90_revit as rev
 
 
 def paths(level, y, left):
-    """One group in each leaf. Nominal face reservations, in mm."""
+    """One group in each leaf. Nominal face reservations, in mm. [REF docs/source/components/ui/p25_rise_ifc.py.md]"""
     if level not in range(1, 26) or (y, left) not in OPENINGS.values():
         raise ValueError("Unknown coupling beam")
     roof = level == 25
@@ -60,7 +60,7 @@ def paths(level, y, left):
 
 
 def stud_faces():
-    """Share the design grid and orientation with the boundary IFC."""
+    """Share the design grid and orientation with the boundary IFC. [REF docs/source/components/ui/p25_rise_ifc.py.md]"""
     for p in steel.panels():
         axis = "XY".index(p["axis"])
         u, z = np.asarray(grid(p["width"], p["height"])).T
@@ -77,7 +77,7 @@ def stud_faces():
 
 
 def check(bars):
-    """Use a 25 mm search halo for close geometry. Count each object once."""
+    """Use a 25 mm search halo for close geometry. Count each object once. [REF docs/source/components/ui/p25_rise_ifc.py.md]"""
     boxes = [(p["tag"], np.array(box)) for p in steel.members() for box in p["boxes"]]
     a = np.array([p["a"] for p in bars])
     b = np.array([p["b"] for p in bars])
@@ -114,7 +114,7 @@ def check(bars):
 
 
 def generate(root, *, study="Boundary25"):
-    """Write two opt-in files per study. See p25_boundary_ifc for the host."""
+    """Write two opt-in files per study. See p25_boundary_ifc for the host. [REF docs/source/components/ui/p25_rise_ifc.py.md]"""
     if not study.startswith("Boundary25") or Path(study).name != study:
         raise ValueError("Invalid boundary study")
     out = rev.reports_root(Path(root).resolve() / "M0") / rev.TOGETHER / study / "IFC"

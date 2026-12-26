@@ -81,7 +81,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 |---|---|---|---|---|---|
 | `aci_wall_shear` | 164 | 13 | yes | ACI 318-25, ASCE/SEI 7-22 | 11 |
 | `batch_execution` | 333 | 9 | none: process scheduling and input-hash binding; no literature basis | - | 8 |
-| `buckling_braces` | 178 | 11 | yes | ANSI/AISC 341-22, ANSI/AISC 342-22, ANSI/AISC 360-22, L053 | 8 |
+| `buckling_braces` | 185 | 11 | yes | ANSI/AISC 341-22, ANSI/AISC 342-22, ANSI/AISC 360-22, L053 | 8 |
 | `building_exploratory` | 1925 | 33 | yes | Charney 2008, Christopoulos & Filiatrault 2006, L031, L045, L046, L299, L300, L301, LATBSDC 2020, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, PEER TBI 2017, R01, Uang & Bertero 1990, Zareian & Medina 2010 | 16 |
 | `component_response` | 453 | 8 | yes | L007 | 7 |
 | `concretecm_correction` | 160 | 6 | yes | Chang & Mander 1994, OpenSees documentation | 4 |
@@ -119,7 +119,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `pardiso_system` | 106 | 6 | yes | - | 6 |
 | `peak_window` | 90 | 4 | yes | NBC105-2025 | 3 |
 | `pilot_recording` | 424 | 13 | yes | OpenSees documentation, R05 | 10 |
-| `record_demands` | 664 | 26 | yes | ACI 318-25, ANSI/AISC 342-22, NBC105-2025 | 24 |
+| `record_demands` | 665 | 26 | yes | ACI 318-25, ANSI/AISC 342-22, NBC105-2025 | 24 |
 | `reduced_fvd_reference` | 108 | 4 | yes | L092, L197, L199 | 0 |
 | `rejected_steps` | 69 | 5 | yes | - | 5 |
 | `replay_prefix` | 222 | 4 | yes | - | 4 |

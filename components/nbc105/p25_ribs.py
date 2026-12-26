@@ -10,7 +10,7 @@ from components.shared.response_recorders import FRAME_SOLVER_TAG_BASE
 
 
 def section(b, t):
-    """Sharp corners, four equal radial plates centred on exterior SHS faces."""
+    """Sharp corners, four equal radial plates centred on exterior SHS faces. [REF docs/source/components/nbc105/p25_ribs.py.md]"""
     require((b, t) in ((0, 0), (70, 18), (90, 14), (100, 14)), "unknown rib")
     area = 350**2 - 318**2 + 4 * b * t
     inertia = (350**4 - 318**4) / 12 + 2 * (
@@ -20,7 +20,7 @@ def section(b, t):
 
 
 def strengths(b, t, length, compression, tension):
-    """Fixed-demand comparisons. Full pin distance K=1. No gusset strength credit."""
+    """Fixed-demand comparisons. Full pin distance K=1. No gusset strength credit. [REF docs/source/components/nbc105/p25_ribs.py.md]"""
     area, inertia = section(b, t)
     slender = 1000 * length / sqrt(inertia / area)
     fy = rd.BRACE_FY
@@ -46,6 +46,7 @@ def strengths(b, t, length, compression, tension):
 
 
 def add(tables, case, actions, design):
+    """Add the rib checks of one layout to the tables. [REF docs/source/components/nbc105/p25_ribs.py.md]"""
     name = case.root.name
     place = {
         int(row["tag"]) - FRAME_SOLVER_TAG_BASE: i
@@ -107,7 +108,7 @@ def add(tables, case, actions, design):
 
 
 def classification():
-    """AISC 341 Table D1.1a. Split is a sensitivity requiring proven restraint."""
+    """AISC 341 Table D1.1a. Split is a sensitivity requiring proven restraint. [REF docs/source/components/nbc105/p25_ribs.py.md]"""
     for shape, ry, t in (
         ("A500 C", 1.3, 0.93 * 16),
         ("A1085", 1.25, 16.0),

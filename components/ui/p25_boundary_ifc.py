@@ -26,15 +26,17 @@ KINDS = {"VBE": "COLUMN", "HBE": "BEAM", "WEB": "PLATE"}
 
 
 def bounds_mm(solid):
+    """Bounding box of a solid in mm. [REF docs/source/components/ui/p25_boundary_ifc.py.md]"""
     return np.concatenate(solid.bounds()) * 1000
 
 
 def overlaps(a, b):
+    """True when two boxes overlap in all three directions. [REF docs/source/components/ui/p25_boundary_ifc.py.md]"""
     return bool(np.all(np.minimum(a[3:], b[3:]) - np.maximum(a[:3], b[:3]) > EPS))
 
 
 def hit_solid(box, solid):
-    """Separating axis test against a rectangular rib, tube face or FVD proxy."""
+    """Separating axis test against a rectangular rib, tube face or FVD proxy. [REF docs/source/components/ui/p25_boundary_ifc.py.md]"""
     low, high = np.array(box[:3]), np.array(box[3:])
     half = (high - low) / 2
     centre = (low + high) / 2
@@ -57,7 +59,7 @@ def bar_gaps(box, bars):
 
     The segment-to-box squared distance is quadratic between crossings of
     coordinate planes. Include each interval's stationary point.
-    """
+    [REF docs/source/components/ui/p25_boundary_ifc.py.md]"""
     a = np.array([b["a"] for b in bars], float)
     v = np.array([b["b"] for b in bars], float) - a
     d = np.array([b["diameter"] for b in bars], float)
@@ -87,6 +89,7 @@ def bar_gaps(box, bars):
 
 
 def opening_box(header):
+    """Box of the door below a coupling beam. [REF docs/source/components/ui/p25_boundary_ifc.py.md]"""
     low, high = header.bounds()
     high[2] = low[2]
     low[2] = (header.level - 1) * 3.8
@@ -94,7 +97,7 @@ def opening_box(header):
 
 
 def steel_parts(records):
-    """Convert the shared geometry schedule exactly once, mm to IFC m."""
+    """Convert the shared geometry schedule exactly once, mm to IFC m. [REF docs/source/components/ui/p25_boundary_ifc.py.md]"""
     parts = []
     keys = set()
     for member in records:
@@ -129,7 +132,7 @@ def steel_parts(records):
 
 
 def base_parts(parts):
-    """Suppress superseded steel and restore the gross host envelope."""
+    """Suppress superseded steel and restore the gross host envelope. [REF docs/source/components/ui/p25_boundary_ifc.py.md]"""
     for p in parts:
         if p.kind == "PLATE":
             continue
@@ -144,6 +147,7 @@ def base_parts(parts):
 
 
 def write_model(out, name, parts):
+    """Write the IFC model of one layout and return its parts. [REF docs/source/components/ui/p25_boundary_ifc.py.md]"""
     model = rev.Ifc(name)
     rows = []
     for p in parts:
@@ -162,6 +166,7 @@ def write_model(out, name, parts):
 
 
 def save_ifc(out, name, text):
+    """Write one IFC file after checking its references. [REF docs/source/components/ui/p25_boundary_ifc.py.md]"""
     if set(re.findall(r"#\d+", text)) != set(re.findall(r"#\d+(?==)", text)):
         raise ValueError("Broken STEP references")
     file = out / f"R90_{name}_P25.ifc"
@@ -170,6 +175,7 @@ def save_ifc(out, name, text):
 
 
 def candidate(box, extent):
+    """Indices of the boxes that overlap a given box. [REF docs/source/components/ui/p25_boundary_ifc.py.md]"""
     return np.flatnonzero(
         np.all(
             (extent[:, 3:] > box[:3] + EPS) & (extent[:, :3] < box[3:] - EPS), axis=1
@@ -178,7 +184,7 @@ def candidate(box, extent):
 
 
 def contacts(steel, others, *, self_check=False):
-    """Compare global prism extents. Preserve a pair once across solid parts."""
+    """Compare global prism extents. Preserve a pair once across solid parts. [REF docs/source/components/ui/p25_boundary_ifc.py.md]"""
     bodies = [(p, s) for p in others for s in p.bodies]
     ext = np.array([bounds_mm(s) for _, s in bodies])
     pairs = set()
@@ -203,6 +209,7 @@ def contacts(steel, others, *, self_check=False):
 
 
 def opening_hits(steel, headers):
+    """Steel parts that enter a door. [REF docs/source/components/ui/p25_boundary_ifc.py.md]"""
     extent = np.array([opening_box(p) for p in headers])
     for p in steel:
         hits = {i for s in p.bodies for i in candidate(bounds_mm(s), extent)}
@@ -217,7 +224,7 @@ def opening_hits(steel, headers):
 
 
 def bar_contacts(steel, bars):
-    """List possible steel contacts and the nearest clearance by bar."""
+    """List possible steel contacts and the nearest clearance by bar. [REF docs/source/components/ui/p25_boundary_ifc.py.md]"""
     nearest = np.full(len(bars), np.inf)
     keys = np.empty(len(bars), object)
     for p in steel:
@@ -245,7 +252,7 @@ def bar_contacts(steel, bars):
 
 
 def stud_layer(out, panels, steel, bars, headers, stud_faces):
-    """Re-use eight mapped cylinders groups. Screen full head-width envelopes."""
+    """Re-use eight mapped cylinders groups. Screen full head-width envelopes. [REF docs/source/components/ui/p25_boundary_ifc.py.md]"""
     from components.nbc105.p25_restraint import grid
 
     name = "BoundaryStuds"
@@ -341,6 +348,7 @@ def stud_layer(out, panels, steel, bars, headers, stud_faces):
 
 
 def csv_rows(path, rows, fields):
+    """Write rows as a CSV table with fixed columns. [REF docs/source/components/ui/p25_boundary_ifc.py.md]"""
     with path.open("w", encoding="utf-8-sig", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=fields)
         writer.writeheader()
@@ -348,6 +356,7 @@ def csv_rows(path, rows, fields):
 
 
 def common(out, parts, steel, stud_faces):
+    """Write the tables shared by all layouts. [REF docs/source/components/ui/p25_boundary_ifc.py.md]"""
     from components.model import p25_boundary as model
 
     openings = [p for p in parts if p.kind == "COUPLING"]
@@ -385,7 +394,7 @@ def common(out, parts, steel, stud_faces):
 
 
 def outside_host(steel, parts):
-    """Partition each prism on all host edges, integrate uncovered volume once."""
+    """Partition each prism on all host edges, integrate uncovered volume once. [REF docs/source/components/ui/p25_boundary_ifc.py.md]"""
     hosts = np.array(
         [bounds_mm(s) for p in parts if p.kind == "WALL" for s in p.bodies]
     )
@@ -432,7 +441,7 @@ def outside_host(steel, parts):
 
 
 def closures():
-    """Optional quadrants within 600 mm wall-band extents, in metres."""
+    """Optional quadrants within 600 mm wall-band extents, in metres. [REF docs/source/components/ui/p25_boundary_ifc.py.md]"""
     return [
         rev.Part(
             "WALL",
@@ -455,6 +464,7 @@ def closures():
 
 
 def closure_review(out, parts, steel):
+    """Check the closing plates against walls, coupling beams and steel. [REF docs/source/components/ui/p25_boundary_ifc.py.md]"""
     caps = closures()
     walls = [p for p in parts if p.kind == "WALL"]
     headers = [p for p in parts if p.kind == "COUPLING"]
@@ -561,7 +571,7 @@ def contact_range(solid, boxes):
     Translate a section rectangle from i to j. Separating-axis projection
     inequalities are linear in the station. The steel may be discontinuous
     between the outer limits returned over all intersecting prisms.
-    """
+    [REF docs/source/components/ui/p25_boundary_ifc.py.md]"""
     z, u = np.array([solid.along, solid.across])
     v = np.cross(z, u)
     w, h, length = np.array(solid.size) * 1000
@@ -589,7 +599,7 @@ def contact_range(solid, boxes):
 
 
 def diagonal_review(case, parts, steel_lookup, checks, stud_faces):
-    """Report components within the existing host. Never add a second brace."""
+    """Report components within the existing host. Never add a second brace. [REF docs/source/components/ui/p25_boundary_ifc.py.md]"""
     layout = case.root.name
     expected = rev.selection(case)
     frames = [f for f in case.payload["frames"] if f["category"] == "BRACE"]
@@ -714,7 +724,7 @@ TRIAL_CUT_MM = 850.0  # Round above gross wall-band reach. Fit trial only.
 
 
 def cut_leg(part, i_mm, j_mm):
-    """Shorten the coordination solids. Leave the saved work points intact."""
+    """Shorten the coordination solids. Leave the saved work points intact. [REF docs/source/components/ui/p25_boundary_ifc.py.md]"""
     if part.kind != "BRACE" or min(i_mm, j_mm) < 0:
         raise ValueError("Only steel braces may have end cuts")
     bodies = []
@@ -733,7 +743,7 @@ def cut_leg(part, i_mm, j_mm):
 
 
 def end_trial(out, layout, parts, steel, legs, pieces):
-    """Use a single square cut at each affected SHS end. No device changes."""
+    """Use a single square cut at each affected SHS end. No device changes. [REF docs/source/components/ui/p25_boundary_ifc.py.md]"""
     affected = {}
     per_leg = {}
     for p in pieces:
@@ -788,7 +798,7 @@ def end_trial(out, layout, parts, steel, legs, pieces):
 
 
 def generate(root, *, study="Boundary25"):
-    """Write optional links without changing R90 or its earlier IFC files."""
+    """Write optional links without changing R90 or its earlier IFC files. [REF docs/source/components/ui/p25_boundary_ifc.py.md]"""
     from components.model import p25_boundary as model
 
     root = Path(root).resolve()
@@ -868,7 +878,7 @@ def generate(root, *, study="Boundary25"):
 
 
 def index(out, rows):
-    """Independent local report. Each host links to the same verified core."""
+    """Independent local report. Each host links to the same verified core. [REF docs/source/components/ui/p25_boundary_ifc.py.md]"""
     data = rows[0]
     links = []
     trials = []

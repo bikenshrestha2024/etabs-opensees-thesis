@@ -25,7 +25,7 @@ CLEAR = 25
 
 
 def expected(width):
-    """Upper transfer target, ANSI/AISC 341-22 H6.6d(2), kN."""
+    """Upper transfer target, ANSI/AISC 341-22 H6.6d(2), kN. [REF docs/source/components/nbc105/p28_connectors.py.md]"""
     return 0.6 * h.FY * h.RY * T * width / 1000
 
 
@@ -75,7 +75,7 @@ def coupon(width, x0, z0, mask, k=100.0, refine=1, redistribute=False):
     Three plane-stress layers, two springs at each retained point on each
     face. Unit RC top movement, scaled by the recovered horizontal force.
     No contact, bearing or adhesive bond assists the steel load path.
-    """
+    [REF docs/source/components/nbc105/p28_connectors.py.md]"""
     require(
         k > 0
         and refine in (1, 2, 4)
@@ -236,7 +236,7 @@ def _geometry(root):
 
 
 def axes(axis, width, pitch):
-    """Set back Y shanks from intersecting X studs. Leave 25 mm around head."""
+    """Set back Y shanks from intersecting X studs. Leave 25 mm around head. [REF docs/source/components/nbc105/p28_connectors.py.md]"""
     setback = 225 if axis else 60
     if pitch == 250:
         return tuple(map(np.array, h.grid.stud_grid(width)))
@@ -248,7 +248,7 @@ def axes(axis, width, pitch):
 
 
 def mask_for(panel, x, z, groups, length=LENGTH):
-    """Remove any 32 mm diameter stud sweep within 25 mm of a cage or return."""
+    """Remove any 32 mm diameter stud sweep within 25 mm of a cage or return. [REF docs/source/components/nbc105/p28_connectors.py.md]"""
     _, axis, width, origin, normal, base = panel
     u, v = np.meshgrid(x + origin, z + base)
     keep = np.ones((2, len(z), len(x)), dtype=bool)
@@ -325,7 +325,7 @@ def _index(use, pull):
 
 
 def gap_matrix(x, z, mask):
-    """Maximum distance between successive retained studs on a column or row."""
+    """Maximum distance between successive retained studs on a column or row. [REF docs/source/components/nbc105/p28_connectors.py.md]"""
     gap = 0.0
     for m in mask:
         for nums, grid in ((z, m.T), (x, m)):
@@ -336,7 +336,7 @@ def gap_matrix(x, z, mask):
 
 
 def proposed(width):
-    """Full grid before deleting individual cage and plate conflicts."""
+    """Full grid before deleting individual cage and plate conflicts. [REF docs/source/components/nbc105/p28_connectors.py.md]"""
     if width == 2000:
         return np.linspace(60, 1940, 23), np.linspace(54, H - 54, 40)
     if width == 4000:
@@ -361,7 +361,7 @@ def _pattern(mask):
 
 
 def spacing(x, z, mask, width):
-    """Interior Voronoi void sensitivity over continuous height, both faces separately."""
+    """Interior Voronoi void sensitivity over continuous height, both faces separately. [REF docs/source/components/nbc105/p28_connectors.py.md]"""
     from scipy.spatial import Voronoi, cKDTree
 
     u, v = np.meshgrid(x, z)
@@ -515,7 +515,7 @@ def _buckling(unique, out):
 
 
 def tributary(w, x, z, m):
-    """Uniform resolved interface shear on each half. Clip cells by image points."""
+    """Uniform resolved interface shear on each half. Clip cells by image points. [REF docs/source/components/nbc105/p28_connectors.py.md]"""
     from scipy.spatial import Voronoi
 
     u, v = np.meshgrid(x, z)
@@ -702,7 +702,7 @@ def _tension(out):
 
 
 def build(root, out):
-    """One common coordination study for the seven source-verified layouts."""
+    """One common coordination study for the seven source-verified layouts. [REF docs/source/components/nbc105/p28_connectors.py.md]"""
     from components.ui.p28_anchorage import cages
 
     out = Path(out)

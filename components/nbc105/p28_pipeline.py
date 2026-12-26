@@ -15,7 +15,7 @@ from components.ui import r90_plated_ifc
 
 
 def queue(root):
-    """Reuse the same independent combination and standalone command builders."""
+    """Reuse the same independent combination and standalone command builders. [REF docs/validation/P28_LINEAR.md]"""
     for name in NAMES:
         schedule(root, name)
     batch, jobs = plan(root)
@@ -41,6 +41,7 @@ def queue(root):
 
 
 def execute(root, stop=None):
+    """Run the linear study into a new batch folder. [REF docs/validation/P28_LINEAR.md]"""
     from components.model.linear_domain import verified_script
     from components.nbc105 import p28_recorders, p28_review
     from components.ui.opensees_studio_case import load_case

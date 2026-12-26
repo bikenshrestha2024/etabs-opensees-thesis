@@ -32,6 +32,7 @@ HISTORY = Path("07_NONLINEAR_TIME_HISTORY/DAMPED_OUTRIGGER")
 
 
 def detail(name):
+    """Section values of one rib option with the common steel area. [REF docs/source/components/nbc105/p28_leg.py.md]"""
     b, t = OPTIONS[name]
     area, inertia = rib_section(b, t)
     require(area == AREA, "four-face area")
@@ -63,12 +64,13 @@ def detail(name):
 
 
 def buckling(stress, slenderness):
+    """Column strength in MPa from ANSI/AISC 360-22 §E3. [REF docs/source/components/nbc105/p28_leg.py.md]"""
     fe = pi**2 * E_STEEL / slenderness**2
     return stress * 0.658 ** (stress / fe) if stress <= 2.25 * fe else 0.877 * fe
 
 
 def face(name, terms=12):
-    """Elastic simply-supported sine expansion with sliding centroidal stiffeners."""
+    """Elastic simply-supported sine expansion with sliding centroidal stiffeners. [REF docs/source/components/nbc105/p28_leg.py.md]"""
     width, t = 318.0, 16.0
     section = detail(name) if name else None
     modes = np.arange(1, terms + 1)
@@ -98,6 +100,7 @@ def face(name, terms=12):
 
 
 def panel(name):
+    """Lowest buckling stress of a tube face with the rib option. [REF docs/source/components/nbc105/p28_leg.py.md]"""
     stress, wave = face(name, 24)
     coarse, _ = face(name)
     require(abs(stress / coarse - 1) < 0.005, "unresolved transverse series")
@@ -112,7 +115,7 @@ def panel(name):
 
 
 def deformation(name, length, shorter, longer):
-    """AISC 342-22 Table C3.4 project comparison. No changed-motion credit."""
+    """AISC 342-22 Table C3.4 project comparison. No changed-motion credit. [REF docs/source/components/nbc105/p28_leg.py.md]"""
     d = detail(name)
     slender = length / sqrt(d["inertia_mm4"] / AREA)
     critical = length * buckling(EXPECTED, slender) / E_STEEL
@@ -147,7 +150,7 @@ def deformation(name, length, shorter, longer):
 
 
 def connections(name):
-    """Supplementary gross force targets, not connection qualification."""
+    """Supplementary gross force targets, not connection qualification. [REF docs/source/components/nbc105/p28_leg.py.md]"""
     section = detail(name)
     stiffness = AREA * MODEL_E / L_MM / 1000
     target = AREA * EXPECTED / 1000
@@ -192,7 +195,7 @@ def connections(name):
 
 
 def changed_zones(base, revised):
-    """Compare physical segments even when an apex was rezoned."""
+    """Compare physical segments even when an apex was rezoned. [REF docs/source/components/nbc105/p28_leg.py.md]"""
 
     def mapped(d):
         result = {}
@@ -222,6 +225,7 @@ def changed_zones(base, revised):
 
 
 def inventory(base, other, study):
+    """Brace members of the reference and the trial side by side. [REF docs/source/components/nbc105/p28_leg.py.md]"""
     n = base.root.name
     ref = base.payload
     candidate = other.payload
@@ -270,6 +274,7 @@ def inventory(base, other, study):
 
 
 def records(case, study, tables, original):
+    """Add the recorded brace movement of the finished runs to the tables. [REF docs/source/components/nbc105/p28_leg.py.md]"""
     for card in sorted((case.root / HISTORY).glob("*/Inputs.json")):
         folder = card.parent
         info = {
@@ -368,7 +373,7 @@ def records(case, study, tables, original):
 
 
 def weld_effective(length, size):
-    """AISC 360-22 J2.2b(d). Positive end-loaded longitudinal fillets."""
+    """AISC 360-22 J2.2b(d). Positive end-loaded longitudinal fillets. [REF docs/source/components/nbc105/p28_leg.py.md]"""
     require(size > 0 and length >= 4 * size, "short or invalid fillet")
     if length > 300 * size:
         return 180 * size
@@ -376,7 +381,7 @@ def weld_effective(length, size):
 
 
 def development(clear, annex, count):
-    """Optimistic length needed if four independent paths were available."""
+    """Optimistic length needed if four independent paths were available. [REF docs/source/components/nbc105/p28_leg.py.md]"""
     require(
         isclose(annex, 1.1 * 1.25 * FY * AREA / 1000),
         "different stored Annex B sensitivity",
@@ -440,6 +445,7 @@ def development(clear, annex, count):
 
 
 def build(root, out):
+    """Write the brace and connection tables. [REF docs/source/components/nbc105/p28_leg.py.md]"""
     root = Path(root).resolve()
     out = Path(out)
     out.mkdir(exist_ok=True, parents=True)

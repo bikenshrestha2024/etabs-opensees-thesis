@@ -155,7 +155,7 @@ def _capture(path):
 
 
 def checked_plan(case, specfile):
-    """Recompute a saved quantity trial from the actual geometry before reuse."""
+    """Recompute a saved quantity trial from the actual geometry before reuse. [REF docs/source/components/nbc105/p25.py.md]"""
     spec = plan(case, verified_script(case))
     saved = json.loads(Path(specfile).read_bytes())
     if "boundary_trial" in saved:

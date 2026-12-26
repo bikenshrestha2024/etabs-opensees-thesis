@@ -16,12 +16,12 @@
 | ULS, direction X | Beam elements, no plate in the walls | Beam elements, 28 mm plate in the walls | Soft storeys with the plate |
 |---|---|---|---|
 | M0 | 1.033 / 1.067 | in work | |
-| M1 | 0.848 / 0.896 | in work | |
-| M2 | 1.033 / 1.067 | in work | |
+| M1 | 0.848 / 0.896 | 0.886 / 0.931 | none |
+| M2 | 1.033 / 1.067 | 1.036 / 1.074 | none |
 | M3 | **0.656 / 0.742** | 0.709 / **0.786** | 10 and 11 |
-| M4 | 0.769 / 0.844 | in work | |
-| M5 | **0.658 / 0.741** | in work | |
-| M6 | 0.770 / 0.844 | in work | |
+| M4 | 0.769 / 0.844 | 0.810 / 0.878 | none |
+| M5 | **0.658 / 0.741** | 0.712 / **0.785** | 10 and 11 |
+| M6 | 0.770 / 0.844 | 0.812 / 0.878 | none |
 
 First number: K divided by K of the storey above, limit 0.70. Second number: K divided by the mean of the three storeys above, limit 0.80. The load is the static load of NBC 105:2025 main code §6.3 with its accidental eccentricity averaged out, without P-Delta. Direction Y and SLS have no soft storey in M3.
 
