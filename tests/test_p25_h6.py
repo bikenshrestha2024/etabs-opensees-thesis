@@ -57,3 +57,14 @@ def test_connector_reaction_is_sensitive_to_assumed_bow():
     inputs["face"] = "bridge"
     inputs["panel"] = "P25-X12-10"
     assert next(h.interaction([inputs]))["total_studs"] == 520
+
+def test_the_plate_of_the_earthquake_runs_clears_the_elastic_checks():
+    """One 28 mm plate as in ``common_sections.PLATE``. ANSI/AISC 341-22 §H6.5c, p. 9.1-126, and §H6.6d(2), p. 9.1-127."""
+    from components.model.common_sections import PLATE
+
+    thickness = round(1000 * PLATE)
+    assert thickness == 28
+    for width in h.WIDTHS:
+        assert h.transfer(width, thickness)["steel_shear_use"] == pytest.approx(0.801, abs=0.001)
+        assert h.mode(width, thickness, 32, restraint=0.01)["elastic_lba_over_Vn"] > 1.8
+    assert h.mode(6000, thickness, 32, restraint=0)["elastic_lba_over_Vn"] < 0.4  # studs are needed

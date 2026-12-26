@@ -38,7 +38,7 @@ def steel_limits(d):
 
 def transfer(width, t):
     """Web and stud screens. Use the full expected steel web as an upper target for H6.6d(2). [REF docs/source/components/nbc105/p25_h6.py.md]"""
-    require(width in WIDTHS and t in (20, 25, 30), "unreviewed panel")
+    require(width in WIDTHS and t in (20, 25, 28, 30), "unreviewed panel")
     x, z = grid.stud_grid(width)
     d, h = grid.STEM_MM, grid.LENGTH_MM
     v, p = steel_limits(d)

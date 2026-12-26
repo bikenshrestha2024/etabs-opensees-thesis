@@ -80,6 +80,20 @@ The estimate uses the plated runs where they exist, and else the runs without pl
 
 **Still open.** The eight short earthquake runs of M1 with 28 mm, and then those of the other layouts, replace this estimate. Until then the wall shear in the nonlinear runs is not shown to pass.
 
+## Buckling of the plate and studs
+
+ANSI/AISC 341-22 §H6.5c, printed p. 9.1-126, asks for an elastic buckling analysis. The plate between its studs has to resist the shear Vn of Eq. H6-1 before it buckles. §H6.6d, p. 9.1-127, asks for studs that carry the expected plate shear, 0.6 Ry Fy Asp with Ry 1.1, or the strength of the concrete panel if that is smaller. The larger plate value is used here.
+
+Assumed studs: 19 × 180 mm, Fu 450 MPa, every 250 mm across and 237.5 mm up, on both faces. The [method and its limits](../../../docs/validation/P25_H6.md) are those of the 25 mm study.
+
+| Panel width | Buckling shear over Vn, no studs | with 1% of the stud stiffness | with 10% | with full stiffness | Shear in each stud | Use of the stud |
+|---|---:|---:|---:|---:|---:|---:|
+| 2 m | 1.13 | 2.42 | 5.80 | 15.3 | 49.8 kN | 0.80 |
+| 4 m | 0.42 | 1.93 | 5.33 | 14.8 | 49.8 kN | 0.80 |
+| 6 m | 0.33 | 1.84 | 5.24 | 14.7 | 49.8 kN | 0.80 |
+
+A value above 1.0 means that the plate yields before it buckles. The 4 and 6 m panels need the studs. The edges of the panel are taken as held. The pull in the studs after yielding, the concrete around them and their weight of about 320 kN per building are not in this check or in the model. The numbers come from `mode` and `transfer` in [p25_h6.py](../../../components/nbc105/p25_h6.py).
+
 ## Comments for the reviewer
 
 | Point | Comment |
@@ -90,7 +104,7 @@ The estimate uses the plated runs where they exist, and else the runs without pl
 | Edges of the plate | **Not met as written.** AISC 341-22 §H6.1, printed p. 9.1-124, and §H6.6c, p. 9.1-127, ask for steel or composite members along all edges, with the plate welded or bolted to them. Here the reinforced wall ends and the floors hold the plate. The supervisor has to accept this use of the rule, or steel sections have to be added inside the wall ends |
 | Doors | §H6.4e, printed p. 9.1-125, asks for members around openings where the analysis needs them. The commentary, p. 9.1-399, names large doors. The plate ends at the 2 m doors, so its free edge needs a detail |
 | Members beside the plate | §H6.3b, printed p. 9.1-125, designs them for the expected strength of the plate, 0.6 Ry Fy Asp. This check is open |
-| Bond and buckling | The model has full bond. Studs have to be designed for the tension from buckling and for the shear between plate and concrete (§H6.6d, printed p. 9.1-127). §H6.5c, p. 9.1-126, also asks for an elastic buckling analysis. The [study with the 25 mm plate](../../../docs/validation/P25_H6.md) has one with studs at 250 mm. It has to be repeated for 28 mm |
+| Bond and buckling | The model has full bond. Studs have to be designed for the tension from buckling and for the shear between plate and concrete (§H6.6d, printed p. 9.1-127). See the next section |
 | Crossing bars | The plate leaves 286 mm of concrete on each side. The [cages of the diagonal bars](../../../docs/source/components/nbc105/reinforcement_design.py.md) are chosen to fit into that depth with a clear gap to the plate. The trim bars at the doors have to fit as well, and the hoops of the wall ends have to stay on one side of the plate or pass through holes. This needs a drawing |
 | IS 16700:2023 §8.5.8, p. 13 | Side reference. Its limit counts no plate and no diagonal bars |
 | Splices | The plate needs splices, for example at each floor. Their welds have to carry the full plate shear |
