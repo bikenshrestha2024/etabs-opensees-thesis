@@ -254,9 +254,9 @@ def select_beam_hoops(shear, torque, *, width, depth, edge, tension, fck, fy, hi
                       tie_centre, opposite=None):
     """Check each possible tension face before choosing a common transverse cage.
 
-    [REF docs/source/components/nbc105/rc_section_design.py.md]
     A larger area in two layers can have less effective depth. The worst stress,
     total area, outer-leg demand and pitch limit can come from different faces.
+    [REF docs/source/components/nbc105/rc_section_design.py.md]
     """
     faces = (tension,) if opposite is None else (tension, opposite)
     limits = [_beam_hoop_limits(shear, torque, width=width, depth=depth, edge=edge, tension=f,
