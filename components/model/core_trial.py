@@ -124,15 +124,15 @@ def _slab(slab):
 
 
 def beam_size(choice):
-    """Width and depth in m of the frame beams, the same on every storey. True is 480 x 1000 mm, a pair is another lighter size.
+    """Width and depth in m of the frame beams, the same on every storey. True is 480 x 1000 mm, a pair is another size.
 
     [REF docs/source/components/model/core_trial.py.md]
     """
     width, depth = (.48, 1.) if choice is True else (.6, .8) if not choice else (float(v) for v in choice)
     mm = [round(1e3 * v, 6) for v in (width, depth)]
     if mm not in ([600., 800.], [480., 1000.]) and not (300 <= mm[0] <= 600 and 600 <= mm[1] <= 1000 and mm[0] % 50 == mm[1] % 50 == 0
-                                                       and width * depth <= .48 + 1e-9):
-        raise ValueError("Give one beam size in steps of 50 mm, 300 to 600 mm wide, 600 to 1000 mm deep and no heavier than 600 x 800 mm.")
+                                                       and width * depth <= .55 + 1e-9):
+        raise ValueError("Give one beam size in steps of 50 mm, 300 to 600 mm wide, 600 to 1000 mm deep and no heavier than 550 x 1000 mm.")
     return [width, depth]
 
 
@@ -208,7 +208,7 @@ def _same_frame(before, after, enlarged, deep=False, sizes=None, kept=()):
                 and props["section"] == beam_name((w, d)) and math.isclose(props["A"], w * d)
                 and all(math.isclose(props[k], before["properties"][k]) for k in ("E", "G", "weight"))
                 and math.isclose(props["Iy"], w * d**3 / 12) and math.isclose(props["Iz"], d * w**3 / 12)
-                and 0 < props["J"] <= before["properties"]["J"] * (1 + 1e-9))
+                and 0 < props["J"] <= before["properties"]["J"] * max(1., w * d / before["properties"]["A"]) ** 2 * (1 + 1e-9))
     sizes = FRAME_TRIAL if sizes is None else sizes
     if not enlarged or key not in sizes:
         return before == after
@@ -462,7 +462,7 @@ def main():
     parser.add_argument("--frame-trial", choices=("control", "larger"), help="Paired gross-weight sensitivity only")
     parser.add_argument("--trial-slab", type=float, help="Section study slab thickness in m, 0.125 to 0.15")
     parser.add_argument("--deep-beams", action="store_true", help="Try 480 by 1000 mm beams at equal area")
-    parser.add_argument("--beam-mm", type=float, nargs=2, metavar=("WIDTH", "DEPTH"), help="One lighter beam size for every storey, in place of 600 x 800 mm")
+    parser.add_argument("--beam-mm", type=float, nargs=2, metavar=("WIDTH", "DEPTH"), help="One beam size for every storey, in place of 600 x 800 mm")
     parser.add_argument("--wall-plate-mm", type=float, metavar="T", help="Steel plate in the middle of every wall pier, one thickness for every storey and layout")
     parser.add_argument("--centre-y", type=float, help="Thickness in metres of Y at x=12 m, all storeys. Use inverted V and equal X widths.")
     parser.add_argument("--concrete-mpa", type=int, choices=(30, 35, 40), help="Optional derived RC trial instead of M45")

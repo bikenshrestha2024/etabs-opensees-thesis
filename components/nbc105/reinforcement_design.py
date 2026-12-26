@@ -50,8 +50,10 @@ DIAGONAL_DEG = 33.                        # steepest diagonal, as in lintel_beam
 WALL_BAR_FACE = 90.                       # cover 40 with a 25 mm horizontal and a 25 mm vertical bar, when the wall bars are unknown
 BRACE_FY, BRACE_GAMMA, BRACE_ALPHA = 345., 1.1, .21   # IS 800:2007 §7.1.2.1, curve a for hot-finished hollow sections
 RIBBED_ALPHA = .34                                       # curve b of a welded box section with ordinary welds, IS 800:2007 Table 10, printed p. 44
-BUCKLED_SHARE = .6           # push that an outrigger brace of this study keeps at its shortening limit, over its yield force: fibre brace in growing cycles
+BUCKLED_SHARE = .54          # push left beside a yielding brace, over the yield force: 1 less the largest pull, 0.46, in the trials with the common round tube
 END_BAR_STEP = 1.05          # growth of the top bars at the beam ends when the bars at the apex are not enough
+MESH_MOMENT = 1.005     # beam bars are chosen for 0.5% more moment: the 1.5 m floor mesh gives 96% of the gravity moment at the column face
+MESH_SHEAR = 1.02        # hoops are chosen for 2% more shear: loads within 0.75 m of a column go straight into its node on this mesh
 CODE_BUCKLED_SHARE = .3      # the same share in ANSI/AISC 341-22 §F2.3, printed p. 9.1-69. Shown for review
 BRACE_NEIGHBOUR = 1.1 * 1.25 * 2.         # NBC 105:2025 Annex B §6.2, Eqs. 6.2.1-2, printed p. 94: P and M of the earthquake part
 SIGNS3 = np.array([(a, b, c) for a in (1, -1) for b in (1, -1) for c in (1, -1)], dtype=float)
@@ -86,24 +88,29 @@ def _latest(root, stage, model_sha256, state="LINEAR_FOUNDATION_ULS"):
     return found
 
 
-def _refuse_shell_coupling_beams(root, folders, state):
-    """Stop when saved combinations model the coupling beams with other elements than this model does now.
+def _refuse_other_elements(root, folders, state):
+    """Stop when saved combinations model the coupling beams with other elements, or count concrete where the wall plates are now.
 
     Shell panels were stiffer than the beam elements, so their forces are higher and must not be mixed in.
     [REF docs/source/components/nbc105/reinforcement_design.py.md]
     """
     from components.model.lintel_beam_hinge import linear_coupling_beams
     from components.nbc105.linear_combination_schedule import FOUNDATION_RECEIPT
+    from components.nonlinear_time_history.wall_steel_plates import concrete_basis
 
-    now = linear_coupling_beams(root)
+    now, concrete = linear_coupling_beams(root), concrete_basis(root)
     if now is None:
         return
 
     def saved(path):
         receipt = next((folder / FOUNDATION_RECEIPT for folder in (path, path.parent) if (folder / FOUNDATION_RECEIPT).is_file()), None)
-        return json.loads(receipt.read_bytes()).get("coupling_beam_basis", "SHELL") if receipt else "SHELL"
+        return json.loads(receipt.read_bytes()) if receipt else {}
 
-    other = [name for name, path in folders.items() if saved(path) != now]
+    receipts = {name: saved(path) for name, path in folders.items()}
+    full = [name for name, receipt in receipts.items() if concrete and receipt.get("wall_concrete") != concrete]
+    if full:
+        raise ValueError(f"{len(full)} saved combinations count concrete where the wall plates are. Run the {state} combinations again.")
+    other = [name for name, receipt in receipts.items() if receipt.get("coupling_beam_basis", "SHELL") != now]
     if other:
         kind = "shell" if now != "SHELL" else "beam element"
         raise ValueError(f"{len(other)} saved combinations have {kind} coupling beams, this model has not. "
@@ -131,7 +138,7 @@ def combination_folders(root, model_sha256, *, include_esm=True, source=None, st
     old = [name for name, path in found.items() if not (path / WALL_ACTIONS).is_file()]
     if old:
         raise ValueError(f"{len(old)} saved combinations hold no wall section forces. Run the {state} combinations again.")
-    _refuse_shell_coupling_beams(root, found, state)
+    _refuse_other_elements(root, found, state)
     return found
 
 
@@ -469,7 +476,7 @@ def design_beams(payload, actions, place, *, minimum_faces=None):
             faces, floor = {}, 0.
             for _ in range(3):
                 for kind, d in data.items():
-                    faces[kind] = rc.select_beam_faces(d["N"], d["M"], d["T"], width=width, depth=depth, edge=edge, fck=fck, fy=FY,
+                    faces[kind] = rc.select_beam_faces(d["N"], MESH_MOMENT * d["M"], d["T"], width=width, depth=depth, edge=edge, fck=fck, fy=FY,
                                                        column_face=kind != "MIDDLE", floor_area=floor, minimum_areas=least[kind])
                 need = .25 * max(faces[k][0].area for k in faces if k != "MIDDLE") if set(faces) - {"MIDDLE"} else 0.
                 if need <= floor:
@@ -517,7 +524,7 @@ def design_beams(payload, actions, place, *, minimum_faces=None):
             if factor > 1:                                # the uncapped rule of Annex B §6.2, for review only
                 values, _ = zone_actions(payload, actions, place, span, kind, factor=BRACE_NEIGHBOUR)
                 full = min(9.99, max(uses(-values[:, 0], values[:, 1], rc.torsion_moment(values[:, 2], width, depth))))
-            hoops = rc.select_beam_hoops(max(d["V"], capacity, pull_shear), d["Tmax"], width=width, depth=depth, edge=edge,
+            hoops = rc.select_beam_hoops(MESH_SHEAR * max(d["V"], capacity, pull_shear), d["Tmax"], width=width, depth=depth, edge=edge,
                                          tension=min(top, bottom, key=lambda f: f.area), fck=fck, fy=FY,
                                          hinge=kind != "MIDDLE" or bool(pulled), smallest_bar=min(top.diameter, bottom.diameter),
                                          tie_centre=COVER["BEAM"] + 6)
@@ -976,14 +983,16 @@ def design_walls(actions, shear_factor=WALL_SHEAR_FACTOR, *, practical=False, hi
             length, t = 1e3 * float(first["length_m"]), 1e3 * float(first["thickness_m"])
             length, fck = round(length, 3), float(first["material"].lstrip("M"))
             zone = round(rc_wall_boundary_length_mm(length), 3)
+            plate = actions.plates[name][0] if name in actions.plates else 0.
+            net, grow = wall_steel_plates.concrete_only(t, plate, 1.)          # strength counts the concrete beside the plate, bars keep their area
             parts = [actions.sets("wall", at, [0, 4]) for at in rows]
             values, where = (np.concatenate([p[k] for p in parts]) for k in (0, 1))
             n, m = -values[:, 0], np.abs(values[:, 1])
-            stress = float((n * 1e3 / (length * t) + 6 * m * 1e6 / (t * length ** 2)).max())
+            stress = float((n * 1e3 / (length * net) + 6 * m * 1e6 / (net * length ** 2)).max())
             g, e = np.abs(actions.wall_g[:, rows]), np.abs(actions.wall_e[:, rows])
             at = np.unravel_index((g[..., 1] + e[..., 1]).argmax(), g.shape[:-1])
             chosen, menu = _chosen_wall_bars(setup, storey, length, t, zone) if setup else (None, rc.wall_choices(length, t, zone, practical=practical))
-            store.append(dict(name=name, low=low, chosen=chosen, length=length, t=t, fck=fck, zone=zone, n=n, m=m, where=where, stress=stress,
+            store.append(dict(name=name, low=low, chosen=chosen, length=length, t=t, net=net, grow=grow, plate=plate, fck=fck, zone=zone, n=n, m=m, where=where, stress=stress,
                               shear_case=actions.names[at[0]], shear_face=("BOTTOM", "TOP")[at[2]],
                               v=float((g[..., 1] + e[..., 1]).max()), out=float((g[..., 5] + e[..., 5]).max()), pick=0,
                               menu=menu,
@@ -994,17 +1003,17 @@ def design_walls(actions, shear_factor=WALL_SHEAR_FACTOR, *, practical=False, hi
             started = c["stress"] > .2 * c["fck"] or started and c["stress"] >= .15 * c["fck"]
             c["edge"] = started
             c["joint"] = rc_wall_construction_joint(
-                gross_area_mm2=c["t"] * c["length"], shear_stress_mpa=c["v"] * 1e3 / (.8 * c["t"] * c["length"]),
+                gross_area_mm2=c["net"] * c["length"], shear_stress_mpa=c["v"] * 1e3 / (.8 * c["net"] * c["length"]),
                 axial_force_kn=float(c["n"].min()), fy_mpa=FY)["minimum_vertical_mm2"]
 
         def short(c, k):
             """Axial strength of an end zone as a short column. [REF Annex A §5.3(3); IS 456 §39.3]"""
-            ratio, area = c["menu"][k][4], c["t"] * c["zone"]
+            ratio, area = c["menu"][k][4] * c["grow"], c["net"] * c["zone"]
             return (.4 * c["fck"] * area * (1 - ratio) + .67 * FY * ratio * area) / 1e3
 
         def across(c, k):
             """Out-of-plane use at the smallest and largest axial force."""
-            curve = rc.wall_weak_curve(c["length"], c["t"], c["menu"][k][0], c["fck"], FY)
+            curve = rc.wall_weak_curve(c["length"], c["net"], c["menu"][k][0], c["fck"], FY)
             return float(rc.use(c["out"], rc.moment_capacity(curve, np.array([c["n"].min(), c["n"].max()]))).max())
 
         def allowed(c, k, web=0., edge=0.):
@@ -1014,14 +1023,14 @@ def design_walls(actions, shear_factor=WALL_SHEAR_FACTOR, *, practical=False, hi
 
         def used(c, k):
             _, _, web, _, edge = c["menu"][k]
-            curve = rc.wall_curve(c["length"], c["t"], web, edge, c["zone"], c["fck"], FY)
+            curve = rc.wall_curve(c["length"], c["net"], web * c["grow"], edge * c["grow"], c["zone"], c["fck"], FY)
             return rc.use(c["m"], rc.moment_capacity(curve, c["n"]))
 
         def followed(c, k):
             """Use of the pier under the elastic time histories with these bars."""
             steel, _, web, ends, edge = c["menu"][k]
             return None if history is None else float(history(dict(
-                pier=c["name"], length_mm=c["length"], thickness_mm=c["t"], end_zone_mm=c["zone"], fck_MPa=c["fck"], web_ratio=web, end_ratio=edge,
+                pier=c["name"], length_mm=c["length"], thickness_mm=c["t"], plate_mm=c["plate"], end_zone_mm=c["zone"], fck_MPa=c["fck"], web_ratio=web, end_ratio=edge,
                 vertical_steel_mm2=steel, end_zone_required=bool(c["edge"]), end_zone_strength_kN=short(c, k),
                 shear_stress_limit_MPa=math.inf)))              # the bars do not change the shear limit of the section
 
@@ -1040,15 +1049,15 @@ def design_walls(actions, shear_factor=WALL_SHEAR_FACTOR, *, practical=False, hi
             steel, web_bars, web, ends, edge = c["menu"][c["pick"]]
             ratio = used(c, c["pick"])
             worst = int(np.argmax(ratio))
-            shear = rc_wall_shear_design(thickness_mm=c["t"], wall_length_mm=c["length"], fck_mpa=c["fck"], fy_mpa=FY,
-                                         vertical_ratio=steel / (c["t"] * c["length"]), horizontal_spacing_mm=100.,
+            shear = rc_wall_shear_design(thickness_mm=c["net"], wall_length_mm=c["length"], fck_mpa=c["fck"], fy_mpa=FY,
+                                         vertical_ratio=steel / (c["net"] * c["length"]), horizontal_spacing_mm=100.,
                                          factored_shear_kn=c["v"], rectangular=True)
             too_small = shear["required_horizontal_mm2"] is None
             # A section over its shear limit keeps the bars for that limit, and the reason stays on the row.
-            most = .999 * shear["maximum_shear_strength_mpa"] * .8 * c["t"] * c["length"] / 1e3
+            most = .999 * shear["maximum_shear_strength_mpa"] * .8 * c["net"] * c["length"] / 1e3
             strong = most if shear_factor is None else min(shear_factor * c["v"], most)
-            needed = rc_wall_shear_design(thickness_mm=c["t"], wall_length_mm=c["length"], fck_mpa=c["fck"], fy_mpa=FY,
-                                          vertical_ratio=steel / (c["t"] * c["length"]), horizontal_spacing_mm=100., rectangular=True,
+            needed = rc_wall_shear_design(thickness_mm=c["net"], wall_length_mm=c["length"], fck_mpa=c["fck"], fy_mpa=FY,
+                                          vertical_ratio=steel / (c["net"] * c["length"]), horizontal_spacing_mm=100., rectangular=True,
                                           factored_shear_kn=strong)["required_horizontal_mm2"]
             level = c["chosen"]["horizontal"] if setup else rc.horizontal_bars(needed / 100, c["t"], c["length"])
             few = level is not None and rc.web_ratio(level, c["t"]) * c["t"] * 100 < needed
@@ -1066,7 +1075,7 @@ def design_walls(actions, shear_factor=WALL_SHEAR_FACTOR, *, practical=False, hi
             plate = {}
             if c["name"] in actions.plates:
                 size, share = actions.plates[c["name"]]
-                plate = dict(plate_mm=size, plate_share=share)
+                plate = dict(plate_mm=size, net_mm=c["net"], plate_share=share)
                 plate.update(wall_steel_plates.elastic_use(dict(plate, length_mm=c["length"]), share["N"] * c["n"], share["N"] * c["m"], share["V"] * c["v"])[0])
                 reasons += ["STEEL_PLATE_SHEAR" if plate["plate_shear_use"] > 1 else "", "STEEL_PLATE" if plate["plate_use"] > 1 else ""]
             out.append(dict(

@@ -4,10 +4,12 @@
 
 - A model with the current sections has no difference.
 - An older brace, a different wall or slab, another concrete or another damper is named.
-- The brace area in the list is the area of the tube with its four ribs.
+- The common brace is a round tube without ribs. The ribbed tube is known only as the former brace.
+- A nonlinear run, the damper sizing and the shared linear study refuse an older building and write nothing.
 - The brace places that dampers replace are not counted.
 - The study check names every layout that differs and the command ends with exit code 1.
-- A model that cannot be read is named and stops no run.
+- A model that cannot be read is named.
+- No new module may type the name of an older study. The modules that read closed studies are listed, and the list may only become shorter.
 - The layout list of the GUI and Studio shows the result.
 
 ```powershell

@@ -6,6 +6,7 @@ from pathlib import Path
 
 from components.nbc105 import chs406_thickness as tube
 from components.nbc105 import chs457, p28_move
+from components.nbc105.constants import NBC105_TABLE_5_1_SEISMIC_WEIGHT_FACTORS as WEIGHT  # Table 5-1, printed p. 30
 from components.nbc105.p28_linear import require, rows, save, sha256_file
 
 CASE = "ESM_ULS_E_Y_NEG_PARALLEL_YEminus"
@@ -94,7 +95,7 @@ def _forces(script, spec, current, net):
         for second in (False, True):
             ns["_sparse"] = ns["_Sparse"]()
             ns["_structure_gravity"](first=not second)
-            ns["_static"]((tags, dead + 0.3 * live), forces, "Y", -1, second)
+            ns["_static"]((tags, dead + WEIGHT["other_live"] * live), forces, "Y", -1, second)
             local = ops.eleResponse(TAG, "localForce")
             require(
                 len(local) == 12 and local[0] > 0 and math.isclose(local[0], -local[6]),

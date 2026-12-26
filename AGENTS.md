@@ -32,19 +32,38 @@ Every Excel, Word, PDF and other report belongs in `REPORTS`: beside the cases M
 
 A new module needs a row in the README of its folder, a guide `docs/source/<path>.py.md` and one `[REF …]` tag in the docstring of every public function and class. A new file in REPORTS, README files of a study included, needs its row with the sha256 in `REPORTS/INDEX.csv`. Run `python tests/verify_ref_tags.py` and `python -m pytest -q tests/test_component_readme_catalog.py tests/verify_documentation_coverage.py tests/test_report_folder.py tests/test_agent_coordination.py`. All of them take less than a minute.
 
-## Current common sections — the same for Codex and Claude (user decision, 2026-12-25)
+## One current building — the same for Codex and Claude (user decision, 2026-12-26)
 
-All work uses one set of sections: columns 1100 and 1250 mm square, beams 480 × 1000 mm, walls and coupling beams 600 mm, slab 140 mm, concrete M45, active inverted-V steel braces SHS 350 × 350 × 16 mm with one flat rib 84 × 15 mm on each face (no ribs at the dampers; until 2026-12-26 the rib was 90 × 14 mm, same steel area), dampers Cd 5,200 kN(s/m)^0.4 with α 0.4. Since 2026-12-26 every wall pier also has one steel plate in its middle, 28 mm, fy 345 MPa, at every storey and in every layout, and the coupling beams have none ([why 28 mm](REVIEW_MAIN/09_ENGINEERING_QA/08_WALL_STEEL_PLATES/README.md)). The beams above the braces, storeys 13 and 25, have stronger bottom bars beside the braces, the same in every layout ([why](docs/source/components/nbc105/reinforcement_design.py.md#beams-above-the-braces)). The current study is `Common480_SHS350x16_R84x15_P28`. `Common480_SHS350x16_R90x14_P28` (former ribs and beam bars) and `Common480_SHS350x16_R90x14` (no plates) are kept for comparison. Keep `Common480_SHS350x20` as a separate comparison. Claude owns NLTHA. A linear or reduced sizing result gives no nonlinear approval. The older `Size480` set with SHS 400 × 400 × 16 mm was over the buckling strength in M3, M4 and M5. Do not base new results on it.
+**Always use the latest condition. The current study is `Common550_CHS406x20_P36`, M0 to M6.** Every design, check, run, figure and report uses it. Older studies are archives: do not start runs, comparisons or detailing on them and do not carry their constants over.
 
-**Next brace (user choice, 2026-12-26 evening):** round tube 406.4 × 20 mm, inverted V, no ribs, with the same beams, columns, walls, 28 mm wall plates and dampers. Study: `Common480_CHS406x20_P28`. Claude designs it and runs the short earthquake trials. Brace ends: `components/nbc105/brace_end.py`. The common list above changes to this tube after M1 passes Northridge, Gorkha and Loma Prieta with it. The 457.2 mm tube is no longer a candidate, so do not detail it further.
+| Element | Size, the same at every storey and in every layout |
+|---|---|
+| Beams | 550 × 1000 mm |
+| Columns | 1100 and 1250 mm square |
+| Walls and coupling beams | 600 mm, coupling beams modelled as beams |
+| Plate in every wall pier | 36 mm, fy 345 MPa, none in the coupling beams |
+| Slab | 140 mm |
+| Steel braces | **round tube 406.4 × 20 mm, inverted V, no ribs**, fy 345 MPa |
+| Dampers | Cd 5,200 kN(s/m)^0.4, α 0.4, inverted V, no ribs |
+| Concrete | M45 |
 
-Before a gravity, ESM, MRSM or NLTHA run, check the study:
+All layouts have the same bars ([common design](docs/source/components/nbc105/common_design.py.md)). Claude runs the nonlinear earthquakes, Codex does gravity, ESM, MRSM and details. A linear result gives no nonlinear approval.
+
+Before any run or design:
 
 ```powershell
 python -m components.model.common_sections "<folder with M0 to M6>"
 ```
 
-Exit code 0 means the same sections. The list is in [common_sections.py](components/model/common_sections.py), with a [guide](docs/source/components/model/common_sections.py.md). Change a section only there, together with new checks of all seven layouts.
+Exit code 0 means the current building. The list and the study name are only in [common_sections.py](components/model/common_sections.py) ([guide](docs/source/components/model/common_sections.py.md)). The nonlinear runner, the damper sizing and the shared linear runs refuse another building. Import `CURRENT_STUDY` instead of typing a study name.
+
+**Floors are `ShellDKGQ`, never `ShellMITC4`** (`FLOOR_SHELL` in [shell_actions.py](components/shared/shell_actions.py), [why](docs/source/components/shared/shell_actions.py.md#floor-element)). Until 26 December 2026 the slab took 37% of the load of a cracked beam and 81% of a yielded one, so beam forces from older gravity, ESM, MRSM and earthquake runs are too low. Do not use them for a decision.
+
+**The concrete of a plated wall is only the concrete beside the plate**, 564 mm of 600 mm, in the elastic model, the nonlinear model, the strength checks and both Studios ([rule](docs/source/components/nonlinear_time_history/wall_steel_plates.py.md#concrete-beside-the-plate)). The common code does this since 26 December 2026. Do not take the plate out again with `chs457_net` or `chs406_*`. Load cases, elastic modes and designs from before the change are refused.
+
+**Gravity loads must reach the 32 supports.** `python -m components.gravity.load_path "<case>"` follows self weight, floor finish, partition, wall and live load through slab, beams and braces ([guide](docs/source/components/gravity/load_path.py.md)). It runs with every full check.
+
+**When a size changes,** change it there and measure again every number that belongs to it, in the same step. Example: the share of force that a brace keeps after buckling was 0.60 for the ribbed brace and is 0.54 for the round tube, which needs more bars in the beams above it.
 
 ## Environment
 Windows; Spyder IDE; Python 3.12; conda-forge only. Keep source modules import-compatible and canonical numbered launchers usable. Resolve current filenames and historical aliases through `components/shared/workflow_registry.py`; use `tools/run_workflow.py` for retired external command names. Preserve engineering evidence-stage identifiers independently of launcher display numbers. No external upload of sensitive ETABS exports or internal model datasets without permission.
@@ -124,8 +143,6 @@ The original Ø20 at 100 mm web is a comparison assumption only. Refer to [the d
 
 Use [CHS457 all-M45 common proposals](docs/validation/CHS457_BARS.md) for the M45 reference. Keep M60 net shell results separate. Six gross ESM flags, local 2 m geometry, coupling width and anchor conflicts and joint and plate transfer checks remain open. Do not promote these schedules into the history domain without revalidation.
 
-## M45 net wall study and 20 mm controls
+## Net wall study of Codex (19.05 mm, closed)
 
-[Study and governing assumptions](docs/validation/CHS406.md) · [Schedules and force comparisons](REPORTS/STUDIES/CHS406/README.md)
-
-Use the 19.05 mm CHS406.4 net-wall results for the matched seven-layout run. Keep the 20 mm first-order archive, the 20 mm P-Delta controls and previous CHS457 runs separate. Brace 1232 depends on both the force basis and the unsupported length. For M3 storey 13 report concrete shear, steel shear and the total at the same cut. The plate share requires connection verification. Research only, with open detailing. Claude retains the nonlinear tower runs.
+[Study](docs/validation/CHS406.md) · [Schedules](REPORTS/STUDIES/CHS406/README.md). It stays as an archive. With 19.05 mm four braces of M1 are over the limit at full length, with 20 mm none. New work uses the current study above.

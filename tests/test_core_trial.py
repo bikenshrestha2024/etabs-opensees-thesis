@@ -783,7 +783,7 @@ def test_the_layout_comparison_counts_the_whole_wall_for_the_length_rule(tmp_pat
     assert beam["wall_length_mm"] is None and beam["D_or_length_mm"] == pytest.approx(1500.)
 
 
-def test_one_lighter_beam_size_is_used_on_every_storey():
+def test_one_beam_size_is_used_on_every_storey():
     """The outrigger position is only comparable when a storey never has its own size."""
     from components.model.core_trial import _same_frame, resize_plan
     old = dict(category="BEAM", object="b", nodes=[1, 2], physical_width_m=.6, physical_depth_m=.8,
@@ -797,7 +797,8 @@ def test_one_lighter_beam_size_is_used_on_every_storey():
     assert resize_plan([.6] * 4, .6, .15, (.45, .9))["beam_m"] == [.45, .9]
     assert resize_plan([.55] * 4, .55, .15, (.45, .9))["beam_m"] == [.45, .9]
     assert resize_plan([.6] * 4, .6, .15, True)["beam_m"] == [.48, 1.]
-    for wrong in ((.25, .9), (.65, .9), (.45, 1.1), (.455, .9), (.6, .9)):
+    assert resize_plan([.6] * 4, .6, .14, (.55, 1.))["beam_m"] == [.55, 1.] and _same_frame(old, sized(.55, 1.), False, (.55, 1.))      # the current beam
+    for wrong in ((.25, .9), (.65, .9), (.45, 1.1), (.455, .9), (.6, 1.)):
         with pytest.raises(ValueError, match="beam"):
             resize_plan([.6] * 4, .6, .15, wrong)
 

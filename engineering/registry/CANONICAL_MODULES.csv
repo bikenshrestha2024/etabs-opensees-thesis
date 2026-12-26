@@ -289,3 +289,4 @@ chs406_transfer,components/nbc105/chs406_transfer.py,NEW_WITH_JUSTIFICATION,Chec
 chs406_views,components/ui/chs406_views.py,NEW_WITH_JUSTIFICATION,Export the matched M45 geometry to Studio and Revit,FOCUSED_TESTS_PASSED
 brace_end,components/nbc105/brace_end.py,NEW_WITH_JUSTIFICATION,"Gusset, welds and studs of a round brace and the wall plate",FOCUSED_TESTS_PASSED
 progress_board,components/ui/progress_board.py,NEW_WITH_JUSTIFICATION,"3D page of sizes, use, progress and work list",FOCUSED_TESTS_PASSED
+gravity_load_path,components/gravity/load_path.py,NEW_WITH_JUSTIFICATION,"Every gravity pattern from floor to beams, columns, walls and 32 supports",UNIT_TESTED_AND_RUN_ON_M0_TO_M6

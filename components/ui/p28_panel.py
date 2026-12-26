@@ -100,7 +100,7 @@ def _chs_controls(box, window, case):
 
 
 def _show_r84(window, case):
-    """Keep the active R84 model separate from the CHS replay input."""
+    """Open the archived R84 study. New runs use the current study."""
     from tkinter import messagebox, ttk
 
     from components.nbc105.p28_linear import rows
@@ -144,7 +144,7 @@ def _show_r84(window, case):
         except (KeyError, ValueError, OSError, RuntimeError) as error:
             messagebox.showerror("P28", str(error), parent=window)
 
-    window.title("P28 · Current R84 study")
+    window.title("P28 · Archived R84 study")
     box = ttk.Frame(window, padding=18)
     box.pack(fill="both", expand=True)
     ttk.Label(

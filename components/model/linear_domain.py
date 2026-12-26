@@ -16,6 +16,7 @@ from tempfile import TemporaryDirectory
 from components.model.support_case_contract import PROJECT_PRIMARY_32, require_runtime_support_case
 from components.nonlinear_time_history import wall_steel_plates
 from components.shared.response_recorders import FRAME_SOLVER_TAG_BASE
+from components.shared.shell_actions import ELASTIC_SHELLS
 
 
 def _require(ok, message):
@@ -103,7 +104,7 @@ def read_domain(ops, model, plan, hosts, supports, *, beams=False):
         elif group in ("wall-slab", "wall-corner"):
             _require(kind == "ASDEmbeddedNodeElement", f"Unexpected connector type at {tag}")
         elif len(conn) == 4:
-            _require(kind == "ShellMITC4", f"Unexpected shell type at {tag}")
+            _require(kind in ELASTIC_SHELLS, f"Unexpected shell type at {tag}")
         else:
             _require(len(conn) == 2 and kind in ("ElasticBeam3d", "ElasticTimoshenkoBeam3d", "ForceBeamColumn3d"),
                      f"Unexpected frame type at {tag}")
@@ -188,7 +189,7 @@ function draw(){
   for(const n of nn.slice(1)){
    ctx.lineTo(...uv.get(n));if(kind==='ASDEmbeddedNodeElement')ctx.moveTo(...uv.get(nn[0]));
   }
-  if(kind==='ShellMITC4')ctx.closePath();
+  if(kind.startsWith('Shell'))ctx.closePath();
   ctx.strokeStyle=colors[group]||'#112233';ctx.lineWidth=selected?2:group==='BRACE'?2.4:.8;
   ctx.globalAlpha=selected||family.value||level.value||group==='BRACE'?1:.46;ctx.stroke();
  }
@@ -643,7 +644,7 @@ def inspect_layout(folder, out, *, scripts=False, beams=None):
     _viewer(out, folder.name, nodes, elements)
     counts = Counter(e["opensees_type"] for e in elements)
     return dict(layout=folder.name, opensees=ops.version(), nodes=len(nodes), elements=len(elements),
-                frames=sum(e["node_3"] == "" for e in elements), shells=counts["ShellMITC4"],
+                frames=sum(e["node_3"] == "" for e in elements), shells=sum(counts[k] for k in ELASTIC_SHELLS),
                 connectors=counts["ASDEmbeddedNodeElement"], omitted_hosts=len(hosts), supports=len(PROJECT_PRIMARY_32),
                 coupling="TBI" if beams else "shell",
                 model=case.model_sha256, config=case.config_sha256)

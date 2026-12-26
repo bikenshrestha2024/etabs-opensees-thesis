@@ -105,9 +105,7 @@ def linear_study(parent=None):
     if saved is not None and source != saved["source"]:
         raise ValueError("The study or loads changed. Review and reselect the study in Saved layouts.")
     from components.model import common_sections
-    note = common_sections.note(root)
-    if note != common_sections.SAME:
-        print("[SECTIONS]", note, flush=True)
+    common_sections.require_current_study(root)
     return root, source
 
 

@@ -24,7 +24,7 @@ References:
   nonlinear modeling. Annex A covers coupling-beam detailing and wall openings.
 * IS 16700:2023 §7.3.12 asks for wall models to represent solid/coupled/
   perforated/punched wall segment and coupling-beam behavior (supplementary).
-* OpenSees ShellMITC4 is an elastic shell formulation when paired with an
+* OpenSees ShellDKGQ is an elastic shell formulation when paired with an
   ElasticMembranePlateSection; it is not a nonlinear RC slab constitutive law.
 """
 from __future__ import annotations
@@ -41,6 +41,7 @@ from typing import Any
 from components.inputs.project_output_layout import sha256_file
 from components.nbc105.constants import GRAVITY_M_S2
 from components.sections import verified_source_values as _vsv
+from components.shared.shell_actions import FLOOR_SHELL
 
 AREA_BUILDER_EXECUTION_DEFAULT = False
 E_SFI_REFERENCE = "Kolozvari, Lopez & Massone (2023), Eng. Struct. 294, 116700, doi:10.1016/j.engstruct.2023.116700"
@@ -100,7 +101,7 @@ def _quad_geometry(node_tags: list[int], xyz: dict[int, tuple[float, float, floa
     if plane_error > max(tolerance, 1.0e-5 * scale):
         raise ValueError(f"Non-planar area quad (warpage {plane_error:g} m); repair the ETABS mesh before conversion.")
     if horizontal and max(q[2] for q in p) - min(q[2] for q in p) > max(tolerance, 1.0e-6 * scale):
-        raise ValueError("Floor ShellMITC4 input is not horizontal; this helper handles horizontal floor quads only.")
+        raise ValueError("Floor shell input is not horizontal; this helper handles horizontal floor quads only.")
     for a, b, c in zip(p, p[1:] + p[:1], p[2:] + p[:2]):
         ab = [y - x for x, y in zip(a, b)]
         bc = [z - y for y, z in zip(b, c)]
@@ -292,7 +293,7 @@ def instantiate_area_elements(ops, *, topology_json: str | Path,
                     sec_tag = max(section_defs.values()) + 1
                 commands.append((ops.section, ("ElasticMembranePlateSection", sec_tag, e, nu, thickness, 0.0)))
                 section_defs[sec_key] = sec_tag
-            commands.append((ops.element, ("ShellMITC4", tag, *nodes, section_defs[sec_key])))
+            commands.append((ops.element, (FLOOR_SHELL, tag, *nodes, section_defs[sec_key])))
             used_tags.add(tag); floor_count += 1
             element_audit.append({"object": obj, "tag": tag, "category": category, "property": prop,
                                   "nodes": nodes, "area_m2": geom["area_m2"], "section_tag": section_defs[sec_key]})
@@ -349,7 +350,7 @@ def instantiate_area_elements(ops, *, topology_json: str | Path,
     if nonlinear_wall_panels and wall_count == 0:
         warnings.append("No SHEAR WALL area quads were instantiated.")
     if floor_count and nonlinear_wall_panels and not cfg.get("floor_shell_nonlinearity_verified", False):
-        warnings.append("Floor ShellMITC4 sections are elastic; they do not model nonlinear RC slab cracking/yielding.")
+        warnings.append("Floor ShellDKGQ sections are elastic; they do not model nonlinear RC slab cracking/yielding.")
     warnings += [
         "Area loads and seismic mass are not applied by this function. Use a reconciled load ledger and merge nodal mass once.",
         "ETABS wall panels are preserved as separate quads, including any absent panel/opening; confirm wall object connectivity and local winding in the exported HTML before analysis.",
@@ -360,7 +361,7 @@ def instantiate_area_elements(ops, *, topology_json: str | Path,
               "source_area_assignment_audit": str(sources['assignments'].resolve()),
               "source_sha256": source_sha256,
               "area_element_method": "ETABS four-node area mesh; missing wall panels remain gaps",
-              "floor_shell_formulation": "linear ElasticMembranePlateSection + ShellMITC4; no shell mass",
+              "floor_shell_formulation": "linear ElasticMembranePlateSection + ShellDKGQ; no shell mass",
               "wall_panel_formulation": "nonlinear E_SFI_MVLEM_3D with multiple axial macro-fibers per exported ETABS wall quad",
               "floor_shell_count": floor_count, "nonlinear_wall_panel_count": wall_count,
               "element_audit": element_audit, "warnings": warnings, "analysis_ready": False}
@@ -592,7 +593,7 @@ def export_area_integration_inventory(*, topology_json, area_assignment_csv,
         ('Area polygon objects',sum(rec.get('dimension')=='area_polygon' for rec in records)),
         ('Mesh semantics','These are exported ETABS source quads, NOT newly subdivided ShellMITC4 floor mesh'),
         ('Optional standalone build','Predefine nodes and materials, then add selected areas only to an unmeshed region'),
-        ('Floor formulation','ElasticMembranePlateSection + ShellMITC4; no automatic gravity loads or mass'),
+        ('Floor formulation','ElasticMembranePlateSection + ShellDKGQ; no automatic gravity loads or mass'),
         ('Wall formulation','E-SFI-MVLEM-3D; reviewed FSAM and nonlinear material definitions required'),
         ('Complete-model workflow','Use this inventory for review. The complete builder already creates its own floor and wall mesh'),
         ('Load path','Separate full-gravity 1D+1L, seismic preload, and mass; compare native ETABS reactions'),
@@ -628,7 +629,7 @@ def export_area_integration_inventory(*, topology_json, area_assignment_csv,
     for title in [
         'This workbook documents source topology and property assignments only.',
         'Area element integration adds finite elements to an existing OpenSees domain. It is NOT a model converter or complete NLTHA.',
-        'Floor ShellMITC4 is linear elastic under ElasticMembranePlateSection; nonlinear RC slab response is not supplied.',
+        'Floor ShellDKGQ is linear elastic under ElasticMembranePlateSection; nonlinear RC slab response is not supplied.',
         'FSAM material tags must be previously defined and calibrated. A config name is not physical validation.',
         'Opening gaps are intentionally preserved; coupling beams/junctions need independent modeling checks.',
         'The complete model already creates its floor and wall mesh. The optional builder refuses overlapping existing shells or wall panels.',
@@ -887,7 +888,7 @@ def launch_area_integration_gui(parent=None, export_dir=None):
     ttk.Label(root, text="The starter config is deliberately unapproved: set source_reviewed_by_user=true only after confirming ETABS units and material/property assignments, then provide calibrated FSAM tags and citations. Area load and seismic mass remain a separate, reconciled stage.", wraplength=1000, foreground="#8a3412").pack(anchor="w", pady=10)
     floors = tk.BooleanVar(value=False)
     walls = tk.BooleanVar(value=True)
-    ttk.Checkbutton(root,text="Add floor ShellMITC4 elements (leave off if floors already exist)",variable=floors).pack(anchor="w")
+    ttk.Checkbutton(root,text="Add floor ShellDKGQ elements (leave off if floors already exist)",variable=floors).pack(anchor="w")
     ttk.Checkbutton(root,text="Add nonlinear wall panels",variable=walls).pack(anchor="w")
     ttk.Label(root,text="Use the optional script for a custom OpenSees model with an unmeshed target region. It checks for overlapping panels before adding elements. The complete-model load and mass ledgers are handled in the gravity and seismic stages.",wraplength=1000).pack(anchor="w")
     def write_call():

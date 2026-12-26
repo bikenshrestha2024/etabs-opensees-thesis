@@ -16,6 +16,8 @@ Run the load combinations of both limit states first, or use **Run all checks**,
 
 - **Demand.** 1.2D + 1.5L, and the static and response-spectrum combinations of ULS and SLS. The spectrum forces are scaled to the static base shear. N, V, M and T are taken together at each end. Spectrum values have no sign, so every sign set is tried. `--spectrum-only` leaves the static cases out.
 - **Capacity design.** Beam and column shear come from the bending strength of the chosen bars at 1.4, with the gravity shear of 1.0D + 0.5L.
+- **Floor mesh.** The bars of a beam are chosen for 0.5% more moment (`MESH_MOMENT`), because the 1.5 m mesh gives 96% of the gravity moment at the column face. The [mesh table](../shared/shell_actions.py.md#floor-element) shows it. Hoops are chosen for 2% more shear (`MESH_SHEAR`): the load within 0.75 m of a column centre goes straight into its node, and the column face is 0.55 m away.
+- **Walls with a plate.** Strength counts the concrete beside the plate, 564 mm of 600 mm. The bars keep their area. See [wall steel plates](../nonlinear_time_history/wall_steel_plates.py.md).
 - **Materials.** Concrete grade of the export and Fe500.
 - **Result.** `Reinforcement_Design.json`, one CSV per member type and four figures in `09_SOFTWARE_DIAGNOSTICS/REINFORCEMENT_DESIGN/<time>`.
 
@@ -65,13 +67,13 @@ Two steel braces of an inverted V meet in the middle of a beam. In the elastic c
 
 `brace_pulls` finds every beam point where two active braces meet from below, away from a column or wall. Braces that dampers replace are not in the solved model and give no pull. `_carry_pull` then sizes the beam:
 
-- **Pull.** (1 − 0.60) × yield force × sine of the brace angle = 2,861 kN for the common brace. `BUCKLED_SHARE` is 0.60. The fibre brace of the project keeps 0.65 to 0.67 of its yield force at its shortening limit of 23.1 mm, and 0.60 at 29 mm. The largest pull in 13 finished runs of M1, with 10 brace pairs each, was 0.40 of the yield force, 2,858 kN.
+- **Pull.** (1 − 0.54) × yield force × sine of the brace angle = 3,024 kN for the common brace. `BUCKLED_SHARE` is 0.54. It is 1 less the largest pull in the short trials of M1 with the round tube 406.4 × 20 mm: 0.46 of the yield force in Northridge (4.84 s) and in Gorkha (4.00 s), 0.41 in Loma Prieta. At that moment one brace holds 0.97 to 0.99 of its yield force and the buckled one 0.51 to 0.53. In a cyclic test of the single brace the round tube keeps 0.54 at 36 mm and 0.495 at its limit of 43.9 mm. Until 26 December 2026 the value was 0.60, from the ribbed 350 × 16 mm brace, which may shorten less.
 - **Strength.** The beam carries the pull with hinges at the braces and at both column faces: bending strength at the braces (bottom bars) and at the faces (top bars) together. Gravity is 1.0D + 0.5L.
 - **Bars.** The bottom bars of both beam pieces beside the braces grow first, 3 m in total. If the largest bars there are not enough, the top bars at the beam ends grow in steps of 5%. The steel limit stays 2.5% (Annex A §4.1.2(c), printed p. 60).
 - **Hoops.** Half of the pull is added to the gravity shear for the whole beam, and the hoops beside the braces are as close as in a hinge zone.
 - **All layouts.** The [common design](common_design.py.md) takes the largest pull of any layout, so the beams at storeys 13 and 25 have the same bars in M0 to M6.
 
-`brace_pull_use` is the use of this check. `brace_pull_code_use` shows the same check with 0.30, the share after buckling in ANSI/AISC 341-22 §F2.3, printed p. 9.1-69, which is written for steel frames with slender braces. **It reaches 1.74 for these beams.** The braces here are short and stocky and keep twice as much. NBC gives no number. The supervisor has to approve the value of 0.60. The reason `SECTION_TOO_SMALL_FOR_BRACE_PULL` names a beam that cannot carry the pull.
+`brace_pull_use` is the use of this check. `brace_pull_code_use` shows the same check with 0.30, the share after buckling in ANSI/AISC 341-22 §F2.3, printed p. 9.1-69, which is written for steel frames with slender braces. It is above 1 for these beams. The braces here are short and stocky and keep more. The exception of §F2.3 for forces from a nonlinear analysis names columns, not beams. NBC gives no number. The supervisor has to approve the value of 0.54. The reason `SECTION_TOO_SMALL_FOR_BRACE_PULL` names a beam that cannot carry the pull.
 
 Sway shear of the frame is not added to the shear of the pull. The nonlinear runs hold both together, and their beam shear is checked there.
 

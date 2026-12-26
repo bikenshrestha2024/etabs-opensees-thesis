@@ -465,6 +465,7 @@ def test_a_run_that_stops_still_gets_its_result_book(tmp_path, monkeypatch):
     record = dict(event="Kobe", component="X", dt=.01, duration=1., source_sha256="d" * 64)
     monkeypatch.setattr(opensees_studio_case, "load_case", lambda root: _case(tmp_path))
     monkeypatch.setattr(opensees_studio_inputs, "_linked_motions", lambda case: [record, dict(record, component="Y")])
+    monkeypatch.setattr("components.model.common_sections.require_current", lambda root: None)      # a stand-in without a model file
     monkeypatch.setattr(workflow, "_receipt", lambda case: tmp_path / "none.json")
 
     def stops(*_):
@@ -493,6 +494,7 @@ def test_a_finished_run_is_compressed_after_its_report(tmp_path, monkeypatch):
     record = dict(event="Kobe", component="X", dt=.01, duration=1., source_sha256="d" * 64)
     monkeypatch.setattr(opensees_studio_case, "load_case", lambda root: _case(tmp_path))
     monkeypatch.setattr(opensees_studio_inputs, "_linked_motions", lambda case: [record, dict(record, component="Y")])
+    monkeypatch.setattr("components.model.common_sections.require_current", lambda root: None)      # a stand-in without a model file
     monkeypatch.setattr(workflow, "_receipt", lambda case: tmp_path / "none.json")
 
     def solve(case, plan, devices, records, out):

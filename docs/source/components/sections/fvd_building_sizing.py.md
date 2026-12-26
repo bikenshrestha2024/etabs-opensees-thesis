@@ -35,3 +35,5 @@ Beams, columns, walls and the remaining braces stay elastic here. Yielding chang
 - NBC 105:2025: §5.2 p. 30, §8.1.1.3 p. 42, §9.3 pp. 45–48.
 - S. Akcelyan, D. G. Lignos and T. Hikino, *Adaptive numerical method algorithms for nonlinear viscous and bilinear oil damper models subjected to dynamic loading*, Soil Dynamics and Earthquake Engineering 113 (2018) 488–502, [doi:10.1016/j.soildyn.2018.06.021](https://doi.org/10.1016/j.soildyn.2018.06.021).
 - BSSC for FEMA, *2015 NEHRP Recommended Seismic Provisions*, §18.2.4.6, p. 126, for the idea of a 30% margin on speed. It is not an adopted design code here.
+
+The study must be the current building of [common sections](../model/common_sections.py.md). Another one is refused.

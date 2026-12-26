@@ -35,5 +35,6 @@ def test_builder_scales_wall_e_and_reports_the_basis():
     import inspect
     from components.model import assembly
     src = inspect.getsource(assembly.build_complete_model)
-    assert "p['E']*wall_stiffness_factor" in src
+    assert "net_concrete(p['E'],p['thickness'],plate)" in src          # the concrete beside the plate, then the cracked factor
+    assert "wall_E*wall_stiffness_factor" in src
     assert "wall_flexural_stiffness_basis=wall_stiffness_basis" in src

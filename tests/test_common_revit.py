@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from components.model.common_sections import PLATE, RIBS_MM
+from components.model.common_sections import PLATE
 from components.ui import common_revit as common
 from components.ui import element_sizes
 from components.ui import r90_revit as rev
@@ -21,8 +21,9 @@ def _model():
     points = [(0, 0, 0), (0, 0, 3.8), (6, 0, 3.8), (3, 0, 0), (0, 6, 3.8), (6, 6, 3.8), (0, 9, 0), (6, 9, 0), (6, 9, 3.8), (0, 9, 3.8)]
     frame = lambda name, kind, a, b, size, section: dict(object=name, category=kind, nodes=[a, b], start=0, end=1, physical_width_m=size[0], physical_depth_m=size[1],
                                                          length=float(np.linalg.norm(np.subtract(points[b - 1], points[a - 1]))), properties=dict(section=section))
-    frames = [frame("1", "COLUMN", 1, 2, (1.1, 1.1), "1100*1100"), frame("2", "BEAM", 2, 3, (.48, 1.), "480*1000"),
-              frame("3", "BRACE", 4, 2, (.35, .35), "350*350*16 SHS ribs 84*15")]
+    frames = [frame("1", "COLUMN", 1, 2, (1.1, 1.1), "1100*1100"), frame("2", "BEAM", 2, 3, (.55, 1.), "550*1000"),
+              frame("3", "BRACE", 4, 2, (.4064, .4064), "406.4*20 CHS")]
+    frames[2]["properties"]["round_m"] = [.4064, .02]
     shells = [dict(object="4", category="FLOOR", nodes=[2, 3, 6, 5], area=36., properties=dict(thickness=.14)),
               dict(object="5", category="SHEAR WALL", nodes=[7, 8, 9, 10], area=22.8, properties=dict(thickness=.6, steel_plate_m=PLATE))]
     return dict(nodes=_nodes(points), frames=frames, shells=shells, supports=["1"])
@@ -31,16 +32,14 @@ def _model():
 def _parts(monkeypatch):
     monkeypatch.setattr(rev, "lintel_beam_hinge_plan", lambda *a, **k: {})
     case = SimpleNamespace(payload=_model(), root=None, model_sha256="a", config_sha256="b")
-    return {p.kind: p for p in rev.members(case, layout=dict(legs=0), plate=PLATE, ribs=tuple(v / 1000 for v in RIBS_MM))}
+    return {p.kind: p for p in rev.members(case, layout=dict(legs=0), plate=PLATE)}
 
 
 def test_the_parts_have_the_common_sizes(monkeypatch):
     parts = _parts(monkeypatch)
-    assert parts["BRACE"].section == "SHS350x350x16 4 ribs 84x15" and parts["PLATE"].section == "Steel 28 mm"
-    ribs = [b.size for b in parts["BRACE"].bodies if .084 in b.size[:2]]
-    assert len(ribs) == 4 and all(sorted(s[:2]) == [.015, .084] for s in ribs)
-    leg = np.array(parts["BRACE"].bodies[2].centre) - (np.array((3, 0, 0)) + (0, 0, 3.8)) / 2
-    assert np.linalg.norm(leg) == pytest.approx(.175 + .042)
+    assert parts["BRACE"].section == "CHS 406.4x20 mm" and parts["PLATE"].section == f"Steel {1e3 * common.PLATE:g} mm"
+    tube, = parts["BRACE"].bodies
+    assert tube.size[:2] == (.4064, .4064) and tube.centre == pytest.approx((1.5, 0, 1.9))
     # Plate and the concrete on both sides fill the wall exactly once.
     wall = parts["WALL"].bodies
     assert parts["PLATE"].bodies[0].size[1] == PLATE and sum(b.size[1] for b in wall) + PLATE == pytest.approx(.6)
@@ -80,6 +79,6 @@ def test_only_a_matching_export_opens(monkeypatch, tmp_path):
 
 
 def test_other_sizes_are_refused(monkeypatch, tmp_path):
-    monkeypatch.setattr(common, "case_differences", lambda root: ["Beams: 500*1000 instead of 480*1000"])
+    monkeypatch.setattr(common, "case_differences", lambda root: ["Beams: 500*1000 instead of 550*1000"])
     with pytest.raises(ValueError, match="500"):
         common.export(SimpleNamespace(root=tmp_path / "M1"), tmp_path)

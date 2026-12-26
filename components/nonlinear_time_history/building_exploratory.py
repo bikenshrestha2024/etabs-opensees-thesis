@@ -13,6 +13,7 @@ This does not approve or modify the calibrated production-model workflow.
 [REF OpenSees documentation: UniformExcitation pattern, Path time series, system command]
 """
 from components.nbc105.constants import GRAVITY_M_S2
+from components.shared.shell_actions import ELASTIC_SHELLS
 from components.nonlinear_time_history.thesis_quality import (
     DEFAULT_CONVERGENCE_TOLERANCE, STRICT_CONVERGENCE_TOLERANCE, validate_convergence_settings,
 )
@@ -1204,8 +1205,8 @@ def _run(config):
         else:
             damping_audit=apply_structural_rayleigh(
                 ops,alpha,beta,extra_excluded_tags=excluded_tags,
-                # The assembly gives every ShellMITC4 of the building an elastic section (components/model/assembly.py).
-                elastic_shells=[tag for tag in ops.getEleTags() if ops.eleType(tag)=='ShellMITC4'])
+                # The assembly gives every slab shell of the building an elastic section (components/model/assembly.py).
+                elastic_shells=[tag for tag in ops.getEleTags() if ops.eleType(tag) in ELASTIC_SHELLS])
         (case/'Rayleigh_Damping_Assignment.json').write_text(json.dumps(damping_audit,indent=2,allow_nan=False),encoding='utf-8')
         (case/'Initial_Modal_Damping.json').write_text(json.dumps(dict(
             eigenvalues=eigenvalues,periods_s=periods,alphaM=alpha,betaKcomm=beta,dt_screen_s=bound,

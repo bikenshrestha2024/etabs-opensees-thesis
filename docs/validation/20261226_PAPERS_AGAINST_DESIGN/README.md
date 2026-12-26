@@ -1,5 +1,7 @@
 # The papers against our own numbers
 
+> **The current building has round braces of 406.4 × 20 mm,** study `Common550_CHS406x20_P36`. [Its sizes and results](../20261226_CURRENT_BUILDING/README.md). The numbers below named *square* and *round* belong to the two studies before it.
+
 26 December 2026 · for Claude, Codex and the thesis · research output, not a design approval
 
 The [shared review](../../../VIVA/14_EVIDENCE.md) tells what each paper found, with its pages. This page puts the numbers of our building beside them. All 26 papers of the first list were read in full, and so were [seven more](#seven-more-papers) that came later. One paper of the list is still missing, Naish et al. (2013), Part I ([L258](../../../LITERATURE/PAPERS_STILL_NEEDED.md)).
@@ -40,7 +42,7 @@ The uplift ratio adds the share of the plate to the design force of the concrete
 
 | Part | Paper | What it means here |
 |---|---|---|
-| Force left in a buckled brace | Tremblay 2002, L324, Eq. 5 and Table 4, p. 688 | Our beams are designed for 0.60 of the yield force. The paper gives 0.61 for the length between the beams and 0.36 for the length between the joints. See below |
+| Force left in a buckled brace | Tremblay 2002, L324, Eq. 5 and Table 4, p. 688 | Our beams were designed for 0.60 of the yield force, and for 0.54 since the round tube of 406.4 × 20 mm. The paper gives 0.61 for the length between the beams and 0.36 for the length between the joints. See below |
 | Fracture of the braces | Ashwin Kumar and Sahoo 2018, L323, Eq. 2 and 3, p. 359 | The model cannot break a brace. A new check compares each run with the paper. See below |
 | Crack friction of the wall model | Orakcal et al. 2019, L332, p. 19 | The paper advises 0.5 for real walls. We use 0.8 from PEER 2015/12. See below |
 | Strain at the wall ends | Kolozvari et al. 2021, L173, p. 13 | The test showed about twice the strain of the model. Our highest use is 0.50, so twice that is just 1.0 |
@@ -183,7 +185,9 @@ Present study with the ribbed square brace, ULS, no accidental torsion:
 
 ## Pull on the beams above the braces
 
-When one brace of a pair has buckled, the other pulls the beam down. The design uses (1 − 0.60) × yield force × sine of the brace angle.
+**Current value 0.54.** The round tube of 406.4 × 20 mm may shorten more than the ribbed square brace, so it keeps less force. In the three strongest trials of M1 the pull reached 0.46 of the yield force. The beams above the braces have more bottom bars for it. The table shows the two studies before.
+
+When one brace of a pair has buckled, the other pulls the beam down. Those two studies used (1 − 0.60) × yield force × sine of the brace angle.
 
 | | Square | Round |
 |---|---:|---:|
@@ -229,7 +233,7 @@ The forces agree. The question behind the number differs.
 
 | Topic | Claude | Codex | Reason, and which to use |
 |---|---|---|---|
-| Force left in a buckled brace | 0.60 | 0.30 in the [joint study](../CHS457_CONNECTIONS.md) | 0.30 is the AISC 341 value. With 1.25 times the yield force it gives a pull of 6,213 kN. Use 0.30 for the joint. Use 0.60 for the beam bars and check the beam in every run. The supervisor has to confirm 0.60 |
+| Force left in a buckled brace | 0.54 | 0.30 in the [joint study](../CHS457_CONNECTIONS.md) | 0.30 is the AISC 341 value. With 1.25 times the yield force it gives a pull of 6,213 kN. Use 0.30 for the joint. Use 0.54 for the beam bars and check the beam in every run. The supervisor has to confirm 0.54 |
 | Wall shear at storey 13 of M3 in ESM | 2.99 of 4.16 MPa, use 0.72 | 4.56 of 4.16 MPa, use 1.10 | Claude takes the force in the concrete, Codex the force of concrete and plate over the concrete section. 2.99 × 1.51 = 4.53. NBC 105:2025 Annex A §5.2, pp. 76 and 77, knows no plate. With the plate checked by itself, 0.72 is the use of the concrete. In MRSM both pass, 0.91 in the stricter way |
 | Beams and coupling beams in ESM | 1.00 | 1.01 and 1.004 | Codex put the round brace into bars that were chosen for the square one. A chosen round brace gets its own bars. Codex has [a proposal](../CHS457_DETAIL.md) with the same bars for M0 to M6. It brings both below 1, the highest at 0.99999. The runs do not have these bars yet |
 | Length of the brace | 3.567 m between the beams | 4.842 m between the joints | Lehman et al., p. 899, found the true length of the brace right for its buckling load. Use 3.567 m for strength and limits. The model has 4.842 m |

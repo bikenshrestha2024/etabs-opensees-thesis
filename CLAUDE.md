@@ -3,9 +3,9 @@
 # Claude Code — ETABS–OpenSees Thesis
 Read `AGENTS.md` and `engineering/rules/CORE_RULES.md`. Use existing `.claude/skills/token-saving/SKILL.md` rather than creating redundant skills. Scan existing modules/tests before editing; do not rewrite existing research methods. Preserve scientific source and Windows/Spyder compatibility. One bounded task and minimal file slices per session. Do not modify source EDB or mislabel solver PASS as engineering acceptance. Save actual edit evidence to `engineering/agent_edits/` when a change is made; model label UNKNOWN if not available.
 
-## Current common sections
+## One current building
 
-Codex and Claude use the same sections. Read [the rule in AGENTS.md](AGENTS.md) and run `python -m components.model.common_sections "<folder with M0 to M6>"` before any run. Use the retained inverted-V SHS 350 × 350 × 16 mm with four 84 × 15 mm ribs on active steel ([why](docs/validation/20261226_SHS350x16_R84x15_SIZES/README.md), 90 × 14 mm until 26 December 2026), Cd 5,200 per FVD leg, and one 28 mm steel plate in every wall pier ([why 28 mm](REVIEW_MAIN/09_ENGINEERING_QA/08_WALL_STEEL_PLATES/README.md)). Keep older runs separate. See [R90](REPORTS/STUDIES/R90/ALL_LAYOUTS/FVD_SIZING/R90_20261225_1453/Review.html).
+**Always use the latest condition.** The current study is `Common550_CHS406x20_P36`: round braces 406.4 × 20 mm, inverted V, no ribs, one 36 mm plate in every wall pier, beams 550 × 1,000 mm, floors `ShellDKGQ`, plated walls with the concrete beside the plate only. Read [the rule in AGENTS.md](AGENTS.md) and run `python -m components.model.common_sections "<folder with M0 to M6>"` before any run. Older studies (R84, R90, CHS457, CHS406 with 19.05 mm, CHS406x20_P28) are archives. Do not start new work on them.
 
 ## Agent skills
 
@@ -39,8 +39,6 @@ The original Ø20 at 100 mm web is a comparison assumption only. Refer to [the d
 
 Use [CHS457 all-M45 common proposals](docs/validation/CHS457_BARS.md) for the M45 reference. Keep M60 net shell results separate. Six gross ESM flags, local 2 m geometry, coupling width and anchor conflicts and joint and plate transfer checks remain open. Do not promote these schedules into the history domain without revalidation.
 
-## M45 net wall study and 20 mm controls
+## Net wall study of Codex (19.05 mm, closed)
 
-[Study and governing assumptions](docs/validation/CHS406.md) · [Schedules and force comparisons](REPORTS/STUDIES/CHS406/README.md)
-
-Use the 19.05 mm CHS406.4 net-wall results for the matched seven-layout run. Keep the 20 mm first-order archive, the 20 mm P-Delta controls and previous CHS457 runs separate. Brace 1232 depends on both the force basis and the unsupported length. For M3 storey 13 report concrete shear, steel shear and the total at the same cut. The plate share requires connection verification. Research only, with open detailing. Claude retains the nonlinear tower runs.
+[Study](docs/validation/CHS406.md) · [Schedules](REPORTS/STUDIES/CHS406/README.md). It stays as an archive. With 19.05 mm four braces of M1 are over the limit at full length, with 20 mm none. New work uses the current study above.

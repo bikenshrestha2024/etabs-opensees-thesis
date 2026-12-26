@@ -37,6 +37,7 @@ import shutil
 import hashlib
 import time
 from components.nbc105.constants import GRAVITY_M_S2
+from components.shared.shell_actions import FLOOR_SHELL
 from components.nbc105.constants import NBC105_TABLE_5_1_SEISMIC_WEIGHT_FACTORS as _T5_1  # Table 5-1, printed p. 30
 
 MANIFEST = 'OpenSees_Export_Manifest_V118.json'
@@ -2016,6 +2017,8 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
             from components.model.wall_effective_stiffness import torsion_trial
             j_factors = torsion_trial(cfg, data)
             print("[BEAM J TRIAL]", limit_state, len(j_factors), next(iter(j_factors.values())), flush=True)
+    from components.nonlinear_time_history import wall_steel_plates
+
     elastic_wall_sections = {}
     for index,e in enumerate(data['frames']):
         tag+=1; p=e['properties']
@@ -2134,6 +2137,7 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
             if fibers<2:raise ValueError('E_SFI wall needs separated axial macro-fibers; a single centered fiber does not supply in-plane flexural stiffness')
             end_zone=research_wall['boundary_tag'] if research else None
             if designed: fsam,end_zone=designed['walls'].get(shell_index,(fsam,end_zone))
+            thick,options=wall_steel_plates.nonlinear_concrete(p['thickness'],designed.get('plates',{}).get(shell_index,0.) if designed else 0.)
             mapped=boundary_plan['mapped_panels'].get(shell_index) if boundary_plan else None
             if mapped:
                 widths=mapped['widths_m']
@@ -2142,16 +2146,19 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
                 element_labels[tag]['wall_macro_fiber_widths_m']=widths
                 element_labels[tag]['wall_macro_fiber_fsam_tags']=mats
                 wall_edges[shell_index]=[mats[0],mats[-1]]
-                ops.element('E_SFI_MVLEM_3D',tag,*e['nodes'],len(widths),'-thick',*[p['thickness']]*len(widths),'-width',*widths,'-mat',*mats,'-Density',0.)
+                ops.element('E_SFI_MVLEM_3D',tag,*e['nodes'],len(widths),'-thick',*[thick]*len(widths),'-width',*widths,'-mat',*mats,'-Density',0.,*options)
             else:
                 wall_edges[shell_index]=[fsam,fsam]
-                ops.element('E_SFI_MVLEM_3D',tag,*e['nodes'],fibers,'-thick',*[p['thickness']]*fibers,'-width',*[width/fibers]*fibers,'-mat',*[fsam]*fibers,'-Density',0.)
+                ops.element('E_SFI_MVLEM_3D',tag,*e['nodes'],fibers,'-thick',*[thick]*fibers,'-width',*[width/fibers]*fibers,'-mat',*[fsam]*fibers,'-Density',0.,*options)
         elif floor_trial is not None and e['category'] == 'FLOOR':
             _add_thin_floor_panel(ops, tag, e, used_sections, floor_trial)
             element_labels[tag]['formulation'] = floor_trial['element']
         else:
             shell_override=comparison['shell_objects'].get(str(e['object'])) if comparison is not None else None
             section_key=(key,str(e['object'])) if shell_override else key
+            plate=p.get(wall_steel_plates.PROPERTY,0.) if e['category']=='SHEAR WALL' else 0.
+            wall_E,wall_thickness=wall_steel_plates.net_concrete(p['E'],p['thickness'],plate)
+            if plate: section_key=(section_key,'CONCRETE_BESIDE_PLATE',plate)
             if lintel_factor is not None: section_key=(key,'LINTEL_ELASTIC',lintel_factor); element_labels[tag]['lintel_elastic_candidate_factor']=lintel_factor
             if section_key not in used_sections:
                 sec=500000+len(used_sections); used_sections[section_key]=sec
@@ -2190,19 +2197,18 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
                 elif mode=='elastic' and e['category']=='SHEAR WALL' and not research_elastic_walls and wall_stiffness_factor!=1.:
                     # NBC 105:2025 §3.4 Table 3-1 wall EI: E scaled, so in-plane (membrane)
                     # and out-of-plane stiffness both take the factor; thickness and mass unchanged.
-                    ops.section('ElasticMembranePlateSection',sec,p['E']*wall_stiffness_factor,p['nu'],p['thickness'],0.)
+                    ops.section('ElasticMembranePlateSection',sec,wall_E*wall_stiffness_factor,p['nu'],wall_thickness,0.)
                 else:
                     factor=float(cfg.get('slab_bending_factor_sls',.35) if limit_state=='SLS' else cfg['slab_bending_factor']) if e['category']=='FLOOR' else (.7 if limit_state=='SLS' else .5) if research_elastic_walls and e['category']=='SHEAR WALL' else 1.
                     root=math.sqrt(_positive(factor,'slab bending factor'))
-                    ops.section('ElasticMembranePlateSection',sec,p['E']/root,p['nu'],p['thickness']*root,0.)
-            shell_type = 'ShellDKGQ' if native_edge_gravity and e['category'] == 'FLOOR' else 'ShellMITC4'
+                    ops.section('ElasticMembranePlateSection',sec,wall_E/root,p['nu'],wall_thickness*root,0.)
+            shell_type = FLOOR_SHELL if e['category'] == 'FLOOR' else 'ShellMITC4'
             ops.element(shell_type,tag,*e['nodes'],used_sections[section_key])
             if elastic_edge_plan is not None and e["category"] == "SHEAR WALL":
                 elastic_wall_sections[tag] = used_sections[section_key]
         element_map.setdefault('AREA:'+e['object'],[]).append(tag)
     if designed:
         designed['save_edges'](wall_edges)
-        from components.nonlinear_time_history import wall_steel_plates
         plates={k:v for k,v in designed.get('plates',{}).items() if k in wall_edges}
         saved={k:v for k in wall_edges if (v:=data['shells'][k]['properties'].get(wall_steel_plates.PROPERTY))}
         if saved and (saved.keys()!=plates.keys() or any(abs(plates[k]-v)>1e-9 for k,v in saved.items())):
@@ -2238,7 +2244,6 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
                                       cfg.get("outrigger_layout")), elastic_wall_sections, element_map)
         print("[ELASTIC WALL EDGE PLAN]", json.dumps(elastic_wall_edges, sort_keys=True), flush=True)
     if mode == "elastic":
-        from components.nonlinear_time_history import wall_steel_plates
         shells = data["shells"]
         if any(s["properties"].get(wall_steel_plates.PROPERTY) for s in shells):
             from components.nbc105.wall_section_actions import wall_elements

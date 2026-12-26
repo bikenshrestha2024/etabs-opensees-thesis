@@ -71,3 +71,5 @@ The check of the OpenSees mesh also lists the [wall plates](../nonlinear_time_hi
 The scripts and their Studio pair can be written for the retained study and for every study with the current common sections. They need the saved linear review of all seven layouts.
 
 `floor_weights` gives the seismic weight of each floor from the saved story table: dead load in full, 0.3 of the ordinary live load and 0.6 of storage, NBC 105:2025 §5.2 Table 5-1, printed p. 30.
+
+Floors are `ShellDKGQ` and walls `ShellMITC4`. The check accepts these two elements only ([reason](../shared/shell_actions.py.md#floor-element)).

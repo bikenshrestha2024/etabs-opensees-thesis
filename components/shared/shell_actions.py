@@ -24,6 +24,10 @@ from pathlib import Path
 
 import numpy as np
 
+# Floors. On the 1.5 m mesh ShellMITC4 stays straight between two nodes and takes 37 % of the load of a cracked beam, 81 % of a yielded one.
+# ShellDKGQ bends like the beam: 1 % and 9 %. [REF docs/source/components/shared/shell_actions.py.md]
+FLOOR_SHELL = "ShellDKGQ"
+ELASTIC_SHELLS = (FLOOR_SHELL, "ShellMITC4")
 SHELL_TYPES = ("ShellMITC4", "ShellDKGQ", "ShellNLDKGQ", "ASDShellQ4")
 RESULTANTS = ("Nxx_kN_m", "Nyy_kN_m", "Nxy_kN_m", "Mxx_kNm_m", "Myy_kNm_m", "Mxy_kNm_m", "Vxz_kN_m", "Vyz_kN_m")
 SCHEMA = "shell-actions-v1"

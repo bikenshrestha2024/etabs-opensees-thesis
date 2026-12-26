@@ -12,6 +12,7 @@ import math
 
 import numpy as np
 
+from components.model.common_sections import PLATE
 from components.nbc105 import chs457_plate
 from components.nbc105 import p28_connectors as stud
 from components.nbc105.chs457_connections import FU, FY, RISE, RUN
@@ -25,7 +26,7 @@ EMBEDDED = 4000., 800., 125.    # length and depth of the plate inside the beam 
 ARM_MM = 500.                   # the brace axes meet at the top of the beam, half a beam depth above the middle of the plate
 EDGE_MM = 100.                  # outer studs from the plate edge
 PIERS_MM = (2000, 2300), (4000, 3800), (6000, 3800)
-EDGE_WELD_MM = 19.              # leg of each of the two fillet welds along the edge of the wall plate
+EDGE_WELD_MM = 25.              # leg of each of the two fillet welds along the edge of the wall plate
 
 
 def _row(check, rule, demand, strength, unit="kN"):
@@ -115,13 +116,13 @@ def embedded_plate(tube, *, length=EMBEDDED[0], depth=EMBEDDED[1], pitch=EMBEDDE
 
 
 def wall_plate(pitch):
-    """Studs and edge welds of the 28 mm wall plate for every pier width. [REF docs/source/components/nbc105/brace_end.py.md]"""
-    rows = []
+    """Studs and edge welds of the wall plate of ``common_sections.PLATE`` for every pier width. [REF docs/source/components/nbc105/brace_end.py.md]"""
+    rows, plate = [], 1e3 * PLATE
     for width, height in PIERS_MM:
         found = chs457_plate.connector(width, height, pitch)
-        rows.append(_row(f"Studs of a {width / 1e3:g} m pier", "ANSI/AISC 341-22 §H6.6d(2), p. 9.1-127", found["target_per_stud_kN"], stud.V))
+        rows.append(_row(f"Studs of a {width / 1e3:g} m pier", "ANSI/AISC 341-22 §H6.6d(2), p. 9.1-127", found["target_per_stud_kN"] * plate / stud.T, stud.V))
     rows.append(_row("Weld along the plate edges, per mm", "ANSI/AISC 341-22 §H6.6c, p. 9.1-127, with 360-22 Table J2.5, p. 16.1-132",
-                     .6 * FY * stud.T / 1e3, 2 * .75 * .6 * WELD * EDGE_WELD_MM / math.sqrt(2) / 1e3))
+                     .6 * FY * plate / 1e3, 2 * .75 * .6 * WELD * EDGE_WELD_MM / math.sqrt(2) / 1e3))
     return rows
 
 
@@ -139,7 +140,7 @@ def parts(tube, wall_pitch=150):
     ]
 
 
-def drawing(tube, beam=(480., 1000.)):
+def drawing(tube, beam=(550., 1000.)):
     """Drawing to scale of two braces that meet at a beam, as SVG text: side view and cut through the beam. [REF docs/source/components/nbc105/brace_end.py.md]"""
     scale, middle, top = .2, 430., 60.                         # pixels per mm, place of the work point
     slope = math.atan2(RUN, RISE)

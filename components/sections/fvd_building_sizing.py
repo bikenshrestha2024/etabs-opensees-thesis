@@ -467,9 +467,7 @@ def run(root, target=None, *, sizes=SIZES, workers=4, modes=None):
     from components.validation import report_folder
 
     root = Path(root).resolve(strict=True)
-    note = common_sections.note(root)
-    if note != common_sections.SAME:
-        print("[SECTIONS]", note, flush=True)
+    common_sections.require_current_study(root)
     target = Path(target) if target else report_folder.comparison(root / "M0", report_folder.DAMPERS, "Dampers")
     modes = Path(modes) if modes else root / FOLDER / "Modes"
     waiting = []

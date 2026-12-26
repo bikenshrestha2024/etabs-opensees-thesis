@@ -174,6 +174,7 @@ def make_jobs(folder, run, *, stages=DEFAULT_STAGES, states=STATES, site=None, h
     if "GRAVITY" in stages:
         add("GRAVITY", "GRAVITY", "", ["components.gravity.direct_opensees", "--model-script",
                                        folder / "OpenSees_Complete_Gravity_Model.py", "--profile", "GRAVITY_1.0D_1.0L"])
+        add("LOAD_PATH", "GRAVITY", "", ["components.gravity.load_path", folder], after=["GRAVITY"])
     if "IS_INITIAL" in stages:
         if "ULS" not in states:
             raise ValueError("Include ULS to request the initial IS 16700 sensitivity.")

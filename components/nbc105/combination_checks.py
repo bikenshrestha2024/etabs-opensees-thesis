@@ -96,7 +96,10 @@ def pier_uses(row, actions, places):
     """
     count = len(actions.names)
     length, t, zone, fck = row["length_mm"], row["thickness_mm"], row["end_zone_mm"], row["fck_MPa"]
-    curve = rc.wall_curve(length, t, row["web_ratio"], row["end_ratio"], zone, fck, FY)
+    from components.nonlinear_time_history.wall_steel_plates import concrete_only, elastic_use
+
+    t, web, end = concrete_only(t, row.get("plate_mm"), row["web_ratio"], row["end_ratio"])         # the plate takes its space from the concrete
+    curve = rc.wall_curve(length, t, web, end, zone, fck, FY)
     weak = rc.wall_weak_curve(length, t, row["vertical_steel_mm2"], fck, FY)
     out = np.zeros(count)
     for at in places:
@@ -105,8 +108,7 @@ def pier_uses(row, actions, places):
         uses = [rc.use(moment, rc.moment_capacity(curve, axial)), rc.use(total[cases, 5], rc.moment_capacity(weak, axial))]
         if row["end_zone_required"]:
             uses.append((axial * zone / length + moment * 1e3 / (length - zone)) / row["end_zone_strength_kN"])
-        if row.get("plate_mm"):                                             # AISC 341 Eq. H6-1 and the plastic strength of the strip
-            from components.nonlinear_time_history.wall_steel_plates import elastic_use
+        if row.get("plate_share"):                                          # AISC 341 Eq. H6-1 and the plastic strength of the strip
             share = row["plate_share"]
             uses.append(elastic_use(row, share["N"] * axial, share["N"] * moment, share["V"] * total[cases, 1])[1])
         stress = total[:, 1] * 1e3 / (.8 * t * length)                      # Annex A Eq. 5.2.1

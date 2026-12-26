@@ -56,8 +56,8 @@ def study_layout(case):
     row = selection(case)
     if row:
         return row
-    if case_differences(case.root):
-        # R84 remains the project reference. Only the archived P28 R90 identities
+    if case_differences(case.root) and case_differences(case.root, former=True):
+        # The archived R84 study still opens. Only the archived P28 R90 identities
         # can reopen their own scripts. Never apply old FVD sizing to a new case.
         from components.ui.r90_plated_ifc import _matches
         if not _matches(case):

@@ -82,7 +82,7 @@ def test_both_studios_show_the_coupling_beam_as_a_beam(wall, tmp_path, monkeypat
         assert (section["name"], section["b"], section["h"]) == ("Coupling beam 600 x 1500", 600., 1500.)
         assert section["Iy"] == pytest.approx(600 * 1500 ** 3 / 12 * .07 * 2. / 1.5) and section["A"] == pytest.approx(9e5)
     other = json.loads(studio.write_portable_case_project(case).read_text(encoding="utf-8"))
-    assert sum(e["type"] == "ShellMITC4" for e in other["elements"]) == shells
+    assert sum(e["type"].startswith("Shell") for e in other["elements"]) == shells
     assert sum(e["name"] == "COUPLING BEAM H" for e in other["elements"]) == beams
 
 

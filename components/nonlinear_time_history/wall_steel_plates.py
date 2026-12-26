@@ -9,6 +9,10 @@ braces and their ribs. No size and no concrete grade changes. The thickness is s
 """
 from __future__ import annotations
 
+import json
+import math
+from pathlib import Path
+
 import numpy as np
 
 from components.nbc105.constants import GRAVITY_M_S2
@@ -18,6 +22,7 @@ E, POISSON = 2e8, .3                    # kN/m2, structural steel
 WEIGHT = 7.85 * GRAVITY_M_S2            # kN/m3, 7,850 kg/m3
 PROPERTY = "steel_plate_m"              # field of the wall shells in the exported model
 GROUP = "WALL STEEL PLATE"              # name of the plates in tables and in both Studios
+CONCRETE = "BESIDE_PLATE"               # saved with results: the concrete of a plated wall loses the space of the plate
 PART = 100_000                          # tag step between the parts of a wall shell that the wall-edge plan splits
 TAG_BASE, TAG_END = 8_000_000, 8_900_000        # element tag = base + position of the wall shell in the export
 MATERIAL, FIBRE = 8_000_001, 8_000_002
@@ -50,6 +55,54 @@ def of_wall(trial, category, name):
 def wall_weight(properties):
     """Weight of a wall or slab in kN/m2. The plate takes the place of concrete. [REF docs/source/components/nonlinear_time_history/wall_steel_plates.py.md]"""
     return properties["thickness"] * properties["weight"] + properties.get(PROPERTY, 0.) * (WEIGHT - properties["weight"])
+
+
+def concrete_basis(root):
+    """What saved elastic results of this case must say about the concrete of its walls. None without a plate, then every result counts.
+
+    [REF docs/source/components/nonlinear_time_history/wall_steel_plates.py.md]
+    """
+    path = Path(root) / "OpenSees_Complete_Model_Config_V118.json"
+    trial = (json.loads(path.read_bytes()).get("core_trial") or {}) if path.is_file() else {}
+    return CONCRETE if trial.get("wall_plate_mm") else None
+
+
+def _beside(thickness, plate):
+    if plate >= thickness:
+        raise ValueError("The wall must be thicker than its plate.")
+    return thickness - plate
+
+
+def net_concrete(E, thickness, plate):
+    """(E, thickness) of one shell that is as stiff as the two concrete leaves beside the plate, in its plane and out of it.
+
+    Two conditions give both values: E t of the leaves and E t^3 of the leaves. [REF docs/source/components/nonlinear_time_history/wall_steel_plates.py.md]
+    """
+    if not plate:
+        return E, thickness
+    net = _beside(thickness, plate)
+    height = math.sqrt((thickness ** 3 - plate ** 3) / net)
+    return E * net / height, height
+
+
+def nonlinear_concrete(thickness, plate):
+    """(thickness of the strips, further element options) of an E-SFI-MVLEM-3D wall. The strips lose the space of the plate.
+
+    The element also takes its out-of-plane stiffness from the strips. ``-ThickMod`` keeps that at the value of the two leaves.
+    [REF docs/source/components/nonlinear_time_history/wall_steel_plates.py.md]
+    """
+    if not plate:
+        return thickness, []
+    from components.sections import verified_source_values
+
+    net = _beside(thickness, plate)
+    return net, ["-ThickMod", verified_source_values.value("element3d.ThickMod_default") * (thickness ** 3 - plate ** 3) ** (1 / 3) / net]
+
+
+def concrete_only(thickness_mm, plate_mm, *ratios):
+    """(thickness of the concrete beside the plate, bar ratios on it). The bars keep their area. [REF docs/source/components/nonlinear_time_history/wall_steel_plates.py.md]"""
+    net = _beside(thickness_mm, plate_mm or 0.)
+    return (net, *(None if r is None else r * thickness_mm / net for r in ratios))
 
 
 def require_no_plate(payload):
@@ -165,7 +218,7 @@ def elastic_share(properties, factor):
     Both elements have the same nodes and so the same strains. The value for N uses the stiffness without side movement, a little too much.
     [REF docs/source/components/nonlinear_time_history/wall_steel_plates.py.md]
     """
-    steel, concrete = E * properties[PROPERTY], properties["E"] * factor * properties["thickness"]
+    steel, concrete = E * properties[PROPERTY], properties["E"] * factor * _beside(properties["thickness"], properties[PROPERTY])
     return dict(V=steel / (1 + POISSON) / (concrete / (1 + properties["nu"])),
                 N=steel / (1 - POISSON ** 2) / (concrete / (1 - properties["nu"] ** 2)))
 

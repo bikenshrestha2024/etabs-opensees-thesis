@@ -92,8 +92,10 @@ def test_the_plate_alone_carries_the_factored_shear():
     by_name = {r["member"]: r for r in found}
     assert by_name[piers[0]["pier"]]["limit_MPa"] == pytest.approx(allowed) and by_name[piers[0]["pier"]]["decides"] == "plate"
     assert by_name[piers[0]["pier"]]["use"] == pytest.approx(5 / allowed)
-    # A thin plate does not lower the limit of the reinforced concrete wall.
-    assert by_name[piers[2]["pier"]] == {r["member"]: r for r in bare}[piers[2]["pier"]]
+    # A thin plate leaves the decision to the concrete, which loses only the space of the plate.
+    alone = {r["member"]: r for r in bare}[piers[2]["pier"]]
+    assert by_name[piers[2]["pier"]]["decides"] == alone["decides"]
+    assert by_name[piers[2]["pier"]]["limit_MPa"] == pytest.approx(alone["limit_MPa"] * 595 / 600)
     assert by_name["All X walls"]["limit_MPa"] == pytest.approx(allowed * (30 * 6 + 5 * 2) / (30 * 8))
 
 
@@ -160,7 +162,8 @@ def test_the_elastic_plate_takes_the_share_of_its_stiffness():
         ops.node(n, x, 0., z)
         ops.fix(n, *([1] * 6 if n < 3 else [0, 1, 0, 1, 0, 1]))
     shells, factor = _wall_shells()[:2], .5
-    ops.section("ElasticMembranePlateSection", 1, shells[0]["properties"]["E"] * factor, .2, .6, 0.)
+    E, height = plates.net_concrete(shells[0]["properties"]["E"], .6, .025)
+    ops.section("ElasticMembranePlateSection", 1, E * factor, .2, height, 0.)
     parts = {0: [101], 1: [102]}
     for index, (tag,) in parts.items():
         ops.element("ShellMITC4", tag, *shells[index]["nodes"], 1)
@@ -198,7 +201,9 @@ def test_the_wall_design_checks_the_plate_and_keeps_the_bars_for_the_concrete():
     assert "plate_mm" not in plain
     actions.plates = {plain["pier"]: (25., dict(V=.46, N=.52))}
     row = design_walls(actions)[0]
-    assert {k: row[k] for k in ("web_bars", "end_bars", "horizontal_bars", "V_kN", "reason")} == {k: plain[k] for k in ("web_bars", "end_bars", "horizontal_bars", "V_kN", "reason")}
+    assert {k: row[k] for k in ("web_bars", "end_bars", "V_kN", "reason")} == {k: plain[k] for k in ("web_bars", "end_bars", "V_kN", "reason")}
+    # Horizontal bars follow the largest shear that the concrete beside the plate may carry.
+    assert row["horizontal_needed_mm2_per_m"] == pytest.approx(plain["horizontal_needed_mm2_per_m"] * 575 / 600, rel=.02)
     capacity = .9 * .6 * plates.FY * 25. * row["length_mm"] / 1e3
     assert row["plate_mm"] == 25. and row["plate_shear_kN"] == pytest.approx(capacity) and row["plate_shear_use"] == pytest.approx(.46 * row["V_kN"] / capacity)
     assert 0 < row["plate_use"] < 1
@@ -219,3 +224,67 @@ def test_the_elastic_plate_is_checked_as_a_full_plastic_strip():
     both = plates.elastic_use(row, n=np.array([.5 * fy * area / 1e3]), m=np.array([.75 * fy * 25. * 2000. ** 2 / 4 / 1e6]), v=0.)[0]
     assert both["plate_use"] == pytest.approx(1.)
     assert plates.elastic_use(row, n=np.array([.5 * fy * area / 1e3]), m=np.zeros(1), v=.5 * shear["plate_shear_kN"])[0]["plate_use"] > .25
+
+
+def test_the_plate_takes_its_space_from_the_concrete():
+    """Two concrete leaves with the plate between them: same area and same second moment of area as the leaves."""
+    E, height = plates.net_concrete(30e6, .6, .036)
+    assert E * height == pytest.approx(30e6 * .564) and E * height ** 3 == pytest.approx(30e6 * (.6 ** 3 - .036 ** 3))
+    assert plates.net_concrete(30e6, .6, 0.) == (30e6, .6)
+    net, options = plates.nonlinear_concrete(.6, .036)
+    assert net == pytest.approx(.564) and options[0] == "-ThickMod" and (options[1] * net) ** 3 == pytest.approx(.63 ** 3 * (.6 ** 3 - .036 ** 3))
+    assert plates.nonlinear_concrete(.6, 0.) == (.6, [])
+    assert plates.concrete_only(600., 36., .01, None) == pytest.approx((564., .01 * 600 / 564, None))
+    with pytest.raises(ValueError, match="thicker"):
+        plates.net_concrete(30e6, .03, .036)
+
+
+def test_the_strength_of_the_wall_counts_only_its_own_concrete():
+    """The bars keep their area. The stress is on the concrete beside the plate."""
+    from components.nbc105.combination_checks import pier_uses
+    from components.nbc105.reinforcement_design import design_walls
+    from tests.test_reinforcement_design import _core_actions
+
+    actions = _core_actions("PIER", .6, 700., axial=500.)
+    plain = design_walls(actions)[0]
+    actions.plates = {plain["pier"]: (36., dict(V=0., N=0.))}
+    row = design_walls(actions)[0]
+    assert row["net_mm"] == 564. and row["thickness_mm"] == 600. and "net_mm" not in plain
+    assert row["shear_stress_MPa"] == pytest.approx(plain["shear_stress_MPa"] * 600 / 564)
+    assert row["edge_stress_MPa"] == pytest.approx(plain["edge_stress_MPa"] * 600 / 564)
+    assert row["vertical_steel_mm2"] == plain["vertical_steel_mm2"] and row["bending_use"] >= plain["bending_use"]
+    assert pier_uses(row, actions, [0]).max() >= pier_uses(plain, actions, [0]).max()
+
+
+def test_the_nonlinear_wall_loses_the_space_of_the_plate_in_its_plane_only():
+    """The strips of 564 mm lower shear and axial stiffness by 6%. Out of plane the two leaves are as stiff as the whole wall."""
+    ops = pytest.importorskip("openseespy.opensees")
+
+    def stiffness(thickness, options):
+        ops.wipe()
+        ops.model("basic", "-ndm", 3, "-ndf", 6)
+        for n, (x, z) in enumerate(((0., 0.), (2., 0.), (2., 1.9), (0., 1.9)), 1):
+            ops.node(n, x, 0., z)
+            ops.fix(n, *([1] * 6 if n < 3 else [0] * 6))
+        ops.uniaxialMaterial("SteelMPF", 2, 5e5, 5e5, 2e8, .01, .01, 20., .925, .15)
+        ops.uniaxialMaterial("ConcreteCM", 3, -37350., -.0022, 3.3e7, 7., 1.035, 4400., 2e-4, 1.2, 10000., "-GapClose", 0)
+        ops.nDMaterial("FSAM", 4, 0., 2, 2, 3, .005, .01, .2, .012)
+        ops.element("E_SFI_MVLEM_3D", 1, 1, 2, 3, 4, 5, "-thick", *[thickness] * 5, "-width", *[.4] * 5, "-mat", *[4] * 5, "-Density", 0., *options)
+        ops.timeSeries("Linear", 1)
+        ops.constraints("Plain"), ops.numberer("RCM"), ops.system("UmfPack"), ops.test("NormDispIncr", 1e-12, 50), ops.algorithm("Newton")
+        found = []
+        for tag, (direction, load) in enumerate(((1, 1.), (3, -1.), (2, 1.)), 1):
+            ops.reset()
+            ops.setTime(0.)
+            ops.pattern("Plain", tag, 1)
+            for n in (3, 4):
+                ops.load(n, *[load if k == direction else 0. for k in range(1, 7)])
+            ops.integrator("LoadControl", 1.), ops.analysis("Static", "-noWarnings")
+            assert ops.analyze(1) == 0
+            found.append(2 / abs(ops.nodeDisp(3, direction)))
+            ops.remove("loadPattern", tag)
+        ops.wipe()
+        return np.array(found)
+
+    ratio = stiffness(*plates.nonlinear_concrete(.6, .036)) / stiffness(.6, [])
+    np.testing.assert_allclose(ratio, [.94, .94, 1.], atol=.002)

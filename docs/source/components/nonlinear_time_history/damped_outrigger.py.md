@@ -104,7 +104,7 @@ A saved coupling-beam demand is used again only when its span, depth, thickness 
 
 ## Common sections
 
-Every run compares its model with the [common sections](../model/common_sections.py.md). Differences are printed at the start and saved as `other_sections` in `Inputs.json`. A run with other sections must not be compared with runs of the common set.
+Every run compares its model with the [current building](../model/common_sections.py.md) first. A model with other sections is refused before anything is written. Runs from before 26 December 2026 name their differences as `other_sections` in `Inputs.json`. They stay as an archive.
 
 ## Added results, 25 December 2026
 

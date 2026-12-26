@@ -1,0 +1,30 @@
+{
+ "task": "Correct the floor element, the wall concrete beside the steel plate and the gravity load path, and choose sizes with which every member of M0 to M6 passes",
+ "editor": "Claude Code",
+ "model": "Claude Opus 5.6",
+ "utc": "2026-12-26T17:10:00Z",
+ "branch": "main",
+ "base_sha": "c683c191",
+ "edited_paths": [
+  "components/shared/shell_actions.py",
+  "components/model/assembly.py",
+  "components/model/common_sections.py",
+  "components/gravity/load_path.py",
+  "components/nonlinear_time_history/wall_steel_plates.py",
+  "components/nonlinear_time_history/designed_reinforcement.py",
+  "components/nonlinear_time_history/aci_wall_shear.py",
+  "components/nbc105/reinforcement_design.py",
+  "components/nbc105/combination_checks.py",
+  "components/nbc105/linear_foundation_combinations.py",
+  "components/linear_time_history/member_check.py",
+  "components/nbc105/p25_connector_grid.py",
+  "components/nbc105/brace_end.py",
+  "components/ui/opensees_studio_project.py"
+ ],
+ "existing_code_search": "Reused the wall plate module, the linear run receipts and the common design. The two stiffness conditions of the net wall are those of chs457_net by Codex, which only edits old saved runners.",
+ "finding": "ShellMITC4 floors on the 1.5 m mesh took 37 percent of the load of a cracked beam. The 36 mm plate was added to 600 mm of concrete, so its space counted twice. The load table counted the braces as slab. The last two were found by Codex. Hoops at the limit had no room for the load that goes straight into the column nodes on the 1.5 m mesh.",
+ "change": "Floors ShellDKGQ, beams 550 x 1000 mm, wall plate 36 mm, concrete beside the plate in all models and strength checks, a permanent load path check, 0.5 percent more moment and 2 percent more shear for the floor mesh, old results refused.",
+ "result": "See docs/validation/20261226_CURRENT_BUILDING. All gravity loads reach the 32 supports in M0 to M6.",
+ "test_result": "Full suite: only the three known archive tests fail. Nonlinear M1 and M6 build and stand under gravity.",
+ "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED"
+}
