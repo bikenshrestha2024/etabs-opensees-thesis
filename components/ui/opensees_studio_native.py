@@ -196,7 +196,7 @@ def _analysis_dock(window, case):
             from components.ui.p28_panel import open_panel
             title = "P28 · Whole building"
             if case.root.parent.name == "CHS457":
-                title = "CHS 457 · Results, detail trials and Revit"
+                title = "CHS 457 · M45 / M60 and Revit"
             system = QPushButton(title)
             system.clicked.connect(lambda *_: open_panel(case))
             layout.addWidget(system)

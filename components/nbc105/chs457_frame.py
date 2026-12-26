@@ -17,13 +17,13 @@ SEISMIC = ("ESM_ULS", "MRSM_ULS", "ESM_SLS", "MRSM_SLS")
 ACTIONS = ("gravity", "ULS_gravity", *SEISMIC)
 
 
-def _read(source, study, name):
-    info, _, _, case, current, files = ff.verify(source, study, name)
+def _read(source, study, name, geometry=None):
+    info, _, _, case, current, files = ff.verify(source, study, name, geometry=geometry)
     a, place, groups = ff._actions(source, study, name, case.payload, current, files)
     return info, case.payload, a, place, groups
 
 
-def _load(source, study):
+def _load(source, study, case_folder=None):
     # Only the shared 3750 RC frame segments are stacked. The arm steel varies.
     blocks = []
     actions = joint.BeamActions.__new__(joint.BeamActions)
@@ -31,7 +31,7 @@ def _load(source, study):
     labels = []
     first = schedule = identity = None
     for name in NAMES:
-        info, p, a, place, groups = _read(source, study, name)
+        info, p, a, place, groups = _read(source, study, name, case_folder)
         path = (
             source
             / name
@@ -325,9 +325,9 @@ def _wall_alternatives(study, designs):
         }
 
 
-def build(source, study, out):
+def build(source, study, out, *, geometry=None):
     """Envelope CHS457 signed cuts and scaled spectrum bounds. [REF docs/validation/CHS457_DETAIL.md]"""
-    p, d, a, place, labels = _load(source, study)
+    p, d, a, place, labels = _load(source, study, geometry)
     b = d["beams"]
     old = _check(p, b, a, place)
     new = _propose(p, b, a, place, old)
@@ -385,7 +385,10 @@ def build(source, study, out):
         )
         for n in NAMES
     }
-    tables["Walls"] = list(_wall_alternatives(study, designs))
+    if geometry is None:
+        tables["Walls"] = list(_wall_alternatives(study, designs))
+        require(len(tables["Walls"])==6,"unexpected M45 wall coverage")
+    # The net study checks every cut with its own material in chs457_modes.
     tables["Columns"] = [
         {
             "column": c["column"],
@@ -400,7 +403,7 @@ def build(source, study, out):
         for c in columns
     ]
     require(
-        len(tables["Walls"]) == 6 and len(tables["Ends"]) > 0,
+        len(tables["Ends"]) == 550,
         "unexpected wall or hook coverage",
     )
     for k, v in tables.items():

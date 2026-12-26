@@ -21,9 +21,9 @@ _DOC = "09_SOFTWARE_DIAGNOSTICS/REINFORCEMENT_DESIGN/20261226_114843/Reinforceme
 _EPS = 1e-9
 
 
-def _read(study, name):
+def _read(study, name, geometry=None):
     root = study.parent / _ROOT
-    info, _, _, case, current, files = forces.verify(root, study, name)
+    info, _, _, case, current, files = forces.verify(root, study, name, geometry=geometry)
     path = root / name / _DOC
     require(sha256_file(path) == forces.DESIGN[name], "wrong R84 reinforcement")
     design = json.loads(path.read_bytes())
@@ -243,7 +243,7 @@ def _signed_row(name, r, label, vector, end, before, after):
     }
 
 
-def build(study: Path, out: Path):
+def build(study: Path, out: Path, *, geometry=None):
     """Read all seven archived layouts. Return the same tables written to out.
     [REF docs/validation/CHS457_COUPLING.md]
     """
@@ -254,7 +254,7 @@ def build(study: Path, out: Path):
         and (not out.is_relative_to(study) or out == study / "Coupling"),
         "separate output required",
     )
-    data = [_read(study, name) for name in NAMES]
+    data = [_read(study, name, geometry) for name in NAMES]
     bars, labels, groups = data[0][:3]
     require(
         all(item[:3] == data[0][:3] for item in data), "inconsistent common schedule"
@@ -343,7 +343,12 @@ def build(study: Path, out: Path):
                     "release": "TRIAL ONLY",
                 }
             )
-    require(len(result["Flags"]) == 6, "unexpected baseline flags")
+    flagged={(r["layout"],r["member"]) for r in records if float(r["ESM_ULS"])>1+_EPS}
+    require(len(result["Flags"])==len(flagged) and
+            {(r["layout"],r["member"]) for r in result["Flags"]}==flagged,
+            "unexpected baseline flags")
+    if geometry is None:
+        require(len(flagged)==6, "M45 archived flags changed")
     for title, table in result.items():
         save(out / (title + ".csv"), table)
     return result
