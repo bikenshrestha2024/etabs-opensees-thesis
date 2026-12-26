@@ -13,3 +13,4 @@
 ```powershell
 python -m pytest -q tests/test_common_sections.py
 ```
+- A model without the steel plates of the walls, or with another thickness, is named. The part above a door needs none.

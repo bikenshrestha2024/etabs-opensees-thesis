@@ -42,3 +42,7 @@ NBC 105:2025 §9.3.3.2, printed p. 48, judges members of a nonlinear run by thei
 The sources, the results and the options are in the [note on wall shear](../../../validation/20261225_WALL_SHEAR_NLTHA/README.md).
 
 The values of a run are kept beside it in `Record_Demands.json`, so a second call is fast. Nothing here is a design approval.
+
+## Walls with a steel plate
+
+The wall shear by ACI 318-25 comes from the rows that each run saved, so the report uses the same limit as the run. For a wall with a steel plate this is the limit of the plate. The expected strength of a whole wall is that of its plates where they are stronger than the concrete wall. See the guide of the [wall plates](wall_steel_plates.py.md).

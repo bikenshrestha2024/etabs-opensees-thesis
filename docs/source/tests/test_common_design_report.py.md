@@ -14,3 +14,4 @@
 ```powershell
 python -m pytest -q tests/test_common_design_report.py
 ```
+- With steel plates the report names their thickness and weight, and the workbook has a column for them. Without plates nothing is added.

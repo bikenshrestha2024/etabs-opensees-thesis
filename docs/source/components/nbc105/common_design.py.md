@@ -33,3 +33,5 @@ The raised force beside a brace acts only in the combinations of the layout that
 
 - The common bars are heavier than one layout alone would need, and the walls hold more steel than each pier needs alone. The steel weight is therefore not a measure of the outrigger benefit.
 - A bar design of a single layout made later is newer and would be used again. Run the common design after every such design.
+
+The [wall plates](../nonlinear_time_history/wall_steel_plates.py.md) must have the same thickness in every layout. If one layout differs, the common design stops and names it.

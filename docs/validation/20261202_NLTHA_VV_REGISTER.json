@@ -890,6 +890,7 @@
     "taylor_native_research.py": "Standalone Taylor FVD trial for a short response-history interval. It provides solver evidence for the linked research case only.",
     "taylor_uls_pilot.py": "Full-record comparison of an elastic building and active nonlinear Taylor FVDs. The pilot is outside the nonlinear structural design evidence.",
     "wall_coupling_checks.py": "Screens wall piers and coupling beams after research runs. Short trials only; not production NLTHA evidence.",
+    "wall_steel_plates.py": "Steel plates in the middle of the concrete walls, one thickness for every analysis. Shear by ANSI/AISC 341-10 Eq. H6-1. Not acceptance.",
     "window_study.py": "Places the short trials on the linear modes. It gives no member force and no acceptance."
   }
 }

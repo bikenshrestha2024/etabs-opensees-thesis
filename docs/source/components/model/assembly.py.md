@@ -272,3 +272,7 @@ See the [retained rib and damper schedule](../sections/retained_fvd.py.md) for t
 ## 2026-12-25: beam elements above the doors in linear builds
 
 `build` asks `coupling_beam_basis` of the [coupling beam module](lintel_beam_hinge.py.md). A layout of the size study replaces its 200 wall panels above the doors with 100 coupling beams made of beam elements, in elastic mode too. Research shell options that need the panels stop with a message. See the [validation note](../../../validation/20261225_COUPLING_BEAMS_AS_BEAM_ELEMENTS.md).
+
+## Steel plates in the walls
+
+The exported wall panels keep the plate thickness in `steel_plate_m`. The weight of a panel counts the steel in place of the concrete that it replaces. The elastic model gets one elastic plate element for each panel, the nonlinear model one that yields. A nonlinear run stops if the plates of the bar design are not those of the model. See the guide of the [wall plates](../nonlinear_time_history/wall_steel_plates.py.md).

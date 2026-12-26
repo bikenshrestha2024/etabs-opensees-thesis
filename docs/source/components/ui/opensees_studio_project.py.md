@@ -86,3 +86,9 @@ The R90 export replays the linear wall splits before assigning the eight size gr
 ## Coupling beams
 
 `_coupling_beams` takes the beam elements above the doors from the [coupling beam module](../model/lintel_beam_hinge.py.md). Each beam shows its true section, 600 × 1500 mm in the size study, and the effective inertia of PEER Table 4-3 (printed p. 4-24). The wall panels above the doors are left out. Element tags are those of the solver. The spring at midspan is rigid in the linear model, so both halves share one node here. The end ties and the reduced shear stiffness are not in the Studio project, and its audit file says so.
+
+## Steel plates and steel stiffness, 26 December 2026
+
+Both Studio files show the [wall plates](../nonlinear_time_history/wall_steel_plates.py.md) as shells of their own on the nodes of the walls, in the group `WALL STEEL PLATE`, with the element numbers of the solver.
+
+The reference modulus of the brace steel is stored in MPa. The writer read it as GPa, so steel braces outside the retained study came out 1,000 times too stiff in the Studio files. The solver runs of this project never used that number. The writer now takes the modulus from the braces of the saved model.

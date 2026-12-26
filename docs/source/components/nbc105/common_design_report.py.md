@@ -23,3 +23,5 @@ The files go to `REPORTS/ALL_LAYOUTS/COMMON_BARS/Bars_<time>`.
 The Word file also states the one bar setup of all shear walls, which `bars_of_walls` reads from the saved design.
 
 The report stops when the bars differ between the layouts or when a check is missing. The weights leave out laps, hoops and horizontal wall bars.
+
+With steel plates in the walls the workbook has a column for the plate, and the Word report names its thickness and its weight. The weight is given apart from the bars. See the guide of the [wall plates](../nonlinear_time_history/wall_steel_plates.py.md).

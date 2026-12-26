@@ -319,3 +319,11 @@ L304,MASTER,10.5000/eesk.2017.21.6.303,,UNKNOWN,CITED_IN_CODE,components/section
 L305,MASTER,,,UNKNOWN,CITED_IN_CODE,components/sections/verified_source_values.py,,ID,Ductile Reinforced Concrete Coupled Walls: FEMA P695 Study
 L306,MASTER,10.5000/eesk.2018.22.2.095,,UNKNOWN,UNIMPLEMENTED,,,,Efficient Simulation of Hysteretic Behavior of Diagonally Reinforced Concrete Coupling Beams
 L307,MASTER,,,UNKNOWN,UNIMPLEMENTED,,,,Reliability of Structural Wall Shear Design for Tall Reinforced Concrete Core Wall Buildings
+L308,MASTER,10.3390/buildings14071972,,UNKNOWN,CITED_IN_CODE,components/nonlinear_time_history/wall_steel_plates.py,,DOI,Study on the Shear Behaviors and Capacity of Double-Sided Concrete-Encased Composite Steel Plate Shear Walls by Experiment and Finite Element Analysis
+L309,MASTER,10.3390/buildings15020291,,UNKNOWN,CITED_IN_CODE,components/nonlinear_time_history/wall_steel_plates.py,,DOI,Seismic Performance and Flexural Capacity Analysis of Embedded Steel Plate Composite Shear Wall Structure with Fiber-Reinforced Concrete in the Plastic Hinge Zone
+L310,MASTER,10.1016/j.istruc.2022.01.091,,UNKNOWN,UNIMPLEMENTED,,,,Axial and hysteretic behavior of T-shaped steel-concrete composite shear walls
+L311,MASTER,10.3390/ma15010182,,UNKNOWN,UNIMPLEMENTED,,,,Seismic Analysis and Design of Composite Shear Wall with Stiffened Steel Plate and Infilled Concrete
+L312,MASTER,10.3390/buildings16245131,,UNKNOWN,UNIMPLEMENTED,,,,Modeling and Simulation of Three-Dimensional Nonlinear Cyclic Behavior of Low-Rise Tunnel-Form Structures
+L313,MASTER,10.1016/j.jcsr.2022.107713,,UNKNOWN,UNIMPLEMENTED,,,,Performance and strength analysis of concrete-encased steel plate walls under tensile-flexural-shear load
+L314,MASTER,10.1016/j.engstruct.2018.01.050,,UNKNOWN,UNIMPLEMENTED,,,,Experimental study on seismic behavior of steel plate reinforced concrete composite shear wall
+L315,MASTER,10.1061/(asce)0733-9445(2004)130:2(271),,UNKNOWN,UNIMPLEMENTED,,,,Cyclic Behavior of Traditional and Innovative Composite Shear Walls

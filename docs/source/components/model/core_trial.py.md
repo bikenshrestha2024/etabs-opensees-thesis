@@ -116,3 +116,7 @@ A column-only resize can retain the 600 × 800 frame beams. The clear-beam lengt
 ## R90 study
 
 See the [retained rib and damper schedule](../sections/retained_fvd.py.md) for the 90 × 14 mm geometry, linear rerun, separate reduced sizing and input checks.
+
+## Steel plates in the walls
+
+`--wall-plate-mm 25` puts a steel plate of 25 mm into every wall pier at every storey, and none above the doors. The built model is read back and must hold exactly this plate. See the guide of the [wall plates](../nonlinear_time_history/wall_steel_plates.py.md).

@@ -53,3 +53,7 @@ ACI and ASCE use MCE_R shaking and at least 11 records. The project uses C(T)/Ω
 - ACI Committee 318 (2025), *Building Code for Structural Concrete, Code Requirements and Commentary (ACI CODE-318-25)*, American Concrete Institute.
 - ASCE/SEI 7-22 (2022), *Minimum Design Loads and Associated Criteria for Buildings and Other Structures*, American Society of Civil Engineers.
 - S. Kim (2016), *Reliability of Structural Wall Shear Design for Tall Reinforced Concrete Core Wall Buildings*, PhD thesis, UCLA, [eScholarship](https://escholarship.org/uc/item/2vv3w1nn), pp. 175 to 181. Background of the 1.5 factors.
+
+## Walls with a steel plate
+
+A wall passes with its steel plate alone or with its reinforced concrete alone. The larger strength counts and the two are never added. `decides` then says `plate`. For all walls of a direction, the plates of all their piers count together. See the guide of the [wall plates](wall_steel_plates.py.md).

@@ -145,3 +145,7 @@ A saved [elastic member check](../linear_time_history/member_check.py.md) adds o
 ## Same coupling beam model in every combination, 25 December 2026
 
 `combination_folders` compares the coupling beam model of the saved combinations with the model of the case. Shell panels gave higher forces than the beam elements, so older results stop the design with a message. Run the combinations again. See the [validation note](../../../validation/20261225_COUPLING_BEAMS_AS_BEAM_ELEMENTS.md).
+
+## Steel plates in the walls, 26 December 2026
+
+When the exported model has steel plates, `gather` reads their thickness and `design_walls` adds four values to each pier: `plate_mm`, `plate_shear_kN`, `plate_shear_use` and `plate_use`. The bars are designed for the force in the concrete wall. The plate is checked for its own part by ANSI/AISC 341-10 Eq. H6-1, printed p. 9.1-100, and by its plastic strength. A plate that is too weak gives the reason `STEEL_PLATE_SHEAR` or `STEEL_PLATE`. See the guide of the [wall plates](../nonlinear_time_history/wall_steel_plates.py.md).

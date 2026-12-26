@@ -56,3 +56,5 @@ Use `--grade-review` on a study with all 49 signed load cases per layout. The re
 Coupling_schedule.csv holds the same one-per-storey candidates as the Diagonal fit sheet. NBC Annex A Table 4.3, p.74 gives 45, 40 and 36 diameters in M30, M35 and M40+ for Fe500. Apply §5.5(3), p.79 once. Split a shared seat at mid-length. A positive roof excess means straight continuation cannot fit a flush roof termination even if bar radii are ignored.
 
 NBC 105:2025 Annex A section 5, printed pp.76-80. The Wall clauses sheet separates the connected wall ratio from the pier ratio, checks two-face scheduled web steel, spacing, longitudinal diameter, shear, boundary, bending and construction joint values, and leaves detailing for review. Test incomplete schedules and the distinction between geometry and force flags. See REPORTS/STUDIES/Market_sections/Wall_section5.csv.
+
+A wall with a steel plate is written as `600 with 25 steel plate`. A layout with another plate counts as a different size. See the guide of the [wall plates](../nonlinear_time_history/wall_steel_plates.py.md).

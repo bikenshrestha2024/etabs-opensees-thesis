@@ -32,3 +32,5 @@ Slab rows give shear, moment and steel for one metre of width. See [slab design]
 - Beam steel needed is the provided area times the bending use, which is on the safe side.
 - Brace plates, welds, damper pins and foundations are not in this table.
 - A calculated design, not a project drawing.
+
+A wall pier with a steel plate has a row of its own for the plate, with its size and its use in bending and shear. See the guide of the [wall plates](../nonlinear_time_history/wall_steel_plates.py.md).

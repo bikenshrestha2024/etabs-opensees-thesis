@@ -22,6 +22,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [record_demands.py](record_demands.py)
 - [wall_coupling_checks.py](wall_coupling_checks.py)
 - [aci_wall_shear.py](aci_wall_shear.py) checks the wall shear of nonlinear runs by ACI 318-25 Appendix A in SI units.
+- [wall_steel_plates.py](wall_steel_plates.py) puts steel plates into the concrete walls, in the elastic and the nonlinear model, and checks them.
 - [full_recorders.py](full_recorders.py)
 - [member_histories.py](member_histories.py) saves the response of every member for hysteresis loops.
 - [member_states.py](member_states.py) checks that every member is nonlinear and confined, and lists what yielded.

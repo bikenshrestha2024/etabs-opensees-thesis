@@ -7,3 +7,7 @@
 - The pier shear holds the plate, and the saved history names its share.
 - Eq. H6-1 of AISC 341 decides with a plate. A thin plate does not lower the limit of the concrete wall.
 - The storey shear, the energy and the peak recorders count the plates with the walls.
+- One setting of the study puts the plate into every wall pier and leaves it out above the doors.
+- The weight counts steel in place of concrete. The elastic plate takes the force that its stiffness gives.
+- The elastic plate is checked by Eq. H6-1 and as a plastic strip. Hand values are used for shear alone, axial force alone and bending alone.
+- The bars of a pier stay the same with a plate. A plate that is too weak is named and fails the combination.

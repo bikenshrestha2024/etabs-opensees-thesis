@@ -38,3 +38,5 @@ A spectrum value has no sign, so every sign set is tried, as in the design. The 
 The force table reports the implemented member actions for each pair. Geometry, detailing and system classification need separate checks. The [combined schedule](sizing_schedule.py.md) flags incomplete design coverage and carries the conditional X-brace and short-pier checks alongside the force results.
 
 `pier_uses` gives the use of one pier in every combination. The [elastic member check](../linear_time_history/member_check.py.md) uses the same rule for the instants of a record.
+
+The use of a wall pier is the larger one of its concrete section and its steel plate, in every load combination. The guide of the [wall plates](../nonlinear_time_history/wall_steel_plates.py.md) has the rule.
