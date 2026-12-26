@@ -1,6 +1,6 @@
 # Steel plates inside the concrete walls
 
-[Source](../../../../components/nonlinear_time_history/wall_steel_plates.py) · [Shear rule](aci_wall_shear.py.md) · [Run checks](wall_coupling_checks.py.md) · [Designed bars](designed_reinforcement.py.md) · [Tests](../../tests/test_wall_steel_plates.py.md)
+[Source](../../../../components/nonlinear_time_history/wall_steel_plates.py) · [Shear rule](aci_wall_shear.py.md) · [Run checks](wall_coupling_checks.py.md) · [Designed bars](designed_reinforcement.py.md) · [Tests](../../tests/test_wall_steel_plates.py.md) · [Review note with results](../../../../REVIEW_MAIN/09_ENGINEERING_QA/08_WALL_STEEL_PLATES/README.md) · [Independent comparison](../../../validation/R90_PLATE_REVIEW.md)
 
 In the nonlinear runs the walls carry more shear than ACI 318-25 Appendix A allows for reinforced concrete. More horizontal bars do not help, because the concrete limit governs. A steel plate in the middle of the wall adds shear strength without a thicker wall and without a higher concrete grade. It is the same idea as the ribs on the steel braces, with the same steel, fy 345 MPa.
 

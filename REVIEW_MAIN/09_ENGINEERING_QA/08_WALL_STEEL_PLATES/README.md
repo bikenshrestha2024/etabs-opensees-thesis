@@ -1,0 +1,80 @@
+# 08 — Steel plates inside the shear walls
+
+**Date** 26 December 2026 · **Layouts** M0 to M6 with the [common sections](../../../docs/validation/20261225_SHS350x20_SIZES/README.md) · **Status** research output, not a design approval
+
+[Rules and model of the plate](../../../docs/source/components/nonlinear_time_history/wall_steel_plates.py.md) · [Wall shear without plates](../../../docs/validation/20261225_WALL_SHEAR_NLTHA/README.md) · [Independent comparison](../../../docs/validation/R90_PLATE_REVIEW.md)
+
+## Q. Why do the walls need a steel plate, and which one?
+
+**One plate of 25 mm, fy 345 MPa, stands in the middle of every 600 mm wall pier at every storey, the same in M0 to M6.** The walls stay 600 mm and the concrete stays M45. The coupling beams have no plate.
+
+Without plates the walls pass every design combination. In the nonlinear earthquake runs they carry more shear than ACI 318-25 Appendix A allows. More horizontal bars do not help, because the concrete limit governs. A thicker wall or a higher grade was ruled out by the project owner.
+
+## Two clauses with the same number
+
+NBC 105:2025 has two clauses numbered 5.2. This page always says which one is meant.
+
+| Clause | Subject | Used here for |
+|---|---|---|
+| Main code §5.2, Table 5-1, printed p. 30 | Seismic weight | Weight and base shear of the static method |
+| Annex A §5.2, printed pp. 76–77 | Shear stress of a wall, at most 0.62√fck = 4.16 MPa for M45 | Factored shear of the design combinations |
+
+Annex A §5.2(4) says that a wall above the limit is redesigned. The plate is that redesign. NBC 105:2025 lists the system "Steel + RC Composite Shear Wall" in main code Table 5-2, row 20, printed p. 32, with the same factors as an RC wall. It has no design rules for the plate, so AISC 341 is used.
+
+## What the plate changes in the elastic model
+
+Static method, main code §5.2 and §6. The upper limit of the period decides in Y in every layout.
+
+| Layout | ULS period X, without | ULS period X, with | Base shear X, without | Base shear X, with | Base shear Y, without | Base shear Y, with |
+|---|---:|---:|---:|---:|---:|---:|
+| M0 | 1.981 s | 1.962 s | 24,494 kN | 25,108 kN | 25,249 kN | 25,635 kN |
+| M1 | 1.932 s | 1.855 s | 25,139 kN | 26,581 kN | 25,268 kN | 25,653 kN |
+| M2 | 1.981 s | 1.963 s | 24,523 kN | 25,128 kN | 25,280 kN | 25,666 kN |
+| M3 | 1.892 s | 1.813 s | 25,701 kN | 27,226 kN | 25,300 kN | 25,686 kN |
+| M4 | 1.965 s | 1.880 s | 24,759 kN | 26,279 kN | 25,313 kN | 25,699 kN |
+| M5 | 1.871 s | 1.790 s | 26,038 kN | 27,627 kN | 25,352 kN | 25,737 kN |
+| M6 | 1.958 s | 1.871 s | 24,907 kN | 26,459 kN | 25,377 kN | 25,762 kN |
+
+The plates weigh 634 t in each building. They replace concrete, so the building gains 4,200 kN, 1.4% of its weight. Base shear in X rises by 2 to 6%, because the walls are stiffer, and in Y by 1.5%.
+
+## Design with the plates
+
+One bar design serves M0 to M6. No member size changed. Every beam, column, joint, wall, coupling beam, brace, slab and damper is satisfied in gravity, the static method and the spectrum method.
+
+| Rule | Source, printed page | Role | Highest use, without | Highest use, with | Over the limit, with |
+|---|---|---|---:|---:|---:|
+| Wall shear stress, concrete part | NBC 105:2025 Annex A §5.2, pp. 76–77 | Decides | 0.98 | 0.74 | 0 of 225 |
+| Steel plate, its own part | ANSI/AISC 341-10 Eq. H6-1, p. 9.1-100 | Decides | – | 0.50 | 0 of 225 |
+| Whole wall shear on the plate alone | ANSI/AISC 341-10 Eq. H6-1, p. 9.1-100 | Side value | – | 0.46 | 0 of 225 |
+| Coupling beam, diagonal steel | NBC 105:2025 Annex A §5.5, pp. 78–79 | Decides | 1.00 | 1.00 | 0 of 100 |
+| Coupling beam shear, diagonal bars | ACI 318-25 R18.10.7.4, p. 365, φ 0.85 of §21.2.4.4, p. 435 | Side value | 0.88 | 0.96 | 0 of 100 |
+| Wall shear stress, concrete part | IS 16700:2023 §8.5.8, p. 13 | Side value | 1.51 | 1.54 | 34 of 225 |
+| Coupling beam shear stress | IS 16700:2023 §8.5.8, p. 13 | Side value | 1.87 | 2.03 | 72 of 100 |
+
+IS 16700 halves its limit for a wall in tension and for a coupling beam and counts neither the plate nor the diagonal bars. The 34 wall piers above it can carry their whole shear on the plate alone. The coupling beams stay above it. They follow NBC 105:2025 Annex A §5.5, which asks for diagonal bars and sets no stress limit, and they stay inside the ACI limit for beams with diagonal bars.
+
+@@NLTHA@@
+
+## Comments for the reviewer
+
+| Point | Comment |
+|---|---|
+| Plate and concrete are never added | A wall passes with the plate alone or with the reinforced concrete alone. Tests show that both work together, so this is on the safe side |
+| Edition of AISC 341 | The rules come from the 2010 edition. The 2022 edition was not available and has to be checked before a final design |
+| Bond | The model has full bond. Studs or ties have to be designed (AISC 341-10 §H6.5c, printed p. 9.1-101) |
+| Crossing bars | The diagonal bars of the coupling beams and the hoops of the wall ends cross the plate. Holes or welded couplers need a drawing |
+| IS 16700:2023 §8.5.8, p. 13 | Side reference. Its limit counts no plate and no diagonal bars |
+| Splices | The plate needs splices, for example at each floor. Their welds have to carry the full plate shear |
+
+## References
+
+- Department of Urban Development and Building Construction (2025). *NBC 105:2025 Seismic Design of Buildings in Nepal*. Clauses and printed pages as above.
+- American Institute of Steel Construction (2010). *ANSI/AISC 341-10 Seismic Provisions for Structural Steel Buildings*, §H6, printed pp. 9.1-99 to 9.1-101.
+- ACI Committee 318 (2025). *ACI CODE-318-25*, §A.11, pp. 629–630, and §18.10.7, pp. 364–366.
+- American Society of Civil Engineers (2022). *ASCE/SEI 7-22*, Eq. 16.4-1, p. 190.
+- CEN (2004). *EN 1998-1*, §7.11, printed pp. 186–187.
+- Wang, X. et al. (2024). *Buildings* 14(7), 1972. <https://doi.org/10.3390/buildings14071972>. Plate cast between concrete panels, three tests.
+- Li et al. (2025). *Buildings* 15(2), 291. <https://doi.org/10.3390/buildings15020291>. Steel ratio of a central plate, 3.96 to 5.28%.
+- Wang, K. et al. (2022). *Materials* 15(1), 182. <https://doi.org/10.3390/ma15010182>. Share of the web plate in the shear.
+- Wang, Y. et al. (2022). *Structures* 38, 279–291. <https://doi.org/10.1016/j.istruc.2022.01.091>. Background.
+- Çıtıpıtıoğlu and Balkaya (2026). *Buildings* 16(24), 5131. <https://doi.org/10.3390/buildings16245131>. The wall element of this project against a building test.

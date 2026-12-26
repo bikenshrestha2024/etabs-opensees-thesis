@@ -8,7 +8,7 @@ Resolution rules and the full citation of every source that is not in the master
 
 | Source | Kind | Title or citation | Modules (tag count) |
 |---|---|---|---|
-| ACI 318-25 | OFFICIAL_DOCUMENTATION | American Concrete Institute (2025) ACI CODE-318-25: Building Code for Structural Concrete, Code Requirements and Commentary. Appendix A, printed from p. 621, and §18.10.4, p. 354. No DOI stated | `aci_wall_shear` (3), `record_demands` (2), `report_tables` (1) |
+| ACI 318-25 | OFFICIAL_DOCUMENTATION | American Concrete Institute (2025) ACI CODE-318-25: Building Code for Structural Concrete, Code Requirements and Commentary. Appendix A, printed from p. 621, and §18.10.4, p. 354. No DOI stated | `aci_wall_shear` (4), `record_demands` (2), `report_tables` (1) |
 | ANSI/AISC 341-10 | OFFICIAL_DOCUMENTATION | American Institute of Steel Construction (2010) ANSI/AISC 341-10: Seismic Provisions for Structural Steel Buildings. §H6, printed pp. 9.1-99 to 9.1-101. The 2022 edition must be checked before a final design | `wall_steel_plates` (5) |
 | ASCE/SEI 7-22 | OFFICIAL_DOCUMENTATION | American Society of Civil Engineers (2022) ASCE/SEI 7-22: Minimum Design Loads and Associated Criteria for Buildings and Other Structures. Eq. 16.4-1, printed p. 190 | `aci_wall_shear` (2) |
 | Carreño et al. 2020 | INDEXED | Carreño R., Lotfizadeh K.H., Conte J.P., Restrepo J.I. (2020) Material Model Parameters for the Giuffrè-Menegotto-Pinto Uniaxial Steel Stress-Strain Model, J. Struct. Eng. 146(2):04019205, doi:10.1061/(ASCE)ST.1943-541X.0002505 | `steel02_carreno_reference` (1) |
@@ -60,6 +60,7 @@ Resolution rules and the full citation of every source that is not in the master
 | R05 | REGISTER |  | `pilot_recording` (1) |
 | R10 | REGISTER |  | `soil_c_physics_preflight` (1), `thesis_quality` (1) |
 | R12 | REGISTER |  | `wall_topology` (1) |
+| R18 | REGISTER |  | `aci_wall_shear` (1) |
 | Scott & Fenves 2010 | INDEXED | Scott M.H., Fenves G.L. (2010) Krylov subspace accelerated Newton algorithm: application to dynamic progressive collapse simulation of frames, J. Struct. Eng. 136(5):473-480, doi:10.1061/(ASCE)ST.1943-541X.0000143 | `runner_and_gui` (1) |
 | Taylor manual | OFFICIAL_DOCUMENTATION | Taylor Devices Inc. Fluid Viscous Dampers, General Guidelines for Engineers Including a Brief History. 3-24 digital edition, printed pp. 43–44, Eqs. 7.1.4–7.1.6 and Table 7.1.1. No DOI stated | `taylor_case` (1) |
 | Uang & Bertero 1990 | INDEXED | Uang C.-M., Bertero V.V. (1990) Evaluation of seismic energy in structures, Earthquake Engineering & Structural Dynamics 19(1):77-90, doi:10.1002/eqe.4290190108 | `building_exploratory` (3), `energy_balance` (6), `member_energy` (1) |
@@ -77,7 +78,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 
 | Module | Lines | Tags | Module-level tag | Sources cited | Internal cross-references |
 |---|---|---|---|---|---|
-| `aci_wall_shear` | 148 | 11 | yes | ACI 318-25, ASCE/SEI 7-22 | 9 |
+| `aci_wall_shear` | 157 | 12 | yes | ACI 318-25, ASCE/SEI 7-22, R18 | 10 |
 | `batch_execution` | 333 | 9 | none: process scheduling and input-hash binding; no literature basis | - | 8 |
 | `buckling_braces` | 170 | 9 | yes | L053 | 8 |
 | `building_exploratory` | 1925 | 33 | yes | Charney 2008, Christopoulos & Filiatrault 2006, L031, L045, L046, L299, L300, L301, LATBSDC 2020, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, PEER TBI 2017, R01, Uang & Bertero 1990, Zareian & Medina 2010 | 16 |
