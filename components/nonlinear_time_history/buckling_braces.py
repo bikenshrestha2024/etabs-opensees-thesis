@@ -28,6 +28,7 @@ SHORTENING, EXTENSION, LIFE_SAFETY = (3., 1.), (4.7, .24), .7
 WALL_WIDTH, RIB_WIDTH = .65, .30        # highly ductile braces, ANSI/AISC 341-22 Table D1.1a, printed p. 9.1-16
 # Round tubes: factor, exponent of the width use and exponent of the slenderness in Table C3.4, row 4, and D/t over E / (Ry Fy) in Table D1.1a, printed p. 9.1-17
 ROUND_SHORTENING, ROUND_EXTENSION, ROUND_WIDTH = (4.7, -1.7, .45), (2.8, -1.7, .45), .053
+ROUND_FRACTURE = .0871, -.050             # strain range at fracture over D/t, slenderness 50 to 80, Ashwin Kumar and Sahoo 2018 Table 7, p. 358
 ROUND_FIBRES = 24, 2                    # around the tube and through its wall
 
 
@@ -160,6 +161,23 @@ def install_buckling_braces(ops, payload, *, fy):
     return out
 
 
+def fracture_range(brace, length_m, slender, expected):
+    """Way from the longest to the shortest state at which a hollow brace is expected to fracture, in mm.
+
+    The model has no fracture, so a run is compared with this value afterwards. The tests and analyses behind it have a slenderness of 50 to 200.
+    Shorter braces are read from the edge of that range. For a square tube the authors call the result very conservative there. Ribs were not
+    tested and add nothing here. ``expected`` is the expected yield stress in kPa, ``slender`` is KL/r.
+    [REF L323 Ashwin Kumar and Sahoo 2018, DOI 10.1016/j.tws.2018.06.005, Eq. 2 with Table 7, pp. 358-359, and Eq. 3, p. 359]
+    [REF docs/source/components/nonlinear_time_history/buckling_braces.py.md]
+    """
+    from components.nbc105.rc_section_design import E_STEEL
+
+    ratio = brace["width_m"] / brace["wall_m"]
+    strain = (ROUND_FRACTURE[0] * math.exp(ROUND_FRACTURE[1] * ratio) if brace.get("round") else
+              2 * (expected / (2 * E_STEEL) + (.046 * (ratio - 4) ** -.2 * slender ** .3) ** 2))
+    return 1e3 * length_m * strain
+
+
 def deformation_limits(brace, clear_m=None):
     """Deformation of one saved brace at buckling and at yield, and how far it may go beyond them at life safety, in mm.
 
@@ -195,6 +213,7 @@ def deformation_limits(brace, clear_m=None):
     shorter, longer = (ROUND_SHORTENING, ROUND_EXTENSION) if brace.get("round") else ((SHORTENING[0], -1., SHORTENING[1]), (EXTENSION[0], -1., EXTENSION[1]))
     beyond = lambda rule, start, width_use: LIFE_SAFETY * rule[0] * width_use ** rule[1] * (slender * math.sqrt(fy / E_STEEL)) ** rule[2] * start
     return dict(length_m=length, buckling_mm=buckling, yield_mm=yielding, shortening_mm=beyond(shorter, buckling, use), extension_mm=beyond(longer, yielding, use),
+                fracture_range_mm=fracture_range(brace, length, slender, expected),
                 shortening_at_width_limit_mm=beyond(shorter, buckling, max(use, 1.)), width_use=use, whole_section_use=whole)
 
 

@@ -69,6 +69,21 @@ The designs without wall plates do not hold the clear length, so the report over
 
 The model shortens over the whole 4.84 m between the joints, and the limit counts from the buckling point of the clear length. This is on the safe side by 1.9 mm.
 
+## Fracture
+
+The model has no fracture. `fracture_range` gives the way from the longest to the shortest state of a brace at which tests of hollow tubes broke. `record_demands` compares it with every run in the row *Way from the longest to the shortest state*. The row informs, and the shortening limit above decides.
+
+| Tube | Rule for the strain range at fracture | Clear length 3.567 m |
+|---|---|---:|
+| Round, D/t 24 | 0.0871 e^(−0.050 D/t), Eq. 2 with Table 7, pp. 358 and 359 | 93.6 mm |
+| Square, 350 × 16 | 2 {Fy/2E + [0.046 (B/t)^−0.2 (KL/r)^0.3]²}, B/t less 4, Eq. 3, p. 359 | 40.0 mm |
+
+Source: P. C. Ashwin Kumar and D. R. Sahoo (2018), Fracture ductility of hollow circular and square steel braces under cyclic loading, *Thin-Walled Structures* 130, 347–361, [doi:10.1016/j.tws.2018.06.005](https://doi.org/10.1016/j.tws.2018.06.005) (L323). Eq. 3 is the rule of Tremblay et al. that the paper checks against tests.
+
+**Outside the tested range.** The paper covers a slenderness of 50 to 200. Ours is 25 and 23. For short square tubes the authors call Eq. 3 very conservative (pp. 359 and 360). Ribs were not tested. They count only in the slenderness, not in the width of the wall.
+
+The results of the runs are in the note [papers against design](../../../validation/20261226_PAPERS_AGAINST_DESIGN/README.md#brace-square-or-round).
+
 ## Ribs on the tube
 
 `rib_section` adds one flat rib along the middle of each face over the full length. The tube keeps its size. The model of a ribbed brace holds the whole steel area in `A`, `Iy` and `Iz` and the rib in `ribs_m` (depth, thickness). `source_tube` takes the ribs out again, so the tube is still rebuilt from its own area and stiffness, and `add_brace` puts tube and ribs in the fibres.
@@ -122,7 +137,7 @@ The row for round tubes follows the data of earlier standards (commentary, print
 
 ## Limits
 
-- Local buckling of the tube wall and fracture are not modelled. Check the peak shortening and the midspan strain of a run before using its brace forces.
+- Local buckling of the tube wall and fracture are not modelled. Check the peak shortening, the [fracture row](#fracture) and the midspan strain of a run before using its brace forces.
 - Two members per brace give the overall response. They do not give local strains for a fatigue check.
 - Gusset plates, beam midpoint joints and connections are not modelled or designed.
 

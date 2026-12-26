@@ -116,6 +116,14 @@ Jiang et al. (2019) tested six plated walls, again with steel sections in both e
 
 The walls had a plate of 4 or 5 mm and were 80 to 150 mm thick between their ends, so the numbers show the behaviour and are not used as strengths.
 
+**Newer tests, read in full on 26 December 2026.**
+
+| Paper | Finding | Here |
+|---|---|---|
+| Ji, Zhang, Cheng, Jia and Xu (2023), [doi:10.1061/JSENDH.STENG-11803](https://doi.org/10.1061/JSENDH.STENG-11803) (L319) | 21 walls carried 1.86 times the AISC strength of the plate alone in the mean and at least 1.31 times (Table 4). Plates were welded to steel sections along both edges | The same rule with 0.90 |
+| Wang, Tao, Fan and Nie (2018), [doi:10.1061/(ASCE)ST.1943-541X.0002073](https://doi.org/10.1061/(ASCE)ST.1943-541X.0002073) (L320) | Piers in uplift keep their strength up to 0.55 of the steel yield force (p. 14). Walls failed early where the steel was poorly anchored at the base (pp. 9 and 10) | At most 0.37. The anchorage is not designed |
+| Cho, Tupper, Cook and Mitchell (2004), [doi:10.1061/(ASCE)0733-9445(2004)130:5(762)](https://doi.org/10.1061/(ASCE)0733-9445(2004)130:5(762)) (L321) | Channels with welded studs at the wall ends did the work of bars and hoops | An option for the edge steel |
+
 **State in this project.** The model has the plate and no edge steel. The strength above therefore holds only when the drawings add edge steel. An angle or a channel on each side of the plate, inside the 600 mm wall, keeps the outer sizes. Its size is not final. The joint study of Codex works with angles, and one size for both studies follows from there. The weld must carry 0.6 Fy t = 5.8 kN/mm, which is a full-penetration weld or a 19 mm fillet on both sides with E70 electrodes. The [plate key study](../nbc105/p28_collector_trial.py.md) found the same from its own model. Its keys work with four held edges and fail with free edges, and a 32 mm receiving section reaches 0.97.
 
 Edge steel also raises the bending strength, so a wall can attract more shear before it yields. A run with edge steel has to show how much.

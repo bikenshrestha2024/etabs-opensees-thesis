@@ -27,6 +27,15 @@ def test_crack_friction_makes_wall_shear_jump():
     assert rough["after_kN"] == pytest.approx(crack.jump(0.4)["after_kN"], rel=0.01)
 
 
+def test_a_lower_crack_friction_gives_a_softer_wall():
+    """M45 pier with the bars of the building. The runs of M1 reach a shear angle of 0.07%."""
+    low, card = crack.shear_stress(0.5), crack.shear_stress(0.8)
+    assert list(low) == [0.0005, 0.001]
+    for angle in low:
+        assert 0.7 < low[angle] / card[angle] < 0.85
+    assert low[0.001] > 5.0                              # above 0.83 root f'c, so no run can show a shear failure by itself
+
+
 def failing_step(diagnostics):
     """A free joint on a yielding bar. The tolerance lies below rounding, so no attempt can pass."""
     ops.wipe()

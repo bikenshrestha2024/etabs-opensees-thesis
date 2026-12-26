@@ -1,6 +1,6 @@
 # 14 · From the papers to the M0–M6 comparison
 
-[Linear findings](../docs/validation/CHS457.md) · [Connection calculations](../docs/validation/CHS457_CONNECTIONS.md) · [Source ledger](../LITERATURE/CHS457_EVIDENCE.csv) · [DOIs for import](14_DOIs.txt)
+[Linear findings](../docs/validation/CHS457.md) · [Connection calculations](../docs/validation/CHS457_CONNECTIONS.md) · [Source ledger](../LITERATURE/CHS457_EVIDENCE.csv) · [DOIs for import](14_DOIs.txt) · [Our numbers against these papers](../docs/validation/20261226_PAPERS_AGAINST_DESIGN/README.md)
 
 **Thesis question.** When a rigid outrigger leg becomes a viscous link, how much drift and damage does it prevent, and where does the load go? A lower roof displacement is only one result. A credible answer also tracks the shear reaching the core, the unbalanced force at the chevron beam and the motion actually reaching the damper.
 

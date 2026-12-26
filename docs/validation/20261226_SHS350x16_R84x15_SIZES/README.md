@@ -86,7 +86,7 @@ NBC 105:2025 Annex B decides where it has a rule. ANSI/AISC 341-22 fills the res
 | Steel on all plate edges and around doors | §H6.4e, §H6.5d, §H6.6c | **Open**, not designed |
 | Studs | §H6.6d, p. 9.1-127 | 0.80 in the check of this project. The [connection study](../P28_JOINT.md) goes above 1 without edge steel, so open |
 
-**Where they meet.** The brace feet beside the core stand on wall corners with plates in both directions: 10 feet in M1 and M3, 20 in M5. The damper legs of M2, M4 and M6 meet the core the same way at 20, 20 and 40 ends. There the gusset can be welded to the edge steel, and the edge steel to the plate. All other feet stand on concrete columns and all chevron tops on concrete beams, so they need their own steel inside the concrete. Li et al. (2016), [doi:10.1007/s11803-016-0316-2](https://doi.org/10.1007/s11803-016-0316-2), tested steel angles for exactly this joint between an outrigger truss and a wall. Only its title and record were checked, not its text. It is on the list of [papers still needed](../../../LITERATURE/PAPERS_STILL_NEEDED.md).
+**Where they meet.** The brace feet beside the core stand on wall corners with plates in both directions: 10 feet in M1 and M3, 20 in M5. The damper legs of M2, M4 and M6 meet the core the same way at 20, 20 and 40 ends. There the gusset can be welded to the edge steel, and the edge steel to the plate. All other feet stand on concrete columns and all chevron tops on concrete beams, so they need their own steel inside the concrete. Li et al. (2016), [doi:10.1007/s11803-016-0316-2](https://doi.org/10.1007/s11803-016-0316-2), tested steel angles for exactly this joint between an outrigger truss and a wall. One anchor plate for each angle worked better than a common plate (pp. 7 to 9). The tested forces were about 1/27 of ours.
 
 The runs treat every joint as a pin that does not fail.
 
@@ -112,7 +112,7 @@ The highest shear stress is 5.7 MPa. The upper limit for design is 0.83√f'c = 
 
 The trial with the round tube was designed for M1 alone. 66 of its 100 coupling beams have fewer diagonal bars, 13% less on average, and the bars of many beams and columns differ too. Up to the same instant the largest shortening of both braces differs by at most 1.2 mm in the runs so far. The comparison is good enough to choose a brace, but not a final check. A chosen round brace needs the common bars of M0 to M6 first, and then the runs again.
 
-**The round brace went over its limit in Northridge.** Its largest shortening was 39.1 mm at 4.84 s, 1.17 of the limit of 33.5 mm, and 1.43 without the allowance for thick walls. The run stood at 5.63 of 6.50 s when this was written, on 26 December at 16:39. Kocaeli is finished with 32.9 mm, 0.98 of the limit. NBC 105:2025 main code §9.3.3, printed p. 47, takes the average when there are more than seven records, so the round brace is judged after all eight.
+**The round brace went over its limit in two of seven finished records.** Shortening after buckling over its limit: Kocaeli 0.98, Loma Prieta 1.11, Chi-Chi 0.79, Northridge 1.21, Kobe 0.64, Landers 0.49, Hector Mine 0.82. The highest mean of one brace is 0.59. The square brace has 1.62, 1.73 and 1.25 in the first three records and a mean of 1.14, where the round one has 0.76. NBC 105:2025 main code §9.3.3, printed p. 47, takes the average when there are more than seven records. Gorkha is still running, and even a result like Northridge would leave the mean at 0.67. A larger tube or a thicker wall plate [is not needed](../20261226_PAPERS_AGAINST_DESIGN/README.md#larger-tube-or-thicker-plate). The [note on the papers](../20261226_PAPERS_AGAINST_DESIGN/README.md#brace-square-or-round) adds the fracture estimate.
 
 ## Dampers
 
@@ -122,7 +122,7 @@ The trial with the round tube was designed for M1 alone. 66 of its 100 coupling 
 | M4 | 20 | the same | 2,701 kN | 49 mm |
 | M6 | 40 | the same | 2,783 kN | 46 mm |
 
-The design force adds 15% to the damper constant and 30% to the speed. Nine finished nonlinear building runs with the same damper and earlier brace sizes gave at most 1,918 kN and 29 mm. The rating of 3,000 kN and 125 mm is an assumption that a maker must confirm. Runs of M2, M4 and M6 with this list are still to come.
+The design force adds 15% to the damper constant and 30% to the speed. Nine finished nonlinear building runs with the same damper and earlier brace sizes gave at most 1,918 kN and 29 mm, or 2,450 kN and 47 mm with these margins. The rating of 3,000 kN and 125 mm is an assumption that a maker must confirm. Runs of M2, M4 and M6 with this list are still to come.
 
 ## Why the ribs changed
 
@@ -193,7 +193,7 @@ Eight records, short windows around the strongest part, 2.5% damping, confined s
 
 | Layout | Records finished | Result |
 |---|---:|---|
-| M1 | 0 of 8 | first five interrupted, all are repeated |
+| M1 | 3 of 8 | Kocaeli, Chi-Chi and Loma Prieta are finished. Brace shortening 1.62, 1.25 and 1.73, one pier of storey 2 at 1.02 in Kocaeli. All other checks pass. The other five wait for the choice of the brace |
 | M0, M2 to M6 | 0 of 8 | start after M1 |
 
 **First five runs of M1, interrupted when the computer program was closed.** They do not count for the mean, but the strongest part of Kocaeli was complete.
@@ -226,6 +226,8 @@ The model does not contain the fracture of a brace. A record far beyond the limi
 <!--/NLTHA-->
 
 ## Still open
+
+The [note on the papers](../20261226_PAPERS_AGAINST_DESIGN/README.md) compares these sizes with the tests, also the square with the round brace.
 
 - **Share of force after buckling, 0.60.** It comes from the fibre brace of this project. ANSI/AISC 341-22 §F2.3(b), printed p. 9.1-69, uses 0.3 for slender braces in steel frames. With 0.3 these beams would reach 1.74. The supervisor has to approve 0.60.
 - **Ribs on a tube are not named in the AISC table.** The reading of the rib as a support of the wall is a judgement of this project.

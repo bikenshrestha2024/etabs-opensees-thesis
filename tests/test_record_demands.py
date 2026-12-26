@@ -207,10 +207,12 @@ class BraceDeformationTests(unittest.TestCase):
             limits = r.brace_limits(run)["1238"]
             rows = [dict(storey="13", brace="1238", shorter_mm=limits["buckling_mm"] + 5, longer_mm=limits["yield_mm"] - 1)]
             found = r.brace_deformations(run, rows)
-        self.assertEqual([(c, s, m) for c, s, m, _, _ in found], [("brace_shortening", "13", "1238"), ("brace_extension", "13", "1238")])
+        self.assertEqual([(c, s, m) for c, s, m, _, _ in found], [("brace_shortening", "13", "1238"), ("brace_extension", "13", "1238"), ("brace_fracture", "13", "1238")])
         self.assertAlmostEqual(found[0][3], 5)
         self.assertAlmostEqual(found[0][4], limits["shortening_mm"])
         self.assertEqual(found[1][3], 0)                                         # below yield
+        self.assertAlmostEqual(found[2][3], rows[0]["shorter_mm"] + rows[0]["longer_mm"])          # the whole way, both directions
+        self.assertAlmostEqual(found[2][4], limits["fracture_range_mm"])
 
     def test_the_limit_uses_the_clear_length_of_the_design(self):
         """The part of the centre line inside the beams cannot shorten, ANSI/AISC 342-22 §C3.3a.1, p. 32: end to end of the brace."""
@@ -314,7 +316,7 @@ class SizeTests(unittest.TestCase):
 
     def test_side_values_are_named(self):
         """A rule of the linear design or a strength without the plate informs, but another check decides."""
-        self.assertEqual({k for k, c in r.CHECKS.items() if c.side}, {"wall_shear", "wall_shear_storey_concrete", "wall_shear_pier_concrete", "brace_tension", "brace_compression"})
+        self.assertEqual({k for k, c in r.CHECKS.items() if c.side}, {"wall_shear", "wall_shear_storey_concrete", "wall_shear_pier_concrete", "brace_tension", "brace_compression", "brace_fracture"})
         row = dict(records=8, max=1.2, mean=.8, by_event=dict(Kobe=1.2))
         self.assertEqual(r.verdict(row, side=True), "Side value. Above the limit in Kobe")
         self.assertEqual(r.verdict(dict(row, max=.9), side=True), "Side value. Enough in every record")

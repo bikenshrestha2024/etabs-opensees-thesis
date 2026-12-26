@@ -14,6 +14,7 @@ from components.nbc105 import combination_checks as combos
 from components.nbc105 import p28_move_members as members
 from components.nbc105 import p28_move_report as report
 from components.nbc105 import p28_recorders as rec
+from components.nbc105.constants import NBC105_TABLE_5_1_SEISMIC_WEIGHT_FACTORS
 from components.nbc105.p28_channels import align
 from components.nbc105.p28_linear import FRAME_SOLVER_TAG_BASE as BASE
 from components.nbc105.p28_linear import NAMES, rd, require, rows, save, sha256_file
@@ -72,7 +73,8 @@ def verify(root, study, name, *, geometry=None):
     require(
         math.isclose(
             p["gravity_by_pattern_kN"]["Live"],
-            0.3 * current["inputs"]["liveWeight"],
+            NBC105_TABLE_5_1_SEISMIC_WEIGHT_FACTORS["other_live"]
+            * current["inputs"]["liveWeight"],
             abs_tol=0.001,
         )
         and math.isclose(

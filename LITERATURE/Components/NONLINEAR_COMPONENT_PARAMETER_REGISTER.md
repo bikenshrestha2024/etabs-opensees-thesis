@@ -120,10 +120,10 @@ Status words describe the evidence for a number. No row is EXPERIMENT_VALIDATED 
 
 - **In code:** wall card fsam; nu 0.8, alpha 0.01
 - **Basis:** LITERATURE_PARAMETER_SET
-- **Sources:** L006 PEER 2015/12 Appendix B.3 (nu 0.8, alfadow 0.01); L094 Kolozvari et al. 2019 Section 5.2.3 (read in full: eta 1.0 and alpha 0.01 for slender and medium-rise walls, eta 0.35 and alpha 0.001 for squat walls with SFI-MVLEM-SQ)
+- **Sources:** L006 PEER 2015/12 Appendix B.3 (nu 0.8, alfadow 0.01); L094 Kolozvari et al. 2019 Section 5.2.3 (read in full: eta 1.0 and alpha 0.01 for slender and medium-rise walls, eta 0.35 and alpha 0.001 for squat walls with SFI-MVLEM-SQ); L332 Orakcal, Massone and Ulugtekin 2019, p. 19 (read in full: eta 0.5 recommended for real walls, 0.1 and 0.2 used for the small panels)
 - **What was read:** alpha 0.01 agrees in both sources. The shear-friction coefficient differs: PEER 2015/12 prints 0.8 for the specimen the card reproduces, while the 2019 paper used 1.0 for all its slender and medium-rise walls (RW2, WSH6, RW-A15-P10-S78, R2, TW2, TUB). The 2019 paper does not say why. The squat-wall values do not apply to a cantilever core wall of aspect ratio above 1.
 - **Status:** `ALPHA_AGREES_NU_DIFFERS_BETWEEN_SOURCES`
-- **Limit or action:** Run nu = 0.8 and 1.0 as a sensitivity before using shear demands; neither value is calibrated for this core.
+- **Limit or action:** One designed pier was tested with 0.35, 0.5, 0.8 and 1.0 (components/validation/crack_friction_check.py): at the shear angles of the M1 runs 0.5 lowers the shear by about 22 percent, so 0.8 is on the safe side for wall shear and not for drift. A building run with 0.5 is still to come; no value is calibrated for this core.
 
 ## W06 SFI_MVLEM_3D element inputs (Poisson, CoR, ThickMod)
 

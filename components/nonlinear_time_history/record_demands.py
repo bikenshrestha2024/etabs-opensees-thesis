@@ -65,6 +65,8 @@ CHECKS = {
     "coupling_turn": Check("Coupling beams", "Hinge rotation after yield", "mrad", "Rotation at which strength loss starts, without the bending of the beam, Naish et al. 2013 Table 5"),
     "brace_shortening": Check("Braces", "Shortening after buckling", "mm", "ANSI/AISC 342-22 Table C3.4, p. 38, life safety. Deformation check of NBC 105:2025 §9.3.3.2, p. 48"),
     "brace_extension": Check("Braces", "Extension after yield", "mm", "ANSI/AISC 342-22 Table C3.4, p. 39, life safety. Deformation check of NBC 105:2025 §9.3.3.2, p. 48"),
+    "brace_fracture": Check("Braces", "Way from the longest to the shortest state", "mm", "Expected fracture of hollow tubes, Ashwin Kumar and Sahoo 2018 Eq. 2 and 3, p. 359. Our braces are "
+                            "shorter than the tested ones, so this informs only. The model has no fracture", True),
     "brace_tension": Check("Braces", "Tension", "kN", "Yield strength. The extension decides", True),
     "brace_compression": Check("Braces", "Compression", "kN", "Buckling strength. The shortening decides", True),
     "damper_force": Check("Dampers", "Force with the design margins", "kN", "Assumed rating"),
@@ -266,7 +268,7 @@ def brace_limits(run, design=None):
 
 
 def brace_deformations(run, rows, design=None):
-    """Shortening beyond the buckling load and extension beyond yield of every brace: (check, storey, brace, mm, limit in mm).
+    """Shortening beyond the buckling load, extension beyond yield and the whole way between both ends: (check, storey, brace, mm, limit in mm).
 
     The force stops rising when a brace buckles, so the force alone does not show how far the brace went. The whole change of length between
     the joints counts for the clear length of the brace, because the parts inside the beams stay rigid.
@@ -277,7 +279,8 @@ def brace_deformations(run, rows, design=None):
         own = limits.get(row["brace"])
         if own and row["shorter_mm"] is not None:
             out += [("brace_shortening", row["storey"], row["brace"], max(0., row["shorter_mm"] - own["buckling_mm"]), own["shortening_mm"]),
-                    ("brace_extension", row["storey"], row["brace"], max(0., row["longer_mm"] - own["yield_mm"]), own["extension_mm"])]
+                    ("brace_extension", row["storey"], row["brace"], max(0., row["longer_mm"] - own["yield_mm"]), own["extension_mm"]),
+                    ("brace_fracture", row["storey"], row["brace"], max(0., row["longer_mm"]) + max(0., row["shorter_mm"]), own["fracture_range_mm"])]
     return out
 
 

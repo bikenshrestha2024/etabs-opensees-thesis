@@ -49,6 +49,7 @@ Resolution rules and the full citation of every source that is not in the master
 | L301 | INDEXED | A practical method for proper modeling of structural damping in inelastic plane structural systems | `building_exploratory` (3), `damping_regions` (3), `runner_and_gui` (2) |
 | L302 | INDEXED | A Method of Computation for Structural Dynamics | `outrigger_rom` (1), `runner_and_gui` (2) |
 | L303 | INDEXED | Krylov Subspace Accelerated Newton Algorithm: Application to Dynamic Progressive Collapse Simulation of Frames | `runner_and_gui` (1) |
+| L323 | INDEXED | Fracture ductility of hollow circular and square steel braces under cyclic loading | `buckling_braces` (1) |
 | LATBSDC 2020 | CITED_NOT_INDEXED | Los Angeles Tall Buildings Structural Design Council (2020) An Alternative Procedure for Seismic Analysis and Design of Tall Buildings Located in the Los Angeles Region (2020 edition) | `building_exploratory` (2), `damping_regions` (3), `runner_and_gui` (3), `soil_c_physics_preflight` (3) |
 | Li et al. 2025 | INDEXED | Li J., He G., Tian J. (2025) Seismic Performance and Flexural Capacity Analysis of Embedded Steel Plate Composite Shear Wall Structure with Fiber-Reinforced Concrete in the Plastic Hinge Zone, Buildings 15(2):291, doi:10.3390/buildings15020291 | `wall_steel_plates` (1) |
 | Liu et al. 2022 | INDEXED | Liu D., van den Boom S.J., Simone A., Aragón A.M. (2022) An interface-enriched generalized finite element formulation for locking-free coupling of non-conforming discretizations and contact, Computational Mechanics 70:477–499, doi:10.1007/s00466-022-02159-w | `core_wall_history` (1) |
@@ -81,7 +82,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 |---|---|---|---|---|---|
 | `aci_wall_shear` | 164 | 13 | yes | ACI 318-25, ASCE/SEI 7-22 | 11 |
 | `batch_execution` | 333 | 9 | none: process scheduling and input-hash binding; no literature basis | - | 8 |
-| `buckling_braces` | 208 | 12 | yes | ANSI/AISC 341-22, ANSI/AISC 342-22, ANSI/AISC 360-22, L053 | 9 |
+| `buckling_braces` | 227 | 14 | yes | ANSI/AISC 341-22, ANSI/AISC 342-22, ANSI/AISC 360-22, L053, L323 | 10 |
 | `building_exploratory` | 1926 | 33 | yes | Charney 2008, Christopoulos & Filiatrault 2006, L031, L045, L046, L299, L300, L301, LATBSDC 2020, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, PEER TBI 2017, R01, Uang & Bertero 1990, Zareian & Medina 2010 | 16 |
 | `component_response` | 453 | 8 | yes | L007 | 7 |
 | `concretecm_correction` | 160 | 6 | yes | Chang & Mander 1994, OpenSees documentation | 4 |
@@ -119,7 +120,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `pardiso_system` | 106 | 6 | yes | - | 6 |
 | `peak_window` | 90 | 4 | yes | NBC105-2025 | 3 |
 | `pilot_recording` | 424 | 13 | yes | OpenSees documentation, R05 | 10 |
-| `record_demands` | 705 | 28 | yes | ACI 318-25, ANSI/AISC 342-22, IS 456:2000, NBC105-2025 | 26 |
+| `record_demands` | 708 | 28 | yes | ACI 318-25, ANSI/AISC 342-22, IS 456:2000, NBC105-2025 | 26 |
 | `reduced_fvd_reference` | 108 | 4 | yes | L092, L197, L199 | 0 |
 | `rejected_steps` | 69 | 5 | yes | - | 5 |
 | `replay_prefix` | 222 | 4 | yes | - | 4 |
