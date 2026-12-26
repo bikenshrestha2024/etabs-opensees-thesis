@@ -54,14 +54,19 @@ A thin wide wall buckles locally, and the model does not show that. The limit of
 
 ## Finished runs of M1 against this limit
 
-The mean of the eight records decides (NBC 105:2025 §9.3.3, main code, printed p. 47).
+**The brace is at its limit and not yet shown to pass.** NBC 105:2025 §9.3.3, main code, printed p. 47, takes the largest value of fewer than 7 records and the mean of more than 7. No study of M1 has eight finished records yet. The runs with the 28 mm wall plate decide.
 
-| Runs of M1 | Mean of eight records, highest brace | Largest single record | Length in the rule |
-|---|---:|---:|---|
-| No wall plates | 0.44 | 1.08, Chi-Chi | 4.84 m, no clear length in that design |
-| Wall plates of 30 and 20 mm | 0.43 | 1.68, Kocaeli, 3 of 20 braces above 1 | 3.57 m |
+All rows use the clear length of 3.57 m and finished runs only. The mean is the highest mean that one brace has over the records.
 
-No brace is above the limit in the mean. The extension stays below 0.2 in every record. Single records above 1 mean that a few braces would be damaged beyond life safety in that earthquake. NBC judges the mean, so this is a remark and not a failure.
+| Runs of M1 | Finished records | Highest mean of one brace | Braces above 1 in the mean | Largest single record |
+|---|---:|---:|---:|---:|
+| No wall plates | 7, Hector Mine is missing | 1.01, brace 1229 | 1 of 20 | 2.03, Chi-Chi |
+| No wall plates, trial of other wall bars | 6 | 1.08, brace 1229 | 1 of 20 | 1.98, Northridge |
+| Wall plates of 30 and 20 mm, Kobe with 25 mm | 4 | 1.23, brace 1229 | 2 of 20 | 1.79, Kocaeli |
+
+The designs without wall plates do not hold the clear length, so the report over all records uses 4.84 m for them and shows 0.50 and 0.54 for the first two rows. The extension stays below 0.2 in the runs with plates.
+
+The model shortens over the whole 4.84 m between the joints, and the limit counts from the buckling point of the clear length. This is on the safe side by 1.9 mm.
 
 ## Ribs on the tube
 

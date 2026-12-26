@@ -8,7 +8,7 @@ Resolution rules and the full citation of every source that is not in the master
 
 | Source | Kind | Title or citation | Modules (tag count) |
 |---|---|---|---|
-| ACI 318-25 | OFFICIAL_DOCUMENTATION | American Concrete Institute (2025) ACI CODE-318-25: Building Code for Structural Concrete, Code Requirements and Commentary. Appendix A, printed from p. 621, and §18.10.4, p. 354. No DOI stated | `aci_wall_shear` (4), `record_demands` (2), `report_tables` (1) |
+| ACI 318-25 | OFFICIAL_DOCUMENTATION | American Concrete Institute (2025) ACI CODE-318-25: Building Code for Structural Concrete, Code Requirements and Commentary. Appendix A, printed from p. 621, and §18.10.4, p. 354. No DOI stated | `aci_wall_shear` (5), `record_demands` (3), `report_tables` (1) |
 | ANSI/AISC 341-22 | OFFICIAL_DOCUMENTATION | American Institute of Steel Construction (2022) ANSI/AISC 341-22: Seismic Provisions for Structural Steel Buildings. §H6, printed pp. 9.1-124 to 9.1-128, commentary pp. 9.1-399 to 9.1-401 | `buckling_braces` (1), `wall_steel_plates` (5) |
 | ANSI/AISC 342-22 | OFFICIAL_DOCUMENTATION | American Institute of Steel Construction (2022) ANSI/AISC 342-22: Seismic Provisions for Evaluation and Retrofit of Existing Structural Steel Buildings. §C3.3a.1, printed p. 32; Table C3.4, printed pp. 38-39; §C6, printed pp. 89-92; commentary p. 169 | `buckling_braces` (1), `record_demands` (1) |
 | ANSI/AISC 360-22 | OFFICIAL_DOCUMENTATION | American Institute of Steel Construction (2022) ANSI/AISC 360-22: Specification for Structural Steel Buildings. §B4.1b, printed p. 16.1-22; §E3, printed pp. 16.1-40 to 41; §I8.3, printed pp. 16.1-116 to 119 | `buckling_braces` (1) |
@@ -79,7 +79,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 
 | Module | Lines | Tags | Module-level tag | Sources cited | Internal cross-references |
 |---|---|---|---|---|---|
-| `aci_wall_shear` | 157 | 12 | yes | ACI 318-25, ASCE/SEI 7-22 | 10 |
+| `aci_wall_shear` | 164 | 13 | yes | ACI 318-25, ASCE/SEI 7-22 | 11 |
 | `batch_execution` | 333 | 9 | none: process scheduling and input-hash binding; no literature basis | - | 8 |
 | `buckling_braces` | 178 | 11 | yes | ANSI/AISC 341-22, ANSI/AISC 342-22, ANSI/AISC 360-22, L053 | 8 |
 | `building_exploratory` | 1925 | 33 | yes | Charney 2008, Christopoulos & Filiatrault 2006, L031, L045, L046, L299, L300, L301, LATBSDC 2020, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, PEER TBI 2017, R01, Uang & Bertero 1990, Zareian & Medina 2010 | 16 |
@@ -119,7 +119,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `pardiso_system` | 106 | 6 | yes | - | 6 |
 | `peak_window` | 90 | 4 | yes | NBC105-2025 | 3 |
 | `pilot_recording` | 424 | 13 | yes | OpenSees documentation, R05 | 10 |
-| `record_demands` | 630 | 24 | yes | ACI 318-25, ANSI/AISC 342-22, NBC105-2025 | 22 |
+| `record_demands` | 664 | 26 | yes | ACI 318-25, ANSI/AISC 342-22, NBC105-2025 | 24 |
 | `reduced_fvd_reference` | 108 | 4 | yes | L092, L197, L199 | 0 |
 | `rejected_steps` | 69 | 5 | yes | - | 5 |
 | `replay_prefix` | 222 | 4 | yes | - | 4 |

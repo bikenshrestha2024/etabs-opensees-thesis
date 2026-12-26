@@ -145,10 +145,17 @@ def older_rows(design_file, run):
     """
     if not Path(design_file).is_file() or not run["index"]:
         return []
-    design = json.loads(Path(design_file).read_text(encoding="utf-8"))
+    return rows_of_design(json.loads(Path(design_file).read_text(encoding="utf-8")), run)
+
+
+def rows_of_design(design, run, *, plates=True):
+    """Rows of a saved run from its checks, storey forces and the bars of ``design``. ``plates=False`` leaves the steel plates out.
+
+    [REF ACI 318-25 §A.11.3.2.1, p. 630; docs/source/components/nonlinear_time_history/aci_wall_shear.py.md]
+    """
     ratios = {w["pier"]: w["horizontal_ratio"] or 0. for w in design.get("walls") or ()}
     return _of_checks(run["pier_checks"], run["plane_checks"], storey_shears(run["forces"]), ratios, design["steel_fy_MPa"], run["index"]["storey_base_z_m"],
-                      {w["pier"]: w["plate_mm"] for w in design.get("walls") or () if w.get("plate_mm")})
+                      {w["pier"]: w["plate_mm"] for w in design.get("walls") or () if w.get("plate_mm")} if plates else None)
 
 
 def highest(found):

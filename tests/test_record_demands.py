@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 
 from components.nonlinear_time_history import record_demands as r
 
@@ -109,6 +110,27 @@ class WallShearStrengthTests(unittest.TestCase):
         self.assertEqual(r.aci_shear(dict(aci_checks=saved)), [("wall_shear_storey", 2, "All X walls", 4.5, 5.97), ("wall_shear_pier", 2, "X6_Z3.8-6.1_X6-8", 5.0, 5.97)])
         self.assertEqual(r.aci_shear({}), [])
 
+    def test_the_concrete_alone_is_a_side_value_of_a_plated_design(self):
+        rows = [dict(scope="PIER", storey=2, member="P1", stress_MPa=5., limit_MPa=3.88, decides="concrete")]
+        with mock.patch.object(r.aci_wall_shear, "rows_of_design", return_value=rows) as asked:
+            design = dict(walls=[dict(pier="P1", plate_mm=28.)])
+            self.assertEqual(r.concrete_shear({}, design), [("wall_shear_pier_concrete", 2, "P1", 5., 3.88)])
+            self.assertEqual(asked.call_args.kwargs, dict(plates=False))
+            self.assertEqual(r.concrete_shear({}, dict(walls=[dict(pier="P1", plate_mm=0.)])), [])         # without a plate the deciding row says it
+
+    def test_a_changed_rule_asks_for_a_new_reading_of_the_run(self):
+        """The values are kept beside the run. They belong to the limits that were in force then."""
+        before = r.reading_tag(Path("20261226_093822/Reinforcement_Design.json"))
+        with mock.patch.dict(r.CHECKS, brace_shortening=r.CHECKS["brace_shortening"]._replace(basis="Another rule")):
+            self.assertNotEqual(r.reading_tag(Path("20261226_093822/Reinforcement_Design.json")), before)
+        self.assertEqual(before, json.loads(json.dumps(before)))
+
+    def test_the_part_that_carries_the_wall_is_named(self):
+        """A lower use can come from the plate alone, so the row says so."""
+        saved = dict(scope="PIER", storey="2", member="P1", stress_MPa="5.0", limit_MPa="6.687", decides="plate")
+        self.assertEqual(r.aci_shear(dict(aci_checks=[saved]))[0][2], "P1, plate alone")
+        self.assertEqual(r.aci_shear(dict(aci_checks=[dict(saved, decides="concrete")]))[0][2], "P1")
+
 
 class WallShearAngleTests(unittest.TestCase):
     def test_the_angle_of_a_pier_is_the_weighted_mean_of_its_elements(self):
@@ -167,8 +189,17 @@ class EnvelopeTests(unittest.TestCase):
     def test_largest_and_mean_of_the_records_with_the_place_of_the_largest(self):
         found = r.envelope(self.runs)["M1", "wall_shear"]
         self.assertEqual((found["max"], found["event"], found["storey"], found["member"]), (1.2, "Landers", 9, "b"))
-        self.assertAlmostEqual(found["mean"], (.8 + 1.2 + .2) / 3)
         self.assertEqual(found["records"], 3)
+
+    def test_the_mean_belongs_to_one_member(self):
+        """NBC 105:2025 §9.3.3 takes the average of a response quantity. The worst pier changes from record to record, so its peaks are not one quantity."""
+        found = r.envelope(self.runs)["M1", "wall_shear"]
+        self.assertAlmostEqual(found["mean"], (.6 + 1.2 + .1) / 3)
+        self.assertEqual((found["mean_storey"], found["mean_member"]), (9, "b"))
+
+    def test_several_places_on_one_member_count_with_the_largest(self):
+        runs = [dict(layout="M1", event=e, rows=[row("beam_core", u, 3), row("beam_core", v, 3)]) for e, u, v in (("Kobe", .8, .6), ("Landers", .2, .4))]
+        self.assertAlmostEqual(r.envelope(runs)["M1", "beam_core"]["mean"], .6)
 
     def test_nbc_judges_the_mean_only_above_seven_records(self):
         self.assertEqual(r.deciding(dict(max=1.2, mean=.7, records=7)), 1.2)
@@ -215,6 +246,13 @@ class SizeTests(unittest.TestCase):
         self.assertEqual(found, {"Beams": "480 × 1,000 mm", "Columns": "1,100 and 1,250 mm square", "Walls": "600 mm", "Coupling beams": "600 × 1,500 mm",
                                  "Braces": "400*400*16 SHS", "Slabs": "140 mm", "Dampers": "Cd 5,200 kN(s/m)^0.4"})
 
+    def test_the_steel_plate_of_the_walls_is_named(self):
+        walls = [dict(thickness_mm=600., plate_mm=28.), dict(thickness_mm=600., plate_mm=0.)]
+        found = lambda walls: r.sizes(dict(beams=[], columns=[], walls=walls, coupling_beams=[], braces=[], slabs=[]))["Walls"]
+        self.assertEqual(found(walls), "600 mm, steel plate 0 and 28 mm")
+        self.assertEqual(found(walls[:1]), "600 mm, steel plate 28 mm")
+        self.assertEqual(found(walls[1:]), "600 mm")
+
     def test_a_kind_without_members_has_no_size(self):
         self.assertNotIn("Braces", r.sizes(dict(beams=[], columns=[], walls=[], coupling_beams=[], braces=[], slabs=[])))
 
@@ -225,6 +263,13 @@ class SizeTests(unittest.TestCase):
         self.assertEqual(r.verdict(row), "Mean of the records is enough. Above the limit in Kobe, Gorkha")
         self.assertEqual(r.verdict(dict(row, records=7)), "Above the limit in Kobe, Gorkha")
         self.assertEqual(r.verdict(dict(row, mean=1.05)), "Above the limit in Kobe, Gorkha")
+
+    def test_side_values_are_named(self):
+        """A rule of the linear design or a strength without the plate informs, but another check decides."""
+        self.assertEqual({k for k, c in r.CHECKS.items() if c.side}, {"wall_shear", "wall_shear_storey_concrete", "wall_shear_pier_concrete", "brace_tension", "brace_compression"})
+        row = dict(records=8, max=1.2, mean=.8, by_event=dict(Kobe=1.2))
+        self.assertEqual(r.verdict(row, side=True), "Side value. Above the limit in Kobe")
+        self.assertEqual(r.verdict(dict(row, max=.9), side=True), "Side value. Enough in every record")
 
 
 class ReportTests(unittest.TestCase):
@@ -246,6 +291,13 @@ class ReportTests(unittest.TestCase):
             self.assertIn("sizing trial", " ".join(str(c.value) for c in book["Summary"]["A"][:3]))
             with self.assertRaises(FileExistsError):
                 r.write(runs, {}, target)
+
+    def test_only_a_deciding_check_above_the_limit_gets_a_frame(self):
+        """A side value above 1 is no failure, so the figure names it and leaves it without a frame."""
+        figure = r._grid(["wall_shear_pier", "wall_shear_pier_concrete"], ["M1"], lambda c, m: 1.4)
+        ax, = figure.axes
+        self.assertEqual(len(ax.patches), 1)
+        self.assertEqual([t.get_text().endswith("(side value)") for t in ax.get_yticklabels()], [False, True])
 
     def test_the_legend_stays_inside_the_figure_and_clear_of_the_footer(self):
         for count in (1, 2, 4, 7):

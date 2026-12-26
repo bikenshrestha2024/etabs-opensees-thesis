@@ -6,4 +6,6 @@ The whole check is worked out a second time in lb, in and psi and must give the 
 
 The storey row must use the largest storey force of the history, and every pier its own force and bars. Walls without known bars are left out. A run that has not saved storey forces yet must still give its pier rows.
 
+A plated wall must also be judged by its concrete alone when asked, with a higher use than with its plate.
+
 `test_a_coupling_beam_with_diagonal_bars_may_reach_ten_root_fc` checks 0.85 · 10√f'c for M45 against the same number worked out in psi.

@@ -37,8 +37,10 @@ class Check(NamedTuple):
     title: str
     unit: str
     basis: str
+    side: bool = False          # informs, while another check decides
 
 
+PLATE_RULE = "The reinforced concrete alone or its steel plate alone, ANSI/AISC 341-22 Eq. H6-1, p. 9.1-126, never both added"
 CHECKS = {
     "drift": Check("Storeys", "Drift", "ratio", "NBC 105:2025 §5.5.3, p. 37, 2.5% at ULS"),
     "column_core": Check("Columns", "Strain of the confined core", "ratio of the strain limit", "Strain at hoop fracture of the designed hoops"),
@@ -50,17 +52,19 @@ CHECKS = {
     "wall_shear_struts": Check("Walls", "Strain of the diagonal concrete", "strain", "0.0035, IS 456:2000 §38.1(b). Deformation check of NBC 105:2025 §9.3.3.2, p. 48"),
     "wall_shear_angle": Check("Walls", "Shear angle of the piers", "ratio", "0.60%, FEMA 356 Table 6-19, p. 6-52, life safety. Deformation check of NBC 105:2025 §9.3.3.2, p. 48"),
     "wall_shear_strength": Check("Walls", "Shear of the whole wall against its expected strength", "MPa on the net area", "PEER 2017/06 Eq. 4-2, p. 4-29, for walls with small bending strains"),
-    "wall_shear_storey": Check("Walls", "Shear of all walls of one direction", "MPa on the net area", aci_wall_shear.RULE + ". Project rule for the wall shear of nonlinear runs"),
-    "wall_shear_pier": Check("Walls", "Shear of a single pier", "MPa on the net area", aci_wall_shear.RULE + ". Project rule for the wall shear of nonlinear runs"),
+    "wall_shear_storey": Check("Walls", "Shear of all walls of one direction", "MPa on the net area", f"{aci_wall_shear.RULE}. Project rule for the wall shear of nonlinear runs. {PLATE_RULE}"),
+    "wall_shear_pier": Check("Walls", "Shear of a single pier", "MPa on the net area", f"{aci_wall_shear.RULE}. Project rule for the wall shear of nonlinear runs. {PLATE_RULE}"),
+    "wall_shear_storey_concrete": Check("Walls", "Shear of all walls of one direction, as if they had no plate", "MPa on the net area", aci_wall_shear.RULE + ". Shows what the plate is needed for", True),
+    "wall_shear_pier_concrete": Check("Walls", "Shear of a single pier, as if it had no plate", "MPa on the net area", aci_wall_shear.RULE + ". Shows what the plate is needed for", True),
     "wall_aci_concrete": Check("Walls", "Vertical concrete strain at the wall ends", "strain", "0.005, ACI 318-25 §A.11.3.2.1(c), p. 630. Below it the shear strength of the rule holds"),
     "wall_aci_bars": Check("Walls", "Vertical bar strain at the wall ends", "strain", "0.01, ACI 318-25 §A.11.3.2.1(d), p. 630. Below it the shear strength of the rule holds"),
-    "wall_shear": Check("Walls", "Shear stress against the design limit, as a screen", "MPa", "NBC 105:2025 Annex A §5.2, p. 77, 0.62√fck. A rule for the factored design shear"),
+    "wall_shear": Check("Walls", "Shear stress against the design limit, as a screen", "MPa", "NBC 105:2025 Annex A §5.2, p. 77, 0.62√fck. A rule for the factored design shear", True),
     "wall_bars": Check("Walls", "Horizontal steel of the piers", "mm²", "NBC 105:2025 Annex A §5.2, p. 77"),
     "coupling_turn": Check("Coupling beams", "Hinge rotation", "mrad", "Rotation at which strength loss starts"),
     "brace_shortening": Check("Braces", "Shortening after buckling", "mm", "ANSI/AISC 342-22 Table C3.4, p. 38, life safety. Deformation check of NBC 105:2025 §9.3.3.2, p. 48"),
     "brace_extension": Check("Braces", "Extension after yield", "mm", "ANSI/AISC 342-22 Table C3.4, p. 39, life safety. Deformation check of NBC 105:2025 §9.3.3.2, p. 48"),
-    "brace_tension": Check("Braces", "Tension", "kN", "Yield strength"),
-    "brace_compression": Check("Braces", "Compression", "kN", "Buckling strength"),
+    "brace_tension": Check("Braces", "Tension", "kN", "Yield strength. The extension decides", True),
+    "brace_compression": Check("Braces", "Compression", "kN", "Buckling strength. The shortening decides", True),
     "damper_force": Check("Dampers", "Force with the design margins", "kN", "Assumed rating"),
     "damper_stroke": Check("Dampers", "Stroke with the design margins", "mm", "Assumed rating"),
 }
@@ -151,8 +155,19 @@ def aci_shear(run):
 
     [REF ACI 318-25 §A.11.3.2.1, p. 630; docs/source/components/nonlinear_time_history/record_demands.py.md]
     """
-    return [(f"wall_shear_{row['scope'].lower()}", int(row["storey"]), row["member"], float(row["stress_MPa"]), float(row["limit_MPa"]))
-            for row in run.get("aci_checks") or ()]
+    return [(f"wall_shear_{row['scope'].lower()}", int(row["storey"]), row["member"] + (", plate alone" if row.get("decides") == "plate" else ""),
+             float(row["stress_MPa"]), float(row["limit_MPa"])) for row in run.get("aci_checks") or ()]
+
+
+def concrete_shear(run, design):
+    """The same rule for the walls of a plated design as if they had no plate. A side value, so the work of the plate stays visible.
+
+    [REF ACI 318-25 §A.11.3.2.1, p. 630; docs/source/components/nonlinear_time_history/record_demands.py.md]
+    """
+    if not any(wall.get("plate_mm") for wall in design.get("walls") or ()):
+        return []
+    return [(f"wall_shear_{row['scope'].lower()}_concrete", int(row["storey"]), row["member"], row["stress_MPa"], row["limit_MPa"])
+            for row in aci_wall_shear.rows_of_design(design, run, plates=False)]
 
 
 def aci_strains(walls):
@@ -261,7 +276,7 @@ def member_rows(run, design):
         add("wall_shear", row["storey"], row["plane"], row["stress"], row["limit"])
     for found in wall_shear_strengths(planes.rows if planes else (), design):
         add("wall_shear_strength", *found)
-    for found in aci_shear(run):
+    for found in aci_shear(run) + (concrete_shear(run, design) if run["index"] else []):
         add(*found)
     walls = report_tables._walls(run) if run["index"] else None
     for found in aci_strains(walls.rows if walls else ()):
@@ -300,6 +315,14 @@ def runs_of(case, model_sha256):
     return found
 
 
+def reading_tag(design_file):
+    """The design and the limits that saved values belong to. Values with another tag are read again.
+
+    [REF docs/source/components/nonlinear_time_history/record_demands.py.md]
+    """
+    return [Path(design_file).parent.name, {name: check.basis for name, check in CHECKS.items()}]
+
+
 def read_run(folder, design_file):
     """One run as {layout, event, rows, ...}. It is kept beside the run, so a later call is fast.
 
@@ -308,7 +331,7 @@ def read_run(folder, design_file):
     from components.nonlinear_time_history import result_book
 
     folder, design_file = Path(folder), Path(design_file)
-    saved, tag = folder / SAVED, [design_file.parent.name, list(CHECKS)]
+    saved, tag = folder / SAVED, reading_tag(design_file)
     if saved.is_file():
         kept = json.loads(saved.read_text(encoding="utf-8"))
         if kept["tag"] == tag:
@@ -325,21 +348,25 @@ def read_run(folder, design_file):
 
 
 def envelope(runs):
-    """{(layout, check): largest use, its place and record, and the mean of the largest use of each record}.
+    """{(layout, check): largest use, its place and record, and the highest mean that one member has over the records}.
 
+    The worst member changes from record to record. The mean of those peaks belongs to no member, so the mean is taken member by member.
     [REF NBC105-2025 §9.3.3, printed p. 47, docs/source/components/nonlinear_time_history/record_demands.py.md]
     """
-    peaks = defaultdict(dict)
+    peaks, members = defaultdict(dict), defaultdict(lambda: defaultdict(dict))
     for run in runs:
         for row in run["rows"]:
-            mine = peaks[run["layout"], row["check"]]
+            mine, own = peaks[run["layout"], row["check"]], members[run["layout"], row["check"]][row["storey"], row["member"]]
+            own[run["event"]] = max(own.get(run["event"], 0.), row["use"])
             if run["event"] not in mine or row["use"] > mine[run["event"]]["use"]:
                 mine[run["event"]] = row
     found = {}
     for key, records in peaks.items():
         event = max(records, key=lambda e: records[e]["use"])
         top = records[event]
-        found[key] = dict(max=top["use"], mean=float(np.mean([r["use"] for r in records.values()])), records=len(records), event=event,
+        means = {place: float(np.mean(list(uses.values()))) for place, uses in members[key].items()}
+        place = max(means, key=means.get)
+        found[key] = dict(max=top["use"], mean=means[place], mean_storey=place[0], mean_member=place[1], records=len(records), event=event,
                           storey=top["storey"], member=top["member"], demand=top["demand"], limit=top["limit"], by_event={e: r["use"] for e, r in records.items()})
     return found
 
@@ -371,12 +398,15 @@ def sizes(design):
              "Coupling beams": several(design["coupling_beams"], lambda r: f"{1e3 * r['thickness_m']:,.0f} × {1e3 * r['depth_m']:,.0f} mm"),
              "Braces": several(design["braces"], lambda r: r["section"]), "Slabs": several(design.get("slabs") or [], lambda r: r["thickness_mm"]),
              "Dampers": several(design.get("dampers") or [], lambda r: f"Cd {float(r['Cd']):,.0f} kN(s/m)^{float(r['alpha']):g}")}
-    words = {"Columns": " mm square", "Walls": " mm", "Slabs": " mm"}
+    plates = several(design["walls"], lambda r: r.get("plate_mm") or 0.)
+    words = {"Columns": " mm square", "Walls": " mm" + (f", steel plate {plates} mm" if plates not in ("", "0") else ""), "Slabs": " mm"}
     return {k: v + words.get(k, "") for k, v in found.items() if v}
 
 
-def verdict(row):
+def verdict(row, *, side=False):
     """What the records say about the size, in words. [REF NBC105-2025 §9.3.3, printed p. 47]"""
+    if side:
+        return "Side value. " + verdict(dict(row, records=0))
     above = ", ".join(e for e, u in row["by_event"].items() if u > 1)
     if row["max"] <= 1:
         return "Enough in every record"
@@ -386,7 +416,7 @@ def verdict(row):
 # --- figures ----------------------------------------------------------------------------------------------------------------
 
 def _grid(rows, columns, value, *, size=(9.2, 5.6)):
-    """Table of uses, darker for a higher use. A use above the limit has a frame and bold figures."""
+    """Table of uses, darker for a higher use. A use above the limit has bold figures, and a frame where the check decides."""
     from matplotlib.colors import LinearSegmentedColormap
     from matplotlib.patches import Rectangle
 
@@ -394,6 +424,7 @@ def _grid(rows, columns, value, *, size=(9.2, 5.6)):
 
     fig, (ax,) = _figure(1, 1, size)
     ax.grid(False)
+    side_value = [r in CHECKS and CHECKS[r].side for r in rows]
     shades = LinearSegmentedColormap.from_list("use", ("#ffffff", "#cfe1f7", "#7fb1ea", "#257de0", "#123f73"))
     data = np.array([[np.nan if value(r, c) is None else value(r, c) for c in columns] for r in rows], dtype=float)
     ax.imshow(np.ma.masked_invalid(data), cmap=shades, vmin=0, vmax=1.25, aspect="auto")
@@ -401,12 +432,12 @@ def _grid(rows, columns, value, *, size=(9.2, 5.6)):
         use = data[i, j]
         if np.isfinite(use):
             ax.text(j, i, f"{use:.2f}", ha="center", va="center", fontsize=9, color="white" if use > .7 else INK, fontweight="bold" if use > 1 else "normal")
-            if use > 1:
+            if use > 1 and not side_value[i]:
                 ax.add_patch(Rectangle((j - .47, i - .45), .94, .9, fill=False, edgecolor=INK, linewidth=1.8))
         else:
             ax.text(j, i, "–", ha="center", va="center", fontsize=9, color=INK)
     ax.set_xticks(range(len(columns)), columns)
-    ax.set_yticks(range(len(rows)), [f"{CHECKS[r].member}: {CHECKS[r].title.lower()}" if r in CHECKS else r for r in rows])
+    ax.set_yticks(range(len(rows)), [f"{CHECKS[r].member}: {CHECKS[r].title.lower()}" + " (side value)" * side if r in CHECKS else r for r, side in zip(rows, side_value)])
     ax.tick_params(length=0, labelsize=8.5)
     ax.xaxis.tick_top()
     for side in ax.spines.values():
@@ -452,7 +483,7 @@ def _figures(runs, found):
     get = lambda key: lambda c, m: found[m, c][key] if (m, c) in found else None
     per_record = lambda c, e: max((found[m, c]["by_event"][e] for m in layouts if e in found.get((m, c), {}).get("by_event", {})), default=None)
     drawn = [("01_Largest_Use", "Largest use of each kind of member in any record. 1.00 is the limit", _grid(checks, layouts, get("max"))),
-             ("02_Mean_Use", "Mean over the records of the largest use in each record. 1.00 is the limit", _grid(checks, layouts, get("mean")))]
+             ("02_Mean_Use", "Highest mean that one member has over the records. 1.00 is the limit", _grid(checks, layouts, get("mean")))]
     if "wall_shear" in checks:
         drawn.append(("03_Wall_Shear_by_Storey", "Shear stress of the whole walls against 0.62√fck", _by_storey(runs, "wall_shear", 1., "Shear stress / limit", 1.)))
     if "drift" in checks:
@@ -478,11 +509,12 @@ def _tables(runs, found, member_sizes):
     use = lambda key="use", header="Use": Column(key, header, "0.00", "{demand}/{limit}")
     order = {c: k for k, c in enumerate(CHECKS)}
     keys = sorted(found, key=lambda k: (k[0], order[k[1]]))
-    rows = [dict(layout=m, kind=CHECKS[c].member, check=CHECKS[c].title, unit=CHECKS[c].unit, use=found[m, c]["max"], verdict=verdict(found[m, c]), basis=CHECKS[c].basis,
-                 **{k: found[m, c][k] for k in ("event", "storey", "member", "demand", "limit", "mean", "records")}) for m, c in keys]
+    rows = [dict(layout=m, kind=CHECKS[c].member, check=CHECKS[c].title, unit=CHECKS[c].unit, use=found[m, c]["max"], verdict=verdict(found[m, c], side=CHECKS[c].side), basis=CHECKS[c].basis,
+                 **{k: found[m, c][k] for k in ("event", "storey", "member", "demand", "limit", "mean", "mean_storey", "mean_member", "records")}) for m, c in keys]
     summary = Table("Summary", "Largest use of every kind of member over the earthquake records", (
         Column("layout", "Layout", "@"), Column("kind", "Member", "@"), Column("check", "Check", "@"), Column("demand", "Demand", "#,##0.000"), Column("limit", "Limit", "#,##0.000"),
-        Column("unit", "Unit", "@"), use("use", "Largest use"), Column("mean", "Mean use of the records", "0.00"), Column("records", "Records", "0"),
+        Column("unit", "Unit", "@"), use("use", "Largest use"), Column("mean", "Highest mean of one member", "0.00"),
+        Column("mean_storey", "Storey of the mean", "0"), Column("mean_member", "Member of the mean", "@"), Column("records", "Records", "0"),
         Column("event", "Governing record", "@"), Column("storey", "Storey", "0"), Column("member", "Member or wall", "@"), Column("verdict", "Result", "@"), Column("basis", "Limit from", "@")), rows, _basis(runs))
     kinds = list(dict.fromkeys(k for own in member_sizes.values() for k in own))
     size = Table("Sizes", "Sizes used in the runs", (Column("kind", "Member", "@"), *(Column(m, m, "@") for m in sorted(member_sizes))),
@@ -521,28 +553,31 @@ def _report(path, runs, found, member_sizes, figures):
     word, layouts = _Word(dict(tables={}), figures), sorted({r["layout"] for r in runs})
     word.text("Member sizes under the earthquake records", "Title")
     word.text(_basis(runs))
-    above = sorted((k for k, r in found.items() if r["max"] > 1), key=lambda k: -found[k]["max"])
     word.heading("Result")
-    if above:
-        word.text(f"{len(found) - len(above)} of {len(found)} checks stay within their limit in every record. These go above it:")
-        lines = []
+    decides = {k: r for k, r in found.items() if not CHECKS[k[1]].side}
+    failed = {k for k, r in decides.items() if deciding(r) > 1}
+    word.text(f"{len(decides) - len(failed)} of {len(decides)} deciding checks stay within their limit by NBC 105:2025 §9.3.3, p. 47." + (" Every one passes." if not failed else ""))
+    for title, group in (("Above the limit:", failed), ("Within the limit in the mean of the records, but above it in single records:", {k for k, r in decides.items() if r["max"] > 1} - failed),
+                         ("Side values above 1. Another check decides:", {k for k, r in found.items() if CHECKS[k[1]].side and r["max"] > 1})):
+        above, lines = sorted(group, key=lambda k: -found[k]["max"]), []
+        if not above:
+            continue
+        word.text(title)
         for check in dict.fromkeys(c for _, c in above):
             mine = [(m, found[m, c]) for m, c in above if c == check]
             (layout, top), means = mine[0], sorted(r["mean"] for _, r in mine)
             also = ", ".join(sorted(m for m, _ in mine[1:]))
             lines.append(f"{CHECKS[check].member}, {CHECKS[check].title.lower()}: up to {top['max']:.2f} of the limit in {layout} ({top['event']}, storey {top['storey']})."
-                         + (f" Also above in {also}." if also else "") + f" Mean of the records {means[0]:.2f}" + (f" to {means[-1]:.2f}." if len(means) > 1 else "."))
+                         + (f" Also above in {also}." if also else "") + f" Highest mean of one member {means[0]:.2f}" + (f" to {means[-1]:.2f}." if len(means) > 1 else "."))
         word.bullets(lines)
-    else:
-        word.text(f"All {len(found)} checks stay within their limit in every record.")
-    word.text("NBC 105:2025 §9.3.3, p. 47, uses the mean of more than 7 records and the largest value of fewer. The code judges members of a nonlinear run by their deformation (§9.3.3.2, p. 48). "
+    word.text("NBC 105:2025 §9.3.3, p. 47, uses the mean of more than 7 records and the largest value of fewer. The mean is taken for each member by itself. The code judges members of a nonlinear run by their deformation (§9.3.3.2, p. 48). "
               "For the shear of the walls these are the strains of the horizontal bars and of the diagonal concrete, and for the braces the shortening after buckling and the extension after yield (ANSI/AISC 342-22 Table C3.4, pp. 38-39). NBC names no wall shear rule for nonlinear runs. The project therefore checks the shear strength of the walls by ACI 318-25 Appendix A (§A.11.3.2.1, p. 630) with the margin of ASCE 7-22 (Eq. 16.4-1, p. 190), for all walls of a direction and for every pier. All values are in N, mm and MPa. The shear stress limit of the linear design and the brace strengths are further screens. A brace is meant to yield or buckle before the members beside it (Annex B §6.1, p. 93).")
     word.heading("Sizes")
     kinds = list(dict.fromkeys(k for own in member_sizes.values() for k in own))
     same = {k: sorted({own[k] for own in member_sizes.values() if k in own}) for k in kinds}
     word.table("Sizes and largest use of each kind of member", ("Member", "Size", "Largest use", "Check", "Layout", "Record"),
                [(k, " or ".join(same[k]), *((f"{found[top]['max']:.2f}", CHECKS[top[1]].title, top[0], found[top]["event"]) if top else ("–", "Not checked in these runs", "", "")))
-                for k in kinds for top in [max((q for q in found if CHECKS[q[1]].member == k), key=lambda q: found[q]["max"], default=None)]], widths=(1.5, 3, 1.1, 2.6, .9, 1.4), words=(0, 1, 3, 4, 5))
+                for k in kinds for top in [max((q for q in decides if CHECKS[q[1]].member == k), key=lambda q: found[q]["max"], default=None)]], widths=(1.5, 3, 1.1, 2.6, .9, 1.4), words=(0, 1, 3, 4, 5))
     word.heading("Every check")
     word.figure("01_Largest_Use", "02_Mean_Use", "05_Governing_Record")
     word.heading("Over the height")

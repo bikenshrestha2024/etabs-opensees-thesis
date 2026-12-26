@@ -1,0 +1,26 @@
+{
+ "task": "Average the earthquake records member by member and correct the brace results of M1",
+ "editor": "Claude",
+ "model": "claude-opus-5-6",
+ "utc": "2026-12-26T04:50:00Z",
+ "branch": "main",
+ "base_sha": "42a2b758",
+ "edited_paths": [
+  "components/nonlinear_time_history/aci_wall_shear.py",
+  "components/nonlinear_time_history/record_demands.py",
+  "docs/source/components/nonlinear_time_history/aci_wall_shear.py.md",
+  "docs/source/components/nonlinear_time_history/buckling_braces.py.md",
+  "docs/source/components/nonlinear_time_history/record_demands.py.md",
+  "docs/source/tests/test_aci_wall_shear.py.md",
+  "docs/source/tests/test_record_demands.py.md",
+  "docs/validation/20261225_SHS350x16_R90x14_SIZES/README.md",
+  "engineering/agent_edits/2026-12-26/aisc-2022-standards.json",
+  "tests/test_aci_wall_shear.py",
+  "tests/test_record_demands.py"
+ ],
+ "finding": "The report over all records averaged the peak of the worst member of each record, which belongs to no member. A lower wall shear use did not say that the steel plate alone carries the wall. The brace table of M1 also counted unfinished runs.",
+ "change": "The mean is taken for each member and the highest one counts. Plated walls say plate alone and are also shown as if they had no plate, as a side value. Side values are named and never decide. Saved values are read again when a limit changes. The size table names the plate.",
+ "result": "Clear length 3.57 m, finished M1 runs: highest mean of one brace 1.01 of the limit without plates (7 records) and 1.23 with plates of 30 and 20 mm (4 records). The brace is at its limit and not yet shown to pass. The eight records with the 28 mm plate decide.",
+ "test_result": "New tests failed first and pass now.",
+ "engineering_status": "Research output, not a design approval."
+}

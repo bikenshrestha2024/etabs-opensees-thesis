@@ -11,3 +11,7 @@ The expected shear strength of a wall must follow PEER 2017/06 Eq. 4-2 with its 
 For a steel brace only the shortening beyond its buckling load and the extension beyond yield count against the deformation limit. A run without buckling braces gives no rows.
 - The wall shear rows of a run are used as saved, so a wall with a steel plate keeps the limit of its plate.
 - The expected strength of a whole wall is that of its plates where they are stronger.
+- The mean must belong to one member. Several places on one member count with the largest.
+- A wall that its plate carries must say so, and the same wall without its plate must appear as a side value. Side values must be named in the result.
+- Values that were read with another limit must be read again.
+- The size table must name the steel plate of the walls.

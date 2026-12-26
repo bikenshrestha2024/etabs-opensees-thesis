@@ -30,6 +30,9 @@ In both Studios and the main window press **Check all records** in the damped NL
 
 | Rule | Reason |
 |---|---|
+| The mean is taken for each member by itself, and the highest of these means counts | The worst member changes from record to record. A mean of those peaks belongs to no member (NBC 105:2025 §9.3.3, printed p. 47, averages a response quantity) |
+| Side values are named and never decide | The design limit of Annex A §5.2, the brace forces and the walls as if they had no plate inform the reader. Another check decides |
+| Values kept beside a run are read again when a limit changes | An old limit would stay in a new report otherwise |
 | The largest value and the mean of the records are both given | NBC 105:2025 §9.3.3, printed p. 47, takes the largest of fewer than 7 records and the mean of more than 7. It does not name exactly 7, so the largest is taken there |
 | Only runs of the present model count | An older size would mix two buildings |
 | A full record or a [short trial around the ground peak](peak_window.py.md) counts, any other piece does not | A piece without the peak says nothing about the size |
@@ -45,4 +48,4 @@ The values of a run are kept beside it in `Record_Demands.json`, so a second cal
 
 ## Walls with a steel plate
 
-The wall shear by ACI 318-25 comes from the rows that each run saved, so the report uses the same limit as the run. For a wall with a steel plate this is the limit of the plate. The expected strength of a whole wall is that of its plates where they are stronger than the concrete wall. See the guide of the [wall plates](wall_steel_plates.py.md).
+The wall shear by ACI 318-25 comes from the rows that each run saved, so the report uses the same limit as the run. For a wall with a steel plate this is the limit of the plate, and the member then says **plate alone**. Two side rows show the same shear as if the wall had no plate, so a lower use never hides which part carries the wall. The expected strength of a whole wall is that of its plates where they are stronger than the concrete wall. See the guide of the [wall plates](wall_steel_plates.py.md).

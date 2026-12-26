@@ -101,6 +101,18 @@ class RowTests(unittest.TestCase):
         self.assertAlmostEqual(first["use"], 2 * second["use"])
         self.assertEqual(aci.highest([storey, first, second]), dict(STOREY=storey["use"], PIER=first["use"]))
 
+    def test_a_plated_wall_can_also_be_judged_by_its_concrete_alone(self):
+        """The side value shows what the wall would use without its plate, so the choice of the plate stays visible."""
+        limits = dict(z_min_m=0., stress_limit_MPa=.62 * 45 ** .5)
+        run = dict(index=dict(storey_base_z_m=[0., 3.8]), forces=dict(S1_walls_VX_kN=[0., -7200.]), plane_checks=[dict(limits, plane="X6_Z0-2.3_X6-18", net_area_m2=1.2)],
+                   pier_checks=[dict(limits, pier="X6_Z0-2.3_X6-8", length_mm=2000., thickness_mm=600., shear_kN=7200.)])
+        design = dict(steel_fy_MPa=500., walls=[dict(pier="X6_Z0-2.3_X6-8", horizontal_ratio=.0105, plate_mm=28.)])
+        plated, concrete = aci.rows_of_design(design, run), aci.rows_of_design(design, run, plates=False)
+        self.assertEqual([r["decides"] for r in plated], ["plate", "plate"])
+        self.assertEqual([r["decides"] for r in concrete], ["concrete", "concrete"])
+        self.assertAlmostEqual(concrete[1]["limit_MPa"], aci.limit(45., 500., .0105, single=True).allowed)
+        self.assertGreater(concrete[1]["use"], plated[1]["use"])
+
 
 if __name__ == "__main__":
     unittest.main()

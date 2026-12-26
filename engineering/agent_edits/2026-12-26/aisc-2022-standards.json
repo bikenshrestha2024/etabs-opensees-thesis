@@ -30,7 +30,7 @@
  ],
  "finding": "The deformation limit of the steel braces came from FEMA 356 (2000). ANSI/AISC 342-22 replaces it with values from newer tests, uses the clear length and counts the width of the rib. The stud rules cited the 2016 edition of AISC 360.",
  "change": "Brace limits after buckling and yield follow ANSI/AISC 342-22 Table C3.4, printed pp. 38-39, with the clear length of the brace design. Stud rules cite ANSI/AISC 360-22 I8.3. The plate review names ANSI/AISC 342-22 C6. The 28 mm plate has its own buckling and stud check. A bar diameter in the roof study got a clear name, because the load factor audit read it as dead load.",
- "result": "The common brace may shorten 15.2 mm after buckling, less than the 30.8 mm used before. In the finished M1 runs the highest mean of eight records is 0.44 without wall plates and 0.43 with plates of 30 and 20 mm. Single records reach 1.68. No size changed.",
+ "result": "The common brace may shorten 15.2 mm after buckling, less than the 30.8 mm used before. The means of the M1 runs first given here also counted unfinished runs. See record-summary-per-member.json for the corrected values. No size changed.",
  "test_result": "New tests failed first and pass now. Full suite: see the commit that follows.",
  "engineering_status": "Research output. Counting a rib as an edge of the tube wall, the gusset connections and the anchorage of closely spaced studs need the approval of the supervisor. Not a design approval."
 }
