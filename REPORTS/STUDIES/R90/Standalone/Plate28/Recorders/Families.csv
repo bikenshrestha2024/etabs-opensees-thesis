@@ -1,0 +1,83 @@
+layout,family,type,elements,ends,force_components
+M0,BEAM,ElasticBeam3d,3300,2,39600
+M0,COLUMN,ElasticBeam3d,450,2,5400
+M0,COUPLING BEAM,ElasticTimoshenkoBeam3d,200,2,2400
+M0,FLOOR,ShellMITC4,7000,4,168000
+M0,SHEAR WALL,ShellMITC4,3400,4,81600
+M0,WALL STEEL PLATE,ShellMITC4,3400,4,81600
+M0,elastic joint,ZeroLength,100,2,1200
+M0,jamb tie,ASDEmbeddedNodeElement,200,5,6000
+M0,transfer arm,ElasticBeam3d,600,2,7200
+M0,wall-corner,ASDEmbeddedNodeElement,100,5,3000
+M0,wall-slab,ASDEmbeddedNodeElement,1100,4,26400
+M1,BEAM,ElasticBeam3d,3300,2,39600
+M1,BRACE,ElasticBeam3d,20,2,240
+M1,COLUMN,ElasticBeam3d,450,2,5400
+M1,COUPLING BEAM,ElasticTimoshenkoBeam3d,200,2,2400
+M1,FLOOR,ShellMITC4,7000,4,168000
+M1,SHEAR WALL,ShellMITC4,3400,4,81600
+M1,WALL STEEL PLATE,ShellMITC4,3400,4,81600
+M1,elastic joint,ZeroLength,100,2,1200
+M1,jamb tie,ASDEmbeddedNodeElement,200,5,6000
+M1,transfer arm,ElasticBeam3d,600,2,7200
+M1,wall-corner,ASDEmbeddedNodeElement,100,5,3000
+M1,wall-slab,ASDEmbeddedNodeElement,1100,4,26400
+M2,BEAM,ElasticBeam3d,3300,2,39600
+M2,COLUMN,ElasticBeam3d,450,2,5400
+M2,COUPLING BEAM,ElasticTimoshenkoBeam3d,200,2,2400
+M2,FLOOR,ShellMITC4,7000,4,168000
+M2,SHEAR WALL,ShellMITC4,3400,4,81600
+M2,WALL STEEL PLATE,ShellMITC4,3400,4,81600
+M2,elastic joint,ZeroLength,100,2,1200
+M2,jamb tie,ASDEmbeddedNodeElement,200,5,6000
+M2,transfer arm,ElasticBeam3d,600,2,7200
+M2,wall-corner,ASDEmbeddedNodeElement,100,5,3000
+M2,wall-slab,ASDEmbeddedNodeElement,1100,4,26400
+M3,BEAM,ElasticBeam3d,3300,2,39600
+M3,BRACE,ElasticBeam3d,56,2,672
+M3,COLUMN,ElasticBeam3d,450,2,5400
+M3,COUPLING BEAM,ElasticTimoshenkoBeam3d,200,2,2400
+M3,FLOOR,ShellMITC4,7000,4,168000
+M3,SHEAR WALL,ShellMITC4,3400,4,81600
+M3,WALL STEEL PLATE,ShellMITC4,3400,4,81600
+M3,elastic joint,ZeroLength,100,2,1200
+M3,jamb tie,ASDEmbeddedNodeElement,200,5,6000
+M3,transfer arm,ElasticBeam3d,600,2,7200
+M3,wall-corner,ASDEmbeddedNodeElement,100,5,3000
+M3,wall-slab,ASDEmbeddedNodeElement,1100,4,26400
+M4,BEAM,ElasticBeam3d,3300,2,39600
+M4,BRACE,ElasticBeam3d,36,2,432
+M4,COLUMN,ElasticBeam3d,450,2,5400
+M4,COUPLING BEAM,ElasticTimoshenkoBeam3d,200,2,2400
+M4,FLOOR,ShellMITC4,7000,4,168000
+M4,SHEAR WALL,ShellMITC4,3400,4,81600
+M4,WALL STEEL PLATE,ShellMITC4,3400,4,81600
+M4,elastic joint,ZeroLength,100,2,1200
+M4,jamb tie,ASDEmbeddedNodeElement,200,5,6000
+M4,transfer arm,ElasticBeam3d,600,2,7200
+M4,wall-corner,ASDEmbeddedNodeElement,100,5,3000
+M4,wall-slab,ASDEmbeddedNodeElement,1100,4,26400
+M5,BEAM,ElasticBeam3d,3300,2,39600
+M5,BRACE,ElasticBeam3d,112,2,1344
+M5,COLUMN,ElasticBeam3d,450,2,5400
+M5,COUPLING BEAM,ElasticTimoshenkoBeam3d,200,2,2400
+M5,FLOOR,ShellMITC4,7000,4,168000
+M5,SHEAR WALL,ShellMITC4,3400,4,81600
+M5,WALL STEEL PLATE,ShellMITC4,3400,4,81600
+M5,elastic joint,ZeroLength,100,2,1200
+M5,jamb tie,ASDEmbeddedNodeElement,200,5,6000
+M5,transfer arm,ElasticBeam3d,600,2,7200
+M5,wall-corner,ASDEmbeddedNodeElement,100,5,3000
+M5,wall-slab,ASDEmbeddedNodeElement,1100,4,26400
+M6,BEAM,ElasticBeam3d,3300,2,39600
+M6,BRACE,ElasticBeam3d,72,2,864
+M6,COLUMN,ElasticBeam3d,450,2,5400
+M6,COUPLING BEAM,ElasticTimoshenkoBeam3d,200,2,2400
+M6,FLOOR,ShellMITC4,7000,4,168000
+M6,SHEAR WALL,ShellMITC4,3400,4,81600
+M6,WALL STEEL PLATE,ShellMITC4,3400,4,81600
+M6,elastic joint,ZeroLength,100,2,1200
+M6,jamb tie,ASDEmbeddedNodeElement,200,5,6000
+M6,transfer arm,ElasticBeam3d,600,2,7200
+M6,wall-corner,ASDEmbeddedNodeElement,100,5,3000
+M6,wall-slab,ASDEmbeddedNodeElement,1100,4,26400

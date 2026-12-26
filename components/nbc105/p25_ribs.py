@@ -11,7 +11,7 @@ from components.shared.response_recorders import FRAME_SOLVER_TAG_BASE
 
 def section(b, t):
     """Sharp corners, four equal radial plates centred on exterior SHS faces."""
-    require((b, t) in ((0, 0), (90, 14), (100, 14)), "unknown rib")
+    require((b, t) in ((0, 0), (70, 18), (90, 14), (100, 14)), "unknown rib")
     area = 350**2 - 318**2 + 4 * b * t
     inertia = (350**4 - 318**4) / 12 + 2 * (
         t * b**3 / 12 + b * t * (175 + b / 2) ** 2 + b * t**3 / 12

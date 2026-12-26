@@ -509,7 +509,7 @@ def _both_ends(values, frames):
 
 
 def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=False,
-        expected_source=None, state="ULS", site=None, collect=None, line_beams=False, plate_spec=None):
+        expected_source=None, state="ULS", site=None, collect=None, line_beams=False, plate_spec=None, interaction=None):
     """Recover source-bound first-order ULS or SLS reactions at the 32 physical supports.
 
     ``site`` holds typed site values and optional wall areas. Without it the matched workbook is read.
@@ -562,6 +562,12 @@ def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=Fa
             os.environ.update(overrides)
             assembled = build_complete_model(local, mode="elastic", preload=False, limit_state=state,
                                              first_order=True, damper_hosts=hosts, element_map_output=element_map)
+            study = None
+            if interaction is not None:
+                if publish or not line_beams or plate_spec is not None or collect is not None:
+                    raise ValueError("P28 sensitivities require an isolated first-order TBI run")
+                from components.nbc105.p28_interaction import install
+                study = install(ops, case, interaction)
             plate = None
             if plate_spec is not None:
                 if not line_beams or publish or collect is not None:
@@ -643,6 +649,8 @@ def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=Fa
                            vertical_applicability="Review NBC §4.3 and provide a matching vertical response",
                            stiffness_basis=assembled["stiffness_basis"],
                            coupling_beam_basis=assembled.get("lintel_basis") or "SHELL")
+            if study is not None:
+                receipt["interaction"] = study
             if source_file_fingerprints(case.root) != fingerprint or sha256_file(ledger) != story_sha:
                 raise ValueError("The selected export changed while computing ESM.")
             if not mrsm_only and collect is None:

@@ -243,6 +243,30 @@ def floor_weights(stories):
     return [sum(SHARE[k] * float(v[name]) for k, name in parts.items()) for v in stories]
 
 
+def _plated_reference(case, state, weights_path):
+    """Use matching first-order site and weight ledgers before any standalone response exists.
+    [REF docs/validation/P28_LINEAR.md] Never borrow the older unplated response.
+    """
+    from components.shared.file_hashing import sha256_file
+    from components.nbc105.linear_combination_schedule import FOUNDATION_RECEIPT
+    from components.ui.r90_plated_ifc import PINS
+
+    _require(PINS.get(case.root.name, ())[:2] == (case.model_sha256, case.config_sha256),
+             "Unverified plated study")
+    ledger = sha256_file(weights_path)
+    sources = case.root / "03_ESM" / "RUNS" / ("LINEAR_FOUNDATION_" + state)
+    for file in sorted(sources.glob("*/*/02_RESULTS/" + FOUNDATION_RECEIPT), reverse=True):
+        data = json.loads(file.read_bytes())
+        if (data["model_sha256"] == case.model_sha256 and data["config_sha256"] == case.config_sha256
+                and data["story_weight_sha256"] == ledger and data["method"] == "ESM"
+                and data["limit_state"] == state and data.get("coupling_beam_basis") == "TBI"
+                and len(set(data["physical_supports"])) == 32):
+            x, y = (data["esm_axes"][a]["seismic_weight_kN"] for a in "XY")
+            _require(abs(x-y) < .001, "Inconsistent weight by direction")
+            return data["site"], x
+    raise ValueError(f"No matched {state} plated source ledger for {case.root.name}")
+
+
 def analysis_inputs(case, settings):
     """Freeze only source inputs. The portable runtime recomputes all responses.
     [REF docs/source/components/model/portable_linear.py.md]
@@ -269,9 +293,13 @@ def analysis_inputs(case, settings):
                  [(-6, 30), (0, 18)], "Plan bounds")
     schedule = {}
     for state in ("ULS", "SLS"):
-        saved = linear_reference(case, state)
-        _require(saved["site"] == {k: SYSTEM[k] for k in ("soil", "Z", "I", "rmu", "omegau", "omegas")}
-                 and abs(sum(weights)-saved["scaling"]["X_E0"]["weight_kN"]) < .001, "Site or weight mismatch")
+        if any(s["properties"].get("steel_plate_m") for s in case.payload["shells"]):
+            site, weight = _plated_reference(case, state, path)
+        else:
+            saved = linear_reference(case, state)
+            site, weight = saved["site"], saved["scaling"]["X_E0"]["weight_kN"]
+        _require(all(site[k] == SYSTEM[k] for k in ("soil", "Z", "I", "rmu", "omegau", "omegas"))
+                 and abs(sum(weights)-weight) < .001, "Site or weight mismatch")
         rows = [v for v in build_schedule(case.payload, settings, method="ESM", state=state, zoning=SYSTEM["Z"])
                 if v["status"] == "REQUIRES_RESPONSE_BASIS"]
         _require(len(rows) == (16 if state == "ULS" else 8), "Incomplete earthquake schedule")

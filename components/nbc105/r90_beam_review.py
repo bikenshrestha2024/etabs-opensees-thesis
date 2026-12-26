@@ -48,7 +48,7 @@ def initial_pdelta(path):
     return peak
 
 
-def verified_cases(case, batch, tables, *, plate=False):
+def verified_cases(case, batch, tables, *, plate=False, member_directory="matched"):
     """Keep first-order member actions separate from second-order drift and initial IS cases.
 
     [REF docs/source/components/nbc105/r90_beam_review.py.md]
@@ -88,8 +88,10 @@ def verified_cases(case, batch, tables, *, plate=False):
         run = data[state.lower()]
         pair = None
         for method in ("ESM", "MRSM"):
-            folder = batch / "matched" / f"{name}_{state}" / method
+            folder = batch / member_directory / f"{name}_{state}" / method
             receipt = json.loads((folder / FOUNDATION_RECEIPT).read_bytes())
+            if receipt.get("interaction"):
+                raise ValueError("Stiffness sensitivities cannot replace baseline results")
             if plate:
                 info = receipt["plate"]
                 if (info["spec_sha256"] != sha256_file(specfile)
@@ -216,7 +218,7 @@ def verified_cases(case, batch, tables, *, plate=False):
     return cases
 
 
-def pier_shear(name, actions, design, *, excluded_mm=0):
+def pier_shear(name, actions, design, *, excluded_mm=0, include_sls=False):
     """Check both faces and all pier rows without taking credit for extra steel above the cap.
 
     [REF NBC 105:2025 Annex A §§5.1–5.2, printed pp. 76–77]
@@ -232,13 +234,14 @@ def pier_shear(name, actions, design, *, excluded_mm=0):
         length, thickness = pier["length_mm"], pier["thickness_mm"] - excluded_mm
         diameter, spacing = pier["horizontal_bars"]
         provided = 2 * bar_area(diameter)
-        for method in ("Gravity", "ESM", "MRSM"):
+        states = ("ULS", "SLS") if include_sls else ("ULS",)
+        for method, state in [("Gravity", "ULS"), *((m, s) for m in ("ESM", "MRSM") for s in states)]:
             ids = [
                 i
                 for i, v in enumerate(actions.names)
                 if v == "ULS_GRAVITY"
                 and method == "Gravity"
-                or v.startswith(method + "_ULS_")
+                or v.startswith(f"{method}_{state}_")
             ]
             values = np.abs(actions.wall_g[ids][:, indices][..., 1]) + np.abs(
                 actions.wall_e[ids][:, indices][..., 1]

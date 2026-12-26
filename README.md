@@ -1,5 +1,9 @@
 # ETABS to OpenSeesPy - NBC 105:2025 thesis research
 
+**P28 ribs and connectors** · [Read the M0–M6 load-path study](docs/validation/P28_JOINT.md) · [Download the dashboard and trial schedules](REPORTS/STUDIES/R90/Standalone/Plate28/Joint). In either Studio or the GUI choose **P28 · Whole building → Ribs & connectors**. The proposed frame reinforcement clears the tested envelopes with very little reserve. Brace and wall connections remain open.
+
+**28 mm plate and 90 × 14 ribs** · [M0–M6 whole-building results](docs/validation/P28_LINEAR.md) · [Downloadable study](REPORTS/STUDIES/R90/Standalone/Plate28). The 70 × 18 comparison keeps axial area unchanged. Partial nonlinear histories and connector sensitivity still flag the system.
+
 **Current model and separate comparison** · [R90 with an existing 28 mm plate](REVIEW_MAIN/09_ENGINEERING_QA/08_WALL_STEEL_PLATES/README.md) · [Revit links by plate size](docs/validation/R90_REVIT.md). The 25 mm boundary trial below starts from the unplated reference. Never overlay the two.
 
 **R90 / P25 embedded boundary study** · [Placement, loads and limits](docs/validation/P25_BOUNDARY.md) · [M0–M6 force and coordination results](REPORTS/STUDIES/R90/Standalone/Plate25/Boundary/README.md)
