@@ -37,3 +37,8 @@ The [M5 linear replay](../nbc105/r90_columns.py.md) keeps the original amplified
 ## Layouts with the current common sections, 26 December 2026
 
 `selection` belongs to the retained study only, because its tables hold results of that study. `study_layout` also accepts every other study whose layouts have the [current common sections](../model/common_sections.py.md). It gives the hashes, the number of active steel braces and the number of dampers, taken from the saved model and its damper review. Both Studios, the standalone scripts and the mesh check use `study_layout`, so a new study needs no entry in a table. A damped layout without a current damper review gets nothing.
+
+
+## P28 study access
+
+The current reference uses 84 × 15 mm ribs. The original R90 P28 input is eligible for study display only when its model, configuration and applicable device review match the pinned identities. It stays classified as a previous section set. This route grants no damper acceptance or access to a different model’s archived sizing. See [the CHS study](../../../validation/P28_MOVE.md).

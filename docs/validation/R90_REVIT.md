@@ -2,6 +2,8 @@
 
 **Current sizes** · For the common sizes with 84 × 15 mm ribs use [one complete file per layout](../source/components/ui/common_revit.py.md). The files below belong to the older study with 90 × 14 mm ribs.
 
+**[P28 moving beam study](P28_MOVE.md)** · Open **P28 · Whole building → CHS results, R84 & Revit**. Use Selected.ifc for the 13/25 run or Hook_option.ifc for the longer proposed anchor extensions. Never overlay both for quantities. Sweep.ifc and Level13.ifc are separate options. Link only one CHS35_M* file and hide the corresponding host members. The isolated K220_research_sample.ifc includes the plate and keys at one level 8 panel. Hide that host plate during coordination. No native clash resolution is implied.
+
 **P28 detailing layers** · Open **P28 · Whole building → Sizes & confinement → Revit coordination**. The common Stub_trials.ifc shows 550 proposed extensions at reference beam depth. Edge_paths.ifc shows the wall perimeter paths. Link only the CHS35 layer matching the selected layout. M0 and M2 have no steel legs. Keep coordination layers out of quantity totals. See [geometry and capacity limitations](P28_DETAIL.md).
 
 **Joint alternatives** · In **P28 · Whole building → Ribs & connectors → Revit**, use [one frame and one brace alternative](../source/components/ui/p28_joint_ifc.py.md) with the common P28 plates. The adjusted Face150 model avoids the screened contacts by shortening the steel path. Development remains open. The [sparse stud model](../source/components/nbc105/p28_transfer.py.md) replaces the dense layer and loses opposite-face restraint. Keep each coordination view separate.

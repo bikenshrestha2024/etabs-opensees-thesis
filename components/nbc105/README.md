@@ -40,6 +40,11 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [p28_joint_bars.py](p28_joint_bars.py) · [Guide](../../docs/source/components/nbc105/p28_joint_bars.py.md) · Proposed beam bars of the joint study.
 - [p28_joint_report.py](p28_joint_report.py) · [Guide](../../docs/source/components/nbc105/p28_joint_report.py.md) · Report of the joint study.
 - [p28_leg.py](p28_leg.py) · [Guide](../../docs/source/components/nbc105/p28_leg.py.md) · Rib options, ends and welds of the braces.
+- [p28_move.py](p28_move.py) · [Guide](../../docs/source/components/nbc105/p28_move.py.md) · Run isolated P28 trials with CHS braces and deeper beams.
+- [p28_move_members.py](p28_move_members.py) · [Guide](../../docs/source/components/nbc105/p28_move_members.py.md) · Check trial member forces and revised reinforcement.
+- [p28_move_report.py](p28_move_report.py) · [Guide](../../docs/source/components/nbc105/p28_move_report.py.md) · Verify M0–M6 reactions and publish transfer-floor trials.
+- [p28_r84_review.py](p28_r84_review.py) · [Guide](../../docs/source/components/nbc105/p28_r84_review.py.md) · Compare R84 linear results and saved earthquake windows.
+- [p28_collector_trial.py](p28_collector_trial.py) · [Guide](../../docs/source/components/nbc105/p28_collector_trial.py.md) · Check steel plate key and diagonal cage options.
 - [p28_linear.py](p28_linear.py) · [Guide](../../docs/source/components/nbc105/p28_linear.py.md) · Member checks with the 28 mm plate.
 - [p28_pipeline.py](p28_pipeline.py) · [Guide](../../docs/source/components/nbc105/p28_pipeline.py.md) · Starts the linear study from the GUI and both Studios.
 - [p28_plate_path.py](p28_plate_path.py) · [Guide](../../docs/source/components/nbc105/p28_plate_path.py.md) · Transfer at the plate edges and anchors.
@@ -119,3 +124,5 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [p25_roof.py](p25_roof.py) · [Guide](../../docs/source/components/nbc105/p25_roof.py.md)
 - [p25_sensitivity.py](p25_sensitivity.py) · [Guide](../../docs/source/components/nbc105/p25_sensitivity.py.md)
 - [r90_plate_detail.py](r90_plate_detail.py) · [Guide](../../docs/source/components/nbc105/r90_plate_detail.py.md)
+- [p28_material_card.py](p28_material_card.py) · [Guide](../../docs/source/components/nbc105/p28_material_card.py.md)
+- [p28_force_alignment.py](p28_force_alignment.py) · [Guide](../../docs/source/components/nbc105/p28_force_alignment.py.md)

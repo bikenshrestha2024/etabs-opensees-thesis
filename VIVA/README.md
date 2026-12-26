@@ -1,5 +1,9 @@
 # Thesis viva · Damped outriggers in a 95 m building
 
+**Why did the same beam apparently gain 708 kN?** [Reconstruct beam 379](../docs/validation/P28_MOVE.md#why-two-reported-strengths-or-forces-differ). The old nonlinear report inferred the wrong effective depth by omitting brace pull. Explain why this changes the reported limit without changing a single bar. Discuss which force comparisons require the same time step and why the M5 record maximum exceeds the eight-pair average.
+
+**Should the deeper beams move with the outrigger?** [Compare the two schedules](../docs/validation/P28_MOVE.md). Explain why changing both position and beam stiffness confounds the result. Distinguish drift limits, a simultaneous signed force check, an envelope and a partial history. Describe how losing the wall plate perimeter path increases connector demand.
+
 **Why can the proposed bars clear 25 linear force sets while beam 379 exceeds the saved motion screen?** [Compare the evidence](../docs/validation/P28_DETAIL.md). Explain the difference between sampled simultaneous shear and torsion and component-wise maxima. Trace the load from brace to collector to the wall, then identify which changes to mass and stiffness invalidate the original response.
 
 **Why does M2 govern even though it has no steel leg?** [Compare the stiffness trials](../docs/validation/P28_JOINT.md). Explain the effect of the wall plate on beam demand. Use M6 to distinguish the axial force, beam moment and pier shear at fixed cuts from simultaneous joint forces. Discuss why neither a drift pass nor a clear IFC view establishes connection capacity.

@@ -1,0 +1,4 @@
+layout,legs,Cd,alpha,K_kN_m,design_force_kN,design_stroke_mm,rated_force_kN,rated_stroke_mm,force_use,demand_from
+M2,20,5200,0.4,362478.46104403114,2937.784019511399,51.270600652980704,3000.0,125.0,0.979261339837133,"Damper study, eight motion pairs, XY and YX"
+M4,20,5200,0.4,362478.46104403114,2701.4798735503973,48.58448276764905,3000.0,125.0,0.9004932911834658,"Damper study, eight motion pairs, XY and YX"
+M6,40,5200,0.4,362478.46104403114,2782.9800251761794,45.75440516287112,3000.0,125.0,0.9276600083920598,"Damper study, eight motion pairs, XY and YX"

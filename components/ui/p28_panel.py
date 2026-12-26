@@ -2,6 +2,7 @@
 [REF docs/validation/P28_LINEAR.md]
 [REF docs/validation/P28_JOINT.md]
 [REF docs/validation/P28_DETAIL.md]
+[REF docs/validation/P28_MOVE.md]
 """
 
 import os
@@ -12,11 +13,86 @@ import webbrowser
 from pathlib import Path
 
 
+def _r84_study(case):
+    return case.root.parent.name == "Common480_SHS350x16_R84x15_P28"
+
+
+def _show_r84(window, case):
+    """Keep the active R84 model separate from the CHS replay input."""
+    from tkinter import messagebox, ttk
+
+    from components.nbc105.p28_linear import rows
+    from components.nbc105.p28_move_report import page
+    from components.nbc105.p28_r84_review import LINEAR_FOLDER
+    from components.ui.opensees_studio_case import load_case
+
+    def browse(comparison):
+        try:
+            _check_case(case)
+            base = case.root.parent
+            if comparison:
+                reference = load_case(
+                    base.with_name("Common480_SHS350x16_R90x14_P28") / case.root.name
+                )
+                link = page(reference)
+                if not link:
+                    raise ValueError("A verified CHS comparison is unavailable.")
+                source = [
+                    p
+                    for p in rows(link.parent / "R84/Layouts.csv")
+                    if p["study"] == "R84" and p["layout"] == case.root.name
+                ]
+            else:
+                link = base / "Linear_review" / LINEAR_FOLDER / "Review.html"
+                source = [
+                    p
+                    for p in rows(link.parent / "Sources.csv")
+                    if p["layout"] == case.root.name
+                ]
+            if (
+                not link.is_file()
+                or not source
+                or any(
+                    (p["model"], p["config"]) != (case.model_sha256, case.config_sha256)
+                    for p in source
+                )
+            ):
+                raise ValueError("No matching R84 evidence for this layout.")
+            webbrowser.open(link.as_uri())
+        except (KeyError, ValueError, OSError, RuntimeError) as error:
+            messagebox.showerror("P28", str(error), parent=window)
+
+    window.title("P28 · Current R84 study")
+    box = ttk.Frame(window, padding=18)
+    box.pack(fill="both", expand=True)
+    ttk.Label(
+        box,
+        text=f"{case.root.name}    /    84 × 15 mm ribs   ·   P28",
+        font=("Segoe UI", 14, "bold"),
+    ).pack(anchor="w")
+    ttk.Label(
+        box,
+        text="Linear review and saved motion windows. The CHS trial uses a separate pinned R90 input. Open that study to change beam levels.",
+        wraplength=480,
+        justify="left",
+    ).pack(anchor="w", pady=12)
+    for label, comparison in (
+        ("R84 linear review", False),
+        ("CHS results, R84 & Revit", True),
+    ):
+        ttk.Button(box, text=label, command=lambda c=comparison: browse(c)).pack(
+            fill="x", pady=3
+        )
+
+
 def _check_case(case):
     from components.ui.opensees_studio_module import _same_case
     from components.ui.r90_plated_ifc import _matches
 
-    if not _matches(_same_case(case)):
+    active = _same_case(case)
+    if _r84_study(active):
+        return
+    if not _matches(active):
         raise ValueError("Open a current P28 / R90 layout first.")
 
 
@@ -37,12 +113,14 @@ def show(window, case):
     from components.nbc105.p28_review import page
     from components.ui.r90_plated_ifc import page as ifc
 
+    if _r84_study(case):
+        return _show_r84(window, case)
     window.title("P28  /  M0–M6  •  Whole-building checks")
     outer = ttk.Frame(window, padding=18)
     outer.pack(fill="both", expand=True)
     ttk.Label(
         outer,
-        text="28 mm wall plate   /   90 × 14 mm ribs",
+        text="P28   /   Pinned study and section trials",
         font=("Segoe UI", 14, "bold"),
     ).pack(anchor="w")
     ttk.Label(
@@ -60,6 +138,11 @@ def show(window, case):
 
     def detail_page(selected):
         from components.nbc105.p28_detail_report import page as report
+
+        return report(selected)
+
+    def move_page(selected):
+        from components.nbc105.p28_move_report import page as report
 
         return report(selected)
 
@@ -89,7 +172,7 @@ def show(window, case):
         outer,
         wraplength=510,
         justify="left",
-        text="Review the current sections, beam and column trials, connector demands and saved motion windows. All alternatives remain under review.",
+        text="Study input · 90 × 14 mm ribs. Current 84 x 15 mm runs are shown separately.",
     ).pack(anchor="w", pady=14)
     box = ttk.LabelFrame(outer, text="New analysis  ·  all seven layouts", padding=12)
     box.pack(fill="x")
@@ -121,6 +204,7 @@ def show(window, case):
             run.configure(state="normal")
             joint.configure(state="normal")
             detail.configure(state="normal")
+            move.configure(state="normal")
             stop.configure(state="disabled")
             if job["stop"].exists():
                 result = "Stop requested. Check the log for the last completed job."
@@ -139,16 +223,38 @@ def show(window, case):
                 )
             if study == "detail" and not joint_page(case):
                 raise ValueError("Open a matching completed joint study first.")
-            launch(study)
+            levels = ()
+            if study == "move":
+                from tkinter import simpledialog
+
+                from components.nbc105.p28_move import parse_levels
+
+                if not detail_page(case):
+                    raise ValueError("Complete the matching P28 detail checks first.")
+                answer = simpledialog.askstring(
+                    "CHS 323.9 × 35  /  Deeper beam levels",
+                    "Five 480 × 1200 mm spans per selected storey, in all seven layouts.\n"
+                    "Enter storeys separated by commas, or sweep for 3, 5, …, 23 and 25.\n"
+                    "This changes beam depths only. Steel and FVD positions stay fixed.\n"
+                    "OK starts seven linear analyses. Cancel leaves results untouched.",
+                    initialvalue="13, 25",
+                    parent=window,
+                )
+                if answer is None:
+                    return
+                levels = parse_levels(answer)
+            launch(study, levels)
         except (ValueError, OSError, KeyError) as error:
             messagebox.showerror("P28", str(error), parent=window)
 
-    def launch(study):
+    def launch(study, levels):
         folder = Path(tempfile.mkdtemp(prefix="P28-"))
         path = folder / "run.log"
         marker = folder / "stop"
         module = (
-            "components.nbc105.p28_detail_report"
+            "components.nbc105.p28_move_report"
+            if study == "move"
+            else "components.nbc105.p28_detail_report"
             if study == "detail"
             else "components.nbc105.p28_joint_report"
             if study
@@ -172,6 +278,7 @@ def show(window, case):
                     "-m",
                     module,
                     str(case.root.parent),
+                    *(["--levels", *map(str, levels)] if levels else []),
                     "--stop",
                     str(marker),
                 ],
@@ -185,7 +292,9 @@ def show(window, case):
             log=path,
             stop=marker,
             process=process,
-            label="Detail checks"
+            label="CHS trial"
+            if study == "move"
+            else "Detail checks"
             if study == "detail"
             else "Joint study"
             if study
@@ -194,6 +303,7 @@ def show(window, case):
         run.configure(state="disabled")
         joint.configure(state="disabled")
         detail.configure(state="disabled")
+        move.configure(state="disabled")
         stop.configure(state="normal")
         log.configure(state="normal")
         poll()
@@ -216,6 +326,17 @@ def show(window, case):
     )
     for button in (run, joint, detail, stop, log):
         button.pack(side="left", padx=4)
+    trial = ttk.LabelFrame(
+        outer, text="Alternative  ·  CHS 323.9 × 35 and 480 × 1200 beams", padding=10
+    )
+    trial.pack(fill="x", pady=(12, 0))
+    ttk.Button(
+        trial, text="CHS results, R84 & Revit", command=lambda: link(move_page)
+    ).pack(side="left")
+    move = ttk.Button(
+        trial, text="Set beam levels and run…", command=lambda: begin("move")
+    )
+    move.pack(side="left", padx=8)
     ttk.Label(outer, textvariable=status, wraplength=510, foreground="#305773").pack(
         anchor="w", pady=(12, 0)
     )

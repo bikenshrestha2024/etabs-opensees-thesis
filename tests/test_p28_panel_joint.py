@@ -110,3 +110,54 @@ def test_detail_queue_checks_joint_then_honours_stop(panel):
     assert button["state"] == panel.buttons["Run joint study"]["state"] == "disabled"
     panel.buttons["Stop after current jobs"]["command"]()
     assert Path(args[-1]).is_file()
+
+
+def test_chs_levels_and_stop(panel, monkeypatch):
+    from tkinter import simpledialog
+
+    detail = SimpleNamespace(page=Mock(return_value=panel.report))
+    monkeypatch.setattr("components.nbc105.p28_detail_report.page", detail.page)
+    ask = Mock(side_effect=[None, "25,25", "25,11"])
+    monkeypatch.setattr(simpledialog, "askstring", ask)
+    move = panel.buttons["Set beam levels and run…"]
+    move["command"]()
+    move["command"]()
+    panel.run.assert_not_called()
+    panel.error.assert_called_once()
+    move["command"]()
+    args = panel.run.call_args.args[0]
+    assert args[-7:-1] == [
+        "components.nbc105.p28_move_report",
+        str(panel.case.root.parent),
+        "--levels",
+        "11",
+        "25",
+        "--stop",
+    ]
+    assert panel.buttons["Run joint study"]["state"] == move["state"] == "disabled"
+    panel.buttons["Stop after current jobs"]["command"]()
+    assert Path(args[-1]).exists()
+
+
+def test_current_r84_open_is_read_only_and_checks_identity(panel, tmp_path):
+    from components.nbc105.p28_r84_review import LINEAR_FOLDER
+
+    study = tmp_path / "Common480_SHS350x16_R84x15_P28"
+    case = SimpleNamespace(root=study / "M5", model_sha256="abc", config_sha256="cfg")
+    folder = study / "Linear_review" / LINEAR_FOLDER
+    folder.mkdir(parents=True)
+    report = folder / "Review.html"
+    report.touch()
+    panel.buttons.clear()
+    p28_panel.show(panel.window, case)
+    assert set(panel.buttons) == {"R84 linear review", "CHS results, R84 & Revit"}
+    link = panel.buttons["R84 linear review"]["command"]
+    source = folder / "Sources.csv"
+    source.write_text("layout,model,config\nM5,abc,wrong\n")
+    link()
+    panel.error.assert_called_once()
+    p28_panel.webbrowser.open.assert_not_called()
+    source.write_text("layout,model,config\nM5,abc,cfg\n")
+    link()
+    p28_panel.webbrowser.open.assert_called_once_with(report.as_uri())
+    panel.run.assert_not_called()

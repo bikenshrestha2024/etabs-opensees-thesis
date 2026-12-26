@@ -46,7 +46,7 @@ def selection(case):
 def study_layout(case):
     """Identity and member counts of a layout that both Studios and the standalone scripts can show in full; None for other models.
 
-    That is the retained study, and every study with the current common sections. Archived results stay with the retained study: use ``selection``.
+    This includes the retained and pinned P28 studies and layouts with current sections. Archived results stay with the retained study: use ``selection``.
     [REF docs/source/components/sections/retained_fvd.py.md]
     """
     from components.model.common_sections import case_differences
@@ -54,8 +54,14 @@ def study_layout(case):
     from components.model.outrigger_layout import LOADS
 
     row = selection(case)
-    if row or case_differences(case.root):
+    if row:
         return row
+    if case_differences(case.root):
+        # R84 remains the project reference. Only the archived P28 R90 identities
+        # can reopen their own scripts. Never apply old FVD sizing to a new case.
+        from components.ui.r90_plated_ifc import _matches
+        if not _matches(case):
+            return None
     config = json.loads(case.config_path.read_bytes())
     layout = config.get("outrigger_layout") or {}
     hosts = set(find_hosts(case.root, model_sha256=case.model_sha256, config_sha256=case.config_sha256, layout=layout)["frames"])

@@ -239,3 +239,11 @@ p28_detail_report,components/nbc105/p28_detail_report.py,NEW_WITH_JUSTIFICATION,
 p28_detailing,components/nbc105/p28_detailing.py,NEW_WITH_JUSTIFICATION,P28 member and confined region schedules,FOCUSED_TESTS_PASSED
 p28_channels,components/nbc105/p28_channels.py,NEW_WITH_JUSTIFICATION,Non-overlapping P28 recorder audit,FOCUSED_TESTS_PASSED
 p28_run_index,components/nbc105/p28_run_index.py,NEW_WITH_JUSTIFICATION,Saved history inventory and material event checks,FOCUSED_TESTS_PASSED
+p28_transfer_beams,components/model/p28_transfer_beams.py,NEW_WITH_JUSTIFICATION,Index fixed P28 beam tracks and IFC overlays by physical location,FOCUSED_TESTS_PASSED
+p28_r84_review,components/nbc105/p28_r84_review.py,NEW_WITH_JUSTIFICATION,Compare pinned motion windows at common elapsed times,FOCUSED_TESTS_PASSED
+p28_collector_trial,components/nbc105/p28_collector_trial.py,NEW_WITH_JUSTIFICATION,Resolve conditional P28 plate key paths and cage margins,FOCUSED_TESTS_PASSED
+p28_move,components/nbc105/p28_move.py,NEW_WITH_JUSTIFICATION,Rebuild verified linear domains with CHS and selected beam tracks,FOCUSED_TESTS_PASSED
+p28_move_report,components/nbc105/p28_move_report.py,NEW_WITH_JUSTIFICATION,Audit signed reactions and spectral scaling and publish the P28 trial,FOCUSED_TESTS_PASSED
+p28_move_members,components/nbc105/p28_move_members.py,NEW_WITH_JUSTIFICATION,Recover beam and brace response bounds from direct trial captures,FOCUSED_TESTS_PASSED
+p28_force_alignment,components/nbc105/p28_force_alignment.py,NEW_WITH_JUSTIFICATION,Reconcile six force channels against common R84 source cases,FOCUSED_TESTS_PASSED
+p28_material_card,components/nbc105/p28_material_card.py,NEW_WITH_JUSTIFICATION,Reconstruct confined and unconfined R84 assignments and compare saved histograms,FOCUSED_TESTS_PASSED

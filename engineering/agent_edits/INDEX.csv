@@ -959,6 +959,7 @@ Date,Editor,Model,Title,Path
 2026-12-26,Codex,GPT-6,"Check P28 detailing, pinned force sets and available saved motions for M0 to M6. Link the evidence to the GUI, Revit coordination and both S",engineering/agent_edits/2026-12-26/p28_detail.json
 2026-12-26,Codex,GPT-6,Test alternative ribs and brace ends together with connector sensitivities for the fixed-opening P28 M0 to M6 layouts. Link the results acro,engineering/agent_edits/2026-12-26/p28_joint.json
 2026-12-26,Codex,GPT-6,Retain P28 and 90 × 14 ribs. Verify the seven whole buildings and compare the 70 × 18 alternative with controlled changes to brace and plate,engineering/agent_edits/2026-12-26/p28_linear.json
+2026-12-26,Codex,GPT-6,Match R84 linear and history evidence and test movable 480 x 1200 transfer beams with CHS 323.9 x 35 and P28 connections across all layouts,engineering/agent_edits/2026-12-26/p28_move.json
 2026-12-26,Claude,claude-opus-5-6,List the R90 plate comparison modules,engineering/agent_edits/2026-12-26/plate-comparison-guides.json
 2026-12-26,Codex,GPT-6,"Assess embedded wall plates, retained RC and alternative R90 reinforcement",engineering/agent_edits/2026-12-26/r90-plates.json
 2026-12-26,Claude,claude-opus-5-6,Average the earthquake records member by member and correct the brace results of M1,engineering/agent_edits/2026-12-26/record-summary-per-member.json
