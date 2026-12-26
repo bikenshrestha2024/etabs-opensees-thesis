@@ -69,7 +69,7 @@
  ],
  "finding": "In nonlinear runs the walls carry more shear than ACI 318-25 Appendix A allows. The concrete limit governs, so more bars do not help. The case check also failed nonlinear runs by NBC 105:2025 Annex A 5.2, a rule for the factored design shear.",
  "change": "One 28 mm plate in every wall pier, read from one value of the model by gravity, ESM, MRSM, elastic and nonlinear histories, bar design, reports, GUI and both Studios. The case check lets ACI decide nonlinear wall shear, names main code and Annex A clauses apart, and lists each code beside the deciding one.",
- "result": "@@",
+ "result": "M0 to M6 with the 28 mm plate: every member satisfied with one bar design and unchanged sizes. Wall shear stress of the concrete part 0.72 of the NBC 105:2025 Annex A 5.2 limit, plate 0.49 of ANSI/AISC 341-10 Eq. H6-1.",
  "test_result": "New tests failed first and pass now. Full suite: see the pull of this branch into main.",
  "engineering_status": "Research output. AISC 341-22, studs, splices and crossings have to be checked by the supervisor. Not a design approval."
 }

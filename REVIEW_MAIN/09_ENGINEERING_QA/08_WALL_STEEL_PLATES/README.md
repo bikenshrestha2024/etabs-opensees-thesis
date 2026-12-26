@@ -27,15 +27,15 @@ Static method, main code §5.2 and §6. The upper limit of the period decides in
 
 | Layout | ULS period X, without | ULS period X, with | Base shear X, without | Base shear X, with | Base shear Y, without | Base shear Y, with |
 |---|---:|---:|---:|---:|---:|---:|
-| M0 | 1.981 s | 1.962 s | 24,494 kN | 25,108 kN | 25,249 kN | 25,635 kN |
-| M1 | 1.932 s | 1.855 s | 25,139 kN | 26,581 kN | 25,268 kN | 25,653 kN |
-| M2 | 1.981 s | 1.963 s | 24,523 kN | 25,128 kN | 25,280 kN | 25,666 kN |
-| M3 | 1.892 s | 1.813 s | 25,701 kN | 27,226 kN | 25,300 kN | 25,686 kN |
-| M4 | 1.965 s | 1.880 s | 24,759 kN | 26,279 kN | 25,313 kN | 25,699 kN |
-| M5 | 1.871 s | 1.790 s | 26,038 kN | 27,627 kN | 25,352 kN | 25,737 kN |
-| M6 | 1.958 s | 1.871 s | 24,907 kN | 26,459 kN | 25,377 kN | 25,762 kN |
+| M0 | 1.981 s | 1.953 s | 24,494 kN | 25,269 kN | 25,249 kN | 25,681 kN |
+| M1 | 1.932 s | 1.848 s | 25,139 kN | 26,735 kN | 25,268 kN | 25,699 kN |
+| M2 | 1.981 s | 1.954 s | 24,523 kN | 25,289 kN | 25,280 kN | 25,712 kN |
+| M3 | 1.892 s | 1.806 s | 25,701 kN | 27,388 kN | 25,300 kN | 25,732 kN |
+| M4 | 1.965 s | 1.871 s | 24,759 kN | 26,442 kN | 25,313 kN | 25,745 kN |
+| M5 | 1.871 s | 1.783 s | 26,038 kN | 27,795 kN | 25,352 kN | 25,783 kN |
+| M6 | 1.958 s | 1.863 s | 24,907 kN | 26,624 kN | 25,377 kN | 25,808 kN |
 
-The plates weigh 634 t in each building. They replace concrete, so the building gains 4,200 kN, 1.4% of its weight. Base shear in X rises by 2 to 6%, because the walls are stiffer, and in Y by 1.5%.
+The plates weigh 710 t in each building. They replace concrete, so dead and live load together rise by 4,705 kN, or 1.5%. Base shear in X rises by 3 to 7%, because the walls are stiffer, and in Y by 1.7%.
 
 ## Design with the plates
 
@@ -43,15 +43,15 @@ One bar design serves M0 to M6. No member size changed. Every beam, column, join
 
 | Rule | Source, printed page | Role | Highest use, without | Highest use, with | Over the limit, with |
 |---|---|---|---:|---:|---:|
-| Wall shear stress, concrete part | NBC 105:2025 Annex A §5.2, pp. 76–77 | Decides | 0.98 | 0.74 | 0 of 225 |
-| Steel plate, its own part | ANSI/AISC 341-10 Eq. H6-1, p. 9.1-100 | Decides | – | 0.50 | 0 of 225 |
-| Whole wall shear on the plate alone | ANSI/AISC 341-10 Eq. H6-1, p. 9.1-100 | Side value | – | 0.46 | 0 of 225 |
+| Wall shear stress, concrete part | NBC 105:2025 Annex A §5.2, pp. 76–77 | Decides | 0.98 | 0.72 | 0 of 225 |
+| Steel plate, its own part | ANSI/AISC 341-10 Eq. H6-1, p. 9.1-100 | Decides | – | 0.49 | 0 of 225 |
+| Whole wall shear on the plate alone | ANSI/AISC 341-10 Eq. H6-1, p. 9.1-100 | Side value | – | 0.42 | 0 of 225 |
 | Coupling beam, diagonal steel | NBC 105:2025 Annex A §5.5, pp. 78–79 | Decides | 1.00 | 1.00 | 0 of 100 |
-| Coupling beam shear, diagonal bars | ACI 318-25 §18.10.7.4 commentary, p. 365, φ 0.85 of §21.2.4.4, p. 435 | Side value | 0.88 | 0.96 | 0 of 100 |
-| Wall shear stress, concrete part | IS 16700:2023 §8.5.8, p. 13 | Side value | 1.51 | 1.54 | 34 of 225 |
-| Coupling beam shear stress | IS 16700:2023 §8.5.8, p. 13 | Side value | 1.87 | 2.03 | 72 of 100 |
+| Coupling beam shear, diagonal bars | ACI 318-25 §18.10.7.4 commentary, p. 365, φ 0.85 of §21.2.4.4, p. 435 | Side value | 0.88 | 0.97 | 0 of 100 |
+| Wall shear stress, concrete part | IS 16700:2023 §8.5.8, p. 13 | Side value | 1.51 | 1.50 | 32 of 225 |
+| Coupling beam shear stress | IS 16700:2023 §8.5.8, p. 13 | Side value | 1.87 | 2.04 | 72 of 100 |
 
-IS 16700 halves its limit for a wall in tension and for a coupling beam and counts neither the plate nor the diagonal bars. The 34 wall piers above it can carry their whole shear on the plate alone. The coupling beams stay above it. They follow NBC 105:2025 Annex A §5.5, which asks for diagonal bars and sets no stress limit, and they stay inside the ACI limit for beams with diagonal bars.
+IS 16700 halves its limit for a wall in tension and for a coupling beam and counts neither the plate nor the diagonal bars. The 32 wall piers above it can carry their whole shear on the plate alone. The coupling beams stay above it. They follow NBC 105:2025 Annex A §5.5, which asks for diagonal bars and sets no stress limit, and they stay inside the ACI limit for beams with diagonal bars.
 
 ## A second check with other scripts
 
