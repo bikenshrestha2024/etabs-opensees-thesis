@@ -5,7 +5,7 @@ from ast import literal_eval
 from math import ceil, isclose, pi, sqrt
 
 from components.nbc105 import rc_section_design as rc
-from components.nbc105.p28_linear import NAMES, require, rows, save, schedule
+from components.nbc105.p28_linear import NAMES, SLAB_MM, require, rows, save, schedule
 from components.nbc105.reinforcement_design import diagonal_anchorage_mm
 from components.ui.p28_anchorage import roof_trial
 
@@ -260,7 +260,7 @@ def build(root, out):
                 "layout": n,
                 "beam_mm": "480 x 1000",
                 "column_mm": "1100 or 1250 square",
-                "slab_mm": 140,
+                "slab_mm": SLAB_MM,
                 "wall_mm": 600,
                 "plate_mm": 28,
                 "RC_leaf_mm": 286,

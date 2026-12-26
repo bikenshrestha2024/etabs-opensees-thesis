@@ -287,3 +287,5 @@ chs406_report,components/nbc105/chs406_report.py,NEW_WITH_JUSTIFICATION,Verify M
 chs406_thickness,components/nbc105/chs406_thickness.py,NEW_WITH_JUSTIFICATION,Verify 20 mm tube controls with matched gravity,FOCUSED_TESTS_PASSED
 chs406_transfer,components/nbc105/chs406_transfer.py,NEW_WITH_JUSTIFICATION,Check plate transfer and stud demand at storey 13,FOCUSED_TESTS_PASSED
 chs406_views,components/ui/chs406_views.py,NEW_WITH_JUSTIFICATION,Export the matched M45 geometry to Studio and Revit,FOCUSED_TESTS_PASSED
+brace_end,components/nbc105/brace_end.py,NEW_WITH_JUSTIFICATION,"Gusset, welds and studs of a round brace and the wall plate",FOCUSED_TESTS_PASSED
+progress_board,components/ui/progress_board.py,NEW_WITH_JUSTIFICATION,"3D page of sizes, use, progress and work list",FOCUSED_TESTS_PASSED

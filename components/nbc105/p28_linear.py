@@ -29,6 +29,7 @@ from components.ui.opensees_studio_case import load_case
 from components.ui.r90_plated_ifc import _matches
 
 NAMES = tuple(f"M{i}" for i in range(7))
+SLAB_MM = 140
 BASE = "P28"
 STATES = ("ULS", "SLS")
 

@@ -183,7 +183,18 @@ def _analysis_dock(window, case):
     heading.setWordWrap(True)
     heading.setToolTip(str(case.root))
     layout.addWidget(heading)
-    from components.ui import element_sizes
+    from components.ui import element_sizes, progress_board
+    if case.root.name in progress_board.LAYOUTS:
+        def open_progress(*_):
+            from PySide6.QtWidgets import QMessageBox
+            try:
+                progress_board.start(case.root.parent)
+            except OSError as error:
+                QMessageBox.warning(window, progress_board.TITLE, str(error))
+        progress = QPushButton(progress_board.TITLE)
+        progress.setObjectName("Thesis_progress_3d")
+        progress.clicked.connect(open_progress)
+        layout.addWidget(progress)
     plate_mm = element_sizes.embedded_plate(case)
     if plate_mm:
         def open_plated_ifc(*_):

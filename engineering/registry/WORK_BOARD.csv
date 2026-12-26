@@ -1,0 +1,10 @@
+order,task,who,state,note
+1,Design all of M0 to M6 with the 406.4 × 20 mm round brace,Claude,DONE,"Gravity, ESM, MRSM and the elastic earthquake check pass in all seven with one set of bars"
+2,"Run M1 with the 406.4 × 20 mm brace in Northridge, Gorkha and Loma Prieta",Claude,DOING,Each earthquake must pass on its own
+3,Run the other layouts and earthquakes as short trials,Claude,NEXT,56 runs for M0 to M6
+4,"Brace ends for the new tube: gusset, groove welds and studs in the beam",Codex,NEXT,First sizes are in components/nbc105/brace_end.py. Concrete strength and bar clashes remain
+5,"Base of the wall plate: depth, studs and bars in the foundation",Codex,NEXT,Needs the raft depth
+6,Give the raft depth and its bars,You,WAITING,Needed for the base of the wall plate
+7,Confirm the deformation limits of the braces and walls,Supervisor,WAITING,ASCE 7-22 and AISC 342-22
+8,Full-length earthquake runs of M0 to M6,Claude,WAITING,Start only after your go-ahead
+9,"Check M2 devices, NBC periods, net wall forces and P-Delta",Codex,DONE,Net M45 · 3D shows the 19.05 mm study and 20 mm controls. M2 has 20 damper legs and no CHS. Steel connections and anchorage remain open.

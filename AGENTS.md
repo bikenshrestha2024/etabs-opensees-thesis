@@ -36,6 +36,8 @@ A new module needs a row in the README of its folder, a guide `docs/source/<path
 
 All work uses one set of sections: columns 1100 and 1250 mm square, beams 480 × 1000 mm, walls and coupling beams 600 mm, slab 140 mm, concrete M45, active inverted-V steel braces SHS 350 × 350 × 16 mm with one flat rib 84 × 15 mm on each face (no ribs at the dampers; until 2026-12-26 the rib was 90 × 14 mm, same steel area), dampers Cd 5,200 kN(s/m)^0.4 with α 0.4. Since 2026-12-26 every wall pier also has one steel plate in its middle, 28 mm, fy 345 MPa, at every storey and in every layout, and the coupling beams have none ([why 28 mm](REVIEW_MAIN/09_ENGINEERING_QA/08_WALL_STEEL_PLATES/README.md)). The beams above the braces, storeys 13 and 25, have stronger bottom bars beside the braces, the same in every layout ([why](docs/source/components/nbc105/reinforcement_design.py.md#beams-above-the-braces)). The current study is `Common480_SHS350x16_R84x15_P28`. `Common480_SHS350x16_R90x14_P28` (former ribs and beam bars) and `Common480_SHS350x16_R90x14` (no plates) are kept for comparison. Keep `Common480_SHS350x20` as a separate comparison. Claude owns NLTHA. A linear or reduced sizing result gives no nonlinear approval. The older `Size480` set with SHS 400 × 400 × 16 mm was over the buckling strength in M3, M4 and M5. Do not base new results on it.
 
+**Next brace (user choice, 2026-12-26 evening):** round tube 406.4 × 20 mm, inverted V, no ribs, with the same beams, columns, walls, 28 mm wall plates and dampers. Study: `Common480_CHS406x20_P28`. Claude designs it and runs the short earthquake trials. Brace ends: `components/nbc105/brace_end.py`. The common list above changes to this tube after M1 passes Northridge, Gorkha and Loma Prieta with it. The 457.2 mm tube is no longer a candidate, so do not detail it further.
+
 Before a gravity, ESM, MRSM or NLTHA run, check the study:
 
 ```powershell
@@ -95,6 +97,10 @@ Read the [physical engineering code-review register](docs/review/00_ACTIVE_CODE_
 ## Mandatory 3D E-SFI wall geometry/physics gate
 
 Review [P0 RCC wall geometry/material source audit](docs/review/01_WALL_GEOMETRY_MATERIALS_FIRST_STEP.md) before changing `assembly.py`, `wall_diagnostics.py`, `wall_topology.py`, `research_building_materials.py` or NLTHA analysis intent. Four-node wall quads must have i→j horizontal fiber width and i→l vertical story height under the current mesh adapter; verify actual mesh, local axes and multiple wall opening positions from ETABS. Experimental PEER/nominal M30 FSAM materials remain diagnostic, not a production representation. Do not bypass the `THESIS_NLTHA` block with an approval boolean; implement and verify project-calibrated wall and frame materials and real source reinforcement first. Source SHA and material/build provenance are essential.
+
+## Shared work list and 3D progress page
+
+`engineering/registry/WORK_BOARD.csv` says who does what. Read it before you start and change the row when a task starts or ends. The button **3D sizes and progress** in the main GUI, Module 37 and both Studios shows this list beside the building, the size and use of every member and the state of all checks and runs. Guide: `docs/source/components/ui/progress_board.py.md`.
 
 ## Per-file semantic review ledger (Codex / ChatGPT)
 

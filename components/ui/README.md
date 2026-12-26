@@ -68,6 +68,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [p28_stub_ifc.py](p28_stub_ifc.py) · [Guide](../../docs/source/components/ui/p28_stub_ifc.py.md) · IFC envelopes of the beam ends.
 - [plot_utilities.py](plot_utilities.py)
 - [common_revit.py](common_revit.py) · [Guide](../../docs/source/components/ui/common_revit.py.md) · Complete Revit files of M0 to M6 with the common sizes.
+- [progress_board.py](progress_board.py) · [Guide](../../docs/source/components/ui/progress_board.py.md) · 3D page with the size and use of every member, the state of all checks and runs, and who does what.
 - [r90_plated_ifc.py](r90_plated_ifc.py) · [Guide](../../docs/source/components/ui/r90_plated_ifc.py.md) · IFC overlay of the plated walls.
 - [reference_documents.py](reference_documents.py)
 - [response_viewer.py](response_viewer.py)

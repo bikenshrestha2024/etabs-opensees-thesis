@@ -184,6 +184,7 @@ def layout_bar(parent, select, *, checks=None, stacked=False, linked=None, on_lo
     from tkinter import ttk, filedialog, messagebox
     from components.model import common_sections
     from components.model.outrigger_layout import PRESETS
+    from components.ui import progress_board
 
     bar = ttk.Frame(parent)
     label = tk.StringVar(bar, value="Choose study…")
@@ -274,6 +275,14 @@ def layout_bar(parent, select, *, checks=None, stacked=False, linked=None, on_lo
         layouts.pack(fill="x")
     ttk.Label(study, text="Saved layouts").pack(side="left", padx=4)
     ttk.Button(study, textvariable=label, command=lambda: activate("M0", browse=True)).pack(side="left", padx=3)
+
+    def open_progress():
+        if current:
+            progress_board.start(current["root"])
+        else:
+            messagebox.showinfo(progress_board.TITLE, "Choose a study first.", parent=bar)
+
+    ttk.Button(study, text=progress_board.TITLE, command=open_progress).pack(side="left", padx=3)
     for name in PRESETS:
         ttk.Button(layouts, text=name, width=4, command=lambda n=name: activate(n)).pack(side="left", padx=1)
     if checks:
