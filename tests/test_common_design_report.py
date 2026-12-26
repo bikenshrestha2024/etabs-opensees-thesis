@@ -79,6 +79,24 @@ def test_the_word_report_names_the_one_bar_setup_of_the_walls(tmp_path):
     assert "storey 6 and above: web 20 mm at 100 mm, wall ends 18 bars of 16 mm for each 400 mm" in text
 
 
+def test_the_report_names_the_steel_plates_and_their_weight(tmp_path):
+    from docx import Document
+
+    layouts = _layouts()
+    assert report.plates_of_walls(layouts) == "" and "plate" not in {c.key for c in {t.name: t for t in report.tables(layouts)}["Walls"].columns}
+    for one in layouts.values():
+        for row in one.design["walls"]:
+            row["plate_mm"] = 25.
+    walls = {t.name: t for t in report.tables(layouts)}["Walls"]
+    assert {r["plate"] for r in walls.rows} == {25.} and "plate" in {c.key for c in walls.columns}
+    first = layouts["M0"].design["walls"]
+    levels = [[float(v) for v in r["pier"].split("_")[1].lstrip("Z").split("-")] for r in first]
+    tonnes = sum(25. * r["length_mm"] / 1e6 * (high - low) for r, (low, high) in zip(first, levels)) * 7.85
+    word = Document(report.write(layouts, tmp_path / "Report") / "Common_Bars.docx")
+    assert f"steel plate of 25 mm in the middle at every storey, {tonnes:,.0f} t in each layout" in "\n".join(p.text for p in word.paragraphs)
+    assert any("Eq. H6-1" in cell.text for table in word.tables for row in table.rows for cell in row.cells)
+
+
 def test_missing_checks_run_once_for_each_layout_before_the_report(monkeypatch, tmp_path):
     from components.linear_time_history import member_check
     from components.nbc105 import combination_checks

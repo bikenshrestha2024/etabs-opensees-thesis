@@ -28,6 +28,7 @@ BASIS = (
     ("Columns", "Bending about both axes with axial force, columns stronger than beams, hoops", "NBC 105:2025 Annex A §§4.2–4.3, pp. 64–72"),
     ("Beam-column joints", "Joint shear and strong column", "NBC 105:2025 Annex A §4.4, pp. 70–74"),
     ("Walls", "Bending with axial force, end zones, shear limit 0.62√fck", "NBC 105:2025 Annex A §§5.1–5.8, pp. 76–80"),
+    ("Steel plates in the walls", "Vn = 0.6 Asp Fy, φ 0.90, without the concrete. Shear with axial force and bending of the plate by its plastic strength", "ANSI/AISC 341-10 §H6.5b, Eq. H6-1, p. 9.1-100"),
     ("Coupling beams", "Diagonal bars for shear, bending and axial force", "NBC 105:2025 Annex A §5.5, pp. 78–79"),
     ("Members beside braces", "G ± 1.1 · 1.25 · θ · E, with θ up to 2.0 and never above brace yield", "NBC 105:2025 Annex B §§6.1–6.2, pp. 93–94"),
     ("Steel braces", "Yield and buckling. Tube with welded ribs: curve b", "IS 800:2007 §§6.2, 7.1.2.1, Table 10, p. 44"),
@@ -148,13 +149,13 @@ def tables(layouts):
               (text("column", "Column"), whole("storey", "Storey"), Column("x", "X (m)", "0.0"), Column("y", "Y (m)", "0.0"), text("size", "Size (mm)"), text("bars", "Bars"), Column("ratio", "Steel", "0.00%"), text("hoops", "Hoops"), text("governs", "Governing layout")),
               [dict(column=r["column"], storey=r["storey"], x=r["x_m"], y=r["y_m"], size=size(r["size_mm"], r["size_mm"]), bars=rc.bar_text(r), ratio=r["steel_ratio"], hoops=_hoops(r), governs=governs(r)) for r in first["columns"]]),
         Table("Walls", "Bars of every wall pier, the same in M0 to M6",
-              (text("pier", "Pier"), Column("z", "Level (m)", "0.0"), text("size", "Size (mm)"), text("web", "Vertical bars, both faces"), text("ends", "End zones"), whole("vertical", "Vertical steel (mm²)"), text("level", "Horizontal bars, both faces"), text("governs", "Governing layout")),
-              [dict(pier=r["pier"], z=r["z_m"], size=size(r["length_mm"], r["thickness_mm"]), web="T{:.0f} at {:.0f}".format(*r["web_bars"]), ends="{} T{:.0f} each".format(*r["end_bars"]) if r["end_bars"] else "–",
+              (text("pier", "Pier"), Column("z", "Level (m)", "0.0"), text("size", "Size (mm)"), *((whole("plate", "Steel plate (mm)"),) if plates_of_walls(layouts) else ()), text("web", "Vertical bars, both faces"), text("ends", "End zones"), whole("vertical", "Vertical steel (mm²)"), text("level", "Horizontal bars, both faces"), text("governs", "Governing layout")),
+              [dict(pier=r["pier"], z=r["z_m"], size=size(r["length_mm"], r["thickness_mm"]), plate=r.get("plate_mm"), web="T{:.0f} at {:.0f}".format(*r["web_bars"]), ends="{} T{:.0f} each".format(*r["end_bars"]) if r["end_bars"] else "–",
                     vertical=r["vertical_steel_mm2"], level="T{:.0f} at {:.0f}".format(*r["horizontal_bars"]) if r["horizontal_bars"] else "–", governs=governs(r)) for r in first["walls"]]),
         Table("Coupling beams", "Diagonal bars of every coupling beam, the same in M0 to M6",
               (text("beam", "Beam"), Column("z", "Level (m)", "0.0"), text("size", "Size (mm)"), Column("span", "Span (m)", "0.0"), text("bars", "Bars"), text("governs", "Governing layout")),
               [dict(beam=r["beam"], z=r["z_m"], size=size(1e3 * r["thickness_m"], 1e3 * r["depth_m"]), span=r["span_m"], bars=rc.diagonal_text(r), governs=governs(r, "shear_case")) for r in first["coupling_beams"]]),
-        Table("Method", "Rules behind the bars and the checks", (text("item", "Item"), text("rule", "Rule"), text("clause", "Clause, printed page")), [dict(item=a, rule=b, clause=c) for a, b, c in BASIS])]
+        Table("Method", "Rules behind the bars and the checks", (text("item", "Item"), text("rule", "Rule"), text("clause", "Clause, printed page")), [dict(item=a, rule=b, clause=c) for a, b, c in _basis(layouts)])]
     return pages
 
 
@@ -173,7 +174,7 @@ def write(layouts, target):
     failed = [row for row in made["Result"].rows if row["result"] == "FAIL"]
     word.text("One bar design for " + names[0] + " to " + names[-1], "Title")
     word.text("Every beam, column, wall, coupling beam and slab has the same size and the same bars in all layouts. The layouts differ only by their outriggers and dampers, so their results can be compared directly.")
-    if setup := bars_of_walls(layouts):
+    for setup in filter(None, (bars_of_walls(layouts), plates_of_walls(layouts))):
         word.text(setup)
     word.heading("Result")
     word.text("Every member passes every check in every layout." if not failed else "These members do not pass: " + ", ".join(f"{r['group']} in {r['layout']}" for r in failed) + ".")
@@ -189,7 +190,7 @@ def write(layouts, target):
     word.heading("Storey drift")
     word.table("Largest elastic storey drift, mean of the records. Limit 2.5%", ("Layout", "X", "Y"), [(r["layout"], f"{100 * r['X']:.2f}%", f"{100 * r['Y']:.2f}%") for r in made["Elastic drift"].rows])
     word.heading("Method")
-    word.table("Rules behind the bars and the checks", ("Item", "Rule", "Clause, printed page"), BASIS, widths=(2, 5, 3.4), words=(0, 1, 2))
+    word.table("Rules behind the bars and the checks", ("Item", "Rule", "Clause, printed page"), _basis(layouts), widths=(2, 5, 3.4), words=(0, 1, 2))
     word.heading("Limits of this check")
     word.bullets(["The nonlinear earthquake runs are a separate check (NBC 105:2025 §9.3, pp. 45–48).",
                   "Dampers are left out of the elastic models, because their force depends on speed.",
@@ -219,6 +220,24 @@ def check(folder, workers=4, runner=subprocess.call):
     with ThreadPoolExecutor(workers) as pool:
         codes = list(pool.map(runner, tasks))
     return not any(codes)
+
+
+def _basis(layouts):
+    plated = any(row.get("plate_mm") for one in layouts.values() for row in one.design["walls"])
+    return [row for row in BASIS if plated or not row[0].startswith("Steel plates")]
+
+
+def plates_of_walls(layouts):
+    """The steel plates of the walls in words, or "" without plates. [REF ANSI/AISC 341-10 §H6.5b, Eq. H6-1, printed p. 9.1-100]"""
+    walls = next(iter(layouts.values())).design["walls"]
+    sizes = sorted({row.get("plate_mm") or 0. for row in walls})
+    if not any(sizes):
+        return ""
+    levels = lambda name: [float(v) for v in name.split("_")[1].lstrip("Z").split("-")]
+    tonnes = 1e-6 * STEEL * sum((r.get("plate_mm") or 0.) * r["length_mm"] * (levels(r["pier"])[1] - levels(r["pier"])[0]) for r in walls)
+    size = " to ".join(f"{v:g}" for v in dict.fromkeys((sizes[0], sizes[-1])))
+    return (f"All shear walls also hold a steel plate of {size} mm in the middle at every storey, {tonnes:,.0f} t in each layout. "
+            "The plates are left out above the doors.")
 
 
 def bars_of_walls(layouts):

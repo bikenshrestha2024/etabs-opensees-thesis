@@ -14,6 +14,7 @@ from components.ui import etabs_grid_display, opensees_studio_cases
 from components.inputs.output_contract import atomic_json, safe_component, stage_new_report_bundle
 from components.inputs.output_layout import export_root_for
 from components.model.support_case_contract import PROJECT_PRIMARY_32, select_support_case
+from components.nonlinear_time_history import wall_steel_plates
 from components.nonlinear_time_history.material_source_sets import SINGLE_SOURCE_BASIS, peer_single_source
 from components.sections import definitions, devices
 from components.sections.literature_parameter_sets import guerrero2025_brb_steel02
@@ -105,18 +106,24 @@ def _review_model(case, peer, brb, beams=True):
 
     frame = peer["frame_section"]
     wall = peer["wall_concrete"]
+    braces = {f["properties"]["E"] for f in payload["frames"] if f["category"] == "BRACE" and f["properties"].get("E")}
+    brace_modulus = braces.pop() / 1e6 if len(braces) == 1 else brb["E0"] / 1000          # the saved model decides, in kN/mm2
     materials = [
         dict(tag=1, kind="Elastic", category="Concrete", name="PEER B.3 - frame Concrete01 initial tangent",
              E=-2 * frame["cover_fc_mpa"] / frame["cover_epsc0"] / 1000, nu=.20, rho=0),
         dict(tag=2, kind="Elastic", category="Concrete", name="PEER B.3 - shell review, ConcreteCM web tangent",
              E=wall["Ec"] / 1000, nu=.20, rho=0),
-        dict(tag=3, kind="Elastic", category="Steel", name="Conventional steel brace - 200 GPa review modulus",
-             E=brb["E0"], nu=.30, rho=0),
+        dict(tag=3, kind="Elastic", category="Steel", name=f"Steel braces - {brace_modulus:g} GPa",
+             E=brace_modulus, nu=.30, rho=0),
         dict(tag=4, kind="Steel02", category="Steel", name="PEER B.3 - reinforcing steel reference",
              E=frame["E0_mpa"] / 1000, fy=frame["fy_rebar_mpa"] / 1000, b=frame["steel_b"], nu=.30, rho=0),
         dict(tag=5, kind="Steel02", category="Steel", name="Guerrero 2025 Table 5 - BRB core reference",
-             E=brb["E0"], fy=brb["Fy"] / 1000, b=brb["b"], nu=.30, rho=0),
+             E=brb["E0"] / 1000, fy=brb["Fy"] / 1000, b=brb["b"], nu=.30, rho=0),
     ]
+    plated = [(i, s) for i, s in enumerate(payload["shells"]) if s["properties"].get(wall_steel_plates.PROPERTY)]
+    if plated:                                                      # tag 6 belongs to the portable file
+        materials.append(dict(tag=7, kind="Elastic", category="Steel", name=f"Steel plates in the walls - fy {wall_steel_plates.FY:g} MPa",
+                              E=wall_steel_plates.E / 1e6, nu=wall_steel_plates.POISSON, rho=0))
     sections = {}
     elements, assignments, number = [], [], _FIRST_ELEMENT_TAG - 1
 
@@ -125,6 +132,9 @@ def _review_model(case, peer, brb, beams=True):
         assignments.append(dict(studio_element=element["tag"], source_object=owner, source_role=role,
                                 studio_material=element["mat"], studio_section=element["sec"],
                                 studio_kind=element["kind"]))
+
+    def shell_section(material, mm, name):
+        return sections.setdefault(("plate", material, mm), dict(tag=len(sections) + 1, name=name, shape="Custom", catalog="Custom", h=mm, t=mm))["tag"]
 
     for family in ("frames", "shells"):
         for record in payload[family]:
@@ -157,12 +167,12 @@ def _review_model(case, peer, brb, beams=True):
                 # Studio validates sec on shells, then builds PlateFiber from
                 # the element material and thickness. Keep the two in sync.
                 mm = thickness * 1000.0
-                key = ("plate", material, mm)
-                if key not in sections:
-                    sections[key] = dict(tag=len(sections) + 1, name=f"Shell {mm:g} mm",
-                                         shape="Custom", catalog="Custom", h=mm, t=mm)
-                element.update(kind="shell", sec=sections[key]["tag"], shell_type="ShellMITC4", thickness=mm)
+                element.update(kind="shell", sec=shell_section(material, mm, f"Shell {mm:g} mm"), shell_type="ShellMITC4", thickness=mm)
             add(element, owner, role)
+    for index, shell in plated:                                         # on the nodes of the wall, with the tags of the solver
+        mm = round(shell["properties"][wall_steel_plates.PROPERTY] * 1000., 6)
+        add(dict(tag=wall_steel_plates.TAG_BASE + index, nodes=[int(n) for n in shell["nodes"]], mat=7, group=wall_steel_plates.GROUP, kind="shell",
+                 sec=shell_section(7, mm, f"Steel plate {mm:g} mm"), shell_type="ShellMITC4", thickness=mm), str(shell["object"]), wall_steel_plates.GROUP)
     for row in beams["elements"] if beams else ():
         section = row["section"]
         if section["name"] not in sections:
@@ -229,7 +239,7 @@ def _material_commands(evidence, peer, brb):
     lines.extend(("", f"# {_PEER_CITATION}. Wall web reference.",
                   material_catalog.commands(wall, 960001), "", f"# {_BRB_CITATION}"))
     devices.define_brb_core_material(ops, material_tag=961001,
-                                    **{**brb, "Fy": brb["Fy"] * 1000, "E0": brb["E0"] * 1e6})
+                                    **{**brb, "Fy": brb["Fy"] * 1000, "E0": brb["E0"] * 1000})
     evidence["native_reference_materials"] = [
         dict(profile=peer["specimen"], citation=_PEER_CITATION, source=peer["source"],
              parameters=peer["rows"], applied_to_assembly=False),
@@ -237,7 +247,7 @@ def _material_commands(evidence, peer, brb):
              parameters=material_catalog.parameter_rows(wall), applied_to_assembly=False),
         dict(profile="Guerrero 2025 numerical BRB core Steel02", native_base_tag=961001,
              citation=_BRB_CITATION, source=_BRB_SOURCE, parameters=brb,
-             units={"Fy": "MPa", "E0": "GPa", "other": "dimensionless"}, applied_to_assembly=False),
+             units={"Fy": "MPa", "E0": "MPa", "other": "dimensionless"}, applied_to_assembly=False),
     ]
     return lines
 
@@ -417,12 +427,15 @@ def _portable_project(review, evidence, peer, brb):
         dict(id=4, name=by_material[4]["name"], type="Steel02", Fy=frame["fy_rebar_mpa"] * 1000,
              E0=frame["E0_mpa"] * 1000, b=frame["steel_b"], R0=frame["steel_R0"],
              cR1=frame["steel_cR1"], cR2=frame["steel_cR2"]),
-        dict(id=5, name=by_material[5]["name"], type="Steel02", Fy=brb["Fy"] * 1000, E0=brb["E0"] * 1e6,
+        dict(id=5, name=by_material[5]["name"], type="Steel02", Fy=brb["Fy"] * 1000, E0=brb["E0"] * 1000,
              **{key: brb[key] for key in ("b", "R0", "cR1", "cR2")}),
         dict(id=6, name="PEER B.3 - unconfined frame Concrete01 transfer", type="Concrete01",
              fpc=-frame["cover_fc_mpa"] * 1000, epsc0=frame["cover_epsc0"],
              fpcu=-frame["cover_fcu_mpa"] * 1000, epsU=frame["cover_epsU"]),
     ))
+    if 7 in by_material:
+        plate = by_material[7]
+        materials.append(dict(id=7, name=plate["name"], type="ElasticIsotropic", E=plate["E"] * 1e6, nu=plate["nu"], rho=0))
     reference = review["settings"].get("thesis_fvd_reference")
     if reference:
         materials.append(dict(id=964000, name="FVD reference size (no dampers in this layout)", type="ViscousDamper",

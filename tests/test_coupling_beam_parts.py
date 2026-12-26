@@ -86,6 +86,64 @@ def test_both_studios_show_the_coupling_beam_as_a_beam(wall, tmp_path, monkeypat
     assert sum(e["name"] == "COUPLING BEAM H" for e in other["elements"]) == beams
 
 
+def _with_plates(wall):
+    """The same wall with a 25 mm steel plate in both piers and none above the door."""
+    return dict(wall, shells=[dict(s, properties=dict(s["properties"], steel_plate_m=.025)) if s["object"] in ("P1", "P2") else s for s in wall["shells"]])
+
+
+def test_both_studios_show_the_steel_plates_beside_the_concrete(wall, tmp_path):
+    from components.nonlinear_time_history import wall_steel_plates as plates
+    from components.ui import opensees_studio as studio
+    from components.ui.opensees_studio_project import write_installed_case_project
+
+    config = tmp_path / "config.json"
+    config.write_text(json.dumps(STUDY), encoding="utf-8")
+    case = SimpleNamespace(root=tmp_path, model_sha256="a" * 64, config_path=config, payload=_with_plates(wall))
+    project = json.loads(write_installed_case_project(case).read_text(encoding="utf-8"))
+    found = [e for e in project["elements"] if e["group"] == plates.GROUP]
+    concrete = {tuple(e["nodes"]) for e in project["elements"] if e["group"] == "SHEAR WALL"}
+    assert [e["tag"] for e in found] == [plates.TAG_BASE + i for i in (0, 1, 4, 5)], "the tags of the solver"
+    assert {tuple(e["nodes"]) for e in found} == concrete and all(e["thickness"] == 25. for e in found)
+    steel = next(m for m in project["materials"] if m["tag"] == found[0]["mat"])
+    assert (steel["E"], steel["nu"]) == (pytest.approx(plates.E / 1e6), plates.POISSON)
+    other = json.loads(studio.write_portable_case_project(case).read_text(encoding="utf-8"))
+    sections = {s["id"]: s for s in other["sections"]}
+    shown = [sections[e["section_id"]] for e in other["elements"] if e["name"].startswith(plates.GROUP)]
+    assert len(shown) == 4 and all((s["h"], s["nu"]) == (.025, plates.POISSON) and s["E"] == pytest.approx(plates.E) for s in shown)
+
+
+def test_both_studios_get_the_steel_stiffness_of_the_model(wall, tmp_path):
+    """The reference value is in MPa and was read as GPa, so braces outside the retained study came out 1,000 times too stiff."""
+    from components.ui import opensees_studio as studio
+    from components.ui.opensees_studio_project import write_installed_case_project
+
+    config = tmp_path / "config.json"
+    config.write_text(json.dumps(STUDY), encoding="utf-8")
+    brace = dict(object="B1", category="BRACE", nodes=[1, 14], properties=dict(section="350*350*16 SHS", A=.021, Iy=4e-4, Iz=4e-4, J=6e-4, E=2.1e8))
+    for braces, expected in (([brace], 210.), ([], 200.)):
+        case = SimpleNamespace(root=tmp_path, model_sha256="a" * 64, config_path=config, payload=dict(wall, frames=braces))
+        cards = {m["tag"]: m for m in json.loads(write_installed_case_project(case).read_text(encoding="utf-8"))["materials"]}
+        assert (cards[3]["E"], cards[5]["E"]) == (pytest.approx(expected), pytest.approx(200.)), "kN/mm2"
+        cards = {m["id"]: m for m in json.loads(studio.write_portable_case_project(case).read_text(encoding="utf-8"))["materials"]}
+        assert (cards[3]["E"], cards[5]["E0"]) == (pytest.approx(expected * 1e6), pytest.approx(2e8)), "kN/m2"
+
+
+def test_the_mesh_check_knows_the_steel_plates(wall):
+    """The scripts for direct use refuse a model with elements that nobody listed."""
+    ops = pytest.importorskip("openseespy.opensees")
+    from components.nonlinear_time_history import wall_steel_plates as plates
+
+    data = _with_plates(wall)
+    _build(ops, data, LB.coupling_beam_parts(data, STUDY))
+    walls = {0: [100001], 1: [100002], 4: [100003], 5: [100004]}
+    listed = plates.elastic_members(data["shells"], walls)
+    assert {tag: wall for tag, (_, wall) in listed.items()} == {plates.TAG_BASE + i: walls[i][0] for i in walls}
+    before = set(ops.getEleTags())
+    assert plates.place_elastic(ops, data["shells"], walls) == {i: [plates.TAG_BASE + i] for i in walls}
+    assert set(ops.getEleTags()) - before == set(listed)
+    ops.wipe()
+
+
 def test_workflow_audit_expects_the_mesh_with_the_beam_elements(wall, tmp_path, monkeypatch):
     """The audit of the seven layouts knew one fixed element count. The beams above the doors change it."""
     from components.model.r90_workflow import mesh_counts
@@ -98,6 +156,8 @@ def test_workflow_audit_expects_the_mesh_with_the_beam_elements(wall, tmp_path, 
     old = mesh_counts(case, 20)
     assert old == dict(nodes=11272, elements=15570, frames=3770, shells=10600, connectors=1200)
     assert {k: new[k] - old[k] for k in old} == dict(nodes=4, elements=9, frames=9, shells=-2, connectors=2), "one beam above one door"
+    plated = mesh_counts(SimpleNamespace(payload=_with_plates(wall), config_path=config), 20)
+    assert {k: plated[k] - old[k] for k in old} == dict(nodes=0, elements=4, frames=0, shells=4, connectors=0), "one plate for each wall panel"
 
 
 def test_every_model_that_can_take_beams_gets_them(wall, tmp_path, monkeypatch):

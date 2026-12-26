@@ -269,10 +269,18 @@ def mesh_counts(case, steel):
 
     [REF docs/source/components/model/lintel_beam_hinge.py.md]
     """
+    from components.model.elastic_wall_edges import plan_for_model
     from components.model.lintel_beam_hinge import coupling_beam_parts
+    from components.nonlinear_time_history.wall_steel_plates import wall_parts
 
+    settings = json.loads(case.config_path.read_text(encoding="utf-8"))
     count = dict(nodes=11272, elements=15550 + steel, frames=3750 + steel, shells=10600, connectors=1200)
-    parts = coupling_beam_parts(case.payload, json.loads(case.config_path.read_bytes()))
+    plan = settings.get("elastic_wall_edge_plan")
+    plan = plan_for_model(plan, case.payload, settings["outrigger_layout"]) if plan else None
+    plates = sum(map(len, wall_parts(case.payload, plan).values()))
+    count["elements"] += plates
+    count["shells"] += plates
+    parts = coupling_beam_parts(case.payload, settings)
     if parts:
         panels = sum(str(v["object"]) in parts["plan"] for v in case.payload["shells"])
         ties = sum(e["category"] == "LINTEL_JAMB_SHEAR_TIE" for e in parts["elements"])

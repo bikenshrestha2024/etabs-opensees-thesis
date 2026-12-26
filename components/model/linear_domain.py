@@ -14,6 +14,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from components.model.support_case_contract import PROJECT_PRIMARY_32, require_runtime_support_case
+from components.nonlinear_time_history import wall_steel_plates
 from components.shared.response_recorders import FRAME_SOLVER_TAG_BASE
 
 
@@ -78,6 +79,10 @@ def read_domain(ops, model, plan, hosts, supports, *, beams=False):
         for tag, child in split["children"]:
             _require(tag not in inventory, f"Duplicate split {tag}")
             inventory[tag] = (group, source, child)
+    parts = wall_steel_plates.wall_parts(model, plan)
+    for tag, (index, wall) in wall_steel_plates.elastic_members(model["shells"], parts).items():
+        _require(tag not in inventory, f"Duplicate plate {tag}")
+        inventory[tag] = (wall_steel_plates.GROUP, model["shells"][index]["object"], inventory[wall][2])
     for link in plan.get("connectors", []):
         _require(link["tag"] not in inventory, "Duplicate wall connector")
         inventory[link["tag"]] = (link["kind"], "", link["nodes"])

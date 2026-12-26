@@ -33,6 +33,7 @@ def inventory(case):
             raise ValueError("Review the proposed device locations")
     groups = {}
     skipped = set()
+    plates = {str(m["object"]): m["properties"].get("steel_plate_m") for m in data["shells"]}
     for collection in ("frames","shells"):
         for m in data[collection]:
             key,family = str(m["object"]),m["category"]
@@ -70,6 +71,8 @@ def inventory(case):
             spec += " · clear span "+mm(max(spans[:2]))+" mm"
         if label=="Wall":
             spec += " · panel extent "+mm(max(spans[:2]))+" mm"
+            if plates.get(key):
+                spec += f" · steel plate {mm(plates[key])} mm"
         rows.append((level,label,key,section,spec,count))
     for v in devices:
         p = v["parameters"]

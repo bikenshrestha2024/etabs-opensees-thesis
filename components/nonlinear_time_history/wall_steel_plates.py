@@ -17,6 +17,7 @@ from components.nbc105.reinforcement_design import BRACE_FY as FY   # MPa, one s
 E, POISSON = 2e8, .3                    # kN/m2, structural steel
 WEIGHT = 7.85 * GRAVITY_M_S2            # kN/m3, 7,850 kg/m3
 PROPERTY = "steel_plate_m"              # field of the wall shells in the exported model
+GROUP = "WALL STEEL PLATE"              # name of the plates in tables and in both Studios
 PART = 100_000                          # tag step between the parts of a wall shell that the wall-edge plan splits
 TAG_BASE, TAG_END = 8_000_000, 8_900_000        # element tag = base + position of the wall shell in the export
 MATERIAL, FIBRE = 8_000_001, 8_000_002
@@ -111,6 +112,27 @@ def place(ops, nodes, thickness):
     return tags
 
 
+def wall_parts(payload, plan=None):
+    """{position: element tags} of every wall shell with a plate. A shell that the wall-edge plan splits has two parts.
+
+    [REF docs/source/components/nonlinear_time_history/wall_steel_plates.py.md]
+    """
+    from components.shared.response_recorders import FRAME_SOLVER_TAG_BASE
+
+    first = FRAME_SOLVER_TAG_BASE + len(payload["frames"])
+    split = {row["parent"]: [tag for tag, _ in row["children"]] for row in (plan or {}).get("splits", ())}
+    return {i: split.get(first + i, [first + i]) for i, shell in enumerate(payload["shells"]) if shell["properties"].get(PROPERTY)}
+
+
+def elastic_members(shells, parts):
+    """{plate tag: (position of the wall shell, tag of the wall element on the same nodes)}. The builder, the mesh check and both Studios use it.
+
+    [REF docs/source/components/nonlinear_time_history/wall_steel_plates.py.md]
+    """
+    return {TAG_BASE + PART * k + index: (index, wall) for index, tags in sorted(parts.items())
+            if shells[index]["properties"].get(PROPERTY) for k, wall in enumerate(tags)}
+
+
 def place_elastic(ops, shells, parts):
     """Add the plates to the elastic model. ``parts`` holds the element tags of each wall shell. Returns {position: plate tags}.
 
@@ -118,16 +140,13 @@ def place_elastic(ops, shells, parts):
     [REF NBC105-2025 §3.4 Table 3-1, printed pp. 18–19, cracked wall; docs/source/components/nonlinear_time_history/wall_steel_plates.py.md]
     """
     sections, placed_tags = {}, {}
-    for index, tags in sorted(parts.items()):
-        size = shells[index]["properties"].get(PROPERTY)
-        if not size:
-            continue
+    for own, (index, wall) in elastic_members(shells, parts).items():
+        size = shells[index]["properties"][PROPERTY]
         if size not in sections:
             sections[size] = SECTION_BASE + round(1e4 * size)
             ops.section("ElasticMembranePlateSection", sections[size], E, POISSON, size, 0.)
-        placed_tags[index] = [TAG_BASE + PART * k + index for k in range(len(tags))]
-        for own, wall in zip(placed_tags[index], tags):
-            ops.element("ShellMITC4", own, *map(int, ops.eleNodes(wall)), sections[size])
+        ops.element("ShellMITC4", own, *map(int, ops.eleNodes(wall)), sections[size])
+        placed_tags.setdefault(index, []).append(own)
     return placed_tags
 
 

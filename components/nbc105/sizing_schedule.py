@@ -86,7 +86,8 @@ def layout_sizes(layout):
                 key = "Wall Y centre" if row["pier"].startswith("Y12_") else "Wall Y outer"
             else:
                 key = "Wall X"
-        found[storey("walls", row["z_m"], levels)][key].append(f"{row['thickness_mm']:.0f}")
+        plate = f" with {row['plate_mm']:g} steel plate" if row.get("plate_mm") else ""
+        found[storey("walls", row["z_m"], levels)][key].append(f"{row['thickness_mm']:.0f}{plate}")
     for row in design["coupling_beams"]:
         text = f"{row['span_m']:.1f} m × {1e3 * row['depth_m']:.0f} × {1e3 * row['thickness_m']:.0f}"
         found[storey("walls", row["z_m"], levels)]["coupling"].append(text)
