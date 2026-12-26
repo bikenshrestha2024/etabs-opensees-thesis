@@ -21,11 +21,13 @@ from typing import NamedTuple
 import numpy as np
 
 from components.inputs.output_contract import atomic_json
+from components.nonlinear_time_history import aci_wall_shear
 from components.validation import report_folder
 
 FRAME_TAG = 100001          # solver tag of the first frame. The design counts the same frames from 0.
 MEAN_ABOVE = 7              # records, NBC 105:2025 §9.3.3
 CRUSHING_STRAIN = .0035     # concrete without confinement, IS 456:2000 §38.1(b)
+SHEAR_ANGLE = .006          # drift of a primary wall governed by shear, life safety, FEMA 356 Table 6-19, p. 6-52
 SAVED = "Record_Demands.json"
 
 
@@ -46,7 +48,13 @@ CHECKS = {
     "wall_core": Check("Walls", "Strain of the confined ends", "ratio of the strain limit", "Strain at hoop fracture of the designed hoops"),
     "wall_shear_bars": Check("Walls", "Strain of the horizontal bars", "strain", "Yield strain of the bars. Deformation check of NBC 105:2025 §9.3.3.2, p. 48"),
     "wall_shear_struts": Check("Walls", "Strain of the diagonal concrete", "strain", "0.0035, IS 456:2000 §38.1(b). Deformation check of NBC 105:2025 §9.3.3.2, p. 48"),
-    "wall_shear": Check("Walls", "Shear stress of the whole wall", "MPa", "NBC 105:2025 Annex A §5.2, p. 77, 0.62√fck"),
+    "wall_shear_angle": Check("Walls", "Shear angle of the piers", "ratio", "0.60%, FEMA 356 Table 6-19, p. 6-52, life safety. Deformation check of NBC 105:2025 §9.3.3.2, p. 48"),
+    "wall_shear_strength": Check("Walls", "Shear of the whole wall against its expected strength", "MPa on the net area", "PEER 2017/06 Eq. 4-2, p. 4-29, for walls with small bending strains"),
+    "wall_shear_storey": Check("Walls", "Shear of all walls of one direction", "MPa on the net area", aci_wall_shear.RULE + ". Project rule for the wall shear of nonlinear runs"),
+    "wall_shear_pier": Check("Walls", "Shear of a single pier", "MPa on the net area", aci_wall_shear.RULE + ". Project rule for the wall shear of nonlinear runs"),
+    "wall_aci_concrete": Check("Walls", "Vertical concrete strain at the wall ends", "strain", "0.005, ACI 318-25 §A.11.3.2.1(c), p. 630. Below it the shear strength of the rule holds"),
+    "wall_aci_bars": Check("Walls", "Vertical bar strain at the wall ends", "strain", "0.01, ACI 318-25 §A.11.3.2.1(d), p. 630. Below it the shear strength of the rule holds"),
+    "wall_shear": Check("Walls", "Shear stress against the design limit, as a screen", "MPa", "NBC 105:2025 Annex A §5.2, p. 77, 0.62√fck. A rule for the factored design shear"),
     "wall_bars": Check("Walls", "Horizontal steel of the piers", "mm²", "NBC 105:2025 Annex A §5.2, p. 77"),
     "coupling_turn": Check("Coupling beams", "Hinge rotation", "mrad", "Rotation at which strength loss starts"),
     "brace_shortening": Check("Braces", "Shortening after buckling", "mm", "FEMA 356 Table 5-7, p. 5-44, life safety. Deformation check of NBC 105:2025 §9.3.3.2, p. 48"),
@@ -107,6 +115,80 @@ def wall_shear_strains(run):
     return largest(("SteelX",), "steel_strain", lambda v: np.abs(v).max(axis=0)), largest(("Strut1", "Strut2"), "concrete_strain", lambda v: np.maximum(-v[0], 0.))
 
 
+def expected_wall_shear(fck, fy, ratio):
+    """Expected shear strength of a slender wall in MPa on its whole net area, with the horizontal steel ratio ``ratio``.
+
+    1.5 (2 √f'ce + ρ fye) in psi, at most 15 √f'ce, with f'ce = 1.3 f'c. It holds while the mean largest strains stay below 0.005 in the
+    concrete and 0.01 in the vertical bars. The cylinder strength is 0.8 fck as in NBC 105:2025 Annex A §5.2(2). The guideline has no
+    expected yield strength for Fe500, so the specified one is used.
+    [REF PEER 2017/06 Eq. 4-2, p. 4-29, and Table 4-2, p. 4-22; docs/source/components/nonlinear_time_history/record_demands.py.md]
+    """
+    root = (1.3 * .8 * fck * aci_wall_shear.PSI) ** .5              # the formula is written in psi
+    return min(1.5 * (2 * root + ratio * fy), 15 * root)
+
+
+def wall_shear_strengths(planes, design):
+    """[(storey, wall, shear stress on the net area, expected strength)] of every whole wall. The pier with the least horizontal bars counts.
+
+    [REF NBC105-2025 Annex A §5.6(1), printed p. 79; docs/source/components/nonlinear_time_history/record_demands.py.md]
+    """
+    found = []
+    for row in planes:
+        level = row["plane"].rsplit("_", 1)[0] + "_"
+        ratios = [w["horizontal_ratio"] or 0. for w in design.get("walls") or () if w["pier"].startswith(level)]
+        if ratios and row["shear_kN"] is not None:
+            found.append((row["storey"], row["plane"], row["shear_kN"] / row["area"] / 1e3,
+                          expected_wall_shear((row["limit"] / .62) ** 2, design["steel_fy_MPa"], min(ratios))))
+    return found
+
+
+def aci_strains(walls):
+    """[(check, storey, wall element, strain, limit)]: vertical strains at the wall ends that ACI asks for before its shear strength holds.
+
+    The wall table gives the strains in thousandths.
+    [REF ACI 318-25 §A.11.3.2.1(c)-(d), p. 630; docs/source/components/nonlinear_time_history/record_demands.py.md]
+    """
+    return [(check, row["storey"], row["member"], row[side] / 1000, most) for check, side, most in (
+        ("wall_aci_concrete", "compression", aci_wall_shear.CONCRETE_STRAIN), ("wall_aci_bars", "tension", aci_wall_shear.BAR_STRAIN)) for row in walls if row[side] is not None]
+
+
+def wall_shells(run):
+    """{wall shell: (pier, storey, height, length)} from the model of the run. [REF docs/source/components/nonlinear_time_history/record_demands.py.md]"""
+    from components.nonlinear_time_history.report_tables import payload
+    from components.nonlinear_time_history.wall_boundary_mapping import node_derived_pier_layout
+
+    model, tops = payload(run), run["index"]["storey_base_z_m"]
+    found = {}
+    for pier in node_derived_pier_layout(model, "")["piers"]:
+        for shell in pier["source_shell_indices"]:
+            at = np.array([model["nodes"][str(n)] for n in model["shells"][int(shell)]["nodes"]], dtype=float)
+            wide = np.ptp(at, axis=0)
+            found[int(shell)] = (pier["id"], int(np.searchsorted(tops, at[:, 2].min() + 1e-3)), float(wide[2]), float(np.hypot(*wide[:2])))
+    return found
+
+
+def wall_shear_angles(run, shells):
+    """[(storey, pier, shear angle)]: shear displacement of an element over its height, mean of the element peaks weighted by area.
+
+    The elements peak at different instants, so the angle of a pier is a little on the safe side.
+    [REF FEMA 356 (2000) Table 6-19, p. 6-52; NBC105-2025 §9.3.3.2, printed p. 48; docs/source/components/nonlinear_time_history/record_demands.py.md]
+    """
+    from components.nonlinear_time_history.full_recorders import read_peaks
+
+    name = "Wall_Peak_Shear_Deformation.out"
+    if not any(r["file"] == name for r in run["index"].get("native", ())):
+        return []
+    row, peaks = read_peaks(run["data"], name)
+    peak = dict(zip(row["tags"], np.abs(peaks[:2]).max(axis=(0, 2))))
+    area, total = defaultdict(float), defaultdict(float)
+    for shell, tag in run["index"]["wall_shell_tags"].items():
+        if int(shell) in shells and tag in peak:
+            pier, storey, high, long = shells[int(shell)]
+            area[storey, pier] += high * long
+            total[storey, pier] += peak[tag] * long          # angle = displacement / height, times the area
+    return [(storey, pier, float(total[storey, pier] / area[storey, pier])) for storey, pier in area]
+
+
 def brace_limits(run):
     """{brace: deformation limits} of the steel braces that can buckle. [REF docs/source/components/nonlinear_time_history/record_demands.py.md]"""
     from components.nonlinear_time_history.buckling_braces import deformation_limits
@@ -162,6 +244,17 @@ def member_rows(run, design):
             add(check, storey, member, strain, limit)
     for row in planes.rows if planes else ():
         add("wall_shear", row["storey"], row["plane"], row["stress"], row["limit"])
+    for found in wall_shear_strengths(planes.rows if planes else (), design):
+        add("wall_shear_strength", *found)
+    ratios = {w["pier"]: w["horizontal_ratio"] or 0. for w in design.get("walls") or ()}
+    for row in aci_wall_shear.rows(planes.rows if planes else (), piers.rows if piers else (), aci_wall_shear.storey_shears(run.get("forces")), ratios, design.get("steel_fy_MPa")):
+        add(f"wall_shear_{row['scope'].lower()}", row["storey"], row["member"], row["stress_MPa"], row["limit_MPa"])
+    walls = report_tables._walls(run) if run["index"] else None
+    for found in aci_strains(walls.rows if walls else ()):
+        add(*found)
+    if bars:
+        for storey, pier, angle in wall_shear_angles(run, wall_shells(run)):
+            add("wall_shear_angle", storey, pier, angle, SHEAR_ANGLE)
     for row in piers.rows if piers else ():
         add("wall_bars", row["storey"], row["pier"], row["needed"], row["provided"])
     for row in coupling.rows if coupling else ():
@@ -429,7 +522,7 @@ def _report(path, runs, found, member_sizes, figures):
     else:
         word.text(f"All {len(found)} checks stay within their limit in every record.")
     word.text("NBC 105:2025 §9.3.3, p. 47, uses the mean of more than 7 records and the largest value of fewer. The code judges members of a nonlinear run by their deformation (§9.3.3.2, p. 48). "
-              "For the shear of the walls these are the strains of the horizontal bars and of the diagonal concrete, and for the braces the shortening after buckling and the extension after yield (FEMA 356 Table 5-7, p. 5-44). The wall shear stress limit and the brace strengths come from the linear design and serve as further checks. A brace is meant to yield or buckle before the members beside it (Annex B §6.1, p. 93).")
+              "For the shear of the walls these are the strains of the horizontal bars and of the diagonal concrete, and for the braces the shortening after buckling and the extension after yield (FEMA 356 Table 5-7, p. 5-44). NBC names no wall shear rule for nonlinear runs. The project therefore checks the shear strength of the walls by ACI 318-25 Appendix A (§A.11.3.2.1, p. 630) with the margin of ASCE 7-22 (Eq. 16.4-1, p. 190), for all walls of a direction and for every pier. All values are in N, mm and MPa. The shear stress limit of the linear design and the brace strengths are further screens. A brace is meant to yield or buckle before the members beside it (Annex B §6.1, p. 93).")
     word.heading("Sizes")
     kinds = list(dict.fromkeys(k for own in member_sizes.values() for k in own))
     same = {k: sorted({own[k] for own in member_sizes.values() if k in own}) for k in kinds}

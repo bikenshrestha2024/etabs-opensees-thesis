@@ -94,8 +94,10 @@ def combine(parts):
     return CommonActions(parts, members), {i: k for k, i in enumerate(members)}
 
 
-def design_members(parts, *, wall_shear_factor=design.WALL_SHEAR_FACTOR):
+def design_members(parts, *, wall_shear_factor=design.WALL_SHEAR_FACTOR, wall_bars=design.SAME_WALL_BARS):
     """Beams, columns, joints, walls and coupling beams with bars that carry every layout in ``parts``.
+
+    ``wall_bars`` is the one setup of all shear walls. None gives each wall the smallest bars that are enough for it.
 
     [REF NBC105-2025 Annex A §§4-5, printed pp. 60–80; docs/source/components/nbc105/common_design.py.md]
     """
@@ -103,7 +105,7 @@ def design_members(parts, *, wall_shear_factor=design.WALL_SHEAR_FACTOR):
     payload, histories = next(iter(parts.values())).payload, [p.history for p in parts.values() if p.history]
     beams = design.design_beams(payload, actions, place)
     columns, joints = design.design_columns(payload, actions, place, beams)
-    walls = design.design_walls(actions, wall_shear_factor, history=(lambda row: max(use(row) for use in histories)) if histories else None)
+    walls = design.design_walls(actions, wall_shear_factor, history=(lambda row: max(use(row) for use in histories)) if histories else None, setup=wall_bars)
     return dict(beams=beams, columns=columns, joints=joints, walls=walls, coupling_beams=design.design_coupling_beams(actions, walls))
 
 
@@ -162,6 +164,16 @@ def _publish(root, part, folders, quarter, members, common, stamp, figures):
     return design.save(case, result | dict(common_bars=common), part.actions, part.place, folders, figures=figures, stamp=stamp)
 
 
+def not_satisfied(members, designs):
+    """Number of members that fail in each group. The concrete members are common to all layouts, the braces belong to one each.
+
+    [REF docs/source/components/nbc105/common_design.py.md]
+    """
+    groups = {group: members[group] for group in ("beams", "columns", "walls", "coupling_beams")}
+    groups |= {f"{name} braces": design["braces"] for name, design in designs.items()}
+    return {group: count for group, rows in groups.items() if (count := sum(bool(row["reason"]) for row in rows))}
+
+
 def run(folder, *, figures=True, workers=4):
     """Design the common bars of M0 to M6 inside ``folder`` and save them in every layout. Returns {layout: folder of its design}.
 
@@ -179,12 +191,13 @@ def run(folder, *, figures=True, workers=4):
         if without:
             print(f"[NOTE] No elastic time history of the members is saved for {', '.join(without)}, so the wall piers follow the load combinations there.", flush=True)
         common = dict(layouts=list(parts), elastic_histories=not without,
-                      basis="Each member has the smallest bars that carry the load combinations of all these layouts. Forces and uses in this file are the largest of all layouts.")
+                      wall_bars=[dict(one) for one in design.SAME_WALL_BARS],
+                      basis="All shear walls have the one bar setup in wall_bars. Every other member has the smallest bars that carry the load combinations of all these layouts. Forces and uses in this file are the largest of all layouts.")
         stamp = time.strftime("%Y%m%d_%H%M%S")
         jobs = {name: pool.submit(_publish, roots[name], parts[name], *read[name][1:], members, common, stamp, figures) for name in parts}
         made = {name: job.result() for name, job in jobs.items()}
-    different = different_bars(saved_designs(folder))
-    failed = {group: n for group in ("beams", "columns", "walls", "coupling_beams") if (n := sum(bool(row["reason"]) for row in members[group]))}
+    saved = saved_designs(folder)
+    different, failed = different_bars(saved), not_satisfied(members, saved)
     print("[RESULT] The bars are the same in " + ", ".join(parts) if not different else f"[RESULT] The bars differ: {different}", flush=True)
     print(f"[RESULT] Members not satisfied: {failed or 'none'}\n[DONE] Common design in {time.perf_counter() - begun:.0f} s", flush=True)
     for name, out in made.items():

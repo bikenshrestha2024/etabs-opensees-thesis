@@ -49,7 +49,7 @@ HEADLINES = ("[RESULT]", "[DRIFT]", "[ESM]", "[DONE]", "[DAMPER HOSTS] WARNING")
 
 def study_wall_areas(config, entered=None):
     """Use both axes from the same core trial. Never merge a different geometry.
-    [REF NBC 105:2025 §5.1.2, docs/validation/R90_FIXED_SECTIONS.md]
+    [REF NBC105-2025 §5.1.2, printed pp. 28–30; docs/validation/R90_FIXED_SECTIONS.md]
     """
     check_wall_basis(config, entered)
     trial = config.get("core_trial") or {}

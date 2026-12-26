@@ -24,7 +24,8 @@ Ec = 5000√fck = 5000 × √45 = 33,541 MPa (IS 456:2000 Cl. 6.2.3.1, printed p
 | Beam | 0.35 | 0.70 | I × factor | NBC Table 3-1, printed p. 19 |
 | Column | 0.70 | 0.90 | I × factor | NBC Table 3-1, printed p. 19 |
 | Shear wall, cracked | 0.50 | 0.70 | E × factor | NBC Table 3-1, printed p. 19 |
-| Coupling beam above a door | 0.35 | 0.70 | E × factor | NBC Table 3-1, printed p. 19 |
+| Coupling beam above a door, bending | 0.093 | 0.093 | Beam element, I × 0.07 × span/depth, not above 0.30 | PEER 2017/06 Table 4-3, printed p. 4-24, as the rational analysis of NBC §3.4, printed p. 18 |
+| Coupling beam above a door, shear | 1.00 | 1.00 | 0.4 EcAg | Same |
 | Slab on beams, bending | 0.25 | 0.35 | E/√f and t√f | IS 16700:2023 Table 5, p. 7. Decision of the project owner |
 | Slab, in its plane | 1.00 | 1.00 | E × t | Gross |
 | Steel brace | 1.00 | 1.00 | E × A | NBC §3.4, printed p. 19 |
@@ -66,7 +67,7 @@ The same check at ULS with the static earthquake load of NBC §6.3 (printed p. 3
 
 | Analysis | Stiffness |
 |---|---|
-| Gravity, static method, response spectrum, drift, soft storey, linear time history | Elastic model with the factors above, ULS or SLS |
+| Gravity, static method, response spectrum, drift, soft storey, linear time history | Elastic model with the factors above, ULS or SLS. Coupling beams are beam elements since the evening of 25 December 2026 |
 | Rayleigh period | Same elastic model (NBC §5.1.1, printed p. 28) |
 | Nonlinear time history | No table factors for beams, columns, walls and coupling beams. Cracking, crushing and yielding of the materials set the stiffness at every step (NBC §9.3.1.1, printed p. 45) |
 

@@ -39,3 +39,15 @@ Check Fe500 development by concrete grade and the straight-bar seat length at a 
 `test_a_coupling_beam_without_a_bar_group_that_fits_is_reported` and `test_a_member_without_a_bar_choice_can_be_saved` cover a beam that is too small. The reason stands in the table, and any other infinite value still stops the run.
 
 `test_horizontal_wall_bars_stay_thin_enough_for_the_diagonals_beside_them` checks that 20 mm at 125 replaces 25 mm at 200.
+
+## One bar setup for all walls
+
+`test_all_walls_can_have_the_same_chosen_bars` checks the bars and hoops of every storey, the steel ratios and the bar count of a longer wall end.
+
+`test_a_pier_that_needs_more_than_the_chosen_bars_is_named` checks that too few horizontal or vertical bars appear in `reason`.
+
+## Buckling length of a brace
+
+`test_a_brace_buckles_between_the_faces_of_the_beams` compares the length, slenderness and strength with a hand calculation. A beam across the plane of the brace does not shorten it.
+
+`test_the_summary_of_the_common_design_counts_the_braces_too` checks that a brace that fails appears in the summary of the common design.

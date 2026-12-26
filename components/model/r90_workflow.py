@@ -264,6 +264,26 @@ def retained_history(case, state, static=None, spectrum=None):
     )
 
 
+def mesh_counts(case, steel):
+    """Nodes and elements that the linear domain of a layout must hold, with its coupling beams as they are modelled now.
+
+    [REF docs/source/components/model/lintel_beam_hinge.py.md]
+    """
+    from components.model.lintel_beam_hinge import coupling_beam_parts
+
+    count = dict(nodes=11272, elements=15550 + steel, frames=3750 + steel, shells=10600, connectors=1200)
+    parts = coupling_beam_parts(case.payload, json.loads(case.config_path.read_bytes()))
+    if parts:
+        panels = sum(str(v["object"]) in parts["plan"] for v in case.payload["shells"])
+        ties = sum(e["category"] == "LINTEL_JAMB_SHEAR_TIE" for e in parts["elements"])
+        count["nodes"] += len(parts["nodes"])
+        count["elements"] += len(parts["elements"]) - panels
+        count["frames"] += len(parts["elements"]) - ties
+        count["shells"] -= panels
+        count["connectors"] += ties
+    return count
+
+
 def audit(root):
     """Reconcile saved reports and actual assignment receipts. [REF docs/validation/R90_HISTORY_LINKS.md]"""
     from components.ui.opensees_studio_case import load_case
@@ -285,11 +305,7 @@ def audit(root):
             and m["config"] == sel["config"]
             and int(m["omitted_hosts"]) == ass["legs"]
             and int(m["supports"]) == 32
-            and int(m["nodes"]) == 11272
-            and int(m["elements"]) == 15550 + ass["steel"]
-            and int(m["frames"]) == 3750 + ass["steel"]
-            and int(m["shells"]) == 10600
-            and int(m["connectors"]) == 1200,
+            and all(int(m[k]) == v for k, v in mesh_counts(case, ass["steel"]).items()),
             "mesh mismatch",
         )
         review = matched_linear_review(case)

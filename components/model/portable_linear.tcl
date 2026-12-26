@@ -112,7 +112,7 @@ proc edges95 {u axis} {
     return $drifts
 }
 proc esm95 {state out} {
-    global structures pending weights elevations areas schedule
+    global structures pending weights elevations areas schedule strengthGravity
     [dict get $structures $state] 1
     set pending {}
     set ref {}
@@ -139,7 +139,7 @@ proc esm95 {state out} {
     [dict get $structures $state]
     set pending {}
     if {$state eq "uls"} {
-        solve95 0 0 {} 1.2 1.5 1
+        solve95 0 0 {} {*}$strengthGravity 1
         save95 $out/ULS_gravity_supports.csv $::lastReactions
     }
     set stream [open $out/${state}_static.csv w]
@@ -197,7 +197,7 @@ proc cqc95 {values} {
     return [expr {sqrt(max(0.,$q))}]
 }
 proc spectrum95 {state out ref} {
-    global masters supports elevations widths rho95
+    global masters supports elevations widths rho95 driftLimit
     set gravity [gravity95 $state]
     # Keep the committed preload. A fresh linear analysis avoids carrying
     # the gravity algorithm into the eigensolve. The R90 cluster straddles
@@ -334,7 +334,7 @@ proc spectrum95 {state out ref} {
     set summary [open $out/${state}_mrsm.csv w]
     puts $summary "axis_case,raw_kN,scale,scaled_kN,drift,mass_pct,displacement_factor,limit,drift_ok"
     set amp [expr {$state eq "uls" ? 3.5 : 1.}]
-    set limit [expr {$state eq "uls" ? .025 : .006}]
+    set limit [dict get $driftLimit $state]
     foreach a {X Y} target $ref {
         foreach label {E0 Eplus Eminus} {
             set key ${a}_$label

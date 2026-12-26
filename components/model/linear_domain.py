@@ -231,6 +231,9 @@ def analysis_inputs(case, settings):
     """Freeze only source inputs. The portable runtime recomputes all responses.
     [REF docs/source/components/model/portable_linear.py.md]
     """
+    from components.equivalent_static.code_basis import NBC105_LOAD_FACTORS
+    from components.nbc105.clause_05_dynamic_characteristics import DRIFT_LIMITS
+    from components.nbc105.constants import NBC105_TABLE_5_1_SEISMIC_WEIGHT_FACTORS as SHARE
     from components.nbc105.esm_drift_pdelta import read_story_csv, build_schedule, initial_rows
     from components.nbc105.linear_combination_schedule import _patterns
     from components.model.r90_workflow import linear_reference
@@ -242,8 +245,8 @@ def analysis_inputs(case, settings):
     groups = sorted(case.payload["diaphragms"], key=lambda g: g["master_xyz"][2])
     z = [float(v["height_m"]) for v in stories]
     masters = [int(row["master_node_tag"]) for row in stories]
-    weights = [float(v["dead_load_kN"])+.3*float(v["other_live_load_kN"])+.6*float(v["storage_live_load_kN"])
-               for v in stories]
+    parts = dict(dead="dead_load_kN", other="other_live_load_kN", storage="storage_live_load_kN")
+    weights = [sum(SHARE[k]*float(v[name]) for k, name in parts.items()) for v in stories]
     _require(len(z) == len(groups) == 25 and case.payload["base_z_m"] == 0 and math.isclose(z[-1], 95), "R90 elevations")
     for tag, height, g in zip(masters, z, groups):
         _require(g["master_tag"] == tag and math.dist(g["master_xyz"], [12, 9, height]) < 1.e-7, "Floor identity")
@@ -274,7 +277,8 @@ def analysis_inputs(case, settings):
     _require(areas, "Missing core wall areas")
     return dict(fullWeight=sum(vertical.values()), liveWeight=vertical["Live"],
                 preloadWeight=case.payload["total_downward_load_kN"], masters=masters, z=z, weights=weights, width=[18., 36.], schedule=schedule,
-                aw=[areas[k] for k in "XY"], weights_sha256=sha256_file(path))
+                aw=[areas[k] for k in "XY"], driftLimit={k.lower(): v for k, v in DRIFT_LIMITS.items()},
+                strengthGravity=[NBC105_LOAD_FACTORS["strength_gravity"][k] for k in ("DL", "LL")], weights_sha256=sha256_file(path))
 
 
 def _native_body(lines, patterns):
@@ -347,6 +351,8 @@ def _write_tcl(path, blocks, builds, devices, info, analysis):
             for key, src in zip(("masters", "weights", "widths", "elevations", "areas"),
                                 ("masters", "weights", "width", "z", "aw")):
                 values(key, analysis[src])
+            values("strengthGravity", analysis["strengthGravity"])
+            values("driftLimit", [f"{k} {v}" for k, v in analysis["driftLimit"].items()])
             values("supports", info["supports"])
             for i, key in enumerate(("structures", "loads")):
                 values(key, [f"{k} {v[i]}" for k, v in builds.items()])
@@ -522,8 +528,10 @@ def _portable_model(ops, case, settings, hosts, snapshots, models, out):
     print(f"Verified {path.name}: {len(braces)} steel, {len(devices)} FVD, {len(headers)} coupling beams", flush=True)
 
 
-def inspect_layout(folder, out, *, scripts=False, beams=False):
+def inspect_layout(folder, out, *, scripts=False, beams=None):
     """Rebuild three unloaded domains. No response or acceptance is inferred.
+
+    ``beams`` left out: coupling beams as the elastic runs of this layout model them, beam elements by default.
 
     [REF docs/source/components/model/linear_domain.py.md]
     """
@@ -544,6 +552,9 @@ def inspect_layout(folder, out, *, scripts=False, beams=False):
     plan = settings.get("elastic_wall_edge_plan")
     if plan:
         plan = plan_for_model(plan, case.payload, layout)
+    if beams is None:
+        from components.model.lintel_beam_hinge import coupling_beam_basis
+        beams = coupling_beam_basis(settings, "elastic", case.payload) == "TBI"
     profiles = (("GRAVITY_1.0D_1.0L", "ULS"), ("SEISMIC_SOURCE", "ULS"), ("SEISMIC_SOURCE", "SLS"))
     variables = dict(OPENSEES_SUPPORT_CASE="PHYSICAL_32", OPENSEES_SEISMIC_MASS_POLICY="SOURCE_DISTRIBUTED",
                      OPENSEES_GRAVITY_GUI_MODE="", OPENSEES_GRAVITY_PROFILE="",
@@ -632,7 +643,7 @@ def main(argv=None):
     root = args.layouts.resolve()
     out = root / ("OpenSees_Python" if args.scripts else "OpenSees_mesh") / datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     out.mkdir(parents=True)
-    results = [inspect_layout(root / name, out, scripts=args.scripts, beams=args.scripts) for name in PRESETS]
+    results = [inspect_layout(root / name, out, scripts=args.scripts) for name in PRESETS]
     if args.scripts:
         from components.ui.studio_line_beams import write_pair
         from components.ui.opensees_studio_case import load_case

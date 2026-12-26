@@ -231,6 +231,7 @@ def write_review(case):
 
 
 def show(case):
+    """Write the wall mesh page and open it. [REF docs/source/components/model/r90_wall_mesh.py.md]"""
     webbrowser.open(write_review(case).as_uri())
 
 

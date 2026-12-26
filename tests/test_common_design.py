@@ -35,7 +35,7 @@ def _own(part):
 
 def test_one_layout_alone_keeps_its_own_design():
     part = _part(1.)
-    own, both = _own(part), common.design_members({"M1": part})
+    own, both = _own(part), common.design_members({"M1": part}, wall_bars=None)
     for group, keys in BARS.items():
         assert [[r[k] for k in keys] for r in both[group]] == [[r[k] for k in keys] for r in own[group]]
         assert [r["use"] for r in both[group]] == pytest.approx([r["use"] for r in own[group]])
@@ -52,6 +52,15 @@ def test_the_common_bars_carry_every_layout_and_name_the_governing_one():
             assert uses.max() <= 1 + 1e-9, (name, group)
     assert {r["case"].split()[0] for r in both["columns"]} <= {"M0", "M1"}
     assert both["walls"][0]["case"].startswith("M1 ") and both["coupling_beams"][0]["shear_case"].startswith("M0 ")
+
+
+def test_every_wall_of_the_common_design_has_the_same_bars():
+    from components.nbc105.reinforcement_design import SAME_WALL_BARS
+
+    row = common.design_members({"M1": _part(1.)})["walls"][0]
+    first = SAME_WALL_BARS[0]
+    assert (tuple(row["web_bars"]), tuple(row["end_bars"]), tuple(row["horizontal_bars"])) == (first["web"], first["end_bars"], first["horizontal"])
+    assert row["reason"] == "" and SAME_WALL_BARS[-1]["storeys"] is None
 
 
 def test_the_raised_brace_force_stays_in_its_own_layout():
@@ -75,8 +84,10 @@ def test_the_gravity_shear_of_a_yielding_beam_is_the_largest_of_the_layouts():
 
 def test_a_pier_follows_the_records_of_every_layout():
     parts = {"M0": _part(1.), "M1": _part(1.)._replace(history=lambda row: 3e4 / row["vertical_steel_mm2"])}
-    row = common.design_members(parts)["walls"][0]
+    row = common.design_members(parts, wall_bars=None)["walls"][0]
     assert row["vertical_steel_mm2"] >= 3e4 and row["elastic_history_use"] <= 1
+    fixed = common.design_members(parts)["walls"][0]                 # chosen bars do not grow, so the pier is named
+    assert fixed["elastic_history_use"] > 1 and "ELASTIC_TIME_HISTORY" in fixed["reason"]
 
 
 def test_layouts_with_another_size_or_place_are_refused():

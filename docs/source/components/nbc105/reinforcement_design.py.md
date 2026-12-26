@@ -35,6 +35,16 @@ The public command links here for the selection procedure. Compare any failed ca
 
 A tube with welded ribs carries the area of tube and ribs. Its buckling strength uses column curve b instead of a. IS 800:2007 Table 10, printed p. 44, gives curve a for a hot rolled hollow section and curve b for a welded box section, because welding leaves stresses in the steel. It asks for curve c when the welds are thick, so the ribs need ordinary fillet welds. The table does not show a tube with ribs, so this choice needs the approval of the supervisor. The ribs also raise the yield force, so the force on the connection and the limit of the raised force on beams and columns beside the brace grow with the area.
 
+## Buckling length of the braces
+
+`brace_free_lengths` counts the brace between the faces of the beams that hold its ends. The part of the centre line inside a beam cannot bend, so it cannot buckle. The gusset plates stay in the length and both ends count as pinned, K = 1.0.
+
+- NBC 105:2025 Annex B §1, printed p. 82, defines the effective length between points of effective restraint. It gives no number for the part inside a joint.
+- ASCE/SEI 41-17 §9.5.2.3.2, printed p. 125, doi 10.1061/9780784414859, takes a V or chevron brace with gusset plates from end to end of the brace. For ends welded rigidly it allows 0.7 of the distance between work points.
+- Here each end loses half of the 1,000 mm beam: 4.841 m × 2.8 / 3.8 = 3.567 m. That is 0.74 of the full length, so it stays above the 0.7 rule.
+- A beam across the plane of the brace does not count, because the brace buckles past it.
+- The slenderness check of Annex B §6.1.1 uses the same length. The time-history model keeps the full length between joints, which gives a lower buckling force and is on the safe side for the brace.
+
 ## Members beside braces
 
 Braces must yield or buckle before the beams and columns beside them, NBC 105:2025 Annex B §6.1, printed p. 93. Eqs. 6.2.1–2, printed p. 94, check these members with G ± 1.1 γov θ E, where γov is 1.25 and θ is 2.0, so the factor is 2.75. A brace pushes along its own vertical plane. A beam that lies across that plane takes neither axial force nor bending from it, so `beside_braces` leaves such a beam on the ordinary combinations. Every column at a brace joint and every beam along the plane keeps the raised force.
@@ -53,9 +63,9 @@ A coupling beam is only the part of the wall above a door. It is designed with i
 
 ## Axial force in the coupling beams, 25 December 2026
 
-Until 25 December the diagonal bars were chosen for the shear and the bending only. NBC 105:2025 Annex A §5.5(2), printed p. 79, also asks them to carry the axial compression. The bars now carry the largest shear, or 2M / span, together with the largest axial force of all combinations. See the [section rules](rc_section_design.py.md) for the formula and the cages.
+Until 25 December the diagonal bars were chosen for the shear and the bending only. NBC 105:2025 Annex A §5.5(2), printed p. 79, also asks them to carry the axial compression. The bars now carry the shear, or 2M / span if larger, together with the axial force of the same combination at the same beam end (`diagonal_forces`). The combination that needs the most steel decides. See the [section rules](rc_section_design.py.md) for the formula and the cages.
 
-- `N_kN` is the largest axial force, compression or tension. Taking the largest V and N together is on the safe side.
+- `N_kN` and `design_shear_kN` are the largest values of each force. `diagonal_case`, `diagonal_V_kN` and `diagonal_N_kN` are the combination and the two forces that decide the bars. Until the evening of 25 December the two largest values were added, although they belong to different combinations. That asked for up to 37% more steel.
 - `diagonal_angle_deg`, `diagonal_columns`, `diagonal_cage_mm` and `diagonal_hoops_mm` describe the cage. The last one holds diameter, spacing and hoops per layer.
 - `wall_bar_face_mm` is the depth that cover, horizontal and vertical wall bars need on each side. The thickest bars of the piers beside, below and above the beam count. Two cages and the gap between them fit in the rest.
 - `anchorage_mm` is 1.5 times the development length (§5.5(3), printed p. 79). Only bars that reach this length inside `seat_lengths_mm`, with cover and hoop, are used. The longest is 1,728 mm for a 32 mm bar.
@@ -115,6 +125,23 @@ See the [retained rib and damper schedule](../sections/retained_fvd.py.md) for t
 
 This command designs one layout alone. The study compares outrigger positions, so all layouts have to share their bars. Run the [common design](common_design.py.md) after it. It uses the same functions with the forces of all layouts, and `layout_design` and `save` write its result into each layout.
 
+## One bar setup for all shear walls, 25 December 2026
+
+All five shear walls have the same bars in M0 to M6. `SAME_WALL_BARS` holds the setup and `design_walls(..., setup=SAME_WALL_BARS)` uses it. Only the wall ends change above storey 5. The sizes stay.
+
+| Storeys | Web bars, both faces | Wall ends, per 400 mm of length | Horizontal bars, both faces | Hoops of the wall ends |
+|---|---|---|---|---|
+| 1–5 | 20 mm at 100 mm | 12 bars of 32 mm (4.0%) | 20 mm at 100 mm | 16 mm |
+| 6–25 | 20 mm at 100 mm | 18 bars of 16 mm (1.5%) | 20 mm at 100 mm | 12 mm |
+
+The change at storey 5 is a design choice. One setup over the full height would need 4% in the wall ends up to the roof.
+
+A setup is a choice, so `design_walls` does not make it larger. It checks every pier with the chosen bars: bending with axial force and the end zones (Annex A §§5.3–5.4, printed p. 78), the shear stress and horizontal bars (§5.2, printed pp. 76–77), the construction joints (§5.7, printed p. 80) and the elastic time histories (§8.1.3, printed pp. 42–43). `reason` names a pier for which the bars are too few, with `HORIZONTAL_BARS` for §5.2(4). The practical limit of 4% vertical steel in a wall end is in §5.3(4), printed p. 78.
+
 ## Piers under the elastic time histories
 
 A saved [elastic member check](../linear_time_history/member_check.py.md) adds one more demand to the vertical bars of the wall piers. X and Y act at the same instant there, which a spectrum combination does not show. On 25 December this added bars to one pier of M3 and two piers of M5. `elastic_history_use` is the use of the pier with the chosen bars, and `ELASTIC_TIME_HISTORY` marks a pier that the largest bars cannot help.
+
+## Same coupling beam model in every combination, 25 December 2026
+
+`combination_folders` compares the coupling beam model of the saved combinations with the model of the case. Shell panels gave higher forces than the beam elements, so older results stop the design with a message. Run the combinations again. See the [validation note](../../../validation/20261225_COUPLING_BEAMS_AS_BEAM_ELEMENTS.md).

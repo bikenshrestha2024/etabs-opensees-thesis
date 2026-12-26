@@ -15,3 +15,5 @@ From the pinned Studio checkout, use its environment to open the same viewer wit
 ```text
 python -m components.ui.opensees_studio_view --export <case-folder> --screenshot <image.png>
 ```
+
+Coupling beams appear as beam elements with the tags of the solver when the case models them that way. The status line counts them.

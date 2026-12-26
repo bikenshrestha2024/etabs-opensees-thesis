@@ -82,11 +82,12 @@ def groups(db, count):
 
 
 def diagonal(name,v,source):
-    """§5.5 diagonal area including conservative axial and equivalent shear envelopes. [REF docs/source/components/nbc105/anchored_detail.py.md]"""
+    """§5.5 diagonal area for the axial force and the equivalent shear of one combination, or the envelopes of an older design. [REF docs/source/components/nbc105/anchored_detail.py.md]"""
     require(all(math.isclose(v[k],x) for k,x in (("span_m",2),("depth_m",1.5),("thickness_m",.6))),
             "Check coupling geometry")
     # The design already counts the axial force and the wall bars, so its own group stays as it is.
     own = v.get("diagonal_columns") if tuple(v.get("diagonal_bars") or ())==(source["count"],source["db_mm"]) else None
+    shear, axial = v.get("diagonal_V_kN", v["design_shear_kN"]), v.get("diagonal_N_kN", v["N_kN"])
     options = []
     for db in (source["db_mm"],) if own else (16,20,25,32):
         reserve = min(v["opening_m"][0]-6,18-v["opening_m"][1])*1000-56-db/2-ld(db,True)
@@ -99,14 +100,14 @@ def diagonal(name,v,source):
             for angle,a,d,width,depth,ash,spacing,h,sets in groups(db,count):
                 if own and a!=own:
                     continue
-                need = 1000*(v["design_shear_kN"]/math.sin(angle)+abs(v["N_kN"])/math.cos(angle))/(1.74*500)
+                need = 1000*(shear/math.sin(angle)+abs(axial)/math.cos(angle))/(1.74*500)
                 use = need/area
                 options.append(((use>1, area if use<=1 else use, use),dict(
                     layout=name,beam=v["beam"],original_db=source["db_mm"],original_count=source["count"],
                     count=count,db_mm=db,across=a,deep=d,angle_deg=math.degrees(angle),
                     hoops_per_group=sets,h_mm=h,cage_width_mm=width,cage_depth_mm=depth,link_mm=16,spacing_mm=spacing,
                     Ash_required=ash,Ash_provided=rc.bar_area(16),anchorage_mm=ld(db,True),
-                    reserve_mm=reserve,N_kN=v["N_kN"],equivalent_V_kN=v["design_shear_kN"],
+                    reserve_mm=reserve,N_kN=axial,equivalent_V_kN=shear,
                     required_mm2=need,area_mm2=area,use=use)))
     require(options, "No coupling group fits "+v["beam"])
     return min(options,key=lambda x:x[0])[1]

@@ -82,3 +82,7 @@ See [exact member selection](studio_member_groups.py.md) and the [fixed-size fol
 ## R90 member sizes and wall mesh
 
 The R90 export replays the linear wall splits before assigning the eight size groups. Evidence records the wall parents and connector counts. The review projects omit solver-only edge connectors. See the [mesh guide](../model/r90_wall_mesh.py.md).
+
+## Coupling beams
+
+`_coupling_beams` takes the beam elements above the doors from the [coupling beam module](../model/lintel_beam_hinge.py.md). Each beam shows its true section, 600 × 1500 mm in the size study, and the effective inertia of PEER Table 4-3 (printed p. 4-24). The wall panels above the doors are left out. Element tags are those of the solver. The spring at midspan is rigid in the linear model, so both halves share one node here. The end ties and the reduced shear stiffness are not in the Studio project, and its audit file says so.

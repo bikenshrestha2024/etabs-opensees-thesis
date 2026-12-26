@@ -20,7 +20,7 @@ import numpy as np
 
 from components.inputs.output_contract import atomic_json
 from components.nbc105.constants import GRAVITY_M_S2
-from components.nonlinear_time_history import full_recorders as recorders, member_energy, member_histories, member_states
+from components.nonlinear_time_history import aci_wall_shear, full_recorders as recorders, member_energy, member_histories, member_states
 from components.nonlinear_time_history.damped_outrigger import DRIFT_LIMITS, outcome
 from components.nonlinear_time_history.designed_reinforcement import REPORT as DESIGNED
 from components.validation import report_folder
@@ -115,15 +115,15 @@ def _mean_of_end(time, drift):
 
 
 def _checks_so_far(folder):
-    """Coupling-beam, pier and whole-wall checks of an unfinished run, or three empty lists."""
+    """Coupling-beam, pier and whole-wall checks of an unfinished run, or four empty lists."""
     from components.nonlinear_time_history import damped_outrigger
 
     try:
         checks = damped_outrigger.partial_checks(folder, save=False)
     except (OSError, ValueError, KeyError) as error:
         print("[WALL AND BEAM CHECKS NOT AVAILABLE]", repr(error), flush=True)
-        return [], [], []
-    return checks["coupling_beams"], checks["piers"], checks.get("planes", [])
+        return [], [], [], []
+    return checks["coupling_beams"], checks["piers"], checks.get("planes", []), checks.get("aci_wall_shear", [])
 
 
 NO_STEP = "This run has not saved any earthquake step yet."
@@ -221,10 +221,11 @@ def load_run(folder):
     run["energy"] = energy_parts(_table(data / "Energy_Balance.csv"), run["dampers"], run["beams"], run["braces"], _table(data / member_energy.KINDS))
     if plan["level"] == "NONLINEAR_RC" and not (folder / "Completed.json").is_file():
         # The two tables are saved at the end of a run. Before that they come from the peaks so far.
-        run["beam_checks"], run["pier_checks"], run["plane_checks"] = _checks_so_far(folder)
+        run["beam_checks"], run["pier_checks"], run["plane_checks"], run["aci_checks"] = _checks_so_far(folder)
     else:
         run["beam_checks"] = _rows(data / "Coupling_Beam_Checks.csv")
         run["pier_checks"], run["plane_checks"] = _rows(data / "Wall_Pier_Checks.csv"), _rows(data / "Wall_Plane_Checks.csv")
+        run["aci_checks"] = _rows(data / aci_wall_shear.FILE)
     run["states"], run["state_counts"] = _rows(data / member_states.STATES), _rows(data / member_states.STOREYS)
     steel = data / DESIGNED
     if not run["states"] and steel.is_file() and (data / recorders.INDEX).is_file():
@@ -233,6 +234,7 @@ def load_run(folder):
     saved = (data / member_histories.INDEX).is_file() and (data / member_histories.DATA).is_file()
     run["members"] = member_histories.SavedHistories(data) if saved else None
     run["index"] = json.loads((data / recorders.INDEX).read_text(encoding="utf-8")) if (data / recorders.INDEX).is_file() else None
+    run["aci_checks"] = run["aci_checks"] or aci_wall_shear.older_rows(folder / "Reinforcement_Design.json", run)
     return run
 
 

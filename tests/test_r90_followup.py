@@ -70,6 +70,22 @@ def test_coupling_beams_are_shells_with_their_own_section():
     assert sum(evidence["member_group_counts"].values()) == 8
 
 
+def test_coupling_beam_elements_join_their_size_group():
+    """The normal review shows the beams of the elastic runs. Their links stay out of the size selectors."""
+    rows = [("SHEAR WALL", "shell", 1), ("COUPLING BEAM", "beam", 2), ("COUPLING BEAM", "beam", 2), ("COUPLING BEAM LINK", "beam", 3)]
+    project = dict(sections=[dict(tag=1, t=600), dict(tag=2, name="Coupling beam 600 x 1500", b=600, h=1500), dict(tag=3, name="Coupling beam link", b=600, h=1500)],
+                   elements=[dict(tag=i, group=g, kind=k, sec=s) for i, (g, k, s) in enumerate(rows, 1)])
+    evidence = dict(element_assignments=[dict(studio_element=i, source_object=o) for i, o in enumerate(("5", "6", "6", "6"), 1)])
+    groups.assign(project, evidence, {"6"})
+    beams = groups.SIZED["COUPLING BEAM"]
+    assert project["structure_groups"][beams] == [2, 3] and project["structure_groups"]["Coupling beam links"] == [4]
+    assert project["sections"][1]["name"] == "Coupling beams · 600 × 1500 mm"
+    assert evidence["member_group_counts"][beams] == 2 and set(evidence["member_group_counts"]) == set(groups.SIZED.values())
+    project["sections"][1]["h"] = 1200
+    with pytest.raises(ValueError, match="COUPLING BEAM"):
+        groups.assign(project, evidence, {"6"})
+
+
 def test_symmetric_column_bound_in_tension():
     limit = 0.87 * 500 * 0.04 * 1100**2 / 1000
     assert check.tension_bound(limit, 0, 0, 1100) == pytest.approx(1)

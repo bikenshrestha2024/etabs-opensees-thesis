@@ -28,6 +28,9 @@ SIZED = {
 }
 
 
+LINKS = "Coupling beam links"
+
+
 def _groups_for(groups):
     return SIZED if SIZED["BEAM"] in groups else FAMILIES
 
@@ -40,6 +43,9 @@ def _size_group(role, section):
         expected = {"COLUMN": (1100, 1100), "BEAM": (480, 1000), "BRACE": (350, 350)}
         if dims != expected[role]:
             raise ValueError(f"Unexpected R90 {role} dimensions {dims}")
+    elif role == "COUPLING BEAM" and "t" not in section:
+        if (section["b"], section["h"]) != (600, 1500):
+            raise ValueError(f"Unexpected R90 {role} dimensions")
     elif role != "FVD" and section["t"] != (140 if role == "FLOOR" else 600):
         raise ValueError(f"Unexpected R90 {role} thickness")
     return SIZED[role]
@@ -102,19 +108,26 @@ def replay_wall_splits(project, evidence, plan):
 
 def assign(project, evidence, headers):
     """Partition final Studio tags after replacement of FVD hosts.
+
+    Coupling beams come as beam elements, or as wall panels when the project was built with them. The rigid links at the
+    beam ends get a group of their own, outside the size selectors.
     [REF docs/source/components/ui/studio_member_groups.py.md]
     """
     groups = {name: [] for name in SIZED.values()}
     found = Counter()
     seen = set()
     sections = {s["tag"]: s for s in project["sections"]}
-    header = None
+    header, links = None, []
     for el, a in zip(project["elements"], evidence["element_assignments"], strict=True):
         tag = el["tag"]
         role = el["group"]
-        if tag in seen or tag != a["studio_element"] or role not in FAMILIES:
+        if tag in seen or tag != a["studio_element"] or role not in (*FAMILIES, "COUPLING BEAM LINK"):
             raise ValueError("Invalid Studio element identity or role")
         seen.add(tag)
+        if role == "COUPLING BEAM LINK":
+            a["selection_group"] = LINKS
+            links.append(tag)
+            continue
         if role == "SHEAR WALL":
             if el["kind"] != "shell":
                 raise ValueError("Expected shell panels for the core")
@@ -134,6 +147,9 @@ def assign(project, evidence, headers):
                     sections[header] = new
                 el.update(sec=header, group=role)
                 a["studio_section"] = header
+        elif role == "COUPLING BEAM":
+            found[str(a["source_object"])] += 1
+            sections[el["sec"]]["name"] = "Coupling beams · 600 × 1500 mm"
         elif role == "FLOOR":
             sections[el["sec"]]["name"] = "Slabs · 140 mm"
         elif role == "FVD":
@@ -144,7 +160,7 @@ def assign(project, evidence, headers):
         a["selection_group"] = name
         groups[name].append(tag)
     if not headers or set(found) != set(headers):
-        raise ValueError("Missing coupling beam shell objects")
+        raise ValueError("Missing coupling beam objects")
     local = project.get("structure_groups", {})
     if any(
         n in groups or not set(tags).issubset(groups[SIZED["FVD"]])
@@ -152,7 +168,7 @@ def assign(project, evidence, headers):
     ):
         raise ValueError("Unexpected FVD location membership")
     # Keep local pairs, but put the size selectors first.
-    project["structure_groups"] = {**{k: v for k, v in groups.items() if v}, **local}
+    project["structure_groups"] = {**{k: v for k, v in groups.items() if v}, **({LINKS: links} if links else {}), **local}
     evidence["member_group_counts"] = {k: len(v) for k, v in groups.items()}
 
 

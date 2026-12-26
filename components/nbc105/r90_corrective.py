@@ -210,13 +210,37 @@ def joint_option(trial, design, joints):
     }
 
 
-def details(tables, design, payload):
-    """Keep original trial failures visible. Never combine unrelated capacity and interaction trials."""
+def roof_trials(tables, design, actions, name):
+    """Pair N, V and M at the same face and in the same combination using the shared design function."""
     headers = {b["beam"]: b for b in design["coupling_beams"]}
     for row in tables["Schedule"]:
+        if row["layout"] != name:
+            continue
         beam = headers[row["member"]]
-        if math.isclose(beam["z_m"], 93.5):
-            tables["Roof_option"].append(roof_case(beam, row))
+        if not math.isclose(beam["z_m"], 93.5):
+            continue
+        option = roof_case(beam, row)
+        (i,) = [i for i, w in enumerate(actions.walls) if w["member"] == row["member"]]
+        total = np.abs(actions.wall_g[:, i]) + np.abs(actions.wall_e[:, i])
+        shear, axial = rd.diagonal_forces(total, beam["span_m"])
+        use = rc.diagonal_steel_mm2(
+            shear, axial, fy=500, angle_deg=option["angle_deg"]
+        ) / (option["bars"] * rc.bar_area(option["db_mm"]))
+        if not np.isfinite(use).all():
+            raise ValueError("Invalid paired roof forces")
+        case, face = np.unravel_index(use.argmax(), use.shape)
+        option.update(
+            paired_use=float(use.max()),
+            pair=actions.names[case],
+            face=("LEFT", "RIGHT")[face],
+        )
+        if option["paired_use"] > 1:
+            option["result"] = "REVIEW"
+        tables["Roof_option"].append(option)
+
+
+def details(tables, design, payload):
+    """Keep original trial failures visible. Never combine unrelated capacity and interaction trials."""
     joints = rd._joints(payload, design["beams"])
     for trial in tables["Joint_detail"]:
         if trial["steel_screen"] != "REVIEW":

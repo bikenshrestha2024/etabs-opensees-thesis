@@ -16,7 +16,7 @@ from typing import NamedTuple
 
 import numpy as np
 
-from components.nonlinear_time_history import full_recorders as recorders, material_states, member_histories, member_states
+from components.nonlinear_time_history import aci_wall_shear, full_recorders as recorders, material_states, member_histories, member_states
 from components.nonlinear_time_history.damped_outrigger import DRIFT_LIMITS
 from components.validation import report_sources
 
@@ -27,9 +27,9 @@ AXES = "XY"
 CATEGORIES = dict(BEAM="Beams", COLUMN="Columns", WALL="Walls")
 NEAR = 0.95             # a brace within 5 % of a strength is named as being at it
 MOST_ROWS = 2100        # longest time table: a 41 s record at 0.02 s
-NAMES = ("Storeys", "Building history", "Storey histories", "Beams", "Columns", "Walls", "Wall piers", "Wall planes", "Openings", "Coupling beams", "Braces", "Dampers", "Slabs",
+NAMES = ("Storeys", "Building history", "Storey histories", "Beams", "Columns", "Walls", "Wall piers", "Wall planes", "Wall shear ACI", "Openings", "Coupling beams", "Braces", "Dampers", "Slabs",
          "Yielding", "Material state count", "State timeline", "Material states", "Histories", "Energy", "Run time", "Checks")
-LATER = ("Run time", "Wall planes")      # runs before 24 December 2026 did not save them
+LATER = ("Run time", "Wall planes", "Wall shear ACI")      # runs before 24 and 25 December 2026 did not save them
 
 
 class Column(NamedTuple):
@@ -120,7 +120,7 @@ def _states(run):
 
 def _state_text(run):
     """{solver tag: state in words}. An older run has only the three states of the strain screen."""
-    found = {int(r["element"]): material_states.TEXT[r["state"]] for r in run["materials"]}
+    found = {int(r["element"]): material_states.TEXT[r["state"]] for r in run.get("materials") or ()}
     return found or {int(r["element"]): r["state"].replace("_", " ").capitalize() for r in run["states"]}
 
 
@@ -316,6 +316,19 @@ def _planes(run):
         Column("limit", "Stress limit (MPa)", "0.00"), Column("ratio", "Shear stress / limit", "0.00", "{stress}/{limit}"), Column("screen", "Shear screen", "@")), rows,
         "NBC 105:2025 Annex A §5.6(1), p. 79, asks for the shear strength on the horizontal planes through the openings. The shear is the sum of the piers "
         "at one instant. The Wall piers table grades each pier by itself.")
+
+
+def _aci(run):
+    """Wall shear by ACI 318-25 Appendix A. [REF ACI 318-25 §A.11.3.2.1, p. 630; docs/source/components/nonlinear_time_history/report_tables.py.md]"""
+    rows = [dict(scope=aci_wall_shear.SCOPES[r["scope"]], storey=int(r["storey"]), member=r["member"], stress=_number(r["stress_MPa"]), limit=_number(r["limit_MPa"]),
+                 use=_number(r["use"]), decides=str(r["decides"]).capitalize()) for r in run.get("aci_checks") or ()]
+    if not rows:
+        return None
+    return Table("Wall shear ACI", "Wall shear against ACI 318-25 Appendix A", (
+        Column("scope", "Checked together", "@"), Column("storey", "Storey", "0"), Column("member", "Wall or pier", "@"), Column("stress", "Shear stress on the net area (MPa)", "0.00"),
+        Column("limit", "Allowed mean of the records (MPa)", "0.00"), Column("use", "Stress / allowed", "0.00", "{stress}/{limit}"), Column("decides", "Strength set by", "@")), rows,
+        aci_wall_shear.RULE + ". Allowed stress = 0.75 × 0.9 Vne / 1.3 with Vne = 1.5 (0.166 √f'ce + ρ fy) in MPa, at most 1.00 √f'c for all walls of a direction and "
+        "1.25 √f'c for one pier. The code prints these in psi as 2, 12 and 15. The rule judges the mean of the records, so one run alone is no verdict.")
 
 
 def _coupling(run):
@@ -702,6 +715,11 @@ def _checks(run, tables):
         add("Wall piers above the shear stress limit", sum((r["ratio"] or 0) > 1 for r in piers.rows), 0, "0", bad="ABOVE LIMIT", reference=f"{report_sources.nbc('A 5.2(3)')}, of {len(piers.rows)} piers")
         add("Wall piers that need more horizontal steel", sum(r["screen"] == "More horizontal steel" for r in piers.rows), 0, "0", bad="ABOVE LIMIT",
             reference=f"{report_sources.nbc('A 5.2(4)')}, piers below the stress limit")
+    if "Wall shear ACI" in tables:
+        for scope in aci_wall_shear.SCOPES.values():
+            some = [r["use"] for r in tables["Wall shear ACI"].rows if r["scope"] == scope]
+            if some:
+                add(f"Highest wall shear by ACI 318-25, {scope[0].lower()}{scope[1:]}", max(some), 1., "0.00", bad="ABOVE IN THIS RECORD", reference=aci_wall_shear.RULE + ". The mean of the records decides")
     if coupling:
         add("Coupling beams past the start of strength loss", sum(r["rotation_mrad"] > r["plateau_mrad"] for r in coupling.rows), 0, "0",
             reference=f"{report_sources.paper('L112').short}, Table 5, of {len(coupling.rows)} beams")
@@ -730,7 +748,7 @@ def build(run):
     if run["index"]:
         found.update(Beams=_frames(run, "BEAM"), Columns=_frames(run, "COLUMN"), Walls=_walls(run))
         run["pier_table"] = found["Wall piers"] = _piers(run)
-        found["Wall planes"] = _planes(run)
+        found["Wall planes"], found["Wall shear ACI"] = _planes(run), _aci(run)
         found["Coupling beams"] = _coupling(run)
         found["Openings"] = _openings(run, found["Coupling beams"])
         found.update(Braces=_braces(run), Slabs=_slabs(run), Histories=_histories(run))

@@ -234,6 +234,8 @@ class _Book:
         if "Wall planes" in tables:
             tiles.append(("Whole walls above the shear limit", f'=COUNTIF({self.cells("Wall planes", "ratio")},">1")', sum(r["ratio"] > 1 for r in tables["Wall planes"].rows), "0",
                           f"of {len(tables['Wall planes'].rows)} walls"))
+        if "Wall shear ACI" in tables:
+            tiles.append(("Highest wall shear / ACI 318-25", f'=MAX({self.cells("Wall shear ACI", "use")})', max(r["use"] for r in tables["Wall shear ACI"].rows), "0.00", "the mean of the records decides"))
         if "Coupling beams" in tables:
             cells = self.cells("Coupling beams", "state")
             tiles.append(("Coupling beams yielded", f'=COUNTA({cells})-COUNTIF({cells},"Elastic")', sum(r["state"] != "Elastic" for r in tables["Coupling beams"].rows), "0",
@@ -432,6 +434,12 @@ def findings(run):
         some, worst = tables["Wall planes"].rows, _best(tables["Wall planes"], "ratio")
         out.append(f"On the planes through the openings, {sum(r['ratio'] > 1 for r in some)} of {len(some)} whole walls are above the shear stress limit "
                    f"(NBC 105:2025 Annex A §5.6(1), p. 79). The highest ratio is {worst['ratio']:.2f} in wall {worst['plane']}.")
+    if "Wall shear ACI" in tables:
+        some = tables["Wall shear ACI"].rows
+        tops = [max((r for r in some if r["scope"] == scope), key=lambda r: r["use"]) for scope in dict.fromkeys(r["scope"] for r in some)]
+        out.append("Against ACI 318-25 Appendix A (§A.11.3.2.1, p. 630) the highest wall shear of this record is " + " and ".join(
+            f"{r['use']:.2f} of the allowed stress for {r['member'] if r['member'].startswith('All') else 'pier ' + r['member']} in storey {r['storey']}" for r in tops).replace("for All", "for all")
+            + ". The rule judges the mean of the records.")
     if "Coupling beams" in tables:
         some = tables["Coupling beams"].rows
         worst = _best(tables["Coupling beams"], "rotation_mrad")
@@ -631,6 +639,10 @@ class _Word:
             self.top("Wall planes", "Ten whole walls with the highest shear stress through their openings", "ratio", (
                 ("plane", "Wall", "", 2.3), ("storey", "Storey", "d", 1), ("piers", "Piers", "d", .8), ("area", "Net area (m²)", ".2f", 1), ("shear_kN", "Shear (kN)", ",.0f", 1),
                 ("stress", "Stress (MPa)", ".2f", 1), ("ratio", "Stress / limit", ".2f", .9), ("time", "Time (s)", ".2f", .9)))
+        if "Wall shear ACI" in tables:
+            self.top("Wall shear ACI", "Ten highest wall shear stresses against ACI 318-25 Appendix A", "use", (
+                ("scope", "Checked together", "", 1.8), ("member", "Wall or pier", "", 2.2), ("storey", "Storey", "d", .8), ("stress", "Stress (MPa)", ".2f", 1),
+                ("limit", "Allowed (MPa)", ".2f", 1), ("use", "Stress / allowed", ".2f", 1), ("decides", "Strength set by", "", 1.1)))
         if "Coupling beams" in tables or "Openings" in tables:
             self.heading("Wall openings and coupling beams")
             self.figure("40_Coupling_Peaks", "41_Coupling_Actions", "13_Coupling_Beam_Loop", "12_Coupling_Beam_Rotation")

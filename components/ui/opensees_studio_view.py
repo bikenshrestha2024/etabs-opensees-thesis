@@ -29,7 +29,7 @@ def _millimetres(xyz):
     return point
 
 
-def _viewport_model(payload):
+def _viewport_model(payload, beams=None):
     from app.model import BoundaryConstraint, Element, Node, Project
 
     project = Project()
@@ -57,11 +57,19 @@ def _viewport_model(payload):
     tag = _FIRST_ELEMENT_TAG
     for family, display_kind in (("frames", "beam"), ("shells", "shell")):
         for record in payload[family]:
-            project.elements[tag] = Element(
-                tag, kind=display_kind, nodes=[int(node) for node in record["nodes"]], mat=0, sec=0,
-            )
-            records[tag] = record
+            if not (beams and family == "shells" and str(record["object"]) in beams["plan"]):
+                project.elements[tag] = Element(
+                    tag, kind=display_kind, nodes=[int(node) for node in record["nodes"]], mat=0, sec=0,
+                )
+                records[tag] = record
             tag += 1
+    if beams:
+        for tag, xyz in beams["nodes"].items():
+            project.nodes[tag] = Node(tag, *_millimetres(xyz), support=[False] * 6)
+        for part in beams["elements"]:
+            if part["category"] in ("LINTEL_BEAM", "LINTEL_RIGID_LINK"):
+                project.elements[part["tag"]] = Element(part["tag"], kind="beam", nodes=part["nodes"], mat=0, sec=0)
+                records[part["tag"]] = part
     return project, records, masters, slave_masters
 
 
@@ -99,7 +107,10 @@ def _case_window(case, thesis_python=None):
     )
     from app.viewport import Viewport
 
-    project, records, masters, slave_masters = _viewport_model(case.payload)
+    from components.model.lintel_beam_hinge import coupling_beam_parts
+
+    beams = coupling_beam_parts(case.payload, json.loads(case.config_path.read_bytes()))
+    project, records, masters, slave_masters = _viewport_model(case.payload, beams)
     from components.ui.opensees_studio_fvd import check_fvd_integration, describe_fvd, load_fvd_overrides
     try:
         fvd_overrides = load_fvd_overrides(case.root)
@@ -161,7 +172,8 @@ def _case_window(case, thesis_python=None):
     layout.addWidget(heading)
     summary = QLabel(
         f"{len(project.nodes):,} nodes · {len(case.payload['frames']):,} frame segments · "
-        f"{len(case.payload['shells']):,} shell cells · {len(masters):,} diaphragm masters"
+        f"{sum(e.kind == 'shell' for e in project.elements.values()):,} shell cells · "
+        f"{len(beams['plan']) if beams else 0:,} coupling beams as beam elements · {len(masters):,} diaphragm masters"
     )
     summary.setWordWrap(True)
     layout.addWidget(summary)

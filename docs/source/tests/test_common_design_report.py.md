@@ -7,6 +7,7 @@
 - The steel weight counts every metre of bar.
 - Other bars in one layout, or a missing check, stop the report.
 - Excel and Word are written and open again.
+- The Word file names the one bar setup of all shear walls, by storey.
 - Only missing or old checks run again.
 - The button asks for the design and the report.
 

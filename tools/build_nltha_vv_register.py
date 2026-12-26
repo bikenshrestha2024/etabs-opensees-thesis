@@ -58,6 +58,7 @@ UNMAPPED = {
     "pardiso_system.py": "Solves the same linear equations as UmfPack on several cores. The model, step and convergence test stay in OpenSees.",
     "concretecm_correction.py": "Corrects two programming errors in the OpenSees wall concrete, in memory. Checked against a build of the corrected source.",
     "peak_window.py": "Picks the seconds around the largest ground acceleration for a sizing trial. The trial is no full record of 9.3.2.",
+    "aci_wall_shear.py": "Wall shear of nonlinear runs against ACI 318-25 Appendix A in SI units. The mean of the records decides; not acceptance.",
     "record_demands.py": "Compares members of research runs with their design limits over all records. A screen, not acceptance.",
     "window_study.py": "Places the short trials on the linear modes. It gives no member force and no acceptance.",
     "run_health.py": "Reads saved runs and says where they stand. It adds no analysis and no acceptance.",

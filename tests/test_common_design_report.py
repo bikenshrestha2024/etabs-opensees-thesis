@@ -66,6 +66,19 @@ def test_the_workbook_and_the_word_report_are_written(tmp_path):
     assert "same" in text and "§8.1.3" in text
 
 
+def test_the_word_report_names_the_one_bar_setup_of_the_walls(tmp_path):
+    from docx import Document
+    from components.nbc105.reinforcement_design import SAME_WALL_BARS
+
+    layouts = _layouts()
+    for one in layouts.values():
+        one.design["common_bars"]["wall_bars"] = [dict(bars) for bars in SAME_WALL_BARS]
+    out = report.write(layouts, tmp_path / "Report")
+    text = "\n".join(p.text for p in Document(out / "Common_Bars.docx").paragraphs)
+    assert "All shear walls have the same bars. storeys 1 to 5: web 20 mm at 100 mm, wall ends 12 bars of 32 mm for each 400 mm" in text
+    assert "storey 6 and above: web 20 mm at 100 mm, wall ends 18 bars of 16 mm for each 400 mm" in text
+
+
 def test_missing_checks_run_once_for_each_layout_before_the_report(monkeypatch, tmp_path):
     from components.linear_time_history import member_check
     from components.nbc105 import combination_checks

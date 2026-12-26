@@ -10,6 +10,7 @@
 | Beams, Columns, Walls | Element |
 | Wall piers, Openings, Coupling beams, Braces, Dampers | Member |
 | Wall planes | Whole wall on the planes through its openings, with the summed shear and the net area |
+| Wall shear ACI | All walls of a direction in a storey, then every pier, against [ACI 318-25](aci_wall_shear.py.md). Runs before 25 December 2026 do not have it |
 | Material states, Material state count, State timeline | Element, storey, time |
 | Building history, Storey histories, Histories, Energy | Time step |
 | Run time | 5 s of the record: steps, iterations, solving and recording time from [`Step_Performance.csv`](step_performance.py.md). Runs before 24 December 2026 do not have it |

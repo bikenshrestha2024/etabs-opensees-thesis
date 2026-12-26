@@ -29,6 +29,9 @@ def _terms(axis, sign, arm, vertical_cut):
 def wall_elements(ops, payload, element_map, *, lines=None):
     """Solver tags of each source wall shell. A shell split by the wall-edge plan keeps both of its parts.
 
+    A coupling beam made of beam elements has no shell in the model. It goes to ``lines`` when that is given
+    and is left out of the result.
+
     [REF docs/source/components/nbc105/wall_section_actions.py.md]
     """
     owned = defaultdict(list)
@@ -39,12 +42,13 @@ def wall_elements(ops, payload, element_map, *, lines=None):
         if payload["shells"][indices[0]]["category"] != "SHEAR WALL":
             continue
         tags = element_map.get("AREA:" + name, [])
-        if lines is not None and hasattr(ops, "eleType"):
+        if hasattr(ops, "eleType"):
             spans = [t for t in tags if ops.eleType(t) == "ElasticTimoshenkoBeam3d"]
             if spans:
                 if len(spans) != 2 or any(ops.eleType(t).startswith("Shell") for t in tags):
                     raise ValueError(f"Mixed or incomplete beam replacement at {name}")
-                lines[name] = spans
+                if lines is not None:
+                    lines[name] = spans
                 continue
         if len(tags) < len(indices):
             raise ValueError(f"Wall {name} is not modelled with shell elements.")
@@ -155,8 +159,8 @@ class WallSections:
             raise ValueError("Incomplete coupling beam face register")
         self.tags = list(used)
         self.links = self._corner_links(ops, entries, 24 * len(self.tags))
-        r, c, v = zip(*entries)
-        self.map = csr_matrix((v, (r, c)), shape=(12 * len(self.cuts), 24 * len(self.tags) + 30 * len(self.links)))
+        r, c, v = np.array(entries, dtype=float).reshape(-1, 3).T
+        self.map = csr_matrix((v, (r.astype(int), c.astype(int))), shape=(12 * len(self.cuts), 24 * len(self.tags) + 30 * len(self.links)))
 
     def _corner_links(self, ops, entries, offset):
         """Add the wall-corner connectors to the pier cuts that they cross.
@@ -196,7 +200,7 @@ class WallSections:
     def sample(self, ops):
         """One row per cut: six actions at the first face, then six at the second, in kN and m."""
         forces = np.asarray([ops.eleResponse(tag, "forces") for tag in self.tags], dtype=float)
-        if forces.shape != (len(self.tags), 24) or not np.isfinite(forces).all():
+        if self.tags and (forces.shape != (len(self.tags), 24) or not np.isfinite(forces).all()):
             raise ValueError("OpenSees did not return finite nodal forces for every wall shell.")
         links = np.asarray([ops.eleResponse(tag, "force") for tag in self.links], dtype=float)
         if self.links and (links.shape != (len(self.links), 30) or not np.isfinite(links).all()):

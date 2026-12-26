@@ -1,4 +1,8 @@
 Source,Kind,Title_or_citation,Module,Tag_count
+ACI 318-25,OFFICIAL_DOCUMENTATION,"American Concrete Institute (2025) ACI CODE-318-25: Building Code for Structural Concrete, Code Requirements and Commentary. Appendix A, printed from p. 621, and §18.10.4, p. 354. No DOI stated",aci_wall_shear,3
+ACI 318-25,OFFICIAL_DOCUMENTATION,"American Concrete Institute (2025) ACI CODE-318-25: Building Code for Structural Concrete, Code Requirements and Commentary. Appendix A, printed from p. 621, and §18.10.4, p. 354. No DOI stated",record_demands,1
+ACI 318-25,OFFICIAL_DOCUMENTATION,"American Concrete Institute (2025) ACI CODE-318-25: Building Code for Structural Concrete, Code Requirements and Commentary. Appendix A, printed from p. 621, and §18.10.4, p. 354. No DOI stated",report_tables,1
+ASCE/SEI 7-22,OFFICIAL_DOCUMENTATION,"American Society of Civil Engineers (2022) ASCE/SEI 7-22: Minimum Design Loads and Associated Criteria for Buildings and Other Structures. Eq. 16.4-1, printed p. 190",aci_wall_shear,2
 Carreño et al. 2020,INDEXED,"Carreño R., Lotfizadeh K.H., Conte J.P., Restrepo J.I. (2020) Material Model Parameters for the Giuffrè-Menegotto-Pinto Uniaxial Steel Stress-Strain Model, J. Struct. Eng. 146(2):04019205, doi:10.1061/(ASCE)ST.1943-541X.0002505",steel02_carreno_reference,1
 Chang & Mander 1994,INDEXED,"Chang G.A., Mander J.B. (1994) Seismic Energy Based Fatigue Damage Analysis of Bridge Columns Part I, NCEER-94-0006",concretecm_correction,1
 Charney 2008,INDEXED,"Charney F.A. (2008) Unintended Consequences of Modeling Damping in Structures, J. Struct. Eng. 134(4):581-592, doi:10.1061/(ASCE)0733-9445(2008)134:4(581)",building_exploratory,3
@@ -89,7 +93,7 @@ NBC105-2025,REGISTER,"DUDBC (Government of Nepal) NBC 105:2025 Seismic Design of
 NBC105-2025,REGISTER,"DUDBC (Government of Nepal) NBC 105:2025 Seismic Design of Buildings in Nepal (Second Revision); clause numbers as cited in this repository, verify against the DUDBC copy",nbc105_2025_audit,8
 NBC105-2025,REGISTER,"DUDBC (Government of Nepal) NBC 105:2025 Seismic Design of Buildings in Nepal (Second Revision); clause numbers as cited in this repository, verify against the DUDBC copy",nbc105_horizontal_input,4
 NBC105-2025,REGISTER,"DUDBC (Government of Nepal) NBC 105:2025 Seismic Design of Buildings in Nepal (Second Revision); clause numbers as cited in this repository, verify against the DUDBC copy",peak_window,1
-NBC105-2025,REGISTER,"DUDBC (Government of Nepal) NBC 105:2025 Seismic Design of Buildings in Nepal (Second Revision); clause numbers as cited in this repository, verify against the DUDBC copy",record_demands,5
+NBC105-2025,REGISTER,"DUDBC (Government of Nepal) NBC 105:2025 Seismic Design of Buildings in Nepal (Second Revision); clause numbers as cited in this repository, verify against the DUDBC copy",record_demands,7
 NBC105-2025,REGISTER,"DUDBC (Government of Nepal) NBC 105:2025 Seismic Design of Buildings in Nepal (Second Revision); clause numbers as cited in this repository, verify against the DUDBC copy",report_tables,1
 NBC105-2025,REGISTER,"DUDBC (Government of Nepal) NBC 105:2025 Seismic Design of Buildings in Nepal (Second Revision); clause numbers as cited in this repository, verify against the DUDBC copy",research_building_materials,4
 NBC105-2025,REGISTER,"DUDBC (Government of Nepal) NBC 105:2025 Seismic Design of Buildings in Nepal (Second Revision); clause numbers as cited in this repository, verify against the DUDBC copy",result_book,2

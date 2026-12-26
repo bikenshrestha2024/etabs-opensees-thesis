@@ -4,6 +4,13 @@
 **Current Git blob SHA:** cdc6518ab5810f184cbb6ffd707a21bff64ec1a4
 **Review status:** Source content was inspected for these specific behaviors. The single-lintel deflection test and full-building elastic modal check ran. Full nonlinear verification remains open.
 
+## Since 25 December 2026: beam elements in every analysis
+`coupling_beam_basis` decides the stiffness rule of a build. The layouts of the size study use the beam elements of PEER Table 4-3 (printed p. 4-24) in gravity, ESM, MRSM and elastic histories too, without any setting. Every other model gets the same beams when its mesh allows it (`takes_beam_elements`). A mesh with only one panel above a door, such as the first worked example, keeps its shells. `OPENSEES_LINTEL_BEAM_HINGE=OFF` keeps the shells for a comparison, for example with an ETABS model that has shells too. The older nonlinear form now starts with beams and lists shells last.
+
+`linear_coupling_beams` gives this rule for a saved export. The bar design and the elastic histories use it to refuse older results with shells.
+
+`coupling_beam_parts` lists the nodes and elements of these beams with the tags of the solver, without running OpenSees. The mesh check, the exported scripts and both Studios use this list, so they show what is solved. Test: [one wall with one door](../../tests/test_coupling_beam_parts.py.md). Sources and checks: [validation note](../../../validation/20261225_COUPLING_BEAMS_AS_BEAM_ELEMENTS.md).
+
 ## What this file currently implements
 `OPENSEES_LINTEL_BEAM_HINGE=TBI|NAISH` (read inside `assembly.py`, elastic and nonlinear modes) replaces each 2-panel lintel wall object listed in `engineering/model_candidates/lintel_wall_objects.json` by two `ElasticTimoshenkoBeam` halves on the mid-height axis, a mid-span `zeroLength` shear hinge and six stiff `elasticBeamColumn` rigid links. The elastic stage uses a stiff mid-span spring. The nonlinear stage uses a `Hysteretic` envelope from `components/sections/lintel_diagonal_design.hinge_for_demand`: Vn = Vu/0.87 with Vu from `lintel_shear_demand_etabs_storey13_case.json` or the [checked modal result](lintel_demand_opensees.py.md), Naish 2013 Table 5 post-yield and TBI (or Naish) stiffness. Default (variable unset): the 200 `E_SFI_MVLEM_3D` panels are unchanged. It is mutually exclusive with `OPENSEES_LINTEL_ELASTIC_FACTOR`.
 

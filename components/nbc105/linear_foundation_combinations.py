@@ -616,7 +616,7 @@ def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=Fa
                 if not np.allclose(directly_combined, actions, rtol=1e-7, atol=.005):
                     raise RuntimeError("Direct combined ESM member actions disagree with signed superposition.")
                 member_residual = float(np.max(abs(directly_combined - actions)))
-            receipt = dict(coupling_beam_basis=assembled.get("lintel_basis") or "shell", limit_state=state, model_sha256=case.model_sha256, config_sha256=case.config_sha256,
+            receipt = dict(limit_state=state, model_sha256=case.model_sha256, config_sha256=case.config_sha256,
                            source_edb_sha256=case.source_edb_sha256, site=site, wall=wall, esm_axes=esm_axes,
                            story_weight_sha256=story_sha, source_sha256=fingerprint,
                            native_opensees=ops.version(), physical_supports=supports, wall_mesh_points=mesh,
@@ -626,7 +626,8 @@ def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=Fa
                            esm_member_segments=len(targets), wall_sections=0 if walls is None else len(walls.cuts),
                            signed_initial_pdelta="Separate engineering check", design_acceptance="NOT_VERIFIED",
                            vertical_applicability="Review NBC §4.3 and provide a matching vertical response",
-                           stiffness_basis=assembled["stiffness_basis"])
+                           stiffness_basis=assembled["stiffness_basis"],
+                           coupling_beam_basis=assembled.get("lintel_basis") or "SHELL")
             if source_file_fingerprints(case.root) != fingerprint or sha256_file(ledger) != story_sha:
                 raise ValueError("The selected export changed while computing ESM.")
             if not mrsm_only and collect is None:
@@ -653,7 +654,8 @@ def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=Fa
                              for r in rows if r["method"] == "MRSM" and r["status"] == "REQUIRES_RESPONSE_BASIS"},
                     frames=[dict(object=f["object"], tag=tag, category=f["category"]) for tag, f in targets], walls=[] if walls is None else list(walls.cuts),
                     height_m=np.diff(level), corners_m=[np.array([(x, y) for x in (a[0], b[0]) for y in (a[1], b[1])]) for a, b in zip(low, high)],
-                    turn_m2=((high - low) ** 2).sum(1) / 12 + ((high + low) ** 2).sum(1) / 4, dampers_left_out=len(hosts or ()))
+                    turn_m2=((high - low) ** 2).sum(1) / 12 + ((high + low) ** 2).sum(1) / 4, dampers_left_out=len(hosts or ()),
+                    coupling_beam_basis=assembled.get("lintel_basis") or "SHELL")
                 return
             _write_method(case, out, [r for r in rows if r["method"] == "MRSM"],
                           dict(receipt, method="MRSM", modal=info), supports, coords, gravity, esm, mrsm, publish,

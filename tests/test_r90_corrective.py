@@ -121,3 +121,36 @@ def test_envelopes_and_seal(tmp_path, monkeypatch):
     assert plate.plate_page(case) == out / "Plate.html"
     (out / "M6.csv").write_text("edited")
     assert plate.plate_page(case) is None
+
+
+def test_roof_uses_coincident_end_actions():
+    from types import SimpleNamespace
+    from components.nbc105.r90_corrective import roof_trials
+
+    tables = {
+        "Schedule": [{"layout": "M0", "member": "B", "bar_mm": 32, "face_layers": 2}],
+        "Roof_option": [],
+    }
+    beam = {
+        "beam": "B",
+        "depth_m": 1.5,
+        "thickness_m": 0.6,
+        "span_m": 2,
+        "wall_bar_face_mm": 85,
+        "design_shear_kN": 1000,
+        "N_kN": 500,
+        "M_kNm": 1100,
+        "seat_lengths_mm": [2000, 4000],
+        "z_m": 93.5,
+    }
+    g = np.zeros((2, 1, 2, 6))
+    g[0, 0, 0, 1] = 1000
+    g[1, 0, 1, 4] = -1100
+    g[0, 0, 1, 0] = 500
+    actions = SimpleNamespace(
+        walls=[{"member": "B"}], wall_g=g, wall_e=g * 0, names=["A", "B"]
+    )
+    roof_trials(tables, {"coupling_beams": [beam]}, actions, "M0")
+    row = tables["Roof_option"][0]
+    assert (row["pair"], row["face"]) == ("B", "RIGHT")
+    assert row["paired_use"] < row["use"]

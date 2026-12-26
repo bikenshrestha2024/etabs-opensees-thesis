@@ -6,7 +6,7 @@ import shutil
 import numpy as np
 import pytest
 
-from components.nonlinear_time_history import full_recorders, material_states, member_histories, report_tables, result_book, run_report
+from components.nonlinear_time_history import aci_wall_shear, full_recorders, material_states, member_histories, report_tables, result_book, run_report
 
 TIME = np.arange(6) * 0.02
 WAVE = np.array([0., 1., -1., .5, -.5, 0.])
@@ -100,6 +100,9 @@ def run_folder(tmp_path):
     _csv(data / "Wall_Plane_Checks.csv", dict(
         plane=["X0_Z0-3_X0-8"], z_min_m=[0.], piers=[2], net_area_m2=[3.], shear_kN=[7200.], peak_shear_time_s=[.04], stress_MPa=[3.],
         stress_limit_MPa=[4.], stress_ratio=[.75], screen=["WITHIN_SCREEN"]))
+    _csv(data / "Wall_Shear_ACI_Checks.csv", dict(
+        scope=["STOREY", "PIER"], storey=[1, 1], member=["All X walls", "X0_Z0-3_X0-2"], stress_MPa=[2.4, 4.85], limit_MPa=[3.1, 3.88],
+        use=[.774, 1.25], decides=["concrete", "concrete"]))
     blank = {f"{m.lower()}_{side}_strain": "" for m in material_states.MATERIALS for side in ("compression", "tension")}
     states = [("BEAM", "1", 100001, "STEEL_YIELDED", dict(CRACKED_s=.02, STEEL_YIELDED_s=.04)), ("BEAM", "2", 100002, "ELASTIC", {}),
               ("COLUMN", "11", 100011, "CRACKED", dict(CRACKED_s=.04)), ("COLUMN", "12", 100012, "ELASTIC", {}), ("WALL", "0", 103000, "ELASTIC", {})]
@@ -133,6 +136,13 @@ def test_pier_opening_brace_and_damper_tables(tables):
     assert pier["shear_kN"] == 310 and pier["ratio"] == pytest.approx(1.25)
     wall = tables["Wall planes"].rows[0]
     assert (wall["storey"], wall["plane"], wall["piers"], wall["ratio"], wall["screen"]) == (1, "X0_Z0-3_X0-8", 2, .75, "Within screen")
+    storey, single = tables["Wall shear ACI"].rows
+    assert (storey["scope"], storey["member"], storey["use"]) == ("All walls of one direction", "All X walls", .774)
+    assert (single["scope"], single["member"], single["use"], single["storey"]) == ("Single pier", "X0_Z0-3_X0-2", 1.25, 1)
+    checks = {r["check"]: r for r in tables["Checks"].rows}
+    assert checks["Highest wall shear by ACI 318-25, all walls of one direction"]["result"] == "OK"
+    # One record above the limit is no failure yet, because the rule takes the mean of the records.
+    assert checks["Highest wall shear by ACI 318-25, single pier"]["result"] == "ABOVE IN THIS RECORD"
     beam = tables["Coupling beams"].rows[0]
     # The largest end moment is 10 + 90 x 2 / 2 at the peak of the wave.
     assert beam["end_moment_kNm"] == pytest.approx(100) and beam["N_kN"] == pytest.approx(5) and beam["slip_mm"] == pytest.approx(3)
@@ -140,6 +150,31 @@ def test_pier_opening_brace_and_damper_tables(tables):
     assert (brace["storey"], brace["tension_kN"], brace["compression_kN"]) == (2, 700, 1000) and brace["state"] == "At the buckling load"
     damper = tables["Dampers"].rows[0]
     assert (damper["force_kN"], damper["stroke_mm"], damper["velocity_m_s"], damper["law_kN"]) == (200, 10, 2, 200)
+
+
+def test_a_run_saved_before_the_aci_rule_gets_its_rows_from_the_design(run_folder):
+    """Trials that were started earlier have pier checks, storey forces and their design, but no table of the ACI rule."""
+    data = run_folder / "NONLINEAR_RC" / "XY"
+    (data / "Wall_Shear_ACI_Checks.csv").unlink()
+    assert result_book.load_run(run_folder)["aci_checks"] == []                     # no design, no steel ratio
+    (run_folder / "Reinforcement_Design.json").write_text(json.dumps(dict(steel_fy_MPa=500., walls=[dict(pier="X0_Z0-3_X0-2", horizontal_ratio=.0105)])))
+    run = result_book.load_run(run_folder)
+    shear = max(abs(run["forces"]["S1_walls_VX_kN"]))
+    storey, pier = run["aci_checks"]
+    fck = (4. / .62) ** 2
+    assert storey["use"] == pytest.approx(shear / 3e3 / aci_wall_shear.limit(fck, 500., .0105).allowed)
+    assert pier["use"] == pytest.approx(310. / 1200. / aci_wall_shear.limit(fck, 500., .0105, single=True).allowed)
+    assert "Wall shear ACI" in {t.name for t in report_tables.build(run)}
+
+
+def test_wall_end_strains_can_be_read_before_the_report_adds_the_material_states(run_folder):
+    """The check over all records takes the run as it is loaded. The report adds the material states later."""
+    from components.nonlinear_time_history import record_demands
+
+    walls = report_tables._walls(result_book.load_run(run_folder)).rows
+    found = record_demands.aci_strains(walls)
+    assert {row[0] for row in found} == {"wall_aci_concrete", "wall_aci_bars"} and len(found) == 2 * len(walls)
+    assert all(limit in (.005, .01) for *_, limit in found)
 
 
 def test_material_states_are_counted_by_storey_and_time(tables):

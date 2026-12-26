@@ -173,6 +173,8 @@ def write(layouts, target):
     failed = [row for row in made["Result"].rows if row["result"] == "FAIL"]
     word.text("One bar design for " + names[0] + " to " + names[-1], "Title")
     word.text("Every beam, column, wall, coupling beam and slab has the same size and the same bars in all layouts. The layouts differ only by their outriggers and dampers, so their results can be compared directly.")
+    if setup := bars_of_walls(layouts):
+        word.text(setup)
     word.heading("Result")
     word.text("Every member passes every check in every layout." if not failed else "These members do not pass: " + ", ".join(f"{r['group']} in {r['layout']}" for r in failed) + ".")
     word.figure("Highest_Use")
@@ -217,6 +219,21 @@ def check(folder, workers=4, runner=subprocess.call):
     with ThreadPoolExecutor(workers) as pool:
         codes = list(pool.map(runner, tasks))
     return not any(codes)
+
+
+def bars_of_walls(layouts):
+    """The one bar setup of all shear walls in words, or "" when each pier has its own bars.
+
+    [REF docs/source/components/nbc105/common_design_report.py.md]
+    """
+    zones, first = next(iter(layouts.values())).design.get("common_bars", {}).get("wall_bars") or [], 1
+    parts = []
+    for one in zones:
+        where = f"storeys {first} to {one['storeys']}" if one["storeys"] else f"storey {first} and above"
+        (web, step), (count, end), (level, gap) = one["web"], one["end_bars"], one["horizontal"]
+        parts.append(f"{where}: web {web:.0f} mm at {step:.0f} mm, wall ends {count} bars of {end:.0f} mm for each 400 mm, horizontal {level:.0f} mm at {gap:.0f} mm, end hoops {one['hoop_mm']:.0f} mm")
+        first = (one["storeys"] or 0) + 1
+    return "All shear walls have the same bars. " + "; ".join(parts) + "." if parts else ""
 
 
 def publish(folder, target=None):

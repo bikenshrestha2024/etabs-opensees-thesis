@@ -45,7 +45,7 @@ BASIS = (
     ("Development", "NBC 105:2025 Annex A Table 4.3 and §5.5(3), Fig. 5-1", "pp. 74, 79–80", "For M45 and Fe500, straight tension development is 36 diameters and each diagonal needs 54 diameters of anchorage in the wall."),
     ("Stiffness irregularity", "NBC 105:2025 §5.4.1.2", "p. 33", "Compare against 70% of the storey above and 80% of the mean of the next three. The centered ESM screen uses first-order drift."),
     ("Beams and columns", "NBC 105:2025 Annex A §§4.1–4.3", "pp. 60–72", "Bending, capacity shear and confining hoops."),
-    ("Brace slenderness", "NBC 105:2025 Annex B §6.1.1", "p. 93", "Eq. 6.1.1 for X. Eq. 6.1.2 for V and inverted V. K = 1, full pin-to-pin length."),
+    ("Brace slenderness", "NBC 105:2025 Annex B §6.1.1", "p. 93", "Eq. 6.1.1 for X. Eq. 6.1.2 for V and inverted V. K = 1, length between the faces of the beams, gusset plates included."),
     ("Beams and columns beside braces", "NBC 105:2025 Annex B §§6.1–6.2", "pp. 93–94", "Use 1.1 × 1.25 × 2 = 2.75 on earthquake axial force and bending. Limiting the factor by brace yield is a separate research assumption."),
     ("Brace connections", "NBC 105:2025 Annex B §3.1(c), Eq. 3.1", "p. 87", "Each brace end must carry 1.1 × 1.25 × the brace yield force. Full penetration butt welds are deemed to satisfy it, §3.1(b). Plates and welds are not designed here."),
     ("Scope of Annex B", "NBC 105:2025 Annex B §1", "p. 81", "Written for steel structures. Concrete members beside the braces use it here as a capacity check. The value at the full 2.75 is listed for review."),
