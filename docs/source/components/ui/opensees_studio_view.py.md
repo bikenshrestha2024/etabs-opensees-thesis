@@ -17,3 +17,7 @@ python -m components.ui.opensees_studio_view --export <case-folder> --screenshot
 ```
 
 Coupling beams appear as beam elements with the tags of the solver when the case models them that way. The status line counts them.
+
+## Current M45 comparison
+
+[Connection and pilot review](../../../../docs/validation/20261227_JOINTS_AND_PILOT/README.md) checks the seven saved models, configurations and bar schedules before displaying the shared trial page. A newer reinforcement design invalidates the link. The P36 study defaults to Northridge in the damped form. Explicit event selection and archived runs remain available. Trial bars are never installed by the review.

@@ -175,6 +175,15 @@ def _case_window(case, thesis_python=None):
 
         toolbar.addAction(progress_board.TITLE, open_progress)
 
+        from components.nbc105 import slab550_setup as qa
+        if case.root.parent.name == qa.STUDY:
+            def review_trials(*_):
+                try:
+                    qa.show_trial(case.root.parent, case.root.name, case.model_sha256)
+                except (KeyError, OSError, ValueError, TypeError) as error:
+                    window.statusBar().showMessage(str(error), 10000)
+            toolbar.addAction(qa.REVIEW_TITLE, review_trials)
+
     inspector = QWidget()
     layout = QVBoxLayout(inspector)
     heading = QLabel("Saved model assignments")

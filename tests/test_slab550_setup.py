@@ -90,3 +90,41 @@ def test_gross_rebar_or_arbitrary_net_value_is_not_accepted():
     rows[1]["plate_share"] = {"V": 0.6605000728614142, "N": 0.7548572261273306}
     with pytest.raises(ValueError, match="ratios"):
         qa.check_schedule(rows)
+
+
+def test_joint_review_binds_all_models_and_rejects_stale_design(tmp_path, monkeypatch):
+    """A changed layout invalidates the shared schedule. [REF docs/source/components/nbc105/slab550_setup.py.md]"""
+    import hashlib
+    study = tmp_path / qa.STUDY
+    report = tmp_path / "review"
+    report.mkdir()
+    monkeypatch.setattr(qa, "_TRIAL", report)
+    sha = lambda s: hashlib.sha256(s.encode()).hexdigest()
+    manifest = {}
+    for layout in qa.PLAN:
+        root = study / layout
+        bars = root / "09_SOFTWARE_DIAGNOSTICS/REINFORCEMENT_DESIGN/20261226_235303"
+        bars.mkdir(parents=True)
+        (root / qa.MODEL).write_text(layout)
+        (root / qa.CONFIG).write_text("config")
+        (bars / "Reinforcement_Design.json").write_text("bars")
+        manifest[layout] = [sha(layout), sha("config"), sha("bars")]
+    (report / "index.html").write_text("review")
+    (report / "source.json").write_text(json.dumps(dict(models=manifest, schedule=bars.name, html=sha("review"))))
+    assert qa.trial_review(study) == report / "index.html"
+    with pytest.raises(ValueError, match="loaded"):
+        qa.trial_review(study, "M2", sha("M0"))
+    newer = bars.with_name("20261227_123456")
+    newer.mkdir()
+    (newer / "Reinforcement_Design.json").write_text("other")
+    with pytest.raises(ValueError, match="M6"):
+        qa.trial_review(study)
+    (report / "index.html").write_text("broken")
+    with pytest.raises(ValueError, match="report"):
+        qa.trial_review(study)
+
+
+def test_current_pair_first_and_legacy_context(tmp_path):
+    """Keep explicit historical runs reproducible. [REF docs/source/components/nbc105/slab550_setup.py.md]"""
+    assert qa.preferred_event(tmp_path / qa.STUDY) == "Northridge"
+    assert qa.preferred_event(tmp_path / "Archive") == "Kobe"

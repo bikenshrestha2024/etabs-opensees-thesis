@@ -195,6 +195,18 @@ def _analysis_dock(window, case):
         progress.setObjectName("Thesis_progress_3d")
         progress.clicked.connect(open_progress)
         layout.addWidget(progress)
+        from components.nbc105 import slab550_setup as qa
+        if case.root.parent.name == qa.STUDY:
+            def review_trials(*_):
+                from PySide6.QtWidgets import QMessageBox
+                try:
+                    qa.show_trial(case.root.parent, case.root.name, case.model_sha256)
+                except (KeyError, OSError, ValueError, TypeError) as error:
+                    QMessageBox.warning(window, qa.REVIEW_TITLE, str(error))
+            joint_review = QPushButton(qa.REVIEW_TITLE)
+            joint_review.setObjectName("Thesis_joint_review")
+            joint_review.clicked.connect(review_trials)
+            layout.addWidget(joint_review)
     plate_mm = element_sizes.embedded_plate(case)
     if plate_mm:
         def open_plated_ifc(*_):
@@ -744,8 +756,10 @@ def _open_direct_history(window, case, runs, edition):
         QMessageBox.information(window, title, "This export has no linked ground-motion pairs.")
         return
     events = [pair["pair_id"] for pair in pairs]
+    from components.nbc105.slab550_setup import preferred_event
+    primary = preferred_event(case.root.parent)
     event, ok = QInputDialog.getItem(window, title, "Registered A/B ground-motion pair",
-                                     events, events.index("Kobe") if "Kobe" in events else 0, False)
+                                     events, events.index(primary) if primary in events else 0, False)
     if not ok:
         return
     orientation, ok = QInputDialog.getItem(window, title, "Apply the two components in",

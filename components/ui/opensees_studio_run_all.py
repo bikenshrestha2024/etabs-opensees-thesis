@@ -326,7 +326,15 @@ def layout_bar(parent, select, *, checks=None, stacked=False, linked=None, on_lo
             open_panel(load_case(folder/current.get("active","M0")))
         except (OSError, RuntimeError, KeyError, ValueError) as exc:
             messagebox.showerror("M45 net-wall review", str(exc), parent=bar)
+    def trial_review():
+        from components.nbc105 import slab550_setup as qa
+        try:
+            qa.show_trial(current.get("root") or "")
+        except (KeyError, OSError, ValueError, TypeError) as exc:
+            messagebox.showerror(qa.REVIEW_TITLE, str(exc), parent=bar)
+
     if stacked:
+        ttk.Button(study, text="Connections & Northridge", command=trial_review).pack(side="left", padx=3)
         ttk.Button(study,text="M45 review",command=net_review).pack(side="left",padx=4)
     ttk.Label(study, textvariable=sections).pack(side="left", padx=5)
     if linked:
@@ -862,7 +870,9 @@ def open_run_all(parent, case, *, linear=False, single=False, beam_engine=None):
     pairs = tk.Listbox(history, selectmode="extended", height=4, width=20, exportselection=False)
     pairs.insert("end", *events)
     if events:
-        pairs.selection_set(events.index("Kobe") if "Kobe" in events else 0)
+        from components.nbc105.slab550_setup import preferred_event
+        primary = preferred_event(case.root.parent)
+        pairs.selection_set(events.index(primary) if primary in events else 0)
     pairs.grid(row=0, column=0, rowspan=4)
     chosen = dict(state=tk.StringVar(win, value=source or "ULS"), direction=tk.StringVar(win, value="BOTH"),
                   seconds=tk.StringVar(win, value="0"), workers=tk.StringVar(win, value="2"))
@@ -885,6 +895,14 @@ def open_run_all(parent, case, *, linear=False, single=False, beam_engine=None):
         row.pack(fill="x", pady=(2, 8))
         run_order = " → ".join(p.name for p in (case.root, *others)) if linear else name
         ttk.Label(row, text=f"Run order   {run_order}     ·     No time histories").pack(side="left")
+        from components.nbc105 import slab550_setup as qa
+        if case.root.parent.name == qa.STUDY:
+            def joint_report():
+                try:
+                    qa.show_trial(case.root.parent, case.root.name, case.model_sha256)
+                except (OSError, ValueError, TypeError, KeyError) as exc:
+                    messagebox.showerror(qa.REVIEW_TITLE, str(exc), parent=win)
+            ttk.Button(row, text=qa.REVIEW_TITLE, command=joint_report).pack(side="left", padx=6)
         if retained:
             def histories():
                 try:

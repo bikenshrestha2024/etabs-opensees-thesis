@@ -512,7 +512,9 @@ def main(argv=None):
                        tolerance=args.tolerance, dt_s=args.dt, hinge_stiffness=args.hinge_stiffness, hinge_pinching=args.hinge_pinching, beam_axial=args.beam_axial)
         directions = ("XY", "YX") if args.orientation == "BOTH" else (args.orientation,)
         # One direction of every layout first, so the layouts can be compared early.
-        jobs = [job for d in directions for job in make_jobs(cases, args.event or ["Kobe"], (d,), options)]
+        from components.nbc105.slab550_setup import preferred_event
+        events = args.event or [preferred_event(args.layouts)]
+        jobs = [job for d in directions for job in make_jobs(cases, events, (d,), options)]
     jobs = still_needed(jobs)
     for job in jobs:
         print(job["name"], job["plan"]["event"], job["plan"]["orientation"], flush=True)
@@ -560,9 +562,11 @@ def build_tab(tab, case, linked_cases, guarded):
     def reload_pairs():
         pairs.delete(0, "end")
         names = list(dict.fromkeys(r["event"] for r in inputs._linked_motions(case)))
+        from components.nbc105.slab550_setup import preferred_event
+        primary = preferred_event(case.root.parent)
         for i, event in enumerate(names):
             pairs.insert("end", event)
-            if event == "Kobe":
+            if event == primary:
                 pairs.selection_set(i)
 
     values = {}
@@ -659,8 +663,8 @@ def build_tab(tab, case, linked_cases, guarded):
             values[label].set(value)
         every.set(True)
         refresh(False)
-        line.set("Set for M0 to M6 with every member nonlinear, both directions, full record. Press Start. "
-                 "For the shorter project check set Direction to XY. NBC 105:2025 asks for both.")
+        line.set("Full nonlinear record selected for M0 to M6, XY and YX. "
+                 "Review connections, reinforcement and short tests before starting.")
 
     def start():
         near_peak = values["Seconds (0 = full)"].get().strip() == PEAK

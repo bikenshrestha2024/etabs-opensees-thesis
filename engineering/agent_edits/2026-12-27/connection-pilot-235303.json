@@ -1,0 +1,27 @@
+{
+  "task": "Check common bars and brace connections against M6 Northridge startup",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-26T21:01:39Z",
+  "branch": "main",
+  "base_sha": "1f32c2ec",
+  "edited_paths": [
+    "components/nbc105/slab550_setup.py",
+    "components/ui/opensees_studio_run_all.py",
+    "components/ui/opensees_studio_native.py",
+    "components/ui/opensees_studio_view.py",
+    "components/ui/studio_damped_nltha.py",
+    "engineering/registry/WORK_BOARD.csv",
+    "tests/test_slab550_setup.py",
+    "docs/validation/20261227_JOINTS_AND_PILOT",
+    "REPORTS/STUDIES/P36_Joint_Review_235303",
+    "REPORTS/INDEX.csv",
+    "REPORTS/README.md"
+  ],
+  "existing_code_search": "Followed common_design, slab550_setup, frame end offsets and the Studio launch routes. Reconciled Claude 2a6a36e2 and 1f32c2ec with the engineering acceptance work on #75.",
+  "finding": "Reinforcement can improve the nominal screen. Larger column prototypes overlap 256 legs with the trial saddles. The original research model remains in use.",
+  "change": "Record 14 alternatives, opening and plate studies, cyclic calibration checks and M6 paired pilots. Bind local playback to model, config and schedule hashes. Default current selection to Northridge.",
+  "result": "No integrated design pass. No full histories. Three M6 0.12 s pilots, XY, YX and strict XY. Keep physical damper qualification open.",
+  "test_result": "304 passed, 5 skipped and 25 subtests. Reference suite 4 passed. Browser playback and hash checks. All reserve CSVs reproduced.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED"
+}

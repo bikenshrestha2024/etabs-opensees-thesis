@@ -156,3 +156,7 @@ In **Model & sizes**, choose **Wall and coupling mesh** for a side-by-side eleva
 The Direct OpenSeesPy tabs defer wrapping until mapped. Wrapped labels may shrink with the panel so geometry requests cannot oscillate while switching tabs. The P28 panel links to [CHS457](../../../validation/CHS457.md).
 
 Added the Net M45 study shortcut to the stacked Direct OpenSeesPy layout bar. See [CHS406](../../../validation/CHS406.md).
+
+## Current M45 comparison
+
+[Connection and pilot review](../../../../docs/validation/20261227_JOINTS_AND_PILOT/README.md) checks the seven saved models, configurations and bar schedules before displaying the shared trial page. A newer reinforcement design invalidates the link. The P36 study defaults to Northridge in the damped form. Explicit event selection and archived runs remain available. Trial bars are never installed by the review.

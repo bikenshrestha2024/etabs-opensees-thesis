@@ -45,6 +45,48 @@ def _rows(path):
         return list(csv.DictReader(stream))
 
 
+_TRIAL = Path(__file__).resolve().parents[2] / "docs/validation/20261227_JOINTS_AND_PILOT"
+REVIEW_TITLE = "Connections & Northridge"
+
+
+def preferred_event(study):
+    """Set the initial pair only. [REF docs/source/components/nbc105/slab550_setup.py.md]"""
+    return "Northridge" if Path(study).name == STUDY else "Kobe"
+
+
+def trial_review(study, layout=None, model_sha=None):
+    """Bind the comparison to the seven most recent assemblies and common bars.
+    [REF docs/source/components/nbc105/slab550_setup.py.md]
+    """
+    root = Path(study)
+    _check(root.name == STUDY, "Select the current M45 P36 study.")
+    info = _load(_TRIAL / "source.json")
+    page = _TRIAL / "index.html"
+    digest = hashlib.sha256(page.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+    _check(digest == info["html"], "Changed trial report. Refresh the review.")
+    _check(set(info["models"]) == set(PLAN), "Incomplete design ledger.")
+    if layout is not None:
+        _check(layout in PLAN and info["models"][layout][0] == model_sha,
+               "The loaded project differs from this trial.")
+    for name in PLAN:
+        case = root / name
+        folder = case / "09_SOFTWARE_DIAGNOSTICS/REINFORCEMENT_DESIGN"
+        latest = max(folder.glob("*/Reinforcement_Design.json"), default=None)
+        _check(latest and latest.parent.name == info["schedule"] and
+               [_hash(case / MODEL), _hash(case / CONFIG), _hash(latest)] == info["models"][name],
+               f"{name} has a different model, configuration or schedule. Refresh the joint review.")
+    return page
+
+
+def show_trial(study, layout=None, model_sha=None):
+    """Show the verified review locally without starting an analysis.
+    [REF docs/source/components/nbc105/slab550_setup.py.md]
+    """
+    import webbrowser
+    if not webbrowser.open(trial_review(study, layout, model_sha).as_uri()):
+        raise OSError("The local review could not be opened.")
+
+
 def review_note(folder, model_sha):
     """Warn on stale review and prevent old net-wall results from being attached to P36.
     [REF docs/validation/FLOOR_TRANSFER.md]

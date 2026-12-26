@@ -137,3 +137,7 @@ Open **Wall and coupling mesh** in the Direct OpenSeesPy dock. Use **Only** on e
 [CHS457 reruns](../../../validation/CHS457_RECHECK.md) distinguish M45 and the net M60 wall trial. The domain card applies only to plated walls. The review geometry and the solver receipts are checked separately.
 
 Added model and project hash checks before either linked Studio opens a CHS406 view. See [CHS406](../../../validation/CHS406.md).
+
+## Current M45 comparison
+
+[Connection and pilot review](../../../../docs/validation/20261227_JOINTS_AND_PILOT/README.md) checks the seven saved models, configurations and bar schedules before displaying the shared trial page. A newer reinforcement design invalidates the link. The P36 study defaults to Northridge in the damped form. Explicit event selection and archived runs remain available. Trial bars are never installed by the review.
