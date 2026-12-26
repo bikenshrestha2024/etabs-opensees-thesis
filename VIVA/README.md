@@ -1,0 +1,31 @@
+# Thesis viva · Damped outriggers in a 95 m building
+
+**Research question**
+When a concrete core and frame work with an outrigger, how does changing the path between the core and perimeter columns affect drift, acceleration, member forces and the work dissipated by the devices?
+
+Start your answer with the physical mechanism. Then show the comparison, identify the controlling demand and say what the evidence can support.
+
+## Rehearsal plan
+
+| Time available | What to practise | Evidence to bring |
+|---|---|---|
+| 3 minutes | [Opening and closing statements](01_PRESENTATION.md) | One elevation and one table of audited results |
+| 15 minutes | [Slide plan and speaker notes](01_PRESENTATION.md) | A traceable run ID on every results slide |
+| 30 minutes | [Identify every layout](02_LAYOUTS.md) and [work through the linear calculations](03_LINEAR_AND_CODES.md) | Pen, section sketch, calculator and signed load cases |
+| 45 minutes | [Trace the nonlinear analysis](04_NLTHA_AND_RECORDERS.md) and [defend the members](05_MEMBERS_AND_DETAILS.md) | An actual record pair, time-step comparison and critical cut |
+| 60 minutes | [FVD and future BRB comparison](06_DEVICES_AND_BRB.md), then [mock defence](07_EXAMINER.md) | Test or supplier data for every performance claim |
+| Wall-shear questions | [Defend the nonlinear acceptance basis](11_NONLINEAR_ACCEPTANCE.md) | Bring separate RC, plate and NBC diagnostic rows with the exact force cut |
+| Before submitting | [Plated results and outstanding checks](PLATED_RESULTS.md), [primary references and discrepancies](08_REFERENCES.md) | Final evidence register with version, date, assumptions and open items |
+
+## Four different claims to keep separate
+
+1. **The domain matches the intended layout.** Count physical members, active elements, device host removals, supports and constraints. A valid topology alone gives no force capacity.
+2. **The analysis has completed.** Check the recorded end time, convergence, reaction balance, modes, units and missing data.
+3. **A named check is within its limits.** State the demand, resistance, load combination and the version of the member and model. A rounded ratio of 1.00 needs its full precision.
+4. **The design is approved.** That requires a coordinated design basis, all applicable checks and professional review. This folder is a study and presentation aid.
+
+## The result you should never combine
+
+The [reference force report](../REPORTS/STUDIES/R90/Standalone/Explicit/README.md), its [fixed-force plate comparison](../REPORTS/STUDIES/R90/Standalone/Explicit/Plate_static.csv), a reanalysed plated model and a completed nonlinear time history answer different questions. Keep a separate row for each. The [evidence card](09_EVIDENCE_CARD.md) is a reusable template. Never quote an earlier trial as the current tower's response.
+
+All numerical demonstrations below use kN, m and s unless a row explicitly uses mm, MPa or another unit. Code references are keyed to [the source notes](08_REFERENCES.md). Figures and equations are explanatory sketches and calculations. Use verified project exports for actual plans and elevations.

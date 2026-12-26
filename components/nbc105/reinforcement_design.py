@@ -386,7 +386,7 @@ def zone_actions(payload, actions, place, span, kind, *, factor=None):
     return np.concatenate(parts), np.concatenate(cases)
 
 
-def design_beams(payload, actions, place):
+def design_beams(payload, actions, place, *, minimum_faces=None):
     """Bars and hoops of every beam zone. [REF NBC105-2025 Annex A §4.1, printed pp. 60–64; IS 456 §§38, 40, 41]"""
     edge = COVER["BEAM"] + HOOP_ALLOWANCE
     result = []
@@ -413,7 +413,8 @@ def design_beams(payload, actions, place):
         for _ in range(3):
             for kind, d in data.items():
                 faces[kind] = rc.select_beam_faces(d["N"], d["M"], d["T"], width=width, depth=depth, edge=edge, fck=fck, fy=FY,
-                                                   column_face=kind != "MIDDLE", floor_area=floor)
+                                                   column_face=kind != "MIDDLE", floor_area=floor,
+                                                   minimum_areas=minimum_faces[(span["beam"], kind)] if minimum_faces else (0., 0.))
             need = .25 * max(faces[k][0].area for k in faces if k != "MIDDLE") if set(faces) - {"MIDDLE"} else 0.
             if need <= floor:
                 break
@@ -487,7 +488,7 @@ def _beam_sum(sides):
                value(pair[0], "Mr_sagging_kNm") + value(pair[1], "Mr_hogging_kNm"))
 
 
-def design_columns(payload, actions, place, beams, *, column_fy=FY):
+def design_columns(payload, actions, place, beams, *, column_fy=FY, fixed_cages=None):
     """Cages, hoops, strong-column and joint checks. [REF NBC105-2025 Annex A §§4.2-4.4, printed pp. 64–74; IS 456 §39]"""
     if column_fy not in (500., 550.):
         raise ValueError("Trial column bars must be Fe500 or Fe550")
@@ -519,6 +520,13 @@ def design_columns(payload, actions, place, beams, *, column_fy=FY):
             capacity = rc.OVERSTRENGTH * max(map(_beam_sum, sides), default=0.) / frame["length"]
             beam_depth = max((s["depth_mm"] for side in sides for s in side.values()), default=0.)
             menu = rc.column_cages(size, edge)
+            if fixed_cages is not None:
+                # P25 rechecks the full common column cage, even when the new elastic
+                # load envelope alone would allow fewer bars. [REF docs/validation/P25.md]
+                retained = fixed_cages[i]
+                if retained["size_mm"] != size or str(frame["object"]) != retained["column"]:
+                    raise ValueError("Mismatched fixed column cage")
+                menu = (rc.saved_cage(retained),)
             options = {cage: rc.select_column_hoops(
                 max(analysis, capacity), float((-plain[:, 0]).min()), size=size, edge=edge, cover=COVER["COLUMN"],
                 cage=cage, fck=fck, fy=FY, clear_mm=1e3 * frame["length"] - beam_depth) for cage in menu}

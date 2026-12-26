@@ -1136,6 +1136,7 @@ def open_run_all(parent, case, *, linear=False, single=False, beam_engine=None):
             engine = option("Engine", ["OpenSeesPy", "OpenSees Tcl"], int(beam_engine == "tcl"))
             target = option("Layout", ["M0–M6", *[f"M{i}" for i in range(7)]], 0 if linear else int(name[1])+1)
             stage = option("Run", ["All", "Gravity", "ULS", "SLS"])
+            section = option("Wall", ["RC reference", "25 mm plate"])
             status = tk.StringVar(value="Tcl solves 67 modes with ARPACK. Both engines use 40 for mass and response.")
             ttk.Label(form, textvariable=status, wraplength=520).pack(anchor="w", pady=10)
             actions_row = ttk.Frame(form)
@@ -1148,7 +1149,7 @@ def open_run_all(parent, case, *, linear=False, single=False, beam_engine=None):
                 queue.clear()
                 start.configure(state="normal")
                 stop.configure(state="disabled")
-                for field in (engine, target, stage):
+                for field in (engine, target, stage, section):
                     field.configure(state="readonly")
 
             def advance():
@@ -1192,11 +1193,26 @@ def open_run_all(parent, case, *, linear=False, single=False, beam_engine=None):
                             env["TCL_LIBRARY"] = str(prefix / "Library/lib/tcl8.6")
                     selected = [target.get()] if target.current() else [f"M{i}" for i in range(7)]
                     current = _same_case(case)
+                    plated = section.current() == 1
+                    if plated:
+                        from datetime import datetime, UTC
+                        from components.validation.report_folder import TOGETHER, reports_root
+                        folder = reports_root(current.root) / TOGETHER / datetime.now(UTC).strftime("Script25_%Y%m%d_%H%M%S_%f")
                     for layout in selected:
                         other = current if current.root.name == layout else load_case(current.root.parent/layout)
                         script = verified_script(other)
                         if not script or not other.can_launch_analyses:
                             raise ValueError(f"{layout} needs a reviewed export. Use Write beam scripts + Studios.")
+                        if plated:
+                            # Generate fresh inputs in the queue. Never execute a downloaded report script.
+                            task = Path(__file__).resolve().parents[2] / (layout + "-P25-export")
+                            queue.append((task, [sys.executable, "-X", "utf8", "-m", "components.nbc105.p25",
+                                                str(current.root.parent), str(folder), layout, "--write"], env))
+                            script = folder / layout / (layout + (".tcl" if tcl else ".py"))
+                            queue.append((script, [exe, str(script), "--run", stage.get().lower()], env))
+                            queue.append((task.with_name(layout + "-compress"), [sys.executable, "-X", "utf8", "-m",
+                                          "components.nbc105.p25", str(current.root.parent), str(folder), layout, "--compress"], env))
+                            continue
                         if tcl:
                             script = script.with_suffix(".tcl")
                         with script.open("rb") as source:
@@ -1205,13 +1221,14 @@ def open_run_all(parent, case, *, linear=False, single=False, beam_engine=None):
                         if queue and queue[0][0].parent != script.parent:
                             raise ValueError("Mixed exports. Write all seven layouts again.")
                         queue.append((script, [exe, str(script), "--run", stage.get().lower()], env))
-                    folder = queue[0][0].parent
+                    if not plated:
+                        folder = queue[0][0].parent
                     if not messagebox.askyesno("Run standalone scripts",
-                            f"Run {len(queue)} local {engine.get()} script(s) in sequence from\n{folder}?", parent=panel):
+                            f"Run {len(selected)} local {engine.get()} script(s) · {section.get()} in sequence from\n{folder}?", parent=panel):
                         queue.clear()
                         return
                     results.configure(state="normal", command=lambda: open_folder(folder))
-                    for field in (engine, target, stage):
+                    for field in (engine, target, stage, section):
                         field.configure(state="disabled")
                     start.configure(state="disabled")
                     stop.configure(state="normal")
@@ -1230,12 +1247,16 @@ def open_run_all(parent, case, *, linear=False, single=False, beam_engine=None):
             results = ttk.Button(actions_row, text="Output folder", state="disabled")
             for button in (start, stop, results, ttk.Button(actions_row, text="Log folder", command=lambda: open_folder(log.parent))):
                 button.pack(side="left", padx=4)
-            def beam_checks():
-                from components.nbc105.r90_beam_review import plan
+            def beam_checks(plated=False):
+                if plated:
+                    from components.nbc105.p25_review import queue_plan as plan
+                else:
+                    from components.nbc105.r90_beam_review import plan
                 if active or queue:
                     return
                 if not messagebox.askyesno("M0–M6 · OpenSeesPy",
-                        "Run all seven beam models and both limit states, then check the saved common bars? "
+                        ("Run all seven 25 mm plate models with updated mass and check the saved bars? " if plated
+                         else "Run all seven beam models and both limit states, then check the saved common bars? ") +
                         "This uses OpenSeesPy and the saved R90 inputs. No time histories.", parent=panel):
                     return
                 try:
@@ -1245,7 +1266,7 @@ def open_run_all(parent, case, *, linear=False, single=False, beam_engine=None):
                     for label, args in jobs:
                         queue.append((Path(__file__).resolve().parents[2]/label, [sys.executable, "-X", "utf8", "-u", *args], env))
                     results.configure(state="normal", command=lambda: open_folder(folder))
-                    for field in (engine, target, stage):
+                    for field in (engine, target, stage, section):
                         field.configure(state="disabled")
                     start.configure(state="disabled")
                     stop.configure(state="normal")
@@ -1267,6 +1288,18 @@ def open_run_all(parent, case, *, linear=False, single=False, beam_engine=None):
                     else:
                         messagebox.showinfo(LABEL, "Regenerate the matching wall plate comparison.", parent=win)
                 ttk.Button(checks, text="Wall plate · fixed forces", command=open_plate).pack(side="right")
+            def open_p25():
+                import webbrowser
+                from components.nbc105.p25_review import page
+                report = page(_same_case(case))
+                if report:
+                    webbrowser.open(report.as_uri())
+                else:
+                    messagebox.showinfo(LABEL, "Run the 25 mm plate study for a current report.", parent=win)
+            study = ttk.LabelFrame(form, text="25 mm embedded plate · updated mass · separate study", padding=5)
+            study.pack(fill="x", pady=4)
+            ttk.Button(study, text="Run M0–M6 + member checks (Py)", command=lambda: beam_checks(True)).pack(side="left")
+            ttk.Button(study, text="P25 results · Python / Tcl · IFC", command=open_p25).pack(side="right")
             panel.protocol("WM_DELETE_WINDOW", lambda: status.set("Stop the queue before closing.") if active else panel.destroy())
             panel.bind("<Destroy>", lambda event: cancel() if event.widget == panel else None, add="+")
 

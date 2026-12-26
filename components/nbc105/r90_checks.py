@@ -117,7 +117,7 @@ def attempts(a, payload, *, factor=core.AMPLIFICATION, faces=None):
     return result
 
 
-def shear_rows(layout, actions, beams):
+def shear_rows(layout, actions, beams, *, excluded_mm=0):
     """ULS tension in any combination fixes the pier limit across methods.
     [REF IS 16700:2023 §8.5.8 p.13, IS 456 Table 20; docs/validation/R90_FIXED_SECTIONS.md]
     """
@@ -144,7 +144,7 @@ def shear_rows(layout, actions, beams):
             None if beam else float((-g[uls, ..., 0] - np.abs(e[uls, ..., 0])).min())
         )
         shear = (np.abs(g[..., 1]) + np.abs(e[..., 1])).max(axis=(1, 2))
-        width = 1000 * float(w["thickness_m"])
+        width = 1000 * float(w["thickness_m"]) - (0 if beam else excluded_mm)
         height = 1000 * (
             float(w["z_high_m"]) - float(w["z_low_m"]) if beam else float(w["length_m"])
         )
@@ -613,6 +613,9 @@ def dashboard(output, tables):
         note += ("<p>Roof_option checks straight anchorage envelopes. Joint_option checks link area. "
                  "Boundary_option screens mixed bars against the recorded actions. Beam_decision keeps "
                  "rejected alternatives separate. These are proposals. No steel plate credit in this analysis.</p>")
+    if "Plate" in tables:
+        from components.nbc105.p25_review import introduction
+        note = introduction(output, tables) + note.replace("No steel plate credit in this analysis.", "Plate actions are extracted separately. Unchanged gross section checks are comparisons.")
     items = tables["Summary"]
     heading = "".join(f"<th>{k.replace('_', ' ').title()}</th>" for k in items[0])
 
@@ -642,7 +645,7 @@ def dashboard(output, tables):
 table{{border-collapse:collapse;width:100%}}td,th{{padding:5px 10px;text-align:left;border-bottom:1px solid #ddd}}
 th{{position:sticky;top:0;background:#183853;color:white}}.flag{{background:#ffeddb;color:#873211}}
 #only:checked ~ table .ok{{display:none}} a{{color:#095d94}}</style>
-<h1>R90 · M0–M6 member review{" · Explicit coupling beams" if "Response" in tables else ""}</h1>
+<h1>{"25 mm plate · " if "Plate" in tables else ""}R90 · M0–M6 member review{" · Explicit coupling beams" if "Response" in tables else ""}</h1>
 <p>{links}</p>{note}
 <p>Saved linear actions and common reinforcement. MRSM governs ULS. ESM is a comparison at ULS.
 Force counts include repeated checks across combinations. SLS strength ratios are diagnostic.</p>
@@ -738,7 +741,7 @@ def longitudinal_limit(beam):
     }
 
 
-def common_review(root, output, *, beam_batch=None):
+def common_review(root, output, *, beam_batch=None, plate=False):
     """Re-evaluate the installed common bars without selecting new steel.
     [REF docs/validation/R90_FIXED_SECTIONS.md]
     """
@@ -763,6 +766,9 @@ def common_review(root, output, *, beam_batch=None):
     identities = {}
     bank = {}
     designs, tables = {}, collections.defaultdict(list)
+    parts = {}
+    if plate and not beam_batch:
+        raise ValueError("P25 requires plated beam results")
     for name in layouts:
         print("Checking", name, flush=True)
         case = load_case(root / name)
@@ -797,7 +803,7 @@ def common_review(root, output, *, beam_batch=None):
             raise ValueError("Incomplete or inconsistent common schedule: " + name)
         if beam_batch:
             from components.nbc105.r90_beam_review import verified_cases, pier_shear
-            files = verified_cases(case, beam_batch, tables)
+            files = verified_cases(case, beam_batch, tables, plate=plate)
         else:
             files = rd.design_folders(case.root, case.model_sha256)
         if (
@@ -818,7 +824,11 @@ def common_review(root, output, *, beam_batch=None):
         if name == "M0":
             reference_payload = case.payload
         if beam_batch:
-            tables["NBC_wall_shear"].extend(pier_shear(name, a, m))
+            tables["NBC_wall_shear"].extend(pier_shear(name, a, m, excluded_mm=25 if plate else 0))
+            if plate:
+                from components.nbc105.p25_review import extra
+                extra(tables, case, a, m, files, beam_batch, identities[name])
+                parts[name] = common_design.Part(case.payload, a, place)
             from components.nbc105.r90_corrective import wall_trials
             tables["Boundary_option"].extend(wall_trials(name, a, m))
         inputs[name] = beam_inputs(case.payload, a, place)
@@ -888,6 +898,12 @@ def common_review(root, output, *, beam_batch=None):
         details(tables, designs["M0"], reference_payload)
     tables["Outcome"] = list(fixed.outcome_rows(tables))
     tables["Summary"] = list(summary_rows(tables))
+    if plate:
+        from components.nbc105.p25_schedule import revised
+        from components.nbc105.p25_review import comparison
+        print("Designing common P25 bars", flush=True)
+        revised(tables, parts, designs)
+        tables["Comparison"] = list(comparison(tables))
     output.mkdir(parents=True, exist_ok=False)
     for title, rows in tables.items():
         with (output / (title + ".csv")).open(
@@ -896,6 +912,15 @@ def common_review(root, output, *, beam_batch=None):
             writer = csv.DictWriter(f, fieldnames=list(rows[0]))
             writer.writeheader()
             writer.writerows(rows)
+    if plate:
+        from components.nbc105.r90_plate_detail import audit
+        for key, data in audit(root, output).items():
+            title = "Detail_" + key
+            tables[title] = data
+            with (output / (title + ".csv")).open("w", encoding="utf-8-sig", newline="") as f:
+                writer = csv.DictWriter(f, fieldnames=list(data[0]))
+                writer.writeheader()
+                writer.writerows(data)
     dashboard(output, tables)
     fixed.seal(output, identities, beam=bool(beam_batch))
     print("[RESULT] " + str(output), flush=True)

@@ -48,7 +48,7 @@ def initial_pdelta(path):
     return peak
 
 
-def verified_cases(case, batch, tables):
+def verified_cases(case, batch, tables, *, plate=False):
     """Keep first-order member actions separate from second-order drift and initial IS cases.
 
     [REF docs/source/components/nbc105/r90_beam_review.py.md]
@@ -60,9 +60,17 @@ def verified_cases(case, batch, tables):
     config = json.loads(case.config_path.read_bytes())
     aw = study_wall_areas(config)
     script = verified_script(case)
-    if not script or script.parent != batch.parent:
+    if not script or (not plate and script.parent != batch.parent):
         raise ValueError(f"{name} needs a matching TBI export")
-    data = json.loads((batch / name / "complete.json").read_bytes())
+    domain = batch / name
+    if plate:
+        from components.nbc105.p25 import plan
+        specfile = domain / "Plate.json"
+        spec = plan(case, script)
+        if json.loads(json.dumps(spec)) != json.loads(specfile.read_bytes()):
+            raise ValueError("Stale plate specification")
+        domain /= "analysis"
+    data = json.loads((domain / "complete.json").read_bytes())
     inputs = data["inputs"]
     if (
         data["layout"] != name
@@ -74,7 +82,7 @@ def verified_cases(case, batch, tables):
         or not math.isclose(data["gravity_kN"], inputs["fullWeight"], abs_tol=0.005)
     ):
         raise ValueError(f"{name} stale gravity, ledger or wall area")
-    amplification = initial_pdelta(batch / name / "uls_static.csv")
+    amplification = initial_pdelta(domain / "uls_static.csv")
     cases = {}
     for state in ("ULS", "SLS"):
         run = data[state.lower()]
@@ -82,6 +90,15 @@ def verified_cases(case, batch, tables):
         for method in ("ESM", "MRSM"):
             folder = batch / "matched" / f"{name}_{state}" / method
             receipt = json.loads((folder / FOUNDATION_RECEIPT).read_bytes())
+            if plate:
+                info = receipt["plate"]
+                if (info["spec_sha256"] != sha256_file(specfile)
+                    or info["mm"] != 25 or info["plate_count"] != 3400
+                    or abs(info["gravity_delta_kN"] - spec["full_added_kN"]) > 1e-6
+                    or not math.isclose(info["W_kN"],sum(inputs["weights"]), abs_tol=.005)):
+                    raise ValueError("Unmatched member analysis or mass")
+            elif receipt.get("plate"):
+                raise ValueError("Unexpected plated member solution")
             if (
                 receipt["method"] != method
                 or receipt.get("coupling_beam_basis", receipt.get("coupling_basis"))
@@ -139,7 +156,7 @@ def verified_cases(case, batch, tables):
         }:
             raise ValueError(f"{name} missing MRSM eccentricities")
         for key, result in run["mrsm"].items():
-            with np.load(batch / name / f"{state.lower()}_{key}_elements.npz") as block:
+            with np.load(domain / f"{state.lower()}_{key}_elements.npz") as block:
                 tags, sizes = block["tags"], block["sizes"]
                 mask = (tags > 9000000) & (tags <= 9000300)
                 if (
@@ -199,7 +216,7 @@ def verified_cases(case, batch, tables):
     return cases
 
 
-def pier_shear(name, actions, design):
+def pier_shear(name, actions, design, *, excluded_mm=0):
     """Check both faces and all pier rows without taking credit for extra steel above the cap.
 
     [REF NBC 105:2025 Annex A §§5.1–5.2, printed pp. 76–77]
@@ -212,7 +229,7 @@ def pier_shear(name, actions, design):
             for i, w in enumerate(actions.walls)
             if w["kind"] == "PIER" and w["member"] == pier["pier"]
         ]
-        length, thickness = pier["length_mm"], pier["thickness_mm"]
+        length, thickness = pier["length_mm"], pier["thickness_mm"] - excluded_mm
         diameter, spacing = pier["horizontal_bars"]
         provided = 2 * bar_area(diameter)
         for method in ("Gravity", "ESM", "MRSM"):
