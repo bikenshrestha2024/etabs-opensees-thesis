@@ -535,7 +535,8 @@ def snapshot(case, *, beam=False):
         if path is None or sha256_file(path) != info["bars"]:
             return None
         if beam:
-            for key in ("Response.csv", "NBC_wall_shear.csv", "Summary.csv", "Combinations.csv"):
+            for key in ("Response.csv", "NBC_wall_shear.csv", "Summary.csv", "Combinations.csv",
+                        "Boundary_option.csv", "Roof_option.csv", "Joint_option.csv", "Beam_decision.csv"):
                 if sha256_file(stamp.parent / key) != obj["files"][key]:
                     return None
         for key in (

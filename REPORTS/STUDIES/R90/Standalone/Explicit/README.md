@@ -28,3 +28,10 @@ The original six D36 bars provide only 6,107 mm² for an estimated interrupted a
 * Bureau of Indian Standards, *IS 16700:2023, Criteria for Structural Safety of Tall Concrete Buildings*, §§7.2(d) and 8.5.8. The initial geometric sensitivity and the shear comparison have separate roles.
 * TBI Working Group, R. O. Hamburger and J. P. Moehle, co-chairs, [Guidelines for Performance-Based Seismic Design of Tall Buildings, version 2.03](https://peer.berkeley.edu/sites/default/files/publications/tbi-working-group-led-by-co-chairs-ron-hamburger-and-jack-moehle_10.9.2017.pdf#page=73), PEER 2017/06, Table 4-3 and coupling beam discussion. This stiffness choice is a sensitivity. [OpenSeesPy ElasticTimoshenkoBeam](https://openseespydoc.readthedocs.io/en/latest/src/ElasticTimoshenkoBeam.html) includes transverse shear flexibility.
 * Jung-Yoon Lee and Min Jae Kang, [Maximum Shear Strength Limits for Reinforced Concrete Walls](https://doi.org/10.14359/51745490), ACI Structural Journal. The crushing limit remains independent of adding transverse reinforcement.
+
+## Wall plates and reinforcement review, 26 December 2026
+
+The [25 mm plate study](Plate_static.csv) compares the same lateral forces across M0–M6. [Three M1 diagnostic windows](Plate_windows.csv) used an earlier plate termination. Read the [calculation notes, citations and limitations](../../../../../docs/validation/R90_PLATE_REVIEW.md) before using either result. The reference design above remains unchanged.
+
+* [Beam trial decisions](Beam_decision.csv) and [four joints](Joint_option.csv) distinguish the saved bars from rejected alternatives.
+* [Roof anchors](Roof_option.csv) and [boundary bars](Boundary_option.csv) are fixed-size proposals. Physical coordination and local pier classification remain open.

@@ -609,6 +609,10 @@ def dashboard(output, tables):
             "<p>Response shows gravity-preloaded drift and first-order member spectra separately. "
             "Both use the same ESM reference. NBC_wall_shear checks the two curtains at both pier faces. "
             "Detail trials below are separate from the retained bars.</p>")
+    if "Roof_option" in tables:
+        note += ("<p>Roof_option checks straight anchorage envelopes. Joint_option checks link area. "
+                 "Boundary_option screens mixed bars against the recorded actions. Beam_decision keeps "
+                 "rejected alternatives separate. These are proposals. No steel plate credit in this analysis.</p>")
     items = tables["Summary"]
     heading = "".join(f"<th>{k.replace('_', ' ').title()}</th>" for k in items[0])
 
@@ -815,6 +819,8 @@ def common_review(root, output, *, beam_batch=None):
             reference_payload = case.payload
         if beam_batch:
             tables["NBC_wall_shear"].extend(pier_shear(name, a, m))
+            from components.nbc105.r90_corrective import wall_trials
+            tables["Boundary_option"].extend(wall_trials(name, a, m))
         inputs[name] = beam_inputs(case.payload, a, place)
         uses = cc.member_uses(case.payload, m, a, place)
         for group, (members, values) in uses.items():
@@ -836,6 +842,9 @@ def common_review(root, output, *, beam_batch=None):
             dict(layout=name, **longitudinal_limit(b)) for b in m["coupling_beams"]
         )
         fixed.wall_review(name, m, a, checks, tables)
+        if beam_batch:
+            from components.nbc105.r90_corrective import roof_trials
+            roof_trials(tables, m, a, name)
         if m["braces"]:
             for method in ("ESM", "MRSM"):
                 subset = {
@@ -874,6 +883,9 @@ def common_review(root, output, *, beam_batch=None):
     ):
         raise ValueError("Proposed schedules differ across layouts")
     followup(tables, bank, designs["M0"], inputs, reference_payload)
+    if beam_batch:
+        from components.nbc105.r90_corrective import details
+        details(tables, designs["M0"], reference_payload)
     tables["Outcome"] = list(fixed.outcome_rows(tables))
     tables["Summary"] = list(summary_rows(tables))
     output.mkdir(parents=True, exist_ok=False)

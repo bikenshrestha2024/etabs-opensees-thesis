@@ -951,3 +951,5 @@ Date,Editor,Model,Title,Path
 2026-12-25,Claude Code,claude-opus-5-6,Give walls and beams enough bars for every case and find one brace size that passes in all layouts,engineering/agent_edits/2026-12-25/wall-bars-brace-tube.json
 2026-12-25,Claude Code,claude-opus-5-6,Run the short trials of all eight earthquake pairs on M0 to M6 and judge the wall shear by deformation,engineering/agent_edits/2026-12-25/wall-shear-strain.json
 2026-12-25,Claude Code,claude-opus-5-6,"Find the shortest piece of every earthquake pair, both components together, that still shows the largest demand",engineering/agent_edits/2026-12-25/window-study.json
+2026-12-26,Claude Code,Claude Opus 5.6,Repair the floor weights of the standalone OpenSees scripts,engineering/agent_edits/2026-12-26/floor-weight-keys.json
+2026-12-26,Codex,GPT-6,"Assess embedded wall plates, retained RC and alternative R90 reinforcement",engineering/agent_edits/2026-12-26/r90-plates.json
