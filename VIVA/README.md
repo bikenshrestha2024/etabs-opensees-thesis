@@ -1,5 +1,7 @@
 # Thesis viva · Damped outriggers in a 95 m building
 
+**Why can a brace improvement increase beam demand?** Trace [M1 brace 1239, beam 332, column 230 and the plated core](../docs/validation/P28_LINEAR.md). Explain why equal rib area leaves the pin-ended linear response unchanged and why the nonlinear windows do not establish full-record acceptance.
+
 **Can I call the 25 mm or 28 mm wall final?** No. [Compare the two models](../docs/validation/P25_BOUNDARY.md). Explain how a nearly full beam ratio, a blocked anchorage and an estimated nonlinear pier response answer three different questions. [Open the IFC layers for one model at a time](../docs/validation/R90_REVIT.md).
 
 [Why 25 mm plates and four 90 × 14 ribs?](../docs/validation/P25_BOUNDARY.md) · [Force checks and remaining conflicts](../REPORTS/STUDIES/R90/Standalone/Plate25/Boundary/README.md)

@@ -192,6 +192,11 @@ def _analysis_dock(window, case):
         plated_ifc = QPushButton(f"Plate {plate_mm} mm · Revit")
         plated_ifc.clicked.connect(open_plated_ifc)
         layout.addWidget(plated_ifc)
+        if str(plate_mm) == "28":
+            from components.ui.p28_panel import open_panel
+            system = QPushButton("P28 · Whole building")
+            system.clicked.connect(lambda *_: open_panel(case))
+            layout.addWidget(system)
     if isinstance(getattr(window, "_beam_review", None), Path):
         from components.ui.studio_member_groups import controls
         heading.setText(f"{state} · TBI beam geometry · 600 × 1500 mm\n"

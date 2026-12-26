@@ -211,3 +211,13 @@ p25_slip,components/nbc105/p25_slip.py,NEW_WITH_JUSTIFICATION,Independent shear 
 p25_boundary_ifc,components/ui/p25_boundary_ifc.py,NEW_WITH_JUSTIFICATION,Embedded boundary and rib IFC coordination,FOCUSED_TESTS_PASSED
 p25_rise_ifc,components/ui/p25_rise_ifc.py,NEW_WITH_JUSTIFICATION,Revised diagonal anchorage contacts and Revit linkage,FOCUSED_TESTS_PASSED
 r90_plated_ifc,components/ui/r90_plated_ifc.py,NEW_WITH_JUSTIFICATION,Separate Revit geometry for already plated R90,FOCUSED_TESTS_PASSED
+p28_linear,components/nbc105/p28_linear.py,NEW_WITH_JUSTIFICATION,Paired whole-building actions and fixed section checks,FOCUSED_TESTS_PASSED
+p28_interaction,components/nbc105/p28_interaction.py,NEW_WITH_JUSTIFICATION,Matched area and stiffness trials on P28,FOCUSED_TESTS_PASSED
+p28_forces,components/nbc105/p28_forces.py,NEW_WITH_JUSTIFICATION,Fixed-cut force comparison and transfer-storey actions,FOCUSED_TESTS_PASSED
+p28_review,components/nbc105/p28_review.py,NEW_WITH_JUSTIFICATION,Verified P28 study and offline dashboard,FOCUSED_TESTS_PASSED
+p28_pipeline,components/nbc105/p28_pipeline.py,NEW_WITH_JUSTIFICATION,Isolated baseline and interaction run queue,FOCUSED_TESTS_PASSED
+p28_panel,components/ui/p28_panel.py,NEW_WITH_JUSTIFICATION,Joint Tk and native Studio controls,FOCUSED_TESTS_PASSED
+p28_recorders,components/nbc105/p28_recorders.py,NEW_WITH_JUSTIFICATION,Static and modal recorder audit for explicit beam exports,FOCUSED_TESTS_PASSED
+p28_history,components/nbc105/p28_history.py,NEW_WITH_JUSTIFICATION,Read-only check of completed P28 nonlinear evidence,FOCUSED_TESTS_PASSED
+p28_anchorage,components/ui/p28_anchorage.py,NEW_WITH_JUSTIFICATION,Roof cage clearance and proposed IFC layer,FOCUSED_TESTS_PASSED
+p28_connectors,components/nbc105/p28_connectors.py,NEW_WITH_JUSTIFICATION,Common connector placement and transfer sensitivity,FOCUSED_TESTS_PASSED

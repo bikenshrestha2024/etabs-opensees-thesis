@@ -700,6 +700,9 @@ def open_run_all(parent, case, *, linear=False, single=False, beam_engine=None):
                     except (KeyError, OSError, ValueError, RuntimeError) as error:
                         messagebox.showerror("Wall plate IFC", str(error), parent=win)
                 ttk.Button(sizing, text=f"Plate {plate_mm} mm · Revit", command=plated_ifc).pack(side="left", padx=4)
+                if str(plate_mm) == "28":
+                    from components.ui.p28_panel import open_panel
+                    ttk.Button(sizing, text="P28 · Whole building", command=lambda: open_panel(case)).pack(side="left", padx=4)
             retained = retained_fvd.selection(case)
             if retained:
                 lines.append(retained_fvd.label(retained))

@@ -1,5 +1,7 @@
 # R90 · wall plate coordination in Revit 2027
 
+For the [28 mm whole-building study](P28_LINEAR.md), choose **P28 · Whole building → Member and interaction results**. In Revit link the host for one layout, its common plate layer, [P28_Cages.ifc](../source/components/ui/p28_anchorage.py.md) and [Studs.ifc](../source/components/nbc105/p28_connectors.py.md) once each at the same origin. The latter two layers are proposed coordination geometry. The candidate connectors exceed the upper transfer screen. Keep the older embedded boundary flanges out of this overlay.
+
 ## Choose one wall system
 
 | Saved model | Revit exchange | Where to open |
