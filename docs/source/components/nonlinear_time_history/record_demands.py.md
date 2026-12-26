@@ -25,6 +25,7 @@ In both Studios and the main window press **Check all records** in the damped NL
 | Walls | Horizontal steel that a pier needs | Horizontal steel of the design |
 | Coupling beams | Hinge rotation after yield | Rotation at which strength loss starts, 35 to 45 mrad, [Naish et al. 2013 Table 5](../sections/coupling_beam_hinge.py.md). Both sides leave out the elastic bending of the beam. A small number means that the beam has just yielded, not that it carries little shear. The run report lists shear over strength and the state of every beam |
 | Braces | Shortening after the buckling load, extension after tension yield | [ANSI/AISC 342-22 Table C3.4](buckling_braces.py.md), pp. 38–39, life safety, with the clear length of the brace design. Deformation check of NBC 105:2025 §9.3.3.2 |
+| Braces | Way from the longest to the shortest state. Side value | [Expected fracture of hollow tubes](buckling_braces.py.md#fracture), Ashwin Kumar and Sahoo 2018, p. 359. The model has no fracture |
 | Braces | Tension and compression | Yield and buckling strength. A force near 1.0 means that the brace has reached its strength, not how far it went |
 | Dampers | Force and stroke with the design margins | Assumed rating of 3,000 kN and 125 mm |
 

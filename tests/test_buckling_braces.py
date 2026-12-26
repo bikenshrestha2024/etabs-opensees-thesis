@@ -91,6 +91,20 @@ def test_a_plain_tube_may_shorten_less():
     assert plain["shortening_mm"] < .8 * ribbed["shortening_mm"]
 
 
+def test_range_from_longest_to_shortest_at_fracture():
+    """Ashwin Kumar and Sahoo 2018, p. 359, for 3.567 m between the beams. Worked out by hand, expected yield stress 379.5 MPa.
+
+    Round 457.2 x 19.05, Eq. 2 with Table 7: 0.0871 exp(-0.050 x 24) x 3567 = 93.6 mm.
+    Square 350 x 16 with ribs 84 x 15, Eq. 3 as a plain tube, B/t 17.875, KL/r 25.46: 2 x 3567 x (0.000949 + 0.06824^2) = 40.0 mm.
+    """
+    area = math.pi / 4 * (.4572 ** 2 - .4191 ** 2)
+    tube = dict(width_m=.4572, wall_m=.01905, round=True, ribs_m=[], length_m=4.841, yield_kN=345000 * area)
+    assert b.deformation_limits(tube, 3.567)["fracture_range_mm"] == pytest.approx(93.58, rel=1e-3)
+    area = .35 ** 2 - .318 ** 2 + 4 * .084 * .015
+    card = dict(width_m=.35, wall_m=.016, ribs_m=[.084, .015], length_m=4.841, yield_kN=345000 * area)
+    assert b.deformation_limits(card, 3.567)["fracture_range_mm"] == pytest.approx(39.99, rel=2e-3)
+
+
 def test_brace_buckles_near_the_design_load(model):
     brace, = b.install_buckling_braces(ops, model, fy=FY)
     assert ops.eleType(BASE) == "ForceBeamColumn3d" and brace["source"] == "858"

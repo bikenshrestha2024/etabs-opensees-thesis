@@ -8,7 +8,7 @@ The shear strains of the walls are read from made-up recorder files. All panels 
 
 The expected shear strength of a wall must follow PEER 2017/06 Eq. 4-2 with its upper limit, and a whole wall must take the least horizontal bars of its piers. The [ACI wall shear rule](test_aci_wall_shear.py.md) must be a check of the project and not a side reference, and the wall end strains must be compared with 0.005 and 0.01. The shear angle of a pier must be the area-weighted mean of displacement over height. A run without this recorder gives no rows.
 
-For a steel brace only the shortening beyond its buckling load and the extension beyond yield count against the deformation limit. A run without buckling braces gives no rows.
+For a steel brace only the shortening beyond its buckling load and the extension beyond yield count against the deformation limit. The fracture row adds the longest and the shortest state. A run without buckling braces gives no rows.
 - The wall shear rows of a run are used as saved, so a wall with a steel plate keeps the limit of its plate.
 - The expected strength of a whole wall is that of its plates where they are stronger.
 - The mean must belong to one member. Several places on one member count with the largest.

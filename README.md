@@ -4,7 +4,7 @@
 
 **[P28 CHS and transfer floors](docs/validation/P28_MOVE.md)** · [Offline report](REPORTS/STUDIES/R90/Standalone/Plate28/Move). In the GUI or either Studio choose **P28 · Whole building → CHS results, R84 & Revit**. The 35 mm tube retains M1 axial flags. The connector and anchorage options remain research alternatives.
 
-**Common sizes, 26 December 2026** · [One list for M0 to M6](docs/validation/20261226_SHS350x16_R84x15_SIZES/README.md): beams 480 × 1,000, columns 1,100 and 1,250, walls and coupling beams 600 with a 28 mm plate in the piers, braces SHS 350 × 350 × 16 with ribs 84 × 15, dampers Cd 5,200. Studies named R90 below use the former ribs of 90 × 14 mm and stay for comparison.
+**Common sizes, 26 December 2026** · [One list for M0 to M6](docs/validation/20261226_SHS350x16_R84x15_SIZES/README.md): beams 480 × 1,000, columns 1,100 and 1,250, walls and coupling beams 600 with a 28 mm plate in the piers, braces SHS 350 × 350 × 16 with ribs 84 × 15, dampers Cd 5,200. Studies named R90 below use the former ribs of 90 × 14 mm and stay for comparison. [The 26 papers against these sizes](docs/validation/20261226_PAPERS_AGAINST_DESIGN/README.md) also explains why two reports can show different numbers for one member.
 
 **P28 member design** · [Read the sizing and confinement checks](docs/validation/P28_DETAIL.md) · [Get the offline tables](REPORTS/STUDIES/R90/Standalone/Plate28/Detail). Open **P28 · Whole building → Sizes & confinement** in the GUI or either Studio. Saved motions exceed the revised beam screen and the combined design remains open.
 
