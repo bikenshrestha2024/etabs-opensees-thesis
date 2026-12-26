@@ -64,6 +64,12 @@ def html(folder):
         <td>{sum(r["result"] == "FLAG" for r in group(annex))}</td>
         <td>{sum(float(r["depth_use"]) > 1 for r in group(shear) if r["state"] == "ULS")}</td><td>{scripts}</td></tr>""")
     reference = link("Members.html", "All checks and alternatives")
+    details = link("Details/index.html", "Plate sensitivity · H6 · anchorage and piers")
+    if details and (folder / "Snapshot.json").is_file():
+        from components.nbc105.p25_detail_report import current
+
+        if current(folder) is None:
+            details = ""
     revit = link("../../Revit25/index.html", "Revit IFC models")
     return f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>P25 · M0–M6 | Linear study</title>
@@ -81,6 +87,7 @@ thead{{background:#17374b;color:#fff}}tbody tr:hover{{background:#edf8f6}}.open{
 {sum(int(r["proposed_flags"]) for r in groups):,} proposed force flags</p></header>
 <p class="open"><b>Design review remains open.</b> {sum(r["local_screen"] == "SHORT" for r in local)} local pier proportions require review.
 Check plate transfer, boundary members and bar clearances. Nonlinear acceptance is separate.</p>
+{details}
 <section><h2>Layout comparison</h2><div style="overflow:auto"><table><thead><tr><th>Layout</th><th>Steel / FVD legs</th><th>D + L<br>kN</th><th>Seismic<br>kN</th>
 <th>MRSM<br>ULS drift</th><th>MRSM<br>SLS drift</th><th>Force flags<br>saved → proposed</th><th>Peak use</th><th>Annex B</th><th>IS shear<br>ULS</th><th>Scripts</th></tr></thead>
 <tbody>{"".join(data)}</tbody></table></div><p><small>Peak use includes SLS force diagnostics and ULS ESM comparisons. Annex B counts adjacent-member flags. IS counts depth-based flags by member and method. FVD locations are reserved for histories.</small></p>

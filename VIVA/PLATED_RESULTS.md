@@ -1,5 +1,7 @@
 # What the 25 mm plate study establishes
 
+[Plate sensitivity, anchorage and boundary assessment](../docs/validation/P25_H6.md) · [How to defend the plate choice](12_PLATE_DEFENCE.md)
+
 [Contents](README.md) · [Results and schedules](../REPORTS/STUDIES/R90/Standalone/Plate25/README.md) · [Analysis assumptions](../docs/validation/P25.md) · [Nonlinear shear](11_NONLINEAR_ACCEPTANCE.md)
 
 **Opening answer for the viva**

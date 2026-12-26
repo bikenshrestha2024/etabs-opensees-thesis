@@ -1,0 +1,2 @@
+status,rising_lanes_mm,falling_lanes_mm,bars_per_lane,db_mm,link_mm,projected_width_mm,figure_half_width_mm,centroid_offset_mm,minimum_bar_clear_mm,plate_face_spare_mm,outer_spare_mm,longest_cell_mm,nominal_link_use,link_closure,stud_clashes
+SCHEMATIC ONLY,-110 / 60 / 160,110 / -60 / -160,10,25,8,311.0,300.0,36.666666666666664,25,2.0,2.5,211.0,0.7855689585406518,OPEN,UNCHECKED

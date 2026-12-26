@@ -19,9 +19,10 @@ def _domain(source, spec):
     seen_walls, seen_mass = set(), set()
     walls, mass = spec["wall_nodes"], spec["dm"]
     plates = {i + p25.OFFSET for i in walls}
-    section = (
-        f"    section ElasticMembranePlateSection {p25.SECTION} 2e8 0.3 {p25.T} 0.0"
-    )
+    thickness = spec.get("sensitivity_m", p25.T)
+    te, ef = p25.skins(thickness)
+    modulus = "2e8" if spec.get("stiffness_factor", 1.0) == 1.0 else "1e8"
+    section = f"    section ElasticMembranePlateSection {p25.SECTION} {modulus} 0.3 {thickness} 0.0"
     extra = [
         f"        load {n} 0.0 0.0 {-w} 0.0 0.0 0.0"
         for n, w in spec["delta_kN"].items()
@@ -29,6 +30,10 @@ def _domain(source, spec):
     lines = [
         "# P25 embedded plate | 25 mm | paired concrete skins | linear research case"
     ]
+    if "sensitivity_m" in spec:
+        lines[0] = (
+            f"# Research sensitivity {1000 * thickness:g} mm, plate E = {modulus} kN/m2"
+        )
     profiles = patterns = sections = 0
     for line in source.splitlines():
         if line.startswith("proc _structure_"):
@@ -39,9 +44,7 @@ def _domain(source, spec):
             if tag == "500000":
                 require((nu, t, rho) == ("0.2", "0.6", "0.0"), "unexpected R90 wall")
                 sections += 1
-                lines.append(
-                    f"    {cmd} {kind} {tag} {float(E) * p25.EF} 0.2 {p25.TE} 0.0"
-                )
+                lines.append(f"    {cmd} {kind} {tag} {float(E) * ef} 0.2 {te} 0.0")
                 line = section
         elif line.startswith("    element "):
             _, kind, tag, *args = line.split()
@@ -239,8 +242,17 @@ def generate(case, out, *, check=False):
     target = folder / f"{name}.tcl"
     template = p25.verified_script(case)
     require(template, "verified explicit-beam scripts required")
-    spec = p25.plan(case, template)
     saved = json.loads((folder / "Plate.json").read_text(encoding="utf8"))
+    spec = (
+        p25.plan(case, template)
+        if "sensitivity_m" not in saved
+        else p25.plan(
+            case,
+            template,
+            thickness=saved.get("sensitivity_m", p25.T),
+            participation=saved.get("stiffness_factor", 1.0),
+        )
+    )
     require(
         saved == json.loads(json.dumps(spec)), "P25 plan changed since Python export"
     )

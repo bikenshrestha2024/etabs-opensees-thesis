@@ -194,3 +194,9 @@ peak_window,components/nonlinear_time_history/peak_window.py,NEW_WITH_JUSTIFICAT
 record_demands,components/nonlinear_time_history/record_demands.py,NEW_WITH_JUSTIFICATION,Largest use of every kind of member over all earthquake records beside its size,FOCUSED_TESTS_PASSED
 window_study,components/nonlinear_time_history/window_study.py,NEW_WITH_JUSTIFICATION,Shortest piece of every earthquake pair that still shows the largest demand of the building,FOCUSED_TESTS_PASSED
 stiffness_basis_report,components/validation/stiffness_basis_report.py,NEW_WITH_JUSTIFICATION,Excel and Word explanation of member and storey stiffness with hand calculation and sources,HAND_CALCULATION_AND_SMALL_OPENSEES_MODELS_TESTED
+p25_connector_grid,components/model/p25_connector_grid.py,NEW_WITH_JUSTIFICATION,One point grid for connector calculations and IFC,FOCUSED_TESTS_PASSED
+p25_sensitivity,components/nbc105/p25_sensitivity.py,NEW_WITH_JUSTIFICATION,Paired R90 variants and response checks,FOCUSED_TESTS_PASSED
+p25_detail_report,components/nbc105/p25_detail_report.py,NEW_WITH_JUSTIFICATION,Linked P25 evidence and detail studies,FOCUSED_TESTS_PASSED
+p25_h6,components/nbc105/p25_h6.py,NEW_WITH_JUSTIFICATION,Elastic plate buckling and conditional connector checks,FOCUSED_TESTS_PASSED
+p25_piers,components/nbc105/p25_piers.py,NEW_WITH_JUSTIFICATION,Fixed pier register and separate alternatives,FOCUSED_TESTS_PASSED
+p25_roof,components/nbc105/p25_roof.py,NEW_WITH_JUSTIFICATION,Replayed roof anchorage and hoop clash screens,FOCUSED_TESTS_PASSED

@@ -52,3 +52,5 @@ P25_run3 was exercised with native OpenSees 3.8.0 (04ed155c) by invoking each ge
 | Seismic weight kN | 275,905.21 | 276,102.10 | 276,237.59 | 276,456.49 | 276,591.98 | 277,007.77 | 277,278.75 |
 
 The native build check does not demonstrate agreement of solved ESM, MRSM, drift or reinforcement demands. Those require independent analysis and comparison.
+
+The [plate sensitivity and H6 workflow](../../../validation/P25_H6.md) reconstructs the requested variant before checking the companion Tcl script.

@@ -1,5 +1,7 @@
 # ETABS to OpenSeesPy - NBC 105:2025 thesis research
 
+[25 mm plate sensitivity and AISC H6](docs/validation/P25_H6.md) · [Roof and pier studies](REPORTS/STUDIES/R90/Standalone/Plate25/Details/index.html) · [Plate viva](VIVA/12_PLATE_DEFENCE.md)
+
 **P25 · 26 December 2026** · [M0–M6 results](VIVA/PLATED_RESULTS.md) · [Viva preparation](VIVA/README.md) · [Schedules and comparison tables](REPORTS/STUDIES/R90/Standalone/Plate25/README.md) · [Reproduce the plate study](docs/validation/P25.md) · [Revit coordination](docs/validation/R90_REVIT.md)
 
 In the direct workflow, open **Run scripts → Wall → 25 mm plate** for one layout or select **Run M0–M6 + member checks (Py)** under the plate heading. The proposed bars clear the recorded force checks. Separate geometry and design issues remain open.

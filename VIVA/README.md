@@ -1,5 +1,7 @@
 # Thesis viva · Damped outriggers in a 95 m building
 
+**Plate defence** · [Practice questions and numbers](12_PLATE_DEFENCE.md) · [Verification and remaining design issues](../docs/validation/P25_H6.md)
+
 **Research question**
 When a concrete core and frame work with an outrigger, how does changing the path between the core and perimeter columns affect drift, acceleration, member forces and the work dissipated by the devices?
 
