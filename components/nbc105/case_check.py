@@ -19,6 +19,7 @@ from components.model.headless_stage_runs import LTHA_RESULT
 from components.nbc105.clause_05_dynamic_characteristics import drift_limit_ratio
 from components.nbc105 import combination_checks
 from components.nbc105.reinforcement_design import WALL_SCREEN, latest_design, nbc_failure
+from components.nonlinear_time_history import aci_wall_shear
 from components.nonlinear_time_history.aci_wall_shear import SCOPES as ACI_SCOPES
 from components.validation import report_sources
 
@@ -47,6 +48,10 @@ def _source(clause):
     page = report_sources.clause_page(clause)
     if page:
         return f"{report_sources.CODE}, {page}"
+    if clause.startswith("ACI "):
+        return aci_wall_shear.RULE
+    if clause.startswith("AISC "):
+        return "ANSI/AISC 341-10, p. 9.1-100"
     return f"doi:{report_sources.paper('L112').doi}" if clause == HINGE else "not NBC, side reference" if clause.startswith("IS ") else "project check"
 
 
@@ -137,6 +142,13 @@ def design_rows(root, sha):
     if piers:
         rows.append(_row("Design", "Single pier over thickness", "A 5.1(3), 5.6(1)", f"{min(a / b for a, b in piers):.2f}", f"{WALL_RATIO:.0f}", REVIEW,
                          "; ".join(f"{a:.0f} x {b:.0f} mm piers" for a, b in piers) + " beside openings. The connected wall meets the rule."))
+    plated = [w for w in data["walls"] if w.get("plate_mm")]
+    if plated:
+        worst = max(plated, key=lambda w: max(w["plate_shear_use"], w["plate_use"]))
+        use = max(worst["plate_shear_use"], worst["plate_use"])
+        rows.append(_row("Design", "Steel plates in the walls", "AISC 341-10 Eq. H6-1",
+                         f"{' and '.join(f'{v:g}' for v in sorted({w['plate_mm'] for w in plated}))} mm, highest use {use:.2f}", "1.00", use <= 1,
+                         f"at {worst['pier']}. The plate alone for its share of the wall force, the concrete wall for the rest."))
     return rows
 
 
@@ -242,14 +254,17 @@ def history_rows(root, sha):
                 stress, steel = (checks["pier_screens"].get(k, 0) for k in ("STRESS_ABOVE_LIMIT", "MORE_HORIZONTAL_STEEL"))
                 above, walls = stress + steel, checks.get("plane_screens", {}).get("STRESS_ABOVE_LIMIT", 0)
                 lost = checks["beam_screens"].get("BEYOND_STRENGTH_LOSS", 0)
+                aci = checks.get("aci_wall_shear_use") or {}
+                judged = lambda good: (good if full or not good else REVIEW) if not aci else True if good and full else REVIEW
+                side = ". This is the rule of the bar design. In a nonlinear run ACI 318-25 decides." if aci else ""
                 rows += [_row(f"{title} {state}", f"{name}, wall shear", "A 5.2", f"{stress} of {checks['piers']} piers above the stress limit, {steel} need more horizontal steel", "0",
-                              (above == 0) if full or above else REVIEW, f"highest stress ratio {checks['highest_pier_stress_ratio']:.2f}"),
+                              judged(above == 0), f"highest stress ratio {checks['highest_pier_stress_ratio']:.2f}{side}"),
                          *([_row(f"{title} {state}", f"{name}, wall shear through the openings", "A 5.6(1)", f"{walls} of {checks['planes']} walls above the stress limit", "0",
-                                 (walls == 0) if full or walls else REVIEW, f"highest stress ratio {checks['highest_plane_stress_ratio']:.2f}")]
+                                 judged(walls == 0), f"highest stress ratio {checks['highest_plane_stress_ratio']:.2f}{side}")]
                            if checks.get("planes") else []),
                          *(_row(f"{title} {state}", f"{name}, wall shear by ACI 318-25, {ACI_SCOPES[scope].lower()}", "ACI 318-25 A.11.3.2.1", f"{use:.2f}", "1.00",
                                 True if use <= 1 and full else REVIEW, "the mean of the records decides")
-                           for scope, use in (checks.get("aci_wall_shear_use") or {}).items()),
+                           for scope, use in aci.items()),
                          _row(f"{title} {state}", f"{name}, coupling beams", HINGE, f"{lost} of {checks['beams']} past strength loss", "0",
                               (lost == 0) if full or lost else REVIEW)]
     # One direction is the project check, because each run is long. §9.3.2.3(c) asks for both, so the second stays visible.

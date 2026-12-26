@@ -15,7 +15,8 @@ python -m components.nbc105.case_check "<export>"
 | Modal mass, spectrum base shear | 7.3, 7.5 |
 | Bars of beams, columns, joints, walls and coupling beams | Annex A 4 and 5 |
 | Length over thickness of the connected wall with its openings, a single pier is `REVIEW` | Annex A 5.1(3), 5.6(1) |
-| Wall shear of nonlinear runs | Annex A 5.2 |
+| Wall shear of nonlinear runs | ACI 318-25 §A.11.3.2.1, p. 630. Annex A 5.2 is a side value there |
+| Steel plates in the walls | ANSI/AISC 341-10 Eq. H6-1, p. 9.1-100 |
 | Coupling-beam rotation of nonlinear runs | [Naish et al. (2013)](https://doi.org/10.14359/51686161), Table 5 |
 | Number of earthquake pairs with a full nonlinear run, one direction is enough | 9.3.2.1 |
 | Pairs run in both directions | 9.3.2.3(c) |
@@ -45,3 +46,9 @@ One row for each limit state shows how many saved combinations every member pass
 
 - *LTHA members* shows the [elastic member check](../linear_time_history/member_check.py.md) of each member group and the elastic drift. It is `NOT RUN` until that check has used the newest bar design.
 - *Sizes and bars of M0 to M6* compares the saved designs of the layouts in the same folder. It is `REVIEW` when they differ, see [common bars](common_design.py.md).
+
+## Wall shear in nonlinear runs, 26 December 2026
+
+NBC 105:2025 Annex A §5.2 limits the wall shear of the bar design, where the earthquake forces are divided by the ductility factor. A nonlinear run gives the full force. The project judges it by [ACI 318-25](../nonlinear_time_history/aci_wall_shear.py.md). So a run with the ACI check shows the Annex A value as `REVIEW`, never as `FAIL`. Runs saved before the ACI check keep the earlier rule.
+
+A design with [steel plates in the walls](../nonlinear_time_history/wall_steel_plates.py.md) has one more row with the plate and its highest use.

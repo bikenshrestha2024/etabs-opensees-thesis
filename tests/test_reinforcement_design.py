@@ -710,6 +710,36 @@ def test_the_code_check_grades_whole_walls_through_their_openings(tmp_path):
     assert "1.19" in row(12)["note"] and row(0)["result"] == "PASS"
 
 
+def test_aci_decides_the_wall_shear_of_a_nonlinear_run(tmp_path):
+    """The stress limit of Annex A 5.2 belongs to the bar design. A run with the ACI check keeps that limit as a side value."""
+    folder = tmp_path / "07_NONLINEAR_TIME_HISTORY" / "DAMPED_OUTRIGGER" / "Kobe_XY"
+    folder.mkdir(parents=True)
+    case = dict(completion_gate=dict(full_record_completed=True), max_floor_edge_drift_X=.006, max_floor_edge_drift_Y=.007, energy_balance_status="PASS")
+    walls = dict(piers=225, beams=100, highest_pier_stress_ratio=2.14, beam_screens={}, pier_screens=dict(STRESS_ABOVE_LIMIT=56), planes=125,
+                 plane_screens=dict(STRESS_ABOVE_LIMIT=12), highest_plane_stress_ratio=1.19, aci_wall_shear_use=dict(PIER=1.04, STOREY=.8))
+    (folder / "Completed.json").write_text(json.dumps(dict(
+        status="NONLINEAR_RC_PROCESS_FINISHED", level="NONLINEAR_RC", event="Kobe", orientation="XY", limit_state="ULS", model_sha256="a",
+        summary=dict(cases=[case]), wall_checks=walls)))
+    rows = [r for r in case_check.history_rows(tmp_path, "a") if "wall shear" in r["item"]]
+    nbc, aci = [r for r in rows if r["clause"].startswith("A 5")], [r for r in rows if r["clause"].startswith("ACI")]
+    assert [r["result"] for r in nbc] == ["REVIEW", "REVIEW"] and all("ACI 318-25 decides" in r["note"] for r in nbc)
+    assert [r["result"] for r in aci] == ["REVIEW", "PASS"] and all("p. 630" in r["source"] for r in aci)
+
+
+def test_the_case_check_has_a_row_for_the_steel_plates(tmp_path, monkeypatch):
+    def rows(**plate):
+        wall = dict(pier="X6_Z0-2.3_X6-8", length_mm=2000., thickness_mm=600., length_over_thickness=3.3, wall_length_over_thickness=20., reason="", **plate)
+        path = tmp_path / "design.json"
+        path.write_text(json.dumps(dict(summary={}, walls=[wall, dict(wall, pier="X6_Z2.3-3.8_X6-8")])))
+        monkeypatch.setattr(case_check, "latest_design", lambda root, sha: path)
+        return [r for r in case_check.design_rows(tmp_path, "a") if r["item"] == "Steel plates in the walls"]
+
+    assert rows() == []
+    good, = rows(plate_mm=25., plate_shear_use=.4, plate_use=.7)
+    assert (good["value"], good["result"], good["clause"]) == ("25 mm, highest use 0.70", "PASS", "AISC 341-10 Eq. H6-1") and "9.1-100" in good["source"]
+    assert rows(plate_mm=25., plate_shear_use=1.2, plate_use=.7)[0]["result"] == "FAIL"
+
+
 def test_a_beam_across_the_plane_of_a_brace_is_not_beside_it():
     """A brace pushes along its own plane. It reaches a beam at right angles to that plane only through the joint, a column always."""
     nodes = {"1": [0, 0, 0], "2": [3, 0, 0], "3": [-3, 0, 0], "4": [3, 0, 3.8], "5": [0, 6, 0], "6": [0, 0, -3.8], "7": [2, 2, 0], "8": [0, 9, 0]}
