@@ -5,3 +5,5 @@
 `open_panel` opens the comparison of a saved case in its own process and `show` builds the window. It reads results and can start the linear study. It never starts an earthquake run.
 
 See [the rib-free trial](../../../validation/CHS457.md) for the shared solver, independent verification and GUI access.
+
+[CHS457 detail trials](../../../validation/CHS457_DETAIL.md) share the seven-layout dashboard and optional foundation overlay. Select the trial separately from the active R84 history. The trial leaves the solver and the saved load cases unchanged.

@@ -451,6 +451,13 @@ def _index(folder, rows):
             f'<td><a href="Common_{name}_members.csv">Members</a> · <a href="Common_{name}_supports.csv">Supports</a></td>'
             f'<td><a href="Common_{name}_contacts.csv">{row["plate_junctions"]} / {row["opening_envelopes"]}</a></td></tr>'
         )
+    details = ""
+    if (folder / "Trial_ends_and_base.ifc").is_file():
+        details = ('<p><a href="Trial_ends_and_base.ifc">Link trial foundation and stub overlay</a> · '
+                   '<a href="../CHS457/index.html#details">Check assumptions and results</a></p>'
+                   '<p>Common to M0–M6. Link once at the same origin. Nine extension plates, 7,776 foundation studs '
+                   'and 550 beam-end envelopes are proposals. Excludes anchor reinforcement, bar bends, '
+                   'welds, raft and above-ground studs. Mass and stiffness of these additions are excluded.</p>')
     index = folder / "index.html"
     index.write_text(
         f"""<!doctype html><meta charset="utf-8"><title>P28 · CHS457 comparison</title>
@@ -463,7 +470,7 @@ columns 1100 or 1250 mm square, coupling beams 600 × 1500 mm and slabs 140 mm.
 ΔW is the modelled weight change from R84 in kN. Damper hosts contribute weight once.</p>
 <table><thead><tr><th>Layout</th><th>CHS</th><th>FVD</th><th>ΔW</th><th colspan="2">Studio projects</th>
 <th>Revit</th><th>Registers</th><th>Contacts</th></tr></thead><tbody>{"".join(lines)}</tbody></table>
-<p>Use Revit → Insert → Link IFC for one layout. The contact tables count plate intersections and opening envelope
+{details}<p>Use Revit → Insert → Link IFC for one layout. The contact tables count plate intersections and opening envelope
 overlaps, including floor slabs. These geometric checks need review. No connection hardware or reinforcement is shown.</p>
 <p>For the linked Studio controls, open the matching .cmd beside the project. Both project files are review copies.
 Analysis uses the saved case. FVDs are schematic axes with Cd 5200 and α 0.4 from the historical reduced study.

@@ -953,6 +953,7 @@ Date,Editor,Model,Title,Path
 2026-12-25,Claude Code,claude-opus-5-6,"Find the shortest piece of every earthquake pair, both components together, that still shows the largest demand",engineering/agent_edits/2026-12-25/window-study.json
 2026-12-26,Claude,claude-opus-5-6,"Check braces, studs and wall plates against the 2022 AISC standards",engineering/agent_edits/2026-12-26/aisc-2022-standards.json
 2026-12-26,Codex,GPT-6,"Check rib-free CHS457 M0–M6 with P28 and explicit coupling beams, reconcile saved R84 windows and review the 26 supplied papers for the comm",engineering/agent_edits/2026-12-26/chs457.json
+2026-12-26,Codex,GPT-6,"Review the thirteen supplied PDF files against rib-free CHS457, P28 anchorage and linear force checks across M0–M6. Leave nonlinear historie",engineering/agent_edits/2026-12-26/chs457_detail.json
 2026-12-26,Claude Code,Claude Opus 5.6,Repair the floor weights of the standalone OpenSees scripts,engineering/agent_edits/2026-12-26/floor-weight-keys.json
 2026-12-26,Claude Code,Claude Opus 5.6,"Check the joints of braces, wall plate and wall against NBC 105:2025, ANSI/AISC 341-22 and tests, and say what the coupling beam rotation me",engineering/agent_edits/2026-12-26/joints_and_coupling_beams.json
 2026-12-26,Claude Code,Claude Opus 5.6,"Show the unconfined and confined strengths of beams, columns, walls and coupling beams from the functions of the nonlinear model, name the d",engineering/agent_edits/2026-12-26/member_strengths.json

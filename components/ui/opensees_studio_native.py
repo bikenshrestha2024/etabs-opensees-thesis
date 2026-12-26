@@ -194,7 +194,10 @@ def _analysis_dock(window, case):
         layout.addWidget(plated_ifc)
         if str(plate_mm) == "28":
             from components.ui.p28_panel import open_panel
-            system = QPushButton("P28 · Whole building")
+            title = "P28 · Whole building"
+            if case.root.parent.name == "CHS457":
+                title = "CHS 457 · Results, detail trials and Revit"
+            system = QPushButton(title)
             system.clicked.connect(lambda *_: open_panel(case))
             layout.addWidget(system)
     if isinstance(getattr(window, "_beam_review", None), Path):

@@ -148,16 +148,31 @@ def test_current_r84_open_is_read_only_and_checks_identity(panel, tmp_path):
     folder.mkdir(parents=True)
     report = folder / "Review.html"
     report.touch()
+    from unittest.mock import patch
+
+    from components.nbc105 import chs457_report
+
     panel.buttons.clear()
-    p28_panel.show(panel.window, case)
+    with patch.object(chs457_report, "page", return_value=panel.report) as detail:
+        p28_panel.show(panel.window, case)
     assert set(panel.buttons) == {
         "R84 linear review",
         "CHS 323.9 · R90, R84 & Revit",
         "Results, connection checks and R84 histories",
+        "Detail trials",
         "M5 · Studio Py",
         "M5 · Studio Tcl",
         "Revit IFC",
     }
+    panel.buttons["Detail trials"]["command"]()
+    detail.assert_called_once_with(case)
+    panel.error.assert_called_once()
+    p28_panel.webbrowser.open.assert_not_called()
+    panel.error.reset_mock()
+    panel.report.write_text('<section id="details"></section>')
+    panel.buttons["Detail trials"]["command"]()
+    p28_panel.webbrowser.open.assert_called_once_with(panel.report.as_uri() + "#details")
+    p28_panel.webbrowser.open.reset_mock()
     link = panel.buttons["R84 linear review"]["command"]
     source = folder / "Sources.csv"
     source.write_text("layout,model,config\nM5,abc,wrong\n")

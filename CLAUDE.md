@@ -30,3 +30,5 @@ Before editing or resuming work, follow the [shared handoff protocol](engineerin
 ## Common evidence for outrigger comparisons
 
 See [the shared M0–M6 evidence](VIVA/14_EVIDENCE.md), [paper IDs and versions](LITERATURE/CHS457_EVIDENCE.csv) and [CHS457 linear study](docs/validation/CHS457.md). R84 nonlinear histories and CHS457 linear results have different section hashes. Match the layout, reinforcement, loads, coordinate system, station and time basis before comparing demands. Keep Annex B and IS shear separate. The full-web average is a literature comparison. Preserve the design indices and connection exceptions.
+
+The [CHS457 bar, brace and connector trial](docs/validation/CHS457_DETAIL.md) reuses the linear actions. Its changes are proposals. Keep them separate from R84 histories. Verify the CHS product, wall basis and expected yield factor before any future use in a history. The nominal A1085 check uses Ry 1.25. A generic 1.10 cannot stand in for a product certificate. The optional end stubs add weight if adopted.

@@ -131,3 +131,5 @@ See [exact member selection](studio_member_groups.py.md) and the [fixed-size fol
 ## R90 member sizes and wall mesh
 
 Open **Wall and coupling mesh** in the Direct OpenSeesPy dock. Use **Only** on either column size to isolate its elements. See the [mesh guide](../model/r90_wall_mesh.py.md).
+
+[CHS457 detail trials](../../../validation/CHS457_DETAIL.md) share the seven-layout dashboard and optional foundation overlay. Select the trial separately from the active R84 history. The trial leaves the solver and the saved load cases unchanged.

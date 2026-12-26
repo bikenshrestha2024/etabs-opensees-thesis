@@ -162,3 +162,7 @@ Start with [the detailed source-bound verification runbook](docs/review/ETABS_EQ
 ### CHS 457.2 × 19.05 mm and P28
 
 [Linear study and limitations](docs/validation/CHS457.md) · [M0–M6 results](REPORTS/STUDIES/CHS457/) · [Connection checks](docs/validation/CHS457_CONNECTIONS.md) · [Thesis papers](VIVA/13_READING_LIST.md)
+
+## CHS457 detail trials
+
+[Review the common reinforcement and remaining wall, anchor and connection checks](docs/validation/CHS457_DETAIL.md) · [M0–M6 results](REPORTS/STUDIES/CHS457/index.html) · [Thirteen supplied files](LITERATURE/CHS457_DETAIL_EVIDENCE.csv). The GUI and both Studio panels use the CHS457 dashboard. Keep R84 histories separate.
