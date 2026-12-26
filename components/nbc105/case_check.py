@@ -49,7 +49,7 @@ def _source(clause):
     if page:
         return f"{report_sources.CODE}, {page}"
     if clause.startswith("ACI "):
-        return aci_wall_shear.RULE
+        return aci_wall_shear.BEAM_RULE if "R18" in clause else aci_wall_shear.RULE
     if clause.startswith("AISC "):
         return "ANSI/AISC 341-10, p. 9.1-100"
     return f"doi:{report_sources.paper('L112').doi}" if clause == HINGE else "not NBC, side reference" if clause.startswith("IS ") else "project check"
@@ -122,6 +122,10 @@ def design_rows(root, sha):
                                  "NBC 105:2025 decides. " + (
                                      "Confirm full axial envelope." if group == "walls" else
                                      "Gross depth lower bound. Verify bearing width, effective depth and joint detailing.")))
+                if group == "coupling_beams" and "shear_stress_MPa" in members[0]:
+                    uses = [m["shear_stress_MPa"] / aci_wall_shear.coupling_beam_limit(m["fck_MPa"]) for m in members]
+                    rows.append(_row("Design", label + " by ACI 318-25", "ACI 318-25 R18.10.7.4", f"{sum(u > 1 for u in uses)} of {len(uses)} over limit, highest use {max(uses):.2f}",
+                                     "1.00", max(uses) <= 1 or REVIEW, "Limit for diagonal bars, compared with the IS value above. NBC 105:2025 decides."))
                 if group == "coupling_beams":
                     above = sum(WALL_SCREEN in (m["reason"] + ";" + m.get("reference_flags", "")).split(";") for m in members)
                     if above:
@@ -149,6 +153,11 @@ def design_rows(root, sha):
         rows.append(_row("Design", "Steel plates in the walls", "AISC 341-10 Eq. H6-1",
                          f"{' and '.join(f'{v:g}' for v in sorted({w['plate_mm'] for w in plated}))} mm, highest use {use:.2f}", "1.00", use <= 1,
                          f"at {worst['pier']}. The plate alone for its share of the wall force, the concrete wall for the rest."))
+        if all("plate_shear_kN" in w for w in plated):
+            worst = max(plated, key=lambda w: w["V_kN"] / w["plate_shear_kN"])
+            use = worst["V_kN"] / worst["plate_shear_kN"]
+            rows.append(_row("Design", "Whole wall shear on the steel plate alone", "AISC 341-10 Eq. H6-1", f"highest use {use:.2f}", "1.00", use <= 1 or REVIEW,
+                             f"at {worst['pier']}, with no concrete counted. A pier over the IS concrete limit still has this path."))
     return rows
 
 

@@ -61,3 +61,12 @@ Two clauses of NBC 105:2025 have the number 5.2. The table writes which one it m
 |---|---|---|
 | Main code §5.2, Table 5-1 | Seismic weight | p. 30 |
 | Annex A §5.2 | Wall shear stress limit, 0.62√fck, and horizontal wall steel | pp. 76–77 |
+
+## Other codes beside NBC 105:2025
+
+| Row | Limit | Role |
+|---|---|---|
+| Steel plates in the walls | ANSI/AISC 341-10 Eq. H6-1 | Decides the plate, because NBC 105:2025 has no rule for it |
+| Whole wall shear on the steel plate alone | The same equation, no concrete counted | Shows the second path of a pier above the IS concrete limit |
+| Coupling beams by ACI 318-25 | 0.85 · 10√f'c (psi), diagonal bars | Side value |
+| Walls and coupling beams, side reference | IS 16700 §8.5.8 | Side value, never a `FAIL` |

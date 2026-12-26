@@ -104,3 +104,10 @@ class RowTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_a_coupling_beam_with_diagonal_bars_may_reach_ten_root_fc():
+    """ACI 318-25 R18.10.7.4, p. 365: 10 √f'c in psi, with φ 0.85 of §21.2.4.4, p. 435. M45 has f'c 36 MPa."""
+    from components.nonlinear_time_history import aci_wall_shear
+
+    assert abs(aci_wall_shear.coupling_beam_limit(45.) - .85 * .083036 * 10 * 6.) < .005
