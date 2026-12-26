@@ -89,6 +89,16 @@ The second trial had 25 mm at every storey. M1 ran through Kobe with it. All 50 
 
 **One plate of 28 mm stands in every wall pier of M0 to M6.** The steel ratio is 4.7% of the wall, inside the range of Li et al. (2025). The eight earthquake runs of each layout replace this estimate.
 
+## Steel at the pier corners instead of a plate
+
+Angles or built-in sections at the corners of a pier were asked for as an alternative. They do not solve this problem.
+
+- The check that failed is the **shear** of the piers and of whole walls. Bending passes with 0.73 as the highest use, and the wall end strains pass on average.
+- ANSI/AISC 341-22 §H4.5a(a), printed p. 9.1-117, treats a concrete wall with steel at its edges. It gives the shear to the concrete wall, and the gravity and overturning forces to the edge steel together with the wall. So edge steel adds bending strength and no shear strength.
+- More bending strength also lets the wall attract more shear before it yields.
+
+The plate lies in the web and carries the shear itself (§H6.5b, Eq. H6-1, p. 9.1-126). It stays, and no corner angles are added. §H6.3b, p. 9.1-125, still asks for edge members beside the plate. That detail is open and listed under Limits.
+
 ## Elastic model
 
 | Part | Value | Reason |
@@ -112,5 +122,6 @@ The wall forces used for the bars come from the concrete panels of the model. Th
 
 - The bond is perfect. Buckling of the plate is not modelled, because the concrete on both sides holds it.
 - The plate also carries vertical force and bending. This is part of the result and raises the wall shear.
+- The edge members beside the plate that ANSI/AISC 341-22 §H6.3b asks for (p. 9.1-125) are not designed.
 - Studs, splices and the crossing with the diagonal bars of the coupling beams need drawings and a check by the supervisor.
 - Research model. Not a design approval.

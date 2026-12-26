@@ -926,7 +926,8 @@ def _run(config):
             _concrete_ops,config.get('concretecm_correction','REQUIRED'))
         _safe_print('[WALL CONCRETE]',assumptions['wall_concrete_library']['status'],flush=True)
     from Define_Section_V109 import RC_SECTION_CONFIG
-    assumptions['RC_template_inputs']=RC_SECTION_CONFIG
+    from components.nonlinear_time_history.designed_reinforcement import section_notes
+    assumptions.update(section_notes(design_file,RC_SECTION_CONFIG))
     (out/'ASSUMPTIONS_NOT_DESIGN.json').write_text(json.dumps(assumptions,indent=2),encoding='utf-8');(out/'RunConfig.json').write_text(json.dumps(config,indent=2),encoding='utf-8');summary=[]
     for orientation in config.get('orientations',['XY','YX']):
         if orientation not in ('XY','YX'):raise ValueError('Orientation must be XY or YX')

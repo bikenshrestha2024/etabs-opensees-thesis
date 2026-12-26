@@ -19,6 +19,8 @@ In the GUI and both Studios open **Run all checks** and press **Sizes and load c
 | Result | combinations passed, highest use and largest drift of each layout at ULS and SLS |
 | Sizes by storey | columns, beams, slab, walls, coupling beams, braces and dampers of storeys 1 to 25 |
 | Materials | concrete grade of each member group and the steel strengths; a layout with its own grade is named |
+| Concrete strengths | cube, design, unconfined and confined strength and strain of every member type, from [member strengths](member_strengths.py.md) |
+| Moment strengths | governing beam and column bent in OpenSees with plain and with confined concrete |
 | Steel by storey | for every size, the bars of the member with the most steel, and the highest use |
 | Members | forces, clear cover, steel area and percentage of the governing member of each storey, from the [member table](member_design_table.py.md) |
 | Load combinations | every saved case and member group |

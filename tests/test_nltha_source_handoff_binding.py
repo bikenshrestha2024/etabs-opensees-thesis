@@ -74,6 +74,24 @@ class HandoffBindingTests(unittest.TestCase):
             self.assertEqual((actual, assumptions['source_model_sha256']),
                              (expected, expected[model_name]))
 
+    def test_run_notes_name_the_designed_sections_and_not_the_old_templates(self):
+        """The notes of a run listed 600 x 800 mm beams in 35 MPa concrete although the designed beams were built."""
+        from components.nonlinear_time_history.building_exploratory import run
+
+        with tempfile.TemporaryDirectory() as td:
+            source, output, motions = self._engine_fixture(Path(td))
+            design = Path(td) / 'Reinforcement_Design.json'
+            design.write_text('{}', encoding='utf-8')
+            config = dict(model_folder=str(source), output_dir=str(output), x_path=str(motions[0]), y_path=str(motions[1]),
+                          expected_source_fingerprints=source_file_fingerprints(source),
+                          reinforcement_design=str(design), expected_reinforcement_sha256=source_sha256(design))
+            with patch('OpenSees_Complete_Export_V118.build_complete_model', side_effect=RuntimeError('test stops at assembly boundary')):
+                with self.assertRaisesRegex(RuntimeError, 'test stops at assembly boundary'):
+                    run(config)
+            notes = json.loads((output / 'ASSUMPTIONS_NOT_DESIGN.json').read_text(encoding='utf-8'))
+            self.assertIn('Designed_Reinforcement_In_Model.json', notes['frame_materials'])
+            self.assertTrue(str(notes['RC_template_inputs']).startswith('NOT USED'))
+
     def test_engine_rejects_waveform_changed_between_registry_and_parsing(self):
         from components.nonlinear_time_history.building_exploratory import run
         from components.nonlinear_time_history.direct_existing_model import make_research_nltha_config
