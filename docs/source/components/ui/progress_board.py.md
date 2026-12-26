@@ -24,11 +24,13 @@ The first command opens the live page. It refreshes every 20 seconds and ends 30
 |---|---|
 | 3D building and sizes | the saved model of each layout, through the same code as the Revit export |
 | Highest use, bars and forces | newest `Reinforcement_Design.json` of exactly this model |
-| Gravity, ESM and MRSM | `Status.json` of the newest run of all checks, with the ULS period and base shear of each layout |
+| Gravity, ESM and MRSM | `Status.json` of the newest run that holds this check, with the ULS period and base shear of each layout |
 | Elastic earthquake | newest member check of the linear time history |
 | Short earthquake trials | newest nonlinear run of each layout and earthquake. The number is the brace shortening over its limit (ANSI/AISC 342-22 Table C3.4, pp. 38-39) |
 | Brace ends, plate welds and studs | [`brace_end`](../nbc105/brace_end.py.md), only for round braces |
 | Who does what | `engineering/registry/WORK_BOARD.csv` |
+
+While the setup check in `components/nbc105/slab550_setup.py` is on hold, the current building keeps its results and the page adds that the review by Codex is still open. Results of older studies are then shown as archived.
 
 Results of an older model never count. A stage without a result of the present model shows *Waiting*.
 

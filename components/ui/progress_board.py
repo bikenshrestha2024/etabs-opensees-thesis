@@ -24,8 +24,9 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from components.inputs.output_contract import atomic_json
+from components.model.common_sections import CURRENT_STUDY
 from components.model.outrigger_layout import MODEL
-from components.model.run_all_checks import STATUS, latest_run
+from components.model.run_all_checks import FOLDER as CHECKS, STATUS
 from components.nbc105 import brace_end
 from components.nonlinear_time_history import run_health
 from components.nonlinear_time_history.buckling_braces import deformation_limits
@@ -294,6 +295,12 @@ def _jobs(jobs, start):
     return dict(state="DONE" if set(states) == {"DONE"} else "WAITING", text="")
 
 
+def _runs(root, sha):
+    """Jobs of the check runs of this model, newest first."""
+    saved = (json.loads(path.read_bytes()) for path in sorted((root / CHECKS).glob("*/" + STATUS), reverse=True))
+    return [status["jobs"] for status in saved if status.get("model_sha256") == sha]
+
+
 def _own_forces(jobs):
     """ULS period and base shear of this layout from its own ESM run."""
     lines = " ".join(line for j in jobs if j["key"] == "COMBINATIONS_ULS" for line in j.get("results") or ())
@@ -332,11 +339,12 @@ def stages(root):
         return found
     sha = fingerprint(root / MODEL)
     found["model"] = dict(state="DONE", text=sha[:8])
-    run = latest_run(root)
-    status = json.loads((run / STATUS).read_bytes()) if run else {}
-    if status.get("model_sha256") == sha:
-        found["gravity"], found["forces"] = _jobs(status["jobs"], "GRAVITY"), _jobs(status["jobs"], "COMBINATIONS")
-        found["forces"]["text"] = _own_forces(status["jobs"])
+    runs = _runs(root, sha)
+    for key, start in (("gravity", "GRAVITY"), ("forces", "COMBINATIONS")):         # a later run may hold only some of the checks
+        jobs = next((r for r in runs if any(j["key"].startswith(start) for j in r)), [])
+        found[key] = _jobs(jobs, start)
+        if key == "forces":
+            found[key]["text"] = _own_forces(jobs)
     row = _newest(root, sha)
     if row:
         over, highest = row
@@ -348,8 +356,13 @@ def stages(root):
         over = sum(r["checked"] - r["passed"] for r in rows)
         found["elastic"] = dict(state="FAIL" if over else "PASS", text=f"{over} over the limit" if over else f"Highest use {max(r['highest_use'] for r in rows):.2f}")
     if note := _review_hold(root, sha):
+        current = root.parent.name == CURRENT_STUDY
         for key in ("members", "elastic"):
             status = found[key]
+            if current:                                                                 # the result stands, the review holds the earthquake runs
+                if status["state"] != "WAITING":
+                    status["text"] += ". The review by Codex is still open: " + note
+                continue
             if status["state"] != "FAIL":
                 status["state"] = "WAITING"
             status["text"] = "Archived. " + status["text"] + " " + note

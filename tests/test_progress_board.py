@@ -11,6 +11,8 @@ from types import SimpleNamespace
 import pytest
 
 from components.model.outrigger_layout import MODEL
+from components.model.common_sections import CURRENT_STUDY
+from components.model.run_all_checks import latest_run
 from components.ui import progress_board as board
 from components.ui import r90_revit as rev
 
@@ -92,6 +94,28 @@ def test_the_stages_follow_the_saved_files(tmp_path):
     found = board.stages(root)
     assert found["model"]["state"] == found["gravity"]["state"] == "DONE" and found["forces"]["state"] == "FAILED"
     assert found["members"]["state"] == "PASS" and "0.90" in found["members"]["text"] and found["elastic"]["state"] == "WAITING"
+
+
+def test_each_stage_comes_from_the_newest_run_that_has_it(tmp_path):
+    root, sha = _layout(tmp_path)
+    _run_all(root, sha, ("GRAVITY", "FAILED"), ("COMBINATIONS_ULS", "DONE"), ("COMBINATIONS_SLS", "DONE"))
+    first = latest_run(root)
+    first.rename(first.with_name("20260101_000000"))
+    _run_all(root, sha, ("GRAVITY", "DONE"), ("MRSM_ULS", "DONE"))
+    assert latest_run(root).name != "20260101_000000"
+    found = board.stages(root)
+    assert found["gravity"]["state"] == found["forces"]["state"] == "DONE"
+
+
+@pytest.mark.parametrize("folder, state, words", [(CURRENT_STUDY, "PASS", "review by Codex is still open"), ("Older study", "WAITING", "Archived")])
+def test_an_open_review_hides_the_result_of_older_studies_only(tmp_path, monkeypatch, folder, state, words):
+    (tmp_path / folder).mkdir()
+    root, sha = _layout(tmp_path / folder)
+    _save_design(root, _design(sha))
+    monkeypatch.setattr(board, "_review_hold", lambda root, sha: "Check the mesh.")
+    found = board.stages(root)
+    assert found["members"]["state"] == state and words in found["members"]["text"] and "Check the mesh." in found["members"]["text"]
+    assert found["elastic"]["state"] == "WAITING"
 
 
 def test_every_layout_shows_its_own_period_and_force():

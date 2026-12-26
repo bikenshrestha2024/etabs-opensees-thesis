@@ -1,0 +1,19 @@
+{
+  "task": "Show the finished checks of the current building on the 3D page",
+  "editor": "Claude Code",
+  "model": "Claude Opus 5.6",
+  "utc": "2026-12-26T18:45:00Z",
+  "branch": "main",
+  "base_sha": "c155aae7",
+  "edited_paths": [
+    "components/ui/progress_board.py",
+    "tests/test_progress_board.py",
+    "docs/source/components/ui/progress_board.py.md"
+  ],
+  "existing_code_search": "Changed stages in the existing page. No new module.",
+  "finding": "The page read only the last run of all checks, which had no combination step, and called the current building archived while the setup check of Codex is on hold.",
+  "change": "Each stage comes from the newest run of the same model that has it. The current building keeps its results and names the open review. Older studies stay archived.",
+  "result": "M0 to M6 show gravity, forces, members and elastic earthquakes as done.",
+  "test_result": "Full suite: only the two known archive tests fail.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED"
+}
