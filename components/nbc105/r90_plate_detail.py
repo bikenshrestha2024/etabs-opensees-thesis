@@ -40,12 +40,14 @@ def side_margin(wall_face, width):
     return HALF - max(wall_face, COVER + TIE + JAMB) - width - 2 * RESERVE
 
 
-def cage(roof):
+def cage(roof, *, rise_mm=None):
     """Two isolated diagonal groups, one on each side at the jambs, no steel over the void.
 
     [REF NBC 105:2025 Annex A §4.3 Eq. 4.3.3, printed p. 68, §4.4.3 Table 4.3, p. 74, §5.5 and Fig. 5-1, pp. 78–80]
     """
     db, count, angle = (20, 30, 10.25) if roof else (36, 14, 19.0)
+    if rise_mm is not None:
+        angle = math.degrees(math.atan(rise_mm / 2000))
     # Reserve one trim row and a full clear diameter inside it before projecting the cage.
     offset = COVER + TIE + 2 * TRIM
     width = side_margin(92, 0)
@@ -96,13 +98,15 @@ def cage(roof):
     }
 
 
-def roof_split():
+def roof_split(*, rise_mm=None):
     """Narrow roof-only pair behind two D36 rows and the D32 jamb line.
 
     [REF NBC 105:2025 Annex A §4.3, printed pp. 67–70, Table 4.3, p. 74, §§5.5–5.6, pp. 78–80]
     """
     db, across, deep = 25, 3, 8
     hoop, pitch, angle = 12, 30, 8.25
+    if rise_mm is not None:
+        angle = math.degrees(math.atan(rise_mm / 2000))
     wide, high = (2 * hoop + db + 2 * db * (n - 1) for n in (across, deep))
     # Two links overlap at the centre. The longer one encloses five rows.
     leg = 2 * hoop + db + 2 * db * (deep // 2)

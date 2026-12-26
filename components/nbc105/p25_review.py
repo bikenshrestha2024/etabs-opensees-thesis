@@ -9,7 +9,13 @@ from pathlib import Path
 
 import numpy as np
 
-from components.nbc105.p25 import OFFSET, plan, require, sha256_file, verified_script
+from components.nbc105.p25 import (
+    OFFSET,
+    checked_plan,
+    require,
+    sha256_file,
+    verified_script,
+)
 
 
 def audit_arrays(block, nodes, tags):
@@ -37,7 +43,13 @@ def coverage(case, batch, identity):
     """Compare elements, supports and recorders of a plated run with its plan. [REF docs/source/components/nbc105/p25_review.py.md]"""
     name = case.root.name
     folder = batch / name
-    spec = plan(case, verified_script(case))
+    from components.nbc105.p25 import plan
+
+    spec = (
+        checked_plan(case, folder / "Plate.json")
+        if "boundary_trial" in json.loads((folder / "Plate.json").read_bytes())
+        else plan(case, verified_script(case))
+    )
     identity["spec"] = sha256_file(folder / "Plate.json")
     identity["python"] = sha256_file(folder / (name + ".py"))
 
@@ -152,13 +164,17 @@ def extra(tables, case, a, m, files, batch, identity):
         and row["FVD_sites"] == [0, 0, 20, 0, 20, 0, 40][layout],
         "R90 configuration",
     )
+    if "boundary_trial" in json.loads((batch / name / "Plate.json").read_bytes()):
+        from components.nbc105.p25_ribs import add
+
+        add(tables, case, a, m)
     tables["Coverage"].append(row)
     tables["Plate"].extend(steel(name, a.walls, files))
     for candidate in trial(name, a, m):
         candidate["angle"] = candidate.pop("angle_deg")
         tables["Diagonal_trial"].append(candidate)
     tables["Source_check"].append(
-        compare_source(case, plan(case, verified_script(case)))
+        compare_source(case, json.loads((batch / name / "Plate.json").read_bytes()))
     )
     identity["tcl"] = sha256_file(generate(case, batch, check=True))
 
@@ -222,7 +238,11 @@ def introduction(output, tables):
                 if (output.parent / name / (name + "." + ext)).is_file()
             )
         )
-    if (output.parent.parent / "Revit25/index.html").is_file():
+    if "Rib_forces" in tables:
+        links.append(
+            '<a href="../index.html">Boundary weight only · fixed P25 stiffness · release open</a>'
+        )
+    elif (output.parent.parent / "Revit25/index.html").is_file():
         links.append('<a href="../../Revit25/index.html">Revit IFC</a>')
     count, before = score(tables["Combinations"])
     _, after = score(tables["Proposed_checks"])

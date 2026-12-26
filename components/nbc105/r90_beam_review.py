@@ -64,14 +64,14 @@ def verified_cases(case, batch, tables, *, plate=False):
         raise ValueError(f"{name} needs a matching TBI export")
     domain = batch / name
     if plate:
-        from components.nbc105.p25 import plan
+        from components.nbc105.p25 import checked_plan
         specfile = domain / "Plate.json"
-        spec = plan(case, script)
-        if json.loads(json.dumps(spec)) != json.loads(specfile.read_bytes()):
-            raise ValueError("Stale plate specification")
+        spec = checked_plan(case, specfile)
         domain /= "analysis"
     data = json.loads((domain / "complete.json").read_bytes())
     inputs = data["inputs"]
+    if plate and inputs.get("boundary_trial") != spec.get("boundary_trial"):
+        raise ValueError("Mixed reference stiffness and boundary quantity results")
     if (
         data["layout"] != name
         or data["model_sha256"] != case.model_sha256

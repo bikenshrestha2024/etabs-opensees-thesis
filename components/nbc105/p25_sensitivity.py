@@ -26,6 +26,8 @@ def identity(layout, key, spec, run):
     model = (spec.get("sensitivity_m", p25.T), spec.get("stiffness_factor", 1.0))
     require(
         layout in LAYOUTS
+        and "boundary_trial" not in spec
+        and "boundary_trial" not in run["inputs"]
         and run["layout"] == layout
         and run["stage"] == "all"
         and run["model_sha256"] == spec["model"]

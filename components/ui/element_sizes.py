@@ -176,3 +176,20 @@ def save(case,rows):
 def show(case,rows):
     """Open the saved schedule in the browser. [REF docs/source/components/ui/element_sizes.py.md]"""
     webbrowser.open(save(case,rows).as_uri())
+
+def embedded_plate(case):
+    """Return the wall plate size in mm for an already plated model. [REF docs/validation/P25_BOUNDARY.md]"""
+    from components.nonlinear_time_history.wall_steel_plates import PROPERTY
+    plates = {s["properties"].get(PROPERTY) for s in case.payload["shells"]} - {None, 0}
+    return " / ".join(f"{1000 * t:g}" for t in sorted(plates))
+
+
+def open_plated_ifc(case):
+    """Only open the exchange for this exact plated case. [REF docs/validation/R90_REVIT.md]"""
+    import webbrowser
+    from components.ui.opensees_studio_module import _same_case
+    from components.ui.r90_plated_ifc import page
+    report = page(_same_case(case))
+    if report is None:
+        raise ValueError("No matching plated IFC. See docs/validation/R90_REVIT.md to regenerate this study.")
+    webbrowser.open(report.as_uri())

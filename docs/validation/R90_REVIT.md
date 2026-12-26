@@ -1,5 +1,7 @@
 # R90 · wall plate coordination in Revit 2027
 
+[Separate boundary and rib layers for Revit](../source/components/ui/p25_boundary_ifc.py.md) · [Engineering scope](P25_BOUNDARY.md)
+
 [Structural checks, connector interaction and evidence limits](P25_H6.md) · [Two-leaf roof geometry](../source/components/nbc105/p25_roof.py.md)
 
 This is a local IFC2x3 geometry exchange for the 25 mm centre plate option. The geometry comes from the seven hash-checked Common480 R90 layouts and their reviewed FVD pins. It is independent of whether any load case converged. The coordination file contains no analysis results.

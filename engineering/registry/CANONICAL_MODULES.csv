@@ -200,3 +200,13 @@ p25_detail_report,components/nbc105/p25_detail_report.py,NEW_WITH_JUSTIFICATION,
 p25_h6,components/nbc105/p25_h6.py,NEW_WITH_JUSTIFICATION,Elastic plate buckling and conditional connector checks,FOCUSED_TESTS_PASSED
 p25_piers,components/nbc105/p25_piers.py,NEW_WITH_JUSTIFICATION,Fixed pier register and separate alternatives,FOCUSED_TESTS_PASSED
 p25_roof,components/nbc105/p25_roof.py,NEW_WITH_JUSTIFICATION,Replayed roof anchorage and hoop clash screens,FOCUSED_TESTS_PASSED
+p25_boundary,components/model/p25_boundary.py,NEW_WITH_JUSTIFICATION,Common physical steel strips and fixed openings,FOCUSED_TESTS_PASSED
+p25_boundary_run,components/nbc105/p25_boundary_run.py,NEW_WITH_JUSTIFICATION,Weight ledger and separate run queue,FOCUSED_TESTS_PASSED
+p25_boundary_review,components/nbc105/p25_boundary_review.py,NEW_WITH_JUSTIFICATION,Joined force checks and release evidence,FOCUSED_TESTS_PASSED
+p25_boundary_diagonals,components/nbc105/p25_boundary_diagonals.py,NEW_WITH_JUSTIFICATION,Paired actions at changed cage rise,FOCUSED_TESTS_PASSED
+p25_joints,components/nbc105/p25_joints.py,NEW_WITH_JUSTIFICATION,Steel boundary stiffness and joint strength,FOCUSED_TESTS_PASSED
+p25_restraint,components/nbc105/p25_restraint.py,NEW_WITH_JUSTIFICATION,Anchor and elastic stability study,FOCUSED_TESTS_PASSED
+p25_ribs,components/nbc105/p25_ribs.py,NEW_WITH_JUSTIFICATION,Fixed demand rib section comparisons,FOCUSED_TESTS_PASSED
+p25_slip,components/nbc105/p25_slip.py,NEW_WITH_JUSTIFICATION,Independent shear transfer coupon,FOCUSED_TESTS_PASSED
+p25_boundary_ifc,components/ui/p25_boundary_ifc.py,NEW_WITH_JUSTIFICATION,Embedded boundary and rib IFC coordination,FOCUSED_TESTS_PASSED
+p25_rise_ifc,components/ui/p25_rise_ifc.py,NEW_WITH_JUSTIFICATION,Revised diagonal anchorage contacts and Revit linkage,FOCUSED_TESTS_PASSED

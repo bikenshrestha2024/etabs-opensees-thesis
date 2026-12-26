@@ -1,5 +1,7 @@
 # P25 · 25 mm embedded wall plate
 
+[Embedded boundary weight, revised coupling bars and rib positions](Boundary/README.md) · [Placement guide](../../../../../docs/validation/P25_BOUNDARY.md)
+
 **Fixed openings retained.** See the [plate sensitivity dashboard](Details/index.html), [H6 and connector assumptions](../../../../../docs/validation/P25_H6.md), [short-pier options](Details/Piers/index.html), [roof alternatives](Details/Roof/README.md) and [Revit layers](../../../../../docs/validation/R90_REVIT.md). The new geometry studies are separate from the original matched results. The [gross mesh replay](Details/Piers/Layouts.csv) supplements the archived net shear table.
 
 [Results by layout](../../../../../VIVA/PLATED_RESULTS.md) · [Method and rerun commands](../../../../../docs/validation/P25.md) · [Viva](../../../../../VIVA/README.md) · [Dashboard file](P25.html)

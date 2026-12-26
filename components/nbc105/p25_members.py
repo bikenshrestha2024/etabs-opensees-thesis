@@ -12,20 +12,15 @@ from components.nbc105.p25 import (
     TE,
     G,
     T,
-    plan,
+    checked_plan,
     require,
     sha256_file,
-    verified_script,
 )
 
 
 def install(ops, case, stories, state, specfile):
     """Rebuild the same split wall panels on the independent first-order domain. [REF docs/source/components/nbc105/p25_members.py.md]"""
-    spec = plan(case, verified_script(case))
-    require(
-        json.loads(json.dumps(spec)) == json.loads(Path(specfile).read_bytes()),
-        "different plate spec",
-    )
+    spec = checked_plan(case, specfile)
     require(len(stories) == 25, "story count")
     for row, w in zip(stories, spec["story_added_kN"], strict=True):
         row["dead_load_kN"] = float(row["dead_load_kN"]) + w

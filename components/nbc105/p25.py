@@ -154,11 +154,27 @@ def _capture(path):
 """
 
 
-def generate(case, out, *, thickness=T, participation=1.0):
+def checked_plan(case, specfile):
+    """Recompute a saved quantity trial from the actual geometry before reuse."""
+    spec = plan(case, verified_script(case))
+    saved = json.loads(Path(specfile).read_bytes())
+    if "boundary_trial" in saved:
+        from components.nbc105.p25_boundary_run import apply
+
+        spec = apply(case, spec)
+    require(json.loads(json.dumps(spec)) == saved, "different plate spec")
+    return spec
+
+
+def generate(case, out, *, thickness=T, participation=1.0, boundary=False):
     """Write the plated script of one layout with its plate data into a new folder. [REF docs/source/components/nbc105/p25.py.md]"""
     script = verified_script(case)
     require(script, "verified beam scripts required")
     spec = plan(case, script, thickness=thickness, participation=participation)
+    if boundary:
+        from components.nbc105.p25_boundary_run import apply
+
+        spec = apply(case, spec)
     te, ef = skins(thickness)
     modulus = "2e8" if participation == 1.0 else "1e8"
     name = case.root.name
@@ -294,6 +310,12 @@ def generate(case, out, *, thickness=T, participation=1.0):
         ),
         1,
     )
+    if boundary:
+        src = "# " + spec["boundary_trial"] + "\n" + src
+        src = src.replace(
+            "INPUT['preloadWeight']+=",
+            f"INPUT['boundary_trial']={spec['boundary_trial']!r}\nINPUT['preloadWeight']+=",
+        )
     if "sensitivity_m" in spec:
         src = (
             f"# Research sensitivity {1000 * thickness:g} mm, plate stiffness factor {participation:g}\n"
@@ -307,13 +329,15 @@ def generate(case, out, *, thickness=T, participation=1.0):
     return folder
 
 
-def solve(root, out, name, *, thickness=T, participation=1.0):
+def solve(root, out, name, *, thickness=T, participation=1.0, boundary=False):
     """Run gravity, static and modal steps of one plated layout. [REF docs/source/components/nbc105/p25.py.md]"""
     from threadpoolctl import threadpool_limits
 
     case = load_case(root / name)
-    folder = generate(case, out, thickness=thickness, participation=participation)
-    if (thickness, participation) != (T, 1.0):
+    folder = generate(
+        case, out, thickness=thickness, participation=participation, boundary=boundary
+    )
+    if boundary or (thickness, participation) != (T, 1.0):
         from components.nbc105 import p25_tcl
 
         p25_tcl.generate(case, out)

@@ -1,5 +1,7 @@
 # ETABS to OpenSeesPy - NBC 105:2025 thesis research
 
+**R90 / P25 embedded boundary study** · [Placement, loads and limits](docs/validation/P25_BOUNDARY.md) · [M0–M6 force and coordination results](REPORTS/STUDIES/R90/Standalone/Plate25/Boundary/README.md)
+
 [25 mm plate sensitivity and AISC H6](docs/validation/P25_H6.md) · [Roof and pier studies](REPORTS/STUDIES/R90/Standalone/Plate25/Details/index.html) · [Plate viva](VIVA/12_PLATE_DEFENCE.md)
 
 **P25 · 26 December 2026** · [M0–M6 results](VIVA/PLATED_RESULTS.md) · [Viva preparation](VIVA/README.md) · [Schedules and comparison tables](REPORTS/STUDIES/R90/Standalone/Plate25/README.md) · [Reproduce the plate study](docs/validation/P25.md) · [Revit coordination](docs/validation/R90_REVIT.md)

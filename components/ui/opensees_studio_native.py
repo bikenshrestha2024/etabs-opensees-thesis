@@ -180,11 +180,26 @@ def _analysis_dock(window, case):
     heading.setWordWrap(True)
     heading.setToolTip(str(case.root))
     layout.addWidget(heading)
+    from components.ui import element_sizes
+    plate_mm = element_sizes.embedded_plate(case)
+    if plate_mm:
+        def open_plated_ifc(*_):
+            from PySide6.QtWidgets import QMessageBox
+            try:
+                element_sizes.open_plated_ifc(case)
+            except (KeyError, OSError, ValueError, RuntimeError) as error:
+                QMessageBox.warning(window, "Wall plate IFC", str(error))
+        plated_ifc = QPushButton(f"Plate {plate_mm} mm · Revit")
+        plated_ifc.clicked.connect(open_plated_ifc)
+        layout.addWidget(plated_ifc)
     if isinstance(getattr(window, "_beam_review", None), Path):
         from components.ui.studio_member_groups import controls
         heading.setText(f"{state} · TBI beam geometry · 600 × 1500 mm\n"
                         "Use the linked scripts for shear, joints and pier transfers. Studio edits are view only.")
         controls(window, layout)
+        if plate_mm:
+            heading.setText(f"{state} · {plate_mm} mm centred plate already included · P25 comparisons excluded")
+            return _attach_dock(window, body, layout, dock, scroll)
         run = QPushButton("Run beam model…")
         run.setObjectName("ThesisBeamRun")
         run.clicked.connect(lambda: _beam_runner(window, case))
@@ -237,11 +252,22 @@ def _analysis_dock(window, case):
         details_button = QPushButton("Plate sensitivity · H6 · details")
         details_button.clicked.connect(lambda *_: open_p25(details=True))
         layout.addWidget(details_button)
+        def open_boundary(*_):
+            import webbrowser
+            from PySide6.QtWidgets import QMessageBox
+            from components.nbc105.p25_boundary_review import page
+            report = page(case)
+            if report:
+                webbrowser.open(report.as_uri())
+            else:
+                QMessageBox.information(window, "R90 / P25", "No matching Boundary25 review. See docs/validation/P25_BOUNDARY.md.")
+        boundary_button = QPushButton("Plate & ribs · C-H6.2 · Revit")
+        boundary_button.clicked.connect(open_boundary)
+        layout.addWidget(boundary_button)
         return _attach_dock(window, body, layout, dock, scroll)
     from components.model.outrigger_layout import PRESETS
     if case.root.name in PRESETS and hasattr(window, "_thesis_edition"):
         from PySide6.QtWidgets import QComboBox, QMessageBox
-        from components.ui import element_sizes
         if json.loads(case.config_path.read_bytes()).get("core_trial"):
             try:
                 inventory = element_sizes.inventory(case)

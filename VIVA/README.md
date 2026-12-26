@@ -1,5 +1,7 @@
 # Thesis viva · Damped outriggers in a 95 m building
 
+[Why 25 mm plates and four 90 × 14 ribs?](../docs/validation/P25_BOUNDARY.md) · [Force checks and remaining conflicts](../REPORTS/STUDIES/R90/Standalone/Plate25/Boundary/README.md)
+
 **Plate defence** · [Practice questions and numbers](12_PLATE_DEFENCE.md) · [Verification and remaining design issues](../docs/validation/P25_H6.md)
 
 **Research question**

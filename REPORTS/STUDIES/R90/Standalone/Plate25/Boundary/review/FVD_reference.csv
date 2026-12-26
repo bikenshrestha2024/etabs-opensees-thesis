@@ -1,0 +1,4 @@
+﻿layout,storey,legs,Cd,alpha,K_kN_m,design_force_kN,rated_force_kN,design_stroke_mm,rated_stroke_mm,demand_from,release
+M2,13,20,5200,0.4,362478.46104403114,2828.947730884315,3000.0,48.95866360522381,125.0,"R90 reduced sizing, eight pairs XY and YX, two time steps",NO P25 DYNAMIC VALIDATION
+M4,13,20,5200,0.4,362478.46104403114,2716.421165177354,3000.0,42.74103709005747,125.0,"R90 reduced sizing, eight pairs XY and YX, two time steps",NO P25 DYNAMIC VALIDATION
+M6,13 and 25,40,5200,0.4,362478.46104403114,2695.9877648479146,3000.0,41.90706049188802,125.0,"R90 reduced sizing, eight pairs XY and YX, two time steps",NO P25 DYNAMIC VALIDATION

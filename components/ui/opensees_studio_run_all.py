@@ -691,6 +691,15 @@ def open_run_all(parent, case, *, linear=False, single=False, beam_engine=None):
                     messagebox.showerror("Element sizes", str(error), parent=win)
             ttk.Button(sizing, text="All element sizes", command=open_sizes).pack(side="right", padx=4)
             lines = list(element_sizes.lines(inventory))
+            plate_mm = element_sizes.embedded_plate(case)
+            if plate_mm:
+                lines.append(f"Embedded plate {plate_mm} mm · single wall mid-plane · P25 comparisons excluded")
+                def plated_ifc():
+                    try:
+                        element_sizes.open_plated_ifc(case)
+                    except (KeyError, OSError, ValueError, RuntimeError) as error:
+                        messagebox.showerror("Wall plate IFC", str(error), parent=win)
+                ttk.Button(sizing, text=f"Plate {plate_mm} mm · Revit", command=plated_ifc).pack(side="left", padx=4)
             retained = retained_fvd.selection(case)
             if retained:
                 lines.append(retained_fvd.label(retained))
@@ -1246,8 +1255,10 @@ def open_run_all(parent, case, *, linear=False, single=False, beam_engine=None):
             results = ttk.Button(actions_row, text="Output folder", state="disabled")
             for button in (start, stop, results, ttk.Button(actions_row, text="Log folder", command=lambda: open_folder(log.parent))):
                 button.pack(side="left", padx=4)
-            def beam_checks(plated=False, sensitivity=False):
-                if sensitivity:
+            def beam_checks(plated=False, sensitivity=False, boundary=False):
+                if boundary:
+                    from components.nbc105.p25_boundary_run import queue_plan as plan
+                elif sensitivity:
                     from components.nbc105.p25_sensitivity import queue_plan as plan
                 elif plated:
                     from components.nbc105.p25_review import queue_plan as plan
@@ -1256,7 +1267,7 @@ def open_run_all(parent, case, *, linear=False, single=False, beam_engine=None):
                 if active or queue:
                     return
                 if not messagebox.askyesno("M0–M6 · OpenSeesPy",
-                        ("Run 21 plate sensitivity analyses? This keeps the P25 analysis, saves separate 20, 30 and reduced-stiffness 25 mm results, and refreshes the detail reports and Revit25 exports. " if sensitivity else "Run all seven 25 mm plate models with updated mass and check the saved bars? " if plated
+                        ("Run the boundary weight trial with fixed P25 stiffness, native Tcl gravity, rib checks and IFC export? " if boundary else "Run 21 plate sensitivity analyses? This keeps the P25 analysis, saves separate 20, 30 and reduced-stiffness 25 mm results, and refreshes the detail reports and Revit25 exports. " if sensitivity else "Run all seven 25 mm plate models with updated mass and check the saved bars? " if plated
                          else "Run all seven beam models and both limit states, then check the saved common bars? ") +
                         "This uses OpenSeesPy and the saved R90 inputs. No time histories.", parent=panel):
                     return
@@ -1307,6 +1318,18 @@ def open_run_all(parent, case, *, linear=False, single=False, beam_engine=None):
             detail_row = ttk.Frame(form)
             detail_row.pack(fill="x", pady=3)
             ttk.Button(detail_row, text="Run plate sensitivity…", command=lambda: beam_checks(sensitivity=True)).pack(side="left")
+            boundary_row = ttk.Frame(form)
+            boundary_row.pack(fill="x", pady=3)
+            ttk.Button(boundary_row, text="Run boundary trial…", command=lambda: beam_checks(boundary=True)).pack(side="left")
+            def open_boundary():
+                import webbrowser
+                from components.nbc105.p25_boundary_review import page
+                report = page(_same_case(case))
+                if report:
+                    webbrowser.open(report.as_uri())
+                else:
+                    messagebox.showinfo(LABEL, "No matching Boundary25 review. See docs/validation/P25_BOUNDARY.md.", parent=win)
+            ttk.Button(boundary_row, text="Plate & ribs · C-H6.2 · Revit", command=open_boundary).pack(side="right")
             ttk.Button(detail_row, text="Plate sensitivity · H6 · details", command=lambda: open_p25(True)).pack(side="right")
             panel.protocol("WM_DELETE_WINDOW", lambda: status.set("Stop the queue before closing.") if active else panel.destroy())
             panel.bind("<Destroy>", lambda event: cancel() if event.widget == panel else None, add="+")

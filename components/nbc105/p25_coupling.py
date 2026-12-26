@@ -185,7 +185,7 @@ def _detail(beam, walls, roof, cage):
     }
 
 
-def trial(name, a, m):
+def trial(name, a, m, *, rise_offset_mm=None):
     """Return one audit row per beam. Always retain the original case flags.
 
     [REF docs/source/components/nbc105/p25_coupling.py.md]
@@ -219,7 +219,14 @@ def trial(name, a, m):
         ):
             raise ValueError("Coupling cut does not match retained design")
         roof = math.isclose(beam["z_m"], 93.5)
-        cage = detail.roof_split() if roof else detail.cage(False)
+        if rise_offset_mm is None:
+            cage = detail.roof_split() if roof else detail.cage(False)
+        else:
+            # Separate boundary trial. Rise is between cage centres at opposing jamb faces.
+            if rise_offset_mm not in (-2, 0, 2):
+                raise ValueError("Unsupported rise offset")
+            rise = (294 if roof else 694) + rise_offset_mm
+            cage = detail.roof_split(rise_mm=rise) if roof else detail.cage(False, rise_mm=rise)
         total = np.abs(a.wall_g[:, at]) + np.abs(a.wall_e[:, at])
         row = dict(
             layout=name,

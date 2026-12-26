@@ -253,11 +253,17 @@ def generate(case, out, *, check=False):
             participation=saved.get("stiffness_factor", 1.0),
         )
     )
+    if "boundary_trial" in saved:
+        from components.nbc105.p25_boundary_run import apply
+
+        spec = apply(case, spec)
     require(
         saved == json.loads(json.dumps(spec)), "P25 plan changed since Python export"
     )
     source = template.with_suffix(".tcl").read_text(encoding="utf-8-sig")
     script = _recorders(_domain(source, spec))
+    if "boundary_trial" in spec:
+        script = "# " + spec["boundary_trial"] + "\n" + script
     _paired((folder / f"{name}.py").read_text(encoding="utf-8-sig"), script, spec)
     if check:
         require(target.read_text(encoding="utf8") == script, "stale " + str(target))
