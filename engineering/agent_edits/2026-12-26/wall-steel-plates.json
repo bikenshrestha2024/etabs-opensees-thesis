@@ -7,6 +7,8 @@
  "base_sha": "38f1bef8422d1ff276d889daa7204ac60e03cd91",
  "edited_paths": [
   "07_REVIEW_MAIN/README.md",
+  "AGENTS.md",
+  "CLAUDE.md",
   "REVIEW_MAIN/09_ENGINEERING_QA/08_WALL_STEEL_PLATES/README.md",
   "REVIEW_MAIN/09_ENGINEERING_QA/README.md",
   "components/model/assembly.py",
@@ -34,6 +36,7 @@
   "components/nonlinear_time_history/wall_coupling_checks.py",
   "components/nonlinear_time_history/wall_steel_plates.py",
   "components/sections/retained_fvd.py",
+  "components/ui/README.md",
   "components/ui/element_sizes.py",
   "components/ui/opensees_studio_project.py",
   "components/ui/opensees_studio_run_all.py",
@@ -61,11 +64,12 @@
   "docs/source/components/ui/opensees_studio_project.py.md",
   "docs/source/components/ui/studio_member_groups.py.md",
   "docs/source/components/validation/report_sources.py.md",
+  "docs/validation/P25.md",
   "tools/build_nltha_vv_register.py"
  ],
  "finding": "In nonlinear runs the walls carry more shear than ACI 318-25 Appendix A allows. The concrete limit governs, so more bars do not help. The case check also failed nonlinear runs by NBC 105:2025 Annex A 5.2, a rule for the factored design shear.",
- "change": "One 25 mm plate in every wall pier, read from one value of the model by gravity, ESM, MRSM, elastic and nonlinear histories, bar design, reports, GUI and both Studios. The case check lets ACI decide nonlinear wall shear, names main code and Annex A clauses apart, and lists each code beside the deciding one.",
- "result": "M0 to M6 with plates: every member satisfied with one bar design and unchanged sizes. Wall shear stress 0.74 of the Annex A 5.2 limit, plate 0.50 of AISC 341-10 Eq. H6-1.",
+ "change": "One 28 mm plate in every wall pier, read from one value of the model by gravity, ESM, MRSM, elastic and nonlinear histories, bar design, reports, GUI and both Studios. The case check lets ACI decide nonlinear wall shear, names main code and Annex A clauses apart, and lists each code beside the deciding one.",
+ "result": "@@",
  "test_result": "New tests failed first and pass now. Full suite: see the pull of this branch into main.",
  "engineering_status": "Research output. AISC 341-22, studs, splices and crossings have to be checked by the supervisor. Not a design approval."
 }

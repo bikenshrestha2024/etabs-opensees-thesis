@@ -43,7 +43,7 @@ def side_margin(wall_face, width):
 def cage(roof):
     """Two isolated diagonal groups, one on each side at the jambs, no steel over the void.
 
-    [REF NBC 105:2025 Annex A §4.3 Eq. 4.3.3, §4.4.3 Table 4.3, §5.5 and Fig. 5-1]
+    [REF NBC 105:2025 Annex A §4.3 Eq. 4.3.3, printed p. 68, §4.4.3 Table 4.3, p. 74, §5.5 and Fig. 5-1, pp. 78–80]
     """
     db, count, angle = (20, 30, 10.25) if roof else (36, 14, 19.0)
     # Reserve one trim row and a full clear diameter inside it before projecting the cage.
@@ -99,7 +99,7 @@ def cage(roof):
 def roof_split():
     """Narrow roof-only pair behind two D36 rows and the D32 jamb line.
 
-    [REF NBC 105:2025 Annex A §§4.3, 5.5–5.6 and Table 4.3]
+    [REF NBC 105:2025 Annex A §4.3, printed pp. 67–70, Table 4.3, p. 74, §§5.5–5.6, pp. 78–80]
     """
     db, across, deep = 25, 3, 8
     hoop, pitch, angle = 12, 30, 8.25
@@ -237,7 +237,7 @@ def opening(b, saved, walls, previous_roof, *, split=False):
 def offset_trim(header, wall_face):
     """Test a continuous side change inside the unplated span, without strength credit.
 
-    [REF NBC 105:2025 Annex A §5.6 and docs/validation/R90_PLATE_DETAIL.md]
+    [REF NBC 105:2025 Annex A §5.6, printed pp. 79–80] [REF docs/validation/R90_PLATE_DETAIL.md]
     This geometry alternative requires independent restraint and eccentricity design.
     """
     if header["roof"] or header["db_mm"] != 36:
@@ -292,7 +292,7 @@ def offset_trim(header, wall_face):
 def boundary(w):
     """Check both ratio conventions and split ties without claiming composite resistance.
 
-    [REF NBC 105:2025 Annex A §§4.3, 5.1, 5.3 and AISC 341-22 §H6.5c]
+    [REF NBC 105:2025 Annex A §4.3, printed pp. 67–70, §5.1, p. 76, §5.3, p. 78] [REF AISC 341-22 §H6.5c]
     """
     zone = w["end_zone_mm"]
     if (

@@ -145,7 +145,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `wall_coupling_checks` | 437 | 9 | yes | NBC105-2025 | 6 |
 | `wall_diagnostics` | 153 | 3 | yes | Kolozvari Lopez Massone 2023, L007 | 2 |
 | `wall_material_review` | 159 | 3 | yes | L006, L007, L047, R01 | 3 |
-| `wall_steel_plates` | 192 | 18 | yes | ANSI/AISC 341-10, Li et al. 2025, NBC105-2025, OpenSees documentation, Wang et al. 2024 | 13 |
+| `wall_steel_plates` | 201 | 19 | yes | ANSI/AISC 341-10, Li et al. 2025, NBC105-2025, OpenSees documentation, Wang et al. 2024 | 14 |
 | `wall_topology` | 145 | 4 | yes | R12 | 3 |
 | `window_study` | 347 | 15 | yes | NBC105-2025 | 14 |
 

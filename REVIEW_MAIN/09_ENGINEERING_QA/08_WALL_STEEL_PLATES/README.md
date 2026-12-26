@@ -6,7 +6,7 @@
 
 ## Q. Why do the walls need a steel plate, and which one?
 
-**One plate of 25 mm, fy 345 MPa, stands in the middle of every 600 mm wall pier at every storey, the same in M0 to M6.** The walls stay 600 mm and the concrete stays M45. The coupling beams have no plate.
+**One plate of 28 mm, fy 345 MPa, stands in the middle of every 600 mm wall pier at every storey, the same in M0 to M6.** The walls stay 600 mm and the concrete stays M45. The coupling beams have no plate.
 
 Without plates the walls pass every design combination. In the nonlinear earthquake runs they carry more shear than ACI 318-25 Appendix A allows. More horizontal bars do not help, because the concrete limit governs. A thicker wall or a higher grade was ruled out by the project owner.
 
@@ -55,16 +55,30 @@ IS 16700 halves its limit for a wall in tension and for a coupling beam and coun
 
 ## A second check with other scripts
 
-The [P25 study](../../../VIVA/PLATED_RESULTS.md) adds the same plate to the saved model without plates and solves it with its own scripts. This page uses a model that has the plate from the start. The two agree.
+The [P25 study](../../../VIVA/PLATED_RESULTS.md) adds a 25 mm plate to the saved model without plates and solves it with its own scripts. This page uses a model that has the plate from the start. The two were compared with 25 mm in both, and they agree.
 
-| M1 | This page | P25 study |
+| M1 with 25 mm | Model of this page | P25 study |
 |---|---:|---:|
 | Dead and live load | 311,485 kN | 311,485 kN |
 | Base shear X at ULS | 26,581 kN | 26,489 kN |
 
-The P25 study also proposes other bars, with 28 mm bars at the wall ends. The earthquake runs of this page use the [common design](../../../docs/source/components/nbc105/common_design.py.md), the same bars in M0 to M6. A model that already has the plate cannot get a second one, because `require_no_plate` stops the P25 scripts.
+The P25 study stays at 25 mm and also proposes other bars, with 28 mm bars at the wall ends. The earthquake runs of this page use the [common design](../../../docs/source/components/nbc105/common_design.py.md), the same bars in M0 to M6. A model that already has the plate cannot get a second one, because `require_no_plate` stops the P25 scripts.
 
-@@NLTHA@@
+## Why 28 mm
+
+The thickness comes from the short nonlinear earthquake runs of M1. The limit is ACI 318-25 §A.11.3.2.1, p. 630, with 1.3 times the mean of the records (ASCE/SEI 7-22 Eq. 16.4-1, p. 190) and the plate strength of ANSI/AISC 341-10 Eq. H6-1, p. 9.1-100. With 28 mm the mean stress of a wall may reach 6.7 MPa.
+
+| Plate | Runs of M1 | Whole walls, highest use | Single piers, highest use |
+|---|---|---:|---:|
+| 30 mm to storey 5, 20 mm to storey 15, none above | Kocaeli, Chi-Chi, Loma Prieta, mean | 0.95 | 1.39 in storey 16, above the end of the plate |
+| 25 mm at every storey | Kobe, one record | 0.98 | 1.14, 8 of 225 piers above 1 |
+| 25 mm at every storey | Mean of seven records, estimated | 0.89 | 1.06, 1 of 225 piers above 1 |
+| **28 mm at every storey** | Mean of seven records, estimated | 0.80 | 0.95 |
+| 30 mm at every storey | Mean of seven records, estimated | 0.74 | 0.88 |
+
+The estimate uses the plated runs where they exist, and else the runs without plates times the rise that the plate caused in the four records with both runs (1.05 for piers, 1.14 for whole walls). 28 mm is the thinnest plate of the three that brings every pier below 1.
+
+@@M1@@
 
 ## Comments for the reviewer
 
@@ -74,7 +88,7 @@ The P25 study also proposes other bars, with 28 mm bars at the wall ends. The ea
 | Edition of AISC 341 | The rules come from the 2010 edition. The 2022 edition was not available and has to be checked before a final design |
 | Edges of the plate | AISC 341-10 §H6 is written for plates held by steel or composite columns and beams. Here the reinforced wall ends and the floors hold the plate. The supervisor has to accept this use of the rule |
 | Bond | The model has full bond. Studs or ties have to be designed (AISC 341-10 §H6.5c, printed p. 9.1-101) |
-| Crossing bars | The plate leaves 287.5 mm of concrete on each side. The [cages of the diagonal bars](../../../docs/source/components/nbc105/reinforcement_design.py.md) are chosen to fit into that depth with a clear gap to the plate. The trim bars at the doors have to fit as well, and the hoops of the wall ends have to stay on one side of the plate or pass through holes. This needs a drawing |
+| Crossing bars | The plate leaves 286 mm of concrete on each side. The [cages of the diagonal bars](../../../docs/source/components/nbc105/reinforcement_design.py.md) are chosen to fit into that depth with a clear gap to the plate. The trim bars at the doors have to fit as well, and the hoops of the wall ends have to stay on one side of the plate or pass through holes. This needs a drawing |
 | IS 16700:2023 §8.5.8, p. 13 | Side reference. Its limit counts no plate and no diagonal bars |
 | Splices | The plate needs splices, for example at each floor. Their welds have to carry the full plate shear |
 

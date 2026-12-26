@@ -16,14 +16,14 @@ The command prints one line for each layout. It ends with exit code 1 when a lay
 | Beams | 480 × 1000 mm |
 | Steel braces of M1, M3, M4, M5 and M6 | square hollow section 350 × 350 × 16 mm with one flat rib 90 × 14 mm along the middle of each face, inverted V |
 | Core walls and coupling beams | 600 mm |
-| Steel plate in the middle of every wall pier, at every storey | 25 mm, fy 345 MPa. None in the coupling beams. Since 26 December 2026 |
+| Steel plate in the middle of every wall pier, at every storey | 28 mm, fy 345 MPa. None in the coupling beams. Since 26 December 2026 |
 | Slab | 140 mm |
 | Concrete | M45 |
 | Dampers of M2, M4 and M6 | Cd 5,200 kN(s/m)^0.4, α 0.4, K 362,478 kN/m for each leg |
 
 The ribs and the thinner wall have the same steel area as the plain 350 × 350 × 20 mm tube used earlier on 25 December, 26,416 against 26,400 mm². Weight and stiffness stay the same, but the wall between corner and rib is only half as wide, so the brace may shorten more after buckling. The [guide of the buckling braces](../nonlinear_time_history/buckling_braces.py.md) gives the reason and the numbers. Dampers have no ribs.
 
-The plates carry the wall shear of the earthquake records. Wall thickness, concrete and bars stay as they were. The [guide of the wall plates](../nonlinear_time_history/wall_steel_plates.py.md) gives the rule, the sources and the numbers.
+The plates carry the wall shear of the earthquake records. Wall thickness and concrete stay as they were. The common bars are designed again with the plate in the model. The [guide of the wall plates](../nonlinear_time_history/wall_steel_plates.py.md) gives the rule, the sources and the numbers.
 
 Older sets show as `OLD SECTIONS`. The plain 350 × 350 × 20 mm tube shortened too much in M1 under earthquake records. The 400 × 400 × 16 mm tube was 3 to 5% over the buckling strength in M3, M4 and M5.
 
