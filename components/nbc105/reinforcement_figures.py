@@ -126,7 +126,7 @@ def wall_stacks(design, path):
         for key in ("N_min_kN", "N_max_kN"):
             panel[0].plot(get(key), z, color=DEMAND, linewidth=1.6, label="Envelope of all combinations")
         panel[1].plot(get("V_kN"), z, color=DEMAND, linewidth=1.6)
-        panel[1].plot(get("shear_stress_limit_MPa") * .8 * get("length_mm") * get("thickness_mm") / 1e3, z, color=STRENGTH, linewidth=1.6,
+        panel[1].plot(get("shear_stress_limit_MPa") * .8 * get("length_mm") * np.array([r.get("net_mm", r["thickness_mm"]) for r in rows]) / 1e3, z, color=STRENGTH, linewidth=1.6,
                       label="Largest permitted")
         panel[2].plot(get("M_max_kNm"), z, color=DEMAND, linewidth=1.6)
         panel[3].step(100 * get("vertical_steel_mm2") / (get("length_mm") * get("thickness_mm")), z, color=GRAVITY, linewidth=1.8, where="post",

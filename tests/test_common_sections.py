@@ -8,21 +8,26 @@ from components.model import common_sections as common, damper_hosts
 from components.model.outrigger_layout import CONFIG, LOADS, MODEL, PRESETS
 
 E45 = 5000 * 45 ** .5 * 1e3
-INERTIA = .0005185421753333336           # tube 350 x 16 and four ribs of 84 x 15 mm
+ROUND = "406.4*20 CHS"
+AREA, INERTIA = .024278228026941916, .00045432139445552704            # round tube 406.4 x 20 mm
+RIBBED = "350*350*16 SHS ribs 84*15"
+RIBBED_INERTIA = .0005185421753333336    # tube 350 x 16 and four ribs of 84 x 15 mm
 
 
 def _frame(tag, category, section, area, modulus=E45):
     props = dict(section=section, A=area, E=modulus)
     if "ribs" in section:
-        props.update(ribs_m=[.084, .015], Iy=INERTIA, Iz=INERTIA, J=.000596155264)
+        props.update(ribs_m=[.084, .015], Iy=RIBBED_INERTIA, Iz=RIBBED_INERTIA, J=.000596155264)
+    if section == ROUND:
+        props.update(round_m=[.4064, .02], Iy=INERTIA, Iz=INERTIA, J=2 * INERTIA)
     return dict(object=str(tag), category=category, properties=props)
 
 
-def _model(tube=("350*350*16 SHS ribs 84*15", .026416)):
+def _model(tube=(ROUND, AREA)):
     wall = dict(property="Wall 600", thickness=.6, E=E45)
     return dict(
         frames=[_frame(1, "COLUMN", "Col 1100*1100", 1.21), _frame(2, "COLUMN", "Col 1250*1250", 1.5625),
-                _frame(3, "BEAM", "Beam 480*1000", .48), _frame(4, "BRACE", *tube, 2.1e8)],
+                _frame(3, "BEAM", *next(iter(common.FRAMES["BEAM"].items()))), _frame(4, "BRACE", *tube, 2.1e8)],
         shells=[dict(object="5", category="SHEAR WALL", properties=dict(wall, steel_plate_m=common.PLATE)),
                 dict(object="7", category="SHEAR WALL", properties=wall),                    # above a door, without a plate
                 dict(object="6", category="FLOOR", properties=dict(wall, property="Slab 140", thickness=.14))])
@@ -47,27 +52,42 @@ def test_the_current_sections_have_no_difference():
 
 def test_an_older_brace_tube_is_named_with_the_current_one():
     for old in (("400*400*16 SHS", .024576), ("350*350*20 SHS", .0264)):
-        assert common.differences(_model(old)) == [f"Steel braces: {old[0]} instead of 350*350*16 SHS ribs 84*15"]
+        assert common.differences(_model(old)) == [f"Steel braces: {old[0]} instead of {ROUND}"]
 
 
-def test_the_area_of_the_brace_is_the_tube_with_its_four_ribs():
+def test_the_common_brace_is_a_round_tube_without_ribs():
+    assert common.ROUND_MM == (406.4, 20) and list(common.FRAMES["BRACE"]) == [ROUND]
+    assert common.FRAMES["BRACE"][ROUND] == pytest.approx(AREA, rel=1e-9)
+
+
+def test_the_thinner_tube_is_not_the_common_one():
+    model = _model(("406.4*19.05 CHS", .023182))
+    assert common.differences(model) == [f"Steel braces: 406.4*19.05 CHS instead of {ROUND}"]
+
+
+def test_the_ribbed_study_is_former_and_still_known():
+    old = _model((RIBBED, .026416))
+    assert common.differences(old) == [f"Steel braces: {RIBBED} instead of {ROUND}"]
+    assert common.differences(old, former=True) == []
+    assert common.differences(_model(), former=True) == [f"Steel braces: {ROUND} instead of {RIBBED}"]
+    older = _model(("350*350*16 SHS ribs 90*14", .026416))
+    older["frames"][3]["properties"].update(ribs_m=[.09, .014], Iy=.0005220590453333335, Iz=.0005220590453333335)
+    assert common.differences(older, former=True) == [f"Steel braces: 350*350*16 SHS ribs 90*14 instead of {RIBBED}"]
+
+
+def test_the_former_brace_has_the_area_of_its_tube_and_ribs():
     from components.nonlinear_time_history.buckling_braces import rib_section
-    (area,) = common.FRAMES["BRACE"].values()
-    assert area == pytest.approx(.35 ** 2 - .318 ** 2 + rib_section(.35, (.084, .015))[0], rel=1e-9)
-
-
-def test_the_former_ribs_have_the_same_area_and_are_still_found():
-    model = _model(("350*350*16 SHS ribs 90*14", .026416))
-    model["frames"][3]["properties"].update(ribs_m=[.09, .014], Iy=.0005220590453333335, Iz=.0005220590453333335)
-    assert common.differences(model) == ["Steel braces: 350*350*16 SHS ribs 90*14 instead of 350*350*16 SHS ribs 84*15"]
-
-
-def test_the_common_rib_is_written_once():
-    assert common.RIBS_MM == (84, 15) and list(common.FRAMES["BRACE"]) == ["350*350*16 SHS ribs 84*15"]
+    assert common.FORMER_BRACE == {RIBBED: pytest.approx(.35 ** 2 - .318 ** 2 + rib_section(.35, (.084, .015))[0], rel=1e-9)}
 
 
 def test_a_right_name_with_another_area_is_found():
-    assert "0.02458" in common.differences(_model(("350*350*16 SHS ribs 84*15", .024576)))[0]
+    assert "0.02458" in common.differences(_model((ROUND, .024576)))[0]
+
+
+def test_a_right_name_with_another_wall_is_found():
+    model = _model()
+    model["frames"][3]["properties"]["round_m"] = [.4064, .019]
+    assert "different tube or inertia" in common.differences(model)[0]
 
 
 def test_braces_replaced_by_dampers_do_not_count():
@@ -78,9 +98,9 @@ def test_braces_replaced_by_dampers_do_not_count():
 
 @pytest.mark.parametrize("part, key, value, word", [
     (0, "thickness", .5, "Walls and coupling beams: 500 mm instead of 600 mm"),
-    (0, "steel_plate_m", .02, "Steel plates in the walls: 20 mm instead of 28 mm"),
-    (0, "steel_plate_m", None, "Steel plates in the walls: none instead of 28 mm"),
-    (1, "steel_plate_m", .02, "Steel plates in the walls: 20 mm and 28 mm instead of 28 mm"),
+    (0, "steel_plate_m", .02, f"Steel plates in the walls: 20 mm instead of {1e3 * common.PLATE:g} mm"),
+    (0, "steel_plate_m", None, f"Steel plates in the walls: none instead of {1e3 * common.PLATE:g} mm"),
+    (1, "steel_plate_m", .02, f"Steel plates in the walls: 20 mm and {1e3 * common.PLATE:g} mm instead of {1e3 * common.PLATE:g} mm"),
     (2, "thickness", .15, "Floor slab: 150 mm instead of 140 mm"),
     (0, "E", 5000 * 60 ** .5 * 1e3, "Concrete: M60 instead of M45")])
 def test_shell_thickness_and_concrete_are_compared(part, key, value, word):
@@ -146,17 +166,19 @@ def test_a_layout_with_the_current_sections_gets_the_studio_groups_and_scripts(t
                                       proposed=[dict(source_frame="4", parameters=common.DAMPER)])))
     row = retained_fvd.study_layout(damped)
     assert (row["braces"], row["legs"]) == (0, 1), "a damper takes the place of its brace"
+    ribbed = _study(tmp_path / "ribbed", lambda n, m: m.update(_model((RIBBED, .026416))))
+    assert retained_fvd.study_layout(layout_of(ribbed, "M1"))["braces"] == 1, "the study before stays open in full"
     old = _study(tmp_path / "old", lambda n, m: m["shells"][1]["properties"].update(thickness=.2))
     assert retained_fvd.study_layout(layout_of(old, "M1")) is None
 
 
-def test_the_shared_study_warns_about_old_sections_and_keeps_working(tmp_path, capsys):
+def test_the_shared_study_refuses_old_sections(tmp_path):
     from components.ui import opensees_studio_run_all as ui
-    ui.linear_study(_study(tmp_path / "new"))
-    assert "[SECTIONS]" not in capsys.readouterr().out
+    new = _study(tmp_path / "new")
+    assert ui.linear_study(new)[0] == new.resolve()
     old = _study(tmp_path / "old", lambda name, model: model.update(_model(("400*400*16 SHS", .024576))))
-    assert ui.linear_study(old)[0] == old.resolve()
-    assert "400*400*16 SHS instead of 350*350*16 SHS ribs 84*15" in capsys.readouterr().out
+    with pytest.raises(ValueError, match="400.400.16 SHS instead of 406.4.20 CHS.*" + common.CURRENT_STUDY):
+        ui.linear_study(old)
 
 
 def test_the_pinned_study_keeps_its_section_note(tmp_path, monkeypatch):
@@ -167,7 +189,30 @@ def test_the_pinned_study_keeps_its_section_note(tmp_path, monkeypatch):
     assert json.loads(pin.read_bytes())["sections"] == common.SAME
     ui.remember_study(_study(tmp_path / "old", lambda n, m: m.update(_model(("400*400*16 SHS", .024576)))))
     assert json.loads(pin.read_bytes())["sections"].startswith("OLD SECTIONS")
-    assert ui.linear_study()[0] == (tmp_path / "old").resolve()
+    with pytest.raises(ValueError, match=common.CURRENT_STUDY):
+        ui.linear_study()
+
+
+def test_a_nonlinear_run_and_the_damper_sizing_refuse_an_old_building(tmp_path, monkeypatch):
+    """Both stop before they write anything. The current building passes this check."""
+    from types import SimpleNamespace
+
+    from components.nonlinear_time_history import damped_outrigger as runner
+    from components.sections import fvd_building_sizing as sizing
+    from components.ui import opensees_studio_case, opensees_studio_inputs
+
+    old = _study(tmp_path / "old", lambda n, m: m.update(_model((RIBBED, .026416))))
+    new = _study(tmp_path / "new")
+    monkeypatch.setattr(opensees_studio_case, "load_case", lambda root: SimpleNamespace(root=root, can_launch_analyses=True, model_sha256="a"))
+    monkeypatch.setattr(opensees_studio_inputs, "_linked_motions", lambda case: [])
+    before = sorted(tmp_path.rglob("*"))
+    with pytest.raises(ValueError, match="M1 is not the current building.*" + common.CURRENT_STUDY):
+        runner.run(old / "M1", dict(event="Kobe"))
+    with pytest.raises(ValueError, match="registered Kobe pair"):
+        runner.run(new / "M1", dict(event="Kobe"))
+    with pytest.raises(ValueError, match=common.CURRENT_STUDY):
+        sizing.run(old)
+    assert sorted(tmp_path.rglob("*")) == before
 
 
 def test_command_line_exit_code(tmp_path, capsys):
@@ -189,9 +234,26 @@ def test_a_study_with_a_missing_model_still_gets_a_note(tmp_path):
     assert common.main([str(root)]) == 1
 
 
-def test_ribbed_tube_cannot_be_replaced_by_similar_area_or_stale_inertia():
+def test_the_round_tube_cannot_be_replaced_by_similar_area_or_stale_inertia():
     assert common.differences(_model(("350*350*20 SHS", .0264)))
-    for bad in (dict(ribs_m=[.1, .014]), dict(Iy=.0004), dict(J=.0007)):
+    for bad in (dict(round_m=[.4, .02]), dict(Iy=.0004), dict(J=.0007)):
         model = _model()
         model["frames"][-1]["properties"].update(bad)
         assert common.differences(model)
+
+
+ARCHIVE_READERS = {"chs406.py", "chs457_coupling.py", "chs457_end.py", "chs457_history.py", "chs457_hooks.py", "chs457_report.py", "chs457_split.py",
+                   "chs457_export.py", "chs406_compare.py", "chs406_isolation.py", "chs406_thickness.py", "p28_force_alignment.py", "p28_material_card.py", "p28_move_report.py", "p28_r84_review.py", "p28_panel.py",
+                   # Codex's checks of the closed study with 480 mm beams and 28 mm plates. They say nothing about the current building.
+                   "net20_beam_options.py", "net20_plate.py", "net20_slab.py", "net20_slab_control.py"}
+
+
+def test_no_new_module_starts_from_an_older_study():
+    """New code takes ``CURRENT_STUDY``. The listed modules read closed studies and the list may only become shorter."""
+    import re
+    from pathlib import Path
+
+    folder = Path(common.__file__).parents[1]
+    found = {path.name for path in folder.rglob("*.py")
+             if any(name != common.CURRENT_STUDY for name in re.findall(r"Common\d{3}_[A-Z]+\d\w*", path.read_text(encoding="utf-8")))}
+    assert found <= ARCHIVE_READERS, f"Use common_sections.CURRENT_STUDY in {sorted(found - ARCHIVE_READERS)}"

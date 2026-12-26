@@ -705,6 +705,7 @@ def run(export, plan, *, expected_model_sha256=None, linear_static=None, linear_
         raise ValueError("Select a complete, runnable export.")
     if expected_model_sha256 and case.model_sha256 != expected_model_sha256:
         raise ValueError("The model changed after this run was requested. Reopen the case.")
+    common_sections.require_current(case.root)
     records = [row for row in _linked_motions(case) if row["event"] == plan["event"]]
     if len(records) != 2:
         raise ValueError(f"Link the registered {plan['event']} pair in the Ground motions tab first.")
@@ -733,11 +734,8 @@ def run(export, plan, *, expected_model_sha256=None, linear_static=None, linear_
     out = runs_folder(case.root) / name
     out.mkdir(parents=True)
     print("[OUTPUT]", out, flush=True)
-    sections = common_sections.case_differences(case.root)
-    if sections:
-        print("[SECTIONS] Not the current common sections. " + "; ".join(sections), flush=True)
     atomic_json(out / "Inputs.json", dict(
-        other_sections=sections, linear_reference=basis,
+        other_sections=[], linear_reference=basis,
         plan=plan, scope=SCOPE, layout=layout.get("variant"), storeys=layout.get("storeys"), devices=devices,
         model_sha256=case.model_sha256, config_sha256=case.config_sha256, source_edb_sha256=case.source_edb_sha256,
         sizing_sha256=sha256_file(receipt) if devices else None,

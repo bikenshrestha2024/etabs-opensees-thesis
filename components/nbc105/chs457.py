@@ -68,7 +68,7 @@ def plan(root, name, *, size=SIZE):
         require(
             f["category"] == "BRACE"
             and f["object"] == row["source"]
-            and p["section"] in common.FRAMES["BRACE"]
+            and p["section"] in common.FORMER_BRACE
             and f["nodes"] == [int(row["node_1"]), int(row["node_2"])]
             and f["hinged_brace"]
             and f["release_i"]

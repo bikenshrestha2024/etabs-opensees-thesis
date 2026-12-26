@@ -26,6 +26,8 @@ On Windows, after a successful linear-only layout run, the CLI and GUI request r
 
 Use `--independent-axes` to repeat the direct spectrum analysis with two independent assemblies per state. Guided shell cases otherwise reuse one elastic gravity state and mode set for X and Y in the same worker. No modal data cross from ULS to SLS, between layouts, or from a prior run.
 
+The gravity stage also runs the [load path check](../gravity/load_path.py.md): every gravity load must reach the 32 supports, and the beams must bring it there.
+
 The optional `IS_INITIAL` stage uses ULS and is included in the [seven-layout linear preset](linear_layout_matrix.py.md). A linear-only request ignores unused history-state controls. The CLI accepts `--stages GRAVITY COMBINATIONS DRIFT MODAL MRSM IS_INITIAL CHECK --states ULS SLS --workers 1`.
 
 [Source](../../../../components/model/run_all_checks.py) · [Window](../ui/opensees_studio_run_all.py.md) · [Stage runner](headless_stage_runs.py.md)

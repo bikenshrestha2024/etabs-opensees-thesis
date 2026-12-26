@@ -23,7 +23,7 @@ This writes one complete IFC file for each layout M0 to M6 into `REPORTS/ALL_LAY
 | Slabs | 350 | 140 mm |
 | Wall piers, each with one steel plate | 225 | 600 mm with 28 mm in the middle |
 | Coupling beams | 100 | 600 × 1,500 mm |
-| Steel braces | 0 to 112 | SHS 350 × 350 × 16 with ribs 84 × 15 mm |
+| Steel braces | 0 to 112 | round tube 406.4 × 20 mm, no ribs |
 | Dampers | 0 to 40 | axis only |
 
 `Common_Mn_members.csv` lists every member with its storey, section and model objects. `Common_Mn_supports.csv` lists the 32 supports.

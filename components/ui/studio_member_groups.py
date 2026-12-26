@@ -5,6 +5,7 @@
 import re
 from collections import Counter
 
+from components.model.common_sections import FRAMES
 from components.nonlinear_time_history.wall_steel_plates import GROUP as PLATE, PART
 
 FAMILIES = {
@@ -34,6 +35,19 @@ SIZED = {
 LINKS = "Coupling beam links"
 PLATES = "09 Steel plates in the walls"      # only in models that have them
 BRACES = "04 Braces · "                      # the rest of this name is the brace section of the model
+BEAMS = "01 Beams · "                        # the rest of this name is the beam size of the model
+ARCHIVE_BEAM = 480, 1000                     # mm, beams of the studies before the current building
+
+
+def beam_group(width, depth):
+    """Name of the beam group. Only the current size and the archived 480 mm beam are known.
+
+    [REF docs/source/components/ui/studio_member_groups.py.md]
+    """
+    current = {tuple(float(v) for v in name.split()[1].split("*")) for name in FRAMES["BEAM"]}
+    if (width, depth) not in current | {ARCHIVE_BEAM}:
+        raise ValueError(f"Unexpected BEAM dimensions {width, depth}")
+    return f"{BEAMS}{width:g} × {depth:g} mm"
 
 
 def brace_group(section):
@@ -50,24 +64,28 @@ def brace_group(section):
 
 
 def _groups_for(groups):
-    names = SIZED if SIZED["BEAM"] in groups else FAMILIES
-    if names is SIZED:
-        names = {**SIZED, "BRACE": next((g for g in groups if g.startswith(BRACES)), SIZED["BRACE"])}
+    beams = next((g for g in groups if g.startswith(BEAMS)), None)
+    names = FAMILIES
+    if beams:
+        names = {**SIZED, "BEAM": beams, "BRACE": next((g for g in groups if g.startswith(BRACES)), SIZED["BRACE"])}
     return {**names, PLATE: PLATES} if PLATES in groups else names
 
 
 def complete(evidence):
     """True when a saved Studio project has every size group. [REF docs/source/components/ui/studio_member_groups.py.md]"""
     saved = evidence.get("member_group_counts", {})
-    return set(SIZED.values()) - {SIZED["BRACE"]} <= set(saved) and any(g.startswith(BRACES) for g in saved)
+    fixed = set(SIZED.values()) - {SIZED["BRACE"], SIZED["BEAM"]}
+    return fixed <= set(saved) and all(any(g.startswith(start) for g in saved) for start in (BRACES, BEAMS))
 
 
-def _size_group(role, section, brace=None):
+def _size_group(role, section, brace=None, plate=0.):
     if role in ("COLUMN", "BEAM", "BRACE"):
         dims = section["b"], section["h"]
+        if role == "BEAM":
+            return beam_group(*dims)
         if role == "COLUMN" and dims == (1250, 1250):
             return SIZED["LARGE_COLUMN"]
-        expected = {"COLUMN": (1100, 1100), "BEAM": (480, 1000), "BRACE": (350, 350)}
+        expected = {"COLUMN": (1100, 1100), "BRACE": (350, 350)}
         if role == "BRACE" and brace and brace.endswith(" CHS"):
             if section.get("name") != brace:
                 raise ValueError("CHS group and brace section differ")
@@ -78,6 +96,8 @@ def _size_group(role, section, brace=None):
     elif role == "COUPLING BEAM" and "t" not in section:
         if (section["b"], section["h"]) != (600, 1500):
             raise ValueError(f"Unexpected R90 {role} dimensions")
+    elif role == "SHEAR WALL" and section["t"] + plate == 600:          # the concrete beside the steel plate
+        return SIZED[role]
     elif role != "FVD" and section["t"] != (140 if role == "FLOOR" else 600):
         raise ValueError(f"Unexpected R90 {role} thickness")
     return SIZED[role]
@@ -152,10 +172,13 @@ def assign(project, evidence, headers, brace=None):
     [REF docs/source/components/ui/studio_member_groups.py.md]
     """
     braces = brace_group(brace)
-    groups = {braces if role == "BRACE" else name: [] for role, name in SIZED.items()}
     found = Counter()
     seen = set()
     sections = {s["tag"]: s for s in project["sections"]}
+    first = next((sections[el["sec"]] for el in project["elements"] if el["group"] == "BEAM"), None)
+    plate = next((sections[el["sec"]]["t"] for el in project["elements"] if el["group"] == PLATE), 0.)
+    own = dict(BRACE=braces, BEAM=beam_group(first["b"], first["h"]) if first else SIZED["BEAM"])
+    groups = {own.get(role, name): [] for role, name in SIZED.items()}
     header, links, plates = None, [], []
     for el, a in zip(project["elements"], evidence["element_assignments"], strict=True):
         tag = el["tag"]
@@ -176,7 +199,8 @@ def assign(project, evidence, headers, brace=None):
             if el["kind"] != "shell":
                 raise ValueError("Expected shell panels for the core")
             source = str(a["source_object"])
-            sections[el["sec"]]["name"] = "Shear walls · 600 mm"
+            concrete = sections[el["sec"]]["t"]
+            sections[el["sec"]]["name"] = "Shear walls · 600 mm" + (f", {concrete:g} mm of it concrete" if plate and concrete + plate == 600 else "")
             if source in headers:
                 found[source] += 1
                 role = "COUPLING BEAM"
@@ -200,8 +224,10 @@ def assign(project, evidence, headers, brace=None):
             if el["kind"] != "damper":
                 raise ValueError("Expected a device at every FVD tag")
         # A damper's section points at the replaced host. Use the device role first.
-        name = _size_group(role, sections[el["sec"]], brace)
+        name = _size_group(role, sections[el["sec"]], brace, plate)
         name = braces if role == "BRACE" else name
+        if name not in groups:
+            raise ValueError(f"One BEAM size per model. Found {own['BEAM']} and {name}")
         a["selection_group"] = name
         groups[name].append(tag)
     if not headers or set(found) != set(headers):

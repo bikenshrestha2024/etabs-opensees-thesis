@@ -51,3 +51,7 @@ A response spectrum check looks at X and Y one after the other. In a record both
 - The raised force beside a brace (Annex B §6.2) belongs to the spectrum design and is not repeated here.
 - The records run in one orientation, X with the first and Y with the second component.
 - A pass is a number inside its limit, not a design approval.
+
+## Saved modes of a plated wall
+
+Saved modes are used again only when they say `wall_concrete: BESIDE_PLATE`. Older ones hold the full 600 mm of concrete beside the plate.

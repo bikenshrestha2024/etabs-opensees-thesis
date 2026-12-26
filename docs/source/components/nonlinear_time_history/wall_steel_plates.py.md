@@ -136,7 +136,23 @@ Edge steel also raises the bending strength, so a wall can attract more shear be
 | Stiffness | E 200 GPa, ν 0.3, full thickness | Steel does not crack. The concrete wall keeps the reduced stiffness of NBC 105:2025 §3.4, Table 3-1, pp. 18-19 |
 | Weight | 7,850 kg/m³ less the concrete that the plate replaces | About 1.5 kN/m² for 28 mm |
 
-`elastic_share` gives the force of the plate over the force of the concrete wall, from the two stiffnesses. For 28 mm in a 600 mm wall at ULS it is 0.51 for shear and 0.59 for axial force and bending. So the plate takes about a third of the whole wall force. `elastic_use` then checks the plate as a strip of steel:
+### Concrete beside the plate
+
+Since 26 December 2026, 22:50, the concrete of a wall with a plate is only the concrete beside it: 600 − 36 = 564 mm. Before, the full 600 mm counted together with the plate, so 36 mm counted twice in stiffness and strength. The weight was already right.
+
+| Place | Rule | Function |
+|---|---|---|
+| Elastic wall | One shell with the same E t and E t³ as the two leaves: t = √((600³ − 36³) / 564) = 618.8 mm, E × 564 / 618.8. The cracked factor of NBC 105:2025 main code §3.4 Table 3-1, p. 19, stays on top | `net_concrete` |
+| Nonlinear wall | The strips of `E_SFI_MVLEM_3D` are 564 mm thick. `-ThickMod` keeps the out-of-plane stiffness of the two leaves. The bars keep their area, so their ratio grows by 600 / 564 | `nonlinear_concrete`, `concrete_only` |
+| Design of the piers | Bending, axial force, NBC 105:2025 Annex A §5.2 shear stress (pp. 76-77) and construction joint on 564 mm. Least bar ratios and hoops stay on 600 mm | `concrete_only` |
+| ACI rule for the nonlinear runs | The limit of the concrete alone counts 564 / 600. The plate alone still decides | [aci_wall_shear](aci_wall_shear.py.md) |
+| Both Studio files | Wall shells of 564 mm beside plate shells of 36 mm. The out-of-plane stiffness there is a little low | [opensees_studio_project](../ui/opensees_studio_project.py.md) |
+
+Effect on M1 at ULS: periods 2.220 → 2.232 s in Y, 1.823 → 1.831 s in X, so 0.5% longer. Codex found the double count and used the same two conditions in [CHS457](../../../validation/CHS457_RECHECK.md). `chs457_net` and `chs406_*` change old saved models. Do not apply them to a model built with this code, or the space of the plate is taken out twice.
+
+Saved load cases, elastic modes and designs from before this change are refused. They carry no `wall_concrete` or `net_mm` entry.
+
+`elastic_share` gives the force of the plate over the force of the concrete beside it, from the two stiffnesses. For 28 mm in a 600 mm wall at ULS it is 0.54 for shear and 0.62 for axial force and bending, for 36 mm 0.70 and 0.80. So the plate of 36 mm takes about 41% of the whole wall shear. `elastic_use` then checks the plate as a strip of steel:
 
 - shear against 0.9 × 0.6 Fy × t × length, Eq. H6-1,
 - axial force and bending against the plastic strength (N/Np)² + M/Mp ≤ 1, with the stress reduced for the shear by von Mises.

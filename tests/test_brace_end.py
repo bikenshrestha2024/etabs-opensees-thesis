@@ -61,11 +61,13 @@ def test_the_embedded_plate_covers_both_stages_of_a_brace_pair():
 
 
 def test_the_wall_plate_uses_the_shared_stud_rule():
+    from components.model.common_sections import PLATE
+    from components.nbc105 import p28_connectors as stud
     from components.nbc105.chs457_plate import connector
 
     rows = end.wall_plate(150)
     studs = [r for r in rows if r["check"].startswith("Studs")]
-    assert [r["use"] for r in studs] == [pytest.approx(connector(w, h, 150)["steel_ratio"]) for w, h in end.PIERS_MM]
+    assert [r["use"] for r in studs] == [pytest.approx(connector(w, h, 150)["steel_ratio"] * 1e3 * PLATE / stud.T) for w, h in end.PIERS_MM]
     assert max(r["use"] for r in rows) <= 1
 
 

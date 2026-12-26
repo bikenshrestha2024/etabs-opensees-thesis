@@ -272,8 +272,11 @@ class DesignedModel:
         self.plates = wall_steel_plates.thicknesses(self.design["walls"], {p["id"]: p["source_shell_indices"] for p in piers})
         for pier in piers:
             row = rows.pop(pier["id"])
-            fck, level = row["fck_MPa"], row["horizontal_ratio"]
-            web = self._panel("WEB", self._concrete(fck), level, row["web_ratio"], self._limits(fck))
+            if row.get("plate_mm") and not row.get("net_mm"):
+                raise ValueError("This design counts concrete where the wall plates are. Make the design again.")
+            fck, ratios = row["fck_MPa"], [row["horizontal_ratio"], row["web_ratio"], row["end_ratio"] if row["end_bars"] else row["web_ratio"]]
+            level, middle, edge = wall_steel_plates.concrete_only(row["thickness_mm"], row.get("plate_mm"), *ratios)[1:]    # the bars keep their area
+            web = self._panel("WEB", self._concrete(fck), level, middle, self._limits(fck))
             end, bar, hoops = web, row["end_bars"][1] if row["end_bars"] else None, row["end_hoops"]
             if bar is None and self.confine_all_ends:
                 # The web bars run through the end. Only hoops are added, by the rule for a required end zone.
@@ -284,7 +287,7 @@ class DesignedModel:
                     raise ValueError(f"No hoop confines the ends of pier {pier['id']}.")
                 grade = self._grade(fck)
                 core = wall_end_core(row, bar, hoops, grade["fc_cylinder_mpa"], abs(grade["eps_c0"]), self.fy, self.coefficient)
-                end = self._panel("END_ZONE", self._concrete(fck, core), level, row["end_ratio"] if row["end_bars"] else row["web_ratio"],
+                end = self._panel("END_ZONE", self._concrete(fck, core), level, edge,
                                   dict(fcc_MPa=core["fcc"], eps_cc=core["ecc"], eps_cu=core["ecu"], eps_cr=self._limits(fck)["eps_cr"]))
             out.update((i, (web, end)) for i in pier["source_shell_indices"])
         if rows:

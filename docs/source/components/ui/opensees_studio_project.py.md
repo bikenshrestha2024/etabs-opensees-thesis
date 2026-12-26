@@ -94,3 +94,9 @@ The R90 export replays the linear wall splits before assigning the eight size gr
 Both Studio files show the [wall plates](../nonlinear_time_history/wall_steel_plates.py.md) as shells of their own on the nodes of the walls, in the group `WALL STEEL PLATE`, with the element numbers of the solver.
 
 The reference modulus of the brace steel is stored in MPa. The writer read it as GPa, so steel braces outside the retained study came out 1,000 times too stiff in the Studio files. The solver runs of this project never used that number. The writer now takes the modulus from the braces of the saved model.
+
+Both Studio files show the floors as `ShellDKGQ` and the walls as `ShellMITC4`, like the analysis ([reason](../shared/shell_actions.py.md#floor-element)).
+
+## Walls with a plate
+
+The wall shells get the thickness of the concrete beside the plate, 564 mm, and the plate is a shell of 36 mm on the same nodes. So the space of the plate counts once.

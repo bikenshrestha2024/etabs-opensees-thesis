@@ -21,13 +21,13 @@ With `elastic_shells`, the module stores the damping in a form that OpenSees eva
 
 | Part | Usual form | Form used now | Why it is the same |
 |---|---|---|---|
-| Elastic slab shells (`ShellMITC4`) | `betaKc`, the committed stiffness | `betaK0`, the initial stiffness | The stiffness of an elastic shell never changes. OpenSees stores the initial matrix once, but it forms and copies the committed one after every step |
+| Elastic slab shells (`ShellDKGQ`) | `betaKc`, the committed stiffness | `betaK0`, the initial stiffness | The stiffness of an elastic shell never changes. OpenSees stores the initial matrix once, but it forms and copies the committed one after every step |
 | Mass part of all structural elements | `alphaM` on the elements and on the nodes | `alphaM` on the nodes only | The building has its mass on the nodes. The element mass is zero, but OpenSees still multiplies a 24 × 24 matrix of zeros for every wall element and iteration |
 | Beams, columns, walls and coupling beams | `betaKc` | `betaKc`, unchanged | Their stiffness changes, so the committed matrix is needed |
 
 The module does not assume this. It sets one fixed random velocity at all nodes, reads the damping forces of both forms and compares them. If they differ by more than 1e-12 of the largest force, for example because an element has its own mass, the usual form stays. The velocities are put back. The result is saved as `storage` in `Rayleigh_Damping_Assignment.json`. Only an elastic `ShellMITC4` may be listed. Another element type is refused.
 
-Code read for this: `Element::setRayleighDampingFactors`, `Element::commitState`, `Element::getRayleighDampingForces`, `ShellMITC4::getInitialStiff`, `ShellMITC4::getTangentStiff` and `E_SFI_MVLEM_3D::getMass` in the [OpenSees source](https://github.com/OpenSees/OpenSees). Timing: [speed study](../../../validation/20261223_NLTHA_SPEED/README.md).
+Code read for this: `Element::setRayleighDampingFactors`, `Element::commitState`, `Element::getRayleighDampingForces`, `ShellDKGQ::getInitialStiff`, `ShellMITC4::getInitialStiff`, `ShellMITC4::getTangentStiff` and `E_SFI_MVLEM_3D::getMass` in the [OpenSees source](https://github.com/OpenSees/OpenSees). Timing: [speed study](../../../validation/20261223_NLTHA_SPEED/README.md).
 
 ## References
 

@@ -16,6 +16,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 
 - [comparison_bundle.py](comparison_bundle.py)
 - [direct_opensees.py](direct_opensees.py)
+- [load_path.py](load_path.py)
 - [etabs_reaction_support_filter.py](etabs_reaction_support_filter.py)
 - [evidence_workflow.py](evidence_workflow.py)
 - [gui_and_reports.py](gui_and_reports.py)

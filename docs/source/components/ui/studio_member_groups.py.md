@@ -23,6 +23,12 @@ The normal review shows the coupling beams as the elastic runs model them: 200 b
 
 A model with [wall plates](../nonlinear_time_history/wall_steel_plates.py.md) has a ninth group, "Steel plates in the walls". Its elements keep the tags of the solver. When the wall edge plan splits a wall panel, the plate on it is split in the same way. A model without plates keeps the eight groups.
 
+## Size of the beams and walls
+
+`beam_group` names the beam group after the beam in the model, such as `01 Beams · 550 × 1000 mm`. The current size comes from [common_sections](../model/common_sections.py.md). The archived 480 mm beam still opens. Any other size, or two sizes in one model, is refused.
+
+A plated wall is drawn as the concrete beside the plate, 564 mm, with the 36 mm plate as a shell of its own. Together they must give the 600 mm wall. The section name says `Shear walls · 600 mm, 564 mm of it concrete`.
+
 ## Name of the brace group
 
 `brace_group` makes the name from the brace section saved in the model, such as `04 Braces · SHS 350 × 350 × 16 · ribs 84 × 15 mm`. Projects saved earlier with the text `ribs 90 × 14 mm` still open. Save them again to get the right name.

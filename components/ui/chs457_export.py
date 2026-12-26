@@ -73,7 +73,7 @@ def assemble(root, out, name):
         raise ValueError("Use a new sibling of the R84 study")
     source, dest = root / name, out / name
     original = load_case(source)
-    if case_differences(source):
+    if case_differences(source, former=True):
         raise ValueError("Unexpected source sections")
     cfg = json.loads(original.config_path.read_bytes())
     _configure(cfg, name)
@@ -217,7 +217,7 @@ def verify(root, case):
     """
     name = case.root.name
     source = load_case(Path(root) / name)
-    if case.root.is_relative_to(Path(root).resolve()) or case_differences(source.root):
+    if case.root.is_relative_to(Path(root).resolve()) or case_differences(source.root, former=True):
         raise ValueError("An independent trial and intact R84 reference are required")
     lineage = json.loads((case.root / layouts.RECEIPT).read_bytes())
     if (lineage["reference_model_sha256"], lineage["reference_config_sha256"]) != (

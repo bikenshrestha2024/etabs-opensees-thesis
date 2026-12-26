@@ -4,7 +4,7 @@
 
 **[P28 CHS and transfer floors](docs/validation/P28_MOVE.md)** · [Offline report](REPORTS/STUDIES/R90/Standalone/Plate28/Move). In the GUI or either Studio choose **P28 · Whole building → CHS results, R84 & Revit**. The 35 mm tube retains M1 axial flags. The connector and anchorage options remain research alternatives.
 
-**Common sizes, 26 December 2026** · [One list for M0 to M6](docs/validation/20261226_SHS350x16_R84x15_SIZES/README.md): beams 480 × 1,000, columns 1,100 and 1,250, walls and coupling beams 600 with a 28 mm plate in the piers, braces SHS 350 × 350 × 16 with ribs 84 × 15, dampers Cd 5,200. Studies named R90 below use the former ribs of 90 × 14 mm and stay for comparison. [The papers against these sizes](docs/validation/20261226_PAPERS_AGAINST_DESIGN/README.md) also explains why two reports can show different numbers for one member.
+**Current building, 26 December 2026** · [Sizes, checks and connections of M0 to M6](docs/validation/20261226_CURRENT_BUILDING/README.md): beams 550 × 1,000, columns 1,100 and 1,250, walls and coupling beams 600 with a 36 mm plate in the piers, **round braces 406.4 × 20 mm without ribs**, dampers Cd 5,200, one set of bars. Everything named R84, R90, P28 or CHS457 below is an older study and stays as an archive. [The papers against the design](docs/validation/20261226_PAPERS_AGAINST_DESIGN/README.md).
 
 **P28 member design** · [Read the sizing and confinement checks](docs/validation/P28_DETAIL.md) · [Get the offline tables](REPORTS/STUDIES/R90/Standalone/Plate28/Detail). Open **P28 · Whole building → Sizes & confinement** in the GUI or either Studio. Saved motions exceed the revised beam screen and the combined design remains open.
 
@@ -173,8 +173,6 @@ Start with [the detailed source-bound verification runbook](docs/review/ETABS_EQ
 
 [M45 common rebar by storey · M0–M6](docs/validation/CHS457_BARS.md) · [Beam marks](REPORTS/STUDIES/CHS457/BeamBars/Marks.csv) · [Column types](REPORTS/STUDIES/CHS457/ColumnBars/Types.csv) · [Wall bands](REPORTS/STUDIES/CHS457/WallBars/Bands.csv) · [Coupling diagonals](REPORTS/STUDIES/CHS457/CouplingBars/Schedule.csv)
 
-## M45 net wall study and 20 mm controls
+## Net wall study of Codex (19.05 mm, closed)
 
-[Study and governing assumptions](docs/validation/CHS406.md) · [Schedules and force comparisons](REPORTS/STUDIES/CHS406/README.md)
-
-Use the 19.05 mm CHS406.4 net-wall results for the matched seven-layout run. Keep the 20 mm first-order archive, the 20 mm P-Delta controls and previous CHS457 runs separate. Brace 1232 depends on both the force basis and the unsupported length. For M3 storey 13 report concrete shear, steel shear and the total at the same cut. The plate share requires connection verification. Research only, with open detailing. Claude retains the nonlinear tower runs.
+[Study](docs/validation/CHS406.md) · [Schedules](REPORTS/STUDIES/CHS406/README.md). It stays as an archive. With 19.05 mm four braces of M1 are over the limit at full length, with 20 mm none. New work uses the current study above.

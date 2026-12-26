@@ -9,6 +9,7 @@ import math
 from hashlib import sha256
 from uuid import uuid4
 
+from components.shared.shell_actions import FLOOR_SHELL
 from components.ui import etabs_grid_display, opensees_studio_cases
 
 from components.inputs.output_contract import atomic_json, safe_component, stage_new_report_bundle
@@ -166,8 +167,10 @@ def _review_model(case, peer, brb, beams=True):
                 thickness = _number(p.get("thickness"), f"{role} {owner} thickness", positive=True)
                 # Studio validates sec on shells, then builds PlateFiber from
                 # the element material and thickness. Keep the two in sync.
-                mm = thickness * 1000.0
-                element.update(kind="shell", sec=shell_section(material, mm, f"Shell {mm:g} mm"), shell_type="ShellMITC4", thickness=mm)
+                # The plate of a wall is a shell of its own, so the wall shell gets the concrete beside it.
+                mm = round(wall_steel_plates.concrete_only(thickness * 1000.0, p.get(wall_steel_plates.PROPERTY, 0.) * 1000.0)[0], 6)
+                element.update(kind="shell", sec=shell_section(material, mm, f"Shell {mm:g} mm"), thickness=mm,
+                               shell_type=FLOOR_SHELL if role == "FLOOR" else "ShellMITC4")
             add(element, owner, role)
     for index, shell in plated:                                         # on the nodes of the wall, with the tags of the solver
         mm = round(shell["properties"][wall_steel_plates.PROPERTY] * 1000., 6)
@@ -476,7 +479,7 @@ def _portable_project(review, evidence, peer, brb):
                                          **{axis: geometry[axis] / 1e12 for axis in ("Iy", "Iz", "J")})
             element["section_id"] = sections[key]["id"]
             if kind == "shell":
-                element["type"] = "ShellDKGT" if len(node_ids) == 3 else "ShellMITC4"
+                element["type"] = "ShellDKGT" if len(node_ids) == 3 else row["shell_type"]
             else:
                 element.update(type="ElasticBeamColumn", auto_mesh=False)
                 if row.get("vecxz"):

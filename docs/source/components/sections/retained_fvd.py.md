@@ -42,3 +42,5 @@ The [M5 linear replay](../nbc105/r90_columns.py.md) keeps the original amplified
 ## P28 study access
 
 The current reference uses 84 × 15 mm ribs. The original R90 P28 input is eligible for study display only when its model, configuration and applicable device review match the pinned identities. It stays classified as a previous section set. This route grants no damper acceptance or access to a different model’s archived sizing. See [the CHS study](../../../validation/P28_MOVE.md).
+
+The retained dampers belong to an older building. The module reads it as an archive and does not size the current one.

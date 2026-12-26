@@ -19,8 +19,10 @@ Test with `python -m pytest tests/test_linear_layout_matrix.py`.
 In Direct OpenSeesPy choose an R90 layout and **Python / Tcl models**. It opens the verified files or offers to build them when absent. Use **Model & sizes → Write beam scripts + Studios** in Direct to regenerate all seven. From the repository root you can also run
 
 ```powershell
-python -m components.model.linear_domain "path\to\Common480_SHS350x16_R90x14" --scripts --open
+python -m components.model.linear_domain "path\to\Common550_CHS406x20_P36" --scripts --open
 ```
+
+For walls with steel plates the site data and weight come from the saved combination run of the same model, settings and floor weights. The study must have the current sizes or be a pinned older one ([retained_fvd](../sections/retained_fvd.py.md)).
 
 Keep the seven model folders together for generation. After generation each script stands alone. The timestamped folder under `OpenSees_Python` contains Mesh.html, solver node and element tables, Python and Tcl scripts and Domains.csv with file hashes. Keep these geometry-bearing outputs private. Open the scripts in an editor or run them in OpenSees. Executing a build **wipes the existing OpenSees domain**. No ETABS, project imports, ground motion or spreadsheet is needed to build a generated file.
 
@@ -71,3 +73,5 @@ The check of the OpenSees mesh also lists the [wall plates](../nonlinear_time_hi
 The scripts and their Studio pair can be written for the retained study and for every study with the current common sections. They need the saved linear review of all seven layouts.
 
 `floor_weights` gives the seismic weight of each floor from the saved story table: dead load in full, 0.3 of the ordinary live load and 0.6 of storage, NBC 105:2025 §5.2 Table 5-1, printed p. 30.
+
+Floors are `ShellDKGQ` and walls `ShellMITC4`. The check accepts these two elements only ([reason](../shared/shell_actions.py.md#floor-element)).

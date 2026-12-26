@@ -16,6 +16,7 @@ from components.nbc105 import chs457_plate as plate
 from components.nbc105 import chs457_reactions as reactions
 from components.nbc105 import chs457_transfer as transfer
 from components.nbc105 import p28_connectors as stud
+from components.nbc105.constants import NBC105_TABLE_5_1_SEISMIC_WEIGHT_FACTORS as SHARE
 from components.nbc105.p28_linear import NAMES, require, rows, save
 
 # Independent assumed cylinder strength for concrete anchor sensitivities.

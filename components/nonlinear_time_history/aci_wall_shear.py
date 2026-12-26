@@ -97,23 +97,27 @@ def rows(planes, piers, shears, ratios, fy, plates=None):
     together, found, plates = {}, [], plates or {}
     carried = {p["pier"]: wall_steel_plates.strength_stress(plates[p["pier"]], p["thickness_mm"]) / DEMAND_FACTOR for p in piers if plates.get(p["pier"])}
     area = {p["pier"]: p["length_mm"] * p["thickness_mm"] / 1e6 for p in piers}
+    steel = {p["pier"]: (plates.get(p["pier"]) or 0.) / p["thickness_mm"] for p in piers}         # part of the thickness taken by the plate
 
-    def better(wall, plate):
+    def better(wall, plate, steel):
+        """The stress is on the whole wall, so the concrete alone counts with its own part of the thickness."""
+        wall = wall._replace(allowed=wall.allowed * (1 - steel))
         return wall._replace(allowed=plate, governs="plate") if plate > wall.allowed else wall
 
     for row in planes:
         level = row["plane"].rsplit("_", 1)[0] + "_"
-        place = together.setdefault((row["plane"][0], row["storey"]), dict(area=0., ratios=[], plate=0., fck=(row["limit"] / .62) ** 2))
+        place = together.setdefault((row["plane"][0], row["storey"]), dict(area=0., ratios=[], plate=0., steel=0., fck=(row["limit"] / .62) ** 2))
         place["area"] += row["area"]
         place["plate"] += sum(v * area[pier] for pier, v in carried.items() if pier.startswith(level))
+        place["steel"] += sum(v * area[pier] for pier, v in steel.items() if pier.startswith(level))
         place["ratios"] += [v for pier, v in ratios.items() if pier.startswith(level)]
     for (axis, storey), place in together.items():
         if place["ratios"] and (axis, storey) in shears:
-            found.append(_row("STOREY", storey, f"All {axis} walls", shears[axis, storey] / place["area"] / 1e3, better(limit(place["fck"], fy, min(place["ratios"])), place["plate"] / place["area"])))
+            found.append(_row("STOREY", storey, f"All {axis} walls", shears[axis, storey] / place["area"] / 1e3, better(limit(place["fck"], fy, min(place["ratios"])), place["plate"] / place["area"], place["steel"] / place["area"])))
     for row in piers:
         if row["pier"] in ratios and row["shear_kN"] is not None and row["limit"]:
             found.append(_row("PIER", row["storey"], row["pier"], row["shear_kN"] / (row["length_mm"] * row["thickness_mm"]) * 1e3,
-                              better(limit((row["limit"] / .62) ** 2, fy, ratios[row["pier"]], single=True), carried.get(row["pier"], 0.))))
+                              better(limit((row["limit"] / .62) ** 2, fy, ratios[row["pier"]], single=True), carried.get(row["pier"], 0.), steel[row["pier"]])))
     return found
 
 

@@ -19,3 +19,7 @@ Strengths are the design grades: M45 as a cylinder strength of 36 MPa, and Fe500
 NBC 105:2025 §3.4, printed p. 19, recommends 10 % of the uncracked torsional stiffness for beams with compatibility torsion only. When the elastic model of a size study reduced the torsion of such beams, `frames(payload, torsion)` gives the same beams the same share in the nonlinear model, and the report lists it as `torsion_factor`. All other beams keep their full torsional stiffness.
 
 `column_bars(..., corner)` gives the fibre at each corner the area of the pair and the extra corner bars of the design (`corner_bars`).
+
+## Walls with a plate
+
+The wall strips are 564 mm thick, so the bar ratios of the panels grow by 600 / 564 and the bar area stays. A design without `net_mm` is refused. See [wall steel plates](wall_steel_plates.py.md#concrete-beside-the-plate).

@@ -15,6 +15,8 @@ import tempfile
 from collections import defaultdict
 from pathlib import Path
 
+from components.nbc105.constants import NBC105_TABLE_5_1_SEISMIC_WEIGHT_FACTORS as SHARE
+
 MODEL = "OpenSees_Complete_Model_Data_V118.json"
 CONFIG = "OpenSees_Complete_Model_Config_V118.json"
 RUNTIME = "OpenSees_Runtime_V118"

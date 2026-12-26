@@ -294,6 +294,13 @@ def test_design_refuses_combinations_whose_coupling_beams_were_shells(tmp_path):
         reinforcement_design.combination_folders(tmp_path, "a")
     save("MRSM_ULS_E_X", coupling_beam_basis="TBI")
     assert sorted(reinforcement_design.combination_folders(tmp_path, "a")) == ["MRSM_ULS_E_X", "ULS_GRAVITY"]
+    # The same model with a wall plate: tables from before the plate took its space from the concrete are refused as well.
+    (tmp_path / "OpenSees_Complete_Model_Config_V118.json").write_text(json.dumps(dict(core_trial=dict(beam_shell_objects=["1"], wall_plate_mm=36.))))
+    save("ULS_GRAVITY", coupling_beam_basis="TBI", wall_concrete="BESIDE_PLATE")
+    with pytest.raises(ValueError, match="1 saved combinations count concrete where the wall plates are"):
+        reinforcement_design.combination_folders(tmp_path, "a")
+    save("MRSM_ULS_E_X", coupling_beam_basis="TBI", wall_concrete="BESIDE_PLATE")
+    assert len(reinforcement_design.combination_folders(tmp_path, "a")) == 2
 
 
 def test_a_design_of_another_model_is_refused(tmp_path):

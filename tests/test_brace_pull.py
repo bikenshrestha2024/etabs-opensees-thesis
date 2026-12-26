@@ -15,7 +15,7 @@ PULL = (1 - rd.BUCKLED_SHARE) * 345e3 * AREA * SINE
 def _payload(braces=True, columns=True):
     """One 6 m beam of four pieces between two 1.1 m columns, and two braces that meet in its middle from below."""
     nodes = {str(k): [1.5 * k, 0., 3.8] for k in range(5)} | {"10": [0., 0., 0.], "11": [6., 0., 0.]}
-    beam = dict(category="BEAM", object="B", physical_width_m=.48, physical_depth_m=1., properties=dict(E=5e6 * math.sqrt(45), A=.48),
+    beam = dict(category="BEAM", object="B", physical_width_m=.55, physical_depth_m=1., properties=dict(E=5e6 * math.sqrt(45), A=.48),
                 basis=[[1, 0, 0], [0, 1, 0], [0, 0, 1]])
     frames = [dict(beam, nodes=[k, k + 1], start=1.5 * k, end=1.5 * (k + 1), length=1.5) for k in range(4)]
     if columns:
@@ -77,18 +77,20 @@ def test_the_bottom_bars_at_the_apex_close_the_mechanism():
     assert rc.Face(*rows["MIDDLE"]["bottom"]).area > 1.2 * rc.Face(*before["bottom"]).area and "brace_pull_kN" not in before
 
 
-def test_the_brace_keeps_more_than_the_share_up_to_its_shortening_limit(monkeypatch):
-    """The fibre brace of the project in growing cycles, at each new largest shortening up to the limit of ANSI/AISC 342-22 Table C3.4."""
+def test_the_share_after_buckling_belongs_to_the_common_brace(monkeypatch):
+    """The common brace in growing cycles up to the limit of ANSI/AISC 342-22 Table C3.4. Another tube needs its own share, so it fails here.
+
+    The share comes from the largest pull in the earthquake trials. The brace in tension has not fully yielded at that moment, so the share may
+    lie a little above what the other brace keeps at its limit.
+    """
     ops = pytest.importorskip("openseespy.opensees")
     import test_buckling_braces as rig
-    from components.model.common_sections import RIBS_MM, TUBE_MM
+    from components.model.common_sections import ROUND_MM
     from components.nonlinear_time_history import buckling_braces as braces
 
     monkeypatch.setattr(rig, "END", (3., 0., 3.8))                 # the braces of the building, 4.841 m between the joints
-    width, wall = (v / 1000 for v in TUBE_MM)
-    ribs = [v / 1000 for v in RIBS_MM]
-    area, inertia = (tube + rib for tube, rib in zip((width ** 2 - (width - 2 * wall) ** 2, (width ** 4 - (width - 2 * wall) ** 4) / 12),
-                                                     braces.rib_section(width, ribs)))
+    tube = [v / 1000 for v in ROUND_MM]
+    area, inertia = braces.round_section(*tube)
     ops.wipe()
     ops.model("basic", "-ndm", 3, "-ndf", 6)
     for node, place in ((1, (0, 0, 0)), (2, rig.END), (3, rig.END)):
@@ -98,8 +100,8 @@ def test_the_brace_keeps_more_than_the_share_up_to_its_shortening_limit(monkeypa
     ops.fix(2, 0, 1, 0, 1, 1, 1)
     ops.uniaxialMaterial("Steel01", 1, 345e3, 2e8, .01)
     ops.element("corotTruss", rig.BASE, 2, 1, area, 1)
-    frame = dict(object="1", category="BRACE", hinged_brace=True, nodes=[2, 1], physical_width_m=width,
-                 properties=dict(A=area, Iy=inertia, Iz=inertia, E=2e8, G=7.7e7, ribs_m=ribs))
+    frame = dict(object="1", category="BRACE", hinged_brace=True, nodes=[2, 1], physical_width_m=tube[0],
+                 properties=dict(A=area, Iy=inertia, Iz=inertia, E=2e8, G=7.7e7, round_m=tube))
     brace, = braces.install_buckling_braces(ops, dict(frames=[frame]), fy=345e3)
     limits = braces.deformation_limits(brace, brace["length_m"] * 2.8 / 3.8)
     allowed = (limits["buckling_mm"] + limits["shortening_mm"]) / 1e3
@@ -111,24 +113,26 @@ def test_the_brace_keeps_more_than_the_share_up_to_its_shortening_limit(monkeypa
             most = -extension
             kept.append((most, -force / brace["yield_kN"]))
     at_limit = max((m, k) for m, k in kept if m <= allowed)[1]
-    assert rd.BUCKLED_SHARE < at_limit < rd.BUCKLED_SHARE + .1
+    assert at_limit == pytest.approx(.495, abs=.01) and 0 < rd.BUCKLED_SHARE - at_limit < .05
 
 
-@pytest.mark.parametrize("factor,over_limit", [(1.13, False), (1.15, True)])
+@pytest.mark.parametrize("factor,over_limit", [(.95, False), (1., True)])
 def test_the_top_bars_at_the_ends_grow_when_the_middle_is_full(factor, over_limit):
     weak = _payload()
+    weak["frames"] = [dict(f, physical_width_m=.48) for f in weak["frames"]]          # a narrow beam has no room for more bars in the middle
     place = {i: i for i in range(len(weak["frames"]))}
     actions = _Actions(len(place), {2: factor * PULL})
     actions.bending_sets = lambda *a, **k: (np.array([[0., 300., 0.], [0., -300., 0.]]), np.zeros(2, int))
     rows = {b["zone"]: b for b in rd.design_beams(weak, actions, place)}
-    # The 1.15 case closes the flexural mechanism, but reversal places the
+    # The full pull closes the flexural mechanism, but reversal places the
     # two-layer bottom cage in tension. More stirrups cannot fix the stress cap.
+    # Both factors include the margins MESH_MOMENT and MESH_SHEAR for the floor mesh.
     issues = {k: r["reason"] for k, r in rows.items() if r["reason"]}
     assert issues == ({"MIDDLE": "SECTION_TOO_SMALL_FOR_SHEAR"} if over_limit else {})
     h = rows["MIDDLE"]["hoops"]
     assert (h["stress_MPa"] > h["stress_limit_MPa"]) == over_limit
     if over_limit:
-        assert h["stress_MPa"] == pytest.approx(4.03677346)
+        assert h["stress_MPa"] == pytest.approx(4.11751, abs=1e-5)
         assert h["provided_mm2_per_m"] > h["needed_mm2_per_m"]
     actions.pulls = {}
     before = {b["zone"]: b for b in rd.design_beams(weak, actions, place)}
@@ -148,7 +152,7 @@ def test_hoops_carry_half_of_the_pull_and_sit_as_close_as_at_a_hinge():
     _, beams = _beams(_payload())
     for row in beams:
         assert row["V_brace_pull_kN"] > PULL / 2 and row["hoops"]["spacing_mm"] <= 100.
-        assert row["hoops"]["stress_MPa"] >= row["V_brace_pull_kN"] * 1e3 / (480 * 960)
+        assert row["hoops"]["stress_MPa"] >= row["V_brace_pull_kN"] * 1e3 / (550 * 960)
 
 
 def test_all_layouts_take_the_largest_pull_of_any_layout():
@@ -174,3 +178,19 @@ def test_the_combination_check_uses_the_zones_and_hoops_of_the_design():
     row = dict(middle, hoops=dict(middle["hoops"], use=1.))
     quiet = list(combination_checks._beams(payload, [beams[0], row, beams[2]], actions, place))
     assert float(quiet[1][0]) == pytest.approx(100. / middle["V_brace_pull_kN"])
+
+
+def test_beam_bars_keep_a_small_margin_for_the_floor_mesh():
+    """The 1.5 m mesh gives a little less support moment than a fine one, so the bars are chosen for 0.5% more."""
+    _, beams = _beams(_payload())
+    assert rd.MESH_MOMENT == 1.005
+    assert all(0 < max(b["use_hogging"], b["use_sagging"]) <= 1 / rd.MESH_MOMENT + 1e-9 for b in beams)
+
+
+def test_hoops_keep_a_small_margin_for_the_loads_that_go_straight_to_the_column_node(monkeypatch):
+    """On the 1.5 m mesh the load within 0.75 m of the column centre never passes through the beam. The column face is only 0.55 m away."""
+    asked, choose = [], rc.select_beam_hoops
+    monkeypatch.setattr(rc, "select_beam_hoops", lambda shear, *a, **k: asked.append(shear) or choose(shear, *a, **k))
+    _, beams = _beams(_payload())
+    assert rd.MESH_SHEAR == 1.02 and len(asked) == len(beams)
+    assert all(v >= 1.02 * max(b["V_analysis_kN"], b["V_capacity_kN"]) - 1e-6 for v, b in zip(asked, beams))

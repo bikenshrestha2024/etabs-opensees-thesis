@@ -17,10 +17,11 @@ PITCH_MM = 250
 STAGGER_MM = 30
 HEIGHT_MM = 3800
 ROWS = 16
+ROWS_THICK = 18  # Plates above 30 mm carry more shear and need more studs.
 
 
 def stud_grid(
-    width_mm: int, height_mm: int = HEIGHT_MM
+    width_mm: int, height_mm: int = HEIGHT_MM, plate_mm: float = PLATE_MM
 ) -> tuple[tuple[float, ...], tuple[float, ...]]:
     """Return local horizontal and vertical centres for one face on one storey.
 
@@ -31,10 +32,11 @@ def stud_grid(
     """
     if width_mm not in (2000, 4000, 6000) or height_mm != HEIGHT_MM:
         raise ValueError("P25 stud grid requires the retained R90 dimensions in mm")
+    rows = ROWS_THICK if plate_mm > 30 else ROWS
     dz = STAGGER_MM if width_mm == 6000 else -STAGGER_MM
     return (
         tuple((i + 0.5) * PITCH_MM for i in range(int(width_mm) // PITCH_MM)),
-        tuple((j + 0.5) * height_mm / ROWS + dz for j in range(ROWS)),
+        tuple((j + 0.5) * height_mm / rows + dz for j in range(rows)),
     )
 
 

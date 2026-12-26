@@ -1,6 +1,7 @@
 """The common sections of M0 to M6 that everyone uses, and the check that a saved model really has them.
 
-The steel braces are a 350 × 16 mm tube with four 84 × 15 mm ribs. Older studies have ribs of 90 × 14 mm with the same area.
+The steel braces are a round tube of 406.4 × 20 mm without ribs. ``CURRENT_STUDY`` names the one study that new work uses.
+Older studies stay on disk as an archive. A new run on them is refused.
 A section match identifies the research model. Member checks and nonlinear verification are separate.
 [REF docs/source/components/model/common_sections.py.md]
 """
@@ -14,14 +15,17 @@ from pathlib import Path
 
 SINCE = "2026-12-26"
 SAME, DIFFERENT = "CURRENT_SECTIONS", "OTHER_SECTIONS"
-TUBE_MM, RIBS_MM = (350, 16), (84, 15)                 # square tube, and depth and thickness of one rib along the middle of each face
+CURRENT_STUDY = "Common550_CHS406x20_P36"               # folder with M0 to M6 that every new check, run and report uses
+ROUND_MM = 406.4, 20                                    # outer diameter and wall of the round brace, no ribs
+FORMER_TUBE_MM, FORMER_RIBS_MM = (350, 16), (84, 15)    # archive only: square tube with one rib along the middle of each face
 FRAMES = {                                              # section name and area in m2
     "COLUMN": {"Col 1100*1100": 1.21, "Col 1250*1250": 1.5625},
-    "BEAM": {"Beam 480*1000": .48},
-    "BRACE": {"{0}*{0}*{1} SHS ribs {2}*{3}".format(*TUBE_MM, *RIBS_MM): .026416},
+    "BEAM": {"Beam 550*1000": .55},
+    "BRACE": {"{:g}*{:g} CHS".format(*ROUND_MM): math.pi / 4 * (ROUND_MM[0] ** 2 - (ROUND_MM[0] - 2 * ROUND_MM[1]) ** 2) / 1e6},
 }
+FORMER_BRACE = {"{0}*{0}*{1} SHS ribs {2}*{3}".format(*FORMER_TUBE_MM, *FORMER_RIBS_MM): .026416}
 SHELLS = {"SHEAR WALL": .6, "FLOOR": .14}               # thickness in m; a coupling beam is the wall above a door
-PLATE = .028                                            # steel plate in the middle of every wall pier, in m; none above a door
+PLATE = .036                                            # steel plate in the middle of every wall pier, in m; none above a door
 CONCRETE = 45.                                          # fck in MPa
 DAMPER = {"Cd": 5200, "alpha": .4, "K": 362478.46104403114}      # kN(s/m)^alpha, -, kN/m for one leg
 NAMES = {"COLUMN": "Columns", "BEAM": "Beams", "BRACE": "Steel braces", "SHEAR WALL": "Walls and coupling beams", "FLOOR": "Floor slab"}
@@ -31,28 +35,35 @@ def _grade(modulus):
     return round((modulus / 1e3 / 5000) ** 2, 1)
 
 
-@functools.lru_cache(maxsize=1)
-def _brace():
-    """Second moments of area and torsion constant of the common brace in m4. The ribs leave the torsion constant of the tube as it is."""
-    from components.nonlinear_time_history.buckling_braces import rib_section
+@functools.lru_cache(maxsize=2)
+def _brace(former=False):
+    """Shape of the brace in m, and its second moments of area and torsion constant in m4. Ribs leave the torsion constant of the tube as it is."""
+    from components.nonlinear_time_history.buckling_braces import rib_section, round_section
 
-    width, wall = (v / 1000 for v in TUBE_MM)
-    inertia = (width ** 4 - (width - 2 * wall) ** 4) / 12 + rib_section(width, [v / 1000 for v in RIBS_MM])[1]
-    return dict(Iy=inertia, Iz=inertia, J=wall * (width - wall) ** 3)
+    if not former:
+        shape = [v / 1000 for v in ROUND_MM]
+        inertia = round_section(*shape)[1]
+        return dict(round_m=shape), dict(Iy=inertia, Iz=inertia, J=2 * inertia)
+    width, wall = (v / 1000 for v in FORMER_TUBE_MM)
+    shape = [v / 1000 for v in FORMER_RIBS_MM]
+    inertia = (width ** 4 - (width - 2 * wall) ** 4) / 12 + rib_section(width, shape)[1]
+    return dict(ribs_m=shape), dict(Iy=inertia, Iz=inertia, J=wall * (width - wall) ** 3)
 
 
 def _join(values):
     return " and ".join(sorted(values))
 
 
-def differences(payload, *, replaced=(), dampers=()):
+def differences(payload, *, replaced=(), dampers=(), former=False):
     """Plain sentences for every element type that differs from the common sections; empty when the model has them.
 
     ``replaced`` names the steel braces whose place the dampers take. They carry no force, so their size does not count.
+    ``former`` compares with the ribbed brace of the archived study. Only code that reads that archive uses it.
     [REF docs/source/components/model/common_sections.py.md]
     """
     replaced, found, grades = set(map(str, replaced)), [], set()
-    for kind, wanted in FRAMES.items():
+    shape, stiffness = _brace(former)
+    for kind, wanted in dict(FRAMES, **(dict(BRACE=FORMER_BRACE) if former else {})).items():
         other = {}
         for frame in payload["frames"]:
             if frame["category"] != kind or str(frame["object"]) in replaced:
@@ -63,9 +74,9 @@ def differences(payload, *, replaced=(), dampers=()):
             if not math.isclose(p["A"], wanted.get(p["section"], -1), rel_tol=1e-6):
                 other[p["section"]] = f" with {p['A']:.4g} m2" if p["section"] in wanted else ""
             elif kind == "BRACE":
-                if p.get("ribs_m") != [v / 1000 for v in RIBS_MM] or any(
-                        not math.isclose(p.get(k, 0.), v, rel_tol=1e-6) for k, v in _brace().items()):
-                    other[p["section"]] = " with different ribs or inertia"
+                if any(p.get(k) != v for k, v in shape.items()) or any(
+                        not math.isclose(p.get(k, 0.), v, rel_tol=1e-6) for k, v in stiffness.items()):
+                    other[p["section"]] = " with a different tube or inertia"
         if other:
             found.append(f"{NAMES[kind]}: {_join(k + v for k, v in other.items())} instead of {_join(wanted)}")
     for kind, wanted in SHELLS.items():
@@ -87,7 +98,7 @@ def differences(payload, *, replaced=(), dampers=()):
 
 
 @functools.lru_cache(maxsize=32)
-def _read(folder, stamp):
+def _read(folder, stamp, former=False):
     """Differences and the size of every beam and column of one saved layout, kept until its model or damper review changes."""
     from components.model.damper_hosts import review_path
     from components.model.outrigger_layout import MODEL
@@ -97,29 +108,39 @@ def _read(folder, stamp):
     payload, review = json.loads(path.read_bytes()), review_path(folder, sha256_file(path))
     legs = json.loads(review.read_bytes()).get("proposed", []) if review.is_file() else []
     places = {(f["category"], str(f["object"])): f["properties"]["section"] for f in payload["frames"] if f["category"] != "BRACE"}
-    return differences(payload, replaced=[leg["source_frame"] for leg in legs], dampers=[leg["parameters"] for leg in legs]), places
+    return differences(payload, replaced=[leg["source_frame"] for leg in legs], dampers=[leg["parameters"] for leg in legs], former=former), places
 
 
-def _layout(folder):
+def _layout(folder, former=False):
     from components.model.outrigger_layout import MODEL
 
     folder = Path(folder).resolve()
     reviews = sorted(folder.glob("09_SOFTWARE_DIAGNOSTICS/OpenSees_Studio/*/Inverted_V_Review.json"))
-    return _read(str(folder), tuple((p.stat().st_mtime_ns, p.stat().st_size) for p in (folder / MODEL, *reviews)))
+    return _read(str(folder), tuple((p.stat().st_mtime_ns, p.stat().st_size) for p in (folder / MODEL, *reviews)), former)
 
 
-def case_differences(folder):
-    """Differences of one saved layout. A model that cannot be read is named, so the note never stops a run.
+def case_differences(folder, *, former=False):
+    """Differences of one saved layout. A model that cannot be read is named.
 
     [REF docs/source/components/model/common_sections.py.md]
     """
-    return _compared(folder)[0]
+    return _compared(folder, former)[0]
 
 
-def _compared(folder):
+def require_current(folder):
+    """Refuse a new run on a layout with other sections than the current building.
+
+    [REF docs/source/components/model/common_sections.py.md]
+    """
+    found = case_differences(folder)
+    if found:
+        raise ValueError(f"{Path(folder).name} is not the current building. {'. '.join(found)}. Use the study {CURRENT_STUDY}.")
+
+
+def _compared(folder, former=False):
     """Differences of a layout and the sizes of its beams and columns, or the reason and no sizes."""
     try:
-        found, places = _layout(folder)
+        found, places = _layout(folder, former)
         return list(found), places
     except (OSError, KeyError, ValueError) as error:
         return [f"The sections could not be compared: {error}"], {}
@@ -150,6 +171,16 @@ def note(root):
         if row["differences"]:
             old.setdefault(row["differences"], []).append(row["layout"])
     return "OLD SECTIONS. " + ". ".join(f"{', '.join(names)}: {text}" for text, names in old.items()) if old else SAME
+
+
+def require_current_study(root):
+    """Refuse new work on a study with other sections than the current building.
+
+    [REF docs/source/components/model/common_sections.py.md]
+    """
+    found = note(root)
+    if found != SAME:
+        raise ValueError(f"{Path(root).name} is not the current building. {found} Use the study {CURRENT_STUDY}.")
 
 
 def main(argv=None):

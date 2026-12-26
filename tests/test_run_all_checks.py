@@ -299,6 +299,7 @@ def test_new_results_are_compressed_when_the_layout_is_finished(tmp_path, roomy,
 
 
 def test_direct_study_dry_run_uses_pinned_inputs_and_all_linear_jobs(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr("components.model.common_sections.require_current_study", lambda root: None)      # a stand-in without model files
     pin = tmp_path / "study.json"
     pin.write_text(json.dumps(dict(root=str(tmp_path), source={"loads": {}})))
     monkeypatch.setattr(window, "_study_preference", lambda: pin)
@@ -336,6 +337,7 @@ def test_direct_layouts_reject_unsafe_choices_before_start(tmp_path, monkeypatch
 
 
 def test_full_window_preset_and_direct_runner_share_one_plan(tmp_path, monkeypatch):
+    monkeypatch.setattr("components.model.common_sections.require_current_study", lambda root: None)      # a stand-in without model files
     folders = [tmp_path / f"M{i}" for i in (6, 0, 1, 2, 3, 4, 5)]
     cmd = window.command(folders[0], None, stages=runner.LINEAR_STAGES, states=runner.STATES,
                          history_state="ULS", events=[], orientation="XY", duration=0,
@@ -359,6 +361,7 @@ def test_full_window_preset_and_direct_runner_share_one_plan(tmp_path, monkeypat
 
 
 def test_direct_single_case_blocks_changed_load_after_plan(tmp_path, monkeypatch):
+    monkeypatch.setattr("components.model.common_sections.require_current_study", lambda root: None)      # a stand-in without model files
     sources = iter([{"loads": "before"}, {"loads": "after"}])
     monkeypatch.setattr(window, "study_source", lambda p: next(sources))
     monkeypatch.setattr(runner, "study_site_values", lambda p: SITE)
@@ -467,7 +470,7 @@ def test_initial_is_check_precedes_seismic_work_even_with_multiple_workers(tmp_p
     assert jobs["CHECK"]["status"] == jobs["GRAVITY"]["status"] == "DONE"
     assert jobs["IS_INITIAL"]["status"] == "FAILED"
     assert all(job["status"] == "BLOCKED" and "started" not in job
-               for key, job in jobs.items() if key not in {"CHECK", "GRAVITY", "IS_INITIAL"})
+               for key, job in jobs.items() if key not in {"CHECK", "GRAVITY", "LOAD_PATH", "IS_INITIAL"})
 
 
 def test_separate_initial_and_sls_requests_do_not_invent_dependencies(tmp_path):
