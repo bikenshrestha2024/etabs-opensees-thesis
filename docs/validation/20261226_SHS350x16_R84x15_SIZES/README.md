@@ -112,7 +112,7 @@ The highest shear stress is 5.7 MPa. The upper limit for design is 0.83√f'c = 
 
 The trial with the round tube was designed for M1 alone. 66 of its 100 coupling beams have fewer diagonal bars, 13% less on average, and the bars of many beams and columns differ too. Up to the same instant the largest shortening of both braces differs by at most 1.2 mm in the runs so far. The comparison is good enough to choose a brace, but not a final check. A chosen round brace needs the common bars of M0 to M6 first, and then the runs again.
 
-**The round brace went over its limit in two of seven finished records.** Shortening after buckling over its limit: Kocaeli 0.98, Loma Prieta 1.11, Chi-Chi 0.79, Northridge 1.21, Kobe 0.64, Landers 0.49, Hector Mine 0.82. The highest mean of one brace is 0.59. The square brace has 1.62, 1.73 and 1.25 in the first three records and a mean of 1.14, where the round one has 0.76. NBC 105:2025 main code §9.3.3, printed p. 47, takes the average when there are more than seven records. Gorkha is still running, and even a result like Northridge would leave the mean at 0.67. A larger tube or a thicker wall plate [is not needed](../20261226_PAPERS_AGAINST_DESIGN/README.md#larger-tube-or-thicker-plate). The [note on the papers](../20261226_PAPERS_AGAINST_DESIGN/README.md#brace-square-or-round) adds the fracture estimate.
+**The round brace of 457.2 × 19.05 mm went over its limit in three of eight records.** Shortening after buckling over its limit: Kocaeli 0.98, Loma Prieta 1.11, Chi-Chi 0.79, Northridge 1.21, Kobe 0.64, Landers 0.49, Hector Mine 0.82, Gorkha 1.15. The highest mean of one brace is 0.66. The square brace has 1.62, 1.73 and 1.25 in the first three records and a mean of 1.14, where the round one has 0.76. NBC 105:2025 main code §9.3.3, printed p. 47, takes the average when there are more than seven records. The user asks for more: each short run should pass by itself. A larger tube or a thicker wall plate [is not needed](../20261226_PAPERS_AGAINST_DESIGN/README.md#larger-tube-or-thicker-plate). The [note on the papers](../20261226_PAPERS_AGAINST_DESIGN/README.md#brace-square-or-round) adds the fracture estimate.
 
 ## Dampers
 
@@ -136,6 +136,8 @@ The limit of the brace is the shortening after it buckles, ANSI/AISC 342-22 Tabl
 | **84 × 15 mm** | 0.81 | **0.86** | **16.6 mm** |
 
 A short thick rib looks best in the table of the code, but it bends easily, and the whole face of the tube then buckles in one long wave. The new [whole-face check](../../source/components/sections/strip_buckling.py.md) finds this. 84 × 15 mm is the best rib of this steel area. It allows 9% more than the former rib.
+
+**The user chose a round brace on 26 December.** The size on trial is 406.4 × 19.05 mm, see [the numbers](../20261226_PAPERS_AGAINST_DESIGN/README.md#a-lighter-tube). It enters the size list when all seven layouts pass with it.
 
 **Round tube, a proposal.** A round tube of 457.2 × 19.05 mm has 26,222 mm², 0.7% less steel than the ribbed tube, and needs no ribs. It keeps the same share of its force after buckling, so it does not pull the beams harder, and it may shorten 33.5 mm instead of 23.1 mm. It is 457 mm wide. The ribbed tube is 518 mm wide over its ribs, more than the 480 mm beam. A smaller, thicker tube such as 355.6 × 25 mm may shorten more, but loses more force when it buckles and pulls the beam down 68% harder. A trial of M1 is being prepared. The size list does not contain this tube.
 
