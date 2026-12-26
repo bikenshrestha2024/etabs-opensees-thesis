@@ -4,6 +4,7 @@
 
 ## Folder layout and contents
 
+- [Papers still needed](PAPERS_STILL_NEEDED.md) — 26 December 2026, short list with DOI and purpose for finishing the thesis.
 - [2026-12-13 FVD/FNA/NLTHA source intake](FVD/20261213_FVD_FNA_NLTHA_INTAKE.md) — 20 publications, six existing IDs and 14 new IDs; research-only applicability and verification gaps.
 
 - [Thesis reading register](THESIS_READING_REGISTER.csv) records findings, page and table references, thesis application and reading depth. [Module value verification](THESIS_VALUE_VERIFICATION.md) has worked calculations for the Storey 13 FVD, wall, steel and seismic-weight inputs.

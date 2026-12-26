@@ -41,17 +41,17 @@ def _cases(inputs):
         table = inputs["schedule"][state]
         expected = set()
         for axis in "XY":
-            for sign, d in (("POS", 1), ("NEG", -1)):
+            for sign, way in (("POS", 1), ("NEG", -1)):
                 for suffix, e in (("Eplus", 1), ("Eminus", -1)):
                     end = f"{axis}_{sign}_PARALLEL_{axis}{suffix}"
-                    expected.add((f"{group}_E_{end}", axis, d, e, 1, 0.3))
+                    expected.add((f"{group}_E_{end}", axis, way, e, 1, 0.3))
                     if state == "uls":
-                        expected.add(("ESM_ULS_STABILITY_" + end, axis, d, e, 0.9, 0))
+                        expected.add(("ESM_ULS_STABILITY_" + end, axis, way, e, 0.9, 0))
                         expected.add(
                             (
                                 f"IS_INITIAL_{axis}_{sign}_{suffix}",
                                 axis,
-                                1.5 * d,
+                                1.5 * way,
                                 e,
                                 1.2,
                                 0.5,

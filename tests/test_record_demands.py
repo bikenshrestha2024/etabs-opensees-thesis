@@ -122,6 +122,12 @@ class WallShearStrengthTests(unittest.TestCase):
             self.assertNotIn("ide reference", r.CHECKS[key].basis)
         self.assertIn("screen", r.CHECKS["wall_shear"].title)
 
+    def test_the_coupling_beam_row_says_that_the_rotation_starts_at_yield(self):
+        check = r.CHECKS["coupling_turn"]
+        self.assertEqual(check.title, "Hinge rotation after yield")
+        self.assertIn("Naish et al. 2013 Table 5", check.basis)
+        self.assertIn("without the bending of the beam", check.basis)
+
     def test_the_strains_that_the_aci_strength_asks_for(self):
         """The strength holds for mean strains below 0.005 in the concrete and 0.01 in the vertical bars. The wall table is in thousandths."""
         walls = [dict(storey=2, member="8924", tension=4., compression=1.5), dict(storey=1, member="8925", tension=None, compression=None)]

@@ -23,7 +23,7 @@ In both Studios and the main window press **Check all records** in the damped NL
 | Walls | Vertical strain at the wall ends | 0.005 for the concrete and 0.01 for the bars, ACI 318-25 §A.11.3.2.1(c) and (d), p. 630. The shear strength above holds only below them |
 | Walls | The same shear as a stress on 0.8 of the net area, shown as a screen | 0.62√fck, NBC 105:2025 Annex A §5.2 and §5.6(1), printed pp. 77 and 79 |
 | Walls | Horizontal steel that a pier needs | Horizontal steel of the design |
-| Coupling beams | Hinge rotation | Rotation at which strength loss starts |
+| Coupling beams | Hinge rotation after yield | Rotation at which strength loss starts, 35 to 45 mrad, [Naish et al. 2013 Table 5](../sections/coupling_beam_hinge.py.md). Both sides leave out the elastic bending of the beam. A small number means that the beam has just yielded, not that it carries little shear. The run report lists shear over strength and the state of every beam |
 | Braces | Shortening after the buckling load, extension after tension yield | [ANSI/AISC 342-22 Table C3.4](buckling_braces.py.md), pp. 38–39, life safety, with the clear length of the brace design. Deformation check of NBC 105:2025 §9.3.3.2 |
 | Braces | Tension and compression | Yield and buckling strength. A force near 1.0 means that the brace has reached its strength, not how far it went |
 | Dampers | Force and stroke with the design margins | Assumed rating of 3,000 kN and 125 mm |

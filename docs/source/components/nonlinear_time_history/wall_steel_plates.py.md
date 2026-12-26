@@ -44,6 +44,8 @@ The 2022 edition replaced the 2010 one here on 26 December 2026. The formula, φ
 | Li et al. (2025), Buildings 15(2), 291, [doi:10.3390/buildings15020291](https://doi.org/10.3390/buildings15020291), read in full | Advised steel ratio of a central plate 3.96 to 5.28% (p. 17), so 24 to 32 mm in a 600 mm wall. More plate gives more strength and less ductility |
 | Wang K. et al. (2022), Materials 15(1), 182, [doi:10.3390/ma15010182](https://doi.org/10.3390/ma15010182), read in full | Outer plates with concrete between them. The web plate takes 55 to 85% of the shear. AISC 341 is more than 20% on the safe side |
 | Wang Y. et al. (2022), Structures 38, 279-291, [doi:10.1016/j.istruc.2022.01.091](https://doi.org/10.1016/j.istruc.2022.01.091), read in full | Background. Its steel is outside the concrete |
+| Gan, Lu and Wang (2008), 14th World Conference on Earthquake Engineering, Beijing, [paper 05-06-0059](https://www.iitk.ac.in/nicee/wcee/article/14_05-06-0059.pdf), no DOI, read in full | Sixteen tests with a plate and steel channels at both ends. Peak strength 62 to 112% above plain walls (p. 6). Studs hold plate and concrete together better than ties (p. 5) |
+| Jiang, Xiao, Chen and Zhang (2019), Applied Sciences 9(14), 2820, [doi:10.3390/app9142820](https://doi.org/10.3390/app9142820), read in full | Eleven walls, six with a plate welded to steel sections at both ends. The short plated walls were about twice as strong as the plain ones (p. 22, Table 3 p. 24). The plate took 46 to 47% of the shear and the edge steel about 10% (Table 7, p. 28) |
 | Çıtıpıtıoğlu and Balkaya (2026), Buildings 16(24), 5131, [doi:10.3390/buildings16245131](https://doi.org/10.3390/buildings16245131), read in full | Checks the wall element family of this project against a building test. Without a plate |
 
 No published OpenSees model was found that puts a plate into this wall element. The model below is therefore checked by hand values.
@@ -89,15 +91,34 @@ The second trial had 25 mm at every storey. M1 ran through Kobe with it. All 50 
 
 **One plate of 28 mm stands in every wall pier of M0 to M6.** The steel ratio is 4.7% of the wall, inside the range of Li et al. (2025). The eight earthquake runs of each layout replace this estimate.
 
-## Steel at the pier corners instead of a plate
+## Plate and edge steel
 
-Angles or built-in sections at the corners of a pier were asked for as an alternative. They do not solve this problem.
+Angles, channels or built-in sections at the edges of a pier were asked for as an alternative to the plate. They do a different job, and the wall needs both.
 
-- The check that failed is the **shear** of the piers and of whole walls. Bending passes with 0.73 as the highest use, and the wall end strains pass on average.
-- ANSI/AISC 341-22 §H4.5a(a), printed p. 9.1-117, treats a concrete wall with steel at its edges. It gives the shear to the concrete wall, and the gravity and overturning forces to the edge steel together with the wall. So edge steel adds bending strength and no shear strength.
-- More bending strength also lets the wall attract more shear before it yields.
+| Part | What it does | Source |
+|---|---|---|
+| Plate in the web | Carries the shear, 0.90 × 0.6 Fy Asp | ANSI/AISC 341-22 §H6.5b, Eq. H6-1, printed p. 9.1-126 |
+| Steel along the edges of the plate | Holds the plate, takes its edge force and adds bending strength. No shear strength is counted for it here | §H4.5a(a), p. 9.1-117, §H6.2 and §H6.3b, p. 9.1-125, §H6.5d, p. 9.1-126 |
+| Weld or bolts between both | Develop the shear strength of the plate on **all** edges, also around the doors | §H6.4e, p. 9.1-125, §H6.6c, p. 9.1-127 |
+| Studs | Keep plate and concrete together and stop buckling | §H6.5c, p. 9.1-126, §H6.6d, p. 9.1-127 |
 
-The plate lies in the web and carries the shear itself (§H6.5b, Eq. H6-1, p. 9.1-126). It stays, and no corner angles are added. §H6.3b, p. 9.1-125, still asks for edge members beside the plate. That detail is open and listed under Limits.
+**Tests.** Gan, Lu and Wang (2008) tested 16 walls at half scale. Each had a plate and a steel channel at both ends, welded to the plate (Table 1). Against three plain walls the peak strength rose by 62 to 112%. None had a plate alone or edge steel alone, so the test does not separate the two. Studs worked better than ties (pp. 5 and 6). The plates were 4 and 6 mm thick and the steel was 2.8 to 5.7% of the wall. Here the plate alone is 4.7%. The authors also ask for joints to beams that can pass on the higher shear of such a wall (p. 6).
+
+Jiang et al. (2019) tested six plated walls, again with steel sections in both ends (p. 4).
+
+| Point | Test | Here |
+|---|---|---|
+| Shear strength | The parts of concrete, bars, edge steel and plate add up, Eq. 4 and 5, p. 26 | Plate alone **or** concrete alone, never added, so on the safe side |
+| Edge steel | About 10% of the shear, Table 7, p. 28 | Not counted |
+| Axial force N / (fc Ac + fy Ap), Eq. 1, p. 4 | At most 0.5 advised, pp. 23 and 32 | At most 0.33 in the design of M0 to M6, in the 2 m piers at the base, with 0.67 fck. 0.29 with 0.8 fck |
+| Drift | About 1.0% at the end of the tests, then faster loss of strength | Largest storey drift in the Kocaeli runs of M1 0.8%, 0.31 of the 2.5% limit of NBC 105:2025 main code §5.5.3, p. 37 |
+| Ties | Studs or ties on both faces and more horizontal bars, pp. 23 and 32 | Studs on both faces, horizontal bars 1.05% |
+
+The walls had a plate of 4 or 5 mm and were 80 to 150 mm thick between their ends, so the numbers show the behaviour and are not used as strengths.
+
+**State in this project.** The model has the plate and no edge steel. The strength above therefore holds only when the drawings add edge steel. An angle or a channel on each side of the plate, inside the 600 mm wall, keeps the outer sizes. Its size is not final. The joint study of Codex works with angles, and one size for both studies follows from there. The weld must carry 0.6 Fy t = 5.8 kN/mm, which is a full-penetration weld or a 19 mm fillet on both sides with E70 electrodes. The [plate key study](../nbc105/p28_collector_trial.py.md) found the same from its own model. Its keys work with four held edges and fail with free edges, and a 32 mm receiving section reaches 0.97.
+
+Edge steel also raises the bending strength, so a wall can attract more shear before it yields. A run with edge steel has to show how much.
 
 ## Elastic model
 
@@ -122,6 +143,6 @@ The wall forces used for the bars come from the concrete panels of the model. Th
 
 - The bond is perfect. Buckling of the plate is not modelled, because the concrete on both sides holds it.
 - The plate also carries vertical force and bending. This is part of the result and raises the wall shear.
-- The edge members beside the plate that ANSI/AISC 341-22 §H6.3b asks for (p. 9.1-125) are not designed.
+- The steel along the plate edges and around the doors is not designed and not in the model. ANSI/AISC 341-22 §H6 asks for it.
 - Studs, splices and the crossing with the diagonal bars of the coupling beams need drawings and a check by the supervisor.
 - Research model. Not a design approval.

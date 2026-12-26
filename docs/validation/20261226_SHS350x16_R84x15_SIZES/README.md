@@ -47,7 +47,7 @@ The hoops change the strength of a beam a little and the ductility of a column a
 
 On 26 December two buildings were checked side by side, and their numbers were compared as if they were one.
 
-| | This list | Trial with round braces (`P28_Move`) |
+| | This list | [Trial with round braces](../P28_MOVE.md) |
 |---|---|---|
 | Braces | SHS 350 × 350 × 16 with 84 × 15 ribs, 26,416 mm² | Round 323.9 × 35 mm, 31,766 mm² |
 | Beams above the braces | 480 × 1,000 mm | 480 × 1,200 mm, ten beams |
@@ -58,9 +58,61 @@ The heavier tube is stiffer and attracts about 11% more force. A second reader c
 
 One number was wrong in the first reading of the interrupted runs. The beams above the braces were read with a shear strength of 1,043 kN, because the shear from the pull of the brace was left out when the depth was read back. The right value is 1,751 kN. The check of the runs now uses the same function as the design.
 
-## Wall plate or steel at the corners
+## Wall plate and edge steel
 
-The plate stays. The piers and whole walls need shear strength, and steel at the corners gives bending strength only. ANSI/AISC 341-22 §H4.5a(a), printed p. 9.1-117, gives the shear to the wall itself. The reasons are in the guide of the [wall plates](../../source/components/nonlinear_time_history/wall_steel_plates.py.md#steel-at-the-pier-corners-instead-of-a-plate).
+The plate stays, because the piers need shear strength. Angles or channels cannot replace it. They have to be **added** along the plate edges and around the doors, because ANSI/AISC 341-22 §H6.6c, printed p. 9.1-127, joins the plate to steel on all edges, and the tests of such walls had it, sixteen walls in Gan et al. (2008) and six in Jiang et al. (2019). This steel is not in the model yet. See the guide of the [wall plates](../../source/components/nonlinear_time_history/wall_steel_plates.py.md#plate-and-edge-steel).
+
+## How brace, plate and wall join
+
+NBC 105:2025 Annex B decides where it has a rule. ANSI/AISC 341-22 fills the rest.
+
+| Item | Rule | Square 350 × 16 with 84 × 15 ribs | Round 457.2 × 19.05, no ribs |
+|---|---|---|---|
+| Steel grade | At most 350 MPa, Annex B §2.1, p. 86 | 345 MPa, met | 345 MPa, met |
+| Slenderness KL/r | At most 6√(E/fy) = 144, Annex B Eq. 6.1.2, p. 93 | 25, met | 23, met |
+| Wall of the tube | AISC 341-22 Table D1.1a, pp. 9.1-16 and 17 | 18.9 without ribs against 14.9, so ribs are needed. 9.5 between the ribs, met. The table does not name ribs on a tube | D/t 24.0 against 27.9, met |
+| The same with the NBC factor 1.25 | Annex B §2.2, p. 86 | 9.5 against 14.0, met | 24.0 against 24.6, met with little to spare |
+| Tube steel | Ry in Table A3.2, p. 9.1-6 | Plate or rolled steel with Ry 1.1 | A500 Grade C has Ry 1.3 and a limit of 23.6, so **do not use it**. Use A1085 or a tube made from Grade 50 plate |
+| Force of the end connection | 1.1 × 1.25 × fy A, Annex B Eq. 3.1, p. 87, or a full-penetration weld | 12,530 kN, open | 12,440 kN, open |
+| Slot for the gusset | Net area not below gross area, AISC 341-22 §F2.5b(c), p. 9.1-73 | Extra plates needed, open | Extra plates needed, open |
+| Turning of the gusset when the brace buckles | AISC 341-22 §F2.6c.3, pp. 9.1-75 and 76 | Open | Open |
+| Width beside a 480 mm beam | Geometry | 518 mm over the ribs, 19 mm past each beam face | 457 mm, inside |
+
+| Wall and plate | Rule | Here |
+|---|---|---|
+| Plate thickness | At least 10 mm, §H6.4a, p. 9.1-125 | 28 mm, met |
+| Concrete on each side | At least 100 mm, §H6.5c, p. 9.1-126 | 286 mm, met |
+| Wall bars | At least 0.25%, at most 450 mm apart, §H6.5c | 1.05% at 100 mm, met |
+| Steel on all plate edges and around doors | §H6.4e, §H6.5d, §H6.6c | **Open**, not designed |
+| Studs | §H6.6d, p. 9.1-127 | 0.80 in the check of this project. The [connection study](../P28_JOINT.md) goes above 1 without edge steel, so open |
+
+**Where they meet.** The brace feet beside the core stand on wall corners with plates in both directions: 10 feet in M1 and M3, 20 in M5. The damper legs of M2, M4 and M6 meet the core the same way at 20, 20 and 40 ends. There the gusset can be welded to the edge steel, and the edge steel to the plate. All other feet stand on concrete columns and all chevron tops on concrete beams, so they need their own steel inside the concrete. Li et al. (2016), [doi:10.1007/s11803-016-0316-2](https://doi.org/10.1007/s11803-016-0316-2), tested steel angles for exactly this joint between an outrigger truss and a wall. Only its title and record were checked, not its text. It is on the list of [papers still needed](../../../LITERATURE/PAPERS_STILL_NEEDED.md).
+
+The runs treat every joint as a pin that does not fail.
+
+## What the coupling beams did
+
+Kocaeli on M1, both braces:
+
+| | Square with ribs | Round |
+|---|---:|---:|
+| Coupling beams that yielded, of 100 | 94 | 100 |
+| Shear over strength, highest | 1.00 | 1.00 |
+| Hinge rotation after yield, largest | 2.56 mrad | 2.61 mrad |
+| Rotation where strength loss starts | 35 mrad | 35 mrad |
+| Use | 0.073 | 0.075 |
+
+The two uses are not equal. They look equal with two decimals. They are close for a reason. A coupling beam turns with the drift of its storey, and the two buildings drift nearly the same. The whole rotation of the beam, with its elastic bending, is about 6 mrad and follows the storey drift with a correlation of 0.93 to 0.98.
+
+A small rotation does not mean a small force. The beams carry their full strength and have just started to yield, which is what they are meant to do. Against the life safety value of the same table, 18 mrad, the use is 0.14 (Naish et al. 2013, Table 5, in the [hinge guide](../../source/components/sections/coupling_beam_hinge.py.md)). In gravity, ESM and MRSM the coupling beams pass with 1.00.
+
+The highest shear stress is 5.7 MPa. The upper limit for design is 0.83√f'c = 5.0 MPa. ACI 318-25 §18.10.7.4, commentary p. 365, says that tested beams stayed ductile above it. It limits the design force and is not a limit for this run.
+
+## The round brace trial has its own bars
+
+The trial with the round tube was designed for M1 alone. 66 of its 100 coupling beams have fewer diagonal bars, 13% less on average, and the bars of many beams and columns differ too. Up to the same instant the largest shortening of both braces differs by at most 1.2 mm in the runs so far. The comparison is good enough to choose a brace, but not a final check. A chosen round brace needs the common bars of M0 to M6 first, and then the runs again.
+
+**The round brace went over its limit in Northridge.** Its largest shortening was 39.1 mm at 4.84 s, 1.17 of the limit of 33.5 mm, and 1.43 without the allowance for thick walls. The run stood at 5.63 of 6.50 s when this was written, on 26 December at 16:39. Kocaeli is finished with 32.9 mm, 0.98 of the limit. NBC 105:2025 main code §9.3.3, printed p. 47, takes the average when there are more than seven records, so the round brace is judged after all eight.
 
 ## Dampers
 
@@ -177,5 +229,6 @@ The model does not contain the fracture of a brace. A record far beyond the limi
 
 - **Share of force after buckling, 0.60.** It comes from the fibre brace of this project. ANSI/AISC 341-22 §F2.3(b), printed p. 9.1-69, uses 0.3 for slender braces in steel frames. With 0.3 these beams would reach 1.74. The supervisor has to approve 0.60.
 - **Ribs on a tube are not named in the AISC table.** The reading of the rib as a support of the wall is a judgement of this project.
+- **Edge steel of the wall plates.** It is needed on all plate edges and is not in the model.
 - **Connections.** Codex checked rib options, welds, anchorage and plate connectors in the [connection study](../P28_JOINT.md) and found none ready to use. Its study also tests the 84 × 15 mm rib with softer ends. These details do not change the sizes, but they have to be solved before the drawings.
 - **One direction of the records.** The runs use the XY orientation only (main code §9.3.2.3(c), printed p. 47).
