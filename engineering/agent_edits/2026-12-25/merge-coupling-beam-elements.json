@@ -2,7 +2,7 @@
   "task": "Merge the two versions of the coupling beam elements",
   "editor": "Claude Code",
   "model": "Claude Opus 5.6",
-  "utc": "2026-12-26T01:59:56Z",
+  "utc": "2026-12-26T02:09:58Z",
   "branch": "main",
   "base_sha": "9b0f1bf5",
   "edited_paths": [
@@ -17,10 +17,13 @@
     "components/model/portable_linear.py",
     "components/model/portable_linear.tcl",
     "tests/test_reinforcement_design.py",
-    "tests/test_direct_script.py"
+    "tests/test_direct_script.py",
+    "components/model/run_all_checks.py",
+    "components/nbc105/r90_beam_review.py",
+    "docs/source/components/nbc105/r90_beam_review.py.md"
   ],
   "finding": "Two sessions replaced the wall panels above the doors by beam elements at the same time. After the merge the normal Studio project of an R90 layout stopped, because the size groups expected panels.",
-  "change": "Kept the strict domain check of the R90 scripts and tied its choice of beams to the common setting. The size groups accept beam elements, and the links get a group of their own. Coupling beam end forces have one reader, beam_faces. The written scripts take the drift limits from their single source.",
+  "change": "Kept the strict domain check of the R90 scripts and tied its choice of beams to the common setting. The size groups accept beam elements, and the links get a group of their own. Coupling beam end forces have one reader, beam_faces. The written scripts take the drift limits from their single source. The written scripts also take the gravity factors and the seismic weight shares from the one table of the code.",
   "result": "M1 and M5 write both Studio projects with 200 coupling beam elements and no panel above a door, in the normal and in the geometry-only view.",
   "test_result": "The new group test failed first, then passed. The full suite runs on the merged code before the push.",
   "engineering_status": "Research model. Not a design approval."

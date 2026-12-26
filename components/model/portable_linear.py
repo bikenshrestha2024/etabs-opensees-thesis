@@ -174,7 +174,8 @@ def _esm(folder, state, structure, vectors):
         print(state, axis, ref[axis], flush=True)
     structure()
     if state == "uls":
-        u, reactions = _static((tags, 1.2*dead+1.5*live))
+        d, l = INPUT["strengthGravity"]
+        u, reactions = _static((tags, d*dead+l*live))
         np.savetxt(folder/"ULS_gravity_supports.csv", np.c_[MODEL["supports"], reactions], delimiter=",")
     records, peak, cache = [], {}, {}
     for name, axis, factor, ecc, d, l in INPUT["schedule"][state]:
