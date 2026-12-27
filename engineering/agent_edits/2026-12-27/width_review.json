@@ -1,0 +1,32 @@
+{
+  "task": "Reconcile the earlier Wall600 frame, compare M0 first and evaluate uniform reinforcement across seven updated models",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-27T08:33:30Z",
+  "branch": "main",
+  "base_sha": "2bb76e7f",
+  "edited_paths": [
+    "AGENTS.md",
+    "CLAUDE.md",
+    "README.md",
+    "REPORTS/INDEX.csv",
+    "REPORTS/README.md",
+    "components/model/assembly.py",
+    "components/model/common_sections.py",
+    "docs/source/components/model/assembly.py.md",
+    "docs/source/components/model/common_sections.py.md",
+    "docs/source/tests/test_common_sections.py.md",
+    "docs/validation/20261227_JOINTS_AND_PILOT/index.html",
+    "docs/validation/20261227_JOINTS_AND_PILOT/source.json",
+    "engineering/registry/WORK_BOARD.csv",
+    "tests/test_common_sections.py",
+    "docs/validation/20261227_WIDTH_REVIEW",
+    "REPORTS/STUDIES/P36_WIDTH"
+  ],
+  "existing_code_search": "Read project #75, assembly, gravity, section selection, stored load groups, common schedules and receiver elevation checks.",
+  "finding": "Hardware heights, crossed bars and the choice of adjacent-member actions change the common frame checks. The older preliminary frame report also had a failing pier.",
+  "change": "Verify component weights and force receipts. Separate direct RC, steel amplification and transfer alternatives. Publish M0-first schedules and references.",
+  "result": "The U800 RC schedule clears the support-specific frame screen. Upper reactions, amplified design, plate and anchorage checks remain open. No NLTHA.",
+  "test_result": "153 passed, two skipped, 14 subtests passed. Four reference checks. 182 completed stages, 686 combinations, 168 spectrum balances and 200 storey rows.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED"
+}

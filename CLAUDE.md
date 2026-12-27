@@ -5,7 +5,9 @@ Read `AGENTS.md` and `engineering/rules/CORE_RULES.md`. Use existing `.claude/sk
 
 ## One current building
 
-**Always use the latest condition.** The [adopted U800 study](docs/validation/20261227_U800_ROOF/README.md) in `Roof800/U800` uses round braces 406.4 × 20 mm, inverted V, no ribs, one 36 mm plate in every wall pier, beams 800 × 1,000 mm, 1,300 mm square columns, Fe550 longitudinal design checks, level 25 accessible roof live 1.5 kN/m² and occupied live 4 kN/m², floors `ShellDKGQ`, plated walls with the concrete beside the plate only. Read [the rule in AGENTS.md](AGENTS.md) and run `python -m components.model.common_sections "<folder with M0 to M6>"` before any run. Older studies (R84, R90, CHS457, CHS406 with 19.05 mm, CHS406x20_P28) are archives. Do not start new work on them.
+**Current model, 27 December 2026.** See the [corrected receiver loads and beam width comparison](docs/validation/20261227_WIDTH_REVIEW/README.md). Use `Level800/U800` as the reference and `Level750/U750` for the separate 750 × 1,000 mm comparison. Both use 1,300 mm square columns, M45, Fe550, CHS 406.4 × 20 without ribs, P36, 140 mm ShellDKGQ floors and a 1.5 kPa accessible roof. Receiver mass is referenced to the lower floor. Earthquake runs remain on hold.
+
+**RC assessment.** Start with [M0 and the common schedule](docs/validation/20261227_WIDTH_REVIEW/System.md). Offset/U800 is the revised fixed-action RC candidate. Separate the direct, support-specific and upper brace reactions from the amplified comparison. No earthquake tests until the open issues are resolved.
 
 ## Agent skills
 

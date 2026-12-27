@@ -45,3 +45,9 @@ Until 27 December 2026 these steps only printed a warning. The study that the GU
 ### Adopted U800 design inputs
 
 Use the [load ledger](../../../validation/20261227_U800_ROOF/Build/Components.csv) with the model hashes. The seven models have Fe550 longitudinal design checks. The assigned roof carries 720 kN unfactored live load at 95 m. Each lower level carries 1,920 kN. A section match alone does not qualify the detailing or the nonlinear steel law. The archive remains readable.
+
+## Level800 connection mass
+
+The current hardware study is Level800/U800. The [active checks](../../../validation/20261227_WIDTH_REVIEW/README.md) supersede the earlier load ledger for this run. A mixed campaign with different stud distributions or missing receiver weights is rejected. A historical study can still be inspected on its own. Match the seven model hashes before interpreting results.
+
+The receiver side box is 2.910 m above the lower level. The crosshead is 2.455 m above it. An upper reference offset of 1.345 m cannot be used as either elevation. The 750 mm comparison uses the same receiver masses and has a separate study folder.

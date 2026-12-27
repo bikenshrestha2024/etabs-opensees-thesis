@@ -157,6 +157,34 @@ def _compared(folder, former=False):
         return [f"The sections could not be compared: {error}"], {}
 
 
+def _check_receiver_elevations(rows):
+    """Heights are measured up from the lower floor. Beam offsets are measured down."""
+    if (not math.isclose(rows.get("side_elevation_m", -1.), 3.8 - .14 - 1.5 / 2, abs_tol=1.e-9)
+            or not math.isclose(rows.get("head_elevation_m", -1.), 3.8 - 1.0 - .05 - .59 / 2, abs_tol=1.e-9)):
+        raise ValueError("Receiver weights need the side and head heights above the lower floor")
+
+
+def _mass_basis(folder):
+    """Distinguish layout sets even when all section dimensions are identical."""
+    from components.model.outrigger_layout import CONFIG
+
+    path = folder / CONFIG
+    if not path.is_file():
+        return None
+    cfg = json.loads(path.read_bytes())
+    rows = cfg.get("connection_weights")
+    if rows is None:
+        return None
+    if not isinstance(rows, dict) or rows.get("layout") != folder.name:
+        raise ValueError("Connection weights belong to a different layout")
+    if cfg.get("roof_trial", {}).get("reinforcement_trial_MPa") != REBAR_MPA:
+        raise ValueError("The connection study requires the current reinforcement grade")
+    if not rows.get("studs") or bool(rows.get("receiver")) != (folder.name != "M0"):
+        raise ValueError("Stud or receiver schedule does not match the layout")
+    _check_receiver_elevations(rows)
+    return rows["studs"]
+
+
 def study(root):
     """One row per layout of a study. Every beam and column must also keep its size and place in all layouts.
 
@@ -164,9 +192,17 @@ def study(root):
     """
     from components.model.outrigger_layout import PRESETS
 
-    rows, first = [], None
+    rows, first, reference = [], None, None
     for name in PRESETS:
         found, places = _compared(Path(root) / name)
+        try:
+            basis = _mass_basis(Path(root) / name)
+            if not rows:
+                reference = basis
+            elif basis != reference:
+                found.append("Connection mass basis differs from the first layout")
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+            found.append(f"Cannot verify connection schedule. {error}")
         first = first or places
         moved = sum(places.get(k) != first.get(k) for k in {*places, *first}) if places else 0
         if moved:

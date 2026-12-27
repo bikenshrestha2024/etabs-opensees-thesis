@@ -22,3 +22,9 @@ python -m pytest -q tests/test_common_sections.py
 ### Adopted U800 design inputs
 
 Use the [load ledger](../../../validation/20261227_U800_ROOF/Build/Components.csv) with the model hashes. The seven models have Fe550 longitudinal design checks. The assigned roof carries 720 kN unfactored live load at 95 m. Each lower level carries 1,920 kN. A section match alone does not qualify the detailing or the nonlinear steel law. The archive remains readable.
+
+## Level800 connection mass
+
+Exercise a shared node with independent stud and receiver weights, missing tags, duplicate rows, nonfinite loads, incorrect sums, inactive mass, different layouts, and replacement of a single hardware configuration by its parent.
+
+The receiver side box is 2.910 m above the lower level. The crosshead is 2.455 m above it. An upper reference offset of 1.345 m cannot be used as either elevation. The 750 mm comparison uses the same receiver masses and has a separate study folder.

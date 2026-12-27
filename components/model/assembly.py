@@ -736,6 +736,35 @@ def package_runtime(runtime_dir, folder):
     return runtime
 
 
+def _connection_weights(cfg, nodes):
+    """Net connection dead loads on existing workpoints and shell nodes, in kN."""
+    data = cfg.get("connection_weights")
+    if data is None:
+        return []
+    from components.model.common_sections import _check_receiver_elevations
+
+    _check_receiver_elevations(data)
+    if data["layout"] != cfg["outrigger_layout"]["variant"]:
+        raise ValueError("Connection masses belong to another layout")
+    if cfg["mass_factors"]["Self Weight"] != 1 or cfg["gravity_factors"]["Self Weight"] != 1:
+        raise ValueError("Connector self weight must enter dead load and seismic mass exactly once")
+    result = []
+    tags = {int(tag) for tag in nodes}
+    seen = set()
+    for kind in ("studs", "receiver"):
+        rows = data[kind]
+        for label, node, weight in rows:
+            key = (kind, label, node)
+            if (not label or key in seen or type(node) is not int or node not in tags
+                    or not math.isfinite(weight) or weight <= 0):
+                raise ValueError("Invalid or repeated connection nodal weight")
+            seen.add(key)
+            result.append((kind, label, node, weight))
+        if not math.isclose(math.fsum(row[2] for row in rows), data[kind + "_kN"], rel_tol=1e-10, abs_tol=1e-7):
+            raise ValueError("Nodal connection weights do not match the schedule")
+    return result
+
+
 @timed_outputs('Model assembly and export','folder')
 def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, progress=None):
     """Write the assembled data, load ledger, role manifest and runnable entries.
@@ -1291,6 +1320,11 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
                 p=cell['properties']
                 surface(pat,cell,-float(mult)*wall_steel_plates.wall_weight(p)*cell['area']*
                         shell_weight_ratios.get(idx,1.))
+        # Net steel mass less displaced concrete. Keep the original host reserve
+        # and the inertial mass on the very same nodes as their gravity loads.
+        for kind, label, tag, weight in _connection_weights(cfg, nodes):
+            source_context = dict(source=kind.upper() + ":" + label, component="self_weight_" + kind)
+            add("Self Weight", tag, [0., 0., -weight, 0., 0., 0.])
         if "anchored480" in cfg:
             from components.model.anchored480 import stub_loads
             for tag, end, load in stub_loads(cfg["anchored480"]["ends"], nodes):

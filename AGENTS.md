@@ -34,7 +34,7 @@ A new module needs a row in the README of its folder, a guide `docs/source/<path
 
 ## One current building — the same for Codex and Claude (user decision, 2026-12-26)
 
-**Always use the latest condition. The current study is `Roof800/U800`, M0 to M6.** Every design, check, run, figure and report uses it. Older studies are archives: do not start runs, comparisons or detailing on them and do not carry their constants over.
+**Use `Level800/U800` for the current M0–M6 model.** The paired `Level750/U750` study changes only the ordinary beam width to 750 mm. Use it for comparison only. Roof800/U800 is the pre-hardware parent. Retire Direct800 and Compare750 because the first mass split used the wrong reference floor.
 
 | Element | Size, the same at every storey and in every layout |
 |---|---|
@@ -47,7 +47,9 @@ A new module needs a row in the README of its folder, a guide `docs/source/<path
 | Dampers | Cd 5,200 kN(s/m)^0.4, α 0.4, inverted V, no ribs |
 | Concrete | M45 |
 
-The [adopted U800 study](docs/validation/20261227_U800_ROOF/README.md) uses Fe550 and common frame schedules. Verify the 1.5 kN/m² accessible roof, 4 kN/m² on levels 1–24 and 1.5 kN/m² each for partition and finish on all levels. Pier sizing is layout-specific pending reconciliation. Jambs, P36 transfer, receivers and mixed-bar nonlinear mapping remain open. Claude runs the nonlinear earthquakes, Codex does gravity, ESM, MRSM and details. A linear result gives no nonlinear approval.
+Read the [beam width comparison](docs/validation/20261227_WIDTH_REVIEW/README.md) first. Match the seven hashes in each Build/Weights.csv before combining actions. Receiver side boxes sit 2.910 m and crossheads 2.455 m above the lower floor. Use Fe550 for design, 4 kPa live load on levels 1–24, 1.5 kPa on the accessible roof and 1.5 kPa each for partition and finish. Keep histories on hold until the frame, composite transfer, receiver, anchorage and nonlinear detailing checks are resolved.
+
+**RC assessment.** Start with [M0 and the common schedule](docs/validation/20261227_WIDTH_REVIEW/System.md). Offset/U800 is the revised fixed-action RC candidate. Separate the direct, support-specific and upper brace reactions from the amplified comparison. No earthquake tests until the open issues are resolved.
 
 Before any run or design:
 

@@ -77,3 +77,9 @@ This is the public copy. Short trials, single figures, model checks, tables with
 | M6 | [Excel report · Kobe XY ULS](<M6/6_NONLINEAR/M6_Kobe_XY_ULS_1798062430514350900_8460/RUN_REPORT/Run_Report.xlsx>) | Beams held by the rigid floor |
 
 "Beams held by the rigid floor" means that the floor stopped the beams from changing length, which adds axial force and strength to them. Those runs are for comparison only.
+
+## Whole-building checks with the corrected hardware elevations
+
+[Review](STUDIES/P36_WIDTH/ALL_LAYOUTS/UNIFORM/20261227_WIDTH_REVIEW/WidthReview.pdf) · [Word](STUDIES/P36_WIDTH/ALL_LAYOUTS/UNIFORM/20261227_WIDTH_REVIEW/WidthReview.docx) · [RC schedule](STUDIES/P36_WIDTH/ALL_LAYOUTS/UNIFORM/20261227_WIDTH_REVIEW/System.xlsx) · [Amplified 750](STUDIES/P36_WIDTH/ALL_LAYOUTS/UNIFORM/20261227_WIDTH_REVIEW/Level750.xlsx) · [Amplified 800](STUDIES/P36_WIDTH/ALL_LAYOUTS/UNIFORM/20261227_WIDTH_REVIEW/Level800.xlsx) · [Assumptions](../docs/validation/20261227_WIDTH_REVIEW/System.md)
+
+Separate RC, amplified and larger brace-reaction checks. Earthquake runs remain on hold.

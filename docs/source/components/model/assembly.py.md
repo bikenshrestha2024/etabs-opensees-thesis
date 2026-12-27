@@ -280,3 +280,9 @@ The exported wall panels keep the plate thickness in `steel_plate_m`. The weight
 ## Uniform square column trial
 
 The opt-in flag `uniform_frame_trial.use_column_faces` is restricted to the reviewed clear-length weight path. The native beam evidence is checked first. A copy of the weight intervals uses half of the new square column width at each connected end. Non-column ends must retain a zero offset. Source metadata, stiffness offsets, structural connectivity and the default weight path stay unchanged. This assumes axis-aligned beams and a uniform column size. The [700 mm study](../../../validation/20261227_UNIFORM700/README.md) checks 1,250 column ends and 250 wall ends. Run `python -m pytest tests/verify_beam_weight_convention.py` before repeating the trial.
+
+## Level800 connection mass
+
+The optional connection_weights schedule supplies positive nodal loads in kN. Each entry is keyed by component type, source and node. Layout, schedule totals, node tags and unit gravity and mass factors are checked before assembly. The direct study subtracts the displaced concrete for embedded steel. A receiver and a plate stud group may share a node. The entries add dead weight through the existing Self Weight path. They add no stiffness or strength. See the [component ledger](../../../validation/20261227_WIDTH_REVIEW/Level800/Build/Components.csv).
+
+The receiver side box is 2.910 m above the lower level. The crosshead is 2.455 m above it. An upper reference offset of 1.345 m cannot be used as either elevation. The 750 mm comparison uses the same receiver masses and has a separate study folder.

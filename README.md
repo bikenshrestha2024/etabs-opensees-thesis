@@ -6,7 +6,9 @@
 
 **[Northridge XY and verification of schedule 235303](docs/validation/20261227_NORTHRIDGE_550/README.md)** · All seven linear checks are recorded. M6 startup covers 0.020 s. Full histories and connection acceptance remain open.
 
-**Current building, 27 December 2026** · The [adopted U800 study](docs/validation/20261227_U800_ROOF/README.md) uses 800 × 1,000 beams, 1,300 square columns, M45, Fe550 design steel, CHS 406.4 × 20 without ribs and 36 mm plate in 600 mm piers. Accessible roof live is 1.5 kPa. [Review the verified load assignments](docs/validation/20261227_U800_ROOF/Build/Assignments.csv) and [download the workbook](REPORTS/STUDIES/P36_U800_ROOF/ALL_LAYOUTS/UNIFORM/20261227_U800_ROOF/Roof800.xlsx). The eight peak checks and full Northridge remain on hold. Earlier [550 mm work](docs/validation/20261226_CURRENT_BUILDING/README.md), R84, R90, P28 and CHS457 are archived. [Literature](docs/validation/20261226_PAPERS_AGAINST_DESIGN/README.md).
+**Current model, 27 December 2026.** See the [corrected receiver loads and beam width comparison](docs/validation/20261227_WIDTH_REVIEW/README.md). Use `Level800/U800` as the reference and `Level750/U750` for the separate 750 × 1,000 mm comparison. Both use 1,300 mm square columns, M45, Fe550, CHS 406.4 × 20 without ribs, P36, 140 mm ShellDKGQ floors and a 1.5 kPa accessible roof. Receiver mass is referenced to the lower floor. Earthquake runs remain on hold.
+
+**RC assessment.** Start with [M0 and the common schedule](docs/validation/20261227_WIDTH_REVIEW/System.md). Offset/U800 is the revised fixed-action RC candidate. Separate the direct, support-specific and upper brace reactions from the amplified comparison. No earthquake tests until the open issues are resolved.
 
 **P28 member design** · [Read the sizing and confinement checks](docs/validation/P28_DETAIL.md) · [Get the offline tables](REPORTS/STUDIES/R90/Standalone/Plate28/Detail). Open **P28 · Whole building → Sizes & confinement** in the GUI or either Studio. Saved motions exceed the revised beam screen and the combined design remains open.
 

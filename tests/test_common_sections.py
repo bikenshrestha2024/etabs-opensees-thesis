@@ -274,3 +274,37 @@ def test_uniform_beams_columns_and_accessible_roof():
         assert "Roof" in common.differences(other)[0]
     del p["unfactored_patterns"]["Roof Live"]
     assert "Roof" in common.differences(p)[0]
+
+
+def test_connection_weights_are_attached_once():
+    from components.model.assembly import _connection_weights
+
+    data = dict(layout="M1", studs=[["pier", 1, 10.0]], studs_kN=10.,
+                receiver=[["shoe", 1, 12.0]], receiver_kN=12., side_elevation_m=2.91, head_elevation_m=2.455)
+    config = {"connection_weights": data, "outrigger_layout": {"variant": "M1"},
+              "mass_factors": {"Self Weight": 1}, "gravity_factors": {"Self Weight": 1}}
+    assert _connection_weights({}, [1]) == []
+    assert _connection_weights(config, ["1"]) == [("studs", "pier", 1, 10.), ("receiver", "shoe", 1, 12.)]
+    for patch in (dict(layout="M2"), dict(side_elevation_m=1.345), dict(head_elevation_m=1.345),
+                  dict(studs=data["studs"] * 2, studs_kN=20.),
+                  dict(studs_kN=11.), dict(receiver=[["shoe", 2, 12.]]),
+                  dict(receiver=[["shoe", 1, float("nan")]]), dict(studs=[["pier", 1, -1.]])):
+        with pytest.raises(ValueError):
+            _connection_weights(dict(config, connection_weights={**data, **patch}), [1])
+    with pytest.raises(ValueError):
+        _connection_weights(dict(config, mass_factors={"Self Weight": 0}), [1])
+
+
+def test_hardware_masses_do_not_mix_across_u800_layouts(tmp_path, monkeypatch):
+    monkeypatch.setattr(common, "_compared", lambda folder: ([], {"beam": "800"}))
+    for name in PRESETS:
+        folder = tmp_path / name
+        folder.mkdir()
+        payload = {"roof_trial": {"reinforcement_trial_MPa": 550},
+                   "connection_weights": dict(layout=name, studs=[["pier", 1, 1.]],
+                                              side_elevation_m=2.91, head_elevation_m=2.455,
+                                              receiver=[] if name == "M0" else [["seat", 1, 10.]])}
+        (folder / CONFIG).write_text(json.dumps(payload), encoding="utf8")
+    assert all(r["status"] == common.SAME for r in common.study(tmp_path))
+    (tmp_path / "M4" / CONFIG).write_text("{}", encoding="utf8")
+    assert [r["layout"] for r in common.study(tmp_path) if r["status"] != common.SAME] == ["M4"]
