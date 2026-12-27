@@ -34,11 +34,13 @@ A new module needs a row in the README of its folder, a guide `docs/source/<path
 
 ## One current building — the same for Codex and Claude (user decision, 2026-12-26)
 
-**Use `Level800/U800` for the current M0–M6 model.** The paired `Level750/U750` study changes only the ordinary beam width to 750 mm. Use it for comparison only. Roof800/U800 is the pre-hardware parent. Retire Direct800 and Compare750 because the first mass split used the wrong reference floor.
+**Beams are 650 × 1,050 mm, wider only at the outrigger and cap truss levels where the checks need it** (user decision, 2026-12-27). The width map is the same in M0 to M6. The 800 and 900 mm studies are comparisons and never the design. `common_sections.py` still lists `U800`, because no 650 mm study is published and accepted yet. Change that list in the same commit that publishes the accepted 650 mm study.
+
+**Reference until then:** `Level800/U800`. The paired `Level750/U750` study changes only the ordinary beam width to 750 mm. Use it for comparison only. Roof800/U800 is the pre-hardware parent. Retire Direct800 and Compare750 because the first mass split used the wrong reference floor.
 
 | Element | Size, the same at every storey and in every layout |
 |---|---|
-| Beams | 800 × 1000 mm |
+| Beams | **650 × 1,050 mm**, wider only at the outrigger and cap truss levels as required. `U800` has 800 × 1,000 mm |
 | Columns | 1300 mm square |
 | Walls and coupling beams | 600 mm, coupling beams modelled as beams |
 | Plate in every wall pier | 36 mm, fy 345 MPa, none in the coupling beams |
@@ -79,6 +81,7 @@ Model: nonlinear RCC beams, columns and RC core walls with openings, ordinary st
 Do not invent project reinforcement, axial load, cylinder strengths, damper parameters, seismic record pairing or material-test figures.
 Record adopted kN–m–s model units, stress kN/m² and SI time step; 1 MPa = 1000 kN/m² only once. FVD Cd has fractional-exponent dimensions, not universally kN*s/m.
 Distinguish nominal, experiment-reproduced and transferred values. Do not relabel smoke tests as calibration or short trials as completed NLTHA.
+Quick NLTHA checks of M0–M6 use only the published intervals for the eight earthquakes, XY and YX, in their run order: [Intervals.json](REPORTS/STUDIES/Peak_Times_8_Earthquakes/Intervals.json), `--peak-window`, [rule](engineering/rules/LITERATURE_VALUES_AND_NLTHA.md#5-running-nltha) (user decision, 2026-12-27).
 
 ## Edit requirements
 Read docs/00_RESEARCH_REFERENCES.md, docs/00_THESIS_ACCEPTANCE_GATES.md and the individual docs/source guide. Cross-check imports and runtime-generated path references before moving files.

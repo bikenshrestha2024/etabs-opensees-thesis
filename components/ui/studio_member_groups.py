@@ -36,16 +36,16 @@ LINKS = "Coupling beam links"
 PLATES = "09 Steel plates in the walls"      # only in models that have them
 BRACES = "04 Braces · "                      # the rest of this name is the brace section of the model
 BEAMS = "01 Beams · "                        # the rest of this name is the beam size of the model
-ARCHIVE_BEAM = 480, 1000                     # mm, beams of the studies before the current building
+ARCHIVE_BEAMS = {(480, 1000), (550, 1000)}   # mm, beams of earlier studies whose saved projects still open
 
 
 def beam_group(width, depth):
-    """Name of the beam group. Only the current size and the archived 480 mm beam are known.
+    """Name of the beam group. Only the current size and the archived 480 and 550 mm beams are known.
 
     [REF docs/source/components/ui/studio_member_groups.py.md]
     """
     current = {tuple(float(v) for v in name.split()[1].split("*")) for name in FRAMES["BEAM"]}
-    if (width, depth) not in current | {ARCHIVE_BEAM}:
+    if (width, depth) not in current | ARCHIVE_BEAMS:
         raise ValueError(f"Unexpected BEAM dimensions {width, depth}")
     return f"{BEAMS}{width:g} × {depth:g} mm"
 

@@ -25,7 +25,7 @@ A model with [wall plates](../nonlinear_time_history/wall_steel_plates.py.md) ha
 
 ## Size of the beams and walls
 
-`beam_group` names the beam group after the beam in the model, such as `01 Beams · 550 × 1000 mm`. The current size comes from [common_sections](../model/common_sections.py.md). The archived 480 mm beam still opens. Any other size, or two sizes in one model, is refused.
+`beam_group` names the beam group after the beam in the model, such as `01 Beams · 550 × 1000 mm`. The current size comes from [common_sections](../model/common_sections.py.md). The archived 480 and 550 mm beams still open. Any other size, or two sizes in one model, is refused.
 
 A plated wall is drawn as the concrete beside the plate, 564 mm, with the 36 mm plate as a shell of its own. Together they must give the 600 mm wall. The section name says `Shear walls · 600 mm, 564 mm of it concrete`.
 

@@ -83,14 +83,14 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `aci_wall_shear` | 168 | 13 | yes | ACI 318-25, ASCE/SEI 7-22 | 11 |
 | `batch_execution` | 333 | 9 | none: process scheduling and input-hash binding; no literature basis | - | 8 |
 | `buckling_braces` | 227 | 14 | yes | ANSI/AISC 341-22, ANSI/AISC 342-22, ANSI/AISC 360-22, L053, L323 | 10 |
-| `building_exploratory` | 1939 | 33 | yes | Charney 2008, Christopoulos & Filiatrault 2006, L031, L045, L046, L299, L300, L301, LATBSDC 2020, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, PEER TBI 2017, R01, Uang & Bertero 1990, Zareian & Medina 2010 | 16 |
+| `building_exploratory` | 1956 | 33 | yes | Charney 2008, Christopoulos & Filiatrault 2006, L031, L045, L046, L299, L300, L301, LATBSDC 2020, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, PEER TBI 2017, R01, Uang & Bertero 1990, Zareian & Medina 2010 | 16 |
 | `component_response` | 453 | 8 | yes | L007 | 7 |
 | `concretecm_correction` | 160 | 6 | yes | Chang & Mander 1994, OpenSees documentation | 4 |
 | `core_wall_history` | 607 | 11 | yes | Kolozvari Lopez Massone 2023, L007, L189, L204, Liu et al. 2022, OpenSees documentation, PEER 2015/12, R01 | 4 |
 | `coupled_wall_history` | 294 | 6 | yes | Kolozvari Lopez Massone 2023, L007, L189, PEER 2015/12, R01 | 3 |
 | `coupling_beam_probe` | 656 | 12 | yes | L112, L189, OpenSees documentation | 6 |
 | `damped_nltha_input_register` | 116 | 4 | yes | OpenSees documentation | 3 |
-| `damped_outrigger` | 871 | 24 | yes | NBC105-2025 | 22 |
+| `damped_outrigger` | 878 | 24 | yes | NBC105-2025 | 22 |
 | `damping_regions` | 237 | 17 | yes | Charney 2008, Chopra textbook, L045, L046, L301, LATBSDC 2020, NBC105-2025, OpenSees documentation, PEER TBI 2017, Zareian & Medina 2010 | 0 |
 | `designed_reinforcement` | 390 | 23 | yes | L031, Mander et al. 1988, NBC105-2025, PEER 2015/12, R01 | 17 |
 | `device_recording` | 344 | 12 | yes | L010, L012, L053, L054, L158, OpenSees documentation | 7 |
@@ -112,16 +112,18 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `member_energy` | 67 | 5 | yes | L299, Uang & Bertero 1990 | 4 |
 | `member_histories` | 182 | 3 | yes | - | 3 |
 | `member_states` | 211 | 6 | yes | L073 | 5 |
+| `member_windows` | 547 | 24 | yes | - | 24 |
+| `member_windows_report` | 560 | 22 | yes | - | 22 |
 | `nbc105_2025_audit` | 127 | 10 | yes | L105, NBC105-2025 | 2 |
 | `nbc105_horizontal_input` | 178 | 7 | yes | NBC105-2025, OpenSees documentation | 0 |
 | `one_storey_wall_probe` | 202 | 6 | yes | Kolozvari Lopez Massone 2023, OpenSees documentation, PEER 2015/12, R01 | 2 |
 | `outrigger_rom` | 162 | 6 | yes | L116, L158, L302, Newmark 1959 | 3 |
 | `paper_specimen_sources` | 90 | 4 | yes | PEER 2015/12, R01 | 0 |
 | `pardiso_system` | 106 | 6 | yes | - | 6 |
-| `peak_window` | 90 | 4 | yes | NBC105-2025 | 3 |
+| `peak_window` | 147 | 7 | yes | NBC105-2025 | 6 |
 | `pilot_control` | 158 | 6 | yes | - | 6 |
 | `pilot_recording` | 424 | 13 | yes | OpenSees documentation, R05 | 10 |
-| `record_demands` | 708 | 28 | yes | ACI 318-25, ANSI/AISC 342-22, IS 456:2000, NBC105-2025 | 26 |
+| `record_demands` | 713 | 28 | yes | ACI 318-25, ANSI/AISC 342-22, IS 456:2000, NBC105-2025 | 26 |
 | `reduced_fvd_reference` | 108 | 4 | yes | L092, L197, L199 | 0 |
 | `rejected_steps` | 69 | 5 | yes | - | 5 |
 | `replay_prefix` | 222 | 4 | yes | - | 4 |

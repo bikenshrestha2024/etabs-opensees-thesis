@@ -364,7 +364,7 @@ def _tables(table, rows, layouts, trials, chosen, current):
         Column("layout", "Layout", "@"), Column("event", "Earthquake", "@"), Column("state", "State", "@"), Column("drift_X_percent", "Largest drift X (%)", "0.00"),
         Column("drift_Y_percent", "Largest drift Y (%)", "0.00"), Column("force_kN", "Largest damper force (kN)", "#,##0"), Column("design_force_kN", "Design force (kN)", "#,##0"),
         Column("force_use", "Force use", "0.00"), Column("stroke_mm", "Largest stroke (mm)", "0.0"), Column("design_stroke_mm", "Design stroke (mm)", "0.0"), Column("stroke_use", "Stroke use", "0.00")), trials,
-        f"Short runs around the ground peak with nonlinear members and Cd {current:,.0f}. A running run shows its largest values so far.")
+        f"Short runs around the largest demands with nonlinear members and Cd {current:,.0f}. A running run shows its largest values so far.")
     basis = Table("Basis", "Method, assumptions and sources", (Column("item", "Item", "@"), Column("value", "Value", "@"), Column("source", "Source", "@")), [
         dict(zip(("item", "value", "source"), row)) for row in BASIS])
     return [result, whole, every, runs, nonlinear, basis]
@@ -429,7 +429,7 @@ def report(target, rows, layouts, *, trials=(), current=None):
     word.heading("Nonlinear runs")
     done, going = (sum(r["state"].startswith(k) for r in trials) for k in ("Finished", "Running"))
     word.text(f"{done} of {len(trials)} nonlinear runs of the present buildings have finished and {going} are running. The other {len(trials) - done - going} wait or were stopped. "
-              "They cover the seconds around the ground peak and must confirm this size.")
+              "They cover the seconds with the largest demands and must confirm this size.")
     word.table("Dampers in the nonlinear runs. A running run shows its largest values so far", ("Layout", "Earthquake", "State", "Design force (kN)", "Force use", "Design stroke (mm)", "Stroke use"),
                [(r["layout"], r["event"], r["state"], f"{r['design_force_kN']:,.0f}", f"{r['force_use']:.2f}", f"{r['design_stroke_mm']:.0f}", f"{r['stroke_use']:.2f}") for r in trials if r["force_kN"]],
                widths=(.8, 1.3, 2, 1.2, 1, 1.3, 1), words=(0, 1, 2))

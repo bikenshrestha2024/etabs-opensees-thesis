@@ -36,7 +36,8 @@ In both Studios and the main window press **Check all records** in the damped NL
 | Values kept beside a run are read again when a limit changes | An old limit would stay in a new report otherwise |
 | The largest value and the mean of the records are both given | NBC 105:2025 §9.3.3, printed p. 47, takes the largest of fewer than 7 records and the mean of more than 7. It does not name exactly 7, so the largest is taken there |
 | Only runs of the present model count | An older size would mix two buildings |
-| A full record or a [short trial around the ground peak](peak_window.py.md) counts, any other piece does not | A piece without the peak says nothing about the size |
+| A full record or a [short trial around the largest demands](peak_window.py.md) counts, any other piece does not | A piece without the peak says nothing about the size |
+| Two intervals of one pair and order are two rows, and a full record replaces both | They show different moments of the same record |
 | A newer run of the same record replaces the older one | One value for each record |
 | The solver number of a frame is its place in the model plus 100001 | The design counts from 0 and the solver from 1. The bars of the neighbour would be compared otherwise |
 | The effective depth is read back from the shear stress of the design, with the [shear the hoops were chosen for](../nbc105/rc_section_design.py.md) | The check uses the same section as the design. Beams above braces have hoops for the pull of a buckled brace. Without it their depth came out as 566 mm instead of 951 mm, and their strength too low |

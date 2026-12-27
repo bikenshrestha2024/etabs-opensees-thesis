@@ -490,16 +490,35 @@ def _write_method(case, out, rows, report, supports, coords, gravity, esm, mrsm,
     print(f"[{stage}] saved {len(results) // (len(supports) + 1)} numerical combinations.", flush=True)
 
 
-def modal_member_basis(source, *, modes=48, state="ULS", site=None):
+def modal_member_basis(source, *, modes=48, state="ULS", site=None, legs=()):
     """Member forces of gravity and of the inertia load of every mode, for a time history of every member. Saves nothing.
 
     The forces come from the same solution as the spectrum combinations. The arrays have one row for each member with both ends.
+    ``legs`` lists damper legs as (node i, node j). Their stretch under the same loads, and the member forces and stretches under a unit
+    pull of each leg, are then returned as ``leg_unit``, ``leg_residual``, ``leg_gravity``, ``pull`` and ``leg_pull``.
     [REF NBC105-2025 §8.1.1, printed p. 42 and docs/source/components/linear_time_history/member_check.py.md]
     """
-    found = {}
+    found = dict(legs=[tuple(map(int, leg)) for leg in legs]) if legs else {}
     with TemporaryDirectory(prefix="nbc-modal-members-") as folder:
         run(source, Path(folder) / "basis", modes=modes, state=state, site=site, collect=found)
     return found
+
+
+def _leg_directions(legs, coords):
+    """Unit vector from end i to end j of every damper leg."""
+    along = np.asarray([np.subtract(coords[j], coords[i]) for i, j in legs], float)
+    return along / np.linalg.norm(along, axis=1)[:, None]
+
+
+def _leg_pull(leg, along):
+    """Forces of 1 kN tension in a leg on its two end nodes. Tension pulls both ends towards each other."""
+    force = np.r_[along, 0, 0, 0]
+    return {leg[0]: force, leg[1]: -force}
+
+
+def _split_legs(values, legs):
+    """(member values, stretch of the legs) of an array whose last rows are the legs."""
+    return (values[..., :-legs, :], values[..., -legs:, 0]) if legs else (values, None)
 
 
 def _both_ends(values, frames):
@@ -596,7 +615,18 @@ def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=Fa
             if line_beams and (assembled.get("lintel_basis") != "TBI" or walls is None
                                or len(walls.line_faces) != 100):
                 raise ValueError("Expected 100 explicit R90 coupling beams")
+            legs = (collect or {}).pop("legs", [])
+            along = _leg_directions(legs, coords) if legs else None
+
             def member_values():
+                rows = member_forces()
+                if not legs:
+                    return rows
+                stretch = np.zeros((len(legs), rows.shape[1]))
+                stretch[:, 0] = [np.dot(np.subtract(ops.nodeDisp(j)[:3], ops.nodeDisp(i)[:3]), a) for (i, j), a in zip(legs, along)]
+                return np.vstack([rows, stretch])
+
+            def member_forces():
                 frames = _member_actions(ops, targets)
                 if plate:
                     return np.vstack([frames, walls.sample(ops), steel_actions(ops, walls)])
@@ -672,6 +702,17 @@ def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=Fa
                 corner = [np.asarray([[case.payload["nodes"][str(n)][k] - g["master_xyz"][k] for k in range(2)] for n in g["slave_node_tags"]]) for g in groups]
                 low, high = (np.asarray([f(c, axis=0) for c in corner]) for f in (np.min, np.max))
                 count = len(targets)
+                if legs:
+                    pulls = []
+                    for leg, a in zip(legs, along):
+                        _solve_static(ops, supports, coords, _leg_pull(leg, a))
+                        pulls.append(member_values())
+                    pull, collect["leg_pull"] = _split_legs(np.asarray(pulls), len(legs))
+                    collect["pull"] = _both_ends(pull, count)
+                    for name in ("unit", "residual"):
+                        collect[name], collect["leg_" + name] = _split_legs(collect[name], len(legs))
+                    collect["leg_gravity"] = {key: _split_legs(value, len(legs))[1] for key, value in member_gravity.items()}
+                    member_gravity = {key: _split_legs(value, len(legs))[0] for key, value in member_gravity.items()}
                 collect.update(
                     unit=_both_ends(collect["unit"], count), residual=_both_ends(collect["residual"], count),
                     gravity={describe(r["case"]).split(" ±")[0]: _both_ends(member_gravity[tuple(sorted(r["load_pattern_factors"].items()))], count)

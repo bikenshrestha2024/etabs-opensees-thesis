@@ -16,7 +16,7 @@ import time
 from components.inputs.output_contract import atomic_json
 from components.model import beam_axial_release
 from components.model.outrigger_layout import PRESETS
-from components.nonlinear_time_history import damped_outrigger as runner, run_health
+from components.nonlinear_time_history import damped_outrigger as runner, peak_window, run_health
 from components.nonlinear_time_history.device_recording import saved_fvd_peaks
 from components.validation import report_folder
 
@@ -35,27 +35,33 @@ LEVEL_TEXT = {"Elastic tower + nonlinear FVDs (fast)": "ELASTIC_TOWER",
               "Nonlinear RC frames and walls + FVDs (slow)": "NONLINEAR_RC"}
 SLOW = next(text for text, level in LEVEL_TEXT.items() if level == "NONLINEAR_RC")
 # Every beam, column, wall, coupling beam, steel brace and FVD nonlinear, over the full record. An empty Cd keeps each layout's own size.
-PEAK = "ground peak"        # short trial around the largest ground acceleration instead of a number of seconds
+PEAK = "largest demands"        # short trials over the seconds with the largest member demands instead of a number of seconds
 ALL_NONLINEAR = {"Model": SLOW, "Direction": "XY + YX", "Seconds (0 = full)": "0", "Solver": "AUTO", "Host braces": "REPLACE",
                  "Cd kN/(m/s)^α": "", "Cd factor": "1.0", "Column core": "CONFINED", "Beam core": "CONFINED", "Coupling beams": "HINGE",
                  "Wall ends": "ALL_ENDS", "Steel": "DESIGNED", "Steel braces": "BUCKLING", "Hinge start × beam": f"{runner.HINGE_START:g}", "Hinge pinching": runner.PINCHING[0],
                  "Beam axial × EA": f"{beam_axial_release.START:g}",
                  "Tolerance m": f"{runner.TOLERANCE['NONLINEAR_RC']:g}", "Time step s": f"{runner.STEP_S['NONLINEAR_RC']:g}"}
+# The standard quick check of the project: the same model over the seconds in which the members are loaded most.
+QUICK_CHECK = ALL_NONLINEAR | {"Seconds (0 = full)": PEAK}
 COLUMNS = {"Case": 40, "Pair": 62, "Dir": 30, "State": 38, "Status": 114, "Time s": 76, "Drift X %": 57,
            "Drift Y %": 57, "Limit %": 51, "Vx kN": 50, "Vy kN": 50, "FVD kN": 50, "Stroke mm": 66, "Wall/pier": 66, "Hinge rad": 60,
            "Pace": 88, "Left h": 44}
 
 
 def make_jobs(cases, events, orientations, options):
-    """List one process per case, pair and direction after checking every choice.
+    """List one process per case, pair and direction after checking every choice. Short trials start with the piece that shows most.
 
     [REF docs/source/components/ui/studio_damped_nltha.py.md]
     """
     if not cases or not events:
         raise ValueError("Select at least one case and one ground-motion pair.")
-    return [dict(name=name, root=Path(root), model_sha256=digest,
-                 plan=runner.make_plan(event=event, orientation=orientation, **options))
-            for event in events for orientation in orientations for name, root, digest in cases]
+    short = options.get("peak_window")
+    wanted = [(event, orientation, dict(peak_part=n + 1) if short else {}) for event in events for orientation in orientations
+              for n in range(peak_window.parts(event, orientation) if short else 1)]
+    if short:
+        wanted.sort(key=lambda x: peak_window.rank(x[0], x[1], x[2]["peak_part"]))
+    return [dict(name=name, root=Path(root), model_sha256=digest, plan=runner.make_plan(event=event, orientation=orientation, **options, **piece))
+            for event, orientation, piece in wanted for name, root, digest in cases]
 
 
 def job_command(job):
@@ -72,7 +78,7 @@ def job_command(job):
     if p.get("start_s"):
         command += ["--start", repr(p["start_s"])]
     if p.get("peak_window"):
-        command.append("--peak-window")
+        command += ["--peak-window", "--peak-part", str(p.get("peak_part") or 1)]
     for name in ("cd", "dt_s"):
         if p[name] is not None:
             command += ["--" + name.removesuffix("_s"), repr(p[name])]
@@ -120,12 +126,9 @@ def elastic_command(case):
     return [sys.executable, "-u", "-m", "components.linear_time_history.member_check", str(case)]
 
 
-def windows_command(case):
-    """Command that looks for the shortest useful piece of every linked earthquake pair on the modes of M0, M3 and M6.
-
-    [REF docs/source/components/ui/studio_damped_nltha.py.md]
-    """
-    return [*records_command(case)[:3], "components.nonlinear_time_history.window_study", str(report_folder.study(case))]
+def peak_times_folder():
+    """Folder with the peak times of all member types and the intervals of the quick check. [REF docs/source/components/ui/studio_damped_nltha.py.md]"""
+    return Path(__file__).resolve().parents[2] / peak_window.STUDY
 
 
 def dampers_command(case):
@@ -176,8 +179,14 @@ def _current_inputs(model, plan, cache):
 
 def _asked(plan):
     """The plan as it was asked for. A peak trial saves the start and length that its records gave; older runs have neither key and no pinching."""
-    plan = dict(dict(start_s=0.0, peak_window=False, hinge_pinching="NONE"), **plan)
+    plan = dict(dict(start_s=0.0, peak_window=False, hinge_pinching="NONE", peak_part=int(bool(plan.get("peak_window")))), **plan)
     return dict(plan, start_s=0.0, duration_s=0.0) if plan["peak_window"] else plan
+
+
+def _same_piece(plan):
+    """A finished trial counts only when it covers the seconds that its pair has now."""
+    pieces = peak_window.pieces(plan["event"], plan["orientation"])
+    return not pieces or (plan["start_s"], plan["duration_s"]) == pieces[int(plan.get("peak_part") or 1) - 1]
 
 
 def still_needed(jobs, alive=run_health.process_alive):
@@ -200,6 +209,8 @@ def still_needed(jobs, alive=run_health.process_alive):
         done = ("COMPLETED_FULL_RECORD", *(["COMPLETED_TRUNCATED_TRIAL"] if job["plan"].get("peak_window") else []))
         for saved in scans[model]:
             if _asked(saved["card"]["plan"]) != _asked(job["plan"]):
+                continue
+            if job["plan"].get("peak_window") and not _same_piece(saved["card"]["plan"]):
                 continue
             if not saved["card"].get("config_sha256"):
                 continue  # historical review only, no input binding
@@ -486,7 +497,7 @@ def main(argv=None):
     parser.add_argument("--orientation", choices=("XY", "YX", "BOTH"), default="BOTH")
     parser.add_argument("--limit-state", choices=tuple(runner.DRIFT_LIMITS), default="ULS")
     parser.add_argument("--duration", type=float, default=0.0, help="Seconds; 0 runs the full record")
-    parser.add_argument("--peak-window", action="store_true", help="Short trial from 2 s before the largest ground acceleration to 3 s after it")
+    parser.add_argument("--peak-window", action="store_true", help="Short trials over the seconds with the largest member demands of each pair")
     parser.add_argument("--tolerance", type=float, default=runner.TOLERANCE["NONLINEAR_RC"])
     parser.add_argument("--dt", type=float)
     parser.add_argument("--hinge-stiffness", type=float, choices=runner.HINGE_STIFFNESS, default=runner.HINGE_START)
@@ -580,7 +591,7 @@ def build_tab(tab, case, linked_cases, guarded):
 
     choice(0, 0, "Direction", ["XY + YX", "XY", "YX"], "XY + YX", 12)
     choice(1, 0, "Limit state", list(runner.DRIFT_LIMITS), "ULS", 12)
-    choice(2, 0, "Seconds (0 = full)", ["0.3", "1", "5", "10", "0", PEAK], "0.3", 12)
+    choice(2, 0, "Seconds (0 = full)", [PEAK, "0.3", "1", "5", "10", "0"], "0.3", 12)
     choice(3, 0, "Solver", ["AUTO", *runner.METHODS], "AUTO", 12)
     choice(0, 1, "Model", list(LEVEL_TEXT), next(iter(LEVEL_TEXT)), 42)
     choice(1, 1, "Host braces", ["REPLACE", "RETAIN"], "REPLACE", 12)
@@ -606,6 +617,9 @@ def build_tab(tab, case, linked_cases, guarded):
         level = LEVEL_TEXT[values["Model"].get()]
         values["Tolerance m"].set(f"{runner.TOLERANCE[level]:g}")
         values["Time step s"].set(f"{runner.STEP_S[level]:g}" if runner.STEP_S[level] else "")
+        seconds = values["Seconds (0 = full)"]
+        if seconds.get().strip() in ("0.3", PEAK):              # the quick check of each model, unless other seconds were typed
+            seconds.set(PEAK if level == "NONLINEAR_RC" else "0.3")
 
     values["Model"].trace_add("write", follow_model)
     keep = tk.BooleanVar(win, value=True)
@@ -644,7 +658,7 @@ def build_tab(tab, case, linked_cases, guarded):
 
     table.bind("<<TreeviewSelect>>", show_cost)
     show_cost()
-    line = tk.StringVar(win, value="Pick pairs and press Start. Try 0.3 s first, then 0 for the full record.")
+    line = tk.StringVar(win, value="Press Quick check M0–M6 for the short nonlinear runs, or pick pairs and press Start. 0 s runs the full record.")
     ttk.Label(tab, textvariable=line, wraplength=960).pack(anchor="w")
     covered = tk.StringVar(win)
     ttk.Label(tab, textvariable=covered, wraplength=960, justify="left").pack(anchor="w")
@@ -658,11 +672,20 @@ def build_tab(tab, case, linked_cases, guarded):
             raise ValueError("Link the M0–M6 folder at the top of this window first.")
         return rows
 
-    def all_nonlinear():
-        for label, value in ALL_NONLINEAR.items():
+    def fill(choice):
+        for label, value in choice.items():
             values[label].set(value)
         every.set(True)
         refresh(False)
+
+    def quick_check():
+        pairs.selection_set(0, "end")
+        fill(QUICK_CHECK)
+        line.set("Quick check selected for M0 to M6: all pairs, XY and YX, only the seconds with the largest demands. The most useful interval runs first. "
+                 "Review connections and reinforcement, then press Start. It is a sizing trial and no full record.")
+
+    def all_nonlinear():
+        fill(ALL_NONLINEAR)
         line.set("Full nonlinear record selected for M0 to M6, XY and YX. "
                  "Review connections, reinforcement and short tests before starting.")
 
@@ -690,7 +713,7 @@ def build_tab(tab, case, linked_cases, guarded):
         if not jobs:
             raise ValueError("Every selected run already has a full record or is still running.")
         left_out = f" {listed - len(jobs)} already finished or running are left out." if listed > len(jobs) else ""
-        length = "the seconds around the ground peak, a sizing trial" if near_peak else "full records, which can take hours each" if seconds == 0 else f"the first {seconds:g} s"
+        length = "the seconds with the largest demands, a sizing trial" if near_peak else "full records, which can take hours each" if seconds == 0 else f"the first {seconds:g} s"
         if messagebox.askyesno("Run damped NLTHA", f"Start {len(jobs)} run(s) over {length}?{left_out}", parent=win):
             if keep.get():
                 start_queue(jobs, int(values["Parallel runs"].get()))
@@ -829,8 +852,8 @@ def build_tab(tab, case, linked_cases, guarded):
     def elastic():
         in_background(elastic_command(case.root), "Checking every member under the linked records on the elastic building. This takes one to three minutes.")
 
-    def windows():
-        in_background(windows_command(case.root), "Trying every start and end of the linked pairs on the building's modes. This takes about a minute.")
+    def peak_times():
+        open_folder(peak_times_folder(), parent=win, title="Peak times and intervals")
 
     def dampers():
         in_background(dampers_command(case.root), "Sizing the dampers of M2, M4 and M6 over the full earthquakes. This takes about ten minutes.")
@@ -843,10 +866,10 @@ def build_tab(tab, case, linked_cases, guarded):
             raise ValueError("No steel design is saved for this case. Use Run all checks with the design stage.")
         open_folder(saved.parent, parent=win, title="Reinforcement design")
 
-    this_run = (("Set all M0–M6 nonlinear", all_nonlinear), ("Start", start), ("Stop", stop), ("Open run folder", show_folder), ("Result figures", figures),
+    this_run = (("Quick check M0–M6", quick_check), ("Full records M0–M6", all_nonlinear), ("Start", start), ("Stop", stop), ("Open run folder", show_folder), ("Result figures", figures),
                 ("Excel and Word report", write_report), ("Member history", member_history), ("Reload pairs", reload_pairs))
     whole_study = (("Same bars M0–M6", same_bars), ("Steel design", steel), ("Elastic member check", elastic), ("Size dampers", dampers),
-                   ("Compare layouts", compare), ("Check all records", records), ("Study windows", windows))
+                   ("Compare layouts", compare), ("Check all records", records), ("Peak times", peak_times))
     live = (("Pause selected", lambda: live_control(True)), ("Resume selected", lambda: live_control(False)))
     for buttons in (this_run, whole_study, live):
         row = ttk.Frame(tab)

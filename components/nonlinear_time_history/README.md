@@ -83,6 +83,8 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [wall_diagnostics.py](wall_diagnostics.py)
 - [wall_topology.py](wall_topology.py)
 - [window_study.py](window_study.py)
+- [member_windows.py](member_windows.py)
+- [member_windows_report.py](member_windows_report.py)
 - [taylor_case.py](taylor_case.py)
 
 > This list reflects the current checked-in Python files. Do not delete, rename or relocate an active module until its importers, GUI callbacks, saved-case readers and native regression evidence have been verified together. Source-specific guides are under `docs/source/components/nonlinear_time_history/` where available.

@@ -307,3 +307,5 @@ slab550_setup,components/nbc105/slab550_setup.py,NEW_WITH_JUSTIFICATION,"Join lo
 slab550_wall_check,components/nbc105/slab550_wall_check.py,NEW_WITH_JUSTIFICATION,Read-only gravity and section audit for the 550/P36 research set.,FOCUSED_TESTS_PASSED
 slab_transfer_550,components/nbc105/slab_transfer_550.py,NEW_WITH_JUSTIFICATION,Floor load and weight audit of the separate 550 mm beam trial.,FOCUSED_TESTS_PASSED
 revit406,components/ui/revit406.py,NEW_WITH_JUSTIFICATION,Open an isolated CHS406 IFC copy in Revit 2027.,FOCUSED_TESTS_PASSED
+member_windows,components/nonlinear_time_history/member_windows.py,NEW_WITH_JUSTIFICATION,"Time of the largest demand of every member type for all pairs in both orders. window_study has only storey values and no dampers",FOCUSED_TESTS_PASSED
+member_windows_report,components/nonlinear_time_history/member_windows_report.py,NEW_WITH_JUSTIFICATION,"Choice, coverage and run order of the short trials with workbook, report and settings file",FOCUSED_TESTS_PASSED

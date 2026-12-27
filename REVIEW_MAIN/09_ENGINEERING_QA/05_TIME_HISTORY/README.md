@@ -29,3 +29,13 @@ The [clause check of 25 December 2026](../../../docs/validation/20261225_COUPLIN
 M0 to M6 share one bar design since 25 December 2026, so the layouts differ only by their outriggers. The [review note](../../../docs/validation/20261225_COMMON_BARS/README.md) holds the results of gravity, ESM, MRSM and the elastic time histories of every member (NBC 105:2025 §§8.1.1–8.1.3, printed pp. 42–43). All members pass. The nonlinear trials run again with these bars.
 
 New recorders in the nonlinear runs: support moments, energy of each member, brace force at midspan, and stress and strain of the tube and the ribs ([guide](../../../docs/source/components/nonlinear_time_history/full_recorders.py.md)).
+
+## Which seconds does a quick check run?
+
+Since 27 December 2026 every short nonlinear run of M0 to M6 uses one fixed set of intervals, for XY and for YX, by decision of the project owner. They come from the second at which each beam, column, wall with its steel plate, coupling beam, brace and damper is loaded most in the eight matched earthquakes. [Report with all times](../../../REPORTS/STUDIES/Peak_Times_8_Earthquakes/Peak_Times_and_Intervals.docx) · [Workbook](../../../REPORTS/STUDIES/Peak_Times_8_Earthquakes/Peak_Times_and_Intervals.xlsx) · [Settings](../../../REPORTS/STUDIES/Peak_Times_8_Earthquakes/Intervals.json)
+
+**Why not the seconds around the ground peak?** The building needs about 2 s for one swing. Its largest forces come later than the ground peak, and at different times for different members.
+
+**How were the times found?** Each pair acts on 48 modes of the assembled model with P-Delta and the damper law (Lin and Chopra 2002, [doi:10.1002/eqe.179](https://doi.org/10.1002/eqe.179)). The slow modes lose stiffness with drift. Modal responses stay a useful description after yielding (Chopra and Goel 2002, [doi:10.1002/eqe.144](https://doi.org/10.1002/eqe.144)). The loss of stiffness is fitted to nonlinear runs of this project and is no published value. [Method](../../../docs/source/components/nonlinear_time_history/member_windows.py.md) · [Choice of the intervals](../../../docs/source/components/nonlinear_time_history/member_windows_report.py.md)
+
+**What does it not show?** NBC 105:2025 main code §9.3, printed pp. 45–48, asks for full records and, in §9.3.2.3(c), p. 47, for both orientations. A quick check starts from rest and ends early. It guides sizes, bars and dampers and accepts nothing.

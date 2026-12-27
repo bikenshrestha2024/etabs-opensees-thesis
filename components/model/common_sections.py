@@ -16,6 +16,8 @@ from pathlib import Path
 SINCE = "2026-12-27"
 SAME, DIFFERENT = "CURRENT_SECTIONS", "OTHER_SECTIONS"
 REBAR_MPA = 550  # longitudinal design basis, independent of nonlinear material qualification
+# The user decided on 27 December 2026: beams 650 × 1,050 mm, wider only at the outrigger and cap truss levels as required.
+# U800 stays here only until the accepted 650 mm study is published. Change the study and FRAMES together.
 CURRENT_STUDY = "U800"               # folder with M0 to M6 that every new check, run and report uses
 ROUND_MM = 406.4, 20                                    # outer diameter and wall of the round brace, no ribs
 FORMER_TUBE_MM, FORMER_RIBS_MM = (350, 16), (84, 15)    # archive only: square tube with one rib along the middle of each face

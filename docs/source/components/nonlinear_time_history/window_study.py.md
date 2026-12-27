@@ -2,6 +2,8 @@
 
 [Source](../../../../components/nonlinear_time_history/window_study.py) · [Windows in use](peak_window.py.md) · [Check over all records](record_demands.py.md) · [Run form](../ui/studio_damped_nltha.py.md) · [Tests](../../tests/test_window_study.py.md)
 
+**Earlier step.** The intervals in use now come from the [member study](member_windows_report.py.md), which follows every member type in both orders. This study is kept as the quick check from modal results alone.
+
 A nonlinear run of a full record takes hours. This study finds how short a trial can be before it misses the demand that decides the sizes. It tries every quiet start and every end of all linked pairs, with both components acting together.
 
 ```powershell
@@ -9,7 +11,7 @@ python -m components.nonlinear_time_history.window_study "<folder with M0 to M6>
 python -m components.nonlinear_time_history.window_study "<folder with M0 to M6>" --modes "<folder with modal results>" --layout M1 --layout M5
 ```
 
-In both Studios and the main window press **Study windows** in the damped NLTHA form. It needs the ULS Modal stage of M0, M3 and M6 and takes about 30 s. The workbook and two figures go to `REPORTS/ALL_LAYOUTS/EARTHQUAKE_RECORDS`.
+The commands above need the ULS Modal stage of M0, M3 and M6 and take about 30 s. The workbook and two figures go to `REPORTS/ALL_LAYOUTS/EARTHQUAKE_RECORDS`.
 
 | Step | How |
 |---|---|

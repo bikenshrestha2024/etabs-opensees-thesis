@@ -59,3 +59,9 @@ For elastic components carrying the same axial force, sum the compliances $1/K_{
 2. For the gap-free Maxwell component, use simultaneous signed samples $x_d(t)=x(t)-F(t)/K$. At the reference $K=362478.461$ kN/m, an illustrative 3,000 kN gives 8.28 mm of elastic extension. Subtract this from the extension at that instant. Check peak piston travel separately. Dashpot work is $\int F\,dx-\Delta(F^2/2K)$ with energy-conjugate signs.
 3. Resolve both leg end forces into the same axes and add them at each time step. Retain concurrent beam and column axial force, two shears, torsion and both moments, including the gravity state exactly once. Repeat at the governing interaction instant. Component maxima from unrelated times or unsigned response-spectrum envelopes cannot reconstruct that signed vector.
 4. Verify full-record completion, connection flexibility, force, stroke, velocity, cumulative energy and temperature against device and test data. The CHS trial's linear forces cannot establish nonlinear FVD performance.
+
+## How were the short intervals of the earthquakes chosen?
+
+A full nonlinear record takes hours. Quick checks therefore run only the seconds in which the members of M0 to M6 are loaded most. The [peak time study](../REPORTS/STUDIES/Peak_Times_8_Earthquakes/Peak_Times_and_Intervals.docx) followed every member through all eight pairs in XY and YX and compared its histories with 17 finished nonlinear runs. Explain why the largest beam moment, wall shear and damper stroke come at different seconds, and why the largest ground acceleration is a poor guide for a tall building.
+
+**Expected follow-up.** Is a short interval enough for acceptance? No. NBC 105:2025 main code §9.3, printed pp. 45–48, asks for full records. The interval begins from rest, so earlier damage and the residual drift are missing. [Method and sources](../docs/source/components/nonlinear_time_history/member_windows.py.md).

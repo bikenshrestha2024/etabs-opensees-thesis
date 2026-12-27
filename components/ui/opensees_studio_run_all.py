@@ -885,7 +885,7 @@ def open_run_all(parent, case, *, linear=False, single=False, beam_engine=None):
                else ttk.Entry(history, textvariable=chosen[key], width=9))
         box.grid(row=i, column=2, sticky="w")
     near_peak = tk.BooleanVar(win, value=False)
-    ttk.Checkbutton(history, variable=near_peak, text="Nonlinear building only around the ground peak\n(short sizing trial, not a full record)").grid(
+    ttk.Checkbutton(history, variable=near_peak, text="Quick check: nonlinear building only around its largest demands\n(short sizing trials, no full record)").grid(
         row=4, column=0, columnspan=3, sticky="w", pady=(4, 0))
 
     others = runner.layout_folders(case.root)[1:]

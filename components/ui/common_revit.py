@@ -71,13 +71,13 @@ def write_index(out, rows):
     """Write the page behind the Revit button and the fingerprints of the files. [REF docs/source/components/ui/common_revit.py.md]"""
     out = Path(out)
     lines = "".join(f'<tr><td><a href="Common_{r["layout"]}.ifc">Common_{r["layout"]}.ifc</a></td><td>{r["objects"]:,}</td><td>{r["braces"]}</td><td>{r["dampers"]}</td></tr>' for r in rows)
-    beam = next(iter(FRAMES["BEAM"])).removeprefix("Beam ").replace("*", " × ")
+    beam, column = (next(iter(FRAMES[kind])).split()[1].replace("*", " × ") for kind in ("BEAM", "COLUMN"))
     page = f"""<!doctype html><meta charset="utf-8"><title>Common sizes · Revit</title>
 <style>body{{font:17px/1.55 Segoe UI,sans-serif;color:#15324b;max-width:900px;margin:4% auto;padding:18px}}table{{width:100%;text-align:left;border-collapse:collapse}}td,th{{padding:9px;border-bottom:1px solid #cbd7df}}</style>
 <h1>Common sizes · Revit</h1>
 <p>In Revit choose <b>Insert → Link IFC</b> and one layout below. All files share the same origin and storeys.</p>
 <table><tr><th>File</th><th>Members</th><th>Steel braces</th><th>Dampers</th></tr>{lines}</table>
-<p>Beams {beam} mm, columns 1,100 and 1,250 mm, walls 600 mm with one {1000 * PLATE:g} mm steel plate, coupling beams 600 × 1,500 mm, slabs 140 mm, braces round tube {ROUND_MM[0]} × {ROUND_MM[1]} mm without ribs.</p>
+<p>Beams {beam} mm, columns {column} mm, walls 600 mm with one {1000 * PLATE:g} mm steel plate, coupling beams 600 × 1,500 mm, slabs 140 mm, braces round tube {ROUND_MM[0]} × {ROUND_MM[1]} mm without ribs.</p>
 <p>The members follow the axes of the analysis model, so solids overlap at joints. A damper is shown only as its axis. Bars, studs, welds and gusset plates are not included. Research geometry, not for fabrication.</p>"""
     index = out / "index.html"
     index.write_text(page, encoding="utf-8", newline="\n")

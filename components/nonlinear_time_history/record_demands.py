@@ -4,7 +4,7 @@
 
 It reads the finished nonlinear runs of the present models and starts no analysis. NBC 105:2025 §9.3.3, printed p. 47, takes the largest
 value of fewer than 7 records and the mean of more than 7. Both are given. The code does not name exactly 7, so the largest is taken there.
-A run that covers only the seconds around the ground peak is a sizing trial. It is no complete check of §9.3.
+A run that covers only the seconds with the largest demands is a sizing trial. It is no complete check of §9.3.
 [REF docs/source/components/nonlinear_time_history/record_demands.py.md]
 """
 from __future__ import annotations
@@ -344,7 +344,9 @@ def member_rows(run, design):
 
 
 def runs_of(case, model_sha256):
-    """{(event, orientation): run folder} of the newest finished run of the present model: the full record, or the seconds around its peak.
+    """{(event, orientation, piece): run folder} of the newest finished runs of the present model. Piece 0 is the full record, 1 and 2 are short trials.
+
+    A newer full record takes the place of the trials, and a newer trial takes the place of the full record.
 
     [REF docs/source/components/nonlinear_time_history/record_demands.py.md]
     """
@@ -354,7 +356,10 @@ def runs_of(case, model_sha256):
         plan = card["plan"]
         if (card["model_sha256"] == model_sha256 and plan["level"] == "NONLINEAR_RC" and plan["limit_state"] == "ULS"
                 and (plan.get("peak_window") or not plan.get("duration_s"))):
-            found[plan["event"], plan["orientation"]] = done.parent
+            piece = int(plan.get("peak_part") or 1) if plan.get("peak_window") else 0
+            for other in ((1, 2) if piece == 0 else (0,)):
+                found.pop((plan["event"], plan["orientation"], other), None)
+            found[plan["event"], plan["orientation"], piece] = done.parent
     return found
 
 
@@ -571,7 +576,7 @@ def _tables(runs, found, member_sizes):
     done = Table("Runs", "Runs behind these results", (Column("layout", "Layout", "@"), Column("event", "Record", "@"), Column("orientation", "Directions", "@"), Column("start_s", "Begins at (s)", "0.00"),
                  Column("duration_s", "Length (s)", "0.00"), Column("part", "Covers", "@"), Column("base_shear_X_kN", "Base shear X (kN)", "#,##0"), Column("base_shear_Y_kN", "Base shear Y (kN)", "#,##0"),
                  Column("roof_X_mm", "Roof displacement X (mm)", "#,##0"), Column("roof_Y_mm", "Roof displacement Y (mm)", "#,##0"), Column("energy_error", "Energy balance error", "0.000%"), Column("run", "Run folder", "@")),
-                 [dict(r, part="Full record" if r["full_record"] else "Seconds around the ground peak", run=Path(r["folder"]).name) for r in sorted(runs, key=lambda r: (r["layout"], r["event"]))], "Every run ended by itself.")
+                 [dict(r, part="Full record" if r["full_record"] else "Seconds around the peaks", run=Path(r["folder"]).name) for r in sorted(runs, key=lambda r: (r["layout"], r["event"]))], "Every run ended by itself.")
     return [summary, size, record, floors, done]
 
 
@@ -677,7 +682,7 @@ def build(folder, target=None, *, workers=4, orientation="XY"):
 
     asked, member_sizes = [], {}
     for name, root, digest in layout_cases(folder):
-        picked = [run for (_, direction), run in runs_of(root, digest).items() if direction == orientation]
+        picked = [run for (_, direction, _), run in runs_of(root, digest).items() if direction == orientation]
         design = latest_design(root, digest) if picked else None
         if picked and design is None:
             print(f"[NO DESIGN] {name} is left out.", flush=True)

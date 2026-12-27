@@ -7,6 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from components.model.common_sections import FRAMES
 from components.nbc105 import r90_followup as check
 from components.ui import studio_member_groups as groups
 
@@ -211,7 +212,8 @@ def test_the_beam_group_shows_the_size_of_the_model_and_takes_one_size_only():
                        elements=[dict(tag=i, group=g, kind=k, sec=s) for i, (g, k, s) in enumerate(rows, 1)])
         return project, dict(element_assignments=[dict(studio_element=i, source_object=str(s)) for i, (_, _, s) in enumerate(rows, 1)])
 
-    for size, name in (((550, 1000), "01 Beams · 550 × 1000 mm"), ((480, 1000), groups.SIZED["BEAM"])):
+    now = tuple(int(v) for v in next(iter(FRAMES["BEAM"])).split()[1].split("*"))
+    for size, name in ((now, "01 Beams · {} × {} mm".format(*now)), ((550, 1000), "01 Beams · 550 × 1000 mm"), ((480, 1000), groups.SIZED["BEAM"])):
         project, evidence = view(size)
         groups.assign(project, evidence, {"9"})
         assert project["structure_groups"][name] == [1] and groups.complete(evidence)

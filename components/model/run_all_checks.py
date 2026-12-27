@@ -131,7 +131,7 @@ def make_jobs(folder, run, *, stages=DEFAULT_STAGES, states=STATES, site=None, h
               events=("Kobe",), orientations=("XY", "YX"), duration=0.0, independent_axes=False, peak_window=False, linked_history=False):
     """List the jobs in run order, each with its command and the jobs it must wait for.
 
-    ``peak_window`` runs the nonlinear building only around the largest ground acceleration, as a sizing trial.
+    ``peak_window`` runs the nonlinear building only over the seconds with the largest member demands, as sizing trials.
 
     The design uses the ULS combinations of this run, or the newest saved ones when that stage is not chosen. The
     check waits for every other stage and also runs when one of them failed.
@@ -600,7 +600,7 @@ def main(argv=None):
     parser.add_argument("--event", action="append", help="Linked earthquake pair; repeat for several (default Kobe)")
     parser.add_argument("--orientation", choices=("XY", "YX", "BOTH"), default="BOTH")
     parser.add_argument("--duration", type=float, default=0.0, help="History seconds; 0 runs the full record")
-    parser.add_argument("--peak-window", action="store_true", help="Nonlinear building only around the largest ground acceleration (sizing trial)")
+    parser.add_argument("--peak-window", action="store_true", help="Nonlinear building only over the seconds with the largest member demands (sizing trials)")
     parser.add_argument("--workers", type=int, default=2)
     parser.add_argument("--independent-axes", action="store_true", help="Rebuild the modal basis for each MRSM direction")
     parser.add_argument("--update-case-code", action="store_true", help="Replace older code saved inside the export")

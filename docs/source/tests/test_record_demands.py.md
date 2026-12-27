@@ -16,3 +16,4 @@ For a steel brace only the shortening beyond its buckling load and the extension
 - Hoops chosen for the pull of a brace must not make the beam look shallower than it is.
 - Values that were read with another limit must be read again.
 - The size table must name the steel plate of the walls.
+- Two trials of one record must both count, and a newer full record must replace them.

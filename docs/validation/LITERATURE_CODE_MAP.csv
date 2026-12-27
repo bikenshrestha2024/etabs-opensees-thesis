@@ -203,7 +203,7 @@ L188,MASTER,10.1061/(asce)st.1943-541x.0000316,,UNKNOWN,UNIMPLEMENTED,,,,Perform
 L189,MASTER,,,UNKNOWN,CITED_IN_CODE,components/model/assembly.py;components/nonlinear_time_history/core_wall_history.py;components/nonlinear_time_history/coupled_wall_history.py;components/nonlinear_time_history/coupling_beam_probe.py;components/sections/verified_source_values.py,,ID;REF-tag,Seismic Response of Eighteen-story Core Wall Building with Force-limiting Connections and Low-damage Coupling Beams
 L190,MASTER,10.1002/tal.1463,,UNKNOWN,CITED_IN_CODE,components/validation/report_sources.py,,DOI,Distribution of strong earthquake input energy in tall buildings equipped with damped outriggers
 L191,MASTER,10.1061/(asce)st.1943-541x.0002094,,UNKNOWN,UNIMPLEMENTED,,,,Seismic Upgrade of an Existing Tall Building Using Different Supplemental Energy Dissipation Devices
-L192,MASTER,10.1002/eqe.179,,UNKNOWN,UNIMPLEMENTED,,,,Earthquake response of elastic SDF systems with non-linear fluid viscous dampers
+L192,MASTER,10.1002/eqe.179,,UNKNOWN,CITED_IN_CODE,components/nonlinear_time_history/member_windows_report.py,,DOI,Earthquake response of elastic SDF systems with non-linear fluid viscous dampers
 L193,MASTER,10.3130/aijs.91.270,,UNKNOWN,UNIMPLEMENTED,,,,Feasibility study of seismic response control of a side core type tall building by a novel damped outrigger system with tuned viscous mass dampers
 L194,MASTER,10.3390/buildings13010139,,UNKNOWN,UNIMPLEMENTED,,,,Seismic Assessment and Retrofit of Pre-Northridge High Rise Steel Moment Resisting Frame Buildings with Bilinear Oil Dampers
 L195,MASTER,10.3390/buildings16224580,,UNKNOWN,UNIMPLEMENTED,,,,Seismic Drift Mitigation and Base Shear Attenuation in Multi-Story Steel Moment Frames Equipped with Fluid Viscous Dampers Across Contrasting Soil Amplification Regimes
@@ -211,7 +211,7 @@ L196,MASTER,10.1016/0045-7949(89)90026-6,,UNKNOWN,UNIMPLEMENTED,,,,Simple numeri
 L197,MASTER,10.1016/0168-874x(85)90004-6,,UNKNOWN,CITED_IN_CODE,components/nonlinear_time_history/reduced_fvd_reference.py,,DOI;ID;REF-tag,A new method of dynamic analysis for linear and nonlinear systems
 L198,MASTER,10.1002/eqe.238,,UNKNOWN,UNIMPLEMENTED,,,,Asymmetric one-storey elastic systems with non-linear viscous and viscoelastic dampers: Simplified analysis and supplemental damping system design
 L199,MASTER,10.1016/j.soildyn.2015.05.002,,UNKNOWN,CITED_IN_CODE,components/nonlinear_time_history/reduced_fvd_reference.py,,DOI;ID;REF-tag,Real-valued modal response history analysis for asymmetric-plan buildings with nonlinear viscous dampers
-L200,MASTER,10.1061/(asce)0733-9399(2003)129:6(597),,UNKNOWN,UNIMPLEMENTED,,,,Earthquake Response of Elastic Single-Degree-of-Freedom Systems with Nonlinear Viscoelastic Dampers
+L200,MASTER,10.1061/(asce)0733-9399(2003)129:6(597),,UNKNOWN,CITED_IN_CODE,components/nonlinear_time_history/member_windows_report.py,,DOI,Earthquake Response of Elastic Single-Degree-of-Freedom Systems with Nonlinear Viscoelastic Dampers
 L201,MASTER,10.1016/j.jcsr.2017.05.022,,UNKNOWN,UNIMPLEMENTED,,,,Seismic performance assessment of steel moment-resisting frames equipped with linear and nonlinear fluid viscous dampers with the same damping ratio
 L202,MASTER,10.1002/tal.602,,UNKNOWN,UNIMPLEMENTED,,,,Seismic energy analysis of structures with nonlinear fluid viscous dampers—algorithm and numerical verification
 L203,MASTER,10.1061/(asce)st.1943-541x.0001474,,UNKNOWN,UNIMPLEMENTED,,,,Evaluation of Simplified and State-of-the-Art Analysis Procedures for Steel Frame Buildings Equipped with Supplemental Damping Devices Based on E-Defense Full-Scale Shake Table Tests
@@ -351,3 +351,4 @@ L336,MASTER,,,UNKNOWN,UNIMPLEMENTED,,,,Chord Rotation Capacity of Diagonally-Rei
 L337,MASTER,10.1061/(asce)st.1943-541x.0000215,,UNKNOWN,CITED_IN_CODE,components/validation/report_sources.py,,DOI,Conditional Mean Spectrum: Tool for Ground-Motion Selection
 L338,MASTER,10.18057/ijasc.2019.15.4.5,,UNKNOWN,CITED_IN_CODE,components/validation/report_sources.py,,DOI,Tensile Force and Bending Moment Demands on Headed Stud for the Design of Composite Steel Plate Shear Wall
 L339,MASTER,10.1002/eqe.2433,,UNKNOWN,CITED_IN_CODE,components/validation/report_sources.py,,DOI,Supporting brace sizing in structures with added linear viscous fluid dampers: A filter design solution
+L340,MASTER,10.1002/eqe.144,,UNKNOWN,CITED_IN_CODE,components/nonlinear_time_history/member_windows_report.py,,DOI,A modal pushover analysis procedure for estimating seismic demands for buildings

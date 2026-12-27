@@ -285,7 +285,13 @@ class SelectionTests(unittest.TestCase):
         self.run_folder("one_second", 4, peak_window=False, duration_s=1.0)
         self.run_folder("elastic", 5, level="ELASTIC_TOWER")
         (self.run_folder("stopped", 6) / "Completed.json").unlink()
-        self.assertEqual(r.runs_of(self.root / "M1", "now"), {("Kobe", "XY"): new})
+        self.assertEqual(r.runs_of(self.root / "M1", "now"), {("Kobe", "XY", 1): new})
+
+    def test_both_pieces_of_a_record_are_read_until_a_full_record_replaces_them(self):
+        first, second = self.run_folder("first", 1), self.run_folder("second", 2, peak_part=2, start_s=26.5)
+        self.assertEqual(r.runs_of(self.root / "M1", "now"), {("Kobe", "XY", 1): first, ("Kobe", "XY", 2): second})
+        full = self.run_folder("full", 3, peak_window=False, duration_s=0.0, start_s=0.0)
+        self.assertEqual(r.runs_of(self.root / "M1", "now"), {("Kobe", "XY", 0): full})
 
 
 class SizeTests(unittest.TestCase):

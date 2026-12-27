@@ -635,10 +635,11 @@ def make_plan(*, event, orientation, limit_state, duration_s=0.0, dt_s=None, met
               cd=None, cd_factor=1.0, column_core="CONFINED", beam_core="CONFINED",
               coupling_beams="HINGE", wall_boundaries="ALL_ENDS", reinforcement="TEMPLATE",
               braces="BUCKLING", recovery="KRYLOV_ONLY", hinge_stiffness=HINGE_START, hinge_pinching=PINCHING[0], beam_axial=beam_axial_release.START,
-              start_s=0.0, peak_window=False):
+              start_s=0.0, peak_window=False, peak_part=1):
     """Validate the run choices shared by the command line and the Studio form.
 
-    ``peak_window`` leaves the start and the length to the records: a short trial around the largest ground acceleration.
+    ``peak_window`` leaves the start and the length to the records: a short trial over the seconds with the largest demands. Some pairs have
+    a second piece, ``peak_part`` 2.
 
     [REF NBC105-2025 §8.1.1, printed p. 42 (5% cap on linear viscous damping)] [REF docs/source/components/nonlinear_time_history/damped_outrigger.py.md]
     """
@@ -662,6 +663,8 @@ def make_plan(*, event, orientation, limit_state, duration_s=0.0, dt_s=None, met
         raise ValueError("A later start is available for the nonlinear building only.")
     if peak_window and (start_s or float(duration_s)):
         raise ValueError("The peak window sets the start and the length itself. Leave both at zero.")
+    if int(peak_part) not in (1, 2) or (int(peak_part) == 2 and not peak_window):
+        raise ValueError("The part is 1 or 2 and belongs to a trial over the peak window.")
     if hinge_pinching in ("TRIAL", "D80_FIT") and (level != "NONLINEAR_RC" or coupling_beams != "HINGE"):
         raise ValueError("Trial pinching requires nonlinear RC with hinged coupling beams.")
     if hinge_stiffness not in HINGE_STIFFNESS:
@@ -677,7 +680,7 @@ def make_plan(*, event, orientation, limit_state, duration_s=0.0, dt_s=None, met
                 modes=int(modes), tolerance=float(tolerance), cd=cd, cd_factor=float(cd_factor), column_core=column_core, beam_core=beam_core,
                 coupling_beams=coupling_beams, wall_boundaries=wall_boundaries, reinforcement=reinforcement, braces=braces, recovery=recovery,
                 hinge_stiffness=float(hinge_stiffness), hinge_pinching=hinge_pinching, beam_axial=beam_axial_release.checked(beam_axial),
-                start_s=start_s, peak_window=bool(peak_window))
+                start_s=start_s, peak_window=bool(peak_window), peak_part=int(peak_part) if peak_window else 0)
 
 
 def runs_folder(root):
@@ -719,7 +722,7 @@ def run(export, plan, *, expected_model_sha256=None, linear_static=None, linear_
     if plan.get("peak_window"):
         from components.nonlinear_time_history import peak_window
 
-        found = peak_window.of_files([row["source"] for row in records])
+        found = peak_window.of_files([row["source"] for row in records], orientation=plan["orientation"], part=plan.get("peak_part") or 1)
         plan = dict(plan, start_s=found["start_s"], duration_s=found["duration_s"])
         print(f"[PEAK WINDOW] largest ground acceleration at {found['peak_s']} s, run from {found['start_s']:g} s for {found['duration_s']:g} s", flush=True)
     if plan["orientation"] == "YX":
@@ -811,7 +814,8 @@ def main(argv=None):
     parser.add_argument("--limit-state", choices=tuple(DRIFT_LIMITS), default="ULS")
     parser.add_argument("--duration", type=float, default=0.0, help="Seconds; 0 runs the full record")
     parser.add_argument("--start", type=float, default=0.0, help="Second of the record at which the run begins; needs --duration")
-    parser.add_argument("--peak-window", action="store_true", help="Short trial from 2 s before the largest ground acceleration to 3 s after it")
+    parser.add_argument("--peak-window", action="store_true", help="Short trials over the seconds with the largest member demands of each pair")
+    parser.add_argument("--peak-part", type=int, choices=(1, 2), help="Run only this piece of a pair that has two. Default: every piece")
     parser.add_argument("--dt", type=float)
     parser.add_argument("--method", choices=("AUTO", *METHODS), default="AUTO")
     parser.add_argument("--hosts", choices=HOSTS, default="REPLACE")
@@ -841,14 +845,17 @@ def main(argv=None):
     parser.add_argument("--beam-axial", type=float, choices=beam_axial_release.RATIOS, default=beam_axial_release.START,
                         help="Nonlinear RC level only: axial stiffness of the beams under the rigid floor. 1 holds their length, a small value lets them lengthen")
     args = parser.parse_args(argv)
-    from components.nonlinear_time_history import batch_execution
+    from components.nonlinear_time_history import batch_execution, peak_window
 
     batch_execution.use_fast_cores(os.getpid())      # a run from the queue is there already
     failures = 0
     for event in args.event:
-        for orientation in ("XY", "YX") if args.orientation == "BOTH" else (args.orientation,):
+        for orientation, part in ((o, n + 1) for o in (("XY", "YX") if args.orientation == "BOTH" else (args.orientation,))
+                                  for n in (range(peak_window.parts(event, o)) if args.peak_window else (0,))):
+            if args.peak_part and args.peak_window and part != args.peak_part:
+                continue
             plan = make_plan(event=event, orientation=orientation, limit_state=args.limit_state,
-                             duration_s=args.duration, start_s=args.start, peak_window=args.peak_window, dt_s=args.dt, method=args.method, host_policy=args.hosts,
+                             duration_s=args.duration, start_s=args.start, peak_window=args.peak_window, peak_part=part, dt_s=args.dt, method=args.method, host_policy=args.hosts,
                              level=args.level, damping_percent=args.damping, tolerance=args.tolerance,
                              cd=args.cd, cd_factor=args.cd_factor, column_core=args.column_core, beam_core=args.beam_core,
                              coupling_beams=args.coupling_beams, wall_boundaries=args.wall_boundaries,

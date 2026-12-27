@@ -37,6 +37,7 @@ This is the public copy. Short trials, single figures, model checks, tables with
 | `ALL_LAYOUTS/LINEAR_REVIEW` | Linear review of all layouts |
 | `ALL_LAYOUTS/STIFFNESS` | How the stiffness is calculated, with formulas, clauses and comments. [Review note](../REVIEW_MAIN/09_ENGINEERING_QA/06_STIFFNESS/README.md) |
 | `ALL_LAYOUTS/OUTRIGGER_STOREY_STUDY` | Outrigger storey study |
+| `STUDIES/Peak_Times_8_Earthquakes` | [Second of each earthquake at which every member type is loaded most](STUDIES/Peak_Times_8_Earthquakes/Peak_Times_and_Intervals.docx), XY and YX, with the standard intervals for every quick nonlinear check of M0 to M6. [Workbook](STUDIES/Peak_Times_8_Earthquakes/Peak_Times_and_Intervals.xlsx) · [Settings for other programs](STUDIES/Peak_Times_8_Earthquakes/Intervals.json) |
 | `STUDIES/Anchored480` | The same folders for another set of member sizes |
 | `STUDIES/Common_sizes` | The same folders for another set of member sizes |
 | `STUDIES/Market_sections` | The same folders for another set of member sizes |
