@@ -5,7 +5,7 @@ Read `AGENTS.md` and `engineering/rules/CORE_RULES.md`. Use existing `.claude/sk
 
 ## One current building
 
-**Always use the latest condition.** The current study is `Common550_CHS406x20_P36`: round braces 406.4 × 20 mm, inverted V, no ribs, one 36 mm plate in every wall pier, beams 550 × 1,000 mm, floors `ShellDKGQ`, plated walls with the concrete beside the plate only. Read [the rule in AGENTS.md](AGENTS.md) and run `python -m components.model.common_sections "<folder with M0 to M6>"` before any run. Older studies (R84, R90, CHS457, CHS406 with 19.05 mm, CHS406x20_P28) are archives. Do not start new work on them.
+**Always use the latest condition.** The [adopted U800 study](docs/validation/20261227_U800_ROOF/README.md) in `Roof800/U800` uses round braces 406.4 × 20 mm, inverted V, no ribs, one 36 mm plate in every wall pier, beams 800 × 1,000 mm, 1,300 mm square columns, Fe550 longitudinal design checks, level 25 accessible roof live 1.5 kN/m² and occupied live 4 kN/m², floors `ShellDKGQ`, plated walls with the concrete beside the plate only. Read [the rule in AGENTS.md](AGENTS.md) and run `python -m components.model.common_sections "<folder with M0 to M6>"` before any run. Older studies (R84, R90, CHS457, CHS406 with 19.05 mm, CHS406x20_P28) are archives. Do not start new work on them.
 
 ## Agent skills
 

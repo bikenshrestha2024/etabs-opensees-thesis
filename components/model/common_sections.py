@@ -13,14 +13,15 @@ import json
 import math
 from pathlib import Path
 
-SINCE = "2026-12-26"
+SINCE = "2026-12-27"
 SAME, DIFFERENT = "CURRENT_SECTIONS", "OTHER_SECTIONS"
-CURRENT_STUDY = "Common550_CHS406x20_P36"               # folder with M0 to M6 that every new check, run and report uses
+REBAR_MPA = 550  # longitudinal design basis, independent of nonlinear material qualification
+CURRENT_STUDY = "U800"               # folder with M0 to M6 that every new check, run and report uses
 ROUND_MM = 406.4, 20                                    # outer diameter and wall of the round brace, no ribs
 FORMER_TUBE_MM, FORMER_RIBS_MM = (350, 16), (84, 15)    # archive only: square tube with one rib along the middle of each face
 FRAMES = {                                              # section name and area in m2
-    "COLUMN": {"Col 1100*1100": 1.21, "Col 1250*1250": 1.5625},
-    "BEAM": {"Beam 550*1000": .55},
+    "COLUMN": {"Col 1300*1300": 1.69},
+    "BEAM": {"Beam 800*1000": .8},
     "BRACE": {"{:g}*{:g} CHS".format(*ROUND_MM): math.pi / 4 * (ROUND_MM[0] ** 2 - (ROUND_MM[0] - 2 * ROUND_MM[1]) ** 2) / 1e6},
 }
 FORMER_BRACE = {"{0}*{0}*{1} SHS ribs {2}*{3}".format(*FORMER_TUBE_MM, *FORMER_RIBS_MM): .026416}
@@ -94,6 +95,16 @@ def differences(payload, *, replaced=(), dampers=(), former=False):
         other = {card[key] for card in dampers if not math.isclose(card[key], wanted, rel_tol=1e-6)}
         if other:
             found.append(f"Dampers: {key} {_join(f'{v:g}' for v in other)} instead of {wanted:g}")
+    # Compare exported loads as well as section names. A bare section table
+    # has no equivalent forces. The assignment audit checks each panel.
+    if not former and "unfactored_patterns" in payload:
+        for key, total, roof in (("Roof Live", 720., True), ("Live", 46080., False)):
+            loads = payload["unfactored_patterns"].get(key, {})
+            if (not math.isclose(-sum(v[2] for v in loads.values()), total, abs_tol=1e-6)
+                    or any(math.isclose(payload["nodes"][str(n)][2], 95., abs_tol=1e-6) != roof
+                           for n, v in loads.items() if abs(v[2]) > 1e-9)):
+                found.append("Roof and occupied live loads require 1.5 and 4.0 kN/m² on their respective floors")
+                break
     return found
 
 

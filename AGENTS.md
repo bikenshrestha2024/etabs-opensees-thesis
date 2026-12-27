@@ -34,12 +34,12 @@ A new module needs a row in the README of its folder, a guide `docs/source/<path
 
 ## One current building — the same for Codex and Claude (user decision, 2026-12-26)
 
-**Always use the latest condition. The current study is `Common550_CHS406x20_P36`, M0 to M6.** Every design, check, run, figure and report uses it. Older studies are archives: do not start runs, comparisons or detailing on them and do not carry their constants over.
+**Always use the latest condition. The current study is `Roof800/U800`, M0 to M6.** Every design, check, run, figure and report uses it. Older studies are archives: do not start runs, comparisons or detailing on them and do not carry their constants over.
 
 | Element | Size, the same at every storey and in every layout |
 |---|---|
-| Beams | 550 × 1000 mm |
-| Columns | 1100 and 1250 mm square |
+| Beams | 800 × 1000 mm |
+| Columns | 1300 mm square |
 | Walls and coupling beams | 600 mm, coupling beams modelled as beams |
 | Plate in every wall pier | 36 mm, fy 345 MPa, none in the coupling beams |
 | Slab | 140 mm |
@@ -47,7 +47,7 @@ A new module needs a row in the README of its folder, a guide `docs/source/<path
 | Dampers | Cd 5,200 kN(s/m)^0.4, α 0.4, inverted V, no ribs |
 | Concrete | M45 |
 
-All layouts have the same bars ([common design](docs/source/components/nbc105/common_design.py.md)). Claude runs the nonlinear earthquakes, Codex does gravity, ESM, MRSM and details. A linear result gives no nonlinear approval.
+The [adopted U800 study](docs/validation/20261227_U800_ROOF/README.md) uses Fe550 and common frame schedules. Verify the 1.5 kN/m² accessible roof, 4 kN/m² on levels 1–24 and 1.5 kN/m² each for partition and finish on all levels. Pier sizing is layout-specific pending reconciliation. Jambs, P36 transfer, receivers and mixed-bar nonlinear mapping remain open. Claude runs the nonlinear earthquakes, Codex does gravity, ESM, MRSM and details. A linear result gives no nonlinear approval.
 
 Before any run or design:
 

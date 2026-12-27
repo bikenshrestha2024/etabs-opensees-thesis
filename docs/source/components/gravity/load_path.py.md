@@ -29,3 +29,7 @@ Results of the current building on 26 December 2026, M1:
 All seven layouts pass. The moment difference at mesh nodes is at most 0.7% in M1.
 
 The load at a slab node goes to its beam and column through the stiffness of the model. The check does not replace the design of the slab, which is in [reinforcement_design](../nbc105/reinforcement_design.py.md).
+
+### Partial floor assignments
+
+The reported mean intensity divides the unfactored pattern by the meshed area of only its source floor objects. Repeated nodal contributions identify the same object once. Unresolved sources give an empty intensity. This changes the display only. Check roof and occupied levels separately in the U800 baseline.

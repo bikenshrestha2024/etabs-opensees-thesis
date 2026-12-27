@@ -18,3 +18,7 @@ python -m pytest -q tests/test_common_sections.py
 - A model without the steel plates of the walls, or with another thickness, is named. The part above a door needs none.
 - A layout with the current sections gets its Studio groups and scripts. A damped layout needs its damper review first, and an older study gets none.
 - The list of modules that read closed studies includes four `net20` checks of the study with 480 mm beams and 28 mm plates.
+
+### Adopted U800 design inputs
+
+Use the [load ledger](../../../validation/20261227_U800_ROOF/Build/Components.csv) with the model hashes. The seven models have Fe550 longitudinal design checks. The assigned roof carries 720 kN unfactored live load at 95 m. Each lower level carries 1,920 kN. A section match alone does not qualify the detailing or the nonlinear steel law. The archive remains readable.

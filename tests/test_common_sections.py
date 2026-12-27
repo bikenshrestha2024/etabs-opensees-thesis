@@ -26,7 +26,7 @@ def _frame(tag, category, section, area, modulus=E45):
 def _model(tube=(ROUND, AREA)):
     wall = dict(property="Wall 600", thickness=.6, E=E45)
     return dict(
-        frames=[_frame(1, "COLUMN", "Col 1100*1100", 1.21), _frame(2, "COLUMN", "Col 1250*1250", 1.5625),
+        frames=[_frame(1, "COLUMN", "Col 1300*1300", 1.69), _frame(2, "COLUMN", "Col 1300*1300", 1.69),
                 _frame(3, "BEAM", *next(iter(common.FRAMES["BEAM"].items()))), _frame(4, "BRACE", *tube, 2.1e8)],
         shells=[dict(object="5", category="SHEAR WALL", properties=dict(wall, steel_plate_m=common.PLATE)),
                 dict(object="7", category="SHEAR WALL", properties=wall),                    # above a door, without a plate
@@ -120,8 +120,8 @@ def test_a_study_reports_every_layout_and_columns_that_change_place(tmp_path):
 
     def swap(name, model):
         if name == "M3":
-            model["frames"][0]["properties"], model["frames"][1]["properties"] = (
-                model["frames"][1]["properties"], model["frames"][0]["properties"])
+            # With one column size a swap is invisible. Move two column identities.
+            model["frames"][0]["object"] = "99"
     rows = {r["layout"]: r for r in common.study(_study(tmp_path / "moved", swap))}
     assert rows["M0"]["status"] == common.SAME and rows["M3"]["status"] == common.DIFFERENT
     assert "2 beams or columns" in rows["M3"]["differences"]
@@ -242,7 +242,8 @@ def test_the_round_tube_cannot_be_replaced_by_similar_area_or_stale_inertia():
         assert common.differences(model)
 
 
-ARCHIVE_READERS = {"chs406.py", "chs457_coupling.py", "chs457_end.py", "chs457_history.py", "chs457_hooks.py", "chs457_report.py", "chs457_split.py",
+ARCHIVE_READERS = {"slab550_setup.py", "net550_screen.py", "slab_transfer_550.py",
+                   "chs406.py", "chs457_coupling.py", "chs457_end.py", "chs457_history.py", "chs457_hooks.py", "chs457_report.py", "chs457_split.py",
                    "chs457_export.py", "chs406_compare.py", "chs406_isolation.py", "chs406_thickness.py", "p28_force_alignment.py", "p28_material_card.py", "p28_move_report.py", "p28_r84_review.py", "p28_panel.py",
                    # Codex's checks of the closed study with 480 mm beams and 28 mm plates. They say nothing about the current building.
                    "net20_beam_options.py", "net20_plate.py", "net20_slab.py", "net20_slab_control.py"}
@@ -257,3 +258,19 @@ def test_no_new_module_starts_from_an_older_study():
     found = {path.name for path in folder.rglob("*.py")
              if any(name != common.CURRENT_STUDY for name in re.findall(r"Common\d{3}_[A-Z]+\d\w*", path.read_text(encoding="utf-8")))}
     assert found <= ARCHIVE_READERS, f"Use common_sections.CURRENT_STUDY in {sorted(found - ARCHIVE_READERS)}"
+
+def test_uniform_beams_columns_and_accessible_roof():
+    assert common.CURRENT_STUDY == "U800"
+    assert common.FRAMES["COLUMN"] == {"Col 1300*1300": 1.69}
+    assert common.FRAMES["BEAM"] == {"Beam 800*1000": .8}
+    assert common.REBAR_MPA == 550
+    p = _model()
+    p["nodes"] = {"1": [0, 0, 95], "2": [0, 0, 91.2]}
+    p["unfactored_patterns"] = {"Live": {"2": [0, 0, -46080]}, "Roof Live": {"1": [0, 0, -720]}}
+    assert common.differences(p) == []
+    for load, value in (("Roof Live", {"1": [0, 0, -1920]}), ("Live", {"1": [0, 0, -46080]})):
+        other = copy.deepcopy(p)
+        other["unfactored_patterns"][load] = value
+        assert "Roof" in common.differences(other)[0]
+    del p["unfactored_patterns"]["Roof Live"]
+    assert "Roof" in common.differences(p)[0]

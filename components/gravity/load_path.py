@@ -24,11 +24,23 @@ FIELDS = ("pattern", "floor_kN_m2", "applied_kN", "supports_kN", "base_columns_p
 
 
 def _floor_intensity(payload, pattern, total):
-    """Uniform load of a floor pattern in kN/m2, or None when the load sits on beams or belongs to self weight. [REF docs/source/components/gravity/load_path.py.md]"""
+    """Mean kN/m² over the assigned floor objects. [REF docs/source/components/gravity/load_path.py.md]"""
     rows = [r for r in payload["load_provenance"] if r["pattern"] == pattern]
-    if any(r["component"] != "area_load" for r in rows):
+    if not rows or any(r["component"] != "area_load" for r in rows):
         return None
-    return total / sum(s["area"] for s in payload["shells"] if s["category"] == "FLOOR")
+    floors = [s for s in payload["shells"] if s["category"] == "FLOOR"]
+    if all("source" not in r for r in rows) and all("object" not in s for s in floors):
+        # Legacy single-bay fixtures have no source IDs.
+        area = sum(s["area"] for s in floors)
+    else:
+        names = {str(r.get("source", "")) for r in rows}
+        if any(not key.startswith("AREA:") or not key[5:] for key in names):
+            return None
+        assigned = {key[5:] for key in names}
+        if not assigned.issubset({str(s["object"]) for s in floors if "object" in s}):
+            return None
+        area = sum(s["area"] for s in floors if "object" in s and str(s["object"]) in assigned)
+    return total / area if area > 0 else None
 
 
 def trace(payload, left_out=()):

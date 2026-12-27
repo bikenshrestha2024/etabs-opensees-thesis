@@ -88,3 +88,15 @@ def test_a_brace_with_a_damper_carries_no_gravity_load(monkeypatch):
     row, = load_path.trace(payload, left_out=hosts)
     ops.wipe()
     assert row["braces_bring_percent"] == 0. and row["status"] == "PASS"
+
+
+def test_live_intensity_uses_only_loaded_floor_objects():
+    """Separate roof area and floor area. [REF docs/source/tests/test_load_path.py.md]"""
+    payload = dict(shells=[dict(category="FLOOR", object=n, area=a)
+                            for n, a in [(1, 240.), (1, 240.), (2, 480.), (3, 480.)]],
+                   load_provenance=[dict(pattern=k, component="area_load", source="AREA:" + str(n))
+                                    for k, n in [("Roof Live", 1), ("Roof Live", 1), ("Live", 2), ("Live", 3)]])
+    assert load_path._floor_intensity(payload, "Roof Live", 720.) == pytest.approx(1.5)
+    assert load_path._floor_intensity(payload, "Live", 3840.) == pytest.approx(4.)
+    payload["load_provenance"].append(dict(pattern="Roof Live", component="area_load", source="AREA:unknown"))
+    assert load_path._floor_intensity(payload, "Roof Live", 720.) is None

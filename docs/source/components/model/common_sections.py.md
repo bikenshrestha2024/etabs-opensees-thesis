@@ -2,7 +2,7 @@
 
 [Source](../../../../components/model/common_sections.py) · [Test](../../tests/test_common_sections.py.md)
 
-One list holds the sections that every layout M0 to M6 uses at every storey, and `CURRENT_STUDY` names the one study that new work uses: `Common550_CHS406x20_P36`. Codex, Claude, the GUI, both Studios and the headless tools read this file.
+One list holds the sections that every layout M0 to M6 uses at every storey, and `CURRENT_STUDY` names the one study that new work uses: `U800`. Codex, Claude, the GUI, both Studios and the headless tools read this file.
 
 ```powershell
 python -m components.model.common_sections "<folder with M0 to M6>"
@@ -10,10 +10,10 @@ python -m components.model.common_sections "<folder with M0 to M6>"
 
 The command prints one line for each layout. It ends with exit code 1 when a layout differs.
 
-| Member | Section since 26 December 2026 |
+| Member | Section since 27 December 2026 |
 |---|---|
-| Columns | 1100 × 1100 and 1250 × 1250 mm |
-| Beams | 550 × 1000 mm |
+| Columns | 1300 × 1300 mm |
+| Beams | 800 × 1000 mm |
 | Steel braces of M1, M3, M4, M5 and M6 | round tube 406.4 × 20 mm, inverted V, no ribs |
 | Core walls and coupling beams | 600 mm |
 | Steel plate in the middle of every wall pier, at every storey | 36 mm, fy 345 MPa. None in the coupling beams |
@@ -21,7 +21,7 @@ The command prints one line for each layout. It ends with exit code 1 when a lay
 | Concrete | M45 |
 | Dampers of M2, M4 and M6 | Cd 5,200 kN(s/m)^0.4, α 0.4, K 362,478 kN/m for each leg |
 
-`ROUND_MM` is the only place in the code that holds the size of the brace. The [sizes page](../../../validation/20261226_CURRENT_BUILDING/README.md) has the reasons and the checks.
+`ROUND_MM` is the only place in the code that holds the size of the brace. The [sizes page](../../../validation/20261227_U800_ROOF/README.md) has the reasons and the checks.
 
 ## Older buildings are refused
 
@@ -32,7 +32,7 @@ The command prints one line for each layout. It ends with exit code 1 when a lay
 | Gravity, ESM and MRSM of M0 to M6 from the shared study | `require_current_study` stops it |
 | Opening a saved study | Works. The first difference stands beside its name |
 
-Until 26 December 2026 these steps only printed a warning. The study that the GUI remembered and several shortcuts still pointed to the ribbed brace without wall plates, so two people could check two buildings and get two strengths for one member.
+Until 27 December 2026 these steps only printed a warning. The study that the GUI remembered and several shortcuts still pointed to the ribbed brace without wall plates, so two people could check two buildings and get two strengths for one member.
 
 `FORMER_BRACE` holds the ribbed 350 × 350 × 16 mm tube with 84 × 15 mm ribs. Only code that reads that archive uses it, through `former=True`. The models of M2, M4 and M6 still list a brace section at the places of the dampers. The builders leave these members out, so the check does not count them.
 
@@ -41,3 +41,7 @@ Until 26 December 2026 these steps only printed a warning. The study that the GU
 1. Change it here, and give the new study its name in `CURRENT_STUDY`.
 2. Measure every number again that belongs to the member. `test_brace_pull.py` fails for another tube until its [share of force after buckling](../nbc105/reinforcement_design.py.md#beams-above-the-braces) is measured.
 3. Run gravity, ESM, MRSM and the common bars of all seven layouts, then the earthquake trials.
+
+### Adopted U800 design inputs
+
+Use the [load ledger](../../../validation/20261227_U800_ROOF/Build/Components.csv) with the model hashes. The seven models have Fe550 longitudinal design checks. The assigned roof carries 720 kN unfactored live load at 95 m. Each lower level carries 1,920 kN. A section match alone does not qualify the detailing or the nonlinear steel law. The archive remains readable.
