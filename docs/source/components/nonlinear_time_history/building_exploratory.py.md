@@ -182,3 +182,7 @@ Runs with nonlinear walls first call [the ConcreteCM correction](concretecm_corr
 ## Controlled comparison
 
 The damped runner assigns a fresh Control path per output folder. Only pause between accepted intervals. Keep partial output separate from verified full-duration records.
+
+### Frame material identity
+
+For a selected reinforcement file the runner verifies the installed design hash, frame count, core laws and bar yield stress before stepping. The result label lists the actual frame core materials and bar grade. Profiles using the original templates retain their previous labels. The label does not establish capacity or calibration.

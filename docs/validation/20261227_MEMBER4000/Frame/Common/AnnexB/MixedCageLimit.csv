@@ -1,0 +1,2 @@
+beam,zone,floor,cages,node,free_strip_mm,accepted_diameters_mm,max_face_centroid_mm,coefficient_per_mm,steel_area_upper_per_face_mm2,moment_upper_kNm,hog_demand_kNm,sag_demand_kNm,insufficient
+388,END,12,C B,1237,202.0 130.0 202.0,12 14 16 18 20 22 25 28 32 36 40,51.652104104520504,0.07,7793.549930991627,4258.453916304964,4362.098215455104,4299.429714642187,True

@@ -1,0 +1,3 @@
+grade_MPa,beam,zone,floor,minimum_required_d_mm,face_edge_allowance_mm,largest_feasible_diameter_mm,hog_demand_kNm,sag_demand_kNm,pairs,meeting_flexure,best_top_n,best_top_d_mm,best_bottom_n,best_bottom_d_mm,best_hog_kNm,best_sag_kNm,best_ratio
+45,388,END,12,998.3478958954795,35,32,4362.098215455104,4299.429714642187,15625,0,11,32,11,32,4289.516292221334,4289.516292221334,1.016920771082136
+50,388,END,12,998.3478958954795,35,32,4362.098215455104,4299.429714642187,15625,0,11,32,11,32,4293.111174033785,4293.111174033785,1.0160692417747244

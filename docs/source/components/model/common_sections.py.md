@@ -55,3 +55,7 @@ The receiver side box is 2.910 m above the lower level. The crosshead is 2.455 m
 ## Beam 800 × 1,050 mm with 4.00 m storeys
 
 The 4 m study pairs a 1.050 m beam with side-box and crosshead centre elevations 3.110 m and 2.605 m. Keep the recovered 3.8 m data with its own dimensions. See the [evidence and limitations](../../../validation/20261227_BEAM800X1050_STOREY4000/README.md).
+
+### Member4000 study
+
+The explicit Member4000 marker selects the 25 × 4 m member study with 800 × 1,050 mm beams, Fe550 and zero separate connection weights. Check it as a complete set. The Level800 source files remain distinct. Verified damper hosts are replacement positions with a mass reserve. They provide no second brace in the active model.

@@ -27,6 +27,23 @@ PROFILE='LITERATURE_FRAME_NL_ELASTIC_WALL_V138'
 TRANSIENT_SYSTEMS=('UmfPack','SparseGeneral','Pardiso')
 
 
+def _frame_model_label(model, design_hash, full_wall, overrides):
+    """Identify the installed frame cores and steel before the first transient step."""
+    if design_hash:
+        from components.nonlinear_time_history.designed_reinforcement import REPORT
+        installed = json.loads((model / REPORT).read_bytes())
+        if installed["design_sha256"] != design_hash or not installed["frame_elements"]:
+            raise ValueError("Installed frame sections do not match the selected reinforcement design.")
+        laws = sorted({row["core_law"][0] for row in installed["layouts"] if "core_law" in row})
+        fy = float(installed["steel_fy_MPa"])
+        if not laws or not math.isfinite(fy) or fy <= 0:
+            raise ValueError("Missing core law or invalid bar grade in installed design.")
+        return f"DESIGNED_{'_'.join(laws)}_Fe{fy:g}"
+    if overrides:
+        return "RESEARCH_CONCRETE01_STEEL02_WITH_OVERRIDES"
+    return "LITERATURE_CONCRETE01_NOMINAL_FE500" if full_wall else "NONLINEAR_ILLUSTRATIVE_RC_FIBERS"
+
+
 def exploratory_convergence_test(config):
     """Resolve the test independently of displacement tolerance.
 
@@ -1042,6 +1059,8 @@ def _run(config):
                 native_edge_mpc_transfer_verified=False,
                 status='SOURCE_MODEL_ASSEMBLED_NOT_ETABS_EQUIVALENT'),
                 indent=2,allow_nan=False),encoding='utf-8')
+        frame_label = _frame_model_label(model, config['expected_reinforcement_sha256'] if design_file else None,
+                                         full_wall, frame_overrides)
         base_reaction_reference=support_resultants(ops,support_nodes)
         member_histories=None
         steel_report=None
@@ -1701,9 +1720,7 @@ def _run(config):
             model_sha256=assumptions['source_model_sha256'],
             wall_concrete_library=assumptions.get('wall_concrete_library',{}).get('status'),
             wall_model='E_SFI_MVLEM_3D_W42_831_PINCHING4' if w42 else 'E_SFI_MVLEM_3D' if full_wall else 'ELASTIC',
-            frame_model=('RESEARCH_CONCRETE01_STEEL02_WITH_OVERRIDES' if frame_overrides
-                         else 'LITERATURE_CONCRETE01_NOMINAL_FE500' if full_wall
-                         else 'NONLINEAR_ILLUSTRATIVE_RC_FIBERS'),
+            frame_model=frame_label,
             gravity_system=gravity_system,transient_system=transient_system,
             convergence_test=convergence_test, convergence_tolerance=active_tol,
             recovery_strategy=recovery_strategy,

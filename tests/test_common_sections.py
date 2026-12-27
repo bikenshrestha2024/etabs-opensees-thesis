@@ -308,3 +308,32 @@ def test_hardware_masses_do_not_mix_across_u800_layouts(tmp_path, monkeypatch):
     assert all(r["status"] == common.SAME for r in common.study(tmp_path))
     (tmp_path / "M4" / CONFIG).write_text("{}", encoding="utf8")
     assert [r["layout"] for r in common.study(tmp_path) if r["status"] != common.SAME] == ["M4"]
+
+
+def test_member4000_is_an_explicit_scope_and_never_a_legacy_default():
+    model = _model()
+    model["frames"][2]["properties"].update(section="Beam 800*1050", A=.84)
+    model["diaphragms"] = [{"master_xyz": [12, 9, 4*i]} for i in range(1, 26)]
+    model["nodes"] = {"1": [0, 0, 96], "2": [0, 0, 100]}
+    model["unfactored_patterns"] = {"Live": {"1": [0, 0, -46080]}, "Roof Live": {"2": [0, 0, -720]}}
+    assert common.differences(model)
+    assert not common.differences(model, member4000=True)
+    model["nodes"]["2"][2] = 95
+    assert common.differences(model, member4000=True)
+    model["nodes"]["2"][2] = 100
+    model["diaphragms"][11]["master_xyz"][2] = 45.6
+    assert common.differences(model, member4000=True)
+
+
+def test_member4000_rejects_stale_mass_and_cross_study_mixing(tmp_path):
+    path = tmp_path / "M0"
+    path.mkdir()
+    config = dict(member_scope=dict(study="Member4000", layout="M0", hardware_mass=False),
+                  roof_trial=dict(reinforcement_trial_MPa=550),
+                  core_trial=dict(storey_height_m=4., resize=dict(beam_m=[.8, 1.05])))
+    (path / CONFIG).write_text(json.dumps(config))
+    assert common._mass_basis(path) == "Member4000"
+    config["connection_weights"] = {}
+    (path / CONFIG).write_text(json.dumps(config))
+    with pytest.raises(ValueError):
+        common._mass_basis(path)

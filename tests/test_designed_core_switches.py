@@ -6,6 +6,23 @@ import pytest
 from components.nonlinear_time_history import designed_reinforcement as dr
 
 
+def test_frame_result_tracks_the_installed_section(tmp_path):
+    import json
+    from components.nonlinear_time_history.building_exploratory import _frame_model_label
+
+    assert _frame_model_label(tmp_path, None, True, {}) == "LITERATURE_CONCRETE01_NOMINAL_FE500"
+    key = "f" * 64
+    with pytest.raises(FileNotFoundError):
+        _frame_model_label(tmp_path, key, True, {})
+    installed = dict(design_sha256=key, steel_fy_MPa=550.0, frame_elements=3750,
+                     layouts=[dict(core_law=["Concrete04"]), dict(core_law=["Concrete01"])])
+    (tmp_path / dr.REPORT).write_text(json.dumps(installed))
+    assert _frame_model_label(tmp_path, key, True, {}) == "DESIGNED_Concrete01_Concrete04_Fe550"
+    with pytest.raises(ValueError, match="design"):
+        _frame_model_label(tmp_path, "b"*64, True, {})
+    assert _frame_model_label(tmp_path, None, False, {}) == "NONLINEAR_ILLUSTRATIVE_RC_FIBERS"
+
+
 @pytest.fixture
 def frame(monkeypatch):
     for variable in ("OPENSEES_BEAM_CORE_CONFINEMENT", "OPENSEES_COLUMN_CORE_CONFINEMENT",

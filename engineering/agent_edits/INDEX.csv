@@ -983,6 +983,7 @@ Date,Editor,Model,Title,Path
 2026-12-27,Codex,GPT-6,"Check 4 m storeys, nominal shear, brace receiver mass and P36 connections",engineering/agent_edits/2026-12-27/beam800x1050_floor4000.json
 2026-12-27,Codex,GPT-6,Check common bars and brace connections against M6 Northridge startup,engineering/agent_edits/2026-12-27/connection-pilot-235303.json
 2026-12-27,Codex,GPT-6,"Recover preloaded MRSM reactions and recheck uniform frames, reinforcement, receivers and plate transfer on M0–M6",engineering/agent_edits/2026-12-27/hierarchy-235303.json
+2026-12-27,Codex,GPT-6,Compare M0 to M6 with idealized interfaces and test confined M2 Northridge startup,engineering/agent_edits/2026-12-27/member4000.json
 2026-12-27,Codex,GPT-6,Reconcile first-storey and physical support channels on M6 and report the current M0 to M6 basis,engineering/agent_edits/2026-12-27/northridge-base-motion.json
 2026-12-27,Codex,GPT-6,Use the net P36 schedule for the bidirectional Northridge pilot and check device work,engineering/agent_edits/2026-12-27/northridge-net-p36.json
 2026-12-27,Codex,GPT-6,Adopt U800 Fe550 and accessible roof loads for the seven M0–M6 layouts and check load assignments and strength,engineering/agent_edits/2026-12-27/roof800.json

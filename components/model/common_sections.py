@@ -55,7 +55,7 @@ def _join(values):
     return " and ".join(sorted(values))
 
 
-def differences(payload, *, replaced=(), dampers=(), former=False):
+def differences(payload, *, replaced=(), dampers=(), former=False, member4000=False):
     """Plain sentences for every element type that differs from the common sections; empty when the model has them.
 
     ``replaced`` names the steel braces whose place the dampers take. They carry no force, so their size does not count.
@@ -64,7 +64,19 @@ def differences(payload, *, replaced=(), dampers=(), former=False):
     """
     replaced, found, grades = set(map(str, replaced)), [], set()
     shape, stiffness = _brace(former)
-    for kind, wanted in dict(FRAMES, **(dict(BRACE=FORMER_BRACE) if former else {})).items():
+    sections = dict(FRAMES)
+    roof_m = 95.
+    if member4000:
+        if former:
+            raise ValueError("Member4000 cannot use a legacy brace")
+        sections["BEAM"] = {"Beam 800*1050": .84}
+        elevations = sorted(g["master_xyz"][2] for g in payload.get("diaphragms", ()))
+        if elevations != [4. * i for i in range(1, 26)]:
+            found.append("Member4000 requires 25 levels at 4 m")
+        roof_m = 100.
+    if former:
+        sections["BRACE"] = FORMER_BRACE
+    for kind, wanted in sections.items():
         other = {}
         for frame in payload["frames"]:
             if frame["category"] != kind or str(frame["object"]) in replaced:
@@ -101,7 +113,7 @@ def differences(payload, *, replaced=(), dampers=(), former=False):
         for key, total, roof in (("Roof Live", 720., True), ("Live", 46080., False)):
             loads = payload["unfactored_patterns"].get(key, {})
             if (not math.isclose(-sum(v[2] for v in loads.values()), total, abs_tol=1e-6)
-                    or any(math.isclose(payload["nodes"][str(n)][2], 95., abs_tol=1e-6) != roof
+                    or any(math.isclose(payload["nodes"][str(n)][2], roof_m, abs_tol=1e-6) != roof
                            for n, v in loads.items() if abs(v[2]) > 1e-9)):
                 found.append("Roof and occupied live loads require 1.5 and 4.0 kN/m² on their respective floors")
                 break
@@ -115,11 +127,26 @@ def _read(folder, stamp, former=False):
     from components.model.outrigger_layout import MODEL
     from components.shared.file_hashing import sha256_file
 
+    from components.model.outrigger_layout import CONFIG
+    from components.model.damper_hosts import trial_hosts
+
     path = Path(folder) / MODEL
+    config = path.parent / CONFIG
+    cfg = json.loads(config.read_bytes()) if config.is_file() else {}
+    member4000 = cfg.get("member_scope", {}).get("study") == "Member4000"
     payload, review = json.loads(path.read_bytes()), review_path(folder, sha256_file(path))
     legs = json.loads(review.read_bytes()).get("proposed", []) if review.is_file() else []
+    if member4000:
+        _mass_basis(path.parent)
+        if payload.get("config_sha256") != sha256_file(config):
+            raise ValueError("Member4000 model and configuration differ")
+        hosts = trial_hosts(path.parent, sha256_file(path), payload["config_sha256"], cfg)
+        if len(hosts) != len(legs) or len({str(leg["source_frame"]) for leg in legs}) != len(legs):
+            raise ValueError("Member4000 damper legs are missing or duplicated")
+        if any(event["source"].startswith(("STUDS:", "RECEIVER:")) for event in payload["load_provenance"]):
+            raise ValueError("Member4000 includes hardware loads")
     places = {(f["category"], str(f["object"])): f["properties"]["section"] for f in payload["frames"] if f["category"] != "BRACE"}
-    return differences(payload, replaced=[leg["source_frame"] for leg in legs], dampers=[leg["parameters"] for leg in legs], former=former), places
+    return differences(payload, replaced=[leg["source_frame"] for leg in legs], dampers=[leg["parameters"] for leg in legs], former=former, member4000=member4000), places
 
 
 def _layout(folder, former=False):
@@ -127,7 +154,11 @@ def _layout(folder, former=False):
 
     folder = Path(folder).resolve()
     reviews = sorted(folder.glob("09_SOFTWARE_DIAGNOSTICS/OpenSees_Studio/*/Inverted_V_Review.json"))
-    return _read(str(folder), tuple((p.stat().st_mtime_ns, p.stat().st_size) for p in (folder / MODEL, *reviews)), former)
+    from components.model.outrigger_layout import CONFIG
+    paths = [folder / MODEL, *reviews]
+    if (folder / CONFIG).is_file():
+        paths.append(folder / CONFIG)
+    return _read(str(folder), tuple((p.stat().st_mtime_ns, p.stat().st_size) for p in paths), former)
 
 
 def case_differences(folder, *, former=False):
@@ -176,6 +207,14 @@ def _mass_basis(folder):
     if not path.is_file():
         return None
     cfg = json.loads(path.read_bytes())
+    scope = cfg.get("member_scope", {})
+    if scope.get("study") == "Member4000":
+        trial = cfg.get("core_trial", {})
+        if (scope.get("layout") != folder.name or scope.get("hardware_mass") is not False
+                or "connection_weights" in cfg or cfg.get("roof_trial", {}).get("reinforcement_trial_MPa") != REBAR_MPA
+                or trial.get("storey_height_m") != 4. or trial.get("resize", {}).get("beam_m") != [.8, 1.05]):
+            raise ValueError("Member4000 requires the matching Fe550 frame without local connection weights")
+        return "Member4000"
     rows = cfg.get("connection_weights")
     if rows is None:
         return None
