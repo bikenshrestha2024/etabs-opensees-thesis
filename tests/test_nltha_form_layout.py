@@ -1,8 +1,10 @@
 """Layout of the nonlinear run form. [REF docs/source/components/ui/studio_damped_nltha.py.md]"""
 import json
+import time
 import tkinter as tk
 from collections import defaultdict
-from tkinter import ttk
+from pathlib import Path
+from tkinter import messagebox, ttk
 from types import SimpleNamespace
 
 import pytest
@@ -10,11 +12,18 @@ import pytest
 from components.ui import studio_damped_nltha as studio
 
 
+def _window():
+    """Tcl sometimes fails to open a second window in one process, so try again before a skip."""
+    for _ in range(5):
+        try:
+            return tk.Tk()
+        except tk.TclError:
+            time.sleep(.2)
+    pytest.skip("no display")
+
+
 def test_no_two_fields_share_a_place(tmp_path):
-    try:
-        window = tk.Tk()
-    except tk.TclError:
-        pytest.skip("no display")
+    window = _window()
     try:
         window.withdraw()
         root = tmp_path / "Study" / "M1"
@@ -23,22 +32,82 @@ def test_no_two_fields_share_a_place(tmp_path):
         config.write_text(json.dumps({"outrigger_layout": {"variant": "M1", "damped": False}}), encoding="utf-8")
         tab = ttk.Frame(window)
         studio.build_tab(tab, SimpleNamespace(root=root, config_path=config, model_path=config, model_sha256="0" * 64), dict, lambda action: action)
-        form = next(w for w in tab.winfo_children() if isinstance(w, ttk.Frame))
-        places, texts = defaultdict(list), []
-        for widget in form.winfo_children():
-            info = widget.grid_info()
-            text = str(widget.cget("text")) if "text" in widget.keys() else widget.winfo_class()
-            texts.append(text)
-            for row in range(info["row"], info["row"] + info["rowspan"]):
-                for column in range(info["column"], info["column"] + info["columnspan"]):
-                    places[row, column].append(text)
-        assert "Hinge pinching" in texts
-        selector, = [w for w in form.winfo_children() if isinstance(w, ttk.Combobox) and "D80_FIT" in w.cget("values")]
-        assert selector.get() == "TESTED"
-        assert {k: v for k, v in places.items() if len(v) > 1} == {}
+        def below(widget):
+            for child in widget.winfo_children():
+                yield child
+                yield from below(child)
+
         window.update_idletasks()
-        rows = [[b.cget("text") for b in f.winfo_children() if isinstance(b, ttk.Button)] for f in tab.winfo_children() if isinstance(f, ttk.Frame)]
-        assert {"Start", "Same bars M0–M6", "Elastic member check"} <= {text for row in rows for text in row}
+        sections = {w.cget("text"): w for w in below(tab) if isinstance(w, ttk.LabelFrame)}
+        assert [t.split()[0] for t in sections] == [str(n) for n in range(1, 10)] and set(studio.SECTIONS) <= set(sections)
+        for title in studio.SECTIONS:
+            places = defaultdict(list)
+            for widget in sections[title].winfo_children():
+                info = widget.grid_info()
+                for row in range(info["row"], info["row"] + info["rowspan"]):
+                    for column in range(info["column"], info["column"] + info["columnspan"]):
+                        places[row, column].append(str(widget))
+            assert {k: v for k, v in places.items() if len(v) > 1} == {}, title
+        selector, = [w for w in sections["2   Concrete model"].winfo_children() if isinstance(w, ttk.Combobox) and "D80_FIT" in w.cget("values")]
+        assert selector.get() == "TESTED"
+        buttons = {title: [b.cget("text") for b in frame.winfo_children() if isinstance(b, ttk.Button)] for title, frame in sections.items()}
+        assert buttons["7   Run"] == ["Start all", "Pause all", "Resume all", "Stop all"]
+        assert buttons["8   Selected run"][:3] == ["Start selected", "Pause selected", "Resume selected"]
+        assert {"Same bars M0–M6", "Elastic member check"} <= set(buttons["9   All layouts"])
         assert max(f.winfo_reqwidth() for f in tab.winfo_children()) <= 1100       # no button is cut off on a small screen
     finally:
         window.destroy()
+
+
+def test_start_selected_repeats_a_stopped_run_and_leaves_a_working_one_alone(tmp_path, monkeypatch):
+    window = _window()
+    root = tmp_path / "Study" / "M2"
+    root.mkdir(parents=True)
+    config = root / "Config.json"
+    config.write_text(json.dumps({"outrigger_layout": {"variant": "M2", "damped": True}}), encoding="utf-8")
+    plan = studio.runner.make_plan(event="Loma Prieta", orientation="XY", limit_state="ULS", level="NONLINEAR_RC", peak_window=True)
+    run = lambda name, status: dict(folder=tmp_path / name, card=dict(plan=dict(plan, start_s=4.355, duration_s=5.5)), result=dict(status=status))
+    stopped, working = run("M2_1", "STOPPED BY USER"), run("M2_2", "RUNNING")
+    runs, started, said = [stopped], [], []
+    monkeypatch.setattr(studio.runner, "saved_runs", lambda root, digest: list(runs))
+    monkeypatch.setattr(studio.run_health, "process_alive", lambda folder: Path(folder).name == "M2_2")
+    monkeypatch.setattr(studio, "still_needed", lambda jobs: jobs)
+    monkeypatch.setattr(studio, "start_queue", lambda jobs, workers: started.append(jobs))
+    monkeypatch.setattr(messagebox, "askyesno", lambda *a, **k: True)
+    monkeypatch.setattr(messagebox, "showinfo", lambda title, text, **k: said.append(text))
+    try:
+        window.withdraw()
+        tab = ttk.Frame(window)
+        studio.build_tab(tab, SimpleNamespace(root=root, config_path=config, model_path=config, model_sha256="0" * 64), dict, lambda action: action)
+        window.update_idletasks()
+
+        def below(widget):
+            for child in widget.winfo_children():
+                yield child
+                yield from below(child)
+
+        table, = [w for w in below(tab) if isinstance(w, ttk.Treeview)]
+        press, = [w for w in below(tab) if isinstance(w, ttk.Button) and w.cget("text") == "Start selected"]
+        table.selection_set(table.get_children()[0])
+        press.invoke()
+        assert [(j["name"], j["root"], j["plan"]) for j in started[0]] == [("M2", root, plan)]
+        runs.append(working)                                                  # the same run works again
+        press.invoke()
+        assert len(started) == 1 and "M2 Loma Prieta XY already runs again" in said[-1]
+
+        monkeypatch.setattr(studio, "live_queues", lambda parent: [dict(folder=tmp_path, status="RUNNING", workers=4, held=False, jobs=[])])
+        start_all, = [w for w in below(tab) if isinstance(w, ttk.Button) and w.cget("text") == "Start all"]
+        pairs, = [w for w in below(tab) if isinstance(w, tk.Listbox)]
+        pairs.insert("end", "Kobe")
+        pairs.selection_set("end")
+        start_all.invoke()
+        asked = studio.queue_control.asked_first(tmp_path)
+        assert len(started) == 1 and asked and all(a["last"] and a["job"]["plan"]["event"] == "Kobe" for a in asked)   # no second queue
+    finally:
+        window.destroy()
+
+
+def test_sections_break_the_row_where_the_window_ends():
+    assert studio.wrap_rows([350, 420, 230, 230], 1000) == [[0, 1, 2], [3]]
+    assert studio.wrap_rows([350, 420, 230, 230], 1300) == [[0, 1, 2, 3]]
+    assert studio.wrap_rows([1200, 100], 1000) == [[0], [1]]                      # a part wider than the window stands alone

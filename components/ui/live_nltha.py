@@ -93,8 +93,9 @@ class _Run:
         self.ratios = {}
 
     def _response(self, rows):
-        peaks = {}
+        peaks, top = {}, self.edges[-1][0]                      # the edges are listed from the lowest floor up
         for axis in "XY":
+            peaks["T" + axis] = max(abs(row[f"{top}_U{axis}_m"]) for row in rows)
             peaks["V" + axis] = max(abs(row[f"base_shear_{axis}_kN"]) for row in rows)
             peaks[axis] = max(_peak_history_edge(rows, *edge)[1] for edge in self.edges if edge[2] == axis)
         return peaks
@@ -145,7 +146,8 @@ class _Run:
             self.building.update(self.data / "Building_Nonlinear_history.csv", self._response)
             p = self.building.peaks
             if p:
-                result.update(peak_drift={a: p[a] for a in "XY"}, base_shear_peak_kN={a: p["V"+a] for a in "XY"})
+                result.update(peak_drift={a: p[a] for a in "XY"}, base_shear_peak_kN={a: p["V"+a] for a in "XY"},
+                              peak_top_displacement_m={a: p["T"+a] for a in "XY"})
         except _UNAVAILABLE:
             return result
         try:

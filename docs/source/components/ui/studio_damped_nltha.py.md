@@ -38,7 +38,7 @@ It runs M0 to M6 with every member nonlinear, XY of all layouts first and then Y
 
 **Column core**, **Beam core**, **Coupling beams**, **Wall ends** and **Steel braces** apply to nonlinear RC runs. The **Wall/pier** column gives the highest wall shear over the limit of [ACI 318-25](../nonlinear_time_history/aci_wall_shear.py.md), first for all walls of a direction and then for single piers. The mean of the records decides. Older runs show the ratio to the NBC design limit with the mark NBC. The table adds the highest coupling-beam rotation from the [wall checks](../nonlinear_time_history/wall_coupling_checks.py.md).
 
-The table reads the saved run folders of the exact model hash every five seconds. **Trial (partial)** means the record was not completed. An active run with no update for 15 minutes shows **NO RECENT UPDATE**. **Pace** shows the iterations and seconds per step of the last 100 steps of a running nonlinear model, and **Left h** the hours that remain at that pace. Later parts of a record can be slower. Both come from the [step log](../nonlinear_time_history/step_performance.py.md). All columns fit the window, and a scrollbar below the table reaches them in a narrower one. **Ended early** means the process is gone without a final result, for example after a stop or restart. Its time is the last accepted step. The drift columns are peak edge drifts beside the NBC 105:2025 limit. They are a screen and not design acceptance. Nonlinear RC runs keep their detailed results in the run folder.
+The table reads the saved run folders of the exact model hash every five seconds. **Interval done** is a finished quick check interval and no full record. **Trial (partial)** means the record was not completed. A stopped run still shows how far it came and its peaks up to there. An active run with no update for 15 minutes shows **NO RECENT UPDATE**. **Pace** shows the iterations and seconds per step of the last 100 steps of a running nonlinear model, and **Left h** the hours that remain at that pace. Later parts of a record can be slower. Both come from the [step log](../nonlinear_time_history/step_performance.py.md). All columns fit the window, and a scrollbar below the table reaches them in a narrower one. **Ended early** means the process is gone without a final result, for example after a stop or restart. Its time is the last accepted step. The drift columns are peak edge drifts beside the NBC 105:2025 limit. They are a screen and not design acceptance. Nonlinear RC runs keep their detailed results in the run folder.
 
 **Result figures** opens the [result book](../nonlinear_time_history/result_book.py.md) of the selected run and creates it when needed. A run that still goes or was stopped can be drawn too, as far as it was saved. **Excel and Word report** writes the [run report](../nonlinear_time_history/run_report.py.md) with its dashboard and opens the folder. **Member history** asks for a kind and a name, such as `beam 742`, and saves every step of that member as a CSV file. **Check all records** runs the [check of every member over all records](../nonlinear_time_history/record_demands.py.md) for the folder with M0 to M6. **Peak times** opens the [published times and intervals](../../../../REPORTS/STUDIES/Peak_Times_8_Earthquakes/Peak_Times_and_Intervals.docx) of all member types. **Size dampers** sizes the dampers of M2, M4 and M6 on the [present buildings](../sections/fvd_building_sizing.py.md) over the full earthquakes and opens the Excel and Word report. For **Compare layouts**, tick **All linked M0–M6** and select one finished run of each layout with Ctrl. The runs need the same earthquake, direction, limit state, model options and length.
 
@@ -52,6 +52,40 @@ Press **Quick check M0–M6**, choose `largest demands` under Seconds, or give t
 
 - **Elastic member check** runs every member of the open layout under the linked records on the elastic building ([guide](../linear_time_history/member_check.py.md)).
 - **Same bars M0–M6** designs one set of bars that carries all layouts of the folder ([guide](../nbc105/common_design.py.md)). Use it before the nonlinear runs, because they read the newest bar design of each layout.
+
+## Sections of the form
+
+| Section | Content |
+| --- | --- |
+| 1 Earthquake | Pairs, direction, limit state, seconds, damping, all layouts |
+| 2 Concrete model | Model, steel, cores, wall ends, coupling beams and their hinges, axial share of the beams |
+| 3 Braces and dampers | Brace model, host braces, damper coefficient and its factor |
+| 4 Solver and workers | Solver, tolerance, time step, parallel runs |
+| 5 Progress and peaks | Table of all runs, measured time, state of the queue |
+| 6 Choose | Quick check, full records, pairs, peak times |
+| 7 Run | **Start all**, **Pause all**, **Resume all**, **Stop all** |
+| 8 Selected run | **Start selected**, pause and resume of one run, its folder, figures, report and member history |
+| 9 All layouts | Bars, steel, elastic check, damper sizes, comparison, all records |
+
+The sections move to the next row on a narrow window.
+
+**Top X mm and Top Y mm** are the largest movements of the top storey in X and Y. Every run records them at each accepted step in `BaseShear_RoofDisplacement_XY.csv` or `_YX.csv`, together with the base shear. All other storeys are in `Building_Nonlinear_history.csv`. The figure **Roof displacement history** of the result book draws both over time.
+
+**Pause all** holds the queue and every open run without closing OpenSees. **Resume all** continues at the same step. **Stop all** closes the runs, names each one with its time, and starts with No chosen. See [queue control](queue_control.py.md). A closed run cannot be resumed. The form then says whether the same run already works again.
+
+**Parallel runs** also changes the limit of a queue that works now. **Start all** starts every run chosen in the form that is not finished, running or waiting, so pressing it twice repeats nothing. While a queue works, new runs go behind its waiting runs and no second queue opens. When everything is on hold it resumes.
+
+**Start selected** works on the rows chosen in the table:
+
+| Row | What happens |
+| --- | --- |
+| Stopped or failed | The same run with the same choices starts again from 0 s and takes the next free place |
+| Waiting | It moves to the front of its queue |
+| Paused | It continues at its step |
+| Running, or running again in another row | The form says where it is and starts nothing |
+| Finished | The form says that its results are saved |
+
+It never closes another run. A second queue beside a working one starts its first run only when enough memory is free.
 
 ## Controlled comparison
 

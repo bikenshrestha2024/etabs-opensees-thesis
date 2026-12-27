@@ -273,6 +273,8 @@ Source: `docs/validation/20261202_NLTHA_CONTAINER_RUN_EVIDENCE.json`; runbook: `
 
 ## Modules deliberately not mapped
 
+- `depth650_cache.py`: Checks whether a saved modal demand belongs to the same model before a run is counted as a small one. It adds no analysis.
+- `depth650_sections.py`: Gives the Depth650_4000 bar schedule to the confined fibre sections. The solver checks of the other steps apply to it.
 - `pilot_control.py`: Pauses and resumes a live run between accepted steps and saves its state. It adds no analysis and no acceptance.
 - `replay_prefix.py`: Accepted-step reconstruction for an exploratory coupling pilot. The comparison does not qualify the nonlinear structure or its material state.
 - `reduced_fvd_reference.py`: Independent coupled Ritz-Maxwell screening reference; not used by the production building NLTHA solver.

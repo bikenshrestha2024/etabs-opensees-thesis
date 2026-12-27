@@ -201,6 +201,25 @@ class WallShearStrengthTests(unittest.TestCase):
 
 
 class WallShearAngleTests(unittest.TestCase):
+    def test_horizontal_bars_count_the_plate_and_no_pier_is_left_out(self):
+        """A pier above the design stress limit had no bar check at all, and the plate was not counted."""
+        wall = lambda name, plate: dict(pier=name, length_mm=2000., thickness_mm=600., vertical_steel_mm2=30000., fck_MPa=45., horizontal_bars=[16., 100.], plate_mm=plate)
+        checked = lambda name, shear: dict(pier=name, z_min_m="0", length_mm=2000., thickness_mm=600., shear_kN=shear, steel_provided_mm2=402.)
+        aci = lambda name, use, decides="plate": dict(scope="PIER", storey=1, member=name, stress_MPa=use, limit_MPa=1., use=use, decides=decides)
+        run = dict(members=None, index=dict(storey_base_z_m=[0.]), pier_checks=[checked("P", 3957.), checked("H", 6000.), checked("W", 9000.), checked("C", 3957.)],
+                   aci_checks=[aci("P", .38), aci("H", .6), aci("W", 1.1), aci("C", .5, "concrete")])
+        found = {(check, pier): (need, have) for check, _, pier, need, have in r.horizontal_bars(run, dict(steel_fy_MPa=500., walls=[wall(n, 36.) for n in "PHWC"]))}
+        least = .0025 * 600 * 100
+        self.assertEqual(found["wall_bars", "P"], (least, 402.))                  # the plate alone carries the shear
+        self.assertEqual(found["wall_bars", "H"], (least, 402.))                  # also above 0.62√fck
+        self.assertGreater(found["wall_bars", "W"][0], 402.)                      # the plate is not enough, so the bars count in full
+        self.assertEqual(found["wall_bars", "C"], found["wall_bars_concrete", "C"])
+        self.assertGreater(found["wall_bars_concrete", "H"][0], found["wall_bars_concrete", "P"][0])
+        self.assertTrue(r.CHECKS["wall_bars_concrete"].side and not r.CHECKS["wall_bars"].side)
+        plain = r.horizontal_bars(dict(run, aci_checks=[]), dict(steel_fy_MPa=500., walls=[wall(n, None) for n in "PHWC"]))
+        self.assertEqual({check for check, *_ in plain}, {"wall_bars"})           # without a plate there is nothing to compare
+        self.assertEqual([need for *_, need, _ in plain], [found["wall_bars_concrete", n][0] for n in "PHWC"])
+
     def test_the_angle_of_a_pier_is_the_weighted_mean_of_its_elements(self):
         """Shear displacement over height. A longer element counts more."""
         with tempfile.TemporaryDirectory() as folder:
@@ -342,7 +361,7 @@ class SizeTests(unittest.TestCase):
 
     def test_side_values_are_named(self):
         """A rule of the linear design or a strength without the plate informs, but another check decides."""
-        self.assertEqual({k for k, c in r.CHECKS.items() if c.side}, {"wall_shear", "wall_shear_storey_concrete", "wall_shear_pier_concrete", "brace_tension", "brace_compression", "brace_fracture"})
+        self.assertEqual({k for k, c in r.CHECKS.items() if c.side}, {"wall_shear", "wall_shear_storey_concrete", "wall_shear_pier_concrete", "wall_bars_concrete", "brace_tension", "brace_compression", "brace_fracture"})
         row = dict(records=8, max=1.2, mean=.8, by_event=dict(Kobe=1.2))
         self.assertEqual(r.verdict(row, side=True), "Side value. Above the limit in Kobe")
         self.assertEqual(r.verdict(dict(row, max=.9), side=True), "Side value. Enough in every record")

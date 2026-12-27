@@ -10,6 +10,8 @@
 
 ## Standard quick checks
 
+[Finished intervals and their member checks](QuickResults/README.md)
+
 Use the [ranked input list](Build/QuickChecks.csv) from revision 8211ac5af. The 19 pieces cover eight pairs in both directions. Kobe XY and Hector Mine XY and YX each have a second piece. The Studio queue started on 27 December 2026. The [timestamped register](Build/QueueSnapshot.csv) separates solver state from evidence of a completed check. An empty demand cell means no verified result is available. The [first six ULS modal periods](Build/PeriodReuse.csv) are 1.00127 to 1.01838 times the Member4000 reference by mode number. This lies within the project screening range of 0.95 to 1.12. The range is a research convention. It does not guarantee that every nonlinear maximum is captured.
 
 Use **Quick check M0–M6** for the standard intervals. Use the exact published starts and durations. The order starts with Loma Prieta XY. The two Northridge pieces are ranked 9 and 11. The 0.120 s historical diagnostics do not count. A short piece initialized at rest cannot reproduce the preceding damage history. Keep the full bidirectional Northridge record separate. The launch audit checks files and intervals. The installation audits below use additional records.

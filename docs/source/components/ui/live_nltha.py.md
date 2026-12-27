@@ -7,6 +7,7 @@ The queue tracks elapsed analysis time separately from response peaks. Each refr
 | Display | Source and calculation |
 | --- | --- |
 | Drift X and Y (%) | For each accepted row in `Building_Nonlinear_history.csv`, use the same [floor-edge calculation](../validation/response_checks.py.md) as the final report. It combines master translation and rotation at each edge, subtracts the lower floor at the same physical point and divides by the actual storey height. Display 100 times the largest absolute ratio per direction. |
+| Top X and Top Y (mm) | Largest absolute movement of the master node of the top floor in the building history, in X and Y. |
 | Vx and Vy (kN) | Independent absolute maxima of the two base shear channels from the building history. |
 | Wall/pier | Maximum whole-storey wall shear utilization followed by maximum single-pier utilization. The reader uses simultaneous storey wall shears in `Storey_Forces_History.csv`, pier and plane cuts in `Wall_Pier_Section_Forces.json`, and [the existing shear screen](../nonlinear_time_history/aci_wall_shear.py.md) with the saved reinforcement and plate data. |
 | Hinge (rad) | Largest absolute coupling-beam slip in `Coupling_Beam_History.csv` divided by the corresponding clear span in `NBC105_Annex_A_Walls.json`. A checkpoint envelope can trail the slip history. |

@@ -1,0 +1,3 @@
+layout,event,direction,length_s,accepted_steps,top_X_mm,top_X_at_s,top_Y_mm,top_Y_at_s,drift_X_percent,drift_Y_percent,base_shear_X_kN,base_shear_Y_kN,wall_storey_use,wall_pier_use,coupling_rotation_rad,members
+M0,Loma Prieta,XY,5.5,2260,554.6,4.513,692.8,2.502,0.7885,0.939,56358,66981,0.648,0.754,0.0055,All deciding checks inside their limits
+M1,Loma Prieta,XY,5.5,2277,523.0,4.488,657.6,2.432,0.7167,0.9702,56609,65941,0.641,0.754,0.00533,All deciding checks inside their limits

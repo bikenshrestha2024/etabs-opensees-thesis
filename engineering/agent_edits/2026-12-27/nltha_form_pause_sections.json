@@ -1,0 +1,27 @@
+{
+  "task": "Start all, Start selected, Pause all, Resume all, live worker limit, top storey movement and sections in the damped NLTHA form. Horizontal wall bars with the steel plate. Publish the finished quick checks",
+  "editor": "Claude",
+  "model": "Claude Opus 5.6",
+  "utc": "2026-12-27T16:33:51Z",
+  "branch": "main",
+  "base_sha": "d86661cf4",
+  "edited_paths": [
+    "components/ui/queue_control.py",
+    "components/ui/studio_damped_nltha.py",
+    "components/ui/live_nltha.py",
+    "components/nonlinear_time_history/damped_outrigger.py",
+    "tests/test_queue_control.py",
+    "tests/test_live_nltha.py",
+    "tests/test_nltha_form_layout.py",
+    "docs/validation/20261227_DEPTH650_4000/QuickResults/README.md",
+    "engineering/registry/WORK_BOARD.csv",
+    "components/nonlinear_time_history/record_demands.py",
+    "components/nbc105/annex_a_rc_detailing.py",
+    "tests/test_record_demands.py",
+    "tools/build_nltha_vv_register.py"
+  ],
+  "existing_code_search": "pilot_control pauses one solver at an accepted step. The form had no action for all runs, a fixed worker number and a Stop that closed every solver. The top storey histories were already recorded and not shown.",
+  "finding": "Stop closed M2 at 5.40 of 5.50 s and M3 at 3.46 s. A second Start queued 129 jobs that already waited. The horizontal bar check left out the steel plate and skipped 78 piers of M0 and 94 of M1 above the design stress limit.",
+  "tests": "tests/test_queue_control.py, tests/test_live_nltha.py, tests/test_nltha_form_layout.py, tests/test_damped_outrigger.py, tests/test_depth650_queue.py, tests/test_record_demands.py, tests/test_nbc105_wall_model.py",
+  "limitation": "No solver setting changed. The queue that was started before this change keeps its own program. No design approval."
+}

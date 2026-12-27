@@ -21,6 +21,7 @@ from typing import NamedTuple
 import numpy as np
 
 from components.inputs.output_contract import atomic_json
+from components.nbc105.annex_a_rc_detailing import rc_wall_shear_design
 from components.nonlinear_time_history import aci_wall_shear, wall_steel_plates
 from components.validation import report_folder
 
@@ -61,7 +62,10 @@ CHECKS = {
     "wall_aci_concrete": Check("Walls", "Vertical concrete strain at the wall ends", "strain", "0.005, ACI 318-25 §A.11.3.2.1(c), p. 630. Below it the shear strength of the rule holds"),
     "wall_aci_bars": Check("Walls", "Vertical bar strain at the wall ends", "strain", "0.01, ACI 318-25 §A.11.3.2.1(d), p. 630. Below it the shear strength of the rule holds"),
     "wall_shear": Check("Walls", "Shear stress against the design limit, as a screen", "MPa", "NBC 105:2025 Annex A §5.2, p. 77, 0.62√fck. A rule for the factored design shear", True),
-    "wall_bars": Check("Walls", "Horizontal steel of the piers", "mm²", "NBC 105:2025 Annex A §5.2, p. 77"),
+    "wall_bars": Check("Walls", "Horizontal steel of the piers", "mm²", "NBC 105:2025 Annex A §5.2, p. 77. The least steel where the steel plate alone carries the shear, "
+                       "ANSI/AISC 341-22 Eq. H6-1, p. 9.1-126"),
+    "wall_bars_concrete": Check("Walls", "Horizontal steel of the piers, as if they had no plate", "mm²", "NBC 105:2025 Annex A §5.2, p. 77, also above its stress limit. "
+                                "Shows what the plate is needed for", True),
     "coupling_turn": Check("Coupling beams", "Hinge rotation after yield", "mrad", "Rotation at which strength loss starts, without the bending of the beam, Naish et al. 2013 Table 5"),
     "brace_shortening": Check("Braces", "Shortening after buckling", "mm", "ANSI/AISC 342-22 Table C3.4, p. 38, life safety. Deformation check of NBC 105:2025 §9.3.3.2, p. 48"),
     "brace_extension": Check("Braces", "Extension after yield", "mm", "ANSI/AISC 342-22 Table C3.4, p. 39, life safety. Deformation check of NBC 105:2025 §9.3.3.2, p. 48"),
@@ -218,6 +222,34 @@ def concrete_shear(run, design):
             for row in aci_wall_shear.rows_of_design(design, run, plates=False)]
 
 
+def horizontal_bars(run, design):
+    """[(check, storey, pier, steel needed, steel provided)] of every pier, in mm² per bar spacing.
+
+    A pier whose plate alone carries the shear by the project rule needs the least horizontal steel. The plate and the bars are never
+    added. Every other pier needs the bars for its whole shear, also above the stress limit of the design. The need as if there were no
+    plate is a side value.
+    [REF NBC105-2025 Annex A §5.2, printed p. 77; docs/source/components/nonlinear_time_history/record_demands.py.md]
+    """
+    from components.nonlinear_time_history import report_tables
+
+    piers, walls = report_tables._piers(run), {w["pier"]: w for w in design.get("walls") or ()}
+    carried = {row["member"] for row in run.get("aci_checks") or ()
+               if row["scope"] == "PIER" and row.get("decides") == "plate" and float(row["stress_MPa"]) <= float(row["limit_MPa"])}
+    found = []
+    for row in piers.rows if piers else ():
+        wall = walls.get(row["pier"])
+        if not wall or row["shear_kN"] is None or not wall.get("horizontal_bars"):
+            continue
+        need = rc_wall_shear_design(thickness_mm=row["thickness_mm"], wall_length_mm=row["length_mm"], fck_mpa=wall["fck_MPa"], fy_mpa=design["steel_fy_MPa"],
+                                    vertical_ratio=wall["vertical_steel_mm2"] / (row["length_mm"] * row["thickness_mm"]),
+                                    horizontal_spacing_mm=wall["horizontal_bars"][1], factored_shear_kn=row["shear_kN"], rectangular=True)
+        whole = need["calculated_horizontal_mm2"]
+        found.append(("wall_bars", row["storey"], row["pier"], need["minimum_horizontal_mm2"] if row["pier"] in carried else whole, row["provided"]))
+        if wall.get("plate_mm"):
+            found.append(("wall_bars_concrete", row["storey"], row["pier"], whole, row["provided"]))
+    return found
+
+
 def aci_strains(walls):
     """[(check, storey, wall element, strain, limit)]: vertical strains at the wall ends that ACI asks for before its shear strength holds.
 
@@ -335,8 +367,8 @@ def member_rows(run, design):
     if bars:
         for storey, pier, angle in wall_shear_angles(run, wall_shells(run)):
             add("wall_shear_angle", storey, pier, angle, SHEAR_ANGLE)
-    for row in piers.rows if piers else ():
-        add("wall_bars", row["storey"], row["pier"], row["needed"], row["provided"])
+    for found in horizontal_bars(run, design):
+        add(*found)
     for row in coupling.rows if coupling else ():
         add("coupling_turn", row["storey"], row["beam"], row["rotation_mrad"], row["plateau_mrad"])
     for found in brace_deformations(run, braces.rows if braces else (), design):

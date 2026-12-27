@@ -868,6 +868,8 @@
     "buckling_braces.py": "Gives the steel outrigger and belt braces compression buckling. Checked on one brace and short trials only.",
     "concretecm_correction.py": "Corrects two programming errors in the OpenSees wall concrete, in memory. Checked against a build of the corrected source.",
     "damped_outrigger.py": "Research runs of M0 to M6 with reviewed outrigger FVD legs. Short trials only; not production NLTHA evidence.",
+    "depth650_cache.py": "Checks whether a saved modal demand belongs to the same model before a run is counted as a small one. It adds no analysis.",
+    "depth650_sections.py": "Gives the Depth650_4000 bar schedule to the confined fibre sections. The solver checks of the other steps apply to it.",
     "designed_reinforcement.py": "Puts calculated bars into the nonlinear sections. Checked on one column section and short trials only.",
     "full_recorders.py": "Records member envelopes and storey forces of research runs. Checked on a small frame and short trials only.",
     "literature_demo.py": "Educational RC portal demo from published parameters; not part of the building NLTHA path.",

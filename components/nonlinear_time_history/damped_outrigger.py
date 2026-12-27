@@ -947,7 +947,8 @@ def outcome(saved):
         return saved
     found = dict(saved, completion_gate=gate, accepted_s=gate["achieved_time_s"], record_s=gate["full_record_duration_s"],
                  status="COMPLETED_FULL_RECORD" if gate["full_record_completed"] else "COMPLETED_TRUNCATED_TRIAL")
-    for key, name in (("peak_drift", "max_floor_edge_drift_{}"), ("base_shear_peak_kN", "peak_base_shear_{}_kN")):
+    for key, name in (("peak_drift", "max_floor_edge_drift_{}"), ("base_shear_peak_kN", "peak_base_shear_{}_kN"),
+                      ("peak_top_displacement_m", "peak_roof_U{}_m")):
         found[key] = {a: case[name.format(a)] for a in "XY" if case.get(name.format(a)) is not None}
     return found
 

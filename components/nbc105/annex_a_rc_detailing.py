@@ -133,7 +133,7 @@ def rc_wall_shear_design(*, thickness_mm, wall_length_mm, fck_mpa, fy_mpa,
                 concrete_shear_strength_mpa=tc, maximum_shear_strength_mpa=limit,
                 redesign_required=tau > limit, at_maximum_review=tau == limit,
                 minimum_horizontal_mm2=minimum,
-                required_horizontal_mm2=required if tau < limit else None)
+                calculated_horizontal_mm2=required, required_horizontal_mm2=required if tau < limit else None)
 
 
 def rc_wall_construction_joint(*, gross_area_mm2, shear_stress_mpa, axial_force_kn, fy_mpa):

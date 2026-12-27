@@ -39,6 +39,7 @@ def test_running_edges_and_shear_keep_earlier_peaks_and_ignore_torn_row(tmp_path
     assert first["peak_drift"] == pytest.approx(dict(X=.013/3.8, Y=.025/3.8))
     assert first["base_shear_peak_kN"] == dict(X=110., Y=25.)
     assert first["wall_checks"] == dict(highest_beam_rotation_rad=.002)
+    assert first["peak_top_displacement_m"] == dict(X=.01, Y=.02)            # the top floor, not the largest floor
     assert r.read() == first
     with path.open("ab") as stream:
         stream.write(b"20\r\n")
@@ -62,13 +63,14 @@ def test_studio_preview_order_and_final_result_priority(tmp_path, monkeypatch):
     saved = dict(folder=tmp_path, card=dict(plan=plan), result=dict(status="RUNNING", accepted_s=.1, target_s=2.))
     monkeypatch.setattr(ui.run_health, "describe", lambda *a, **k: dict(
         reached_s=.1, state="RUNNING", pace="", remaining_hours=""))
-    preview = dict(peak_drift=dict(X=.01, Y=0.), base_shear_peak_kN=dict(X=1000., Y=2000.),
+    preview = dict(peak_drift=dict(X=.01, Y=0.), base_shear_peak_kN=dict(X=1000., Y=2000.), peak_top_displacement_m=dict(X=.5546, Y=.6928),
                    wall_checks=dict(aci_wall_shear_use=dict(PIER=.75, STOREY=.65), highest_beam_rotation_rad=.00131))
     assert ui.result_row("M0", saved, live={})[6] == "Reading"
     row = ui.result_row("M0", saved, live=preview)
     assert row[6:8] == ("1.0000", "0.0000")
     assert row[9:11] == ("1,000", "2,000")
     assert row[13:15] == ("0.65/0.75", "0.00131")
+    assert dict(zip(ui.COLUMNS, row, strict=True))["Top X mm"] == "554.6" and row[16] == "692.8"
     assert "peak_drift" not in saved["result"]
     saved["result"].update(status="COMPLETED_TRUNCATED_TRIAL", peak_drift=dict(X=.012))
     row = ui.result_row("M0", saved, live=preview)
@@ -86,3 +88,16 @@ def test_reader_release(tmp_path):
         assert not reader.entries
     finally:
         reader.close()
+
+
+def test_a_stopped_run_shows_how_far_it_got_and_a_finished_interval_is_no_partial_result(tmp_path, monkeypatch):
+    plan = dict(level="NONLINEAR_RC", event="Test", orientation="XY", limit_state="ULS", peak_window=True)
+    monkeypatch.setattr(ui.run_health, "describe", lambda *a, **k: dict(reached_s=5.3975, target_s=5.5, state="STOPPED", pace="", remaining_hours=""))
+    saved = dict(folder=tmp_path, card=dict(plan=plan), result=dict(status="STOPPED BY USER"))
+    row = dict(zip(ui.COLUMNS, ui.result_row("M2", saved, live=dict(peak_drift=dict(X=.0077, Y=.0093))), strict=True))
+    assert (row["Status"], row["Time s"], row["Drift X %"], row["Vx kN"]) == ("STOPPED BY USER", "5.40 / 5.50", "0.7700", "")
+    gate = dict(achieved_time_s=5.5, requested_duration_s=5.5, full_record_duration_s=39.98, full_record_completed=False)
+    done = ui.runner.outcome(dict(status="NONLINEAR_RC_PROCESS_FINISHED", summary=dict(cases=[dict(
+        completion_gate=gate, peak_roof_UX_m=.5546, peak_roof_UY_m=.6928)])))
+    row = dict(zip(ui.COLUMNS, ui.result_row("M0", dict(saved, result=done)), strict=True))
+    assert (row["Status"], row["Time s"], row["Top X mm"], row["Top Y mm"]) == ("Interval done", "5.50 / 5.50", "554.6", "692.8")
