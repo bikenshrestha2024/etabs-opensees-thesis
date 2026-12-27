@@ -119,6 +119,56 @@ def select_devices(case, review, *, cd=None, cd_factor=1.0):
     return rows
 
 
+def _nominated_quick_devices(case, review, plan):
+    """Use the unqualified Depth650 nomination only for published sizing windows.
+
+    The empty grid is never converted to a positive qualification. A failed or stale
+    grid cannot enter here. Full records continue to require an eligible size.
+    """
+    from components.model.damper_hosts import trial_hosts
+    from components.ui.opensees_studio_inputs import _identity
+
+    cfg = json.loads(case.config_path.read_bytes())
+    name = cfg.get("outrigger_layout", {}).get("variant")
+    count = {"M2": 20, "M4": 20, "M6": 40}.get(name)
+    if (not count or cfg.get("member_scope", {}).get("study") != "Depth650_4000"
+            or review.get("layout") != name or review.get("identity") != _identity(case)
+            or review.get("grid") != [] or review.get("active") is not False
+            or not plan.get("peak_window") or plan.get("level") != "NONLINEAR_RC"
+            or plan.get("host_policy") != "REPLACE" or plan["cd_factor"] != 1.
+            or plan["cd"] not in (None, 5200.)):
+        raise ValueError("Unqualified device nomination is valid only for the fixed Depth650 quick check.")
+    hosts = trial_hosts(case.root, case.model_sha256, case.config_sha256, cfg)
+    legs = review["proposed"]
+    if len(legs) != count or sorted(str(d["source_frame"]) for d in legs) != sorted(hosts):
+        raise ValueError("Proposed FVDs do not replace the assigned hosts.")
+    devices = []
+    for n, leg in enumerate(legs, 1):
+        params = leg["parameters"]
+        if (params["Cd"] != 5200 or params["alpha"] != .4 or params.get("LGap", 0) != 0
+                or not math.isclose(params["K"], 362478.46104403114, rel_tol=1e-10)):
+            raise ValueError("Unexpected FVD parameters in numerical study.")
+        devices.append(dict(leg, kind="FVD", tag=DEVICE_TAG_BASE+n, nominal_cd=5200., cd_factor=1.))
+    if len(set(host_element_tags(case.payload, devices))) != count:
+        raise ValueError("Damper and brace inventory mismatch.")
+    return devices
+
+
+def _verify_nominated_locations(case, name, devices):
+    """Compare actual link nodes with the released layout, including the V apex."""
+    path = case.root.parent.parent / "Build" / "LegsM2M4M6.csv"
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        expected = sorted(
+            (r["source"], int(r["i"]), int(r["j"]), int(r["storey"]), r["bay"])
+            for r in csv.DictReader(stream)
+            if r["layout"] == name and r["model_sha256"] == case.model_sha256
+        )
+    actual = sorted((str(d["source_frame"]), int(d["node_i"]), int(d["node_j"]),
+                     int(d["storey"]), d["bay"]) for d in devices)
+    if not expected or actual != expected:
+        raise ValueError(f"{name} damper endpoints do not match the released leg schedule.")
+
+
 def host_element_tags(payload, devices):
     """Solver tags of the steel braces whose bays the FVD legs occupy.
 
@@ -756,18 +806,27 @@ def run(export, plan, *, expected_model_sha256=None, linear_static=None, linear_
     if linear_static or linear_mrsm or (layout and retained_fvd.selection(case)):
         from components.model.r90_workflow import retained_history
         basis = retained_history(case, plan["limit_state"], linear_static, linear_mrsm)
+    depth650 = (json.loads(case.config_path.read_bytes()).get("member_scope", {}).get("study") == "Depth650_4000")
+    nomination = False
     receipt = _receipt(case)
     devices = []
     if layout.get("damped"):
         if not receipt.is_file():
             raise ValueError("Recheck FVD sizing for this damped layout first.")
-        devices = select_devices(case, json.loads(receipt.read_bytes()), cd=plan["cd"], cd_factor=plan["cd_factor"])
+        review = json.loads(receipt.read_bytes())
+        if depth650 and plan.get("peak_window") and review.get("grid") == []:
+            devices = _nominated_quick_devices(case, review, plan)
+            _verify_nominated_locations(case, layout["variant"], devices)
+            nomination = True
+        else:
+            devices = select_devices(case, review, cd=plan["cd"], cd_factor=plan["cd_factor"])
     name = "_".join((layout.get("variant") or "SOURCE", plan["event"].replace(" ", "-"), plan["orientation"],
                      plan["limit_state"], str(time.time_ns()), str(os.getpid())))
     out = runs_folder(case.root) / name
     out.mkdir(parents=True)
     print("[OUTPUT]", out, flush=True)
     atomic_json(out / "Inputs.json", dict(
+        device_basis="NUMERICAL_NOMINATION_ONLY" if nomination else "ELIGIBLE_GRID" if devices else "NO_DEVICES",
         other_sections=[], linear_reference=basis,
         plan=plan, scope=SCOPE, layout=layout.get("variant"), storeys=layout.get("storeys"), devices=devices,
         model_sha256=case.model_sha256, config_sha256=case.config_sha256, source_edb_sha256=case.source_edb_sha256,
@@ -776,7 +835,18 @@ def run(export, plan, *, expected_model_sha256=None, linear_static=None, linear_
     solve = run_elastic_tower if plan["level"] == "ELASTIC_TOWER" else run_nonlinear_rc
     try:
         extra = {"linear_reference": basis} if basis and plan["level"] == "NONLINEAR_RC" else {}
-        result = solve(case, plan, devices, records, out, **extra)
+        if depth650 and plan["level"] == "NONLINEAR_RC":
+            from components.nonlinear_time_history.depth650_sections import build_design, exact_sections
+            from components.nbc105.reinforcement_design import latest_design
+
+            expected = build_design(case, case.root.parent.parent)
+            source = latest_design(case.root, case.model_sha256)
+            if not source or json.loads(source.read_bytes()) != json.loads(json.dumps(expected, allow_nan=False)):
+                raise ValueError("Installed reinforcement differs from the current Depth650 common schedule.")
+            with exact_sections(case, expected):
+                result = solve(case, plan, devices, records, out, **extra)
+        else:
+            result = solve(case, plan, devices, records, out, **extra)
     except Exception as error:
         (out / "Failure.log").write_text(traceback.format_exc(), encoding="utf-8")
         atomic_json(out / "Failed.json", dict(status="FAILED", reason=str(error), scope=SCOPE))

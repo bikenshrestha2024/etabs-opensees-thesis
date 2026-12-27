@@ -155,7 +155,7 @@ if (d.response.length){
  note(rsp,37,'Where ESM eligibility is False, the static result is diagnostic only. Use the response spectrum result for the drift comparison.',true)
  note(rsp,38,'Spectral shear and drift are independent maxima. They can occur at different eccentricities.')
 }
-const s=sheet('Summary','Beam sizes across seven layouts of the 99.6 m building',[16,17,17,17,17,17,17,17,17],49)
+const s=sheet('Summary','Beam sizes across seven layouts of the 99.6 m building',[16,17,17,17,17,17,17,17,17],90)
 band(s,5,'J','Typical beams measure 650 × 1,050 mm. Outrigger beams on levels 12 and 13 reach 1,150 mm deep.')
 header(s,7,['Beams','650 mm','Wider','In plane','Both','Levels widened','Deep','Beam kN','650 mm share'])
 get(s,'B8:I8').formulas=[['=Levels!K33','=Levels!D33','=Levels!L33','=Levels!M33','=Levels!N33','=Levels!L35','=Levels!R33','=Levels!O33']]
@@ -190,7 +190,7 @@ fmt(s,'C29:H35',integer)
 get(s,'G29:H35').format.fill='#EFF5F8'
 note(s,36,'TrussLocations.csv reports tubular braces (CHS) and viscous dampers (FVD). Contact rows describe geometry and can repeat a beam by layout.')
 note(s,37,'Damper mass uses a host reserve. The model omits separate receiver and stud weights. The plate shares wall motion by assumption.')
-note(s,38,'The wall mesh, plate interface and member detailing still require verification before peak tests.',true)
+note(s,38,'Window checks are numerical screens. Plate transfer, mesh sensitivity and final member detailing remain open.',true)
 band(s,40,'I','Weight change by component in kN. Negative values reduce weight. The residual adds the signed change to the savings.')
 header(s,42,['Layout','Beams','Columns','Walls','Legs and hosts','Net change','W saved','Residual'])
 get(s,'B43:F49').values=d.changes
@@ -198,13 +198,32 @@ get(s,'G43:I49').formulas=d.changes.map((_,i)=>['=SUM(C'+(43+i)+':F'+(43+i)+')',
 fmt(s,'C43:H49',decimal)
 fmt(s,'I43:I49','0.00E+00')
 flag(s,'I43:I49','ABS(I43)>0.000001')
+band(s,51,'J','Confined model schedule and per-device coefficient for the numerical study')
+header(s,53,['Layout','CHS','FVD','Cd per unit','α','K (kN/m)','Beam spans','Columns','Coupling'])
+get(s,'B54:J60').values=d.register
+fmt(s,'C54:D60',integer);fmt(s,'E54:E60',integer);fmt(s,'F54:F60','0.0');fmt(s,'G54:G60',decimal);fmt(s,'H54:J60',integer)
+get(s,'E54:G60').format.fill='#EFF5F8'
+note(s,61,'Cd is in kN/(m/s)^α per damper. K is the effective series stiffness. Sources are Build/LegsM2M4M6.csv and Build/InstalledDesigns.csv.')
+note(s,62,'M2, M4 and M6 use the nominated model. The device rating and physical qualification remain open.',true)
+note(s,63,'All layouts use Fe550, M45, 225 piers and 1,150 confined end panels. Column counts are storey segments.')
+band(s,64,'J','Bidirectional ULS windows in run order   ·   Build/QuickChecks.csv   ·   protocol 8211ac5af')
+header(s,66,['Rank','Record','Direction','Part','Start s','End s','Layouts','Window s','Series s'])
+get(s,'B67:H85').values=d.windows
+get(s,'I67:J85').formulas=d.windows.map((_,i)=>['=G'+(67+i)+'-F'+(67+i),'=I'+(67+i)+'*H'+(67+i)])
+fmt(s,'F67:G85','0.000');fmt(s,'I67:J86','0.000');fmt(s,'H67:H86',integer)
+put(s,'B86','Planned')
+for (const k of 'HIJ')formula(s,k+'86','=SUM('+k+'67:'+k+'85)')
+get(s,'B86:J86').format.font=font(navy,true);get(s,'B86:J86').format.fill=pale
+note(s,88,'Series seconds equal window length times the number of layouts. The 133 planned windows are separate from the full Northridge records.')
+note(s,89,'XY and YX swap the two horizontal inputs. Each run applies both components simultaneously. Model step 0.0025 s, damping 2.5%.')
+note(s,90,'These totals measure requested coverage. Numerical convergence and structural acceptance require separate checks.',true)
 wb.recalculate()
 assert.equal(get(s,'B8').values[0][0],750)
 assert.equal(get(s,'H8').values[0][0],28)
 console.log((await wb.inspect({kind:'table',sheetId:'Summary',range:'B7:J8',include:'values,formulas',tableMaxRows:2,tableMaxCols:9,maxChars:1200})).ndjson)
 const errors=await wb.inspect({kind:'match',searchTerm:'#REF!|#DIV/0!|#VALUE!|#NAME\\?|#N/A|#NUM!|#NULL!|#SPILL!|#CALC!',options:{useRegex:true,maxResults:10},maxChars:1000})
 console.log(errors.ndjson)
-for(const [name,range] of Object.entries({Summary:'A1:J49',Levels:'A1:R35',Revisions:'A1:M39',Response:'A1:P16',Spans:'A1:W13',Contacts:'A1:M13'})){
+for(const [name,range] of Object.entries({Summary:'A1:J90',Levels:'A1:R35',Revisions:'A1:M39',Response:'A1:P16',Spans:'A1:W13',Contacts:'A1:M13'})){
  if(!pages[name])continue
  const preview=await wb.render({sheetName:name,range,scale:1,format:'png'})
  await fs.writeFile(name+'.png',new Uint8Array(await preview.arrayBuffer()))

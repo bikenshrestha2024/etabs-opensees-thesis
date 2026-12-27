@@ -49,6 +49,31 @@ def table(rows, cols):
     return [[value(row,field) for field in cols.split()] for row in rows]
 
 def inputs():
+    devices = csvrows('LegsM2M4M6')
+    design = csvrows('InstalledDesigns')
+    quick = csvrows('QuickChecks')
+    assert len(quick)==133 and len(design)==7 and len(devices)==80
+    register=[]
+    for i,row in enumerate(design):
+        name='M'+str(i)
+        assert row['layout']==name and row['steel_MPa']=='550.0'
+        active=[x for x in devices if x['layout']==name]
+        assert all(x['model_sha256']==row['model_sha256'] for x in active)
+        assert len(active)==int(row['devices'])==[0,0,20,0,20,0,40][i]
+        assert len({x['source'] for x in active})==len(active)
+        settings=set((float(x['Cd']),float(x['alpha']),float(x['K'])) for x in active)
+        assert settings==({(5200,.4,362478.46104403114)} if active else set())
+        register.append([name,int(row['brace_count']),len(active),*(list(settings)[0] if active else ['No FVD','—','—']),
+                         int(row['beam_spans']),int(row['column_storeys']),int(row['coupling_beams'])])
+    windows=[]
+    for i in range(19):
+        group=quick[7*i:7*i+7]
+        assert [x['model_sha256'] for x in group]==[x['model_sha256'] for x in design]
+        assert len(set(tuple(r[k] for k in ('rank','event','orientation','part','start_s','end_s','duration_s')) for r in group))==1
+        r=group[0]
+        assert int(r['rank'])==i+1
+        close(float(r['end_s'])-float(r['start_s']),float(r['duration_s']))
+        windows.append([i+1,r['event'],r['orientation'],int(r['part']),float(r['start_s']),float(r['end_s']),len(group)])
     sched = study/'ScreenWidths.json'
     widths = json.loads(sched.read_bytes())
     depths = json.loads((study/'Depths.json').read_bytes())
@@ -173,7 +198,7 @@ def inputs():
     return dict(
         masses=table(mass,'layout #gravity_ref_kN #gravity_new_kN #seismic_ref_kN #seismic_new_kN'),
         changes=table(mass,'layout #beam_delta_kN #columns_delta_kN #wall_delta_kN #brace_host_delta_kN'),
-        legs=pairs,
+        legs=pairs, register=register, windows=windows,
         floors=table(floors,'#level role #n650 #n700 #n750 #n800 #n850 #n900 #n1100 #in_plane_contacts #widened_with_contact #beam_weight_kN #height_m #deep'),
         spans=table(loc,'#level span axis #width_mm #depth_mm inline support #x1 #y1 #x2 #y2 #face_span_m #weight_length_m #beam_kN #change_vs_900_kN #change_vs_650_kN #segments #limit_depth_mm #strong_I_m4 #weak_I_m4 #J_m4 #clear_m'),
         contacts=table(joints,'layout #level span axis #width_mm #depth_mm CHS CHS_inline CHS_transverse FVD FVD_inline FVD_transverse'),
@@ -233,7 +258,7 @@ def checks(d):
         style.extend(['--title',f'{t}!B2:{end}2','--gutter',t+'!A'])
         if t!='Summary':
             style.extend(['--neutral-header',f'{t}!B7:{end}7'])
-    for adr in ['B7:J7','B16:J16','B28:H28','B42:I42']:
+    for adr in ['B7:J7','B16:J16','B28:H28','B42:I42','B53:J53','B66:J66']:
         style.extend(['--neutral-header','Summary!'+adr])
     check('check_style','--middle',*roles,*style,'--authored-prose','Summary!B36:B38','--decision-range','Summary!B7:J8')
     check('check_formulas','--direct-link','Summary!B8:I8','--direct-link','Summary!H43:H49','--subtotal','Summary!G43:G49','--subtotal','Levels!D33:P33','--subtotal','Levels!R33','--subtotal','Summary!G29:H35','--subtotal','Revisions!J36:K36','--subtotal','Revisions!M36')
@@ -280,6 +305,14 @@ def checks(d):
         close(s[f'G{i}'].value,sum(j[1:]))
         close(s[f'H{i}'].value,-sum(j[1:]))
         close(s[f'I{i}'].value,0)
+    for i,j in enumerate(d['register'],54):
+        assert [s[f'{k}{i}'].value for k in 'BCDEFGHIJ']==j
+    for i,j in enumerate(d['windows'],67):
+        assert [s[f'{k}{i}'].value for k in 'BCDEFGH']==j
+        close(s[f'I{i}'].value,j[5]-j[4])
+        close(s[f'J{i}'].value,(j[5]-j[4])*j[6])
+    close(s['H86'].value,133)
+    close(s['J86'].value,sum((r[5]-r[4])*r[6] for r in d['windows']))
     wb.close()
     print('Reconciled all workbook data, 25 levels, 750 spans, 28 revisions, 424 contacts and',len(d['response']),'revised response rows')
 

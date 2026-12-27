@@ -8,6 +8,7 @@ import argparse
 import json
 import math
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -243,6 +244,12 @@ def coverage_line(cases, saved, alive=run_health.process_alive):
     return run_health.coverage_text(run_health.coverage(cases, rows))
 
 
+def _live_control(folder, control, alive):
+    """Require the control PID to belong to this run before testing the folder."""
+    return bool(control.get("live") and Path(folder).name.rsplit("_", 1)[-1] == str(control.get("pid"))
+                and alive(folder))
+
+
 def result_row(name, saved, now=None, alive=run_health.process_alive):
     """Format one saved run without turning a screen result into an acceptance.
 
@@ -273,7 +280,7 @@ def result_row(name, saved, now=None, alive=run_health.process_alive):
     if active and status != "Ended early":
         from components.nonlinear_time_history.pilot_control import read_status
         control = read_status(saved["folder"] / "Control")
-        if control.get("live") and alive(control["pid"]):
+        if _live_control(saved["folder"], control, alive):
             if control.get("status") == "PAUSED_LIVE":
                 status, left, pace = "PAUSED LIVE", None, ""
             elif control.get("pause_requested"):
@@ -301,6 +308,29 @@ def result_row(name, saved, now=None, alive=run_health.process_alive):
             pace, number(left, ".2f") if active else "")
 
 
+def _pending_rows(queues, roots, seen):
+    """Show queued plans before they have a solver folder, without duplicating a live row."""
+    started = set()
+    for name, saved in seen:
+        plan = saved["card"]["plan"]
+        if saved["result"].get("status", "STARTING") in ACTIVE:
+            started.add((name, plan["event"], plan["orientation"], plan.get("peak_part", 0)))
+    for other in queues:
+        for job in other["jobs"]:
+            name, status = job["layout"], job["status"]
+            if name not in roots or status not in ("WAITING", "RUNNING"):
+                continue
+            if job.get("model_sha256") and job["model_sha256"] != roots[name][1]:
+                continue
+            part = job.get("part", 0)
+            key = (name, job["pair"], job["direction"], part)
+            if status == "RUNNING":
+                if key in started or ("part" not in job and any(k[:3] == key[:3] for k in started)):
+                    continue
+                status = "STARTING"
+            yield (name, job["pair"], job["direction"], "", status + (f" · part {part}" if part else ""))
+
+
 def run_memory(plan):
     """Memory one run needs. [REF docs/source/components/ui/studio_damped_nltha.py.md]"""
     designed = plan["level"] == "NONLINEAR_RC" and plan.get("reinforcement") == "DESIGNED"
@@ -316,6 +346,7 @@ class Queue:
     def __init__(self, popen=subprocess.Popen):
         self.popen, self.waiting, self.active, self.finished = popen, [], [], []
         self.started = 0
+        self.low_space = False
 
     def add(self, jobs, workers):
         self.workers = workers
@@ -324,6 +355,11 @@ class Queue:
     def _room(self, job):
         from components.nonlinear_time_history.batch_execution import _DESKTOP_RESERVE_BYTES, _can_start_parallel_worker, _memory_sample
 
+        # Keep all accepted-state recorders. Pause dispatch before filling the study disk.
+        root = job.get("root")
+        self.low_space = bool(root and Path(root).is_dir() and shutil.disk_usage(root).free < 12 * 2**30)
+        if self.low_space:
+            return False
         if not self.active:
             return True
         if len(self.active) >= self.workers:
@@ -419,7 +455,7 @@ def live_queues(parent, now=None):
             status = json.loads(path.read_bytes())
         except (OSError, ValueError):
             continue
-        if status["status"] == "RUNNING" and (now or time.time()) - status["updated"] < 60:
+        if status["status"] in ("RUNNING", "LOW_SPACE") and (now or time.time()) - status["updated"] < 60:
             rows.append(dict(status, folder=path.parent))
     return rows
 
@@ -441,6 +477,7 @@ def run_queue(jobs, workers, *, folder=None, queue=None, pause=5.0):
             for job in group:
                 code = job["process"].returncode if status == "ENDED" else None
                 rows.append(dict(layout=job["name"], pair=job["plan"]["event"], direction=job["plan"]["orientation"],
+                                 part=job["plan"].get("peak_part", 0), model_sha256=job.get("model_sha256"),
                                  status="FAILED" if code else "DONE" if code == 0 else status, log=str(job.get("log", ""))))
         atomic_json(folder / "Status.json", dict(status=state, updated=time.time(), workers=workers, jobs=rows,
                                                  scope=runner.SCOPE))
@@ -459,7 +496,7 @@ def run_queue(jobs, workers, *, folder=None, queue=None, pause=5.0):
             for job in queue.finished[seen:]:
                 print("[ENDED]", job["name"], job["plan"]["orientation"], "code", job["process"].returncode, flush=True)
             seen = len(queue.finished)
-            save("RUNNING")
+            save("LOW_SPACE" if getattr(queue, "low_space", False) else "RUNNING")
             time.sleep(pause)
     except BaseException:
         final = "STOPPED"
@@ -541,7 +578,47 @@ def main(argv=None):
     return 1 if bad or final != "FINISHED" else 0
 
 
-def build_tab(tab, case, linked_cases, guarded):
+def _linked_cd(entries):
+    """Display saved coefficients, keeping the solver's per-layout selection intact."""
+    from types import SimpleNamespace
+    from components.ui.studio_device_workflow import _receipt
+    counts = {"M2": 20, "M4": 20, "M6": 40}
+    active = sorted(set(entries) & set(counts))
+    if not active:
+        return "No FVD", "No viscous dampers in this selection."
+    pairs = set()
+    for name in active:
+        entry = entries[name]
+        identity = entry["identity"]
+        case = SimpleNamespace(root=Path(entry["root"]), model_sha256=identity["model_sha256"])
+        review = json.loads(_receipt(case).read_bytes())
+        if (review["layout"] != name or review["identity"] != identity
+                or len(review["proposed"]) != counts[name]):
+            raise ValueError("Recheck the current FVD nomination in " + name)
+        pairs.update((leg["parameters"]["Cd"], leg["parameters"]["alpha"]) for leg in review["proposed"])
+    if len(pairs) != 1:
+        return "By layout", "Review the different saved damper coefficients before starting."
+    cd, alpha = pairs.pop()
+    return f"{cd:g}", f"Cd {cd:,.0f} per damper  ·  α {alpha:g}  ·  " + ", ".join(active) + " only. Other layouts have no FVD."
+
+
+def _verify_quick_jobs(jobs):
+    """Verify the entire GUI selection before deduplication on an explicit batch start."""
+    expected = [(event, axis, part, f"M{i}") for event, axis, part in peak_window.RUN_ORDER for i in range(7)]
+    keys = [(j["plan"]["event"], j["plan"]["orientation"], j["plan"]["peak_part"], j["name"]) for j in jobs]
+    if keys != expected or len(expected) != 133:
+        raise ValueError("The GUI must cover the 19 published pieces for all seven layouts in rank order.")
+    for job in jobs:
+        p = job["plan"]
+        requested = runner.make_plan(event=p["event"], orientation=p["orientation"], peak_part=p["peak_part"],
+                                     peak_window=True, level="NONLINEAR_RC", reinforcement="DESIGNED", limit_state="ULS",
+                                     tolerance=1e-7, dt_s=.0025, damping_percent=2.5, hinge_pinching="TESTED",
+                                     beam_axial=1.e-5, braces="BUCKLING")
+        if requested != p:
+            raise ValueError(f"Changed numerical settings for {job['name']} {p['event']}")
+
+
+def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, monitor_quick=False):
     """Lay out the run form. ``linked_cases`` returns the verified M0 to M6 folders.
 
     [REF docs/source/components/ui/studio_damped_nltha.py.md]
@@ -556,17 +633,18 @@ def build_tab(tab, case, linked_cases, guarded):
     win = tab.winfo_toplevel()
     layout = json.loads(case.config_path.read_bytes()).get("outrigger_layout") or {}
     own_name = layout.get("variant") or "Source"
+    depth650 = json.loads(case.config_path.read_bytes()).get("member_scope", {}).get("study") == "Depth650_4000"
     queue, folders, timer = Queue(), {}, None
     sizes, nominal = [], None
     if _receipt(case).is_file():
         review = json.loads(_receipt(case).read_bytes())
-        sizes, nominal = sorted({r["cd"] for r in review["grid"] if r["eligible"]}), review["selected"]["Cd"]
+        sizes, nominal = sorted({r["cd"] for r in review["grid"] if r["eligible"]}), (review.get("selected") or {}).get("Cd")
         legs = len(review["proposed"])
     else:
         legs = 0
     ttk.Label(tab, wraplength=960, justify="left", text=(
-        f"{own_name}   ·   32 physical supports, wall-base points kept as mesh   ·   gravity first, P-Delta on   ·   "
-        + (f"{legs} FVD legs from the saved sizing review" if layout.get("damped") else "conventional case, no FVDs")
+        f"Base tab {own_name}   ·   32 physical supports, wall-base points kept as mesh   ·   gravity first, P-Delta on   ·   "
+        + ((f"{legs} FVD legs for numerical screening only" if depth650 and not sizes else f"{legs} FVD legs from the saved sizing review") if layout.get("damped") else "conventional case, no FVDs")
         + "\nResearch runs. A drift inside the limit is a screen, not design acceptance.")).pack(anchor="w")
     form = ttk.Frame(tab)
     form.pack(fill="x", pady=4)
@@ -591,6 +669,7 @@ def build_tab(tab, case, linked_cases, guarded):
         box = ttk.Combobox(form, textvariable=values[label], values=options, width=width,
                            state="normal" if label == "Seconds (0 = full)" else "readonly")
         box.grid(row=row, column=2 * column + 2, sticky="w", pady=2)
+        return box
 
     choice(0, 0, "Direction", ["XY + YX", "XY", "YX"], "XY + YX", 12)
     choice(1, 0, "Limit state", list(runner.DRIFT_LIMITS), "ULS", 12)
@@ -598,7 +677,7 @@ def build_tab(tab, case, linked_cases, guarded):
     choice(3, 0, "Solver", ["AUTO", *runner.METHODS], "AUTO", 12)
     choice(0, 1, "Model", list(LEVEL_TEXT), next(iter(LEVEL_TEXT)), 42)
     choice(1, 1, "Host braces", ["REPLACE", "RETAIN"], "REPLACE", 12)
-    choice(2, 1, "Cd kN/(m/s)^α", [f"{v:g}" for v in sizes], f"{nominal:g}" if nominal else "", 12)
+    cd_box = choice(2, 1, "Cd kN/(m/s)^α", [f"{v:g}" for v in sizes], f"{nominal:g}" if nominal else "", 12)
     choice(3, 1, "Cd factor", ["1.0", "0.85", "1.15"], "1.0", 12)
     choice(0, 2, "Damping %", ["2.5", "2", "1", "5"], "2.5", 6)
     choice(1, 2, "Parallel runs", [str(n) for n in WORKERS], "2", 6)
@@ -624,6 +703,23 @@ def build_tab(tab, case, linked_cases, guarded):
         if seconds.get().strip() in ("0.3", PEAK):              # the quick check of each model, unless other seconds were typed
             seconds.set(PEAK if level == "NONLINEAR_RC" else "0.3")
 
+    cd_note = tk.StringVar(win)
+    def show_cd(*_):
+        if not depth650:
+            return
+        try:
+            linked = linked_cases() if every.get() else {own_name: dict(root=case.root, identity=inputs._identity(case))}
+            text, note = _linked_cd(linked)
+        except (OSError, KeyError, TypeError, ValueError) as exc:
+            text, note = "Check inputs", str(exc)
+        cd_note.set(note)
+        cd_box.configure(values=[text])
+        values["Cd kN/(m/s)^α"].set(text)
+
+    if depth650:
+        every.trace_add("write", show_cd)
+        show_cd()
+        ttk.Label(form, textvariable=cd_note, foreground="#15576b").grid(row=8, column=1, columnspan=4, sticky="w")
     values["Model"].trace_add("write", follow_model)
     keep = tk.BooleanVar(win, value=True)
     ttk.Checkbutton(form, text="Keep running when this window closes", variable=keep).grid(row=8, column=5, columnspan=2, sticky="w")
@@ -683,7 +779,11 @@ def build_tab(tab, case, linked_cases, guarded):
 
     def quick_check():
         pairs.selection_set(0, "end")
-        fill(QUICK_CHECK)
+        if depth650:
+            fill(QUICK_CHECK | {"Limit state": "ULS", "Tolerance m": "1e-07", "Time step s": "0.0025",
+                                "Damping %": "2.5", "Hinge pinching": "TESTED", "Beam axial × EA": "1e-05"})
+        else:
+            fill(QUICK_CHECK)
         line.set("Quick check selected for M0 to M6: all pairs, XY and YX, only the seconds with the largest demands. The most useful interval runs first. "
                  "Review connections and reinforcement, then press Start. It is a sizing trial and no full record.")
 
@@ -692,13 +792,20 @@ def build_tab(tab, case, linked_cases, guarded):
         line.set("Full nonlinear record selected for M0 to M6, XY and YX. "
                  "Review connections, reinforcement and short tests before starting.")
 
-    def start():
+    def start(*, authorized_queue=False):
         near_peak = values["Seconds (0 = full)"].get().strip() == PEAK
         seconds = 0.0 if near_peak else float(values["Seconds (0 = full)"].get())
         if not math.isfinite(seconds) or seconds < 0:
             raise ValueError("Seconds must be 0 or a positive number.")
         direction = values["Direction"].get()
         cd = values["Cd kN/(m/s)^α"].get()
+        if depth650:
+            show_cd()
+            if values["Cd kN/(m/s)^α"].get() == "Check inputs":
+                raise ValueError(cd_note.get())
+            # Numeric readout means use the values from the validated leg receipts.
+            # Sending a global override would change the plan key and duplicate a run.
+            cd = None
         jobs = make_jobs(cases(), [pairs.get(i) for i in pairs.curselection()],
                          ("XY", "YX") if "+" in direction else (direction,),
                          dict(limit_state=values["Limit state"].get(), duration_s=seconds, peak_window=near_peak, method=values["Solver"].get(),
@@ -712,12 +819,18 @@ def build_tab(tab, case, linked_cases, guarded):
                               tolerance=float(values["Tolerance m"].get()),
                               dt_s=float(values["Time step s"].get()) if values["Time step s"].get() else None,
                               reinforcement=values["Steel"].get() if values["Model"].get() == SLOW else "TEMPLATE"))
+        if authorized_queue:
+            if not depth650 or not near_peak or not keep.get():
+                raise ValueError("Automatic start is limited to the verified Depth650 quick queue.")
+            if live_queues(case.root.parent):
+                raise ValueError("A queue is already working on these layouts.")
+            _verify_quick_jobs(jobs)
         listed, jobs = len(jobs), still_needed(jobs)
         if not jobs:
             raise ValueError("Every selected run already has a full record or is still running.")
         left_out = f" {listed - len(jobs)} already finished or running are left out." if listed > len(jobs) else ""
         length = "the seconds with the largest demands, a sizing trial" if near_peak else "full records, which can take hours each" if seconds == 0 else f"the first {seconds:g} s"
-        if messagebox.askyesno("Run damped NLTHA", f"Start {len(jobs)} run(s) over {length}?{left_out}", parent=win):
+        if authorized_queue or messagebox.askyesno("Run damped NLTHA", f"Start {len(jobs)} run(s) over {length}?{left_out}", parent=win):
             if keep.get():
                 start_queue(jobs, int(values["Parallel runs"].get()))
                 line.set("Queue started. It keeps running when this window closes. Stop ends it.")
@@ -729,18 +842,32 @@ def build_tab(tab, case, linked_cases, guarded):
         nonlocal timer
         try:
             queue.pump()
-            picked = {folders.get(item) for item in table.selection()}
-            table.delete(*table.get_children())
-            folders.clear()
+            picked = {folders[item] for item in table.selection() if item in folders}
             roots = {name: (Path(root), digest) for name, root, digest in cases()}
-            seen = []
+            queues = live_queues(case.root.parent)
+            seen, rows, warnings = [], [], []
             for name, (root, digest) in roots.items():
                 for saved in runner.saved_runs(root, digest):
-                    item = table.insert("", "end", values=result_row(name, saved))
-                    folders[item] = saved["folder"]
+                    try:
+                        row = result_row(name, saved)
+                    except (OSError, ValueError, KeyError, TypeError) as exc:
+                        warnings.append(f"{name} · {exc}")
+                        plan = saved["card"].get("plan", {})
+                        row = (name, plan.get("event", ""), plan.get("orientation", ""),
+                               plan.get("limit_state", ""), "Check output")
+                    rows.append((row, saved["folder"]))
                     seen.append((name, saved))
-                    if saved["folder"] in picked:
+            rows.extend((row, None) for row in _pending_rows(queues, roots, seen))
+            position = table.yview()[0]
+            table.delete(*table.get_children())
+            folders.clear()
+            for row, folder in rows:
+                item = table.insert("", "end", values=row)
+                if folder is not None:
+                    folders[item] = folder
+                    if folder in picked:
                         table.selection_add(item)
+            table.yview_moveto(position)
             chosen = [pairs.get(i) for i in pairs.curselection()]
             if len(chosen) == 1:
                 state, axial = values["Limit state"].get(), float(values["Beam axial × EA"].get())
@@ -753,13 +880,15 @@ def build_tab(tab, case, linked_cases, guarded):
             else:
                 covered.set("Select one motion for its XY and YX history. Start checks each selected plan separately.")
             bad = [j for j in queue.finished if j["process"].returncode]
-            for other in live_queues(case.root.parent):
+            for other in queues:
                 count = {s: sum(j["status"] == s for j in other["jobs"]) for s in ("RUNNING", "WAITING", "DONE", "FAILED")}
-                line.set("Queue " + other["folder"].name + ": " + " · ".join(f"{n} {s.lower()}" for s, n in count.items()))
+                line.set(("Low disk space · dispatch paused · " if other["status"] == "LOW_SPACE" else "Queue ") + other["folder"].name + ": " + " · ".join(f"{n} {s.lower()}" for s, n in count.items()))
             if queue.active or queue.waiting or queue.finished:
                 line.set(f"{len(queue.active)} running · {len(queue.waiting)} waiting · {len(queue.finished)} ended"
                          + (f" · {len(bad)} with errors, see {bad[-1]['log'].name}" if bad else "")
                          + (" · waiting runs start only while this window is open" if queue.waiting else ""))
+            if warnings:
+                covered.set("Check this run's output. " + warnings[0])
         except (OSError, ValueError, KeyError, TypeError) as exc:
             line.set(f"Check the run list. {exc}")
         if again:
@@ -781,11 +910,11 @@ def build_tab(tab, case, linked_cases, guarded):
         """
         from components.nonlinear_time_history.pilot_control import read_status, request_pause
         ids = table.selection()
-        if len(ids) != 1:
+        if len(ids) != 1 or ids[0] not in folders:
             raise ValueError("Select one live run.")
         path = folders[ids[0]] / "Control"
         state = read_status(path)
-        if not state.get("live") or not run_health.process_alive(state["pid"]):
+        if not _live_control(folders[ids[0]], state, run_health.process_alive):
             raise ValueError("Wait for transient steps. Closed workers need a new run.")
         request_pause(path, paused=paused, run_id=state["run_id"])
         cost.set("Pause requested. Wait for PAUSED LIVE before hibernating. Keep the worker open."
@@ -838,6 +967,8 @@ def build_tab(tab, case, linked_cases, guarded):
             write_report(asked)
 
     def compare():
+        if any(i not in folders for i in table.selection()):
+            raise ValueError("Waiting jobs do not have results yet. Select finished runs.")
         picked = [folders[i] for i in table.selection()]
         runs = {json.loads((Path(p) / "Inputs.json").read_bytes())["layout"] or Path(p).parents[2].name: p for p in picked}
         if len(picked) < 2 or len(runs) != len(picked):
@@ -884,6 +1015,10 @@ def build_tab(tab, case, linked_cases, guarded):
     except (OSError, ValueError, KeyError, TypeError) as exc:
         line.set(f"Link the eight registered pairs in tab 2 first. {exc}")
     refresh()
+    if launch_verified_quick or monitor_quick:
+        quick_check()
+    if launch_verified_quick:
+        start(authorized_queue=True)
     win.bind("<Destroy>", lambda e: win.after_cancel(timer) if e.widget is win and timer else None, add="+")
     return queue
 

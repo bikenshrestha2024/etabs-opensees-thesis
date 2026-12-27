@@ -71,6 +71,21 @@ h('Bidirectional Northridge startup')
 pilot=rows('Smoke/Startup.csv')
 assert {r['layout'] for r in pilot}=={'M0','M2'} and all(r['increments']=='48' and r['energy_status']=='PASS' and r['relaxed_steps']=='0' for r in pilot)
 para('M0 and M2 completed 48 steps to 0.120 s of 39.96 s without relaxing tolerance. Both energy checks passed. The trials do not reach peak shaking or size the dampers. The wall mesh changed pier 626 force by 15.70% in the elastic Y test. Full histories remain pending.')
+title('Nonlinear model and check sequence')
+install=rows('Build/InstalledDesigns.csv')
+legs=rows('Build/LegsM2M4M6.csv')
+assert len(install)==7 and len(legs)==80 and len(rows('Build/QuickChecks.csv'))==133
+assert all(float(x['Cd'])==5200 and float(x['alpha'])==0.4 and abs(float(x['K'])-362478.461044)<0.00001 for x in legs)
+para('The common model uses M45 concrete, Fe550 reinforcement, 1,300 mm square columns, 600 × 1,500 mm coupling beams and a 140 mm ShellDKGQ floor. The 600 mm wall includes a 36 mm vertical steel plate between two 282 mm concrete layers. The CHS braces are 406.4 × 20 mm without ribs.')
+table([['Layout','CHS legs','FVD legs','Cd per FVD','Exponent α']]+[
+    [x['layout'],x['brace_count'],x['devices'], '5,200' if int(x['devices']) else 'No FVD','0.4' if int(x['devices']) else '—'] for x in install],
+    [1.02,1.13,1.14,1.52,1.55],(1,2,3,4))
+statement('The ', 'OpenSees ViscousDamper model','https://opensees.berkeley.edu/wiki/index.php/ViscousDamper_Material',' uses a spring and dashpot in series. The study sets K to 362,478.46 kN/m and Cd to 5,200 kN/(m/s)⁰·⁴ per device. Cd is a coefficient, not a force rating. The schedule in Build/LegsM2M4M6.csv is a numerical proposal. Product qualification remains open.')
+h('Confined reinforcement and wall mapping')
+para('Build/InstalledDesigns.csv binds the seven schedules to their models. Each layout has 750 beam spans, 450 column segments, 225 piers and 100 coupling beams. WallAudit and LiveAudit verified 1,150 end panels and 2,050 web panels in M0 and M2 startup trials and the M0 and M1 Loma Prieta installations. Compatible slip-free motion cannot establish connector strength.')
+h('What the 133 checks can show')
+para('Build/QuickChecks.csv lists 19 windows for eight records per layout. Each applies two simultaneous components in XY or YX order. Loma Prieta XY runs first, from 4.355 to 9.855 s. The step is 0.0025 s with 2.5% inherent damping. A window starts from gravity and omits earlier cyclic damage.')
+statement('The schedule records inputs. Evaluate each result separately. See ', 'NBC 105:2025 §§9.3.1–9.3.3',nbc+'68', ' for time-history requirements. Full Northridge histories remain conditional on successful screens and device selection.')
 d.core_properties.title='Beam sizes at the outrigger and roof'
 d.core_properties.author='Thesis design review'
 d.save(root/'Depth650.docx')

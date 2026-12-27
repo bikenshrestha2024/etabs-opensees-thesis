@@ -60,3 +60,11 @@ Select a single running row and use **Pause selected**. Wait for **PAUSED LIVE**
 [Connection and pilot review](../../../../docs/validation/20261227_JOINTS_AND_PILOT/README.md) checks the seven saved models, configurations and bar schedules before displaying the shared trial page. A newer reinforcement design invalidates the link. The P36 study defaults to Northridge in the damped form. Explicit event selection and archived runs remain available. Trial bars are never installed by the review.
 
 The M0–M6 quick queue uses the exact 19 published intervals in rank order. Both components are verified in A/B order against Intervals.json before assigning XY or YX. The CLI for the Studio queue defaults to all eight events in quick mode. A changed record, missing part or a different time window requires a new review. A startup diagnostic cannot complete a quick interval.
+
+## Depth650 live queue
+
+The base form may be on M0. With **All linked M0–M6** selected, the coefficient shown comes from the current linked device receipts. A common nominal value appears once, with the applicable layouts and exponent below it. The control reads **No FVD** on undamped layouts. Displaying the stored coefficient leaves the global override unset. A missing or stale receipt is an input error.
+
+The saved run folder identifies its Python process. The pause or resume request also checks the control PID against that folder. Before a worker writes its run files the monitor can show a waiting or starting row directly from the active queue. Such a row has no result folder yet. The table refreshes every five seconds. A bad result row gives a diagnostic alongside other rows. With less than 12 GiB free, the dispatcher waits before starting new work. Existing workers continue writing their recorders.
+
+Open the [study notes](../../../validation/20261227_DEPTH650_4000/README.md) for the monitored batch and snapshots. A queue status of DONE refers only to the process exit.

@@ -46,7 +46,7 @@ CHECKS = {
     "column_core": Check("Columns", "Strain of the confined core", "ratio of the strain limit", "Strain at hoop fracture of the designed hoops"),
     "column_shear": Check("Columns", "Shear", "kN", "Design shear strength of the section and its hoops, IS 456:2000 §40"),
     "beam_core": Check("Beams", "Strain of the confined core", "ratio of the strain limit", "Strain at hoop fracture of the designed hoops"),
-    "beam_shear": Check("Beams", "Shear", "kN", "Design shear strength of the section and its hoops, IS 456:2000 §40"),
+    "beam_shear": Check("Beams", "Shear", "kN", "Design shear strength of the section and its hoops, IS 456:2000 §40. Use the smaller effective depth when both faces are scheduled."),
     "beam_shear_torsion": Check("Beams", "Shear with the torsion of the same moment", "kN", "Equivalent shear V + 1.6 T/b, IS 456:2000 §41.3.1. The torsion counts up to the "
                                 "cracking torque, ACI 318-25 §22.7.3.2, p. 462"),
     "wall_core": Check("Walls", "Strain of the confined ends", "ratio of the strain limit", "Strain at hoop fracture of the designed hoops"),
@@ -77,14 +77,22 @@ CHECKS = {
 def shear_strengths(design):
     """{solver tag: design shear strength in kN} of the beams and columns with their hoops.
 
-    Concrete and hoops add up to at most the stress limit of the section. The effective depth is read back from the shear stress of the design.
+    Concrete and hoops add up to at most the stress limit of the section. Use the lesser of the two scheduled beam depths in mm.
+    Only designs without face depths and columns recover depth from their original design stress.
     [REF docs/source/components/nonlinear_time_history/record_demands.py.md]
     """
     from components.nbc105.rc_section_design import STEEL_FACTOR, STIRRUP_FY_LIMIT, hoop_shear
 
     def strength(row, width, torsion=0.):
         hoops = row["hoops"]
-        depth = (hoop_shear(row) + 1.6 * torsion / (width / 1e3)) * 1e3 / (width * hoops["stress_MPa"])
+        if "top_effective_mm" in row or "bottom_effective_mm" in row:
+            # EnvelopeLinks includes the static 1.05 factor and alternate brace pull. Its stress cannot invert the nominal shear.
+            faces = (row.get("top_effective_mm"), row.get("bottom_effective_mm"))
+            if not all(isinstance(d, (int, float)) and 0 < d < row["depth_mm"] for d in faces):
+                raise ValueError(f"Missing or invalid effective depth for beam {row.get('beam')} zone {row.get('zone')}")
+            depth = min(faces)
+        else:
+            depth = (hoop_shear(row) + 1.6 * torsion / (width / 1e3)) * 1e3 / (width * hoops["stress_MPa"])
         stress = hoops["concrete_MPa"] + hoops["provided_mm2_per_m"] / 1e3 * STEEL_FACTOR * STIRRUP_FY_LIMIT / width
         return min(stress, hoops["stress_limit_MPa"]) * width * depth / 1e3
 

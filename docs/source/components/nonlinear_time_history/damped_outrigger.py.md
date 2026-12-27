@@ -117,3 +117,9 @@ Each run also saves `Energy_By_Member_Kind.csv`, `Member_Energy.csv` ([member en
 Both elastic and nonlinear workers expose transient status and pause requests under Control in the run directory. Only the analysis duration and recording gates establish completion. Pause status describes a live process.
 
 The M0–M6 quick queue uses the exact 19 published intervals in rank order. Both components are verified in A/B order against Intervals.json before assigning XY or YX. The CLI for the Studio queue defaults to all eight events in quick mode. A changed record, missing part or a different time window requires a new review. A startup diagnostic cannot complete a quick interval.
+
+## Depth650 research windows
+
+For the linked M0–M6 models, [the section adapter](depth650_sections.py.md) compares the archived design with the rebuilt mixed section schedule. The input nominal coefficients are visible in the GUI. The solver reads each device leg. The proposed M2, M4 and M6 replacements require the current model and configuration identity, counts, source hosts, V apex, storey and bay from Build/LegsM2M4M6.csv. Cd is 5,200 kN/(m/s)^0.4 with K = 362,478.46 kN/m and zero gap. M0, M1, M3 and M5 have no devices.
+
+An empty sizing grid and inactive nomination are accepted only for numerical peak-window checks. The runner marks their basis as NUMERICAL_NOMINATION_ONLY. Full damped records still require a selection supported by an eligible sizing grid. See [the per-window ledger](../../../validation/20261227_DEPTH650_4000/Build/QueueSnapshot.csv).

@@ -43,6 +43,26 @@ class ShearStrengthTests(unittest.TestCase):
         beam = dict(design()["beams"][0], V_analysis_kN=300., V_capacity_kN=600., V_brace_pull_kN=1000.)
         self.assertAlmostEqual(r.shear_strengths(dict(beams=[beam], columns=[]))[100008], r.shear_strengths(design())[100008])
 
+    def test_two_face_depth_controls_even_when_static_stress_includes_extra_pull(self):
+        made = design()
+        beam = made["beams"][0]
+        beam.update(depth_mm=1050., T_kNm=50., hoops=dict(HOOPS))
+        for top, bottom in ((924., 989.), (989., 924.)):
+            beam.update(top_effective_mm=top, bottom_effective_mm=bottom)
+            for pull in (1000., 1200.):
+                beam["hoops"]["stress_MPa"] = (1.05 * pull + 1.6 * 50 / .5) * 1000 / (500 * 924)
+                self.assertAlmostEqual(r.shear_strengths(made)[100008], (.5 * 500 + 2 * .87 * 415) * 924 / 1000)
+
+    def test_invalid_scheduled_depth_cannot_fall_back_to_enveloped_stress(self):
+        for bad in (None, 0., -5., float("nan"), float("inf"), 1051.):
+            made = design()
+            beam = made["beams"][0]
+            beam.update(depth_mm=1050., top_effective_mm=924.)
+            if bad is not None:
+                beam["bottom_effective_mm"] = bad
+            with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "effective depth"):
+                r.shear_strengths(made)
+
 
 class BeamTorsionTests(unittest.TestCase):
     """The torsion of a beam acts together with its shear, but a cracked beam in a frame carries no more than its cracking torque."""
