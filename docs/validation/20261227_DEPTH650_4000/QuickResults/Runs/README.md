@@ -1,6 +1,6 @@
 # Finished nonlinear runs of the Depth650_4000 building
 
-**5 of 133 short intervals are finished.** Every deciding check of all finished runs is met.
+**6 of 133 short intervals are finished.** Every deciding check of all finished runs is met.
 
 Each run has its own page with values, checks, code clauses, figures and data. The list is made again after every finished run. [Table as CSV](../Runs.csv).
 
@@ -11,3 +11,4 @@ Each run has its own page with values, checks, code clauses, figures and data. T
 | [M2 Loma Prieta XY part 1](01_M2_Loma_Prieta_XY/README.md) | 543, 676 | 0.77, 0.93 | 56.3, 65.5 | **0.86** | Beams: shear with the torsion of the same moment |
 | [M3 Loma Prieta XY part 1](01_M3_Loma_Prieta_XY/README.md) | 506, 665 | 0.67, 0.98 | 58.5, 69.2 | **0.82** | Beams: shear with the torsion of the same moment |
 | [M4 Loma Prieta XY part 1](01_M4_Loma_Prieta_XY/README.md) | 521, 662 | 0.72, 0.95 | 56.9, 65.5 | **0.84** | Beams: shear with the torsion of the same moment |
+| [M5 Loma Prieta XY part 1](01_M5_Loma_Prieta_XY/README.md) | 482, 684 | 0.65, 0.89 | 58.2, 78.8 | **0.92** | Walls: shear of a single pier |
