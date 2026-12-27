@@ -121,48 +121,52 @@ Largest absolute value over both directions. A damper works along its axis only,
 
 | Members | Action | M0 | M1 | M2 | M3 | M4 | M5 | M6 | Largest | Where |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Beams | Axial compression (kN) | 1 |  |  |  |  |  |  | 1 | M0 XY, storey 13, 331 |
-| Beams | Axial tension (kN) | 0 |  |  |  |  |  |  | 0 | M0 XY, storey 11, 251 |
-| Beams | Shear, vertical (kN) | 2,362 |  |  |  |  |  |  | 2,362 | M0 XY, storey 13, 331 |
-| Beams | Shear, sideways (kN) | 0 |  |  |  |  |  |  | 0 | M0 XY, storey 24, 513 |
-| Beams | Torsion (kN·m) | 498 |  |  |  |  |  |  | 498 | M0 XY, storey 12, 280 |
-| Beams | Moment end I, lowest (kN·m) | 6,841 |  |  |  |  |  |  | 6,841 | M0 XY, storey 13, 295 |
-| Beams | Moment end I, highest (kN·m) | 6,986 |  |  |  |  |  |  | 6,986 | M0 XY, storey 13, 331 |
-| Beams | Moment end J, lowest (kN·m) | 6,939 |  |  |  |  |  |  | 6,939 | M0 XY, storey 13, 321 |
-| Beams | Moment end J, highest (kN·m) | 7,073 |  |  |  |  |  |  | 7,073 | M0 XY, storey 12, 380 |
-| Beams | Sideways moment (kN·m) | 0 |  |  |  |  |  |  | 0 | M0 XY, storey 24, 513 |
-| Beams | Chord rotation (mrad) | 12 |  |  |  |  |  |  | 12 | M0 XY, storey 17, 538 |
-| Beams | Lengthening (mm) | 6 |  |  |  |  |  |  | 6 | M0 XY, storey 17, 538 |
-| Columns | Axial compression (kN) | 35,436 |  |  |  |  |  |  | 35,436 | M0 XY, storey 1, 1075 |
-| Columns | Axial tension (kN) | 6,732 |  |  |  |  |  |  | 6,732 | M0 XY, storey 2, 79 |
-| Columns | Shear, local y (kN) | 2,111 |  |  |  |  |  |  | 2,111 | M0 XY, storey 13, 129 |
-| Columns | Shear, local z (kN) | 2,232 |  |  |  |  |  |  | 2,232 | M0 XY, storey 13, 149 |
-| Columns | Torsion (kN·m) | 266 |  |  |  |  |  |  | 266 | M0 XY, storey 16, 6 |
-| Columns | Moment about local y (kN·m) | 7,865 |  |  |  |  |  |  | 7,865 | M0 XY, storey 1, 1035 |
-| Columns | Moment about local z (kN·m) | 8,229 |  |  |  |  |  |  | 8,229 | M0 XY, storey 1, 1035 |
-| Columns | Chord rotation (mrad) | 2 |  |  |  |  |  |  | 2 | M0 XY, storey 13, 9 |
-| Walls | Vertical tension strain (‰) | 3 |  |  |  |  |  |  | 3 | M0 XY, storey 1, 6414 |
-| Walls | Vertical compression strain (‰) | 3 |  |  |  |  |  |  | 3 | M0 XY, storey 1, 9562 |
-| Walls | Edge panel compression (MPa) | 47 |  |  |  |  |  |  | 47 | M0 XY, storey 1, 5599 |
-| Walls | Edge panel tension (MPa) | 7 |  |  |  |  |  |  | 7 | M0 XY, storey 1, 8925 |
-| Walls | Shear deformation (‰) | 3 |  |  |  |  |  |  | 3 | M0 XY, storey 2, 10391 |
-| Wall piers | Axial compression (kN) | 120,258 |  |  |  |  |  |  | 120,258 | M0 XY, storey 1, Y18_Z0-4_X6-12 |
-| Wall piers | Axial tension (kN) | 55,697 |  |  |  |  |  |  | 55,697 | M0 XY, storey 1, X12_Z0-2.5_X10-14 |
-| Wall piers | In-plane shear (kN) | 23,342 |  |  |  |  |  |  | 23,342 | M0 XY, storey 2, Y12_Z4-8_X6-12 |
-| Wall piers | In-plane moment (kN·m) | 200,794 |  |  |  |  |  |  | 200,794 | M0 XY, storey 1, Y18_Z0-4_X6-12 |
-| Wall piers | Out-of-plane shear (kN) | 1,413 |  |  |  |  |  |  | 1,413 | M0 XY, storey 2, Y6_Z4-8_X6-12 |
-| Wall piers | Out-of-plane moment (kN·m) | 3,104 |  |  |  |  |  |  | 3,104 | M0 XY, storey 2, Y6_Z4-8_X6-12 |
-| Wall piers | Torsion (kN·m) | 3,068 |  |  |  |  |  |  | 3,068 | M0 XY, storey 2, Y18_Z4-8_X6-12 |
-| Wall piers | Shear stress (MPa) | 8 |  |  |  |  |  |  | 8 | M0 XY, storey 2, Y12_Z4-8_X6-12 |
-| Steel plates | In-plane shear (kN) | 12,417 |  |  |  |  |  |  | 12,417 | M0 XY, storey 2, Y12_Z4-8_X6-12 |
-| Coupling beams | Shear (kN) | 5,101 |  |  |  |  |  |  | 5,101 | M0 XY, storey 3, 720 |
-| Coupling beams | Axial force (kN) | 3,001 |  |  |  |  |  |  | 3,001 | M0 XY, storey 4, 719 |
-| Coupling beams | Sideways shear (kN) | 66 |  |  |  |  |  |  | 66 | M0 XY, storey 12, 463 |
-| Coupling beams | Torsion (kN·m) | 6 |  |  |  |  |  |  | 6 | M0 XY, storey 25, 823 |
-| Coupling beams | End moment (kN·m) | 5,184 |  |  |  |  |  |  | 5,184 | M0 XY, storey 4, 719 |
-| Coupling beams | Sideways moment (kN·m) | 68 |  |  |  |  |  |  | 68 | M0 XY, storey 15, 460 |
-| Coupling beams | Mid-span slip (mm) | 11 |  |  |  |  |  |  | 11 | M0 XY, storey 15, 833 |
-| Coupling beams | Hinge rotation (mrad) | 6 |  |  |  |  |  |  | 6 | M0 XY, storey 15, 833 |
+| Beams | Axial compression (kN) | 1 | 1 |  |  |  |  |  | 1 | M1 XY, storey 13, 287 |
+| Beams | Axial tension (kN) | 0 | 0 |  |  |  |  |  | 0 | M1 XY, storey 11, 251 |
+| Beams | Shear, vertical (kN) | 2,362 | 3,026 |  |  |  |  |  | 3,026 | M1 XY, storey 13, 287 |
+| Beams | Shear, sideways (kN) | 0 | 0 |  |  |  |  |  | 0 | M0 XY, storey 24, 513 |
+| Beams | Torsion (kN·m) | 498 | 444 |  |  |  |  |  | 498 | M0 XY, storey 12, 280 |
+| Beams | Moment end I, lowest (kN·m) | 6,841 | 6,667 |  |  |  |  |  | 6,841 | M0 XY, storey 13, 295 |
+| Beams | Moment end I, highest (kN·m) | 6,986 | 6,061 |  |  |  |  |  | 6,986 | M0 XY, storey 13, 331 |
+| Beams | Moment end J, lowest (kN·m) | 6,939 | 6,246 |  |  |  |  |  | 6,939 | M0 XY, storey 13, 321 |
+| Beams | Moment end J, highest (kN·m) | 7,073 | 6,292 |  |  |  |  |  | 7,073 | M0 XY, storey 12, 380 |
+| Beams | Sideways moment (kN·m) | 0 | 0 |  |  |  |  |  | 0 | M0 XY, storey 24, 513 |
+| Beams | Chord rotation (mrad) | 12 | 10 |  |  |  |  |  | 12 | M0 XY, storey 17, 538 |
+| Beams | Lengthening (mm) | 6 | 5 |  |  |  |  |  | 6 | M0 XY, storey 17, 538 |
+| Columns | Axial compression (kN) | 35,436 | 38,180 |  |  |  |  |  | 38,180 | M1 XY, storey 1, 220 |
+| Columns | Axial tension (kN) | 6,732 | 7,526 |  |  |  |  |  | 7,526 | M1 XY, storey 2, 79 |
+| Columns | Shear, local y (kN) | 2,111 | 1,841 |  |  |  |  |  | 2,111 | M0 XY, storey 13, 129 |
+| Columns | Shear, local z (kN) | 2,232 | 2,171 |  |  |  |  |  | 2,232 | M0 XY, storey 13, 149 |
+| Columns | Torsion (kN·m) | 266 | 290 |  |  |  |  |  | 290 | M1 XY, storey 16, 6 |
+| Columns | Moment about local y (kN·m) | 7,865 | 8,207 |  |  |  |  |  | 8,207 | M1 XY, storey 1, 1035 |
+| Columns | Moment about local z (kN·m) | 8,229 | 8,441 |  |  |  |  |  | 8,441 | M1 XY, storey 1, 1010 |
+| Columns | Chord rotation (mrad) | 2 | 2 |  |  |  |  |  | 2 | M0 XY, storey 13, 9 |
+| Walls | Vertical tension strain (‰) | 3 | 3 |  |  |  |  |  | 3 | M0 XY, storey 1, 6414 |
+| Walls | Vertical compression strain (‰) | 3 | 3 |  |  |  |  |  | 3 | M0 XY, storey 1, 9562 |
+| Walls | Edge panel compression (MPa) | 47 | 49 |  |  |  |  |  | 49 | M1 XY, storey 1, 5599 |
+| Walls | Edge panel tension (MPa) | 7 | 6 |  |  |  |  |  | 7 | M0 XY, storey 1, 8925 |
+| Walls | Shear deformation (‰) | 3 | 3 |  |  |  |  |  | 3 | M1 XY, storey 2, 10391 |
+| Wall piers | Axial compression (kN) | 120,258 | 117,779 |  |  |  |  |  | 120,258 | M0 XY, storey 1, Y18_Z0-4_X6-12 |
+| Wall piers | Axial tension (kN) | 55,697 | 57,760 |  |  |  |  |  | 57,760 | M1 XY, storey 1, X12_Z0-2.5_X10-14 |
+| Wall piers | In-plane shear (kN) | 23,342 | 23,332 |  |  |  |  |  | 23,342 | M0 XY, storey 2, Y12_Z4-8_X6-12 |
+| Wall piers | In-plane moment (kN·m) | 200,794 | 202,780 |  |  |  |  |  | 202,780 | M1 XY, storey 1, Y18_Z0-4_X6-12 |
+| Wall piers | Out-of-plane shear (kN) | 1,413 | 1,722 |  |  |  |  |  | 1,722 | M1 XY, storey 12, Y6_Z44-48_X6-12 |
+| Wall piers | Out-of-plane moment (kN·m) | 3,104 | 3,421 |  |  |  |  |  | 3,421 | M1 XY, storey 14, Y6_Z51.8-55.8_X6-12 |
+| Wall piers | Torsion (kN·m) | 3,068 | 2,948 |  |  |  |  |  | 3,068 | M0 XY, storey 2, Y18_Z4-8_X6-12 |
+| Wall piers | Shear stress (MPa) | 8 | 8 |  |  |  |  |  | 8 | M0 XY, storey 2, Y12_Z4-8_X6-12 |
+| Steel plates | In-plane shear (kN) | 12,417 | 12,478 |  |  |  |  |  | 12,478 | M1 XY, storey 2, Y12_Z4-8_X6-12 |
+| Coupling beams | Shear (kN) | 5,101 | 5,101 |  |  |  |  |  | 5,101 | M1 XY, storey 5, 843 |
+| Coupling beams | Axial force (kN) | 3,001 | 2,858 |  |  |  |  |  | 3,001 | M0 XY, storey 4, 719 |
+| Coupling beams | Sideways shear (kN) | 66 | 71 |  |  |  |  |  | 71 | M1 XY, storey 16, 459 |
+| Coupling beams | Torsion (kN·m) | 6 | 6 |  |  |  |  |  | 6 | M0 XY, storey 25, 823 |
+| Coupling beams | End moment (kN·m) | 5,184 | 5,194 |  |  |  |  |  | 5,194 | M1 XY, storey 5, 843 |
+| Coupling beams | Sideways moment (kN·m) | 68 | 73 |  |  |  |  |  | 73 | M1 XY, storey 16, 459 |
+| Coupling beams | Mid-span slip (mm) | 11 | 11 |  |  |  |  |  | 11 | M0 XY, storey 15, 833 |
+| Coupling beams | Hinge rotation (mrad) | 6 | 5 |  |  |  |  |  | 6 | M0 XY, storey 15, 833 |
+| Braces | Tension (kN) |  | 8,555 |  |  |  |  |  | 8,555 | M1 XY, storey 13, 1238 |
+| Braces | Compression (kN) |  | 8,142 |  |  |  |  |  | 8,142 | M1 XY, storey 13, 931 |
+| Braces | Largest extension (mm) |  | 11 |  |  |  |  |  | 11 | M1 XY, storey 13, 1233 |
+| Braces | Largest shortening (mm) |  | 28 |  |  |  |  |  | 28 | M1 XY, storey 13, 1232 |
 
 ## Figures
 

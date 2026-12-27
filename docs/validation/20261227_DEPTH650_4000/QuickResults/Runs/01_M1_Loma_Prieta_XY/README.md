@@ -4,6 +4,10 @@
 
 This is a short sizing trial and no full record of NBC 105:2025 main code §9.3, printed pp. 45–48. It is a research result and no design approval.
 
+Calculated: 4.355 to 9.855 s of the 39.98 s of the earthquake.
+
+[Excel workbook](https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/01_M1_Loma_Prieta_XY_Results_5d1a3b.xlsx), 6.8 MB · [Word report](https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/01_M1_Loma_Prieta_XY_Results_b0a8f9.docx), 3.2 MB
+
 | Response | X | Y |
 | --- | --- | --- |
 | Top storey movement (mm) | 523.0 at 4.49 s | 657.6 at 2.43 s |
@@ -71,9 +75,45 @@ These inform. Another check decides, as the last column says.
 
 *Largest storey shear by member group.*
 
+![Whole earthquake with the calculated seconds marked](Earthquake.png)
+
+*Whole earthquake with the calculated seconds marked.*
+
+![Base shear against roof displacement](Base_Shear_Roof.png)
+
+*Base shear against roof displacement.*
+
+![Moment and rotation of the beam with the widest rotation range](Beam_Loop.png)
+
+*Moment and rotation of the beam with the widest rotation range.*
+
+![Moment and rotation of the column with the widest rotation range](Column_Loop.png)
+
+*Moment and rotation of the column with the widest rotation range.*
+
+![Axial force and moment of the pier with the largest moment](Pier_Force_Path.png)
+
+*Axial force and moment of the pier with the largest moment.*
+
+![Actions of the steel plate in the critical wall pier](Plate_Actions.png)
+
+*Actions of the steel plate in the critical wall pier.*
+
+![Coupling-beam shear against slip](Coupling_Beam_Loop.png)
+
+*Coupling-beam shear against slip.*
+
+![Brace with the largest force](Brace.png)
+
+*Brace with the largest force.*
+
+![Energy balance](Energy.png)
+
+*Energy balance.*
+
 ## Data
 
-[Checks](Checks.csv) · [Use by storey](Use_By_Storey.csv) · [Values](Values.json)
+[Checks](Checks.csv) · [Use by storey](Use_By_Storey.csv) · [Values](Values.json) · [Storey response](Storeys.csv) · [Largest forces of every member type](Member_Peaks.csv) · [Steel plates](Steel_plates.csv) · [Concrete strengths](Concrete_strengths.csv) · [Section strengths](Section_strengths.csv)
 
 [Complete recorder output](https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/window_01_M1.zip), 151 MB. It holds the forces, moments, torsion, strains and rotations of every beam, column, wall, coupling beam, brace, damper and steel plate over time. SHA-256 `0cafc12508b7ab2285a7db2d7190546e4ecc44fe3f4cdad5c3c8628f133b7da9`.
 
