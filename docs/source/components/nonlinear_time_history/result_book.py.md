@@ -67,3 +67,5 @@ Runs with `Energy_By_Member_Kind.csv` show beams, columns, walls and slabs as se
 ## Depth650 batch
 
 Where a member-history receipt exists, the reader can load the offloaded history with the same checks as SavedHistories. Recovery requires network access and temporary free space.
+
+A loop is drawn only for a direction with more than 0.000001 rad of rotation. The rigid floor holds a beam sideways, so that direction has numerical noise only.

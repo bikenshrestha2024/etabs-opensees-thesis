@@ -19,6 +19,8 @@ NBC 105:2025 Annex A §5.4 asks for the limit state strength and prints no secti
 
 `moment_rows(design)` bends the governing beam and column of every size in OpenSees at constant axial force. It does this twice with the same bars, once with plain concrete in the core and once with confined concrete. A column size also gets the column with the largest compression.
 
+It also gives the axial strength without moment: the whole section with plain concrete, and the confined core alone with its bars. A design row that names the place of every bar is bent with those places.
+
 | The curve ends when | Plain | Confined |
 |---|---|---|
 | Concrete | reaches 0.0035 in the outer fibre, IS 456:2000 §38.1(b) | reaches the crushing strain of the core at the edge of the hoops |

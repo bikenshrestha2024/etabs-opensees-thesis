@@ -48,3 +48,5 @@ The [stiffness report](stiffness_basis_report.py.md) is saved in `Stiffness_Basi
 ## Common bars
 
 `ALL_LAYOUTS/COMMON_BARS` holds the Excel and Word report of the bars that M0 to M6 share ([guide](../nbc105/common_design_report.py.md)).
+
+`add_file` adds the line of one published file to `INDEX.csv`, or renews it. Every other line keeps its bytes, so two programs can add lines without a conflict in the rest.

@@ -195,3 +195,20 @@ def test_a_failed_run_is_not_called_a_trial(tmp_path, status, words):
     (run / "Completed.json").unlink()
     (run / ("Completed.json" if "TRIAL" in status else "Failed.json")).write_text(json.dumps(dict(status=status)))
     assert words in book._title(book.load_run(run))
+
+
+def test_a_loop_without_bending_is_left_out():
+    """The rigid floor holds a beam sideways. Its numerical noise is no hysteresis curve."""
+    from types import SimpleNamespace
+
+    time = np.linspace(0, 1, 50)
+    data = np.zeros((50, 1, 8))
+    data[:, 0, 0] = data[:, 0, 1] = .01 * np.sin(6 * time)
+    data[:, 0, 2] = data[:, 0, 3] = 1e-14 * np.sin(9 * time)
+    data[:, 0, 4:] = 5.
+    channels = ["theta_y_I", "theta_y_J", "theta_z_I", "theta_z_J", "MY_I", "MY_J", "MZ_I", "MZ_J"]
+    run = dict(members=SimpleNamespace(time=time, group=lambda name: (["b1"], channels, data)))
+    figure = book._member_loop(run, "BEAM", "Beam")
+    assert [ax.get_ylabel() for ax in figure.axes] == ["Moment My (kN·m)"]
+    data[:, 0, 0] = data[:, 0, 1] = 0
+    assert book._member_loop(run, "BEAM", "Beam") is None

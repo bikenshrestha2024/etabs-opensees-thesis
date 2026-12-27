@@ -21,6 +21,23 @@ BAR_LIMIT = .05              # largest tension strain of a main bar, ASCE/SEI 41
 KINDS = (("beams", "Beams"), ("columns", "Columns"), ("walls", "Wall ends"), ("walls", "Wall webs"), ("coupling_beams", "Coupling beam diagonals"))
 
 
+def _section(group, row, cover):
+    """Section of a beam or column as the solver builds it. A row that names the place of every bar keeps these places."""
+    from components.nonlinear_time_history import depth650_sections as exact
+
+    beam = group == "beams"
+    saved = "inward_mm" in row if beam else "section_bar_centres_mm" in row
+    build = (exact._beam if beam else exact._column) if saved else model.beam_section if beam else model.column_section
+    return build(row, cover["BEAM" if beam else "COLUMN"])
+
+
+def _squash(section, core, fco, fy):
+    """Axial strength in kN with plain concrete, and of the confined core alone after the cover is lost."""
+    _, width, depth, _, bars, cover, hoop, *_ = section
+    steel, inside = sum(a for *_, a in bars), (width - 2 * cover - hoop) * (depth - 2 * cover - hoop)
+    return (fco * (width * depth - steel) + fy * steel) / 1e3, (core["fcc"] * (inside - steel) + fy * steel) / 1e3
+
+
 def _size(group, row):
     if group == "columns":
         return f"{row['size_mm']:.0f} × {row['size_mm']:.0f}"
@@ -56,7 +73,7 @@ def concrete_rows(design):
                     continue
                 core, hoops = _cage(row, *at), tuple(row["diagonal_hoops_mm"][:2])
             else:
-                section = model.beam_section(row, cover["BEAM"]) if group == "beams" else model.column_section(row, cover["COLUMN"])
+                section = _section(group, row, cover)
                 core, hoops = model.frame_core(section, *at), (row["hoops"]["hoop_mm"], row["hoops"]["spacing_mm"])
             same[_size(group, row), row["fck_MPa"]].append((core, hoops))
         for (size, fck), found in sorted(same.items()):
@@ -138,10 +155,11 @@ def moment_rows(design):
 
     [REF docs/source/components/nbc105/member_strengths.py.md]
     """
+    from components.sections.column_confinement_option import resolve_ecu_coefficient
+
     fy, cover, rows = float(design["steel_fy_MPa"]), design["cover_mm"], []
-    for group, element, build, turns in (
-            ("beams", "Beams", model.beam_section, (("Hogging", 1, "Mr_hogging_kNm"), ("Sagging", -1, "Mr_sagging_kNm"))),
-            ("columns", "Columns", model.column_section, (("Either axis", 1, "Mr_kNm"),))):
+    for group, element, turns in (("beams", "Beams", (("Hogging", 1, "Mr_hogging_kNm"), ("Sagging", -1, "Mr_sagging_kNm"))),
+                                  ("columns", "Columns", (("Either axis", 1, "Mr_kNm"),))):
         sizes = defaultdict(list)
         for row in design[group]:
             sizes[_size(group, row)].append(row)
@@ -153,11 +171,15 @@ def moment_rows(design):
             if (pressed.get("N_kN") or 0.) > (worst.get("N_kN") or 0.):
                 chosen.append((size, pressed, "largest compression"))
         for size, row, reason in chosen:
-            section, axial = build(row, cover["BEAM" if group == "beams" else "COLUMN"]), row.get("N_kN") or 0.
+            section, axial = _section(group, row, cover), row.get("N_kN") or 0.
+            grade = model.DesignedModel._grade(row["fck_MPa"])
+            fco = grade["fc_cylinder_mpa"]
+            squash = _squash(section, model.frame_core(section, fco, abs(grade["eps_c0"]), fy, resolve_ecu_coefficient()), fco, fy)
             for direction, sign, key in turns:
                 plain, held = (bend(section, fy, axial, sign, confined) for confined in (False, True))
                 ductility = lambda found: found[2] / found[1] if found[1] else None
                 rows.append(dict(element=element, size=size, member=str(row.get("beam") or row.get("column")), z_m=row["z_m"], reason=reason, direction=direction, axial_kN=axial,
+                                 plain_axial_kN=squash[0], confined_axial_kN=squash[1],
                                  design_kNm=row[key], plain_kNm=plain[0], confined_kNm=held[0], plain_curvature=plain[2], confined_curvature=held[2],
                                  plain_ductility=ductility(plain), confined_ductility=ductility(held), ended_by=held[3]))
     return rows

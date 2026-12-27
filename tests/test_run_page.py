@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from components.nonlinear_time_history import record_demands, result_book, run_page
+from components.nonlinear_time_history import record_demands, report_tables, result_book, run_page
 from test_result_book import _run
 
 
@@ -36,6 +36,43 @@ def test_a_page_holds_every_check_with_its_place_and_source(finished, tmp_path):
     assert [(c["check"], c["counts"], c["storey"]) for c in checks] == [("drift", "decides", "2"), ("beam_shear", "decides", "2"), ("brace_tension", "side value", "1")]
     storeys = list(csv.DictReader((tmp_path / "Runs" / "01_M1_Kobe_XY" / "Use_By_Storey.csv").open(encoding="utf-8-sig")))
     assert [(s["storey"], s["beam_shear"], s["drift"]) for s in storeys] == [("1", "0.7", ""), ("2", "0.9", "0.5")]
+
+
+def test_a_page_with_a_report_gives_curves_all_forces_and_both_files(finished, tmp_path):
+    """The curves come from the report, as small pictures. Excel and Word are linked, because they are too large for the repository."""
+    from components.nonlinear_time_history import run_report
+
+    book = run_report.build(finished["folder"], tmp_path / "report", workbook=False, word=False, run=finished)
+    assert finished["tables"] and {n for n, *_ in finished["figures"]} >= {"07_Base_Shear_Roof"} and (book / "figures" / "07_Base_Shear_Roof.png").is_file()
+    finished["tables"]["Beams"] = report_tables.Table("Beams", "Beams", (report_tables.Column("storey", "Storey", "0"), report_tables.Column("member", "Member", "@"), report_tables.Column(
+        "T_kNm", "Torsion (kN·m)")), [dict(storey=1, member="b1", T_kNm=-7.), dict(storey=2, member="b2", T_kNm=5.)])
+    reports = [dict(kind="Excel workbook", url="https://example.org/a.xlsx", sha256="c" * 64, bytes=6_600_000)]
+    values = run_page.write(finished, ROWS, tmp_path / "page", reports=reports)
+    page = tmp_path / "page"
+    text = (page / "README.md").read_text(encoding="utf-8")
+    assert values["edition"] == run_page.EDITION and values["reports"] == reports and "[Excel workbook](https://example.org/a.xlsx), 6.6 MB" in text
+    assert "Base_Shear_Roof.png" in text and (page / "Base_Shear_Roof.png").stat().st_size < 90_000
+    peak, = [r for r in csv.DictReader((page / "Member_Peaks.csv").open(encoding="utf-8-sig")) if r["members"] == "Beams"]
+    assert (peak["action"], peak["unit"], float(peak["peak"]), peak["storey"], peak["member"]) == ("Torsion", "kN·m", 7., "1", "b1")
+    storeys = list(csv.DictReader((page / "Storeys.csv").open(encoding="utf-8-sig")))
+    assert len(storeys) == 2 and float(storeys[1]["disp_X"]) > 0
+
+
+def test_a_small_picture_keeps_the_colour_of_a_small_mark(tmp_path):
+    """Two member types must not share one colour after the picture is made small."""
+    from PIL import Image, ImageDraw
+
+    image = Image.linear_gradient("L").resize((1840, 1200)).convert("RGB")
+    draw, colours = ImageDraw.Draw(image), [(244, 114, 48), (242, 166, 0), (0, 184, 148)]
+    for k, colour in enumerate(colours):
+        draw.ellipse((100 + 60 * k, 100, 116 + 60 * k, 116), fill=colour)
+    image.save(tmp_path / "big.png")
+    run_page.small(tmp_path / "big.png", tmp_path / "small.png")
+    with Image.open(tmp_path / "small.png") as made:
+        made = made.convert("RGB")
+        assert made.width == 920
+        for k, colour in enumerate(colours):
+            assert max(abs(a - b) for a, b in zip(made.getpixel((54 + 30 * k, 54)), colour)) < 25
 
 
 def test_a_check_above_its_limit_is_named_first(finished, tmp_path):

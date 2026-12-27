@@ -76,6 +76,23 @@ def _files(root):
     return {p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()}
 
 
+def test_one_report_is_added_to_the_list_without_touching_the_other_lines(tmp_path):
+    """A program that adds one file must not rewrite the lines of other people."""
+    root = tmp_path / "REPORTS"
+    _write(root / "a" / "one.xlsx", b"first")
+    head = b"\xef\xbb\xbf" + ",".join(folder.COLUMNS).encode() + b"\r\nM0,x,old,,b/other.csv,2026-01-01 00:00:00,1.0,public copy,00,\n"
+    (root / folder.INDEX).write_bytes(head)
+    card = dict(layout="M0\u2013M6", stage="Earthquake set", report="Excel workbook", basis="Research review")
+    folder.add_file(root, "a/one.xlsx", **card)
+    assert (root / folder.INDEX).read_bytes().startswith(head)
+    row = folder.index_rows(root)["a/one.xlsx"]
+    assert (row["layout"], row["state"], row["sha256"]) == ("M0\u2013M6", "public copy", hashlib.sha256(b"first").hexdigest())
+    _write(root / "a" / "one.xlsx", b"second")
+    folder.add_file(root, "a/one.xlsx", **card)
+    text = (root / folder.INDEX).read_bytes()
+    assert text.startswith(head) and text.count(b"one.xlsx") == 1 and folder.index_rows(root)["a/one.xlsx"]["sha256"] == hashlib.sha256(b"second").hexdigest()
+
+
 def test_every_report_is_collected_in_one_folder(cases):
     before = {p: p.read_bytes() for p in cases.rglob("*") if p.is_file()}
     done = folder.collect(cases / "M1")

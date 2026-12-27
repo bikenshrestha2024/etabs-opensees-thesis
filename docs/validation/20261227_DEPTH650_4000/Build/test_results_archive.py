@@ -138,6 +138,69 @@ class Following(unittest.TestCase):
         self.assertEqual([queue_audit.plateau(x) for x in (.4,1.,1.0000098,1.002)],[.4,1.,1.,1.002])
 
 
+class Sweep(unittest.TestCase):
+    def test_an_unexpected_error_in_one_run_does_not_stop_the_others(self):
+        seen=[]
+        def save(job,label,kind):
+            seen.append(label)
+            if label=="first":
+                raise IndexError("report")
+        with patch.object(arc,"candidates",return_value=[({},"first","window"),({},"second","window")]),patch.object(arc,"_save_one",side_effect=save):
+            arc.sweep()
+        self.assertEqual(seen,["first","second"])
+
+
+class Sets(unittest.TestCase):
+    """One earthquake with all layouts is a set. Its Excel and Word files are written when a direction is complete."""
+    def test_linear_uses_come_from_the_checked_tables(self):
+        rows=arc.linear_uses(arc.BASE.parent)
+        self.assertEqual({r["member"] for r in rows},{"Beams","Columns","Walls","Steel plates","Coupling beams","Braces"})
+        self.assertEqual({r["method"] for r in rows},{"Gravity","ESM_SLS","ESM_ULS","MRSM_SLS","MRSM_ULS"})
+        top=lambda member,check:max(r["use"] for r in rows if r["member"]==member and r["check"].startswith(check))
+        self.assertAlmostEqual(top("Columns","Axial force"),.817,3)
+        self.assertAlmostEqual(top("Braces","Compression"),.819,3)
+        self.assertLessEqual(max(r["use"] for r in rows),1.)
+        self.assertFalse([r for r in rows if r["layout"]=="M0" and r["member"]=="Braces"])
+
+    def test_an_older_page_is_written_again_and_a_present_one_is_left(self):
+        with tempfile.TemporaryDirectory() as tmp,patch.object(arc,"BASE",Path(tmp)):
+            (Path(tmp)/"Published").mkdir()
+            self.assertFalse(arc.published("window_01_M1"))
+            (Path(tmp)/"Published"/"window_01_M1.json").write_text("{}")
+            self.assertFalse(arc.published("window_01_M1"))
+            (Path(tmp)/"Published"/"window_01_M1.json").write_text(json.dumps(dict(edition=arc.EDITION)))
+            self.assertTrue(arc.published("window_01_M1"))
+
+    def test_the_set_files_reach_the_reports_folder_with_their_line_in_the_index(self):
+        from components.validation import report_folder
+        from tests.test_set_report import PLAN,LINEAR,_page
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            reports=root/"REPORTS"
+            reports.mkdir()
+            (reports/"INDEX.csv").write_bytes(b"\xef\xbb\xbf"+",".join(report_folder.COLUMNS).encode()+b"\r\n")
+            results=root/arc.RESULTS
+            for layout,use in (("M0",.8),("M1",.9)):
+                _page(results/"Runs",layout,"XY",use)
+            with patch.object(arc,"quick_plan",return_value=PLAN),patch.object(arc,"linear_uses",return_value=LINEAR):
+                self.assertEqual(arc.write_set(root,"Kobe","YX"),[])               # this direction is not complete
+                made=arc.write_set(root,"Kobe","XY")
+            self.assertTrue((results/"Sets"/"Kobe"/"README.md").is_file())
+            self.assertIn("Kobe",(results/"Sets"/"README.md").read_text(encoding="utf-8"))
+            self.assertEqual([p.name for p in made],["Kobe_M0-M6.xlsx","Kobe_M0-M6.docx"])
+            for path in made:
+                self.assertEqual(report_folder.index_rows(reports)[path.relative_to(reports).as_posix()]["sha256"],arc.digest(path))
+                arc.review_office(path)
+
+    def test_a_private_text_in_an_office_file_is_found(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"a.xlsx"
+            with arc.zipfile.ZipFile(path,"w") as z:
+                z.writestr("xl/sharedStrings.xml","<t>C:"+"\\Users\\x</t>")
+            with self.assertRaises(ValueError):
+                arc.review_office(path)
+
+
 class Pages(unittest.TestCase):
     """Each finished run goes to main as one commit, also when somebody else pushed in between. A local repository stands for GitHub."""
     def test_a_page_is_pushed_after_another_commit_and_only_once(self):

@@ -996,6 +996,7 @@ Date,Editor,Model,Title,Path
 2026-12-27,Claude Code,Claude Opus 5.6,"Save all forces of the steel plates, let one smaller run pass a waiting setup, and mark the whole earthquake in the run form",engineering/agent_edits/2026-12-27/plate_forces_queue_rule_marker.json
 2026-12-27,Claude,Claude Opus 5.6,"Queue order, Remove, hidden closed attempts and handover of an older queue in the damped NLTHA form. Plate axial force and moment. Plate, co",engineering/agent_edits/2026-12-27/queue_order_and_run_pages.json
 2026-12-27,Codex,GPT-6,Adopt U800 Fe550 and accessible roof loads for the seven M0–M6 layouts and check load assignments and strength,engineering/agent_edits/2026-12-27/roof800.json
+2026-12-27,Claude Code,Claude Opus 5.6,"Excel, Word and curves for every finished run, and one complete set of all layouts for each earthquake",engineering/agent_edits/2026-12-27/run_reports_and_earthquake_sets.json
 2026-12-27,Claude Code,Claude Opus 5.6,Open the current building from every shortcut and both Studios,engineering/agent_edits/2026-12-27/shortcuts-current-building.json
 2026-12-27,Codex,GPT-6,"Check what governs M0 to M6 brace and slab ratios, connection transfer and beam shear",engineering/agent_edits/2026-12-27/transfer-and-flex-235303.json
 2026-12-27,Codex,GPT-6,"Rebuild the U700 trial and recheck M0–M6 frame, plate, braces and jambs before paired earthquake records",engineering/agent_edits/2026-12-27/uniform700.json

@@ -23,6 +23,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [peak_window.py](peak_window.py)
 - [record_demands.py](record_demands.py)
 - [run_page.py](run_page.py) writes the published page of one finished run.
+- [set_report.py](set_report.py) puts all layouts of one earthquake side by side, with gravity, ESM, MRSM and NLTHA.
 - [wall_coupling_checks.py](wall_coupling_checks.py)
 - [aci_wall_shear.py](aci_wall_shear.py) checks the wall shear of nonlinear runs by ACI 318-25 Appendix A in SI units.
 - [wall_steel_plates.py](wall_steel_plates.py) puts steel plates into the concrete walls, in the elastic and the nonlinear model, and checks them.

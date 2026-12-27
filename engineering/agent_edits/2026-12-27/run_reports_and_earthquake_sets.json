@@ -1,0 +1,32 @@
+{
+  "task": "Excel, Word and curves for every finished run, and one complete set of all layouts for each earthquake",
+  "editor": "Claude Code",
+  "model": "Claude Opus 5.6",
+  "utc": "2026-12-27T18:04:23Z",
+  "branch": "main",
+  "base_sha": "6eccc6190",
+  "edited_paths": [
+    "components/nonlinear_time_history/set_report.py",
+    "components/nonlinear_time_history/run_page.py",
+    "components/nonlinear_time_history/run_report.py",
+    "components/nonlinear_time_history/report_tables.py",
+    "components/nonlinear_time_history/report_figures.py",
+    "components/nonlinear_time_history/result_book.py",
+    "components/nbc105/member_strengths.py",
+    "components/validation/report_folder.py",
+    "docs/validation/20261227_DEPTH650_4000/Build/results_archive.py",
+    "tests/test_set_report.py",
+    "tests/test_run_page.py",
+    "tests/test_run_report.py",
+    "tests/test_result_book.py",
+    "tests/test_member_strengths.py",
+    "tests/test_report_folder.py",
+    "docs/validation/20261227_DEPTH650_4000/Build/test_results_archive.py"
+  ],
+  "existing_code_search": "member_strengths, run_report, run_page and result_book were extended. result_book.compare needs run folders of equal length and has no linear checks, so set_report reads the published pages.",
+  "finding": "A page of a run had no hysteresis curves, no member forces and no Excel or Word file. No table showed gravity, ESM, MRSM and NLTHA side by side. The sideways beam loop showed numerical noise.",
+  "change": "Every run page has curves, storey values, largest member forces, strengths and links to its Excel and Word files. Every earthquake has a set page, and an Excel and a Word file for every complete direction.",
+  "result": "Tried on the finished runs M0 and M1 of Loma Prieta XY: 39 s and 0.7 GB for each run, 2 s for the set.",
+  "test_result": "Every new test failed first. The full suite result is in the commit message.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED"
+}

@@ -7,6 +7,8 @@ the run did not save what the figure needs.
 """
 from __future__ import annotations
 
+import json
+
 import numpy as np
 
 from components.nonlinear_time_history import material_states, report_tables
@@ -201,6 +203,50 @@ def pier_actions(run):
                                   ("Out-of-plane shear (kN)", ["V_OUT_kN"]), ("Out-of-plane moment (kN·m)", ["M_OUT_kNm"]), ("Torsion (kN·m)", ["T_kNm"])))
 
 
+def plate_actions(run):
+    """[REF docs/source/components/nonlinear_time_history/report_figures.py.md]"""
+    return _actions(run, "pier", (("Plate axial force (kN)", ["N_PLATE_kN"]), ("Plate in-plane shear (kN)", ["V_PLATE_kN"]), ("Plate in-plane moment (kN·m)", ["M_PLATE_kNm"]),
+                                  ("Plate out-of-plane shear (kN)", ["V_OUT_PLATE_kN"]), ("Plate out-of-plane moment (kN·m)", ["M_OUT_PLATE_kNm"]), ("Plate torsion (kN·m)", ["T_PLATE_kNm"])))
+
+
+def _motions(run):
+    """[(direction, time, acceleration in g)] of the whole earthquake, from the motions linked to this building."""
+    folder = run["folder"].parents[2] / "09_SOFTWARE_DIAGNOSTICS" / "OpenSees_Studio" / str(run["model_sha256"]) / "Motions"
+    card, found = folder / "Linked_Motions.json", []
+    known = {r["source_sha256"]: r for r in json.loads(card.read_text(encoding="utf-8"))["records"]} if card.is_file() else {}
+    for direction, record in zip("XY", run["records"]):
+        path = folder / f"{known.get(record.get('source_sha256'), {}).get('content_hash')}.txt"
+        if not path.is_file():
+            return []
+        values = np.loadtxt(path)
+        found.append((direction, np.arange(len(values)) * record["dt"], values))
+    return found
+
+
+def ground_motion(run):
+    """The whole earthquake in both directions with the studied seconds marked.
+
+    [REF docs/source/components/nonlinear_time_history/report_figures.py.md]
+    """
+    total = max((float(r.get("duration", 0.)) for r in run["records"]), default=0.)
+    if not total:
+        return None
+    start = float(run["plan"].get("start_s") or 0.)
+    end, motions = min(total, start + float(run["time"][-1])), _motions(run)
+    fig, axes = _figure(1, max(1, len(motions)), (9.2, 4.6 if motions else 1.6))
+    for ax, motion in zip(axes, motions or [None]):
+        ax.axvspan(start, end, color=COLOURS[0], alpha=.22, linewidth=0)
+        if motion:
+            ax.plot(motion[1], motion[2], color=MUTED, linewidth=.7)
+            ax.set_ylabel(f"Ground acceleration {motion[0]} (g)")
+        else:
+            ax.set_yticks([])
+        ax.set_xlim(0., total)
+    axes[0].set_title(f"Calculated: {start:g} to {end:g} s of {total:g} s", fontsize=9, color=INK, loc="left")
+    axes[-1].set_xlabel("Time of the earthquake (s)")
+    return fig
+
+
 def coupling_actions(run):
     """[REF docs/source/components/nonlinear_time_history/report_figures.py.md]"""
     return _actions(run, "coupling", (("Shear (kN)", ["V_kN"]), ("Mid-span moment (kN·m)", ["M_kNm"]), ("Axial force (kN)", ["N_kN"]), ("Torsion (kN·m)", ["T_kNm"])))
@@ -321,6 +367,8 @@ FIGURES = (
     ("37_Column_Actions", "Actions of the critical column", column_actions),
     ("38_Pier_Peaks", "Largest wall pier actions by storey", pier_peaks),
     ("39_Pier_Actions", "Actions of the critical wall pier", pier_actions),
+    ("44_Earthquake", "Whole earthquake with the calculated seconds marked", ground_motion),
+    ("45_Plate_Actions", "Actions of the steel plate in the critical wall pier", plate_actions),
     ("40_Coupling_Peaks", "Largest coupling-beam actions by storey", coupling_peaks),
     ("41_Coupling_Actions", "Actions of the critical coupling beam", coupling_actions),
     ("42_Brace", "Brace with the largest force", brace_loop),

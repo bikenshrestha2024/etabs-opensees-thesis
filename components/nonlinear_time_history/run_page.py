@@ -7,6 +7,7 @@ It reads saved results and starts no analysis. A run that covers only the second
 from __future__ import annotations
 
 import csv
+import io
 import json
 from pathlib import Path
 
@@ -15,6 +16,13 @@ import numpy as np
 from components.nonlinear_time_history import record_demands, report_tables, result_book
 
 SOURCE = "../../../../../source/components/nonlinear_time_history"       # guides, seen from a page in QuickResults/Runs
+EDITION = 2              # raised when the pages hold more than before. The publishing program then writes the pages of older runs again
+EARTHQUAKE = "Earthquake.png"
+CURVES = ("44_Earthquake", "07_Base_Shear_Roof", "20_Beam_Loop", "21_Column_Loop", "23_Pier_Force_Path", "45_Plate_Actions", "13_Coupling_Beam_Loop", "42_Brace", "08_Damper_Loop",
+          "10_Energy")                                   # figures of the run report that also go on the page
+MEMBERS = ("Beams", "Columns", "Walls", "Wall piers", "Steel plates", "Coupling beams", "Braces", "Dampers")
+FIXED = {"length_mm", "thickness_mm", "plate_mm", "shear_strength_kN", "capacity_kN", "plateau_mrad", "yield_kN", "buckling_kN", "limit", "arm_mm", "law_kN"}     # no response
+UNITS = ("kN", "kN·m", "mrad", "mm", "m/s", "kJ", "MPa", "‰")
 LIST = ("layout", "event", "direction", "length_s", "accepted_steps", "top_X_mm", "top_X_at_s", "top_Y_mm", "top_Y_at_s", "drift_X_percent", "drift_Y_percent",
         "base_shear_X_kN", "base_shear_Y_kN", "wall_storey_use", "wall_pier_use", "coupling_rotation_rad", "members")
 DAMPERS = (("force_kN", "Force (kN)", ".0f"), ("stroke_mm", "Displacement (mm)", ".1f"), ("velocity_m_s", "Velocity (m/s)", ".3f"), ("energy_kJ", "Energy taken (kJ)", ".0f"))
@@ -37,6 +45,40 @@ def _csv(path, rows, *, encoding="utf-8-sig"):
         writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
         writer.writeheader()
         writer.writerows(rows)
+
+
+def small(figure, path, width=920, colours=64):
+    """Save a figure, or shrink a saved picture, as a small PNG for the page. [REF docs/source/components/nonlinear_time_history/run_page.py.md]"""
+    from PIL import Image
+
+    source = figure
+    if hasattr(figure, "savefig"):
+        source = io.BytesIO()
+        figure.savefig(source, dpi=100)
+        source.seek(0)
+    with Image.open(source) as image:
+        image = image.convert("RGB")
+        if image.width > width:
+            image = image.resize((width, round(image.height * width / image.width)), Image.Resampling.LANCZOS)
+        image.quantize(colours, method=Image.Quantize.MAXCOVERAGE).save(path, optimize=True)      # keeps the colour of a small mark
+
+
+def peaks(tables):
+    """Largest force, moment, torsion, rotation and strain of every member type, with its storey and member.
+
+    [REF docs/source/components/nonlinear_time_history/run_page.py.md]
+    """
+    found = []
+    for name in MEMBERS:
+        table = tables.get(name)
+        for column in table.columns if table else ():
+            action, _, unit = column.header.rpartition(" (")
+            some = [r for r in table.rows if isinstance(r.get(column.key), (int, float))]
+            if unit.rstrip(")") in UNITS and column.key not in FIXED and some:
+                worst = max(some, key=lambda r: abs(r[column.key]))
+                found.append(dict(members=name, action=action, unit=unit.rstrip(")"), peak=abs(worst[column.key]), storey=worst.get("storey"),
+                                  member=next((worst[k] for k in ("member", "pier", "beam", "brace", "frame") if worst.get(k) not in (None, "")), "")))
+    return found
 
 
 def _use(worst):
@@ -68,7 +110,8 @@ def _values(run, worst):
     use, time = {r["check"]: r for r in worst}, run["time"]
     deciding = [r for r in worst if not record_demands.CHECKS[r["check"]].side]
     top = max(deciding, key=lambda r: r["use"])
-    found = dict(layout=card.get("layout", ""), event=plan["event"], direction=plan["orientation"], part=plan.get("peak_part", 0), full_record=bool(run["complete"]),
+    record_s = max((float(r.get("duration", 0.)) for r in run.get("records") or ()), default=0.)
+    found = dict(edition=EDITION, record_s=record_s or None, layout=card.get("layout", ""), event=plan["event"], direction=plan["orientation"], part=plan.get("peak_part", 0), full_record=bool(run["complete"]),
                  start_s=float(plan.get("start_s") or 0.), length_s=round(float(time[-1]), 6), accepted_steps=len(time) - 1, damping_percent=plan["damping_percent"],
                  model_sha256=card.get("model_sha256"), highest_use=round(top["use"], 4), highest_check=top["check"], above=[r["check"] for r in deciding if r["use"] > 1])
     for a in result_book.AXES:
@@ -103,16 +146,19 @@ def _damper_table(rows):
     return lines
 
 
-def _text(values, worst, figures, dampers, archive):
+def _text(values, worst, figures, dampers, archive, reports, data):
     v = values
     span = "full record" if v["full_record"] else f"{v['start_s']:g} to {v['start_s'] + v['length_s']:g} s of the record"
     side = [r for r in worst if record_demands.CHECKS[r["check"]].side]
     top = record_demands.CHECKS[v["highest_check"]]
     verdict = ("**Above the limit: " + "; ".join(f"{record_demands.CHECKS[c].member.lower()}, {record_demands.CHECKS[c].title.lower()}" for c in v["above"]) + ".**" if v["above"]
                else "**Every deciding check is met.**")
+    links = " · ".join(f"[{r['kind']}]({r['url']}), {r['bytes'] / 1e6:,.1f} MB" for r in reports)
     lines = [f"# {v['layout']}, {v['event']} {v['direction']}, {span}", "", f"{verdict} The highest use is **{v['highest_use']:.2f}**: {top.member.lower()}, {top.title.lower()}.", "",
              ("This is a full record." if v["full_record"] else "This is a short sizing trial and no full record of NBC 105:2025 main code §9.3, printed pp. 45–48.")
              + " It is a research result and no design approval.", "",
+             *([f"Calculated: {v['start_s']:g} to {v['start_s'] + v['length_s']:g} s of the {v['record_s']:g} s of the earthquake.", ""] if v["record_s"] else []),
+             *([links, ""] if links else []),
              "| Response | X | Y |", "| --- | --- | --- |",
              f"| Top storey movement (mm) | {v['top_X_mm']:,.1f} at {v['top_X_at_s']:.2f} s | {v['top_Y_mm']:,.1f} at {v['top_Y_at_s']:.2f} s |",
              f"| Largest storey drift (%), limit 2.5, NBC 105:2025 §5.5.3, p. 37 | {v['drift_X_percent']:.2f} | {v['drift_Y_percent']:.2f} |",
@@ -126,7 +172,7 @@ def _text(values, worst, figures, dampers, archive):
     lines += ["", "## Figures", ""]
     for name, title, _ in figures:
         lines += [f"![{title}]({name}.png)", "", f"*{title}.*", ""]
-    lines += ["## Data", "", "[Checks](Checks.csv) · [Use by storey](Use_By_Storey.csv) · [Values](Values.json)"]
+    lines += ["## Data", "", " · ".join(f"[{title}]({file})" for file, title in data)]
     if archive:
         lines += ["", f"[Complete recorder output]({archive['url']}), {archive['bytes'] / 1e6:,.0f} MB. It holds the forces, moments, torsion, strains and rotations of every beam, column, wall, "
                   f"coupling beam, brace, damper and steel plate over time. SHA-256 `{archive['sha256']}`."]
@@ -137,10 +183,11 @@ def _text(values, worst, figures, dampers, archive):
     return "\n".join(lines)
 
 
-def write(run, rows, target, *, archive=None):
+def write(run, rows, target, *, archive=None, reports=()):
     """Write the page of one run into the new folder ``target`` and return its values.
 
-    ``run`` comes from ``result_book.load_run`` and ``rows`` from ``record_demands.member_rows``. ``archive`` names the uploaded ZIP file.
+    ``run`` comes from ``result_book.load_run`` and ``rows`` from ``record_demands.member_rows``. ``archive`` names the uploaded ZIP file and ``reports``
+    the uploaded Excel workbook and Word report. A run that went through ``run_report.build`` also gives its curves, storey values, member peaks and strengths.
     [REF docs/source/components/nonlinear_time_history/run_page.py.md]
     """
     target = result_book._fresh(target)
@@ -148,7 +195,18 @@ def write(run, rows, target, *, archive=None):
     values, figures, dampers = _values(run, worst), _figures(run, worst), report_tables.dampers(run)
     dampers = dampers.rows if dampers else []
     for name, title, figure in figures:
-        record_demands._captioned(figure, f"{title}\n{values['layout']}, {values['event']} {values['direction']}").savefig(target / f"{name}.png", dpi=100)
+        small(record_demands._captioned(figure, f"{title}\n{values['layout']}, {values['event']} {values['direction']}"), target / f"{name}.png")
+    held = {name: (title, path) for name, title, path in run.get("figures") or ()}
+    for name in CURVES:
+        if name in held:
+            small(held[name][1], target / f"{name[3:]}.png")
+            figures.append((name[3:], held[name][0], None))
+    tables, data = run.get("tables") or {}, [("Checks.csv", "Checks"), ("Use_By_Storey.csv", "Use by storey"), ("Values.json", "Values")]
+    for file, title, some in (("Storeys.csv", "Storey response", tables["Storeys"].rows if "Storeys" in tables else []), ("Member_Peaks.csv", "Largest forces of every member type", peaks(tables)),
+                              *((f"{n.replace(' ', '_')}.csv", n, tables[n].rows if n in tables else []) for n in ("Steel plates", "Concrete strengths", "Section strengths"))):
+        if some:
+            _csv(target / file, some)
+            data.append((file, title))
     _csv(target / "Checks.csv", [dict(check=r["check"], member_kind=c.member, title=c.title, demand=r["demand"], limit=r["limit"], unit=c.unit, use=r["use"], storey=r["storey"],
                                       member=r["member"], counts="side value" if c.side else "decides", basis=c.basis) for r in worst for c in (record_demands.CHECKS[r["check"]],)])
     highest = {}
@@ -158,9 +216,9 @@ def write(run, rows, target, *, archive=None):
                                         for k in sorted({k for k, _ in highest})])
     if dampers:
         _csv(target / "Dampers.csv", dampers)
-    (target / "Values.json").write_text(json.dumps(dict(values, archive=archive), indent=1, ensure_ascii=False, allow_nan=False) + "\n", encoding="utf-8", newline="\n")
-    (target / "README.md").write_text(_text(values, worst, figures, dampers, archive), encoding="utf-8", newline="\n")
-    return values
+    (target / "Values.json").write_text(json.dumps(dict(values, archive=archive, reports=list(reports)), indent=1, ensure_ascii=False, allow_nan=False) + "\n", encoding="utf-8", newline="\n")
+    (target / "README.md").write_text(_text(values, worst, figures, dampers, archive, reports, data), encoding="utf-8", newline="\n")
+    return dict(values, reports=list(reports))
 
 
 def write_list(folder, table, *, total):

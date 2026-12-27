@@ -9,3 +9,5 @@ Small saved runs check the figure list, the missing-data list, the storey table,
 Both paths for unfinished histories verify that a preview leaves the running solver's check files alone.
 
 The whole-wall checks of an unfinished run come from the same preview as its pier checks.
+
+It also checks that a loop without bending is left out.

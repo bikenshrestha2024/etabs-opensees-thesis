@@ -84,6 +84,22 @@ def test_hoops_add_ductility_and_the_section_reaches_its_design_moment():
     assert rows[2]["axial_kN"] == 16000.
 
 
+def test_sections_with_saved_bar_places_use_them():
+    """The Depth650 columns name the centre of every bar instead of one diameter for all. Their squash load is given too."""
+    places = [[x, y, 36.] for x in (-576., 0., 576.) for y in (-576., 0., 576.) if x or y]
+    steel = 8 * 3.141592653589793 / 4 * 36 ** 2
+    column = {k: v for k, v in COLUMN.items() if k not in ("bar_mm", "bundle", "corner_bars")} | dict(
+        size_mm=1300., longitudinal_fy_MPa=550., bars=8, bars_per_side=3, n36=8, n40=0, largest_bar_mm=36., steel_mm2=steel, steel_ratio=steel / 1300 ** 2,
+        section_bar_centres_mm=places, hoops=dict(HOOPS, hoop_mm=12., spacing_mm=75., legs=3))
+    design = _design(steel_fy_MPa=550., columns=[column])
+    row = next(r for r in strengths.concrete_rows(design) if r["element"] == "Columns")
+    assert row["size"] == "1300 × 1300" and row["fcc_low_MPa"] > row["cylinder_MPa"]
+    row, = [r for r in strengths.moment_rows(design) if r["element"] == "Columns"]
+    core = (1300. - 2 * 46) ** 2
+    assert row["plain_axial_kN"] == pytest.approx((36 * (1300 ** 2 - steel) + 550 * steel) / 1e3, rel=1e-3)
+    assert row["confined_axial_kN"] == pytest.approx((strengths.concrete_rows(design)[1]["fcc_low_MPa"] * (core - steel) + 550 * steel) / 1e3, rel=1e-3)
+
+
 def test_a_bar_is_never_strained_past_its_limit():
     """A section in tension has little concrete in compression, so its bars reach their limit first."""
     pulled = dict(COLUMN, column="C2", N_kN=-3600., use=.9)

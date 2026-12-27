@@ -26,6 +26,10 @@ The report names the direction of the run. One direction is a project check, bec
 
 The report is a research output. It is not a design approval.
 
+## Whole earthquake, steel plates and strengths
+
+The Word report shows the whole earthquake with the calculated seconds marked, the forces of the steel plates in the walls, and the unconfined and confined strength of the governing sections. A program that loaded the run already gives it as `run`. The run then holds the tables and the figures, and the [page of the run](run_page.py.md) uses them.
+
 ## Yielding and softening
 
 The main results name the order in which the member types yield and the share of the early stiffness that is left at the largest roof displacement. The report also has figure 25 and the table of members past yield.

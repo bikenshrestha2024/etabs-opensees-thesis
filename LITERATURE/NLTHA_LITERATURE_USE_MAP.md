@@ -129,15 +129,16 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `reduced_fvd_reference` | 108 | 4 | yes | L092, L197, L199 | 0 |
 | `rejected_steps` | 69 | 5 | yes | - | 5 |
 | `replay_prefix` | 222 | 4 | yes | - | 4 |
-| `report_figures` | 329 | 17 | yes | - | 17 |
-| `report_tables` | 784 | 10 | yes | ACI 318-25, NBC105-2025 | 9 |
+| `report_figures` | 377 | 19 | yes | - | 19 |
+| `report_tables` | 857 | 10 | yes | ACI 318-25, NBC105-2025 | 9 |
 | `research_building_materials` | 705 | 16 | yes | IS 456:2000, L031, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, R01 | 9 |
-| `result_book` | 936 | 15 | yes | NBC105-2025 | 14 |
+| `result_book` | 938 | 15 | yes | NBC105-2025 | 14 |
 | `run_health` | 213 | 8 | yes | - | 8 |
-| `run_page` | 188 | 4 | yes | - | 4 |
-| `run_report` | 796 | 5 | yes | - | 5 |
+| `run_page` | 246 | 6 | yes | - | 6 |
+| `run_report` | 823 | 5 | yes | - | 5 |
 | `runner_and_gui` | 2115 | 28 | yes | Charney 2008, L045, L046, L301, L302, L303, LATBSDC 2020, NBC105-2025, Newmark 1959, OpenSees documentation, PEER TBI 2017, Scott & Fenves 2010, Zareian & Medina 2010 | 12 |
 | `seismomatch_audit` | 98 | 4 | yes | NBC105-2025 | 1 |
+| `set_report` | 491 | 5 | yes | - | 5 |
 | `soil_c_nltha_suite` | 354 | 6 | yes | NBC105-2025 | 4 |
 | `soil_c_physics_preflight` | 226 | 7 | yes | L046, LATBSDC 2020, NBC105-2025, PEER TBI 2017, R10 | 2 |
 | `soil_c_run_matrix` | 316 | 6 | none: run-configuration generator; the NBC105-2025 pairing checks are in soil_c_nltha_suite | - | 5 |

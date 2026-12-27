@@ -13,3 +13,5 @@
 ```powershell
 python -m pytest -q tests/test_member_strengths.py
 ```
+
+It also checks that a section with saved bar places is bent with those places.

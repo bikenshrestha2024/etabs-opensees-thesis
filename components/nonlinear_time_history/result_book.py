@@ -40,6 +40,7 @@ MEMBERS = (("COLUMN", "Columns"), ("BEAM", "Beams"), ("WALL", "Walls"))
 YIELD_ORDER = (("COUPLING BEAM", "Coupling beams"), ("BEAM", "Beams"), ("COLUMN", "Columns"), ("WALL", "Walls"), ("STEEL BRACE", "Steel braces"))
 FIRST_CYCLE = 0.1       # the early stiffness comes from the first half cycle with at least this share of the largest movement
 PALE = "#a9c9ee"
+NO_ROTATION = 1e-6     # rad. A smaller range is numerical noise, as in a beam that the rigid floor holds sideways
 
 
 def _table(path):
@@ -602,12 +603,13 @@ def _member_loop(run, category, label):
         names, channels, data = run["members"].group(category)
     except KeyError:
         return None
-    axes_of = [a for a in ("y", "z") if f"theta_{a}_I" in channels]
+    ends_of = {a: [channels.index(f"theta_{a}_{e}") for e in "IJ"] for a in ("y", "z") if f"theta_{a}_I" in channels}
+    axes_of = [a for a, ends in ends_of.items() if np.ptp(data[:, :, ends], axis=0).max() > NO_ROTATION]
     if not axes_of:
         return None         # the elastic tower saves no rotations
     fig, axes = _figure(len(axes_of))
     for ax, a in zip(axes, axes_of):
-        ends = [channels.index(f"theta_{a}_{e}") for e in "IJ"]
+        ends = ends_of[a]
         swing = np.ptp(data[:, :, ends], axis=0)        # the range leaves out the rotation under gravity
         member, end = np.unravel_index(swing.argmax(), swing.shape)
         ax.plot(1000 * data[:, member, ends[end]], data[:, member, channels.index(f"M{a.upper()}_{'IJ'[end]}")], color=COLOURS[0], linewidth=0.9)
