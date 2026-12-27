@@ -231,7 +231,8 @@ def load_run(folder):
     if not run["states"] and steel.is_file() and (data / recorders.INDEX).is_file():
         # The run did not reach its end, so its member table comes from the peaks it has saved.
         _, run["states"], run["state_counts"] = member_states.tables(data, json.loads(steel.read_text(encoding="utf-8")))
-    saved = (data / member_histories.INDEX).is_file() and (data / member_histories.DATA).is_file()
+    saved = (data / member_histories.INDEX).is_file() and any(
+        (data / f).is_file() for f in (member_histories.DATA, member_histories.REMOTE))
     run["members"] = member_histories.SavedHistories(data) if saved else None
     run["index"] = json.loads((data / recorders.INDEX).read_text(encoding="utf-8")) if (data / recorders.INDEX).is_file() else None
     run["aci_checks"] = run["aci_checks"] or aci_wall_shear.older_rows(folder / "Reinforcement_Design.json", run)

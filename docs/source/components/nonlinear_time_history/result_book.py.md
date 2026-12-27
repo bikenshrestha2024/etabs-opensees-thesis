@@ -63,3 +63,7 @@ On five finished runs the wall count from the histories equals the count of the 
 ## Energy of the member kinds, 25 December 2026
 
 Runs with `Energy_By_Member_Kind.csv` show beams, columns, walls and slabs as separate parts of the energy figure and table. Earlier runs keep the one line for the concrete members.
+
+## Depth650 batch
+
+Where a member-history receipt exists, the reader can load the offloaded history with the same checks as SavedHistories. Recovery requires network access and temporary free space.

@@ -1,6 +1,6 @@
 # Desktop application and results navigation
 
-**Active owner:** `components/ui/` · **Current Python modules:** 37 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/ui/` · **Current Python modules:** 82 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -77,6 +77,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [source_view_compaction.py](source_view_compaction.py)
 - [studio_device_workflow.py](studio_device_workflow.py) — Common inverted-V sizing, registered motion selection and prefix comparisons.
 - [studio_damped_nltha.py](studio_damped_nltha.py) — Start, queue, stop and review damped-outrigger NLTHA runs.
+- [studio_hibernate.py](studio_hibernate.py) · [Guide](../../docs/source/components/ui/studio_hibernate.py.md) — Confirm hibernation of the Windows PC.
 - [studio_own_checks.py](studio_own_checks.py) — My own checks tab.
 - [studio_results.py](studio_results.py) — Reports and sources tab.
 - [studio_outrigger_study.py](studio_outrigger_study.py) — Outrigger storey sweep and damper review tab.

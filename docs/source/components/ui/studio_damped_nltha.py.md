@@ -68,3 +68,7 @@ The base form may be on M0. With **All linked M0–M6** selected, the coefficien
 The saved run folder identifies its Python process. The pause or resume request also checks the control PID against that folder. Before a worker writes its run files the monitor can show a waiting or starting row directly from the active queue. Such a row has no result folder yet. The table refreshes every five seconds. A bad result row gives a diagnostic alongside other rows. With less than 12 GiB free, the dispatcher waits before starting new work. Existing workers continue writing their recorders.
 
 Open the [study notes](../../../validation/20261227_DEPTH650_4000/README.md) for the monitored batch and snapshots. A queue status of DONE refers only to the process exit.
+
+## Depth650 batch
+
+The Depth650 monitor initializes its worker count from the current queue. A prepared queue can take over existing workers after verifying the original supervisor has exited. The monitor can be closed independently. Timing and status come from Studio job records. The requested batch, audit and storage controls are documented in docs/validation/20261227_DEPTH650_4000/README.md.

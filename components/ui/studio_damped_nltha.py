@@ -469,6 +469,11 @@ def run_queue(jobs, workers, *, folder=None, queue=None, pause=5.0):
     folder.mkdir(parents=True)
     queue = queue or Queue()
     queue.add(jobs, workers)
+    return _drive_queue(folder, queue, workers, pause)
+
+
+def _drive_queue(folder, queue, workers, pause, *, adopted=False):
+    """Run a prepared Studio queue. A handoff keeps its original folder and workers."""
     print("[QUEUE]", folder, flush=True)
 
     def save(state):
@@ -479,7 +484,7 @@ def run_queue(jobs, workers, *, folder=None, queue=None, pause=5.0):
                 rows.append(dict(layout=job["name"], pair=job["plan"]["event"], direction=job["plan"]["orientation"],
                                  part=job["plan"].get("peak_part", 0), model_sha256=job.get("model_sha256"),
                                  status="FAILED" if code else "DONE" if code == 0 else status, log=str(job.get("log", ""))))
-        atomic_json(folder / "Status.json", dict(status=state, updated=time.time(), workers=workers, jobs=rows,
+        atomic_json(folder / "Status.json", dict(status=state, updated=time.time(), workers=queue.workers if adopted else workers, jobs=rows,
                                                  scope=runner.SCOPE))
 
     seen, final = 0, "FINISHED"
@@ -499,7 +504,8 @@ def run_queue(jobs, workers, *, folder=None, queue=None, pause=5.0):
             save("LOW_SPACE" if getattr(queue, "low_space", False) else "RUNNING")
             time.sleep(pause)
     except BaseException:
-        final = "STOPPED"
+        # A dashboard or scheduler fault must not kill already adopted analyses.
+        final = "DISPATCH_ERROR" if adopted else "STOPPED"
         raise
     finally:
         if final == "STOPPED":
@@ -680,7 +686,12 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
     cd_box = choice(2, 1, "Cd kN/(m/s)^α", [f"{v:g}" for v in sizes], f"{nominal:g}" if nominal else "", 12)
     choice(3, 1, "Cd factor", ["1.0", "0.85", "1.15"], "1.0", 12)
     choice(0, 2, "Damping %", ["2.5", "2", "1", "5"], "2.5", 6)
-    choice(1, 2, "Parallel runs", [str(n) for n in WORKERS], "2", 6)
+    initial_workers = 2
+    if monitor_quick:
+        current = live_queues(case.root.parent)
+        if len(current) == 1 and current[0].get("workers") in WORKERS:
+            initial_workers = current[0]["workers"]
+    choice(1, 2, "Parallel runs", [str(n) for n in WORKERS], str(initial_workers), 6)
     every = tk.BooleanVar(win, value=False)
     ttk.Checkbutton(form, text="All linked M0–M6", variable=every).grid(row=2, column=5, columnspan=2, sticky="w")
     choice(4, 0, "Column core", list(runner.CORES), "CONFINED", 12)

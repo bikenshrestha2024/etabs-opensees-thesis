@@ -199,6 +199,7 @@ def test_queue_respects_workers_and_stop_marks_partial_runs(tmp_path, monkeypatc
 
     monkeypatch.setattr(opensees_studio_case, "load_case", lambda root: root)
     monkeypatch.setattr(workflow, "_receipt", lambda root: tmp_path / "links/review.json")
+    monkeypatch.setattr(ui.shutil, "disk_usage", lambda root: SimpleNamespace(free=20 * 2**30))
     monkeypatch.setattr(batch_execution, "_memory_sample", lambda pids: (2**40, [2**30] * len(pids)))
     queue = ui.Queue(popen=lambda *a, **k: Process())
     queue.add(ui.make_jobs([("M2", tmp_path, "abc")], ["A", "B", "C"], ("XY",), OPTIONS), 2)
@@ -638,6 +639,7 @@ def test_only_the_first_run_of_a_layout_reserves_the_large_setup_memory(tmp_path
     """The coupling-beam solution is saved for each layout, so later runs never reach that peak."""
     from components.nonlinear_time_history import batch_execution
 
+    monkeypatch.setattr(ui.shutil, "disk_usage", lambda root: SimpleNamespace(free=20 * 2**30))
     monkeypatch.setattr(batch_execution, "_memory_sample", lambda pids: (5 * 2**30, [int(2.5 * 2**30)] * len(pids)))
     choice = dict(OPTIONS, level="NONLINEAR_RC", reinforcement="DESIGNED")
     first, second = ui.make_jobs([("M2", tmp_path, "a" * 64)], ["A", "B"], ("XY",), choice)
@@ -652,3 +654,12 @@ def test_only_the_first_run_of_a_layout_reserves_the_large_setup_memory(tmp_path
     assert not queue._room(second)
     (saved / f"ULS_{ui.runner.HINGE_BASIS}_{'a' * 12}_{'b' * 12}.json").write_text("{}")
     assert queue._room(second)
+
+
+def test_studio_reserve_blocks_only_new_dispatch(tmp_path, monkeypatch):
+    job = ui.make_jobs([("M0", tmp_path, "a" * 64)], ["A"], ("XY",), OPTIONS)[0]
+    queue = ui.Queue()
+    for free, ready in ((12 * 2**30 - 1, False), (12 * 2**30, True)):
+        monkeypatch.setattr(ui.shutil, "disk_usage", lambda root: SimpleNamespace(free=free))
+        assert queue._room(job) is ready
+        assert queue.low_space is (not ready)

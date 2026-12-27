@@ -31,6 +31,54 @@ FOLDER = "FVD_Sizing"                           # saved modes of the layouts, be
 
 # --- modes of one saved layout -------------------------------------------------------------------------------------------------
 
+def sizing_links(case, layout):
+    """Read the link locations for the elastic sizing sweep without qualifying a device.
+
+    [REF docs/source/components/sections/fvd_building_sizing.py.md]
+    """
+    from components.model.damper_hosts import trial_hosts
+    from components.nonlinear_time_history import damped_outrigger as runner
+    from components.ui.opensees_studio_inputs import _identity
+    from components.ui.studio_device_workflow import _receipt
+
+    config = json.loads(case.config_path.read_bytes())
+    scope = config.get("member_scope", {})
+    depth650 = scope.get("study") == "Depth650_4000"
+    name = layout["variant"]
+    if layout != config["outrigger_layout"] or (depth650 and (
+            scope.get("layout") != name or layout.get("damped") != (name in DAMPED))):
+        raise ValueError("FVD layout differs from the saved case.")
+    if not layout.get("damped"):
+        return []
+    review = json.loads(_receipt(case).read_bytes())
+    if not depth650 or review.get("grid") != []:
+        return runner.select_devices(case, review)
+
+    # The first sizing sweep has no eligible constant yet. Use the released geometry
+    # only here. Full-record selection must still pass the ordinary sizing grid.
+    card = damper_card()
+    if (review.get("active") is not False or review.get("identity") != _identity(case)
+            or review.get("layout") != name or review.get("selected") != card):
+        raise ValueError("Depth650 sizing needs the inactive proposal for this model and configuration.")
+    hosts = trial_hosts(case.root, case.model_sha256, case.config_sha256, config)
+    legs = review["proposed"]
+    if not hosts or sorted(str(d["source_frame"]) for d in legs) != sorted(hosts):
+        raise ValueError("The proposed FVD legs must replace each assigned brace once.")
+    runner._verify_nominated_locations(case, name, legs)
+    if len(runner.host_element_tags(case.payload, legs)) != len(legs):
+        raise ValueError("Expected one brace element per FVD leg.")
+    links = []
+    for n, leg in enumerate(legs, 1):
+        p = leg["parameters"]
+        if any(p.get(k) != v for k, v in card.items()) or p.get("LGap", 0) != 0:
+            raise ValueError("The proposed FVD parameters differ from the common sizing card.")
+        i, j = leg["node_i"], leg["node_j"]
+        if any(type(tag) is not int or str(tag) not in case.payload["nodes"] for tag in (i, j)) or i == j:
+            raise ValueError("FVD endpoints must be distinct nodes of the assembled layout.")
+        links.append(dict(leg, kind="FVD", tag=runner.DEVICE_TAG_BASE + n, nominal_cd=card["Cd"], cd_factor=1.))
+    return links
+
+
 def modal_basis(export, target, *, modes=MODES):
     """Save the modes of one layout with the movement of every floor and damper leg. Needs a process of its own.
 
@@ -41,15 +89,14 @@ def modal_basis(export, target, *, modes=MODES):
     from components.gravity.solver_stack import run_gravity_stage
     from components.model.assembly import build_complete_model
     from components.model.support_case_contract import PROJECT_PRIMARY_32
-    from components.nonlinear_time_history.damped_outrigger import host_element_tags, select_devices
+    from components.nonlinear_time_history.damped_outrigger import host_element_tags
     from components.shared.eigen_solver import solve_eigen
     from components.ui.opensees_studio_case import load_case
-    from components.ui.studio_device_workflow import _receipt
 
     case, target = load_case(Path(export)), Path(target)
-    target.mkdir(parents=True, exist_ok=True)
     layout = json.loads(case.config_path.read_bytes())["outrigger_layout"]
-    links = select_devices(case, json.loads(_receipt(case).read_bytes())) if layout.get("damped") else []
+    links = sizing_links(case, layout)
+    target.mkdir(parents=True, exist_ok=True)
     os.environ.update(OPENSEES_SUPPORT_CASE="PHYSICAL_32", OPENSEES_SEISMIC_MASS_POLICY="SOURCE_DISTRIBUTED",
                       OPENSEES_GRAVITY_PROFILE="SEISMIC_SOURCE")
     native = build_complete_model(case.root, limit_state="ULS", preload=False, element_map_output=target / "Element_Map.json", damper_hosts="KEEP")
@@ -99,6 +146,20 @@ def load_basis(folder, *, model_sha256=None):
         raise ValueError(f"The saved modes of {info['layout']} belong to another model.")
     with np.load(folder / "Modes.npz") as saved:
         return dict({k: np.ascontiguousarray(saved[k]) if saved[k].ndim else saved[k] for k in saved}, **info)
+
+
+def _study_basis(case, folder):
+    """A changed proposal can leave the model hash unchanged. Check the links before reuse."""
+    basis = load_basis(folder, model_sha256=case.model_sha256)
+    config = json.loads(case.config_path.read_bytes())
+    if config.get("member_scope", {}).get("study") == "Depth650_4000":
+        layout = config["outrigger_layout"]
+        links = sizing_links(case, layout)
+        if (basis.get("config_sha256") != case.config_sha256 or basis.get("layout") != layout["variant"]
+                or basis.get("links") != links or basis.get("braces_left_out") != len(links)
+                or basis.get("modes") != MODES or basis["axial"].shape != (len(links), MODES)):
+            raise ValueError("The saved modal basis does not match the Depth650 layout and FVD schedule.")
+    return basis
 
 
 # --- response ------------------------------------------------------------------------------------------------------------------
@@ -463,17 +524,18 @@ def run(root, target=None, *, sizes=SIZES, workers=4, modes=None):
     """
     from components.model import common_sections
     from components.model.outrigger_layout import MODEL, PRESETS
-    from components.shared.file_hashing import sha256_file
+    from components.ui.opensees_studio_case import load_case
     from components.validation import report_folder
 
     root = Path(root).resolve(strict=True)
     common_sections.require_current_study(root)
     target = Path(target) if target else report_folder.comparison(root / "M0", report_folder.DAMPERS, "Dampers")
     modes = Path(modes) if modes else root / FOLDER / "Modes"
-    waiting = []
+    waiting, bases = [], {}
     for name in PRESETS:
+        case = load_case(root / name)
         try:
-            load_basis(modes / name, model_sha256=sha256_file(root / name / MODEL))
+            bases[name] = _study_basis(case, modes / name)
         except (OSError, ValueError):
             waiting.append(name)
     while waiting:                                          # OpenSees keeps one model per process, and two at a time fit in the memory
@@ -483,8 +545,10 @@ def run(root, target=None, *, sizes=SIZES, workers=4, modes=None):
                                  stdout=subprocess.DEVNULL) for name in batch]
         if any([job.wait() for job in jobs]):
             raise RuntimeError("The modes of " + " or ".join(batch) + " could not be found.")
-    bases = {name: load_basis(modes / name) for name in PRESETS}
-    for name, info in bases.items():
+    for name in PRESETS:
+        if name not in bases:
+            bases[name] = _study_basis(load_case(root / name), modes / name)
+        info = bases[name]
         info["braces"] = steel_braces(json.loads((root / name / MODEL).read_bytes()), info["links"])
     pairs = _pairs(root)
     sweep = [(str(modes / m), e, o, p, cd, f) for m in PRESETS if bases[m]["links"] for cd in sizes for f in FACTORS for o in ("XY", "YX") for e, p in pairs.items()]

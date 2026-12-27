@@ -31,7 +31,8 @@ def finished(path, row, design, card):
     case = study.read(folder / 'Case_Summary.json')
     end = study.runner.outcome(study.read(path / 'Completed.json'))
     gate = case['completion_gate']
-    check(gate == end['completion_gate'] and not gate['full_record_completed'], 'completion record')
+    check(gate == end['completion_gate'] and not gate['full_record_completed']
+          and gate['status']=='TRUNCATED_DIAGNOSTIC' and end['status']=='COMPLETED_TRUNCATED_TRIAL', 'completion record')
     check(gate['accepted_channels_finite'] and gate['time_monotonic'] and gate['first_time_s'] == 0, 'channels')
     check(all(math.isclose(gate[x], float(row['duration_s']), abs_tol=1e-8)
               for x in ('achieved_time_s', 'requested_duration_s')), 'duration')
@@ -43,7 +44,22 @@ def finished(path, row, design, card):
           and case['pair_id'] == row['event'], 'case identity')
     index = study.read(folder / 'Full_Recorder_Index.json')
     check(index['samples'] == gate['accepted_states'] == diag['accepted_steps'] + 1, 'recorder length')
-    check(len(index['coupling_hinges']) == 100 and len(index['devices']) == len(card['devices']), 'recorder inventory')
+    check(index['status']=='COMPLETE' and not index['unread_elements'] and not index['unavailable_responses']
+          and math.isclose(index['through_s'],gate['achieved_time_s'],abs_tol=1e-8),'incomplete recorder')
+    check(len(set(index['coupling_hinges'].values()))==100 and len(set(index['wall_shell_tags'].values()))==3200,
+          'wall or coupling inventory')
+    tags = sorted(d['tag'] for d in card['devices'])
+    check(sorted(index['devices'])==tags,'damper inventory')
+    if tags:
+        with (folder/'Device_Demand_Summary.csv').open(encoding='utf-8-sig',newline='') as stream:
+            devices = list(csv.DictReader(stream))
+        check(sorted(int(x['element_tag']) for x in devices)==tags and
+              all(int(x['samples'])==index['samples'] and
+                  all(math.isfinite(float(x[k])) and float(x[k])>=0 for k in
+                      ('peak_force_kN','peak_velocity_m_s','peak_displacement_m')) for x in devices),'device coverage')
+    with (folder/'Coupling_Beam_Checks.csv').open(encoding='utf-8-sig',newline='') as stream:
+        coupling = list(csv.DictReader(stream))
+    check(len(coupling)==100 and {x['beam'] for x in coupling}==set(index['coupling_hinges']),'coupling beam IDs')
     energy = study.read(folder / 'Energy_Balance.json')
     check(energy['status'] == case['energy_balance_status'] == 'PASS'
           and 0 <= energy['max_relative_error'] <= energy['tolerance'], 'energy balance')
@@ -55,12 +71,43 @@ def finished(path, row, design, card):
     check(required <= set(observed), 'missing ' + ', '.join(sorted(required - set(observed))))
     check(observed['drift'] >= 50 and observed['coupling_turn'] >= 100 and
           observed['beam_shear'] >= 3300 and observed['column_shear'] >= 450, 'incomplete member coverage')
+    demands = list(demands)
+    required.add('coupling_shear')
+    demands.extend(dict(check='coupling_shear',member=x['beam'],use=float(x['shear_ratio'])) for x in coupling)
     check(all(math.isfinite(x['use']) and x['use'] >= 0 for x in demands), 'invalid ratio')
     worst = max((x for x in demands if x['check'] in required), key=lambda x: x['use'])
     flags = sum(x['use'] > 1 for x in demands if x['check'] in required)
     remark = sum(x['use'] > 1 for x in demands if x['check'] not in required)
     return dict(screen='EXCEEDS' if flags else 'MEMBER_SCREEN_ONLY', flags=flags, other_flags=remark,
                 peak_use=worst['use'], governing=worst['check'], member=worst['member'])
+
+
+def _fingerprint(path,axis):
+    """Bind the saved screen to its numerical evidence including offloaded history."""
+    data=path/'NONLINEAR_RC'/axis
+    files=[path/f for f in ('Inputs.json','Completed.json','Reinforcement_Design.json','Nonlinear_RC_Config.json')]
+    files.extend(f for f in data.rglob('*') if f.is_file() and
+                 f.suffix in ('.out','.csv','.json') and f.name!='Member_History_GitHub.json')
+    check(all(f.is_file() for f in files),'Missing screen evidence')
+    def sha(p):
+        with p.open('rb') as stream:
+            return hashlib.file_digest(stream,'sha256').hexdigest()
+    return {p.relative_to(path).as_posix():sha(p) for p in sorted(files)}
+
+
+def _screen_or_receipt(path,row,design,card):
+    data=path/'NONLINEAR_RC'/row['orientation']
+    if (data/'Member_History.f32').exists() or not (data/'Member_History_GitHub.json').exists():
+        return finished(path,row,design,card)
+    ref=study.read(data/'Member_History_GitHub.json')
+    label='window_%02d_%s'%(int(row['rank']),row['layout'])
+    proof=study.read(HERE/'Published'/(label+'.json'))
+    check(proof['archive']==ref['archive']==study.read(HERE/'Verified'/(label+'.json'))
+          and proof['archive']['model']==row['model_sha256'] and proof['plan']==card['plan']
+          and proof['screen']==ref['screen'] and proof['member_sha256']==ref['sha256']
+          and hashlib.sha256(json.dumps(_fingerprint(path,row['orientation']),sort_keys=True).encode()).hexdigest()
+              ==proof['screen_evidence_sha256'],'Offloaded result or evidence changed')
+    return proof['screen']
 
 
 def reconcile(batch):
@@ -107,14 +154,16 @@ def reconcile(batch):
                   card['model_sha256'] == design['model_sha256'] and
                   card['config_sha256'] == design['config_sha256'], 'plan or source')
             check(len(card['records']) == 2 and
-                  {x['component']:x['source_sha256'] for x in card['records']} ==
-                  {k:motions[name,event,k] for k in 'AB'}, 'motion pair')
+                  [(x['component'],x['source_sha256']) for x in card['records']] ==
+                  [(k,motions[name,event,k]) for k in ('AB' if axis=='XY' else 'BA')], 'motion pair')
             check(len(card['devices']) == int(design['devices']), 'device count')
             if card['devices']:
                 study.runner._verify_nominated_locations(study.load_case(study.root / name), name, card['devices'])
                 check(all((x['parameters']['Cd'], x['parameters']['alpha'], x['parameters']['K'])
-                          == (5200,.4,362478.46104403114) for x in card['devices']), 'device values')
+                          == (5200,.4,362478.46104403114) and not x['parameters'].get('LGap',0) for x in card['devices']), 'device values')
             cfg = study.read(path / 'Nonlinear_RC_Config.json')
+            check(cfg['orientations']==[axis] and cfg['pair_id']==event and cfg['expected_model_sha256']==r['model_sha256']
+                  and cfg['supplemental_fvd']==dict(devices=card['devices'],host_policy='REPLACE'),'motion and devices')
             check(cfg['record_start_s'] == expected['start_s'] and cfg['duration_s'] == expected['duration_s']
                   and cfg['requested_frame_cores'] == {'BEAM':True, 'COLUMN':True} and cfg['nonlinear_walls']
                   and cfg['full_recorders'] and cfg['dt_s'] == .0025 and cfg['convergence_tolerance'] == 1e-7
@@ -123,7 +172,7 @@ def reconcile(batch):
                   == cfg['expected_reinforcement_sha256'] == design['design_sha256'], 'bars')
             row.update(evidence='Plan, inputs and schedule matched')
             if item['status']=='DONE':
-                row.update(finished(path, r, design, card), reached_s=r['duration_s'])
+                row.update(_screen_or_receipt(path, r, design, card), reached_s=r['duration_s'])
             elif (path / 'Control/Progress.json').exists():
                 row.update(reached_s=study.read(path / 'Control/Progress.json').get('time_s',''))
         except (OSError, ValueError, TypeError, KeyError, IndexError, RuntimeError) as exc:

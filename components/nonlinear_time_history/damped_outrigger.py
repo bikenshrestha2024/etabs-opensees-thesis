@@ -154,6 +154,73 @@ def _nominated_quick_devices(case, review, plan):
     return devices
 
 
+def _depth650_rating(rows, events):
+    """Check each factor, orientation and earthquake before deriving the numerical grid."""
+    from components.sections import fvd_building_sizing as sizing
+
+    counts = {"M2": 20, "M4": 20, "M6": 40}
+    expected = {(name, event, direction, factor) for name in counts for event in events
+                for direction in ("XY", "YX") for factor in (.85, 1., 1.15)}
+    actual = {(r["layout"], r["event"], r["orientation"], r["factor"]) for r in rows}
+    if expected != actual or len(actual) != len(rows) or len(rows) != 144:
+        raise ValueError("The full model-specific FVD sensitivity matrix is incomplete.")
+    if sizing.damper_card() != dict(Cd=5200, K=362478.46104403114, alpha=.4):
+        raise ValueError("The reference device has changed.")
+    for r in rows:
+        if (r["cd"] != 5200 or r["legs"] != counts[r["layout"]] or not 0 <= r["energy_error"] <= 1e-3
+                or not all(0 <= r[k] < math.inf for k in
+                           ("force_kN", "speed_m_s", "stroke_mm", "drift_X_percent", "drift_Y_percent"))
+                or min(r["force_kN"], r["speed_m_s"], r["stroke_mm"]) <= 0):
+            raise ValueError("Missing or invalid FVD response in the sizing matrix.")
+    return [dict(row, eligible=bool(row["passes"])) for row in sizing.demands(rows)]
+
+
+def _depth650_full_review(case, review, plan, digest):
+    """Read the separate common sizing study only for the gated full XY suite."""
+    from components.nbc105.reinforcement_design import latest_design
+
+    target = make_plan(event="Northridge", orientation="XY", level="NONLINEAR_RC", reinforcement="DESIGNED",
+                       limit_state="ULS", tolerance=1e-7, dt_s=.0025, damping_percent=2.5, hinge_pinching="TESTED",
+                       beam_axial=1e-5, braces="BUCKLING", duration_s=0., start_s=0., peak_window=False)
+    path = case.root.parent / "Nonlinear_Queue" / "20261227_182601" / "NumericalSizing.json"
+    if plan != target or sha256_file(path) != digest:
+        raise ValueError("The numerical FVD evidence does not match the full requested record.")
+    data = json.loads(path.read_bytes())
+    name = review["layout"]
+    source = data["sources"][name]
+    ledger = path.with_name("WindowChecks.csv")
+    if (data["batch"] != path.parent.name or data["approval"] is not False
+            or data["ledger_sha256"] != sha256_file(ledger)
+            or source["model"] != case.model_sha256 or source["config"] != case.config_sha256
+            or source["design"] != sha256_file(latest_design(case.root, case.model_sha256))
+            or source["links"] != review["proposed"] or review["active"] is not False or review["grid"] != []):
+        raise ValueError("The model, scheduled bars, proposed legs or reviewed windows changed.")
+    from components.nonlinear_time_history import peak_window
+    from components.ui.opensees_studio_inputs import _linked_motions
+    status = json.loads(path.with_name("Status.json").read_bytes())
+    with ledger.open(encoding="utf-8", newline="") as stream:
+        checked = list(csv.DictReader(stream))
+    expected = {(f"M{i}", event, axis, str(part)) for i in range(7)
+                for event, axis, part in peak_window.RUN_ORDER}
+    recorded = {(r["layout"], r["event"], r["orientation"], r["part"]) for r in checked}
+    completed = {(j["layout"], j["pair"], j["direction"], str(j["part"])) for j in status["jobs"]
+                 if j["status"] == "DONE"}
+    if (status["status"] != "FINISHED" or expected != recorded or expected != completed
+            or len(status["jobs"]) != 133 or len(checked) != 133 or len(expected) != 133
+            or any(r["job"] != "DONE" or r["screen"] != "MEMBER_SCREEN_ONLY" or r["flags"] != "0"
+                   or not r["governing"] or not 0 <= float(r["peak_use"]) <= 1
+                   or not math.isclose(float(r["reached_s"]), float(r["duration_s"]), abs_tol=1e-8)
+                   or (r["layout"] == name and r["model_sha256"] != case.model_sha256) for r in checked)):
+        raise ValueError("Full Northridge requires all 133 matching window screens.")
+    records = {r["event"] + "/" + r["component"]: r["source_sha256"] for r in _linked_motions(case)}
+    if records != data["motions"]:
+        raise ValueError("The paired earthquake records have changed since sizing.")
+    grid = _depth650_rating(data["responses"], peak_window.STUDIED)
+    if len(grid) != 3 or not all(r["eligible"] for r in grid):
+        raise ValueError("The proposed Cd did not meet the common force and stroke checks.")
+    return dict(review, grid=grid)
+
+
 def _verify_nominated_locations(case, name, devices):
     """Compare actual link nodes with the released layout, including the V apex."""
     path = case.root.parent.parent / "Build" / "LegsM2M4M6.csv"
@@ -808,6 +875,7 @@ def run(export, plan, *, expected_model_sha256=None, linear_static=None, linear_
         basis = retained_history(case, plan["limit_state"], linear_static, linear_mrsm)
     depth650 = (json.loads(case.config_path.read_bytes()).get("member_scope", {}).get("study") == "Depth650_4000")
     nomination = False
+    numerical_sha = None
     receipt = _receipt(case)
     devices = []
     if layout.get("damped"):
@@ -819,6 +887,11 @@ def run(export, plan, *, expected_model_sha256=None, linear_static=None, linear_
             _verify_nominated_locations(case, layout["variant"], devices)
             nomination = True
         else:
+            if depth650 and not plan.get("peak_window") and review.get("grid") == []:
+                numerical_sha = os.environ.get("OPENSEES_DEPTH650_RATING_SHA256")
+                if numerical_sha:
+                    review = _depth650_full_review(case, review, plan, numerical_sha)
+                    _verify_nominated_locations(case, layout["variant"], review["proposed"])
             devices = select_devices(case, review, cd=plan["cd"], cd_factor=plan["cd_factor"])
     name = "_".join((layout.get("variant") or "SOURCE", plan["event"].replace(" ", "-"), plan["orientation"],
                      plan["limit_state"], str(time.time_ns()), str(os.getpid())))
@@ -826,7 +899,8 @@ def run(export, plan, *, expected_model_sha256=None, linear_static=None, linear_
     out.mkdir(parents=True)
     print("[OUTPUT]", out, flush=True)
     atomic_json(out / "Inputs.json", dict(
-        device_basis="NUMERICAL_NOMINATION_ONLY" if nomination else "ELIGIBLE_GRID" if devices else "NO_DEVICES",
+        numerical_sizing_sha256=numerical_sha,
+        device_basis="NUMERICAL_SENSITIVITY_ONLY" if numerical_sha else "NUMERICAL_NOMINATION_ONLY" if nomination else "ELIGIBLE_GRID" if devices else "NO_DEVICES",
         other_sections=[], linear_reference=basis,
         plan=plan, scope=SCOPE, layout=layout.get("variant"), storeys=layout.get("storeys"), devices=devices,
         model_sha256=case.model_sha256, config_sha256=case.config_sha256, source_edb_sha256=case.source_edb_sha256,

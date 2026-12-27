@@ -152,6 +152,51 @@ class MemberHistories:
         self.stream.close()
 
 
+REMOTE = "Member_History_GitHub.json"
+
+
+def _restore_member_file(folder):
+    """Restore only this recorder, validating both the ZIP and the local index."""
+    import hashlib
+    import re
+    import shutil
+    import tempfile
+    import zipfile
+    from urllib.request import urlopen
+
+    def sha(file):
+        with file.open("rb") as stream:
+            return hashlib.file_digest(stream, "sha256").hexdigest()
+
+    page = json.loads((folder / REMOTE).read_bytes())
+    archive = page["archive"]
+    if (not re.fullmatch(r"(?:window_\d\d_M[0-6]|full_Northridge_XY_M[0-6])\.zip", archive["name"])
+            or archive["axis"] not in ("XY", "YX") or folder.name != archive["axis"]
+            or sha(folder / INDEX) != page["index_sha256"]):
+        raise ValueError("Member archive does not match this recorder index.")
+    url = ("https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/"
+           "depth650-records-20261227/" + archive["name"])
+    if url != archive["url"] or shutil.disk_usage(folder).free < archive["bytes"] + page["bytes"] + 2**30:
+        raise ValueError("Check the archive URL or free space before retrieving this history.")
+    with tempfile.TemporaryDirectory(dir=folder) as work:
+        data = Path(work) / DATA
+        saved = Path(work) / "response.zip"
+        with urlopen(url, timeout=180) as response, saved.open("xb") as stream:
+            shutil.copyfileobj(response, stream, 1024 * 1024)
+        if saved.stat().st_size != archive["bytes"] or sha(saved) != archive["sha256"]:
+            raise ValueError("GitHub ZIP verification failed. Retry the download.")
+        with zipfile.ZipFile(saved) as z:
+            entry = z.getinfo("NONLINEAR_RC/" + archive["axis"] + "/" + DATA)
+            if entry.file_size != page["bytes"]:
+                raise ValueError("Unexpected recorder size.")
+            with z.open(entry) as source, data.open("xb") as stream:
+                shutil.copyfileobj(source, stream, 1024 * 1024)
+        if sha(data) != page["sha256"]:
+            raise ValueError("Member history checksum mismatch.")
+        if not (folder / DATA).exists():
+            data.rename(folder / DATA)
+
+
 class SavedHistories:
     """Read the member histories of a finished, stopped or running run.
 
@@ -161,6 +206,8 @@ class SavedHistories:
     def __init__(self, folder):
         folder = Path(folder)
         self.index = json.loads((folder / INDEX).read_text(encoding="utf-8"))
+        if not (folder / DATA).exists() and (folder / REMOTE).is_file():
+            _restore_member_file(folder)
         width = self.index["columns"]
         rows = (folder / DATA).stat().st_size // (4 * width)     # a row that is still being written is left out
         self.data = np.memmap(folder / DATA, dtype="<f4", mode="r", shape=(rows, width)) if rows else np.zeros((0, width), "<f4")

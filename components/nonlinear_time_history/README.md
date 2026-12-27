@@ -1,6 +1,6 @@
 # Nonlinear time-history analysis and M0–M6 investigations
 
-**Active owner:** `components/nonlinear_time_history/` · **Current Python modules:** 73 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/nonlinear_time_history/` · **Current Python modules:** 74 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -16,6 +16,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 
 - [batch_execution.py](batch_execution.py)
 - [damped_outrigger.py](damped_outrigger.py)
+- [depth650_cache.py](depth650_cache.py)
 - [depth650_sections.py](depth650_sections.py)
 - [pardiso_system.py](pardiso_system.py)
 - [concretecm_correction.py](concretecm_correction.py) corrects two errors in the OpenSees wall concrete before each run.

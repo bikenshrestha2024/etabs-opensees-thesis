@@ -245,3 +245,32 @@ def test_waiting_jobs_do_not_hide_active_or_repeat_completed_parts(tmp_path):
     run = dict(card=dict(plan=dict(event="Kobe", orientation="XY", peak_part=1)), result=dict(status="RUNNING"))
     rows = list(queue._pending_rows(queue_jobs, roots, [("M0", run)]))
     assert rows == [("M0", "Kobe", "XY", "", "WAITING · part 2")]
+
+def _sensitivity_matrix():
+    return [dict(layout=name, legs=legs, event=event, orientation=axis, factor=factor,
+                 cd=5200, energy_error=1.e-6, force_kN=1000., speed_m_s=.03, stroke_mm=20.,
+                 drift_X_percent=.4, drift_Y_percent=.4)
+            for name, legs in (("M2", 20), ("M4", 20), ("M6", 40))
+            for event in peak_window.STUDIED for axis in ("XY", "YX") for factor in (.85, 1., 1.15)]
+
+
+@pytest.mark.parametrize("change", [dict(legs=19), dict(cd=4800), dict(energy_error=0.002),
+                                    dict(stroke_mm=float("nan")), dict(force_kN=0.), dict(orientation="X")])
+def test_numerical_damper_review_rejects_bad_input(change):
+    rows = _sensitivity_matrix()
+    rows[0].update(change)
+    with pytest.raises(ValueError):
+        driver._depth650_rating(rows, peak_window.STUDIED)
+
+
+def test_numerical_damper_review_needs_every_layout_property_pair_and_direction():
+    rows = _sensitivity_matrix()
+    for bad in (rows[:-1], rows + [rows[0]], rows[:-1] + [rows[0]]):
+        with pytest.raises(ValueError, match="incomplete"):
+            driver._depth650_rating(bad, peak_window.STUDIED)
+    grid = driver._depth650_rating(rows, peak_window.STUDIED)
+    assert [r["eligible"] for r in grid] == [True, True, True]
+    rows[-1]["force_kN"] = 6000.
+    rows[0]["stroke_mm"] = 200.
+    failed = driver._depth650_rating(rows, peak_window.STUDIED)
+    assert [r["eligible"] for r in failed] == [False, True, False]

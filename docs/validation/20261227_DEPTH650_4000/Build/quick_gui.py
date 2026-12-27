@@ -88,6 +88,45 @@ def launch(start):
             except Exception as exc:messagebox.showerror('OpenSees Studio',str(exc),parent=win)
         return invoke
     ttk.Label(tab,text='Published quick checks   ·   19 intervals × 7 layouts   ·   Fe550 and P36   ·   Proposed dampers for numerical screening only').pack(anchor='w')
+    if not start:
+        import queue_pace
+        from components.ui.studio_hibernate import add_hibernate_button
+        toolbar = ttk.Frame(tab)
+        toolbar.pack(fill='x')
+        sleep_button = add_hibernate_button(toolbar)
+        sleep_button.pack(side='right',padx=6)
+        print("Power control:",sleep_button.cget('text'),flush=True)
+        display = tk.StringVar(value='Reading the current batch…')
+        ttk.Label(toolbar,textvariable=display,foreground='#09576b',wraplength=1080).pack(side='left',anchor='w')
+        def update_pace():
+            try:
+                folder = root/'Nonlinear_Queue'/queue_pace.BATCH
+                report = queue_pace.summary(folder)
+                counts = report['counts']
+                age = time.time() - read(folder/'Status.json')['updated']
+                text = (f"Quick checks    {counts.get('DONE',0)}/133 complete    ·    "
+                        f"{counts.get('RUNNING',0)} running    ·    {counts.get('WAITING',0)} waiting    ·    "
+                        f"{counts.get('FAILED',0)} failed")
+                if report['status'] != 'RUNNING':
+                    text += '    ·    '+report['status']
+                    if (folder/'NorthridgeGate.json').is_file():
+                        text += '    ·    Full Northridge '+read(folder/'NorthridgeGate.json')['status']
+                elif any(r['stage']=='paused' for r in report['active']):
+                    text += '    ·    Solver paused'
+                elif age > 90:
+                    text += '    ·    No recent supervisor update'
+                elif 'motion_s_per_hour' in report:
+                    text += (f"    ·    {report['motion_s_per_hour']:.1f} s motion/hour"
+                             f"    ·    ~{report['transient_days_at_current_pace']:.1f} days of solving left at this pace")
+                else:
+                    text += '    ·    Measuring pace'
+                text += f"    ·    {shutil.disk_usage(root).free/2**30:.1f} GiB free"
+                archived = sum(1 for _ in (base/'Build/Published').glob('window_*.json'))
+                display.set(text+f'    ·    {archived} windows on GitHub')
+            except (ValueError, KeyError, OSError, TypeError) as exc:
+                display.set('Quick check timing unavailable — '+str(exc)[:95])
+            win.after(30000,update_pace)
+        update_pace()
     gui.build_tab(tab,load_case(root/'M0'),lambda:linked,guarded,launch_verified_quick=start,monitor_quick=not start)
     def describe():
         def widgets(frame):
@@ -97,6 +136,7 @@ def launch(start):
         all_fields=list(widgets(tab))
         table=next(x for x in all_fields if isinstance(x,ttk.Treeview))
         records=[table.item(i,'values') for i in table.get_children()]
+        if not start: print(display.get(),flush=True)
         print('Visible rows',len(records),'active',sum(r[4]=='RUNNING' for r in records),'waiting',sum(r[4].startswith('WAITING') for r in records),flush=True)
     win.after(1200,describe)
     win.after(7200,describe)

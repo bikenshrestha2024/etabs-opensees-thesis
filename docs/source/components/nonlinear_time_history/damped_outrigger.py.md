@@ -123,3 +123,7 @@ The M0–M6 quick queue uses the exact 19 published intervals in rank order. Bot
 For the linked M0–M6 models, [the section adapter](depth650_sections.py.md) compares the archived design with the rebuilt mixed section schedule. The input nominal coefficients are visible in the GUI. The solver reads each device leg. The proposed M2, M4 and M6 replacements require the current model and configuration identity, counts, source hosts, V apex, storey and bay from Build/LegsM2M4M6.csv. Cd is 5,200 kN/(m/s)^0.4 with K = 362,478.46 kN/m and zero gap. M0, M1, M3 and M5 have no devices.
 
 An empty sizing grid and inactive nomination are accepted only for numerical peak-window checks. The runner marks their basis as NUMERICAL_NOMINATION_ONLY. Full damped records still require a selection supported by an eligible sizing grid. See [the per-window ledger](../../../validation/20261227_DEPTH650_4000/Build/QueueSnapshot.csv).
+
+## Depth650 batch
+
+A proposed FVD is limited to the released quick windows. For full Northridge XY on Depth650, an empty device grid can be supplemented only by the separate hash-verified numerical matrix for the same model, scheduled bars, links, paired records and checked batch. The gate checks 133 completed windows and 144 damper responses. This gives a research sizing basis only. Physical approval stays false.
