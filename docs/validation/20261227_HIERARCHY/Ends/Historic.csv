@@ -1,0 +1,4 @@
+item,demand,resistance,unit,ratio,meaning
+P36 two 19 mm fillets,7.452,5.924847719562081,kN/mm,1.2577538449462116,Weld metal
+Legacy slot 42 mm,24278.22802694192,22104.58218464011,mm2,1.0983346269178624,Gross / effective area
+Prior apex pryout T vs C,13648.861616061811,6216.264941129336,kN,2.1956692234520756,Paired concrete reference

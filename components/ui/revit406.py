@@ -226,6 +226,41 @@ def _submit(session, name):
         raise RuntimeError(_link_ifc(session, name, str(exc))) from exc
 
 
+def _current_data(case):
+    """Verify the same saved model, assignment counts and section names as the Studio."""
+    from components.model.common_sections import CURRENT_STUDY, FRAMES, PLATE, case_differences
+    from components.ui.common_revit import page
+
+    layout = case.root.name
+    if layout not in LAYOUTS or case.root.parent.name != CURRENT_STUDY or case_differences(case.root):
+        raise ValueError("Refresh the current M0–M6 assembly before opening Revit.")
+    index = page(case)
+    if not index:
+        raise ValueError("Refresh matching files with python -m components.ui.common_revit STUDY_FOLDER")
+    path = index.parent / f"Common_{layout}.ifc"
+    data = path.read_bytes()
+    members = re.findall(
+        rb"(?m)^#\d+=IFC(?:BEAM|COLUMN|SLAB|PLATE|WALL|MEMBER|BUILDINGELEMENTPROXY)"
+        rb"\('([^']+)',#\d+,'([^']+)',\$,'([^']+)',", data)
+    actual = Counter(kind.decode("ascii") for _, _, kind in members)
+    if (actual != _expected(layout) or len({guid for guid, _, _ in members}) != len(members)
+            or data.count(b"=IFCBUILDINGSTOREY(") != 25
+            or data.count((" " + next(iter(FRAMES["BEAM"])) + "'").encode()) != actual["BEAM"]
+            or data.count(f" Steel {1000 * PLATE:g} mm'".encode()) != actual["PLATE"]
+            or data.count(b" CHS 406.4x20 mm'") != actual["BRACE"]):
+        raise ValueError(f"Revit member or section mismatch in {layout}.")
+    return path, data
+
+
+def open_current(case):
+    """Submit one verified current project to Revit 2027 without altering older exports.
+
+    [REF docs/source/components/ui/revit406.py.md]
+    """
+    path, data = _current_data(case)
+    return _stage(path, data, case.root.name, "Parts", "P36")
+
+
 def open_revit(study, layout, colour="Parts", *, net_folder=None):
     """Launch the selected IFC in a new Revit 2027 process and return its isolated session folder.
 
@@ -239,15 +274,19 @@ def open_revit(study, layout, colour="Parts", *, net_folder=None):
     source = Path(net_folder) if net_folder is not None else Path(study) / "PROGRESS_3D/Revit"
     name = f"{layout}_{colour}.ifc"
     data = _checked(source / name, layout, colour)
+    return _stage(source / name, data, layout, colour, "Net20" if net_folder is not None else "Archive")
+
+
+def _stage(source_path, data, layout, colour, basis):
+    name = f"{layout}_{colour}.ifc"
     _executable()
     base = _sessions()
     base.mkdir(parents=True, exist_ok=True)
-    basis = "Net20" if net_folder is not None else "Archive"
     session = Path(tempfile.mkdtemp(prefix=f"{basis}_{name[:-4]}_", dir=base))
     (session / name).write_bytes(data)
     (session / "request.json").write_text(json.dumps({
         "ifc": name, "basis": basis, "sha256": hashlib.sha256(data).hexdigest(),
-        "source": str((source / name).absolute()), "expected": sum(_expected(layout).values()),
+        "source": str(source_path.absolute()), "expected": sum(_expected(layout).values()),
     }, indent=2), encoding="utf-8")
     _submit(session, name)
     return session
@@ -258,7 +297,7 @@ def _main():
         print(json.dumps(check_link(sys.argv[2]), indent=2))
         return
     if sys.argv[1:2] == ["--launch"]:
-        if len(sys.argv) != 3 or not re.fullmatch(r"(Archive|Net20)_M[0-6]_(Parts|Use)_[a-z0-9_]+", sys.argv[2]):
+        if len(sys.argv) != 3 or not re.fullmatch(r"(Archive|Net20|P36)_M[0-6]_(Parts|Use)_[a-z0-9_]+", sys.argv[2]):
             raise ValueError("Invalid review session name")
         session = _sessions() / sys.argv[2]
         _, layout, colour, _ = session.name.split("_", 3)
@@ -279,7 +318,14 @@ def _main():
     parser.add_argument("colour", choices=COLOURS, default="Parts", nargs="?")
     parser.add_argument("--net-folder", type=Path)
     args = parser.parse_args()
-    print(open_revit(args.study, args.layout, args.colour, net_folder=args.net_folder))
+    from components.model.common_sections import CURRENT_STUDY
+    if args.study.resolve().name == CURRENT_STUDY:
+        if args.net_folder or args.colour != "Parts":
+            parser.error("Use the current model's Parts view without an archive override.")
+        from components.ui.opensees_studio_case import load_case
+        print(open_current(load_case(args.study.resolve() / args.layout)))
+    else:
+        print(open_revit(args.study, args.layout, args.colour, net_folder=args.net_folder))
 
 
 if __name__ == "__main__":

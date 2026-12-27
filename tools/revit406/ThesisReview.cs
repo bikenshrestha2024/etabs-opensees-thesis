@@ -99,7 +99,7 @@ public class ImportReview : IExternalApplication
             var data = request.RootElement;
             string name = data.GetProperty("ifc").GetString() ?? "";
             string basis = data.GetProperty("basis").GetString() ?? "";
-            if (!Regex.IsMatch(name, @"^M[0-6]_(Parts|Use)\.ifc\z") || basis is not ("Net20" or "Archive"))
+            if (!Regex.IsMatch(name, @"^M[0-6]_(Parts|Use)\.ifc\z") || basis is not ("Net20" or "Archive" or "P36"))
                 throw new InvalidDataException("Invalid review selection.");
             string source = Local(name);
             string digest = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(source)));

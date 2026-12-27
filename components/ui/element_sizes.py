@@ -224,6 +224,10 @@ def open_plated_ifc(case):
     if _net_study(case):
         from components.nbc105.chs406_report import asset
         return webbrowser.open(asset(case, "views").as_uri()+"#"+case.root.name)
+    from components.model.common_sections import CURRENT_STUDY
+    if case.root.parent.name == CURRENT_STUDY:
+        from components.ui.revit406 import open_current
+        return open_current(case)
     report = common_revit.page(case) or r90_plated_ifc.page(case)
     if report is None:
         raise ValueError("No matching Revit files for this model. Run: python -m components.ui.common_revit \"STUDY_FOLDER\"")

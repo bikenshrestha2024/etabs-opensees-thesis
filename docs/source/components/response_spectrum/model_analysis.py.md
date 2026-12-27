@@ -232,3 +232,7 @@ The response of a mode is proportional to its participation, so `run_model_spect
 [component_transfer.py](../shared/component_transfer.py.md) writes the CQC envelope of every component channel and an
 archive of the signed modal values. Results against the previous version:
 [speed and tolerance](../../../validation/20261222_LINEAR_SOLVER_SPEED_AND_TOLERANCE.md).
+
+## Support recovery for P-Delta
+
+Capture signed axial force before the first zero spectrum and retain it with the shared basis. In each mode, replace the geometric transverse term for the active elastic frames before participation and CQC. Only explicitly replaced damper hosts may be absent. Preserve raw signed support totals and end-pair corrections. The [M0–M6 check](../../../validation/20261227_HIERARCHY/SpectrumReview/README.md) reproduces the modal balance and independently combines support sums. Changed geometry, gravity, constraints or actuator assignments require a fresh solve.

@@ -66,6 +66,7 @@ def test_only_a_matching_export_opens(monkeypatch, tmp_path):
     (tmp_path / "Common_M1.ifc").write_text("geometry")
     common.write_index(tmp_path, [dict(layout="M1", model="a", config="b", braces=20, dampers=0, objects=5)])
     assert common.page(case) == tmp_path / "index.html"
+    assert "Beams 550 × 1000 mm" in common.page(case).read_text(encoding="utf8")
     opened = []
     monkeypatch.setattr("webbrowser.open", opened.append)
     monkeypatch.setattr("components.ui.opensees_studio_module._same_case", lambda c: c)
