@@ -290,3 +290,9 @@ The receiver side box is 2.910 m above the lower level. The crosshead is 2.455 m
 ## Beam 800 × 1,050 mm with 4.00 m storeys
 
 The receiver inventory checks the beam depth, storey height and top elevation before assigning mass. The direct beam work point remains the load path. See the [evidence and limitations](../../../validation/20261227_BEAM800X1050_STOREY4000/README.md).
+
+## Current floor schedule
+
+Use the actual width and depth at each span and the cumulative storey heights when constructing the floor and wall meshes.
+
+The nonlinear hinge builder receives the explicit OPENSEES_LINTEL_DEMAND_JSON path from the runner. The current study requires model-bound OpenSees object demands. An elastic build receives no hinge demand.

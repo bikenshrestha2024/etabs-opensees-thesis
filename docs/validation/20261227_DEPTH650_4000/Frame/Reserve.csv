@@ -1,0 +1,7 @@
+branch,beam_flags,flagged_spans,above_gross_depth,spans_above_gross_depth,above_effective_limit,worst_minimum_d_mm,tension_columns,over_ideal_4pct
+Base/Direct,0,0,0,0,0,,0,0
+Common/Direct,0,0,0,0,0,,0,0
+Common/AnnexB,56,30,24,12,28,1207.576999036001,4,4
+Detail/AnnexB,56,26,24,12,28,1207.576999036001,4,4
+Corner25/DirectPull,0,0,0,0,0,,0,0
+Corner25/YieldCap,32,18,0,0,4,1106.8428309778603,0,0

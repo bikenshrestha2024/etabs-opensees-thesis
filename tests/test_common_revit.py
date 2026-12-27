@@ -64,11 +64,11 @@ def test_only_a_matching_export_opens(monkeypatch, tmp_path):
     monkeypatch.setattr(common, "folder", lambda root: tmp_path)
     assert common.page(case) is None
     (tmp_path / "Common_M1.ifc").write_text("geometry")
-    common.write_index(tmp_path, [dict(layout="M1", model="a", config="b", braces=20, dampers=0, objects=5)])
+    common.write_index(tmp_path, [dict(layout="M1", model="a", config="b", beams=["Beam 1100*1150", "Beam 650*1050"], braces=20, dampers=0, objects=5)])
     assert common.page(case) == tmp_path / "index.html"
-    text = common.page(case).read_text(encoding="utf8")
-    for kind, name in (("BEAM", "Beams"), ("COLUMN", "columns")):                  # from the size list, never typed twice
-        assert f"{name} {next(iter(FRAMES[kind])).split()[1].replace('*', ' × ')} mm" in text
+    page = common.page(case).read_text(encoding="utf8")
+    assert "Beams 650 × 1050, 1100 × 1150 mm" in page
+    assert "columns 1,300 mm square, storeys 4.00 m" in page
     opened = []
     monkeypatch.setattr("webbrowser.open", opened.append)
     monkeypatch.setattr("components.ui.opensees_studio_module._same_case", lambda c: c)
@@ -85,3 +85,26 @@ def test_other_sizes_are_refused(monkeypatch, tmp_path):
     monkeypatch.setattr(common, "case_differences", lambda root: ["Beams: 500*1000 instead of 550*1000"])
     with pytest.raises(ValueError, match="500"):
         common.export(SimpleNamespace(root=tmp_path / "M1"), tmp_path)
+
+def test_four_metre_storeys_and_plate_geometry(monkeypatch):
+    model = _model()
+    for xyz in model["nodes"].values():
+        if xyz[2]:
+            xyz[2] = 4.
+    for f in model["frames"]:
+        f["length"] = np.linalg.norm(np.subtract(*(model["nodes"][str(n)] for n in f["nodes"])))
+    model["shells"][1]["area"] = 24.
+    monkeypatch.setattr(rev, "lintel_beam_hinge_plan", lambda *a, **k: {})
+    case = SimpleNamespace(payload=model)
+    parts = {p.kind: p for p in rev.members(case, layout=dict(legs=0), plate=PLATE, storey_height_m=4.)}
+    assert parts["PLATE"].bodies[0].size[2] == 4.
+    assert parts["BEAM"].bodies[0].centre[2] == 3.50
+    assert parts["BRACE"].bodies[0].centre[2] == 2.
+
+
+def test_mixed_and_missing_export_sizes_fail(tmp_path):
+    row = dict(layout="M0", objects=1, braces=0, dampers=0)
+    with pytest.raises(ValueError, match="beam sizes"):
+        common.write_index(tmp_path, [dict(row, beams=[])])
+    with pytest.raises(ValueError, match="beam sizes"):
+        common.write_index(tmp_path, [dict(row, beams=["Beam 900*1050"]), dict(row, beams=["Beam 650*1050"])])

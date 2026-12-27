@@ -1,0 +1,2 @@
+layout,branch,apexes,zones,columns,flexure_max,flexure_over,shear_MPa,shear_over,spans_over,upper_MPa,upper_over,critical_beam,storey,zone,width_mm,depth_mm,controlling_V,analysis_kN,capacity_kN,imbalance_kN,T_kNm,column_PM,columns_over,critical_column,column_storey,status
+M0,Direct,0,1738,450,0.9999930929959454,0,3.057406558504588,0,0,3.057406558504588,0,322,12,START,1100,1150,capacity,1697.2250979056882,2848.267491456584,0.0,311.56254351073136,0.9154286884483818,0,120,1,LAYOUT_SCREEN_ONLY

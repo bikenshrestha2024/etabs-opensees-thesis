@@ -189,3 +189,29 @@ def test_the_quick_check_differs_from_the_full_records_only_by_its_seconds():
     assert {k for k in ui.ALL_NONLINEAR if ui.ALL_NONLINEAR[k] != ui.QUICK_CHECK[k]} == {"Seconds (0 = full)"}
     assert ui.QUICK_CHECK["Seconds (0 = full)"] == ui.PEAK and ui.QUICK_CHECK.keys() == ui.ALL_NONLINEAR.keys()
     assert all((ui.peak_times_folder() / name).is_file() for name in ("Peak_Times_and_Intervals.xlsx", "Peak_Times_and_Intervals.docx", "Intervals.json"))
+
+
+def test_studio_quick_cli_schedules_all_published_intervals_in_rank_order(tmp_path, monkeypatch):
+    from components.ui import studio_damped_nltha as form
+    cases = [(f"M{i}", tmp_path / f"M{i}", str(i)) for i in range(7)]
+    monkeypatch.setattr(form, "layout_cases", lambda *_: cases)
+    queued = []
+    monkeypatch.setattr(form, "still_needed", lambda jobs: queued.extend(jobs) or [])
+    assert form.main([str(tmp_path), "--peak-window", "--dry-run"]) == 0
+    assert [(j["plan"]["event"], j["plan"]["orientation"], j["plan"]["peak_part"], j["name"])
+            for j in queued] == [(*piece, name) for piece in w.RUN_ORDER for name, *_ in cases]
+    assert all(j["plan"]["reinforcement"] == "DESIGNED" for j in queued)
+
+
+def test_peak_guard_refuses_changed_motion_or_undefined_piece(tmp_path):
+    event, order, part = w.RUN_ORDER[0]
+    row = next(r for r in json.loads((ROOT / w.STUDY / "Intervals.json").read_bytes())["intervals"] if r["rank"] == 1)
+    bad = tmp_path / "wrong.txt"
+    bad.write_text("wrong")
+    records = [dict(event=event, component=c, source=bad, source_sha256=row["record_sha256"][c]) for c in "AB"]
+    with pytest.raises(ValueError, match="Changed or reversed"):
+        w.published_piece(event, order, part, records)
+    with pytest.raises(ValueError, match="Changed or reversed"):
+        w.published_piece(event, order, part, records[::-1])
+    with pytest.raises(ValueError, match="No unique published"):
+        w.published_piece(event, order, 2, records)

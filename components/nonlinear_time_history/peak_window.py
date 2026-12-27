@@ -91,6 +91,35 @@ def parts(event, orientation):
     return max(1, len(pieces(event, orientation)))
 
 
+def published_piece(event, orientation, part, records):
+    """Require the actual A/B files and exact interval in the published research protocol.
+
+    Called before direction reversal. A similar peak does not establish motion identity.
+    [REF docs/source/components/nonlinear_time_history/peak_window.py.md]
+    """
+    import json
+    from pathlib import Path
+    from components.shared.file_hashing import sha256_file
+
+    path = Path(__file__).resolve().parents[2] / STUDY / "Intervals.json"
+    intervals = json.loads(path.read_bytes())["intervals"]
+    key = (event, orientation, part)
+    selected = [r for r in intervals if (r["event"], r["order"], r["part"]) == key]
+    if len(selected) != 1 or key not in RUN_ORDER:
+        raise ValueError(f"No unique published interval for {key}")
+    row = selected[0]
+    if ([r["component"] for r in records] != ["A", "B"]
+            or any(r["event"] != event or r["source_sha256"] != row["record_sha256"][r["component"]]
+                   or sha256_file(Path(r["source"])) != r["source_sha256"] for r in records)):
+        raise ValueError(f"Changed or reversed motion inputs for {event}. Review the interval study.")
+    chosen = of_files([r["source"] for r in records], orientation=orientation, part=part)
+    if (chosen.get("studied") != event or rank(*key) != row["rank"]
+            or (chosen["start_s"], chosen["duration_s"]) != (row["start_s"], row["duration_s"])
+            or not math.isclose(row["end_s"], row["start_s"] + row["duration_s"], abs_tol=1e-9)):
+        raise ValueError(f"Quick interval disagrees with the published study for {key}")
+    return chosen
+
+
 def _studied(dt, peak_s, peak_g):
     """Name of the studied pair with these peaks in either order, or None."""
     for name, row in STUDIED.items():

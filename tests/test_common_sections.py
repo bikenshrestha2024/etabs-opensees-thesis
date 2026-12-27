@@ -260,12 +260,13 @@ def test_no_new_module_starts_from_an_older_study():
     assert found <= ARCHIVE_READERS, f"Use common_sections.CURRENT_STUDY in {sorted(found - ARCHIVE_READERS)}"
 
 def test_uniform_beams_columns_and_accessible_roof():
-    assert common.CURRENT_STUDY == "U800"
+    assert common.CURRENT_STUDY == "Depth650_4000"
+    assert common.FRAMES["BEAM"]["Beam 1100*1150"] == pytest.approx(1.265)
     assert common.FRAMES["COLUMN"] == {"Col 1300*1300": 1.69}
-    assert common.FRAMES["BEAM"] == {"Beam 800*1000": .8}
+    assert common.FRAMES["BEAM"]["Beam 650*1050"] == pytest.approx(.6825)
     assert common.REBAR_MPA == 550
     p = _model()
-    p["nodes"] = {"1": [0, 0, 95], "2": [0, 0, 91.2]}
+    p["nodes"] = {"1": [0, 0, 100], "2": [0, 0, 96]}
     p["unfactored_patterns"] = {"Live": {"2": [0, 0, -46080]}, "Roof Live": {"1": [0, 0, -720]}}
     assert common.differences(p) == []
     for load, value in (("Roof Live", {"1": [0, 0, -1920]}), ("Live", {"1": [0, 0, -46080]})):
@@ -337,3 +338,93 @@ def test_member4000_rejects_stale_mass_and_cross_study_mixing(tmp_path):
     (path / CONFIG).write_text(json.dumps(config))
     with pytest.raises(ValueError):
         common._mass_basis(path)
+
+
+def test_u900_rejects_old_sections_height_and_inertia_even_when_the_name_matches():
+    model = _model()
+    model["diaphragms"] = [dict(master_xyz=[12., 9., 4.*i]) for i in range(1, 26)]
+    beam = model["frames"][2]
+    beam.update(physical_width_m=.9, physical_depth_m=1.05)
+    beam["properties"].update(A=.945, section="Beam 900*1050", Iy=.9*1.05**3/12, Iz=1.05*.9**3/12)
+    assert not common.differences(model, scheduled=True)
+    beam["properties"]["Iy"] *= 8/9
+    assert "inertia" in str(common.differences(model, scheduled=True))
+    beam["properties"]["Iy"] *= 9/8
+    model["diaphragms"][9]["master_xyz"][2] = 38.
+    assert "levels" in str(common.differences(model, scheduled=True))
+    model["diaphragms"][9]["master_xyz"][2] = 40.
+    beam["properties"].update(section="Beam 800*1050", A=.84)
+    assert common.differences(model, scheduled=True)
+
+
+def test_u900_rejects_legacy_geometry_and_steel_even_with_current_marker(tmp_path):
+    path = tmp_path / "M3"
+    path.mkdir()
+    cfg = dict(member_scope=dict(study="U900_4000", layout="M3", hardware_mass=False),
+               roof_trial=dict(reinforcement_trial_MPa=550, roof_live_kPa=1.5),
+               core_trial=dict(storey_height_m=4., columns_mm=[1300, 1300], wall_plate_mm=36.,
+                               resize=dict(beam_m=[.9, 1.05], slab_m=.14)))
+    (path / CONFIG).write_text(json.dumps(cfg))
+    assert common._mass_basis(path) == "U900_4000"
+    for group, key, value in (("roof_trial","reinforcement_trial_MPa",500),
+                              ("core_trial","wall_plate_mm",28), ("core_trial","columns_mm",[1100,1250]),
+                              ("core_trial","storey_height_m",3.8), ("core_trial","resize",dict(beam_m=[.8,1.05],slab_m=.14)),
+                              ("member_scope","hardware_mass",True)):
+        bad = copy.deepcopy(cfg)
+        bad[group][key] = value
+        (path / CONFIG).write_text(json.dumps(bad))
+        with pytest.raises(ValueError):
+            common._mass_basis(path)
+
+
+def test_u900_lintel_grade_is_automatic_and_explicit_stale_override_is_rejected(tmp_path, monkeypatch):
+    from components.model.lintel_beam_hinge import _lintel_grade
+
+    monkeypatch.delenv("OPENSEES_LINTEL_FY_MPA", raising=False)
+    assert _lintel_grade({}, None) == 500.
+    (tmp_path / CONFIG).write_text(json.dumps(dict(member_scope=dict(study=common.CURRENT_STUDY),
+                                                  roof_trial=dict(reinforcement_trial_MPa=550))))
+    assert _lintel_grade({}, tmp_path) == 550.
+    assert _lintel_grade(_model(), None) == 550.
+    monkeypatch.setenv("OPENSEES_LINTEL_FY_MPA", "500")
+    with pytest.raises(ValueError, match="Fe550"):
+        _lintel_grade(_model(), tmp_path)
+
+
+def test_u900_never_falls_back_to_archived_lintel_demand(tmp_path):
+    from components.model.lintel_beam_hinge import lintel_beam_hinge_plan
+
+    (tmp_path / CONFIG).write_text(json.dumps(dict(member_scope=dict(study=common.CURRENT_STUDY))))
+    with pytest.raises(ValueError, match="explicit current OpenSees"):
+        lintel_beam_hinge_plan(_model(), "TBI", model_dir=tmp_path)
+
+
+def test_selective_schedule_is_exact_for_every_object_and_rejects_wrong_map():
+    widths = {str(i): 650 for i in range(750)}
+    widths["7"] = 850
+    cfg = dict(beam_widths_mm=widths,
+               frame_property_overrides={"7": dict(assigned_section="Beam 850*1050", width_m=.85, depth_m=1.05)})
+    assert common._widths(cfg) == widths
+    for key, replacement in [("7", 900), ("10", 651), ("11", 700), ("11", True)]:
+        bad = copy.deepcopy(cfg)
+        bad["beam_widths_mm"][key] = replacement
+        with pytest.raises(ValueError):
+            common._widths(bad)
+    del widths["14"]
+    with pytest.raises(ValueError):
+        common._widths(cfg)
+
+
+def test_transfer_width_is_bounded_by_actual_depth_and_heights_are_explicit():
+    assert [(i,h) for i,h in enumerate(common.STOREY_MM,1) if h != 4000] == [(13,3800),(25,3800)]
+    assert sum(common.STOREY_MM) == 99600
+    widths = {str(i):650 for i in range(750)}
+    widths["288"] = 1100
+    cfg = dict(member_scope={"study": common.CURRENT_STUDY}, beam_widths_mm=widths,
+               frame_property_overrides={"288":dict(assigned_section="Beam 1100*1150",width_m=1.1,depth_m=1.15)})
+    for ds in (None, {}, dict.fromkeys(widths,1050)):
+        cfg["beam_depths_mm"] = ds
+        with pytest.raises(ValueError,match="width <= depth"):
+            common._widths(cfg)
+    cfg["beam_depths_mm"]["288"] = 1150
+    assert common._widths(cfg) == widths

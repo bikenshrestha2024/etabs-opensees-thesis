@@ -165,6 +165,34 @@ def literature_section_inventory(data, config):
     result={}
     # A size study gives a member a new section. It has no template, so its fibres come from the reinforcement design or the tube itself.
     resized={row.get("assigned_section"):source for source,row in (config.get("section_overrides") or {}).items() if source in mapping}
+    # A transfer span may override the base beam. Match the object AND its geometry
+    # before admitting that name. Its bars must still come from the selected design.
+    from components.model.common_sections import CURRENT_STUDY, _widths
+    if config.get("member_scope", {}).get("study") == CURRENT_STUDY:
+        widths = _widths(config)
+        depths = config["beam_depths_mm"]
+        baseline = [key for key, row in config["section_overrides"].items()
+                    if row.get("assigned_section") == "Beam 650*1050" and key in mapping]
+        if len(baseline) != 1:
+            raise ValueError("Missing the current base beam mapping")
+        seen = set()
+        for f in frames:
+            if f["category"] != "BEAM":
+                continue
+            key = str(f["object"])
+            if key not in widths:
+                raise ValueError("Unknown scheduled beam " + key)
+            w, h = widths[key], depths[key]
+            assigned = f"Beam {w}*{h}"
+            if (f["properties"]["section"] != assigned or f.get("physical_width_m") != w/1000
+                    or f.get("physical_depth_m") != h/1000
+                    or not math.isclose(f["properties"]["A"], w*h/1e6, rel_tol=1e-7)
+                    or families[assigned] != {"BEAM"}):
+                raise ValueError("Stale member override for beam " + key)
+            resized[assigned] = baseline[0]
+            seen.add(key)
+        if seen != set(widths):
+            raise ValueError("Incomplete beam map in the frame inventory")
     for name in sorted(counts):
         target=mapping.get(name)
         if target is None and name in resized:

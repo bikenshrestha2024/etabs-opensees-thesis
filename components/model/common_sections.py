@@ -16,14 +16,16 @@ from pathlib import Path
 SINCE = "2026-12-27"
 SAME, DIFFERENT = "CURRENT_SECTIONS", "OTHER_SECTIONS"
 REBAR_MPA = 550  # longitudinal design basis, independent of nonlinear material qualification
-# The user decided on 27 December 2026: beams 650 × 1,050 mm, wider only at the outrigger and cap truss levels as required.
-# U800 stays here only until the accepted 650 mm study is published. Change the study and FRAMES together.
-CURRENT_STUDY = "U800"               # folder with M0 to M6 that every new check, run and report uses
+REFERENCE_STUDY = "U900_4000"
+FIRST_SCHEDULE = "Selective650_4000"
+CURRENT_STUDY = "Depth650_4000"
+STOREY_MM = tuple(3800 if k in (13, 25) else 4000 for k in range(1, 26))
+SCHEDULES = (FIRST_SCHEDULE, CURRENT_STUDY)
 ROUND_MM = 406.4, 20                                    # outer diameter and wall of the round brace, no ribs
 FORMER_TUBE_MM, FORMER_RIBS_MM = (350, 16), (84, 15)    # archive only: square tube with one rib along the middle of each face
 FRAMES = {                                              # section name and area in m2
     "COLUMN": {"Col 1300*1300": 1.69},
-    "BEAM": {"Beam 800*1000": .8},
+    "BEAM": {f"Beam {w}*{d}": w*d/1e6 for d in (1050, 1150) for w in range(650, min(d, 1100) + 1, 50)},
     "BRACE": {"{:g}*{:g} CHS".format(*ROUND_MM): math.pi / 4 * (ROUND_MM[0] ** 2 - (ROUND_MM[0] - 2 * ROUND_MM[1]) ** 2) / 1e6},
 }
 FORMER_BRACE = {"{0}*{0}*{1} SHS ribs {2}*{3}".format(*FORMER_TUBE_MM, *FORMER_RIBS_MM): .026416}
@@ -57,7 +59,7 @@ def _join(values):
     return " and ".join(sorted(values))
 
 
-def differences(payload, *, replaced=(), dampers=(), former=False, member4000=False):
+def differences(payload, *, replaced=(), dampers=(), former=False, member4000=False, scheduled=False, mixed_height=False):
     """Plain sentences for every element type that differs from the common sections; empty when the model has them.
 
     ``replaced`` names the steel braces whose place the dampers take. They carry no force, so their size does not count.
@@ -67,7 +69,15 @@ def differences(payload, *, replaced=(), dampers=(), former=False, member4000=Fa
     replaced, found, grades = set(map(str, replaced)), [], set()
     shape, stiffness = _brace(former)
     sections = dict(FRAMES)
-    roof_m = 95.
+    if not scheduled:
+        sections["BEAM"] = {"Beam 650*1050": .6825}
+    levels = [sum(STOREY_MM[:i])/1000 if mixed_height else 4.*i for i in range(1, 26)]
+    roof_m = levels[-1]
+    if not member4000 and not former and "diaphragms" in payload:
+        if sorted(g["master_xyz"][2] for g in payload["diaphragms"]) != levels:
+            found.append("Expected 25 levels at the declared storey heights")
+    if former:
+        roof_m = 95.
     if member4000:
         if former:
             raise ValueError("Member4000 cannot use a legacy brace")
@@ -92,6 +102,12 @@ def differences(payload, *, replaced=(), dampers=(), former=False, member4000=Fa
                 if any(p.get(k) != v for k, v in shape.items()) or any(
                         not math.isclose(p.get(k, 0.), v, rel_tol=1e-6) for k, v in stiffness.items()):
                     other[p["section"]] = " with a different tube or inertia"
+            elif not member4000 and not former and ("physical_width_m" in frame or "config_sha256" in payload):
+                width, depth = tuple(float(v)/1000 for v in p["section"].split()[1].split("*")) if kind == "BEAM" else (1.3, 1.3)
+                if (not math.isclose(frame.get("physical_width_m", -1.), width) or frame.get("physical_depth_m") != depth
+                        or not math.isclose(p.get("Iy", 0), width * depth**3 / 12, rel_tol=1e-7)
+                        or not math.isclose(p.get("Iz", 0), depth * width**3 / 12, rel_tol=1e-7)):
+                    other[p["section"]] = " with inconsistent dimensions or inertia"
         if other:
             found.append(f"{NAMES[kind]}: {_join(k + v for k, v in other.items())} instead of {_join(wanted)}")
     for kind, wanted in SHELLS.items():
@@ -122,6 +138,56 @@ def differences(payload, *, replaced=(), dampers=(), former=False, member4000=Fa
     return found
 
 
+def _depths(cfg, widths):
+    """Reject a missing dimension, an over-wide section or a stale map of the transfer beams."""
+    depths = cfg.get("beam_depths_mm")
+    if depths is None and cfg.get("member_scope", {}).get("study") != CURRENT_STUDY:
+        depths = dict.fromkeys(widths, 1050)
+    if (not isinstance(depths, dict) or depths.keys() != widths.keys()
+            or any(type(d) is not int or d not in (1050, 1150) or widths[key] > d
+                   for key, d in depths.items())):
+        raise ValueError("Every beam needs its actual depth and width <= depth")
+    return depths
+
+
+def _widths(cfg):
+    """Reconcile the 750 common span widths with the exact overrides sent to assembly."""
+    widths = cfg.get("beam_widths_mm", {})
+    if (not isinstance(widths, dict) or len(widths) != 750
+            or any(not key.isdecimal() or type(value) is not int or value not in range(650, 1101, 50)
+                   for key, value in widths.items())):
+        raise ValueError("Expected 750 physical beam widths from 650 to 1100 mm in 50 mm steps")
+    depths = _depths(cfg, widths)
+    overrides = {key: dict(assigned_section=f"Beam {w}*{depths[key]}", width_m=w/1000, depth_m=depths[key]/1000)
+                 for key, w in widths.items() if (w, depths[key]) != (650, 1050)}
+    if cfg.get("frame_property_overrides", {}) != overrides:
+        raise ValueError("Physical beam widths differ from assembly overrides")
+    return widths
+
+
+def _check_inventory(folder, payload, hosts, cfg):
+    """Count the actual analysis components, excluding steel placeholders replaced by dampers."""
+    from collections import Counter
+
+    expected = dict(M0=(0, 0), M1=(20, 0), M2=(0, 20), M3=(56, 0), M4=(36, 20), M5=(112, 0), M6=(72, 40))
+    widths = _widths(cfg) if cfg["member_scope"]["study"] in SCHEDULES else None
+    beams = [f for f in payload["frames"] if f["category"] == "BEAM"]
+    objects = {str(f["object"]) for f in beams}
+    if len(objects) != 750 or (widths is not None and set(widths) != objects):
+        raise ValueError("Expected the same 750 physical beam locations")
+    depths = _depths(cfg, widths) if widths else dict.fromkeys(objects, 1050)
+    if any(f["properties"]["section"] != f"Beam {widths[str(f['object'])] if widths else 900}*{depths[str(f['object'])]}" for f in beams):
+        raise ValueError("A beam segment differs from its assigned span width")
+    replaced = set(map(str, hosts))
+    active = Counter(f["category"] for f in payload["frames"] if str(f["object"]) not in replaced)
+    if ((active["BRACE"], len(hosts)) != expected.get(folder.name)
+            or active["BEAM"] != 3300 or active["COLUMN"] != 450):
+        raise ValueError("The 4 m study frame or damper inventory differs")
+    counts = Counter((s["category"], s["properties"].get("steel_plate_m")) for s in payload["shells"])
+    if counts != {("SHEAR WALL", PLATE): 3200, ("SHEAR WALL", None): 200, ("FLOOR", None): 7000}:
+        raise ValueError("The 4 m study requires the current plate, coupling regions and slab mesh")
+
+
 @functools.lru_cache(maxsize=32)
 def _read(folder, stamp, former=False):
     """Differences and the size of every beam and column of one saved layout, kept until its model or damper review changes."""
@@ -138,17 +204,23 @@ def _read(folder, stamp, former=False):
     member4000 = cfg.get("member_scope", {}).get("study") == "Member4000"
     payload, review = json.loads(path.read_bytes()), review_path(folder, sha256_file(path))
     legs = json.loads(review.read_bytes()).get("proposed", []) if review.is_file() else []
-    if member4000:
+    current = cfg.get("member_scope", {}).get("study") in (*SCHEDULES, REFERENCE_STUDY)
+    if not current and not former and "config_sha256" in payload:
+        raise ValueError(f"Archived or unmarked model. Expected {CURRENT_STUDY}")
+    if current:
+        if former:
+            raise ValueError("A current model cannot use the archived brace")
         _mass_basis(path.parent)
         if payload.get("config_sha256") != sha256_file(config):
-            raise ValueError("Member4000 model and configuration differ")
+            raise ValueError("The 4 m model and configuration differ")
         hosts = trial_hosts(path.parent, sha256_file(path), payload["config_sha256"], cfg)
         if len(hosts) != len(legs) or len({str(leg["source_frame"]) for leg in legs}) != len(legs):
-            raise ValueError("Member4000 damper legs are missing or duplicated")
+            raise ValueError("The 4 m damper legs are missing or duplicated")
+        _check_inventory(path.parent, payload, hosts, cfg)
         if any(event["source"].startswith(("STUDS:", "RECEIVER:")) for event in payload["load_provenance"]):
-            raise ValueError("Member4000 includes hardware loads")
+            raise ValueError("The 4 m study includes hardware loads")
     places = {(f["category"], str(f["object"])): f["properties"]["section"] for f in payload["frames"] if f["category"] != "BRACE"}
-    return differences(payload, replaced=[leg["source_frame"] for leg in legs], dampers=[leg["parameters"] for leg in legs], former=former, member4000=member4000), places
+    return differences(payload, replaced=[leg["source_frame"] for leg in legs], dampers=[leg["parameters"] for leg in legs], former=former, member4000=member4000, scheduled=current, mixed_height=cfg.get("member_scope", {}).get("study") == CURRENT_STUDY), places
 
 
 def _layout(folder, former=False):
@@ -177,6 +249,8 @@ def require_current(folder):
     [REF docs/source/components/model/common_sections.py.md]
     """
     found = case_differences(folder)
+    if not found and _mass_basis(Path(folder)) in (FIRST_SCHEDULE, REFERENCE_STUDY):
+        found.append("Previous uniform-height schedules are for review only")
     if found:
         raise ValueError(f"{Path(folder).name} is not the current building. {'. '.join(found)}. Use the study {CURRENT_STUDY}.")
 
@@ -210,6 +284,21 @@ def _mass_basis(folder):
         return None
     cfg = json.loads(path.read_bytes())
     scope = cfg.get("member_scope", {})
+    if scope.get("study") in (*SCHEDULES, REFERENCE_STUDY):
+        selective = scope["study"] in SCHEDULES
+        if selective:
+            _widths(cfg)
+        if scope["study"] == CURRENT_STUDY and cfg.get("storey_heights_mm") != list(STOREY_MM):
+            raise ValueError("Use 3.8 m between 12–13 and 24–25, and 4 m elsewhere")
+        trial, roof = cfg.get("core_trial", {}), cfg.get("roof_trial", {})
+        resize = trial.get("resize", {})
+        if (scope.get("layout") != folder.name or scope.get("hardware_mass") is not False
+                or "connection_weights" in cfg or roof.get("reinforcement_trial_MPa") != REBAR_MPA
+                or roof.get("roof_live_kPa") != 1.5 or trial.get("storey_height_m") != 4.
+                or trial.get("columns_mm") != [1300, 1300] or trial.get("wall_plate_mm") != 36.
+                or resize.get("beam_m") != [(.65 if selective else .9), 1.05] or resize.get("slab_m") != .14):
+            raise ValueError("The 4 m study requires current Fe550, floor geometry and member loads")
+        return scope["study"]
     if scope.get("study") == "Member4000":
         trial = cfg.get("core_trial", {})
         if (scope.get("layout") != folder.name or scope.get("hardware_mass") is not False
@@ -271,6 +360,8 @@ def require_current_study(root):
     [REF docs/source/components/model/common_sections.py.md]
     """
     found = note(root)
+    if found == SAME and _mass_basis(Path(root) / "M0") in (FIRST_SCHEDULE, REFERENCE_STUDY):
+        found = "Previous uniform-height schedules are for review only."
     if found != SAME:
         raise ValueError(f"{Path(root).name} is not the current building. {found} Use the study {CURRENT_STUDY}.")
 
@@ -279,9 +370,14 @@ def main(argv=None):
     """[REF docs/source/components/model/common_sections.py.md]"""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("study", type=Path, help="Folder that holds M0 to M6")
-    rows = study(parser.parse_args(argv).study)
+    root = parser.parse_args(argv).study
+    rows = study(root)
     for row in rows:
-        print(row["layout"], "current sections" if row["status"] == SAME else row["differences"])
+        if row["status"] == SAME:
+            label = "reference only" if _mass_basis(root / row["layout"]) in (FIRST_SCHEDULE, REFERENCE_STUDY) else "current sections"
+            print(row["layout"], label)
+        else:
+            print(row["layout"], row["differences"])
     return int(any(row["status"] != SAME for row in rows))
 
 

@@ -10,7 +10,7 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from components.model.common_sections import FRAMES, PLATE, ROUND_MM, case_differences
+from components.model.common_sections import FRAMES, PLATE, ROUND_MM, STOREY_MM, case_differences
 from components.model.support_case_contract import PROJECT_PRIMARY_32
 from components.sections.retained_fvd import study_layout
 from components.shared.file_hashing import sha256_file
@@ -18,6 +18,7 @@ from components.ui import r90_revit as rev
 
 LAYOUTS = tuple(f"M{i}" for i in range(7))
 MANIFEST = "Revit.json"
+STOREY_HEIGHT_M = tuple(h / 1000 for h in STOREY_MM)
 
 
 def folder(root):
@@ -28,7 +29,7 @@ def folder(root):
 def write_ifc(out, layout, parts):
     """Write one layout as an IFC2x3 file in metres. [REF docs/source/components/ui/common_revit.py.md]"""
     tag = "Common_" + layout
-    model = rev.Ifc(tag)
+    model = rev.Ifc(tag, storey_height_m=STOREY_HEIGHT_M)
     for part in parts:
         model.add(part)
     text = model.finish()
@@ -51,11 +52,11 @@ def export(case, out):
     layout = study_layout(case)
     if layout is None:
         raise ValueError(f"{name} needs its damper review and wall mesh plan before the export.")
-    parts = list(rev.members(case, layout=layout, plate=PLATE))
+    parts = list(rev.members(case, layout=layout, plate=PLATE, storey_height_m=STOREY_HEIGHT_M))
     counts = Counter(p.kind for p in parts)
     if counts != Counter({**rev.FIXED_COUNTS, "BRACE": layout["braces"], "FVD": layout["legs"]}):
         raise ValueError(f"{name} has another number of members: {dict(counts)}")
-    blocked = [x for x in rev.conflicts(parts) if x["scope"] == "OPENING_ENVELOPE" and not x["second"].startswith("S")]
+    blocked = [x for x in rev.conflicts(parts, storey_height_m=STOREY_HEIGHT_M) if x["scope"] == "OPENING_ENVELOPE" and not x["second"].startswith("S")]
     write_ifc(out, name, parts)
     rev.table(Path(out) / f"Common_{name}_members.csv",
               [dict(member=p.key, family=p.kind, storey=p.level, section=p.section, model_objects=p.source) for p in parts])
@@ -64,20 +65,29 @@ def export(case, out):
         x, y, z = case.payload["nodes"][str(tag)]
         supports.append(dict(support=tag, x_m=x, y_m=y, z_m=z))
     rev.table(Path(out) / f"Common_{name}_supports.csv", supports)
-    return dict(layout=name, model=case.model_sha256, config=case.config_sha256, braces=layout["braces"], dampers=layout["legs"], objects=len(parts), openings_to_review=len(blocked))
+    beam_sizes = sorted({p.section for p in parts if p.kind == "BEAM"})
+    return dict(layout=name, model=case.model_sha256, config=case.config_sha256, beams=beam_sizes, braces=layout["braces"], dampers=layout["legs"], objects=len(parts), openings_to_review=len(blocked))
 
 
 def write_index(out, rows):
     """Write the page behind the Revit button and the fingerprints of the files. [REF docs/source/components/ui/common_revit.py.md]"""
     out = Path(out)
     lines = "".join(f'<tr><td><a href="Common_{r["layout"]}.ifc">Common_{r["layout"]}.ifc</a></td><td>{r["objects"]:,}</td><td>{r["braces"]}</td><td>{r["dampers"]}</td></tr>' for r in rows)
-    beam, column = (next(iter(FRAMES[kind])).split()[1].replace("*", " × ") for kind in ("BEAM", "COLUMN"))
+    # Read the exported geometry. A nominal base size can conceal transfer beams.
+    sets = {tuple(sorted(r["beams"])) for r in rows}
+    if len(sets) != 1 or not all(sets) or not set(next(iter(sets))) <= FRAMES["BEAM"].keys():
+        raise ValueError("Missing, mixed or unrecognised beam sizes in IFC exports")
+    beams = sorted(next(iter(sets)), key=lambda s: int(s.split()[1].split("*")[0]))
+    column = next(iter(FRAMES["COLUMN"])).split()[1].split("*")
+    if len(column) != 2 or column[0] != column[1]:
+        raise ValueError("Review requires square columns")
+    beam = ", ".join(s.removeprefix("Beam ").replace("*", " × ") for s in beams)
     page = f"""<!doctype html><meta charset="utf-8"><title>Common sizes · Revit</title>
 <style>body{{font:17px/1.55 Segoe UI,sans-serif;color:#15324b;max-width:900px;margin:4% auto;padding:18px}}table{{width:100%;text-align:left;border-collapse:collapse}}td,th{{padding:9px;border-bottom:1px solid #cbd7df}}</style>
 <h1>Common sizes · Revit</h1>
 <p>In Revit choose <b>Insert → Link IFC</b> and one layout below. All files share the same origin and storeys.</p>
 <table><tr><th>File</th><th>Members</th><th>Steel braces</th><th>Dampers</th></tr>{lines}</table>
-<p>Beams {beam} mm, columns {column} mm, walls 600 mm with one {1000 * PLATE:g} mm steel plate, coupling beams 600 × 1,500 mm, slabs 140 mm, braces round tube {ROUND_MM[0]} × {ROUND_MM[1]} mm without ribs.</p>
+<p>Beams {beam} mm, columns {int(column[0]):,} mm square, storeys 4.00 m except 3.80 m between L12–13 and L24–25, walls 600 mm with one {1000 * PLATE:g} mm steel plate, coupling beams 600 × 1,500 mm, slabs 140 mm, braces round tube {ROUND_MM[0]} × {ROUND_MM[1]} mm without ribs.</p>
 <p>The members follow the axes of the analysis model, so solids overlap at joints. A damper is shown only as its axis. Bars, studs, welds and gusset plates are not included. Research geometry, not for fabrication.</p>"""
     index = out / "index.html"
     index.write_text(page, encoding="utf-8", newline="\n")

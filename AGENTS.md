@@ -34,13 +34,11 @@ A new module needs a row in the README of its folder, a guide `docs/source/<path
 
 ## One current building — the same for Codex and Claude (user decision, 2026-12-26)
 
-**Beams are 650 × 1,050 mm, wider only at the outrigger and cap truss levels where the checks need it** (user decision, 2026-12-27). The width map is the same in M0 to M6. The 800 and 900 mm studies are comparisons and never the design. `common_sections.py` still lists `U800`, because no 650 mm study is published and accepted yet. Change that list in the same commit that publishes the accepted 650 mm study.
+**Current research model, 27 December 2026.** [M0–M6 schedule and results](docs/validation/20261227_DEPTH650_4000/README.md). Use `Depth650_4000/Cases` and match both `ScreenWidths.json` and `Depths.json`. The 750 beams start at 650 × 1,050 mm. Every width is at most the depth. Storeys 13 and 25 are 3.80 m high and the other 23 are 4.00 m high. Roof elevation is 99.60 m. Columns are 1,300 mm square. Use M45, Fe550, net P36 walls, 600 × 1,500 mm coupling beams, 140 mm ShellDKGQ slabs and CHS 406.4 × 20 mm without ribs. Local connections are idealized. Hardware masses are excluded. Use Frame/Nominal/DirectPull plus EnvelopeLinks.csv. Retain direct forces and nominal inverted-V imbalance. Report the extra 2.75 factor on adjacent RC seismic actions only as a sensitivity, per the thesis assumption. Its 56 shared beam-zone and four column flags do not block numerical tests. This is not a code exemption or design approval.
 
-**Reference until then:** `Level800/U800`. The paired `Level750/U750` study changes only the ordinary beam width to 750 mm. Use it for comparison only. Roof800/U800 is the pre-hardware parent. Retire Direct800 and Compare750 because the first mass split used the wrong reference floor.
-
-| Element | Size, the same at every storey and in every layout |
+| Element | Same assignment at each location across layouts |
 |---|---|
-| Beams | **650 × 1,050 mm**, wider only at the outrigger and cap truss levels as required. `U800` has 800 × 1,000 mm |
+| Beams | 650 × 1050 mm typical. Levels 12, 13 and 25 have wider beams and 28 spans at levels 12 and 13 are 1150 mm deep |
 | Columns | 1300 mm square |
 | Walls and coupling beams | 600 mm, coupling beams modelled as beams |
 | Plate in every wall pier | 36 mm, fy 345 MPa, none in the coupling beams |
@@ -49,9 +47,9 @@ A new module needs a row in the README of its folder, a guide `docs/source/<path
 | Dampers | Cd 5,200 kN(s/m)^0.4, α 0.4, inverted V, no ribs |
 | Concrete | M45 |
 
-Read the [beam width comparison](docs/validation/20261227_WIDTH_REVIEW/README.md) first. Match the seven hashes in each Build/Weights.csv before combining actions. Receiver side boxes sit 2.910 m and crossheads 2.455 m above the lower floor. Use Fe550 for design, 4 kPa live load on levels 1–24, 1.5 kPa on the accessible roof and 1.5 kPa each for partition and finish. Keep histories on hold until the frame, composite transfer, receiver, anchorage and nonlinear detailing checks are resolved.
+Use 4 kPa live load on levels 1–24, 1.5 kPa on the accessible roof and 1.5 kPa each for partition and finish. Distinguish full D + L, capacity gravity and seismic weight.
 
-**RC assessment.** Start with [M0 and the common schedule](docs/validation/20261227_WIDTH_REVIEW/System.md). Offset/U800 is the revised fixed-action RC candidate. Separate the direct, support-specific and upper brace reactions from the amplified comparison. No earthquake tests until the open issues are resolved.
+**Analysis limits.** Match all model, configuration and load digests. The uniform 900 mm comparison and all previous histories are separate. Check direct actions, brace imbalance and the uncapped amplified comparison separately. Earthquake peaks remain conditional on complete acceptance, including wall mesh and transfer verification.
 
 Before any run or design:
 
@@ -59,7 +57,7 @@ Before any run or design:
 python -m components.model.common_sections "<folder with M0 to M6>"
 ```
 
-Exit code 0 means the current building. The list and the study name are only in [common_sections.py](components/model/common_sections.py) ([guide](docs/source/components/model/common_sections.py.md)). The nonlinear runner, the damper sizing and the shared linear runs refuse another building. Import `CURRENT_STUDY` instead of typing a study name.
+A zero exit means consistent sections within the named study. The uniform-height Selective650_4000 and U900_4000 schedules are for reference only. Use require_current_study for new runs. See [common sections](components/model/common_sections.py) and its [guide](docs/source/components/model/common_sections.py.md).
 
 **Floors are `ShellDKGQ`, never `ShellMITC4`** (`FLOOR_SHELL` in [shell_actions.py](components/shared/shell_actions.py), [why](docs/source/components/shared/shell_actions.py.md#floor-element)). Until 26 December 2026 the slab took 37% of the load of a cracked beam and 81% of a yielded one, so beam forces from older gravity, ESM, MRSM and earthquake runs are too low. Do not use them for a decision.
 

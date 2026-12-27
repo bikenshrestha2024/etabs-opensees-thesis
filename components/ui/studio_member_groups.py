@@ -37,6 +37,7 @@ PLATES = "09 Steel plates in the walls"      # only in models that have them
 BRACES = "04 Braces · "                      # the rest of this name is the brace section of the model
 BEAMS = "01 Beams · "                        # the rest of this name is the beam size of the model
 ARCHIVE_BEAMS = {(480, 1000), (550, 1000)}   # mm, beams of earlier studies whose saved projects still open
+CURRENT_COLUMN = "02 Columns · 1300 × 1300 mm"
 
 
 def beam_group(width, depth):
@@ -68,6 +69,10 @@ def _groups_for(groups):
     names = FAMILIES
     if beams:
         names = {**SIZED, "BEAM": beams, "BRACE": next((g for g in groups if g.startswith(BRACES)), SIZED["BRACE"])}
+    if CURRENT_COLUMN in groups:
+        more = {g: g for g in groups if g.startswith(BEAMS) and g != beams}
+        names = {"BEAM": beams, **more, "COLUMN": CURRENT_COLUMN,
+                 **{k: v for k, v in names.items() if k not in ("BEAM", "COLUMN", "LARGE_COLUMN")}}
     return {**names, PLATE: PLATES} if PLATES in groups else names
 
 
@@ -75,6 +80,8 @@ def complete(evidence):
     """True when a saved Studio project has every size group. [REF docs/source/components/ui/studio_member_groups.py.md]"""
     saved = evidence.get("member_group_counts", {})
     fixed = set(SIZED.values()) - {SIZED["BRACE"], SIZED["BEAM"]}
+    if CURRENT_COLUMN in saved:
+        fixed = (fixed - {SIZED["COLUMN"], SIZED["LARGE_COLUMN"]}) | {CURRENT_COLUMN}
     return fixed <= set(saved) and all(any(g.startswith(start) for g in saved) for start in (BRACES, BEAMS))
 
 
@@ -83,6 +90,8 @@ def _size_group(role, section, brace=None, plate=0.):
         dims = section["b"], section["h"]
         if role == "BEAM":
             return beam_group(*dims)
+        if role == "COLUMN" and dims == (1300, 1300):
+            return CURRENT_COLUMN
         if role == "COLUMN" and dims == (1250, 1250):
             return SIZED["LARGE_COLUMN"]
         expected = {"COLUMN": (1100, 1100), "BRACE": (350, 350)}
@@ -179,6 +188,15 @@ def assign(project, evidence, headers, brace=None):
     plate = next((sections[el["sec"]]["t"] for el in project["elements"] if el["group"] == PLATE), 0.)
     own = dict(BRACE=braces, BEAM=beam_group(first["b"], first["h"]) if first else SIZED["BEAM"])
     groups = {own.get(role, name): [] for role, name in SIZED.items()}
+    columns = {(sections[e["sec"]]["b"], sections[e["sec"]]["h"]) for e in project["elements"] if e["group"] == "COLUMN"}
+    if columns == {(1300, 1300)}:
+        groups.pop(SIZED["COLUMN"])
+        groups.pop(SIZED["LARGE_COLUMN"])
+        groups[CURRENT_COLUMN] = []
+        for e in project["elements"]:
+            if e["group"] == "BEAM":
+                section = sections[e["sec"]]
+                groups.setdefault(beam_group(section["b"], section["h"]), [])
     header, links, plates = None, [], []
     for el, a in zip(project["elements"], evidence["element_assignments"], strict=True):
         tag = el["tag"]

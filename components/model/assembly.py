@@ -1001,7 +1001,8 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
             layout = cfg["outrigger_layout"]
             moved = invert_steel(nodes, frame_elements, cfg["display_member_roles"], layout["damped"], _basis,
                                  lower=trial.get("v_steel", False), crossed=not chevron,
-                                 storey_height_m=trial.get("storey_height_m", 3.8))
+                                 storey_height_m=trial.get("storey_height_m", 3.8),
+                                 storey_heights_mm=cfg.get("storey_heights_mm"))
             if len(moved) != dict(M0=0, M1=20, M2=0, M3=56, M4=36, M5=112, M6=72).get(layout["variant"]):
                 raise ValueError("Unexpected number of conventional chevron legs.")
             report["v_steel" if trial.get("v_steel") else "inverted_v_steel" if chevron else "x_steel"] = moved
@@ -2164,7 +2165,8 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
         if lintel_factors: raise ValueError('OPENSEES_LINTEL_BEAM_HINGE and OPENSEES_LINTEL_ELASTIC_FACTOR are mutually exclusive')
         # nonlinear stage: Hysteretic shear hinge sized from Vu; elastic stages: same topology, effective-stiffness beam, rigid mid-span spring (no Vu needed)
         beam_hinge_plan=lintel_beam_hinge_plan(data,beam_hinge_basis,with_demand=(mode=='nonlinear'),
-                                               model_dir=folder, limit_state=limit_state, support_case=requested_strategy)
+                                               model_dir=folder, limit_state=limit_state, support_case=requested_strategy,
+                                               demand_path=os.environ.get("OPENSEES_LINTEL_DEMAND_JSON") if mode=="nonlinear" else None)
         if mode == 'elastic':
             from components.model.wall_effective_stiffness import replaced_openings
             replaced_openings(cfg, beam_hinge_plan)

@@ -317,7 +317,7 @@ def _apply_fvd_preview(project, lines, evidence, case):
             evidence["taylor_bound"] = scenario["taylor_bound"]
 
 
-def _apply_sized_dampers(project, lines, evidence, case):
+def _apply_sized_dampers(project, lines, evidence, case, *, proposed_geometry=None):
     """Replace host braces with the sized inverted-V legs. Layouts without dampers only get the reference size.
 
     [REF docs/source/components/ui/opensees_studio_cases.py.md]
@@ -325,7 +325,7 @@ def _apply_sized_dampers(project, lines, evidence, case):
     if evidence["fvd_reference_materials"]:
         return
     try:
-        sized = opensees_studio_cases.sized_dampers(case)
+        sized = proposed_geometry if proposed_geometry is not None else opensees_studio_cases.sized_dampers(case)
         if sized is None:
             return
         nodes = {node["tag"] for node in project["nodes"]}
@@ -515,6 +515,23 @@ def write_case_project(case, suffix, *, output_dir=None, linked_results=None, pr
         raise ValueError(f"Unsupported Studio project format {suffix!r}.")
     title = safe_component(project_name, max_length=96) if project_name is not None else None
     peer = peer_single_source()
+    from components.model.common_sections import CURRENT_STUDY, REBAR_MPA, require_current
+    config = json.loads(case.config_path.read_bytes()) if getattr(case, "config_path", None) and case.config_path.is_file() else {}
+    variable = config.get("member_scope", {}).get("study") == CURRENT_STUDY
+    proposed = None
+    if variable:
+        require_current(case.root)
+        if not line_review:
+            raise ValueError("Use the linked geometry view for this study. Run analysis in the direct OpenSees workflow.")
+        from components.model.damper_hosts import review_path
+        from components.nonlinear_time_history.damped_outrigger import DEVICE_TAG_BASE, host_element_tags
+        review_file = review_path(case.root, case.model_sha256)
+        if review_file.is_file():
+            review = json.loads(review_file.read_bytes())
+            legs = [dict(x, tag=DEVICE_TAG_BASE+i) for i, x in enumerate(review["proposed"], 1)]
+            proposed = dict(legs=legs, hosts=host_element_tags(case.payload, legs), nominal=review["selected"])
+        # The reference card is not a calibrated nonlinear material.
+        peer = dict(peer, frame_section=dict(peer["frame_section"], fy_rebar_mpa=REBAR_MPA))
     brb = guerrero2025_brb_steel02()["steel02"]
     # The geometry-only review replaces the wall panels above the doors by itself.
     project, evidence = _review_model(case, peer, brb, beams=not line_review)
@@ -523,7 +540,18 @@ def write_case_project(case, suffix, *, output_dir=None, linked_results=None, pr
         evidence["studio_project_title"] = title
     lines = _material_commands(evidence, peer, brb)
     _apply_fvd_preview(project, lines, evidence, case)
-    _apply_sized_dampers(project, lines, evidence, case)
+    if variable:
+        for tag, group, family in ((1, "frames", "COLUMN"), (2, "shells", "SHEAR WALL")):
+            actual = {x["properties"]["E"] for x in case.payload[group] if x["category"] == family}
+            E, = actual
+            next(x for x in project["materials"] if x["tag"] == tag).update(
+                name="M45 · saved " + family.lower() + " modulus", E=E / 1e6)
+        next(x for x in project["materials"] if x["tag"] == 4)["name"] = "Fe550 · reference only"
+        evidence["geometry_basis"] = dict(study=CURRENT_STUDY, storey_heights_mm=config["storey_heights_mm"],
+                                         rebar_reference_MPa=REBAR_MPA, devices_qualified=False)
+        _apply_sized_dampers(project, lines, evidence, case, proposed_geometry=proposed)
+    else:
+        _apply_sized_dampers(project, lines, evidence, case)
     _apply_fvd_locations(project, evidence, case)
     from components.sections import retained_fvd
     from components.ui.chs457_export import studio_trial
@@ -606,6 +634,8 @@ def write_case_project(case, suffix, *, output_dir=None, linked_results=None, pr
             project["settings"]["thesis_excitation_patterns"] = inputs["uniform_excitation"]
     if line_review:
         note = "Beam geometry only. Run the companion TBI scripts for joints, transfers and shear flexibility."
+        if variable:
+            note = f"{CURRENT_STUDY} · Geometry only · Fe550 · proposed devices. Use the direct solver for loads and results."
         if suffix == ".osmodel":
             project["meta"]["description"] = note
         else:

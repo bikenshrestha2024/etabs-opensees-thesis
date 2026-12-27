@@ -129,6 +129,19 @@ def beam_project(case, edition):
     """[REF docs/source/components/ui/studio_line_beams.py.md]"""
     from components.model.linear_domain import verified_script
 
+    from components.model.common_sections import CURRENT_STUDY, require_current
+    from components.shared.file_hashing import sha256_file
+    if case.root.parent.name == "Cases" and case.root.parent.parent.name == CURRENT_STUDY:
+        require_current(case.root)
+        project = path_for(case.root.parent.parent / "Studios" / (case.root.name + ".py"), edition)
+        receipt = project.with_suffix(".materials.json")
+        if not project.is_file() or not receipt.is_file():
+            raise ValueError("Regenerate both Studio views using Build/studios.py")
+        saved = json.loads(receipt.read_bytes())
+        if (saved.get("model_sha256") != case.model_sha256 or saved.get("linked_config_sha256") != case.config_sha256
+                or saved.get("beam_review") != "TBI" or saved.get("studio_project_sha256") != sha256_file(project)):
+            raise ValueError("A Studio view differs from the current geometry")
+        return project
     script = verified_script(case)
     if not script:
         from components.sections.retained_fvd import study_layout

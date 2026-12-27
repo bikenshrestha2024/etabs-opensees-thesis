@@ -100,3 +100,7 @@ Both Studio files show the floors as `ShellDKGQ` and the walls as `ShellMITC4`, 
 ## Walls with a plate
 
 The wall shells get the thickness of the concrete beside the plate, 564 mm, and the plate is a shell of 36 mm on the same nodes. So the space of the plate counts once.
+
+## Current floor schedule
+
+Project sections retain their model dimensions. Compare the 14 file digests against Build/StudioViews.csv before using review geometry.

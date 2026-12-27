@@ -107,3 +107,7 @@ See the [retained rib and damper schedule](../sections/retained_fvd.py.md) for t
 ## Beam 800 × 1,050 mm with 4.00 m storeys
 
 The chevron height is checked against the supplied storey height. A 3 m half-bay and 4 m rise produce a 5 m analytical leg. The research comparison uses CHS 406.4 × 20 mm without ribs. See the [evidence and limitations](../../../validation/20261227_BEAM800X1050_STOREY4000/README.md).
+
+## Current floor schedule
+
+Check each brace axis using its own end elevations. The 3 m half-bay and 3.80 m rise give a 4.84149 m centreline.

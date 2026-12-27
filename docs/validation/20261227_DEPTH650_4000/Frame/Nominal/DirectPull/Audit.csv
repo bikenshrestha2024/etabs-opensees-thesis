@@ -1,0 +1,2 @@
+study,branch,adjacency,beam_zones,beam_flags,column_flags,joint_flags,peak_beam_use,peak_column_use,peak_MPa,upper_flags,peak_upper_MPa,min_column_beam_ratio,max_column_steel_ratio,over_one_axis_bound,over_project_linear_bound,column_screen_failures,beam_link_spacing_failures,projected_lane_shortfalls,projected_crossing_shortfalls,projected_wall_shortfalls,terminal_faces_on_hold,status
+Nominal,DirectPull,1.0,1778,0,0,0,0.9999035381611594,0.8167980408574319,3.941490267294828,0,3.941490267294828,1.2656374668697041,0.01686421807891515,0,0,0,0,0,0,0,500,HOLD

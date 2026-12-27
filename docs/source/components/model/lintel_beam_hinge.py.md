@@ -109,3 +109,7 @@ The two links at each beam end are pinned at the wall and pass only the beam end
 | 20 | 5% | [Convergence trial](../../../validation/20261223_WALL_TANGENT/README.md) |
 
 Neither factor is a published value. Strength and the Naish (2013) plastic rotations are the same for both.
+
+## Four-metre member studies
+
+The uniform 900 mm reference and the selective 650 mm study use Fe550 reinforcement. A conflicting environment override stops construction of the coupling plan. The linear TBI representation uses geometry and elastic properties and does not need a strength demand file. For nonlinear capacity calculations with a marked case directory, pass current OpenSees demands for explicit objects. The historic spandrel default cannot supply the current beam capacities. Cross-check all 100 openings, matching model and configuration digests, local wall topology and reinforcement before interpreting nonlinear rotations.

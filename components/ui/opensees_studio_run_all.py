@@ -60,6 +60,35 @@ def command(folder, site_file, *, stages, states, history_state, events, orienta
     return args + (["--update-case-code"] if update_code else [])
 
 
+def saved_results(root):
+    """Verify the saved comparison and plan without starting another solver job.
+
+    [REF docs/source/components/ui/opensees_studio_run_all.py.md]
+    """
+    import csv
+    from components.model.common_sections import CURRENT_STUDY, require_current_study
+    from components.model.outrigger_layout import MODEL, PRESETS
+    from components.shared.file_hashing import sha256_file
+
+    root = Path(root).resolve(strict=True)
+    if root.name != "Cases" or root.parent.name != CURRENT_STUDY:
+        raise ValueError(f"Select {CURRENT_STUDY}/Cases for the direct results.")
+    require_current_study(root)
+    base = root.parent
+    plan = base / "index.html"
+    with (base / "Build" / "Comparison.csv").open(encoding="utf-8-sig") as stream:
+        rows = list(csv.DictReader(stream))
+    expected = {(n, a, s) for n in PRESETS for a in "XY" for s in ("ULS", "SLS")}
+    if len(rows) != len(expected) or {(r["layout"], r["axis"], r["state"]) for r in rows} != expected:
+        raise ValueError("Incomplete M0–M6 comparison")
+    hashes = {n: sha256_file(root / n / MODEL) for n in PRESETS}
+    if any(r["model_sha256"] != hashes[r["layout"]] for r in rows):
+        raise ValueError("The results refer to a different model")
+    if sha256_file(plan) != (base / "Build" / "Plan.sha256").read_text().strip():
+        raise ValueError("Regenerate the floor plan using Build/plan.py")
+    return plan
+
+
 def _study_preference():
     from components.ui.opensees_studio import _studio_preference
     path = _studio_preference()
@@ -194,7 +223,7 @@ def layout_bar(parent, select, *, checks=None, stacked=False, linked=None, on_lo
         try:
             saved = json.loads(path.read_bytes())
             current.update(root=Path(saved["root"]), source=saved["source"])
-            label.set(current["root"].name + "…")
+            label.set((current["root"].parent.name if current["root"].name == "Cases" else current["root"].name) + "…")
             sections.set(_section_label(saved.get("sections")))
         except (OSError, ValueError, KeyError, TypeError):
             current.clear()
@@ -295,6 +324,20 @@ def layout_bar(parent, select, *, checks=None, stacked=False, linked=None, on_lo
     if checks:
         ttk.Button(layouts, text="M0–M6 ESM / MRSM",
                    command=lambda: activate(current.get("active", "M0"), batch=True)).pack(side="left", padx=5)
+    def review_saved():
+        import webbrowser
+        try:
+            path = saved_results(current.get("root") or ".")
+            if not webbrowser.open(path.as_uri()):
+                raise OSError(f"Open {path}")
+        except (OSError, KeyError, ValueError) as exc:
+            messagebox.showerror("Saved results", str(exc), parent=bar)
+
+    from components.model.common_sections import CURRENT_STUDY
+    direct_study = current.get("root") and current["root"].parent.name == CURRENT_STUDY
+    if direct_study:
+        ttk.Button(study, text="Saved results", command=review_saved).pack(side="left", padx=3)
+
     def net_review():
         from components.nbc105.chs406 import SOURCE, SOURCE20
         from components.ui.opensees_studio_case import load_case
@@ -333,7 +376,7 @@ def layout_bar(parent, select, *, checks=None, stacked=False, linked=None, on_lo
         except (KeyError, OSError, ValueError, TypeError) as exc:
             messagebox.showerror(qa.REVIEW_TITLE, str(exc), parent=bar)
 
-    if stacked:
+    if stacked and not direct_study:
         ttk.Button(study, text="Connections & Northridge", command=trial_review).pack(side="left", padx=3)
         ttk.Button(study,text="M45 review",command=net_review).pack(side="left",padx=4)
     ttk.Label(study, textvariable=sections).pack(side="left", padx=5)

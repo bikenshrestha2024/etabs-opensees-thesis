@@ -27,3 +27,9 @@ The optional layers use the [shared grid](../model/p25_connector_grid.py.md) and
 The shifted layer is withheld when a roof shift remains unresolved. Only use the files linked in a successful current export. The entry point expects the retained P25 geometry. A changed schedule requires regenerating the overlays and checking stability and anchorage again.
 
 The two-leaf variant uses `bridge_check` on all 18 roof faces, with a separate bar set from `bridge_paths`. It checks the proposed studs against all 360 straight bar axes, other plates against the stud envelopes and plate solids against conservative bar bounding boxes. It writes `Bridge_studs.csv` in local millimetres for the X roof faces and `Bridge_coordination.csv` for the roof screens. The files do not alter `Roof_stud_moves.csv` or the earlier one-leaf trial. The common index defaults to the two-leaf option.
+
+The geometry writer accepts a uniform storey height for level attribution, plate measurements, opening checks and IFC placements. The common section export uses 4 m. R90 archives retain 3.8 m.
+
+## Current floor schedule
+
+The plan and 3D view share a sequence of 25 positive storey heights in metres. Scalar heights are retained for historical models.

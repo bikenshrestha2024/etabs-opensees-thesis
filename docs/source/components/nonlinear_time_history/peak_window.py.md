@@ -52,3 +52,5 @@ Linear one-mass oscillators at 2.5 % damping, 16 matched components, response in
 Stopping at the peak itself would show about a third of the response of the first mode. The general rule shows most of the response of the higher modes, which govern storey shear, and about two thirds of the first mode, which governs drift and column axial force.
 
 A piece is a sizing trial. It begins from rest in the middle of the record and never reaches the end, so the run is saved as a truncated trial, has no residual drift and never counts as one of the full records that NBC 105:2025 §9.3 (printed pp. 45–48) asks for. Time zero in its results is `start_s` of the record.
+
+The M0–M6 quick queue uses the exact 19 published intervals in rank order. Both components are verified in A/B order against Intervals.json before assigning XY or YX. The CLI for the Studio queue defaults to all eight events in quick mode. A changed record, missing part or a different time window requires a new review. A startup diagnostic cannot complete a quick interval.

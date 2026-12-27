@@ -47,3 +47,7 @@ The page only reads. It starts no analysis and changes no model. It answers only
 ## Work list
 
 Claude and Codex both keep `WORK_BOARD.csv`. Columns: `order`, `task`, `who` (Claude, Codex, You, Supervisor), `state` (DONE, DOING, NEXT, WAITING) and `note`. Change the row when a task starts or ends.
+
+## Current floor schedule
+
+The current Cases folder takes precedence within a study workspace. Each wall follows the actual storey elevations. The P28 connection detail is withheld for P36.

@@ -23,7 +23,10 @@ DEFAULT_NEW_EXPORT_BASIS = "NBC_TABLE_3_1_CRACKED"  # user decision 2026-12-21
 
 
 def compatibility_candidates(data, *, section="Beam 600*800"):
-    """Screen whole beam objects for a sensitivity only. [REF NBC105-2025 §3.4, printed p. 19]"""
+    """Screen whole beams against a common section name or names keyed by object ID.
+
+    [REF NBC105-2025 §3.4, printed p. 19]
+    """
     from collections import Counter, defaultdict
 
     edges = Counter()
@@ -57,7 +60,8 @@ def compatibility_candidates(data, *, section="Beam 600*800"):
         elevations = {round(data["nodes"][str(n)][2] - data["base_z_m"], 6) for n in degree}
         if len(elevations) != 1 or elevations & protected:
             continue
-        if all(f["properties"]["section"] == section and 0 < f["properties"]["E"] < 1e8
+        expected = section[obj] if isinstance(section, dict) else section
+        if all(f["properties"]["section"] == expected and 0 < f["properties"]["E"] < 1e8
                and f["properties"]["J"] > 0 and not f.get("release_i") and not f.get("release_j")
                and edges[tuple(sorted(f["nodes"]))] == 2 for f in segments):
             selected.append(obj)
@@ -75,9 +79,28 @@ def replaced_openings(cfg, coupling_beams):
     return len(ids)
 
 
+def _selected_sections(cfg, data, dims):
+    """Check the ordinary size and every object override before screening for torsion."""
+    from components.model.common_sections import _depths, _widths
+
+    widths = _widths(cfg)
+    depths = _depths(cfg, widths)
+    beams = [f for f in data["frames"] if f["category"] == "BEAM"]
+    if dims != [.65, 1.05] or set(widths) != {str(f["object"]) for f in beams}:
+        raise ValueError("The beam width schedule must cover every object with a 650 × 1050 mm base section.")
+    sections = {key: f"Beam {w}*{depths[key]}" for key, w in widths.items()}
+    for frame in beams:
+        key = str(frame["object"])
+        if (frame["properties"]["section"] != sections[key] or frame.get("physical_width_m") != widths[key]/1000
+                or frame.get("physical_depth_m") != depths[key]/1000):
+            raise ValueError(f"Beam {key} segment differs from its width or depth schedule.")
+    return sections
+
+
 def torsion_trial(cfg, data):
     """Return J multipliers of the compatibility beams for the elastic model and the designed nonlinear sections. [REF NBC105-2025 §3.4, printed p. 19]"""
     from components.equivalent_static.code_basis import NBC105_NLTHA_STIFFNESS_POLICY
+    from components.model.common_sections import SCHEDULES
     trial = cfg["core_trial"]
     ids = trial["compatibility_candidates"]
     dims = list(trial.get("resize", {}).get("beam_m", [.6, .8]))
@@ -87,6 +110,10 @@ def torsion_trial(cfg, data):
         if (override.get("assigned_section") != section or
                 [override.get("width_m"), override.get("depth_m")] != dims):
             raise ValueError("The trial beam does not match the section override.")
+    if (cfg.get("member_scope") or {}).get("study") in SCHEDULES:
+        section = _selected_sections(cfg, data, dims)
+    elif "beam_widths_mm" in cfg or "beam_depths_mm" in cfg:
+        raise ValueError("An object width or depth schedule requires a recognized beam study.")
     if (not trial.get("fixed_footprint") or not trial.get("beam_shell_objects") or trial.get("guided_header")
             or not ids or ids != compatibility_candidates(data, section=section)):
         raise ValueError("Check the compatibility torsion candidate IDs and NBC beam shell reference.")

@@ -13,6 +13,38 @@ from components.ui import studio_damped_nltha as ui
 from components.ui import studio_device_workflow as workflow
 
 
+@pytest.mark.parametrize("mode,reason", [("TEMPLATE", "designed P36"), ("DESIGNED", "No matched P36")])
+def test_depth650_refuses_missing_design_before_coupling_or_history(tmp_path, monkeypatch, mode, reason):
+    from components.nbc105 import reinforcement_design as rd
+    from components.nonlinear_time_history import pardiso_system
+
+    case = SimpleNamespace(root=tmp_path, model_path=tmp_path / "model.json",
+                           config_path=tmp_path / "config.json", model_sha256="current")
+    case.config_path.write_text(json.dumps(dict(member_scope=dict(study="Depth650_4000"))))
+    case.model_path.write_text(json.dumps(dict(shells=[dict(properties=dict(steel_plate_m=.036))],
+                                                frames=[dict(properties=dict(section="Beam 650*1050"))])))
+    monkeypatch.setattr(pardiso_system, "library", lambda: None)
+    monkeypatch.setattr(rd, "run", lambda *_: pytest.fail("Automatic design is not the common schedule"))
+    monkeypatch.setattr(d, "coupling_demand", lambda *_: pytest.fail("No solve expected"))
+    records = [dict(dt=.02, duration=39.96, source="A"), dict(dt=.02, duration=39.96, source="B")]
+    plan = d.make_plan(event="Northridge", orientation="XY", limit_state="ULS", level="NONLINEAR_RC",
+                       reinforcement=mode, duration_s=.02)
+    with pytest.raises(ValueError, match=reason):
+        d.run_nonlinear_rc(case, plan, [], records, tmp_path)
+
+
+def test_depth650_requires_matching_fe550_and_p36_schedule():
+    case = SimpleNamespace(model_sha256="current", config_sha256="config")
+    example = dict(model_sha256="current", config_sha256="config", steel_fy_MPa=550,
+                   beams=[{}], columns=[{}], coupling_beams=[{}]*100)
+    for update in (dict(config_sha256="old"), dict(model_sha256="old"), dict(steel_fy_MPa=500),
+                   dict(beams=[]), dict(columns=[]), dict(coupling_beams=[])):
+        with pytest.raises(ValueError, match="full Fe550 schedule"):
+            d._depth650_boundaries(case, {}, dict(example, **update))
+    with pytest.raises(ValueError, match="one assignment to each pier"):
+        d._depth650_boundaries(case, {}, example)
+
+
 class Solver:
     """Record algorithm changes and fail the listed (algorithm, dt) attempts."""
 

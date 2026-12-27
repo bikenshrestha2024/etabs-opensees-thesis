@@ -5,9 +5,9 @@ Read `AGENTS.md` and `engineering/rules/CORE_RULES.md`. Use existing `.claude/sk
 
 ## One current building
 
-**Current model, 27 December 2026.** See the [corrected receiver loads and beam width comparison](docs/validation/20261227_WIDTH_REVIEW/README.md). Use `Level800/U800` as the reference and `Level750/U750` for the separate 750 × 1,000 mm comparison. Both use 1,300 mm square columns, M45, Fe550, CHS 406.4 × 20 without ribs, P36, 140 mm ShellDKGQ floors and a 1.5 kPa accessible roof. Receiver mass is referenced to the lower floor. Earthquake runs remain on hold.
+**Current research model, 27 December 2026.** [M0–M6 schedule and results](docs/validation/20261227_DEPTH650_4000/README.md). Use `Depth650_4000/Cases` and match both `ScreenWidths.json` and `Depths.json`. The 750 beams start at 650 × 1,050 mm. Every width is at most the depth. Storeys 13 and 25 are 3.80 m high and the other 23 are 4.00 m high. Roof elevation is 99.60 m. Columns are 1,300 mm square. Use M45, Fe550, net P36 walls, 600 × 1,500 mm coupling beams, 140 mm ShellDKGQ slabs and CHS 406.4 × 20 mm without ribs. Local connections are idealized. Hardware masses are excluded. Use Frame/Nominal/DirectPull plus EnvelopeLinks.csv. Retain direct forces and nominal inverted-V imbalance. Report the extra 2.75 factor on adjacent RC seismic actions only as a sensitivity, per the thesis assumption. Its 56 shared beam-zone and four column flags do not block numerical tests. This is not a code exemption or design approval.
 
-**RC assessment.** Start with [M0 and the common schedule](docs/validation/20261227_WIDTH_REVIEW/System.md). Offset/U800 is the revised fixed-action RC candidate. Separate the direct, support-specific and upper brace reactions from the amplified comparison. No earthquake tests until the open issues are resolved.
+**Analysis limits.** Match all model, configuration and load digests. The uniform 900 mm comparison and all previous histories are separate. Check direct actions, brace imbalance and the uncapped amplified comparison separately. Earthquake peaks remain conditional on complete acceptance, including wall mesh and transfer verification.
 
 ## Agent skills
 

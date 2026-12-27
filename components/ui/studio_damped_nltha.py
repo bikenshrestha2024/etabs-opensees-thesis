@@ -493,7 +493,7 @@ def main(argv=None):
     parser.add_argument("layouts", type=Path, nargs="?", help="Folder that holds M0 to M6")
     parser.add_argument("--jobs", type=Path, help="Job list written by the form")
     parser.add_argument("--only", nargs="+", help="Layouts to run, in this order (default M0 to M6)")
-    parser.add_argument("--event", action="append", help="Registered pair; repeat for several (default Kobe)")
+    parser.add_argument("--event", action="append", help="Registered pair. A quick check defaults to all eight pairs.")
     parser.add_argument("--orientation", choices=("XY", "YX", "BOTH"), default="BOTH")
     parser.add_argument("--limit-state", choices=tuple(runner.DRIFT_LIMITS), default="ULS")
     parser.add_argument("--duration", type=float, default=0.0, help="Seconds; 0 runs the full record")
@@ -524,8 +524,11 @@ def main(argv=None):
         directions = ("XY", "YX") if args.orientation == "BOTH" else (args.orientation,)
         # One direction of every layout first, so the layouts can be compared early.
         from components.nbc105.slab550_setup import preferred_event
-        events = args.event or [preferred_event(args.layouts)]
-        jobs = [job for d in directions for job in make_jobs(cases, events, (d,), options)]
+        if args.peak_window:
+            jobs = make_jobs(cases, args.event or list(peak_window.STUDIED), directions, options)
+        else:
+            events = args.event or [preferred_event(args.layouts)]
+            jobs = [job for d in directions for job in make_jobs(cases, events, (d,), options)]
     jobs = still_needed(jobs)
     for job in jobs:
         print(job["name"], job["plan"]["event"], job["plan"]["orientation"], flush=True)

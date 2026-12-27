@@ -6,6 +6,8 @@ Runs a linked ground-motion pair on a saved M0 to M6 case with the reviewed FVD 
 
 ## Model
 
+When `member_scope.study` is `Depth650_4000`, nonlinear RC requires a saved Fe550 reinforcement design matching both the model and configuration hashes. The runner rejects templates, missing schedules and invalid P36 wall assignments before sizing hinges. It checks the design copy retained with the run, including the 225 gross 600 mm piers with 564 mm concrete and 36 mm steel, then builds the [scheduled boundary map](wall_boundary_mapping.py.md) from the checked wall rows. Other studies keep their existing mesh-based boundary selection. The complete model and reinforcement remain research inputs.
+
 - 32 physical supports. The 44 shear-wall base points stay mesh points and are not fixed.
 - Gravity from the NBC 105:2025 seismic source, then P-Delta on for the history.
 - Rayleigh damping at the first mode and the last of 40 computed modes. The default ratio is 2.5%. The upper bound is 5% (§8.1.1). FVD links have no Rayleigh damping.
@@ -113,3 +115,5 @@ Each run also saves `Energy_By_Member_Kind.csv`, `Member_Energy.csv` ([member en
 ## Controlled comparison
 
 Both elastic and nonlinear workers expose transient status and pause requests under Control in the run directory. Only the analysis duration and recording gates establish completion. Pause status describes a live process.
+
+The M0–M6 quick queue uses the exact 19 published intervals in rank order. Both components are verified in A/B order against Intervals.json before assigning XY or YX. The CLI for the Studio queue defaults to all eight events in quick mode. A changed record, missing part or a different time window requires a new review. A startup diagnostic cannot complete a quick interval.

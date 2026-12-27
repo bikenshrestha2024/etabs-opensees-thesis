@@ -1,0 +1,15 @@
+layout,system,lower_level,upper_level,CHS,FVD
+M0,outrigger,12,13,0,0
+M0,cap,24,25,0,0
+M1,outrigger,12,13,20,0
+M1,cap,24,25,0,0
+M2,outrigger,12,13,0,20
+M2,cap,24,25,0,0
+M3,outrigger,12,13,56,0
+M3,cap,24,25,0,0
+M4,outrigger,12,13,36,20
+M4,cap,24,25,0,0
+M5,outrigger,12,13,56,0
+M5,cap,24,25,56,0
+M6,outrigger,12,13,36,20
+M6,cap,24,25,36,20

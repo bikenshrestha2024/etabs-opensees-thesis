@@ -9,3 +9,7 @@ The page also lists the unconfined and confined concrete of the newest saved des
 The line of a wall also names its steel plate. See the guide of the [wall plates](../nonlinear_time_history/wall_steel_plates.py.md).
 
 Linked the 28 mm plate to verified CHS406 geometry. See [CHS406](../../../validation/CHS406.md).
+
+## Current floor schedule
+
+The current model links to the interactive plan for its own layout. Sections are width × depth in millimetres.

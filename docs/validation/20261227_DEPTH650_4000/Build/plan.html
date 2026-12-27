@@ -1,0 +1,72 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Beam schedule · M0–M6</title>
+<style>
+*{box-sizing:border-box}body{background:#edf1f4;color:#142e40;font:15px/1.5 system-ui,sans-serif;margin:0}main{margin:auto;max-width:1250px;padding:4vw 3vw}h1,h2,p{margin:.3rem 0 .7rem}h1{font:600 clamp(28px,4vw,45px)/1.12 Georgia}h2{font-size:20px}header,nav,.legend,.row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}header{justify-content:space-between}.cap{font-size:12px;font-weight:bold;text-transform:uppercase;letter-spacing:1px;color:#096761}.warning{color:#913e12;background:#fff2db;padding:8px 13px;border-radius:5px}nav{margin:20px 0}label{display:flex;align-items:center;gap:8px}select,button{font:inherit;cursor:pointer;background:white;border:1px solid #a4b8be;border-radius:6px;padding:7px;color:inherit}button[aria-pressed=true]{background:#164863;color:white}.main{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:18px}section,aside{background:white;border:1px solid #d4dfe1;border-radius:10px;padding:20px;min-width:0}svg{display:block;width:100%}g[tabindex]{cursor:pointer}g:focus line,g:hover line{stroke:#121e24}g:focus{outline:0}text{font:11px system-ui;fill:#506575}.legend span:before{display:inline-block;width:21px;border-top:6px solid var(--c);vertical-align:middle;margin-right:5px;content:""}.legend{font-size:13px}.row{justify-content:space-between;border-bottom:1px solid #e7edef;padding:8px 0}.row b{font-variant-numeric:tabular-nums}aside select{width:100%}.small,footer{font-size:13px;color:#435d67}section:last-child{margin-top:15px}#strip{display:flex;gap:3px;align-items:end;height:134px;overflow-x:auto}#strip button{flex:1;min-width:29px;padding:4px 0;border-color:#d7e0e4;font-size:13px}#strip i{display:block;width:64%;background:#b8462c;margin:4px auto;min-height:2px}a{color:#126b74}footer{margin-top:18px}#result{margin-top:14px}#width{font-size:26px;font-weight:650}#reason{min-height:2.5em} @media(max-width:850px){.main{grid-template-columns:1fr}section,aside{padding:13px}}
+details{background:white;margin:18px 0;padding:16px;border-radius:8px}summary{cursor:pointer;font-weight:650}details table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}details th,details td{padding:6px 4px;text-align:right;border-bottom:1px solid #dae3e8}details th:nth-child(2),details td:nth-child(2){text-align:left}details tr:nth-child(even){background:#f1f6f8}details>div{overflow:auto}
+</style>
+<main><header><div><div class="cap">Damped outrigger thesis · M0–M6</div><h1>Beam sizes and transfer floors</h1></div><strong class="warning">Engineering review open</strong></header>
+<p>672 typical beams measure 650 × 1,050 mm. Of the 78 wider beams, 28 are 1,150 mm deep. All layouts use this schedule. Choose a model to see its brace and damper contacts.</p>
+<nav><label>Model <select id="model" aria-label="Model"></select></label><label>Level <select id="level" aria-label="Level"></select></label><button data-floor="12">Outrigger base</button><button data-floor="13">Outrigger top</button><button data-floor="24">Cap base</button><button data-floor="25">Roof</button></nav><p><label><input type="checkbox" id="annex"> Show 2.75× comparison for adjacent RC members</label> · Reported separately under the thesis assumption</p><p id="comparison" hidden></p><p id="startup"></p>
+<div class="main"><section><div class="cap" id="zone"></div><h2 id="summary"></h2><svg id="plot" viewBox="-50 -28 672 352" role="group" aria-label="Member plan by beam width"></svg><div id="legend" class="legend"></div>
+<p class="small">Widths in mm. Dark squares show columns. Heavy lines show wall piers. Circles mark members with in-plane CHS connections, diamonds mark proposed damper connections. Select a span to inspect it.</p><p id="flags" style="color:#87234e"></p><div id="result"></div></section>
+<aside><div class="cap">Member selection</div><select id="span" aria-label="Physical span"></select><div id="detail"></div></aside></div>
+<section><h2>Widened spans per level</h2><div id="strip"></div><p class="small" id="caption"></p></section>
+<details id="intervals"><summary>Quick checks · 19 intervals per layout · inputs verified only</summary>
+<p>All seven layouts use this order. Both horizontal components act together. XY assigns A to X, YX assigns B to X. Each piece starts from rest. The 0.120 s startup checks do not count toward these 133 runs.</p>
+<div><table><thead><tr><th>Rank</th><th>Earthquake</th><th>Axes</th><th>Part</th><th>Start (s)</th><th>End (s)</th></tr></thead><tbody id="queue"></tbody></table></div><p><a href="Build/QuickChecks.csv">All 133 inputs</a> · <a href="Build/PeriodReuse.csv">Period comparison</a></p></details>
+<footer>The research frame check uses direct actions with nominal inverted-V imbalance. The optional 2.75× comparison uses a separate bar schedule across all layouts. M1, M3 and M5 each flag 48 zones and four columns. The common comparison flags 56 zones and four columns. Its omission from the RC study does not establish a code exemption. The plan omits connection geometry and reinforcement. <a href="Build/Locations.csv">Member CSV</a> · <a href="Build/FloorWidths.csv">Floor summary</a> · <a href="Build/JointMap.csv">Joint map</a> · <a href="Frame/Nominal/DirectPull/Beams.csv">Research checks</a> · <a href="Frame/Detail/AnnexB/Beams.csv">2.75× comparison</a> · <a href="Smoke/Startup.csv">Northridge startup</a> · <a href="README.md">Review notes</a></footer></main>
+<script>
+const d=__STUDY__, el=id=>document.getElementById(id), styles={650:'#8ba6b3',700:'#397da1',750:'#00776b',800:'#bd7517',850:'#bb4c25',900:'#87234e',1100:'#502260'};
+const X=x=>(Number(x)+6)*16,Y=y=>(18-Number(y))*16,level=el('level'),model=el('model'),span=el('span');
+function opt(node,key,text){node.add(new Option(text,key))}
+for(const q of d.quick){
+ const tr=el('queue').insertRow();
+ for(const field of ['rank','event','orientation','part','start_s','end_s'])tr.insertCell().textContent=q[field];
+}
+for(let i=0;i<7;i++)opt(model,'M'+i,'M'+i);
+for(const f of d.floors)opt(level,f.level,'L'+f.level+' · '+f.elevation_m+' m');
+level.value='13';model.value=new URLSearchParams(location.search).get('model')||'M5';if(!model.value)model.value='M5';
+el('legend').innerHTML=Object.keys(styles).map(k=>'<span style="--c:'+styles[k]+'">'+k+'</span>').join('');
+el('strip').innerHTML=d.floors.map(f=>'<button data-floor="'+f.level+'" aria-label="Level '+f.level+', '+f.widened+' wider spans">'+f.widened+'<i style="height:'+2.65*f.widened+'px"></i>L'+f.level+'</button>').join('');
+el('caption').textContent=d.spans.filter(r=>r.width_mm>650).length+' of 750 ordinary spans are wider than 650 mm. The 100 coupling beams have a separate schedule. When enabled, red dots show spans flagged in the separate comparison.';
+const row=(x,y)=>'<div class="row"><span>'+x+'</span><b>'+y+'</b></div>';
+const line=(a,b,c,e,col,w)=>'<line x1="'+a+'" y1="'+b+'" x2="'+c+'" y2="'+e+'" stroke="'+col+'" stroke-width="'+w+'"/>';
+function render(reset){
+ const compare=el('annex').checked;
+ const a=d.remark[model.value];
+ el('comparison').hidden=!compare;
+ el('comparison').textContent=model.value+' · all levels in the separate design · '+a.shear_zones+' beam zones and '+a.columns+' columns over the limit. Red dots mark the common envelope, including effects of shared reinforcement.';
+ const runs=d.pilot.filter(r=>r.layout===model.value);
+ el('startup').textContent=runs.length?model.value+' · Northridge XY startup · '+runs[0].increments+' steps to '+Number(runs[0].accepted_s).toFixed(3)+' s of 39.96 s. No peak assessment.':'No verified Northridge startup for this layout in this review.';
+ const list=d.spans.filter(r=>r.level==level.value),f=d.floors[+level.value-1];
+ if(reset){span.innerHTML='';list.forEach(r=>opt(span,r.span,'#'+r.span+' · '+r.axis+' · '+r.width_mm+' × '+r.depth_mm+(compare&&r.flags.length?' · review':'')));span.value=(list.find(r=>r.flags.length)||list.reduce((a,b)=>+a.width_mm>+b.width_mm?a:b)).span}
+ const sel=list.find(r=>r.span==span.value);
+ document.querySelectorAll('[data-floor]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.floor==level.value));
+ const joints=Object.fromEntries(d.joints.filter(r=>r.layout==model.value && r.level==level.value).map(r=>[r.span,r]));
+ el('zone').textContent='L'+level.value+' · '+f.role+' · '+model.value;
+ el('summary').textContent=f.widened+' wider beams · '+f.deep+' deep · '+f.height_m+' m storey';
+ let g='';
+ for(let x=-6;x<=30;x+=6)g+=line(X(x),-6,X(x),298,'#e5ecee',1)+'<text text-anchor="middle" x="'+X(x)+'" y="316">'+x+'</text>';
+ for(let y=0;y<=18;y+=6)g+=line(-10,Y(y),590,Y(y),'#e5ecee',1)+'<text x="-28" y="'+(Y(y)+4)+'">'+y+'</text>';
+ g+='<text x="600" y="316">X (m)</text><text x="-40" y="-15">Y (m)</text>';
+ for(let r of list){
+ const a=X(r.x1),b=Y(r.y1),c=X(r.x2),e=Y(r.y2),j=joints[r.span],u=(a+c)/2,v=(b+e)/2;
+ g+='<g tabindex="0" role="button" data-obj="'+r.span+'" aria-label="Beam '+r.span+', '+r.width_mm+' mm"><title>#'+r.span+' · '+r.width_mm+' mm</title>'+line(a,b,c,e,'transparent',19)+(r==sel?line(a,b,c,e,'#163649',17):'')+line(a,b,c,e,styles[r.width_mm],r.width_mm*.011);
+ for(let k of ['CHS','FVD'])if(j&&['apex','end'].includes(j[k]))g+=k=='CHS'?'<circle cx="'+u+'" cy="'+v+'" r="5" fill="white" stroke="#0d2c42" stroke-width="2"/>':'<path d="M'+u+' '+(v-7)+'l7 7 -7 7 -7 -7Z" fill="#fff" stroke="#0d2c42" stroke-width="2"/>';
+ if(compare&&r.flags.length)g+='<circle cx="'+(u+10)+'" cy="'+(v-10)+'" r="4" fill="#b41e26" stroke="white"/>';
+ g+='</g>'}
+ d.columns.forEach(([x,y])=>g+='<rect x="'+(X(x)-10.4)+'" y="'+(Y(y)-10.4)+'" width="20.8" height="20.8" fill="#172e41"/>');
+ d.walls.forEach(([a,z])=>g+=line(X(a[0]),Y(a[1]),X(z[0]),Y(z[1]),'#152f3d',10));
+ el('plot').innerHTML=g;
+ el('plot').querySelectorAll('g').forEach(e=>{e.onclick=()=>{span.value=e.dataset.obj;render(false)};e.onkeydown=t=>{if(t.key=='Enter'||t.key==' '){t.preventDefault();e.onclick();el('plot').querySelector('[data-obj="'+span.value+'"]').focus()}}});
+ const j=joints[sel.span]||{CHS:'none',FVD:'none'};
+ el('flags').textContent=compare?'Shared comparison · '+f.flags+' beam zones over capacity'+(f.columns.length?' · M1, M3, M5 columns '+f.columns.join(', '):''):'Research frame strength · '+d.screen+' · nominal brace imbalance included';
+ const fmt=x=>(+x).toLocaleString('en-US');
+ el('detail').innerHTML='<div id="width">'+fmt(sel.width_mm)+' × '+fmt(sel.depth_mm)+' mm</div>'+row('Span',sel.span+' · '+sel.axis)+row('Support',sel.support)+row('Design length',sel.face_span_m+' m')+row('Elevation',sel.elevation_m+' m')+row('Below beam',Number(sel.clear_headroom_m).toFixed(2)+' m')+row('CHS contact',j.CHS)+row('FVD contact',j.FVD)+row('Research beam use',(100*sel.use).toFixed(3)+'%')+(compare?row('Separate 2.75× check',sel.flags.length?'Review '+sel.flags.join(', '):'No zone flagged'):'')+'<p class="small">Width × overall depth. Clearances exclude finishes and services. Contact is specific to this layout. Use is the peak of the common schedule. This plan uses saved results only.</p>';
+ const R=d.table.filter(z=>z.layout==model.value && z.state=='ULS');
+ el('result').innerHTML=R.map(r=>row('ULS '+r.axis+' · adopted T and spectral shear',(+r.used_s).toFixed(3)+' s · '+Math.round(r.spectral_shear_kN).toLocaleString('en-US')+' kN')).join('')
+}
+document.querySelectorAll('[data-floor]').forEach(btn=>btn.onclick=()=>{level.value=btn.dataset.floor;render(true)});
+el('annex').onchange=()=>{const old=span.value;render(true);span.value=old;render(false)};
+span.onchange=model.onchange=()=>render(false);level.onchange=()=>render(true);render(true)
+</script></html>

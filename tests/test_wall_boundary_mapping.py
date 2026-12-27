@@ -22,6 +22,30 @@ def source():
 
 
 class MappingTests(unittest.TestCase):
+    def test_design_end_lengths_across_the_actual_mesh(self):
+        from components.nonlinear_time_history.wall_boundary_mapping import (
+            designed_boundary_manifest, node_derived_manifest, node_derived_pier_layout)
+        data = dict(nodes={str(k + 11*j): [.4*k, 0, 3.8*j] for k in range(11) for j in (0, 1)},
+                    shells=[dict(category="SHEAR WALL", object="W1", nodes=[i, i+1, i+12, i+11],
+                                 properties={"property": "W600", "thickness": .6}) for i in range(10)])
+        pier, = node_derived_pier_layout(data, "model")["piers"]
+        row = dict(pier=pier["id"], length_mm=4000, end_zone_mm=800)
+        old = node_derived_manifest(data, "model")
+        self.assertEqual([p["shell_index"] for p in old["panels"]], [0, 9])
+        mapped = designed_boundary_manifest(data, "model", [row])
+        self.assertEqual([p["shell_index"] for p in mapped["panels"]], [0, 1, 8, 9])
+        coverage, = mapped["pier_coverage"]
+        self.assertEqual(coverage["each_end_mm"], 800)
+        self.assertAlmostEqual(coverage["mapped_boundary_area_m2"], 2*.8*3.8)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "zones.json"
+            path.write_text(json.dumps(mapped), encoding="utf8")
+            self.assertEqual(load_boundary_plan(data, "model", path, 5)["mapped_count"], 4)
+        for wrong in ([], [row, row], [dict(row, pier="stale")],
+                      [dict(row, length_mm=2000)], [dict(row, end_zone_mm=400)]):
+            with self.subTest(wrong=wrong), self.assertRaises(ValueError):
+                designed_boundary_manifest(data, "model", wrong)
+
     def test_exact_intervals_and_conserved_width(self):
         p=partition_panel(2.,5,[[0.,.3],[1.65,2.]])
         self.assertAlmostEqual(math.fsum(p["widths_m"]),2.)

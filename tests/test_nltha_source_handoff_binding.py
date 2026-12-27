@@ -208,3 +208,23 @@ class HandoffBindingTests(unittest.TestCase):
 
 if __name__=='__main__':
     unittest.main()
+
+
+def test_current_beam_override_requires_matching_geometry_and_no_template():
+    import pytest
+    from components.model.common_sections import CURRENT_STUDY
+    from components.nonlinear_time_history.source_model_handoff import literature_section_inventory
+    widths = {str(i):650 for i in range(750)}
+    depths = dict.fromkeys(widths,1050)
+    widths["288"], depths["288"] = 1100, 1150
+    cfg = dict(member_scope={"study":CURRENT_STUDY}, beam_widths_mm=widths, beam_depths_mm=depths,
+               frame_section_mapping={"Beam 600*800":"RC_BEAM_600x800_FIBER"},
+               section_overrides={"Beam 600*800":{"assigned_section":"Beam 650*1050"}},
+               frame_property_overrides={"288":dict(assigned_section="Beam 1100*1150",width_m=1.1,depth_m=1.15)})
+    frames = [dict(category="BEAM", object=k, physical_width_m=w/1000, physical_depth_m=depths[k]/1000,
+                   properties=dict(A=w*depths[k]/1e6, section=f"Beam {w}*{depths[k]}")) for k,w in widths.items()]
+    section = literature_section_inventory({"frames":frames},cfg)["frame_sections"]["Beam 1100*1150"]
+    assert section["research_template"] is None and section["member_count"] == 1
+    frames[288]["physical_depth_m"] = 1.05
+    with pytest.raises(ValueError, match="Stale member override"):
+        literature_section_inventory({"frames":frames},cfg)

@@ -493,6 +493,23 @@ def coupling_demand(case, limit_state, site=None):
     return path
 
 
+def _depth650_boundaries(case, payload, design):
+    """Require a current Fe550/P36 schedule before constructing any nonlinear walls.
+
+    [REF docs/source/components/nonlinear_time_history/damped_outrigger.py.md]
+    """
+    from components.nbc105.slab550_setup import check_schedule
+    from components.nonlinear_time_history.wall_boundary_mapping import designed_boundary_manifest
+
+    if (design.get("model_sha256") != case.model_sha256
+            or design.get("config_sha256") != case.config_sha256
+            or design.get("steel_fy_MPa") != 550 or not design.get("beams") or not design.get("columns")
+            or len(design.get("coupling_beams", ())) != 100):
+        raise ValueError("Depth650_4000 requires the full Fe550 schedule for this model and config.")
+    check_schedule(design.get("walls", []))
+    return designed_boundary_manifest(payload, case.model_sha256, design["walls"])
+
+
 def run_nonlinear_rc(case, plan, devices, records, out, *, linear_reference=None):
     """Send the same devices to the confined-frame and nonlinear-wall research runner.
 
@@ -526,6 +543,10 @@ def run_nonlinear_rc(case, plan, devices, records, out, *, linear_reference=None
     plated_550 = any(s.get("properties", {}).get("steel_plate_m") == .036
                      for s in payload.get("shells", ())) and any(
         f.get("properties", {}).get("section") == "Beam 550*1000" for f in payload.get("frames", ()))
+    settings = json.loads(case.config_path.read_bytes())
+    depth650 = settings.get("member_scope", {}).get("study") == "Depth650_4000"
+    if depth650 and plan["reinforcement"] != "DESIGNED":
+        raise ValueError("Depth650_4000 requires designed P36 reinforcement.")
     if plated_550 and plan["reinforcement"] != "DESIGNED":
         raise ValueError("The 550/P36 nonlinear study needs the matching reinforcement to install its plate.")
     design = None
@@ -534,10 +555,13 @@ def run_nonlinear_rc(case, plan, devices, records, out, *, linear_reference=None
         from components.nonlinear_time_history.designed_reinforcement import coupling_beam_demand, load_design
 
         saved = latest_design(case.root, case.model_sha256)
-        if plated_550 and not saved:
+        if (plated_550 or depth650) and not saved:
             raise ValueError("No matched P36 common reinforcement schedule. Check all seven layouts before histories.")
         saved = saved or run_design(case.root)[0] / DESIGN
-        design = load_design(saved, case.model_sha256)
+        shutil.copyfile(saved, out / DESIGN)
+        design = load_design(out / DESIGN, case.model_sha256)
+        if depth650:
+            boundaries = _depth650_boundaries(case, payload, design)
         if plated_550:
             from components.nbc105.slab550_setup import check_schedule
             from components.nonlinear_time_history import wall_steel_plates
@@ -549,13 +573,12 @@ def run_nonlinear_rc(case, plan, devices, records, out, *, linear_reference=None
                                         for prefix, count in (("ESM_ULS_", 16), ("MRSM_ULS_", 16),
                                                               ("ESM_SLS_", 8), ("MRSM_SLS_", 8)))):
             raise ValueError("Rebuild the R90 design with both ESM and MRSM at ULS and SLS.")
-        shutil.copyfile(saved, out / DESIGN)
         config.update(reinforcement_design=str(out / DESIGN), expected_reinforcement_sha256=sha256_file(out / DESIGN))
     if plan["wall_boundaries"] != "WEB":
         from components.nonlinear_time_history.wall_boundary_mapping import node_derived_manifest
 
         manifest = out / "Wall_Boundary_Zones.json"
-        atomic_json(manifest, node_derived_manifest(payload, case.model_sha256))
+        atomic_json(manifest, boundaries if depth650 else node_derived_manifest(payload, case.model_sha256))
         config.update(wall_boundary_manifest=str(manifest), expected_boundary_sha256=sha256_file(manifest))
     switches = dict(OPENSEES_SUPPORT_CASE="PHYSICAL_32", OPENSEES_SEISMIC_MASS_POLICY="SOURCE_DISTRIBUTED",
                     OPENSEES_GRAVITY_PROFILE="SEISMIC_SOURCE", OPENSEES_LINTEL_BEAM_HINGE="", OPENSEES_LINTEL_DEMAND_JSON="",
@@ -722,7 +745,7 @@ def run(export, plan, *, expected_model_sha256=None, linear_static=None, linear_
     if plan.get("peak_window"):
         from components.nonlinear_time_history import peak_window
 
-        found = peak_window.of_files([row["source"] for row in records], orientation=plan["orientation"], part=plan.get("peak_part") or 1)
+        found = peak_window.published_piece(plan["event"], plan["orientation"], plan.get("peak_part") or 1, records)
         plan = dict(plan, start_s=found["start_s"], duration_s=found["duration_s"])
         print(f"[PEAK WINDOW] largest ground acceleration at {found['peak_s']} s, run from {found['start_s']:g} s for {found['duration_s']:g} s", flush=True)
     if plan["orientation"] == "YX":
@@ -849,27 +872,34 @@ def main(argv=None):
 
     batch_execution.use_fast_cores(os.getpid())      # a run from the queue is there already
     failures = 0
-    for event in args.event:
-        for orientation, part in ((o, n + 1) for o in (("XY", "YX") if args.orientation == "BOTH" else (args.orientation,))
-                                  for n in (range(peak_window.parts(event, o)) if args.peak_window else (0,))):
-            if args.peak_part and args.peak_window and part != args.peak_part:
-                continue
-            plan = make_plan(event=event, orientation=orientation, limit_state=args.limit_state,
-                             duration_s=args.duration, start_s=args.start, peak_window=args.peak_window, peak_part=part, dt_s=args.dt, method=args.method, host_policy=args.hosts,
-                             level=args.level, damping_percent=args.damping, tolerance=args.tolerance,
-                             cd=args.cd, cd_factor=args.cd_factor, column_core=args.column_core, beam_core=args.beam_core,
-                             coupling_beams=args.coupling_beams, wall_boundaries=args.wall_boundaries,
-                             braces=args.braces, recovery=args.recovery, hinge_stiffness=args.hinge_stiffness, hinge_pinching=args.hinge_pinching, beam_axial=args.beam_axial,
-                             reinforcement=args.reinforcement if args.level == "NONLINEAR_RC" else "TEMPLATE")
-            try:
-                links = {}
-                if args.linear_static or args.linear_mrsm:
-                    links = dict(linear_static=args.linear_static, linear_mrsm=args.linear_mrsm)
-                out, result = run(args.export, plan, expected_model_sha256=args.model_sha256, **links)
-                print(f"[DONE] {event} {orientation} {result['status']} {out}", flush=True)
-            except Exception:
-                failures += 1
-                print(f"[FAILED] {event} {orientation}\n{traceback.format_exc()}", flush=True)
+    if args.peak_part and not args.peak_window:
+        parser.error("--peak-part requires --peak-window")
+    orientations = ("XY", "YX") if args.orientation == "BOTH" else (args.orientation,)
+    tasks = [(event, order, n + 1) for event in dict.fromkeys(args.event) for order in orientations
+             for n in range(peak_window.parts(event, order) if args.peak_window else 1)]
+    if args.peak_window:
+        tasks.sort(key=lambda job: peak_window.rank(*job))
+        if args.peak_part:
+            tasks = [job for job in tasks if job[2] == args.peak_part]
+        if not tasks or any(job not in peak_window.RUN_ORDER for job in tasks):
+            parser.error("Select a published event, direction and interval part.")
+    for event, orientation, part in tasks:
+        plan = make_plan(event=event, orientation=orientation, limit_state=args.limit_state,
+                         duration_s=args.duration, start_s=args.start, peak_window=args.peak_window, peak_part=part, dt_s=args.dt, method=args.method, host_policy=args.hosts,
+                         level=args.level, damping_percent=args.damping, tolerance=args.tolerance,
+                         cd=args.cd, cd_factor=args.cd_factor, column_core=args.column_core, beam_core=args.beam_core,
+                         coupling_beams=args.coupling_beams, wall_boundaries=args.wall_boundaries,
+                         braces=args.braces, recovery=args.recovery, hinge_stiffness=args.hinge_stiffness, hinge_pinching=args.hinge_pinching, beam_axial=args.beam_axial,
+                         reinforcement=args.reinforcement if args.level == "NONLINEAR_RC" else "TEMPLATE")
+        try:
+            links = {}
+            if args.linear_static or args.linear_mrsm:
+                links = dict(linear_static=args.linear_static, linear_mrsm=args.linear_mrsm)
+            out, result = run(args.export, plan, expected_model_sha256=args.model_sha256, **links)
+            print(f"[DONE] {event} {orientation} {result['status']} {out}", flush=True)
+        except Exception:
+            failures += 1
+            print(f"[FAILED] {event} {orientation}\n{traceback.format_exc()}", flush=True)
     return 1 if failures else 0
 
 

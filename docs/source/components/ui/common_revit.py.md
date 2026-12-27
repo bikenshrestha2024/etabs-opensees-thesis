@@ -3,14 +3,14 @@
 [Module](../../../../components/ui/common_revit.py) · [Tests](../../../../tests/test_common_revit.py) · [Common sizes](../model/common_sections.py.md) · [Geometry writer](r90_revit.py.md)
 
 ```powershell
-python -m components.ui.common_revit "PATH_TO_COMMON480_SHS350x16_R84x15_P28"
+python -m components.ui.common_revit "PATH_TO_Depth650_4000/Cases"
 ```
 
-This writes one complete IFC file for each layout M0 to M6 into `REPORTS/ALL_LAYOUTS/Revit` of the study. It only reads the saved models and starts neither Revit nor OpenSees. All seven take about 15 seconds.
+This writes one complete IFC file for each layout M0 to M6 into `REPORTS/ALL_LAYOUTS/Revit` of the study. It only reads the saved models and starts neither Revit nor OpenSees. The review uses 4 m storeys and reads the beam sizes from each exported model. It rejects different sets of widths across layouts.
 
 ## Open it in Revit
 
-1. Press **Plate 28 mm · Revit** in the main window or in either OpenSees Studio. The page with the seven files opens.
+1. Press **Revit** in the main window or in either OpenSees Studio. The page with the seven files opens.
 2. In Revit choose **Insert → Link IFC** and pick one layout, such as `Common_M1.ifc`.
 3. Hide the older R90, P25 and P28 links. They show other ribs or plates.
 
@@ -18,10 +18,10 @@ This writes one complete IFC file for each layout M0 to M6 into `REPORTS/ALL_LAY
 
 | Member | Number | Size |
 |---|---:|---|
-| Columns | 450 | 1,100 and 1,250 mm square |
-| Beams | 750 | 480 × 1,000 mm |
+| Columns | 450 | 1,300 mm square |
+| Beams | 750 | 650 to 1,100 mm wide by 1,050 mm deep, by location |
 | Slabs | 350 | 140 mm |
-| Wall piers, each with one steel plate | 225 | 600 mm with 28 mm in the middle |
+| Wall piers, each with one steel plate | 225 | 600 mm with 36 mm in the middle |
 | Coupling beams | 100 | 600 × 1,500 mm |
 | Steel braces | 0 to 112 | round tube 406.4 × 20 mm, no ribs |
 | Dampers | 0 to 40 | axis only |
@@ -35,3 +35,7 @@ This writes one complete IFC file for each layout M0 to M6 into `REPORTS/ALL_LAY
 ## Limits
 
 The members follow the axes of the analysis model, so solids overlap at joints. Bars, studs, welds, gusset plates and damper bodies are not included. The files show the geometry of a research model and are not for fabrication. They stay on this computer, because the model is not published.
+
+## Current floor schedule
+
+The geometry helper uses the current cumulative elevations, including the two short storeys. This change does not qualify connection geometry.

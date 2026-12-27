@@ -32,3 +32,7 @@ A plated wall is drawn as the concrete beside the plate, 564 mm, with the 36 mm 
 ## Name of the brace group
 
 `brace_group` makes the name from the brace section saved in the model, such as `04 Braces · SHS 350 × 350 × 16 · ribs 84 × 15 mm`. Projects saved earlier with the text `ribs 90 × 14 mm` still open. Save them again to get the right name.
+
+## Current floor schedule
+
+Group the eight beam sections separately. The common column group is 1,300 mm square. Never relabel physical spans as mesh segments.

@@ -1,0 +1,72 @@
+{
+  "study": "Depth650_4000",
+  "model_hashes": {
+    "M0": "2483dacc70d0c9df332b6a1dc0ad359ac56341b8ca720b8cca561c273b6ed6dc",
+    "M1": "b700e7a0b8239ff2f7cee93477843f0e99557721a8dbd768f2224c9cff0808db",
+    "M2": "b9281b793029262c671c39d03a96e1d0569f7fd242e77240809200562d9d56f0",
+    "M3": "ee324c632c5e72ebe667ef1ca3f423211eb22fc474cfe0ad4569db94b4c8b01b",
+    "M4": "ca3597fc9dcff6ad32a5cd37f36a5e1cabe93622e112900e1a68ec4cfdcf99c0",
+    "M5": "dbd061abdc84fa95a318197090f10d96ed49aea602790cc3d86a844239a90847",
+    "M6": "96df06ad3e3cd561bded46034b7b044849b87c7f648fe65c6f68f52b5e1c747b"
+  },
+  "selection": "Nominal/DirectPull",
+  "adjacent_RC_factor": 1.0,
+  "nominal_inverted_V_imbalance": true,
+  "frame_strength_screen": "PASS",
+  "links_sha256": "d44a458f9fce8a8cc74d966f84794e03a66491de4c6336072b3eb274e09fb09e",
+  "section_schedule_sha256": "914d82b319f590bc2f672e028771450f66a6944a9b3bdafbb6cfa2c8069ba456",
+  "member_schedule_sha256": "d8934ac8da76e864c883b4ea470973833ee901b9c74dac1609f4326f0a83c699",
+  "scope": "Numerical thesis study. No code exemption, physical qualification or approval.",
+  "remark": {
+    "reference": "NBC 105:2025 Annex B §§1, 6.1 and 6.2, printed pages 81 and 93–94",
+    "status": "REPORTED_ONLY",
+    "applied_to_RC": false,
+    "blocks_research_run": false,
+    "per_layout": {
+      "M0": {
+        "shear_zones": 56,
+        "columns": 0
+      },
+      "M1": {
+        "shear_zones": 48,
+        "columns": 4
+      },
+      "M2": {
+        "shear_zones": 56,
+        "columns": 0
+      },
+      "M3": {
+        "shear_zones": 48,
+        "columns": 4
+      },
+      "M4": {
+        "shear_zones": 56,
+        "columns": 0
+      },
+      "M5": {
+        "shear_zones": 48,
+        "columns": 4
+      },
+      "M6": {
+        "shear_zones": 56,
+        "columns": 0
+      }
+    },
+    "comparison_schedule": "Detail/AnnexB",
+    "comparison_factor": 2.75,
+    "comparison_beam_zones_over": 56,
+    "comparison_columns_over": 4,
+    "note": "Additional amplification of adjacent RC seismic axial force and moment omitted by researcher. Steel checks and actual brace imbalance remain separate. Confirm classification of the hybrid system."
+  },
+  "projected_crossings_under_25": 0,
+  "projected_wall_gaps_under_25": 0,
+  "anchor_faces_pending": 500,
+  "design_approved": false,
+  "other_open_checks": [
+    "RC anchorage and local detailing",
+    "wall response and composite transfer",
+    "slab restraint",
+    "short piers",
+    "damper sizing and qualification"
+  ]
+}

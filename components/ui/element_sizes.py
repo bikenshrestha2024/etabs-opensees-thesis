@@ -146,7 +146,13 @@ def page(case, rows):
     """Offline table with filters. No model uploads or extra solver jobs. [REF docs/source/components/ui/element_sizes.py.md]"""
     def options(values):
         return "".join(f"<option>{escape(str(s))}</option>" for s in sorted(set(values)))
+    from components.model.common_sections import CURRENT_STUDY
     first,second = map(escape,lines(rows))
+    plan = case.root.parent.parent / "index.html"
+    floor_link = ""
+    if plan.parent.name == CURRENT_STUDY and plan.is_file():
+        floor_link = f'<p><a href="{escape(plan.resolve().as_uri())}?model={escape(case.root.name)}">Explore all 25 floor plans</a></p>'
+
     body = "".join("<tr>"+"".join("<td>"+escape(str(v))+"</td>" for v in row)+"</tr>" for row in rows)
     return f"""<!doctype html><html lang=en><meta charset=utf-8>
 <meta name=viewport content="width=device-width,initial-scale=1"><title>{escape(case.root.name)} | Element sizes</title>
@@ -159,7 +165,7 @@ th,td{{padding:7px;text-align:left}}th{{position:sticky;top:0;background:#173650
 <p>Dimensions in mm. Sections show width × depth, shells show thickness and SHS includes wall thickness.
 Rows group original model segments or panels by member and storey. FVD identifiers refer to omitted hosts.
 Cd uses kN/(m/s)<sup>α</sup> and K uses kN/m. Devices receive no linear damping credit.</p>
-{strengths(case)}
+{floor_link}{strengths(case)}
 <section>Storey <select id="level"><option value="">All</option>{options(r[0] for r in rows)}</select>
 Type <select id="kind"><option value="">All</option>{options(r[1] for r in rows)}</select>
 <input id="search" aria-label="Filter by member or size" placeholder="Member or size">

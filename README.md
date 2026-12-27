@@ -1,14 +1,17 @@
 # ETABS to OpenSeesPy - NBC 105:2025 thesis research
 
+**Current research model, 27 December 2026.** [M0–M6 schedule and results](docs/validation/20261227_DEPTH650_4000/README.md). Use `Depth650_4000/Cases` and match both `ScreenWidths.json` and `Depths.json`. The 750 beams start at 650 × 1,050 mm. Every width is at most the depth. Storeys 13 and 25 are 3.80 m high and the other 23 are 4.00 m high. Roof elevation is 99.60 m. Columns are 1,300 mm square. Use M45, Fe550, net P36 walls, 600 × 1,500 mm coupling beams, 140 mm ShellDKGQ slabs and CHS 406.4 × 20 mm without ribs. Local connections are idealized. Hardware masses are excluded. Use Frame/Nominal/DirectPull plus EnvelopeLinks.csv. Retain direct forces and nominal inverted-V imbalance. Report the extra 2.75 factor on adjacent RC seismic actions only as a sensitivity, per the thesis assumption. Its 56 shared beam-zone and four column flags do not block numerical tests. This is not a code exemption or design approval.
+
+Choose **Saved results** in the GUI or a Studio to view all 25 floor plans without another analysis. Earlier links below describe prior studies.
+
 **[Why R84 forces and strengths differ](docs/validation/P28_MOVE.md#why-two-reported-strengths-or-forces-differ)** · [Common reinforcement](REPORTS/STUDIES/R90/Standalone/Plate28/Move/R84/Common_checks.csv) · [Separate flags](REPORTS/STUDIES/R90/Standalone/Plate28/Move/R84/Separate_flags.csv)
 
 **[P28 CHS and transfer floors](docs/validation/P28_MOVE.md)** · [Offline report](REPORTS/STUDIES/R90/Standalone/Plate28/Move). In the GUI or either Studio choose **P28 · Whole building → CHS results, R84 & Revit**. The 35 mm tube retains M1 axial flags. The connector and anchorage options remain research alternatives.
 
 **[Northridge XY and verification of schedule 235303](docs/validation/20261227_NORTHRIDGE_550/README.md)** · All seven linear checks are recorded. M6 startup covers 0.020 s. Full histories and connection acceptance remain open.
 
-**Current model, 27 December 2026.** See the [corrected receiver loads and beam width comparison](docs/validation/20261227_WIDTH_REVIEW/README.md). Use `Level800/U800` as the reference and `Level750/U750` for the separate 750 × 1,000 mm comparison. Both use 1,300 mm square columns, M45, Fe550, CHS 406.4 × 20 without ribs, P36, 140 mm ShellDKGQ floors and a 1.5 kPa accessible roof. Receiver mass is referenced to the lower floor. Earthquake runs remain on hold.
 
-**RC assessment.** Start with [M0 and the common schedule](docs/validation/20261227_WIDTH_REVIEW/System.md). Offset/U800 is the revised fixed-action RC candidate. Separate the direct, support-specific and upper brace reactions from the amplified comparison. No earthquake tests until the open issues are resolved.
+**Analysis limits.** Match all model, configuration and load digests. The uniform 900 mm comparison and all previous histories are separate. Check direct actions, brace imbalance and the uncapped amplified comparison separately. Earthquake peaks remain conditional on complete acceptance, including wall mesh and transfer verification.
 
 **P28 member design** · [Read the sizing and confinement checks](docs/validation/P28_DETAIL.md) · [Get the offline tables](REPORTS/STUDIES/R90/Standalone/Plate28/Detail). Open **P28 · Whole building → Sizes & confinement** in the GUI or either Studio. Saved motions exceed the revised beam screen and the combined design remains open.
 

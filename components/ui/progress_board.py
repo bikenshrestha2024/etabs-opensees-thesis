@@ -111,7 +111,9 @@ def _parts(root):
     review = review_path(case.root, case.model_sha256)
     legs = len(json.loads(review.read_bytes()).get("proposed", [])) if review.is_file() else 0
     plates = {s["properties"].get(PROPERTY) for s in case.payload["shells"]} - {None, 0}
-    parts = list(rev.members(case, layout=dict(legs=legs), plate=next(iter(plates), .001)))
+    elevations = [0., *sorted(d["master_xyz"][2] for d in case.payload.get("diaphragms", ()))]
+    heights = tuple(y - x for x, y in zip(elevations, elevations[1:])) or STOREY_M
+    parts = list(rev.members(case, layout=dict(legs=legs), plate=next(iter(plates), .001), storey_height_m=heights))
     return case, [p for p in parts if p.kind != "PLATE" or plates]
 
 
@@ -194,6 +196,10 @@ def connections(parts):
 def building(study):
     """Geometry and member uses of all layouts of a study. The solids are kept until a model changes. [REF docs/source/components/ui/progress_board.py.md]"""
     study = Path(study)
+    from components.model.common_sections import CURRENT_STUDY, require_current_study
+    scheduled = study.name == "Cases" and study.parent.name == CURRENT_STUDY
+    if scheduled:
+        require_current_study(study)
     names = [n for n in LAYOUTS if (study / n / MODEL).is_file()]
     designs = [sorted((study / n).glob(DESIGNS))[-1:] for n in names]
     basis = {"version": VERSION, "study": study.name} | {n: [fingerprint(study / n / MODEL), *(p.parent.name for p in found)] for n, found in zip(names, designs)}
@@ -210,7 +216,7 @@ def building(study):
         del case
     # A P28 edge weld and stud screen cannot be labelled as P36.
     from components.nbc105.slab550_setup import STUDY
-    ends = None if study.name == STUDY else next(filter(None, map(connections, parts.values())), None)
+    ends = None if scheduled or study.name == STUDY else next(filter(None, map(connections, parts.values())), None)
     result = dict(basis=basis, layouts=names, geometry=pack(parts), uses=_pack_uses(uses), connections=ends)
     cache.parent.mkdir(exist_ok=True)
     atomic_json(cache, result)
@@ -606,7 +612,12 @@ def latest_study(previous=None):
     folders = (Path(previous).parent,) if previous else (
         ROOT.parent / "outputs", Path.home() / "Documents/ChatGPT/Opensees/outputs")
     from components.nbc105.slab550_setup import STUDY
+    from components.model.common_sections import CURRENT_STUDY, require_current_study
     for parent in folders:
+        candidate = parent / CURRENT_STUDY / "Cases"
+        if candidate.is_dir():
+            require_current_study(candidate)
+            return candidate
         for preferred in (STUDY, SOURCE20):
             candidate = parent / preferred
             if all((candidate / name / file).is_file() for name in LAYOUTS for file in (MODEL, CONFIG, LOADS)):
@@ -635,7 +646,7 @@ def start(study, python=None, popen=subprocess.Popen):
 def main(argv=None):
     """Command line. [REF docs/source/components/ui/progress_board.py.md]"""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("study", type=Path, nargs="?", help="folder containing M0 to M6. Defaults to the 20 mm CHS406 study")
+    parser.add_argument("study", type=Path, nargs="?", help="folder containing M0 to M6. Defaults to the current direct study")
     parser.add_argument("--save", action="store_true", help="write the page as one file and stop")
     parser.add_argument("--revit", action="store_true", help="write the Revit files of all layouts and stop")
     parser.add_argument("--no-browser", action="store_true")

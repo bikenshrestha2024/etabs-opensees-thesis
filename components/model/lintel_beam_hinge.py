@@ -369,6 +369,23 @@ def _header_stations(oid, cells, coord, axis, *, columns=4):
     return stations
 
 
+def _lintel_grade(data, model_dir):
+    """Use Fe550 for the 4 m cases, including preview calls that have no model directory."""
+    from components.model.common_sections import SCHEDULES, FRAMES, REBAR_MPA, REFERENCE_STUDY
+    from components.model.outrigger_layout import CONFIG
+
+    path = Path(model_dir) / CONFIG if model_dir is not None else None
+    cfg = json.loads(path.read_bytes()) if path and path.is_file() else {}
+    marked = cfg.get("member_scope", {}).get("study") in (*SCHEDULES, REFERENCE_STUDY)
+    current = marked or any(f.get("properties", {}).get("section") in FRAMES["BEAM"]
+                            for f in data.get("frames", ()))
+    grade = float(os.environ.get("OPENSEES_LINTEL_FY_MPA", REBAR_MPA if current else FY_MPA_DEFAULT))
+    if (marked and cfg.get("roof_trial", {}).get("reinforcement_trial_MPa") != REBAR_MPA
+            or current and grade != REBAR_MPA):
+        raise ValueError("The 4 m study requires Fe550 coupling reinforcement")
+    return grade
+
+
 def lintel_beam_hinge_plan(data, basis, with_demand=True, *, model_dir=None, limit_state=None,
                            support_case=None, mass_policy=None, demand_path=None):
     """Map each complete header to one demand. An elastic build never reads hinge demand.
@@ -382,6 +399,13 @@ def lintel_beam_hinge_plan(data, basis, with_demand=True, *, model_dir=None, lim
     if len(bay_to_spandrel) != len(mapping) or set(bay_to_spandrel) != {o["bay"] for o in by_id.values()}:
         raise ValueError("Expected one spandrel per lintel bay")
     values, demand_source = {}, "NONE_ELASTIC_STAGE_NO_HINGE"
+    if with_demand and model_dir:
+        from components.model.common_sections import SCHEDULES, REFERENCE_STUDY
+        from components.model.outrigger_layout import CONFIG
+        config_path = Path(model_dir) / CONFIG
+        if config_path.is_file() and json.loads(config_path.read_bytes()).get("member_scope", {}).get("study") in (*SCHEDULES, REFERENCE_STUDY):
+            if not demand_path or not all("object" in r for r in json.loads(Path(demand_path).read_bytes())["lintels"]):
+                raise ValueError("The 4 m study requires an explicit current OpenSees coupling demand file")
     if with_demand:
         path = Path(demand_path) if demand_path else _find(ETABS_DEMAND, "OPENSEES_LINTEL_DEMAND_JSON")
         demand = json.loads(path.read_text(encoding="utf-8-sig"))
@@ -417,7 +441,7 @@ def lintel_beam_hinge_plan(data, basis, with_demand=True, *, model_dir=None, lim
                 raise ValueError("Earthquake stress tau_ve_mpa must be finite and nonnegative")
             if set(row) - {"source", "factored_vu_kN", "tau_ve_mpa", "diagonals"}:
                 raise ValueError("Unexpected §5.5 evidence field")
-    fy = float(os.environ.get("OPENSEES_LINTEL_FY_MPA", FY_MPA_DEFAULT))
+    fy = _lintel_grade(data, model_dir)
     alpha = float(os.environ.get("OPENSEES_LINTEL_ALPHA_DEG", ALPHA_DEG_DEFAULT))
     shells = {}
     for s in data["shells"]:

@@ -115,6 +115,14 @@ def listing(refs):
     return "(" + ",".join(refs) + ")"
 
 
+def _elevations(height):
+    """Convert storey heights in metres to absolute elevations, including the base."""
+    heights = (height,) * 25 if isinstance(height, (int, float)) else tuple(height)
+    if len(heights) != 25 or any(not math.isfinite(h) or h <= 0 for h in heights):
+        raise ValueError("Expected 25 positive storey heights in metres")
+    return (0., *itertools.accumulate(heights))
+
+
 class Ifc:
     """Small STEP writer for the Revit 2027 IFC2X3_TC1 schema.
     [REF docs/validation/R90_REVIT.md]
@@ -146,7 +154,8 @@ class Ifc:
             vector("IFCDIRECTION", x),
         )
 
-    def __init__(self, layout):
+    def __init__(self, layout, *, storey_height_m=3.8):
+        self.level_z = _elevations(storey_height_m)
         self.layout = layout
         self.lines = []
         self.now = dt.datetime.now(dt.UTC)
@@ -238,7 +247,7 @@ class Ifc:
                 [self.entity("IFCPRESENTATIONSTYLEASSIGNMENT", listing([style]))]
             )
         for lev in range(1, 26):
-            z = (lev - 1) * 3.8
+            z = self.level_z[lev - 1]
             pos = self.entity("IFCLOCALPLACEMENT", base, self.axis((0, 0, z)))
             floor = self.rooted(
                 "IFCBUILDINGSTOREY",
@@ -278,7 +287,7 @@ class Ifc:
             origin = (
                 np.asarray(s.centre)
                 - np.asarray(s.along) * length / 2
-                - [0, 0, 3.8 * (part.level - 1)]
+                - [0, 0, self.level_z[part.level - 1]]
             )
             pos = self.axis(origin, s.along, s.across)
             if s.tube_wall is not None:
@@ -409,11 +418,12 @@ def brace_bodies(a, b, across, device, ribs=(0.09, 0.014)):
     return tuple(shapes)
 
 
-def members(case, *, layout=None, plate=0.025, ribs=(0.09, 0.014)):
+def members(case, *, layout=None, plate=0.025, ribs=(0.09, 0.014), storey_height_m=3.8):
     """Building elements of one saved layout. A reviewed study passes its own layout row, wall plate and ribs in metres.
 
     [REF docs/source/components/ui/r90_revit.py.md]
     """
+    levels = _elevations(storey_height_m)
     selected = layout or selection(case)
     if not selected:
         raise ValueError("Verified retained R90 saved layout required")
@@ -467,7 +477,7 @@ def members(case, *, layout=None, plate=0.025, ribs=(0.09, 0.014)):
                 )
             else:
                 raise ValueError(f"Unknown frame category {kind}")
-        yield Part(kind, "F" + oid, round(max(a[2], b[2]) / 3.8), section, bodies, oid)
+        yield Part(kind, "F" + oid, min(range(1, 26), key=lambda i: abs(levels[i] - max(a[2], b[2]))), section, bodies, oid)
     headers = lintel_beam_hinge_plan(model, "TBI", with_demand=False)
     groups = defaultdict(list)
     for panel in model["shells"]:
@@ -482,7 +492,7 @@ def members(case, *, layout=None, plate=0.025, ribs=(0.09, 0.014)):
         ):
             raise ValueError(f"Nonrectangular mesh object {oid}")
         centre = (lo + hi) / 2
-        level = round(hi[2] / 3.8)
+        level = min(range(1, 26), key=lambda i: abs(levels[i] - hi[2]))
         if oid in headers:
             p = headers[oid]
             if not np.allclose(d, [p["ln_m"], 0, p["depth_m"]]):
@@ -507,7 +517,7 @@ def members(case, *, layout=None, plate=0.025, ribs=(0.09, 0.014)):
             )
         else:
             normal = 0 if d[0] < 1e-6 else 1
-            if not math.isclose(d[2], 3.8, abs_tol=1e-6):
+            if not math.isclose(d[2], levels[level] - levels[level-1], abs_tol=1e-6):
                 raise ValueError("Unexpected storey height")
             walls[level, normal, round(centre[normal], 4)].append((lo, hi, oid))
 
@@ -542,8 +552,9 @@ def members(case, *, layout=None, plate=0.025, ribs=(0.09, 0.014)):
             )
 
 
-def conflicts(parts):
+def conflicts(parts, *, storey_height_m=3.8):
     """Report coincident plate envelopes and members encroaching on reserved wall openings. [REF docs/source/components/ui/r90_revit.py.md]"""
+    levels = _elevations(storey_height_m)
     for level in sorted({p.level for p in parts}):
         items = [(p, *p.bounds()) for p in parts if p.level == level]
         plates = [v for v in items if v[0].kind == "PLATE"]
@@ -560,7 +571,7 @@ def conflicts(parts):
             if header.kind != "COUPLING":
                 continue
             low, high = header.bounds()
-            low[2] = (level - 1) * 3.8
+            low[2] = levels[level - 1]
             high[2] = lo[2]
             for p, a, b in items:
                 if p.kind == "COUPLING":
