@@ -47,7 +47,7 @@ CATALOGUE_SHS = {(450, 16): (271.17, 84067.43, 134689.76),
                  (500, 20): (373.70, 141469.80, 227475.22)}
 
 
-def invert_steel(nodes, frames, roles, damped, basis, *, lower=False, crossed=False):
+def invert_steel(nodes, frames, roles, damped, basis, *, lower=False, crossed=False, storey_height_m=3.8):
     """Route full steel pairs to existing beam cuts before computing weight and mass. ``crossed`` keeps the X and only marks it.
 
     [REF docs/source/components/model/outrigger_layout.py.md]
@@ -71,7 +71,7 @@ def invert_steel(nodes, frames, roles, damped, basis, *, lower=False, crossed=Fa
         foot, head = sorted((i, j), key=lambda n: xyz(n)[2])
         a, b = xyz(foot), xyz(head)
         bay = tuple(sorted((a[:2], b[:2])))
-        if not math.isclose(math.dist(*bay), 6.) or not math.isclose(b[2] - a[2], 3.8):
+        if not math.isclose(math.dist(*bay), 6.) or not math.isclose(b[2] - a[2], storey_height_m):
             raise ValueError(f"Check single-storey 6 m brace bay at {a}.")
         pairs[role, bay, b[2]].append((f, foot, head))
     device_bays = {bay for role, bay, _ in pairs if role == "CO"} if damped else set()

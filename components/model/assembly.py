@@ -744,6 +744,12 @@ def _connection_weights(cfg, nodes):
     from components.model.common_sections import _check_receiver_elevations
 
     _check_receiver_elevations(data)
+    if "storey_height_m" in data or "storey_height_m" in cfg.get("core_trial", {}):
+        storey = data.get("storey_height_m")
+        beam = cfg.get("core_trial", {}).get("resize", {}).get("beam_m")
+        if (storey != cfg["core_trial"].get("storey_height_m") or beam != [.8, data.get("beam_depth_m")]
+                or not math.isclose(max(x[2] for x in nodes.values()), 25 * storey, abs_tol=1.e-7)):
+            raise ValueError("Receiver dimensions disagree with the frame geometry")
     if data["layout"] != cfg["outrigger_layout"]["variant"]:
         raise ValueError("Connection masses belong to another layout")
     if cfg["mass_factors"]["Self Weight"] != 1 or cfg["gravity_factors"]["Self Weight"] != 1:
@@ -994,7 +1000,8 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
             from components.model.outrigger_layout import invert_steel, resize_chevrons, round_chevrons
             layout = cfg["outrigger_layout"]
             moved = invert_steel(nodes, frame_elements, cfg["display_member_roles"], layout["damped"], _basis,
-                                 lower=trial.get("v_steel", False), crossed=not chevron)
+                                 lower=trial.get("v_steel", False), crossed=not chevron,
+                                 storey_height_m=trial.get("storey_height_m", 3.8))
             if len(moved) != dict(M0=0, M1=20, M2=0, M3=56, M4=36, M5=112, M6=72).get(layout["variant"]):
                 raise ValueError("Unexpected number of conventional chevron legs.")
             report["v_steel" if trial.get("v_steel") else "inverted_v_steel" if chevron else "x_steel"] = moved

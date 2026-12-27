@@ -1,0 +1,3 @@
+branch,locations,stronger_links,stronger_at_corners,max_stress_use,max_total_steel_use,max_outer_steel_use,max_pitch_use
+DirectPull,1786,20,16,0.9956393561524357,0.9998555462345764,0.293245240264488,1.0
+YieldCap,1786,20,16,0.9956393561524357,0.9998555462345764,0.2778514873220468,1.0

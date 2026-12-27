@@ -51,3 +51,7 @@ Use the [load ledger](../../../validation/20261227_U800_ROOF/Build/Components.cs
 The current hardware study is Level800/U800. The [active checks](../../../validation/20261227_WIDTH_REVIEW/README.md) supersede the earlier load ledger for this run. A mixed campaign with different stud distributions or missing receiver weights is rejected. A historical study can still be inspected on its own. Match the seven model hashes before interpreting results.
 
 The receiver side box is 2.910 m above the lower level. The crosshead is 2.455 m above it. An upper reference offset of 1.345 m cannot be used as either elevation. The 750 mm comparison uses the same receiver masses and has a separate study folder.
+
+## Beam 800 × 1,050 mm with 4.00 m storeys
+
+The 4 m study pairs a 1.050 m beam with side-box and crosshead centre elevations 3.110 m and 2.605 m. Keep the recovered 3.8 m data with its own dimensions. See the [evidence and limitations](../../../validation/20261227_BEAM800X1050_STOREY4000/README.md).

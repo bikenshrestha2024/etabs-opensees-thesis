@@ -62,3 +62,7 @@ NBC 105:2025 §3.4, Table 3-1 and the paragraph immediately below it, printed p.
 ## Section sizing and source wall
 
 The separate equal-area pilot uses a 480 × 1000 mm beam on the same objects. Recompute the screen with that section only where the sizing plan explicitly requests it. Neither choice changes the 42 eligible object IDs.
+
+## Beam 800 × 1,050 mm with 4.00 m storeys
+
+For 25 levels, exclude storeys 12, 13, 24 and 25 using diaphragm elevations. The comparison at 4.0 m retains the transfer-storey exclusions. See the [evidence and limitations](../../../validation/20261227_BEAM800X1050_STOREY4000/README.md).

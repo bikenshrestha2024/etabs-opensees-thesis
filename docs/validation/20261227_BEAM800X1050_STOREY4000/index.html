@@ -1,0 +1,682 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>4 m storeys | Connection evidence</title><style>
+*{box-sizing:border-box}body{font:16px/1.58 system-ui,sans-serif;color:#22394a;margin:0;background:#f3f6f7}header{background:#122f43;color:white}header>div,main,nav div{max-width:1150px;padding:18px 4vw;margin:auto}h1,h2{line-height:1.18;letter-spacing:-.025em}h1{font-size:clamp(24px,3vw,36px)}h2{font-size:23px;margin:28px 0 8px}header small{color:#92ded2;letter-spacing:.16em;font-weight:650}header a{color:#c9f5ec}a{color:#056561;text-underline-offset:4px}nav{background:white;border-bottom:1px solid #ccd9e0;position:sticky;top:0;z-index:1}nav div{display:flex;gap:19px;overflow:auto;white-space:nowrap;padding-block:11px}nav a{font-weight:600;text-decoration:none}nav a[aria-current]{color:#903e12;text-decoration:underline}section,aside{background:white;padding:clamp(14px,3vw,32px);border:1px solid #dce6ea;margin-bottom:18px}section h1,aside h2{margin-top:0}table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:9px 12px;vertical-align:top;border-bottom:1px solid #d7e1e7;min-width:92px}th{background:#146865;color:white}tr:nth-child(even){background:#f3f7f8}td:nth-child(1){font-weight:600}.scroll,pre{overflow:auto}code{white-space:pre-wrap;overflow-wrap:anywhere}li{margin-bottom:10px}select{font:inherit;background:#f5fbfb;padding:5px 15px;color:#12515d;border:1px solid #96b9be}#bar{height:20px;display:flex;background:#f4f4f4;margin:10px 0}#bar div{background:#167771}#bar div+div{background:#629ac4}#bar div+div+div{background:#c77930}.legend{display:flex;gap:28px;flex-wrap:wrap}b{font-variant-numeric:tabular-nums}strong{color:#73370d}summary{cursor:pointer;color:#11635c}p{max-width:90ch}
+@media print{nav,aside{display:none}section[hidden]{display:block}section{page-break-before:always;padding:0;border:0}.scroll{overflow:visible}td,th{min-width:0;padding:3px;font-size:10px}body{background:white;font-size:11pt}}</style>
+<header><div><small>STRUCTURAL RESEARCH &nbsp; / &nbsp; M0 · M1 · M3 · M5</small><h1>Receiver weight and connection checks</h1>4 m floor to floor &nbsp; · &nbsp; M45 &nbsp; · &nbsp; Fe550 &nbsp; · &nbsp; P36 &nbsp; · &nbsp; Research hold<p><a href="../../../REPORTS/STUDIES/P36_STOREY4000/ALL_LAYOUTS/BEAM800X1050/20261227_BEAM800X1050_STOREY4000/ConnectionReview.pdf">PDF report</a> &nbsp; <a href="../../../REPORTS/STUDIES/P36_STOREY4000/ALL_LAYOUTS/BEAM800X1050/20261227_BEAM800X1050_STOREY4000/ConnectionReview.docx">Word</a> &nbsp; <a href="../../../REPORTS/STUDIES/P36_STOREY4000/ALL_LAYOUTS/BEAM800X1050/20261227_BEAM800X1050_STOREY4000/ConnectionReview.xlsx">Excel</a> &nbsp; <a href="Review/SupplierReturn.csv">Supplier schedule</a></p></div></header><nav><div><a href="#p0">Study</a><a href="#p1">Manuals</a><a href="#p2">Brace seats</a><a href="#p3">Studs</a><a href="#p4">Receivers</a><a href="#p5">Walls</a><a href="#p6">Frame</a></div></nav><main><aside><label>Inspect receiver weight &nbsp; <select id="layout"><option>M0</option><option>M1</option><option>M3</option><option selected>M5</option></select></label><h2 id="total"></h2><div id="bar"></div><div class="legend" id="leg"></div><p id="hint"></p><details><summary>Inspect quantities and assumptions</summary><div class="scroll"><table id="parts"></table></div></details></aside><section id="p0" ><h1>Beam 800 × 1,050 mm · 4.00 m floor to floor</h1>
+<p><strong>Research hold · M0, M1, M3, M5 · no FVDs.</strong> M0 has no braces. M1, M3 and M5 have 20, 56 and 112 conventional CHS legs. The four models include the proposed receiver weights. The OpenSees brace still transfers load at the beam work point. It does not model the proposed sleeve, bearing, bypass or local stud force–slip law. No changes to foundations or openings. No earthquake histories released.</p>
+<p><a href="#p1">Supplier evidence</a> · <a href="Review/ReceiverLedger.csv">Weight breakdown</a> · <a href="Review/SupplierReturn.csv">Supplier return</a> · <a href="#p6">Frame</a> · <a href="#p5">Wall</a> · <a href="#p4">Connections</a></p>
+<h2>Did increasing the storey height clear the beam flags?</h2>
+<p><strong>No.</strong> <a href="Frame/Common/EightZones.csv">Same eight ends</a> under the capped nominal upper reaction, with <a href="Frame/Corner25/YieldCap/CornerEnvelope.csv">both crossing directions</a> rechecked after detailing. The limit was 4.000 MPa throughout.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Comparison</th>
+<th style="text-align:right">Maximum shear stress, MPa</th>
+<th>Eight original flags</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3.80 m and 800 × 1,000 mm</td>
+<td style="text-align:right">4.2033</td>
+<td>8 remain</td>
+</tr>
+<tr>
+<td>Reuse former equivalent shear with 924 mm effective depth in place of 874 mm</td>
+<td style="text-align:right">3.9758</td>
+<td>0 at frozen forces only</td>
+</tr>
+<tr>
+<td>4.00 m, 800 × 1,050 mm, new forces and prior crossing order</td>
+<td style="text-align:right">4.0553</td>
+<td>8 remain</td>
+</tr>
+<tr>
+<td>Same 4.00 m model after reordering bars and upgrading links</td>
+<td style="text-align:right">3.9826</td>
+<td>0 under this assumption</td>
+</tr>
+</tbody>
+</table></div>
+<p>The last row includes the other eight crossing ends. The controlling end changes. Recalculated actions add 0.0794–0.0829 MPa at the original eight locations. The 3.80 m versus 4.00 m full runs also change beam depth and mass. Only the separate M0 reference-force test isolates height at 1,050 mm depth. Use the extra height for architectural clearance if needed. It has not established a strength advantage.</p>
+<h2>Decisions for the next model</h2>
+<ol>
+<li>Obtain a dimensioned receiver assembly and net weight. In M5 the 112 side boxes contribute 8,561.47 kN, more than the 7,370.72 kN of unallocated fittings. A catalogue bearing cannot replace that budget. Avoid adding complete shoe weights to the already counted keys. Reconcile cut lengths, overlaps, displacements, guide travel and rotational restraint together.</li>
+<li>Retain the current P36 assumption as an analytical sensitivity. Supply width, web continuity, boundary steel and local cyclic anchorage remain unresolved. The plate has 600 m² beside headers without dedicated stud rows. The 175 mm product has better bearing margin in the assumed contact check. It still needs a new layout and cyclic evidence.</li>
+<li>Check the alternative steel load path in a model that represents those interfaces. Combining an independent receiver load envelope with the response of the existing RC host can count the brace action twice. Use the sum as an adverse bound only. At 36 of 64 column stations that bound exceeds unity. All 64 have potential confinement interruptions.</li>
+<li>Keep the eight corrected corners and the separate uncapped case visible. The common upper-reaction result depends on the nominal rear brace force. At 1.10 times that force 72 upper zones exceed the retained shear limit. Release of M2, M4, M6, final confined sections and all earthquake runs remains on hold.</li>
+</ol>
+<h2>Comparison of the solved layouts</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Layout</th>
+<th style="text-align:right">Active W, kN</th>
+<th style="text-align:right">Receiver, kN</th>
+<th style="text-align:right">Unallocated, kN</th>
+<th style="text-align:right">ULS X period, s</th>
+<th style="text-align:right">ULS Y period, s</th>
+<th style="text-align:right">Peak MRSM drift, %</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M0</td>
+<td style="text-align:right">331,592</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">1.9065</td>
+<td style="text-align:right">1.9993</td>
+<td style="text-align:right">0.6890</td>
+</tr>
+<tr>
+<td>M1</td>
+<td style="text-align:right">337,421</td>
+<td style="text-align:right">5,642</td>
+<td style="text-align:right">1,316</td>
+<td style="text-align:right">1.8559</td>
+<td style="text-align:right">1.9993</td>
+<td style="text-align:right">0.6532</td>
+</tr>
+<tr>
+<td>M3</td>
+<td style="text-align:right">345,325</td>
+<td style="text-align:right">13,209</td>
+<td style="text-align:right">3,685</td>
+<td style="text-align:right">1.8414</td>
+<td style="text-align:right">1.9993</td>
+<td style="text-align:right">0.6584</td>
+</tr>
+<tr>
+<td>M5</td>
+<td style="text-align:right">359,057</td>
+<td style="text-align:right">26,419</td>
+<td style="text-align:right">7,371</td>
+<td style="text-align:right">1.9197</td>
+<td style="text-align:right">1.9993</td>
+<td style="text-align:right">0.6685</td>
+</tr>
+</tbody>
+</table></div>
+<p>The 25 levels reach 100 m. Nominal clear heights are 2.95 m under ordinary beams and 2.50 m under coupling beams. M45 concrete and Fe550 reinforcement apply to the frame. The 1,300 mm square columns, 600 mm walls with 36 mm central steel, 600 × 1,500 mm coupling beams, 406.4 × 20 mm unribbed braces and 140 mm ShellDKGQ floors share the fixed opening arrangement. <a href="Build/ElasticGrade.csv">Elastic label test</a> isolates the inherited Fy500 label on the elastic coupling members. The strength check uses 550 MPa. Regenerate nonlinear materials from the verified cages before NLTHA.</p>
+<p><a href="Build/Assignments.csv">Load assignments</a> use 480 m², floor finish and partition of 1.5 kN/m² each, 4.0 kN/m² occupied live load and 1.5 kN/m² roof live load. Roof live load is 720 kN under gravity and contributes zero to seismic mass. Retained 7 and 4 kN/m wall line loads require confirmation for the taller infill. <a href="Build/Weights.csv">Weights</a> show the full gravity equilibrium and fixed-base exclusion. Maximum gravity imbalance is under 1.4 × 10⁻⁹ kN. <a href="Build/Stiffness.csv">Stiffness</a> isolates the effect of the 200 mm storey increase with beam depth held at 1,050 mm. M0 stiffness falls by 11.05% X and 11.81% Y for the same reference load.</p>
+<p><a href="Build/Jobs.csv">52 stages</a> · <a href="Build/Paths.csv">24 load checks</a> · <a href="Build/Periods.csv">period selection</a> · <a href="Build/Comparison.csv">ULS and SLS</a> · <a href="Build/Spectrum.csv">spectral equilibrium</a> · <a href="Build/Members.csv">member results</a>. The directional ULS period is Rayleigh in X and 1.25 times empirical in Y. <a href="https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf">NBC 105:2025</a> §§3.2.1–2 guide method selection. At 100 m retain the ULS static results as comparisons. The 40-mode spectral equilibrium check compares the sum of signed modal support forces after correction with modal inertia before CQC. The maximum combined discrepancy is below 0.000002%. The separately scaled design combinations use 48 modes.</p>
+<h2>Reinforcement checks are conditional</h2>
+<p><a href="Frame/Base/Audit.csv">Base</a> · <a href="Frame/Common/Audit.csv">Common</a> · <a href="Frame/Corner25/Audit.csv">Reordered bars</a> · <a href="Frame/Corner25/YieldCap/EnvelopeLinks.csv">Final link checks for this sensitivity</a>. M0 clears the direct frame checks with 36 roof directions exempted from the strength hierarchy check. At floors 13 and 25 the revised crossing order and 20 link upgrades reduce the upper stress from 4.0553 to 3.9826 MPa. Link use reaches 0.99986. The uncapped Annex B §6.2 sensitivity retains 16 beam-zone and 10 column failures. The IS wall comparison retains 40 flags across 900 panel checks. The R96 diagonal arrangement clears the nominal coupling-beam screen, but four M5 checks exceed unity with 0.1° less inclination. No reinforcement or anchorage issue is waived by the product comparison.</p>
+<h2>Reproducing the product checks</h2>
+<p>Run <code>python -B Review/products.py</code> and <code>python -B Plate/stud_manual.py</code> in a fresh copy of this study using Python 3.12. The first reconstructs the 225 regions and all receiver subtotals. The second compares the stud grid with product geometry. The Word and Excel generators use python-docx and @oai/artifact-tool. Run <code>python Review/report.py</code>, then <code>node book.mjs</code> from Review for the second command. The full analysis requires the separate project model inputs and raw solver archives. These files contain the comparison and calculation records only.</p>
+</section><section id="p1" hidden><h1>Product check for the 4.00 m storey study</h1>
+<p><strong>Retain the four solved files as a sensitivity study. Do not order hardware from these results.</strong> The mass of a fabricated receiver has to come from its full assembly. No matching supplier part number, approved shop assembly, mass certificate or cyclic qualification was found in the project material reviewed.</p>
+<p><a href="Review/ReceiverLedger.csv">Proposed parts and masses</a> · <a href="#p2">Bearing and connection catalogues</a> · <a href="#p3">Stud comparison</a> · <a href="Review/PlateCuts.csv">Plate sizes</a> · <a href="Review/Taylor.csv">Taylor comparison</a></p>
+<h2>1   What contributes to the M5 weight</h2>
+<p>The model has 112 conventional legs, 56 paired heads, 36 shared column sleeves and 20 wall posts. It has no FVDs. The independent calculation in <a href="Review/products.py">products.py</a> matches the nodal assignments in all four layouts. The quantities below are weights in kN. Dividing by 9.81 gives the equivalent mass in tonnes.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Origin</th>
+<th style="text-align:right">M5 weight</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Boxes and shared heads</td>
+<td style="text-align:right">9,943.41</td>
+<td>Rectangular hollow volumes using the proposed outer and inner dimensions</td>
+</tr>
+<tr>
+<td>Sleeves</td>
+<td style="text-align:right">4,634.74</td>
+<td>70 and 150 mm radial thicknesses. The upper section needs its own fabrication route</td>
+</tr>
+<tr>
+<td>Diaphragms, posts and local returns</td>
+<td style="text-align:right">2,320.66</td>
+<td>Includes concrete deductions at diaphragms and local returns. Holes and overlaps still need takeoff</td>
+</tr>
+<tr>
+<td>Keys inside the heel budget</td>
+<td style="text-align:right">2,149.28</td>
+<td>Two rectangular blocks and four round pins per leg, subject to detailing</td>
+</tr>
+<tr>
+<td>Heel fittings after allocating keys</td>
+<td style="text-align:right">2,890.72</td>
+<td>Residual allowance, no verified product mass</td>
+</tr>
+<tr>
+<td>Apex fittings</td>
+<td style="text-align:right">4,480.00</td>
+<td>80 kN per shared head, no verified product mass</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td style="text-align:right"><strong>26,418.80</strong></td>
+<td><strong>2,693.05 t equivalent</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>Key volumes include material at pin bores. The remaining budget is unallocated. Preliminary diaphragm cutouts could remove 118–176 kN and local return solids could overlap by 3.04 kN in M5. These potential deductions are not credited. See <a href="Ends/WeightAudit.csv">part checks</a>.</p>
+<p>The first three lines total 16,898.80 kN before rounding. The fitting budget is 9,520 kN, of which the key geometry already uses 2,149.28 kN. The remaining <strong>7,370.72 kN</strong> represents 27.90% of the total. Removing it would still leave 19,048.08 kN. That subtraction gives a bookkeeping sensitivity, not a viable lighter design. A 300 × 1,500 mm box with a 170 × 1,320 mm void and a length of 4,400 mm accounts for 76.44 kN per leg. Confirm the box sections before refining small fittings. No hardware weight has been zeroed.</p>
+<p>The analytical CHS extends 5 m between work points. The proposed joint assembly leaves only 445–479 mm of free tube. A shorter shaft deduction alone would omit end steel, eccentricity, flexible components and changes in buckling length. The steel transfer route is absent from the direct RC model. Use one complete physical load path per scenario. See <a href="#p4">geometry and interaction</a>.</p>
+<h2>2   P36 plate supply and continuations</h2>
+<p>The vertical P36 web is modelled centrally inside the 600 mm wall. Net concrete is 564 mm. The calculation assumes density 7,850 kg/m³ and specified yield 345 MPa. A candidate specification is ASTM A572/A572M Grade 50 [345], Type 1, 2 or 3. <a href="https://www.aisc.org/globalassets/aisc/publications/standards/a341-22w.pdf#page=58">AISC 341-22</a>, Tables A3.1(c) and A3.2, plate row, gives a 100 mm limit for this route and factors Ry = 1.1, Rt = 1.2. A 150 mm solid sleeve wall, 400 mm diaphragm block and solid posts do not inherit that product basis. Material, fabrication and allowable thickness need separate specification for those parts. The thickness limit applies to a single plate in that route. Built-up construction needs explicit weld and lamellar-tearing checks.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Modelled region per level</th>
+<th style="text-align:right">Count over 25 storeys</th>
+<th style="text-align:right">Gross steel mass each</th>
+<th>Stock implication</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2,000 × 4,000 × 36 mm</td>
+<td style="text-align:right">100</td>
+<td style="text-align:right">2,260.8 kg</td>
+<td>Inside both dimension ranges</td>
+</tr>
+<tr>
+<td>4,000 × 4,000 × 36 mm</td>
+<td style="text-align:right">50</td>
+<td style="text-align:right">4,521.6 kg</td>
+<td>Wide mill or engineered seam</td>
+</tr>
+<tr>
+<td>6,000 × 4,000 × 36 mm</td>
+<td style="text-align:right">75</td>
+<td style="text-align:right">6,782.4 kg</td>
+<td>Wide mill or engineered seam</td>
+</tr>
+</tbody>
+</table></div>
+<p>These are full-height regions expressed as rectangular blanks. The fabrication split, holes, intersections, floor splices and edge steel remain open. <a href="https://www.ssab.com/en-us/brands-and-products/commercial-steel/structural-steel/astm-a572/grade-50">SSAB Grade 50 mill plate</a>, dimension range, lists a standard maximum width of 3,350 mm. <a href="https://www.jindalsteel.in/our-portfolio/plates">Jindal Steel plate range</a> lists trimmed widths to 4,900 mm and lengths to 24 m. Its <a href="https://docs.jindalsteel.in/document/124/1767784008_PlatesBrochure_digital.pdf#page=18">construction grades table, p. 18</a> includes A572 Gr. 50 up to 100 mm. Ask for written confirmation of 4,000 mm trimmed width at 36 mm in the specified type, regional delivery, weldability, dimensional tolerances, traceability and toughness. A range alone cannot establish availability of a combination.</p>
+<p>Shell geometry gives 3,400 m² per model. The steel contributes 9,425.84 kN gross and 6,366.74 kN after displaced concrete. The stud schedule covers 2,800 m² of lower X and full Y zones. The remaining 600 m² comprises 1,500 mm-high X regions <strong>beside</strong> the coupling beams. Their plate weight is present. The stud grid does not provide independent rows in them. Check the boundary path there and at openings before crediting restraint.</p>
+<p><a href="https://www.aisc.org/globalassets/aisc/publications/standards/a341-22w.pdf#page=178">AISC 341-22 §§H6.1–H6.6</a> allows concrete on both sides of a web. The selected 282/36/282 arrangement is a project choice. Establish HBE and VBE continuity, their connection and restraint, web stability and transfer around each opening before claiming that the hybrid wall qualifies. At the assumed grade the web-only nominal line shear is 7.452 kN/mm. The expected line shear is 8.1972 kN/mm. H6.3b also considers the active concrete contribution. H6.6c addresses development of nominal plate shear along edges. H6.6d separates local tension and collective shear using the smaller expected steel or RC-panel strength. The 3.683 local full-steel probe is a stress sensitivity, not by itself the prescribed collective check. Each new seam and each storey transition needs a defined force path, weld preparation, access, inspection and protected bar corridors. A diaphragm constraint does not provide these.</p>
+<h2>3   Headed studs, bearing and guides</h2>
+<p>The assumed Ø19 stud has a 150 mm straight shank and 10 mm head. In the <a href="https://koeco.net/media/pages/produkte/kopfbolzen-sd/3e75cb8615-1725532144/datasheet_shear_connectors_sd_en.pdf#page=2">KÖCO data sheet, p. 2</a> the listed 150 mm and 175 mm sizes are overall installed lengths. Under the half-shank effective contact assumption the original 0.996 becomes 1.067 and 0.905 respectively. These are bearing proxies for the existing forces. At the same count the net weight changes by −21.23 and +67.10 kN. The proposed pitches of 76 and 80 mm are below 100 mm in <a href="https://koeco.net/media/pages/unternehmen/zertifikate/5a45ed317a-1732017536/eta-03-0039-8.06.01-337-14-e.pdf#page=10">ETA-03/0039, Annex B, Table 4</a>. The assessment covers static and quasi-static loading. Rework spacing, head clearances, welding, tension, concrete breakout, group action, cyclic slip and local plate buckling as one detail.</p>
+<p>The <a href="#p2">receiver comparison</a> checks CHS casting scope, fork and pin dimensions, moving and static bearing ratings, guide friction and welding consumables. No listed part is a verified match. CAST CONNEX documents a custom 406 mm <a href="https://www.castconnex.com/projects/td-terrace">TD Terrace splice</a>. This is a tube splice. No seismic rating or installed weight for our receiver follows from this example. The guide coefficients reviewed exclude seismic use. Price and weigh the complete pin, eye, seat, liner, bush, guides, stops, keeper plates, bolts, welds, local reinforcement and support steel against one drawing revision. Use the tested force–slip and friction data with offsets in the global model before relying on a bypass. Across the three braced layouts there are 64 column stations and 40 wall legs. The 250 ordinary beam ends at walls and the 200 coupling-beam jambs in a typical schedule are separate interfaces. Each needs coordinated reinforcement and development details.</p>
+<h2>4   Taylor connections in the future damped layouts</h2>
+<p>The supplied Taylor Devices <em>Gusset-to-Gusset Assembly Guide</em>, Imperial 7.25, pp. 2–6, covers integral and HSS extenders, pins, bearings, tang plates and double gussets. The engineer of record is responsible for the gusset. The guide includes options with different supplier responsibilities. For example, p. 5 shows a 6.03 in bore in the welded tang option for 17200. This is different from the nominal bearing bore. The construction tolerances, weld, material and geometry of the complete option must travel together. <a href="https://www.taylordevices.com/resources/brochures-and-catalogs/">Taylor catalogue and assembly guide</a>.</p>
+<p><a href="https://www.taylordevices.com/custom/pdf/brochures/Taylor%20Devices%20FVD%20Dimensions_Metric.pdf">Metric dimensions</a> and <a href="https://www.taylordevices.com/custom/pdf/brochures/Taylor%20Devices%20FVD%20Dimensions.pdf">US dimensions</a>, Rev 2-2025, page 1, identify model 17200 at 6,500 kN and 1,350 kip respectively. The latter converts to about 6,005 kN. The metric standard clevis–clevis row gives 2,134 mm mid-stroke length, ±125 mm stroke, 152 mm bore and 1,814 kg. These are examples for comparison. The listed weight does not cover a separate custom receiver. Page 2 bases flange details on a 6.1 m reference pin distance. A 5 m bay needs a matching drawing. Do not interpret Cd = 5,200 kN(s/m)^0.4 as a device force rating. Obtain a consistent model, end option, velocity–force envelope, maximum stroke, temperature range, cyclic qualification, tolerances and part-by-part installed mass. The four current layouts have no FVD.</p>
+<h2>5   Release data</h2>
+<p>Use <a href="Review/SupplierReturn.csv">Supplier return</a> to collect drawing references and net installed weights before changing results. Retain opening coordinates and the latest section sizes. Replace existing allowances once at their assembly IDs. Recalculate eccentricity and first moments, refit stiffness and restraint, and rerun gravity, P–Delta and both linear seismic methods before any earthquake histories.</p>
+</section><section id="p2" hidden><h1>Receiver hardware and supplier evidence</h1>
+<p><strong>Disposition — open for manufacturer and fabricator confirmation.</strong> No manufacturer, stock number, approved drawing, purchase order or test certificate was found in the <a href="#p4">4.000 m receiver inputs</a>. The entries below are published comparisons only. None establishes compatibility with the proposed receiver or supplies a replacement mass for the current analyses. M0 contains no brace receivers. M1, M3 and M5 contain conventional braces without fluid dampers.</p>
+<h2>Design information to send with a request for quotation</h2>
+<p>The CHS is 406.4 × 20 mm. The 260 mm interleaved end pin, 293 mm lug envelope radius, two nominal 180 mm double-shear pins per fixed shoe and 100 mm bearing leaf are custom assumptions. The <a href="Ends/Geometry.csv">clearance calculation</a> leaves 445 or 479 mm of exposed shaft, depending on the support. The 84 mm individual eye used in the earlier Roof800 pin study has no current qualification. The steel collector includes two 300 × 1,500 mm side boxes per bay, a hollow 1,300 × 590 mm head, sliding seats, and a stepped sleeve or a wall post.</p>
+<p>The upper axial scenarios are +11,517 and −10,470 kN per brace. These are sensitivity forces. The maxima of the horizontal and vertical <a href="Ends/Steel.csv">individual steel support screens</a> are 7,770 and 6,090 kN, respectively. Do not take component maxima as simultaneous. The 300 × 300 mm nominal shoe would see <strong>67.7 MPa gross average</strong> at 6,090 kN before holes, edge load, tilt, wear or local pressure redistribution. The steel-only slide ratio 0.218 uses 310.5 MPa as denominator. It does not verify a liner or an assembled bearing. The separate 650 × 1,250 mm concrete contact patches on the sleeve have a different load path.</p>
+<h2>Published products and exclusions</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Project item</th>
+<th>Manufacturer or assessment and location</th>
+<th>Comparable published information</th>
+<th>Decision for this model</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Round CHS end and gusset</td>
+<td><a href="https://www.castconnex.com/products/high-strength-connectors">CAST CONNEX High Strength Connector</a>, <a href="https://icc-es.org/wp-content/uploads/report-directory/ESR-3031.pdf#page=1">ICC-ES ESR-3031, December 2025, §3, p. 1</a></td>
+<td>Shop-welded round brace end with a bolted double-shear gusset connection. Largest outside diameter listed in §3 is 356 mm.</td>
+<td>406.4 mm lies outside that list. Neither the diameter nor the load path is established for this interleaved pin detail. No applicable unit mass. Request a project-specific casting or fabricated joint and cyclic qualification.</td>
+</tr>
+<tr>
+<td>Fork and pin</td>
+<td><a href="https://macalloy.com/wp-content/uploads/2025/04/Macalloy_Tension_Structures_Data_Sheet_UK_V4.9_03_25.pdf#page=7">Macalloy Tension Structures, UK V4.9, pp. 6–7, Tables 12 and 14</a></td>
+<td>The M120 threaded fork shows D = 122 mm in Table 12. The pin-set drawing and Table 14 distinguish the retaining parts from the central pin.</td>
+<td>A threaded tension-bar fork has different geometry and reversal demand. The end-cover dimension cannot be used as pin diameter. No applicable 180 or 260 mm pin mass or cyclic rating is established.</td>
+</tr>
+<tr>
+<td>260 mm bore, steel on steel</td>
+<td><a href="https://www.skf.com/binaries/pub12/Images/0901d19680154a05-06116_1-EN_tcm_12-122020.pdf#page=110">SKF Spherical Plain Bearings and Rod Ends, catalogue 6116/1 EN, p. 110</a></td>
+<td>GE 260 ES-2RS. Bore 260, outside diameter 370, inner/outer ring widths 150/110 mm, nominal tilt 7°, mass 51.5 kg. Basic dynamic/static ratings 3,050/15,300 kN.</td>
+<td>Outer ring alone is wider than an individual 84 mm eye. Seals, lubrication, housing and pin shoulders need a new design.</td>
+</tr>
+<tr>
+<td>260 mm bore, steel/PTFE fabric</td>
+<td><a href="https://cdn.skfmediahub.skf.com/api/public/0901d19680154a05/pdf_preview_medium/0901d19680154a05_pdf_preview_medium.pdf#page=138">SKF catalogue, pp. 38 and 138</a></td>
+<td>GE 260 TXA-2LS. Same 260 × 370 × 150/110 mm envelope, 7° nominal tilt and 51.5 kg mass. Basic dynamic/static ratings 8,650/14,300 kN.</td>
+<td>The branch with one moving bearing taking 11,517 kN exceeds the basic dynamic rating. A static rating above the force does not qualify cyclic service. A larger or paired bearing requires redesigned eyes and demonstrated sharing.</td>
+</tr>
+<tr>
+<td>180 mm shoe key</td>
+<td><a href="https://www.skf.com/binaries/pub12/Images/0901d19680154a05-06116_1-EN_tcm_12-122020.pdf#page=110">SKF catalogue, p. 110</a></td>
+<td>GE 180 ES-2RS. Bore 180, OD 260, widths 105/80 mm, 6° nominal tilt, 18.5 kg. Basic dynamic/static ratings 1,530/7,650 kN.</td>
+<td>The custom keys were screened as pins in shear and bearing. No spherical bearing was modeled. A coincident bore diameter is insufficient for substitution.</td>
+</tr>
+<tr>
+<td>Slide, guide and hard stops</td>
+<td><a href="https://www.maurer.eu/en/infrastructure/structural-bearings/guide-bearings/">MAURER guide bearings, HK and HKe</a> and <a href="https://www.maurer.eu/fileadmin/mediapool/01_products/Bauwerkslager/Zulassungen/MSM_MSA_Kalottenlager/ETA-06_0131_MAURER_MSM_spherical_and_cylindrical_bearing.pdf#page=18">DIBt ETA-06/0131 for MAURER MSM, 24 May 2018, Annex B p. 18, Annex D pp. 20–22</a></td>
+<td>HK/HKe units transfer horizontal actions only. The separate assessment for spherical/cylindrical bearings gives guide friction 0.07, temperature-dependent compressive characteristics, and requirements for guide clearance and fixing.</td>
+<td><strong>Annex B excludes high dynamic actions such as seismic loading from those friction values.</strong> The 0.05 and 0.10 assumptions cannot be qualified by 0.07. Obtain a tested combined vertical, uplift and lateral assembly, including stroke, backup release, lost motion and dynamic friction. No corresponding mass is published for this arrangement.</td>
+</tr>
+<tr>
+<td>Welds to tube, box, sleeve, head and post</td>
+<td><a href="https://ch-delivery.lincolnelectric.com/api/public/content/f5e38ae6ebf441829d73d7b1a404818b#page=18">Lincoln Electric, Excalibur 7018 MR, consumables catalogue p. 18</a></td>
+<td>Example E7018 H4R low-hydrogen SMAW consumable with 3.2 and 4.0 mm electrode options. Published package weights include 4.5 and 22.7 kg.</td>
+<td>Package weights are not deposited mass. Match certified base metal, actual thickness, toughness and weld process before selection. Require approved welding procedure, qualification records, inspection, cyclic detailing and individual weld volumes.</td>
+</tr>
+<tr>
+<td>Temporary lifting or handling</td>
+<td><a href="https://www.thecrosbygroup.com/wp-content/uploads/catalog/2022/en/33.pdf#page=1">Crosby catalogue 2022, G-2160 wide-body shackle, p. 33</a></td>
+<td>Stock 1021370, 1,000 t WLL, dimension D 270 mm and mass 1,850 kg. Stock 1021272, 1,250 t WLL, D 300 mm and 2,588 kg.</td>
+<td>These illustrate heavy rigging scale only. Working load limits for lifting do not establish permanent compression, reversed loading or fatigue resistance. Keep temporary lift gear out of permanent mass. No lifting selection is made here.</td>
+</tr>
+</tbody>
+</table></div>
+<h2>What could change the mass or the release decision</h2>
+<ol>
+<li><strong>Obtain a dimensioned bill of materials.</strong> Require part IDs, materials, finished unit masses, centre of gravity, shared-part quantities, solid and void volumes, displaced concrete and weld takeoffs for pins, bushings, keepers, shoes, bolts, gussets, stiffeners, guide plates and collars. Count the bearing, pin and housing separately only where the assembly mass excludes them.</li>
+<li><strong>Qualify actual load transfer.</strong> Require force and deformation envelopes for signed brace reversal, unequal multi-eye sharing, pin bending, eccentricity, loss of contact, combined shear and uplift, velocity, temperature, wear, guide seizure and cyclic residual slip. Supplier data for one bearing cannot validate a multi-bearing mechanism. The <a href="Ends/AdverseGuides.csv">adverse guide sensitivity</a> reaches 1.749 and the <a href="Ends/AdversePosts.csv">wall seam</a> reaches 2.948 on jamming.</li>
+<li><strong>Resolve the concrete interface.</strong> The proposed 400 mm internal diaphragm interrupts transverse reinforcement at every column receiver. Check actual <a href="Ends/AssignedPerforations.csv">cage assignments</a>, alternative confinement, concrete splitting and local anchorage. Equipment manuals do not cover these checks.</li>
+<li><strong>Reconcile with the solver.</strong> The <a href="Ends/WeightAudit.csv">mass audit</a> retains 80 kN per apex and 45 kN per foot, approximately 8,155 and 4,587 kg at 9.81 m/s². The latter includes the nominal key allowance. In M5 the unmeasured balance is 7,370.72 kN. Never replace those allowances with bearing-only, shackle or electrode weights. Refine the full-length CHS, rigid offsets, receiver flexibility and load path together before updating gravity, modal, ESM or MRSM results. No supplier data in this review justifies changing the saved model.</li>
+</ol>
+<p>The linked editions identify the evidence checked. Confirm applicable revisions and regional product availability with the manufacturer before specifying any hardware.</p>
+</section><section id="p3" hidden><h1>P36 stud selection and installed dimensions</h1>
+<p><strong>Hold product selection.</strong> The 4 m building model assigns 239,320 steel studs to a 36 mm vertical plate with 282 mm concrete on either side. It uses 150 mm of straight shank below a 10 mm head. A product ordered as 19 × 150 mm under the KÖCO convention is 10 mm shorter overall. Neither catalog part below is assigned to the four models.</p>
+<h2>Manufacturer and assessment</h2>
+<ul>
+<li><a href="https://koeco.net/media/pages/wissenszentrum/produkte-zubehoer/schweissbolzen-von-koeco/b3e01e8f68-1757057788/datasheet_shear_connectors_sd_en.pdf#page=2">KÖCO, Shear Connectors (SD1 &amp; SD3), DIN EN ISO 13918 &amp; ETA-03/0039, page 2</a> lists a 19 mm shaft, 32 mm diameter × 10 mm head and approximate 23 mm × 6 mm weld collar. The 150 and 175 mm rows identify parts 017-0010-001 and 017-0011-001 respectively. The <a href="https://koeco.net/media/pages/produkte/kopfbolzen-sd/3e75cb8615-1725532144/datasheet_shear_connectors_sd_en.pdf#page=2">manufacturer’s second copy</a> uses the same dimension symbols. <a href="https://www.normsplash.com/FreeDownload/158148185/ISO-13918-2017-en.pdf#page=21">ISO 13918:2017, Fig. 8(b), Table 10</a> shows the installed dimension l₂ from plate face to head top. The catalog does not list 160 mm for this diameter.</li>
+<li><a href="https://www.dibt.de/en/service/approval-download/detail/eta-030039">DIBt listing for ETA-03/0039</a> and <a href="https://koeco.net/media/pages/unternehmen/zertifikate/5a45ed317a-1732017536/eta-03-0039-8.06.01-337-14-e.pdf#page=6">KÖCO-hosted assessment, 5 June 2018, Annexes A2–A3, Tables 1 and 2, pages 6–7</a> give the SD1 carbon-steel minimum yield and tensile strengths of 375 and 470 MPa under that assessment. Confirm the actual material certificate, plate grade, weldability, installation tolerances and exposure class on the order. The model assumes a 450 MPa tensile strength. Catalog strength has not been substituted.</li>
+<li><a href="https://koeco.net/media/pages/unternehmen/zertifikate/5a45ed317a-1732017536/eta-03-0039-8.06.01-337-14-e.pdf#page=8">Annexes B1–B3, pages 8–10</a> address static and quasi-static loading. Table 4 for Ø19 specifies 100 mm minimum centre spacing, 70 mm edge distance and 75 mm minimum effective embedment. <a href="https://koeco.net/media/pages/unternehmen/zertifikate/5a45ed317a-1732017536/eta-03-0039-8.06.01-337-14-e.pdf#page=11">Annexes B4–B6, pages 11–13</a> cover embedment and installation for the assessed anchorage. A double-faced buried plate subjected to repeated earthquake reversals needs separate qualification.</li>
+<li><a href="https://koeco.net/media/pages/unternehmen/zertifikate/5a45ed317a-1732017536/eta-03-0039-8.06.01-337-14-e.pdf#page=14">Annexes C1 and C2, Tables 5 and 7, pages 14–15</a> give characteristic steel failure values of 133 kN tension and 80 kN shear for the carbon-steel Ø19 stud under the stated conditions. These values are distinct from available design strengths and concrete group capacities. Do not mix ETA partial factors and AISC reduction factors.</li>
+</ul>
+<h2>Effect of the length convention</h2>
+<p><a href="Plate/StudProductOptions.csv">StudProductOptions</a> holds the grid and 28.737 kN maximum elastic shank force from <a href="Plate/Contact.csv">Contact</a> fixed. The last column assumes effective bearing over half the straight length below the head with the same 20.25 MPa pressure screen used elsewhere. This assumption is a project sensitivity. The manufacturer does not certify a 50% contact fraction.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Basis</th>
+<th style="text-align:right">Installed / below head, mm</th>
+<th style="text-align:right">kg per 100</th>
+<th style="text-align:right">Concrete beyond head, mm</th>
+<th style="text-align:right">Net kN per layout</th>
+<th style="text-align:right">Change, kN</th>
+<th style="text-align:right">Bearing index</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Assigned cylinders</td>
+<td style="text-align:right">160 / 150</td>
+<td style="text-align:right">39.699</td>
+<td style="text-align:right">122</td>
+<td style="text-align:right">629.54</td>
+<td style="text-align:right">0.00</td>
+<td style="text-align:right">0.99587</td>
+</tr>
+<tr>
+<td>Shorter cylinders, no collar</td>
+<td style="text-align:right">150 / 140</td>
+<td style="text-align:right">37.473</td>
+<td style="text-align:right">132</td>
+<td style="text-align:right">594.25</td>
+<td style="text-align:right">−35.29</td>
+<td style="text-align:right">1.06700</td>
+</tr>
+<tr>
+<td>KÖCO 017-0010-001</td>
+<td style="text-align:right">150 / 140</td>
+<td style="text-align:right">38.36</td>
+<td style="text-align:right">132</td>
+<td style="text-align:right">608.31</td>
+<td style="text-align:right">−21.23</td>
+<td style="text-align:right">1.06700</td>
+</tr>
+<tr>
+<td>KÖCO 017-0011-001</td>
+<td style="text-align:right">175 / 165</td>
+<td style="text-align:right">43.93</td>
+<td style="text-align:right">107</td>
+<td style="text-align:right">696.64</td>
+<td style="text-align:right">+67.10</td>
+<td style="text-align:right">0.90533</td>
+</tr>
+</tbody>
+</table></div>
+<p>The catalog sensitivity assumes the full published mass stays in the wall. Net weight deducts concrete displaced at a steel density of 7,850 kg/m³, concrete weight of 24.992618 kN/m³ and gravity of 9.81 m/s². Actual installed volume depends on the collar and welding losses. Tip-to-face distance alone does not establish bar clearance.</p>
+<h2>US provisions and layout conflicts</h2>
+<ol>
+<li><a href="https://www.aisc.org/aisc/publications/current-standards/aisc-341">ANSI/AISC 341-22, Seismic Provisions for Structural Steel Buildings</a>, §D2.8, printed page 9.1-35, limits headed stud diameter to 19 mm and applies a 25% strength reduction in this H6 system. §H6.6d, page 9.1-127, addresses both local buckling tension and collective shear transfer. The lesser expected strength of the steel plate and reinforced panel governs the collective comparison. The local upper sensitivity of 3.683 remains separate from the 0.462 shank index under the current pier force screen.</li>
+<li><a href="https://www.aisc.org/news/aisc-releases-new-version-of-specification-for-structural-steel-buildings-ansiaisc-360-22/">ANSI/AISC 360-22, Specification for Structural Steel Buildings</a>, §I8.3, printed page 16.1-116, gives installed height minima in normal-weight concrete of 95 mm for shear alone and 152 mm for combined action at Ø19. The 150 mm catalog part misses the latter by 2 mm. The 32 mm head exceeds the 30.4 mm diameter minimum. The 175 mm part clears these two dimensions.</li>
+<li>§§I8.3a–c, pages 16.1-117 to 119, Eqs. I8-3 to I8-5, require additional checks for breakout, edge and group effects. Using the model’s 450 MPa and 283.53 mm² area gives conditional steel limits of 62.20 kN shear and 71.77 kN tension after seismic reduction. The isolated tension and interaction route needs spacing at least three installed heights, 480 mm for the assigned geometry, plus edge and breakout checks. The dense grid prevents use of those isolated values alone. Resolve anchor reinforcement, group breakout, pryout, splitting, welds and cyclic response with the applicable design route.</li>
+<li>§I8.3e(b)–(c), page 16.1-119, gives 76–608 mm centre spacing at Ø19. <a href="Plate/StudPitchAudit.csv">StudPitchAudit</a> checks both faces separately. Minimum pitches are 80 mm horizontal and 76 mm vertical. Of 150 X panels, 82 include 992 horizontal gaps over 608 mm across reserved areas. The largest interior gap is 1,200 mm. Confirm the load path around each exclusion. The separate 794 mm end-band warning is a boundary distance, outside this centre-to-centre count. Compared with ETA Table 4, the X panels contain 93,480 horizontal and 98,088 vertical neighbour pairs below 100 mm. Counts are pairs, with a stud able to participate in multiple pairs.</li>
+</ol>
+<p>Before selecting hardware, reconcile the actual installed length, proposed plate material and welding procedure with a supplier. Detail a revised pattern satisfying the applicable pitch, head, jamb and cover checks, qualify the connection, then regenerate mass, nonlinear interface properties and all four force sets. The current comparison only reads the assigned output files. Run <code>python -B ../outputs/Beam800x1050_Storey4000/Plate/stud_manual.py</code> from the analysis repository to reproduce it.</p>
+</section><section id="p4" hidden><h1>4.000 m floor-to-floor · receiver and anchorage review</h1>
+<p><strong>Hold for connection redesign.</strong> All checks below refer to the non-damped M0/M1/M3/M5 comparison with 800 × 1,050 mm beams, 1,300 mm square columns, M45 concrete, Fe550 reinforcement and round 406.4 × 20 braces. The 140 mm slab and ordinary beams leave 2.950 m clear beneath the beams. A steel receiver would reduce local clearances to 2.360 m beneath the side boxes and 2.310 m beneath the head. M0 needs no receivers. No earthquake records were run here.</p>
+<h2>What the model contains</h2>
+<p><a href="Ends/Receipts.csv">Receipts</a> verify 188 leg identities, 94 apexes, 64 column stations, 40 wall legs, matching global identifiers, elevations, paired fixed and sliding directions, node weights and current model hashes. All four layouts include the declared receiver gravity and seismic weight. In the global analysis the 5 m pin-ended brace still loads a beam workpoint. A proposed alternative would collect the apex in a steel head and transfer through two side boxes to a sleeve on the column or a post at the wall return. Its restraint, offsets and contact elements are absent in the solver. Do not apply these two force paths simultaneously. The <a href="Frame/ApexGeometrySummary.csv">RC-only estimate</a> illustrates why a bypass matters.</p>
+<p>An interleaved end geometry with a 293 mm lug envelope leaves 445 mm free shaft (965 mm between pins) at the column or 479 mm (999 mm between pins) at the wall. See <a href="Ends/Geometry.csv">Geometry</a>. The gross 5 m CHS therefore requires a revised stiffness, restraint and buckling model before any design adoption. This check does not establish pin contact, slotted-end resistance, fatigue life or weld capacity.</p>
+<h2>Gravity and seismic weight</h2>
+<p><a href="Ends/WeightAudit.csv">WeightAudit</a> independently reconstructs <a href="Ends/Mass.csv">Mass</a> and <a href="Ends/Summary.csv">Summary</a>. Side boxes and the head are counted once per paired bay. Sleeve and internal diaphragm are counted once per column station. A post is charged per wall leg. The separate <a href="Ends/FloorHeight.csv">floor ledger</a> conserves both total weight and first vertical moment with equivalent loads on adjacent levels. Receiver allowances are explicit extra steel. The frame already includes its CHS shaft.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>M5 quantity</th>
+<th style="text-align:right">Gross or replacement contribution, kN</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>112 side boxes, 300 × 1,500 mm, webs 65 mm, flanges 90 mm, length 4,400 mm</td>
+<td style="text-align:right">8,561.472</td>
+</tr>
+<tr>
+<td>56 heads, 1,300 × 590 mm hollow section, 850 mm clear length</td>
+<td style="text-align:right">1,381.933</td>
+</tr>
+<tr>
+<td>36 stepped 70/150 mm sleeves on 1,300 mm columns</td>
+<td style="text-align:right">4,634.741</td>
+</tr>
+<tr>
+<td>36 internal diaphragms 400 mm thick, concrete replacement</td>
+<td style="text-align:right">1,265.859</td>
+</tr>
+<tr>
+<td>20 external 400 × 560 mm wall posts</td>
+<td style="text-align:right">1,000.494</td>
+</tr>
+<tr>
+<td>20 local 300 × 60 mm return allowances, concrete replacement</td>
+<td style="text-align:right">54.305</td>
+</tr>
+<tr>
+<td>56 apex fitting allowances at 80 kN</td>
+<td style="text-align:right">4,480.000</td>
+</tr>
+<tr>
+<td>112 foot fitting allowances at 45 kN, including nominal keys</td>
+<td style="text-align:right">5,040.000</td>
+</tr>
+<tr>
+<td><strong>M5 additional weight</strong></td>
+<td style="text-align:right"><strong>26,418.804</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>Steel density is 7.85 t/m³, with 9.81 m/s² used for allowances. Deduct existing 24.992618 kN/m³ concrete in the diaphragm and local return envelopes. The local 60 mm allowance includes a nominal 24 mm reinforcement beside a 36 mm plate. Strength calculations use the 36 mm plate alone. M5 includes 16,898.804 kN dimensioned steel and nominal net replacements, 2,149.278 kN nominal shoes and keys within the foot allowance, and 7,370.722 kN undimensioned fittings. The adopted total is 25.245 times the full modeled CHS shaft weight. Even excluding undimensioned fittings would leave 19,048.082 kN. This is too large to treat as incidental weight.</p>
+<p><a href="Ends/Envelopes.csv">Envelopes</a> finds no unintended solid-envelope overlaps among the 260 principal M5 receiver parts and the ordinary frame and wall boxes tested. Sleeves intentionally enclose their host columns. This check excludes bars, couplings, shoes, gussets, pins, welds, slab openings and tolerances. The estimated M5 return overlaps with existing steel and other returns amount to about 3.04 kN. The unslotted diaphragm allowance neglects 118–176 kN of possible deductions for pumping and bar holes. Current full 5 m shafts weigh 1,046.51 kN versus 94.45 kN for the exposed short stubs alone. Pin ends and transitions must be measured before any reduction. Retain all weights when interpreting current runs. Less steel, changed clearances or a different load path require new global analyses.</p>
+<h2>Force transfer and interaction</h2>
+<p><a href="Ends/HostSummary.csv">HostSummary</a> rolls up the 49 gravity, ESM and MRSM folders for each braced layout. Gravity is one case. Each ESM positive and negative pair maintains signed simultaneity. Each MRSM pair produces an independent component bound, giving 37 evaluated rows per location in total. The <a href="Ends/HostColumn_M5.csv">detailed column</a> and <a href="Ends/HostWall_M5.csv">wall</a> records include the controlling family and host identifiers. Files with M1 and M3 suffixes cover the other layouts.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Layout</th>
+<th style="text-align:right">Centred pad</th>
+<th style="text-align:right">Diaphragm plus host P–M</th>
+<th style="text-align:right">In-plane wall plus elastic P36 share</th>
+<th style="text-align:right">In-plane wall, all force to P36</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M1</td>
+<td style="text-align:right">0.382</td>
+<td style="text-align:right">0.856</td>
+<td style="text-align:right">0.412</td>
+<td style="text-align:right">0.545</td>
+</tr>
+<tr>
+<td>M3</td>
+<td style="text-align:right">0.340</td>
+<td style="text-align:right">0.854</td>
+<td style="text-align:right">0.386</td>
+<td style="text-align:right">0.550</td>
+</tr>
+<tr>
+<td>M5</td>
+<td style="text-align:right">0.357</td>
+<td style="text-align:right">0.933</td>
+<td style="text-align:right">0.406</td>
+<td style="text-align:right">0.579</td>
+</tr>
+</tbody>
+</table></div>
+<p>These are comparative demand ratios. The column estimate interpolates global actions at each diaphragm interface, subtracts the opening and all 56 bar holes and adds absolute bending stresses about both axes. The local vertical pressure also carries 1.5 times an estimated receiver weight. The in-plane plate sensitivity sums absolute elastic axial and shear contributions at matching cuts, bounding the sign of the cross term in the von Mises stress. The reference shares are based on equal strain and the full-plate alternative. The calculations may count already applied brace and dead-load effects twice. They cannot validate actual shear flow into the wall, confinement, concrete splitting or individual studs.</p>
+<p>Separately, a capacity sensitivity uses +11,517 and −10,470 kN axial states, zero and 30% and 54% residual compression. These values use project multipliers on 345 MPa steel and are unverified upper scenarios. They are independent of demand. <a href="Ends/PairedEquilibrium.csv">PairedEquilibrium</a> includes imposed head-offset couples and checks all six wrench components at both ends. Its maximum residual is below 1.3 × 10⁻⁹ kN·m. <a href="Ends/Steel.csv">Steel</a> gives gross-section utilization up to 0.761. The separate combination of host and independent capacity envelope reaches 1.570. This conservative sum flags 42 of 64 stations considering gravity and ULS and 46 if serviceability host cases are included. It is a sensitivity, not a prescribed load combination.</p>
+<h2>Governing open details</h2>
+<ul>
+<li><strong>Guidance.</strong> Eight signed pairs of opposed pads measure 650 × 1,250 mm each. Equal stiffness and common friction signs give 0.966, but a graded continuous liner gives 1.175 in <a href="Ends/Bearing.csv">Bearing</a>. <a href="Ends/AdverseGuides.csv">AdverseGuides</a> checks independent friction signs and 256 corners per set of pad tolerances. With ±10 mm head offset, side stiffness ratio 1/1.5 to 1.5, upper pad stiffness half of lower and ±5% independent pad stiffness, the peak is 0.941 at friction 0.05. A hypothetical backup sliding surface capped at friction 0.10 gives 0.976. A hard jam at either shoe gives 1.749, and twice the pad tolerance already raises the backup to 1.028. No guide travel, preload, friction or cyclic qualification has established those conditions.</li>
+<li><strong>Wall post.</strong> <a href="Ends/AdversePosts.csv">AdversePosts</a> uses only 2.475 m of effective X seam and 2.900 m Y seam. At the backup bound, the post and P36 seam reach 0.876 and 0.920. A jam reaches 2.395 and 2.948. Verify the separate transverse shear, yaw, roll, seam weld, transition to boundary steel, concrete anchors and compatibility at perpendicular jambs.</li>
+<li><strong>Confinement.</strong> <a href="Ends/Perforations.csv">Perforations</a> checks all four candidate cages against 52 mm holes and a 340 mm pumping opening. Straight bars have 6–8 mm nominal radial play. A 400 mm solid internal diaphragm interrupts at least five 75 mm or six 60 mm link planes. Straight-bar fit does not resolve those transverse conflicts. Local strength and confinement need a new load-transfer design.</li>
+<li><strong>Alternative anchorage.</strong> <a href="Ends/CollarOptions.csv">CollarOptions</a> screens positive bearing on external cast shoulders under a 19.407 MN vertical upper demand. At 24 shoulders per face, 1,100 mm effective width, 30 mm projection and 50 mm root, uniform sharing gives 0.370 gross bearing and requires 3.68 MPa average root shear. Half sharing doubles each demand. Do not cut into the 40 mm cover. A projecting collar reduces available sleeve thickness unless the outside dimensions change. No breakout, confinement, dowel, splitting, local bending, weld or fatigue acceptance follows from this sensitivity.</li>
+</ul>
+<h2>References and reproduction</h2>
+<ol>
+<li><a href="https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf#page=90">Nepal NBC 105:2025, Seismic Design of Buildings in Nepal</a>, Annex A §§4.2.3 and 4.3, especially Eq. 4.3.1, for transverse and special confining reinforcement. The tighter spacings checked here come from the project frame schedule.</li>
+<li><a href="https://www.aisc.org/globalassets/aisc/publications/standards/a360-22w.pdf#page=216">ANSI/AISC 360-22, Specification for Structural Steel Buildings</a>, §J8, Eq. J8-1, used as a comparative full-area concrete bearing pressure only, without area enhancement. Reference pressure is 0.65 × 0.85 × 30 = 16.575 MPa. The 30 and 35 MPa cylinder strengths are separate assumed sensitivities. M45 does not establish either cylinder value. A base-bearing expression does not qualify a cyclic side pad or keyed jacket.</li>
+<li><a href="https://www.aisc.org/globalassets/aisc/publications/standards/a341-22w.pdf#page=178">ANSI/AISC 341-22, Seismic Provisions for Structural Steel Buildings</a>, §§F2.3, H6.3, H6.5c–d and H6.6c–d. The brace expected-force approach is a sensitivity pending system classification. The composite wall requires independent boundary, buckling, connection and anchorage checks.</li>
+<li><a href="https://doi.org/10.1016/j.engstruct.2018.12.004">G. Minafò, Analytical modelling of force transmission in axially loaded RC columns with indirectly loaded jackets, Engineering Structures 181 (2019), 15–26</a>, for the dependence of jacket transfer on interface action. No empirical capacities were taken from this paper.</li>
+</ol>
+<p>Run scripts with project Python from the repository root using assertions. The input generator mass.py uses older layout identifiers as a topology seed only. It assembles the 4.000 m quantities afresh. The independent host.py --quick check then requires signed model configuration and receiver identities in the new Cases folder. Run bearing.py, pads.py, release.py, adverse.py, wall_post.py, adverse_posts.py, equilibrium.py, cages.py, anchors.py, audit.py, host.py and summary.py. The local mechanics.py kernel reproduced 375 existing side-box checks exactly with the new geometry. The final host.py run requires complete saved force combinations. No script in this directory starts a structural solve.</p>
+<h2>Actual common cage assignments</h2>
+<p><a href="Ends/AssignedPerforations.csv">AssignedPerforations</a> checks station coordinates, storey, complete frame schedule and individual bar coordinates. <a href="Ends/ScheduleChecks.csv">ScheduleChecks</a> aggregates per layout. The areas and section moduli below deduct only the holes for the assigned bars and the central opening. The stress estimates use the tighter of separate axial and bending maxima or a scaled full-section bound. Each row spans the same 64 physical column stations across M1/M3/M5. Never sum counts across alternatives.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Common case</th>
+<th>Cage A / B / C / D</th>
+<th style="text-align:right">Minimum interrupted link planes</th>
+<th style="text-align:right">Nominal plus host bound</th>
+<th style="text-align:right">Capacity plus host bound</th>
+<th style="text-align:right">Above 1 in latter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Direct</td>
+<td>64 / 0 / 0 / 0</td>
+<td style="text-align:right">320</td>
+<td style="text-align:right">0.8665</td>
+<td style="text-align:right">1.4780</td>
+<td style="text-align:right">36</td>
+</tr>
+<tr>
+<td>DirectPull</td>
+<td>64 / 0 / 0 / 0</td>
+<td style="text-align:right">320</td>
+<td style="text-align:right">0.8665</td>
+<td style="text-align:right">1.4780</td>
+<td style="text-align:right">36</td>
+</tr>
+<tr>
+<td>AnnexB</td>
+<td>30 / 8 / 0 / 26</td>
+<td style="text-align:right">346</td>
+<td style="text-align:right">0.9128</td>
+<td style="text-align:right">1.5564</td>
+<td style="text-align:right">36</td>
+</tr>
+<tr>
+<td>YieldCap</td>
+<td>38 / 0 / 0 / 26</td>
+<td style="text-align:right">346</td>
+<td style="text-align:right">0.9128</td>
+<td style="text-align:right">1.5564</td>
+<td style="text-align:right">36</td>
+</tr>
+</tbody>
+</table></div>
+<p>The 36 stations exceeding the capacity sensitivity are the 18 at M3 and 18 at M5 at the mid-height outrigger. This does not clear any of the 64 confinement conflicts. Reproduce after the four schedules are available using assigned.py then verify_current.py. The latter checks model and configuration hashes, schedule hashes, coordinate hashes, complete action-row counts and the duplicate mass interface files.</p>
+</section><section id="p5" hidden><h1>P36 and coupling beams at 4.000 m floor to floor</h1>
+<p><strong>Research hold.</strong> The ordinary 800 × 1,050 mm beam leaves 2,950 mm below it. The 600 × 1,500 mm coupling beam over a 2,000 mm wide opening leaves 2,500 mm. Each 600 mm plated web has 282 mm concrete on each side of a central 36 mm vertical plate. The calculations assume M45 and Fe550. They retain the original in-plan opening locations. The structural response must come from the new geometry and mass.</p>
+<h2>Mass and fit</h2>
+<ul>
+<li>The 150 X panels use 2,500 mm below each coupling beam and the 75 Y panels use 4,000 mm. The two stud faces reserve space for the original and R96 diagonal bars. Stud centres are omitted wherever either scheme needs the head radius of 16 mm plus 25 mm working clearance. The 1,500 mm X bands next to headers have no independent stud rows. <a href="Plate/GridAudit.csv">GridAudit</a> retains all masks and spacing checks.</li>
+<li>There are 239,320 studs with 19 × 150 mm shanks and 32 × 10 mm heads. At 7,850 kg/m³ for steel and 24.992618 kN/m³ for displaced concrete, the net addition per model is 629.539910 kN. <a href="Plate/Mass.csv">Mass</a> deducts 30,834.01 kg from 95,007.30 kg of steel. <a href="Plate/ShellMass.csv">ShellMass</a> assigns each stud once. <a href="Plate/NodeMass.csv">NodeMass</a> distributes the weight to plate mid-surface nodes by bilinear interpolation, checking force, height moment and along-wall moment. Small face-normal offsets are tabulated but omitted from the nodal eccentricity. Collars and weld allowances are excluded.</li>
+<li><a href="Plate/Seats.csv">Seats</a> has 200 seats per schedule. The minimum projected head clearance is 25.486 mm. The check does not establish three-dimensional constructibility. A 1,942 mm anchorage seat accommodates the assumed individually staggered ends by as little as 1.99 mm. All 200 square-ended arrangements exceed that seat. The minimum nominal hook gap is 0.45 mm. An assumed 40-bar-diameter development length for Fe550 needs confirmation.</li>
+<li>R96 changes the two lower diagonal groups on levels 3–5 to ten 36 mm bars <strong>per diagonal</strong> at 27.1°, pitch 72 mm, with Ø10 overlapping links at 32 mm. The roof retains ten 32 mm bars per diagonal with angle increased to 9.6°. Other levels use the original schedule. New strength and force sharing require the current action archive. Link calculations use Fe550 for confinement. The 415 MPa sensitivity is separate.</li>
+</ul>
+<h2>Transfer and stability</h2>
+<p><a href="https://www.aisc.org/globalassets/aisc/publications/standards/a341-22w.pdf#page=181">ANSI/AISC 341-22 §§H6.3, H6.5 and H6.6</a> distinguish boundary transfer, panel stability, local buckling restraint and collective anchor shear. For collective shear, the lesser expected shear strength of the reinforced panel and steel plate governs. The full expected steel comparison below is an upper sensitivity pending a verified expected concrete contribution. Assumed stud resistance and bearing limits are conditional.</p>
+<ul>
+<li><a href="Plate/Transfer.csv">Transfer</a> uses signed row equilibrium of parallel steel and concrete strips, 0.5 and 0.7 concrete stiffness multipliers and 25, 100 and 400 kN/mm tangential stiffness per stud. Under full expected steel transfer, the largest group shear ratio is 0.571. Local elastic concentration reaches 3.683. With projected bearing at 20.25 MPa, 142 of 225 panels lack group equilibrium at 75 mm effective contact, versus none at 112.5 mm. <a href="Plate/Slip.csv">Slip</a> assumes ideal monotonic redistribution. The numbers do not establish cyclic slip resistance or concrete breakout strength.</li>
+<li><a href="#p3">Stud product audit</a> distinguishes the 608 mm centre-spacing limit under AISC 360-22 §I8.3e from a separate boundary-band screen. Interior horizontal gaps reach 1,200 mm and flag 82 X panels. Vertical end bands reach 794 mm, with 150 X panels flagged by the combined screen. The height of the plate and the distribution of the reserved zones still require a verified load path.</li>
+<li><a href="Plate/Panel.csv">Panel</a> compares simply supported elastic buckling with 8 and 14 sine terms per direction. At 14 terms the peak nominal shear ratio is 2.000 for the bare plate and 0.390 with 1 kN/mm ideal bilateral restraint per stud. The assumed normal stiffness is uncalibrated. <a href="Plate/UpperBand.csv">UpperBand</a> additionally extends each X panel through the header elevation without new studs. The respective X-only peaks are 1.516 and 0.598. <a href="Plate/Edges.csv">Edges</a> checks an idealized symmetric end reaction and an integral 36 mm return. It does not establish a usable boundary or continuous weld detail.</li>
+</ul>
+<h2>Interaction at the current storey height</h2>
+<p><a href="Plate/Sources.csv">Sources</a> identifies 49 signed cases for each configuration, including both signs for the paired combinations. <a href="Plate/Headers.csv">Headers</a> and <a href="Plate/Piers.csv">Piers</a> check the two ends of each member against matched case data. The peak values below can occur in different cases. <a href="Plate/Contact.csv">Contact</a> applies the pier shear to the idealized transfer strip as a sensitivity. It does not measure connector force in the global model.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Layout</th>
+<th style="text-align:right">Original coupling beams over 1 of 100</th>
+<th style="text-align:right">Original peak</th>
+<th style="text-align:right">R96 peak</th>
+<th style="text-align:right">P36 web shear index</th>
+<th style="text-align:right">Shank index</th>
+<th style="text-align:right">75 mm bearing index</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0.92689</td>
+<td style="text-align:right">0.91300</td>
+<td style="text-align:right">0.14969</td>
+<td style="text-align:right">0.42601</td>
+<td style="text-align:right">0.91826</td>
+</tr>
+<tr>
+<td>M1</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0.97770</td>
+<td style="text-align:right">0.96288</td>
+<td style="text-align:right">0.15233</td>
+<td style="text-align:right">0.43353</td>
+<td style="text-align:right">0.93446</td>
+</tr>
+<tr>
+<td>M3</td>
+<td style="text-align:right">8</td>
+<td style="text-align:right">1.01093</td>
+<td style="text-align:right">0.99554</td>
+<td style="text-align:right">0.15602</td>
+<td style="text-align:right">0.44468</td>
+<td style="text-align:right">0.95850</td>
+</tr>
+<tr>
+<td>M5</td>
+<td style="text-align:right">12</td>
+<td style="text-align:right">1.01422</td>
+<td style="text-align:right">0.99885</td>
+<td style="text-align:right">0.16234</td>
+<td style="text-align:right">0.46202</td>
+<td style="text-align:right">0.99587</td>
+</tr>
+</tbody>
+</table></div>
+<p>The M5 second-storey Y pier at Y6 between X6 and X12 governs the contact sensitivity. At 6,532.76 kN bottom shear, 28.737 kN peak shank demand requires 74.69 mm effective bearing. Assuming 112.5 mm instead gives 0.66391. The expected-strength check above remains open. <a href="Plate/HeightComparison.csv">HeightComparison</a> shows M5 peak 75 mm bearing changing from 1.01253 to 0.99587 and M3 original coupling exceedances rising from four to eight. The old cases have 3.80 m storeys and 1,000 mm beam depth. The current cases have 4.00 m storeys and 1,050 mm depth. Geometry, equipment mass and actions changed together.</p>
+<h3>Common opening reinforcement and construction sensitivity</h3>
+<ul>
+<li><a href="Plate/Anchorage.csv">Anchorage</a> contains two schedules for the same 200 opening ends. Count the ends once. On levels 11–17, 56 ends need more than the present 16Ø28 per face. <a href="Plate/HorizontalOptions.csv">HorizontalOptions</a> checks a uniform 17Ø28 per face in each 1,500 mm header, providing 10,468 mm² against 10,053 mm² maximum, index 0.96038. The 85.5 mm pitch gives 57.5 mm clear with 40 mm cover and 12 mm link allowance. A comparison with 18Ø28 gives 0.90703 and 52.47 mm clear. This checks area and row spacing only.</li>
+<li>The provisional 400 mm outside end zone reaches 4.874% required steel on gross width at L1. <a href="Plate/VerticalOptions.csv">VerticalOptions</a> separately uses 564 mm net concrete for a 4% working target, with the higher 4.4% target shown separately. <a href="Plate/JambScreen.csv">JambScreen</a> sorts by smallest tested zone then minimum provided area, requiring projected clear spacing of at least one diameter or 25 mm, whichever is larger, and at least 25 mm to the first stud head. Only four outside ends on each of L1 and L2 require widening in this screen. Total bars across both faces are 12Ø36 in 550 mm on L1 (3.938% net) and 8Ø40 in 450 mm on L2 (3.961%). An alternative 10Ø36 in 500 mm on L2 (3.609%, 54 mm clear) retains the L1 diameter. The alternatives leave all opening edges fixed.</li>
+<li>Widening a confinement zone moves bar centroids. Replacement by equal area does not verify axial–moment resistance, confinement, splice locations or continuity. At all 200 ends the projected strip would be short by 5–31 mm if the selected vertical row, Ø28 horizontal row, 12 mm link and 40 mm cover coincide at the diagonal cage. This is a congestion warning. It requires three-dimensional routing and development checks. The 1,120 mm horizontal extension is a 40-diameter assumption. No changes to as-modelled mass, stiffness or original reinforcement are implied by these local alternatives.</li>
+<li><a href="Plate/AngleOptions.csv">AngleOptions</a> recomputes paired axial, shear and moment bounds at both ends and rechecks projected stud, cover and staggered-seat clearances at 11 slope offsets. The M5 level 4 coupling beam on X6, span 14–16, has only 0.04087° or 0.900 mm half-span rise reserve. At 27.05° the maximum level 3–5 index is 1.00026. At 27.15° the projected minimum head gap is 24.82 mm against the assumed 25 mm allowance. A 0.1° reduction puts four M5 members above unity. The nominal R96 screen cannot establish a buildable tolerance. A change to diagonal bars, stud positions or wall end zones needs updated section, connection and load checks before nonlinear runs.</li>
+</ul>
+<h2>Reproduction</h2>
+<p>From the repository root run each command with the project environment and assertions enabled. The sibling Level800 archive supplies the original node numbering, wall detail geometry and strip and panel kernels. The transformation in mass.py uses the old 3,800/2,300 mm coordinates only to locate the original mesh points and sends them to 4,000/2,500 mm. The action reader rejects inconsistent floor elevations and model hashes.</p>
+<pre><code class="language-text">python -B ../outputs/Beam800x1050_Storey4000/Plate/mass.py
+python -B ../outputs/Beam800x1050_Storey4000/Plate/plate_check.py
+python -B ../outputs/Beam800x1050_Storey4000/Plate/upper_band.py
+python -B ../outputs/Beam800x1050_Storey4000/Plate/demand.py --models
+python -B ../outputs/Beam800x1050_Storey4000/Plate/demand.py
+python -B ../outputs/Beam800x1050_Storey4000/Plate/demand.py --jambs
+python -B ../outputs/Beam800x1050_Storey4000/Plate/jamb_options.py
+python -B ../outputs/Beam800x1050_Storey4000/Plate/stud_manual.py
+python -B ../outputs/Beam800x1050_Storey4000/Plate/height_comparison.py
+python -B ../outputs/Beam800x1050_Storey4000/Plate/verify_plate.py --actions
+</code></pre>
+<p>The three demand commands require the new models, 49 signed case files per layout, and Build/PierSizing.csv respectively. The <a href="https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf#page=102">NBC 105:2025 Annex A §§5.5–5.6 and Fig. 5-1</a> basis is extended in the project to include axial force and max(V, 2M/L) at each paired case and end. Absolute gravity and seismic component bounds do not imply simultaneous peaks. Opening reinforcement retains interrupted vertical steel across 2,000 mm and horizontal steel across 2,500 mm. The horizontal check combines replacement and ordinary steel in a common header without a reduction for straight axial bars. Anchor development, confinement, local short-pier classification, field tolerances and interaction with the P36 boundaries remain open.</p>
+</section><section id="p6" hidden><h1>Frame sizing at 4.00 m floor to floor</h1>
+<p>The M45 frame has 800 × 1,050 mm beams, 1,300 mm square columns and Fe550 longitudinal bars. The 25 floors reach 100 m. Clear height is 2,950 mm under an ordinary beam and 2,500 mm under a 1,500 mm header. The receiver elevations of 3.110 and 2.605 m describe local hardware. The CHS analytical length of 5 m connects work points at 3 m horizontal and 4 m vertical separation. Real pinned and free tube lengths belong to the connection study. The 5.05 m horizontal sway span to a wall return is measured as 6.00 − 0.65 − 0.30 m.</p>
+<h2>How to run</h2>
+<p>Use the project Python environment, from the repository root. Assertions must remain enabled.</p>
+<pre><code class="language-powershell">$frame = '../outputs/Beam800x1050_Storey4000/Frame'
+python -B &quot;$frame/test_frame.py&quot;
+python -B &quot;$frame/run.py&quot; --m0 --inputs
+python -B &quot;$frame/run.py&quot; --inputs
+python -B &quot;$frame/test_frame.py&quot; --integration
+python -B &quot;$frame/run.py&quot; --m0
+python -B &quot;$frame/run.py&quot;
+</code></pre>
+<p>The default section test needs no model. The integration test uses the current geometry and synthetic actions to exercise routing and independent verification. The optional staging fixture tests rejection of the old geometry and reshapes connectivity in memory before the four new models exist. Neither test provides design results.</p>
+<p>The input check verifies geometry, mass assignments, receiver and stud schedules, configuration and model hashes. A design requires 49 matching solution folders per case. It adds 16 signed isolated-frame actions, including second order, for 25% of the governing directional shear, then reuses those actions for each branch. No full-building run is launched by the frame scripts.</p>
+<p>Sources.csv reports the isolated frame force imbalance in kN. For this numerical equilibrium check only, divide the largest absolute imbalance by the smaller target base shear to bound both axes. Require at most 10⁻¹⁰ relative and 10⁻⁶ kN absolute. The former 10⁻⁷ kN test remains visible in old_absolute_check. M0 returned 1.00842 × 10⁻⁷ kN, equivalent to less than 0.000101 N. This threshold change affects numerical acceptance only. It changes neither member demands nor strength limits.</p>
+<p>Base/Direct reselects for M0. The Common branch combines M0, M1, M3 and M5 into a location-specific schedule across the layouts. Each variant reselects all bars independently and retains 1.05 times beam bending and shear, 1.4 capacity shear based on provided end strength, 415 MPa maximum shear-steel credit and the 4 MPa section shear screen.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Branch</th>
+<th>Adjacent earthquake action</th>
+<th>Unbalanced apex pull</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Direct</td>
+<td>Ordinary signed actions and spectrum envelopes</td>
+<td>Excluded</td>
+</tr>
+<tr>
+<td>DirectPull</td>
+<td>Same</td>
+<td>Included</td>
+</tr>
+<tr>
+<td>AnnexB</td>
+<td>2.75 on adjacent seismic axial and bending components of ULS ESM and MRSM</td>
+<td>Included</td>
+</tr>
+<tr>
+<td>YieldCap</td>
+<td>Research sensitivity limiting overstrength by the computed level brace demand</td>
+<td>Included</td>
+</tr>
+</tbody>
+</table></div>
+<p>The peak and support-specific shear checks use a residual brace fraction of 0.30 in the pull branches. In CriticalDepth.csv, SUPPORT uses each brace lever arm, while BOTH_MAX applies the larger reaction at both ends. The middle retains the larger value. A flagged diagnostic selection is a hold. No output releases the P36 wall connection. WallEnds.csv identifies all 250 affected beam ends, divided into top and bottom faces. Projected crossings omit three-dimensional hook, splice, anchor and connector interference.</p>
+<h2>Detailing basis</h2>
+<p><a href="https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf">NBC 105:2025, Seismic Design of Buildings in Nepal</a> governs the following screens.</p>
+<ul>
+<li>Annex A §§4.1.2–4.1.3 and Figs. 4-3 to 4-5 cover beam longitudinal and transverse reinforcement. BeamLinks.csv records first-link and pitch targets. For the 1,050 mm beam the end detailing zone uses a conservative 2,100 mm extent. Segment zone tags represent the analysis mesh.</li>
+<li>Annex A §§4.2.2–4.2.3, Fig. 4-7 and Eqs. 4.2.3.1–2 give the column reinforcement limits and use the 4,000 mm storey height for equilibrium shear. The verifier rebuilds this shear from the joint beam strengths. The steel limit is 4%.</li>
+<li>Annex A §4.3, Eqs. 4.3.1 and 4.3.3, uses 2,950 mm clear length and gives 1,300 mm confinement from each joint face. ColumnConfinement.csv reports actual mixed bar areas, link area and pitch checks. The selected column ties continue through the middle zone. This schedule does not calibrate a nonlinear confined-concrete material.</li>
+<li>Annex A §4.4 covers joint shear and the column-to-beam strength comparison. The existing method waives the latter at 36 roof directions. The steel-frame Annex B §6.2, Eqs. 6.2.1–2, supplies the separate uncapped adjacency comparison. Its applicability to the hybrid system needs review.</li>
+<li>IS 456:2000 §§38–41 and Tables 19–20 supply the project section and torsion checks. The script retains the project's linear biaxial extrapolation in tension. A separate axial tension interaction review remains necessary.</li>
+</ul>
+<p>Results represent fixed-force frame design. Connection stiffness, bearing, plate restraint and changed member mass or stiffness require separate verification before nonlinear histories. A successful script exit indicates completed checks only.</p>
+<h2>Independent schedule and force audit</h2>
+<p>Use <code>python -B &quot;$frame/audit.py&quot; --m0</code> for the base schedule or <code>python -B &quot;$frame/audit.py&quot;</code> for all four common schedules after design. The scripts write Audit.csv, and where applicable TensionBounds.csv, PullSensitivity.csv and PullBounds.csv. Model identifiers, case counts, isolated-frame hashes, section dimensions, shear stress and failure counts are rechecked without starting a new analysis.</p>
+<p>TensionBounds.csv reports the governing N, My and Mz for columns governed by tension. For symmetric steel at the 4% limit, the project's uniform tensile stress of 0.87 × 550 MPa gives 32,346.6 kN at zero moment. Releasing steel tension or adding concrete compression can create at most 0.65 m of moment arm per kN about either centroidal axis. The one-axis upper bound is (32,346.6 − tension in kN) × 0.65 kNm. A demand exceeding it cannot be resolved by rearranging a symmetric cage within 4%. The linear biaxial comparison uses the project's tension extrapolation and is a separate screen. Being below either upper bound cannot certify an actual cage.</p>
+<p><a href="https://www.aisc.org/globalassets/aisc/publications/standards/a341-22w.pdf#page=123">ANSI/AISC 341-22 §F2.3(b), Seismic Provisions for Structural Steel Buildings</a> uses expected strengths in its SCBF post-buckling analysis. The permitted post-buckling compression is at most 30% of expected compressive resistance. The project baseline instead uses 30% of nominal tension as residual compression. The direct RC apex reaction screen uses (tension − residual compression) × 4/5, with the physical workpoint slope. The 1.10 and 1.25 tension multipliers are test values. Equal expected compression and tension before buckling gives an optimistic minimum unbalance for those multipliers. Zero residual cases remove compression credit. For the receiver comparison the two limits from Ends/Bearing.csv are 1.375 and 1.25 times nominal tension. The receiver_30 sensitivity credits 30% of that compression limit. Neither receiver case is a specified material Ry. Actual joint behaviour, receiver stiffness and redistribution are outside these fixed-action calculations.</p>
+<p>The reports preserve moment and shear from the selected bars, add simple gravity shear at the apex, and compare the section's 4 MPa ceiling and the three-hinge mechanism. The 1,005 mm value is an optimistic effective-depth ceiling assuming 25 mm cover, a 10 mm link and a 20 mm longitudinal bar. The local routing menu actually requires at least 37 mm plus half a bar diameter. Increasing link steel cannot recover an exceeded stress ceiling. A larger pull requires fresh link, section and host design. Where a steel receiver redirects force into columns or walls, these direct RC apex screens are alternative load paths. Their forces must not be added a second time to the same receiver. Receiver penetrations interrupt the assumed continuous tie schedule and require their own confinement check.</p>
+<h2>Steel bypass comparison</h2>
+<p>Run <code>python -B &quot;$frame/apex.py&quot;</code> after the input checks. ApexGeometry.csv joins 188 current legs by 94 apex pairs, 56 distinct locations, against the receiver force levels. ApexGeometrySummary.csv compares the support reaction with zero allowance for simple gravity, sway shear and torque. A 2.35 m half-span applies at each column. Wall-line and wall-face alternatives use 3.00 and 2.70 m to the wall-side support. These alternatives describe the same spans. Do not sum the two wall counts.</p>
+<p>The lower-bound effective depth is (larger reaction × 1.05) / 3.2 mm. The table also gives the corresponding value without 1.05, a fixed-force minimum width, and a lower estimate of the fraction of the vertical imbalance to be diverted into a dedicated steel path at d = 989 mm (one 40 mm bar layer and 41 mm to its outside). All three are idealised reaction screens within the existing simply supported apex assumption, without load redistribution. They do not predict the exact reaction of a rigidly connected frame. Any new beam or receiver requires fresh gravity, modal and earthquake analyses.</p>
+<h2>Interpreting dimensional bounds</h2>
+<p>For each shear envelope ShearBounds.csv retains the 25 highest-use zones and every zone above 4 MPa. The width calculation updates the torsion term for the changed width. The depth comparison holds bar offsets fixed. Both keep the existing reactions, provided end moments and selected bars fixed. TensionBounds.csv also solves for the smallest square side that could satisfy each idealised bound with 4% steel and a full half-side lever arm. This best-case lower bound does not provide a usable section. Real clear cover, material compatibility and biaxial response reduce the available resistance. A dimension change must be checked on a rebuilt model.</p>
+<h2>Eight wall corners and common links</h2>
+<p>The original 800 × 1,000 mm common schedule used a 65 mm inward shift where two sets of 40 mm bars crossed. At 4 m floor to floor with 1,050 mm beams, the same 65 mm shift leaves 924 mm effective depth at the affected wall end. The larger reaction at both ends still fails at the eight previous ends. The support-specific reaction passes. The two comparisons are retained separately.</p>
+<p>After completing the common schedules, run the following commands to check the eight corners. The first command requires the archived Mesh105_yield_offset files for historical comparison only. All new schedule selections use current case forces.</p>
+<pre><code class="language-powershell">python -B &quot;$frame/reconcile.py&quot;
+python -B &quot;$frame/corner.py&quot;
+python -B &quot;$frame/envelope.py&quot;
+</code></pre>
+<ul>
+<li>Common/EightZones.csv pins the old and new checks to the same beam, end, support nodes and floor. The split first substitutes the new bar depth at the old equivalent shear and then substitutes the new equivalent shear.</li>
+<li>Corner25 changes the crossing order at four wall corners on each of floors 13 and 25. Each affected end has an outer Ø25 layer, an orthogonal layer 50 mm inward, and where needed a second Ø25 layer 130 mm behind the first. This preserves a projected 25 mm clear gap. On floor 13 X is outer. On floor 25 Y is outer. Both braced beam directions are rechecked.</li>
+<li>For <strong>both reaction envelopes</strong>, use <strong>CornerEnvelope.csv</strong> for the 16 affected ends and <strong>EnvelopeLinks.csv</strong> for all 1,786 beam zones in the chosen branch. These supersede the local-only links in CornerDetails.csv, BeamLinks.csv and Beams.csv. LinkSummary.csv checks both potential tension faces and both shear assumptions. Each branch requires 20 link upgrades including all 16 wall ends.</li>
+<li>In the YieldCap branch the floor 13 X face uses 14 + 4 Ø25 top and 14 + 3 Ø25 bottom. Its orthogonal Y face has 9 Ø40 each side. On floor 25 Y has 7 Ø25 top and 6 Ø25 bottom. X has 3 Ø40 top and 2 Ø40 bottom. The 16 ends have four-leg Ø16 links at 100 mm for the two envelopes. These are projected arrangements. With nine 40 mm bars, the clear gap over the 718 mm width is only 44.75 mm. Pipe sleeves, crossing links, bends, concrete placement and connection hardware remain separate three-dimensional checks.</li>
+<li>The nominal rear-brace assumption passes the corner reaction screens with these details. The 1.10 multiplier already causes 52 local and 72 upper-reaction stress exceedances on the 168 apex zones in Corner25/YieldCap/PullBounds.csv, and all 56 distinct mechanisms exceed unity. The uncapped Annex B branch has independent column and beam failures. Neither corner schedule authorises nonlinear response-history analysis.</li>
+</ul>
+<p>The 4 m study has four isolated-frame absolute imbalances between 1.008 × 10⁻⁷ and 1.083 × 10⁻⁷ kN. Their largest normalized upper bound is 1.383 × 10⁻¹¹. The original absolute check remains visible in each row.</p>
+</section></main><script>const w=[{"layout": "M0", "model_sha256": "e81f00f0bb303b90b41ebb76e89329cc923fb5b1acb3089173f7729c42f5b20e", "CHS_legs": "0", "apexes": "0", "box_count": "0", "column_hosts": "0", "wall_arms": "0", "box_kN": "0", "head_kN": "0", "apex_fittings_kN": "0", "heel_fittings_kN": "0", "sleeve_bottom_kN": "0", "sleeve_top_kN": "0", "diaphragm_net_kN": "0", "post_kN": "0", "return_net_kN": "0", "dimensioned_except_fittings_kN": "0.0", "keys_within_heel_allowance_kN": "0.0", "unmeasured_hardware_remaining_kN": "0.0", "gross_receiver_kN": "0.0", "global_full_CHS_kN": "0.0", "receiver_over_full_CHS": "", "bound_ignore_unknown_fittings_kN": "0.0", "net_diaphragm_cutouts_min_kN": "0.0", "net_diaphragm_cutouts_max_kN": "0.0", "return_duplicate_solid_kN": "0.0", "CHS_if_only_free_stub_kN": "0.0", "allowed_but_unmeasured_CHS_weight_kN": "0.0", "receiver_solids_tested": "0", "envelope_intersections": "0", "note": "Preserve solve weights. Fittings and shortened shafts require fabrication takeoff."}, {"layout": "M1", "model_sha256": "ac2ee89c0f03f379751a2a92fbafa3337a6812488c96f922c4ed81349e5378fa", "CHS_legs": "20", "apexes": "10", "box_count": "20", "column_hosts": "10", "wall_arms": "10", "box_kN": "1528.8343487999998", "head_kN": "246.77373824999998", "apex_fittings_kN": "800.0", "heel_fittings_kN": "900.0", "sleeve_bottom_kN": "516.9580604999996", "sleeve_top_kN": "770.4700425000003", "diaphragm_net_kN": "351.6273623200001", "post_kN": "500.24721600000015", "return_net_kN": "27.152290404000002", "dimensioned_except_fittings_kN": "3942.0630587739997", "keys_within_heel_allowance_kN": "383.7996707640773", "unmeasured_hardware_remaining_kN": "1316.2003292359227", "gross_receiver_kN": "5642.063058774", "global_full_CHS_kN": "186.8764768357016", "receiver_over_full_CHS": "30.1914031894683", "bound_ignore_unknown_fittings_kN": "4325.8627295380775", "net_diaphragm_cutouts_min_kN": "32.88950334292535", "net_diaphragm_cutouts_max_kN": "48.79675045395097", "return_duplicate_solid_kN": "1.5205282626240235", "CHS_if_only_free_stub_kN": "17.26738645961881", "allowed_but_unmeasured_CHS_weight_kN": "169.60909037608278", "receiver_solids_tested": "60", "envelope_intersections": "0", "note": "Preserve solve weights. Fittings and shortened shafts require fabrication takeoff."}, {"layout": "M3", "model_sha256": "fd1869e7fa303c1ab0d40634cf3ec02508255d3c67742569389338fbfa74b36f", "CHS_legs": "56", "apexes": "28", "box_count": "56", "column_hosts": "18", "wall_arms": "10", "box_kN": "4280.73617664", "head_kN": "690.9664670999999", "apex_fittings_kN": "2240.0", "heel_fittings_kN": "2520.0", "sleeve_bottom_kN": "930.5245088999994", "sleeve_top_kN": "1386.8460765000004", "diaphragm_net_kN": "632.9292521760002", "post_kN": "500.24721600000015", "return_net_kN": "27.152290404000002", "dimensioned_except_fittings_kN": "8449.40198772", "keys_within_heel_allowance_kN": "1074.6390781394164", "unmeasured_hardware_remaining_kN": "3685.3609218605834", "gross_receiver_kN": "13209.40198772", "global_full_CHS_kN": "523.2541351399644", "receiver_over_full_CHS": "25.244715904990677", "bound_ignore_unknown_fittings_kN": "9524.041065859417", "net_diaphragm_cutouts_min_kN": "59.20110601726563", "net_diaphragm_cutouts_max_kN": "87.83415081711175", "return_duplicate_solid_kN": "1.5205282626240235", "CHS_if_only_free_stub_kN": "47.227423225918464", "allowed_but_unmeasured_CHS_weight_kN": "476.02671191404596", "receiver_solids_tested": "130", "envelope_intersections": "0", "note": "Preserve solve weights. Fittings and shortened shafts require fabrication takeoff."}, {"layout": "M5", "model_sha256": "34de86027a596fea70f456fff23a188532cb800633e2a6a9280a36a9b87215ba", "CHS_legs": "112", "apexes": "56", "box_count": "112", "column_hosts": "36", "wall_arms": "20", "box_kN": "8561.47235328", "head_kN": "1381.9329341999999", "apex_fittings_kN": "4480.0", "heel_fittings_kN": "5040.0", "sleeve_bottom_kN": "1861.0490177999989", "sleeve_top_kN": "2773.692153000001", "diaphragm_net_kN": "1265.8585043520004", "post_kN": "1000.4944320000003", "return_net_kN": "54.304580808000004", "dimensioned_except_fittings_kN": "16898.80397544", "keys_within_heel_allowance_kN": "2149.2781562788327", "unmeasured_hardware_remaining_kN": "7370.721843721167", "gross_receiver_kN": "26418.80397544", "global_full_CHS_kN": "1046.508270279926", "receiver_over_full_CHS": "25.24471590499075", "bound_ignore_unknown_fittings_kN": "19048.082131718835", "net_diaphragm_cutouts_min_kN": "118.40221203453126", "net_diaphragm_cutouts_max_kN": "175.6683016342235", "return_duplicate_solid_kN": "3.041056525248047", "CHS_if_only_free_stub_kN": "94.45484645183693", "allowed_but_unmeasured_CHS_weight_kN": "952.053423828089", "receiver_solids_tested": "260", "envelope_intersections": "0", "note": "Preserve solve weights. Fittings and shortened shafts require fabrication takeoff."}],r=[{"layout": "M0", "component": "Side boxes", "count": "0", "unit_kN": "76.44171743999999", "total_kN": "0.0", "equivalent_t": "0.0", "basis": "Gross proposed steel", "supplier_mass_confirmed": "No"}, {"layout": "M0", "component": "Shared heads", "count": "0", "unit_kN": "24.677373825", "total_kN": "0.0", "equivalent_t": "0.0", "basis": "Gross proposed steel", "supplier_mass_confirmed": "No"}, {"layout": "M0", "component": "Lower sleeve", "count": "0", "unit_kN": "51.695806049999966", "total_kN": "0.0", "equivalent_t": "0.0", "basis": "Gross proposed steel", "supplier_mass_confirmed": "No"}, {"layout": "M0", "component": "Upper sleeve", "count": "0", "unit_kN": "77.04700425000003", "total_kN": "0.0", "equivalent_t": "0.0", "basis": "Gross proposed steel", "supplier_mass_confirmed": "No"}, {"layout": "M0", "component": "Internal diaphragm", "count": "0", "unit_kN": "35.16273623200001", "total_kN": "0.0", "equivalent_t": "0.0", "basis": "Net of concrete before holes", "supplier_mass_confirmed": "No"}, {"layout": "M0", "component": "Wall post", "count": "0", "unit_kN": "50.02472160000001", "total_kN": "0.0", "equivalent_t": "0.0", "basis": "Solid structural allowance", "supplier_mass_confirmed": "No"}, {"layout": "M0", "component": "Wall return", "count": "0", "unit_kN": "2.7152290403999997", "total_kN": "0.0", "equivalent_t": "0.0", "basis": "Net of concrete, includes local allowance", "supplier_mass_confirmed": "No"}, {"layout": "M0", "component": "Heel keys", "count": "0", "unit_kN": "19.189983538203865", "total_kN": "0.0", "equivalent_t": "0.0", "basis": "Included within 45 kN heel budget", "supplier_mass_confirmed": "No"}, {"layout": "M0", "component": "Heel remainder", "count": "0", "unit_kN": "25.810016461796135", "total_kN": "0.0", "equivalent_t": "0.0", "basis": "Unmeasured", "supplier_mass_confirmed": "No"}, {"layout": "M0", "component": "Apex fittings", "count": "0", "unit_kN": "80", "total_kN": "0", "equivalent_t": "0.0", "basis": "Unmeasured", "supplier_mass_confirmed": "No"}, {"layout": "M1", "component": "Side boxes", "count": "20", "unit_kN": "76.44171743999999", "total_kN": "1528.8343487999998", "equivalent_t": "155.84447999999998", "basis": "Gross proposed steel", "supplier_mass_confirmed": "No"}, {"layout": "M1", "component": "Shared heads", "count": "10", "unit_kN": "24.677373825", "total_kN": "246.77373825", "equivalent_t": "25.155325", "basis": "Gross proposed steel", "supplier_mass_confirmed": "No"}, {"layout": "M1", "component": "Lower sleeve", "count": "10", "unit_kN": "51.695806049999966", "total_kN": "516.9580604999996", "equivalent_t": "52.69704999999996", "basis": "Gross proposed steel", "supplier_mass_confirmed": "No"}, {"layout": "M1", "component": "Upper sleeve", "count": "10", "unit_kN": "77.04700425000003", "total_kN": "770.4700425000003", "equivalent_t": "78.53925000000002", "basis": "Gross proposed steel", "supplier_mass_confirmed": "No"}, {"layout": "M1", "component": "Internal diaphragm", "count": "10", "unit_kN": "35.16273623200001", "total_kN": "351.6273623200001", "equivalent_t": "35.84376782059124", "basis": "Net of concrete before holes", "supplier_mass_confirmed": "No"}, {"layout": "M1", "component": "Wall post", "count": "10", "unit_kN": "50.02472160000001", "total_kN": "500.2472160000001", "equivalent_t": "50.99360000000001", "basis": "Solid structural allowance", "supplier_mass_confirmed": "No"}, {"layout": "M1", "component": "Wall return", "count": "10", "unit_kN": "2.7152290403999997", "total_kN": "27.152290404", "equivalent_t": "2.7678175743119264", "basis": "Net of concrete, includes local allowance", "supplier_mass_confirmed": "No"}, {"layout": "M1", "component": "Heel keys", "count": "20", "unit_kN": "19.189983538203865", "total_kN": "383.7996707640773", "equivalent_t": "39.12330996575711", "basis": "Included within 45 kN heel budget", "supplier_mass_confirmed": "No"}, {"layout": "M1", "component": "Heel remainder", "count": "20", "unit_kN": "25.810016461796135", "total_kN": "516.2003292359227", "equivalent_t": "52.61980930029793", "basis": "Unmeasured", "supplier_mass_confirmed": "No"}, {"layout": "M1", "component": "Apex fittings", "count": "10", "unit_kN": "80", "total_kN": "800", "equivalent_t": "81.54943934760448", "basis": "Unmeasured", "supplier_mass_confirmed": "No"}, {"layout": "M3", "component": "Side boxes", "count": "56", "unit_kN": "76.44171743999999", "total_kN": "4280.736176639999", "equivalent_t": "436.36454399999985", "basis": "Gross proposed steel", "supplier_mass_confirmed": "No"}, {"layout": "M3", "component": "Shared heads", "count": "28", "unit_kN": "24.677373825", "total_kN": "690.9664671", "equivalent_t": "70.43491", "basis": "Gross proposed steel", "supplier_mass_confirmed": "No"}, {"layout": "M3", "component": "Lower sleeve", "count": "18", "unit_kN": "51.695806049999966", "total_kN": "930.5245088999994", "equivalent_t": "94.85468999999993", "basis": "Gross proposed steel", "supplier_mass_confirmed": "No"}, {"layout": "M3", "component": "Upper sleeve", "count": "18", "unit_kN": "77.04700425000003", "total_kN": "1386.8460765000004", "equivalent_t": "141.37065000000004", "basis": "Gross proposed steel", "supplier_mass_confirmed": "No"}, {"layout": "M3", "component": "Internal diaphragm", "count": "18", "unit_kN": "35.16273623200001", "total_kN": "632.9292521760001", "equivalent_t": "64.51878207706423", "basis": "Net of concrete before holes", "supplier_mass_confirmed": "No"}, {"layout": "M3", "component": "Wall post", "count": "10", "unit_kN": "50.02472160000001", "total_kN": "500.2472160000001", "equivalent_t": "50.99360000000001", "basis": "Solid structural allowance", "supplier_mass_confirmed": "No"}, {"layout": "M3", "component": "Wall return", "count": "10", "unit_kN": "2.7152290403999997", "total_kN": "27.152290404", "equivalent_t": "2.7678175743119264", "basis": "Net of concrete, includes local allowance", "supplier_mass_confirmed": "No"}, {"layout": "M3", "component": "Heel keys", "count": "56", "unit_kN": "19.189983538203865", "total_kN": "1074.6390781394164", "equivalent_t": "109.54526790411991", "basis": "Included within 45 kN heel budget", "supplier_mass_confirmed": "No"}, {"layout": "M3", "component": "Heel remainder", "count": "56", "unit_kN": "25.810016461796135", "total_kN": "1445.3609218605836", "equivalent_t": "147.3354660408342", "basis": "Unmeasured", "supplier_mass_confirmed": "No"}, {"layout": "M3", "component": "Apex fittings", "count": "28", "unit_kN": "80", "total_kN": "2240", "equivalent_t": "228.33843017329255", "basis": "Unmeasured", "supplier_mass_confirmed": "No"}, {"layout": "M5", "component": "Side boxes", "count": "112", "unit_kN": "76.44171743999999", "total_kN": "8561.472353279998", "equivalent_t": "872.7290879999997", "basis": "Gross proposed steel", "supplier_mass_confirmed": "No"}, {"layout": "M5", "component": "Shared heads", "count": "56", "unit_kN": "24.677373825", "total_kN": "1381.9329342", "equivalent_t": "140.86982", "basis": "Gross proposed steel", "supplier_mass_confirmed": "No"}, {"layout": "M5", "component": "Lower sleeve", "count": "36", "unit_kN": "51.695806049999966", "total_kN": "1861.0490177999989", "equivalent_t": "189.70937999999987", "basis": "Gross proposed steel", "supplier_mass_confirmed": "No"}, {"layout": "M5", "component": "Upper sleeve", "count": "36", "unit_kN": "77.04700425000003", "total_kN": "2773.692153000001", "equivalent_t": "282.7413000000001", "basis": "Gross proposed steel", "supplier_mass_confirmed": "No"}, {"layout": "M5", "component": "Internal diaphragm", "count": "36", "unit_kN": "35.16273623200001", "total_kN": "1265.8585043520002", "equivalent_t": "129.03756415412846", "basis": "Net of concrete before holes", "supplier_mass_confirmed": "No"}, {"layout": "M5", "component": "Wall post", "count": "20", "unit_kN": "50.02472160000001", "total_kN": "1000.4944320000002", "equivalent_t": "101.98720000000002", "basis": "Solid structural allowance", "supplier_mass_confirmed": "No"}, {"layout": "M5", "component": "Wall return", "count": "20", "unit_kN": "2.7152290403999997", "total_kN": "54.304580808", "equivalent_t": "5.535635148623853", "basis": "Net of concrete, includes local allowance", "supplier_mass_confirmed": "No"}, {"layout": "M5", "component": "Heel keys", "count": "112", "unit_kN": "19.189983538203865", "total_kN": "2149.2781562788327", "equivalent_t": "219.09053580823982", "basis": "Included within 45 kN heel budget", "supplier_mass_confirmed": "No"}, {"layout": "M5", "component": "Heel remainder", "count": "112", "unit_kN": "25.810016461796135", "total_kN": "2890.7218437211673", "equivalent_t": "294.6709320816684", "basis": "Unmeasured", "supplier_mass_confirmed": "No"}, {"layout": "M5", "component": "Apex fittings", "count": "56", "unit_kN": "80", "total_kN": "4480", "equivalent_t": "456.6768603465851", "basis": "Unmeasured", "supplier_mass_confirmed": "No"}];const el=x=>document.getElementById(x),fmt=x=>Number(x).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+function show(){const m=el('layout').value,a=w.find(x=>x.layout===m),sum=+a.gross_receiver_kN;el('total').textContent=fmt(sum)+' kN across '+a.CHS_legs+' brace legs';let d=[a.dimensioned_except_fittings_kN,a.keys_within_heel_allowance_kN,a.unmeasured_hardware_remaining_kN];el('bar').innerHTML=d.map(x=>'<div style="width:'+(sum?x/sum*100:0)+'%"></div>').join('');el('leg').innerHTML=d.map((x,i)=>'<span>'+['Proposed volumes','Keys within heel budget','Unallocated fittings'][i]+'<br><b>'+fmt(x)+' kN</b></span>').join('');el('hint').textContent=sum?fmt(d[2]/sum*100)+'% remains unallocated. No part has a verified assembly mass.':'M0 has no receiver assemblies.';el('parts').innerHTML='<tr><th>Part</th><th>Count</th><th>kN each</th><th>kN total</th><th>Basis</th></tr>'+r.filter(x=>x.layout===m).map(x=>'<tr><td>'+x.component+'</td><td>'+x.count+'</td><td>'+fmt(x.unit_kN)+'</td><td>'+fmt(x.total_kN)+'</td><td>'+x.basis+'</td></tr>').join('')}
+function visit(){const id=document.querySelector('section'+(/^#p[0-6]$/.test(location.hash)?location.hash:'#p0')).id;document.querySelectorAll('section').forEach(x=>x.hidden=x.id!==id);document.querySelectorAll('nav a').forEach(x=>x.toggleAttribute('aria-current',x.hash==='#'+id));document.querySelector('aside').hidden=!['p0','p1','p2','p4'].includes(id);window.scrollTo(0,0)}el('layout').onchange=show;window.onhashchange=visit;show();visit()</script></html>

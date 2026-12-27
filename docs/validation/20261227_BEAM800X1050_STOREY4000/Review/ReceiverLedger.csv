@@ -1,0 +1,41 @@
+layout,component,count,unit_kN,total_kN,equivalent_t,basis,supplier_mass_confirmed
+M0,Side boxes,0,76.44171743999999,0.0,0.0,Gross proposed steel,No
+M0,Shared heads,0,24.677373825,0.0,0.0,Gross proposed steel,No
+M0,Lower sleeve,0,51.695806049999966,0.0,0.0,Gross proposed steel,No
+M0,Upper sleeve,0,77.04700425000003,0.0,0.0,Gross proposed steel,No
+M0,Internal diaphragm,0,35.16273623200001,0.0,0.0,Net of concrete before holes,No
+M0,Wall post,0,50.02472160000001,0.0,0.0,Solid structural allowance,No
+M0,Wall return,0,2.7152290403999997,0.0,0.0,"Net of concrete, includes local allowance",No
+M0,Heel keys,0,19.189983538203865,0.0,0.0,Included within 45 kN heel budget,No
+M0,Heel remainder,0,25.810016461796135,0.0,0.0,Unmeasured,No
+M0,Apex fittings,0,80,0,0.0,Unmeasured,No
+M1,Side boxes,20,76.44171743999999,1528.8343487999998,155.84447999999998,Gross proposed steel,No
+M1,Shared heads,10,24.677373825,246.77373825,25.155325,Gross proposed steel,No
+M1,Lower sleeve,10,51.695806049999966,516.9580604999996,52.69704999999996,Gross proposed steel,No
+M1,Upper sleeve,10,77.04700425000003,770.4700425000003,78.53925000000002,Gross proposed steel,No
+M1,Internal diaphragm,10,35.16273623200001,351.6273623200001,35.84376782059124,Net of concrete before holes,No
+M1,Wall post,10,50.02472160000001,500.2472160000001,50.99360000000001,Solid structural allowance,No
+M1,Wall return,10,2.7152290403999997,27.152290404,2.7678175743119264,"Net of concrete, includes local allowance",No
+M1,Heel keys,20,19.189983538203865,383.7996707640773,39.12330996575711,Included within 45 kN heel budget,No
+M1,Heel remainder,20,25.810016461796135,516.2003292359227,52.61980930029793,Unmeasured,No
+M1,Apex fittings,10,80,800,81.54943934760448,Unmeasured,No
+M3,Side boxes,56,76.44171743999999,4280.736176639999,436.36454399999985,Gross proposed steel,No
+M3,Shared heads,28,24.677373825,690.9664671,70.43491,Gross proposed steel,No
+M3,Lower sleeve,18,51.695806049999966,930.5245088999994,94.85468999999993,Gross proposed steel,No
+M3,Upper sleeve,18,77.04700425000003,1386.8460765000004,141.37065000000004,Gross proposed steel,No
+M3,Internal diaphragm,18,35.16273623200001,632.9292521760001,64.51878207706423,Net of concrete before holes,No
+M3,Wall post,10,50.02472160000001,500.2472160000001,50.99360000000001,Solid structural allowance,No
+M3,Wall return,10,2.7152290403999997,27.152290404,2.7678175743119264,"Net of concrete, includes local allowance",No
+M3,Heel keys,56,19.189983538203865,1074.6390781394164,109.54526790411991,Included within 45 kN heel budget,No
+M3,Heel remainder,56,25.810016461796135,1445.3609218605836,147.3354660408342,Unmeasured,No
+M3,Apex fittings,28,80,2240,228.33843017329255,Unmeasured,No
+M5,Side boxes,112,76.44171743999999,8561.472353279998,872.7290879999997,Gross proposed steel,No
+M5,Shared heads,56,24.677373825,1381.9329342,140.86982,Gross proposed steel,No
+M5,Lower sleeve,36,51.695806049999966,1861.0490177999989,189.70937999999987,Gross proposed steel,No
+M5,Upper sleeve,36,77.04700425000003,2773.692153000001,282.7413000000001,Gross proposed steel,No
+M5,Internal diaphragm,36,35.16273623200001,1265.8585043520002,129.03756415412846,Net of concrete before holes,No
+M5,Wall post,20,50.02472160000001,1000.4944320000002,101.98720000000002,Solid structural allowance,No
+M5,Wall return,20,2.7152290403999997,54.304580808,5.535635148623853,"Net of concrete, includes local allowance",No
+M5,Heel keys,112,19.189983538203865,2149.2781562788327,219.09053580823982,Included within 45 kN heel budget,No
+M5,Heel remainder,112,25.810016461796135,2890.7218437211673,294.6709320816684,Unmeasured,No
+M5,Apex fittings,56,80,4480,456.6768603465851,Unmeasured,No

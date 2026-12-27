@@ -43,6 +43,10 @@ def compatibility_candidates(data, *, section="Beam 600*800"):
             columns.update(f["nodes"])
         else:
             excluded.update(f["nodes"])
+    # Protect the same transfer storeys when the building height changes.
+    levels = sorted(round(g["master_xyz"][2] - data["base_z_m"], 6)
+                    for g in data.get("diaphragms", ()))
+    protected = {levels[i-1] for i in (12, 13, 24, 25)} if len(levels) == 25 else {45.6, 49.4, 91.2, 95.0}
     selected = []
     for obj, segments in beams.items():
         degree = Counter(n for f in segments for n in f["nodes"])
@@ -51,7 +55,7 @@ def compatibility_candidates(data, *, section="Beam 600*800"):
             continue
         # Keep both ends of the storey 13 and 25 transfer bays gross in every layout.
         elevations = {round(data["nodes"][str(n)][2] - data["base_z_m"], 6) for n in degree}
-        if len(elevations) != 1 or elevations & {45.6, 49.4, 91.2, 95.0}:
+        if len(elevations) != 1 or elevations & protected:
             continue
         if all(f["properties"]["section"] == section and 0 < f["properties"]["E"] < 1e8
                and f["properties"]["J"] > 0 and not f.get("release_i") and not f.get("release_j")

@@ -103,3 +103,7 @@ For the exported SHS 350 × 350 × 16 baseline retain the native properties. An 
 ## R90 study
 
 See the [retained rib and damper schedule](../sections/retained_fvd.py.md) for the 90 × 14 mm geometry, linear rerun, separate reduced sizing and input checks.
+
+## Beam 800 × 1,050 mm with 4.00 m storeys
+
+The chevron height is checked against the supplied storey height. A 3 m half-bay and 4 m rise produce a 5 m analytical leg. The research comparison uses CHS 406.4 × 20 mm without ribs. See the [evidence and limitations](../../../validation/20261227_BEAM800X1050_STOREY4000/README.md).

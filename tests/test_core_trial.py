@@ -879,3 +879,40 @@ def test_coupling_beams_are_beam_elements_in_every_linear_analysis(monkeypatch):
     for value, basis in (("", "TBI"), ("OFF", ""), ("NAISH", "NAISH"), ("TBI", "TBI")):
         monkeypatch.setenv("OPENSEES_LINTEL_BEAM_HINGE", value)
         assert coupling_beam_basis(study, "elastic") == basis
+
+
+def test_storey4000_preserves_transfer_storeys_and_requires_matching_receivers():
+    from components.model.assembly import _basis, _connection_weights
+    from components.model.common_sections import _check_receiver_elevations
+    from components.model.outrigger_layout import invert_steel
+    from components.model.wall_effective_stiffness import compatibility_candidates
+
+    elevations = [dict(master_xyz=[12, 9, 4*i]) for i in range(25, 0, -1)]
+    props = dict(section="Beam 800*1050", E=3e7, J=1.)
+    data = dict(base_z_m=0, diaphragms=elevations,
+                frames=[dict(category="BEAM", object="B", nodes=[1, 2], properties=props),
+                        dict(category="COLUMN", nodes=[1, 3]), dict(category="COLUMN", nodes=[2, 4])],
+                shells=[dict(category="FLOOR", nodes=ids) for ids in ([1, 2, 5, 6], [2, 1, 7, 8])])
+    for level in range(1, 26):
+        data["nodes"] = {"1": [0, 0, level*4], "2": [1, 0, level*4]}
+        ids = compatibility_candidates(data, section=props["section"])
+        assert ids == ([] if level in (12, 13, 24, 25) else ["B"])
+
+    nodes = {1: [0, 0, 0], 2: [6, 0, 0], 3: [0, 0, 4], 4: [6, 0, 4], 5: [3, 0, 4]}
+    legs = [dict(category="BRACE", object=str(i), nodes=pair, hinged_brace=True)
+            for i, pair in enumerate(([1, 4], [3, 2]))]
+    arms = [dict(category="BEAM", object="B", nodes=pair) for pair in ([3, 5], [5, 4])]
+    roles = {"0": "CO", "1": "CO"}
+    with pytest.raises(ValueError, match="single-storey"):
+        invert_steel(nodes, legs + arms, roles, False, _basis)
+    assert len(invert_steel(nodes, legs + arms, roles, False, _basis, storey_height_m=4.)) == 2
+    assert [leg["end"] for leg in legs] == pytest.approx([5., 5.])
+    rows = dict(storey_height_m=4., beam_depth_m=1.05, side_elevation_m=3.11, head_elevation_m=2.605)
+    _check_receiver_elevations(rows)
+    for changed in [dict(side_elevation_m=2.91), dict(head_elevation_m=2.455),
+                    dict(storey_height_m=5.05), dict(beam_depth_m=1.)]:
+        with pytest.raises(ValueError):
+            _check_receiver_elevations(dict(rows, **changed))
+    trial = dict(storey_height_m=4., resize=dict(beam_m=[.8, 1.05]))
+    with pytest.raises(ValueError, match="frame geometry"):
+        _connection_weights(dict(connection_weights=rows, core_trial=trial), {1: [1, 2, 95]})

@@ -1,0 +1,28 @@
+{
+  "task": "Check 4 m storeys, nominal shear, brace receiver mass and P36 connections",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-27T09:53:48Z",
+  "branch": "main",
+  "base_sha": "afbc97c8",
+  "edited_paths": [
+    "components/model/assembly.py",
+    "docs/source/components/model/assembly.py.md",
+    "components/model/common_sections.py",
+    "docs/source/components/model/common_sections.py.md",
+    "components/model/outrigger_layout.py",
+    "docs/source/components/model/outrigger_layout.py.md",
+    "components/model/wall_effective_stiffness.py",
+    "docs/source/components/model/wall_effective_stiffness.py.md",
+    "tests/test_core_trial.py",
+    "docs/validation/20261227_BEAM800X1050_STOREY4000",
+    "REPORTS/STUDIES/P36_STOREY4000",
+    "REPORTS/INDEX.csv"
+  ],
+  "existing_code_search": "Checked assembly, wall stiffness, the receiver inventory, existing 3.80 m study and member-level capacities.",
+  "finding": "Height alone reduces M0 stiffness. The eight end flags clear only in the nominal reaction study after re-detailing. Catalogue parts do not verify the proposed receiver.",
+  "change": "Validate storey dimensions, preserve transfer levels and compare the four undamped layouts. Publish checks of proposed weights and product dimensions.",
+  "result": "Annex B, guide jam, wall anchors, stirrup continuity, opening details and supplier qualification remain open. Do not release histories.",
+  "test_result": "133 targeted tests passed on repeat. 52 stages, 196 combinations, 800 grade comparisons, all four receiver totals and 225 plate regions verified.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED"
+}

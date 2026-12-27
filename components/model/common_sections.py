@@ -159,8 +159,12 @@ def _compared(folder, former=False):
 
 def _check_receiver_elevations(rows):
     """Heights are measured up from the lower floor. Beam offsets are measured down."""
-    if (not math.isclose(rows.get("side_elevation_m", -1.), 3.8 - .14 - 1.5 / 2, abs_tol=1.e-9)
-            or not math.isclose(rows.get("head_elevation_m", -1.), 3.8 - 1.0 - .05 - .59 / 2, abs_tol=1.e-9)):
+    storey = rows.get("storey_height_m", 3.8)
+    depth = rows.get("beam_depth_m", 1.0)
+    if (storey, depth) not in {(3.8, 1.0), (4.0, 1.05)}:
+        raise ValueError("Unverified storey and beam dimensions for the receiver inventory")
+    if (not math.isclose(rows.get("side_elevation_m", -1.), storey - .14 - 1.5 / 2, abs_tol=1.e-9)
+            or not math.isclose(rows.get("head_elevation_m", -1.), storey - depth - .05 - .59 / 2, abs_tol=1.e-9)):
         raise ValueError("Receiver weights need the side and head heights above the lower floor")
 
 
