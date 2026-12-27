@@ -1,0 +1,5 @@
+trial,joint_axis_faces,regular_conflicts,through_crossings,cross_conflicts,min_cross_mm,geometric_clashes,below_25,unequal_opposing_bars,terminal,column_changes,status,peak_shift_mm
+Rings300,1800,1768,900,900,-32.0,820,1262,420,1100,40,HOLD,0.0
+ShiftX,1800,1760,900,0,32.0,128,760,440,1100,40,HOLD,128.0
+ShiftY,1800,1768,900,0,32.0,160,778,384,1100,40,HOLD,128.0
+Priority300,1800,1768,900,0,32.0,160,778,384,1100,40,HOLD,128.0

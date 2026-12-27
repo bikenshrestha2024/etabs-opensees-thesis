@@ -1,0 +1,23 @@
+{
+  "task": "Rebuild the U800 trial and recheck M0\u2013M6 frame, plate, braces and jambs before paired earthquake records",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-27T05:57:05Z",
+  "branch": "main",
+  "base_sha": "c28d15b0",
+  "edited_paths": [
+    "REPORTS/INDEX.csv",
+    "REPORTS/README.md",
+    "REPORTS/STUDIES/P36_U800",
+    "docs/validation/20261227_JOINTS_AND_PILOT/index.html",
+    "docs/validation/20261227_JOINTS_AND_PILOT/source.json",
+    "docs/validation/20261227_UNIFORM800",
+    "engineering/registry/WORK_BOARD.csv"
+  ],
+  "existing_code_search": "Compared native beam weight and physical member geometry. Checked linear run receipts, gravity tangent reaction recovery, common reinforcement, transfer and Studio controls under #75.",
+  "finding": "16 spans at wall returns are sensitive to the choice of capacity shear plane. Receivers and confinement still interrupt load paths.",
+  "change": "Rebuilt 800 by 1000 beams with 1300 columns and 650 mm weight offsets, studied the shorter face, P36 anchor slip and receiver transfer and linked seven floor plans to candidate schedules.",
+  "result": "91 completed stages, 343 verified action files, 84 spectra. Fe550 column and near-face fixed-force variant clears strength only. 804 projected lanes conflict. HOLD on earthquake runs.",
+  "test_result": "48 focused tests and 14 subtests passed, two skipped. Four reference checks. Verified 3360 modal contributions and 48 OpenSeesPy local spring cases, plus plan and dashboard checks.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED"
+}

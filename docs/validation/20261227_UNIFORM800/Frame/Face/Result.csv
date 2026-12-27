@@ -1,0 +1,2 @@
+trial,joint_axis_faces,regular_conflicts,through_crossings,cross_conflicts,min_cross_mm,geometric_clashes,below_25,unequal_opposing_bars,terminal,column_changes,status,changed,Bflags,Cflags,Jflags,maxC,critical_column,critical_case,peak_tau,maxB,min_ratio
+Near,1800,1796,900,900,-32.0,804,1282,420,1100,36,HOLD,48,0,0,0,0.9870490934137331,1159,M5 ESM_ULS_STABILITY_X_PM_PARALLEL_XEminus,3.997853511032242,0.9999664251143576,2.0725042245525613
