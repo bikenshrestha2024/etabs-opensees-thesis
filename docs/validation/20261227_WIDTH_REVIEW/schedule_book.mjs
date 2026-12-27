@@ -23,7 +23,8 @@ for (const [i,tab] of tabs.entries()){
  s.getRange('B6:'+letters[d[0].length]+end).values=d
  for(const [j,key]of h.entries()){
   let width=Math.max(85,key.length*8+25)
-  if(i===9)width=j===0?210:875
+  if(key==='Result')width=230
+  else if(i===9)width=j===0?210:875
   else if(['Opening','Pier','Case','Hierarchy','End bars','Web','Horizontal'].includes(key))width=key==='Case'?385:223
   s.getCell(4,j+1).format.columnWidthPx=width
   const range=s.getRange(letters[j+1]+'6:'+letters[j+1]+end)
