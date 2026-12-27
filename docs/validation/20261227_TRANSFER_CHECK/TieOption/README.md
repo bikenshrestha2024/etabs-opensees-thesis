@@ -1,0 +1,27 @@
+# Split closures and through-tie bypass
+
+**Reject both wall-tie routes tested here.** A smaller pitch and a larger link can clear the diagonal net-area arithmetic. Neither a horizontal tie through the anchorage nor a shallow face-only hoop gives a valid boundary cage under the same assumptions. Keep the production model on hold. No link, opening, mass or wall model has been changed.
+
+Run `python -B path/to/bypass.py path/to/Common550_CHS406x20_P36` from the repository root after regenerating [the jamb trial](../Rebar/README.md). The scripts verify all seven pairs of model and reinforcement hashes against schedule 235303. Counts are per layout. Dimensions are in mm. The [NBC 105:2025 source and references](../Rebar/README.md#sources-checked) apply here too. Annex A §§4.2.3, 4.3, 5.3, 5.5 and 5.6 inform the calculation. The working gaps, projected collision test, bend alternatives and definition of gross cage footprint are study assumptions.
+
+## Independent cells
+
+[Net.csv](Net.csv) checks each of the 100 headers. Use four Ø32 bars per cell, with 1,728 straight embedment along the bar axis each end. Try five 124 square cells per diagonal at 18.25° on levels 1–9. Above, try four 138 square cells at 19.5°, dropping to 7.75° at the roof. Leave 25 between cells. Ø12 at 49 leaves 25 between successive two-layer closures. Two opposite leaves carry the two diagonals. The opening span and wall geometry do not change.
+
+Equation 4.3.3 uses the sum of the square core areas, excluding the intervening gaps. The gross footprint keeps the original outer stack plus 40 all around. With this convention the peak hoop area ratio falls from 1.5061 to 0.9912, while the fixed-action longitudinal ratio stays below 0.949. Treating each hoop as a separate cell with 40 additional gross cover on every side gives a peak 1.4853. Check the applicable definition before accepting the detail.
+
+The 135° hooks keep 72 straight tails. With the original 24 inside bend radius the lower 36 headers show up to 5.33 interference between a tail and an adjacent bar. Reducing the inside radius to 18 gives only 0.59 corner and 0.67 tail clearance. This unusually tight bend needs fabricator and material qualification. No recommendation to bend to that radius follows. The minimum face or roof termination margin of 41.18 also leaves little construction tolerance. The [additional stud mask](Alternate_masks.csv) has 158,520 potential sites with a uniform-share shank ratio of 0.7363. Do not mix that alternative with the earlier grid or infer concrete, weld or slip strength.
+
+## Why moving a tie fails
+
+[Bypass.csv](Bypass.csv) checks 200 jambs at the existing 400 and 800 boundary lengths. At each through-leaf leg a longitudinal diagonal bar occupies an exclusion interval in its local normal coordinate. The radius is 16 plus half the tie diameter plus working clearance. Merge the overlapping intervals in a single bar column. Converting the interval to elevation divides the normal offsets by cos α. The interval translates by x tan α from the opening, with sign given by the diagonal. Its intersection over the entire boundary width is bounded by the two endpoint stations. The bars extend beyond the sweep. The calculation clips bands to the building height and ignores further congestion from links and other bars.
+
+Even with Ø8 and 25 clear, the same blocked height extends across the entire zone for 411.56–659.93 in each leaf. A horizontal across-leaf leg crossing that bar column cannot occupy the band at any horizontal station. That exceeds the 100 maximum spacing even with nonuniform vertical shifts. With the previous trial's two end stations fixed and the Ø12 or Ø16 wall links restored, reducing assumed clearance to 20 still leaves a blocked interval over 100 at both positions and both slopes for all 200 jambs. At just 15 and 10 this particular lower bound still rejects 72 and 40 jambs respectively. These relaxed values are sensitivities only. Passing this bound would not prove placement.
+
+## Shallow face-only return
+
+The second route stops both return loops short of the cage to avoid crossing it. After reserving 40 outer cover and 25 gap the available core depth D is only 49.5 to 62.5. Try Ø8, 10, 12, 14, 16, 18 and 20. Give the return an optimistic inside bend radius of 1.5 tie diameters and require space for the end bar between two legs. Even allow a single closure layer and the tightest pitch consistent with 25 clear.
+
+Let L be the boundary length. Taking only 564 of concrete in the gross section gives Ag = 564 L. Two shallow strips can enclose at most Acc = 2 D L, even ignoring all end cover. With h at least the actual strip depth the product h(Ag/Acc − 1) is at least 282 − D. This lower bound in Eq. 4.3.3 gives **1.163 to 2.473** for the best fitting options, before the 0.05 minimum or any actual subdivision and hook losses. Merely increasing closure steel in this space cannot justify the assumed full boundary confinement.
+
+This is a bounded rejection of these geometries. A separately detailed confined steel boundary or relocated, tested anchorage would require an explicit force path, section, tolerance and cyclic verification. Do not assign a confined-concrete strain limit or gain to the rejected arrangement. The saved forces do not contain a measured local confining pressure or cyclic concrete strain history for the alternative. Recalculate the reinforcement, mass, hinges and all response cases after a buildable detail is selected.
