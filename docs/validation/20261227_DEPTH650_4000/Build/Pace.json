@@ -1,60 +1,75 @@
 {
-  "batch": "20261227_182601",
-  "updated_utc": "2026-12-27T13:53:19.175273+00:00",
-  "status": "RUNNING",
-  "counts": {
-    "RUNNING": 3,
-    "WAITING": 130
-  },
-  "parallel_limit": 3,
   "active": [
     {
+      "accepted_s": 3.445,
+      "axis": "XY",
+      "elapsed_s": 6400.4,
+      "halvings": 37,
       "layout": "M0",
       "pair": "Loma Prieta",
-      "axis": "XY",
       "part": 1,
-      "stage": "transient",
-      "accepted_s": 2.375,
-      "target_s": 5.5,
-      "elapsed_s": 4131.3,
-      "halvings": 19,
+      "recording_s": 751.39,
       "relaxed_steps": 0,
-      "solver_s": 3203.64,
-      "recording_s": 559.06,
-      "remaining_minutes": 90.6
+      "remaining_minutes": 63.6,
+      "solver_s": 5261.08,
+      "stage": "transient",
+      "target_s": 5.5
     },
     {
+      "accepted_s": 3.425,
+      "axis": "XY",
+      "elapsed_s": 6295.0,
+      "halvings": 29,
       "layout": "M1",
       "pair": "Loma Prieta",
-      "axis": "XY",
       "part": 1,
-      "stage": "transient",
-      "accepted_s": 2.377,
-      "target_s": 5.5,
-      "elapsed_s": 4031.8,
-      "halvings": 12,
+      "recording_s": 744.17,
       "relaxed_steps": 0,
-      "solver_s": 3105.47,
-      "recording_s": 551.18,
-      "remaining_minutes": 88.3
+      "remaining_minutes": 63.6,
+      "solver_s": 5160.67,
+      "stage": "transient",
+      "target_s": 5.5
     },
     {
+      "accepted_s": 2.8,
+      "axis": "XY",
+      "elapsed_s": 4673.8,
+      "halvings": 11,
       "layout": "M2",
       "pair": "Loma Prieta",
-      "axis": "XY",
       "part": 1,
-      "stage": "transient",
-      "accepted_s": 1.42,
-      "target_s": 5.5,
-      "elapsed_s": 2410.3,
-      "halvings": 1,
+      "recording_s": 652.7,
       "relaxed_steps": 0,
-      "solver_s": 1645.5,
-      "recording_s": 410.76,
-      "remaining_minutes": 115.4
+      "remaining_minutes": 75.1,
+      "solver_s": 3644.93,
+      "stage": "transient",
+      "target_s": 5.5
+    },
+    {
+      "accepted_s": 0.098,
+      "axis": "XY",
+      "elapsed_s": 106.1,
+      "halvings": 0,
+      "layout": "M3",
+      "pair": "Loma Prieta",
+      "part": 1,
+      "recording_s": 16.67,
+      "relaxed_steps": 0,
+      "remaining_minutes": 97.5,
+      "solver_s": 88.5,
+      "stage": "transient",
+      "target_s": 5.5
     }
   ],
-  "outstanding_motion_s": 844.328,
-  "motion_s_per_hour": 6.313,
-  "transient_days_at_current_pace": 5.57
+  "batch": "20261227_182601",
+  "counts": {
+    "RUNNING": 4,
+    "WAITING": 129
+  },
+  "motion_s_per_hour": 9.378,
+  "outstanding_motion_s": 840.732,
+  "parallel_limit": 4,
+  "status": "RUNNING",
+  "transient_days_at_current_pace": 3.74,
+  "updated_utc": "2026-12-27T14:31:04.242425+00:00"
 }

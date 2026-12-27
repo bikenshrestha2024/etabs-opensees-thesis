@@ -1,0 +1,30 @@
+{
+  "advance_s": {
+    "M0": 0.04,
+    "M1": 0.053,
+    "M2": 0.06,
+    "M3": 0.09
+  },
+  "batch": "20261227_182601",
+  "before_rate_s_per_h": 6.158,
+  "before_utc": "2026-12-27T14:24:17.412296+00:00",
+  "counts": {
+    "RUNNING": 4,
+    "WAITING": 129
+  },
+  "disk_free_GiB": 81.27,
+  "interpretation": "Current job averages include pauses. The fourth job has a short history. Neither an equal workload comparison nor a guarantee of completion. Full histories are additional.",
+  "manifest_sha256": "868d3a954cbbe585e15b887e80cc28ec81acb1324e182a588402cec0543cead4",
+  "minimum_available_ram_GiB": 6.85,
+  "motion_s_per_h_current": 9.378,
+  "observation_s": 98.24,
+  "observed_utc": "2026-12-27T14:31:04.538520+00:00",
+  "outstanding_motion_s": 840.732,
+  "projected_days_at_current_pace": 3.74,
+  "quick_check_cap_before": 3,
+  "quick_check_cap_now": 4,
+  "relaxed_steps": 0,
+  "short_sample_motion_s_per_h": 8.91,
+  "unchanged_model_inputs": true,
+  "unchanged_original_processes": true
+}
