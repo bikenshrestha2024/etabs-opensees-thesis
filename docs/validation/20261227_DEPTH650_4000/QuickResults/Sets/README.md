@@ -4,7 +4,7 @@ One set is one earthquake in both directions with the layouts M0 to M6. Short si
 
 | Earthquake | Finished runs | Complete directions | Excel and Word |
 | --- | --- | --- | --- |
-| [Loma Prieta](Loma_Prieta/README.md) | 3 of 14 | none yet | with the first complete direction |
+| [Loma Prieta](Loma_Prieta/README.md) | 4 of 14 | none yet | with the first complete direction |
 | Gorkha | 0 of 14 | none yet | with the first complete direction |
 | Chi-Chi | 0 of 14 | none yet | with the first complete direction |
 | Kocaeli | 0 of 14 | none yet | with the first complete direction |
