@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import argparse
+from functools import lru_cache
 import hashlib
 import json
 import math
@@ -48,9 +49,10 @@ ALL_NONLINEAR = {"Model": SLOW, "Direction": "XY + YX", "Seconds (0 = full)": "0
 QUICK_CHECK = ALL_NONLINEAR | {"Seconds (0 = full)": PEAK}
 # The top storey movement is the largest value of the recorded X and Y histories of the top floor.
 SECTIONS = ("1   Earthquake", "2   Concrete model", "3   Braces and dampers", "4   Solver and workers")
-COLUMNS = {"Case": 36, "Pair": 62, "Dir": 28, "State": 36, "Status": 100, "Time s": 72, "Drift X %": 50,
-           "Drift Y %": 50, "Limit %": 44, "Vx kN": 46, "Vy kN": 46, "FVD kN": 46, "Stroke mm": 58, "Wall/pier": 62, "Hinge rad": 54,
-           "Top X mm": 52, "Top Y mm": 52, "Pace": 66, "Left h": 40}
+# "Of record s" is the marker of a run: its first and last second and the length of the whole earthquake.
+COLUMNS = {"Case": 34, "Pair": 60, "Dir": 26, "State": 32, "Status": 92, "Time s": 66, "Of record s": 72, "Drift X %": 48,
+           "Drift Y %": 48, "Limit %": 38, "Vx kN": 44, "Vy kN": 44, "FVD kN": 44, "Stroke mm": 50, "Wall/pier": 56, "Hinge rad": 50,
+           "Top X mm": 50, "Top Y mm": 50, "Pace": 60, "Left h": 36}
 
 
 def make_jobs(cases, events, orientations, options):
@@ -271,6 +273,60 @@ def _live_control(folder, control, alive):
                 and alive(folder))
 
 
+@lru_cache(None)
+def _record_lengths():
+    """Length of every registered earthquake in seconds."""
+    from components.nonlinear_time_history.soil_c_nltha_suite import register_rows
+
+    found = {}
+    for (event, _), row in register_rows().items():
+        found[event] = max(found.get(event, 0.), float(row["matched_end_time_s"]))
+    return found
+
+
+def record_span(plan, records=()):
+    """(first second, last second, length of the whole earthquake) of a run, or None for an unknown earthquake.
+
+    [REF docs/source/components/ui/studio_damped_nltha.py.md]
+    """
+    total = max((float(r.get("duration", 0.)) for r in records), default=0.) or _record_lengths().get(plan["event"], 0.)
+    if not total:
+        return None
+    start, length = plan.get("start_s"), plan.get("duration_s")
+    if start is None and plan.get("peak_part"):                 # a waiting run gets its seconds when it starts
+        start, length = next(iter(peak_window.pieces(plan["event"], plan["orientation"])[plan["peak_part"] - 1:]), (None, None))
+    start = float(start or 0.)
+    return start, min(start + float(length), total) if length else total, total
+
+
+def span_text(span):
+    """Marker of a run in one table cell. [REF docs/source/components/ui/studio_damped_nltha.py.md]"""
+    return "{:.1f}–{:.1f} / {:.1f}".format(*span) if span else ""
+
+
+def marker_places(width, span, reached=0.):
+    """Pixels of the whole earthquake, of the studied seconds and of the part that is calculated.
+
+    [REF docs/source/components/ui/studio_damped_nltha.py.md]
+    """
+    start, end, total = span
+    at = lambda second: round(width * second / total)
+    return dict(whole=(0, width), studied=(at(start), at(end)), done=(at(start), at(min(start + reached, end))))
+
+
+def draw_marker(canvas, title, span, reached=0.):
+    """Draw one run on the length of its whole earthquake. [REF docs/source/components/ui/studio_damped_nltha.py.md]"""
+    canvas.delete("all")
+    if span is None:
+        return
+    left, width = 6, max(canvas.winfo_width() - 12, 200)
+    for key, colour in (("whole", "#d5dbe0"), ("studied", "#8fb8d8"), ("done", "#15576b")):
+        first, last = marker_places(width, span, reached)[key]
+        canvas.create_rectangle(left + first, 20, left + max(last, first + 1), 30, fill=colour, outline="")
+    canvas.create_text(left, 9, anchor="w", fill="#15576b", text=f"{title}   ·   studied {span[0]:.1f} to {span[1]:.1f} s of the {span[2]:.1f} s earthquake"
+                       + (f"   ·   calculated to {span[0] + reached:.1f} s" if reached else ""))
+
+
 def result_row(name, saved, now=None, alive=run_health.process_alive, *, live=None):
     """Format one saved run without turning a screen result into an acceptance.
 
@@ -331,7 +387,7 @@ def result_row(name, saved, now=None, alive=run_health.process_alive, *, live=No
     rotation = "N/A" if preview and plan.get("coupling_beams") != "HINGE" else pending
     return (name, plan["event"], plan["orientation"], plan["limit_state"],
             {"COMPLETED_FULL_RECORD": "Full record", "COMPLETED_TRUNCATED_TRIAL": "Trial (partial)"}.get(status, status),
-            f"{r['accepted_s']:.2f} / {end:.2f}" if "accepted_s" in r else "",
+            f"{r['accepted_s']:.2f} / {end:.2f}" if "accepted_s" in r else "", span_text(record_span(plan, saved["card"].get("records") or ())),
             *(number(100 * drift[n] if n in drift else None, ".4f") or pending for n in "XY"),
             f"{100 * runner.DRIFT_LIMITS[plan['limit_state']]:.1f}",
             *(number(shear.get(n), ",.0f") or pending for n in "XY"),
@@ -364,7 +420,8 @@ def _pending_rows(queues, roots, seen):
                 if key in started or ("part" not in job and any(k[:3] == key[:3] for k in started)):
                     continue
                 status = "STARTING"
-            yield (name, job["pair"], job["direction"], "", status + (f" · part {part}" if part else ""))
+            span = record_span(dict(event=job["pair"], orientation=job["direction"], peak_part=part))
+            yield (name, job["pair"], job["direction"], "", status + (f" · part {part}" if part else ""), "", span_text(span))
 
 
 def replaced_attempts(seen, queues):
@@ -484,8 +541,18 @@ class Queue:
         for job in [j for j in self.active if j["process"].poll() is not None]:
             self.active.remove(job)
             self.finished.append(job)
-        if self.waiting and not self.on_hold and self._room(self.waiting[0]):
+        if self.on_hold or not self.waiting or self.active and len(self.active) >= self.workers:
+            return
+        first = self.waiting[0]
+        if self._room(first):
             self._start(self.waiting.pop(0))
+        elif self._setup_need(first) > run_memory(first["plan"]) and not first.get("passed"):
+            # A first run of a layout needs much memory once. One smaller run may pass it, then the memory of the finished runs is kept for it.
+            small = next((job for job in self.waiting[1:] if self._setup_need(job) < self._setup_need(first)), None)
+            if small and self._room(small):
+                first["passed"] = True
+                self.waiting.remove(small)
+                self._start(small)
 
     def _start(self, job):
         from components.nonlinear_time_history.batch_execution import _native_worker_environment, use_fast_cores
@@ -559,17 +626,27 @@ def queue_process(folder):
     import psutil
 
     folder = Path(folder)
+
+    def belongs(listed):
+        """The log beside a job list names the folder of its queue."""
+        log = listed.with_name(listed.stem.replace("Jobs_", "Queue_", 1) + ".log")
+        return log.is_file() and any(line.startswith("[QUEUE] ") and Path(line[8:].strip()) == folder
+                                     for line in log.read_text(encoding="utf-8", errors="replace").splitlines())
+
     for process in psutil.process_iter():
         try:
             command = process.cmdline()
         except psutil.Error:
             continue
-        if __spec__.name not in command or "--jobs" not in command:
+        if __spec__.name not in command:
             continue
-        listed = Path(command[command.index("--jobs") + 1])
-        log = listed.with_name(listed.stem.replace("Jobs_", "Queue_", 1) + ".log")
-        if log.is_file() and any(line.startswith("[QUEUE] ") and Path(line[8:].strip()) == folder
-                                 for line in log.read_text(encoding="utf-8", errors="replace").splitlines()):
+        if "--jobs" in command:
+            lists = [Path(command[command.index("--jobs") + 1])]
+        elif "--take-over" in command and Path(command[command.index("--take-over") + 1]) == folder:
+            lists = sorted(folder.parent.glob("Jobs_*.json"))    # a process that took over keeps the list of the first one
+        else:
+            continue
+        for listed in filter(belongs, lists):
             return process, [dict(job, root=Path(job["root"])) for job in json.loads(listed.read_bytes())]
     raise ValueError(f"The process of queue {folder.name} was not found.")
 
@@ -596,12 +673,13 @@ def adopt(folder, process, jobs, wait_s=60.0):
         raise ValueError(f"Queue {Path(folder).name} has no readable table.")
 
     def solver(row):
-        """The solver of a working row. Its run folder ends with its process number."""
+        """The solver of a working row. Its run folder ends with its process number. One that was taken over before has another parent."""
         for out in run_folders(row):
             number = out.name.rsplit("_", 1)[-1]
             if number.isdigit() and psutil.pid_exists(int(number)):
                 found = psutil.Process(int(number))
-                if found.ppid() == process.pid and found.create_time() >= process.create_time():
+                own = found.ppid() == process.pid and found.create_time() >= process.create_time()
+                if own or out.is_dir() and 0 <= out.stat().st_ctime - found.create_time() < 600:
                     return found
         return None
 
@@ -1036,10 +1114,24 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
     across.pack(side="bottom", fill="x")
     table.configure(yscrollcommand=bar.set, xscrollcommand=across.set)
     table.pack(fill="both", expand=True)
+    marker = tk.Canvas(progress, height=34, highlightthickness=0)
+    marker.pack(fill="x", pady=(2, 0))
     cost = tk.StringVar(win)
     ttk.Label(progress, textvariable=cost, wraplength=1000).pack(anchor="w")
 
+    def show_marker(*_):
+        """The chosen run on its whole earthquake, or the first working one."""
+        shown = {item: dict(zip(COLUMNS, table.item(item, "values"))) for item in (*table.selection()[:1], *table.get_children())}
+        row = next(iter([shown[i] for i in table.selection()[:1]] or [r for r in shown.values() if r.get("Status") == "RUNNING"]), None)
+        cell = row and row.get("Of record s")
+        span = tuple(float(v) for v in cell.replace("–", " ").replace("/", " ").split()) if cell else None
+        reached = float(row["Time s"].split("/")[0]) if row and row.get("Time s") else 0.
+        draw_marker(marker, f"{row['Case']} {row['Pair']} {row['Dir']}" if row else "", span, reached)
+
+    marker.bind("<Configure>", show_marker)
+
     def show_cost(*_):
+        show_marker()
         folder = folders.get(next(iter(table.selection()), None))
         if folder is None:
             cost.set("Select a nonlinear run to see its measured solver and recording times.")
@@ -1319,6 +1411,7 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
                 if (folder or row) in picked:
                     table.selection_add(item)
             table.yview_moveto(position)
+            show_marker()
             chosen = [pairs.get(i) for i in pairs.curselection()]
             if len(chosen) == 1:
                 state, axial = values["Limit state"].get(), float(values["Beam axial × EA"].get())

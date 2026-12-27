@@ -112,7 +112,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `material_source_sets` | 218 | 8 | yes | OpenSees documentation, PEER 2015/12, R01 | 4 |
 | `material_states` | 160 | 7 | yes | L031, L073, Mander et al. 1988 | 5 |
 | `member_energy` | 67 | 5 | yes | L299, Uang & Bertero 1990 | 4 |
-| `member_histories` | 230 | 3 | yes | - | 3 |
+| `member_histories` | 231 | 3 | yes | - | 3 |
 | `member_states` | 211 | 6 | yes | L073 | 5 |
 | `member_windows` | 547 | 24 | yes | - | 24 |
 | `member_windows_report` | 560 | 22 | yes | - | 22 |
@@ -151,7 +151,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `thesis_quality` | 353 | 9 | none: finite-value, unit and hash checks; the default tolerances 1e-6 and 1e-7 are repository choices, not taken from a source | NBC105-2025, R10 | 8 |
 | `variant_comparison` | 325 | 6 | yes | L010, NBC105-2025 | 4 |
 | `wall_boundary_mapping` | 1193 | 21 | yes | NBC105-2025, PEER 2015/12, R01 | 17 |
-| `wall_coupling_checks` | 438 | 9 | yes | NBC105-2025 | 6 |
+| `wall_coupling_checks` | 443 | 9 | yes | NBC105-2025 | 6 |
 | `wall_diagnostics` | 153 | 3 | yes | Kolozvari Lopez Massone 2023, L007 | 2 |
 | `wall_material_review` | 159 | 3 | yes | L006, L007, L047, R01 | 3 |
 | `wall_steel_plates` | 254 | 23 | yes | ANSI/AISC 341-22, Li et al. 2025, NBC105-2025, OpenSees documentation, Wang et al. 2024 | 18 |

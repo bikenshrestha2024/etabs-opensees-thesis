@@ -77,6 +77,9 @@ def attach(ops, payload, element_map, folder, hinges=None, peaks=None):
     return walls, order
 
 
+PLATE_PEAKS = ("plate_shear_kN", "plate_vertical_kN", "plate_moment_kNm", "plate_shear_out_kN", "plate_moment_out_kNm", "plate_torsion_kNm")
+
+
 class PierForces:
     """Peak simultaneous force of every pier cut, sampled at accepted steps.
 
@@ -136,7 +139,7 @@ class PierForces:
         for row, cuts in enumerate(self.lines.values()):
             self.line_of[cuts] = row
         self.line_peak, self.line_when = np.full(len(self.lines), -1.), np.zeros(len(self.lines))
-        self.low = np.full((len(self.cuts), 7 if plates else 4), np.inf)
+        self.low = np.full((len(self.cuts), 4 + (len(PLATE_PEAKS) if plates else 0)), np.inf)
         self.high = -self.low
         self.when = np.zeros(len(self.cuts))
         self.samples = 0
@@ -151,7 +154,8 @@ class PierForces:
         """Shear and axial force of each cut now, in kN: walls with their steel plates, then links.
 
         ``latest`` keeps the totals of shear, axial force and in-plane moment, then of the shear and the moment across the
-        wall and of the torsion, in kN and m. With steel plates in the walls the shear, axial force and in-plane moment of the plate follow.
+        wall and of the torsion, in kN and m. With steel plates in the walls the shear, axial force and in-plane moment of the plate follow,
+        then its shear and moment across the wall and its torsion.
         """
         table = np.zeros((len(self.tags), 24))
         for row, tag in enumerate(self.tags):
@@ -174,7 +178,8 @@ class PierForces:
         twist = np.where(in_x, 1., -1.) * self.arm * side + table[self.rows, self.start + 5]
         self.latest = np.column_stack([out[:, 0] + out[:, 2], out[:, 1] + out[:, 3], moment, total(side), total(out_couple), total(twist)])
         if self.plates:
-            self.latest = np.column_stack([self.latest, *(total(np.where(self.part == 2, value, 0.)) for value in (shear, table[self.rows, self.start + 2], turning))])
+            self.latest = np.column_stack([self.latest, *(total(np.where(self.part == 2, value, 0.))
+                                                          for value in (shear, table[self.rows, self.start + 2], turning, side, out_couple, twist))])
         return out
 
     def sample(self, time_s, *, shared=None):
@@ -197,7 +202,7 @@ class PierForces:
 
     def save(self):
         """Write the peaks so far. The run also calls this when it ends or stops."""
-        names = ("shear_kN", "vertical_kN", "link_shear_kN", "link_vertical_kN") + (("plate_shear_kN", "plate_vertical_kN", "plate_moment_kNm") if self.plates else ())
+        names = ("shear_kN", "vertical_kN", "link_shear_kN", "link_vertical_kN") + (PLATE_PEAKS if self.plates else ())
         rows = [dict(pier=c["pier"], z_m=c["z_m"], peak_shear_time_s=float(t),
                      **{n: [float(lo[k]), float(hi[k])] for k, n in enumerate(names)})
                 for c, t, lo, hi in zip(self.cuts, self.when, self.low, self.high)]

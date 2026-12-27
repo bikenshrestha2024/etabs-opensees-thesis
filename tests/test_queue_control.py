@@ -219,6 +219,54 @@ def test_a_stopped_attempt_is_hidden_when_the_same_run_works_waits_or_is_finishe
     assert {p.name for p in ui.replaced_attempts(seen, waiting)} == {"M2_XY_100_1", "M4_XY_100_3", "M6_XY_100_5", "M0_XY_200_7"}
 
 
+def test_one_small_run_may_pass_a_run_that_waits_for_much_memory(tmp_path, monkeypatch):
+    """The first run of a layout needs much memory once. It is passed once, so it cannot wait for ever behind small runs."""
+    queue, free = _queue(monkeypatch, tmp_path, []), [6]
+    need = dict(M6=11, M0=5, M1=5, M2=5)
+    monkeypatch.setattr(queue, "_room", lambda job: free[0] >= need[job["name"]] and len(queue.active) < queue.workers)
+    monkeypatch.setattr(queue, "_setup_need", lambda job: need[job["name"]])
+    monkeypatch.setattr(ui, "run_memory", lambda plan: 5)
+    queue.add(_jobs("M6", "M0", "M1", "M2"), 4)
+    working = lambda: [job["name"] for job in queue.active]
+    queue.pump()
+    assert (working(), _names(queue)) == (["M0"], ["M6", "M1", "M2"])
+    queue.pump()
+    assert working() == ["M0"]                                                # now the memory is kept for the big run
+    free[0] = 11
+    queue.pump()
+    assert (working(), _names(queue)) == (["M0", "M6"], ["M1", "M2"])
+    need["M1"], free[0] = 7, 5
+    monkeypatch.setattr(ui, "run_memory", lambda plan: 7)
+    queue.pump()
+    assert working() == ["M0", "M6"]                                          # without the extra need every run keeps its place
+
+
+def test_the_form_marks_the_studied_seconds_on_the_whole_earthquake():
+    """Every run shows its first and last second and the length of the full record."""
+    plan = dict(event="Loma Prieta", orientation="XY", start_s=4.355, duration_s=5.5)
+    span = ui.record_span(plan, [dict(duration=39.975), dict(duration=39.97)])
+    assert span == pytest.approx((4.355, 9.855, 39.975)) and ui.span_text(span) == "4.4–9.9 / 40.0"
+    assert ui.record_span(dict(event="Loma Prieta", orientation="YX", peak_part=1))[:2] == pytest.approx((4.355, 11.855))   # a waiting run
+    assert ui.record_span(dict(event="Kobe", orientation="XY"), [dict(duration=40.94)]) == (0., 40.94, 40.94)               # a full record
+    assert ui.record_span(dict(event="Unknown", orientation="XY")) is None and ui.span_text(None) == ""
+    places = ui.marker_places(400, (10., 20., 40.), 5.)
+    assert places == dict(whole=(0, 400), studied=(100, 200), done=(100, 150))
+    assert ui.marker_places(400, (10., 20., 40.), 99.)["done"] == (100, 200)
+
+
+def test_a_queue_that_was_taken_over_is_found_again(tmp_path, monkeypatch):
+    import psutil
+    folder = tmp_path / "20261227_215741"
+    folder.mkdir()
+    (tmp_path / "Jobs_1.json").write_text(json.dumps([dict(name="M0", root=str(tmp_path))]))
+    (tmp_path / "Queue_1.log").write_text(f"[QUEUE] {folder}\n")
+    process = SimpleNamespace(cmdline=lambda: ["python", "-m", ui.__spec__.name, "--take-over", str(folder)])
+    monkeypatch.setattr(psutil, "process_iter", lambda: [process])
+    assert ui.queue_process(folder) == (process, [dict(name="M0", root=tmp_path)])
+    with pytest.raises(ValueError, match="not found"):
+        ui.queue_process(tmp_path / "other")
+
+
 def test_a_queue_of_an_older_version_is_handed_over_and_its_solver_goes_on(tmp_path):
     """The old queue process ends. The solver that it started keeps its process, and the waiting runs keep their order."""
     import psutil

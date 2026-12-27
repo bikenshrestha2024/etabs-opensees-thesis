@@ -88,6 +88,10 @@ The sections move to the next row on a narrow window.
 
 It never closes another run. A second queue beside a working one starts its first run only when enough memory is free.
 
+**Order and memory.** A run starts as soon as another one ends and the free memory is enough. The first run of a layout calculates its coupling-beam strength once and needs about 7.5 GiB more for that. One smaller run may pass it. After that the memory of the finished runs is kept for it, so a complete set of M0 to M6 stays together.
+
+**Marker of the earthquake.** The column **Of record s** shows the first and last second of a run and the length of the whole earthquake. The bar below the table draws the same for the chosen run: grey is the whole earthquake, light blue the studied seconds and dark blue the part that is calculated. How the seconds were chosen is in [peak time intervals](../nonlinear_time_history/peak_window.py.md).
+
 **Queue order** works on the waiting rows chosen in the table. Several rows move together and keep their order. **Remove** takes a run out of the queue after a question. A waiting run leaves without any loss. A run that works now is closed, and the question names the time it has reached. **Start selected** or **Start all** puts a removed run back. Results on disk are never deleted.
 
 **Closed attempts.** A run that was stopped and started again would stand twice in the table, once as STOPPED BY USER and once as RUNNING. Nothing is calculated twice. The table hides a closed attempt when the same run is finished, works, waits or has a later attempt. The box below the buttons shows how many are hidden and brings them back.

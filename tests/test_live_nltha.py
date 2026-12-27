@@ -65,16 +65,16 @@ def test_studio_preview_order_and_final_result_priority(tmp_path, monkeypatch):
         reached_s=.1, state="RUNNING", pace="", remaining_hours=""))
     preview = dict(peak_drift=dict(X=.01, Y=0.), base_shear_peak_kN=dict(X=1000., Y=2000.), peak_top_displacement_m=dict(X=.5546, Y=.6928),
                    wall_checks=dict(aci_wall_shear_use=dict(PIER=.75, STOREY=.65), highest_beam_rotation_rad=.00131))
-    assert ui.result_row("M0", saved, live={})[6] == "Reading"
+    assert ui.result_row("M0", saved, live={})[7] == "Reading"
     row = ui.result_row("M0", saved, live=preview)
-    assert row[6:8] == ("1.0000", "0.0000")
-    assert row[9:11] == ("1,000", "2,000")
-    assert row[13:15] == ("0.65/0.75", "0.00131")
-    assert dict(zip(ui.COLUMNS, row, strict=True))["Top X mm"] == "554.6" and row[16] == "692.8"
+    assert row[7:9] == ("1.0000", "0.0000")
+    assert row[10:12] == ("1,000", "2,000")
+    assert row[14:16] == ("0.65/0.75", "0.00131")
+    assert dict(zip(ui.COLUMNS, row, strict=True))["Top X mm"] == "554.6" and row[17] == "692.8"
     assert "peak_drift" not in saved["result"]
     saved["result"].update(status="COMPLETED_TRUNCATED_TRIAL", peak_drift=dict(X=.012))
     row = ui.result_row("M0", saved, live=preview)
-    assert row[6:8] == ("1.2000", "") and row[13:15] == ("", "")
+    assert row[7:9] == ("1.2000", "") and row[14:16] == ("", "")
 
 
 def test_reader_release(tmp_path):

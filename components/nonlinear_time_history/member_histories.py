@@ -26,7 +26,8 @@ FRAME = {"BEAM": (FORCES, (("chordRotation",), (1, 2, 3, 4), TURNS), *SECTIONS.v
          "COLUMN": (FORCES, (("chordRotation",), (1, 2, 3, 4), TURNS), *SECTIONS.values()),
          "BRACE": (FORCES, (("section", 3, "deformation"), (0, 1, 2), ("EPS_MID", "KZ_MID", "KY_MID")))}
 PIER = ("V_kN", "N_kN", "M_kNm", "V_OUT_kN", "M_OUT_kNm", "T_kNm")
-PLATE = ("V_PLATE_kN", "N_PLATE_kN", "M_PLATE_kNm")      # the parts of V_kN, N_kN and M_kNm in the steel plate
+# The parts of the pier forces in the steel plate: V_kN, N_kN, M_kNm, V_OUT_kN, M_OUT_kNm and T_kNm
+PLATE = ("V_PLATE_kN", "N_PLATE_kN", "M_PLATE_kNm", "V_OUT_PLATE_kN", "M_OUT_PLATE_kNm", "T_PLATE_kNm")
 COUPLING = ("V_kN", "N_kN", "V_OUT_kN", "T_kNm", "M_kNm", "M_OUT_kNm", "slip_m")
 
 

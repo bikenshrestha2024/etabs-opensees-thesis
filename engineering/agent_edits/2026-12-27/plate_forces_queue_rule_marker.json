@@ -1,0 +1,23 @@
+{
+  "task": "Save all forces of the steel plates, let one smaller run pass a waiting setup, and mark the whole earthquake in the run form",
+  "editor": "Claude Code",
+  "model": "Claude Opus 5.6",
+  "utc": "2026-12-27T17:50:47Z",
+  "branch": "main",
+  "base_sha": "43dd94d44",
+  "edited_paths": [
+    "components/nonlinear_time_history/member_histories.py",
+    "components/nonlinear_time_history/wall_coupling_checks.py",
+    "components/ui/studio_damped_nltha.py",
+    "tests/test_wall_steel_plates.py",
+    "tests/test_queue_control.py",
+    "tests/test_live_nltha.py",
+    "tests/test_depth650_queue.py"
+  ],
+  "existing_code_search": "The pier cuts, the queue pump and the run table of the form were extended. No second recorder and no second queue.",
+  "finding": "The plates saved in-plane shear, axial force and moment only. The queue looked at the first waiting run only, so the one-time setup of M6 held back every other run.",
+  "change": "Plates save shear, axial force, moment, out-of-plane shear, out-of-plane moment and torsion. One smaller run may pass a run that waits for its one-time setup, then memory is kept for it. The form shows the studied seconds inside the whole earthquake.",
+  "result": "Recorders only read the model, so the response does not change. Runs that started before this change keep the three in-plane forces.",
+  "test_result": "Every new test failed first. Full suite of 921 files passes.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED"
+}

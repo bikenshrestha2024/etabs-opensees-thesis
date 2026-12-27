@@ -124,8 +124,17 @@ def test_recorders_keep_the_plates_with_the_walls(tmp_path, monkeypatch):
     assert found.sample(0.)
     found.close()
     names, channels, data = member_histories.SavedHistories(tmp_path).group("PIER")
-    assert list(channels)[-3:] == ["V_PLATE_kN", "N_PLATE_kN", "M_PLATE_kNm"]
-    np.testing.assert_allclose(data[0, 0, -3:], pier.latest[0, 6:], rtol=1e-5)
+    assert list(channels)[-6:] == ["V_PLATE_kN", "N_PLATE_kN", "M_PLATE_kNm", "V_OUT_PLATE_kN", "M_OUT_PLATE_kNm", "T_PLATE_kNm"]
+    np.testing.assert_allclose(data[0, 0, -6:], pier.latest[0, 6:], rtol=1e-5)
+    # The plate has the nodes of the wall, so each of its parts follows from the same nodal forces.
+    own = [(ops.eleResponse(pier.tags[row], "globalForce"), start, arm) for row, start, arm, part in zip(pier.rows, pier.start, pier.arm, pier.part) if part == 2]
+    assert own and {pier.tags[row] for row, part in zip(pier.rows, pier.part) if part == 2} <= set(plates.placed(ops).values())
+    assert pier.latest[0, 9] == pytest.approx(sum(f[s + 1] for f, s, _ in own), abs=1e-6)
+    assert pier.latest[0, 10] == pytest.approx(sum(f[s + 3] for f, s, _ in own), abs=1e-6)
+    assert pier.latest[0, 11] == pytest.approx(sum(a * f[s + 1] + f[s + 5] for f, s, a in own), abs=1e-6)
+    pier.save()
+    cut = json.loads((tmp_path / checks.SECTIONS).read_text())["cuts"][0]
+    assert {"plate_shear_out_kN", "plate_moment_out_kNm", "plate_torsion_kNm"} <= set(cut)
     payload.update(frames=[], base_z_m=0., diaphragms=[dict(master_xyz=[0., 0., 3.5])])
     peaks = SimpleNamespace(rows=[])
     peaks.add = lambda *a: peaks.rows.append(a)

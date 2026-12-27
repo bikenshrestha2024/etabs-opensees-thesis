@@ -66,4 +66,4 @@ The side pier in compression takes most of the shear while the pier on the other
 
 ## Plate forces
 
-`PierForces.latest` ends with the shear, axial force and in-plane moment of the steel plate. The moment is taken about the middle of the pier, as for the whole pier. `Wall_Pier_Section_Forces.json` keeps the lowest and highest value of each as `plate_shear_kN`, `plate_vertical_kN` and `plate_moment_kNm`. The [test](../../../../tests/test_wall_steel_plates.py) compares them with the node forces of the plate elements.
+`PierForces.latest` ends with the shear, axial force and in-plane moment of the steel plate, then its shear across the wall, its moment across the wall and its torsion. `PLATE_PEAKS` names their peaks. Runs that started before 28 December 2026 have the first three only. The moment is taken about the middle of the pier, as for the whole pier. `Wall_Pier_Section_Forces.json` keeps the lowest and highest value of each as `plate_shear_kN`, `plate_vertical_kN` and `plate_moment_kNm`. The [test](../../../../tests/test_wall_steel_plates.py) compares them with the node forces of the plate elements.
