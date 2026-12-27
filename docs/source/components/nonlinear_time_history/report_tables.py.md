@@ -31,3 +31,5 @@ The elastic tower saves forces but no rotations. Its critical beam and column ar
 ## Members past yield
 
 `Yielding` lists every member type with its number, the number past yield, the first time, the time when half of them had yielded, and the roof displacement and base shear at the first yield. The rules are in [first_yield](result_book.py.md). `Dampers` also gives the movement of the stiff arm alone, which is the largest force divided by the arm stiffness. That movement takes no energy.
+
+`dampers` gives the damper table alone. The [page of a run](run_page.py.md) uses it.

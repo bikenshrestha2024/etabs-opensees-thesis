@@ -127,3 +127,7 @@ An empty sizing grid and inactive nomination are accepted only for numerical pea
 ## Depth650 batch
 
 A proposed FVD is limited to the released quick windows. For full Northridge XY on Depth650, an empty device grid can be supplemented only by the separate hash-verified numerical matrix for the same model, scheduled bars, links, paired records and checked batch. The gate checks 133 completed windows and 144 damper responses. This gives a research sizing basis only. Physical approval stays false.
+
+## Full Northridge of the Depth650 building
+
+The dampers of M2, M4 and M6 are proposed values without a rating. A full record of these layouts therefore starts only with the numerical force and stroke study of the finished quick checks. The gate asks for all 133 intervals with the present models, each inside its deciding checks, and for unchanged models, bars, dampers and motions. The intervals may come from several queues, because a queue can be stopped and started again. The gate allows the Northridge pair as XY and as YX, and no other record.

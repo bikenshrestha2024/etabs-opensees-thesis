@@ -9,7 +9,7 @@ Resolution rules and the full citation of every source that is not in the master
 | Source | Kind | Title or citation | Modules (tag count) |
 |---|---|---|---|
 | ACI 318-25 | OFFICIAL_DOCUMENTATION | American Concrete Institute (2025) ACI CODE-318-25: Building Code for Structural Concrete, Code Requirements and Commentary. Appendix A, printed from p. 621, and §18.10.4, p. 354. No DOI stated | `aci_wall_shear` (5), `record_demands` (5), `report_tables` (1) |
-| ANSI/AISC 341-22 | OFFICIAL_DOCUMENTATION | American Institute of Steel Construction (2022) ANSI/AISC 341-22: Seismic Provisions for Structural Steel Buildings. §H6, printed pp. 9.1-124 to 9.1-128, commentary pp. 9.1-399 to 9.1-401 | `buckling_braces` (1), `wall_steel_plates` (5) |
+| ANSI/AISC 341-22 | OFFICIAL_DOCUMENTATION | American Institute of Steel Construction (2022) ANSI/AISC 341-22: Seismic Provisions for Structural Steel Buildings. §H6, printed pp. 9.1-124 to 9.1-128, commentary pp. 9.1-399 to 9.1-401 | `buckling_braces` (1), `record_demands` (1), `wall_steel_plates` (5) |
 | ANSI/AISC 342-22 | OFFICIAL_DOCUMENTATION | American Institute of Steel Construction (2022) ANSI/AISC 342-22: Seismic Provisions for Evaluation and Retrofit of Existing Structural Steel Buildings. §C3.3a.1, printed p. 32; Table C3.4, printed pp. 38-39; §C6, printed pp. 89-92; commentary p. 169 | `buckling_braces` (1), `record_demands` (1) |
 | ANSI/AISC 360-22 | OFFICIAL_DOCUMENTATION | American Institute of Steel Construction (2022) ANSI/AISC 360-22: Specification for Structural Steel Buildings. §B4.1b, printed p. 16.1-22; §E3, printed pp. 16.1-40 to 41; §I8.3, printed pp. 16.1-116 to 119 | `buckling_braces` (1) |
 | ASCE/SEI 7-22 | OFFICIAL_DOCUMENTATION | American Society of Civil Engineers (2022) ASCE/SEI 7-22: Minimum Design Loads and Associated Criteria for Buildings and Other Structures. Eq. 16.4-1, printed p. 190 | `aci_wall_shear` (2) |
@@ -90,7 +90,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `coupled_wall_history` | 294 | 6 | yes | Kolozvari Lopez Massone 2023, L007, L189, PEER 2015/12, R01 | 3 |
 | `coupling_beam_probe` | 656 | 12 | yes | L112, L189, OpenSees documentation | 6 |
 | `damped_nltha_input_register` | 116 | 4 | yes | OpenSees documentation | 3 |
-| `damped_outrigger` | 1053 | 25 | yes | NBC105-2025 | 23 |
+| `damped_outrigger` | 1062 | 26 | yes | NBC105-2025 | 24 |
 | `damping_regions` | 237 | 17 | yes | Charney 2008, Chopra textbook, L045, L046, L301, LATBSDC 2020, NBC105-2025, OpenSees documentation, PEER TBI 2017, Zareian & Medina 2010 | 0 |
 | `depth650_cache` | 59 | 2 | yes | - | 2 |
 | `depth650_sections` | 500 | 4 | yes | NBC105-2025 | 3 |
@@ -112,7 +112,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `material_source_sets` | 218 | 8 | yes | OpenSees documentation, PEER 2015/12, R01 | 4 |
 | `material_states` | 160 | 7 | yes | L031, L073, Mander et al. 1988 | 5 |
 | `member_energy` | 67 | 5 | yes | L299, Uang & Bertero 1990 | 4 |
-| `member_histories` | 229 | 3 | yes | - | 3 |
+| `member_histories` | 230 | 3 | yes | - | 3 |
 | `member_states` | 211 | 6 | yes | L073 | 5 |
 | `member_windows` | 547 | 24 | yes | - | 24 |
 | `member_windows_report` | 560 | 22 | yes | - | 22 |
@@ -125,15 +125,16 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `peak_window` | 176 | 8 | yes | NBC105-2025 | 7 |
 | `pilot_control` | 158 | 6 | yes | - | 6 |
 | `pilot_recording` | 424 | 13 | yes | OpenSees documentation, R05 | 10 |
-| `record_demands` | 753 | 29 | yes | ACI 318-25, ANSI/AISC 342-22, IS 456:2000, NBC105-2025 | 27 |
+| `record_demands` | 809 | 31 | yes | ACI 318-25, ANSI/AISC 341-22, ANSI/AISC 342-22, IS 456:2000, NBC105-2025 | 29 |
 | `reduced_fvd_reference` | 108 | 4 | yes | L092, L197, L199 | 0 |
 | `rejected_steps` | 69 | 5 | yes | - | 5 |
 | `replay_prefix` | 222 | 4 | yes | - | 4 |
 | `report_figures` | 329 | 17 | yes | - | 17 |
-| `report_tables` | 777 | 9 | yes | ACI 318-25, NBC105-2025 | 8 |
+| `report_tables` | 784 | 10 | yes | ACI 318-25, NBC105-2025 | 9 |
 | `research_building_materials` | 705 | 16 | yes | IS 456:2000, L031, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, R01 | 9 |
 | `result_book` | 936 | 15 | yes | NBC105-2025 | 14 |
 | `run_health` | 213 | 8 | yes | - | 8 |
+| `run_page` | 188 | 4 | yes | - | 4 |
 | `run_report` | 796 | 5 | yes | - | 5 |
 | `runner_and_gui` | 2115 | 28 | yes | Charney 2008, L045, L046, L301, L302, L303, LATBSDC 2020, NBC105-2025, Newmark 1959, OpenSees documentation, PEER TBI 2017, Scott & Fenves 2010, Zareian & Medina 2010 | 12 |
 | `seismomatch_audit` | 98 | 4 | yes | NBC105-2025 | 1 |
@@ -150,7 +151,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | `thesis_quality` | 353 | 9 | none: finite-value, unit and hash checks; the default tolerances 1e-6 and 1e-7 are repository choices, not taken from a source | NBC105-2025, R10 | 8 |
 | `variant_comparison` | 325 | 6 | yes | L010, NBC105-2025 | 4 |
 | `wall_boundary_mapping` | 1193 | 21 | yes | NBC105-2025, PEER 2015/12, R01 | 17 |
-| `wall_coupling_checks` | 437 | 9 | yes | NBC105-2025 | 6 |
+| `wall_coupling_checks` | 438 | 9 | yes | NBC105-2025 | 6 |
 | `wall_diagnostics` | 153 | 3 | yes | Kolozvari Lopez Massone 2023, L007 | 2 |
 | `wall_material_review` | 159 | 3 | yes | L006, L007, L047, R01 | 3 |
 | `wall_steel_plates` | 254 | 23 | yes | ANSI/AISC 341-22, Li et al. 2025, NBC105-2025, OpenSees documentation, Wang et al. 2024 | 18 |

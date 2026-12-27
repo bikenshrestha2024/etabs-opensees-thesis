@@ -27,6 +27,10 @@ In both Studios and the main window press **Check all records** in the damped NL
 | Coupling beams | Hinge rotation after yield | Rotation at which strength loss starts, 35 to 45 mrad, [Naish et al. 2013 Table 5](../sections/coupling_beam_hinge.py.md). Both sides leave out the elastic bending of the beam. A small number means that the beam has just yielded, not that it carries little shear. The run report lists shear over strength and the state of every beam |
 | Braces | Shortening after the buckling load, extension after tension yield | [ANSI/AISC 342-22 Table C3.4](buckling_braces.py.md), pp. 38–39, life safety, with the clear length of the brace design. Deformation check of NBC 105:2025 §9.3.3.2 |
 | Braces | Way from the longest to the shortest state. Side value | [Expected fracture of hollow tubes](buckling_braces.py.md#fracture), Ashwin Kumar and Sahoo 2018, p. 359. The model has no fracture |
+| Steel plates | Largest shear in the plate of a pier, from every accepted step | 0.9 × 0.6 Fy of the plate area, ANSI/AISC 341-22 Eq. H6-1, p. 9.1-126 |
+| Steel plates | Side value: axial force, bending and shear of the plate at the same time. Runs from 27 December 2026, 23:30, save them | 0.9 Fy lowered by the shear stress, M/Mp + (N/Np)² |
+| Coupling beams | Side value: shear. A beam whose hinges yield stays at 1.00 | Shear at which the hinge yields |
+| Columns | Side value: axial compression with gravity | 0.40 fck Ag, IS 13920:2016 §7.1, p. 7. It is written for factored design forces |
 | Braces | Tension and compression | Yield and buckling strength. A force near 1.0 means that the brace has reached its strength, not how far it went |
 | Dampers | Force and stroke with the design margins | Assumed rating of 3,000 kN and 125 mm |
 

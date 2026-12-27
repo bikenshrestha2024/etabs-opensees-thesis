@@ -64,6 +64,13 @@ def stage():
         w.writeheader()
         w.writerows(evidence)
 
+def publish_finished():
+    """Put every finished run on GitHub while the queue works. A second program ends at once."""
+    import subprocess
+    with (base/'Build/Publisher.log').open('ab') as log:
+        subprocess.Popen([sys.executable,'-u','-B',str(base/'Build/results_archive.py'),'watch'],cwd=Path.cwd(),stdout=log,
+                         stderr=subprocess.STDOUT,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+
 def launch(start):
     import tkinter as tk
     from tkinter import ttk,messagebox
@@ -89,6 +96,7 @@ def launch(start):
         return invoke
     ttk.Label(tab,text='Published quick checks   ·   19 intervals × 7 layouts   ·   Fe550 and P36   ·   Proposed dampers for numerical screening only').pack(anchor='w')
     if not start:
+        publish_finished()
         import queue_pace
         from components.ui.studio_hibernate import add_hibernate_button
         toolbar = ttk.Frame(tab)
@@ -100,8 +108,8 @@ def launch(start):
         ttk.Label(toolbar,textvariable=display,foreground='#09576b',wraplength=1080).pack(side='left',anchor='w')
         def update_pace():
             try:
-                folder = root/'Nonlinear_Queue'/queue_pace.BATCH
-                report = queue_pace.summary(folder)
+                report = queue_pace.summary(root/'Nonlinear_Queue')
+                folder = root/'Nonlinear_Queue'/report['batch']
                 counts = report['counts']
                 state = read(folder/'Status.json')
                 age = time.time() - state['updated']

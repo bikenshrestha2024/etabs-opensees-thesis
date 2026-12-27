@@ -17,3 +17,4 @@ For a steel brace only the shortening beyond its buckling load and the extension
 - Values that were read with another limit must be read again.
 - The size table must name the steel plate of the walls.
 - Two trials of one record must both count, and a newer full record must replace them.
+- The steel plate has its own shear check in every pier, its combined use counts forces of the same moment only, and the column axial force and coupling beam shear stay side values.

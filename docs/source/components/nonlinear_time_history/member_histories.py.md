@@ -32,3 +32,7 @@ New nonlinear beam samples retain both bending curvatures and both chord rotatio
 ## Depth650 batch
 
 Studio uses a GitHub receipt only when the local member history is missing. The URL is confined to the study release. Studio checks the index, ZIP and extracted recorder hashes before exposing the history. A corrupt or interrupted download cannot replace a local history.
+
+## Steel plates
+
+With steel plates in the walls every pier has three more channels: `V_PLATE_kN`, `N_PLATE_kN` and `M_PLATE_kNm`. They are the parts of the pier shear, axial force and in-plane moment that the plate carries at the same moment. The studs, connectors and anchorage of the plate are designed from them. Runs before 27 December 2026, 23:30, hold the shear only.

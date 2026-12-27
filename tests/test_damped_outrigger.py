@@ -663,3 +663,13 @@ def test_studio_reserve_blocks_only_new_dispatch(tmp_path, monkeypatch):
         monkeypatch.setattr(ui.shutil, "disk_usage", lambda root: SimpleNamespace(free=free))
         assert queue._room(job) is ready
         assert queue.low_space is (not ready)
+
+
+def test_intervals_of_every_queue_count_for_the_full_record_with_the_present_model_only(tmp_path):
+    row = lambda layout, status, part=1, model="new": dict(layout=layout, pair="Kobe", direction="XY", part=part, status=status, model_sha256=model)
+    for name, jobs in (("20261227_100000", [row("M0", "DONE"), row("M1", "FAILED"), row("M2", "DONE", model="old")]),
+                       ("20261227_110000", [row("M1", "DONE"), row("M2", "RUNNING"), row("M3", "DONE", part=0)])):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "Status.json").write_text(json.dumps(dict(jobs=jobs)))
+    found = d._finished_intervals(tmp_path, {f"M{i}": "new" for i in range(4)})
+    assert found == {("M0", "Kobe", "XY", "1"), ("M1", "Kobe", "XY", "1")}

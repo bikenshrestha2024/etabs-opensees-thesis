@@ -29,6 +29,7 @@ FRAME_TAG = 100001          # solver tag of the first frame. The design counts t
 MEAN_ABOVE = 7              # records, NBC 105:2025 §9.3.3
 CRUSHING_STRAIN = .0035     # concrete without confinement, IS 456:2000 §38.1(b)
 SHEAR_ANGLE = .006          # drift of a primary wall governed by shear, life safety, FEMA 356 Table 6-19, p. 6-52
+COLUMN_AXIAL = .40          # of fck Ag, IS 13920:2016 §7.1, p. 7
 SAVED = "Record_Demands.json"
 
 
@@ -46,6 +47,7 @@ CHECKS = {
     "drift": Check("Storeys", "Drift", "ratio", "NBC 105:2025 §5.5.3, p. 37, 2.5% at ULS"),
     "column_core": Check("Columns", "Strain of the confined core", "ratio of the strain limit", "Strain at hoop fracture of the designed hoops"),
     "column_shear": Check("Columns", "Shear", "kN", "Design shear strength of the section and its hoops, IS 456:2000 §40"),
+    "column_axial": Check("Columns", "Axial compression with gravity", "kN", "0.40 fck Ag, IS 13920:2016 §7.1, p. 7, for factored design forces. The strain of the core decides", True),
     "beam_core": Check("Beams", "Strain of the confined core", "ratio of the strain limit", "Strain at hoop fracture of the designed hoops"),
     "beam_shear": Check("Beams", "Shear", "kN", "Design shear strength of the section and its hoops, IS 456:2000 §40. Use the smaller effective depth when both faces are scheduled."),
     "beam_shear_torsion": Check("Beams", "Shear with the torsion of the same moment", "kN", "Equivalent shear V + 1.6 T/b, IS 456:2000 §41.3.1. The torsion counts up to the "
@@ -66,6 +68,10 @@ CHECKS = {
                        "ANSI/AISC 341-22 Eq. H6-1, p. 9.1-126"),
     "wall_bars_concrete": Check("Walls", "Horizontal steel of the piers, as if they had no plate", "mm²", "NBC 105:2025 Annex A §5.2, p. 77, also above its stress limit. "
                                 "Shows what the plate is needed for", True),
+    "plate_shear": Check("Steel plates", "Shear in the plate itself", "kN", "0.9 × 0.6 Fy of the plate area, ANSI/AISC 341-22 Eq. H6-1, p. 9.1-126"),
+    "plate_use": Check("Steel plates", "Axial force, bending and shear of the plate at the same time", "share of the strength",
+                       "0.9 Fy, lowered by the shear stress (von Mises), M/Mp + (N/Np)². The plate bends with the wall, so the wall strains decide", True),
+    "coupling_shear": Check("Coupling beams", "Shear", "kN", "Shear at which the hinge yields. A yielded beam stays at it and the rotation decides", True),
     "coupling_turn": Check("Coupling beams", "Hinge rotation after yield", "mrad", "Rotation at which strength loss starts, without the bending of the beam, Naish et al. 2013 Table 5"),
     "brace_shortening": Check("Braces", "Shortening after buckling", "mm", "ANSI/AISC 342-22 Table C3.4, p. 38, life safety. Deformation check of NBC 105:2025 §9.3.3.2, p. 48"),
     "brace_extension": Check("Braces", "Extension after yield", "mm", "ANSI/AISC 342-22 Table C3.4, p. 39, life safety. Deformation check of NBC 105:2025 §9.3.3.2, p. 48"),
@@ -250,6 +256,53 @@ def horizontal_bars(run, design):
     return found
 
 
+def plate_forces(run, design):
+    """[(check, storey, pier, demand, limit)] of the steel plates: the largest shear in the plate, and its use by all forces at the same time.
+
+    The shear peaks come from every accepted step. The combined use needs the member histories of a run with the plate axial force and moment.
+    [REF ANSI/AISC 341-22 Eq. H6-1, printed p. 9.1-126; docs/source/components/nonlinear_time_history/record_demands.py.md]
+    """
+    from components.nonlinear_time_history import wall_steel_plates as steel
+    from components.nonlinear_time_history.wall_coupling_checks import SECTIONS
+
+    walls = {w["pier"]: w for w in design.get("walls") or () if w.get("plate_mm")}
+    if not walls or not run["index"]:
+        return []
+    base, found = np.array(run["index"]["storey_base_z_m"]), []
+    storey = lambda pier, z=None: int(np.searchsorted(base, (float(pier.split("_Z")[1].split("-")[0]) if z is None else z) + 1e-3))
+    path, peaks = Path(run["data"]) / SECTIONS, {}
+    for cut in json.loads(path.read_text(encoding="utf-8"))["cuts"] if path.is_file() else ():
+        if cut["pier"] in walls and "plate_shear_kN" in cut:
+            low, force = peaks.get(cut["pier"], (cut["z_m"], 0.))
+            peaks[cut["pier"]] = min(low, cut["z_m"]), max(force, *map(abs, cut["plate_shear_kN"]))
+    for pier, (z, force) in peaks.items():
+        found.append(("plate_shear", storey(pier, z), pier, force, steel.STRENGTH_FACTOR * steel.SHEAR_YIELD * steel.FY * walls[pier]["length_mm"] * walls[pier]["plate_mm"] / 1e3))
+    members = run.get("members")
+    if members is None or not any(g["category"] == "PIER" for g in members.index["groups"]):
+        return found
+    names, channels, data = members.group("PIER")
+    channels, uses = list(channels), {}
+    if "N_PLATE_kN" in channels:
+        at = [channels.index(c) for c in ("N_PLATE_kN", "M_PLATE_kNm", "V_PLATE_kN")]
+        for k, name in enumerate(names):
+            pier, _, z = name.partition("@")
+            if pier in walls:
+                n, m, v = (np.asarray(data[:, k, c], dtype=float) for c in at)
+                low, use = uses.get(pier, (float(z), 0.))
+                uses[pier] = min(low, float(z)), max(use, float(steel.elastic_use(walls[pier], n, m, abs(v))[1].max()))
+    return found + [("plate_use", storey(pier, z), pier, use, 1.) for pier, (z, use) in uses.items()]
+
+
+def column_axial(frames, design):
+    """[(check, storey, column, compression, 0.40 fck Ag)] in kN. A side value.
+
+    [REF IS 13920:2016 §7.1, printed p. 7; docs/source/components/nonlinear_time_history/record_demands.py.md]
+    """
+    limits = {FRAME_TAG + int(c["segment"]): COLUMN_AXIAL * c["fck_MPa"] * c["size_mm"] ** 2 / 1e3 for c in design.get("columns") or () if c.get("fck_MPa")}
+    return [("column_axial", row["storey"], row["member"], row["compression_kN"], limits[int(row["element"])])
+            for row in (frames.rows if frames else ()) if int(row["element"]) in limits]
+
+
 def aci_strains(walls):
     """[(check, storey, wall element, strain, limit)]: vertical strains at the wall ends that ACI asks for before its shear strength holds.
 
@@ -369,7 +422,10 @@ def member_rows(run, design):
             add("wall_shear_angle", storey, pier, angle, SHEAR_ANGLE)
     for found in horizontal_bars(run, design):
         add(*found)
+    for found in plate_forces(run, design) + (column_axial(report_tables._frames(run, "COLUMN"), design) if run["index"] else []):
+        add(*found)
     for row in coupling.rows if coupling else ():
+        add("coupling_shear", row["storey"], row["beam"], row["shear_kN"], row["capacity_kN"])
         add("coupling_turn", row["storey"], row["beam"], row["rotation_mrad"], row["plateau_mrad"])
     for found in brace_deformations(run, braces.rows if braces else (), design):
         add(*found)

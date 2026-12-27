@@ -112,6 +112,18 @@ def stop_text(name, runs, waiting):
                       "To continue later, choose No and press Pause all."])
 
 
+def remove_text(waiting, runs):
+    """What leaves the queue, as titles of waiting runs and (layout, pair, direction, reached, target, hours) rows of working ones.
+
+    [REF docs/source/components/ui/queue_control.py.md]
+    """
+    lines = [f"Take {len(waiting)} waiting run(s) out of the queue?", "", *waiting, "", "Start selected puts a removed run back."] if waiting else []
+    if runs:
+        lines += [""] * bool(lines) + [f"This closes {len(runs)} working run(s):", *(f"{a} {b} {c} {_reached(r, t)}" for a, b, c, r, t, _ in runs), "", AGAIN,
+                                      "To keep a run, choose No and press Pause selected."]
+    return "\n".join(lines)
+
+
 def closed_text(layout, pair, way, reached, target, *, running):
     """Why a closed run has no resume and what to do. [REF docs/source/components/ui/queue_control.py.md]"""
     then = "The same run is already running again." if running else "Press Start selected to run it again."

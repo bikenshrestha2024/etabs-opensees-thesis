@@ -136,7 +136,7 @@ class PierForces:
         for row, cuts in enumerate(self.lines.values()):
             self.line_of[cuts] = row
         self.line_peak, self.line_when = np.full(len(self.lines), -1.), np.zeros(len(self.lines))
-        self.low = np.full((len(self.cuts), 5 if plates else 4), np.inf)
+        self.low = np.full((len(self.cuts), 7 if plates else 4), np.inf)
         self.high = -self.low
         self.when = np.zeros(len(self.cuts))
         self.samples = 0
@@ -151,7 +151,7 @@ class PierForces:
         """Shear and axial force of each cut now, in kN: walls with their steel plates, then links.
 
         ``latest`` keeps the totals of shear, axial force and in-plane moment, then of the shear and the moment across the
-        wall and of the torsion, in kN and m. With steel plates in the walls the shear of the plate follows.
+        wall and of the torsion, in kN and m. With steel plates in the walls the shear, axial force and in-plane moment of the plate follow.
         """
         table = np.zeros((len(self.tags), 24))
         for row, tag in enumerate(self.tags):
@@ -165,7 +165,8 @@ class PierForces:
             np.add.at(out, (self.cut, column + 2 * (self.part == 1)), value)
         in_x = self.axis[self.cut] == 0
         couple = np.where(in_x, -table[self.rows, self.start + 4], table[self.rows, self.start + 3])
-        moment = np.bincount(self.cut, self.arm * table[self.rows, self.start + 2] + couple, len(self.cuts))
+        turning = self.arm * table[self.rows, self.start + 2] + couple
+        moment = np.bincount(self.cut, turning, len(self.cuts))
         total = lambda part: np.bincount(self.cut, part, len(self.cuts))
         side = table[self.rows, self.start + 1 - self.axis[self.cut]]
         # Out of plane the nodes of a cut lie on one line, so only their couples give a moment. Shear across the wall twists it.
@@ -173,7 +174,7 @@ class PierForces:
         twist = np.where(in_x, 1., -1.) * self.arm * side + table[self.rows, self.start + 5]
         self.latest = np.column_stack([out[:, 0] + out[:, 2], out[:, 1] + out[:, 3], moment, total(side), total(out_couple), total(twist)])
         if self.plates:
-            self.latest = np.column_stack([self.latest, total(np.where(self.part == 2, shear, 0.))])
+            self.latest = np.column_stack([self.latest, *(total(np.where(self.part == 2, value, 0.)) for value in (shear, table[self.rows, self.start + 2], turning))])
         return out
 
     def sample(self, time_s, *, shared=None):
@@ -196,7 +197,7 @@ class PierForces:
 
     def save(self):
         """Write the peaks so far. The run also calls this when it ends or stops."""
-        names = ("shear_kN", "vertical_kN", "link_shear_kN", "link_vertical_kN") + (("plate_shear_kN",) if self.plates else ())
+        names = ("shear_kN", "vertical_kN", "link_shear_kN", "link_vertical_kN") + (("plate_shear_kN", "plate_vertical_kN", "plate_moment_kNm") if self.plates else ())
         rows = [dict(pier=c["pier"], z_m=c["z_m"], peak_shear_time_s=float(t),
                      **{n: [float(lo[k]), float(hi[k])] for k, n in enumerate(names)})
                 for c, t, lo, hi in zip(self.cuts, self.when, self.low, self.high)]

@@ -65,7 +65,8 @@ Press **Quick check M0–M6**, choose `largest demands` under Seconds, or give t
 | 6 Choose | Quick check, full records, pairs, peak times |
 | 7 Run | **Start all**, **Pause all**, **Resume all**, **Stop all** |
 | 8 Selected run | **Start selected**, pause and resume of one run, its folder, figures, report and member history |
-| 9 All layouts | Bars, steel, elastic check, damper sizes, comparison, all records |
+| 9 Queue order | **Move to front**, **Move up**, **Move down**, **Move last**, **Remove** |
+| 10 All layouts | Bars, steel, elastic check, damper sizes, comparison, all records |
 
 The sections move to the next row on a narrow window.
 
@@ -86,6 +87,12 @@ The sections move to the next row on a narrow window.
 | Finished | The form says that its results are saved |
 
 It never closes another run. A second queue beside a working one starts its first run only when enough memory is free.
+
+**Queue order** works on the waiting rows chosen in the table. Several rows move together and keep their order. **Remove** takes a run out of the queue after a question. A waiting run leaves without any loss. A run that works now is closed, and the question names the time it has reached. **Start selected** or **Start all** puts a removed run back. Results on disk are never deleted.
+
+**Closed attempts.** A run that was stopped and started again would stand twice in the table, once as STOPPED BY USER and once as RUNNING. Nothing is calculated twice. The table hides a closed attempt when the same run is finished, works, waits or has a later attempt. The box below the buttons shows how many are hidden and brings them back.
+
+**A queue of an older version** keeps the order and the number of runs it was started with. When a button needs more, the form offers to hand the queue over. The new program first checks that the table matches the job list and that every open solver is found by its process number. Then the old queue program ends, and the new one goes on with the same solvers. They are processes of their own, so no run is closed or repeated. The same from a terminal: `python -m components.ui.studio_damped_nltha --take-over "<queue folder>"`.
 
 ## Controlled comparison
 

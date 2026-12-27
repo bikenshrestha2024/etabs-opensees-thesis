@@ -4,6 +4,7 @@ import hashlib
 import io
 import json
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -72,6 +73,111 @@ class Storage(unittest.TestCase):
                     self.assertEqual(len(saved.time),2)
                     del saved
                 self.assertEqual(source.read_bytes(),payload)
+
+
+class Following(unittest.TestCase):
+    """The user can stop a queue and start a new one. Finished intervals stay finished and the new queue goes on."""
+    def test_finished_runs_of_a_stopped_queue_count_with_the_one_that_works(self):
+        import queue_pace
+        row=lambda layout,status:dict(layout=layout,pair="Kobe",direction="XY",part=1,status=status,model_sha256="m",log="")
+        with tempfile.TemporaryDirectory() as tmp:
+            queue=Path(tmp)
+            for name,status,jobs in (("20261227_100000","STOPPED",[row("M0","DONE"),row("M1","FAILED"),row("M2","WAITING")]),
+                                     ("20261227_110000","RUNNING",[row("M1","RUNNING"),row("M2","WAITING")]),
+                                     ("20261227_120000","RUNNING",[dict(row("M0","RUNNING"),part=0)])):
+                (queue/name).mkdir()
+                (queue/name/"Status.json").write_text(json.dumps(dict(status=status,updated=1.,workers=4,jobs=jobs)))
+            manifest={(m,"Kobe","XY",1):dict(model_sha256="m") for m in ("M0","M1","M2")}
+            folder,state,jobs=queue_pace.merged(queue,manifest)
+            self.assertEqual((folder.name,state["status"]),("20261227_110000","RUNNING"))   # a full-record queue is not a quick check
+            self.assertEqual({j["layout"]:j["status"] for j in jobs},dict(M0="DONE",M1="RUNNING",M2="WAITING"))
+            manifest["M0","Kobe","XY",1]["model_sha256"]="new"                              # another building does not count
+            with self.assertRaises(ValueError):
+                queue_pace.merged(queue,manifest)
+
+    def test_a_web_link_is_no_private_path(self):
+        self.assertIsNone(arc.PRIVATE.search(arc.LINK))
+        for text in ("C:"+"/Users/x","d:\\Thesis\\a.edb",'"e:/x"',"/home/x/","name@example.com"):
+            self.assertIsNotNone(arc.PRIVATE.search(text),text)
+
+    def test_full_records_of_any_queue_are_found_in_both_directions(self):
+        row=lambda layout,pair,direction,status,part=0:dict(layout=layout,pair=pair,direction=direction,part=part,status=status,model_sha256="m",log="")
+        with tempfile.TemporaryDirectory() as tmp:
+            for name,jobs in (("20261230_100000",[row("M0","Northridge","XY","DONE"),row("M1","Northridge","YX","RUNNING")]),
+                              ("20261231_100000",[row("M1","Northridge","YX","DONE"),row("M2","Kobe","XY","DONE",1),dict(row("M3","Northridge","XY","DONE"),model_sha256="old")])):
+                (Path(tmp)/name).mkdir()
+                (Path(tmp)/name/"Status.json").write_text(json.dumps(dict(status="FINISHED",updated=1.,workers=4,jobs=jobs)))
+            found=[(label,kind) for _,label,kind in arc.full_records(Path(tmp),{"M0":"m","M1":"m","M2":"m","M3":"m"})]
+        self.assertEqual(found,[("full_Northridge_XY_M0","full"),("full_Northridge_YX_M1","full")])
+
+    def test_the_full_pair_is_released_once_after_all_intervals_are_on_github(self):
+        import after_windows,csv
+        with (arc.BASE/"QuickChecks.csv").open(encoding="utf-8-sig") as f:
+            jobs=[dict(layout=r["layout"],pair=r["event"],direction=r["orientation"],part=int(r["part"]),status="DONE",model_sha256=r["model_sha256"],log="") for r in csv.DictReader(f)]
+        with tempfile.TemporaryDirectory() as tmp:
+            base,folder=Path(tmp)/"Build",Path(tmp)/"Nonlinear_Queue"/"20261230_100000"
+            folder.mkdir(parents=True)
+            (base/"Published").mkdir(parents=True)
+            shutil.copyfile(arc.BASE/"QuickChecks.csv",base/"QuickChecks.csv")
+            save=lambda status:(folder/"Status.json").write_text(json.dumps(dict(status=status,updated=1.,workers=4,jobs=jobs)))
+            judge=lambda batch:(folder/"NorthridgeGate.json").write_text(json.dumps(dict(status="DISPATCHED")))
+            with patch.object(arc,"BASE",base),patch.object(arc,"CASES",Path(tmp)),patch.object(after_windows,"evaluate",side_effect=judge) as evaluate:
+                save("FINISHED")
+                self.assertEqual(arc.release_full(),"WAITING")                    # not on GitHub yet
+                for k in range(133):
+                    (base/"Published"/f"window_{k}.json").write_text("{}")
+                save("RUNNING")
+                self.assertEqual(arc.release_full(),"WAITING")
+                evaluate.assert_not_called()
+                save("FINISHED")
+                self.assertEqual([arc.release_full(),arc.release_full()],["DISPATCHED"]*2)
+                evaluate.assert_called_once_with(folder.name)
+
+    def test_a_yielded_coupling_beam_sits_at_its_strength(self):
+        import queue_audit
+        self.assertEqual([queue_audit.plateau(x) for x in (.4,1.,1.0000098,1.002)],[.4,1.,1.,1.002])
+
+
+class Pages(unittest.TestCase):
+    """Each finished run goes to main as one commit, also when somebody else pushed in between. A local repository stands for GitHub."""
+    def test_a_page_is_pushed_after_another_commit_and_only_once(self):
+        git=lambda at,*words:subprocess.run(["git","-C",str(at),"-c","user.name=t","-c","user.email=t@users.noreply.github.com",*words],check=True,capture_output=True,text=True).stdout.strip()
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            root=Path(tmp).resolve()
+            remote,other=root/"remote.git",root/"other"
+            subprocess.run(["git","init","--bare","-b","main",str(remote)],check=True,capture_output=True)
+            subprocess.run(["git","clone",str(remote),str(other)],check=True,capture_output=True)
+            (other/arc.RESULTS).mkdir(parents=True)
+            (other/arc.RESULTS/"README.md").write_text("results")
+            (other/"big.txt").write_text("not needed here")
+            git(other,"add","-A"); git(other,"commit","-m","first"); git(other,"push","origin","HEAD:main")
+            calls=[]
+
+            def files(results):
+                """Write one page. The first time, another commit reaches main just before the push."""
+                calls.append(1)
+                page=results/"Runs"/"01_M0_Kobe_XY"
+                page.mkdir(parents=True)
+                (page/"README.md").write_text("page")
+                if len(calls)==1:
+                    (other/"new.txt").write_text("new")
+                    git(other,"add","-A"); git(other,"commit","-m","in between"); git(other,"push","origin","HEAD:main")
+            with patch.object(arc,"SITE",root/"site"),patch.object(arc,"REMOTE",remote.as_uri()):
+                self.assertTrue(arc.push_files("Add the finished run M0 Kobe XY",files))
+                self.assertFalse((root/"site"/"big.txt").exists())                 # only the results folder is on disk
+                self.assertFalse(arc.push_files("Again",lambda results:None))      # nothing new, no commit
+            self.assertEqual(len(calls),2)
+            self.assertEqual(git(remote,"log","--format=%s","main").splitlines(),["Add the finished run M0 Kobe XY","in between","first"])
+            self.assertIn(arc.RESULTS+"/Runs/01_M0_Kobe_XY/README.md",git(remote,"ls-tree","-r","--name-only","main"))
+            self.assertEqual(git(remote,"log","-1","--format=%ae","main"),"t@users.noreply.github.com")
+
+    def test_a_private_text_is_never_pushed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp)/"a.md").write_text("see C:"+"/Users/x/run")
+            with self.assertRaises(ValueError):
+                arc.review([Path(tmp)/"a.md"])
+            (Path(tmp)/"a.md").write_text("see "+arc.LINK)
+            arc.review([Path(tmp)/"a.md"])
 
 
 if __name__=="__main__":unittest.main()

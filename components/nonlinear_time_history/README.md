@@ -22,6 +22,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [concretecm_correction.py](concretecm_correction.py) corrects two errors in the OpenSees wall concrete before each run.
 - [peak_window.py](peak_window.py)
 - [record_demands.py](record_demands.py)
+- [run_page.py](run_page.py) writes the published page of one finished run.
 - [wall_coupling_checks.py](wall_coupling_checks.py)
 - [aci_wall_shear.py](aci_wall_shear.py) checks the wall shear of nonlinear runs by ACI 318-25 Appendix A in SI units.
 - [wall_steel_plates.py](wall_steel_plates.py) puts steel plates into the concrete walls, in the elastic and the nonlinear model, and checks them.

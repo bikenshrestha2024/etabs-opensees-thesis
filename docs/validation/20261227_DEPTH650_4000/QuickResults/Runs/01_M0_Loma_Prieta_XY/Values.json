@@ -1,0 +1,32 @@
+{
+ "layout": "M0",
+ "event": "Loma Prieta",
+ "direction": "XY",
+ "part": 1,
+ "full_record": false,
+ "start_s": 4.355,
+ "length_s": 5.5,
+ "accepted_steps": 2260,
+ "damping_percent": 2.5,
+ "model_sha256": "2483dacc70d0c9df332b6a1dc0ad359ac56341b8ca720b8cca561c273b6ed6dc",
+ "highest_use": 0.8673,
+ "highest_check": "beam_shear_torsion",
+ "above": [],
+ "top_X_mm": 554.6,
+ "top_X_at_s": 4.513,
+ "drift_X_percent": 0.7885,
+ "base_shear_X_kN": 56358,
+ "top_Y_mm": 692.8,
+ "top_Y_at_s": 2.502,
+ "drift_Y_percent": 0.939,
+ "base_shear_Y_kN": 66981,
+ "wall_storey_use": 0.648,
+ "wall_pier_use": 0.754,
+ "coupling_rotation_rad": 0.0055,
+ "members": "All deciding checks inside their limits",
+ "archive": {
+  "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/window_01_M0.zip",
+  "sha256": "2fda61b36bcbdbd306de959abce6f5d83d38ae3ff4981dc538d80c47c82209b8",
+  "bytes": 150036119
+ }
+}

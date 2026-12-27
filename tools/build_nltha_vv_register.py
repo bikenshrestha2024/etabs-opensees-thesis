@@ -64,6 +64,7 @@ UNMAPPED = {
     "wall_steel_plates.py": "Steel plates in the middle of the concrete walls, one thickness for every analysis. Shear by ANSI/AISC 341-22 Eq. H6-1. Not acceptance.",
     "aci_wall_shear.py": "Wall shear of nonlinear runs against ACI 318-25 Appendix A in SI units. The mean of the records decides; not acceptance.",
     "record_demands.py": "Compares members of research runs with their design limits over all records. A screen, not acceptance.",
+    "run_page.py": "Writes the published page of one finished run from its saved results. It adds no analysis and no acceptance.",
     "member_windows.py": "Finds when each member type is loaded most, on modes that lose stiffness. It gives no design force and no acceptance.",
     "member_windows_report.py": "Chooses the seconds of the short trials and writes their tables. It adds no acceptance.",
     "window_study.py": "Places the short trials on the linear modes. It gives no member force and no acceptance.",

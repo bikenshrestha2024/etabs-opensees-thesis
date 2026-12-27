@@ -26,6 +26,7 @@ FRAME = {"BEAM": (FORCES, (("chordRotation",), (1, 2, 3, 4), TURNS), *SECTIONS.v
          "COLUMN": (FORCES, (("chordRotation",), (1, 2, 3, 4), TURNS), *SECTIONS.values()),
          "BRACE": (FORCES, (("section", 3, "deformation"), (0, 1, 2), ("EPS_MID", "KZ_MID", "KY_MID")))}
 PIER = ("V_kN", "N_kN", "M_kNm", "V_OUT_kN", "M_OUT_kNm", "T_kNm")
+PLATE = ("V_PLATE_kN", "N_PLATE_kN", "M_PLATE_kNm")      # the parts of V_kN, N_kN and M_kNm in the steel plate
 COUPLING = ("V_kN", "N_kN", "V_OUT_kN", "T_kNm", "M_kNm", "M_OUT_kNm", "slip_m")
 
 
@@ -72,7 +73,7 @@ class MemberHistories:
             if group["category"] == "COUPLING BEAM":
                 group["length_m"] = [length for *_, length in beams]
         if piers is not None:
-            channels = [*PIER, *(["V_PLATE_kN"] if piers.plates else [])]      # the part of V_kN in the steel plate
+            channels = [*PIER, *(PLATE if piers.plates else ())]
             self.groups.append(dict(category="PIER", channels=channels, first=at,
                                     members=[f"{c['pier']}@{c['z_m']:g}" for c in piers.cuts]))
             at += len(channels) * len(piers.cuts)

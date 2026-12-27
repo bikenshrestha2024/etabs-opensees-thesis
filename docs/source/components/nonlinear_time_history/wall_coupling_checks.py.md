@@ -63,3 +63,7 @@ M6 with FVDs, Kobe XY, ULS, first 9 s, M45 walls. These are trials and not an ac
 | All 600 mm, coupling beams with half the strength | 1.64 | 59 of 225 | 1.30 | 24 of 125 |
 
 The side pier in compression takes most of the shear while the pier on the other side is in tension. The sum over the wall does not depend on how the piers share it.
+
+## Plate forces
+
+`PierForces.latest` ends with the shear, axial force and in-plane moment of the steel plate. The moment is taken about the middle of the pier, as for the whole pier. `Wall_Pier_Section_Forces.json` keeps the lowest and highest value of each as `plate_shear_kN`, `plate_vertical_kN` and `plate_moment_kNm`. The [test](../../../../tests/test_wall_steel_plates.py) compares them with the node forces of the plate elements.

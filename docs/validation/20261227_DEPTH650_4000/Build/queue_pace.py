@@ -8,7 +8,6 @@ import re
 import sys
 
 HERE = Path(__file__).resolve().parent
-BATCH = '20261227_182601'
 PATTERN = re.compile(r'\[EXPLORATORY PROGRESS\].*?t=([\d.]+)/([\d.]+)s \| wall=([\d.]+)s.*?bisections=(\d+).*?relaxed_steps=(\d+).*?solver_s=([\d.]+) \| capture_s=([\d.]+)')
 
 
@@ -16,13 +15,32 @@ def key(row):
     return (row['layout'],row.get('pair',row.get('event')),row.get('direction',row.get('orientation')),int(row['part']))
 
 
-def summary(folder):
-    state = json.loads((folder/'Status.json').read_bytes())
+def merged(queue, manifest):
+    """Newest quick check queue, with one row per interval. An interval finished by a stopped queue stays finished."""
+    folder, state, found = None, None, {}
+    for path in sorted(Path(queue).glob('*/Status.json')):
+        try:
+            status = json.loads(path.read_bytes())
+        except (OSError, ValueError):
+            continue
+        for row in status['jobs']:
+            k = key(row)
+            if k not in manifest or row.get('model_sha256') != manifest[k]['model_sha256']:
+                continue
+            folder, state = path.parent, status
+            if found.get(k, {}).get('status') != 'DONE':
+                found[k] = row
+    if not manifest or set(found) != set(manifest):
+        raise ValueError(f'{len(manifest)-len(found)} quick checks are in no queue')
+    return folder, state, [found[k] for k in manifest]
+
+
+def summary(queue):
     with (HERE/'QuickChecks.csv').open(encoding='utf8',newline='') as f:
         manifest = {key(r):r for r in csv.DictReader(f)}
-    jobs = state['jobs']
-    if len(jobs)!=133 or len(manifest)!=133 or set(manifest) != set(map(key,jobs)):
-        raise ValueError('Incomplete or duplicate queue')
+    if len(manifest)!=133:
+        raise ValueError('Incomplete list of quick checks')
+    folder, state, jobs = merged(queue, manifest)
     counts = Counter(r['status'] for r in jobs)
     remaining = sum(float(manifest[key(job)]['duration_s']) for job in jobs if job['status'] not in ('DONE','FAILED'))
     speeds, active = [], []
@@ -63,7 +81,7 @@ def summary(folder):
 
 
 if __name__=='__main__':
-    report=summary(HERE.parent/'Cases'/'Nonlinear_Queue'/BATCH)
+    report=summary(HERE.parent/'Cases'/'Nonlinear_Queue')
     print(json.dumps(report,indent=2))
     if '--snapshot' in sys.argv:
         (HERE/'Pace.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf8')

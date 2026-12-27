@@ -39,7 +39,7 @@ def test_no_two_fields_share_a_place(tmp_path):
 
         window.update_idletasks()
         sections = {w.cget("text"): w for w in below(tab) if isinstance(w, ttk.LabelFrame)}
-        assert [t.split()[0] for t in sections] == [str(n) for n in range(1, 10)] and set(studio.SECTIONS) <= set(sections)
+        assert [t.split()[0] for t in sections] == [str(n) for n in range(1, 11)] and set(studio.SECTIONS) <= set(sections)
         for title in studio.SECTIONS:
             places = defaultdict(list)
             for widget in sections[title].winfo_children():
@@ -53,7 +53,8 @@ def test_no_two_fields_share_a_place(tmp_path):
         buttons = {title: [b.cget("text") for b in frame.winfo_children() if isinstance(b, ttk.Button)] for title, frame in sections.items()}
         assert buttons["7   Run"] == ["Start all", "Pause all", "Resume all", "Stop all"]
         assert buttons["8   Selected run"][:3] == ["Start selected", "Pause selected", "Resume selected"]
-        assert {"Same bars M0–M6", "Elastic member check"} <= set(buttons["9   All layouts"])
+        assert buttons["9   Queue order"] == ["Move to front", "Move up", "Move down", "Move last", "Remove"]
+        assert {"Same bars M0–M6", "Elastic member check"} <= set(buttons["10   All layouts"])
         assert max(f.winfo_reqwidth() for f in tab.winfo_children()) <= 1100       # no button is cut off on a small screen
     finally:
         window.destroy()
@@ -111,3 +112,48 @@ def test_sections_break_the_row_where_the_window_ends():
     assert studio.wrap_rows([350, 420, 230, 230], 1000) == [[0, 1, 2], [3]]
     assert studio.wrap_rows([350, 420, 230, 230], 1300) == [[0, 1, 2, 3]]
     assert studio.wrap_rows([1200, 100], 1000) == [[0], [1]]                      # a part wider than the window stands alone
+
+
+def test_the_order_buttons_ask_the_working_queue_and_a_block_at_the_top_stays(tmp_path, monkeypatch):
+    window = _window()
+    root = tmp_path / "Study" / "M0"
+    root.mkdir(parents=True)
+    config = root / "Config.json"
+    config.write_text(json.dumps({"outrigger_layout": {"variant": "M0", "damped": False}}), encoding="utf-8")
+    row = lambda event: dict(layout="M0", pair=event, direction="XY", part=1, model_sha256="0" * 64, asked=event, status="WAITING", log="")
+    working = dict(folder=tmp_path, status="RUNNING", workers=4, held=False, jobs=[row(e) for e in ("Kobe", "Gorkha", "Landers")])
+    handed, answers = [], []
+    monkeypatch.setattr(studio.runner, "saved_runs", lambda root, digest: [])
+    monkeypatch.setattr(studio, "live_queues", lambda parent: [working])
+    monkeypatch.setattr(studio, "take_over", lambda folder: handed.append(folder))
+    monkeypatch.setattr(messagebox, "askyesno", lambda title, text, **k: answers.append(text) or True)
+    try:
+        window.withdraw()
+        tab = ttk.Frame(window)
+        studio.build_tab(tab, SimpleNamespace(root=root, config_path=config, model_path=config, model_sha256="0" * 64), dict, lambda action: action)
+        window.update_idletasks()
+
+        def below(widget):
+            for child in widget.winfo_children():
+                yield child
+                yield from below(child)
+
+        table, = [w for w in below(tab) if isinstance(w, ttk.Treeview)]
+        press = {w.cget("text"): w for w in below(tab) if isinstance(w, ttk.Button)}
+        asked = lambda: [(r["asked"], r["move"]) for r in studio.queue_control.asked_first(tmp_path)]
+        items = table.get_children()
+        table.selection_set(items[0], items[2])
+        press["Move up"].invoke()
+        assert asked() == [("Landers", "up")]                                 # the first one is already at the top
+        press["Move down"].invoke()
+        assert asked() == [("Kobe", "down")]
+        press["Move to front"].invoke()
+        assert asked() == [("Landers", "first"), ("Kobe", "first")]           # they keep their order
+        press["Remove"].invoke()
+        assert asked() == [("Kobe", "remove"), ("Landers", "remove")] and "Gorkha" not in answers[-1] and "Landers" in answers[-1]
+        assert not handed
+        del working["held"]                                                   # a queue of an older version
+        press["Move last"].invoke()
+        assert handed == [tmp_path] and asked() == [("Kobe", "last"), ("Landers", "last")] and "older version" in answers[-1]
+    finally:
+        window.destroy()

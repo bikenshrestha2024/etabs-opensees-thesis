@@ -8,6 +8,7 @@ import math
 from pathlib import Path
 import sys
 
+import queue_pace
 import quick_gui as study
 from components.nonlinear_time_history import result_book, record_demands
 
@@ -23,6 +24,11 @@ def rows(name):
 def check(ok, message):
     if not ok:
         raise ValueError(message)
+
+
+def plateau(ratio):
+    """A coupling beam whose hinges yield carries its strength and rounding. The rotation of its hinges decides."""
+    return 1. if 1 < ratio <= 1.001 else ratio
 
 
 def finished(path, row, design, card):
@@ -71,9 +77,9 @@ def finished(path, row, design, card):
     check(required <= set(observed), 'missing ' + ', '.join(sorted(required - set(observed))))
     check(observed['drift'] >= 50 and observed['coupling_turn'] >= 100 and
           observed['beam_shear'] >= 3300 and observed['column_shear'] >= 450, 'incomplete member coverage')
-    demands = list(demands)
+    demands = [x for x in demands if x['check'] != 'coupling_shear']      # the table below holds every beam with its hinge plateau
     required.add('coupling_shear')
-    demands.extend(dict(check='coupling_shear',member=x['beam'],use=float(x['shear_ratio'])) for x in coupling)
+    demands.extend(dict(check='coupling_shear',member=x['beam'],use=plateau(float(x['shear_ratio']))) for x in coupling)
     check(all(math.isfinite(x['use']) and x['use'] >= 0 for x in demands), 'invalid ratio')
     worst = max((x for x in demands if x['check'] in required), key=lambda x: x['use'])
     flags = sum(x['use'] > 1 for x in demands if x['check'] in required)
@@ -110,15 +116,29 @@ def _screen_or_receipt(path,row,design,card):
     return proof['screen']
 
 
-def reconcile(batch):
+def intervals(batch, manifest):
+    """State of the newest quick check queue and the job of every interval. An interval finished by a stopped queue counts."""
+    folder, state, merged = queue_pace.merged(QUEUE, {queue_pace.key(r): r for r in manifest})
+    check(batch in (None, folder.name), 'not the newest quick check queue')
+    models = {queue_pace.key(r): r['model_sha256'] for r in manifest}
+    listed = {}
+    for path in sorted(QUEUE.glob('Jobs_*.json')):
+        for job in study.read(path):
+            plan = job['plan']
+            key = (job['name'], plan['event'], plan['orientation'], int(plan.get('peak_part') or 0))
+            if models.get(key) == job['model_sha256']:
+                listed[key] = job
+    check(set(listed) == set(models), 'intervals without a job')
+    return dict(state, batch=folder.name, jobs=merged), [listed[key] for key in models]
+
+
+def reconcile(batch=None):
     manifest = rows('QuickChecks.csv')
     designs = {r['layout']:r for r in rows('InstalledDesigns.csv')}
     motions = {(r['layout'], r['event'], r['axis']): r['source_sha256'] for r in rows('LinkedPairs.csv')}
-    files = list(QUEUE.glob('Jobs_' + batch + '_*.json'))
-    check(len(files)==1 and len(manifest)==133, 'ambiguous or incomplete queue')
-    jobs = study.read(files[0])
+    check(len(manifest)==133, 'incomplete list of quick checks')
+    status, jobs = intervals(batch, manifest)
     study.gui._verify_quick_jobs(jobs)
-    status = study.read(QUEUE / batch / 'Status.json')
     keyed = {(j['layout'], j['pair'], j['direction'], j['part']): j for j in status['jobs']}
     check(len(keyed) == len(status['jobs']) == 133, 'missing or duplicated status rows')
     evidence = []
@@ -183,10 +203,8 @@ def reconcile(batch):
 
 
 if __name__ == '__main__':
-    batch = sys.argv[1] if len(sys.argv)>1 else '20261227_182601'
-    if len(batch)!=15 or batch[8]!='_' or not (batch[:8]+batch[9:]).isdigit():
-        raise ValueError('Use the queue timestamp YYYYMMDD_HHMMSS')
-    status, evidence = reconcile(batch)
+    status, evidence = reconcile(sys.argv[1] if len(sys.argv)>1 else None)
+    batch = status['batch']
     observed = datetime.fromtimestamp(status['updated'], timezone.utc).isoformat()
     with (HERE / 'QueueSnapshot.csv').open('w', encoding='utf8', newline='') as stream:
         writer = csv.DictWriter(stream, fieldnames=['batch','updated_utc',*evidence[0]])

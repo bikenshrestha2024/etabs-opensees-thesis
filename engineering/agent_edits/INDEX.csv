@@ -993,6 +993,7 @@ Date,Editor,Model,Title,Path
 2026-12-27,Codex,GPT-6,Reconcile first-storey and physical support channels on M6 and report the current M0 to M6 basis,engineering/agent_edits/2026-12-27/northridge-base-motion.json
 2026-12-27,Codex,GPT-6,Use the net P36 schedule for the bidirectional Northridge pilot and check device work,engineering/agent_edits/2026-12-27/northridge-net-p36.json
 2026-12-27,Claude Code,Claude Opus 5.6,"Second of each earthquake at which every member type of M0 to M6 is loaded most, in XY and YX, and one fixed set of intervals for every quic",engineering/agent_edits/2026-12-27/peak-times-eight-earthquakes.json
+2026-12-27,Claude,Claude Opus 5.6,"Queue order, Remove, hidden closed attempts and handover of an older queue in the damped NLTHA form. Plate axial force and moment. Plate, co",engineering/agent_edits/2026-12-27/queue_order_and_run_pages.json
 2026-12-27,Codex,GPT-6,Adopt U800 Fe550 and accessible roof loads for the seven M0–M6 layouts and check load assignments and strength,engineering/agent_edits/2026-12-27/roof800.json
 2026-12-27,Claude Code,Claude Opus 5.6,Open the current building from every shortcut and both Studios,engineering/agent_edits/2026-12-27/shortcuts-current-building.json
 2026-12-27,Codex,GPT-6,"Check what governs M0 to M6 brace and slab ratios, connection transfer and beam shear",engineering/agent_edits/2026-12-27/transfer-and-flex-235303.json

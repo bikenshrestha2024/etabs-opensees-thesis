@@ -890,6 +890,7 @@
     "report_tables.py": "Arranges saved results of research runs in tables. It adds no analysis and no acceptance.",
     "result_book.py": "Draws saved results of research runs. It adds no analysis and no acceptance.",
     "run_health.py": "Reads saved runs and says where they stand. It adds no analysis and no acceptance.",
+    "run_page.py": "Writes the published page of one finished run from its saved results. It adds no analysis and no acceptance.",
     "run_report.py": "Writes the Excel and Word report of a research run. It adds no analysis and no acceptance.",
     "step_performance.py": "Time and iterations of every accepted step. It reads the solver and changes no result.",
     "taylor_native_research.py": "Standalone Taylor FVD trial for a short response-history interval. It provides solver evidence for the linked research case only.",

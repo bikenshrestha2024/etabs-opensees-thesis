@@ -270,6 +270,41 @@ class BraceDeformationTests(unittest.TestCase):
             self.assertEqual(r.brace_deformations(dict(data=Path(folder)), []), [])
 
 
+class SizingValueTests(unittest.TestCase):
+    """Recorded forces that had no check: the plate itself, the coupling beam shear and the column axial force."""
+
+    def test_the_plate_is_checked_for_its_own_shear_in_every_cut_of_a_pier(self):
+        with tempfile.TemporaryDirectory() as folder:
+            cuts = [dict(pier="P", z_m=0., plate_shear_kN=[-3000., 2000.]), dict(pier="P", z_m=2., plate_shear_kN=[-100., 4000.]), dict(pier="N", z_m=0., plate_shear_kN=[0., 0.])]
+            (Path(folder) / "Wall_Pier_Section_Forces.json").write_text(json.dumps(dict(cuts=cuts)))
+            walls = [dict(pier="P", length_mm=2000., plate_mm=36.), dict(pier="N", length_mm=2000., plate_mm=None)]
+            run = dict(data=Path(folder), index=dict(storey_base_z_m=[0., 4.]), members=None)
+            (check, storey, pier, force, strength), = r.plate_forces(run, dict(walls=walls))
+        self.assertEqual((check, storey, pier, force), ("plate_shear", 1, "P", 4000.))
+        self.assertAlmostEqual(strength, .9 * .6 * 345 * 2000 * 36 / 1e3)
+        self.assertEqual(r.plate_forces(dict(data=Path("none"), index=None, members=None), dict(walls=[])), [])
+
+    def test_axial_force_bending_and_shear_of_the_plate_count_at_the_same_time(self):
+        import numpy as np
+        area, yielding = 2000. * 36., .9 * 345.
+        forces = np.zeros((3, 1, 3))
+        forces[0, 0] = (0., yielding * area / 1e3, 0.)                          # all of the axial strength
+        forces[1, 0] = (0., 0., .5 * yielding * 36 * 2000 ** 2 / 4 / 1e6)       # half of the bending strength, at another time
+        members = mock.Mock(index=dict(groups=[dict(category="PIER")]))
+        members.group.return_value = (["P@0"], ["V_PLATE_kN", "N_PLATE_kN", "M_PLATE_kNm"], forces)
+        run = dict(data=Path("none"), index=dict(storey_base_z_m=[0.]), members=members)
+        (check, _, pier, use, limit), = r.plate_forces(run, dict(walls=[dict(pier="P_Z0-2_X6-8", length_mm=2000., plate_mm=36.), dict(pier="P", length_mm=2000., plate_mm=36.)]))
+        self.assertEqual((check, pier, limit), ("plate_use", "P", 1.))
+        self.assertAlmostEqual(use, 1.)
+        self.assertTrue(r.CHECKS["plate_use"].side and not r.CHECKS["plate_shear"].side)
+
+    def test_a_column_is_compared_with_the_axial_limit_as_a_side_value(self):
+        frames = mock.Mock(rows=[dict(element=r.FRAME_TAG + 2, storey=1, member="7", compression_kN=20000.), dict(element=5, storey=1, member="x", compression_kN=1.)])
+        found = r.column_axial(frames, dict(columns=[dict(segment=2, size_mm=1300., fck_MPa=45.)]))
+        self.assertEqual(found, [("column_axial", 1, "7", 20000., .4 * 45. * 1300. ** 2 / 1e3)])
+        self.assertTrue(r.CHECKS["column_axial"].side and r.CHECKS["coupling_shear"].side)
+
+
 class EnvelopeTests(unittest.TestCase):
     def setUp(self):
         self.runs = [dict(layout="M1", event=e, rows=[row("wall_shear", u, 3), row("wall_shear", v, 9, "b")])
@@ -361,7 +396,8 @@ class SizeTests(unittest.TestCase):
 
     def test_side_values_are_named(self):
         """A rule of the linear design or a strength without the plate informs, but another check decides."""
-        self.assertEqual({k for k, c in r.CHECKS.items() if c.side}, {"wall_shear", "wall_shear_storey_concrete", "wall_shear_pier_concrete", "wall_bars_concrete", "brace_tension", "brace_compression", "brace_fracture"})
+        self.assertEqual({k for k, c in r.CHECKS.items() if c.side}, {"wall_shear", "wall_shear_storey_concrete", "wall_shear_pier_concrete", "wall_bars_concrete", "brace_tension", "brace_compression", "brace_fracture",
+                                                                              "column_axial", "coupling_shear", "plate_use"})
         row = dict(records=8, max=1.2, mean=.8, by_event=dict(Kobe=1.2))
         self.assertEqual(r.verdict(row, side=True), "Side value. Above the limit in Kobe")
         self.assertEqual(r.verdict(dict(row, max=.9), side=True), "Side value. Enough in every record")

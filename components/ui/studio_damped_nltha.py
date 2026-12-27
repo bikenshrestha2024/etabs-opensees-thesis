@@ -354,8 +354,8 @@ def _pending_rows(queues, roots, seen):
     for other in queues:
         for job in other["jobs"]:
             name, status = job["layout"], job["status"]
-            if name not in roots or status not in ("WAITING", "RUNNING"):
-                continue
+            if name not in roots or status not in ("WAITING", "RUNNING", "REMOVED") or status == "REMOVED" and job.get("log"):
+                continue                                        # a removed run that had started is listed with its folder
             if job.get("model_sha256") and job["model_sha256"] != roots[name][1]:
                 continue
             part = job.get("part", 0)
@@ -365,6 +365,30 @@ def _pending_rows(queues, roots, seen):
                     continue
                 status = "STARTING"
             yield (name, job["pair"], job["direction"], "", status + (f" · part {part}" if part else ""))
+
+
+def replaced_attempts(seen, queues):
+    """Folders of closed attempts whose run is finished, works or waits again, or has a later closed attempt. Their files stay.
+
+    [REF docs/source/components/ui/studio_damped_nltha.py.md]
+    """
+    row = lambda name, plan: (name, plan["event"], plan["orientation"], plan.get("peak_part", 0))
+    waiting = {(j["layout"], j["pair"], j["direction"], j.get("part", 0)) for q in queues for j in q["jobs"] if j["status"] in ("WAITING", "RUNNING")}
+    groups, hidden = {}, set()
+    for name, saved in seen:
+        plan, status = saved["card"].get("plan") or {}, saved["result"].get("status", "STARTING")
+        if plan.get("event"):
+            groups.setdefault((name, plan_key(plan)), []).append((saved["folder"], status in ACTIVE or status.startswith("COMPLETED"), row(name, plan)))
+
+    def stamp(folder):
+        parts = folder.name.split("_")
+        return int(parts[-2]) if len(parts) > 2 and parts[-2].isdigit() else 0
+
+    for runs in groups.values():
+        closed = sorted((folder for folder, good, _ in runs if not good), key=stamp)
+        again = any(good for _, good, _ in runs) or runs[0][2] in waiting
+        hidden.update(closed if again else closed[:-1])
+    return hidden
 
 
 def run_memory(plan):
@@ -386,7 +410,7 @@ class Queue:
     """
 
     def __init__(self, popen=subprocess.Popen):
-        self.popen, self.waiting, self.active, self.finished = popen, [], [], []
+        self.popen, self.waiting, self.active, self.finished, self.removed = popen, [], [], [], []
         self.started = 0
         self.low_space = self.on_hold = self.beside = False
 
@@ -395,20 +419,33 @@ class Queue:
         self.waiting.extend(jobs)
 
     def put_first(self, request):
-        """Run one job next: a waiting one moves up, a closed one is added. A job that works already stays as it is.
+        """Run one job next: a waiting one moves up, a closed or removed one is added. A job that works already stays as it is.
 
-        With ``last`` a new job goes behind the waiting ones and a waiting job keeps its place.
+        With ``last`` a new job goes behind the waiting ones and a waiting job keeps its place. ``move`` shifts a waiting job by one place
+        ("up", "down"), to an end ("first", "last"), or takes it out ("remove"). Removing a working job closes only that run.
 
         [REF docs/source/components/ui/studio_damped_nltha.py.md]
         """
         wanted = (request.get("layout"), request.get("model_sha256"), request.get("asked"))
         same = lambda job: (job["name"], job["model_sha256"], plan_key(job["plan"])) == wanted
         place = next((n for n, job in enumerate(self.waiting) if same(job)), None)
-        if place is not None:
-            if not request.get("last"):
-                self.waiting.insert(0, self.waiting.pop(place))
-        elif request.get("job") and not any(same(job) for job in self.active):
-            self.waiting.insert(len(self.waiting) if request.get("last") else 0, dict(request["job"], root=Path(request["job"]["root"])))
+        move = request.get("move", "keep" if request.get("last") else "first")
+        if move == "remove":
+            for job in [job for job in self.active if same(job)]:
+                self._close(job)
+                self.active.remove(job)
+                self.removed.append(job)
+            if place is not None:
+                self.removed.append(self.waiting.pop(place))
+        elif place is not None:
+            spot = dict(first=0, up=max(place - 1, 0), down=place + 1, last=len(self.waiting)).get(move, place)
+            self.waiting.insert(spot, self.waiting.pop(place))
+        elif move in ("first", "last", "keep") and not any(same(job) for job in self.active):
+            job = request.get("job") or next((job for job in self.removed if same(job)), None)
+            if job:
+                fresh = {k: job[k] for k in ("name", "model_sha256", "plan")}
+                self.waiting.insert(0 if move == "first" else len(self.waiting), dict(fresh, root=Path(job["root"])) if job.get("root") else fresh)
+                self.removed = [job for job in self.removed if not same(job)]
 
     def _room(self, job):
         from components.nonlinear_time_history.batch_execution import _DESKTOP_RESERVE_BYTES, _can_start_parallel_worker, _memory_sample
@@ -473,15 +510,148 @@ class Queue:
         """
         self.waiting.clear()
         for job in self.active:
-            if job["process"].poll() is None:
-                job["process"].terminate()
-                job["process"].wait(timeout=30)
-            for out in run_folders(job):
-                if not (out / "Completed.json").is_file() and not (out / "Failed.json").is_file():
-                    old = json.loads((out / "Progress.json").read_bytes()) if (out / "Progress.json").is_file() else {}
-                    atomic_json(out / "Failed.json", dict(old, status="STOPPED BY USER", scope=runner.SCOPE))
+            self._close(job)
         self.finished.extend(self.active)
         self.active.clear()
+
+    @staticmethod
+    def _close(job):
+        """End one run. Its accepted steps stay on disk."""
+        if job["process"].poll() is None:
+            job["process"].terminate()
+            job["process"].wait(timeout=30)
+        for out in run_folders(job):
+            if not (out / "Completed.json").is_file() and not (out / "Failed.json").is_file():
+                old = json.loads((out / "Progress.json").read_bytes()) if (out / "Progress.json").is_file() else {}
+                atomic_json(out / "Failed.json", dict(old, status="STOPPED BY USER", scope=runner.SCOPE))
+
+
+class Adopted:
+    """A solver that another queue process started. Its saved end gives the return code.
+
+    [REF docs/source/components/ui/studio_damped_nltha.py.md]
+    """
+
+    def __init__(self, process, job):
+        self.process, self.pid, self.job, self.returncode = process, process.pid, job, None
+
+    def poll(self):
+        """None while the solver works. [REF docs/source/components/ui/studio_damped_nltha.py.md]"""
+        if self.returncode is None and not self.process.is_running():
+            self.returncode = int(not any((out / "Completed.json").is_file() and not (out / "Failed.json").is_file() for out in run_folders(self.job)))
+        return self.returncode
+
+    def terminate(self):
+        """End this solver only. [REF docs/source/components/ui/studio_damped_nltha.py.md]"""
+        self.process.terminate()
+
+    def wait(self, timeout=None):
+        """Wait for its end. [REF docs/source/components/ui/studio_damped_nltha.py.md]"""
+        self.process.wait(timeout)
+        return self.poll()
+
+
+def queue_process(folder):
+    """The process that works on the queue in ``folder`` and its job list, found by the folder that its log names.
+
+    [REF docs/source/components/ui/studio_damped_nltha.py.md]
+    """
+    import psutil
+
+    folder = Path(folder)
+    for process in psutil.process_iter():
+        try:
+            command = process.cmdline()
+        except psutil.Error:
+            continue
+        if __spec__.name not in command or "--jobs" not in command:
+            continue
+        listed = Path(command[command.index("--jobs") + 1])
+        log = listed.with_name(listed.stem.replace("Jobs_", "Queue_", 1) + ".log")
+        if log.is_file() and any(line.startswith("[QUEUE] ") and Path(line[8:].strip()) == folder
+                                 for line in log.read_text(encoding="utf-8", errors="replace").splitlines()):
+            return process, [dict(job, root=Path(job["root"])) for job in json.loads(listed.read_bytes())]
+    raise ValueError(f"The process of queue {folder.name} was not found.")
+
+
+def adopt(folder, process, jobs, wait_s=60.0):
+    """End the queue process of an older version and return a queue with its open solvers, waiting jobs and ended jobs, and its worker limit.
+
+    Everything is checked before the old process ends. It ends right after it has written its table, because it starts a run only before
+    that. The solvers are processes of their own and go on without a break.
+    [REF docs/source/components/ui/studio_damped_nltha.py.md]
+    """
+    import psutil
+
+    table = Path(folder) / "Status.json"
+    key = lambda row: (row["layout"], row["pair"], row["direction"], row.get("part", 0), row["model_sha256"])
+    listed = {(j["name"], j["plan"]["event"], j["plan"]["orientation"], j["plan"].get("peak_part", 0), j["model_sha256"]): j for j in jobs}
+
+    def read():
+        for _ in range(20):                                     # the table is replaced while it is read
+            try:
+                return json.loads(table.read_bytes())
+            except (OSError, ValueError):
+                time.sleep(.05)
+        raise ValueError(f"Queue {Path(folder).name} has no readable table.")
+
+    def solver(row):
+        """The solver of a working row. Its run folder ends with its process number."""
+        for out in run_folders(row):
+            number = out.name.rsplit("_", 1)[-1]
+            if number.isdigit() and psutil.pid_exists(int(number)):
+                found = psutil.Process(int(number))
+                if found.ppid() == process.pid and found.create_time() >= process.create_time():
+                    return found
+        return None
+
+    first, end = read(), time.monotonic() + wait_s
+    if len(listed) != len(jobs) or {key(row) for row in first["jobs"]} != set(listed) or len(first["jobs"]) != len(jobs):
+        raise ValueError("The table of this queue does not match its job list.")
+    while True:
+        now = read()
+        working = [row for row in now["jobs"] if row["status"] == "RUNNING"]
+        if now["updated"] != first["updated"] and all(solver(row) for row in working):
+            break
+        if time.monotonic() > end:
+            raise ValueError("The queue did not answer in time, or a run still starts. Nothing was changed. Try again in a minute.")
+        time.sleep(.02)
+    process.terminate()
+    process.wait(30)
+    queue = Queue()
+    for row in read()["jobs"]:
+        job = dict(listed[key(row)], **({"log": Path(row["log"])} if row["log"] else {}))
+        if row["status"] == "RUNNING":
+            number = int(run_folders(job)[-1].name.rsplit("_", 1)[-1])
+            job["process"] = Adopted(psutil.Process(number), job) if psutil.pid_exists(number) else Ended(job)
+            queue.active.append(job)
+        elif row["status"] == "WAITING":
+            queue.waiting.append(job)
+        else:
+            job["process"] = Ended(job, int(row["status"] == "FAILED"))
+            queue.finished.append(job)
+    queue.started = len(queue.active)
+    return queue, now["workers"]
+
+
+class Ended:
+    """A run that ended before the handover. [REF docs/source/components/ui/studio_damped_nltha.py.md]"""
+
+    def __init__(self, job, code=None):
+        self.pid = 0
+        self.returncode = code if code is not None else int(not any((out / "Completed.json").is_file() for out in run_folders(job)))
+
+    def poll(self):
+        """Its saved return code. [REF docs/source/components/ui/studio_damped_nltha.py.md]"""
+        return self.returncode
+
+
+def take_over(folder, popen=subprocess.Popen):
+    """Start the windowless process that continues the queue of an older version. [REF docs/source/components/ui/studio_damped_nltha.py.md]"""
+    folder = Path(folder)
+    with (folder.parent / f"Queue_{folder.name}_{time.time_ns() % 10**6}_taken_over.log").open("xb") as stream:
+        return popen([sys.executable, "-u", "-m", __spec__.name, "--take-over", str(folder)], cwd=Path(__file__).resolve().parents[2], stdout=stream,
+                     stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
 def layout_cases(folder):
@@ -538,7 +708,7 @@ def _drive_queue(folder, queue, workers, pause, *, adopted=False):
 
     def save(state):
         rows = []
-        for status, group in (("RUNNING", queue.active), ("WAITING", queue.waiting), ("ENDED", queue.finished)):
+        for status, group in (("RUNNING", queue.active), ("WAITING", queue.waiting), ("ENDED", queue.finished), ("REMOVED", queue.removed)):
             for job in group:
                 code = job["process"].returncode if status == "ENDED" else None
                 rows.append(dict(layout=job["name"], pair=job["plan"]["event"], direction=job["plan"]["orientation"],
@@ -603,6 +773,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=main.__doc__.splitlines()[0])
     parser.add_argument("layouts", type=Path, nargs="?", help="Folder that holds M0 to M6")
     parser.add_argument("--jobs", type=Path, help="Job list written by the form")
+    parser.add_argument("--take-over", type=Path, help="Folder of a working queue of an older version. Its open runs go on.")
     parser.add_argument("--only", nargs="+", help="Layouts to run, in this order (default M0 to M6)")
     parser.add_argument("--event", action="append", help="Registered pair. A quick check defaults to all eight pairs.")
     parser.add_argument("--orientation", choices=("XY", "YX", "BOTH"), default="BOTH")
@@ -619,6 +790,11 @@ def main(argv=None):
     parser.add_argument("--workers", type=int, choices=WORKERS, default=2)
     parser.add_argument("--dry-run", action="store_true", help="List the runs and stop")
     args = parser.parse_args(argv)
+    if args.take_over:
+        queue, workers = adopt(args.take_over, *queue_process(args.take_over))
+        final, folder = _drive_queue(args.take_over, queue, queue_control.limit(args.take_over, workers), 5.0, adopted=True)
+        print(f"[{final}]", folder / "Status.json", flush=True)
+        return 0 if final == "FINISHED" else 1
     if bool(args.jobs) == bool(args.layouts):
         parser.error("Give the folder with M0 to M6, or --jobs.")
     if args.jobs:
@@ -881,6 +1057,7 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
     line = tk.StringVar(win, value="Press Quick check M0–M6 for the short nonlinear runs, or pick pairs and press Start all. 0 s runs the full record.")
     ttk.Label(progress, textvariable=line, wraplength=960).pack(anchor="w")
     covered = tk.StringVar(win)
+    older, show_older = tk.StringVar(win), tk.BooleanVar(win, value=False)
     ttk.Label(progress, textvariable=covered, wraplength=960, justify="left").pack(anchor="w")
 
     def cases():
@@ -982,7 +1159,7 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
         if not chosen:
             raise ValueError("Select a run in the table first.")
         roots, going, notes, again = {name: (Path(root), digest) for name, root, digest in cases()}, list(open_runs()), [], []
-        listed = [(other, row) for other in queues for row in other["jobs"] if row["status"] == "WAITING"]
+        listed = [(other, row) for other in queues for row in other["jobs"] if row["status"] in ("WAITING", "REMOVED")]
 
         def next_in(other, title, request):
             if "held" not in other:
@@ -1039,6 +1216,61 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
         if notes:
             messagebox.showinfo("Start selected", "\n".join(notes), parent=win)
 
+    def newer(other):
+        """Offer to hand a queue of an older version to this one."""
+        if "held" in other:
+            return True
+        working = sum(j["status"] == "RUNNING" for j in other["jobs"])
+        if not messagebox.askyesno("Queue of an older version", f"Queue {other['folder'].name} was started by an older version. It keeps its order and its "
+                                   f"{other['workers']} parallel runs.\n\nHand it to this version now? The {working} open run(s) go on without a break and nothing "
+                                   "starts again from 0 s.", parent=win):
+            return False
+        take_over(other["folder"])
+        return True
+
+    def shift(move):
+        """Change the place of the selected waiting runs, or take the selected runs out of the queue.
+
+        [REF docs/source/components/ui/studio_damped_nltha.py.md]
+        """
+        queues, chosen = live_queues(case.root.parent), table.selection()
+        if not chosen:
+            raise ValueError("Select one or more runs in the table first.")
+        roots = {name: (Path(root), digest) for name, root, digest in cases()}
+        going = {saved["folder"]: described(name, saved) for name, saved in open_runs()} if move == "remove" else {}
+        found, closing = [], []
+        for item in chosen:
+            for other in queues:
+                for row in other["jobs"]:
+                    if item in waits and row["status"] == "WAITING" and waits[item] in _pending_rows([dict(jobs=[row])], roots, []):
+                        found.append((other, row))
+                    elif folders.get(item) in going and row["status"] == "RUNNING" and folders[item] in run_folders(row):
+                        found.append((other, row))
+                        closing.append(going[folders[item]])
+        if not found:
+            raise ValueError("Select runs that wait in the queue" + (" or work now. Ended runs are in no queue, and their results stay saved." if move == "remove" else "."))
+        title = lambda row: f"{row['layout']} {row['pair']} {row['direction']}" + (f" part {row['part']}" if row.get("part") else "")
+        if move == "remove" and not messagebox.askyesno("Remove from queue", queue_control.remove_text(
+                [title(row) for _, row in found if row["status"] == "WAITING"], closing), parent=win, icon="warning", default="no" if closing else "yes"):
+            return
+        for other in {id(other): other for other, _ in found}.values():
+            choices = {}
+            if any(not row.get("asked") for owner, row in found if owner is other):          # older versions kept the choices in the job list only
+                choices = {(j["name"], j["plan"]["event"], j["plan"]["orientation"], j["plan"].get("peak_part", 0)): plan_key(j["plan"])
+                           for j in queue_process(other["folder"])[1]}
+            if not newer(other):
+                continue
+            order = [id(row) for row in other["jobs"] if row["status"] == "WAITING"]
+            mine = [row for owner, row in found if owner is other]
+            if move in ("up", "down"):                          # a block that already stands at the end stays in its order
+                ends = order if move == "up" else order[::-1]
+                mine.sort(key=lambda row: ends.index(id(row)))
+                mine = [row for k, row in enumerate(mine) if ends.index(id(row)) != k]
+            for row in reversed(mine) if move == "first" else mine:
+                queue_control.ask_first(other["folder"], dict({k: row.get(k) for k in ("layout", "model_sha256")}, move=move,
+                                                              asked=row.get("asked") or choices[row["layout"], row["pair"], row["direction"], row.get("part", 0)]))
+        line.set("Asked the queue. The table shows the new order within a few seconds.")
+
     def refresh(again=True):
         nonlocal timer
         try:
@@ -1069,6 +1301,10 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
                     rows.append((row, saved["folder"]))
                     seen.append((name, saved))
             peaks.retain(reading)
+            hidden = replaced_attempts(seen, queues)
+            older.set(f"Show {len(hidden)} closed attempt(s) that were started again" if hidden else "Show closed attempts that were started again")
+            if not show_older.get():
+                rows = [(row, folder) for row, folder in rows if folder not in hidden]
             rows.extend((row, None) for row in _pending_rows(queues, roots, seen))
             position = table.yview()[0]
             table.delete(*table.get_children())
@@ -1157,12 +1393,10 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
     def change_limit(_event=None):
         """Use a new number of parallel runs in the queue that works now."""
         wanted = int(values["Parallel runs"].get())
-        queues = live_queues(case.root.parent)
-        for other in queues:
+        for other in live_queues(case.root.parent):
             queue_control.set_limit(other["folder"], wanted)
-        if queues:
-            line.set(f"Up to {wanted} parallel runs. The next one starts when enough memory is free." if all("held" in q for q in queues) else
-                     f"This queue was started by an older version and keeps {queues[0]['workers']} runs until it ends.")
+            line.set(f"Up to {wanted} parallel runs. The next one starts when enough memory is free." if newer(other) else
+                     f"This queue was started by an older version and keeps {other['workers']} runs until it ends.")
 
     worker_box.bind("<<ComboboxSelected>>", change_limit)
 
@@ -1280,7 +1514,9 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
               ("8   Selected run", (("Start selected", start_selected), ("Pause selected", lambda: live_control(True)), ("Resume selected", lambda: live_control(False)),
                                     ("Open run folder", show_folder), ("Result figures", figures),
                                     ("Excel and Word report", write_report), ("Member history", member_history))),
-              ("9   All layouts", (("Same bars M0–M6", same_bars), ("Steel design", steel), ("Elastic member check", elastic),
+              ("9   Queue order", (("Move to front", lambda: shift("first")), ("Move up", lambda: shift("up")), ("Move down", lambda: shift("down")),
+                                   ("Move last", lambda: shift("last")), ("Remove", lambda: shift("remove")))),
+              ("10   All layouts", (("Same bars M0–M6", same_bars), ("Steel design", steel), ("Elastic member check", elastic),
                                    ("Size dampers", dampers), ("Compare layouts", compare), ("Check all records", records))))
     frames = []
     for title, buttons in groups:
@@ -1288,6 +1524,7 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
         for column, (text, fn) in enumerate(buttons):
             ttk.Button(frames[-1], text=text, command=guarded(fn)).grid(row=0, column=column, padx=2)
     _flow(actions, frames)
+    ttk.Checkbutton(tab, textvariable=older, variable=show_older, command=lambda: refresh(False)).pack(anchor="w")
     try:
         reload_pairs()
     except (OSError, ValueError, KeyError, TypeError) as exc:

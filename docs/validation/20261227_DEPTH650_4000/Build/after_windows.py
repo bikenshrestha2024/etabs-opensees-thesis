@@ -1,4 +1,4 @@
-"""Evaluate a completed Depth650 quick batch before releasing full, simultaneous XY Northridge."""
+"""Evaluate a completed Depth650 quick batch before releasing the full Northridge pair as XY and as YX."""
 from __future__ import annotations
 
 from collections import Counter
@@ -6,6 +6,7 @@ import csv
 import hashlib
 import math
 import os
+import re
 import sys
 import subprocess
 from pathlib import Path
@@ -43,7 +44,7 @@ def full_jobs(digest=None):
     options = dict(peak_window=False, level="NONLINEAR_RC", duration_s=0., start_s=0.,
                    reinforcement="DESIGNED", limit_state="ULS", tolerance=1.e-7, dt_s=.0025,
                    damping_percent=2.5, hinge_pinching="TESTED", beam_axial=1.e-5, braces="BUCKLING")
-    target = study.runner.make_plan(event="Northridge",orientation="XY",**options)
+    targets = [study.runner.make_plan(event="Northridge",orientation=axis,**options) for axis in ("XY","YX")]
     cases, holds = [], []
     designs = audit.rows("InstalledDesigns.csv")
     signatures = {(r["layout"], r["axis"]): r["source_sha256"] for r in audit.rows("LinkedPairs.csv")
@@ -62,7 +63,7 @@ def full_jobs(digest=None):
         if int(row["devices"]):
             review = study.read(study._receipt(case))
             if digest:
-                review = study.runner._depth650_full_review(case,review,target,digest)
+                review = [study.runner._depth650_full_review(case,review,target,digest) for target in targets][0]
             try:
                 legs = study.runner.select_devices(case,review,cd=None,cd_factor=1.)
             except ValueError:
@@ -75,8 +76,8 @@ def full_jobs(digest=None):
                             for x in legs), "device properties changed")
         cases.append((name,case.root,case.model_sha256))
     audit.check(not holds, "No eligible linked FVD sizing for "+", ".join(holds))
-    jobs = gui.make_jobs(cases, ["Northridge"], ("XY",), options)
-    audit.check(len(jobs) == 7 and len(gui.still_needed(jobs))==7, "existing or incomplete full-record jobs")
+    jobs = gui.make_jobs(cases, ["Northridge"], ("XY","YX"), options)
+    audit.check(len(jobs) == 14 and len(gui.still_needed(jobs))==14, "existing or incomplete full-record jobs")
     audit.check(not gui.live_queues(study.root), "another queue is already running")
     return jobs
 
@@ -137,7 +138,7 @@ def numerical_sizing(batch, folder):
 
 def evaluate(batch):
     # The long-running supervisor may have imported modules several days earlier.
-    audit.check(batch=="20261227_182601","unexpected quick-check batch")
+    audit.check(re.fullmatch(r"\d{8}_\d{6}",batch),"unexpected quick-check batch")
     subprocess.run([sys.executable,"-B","-u",str(HERE/"after_windows.py"),batch],check=True)
 
 
@@ -169,12 +170,12 @@ def _evaluate(batch):
             lock.write(batch)
         os.environ["OPENSEES_DEPTH650_RATING_SHA256"] = digest
         process = gui.start_queue(jobs,3)
-        save("DISPATCHED",f"Full XY Northridge for seven layouts, Studio process {process.pid}")
+        save("DISPATCHED",f"Full Northridge XY and YX for seven layouts, Studio process {process.pid}")
     except Exception as exc:
         save("HELD",f"{type(exc).__name__} — {exc}")
 
 
 
 if __name__=="__main__":
-    audit.check(sys.argv[1:]==["20261227_182601"],"Unexpected batch")
+    audit.check(len(sys.argv)==2 and re.fullmatch(r"\d{8}_\d{6}",sys.argv[1]),"Give the quick-check batch")
     _evaluate(sys.argv[1])

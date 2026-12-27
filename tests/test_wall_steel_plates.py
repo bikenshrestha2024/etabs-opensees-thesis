@@ -74,6 +74,13 @@ def test_the_pier_force_holds_the_plate_and_names_its_share(tmp_path, monkeypatc
     np.testing.assert_allclose(np.abs(pier.latest[:, 2]), [60. * 3.5, 60. * 2.5, 60. * 1.], rtol=1e-6)
     part = np.abs(pier.latest[:, 6])
     assert (part > 1.).all() and (part < 30.).all()
+    # The plate alone in balance: what it carries down through a cut is what its own nodes give.
+    for cut, (n, m) in enumerate(pier.latest[:, 7:9]):
+        own = [(tag, start) for tag, start, at, kind in zip(np.array(pier.tags)[pier.rows], pier.start, pier.cut, pier.part) if at == cut and kind == 2]
+        force = lambda tag, start: ops.eleResponse(int(tag), "globalForce") or ops.eleResponse(int(tag), "globalForces")
+        x = lambda tag, start: ops.nodeCoord(int(ops.eleNodes(int(tag))[start // 6]), 1)
+        assert n == pytest.approx(sum(force(t, s)[s + 2] for t, s in own), abs=1e-6)
+        assert m == pytest.approx(sum((x(t, s) - 2.) * force(t, s)[s + 2] - force(t, s)[s + 4] for t, s in own), abs=1e-6)
     cut = json.loads((tmp_path / checks.SECTIONS).read_text())["cuts"][0]
     assert max(map(abs, cut["shear_kN"])) == pytest.approx(60.) and max(map(abs, cut["plate_shear_kN"])) == pytest.approx(part[0])
     ops.wipe()
@@ -117,7 +124,8 @@ def test_recorders_keep_the_plates_with_the_walls(tmp_path, monkeypatch):
     assert found.sample(0.)
     found.close()
     names, channels, data = member_histories.SavedHistories(tmp_path).group("PIER")
-    assert channels[-1] == "V_PLATE_kN" and data[0, 0, -1] == pytest.approx(pier.latest[0, 6], rel=1e-5)
+    assert list(channels)[-3:] == ["V_PLATE_kN", "N_PLATE_kN", "M_PLATE_kNm"]
+    np.testing.assert_allclose(data[0, 0, -3:], pier.latest[0, 6:], rtol=1e-5)
     payload.update(frames=[], base_z_m=0., diaphragms=[dict(master_xyz=[0., 0., 3.5])])
     peaks = SimpleNamespace(rows=[])
     peaks.add = lambda *a: peaks.rows.append(a)

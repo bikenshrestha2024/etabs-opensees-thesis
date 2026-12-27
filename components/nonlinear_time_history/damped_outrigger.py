@@ -175,15 +175,25 @@ def _depth650_rating(rows, events):
     return [dict(row, eligible=bool(row["passes"])) for row in sizing.demands(rows)]
 
 
+def _finished_intervals(queue, models):
+    """{(layout, event, direction, part)} that any queue in ``queue`` finished with the present model of its layout.
+
+    [REF docs/source/components/nonlinear_time_history/damped_outrigger.py.md]
+    """
+    return {(j["layout"], j["pair"], j["direction"], str(j["part"])) for path in sorted(Path(queue).glob("*/Status.json"))
+            for j in json.loads(path.read_bytes())["jobs"] if j["status"] == "DONE" and j.get("part") and models.get(j["layout"]) == j["model_sha256"]}
+
+
 def _depth650_full_review(case, review, plan, digest):
-    """Read the separate common sizing study only for the gated full XY suite."""
+    """Read the separate common sizing study only for the gated full Northridge pair, applied as XY or as YX."""
     from components.nbc105.reinforcement_design import latest_design
 
-    target = make_plan(event="Northridge", orientation="XY", level="NONLINEAR_RC", reinforcement="DESIGNED",
+    target = make_plan(event="Northridge", orientation=plan["orientation"], level="NONLINEAR_RC", reinforcement="DESIGNED",
                        limit_state="ULS", tolerance=1e-7, dt_s=.0025, damping_percent=2.5, hinge_pinching="TESTED",
                        beam_axial=1e-5, braces="BUCKLING", duration_s=0., start_s=0., peak_window=False)
-    path = case.root.parent / "Nonlinear_Queue" / "20261227_182601" / "NumericalSizing.json"
-    if plan != target or sha256_file(path) != digest:
+    queue = case.root.parent / "Nonlinear_Queue"
+    path = next((p for p in sorted(queue.glob("*/NumericalSizing.json")) if sha256_file(p) == digest), None)
+    if path is None or plan["orientation"] not in ("XY", "YX") or plan != target:
         raise ValueError("The numerical FVD evidence does not match the full requested record.")
     data = json.loads(path.read_bytes())
     name = review["layout"]
@@ -203,10 +213,9 @@ def _depth650_full_review(case, review, plan, digest):
     expected = {(f"M{i}", event, axis, str(part)) for i in range(7)
                 for event, axis, part in peak_window.RUN_ORDER}
     recorded = {(r["layout"], r["event"], r["orientation"], r["part"]) for r in checked}
-    completed = {(j["layout"], j["pair"], j["direction"], str(j["part"])) for j in status["jobs"]
-                 if j["status"] == "DONE"}
+    completed = _finished_intervals(queue, {r["layout"]: r["model_sha256"] for r in checked})
     if (status["status"] != "FINISHED" or expected != recorded or expected != completed
-            or len(status["jobs"]) != 133 or len(checked) != 133 or len(expected) != 133
+            or len(checked) != 133 or len(expected) != 133
             or any(r["job"] != "DONE" or r["screen"] != "MEMBER_SCREEN_ONLY" or r["flags"] != "0"
                    or not r["governing"] or not 0 <= float(r["peak_use"]) <= 1
                    or not math.isclose(float(r["reached_s"]), float(r["duration_s"]), abs_tol=1e-8)

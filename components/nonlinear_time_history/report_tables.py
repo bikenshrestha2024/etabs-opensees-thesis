@@ -734,15 +734,22 @@ def _checks(run, tables):
         "These are screens of one analysis. They are not a design approval.")
 
 
+def dampers(run):
+    """Peak response of every damper of a run, or None. [REF docs/source/components/nonlinear_time_history/report_tables.py.md]"""
+    inputs = _json(run["folder"] / "Inputs.json") or {}
+    run["devices"] = inputs.get("devices") or (_json(run["data"] / "Supplemental_FVD_Installation.json") or {}).get("devices", [])
+    run["damper_speed"] = _speeds(run) if run["dampers"] and run["plan"]["level"] != "ELASTIC_TOWER" else {}
+    return _dampers(run)
+
+
 def build(run):
     """All tables that the saved files of a run can give. ``run`` comes from ``result_book.load_run``.
 
     [REF docs/source/components/nonlinear_time_history/report_tables.py.md]
     """
     inputs = _json(run["folder"] / "Inputs.json") or {}
-    run["devices"] = inputs.get("devices") or (_json(run["data"] / "Supplemental_FVD_Installation.json") or {}).get("devices", [])
+    damper_table = dampers(run)
     run["records"], run["layout"], run["model_sha256"] = inputs.get("records", []), inputs.get("layout", ""), inputs.get("model_sha256", "")
-    run["damper_speed"] = _speeds(run) if run["dampers"] and run["plan"]["level"] != "ELASTIC_TOWER" else {}
     run["materials"] = _states(run) if run["index"] else []
     run["payload"] = payload(run)
     found = {"Storeys": _storeys(run), "Building history": _building(run), "Storey histories": _storey_history(run)}
@@ -755,7 +762,7 @@ def build(run):
         found.update(Braces=_braces(run), Slabs=_slabs(run), Histories=_histories(run))
         found.update({t.name: t for t in _material_tables(run)})
         found["Yielding"] = _yielding(run)
-    found.update(Dampers=_dampers(run), Energy=_energy(run), **{"Run time": _run_time(run)})
+    found.update(Dampers=damper_table, Energy=_energy(run), **{"Run time": _run_time(run)})
     found["Checks"] = _checks(run, {k: t for k, t in found.items() if t})
     return [found[n] for n in NAMES if found.get(n) is not None]
 

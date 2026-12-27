@@ -1,6 +1,9 @@
 """Pause all, resume all, the worker limit and honest messages for closed runs. No solver starts here."""
 import json
 import os
+import subprocess
+import sys
+import time
 from types import SimpleNamespace
 
 import pytest
@@ -159,3 +162,98 @@ def test_a_second_queue_waits_for_memory_beside_a_working_one(monkeypatch):
     assert not queue._room(job)
     monkeypatch.setattr(batch, "_memory_sample", lambda pids: (14 * 2**30, []))
     assert queue._room(job)
+
+
+def _names(queue):
+    return [j["name"] for j in queue.waiting]
+
+
+def test_waiting_runs_move_and_leave_the_queue_and_come_back():
+    jobs, queue = _jobs("M0", "M1", "M2", "M3"), ui.Queue()
+    queue.add(jobs, 4)
+    ask = lambda name, move: queue.put_first(_request(next(j for j in jobs if j["name"] == name), move=move))
+    for name, move, expected in (("M2", "up", "M0 M2 M1 M3"), ("M2", "up", "M2 M0 M1 M3"), ("M2", "up", "M2 M0 M1 M3"), ("M0", "down", "M2 M1 M0 M3"),
+                                 ("M3", "down", "M2 M1 M0 M3"), ("M1", "last", "M2 M0 M3 M1"), ("M3", "first", "M3 M2 M0 M1"), ("M0", "remove", "M3 M2 M1")):
+        ask(name, move)
+        assert " ".join(_names(queue)) == expected, (name, move)
+    assert [j["name"] for j in queue.removed] == ["M0"]
+    ask("M0", "up")                                                           # a removed run has no place to move from
+    assert _names(queue) == ["M3", "M2", "M1"]
+    ask("M0", "first")
+    assert _names(queue) == ["M0", "M3", "M2", "M1"] and not queue.removed
+
+
+def test_removing_a_working_run_closes_only_that_one_and_the_table_names_it(tmp_path, monkeypatch):
+    folder, order, closed = tmp_path / "queue", [], []
+    folder.mkdir()
+    jobs = _jobs("M0", "M1", "M2")
+    queue = _queue(monkeypatch, tmp_path, list(jobs))
+    queue.workers = 2
+    monkeypatch.setattr(queue, "_close", lambda job: closed.append(job["name"]))
+
+    def tick(_pause):
+        rows = json.loads((folder / "Status.json").read_bytes())["jobs"]
+        order.append({r["layout"]: r["status"] for r in rows})
+        if len(order) == 2:
+            control.ask_first(folder, _request(jobs[0], move="remove"))
+            control.ask_first(folder, _request(jobs[2], move="remove"))
+        if len(order) == 3:
+            jobs[1]["end"] = True
+
+    monkeypatch.setattr(ui.time, "sleep", tick)
+    assert ui._drive_queue(folder, queue, 2, 0)[0] == "FINISHED"
+    assert order[1:3] == [dict(M0="RUNNING", M1="RUNNING", M2="WAITING"), dict(M0="REMOVED", M1="RUNNING", M2="REMOVED")] and closed == ["M0"]
+    done = json.loads((folder / "Status.json").read_bytes())["jobs"]
+    assert {r["layout"]: r["status"] for r in done} == dict(M0="REMOVED", M1="DONE", M2="REMOVED")
+    assert [j["name"] for j in ui.not_listed(jobs, [dict(jobs=done)])] == ["M0", "M1", "M2"]     # Start all may add them again
+
+
+def test_a_stopped_attempt_is_hidden_when_the_same_run_works_waits_or_is_finished():
+    plan = lambda event: dict(event=event, orientation="XY", peak_part=1)
+    run = lambda name, layout, event, status: (layout, dict(folder=control.Path(name), card=dict(plan=plan(event)), result=dict(status=status)))
+    seen = [run("M2_XY_100_1", "M2", "Kobe", "STOPPED BY USER"), run("M2_XY_200_2", "M2", "Kobe", "RUNNING"),
+            run("M4_XY_100_3", "M4", "Kobe", "STOPPED BY USER"), run("M4_XY_200_4", "M4", "Kobe", "FAILED"),
+            run("M6_XY_100_5", "M6", "Kobe", "STOPPED BY USER"), run("M0_XY_100_6", "M0", "Kobe", "COMPLETED_TRUNCATED_TRIAL"),
+            run("M0_XY_200_7", "M0", "Kobe", "STOPPED BY USER"), run("M1_XY_100_8", "M1", "Gorkha", "STOPPED BY USER")]
+    waiting = [dict(jobs=[dict(layout="M6", pair="Kobe", direction="XY", part=1, status="WAITING")])]
+    assert {p.name for p in ui.replaced_attempts(seen, waiting)} == {"M2_XY_100_1", "M4_XY_100_3", "M6_XY_100_5", "M0_XY_200_7"}
+
+
+def test_a_queue_of_an_older_version_is_handed_over_and_its_solver_goes_on(tmp_path):
+    """The old queue process ends. The solver that it started keeps its process, and the waiting runs keep their order."""
+    import psutil
+    folder, jobs = tmp_path / "20261227_215741", _jobs("M0", "M1", "M2")
+    folder.mkdir()
+    for job in jobs:
+        job["root"] = tmp_path
+    script = tmp_path / "old.py"
+    script.write_text("""
+import json, os, subprocess, sys, time
+from pathlib import Path
+folder, base = Path(sys.argv[1]), Path(sys.argv[2])
+solver = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+(base / "M1.log").write_text(f"[OUTPUT] {base / ('M1_' + str(solver.pid))}\\n")
+row = lambda n, status, log="": dict(layout=n, model_sha256=n, pair="Kobe", direction="XY", part=1, status=status, log=log)
+while True:
+    status = dict(status="RUNNING", updated=time.time(), workers=1, jobs=[row("M1", "RUNNING", str(base / "M1.log")), row("M2", "WAITING"), row("M0", "DONE")])
+    (folder / "new.tmp").write_text(json.dumps(status))
+    os.replace(folder / "new.tmp", folder / "Status.json")
+    time.sleep(.3)
+""")
+    old = subprocess.Popen([sys.executable, str(script), str(folder), str(tmp_path)])
+    solver = None
+    try:
+        end = time.monotonic() + 20
+        while not (folder / "Status.json").is_file() and time.monotonic() < end:
+            time.sleep(.05)
+        queue, workers = ui.adopt(folder, psutil.Process(old.pid), jobs)
+        solver = queue.active[0]["process"]
+        assert old.wait(10) is not None and solver.poll() is None and workers == 1
+        assert (queue.active[0]["name"], _names(queue), [(j["name"], j["process"].returncode) for j in queue.finished]) == ("M1", ["M2"], [("M0", 0)])
+        solver.terminate()
+        solver.wait(10)
+        assert solver.poll() == 1                                             # it ended without a saved result
+    finally:
+        for process in (old, solver):
+            if process is not None and process.poll() is None:
+                process.terminate()

@@ -1,4 +1,7 @@
-"""Depth650 results. Archive only immutable solver output, never source earthquake files or credentials."""
+"""Depth650 results. Archive only immutable solver output, never source earthquake files or credentials.
+
+Every finished run gives a ZIP file in the GitHub release and one commit on main with its page, checks, figures and summary.
+"""
 from __future__ import annotations
 import argparse
 import csv
@@ -16,16 +19,24 @@ import zipfile
 
 import requests
 
+sys.path.insert(0,str(Path.cwd()))
+import queue_pace
+
 REPO = "bikenshrestha2024/etabs-opensees-thesis"
 TAG = "depth650-records-20261227"
-BATCH = "20261227_182601"
 BASE = Path(__file__).resolve().parent
 STUDY = BASE.parent
 CASES = STUDY/"Cases"
 API = "https://api.github.com/repos/"+REPO
 BRANCH = "main"
+REMOTE = "https://github.com/"+REPO+".git"
+RESULTS = "docs/validation/20261227_DEPTH650_4000/QuickResults"
+SUMMARIES = "docs/validation/20261227_DEPTH650_4000/Build/Published"
+SITE = BASE/"Site"          # small clone of main that holds the result pages only
+QUIET = dict(GIT_TERMINAL_PROMPT="0",GCM_INTERACTIVE="never")
+FULL_RUNS = 14              # Northridge XY and YX of seven layouts
 LINK = "https://github.com/"+REPO+"/releases/tag/"+TAG
-PRIVATE = re.compile(r"(?i)(?:[a-z]:[\\/]|[/\\](?:users|home)[/\\]|[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]{2,}|gh[pousr]_[a-z0-9]{25,})")
+PRIVATE = re.compile(r"(?i)(?:(?<![a-z])[a-z]:[\\/]|[/\\](?:users|home)[/\\]|[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]{2,}|gh[pousr]_[a-z0-9]{25,})")
 
 
 def require(ok,message):
@@ -125,11 +136,62 @@ def package(folder, target, label, kind, axis):
     return metadata
 
 
+def site(*words):
+    """Run git in the small clone of the result pages. The clone is made on first use."""
+    def git(*command):
+        done=subprocess.run(["git",*command],capture_output=True,text=True,encoding="utf-8",timeout=600,env=dict(os.environ,**QUIET),
+                            creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
+        if done.returncode:
+            raise RuntimeError("git "+command[0 if command[0]!="-C" else 2]+": "+(done.stderr.strip().splitlines() or ["failed"])[-1][:120])
+        return done.stdout.strip()
+
+    if not (SITE/".git").is_dir():
+        with tempfile.TemporaryDirectory(dir=SITE.parent,ignore_cleanup_errors=True) as tmp:
+            new=Path(tmp)/"clone"
+            git("clone","--quiet","--depth","1","--filter=blob:none","--no-checkout","--branch",BRANCH,REMOTE,str(new))
+            git("-C",str(new),"sparse-checkout","set","--no-cone","/.gitattributes","/"+RESULTS+"/","/"+SUMMARIES+"/")
+            git("-C",str(new),"checkout","--quiet",BRANCH)
+            new.rename(SITE)
+    return git("-C",str(SITE),*words)
+
+
+def review(files):
+    """No local path, address or key may reach GitHub."""
+    for path in files:
+        if path.suffix.lower() in {".md",".json",".csv"}:
+            require(not PRIVATE.search(path.read_text(encoding="utf-8-sig")),"Private text in "+path.name)
+
+
+def push_files(message,files):
+    """Let ``files`` write into the results folder and push the change as one commit. Return False when nothing changed.
+
+    Somebody else can push at the same time. Then the newest main is read and the files are written again. Nothing is forced.
+    """
+    for _ in range(5):
+        site("fetch","--quiet","--depth","1","origin",BRANCH)
+        site("reset","--quiet","--hard","FETCH_HEAD")
+        site("clean","-fdq")
+        files(SITE/RESULTS)
+        site("add","-A","--",RESULTS,*([SUMMARIES] if (SITE/SUMMARIES).is_dir() else []))
+        changed=site("diff","--cached","--name-only").splitlines()
+        if not changed:
+            return False
+        review([SITE/name for name in changed if (SITE/name).is_file()])
+        name,mail=site("log","-1","--format=%an%n%ae").splitlines()
+        require(mail.endswith("@users.noreply.github.com"),"Unexpected author")
+        site("-c","user.name="+name,"-c","user.email="+mail,"commit","--quiet","-m",message)
+        try:
+            site("push","--quiet","origin","HEAD:"+BRANCH)
+            return True
+        except RuntimeError as exc:
+            problem=exc
+    raise problem
+
+
 def github():
-    remote=subprocess.check_output(["git","remote","get-url","origin"],text=True).strip().removesuffix(".git")
-    require(remote=="https://github.com/"+REPO,"Wrong results repository")
+    require(site("remote","get-url","origin")==REMOTE=="https://github.com/"+REPO+".git","Wrong results repository")
     found=subprocess.run(["git","credential","fill"],input=("protocol=https\nhost=github.com\npath="+REPO+".git\n\n").encode(),
-                         capture_output=True,timeout=40,env=dict(os.environ,GIT_TERMINAL_PROMPT="0",GCM_INTERACTIVE="never"))
+                         capture_output=True,timeout=40,env=dict(os.environ,**QUIET))
     require(found.returncode==0,"GitHub authentication required")
     values=dict(line.split("=",1) for line in found.stdout.decode().splitlines() if "=" in line)
     session=requests.Session()
@@ -249,27 +311,24 @@ def candidates():
     queue=CASES/"Nonlinear_Queue"
     with (BASE/"QuickChecks.csv").open(encoding="utf-8-sig") as f:
         expected=list(csv.DictReader(f))
-    state=json.loads((queue/BATCH/"Status.json").read_bytes())
-    key=lambda job:(job["layout"],job["pair"],job["direction"],job["part"])
-    jobs={key(j):j for j in state["jobs"]}
-    require(len(jobs)==len(expected)==133,"Incomplete queue")
-    for entry in expected:
-        k=(entry["layout"],entry["event"],entry["orientation"],int(entry["part"]))
-        job=jobs[k]
+    require(len(expected)==133,"Incomplete list of quick checks")
+    _,_,jobs=queue_pace.merged(queue,{queue_pace.key(e):e for e in expected})
+    for entry,job in zip(expected,jobs,strict=True):
         if job["status"]=="DONE":
             require(job["model_sha256"]==entry["model_sha256"],"Unexpected model")
             yield job,"window_%02d_%s"%(int(entry["rank"]),entry["layout"]),"window"
-    gate=queue/BATCH/"NorthridgeGate.json"
-    if gate.exists() and json.loads(gate.read_bytes())["status"]=="DISPATCHED":
-        hashes={e["layout"]:e["model_sha256"] for e in expected}
-        for p in queue.glob("*/Status.json"):
-            if p.parent.name<=BATCH: continue
-            jobs=json.loads(p.read_bytes())["jobs"]
-            if len(jobs)!=7 or {x["layout"]:x["model_sha256"] for x in jobs}!=hashes:continue
-            if any(j["pair"]!="Northridge" or j["direction"]!="XY" or j["part"]!=0 for j in jobs):continue
-            for job in jobs:
-                if job["status"]=="DONE":
-                    yield job,"full_Northridge_XY_"+job["layout"],"full"
+    yield from full_records(queue,{e["layout"]:e["model_sha256"] for e in expected})
+
+
+def full_records(queue,hashes):
+    """Finished full records of the present models in every queue, each once."""
+    found={}
+    for path in sorted(queue.glob("*/Status.json")):
+        for job in json.loads(path.read_bytes())["jobs"]:
+            if job["status"]=="DONE" and job.get("part",0)==0 and hashes.get(job["layout"])==job["model_sha256"]:
+                found.setdefault(f"full_{job['pair'].replace(' ','-')}_{job['direction']}_{job['layout']}",job)
+    for label,job in found.items():
+        yield job,label,"full"
 
 
 
@@ -321,13 +380,19 @@ def offload(folder,info,label):
     print("Offloaded verified member recorder",label,marker["bytes"],flush=True)
 
 
-def commit_summary(info,folder):
-    """Create one new summary on main only after the independent ZIP download."""
-    import base64
+def page_name(label,inputs):
+    """Folder of a run in QuickResults/Runs. The rank of the interval comes first."""
+    plan=inputs["plan"]
+    rank=label.split("_")[1] if label.startswith("window_") else "Full"
+    return "_".join((rank,inputs["layout"],plan["event"].replace(" ","_"),plan["orientation"]))
+
+
+def commit_result(info,folder):
+    """One commit on main with the page, figures, checks and summary of a run, after the independent ZIP download."""
+    from components.nonlinear_time_history import record_demands, result_book, run_page
     label=info["name"][:-4]
-    require(re.fullmatch(r"(?:window_\d\d_M[0-6]|full_Northridge_XY_M[0-6])",label),"Unexpected result ID")
-    filename=label+".json"
-    saved=BASE/"Published"/filename
+    require(re.fullmatch(r"(?:window_\d\d|full_[A-Za-z-]+_(?:XY|YX))_M[0-6]",label),"Unexpected result ID")
+    saved=BASE/"Published"/(label+".json")
     if saved.is_file():
         return
     inputs=json.loads((folder/"Inputs.json").read_bytes())
@@ -339,21 +404,25 @@ def commit_summary(info,folder):
     body=dump(dict(screen=checks,screen_evidence_sha256=proof,member_sha256=info["member_sha256"],archive=info,layout=inputs["layout"],plan=clean(inputs["plan"]),summary=summary,
                    scope="Completed solver output only. Review member and energy checks before interpreting."))
     require(not PRIVATE.search(body.decode()) and len(body)<400000,"Review summary before publication")
-    url=API+"/contents/docs/validation/20261227_DEPTH650_4000/Build/Published/"+filename
-    with github() as session:
-        result=session.get(url,params={"ref":BRANCH},timeout=60)
-        if result.status_code==404:
-            response=session.put(url,json={"branch":BRANCH,"message":"Record Depth650 result and verified ZIP for "+label,
-                                          "content":base64.b64encode(body).decode("ascii")},timeout=90)
-            response.raise_for_status()
-            result=session.get(url,params={"ref":BRANCH},timeout=60)
-        result.raise_for_status()
-        require(base64.b64decode(result.json()["content"])==body,"Conflicting result on main")
+    run=result_book.load_run(folder)
+    rows=record_demands.member_rows(run,json.loads((folder/"Reinforcement_Design.json").read_bytes()))
+
+    def files(results):
+        page=results/"Runs"/page_name(label,inputs)
+        if not (page/"README.md").is_file():
+            run_page.write(run,rows,page,archive={k:info[k] for k in ("url","sha256","bytes")})
+        run_page.write_list(results/"Runs",results/"Runs.csv",total=133)
+        summaries=SITE/SUMMARIES
+        summaries.mkdir(parents=True,exist_ok=True)
+        (summaries/saved.name).write_bytes(body)
+
+    plan=inputs["plan"]
+    push_files(f"Add the finished run {inputs['layout']} {plan['event']} {plan['orientation']}"+(f" part {plan['peak_part']}" if plan.get("peak_part") else " full record"),files)
     saved.parent.mkdir(exist_ok=True)
     tmp=saved.with_suffix(".tmp")
     tmp.write_bytes(body)
     tmp.replace(saved)
-    print("Verified on main",filename,flush=True)
+    print(time.ctime(),"On main",label,flush=True)
 
 
 def sweep():
@@ -378,11 +447,27 @@ def _save_one(job,label,kind):
     require(card["layout"]==job["layout"] and card["model_sha256"]==job["model_sha256"]
             and card["plan"]["event"]==job["pair"] and card["plan"]["orientation"]==job["direction"]
             and card["plan"].get("peak_part",0)==job["part"],"Changed plan")
+    if kind=="full" and card["plan"].get("duration_s"):return          # a trial of chosen seconds is no full record
     if shutil.disk_usage(folder).free<2*2**30 and not (BASE/"Verified"/(label+".json")).exists():
         raise OSError("Insufficient workspace to verify archive")
     info=publish(folder,label,kind,job["direction"],BASE/"Verified")
-    commit_summary(info,folder)
+    commit_result(info,folder)
     offload(folder,info,label)
+
+
+def release_full():
+    """Judge the 133 intervals when all are finished and on GitHub. Only then the full Northridge pair starts, as XY and as YX, once."""
+    queue=CASES/"Nonlinear_Queue"
+    with (BASE/"QuickChecks.csv").open(encoding="utf-8-sig") as f:
+        folder,state,jobs=queue_pace.merged(queue,{queue_pace.key(e):e for e in csv.DictReader(f)})
+    gates=[json.loads(path.read_bytes())["status"] for path in queue.glob("*/NorthridgeGate.json")]
+    if (state["status"]!="FINISHED" or any(job["status"]!="DONE" for job in jobs) or "DISPATCHED" in gates or
+            len(list((BASE/"Published").glob("window_*.json")))!=133):
+        return "DISPATCHED" if "DISPATCHED" in gates else "WAITING"
+    if not (folder/"NorthridgeGate.json").exists():
+        import after_windows
+        after_windows.evaluate(folder.name)
+    return json.loads((folder/"NorthridgeGate.json").read_bytes())["status"]
 
 
 def main():
@@ -395,16 +480,20 @@ def main():
     elif args.action=="restore": restore(args.name,args.dest)
     elif args.action=="sweep": sweep()
     else:
-        print("Watching",BATCH,"for finished results",flush=True)
+        import psutil
+        mark=BASE/"Publisher.json"
+        if mark.is_file():
+            other=json.loads(mark.read_bytes())
+            if psutil.pid_exists(other["pid"]) and abs(psutil.Process(other["pid"]).create_time()-other["started"])<1:
+                print("Another publishing program works already",flush=True)
+                return
+        mark.write_text(json.dumps(dict(pid=os.getpid(),started=psutil.Process().create_time())),encoding="utf8")
+        print("Watching every queue for finished results",flush=True)
         while not (BASE/"StopArchive").exists():
             try:
                 sweep()
-                gate=CASES/"Nonlinear_Queue"/BATCH/"NorthridgeGate.json"
-                if gate.exists():
-                    marks=list((BASE/"Published").glob("window_*.json"))
-                    full=list((BASE/"Published").glob("full_*.json"))
-                    if len(marks)==133 and (len(full)==7 or json.loads(gate.read_bytes())["status"]=="HELD"):
-                        break
+                if release_full()=="HELD" or len(list((BASE/"Published").glob("full_Northridge_*.json")))==FULL_RUNS:
+                    break
             except (OSError,ValueError,KeyError,RuntimeError,subprocess.SubprocessError,zipfile.BadZipFile) as exc:
                 print(time.ctime(),type(exc).__name__,str(exc).split("?")[0][:165],flush=True)
             time.sleep(180)
