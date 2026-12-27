@@ -1,0 +1,74 @@
+{
+  "batch": "20261227_182601",
+  "observed_utc": "2026-12-27T14:46:18.811344+00:00",
+  "manifest_sha256": "868d3a954cbbe585e15b887e80cc28ec81acb1324e182a588402cec0543cead4",
+  "steady_workers": 4,
+  "conditional_ceiling": 5,
+  "six_enabled": false,
+  "counts": {
+    "RUNNING": 4,
+    "WAITING": 129
+  },
+  "same_solver_processes": true,
+  "advancement_since_handoff_s": {
+    "M0": 0.0675,
+    "M1": 0.0475,
+    "M2": 0.0475,
+    "M3": 0.0775
+  },
+  "active_settings_verified": true,
+  "relaxed_steps": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "reserve_GiB": 2.5,
+  "commit_reserve_GiB": 3.0,
+  "available_GiB": 8.14,
+  "commit_free_GiB": 17.89,
+  "workers": [
+    {
+      "layout": "M0",
+      "resident_GiB": 1.917,
+      "peak_resident_GiB": 2.22,
+      "private_GiB": 2.649
+    },
+    {
+      "layout": "M1",
+      "resident_GiB": 1.923,
+      "peak_resident_GiB": 6.981,
+      "private_GiB": 2.631
+    },
+    {
+      "layout": "M2",
+      "resident_GiB": 1.99,
+      "peak_resident_GiB": 2.227,
+      "private_GiB": 2.669
+    },
+    {
+      "layout": "M3",
+      "resident_GiB": 2.127,
+      "peak_resident_GiB": 6.999,
+      "private_GiB": 2.603
+    }
+  ],
+  "available_required_after_four_GiB": {
+    "5": 7.04,
+    "6": 9.54
+  },
+  "cpu_logical": 32,
+  "cpu_physical": 24,
+  "cpu_percent_3s": 30.2,
+  "disk_free_GiB": 82.14,
+  "note": "Incremental RAM estimates assume warm setups and observed active working sets. The scheduler tests actual available RAM, commit, active growth, model demand caches, process progress and free disk again before admission. The ceiling is not achieved concurrency or a speed guarantee.",
+  "verified_setup_caches": {
+    "M0": true,
+    "M1": true,
+    "M2": true,
+    "M3": true,
+    "M4": false,
+    "M5": false,
+    "M6": false
+  }
+}

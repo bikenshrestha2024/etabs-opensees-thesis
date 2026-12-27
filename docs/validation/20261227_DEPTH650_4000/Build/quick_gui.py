@@ -103,7 +103,8 @@ def launch(start):
                 folder = root/'Nonlinear_Queue'/queue_pace.BATCH
                 report = queue_pace.summary(folder)
                 counts = report['counts']
-                age = time.time() - read(folder/'Status.json')['updated']
+                state = read(folder/'Status.json')
+                age = time.time() - state['updated']
                 text = (f"Quick checks    {counts.get('DONE',0)}/133 complete    ·    "
                         f"{counts.get('RUNNING',0)} running    ·    {counts.get('WAITING',0)} waiting    ·    "
                         f"{counts.get('FAILED',0)} failed")
@@ -120,6 +121,12 @@ def launch(start):
                              f"    ·    ~{report['transient_days_at_current_pace']:.1f} days of solving left at this pace")
                 else:
                     text += '    ·    Measuring pace'
+                if report['status']=='RUNNING' and (folder/'Parallel.json').is_file():
+                    limit = read(folder/'Parallel.json')
+                    if limit.get('batch')==folder.name:
+                        started = {r['layout'] for r in report['active'] if r['stage'] in ('transient','paused')}
+                        started.update(r['layout'] for r in state['jobs'] if r['status']=='DONE')
+                        text += f"    ·    {len(started)}/7 layouts started    ·    up to {limit['workers']} if resources allow"
                 text += f"    ·    {shutil.disk_usage(root).free/2**30:.1f} GiB free"
                 archived = sum(1 for _ in (base/'Build/Published').glob('window_*.json'))
                 display.set(text+f'    ·    {archived} windows on GitHub')
@@ -137,9 +144,13 @@ def launch(start):
         table=next(x for x in all_fields if isinstance(x,ttk.Treeview))
         records=[table.item(i,'values') for i in table.get_children()]
         if not start: print(display.get(),flush=True)
+        for row in records:
+            if row[4]=='RUNNING':
+                print('Live row',row[0],row[5:8],row[9:11],row[13:15],flush=True)
         print('Visible rows',len(records),'active',sum(r[4]=='RUNNING' for r in records),'waiting',sum(r[4].startswith('WAITING') for r in records),flush=True)
     win.after(1200,describe)
     win.after(7200,describe)
+    win.after(12600,describe)
     print('GUI started', 'requested queue' if start else 'monitor', flush=True)
     win.mainloop()
 

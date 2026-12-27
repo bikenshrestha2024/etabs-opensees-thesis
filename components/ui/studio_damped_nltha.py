@@ -250,7 +250,7 @@ def _live_control(folder, control, alive):
                 and alive(folder))
 
 
-def result_row(name, saved, now=None, alive=run_health.process_alive):
+def result_row(name, saved, now=None, alive=run_health.process_alive, *, live=None):
     """Format one saved run without turning a screen result into an acceptance.
 
     [REF docs/source/components/ui/studio_damped_nltha.py.md]
@@ -285,6 +285,9 @@ def result_row(name, saved, now=None, alive=run_health.process_alive):
                 status, left, pace = "PAUSED LIVE", None, ""
             elif control.get("pause_requested"):
                 status = "PAUSE REQUESTED"
+    preview = live is not None and active and status != "Ended early" and plan["level"] == "NONLINEAR_RC"
+    if preview:
+        r = {**live, **r}
     drift = {n: v["ratio"] for n, v in (r.get("drift_screen") or {}).items()} or r.get("peak_drift") or {}
     shear, legs = r.get("base_shear_peak_kN") or {}, r.get("device_peaks")
     if legs is None and plan["level"] == "NONLINEAR_RC":        # the nonlinear runs keep the damper peaks in their own folder
@@ -293,18 +296,21 @@ def result_row(name, saved, now=None, alive=run_health.process_alive):
     end = r.get("target_s", r.get("record_s", 0))
     walls = r.get("wall_checks") or {}
     number = lambda value, form: "" if value is None else format(value, form)
+    pending = "Reading" if preview and "accepted_s" in r else "Setup" if preview else ""
+    use = walls.get("aci_wall_shear_use") or {}
+    ratios = "/".join(number(use[k], ".2f") for k in ("STOREY", "PIER") if k in use)
+    rotation = "N/A" if preview and plan.get("coupling_beams") != "HINGE" else pending
     return (name, plan["event"], plan["orientation"], plan["limit_state"],
             {"COMPLETED_FULL_RECORD": "Full record", "COMPLETED_TRUNCATED_TRIAL": "Trial (partial)"}.get(status, status),
             f"{r['accepted_s']:.2f} / {end:.2f}" if "accepted_s" in r else "",
-            *(number(100 * drift[n] if n in drift else None, ".4f") for n in "XY"),
+            *(number(100 * drift[n] if n in drift else None, ".4f") or pending for n in "XY"),
             f"{100 * runner.DRIFT_LIMITS[plan['limit_state']]:.1f}",
-            *(number(shear.get(n), ",.0f") for n in "XY"),
+            *(number(shear.get(n), ",.0f") or pending for n in "XY"),
             *("no FVD" if no_fvd else number(max((d[key] for d in legs or ()), default=None), form)
               for key, form in (("force_kN", ",.0f"), ("stroke_mm", ".2f"))),
             # Shear over the ACI 318-25 rule: all walls of a direction, then the single piers. Runs of earlier versions saved the NBC design limit only.
-            "/".join(number(v, ".2f") for v in (walls.get("aci_wall_shear_use") or {}).values()) or
-            "/".join(number(walls[k], ".2f") + " NBC" for k in ("highest_plane_stress_ratio", "highest_pier_stress_ratio") if walls.get(k) is not None),
-            number(walls.get("highest_beam_rotation_rad"), ".5f"),
+            ratios or "/".join(number(walls[k], ".2f") + " NBC" for k in ("highest_plane_stress_ratio", "highest_pier_stress_ratio") if walls.get(k) is not None) or pending,
+            number(walls.get("highest_beam_rotation_rad"), ".5f") or rotation,
             pace, number(left, ".2f") if active else "")
 
 
@@ -640,6 +646,8 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
     layout = json.loads(case.config_path.read_bytes()).get("outrigger_layout") or {}
     own_name = layout.get("variant") or "Source"
     depth650 = json.loads(case.config_path.read_bytes()).get("member_scope", {}).get("study") == "Depth650_4000"
+    from components.ui.live_nltha import LivePeaks
+    peaks = LivePeaks()
     queue, folders, timer = Queue(), {}, None
     sizes, nominal = [], None
     if _receipt(case).is_file():
@@ -651,7 +659,7 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
     ttk.Label(tab, wraplength=960, justify="left", text=(
         f"Base tab {own_name}   ·   32 physical supports, wall-base points kept as mesh   ·   gravity first, P-Delta on   ·   "
         + ((f"{legs} FVD legs for numerical screening only" if depth650 and not sizes else f"{legs} FVD legs from the saved sizing review") if layout.get("damped") else "conventional case, no FVDs")
-        + "\nResearch runs. A drift inside the limit is a screen, not design acceptance.")).pack(anchor="w")
+        + "\nRunning rows show partial peaks from saved steps. Wall/pier shows storey and pier ratios. Checkpoints can lag. Research screening only.")).pack(anchor="w")
     form = ttk.Frame(tab)
     form.pack(fill="x", pady=4)
     pairs = tk.Listbox(form, selectmode="extended", height=5, exportselection=False, width=22)
@@ -856,11 +864,20 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
             picked = {folders[item] for item in table.selection() if item in folders}
             roots = {name: (Path(root), digest) for name, root, digest in cases()}
             queues = live_queues(case.root.parent)
-            seen, rows, warnings = [], [], []
+            if monitor_quick and len(queues) == 1 and queues[0].get("workers") in WORKERS:
+                current_limit = str(queues[0]["workers"])
+                if values["Parallel runs"].get() != current_limit:
+                    values["Parallel runs"].set(current_limit)
+            seen, rows, warnings, reading = [], [], [], set()
             for name, (root, digest) in roots.items():
                 for saved in runner.saved_runs(root, digest):
                     try:
-                        row = result_row(name, saved)
+                        live = None
+                        if (saved["card"]["plan"]["level"] == "NONLINEAR_RC" and
+                                saved["result"].get("status", "STARTING") in ACTIVE):
+                            reading.add(saved["folder"])
+                            live = peaks.sample(saved)
+                        row = result_row(name, saved, live=live)
                     except (OSError, ValueError, KeyError, TypeError) as exc:
                         warnings.append(f"{name} · {exc}")
                         plan = saved["card"].get("plan", {})
@@ -868,6 +885,7 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
                                plan.get("limit_state", ""), "Check output")
                     rows.append((row, saved["folder"]))
                     seen.append((name, saved))
+            peaks.retain(reading)
             rows.extend((row, None) for row in _pending_rows(queues, roots, seen))
             position = table.yview()[0]
             table.delete(*table.get_children())
@@ -1030,7 +1048,12 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
         quick_check()
     if launch_verified_quick:
         start(authorized_queue=True)
-    win.bind("<Destroy>", lambda e: win.after_cancel(timer) if e.widget is win and timer else None, add="+")
+    def release_reader(event):
+        if event.widget is win:
+            if timer:
+                win.after_cancel(timer)
+            peaks.close()
+    win.bind("<Destroy>", release_reader, add="+")
     return queue
 
 
