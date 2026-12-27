@@ -1,0 +1,21 @@
+{
+  "task": "Start the next run when one ends, also when memory is short",
+  "editor": "Claude Code",
+  "model": "Claude Opus 5.6",
+  "utc": "2026-12-27T18:29:08Z",
+  "branch": "main",
+  "base_sha": "08c768f22",
+  "edited_paths": [
+    "components/nonlinear_time_history/batch_execution.py",
+    "tests/test_queue_control.py",
+    "docs/source/components/nonlinear_time_history/batch_execution.py.md",
+    "docs/source/components/ui/studio_damped_nltha.py.md",
+    "docs/source/tests/test_queue_control.py.md"
+  ],
+  "existing_code_search": "_memory_sample is the one place where the queues read the memory of their solvers. No second rule was added.",
+  "finding": "M6 was the only layout without its saved coupling-beam strength. That one calculation needs 7.5 GiB, and 6 GiB were free. The rule also counted memory that Windows had moved out of the working set as growth still to come. The six solvers held 2.6 to 2.7 GiB each, whether they had just passed gravity or had finished 75 percent.",
+  "change": "The memory of a running solver is the larger of its working set and its private memory. The coupling-beam strength of M6 was calculated on its own while the six solvers were paused for some minutes.",
+  "result": "No run was closed. The solver, model and recorders are unchanged.",
+  "test_result": "The test failed first. The 142 tests of the queues and of both callers pass.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED"
+}

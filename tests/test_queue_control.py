@@ -164,6 +164,19 @@ def test_a_second_queue_waits_for_memory_beside_a_working_one(monkeypatch):
     assert queue._room(job)
 
 
+def test_memory_that_windows_set_aside_is_no_growth_of_a_run(monkeypatch):
+    """Runs past gravity hold 2.7 GiB. Windows keeps only a part of it in memory, and the next run still has to start."""
+    import psutil
+    from components.nonlinear_time_history import batch_execution as batch
+    gib = 2**30
+    held = {1: SimpleNamespace(rss=int(1.5 * gib), private=int(2.7 * gib)), 2: SimpleNamespace(rss=2 * gib, private=gib), 3: SimpleNamespace(rss=gib)}
+    monkeypatch.setattr(psutil, "Process", lambda pid: SimpleNamespace(memory_info=lambda: held[pid]))
+    monkeypatch.setattr(psutil, "virtual_memory", lambda: SimpleNamespace(available=5 * gib))
+    available, used = batch._memory_sample([1, 2, 3])
+    assert (available, used) == (5 * gib, [int(2.7 * gib), 2 * gib, gib])
+    assert batch._can_start_parallel_worker(available, used[:1] * 6, int(2.5 * gib))
+
+
 def _names(queue):
     return [j["name"] for j in queue.waiting]
 
@@ -260,8 +273,9 @@ def test_a_queue_that_was_taken_over_is_found_again(tmp_path, monkeypatch):
     folder.mkdir()
     (tmp_path / "Jobs_1.json").write_text(json.dumps([dict(name="M0", root=str(tmp_path))]))
     (tmp_path / "Queue_1.log").write_text(f"[QUEUE] {folder}\n")
-    process = SimpleNamespace(cmdline=lambda: ["python", "-m", ui.__spec__.name, "--take-over", str(folder)])
-    monkeypatch.setattr(psutil, "process_iter", lambda: [process])
+    command = ["python", "-m", ui.__spec__.name, "--take-over", str(folder)]
+    process, itself = SimpleNamespace(pid=1, cmdline=lambda: command), SimpleNamespace(pid=os.getpid(), cmdline=lambda: command)
+    monkeypatch.setattr(psutil, "process_iter", lambda: [itself, process])      # a second takeover has the same command and must not end itself
     assert ui.queue_process(folder) == (process, [dict(name="M0", root=tmp_path)])
     with pytest.raises(ValueError, match="not found"):
         ui.queue_process(tmp_path / "other")

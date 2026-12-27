@@ -1,0 +1,18 @@
+{
+  "task": "Let a queue be handed over a second time",
+  "editor": "Claude Code",
+  "model": "Claude Opus 5.6",
+  "utc": "2026-12-27T18:15:29Z",
+  "branch": "main",
+  "base_sha": "8bab1b8b4",
+  "edited_paths": [
+    "components/ui/studio_damped_nltha.py",
+    "tests/test_queue_control.py"
+  ],
+  "existing_code_search": "queue_process already finds the queue process. One condition was added.",
+  "finding": "The process that takes over a queue has the same command as one that took it over before. It found itself, took itself for the old one and ended. The queue and its solvers went on with the old process.",
+  "change": "queue_process leaves out its own process.",
+  "result": "No run was lost or changed.",
+  "test_result": "The test failed first. All tests that use the module pass.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED"
+}

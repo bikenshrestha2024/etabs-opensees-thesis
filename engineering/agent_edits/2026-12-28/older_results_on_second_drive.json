@@ -1,0 +1,115 @@
+{
+  "task": "Free space on the system drive without losing a result",
+  "editor": "Claude Code",
+  "model": "Claude Opus 5.6",
+  "utc": "2026-12-27T18:38:15Z",
+  "branch": "main",
+  "base_sha": "08c768f22",
+  "edited_paths": [
+    "docs/validation/20261227_DEPTH650_4000/README.md",
+    "docs/validation/20261227_DEPTH650_4000/Build/test_results_archive.py",
+    "engineering/registry/WORK_BOARD.csv"
+  ],
+  "existing_code_search": "The MRSM folders of U900_4000 were moved the same way on 27 December. The same place and the same kind of link are used.",
+  "moved": [
+    {
+      "source": "Export5_Full_Core_5s/SoilC_20261219_5s/One_Metre/Fitted_Kobe",
+      "files": 2249,
+      "bytes": 1566091462
+    },
+    {
+      "source": "Export5_Full_Core_5s/SoilC_20261219_5s/One_Metre/Joint_Review",
+      "files": 2257,
+      "bytes": 1419841200
+    },
+    {
+      "source": "Export5_Full_Core_5s/SoilC_20261219_5s/One_Metre/Layouts_Study",
+      "files": 1476,
+      "bytes": 1153443449
+    },
+    {
+      "source": "Member4000/Cases/M0/05_MRSM",
+      "files": 782,
+      "bytes": 1310078277
+    },
+    {
+      "source": "Member4000/Cases/M1/05_MRSM",
+      "files": 782,
+      "bytes": 1311640922
+    },
+    {
+      "source": "Member4000/Cases/M2/05_MRSM",
+      "files": 782,
+      "bytes": 1310091903
+    },
+    {
+      "source": "Member4000/Cases/M3/05_MRSM",
+      "files": 782,
+      "bytes": 1314083757
+    },
+    {
+      "source": "Member4000/Cases/M4/05_MRSM",
+      "files": 782,
+      "bytes": 1312593714
+    },
+    {
+      "source": "Member4000/Cases/M5/05_MRSM",
+      "files": 782,
+      "bytes": 1317837272
+    },
+    {
+      "source": "Member4000/Cases/M6/05_MRSM",
+      "files": 782,
+      "bytes": 1315007070
+    },
+    {
+      "source": "Selective650_4000/Cases/M0/05_MRSM",
+      "files": 758,
+      "bytes": 1270552111
+    },
+    {
+      "source": "Selective650_4000/Cases/M1/05_MRSM",
+      "files": 758,
+      "bytes": 1271990583
+    },
+    {
+      "source": "Selective650_4000/Cases/M2/05_MRSM",
+      "files": 758,
+      "bytes": 1270552164
+    },
+    {
+      "source": "Selective650_4000/Cases/M3/05_MRSM",
+      "files": 758,
+      "bytes": 1274200921
+    },
+    {
+      "source": "Selective650_4000/Cases/M4/05_MRSM",
+      "files": 758,
+      "bytes": 1272803290
+    },
+    {
+      "source": "Selective650_4000/Cases/M5/05_MRSM",
+      "files": 758,
+      "bytes": 1277524007
+    },
+    {
+      "source": "Selective650_4000/Cases/M6/05_MRSM",
+      "files": 758,
+      "bytes": 1275035866
+    },
+    {
+      "source": "Outrigger_Storey_Study/SLS",
+      "files": 4,
+      "bytes": 226036825
+    },
+    {
+      "source": "Outrigger_Storey_Study/ULS",
+      "files": 4,
+      "bytes": 226036521
+    }
+  ],
+  "change": "Each folder was copied, every file compared by SHA-256, the old folder replaced by a folder link and the copy compressed. A folder with a file in use or changed within the hour is refused.",
+  "result": "19 folders, 16770 files, 22.7 GB. No NLTHA run was removed. The saved MRSM checks of three moved cases open through the old paths.",
+  "test_result": "A trial folder with a file in use was refused. 12 files of every moved folder were hashed again through the old path. The test of the member history offload now also covers enough free space.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED"
+}

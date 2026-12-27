@@ -638,7 +638,7 @@ def queue_process(folder):
             command = process.cmdline()
         except psutil.Error:
             continue
-        if __spec__.name not in command:
+        if __spec__.name not in command or process.pid == os.getpid():      # the process that takes over has the same command
             continue
         if "--jobs" in command:
             lists = [Path(command[command.index("--jobs") + 1])]

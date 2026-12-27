@@ -81,7 +81,7 @@ These are named in code comments and have no master-index row. `NLTHA_SOURCE_KEY
 | Module | Lines | Tags | Module-level tag | Sources cited | Internal cross-references |
 |---|---|---|---|---|---|
 | `aci_wall_shear` | 168 | 13 | yes | ACI 318-25, ASCE/SEI 7-22 | 11 |
-| `batch_execution` | 333 | 9 | none: process scheduling and input-hash binding; no literature basis | - | 8 |
+| `batch_execution` | 335 | 9 | none: process scheduling and input-hash binding; no literature basis | - | 8 |
 | `buckling_braces` | 227 | 14 | yes | ANSI/AISC 341-22, ANSI/AISC 342-22, ANSI/AISC 360-22, L053, L323 | 10 |
 | `building_exploratory` | 1956 | 33 | yes | Charney 2008, Christopoulos & Filiatrault 2006, L031, L045, L046, L299, L300, L301, LATBSDC 2020, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, PEER TBI 2017, R01, Uang & Bertero 1990, Zareian & Medina 2010 | 16 |
 | `component_response` | 453 | 8 | yes | L007 | 7 |

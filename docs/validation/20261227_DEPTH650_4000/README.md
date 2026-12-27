@@ -77,6 +77,8 @@ The Excel workbook and the Word report of each run are files of the same release
 
 When free space falls below 18 GiB, only a finished `Member_History.f32` with a matching published summary and independently verified download can be offloaded. Its local index, receipt, member checks and all other results stay in place. Opening an offloaded member history in the updated Studio downloads the ZIP and verifies the ZIP, index and recorder hashes before use. Internet access and space for the ZIP and the recorder are required. Keep the original copies of the study inputs separately. The release is a results archive.
 
+On 28 December 2026 19 result folders of earlier studies, 16,770 files and 22.7 GB, went from the system drive to the second drive of the workstation. They hold the MRSM results of the beam trials Member4000 and Selective650_4000, three groups of Kobe pilots of 21 December and the outrigger storey study. Each file was compared by SHA-256 after copying. A folder link stands at every old path, so the programs open these results as before. A list with the hash of each file is stored beside them. No result was deleted, and the current building was not touched.
+
 ## Continuing a long analysis
 
 Use **Hibernate PC…** in the monitor after saving work. Confirming it hibernates the entire workstation. Pausing one solver leaves the computer on. Hibernation stops computation until Windows restores the same session. A restart, forced shutdown or loss of the session can require rerunning the interrupted window. Closing the monitor alone leaves the detached workers running.

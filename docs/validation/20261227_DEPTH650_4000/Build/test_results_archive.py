@@ -50,6 +50,9 @@ class Storage(unittest.TestCase):
             pub.mkdir()
             (pub/(label+".json")).write_bytes(arc.dump(dict(archive=info,layout="M2",screen={},member_sha256=info["member_sha256"])))
             disk=shutil.disk_usage(root)
+            with patch.object(shutil,"disk_usage",return_value=disk._replace(free=18*2**30)):     # enough space keeps the history here
+                arc.offload(folder,info,label)
+            self.assertTrue(source.exists())
             with patch.object(arc,"BASE",root),patch.object(arc,"CASES",root),patch.object(
                     shutil,"disk_usage",return_value=disk._replace(free=3*2**30)):
                 source.write_bytes(b"changed")

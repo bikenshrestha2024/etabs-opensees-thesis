@@ -88,7 +88,7 @@ The sections move to the next row on a narrow window.
 
 It never closes another run. A second queue beside a working one starts its first run only when enough memory is free.
 
-**Order and memory.** A run starts as soon as another one ends and the free memory is enough. The first run of a layout calculates its coupling-beam strength once and needs about 7.5 GiB more for that. One smaller run may pass it. After that the memory of the finished runs is kept for it, so a complete set of M0 to M6 stays together.
+**Order and memory.** A run starts as soon as another one ends and the free memory is enough. The first run of a layout calculates its coupling-beam strength once and needs about 7.5 GiB more for that. One smaller run may pass it. After that the memory of the finished runs is kept for it, so a complete set of M0 to M6 stays together. A run past gravity counts with all the memory it has allocated, about 2.7 GiB, also when Windows has moved a part of it out of physical memory. It does not grow further, so the next run needs 2.5 GiB and the 2 GiB kept for the desktop.
 
 **Marker of the earthquake.** The column **Of record s** shows the first and last second of a run and the length of the whole earthquake. The bar below the table draws the same for the chosen run: grey is the whole earthquake, light blue the studied seconds and dark blue the part that is calculated. How the seconds were chosen is in [peak time intervals](../nonlinear_time_history/peak_window.py.md).
 
