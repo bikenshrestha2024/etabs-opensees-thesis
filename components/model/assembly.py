@@ -1081,14 +1081,27 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
                 'native_beam_object_count':native_proof['native_beam_objects'],
                 'candidate_weight_kN':native_proof['opensees_beam_clear_weight_candidate_kN'],
                 'applied_to_new_export_only':True}
+        weight_metadata=meta.get('frames',{})
+        resize_faces=cfg.get('uniform_frame_trial',{}).get('use_column_faces',False)
+        if resize_faces:
+            if beam_weight_policy!='ETABS_BEAM_CLEAR_LENGTH':
+                raise ValueError("Column face trial requires the verified source clear-length convention")
+            from components.model.beam_weight_convention import trial_beam_faces
+            weight_metadata=trial_beam_faces(segments,weight_metadata)
         beam_weight_audit,beam_weight_intervals=build_beam_weight_audit(
-            segments,meta.get('frames',{}),
+            segments,weight_metadata,
             policy=beam_weight_policy,
             etabs_clear_weight_confirmed=cfg['etabs_clear_beam_weight_confirmed'])
+        if resize_faces:
+            beam_weight_audit["status"]="TRIAL_COLUMN_FACES_AFTER_ORIGINAL_SOURCE_AUDIT"
+            for row in beam_weight_audit["rows"]:
+                row["evidence_state"]="TRIAL_FACES_OR_RETAINED_WALL_OFFSET"
         export_beam_weight_audit(folder,beam_weight_audit)
         report['etabs_beam_weight_audit']={
             k:v for k,v in beam_weight_audit.items() if k!='rows'}
-        if beam_weight_policy=='ETABS_BEAM_CLEAR_LENGTH':
+        if resize_faces:
+            report['warnings'].append("Trial beam weights use new column faces and original wall offsets. Research geometry only.")
+        elif beam_weight_policy=='ETABS_BEAM_CLEAR_LENGTH':
             report['warnings'].append(
                 'Beam weight uses ETABS original beam clear lengths, with source offset evidence and reviewed source beam self-weight; structural stiffness, columns, shells, and braces unchanged.')
         volume_policy=cfg['joint_volume_weight_policy']

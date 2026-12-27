@@ -1,0 +1,72 @@
+# P36 transfer and diagonal reinforcement within the 600 mm wall
+
+**HOLD.** The 700 × 1,000 beam and 1,200 square columns are geometry overlays on the existing axes. The common cage trial uses 235303 actions only. U700 results have a separate reader below. Openings, wall and pier dimensions remain fixed. No external thickening, extra support, hard link or assumed concrete strength increase was introduced.
+
+## Coupling beam and jamb
+
+[Headers](Headers.csv) use the seven-layout [action table](../../20261227_HIERARCHY/Bars/Header_actions.csv). Levels 1–9 keep five 137 mm cells per diagonal at 16.6°. Levels 10–25 try four 143 mm cells at 19.5°, except 7.75° at the roof. Each cell contains four Ø32 bars. Keep 25 mm between cells, Ø12 hoops at 49 mm, 24 mm inside radius and 135° hooks with 72 mm tails. Develop each diagonal 1,728 mm past the jamb along its axis. One diagonal uses each concrete leaf. Keep the first 85 mm for trim and curtains.
+
+The enlarged upper cells increase ideal bend clearance from 0.93 to 2.34 mm and tail clearance from 1.74 to 3.86 mm. The lower cells retain 0.93 and 1.03 mm, too little to establish construction tolerance. Minimum leaf gap is 27 mm. The maximum hoop index is 0.986 with the common gross footprint and gaps excluded from the core. This area convention needs acceptance. The old envelope peaks at 0.98894. No full construction check follows from a positive nominal separation.
+
+[Jambs](Jambs.csv) count 200 header ends. Even the Ø8 horizontal tie, with 25 mm work clearance, is blocked over at least 430.65 mm of height in both trial slope directions, allowing its position to vary throughout the boundary width. Of these, 80 occur at a saved boundary trigger. The remaining seats still require checks for vertical continuity, trim, shear and anchorage. Do not remove a required confining tie.
+
+[Slots](Slots.csv) try regular horizontal passages without projecting the wall. Use the seven archived controlling end pairs per header, angles 1 to 35° at 0.05° and Ø16, 20, 22, 25, 28, 32, 36 and 40. Within a 147 mm strip, allow optimistic 8 mm diagonal links and the maximum integer number of bar columns. A fixed transverse crossing needs a clear centre pitch of at least bar diameter + wall tie diameter + twice the work gap. To put a tie in each slot at most 100 mm apart, this pitch cannot exceed 100 cos α. Include 54 bar diameters of straight embedment, 1,942 mm available reach, 40 mm cover and roof termination. Trials with a merged band ≤100 mm are outside this simplification.
+
+At 25 mm work gap, 48 of the 80 triggered seats have no candidate at Ø16 below level 6 and Ø12 above. Even Ø8 leaves 36 without a candidate. At a hypothetical 15 mm all have a slot candidate. That is only a geometric lower bound. New controlling cases at changed angles, actual diagonal hoop legs, hook radii, stagger, engagement of wall bars, corner and trim steel, plate penetrations, concrete placement and cyclic qualification remain unresolved. No clearance was relaxed. [Frame](Frame.csv) uses axis-aligned boxes around whole cages and frame segments including the nominal source diagonals that host dampers. The conservative beam prism extends 1,000 mm above and below the axis. Intersections flag joints for routing, not bar collisions. Columns remain clear. No damper hardware or beam bar paths are inferred.
+
+## Connector layouts
+
+The studs are Ø19 × 160 mm after welding with a 32 mm head, Fu 450 MPa, on both faces of a centred 36 mm plate. Both 282 mm leaves retain 37 mm between the head plane and the reserved 85 mm. Exclude every diagonal envelope plus 16 mm head radius and 25 mm clearance. [Masks](Masks.csv) give Cartesian x and z positions measured from the lower left of each pier, less the listed x/z omissions per face.
+
+| Arrangement | Description | Largest collective steel index | Largest local elastic index |
+|---|---|---:|---:|
+| reference | Original pitches with the new upper cages | 0.736 | 4.769 |
+| reserve | Also omit sites within 345 mm of the central Y wall on 4 m piers | 0.897 | 5.051 |
+| compact | 80 mm nominal pitch in X walls and 80 × 100 in Y walls | 0.669 | 5.107 |
+| intact | Keep only complete rows on 4 m piers, relax Y-wall pitch to 150 × 100 | 0.799 | 3.879 |
+
+The latter two keep 604 mm between central columns of studs at the Y-wall intersection. Assuming 40 mm cover to a face bar at that crossing leaves just 26 mm to a stud head. Confirm both curtains, embedded boundary steel and the weld detail. Broken rows in each of the first three layouts leave 50 piers with aligned gaps over 608 mm. This conservative axis screen alone cannot establish code spacing around an irregular omission. The intact option avoids those internal gaps but leaves a free end band up to 590 mm. Check buckling and separation in that band. Its 214,792 shanks per layout also require a revised weight and installation assessment.
+
+[Summary](Summary.csv) and [all results](Results.csv) vary the transfer force from 25% to 50% and 100% of the expected plate benchmark 0.6 × 1.1 × 345 × 36 × width in N. The actual collective target is the lesser of expected steel and RC shear capacities. The RC value has not been established. The net concrete stress at the first local shank limit of the intact case is 3.747 MPa in a 2 m pier. Do not select a load fraction just to achieve a pass.
+
+The end-fed, symmetric strip uses Gtw/Δz for steel and both concrete leaves, steel E = 200 GPa, ν = 0.30, concrete E = 0.5 or 0.7 times 33.54102 GPa, ν = 0.20. Condensing common translation gives relative rigidity gs gc/(gs+gc). Reacting the steel top load through the concrete bottom splits the relative nodal load in proportions gs and gc at bottom and top. Each shank has a trial 25, 100 or 400 kN/mm stiffness. Balance the resultant and every row. The elastic index compares the most heavily loaded shank to 0.75 × 0.65 × Fu × area = 62.20 kN. An independent idealized redistribution caps each shank at this same value and solves again. For intact rows the maximum slip at full benchmark is 2.8254 mm. A design resistance is not a measured plateau. Reversed loading, cyclic damage, welds, concrete breakout, anchor reinforcement, tension from local buckling and combined action remain open. Close groups at less than three anchor heights require explicit treatment.
+
+## Evidence and reproduction
+
+- [Wang, Wang and Lu, Engineering Structures 160, 281–292](https://doi.org/10.1016/j.engstruct.2018.01.050), Table 1, Fig. 2 and §§3–6. Sixteen composite and three RC walls. The 4 and 6 mm plates, Ø6 studs and perforated ties illustrate alternative load paths. Studded specimens showed better crack control. These tests do not establish a P36 spring law.
+- [Ji et al., Journal of Structural Engineering 149(11)](https://ascelibrary.org/doi/abs/10.1061/JSENDH.STENG-11803), supplied manuscript pp. 6–7, 11, 14–17 and 20–22, Figs. 2, 11 and 16. Two flanged specimens used 6 mm plates, Ø8 × 40 studs at 100, welded I-shaped boundaries and transverse steel through holes. Higher compression raised peak resistance but reduced ultimate shear strain. The OpenSees model assumed equal displacements at coincident nodes. That assumption cannot test slip or qualify an aperture. The 536 parametric models were monotonic.
+- [NBC 105:2025](https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf#page=101), Annex A §§4.2.3, 4.3, Table 4.3 and §§5.3–5.6. The work gap and axial extension to Eq. 5.5.2(b) are project assumptions.
+- [ANSI/AISC 341-22](https://www.aisc.org/globalassets/aisc/publications/standards/a341-22w.pdf#page=181), §§D2.8, H6.3, H6.5c–d, H6.6c–d. Keep boundary demand from expected steel plus active RC separate from connector demand. ANSI/AISC 360-22, *Specification for Structural Steel Buildings*, §I8.3, pp. 16.1-116–119, Eq. I8-3 and §§I8.3b–e. Minimum length for normal-weight combined loading is 152 mm, minimum head diameter 30.4 mm and pitch limits 76–608 mm.
+
+Run from the repository root using the project interpreter. Substitute the actual script folder for PLATE.
+
+```
+python -B PLATE/transfer.py ../outputs/Common550_CHS406x20_P36
+python -B PLATE/windows.py
+python -B PLATE/replay.py ../outputs/Trial700/U700/M1
+```
+
+The first two commands verify archived sources and run isolated geometry and static screens. Replace U700/M1 with U700 for all seven layouts. The reader pins the ordered seven model hashes in the U700Gravity.csv register located in Frame/Public or Frame. The last command accepts one or more fresh layout folders after all 49 combinations are available. It verifies model identity, frame dimensions, P36 cells, unplated header centroids and excludes hash-matched damper hosts from CHS checks. It writes layout-specific header and pier checks beside the script. The full-pier index routes all pier shear through the interface as an extreme probe. It cannot replace true relative force histories or the separate expected-strength check. Compare the model hash before using saved results. No new confined strain or nonlinear acceptance is inferred.
+## Second iteration with fixed openings
+
+**Reject both candidate details.** The following studies deliberately retain the same project clearances and use the frozen 235303 actions or the P36 benchmark. Neither is a result from U700. Reproduce with `python -B PLATE/tips.py` and `python -B PLATE/channels.py` after the first geometry pass.
+
+### Individual straight terminations
+
+[Individual tips](IndividualTips.csv) revisit the 28 headers on levels 2–8 that contain the 48 triggered seats missed by the first slot search. Try 16Ø36 per diagonal in four two-row cells. Screen the seven previously reported end pairs of each beam across 14–18° in 0.002° steps. A common square-cut end extends the longest bar by the cage depth times sin α in plan. Instead let every bar terminate 1,944 mm along its axis from its own face interception. All tips then lie on a vertical plane. This is a geometric sensitivity to detailing the return, without reducing 1.5 times development.
+
+For a fixed crossing station, the unbroken pitch between adjacent Ø36 centres normal to the diagonal must be at least 36 + tie diameter + 2 × 25. One tie every 100 mm vertically permits at most 100 cos α. **None** of the 28 has an admissible pitch with Ø12 or Ø16. The Ø10 case nominally fits all 28. At the limiting storey 4 threshold the available angular range is only 16.166–16.260°. Even at the low end the extra half-clearance is 0.023 mm, with utilization 0.99992. The individual reach drops from 2,074.28 to 1,867.13 mm, but a full closing hoop at the shortest tip leaves about 216 mm measured along the axis to the last tip. Re-establish confinement there. In the reference boundary with 107.48 mm² required at 150 mm link side and 100 mm pitch, the Ø10 trial would need the longer link side reduced to at most 109.61 mm at unchanged core ratio. Neither that route nor the Ø8 alternative is assumed to fit.
+
+[Tip hoops](TipHoops.csv) test outer widths 139–147 mm, centres 31–38 mm from faces, 12 and 14 mm links with two-diameter inside radius and two-layer pitches allowing 25 mm clear. At 96 mm row spacing, among options meeting ideal corner, bar and intercell clearances, Ø12 has minimum confinement index 1.062. The best Ø14 far-tail clearance is **−0.146 mm** before tolerances. Keep the original requirement and do not release this detail.
+
+### Supplemental channels
+
+[End coordinates](EndGrid.csv) replace selected end studs from the intact masks with 120 mm long hot-rolled channel segments on both faces. Use a trial 120 mm projection, 55 mm flange width, 9 mm flange thickness and 7 mm web. Position the member length vertically to bear horizontal shear. Keep alternating stud columns. Each segment reserves a 6 mm weld allowance and 25 mm additional clearance to the diagonal, plus a separate check at the perpendicular wall. This gives 6,324 channel segments per layout. The coordinates are for interference review only. Clusters, bearing, reversal, tension restraint by surviving studs, connector spacing after substitutions and weld access remain unqualified.
+
+[Response](Channels.csv) compares channel/stud spring stiffness ratios 1, 3 and 6. The same end-fed strip equilibrates both connector families without assuming equal loads. Assume 30 or 36 MPa cylinder strength as a sensitivity, without equating M45 cube strength to either one. Use ANSI/AISC 360-22 §§I8.2b, I8.3d, Eq. I8-2 (printed pp. 16.1-114 and 119), with φ = 0.75. A further 0.75 factor is an explicit trial allowance for cyclic effects. AISC 341-22 §D2.8 names studs and welded bar anchors and does not establish this factor for channels. [Shariati et al. (2012)](https://doi.org/10.1016/j.matdes.2011.08.008) observed channel fracture and 8–17% degradation in reversed push-out tests. Their high-strength slab specimens do not calibrate this wall.
+
+At 30 MPa and six times the stud stiffness, the worst individual index decreases from 3.879 to 3.469 at the upper load. With equal stiffness the index increases to 4.290. More importantly, Eq. I8-2 requires developing the nominal channel resistance with eccentricity. Against 451–494 kN nominal, two longitudinal 120 mm runs of 6 mm fillet with 490 MPa filler give only 224.49 kN by the basic direct shear calculation in ANSI/AISC 360-22 Table J2.5. A 60 mm lever adds 27.1–29.7 kN m. No strength credit follows. A larger weld alone also needs base-metal, weld-size, access, eccentricity and cyclic checks. No connector was added to the global model.
+
+## U700 trigger comparison
+
+The fresh reader derives a paired extreme stress index from signed gravity and earthquake axial and bending components via the project's combination rules. For each cut use −N/(L t) + 6|M|/(t L²) in compatible units. Store the governing combination and cut. For a rectangular strip use gross t = 600 mm per NBC 105:2025 Annex A §5.3(1), and show the project's net t = 564 mm sensitivity separately. Neither recovers actual composite local stress, steel yield or plate slip. At M45 start above 9 MPa and retain confinement until below 6.75 MPa. The all-layout command creates U700_CommonBoundaries.csv by taking the seven-layout stress envelope at each level before applying continuity from the base upward. The 200 nominal header seats count the pier immediately below each opening header. Verify continuity at both sides of each floor line.
