@@ -13,7 +13,7 @@ from pathlib import Path
 
 import numpy as np
 
-from components.nonlinear_time_history import record_demands, report_tables, result_book
+from components.nonlinear_time_history import record_demands, report_tables, result_book, run_health
 
 SOURCE = "../../../../../source/components/nonlinear_time_history"       # guides, seen from a page in QuickResults/Runs
 EDITION = 2              # raised when the pages hold more than before. The publishing program then writes the pages of older runs again
@@ -146,7 +146,7 @@ def _damper_table(rows):
     return lines
 
 
-def _text(values, worst, figures, dampers, archive, reports, data):
+def _text(values, worst, figures, dampers, archive, reports, data, remark=""):
     v = values
     span = "full record" if v["full_record"] else f"{v['start_s']:g} to {v['start_s'] + v['length_s']:g} s of the record"
     side = [r for r in worst if record_demands.CHECKS[r["check"]].side]
@@ -159,6 +159,7 @@ def _text(values, worst, figures, dampers, archive, reports, data):
              + " It is a research result and no design approval.", "",
              *([f"Calculated: {v['start_s']:g} to {v['start_s'] + v['length_s']:g} s of the {v['record_s']:g} s of the earthquake.", ""] if v["record_s"] else []),
              *([links, ""] if links else []),
+             *([f"**Remark.** {remark}", ""] if remark else []),
              "| Response | X | Y |", "| --- | --- | --- |",
              f"| Top storey movement (mm) | {v['top_X_mm']:,.1f} at {v['top_X_at_s']:.2f} s | {v['top_Y_mm']:,.1f} at {v['top_Y_at_s']:.2f} s |",
              f"| Largest storey drift (%), limit 2.5, NBC 105:2025 §5.5.3, p. 37 | {v['drift_X_percent']:.2f} | {v['drift_Y_percent']:.2f} |",
@@ -181,6 +182,14 @@ def _text(values, worst, figures, dampers, archive, reports, data):
               f"[steel plates]({SOURCE}/wall_steel_plates.py.md), [braces]({SOURCE}/buckling_braces.py.md). How the seconds were chosen: [peak time intervals]({SOURCE}/peak_window.py.md), after "
               "Chopra and Goel 2002, [doi:10.1002/eqe.144](https://doi.org/10.1002/eqe.144), and Lin and Chopra 2002, [doi:10.1002/eqe.179](https://doi.org/10.1002/eqe.179).", ""]
     return "\n".join(lines)
+
+
+def plate_remark(count):
+    """Sentence for the page of a run that saved only a part of the plate forces. [REF docs/source/components/nonlinear_time_history/run_page.py.md]"""
+    if not run_health.repeat_remark(count):
+        return ""
+    return ("This run saved " + ("only the in-plane shear of the steel plates" if count == 1 else f"{count} of the {run_health.PLATE_FORCES} forces of the steel plates (in-plane shear, axial force and moment)")
+            + ". It is repeated after all other runs, so that all six plate forces are on record. Its other results stay valid.")
 
 
 def write(run, rows, target, *, archive=None, reports=()):
@@ -216,8 +225,10 @@ def write(run, rows, target, *, archive=None, reports=()):
                                         for k in sorted({k for k, _ in highest})])
     if dampers:
         _csv(target / "Dampers.csv", dampers)
+    members = run.get("members")
+    count = run_health.plate_forces(members.index["groups"]) if members is not None else 0
     (target / "Values.json").write_text(json.dumps(dict(values, archive=archive, reports=list(reports)), indent=1, ensure_ascii=False, allow_nan=False) + "\n", encoding="utf-8", newline="\n")
-    (target / "README.md").write_text(_text(values, worst, figures, dampers, archive, reports, data), encoding="utf-8", newline="\n")
+    (target / "README.md").write_text(_text(values, worst, figures, dampers, archive, reports, data, plate_remark(count)), encoding="utf-8", newline="\n")
     return dict(values, reports=list(reports))
 
 

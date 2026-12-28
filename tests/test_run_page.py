@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from components.nonlinear_time_history import record_demands, report_tables, result_book, run_page
+from components.nonlinear_time_history import run_health, record_demands, report_tables, result_book, run_page
 from test_result_book import _run
 
 
@@ -89,3 +89,24 @@ def test_the_list_of_runs_is_made_from_the_pages(finished, tmp_path):
     assert "2 of 133" in text and text.index("01_M1_Kobe_XY/README.md") < text.index("02_M1_Kobe_XY/README.md")
     rows = list(csv.DictReader((tmp_path / "Runs.csv").open(encoding="utf-8")))
     assert len(rows) == 2 and rows[0]["layout"] == "M1" and rows[0]["members"] == "All deciding checks inside their limits" and float(rows[0]["top_X_mm"]) > 0
+
+
+def test_a_run_with_incomplete_plate_forces_says_that_it_is_repeated(finished, tmp_path):
+    run, rows = finished, ROWS
+    group = dict(category="PIER", channels=["V_kN", "N_kN", "V_PLATE_kN"])
+    members = run["members"]
+    kept = dict(members.index) if members is not None else {}
+    shear = dict(run, members=type("Members", (), dict(index=dict(kept, groups=[group]), time=(), group=lambda self, name: (_ for _ in ()).throw(KeyError(name))))())
+    run_page.write(shear, rows, tmp_path / "shear")
+    text = (tmp_path / "shear" / "README.md").read_text(encoding="utf-8")
+    assert "**Remark.**" in text and "only the in-plane shear of the steel plates" in text and "after all other runs" in text
+    run_page.write(run, rows, tmp_path / "plain")
+    assert "**Remark.**" not in (tmp_path / "plain" / "README.md").read_text(encoding="utf-8")
+
+
+def test_the_remark_counts_the_plate_forces():
+    piers = lambda *names: [dict(category="BEAM", channels=["N_kN"]), dict(category="PIER", channels=["V_kN", *names])]
+    six = [f"{n}_PLATE" for n in ("V", "N", "M", "V_OUT", "M_OUT", "T")]
+    assert run_health.repeat_remark(run_health.plate_forces(piers(*six[:1]))) == "Repeat last: plate shear only"
+    assert run_health.repeat_remark(run_health.plate_forces(piers(*six[:3]))) == "Repeat last: 3 of 6 plate forces"
+    assert run_health.repeat_remark(run_health.plate_forces(piers(*six))) == "" == run_health.repeat_remark(run_health.plate_forces(piers()))

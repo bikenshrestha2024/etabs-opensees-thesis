@@ -87,6 +87,8 @@ def launch(start):
     win=tk.Tk()
     win.title('OpenSees Studio  |  Depth650   •   M0–M6   •   Damped outrigger NLTHA')
     win.geometry('1320x860')
+    if not start:
+        win.state('zoomed')
     tab=ttk.Frame(win,padding=10)
     tab.pack(fill='both',expand=True)
     def guarded(fn):
@@ -149,13 +151,14 @@ def launch(start):
                 yield child
                 yield from widgets(child)
         all_fields=list(widgets(tab))
-        table=next(x for x in all_fields if isinstance(x,ttk.Treeview))
-        records=[table.item(i,'values') for i in table.get_children()]
+        table=next(x for x in all_fields if isinstance(x,ttk.Treeview) and 'Case' in x['columns'])
+        records=[table.set(i) for i in table.get_children()]
         if not start: print(display.get(),flush=True)
         for row in records:
-            if row[4]=='RUNNING':
-                print('Live row',row[0],row[5:8],row[9:11],row[13:15],flush=True)
-        print('Visible rows',len(records),'active',sum(r[4]=='RUNNING' for r in records),'waiting',sum(r[4].startswith('WAITING') for r in records),flush=True)
+            if row['Status']=='RUNNING':
+                print('Live row',*(row[k] for k in ('Case','Pair','Dir','Time s','Drift X %','Drift Y %','Vx kN','Vy kN','Wall/pier','Hinge rad')),flush=True)
+        print('Visible rows',len(records),'active',sum(r['Status']=='RUNNING' for r in records),
+              'waiting',sum(r['Status'].startswith('WAITING') for r in records),flush=True)
     win.after(1200,describe)
     win.after(7200,describe)
     win.after(12600,describe)

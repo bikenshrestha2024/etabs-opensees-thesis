@@ -32,6 +32,8 @@ The curves and the storey, member and strength files need a run that went throug
 
 **What decides.** Only checks marked as deciding give the verdict. Side values inform, and the table says which check decides instead.
 
+**Remark.** `plate_remark` adds one sentence when a run saved fewer than six steel plate forces. Such a run is repeated at the very end.
+
 **What the page is not.** A run of chosen seconds is a sizing trial. NBC 105:2025 main code §9.3, printed pp. 45–48, asks for full records.
 
 The program that follows the queue calls `write` a few minutes after a run ends and pushes the page as one commit. The page holds no local path.

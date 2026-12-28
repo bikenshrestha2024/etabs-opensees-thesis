@@ -40,7 +40,7 @@ It runs M0 to M6 with every member nonlinear, XY of all layouts first and then Y
 
 The table reads the saved run folders of the exact model hash every five seconds. **Interval done** is a finished quick check interval and no full record. **Trial (partial)** means the record was not completed. A stopped run still shows how far it came and its peaks up to there. An active run with no update for 15 minutes shows **NO RECENT UPDATE**. **Pace** shows the iterations and seconds per step of the last 100 steps of a running nonlinear model, and **Left h** the hours that remain at that pace. Later parts of a record can be slower. Both come from the [step log](../nonlinear_time_history/step_performance.py.md). All columns fit the window, and a scrollbar below the table reaches them in a narrower one. **Ended early** means the process is gone without a final result, for example after a stop or restart. Its time is the last accepted step. The drift columns are peak edge drifts beside the NBC 105:2025 limit. They are a screen and not design acceptance. Nonlinear RC runs keep their detailed results in the run folder.
 
-**Result figures** opens the [result book](../nonlinear_time_history/result_book.py.md) of the selected run and creates it when needed. A run that still goes or was stopped can be drawn too, as far as it was saved. **Excel and Word report** writes the [run report](../nonlinear_time_history/run_report.py.md) with its dashboard and opens the folder. **Member history** asks for a kind and a name, such as `beam 742`, and saves every step of that member as a CSV file. **Check all records** runs the [check of every member over all records](../nonlinear_time_history/record_demands.py.md) for the folder with M0 to M6. **Peak times** opens the [published times and intervals](../../../../REPORTS/STUDIES/Peak_Times_8_Earthquakes/Peak_Times_and_Intervals.docx) of all member types. **Size dampers** sizes the dampers of M2, M4 and M6 on the [present buildings](../sections/fvd_building_sizing.py.md) over the full earthquakes and opens the Excel and Word report. For **Compare layouts**, tick **All linked M0–M6** and select one finished run of each layout with Ctrl. The runs need the same earthquake, direction, limit state, model options and length.
+**Result figures** opens the [result book](../nonlinear_time_history/result_book.py.md) of the selected run and creates it when needed. A run that still goes or was stopped can be drawn too, as far as it was saved. **Excel and Word** writes the [run report](../nonlinear_time_history/run_report.py.md) with its dashboard and opens the folder. **Member history** asks for a kind and a name, such as `beam 742`, and saves every step of that member as a CSV file. **Check all records** runs the [check of every member over all records](../nonlinear_time_history/record_demands.py.md) for the folder with M0 to M6. **Peak times** opens the [published times and intervals](../../../../REPORTS/STUDIES/Peak_Times_8_Earthquakes/Peak_Times_and_Intervals.docx) of all member types. **Size dampers** sizes the dampers of M2, M4 and M6 on the [present buildings](../sections/fvd_building_sizing.py.md) over the full earthquakes and opens the Excel and Word report. For **Compare layouts**, tick **All linked M0–M6** and select one finished run of each layout with Ctrl. The runs need the same earthquake, direction, limit state, model options and length.
 
 The FVD columns show the largest force and stroke of every run, also of one that was stopped. A layout without dampers shows **no FVD**.
 
@@ -57,18 +57,26 @@ Press **Quick check M0–M6**, choose `largest demands` under Seconds, or give t
 
 | Section | Content |
 | --- | --- |
-| 1 Earthquake | Pairs, direction, limit state, seconds, damping, all layouts |
+| 1 Earthquake | Pairs with their studied seconds in XY and YX and the length of the whole record, direction, limit state, seconds, damping, all layouts |
 | 2 Concrete model | Model, steel, cores, wall ends, coupling beams and their hinges, axial share of the beams |
 | 3 Braces and dampers | Brace model, host braces, damper coefficient and its factor |
 | 4 Solver and workers | Solver, tolerance, time step, parallel runs |
-| 5 Progress and peaks | Table of all runs, measured time, state of the queue |
+| Sizes | Beams, columns, shear walls, steel plate, coupling beams, steel braces and dampers in one line, always in view |
+| 5 Progress and peaks | Filters, table of all runs, measured time, state of the queue |
 | 6 Choose | Quick check, full records, pairs, peak times |
 | 7 Run | **Start all**, **Pause all**, **Resume all**, **Stop all** |
 | 8 Selected run | **Start selected**, pause and resume of one run, its folder, figures, report and member history |
 | 9 Queue order | **Move to front**, **Move up**, **Move down**, **Move last**, **Remove** |
 | 10 All layouts | Bars, steel, elastic check, damper sizes, comparison, all records |
+| 11 Sizes and strengths | Unconfined and confined values of the chosen member type and size. See [sizes and strengths](size_strengths.py.md) |
 
-The sections move to the next row on a narrow window.
+The sections move to the next row on a narrow window. Sections 5 and 11 are two tabs in the same place.
+
+**Filters.** The table can show one earthquake, one direction, one layout and one state. **Remaining** means running and waiting runs together. **Finished**, **Running**, **Waiting** and **Stopped** show one state. The text beside **Show all** counts the rows in view. A filter only hides rows. The queue and the chosen runs stay as they are.
+
+**Move columns.** The table keeps its columns wide enough for every number. On a narrow window it scrolls sideways with the bar below it or with the two arrow buttons. The arrows are grey when all columns are in view.
+
+**Remark** names a finished run that has to be repeated at the very end because it saved only a part of the steel plate forces. See [run health](../nonlinear_time_history/run_health.py.md).
 
 **Top X mm and Top Y mm** are the largest movements of the top storey in X and Y. Every run records them at each accepted step in `BaseShear_RoofDisplacement_XY.csv` or `_YX.csv`, together with the base shear. All other storeys are in `Building_Nonlinear_history.csv`. The figure **Roof displacement history** of the result book draws both over time.
 
@@ -90,11 +98,11 @@ It never closes another run. A second queue beside a working one starts its firs
 
 **Order and memory.** A run starts as soon as another one ends and the free memory is enough. The first run of a layout calculates its coupling-beam strength once and needs about 7.5 GiB more for that. One smaller run may pass it. After that the memory of the finished runs is kept for it, so a complete set of M0 to M6 stays together. A run past gravity counts with all the memory it has allocated, about 2.7 GiB, also when Windows has moved a part of it out of physical memory. It does not grow further, so the next run needs 2.5 GiB and the 2 GiB kept for the desktop.
 
-**Marker of the earthquake.** The column **Of record s** shows the first and last second of a run and the length of the whole earthquake. The bar below the table draws the same for the chosen run: grey is the whole earthquake, light blue the studied seconds and dark blue the part that is calculated. How the seconds were chosen is in [peak time intervals](../nonlinear_time_history/peak_window.py.md).
+**Marker of the earthquake.** Section 1 lists the studied seconds of every earthquake in XY and YX and the length of the whole record. The bar below the table draws them for the chosen run: grey is the whole earthquake, light blue the studied seconds and dark blue the part that is calculated. How the seconds were chosen is in [peak time intervals](../nonlinear_time_history/peak_window.py.md).
 
 **Queue order** works on the waiting rows chosen in the table. Several rows move together and keep their order. **Remove** takes a run out of the queue after a question. A waiting run leaves without any loss. A run that works now is closed, and the question names the time it has reached. **Start selected** or **Start all** puts a removed run back. Results on disk are never deleted.
 
-**Closed attempts.** A run that was stopped and started again would stand twice in the table, once as STOPPED BY USER and once as RUNNING. Nothing is calculated twice. The table hides a closed attempt when the same run is finished, works, waits or has a later attempt. The box below the buttons shows how many are hidden and brings them back.
+**Closed attempts.** A run that was stopped and started again would stand twice in the table, once as STOPPED BY USER and once as RUNNING. Nothing is calculated twice. The table hides a closed attempt when the same run is finished, works, waits or has a later attempt. The box above the table shows how many are hidden and brings them back.
 
 **A queue of an older version** keeps the order and the number of runs it was started with. When a button needs more, the form offers to hand the queue over. The new program first checks that the table matches the job list and that every open solver is found by its process number. Then the old queue program ends, and the new one goes on with the same solvers. They are processes of their own, so no run is closed or repeated. The same from a terminal: `python -m components.ui.studio_damped_nltha --take-over "<queue folder>"`.
 

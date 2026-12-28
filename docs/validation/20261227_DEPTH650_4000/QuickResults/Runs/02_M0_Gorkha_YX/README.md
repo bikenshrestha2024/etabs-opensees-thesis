@@ -8,6 +8,8 @@ Calculated: 42.38 to 48.38 s of the 322.94 s of the earthquake.
 
 [Excel workbook](https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/02_M0_Gorkha_YX_Results_11e05e.xlsx), 6.8 MB · [Word report](https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/02_M0_Gorkha_YX_Results_eef4ac.docx), 3.0 MB
 
+**Remark.** This run saved 3 of the 6 forces of the steel plates (in-plane shear, axial force and moment). It is repeated after all other runs, so that all six plate forces are on record. Its other results stay valid.
+
 | Response | X | Y |
 | --- | --- | --- |
 | Top storey movement (mm) | 521.6 at 4.65 s | 395.8 at 3.85 s |

@@ -1,0 +1,64 @@
+{
+  "task": "Move nine more older result folders to the second drive",
+  "editor": "Claude Code",
+  "model": "Claude Opus 5.6",
+  "utc": "2026-12-28T01:38:02Z",
+  "branch": "main",
+  "base_sha": "d409e162f",
+  "edited_paths": [
+    "docs/validation/20261227_DEPTH650_4000/README.md"
+  ],
+  "existing_code_search": "Same method, place and kind of link as older_results_on_second_drive.json.",
+  "moved": [
+    {
+      "source": "TransferCheck",
+      "files": 408,
+      "bytes": 938118445
+    },
+    {
+      "source": "LinN",
+      "files": 20421,
+      "bytes": 1135662542
+    },
+    {
+      "source": "CHS457",
+      "files": 16245,
+      "bytes": 1461173110
+    },
+    {
+      "source": "FixedG",
+      "files": 25932,
+      "bytes": 2330396020
+    },
+    {
+      "source": "CommonFit",
+      "files": 56438,
+      "bytes": 2400026711
+    },
+    {
+      "source": "Common480",
+      "files": 53704,
+      "bytes": 2025153280
+    },
+    {
+      "source": "Common480_CHS406x20_P28",
+      "files": 15584,
+      "bytes": 1262581158
+    },
+    {
+      "source": "Common480_SHS350x16_R84x15_P28",
+      "files": 17683,
+      "bytes": 2217699089
+    },
+    {
+      "source": "Common480_SHS350x16_R90x14_P28",
+      "files": 31374,
+      "bytes": 2177903586
+    }
+  ],
+  "finding": "The user asked for 6 GiB or more. Every folder was searched for nonlinear runs first. Common480_SHS350x16_R90x14_Own_bars holds six and stayed in place.",
+  "change": "Copy, SHA-256 of every file, folder link at the old path, then removal of the copy on the system drive.",
+  "result": "All 28 moved folders are reached through their old paths. 254,559 files compared again, 0 different.",
+  "test_result": "Second comparison after the move read every file through its old path.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED"
+}

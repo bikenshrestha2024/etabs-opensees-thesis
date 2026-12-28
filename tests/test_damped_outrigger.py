@@ -262,9 +262,12 @@ def test_all_nonlinear_choice_covers_every_layout_and_skips_finished_or_running_
         assert part in text
 
 
-def test_run_table_fits_its_window():
-    """The window is 1060 px wide and leaves 1003 px to the table. Columns that do not fit are cut off on the right."""
-    assert sum(ui.COLUMNS.values()) <= 1000
+def test_columns_fill_a_wide_window_and_keep_their_width_in_a_narrow_one():
+    """A narrow window scrolls sideways. It must not squeeze the columns until the numbers are cut."""
+    natural = list(ui.COLUMNS.values())
+    assert ui.column_widths(natural, sum(natural) - 300) == natural
+    wide = ui.column_widths(natural, sum(natural) + 230)
+    assert sum(wide) == sum(natural) + 230 and all(a >= b for a, b in zip(wide, natural, strict=True))
 
 
 def test_scan_once_per_model_and_remove_duplicate_full_jobs(tmp_path, monkeypatch):

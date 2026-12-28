@@ -39,7 +39,10 @@ def test_no_two_fields_share_a_place(tmp_path):
 
         window.update_idletasks()
         sections = {w.cget("text"): w for w in below(tab) if isinstance(w, ttk.LabelFrame)}
-        assert [t.split()[0] for t in sections] == [str(n) for n in range(1, 11)] and set(studio.SECTIONS) <= set(sections)
+        book, = [w for w in below(tab) if isinstance(w, ttk.Notebook)]
+        titles = [*sections, *(book.tab(t, "text").strip() for t in book.tabs())]
+        assert sorted(int(t.split()[0]) for t in titles if t[0].isdigit()) == list(range(1, 12)) and set(studio.SECTIONS) <= set(sections)
+        assert book.tab(0, "text").strip() == "5   Progress and peaks" and "Sizes and strengths" in book.tab(1, "text")
         for title in studio.SECTIONS:
             places = defaultdict(list)
             for widget in sections[title].winfo_children():
@@ -87,7 +90,7 @@ def test_start_selected_repeats_a_stopped_run_and_leaves_a_working_one_alone(tmp
                 yield child
                 yield from below(child)
 
-        table, = [w for w in below(tab) if isinstance(w, ttk.Treeview)]
+        table, = [w for w in below(tab) if isinstance(w, ttk.Treeview) and "Case" in w["columns"]]
         press, = [w for w in below(tab) if isinstance(w, ttk.Button) and w.cget("text") == "Start selected"]
         table.selection_set(table.get_children()[0])
         press.invoke()
@@ -98,9 +101,8 @@ def test_start_selected_repeats_a_stopped_run_and_leaves_a_working_one_alone(tmp
 
         monkeypatch.setattr(studio, "live_queues", lambda parent: [dict(folder=tmp_path, status="RUNNING", workers=4, held=False, jobs=[])])
         start_all, = [w for w in below(tab) if isinstance(w, ttk.Button) and w.cget("text") == "Start all"]
-        pairs, = [w for w in below(tab) if isinstance(w, tk.Listbox)]
-        pairs.insert("end", "Kobe")
-        pairs.selection_set("end")
+        pairs, = [w for w in below(tab) if isinstance(w, ttk.Treeview) and "Earthquake" in w["columns"]]
+        pairs.selection_set(pairs.insert("", "end", values=("Kobe",)))
         start_all.invoke()
         asked = studio.queue_control.asked_first(tmp_path)
         assert len(started) == 1 and asked and all(a["last"] and a["job"]["plan"]["event"] == "Kobe" for a in asked)   # no second queue
@@ -138,7 +140,7 @@ def test_the_order_buttons_ask_the_working_queue_and_a_block_at_the_top_stays(tm
                 yield child
                 yield from below(child)
 
-        table, = [w for w in below(tab) if isinstance(w, ttk.Treeview)]
+        table, = [w for w in below(tab) if isinstance(w, ttk.Treeview) and "Case" in w["columns"]]
         press = {w.cget("text"): w for w in below(tab) if isinstance(w, ttk.Button)}
         asked = lambda: [(r["asked"], r["move"]) for r in studio.queue_control.asked_first(tmp_path)]
         items = table.get_children()
@@ -155,5 +157,64 @@ def test_the_order_buttons_ask_the_working_queue_and_a_block_at_the_top_stays(tm
         del working["held"]                                                   # a queue of an older version
         press["Move last"].invoke()
         assert handed == [tmp_path] and asked() == [("Kobe", "last"), ("Landers", "last")] and "older version" in answers[-1]
+    finally:
+        window.destroy()
+
+
+def test_the_filters_show_one_earthquake_one_direction_and_what_is_left():
+    rows = [("M0", "Loma Prieta", "XY", "ULS", "Interval done"), ("M0", "Loma Prieta", "YX", "ULS", "RUNNING"), ("M1", "Kobe", "XY", "", "WAITING · part 2"),
+            ("M1", "Loma Prieta", "XY", "", "WAITING"), ("M2", "Kobe", "YX", "ULS", "STOPPED BY USER"), ("M2", "Loma Prieta", "XY", "ULS", "PAUSED LIVE")]
+    kept = lambda **choice: [k for k, row in enumerate(rows) if studio.row_shown(row, **choice)]
+    assert kept() == [0, 1, 2, 3, 4, 5]
+    assert kept(event="Loma Prieta", direction="XY") == [0, 3, 5]
+    assert kept(show="Finished") == [0] and kept(show="Running") == [1, 5] and kept(show="Waiting") == [2, 3]
+    assert kept(show="Remaining") == [1, 2, 3, 5] and kept(show="Stopped") == [4]                       # what is left to calculate
+    assert kept(layout="M1", event="Kobe", show="Remaining") == [2]
+
+
+def test_the_table_filters_scrolls_and_shows_a_remark(tmp_path, monkeypatch):
+    window = _window()
+    root = tmp_path / "Study" / "M0"
+    root.mkdir(parents=True)
+    config = root / "Config.json"
+    config.write_text(json.dumps({"outrigger_layout": {"variant": "M0", "damped": False}}), encoding="utf-8")
+    row = lambda event, axis: dict(layout="M0", pair=event, direction=axis, part=1, model_sha256="0" * 64, asked=event, status="WAITING", log="")
+    monkeypatch.setattr(studio, "live_queues", lambda parent: [dict(folder=tmp_path, status="RUNNING", workers=4, held=False,
+                                                                     jobs=[row(e, a) for e in ("Kobe", "Gorkha") for a in ("XY", "YX")])])
+    plan = studio.runner.make_plan(event="Loma Prieta", orientation="XY", limit_state="ULS", level="NONLINEAR_RC", peak_window=True)
+    done = tmp_path / "M0_1"
+    (done / "NONLINEAR_RC" / "XY").mkdir(parents=True)
+    (done / "NONLINEAR_RC" / "XY" / "Member_History_Index.json").write_text(json.dumps(dict(groups=[dict(category="PIER", channels=["V_kN", "V_PLATE_kN"])])))
+    monkeypatch.setattr(studio.runner, "saved_runs", lambda root, digest: [dict(folder=done, card=dict(plan=dict(plan, start_s=4.355, duration_s=5.5)), result=dict(status="STOPPED"))])
+    try:
+        window.geometry("900x700")
+        tab = ttk.Frame(window)
+        tab.pack(fill="both", expand=True)
+        studio.build_tab(tab, SimpleNamespace(root=root, config_path=config, model_path=config, model_sha256="0" * 64), dict, lambda action: action)
+        window.update()
+
+        def below(widget):
+            for child in widget.winfo_children():
+                yield child
+                yield from below(child)
+
+        table, = [w for w in below(tab) if isinstance(w, ttk.Treeview) and "Case" in w["columns"]]
+        assert "Of record s" not in table["columns"] and len(table.get_children()) == 5
+        assert "plate shear only" in table.set(table.get_children()[0], "Remark")
+        choose = lambda *options: next(w for w in below(tab) if isinstance(w, ttk.Combobox) and set(options) <= set(w.cget("values")))
+        for box, value in ((choose("All earthquakes", "Kobe"), "Kobe"), (choose("Both", "XY", "YX"), "YX")):
+            box.set(value)
+            window.update()
+        assert [table.item(i, "values")[1:3] for i in table.get_children()] == [("Kobe", "YX")]
+        press = {w.cget("text"): w for w in below(tab) if isinstance(w, ttk.Button)}
+        press["Show all"].invoke()
+        assert len(table.get_children()) == 5
+        start = table.xview()
+        press["▶"].invoke()
+        window.update()
+        assert start[0] == 0 and start[1] < 1 and table.xview()[0] > 0
+        press["◀"].invoke()
+        window.update()
+        assert table.xview()[0] == 0
     finally:
         window.destroy()

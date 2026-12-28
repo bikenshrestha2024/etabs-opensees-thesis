@@ -258,10 +258,11 @@ def test_the_form_marks_the_studied_seconds_on_the_whole_earthquake():
     """Every run shows its first and last second and the length of the full record."""
     plan = dict(event="Loma Prieta", orientation="XY", start_s=4.355, duration_s=5.5)
     span = ui.record_span(plan, [dict(duration=39.975), dict(duration=39.97)])
-    assert span == pytest.approx((4.355, 9.855, 39.975)) and ui.span_text(span) == "4.4–9.9 / 40.0"
+    assert span == pytest.approx((4.355, 9.855, 39.975))
     assert ui.record_span(dict(event="Loma Prieta", orientation="YX", peak_part=1))[:2] == pytest.approx((4.355, 11.855))   # a waiting run
     assert ui.record_span(dict(event="Kobe", orientation="XY"), [dict(duration=40.94)]) == (0., 40.94, 40.94)               # a full record
-    assert ui.record_span(dict(event="Unknown", orientation="XY")) is None and ui.span_text(None) == ""
+    assert ui.record_span(dict(event="Unknown", orientation="XY")) is None
+    assert ui.interval_text("Loma Prieta", "XY") == "4.4–9.9" and ui.interval_text("Kobe", "XY") == "1.3–8.8, 26.5–39.0" and ui.interval_text("Unknown", "XY") == ""
     places = ui.marker_places(400, (10., 20., 40.), 5.)
     assert places == dict(whole=(0, 400), studied=(100, 200), done=(100, 150))
     assert ui.marker_places(400, (10., 20., 40.), 99.)["done"] == (100, 200)

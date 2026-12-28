@@ -65,16 +65,17 @@ def test_studio_preview_order_and_final_result_priority(tmp_path, monkeypatch):
         reached_s=.1, state="RUNNING", pace="", remaining_hours=""))
     preview = dict(peak_drift=dict(X=.01, Y=0.), base_shear_peak_kN=dict(X=1000., Y=2000.), peak_top_displacement_m=dict(X=.5546, Y=.6928),
                    wall_checks=dict(aci_wall_shear_use=dict(PIER=.75, STOREY=.65), highest_beam_rotation_rad=.00131))
-    assert ui.result_row("M0", saved, live={})[7] == "Reading"
-    row = ui.result_row("M0", saved, live=preview)
-    assert row[7:9] == ("1.0000", "0.0000")
-    assert row[10:12] == ("1,000", "2,000")
-    assert row[14:16] == ("0.65/0.75", "0.00131")
-    assert dict(zip(ui.COLUMNS, row, strict=True))["Top X mm"] == "554.6" and row[17] == "692.8"
+    named = lambda live: dict(zip(ui.COLUMNS, ui.result_row("M0", saved, live=live), strict=True))
+    assert named({})["Drift X %"] == "Reading"
+    row = named(preview)
+    assert (row["Drift X %"], row["Drift Y %"]) == ("1.0000", "0.0000")
+    assert (row["Vx kN"], row["Vy kN"]) == ("1,000", "2,000")
+    assert (row["Wall/pier"], row["Hinge rad"]) == ("0.65/0.75", "0.00131")
+    assert (row["Top X mm"], row["Top Y mm"]) == ("554.6", "692.8")
     assert "peak_drift" not in saved["result"]
     saved["result"].update(status="COMPLETED_TRUNCATED_TRIAL", peak_drift=dict(X=.012))
-    row = ui.result_row("M0", saved, live=preview)
-    assert row[7:9] == ("1.2000", "") and row[14:16] == ("", "")
+    row = named(preview)
+    assert [row[k] for k in ("Drift X %", "Drift Y %", "Wall/pier", "Hinge rad")] == ["1.2000", "", "", ""]
 
 
 def test_reader_release(tmp_path):

@@ -8,6 +8,8 @@ Calculated: 4.355 to 9.855 s of the 39.98 s of the earthquake.
 
 [Excel workbook](https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/01_M0_Loma_Prieta_XY_Results_e7d8d5.xlsx), 6.6 MB · [Word report](https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/01_M0_Loma_Prieta_XY_Results_67be04.docx), 3.0 MB
 
+**Remark.** This run saved only the in-plane shear of the steel plates. It is repeated after all other runs, so that all six plate forces are on record. Its other results stay valid.
+
 | Response | X | Y |
 | --- | --- | --- |
 | Top storey movement (mm) | 554.6 at 4.51 s | 692.8 at 2.50 s |

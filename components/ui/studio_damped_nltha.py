@@ -49,10 +49,12 @@ ALL_NONLINEAR = {"Model": SLOW, "Direction": "XY + YX", "Seconds (0 = full)": "0
 QUICK_CHECK = ALL_NONLINEAR | {"Seconds (0 = full)": PEAK}
 # The top storey movement is the largest value of the recorded X and Y histories of the top floor.
 SECTIONS = ("1   Earthquake", "2   Concrete model", "3   Braces and dampers", "4   Solver and workers")
-# "Of record s" is the marker of a run: its first and last second and the length of the whole earthquake.
-COLUMNS = {"Case": 34, "Pair": 60, "Dir": 26, "State": 32, "Status": 92, "Time s": 66, "Of record s": 72, "Drift X %": 48,
-           "Drift Y %": 48, "Limit %": 38, "Vx kN": 44, "Vy kN": 44, "FVD kN": 44, "Stroke mm": 50, "Wall/pier": 56, "Hinge rad": 50,
-           "Top X mm": 50, "Top Y mm": 50, "Pace": 60, "Left h": 36}
+# Widths at which no number is cut. A narrow window scrolls sideways.
+COLUMNS = {"Case": 42, "Pair": 78, "Dir": 34, "State": 40, "Status": 118, "Time s": 86, "Drift X %": 58,
+           "Drift Y %": 58, "Limit %": 50, "Vx kN": 54, "Vy kN": 54, "FVD kN": 54, "Stroke mm": 64, "Wall/pier": 66, "Hinge rad": 62,
+           "Top X mm": 62, "Top Y mm": 62, "Pace": 102, "Left h": 46, "Remark": 190}
+FINISHED, OPEN_ENDS = ("Interval done", "Full record", "Trial (partial)"), ("STOP", "FAILED", "Ended early", "Check output", "REMOVED")
+SHOW = ("All runs", "Finished", "Remaining", "Running", "Waiting", "Stopped")        # remaining: running and waiting
 
 
 def make_jobs(cases, events, orientations, options):
@@ -299,9 +301,37 @@ def record_span(plan, records=()):
     return start, min(start + float(length), total) if length else total, total
 
 
-def span_text(span):
-    """Marker of a run in one table cell. [REF docs/source/components/ui/studio_damped_nltha.py.md]"""
-    return "{:.1f}–{:.1f} / {:.1f}".format(*span) if span else ""
+def interval_text(event, orientation):
+    """Studied seconds of one earthquake in one direction. [REF docs/source/components/ui/studio_damped_nltha.py.md]"""
+    return ", ".join(f"{start:.1f}–{start + length:.1f}" for start, length in peak_window.pieces(event, orientation))
+
+
+def row_span(row):
+    """``record_span`` of a waiting run from its table row. [REF docs/source/components/ui/studio_damped_nltha.py.md]"""
+    part = row[4].rpartition("part ")[2] if "part " in row[4] else 0
+    return record_span(dict(event=row[1], orientation=row[2], peak_part=int(part)))
+
+
+def row_shown(row, *, event="", direction="", layout="", show=""):
+    """True when a table row belongs to the chosen earthquake, direction, layout and state. An empty choice, or one that is no such value, keeps every row.
+
+    [REF docs/source/components/ui/studio_damped_nltha.py.md]
+    """
+    status = row[4]
+    state = ("Finished" if status in FINISHED else "Waiting" if status.startswith("WAITING")
+             else "Stopped" if any(word in status for word in OPEN_ENDS) else "Running")
+    return ((not event or row[1] == event) and (not direction or row[2] == direction) and (not layout or row[0] == layout)
+            and (show in ("", SHOW[0], state) or show == "Remaining" and state in ("Running", "Waiting")))
+
+
+def column_widths(natural, available):
+    """Widths of the table columns: their own width, or more when the window has room. [REF docs/source/components/ui/studio_damped_nltha.py.md]"""
+    total = sum(natural)
+    if available <= total:
+        return list(natural)
+    wide = [w * available // total for w in natural]
+    wide[-1] += available - sum(wide)
+    return wide
 
 
 def marker_places(width, span, reached=0.):
@@ -387,7 +417,7 @@ def result_row(name, saved, now=None, alive=run_health.process_alive, *, live=No
     rotation = "N/A" if preview and plan.get("coupling_beams") != "HINGE" else pending
     return (name, plan["event"], plan["orientation"], plan["limit_state"],
             {"COMPLETED_FULL_RECORD": "Full record", "COMPLETED_TRUNCATED_TRIAL": "Trial (partial)"}.get(status, status),
-            f"{r['accepted_s']:.2f} / {end:.2f}" if "accepted_s" in r else "", span_text(record_span(plan, saved["card"].get("records") or ())),
+            f"{r['accepted_s']:.2f} / {end:.2f}" if "accepted_s" in r else "",
             *(number(100 * drift[n] if n in drift else None, ".4f") or pending for n in "XY"),
             f"{100 * runner.DRIFT_LIMITS[plan['limit_state']]:.1f}",
             *(number(shear.get(n), ",.0f") or pending for n in "XY"),
@@ -397,7 +427,8 @@ def result_row(name, saved, now=None, alive=run_health.process_alive, *, live=No
             ratios or "/".join(number(walls[k], ".2f") + " NBC" for k in ("highest_plane_stress_ratio", "highest_pier_stress_ratio") if walls.get(k) is not None) or pending,
             number(walls.get("highest_beam_rotation_rad"), ".5f") or rotation,
             *(number(1e3 * top[n] if n in top else None, ",.1f") or pending for n in "XY"),
-            pace, number(left, ".2f") if active else "")
+            pace, number(left, ".2f") if active else "",
+            run_health.repeat_remark(run_health.saved_plate_forces(saved["folder"])) if plan["level"] == "NONLINEAR_RC" else "")
 
 
 def _pending_rows(queues, roots, seen):
@@ -420,8 +451,7 @@ def _pending_rows(queues, roots, seen):
                 if key in started or ("part" not in job and any(k[:3] == key[:3] for k in started)):
                     continue
                 status = "STARTING"
-            span = record_span(dict(event=job["pair"], orientation=job["direction"], peak_part=part))
-            yield (name, job["pair"], job["direction"], "", status + (f" · part {part}" if part else ""), "", span_text(span))
+            yield (name, job["pair"], job["direction"], "", status + (f" · part {part}" if part else ""))
 
 
 def replaced_attempts(seen, queues):
@@ -962,8 +992,10 @@ def wrap_rows(widths, available):
 
 
 def _flow(parent, parts, gap=4, start=1000):
-    """Place the parts side by side and break the row where the window ends."""
-    placed = None
+    """Place the parts side by side and break the row where the window ends. Every row has its own widths."""
+    from tkinter import ttk
+
+    placed, lines = None, []
 
     def place(width):
         nonlocal placed
@@ -971,9 +1003,16 @@ def _flow(parent, parts, gap=4, start=1000):
         if rows == placed:
             return
         placed = rows
-        for row, members in enumerate(rows):
-            for column, i in enumerate(members):
-                parts[i].grid(row=row, column=column, sticky="nsew", padx=gap, pady=gap // 2)
+        while len(lines) < len(rows):
+            lines.append(ttk.Frame(parent))
+        for line in lines:
+            line.pack_forget()
+        for line, members in zip(lines, rows):
+            line.pack(fill="x")
+            for i in members:
+                parts[i].pack_forget()
+                parts[i].pack(in_=line, side="left", fill="y", padx=gap, pady=gap // 2)
+                parts[i].lift()
 
     parent.update_idletasks()
     place(start)
@@ -988,7 +1027,7 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
     import tkinter as tk
     from tkinter import messagebox, simpledialog, ttk
     from components.nonlinear_time_history import result_book
-    from components.ui import opensees_studio_inputs as inputs
+    from components.ui import opensees_studio_inputs as inputs, size_strengths
     from components.ui.output_folder import open_folder
     from components.ui.studio_device_workflow import _receipt
 
@@ -998,7 +1037,7 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
     depth650 = json.loads(case.config_path.read_bytes()).get("member_scope", {}).get("study") == "Depth650_4000"
     from components.ui.live_nltha import LivePeaks
     peaks = LivePeaks()
-    queue, folders, waits, timer = Queue(), {}, {}, None
+    queue, folders, waits, spans, listed, timer = Queue(), {}, {}, {}, [], None
     sizes, nominal = [], None
     if _receipt(case).is_file():
         review = json.loads(_receipt(case).read_bytes())
@@ -1013,18 +1052,26 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
     form = ttk.Frame(tab)
     form.pack(fill="x", pady=2)
     quake, concrete, steelwork, solver = sections = [ttk.LabelFrame(form, text=title, padding=(6, 2)) for title in SECTIONS]
-    pairs = tk.Listbox(quake, selectmode="extended", height=8, exportselection=False, width=15)
+    ttk.Style(win).configure("Compact.Treeview", rowheight=18)
+    quakes = {"Earthquake": 74, "XY studied s": 104, "YX studied s": 108, "Whole s": 54}
+    pairs = ttk.Treeview(quake, selectmode="extended", show="headings", columns=list(quakes), height=8 if depth650 else 6, style="Compact.Treeview")
+    for name, width in quakes.items():
+        pairs.heading(name, text=name)
+        pairs.column(name, width=width, stretch=False, anchor="w" if name == "Earthquake" else "center")
     pairs.grid(row=0, column=0, rowspan=5, padx=(0, 6), sticky="ns")
+    picked_pairs = lambda: [pairs.set(i, "Earthquake") for i in pairs.selection()]
 
     def reload_pairs():
-        pairs.delete(0, "end")
+        pairs.delete(*pairs.get_children())
         names = list(dict.fromkeys(r["event"] for r in inputs._linked_motions(case)))
         from components.nbc105.slab550_setup import preferred_event
         primary = preferred_event(case.root.parent)
-        for i, event in enumerate(names):
-            pairs.insert("end", event)
+        lengths = _record_lengths()
+        for event in names:
+            item = pairs.insert("", "end", values=(event, interval_text(event, "XY") or "–", interval_text(event, "YX") or "–",
+                                                   f"{lengths[event]:.1f}" if event in lengths else "–"))
             if event == primary:
-                pairs.selection_set(i)
+                pairs.selection_set(item)
 
     values = {}
 
@@ -1036,10 +1083,10 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
         box.grid(row=row, column=2 * column + 2, columnspan=span, sticky="w", pady=2)
         return box
 
-    choice(quake, 0, 0, "Direction", ["XY + YX", "XY", "YX"], "XY + YX", 14)
-    choice(quake, 1, 0, "Limit state", list(runner.DRIFT_LIMITS), "ULS", 14)
-    choice(quake, 2, 0, "Seconds (0 = full)", [PEAK, "0.3", "1", "5", "10", "0"], "0.3", 14)
-    choice(quake, 3, 0, "Damping %", ["2.5", "2", "1", "5"], "2.5", 14)
+    choice(quake, 0, 0, "Direction", ["XY + YX", "XY", "YX"], "XY + YX", 12)
+    choice(quake, 1, 0, "Limit state", list(runner.DRIFT_LIMITS), "ULS", 12)
+    choice(quake, 2, 0, "Seconds (0 = full)", [PEAK, "0.3", "1", "5", "10", "0"], "0.3", 12)
+    choice(quake, 3, 0, "Damping %", ["2.5", "2", "1", "5"], "2.5", 12)
     every = tk.BooleanVar(win, value=False)
     ttk.Checkbutton(quake, text="All linked M0–M6", variable=every).grid(row=4, column=1, columnspan=2, sticky="w")
 
@@ -1058,15 +1105,15 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
     cd_box = choice(steelwork, 2, 0, "Cd kN/(m/s)^α", [f"{v:g}" for v in sizes], f"{nominal:g}" if nominal else "", 12)
     choice(steelwork, 3, 0, "Cd factor", ["1.0", "0.85", "1.15"], "1.0", 12)
 
-    choice(solver, 0, 0, "Solver", ["AUTO", *runner.METHODS], "AUTO", 12)
-    choice(solver, 1, 0, "Tolerance m", [f"{v:g}" for v in runner.TOLERANCES], f"{runner.TOLERANCE['ELASTIC_TOWER']:g}", 12)
-    choice(solver, 2, 0, "Time step s", ["", "0.01", "0.005", "0.0025"], "", 12)
+    choice(solver, 0, 0, "Solver", ["AUTO", *runner.METHODS], "AUTO", 9)
+    choice(solver, 1, 0, "Tolerance m", [f"{v:g}" for v in runner.TOLERANCES], f"{runner.TOLERANCE['ELASTIC_TOWER']:g}", 9)
+    choice(solver, 2, 0, "Time step s", ["", "0.01", "0.005", "0.0025"], "", 9)
     initial_workers = 2
     if monitor_quick:
         current = live_queues(case.root.parent)
         if len(current) == 1 and current[0].get("workers") in WORKERS:
             initial_workers = current[0]["workers"]
-    worker_box = choice(solver, 3, 0, "Parallel runs", [str(n) for n in WORKERS], str(initial_workers), 12)
+    worker_box = choice(solver, 3, 0, "Parallel runs", [str(n) for n in WORKERS], str(initial_workers), 9)
     keep = tk.BooleanVar(win, value=True)
     ttk.Checkbutton(solver, text="Keep running after closing", variable=keep).grid(row=4, column=1, columnspan=2, sticky="w")
 
@@ -1097,22 +1144,60 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
         ttk.Label(steelwork, textvariable=cd_note, foreground="#15576b", wraplength=230).grid(row=4, column=1, columnspan=2, sticky="w")
     values["Model"].trace_add("write", follow_model)
     _flow(form, sections)
-    ttk.Label(tab, foreground="#555555", wraplength=960, justify="left", text="Section 2 and the brace model apply to the nonlinear RC model. "
+    strip = ttk.Frame(tab)
+    strip.pack(fill="x", pady=2)
+    book = ttk.Notebook(tab)
+    book.pack(fill="both", expand=True, pady=2)
+    progress, detail = ttk.Frame(book, padding=(6, 2)), ttk.Frame(book, padding=(6, 2))
+    book.add(progress, text="  5   Progress and peaks  ")
+    book.add(detail, text="  11   Sizes and strengths, unconfined and confined  ")
+    strengths = size_strengths.Panel(detail)
+    ttk.Label(detail, foreground="#555555", wraplength=960, justify="left", text="Section 2 and the brace model apply to the nonlinear RC model. "
               "DESIGNED uses the NBC 105 Annex A bars of every member. TEMPLATE uses one bar layout per section size. "
-              "A small beam axial share lets cracked beams grow longer under the rigid floor. 1 holds them.").pack(anchor="w")
+              "A small beam axial share lets cracked beams grow longer under the rigid floor. 1 holds them.").pack(side="bottom", anchor="w", before=strengths.box)
 
-    progress = ttk.LabelFrame(tab, text="5   Progress and peaks", padding=(6, 2))
-    progress.pack(fill="both", expand=True, pady=2)
-    box = ttk.Frame(progress)
+    filters = ttk.Frame(progress)
+    filters.pack(fill="x")
+    wanted = {}
+    for label, options, width in (("Show", SHOW, 11), ("Earthquake", ("All earthquakes", *peak_window.STUDIED), 15), ("Direction", ("Both", "XY", "YX"), 6),
+                                  ("Layout", ("All", *(f"M{k}" for k in range(7))), 5)):
+        ttk.Label(filters, text=label).pack(side="left", padx=(8, 3))
+        wanted[label] = tk.StringVar(win, value=options[0])
+        ttk.Combobox(filters, textvariable=wanted[label], values=options, width=width, state="readonly").pack(side="left")
+        wanted[label].trace_add("write", lambda *_: fill_table())
+    ttk.Button(filters, text="Show all", width=9, command=lambda: [v.set(o) for v, o in zip(wanted.values(), (SHOW[0], "All earthquakes", "Both", "All"))]).pack(side="left", padx=8)
+    counted = tk.StringVar(win)
+    ttk.Label(filters, textvariable=counted, foreground="#15576b").pack(side="left", padx=4)
+    older, show_older = tk.StringVar(win), tk.BooleanVar(win, value=False)
+    sideways = [ttk.Button(filters, text=text, width=3, command=lambda step=step: table.xview_scroll(step * 160, "units")) for text, step in (("▶", 1), ("◀", -1))]
+    for button in sideways:
+        button.pack(side="right", padx=1)
+    ttk.Label(filters, text="Move columns").pack(side="right", padx=3)
+    ttk.Checkbutton(filters, textvariable=older, variable=show_older, command=lambda: refresh(False)).pack(side="right", padx=(4, 12))
+    box = ttk.Frame(progress, width=1000, height=170)
     box.pack(fill="both", expand=True, pady=2)
-    table = ttk.Treeview(box, show="headings", columns=list(COLUMNS), height=6)
+    box.pack_propagate(False)
+    table = ttk.Treeview(box, show="headings", columns=list(COLUMNS), height=6, style="Compact.Treeview")
     for name, width in COLUMNS.items():
         table.heading(name, text=name)
-        table.column(name, width=width, minwidth=36, anchor="center")
+        table.column(name, width=width, minwidth=30, stretch=False, anchor="center")
+
+    def fit_columns(event):
+        for name, width in zip(COLUMNS, column_widths(list(COLUMNS.values()), event.width - 2)):
+            table.column(name, width=width)
+
+    table.bind("<Configure>", fit_columns)
     bar, across = ttk.Scrollbar(box, command=table.yview), ttk.Scrollbar(box, orient="horizontal", command=table.xview)
     bar.pack(side="right", fill="y")
     across.pack(side="bottom", fill="x")
-    table.configure(yscrollcommand=bar.set, xscrollcommand=across.set)
+
+    def moved(first, last):
+        """The arrows are grey at the end of the columns, and both when every column is in view."""
+        across.set(first, last)
+        for button, end in zip(sideways, (float(last) >= 1, float(first) <= 0)):
+            button.state(["disabled" if end else "!disabled"])
+
+    table.configure(yscrollcommand=bar.set, xscrollcommand=moved)
     table.pack(fill="both", expand=True)
     marker = tk.Canvas(progress, height=34, highlightthickness=0)
     marker.pack(fill="x", pady=(2, 0))
@@ -1122,9 +1207,8 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
     def show_marker(*_):
         """The chosen run on its whole earthquake, or the first working one."""
         shown = {item: dict(zip(COLUMNS, table.item(item, "values"))) for item in (*table.selection()[:1], *table.get_children())}
-        row = next(iter([shown[i] for i in table.selection()[:1]] or [r for r in shown.values() if r.get("Status") == "RUNNING"]), None)
-        cell = row and row.get("Of record s")
-        span = tuple(float(v) for v in cell.replace("–", " ").replace("/", " ").split()) if cell else None
+        item = next(iter([*table.selection()[:1], *(i for i, r in shown.items() if r.get("Status") == "RUNNING")]), None)
+        row, span = shown.get(item), spans.get(item)
         reached = float(row["Time s"].split("/")[0]) if row and row.get("Time s") else 0.
         draw_marker(marker, f"{row['Case']} {row['Pair']} {row['Dir']}" if row else "", span, reached)
 
@@ -1149,7 +1233,6 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
     line = tk.StringVar(win, value="Press Quick check M0–M6 for the short nonlinear runs, or pick pairs and press Start all. 0 s runs the full record.")
     ttk.Label(progress, textvariable=line, wraplength=960).pack(anchor="w")
     covered = tk.StringVar(win)
-    older, show_older = tk.StringVar(win), tk.BooleanVar(win, value=False)
     ttk.Label(progress, textvariable=covered, wraplength=960, justify="left").pack(anchor="w")
 
     def cases():
@@ -1168,7 +1251,7 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
         refresh(False)
 
     def quick_check():
-        pairs.selection_set(0, "end")
+        pairs.selection_set(pairs.get_children())
         if depth650:
             fill(QUICK_CHECK | {"Limit state": "ULS", "Tolerance m": "1e-07", "Time step s": "0.0025",
                                 "Damping %": "2.5", "Hinge pinching": "TESTED", "Beam axial × EA": "1e-05"})
@@ -1201,7 +1284,7 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
             # Numeric readout means use the values from the validated leg receipts.
             # Sending a global override would change the plan key and duplicate a run.
             cd = None
-        jobs = make_jobs(cases(), [pairs.get(i) for i in pairs.curselection()],
+        jobs = make_jobs(cases(), picked_pairs(),
                          ("XY", "YX") if "+" in direction else (direction,),
                          dict(limit_state=values["Limit state"].get(), duration_s=seconds, peak_window=near_peak, method=values["Solver"].get(),
                               host_policy=values["Host braces"].get(), level=LEVEL_TEXT[values["Model"].get()],
@@ -1251,7 +1334,7 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
         if not chosen:
             raise ValueError("Select a run in the table first.")
         roots, going, notes, again = {name: (Path(root), digest) for name, root, digest in cases()}, list(open_runs()), [], []
-        listed = [(other, row) for other in queues for row in other["jobs"] if row["status"] in ("WAITING", "REMOVED")]
+        queued = [(other, row) for other in queues for row in other["jobs"] if row["status"] in ("WAITING", "REMOVED")]
 
         def next_in(other, title, request):
             if "held" not in other:
@@ -1263,7 +1346,7 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
 
         for item in chosen:
             if item in waits:
-                other, row = next((other, row) for other, row in listed if waits[item] in _pending_rows([dict(jobs=[row])], roots, []))
+                other, row = next((other, row) for other, row in queued if waits[item] in _pending_rows([dict(jobs=[row])], roots, []))
                 next_in(other, f"{row['layout']} {row['pair']} {row['direction']}", {k: row.get(k) for k in ("layout", "model_sha256", "asked")})
                 continue
             if item not in folders:
@@ -1285,7 +1368,7 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
                 continue
             root, digest = roots[name]
             job = dict(name=name, root=root, model_sha256=digest, plan=plan)
-            row = next(((other, row) for other, row in listed if not not_listed([job], [dict(jobs=[row])])), None)
+            row = next(((other, row) for other, row in queued if not not_listed([job], [dict(jobs=[row])])), None)
             if not still_needed([job]):
                 notes.append(f"{title} is finished. Its results are saved.")
             elif row:
@@ -1363,11 +1446,34 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
                                                               asked=row.get("asked") or choices[row["layout"], row["pair"], row["direction"], row.get("part", 0)]))
         line.set("Asked the queue. The table shows the new order within a few seconds.")
 
+    def fill_table():
+        """Show the rows that the filters keep. The selection and the place in the table stay."""
+        picked = {folders.get(item) or waits.get(item) for item in table.selection()}
+        choice = {key: "" if wanted[label].get() == start else wanted[label].get() for key, label, start in (
+            ("show", "Show", SHOW[0]), ("event", "Earthquake", "All earthquakes"), ("direction", "Direction", "Both"), ("layout", "Layout", "All"))}
+        kept = [entry for entry in listed if row_shown(entry[0], **choice)]
+        counted.set(f"{len(kept)} of {len(listed)} runs")
+        down = table.yview()[0]
+        table.delete(*table.get_children())
+        folders.clear()
+        waits.clear()
+        spans.clear()
+        for row, folder, span in kept:
+            item = table.insert("", "end", values=row)
+            spans[item] = span
+            if folder is not None:
+                folders[item] = folder
+            else:
+                waits[item] = row
+            if (folder or row) in picked:
+                table.selection_add(item)
+        table.yview_moveto(down)
+        show_marker()
+
     def refresh(again=True):
         nonlocal timer
         try:
             queue.pump()
-            picked = {folders.get(item) or waits.get(item) for item in table.selection()}
             roots = {name: (Path(root), digest) for name, root, digest in cases()}
             queues = live_queues(case.root.parent)
             queue.beside = any(j["status"] == "RUNNING" for q in queues for j in q["jobs"])
@@ -1394,25 +1500,15 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
                     seen.append((name, saved))
             peaks.retain(reading)
             hidden = replaced_attempts(seen, queues)
-            older.set(f"Show {len(hidden)} closed attempt(s) that were started again" if hidden else "Show closed attempts that were started again")
+            older.set(f"{len(hidden)} closed attempt(s)" if hidden else "Closed attempts")
             if not show_older.get():
                 rows = [(row, folder) for row, folder in rows if folder not in hidden]
             rows.extend((row, None) for row in _pending_rows(queues, roots, seen))
-            position = table.yview()[0]
-            table.delete(*table.get_children())
-            folders.clear()
-            waits.clear()
-            for row, folder in rows:
-                item = table.insert("", "end", values=row)
-                if folder is not None:
-                    folders[item] = folder
-                else:
-                    waits[item] = row
-                if (folder or row) in picked:
-                    table.selection_add(item)
-            table.yview_moveto(position)
-            show_marker()
-            chosen = [pairs.get(i) for i in pairs.curselection()]
+            whole = {saved["folder"]: record_span(saved["card"]["plan"], saved["card"].get("records") or ()) for _, saved in seen
+                     if saved["card"].get("plan", {}).get("event")}
+            listed[:] = [(row, folder, whole.get(folder) if folder else row_span(row)) for row, folder in rows]
+            fill_table()
+            chosen = picked_pairs()
             if len(chosen) == 1:
                 state, axial = values["Limit state"].get(), float(values["Beam axial × EA"].get())
                 matching = [(name, run) for name, run in seen
@@ -1592,6 +1688,52 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
     def dampers():
         in_background(dampers_command(case.root), "Sizing the dampers of M2, M4 and M6 over the full earthquakes. This takes about ten minutes.")
 
+    def read_sizes(layouts):
+        """(design with the braces of every layout, layouts with braces, dampers per layout, strength rows) from the saved files, or None."""
+        from types import SimpleNamespace
+
+        from components.nbc105.reinforcement_design import latest_design
+
+        saved = latest_design(case.root, case.model_sha256)
+        design = json.loads(saved.read_bytes()) if saved else {}
+        if not (design.get("steel_fy_MPa") and design.get("cover_mm")):
+            return None
+        braces, dampers = {}, {}
+        for name, root, digest in layouts:
+            own = latest_design(root, digest)
+            braces[name] = json.loads(own.read_bytes()).get("braces") or [] if own else []
+            receipt = _receipt(SimpleNamespace(root=Path(root), model_sha256=digest))
+            dampers[name] = len(json.loads(receipt.read_bytes())["proposed"]) if receipt.is_file() else 0
+        design = dict(design, braces=[b for found in braces.values() for b in found])
+        return design, [name for name, found in braces.items() if found], dampers, size_strengths.strength_rows(design)
+
+    def show_sizes(reading=None):
+        """Sizes in the strip and strengths in tab 11. A thread reads the designs, so the window stays free."""
+        from concurrent.futures import ThreadPoolExecutor
+
+        try:
+            if reading is None:
+                pool = ThreadPoolExecutor(1)
+                reading = pool.submit(read_sizes, cases())
+                pool.shutdown(wait=False)
+            if not reading.done():
+                win.after(200, show_sizes, reading)
+                return
+            if reading.result() is None:
+                strengths.show(None)
+                return
+            design, braces, dampers, rows = reading.result()
+            cells = []
+            for name, size, note in size_strengths.size_cells(design, braces=braces, dampers=dampers):
+                cell = ttk.LabelFrame(strip, text=name, padding=(6, 0))
+                ttk.Label(cell, text=size, font=("Segoe UI", 10, "bold"), foreground="#15576b").pack(anchor="w")
+                ttk.Label(cell, text=note, foreground="#555555", wraplength=320 if name == "Beams" else 170, justify="left").pack(anchor="w")
+                cells.append(cell)
+            _flow(strip, cells, start=max(strip.winfo_width(), 1000))
+            strengths.show(design, rows)
+        except (OSError, ValueError, KeyError, TypeError, RuntimeError) as exc:
+            strengths.note.set(f"Check the saved design. {exc}")
+
     def steel():
         from components.nbc105.reinforcement_design import latest_design
 
@@ -1606,7 +1748,7 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
               ("7   Run", (("Start all", start), ("Pause all", lambda: hold_all(True)), ("Resume all", lambda: hold_all(False)), ("Stop all", stop))),
               ("8   Selected run", (("Start selected", start_selected), ("Pause selected", lambda: live_control(True)), ("Resume selected", lambda: live_control(False)),
                                     ("Open run folder", show_folder), ("Result figures", figures),
-                                    ("Excel and Word report", write_report), ("Member history", member_history))),
+                                    ("Excel and Word", write_report), ("Member history", member_history))),
               ("9   Queue order", (("Move to front", lambda: shift("first")), ("Move up", lambda: shift("up")), ("Move down", lambda: shift("down")),
                                    ("Move last", lambda: shift("last")), ("Remove", lambda: shift("remove")))),
               ("10   All layouts", (("Same bars M0–M6", same_bars), ("Steel design", steel), ("Elastic member check", elastic),
@@ -1617,12 +1759,12 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
         for column, (text, fn) in enumerate(buttons):
             ttk.Button(frames[-1], text=text, command=guarded(fn)).grid(row=0, column=column, padx=2)
     _flow(actions, frames)
-    ttk.Checkbutton(tab, textvariable=older, variable=show_older, command=lambda: refresh(False)).pack(anchor="w")
     try:
         reload_pairs()
     except (OSError, ValueError, KeyError, TypeError) as exc:
         line.set(f"Link the eight registered pairs in tab 2 first. {exc}")
     refresh()
+    win.after(400, show_sizes)
     if launch_verified_quick or monitor_quick:
         quick_check()
     if launch_verified_quick:

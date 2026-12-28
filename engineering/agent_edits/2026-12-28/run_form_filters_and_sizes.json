@@ -1,0 +1,25 @@
+{
+  "task": "Run form with filters, record times, sizes and strengths, and a remark on runs to repeat",
+  "editor": "Claude Code",
+  "model": "Claude Opus 5.6",
+  "utc": "2026-12-28T01:25:48Z",
+  "branch": "main",
+  "base_sha": "d409e162f",
+  "edited_paths": [
+    "components/ui/studio_damped_nltha.py",
+    "components/ui/size_strengths.py",
+    "components/nbc105/brace_end.py",
+    "components/nonlinear_time_history/run_health.py",
+    "components/nonlinear_time_history/run_page.py",
+    "docs/validation/20261227_DEPTH650_4000/Build/quick_gui.py",
+    "docs/validation/20261227_DEPTH650_4000/README.md",
+    "docs/validation/20261227_DEPTH650_4000/QuickResults/Runs",
+    "engineering/registry/WORK_BOARD.csv"
+  ],
+  "existing_code_search": "member_strengths gives the unconfined and confined values, brace_end the tube checks, peak_window the studied seconds, run_health the state of a run. The new panel only shows them and holds no value of its own.",
+  "finding": "The table was too wide for the screen, sizes and confined values were not on the form, and eight early runs saved fewer than six steel plate forces.",
+  "change": "Filters for earthquake, direction, layout and state. Studied seconds and record length in section 1. Sideways scrolling. A line with all sizes. A tab with unconfined and confined values and two drop-down lists. A remark on runs to repeat. Limit of the diameter over wall of the round brace.",
+  "result": "The round brace 406.4 x 20 has diameter over wall 20.3 against 24.6, ANSI/AISC 341-22 Table D1.1a, p. 9.1-17. It needs no ribs. No solver or model file changed. The working queue was not touched.",
+  "test_result": "New tests failed first and pass now. The form was opened on the live queue for reading only and its window was checked by eye.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED"
+}

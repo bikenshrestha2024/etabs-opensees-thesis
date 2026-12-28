@@ -1004,5 +1004,7 @@ Date,Editor,Model,Title,Path
 2026-12-27,Codex,GPT-6,"Reconcile the earlier Wall600 frame, compare M0 first and evaluate uniform reinforcement across seven updated models",engineering/agent_edits/2026-12-27/width_review.json
 2026-12-27,Codex,GPT-6,Test the larger brace reaction with closer ties at the 20 flagged beam ends,engineering/agent_edits/2026-12-27/width_spacing.json
 2026-12-28,Claude Code,Claude Opus 5.6,Free space on the system drive without losing a result,engineering/agent_edits/2026-12-28/older_results_on_second_drive.json
+2026-12-28,Claude Code,Claude Opus 5.6,Move nine more older result folders to the second drive,engineering/agent_edits/2026-12-28/older_results_second_move.json
 2026-12-28,Claude Code,Claude Opus 5.6,"Start the next run when one ends, also when memory is short",engineering/agent_edits/2026-12-28/queue_memory_of_running_solvers.json
 2026-12-28,Claude Code,Claude Opus 5.6,Let a queue be handed over a second time,engineering/agent_edits/2026-12-28/queue_takeover_ignores_itself.json
+2026-12-28,Claude Code,Claude Opus 5.6,"Run form with filters, record times, sizes and strengths, and a remark on runs to repeat",engineering/agent_edits/2026-12-28/run_form_filters_and_sizes.json

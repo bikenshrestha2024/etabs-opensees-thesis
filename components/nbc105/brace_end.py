@@ -15,11 +15,13 @@ import numpy as np
 from components.model.common_sections import PLATE
 from components.nbc105 import chs457_plate
 from components.nbc105 import p28_connectors as stud
-from components.nbc105.chs457_connections import FU, FY, RISE, RUN
+from components.nbc105.chs457_brace import PRODUCTS
+from components.nbc105.chs457_connections import E, FU, FY, RISE, RUN
 from components.nbc105.p28_leg import buckling
+from components.nonlinear_time_history.buckling_braces import ROUND_WIDTH
 
 WELD = 490.                     # tensile strength of the weld metal in MPa
-EXPECTED = 1.25                 # Ry of an ASTM A1085 tube, AISC 341-22 Table A3.2, p. 9.1-6
+EXPECTED = PRODUCTS["A1085_A"][1]  # 1.25, Ry of an ASTM A1085 tube, AISC 341-22 Table A3.2, p. 9.1-6
 CLEAR_MM = 3567.4               # brace length between the beam faces
 GUSSET, SLOT_WELD, SIDE = 40., 750., (130., 16.)      # plate, length of each groove weld, and width and thickness of one side plate, mm
 EMBEDDED = 4000., 800., 125.    # length and depth of the plate inside the beam and stud spacing, mm
@@ -36,6 +38,16 @@ def _row(check, rule, demand, strength, unit="kN"):
 def area(tube):
     """Steel area of a round tube in mm2 from its diameter and wall. [REF docs/source/components/nbc105/brace_end.py.md]"""
     return math.pi * tube[1] * (tube[0] - tube[1])
+
+
+def wall_ratio(tube, product="A1085_A"):
+    """Diameter over wall of a round tube and its limit for a highly ductile brace. Below the limit the wall needs no ribs.
+
+    ``A500_C`` counts 0.93 of the ordered wall, because this product may be rolled thinner.
+    [REF ANSI/AISC 341-22 Table D1.1a, case 3, p. 9.1-17, and Table A3.2, p. 9.1-6; docs/source/components/nbc105/brace_end.py.md]
+    """
+    share, expected = PRODUCTS[product]
+    return tube[0] / (share * tube[1]), ROUND_WIDTH * E / (expected * FY)
 
 
 def connection_force(tube):

@@ -244,7 +244,8 @@ def test_waiting_jobs_do_not_hide_active_or_repeat_completed_parts(tmp_path):
     assert len(list(queue._pending_rows(queue_jobs, roots, []))) == 2
     run = dict(card=dict(plan=dict(event="Kobe", orientation="XY", peak_part=1)), result=dict(status="RUNNING"))
     rows = list(queue._pending_rows(queue_jobs, roots, [("M0", run)]))
-    assert rows == [("M0", "Kobe", "XY", "", "WAITING · part 2", "", "26.5–39.0 / 40.9")]
+    assert rows == [("M0", "Kobe", "XY", "", "WAITING · part 2")]
+    assert queue.row_span(rows[0]) == pytest.approx((26.53, 39.03, 40.94), abs=.02)
 
 def _sensitivity_matrix():
     return [dict(layout=name, legs=legs, event=event, orientation=axis, factor=factor,

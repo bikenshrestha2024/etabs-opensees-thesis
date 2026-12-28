@@ -9,12 +9,15 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 import csv
+import functools
 import json
 from pathlib import Path
 import time
 
 from components.nonlinear_time_history import rejected_steps, step_performance
 from components.nonlinear_time_history.damped_outrigger import outcome
+
+PLATE_FORCES = 6        # shear, axial force and moment in the plane of the wall, shear and moment out of it, torsion
 
 RUNS = Path("07_NONLINEAR_TIME_HISTORY") / "DAMPED_OUTRIGGER"
 FIELDS = ("layout", "event", "direction", "model", "state", "reached_s", "target_s", "rejected", "minutes_since_update", "pace",
@@ -41,6 +44,30 @@ def _find(data, key):
         if value is not None:
             return value
     return None
+
+
+def plate_forces(groups):
+    """How many of the six forces of a steel plate a run saves for its wall piers. [REF docs/source/components/nonlinear_time_history/run_health.py.md]"""
+    return sum("PLATE" in name for group in groups if group["category"] == "PIER" for name in group["channels"])
+
+
+def repeat_remark(count):
+    """Short remark on a run that saved only a part of the plate forces, or nothing. [REF docs/source/components/nonlinear_time_history/run_health.py.md]"""
+    return "" if count in (0, PLATE_FORCES) else "Repeat last: plate shear only" if count == 1 else f"Repeat last: {count} of {PLATE_FORCES} plate forces"
+
+
+@functools.lru_cache(maxsize=None)
+def _groups(path):
+    return tuple(dict(category=g["category"], channels=tuple(g["channels"])) for g in json.loads(path.read_bytes())["groups"])
+
+
+def saved_plate_forces(folder):
+    """``plate_forces`` of a run folder, 0 before the run has started its histories. [REF docs/source/components/nonlinear_time_history/run_health.py.md]"""
+    path = next(Path(folder).glob("NONLINEAR_RC/*/Member_History_Index.json"), None)
+    try:
+        return plate_forces(_groups(path)) if path else 0
+    except (OSError, ValueError, KeyError):                     # the file is being written
+        return 0
 
 
 def process_alive(folder):

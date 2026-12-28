@@ -79,6 +79,10 @@ When free space falls below 18 GiB, only a finished `Member_History.f32` with a 
 
 On 28 December 2026 19 result folders of earlier studies, 16,770 files and 22.7 GB, went from the system drive to the second drive of the workstation. They hold the MRSM results of the beam trials Member4000 and Selective650_4000, three groups of Kobe pilots of 21 December and the outrigger storey study. Each file was compared by SHA-256 after copying. A folder link stands at every old path, so the programs open these results as before. A list with the hash of each file is stored beside them. No result was deleted, and the current building was not touched.
 
+Nine more folders followed on the same day, 237,789 files and 15.95 GB: TransferCheck, LinN, CHS457, FixedG, CommonFit, Common480 and its three trials CHS406x20_P28, SHS350x16_R84x15_P28 and SHS350x16_R90x14_P28. None of them holds a nonlinear earthquake run. All 254,559 moved files were compared again by SHA-256 through their old paths, and none differs.
+
+**Runs to repeat at the very end.** The Loma Prieta XY runs of M0 to M5 saved only the in-plane shear of the steel plates. M0 Gorkha YX and M0 Loma Prieta YX saved three of the six plate forces. M6 Loma Prieta XY and all later runs save all six. The eight runs are repeated after the 133 intervals and the full Northridge runs. Their drift, base shear, member and wall checks stay valid until then, and the pages of these runs carry a remark.
+
 ## Continuing a long analysis
 
 Use **Hibernate PC…** in the monitor after saving work. Confirming it hibernates the entire workstation. Pausing one solver leaves the computer on. Hibernation stops computation until Windows restores the same session. A restart, forced shutdown or loss of the session can require rerunning the interrupted window. Closing the monitor alone leaves the detached workers running.

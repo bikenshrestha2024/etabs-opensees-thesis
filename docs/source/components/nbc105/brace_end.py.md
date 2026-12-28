@@ -49,3 +49,14 @@ The connections make the free length of the tube shorter than in the model. The 
 These sizes are a proposal for the supervisor and the fabricator. They do not change the analysis model.
 
 The 36 mm wall plate needs two 25 mm fillet welds along its edges (use 0.96) and studs at 150 mm (use 0.92).
+
+## Ribs are not needed
+
+`wall_ratio(tube)` compares the diameter over wall with the limit 0.053 E/(Ry Fy) for a highly ductile round tube, ANSI/AISC 341-22 Table D1.1a, printed p. 9.1-17.
+
+| Tube 406.4 × 20 | Diameter over wall | Limit | Use |
+| --- | --- | --- | --- |
+| ASTM A1085 Grade A, Ry 1.25 | 20.3 | 24.6 | 0.83 |
+| ASTM A500 Grade C, wall counted 0.93, Ry 1.30 | 21.9 | 23.6 | 0.92 |
+
+NBC 105:2025 Annex B §2.3, printed p. 86, asks for plastic or compact sections. The AISC limit is stricter. The slenderness of the brace is 25.6 over its clear length and 35.4 between work points. The limit of Annex B §6.1.1, printed p. 93, is 144.5. The ribs of earlier studies belonged to the flat faces of a square tube.
