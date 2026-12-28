@@ -10,6 +10,7 @@ M0,Gorkha,YX,6.0,2467,521.6,4.65,395.8,3.845,0.8414,0.5514,66145,52634,0.606,0.6
 M0,Gorkha,XY,7.5,3120,384.4,4.285,725.7,5.478,0.5108,0.9531,60243,66850,0.661,0.794,0.0041,All deciding checks inside their limits
 M1,Gorkha,XY,7.5,3124,370.6,5.445,689.2,5.428,0.4628,0.9392,60465,69688,0.69,0.843,0.00395,All deciding checks inside their limits
 M2,Gorkha,XY,7.5,3126,373.1,4.28,705.1,5.465,0.4902,0.9325,59976,67405,0.666,0.804,0.00379,All deciding checks inside their limits
+M3,Gorkha,XY,7.5,3146,352.1,5.413,675.1,5.405,0.449,0.9314,59749,71777,0.713,0.88,0.00395,All deciding checks inside their limits
 M0,Loma Prieta,YX,7.5,3317,451.8,2.035,616.7,4.645,0.5667,0.8299,58205,64534,0.614,0.769,0.00673,All deciding checks inside their limits
 M1,Loma Prieta,YX,7.5,3230,419.1,2.002,659.0,4.608,0.5911,0.9202,59221,69766,0.663,0.823,0.00759,All deciding checks inside their limits
 M2,Loma Prieta,YX,7.5,3312,439.7,2.027,616.1,4.63,0.5603,0.8393,57545,63278,0.598,0.746,0.00651,All deciding checks inside their limits
