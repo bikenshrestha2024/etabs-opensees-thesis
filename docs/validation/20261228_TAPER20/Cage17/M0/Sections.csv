@@ -1,0 +1,2 @@
+layout,model_sha256,config_sha256,section_sha256,beam_zones,beam_zones_revised,columns,A,B,C,D,max_rho_pct,piers,pier_shells,coupling_beams,added_end_hoops,frame_segments,distinct_fibres,distinct_panels,nonlinear_analysis,approved
+M0,aa4278e58443be84ed3af1d67195dbeb104462ec0b7cdf84c6ef659139ba439b,4771833db86eaea469e1b7a70acba58069c3f789b00f15082a05545c49dae24a,b8461fcc55939926150ccb9363e0d63d7cea089616ca9382220c65a454a862ef,1778,22,450,276,112,48,14,3.994469996469673,225,3200,100,132,3750,102,32,not run,False

@@ -1,5 +1,7 @@
 # Reports
 
+[P36 member results by method and Taper17 M0–M1 spectra](STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/TAPER17_M0_FVD/README.md) · [Excel](STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/TAPER17_M0_FVD/Depth650_M0-M6_ESM_MRSM_NLTHA_Taper17_FVD_2026-12-28.xlsx) · [Word](STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/TAPER17_M0_FVD/Depth650_M0-M6_ESM_MRSM_NLTHA_Taper17_FVD_2026-12-28.docx). Studio separates gravity, ESM, MRSM, frame-only and NLTHA checks. Yield and composite wall references remain under review.
+
 [Studio member checks, axial restraint and damper work](STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/MEMBER_CHECKS/README.md) · [Excel](STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/MEMBER_CHECKS/Depth650_Member_Checks_Axial_FVD_2026-12-28.xlsx) · [Word](STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/MEMBER_CHECKS/Depth650_Member_Checks_Axial_FVD_2026-12-28.docx). Sixteen P36 windows, receiver beam replays and a separate Taper17 M0 modal review.
 
 [Taper17 inputs, M0 gravity and Loma Prieta results](STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/TAPER17/README.md) · [Excel](STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/TAPER17/Depth650_Taper17_M0-M6_Loma_Prieta_2026-12-28.xlsx) · [Word](STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/TAPER17/Depth650_Taper17_M0-M6_Loma_Prieta_2026-12-28.docx). Seven rebuilt models and separate P36 histories. Initial M0 gravity and P–Δ are available. Full verification remains open.

@@ -80,7 +80,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [queue_pace.py](queue_pace.py) · [Guide](../../docs/source/components/ui/queue_pace.py.md) — Active solving time and completed intervals in the shared Depth650 run form.
 - [queue_control.py](queue_control.py) · [Guide](../../docs/source/components/ui/queue_control.py.md) — Pause all, resume all and the number of parallel runs of a working queue.
 - [size_strengths.py](size_strengths.py) — Sizes with unconfined and confined values on the run form.
-- [member_checks.py](member_checks.py) — Locate governing member screens and comparisons for completed Depth650 runs.
+- [member_checks.py](member_checks.py) — Separate gravity, ESM, MRSM, frame-only and NLTHA screens from reference comparisons by location for Depth650.
 - [studio_damped_nltha.py](studio_damped_nltha.py) — Start, queue, pause, stop and review damped-outrigger NLTHA runs.
 - [studio_hibernate.py](studio_hibernate.py) · [Guide](../../docs/source/components/ui/studio_hibernate.py.md) — Confirm hibernation of the Windows PC.
 - [studio_own_checks.py](studio_own_checks.py) — My own checks tab.
