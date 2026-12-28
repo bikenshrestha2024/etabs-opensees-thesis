@@ -2,6 +2,8 @@
 
 [Excel workbook](Depth650_Loma_Prieta_XY_M0-M6_12_windows_2026-12-28.xlsx) · [Word report](Depth650_Loma_Prieta_XY_M0-M6_12_windows_2026-12-28.docx) · [Source snapshot](https://github.com/bikenshrestha2024/etabs-opensees-thesis/tree/4c5f9b39ade0ebe85e7c673fd60044c0dad6872b/docs/validation/20261227_DEPTH650_4000)
 
+[Follow-up after 14 intervals](../SectionVerification14) covers P36 recovery, the M5 and M6 corner columns, common cage options, effective brace lengths and the ASCE comparison. The 12-window files here retain their original scope.
+
 **Hold the existing schedule for comparison. Final member sizing remains open.** At 19:44 Nepal time on 28 December 2026, 12 of 133 diagnostic windows had finished. Seven others were running, 114 were waiting and none had failed. The review excludes running jobs. No full-duration response is represented.
 
 ## Investigation of the four force comparisons

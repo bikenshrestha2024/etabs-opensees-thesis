@@ -1,0 +1,22 @@
+{
+  "task": "Check P36 recovery, corner-column interaction and brace properties across 14 completed windows",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-28T14:58:51Z",
+  "branch": "main",
+  "base_sha": "ce7ebf9f",
+  "edited_paths": [
+    "docs/validation/20261227_DEPTH650_4000/SectionVerification14/ColumnTrials.csv",
+    "docs/validation/20261227_DEPTH650_4000/SectionVerification14/Depth650_14_windows_P36_columns_and_braces_2026-12-28.docx",
+    "docs/validation/20261227_DEPTH650_4000/SectionVerification14/Depth650_14_windows_P36_columns_and_braces_2026-12-28.xlsx",
+    "docs/validation/20261227_DEPTH650_4000/SectionVerification14/PierTrials.csv",
+    "docs/validation/20261227_DEPTH650_4000/SectionVerification14/README.md",
+    "docs/validation/20261227_DEPTH650_4000/SizingReview12/README.md"
+  ],
+  "existing_code_search": "Checked member_histories, wall_coupling_checks, wall_steel_plates, rc_section_design, buckling_braces and the installed model and design hashes. Shared scope in issue 75.",
+  "finding": "M6 XY recorded all six plate actions. Its end interaction exceeds the project reference and differs from a vertical stress moment. Seven corner observations leave the static axial domain. The model uses 210 GPa at workpoints while the separate design checks use 200 GPa.",
+  "change": "Add an Excel and Word review, full column and pier comparison tables and a link from the previous snapshot. Keep eight repeat flags and separate analysis completion from design acceptance.",
+  "result": "A common mirrored cage schedule peaks at 0.97258 at frozen demands. The plate thickness and brace alternatives are sensitivities. No solver, release gate, running job or input changed.",
+  "test_result": "Verified design and model hashes, 6300 column and 3150 pier observations, 520 brace cases, 24 Gauss points, 376 inverted-V legs, 20 worksheet parts, 4887 data rows, 23 formulas, input changes, workbook checks and eight rendered report pages.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED"
+}
