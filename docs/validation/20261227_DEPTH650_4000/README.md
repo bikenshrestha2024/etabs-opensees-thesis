@@ -1,5 +1,7 @@
 # Damped outriggers at two 3.80 m storeys
 
+[28 December session review](SessionReview/README.md) covers M0 to M6 installed sections, signed roof histories, verified archives and plate recorder repeats.
+
 [Open the floor plan](index.html) · [Workbook](../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/20261227_DEPTH650_4000/Depth650.xlsx) · [Word report](../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/20261227_DEPTH650_4000/Depth650.docx) · [PDF](../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/20261227_DEPTH650_4000/Depth650.pdf) · [Response table](Build/Comparison.csv)
 
 **Research frame strength passed across M0–M6.** Use [Nominal/DirectPull](Frame/Nominal/DirectPull/README.md) with the [envelope hoop schedule](Frame/Nominal/DirectPull/EnvelopeLinks.csv). The [research basis](ResearchBasis.json) retains nominal inverted-V brace imbalance and direct RC actions. All 1,778 beam zones, 450 column storeys and 900 joint directions meet the selected checks. The beam mechanism ratio reaches 0.999904. The eight earlier crossing deficits clear, with at least 25 mm in the projected checks. Anchorage at 500 wall faces and three-dimensional detailing remain open.

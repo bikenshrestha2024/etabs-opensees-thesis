@@ -1,0 +1,14 @@
+{
+  "observed_utc": "2026-12-28T02:05:34.590619+00:00",
+  "queue": "20261227_215741",
+  "jobs": {
+    "DONE": 8,
+    "WAITING": 118,
+    "RUNNING": 7
+  },
+  "layouts": 7,
+  "spans": 5250,
+  "width_over_depth": 0,
+  "incomplete_plate_histories": 8,
+  "scope": "Snapshot only. No release decision or approval."
+}
