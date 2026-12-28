@@ -1,6 +1,6 @@
 # Finished nonlinear runs of the Depth650_4000 building
 
-**22 of 133 short intervals are finished.** 1 of all 22 runs have a check above its limit.
+**23 of 133 short intervals are finished.** 1 of all 23 runs have a check above its limit.
 
 Each run has its own page with values, checks, code clauses, figures and data. The list is made again after every finished run. [Table as CSV](../Runs.csv).
 
@@ -21,6 +21,7 @@ Each run has its own page with values, checks, code clauses, figures and data. T
 | [M3 Gorkha XY part 1](03_M3_Gorkha_XY/README.md) | 352, 675 | 0.45, 0.93 | 59.7, 71.8 | **0.88** | Walls: shear of a single pier |
 | [M4 Gorkha XY part 1](03_M4_Gorkha_XY/README.md) | 362, 690 | 0.46, 0.93 | 60.6, 69.5 | **0.84** | Walls: shear of a single pier |
 | [M5 Gorkha XY part 1](03_M5_Gorkha_XY/README.md) | 318, 643 | 0.46, 0.89 | 55.8, 84.0 | **2.69** | Walls: horizontal steel of the piers |
+| [M6 Gorkha XY part 1](03_M6_Gorkha_XY/README.md) | 341, 665 | 0.47, 0.90 | 58.5, 76.5 | **0.93** | Walls: shear of a single pier |
 | [M0 Loma Prieta YX part 1](06_M0_Loma_Prieta_YX/README.md) | 452, 617 | 0.57, 0.83 | 58.2, 64.5 | **0.80** | Beams: shear with the torsion of the same moment |
 | [M1 Loma Prieta YX part 1](06_M1_Loma_Prieta_YX/README.md) | 419, 659 | 0.59, 0.92 | 59.2, 69.8 | **0.82** | Walls: shear of a single pier |
 | [M2 Loma Prieta YX part 1](06_M2_Loma_Prieta_YX/README.md) | 440, 616 | 0.56, 0.84 | 57.5, 63.3 | **0.79** | Beams: shear with the torsion of the same moment |

@@ -14,6 +14,7 @@ M2,Gorkha,XY,7.5,3126,373.1,4.28,705.1,5.465,0.4902,0.9325,59976,67405,0.666,0.8
 M3,Gorkha,XY,7.5,3146,352.1,5.413,675.1,5.405,0.449,0.9314,59749,71777,0.713,0.88,0.00395,All deciding checks inside their limits
 M4,Gorkha,XY,7.5,3139,362.0,5.448,690.5,5.438,0.4626,0.9339,60600,69508,0.691,0.836,0.00395,All deciding checks inside their limits
 M5,Gorkha,XY,7.5,3128,318.5,5.4,643.4,5.343,0.4621,0.8852,55832,84035,0.823,1.052,0.00439,"Above the limit: wall_shear_pier, wall_bars"
+M6,Gorkha,XY,7.5,3144,341.3,5.448,665.4,5.393,0.4728,0.9014,58501,76484,0.754,0.934,0.00403,All deciding checks inside their limits
 M0,Loma Prieta,YX,7.5,3317,451.8,2.035,616.7,4.645,0.5667,0.8299,58205,64534,0.614,0.769,0.00673,All deciding checks inside their limits
 M1,Loma Prieta,YX,7.5,3230,419.1,2.002,659.0,4.608,0.5911,0.9202,59221,69766,0.663,0.823,0.00759,All deciding checks inside their limits
 M2,Loma Prieta,YX,7.5,3312,439.7,2.027,616.1,4.63,0.5603,0.8393,57545,63278,0.598,0.746,0.00651,All deciding checks inside their limits
