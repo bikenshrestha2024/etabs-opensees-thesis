@@ -23,3 +23,5 @@ Peak damper force and stroke must be read from a finished and from a stopped run
 A first run of a layout that is still setting up holds the next start until its log shows the first gravity step. With 7 GB free no further run starts.
 
 Once the coupling-beam solution of the same model and limit state is saved, the run counts with its normal budget from the start. A saved SLS file does not count for a ULS run.
+
+The stand-in case has no model file, so these tests switch the check of the current building off. That check has its own [tests](test_common_sections.py.md).

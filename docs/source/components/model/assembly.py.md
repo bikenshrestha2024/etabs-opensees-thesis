@@ -268,3 +268,31 @@ Retain native ETABS tube A, I22, I33 and J together. Reject non-positive native 
 ## R90 study
 
 See the [retained rib and damper schedule](../sections/retained_fvd.py.md) for the 90 × 14 mm geometry, linear rerun, separate reduced sizing and input checks.
+
+## 2026-12-25: beam elements above the doors in linear builds
+
+`build` asks `coupling_beam_basis` of the [coupling beam module](lintel_beam_hinge.py.md). A layout of the size study replaces its 200 wall panels above the doors with 100 coupling beams made of beam elements, in elastic mode too. Research shell options that need the panels stop with a message. See the [validation note](../../../validation/20261225_COUPLING_BEAMS_AS_BEAM_ELEMENTS.md).
+
+## Steel plates in the walls
+
+The exported wall panels keep the plate thickness in `steel_plate_m`. The weight of a panel counts the steel in place of the concrete that it replaces. The elastic model gets one elastic plate element for each panel, the nonlinear model one that yields. A nonlinear run stops if the plates of the bar design are not those of the model. See the guide of the [wall plates](../nonlinear_time_history/wall_steel_plates.py.md).
+
+## Uniform square column trial
+
+The opt-in flag `uniform_frame_trial.use_column_faces` is restricted to the reviewed clear-length weight path. The native beam evidence is checked first. A copy of the weight intervals uses half of the new square column width at each connected end. Non-column ends must retain a zero offset. Source metadata, stiffness offsets, structural connectivity and the default weight path stay unchanged. This assumes axis-aligned beams and a uniform column size. The [700 mm study](../../../validation/20261227_UNIFORM700/README.md) checks 1,250 column ends and 250 wall ends. Run `python -m pytest tests/verify_beam_weight_convention.py` before repeating the trial.
+
+## Level800 connection mass
+
+The optional connection_weights schedule supplies positive nodal loads in kN. Each entry is keyed by component type, source and node. Layout, schedule totals, node tags and unit gravity and mass factors are checked before assembly. The direct study subtracts the displaced concrete for embedded steel. A receiver and a plate stud group may share a node. The entries add dead weight through the existing Self Weight path. They add no stiffness or strength. See the [component ledger](../../../validation/20261227_WIDTH_REVIEW/Level800/Build/Components.csv).
+
+The receiver side box is 2.910 m above the lower level. The crosshead is 2.455 m above it. An upper reference offset of 1.345 m cannot be used as either elevation. The 750 mm comparison uses the same receiver masses and has a separate study folder.
+
+## Beam 800 × 1,050 mm with 4.00 m storeys
+
+The receiver inventory checks the beam depth, storey height and top elevation before assigning mass. The direct beam work point remains the load path. See the [evidence and limitations](../../../validation/20261227_BEAM800X1050_STOREY4000/README.md).
+
+## Current floor schedule
+
+Use the actual width and depth at each span and the cumulative storey heights when constructing the floor and wall meshes.
+
+The nonlinear hinge builder receives the explicit OPENSEES_LINTEL_DEMAND_JSON path from the runner. The current study requires model-bound OpenSees object demands. An elastic build receives no hinge demand.

@@ -6,6 +6,8 @@ Runs a linked ground-motion pair on a saved M0 to M6 case with the reviewed FVD 
 
 ## Model
 
+When `member_scope.study` is `Depth650_4000`, nonlinear RC requires a saved Fe550 reinforcement design matching both the model and configuration hashes. The runner rejects templates, missing schedules and invalid P36 wall assignments before sizing hinges. It checks the design copy retained with the run, including the 225 gross 600 mm piers with 564 mm concrete and 36 mm steel, then builds the [scheduled boundary map](wall_boundary_mapping.py.md) from the checked wall rows. Other studies keep their existing mesh-based boundary selection. The complete model and reinforcement remain research inputs.
+
 - 32 physical supports. The 44 shear-wall base points stay mesh points and are not fixed.
 - Gravity from the NBC 105:2025 seismic source, then P-Delta on for the history.
 - Rayleigh damping at the first mode and the last of 40 computed modes. The default ratio is 2.5%. The upper bound is 5% (§8.1.1). FVD links have no Rayleigh damping.
@@ -100,12 +102,32 @@ A saved coupling-beam demand is used again only when its span, depth, thickness 
 
 ## Part of a record
 
-`--start 1.7 --duration 6` runs 6 s from second 1.7 of the record. `--peak-window` picks the piece from the records: from about 2 s before the largest ground acceleration to 3 s after it, see [peak window](peak_window.py.md). Both work for the nonlinear building only. The saved plan holds `start_s` and `duration_s`, time zero in the results is `start_s`, and the run is always saved as a truncated trial.
+`--start 1.7 --duration 6` runs 6 s from second 1.7 of the record. `--peak-window` runs the seconds with the largest member demands of the pair and its order, see [peak window](peak_window.py.md). A pair with two intervals gives two runs. `--peak-part 1` or `2` runs one of them. The saved plan names it as `peak_part`. Both work for the nonlinear building only. The saved plan holds `start_s` and `duration_s`, time zero in the results is `start_s`, and the run is always saved as a truncated trial.
 
 ## Common sections
 
-Every run compares its model with the [common sections](../model/common_sections.py.md). Differences are printed at the start and saved as `other_sections` in `Inputs.json`. A run with other sections must not be compared with runs of the common set.
+Every run compares its model with the [current building](../model/common_sections.py.md) first. A model with other sections is refused before anything is written. Runs from before 26 December 2026 name their differences as `other_sections` in `Inputs.json`. They stay as an archive.
 
 ## Added results, 25 December 2026
 
 Each run also saves `Energy_By_Member_Kind.csv`, `Member_Energy.csv` ([member energy](member_energy.py.md)), `Brace_Envelopes.csv`, the brace fibre peaks and the support moments ([recorders](full_recorders.py.md)).
+
+## Controlled comparison
+
+Both elastic and nonlinear workers expose transient status and pause requests under Control in the run directory. Only the analysis duration and recording gates establish completion. Pause status describes a live process.
+
+The M0–M6 quick queue uses the exact 19 published intervals in rank order. Both components are verified in A/B order against Intervals.json before assigning XY or YX. The CLI for the Studio queue defaults to all eight events in quick mode. A changed record, missing part or a different time window requires a new review. A startup diagnostic cannot complete a quick interval.
+
+## Depth650 research windows
+
+For the linked M0–M6 models, [the section adapter](depth650_sections.py.md) compares the archived design with the rebuilt mixed section schedule. The input nominal coefficients are visible in the GUI. The solver reads each device leg. The proposed M2, M4 and M6 replacements require the current model and configuration identity, counts, source hosts, V apex, storey and bay from Build/LegsM2M4M6.csv. Cd is 5,200 kN/(m/s)^0.4 with K = 362,478.46 kN/m and zero gap. M0, M1, M3 and M5 have no devices.
+
+An empty sizing grid and inactive nomination are accepted only for numerical peak-window checks. The runner marks their basis as NUMERICAL_NOMINATION_ONLY. Full damped records still require a selection supported by an eligible sizing grid. See [the per-window ledger](../../../validation/20261227_DEPTH650_4000/Build/QueueSnapshot.csv).
+
+## Depth650 batch
+
+A proposed FVD is limited to the released quick windows. For full Northridge XY on Depth650, an empty device grid can be supplemented only by the separate hash-verified numerical matrix for the same model, scheduled bars, links, paired records and checked batch. The gate checks 133 completed windows and 144 damper responses. This gives a research sizing basis only. Physical approval stays false.
+
+## Full Northridge of the Depth650 building
+
+The dampers of M2, M4 and M6 are proposed values without a rating. A full record of these layouts therefore starts only with the numerical force and stroke study of the finished quick checks. The gate asks for all 133 intervals with the present models, each inside its deciding checks, and for unchanged models, bars, dampers and motions. The intervals may come from several queues, because a queue can be stopped and started again. The gate allows the Northridge pair as XY and as YX, and no other record.

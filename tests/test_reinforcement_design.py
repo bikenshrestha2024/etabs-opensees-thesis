@@ -226,6 +226,83 @@ def test_wall_section_forces_match_the_applied_loads(space, monkeypatch):
     assert values[0][6] == pytest.approx(values[1][0])
 
 
+@pytest.mark.parametrize("kind", ["shells", "beam elements"])
+def test_coupling_beam_forces_are_the_same_with_shells_and_with_beam_elements(space, monkeypatch, kind):
+    """A 2.0 x 1.5 m coupling beam held at its left face. The loads on its right face give both end sections by statics."""
+    from components.model.lintel_beam_hinge import ELEMENT_TAG_BASE
+    from components.nonlinear_time_history import wall_boundary_mapping
+
+    nodes = {str(3 * k + i + 1): [8. + i, 6., 2.3 + 1.5 * k] for k in range(2) for i in range(3)}
+    shells = [dict(object="H", category="SHEAR WALL", nodes=[a, a + 1, a + 4, a + 3], properties=dict(thickness=.6, material="M45")) for a in (1, 2)]
+    monkeypatch.setattr(wall_boundary_mapping, "node_derived_pier_layout", lambda *_: dict(
+        piers=[], openings=[dict(id="X6_Z0-2.3_gap8-10", header_shell_indices=[0, 1])]))
+    ops.timeSeries("Linear", 1)
+    ops.pattern("Plain", 1, 1)
+    if kind == "shells":
+        for tag, xyz in nodes.items():
+            ops.node(int(tag), *xyz)
+        ops.fixX(8., 1, 1, 1, 1, 1, 1)
+        ops.section("ElasticMembranePlateSection", 1, 3e7, .2, .6, 0.)
+        for tag, shell in enumerate(shells, 101):
+            ops.element("ShellMITC4", tag, *shell["nodes"], 1)
+        for tag, push in ((3, 25.), (6, 75.)):
+            ops.load(tag, push, 15., -200., 0., 0., 0.)
+        tags = [101, 102]
+    else:
+        for tag, x in enumerate((8., 9., 9., 10.), 11):
+            ops.node(tag, x, 6., 3.05)
+        ops.fix(11, 1, 1, 1, 1, 1, 1)
+        ops.geomTransf("Linear", 1, 0., 0., 1.)
+        ops.uniaxialMaterial("Elastic", 1, 1e8)
+        beams = [ELEMENT_TAG_BASE + 1, ELEMENT_TAG_BASE + 2, ELEMENT_TAG_BASE + 3]
+        for tag, pair in zip(beams, ((11, 12), (13, 14))):
+            ops.element("ElasticTimoshenkoBeam", tag, *pair, 3e7, 1.25e7, .9, .01, .016, .027, .75, .86, 1)
+        ops.element("zeroLength", beams[2], 12, 13, "-mat", *[1] * 6, "-dir", 3, 1, 2, 4, 5, 6)
+        ops.load(14, 100., 30., -400., 0., (75. - 25.) * .75, 0.)
+        tags = beams
+    ops.constraints("Plain")
+    ops.numberer("RCM")
+    ops.system("BandGeneral")
+    ops.integrator("LoadControl", 1.)
+    ops.algorithm("Linear")
+    ops.analysis("Static")
+    assert ops.analyze(1) == 0
+    sections = cuts.WallSections(ops, dict(nodes=nodes, shells=shells), "x", {"AREA:H": tags})
+    (left, right), = sections.sample(ops).reshape(1, 2, 6)
+    for at, arm in ((left, 2.), (right, 0.)):
+        assert at[:3] == pytest.approx([100., 400., -30.], abs=1e-3)
+        assert at[4] == pytest.approx(-400. * arm - 37.5, abs=1e-3) and abs(at[5]) == pytest.approx(30. * arm, abs=1e-3)
+
+
+def test_design_refuses_combinations_whose_coupling_beams_were_shells(tmp_path):
+    """The size study models the coupling beams with beam elements. Force tables of the earlier shells must not be mixed in."""
+    from components.nbc105.linear_combination_schedule import FOUNDATION_RECEIPT
+    from components.nbc105.linear_foundation_combinations import WALL_ACTIONS
+
+    def save(name, **receipt):
+        stage = "05_MRSM" if name.startswith("MRSM") else "03_ESM"
+        folder = tmp_path / stage / "RUNS/LINEAR_FOUNDATION_ULS" / name / "20261225" / "02_RESULTS"
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / WALL_ACTIONS).touch()
+        (folder / f"{name}.json").write_text(json.dumps(dict(model_sha256="a")))
+        (folder / FOUNDATION_RECEIPT).write_text(json.dumps(dict(model_sha256="a", **receipt)))
+
+    (tmp_path / "OpenSees_Complete_Model_Config_V118.json").write_text(json.dumps(dict(core_trial=dict(beam_shell_objects=["1"]))))
+    save("ULS_GRAVITY", coupling_beam_basis="TBI")
+    save("MRSM_ULS_E_X")
+    with pytest.raises(ValueError, match="1 saved combinations have shell coupling beams"):
+        reinforcement_design.combination_folders(tmp_path, "a")
+    save("MRSM_ULS_E_X", coupling_beam_basis="TBI")
+    assert sorted(reinforcement_design.combination_folders(tmp_path, "a")) == ["MRSM_ULS_E_X", "ULS_GRAVITY"]
+    # The same model with a wall plate: tables from before the plate took its space from the concrete are refused as well.
+    (tmp_path / "OpenSees_Complete_Model_Config_V118.json").write_text(json.dumps(dict(core_trial=dict(beam_shell_objects=["1"], wall_plate_mm=36.))))
+    save("ULS_GRAVITY", coupling_beam_basis="TBI", wall_concrete="BESIDE_PLATE")
+    with pytest.raises(ValueError, match="1 saved combinations count concrete where the wall plates are"):
+        reinforcement_design.combination_folders(tmp_path, "a")
+    save("MRSM_ULS_E_X", coupling_beam_basis="TBI", wall_concrete="BESIDE_PLATE")
+    assert len(reinforcement_design.combination_folders(tmp_path, "a")) == 2
+
+
 def test_a_design_of_another_model_is_refused(tmp_path):
     path = tmp_path / reinforcement_design.DESIGN
     path.write_text('{"model_sha256": "a", "summary": {}}')
@@ -417,6 +494,36 @@ def test_the_diagonals_of_a_coupling_beam_also_carry_the_axial_force():
     assert both["design_strength_kN"] == pytest.approx(1.74 * both["diagonal_provided_mm2"] * 500 * math.sin(angle) / 1e3)
 
 
+def test_shear_and_axial_force_of_the_diagonals_come_from_the_same_combination():
+    """The largest shear and the largest axial force of different combinations never act together."""
+    from components.nbc105.combination_checks import _coupling_beams
+    from components.nbc105.reinforcement_design import design_coupling_beams
+
+    actions = _core_actions("COUPLING_BEAM", .6, 2600., axial=0.)
+    alone = design_coupling_beams(actions)[0]
+    actions.wall_e[0, ..., 0], actions.wall_e[0, ..., 1] = 2200., 300.
+    row = design_coupling_beams(actions)[0]
+    angle = math.radians(row["diagonal_angle_deg"])
+    assert row["diagonal_bars"] == alone["diagonal_bars"]
+    assert row["diagonal_needed_mm2"] == pytest.approx(2600e3 / math.sin(angle) / (1.74 * 500))
+    assert (row["diagonal_case"], row["diagonal_V_kN"], row["diagonal_N_kN"]) == ("MRSM_ULS_E_X_PM", 2600., 0.)
+    # The largest value of each force stays in the row, and the check of every combination agrees with the design.
+    assert (row["N_kN"], row["design_shear_kN"]) == (2200., 2600.)
+    place = next(_coupling_beams({}, [row], actions, {}))
+    assert np.max(place) == pytest.approx(row["use"])
+
+
+def test_each_end_of_a_coupling_beam_is_checked_with_its_own_forces():
+    from components.nbc105.combination_checks import _coupling_beams
+    from components.nbc105.reinforcement_design import design_coupling_beams
+
+    actions = _core_actions("COUPLING_BEAM", .6, 0., axial=0.)
+    actions.wall_e[1, 0, :, 1], actions.wall_e[1, 0, :, 0] = (2600., 300.), (0., 2200.)
+    row = design_coupling_beams(actions)[0]
+    assert (row["diagonal_V_kN"], row["diagonal_N_kN"]) == (2600., 0.)
+    assert np.max(next(_coupling_beams({}, [row], actions, {}))) == pytest.approx(row["use"])
+
+
 def test_the_diagonal_groups_fit_between_the_wall_bars_and_reach_their_anchorage():
     from components.nbc105.reinforcement_design import design_coupling_beams
 
@@ -433,6 +540,19 @@ def test_the_diagonal_groups_fit_between_the_wall_bars_and_reach_their_anchorage
     tight = design_coupling_beams(actions, [pier])[0]
     assert tight["wall_bar_face_mm"] == 40 + 32 + 32 and tight["reason"] == ""
     assert 2 * tight["diagonal_cage_mm"][0] + max(25, tight["diagonal_bars"][1]) + 2 * 104 <= 600
+
+
+def test_the_diagonal_groups_stay_beside_the_steel_plate_of_the_walls():
+    """The diagonals run on into the piers, where the plate takes the middle of the wall. Each cage keeps clear of it."""
+    from components.nbc105.reinforcement_design import design_coupling_beams
+
+    actions = _core_actions("COUPLING_BEAM", .6, 3200.)
+    actions.wall_e[1, ..., 0] = 2300.
+    bare = dict(pier="X6_Z0-2.3_X6-8", horizontal_bars=(20., 100.), web_bars=(20., 100.), end_bars=[12, 32.])
+    before, row = (design_coupling_beams(actions, [pier])[0] for pier in (bare, dict(bare, plate_mm=25.)))
+    beside = lambda r: (600 - 25) / 2 - r["wall_bar_face_mm"] - r["diagonal_cage_mm"][0] - max(25, r["diagonal_bars"][1])
+    assert before["wall_plate_mm"] == 0 and beside(before) < 0                        # this cage would run into the plate
+    assert row["wall_plate_mm"] == 25 and row["reason"] == "" and row["use"] <= 1 and beside(row) >= 0
 
 
 def test_a_member_without_a_bar_choice_can_be_saved(tmp_path):
@@ -503,7 +623,7 @@ def test_one_direction_is_accepted_and_the_nbc_rule_for_both_is_named(tmp_path):
     assert (rows[number]["value"], rows[number]["result"], rows[both]["result"]) == ("0", "FAIL", "NOT RUN")
     rows = finished("Kobe", "XY", STRESS_ABOVE_LIMIT=82, MORE_HORIZONTAL_STEEL=121, WITHIN_SCREEN=22)
     assert (rows[number]["value"], rows[number]["result"]) == ("1", "FAIL")
-    assert (rows[both]["value"], rows[both]["result"], rows[both]["clause"]) == ("0 of 1", "REVIEW", "9.3.2.3(c)")
+    assert (rows[both]["value"], rows[both]["result"], rows[both]["clause"]) == ("0 of 1", "REVIEW", "main code §9.3.2.3(c)")
     assert "project check" in rows[both]["note"] and "Kobe XY" in rows[number]["note"]
     wall = rows["Kobe XY, wall shear"]
     assert wall["result"] == "FAIL" and wall["value"] == "82 of 225 piers above the stress limit, 121 need more horizontal steel"
@@ -541,6 +661,43 @@ def test_horizontal_wall_steel_can_follow_a_chosen_multiple_of_the_shear():
     assert capped["horizontal_steel_shear_kN"] == pytest.approx(3327, rel=2e-3) and capped["reason"] == plain["reason"]
 
 
+def _pier_stack(storeys, shear=700., axial=-12000.):
+    """One pier over several storeys with the same forces in each."""
+    actions = _core_actions("PIER", .6, shear, axial)
+    actions.walls = [dict(actions.walls[0], member=f"X6_Z{k}-{k + 1}_X6-8", z_low_m=str(k), z_high_m=str(k + 1)) for k in range(storeys)]
+    actions.wall_g, actions.wall_e = (np.repeat(a, storeys, axis=1) for a in (actions.wall_g, actions.wall_e))
+    return actions
+
+
+def test_all_walls_can_have_the_same_chosen_bars():
+    """A chosen setup is used in every pier, by storey, and every pier is still checked with it."""
+    from components.nbc105.reinforcement_design import design_walls
+
+    low = dict(storeys=2, web=(20., 100.), end_bars=(12, 32.), horizontal=(25., 125.), hoop_mm=16.)
+    high = dict(storeys=None, web=(16., 125.), end_bars=(18, 16.), horizontal=(20., 100.), hoop_mm=12.)
+    rows = design_walls(_pier_stack(3), setup=(low, high))
+    assert [tuple(r["web_bars"]) for r in rows] == [(20., 100.), (20., 100.), (16., 125.)]
+    assert [tuple(r["end_bars"]) for r in rows] == [(12, 32.), (12, 32.), (18, 16.)]
+    assert [tuple(r["horizontal_bars"]) for r in rows] == [(25., 125.), (25., 125.), (20., 100.)]
+    assert [r["end_hoops"]["hoop_mm"] for r in rows] == [16., 16., 12.] and rows[0]["end_hoops"]["ash_provided_mm2"] == pytest.approx(np.pi * 64)
+    assert rows[0]["end_ratio"] == pytest.approx(12 * np.pi * 16 ** 2 / (400 * 600))
+    assert rows[0]["horizontal_ratio"] == pytest.approx(2 * np.pi * 12.5 ** 2 / (125 * 600))
+    assert all(r["use"] <= 1 and r["reason"] == "WALL_LENGTH_TO_THICKNESS_LT_4" for r in rows)   # one short pier alone, not a matter of bars
+    long = _pier_stack(1)
+    long.walls[0].update(length_m="6", member="Y6_Z0-1_X6-12")
+    assert tuple(design_walls(long, setup=(low, high))[0]["end_bars"]) == (36, 32.)           # the same bars per length of wall end
+
+
+def test_a_pier_that_needs_more_than_the_chosen_bars_is_named():
+    from components.nbc105.reinforcement_design import design_walls
+
+    weak = dict(storeys=None, web=(12., 200.), end_bars=(6, 16.), horizontal=(12., 200.), hoop_mm=12.)
+    assert "HORIZONTAL_BARS" in design_walls(_pier_stack(1), setup=(weak,))[0]["reason"]
+    bent = _pier_stack(1)
+    bent.wall_e[1, ..., 4] = 9000.
+    assert "SECTION_TOO_SMALL_FOR_BENDING" in design_walls(bent, setup=(weak,))[0]["reason"]
+
+
 @pytest.mark.parametrize("thickness,length", [(500, 2000), (1000, 4000), (800, 6000), (1200, 6000)])
 def test_bars_exist_up_to_the_nbc_wall_shear_limit(thickness, length):
     from components.nbc105 import rc_section_design as rc
@@ -569,8 +726,61 @@ def test_the_code_check_grades_whole_walls_through_their_openings(tmp_path):
             summary=dict(cases=[case]), wall_checks=walls)))
         return next(r for r in case_check.history_rows(tmp_path, "a") if r["item"] == "Kobe XY, wall shear through the openings")
 
-    assert (row(12)["result"], row(12)["value"], row(12)["clause"]) == ("FAIL", "12 of 125 walls above the stress limit", "A 5.6(1)")
+    assert (row(12)["result"], row(12)["value"], row(12)["clause"]) == ("FAIL", "12 of 125 walls above the stress limit", "Annex A §5.6(1)")
     assert "1.19" in row(12)["note"] and row(0)["result"] == "PASS"
+
+
+def test_aci_decides_the_wall_shear_of_a_nonlinear_run(tmp_path):
+    """The stress limit of Annex A 5.2 belongs to the bar design. A run with the ACI check keeps that limit as a side value."""
+    folder = tmp_path / "07_NONLINEAR_TIME_HISTORY" / "DAMPED_OUTRIGGER" / "Kobe_XY"
+    folder.mkdir(parents=True)
+    case = dict(completion_gate=dict(full_record_completed=True), max_floor_edge_drift_X=.006, max_floor_edge_drift_Y=.007, energy_balance_status="PASS")
+    walls = dict(piers=225, beams=100, highest_pier_stress_ratio=2.14, beam_screens={}, pier_screens=dict(STRESS_ABOVE_LIMIT=56), planes=125,
+                 plane_screens=dict(STRESS_ABOVE_LIMIT=12), highest_plane_stress_ratio=1.19, aci_wall_shear_use=dict(PIER=1.04, STOREY=.8))
+    (folder / "Completed.json").write_text(json.dumps(dict(
+        status="NONLINEAR_RC_PROCESS_FINISHED", level="NONLINEAR_RC", event="Kobe", orientation="XY", limit_state="ULS", model_sha256="a",
+        summary=dict(cases=[case]), wall_checks=walls)))
+    rows = [r for r in case_check.history_rows(tmp_path, "a") if "wall shear" in r["item"]]
+    nbc, aci = [r for r in rows if r["clause"].startswith("Annex A §5")], [r for r in rows if r["clause"].startswith("ACI")]
+    assert [r["result"] for r in nbc] == ["REVIEW", "REVIEW"] and all("ACI 318-25 decides" in r["note"] for r in nbc)
+    assert [r["result"] for r in aci] == ["REVIEW", "PASS"] and all("p. 630" in r["source"] for r in aci)
+
+
+def test_the_case_check_has_a_row_for_the_steel_plates(tmp_path, monkeypatch):
+    def rows(**plate):
+        wall = dict(pier="X6_Z0-2.3_X6-8", length_mm=2000., thickness_mm=600., length_over_thickness=3.3, wall_length_over_thickness=20., reason="", **plate)
+        path = tmp_path / "design.json"
+        path.write_text(json.dumps(dict(summary={}, walls=[wall, dict(wall, pier="X6_Z2.3-3.8_X6-8")])))
+        monkeypatch.setattr(case_check, "latest_design", lambda root, sha: path)
+        return [r for r in case_check.design_rows(tmp_path, "a") if r["item"] == "Steel plates in the walls"]
+
+    assert rows() == []
+    good, = rows(plate_mm=25., plate_shear_use=.4, plate_use=.7)
+    assert (good["value"], good["result"], good["clause"]) == ("25 mm, highest use 0.70", "PASS", "AISC 341-22 Eq. H6-1") and "9.1-126" in good["source"]
+    assert rows(plate_mm=25., plate_shear_use=1.2, plate_use=.7)[0]["result"] == "FAIL"
+
+
+def test_the_case_check_compares_other_codes_without_letting_them_decide(tmp_path, monkeypatch):
+    """The whole wall shear on the plate alone, and the coupling beams against ACI 318-25."""
+    def rows(shear, stress):
+        wall = dict(pier="X6_Z0-2.3_X6-8", length_mm=2000., thickness_mm=600., length_over_thickness=3.3, wall_length_over_thickness=20., reason="",
+                    is_shear_use=.9, plate_mm=25., plate_shear_use=.1, plate_use=.5, plate_shear_kN=9315., V_kN=shear, plate_share=dict(V=.5, N=.5))
+        beam = dict(beam="X6_Z28.9_gap8-10", reason="", is_shear_use=1.8, fck_MPa=45., shear_stress_MPa=stress)
+        path = tmp_path / "design.json"
+        path.write_text(json.dumps(dict(summary=dict(walls=dict(designed=1), coupling_beams=dict(designed=1)), walls=[wall], coupling_beams=[beam])))
+        monkeypatch.setattr(case_check, "latest_design", lambda root, sha: path)
+        return {r["item"]: r for r in case_check.design_rows(tmp_path, "a")}
+
+    found = rows(3105., 3.59)                            # the concrete part. The plate holds half as much, so the wall holds 4,657.5 kN
+    plate, beam = found["Whole wall shear on the steel plate alone"], found["coupling beams by ACI 318-25"]
+    assert (plate["value"], plate["result"]) == ("highest use 0.50", "PASS") and "X6_Z0-2.3_X6-8" in plate["note"]
+    assert (beam["value"], beam["result"]) == ("0 of 1 over limit, highest use 0.85", "PASS") and "p. 365" in beam["source"]
+    old = json.loads((tmp_path / "design.json").read_text())
+    del old["walls"][0]["plate_share"]                   # a design saved before the share was stored has no such row
+    (tmp_path / "design.json").write_text(json.dumps(old))
+    assert "Whole wall shear on the steel plate alone" not in {r["item"] for r in case_check.design_rows(tmp_path, "a")}
+    found = rows(8000., 4.5)
+    assert found["Whole wall shear on the steel plate alone"]["result"] == "REVIEW" == found["coupling beams by ACI 318-25"]["result"]
 
 
 def test_a_beam_across_the_plane_of_a_brace_is_not_beside_it():
@@ -734,3 +944,30 @@ def test_a_third_bar_at_each_corner_closes_the_gap_below_the_steel_limit():
             2 * rc.moment_capacity(rc.column_curve(size, plain, 56., 45., 500.), np.array([.98 * pull[0]]))[0]
     assert rc.bar_text(dict(bars=76, bar_mm=32., bundle=2, corner_bars=1)) == "76 T32 in pairs, 3 at each corner"
     assert rc.bar_text(dict(bars=72, bar_mm=32., bundle=2)) == "72 T32 in pairs" and rc.bar_text(dict(bars=28, bar_mm=25.)) == "28 T25"
+
+
+def test_a_brace_buckles_between_the_faces_of_the_beams():
+    """NBC 105:2025 Annex B §1, p. 82: effective length between points of restraint. ASCE/SEI 41-17 §9.5.2.3.2, p. 125: end to end of the brace."""
+    inertia = .000522059
+    brace = dict(category="BRACE", object="1", nodes=[1, 2], length=float(np.hypot(3, 3.8)), brace_layout="Inverted V",
+                 properties=dict(A=.026416, Iy=inertia, Iz=inertia, section="350*350*16 SHS ribs 90*14"))
+    beam = lambda name, a, b, depth: dict(category="BEAM", object=name, nodes=[a, b], physical_depth_m=depth, properties=dict(A=.48))
+    nodes = {"1": [0, 0, 45.6], "2": [3, 0, 49.4], "3": [6, 0, 49.4], "4": [0, 5, 45.6], "5": [6, 0, 45.6]}
+    actions = object.__new__(reinforcement_design.Actions)
+    actions.frame_g, actions.frame_e = np.zeros((1, 1, 2, 6)), np.full((1, 1, 2, 6), 7617.6)
+    design = lambda *beams: reinforcement_design.design_braces(dict(nodes=nodes, frames=[brace, *beams]), actions, {0: 0})[0]
+    plain = design(beam("across", 1, 4, 2.))
+    assert plain["effective_length_m"] == plain["length_m"] and plain["use"] > 1, "a beam across the plane does not hold the brace"
+    row = design(beam("top", 2, 3, 1.), beam("foot", 1, 5, 1.), beam("across", 1, 4, 2.))
+    assert row["length_m"] == plain["length_m"] and row["effective_length_m"] == pytest.approx(row["length_m"] * 2.8 / 3.8)
+    assert row["slenderness"] == pytest.approx(plain["slenderness"] * 2.8 / 3.8)
+    # Hand: KL/r 25.38, lambda 0.3355, curve b 0.34, chi 0.951, 0.951 x 8,285 = 7,879 kN
+    assert row["buckling_kN"] == pytest.approx(7879, rel=2e-3) and row["use"] == pytest.approx(.967, abs=2e-3) and not row["reason"]
+
+
+def test_the_summary_of_the_common_design_counts_the_braces_too():
+    from components.nbc105.common_design import not_satisfied
+
+    members = dict(beams=[dict(reason="")], columns=[], walls=[dict(reason="SHEAR")], coupling_beams=[])
+    made = dict(M1=dict(braces=[dict(reason="BRACE_TOO_SMALL"), dict(reason="")]), M0=dict(braces=[]))
+    assert not_satisfied(members, made) == {"walls": 1, "M1 braces": 1}

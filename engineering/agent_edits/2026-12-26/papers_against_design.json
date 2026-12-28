@@ -1,0 +1,32 @@
+{
+  "task": "Check the design numbers of M0 to M6 against 33 supplied papers, answer whether the round brace or the wall plate must be larger, and give Claude and Codex one page that explains their different numbers.",
+  "editor": "Claude Code",
+  "model": "Claude Opus 5.6",
+  "utc": "2026-12-26T12:04:52Z",
+  "branch": "main",
+  "base_sha": "e24addba51430f668e5af98631276f702143f340",
+  "edited_paths": [
+    "AGENTS.md",
+    "CLAUDE.md",
+    "LITERATURE/Components/NONLINEAR_COMPONENT_PARAMETER_REGISTER.csv",
+    "README.md",
+    "VIVA/14_EVIDENCE.md",
+    "components/nbc105/chs457_forces.py",
+    "components/nonlinear_time_history/buckling_braces.py",
+    "components/nonlinear_time_history/record_demands.py",
+    "components/validation/crack_friction_check.py",
+    "docs/source/components/nonlinear_time_history/wall_steel_plates.py.md",
+    "docs/validation/20261226_PAPERS_AGAINST_DESIGN/README.md",
+    "docs/validation/20261226_SHS350x16_R84x15_SIZES/README.md",
+    "tests/test_buckling_braces.py",
+    "tests/test_own_checks.py",
+    "tests/test_record_demands.py",
+    "tools/build_component_parameter_register.py"
+  ],
+  "existing_code_search": "Read buckling_braces, record_demands, crack_friction_check, designed_reinforcement, wall_steel_plates, reinforcement_design, chs457_connections and the reviews VIVA/14 to 14D. The friction check already existed, so it was extended.",
+  "finding": "No paper asks for a larger member. Seven finished M1 runs with the 457.2 x 19.05 mm round brace: shortening over its limit 0.49 to 1.21, highest mean of one brace 0.59. On the three records both have, the mean is 0.76 round and 1.14 square. The 1.11 of Loma Prieta is 65% storey movement and 35% beam sag. Wall plates left the brace shortening unchanged, 22.4 against 23.3 mm in four records. A thicker or narrower tube lowers the brace value and raises the pull on the beam by 18 to 60%, a wider one is worse. The square brace has a mean of 1.14 in three records and exceeds a published fracture estimate in two of them, the round one stays at 0.52 or less. The pull on the beams reached 1.07 times the design rule. Friction 0.5 instead of 0.8 lowers the shear of a pier by about 22% at the angles of the runs.",
+  "change": "Added a fracture row to the run checks as side value, a pier strength test to the friction check, one shared note with a table of the differences, and links from README, AGENTS, CLAUDE and VIVA. The live load factor in chs457_forces.py now comes from the shared Table 5-1 constant, same value.",
+  "result": "No size, bar, model value or limit changed. One of the eight round runs is still running. The brace choice is with the user.",
+  "test_result": "New tests failed first and then passed. Full suite result in the commit message.",
+  "engineering_status": "Research only. Brace ends, edge steel and base anchorage are open."
+}

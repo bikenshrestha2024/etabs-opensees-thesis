@@ -1,0 +1,4 @@
+layout,storey,legs,Cd,alpha,K_kN_m,design_force_kN,design_stroke_mm,rated_force_kN,rated_stroke_mm,demand_from,status
+M2,13,20,5200,0.4,362478.46104403114,2937.784019511399,51.270600652980704,3000.0,125.0,"Damper study, eight motion pairs, XY and YX",DYNAMIC VALIDATION OPEN
+M4,13,20,5200,0.4,362478.46104403114,2701.4798735503973,48.58448276764905,3000.0,125.0,"Damper study, eight motion pairs, XY and YX",DYNAMIC VALIDATION OPEN
+M6,13 and 25,40,5200,0.4,362478.46104403114,2782.9800251761794,45.75440516287112,3000.0,125.0,"Damper study, eight motion pairs, XY and YX",DYNAMIC VALIDATION OPEN

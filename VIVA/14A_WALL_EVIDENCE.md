@@ -1,0 +1,52 @@
+# Can the wall carry the outrigger forces?
+
+[Reading list](13_READING_LIST.md) · [Earlier P25 sensitivity](12_PLATE_DEFENCE.md) · [CHS457 and R84 connections](../docs/validation/CHS457_CONNECTIONS.md) · [Viva](README.md)
+
+**The tests support investigating P28. Composite action and the outrigger joint remain open.** A central 28 mm plate in a 600 mm pier leaves 286 mm of concrete each side before local details. The plate occupies 4.67% of the gross thickness. Ji et al. tested a similar fraction of 5%, but their steel boundaries, restrained web, axial loads and end anchorage are essential parts of that result. None of these eight papers tested the building’s fixed openings, coupling beams, CHS 457.2 × 19.05 brace, damper ends and P28 connection together.
+
+## Which evidence applies?
+
+Page numbers below count from the first page of each supplied PDF, including the two MDPI covers. The eight files span 209 pages. The two author manuscripts correspond to published articles. Count each DOI once, including matches in the reading list. The specimen results are reported observations. The proposed verification steps are engineering interpretations.
+
+### Encased web and foundation
+
+**1. Xiaodong Ji, Shaohui Zhang, Xiaowei Cheng, Xiangfu Jia and Mengchao Xu (2023).** [Cyclic In-Plane Shear Behavior of Composite Plate Shear Walls-Concrete Encased](https://doi.org/10.1061/JSENDH.STENG-11803). *Journal of Structural Engineering* 149(11). [Publisher record](https://ascelibrary.com/doi/abs/10.1061/JSENDH.STENG-11803). `Manuscript.pdf`, pp. 6–11, 14–17, Table 2 p. 31, Figs. 1–2 pp. 35–36, 11 p. 45, 13–17 pp. 47–51.
+
+Two one-third-scale I-shaped specimens had 6 mm steel webs within 120 mm walls, welded to embedded I-sections with headed studs providing interface transfer. With axial compression ratio increasing from 0.16 to 0.29, peak shear rose from 2,021 to 2,260 kN. Ultimate panel shear strain at 85% residual strength fell from 1.13% to 0.83%. These are local shear strains. Storey drift includes other deformation. The authors coupled separate steel and RC plane-stress meshes in OpenSees and used fibre sections at the flanges. This is a useful benchmark for force partition. Their displacement compatibility assumption cannot measure connector slip. Exclude the three double-skin comparison rows from an encased-wall calibration.
+
+**2. Jia-Ji Wang, Mu-Xuan Tao, Jian-Sheng Fan and Xin Nie (2018).** [Seismic Behavior of Steel Plate Reinforced Concrete Composite Shear Walls under Tension-Bending-Shear Combined Cyclic Load](https://doi.org/10.1061/%28ASCE%29ST.1943-541X.0002073). *Journal of Structural Engineering* 144(7), 04018075. `wang2018_5.pdf`, pp. 2–3, Table 1 and Fig. 2, pp. 7–8 Figs. 9–10, pp. 14–15.
+
+Seven lateral tests and one separate direct-tension specimen address a different hazard. T47-4.5, T60-5A and T60-5B developed anchorage failure with a persistent wall–foundation crack. T30-5 buckled torsionally. A wall section can retain tensile steel capacity while the base loses restraint. For uplift, trace the plate and each boundary member through their actual anchorage into the foundation. Test out-of-plane restraint and cyclic opening before crediting the bonded section.
+
+**3. Dongqi Jiang, Congzhen Xiao, Tao Chen and Yuye Zhang (2019).** [Experimental Study of High-Strength Concrete-Steel Plate Composite Shear Walls](https://doi.org/10.3390/app9142820). *Applied Sciences* 9(14), 2820. `applsci-09-02820-with-cover.pdf`, Tables 1–2 p. 6, Tables 3–4 pp. 25–26, Fig. 18 p. 30, conclusions pp. 32–33.
+
+Five RC controls and six composite walls covered aspect ratios 1.5 and 2.7. In the three flexural composite tests, average ultimate drift fell from 1.57% through 1.23% to 0.94% as axial compression ratio rose from 0.42 through 0.50 to 0.58. In the shear specimens, the inferred RC contribution declined before peak while steel continued to take load. Compare the two mechanisms separately. The measured concrete cube strengths were 72.3 and 84.1 MPa. Carrying the paper’s suggested axial ratio ceiling or strength factors directly into M45 would lack a material and code basis.
+
+**4. Huafei Wang, Xiaoyong Mao, Qiang Gu, Xiaoyan Ding, Jiale Dong, Nan Wu and Yi Qi (2026).** [Experimental Study on the Cyclic Behavior of Composite Plate Shear Walls–Concrete Encased](https://doi.org/10.3390/buildings16030657). *Buildings* 16(3), 657. `buildings-16-00657-with-cover.pdf`, pp. 4–5 Fig. 1, pp. 14–16 Tables 4–5 and Fig. 11, p. 22.
+
+Three one-third-scale tests used a 2.5 mm steel web with a 5 × 5 stud layout. Increasing each concrete leaf from 20 to 30 or 40 mm changed global buckling to local buckling between restraints. Reinforcement ratios varied too. W2 and W3 ended with beam–column connection failures, and W3 gained support by contacting the reaction beam. The reported 35 mm recommendation relies on interpolation. The end points cannot define P28’s cyclic wall limits or validate a connector pitch.
+
+**5. C.J. Gan, X.L. Lu and W. Wang (2008).** [Seismic Behavior of Steel Plate Reinforced Concrete Shear Walls](https://www.iitk.ac.in/nicee/wcee/article/14_05-06-0059.pdf). 14th World Conference on Earthquake Engineering, Beijing, paper 05-06-0059. No verified DOI. `14_05-06-0059.pdf`, §3.1.4 p. 5, Table 1 p. 7, Fig. 5 p. 9.
+
+Sixteen half-scale composite walls and three RC controls included 4 and 6 mm plates. Start with SPRCW-3, -4 and -5 to compare ties, studs and both at the same listed geometry, concrete grade, axial ratio and boundary channel. SPRCW-12 changes the channel relative to -11 and -13, weakening a connector-only comparison. The tests support examining attachment and deformation together. They provide no transferable minimum plate size.
+
+### Concentrated transfer into the core
+
+**6. Xian Li, Wei Wang, Henglin Lü and Guangchang Zhang (2016).** [Seismic behavior of outrigger truss-wall shear connections using multiple steel angles](https://doi.org/10.1007/s11803-016-0316-2). *Earthquake Engineering and Engineering Vibration* 15, 197–208. `li2016.pdf`, Table 1 p. 4, Table 3 p. 7, Fig. 7 pp. 8–9, Eqs. (12)–(16) pp. 10–11.
+
+Six large-scale joints transferred eccentric shear and axial load through three embedded angles and an endplate. C2 suffered concrete pry-out, C6 failed at its thin endplate, and the other four failed by angle fracture. The interaction model was compared with pull-direction yield in this series. Check eccentricity, concrete breakout, confinement and endplate flexibility. These angles anchor a local connection. The study gives no basis for replacing a distributed P28 web with longitudinal corner angles.
+
+**7. Jia Rui, Wei Xian, Wen-Da Wang, Yan-Peng Zhu and Jing-Xuan Wang (2022).** [Experimental study on seismic behaviour of the outrigger truss-core wall spatial joints with peripheral CFST columns](https://doi.org/10.1016/j.istruc.2022.05.066). *Structures* 41, 1014–1026. [Publisher record](https://www.sciencedirect.com/science/article/abs/pii/S2352012422004283). `PrePrint.pdf`, pp. 7–9, 22–23, Tables 3–4 p. 29, Figs. 2–4 pp. 31–32, Figs. 8–9 pp. 35–36.
+
+Two 1:10 spatial corner specimens combined cyclic action on one truss with constant load on the other. Failure concentrated at the concealed column transition in both. Preserve both directions in a joint submodel when an outrigger moves. Compare local strain and rotation on each side of the stiffness change. The circular tube here was a concrete-filled perimeter column. Its measured ductility cannot qualify a hollow CHS brace.
+
+**8. Jian-Guo Nie, Ran Ding, Jian-Sheng Fan and Mu-Xuan Tao (2014).** [Seismic Performance of Joints between Steel K-Style Outrigger Trusses and Concrete Cores in Tall Buildings](https://doi.org/10.1061/%28ASCE%29ST.1943-541X.0001028). *Journal of Structural Engineering* 140(12), 04014100. `nie2014.pdf`, Fig. 2 p. 2, Table 4 p. 8, Table 5 and Fig. 12 p. 10, pp. 16–18.
+
+Two 1:8 K-truss specimens compared outside joint plates (OTJ-1) with encased joint plates (OTJ-2). Truss buckling governed. OTJ-2 also showed spalling below the joint. The exterior detail had 6.3% higher average maximum load in this pair. Those local connection plates serve a different function from the continuous wall web. A change in truss geometry, end restraint or floor requires new connection forces.
+
+## What to verify before changing the tower
+
+1. **Resolve the code route.** [ANSI/AISC 341-22 §H6, printed pp. 9.1-124–127](https://www.aisc.org/globalassets/aisc/publications/standards/a341-22w.pdf#page=178) covers encased webs with appropriate steel or composite boundaries. Check that the actual members meet its scope. Model every opening and determine local boundary requirements under §§H6.3a and 4e. The gross dimensions exceed the §H6.4a and 5c thickness minima. Geometry alone leaves the short-pier and reinforcement checks open. Report NBC design, AISC comparison and IS shear separately.
+2. **Separate three force targets.** Under §§H6.5b–c, demonstrate elastic buckling resistance to nominal web shear `Vn = 0.6 Asp Fy` before applying the stiffened-web equation. Section H6.6c requires all-edge transfer of nominal web shear to steel boundaries. Under §§H6.3b and 5d, check framing against expected steel shear `0.6 Ry Fy Asp` plus active RC at design displacement. Under §H6.6d, check connector tension from local buckling and collective shear transfer of the smaller expected component shear. Validate restraint, slip and separation by cyclic testing. These are distinct checks.
+3. **Verify a patch before assigning nonlinear credit.** Reproduce both Ji wall curves with separate steel and RC resultants. Compare peak force, strain at peak, the descending 85% point and reversal loops. Vary interface restraint, imperfections and base uplift in a separate local model. At each simultaneous step, reconcile signed steel, concrete, reinforcement and boundary forces with an independent cut, counting each contribution once. Keep modal envelopes separate from simultaneous histories.
+4. **Repeat at every active transfer level.** For each M0–M6 layout and candidate outrigger floor, identify the actual brace and FVD ends. Carry their concurrent components and eccentric moments into collectors, adjoining beams, columns, openings, wall and 32 physical supports. Record slip, uplift, out-of-plane displacement and residual strength. Compare only runs with matching geometry, mass and load definitions. No new solver results or project approvals are implied here.

@@ -1,0 +1,148 @@
+layout,family,action,count,over,peak,member,zone,case,basis
+M0,coupling_beams,gravity,100,0,0.20109124043937257,X6_Z2.3_gap14-16,,gravity,signed
+M0,coupling_beams,ULS_gravity,100,0,0.2514463377527514,X6_Z2.3_gap14-16,,ULS_gravity,signed
+M0,coupling_beams,ESM_ULS,100,0,0.99297462029786,X6_Z44.1_gap8-10,,ESM_ULS_E_X_NEG_PARALLEL_XEminus,signed
+M0,coupling_beams,IS_INITIAL,100,76,1.4681838452948834,X6_Z44.1_gap8-10,,IS_INITIAL_X_NEG_Eminus,signed
+M0,coupling_beams,MRSM_ULS,100,0,0.9154672872463165,X12_Z2.3_gap8-10,,uls_X_Eminus,CQC absolute upper bound
+M0,coupling_beams,ESM_SLS,100,0,0.8139912711230705,X6_Z44.1_gap8-10,,ESM_SLS_E_X_NEG_PARALLEL_XEminus,signed
+M0,coupling_beams,MRSM_SLS,100,0,0.7493838794011656,X12_Z44.1_gap8-10,,sls_X_Eminus,CQC absolute upper bound
+M0,columns,gravity,450,0,0.3618616333981691,20,,gravity,signed
+M0,columns,ULS_gravity,450,0,0.4526293059496499,20,,ULS_gravity,signed
+M0,columns,ESM_ULS,450,0,0.6142750508155641,199,,ESM_ULS_E_Y_NEG_PARALLEL_YEminus,signed
+M0,columns,IS_INITIAL,450,0,0.8899619616332719,199,,IS_INITIAL_Y_NEG_Eminus,signed
+M0,columns,MRSM_ULS,450,0,0.5486216701601575,193,,uls_Y_Eminus,CQC absolute upper bound
+M0,columns,ESM_SLS,450,0,0.49462739914294623,199,,ESM_SLS_E_X_NEG_PARALLEL_XEminus,signed
+M0,columns,MRSM_SLS,450,0,0.4537472734888592,1055,,sls_X_Eminus,CQC absolute upper bound
+M0,beams,gravity,1786,0,0.34371876445417643,1218,START,gravity,signed
+M0,beams,ULS_gravity,1786,0,0.44165955976595,1218,START,ULS_gravity,signed
+M0,beams,ESM_ULS,1786,136,1.0111486092065236,537,END,ESM_ULS_STABILITY_Y_NEG_PARALLEL_YEminus,signed
+M0,beams,IS_INITIAL,1786,1440,1.5235006096572934,641,END,IS_INITIAL_Y_NEG_Eminus,signed
+M0,beams,MRSM_ULS,1786,0,0.92083314109097,657,START,uls_Y_Eplus,CQC absolute upper bound
+M0,beams,ESM_SLS,1786,44,1.0060213801317148,730,START,ESM_SLS_E_X_POS_PARALLEL_XEminus,signed
+M0,beams,MRSM_SLS,1786,0,0.9450598749631023,657,START,sls_Y_Eplus,CQC absolute upper bound
+M1,coupling_beams,gravity,100,0,0.20227559435557393,X6_Z2.3_gap14-16,,gravity,signed
+M1,coupling_beams,ULS_gravity,100,0,0.25290885736861873,X6_Z2.3_gap14-16,,ULS_gravity,signed
+M1,coupling_beams,ESM_ULS,100,0,0.9714963945698755,X6_Z2.3_gap8-10,,ESM_ULS_E_X_NEG_PARALLEL_XEminus,signed
+M1,coupling_beams,IS_INITIAL,100,80,1.421707958633499,X6_Z17.5_gap14-16,,IS_INITIAL_X_POS_Eminus,signed
+M1,coupling_beams,MRSM_ULS,100,0,0.9634950607688824,X12_Z2.3_gap8-10,,uls_X_Eminus,CQC absolute upper bound
+M1,coupling_beams,ESM_SLS,100,0,0.7708347007805356,X6_Z2.3_gap8-10,,ESM_SLS_E_X_NEG_PARALLEL_XEminus,signed
+M1,coupling_beams,MRSM_SLS,100,0,0.7708149214291119,X12_Z2.3_gap8-10,,sls_X_Eminus,CQC absolute upper bound
+M1,columns,gravity,450,0,0.3572202349529164,140,,gravity,signed
+M1,columns,ULS_gravity,450,0,0.4467587000654451,140,,ULS_gravity,signed
+M1,columns,ESM_ULS,450,0,0.5621702630111916,199,,ESM_ULS_E_Y_NEG_PARALLEL_YEminus,signed
+M1,columns,IS_INITIAL,450,0,0.8139444917880821,199,,IS_INITIAL_Y_NEG_Eminus,signed
+M1,columns,MRSM_ULS,450,0,0.5076480787254063,193,,uls_Y_Eminus,CQC absolute upper bound
+M1,columns,ESM_SLS,450,0,0.48680124779595374,1055,,ESM_SLS_E_X_POS_PARALLEL_XEplus,signed
+M1,columns,MRSM_SLS,450,0,0.4603588893212019,1055,,sls_X_Eminus,CQC absolute upper bound
+M1,beams,gravity,1786,0,0.3384124155664605,1218,START,gravity,signed
+M1,beams,ULS_gravity,1786,0,0.4349372081999223,1218,START,ULS_gravity,signed
+M1,beams,ESM_ULS,1786,4,1.0029482844704807,1114,END,ESM_ULS_E_X_POS_PARALLEL_XEplus,signed
+M1,beams,IS_INITIAL,1786,1160,1.4448940927796368,1113,END,IS_INITIAL_X_POS_Eminus,signed
+M1,beams,MRSM_ULS,1786,0,0.9058320900090484,1114,END,uls_X_Eminus,CQC absolute upper bound
+M1,beams,ESM_SLS,1786,22,1.0068449588287884,873,END,ESM_SLS_E_X_NEG_PARALLEL_XEminus,signed
+M1,beams,MRSM_SLS,1786,0,0.961005256852349,889,END,sls_X_Eminus,CQC absolute upper bound
+M2,coupling_beams,gravity,100,0,0.20134434518930514,X6_Z2.3_gap14-16,,gravity,signed
+M2,coupling_beams,ULS_gravity,100,0,0.25175006311315634,X6_Z2.3_gap14-16,,ULS_gravity,signed
+M2,coupling_beams,ESM_ULS,100,0,0.9936244010302436,X12_Z44.1_gap8-10,,ESM_ULS_E_X_NEG_PARALLEL_XEplus,signed
+M2,coupling_beams,IS_INITIAL,100,76,1.4691706771640942,X6_Z44.1_gap8-10,,IS_INITIAL_X_NEG_Eminus,signed
+M2,coupling_beams,MRSM_ULS,100,0,0.9162941376743189,X12_Z2.3_gap8-10,,uls_X_Eminus,CQC absolute upper bound
+M2,coupling_beams,ESM_SLS,100,0,0.8144890923405895,X6_Z44.1_gap8-10,,ESM_SLS_E_X_NEG_PARALLEL_XEminus,signed
+M2,coupling_beams,MRSM_SLS,100,0,0.750449538267966,X12_Z44.1_gap8-10,,sls_X_Eminus,CQC absolute upper bound
+M2,columns,gravity,450,0,0.362205191601774,20,,gravity,signed
+M2,columns,ULS_gravity,450,0,0.4530415757524253,20,,ULS_gravity,signed
+M2,columns,ESM_ULS,450,0,0.614837122557937,199,,ESM_ULS_E_Y_NEG_PARALLEL_YEminus,signed
+M2,columns,IS_INITIAL,450,0,0.8907096189988367,199,,IS_INITIAL_Y_NEG_Eminus,signed
+M2,columns,MRSM_ULS,450,0,0.5492627077199611,193,,uls_Y_Eminus,CQC absolute upper bound
+M2,columns,ESM_SLS,450,0,0.49454259535942025,199,,ESM_SLS_E_X_NEG_PARALLEL_XEminus,signed
+M2,columns,MRSM_SLS,450,0,0.453999003381924,1055,,sls_X_Eminus,CQC absolute upper bound
+M2,beams,gravity,1786,0,0.3442576015136582,1218,START,gravity,signed
+M2,beams,ULS_gravity,1786,0,0.442306164146395,1218,START,ULS_gravity,signed
+M2,beams,ESM_ULS,1786,146,1.0119511632538172,661,END,ESM_ULS_STABILITY_Y_NEG_PARALLEL_YEminus,signed
+M2,beams,IS_INITIAL,1786,1440,1.5251428747077431,641,END,IS_INITIAL_Y_NEG_Eminus,signed
+M2,beams,MRSM_ULS,1786,0,0.9219377467461863,657,START,uls_Y_Eplus,CQC absolute upper bound
+M2,beams,ESM_SLS,1786,50,1.0069004233236678,730,START,ESM_SLS_E_X_POS_PARALLEL_XEminus,signed
+M2,beams,MRSM_SLS,1786,0,0.94616783383578,657,START,sls_Y_Eplus,CQC absolute upper bound
+M3,coupling_beams,gravity,100,0,0.2014329601315514,X6_Z2.3_gap14-16,,gravity,signed
+M3,coupling_beams,ULS_gravity,100,0,0.2518154594948615,X6_Z2.3_gap14-16,,ULS_gravity,signed
+M3,coupling_beams,ESM_ULS,100,0,0.9894794402758592,X6_Z2.3_gap8-10,,ESM_ULS_E_X_NEG_PARALLEL_XEminus,signed
+M3,coupling_beams,IS_INITIAL,100,76,1.4604102160611365,X6_Z17.5_gap14-16,,IS_INITIAL_X_POS_Eminus,signed
+M3,coupling_beams,MRSM_ULS,100,0,0.9796304588497264,X12_Z2.3_gap8-10,,uls_X_Eminus,CQC absolute upper bound
+M3,coupling_beams,ESM_SLS,100,0,0.7857341236354717,X6_Z17.5_gap14-16,,ESM_SLS_E_X_POS_PARALLEL_XEminus,signed
+M3,coupling_beams,MRSM_SLS,100,0,0.7795775179266818,X12_Z2.3_gap8-10,,sls_X_Eminus,CQC absolute upper bound
+M3,columns,gravity,450,0,0.35078772195624003,20,,gravity,signed
+M3,columns,ULS_gravity,450,0,0.43847817998836786,20,,ULS_gravity,signed
+M3,columns,ESM_ULS,450,0,0.5414649862685064,60,,ESM_ULS_E_Y_NEG_PARALLEL_YEminus,signed
+M3,columns,IS_INITIAL,450,0,0.7775620800200299,68,,IS_INITIAL_Y_NEG_Eminus,signed
+M3,columns,MRSM_ULS,450,0,0.4852115869902212,100,,uls_Y_Eplus,CQC absolute upper bound
+M3,columns,ESM_SLS,450,0,0.50266097017402,1055,,ESM_SLS_E_X_POS_PARALLEL_XEplus,signed
+M3,columns,MRSM_SLS,450,0,0.47456547955627715,1055,,sls_X_Eminus,CQC absolute upper bound
+M3,beams,gravity,1786,0,0.31135301519101616,1218,START,gravity,signed
+M3,beams,ULS_gravity,1786,0,0.4001979036495008,1218,START,ULS_gravity,signed
+M3,beams,ESM_ULS,1786,0,0.9112943505857196,657,START,ESM_ULS_E_Y_NEG_PARALLEL_YEminus,signed
+M3,beams,IS_INITIAL,1786,1042,1.3426499391848197,663,END,IS_INITIAL_Y_POS_Eminus,signed
+M3,beams,MRSM_ULS,1786,0,0.8604815417515173,657,START,uls_Y_Eplus,CQC absolute upper bound
+M3,beams,ESM_SLS,1786,0,0.9988301347475014,777,START,ESM_SLS_E_X_POS_PARALLEL_XEplus,signed
+M3,beams,MRSM_SLS,1786,0,0.9677877440719103,777,START,sls_X_Eminus,CQC absolute upper bound
+M4,coupling_beams,gravity,100,0,0.20070339320820352,X6_Z2.3_gap14-16,,gravity,signed
+M4,coupling_beams,ULS_gravity,100,0,0.25092041587297953,X6_Z2.3_gap14-16,,ULS_gravity,signed
+M4,coupling_beams,ESM_ULS,100,0,0.9640810864863237,X6_Z2.3_gap8-10,,ESM_ULS_E_X_NEG_PARALLEL_XEminus,signed
+M4,coupling_beams,IS_INITIAL,100,72,1.4033617382018122,X6_Z17.5_gap14-16,,IS_INITIAL_X_POS_Eminus,signed
+M4,coupling_beams,MRSM_ULS,100,0,0.9479824646126311,X12_Z2.3_gap8-10,,uls_X_Eminus,CQC absolute upper bound
+M4,coupling_beams,ESM_SLS,100,0,0.7687340915795686,X6_Z2.3_gap8-10,,ESM_SLS_E_X_NEG_PARALLEL_XEminus,signed
+M4,coupling_beams,MRSM_SLS,100,0,0.7636358010574523,X12_Z2.3_gap8-10,,sls_X_Eminus,CQC absolute upper bound
+M4,columns,gravity,450,0,0.3539706826965719,20,,gravity,signed
+M4,columns,ULS_gravity,450,0,0.44246453273438574,20,,ULS_gravity,signed
+M4,columns,ESM_ULS,450,0,0.5458084826721241,193,,ESM_ULS_E_Y_NEG_PARALLEL_YEminus,signed
+M4,columns,IS_INITIAL,450,0,0.9310617322167651,228,,IS_INITIAL_Y_NEG_Eplus,signed
+M4,columns,MRSM_ULS,450,0,0.5047774294060385,193,,uls_Y_Eminus,CQC absolute upper bound
+M4,columns,ESM_SLS,450,0,0.5012252706278618,1055,,ESM_SLS_E_X_POS_PARALLEL_XEplus,signed
+M4,columns,MRSM_SLS,450,0,0.4717778674330681,1055,,sls_X_Eminus,CQC absolute upper bound
+M4,beams,gravity,1786,0,0.3140408328845382,1218,START,gravity,signed
+M4,beams,ULS_gravity,1786,0,0.4035716440054112,1218,START,ULS_gravity,signed
+M4,beams,ESM_ULS,1786,0,0.9996019408701874,444,START,ESM_ULS_E_Y_NEG_PARALLEL_YEplus,signed
+M4,beams,IS_INITIAL,1786,1228,1.4826250892505077,444,START,IS_INITIAL_Y_NEG_Eplus,signed
+M4,beams,MRSM_ULS,1786,0,0.9077362487137228,657,START,uls_Y_Eplus,CQC absolute upper bound
+M4,beams,ESM_SLS,1786,18,1.0074725576250125,810,END,ESM_SLS_E_X_NEG_PARALLEL_XEminus,signed
+M4,beams,MRSM_SLS,1786,0,0.9648318933868211,777,START,sls_X_Eminus,CQC absolute upper bound
+M5,coupling_beams,gravity,100,0,0.21057801760797676,X12_Z85.9_gap14-16,,gravity,signed
+M5,coupling_beams,ULS_gravity,100,0,0.2644379144176194,X12_Z85.9_gap14-16,,ULS_gravity,signed
+M5,coupling_beams,ESM_ULS,100,6,1.004408994196236,X6_Z17.5_gap14-16,,ESM_ULS_E_X_POS_PARALLEL_XEminus,signed
+M5,coupling_beams,IS_INITIAL,100,92,1.484854517718486,X6_Z17.5_gap14-16,,IS_INITIAL_X_POS_Eminus,signed
+M5,coupling_beams,MRSM_ULS,100,0,0.9935118148552015,X12_Z2.3_gap8-10,,uls_X_Eminus,CQC absolute upper bound
+M5,coupling_beams,ESM_SLS,100,0,0.7922473665709426,X6_Z17.5_gap14-16,,ESM_SLS_E_X_POS_PARALLEL_XEminus,signed
+M5,coupling_beams,MRSM_SLS,100,0,0.7846999212199711,X12_Z2.3_gap8-10,,sls_X_Eminus,CQC absolute upper bound
+M5,columns,gravity,450,0,0.34791658835347883,20,,gravity,signed
+M5,columns,ULS_gravity,450,0,0.43480738795084867,20,,ULS_gravity,signed
+M5,columns,ESM_ULS,450,0,0.5443090254453051,60,,ESM_ULS_E_Y_NEG_PARALLEL_YEminus,signed
+M5,columns,IS_INITIAL,450,0,0.7801388660352198,228,,IS_INITIAL_Y_NEG_Eplus,signed
+M5,columns,MRSM_ULS,450,0,0.48989987216215136,100,,uls_Y_Eminus,CQC absolute upper bound
+M5,columns,ESM_SLS,450,0,0.5058308697632372,1055,,ESM_SLS_E_X_POS_PARALLEL_XEplus,signed
+M5,columns,MRSM_SLS,450,0,0.47744479657472394,1055,,sls_X_Eminus,CQC absolute upper bound
+M5,beams,gravity,1786,0,0.22763895347109295,1215,START,gravity,signed
+M5,beams,ULS_gravity,1786,0,0.29299028773963753,1215,START,ULS_gravity,signed
+M5,beams,ESM_ULS,1786,0,0.9071464647762604,663,END,ESM_ULS_E_Y_POS_PARALLEL_YEminus,signed
+M5,beams,IS_INITIAL,1786,670,1.3363693037685949,663,END,IS_INITIAL_Y_POS_Eminus,signed
+M5,beams,MRSM_ULS,1786,0,0.8600186604301074,657,START,uls_Y_Eplus,CQC absolute upper bound
+M5,beams,ESM_SLS,1786,4,1.0024298293508558,778,START,ESM_SLS_E_X_POS_PARALLEL_XEminus,signed
+M5,beams,MRSM_SLS,1786,0,0.9724411048476653,777,START,sls_X_Eminus,CQC absolute upper bound
+M6,coupling_beams,gravity,100,0,0.20057458763064648,X6_Z2.3_gap14-16,,gravity,signed
+M6,coupling_beams,ULS_gravity,100,0,0.2507237459551511,X6_Z2.3_gap14-16,,ULS_gravity,signed
+M6,coupling_beams,ESM_ULS,100,0,0.9691533972572001,X6_Z2.3_gap8-10,,ESM_ULS_E_X_NEG_PARALLEL_XEminus,signed
+M6,coupling_beams,IS_INITIAL,100,88,1.4146156121625513,X6_Z17.5_gap14-16,,IS_INITIAL_X_POS_Eminus,signed
+M6,coupling_beams,MRSM_ULS,100,0,0.9537594068682624,X12_Z2.3_gap8-10,,uls_X_Eminus,CQC absolute upper bound
+M6,coupling_beams,ESM_SLS,100,0,0.7702188388281129,X6_Z2.3_gap8-10,,ESM_SLS_E_X_NEG_PARALLEL_XEminus,signed
+M6,coupling_beams,MRSM_SLS,100,0,0.7650655580007042,X12_Z2.3_gap8-10,,sls_X_Eminus,CQC absolute upper bound
+M6,columns,gravity,450,0,0.35219198673421215,20,,gravity,signed
+M6,columns,ULS_gravity,450,0,0.4401426644748689,20,,ULS_gravity,signed
+M6,columns,ESM_ULS,450,0,0.5239315371731337,1035,,ESM_ULS_E_Y_NEG_PARALLEL_YEplus,signed
+M6,columns,IS_INITIAL,450,0,0.9019110990957658,228,,IS_INITIAL_Y_NEG_Eplus,signed
+M6,columns,MRSM_ULS,450,0,0.4710509579780685,1055,,uls_X_Eminus,CQC absolute upper bound
+M6,columns,ESM_SLS,450,0,0.5053597428222595,1055,,ESM_SLS_E_X_POS_PARALLEL_XEplus,signed
+M6,columns,MRSM_SLS,450,0,0.47547795151218775,1055,,sls_X_Eminus,CQC absolute upper bound
+M6,beams,gravity,1786,0,0.23623862431832313,1215,START,gravity,signed
+M6,beams,ULS_gravity,1786,0,0.30369402696299663,1215,START,ULS_gravity,signed
+M6,beams,ESM_ULS,1786,0,0.9980240042935361,444,START,ESM_ULS_E_Y_NEG_PARALLEL_YEplus,signed
+M6,beams,IS_INITIAL,1786,1140,1.4798483178518964,444,START,IS_INITIAL_Y_NEG_Eplus,signed
+M6,beams,MRSM_ULS,1786,0,0.9089532578626356,657,START,uls_Y_Eplus,CQC absolute upper bound
+M6,beams,ESM_SLS,1786,18,1.0073243454329248,810,END,ESM_SLS_E_X_NEG_PARALLEL_XEminus,signed
+M6,beams,MRSM_SLS,1786,0,0.9661006495797367,777,START,sls_X_Eminus,CQC absolute upper bound

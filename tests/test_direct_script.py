@@ -253,7 +253,7 @@ def test_portable_index_requires_both_intact_scripts(tmp_path, monkeypatch):
     from components.sections import retained_fvd
     from components.shared.file_hashing import sha256_file
 
-    monkeypatch.setattr(retained_fvd, "selection", lambda case: True)
+    monkeypatch.setattr(retained_fvd, "study_layout", lambda case: True)
     case = SimpleNamespace(root=tmp_path / "M2", model_sha256="model", config_sha256="config")
     folder = tmp_path / "OpenSees_Python" / "latest"
     folder.mkdir(parents=True)
@@ -261,15 +261,55 @@ def test_portable_index_requires_both_intact_scripts(tmp_path, monkeypatch):
     py.write_text("model")
     tcl.write_text("domain")
     index = folder / "Domains.csv"
-    data = "layout,model,config,script_sha256,tcl_sha256\n"
-    data += "".join(f"M{i},model,config,{sha256_file(py)},{sha256_file(tcl)}\n" for i in range(7))
+    data = "layout,model,config,coupling,script_sha256,tcl_sha256\n"
+    data += "".join(f"M{i},model,config,TBI,{sha256_file(py)},{sha256_file(tcl)}\n" for i in range(7))
     index.write_text(data)
     assert verified_script(case) == py
+    index.write_text(data.replace(",TBI,", ",shell,"))
+    assert verified_script(case) is None
+    index.write_text(data)
     tcl.write_text("modified")
     assert verified_script(case) is None
     tcl.write_text("domain")
     case.model_sha256 = "new"
     assert verified_script(case) is None
+
+def test_the_written_scripts_take_the_floor_weights_of_table_5_1():
+    """Dead load in full, 0.3 of the ordinary live load and 0.6 of storage, read with the column names of the saved story table."""
+    from components.model.linear_domain import floor_weights
+
+    row = dict(dead_load_kN="1000", other_live_load_kN="200", storage_live_load_kN="50")
+    assert floor_weights([row, dict(row, dead_load_kN="0")]) == pytest.approx([1000 + 60 + 30, 90])
+
+
+def test_plated_walls_take_the_weights_of_their_own_study_and_no_other(tmp_path, monkeypatch):
+    import json
+    from types import SimpleNamespace
+    from components.model import linear_domain as domain
+    from components.nbc105.linear_combination_schedule import FOUNDATION_RECEIPT
+    from components.sections import retained_fvd
+    from components.shared.file_hashing import sha256_file
+
+    weights = tmp_path / "Weights.csv"
+    weights.write_text("floor,kN\n1,1000\n", encoding="utf-8")
+    case = SimpleNamespace(root=tmp_path / "M1", model_sha256="new building", config_sha256="its settings")
+    folder = case.root / "03_ESM/RUNS/LINEAR_FOUNDATION_ULS/a/b/02_RESULTS"
+    folder.mkdir(parents=True)
+    receipt = dict(model_sha256=case.model_sha256, config_sha256=case.config_sha256, story_weight_sha256=sha256_file(weights),
+                   method="ESM", limit_state="ULS", coupling_beam_basis="TBI", physical_supports=list(range(32)),
+                   site=dict(soil="C"), esm_axes={a: dict(seismic_weight_kN=1000.) for a in "XY"})
+    (folder / FOUNDATION_RECEIPT).write_text(json.dumps(receipt), encoding="utf-8")
+
+    monkeypatch.setattr(retained_fvd, "study_layout", lambda case: dict(layout="M1"))
+    assert domain._plated_reference(case, "ULS", weights) == (dict(soil="C"), 1000.)
+    case.model_sha256 = "another building"
+    with pytest.raises(ValueError, match="No matched ULS"):
+        domain._plated_reference(case, "ULS", weights)
+    # A study with other sizes stays refused.
+    monkeypatch.setattr(retained_fvd, "study_layout", lambda case: None)
+    with pytest.raises(ValueError, match="Unverified"):
+        domain._plated_reference(case, "ULS", weights)
+
 
 def test_portable_spectrum_scaling_and_eligibility():
     from components.model.portable_linear import coefficient, cqc, scale_forces
@@ -306,7 +346,7 @@ def test_portable_program_solves_both_states(tmp_path):
             commands.extend([f"ops.timeSeries('Linear', {tag})", f"ops.pattern('Plain', {tag}, {tag})",
                              f"ops.load(26, 0, 0, {f}, 0, 0, 0)"])
     inputs = dict(masters=list(range(2, 27)), z=[3.8*i for i in range(1, 26)], width=[18., 36.],
-                  weights=[490.5]*25, aw=[2., 2.], fullWeight=5., liveWeight=1., preloadWeight=4.3,
+                  weights=[490.5]*25, aw=[2., 2.], driftLimit=dict(uls=.025, sls=.006), strengthGravity=[1.2, 1.5], fullWeight=5., liveWeight=1., preloadWeight=4.3,
                   schedule={s: [[s+a, a, 1., 1, 1., .3] for a in "XY"] for s in ("uls", "sls")})
     path = tmp_path / "M0.py"
     write_native(path, models, [], dict(layout="M0", supports=[1], patterns=patterns, model_sha256="toy"),
@@ -315,6 +355,7 @@ def test_portable_program_solves_both_states(tmp_path):
     results = next(tmp_path.glob("M0_py_*"))
     summary = json.loads((results/"complete.json").read_text())
     assert summary["gravity_kN"] == pytest.approx(5.)
+    assert [summary[s]["limit"] for s in ("uls", "sls")] == [.025, .006]
     for state in ("uls", "sls"):
         spectra = summary[state]["mrsm"]
         assert len(spectra) == 6
@@ -325,6 +366,8 @@ def test_portable_program_solves_both_states(tmp_path):
     tcl = path.with_suffix(".tcl").read_text(encoding="utf8")
     assert "timeSeries Linear 700002 -factor $live" in tcl
     assert "proc spectrum95" in tcl and "proc esm95" in tcl
+    assert "set strengthGravity {1.2 1.5}" in tcl and "{*}$strengthGravity" in tcl
+    assert "set driftLimit {uls 0.025 sls 0.006}" in tcl and "[dict get $driftLimit $state]" in tcl
     assert "eigen -genBandArpack 67" in tcl and "set lam [lrange $solved 0 39]" in tcl
     assert "partiMassRatiosCumuM$a] 39]" in tcl
     assert "partiMassRatiosCumuM$a] end]" not in tcl

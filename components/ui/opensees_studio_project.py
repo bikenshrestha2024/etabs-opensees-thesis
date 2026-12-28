@@ -9,11 +9,13 @@ import math
 from hashlib import sha256
 from uuid import uuid4
 
+from components.shared.shell_actions import FLOOR_SHELL
 from components.ui import etabs_grid_display, opensees_studio_cases
 
 from components.inputs.output_contract import atomic_json, safe_component, stage_new_report_bundle
 from components.inputs.output_layout import export_root_for
 from components.model.support_case_contract import PROJECT_PRIMARY_32, select_support_case
+from components.nonlinear_time_history import wall_steel_plates
 from components.nonlinear_time_history.material_source_sets import SINGLE_SOURCE_BASIS, peer_single_source
 from components.sections import definitions, devices
 from components.sections.literature_parameter_sets import guerrero2025_brb_steel02
@@ -41,7 +43,40 @@ def _number(value, label, *, positive=False):
     return float(value)
 
 
-def _review_model(case, peer, brb):
+def _coupling_beams(case):
+    """Coupling beams of this case as Studio parts, or None. The spring at midspan is rigid here, so both halves share one node.
+
+    [REF docs/source/components/ui/opensees_studio_project.py.md]
+    """
+    from components.model.lintel_beam_hinge import coupling_beam_parts, rigid_link_section
+    from components.sections.coupling_beam_hinge import stiffness_factors
+
+    path = getattr(case, "config_path", None)
+    parts = coupling_beam_parts(case.payload, json.loads(path.read_bytes())) if path else None
+    if parts is None:
+        return None
+    joined = dict(e["nodes"][::-1] for e in parts["elements"] if e["category"] == "LINTEL_SHEAR_HINGE")
+    rows = []
+    for part in parts["elements"]:
+        if part["category"] not in ("LINTEL_BEAM", "LINTEL_RIGID_LINK"):
+            continue
+        beam = parts["plan"][part["object"]]
+        width, depth, along = beam["tw_m"], beam["depth_m"], [float(beam["axis"] == k) for k in range(3)]
+        if part["category"] == "LINTEL_BEAM":
+            factor = stiffness_factors(beam["ln_m"] / depth, beam["basis"])[0]
+            section = dict(name=f"Coupling beam {width * 1000:g} x {depth * 1000:g}", A=width * depth, Iy=width * depth ** 3 / 12 * factor,
+                           Iz=depth * width ** 3 / 12, J=1e-3 * width * depth, b=width, h=depth)
+            group, vecxz = "COUPLING BEAM", [0., 0., 1.]
+        else:
+            link = rigid_link_section(width, depth)
+            section = dict(name="Coupling beam link", A=link["area"], Iy=link["iy"], Iz=link["iz"], J=link["j"], b=width, h=depth)
+            group, vecxz = "COUPLING BEAM LINK", along
+        rows.append(dict(tag=part["tag"], object=part["object"], group=group, vecxz=vecxz, section=section,
+                         nodes=[joined.get(n, n) for n in part["nodes"]]))
+    return dict(objects=set(parts["plan"]), nodes={n: xyz for n, xyz in parts["nodes"].items() if n not in joined}, elements=rows)
+
+
+def _review_model(case, peer, brb, beams=True):
     from components.model.load_and_diaphragm_audit import rigid_floor_check
     payload = case.payload
     floor_plan = rigid_floor_check(payload)
@@ -60,6 +95,9 @@ def _review_model(case, peer, brb):
                     support=[bool(flag) for flag in restraint])
 
     nodes = [node(tag, point, supports.get(tag, [0] * 6)) for tag, point in payload["nodes"].items()]
+    beams = _coupling_beams(case) if beams else None
+    if beams:
+        nodes += [node(tag, point, [0] * 6) for tag, point in beams["nodes"].items()]
     constraints = []
     for index, diaphragm in enumerate(payload.get("diaphragms", ()), 1):
         tag = int(diaphragm["master_tag"])
@@ -69,26 +107,45 @@ def _review_model(case, peer, brb):
 
     frame = peer["frame_section"]
     wall = peer["wall_concrete"]
+    braces = {f["properties"]["E"] for f in payload["frames"] if f["category"] == "BRACE" and f["properties"].get("E")}
+    brace_modulus = braces.pop() / 1e6 if len(braces) == 1 else brb["E0"] / 1000          # the saved model decides, in kN/mm2
     materials = [
         dict(tag=1, kind="Elastic", category="Concrete", name="PEER B.3 - frame Concrete01 initial tangent",
              E=-2 * frame["cover_fc_mpa"] / frame["cover_epsc0"] / 1000, nu=.20, rho=0),
         dict(tag=2, kind="Elastic", category="Concrete", name="PEER B.3 - shell review, ConcreteCM web tangent",
              E=wall["Ec"] / 1000, nu=.20, rho=0),
-        dict(tag=3, kind="Elastic", category="Steel", name="Conventional steel brace - 200 GPa review modulus",
-             E=brb["E0"], nu=.30, rho=0),
+        dict(tag=3, kind="Elastic", category="Steel", name=f"Steel braces - {brace_modulus:g} GPa",
+             E=brace_modulus, nu=.30, rho=0),
         dict(tag=4, kind="Steel02", category="Steel", name="PEER B.3 - reinforcing steel reference",
              E=frame["E0_mpa"] / 1000, fy=frame["fy_rebar_mpa"] / 1000, b=frame["steel_b"], nu=.30, rho=0),
         dict(tag=5, kind="Steel02", category="Steel", name="Guerrero 2025 Table 5 - BRB core reference",
-             E=brb["E0"], fy=brb["Fy"] / 1000, b=brb["b"], nu=.30, rho=0),
+             E=brb["E0"] / 1000, fy=brb["Fy"] / 1000, b=brb["b"], nu=.30, rho=0),
     ]
+    plated = [(i, s) for i, s in enumerate(payload["shells"]) if s["properties"].get(wall_steel_plates.PROPERTY)]
+    if plated:                                                      # tag 6 belongs to the portable file
+        materials.append(dict(tag=7, kind="Elastic", category="Steel", name=f"Steel plates in the walls - fy {wall_steel_plates.FY:g} MPa",
+                              E=wall_steel_plates.E / 1e6, nu=wall_steel_plates.POISSON, rho=0))
     sections = {}
-    elements, assignments = [], []
+    elements, assignments, number = [], [], _FIRST_ELEMENT_TAG - 1
+
+    def add(element, owner, role):
+        elements.append(element)
+        assignments.append(dict(studio_element=element["tag"], source_object=owner, source_role=role,
+                                studio_material=element["mat"], studio_section=element["sec"],
+                                studio_kind=element["kind"]))
+
+    def shell_section(material, mm, name):
+        return sections.setdefault(("plate", material, mm), dict(tag=len(sections) + 1, name=name, shape="Custom", catalog="Custom", h=mm, t=mm))["tag"]
+
     for family in ("frames", "shells"):
         for record in payload[family]:
+            number += 1
+            if beams and family == "shells" and str(record.get("object", "")) in beams["objects"]:
+                continue
             p = record["properties"]
             role = record["category"]
             owner = str(record.get("object", ""))
-            tag = _FIRST_ELEMENT_TAG + len(elements)
+            tag = number
             material = 3 if role == "BRACE" else 2 if family == "shells" else 1
             element = dict(tag=tag, nodes=[int(n) for n in record["nodes"]], mat=material, group=role)
             if family == "frames":
@@ -110,16 +167,23 @@ def _review_model(case, peer, brb):
                 thickness = _number(p.get("thickness"), f"{role} {owner} thickness", positive=True)
                 # Studio validates sec on shells, then builds PlateFiber from
                 # the element material and thickness. Keep the two in sync.
-                mm = thickness * 1000.0
-                key = ("plate", material, mm)
-                if key not in sections:
-                    sections[key] = dict(tag=len(sections) + 1, name=f"Shell {mm:g} mm",
-                                         shape="Custom", catalog="Custom", h=mm, t=mm)
-                element.update(kind="shell", sec=sections[key]["tag"], shell_type="ShellMITC4", thickness=mm)
-            elements.append(element)
-            assignments.append(dict(studio_element=tag, source_object=owner, source_role=role,
-                                    studio_material=element["mat"], studio_section=element["sec"],
-                                    studio_kind=element["kind"]))
+                # The plate of a wall is a shell of its own, so the wall shell gets the concrete beside it.
+                mm = round(wall_steel_plates.concrete_only(thickness * 1000.0, p.get(wall_steel_plates.PROPERTY, 0.) * 1000.0)[0], 6)
+                element.update(kind="shell", sec=shell_section(material, mm, f"Shell {mm:g} mm"), thickness=mm,
+                               shell_type=FLOOR_SHELL if role == "FLOOR" else "ShellMITC4")
+            add(element, owner, role)
+    for index, shell in plated:                                         # on the nodes of the wall, with the tags of the solver
+        mm = round(shell["properties"][wall_steel_plates.PROPERTY] * 1000., 6)
+        add(dict(tag=wall_steel_plates.TAG_BASE + index, nodes=[int(n) for n in shell["nodes"]], mat=7, group=wall_steel_plates.GROUP, kind="shell",
+                 sec=shell_section(7, mm, f"Steel plate {mm:g} mm"), shell_type="ShellMITC4", thickness=mm), str(shell["object"]), wall_steel_plates.GROUP)
+    for row in beams["elements"] if beams else ():
+        section = row["section"]
+        if section["name"] not in sections:
+            sections[section["name"]] = dict(
+                tag=len(sections) + 1, name=section["name"], shape="Custom", catalog="Custom", A=section["A"] * 1e6,
+                **{k: section[k] * 1e12 for k in ("Iy", "Iz", "J")}, b=section["b"] * 1000, h=section["h"] * 1000)
+        add(dict(tag=row["tag"], nodes=row["nodes"], mat=1, group=row["group"], kind="beam",
+                 sec=sections[section["name"]]["tag"], vecxz=row["vecxz"]), row["object"], row["group"])
 
     project = dict(format="OpenSeesStudio", version=1, units="kN-mm-t",
                    title=f"Thesis literature materials - {case.model_sha256[:12]}",
@@ -145,7 +209,8 @@ def _review_model(case, peer, brb):
                     omitted_source_wall_mesh_restraint_tags=excluded,
                     unrepresented=["native mesh edge transfer", "full member release and stiffness model",
                                    "seismic mass", "reinforced member fiber assignments",
-                                   "nonlinear wall assembly", "BRB assemblies"],
+                                   "nonlinear wall assembly", "BRB assemblies",
+                                   *(["coupling beam shear stiffness 0.4 EcAg and end ties"] if beams else [])],
                     element_assignments=assignments)
     return project, evidence
 
@@ -177,7 +242,7 @@ def _material_commands(evidence, peer, brb):
     lines.extend(("", f"# {_PEER_CITATION}. Wall web reference.",
                   material_catalog.commands(wall, 960001), "", f"# {_BRB_CITATION}"))
     devices.define_brb_core_material(ops, material_tag=961001,
-                                    **{**brb, "Fy": brb["Fy"] * 1000, "E0": brb["E0"] * 1e6})
+                                    **{**brb, "Fy": brb["Fy"] * 1000, "E0": brb["E0"] * 1000})
     evidence["native_reference_materials"] = [
         dict(profile=peer["specimen"], citation=_PEER_CITATION, source=peer["source"],
              parameters=peer["rows"], applied_to_assembly=False),
@@ -185,7 +250,7 @@ def _material_commands(evidence, peer, brb):
              parameters=material_catalog.parameter_rows(wall), applied_to_assembly=False),
         dict(profile="Guerrero 2025 numerical BRB core Steel02", native_base_tag=961001,
              citation=_BRB_CITATION, source=_BRB_SOURCE, parameters=brb,
-             units={"Fy": "MPa", "E0": "GPa", "other": "dimensionless"}, applied_to_assembly=False),
+             units={"Fy": "MPa", "E0": "MPa", "other": "dimensionless"}, applied_to_assembly=False),
     ]
     return lines
 
@@ -252,7 +317,7 @@ def _apply_fvd_preview(project, lines, evidence, case):
             evidence["taylor_bound"] = scenario["taylor_bound"]
 
 
-def _apply_sized_dampers(project, lines, evidence, case):
+def _apply_sized_dampers(project, lines, evidence, case, *, proposed_geometry=None):
     """Replace host braces with the sized inverted-V legs. Layouts without dampers only get the reference size.
 
     [REF docs/source/components/ui/opensees_studio_cases.py.md]
@@ -260,7 +325,7 @@ def _apply_sized_dampers(project, lines, evidence, case):
     if evidence["fvd_reference_materials"]:
         return
     try:
-        sized = opensees_studio_cases.sized_dampers(case)
+        sized = proposed_geometry if proposed_geometry is not None else opensees_studio_cases.sized_dampers(case)
         if sized is None:
             return
         nodes = {node["tag"] for node in project["nodes"]}
@@ -365,12 +430,15 @@ def _portable_project(review, evidence, peer, brb):
         dict(id=4, name=by_material[4]["name"], type="Steel02", Fy=frame["fy_rebar_mpa"] * 1000,
              E0=frame["E0_mpa"] * 1000, b=frame["steel_b"], R0=frame["steel_R0"],
              cR1=frame["steel_cR1"], cR2=frame["steel_cR2"]),
-        dict(id=5, name=by_material[5]["name"], type="Steel02", Fy=brb["Fy"] * 1000, E0=brb["E0"] * 1e6,
+        dict(id=5, name=by_material[5]["name"], type="Steel02", Fy=brb["Fy"] * 1000, E0=brb["E0"] * 1000,
              **{key: brb[key] for key in ("b", "R0", "cR1", "cR2")}),
         dict(id=6, name="PEER B.3 - unconfined frame Concrete01 transfer", type="Concrete01",
              fpc=-frame["cover_fc_mpa"] * 1000, epsc0=frame["cover_epsc0"],
              fpcu=-frame["cover_fcu_mpa"] * 1000, epsU=frame["cover_epsU"]),
     ))
+    if 7 in by_material:
+        plate = by_material[7]
+        materials.append(dict(id=7, name=plate["name"], type="ElasticIsotropic", E=plate["E"] * 1e6, nu=plate["nu"], rho=0))
     reference = review["settings"].get("thesis_fvd_reference")
     if reference:
         materials.append(dict(id=964000, name="FVD reference size (no dampers in this layout)", type="ViscousDamper",
@@ -396,13 +464,14 @@ def _portable_project(review, evidence, peer, brb):
         else:
             material = by_material[row["mat"]]
             E, nu = material["E"] * 1e6, material["nu"]
-            key = (kind, row["mat"], row["thickness"] if kind == "shell" else row["sec"])
+            key = (kind, row["mat"], row["sec"])
             if key not in sections:
                 section_id = len(sections) + 1
                 if kind == "shell":
                     thickness = row["thickness"] / 1000
                     sections[key] = dict(id=section_id, type="ElasticMembranePlateSection",
-                                         name=f"PEER B.3 shell {thickness:g} m", E=E, nu=nu, h=thickness)
+                                         name=(sections_by_tag[row["sec"]]["name"] if "member_group_counts" in evidence
+                                               else f"PEER B.3 shell {thickness:g} m"), E=E, nu=nu, h=thickness)
                 else:
                     geometry = sections_by_tag[row["sec"]]
                     sections[key] = dict(id=section_id, type="ElasticSection", name=geometry["name"],
@@ -410,7 +479,7 @@ def _portable_project(review, evidence, peer, brb):
                                          **{axis: geometry[axis] / 1e12 for axis in ("Iy", "Iz", "J")})
             element["section_id"] = sections[key]["id"]
             if kind == "shell":
-                element["type"] = "ShellDKGT" if len(node_ids) == 3 else "ShellMITC4"
+                element["type"] = "ShellDKGT" if len(node_ids) == 3 else row["shell_type"]
             else:
                 element.update(type="ElasticBeamColumn", auto_mesh=False)
                 if row.get("vecxz"):
@@ -435,7 +504,7 @@ def _portable_project(review, evidence, peer, brb):
                 **({"groups": groups} if groups else {}))
 
 
-def write_case_project(case, suffix, *, output_dir=None, linked_results=None, project_name=None):
+def write_case_project(case, suffix, *, output_dir=None, linked_results=None, project_name=None, line_review=False):
     """Publish one Studio edition's review and the shared OpenSeesPy material deck.
 
     [REF docs/source/components/ui/opensees_studio_project.py.md]
@@ -446,50 +515,108 @@ def write_case_project(case, suffix, *, output_dir=None, linked_results=None, pr
         raise ValueError(f"Unsupported Studio project format {suffix!r}.")
     title = safe_component(project_name, max_length=96) if project_name is not None else None
     peer = peer_single_source()
+    from components.model.common_sections import CURRENT_STUDY, REBAR_MPA, require_current
+    config = json.loads(case.config_path.read_bytes()) if getattr(case, "config_path", None) and case.config_path.is_file() else {}
+    variable = config.get("member_scope", {}).get("study") == CURRENT_STUDY
+    proposed = None
+    if variable:
+        require_current(case.root)
+        if not line_review:
+            raise ValueError("Use the linked geometry view for this study. Run analysis in the direct OpenSees workflow.")
+        from components.model.damper_hosts import review_path
+        from components.nonlinear_time_history.damped_outrigger import DEVICE_TAG_BASE, host_element_tags
+        review_file = review_path(case.root, case.model_sha256)
+        if review_file.is_file():
+            review = json.loads(review_file.read_bytes())
+            legs = [dict(x, tag=DEVICE_TAG_BASE+i) for i, x in enumerate(review["proposed"], 1)]
+            proposed = dict(legs=legs, hosts=host_element_tags(case.payload, legs), nominal=review["selected"])
+        # The reference card is not a calibrated nonlinear material.
+        peer = dict(peer, frame_section=dict(peer["frame_section"], fy_rebar_mpa=REBAR_MPA))
     brb = guerrero2025_brb_steel02()["steel02"]
-    project, evidence = _review_model(case, peer, brb)
+    # The geometry-only review replaces the wall panels above the doors by itself.
+    project, evidence = _review_model(case, peer, brb, beams=not line_review)
     if title is not None:
         project["title"] = title
         evidence["studio_project_title"] = title
     lines = _material_commands(evidence, peer, brb)
     _apply_fvd_preview(project, lines, evidence, case)
-    _apply_sized_dampers(project, lines, evidence, case)
+    if variable:
+        for tag, group, family in ((1, "frames", "COLUMN"), (2, "shells", "SHEAR WALL")):
+            actual = {x["properties"]["E"] for x in case.payload[group] if x["category"] == family}
+            E, = actual
+            next(x for x in project["materials"] if x["tag"] == tag).update(
+                name="M45 · saved " + family.lower() + " modulus", E=E / 1e6)
+        next(x for x in project["materials"] if x["tag"] == 4)["name"] = "Fe550 · reference only"
+        evidence["geometry_basis"] = dict(study=CURRENT_STUDY, storey_heights_mm=config["storey_heights_mm"],
+                                         rebar_reference_MPa=REBAR_MPA, devices_qualified=False)
+        _apply_sized_dampers(project, lines, evidence, case, proposed_geometry=proposed)
+    else:
+        _apply_sized_dampers(project, lines, evidence, case)
     _apply_fvd_locations(project, evidence, case)
     from components.sections import retained_fvd
-    retained = retained_fvd.selection(case)
-    if retained:
+    from components.ui.chs457_export import studio_trial
+    trial = studio_trial(case)
+    retained, layout = retained_fvd.selection(case), trial or retained_fvd.study_layout(case)
+    if trial:
+        evidence["chs457_trial"] = trial
+    if line_review and (not layout or linked_results is not None):
+        raise ValueError("A beam geometry review needs the current common sections or R90, and no attached shell results.")
+    if layout:
+        from components.model.lintel_beam_hinge import lintel_objects
+        from components.ui.studio_member_groups import assign, replay_wall_splits
+        from components.model.elastic_wall_edges import plan_for_model
+        config = json.loads(case.config_path.read_bytes())
+        plan = plan_for_model(config["elastic_wall_edge_plan"], case.payload, config["outrigger_layout"])
+        replay_wall_splits(project, evidence, plan)
+        headers = {str(k) for k in config["core_trial"]["beam_shell_objects"]}
+        if headers != set(lintel_objects()):
+            raise ValueError("Review the R90 coupling beam register before grouping.")
+        # The host of a damper is no steel brace. A layout without steel braces shows the common tube at its empty group.
+        from components.model.common_sections import FRAMES as COMMON
+        tubes = [f["properties"]["section"] for f in case.payload["frames"] if f["properties"].get("ribs_m") or f["properties"].get("round_m")]
+        assign(project, evidence, headers, trial["section"] if trial else next(iter(tubes or COMMON["BRACE"])))
+        if line_review:
+            from components.ui.studio_line_beams import replace_headers
+            replace_headers(project, evidence, case.payload, plan)
+            evidence.update(linked_export=str(case.root), linked_config_sha256=case.config_sha256)
         legs = evidence["fvd_reference_materials"]
-        if (len(legs) != int(retained["legs"]) or evidence["fvd_override_problems"]
+        if (len(legs) != int(layout["legs"]) or evidence["fvd_override_problems"]
                 or any(not leg["applied_to_studio_assembly"] for leg in legs)
-                or len([el for el in project["elements"] if el["group"] == "BRACE"]) != int(retained["braces"])):
-            raise ValueError("Studio braces or damper assignments disagree with R90.")
+                or len([el for el in project["elements"] if el["group"] == "BRACE"]) != int(layout["braces"])):
+            raise ValueError("Studio braces or damper assignments disagree with the saved layout.")
         if legs:
             expected = json.loads(retained_fvd.review_path(case.root, case.model_sha256).read_bytes())["proposed"]
             for leg, src in zip(legs, expected, strict=True):
                 if (leg["source_frame"] != src["source_frame"] or leg["nodes"] != [src["node_i"], src["node_j"]]
                         or dict(Cd=leg["Cd_kN_s_m_alpha"], K=leg["K_kN_m"], alpha=leg["alpha"]) != src["parameters"]):
-                    raise ValueError("Studio damper work points or properties disagree with R90.")
-                leg.update(active_in_source=False, source_provenance="R90 reduced sizing. Hosts omitted in direct linear runs.")
-        evidence["retained_r90"] = retained
-        evidence["r90_fixed_section_review"] = retained_fvd.sensitivities(retained)
-        evidence["r90_workflow"] = retained_fvd.linear_evidence(retained)
-        if retained["layout"] == "M5":
-            evidence["linear_column_review"] = retained_fvd.column_review(retained)
-        if int(retained["braces"]):
+                    raise ValueError("Studio damper work points or properties disagree with the saved sizing.")
+                leg.update(active_in_source=False, source_provenance=trial["scope"] if trial else "Reduced sizing study. Hosts omitted in direct linear runs.")
+        if retained and not line_review:
+            from components.nbc105.r90_fixed_detail import snapshot
+            detail = snapshot(case)
+            if detail:
+                evidence["r90_member_review"] = detail
+            evidence["retained_r90"] = retained
+            evidence["r90_fixed_section_review"] = retained_fvd.sensitivities(retained)
+            evidence["r90_workflow"] = retained_fvd.linear_evidence(retained)
+            if retained["layout"] == "M5":
+                evidence["linear_column_review"] = retained_fvd.column_review(retained)
+        if int(layout["braces"]):
             # Both editions share the same review stiffness. Convert kN/m² to kN/mm².
-            moduli = {f["properties"]["E"] for f in case.payload["frames"] if f["properties"].get("ribs_m")}
-            modulus, = moduli
+            from components.nbc105.sizing_schedule import _section
+            (modulus, section), = {(f["properties"]["E"], f["properties"]["section"]) for f in case.payload["frames"]
+                                   if f["properties"].get("ribs_m") or f["properties"].get("round_m")}
             steel = next(card for card in project["materials"] if card["tag"] == 3)
-            steel.update(E=modulus / 1e6, name=f"SHS 350 × 350 × 16 · ribs 90 × 14 · {modulus / 1e6:g} GPa")
+            steel.update(E=modulus / 1e6, name=f"{_section(section).replace(' with ribs', ' · ribs')} · {modulus / 1e6:g} GPa")
             evidence["studio_material_sources"][1].update(source=case.model_sha256,
-                citation="Saved R90 model", application="Elastic modulus of active ribbed steel braces")
-    fields, inputs = studio_input_fields(case, suffix)
+                citation="Saved model of this layout", application="Elastic modulus of the active steel braces")
+    fields, inputs = ({}, {"load_patterns": [], "motion_series": [], "uniform_excitation": []}) if line_review else studio_input_fields(case, suffix)
     evidence["load_inputs"] = inputs
     evidence["studio_edition"] = "ogunc" if suffix == ".osmodel" else "sumonrh"
     grid_overlay = etabs_grid_display.load_grid(case)
     if suffix == ".osmodel":
         project = _portable_project(project, evidence, peer, brb)
-        if fields.get("spectra"):
+        if fields.get("spectra") or trial:
             masses = opensees_studio_cases.horizontal_masses(case.payload)
             for node in project["nodes"]:
                 if node["id"] in masses:
@@ -505,8 +632,23 @@ def write_case_project(case, suffix, *, output_dir=None, linked_results=None, pr
         project["settings"]["thesis_load_inputs"] = bool(inputs["load_patterns"] or inputs["motion_series"])
         if inputs["uniform_excitation"]:
             project["settings"]["thesis_excitation_patterns"] = inputs["uniform_excitation"]
-    project.update(fields)
-    if retained:
+    if line_review:
+        note = "Beam geometry only. Run the companion TBI scripts for joints, transfers and shear flexibility."
+        if variable:
+            note = f"{CURRENT_STUDY} · Geometry only · Fe550 · proposed devices. Use the direct solver for loads and results."
+        if suffix == ".osmodel":
+            project["meta"]["description"] = note
+        else:
+            project["settings"]["thesis_beam_review"] = note
+        evidence["load_inputs"] = {"review_only": True}
+    else:
+        project.update(fields)
+    if trial:
+        if suffix == ".osmodel":
+            project["meta"]["description"] += " " + trial["scope"]
+        else:
+            project["settings"]["thesis_chs457"] = trial["scope"]
+    if retained and not line_review:
         description = "R90 · " + retained_fvd.label(retained) + ". Direct ESM / MRSM exclude viscous action. " + retained_fvd.check_label(retained)
         if suffix == ".osmodel":
             project["meta"]["description"] += " " + description

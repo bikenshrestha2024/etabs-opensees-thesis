@@ -1,0 +1,19 @@
+{
+  "task": "Trace P36, corner column and brace comparisons in the first 12 Depth650 intervals",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-28T14:28:15Z",
+  "branch": "main",
+  "base_sha": "2e3592a7",
+  "edited_paths": [
+    "docs/validation/20261227_DEPTH650_4000/SizingReview12/Depth650_Loma_Prieta_XY_M0-M6_12_windows_2026-12-28.xlsx",
+    "docs/validation/20261227_DEPTH650_4000/SizingReview12/Depth650_Loma_Prieta_XY_M0-M6_12_windows_2026-12-28.docx",
+    "docs/validation/20261227_DEPTH650_4000/SizingReview12/README.md"
+  ],
+  "existing_code_search": "Read record_demands, wall shell cuts, wall_steel_plates, buckling_braces and rc_section_design. Compared ULS recorder histories, material states and saved checks. Coordination via issue 75.",
+  "finding": "Four side comparisons reproduce. M6 plate NMV exceeds the scalar screen at coincident actions. Seven M5/M6 column observations exceed the static curve domain. Brace force excursions warrant review despite movement ratios below one.",
+  "change": "Add nine evidence sheets, three report pages and reference links. Preserve all earlier sheets, recorder caveats and solver settings.",
+  "result": "Report limits, force and deformation criteria, event times, simultaneous demands and design sensitivities. No changes to solver inputs, workers, release gates or queue.",
+  "test_result": "Rechecked 11308 data rows including 605 column observations over the stress reference, 58 plate excursions and 372 brace cases. Verified 88 formula outputs, 24 archive and source links, worksheet order, style and all eight rendered report pages.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED"
+}

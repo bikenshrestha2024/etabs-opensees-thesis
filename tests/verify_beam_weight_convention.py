@@ -67,5 +67,41 @@ class BeamWeightTests(unittest.TestCase):
         self.assertIn("start=max(start,seg['start'])",src)
         self.assertIn("end=min(end,seg['end'])",src)
 
+    def test_trial_faces_use_outer_nodes_and_preserve_wall_and_source(self):
+        from components.model.beam_weight_convention import trial_beam_faces
+        beam=self.frames["1183"]
+        for f,nodes in zip(beam,[(1,2),(2,3)]):
+            f.update(nodes=nodes)
+        self.frames["1172"][0].update(nodes=(0,1), physical_width_m=1.2, physical_depth_m=1.2)
+        for offset,i,j in [([True,.55,0.,1.,0],1,3),([True,0.,.625,1.,0],3,1)]:
+            beam[0]["nodes"],beam[1]["nodes"]=(i,2),(2,j)
+            self.meta["1183"]["GetEndLengthOffset"]=offset.copy()
+            meta=trial_beam_faces(self.frames,self.meta)
+            audit,windows=build_beam_weight_audit(self.frames,meta,policy=CLEAR,
+                                                   etabs_clear_weight_confirmed=True)
+            self.assertEqual(windows["1183"],(.6,6.) if i==1 else (0.,5.4))
+            self.assertAlmostEqual(audit["selected_beam_weight_kN"],5.4*.48*24.992618)
+            self.assertEqual(self.meta["1183"]["GetEndLengthOffset"],offset)
+            self.assertEqual(meta["1172"],self.meta["1172"])
+
+    def test_trial_faces_reject_unproved_offsets_and_mixed_geometry(self):
+        from components.model.beam_weight_convention import trial_beam_faces
+        self.frames["1183"][0]["nodes"]=(1,2)
+        self.frames["1183"][1]["nodes"]=(2,3)
+        column=self.frames["1172"][0]
+        column.update(nodes=(0,1), physical_width_m=1.2, physical_depth_m=1.2)
+        with self.assertRaisesRegex(ValueError,"non-column"):
+            trial_beam_faces(self.frames,self.meta)
+        self.frames["col2"]=[dict(column,nodes=(4,3))]
+        actual=trial_beam_faces(self.frames,self.meta)
+        self.assertEqual(actual["1183"]["GetEndLengthOffset"][1:3],[.6,.6])
+        self.meta["1183"]["GetEndLengthOffset"][0]=False
+        with self.assertRaisesRegex(ValueError,"automatic"):
+            trial_beam_faces(self.frames,self.meta)
+        for width,depth in ((1.1,1.2),(1.1,1.1),(0.,0.)):
+            self.frames["col2"][0].update(physical_width_m=width, physical_depth_m=depth)
+            with self.assertRaisesRegex(ValueError,"square"):
+                trial_beam_faces(self.frames,self.meta)
+
 if __name__=="__main__":
     unittest.main()

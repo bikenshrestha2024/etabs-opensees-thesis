@@ -24,7 +24,7 @@ REGISTRY = ROOT / "engineering" / "registry" / "CANONICAL_MODULES.csv"
 NOT_STARTED = "NOT_STARTED"
 # A paragraph (or table row) mentioning a non-9.81 gravity value must carry one of these markers.
 HISTORY_MARKERS = ("superseded", "supersedes", "superseding", "withdrawn", "history")
-GRAVITY_NON_PRINTED = re.compile(r"9\.80665|9806\.65|9\.80(?!\d)|9\.8(?![\d])")
+GRAVITY_NON_PRINTED = re.compile(r"(?<![\d.])(?:9\.80665|9806\.65|9\.80(?!\d)|9\.8(?![\d]))")
 MATRIX_STATUS_VOCABULARY = {
     "IMPLEMENTED_AND_TESTED", "DEFINITION_ONLY", "REFERENCE_ONLY",
     "USER_RESPONSIBILITY", "CALLER_RESPONSIBILITY", "NOT_TRANSCRIBED",
@@ -106,6 +106,12 @@ class GravityTests(unittest.TestCase):
         from components.nbc105 import constants
         self.assertEqual(constants.GRAVITY_M_S2, 9.81)
         self.assertEqual(constants.NBC_NOTATION_GRAVITY_M_S2, 9.81)
+
+    def test_only_gravity_itself_is_matched(self) -> None:
+        for text in ("g = 9.80665", "g = 9.80 m/s²", "g=9.8", "9806.65 mm/s²"):
+            self.assertIsNotNone(GRAVITY_NON_PRINTED.search(text), text)
+        for text in ("a gap of 69.80 mm", "19.8 kN", "9.81 m/s²", "0.9.8"):
+            self.assertIsNone(GRAVITY_NON_PRINTED.search(text), text)
 
     def test_other_gravity_values_only_in_superseded_history(self) -> None:
         offenders = []

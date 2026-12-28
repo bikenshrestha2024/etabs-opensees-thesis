@@ -1,5 +1,9 @@
 # Installed OpenSees Studio project adapter
 
+The [CHS457 comparison](chs457_export.py.md) uses its own verified receipt and separates inherited FVD parameters from qualification. The portable review carries nodal masses even before spectra are available. Earthquake patterns still require the matching case results.
+
+For current R90 models see the [beam workflow](studio_line_beams.py.md). Earlier shell counts and linked design reports apply to the shell reference.
+
 Shells receive nonzero review section IDs grouped by thickness. The shell thickness and material still define their properties. Regenerate old projects containing section 0. The review representation cannot supply nonlinear calibration.
 
 [Source](../../../../components/ui/opensees_studio_project.py) · [Module 37](../../../programs/OPENSEES_STUDIO.md)
@@ -9,8 +13,7 @@ the requested Studio project after its OpenSeesPy script and source trace.
 A supplied portable project name sets the display title and the project, script and evidence file stems.
 The Studio review keeps saved dimensions, connectivity and element tags.
 It converts metres to millimetres, m² to mm², and m⁴ to mm⁴. For the established
-thesis export it preserves the 32 physical supports and the additional 44
-wall-mesh nodes.
+thesis export it preserves the 32 physical supports. Return nodes follow the selected mesh plan.
 
 The preferred `.osmodel` stores review sections and materials in the
 native thesis units (kN, m, tonne and seconds). Its ElasticSection gives the
@@ -71,3 +74,33 @@ the self-weight audit's pattern rows may differ.
 See the [retained rib and damper schedule](../sections/retained_fvd.py.md) for the 90 × 14 mm geometry, linear rerun, separate reduced sizing and input checks.
 
 See the [M5 R90 linear column replay](../nbc105/r90_columns.py.md) for the revised cage, archived demand and separate Annex B sensitivity.
+
+## Common R90 bars
+
+Run **More tools → M0–M6 member checks** and **Open bar schedule and flags** in the direct controls. Save both Studio projects again to include the matching report paths in the materials files and the project index. See [opening reinforcement and separate sensitivities](../nbc105/r90_fixed_detail.py.md). Proposed bars stay outside the active solver models.
+
+See [exact member selection](studio_member_groups.py.md) and the [fixed-size follow-up](../nbc105/r90_followup.py.md).
+
+## R90 member sizes and wall mesh
+
+The R90 export replays the linear wall splits before assigning the eight size groups. Evidence records the wall parents and connector counts. The review projects omit solver-only edge connectors. See the [mesh guide](../model/r90_wall_mesh.py.md).
+
+## Coupling beams
+
+`_coupling_beams` takes the beam elements above the doors from the [coupling beam module](../model/lintel_beam_hinge.py.md). Each beam shows its true section, 600 × 1500 mm in the size study, and the effective inertia of PEER Table 4-3 (printed p. 4-24). The wall panels above the doors are left out. Element tags are those of the solver. The spring at midspan is rigid in the linear model, so both halves share one node here. The end ties and the reduced shear stiffness are not in the Studio project, and its audit file says so.
+
+## Steel plates and steel stiffness, 26 December 2026
+
+Both Studio files show the [wall plates](../nonlinear_time_history/wall_steel_plates.py.md) as shells of their own on the nodes of the walls, in the group `WALL STEEL PLATE`, with the element numbers of the solver.
+
+The reference modulus of the brace steel is stored in MPa. The writer read it as GPa, so steel braces outside the retained study came out 1,000 times too stiff in the Studio files. The solver runs of this project never used that number. The writer now takes the modulus from the braces of the saved model.
+
+Both Studio files show the floors as `ShellDKGQ` and the walls as `ShellMITC4`, like the analysis ([reason](../shared/shell_actions.py.md#floor-element)).
+
+## Walls with a plate
+
+The wall shells get the thickness of the concrete beside the plate, 564 mm, and the plate is a shell of 36 mm on the same nodes. So the space of the plate counts once.
+
+## Current floor schedule
+
+Project sections retain their model dimensions. Compare the 14 file digests against Build/StudioViews.csv before using review geometry.

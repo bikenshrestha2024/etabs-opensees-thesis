@@ -189,8 +189,127 @@ member_design_table,components/nbc105/member_design_table.py,NEW_WITH_JUSTIFICAT
 slab_design,components/nbc105/slab_design.py,NEW_WITH_JUSTIFICATION,Bending shear deflection and vibration of the floor panels,FOCUSED_TESTS_PASSED
 damper_sizing,components/sections/damper_sizing.py,NEW_WITH_JUSTIFICATION,Damper force and stroke of the study and of nonlinear runs against the rating,FOCUSED_TESTS_PASSED
 sizing_schedule,components/nbc105/sizing_schedule.py,NEW_WITH_JUSTIFICATION,Sizes steel and code results of all layouts by storey,FOCUSED_TESTS_PASSED
+member_strengths,components/nbc105/member_strengths.py,NEW_WITH_JUSTIFICATION,Unconfined and confined strengths of the designed members from the functions of the nonlinear model,FOCUSED_TESTS_PASSED
 disk_space,components/shared/disk_space.py,NEW_WITH_JUSTIFICATION,In-place compression of finished run files with content check,FOCUSED_TESTS_PASSED
 peak_window,components/nonlinear_time_history/peak_window.py,NEW_WITH_JUSTIFICATION,Short piece of an earthquake pair around its largest ground acceleration for sizing trials,FOCUSED_TESTS_PASSED
 record_demands,components/nonlinear_time_history/record_demands.py,NEW_WITH_JUSTIFICATION,Largest use of every kind of member over all earthquake records beside its size,FOCUSED_TESTS_PASSED
 window_study,components/nonlinear_time_history/window_study.py,NEW_WITH_JUSTIFICATION,Shortest piece of every earthquake pair that still shows the largest demand of the building,FOCUSED_TESTS_PASSED
 stiffness_basis_report,components/validation/stiffness_basis_report.py,NEW_WITH_JUSTIFICATION,Excel and Word explanation of member and storey stiffness with hand calculation and sources,HAND_CALCULATION_AND_SMALL_OPENSEES_MODELS_TESTED
+p25_connector_grid,components/model/p25_connector_grid.py,NEW_WITH_JUSTIFICATION,One point grid for connector calculations and IFC,FOCUSED_TESTS_PASSED
+p25_sensitivity,components/nbc105/p25_sensitivity.py,NEW_WITH_JUSTIFICATION,Paired R90 variants and response checks,FOCUSED_TESTS_PASSED
+p25_detail_report,components/nbc105/p25_detail_report.py,NEW_WITH_JUSTIFICATION,Linked P25 evidence and detail studies,FOCUSED_TESTS_PASSED
+p25_h6,components/nbc105/p25_h6.py,NEW_WITH_JUSTIFICATION,Elastic plate buckling and conditional connector checks,FOCUSED_TESTS_PASSED
+p25_piers,components/nbc105/p25_piers.py,NEW_WITH_JUSTIFICATION,Fixed pier register and separate alternatives,FOCUSED_TESTS_PASSED
+p25_roof,components/nbc105/p25_roof.py,NEW_WITH_JUSTIFICATION,Replayed roof anchorage and hoop clash screens,FOCUSED_TESTS_PASSED
+p25_boundary,components/model/p25_boundary.py,NEW_WITH_JUSTIFICATION,Common physical steel strips and fixed openings,FOCUSED_TESTS_PASSED
+p25_boundary_run,components/nbc105/p25_boundary_run.py,NEW_WITH_JUSTIFICATION,Weight ledger and separate run queue,FOCUSED_TESTS_PASSED
+p25_boundary_review,components/nbc105/p25_boundary_review.py,NEW_WITH_JUSTIFICATION,Joined force checks and release evidence,FOCUSED_TESTS_PASSED
+p25_boundary_diagonals,components/nbc105/p25_boundary_diagonals.py,NEW_WITH_JUSTIFICATION,Paired actions at changed cage rise,FOCUSED_TESTS_PASSED
+p25_joints,components/nbc105/p25_joints.py,NEW_WITH_JUSTIFICATION,Steel boundary stiffness and joint strength,FOCUSED_TESTS_PASSED
+p25_restraint,components/nbc105/p25_restraint.py,NEW_WITH_JUSTIFICATION,Anchor and elastic stability study,FOCUSED_TESTS_PASSED
+p25_ribs,components/nbc105/p25_ribs.py,NEW_WITH_JUSTIFICATION,Fixed demand rib section comparisons,FOCUSED_TESTS_PASSED
+p25_slip,components/nbc105/p25_slip.py,NEW_WITH_JUSTIFICATION,Independent shear transfer coupon,FOCUSED_TESTS_PASSED
+p25_boundary_ifc,components/ui/p25_boundary_ifc.py,NEW_WITH_JUSTIFICATION,Embedded boundary and rib IFC coordination,FOCUSED_TESTS_PASSED
+p25_rise_ifc,components/ui/p25_rise_ifc.py,NEW_WITH_JUSTIFICATION,Revised diagonal anchorage contacts and Revit linkage,FOCUSED_TESTS_PASSED
+common_revit,components/ui/common_revit.py,NEW_WITH_JUSTIFICATION,Complete Revit files of the study with the common sizes,FOCUSED_TESTS_PASSED
+r90_plated_ifc,components/ui/r90_plated_ifc.py,NEW_WITH_JUSTIFICATION,Separate Revit geometry for already plated R90,FOCUSED_TESTS_PASSED
+p28_linear,components/nbc105/p28_linear.py,NEW_WITH_JUSTIFICATION,Paired whole-building actions and fixed section checks,FOCUSED_TESTS_PASSED
+p28_interaction,components/nbc105/p28_interaction.py,NEW_WITH_JUSTIFICATION,Matched area and stiffness trials on P28,FOCUSED_TESTS_PASSED
+p28_forces,components/nbc105/p28_forces.py,NEW_WITH_JUSTIFICATION,Fixed-cut force comparison and transfer-storey actions,FOCUSED_TESTS_PASSED
+p28_review,components/nbc105/p28_review.py,NEW_WITH_JUSTIFICATION,Verified P28 study and offline dashboard,FOCUSED_TESTS_PASSED
+p28_pipeline,components/nbc105/p28_pipeline.py,NEW_WITH_JUSTIFICATION,Isolated baseline and interaction run queue,FOCUSED_TESTS_PASSED
+p28_panel,components/ui/p28_panel.py,NEW_WITH_JUSTIFICATION,Joint Tk and native Studio controls,FOCUSED_TESTS_PASSED
+p28_recorders,components/nbc105/p28_recorders.py,NEW_WITH_JUSTIFICATION,Static and modal recorder audit for explicit beam exports,FOCUSED_TESTS_PASSED
+p28_history,components/nbc105/p28_history.py,NEW_WITH_JUSTIFICATION,Read-only check of completed P28 nonlinear evidence,FOCUSED_TESTS_PASSED
+p28_anchorage,components/ui/p28_anchorage.py,NEW_WITH_JUSTIFICATION,Roof cage clearance and proposed IFC layer,FOCUSED_TESTS_PASSED
+p28_connectors,components/nbc105/p28_connectors.py,NEW_WITH_JUSTIFICATION,Common connector placement and transfer sensitivity,FOCUSED_TESTS_PASSED
+p28_joint,components/nbc105/p28_joint.py,NEW_WITH_JUSTIFICATION,Joint study solver queue and shared apex actions,FOCUSED_TESTS_PASSED
+p28_joint_audit,components/nbc105/p28_joint_audit.py,NEW_WITH_JUSTIFICATION,Independent static capture and signed steel and RC wall cuts,FOCUSED_TESTS_PASSED
+p28_joint_report,components/nbc105/p28_joint_report.py,NEW_WITH_JUSTIFICATION,Joint study dashboard and reproducible run entry point,FOCUSED_TESTS_PASSED
+p28_joint_bars,components/nbc105/p28_joint_bars.py,NEW_WITH_JUSTIFICATION,Common beam reinforcement envelope for joint alternatives,FOCUSED_TESTS_PASSED
+p28_leg,components/nbc105/p28_leg.py,NEW_WITH_JUSTIFICATION,Elastic face diagnostics and brace end development alternatives,FOCUSED_TESTS_PASSED
+p28_transfer,components/nbc105/p28_transfer.py,NEW_WITH_JUSTIFICATION,Local stud grid and boundary spring transfer comparisons,FOCUSED_TESTS_PASSED
+p28_joint_ifc,components/ui/p28_joint_ifc.py,NEW_WITH_JUSTIFICATION,Revit frame and brace detail coordination layers,FOCUSED_TESTS_PASSED
+strip_buckling,components/sections/strip_buckling.py,NEW_WITH_JUSTIFICATION,Elastic buckling of the whole tube face with its ribs,FOCUSED_TESTS_PASSED
+p28_beam_verify,components/nbc105/p28_beam_verify.py,NEW_WITH_JUSTIFICATION,Recompute paired frame demands and individual-bar column layouts,FOCUSED_TESTS_PASSED
+p28_brace_path,components/nbc105/p28_brace_path.py,NEW_WITH_JUSTIFICATION,Brace section and collector demands under saved actions,FOCUSED_TESTS_PASSED
+p28_window_check,components/nbc105/p28_window_check.py,NEW_WITH_JUSTIFICATION,Recover concurrent shear and torsion and whole-pier checks,FOCUSED_TESTS_PASSED
+p28_plate_path,components/nbc105/p28_plate_path.py,NEW_WITH_JUSTIFICATION,Plate perimeter and anchorage transfer bounds,FOCUSED_TESTS_PASSED
+p28_stub_ifc,components/ui/p28_stub_ifc.py,NEW_WITH_JUSTIFICATION,Common trial exterior beam end envelopes,FOCUSED_TESTS_PASSED
+p28_detail_report,components/nbc105/p28_detail_report.py,NEW_WITH_JUSTIFICATION,Verified P28 section comparison,FOCUSED_TESTS_PASSED
+p28_detailing,components/nbc105/p28_detailing.py,NEW_WITH_JUSTIFICATION,P28 member and confined region schedules,FOCUSED_TESTS_PASSED
+p28_channels,components/nbc105/p28_channels.py,NEW_WITH_JUSTIFICATION,Non-overlapping P28 recorder audit,FOCUSED_TESTS_PASSED
+p28_run_index,components/nbc105/p28_run_index.py,NEW_WITH_JUSTIFICATION,Saved history inventory and material event checks,FOCUSED_TESTS_PASSED
+p28_transfer_beams,components/model/p28_transfer_beams.py,NEW_WITH_JUSTIFICATION,Index fixed P28 beam tracks and IFC overlays by physical location,FOCUSED_TESTS_PASSED
+p28_r84_review,components/nbc105/p28_r84_review.py,NEW_WITH_JUSTIFICATION,Compare pinned motion windows at common elapsed times,FOCUSED_TESTS_PASSED
+p28_collector_trial,components/nbc105/p28_collector_trial.py,NEW_WITH_JUSTIFICATION,Resolve conditional P28 plate key paths and cage margins,FOCUSED_TESTS_PASSED
+p28_move,components/nbc105/p28_move.py,NEW_WITH_JUSTIFICATION,Rebuild verified linear domains with CHS and selected beam tracks,FOCUSED_TESTS_PASSED
+p28_move_report,components/nbc105/p28_move_report.py,NEW_WITH_JUSTIFICATION,Audit signed reactions and spectral scaling and publish the P28 trial,FOCUSED_TESTS_PASSED
+p28_move_members,components/nbc105/p28_move_members.py,NEW_WITH_JUSTIFICATION,Recover beam and brace response bounds from direct trial captures,FOCUSED_TESTS_PASSED
+p28_force_alignment,components/nbc105/p28_force_alignment.py,NEW_WITH_JUSTIFICATION,Reconcile six force channels against common R84 source cases,FOCUSED_TESTS_PASSED
+p28_material_card,components/nbc105/p28_material_card.py,NEW_WITH_JUSTIFICATION,Reconstruct confined and unconfined R84 assignments and compare saved histograms,FOCUSED_TESTS_PASSED
+chs457,components/nbc105/chs457.py,NEW_WITH_JUSTIFICATION,Create the CHS 457.2 trial from byte-pinned R84 scripts and preserve FVD hosts,FOCUSED_TESTS_PASSED
+chs457_forces,components/nbc105/chs457_forces.py,NEW_WITH_JUSTIFICATION,Bind signed frame actions and coupling faces to the saved R84 bars,FOCUSED_TESTS_PASSED
+chs457_modes,components/nbc105/chs457_modes.py,NEW_WITH_JUSTIFICATION,Recover pier section cuts from signed eigenfields before spectrum combination,FOCUSED_TESTS_PASSED
+chs457_report,components/nbc105/chs457_report.py,NEW_WITH_JUSTIFICATION,Link verified CHS457 outputs and distinct R84 records to Studio and the GUI,FOCUSED_TESTS_PASSED
+chs457_connections,components/nbc105/chs457_connections.py,NEW_WITH_JUSTIFICATION,Check CHS and R84 connection actions against isolated transfer fixtures,FOCUSED_TESTS_PASSED
+chs457_history,components/nbc105/chs457_history.py,NEW_WITH_JUSTIFICATION,Differentiate saved R84 hinge rotations and completion receipts from CHS trials,FOCUSED_TESTS_PASSED
+chs457_walls,components/nbc105/chs457_walls.py,NEW_WITH_JUSTIFICATION,Reconstruct signed steel and concrete forces at P28 wall interfaces,FOCUSED_TESTS_PASSED
+chs457_export,components/ui/chs457_export.py,NEW_WITH_JUSTIFICATION,Build and read back separate rib-free Studio cases and Revit geometry,FOCUSED_TESTS_PASSED
+chs457_brace,components/nbc105/chs457_brace.py,NEW_WITH_JUSTIFICATION,Check product assumptions and transition forces against CHS457 actions,FOCUSED_TESTS_PASSED
+chs457_plate,components/nbc105/chs457_plate.py,NEW_WITH_JUSTIFICATION,Compare plate and stud transfer at the wall and base of each layout,FOCUSED_TESTS_PASSED
+chs457_coupling,components/nbc105/chs457_coupling.py,NEW_WITH_JUSTIFICATION,Replay common diagonal cages under the recorded coupling forces,FOCUSED_TESTS_PASSED
+chs457_frame,components/nbc105/chs457_frame.py,NEW_WITH_JUSTIFICATION,Recheck the common reinforcement across matched circular trial actions,FOCUSED_TESTS_PASSED
+chs457_detail_ifc,components/ui/chs457_detail_ifc.py,NEW_WITH_JUSTIFICATION,Export a separate shared coordination overlay for stud grids and beam ends,FOCUSED_TESTS_PASSED
+chs457_net,components/nbc105/chs457_net.py,NEW_WITH_JUSTIFICATION,Apply matched membrane and bending stiffness to concrete leaves surrounding P28,FOCUSED_TESTS_PASSED
+chs457_recheck,components/nbc105/chs457_recheck.py,NEW_WITH_JUSTIFICATION,Match full linear receipts and compare gross and net shear on both wall grades,FOCUSED_TESTS_PASSED
+chs457_end,components/nbc105/chs457_end.py,NEW_WITH_JUSTIFICATION,Compare paired CHS457 end forces and a one-pin joint,FOCUSED_TESTS_PASSED
+chs457_hooks,components/nbc105/chs457_hooks.py,NEW_WITH_JUSTIFICATION,Check exterior hook projections and bar clearance at common beam ends,FOCUSED_TESTS_PASSED
+chs457_split,components/nbc105/chs457_split.py,NEW_WITH_JUSTIFICATION,Recover strength after the split anchorage depth changes,FOCUSED_TESTS_PASSED
+chs457_transfer,components/nbc105/chs457_transfer.py,NEW_WITH_JUSTIFICATION,Check wall transfer and foundation groups at multiple plate extensions,FOCUSED_TESTS_PASSED
+chs457_material_ifc,components/ui/chs457_material_ifc.py,NEW_WITH_JUSTIFICATION,Export M60 views for Revit without changing reference geometry,FOCUSED_TESTS_PASSED
+chs457_material_studio,components/ui/chs457_material_studio.py,NEW_WITH_JUSTIFICATION,Publish view-only M60 models for both Studio formats,FOCUSED_TESTS_PASSED
+chs457_reactions,components/nbc105/chs457_reactions.py,NEW_WITH_JUSTIFICATION,Reconcile recorded support reactions with wall cuts and loads applied at the base,FOCUSED_TESTS_PASSED
+chs457_vertical,components/nbc105/chs457_vertical.py,NEW_WITH_JUSTIFICATION,Design common NET60 boundary and web steel from signed wall actions,FOCUSED_TESTS_PASSED
+chs457_horizontal,components/nbc105/chs457_horizontal.py,NEW_WITH_JUSTIFICATION,Size wall shear reinforcement and opening trim from the NET60 pier envelopes,FOCUSED_TESTS_PASSED
+chs457_beam_bars,components/nbc105/chs457_beam_bars.py,NEW_WITH_JUSTIFICATION,Envelope M45 beam sections by repeated plan location and transfer zone,FOCUSED_TESTS_PASSED
+chs457_column_bars,components/nbc105/chs457_column_bars.py,NEW_WITH_JUSTIFICATION,Size common M45 column cages and recheck beam column joints,FOCUSED_TESTS_PASSED
+chs457_coupling_bars,components/nbc105/chs457_coupling_bars.py,NEW_WITH_JUSTIFICATION,Check M45 diagonal steel and its fit at the plated jambs,FOCUSED_TESTS_PASSED
+chs457_wall_bars,components/nbc105/chs457_wall_bars.py,NEW_WITH_JUSTIFICATION,Design M45 pier reinforcement with fixed openings and shared elevation bands,FOCUSED_TESTS_PASSED
+chs457_bars,components/nbc105/chs457_bars.py,NEW_WITH_JUSTIFICATION,Audit M45 materials and publish the coordinated reinforcement schedules,FOCUSED_TESTS_PASSED
+chs406,components/nbc105/chs406.py,NEW_WITH_JUSTIFICATION,Run the reconciled M45 net stiffness study,FOCUSED_TESTS_PASSED
+chs406_anchors,components/nbc105/chs406_anchors.py,NEW_WITH_JUSTIFICATION,Check diagonal reinforcement and plate clearance,FOCUSED_TESTS_PASSED
+chs406_compare,components/nbc105/chs406_compare.py,NEW_WITH_JUSTIFICATION,Compare gross and net wall forces with matching 20 mm runs,FOCUSED_TESTS_PASSED
+chs406_ends,components/nbc105/chs406_ends.py,NEW_WITH_JUSTIFICATION,Check frame end development and joint routes,FOCUSED_TESTS_PASSED
+chs406_fvd,components/nbc105/chs406_fvd.py,NEW_WITH_JUSTIFICATION,Verify the common FVD card on the reduced M45 model,FOCUSED_TESTS_PASSED
+chs406_isolation,components/nbc105/chs406_isolation.py,NEW_WITH_JUSTIFICATION,Isolate the stiffness and geometric effects on M1 brace 1232,FOCUSED_TESTS_PASSED
+chs406_report,components/nbc105/chs406_report.py,NEW_WITH_JUSTIFICATION,Verify M45 study results and link local assignment files,FOCUSED_TESTS_PASSED
+chs406_thickness,components/nbc105/chs406_thickness.py,NEW_WITH_JUSTIFICATION,Verify 20 mm tube controls with matched gravity,FOCUSED_TESTS_PASSED
+chs406_transfer,components/nbc105/chs406_transfer.py,NEW_WITH_JUSTIFICATION,Check plate transfer and stud demand at storey 13,FOCUSED_TESTS_PASSED
+chs406_views,components/ui/chs406_views.py,NEW_WITH_JUSTIFICATION,Export the matched M45 geometry to Studio and Revit,FOCUSED_TESTS_PASSED
+brace_end,components/nbc105/brace_end.py,NEW_WITH_JUSTIFICATION,"Gusset, welds and studs of a round brace and the wall plate",FOCUSED_TESTS_PASSED
+progress_board,components/ui/progress_board.py,NEW_WITH_JUSTIFICATION,"3D page of sizes, use, progress and work list",FOCUSED_TESTS_PASSED
+gravity_load_path,components/gravity/load_path.py,NEW_WITH_JUSTIFICATION,"Every gravity pattern from floor to beams, columns, walls and 32 supports",UNIT_TESTED_AND_RUN_ON_M0_TO_M6
+net20_beam_options,components/nbc105/net20_beam_options.py,NEW_WITH_JUSTIFICATION,Audit the two CHS406 common beam envelopes without changing any design.,FOCUSED_TESTS_PASSED
+net20_ends,components/nbc105/net20_ends.py,NEW_WITH_JUSTIFICATION,Beam embedment checks from recorded CHS forces on the NET20 study only.,FOCUSED_TESTS_PASSED
+net20_equilibrium,components/nbc105/net20_equilibrium.py,NEW_WITH_JUSTIFICATION,Independent signed nodal and member audit of the NET20 campaign.,FOCUSED_TESTS_PASSED
+net20_frames,components/nbc105/net20_frames.py,NEW_WITH_JUSTIFICATION,"Current net M45/CHS20 domain, with tangent-consistent modal frame forces.",FOCUSED_TESTS_PASSED
+net20_plate,components/nbc105/net20_plate.py,NEW_WITH_JUSTIFICATION,Replay wall-web and raft transfer alternatives without altering the model.,FOCUSED_TESTS_PASSED
+net20_slab,components/nbc105/net20_slab.py,NEW_WITH_JUSTIFICATION,Signed floor transfer at shared joints of the NET20 service gravity replay.,FOCUSED_TESTS_PASSED
+net20_slab_control,components/nbc105/net20_slab_control.py,NEW_WITH_JUSTIFICATION,Matched CHS406.4x20 static load-path controls.,FOCUSED_TESTS_PASSED
+net20_supports,components/nbc105/net20_supports.py,NEW_WITH_JUSTIFICATION,"Recover signed support actions before CQC, with equilibrium and replay checks.",FOCUSED_TESTS_PASSED
+net20_tangent,components/nbc105/net20_tangent.py,NEW_WITH_JUSTIFICATION,Independent support-only recovery with preload geometric stiffness.,FOCUSED_TESTS_PASSED
+net20_tcl,components/nbc105/net20_tcl.py,NEW_WITH_JUSTIFICATION,Create standalone native Tcl models from the checked NET20 Python domains.,FOCUSED_TESTS_PASSED
+net550_floor,components/nbc105/net550_floor.py,NEW_WITH_JUSTIFICATION,Prescribed-interface convergence check for the current M1 floor.,FOCUSED_TESTS_PASSED
+net550_screen,components/nbc105/net550_screen.py,NEW_WITH_JUSTIFICATION,"Read-only checks of the Common550 DKGQ, full concrete thickness, linear trial.",FOCUSED_TESTS_PASSED
+slab550_path,components/nbc105/slab550_path.py,NEW_WITH_JUSTIFICATION,First-order signed floor transfer from the active CHS406/P36 runtime.,FOCUSED_TESTS_PASSED
+slab550_setup,components/nbc105/slab550_setup.py,NEW_WITH_JUSTIFICATION,"Join load, section and connection evidence without starting a solver.",FOCUSED_TESTS_PASSED
+slab550_wall_check,components/nbc105/slab550_wall_check.py,NEW_WITH_JUSTIFICATION,Read-only gravity and section audit for the 550/P36 research set.,FOCUSED_TESTS_PASSED
+slab_transfer_550,components/nbc105/slab_transfer_550.py,NEW_WITH_JUSTIFICATION,Floor load and weight audit of the separate 550 mm beam trial.,FOCUSED_TESTS_PASSED
+revit406,components/ui/revit406.py,NEW_WITH_JUSTIFICATION,Open an isolated CHS406 IFC copy in Revit 2027.,FOCUSED_TESTS_PASSED
+member_windows,components/nonlinear_time_history/member_windows.py,NEW_WITH_JUSTIFICATION,"Time of the largest demand of every member type for all pairs in both orders. window_study has only storey values and no dampers",FOCUSED_TESTS_PASSED
+member_windows_report,components/nonlinear_time_history/member_windows_report.py,NEW_WITH_JUSTIFICATION,"Choice, coverage and run order of the short trials with workbook, report and settings file",FOCUSED_TESTS_PASSED
+nltha_queue_control,components/ui/queue_control.py,NEW_WITH_JUSTIFICATION,"Hold, resume and widen a working queue. pilot_control pauses one solver only",FOCUSED_TESTS_PASSED
+nltha_run_page,components/nonlinear_time_history/run_page.py,NEW_WITH_JUSTIFICATION,"Published page of one finished run with values, checks, clauses and figures. result_book draws one run and record_demands compares all runs",FOCUSED_TESTS_PASSED
+nltha_set_report,components/nonlinear_time_history/set_report.py,NEW_WITH_JUSTIFICATION,"All layouts of one earthquake side by side with gravity, ESM, MRSM and NLTHA. run_page writes one run and result_book.compare needs run folders of equal length",FOCUSED_TESTS_PASSED
+nltha_form_sizes,components/ui/size_strengths.py,NEW_WITH_JUSTIFICATION,"Sizes with unconfined and confined values on the run form. Reads member_strengths and brace_end, holds no value of its own",FOCUSED_TESTS_PASSED

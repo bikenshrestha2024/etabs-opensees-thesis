@@ -1,0 +1,13 @@
+M5 assembly,Quantity,Basis,Evidence required,Manufacturer,Part or drawing revision,Installed kg per set,Displaced kg per set,Duplicate kg per set,Test or certificate ID,Status
+Side boxes,112,300 × 1500 mm hollow,"Welds, end plates, holes, length and side load",,,,,,,Open
+Shared heads,56,1300 × 590 mm hollow,"Diaphragm clearances, fixed and moving interfaces",,,,,,,Open
+Column sleeves,36 sets,70 and 150 mm walls,"Steel grade by thickness, lamellar tearing, fabrication",,,,,,,Open
+Internal diaphragms,36,400 mm nominal,"Grout, holes, net concrete, bar continuity",,,,,,,Open
+Wall posts and returns,20 sets,P36 interface,"Weld group, seam, transition and overlapping solids",,,,,,,Open
+Heel sets,112 sets,45 kN each including keys,"Pins, blocks, bores, locking, reverse loads, shoes",,,,,,,Open
+Apex fittings,56 sets,80 kN each,"Eye, pin, bush, rotation, offsets, cyclic test",,,,,,,Open
+Guides and backup,Included in fittings,Project drawing required,"Friction, slip and travel, temperature, jam, fit and wear",,,,,,,Open
+CHS end assembly,112 legs,406.4 × 20 mm,"Cut length, delivery standard, steel grade, effective length and end force",,,,,,,Open
+Plate,225 regions,"36 mm, see PlateCuts","Grade, stock width, heat certificates, seams and floor continuity",,,,,,,Open
+Studs,239320 modelled,"Ø19, both faces","Welded height, pitch, cyclic test, tension, group shear and slip",,,,,,,Open
+FVD set,0 in M5,Only in future layouts,"Rating, stroke, force vs velocity, option, pin centres, clevis, extender, tolerances",,,,,,,Future

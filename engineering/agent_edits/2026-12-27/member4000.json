@@ -1,0 +1,25 @@
+{
+  "task": "Compare M0 to M6 with idealized interfaces and test confined M2 Northridge startup",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-27T10:35:57Z",
+  "branch": "main",
+  "base_sha": "dfb1d781",
+  "edited_paths": [
+    "components/model/common_sections.py",
+    "docs/source/components/model/common_sections.py.md",
+    "components/nonlinear_time_history/building_exploratory.py",
+    "docs/source/components/nonlinear_time_history/building_exploratory.py.md",
+    "tests/test_common_sections.py",
+    "tests/test_designed_core_switches.py",
+    "docs/validation/20261227_MEMBER4000",
+    "REPORTS/STUDIES/MEMBER4000/ALL_LAYOUTS/BEAM800X1050/20261227_MEMBER4000",
+    "REPORTS/INDEX.csv"
+  ],
+  "existing_code_search": "Checked U800, the previous 4 m builds, current sources and the frame material installation report. Cases and static checks keep proposed damper hosts out of the lateral stiffness.",
+  "finding": "Connection weights alter member actions. The runner could mislabel a designed Fe550 frame as Fe500. A short startup alone cannot rate a damper.",
+  "change": "Separate Member4000 validation, read the installed core and grade from the selected design, and compare direct and amplified forces. Preserve raw acceleration histories locally.",
+  "result": "Direct member screens clear. Uncapped 2.75 adjacency, IS sensitivities, short piers, device sizing and idealized local transfer remain unresolved. No full records.",
+  "test_result": "91 solver jobs, 343 combinations, 84 spectral cases, 42 load paths, 48 strict bidirectional M2 increments. 190 targeted passes, four skipped.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED"
+}

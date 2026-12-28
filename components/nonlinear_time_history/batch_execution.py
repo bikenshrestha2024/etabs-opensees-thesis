@@ -142,7 +142,9 @@ def _memory_sample(process_ids):
     resident = []
     for pid in process_ids:
         try:
-            resident.append(psutil.Process(pid).memory_info().rss)
+            # Windows moves idle pages of a run out of its working set. They are allocated already and are no growth to come.
+            info = psutil.Process(pid).memory_info()
+            resident.append(max(info.rss, getattr(info, "private", 0)))
         except psutil.Error:
             resident.append(None)
     try:

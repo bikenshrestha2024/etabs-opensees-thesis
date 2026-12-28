@@ -1,0 +1,64 @@
+layout,batch,clause,group,item,limit,note,result,source,value
+M0,20261226_231253_290660,main code §3.2.1,ESM ULS,Static method permitted,yes,The design uses the response spectrum; the static case is a comparison and the base-shear reference,REVIEW,"NBC 105:2025, p. 17",no
+M0,20261226_231253_290660,IS 16700 8.5.8,Design,coupling beams side reference,not an NBC limit,"NBC 105:2025 decides. Gross depth lower bound. Verify bearing width, effective depth and joint detailing.",REVIEW,"not NBC, side reference",72 of 100 over limit
+M0,20261226_231253_290660,IS 16700 8.5.8,Design,walls side reference,not an NBC limit,NBC 105:2025 decides. Confirm full axial envelope.,REVIEW,"not NBC, side reference",10 of 225 over limit
+M0,20261226_231253_290660,"Annex A §5.1(3), 5.6(1)",Design,Single pier over thickness,4,2000 x 600 mm piers beside openings. The connected wall meets the rule.,REVIEW,"NBC 105:2025, p. 76 and p. 79",3.33
+M0,20261226_231253_290660,main code §8,LTHA,Linear time history,,,NOT RUN,"NBC 105:2025, pp. 42–43",
+M0,20261226_231253_290660,main code §9.3,NLTHA tower,Nonlinear time history,,,NOT RUN,"NBC 105:2025, pp. 45–48",
+M0,20261226_231253_290660,main code §9.3,NLTHA RC,Nonlinear time history,,,NOT RUN,"NBC 105:2025, pp. 45–48",
+M0,20261226_231253_290660,main code §9.3.2.1,NLTHA RC,Earthquake pairs with a full nonlinear run,3,,FAIL,"NBC 105:2025, p. 46",0
+M0,20261226_231253_290660,main code §9.3.2.3(c),NLTHA RC,Pairs run in both directions (XY and YX),all,"One direction is accepted as a project check, because each run is long. NBC 105:2025 asks for two analyses of each pair, with the two components interchanged.",NOT RUN,"NBC 105:2025, p. 47",
+M1,20261226_231303_613972,main code §3.2.1,ESM ULS,Static method permitted,yes,The design uses the response spectrum; the static case is a comparison and the base-shear reference,REVIEW,"NBC 105:2025, p. 17",no
+M1,20261226_231303_613972,IS 16700 8.5.8,Design,coupling beams side reference,not an NBC limit,"NBC 105:2025 decides. Gross depth lower bound. Verify bearing width, effective depth and joint detailing.",REVIEW,"not NBC, side reference",72 of 100 over limit
+M1,20261226_231303_613972,IS 16700 8.5.8,Design,walls side reference,not an NBC limit,NBC 105:2025 decides. Confirm full axial envelope.,REVIEW,"not NBC, side reference",10 of 225 over limit
+M1,20261226_231303_613972,"Annex A §5.1(3), 5.6(1)",Design,Single pier over thickness,4,2000 x 600 mm piers beside openings. The connected wall meets the rule.,REVIEW,"NBC 105:2025, p. 76 and p. 79",3.33
+M1,20261226_231303_613972,main code §8,LTHA,Linear time history,,,NOT RUN,"NBC 105:2025, pp. 42–43",
+M1,20261226_231303_613972,main code §9.3,NLTHA tower,Nonlinear time history,,,NOT RUN,"NBC 105:2025, pp. 45–48",
+M1,20261226_231303_613972,main code §9.3,NLTHA RC,Nonlinear time history,,,NOT RUN,"NBC 105:2025, pp. 45–48",
+M1,20261226_231303_613972,main code §9.3.2.1,NLTHA RC,Earthquake pairs with a full nonlinear run,3,,FAIL,"NBC 105:2025, p. 46",0
+M1,20261226_231303_613972,main code §9.3.2.3(c),NLTHA RC,Pairs run in both directions (XY and YX),all,"One direction is accepted as a project check, because each run is long. NBC 105:2025 asks for two analyses of each pair, with the two components interchanged.",NOT RUN,"NBC 105:2025, p. 47",
+M2,20261226_232835_738626,main code §3.2.1,ESM ULS,Static method permitted,yes,The design uses the response spectrum; the static case is a comparison and the base-shear reference,REVIEW,"NBC 105:2025, p. 17",no
+M2,20261226_232835_738626,IS 16700 8.5.8,Design,coupling beams side reference,not an NBC limit,"NBC 105:2025 decides. Gross depth lower bound. Verify bearing width, effective depth and joint detailing.",REVIEW,"not NBC, side reference",72 of 100 over limit
+M2,20261226_232835_738626,IS 16700 8.5.8,Design,walls side reference,not an NBC limit,NBC 105:2025 decides. Confirm full axial envelope.,REVIEW,"not NBC, side reference",10 of 225 over limit
+M2,20261226_232835_738626,"Annex A §5.1(3), 5.6(1)",Design,Single pier over thickness,4,2000 x 600 mm piers beside openings. The connected wall meets the rule.,REVIEW,"NBC 105:2025, p. 76 and p. 79",3.33
+M2,20261226_232835_738626,main code §8,LTHA,Linear time history,,,NOT RUN,"NBC 105:2025, pp. 42–43",
+M2,20261226_232835_738626,main code §9.3,NLTHA tower,Nonlinear time history,,,NOT RUN,"NBC 105:2025, pp. 45–48",
+M2,20261226_232835_738626,main code §9.3,NLTHA RC,Nonlinear time history,,,NOT RUN,"NBC 105:2025, pp. 45–48",
+M2,20261226_232835_738626,main code §9.3.2.1,NLTHA RC,Earthquake pairs with a full nonlinear run,3,,FAIL,"NBC 105:2025, p. 46",0
+M2,20261226_232835_738626,main code §9.3.2.3(c),NLTHA RC,Pairs run in both directions (XY and YX),all,"One direction is accepted as a project check, because each run is long. NBC 105:2025 asks for two analyses of each pair, with the two components interchanged.",NOT RUN,"NBC 105:2025, p. 47",
+M3,20261226_232905_331397,main code §3.2.1,ESM ULS,Static method permitted,yes,The design uses the response spectrum; the static case is a comparison and the base-shear reference,REVIEW,"NBC 105:2025, p. 17",no
+M3,20261226_232905_331397,IS 16700 8.5.8,Design,coupling beams side reference,not an NBC limit,"NBC 105:2025 decides. Gross depth lower bound. Verify bearing width, effective depth and joint detailing.",REVIEW,"not NBC, side reference",72 of 100 over limit
+M3,20261226_232905_331397,IS 16700 8.5.8,Design,walls side reference,not an NBC limit,NBC 105:2025 decides. Confirm full axial envelope.,REVIEW,"not NBC, side reference",10 of 225 over limit
+M3,20261226_232905_331397,"Annex A §5.1(3), 5.6(1)",Design,Single pier over thickness,4,2000 x 600 mm piers beside openings. The connected wall meets the rule.,REVIEW,"NBC 105:2025, p. 76 and p. 79",3.33
+M3,20261226_232905_331397,main code §8,LTHA,Linear time history,,,NOT RUN,"NBC 105:2025, pp. 42–43",
+M3,20261226_232905_331397,main code §9.3,NLTHA tower,Nonlinear time history,,,NOT RUN,"NBC 105:2025, pp. 45–48",
+M3,20261226_232905_331397,main code §9.3,NLTHA RC,Nonlinear time history,,,NOT RUN,"NBC 105:2025, pp. 45–48",
+M3,20261226_232905_331397,main code §9.3.2.1,NLTHA RC,Earthquake pairs with a full nonlinear run,3,,FAIL,"NBC 105:2025, p. 46",0
+M3,20261226_232905_331397,main code §9.3.2.3(c),NLTHA RC,Pairs run in both directions (XY and YX),all,"One direction is accepted as a project check, because each run is long. NBC 105:2025 asks for two analyses of each pair, with the two components interchanged.",NOT RUN,"NBC 105:2025, p. 47",
+M4,20261226_234422_358490,main code §3.2.1,ESM ULS,Static method permitted,yes,The design uses the response spectrum; the static case is a comparison and the base-shear reference,REVIEW,"NBC 105:2025, p. 17",no
+M4,20261226_234422_358490,IS 16700 8.5.8,Design,coupling beams side reference,not an NBC limit,"NBC 105:2025 decides. Gross depth lower bound. Verify bearing width, effective depth and joint detailing.",REVIEW,"not NBC, side reference",72 of 100 over limit
+M4,20261226_234422_358490,IS 16700 8.5.8,Design,walls side reference,not an NBC limit,NBC 105:2025 decides. Confirm full axial envelope.,REVIEW,"not NBC, side reference",10 of 225 over limit
+M4,20261226_234422_358490,"Annex A §5.1(3), 5.6(1)",Design,Single pier over thickness,4,2000 x 600 mm piers beside openings. The connected wall meets the rule.,REVIEW,"NBC 105:2025, p. 76 and p. 79",3.33
+M4,20261226_234422_358490,main code §8,LTHA,Linear time history,,,NOT RUN,"NBC 105:2025, pp. 42–43",
+M4,20261226_234422_358490,main code §9.3,NLTHA tower,Nonlinear time history,,,NOT RUN,"NBC 105:2025, pp. 45–48",
+M4,20261226_234422_358490,main code §9.3,NLTHA RC,Nonlinear time history,,,NOT RUN,"NBC 105:2025, pp. 45–48",
+M4,20261226_234422_358490,main code §9.3.2.1,NLTHA RC,Earthquake pairs with a full nonlinear run,3,,FAIL,"NBC 105:2025, p. 46",0
+M4,20261226_234422_358490,main code §9.3.2.3(c),NLTHA RC,Pairs run in both directions (XY and YX),all,"One direction is accepted as a project check, because each run is long. NBC 105:2025 asks for two analyses of each pair, with the two components interchanged.",NOT RUN,"NBC 105:2025, p. 47",
+M5,20261226_234457_022411,main code §3.2.1,ESM ULS,Static method permitted,yes,The design uses the response spectrum; the static case is a comparison and the base-shear reference,REVIEW,"NBC 105:2025, p. 17",no
+M5,20261226_234457_022411,IS 16700 8.5.8,Design,coupling beams side reference,not an NBC limit,"NBC 105:2025 decides. Gross depth lower bound. Verify bearing width, effective depth and joint detailing.",REVIEW,"not NBC, side reference",72 of 100 over limit
+M5,20261226_234457_022411,IS 16700 8.5.8,Design,walls side reference,not an NBC limit,NBC 105:2025 decides. Confirm full axial envelope.,REVIEW,"not NBC, side reference",10 of 225 over limit
+M5,20261226_234457_022411,"Annex A §5.1(3), 5.6(1)",Design,Single pier over thickness,4,2000 x 600 mm piers beside openings. The connected wall meets the rule.,REVIEW,"NBC 105:2025, p. 76 and p. 79",3.33
+M5,20261226_234457_022411,main code §8,LTHA,Linear time history,,,NOT RUN,"NBC 105:2025, pp. 42–43",
+M5,20261226_234457_022411,main code §9.3,NLTHA tower,Nonlinear time history,,,NOT RUN,"NBC 105:2025, pp. 45–48",
+M5,20261226_234457_022411,main code §9.3,NLTHA RC,Nonlinear time history,,,NOT RUN,"NBC 105:2025, pp. 45–48",
+M5,20261226_234457_022411,main code §9.3.2.1,NLTHA RC,Earthquake pairs with a full nonlinear run,3,,FAIL,"NBC 105:2025, p. 46",0
+M5,20261226_234457_022411,main code §9.3.2.3(c),NLTHA RC,Pairs run in both directions (XY and YX),all,"One direction is accepted as a project check, because each run is long. NBC 105:2025 asks for two analyses of each pair, with the two components interchanged.",NOT RUN,"NBC 105:2025, p. 47",
+M6,20261226_235944_872761,main code §3.2.1,ESM ULS,Static method permitted,yes,The design uses the response spectrum; the static case is a comparison and the base-shear reference,REVIEW,"NBC 105:2025, p. 17",no
+M6,20261226_235944_872761,IS 16700 8.5.8,Design,coupling beams side reference,not an NBC limit,"NBC 105:2025 decides. Gross depth lower bound. Verify bearing width, effective depth and joint detailing.",REVIEW,"not NBC, side reference",72 of 100 over limit
+M6,20261226_235944_872761,IS 16700 8.5.8,Design,walls side reference,not an NBC limit,NBC 105:2025 decides. Confirm full axial envelope.,REVIEW,"not NBC, side reference",10 of 225 over limit
+M6,20261226_235944_872761,"Annex A §5.1(3), 5.6(1)",Design,Single pier over thickness,4,2000 x 600 mm piers beside openings. The connected wall meets the rule.,REVIEW,"NBC 105:2025, p. 76 and p. 79",3.33
+M6,20261226_235944_872761,main code §8,LTHA,Linear time history,,,NOT RUN,"NBC 105:2025, pp. 42–43",
+M6,20261226_235944_872761,main code §9.3,NLTHA tower,Nonlinear time history,,,NOT RUN,"NBC 105:2025, pp. 45–48",
+M6,20261226_235944_872761,main code §9.3,NLTHA RC,Nonlinear time history,,,NOT RUN,"NBC 105:2025, pp. 45–48",
+M6,20261226_235944_872761,main code §9.3.2.1,NLTHA RC,Earthquake pairs with a full nonlinear run,3,,FAIL,"NBC 105:2025, p. 46",0
+M6,20261226_235944_872761,main code §9.3.2.3(c),NLTHA RC,Pairs run in both directions (XY and YX),all,"One direction is accepted as a project check, because each run is long. NBC 105:2025 asks for two analyses of each pair, with the two components interchanged.",NOT RUN,"NBC 105:2025, p. 47",

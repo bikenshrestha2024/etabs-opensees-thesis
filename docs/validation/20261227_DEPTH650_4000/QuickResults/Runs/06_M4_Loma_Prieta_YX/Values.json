@@ -1,0 +1,48 @@
+{
+ "edition": 2,
+ "record_s": 39.98,
+ "layout": "M4",
+ "event": "Loma Prieta",
+ "direction": "YX",
+ "part": 1,
+ "full_record": false,
+ "start_s": 4.355,
+ "length_s": 7.5,
+ "accepted_steps": 3292,
+ "damping_percent": 2.5,
+ "model_sha256": "ca3597fc9dcff6ad32a5cd37f36a5e1cabe93622e112900e1a68ec4cfdcf99c0",
+ "highest_use": 0.7949,
+ "highest_check": "wall_shear_pier",
+ "above": [],
+ "top_X_mm": 421.1,
+ "top_X_at_s": 2.0,
+ "drift_X_percent": 0.5925,
+ "base_shear_X_kN": 59112,
+ "top_Y_mm": 643.6,
+ "top_Y_at_s": 4.61,
+ "drift_Y_percent": 0.8947,
+ "base_shear_Y_kN": 67626,
+ "wall_storey_use": 0.64,
+ "wall_pier_use": 0.795,
+ "coupling_rotation_rad": 0.00752,
+ "members": "All deciding checks inside their limits",
+ "archive": {
+  "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/window_06_M4.zip",
+  "sha256": "d3ba2b25b8fbe0bab1dbf6d16f9daeb7ca8416fc6ffe9af0fbdad126367c1f4b",
+  "bytes": 208921984
+ },
+ "reports": [
+  {
+   "kind": "Excel workbook",
+   "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/06_M4_Loma_Prieta_YX_Results_97ce43.xlsx",
+   "sha256": "97ce43521afa56d15df127db58af0161c70736b7a7d04680675b5113e36b5673",
+   "bytes": 8121262
+  },
+  {
+   "kind": "Word report",
+   "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/06_M4_Loma_Prieta_YX_Results_76ccd6.docx",
+   "sha256": "76ccd69bb9a992c33137a6c9e5d1f5dec62a71840e143524a4f2090c218c25b9",
+   "bytes": 3751998
+  }
+ ]
+}

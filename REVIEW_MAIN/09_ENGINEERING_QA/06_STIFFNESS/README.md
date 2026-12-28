@@ -11,7 +11,23 @@
 3. **Storey.** The floors are pushed sideways. Storey stiffness is the storey shear divided by the movement between two floors: **K = V / δ**.
 4. **Check.** A storey is soft if K is below 70% of the storey above, or below 80% of the mean of the three storeys above (NBC 105:2025 §5.4.1.2, printed p. 33).
 
-**No layout has a soft storey.** The lowest ratio is 0.714 at storey 12 of M3 in direction X. The limit is 0.70, so there is little margin.
+**Correction of 26 December 2026.** M3 has soft storeys in direction X at ULS. The first version of this page found none, with 0.714 as the lowest ratio. That model had shells above the doors. The coupling beams are beam elements now and are softer, so the core is softer too, and the steel belt at storey 13 stands out more.
+
+| ULS, direction X | Beam elements, no plate in the walls | Beam elements, 28 mm plate in the walls | Soft storeys with the plate |
+|---|---|---|---|
+| M0 | 1.033 / 1.067 | in work | |
+| M1 | 0.848 / 0.896 | 0.886 / 0.931 | none |
+| M2 | 1.033 / 1.067 | 1.036 / 1.074 | none |
+| M3 | **0.656 / 0.742** | 0.709 / **0.786** | 10 and 11 |
+| M4 | 0.769 / 0.844 | 0.810 / 0.878 | none |
+| M5 | **0.658 / 0.741** | 0.712 / **0.785** | 10 and 11 |
+| M6 | 0.770 / 0.844 | 0.812 / 0.878 | none |
+
+First number: K divided by K of the storey above, limit 0.70. Second number: K divided by the mean of the three storeys above, limit 0.80. The load is the static load of NBC 105:2025 main code §6.3 with its accidental eccentricity averaged out, without P-Delta. Direction Y and SLS have no soft storey in M3.
+
+What it means: a soft storey is a vertical irregularity (main code §5.4.1.2, printed p. 33). It is not a failed member. The static method alone is not allowed at ULS for an irregular building (§3.2.1, printed p. 17). The design also uses the response spectrum method, which is allowed for all types of structures (§3.2.2, printed p. 17), and the drift stays far below its limit. Dampers in place of the steel belt keep M4 and M6 above both limits without plates.
+
+The tables and the example below belong to the first version.
 
 ![How storey stiffness is measured](Stiffness_Method.png)
 
@@ -24,7 +40,8 @@ Ec = 5000√fck = 5000 × √45 = 33,541 MPa (IS 456:2000 Cl. 6.2.3.1, printed p
 | Beam | 0.35 | 0.70 | I × factor | NBC Table 3-1, printed p. 19 |
 | Column | 0.70 | 0.90 | I × factor | NBC Table 3-1, printed p. 19 |
 | Shear wall, cracked | 0.50 | 0.70 | E × factor | NBC Table 3-1, printed p. 19 |
-| Coupling beam above a door | 0.35 | 0.70 | E × factor | NBC Table 3-1, printed p. 19 |
+| Coupling beam above a door, bending | 0.093 | 0.093 | Beam element, I × 0.07 × span/depth, not above 0.30 | PEER 2017/06 Table 4-3, printed p. 4-24, as the rational analysis of NBC §3.4, printed p. 18 |
+| Coupling beam above a door, shear | 1.00 | 1.00 | 0.4 EcAg | Same |
 | Slab on beams, bending | 0.25 | 0.35 | E/√f and t√f | IS 16700:2023 Table 5, p. 7. Decision of the project owner |
 | Slab, in its plane | 1.00 | 1.00 | E × t | Gross |
 | Steel brace | 1.00 | 1.00 | E × A | NBC §3.4, printed p. 19 |
@@ -66,7 +83,7 @@ The same check at ULS with the static earthquake load of NBC §6.3 (printed p. 3
 
 | Analysis | Stiffness |
 |---|---|
-| Gravity, static method, response spectrum, drift, soft storey, linear time history | Elastic model with the factors above, ULS or SLS |
+| Gravity, static method, response spectrum, drift, soft storey, linear time history | Elastic model with the factors above, ULS or SLS. Coupling beams are beam elements since the evening of 25 December 2026 |
 | Rayleigh period | Same elastic model (NBC §5.1.1, printed p. 28) |
 | Nonlinear time history | No table factors for beams, columns, walls and coupling beams. Cracking, crushing and yielding of the materials set the stiffness at every step (NBC §9.3.1.1, printed p. 45) |
 

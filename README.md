@@ -1,5 +1,34 @@
 # ETABS to OpenSeesPy - NBC 105:2025 thesis research
 
+**Current research model, 27 December 2026.** [M0–M6 schedule and results](docs/validation/20261227_DEPTH650_4000/README.md). Use `Depth650_4000/Cases` and match both `ScreenWidths.json` and `Depths.json`. The 750 beams start at 650 × 1,050 mm. Every width is at most the depth. Storeys 13 and 25 are 3.80 m high and the other 23 are 4.00 m high. Roof elevation is 99.60 m. Columns are 1,300 mm square. Use M45, Fe550, net P36 walls, 600 × 1,500 mm coupling beams, 140 mm ShellDKGQ slabs and CHS 406.4 × 20 mm without ribs. Local connections are idealized. Hardware masses are excluded. Use Frame/Nominal/DirectPull plus EnvelopeLinks.csv. Retain direct forces and nominal inverted-V imbalance. Report the extra 2.75 factor on adjacent RC seismic actions only as a sensitivity, per the thesis assumption. Its 56 shared beam-zone and four column flags do not block numerical tests. This is not a code exemption or design approval.
+
+Choose **Saved results** in the GUI or a Studio to view all 25 floor plans without another analysis. Earlier links below describe prior studies.
+
+**[Why R84 forces and strengths differ](docs/validation/P28_MOVE.md#why-two-reported-strengths-or-forces-differ)** · [Common reinforcement](REPORTS/STUDIES/R90/Standalone/Plate28/Move/R84/Common_checks.csv) · [Separate flags](REPORTS/STUDIES/R90/Standalone/Plate28/Move/R84/Separate_flags.csv)
+
+**[P28 CHS and transfer floors](docs/validation/P28_MOVE.md)** · [Offline report](REPORTS/STUDIES/R90/Standalone/Plate28/Move). In the GUI or either Studio choose **P28 · Whole building → CHS results, R84 & Revit**. The 35 mm tube retains M1 axial flags. The connector and anchorage options remain research alternatives.
+
+**[Northridge XY and verification of schedule 235303](docs/validation/20261227_NORTHRIDGE_550/README.md)** · All seven linear checks are recorded. M6 startup covers 0.020 s. Full histories and connection acceptance remain open.
+
+
+**Analysis limits.** Match all model, configuration and load digests. The uniform 900 mm comparison and all previous histories are separate. Check direct actions, brace imbalance and the uncapped amplified comparison separately. Earthquake peaks remain conditional on complete acceptance, including wall mesh and transfer verification.
+
+**P28 member design** · [Read the sizing and confinement checks](docs/validation/P28_DETAIL.md) · [Get the offline tables](REPORTS/STUDIES/R90/Standalone/Plate28/Detail). Open **P28 · Whole building → Sizes & confinement** in the GUI or either Studio. Saved motions exceed the revised beam screen and the combined design remains open.
+
+**P28 ribs and connectors** · [Read the M0–M6 load-path study](docs/validation/P28_JOINT.md) · [Download the dashboard and trial schedules](REPORTS/STUDIES/R90/Standalone/Plate28/Joint). In either Studio or the GUI choose **P28 · Whole building → Ribs & connectors**. The proposed frame reinforcement clears the tested envelopes with very little reserve. Brace and wall connections remain open.
+
+**28 mm plate and 90 × 14 ribs** · [M0–M6 whole-building results](docs/validation/P28_LINEAR.md) · [Downloadable study](REPORTS/STUDIES/R90/Standalone/Plate28). The 70 × 18 comparison keeps axial area unchanged. Partial nonlinear histories and connector sensitivity still flag the system.
+
+**Current model and separate comparison** · [R90 with an existing 28 mm plate](REVIEW_MAIN/09_ENGINEERING_QA/08_WALL_STEEL_PLATES/README.md) · [Revit files with the current sizes](docs/source/components/ui/common_revit.py.md) · [Revit links by plate size](docs/validation/R90_REVIT.md). The 25 mm boundary trial below starts from the unplated reference. Never overlay the two.
+
+**R90 / P25 embedded boundary study** · [Placement, loads and limits](docs/validation/P25_BOUNDARY.md) · [M0–M6 force and coordination results](REPORTS/STUDIES/R90/Standalone/Plate25/Boundary/README.md)
+
+[25 mm plate sensitivity and AISC H6](docs/validation/P25_H6.md) · [Roof and pier studies](REPORTS/STUDIES/R90/Standalone/Plate25/Details/index.html) · [Plate viva](VIVA/12_PLATE_DEFENCE.md)
+
+**P25 · 26 December 2026** · [M0–M6 results](VIVA/PLATED_RESULTS.md) · [Viva preparation](VIVA/README.md) · [Schedules and comparison tables](REPORTS/STUDIES/R90/Standalone/Plate25/README.md) · [Reproduce the plate study](docs/validation/P25.md) · [Revit coordination](docs/validation/R90_REVIT.md)
+
+In the direct workflow, open **Run scripts → Wall → 25 mm plate** for one layout or select **Run M0–M6 + member checks (Py)** under the plate heading. The proposed bars clear the recorded force checks. Separate geometry and design issues remain open.
+
 **R90 | 25 December 2026** · [M5 columns 90 and 110](docs/source/components/nbc105/r90_columns.py.md) · [Open the M0–M6 workflow](docs/source/components/sections/retained_fvd.py.md) · [ESM / MRSM table](REPORTS/STUDIES/R90/ALL_LAYOUTS/FVD_SIZING/R90_20261225_1453/Linear_M0_M6.csv) · [Cd 5,200 workbook](REPORTS/STUDIES/R90/ALL_LAYOUTS/FVD_SIZING/R90_20261225_1453/FVD_R90.xlsx)
 
 
@@ -16,6 +45,7 @@ Run [`01_MAIN_GUI.py`](01_MAIN_GUI.py) from the complete checkout to open the wo
 - Run [`43_FVD_LAYOUT_STUDY.py`](43_FVD_LAYOUT_STUDY.py) to compare damper layouts (outrigger storey, which braces, which direction) with one common FVD device set: an elastic screen ranks them by added damping, then inactive override files are written for NLTHA (research screen, not acceptance). [Guide](docs/programs/FVD_LAYOUT_STUDY.md)
 - Run [`44_COUPLED_WALL_CHECK.py`](44_COUPLED_WALL_CHECK.py) to check the shear walls with openings and their coupling beams: pier forces per storey, coupling-beam shear and rotation (shell and beam-hinge lintels compared), degree of coupling and the NBC Annex A diagonal trigger (elastic screen, not acceptance). [Guide](docs/programs/COUPLED_WALL_CHECK.md)
 - Run [`45_MY_OWN_CHECKS.py`](45_MY_OWN_CHECKS.py) to check the project yourself: where every saved NLTHA run stands, the NBC 105 result table, the wall material, the solver, the braces and the software tests. The same checks are in tab 7 of the workflow window in the main GUI and both Studios. See the [guide](docs/programs/MY_OWN_CHECKS.md).
+- Use one set of intervals for every quick nonlinear check of M0 to M6: [peak times and intervals of the eight earthquakes](REPORTS/STUDIES/Peak_Times_8_Earthquakes/Peak_Times_and_Intervals.docx), XY and YX. Press **Quick check M0–M6** in the damped NLTHA form of the main GUI or either Studio. [Guide](docs/source/components/nonlinear_time_history/peak_window.py.md)
 - Find every Excel, Word, PDF and table report in [REPORTS](REPORTS/README.md). On your computer the same folder stands beside the cases M0 to M6. [Guide](docs/source/components/validation/report_folder.py.md)
 - Open **Reports & sources** in the main GUI or either Studio for the saved reports, curves and layout comparisons, and for the [clauses and papers](docs/source/components/validation/report_sources.py.md) behind every check.
 - Every nonlinear run of M0 to M6 writes its building as one plain OpenSeesPy script, with each node, mesh shell, element, damper and load as a direct command. [Guide](docs/source/components/model/direct_script.py.md)
@@ -136,3 +166,21 @@ The user's native ETABS v23 screenshot shows **EQX+ P Delta Initial** as Nonline
 Start with [the detailed source-bound verification runbook](docs/review/ETABS_EQX_EQY_PDELTA_NATIVE_VALIDATION_RUNBOOK_20261109.md). The new read-only Spyder tool [`tools/ETABS_EQX_EQY_PDELTA_EXPORT.py`](tools/ETABS_EQX_EQY_PDELTA_EXPORT.py) captures saved native case names, all available base-reaction steps and story tables without running analysis or changing the EDB. An upload-ready ZIP contains source hashes and missing-table status. The [four-case input template](examples/EQ_PDelta_4Case_Input_TEMPLATE.json) intentionally leaves unverified results blank. The offline matrix compares signed raw base shear, recovered story shear, roof/master displacements and drift only with compatible source IDs, P-Delta tangent, eccentricity, case definitions and steps.
 
 **Not yet verified:** corrected 32-support gravity reactions, independent full native EQX/EQY results, OpenSees equivalent tangent-state reuse, wall section-cut story shear, matched ULS/SLS stiffness and 5% eccentricity. Existing ESM story shear is an integrated assigned-force *input*, not verified internal section shear. No EQX/EQY results have been fabricated or seismic factors silently changed.
+
+### CHS 457.2 × 19.05 mm and P28
+
+[Linear study and limitations](docs/validation/CHS457.md) · [M0–M6 results](REPORTS/STUDIES/CHS457/) · [Connection checks](docs/validation/CHS457_CONNECTIONS.md) · [Thesis papers](VIVA/13_READING_LIST.md)
+
+## CHS457 detail trials
+
+[Review the common reinforcement and remaining wall, anchor and connection checks](docs/validation/CHS457_DETAIL.md) · [M0–M6 results](REPORTS/STUDIES/CHS457/index.html) · [Thirteen supplied files](LITERATURE/CHS457_DETAIL_EVIDENCE.csv). The GUI and both Studio panels use the CHS457 dashboard. Keep R84 histories separate.
+
+[CHS457 reruns and M60 wall comparison](docs/validation/CHS457_RECHECK.md) · [Paired M0–M6 runs](REPORTS/STUDIES/CHS457/Recheck/Matched.csv) · [Wall checks](REPORTS/STUDIES/CHS457/Recheck/WallCases.csv) · [Anchorage trial](docs/validation/CHS457_SPLIT.md)
+
+[Wall reinforcement from analysis](docs/validation/CHS457_RECHECK.md#wall-reinforcement-from-analysis) · [225 pier schedules](REPORTS/STUDIES/CHS457/Recheck/Horizontal_Piers.csv) · [Reactions](docs/validation/CHS457_REACTIONS.md)
+
+[M45 common rebar by storey · M0–M6](docs/validation/CHS457_BARS.md) · [Beam marks](REPORTS/STUDIES/CHS457/BeamBars/Marks.csv) · [Column types](REPORTS/STUDIES/CHS457/ColumnBars/Types.csv) · [Wall bands](REPORTS/STUDIES/CHS457/WallBars/Bands.csv) · [Coupling diagonals](REPORTS/STUDIES/CHS457/CouplingBars/Schedule.csv)
+
+## Net wall study of Codex (19.05 mm, closed)
+
+[Study](docs/validation/CHS406.md) · [Schedules](REPORTS/STUDIES/CHS406/README.md). It stays as an archive. With 19.05 mm four braces of M1 are over the limit at full length, with 20 mm none. New work uses the current study above.

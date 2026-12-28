@@ -1,0 +1,28 @@
+{
+  "task": "Rebuild the U700 trial and recheck M0\u2013M6 frame, plate, braces and jambs before paired earthquake records",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-27T04:49:28Z",
+  "branch": "main",
+  "base_sha": "7d96e4dd",
+  "edited_paths": [
+    "REPORTS/INDEX.csv",
+    "REPORTS/README.md",
+    "REPORTS/STUDIES/P36_U700",
+    "components/model/assembly.py",
+    "components/model/beam_weight_convention.py",
+    "docs/source/components/model/assembly.py.md",
+    "docs/source/components/model/beam_weight_convention.py.md",
+    "docs/validation/20261227_JOINTS_AND_PILOT/index.html",
+    "docs/validation/20261227_JOINTS_AND_PILOT/source.json",
+    "docs/validation/20261227_UNIFORM700",
+    "engineering/registry/WORK_BOARD.csv",
+    "tests/verify_beam_weight_convention.py"
+  ],
+  "existing_code_search": "Compared native beam weight and physical member geometry. Checked linear run receipts, gravity tangent reaction recovery, common reinforcement, transfer and Studio controls under #75.",
+  "finding": "1,250 weight offsets referred to earlier column faces. Enlarging the columns and beams to the requested sizes leaves 116 beam zones and 10 columns over in the 0.30 residual trial.",
+  "change": "Add optional half-width self-weight intervals after source verification. Rebuild and recheck both limit states. Publish geometry, transfer checks and reports separate from the 550 trial.",
+  "result": "91 completed stages, 343 verified action files and 84 spectra. Two larger fixed-force alternatives interfere with the receivers. HOLD. No earthquake tests.",
+  "test_result": "195 focused tests and 25 subtests passed, one skipped. Four reference tag checks and four connection tests. Rechecked 3360 modal contributions and all seven model identities.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED"
+}

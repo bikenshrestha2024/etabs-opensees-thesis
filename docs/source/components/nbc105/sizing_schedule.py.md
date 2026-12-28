@@ -19,6 +19,8 @@ In the GUI and both Studios open **Run all checks** and press **Sizes and load c
 | Result | combinations passed, highest use and largest drift of each layout at ULS and SLS |
 | Sizes by storey | columns, beams, slab, walls, coupling beams, braces and dampers of storeys 1 to 25 |
 | Materials | concrete grade of each member group and the steel strengths; a layout with its own grade is named |
+| Concrete strengths | cube, design, unconfined and confined strength and strain of every member type, from [member strengths](member_strengths.py.md) |
+| Moment strengths | governing beam and column bent in OpenSees with plain and with confined concrete |
 | Steel by storey | for every size, the bars of the member with the most steel, and the highest use |
 | Members | forces, clear cover, steel area and percentage of the governing member of each storey, from the [member table](member_design_table.py.md) |
 | Load combinations | every saved case and member group |
@@ -56,3 +58,5 @@ Use `--grade-review` on a study with all 49 signed load cases per layout. The re
 Coupling_schedule.csv holds the same one-per-storey candidates as the Diagonal fit sheet. NBC Annex A Table 4.3, p.74 gives 45, 40 and 36 diameters in M30, M35 and M40+ for Fe500. Apply §5.5(3), p.79 once. Split a shared seat at mid-length. A positive roof excess means straight continuation cannot fit a flush roof termination even if bar radii are ignored.
 
 NBC 105:2025 Annex A section 5, printed pp.76-80. The Wall clauses sheet separates the connected wall ratio from the pier ratio, checks two-face scheduled web steel, spacing, longitudinal diameter, shear, boundary, bending and construction joint values, and leaves detailing for review. Test incomplete schedules and the distinction between geometry and force flags. See REPORTS/STUDIES/Market_sections/Wall_section5.csv.
+
+A wall with a steel plate is written as `600 with 25 steel plate`. A layout with another plate counts as a different size. See the guide of the [wall plates](../nonlinear_time_history/wall_steel_plates.py.md).

@@ -1,0 +1,17 @@
+{
+  "task": "Open the current building from every shortcut and both Studios",
+  "editor": "Claude Code",
+  "model": "Claude Opus 5.6",
+  "utc": "2026-12-26T21:00:00Z",
+  "branch": "main",
+  "base_sha": "2a6a36e2",
+  "edited_paths": [
+    "engineering/registry/WORK_BOARD.csv"
+  ],
+  "existing_code_search": "No code changed. Existing shortcuts, windows and Studio files were used.",
+  "finding": "Five local shortcuts still opened the ribbed study. The 14 Studio starters named a temporary folder of the program copy that wrote them.",
+  "change": "The local shortcuts and starters point to the current building and the Downloads copy. Older shortcuts are kept beside them.",
+  "result": "Linear window, workflow of M1 and M6, FVD window and M2 sizes open without an error. Both Studio files of M0 to M6 are found.",
+  "test_result": "Windows opened without display for 45 s. Menu paths tried. Full suite of 912 files passes. One test first failed only while deleting its temporary folder and passed when repeated.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED"
+}

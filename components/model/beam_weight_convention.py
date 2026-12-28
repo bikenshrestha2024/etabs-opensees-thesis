@@ -116,3 +116,41 @@ def export_beam_weight_audit(folder,audit):
             w=csv.DictWriter(f,fieldnames=list(audit["rows"][0]))
             w.writeheader();w.writerows(audit["rows"])
     return folder
+
+
+def trial_beam_faces(segments, frame_metadata):
+    """Return a separate working copy for plan-aligned square column trials.
+
+    [REF docs/source/components/model/beam_weight_convention.py.md]
+    The source workbook check and the end-zone metadata keep the original
+    offsets. Only the self-weight integration interval uses the new faces.
+    """
+    columns = {}
+    for parts in segments.values():
+        for f in parts:
+            if f["category"] != "COLUMN":
+                continue
+            size = f["physical_width_m"]
+            if not (math.isfinite(size) and size > 0 and size == f["physical_depth_m"]):
+                raise ValueError("Expected uniform square columns")
+            for node in f["nodes"]:
+                if columns.setdefault(node, size) != size:
+                    raise ValueError("Column step at a trial beam end")
+    if len(set(columns.values())) != 1:
+        raise ValueError("Expected one square column size")
+    result = dict(frame_metadata)
+    for key, parts in segments.items():
+        if not parts or parts[0]["category"] != "BEAM":
+            continue
+        record = frame_metadata[str(key)]
+        offsets = list(record["GetEndLengthOffset"])
+        nodes = parts[0]["nodes"][0], parts[-1]["nodes"][1]
+        for pos, node in enumerate(nodes, 1):
+            if node in columns:
+                if not offsets[0] or float(offsets[pos]) <= 0:
+                    raise ValueError("Expected verified automatic column offset")
+                offsets[pos] = columns[node] / 2
+            elif float(offsets[pos]) != 0:
+                raise ValueError("Unexpected non-column end offset")
+        result[str(key)] = dict(record, GetEndLengthOffset=offsets)
+    return result

@@ -1,0 +1,37 @@
+# CHS406 net M45 coupling beams and anchorage
+
+[Study](CHS406.md) · [Reproduce](../source/components/nbc105/chs406_anchors.py.md) · [Common schedule](../../REPORTS/STUDIES/CHS406/Anchors/Schedule.csv) · [Force checks](../../REPORTS/STUDIES/CHS406/Anchors/Checks.csv) · [Interfaces](../../REPORTS/STUDIES/CHS406/Anchors/Interfaces.csv) · [Summary](../../REPORTS/STUDIES/CHS406/Anchors/Summary.csv)
+
+**Keep the reinforcement trial open.** All 700 layout and beam pairs clear the diagonal steel area comparison under the recorded gravity, ESM and MRSM actions. The proposed straight main bars clear the central plate and remove projected overlap with the selected vertical bars. Of the 100 common positions, 52 still miss the placement target. The D16 transverse links at 50 mm conflict with the opposite diagonal at all 100 positions.
+
+## Common trial for M0–M6
+
+The two 12 m X walls at Y = 6 and 12 m retain their 2 m openings at X = 8–10 and 14–16 m. Each explicit 600 × 1,500 mm coupling beam spans 2,000 mm. Its two Fe500 diagonal groups each have one bar column on either side of the wall midplane. The 28 mm plate is in the adjoining walls only. Proposed dimensions are in mm.
+
+| Floors | Mark | Each diagonal | Rows × columns | Slope | Outside link envelope | Anchor past each jamb | Peak required / provided |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 1–10 | CB1 | 18Ø32 | 9 × 2 | 21° | 378 × 576 | 1,728 | 0.90339 |
+| 11–24 | CB2 | 20Ø25 | 10 × 2 | 23° | 372 × 507 | 1,350 | 0.86506 |
+| 25 | CBR | 24Ø25 | 12 × 2 | 9.6° | 372 × 607 | 1,350 | 0.82938 |
+
+The shallow roof angle retains 47.91 mm nominal roof allowance at the projected outer envelope. Its larger area compensates for the loss of vertical force per bar. Changing slope and reinforcement changes potential strength, stiffness and rotation capacity. Recalibrate those properties before using these trials in any nonlinear study.
+
+## Force and code basis
+
+The [Government of Nepal, DUDBC, *NBC 105:2025 Seismic Design of Buildings in Nepal*, Annex A §§5.5–5.6, pp. 78–79](https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf#page=102) gives the stress trigger, the shear term for diagonal bars, their confinement and anchorage, and the replacement steel at openings. Apply the diagonal check at all positions, including those below the trigger. The [existing project approximation](CHS457_COUPLING.md) extends Eq. 5.5.2(b) to paired end actions using V* = max(|V|, 2|M|/L) and As = 1,000 × (V*/sin θ + |P|/cos θ)/(1.74 fy), with forces in kN, moment in kN·m and L in m. This is a screening equation for the combined actions. The code supplies the shear term. A complete combined-action strength and bond assessment remains outstanding.
+
+The signed static records and the MRSM bound of absolute preload plus CQC magnitude use the same beam, end and case for all components. Seven layouts × 100 beams × 46 cases × two ends give 64,400 face-case records. Separate component envelopes in Checks.csv must not be combined across load cases. The governing M5 floor 4 left end at Y = 6 m and X = 8 m has P = −1,055.81 kN, V = 3,672.12 kN and M = −3,594.75 kN·m in `ESM_ULS_E_X_NEG_PARALLEL_XEminus`. The area required is 13,077.84 mm² against 14,476.46 mm² per diagonal. The largest MRSM ULS ratio is 0.87958. ESM and MRSM SLS reach 0.71360 and 0.69461 against the same strength. Service crack width, torsion, out-of-plane interaction and cyclic response remain outside this calculation.
+
+The separate IS initial stability action exceeds unity as a strength sensitivity at 308 of 700 pairs, peak 1.33684. Keep it visible separately from the design groups, Annex B and IS shear. No NLTHA was run and no change was made to the analysis model.
+
+## What fits in projection
+
+- [Annex A §4.4.3 Table 4.3, p. 74](https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf#page=97) gives 36 bar diameters for this tension development calculation. Use 1.5 times that distance along each straight bar beyond both jambs. [Fig. 5-1, p. 80](https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf#page=103) shows a group width of at least half the beam width. For the rising diagonal, place bar axes at 111 and 425 from one outside face for CB1, or 117.5 and 432.5 for CB2 and CBR. Mirror these about 300 for the descending group. The centreline spreads of 314 and 315 exceed 300. The nearest main bars clear the plate by 95 and 106 respectively.
+- Keep every existing boundary bar in its scheduled row, including the supplementary Ø16 pair per leaf where present. Reserve 40 cover plus the Ø20 horizontal wall bar, then set the vertical web axes at 70 from either outside face, or 72.5 for Ø25. Move the 11Ø25 continuous jamb bars per face to 233 with 70 pitch over the 800 strip alongside the boundary. The first bar is 50 beyond each boundary zone. Retain the horizontal opening steel count from WallBars/Openings.csv and its 900 straight extension. The original comparison axes of 100 for web and 186 for trim clash with the proposed diagonal paths. **The revised axes are a separate placement trial.** The strength calculation retains its original web axis. Check the revised weak-axis section, transitions, plate studs, wall links, tolerances and head and sill paths before adoption.
+- The Interfaces table compares the full projection of vertical rows in both affected storeys at each side of a beam, with only the roof storey at the top. Minimum projected gaps are 7, 14, 24 and 25 for floors 1–5, 6–10, 11–13 and 14–25 respectively. The placement screen uses the larger of 25 and the bar diameters as a project target. A positive gap alone does not establish adequate placement. Even without supplementary bars, two Ø32 paths and three 32 gaps need 160 between outer wall rows. The lower 2 m pier provides just 110. On floors 11–13 the centre pier provides 124 against a need of 125 for two Ø25 paths. Moving the two paths sideways within those rows cannot close either deficit.
+
+## Why confinement remains open
+
+The [Annex A §4.3, pp. 67–69](https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf#page=90) link area approximation uses the existing gross-to-core allowance of 40 each side, intermediate restraint across the width and at most three row intervals per link set. It gives 78.78, 68.20 and 62.91 mm² against 201.06 mm² for Ø16. This assumes intermediate restraint can be detailed. A full-width closed hoop cannot continue through the centred plate. Each concrete leaf is just 286 wide.
+
+At crossover, a straight transverse limb crossing a bar of the opposite diagonal advances normal to that bar by sin(2θ) times the station increment. One opposing bar excludes a length (db + 16)/sin(2θ) along the cage, even at zero placement tolerance. The three exclusion lengths are 71.73, 57.00 and 124.67 mm. Each exceeds the proposed 50 pitch. At the roof the exclusion exceeds even 100. Simply shifting all links by half a pitch cannot solve this. The lower side skin clearance is also just 15 to the outer link under the [previous skin trial](CHS457_COUPLING_BARS.md). A coordinated confining arrangement through the crossover and separate wall anchorage region is needed, including bends, hooks and splitting checks. Do not cut the wall plate or omit links on this evidence.

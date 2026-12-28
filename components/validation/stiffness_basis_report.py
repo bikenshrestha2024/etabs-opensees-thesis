@@ -58,7 +58,10 @@ SOURCES = [
          place="Cl. 6.2.3.1, printed p. 16", used_for="Ec = 5000√fck. The clause expects a scatter of ±20%", checked="Clause checked in the code"),
     dict(key="P1", kind="Report", title="Guidelines for Performance-Based Seismic Design of Tall Buildings, Version 2.03, PEER Report 2017/06",
          authors="PEER Tall Buildings Initiative", year="2017", doi="", link="https://peer.berkeley.edu/", place="Table 4-3, PDF p. 73",
-         used_for="Coupling beams of the nonlinear model: bending 0.07(ln/h) EcIg, not above 0.3, and shear 0.4 EcAg", checked="Table read"),
+         used_for="Coupling beams of the elastic and the nonlinear model: bending 0.07(ln/h) EcIg, not above 0.3, shear 0.4 EcAg and axial 1.0 EcAg", checked="Table read, printed p. 4-24"),
+    dict(key="S3", kind="Code", title="ASCE/SEI 41-23 Seismic Evaluation and Retrofit of Existing Buildings", authors="American Society of Civil Engineers", year="2023",
+         doi="10.1061/9780784416112", link="", place="§7.5.1, printed pp. 130–131",
+         used_for="A beam element with bending and shear deformation for the coupling beams in linear analysis", checked="Clause read"),
     dict(key="P2", kind="Paper", title="A continuum mechanics based four-node shell element for general non-linear analysis",
          authors="Eduardo N. Dvorkin; Klaus-Jürgen Bathe", year="1984", doi="10.1108/eb023562", link="", place="Engineering Computations 1(1), 77–88",
          used_for="ShellMITC4 element of the walls and slabs", checked=_DOI),
@@ -113,7 +116,7 @@ USES = [
 NONLINEAR = [
     ("Beams and columns", "Force-based fibre elements with cover, confined core and every designed bar", "Concrete starts at 2fc/εc0 and carries no tension, so a section cracks at once under bending. Steel starts at Es.", "N8, P4"),
     ("Shear walls", "E_SFI_MVLEM_3D elements with FSAM panels", "Bending and shear act together. Each panel cracks, crushes and yields on its own.", "N8, P3"),
-    ("Coupling beams", "Two elastic halves with a shear hinge in the middle", "Effective bending and shear stiffness of the beam. The hinge starts at 20 times the stiffness of the beam and yields at the design strength.", "P1"),
+    ("Coupling beams", "Same beam elements as the elastic model, with a shear hinge in the middle", "Effective bending and shear stiffness of the beam. The hinge starts at 20 times the stiffness of the beam and yields at the design strength.", "P1"),
     ("Slab", "Elastic shells, same reduced bending stiffness as the elastic model", "The slab stays elastic.", "S1"),
     ("Steel braces", "Fibre elements that can buckle and yield", "The first stiffness is close to EA/L. It falls after buckling or yielding.", "N1, N8"),
     ("Dampers", "ViscousDamper material, a spring in line with a dashpot", "Force follows velocity. No stiffness under a slow load.", "P5"),
@@ -181,16 +184,63 @@ def _members(data, hosts):
     return list(found.values()), sorted(braces.values(), key=lambda b: (b["storey"], b["axis"]))
 
 
+def coupling_beam_stiffness(modulus, width, depth, span):
+    """End shear for 1 m relative movement of the two fixed ends, with bending and shear of the beam (kN/m).
+
+    [REF L046 PEER TBI Guidelines v2.03 Table 4-3, printed p. 4-24]
+    """
+    from components.sections.coupling_beam_hinge import stiffness_factors
+
+    bending, shear = stiffness_factors(span / depth)
+    return 1 / (span ** 3 / (12 * modulus * bending * width * depth ** 3 / 12) + span / (shear * modulus * width * depth))
+
+
+def _headers(cfg):
+    """Names of the wall objects above the doors: those of the size study, or the registered ones for an older model."""
+    from components.model.lintel_beam_hinge import lintel_objects
+
+    return {str(v) for v in (cfg.get("core_trial") or {}).get("beam_shell_objects") or lintel_objects()}
+
+
+def _coupling_beams(data, cfg):
+    """Coupling beams that the elastic model builds with beam elements, one row per size. Empty when shells model them.
+
+    [REF docs/source/components/validation/stiffness_basis_report.py.md]
+    """
+    from components.model.lintel_beam_hinge import coupling_beam_basis
+    from components.sections.coupling_beam_hinge import stiffness_factors
+
+    basis = coupling_beam_basis(cfg, "elastic", data)
+    if not basis:
+        return []
+    names, places, found = _headers(cfg), {}, {}
+    for e in data["shells"]:
+        if str(e["object"]) in names:
+            points, _ = places.setdefault(str(e["object"]), ([], e["properties"]))
+            points += [data["nodes"][str(n)] for n in e["nodes"]]
+    for points, p in places.values():
+        size = [max(v) - min(v) for v in zip(*points)]
+        span, depth = round(max(size[:2]), 6), round(size[2], 6)
+        bending, shear = stiffness_factors(span / depth, basis)
+        row = found.setdefault((p["thickness"], depth, span), dict(width=p["thickness"], depth=depth, span=span, E=p["E"], bending=bending, shear=shear, count=0))
+        row["count"] += 1
+    return list(found.values())
+
+
 def _shells(data, cfg):
+    from components.model.lintel_beam_hinge import coupling_beam_basis
     from components.model.wall_effective_stiffness import wall_stiffness_factor
 
     basis = cfg.get("wall_flexural_stiffness_basis", "GROSS")
     walls = tuple(wall_stiffness_factor(basis, s) for s in STATES)
     slab = cfg["slab_bending_factor"], cfg.get("slab_bending_factor_sls", .35)
-    headers, found = {str(v) for v in (cfg.get("core_trial") or {}).get("beam_shell_objects", ())}, {}
+    beams, found = coupling_beam_basis(cfg, "elastic", data), {}
+    headers = _headers(cfg) if beams or (cfg.get("core_trial") or {}).get("beam_shell_objects") else ()
     for e in data["shells"]:
         p, floor = e["properties"], e["category"] == "FLOOR"
         header = not floor and str(e["object"]) in headers
+        if header and beams:
+            continue
         kind = "Slab" if floor else "Coupling beam (wall panel above a door)" if header else "Shear wall"
         factors = slab if floor else TABLE["beam"] if header else walls
         line = found.setdefault((kind, p["property"]), dict(kind=kind, section=p["property"], t=p["thickness"], E=p["E"], nu=p["nu"], factors=factors,
@@ -279,7 +329,7 @@ def read_case(name, folder, reviews, *, static=None):
     floors, trial = _floors(data), cfg.get("core_trial") or {}
     profiles = [p for review in reviews for p in _reference(review, floors, sha)] + (_static(static, floors) if static else [])
     order = {REFERENCE: 0, STATIC: 1}
-    return dict(name=name, members=members, braces=braces, shells=_shells(data, cfg), floors=floors, torsion_beams=len(trial.get("compatibility_candidates", ())),
+    return dict(name=name, members=members, braces=braces, shells=_shells(data, cfg), coupling_beams=_coupling_beams(data, cfg), floors=floors, torsion_beams=len(trial.get("compatibility_candidates", ())),
                 profiles=sorted(profiles, key=lambda p: (order[p["load"]], STATES.index(p["state"]), p["axis"])), periods=_periods(folder), model_sha256=sha)
 
 
@@ -476,9 +526,13 @@ def _workbook(cases, path):
     slab = next((s["factors"] for c in cases for s in c["shells"] if s["kind"] == "Slab"), (.25, .35))
     wall = next((s["factors"] for c in cases for s in c["shells"] if s["kind"] == "Shear wall"), TABLE["wall_cracked"])
     torsion = max(c["torsion_beams"] for c in cases)
+    beams = {(b["width"], b["depth"], b["span"]): b for c in cases for b in c["coupling_beams"]}
+    beam, peer = next(iter(beams.values()), None), "PEER Report 2017/06 Table 4-3, printed p. 4-24. NBC 105:2025 §3.4, printed p. 18, allows a rational analysis"
     table = [("Beam", TABLE["beam"], "Bending, both axes", "I × factor", source + ", row 1"), ("Column", TABLE["column"], "Bending, both axes", "I × factor", source + ", row 2"),
              ("Shear wall", wall, "All stiffness of the panel", "E × factor. Thickness and weight stay", source + ", row 3 (cracked wall)"),
-             ("Coupling beam (wall panel above a door)", TABLE["beam"], "All stiffness of the panel", "E × factor. Thickness and weight stay", source + ", row 1"),
+             *([("Coupling beam, bending", (beam["bending"],) * 2, "Bending in the plane of the wall", "Beam element at mid-depth, I × factor. 0.07 × span / depth, not above 0.3", peer),
+                ("Coupling beam, shear", (beam["shear"],) * 2, "Shear in the plane of the wall", "0.4 × E × A of the same beam element. Axial stiffness E × A, gross", peer)] if beam else
+               [("Coupling beam (wall panel above a door)", TABLE["beam"], "All stiffness of the panel", "E × factor. Thickness and weight stay", source + ", row 1")]),
              ("Slab", slab, "Bending out of its plane", "E/√f and t√f, so the stiffness in its plane stays gross", "IS 16700:2023 Table 5, p. 7. Slab on beams, decision of the project owner"),
              ("Steel brace", (1., 1.), "Axial", "EA. Pinned at both ends, no bending", "NBC 105:2025 §3.4, printed p. 19: gross stiffness of steel"),
              ("Damper", (0., 0.), "None under slow load", "Left out of the elastic static model", "Force follows velocity, source P5"),
@@ -574,6 +628,26 @@ def _workbook(cases, path):
             put(shells, r, 11, f, "0.000", formula=f"J{x}/(E{x}*D{x}^3/(12*(1-F{x}^2)))")
             put(shells, r, 12, s["in_plane"][k], "0.000", formula=f"K{x}/(E{x}*D{x})")
             n += 1
+
+    # Coupling beams
+    if beams:
+        sheet = book.sheet("Coupling beams", "Coupling beams above the doors", "Two beam elements in line at mid-depth of the beam, with bending and shear deformation. The same elements serve gravity, ESM, MRSM and time histories.", [
+            ("Width b (m)", 10, ""), ("Depth h (m)", 10, ""), ("Clear span ln (m)", 10, "Width of the door."), ("ln / h", 8, ""), ("E (kN/m²)", 13, "5000√fck."), ("Ig = b·h³/12 (m⁴)", 12, ""),
+            ("Bending factor", 10, "0.07·ln/h, not above 0.3. " + peer), ("Shear factor", 8, "Shear stiffness 0.4·E·A. " + peer), ("E·I in the model (kN·m²)", 14, ""), ("Shear stiffness (kN)", 14, "0.4·E·b·h"),
+            ("Stiffness of the beam (kN/m)", 14, "End shear for 1 m relative movement of two fixed ends: 1 / (ln³/(12·E·I) + ln/(0.4·E·A))."),
+            *((c["name"], 7, "Number of coupling beams in the model") for c in cases)], freeze=1)
+        for n, (size, b) in enumerate(beams.items()):
+            r, x = first + n, first + n + 1
+            modulus = constants["Ec (kN/m²)"] if abs(b["E"] / (5e6 * math.sqrt(45)) - 1) < 1e-6 else None
+            inertia, area = b["width"] * b["depth"] ** 3 / 12, b["width"] * b["depth"]
+            for k, (v, look, formula) in enumerate((
+                    (b["width"], "0.000", None), (b["depth"], "0.000", None), (b["span"], "0.000", None), (b["span"] / b["depth"], "0.000", f"C{x}/B{x}"), (b["E"], "#,##0", modulus),
+                    (inertia, "0.000000", f"A{x}*B{x}^3/12"), (b["bending"], "0.0000", f"MIN(0.3,0.07*D{x})"), (b["shear"], "0.00", None), (b["E"] * inertia * b["bending"], "#,##0", f"E{x}*F{x}*G{x}"),
+                    (b["shear"] * b["E"] * area, "#,##0", f"H{x}*E{x}*A{x}*B{x}"),
+                    (coupling_beam_stiffness(b["E"], *size), "#,##0", f"1/(C{x}^3/(12*I{x})+C{x}/J{x})"))):
+                put(sheet, r, k, v, look, formula=formula)
+            for k, c in enumerate(cases):
+                put(sheet, r, 11 + k, sum(v["count"] for v in c["coupling_beams"] if (v["width"], v["depth"], v["span"]) == size), "#,##0;;-")
 
     # Braces
     braces = book.sheet("Braces", "Steel braces of the outriggers", "Horizontal stiffness of the braces alone. It cannot be added to the storey stiffness, because beams, columns and walls at both ends move too.", [
@@ -808,6 +882,11 @@ def _word(cases, path, figures):
     rows = [("Beam", *TABLE["beam"], "I × factor", "NBC Table 3-1, printed p. 19"), ("Column", *TABLE["column"], "I × factor", "NBC Table 3-1, printed p. 19")]
     if get("Shear wall"):
         rows.append(("Shear wall, cracked", *get("Shear wall"), "E × factor", "NBC Table 3-1, printed p. 19"))
+    beams = {(b["width"], b["depth"], b["span"]): b for c in cases for b in c["coupling_beams"]}
+    if beams:
+        b = next(iter(beams.values()))
+        rows += [("Coupling beam, bending", b["bending"], b["bending"], "I × 0.07 ln/h", "PEER 2017/06 Table 4-3, printed p. 4-24"),
+                 ("Coupling beam, shear", b["shear"], b["shear"], "0.4 E × A", "PEER 2017/06 Table 4-3, printed p. 4-24")]
     if get("Coupling beam (wall panel above a door)"):
         rows.append(("Coupling beam above a door", *TABLE["beam"], "E × factor", "NBC Table 3-1, printed p. 19"))
     if get("Slab"):
@@ -826,6 +905,11 @@ def _word(cases, path, figures):
         say("Hand calculation of the bending stiffness, strong axis:")
         table(("Section", "Gross I = b·h³/12 (m⁴)", "E·I gross (kN·m²)", "E·I at ULS", "E·I at SLS"),
               [(m["section"], f"{m['I']:.6f}", f"{m['E'] * m['I']:,.0f}", *(f"{m['E'] * m['I'] * f:,.0f}" for f in m["factors"])) for m in union.values()], (4., 3.6, 3.4, 3., 3.))
+    for (width, depth, span), b in beams.items():
+        say(f"Coupling beam {width:g} × {depth:g} m over a {span:g} m door: a beam element at mid-depth with bending and shear. "
+            f"Its stiffness is {coupling_beam_stiffness(b['E'], width, depth, span):,.0f} kN/m.",
+            "End shear for 1 m relative movement of two fixed ends: 1 / (ln³/(12·E·I) + ln/(0.4·E·A)). ASCE/SEI 41-23 §7.5.1 (printed pp. 130–131) asks for a beam element with bending "
+            "and shear deformation in linear analysis. The same element with a shear hinge serves the nonlinear runs.")
     say("The factor of a wall acts on E. Bending, shear and axial stiffness of the wall all fall by this share, while Table 3-1 names bending only. The model is therefore on the soft side.",
         "Softer walls give more drift. They also give a longer period, but §5.1 (printed p. 28) takes the lesser of the Rayleigh period and the modified empirical period.")
     say("The slab stands on beams. The flat slab row of Table 3-1 does not fit it, so the project uses IS 16700:2023 for the slab.", "Decision of the project owner.")

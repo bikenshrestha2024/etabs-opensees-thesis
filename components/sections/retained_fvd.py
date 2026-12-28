@@ -43,6 +43,35 @@ def selection(case):
     return row
 
 
+def study_layout(case):
+    """Identity and member counts of a layout that both Studios and the standalone scripts can show in full; None for other models.
+
+    This includes the retained and pinned P28 studies and layouts with current sections. Archived results stay with the retained study: use ``selection``.
+    [REF docs/source/components/sections/retained_fvd.py.md]
+    """
+    from components.model.common_sections import case_differences
+    from components.model.damper_hosts import find_hosts
+    from components.model.outrigger_layout import LOADS
+
+    row = selection(case)
+    if row:
+        return row
+    if case_differences(case.root) and case_differences(case.root, former=True):
+        # The archived R84 study still opens. Only the archived P28 R90 identities
+        # can reopen their own scripts. Never apply old FVD sizing to a new case.
+        from components.ui.r90_plated_ifc import _matches
+        if not _matches(case):
+            return None
+    config = json.loads(case.config_path.read_bytes())
+    layout = config.get("outrigger_layout") or {}
+    hosts = set(find_hosts(case.root, model_sha256=case.model_sha256, config_sha256=case.config_sha256, layout=layout)["frames"])
+    if not config.get("elastic_wall_edge_plan") or bool(layout.get("damped")) != bool(hosts):
+        return None
+    braces = [f for f in case.payload["frames"] if f["category"] == "BRACE" and str(f["object"]) not in hosts]
+    return dict(layout=Path(case.root).name, model=case.model_sha256, config=case.config_sha256, loads=sha256_file(case.root / LOADS),
+                braces=len(braces), legs=len(hosts))
+
+
 def column_review(row):
     """Read the published linear proposal only for the matching M5 snapshot. [REF docs/source/components/sections/retained_fvd.py.md]"""
     if row["layout"] != "M5":

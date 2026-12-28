@@ -1,0 +1,22 @@
+# Finished nonlinear runs of the Depth650_4000 building
+
+**14 of 133 short intervals are finished.** Every deciding check of all finished runs is met.
+
+Each run has its own page with values, checks, code clauses, figures and data. The list is made again after every finished run. [Table as CSV](../Runs.csv).
+
+| Run | Top X, Y (mm) | Drift X, Y (%) | Base shear X, Y (MN) | Highest use | Check |
+| --- | --- | --- | --- | --- | --- |
+| [M0 Loma Prieta XY part 1](01_M0_Loma_Prieta_XY/README.md) | 555, 693 | 0.79, 0.94 | 56.4, 67.0 | **0.87** | Beams: shear with the torsion of the same moment |
+| [M1 Loma Prieta XY part 1](01_M1_Loma_Prieta_XY/README.md) | 523, 658 | 0.72, 0.97 | 56.6, 65.9 | **0.83** | Beams: shear with the torsion of the same moment |
+| [M2 Loma Prieta XY part 1](01_M2_Loma_Prieta_XY/README.md) | 543, 676 | 0.77, 0.93 | 56.3, 65.5 | **0.86** | Beams: shear with the torsion of the same moment |
+| [M3 Loma Prieta XY part 1](01_M3_Loma_Prieta_XY/README.md) | 506, 665 | 0.67, 0.98 | 58.5, 69.2 | **0.82** | Beams: shear with the torsion of the same moment |
+| [M4 Loma Prieta XY part 1](01_M4_Loma_Prieta_XY/README.md) | 521, 662 | 0.72, 0.95 | 56.9, 65.5 | **0.84** | Beams: shear with the torsion of the same moment |
+| [M5 Loma Prieta XY part 1](01_M5_Loma_Prieta_XY/README.md) | 482, 684 | 0.65, 0.89 | 58.2, 78.8 | **0.92** | Walls: shear of a single pier |
+| [M6 Loma Prieta XY part 1](01_M6_Loma_Prieta_XY/README.md) | 503, 659 | 0.69, 0.86 | 57.1, 68.6 | **0.82** | Beams: shear with the torsion of the same moment |
+| [M0 Gorkha YX part 1](02_M0_Gorkha_YX/README.md) | 522, 396 | 0.84, 0.55 | 66.1, 52.6 | **0.73** | Beams: shear with the torsion of the same moment |
+| [M0 Loma Prieta YX part 1](06_M0_Loma_Prieta_YX/README.md) | 452, 617 | 0.57, 0.83 | 58.2, 64.5 | **0.80** | Beams: shear with the torsion of the same moment |
+| [M1 Loma Prieta YX part 1](06_M1_Loma_Prieta_YX/README.md) | 419, 659 | 0.59, 0.92 | 59.2, 69.8 | **0.82** | Walls: shear of a single pier |
+| [M2 Loma Prieta YX part 1](06_M2_Loma_Prieta_YX/README.md) | 440, 616 | 0.56, 0.84 | 57.5, 63.3 | **0.79** | Beams: shear with the torsion of the same moment |
+| [M3 Loma Prieta YX part 1](06_M3_Loma_Prieta_YX/README.md) | 402, 673 | 0.60, 0.96 | 59.9, 71.6 | **0.84** | Walls: shear of a single pier |
+| [M4 Loma Prieta YX part 1](06_M4_Loma_Prieta_YX/README.md) | 421, 644 | 0.59, 0.89 | 59.1, 67.6 | **0.79** | Walls: shear of a single pier |
+| [M5 Loma Prieta YX part 1](06_M5_Loma_Prieta_YX/README.md) | 376, 634 | 0.58, 0.85 | 59.9, 69.3 | **0.79** | Walls: shear of a single pier |

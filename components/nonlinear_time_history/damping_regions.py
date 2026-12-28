@@ -59,6 +59,7 @@ SAME_FORCES = 1e-12      # largest accepted difference, as a part of the peak da
 # stiffness-proportional damping on them is not physical. Match the native kind
 # as well as the tag range because a remesh can put structural shells in that range.
 from components.model.lintel_beam_hinge import RIGID_LINK_TAG_BASE, RIGID_LINK_TAG_END
+from components.shared.shell_actions import ELASTIC_SHELLS
 EXCLUDED_ELEMENT_TYPES = frozenset({
     'TwoNodeLink', 'ZeroLength', 'ZeroLengthSection', 'ZeroLengthND',
     'Truss', 'CorotTruss', 'TrussSection', 'CorotTrussSection',
@@ -164,7 +165,7 @@ def _use_constant_matrices(ops, structural, alpha_m, beta_k, shells):
     forming the committed one after every step. An element without mass needs no alphaM: its mass is on the nodes,
     which keep alphaM. Both forms are compared for one velocity field, and the usual form stays when they differ.
     [REF OpenSees SRC/element/Element.cpp setRayleighDampingFactors, commitState and getRayleighDampingForces]
-    [REF OpenSees SRC/element/shell/ShellMITC4.cpp getInitialStiff]
+    [REF OpenSees SRC/element/shell/ShellDKGQ.cpp and ShellMITC4.cpp getInitialStiff]
     """
     nodes = ops.getNodeTags()
     usual = _damping_forces(ops, nodes)
@@ -187,7 +188,7 @@ def apply_structural_rayleigh(ops, alpha_m, beta_k, *, extra_excluded_tags=(), e
     Committed-stiffness form (bK -> betaKcomm, 4th rayleigh argument), as in
     the previous global ``ops.rayleigh(aM, 0, 0, bK)`` call.
 
-    ``elastic_shells`` lists the ShellMITC4 slab elements with an elastic section. With it, the same damping
+    ``elastic_shells`` lists the slab elements with an elastic section. With it, the same damping
     forces are stored in a form that OpenSees evaluates faster. See ``_use_constant_matrices``.
 
     Side effect: defines regions REGION_STRUCTURAL and REGION_MASS_NODES.
@@ -208,9 +209,9 @@ def apply_structural_rayleigh(ops, alpha_m, beta_k, *, extra_excluded_tags=(), e
     storage = {}
     if elastic_shells is not None:
         shells = {int(t) for t in elastic_shells}
-        wrong = sorted(t for t in shells if ops.eleType(t) != 'ShellMITC4')
+        wrong = sorted(t for t in shells if ops.eleType(t) not in ELASTIC_SHELLS)
         if wrong:
-            raise ValueError(f'Only an elastic ShellMITC4 slab shell has one constant stiffness. Check elements {wrong[:5]}.')
+            raise ValueError(f'Only an elastic slab shell has one constant stiffness. Check elements {wrong[:5]}.')
         storage = dict(storage=_use_constant_matrices(ops, groups['structural'], alpha_m, beta_k, shells))
     return dict(
         **storage,

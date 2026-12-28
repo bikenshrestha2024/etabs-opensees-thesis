@@ -293,6 +293,30 @@ def _share_modal_files(out):
     (target / name).write_text(json.dumps(report, indent=2), encoding="utf8")
 
 
+def _spectrum_tangent(ops, built, elements, supports, frames):
+    """Save pre-RSA axial forces for the offset-free elastic frame family in assembly.py.
+
+    The cached X/Y basis must also keep the original gravity axial forces.
+    [REF docs/validation/NET20_TANGENT.md]
+    """
+    if built.get("geometric_transformation") != "PDelta":
+        return None
+    if (not built.get("preload_completed") or built.get("mode") != "elastic"
+            or built.get("stiffness_basis", "").startswith("ETABS_")):
+        raise ValueError("MRSM tangent recovery requires preloaded elastic frames without offsets")
+    # Damper replacements deliberately omit the original elastic host. No other
+    # missing frame is permitted. Preserve the complete frame_set for local reports.
+    omitted = {str(obj) for obj in (built.get("damper_hosts") or {}).get("frames", ())}
+    inactive = {m["solver_tag"] for m in frames if m["source_object"] in omitted}
+    if inactive.intersection(elements) or omitted - {m["source_object"] for m in frames}:
+        raise ValueError("MRSM host replacement conflicts with the assembled domain")
+    tags = {m["solver_tag"] for m in frames} - inactive
+    if tags.intersection(ops.getEleLoadTags()):
+        raise ValueError("MRSM tangent recovery requires nodal frame loads")
+    from components.model.portable_linear import _preload_frames
+    return _preload_frames(ops, elements, supports, tags)
+
+
 @timed_outputs('Model modal response spectrum analysis','output_dir')
 def run_model_spectrum(folder,config,output_dir):
     """Execute the existing elastic modal response-spectrum cases and reports.
@@ -435,8 +459,13 @@ def run_model_spectrum(folder,config,output_dir):
             # A modal response is proportional to its participation factor, so each mode is recovered once, at the largest
             # participation of the eccentricity cases, and scaled for every case.
             modes=[]
+            from components.model.portable_linear import _recover_tangent
+            if shared is None:
+                tangent = _spectrum_tangent(ops, built, elements, support_tags, frame_set)
             ops.responseSpectrumAnalysis(1,'-Tn',0.,6.,'-Sa',0.,0.,'-mode',rows[0]['mode'])
             baseline=[np.asarray(ops.eleForce(e),float) for e in elements]
+            zero_force = np.concatenate(baseline)
+            sizes = [len(v) for v in baseline]
             baseline_local=member_actions_module.capture_local_end_forces(ops,frame_set)
             baseline_shell=shell_actions_module.capture_resultants(ops,shell_set)
             component_state=component_module.capture_state(ops)
@@ -474,6 +503,10 @@ def run_model_spectrum(folder,config,output_dir):
                 ops.reactions();reactions=(np.asarray([ops.nodeReaction(n) for n in support_tags])-baseline_reactions)*response_sign
                 u=np.asarray([ops.nodeDisp(n) for n in display_ns]);forces=[np.asarray(ops.eleForce(e),float)-b for e,b in zip(elements,baseline)]
                 element_force=np.concatenate(forces)*response_sign
+                # Correct global end shears and the incident support translations together.
+                # Material local section actions exclude transformation forces by definition.
+                native_sum = float(reactions[:, dof-1].sum())
+                _recover_tangent(ops, tangent, sizes, zero_force, element_force, reactions, response_sign)
                 local=(member_actions_module.capture_local_end_forces(ops,frame_set)-baseline_local)*response_sign
                 floor=np.asarray([ops.nodeDisp(g['master_tag'],dof) for g in groups]);h=np.diff([0.]+[g['master_xyz'][2]-data['base_z_m'] for g in groups])
                 if floor_edge_properties is None:
@@ -485,7 +518,7 @@ def run_model_spectrum(folder,config,output_dir):
                 component_u=np.asarray([ops.nodeDisp(n) for n in component_nodes])*response_sign
                 modes.append(dict(
                     share={sign:value/gamma if gamma else 0. for sign,value in case_gamma.items()},
-                    u=u*response_sign,f=element_force,reactions=reactions,
+                    u=u*response_sign,f=element_force,reactions=reactions,native_sum=native_sum,
                     drift=np.diff(np.r_[0.,floor])/h*response_sign,
                     edge=np.asarray(_modal_floor_edge_drifts(floor_edge_properties, axis, ops, dof, response_sign)),
                     member=member_actions_module.section_actions(local,frame_lengths),
@@ -503,9 +536,9 @@ def run_model_spectrum(folder,config,output_dir):
                 signed(key) for key in ('u','f','drift','edge','shear','base_shear','reactions','member','shell'))
             member_residual=np.fmax.reduce([np.abs(value) for value in signed('residual')])
             force_checks=[]
-            for row,expected,reactions in zip(rows,modal_V,modal_reactions):
+            for row,expected,reactions,native in zip(rows,modal_V,modal_reactions,signed('native_sum'),strict=True):
                 reaction=float(reactions[:,dof-1].sum())
-                force_checks.append(dict(mode=row['mode'],modal_inertia_base_shear_kN=expected,modal_support_reaction_kN=reaction,error_kN=reaction+expected,error_percent=100*abs(reaction+expected)/max(1.,abs(expected))))
+                force_checks.append(dict(mode=row['mode'],modal_inertia_base_shear_kN=expected,modal_support_reaction_kN=reaction,native_support_kN=native,tangent_increment_kN=reaction-native,error_kN=reaction+expected,error_percent=100*abs(reaction+expected)/max(1.,abs(expected))))
             with operation_timing(out, f"MRSM {case_axis} CQC combination and case exports"):
                 damping=float(config.get('damping',.05))
                 rho=cqc_matrix([r['omega_rad_s'] for r in rows],damping)
@@ -597,8 +630,16 @@ def run_model_spectrum(folder,config,output_dir):
                 result['stiffness_review']=('Gross in-plane elastic wall stiffness: review NBC Table 3-1; no compliance certification.'
                     if wall_basis=='GROSS' else f"Walls {wall_basis} (E x {built.get('wall_stiffness_factor')}), NBC 105:2025 Table 3-1; no compliance certification.")
                 result['modal_force_equilibrium_max_relevant_percent']=max(relevant or [0.])
-                result['modal_force_equilibrium_note']='Native elastic RSA force diagnostic about a gravity-preloaded geometric model; inspect residuals. 1 percent is an implementation review threshold, not an NBC-prescribed tolerance.'
-                if max(relevant or [0.])>1.:result['status']='FORCE EQUILIBRIUM NEEDS REVIEW - do not use member force envelopes for design'
+                # Sum the signed support contributions in each mode before combining.
+                support_V = float(combine([r["modal_support_reaction_kN"] for r in force_checks], rho))
+                result["modal_support_recovery"] = "GRAVITY_TANGENT" if tangent is not None else "LINEAR"
+                result["modal_tangent_frame_count"] = 0 if tangent is None else len(tangent[0])
+                result["scaled_support_base_shear_kN"] = scale * support_V
+                result["support_cqc_error_percent"] = 100 * abs(support_V - raw_V) / raw_V
+                result['modal_force_equilibrium_note']='Signed pre-CQC modal equilibrium and independent CQC of signed support sums. Native forces retained in the CSV. Review thresholds are numerical, not NBC limits.'
+                if (not np.isfinite(result["support_cqc_error_percent"]) or
+                        result["support_cqc_error_percent"] > 0.01 or max(relevant or [0.]) > 1.):
+                    result['status']='FORCE EQUILIBRIUM NEEDS REVIEW - do not use member force envelopes for design'
                 from components.shared.response_recorders import write_recorder_index
                 write_recorder_index(
                     out, "modal_response_spectrum",

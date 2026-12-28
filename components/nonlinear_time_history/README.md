@@ -1,6 +1,6 @@
 # Nonlinear time-history analysis and M0–M6 investigations
 
-**Active owner:** `components/nonlinear_time_history/` · **Current Python modules:** 47 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/nonlinear_time_history/` · **Current Python modules:** 74 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -16,11 +16,17 @@ All modules follow [the active integration and latest-source policy](../../docs/
 
 - [batch_execution.py](batch_execution.py)
 - [damped_outrigger.py](damped_outrigger.py)
+- [depth650_cache.py](depth650_cache.py)
+- [depth650_sections.py](depth650_sections.py)
 - [pardiso_system.py](pardiso_system.py)
 - [concretecm_correction.py](concretecm_correction.py) corrects two errors in the OpenSees wall concrete before each run.
 - [peak_window.py](peak_window.py)
 - [record_demands.py](record_demands.py)
+- [run_page.py](run_page.py) writes the published page of one finished run.
+- [set_report.py](set_report.py) puts all layouts of one earthquake side by side, with gravity, ESM, MRSM and NLTHA.
 - [wall_coupling_checks.py](wall_coupling_checks.py)
+- [aci_wall_shear.py](aci_wall_shear.py) checks the wall shear of nonlinear runs by ACI 318-25 Appendix A in SI units.
+- [wall_steel_plates.py](wall_steel_plates.py) puts steel plates into the concrete walls, in the elastic and the nonlinear model, and checks them.
 - [full_recorders.py](full_recorders.py)
 - [member_histories.py](member_histories.py) saves the response of every member for hysteresis loops.
 - [member_states.py](member_states.py) checks that every member is nonlinear and confined, and lists what yielded.
@@ -30,6 +36,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [buckling_braces.py](buckling_braces.py)
 - [rejected_steps.py](rejected_steps.py)
 - [step_performance.py](step_performance.py)
+- [active_timing.py](active_timing.py)
 - [run_health.py](run_health.py)
 - [designed_reinforcement.py](designed_reinforcement.py)
 - [building_exploratory.py](building_exploratory.py)
@@ -63,6 +70,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [pilot_recording.py](pilot_recording.py) records synchronized FVD, storey, connection and support demands.
 - [paper_specimen_sources.py](paper_specimen_sources.py)
 - [reduced_fvd_reference.py](reduced_fvd_reference.py) — coupled Ritz/Maxwell research reference; not a production NLTHA path.
+- [pilot_control.py](pilot_control.py)
 - [replay_prefix.py](replay_prefix.py)
 - [research_building_materials.py](research_building_materials.py)
 - [runner_and_gui.py](runner_and_gui.py)
@@ -80,6 +88,8 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [wall_diagnostics.py](wall_diagnostics.py)
 - [wall_topology.py](wall_topology.py)
 - [window_study.py](window_study.py)
+- [member_windows.py](member_windows.py)
+- [member_windows_report.py](member_windows_report.py)
 - [taylor_case.py](taylor_case.py)
 
 > This list reflects the current checked-in Python files. Do not delete, rename or relocate an active module until its importers, GUI callbacks, saved-case readers and native regression evidence have been verified together. Source-specific guides are under `docs/source/components/nonlinear_time_history/` where available.

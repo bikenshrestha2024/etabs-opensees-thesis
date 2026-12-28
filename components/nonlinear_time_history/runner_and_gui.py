@@ -53,7 +53,7 @@ from OpenSees_Step13_Analysis_Basis_V115 import rayleigh_coefficients, NBC105_MA
 # X-only screening remains available separately. Preserve records at scale 1.0.
 # ---------------------------------------------------------------------------
 LINTEL_DEMAND_CHOICES=('Vu: ETABS spandrel envelope (default)','Vu: OpenSees elastic analysis of the converted model')
-LINTEL_MODEL_CHOICES=('Shell panels (ETABS, default)','Coupling beam + shear hinge (TBI stiffness)','Coupling beam + shear hinge (Naish stiffness)')
+LINTEL_MODEL_CHOICES=('Coupling beam + shear hinge (TBI stiffness, default)','Coupling beam + shear hinge (Naish stiffness)','Shell panels (only to compare with ETABS)')
 RUN_NONLINEAR_TIME_HISTORY = False
 LINEAR_SYSTEMS = ("SparseGeneral", "UmfPack", "BandGeneral")
 DEFAULT_NLTHA_SYSTEM = "SparseGeneral"
@@ -758,7 +758,7 @@ def _run_analysis(config):
             from components.model.lintel_beam_hinge import env_value_for_choice
             os.environ['OPENSEES_LINTEL_BEAM_HINGE']=env_value_for_choice(config.get('lintel_model'))
             from components.model.lintel_beam_hinge import demand_json_for_choice
-            basis = os.environ["OPENSEES_LINTEL_BEAM_HINGE"]
+            basis = os.environ["OPENSEES_LINTEL_BEAM_HINGE"].replace("OFF", "")
             _lintel_demand = demand_json_for_choice(
                 config.get("lintel_demand_source"), model.parent, basis=basis,
                 support_case=os.environ["OPENSEES_SUPPORT_CASE"], mass_policy=mass_policy,
@@ -1377,7 +1377,7 @@ class NonlinearTimeHistoryGUI:
         try:
             model = Path(self.model.get().strip()).resolve()
             spectrum = Path(self.lintel_spectrum.get().strip()).resolve()
-            basis = env_value_for_choice(self.lintel_model.get())
+            basis = env_value_for_choice(self.lintel_model.get()).replace("OFF", "")
             if not model.is_file() or not spectrum.is_file() or not basis:
                 raise ValueError("Select the model script, a coupling beam stiffness and a spectrum JSON.")
             cfg = spectrum_inputs(json.loads(spectrum.read_text(encoding="utf-8-sig")))

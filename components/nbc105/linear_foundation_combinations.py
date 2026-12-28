@@ -38,6 +38,7 @@ from components.nonlinear_time_history.source_model_handoff import (
 from components.response_spectrum.model_analysis import combine, cqc_matrix, design_cd
 from components.shared.eigen_solver import solve_eigen
 from components.nbc105.wall_section_actions import WallSections
+from components.nonlinear_time_history.wall_steel_plates import concrete_basis
 from components.shared.file_hashing import sha256_file
 from components.ui.opensees_studio_case import load_case
 
@@ -160,7 +161,12 @@ def _site_inputs(case, state, entered=None):
     if (source["source_edb_sha256"] != case.source_edb_sha256
             or source["assembled_model_sha256"] != case.model_sha256):
         raise ValueError("The NBC period inputs do not match the selected export.")
-    areas = dict(source["aw_candidate_m2"])
+    from components.model.run_all_checks import study_wall_areas
+
+    config_path = getattr(case, "config_path", None)
+    config = json.loads(config_path.read_bytes()) if config_path else {}
+    trial = study_wall_areas(config, entered)
+    areas = dict(trial or source["aw_candidate_m2"])
     if entered is None:
         values = import_project_inputs(Path(__file__).resolve().parents[2], case.root, state,
                                        structural_system_row=RC_DUAL_SHEAR_WALL_ROW)["values"]
@@ -173,9 +179,14 @@ def _site_inputs(case, state, entered=None):
                     structural_system_basis=values["structural_system_basis"])
     else:
         site, typed = entered_site(entered)
-        areas.update(typed)
-        source = dict(source, aw_candidate_m2=areas)
+        if not trial:
+            areas.update(typed)
         site["basis"] = "ENTERED_BY_USER"
+    source = dict(source, aw_candidate_m2=areas)
+    if trial:
+        source["aw_evidence"] = {axis: dict(basis="core_trial.aw_m2", selected_m2=value,
+                                             diagnostic=source["aw_evidence"].get(axis))
+                                 for axis, value in areas.items()}
     if not all(areas.get(a, 0) for a in AXES):
         raise ValueError("The selected case has no source-screened wall Aw in both directions.")
     return site, {key: source[key] for key in
@@ -452,7 +463,14 @@ def _write_method(case, out, rows, report, supports, coords, gravity, esm, mrsm,
             write_table(member_path, records, columns=tuple(records[0]))
             additional.append(member_path)
             if walls is not None:
-                records = list(walls.rows(row["case"], actions[count:], None if envelopes is None else envelopes[count:]))
+                last = count + len(walls.cuts)
+                if report.get("plate"):
+                    steel_path = member_path.with_name("Plate_cuts.npz")
+                    np.savez_compressed(steel_path, static=actions[last:], spectrum=(
+                        np.zeros_like(actions[last:]) if envelopes is None else envelopes[last:]),
+                        members=[w["member"] for w in walls.cuts])
+                    additional.append(steel_path)
+                records = list(walls.rows(row["case"], actions[count:last], None if envelopes is None else envelopes[count:last]))
                 write_table(member_path.with_name(WALL_ACTIONS), records, columns=tuple(records[0]))
                 additional.append(member_path.with_name(WALL_ACTIONS))
             if row["case"] == "ULS_GRAVITY" and capacity_gravity is not None:
@@ -472,16 +490,35 @@ def _write_method(case, out, rows, report, supports, coords, gravity, esm, mrsm,
     print(f"[{stage}] saved {len(results) // (len(supports) + 1)} numerical combinations.", flush=True)
 
 
-def modal_member_basis(source, *, modes=48, state="ULS", site=None):
+def modal_member_basis(source, *, modes=48, state="ULS", site=None, legs=()):
     """Member forces of gravity and of the inertia load of every mode, for a time history of every member. Saves nothing.
 
     The forces come from the same solution as the spectrum combinations. The arrays have one row for each member with both ends.
+    ``legs`` lists damper legs as (node i, node j). Their stretch under the same loads, and the member forces and stretches under a unit
+    pull of each leg, are then returned as ``leg_unit``, ``leg_residual``, ``leg_gravity``, ``pull`` and ``leg_pull``.
     [REF NBC105-2025 §8.1.1, printed p. 42 and docs/source/components/linear_time_history/member_check.py.md]
     """
-    found = {}
+    found = dict(legs=[tuple(map(int, leg)) for leg in legs]) if legs else {}
     with TemporaryDirectory(prefix="nbc-modal-members-") as folder:
         run(source, Path(folder) / "basis", modes=modes, state=state, site=site, collect=found)
     return found
+
+
+def _leg_directions(legs, coords):
+    """Unit vector from end i to end j of every damper leg."""
+    along = np.asarray([np.subtract(coords[j], coords[i]) for i, j in legs], float)
+    return along / np.linalg.norm(along, axis=1)[:, None]
+
+
+def _leg_pull(leg, along):
+    """Forces of 1 kN tension in a leg on its two end nodes. Tension pulls both ends towards each other."""
+    force = np.r_[along, 0, 0, 0]
+    return {leg[0]: force, leg[1]: -force}
+
+
+def _split_legs(values, legs):
+    """(member values, stretch of the legs) of an array whose last rows are the legs."""
+    return (values[..., :-legs, :], values[..., -legs:, 0]) if legs else (values, None)
 
 
 def _both_ends(values, frames):
@@ -492,7 +529,7 @@ def _both_ends(values, frames):
 
 
 def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=False,
-        expected_source=None, state="ULS", site=None, collect=None):
+        expected_source=None, state="ULS", site=None, collect=None, line_beams=False, plate_spec=None, interaction=None):
     """Recover source-bound first-order ULS or SLS reactions at the 32 physical supports.
 
     ``site`` holds typed site values and optional wall areas. Without it the matched workbook is read.
@@ -533,6 +570,10 @@ def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=Fa
     widths = _floor_geometry(case.payload, groups)
     overrides = dict(OPENSEES_GRAVITY_PROFILE="SEISMIC_SOURCE", OPENSEES_SUPPORT_CASE="PHYSICAL_32",
                      OPENSEES_SEISMIC_MASS_POLICY="SOURCE_DISTRIBUTED", OPENSEES_GRAVITY_GUI_MODE="")
+    if line_beams:
+        if publish:
+            raise ValueError("Use a separate beam results folder, never the shell reference.")
+        overrides["OPENSEES_LINTEL_BEAM_HINGE"] = "TBI"
     before = {key: os.environ.get(key) for key in overrides}
     try:
         with TemporaryDirectory(prefix="nbc-first-order-") as tmp:
@@ -541,6 +582,18 @@ def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=Fa
             os.environ.update(overrides)
             assembled = build_complete_model(local, mode="elastic", preload=False, limit_state=state,
                                              first_order=True, damper_hosts=hosts, element_map_output=element_map)
+            study = None
+            if interaction is not None:
+                if publish or not line_beams or plate_spec is not None or collect is not None:
+                    raise ValueError("P28 sensitivities require an isolated first-order TBI run")
+                from components.nbc105.p28_interaction import install
+                study = install(ops, case, interaction)
+            plate = None
+            if plate_spec is not None:
+                if not line_beams or publish or collect is not None:
+                    raise ValueError("Use an isolated plated beam study")
+                from components.nbc105.p25_members import install, steel_actions
+                plate = install(ops, case, stories, state, plate_spec)
             require_seismic_build_report(assembled)
             require_runtime_support_case("PHYSICAL_32", assembled)
             supports = sorted(solver_reaction_support_tags(assembled, "PHYSICAL_32"))
@@ -559,8 +612,24 @@ def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=Fa
             walls = (WallSections(ops, case.payload, case.model_sha256, json.loads(element_map.read_bytes()))
                      if targets and wall_nodes else None)
 
+            if line_beams and (assembled.get("lintel_basis") != "TBI" or walls is None
+                               or len(walls.line_faces) != 100):
+                raise ValueError("Expected 100 explicit R90 coupling beams")
+            legs = (collect or {}).pop("legs", [])
+            along = _leg_directions(legs, coords) if legs else None
+
             def member_values():
+                rows = member_forces()
+                if not legs:
+                    return rows
+                stretch = np.zeros((len(legs), rows.shape[1]))
+                stretch[:, 0] = [np.dot(np.subtract(ops.nodeDisp(j)[:3], ops.nodeDisp(i)[:3]), a) for (i, j), a in zip(legs, along)]
+                return np.vstack([rows, stretch])
+
+            def member_forces():
                 frames = _member_actions(ops, targets)
+                if plate:
+                    return np.vstack([frames, walls.sample(ops), steel_actions(ops, walls)])
                 return frames if walls is None else np.vstack([frames, walls.sample(ops)])
 
             member_gravity = {}
@@ -599,7 +668,7 @@ def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=Fa
                 if not np.allclose(directly_combined, actions, rtol=1e-7, atol=.005):
                     raise RuntimeError("Direct combined ESM member actions disagree with signed superposition.")
                 member_residual = float(np.max(abs(directly_combined - actions)))
-            receipt = dict(limit_state=state, model_sha256=case.model_sha256, config_sha256=case.config_sha256,
+            receipt = dict(plate=plate, limit_state=state, model_sha256=case.model_sha256, config_sha256=case.config_sha256,
                            source_edb_sha256=case.source_edb_sha256, site=site, wall=wall, esm_axes=esm_axes,
                            story_weight_sha256=story_sha, source_sha256=fingerprint,
                            native_opensees=ops.version(), physical_supports=supports, wall_mesh_points=mesh,
@@ -609,7 +678,10 @@ def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=Fa
                            esm_member_segments=len(targets), wall_sections=0 if walls is None else len(walls.cuts),
                            signed_initial_pdelta="Separate engineering check", design_acceptance="NOT_VERIFIED",
                            vertical_applicability="Review NBC §4.3 and provide a matching vertical response",
-                           stiffness_basis=assembled["stiffness_basis"])
+                           stiffness_basis=assembled["stiffness_basis"],
+                           coupling_beam_basis=assembled.get("lintel_basis") or "SHELL", wall_concrete=concrete_basis(case.root))
+            if study is not None:
+                receipt["interaction"] = study
             if source_file_fingerprints(case.root) != fingerprint or sha256_file(ledger) != story_sha:
                 raise ValueError("The selected export changed while computing ESM.")
             if not mrsm_only and collect is None:
@@ -630,13 +702,25 @@ def run(source, output, *, modes=48, publish=False, esm_only=False, mrsm_only=Fa
                 corner = [np.asarray([[case.payload["nodes"][str(n)][k] - g["master_xyz"][k] for k in range(2)] for n in g["slave_node_tags"]]) for g in groups]
                 low, high = (np.asarray([f(c, axis=0) for c in corner]) for f in (np.min, np.max))
                 count = len(targets)
+                if legs:
+                    pulls = []
+                    for leg, a in zip(legs, along):
+                        _solve_static(ops, supports, coords, _leg_pull(leg, a))
+                        pulls.append(member_values())
+                    pull, collect["leg_pull"] = _split_legs(np.asarray(pulls), len(legs))
+                    collect["pull"] = _both_ends(pull, count)
+                    for name in ("unit", "residual"):
+                        collect[name], collect["leg_" + name] = _split_legs(collect[name], len(legs))
+                    collect["leg_gravity"] = {key: _split_legs(value, len(legs))[1] for key, value in member_gravity.items()}
+                    member_gravity = {key: _split_legs(value, len(legs))[0] for key, value in member_gravity.items()}
                 collect.update(
                     unit=_both_ends(collect["unit"], count), residual=_both_ends(collect["residual"], count),
                     gravity={describe(r["case"]).split(" ±")[0]: _both_ends(member_gravity[tuple(sorted(r["load_pattern_factors"].items()))], count)
                              for r in rows if r["method"] == "MRSM" and r["status"] == "REQUIRES_RESPONSE_BASIS"},
                     frames=[dict(object=f["object"], tag=tag, category=f["category"]) for tag, f in targets], walls=[] if walls is None else list(walls.cuts),
                     height_m=np.diff(level), corners_m=[np.array([(x, y) for x in (a[0], b[0]) for y in (a[1], b[1])]) for a, b in zip(low, high)],
-                    turn_m2=((high - low) ** 2).sum(1) / 12 + ((high + low) ** 2).sum(1) / 4, dampers_left_out=len(hosts or ()))
+                    turn_m2=((high - low) ** 2).sum(1) / 12 + ((high + low) ** 2).sum(1) / 4, dampers_left_out=len(hosts or ()),
+                    coupling_beam_basis=assembled.get("lintel_basis") or "SHELL", wall_concrete=concrete_basis(case.root))
                 return
             _write_method(case, out, [r for r in rows if r["method"] == "MRSM"],
                           dict(receipt, method="MRSM", modal=info), supports, coords, gravity, esm, mrsm, publish,
@@ -660,6 +744,7 @@ def main():
     parser.add_argument("output")
     parser.add_argument("--modes", type=int, default=48)
     parser.add_argument("--publish", action="store_true")
+    parser.add_argument("--line-beams", action="store_true")
     parser.add_argument("--state", choices=tuple(FOUNDATION_STATES), default="ULS")
     parser.add_argument("--site", type=Path, help="JSON with soil, Z, I, rmu, omegau, omegas and optional aw_x_m2, aw_y_m2")
     parser.add_argument("--expected-source", nargs=3, metavar=("MODEL", "CONFIG", "EDB"))
@@ -667,7 +752,7 @@ def main():
     method.add_argument("--esm-only", action="store_true", help="Save the signed static and ESM cases only.")
     method.add_argument("--mrsm-only", action="store_true", help="Save the component-wise MRSM cases only.")
     opts = parser.parse_args()
-    run(opts.export, opts.output, modes=opts.modes, publish=opts.publish,
+    run(opts.export, opts.output, modes=opts.modes, publish=opts.publish, line_beams=opts.line_beams,
         esm_only=opts.esm_only, mrsm_only=opts.mrsm_only, expected_source=opts.expected_source, state=opts.state,
         site=json.loads(opts.site.read_text(encoding="utf-8")) if opts.site else None)
 

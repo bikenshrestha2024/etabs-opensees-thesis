@@ -1,5 +1,7 @@
 # Native Studio Analysis and Results controls
 
+For current R90 models see the [beam workflow](studio_line_beams.py.md). Earlier shell counts and linked design reports apply to the shell reference.
+
 In either linked review [select a sibling layout](opensees_studio_run_all.py.md#load-m0m6-directly) in Direct OpenSeesPy. The two native formats retain separate project files. The M0–M6 button starts the shared linear settings window and preserves the model and configuration binding.
 
 The linked launchers load a separate source copy for each edition. The verified upgrades are [ogunc v0.0.94](https://github.com/ogunc/opensees-studio/releases/tag/v0.0.94) at 33b7afa and [sumonrh v1.0.36-alpha](https://github.com/sumonrh/OpenSeesStudio/releases/tag/v1.0.36-alpha) at b0a39ec. The previous 0.0.93 and 1.0.34-alpha adapters remain available. Initialize wheel accumulation on the portable canvas if absent before the first zoom.
@@ -123,3 +125,19 @@ Use Linear for drift and scaling, JointPaths for independent hook projections, a
 See the [retained rib and damper schedule](../sections/retained_fvd.py.md) for the 90 × 14 mm geometry, linear rerun, separate reduced sizing and input checks.
 
 See the [M5 R90 linear column replay](../nbc105/r90_columns.py.md) for the revised cage, archived demand and separate Annex B sensitivity.
+
+See [exact member selection](studio_member_groups.py.md) and the [fixed-size follow-up](../nbc105/r90_followup.py.md).
+
+## R90 member sizes and wall mesh
+
+Open **Wall and coupling mesh** in the Direct OpenSeesPy dock. Use **Only** on either column size to isolate its elements. See the [mesh guide](../model/r90_wall_mesh.py.md).
+
+[CHS457 detail trials](../../../validation/CHS457_DETAIL.md) share the seven-layout dashboard and optional foundation overlay. Select the trial separately from the active R84 history. The trial leaves the solver and the saved load cases unchanged.
+
+[CHS457 reruns](../../../validation/CHS457_RECHECK.md) distinguish M45 and the net M60 wall trial. The domain card applies only to plated walls. The review geometry and the solver receipts are checked separately.
+
+Added model and project hash checks before either linked Studio opens a CHS406 view. See [CHS406](../../../validation/CHS406.md).
+
+## Current M45 comparison
+
+[Connection and pilot review](../../../../docs/validation/20261227_JOINTS_AND_PILOT/README.md) checks the seven saved models, configurations and bar schedules before displaying the shared trial page. A newer reinforcement design invalidates the link. The P36 study defaults to Northridge in the damped form. Explicit event selection and archived runs remain available. Trial bars are never installed by the review.

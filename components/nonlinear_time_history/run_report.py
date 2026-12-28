@@ -114,20 +114,22 @@ class _Book:
                 used = re.findall(r"{(\w+)}", formula or "")
                 if value is None:
                     sheet.write_blank(line, k, None, look)
-                elif formula and all(isinstance(row.get(u), (int, float)) for u in used):
+                elif formula and (formula.startswith("MAX(") or all(isinstance(row.get(u), (int, float)) for u in used)):
                     sheet.write_formula(line, k, "=" + formula.format(**{u: xl_rowcol_to_cell(line, place[u]) for u in used}), look, value)
+                elif isinstance(value, str) and value.startswith("https://"):
+                    sheet.write_url(line, k, value, self.style(font_color="#1B64BE", underline=1), "Open")
                 elif isinstance(value, str):
                     sheet.write_string(line, k, value, look)
                 else:
                     sheet.write_number(line, k, value, look)
         last = FIRST - 2 + len(table.rows)
         for k, column in enumerate(table.columns):
-            longest = max((len(str(r.get(column.key) or "")) for r in table.rows[:200]), default=0) if column.style == "@" else 9
+            longest = max((len(str(r.get(column.key) or "").split("://")[0]) for r in table.rows[:200]), default=0) if column.style == "@" else 9
             sheet.set_column(k, k, min(60, max(10, longest + 2, len(column.header) / 2.6)))
             if column.formula and "/" in column.formula:
                 sheet.conditional_format(FIRST - 1, k, last, k, dict(type="cell", criteria=">", value=1.0005, format=self.book.add_format(dict(bg_color=WARN, font_color="#9C1C1C", bold=True))))
-            if column.formula == "row":
-                for text, colour in (("OK", GOOD), ("ABOVE LIMIT", WARN), ("DIFFERENT", WARN), ("PART OF THE RECORD", WARN)):
+            if column.formula and column.formula.startswith(("row", "IF(")):
+                for text, colour in (("OK", GOOD), ("Met", GOOD), ("ABOVE LIMIT", WARN), ("DIFFERENT", WARN), ("PART OF THE RECORD", WARN)):
                     sheet.conditional_format(FIRST - 1, k, last, k, dict(type="cell", criteria="==", value=f'"{text}"', format=self.book.add_format(dict(bg_color=colour, bold=True))))
         if table.rows:
             sheet.autofilter(FIRST - 2, 0, last, len(table.columns) - 1)
@@ -234,6 +236,8 @@ class _Book:
         if "Wall planes" in tables:
             tiles.append(("Whole walls above the shear limit", f'=COUNTIF({self.cells("Wall planes", "ratio")},">1")', sum(r["ratio"] > 1 for r in tables["Wall planes"].rows), "0",
                           f"of {len(tables['Wall planes'].rows)} walls"))
+        if "Wall shear ACI" in tables:
+            tiles.append(("Highest wall shear / ACI 318-25", f'=MAX({self.cells("Wall shear ACI", "use")})', max(r["use"] for r in tables["Wall shear ACI"].rows), "0.00", "the mean of the records decides"))
         if "Coupling beams" in tables:
             cells = self.cells("Coupling beams", "state")
             tiles.append(("Coupling beams yielded", f'=COUNTA({cells})-COUNTIF({cells},"Elastic")', sum(r["state"] != "Elastic" for r in tables["Coupling beams"].rows), "0",
@@ -432,6 +436,12 @@ def findings(run):
         some, worst = tables["Wall planes"].rows, _best(tables["Wall planes"], "ratio")
         out.append(f"On the planes through the openings, {sum(r['ratio'] > 1 for r in some)} of {len(some)} whole walls are above the shear stress limit "
                    f"(NBC 105:2025 Annex A §5.6(1), p. 79). The highest ratio is {worst['ratio']:.2f} in wall {worst['plane']}.")
+    if "Wall shear ACI" in tables:
+        some = tables["Wall shear ACI"].rows
+        tops = [max((r for r in some if r["scope"] == scope), key=lambda r: r["use"]) for scope in dict.fromkeys(r["scope"] for r in some)]
+        out.append("Against ACI 318-25 Appendix A (§A.11.3.2.1, p. 630) the highest wall shear of this record is " + " and ".join(
+            f"{r['use']:.2f} of the allowed stress for {r['member'] if r['member'].startswith('All') else 'pier ' + r['member']} in storey {r['storey']}" for r in tops).replace("for All", "for all")
+            + ". The rule judges the mean of the records.")
     if "Coupling beams" in tables:
         some = tables["Coupling beams"].rows
         worst = _best(tables["Coupling beams"], "rotation_mrad")
@@ -589,6 +599,7 @@ class _Word:
         self.bullets(findings(run))
         self.heading("Model and settings")
         self.table("Settings of the run", ("Setting", "Value"), [(label, str(run["plan"][k]).replace("_", " ")) for k, label in SETTINGS if k in run["plan"]], (3, 2), (0, 1))
+        self.figure("44_Earthquake", note="The times in all other figures start at the first calculated second.")
         inventory = _inventory(run)
         self.table("Nonlinear members of the assembled model", ("Members", "Elements", "Nonlinear", "Confined", "How it is modelled"),
                    [(r[0], f"{r[1]:,}", f"{r[2]:,}", r[3] if isinstance(r[3], str) else f"{r[3]:,}", r[5]) for r in inventory], (1.6, 1.1, 1.2, 1.4, 4.6), (0, 4))
@@ -627,10 +638,21 @@ class _Word:
             self.top("Wall piers", "Ten wall piers with the highest shear stress", ranked, (
                 ("pier", "Pier", "", 2.3), ("storey", "Storey", "d", 1), ("compression_kN", "Compr. (kN)", ",.0f", 1.1), ("tension_kN", "Tension (kN)", ",.0f", 1.1), ("shear_kN", "Shear (kN)", ",.0f", 1),
                 ("M_kNm", "Moment (kN·m)", ",.0f", 1.1), ("M_OUT_kNm", "Out-of-plane (kN·m)", ",.0f", 1.2), ("T_kNm", "Torsion (kN·m)", ",.0f", 1.1), ("ratio", "Stress / limit", ".2f", .9)))
+        if "Steel plates" in tables:
+            self.heading("Steel plates in the walls", 2)
+            self.figure("45_Plate_Actions")
+            self.top("Steel plates", "Ten steel plates with the largest share of their shear strength", "ratio", (
+                ("pier", "Pier", "", 2.3), ("storey", "Storey", "d", .8), ("V_kN", "Shear (kN)", ",.0f", 1), ("ratio", "Shear / strength", ".2f", 1), ("compression_kN", "Compr. (kN)", ",.0f", 1),
+                ("tension_kN", "Tension (kN)", ",.0f", 1), ("M_kNm", "Moment (kN·m)", ",.0f", 1.1), ("V_OUT_kN", "Out-of-plane shear (kN)", ",.0f", 1.1),
+                ("M_OUT_kNm", "Out-of-plane moment (kN·m)", ",.1f", 1.2), ("T_kNm", "Torsion (kN·m)", ",.1f", 1), ("use", "Use, all forces", ".2f", .9)))
         if "Wall planes" in tables:
             self.top("Wall planes", "Ten whole walls with the highest shear stress through their openings", "ratio", (
                 ("plane", "Wall", "", 2.3), ("storey", "Storey", "d", 1), ("piers", "Piers", "d", .8), ("area", "Net area (m²)", ".2f", 1), ("shear_kN", "Shear (kN)", ",.0f", 1),
                 ("stress", "Stress (MPa)", ".2f", 1), ("ratio", "Stress / limit", ".2f", .9), ("time", "Time (s)", ".2f", .9)))
+        if "Wall shear ACI" in tables:
+            self.top("Wall shear ACI", "Ten highest wall shear stresses against ACI 318-25 Appendix A", "use", (
+                ("scope", "Checked together", "", 1.8), ("member", "Wall or pier", "", 2.2), ("storey", "Storey", "d", .8), ("stress", "Stress (MPa)", ".2f", 1),
+                ("limit", "Allowed (MPa)", ".2f", 1), ("use", "Stress / allowed", ".2f", 1), ("decides", "Strength set by", "", 1.1)))
         if "Coupling beams" in tables or "Openings" in tables:
             self.heading("Wall openings and coupling beams")
             self.figure("40_Coupling_Peaks", "41_Coupling_Actions", "13_Coupling_Beam_Loop", "12_Coupling_Beam_Rotation")
@@ -655,6 +677,20 @@ class _Word:
             self.top("Dampers", "Ten dampers with the largest force", "force_kN", (
                 ("frame", "Damper", "", 1), ("axis", "Direction", "", .9), ("storey", "Storey", "d", 1), ("Cd", "Cd (kN·(s/m)^α)", ",.0f", 1.4), ("alpha", "α", ".2f", .6), ("force_kN", "Force (kN)", ",.0f", 1),
                 ("stroke_mm", "Displacement (mm)", ".1f", 1.3), ("velocity_m_s", "Velocity (m/s)", ".3f", 1.1), ("energy_kJ", "Energy (kJ)", ",.0f", 1)))
+        if "Concrete strengths" in tables:
+            self.heading("Unconfined and confined strength")
+            self.text("The cover and the wall webs are unconfined. The hoops confine the core of the beams and columns, the wall ends and the diagonals of the coupling beams. "
+                      "The design checks for gravity, ESM and MRSM use the lower design stress. The nonlinear model uses the unconfined and confined strengths below. "
+                      "The value for the coupling beam diagonals informs only, because their small cage lies outside the tests behind the formula. Their strength comes from the diagonal bars.")
+            write = lambda r, low, high, style: "–" if r[low] is None else format(r[low], style) if abs(r[high] - r[low]) < .05 else f"{r[low]:{style}} to {r[high]:{style}}"
+            self.table("Concrete of every member size", ("Members", "Size (mm)", "Hoops (mm)", "Design stress (MPa)", "Unconfined (MPa)", "Confined (MPa)", "Unconfined lost at (%)", "Hoops break at (%)"),
+                       [(r["element"], r["size"], r["hoops"], f"{r['design_MPa']:.1f}", f"{r['cylinder_MPa']:.1f}", write(r, "fcc_low_MPa", "fcc_high_MPa", ".1f"), f"{r['lost_pct']:.2f}",
+                         write(r, "ecu_low_pct", "ecu_high_pct", ".2f")) for r in tables["Concrete strengths"].rows], (1.6, 1.3, 1.5, 1, 1, 1.3, 1, 1.2), (0, 1, 2))
+            self.table("Strength of the governing sections", ("Members", "Size (mm)", "Bending", "Axial, unconfined (kN)", "Axial, confined core (kN)", "At axial force (kN)", "Design moment (kN·m)",
+                                                              "Unconfined moment (kN·m)", "Confined moment (kN·m)", "Ductility"),
+                       [(r["element"], r["size"], r["direction"], f"{r['plain_axial_kN']:,.0f}", f"{r['confined_axial_kN']:,.0f}", f"{r['axial_kN']:,.0f}", f"{r['design_kNm']:,.0f}",
+                         f"{r['plain_kNm']:,.0f}", f"{r['confined_kNm']:,.0f}", " to ".join(f"{v:.1f}" for v in (r["plain_ductility"], r["confined_ductility"]) if v))
+                        for r in tables["Section strengths"].rows], (1.1, 1.2, 1.1, 1.1, 1.1, 1, 1.1, 1.2, 1.1, 1.1), (0, 1, 2))
         if "Material state count" in tables:
             self.heading("Material states")
             self.text("Each beam and column end has three materials: the unconfined cover, the core confined by the hoops, and the bars. The run saves the strain of the section, and "
@@ -696,12 +732,14 @@ class _Word:
 
 # --- one call for all outputs -----------------------------------------------------------------------------------------------
 
-def build(folder, target=None, *, workbook=True, word=True):
+def build(folder, target=None, *, workbook=True, word=True, run=None):
     """Write the figures, the Excel workbook and the Word report of one run, and return their folder.
+
+    ``run`` is the run when it is loaded already. It then holds the tables and the list of figures.
 
     [REF docs/source/components/nonlinear_time_history/run_report.py.md]
     """
-    run = result_book.load_run(folder)
+    run = run or result_book.load_run(folder)
     run["tables"] = {t.name: t for t in report_tables.build(run)}
     own = target is None
     target = result_book._fresh(target or result_book._next(report_folder.home(run["folder"]), FOLDER))
@@ -713,6 +751,7 @@ def build(folder, target=None, *, workbook=True, word=True):
             path = target / "figures" / f"{name}.png"
             figure.savefig(path)
             figures.append((name, title, path))
+    run["figures"] = figures
     written = []
     for wanted, package, file, make in ((workbook, "xlsxwriter", WORKBOOK, lambda p: _Book(p, run, figures)), (word, "docx", REPORT, lambda p: _Word(run, figures).write(p))):
         if not wanted:

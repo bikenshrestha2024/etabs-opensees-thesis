@@ -37,6 +37,7 @@ import shutil
 import hashlib
 import time
 from components.nbc105.constants import GRAVITY_M_S2
+from components.shared.shell_actions import FLOOR_SHELL
 from components.nbc105.constants import NBC105_TABLE_5_1_SEISMIC_WEIGHT_FACTORS as _T5_1  # Table 5-1, printed p. 30
 
 MANIFEST = 'OpenSees_Export_Manifest_V118.json'
@@ -735,6 +736,41 @@ def package_runtime(runtime_dir, folder):
     return runtime
 
 
+def _connection_weights(cfg, nodes):
+    """Net connection dead loads on existing workpoints and shell nodes, in kN."""
+    data = cfg.get("connection_weights")
+    if data is None:
+        return []
+    from components.model.common_sections import _check_receiver_elevations
+
+    _check_receiver_elevations(data)
+    if "storey_height_m" in data or "storey_height_m" in cfg.get("core_trial", {}):
+        storey = data.get("storey_height_m")
+        beam = cfg.get("core_trial", {}).get("resize", {}).get("beam_m")
+        if (storey != cfg["core_trial"].get("storey_height_m") or beam != [.8, data.get("beam_depth_m")]
+                or not math.isclose(max(x[2] for x in nodes.values()), 25 * storey, abs_tol=1.e-7)):
+            raise ValueError("Receiver dimensions disagree with the frame geometry")
+    if data["layout"] != cfg["outrigger_layout"]["variant"]:
+        raise ValueError("Connection masses belong to another layout")
+    if cfg["mass_factors"]["Self Weight"] != 1 or cfg["gravity_factors"]["Self Weight"] != 1:
+        raise ValueError("Connector self weight must enter dead load and seismic mass exactly once")
+    result = []
+    tags = {int(tag) for tag in nodes}
+    seen = set()
+    for kind in ("studs", "receiver"):
+        rows = data[kind]
+        for label, node, weight in rows:
+            key = (kind, label, node)
+            if (not label or key in seen or type(node) is not int or node not in tags
+                    or not math.isfinite(weight) or weight <= 0):
+                raise ValueError("Invalid or repeated connection nodal weight")
+            seen.add(key)
+            result.append((kind, label, node, weight))
+        if not math.isclose(math.fsum(row[2] for row in rows), data[kind + "_kN"], rel_tol=1e-10, abs_tol=1e-7):
+            raise ValueError("Nodal connection weights do not match the schedule")
+    return result
+
+
 @timed_outputs('Model assembly and export','folder')
 def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, progress=None):
     """Write the assembled data, load ledger, role manifest and runnable entries.
@@ -817,6 +853,11 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
         wall_max_cell_size_m=validate_wall_max_cell_size(cfg.get('wall_max_cell_size_m'))
         nodes,shells,area_children=_mesh_areas(source_nodes,topology['elements'],area_rows,materials,cfg.get('floor_subdivisions',4),
                                                wall_max_cell_size_m=wall_max_cell_size_m,regular_grid_m=cfg.get('regular_grid_m'))
+        from components.nonlinear_time_history import wall_steel_plates
+        for cell in shells:
+            plate = wall_steel_plates.of_wall(cfg.get("core_trial"), cell["category"], cell["object"])
+            if plate:
+                cell["properties"][wall_steel_plates.PROPERTY] = plate
         opening = cfg.get("core_trial", {}).get("inner_jamb_opening_m")
         if opening is not None:
             # [REF docs/source/components/model/core_trial.py.md] Keep the original mesh incidence.
@@ -956,10 +997,12 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
         tube = (trial.get("steel_width_mm", 400), trial.get("steel_wall_mm", 20))
         chevron = trial.get("inverted_v_steel") or trial.get("v_steel")
         if (chevron or tube != (400, 20)) and cfg.get("outrigger_layout"):
-            from components.model.outrigger_layout import invert_steel, resize_chevrons
+            from components.model.outrigger_layout import invert_steel, resize_chevrons, round_chevrons
             layout = cfg["outrigger_layout"]
             moved = invert_steel(nodes, frame_elements, cfg["display_member_roles"], layout["damped"], _basis,
-                                 lower=trial.get("v_steel", False), crossed=not chevron)
+                                 lower=trial.get("v_steel", False), crossed=not chevron,
+                                 storey_height_m=trial.get("storey_height_m", 3.8),
+                                 storey_heights_mm=cfg.get("storey_heights_mm"))
             if len(moved) != dict(M0=0, M1=20, M2=0, M3=56, M4=36, M5=112, M6=72).get(layout["variant"]):
                 raise ValueError("Unexpected number of conventional chevron legs.")
             report["v_steel" if trial.get("v_steel") else "inverted_v_steel" if chevron else "x_steel"] = moved
@@ -967,9 +1010,12 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
                 # Reconnect the exported tube without replacing the rounded section by a rectangular approximation.
                 if trial.get("steel_rib_mm") or tube != (350, 16) or trial["native_shs"] != "350*350*16 SHS":
                     raise ValueError("The native section option requires the exported 350 mm tube.")
-            elif tube != (400, 20):
-                resize_chevrons(frame_elements, frame_rows, tube[0], _frame_property,
-                                wall_mm=tube[1], ribs_mm=trial.get("steel_rib_mm") or ())
+            elif trial.get("steel_round_mm") or tube != (400, 20):
+                if trial.get("steel_round_mm"):
+                    round_chevrons(frame_elements, frame_rows, trial["steel_round_mm"], _frame_property)
+                else:
+                    resize_chevrons(frame_elements, frame_rows, tube[0], _frame_property,
+                                    wall_mm=tube[1], ribs_mm=trial.get("steel_rib_mm") or ())
                 for item in hinged_release_review:
                     item["etabs_section"] = frame_rows[item["etabs_unique_frame_id"]]["assigned_section"]
         if 'elastic_etabs_comparison' in cfg:
@@ -1072,14 +1118,27 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
                 'native_beam_object_count':native_proof['native_beam_objects'],
                 'candidate_weight_kN':native_proof['opensees_beam_clear_weight_candidate_kN'],
                 'applied_to_new_export_only':True}
+        weight_metadata=meta.get('frames',{})
+        resize_faces=cfg.get('uniform_frame_trial',{}).get('use_column_faces',False)
+        if resize_faces:
+            if beam_weight_policy!='ETABS_BEAM_CLEAR_LENGTH':
+                raise ValueError("Column face trial requires the verified source clear-length convention")
+            from components.model.beam_weight_convention import trial_beam_faces
+            weight_metadata=trial_beam_faces(segments,weight_metadata)
         beam_weight_audit,beam_weight_intervals=build_beam_weight_audit(
-            segments,meta.get('frames',{}),
+            segments,weight_metadata,
             policy=beam_weight_policy,
             etabs_clear_weight_confirmed=cfg['etabs_clear_beam_weight_confirmed'])
+        if resize_faces:
+            beam_weight_audit["status"]="TRIAL_COLUMN_FACES_AFTER_ORIGINAL_SOURCE_AUDIT"
+            for row in beam_weight_audit["rows"]:
+                row["evidence_state"]="TRIAL_FACES_OR_RETAINED_WALL_OFFSET"
         export_beam_weight_audit(folder,beam_weight_audit)
         report['etabs_beam_weight_audit']={
             k:v for k,v in beam_weight_audit.items() if k!='rows'}
-        if beam_weight_policy=='ETABS_BEAM_CLEAR_LENGTH':
+        if resize_faces:
+            report['warnings'].append("Trial beam weights use new column faces and original wall offsets. Research geometry only.")
+        elif beam_weight_policy=='ETABS_BEAM_CLEAR_LENGTH':
             report['warnings'].append(
                 'Beam weight uses ETABS original beam clear lengths, with source offset evidence and reviewed source beam self-weight; structural stiffness, columns, shells, and braces unchanged.')
         volume_policy=cfg['joint_volume_weight_policy']
@@ -1267,8 +1326,13 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
                 source_context=dict(source='AREA:'+str(cell['object']),component='self_weight_'+str(cell['category']).lower(),
                                     joint_volume_retained_ratio=shell_weight_ratios.get(idx,1.))
                 p=cell['properties']
-                surface(pat,cell,-float(mult)*p['thickness']*p['weight']*cell['area']*
+                surface(pat,cell,-float(mult)*wall_steel_plates.wall_weight(p)*cell['area']*
                         shell_weight_ratios.get(idx,1.))
+        # Net steel mass less displaced concrete. Keep the original host reserve
+        # and the inertial mass on the very same nodes as their gravity loads.
+        for kind, label, tag, weight in _connection_weights(cfg, nodes):
+            source_context = dict(source=kind.upper() + ":" + label, component="self_weight_" + kind)
+            add("Self Weight", tag, [0., 0., -weight, 0., 0., 0.])
         if "anchored480" in cfg:
             from components.model.anchored480 import stub_loads
             for tag, end, load in stub_loads(cfg["anchored480"]["ends"], nodes):
@@ -1335,6 +1399,7 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
         payload=dict(config_sha256=hashlib.sha256(config_path.read_bytes()).hexdigest(),nodes=nodes,frames=frame_elements,shells=shells,gravity=gravity,unfactored_patterns=patterns,nodal_mass=nodal_mass,supports=supports,
                      diaphragms=groups,total_downward_load_kN=total,gravity_by_pattern_kN=ledger,base_z_m=base_z)
         payload['load_provenance']=load_provenance
+        payload['wall_flexural_stiffness_basis']=cfg['wall_flexural_stiffness_basis']
         if cfg.get('regular_grid_m') is not None:
             payload['regular_grid_m']=cfg['regular_grid_m']
         payload['slab_self_weight_audit']={
@@ -2007,6 +2072,8 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
             from components.model.wall_effective_stiffness import torsion_trial
             j_factors = torsion_trial(cfg, data)
             print("[BEAM J TRIAL]", limit_state, len(j_factors), next(iter(j_factors.values())), flush=True)
+    from components.nonlinear_time_history import wall_steel_plates
+
     elastic_wall_sections = {}
     for index,e in enumerate(data['frames']):
         tag+=1; p=e['properties']
@@ -2069,9 +2136,11 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
         if set_factors: print('[WALL_SET_ELASTIC]',json.dumps(dict(objects=len(set_factors),factors=sorted(set(set_factors.values())),status='MODEL_HYPOTHESIS_NOT_ACCEPTANCE')),flush=True)
         lintel_factors=lintel_factors or set_factors
     if lintel_factors: print('[LINTEL_ELASTIC_CANDIDATE]',json.dumps(dict(objects=len(lintel_factors),factor=next(iter(lintel_factors.values())),status='ELASTIC_LINTEL_CANDIDATE_NOT_FINAL_NOT_ACCEPTANCE')),flush=True)
-    from components.model.lintel_beam_hinge import (lintel_beam_hinge_basis, lintel_beam_hinge_plan,
+    from components.model.lintel_beam_hinge import (coupling_beam_basis, lintel_beam_hinge_plan,
                                                     build_lintel_beam_hinges, plan_lintel_top_edges)
-    beam_hinge_basis=lintel_beam_hinge_basis()
+    beam_hinge_basis=coupling_beam_basis(cfg, mode, data)
+    if beam_hinge_basis and mode == 'elastic' and (comparison is not None or linear_shell_policy == 'TABULATED_REVIEWED_THIN_SHELL' or research_elastic_walls):
+        raise ValueError("Do not combine coupling beam elements with other wall overrides.")
     if mode == 'elastic' and not beam_hinge_basis and 'beam_shell_objects' in (cfg.get('core_trial') or {}):
         from components.model.wall_effective_stiffness import header_trial
         if comparison is not None or linear_shell_policy == 'TABULATED_REVIEWED_THIN_SHELL' or research_elastic_walls:
@@ -2096,7 +2165,8 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
         if lintel_factors: raise ValueError('OPENSEES_LINTEL_BEAM_HINGE and OPENSEES_LINTEL_ELASTIC_FACTOR are mutually exclusive')
         # nonlinear stage: Hysteretic shear hinge sized from Vu; elastic stages: same topology, effective-stiffness beam, rigid mid-span spring (no Vu needed)
         beam_hinge_plan=lintel_beam_hinge_plan(data,beam_hinge_basis,with_demand=(mode=='nonlinear'),
-                                               model_dir=folder, limit_state=limit_state, support_case=requested_strategy)
+                                               model_dir=folder, limit_state=limit_state, support_case=requested_strategy,
+                                               demand_path=os.environ.get("OPENSEES_LINTEL_DEMAND_JSON") if mode=="nonlinear" else None)
         if mode == 'elastic':
             from components.model.wall_effective_stiffness import replaced_openings
             replaced_openings(cfg, beam_hinge_plan)
@@ -2123,6 +2193,7 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
             if fibers<2:raise ValueError('E_SFI wall needs separated axial macro-fibers; a single centered fiber does not supply in-plane flexural stiffness')
             end_zone=research_wall['boundary_tag'] if research else None
             if designed: fsam,end_zone=designed['walls'].get(shell_index,(fsam,end_zone))
+            thick,options=wall_steel_plates.nonlinear_concrete(p['thickness'],designed.get('plates',{}).get(shell_index,0.) if designed else 0.)
             mapped=boundary_plan['mapped_panels'].get(shell_index) if boundary_plan else None
             if mapped:
                 widths=mapped['widths_m']
@@ -2131,16 +2202,19 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
                 element_labels[tag]['wall_macro_fiber_widths_m']=widths
                 element_labels[tag]['wall_macro_fiber_fsam_tags']=mats
                 wall_edges[shell_index]=[mats[0],mats[-1]]
-                ops.element('E_SFI_MVLEM_3D',tag,*e['nodes'],len(widths),'-thick',*[p['thickness']]*len(widths),'-width',*widths,'-mat',*mats,'-Density',0.)
+                ops.element('E_SFI_MVLEM_3D',tag,*e['nodes'],len(widths),'-thick',*[thick]*len(widths),'-width',*widths,'-mat',*mats,'-Density',0.,*options)
             else:
                 wall_edges[shell_index]=[fsam,fsam]
-                ops.element('E_SFI_MVLEM_3D',tag,*e['nodes'],fibers,'-thick',*[p['thickness']]*fibers,'-width',*[width/fibers]*fibers,'-mat',*[fsam]*fibers,'-Density',0.)
+                ops.element('E_SFI_MVLEM_3D',tag,*e['nodes'],fibers,'-thick',*[thick]*fibers,'-width',*[width/fibers]*fibers,'-mat',*[fsam]*fibers,'-Density',0.,*options)
         elif floor_trial is not None and e['category'] == 'FLOOR':
             _add_thin_floor_panel(ops, tag, e, used_sections, floor_trial)
             element_labels[tag]['formulation'] = floor_trial['element']
         else:
             shell_override=comparison['shell_objects'].get(str(e['object'])) if comparison is not None else None
             section_key=(key,str(e['object'])) if shell_override else key
+            plate=p.get(wall_steel_plates.PROPERTY,0.) if e['category']=='SHEAR WALL' else 0.
+            wall_E,wall_thickness=wall_steel_plates.net_concrete(p['E'],p['thickness'],plate)
+            if plate: section_key=(section_key,'CONCRETE_BESIDE_PLATE',plate)
             if lintel_factor is not None: section_key=(key,'LINTEL_ELASTIC',lintel_factor); element_labels[tag]['lintel_elastic_candidate_factor']=lintel_factor
             if section_key not in used_sections:
                 sec=500000+len(used_sections); used_sections[section_key]=sec
@@ -2179,17 +2253,25 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
                 elif mode=='elastic' and e['category']=='SHEAR WALL' and not research_elastic_walls and wall_stiffness_factor!=1.:
                     # NBC 105:2025 §3.4 Table 3-1 wall EI: E scaled, so in-plane (membrane)
                     # and out-of-plane stiffness both take the factor; thickness and mass unchanged.
-                    ops.section('ElasticMembranePlateSection',sec,p['E']*wall_stiffness_factor,p['nu'],p['thickness'],0.)
+                    ops.section('ElasticMembranePlateSection',sec,wall_E*wall_stiffness_factor,p['nu'],wall_thickness,0.)
                 else:
                     factor=float(cfg.get('slab_bending_factor_sls',.35) if limit_state=='SLS' else cfg['slab_bending_factor']) if e['category']=='FLOOR' else (.7 if limit_state=='SLS' else .5) if research_elastic_walls and e['category']=='SHEAR WALL' else 1.
                     root=math.sqrt(_positive(factor,'slab bending factor'))
-                    ops.section('ElasticMembranePlateSection',sec,p['E']/root,p['nu'],p['thickness']*root,0.)
-            shell_type = 'ShellDKGQ' if native_edge_gravity and e['category'] == 'FLOOR' else 'ShellMITC4'
+                    ops.section('ElasticMembranePlateSection',sec,wall_E/root,p['nu'],wall_thickness*root,0.)
+            shell_type = FLOOR_SHELL if e['category'] == 'FLOOR' else 'ShellMITC4'
             ops.element(shell_type,tag,*e['nodes'],used_sections[section_key])
             if elastic_edge_plan is not None and e["category"] == "SHEAR WALL":
                 elastic_wall_sections[tag] = used_sections[section_key]
         element_map.setdefault('AREA:'+e['object'],[]).append(tag)
-    if designed: designed['save_edges'](wall_edges)
+    if designed:
+        designed['save_edges'](wall_edges)
+        plates={k:v for k,v in designed.get('plates',{}).items() if k in wall_edges}
+        saved={k:v for k in wall_edges if (v:=data['shells'][k]['properties'].get(wall_steel_plates.PROPERTY))}
+        if saved and (saved.keys()!=plates.keys() or any(abs(plates[k]-v)>1e-9 for k,v in saved.items())):
+            raise ValueError('The wall plates of the design differ from the plates of the exported model. Make the design again.')
+        for shell_index,plate_tag in wall_steel_plates.place(ops,{k:data['shells'][k]['nodes'] for k in plates},plates).items():
+            element_labels[plate_tag]=dict(source_object=str(data['shells'][shell_index]['object']),category='WALL_STEEL_PLATE',
+                nodes=data['shells'][shell_index]['nodes'],thickness_m=plates[shell_index])
     hinge_labels={}
     if beam_hinge_plan:
         overlap = sorted(oid for oid in beam_hinge_plan if element_map.get('AREA:'+oid))
@@ -2217,6 +2299,14 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
             ops, data, plan_for_model(elastic_edge_plan, dict(data, supports=source_supports_for_mass),
                                       cfg.get("outrigger_layout")), elastic_wall_sections, element_map)
         print("[ELASTIC WALL EDGE PLAN]", json.dumps(elastic_wall_edges, sort_keys=True), flush=True)
+    if mode == "elastic":
+        shells = data["shells"]
+        if any(s["properties"].get(wall_steel_plates.PROPERTY) for s in shells):
+            from components.nbc105.wall_section_actions import wall_elements
+            for index, tags in wall_steel_plates.place_elastic(ops, shells, wall_elements(ops, data, element_map, lines={})).items():
+                element_labels.update({tag: dict(source_object=str(shells[index]["object"]), category="WALL_STEEL_PLATE",
+                                                 nodes=[int(n) for n in ops.eleNodes(tag)],
+                                                 thickness_m=shells[index]["properties"][wall_steel_plates.PROPERTY]) for tag in tags})
     if linear_shell_policy=="TABULATED_REVIEWED_THIN_SHELL":
         # Report is bound to the model's original config hash; the shell model
         # has not been silently "accepted" as ETABS equivalent.

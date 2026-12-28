@@ -1,0 +1,7 @@
+model,listed_kN,listed_kip,converted_kN,metric_minus_US_kN,standard_mm,stroke_each_mm,clevis_kg,clevis_lb,clevis_bore_mm,status
+17170,2000,440,1957.21751071462,42.78248928538005,1575,125,408,900,89,Factory confirmation required. No dampers in these layouts.
+20860,2550,575,2557.7274287747873,-7.727428774787313,1702,125,594,1310,102,Factory confirmation required. No dampers in these layouts.
+20870,3000,750,3336.1662114453748,-336.16621144537476,1803,125,807,1780,114,Factory confirmation required. No dampers in these layouts.
+20880,4000,975,4337.016074878987,-337.01607487898673,1930,125,1225,2700,127,Factory confirmation required. No dampers in these layouts.
+17200,6500,1350,6005.099180601675,494.90081939832544,2134,125,1814,4000,152,Factory confirmation required. No dampers in these layouts.
+17210,8000,1800,8006.798907468899,-6.798907468899415,2292,125,2495,5500,178,Factory confirmation required. No dampers in these layouts.

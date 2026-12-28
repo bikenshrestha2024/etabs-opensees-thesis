@@ -1,0 +1,21 @@
+{
+  "scope": "Synthetic cyclic identification and holdout, no physical qualification",
+  "python_engine": "3.8.0",
+  "tcl_executable_sha256": "305a1bc20ff2b9c1337c0b305194824c0c6331cd89285795b6e8cf0ea9fabc50",
+  "identified_K_C_alpha": [
+    362478.21813874703,
+    5199.836237463418,
+    0.39998829612825887
+  ],
+  "max_fit_parameter_error_pct": 0.003149279549652384,
+  "holdout_force_error_pct": 0.04994059752593735,
+  "peak_force_or_energy_error_pct": 0.08502977207394148,
+  "engine_deltas": [
+    7.460698725481052e-14,
+    6.245004513516506e-17,
+    8.881784197001252e-16,
+    4.092726157978177e-12
+  ],
+  "physical_qualification": false,
+  "numerical_check": true
+}

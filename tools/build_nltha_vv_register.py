@@ -45,6 +45,9 @@ SE = "components/sections/"
 
 # modules in components/nonlinear_time_history that no step claims, with the reason
 UNMAPPED = {
+    "depth650_cache.py": "Checks whether a saved modal demand belongs to the same model before a run is counted as a small one. It adds no analysis.",
+    "depth650_sections.py": "Gives the Depth650_4000 bar schedule to the confined fibre sections. The solver checks of the other steps apply to it.",
+    "pilot_control.py": "Pauses and resumes a live run between accepted steps and saves its state. It adds no analysis and no acceptance.",
     "replay_prefix.py": "Accepted-step reconstruction for an exploratory coupling pilot. The comparison does not qualify the nonlinear structure or its material state.",
     "reduced_fvd_reference.py": "Independent coupled Ritz-Maxwell screening reference; not used by the production building NLTHA solver.",
     "damped_outrigger.py": "Research runs of M0 to M6 with reviewed outrigger FVD legs. Short trials only; not production NLTHA evidence.",
@@ -58,7 +61,13 @@ UNMAPPED = {
     "pardiso_system.py": "Solves the same linear equations as UmfPack on several cores. The model, step and convergence test stay in OpenSees.",
     "concretecm_correction.py": "Corrects two programming errors in the OpenSees wall concrete, in memory. Checked against a build of the corrected source.",
     "peak_window.py": "Picks the seconds around the largest ground acceleration for a sizing trial. The trial is no full record of 9.3.2.",
+    "wall_steel_plates.py": "Steel plates in the middle of the concrete walls, one thickness for every analysis. Shear by ANSI/AISC 341-22 Eq. H6-1. Not acceptance.",
+    "aci_wall_shear.py": "Wall shear of nonlinear runs against ACI 318-25 Appendix A in SI units. The mean of the records decides; not acceptance.",
     "record_demands.py": "Compares members of research runs with their design limits over all records. A screen, not acceptance.",
+    "set_report.py": "Puts the published pages of one earthquake side by side with the linear checks. It adds no analysis and no acceptance.",
+    "run_page.py": "Writes the published page of one finished run from its saved results. It adds no analysis and no acceptance.",
+    "member_windows.py": "Finds when each member type is loaded most, on modes that lose stiffness. It gives no design force and no acceptance.",
+    "member_windows_report.py": "Chooses the seconds of the short trials and writes their tables. It adds no acceptance.",
     "window_study.py": "Places the short trials on the linear modes. It gives no member force and no acceptance.",
     "run_health.py": "Reads saved runs and says where they stand. It adds no analysis and no acceptance.",
     "designed_reinforcement.py": "Puts calculated bars into the nonlinear sections. Checked on one column section and short trials only.",

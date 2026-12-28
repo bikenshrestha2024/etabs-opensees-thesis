@@ -5,7 +5,7 @@
 **Review status:** Source content was inspected for these specific behaviors. Physical/numerical validation not executed.
 
 ## What this file currently implements
-Provides ETABS area mesh import, ShellMITC4 floor sections and E-SFI wall instantiation with project FSAM materials; also audits seismic mass and uniform area-load transfer.
+Provides ETABS area mesh import, ShellDKGQ floor sections and E-SFI wall instantiation with project FSAM materials; also audits seismic mass and uniform area-load transfer.
 
 ## Explicit assumptions and known deficiencies
 The area adapter's wall macro-fiber discretization path is not necessarily equivalent to the five-macro-fiber-per-quad setting in main components/model/assembly.py. Do not claim two code routes are the same without an element-by-element geometry/response comparison.
@@ -40,7 +40,7 @@ The Area Integration GUI now opens its `Save area integration call` dialog in th
 Area integration now has **two separate evidence exports**.
 
 1. Export area inventory (Excel + JSON + ZIP) packages source topology and assignments. It is a source-only preview; no OpenSees domain was built.
-2. Export saved instantiated element ZIP packages an already-saved area-element instantiation audit, including explicit ShellMITC4 / E_SFI_MVLEM_3D element counts, tags and provenance, plus the selected source topology, assignments and config. It requires the report and verifies that the recorded source paths, category counts and element tags agree; otherwise it fails closed. It does NOT rebuild elements or run gravity or NLTHA.
+2. Export saved instantiated element ZIP packages an already-saved area-element instantiation audit, including explicit ShellDKGQ / E_SFI_MVLEM_3D element counts, tags and provenance, plus the selected source topology, assignments and config. It requires the report and verifies that the recorded source paths, category counts and element tags agree; otherwise it fails closed. It does NOT rebuild elements or run gravity or NLTHA.
 
 Relative audit_output_json filenames in the area config now save under the selected config's directory rather than the launcher's working directory. Legacy outputs in unrelated directories are not silently selected. Evidence is published with SHA-256 and an NOT_VERIFIED engineering-acceptance status. Historical packages remain readable at their original locations.
 

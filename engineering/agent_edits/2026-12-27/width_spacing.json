@@ -1,0 +1,19 @@
+{
+  "task": "Test the larger brace reaction with closer ties at the 20 flagged beam ends",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-27T08:42:11Z",
+  "branch": "main",
+  "base_sha": "07d0e27d",
+  "edited_paths": [
+    "docs/validation/20261227_WIDTH_REVIEW",
+    "REPORTS/STUDIES/P36_WIDTH",
+    "REPORTS/INDEX.csv"
+  ],
+  "existing_code_search": "Checked the direct frame link equations, Offset family demand and stored common rebar depths.",
+  "finding": "Upper reaction governs two different limits. Link spacing alone cannot change effective depth.",
+  "change": "Add a separate pitch alternative to the system workbook and offline review.",
+  "result": "20 area and pitch checks clear at 55 to 80 mm. Eight sections remain above 4 MPa.",
+  "test_result": "Checked all 1786 zones using the published schedule. Reproduced all eight section failures.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED"
+}

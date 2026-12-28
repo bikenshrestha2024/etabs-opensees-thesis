@@ -27,7 +27,6 @@ from __future__ import annotations
 import json
 import math
 import re
-from contextlib import nullcontext
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -515,7 +514,7 @@ def run_export(folder, cfg, *, lintel_model="SHELL", nmodes=30, fck=None, fy=Non
     basis = None if lintel_model == "SHELL" else lintel_model
     try:
         with TemporaryDirectory(dir=scratch_dir) as scratch, \
-                (_converted_model(lintel_model) if lintel_model != "SHELL" else nullcontext()):
+                _converted_model(lintel_model):
             map_path = Path(scratch) / "element_map.json"
             built = build_complete_model(folder, mode="elastic", preload=False, limit_state=cfg["limit_state"],
                                          element_map_output=map_path)

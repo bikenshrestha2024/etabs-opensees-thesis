@@ -13,6 +13,7 @@ This does not approve or modify the calibrated production-model workflow.
 [REF OpenSees documentation: UniformExcitation pattern, Path time series, system command]
 """
 from components.nbc105.constants import GRAVITY_M_S2
+from components.shared.shell_actions import ELASTIC_SHELLS
 from components.nonlinear_time_history.thesis_quality import (
     DEFAULT_CONVERGENCE_TOLERANCE, STRICT_CONVERGENCE_TOLERANCE, validate_convergence_settings,
 )
@@ -24,6 +25,23 @@ import traceback
 import numpy as np
 PROFILE='LITERATURE_FRAME_NL_ELASTIC_WALL_V138'
 TRANSIENT_SYSTEMS=('UmfPack','SparseGeneral','Pardiso')
+
+
+def _frame_model_label(model, design_hash, full_wall, overrides):
+    """Identify the installed frame cores and steel before the first transient step."""
+    if design_hash:
+        from components.nonlinear_time_history.designed_reinforcement import REPORT
+        installed = json.loads((model / REPORT).read_bytes())
+        if installed["design_sha256"] != design_hash or not installed["frame_elements"]:
+            raise ValueError("Installed frame sections do not match the selected reinforcement design.")
+        laws = sorted({row["core_law"][0] for row in installed["layouts"] if "core_law" in row})
+        fy = float(installed["steel_fy_MPa"])
+        if not laws or not math.isfinite(fy) or fy <= 0:
+            raise ValueError("Missing core law or invalid bar grade in installed design.")
+        return f"DESIGNED_{'_'.join(laws)}_Fe{fy:g}"
+    if overrides:
+        return "RESEARCH_CONCRETE01_STEEL02_WITH_OVERRIDES"
+    return "LITERATURE_CONCRETE01_NOMINAL_FE500" if full_wall else "NONLINEAR_ILLUSTRATIVE_RC_FIBERS"
 
 
 def exploratory_convergence_test(config):
@@ -926,7 +944,8 @@ def _run(config):
             _concrete_ops,config.get('concretecm_correction','REQUIRED'))
         _safe_print('[WALL CONCRETE]',assumptions['wall_concrete_library']['status'],flush=True)
     from Define_Section_V109 import RC_SECTION_CONFIG
-    assumptions['RC_template_inputs']=RC_SECTION_CONFIG
+    from components.nonlinear_time_history.designed_reinforcement import section_notes
+    assumptions.update(section_notes(design_file,RC_SECTION_CONFIG))
     (out/'ASSUMPTIONS_NOT_DESIGN.json').write_text(json.dumps(assumptions,indent=2),encoding='utf-8');(out/'RunConfig.json').write_text(json.dumps(config,indent=2),encoding='utf-8');summary=[]
     for orientation in config.get('orientations',['XY','YX']):
         if orientation not in ('XY','YX'):raise ValueError('Orientation must be XY or YX')
@@ -1040,6 +1059,8 @@ def _run(config):
                 native_edge_mpc_transfer_verified=False,
                 status='SOURCE_MODEL_ASSEMBLED_NOT_ETABS_EQUIVALENT'),
                 indent=2,allow_nan=False),encoding='utf-8')
+        frame_label = _frame_model_label(model, config['expected_reinforcement_sha256'] if design_file else None,
+                                         full_wall, frame_overrides)
         base_reaction_reference=support_resultants(ops,support_nodes)
         member_histories=None
         steel_report=None
@@ -1065,6 +1086,7 @@ def _run(config):
                     ops,case,frames={k:v for k,v in full_recorders.frames.items() if k!='BRACE'},walls=full_recorders.walls,
                     hinges=full_recorders.hinges.values(),devices=full_recorders.devices,braces=full_recorders.braces,
                     report=steel_report,frame_tag_base=FRAME_SOLVER_TAG_BASE,
+                    frame_cores=config.get("requested_frame_cores"),
                     required=config.get('all_members_nonlinear',False),beam_axial=config.get('beam_axial_stiffness_ratio'))
                 _safe_print('[NONLINEAR MEMBERS]',members['status'],
                             json.dumps({r['category']:r['nonlinear'] for r in members['members']}),flush=True)
@@ -1203,8 +1225,8 @@ def _run(config):
         else:
             damping_audit=apply_structural_rayleigh(
                 ops,alpha,beta,extra_excluded_tags=excluded_tags,
-                # The assembly gives every ShellMITC4 of the building an elastic section (components/model/assembly.py).
-                elastic_shells=[tag for tag in ops.getEleTags() if ops.eleType(tag)=='ShellMITC4'])
+                # The assembly gives every slab shell of the building an elastic section (components/model/assembly.py).
+                elastic_shells=[tag for tag in ops.getEleTags() if ops.eleType(tag) in ELASTIC_SHELLS])
         (case/'Rayleigh_Damping_Assignment.json').write_text(json.dumps(damping_audit,indent=2,allow_nan=False),encoding='utf-8')
         (case/'Initial_Modal_Damping.json').write_text(json.dumps(dict(
             eigenvalues=eigenvalues,periods_s=periods,alphaM=alpha,betaKcomm=beta,dt_screen_s=bound,
@@ -1321,7 +1343,7 @@ def _run(config):
         member_kinds=member_energy.kinds(full_recorders,coupling_parts) if full_recorders is not None else None
         if config.get('energy_balance',False):
             from components.nonlinear_time_history.damping_regions import classify_elements
-            from components.nonlinear_time_history.energy_balance import EnergyBalanceRecorder
+            from components.nonlinear_time_history.energy_balance import BaseMotionAudit, EnergyBalanceRecorder, work_groups
             energy_groups=classify_elements(
                 ops,extra_excluded_tags=excluded_tags)
             def _ground(index):
@@ -1329,13 +1351,14 @@ def _run(config):
                     records,time_s=t,orientation=orientation,excitation=excitation,
                     additional_spectral_scale=scale)[index]
             energy_recorder=EnergyBalanceRecorder(
-                ops,structural_tags=energy_groups['structural'],
-                device_tags=energy_groups['excluded'],
+                ops,**work_groups(energy_groups, active_devices),
                 ground_accel={1:_ground(0),2:_ground(1)},
                 alpha_m=alpha,beta_k=beta,append_only_history=True,kinds=member_kinds)
         from components.nonlinear_time_history.full_record_gate import (
             verify_numeric_accepted_row)
         from components.nonlinear_time_history.step_performance import StepLog
+        base_audit = (BaseMotionAudit(ops, data['base_z_m'], support_nodes)
+                      if energy_recorder is not None and full_recorders is not None and config.get('base_motion_audit') else None)
         timing=dict(solver_and_recovery_s=0.,capture_s=0.,csv_s=0.,intervals=0,accepted_rows=0)
         def capture():
             capture_started=time.perf_counter()
@@ -1434,6 +1457,8 @@ def _run(config):
                         live_tables['devices']=LiveTable(case/'Device_Accepted_Step_History.csv')
                     live_tables['devices'].add(sampled)
             if energy_recorder is not None:
+                if base_audit is not None:
+                    base_row = base_audit.before(row['time_s'], ground_xy)
                 # Last, because it replaces the static reactions by the Rayleigh part.
                 if energy_recorder.rows:energy_recorder.step(row['time_s'])
                 else:energy_recorder.start(row['time_s'])
@@ -1441,6 +1466,10 @@ def _run(config):
                     if 'energy' not in live_tables:
                         live_tables['energy']=LiveTable(case/'Energy_Balance.csv')
                         live_tables['energy_kinds']=LiveTable(case/member_energy.KINDS)
+                    if base_audit is not None:
+                        if 'base_audit' not in live_tables:
+                            live_tables['base_audit'] = LiveTable(case / 'Base_Motion_Audit.csv')
+                        live_tables['base_audit'].add([base_audit.after(base_row, bool(alpha or beta))])
                     live_tables['energy'].add(energy_recorder.rows[-1:])
                     live_tables['energy_kinds'].add(energy_recorder.kind_rows[-1:])
             rows.append(row)
@@ -1474,13 +1503,17 @@ def _run(config):
             methods=[(KRYLOV_METHODS[name][0], limit) for name, limit in KRYLOV_LIMITS.items()],
             last=[*KRYLOV_METHODS.values(), (('NewtonLineSearch',), convergence_iters), (('Newton',), convergence_iters)],
             floors={s['story_name']: s['node'] for s in stories})
-        with history.open('w',newline='',encoding='utf-8-sig') as stream, component_context as component_accepted:
+        from components.nonlinear_time_history.pilot_control import PilotControl
+        with PilotControl(config.get("live_control_folder"), event=config.get("pair_id"), orientation=orientation) as control, \
+             history.open('w',newline='',encoding='utf-8-sig') as stream, component_context as component_accepted:
             # Iterations and time of every accepted step. [REF docs/source/components/nonlinear_time_history/step_performance.py.md]
             accept = _capture_history_writer(stream, capture, rows, timing)
             step_log = live_tables['step_performance'] = StepLog(ops, case)
             accept = step_log.wrap(accept)
             try:
                 while ops.getTime()<end-1e-10:
+                    # Pause only between accepted intervals, outside the solver timer.
+                    control.boundary("STEP", time_s=float(ops.getTime()), streams=(stream,), target_s=end)
                     tick = time.perf_counter()
                     overhead_before = timing['capture_s'] + timing['csv_s']
                     try:
@@ -1687,9 +1720,7 @@ def _run(config):
             model_sha256=assumptions['source_model_sha256'],
             wall_concrete_library=assumptions.get('wall_concrete_library',{}).get('status'),
             wall_model='E_SFI_MVLEM_3D_W42_831_PINCHING4' if w42 else 'E_SFI_MVLEM_3D' if full_wall else 'ELASTIC',
-            frame_model=('RESEARCH_CONCRETE01_STEEL02_WITH_OVERRIDES' if frame_overrides
-                         else 'LITERATURE_CONCRETE01_NOMINAL_FE500' if full_wall
-                         else 'NONLINEAR_ILLUSTRATIVE_RC_FIBERS'),
+            frame_model=frame_label,
             gravity_system=gravity_system,transient_system=transient_system,
             convergence_test=convergence_test, convergence_tolerance=active_tol,
             recovery_strategy=recovery_strategy,

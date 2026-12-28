@@ -1,0 +1,20 @@
+item,demand,resistance,unit,ratio,condition
+P36 two 19 mm fillets,7.452,5.924847719562081,kN/mm,1.2577538449462116,Reject
+P36 two 27 mm fillets,7.452,8.419520443588219,kN/mm,0.885086039036223,Weld metal only
+P36 specified parent shear,7.452,7.289999999999999,kN/mm,1.0222222222222224,Reject at specified properties
+P36 parent CJP nominal,7.452,8.197199999999999,kN/mm,0.9090909090909093,Only same-member A3.2
+P36 parent CJP expected,8.197199999999999,8.197199999999999,kN/mm,1.0,Conditional zero margin
+60 mm receiver shear,8.1972,12.149999999999999,kN/mm,0.6746666666666667,Shear alone
+60 mm receiver tension,13.662,18.63,kN/mm,0.7333333333333334,Axial alone
+60 mm receiver simultaneous gross elastic,19.70361661015561,18.63,kN/mm,1.0576283741361037,Conservative stress probe
+70 mm receiver simultaneous gross elastic,19.70361661015561,21.735,kN/mm,0.9065386064023745,"Probe only, excludes RC contribution"
+Legacy slot 42 mm,24278.22802694192,22104.58218464011,mm2,1.0983346269178624,Reject
+Revised slot and two 106 x 16 strips,24278.22802694192,24954.290225818615,mm2,0.9729079772352245,"Common U, root relief included to 52 mm"
+Two 14 mm x 180 welds per strip per side,731.4,785.8219080682339,kN,0.9307452394626946,Check actual curvature and weldability
+Strip shear along two seams,731.4,1166.4,kN,0.6270576131687242,Straight shear strips only
+Tube shear at gusset,11516.984420280573,11664.0,kN,0.9873957836317363,4 effective CJP seams
+40 x 1000 gusset axial,11516.984420280573,12420.0,kN,0.9272934315845872,Requires effective width
+Gusset 300 mm free,10469.985836618702,11567.536012095848,kN,0.9051180671208225,K 1.2 assumed
+Gusset block path,11516.984420280573,14428.8,kN,0.7981941963490085,Postulated block only
+Prior apex pryout T vs C,13648.861616061811,6216.264941129336,kN,2.1956692234520756,"Reference failure, no credit"
+Prior apex edge T vs T,18078.9651647904,853.7844084375516,kN,21.175094070733138,"Sensitivity only, no credit"

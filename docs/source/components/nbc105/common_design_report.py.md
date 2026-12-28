@@ -15,9 +15,16 @@ The files go to `REPORTS/ALL_LAYOUTS/COMMON_BARS/Bars_<time>`.
 | Excel sheet | Content |
 |---|---|
 | Result | highest use of each member group in each layout, for gravity, ESM, MRSM, SLS and the elastic time histories |
+| Design rules | highest use of each member group in the bar design itself, with the raised force beside braces (NBC 105:2025 Annex B §6.2, p. 94) and the shear of yielding ends (Annex A §§4.1–4.3, pp. 60–70) |
 | Elastic drift | storey drift, mean of the records |
 | Steel weight | tonnes of longitudinal steel, own bars of each layout beside the common bars |
 | Beams, Columns, Walls, Coupling beams | bars of every member, listed once, with the layout that governs |
 | Method | rules with clause and printed page |
 
+The Word file also states the one bar setup of all shear walls, which `bars_of_walls` reads from the saved design.
+
 The report stops when the bars differ between the layouts or when a check is missing. The weights leave out laps, hoops and horizontal wall bars.
+
+With steel plates in the walls the workbook has a column for the plate, and the Word report names its thickness and its weight. The weight is given apart from the bars. See the guide of the [wall plates](../nonlinear_time_history/wall_steel_plates.py.md).
+
+The table **Codes** and the section *Code by code* list the walls and coupling beams by NBC 105:2025 Annex A, AISC 341, ACI 318-25 and IS 16700. Only NBC 105:2025 and the AISC rule for the plates decide. One value covers M0 to M6, because the common design takes the hardest-worked layout for each member. The values come from [`code_uses`](case_check.py.md).

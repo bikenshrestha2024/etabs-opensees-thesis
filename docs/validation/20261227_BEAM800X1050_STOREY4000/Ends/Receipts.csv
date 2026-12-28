@@ -1,0 +1,5 @@
+layout,model_sha256,config_sha256,arms,pairs,receivers,wall_legs,receiver_kN,status
+M0,e81f00f0bb303b90b41ebb76e89329cc923fb5b1acb3089173f7729c42f5b20e,f83f666346140709de48a1a3b1bb49e17384ec7039ba64aad0bc26398830c734,0,0,0,0,0,Mass and port geometry matched
+M1,ac2ee89c0f03f379751a2a92fbafa3337a6812488c96f922c4ed81349e5378fa,3b2f41b6a97c4ee0e6090b03995f8149b3fa2961cac65d44122a95220497803f,20,10,10,10,5642.063058774,"Geometry and 49 gravity, ESM, MRSM ULS/SLS folders checked"
+M3,fd1869e7fa303c1ab0d40634cf3ec02508255d3c67742569389338fbfa74b36f,4ebde7ff7911fdc17c0ec03864dbe19c23eb5a2ba18202b521d4030ce9589545,56,28,18,10,13209.40198772,"Geometry and 49 gravity, ESM, MRSM ULS/SLS folders checked"
+M5,34de86027a596fea70f456fff23a188532cb800633e2a6a9280a36a9b87215ba,d1490f7fa030e6ba386fd17ee93820afd021dc21ce8acfa0ed27857274edab9a,112,56,36,20,26418.80397544,"Geometry and 49 gravity, ESM, MRSM ULS/SLS folders checked"

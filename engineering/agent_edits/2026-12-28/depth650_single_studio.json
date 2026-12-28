@@ -1,0 +1,28 @@
+{
+  "task": "Unify the Depth650 active clock and run controls in Studio",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-28T12:18:14Z",
+  "branch": "main",
+  "base_sha": "2990f1e1",
+  "edited_paths": [
+    "engineering/registry/WORK_BOARD.csv",
+    "docs/validation/20261227_DEPTH650_4000/README.md",
+    "docs/validation/20261227_DEPTH650_4000/Build/queue_pace.py",
+    "docs/validation/20261227_DEPTH650_4000/Build/quick_gui.py",
+    "components/ui/README.md",
+    "tests/test_active_timing.py",
+    "docs/source/tests/test_active_timing.py.md",
+    "docs/source/components/nonlinear_time_history/active_timing.py.md",
+    "components/ui/queue_pace.py",
+    "components/ui/studio_damped_nltha.py",
+    "docs/source/components/ui/queue_pace.py.md",
+    "docs/source/components/ui/studio_damped_nltha.py.md"
+  ],
+  "existing_code_search": "Reviewed the shared Studio form, live reader, supervisor and publisher ownership, launch scripts, hibernate confirmation and pause controls. Coordinated via issue 75.",
+  "finding": "Three display windows and one independent supervisor. The separate observer showed corrected timing but had no controls. The previous footer included only the latest launch and missed two finished intervals.",
+  "change": "Move the merged queue estimate into the common Depth650 form beside the existing controls. Reuse an open window and publisher. Leave the independent supervisor in control of dispatch.",
+  "result": "The hidden GUI read 133 distinct rows including ten completed and seven occupied slots. The previous M1 interval finished and the supervisor assigned the next job. No solver commands or power changes.",
+  "test_result": "Live display test with submission, dispatch, publishing and pause writes blocked. Synthetic checks cover active time, holds, missing measurements, stale status and duplicate launches. Archive tests use a local test remote.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED"
+}

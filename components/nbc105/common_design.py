@@ -23,7 +23,7 @@ HOOPS = ("legs", "hoop_mm", "spacing_mm", "middle_spacing_mm")
 # What has to be the same in every layout: sizes, longitudinal bars and hoops.
 BARS = dict(beams=("width_mm", "depth_mm", "top", "bottom", "side", "hoops"),
             columns=("size_mm", "bars_per_side", "bar_mm", "bundle", "corner_bars", "hoops"),
-            walls=("length_mm", "thickness_mm", "web_bars", "end_bars", "horizontal_bars", "end_hoops"),
+            walls=("length_mm", "thickness_mm", "plate_mm", "web_bars", "end_bars", "horizontal_bars", "end_hoops"),
             coupling_beams=("depth_m", "thickness_m", "diagonal_bars", "diagonal_columns", "diagonal_hoops_mm"), slabs=("thickness_mm", "strips"))
 
 
@@ -47,11 +47,16 @@ class CommonActions(design.Actions):
             for k, own in enumerate(at):
                 if own in part.actions.adjacent:
                     self.adjacent[k] = max(self.adjacent.get(k, 0.), part.actions.adjacent[own])
+        # A beam that carries braces in one layout keeps its bars in the others.
+        self.pulls = {}
+        for part in self.parts:
+            for node, pull in getattr(part.actions, "pulls", {}).items():
+                self.pulls[node] = max(self.pulls.get(node, 0.), pull)
         for name, part in parts.items():
             self.names += [f"{name} {case}" for case in part.actions.names]
             self.signed += list(part.actions.signed)
         first = self.parts[0].actions
-        self.frames, self.walls = [first.frames[k] for k in self.rows[0]], first.walls
+        self.frames, self.walls, self.plates = [first.frames[k] for k in self.rows[0]], first.walls, first.plates
         self.frame_g, self.frame_e = (np.concatenate([getattr(p.actions, key)[:, at] for p, at in zip(self.parts, self.rows)]) for key in ("frame_g", "frame_e"))
         self.wall_g, self.wall_e = (np.concatenate([getattr(p.actions, key) for p in self.parts]) for key in ("wall_g", "wall_e"))
 
@@ -88,14 +93,18 @@ def combine(parts):
             raise ValueError(f"{other} and {name} differ in {', '.join(wrong[:5])}. The bars can be the same only where size and place are.")
         if [{k: v for k, v in w.items() if k != "cut"} for w in part.actions.walls] != cuts:
             raise ValueError(f"The walls of {other} and {name} differ.")
+        if part.actions.plates != first.actions.plates:
+            raise ValueError(f"The steel plates in the walls of {other} and {name} differ.")
         if {n: xyz for n, xyz in part.payload["nodes"].items()} != first.payload["nodes"]:
             raise ValueError(f"The points of {other} and {name} differ.")
     members = sorted(i for i in pieces if i in first.place)
     return CommonActions(parts, members), {i: k for k, i in enumerate(members)}
 
 
-def design_members(parts, *, wall_shear_factor=design.WALL_SHEAR_FACTOR):
+def design_members(parts, *, wall_shear_factor=design.WALL_SHEAR_FACTOR, wall_bars=design.SAME_WALL_BARS):
     """Beams, columns, joints, walls and coupling beams with bars that carry every layout in ``parts``.
+
+    ``wall_bars`` is the one setup of all shear walls. None gives each wall the smallest bars that are enough for it.
 
     [REF NBC105-2025 Annex A §§4-5, printed pp. 60–80; docs/source/components/nbc105/common_design.py.md]
     """
@@ -103,7 +112,7 @@ def design_members(parts, *, wall_shear_factor=design.WALL_SHEAR_FACTOR):
     payload, histories = next(iter(parts.values())).payload, [p.history for p in parts.values() if p.history]
     beams = design.design_beams(payload, actions, place)
     columns, joints = design.design_columns(payload, actions, place, beams)
-    walls = design.design_walls(actions, wall_shear_factor, history=(lambda row: max(use(row) for use in histories)) if histories else None)
+    walls = design.design_walls(actions, wall_shear_factor, history=(lambda row: max(use(row) for use in histories)) if histories else None, setup=wall_bars)
     return dict(beams=beams, columns=columns, joints=joints, walls=walls, coupling_beams=design.design_coupling_beams(actions, walls))
 
 
@@ -162,6 +171,16 @@ def _publish(root, part, folders, quarter, members, common, stamp, figures):
     return design.save(case, result | dict(common_bars=common), part.actions, part.place, folders, figures=figures, stamp=stamp)
 
 
+def not_satisfied(members, designs):
+    """Number of members that fail in each group. The concrete members are common to all layouts, the braces belong to one each.
+
+    [REF docs/source/components/nbc105/common_design.py.md]
+    """
+    groups = {group: members[group] for group in ("beams", "columns", "walls", "coupling_beams")}
+    groups |= {f"{name} braces": design["braces"] for name, design in designs.items()}
+    return {group: count for group, rows in groups.items() if (count := sum(bool(row["reason"]) for row in rows))}
+
+
 def run(folder, *, figures=True, workers=4):
     """Design the common bars of M0 to M6 inside ``folder`` and save them in every layout. Returns {layout: folder of its design}.
 
@@ -179,12 +198,13 @@ def run(folder, *, figures=True, workers=4):
         if without:
             print(f"[NOTE] No elastic time history of the members is saved for {', '.join(without)}, so the wall piers follow the load combinations there.", flush=True)
         common = dict(layouts=list(parts), elastic_histories=not without,
-                      basis="Each member has the smallest bars that carry the load combinations of all these layouts. Forces and uses in this file are the largest of all layouts.")
+                      wall_bars=[dict(one) for one in design.SAME_WALL_BARS],
+                      basis="All shear walls have the one bar setup in wall_bars. Every other member has the smallest bars that carry the load combinations of all these layouts. Forces and uses in this file are the largest of all layouts.")
         stamp = time.strftime("%Y%m%d_%H%M%S")
         jobs = {name: pool.submit(_publish, roots[name], parts[name], *read[name][1:], members, common, stamp, figures) for name in parts}
         made = {name: job.result() for name, job in jobs.items()}
-    different = different_bars(saved_designs(folder))
-    failed = {group: n for group in ("beams", "columns", "walls", "coupling_beams") if (n := sum(bool(row["reason"]) for row in members[group]))}
+    saved = saved_designs(folder)
+    different, failed = different_bars(saved), not_satisfied(members, saved)
     print("[RESULT] The bars are the same in " + ", ".join(parts) if not different else f"[RESULT] The bars differ: {different}", flush=True)
     print(f"[RESULT] Members not satisfied: {failed or 'none'}\n[DONE] Common design in {time.perf_counter() - begun:.0f} s", flush=True)
     for name, out in made.items():

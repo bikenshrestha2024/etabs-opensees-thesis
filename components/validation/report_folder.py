@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -291,6 +292,25 @@ def write_index(root, copied=None):
         rows.append({**row, "file": file, "saved": saved, "size_kB": size})
     save_index(root, rows)
     return rows
+
+
+def add_file(root, file, *, layout, stage, report, basis):
+    """Add one published file to INDEX.csv, or renew its line. Every other line keeps its bytes.
+
+    [REF docs/source/components/validation/report_folder.py.md]
+    """
+    root = Path(root)
+    path, index = root / file, root / INDEX
+    stat, line = path.stat(), io.StringIO()
+    csv.writer(line, lineterminator="\n").writerow((layout, stage, report, basis, file, time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(stat.st_mtime)), f"{stat.st_size / 1000:.1f}",
+                                                    "public copy", _hash(path), ""))
+    lines = index.read_bytes().splitlines(keepends=True)
+    kept = [held for held in lines if f",{file},".encode() not in held]
+    if not kept[-1].endswith(b"\n"):
+        kept[-1] += b"\n"
+    partial = root / f"{INDEX}.{os.getpid()}.tmp"
+    partial.write_bytes(b"".join(kept) + line.getvalue().encode())
+    os.replace(partial, index)
 
 
 def save_index(root, rows, note=""):

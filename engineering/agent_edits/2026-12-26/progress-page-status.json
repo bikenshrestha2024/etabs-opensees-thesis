@@ -1,0 +1,30 @@
+{
+  "task": "Show the finished checks of the current building on the 3D page and publish its bar report",
+  "editor": "Claude Code",
+  "model": "Claude Opus 5.6",
+  "utc": "2026-12-26T18:45:00Z",
+  "branch": "main",
+  "base_sha": "c155aae7",
+  "edited_paths": [
+    "components/ui/progress_board.py",
+    "tests/test_progress_board.py",
+    "docs/source/components/ui/progress_board.py.md",
+    "components/nbc105/common_design_report.py",
+    "tests/test_common_design_report.py",
+    "docs/source/components/nbc105/common_design_report.py.md",
+    "REPORTS/INDEX.csv",
+    "REPORTS/README.md",
+    "REPORTS/ALL_LAYOUTS/COMMON_BARS/20261227_CHS406x20_P36",
+    "components/model/linear_layout_matrix.py",
+    "components/model/recorder_report.py",
+    "tools/build_nltha_vv_register.py",
+    "docs/validation/20261226_CURRENT_BUILDING/README.md",
+    "engineering/registry/WORK_BOARD.csv"
+  ],
+  "existing_code_search": "Changed stages in the existing page. No new module.",
+  "finding": "The page read only the last run of all checks, which had no combination step, and called the current building archived while the setup check of Codex is on hold. The bar report called its figure highest use in all checks, although it left out the raised force beside braces. The review page showed 398 flags for members beside braces without saying that it uses the full 2.75 E and the design does not.",
+  "change": "Each stage comes from the newest run of the same model that has it. The current building keeps its results and names the open review. Older studies stay archived. The bar report has a table with the use under the design rules.",
+  "result": "M0 to M6 show gravity, forces, members and elastic earthquakes as done. Columns reach 0.56 under the forces of their layout and 0.99 under the raised brace force. Repeated with the factors of the design, none of the 592 members beside braces is over the limit, highest 0.992. With an unlimited 2.75 it is 292.",
+  "test_result": "Full suite of 912 test files without a failure.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED"
+}

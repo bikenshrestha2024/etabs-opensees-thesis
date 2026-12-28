@@ -44,3 +44,13 @@ The recorder reads each node once per step, holds displacements and element forc
 ## Work of each member kind, 25 December 2026
 
 With `kinds` the recorder also keeps the work of beams, columns, walls, coupling beams, slabs, braces, dampers and links apart, and the work of each member. It uses the same products as the balance, so closure and totals stay the same. [Member energy](member_energy.py.md) writes the files.
+
+## Damped tower checks
+
+The input audit saves both trapezoidal power and the work obtained by multiplying endpoint-mean acceleration and momentum by the accepted interval. The second quantity is a quadrature sensitivity. It does not change the original energy criterion. Work assigned to devices uses the active tag list and includes recoverable energy. Stiffness-damping exclusions alone do not identify a damper. A change of partition must preserve the total. See Uang and Bertero (1990), https://doi.org/10.1002/eqe.4290190108.
+
+## Support versus section cut
+
+Full nonlinear damped runs write Base_Motion_Audit.csv at the accepted times. The recorder identifies the physical reaction tags separately from all other nodes at base elevation. The latter remain mesh nodes. It captures ordinary reactions before the damping query and the Rayleigh component afterwards. Inertia uses nodal lumped mass times the sum of relative and ground acceleration under [uniform excitation](https://opensees.github.io/OpenSeesDocumentation/user/manual/model/pattern/uniformExcitationPattern.html). Columns are separate observations. Do not add them to the reported base shear. A free-body check must account for the local force convention, ground loads, constraints and gravity baseline. Compare at one time, never by subtracting independent peaks.
+
+Call `base_motion_check(folder)` to compare ordinary reactions and first-storey actions for uniform excitation after constant gravity. The [M6 calculation](../../../validation/20261227_NORTHRIDGE_550/Pilot_QA/Base/FreeBody.csv) demonstrates the sign convention at every accepted time.

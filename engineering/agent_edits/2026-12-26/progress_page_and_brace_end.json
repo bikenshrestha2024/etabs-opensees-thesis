@@ -1,0 +1,28 @@
+{
+  "task": "Show sizes, use of strength, progress and assignment of M0 to M6 on one 3D page in the GUI, Module 37, both Studios and Revit, and size the brace ends, plate welds and studs for the round brace 406.4 x 20 mm.",
+  "editor": "Claude Code",
+  "model": "Claude Opus 5.6",
+  "utc": "2026-12-26T14:20:00Z",
+  "branch": "main",
+  "base_sha": "da794e5b",
+  "edited_paths": [
+    "components/ui/progress_board.py",
+    "components/ui/progress_board.html",
+    "components/nbc105/brace_end.py",
+    "components/ui/opensees_studio_run_all.py",
+    "components/ui/opensees_studio_native.py",
+    "components/ui/opensees_studio_view.py",
+    "engineering/registry/WORK_BOARD.csv",
+    "components/nbc105/chs457_bars.py",
+    "components/nbc105/p28_detailing.py",
+    "components/nbc105/p28_linear.py",
+    "AGENTS.md",
+    "docs/validation/20261226_CHS406x20_SIZES/README.md"
+  ],
+  "existing_code_search": "Reused r90_revit.members and its IFC writer, run_health.describe, buckling_braces.deformation_limits, member_check.latest, run_all_checks.latest_run, chs457_plate.connector and p28_connectors. chs457_connections and chs457_end cover only the 457 mm tube with a pin, so the slotted tube with a gusset in the beam is new.",
+  "finding": "M1 with the 19.05 mm wall ends at 1.07 of the brace shortening limit in Northridge, 1.01 in Gorkha and 0.98 in Loma Prieta. Each earthquake must pass on its own, so the wall becomes 20 mm. The slab thickness was typed twice in the schedules of commit da794e5b.",
+  "change": "New live and saved 3D page, two IFC files per layout with size, use and bars, shared work list for Claude and Codex, first sizes of gusset, groove welds, side plates, studs and wall plate welds with clause and page, with a drawing to scale. Both schedules now read one slab thickness.",
+  "result": "All connection checks of the steel stay within 1.00, highest 0.98. Concrete breakout, bar clashes, base of the wall plate and weld fracture remain open. M0 to M6 with the 20 mm wall pass gravity, ESM, MRSM and the elastic earthquake check with one set of bars. The common list is unchanged until M1 passes its three earthquakes.",
+  "test_result": "New tests, tests of both Studios and Module 37 passed. Full suite passed except three tests that need local archives.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED"
+}

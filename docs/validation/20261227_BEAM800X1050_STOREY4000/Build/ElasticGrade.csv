@@ -1,0 +1,9 @@
+layout,state,elastic_beams,changed_beyond_fy_label,design_MPa,nonlinear
+M0,ULS,100,0,550,HOLD
+M0,SLS,100,0,550,HOLD
+M1,ULS,100,0,550,HOLD
+M1,SLS,100,0,550,HOLD
+M3,ULS,100,0,550,HOLD
+M3,SLS,100,0,550,HOLD
+M5,ULS,100,0,550,HOLD
+M5,SLS,100,0,550,HOLD

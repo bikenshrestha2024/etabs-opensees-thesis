@@ -1,0 +1,28 @@
+# Common CHS406 frame ends
+
+[Trial overview](CHS406.md) · [Calculation](../../components/nbc105/chs406_ends.py) · [Run guide](../source/components/nbc105/chs406_ends.py.md) · [Coupling diagonals](CHS406_ANCHORS.md)
+
+**All end releases remain open.** The geometric review follows the existing M45/Fe500 bar marks shared by M0–M6. Counts describe the schedule once. The 750 beams have 1,500 ends and there are 18 roof and 18 base terminations. Fabrication, bending tolerances, net strength, slab reinforcement, couplers and transfer into the foundation still need coordination.
+
+## Column paths
+
+* At each roof joint, measure upward from the assumed critical section at the 1,000 mm beam soffit. The 40 Ø25 bars require 900 mm straight development. A 925 mm trial leaves 75 mm below the roof surface. The nominal 960 mm envelope falls to 956.5 mm using the 43.5 mm trial cage cover. The resulting 25 mm development margin depends on the assumed section and available confined depth. The roof moment-ratio waiver gives no anchorage waiver.
+* At each base, the 40 Ø32 bars require 1,152 mm straight development under the same concrete and bar grades. From the top of the mat, 1,200 mm trial embedment plus 75 mm assumed end reserve gives a 1,275 mm depth envelope **before** the bottom mat bars and any additional clearance. Extend the scheduled six-leg Ø16 confinement into the foundation, with trial centres at 50, 150, 250 and 350 mm below its top. Verify bends, ties and the surrounding mat cage. The calculation does not establish footing size, soil capacity or available depth.
+
+The straight lengths use [NBC 105:2025, Annex A §4.4.3, Table 4.3, printed p. 74](https://ebps.kathmandu.gov.np/UploadFiles/NBC_105_2025_Sesmic_Design.pdf#page=97). The 300 mm minimum for column confinement in the footing is in [§4.3(d), Fig. 4-9, pp. 69–70](https://ebps.kathmandu.gov.np/UploadFiles/NBC_105_2025_Sesmic_Design.pdf#page=92). Required straight development is distinct from confinement depth.
+
+## Ordinary beams
+
+* **550 exterior ends.** The [§4.4.2 hook check, Eqs. (a) and (b), Figs. 4-11 and 4-12, pp. 72–73](https://ebps.kathmandu.gov.np/UploadFiles/NBC_105_2025_Sesmic_Design.pdf#page=95) uses the larger of the diameter formula and column depth less 40 mm. The latter controls at 1,060 or 1,210 mm. Use tension anchorage on both faces. The trial measures to the first bend tangent, keeps a straight 12-diameter tail and uses the earlier [staggered bend assumptions](CHS457_HOOKS.md), including an 8-diameter inside mandrel and a further 40 mm end cover plus 16 mm link reserve. Return offsets start at the far column face, top layers first. A 350 mm stub fits 472 scheduled envelopes. The remaining 78 need the 400 mm option among the two sizes tested. The worst shortfall at 350 mm is 36 mm. Both options still require a designed confined extension.
+* **700 interior ends.** Opposing top and bottom bar marks match at 244 ends. The remaining 456 ends form 228 mismatched pairs. The straight length beyond the far face is a lower bound assuming full demand at the near face. It grants no splice or cutoff authority. Resolve continuous bars, stock lengths, locations and qualified splices before release.
+* **250 wall ends.** The beam envelope meets a perpendicular centre plate 286 mm from the near wall face. At corners some lanes may bypass an edge. Verify each path against plate returns, coupling diagonals and boundary cages. No holes, welds, force transfer or available straight length through the plate are assumed.
+
+The earlier individual 225–400 mm projections add a gross 2,080.8 kN per layout at a trial 25 kN/m³. Standardising to two sizes adds 2,356.8 kN, assuming 480 × 1,000 mm stubs. Neither projection scheme is included in the solved building. If adopted, first reconcile intersections and actual unit weights, then update gravity, seismic mass and load paths and rerun the analysis.
+
+## Joint interference
+
+At the nominal common elevations, perpendicular beam bars overlap at all 450 column joints. The 172 trial routes in `nominal_hoop_planes_mm` only count free planes for a perimeter hoop. They cannot remove beam clashes. The separate Y-axis trial moves top and bottom layers 65–148 mm toward mid-depth and both side bars 56 mm toward mid-depth, starting from 350 and 650 mm. It targets 40 mm clear between corresponding orthogonal layers. The closest pair across all layers still has 33 mm. This removes the projected perpendicular clashes but changes effective depth, capacity and continuity. No demand or strength is carried over to these shifted positions.
+
+Only 168 joints admit the ten shifted hoop elevations in this search. It uses 1 mm steps below the joint top, 60–100 mm centre spacings and 5 mm trial surface clearance at horizontal bars. At the roof the first centre must lie at least 91 mm below the surface to stay behind the 75 mm bar tip. The maximum 100 mm pitch follows the existing confinement schedule. The lower pitch bound, clearance and tip allowance are review choices. Blank fields mean that search found no path within these constraints. Verify full closed hoops, crosstie hooks, supplementary joint legs, transitions, brace and slab interfaces and the projected beam lanes. Review confinement and joint reinforcement under [Annex A §§4.3 and 4.4.1.3, pp. 68–72](https://ebps.kathmandu.gov.np/UploadFiles/NBC_105_2025_Sesmic_Design.pdf#page=91).
+
+The page and equation checks used the local Government of Nepal, DUDBC, *NBC 105:2025, Seismic Design of Buildings in Nepal*, second revision, PDF SHA-256 `9136fd6ca119f3536a4843c02516e791b1098e0275fa4c853c495c684c21ea1e`. The links identify the corresponding PDF pages.

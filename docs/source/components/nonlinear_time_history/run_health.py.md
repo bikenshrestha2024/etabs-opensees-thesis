@@ -3,9 +3,9 @@
 The CLI and CSV show solver and recording costs from the selected run's
 `Transient_Performance.json`. Intervals count requested advances. Accepted
 steps include subdivisions and exclude the gravity row. Remaining hours
-appear only for advancing processes. They follow the last 100 steps when
-`Step_Performance.csv` exists, because steps take longer once the building
-is damaged. A truncated completion gate supersedes
+appear only for advancing processes. They use [active time](active_timing.py.md) for controlled runs. The initial
+average gives way to up to 100 recent accepted steps after 20 new steps. Earlier
+uncontrolled histories retain their recorded recent-step estimate. A truncated completion gate supersedes
 a request for the full duration. See [timing definitions](../../../validation/20261224_DAMPED_COST.md).
 
 [Source](../../../../components/nonlinear_time_history/run_health.py) · [Test](../../tests/test_own_checks.py.md) · [Guide](../../../programs/MY_OWN_CHECKS.md)
@@ -19,6 +19,7 @@ Reads the files of every run in `07_NONLINEAR_TIME_HISTORY/DAMPED_OUTRIGGER` and
 - `coverage` lists each given layout in XY and YX with its best fully nonlinear run. A layout without one shows `no run`.
 - `coverage_text` also counts the layouts with one direction finished. One direction is the project check. NBC 105:2025 §9.3.2.3(c) asks for both.
 - A finished nonlinear run takes its peak drift from the result inside `Completed.json`.
+- `saved_plate_forces` counts the steel plate forces that a run saved. Six is complete: two shears, axial force, two moments and torsion. `repeat_remark` gives the short remark of the run form for fewer. The Loma Prieta XY runs of M0 to M5 saved one, M0 Gorkha YX and M0 Loma Prieta YX saved three. They are repeated after all other runs. Their other results stay valid.
 
 ```powershell
 python -m components.nonlinear_time_history.run_health "D:\Thesis\M0" --out runs.csv

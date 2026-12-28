@@ -1,0 +1,37 @@
+column,mark,end,node,x_m,y_m,bars,db_mm,Ld_mm,straight_trial_mm,Ld_margin_mm,roof_available_as_scheduled_mm,roof_available_at_cage_cover_mm,roof_tip_below_top_mm,base_trial_depth_before_mat_bars_mm,base_hoop_centres_mm,release
+20,C1100-32,BASE,4,0.0,6.0,40,32,1152,1200,48,,,,1275,50 / 150 / 250 / 350,"OPEN - mat depth, cover, mesh, load transfer"
+193,C1100-25,ROOF,2504,0.0,6.0,40,25,900,925,25,960,956.5,75,,,OPEN - roof cage and joint interference
+40,C1100-32,BASE,5,0.0,12.0,40,32,1152,1200,48,,,,1275,50 / 150 / 250 / 350,"OPEN - mat depth, cover, mesh, load transfer"
+194,C1100-25,ROOF,2505,0.0,12.0,40,25,900,925,25,960,956.5,75,,,OPEN - roof cage and joint interference
+60,C1250-32,BASE,7,6.0,0.0,40,32,1152,1200,48,,,,1275,50 / 150 / 250 / 350,"OPEN - mat depth, cover, mesh, load transfer"
+195,C1250-25,ROOF,2507,6.0,0.0,40,25,900,925,25,960,956.5,75,,,OPEN - roof cage and joint interference
+80,C1250-32,BASE,14,6.0,18.0,40,32,1152,1200,48,,,,1275,50 / 150 / 250 / 350,"OPEN - mat depth, cover, mesh, load transfer"
+196,C1250-25,ROOF,2510,6.0,18.0,40,25,900,925,25,960,956.5,75,,,OPEN - roof cage and joint interference
+100,C1250-32,BASE,35,12.0,0.0,40,32,1152,1200,48,,,,1275,50 / 150 / 250 / 350,"OPEN - mat depth, cover, mesh, load transfer"
+197,C1250-25,ROOF,2519,12.0,0.0,40,25,900,925,25,960,956.5,75,,,OPEN - roof cage and joint interference
+120,C1250-32,BASE,42,12.0,18.0,40,32,1152,1200,48,,,,1275,50 / 150 / 250 / 350,"OPEN - mat depth, cover, mesh, load transfer"
+198,C1250-25,ROOF,2522,12.0,18.0,40,25,900,925,25,960,956.5,75,,,OPEN - roof cage and joint interference
+140,C1100-32,BASE,72,24.0,6.0,40,32,1152,1200,48,,,,1275,50 / 150 / 250 / 350,"OPEN - mat depth, cover, mesh, load transfer"
+199,C1100-25,ROOF,2537,24.0,6.0,40,25,900,925,25,960,956.5,75,,,OPEN - roof cage and joint interference
+160,C1100-32,BASE,73,24.0,12.0,40,32,1152,1200,48,,,,1275,50 / 150 / 250 / 350,"OPEN - mat depth, cover, mesh, load transfer"
+200,C1100-25,ROOF,2538,24.0,12.0,40,25,900,925,25,960,956.5,75,,,OPEN - roof cage and joint interference
+220,C1250-32,BASE,63,18.0,0.0,40,32,1152,1200,48,,,,1275,50 / 150 / 250 / 350,"OPEN - mat depth, cover, mesh, load transfer"
+249,C1250-25,ROOF,2532,18.0,0.0,40,25,900,925,25,960,956.5,75,,,OPEN - roof cage and joint interference
+240,C1250-32,BASE,70,18.0,18.0,40,32,1152,1200,48,,,,1275,50 / 150 / 250 / 350,"OPEN - mat depth, cover, mesh, load transfer"
+250,C1250-25,ROOF,2535,18.0,18.0,40,25,900,925,25,960,956.5,75,,,OPEN - roof cage and joint interference
+960,C1100-32,BASE,6,0.0,18.0,40,32,1152,1200,48,,,,1275,50 / 150 / 250 / 350,"OPEN - mat depth, cover, mesh, load transfer"
+936,C1100-25,ROOF,2506,0.0,18.0,40,25,900,925,25,960,956.5,75,,,OPEN - roof cage and joint interference
+985,C1100-32,BASE,74,24.0,18.0,40,32,1152,1200,48,,,,1275,50 / 150 / 250 / 350,"OPEN - mat depth, cover, mesh, load transfer"
+961,C1100-25,ROOF,2539,24.0,18.0,40,25,900,925,25,960,956.5,75,,,OPEN - roof cage and joint interference
+1010,C1100-32,BASE,3,0.0,0.0,40,32,1152,1200,48,,,,1275,50 / 150 / 250 / 350,"OPEN - mat depth, cover, mesh, load transfer"
+986,C1100-25,ROOF,2503,0.0,0.0,40,25,900,925,25,960,956.5,75,,,OPEN - roof cage and joint interference
+1035,C1100-32,BASE,71,24.0,0.0,40,32,1152,1200,48,,,,1275,50 / 150 / 250 / 350,"OPEN - mat depth, cover, mesh, load transfer"
+1011,C1100-25,ROOF,2536,24.0,0.0,40,25,900,925,25,960,956.5,75,,,OPEN - roof cage and joint interference
+1055,C1100-32,BASE,75,30.0,6.0,40,32,1152,1200,48,,,,1275,50 / 150 / 250 / 350,"OPEN - mat depth, cover, mesh, load transfer"
+1084,C1100-25,ROOF,2540,30.0,6.0,40,25,900,925,25,960,956.5,75,,,OPEN - roof cage and joint interference
+1075,C1100-32,BASE,76,30.0,12.0,40,32,1152,1200,48,,,,1275,50 / 150 / 250 / 350,"OPEN - mat depth, cover, mesh, load transfer"
+1085,C1100-25,ROOF,2541,30.0,12.0,40,25,900,925,25,960,956.5,75,,,OPEN - roof cage and joint interference
+1150,C1100-32,BASE,1,-6.0,6.0,40,32,1152,1200,48,,,,1275,50 / 150 / 250 / 350,"OPEN - mat depth, cover, mesh, load transfer"
+1179,C1100-25,ROOF,2501,-6.0,6.0,40,25,900,925,25,960,956.5,75,,,OPEN - roof cage and joint interference
+1170,C1100-32,BASE,2,-6.0,12.0,40,32,1152,1200,48,,,,1275,50 / 150 / 250 / 350,"OPEN - mat depth, cover, mesh, load transfer"
+1180,C1100-25,ROOF,2502,-6.0,12.0,40,25,900,925,25,960,956.5,75,,,OPEN - roof cage and joint interference

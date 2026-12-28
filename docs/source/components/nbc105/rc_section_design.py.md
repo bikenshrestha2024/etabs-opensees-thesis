@@ -8,7 +8,7 @@ Strength and bar choice for one section. It holds no project data.
 |---|---|
 | N–M strength | IS 456:2000 §38.1 stress block and Fe500 curve, strain planes of §§38.1 and 39.1 |
 | Beam bars | NBC 105:2025 Annex A §4.1.2: minimum, 2.5 % maximum, half the top steel at the bottom of the column face |
-| Beam hoops | IS 456 §40.4 with Table 19 and §41 torsion, spacing of Annex A §4.1.3 |
+| Beam hoops | IS 456 §40.4 with Table 19 and §41 torsion, spacing of Annex A §4.1.3. `hoop_shear` gives the shear they were chosen for: analysis, yielding member or brace pull, whichever is largest |
 | Column bars | Annex A §4.2.2, 1 to 4 %. Biaxial bending by IS 456 §39.6 |
 | Column hoops | Annex A §§4.2.3 and 4.3 |
 | Wall bars | Annex A §§5.1 to 5.4, end zones and construction joints included |
@@ -24,7 +24,7 @@ The public section functions link to this table. The references identify the cal
 
 `diagonal_groups` lists the cages that fit. One diagonal of each direction lies on each side of the mid-plane, 2 to 4 bars side by side, with 40 mm cover, 16 mm hoops and a clear gap of at least 25 mm or one bar. The angle starts at 33° and falls in steps of 0.25° until the cage stays inside the cover at the wall face. A cage deeper than 300 mm has two overlapping hoops (Annex A §4.3, printed pp. 67–70). The [detail schedule](anchored_detail.py.md) uses the same function.
 
-`coupling_beam_bars` takes the lightest group that carries the force and passes between the vertical bars of the wall. `horizontal_bars` prefers bars up to 20 mm, because a 25 mm bar pushes the vertical bars 5 mm further into this space.
+`coupling_beam_bars` takes the lightest group that carries the force and passes between the vertical bars of the wall. It accepts arrays, so that V and N of the same combination stay together. `horizontal_bars` prefers bars up to 20 mm, because a 25 mm bar pushes the vertical bars 5 mm further into this space.
 
 ## Inverted-V centre wall study
 
@@ -35,3 +35,7 @@ IS 456 Tables 19 and 20 now distinguish M30 and M35 from M40 and above. The opti
 ## Joint routing proposal
 
 [Size480 3D cages and IS shear](../nbc105/size480_cages.py.md) uses a separate bar layout and recomputes section resistance. An explicit column interaction curve can represent redistributed bar groups. Original layouts and the earlier report command are preserved.
+
+## Reversing beam shear
+
+Pass the opposite face for a reversible beam. With a common action envelope the selector evaluates each face at its own effective depth. It requires the greater total steel, greater outer-leg steel for torsion and tighter pitch, and checks maximum stress independently. The concrete contribution field corresponds to the governing total area. `both_tension_faces` identifies these rows. [Worked check and archive limits](../../../validation/20261226_FLOOR550/Hoop_review.md).

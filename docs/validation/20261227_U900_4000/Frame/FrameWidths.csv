@@ -1,0 +1,6 @@
+branch,width_mm,spans,zones,apexes,adjacent_other,zone_flags,shear_flags,upper_shear_flags,peak_shear_use,peak_beam,critical_floor,critical_zone,cause,below_50,above_95,peak_flexure
+Base/Direct,900,750,1750,0,0,0,0,0,0.6473612281869551,676,9,END,capacity,570,0,0.9999488380180724
+Common/Direct,900,750,1750,56,60,0,0,0,0.647415740118821,677,8,END,capacity,570,0,0.9994449082524162
+Common/AnnexB,900,750,1786,56,60,4,4,4,1.0292184564949098,296,12,START,capacity,510,14,0.9994449082524162
+Corner25/DirectPull,900,750,1786,56,60,0,0,0,0.8653611975530051,403,13,END,imbalance,528,0,0.9994449082524162
+Detail/AnnexB,900,750,1786,56,60,0,0,0,0.9992224473361336,296,12,START,capacity,510,14,0.9994449082524162

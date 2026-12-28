@@ -1,0 +1,10 @@
+{
+  "openseespy": "3.8.0",
+  "native_sha256": "305a1bc20ff2b9c1337c0b305194824c0c6331cd89285795b6e8cf0ea9fabc50",
+  "masks": "64f50037f14792e22e668272b33d0df56da05a60e3a0f099b423095c8e1b305e",
+  "legs": "67f7ee983b3411a81f75602ad63b424253e0a57a6995816ef94bcb0f1a721323",
+  "girders": "2d4949476c06a471f861563d25bd7012fd518b83c31bbfe2384fe61c93821029",
+  "envelopes": "09430dfd1e20210dcd11c6041c3f767c87066dfa1933e49415bc5136bb5d3356",
+  "generated_tcl": 50,
+  "scope": "Isolated component tests only"
+}

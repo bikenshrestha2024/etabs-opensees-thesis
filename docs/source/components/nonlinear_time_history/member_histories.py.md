@@ -28,3 +28,11 @@ The file can be read while the run goes on. A row that was only partly written i
 ## Recorder audit and stiffness review
 
 New nonlinear beam samples retain both bending curvatures and both chord rotations at each end for the material-state calculation. Member groups with incompatible response widths stop at setup to prevent indexing one member as another. Older single-curvature records remain readable.
+
+## Depth650 batch
+
+Studio uses a GitHub receipt only when the local member history is missing. The URL is confined to the study release. Studio checks the index, ZIP and extracted recorder hashes before exposing the history. A corrupt or interrupted download cannot replace a local history.
+
+## Steel plates
+
+With steel plates in the walls every pier has six more channels: `V_PLATE_kN`, `N_PLATE_kN`, `M_PLATE_kNm`, `V_OUT_PLATE_kN`, `M_OUT_PLATE_kNm` and `T_PLATE_kNm`. They are the parts of the pier shear, axial force, in-plane moment, shear across the wall, moment across the wall and torsion that the plate carries at the same moment. The studs, connectors and anchorage of the plate are designed from them. Runs before 27 December 2026, 23:30, hold the shear only.

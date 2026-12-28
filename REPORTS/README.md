@@ -1,12 +1,22 @@
 # Reports
 
+[M0–M6 uniform 800 mm frame and connection checks](STUDIES/P36_U800_ROOF/ALL_LAYOUTS/UNIFORM/20261227_U800_ROOF/Roof800.pdf) · [Workbook](STUDIES/P36_U800_ROOF/ALL_LAYOUTS/UNIFORM/20261227_U800_ROOF/Roof800.xlsx) · [Evidence and limits](../docs/validation/20261227_U800_ROOF/README.md). U800 Fe550 adopted. Nonlinear records remain on hold.
+
+[M0–M6 uniform 800 mm frame and connection checks](STUDIES/P36_U800/ALL_LAYOUTS/UNIFORM/20261227_U800/Trial800.pdf) · [Workbook](STUDIES/P36_U800/ALL_LAYOUTS/UNIFORM/20261227_U800/Trial800.xlsx) · [Evidence and limits](../docs/validation/20261227_UNIFORM800/README.md). Uniform U800 remains on hold.
+
+[M0–M6 uniform 700 mm frame and connection checks](STUDIES/P36_U700/ALL_LAYOUTS/UNIFORM/20261227_U700/Trial700.pdf) · [Workbook](STUDIES/P36_U700/ALL_LAYOUTS/UNIFORM/20261227_U700/Trial700.xlsx) · [Evidence and limits](../docs/validation/20261227_UNIFORM700/README.md). Uniform U700 remains on hold.
+
+[M0–M6 spectrum equilibrium and design checks](STUDIES/P36_Hierarchy_235303/ALL_LAYOUTS/HIERARCHY/20261227_235303/Hierarchy.pdf) · [Workbook](STUDIES/P36_Hierarchy_235303/ALL_LAYOUTS/HIERARCHY/20261227_235303/Hierarchy.xlsx) · [Evidence and limits](../docs/validation/20261227_HIERARCHY_CHECK/README.md). Schedule 235303 remains on hold.
+
+[M0–M6 transfer and diaphragm checks](STUDIES/P36_Transfer_235303/ALL_LAYOUTS/TRANSFER/20261227_235303/Transfer.pdf) · [Workbook](STUDIES/P36_Transfer_235303/ALL_LAYOUTS/TRANSFER/20261227_235303/Transfer.xlsx) · [Evidence and limits](../docs/validation/20261227_TRANSFER_CHECK/README.md). Schedule 235303 remains on hold.
+
 Every Excel, Word, PDF, web and table report in one place. Research output, not a design approval.
 
 This is the public copy. Short trials, single figures, model checks, tables with nodes of the model, raw histories and files that name private folders stay on the computer that ran them.
 
 [Exported-size control and 500 to 575 mm wall comparison](STUDIES/Market_sections/README.md) includes the separate diagonal, anchorage and full adjacent-member checks.
 
-**Newer sizes, 24 December 2026.** `STUDIES/Common_sizes` holds an older set of sizes. The [480 × 1,000 mm beam set](../docs/validation/20261224_COMMON_480_SIZES.md) replaces it as the proposal. Its [static and spectrum results for M0 to M6 and first nonlinear trials](../docs/validation/20261225_KOBE_TRIALS_480/README.md) are in a short note of 25 December. On 25 December the walls, beams and some columns got [more bars](../docs/validation/20261225_SHS350x20_SIZES/README.md) and the steel braces became [SHS 350 × 350 × 16 with four ribs of 90 × 14 mm](../docs/validation/20261225_SHS350x16_R90x14_SIZES/README.md). These sizes pass the static and spectrum design in all seven layouts. The trials with all eight earthquakes are still running and decide the final sizes.
+**Archived studies, 24 to 26 December 2026.** `STUDIES/Common_sizes` holds an older set of sizes. The [480 × 1,000 mm beam set](../docs/validation/20261224_COMMON_480_SIZES.md) replaces it as the proposal. Its [static and spectrum results for M0 to M6 and first nonlinear trials](../docs/validation/20261225_KOBE_TRIALS_480/README.md) are in a short note of 25 December. On 25 December the walls, beams and some columns got [more bars](../docs/validation/20261225_SHS350x20_SIZES/README.md) and the steel braces became [SHS 350 × 350 × 16 with four ribs of 90 × 14 mm](../docs/validation/20261225_SHS350x16_R90x14_SIZES/README.md). Since 26 December the ribs are [84 × 15 mm](../docs/validation/20261226_SHS350x16_R84x15_SIZES/README.md). For the current M45, CHS406 and P36 study, see the [joint review](../docs/validation/20261227_JOINTS_AND_PILOT/README.md).
 
 **Wall area correction, 24 December 2026.** The [brace comparison](../docs/validation/20261224_Braces12m.md) and the rerun of `STUDIES/Common_sizes` use two connected 12 m X wall lines. Earlier 6 m X area results are archived for traceability. See [wall grouping](../docs/nbc105/WALL_GROUPING_AW_METHOD.md) and the [period and mesh check](../REVIEW_MAIN/02_ESM/20261224_RAYLEIGH_LUMPED_MASS_AND_MESH_DIRECT_CHECK.md).
 
@@ -22,14 +32,16 @@ This is the public copy. Short trials, single figures, model checks, tables with
 | `<layout>/7_STEEL_DESIGN` | Designed steel, NBC 105:2025 |
 | `<layout>/8_CODE_CHECK` | Code check table, NBC 105:2025 |
 | `ALL_LAYOUTS/LAYOUT_COMPARISON` | Finished runs of several layouts side by side |
-| `ALL_LAYOUTS/COMMON_BARS` | The bars that M0 to M6 share, with every check from gravity to the elastic time history. [Review note](../docs/validation/20261225_COMMON_BARS/README.md) |
+| `ALL_LAYOUTS/COMMON_BARS` | The bars that M0 to M6 share, with every check from gravity to the elastic time history. The newest folder `20261227_CHS406x20_P36` belongs to the [current building](../docs/validation/20261226_CURRENT_BUILDING/README.md). [Review note of the older folder](../docs/validation/20261225_COMMON_BARS/README.md) |
 | `ALL_LAYOUTS/FVD_SIZING` | Size of the dampers in M2, M4 and M6, the response of all layouts and the state of the nonlinear runs. [Review note](../REVIEW_MAIN/09_ENGINEERING_QA/07_DAMPER_SIZING/README.md) |
 | `ALL_LAYOUTS/LINEAR_REVIEW` | Linear review of all layouts |
 | `ALL_LAYOUTS/STIFFNESS` | How the stiffness is calculated, with formulas, clauses and comments. [Review note](../REVIEW_MAIN/09_ENGINEERING_QA/06_STIFFNESS/README.md) |
 | `ALL_LAYOUTS/OUTRIGGER_STOREY_STUDY` | Outrigger storey study |
+| `STUDIES/Peak_Times_8_Earthquakes` | [Second of each earthquake at which every member type is loaded most](STUDIES/Peak_Times_8_Earthquakes/Peak_Times_and_Intervals.docx), XY and YX, with the standard intervals for every quick nonlinear check of M0 to M6. [Workbook](STUDIES/Peak_Times_8_Earthquakes/Peak_Times_and_Intervals.xlsx) · [Settings for other programs](STUDIES/Peak_Times_8_Earthquakes/Intervals.json) |
 | `STUDIES/Anchored480` | The same folders for another set of member sizes |
 | `STUDIES/Common_sizes` | The same folders for another set of member sizes |
 | `STUDIES/Market_sections` | The same folders for another set of member sizes |
+| [P36 connections and pilots](STUDIES/P36_Joint_Review_235303/ALL_LAYOUTS/JOINT_REVIEW/20261227_235303/) | [Current M0 to M6 review](../docs/validation/20261227_JOINTS_AND_PILOT/README.md) and three short M6 Northridge checks. Full records on hold. |
 | `STUDIES/R90` | [Coupling reinforcement, separate Annex B and IS checks and trial pinching](STUDIES/R90/ALL_LAYOUTS/FVD_SIZING/R90_20261225_1453/Checks.html) |
 | `STUDIES/Size480_Beams` | The same folders for another set of member sizes |
 | `STUDIES/Size480_Cages` | The same folders for another set of member sizes |
@@ -66,3 +78,9 @@ This is the public copy. Short trials, single figures, model checks, tables with
 | M6 | [Excel report · Kobe XY ULS](<M6/6_NONLINEAR/M6_Kobe_XY_ULS_1798062430514350900_8460/RUN_REPORT/Run_Report.xlsx>) | Beams held by the rigid floor |
 
 "Beams held by the rigid floor" means that the floor stopped the beams from changing length, which adds axial force and strength to them. Those runs are for comparison only.
+
+## Whole-building checks with the corrected hardware elevations
+
+[Review](STUDIES/P36_WIDTH/ALL_LAYOUTS/UNIFORM/20261227_WIDTH_REVIEW/WidthReview.pdf) · [Word](STUDIES/P36_WIDTH/ALL_LAYOUTS/UNIFORM/20261227_WIDTH_REVIEW/WidthReview.docx) · [RC schedule](STUDIES/P36_WIDTH/ALL_LAYOUTS/UNIFORM/20261227_WIDTH_REVIEW/System.xlsx) · [Amplified 750](STUDIES/P36_WIDTH/ALL_LAYOUTS/UNIFORM/20261227_WIDTH_REVIEW/Level750.xlsx) · [Amplified 800](STUDIES/P36_WIDTH/ALL_LAYOUTS/UNIFORM/20261227_WIDTH_REVIEW/Level800.xlsx) · [Assumptions](../docs/validation/20261227_WIDTH_REVIEW/System.md)
+
+Separate RC, amplified and larger brace-reaction checks. Earthquake runs remain on hold.

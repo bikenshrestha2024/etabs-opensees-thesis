@@ -1,0 +1,8 @@
+layout,prior_ESM,column_ESM,above_tension_bound,beam_ESM,MRSM,revised_spans,capacity_shear_flags,short_piers,roof_ends_outside
+M0,0,0,0,0,0,64,16,100,8
+M1,6,6,6,0,0,64,16,100,8
+M2,0,0,0,0,0,64,16,100,8
+M3,10,10,10,0,0,64,16,100,8
+M4,10,4,4,0,0,64,16,100,8
+M5,10,10,10,0,0,64,16,100,8
+M6,10,4,4,0,0,64,16,100,8

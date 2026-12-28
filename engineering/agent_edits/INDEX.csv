@@ -913,20 +913,29 @@ Date,Editor,Model,Title,Path
 2026-12-24,Claude Code,claude-opus-5-6,"Show which members yield, when and where on the base shear curve, and how the building softens, for one run and across layouts",engineering/agent_edits/2026-12-24/yield-order-and-softening-curves.json
 2026-12-25,Codex,GPT-6,"Show element sizes in the direct GUI and linked Studios, include Common480 exterior anchor loads and replay the proposed reinforcement for M",engineering/agent_edits/2026-12-25/anchored480.json
 2026-12-25,Claude Code,claude-opus-5-6,"Let the diagonal bars of the coupling beams carry the axial force too, redesign M0 to M6 and run all earthquake trials again",engineering/agent_edits/2026-12-25/axial-diagonals.json
+2026-12-25,Claude Code,claude-opus-5-6,"Use beam elements for the coupling beams in every model that can take them, and count the steel braces in the common design",engineering/agent_edits/2026-12-25/beam-elements-by-default.json
 2026-12-25,ChatGPT,GPT-6.2,"Restore headless dependency, standalone provenance tags and model catalog",engineering/agent_edits/2026-12-25/ci-dependency-provenance-repair.json
 2026-12-25,Claude Code,claude-opus-5-6,Add pinching to the coupling-beam hinge without changing any size,engineering/agent_edits/2026-12-25/coupling-beam-pinching.json
 2026-12-25,Claude Code,claude-opus-5-6,"Size the dampers on the present buildings M0 to M6 with Excel and Word files, and make Codex, Claude, the GUI and both Studios use one set o",engineering/agent_edits/2026-12-25/damper-size-present-buildings.json
 2026-12-25,Codex,GPT-6,Recheck anchored Common480 reinforcement and monitor separate 16 mm rib trials,engineering/agent_edits/2026-12-25/detail480-replay.json
+2026-12-25,Claude Code,claude-opus-5-6,"Design the diagonal bars of the coupling beams with shear and axial force of the same combination, and keep results with shell coupling beam",engineering/agent_edits/2026-12-25/diagonal-bars-same-combination.json
+2026-12-25,Codex,GPT-6,Reduce crowding in the direct OpenSeesPy window for individual layouts and the M0–M6 batch,engineering/agent_edits/2026-12-25/direct-window.json
 2026-12-25,Codex,GPT-6,Verify independent quarter-shear moment frames on Size480 M0-M6. Keep Annex B separate,engineering/agent_edits/2026-12-25/frame-quarter.json
 2026-12-25,Claude Code,claude-opus-5-6,"Run short nonlinear trials around the largest ground acceleration of every earthquake pair, to check the sizes of all members",engineering/agent_edits/2026-12-25/ground-peak-trials.json
 2026-12-25,Codex,GPT-6,Find a common wall and inverted-V tube meeting wall shear and brace axial screens,engineering/agent_edits/2026-12-25/iv-wall.json
 2026-12-25,Claude Code,claude-opus-5-6,"Publish the first nonlinear Kobe trials with the common 480 x 1000 mm size set, with the linear and storey stiffness results of M0 to M6",engineering/agent_edits/2026-12-25/kobe-trials-480.json
 2026-12-25,Codex,GPT-6,"Check the exported sizes, size the coupling headers and compare 525, 550 and 575 mm walls with the same inverted-V arrangements",engineering/agent_edits/2026-12-25/market-sections.json
+2026-12-25,Claude Code,Claude Opus 5.6,Merge the two versions of the coupling beam elements,engineering/agent_edits/2026-12-25/merge-coupling-beam-elements.json
+2026-12-25,Codex,GPT-6,Rerun all R90 linear layouts using explicit coupling beams and align wall areas across the workflow,engineering/agent_edits/2026-12-25/r90-beam-design.json
+2026-12-25,Codex,GPT-6,"Include supplier D36 and D40 options, check fixed R90 opening details, local piers and separate sensitivities across M0 to M6",engineering/agent_edits/2026-12-25/r90-fixed-detail.json
 2026-12-25,Codex,GPT-6,"Verify the fixed R90 diagonals, keep Annex B ESM and IS shear separate, and expose a pinching sensitivity for future work",engineering/agent_edits/2026-12-25/r90-fixed-section-replay.json
+2026-12-25,Codex,GPT-6,"Resolve exact Studio member selection and review R90 fixed-section ESM, detailing, anchorage and pier issues",engineering/agent_edits/2026-12-25/r90-groups-followup.json
 2026-12-25,Codex,GPT-6,"Bind the R90 linear workflow, mesh and FVD assignments to both Studio editions and history controls, calibrate pinching and test the fixed-s",engineering/agent_edits/2026-12-25/r90-history-links.json
+2026-12-25,Codex,GPT-6,Use explicit R90 coupling beams in the standalone linear workflow and check the nonlinear modelling basis,engineering/agent_edits/2026-12-25/r90-line-beams.json
 2026-12-25,Codex,GPT-6,Retain inverted-V SHS 350x350x16 with four 90x14 ribs and Cd 5200. Link the latest M0 to M6 linear results and damper sizing in the GUI and ,engineering/agent_edits/2026-12-25/r90-linear-fvd.json
 2026-12-25,Codex,GPT-6,"Resolve M5 columns 90 and 110 in the retained R90 linear review, keep sensitivities separate and leave Claude's NLTHA alone",engineering/agent_edits/2026-12-25/r90-m5-columns.json
 2026-12-25,Codex,GPT-6,"Improve native Tcl ARPACK performance, review R90 member checks and remove obsolete fixed mesh count notices",engineering/agent_edits/2026-12-25/r90-native-members.json
+2026-12-25,Codex,GPT-6,Group R90 members by size in both Studios and examine wall and coupling beam meshes,engineering/agent_edits/2026-12-25/r90-sized-mesh.json
 2026-12-25,Claude Code,claude-opus-5-6,Check every member of M0 to M6 over all earthquake records and settle its size,engineering/agent_edits/2026-12-25/record-demands.json
 2026-12-25,Claude Code,claude-opus-5-6,"Use SHS 350x350x16 with four flat ribs of 90x14 mm for the steel braces of M1, M3, M4, M5 and M6, and answer whether NBC 105:2025 asks for a",engineering/agent_edits/2026-12-25/ribbed-braces.json
 2026-12-25,Claude Code,claude-opus-5-6,"Same sizes and same bars in M0 to M6, elastic time history check of every member, more recorders",engineering/agent_edits/2026-12-25/same-bars-m0-m6.json
@@ -943,3 +952,68 @@ Date,Editor,Model,Title,Path
 2026-12-25,Claude Code,claude-opus-5-6,Give walls and beams enough bars for every case and find one brace size that passes in all layouts,engineering/agent_edits/2026-12-25/wall-bars-brace-tube.json
 2026-12-25,Claude Code,claude-opus-5-6,Run the short trials of all eight earthquake pairs on M0 to M6 and judge the wall shear by deformation,engineering/agent_edits/2026-12-25/wall-shear-strain.json
 2026-12-25,Claude Code,claude-opus-5-6,"Find the shortest piece of every earthquake pair, both components together, that still shows the largest demand",engineering/agent_edits/2026-12-25/window-study.json
+2026-12-26,Claude,claude-opus-5-6,"Check braces, studs and wall plates against the 2022 AISC standards",engineering/agent_edits/2026-12-26/aisc-2022-standards.json
+2026-12-26,Codex,GPT-6,"Compare M45, CHS406.4 and P28 across M0–M6. Resolve the different steel and shear ratios, M2 devices and the NBC period basis",engineering/agent_edits/2026-12-26/chs406.json
+2026-12-26,Codex,GPT-6,"Check rib-free CHS457 M0–M6 with P28 and explicit coupling beams, reconcile saved R84 windows and review the 26 supplied papers for the comm",engineering/agent_edits/2026-12-26/chs457.json
+2026-12-26,Codex,GPT-6,"Check M45 throughout. Derive common M0 to M6 beam, column, wall and coupling schedules from critical actions, allowing reductions up the tow",engineering/agent_edits/2026-12-26/chs457_bars.json
+2026-12-26,Codex,GPT-6,"Review the thirteen supplied PDF files against rib-free CHS457, P28 anchorage and linear force checks across M0–M6. Leave nonlinear historie",engineering/agent_edits/2026-12-26/chs457_detail.json
+2026-12-26,Codex,GPT-6,"Repeat M0–M6 linear checks, compare the six gross shear flags, check CHS457, plate connectors and anchorage and design wall reinforcement us",engineering/agent_edits/2026-12-26/chs457_recheck.json
+2026-12-26,Claude Code,Claude Opus 5.6,"Correct the floor element, the wall concrete beside the steel plate and the gravity load path, and choose sizes with which every member of M",engineering/agent_edits/2026-12-26/floor-element-net-wall-load-path.json
+2026-12-26,Claude Code,Claude Opus 5.6,Repair the floor weights of the standalone OpenSees scripts,engineering/agent_edits/2026-12-26/floor-weight-keys.json
+2026-12-26,Codex,GPT-6,Check floor loading and plate displacement before nonlinear histories in the M0 to M6 study,engineering/agent_edits/2026-12-26/floor550.json
+2026-12-26,Claude Code,Claude Opus 5.6,"Check the joints of braces, wall plate and wall against NBC 105:2025, ANSI/AISC 341-22 and tests, and say what the coupling beam rotation me",engineering/agent_edits/2026-12-26/joints_and_coupling_beams.json
+2026-12-26,Claude Code,Claude Opus 5.6,"Judge the short M1 runs record by record, and find a brace that passes in each of them without a larger size",engineering/agent_edits/2026-12-26/lighter_round_tube.json
+2026-12-26,Claude Code,Claude Opus 5.6,"Show the unconfined and confined strengths of beams, columns, walls and coupling beams from the functions of the nonlinear model, name the d",engineering/agent_edits/2026-12-26/member_strengths.json
+2026-12-26,Codex,GPT-6,"Reanalyse R90 with 25 mm wall plates, check revised common bars, integrate both scripts and prepare the viva",engineering/agent_edits/2026-12-26/p25.json
+2026-12-26,Codex,GPT-6,Test one 25 mm embedded plate with fixed openings and check placement of 90 × 14 ribs on M0–M6. Distinguish the existing 28 mm plate model,engineering/agent_edits/2026-12-26/p25_boundary.json
+2026-12-26,Codex,GPT-6,"Test R90 plate sensitivity with fixed openings and review AISC H6, 700 local proportions, 56 roof ends and IFC coordination",engineering/agent_edits/2026-12-26/p25_h6.json
+2026-12-26,Codex,GPT-6,"Check P28 detailing, pinned force sets and available saved motions for M0 to M6. Link the evidence to the GUI, Revit coordination and both S",engineering/agent_edits/2026-12-26/p28_detail.json
+2026-12-26,Codex,GPT-6,Test alternative ribs and brace ends together with connector sensitivities for the fixed-opening P28 M0 to M6 layouts. Link the results acro,engineering/agent_edits/2026-12-26/p28_joint.json
+2026-12-26,Codex,GPT-6,Retain P28 and 90 × 14 ribs. Verify the seven whole buildings and compare the 70 × 18 alternative with controlled changes to brace and plate,engineering/agent_edits/2026-12-26/p28_linear.json
+2026-12-26,Codex,GPT-6,Match R84 linear and history evidence and test movable 480 x 1200 transfer beams with CHS 323.9 x 35 and P28 connections across all layouts,engineering/agent_edits/2026-12-26/p28_move.json
+2026-12-26,Claude Code,Claude Opus 5.6,"Check the design numbers of M0 to M6 against 33 supplied papers, answer whether the round brace or the wall plate must be larger, and give C",engineering/agent_edits/2026-12-26/papers_against_design.json
+2026-12-26,Claude,claude-opus-5-6,List the R90 plate comparison modules,engineering/agent_edits/2026-12-26/plate-comparison-guides.json
+2026-12-26,Claude Code,Claude Opus 5.6,Show the finished checks of the current building on the 3D page and publish its bar report,engineering/agent_edits/2026-12-26/progress-page-status.json
+2026-12-26,Claude Code,Claude Opus 5.6,"Show sizes, use of strength, progress and assignment of M0 to M6 on one 3D page in the GUI, Module 37, both Studios and Revit, and size the ",engineering/agent_edits/2026-12-26/progress_page_and_brace_end.json
+2026-12-26,Codex,GPT-6,"Assess embedded wall plates, retained RC and alternative R90 reinforcement",engineering/agent_edits/2026-12-26/r90-plates.json
+2026-12-26,Claude,claude-opus-5-6,Average the earthquake records member by member and correct the brace results of M1,engineering/agent_edits/2026-12-26/record-summary-per-member.json
+2026-12-26,Claude Code,Claude Opus 5.6,"Change the ribs of the steel braces to 84 x 15 mm, check the whole tube face for buckling, and size the beams above the braces for the pull ",engineering/agent_edits/2026-12-26/rib_84x15.json
+2026-12-26,Claude Code,Claude Opus 5.6,"Check the shear of the beams together with torsion in the earthquake runs, prepare a round brace tube as a trial option, and name the brace ",engineering/agent_edits/2026-12-26/round_tube_and_torsion.json
+2026-12-26,Claude Code,Claude Opus 5.6,Write the standalone scripts and both Studio files for the current building and join the work of Codex with it,engineering/agent_edits/2026-12-26/studio-current-building.json
+2026-12-26,Claude,claude-opus-5-6,Steel plates inside the shear walls in every analysis,engineering/agent_edits/2026-12-26/wall-steel-plates.json
+2026-12-27,Codex,GPT-6,"Check 4 m storeys, nominal shear, brace receiver mass and P36 connections",engineering/agent_edits/2026-12-27/beam800x1050_floor4000.json
+2026-12-27,Codex,GPT-6,Check common bars and brace connections against M6 Northridge startup,engineering/agent_edits/2026-12-27/connection-pilot-235303.json
+2026-12-27,Codex,GPT-6,Review selective beam widths and depths for M0 to M6 with two 3.80 m storeys and separate the Annex B comparison for numerical research,engineering/agent_edits/2026-12-27/depth650.json
+2026-12-27,Codex,GPT-6,"Continue the same Studio batch with safe concurrency, measured pace, gated Northridge and verified result storage",engineering/agent_edits/2026-12-27/depth650_dispatch.json
+2026-12-27,Codex,GPT-6,Show live nonlinear response peaks and admit a fifth quick check only after all M0 to M6 setups,engineering/agent_edits/2026-12-27/depth650_live_peaks.json
+2026-12-27,Codex,GPT-6,Measure the live 133-window batch and increase parallel execution where resources permit,engineering/agent_edits/2026-12-27/depth650_parallel4.json
+2026-12-27,Codex,GPT-6,"Bind the Depth650 confined reinforcement and nominated FVDs to the GUI quick checks, restore queue rows and verify shear reporting",engineering/agent_edits/2026-12-27/depth650_queue.json
+2026-12-27,Codex,GPT-6,"Recover preloaded MRSM reactions and recheck uniform frames, reinforcement, receivers and plate transfer on M0–M6",engineering/agent_edits/2026-12-27/hierarchy-235303.json
+2026-12-27,Codex,GPT-6,Compare M0 to M6 with idealized interfaces and test confined M2 Northridge startup,engineering/agent_edits/2026-12-27/member4000.json
+2026-12-27,Claude,Claude Opus 5.6,"Start all, Start selected, Pause all, Resume all, live worker limit, top storey movement and sections in the damped NLTHA form. Horizontal w",engineering/agent_edits/2026-12-27/nltha_form_pause_sections.json
+2026-12-27,Codex,GPT-6,Reconcile first-storey and physical support channels on M6 and report the current M0 to M6 basis,engineering/agent_edits/2026-12-27/northridge-base-motion.json
+2026-12-27,Codex,GPT-6,Use the net P36 schedule for the bidirectional Northridge pilot and check device work,engineering/agent_edits/2026-12-27/northridge-net-p36.json
+2026-12-27,Claude Code,Claude Opus 5.6,"Second of each earthquake at which every member type of M0 to M6 is loaded most, in XY and YX, and one fixed set of intervals for every quic",engineering/agent_edits/2026-12-27/peak-times-eight-earthquakes.json
+2026-12-27,Claude Code,Claude Opus 5.6,"Save all forces of the steel plates, let one smaller run pass a waiting setup, and mark the whole earthquake in the run form",engineering/agent_edits/2026-12-27/plate_forces_queue_rule_marker.json
+2026-12-27,Claude,Claude Opus 5.6,"Queue order, Remove, hidden closed attempts and handover of an older queue in the damped NLTHA form. Plate axial force and moment. Plate, co",engineering/agent_edits/2026-12-27/queue_order_and_run_pages.json
+2026-12-27,Codex,GPT-6,Adopt U800 Fe550 and accessible roof loads for the seven M0–M6 layouts and check load assignments and strength,engineering/agent_edits/2026-12-27/roof800.json
+2026-12-27,Claude Code,Claude Opus 5.6,"Excel, Word and curves for every finished run, and one complete set of all layouts for each earthquake",engineering/agent_edits/2026-12-27/run_reports_and_earthquake_sets.json
+2026-12-27,Claude Code,Claude Opus 5.6,Open the current building from every shortcut and both Studios,engineering/agent_edits/2026-12-27/shortcuts-current-building.json
+2026-12-27,Codex,GPT-6,"Check what governs M0 to M6 brace and slab ratios, connection transfer and beam shear",engineering/agent_edits/2026-12-27/transfer-and-flex-235303.json
+2026-12-27,Codex,GPT-6,"Rebuild the U700 trial and recheck M0–M6 frame, plate, braces and jambs before paired earthquake records",engineering/agent_edits/2026-12-27/uniform700.json
+2026-12-27,Codex,GPT-6,"Rebuild the U800 trial and recheck M0–M6 frame, plate, braces and jambs before paired earthquake records",engineering/agent_edits/2026-12-27/uniform800.json
+2026-12-27,Codex,GPT-6,"Reconcile the earlier Wall600 frame, compare M0 first and evaluate uniform reinforcement across seven updated models",engineering/agent_edits/2026-12-27/width_review.json
+2026-12-27,Codex,GPT-6,Test the larger brace reaction with closer ties at the 20 flagged beam ends,engineering/agent_edits/2026-12-27/width_spacing.json
+2026-12-28,ChatGPT,GPT-6.2,Reconcile CI dependency repair with current main,engineering/agent_edits/2026-12-28/ci-dependency-reconcile.json
+2026-12-28,Codex,GPT-6,Exclude Windows sleep and manual holds from each Studio estimate and the Depth650 queue,engineering/agent_edits/2026-12-28/depth650_active_timing.json
+2026-12-28,Codex,GPT-6,Highlight finished NLTHA runs below the live queue in Studio,engineering/agent_edits/2026-12-28/depth650_finished_rows.json
+2026-12-28,Codex,GPT-6,"Trace P36, corner column and brace comparisons in the first 12 Depth650 intervals",engineering/agent_edits/2026-12-28/depth650_force_review12.json
+2026-12-28,Codex,GPT-6,"Check P36 recovery, corner-column interaction and brace properties across 14 completed windows",engineering/agent_edits/2026-12-28/depth650_section_verification14.json
+2026-12-28,Codex,GPT-6,Preserve Depth650 published checks and compare installed M0 to M6 reinforcement and plate recorders,engineering/agent_edits/2026-12-28/depth650_session_review.json
+2026-12-28,Codex,GPT-6,Unify the Depth650 active clock and run controls in Studio,engineering/agent_edits/2026-12-28/depth650_single_studio.json
+2026-12-28,Codex,GPT-6,Evaluate first 12 completed Depth650 intervals and compare M0–M6 Loma Prieta XY,engineering/agent_edits/2026-12-28/depth650_sizing_review12.json
+2026-12-28,Claude Code,Claude Opus 5.6,Free space on the system drive without losing a result,engineering/agent_edits/2026-12-28/older_results_on_second_drive.json
+2026-12-28,Claude Code,Claude Opus 5.6,Move nine more older result folders to the second drive,engineering/agent_edits/2026-12-28/older_results_second_move.json
+2026-12-28,Claude Code,Claude Opus 5.6,"Start the next run when one ends, also when memory is short",engineering/agent_edits/2026-12-28/queue_memory_of_running_solvers.json
+2026-12-28,Claude Code,Claude Opus 5.6,Let a queue be handed over a second time,engineering/agent_edits/2026-12-28/queue_takeover_ignores_itself.json
+2026-12-28,Claude Code,Claude Opus 5.6,"Run form with filters, record times, sizes and strengths, and a remark on runs to repeat",engineering/agent_edits/2026-12-28/run_form_filters_and_sizes.json

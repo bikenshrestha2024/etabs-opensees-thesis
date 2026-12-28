@@ -991,7 +991,9 @@ def collect(root):
             from components.model.wall_effective_stiffness import torsion_trial
             factors = torsion_trial(cfg, matrix.read(folder / MODEL))
             row.update(compatibility_beams=len(factors), J_factor=next(iter(factors.values())))
-        row["header_basis"] = ("Beam shell E sensitivity" if "beam_shell_objects" in trial else "Wall model")
+        from components.model.lintel_beam_hinge import coupling_beam_basis
+        row["header_basis"] = ("Beam elements, PEER Table 4-3" if coupling_beam_basis(cfg, "elastic")
+                               else "Beam shell E sensitivity" if "beam_shell_objects" in trial else "Wall model")
         if trial.get("guided_header"):
             from components.model.wall_effective_stiffness import guided_factor
             row["header_basis"] = "PEER guided shell sensitivity"

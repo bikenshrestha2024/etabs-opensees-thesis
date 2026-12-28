@@ -16,7 +16,7 @@ from typing import NamedTuple
 
 import numpy as np
 
-from components.nonlinear_time_history import full_recorders as recorders, material_states, member_histories, member_states
+from components.nonlinear_time_history import aci_wall_shear, full_recorders as recorders, material_states, member_histories, member_states
 from components.nonlinear_time_history.damped_outrigger import DRIFT_LIMITS
 from components.validation import report_sources
 
@@ -27,9 +27,9 @@ AXES = "XY"
 CATEGORIES = dict(BEAM="Beams", COLUMN="Columns", WALL="Walls")
 NEAR = 0.95             # a brace within 5 % of a strength is named as being at it
 MOST_ROWS = 2100        # longest time table: a 41 s record at 0.02 s
-NAMES = ("Storeys", "Building history", "Storey histories", "Beams", "Columns", "Walls", "Wall piers", "Wall planes", "Openings", "Coupling beams", "Braces", "Dampers", "Slabs",
-         "Yielding", "Material state count", "State timeline", "Material states", "Histories", "Energy", "Run time", "Checks")
-LATER = ("Run time", "Wall planes")      # runs before 24 December 2026 did not save them
+NAMES = ("Storeys", "Building history", "Storey histories", "Beams", "Columns", "Walls", "Wall piers", "Steel plates", "Wall planes", "Wall shear ACI", "Openings", "Coupling beams", "Braces", "Dampers", "Slabs",
+         "Concrete strengths", "Section strengths", "Yielding", "Material state count", "State timeline", "Material states", "Histories", "Energy", "Run time", "Checks")
+LATER = ("Run time", "Wall planes", "Wall shear ACI")      # runs before 24 and 25 December 2026 did not save them
 
 
 class Column(NamedTuple):
@@ -105,6 +105,77 @@ def _group(run, category):
     return names, tags, {c: k for k, c in enumerate(channels)}, data
 
 
+def _design(run):
+    """The design whose bars and plates the run used, or None."""
+    return _json(run["folder"] / "Reinforcement_Design.json")
+
+
+def _plates(run):
+    """All forces of the steel plate of every pier, from the histories of its cuts."""
+    from components.nonlinear_time_history import wall_steel_plates as steel
+
+    walls, saved = {w["pier"]: w for w in (_design(run) or {}).get("walls", ()) if w.get("plate_mm")}, _group(run, "PIER")
+    if not walls or saved is None or "V_PLATE_kN" not in saved[2]:
+        return None
+    names, _, at, data = saved
+    base, rows = np.array(run["index"]["storey_base_z_m"]), {}
+    for k, name in enumerate(names):
+        pier = name.split("@")[0]
+        if pier not in walls:
+            continue
+        wall, series = walls[pier], {c: np.array(data[:, k, i], float) for c, i in at.items() if "PLATE" in c}
+        area = wall["length_mm"] * wall["plate_mm"]
+        row = rows.setdefault(pier, dict(storey=int(np.searchsorted(base, float(pier.split("_Z")[1].split("-")[0]) + 1e-3)), pier=pier, length_mm=wall["length_mm"],
+                                         plate_mm=wall["plate_mm"], shear_strength_kN=steel.STRENGTH_FACTOR * steel.SHEAR_YIELD * steel.FY * area / 1e3))
+        found = {f"{c.replace('_PLATE', '')}": float(abs(v).max()) for c, v in series.items() if c != "N_PLATE_kN"}
+        if "N_PLATE_kN" in series:
+            n = series["N_PLATE_kN"]
+            found.update(compression_kN=max(0., float(n.max())), tension_kN=max(0., -float(n.min())),
+                         use=float(steel.elastic_use(wall, n, series["M_PLATE_kNm"], abs(series["V_PLATE_kN"]))[1].max()))
+        row.update({c: max(row.get(c, 0.), v) for c, v in found.items()})
+    n = "#,##0"
+    return Table("Steel plates", "Peak forces of the steel plate in every wall pier", (
+        Column("storey", "Storey", "0"), Column("pier", "Pier", "@"), Column("length_mm", "Length (mm)", n), Column("plate_mm", "Plate (mm)", "0"),
+        Column("V_kN", "In-plane shear (kN)", n), Column("shear_strength_kN", "Shear strength (kN)", n), Column("ratio", "Shear / strength", "0.00", "{V_kN}/{shear_strength_kN}"),
+        Column("compression_kN", "Axial compression (kN)", n), Column("tension_kN", "Axial tension (kN)", n), Column("M_kNm", "In-plane moment (kN·m)", n),
+        Column("V_OUT_kN", "Out-of-plane shear (kN)", n), Column("M_OUT_kNm", "Out-of-plane moment (kN·m)", "0.0"), Column("T_kNm", "Torsion (kN·m)", "0.0"),
+        Column("use", "Use by axial force, bending and shear together", "0.00")),
+        [dict(r, ratio=r["V_kN"] / r["shear_strength_kN"]) for r in rows.values()],
+        "The plate works with the wall, so these are parts of the pier forces. Shear strength 0.9 × 0.6 Fy A, ANSI/AISC 341-22 Eq. H6-1, p. 9.1-126. "
+        "Runs that started before 23:36 on 27 December 2026 saved the in-plane forces only, and the first of them only the shear.")
+
+
+def _strengths(run):
+    """Concrete and section strengths with and without the hoops, for the bars of this run."""
+    design = _design(run)
+    if not design or not design.get("steel_fy_MPa") or not design.get("cover_mm") or not design.get("beams"):
+        return []
+    from components.nbc105 import member_strengths
+
+    concrete, moments = member_strengths.concrete_rows(design), member_strengths.moment_rows(design)
+    basis = "Confined concrete after Mander et al. 1988, doi:10.1061/(ASCE)0733-9445(1988)114:8(1804). The values come from the functions that build the solver model."
+    n = "#,##0"
+    return [
+        Table("Concrete strengths", "Unconfined and confined concrete of every member size", (
+            Column("element", "Members", "@"), Column("size", "Size (mm)", "@"), Column("members", "Rows of the design", "0"), Column("hoops", "Hoops (mm)", "@"),
+            Column("fck_MPa", "Cube strength (MPa)"), Column("design_MPa", "Design stress (MPa)"), Column("cylinder_MPa", "Unconfined strength (MPa)"),
+            Column("fcc_low_MPa", "Confined strength, lowest (MPa)"), Column("fcc_high_MPa", "Confined strength, highest (MPa)"),
+            Column("gain", "Confined / unconfined, lowest", "0.00", "{fcc_low_MPa}/{cylinder_MPa}"), Column("peak_pct", "Strain at unconfined strength (%)", "0.00"),
+            Column("lost_pct", "Unconfined concrete lost at (%)", "0.00"), Column("ecc_low_pct", "Strain at confined strength, lowest (%)", "0.00"),
+            Column("ecc_high_pct", "Strain at confined strength, highest (%)", "0.00"), Column("ecu_low_pct", "Hoops break at, lowest (%)", "0.00"),
+            Column("ecu_high_pct", "Hoops break at, highest (%)", "0.00")),
+            [dict(r, gain=r["fcc_low_MPa"] / r["cylinder_MPa"] if r["fcc_low_MPa"] else None) for r in concrete],
+            basis + " The small cage of a coupling beam diagonal lies outside the hoop ratios for which the formula was tested. Its value informs only. The strength of the coupling "
+            "beams in the model comes from their diagonal bars."),
+        Table("Section strengths", "Strength of the governing beam and column of every size, with unconfined and with confined concrete", (
+            Column("element", "Members", "@"), Column("size", "Size (mm)", "@"), Column("member", "Member", "@"), Column("z_m", "Level (m)", "0.00"), Column("reason", "Chosen for", "@"),
+            Column("direction", "Bending", "@"), Column("plain_axial_kN", "Axial strength, unconfined (kN)", n), Column("confined_axial_kN", "Axial strength, confined core alone (kN)", n),
+            Column("axial_kN", "Axial force for the moment (kN)", n), Column("design_kNm", "Factored design moment strength (kN·m)", n),
+            Column("plain_kNm", "Moment strength, unconfined (kN·m)", n), Column("confined_kNm", "Moment strength, confined (kN·m)", n),
+            Column("plain_ductility", "Curvature ductility, unconfined", "0.0"), Column("confined_ductility", "Curvature ductility, confined", "0.0"),
+            Column("ended_by", "Confined section ends by", "@")), moments, "Bent in OpenSees at constant axial force, without safety factors. " + basis)]
+
+
 def _states(run):
     """Rows of the material states, saved or worked out from the histories of an unfinished run."""
     rows = _csv(run["data"] / material_states.FILE)
@@ -120,7 +191,7 @@ def _states(run):
 
 def _state_text(run):
     """{solver tag: state in words}. An older run has only the three states of the strain screen."""
-    found = {int(r["element"]): material_states.TEXT[r["state"]] for r in run["materials"]}
+    found = {int(r["element"]): material_states.TEXT[r["state"]] for r in run.get("materials") or ()}
     return found or {int(r["element"]): r["state"].replace("_", " ").capitalize() for r in run["states"]}
 
 
@@ -318,6 +389,20 @@ def _planes(run):
         "at one instant. The Wall piers table grades each pier by itself.")
 
 
+def _aci(run):
+    """Wall shear by ACI 318-25 Appendix A. [REF ACI 318-25 §A.11.3.2.1, p. 630; docs/source/components/nonlinear_time_history/report_tables.py.md]"""
+    rows = [dict(scope=aci_wall_shear.SCOPES[r["scope"]], storey=int(r["storey"]), member=r["member"], stress=_number(r["stress_MPa"]), limit=_number(r["limit_MPa"]),
+                 use=_number(r["use"]), decides=str(r["decides"]).capitalize()) for r in run.get("aci_checks") or ()]
+    if not rows:
+        return None
+    return Table("Wall shear ACI", "Wall shear against ACI 318-25 Appendix A", (
+        Column("scope", "Checked together", "@"), Column("storey", "Storey", "0"), Column("member", "Wall or pier", "@"), Column("stress", "Shear stress on the net area (MPa)", "0.00"),
+        Column("limit", "Allowed mean of the records (MPa)", "0.00"), Column("use", "Stress / allowed", "0.00", "{stress}/{limit}"), Column("decides", "Strength set by", "@")), rows,
+        aci_wall_shear.RULE + ". Allowed stress = 0.75 × 0.9 Vne / 1.3 with Vne = 1.5 (0.166 √f'ce + ρ fy) in MPa, at most 1.00 √f'c for all walls of a direction and "
+        "1.25 √f'c for one pier. The code prints these in psi as 2, 12 and 15. A wall with a steel plate may use the plate alone instead: "
+        "0.9 × 0.6 Fy × plate / wall thickness / 1.3, ANSI/AISC 341-22 Eq. H6-1, p. 9.1-126. The rule judges the mean of the records, so one run alone is no verdict.")
+
+
 def _coupling(run):
     checks = {r["beam"]: r for r in run["beam_checks"]}
     if not checks:
@@ -339,7 +424,7 @@ def _coupling(run):
                  "Losing strength" if plateau and turn > plateau else "Yielded")
         rows.append(dict(storey=int(check["storey"].lower().replace("story", "")), beam=name, bay=check["bay"], length_m=lengths.get(name),
                          shear_kN=_number(check["shear_kN"]), capacity_kN=_number(check["capacity_kN"]), ratio=_number(check["shear_ratio"]),
-                         N_kN=one.get("N_kN"), V_OUT_kN=one.get("V_OUT_kN"), T_kNm=one.get("T_kNm"), end_moment_kNm=one.get("end"),
+                         N_kN=one.get("N_kN"), V_OUT_kN=one.get("V_OUT_kN"), T_kNm=one.get("T_kNm"), M_OUT_kNm=one.get("M_OUT_kNm"), end_moment_kNm=one.get("end"),
                          slip_mm=1000 * float(abs(slip).max()) if slip is not None else None, rotation_mrad=1000 * turn, plateau_mrad=1000 * plateau,
                          state=state))
     return Table("Coupling beams", "Peak forces and rotation of every coupling beam", (
@@ -347,6 +432,7 @@ def _coupling(run):
         Column("shear_kN", "Shear (kN)", "#,##0"), Column("capacity_kN", "Shear capacity (kN)", "#,##0"),
         Column("ratio", "Shear / capacity", "0.00", "{shear_kN}/{capacity_kN}"), Column("N_kN", "Axial force (kN)"),
         Column("V_OUT_kN", "Sideways shear (kN)"), Column("T_kNm", "Torsion (kN·m)"), Column("end_moment_kNm", "End moment (kN·m)", "#,##0"),
+        Column("M_OUT_kNm", "Sideways moment (kN·m)"),
         Column("slip_mm", "Mid-span slip (mm)", "0.00"), Column("rotation_mrad", "Hinge rotation (mrad)", "0.00"),
         Column("plateau_mrad", "Strength loss starts (mrad)", "0.0"), Column("state", "State", "@")), rows,
         "The hinge stands at mid-span. The end moment is the mid-span moment plus or minus shear times half the length, at the same time.")
@@ -702,6 +788,11 @@ def _checks(run, tables):
         add("Wall piers above the shear stress limit", sum((r["ratio"] or 0) > 1 for r in piers.rows), 0, "0", bad="ABOVE LIMIT", reference=f"{report_sources.nbc('A 5.2(3)')}, of {len(piers.rows)} piers")
         add("Wall piers that need more horizontal steel", sum(r["screen"] == "More horizontal steel" for r in piers.rows), 0, "0", bad="ABOVE LIMIT",
             reference=f"{report_sources.nbc('A 5.2(4)')}, piers below the stress limit")
+    if "Wall shear ACI" in tables:
+        for scope in aci_wall_shear.SCOPES.values():
+            some = [r["use"] for r in tables["Wall shear ACI"].rows if r["scope"] == scope]
+            if some:
+                add(f"Highest wall shear by ACI 318-25, {scope[0].lower()}{scope[1:]}", max(some), 1., "0.00", bad="ABOVE IN THIS RECORD", reference=aci_wall_shear.RULE + ". The mean of the records decides")
     if coupling:
         add("Coupling beams past the start of strength loss", sum(r["rotation_mrad"] > r["plateau_mrad"] for r in coupling.rows), 0, "0",
             reference=f"{report_sources.paper('L112').short}, Table 5, of {len(coupling.rows)} beams")
@@ -715,28 +806,36 @@ def _checks(run, tables):
         "These are screens of one analysis. They are not a design approval.")
 
 
+def dampers(run):
+    """Peak response of every damper of a run, or None. [REF docs/source/components/nonlinear_time_history/report_tables.py.md]"""
+    inputs = _json(run["folder"] / "Inputs.json") or {}
+    run["devices"] = inputs.get("devices") or (_json(run["data"] / "Supplemental_FVD_Installation.json") or {}).get("devices", [])
+    run["damper_speed"] = _speeds(run) if run["dampers"] and run["plan"]["level"] != "ELASTIC_TOWER" else {}
+    return _dampers(run)
+
+
 def build(run):
     """All tables that the saved files of a run can give. ``run`` comes from ``result_book.load_run``.
 
     [REF docs/source/components/nonlinear_time_history/report_tables.py.md]
     """
     inputs = _json(run["folder"] / "Inputs.json") or {}
-    run["devices"] = inputs.get("devices") or (_json(run["data"] / "Supplemental_FVD_Installation.json") or {}).get("devices", [])
+    damper_table = dampers(run)
     run["records"], run["layout"], run["model_sha256"] = inputs.get("records", []), inputs.get("layout", ""), inputs.get("model_sha256", "")
-    run["damper_speed"] = _speeds(run) if run["dampers"] and run["plan"]["level"] != "ELASTIC_TOWER" else {}
     run["materials"] = _states(run) if run["index"] else []
     run["payload"] = payload(run)
     found = {"Storeys": _storeys(run), "Building history": _building(run), "Storey histories": _storey_history(run)}
     if run["index"]:
         found.update(Beams=_frames(run, "BEAM"), Columns=_frames(run, "COLUMN"), Walls=_walls(run))
         run["pier_table"] = found["Wall piers"] = _piers(run)
-        found["Wall planes"] = _planes(run)
+        found["Wall planes"], found["Wall shear ACI"], found["Steel plates"] = _planes(run), _aci(run), _plates(run)
+        found.update({t.name: t for t in _strengths(run)})
         found["Coupling beams"] = _coupling(run)
         found["Openings"] = _openings(run, found["Coupling beams"])
         found.update(Braces=_braces(run), Slabs=_slabs(run), Histories=_histories(run))
         found.update({t.name: t for t in _material_tables(run)})
         found["Yielding"] = _yielding(run)
-    found.update(Dampers=_dampers(run), Energy=_energy(run), **{"Run time": _run_time(run)})
+    found.update(Dampers=damper_table, Energy=_energy(run), **{"Run time": _run_time(run)})
     found["Checks"] = _checks(run, {k: t for k, t in found.items() if t})
     return [found[n] for n in NAMES if found.get(n) is not None]
 

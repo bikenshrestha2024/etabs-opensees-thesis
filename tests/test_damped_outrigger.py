@@ -13,6 +13,38 @@ from components.ui import studio_damped_nltha as ui
 from components.ui import studio_device_workflow as workflow
 
 
+@pytest.mark.parametrize("mode,reason", [("TEMPLATE", "designed P36"), ("DESIGNED", "No matched P36")])
+def test_depth650_refuses_missing_design_before_coupling_or_history(tmp_path, monkeypatch, mode, reason):
+    from components.nbc105 import reinforcement_design as rd
+    from components.nonlinear_time_history import pardiso_system
+
+    case = SimpleNamespace(root=tmp_path, model_path=tmp_path / "model.json",
+                           config_path=tmp_path / "config.json", model_sha256="current")
+    case.config_path.write_text(json.dumps(dict(member_scope=dict(study="Depth650_4000"))))
+    case.model_path.write_text(json.dumps(dict(shells=[dict(properties=dict(steel_plate_m=.036))],
+                                                frames=[dict(properties=dict(section="Beam 650*1050"))])))
+    monkeypatch.setattr(pardiso_system, "library", lambda: None)
+    monkeypatch.setattr(rd, "run", lambda *_: pytest.fail("Automatic design is not the common schedule"))
+    monkeypatch.setattr(d, "coupling_demand", lambda *_: pytest.fail("No solve expected"))
+    records = [dict(dt=.02, duration=39.96, source="A"), dict(dt=.02, duration=39.96, source="B")]
+    plan = d.make_plan(event="Northridge", orientation="XY", limit_state="ULS", level="NONLINEAR_RC",
+                       reinforcement=mode, duration_s=.02)
+    with pytest.raises(ValueError, match=reason):
+        d.run_nonlinear_rc(case, plan, [], records, tmp_path)
+
+
+def test_depth650_requires_matching_fe550_and_p36_schedule():
+    case = SimpleNamespace(model_sha256="current", config_sha256="config")
+    example = dict(model_sha256="current", config_sha256="config", steel_fy_MPa=550,
+                   beams=[{}], columns=[{}], coupling_beams=[{}]*100)
+    for update in (dict(config_sha256="old"), dict(model_sha256="old"), dict(steel_fy_MPa=500),
+                   dict(beams=[]), dict(columns=[]), dict(coupling_beams=[])):
+        with pytest.raises(ValueError, match="full Fe550 schedule"):
+            d._depth650_boundaries(case, {}, dict(example, **update))
+    with pytest.raises(ValueError, match="one assignment to each pier"):
+        d._depth650_boundaries(case, {}, example)
+
+
 class Solver:
     """Record algorithm changes and fail the listed (algorithm, dt) attempts."""
 
@@ -167,6 +199,7 @@ def test_queue_respects_workers_and_stop_marks_partial_runs(tmp_path, monkeypatc
 
     monkeypatch.setattr(opensees_studio_case, "load_case", lambda root: root)
     monkeypatch.setattr(workflow, "_receipt", lambda root: tmp_path / "links/review.json")
+    monkeypatch.setattr(ui.shutil, "disk_usage", lambda root: SimpleNamespace(free=20 * 2**30))
     monkeypatch.setattr(batch_execution, "_memory_sample", lambda pids: (2**40, [2**30] * len(pids)))
     queue = ui.Queue(popen=lambda *a, **k: Process())
     queue.add(ui.make_jobs([("M2", tmp_path, "abc")], ["A", "B", "C"], ("XY",), OPTIONS), 2)
@@ -229,9 +262,12 @@ def test_all_nonlinear_choice_covers_every_layout_and_skips_finished_or_running_
         assert part in text
 
 
-def test_run_table_fits_its_window():
-    """The window is 1060 px wide and leaves 1003 px to the table. Columns that do not fit are cut off on the right."""
-    assert sum(ui.COLUMNS.values()) <= 1000
+def test_columns_fill_a_wide_window_and_keep_their_width_in_a_narrow_one():
+    """A narrow window scrolls sideways. It must not squeeze the columns until the numbers are cut."""
+    natural = list(ui.COLUMNS.values())
+    assert ui.column_widths(natural, sum(natural) - 300) == natural
+    wide = ui.column_widths(natural, sum(natural) + 230)
+    assert sum(wide) == sum(natural) + 230 and all(a >= b for a, b in zip(wide, natural, strict=True))
 
 
 def test_scan_once_per_model_and_remove_duplicate_full_jobs(tmp_path, monkeypatch):
@@ -465,6 +501,7 @@ def test_a_run_that_stops_still_gets_its_result_book(tmp_path, monkeypatch):
     record = dict(event="Kobe", component="X", dt=.01, duration=1., source_sha256="d" * 64)
     monkeypatch.setattr(opensees_studio_case, "load_case", lambda root: _case(tmp_path))
     monkeypatch.setattr(opensees_studio_inputs, "_linked_motions", lambda case: [record, dict(record, component="Y")])
+    monkeypatch.setattr("components.model.common_sections.require_current", lambda root: None)      # a stand-in without a model file
     monkeypatch.setattr(workflow, "_receipt", lambda case: tmp_path / "none.json")
 
     def stops(*_):
@@ -493,6 +530,7 @@ def test_a_finished_run_is_compressed_after_its_report(tmp_path, monkeypatch):
     record = dict(event="Kobe", component="X", dt=.01, duration=1., source_sha256="d" * 64)
     monkeypatch.setattr(opensees_studio_case, "load_case", lambda root: _case(tmp_path))
     monkeypatch.setattr(opensees_studio_inputs, "_linked_motions", lambda case: [record, dict(record, component="Y")])
+    monkeypatch.setattr("components.model.common_sections.require_current", lambda root: None)      # a stand-in without a model file
     monkeypatch.setattr(workflow, "_receipt", lambda case: tmp_path / "none.json")
 
     def solve(case, plan, devices, records, out):
@@ -592,11 +630,10 @@ def test_a_run_that_is_still_setting_up_holds_the_next_start(tmp_path, monkeypat
 def test_the_form_checks_all_records_of_the_folder_that_holds_the_layouts(tmp_path):
     (tmp_path / "M3").mkdir()
     assert ui.records_command(tmp_path / "M3")[-2:] == ["components.nonlinear_time_history.record_demands", str(tmp_path.resolve())]
-    assert ui.windows_command(tmp_path / "M3")[-2:] == ["components.nonlinear_time_history.window_study", str(tmp_path.resolve())]
     assert ui.dampers_command(tmp_path / "M3")[-2:] == ["components.sections.fvd_building_sizing", str(tmp_path.resolve())]
     assert ui.common_command(tmp_path / "M3")[-3:] == ["components.nbc105.common_design", str(tmp_path.resolve()), "--report"]
     assert ui.elastic_command(tmp_path / "M3")[-2:] == ["components.linear_time_history.member_check", str(tmp_path / "M3")]
-    for command in (ui.records_command, ui.windows_command, ui.dampers_command, ui.common_command):
+    for command in (ui.records_command, ui.dampers_command, ui.common_command):
         with pytest.raises(ValueError, match="M0 to M6"):
             command(tmp_path)
 
@@ -605,6 +642,7 @@ def test_only_the_first_run_of_a_layout_reserves_the_large_setup_memory(tmp_path
     """The coupling-beam solution is saved for each layout, so later runs never reach that peak."""
     from components.nonlinear_time_history import batch_execution
 
+    monkeypatch.setattr(ui.shutil, "disk_usage", lambda root: SimpleNamespace(free=20 * 2**30))
     monkeypatch.setattr(batch_execution, "_memory_sample", lambda pids: (5 * 2**30, [int(2.5 * 2**30)] * len(pids)))
     choice = dict(OPTIONS, level="NONLINEAR_RC", reinforcement="DESIGNED")
     first, second = ui.make_jobs([("M2", tmp_path, "a" * 64)], ["A", "B"], ("XY",), choice)
@@ -619,3 +657,22 @@ def test_only_the_first_run_of_a_layout_reserves_the_large_setup_memory(tmp_path
     assert not queue._room(second)
     (saved / f"ULS_{ui.runner.HINGE_BASIS}_{'a' * 12}_{'b' * 12}.json").write_text("{}")
     assert queue._room(second)
+
+
+def test_studio_reserve_blocks_only_new_dispatch(tmp_path, monkeypatch):
+    job = ui.make_jobs([("M0", tmp_path, "a" * 64)], ["A"], ("XY",), OPTIONS)[0]
+    queue = ui.Queue()
+    for free, ready in ((12 * 2**30 - 1, False), (12 * 2**30, True)):
+        monkeypatch.setattr(ui.shutil, "disk_usage", lambda root: SimpleNamespace(free=free))
+        assert queue._room(job) is ready
+        assert queue.low_space is (not ready)
+
+
+def test_intervals_of_every_queue_count_for_the_full_record_with_the_present_model_only(tmp_path):
+    row = lambda layout, status, part=1, model="new": dict(layout=layout, pair="Kobe", direction="XY", part=part, status=status, model_sha256=model)
+    for name, jobs in (("20261227_100000", [row("M0", "DONE"), row("M1", "FAILED"), row("M2", "DONE", model="old")]),
+                       ("20261227_110000", [row("M1", "DONE"), row("M2", "RUNNING"), row("M3", "DONE", part=0)])):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "Status.json").write_text(json.dumps(dict(jobs=jobs)))
+    found = d._finished_intervals(tmp_path, {f"M{i}": "new" for i in range(4)})
+    assert found == {("M0", "Kobe", "XY", "1"), ("M1", "Kobe", "XY", "1")}

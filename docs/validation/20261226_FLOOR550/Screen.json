@@ -1,0 +1,873 @@
+{
+  "source": "20261226_230155",
+  "layouts": {
+    "M0": {
+      "model_sha256": "6a62d8279668aed939bc08e638b9c20b928de9b40ba2b0d5c024a111a44b5925",
+      "design_sha256": "54d38826c70861c78a3a1b984f3cce2dfa01a0fb35fe5aff53459120ef030bee",
+      "ledger_sha256": "d7b3eb1f9e4a73cfab216a6178858232a88d5dbfbd576596ebed2b1546b9d15d",
+      "combinations": 49,
+      "modal": {
+        "SLS": {
+          "mass_percent": {
+            "X": 94.2720708083939,
+            "Y": 90.55624748784805
+          },
+          "modes": 48,
+          "esm_eligible": true,
+          "scales": {
+            "X_Eminus": 1.2849354415825471,
+            "X_Eplus": 1.2849354415789613,
+            "Y_Eminus": 1.3423394655459429,
+            "Y_Eplus": 1.3423403339789517
+          }
+        },
+        "ULS": {
+          "mass_percent": {
+            "X": 94.22768435761083,
+            "Y": 90.36339929302552
+          },
+          "modes": 48,
+          "esm_eligible": false,
+          "scales": {
+            "X_Eminus": 1.2633431048889736,
+            "X_Eplus": 1.2633431048844714,
+            "Y_Eminus": 1.5355223251884558,
+            "Y_Eplus": 1.535523234719762
+          }
+        }
+      },
+      "gravity_kN": 319746.707995535,
+      "jobs": {
+        "GRAVITY": "DONE",
+        "LOAD_PATH": "DONE",
+        "COMBINATIONS_ULS": "DONE",
+        "RAYLEIGH_ULS": "DONE",
+        "COMBINATIONS_SLS": "DONE",
+        "RAYLEIGH_SLS": "DONE"
+      },
+      "job": "20261226_224925_588292",
+      "gravity_run": "20261226_224931_650460",
+      "wall_peak_history_use": null,
+      "approved": false,
+      "histories": false,
+      "member_checks": {
+        "beams": {
+          "checked": 1786,
+          "flags": 0,
+          "peak": 0.9998720447916526,
+          "archive_flags": 0
+        },
+        "braces": {
+          "checked": 0,
+          "flags": 0,
+          "peak": null,
+          "archive_flags": 0
+        },
+        "columns": {
+          "checked": 450,
+          "flags": 0,
+          "peak": 0.9902691835410854,
+          "archive_flags": 0
+        },
+        "coupling_beams": {
+          "checked": 100,
+          "flags": 0,
+          "peak": 0.999646796233582,
+          "archive_flags": 0
+        },
+        "joints": {
+          "checked": 900,
+          "flags": 0,
+          "archive_flags": 0
+        },
+        "slabs": {
+          "checked": 350,
+          "flags": 0,
+          "peak": 0.9930707675371194,
+          "archive_flags": 0
+        },
+        "walls": {
+          "checked": 225,
+          "flags": 0,
+          "peak": 0.7020016334326384,
+          "archive_flags": 0
+        }
+      },
+      "dampers": []
+    },
+    "M1": {
+      "model_sha256": "d5bfffe62aedfe7da88a5e3152bf445e73db396f4740b55023ddd8e6f1b9f550",
+      "design_sha256": "81e56ed4830c263c343918627417a2b3a946257f24409b74ceae02dd6170570a",
+      "ledger_sha256": "4327f97cb1626981e23a8928f1ad542bc8b27048f55f333b4081170752e196a3",
+      "combinations": 49,
+      "modal": {
+        "SLS": {
+          "mass_percent": {
+            "X": 94.29140717972145,
+            "Y": 90.73268183231403
+          },
+          "modes": 48,
+          "esm_eligible": true,
+          "scales": {
+            "X_Eminus": 1.2835419387392022,
+            "X_Eplus": 1.2835419387385276,
+            "Y_Eminus": 1.3035709103824513,
+            "Y_Eplus": 1.3035718074523766
+          }
+        },
+        "ULS": {
+          "mass_percent": {
+            "X": 94.25054331383569,
+            "Y": 90.54258812230775
+          },
+          "modes": 48,
+          "esm_eligible": false,
+          "scales": {
+            "X_Eminus": 1.266626514098387,
+            "X_Eplus": 1.2666265140967004,
+            "Y_Eminus": 1.4577038744865252,
+            "Y_Eplus": 1.4577047818563904
+          }
+        }
+      },
+      "gravity_kN": 319927.66001618304,
+      "jobs": {
+        "GRAVITY": "DONE",
+        "LOAD_PATH": "DONE",
+        "COMBINATIONS_ULS": "DONE",
+        "RAYLEIGH_ULS": "DONE",
+        "COMBINATIONS_SLS": "DONE",
+        "RAYLEIGH_SLS": "DONE"
+      },
+      "job": "20261226_224940_206093",
+      "gravity_run": "20261226_224946_865503",
+      "wall_peak_history_use": null,
+      "approved": false,
+      "histories": false,
+      "member_checks": {
+        "beams": {
+          "checked": 1786,
+          "flags": 0,
+          "peak": 0.9998720447916526,
+          "archive_flags": 0
+        },
+        "braces": {
+          "checked": 20,
+          "flags": 0,
+          "peak": 0.8866500212915769,
+          "archive_flags": 0
+        },
+        "columns": {
+          "checked": 450,
+          "flags": 0,
+          "peak": 0.9902691835410854,
+          "archive_flags": 0
+        },
+        "coupling_beams": {
+          "checked": 100,
+          "flags": 0,
+          "peak": 0.999646796233582,
+          "archive_flags": 0
+        },
+        "joints": {
+          "checked": 900,
+          "flags": 0,
+          "archive_flags": 0
+        },
+        "slabs": {
+          "checked": 350,
+          "flags": 0,
+          "peak": 0.9930707675371194,
+          "archive_flags": 0
+        },
+        "walls": {
+          "checked": 225,
+          "flags": 0,
+          "peak": 0.7020016334326384,
+          "archive_flags": 0
+        }
+      },
+      "dampers": []
+    },
+    "M2": {
+      "model_sha256": "4336253141e3e92d438aebcd62f233bb4c951c6c0ab8e126db628c00e93d1b32",
+      "design_sha256": "5ec763eb5f52e4d1f033587e33a4c6983174ce1c574b1f089c9f786a07489a15",
+      "ledger_sha256": "506dfa948484620a14fe357752012319f32fdffe5e509b0202388fa246a4295a",
+      "combinations": 49,
+      "modal": {
+        "SLS": {
+          "mass_percent": {
+            "X": 94.27290899478814,
+            "Y": 90.56418269279935
+          },
+          "modes": 48,
+          "esm_eligible": true,
+          "scales": {
+            "X_Eminus": 1.2846396181859328,
+            "X_Eplus": 1.2846396181823463,
+            "Y_Eminus": 1.3425852804581915,
+            "Y_Eplus": 1.3425861500567882
+          }
+        },
+        "ULS": {
+          "mass_percent": {
+            "X": 94.22895380451611,
+            "Y": 90.37137821322283
+          },
+          "modes": 48,
+          "esm_eligible": false,
+          "scales": {
+            "X_Eminus": 1.2631234233629927,
+            "X_Eplus": 1.2631234233584867,
+            "Y_Eminus": 1.5358844741763304,
+            "Y_Eplus": 1.5358853847284444
+          }
+        }
+      },
+      "gravity_kN": 320079.0833166483,
+      "jobs": {
+        "GRAVITY": "DONE",
+        "LOAD_PATH": "FAILED",
+        "COMBINATIONS_ULS": "DONE",
+        "RAYLEIGH_ULS": "DONE",
+        "COMBINATIONS_SLS": "DONE",
+        "RAYLEIGH_SLS": "DONE"
+      },
+      "job": "20261226_224954_691490",
+      "gravity_run": "20261226_225001_057475",
+      "wall_peak_history_use": null,
+      "approved": false,
+      "histories": false,
+      "member_checks": {
+        "beams": {
+          "checked": 1786,
+          "flags": 0,
+          "peak": 0.9998720447916526,
+          "archive_flags": 0
+        },
+        "braces": {
+          "checked": 0,
+          "flags": 0,
+          "peak": null,
+          "archive_flags": 0
+        },
+        "columns": {
+          "checked": 450,
+          "flags": 0,
+          "peak": 0.9902691835410854,
+          "archive_flags": 0
+        },
+        "coupling_beams": {
+          "checked": 100,
+          "flags": 0,
+          "peak": 0.999646796233582,
+          "archive_flags": 0
+        },
+        "dampers": {
+          "checked": 1,
+          "flags": 0,
+          "peak": 0.979261339837133,
+          "archive_flags": 0
+        },
+        "joints": {
+          "checked": 900,
+          "flags": 0,
+          "archive_flags": 0
+        },
+        "slabs": {
+          "checked": 350,
+          "flags": 0,
+          "peak": 0.9930707675371194,
+          "archive_flags": 0
+        },
+        "walls": {
+          "checked": 225,
+          "flags": 0,
+          "peak": 0.7020016334326384,
+          "archive_flags": 0
+        }
+      },
+      "dampers": [
+        {
+          "Cd": 5200,
+          "K_kN_m": 362478.46104403114,
+          "alpha": 0.4,
+          "axis": "X and Y",
+          "beam_pull_each_side_kN": 1820.3810887689567,
+          "demand_from": "Damper study, eight motion pairs, XY and YX",
+          "design_force_kN": 2937.784019511399,
+          "design_stroke_mm": 51.270600652980704,
+          "floor_steel_mm2": 4184.784112112544,
+          "force_use": 0.979261339837133,
+          "layout": "M2",
+          "legs": 20,
+          "peak_force_kN": 2645.1026046937686,
+          "peak_stroke_mm": 31.74661588690823,
+          "post_axial_kN": 2305.816045774012,
+          "rated_force_kN": 3000.0,
+          "rated_stroke_mm": 125.0,
+          "reason": "",
+          "storey": "13",
+          "stroke_use": 0.41016480522384563,
+          "use": 0.979261339837133,
+          "z_m": 49.39999999999999
+        }
+      ]
+    },
+    "M3": {
+      "model_sha256": "8bfa0357edee009b2d114fea13d5882f6af1022352da40847c9bff23a9950028",
+      "design_sha256": "2d3d98176715d4f07a79dba9b35325fd774db6d5c32c789067e4c56f2895e69a",
+      "ledger_sha256": "c41ad07d00160ec4e7bdd47467fc41646194c63397d10b1d5be91bcba51f179a",
+      "combinations": 49,
+      "modal": {
+        "SLS": {
+          "mass_percent": {
+            "X": 94.30038952356533,
+            "Y": 90.80730455240496
+          },
+          "modes": 48,
+          "esm_eligible": true,
+          "scales": {
+            "X_Eminus": 1.281240299588612,
+            "X_Eplus": 1.2812402995858694,
+            "Y_Eminus": 1.2936614281686685,
+            "Y_Eplus": 1.293662290986422
+          }
+        },
+        "ULS": {
+          "mass_percent": {
+            "X": 94.26203563818433,
+            "Y": 90.61750934804856
+          },
+          "modes": 48,
+          "esm_eligible": false,
+          "scales": {
+            "X_Eminus": 1.2658254196639385,
+            "X_Eplus": 1.265825419661031,
+            "Y_Eminus": 1.440000670582232,
+            "Y_Eplus": 1.4400015171313032
+          }
+        }
+      },
+      "gravity_kN": 320253.37365334964,
+      "jobs": {
+        "GRAVITY": "DONE",
+        "LOAD_PATH": "DONE",
+        "COMBINATIONS_ULS": "DONE",
+        "RAYLEIGH_ULS": "DONE",
+        "COMBINATIONS_SLS": "DONE",
+        "RAYLEIGH_SLS": "DONE"
+      },
+      "job": "20261226_225008_910485",
+      "gravity_run": "20261226_225015_881903",
+      "wall_peak_history_use": null,
+      "approved": false,
+      "histories": false,
+      "member_checks": {
+        "beams": {
+          "checked": 1786,
+          "flags": 0,
+          "peak": 0.9998720447916526,
+          "archive_flags": 0
+        },
+        "braces": {
+          "checked": 56,
+          "flags": 0,
+          "peak": 0.7633739577396506,
+          "archive_flags": 0
+        },
+        "columns": {
+          "checked": 450,
+          "flags": 0,
+          "peak": 0.9902691835410854,
+          "archive_flags": 0
+        },
+        "coupling_beams": {
+          "checked": 100,
+          "flags": 0,
+          "peak": 0.999646796233582,
+          "archive_flags": 0
+        },
+        "joints": {
+          "checked": 900,
+          "flags": 0,
+          "archive_flags": 0
+        },
+        "slabs": {
+          "checked": 350,
+          "flags": 0,
+          "peak": 0.9930707675371194,
+          "archive_flags": 0
+        },
+        "walls": {
+          "checked": 225,
+          "flags": 0,
+          "peak": 0.7020016334326384,
+          "archive_flags": 0
+        }
+      },
+      "dampers": []
+    },
+    "M4": {
+      "model_sha256": "bf7a70e5e6ecb2c25caa744e569e69d6110807eb1eb3661ce6865f933484def2",
+      "design_sha256": "bc706cf79eaa3d015e9606bf55cbc5e151de6cfaef2c5491e1650ca09335256b",
+      "ledger_sha256": "bd140bc64edb69186ac5aa252e599bc507e75295ec6705f76309720c6c7d013b",
+      "combinations": 49,
+      "modal": {
+        "SLS": {
+          "mass_percent": {
+            "X": 94.2834277045197,
+            "Y": 90.66482953738735
+          },
+          "modes": 48,
+          "esm_eligible": true,
+          "scales": {
+            "X_Eminus": 1.282264445392888,
+            "X_Eplus": 1.2822644453901322,
+            "Y_Eminus": 1.3256284676453816,
+            "Y_Eplus": 1.325629314478597
+          }
+        },
+        "ULS": {
+          "mass_percent": {
+            "X": 94.24540692844755,
+            "Y": 90.47799392455269
+          },
+          "modes": 48,
+          "esm_eligible": false,
+          "scales": {
+            "X_Eminus": 1.2649067412838,
+            "X_Eplus": 1.2649067412807573,
+            "Y_Eminus": 1.5014485165892177,
+            "Y_Eplus": 1.5014493668722848
+          }
+        }
+      },
+      "gravity_kN": 320404.79695381486,
+      "jobs": {
+        "GRAVITY": "DONE",
+        "LOAD_PATH": "FAILED",
+        "COMBINATIONS_ULS": "DONE",
+        "RAYLEIGH_ULS": "DONE",
+        "COMBINATIONS_SLS": "DONE",
+        "RAYLEIGH_SLS": "DONE"
+      },
+      "job": "20261226_225414_379012",
+      "gravity_run": "20261226_225420_894656",
+      "wall_peak_history_use": null,
+      "approved": false,
+      "histories": false,
+      "member_checks": {
+        "beams": {
+          "checked": 1786,
+          "flags": 0,
+          "peak": 0.9998720447916526,
+          "archive_flags": 0
+        },
+        "braces": {
+          "checked": 36,
+          "flags": 0,
+          "peak": 0.7910309568751375,
+          "archive_flags": 0
+        },
+        "columns": {
+          "checked": 450,
+          "flags": 0,
+          "peak": 0.9902691835410854,
+          "archive_flags": 0
+        },
+        "coupling_beams": {
+          "checked": 100,
+          "flags": 0,
+          "peak": 0.999646796233582,
+          "archive_flags": 0
+        },
+        "dampers": {
+          "checked": 1,
+          "flags": 0,
+          "peak": 0.9004932911834658,
+          "archive_flags": 0
+        },
+        "joints": {
+          "checked": 900,
+          "flags": 0,
+          "archive_flags": 0
+        },
+        "slabs": {
+          "checked": 350,
+          "flags": 0,
+          "peak": 0.9930707675371194,
+          "archive_flags": 0
+        },
+        "walls": {
+          "checked": 225,
+          "flags": 0,
+          "peak": 0.7020016334326384,
+          "archive_flags": 0
+        }
+      },
+      "dampers": [
+        {
+          "Cd": 5200,
+          "K_kN_m": 362478.46104403114,
+          "alpha": 0.4,
+          "axis": "X and Y",
+          "beam_pull_each_side_kN": 1673.9565743566786,
+          "demand_from": "Damper study, eight motion pairs, XY and YX",
+          "design_force_kN": 2701.4798735503973,
+          "design_stroke_mm": 48.58448276764905,
+          "floor_steel_mm2": 3848.1760330038587,
+          "force_use": 0.9004932911834658,
+          "layout": "M4",
+          "legs": 20,
+          "peak_force_kN": 2432.3406358662105,
+          "peak_stroke_mm": 29.68037135973004,
+          "post_axial_kN": 2120.3449941851263,
+          "rated_force_kN": 3000.0,
+          "rated_stroke_mm": 125.0,
+          "reason": "",
+          "storey": "13",
+          "stroke_use": 0.3886758621411924,
+          "use": 0.9004932911834658,
+          "z_m": 49.39999999999999
+        }
+      ]
+    },
+    "M5": {
+      "model_sha256": "e23436b5c858f8b0f00f9908fd37370d06a92f0942b688699abcb5e228107b47",
+      "design_sha256": "861e4d20617268c1a26a60f2529936476353ce1d3fed88dcc73e7762f5afbcb7",
+      "ledger_sha256": "c1fc8e4897f539ae027985e214150120ca04ed63da90719a84e8b3a0ffe1dd56",
+      "combinations": 49,
+      "modal": {
+        "SLS": {
+          "mass_percent": {
+            "X": 94.39681435756796,
+            "Y": 91.00897771120424
+          },
+          "modes": 48,
+          "esm_eligible": true,
+          "scales": {
+            "X_Eminus": 1.2788583422483915,
+            "X_Eplus": 1.278858342245412,
+            "Y_Eminus": 1.2912099932437253,
+            "Y_Eplus": 1.2912107768837215
+          }
+        },
+        "ULS": {
+          "mass_percent": {
+            "X": 93.89405496213062,
+            "Y": 90.95908524668621
+          },
+          "modes": 48,
+          "esm_eligible": false,
+          "scales": {
+            "X_Eminus": 1.2618063692297294,
+            "X_Eplus": 1.2618063692268993,
+            "Y_Eminus": 1.419878997750535,
+            "Y_Eplus": 1.4198796493531487
+          }
+        }
+      },
+      "gravity_kN": 320760.0393111643,
+      "jobs": {
+        "GRAVITY": "DONE",
+        "LOAD_PATH": "DONE",
+        "COMBINATIONS_ULS": "DONE",
+        "RAYLEIGH_ULS": "DONE",
+        "COMBINATIONS_SLS": "DONE",
+        "RAYLEIGH_SLS": "DONE"
+      },
+      "job": "20261226_225428_123362",
+      "gravity_run": "20261226_225434_640932",
+      "wall_peak_history_use": null,
+      "approved": false,
+      "histories": false,
+      "member_checks": {
+        "beams": {
+          "checked": 1786,
+          "flags": 0,
+          "peak": 0.9998720447916526,
+          "archive_flags": 0
+        },
+        "braces": {
+          "checked": 112,
+          "flags": 0,
+          "peak": 0.7368725991316918,
+          "archive_flags": 0
+        },
+        "columns": {
+          "checked": 450,
+          "flags": 0,
+          "peak": 0.9902691835410854,
+          "archive_flags": 0
+        },
+        "coupling_beams": {
+          "checked": 100,
+          "flags": 0,
+          "peak": 0.999646796233582,
+          "archive_flags": 0
+        },
+        "joints": {
+          "checked": 900,
+          "flags": 0,
+          "archive_flags": 0
+        },
+        "slabs": {
+          "checked": 350,
+          "flags": 0,
+          "peak": 0.9930707675371194,
+          "archive_flags": 0
+        },
+        "walls": {
+          "checked": 225,
+          "flags": 0,
+          "peak": 0.7020016334326384,
+          "archive_flags": 0
+        }
+      },
+      "dampers": []
+    },
+    "M6": {
+      "model_sha256": "212f1c121ab59c275439f43ca060057c4d904c0aee31c59ca0fcc8f458afbccf",
+      "design_sha256": "2cac2aa1472b9dea1535c2053f009cde39899f69bb4f88f84c8e28f3583064c5",
+      "ledger_sha256": "efdffcc7b4fa16a7cc01facb124182f14167f616df0144c45a78ed447a06a18d",
+      "combinations": 49,
+      "modal": {
+        "SLS": {
+          "mass_percent": {
+            "X": 94.34813146616779,
+            "Y": 90.7311936267375
+          },
+          "modes": 48,
+          "esm_eligible": true,
+          "scales": {
+            "X_Eminus": 1.2809326481080505,
+            "X_Eplus": 1.2809326481049839,
+            "Y_Eminus": 1.3252560381845893,
+            "Y_Eplus": 1.325256866766595
+          }
+        },
+        "ULS": {
+          "mass_percent": {
+            "X": 94.26363888189489,
+            "Y": 90.5929518853494
+          },
+          "modes": 48,
+          "esm_eligible": false,
+          "scales": {
+            "X_Eminus": 1.2630149224139284,
+            "X_Eplus": 1.2630149224113396,
+            "Y_Eminus": 1.4958706374059687,
+            "Y_Eplus": 1.4958714227513998
+          }
+        }
+      },
+      "gravity_kN": 321062.88591209473,
+      "jobs": {
+        "GRAVITY": "DONE",
+        "LOAD_PATH": "DONE",
+        "COMBINATIONS_ULS": "DONE",
+        "RAYLEIGH_ULS": "DONE",
+        "COMBINATIONS_SLS": "DONE",
+        "RAYLEIGH_SLS": "DONE"
+      },
+      "job": "20261226_225442_693923",
+      "gravity_run": "20261226_225450_514828",
+      "wall_peak_history_use": null,
+      "approved": false,
+      "histories": false,
+      "member_checks": {
+        "beams": {
+          "checked": 1786,
+          "flags": 0,
+          "peak": 0.9998720447916526,
+          "archive_flags": 0
+        },
+        "braces": {
+          "checked": 72,
+          "flags": 0,
+          "peak": 0.7611637542472338,
+          "archive_flags": 0
+        },
+        "columns": {
+          "checked": 450,
+          "flags": 0,
+          "peak": 0.9902691835410854,
+          "archive_flags": 0
+        },
+        "coupling_beams": {
+          "checked": 100,
+          "flags": 0,
+          "peak": 0.999646796233582,
+          "archive_flags": 0
+        },
+        "dampers": {
+          "checked": 1,
+          "flags": 0,
+          "peak": 0.9276600083920598,
+          "archive_flags": 0
+        },
+        "joints": {
+          "checked": 900,
+          "flags": 0,
+          "archive_flags": 0
+        },
+        "slabs": {
+          "checked": 350,
+          "flags": 0,
+          "peak": 0.9930707675371194,
+          "archive_flags": 0
+        },
+        "walls": {
+          "checked": 225,
+          "flags": 0,
+          "peak": 0.7020016334326384,
+          "archive_flags": 0
+        }
+      },
+      "dampers": [
+        {
+          "Cd": 5200,
+          "K_kN_m": 362478.46104403114,
+          "alpha": 0.4,
+          "axis": "X and Y",
+          "beam_pull_each_side_kN": 1724.4576778299188,
+          "demand_from": "Damper study, eight motion pairs, XY and YX",
+          "design_force_kN": 2782.9800251761794,
+          "design_stroke_mm": 45.75440516287112,
+          "floor_steel_mm2": 3964.2705237469395,
+          "force_use": 0.9276600083920598,
+          "layout": "M6",
+          "legs": 40,
+          "peak_force_kN": 2505.721205001497,
+          "peak_stroke_mm": 27.503388586823938,
+          "post_axial_kN": 2184.3130585845634,
+          "rated_force_kN": 3000.0,
+          "rated_stroke_mm": 125.0,
+          "reason": "",
+          "storey": "13 and 25",
+          "stroke_use": 0.366035241302969,
+          "use": 0.9276600083920598,
+          "z_m": 49.39999999999999
+        }
+      ]
+    }
+  },
+  "pull": {
+    "archive": {
+      "residual": 0.5400000000000003,
+      "pull_kN": 3024.1178093831195,
+      "moment": {
+        "checked": 56,
+        "flags": 0,
+        "peak": 0.9980755912933839
+      },
+      "equivalent_shear": {
+        "checked": 1786,
+        "flags": 0,
+        "peak": 0.9325133802373933
+      },
+      "hoop_area": {
+        "checked": 1786,
+        "flags": 0,
+        "peak": 0.9998258239727001
+      }
+    },
+    "residual60": {
+      "residual": 0.6,
+      "pull_kN": 2629.667660333149,
+      "moment": {
+        "checked": 56,
+        "flags": 0,
+        "peak": 0.8707289420638968
+      },
+      "equivalent_shear": {
+        "checked": 1786,
+        "flags": 0,
+        "peak": 0.8523707614272
+      },
+      "hoop_area": {
+        "checked": 1786,
+        "flags": 0,
+        "peak": 0.9994411345160362
+      }
+    },
+    "residual30": {
+      "residual": 0.3,
+      "pull_kN": 4601.91840558301,
+      "moment": {
+        "checked": 56,
+        "flags": 56,
+        "peak": 1.5074621882113335
+      },
+      "equivalent_shear": {
+        "checked": 1786,
+        "flags": 168,
+        "peak": 1.366900442291487
+      },
+      "hoop_area": {
+        "checked": 1786,
+        "flags": 168,
+        "peak": 1.5626875348746065
+      }
+    }
+  },
+  "wall_concrete": "BESIDE_PLATE",
+  "design_tool_sha256": {
+    "M0": "b68a74d346e5462f06e28d54fddac84fa3264d2cf214039091e0a8c9f823e707",
+    "M1": "b68a74d346e5462f06e28d54fddac84fa3264d2cf214039091e0a8c9f823e707",
+    "M2": "b68a74d346e5462f06e28d54fddac84fa3264d2cf214039091e0a8c9f823e707",
+    "M3": "b68a74d346e5462f06e28d54fddac84fa3264d2cf214039091e0a8c9f823e707",
+    "M4": "70e81eab474d6ae85f48828f1f1af9a23b17bce737323abef93f44ee221e3c4f",
+    "M5": "70e81eab474d6ae85f48828f1f1af9a23b17bce737323abef93f44ee221e3c4f",
+    "M6": "70e81eab474d6ae85f48828f1f1af9a23b17bce737323abef93f44ee221e3c4f"
+  },
+  "design_tool_mismatch": true,
+  "status": "HOLD",
+  "runtime_sha256": {
+    "model/assembly.py": "03e142efd22daab908963c092734b310b6b49db676d7dfd7bd23830325938d1b",
+    "nonlinear_time_history/wall_steel_plates.py": "0e434cf82bfc008e9abca7105455bd87b614c17cc16ea5f3f296c71ab4bde25c",
+    "shared/shell_actions.py": "21d1bc0ee1eb8e6b2c9f32f89f610c68b113462a4240d54896acdd0c6b615bf4",
+    "nonlinear_time_history/designed_reinforcement.py": "b4aefdd93ae65e0be0805ac8fe466c5f1826e3752971da1317e68385de9ceca9"
+  },
+  "ancillary_failures": {
+    "M0": [],
+    "M1": [],
+    "M2": [
+      "LOAD_PATH"
+    ],
+    "M3": [],
+    "M4": [
+      "LOAD_PATH"
+    ],
+    "M5": [],
+    "M6": []
+  },
+  "uncapped_275": {
+    "beams": {
+      "checked": 308,
+      "flags": 142,
+      "peak": 1.4432442475352487
+    },
+    "columns": {
+      "checked": 72,
+      "flags": 36,
+      "peak": 9.99
+    }
+  },
+  "is_16700": {
+    "walls": {
+      "checked": 225,
+      "flags": 10,
+      "peak": 1.2154698562312003
+    },
+    "coupling_beams": {
+      "checked": 100,
+      "flags": 72,
+      "peak": 2.01387813075801
+    }
+  },
+  "local_piers_under_four": 100,
+  "end_steel_over_four_percent": 45,
+  "scope": "Common RC rows repeat by layout. DKGQ floor, first-order, net 564 mm cracked concrete + P36. Source identity and checksums do not establish a re-solve or approval. 9.99 ratios are capped. Pull changes hold actions and bars fixed. FVD rows come from the separate reduced study."
+}

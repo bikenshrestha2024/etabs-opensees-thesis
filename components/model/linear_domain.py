@@ -14,7 +14,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from components.model.support_case_contract import PROJECT_PRIMARY_32, require_runtime_support_case
+from components.nonlinear_time_history import wall_steel_plates
 from components.shared.response_recorders import FRAME_SOLVER_TAG_BASE
+from components.shared.shell_actions import ELASTIC_SHELLS
 
 
 def _require(ok, message):
@@ -22,7 +24,7 @@ def _require(ok, message):
         raise ValueError(message)
 
 
-def read_domain(ops, model, plan, hosts, supports):
+def read_domain(ops, model, plan, hosts, supports, *, beams=False):
     """Compare the source plus the replay plan with the actual OpenSees domain.
 
     [REF https://openseespydoc.readthedocs.io/en/latest/src/outputcmds.html]
@@ -34,6 +36,12 @@ def read_domain(ops, model, plan, hosts, supports):
     _require(len(slaves) == sum(len(g["slave_node_tags"]) for g in model["diaphragms"]),
              "Repeated diaphragm assignment")
     extra = {int(k): xyz for k, xyz in plan.get("new_nodes", {}).items()}
+    beam_nodes, beam_members, headers = {}, {}, set()
+    if beams:
+        from components.model.r90_line_beams import line_inventory
+        beam_nodes, beam_members, headers = line_inventory(model, plan)
+        _require(not extra.keys() & beam_nodes.keys(), "Duplicate beam and wall node")
+        extra.update(beam_nodes)
     fixed = {n: [1, 2, 3, 4, 5, 6] for n in supports}
     fixed.update({n: [3, 4, 5] for n in masters})
     _require(len(expected | masters | extra) == len(expected) + len(masters) + len(extra), "Duplicate node")
@@ -54,7 +62,7 @@ def read_domain(ops, model, plan, hosts, supports):
             _require(list(ops.getRetainedNodes(tag)) == [slaves[tag]], f"Wrong diaphragm master at {tag}")
             _require(sorted(ops.getConstrainedDOFs(tag)) == [1, 2, 6], f"Check diaphragm DOFs at {tag}")
         role = ("master" if tag in masters else "support" if tag in fixed else
-                "wall return" if tag in extra else "diaphragm" if tag in slaves else "structural")
+                "coupling" if tag in beam_nodes else "wall return" if tag in extra else "diaphragm" if tag in slaves else "structural")
         nodes.append(dict(node=tag, x_m=xyz[0], y_m=xyz[1], z_m=xyz[2], role=role,
                           source_master=slaves.get(tag, ""), fixed=" ".join(map(str, fixed.get(tag, [])))))
 
@@ -63,6 +71,8 @@ def read_domain(ops, model, plan, hosts, supports):
         if str(frame["object"]) not in hosts:
             inventory[i] = (frame["category"], frame["object"], frame["nodes"])
     for i, shell in enumerate(model["shells"], FRAME_SOLVER_TAG_BASE + len(model["frames"])):
+        if shell["category"] == "SHEAR WALL" and str(shell["object"]) in headers:
+            continue
         inventory[i] = (shell["category"], shell["object"], shell["nodes"])
     for split in plan.get("splits", []):
         group, source, parent = inventory.pop(split["parent"])
@@ -70,9 +80,15 @@ def read_domain(ops, model, plan, hosts, supports):
         for tag, child in split["children"]:
             _require(tag not in inventory, f"Duplicate split {tag}")
             inventory[tag] = (group, source, child)
+    parts = wall_steel_plates.wall_parts(model, plan)
+    for tag, (index, wall) in wall_steel_plates.elastic_members(model["shells"], parts).items():
+        _require(tag not in inventory, f"Duplicate plate {tag}")
+        inventory[tag] = (wall_steel_plates.GROUP, model["shells"][index]["object"], inventory[wall][2])
     for link in plan.get("connectors", []):
         _require(link["tag"] not in inventory, "Duplicate wall connector")
         inventory[link["tag"]] = (link["kind"], "", link["nodes"])
+    _require(not inventory.keys() & beam_members.keys(), "Duplicate coupling element")
+    inventory.update(beam_members)
     actual = sorted(ops.getEleTags())
     _require(set(actual) == inventory.keys(), "OpenSees element inventory changed")
     rows, adjacent = [], {n: set() for n in expected}
@@ -81,10 +97,14 @@ def read_domain(ops, model, plan, hosts, supports):
         conn, kind = list(ops.eleNodes(tag)), ops.eleType(tag)
         _require(conn == original and len(set(conn)) == len(conn) and set(conn) <= expected.keys(),
                  f"OpenSees connectivity differs at {tag}")
-        if group in ("wall-slab", "wall-corner"):
+        if tag in beam_members:
+            kind_for = {"COUPLING BEAM": "ElasticTimoshenkoBeam3d", "elastic joint": "ZeroLength",
+                        "jamb tie": "ASDEmbeddedNodeElement", "transfer arm": "ElasticBeam3d"}
+            _require(kind == kind_for[group], f"Unexpected coupling element at {tag}")
+        elif group in ("wall-slab", "wall-corner"):
             _require(kind == "ASDEmbeddedNodeElement", f"Unexpected connector type at {tag}")
         elif len(conn) == 4:
-            _require(kind == "ShellMITC4", f"Unexpected shell type at {tag}")
+            _require(kind in ELASTIC_SHELLS, f"Unexpected shell type at {tag}")
         else:
             _require(len(conn) == 2 and kind in ("ElasticBeam3d", "ElasticTimoshenkoBeam3d", "ForceBeamColumn3d"),
                      f"Unexpected frame type at {tag}")
@@ -144,7 +164,7 @@ const [points,members]=PAYLOAD;
 const get=id=>document.getElementById(id), level=get('level'), family=get('family'), view=get('view');
 const out=document.querySelector('output'), canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d');
 const colors={'BEAM':'#416580','COLUMN':'#142c55','BRACE':'#af3d15','FLOOR':'#7793a6',
-              'SHEAR WALL':'#047362','wall-corner':'#8448aa','wall-slab':'#ae6102'};
+              'COUPLING BEAM':'#cb5300','SHEAR WALL':'#047362','wall-corner':'#8448aa','wall-slab':'#ae6102'};
 const heights=[...new Set(Object.values(points).filter(p=>p[3]==='master').map(p=>p[2]))].sort((a,b)=>a-b);
 heights.forEach((z,i)=>level.add(new Option((i+1)+' · '+z.toFixed(2)+' m',i+1)));
 for(const key of new Set(members.map(e=>e[1]))){
@@ -169,7 +189,7 @@ function draw(){
   for(const n of nn.slice(1)){
    ctx.lineTo(...uv.get(n));if(kind==='ASDEmbeddedNodeElement')ctx.moveTo(...uv.get(nn[0]));
   }
-  if(kind==='ShellMITC4')ctx.closePath();
+  if(kind.startsWith('Shell'))ctx.closePath();
   ctx.strokeStyle=colors[group]||'#112233';ctx.lineWidth=selected?2:group==='BRACE'?2.4:.8;
   ctx.globalAlpha=selected||family.value||level.value||group==='BRACE'?1:.46;ctx.stroke();
  }
@@ -213,21 +233,59 @@ window.onresize=draw;update();
     (out / f"{name}.html").write_text(page.replace("LAYOUT", escape(name)).replace("PAYLOAD", payload), encoding="utf-8")
 
 
+def floor_weights(stories):
+    """Seismic weight of every floor in kN from the rows of the saved story table.
+
+    [REF NBC105-2025 §5.2 Table 5-1, printed p. 30; docs/source/components/model/portable_linear.py.md]
+    """
+    from components.nbc105.constants import NBC105_TABLE_5_1_SEISMIC_WEIGHT_FACTORS as SHARE
+
+    parts = dict(dead="dead_load_kN", other_live="other_live_load_kN", storage_live="storage_live_load_kN")
+    return [sum(SHARE[k] * float(v[name]) for k, name in parts.items()) for v in stories]
+
+
+def _plated_reference(case, state, weights_path):
+    """Use matching first-order site and weight ledgers before any standalone response exists.
+    [REF docs/validation/P28_LINEAR.md] Never borrow the older unplated response.
+    """
+    from components.shared.file_hashing import sha256_file
+    from components.nbc105.linear_combination_schedule import FOUNDATION_RECEIPT
+    from components.sections import retained_fvd
+
+    # The current building or a pinned older one. The ledger below must carry the same model, settings and weights.
+    _require(retained_fvd.study_layout(case), "Unverified plated study")
+    ledger = sha256_file(weights_path)
+    sources = case.root / "03_ESM" / "RUNS" / ("LINEAR_FOUNDATION_" + state)
+    for file in sorted(sources.glob("*/*/02_RESULTS/" + FOUNDATION_RECEIPT), reverse=True):
+        data = json.loads(file.read_bytes())
+        if (data["model_sha256"] == case.model_sha256 and data["config_sha256"] == case.config_sha256
+                and data["story_weight_sha256"] == ledger and data["method"] == "ESM"
+                and data["limit_state"] == state and data.get("coupling_beam_basis") == "TBI"
+                and len(set(data["physical_supports"])) == 32):
+            x, y = (data["esm_axes"][a]["seismic_weight_kN"] for a in "XY")
+            _require(abs(x-y) < .001, "Inconsistent weight by direction")
+            return data["site"], x
+    raise ValueError(f"No matched {state} plated source ledger for {case.root.name}")
+
+
 def analysis_inputs(case, settings):
     """Freeze only source inputs. The portable runtime recomputes all responses.
     [REF docs/source/components/model/portable_linear.py.md]
     """
+    from components.equivalent_static.code_basis import NBC105_LOAD_FACTORS
+    from components.nbc105.clause_05_dynamic_characteristics import DRIFT_LIMITS
     from components.nbc105.esm_drift_pdelta import read_story_csv, build_schedule, initial_rows
     from components.nbc105.linear_combination_schedule import _patterns
     from components.model.r90_workflow import linear_reference
+    from components.model.outrigger_storey_sweep import SYSTEM
+    from components.model.run_all_checks import study_wall_areas
     from components.shared.file_hashing import sha256_file
     path = case.root / "NBC105_ESM_Story_Weights_Assembled_V118.csv"
     stories = sorted(read_story_csv(path), key=lambda row: float(row["height_m"]))
     groups = sorted(case.payload["diaphragms"], key=lambda g: g["master_xyz"][2])
     z = [float(v["height_m"]) for v in stories]
     masters = [int(row["master_node_tag"]) for row in stories]
-    weights = [float(v["dead_load_kN"])+.3*float(v["other_live_load_kN"])+.6*float(v["storage_live_load_kN"])
-               for v in stories]
+    weights = floor_weights(stories)
     _require(len(z) == len(groups) == 25 and case.payload["base_z_m"] == 0 and math.isclose(z[-1], 95), "R90 elevations")
     for tag, height, g in zip(masters, z, groups):
         _require(g["master_tag"] == tag and math.dist(g["master_xyz"], [12, 9, height]) < 1.e-7, "Floor identity")
@@ -236,10 +294,14 @@ def analysis_inputs(case, settings):
                  [(-6, 30), (0, 18)], "Plan bounds")
     schedule = {}
     for state in ("ULS", "SLS"):
-        saved = linear_reference(case, state)
-        _require(saved["site"] == dict(soil="C", Z=.35, I=1., rmu=3.5, omegau=1.4, omegas=1.2)
-                 and abs(sum(weights)-saved["scaling"]["X_E0"]["weight_kN"]) < .001, "Site or weight mismatch")
-        rows = [v for v in build_schedule(case.payload, settings, method="ESM", state=state, zoning=.35)
+        if any(s["properties"].get("steel_plate_m") for s in case.payload["shells"]):
+            site, weight = _plated_reference(case, state, path)
+        else:
+            saved = linear_reference(case, state)
+            site, weight = saved["site"], saved["scaling"]["X_E0"]["weight_kN"]
+        _require(all(site[k] == SYSTEM[k] for k in ("soil", "Z", "I", "rmu", "omegau", "omegas"))
+                 and abs(sum(weights)-weight) < .001, "Site or weight mismatch")
+        rows = [v for v in build_schedule(case.payload, settings, method="ESM", state=state, zoning=SYSTEM["Z"])
                 if v["status"] == "REQUIRES_RESPONSE_BASIS"]
         _require(len(rows) == (16 if state == "ULS" else 8), "Incomplete earthquake schedule")
         if state == "ULS":
@@ -254,9 +316,12 @@ def analysis_inputs(case, settings):
             _require(len(dead) == 1 and bool(a) != bool(b), "Unsupported static case")
             cases.append([row["case"], axis, a or b, ecc, dead.pop(), factors.get("Live", 0.)])
     vertical = {k: -sum(v[2] for v in loads.values()) for k, loads in case.payload["unfactored_patterns"].items()}
+    areas = study_wall_areas(settings)
+    _require(areas, "Missing core wall areas")
     return dict(fullWeight=sum(vertical.values()), liveWeight=vertical["Live"],
                 preloadWeight=case.payload["total_downward_load_kN"], masters=masters, z=z, weights=weights, width=[18., 36.], schedule=schedule,
-                aw=[settings["core_trial"]["aw_m2"][k] for k in "XY"], weights_sha256=sha256_file(path))
+                aw=[areas[k] for k in "XY"], driftLimit={k.lower(): v for k, v in DRIFT_LIMITS.items()},
+                strengthGravity=[NBC105_LOAD_FACTORS["strength_gravity"][k] for k in ("DL", "LL")], weights_sha256=sha256_file(path))
 
 
 def _native_body(lines, patterns):
@@ -329,6 +394,8 @@ def _write_tcl(path, blocks, builds, devices, info, analysis):
             for key, src in zip(("masters", "weights", "widths", "elevations", "areas"),
                                 ("masters", "weights", "width", "z", "aw")):
                 values(key, analysis[src])
+            values("strengthGravity", analysis["strengthGravity"])
+            values("driftLimit", [f"{k} {v}" for k, v in analysis["driftLimit"].items()])
             values("supports", info["supports"])
             for i, key in enumerate(("structures", "loads")):
                 values(key, [f"{k} {v[i]}" for k, v in builds.items()])
@@ -406,6 +473,18 @@ def write_native(path, models, devices, info, *, analysis=None):
             source = Path(__file__)
             eigen = source.parents[1] / "shared/eigen_solver.py"
             emit(eigen.read_text(encoding="utf8").split("def solve_eigen(")[0])
+            import re
+            tags = set()
+            for commands in models.values():
+                for line in commands:
+                    match = re.match(r"ops\.geomTransf\('PDelta',\s*(\d+),", line.strip())
+                    if match:
+                        if "-jntOffset" in line or "-consistent" in line:
+                            raise ValueError("Unsupported PDelta offset or transformation option")
+                        tags.add(int(match[1]))
+            if tags and any("ops.eleLoad(" in line for cmd in models.values() for line in cmd):
+                raise ValueError("Modal recovery requires nodally applied loads")
+            emit("PDELTA_TAGS = set(" + repr(sorted(tags)) + ")")
             emit(source.with_name("portable_linear.py").read_text(encoding="utf8"))
         emit("""
 if __name__ == "__main__":
@@ -434,11 +513,11 @@ def _portable_model(ops, case, settings, hosts, snapshots, models, out):
     from components.model.direct_script import Script
     from components.model.lintel_beam_hinge import lintel_objects
     from components.nonlinear_time_history.damped_outrigger import install_devices, select_devices
-    from components.sections.retained_fvd import selection
+    from components.sections.retained_fvd import study_layout
     from components.ui.studio_device_workflow import _receipt
 
-    selected = selection(case)
-    _require(selected and case.can_launch_analyses, "Select the retained R90 study with matching load audit")
+    selected = study_layout(case)
+    _require(selected and case.can_launch_analyses, "Select a study with the current common sections and matching load audit")
     devices = select_devices(case, json.loads(_receipt(case).read_bytes())) if hosts else []
     _require(len(devices) == len(hosts) == int(selected["legs"]) and
              {str(row["source_frame"]) for row in devices} == set(hosts), "FVD assignment differs")
@@ -451,17 +530,21 @@ def _portable_model(ops, case, settings, hosts, snapshots, models, out):
     headers = {str(k): [] for k in settings["core_trial"]["beam_shell_objects"]}
     register = lintel_objects()
     _require(set(headers) == set(register), "Coupling beam source objects differ")
+    beams = any(e["family"] == "COUPLING BEAM" for e in elements)
     for e in elements:
         source = str(e["source"])
-        if e["family"] == "SHEAR WALL" and source in headers:
+        if e["family"] == ("COUPLING BEAM" if beams else "SHEAR WALL") and source in headers:
             headers[source].append(e["element"])
-    _require(all(headers.values()), "Missing coupling beam shells")
+    _require(all(len(tags) == 2 for tags in headers.values()), "Incomplete coupling beam pairs")
     info = dict(layout=case.root.name, model_sha256=case.model_sha256, config_sha256=case.config_sha256,
                 load_audit_sha256=selected["loads"], opensees=ops.version(),
                 supports=sorted(PROJECT_PRIMARY_32), brace_pins=braces, dampers=devices,
                 coupling_shells={k: dict(story=register[k]["story"], bay=register[k]["bay"], elements=v)
                                  for k, v in headers.items()},
                 patterns=dict(enumerate(case.payload["unfactored_patterns"], 700001)))
+    if beams:
+        info["coupling_beams"] = info.pop("coupling_shells")
+        info["coupling_basis"] = "TBI elastic beam halves and elastic midspan joint"
     _require(list(case.payload["gravity"]) == list(info["patterns"].values()), "Load pattern order differs")
     links = Script(ops).start()
     try:
@@ -500,8 +583,10 @@ def _portable_model(ops, case, settings, hosts, snapshots, models, out):
     print(f"Verified {path.name}: {len(braces)} steel, {len(devices)} FVD, {len(headers)} coupling beams", flush=True)
 
 
-def inspect_layout(folder, out, *, scripts=False):
+def inspect_layout(folder, out, *, scripts=False, beams=None):
     """Rebuild three unloaded domains. No response or acceptance is inferred.
+
+    ``beams`` left out: coupling beams as the elastic runs of this layout model them, beam elements by default.
 
     [REF docs/source/components/model/linear_domain.py.md]
     """
@@ -522,9 +607,13 @@ def inspect_layout(folder, out, *, scripts=False):
     plan = settings.get("elastic_wall_edge_plan")
     if plan:
         plan = plan_for_model(plan, case.payload, layout)
+    if beams is None:
+        from components.model.lintel_beam_hinge import coupling_beam_basis
+        beams = coupling_beam_basis(settings, "elastic", case.payload) == "TBI"
     profiles = (("GRAVITY_1.0D_1.0L", "ULS"), ("SEISMIC_SOURCE", "ULS"), ("SEISMIC_SOURCE", "SLS"))
     variables = dict(OPENSEES_SUPPORT_CASE="PHYSICAL_32", OPENSEES_SEISMIC_MASS_POLICY="SOURCE_DISTRIBUTED",
-                     OPENSEES_GRAVITY_GUI_MODE="", OPENSEES_GRAVITY_PROFILE="")
+                     OPENSEES_GRAVITY_GUI_MODE="", OPENSEES_GRAVITY_PROFILE="",
+                     OPENSEES_LINTEL_BEAM_HINGE="TBI" if beams else "OFF")
     before = {k: os.environ.get(k) for k in variables}
     from components.model.direct_script import Script
     models = {}
@@ -548,7 +637,8 @@ def inspect_layout(folder, out, *, scripts=False):
                     key = state.lower() if profile == "SEISMIC_SOURCE" else "gravity"
                     models[key] = recorder.lines
                 require_runtime_support_case("PHYSICAL_32", built)
-                current = read_domain(ops, case.payload, plan or {}, hosts, PROJECT_PRIMARY_32)
+                _require(built["lintel_basis"] == ("TBI" if beams else ""), "Wrong header representation")
+                current = read_domain(ops, case.payload, plan or {}, hosts, PROJECT_PRIMARY_32, beams=beams)
                 _require(snapshots is None or snapshots == current, f"Mesh differs for {profile} {state}")
                 snapshots = current
             if scripts:
@@ -566,8 +656,9 @@ def inspect_layout(folder, out, *, scripts=False):
     _viewer(out, folder.name, nodes, elements)
     counts = Counter(e["opensees_type"] for e in elements)
     return dict(layout=folder.name, opensees=ops.version(), nodes=len(nodes), elements=len(elements),
-                frames=sum(e["node_3"] == "" for e in elements), shells=counts["ShellMITC4"],
+                frames=sum(e["node_3"] == "" for e in elements), shells=sum(counts[k] for k in ELASTIC_SHELLS),
                 connectors=counts["ASDEmbeddedNodeElement"], omitted_hosts=len(hosts), supports=len(PROJECT_PRIMARY_32),
+                coupling="TBI" if beams else "shell",
                 model=case.model_sha256, config=case.config_sha256)
 
 
@@ -576,14 +667,15 @@ def verified_script(case):
     [REF docs/source/components/model/linear_domain.py.md]
     """
     from components.shared.file_hashing import sha256_file
-    from components.sections.retained_fvd import selection
+    from components.sections.retained_fvd import study_layout
 
-    if not selection(case):
+    if case.root.name not in {f"M{i}" for i in range(7)} or not study_layout(case):
         return None
     for index in sorted((case.root.parent / "OpenSees_Python").glob("*/Domains.csv"), reverse=True):
         with index.open(encoding="utf-8-sig", newline="") as stream:
             rows = list(csv.DictReader(stream))
-        if len(rows) != 7:
+        if (len(rows) != 7 or {row["layout"] for row in rows} != {f"M{i}" for i in range(7)}
+                or any(row.get("coupling") != "TBI" for row in rows)):
             continue
         for row in rows:
             if (row["layout"], row["model"], row["config"]) == (case.root.name, case.model_sha256, case.config_sha256):
@@ -601,15 +693,25 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("layouts", type=Path)
     parser.add_argument("--open", action="store_true")
-    parser.add_argument("--scripts", action="store_true", help="Write standalone R90 Python and Tcl files and verify the Python replay")
+    parser.add_argument("--scripts", action="store_true", help="Write standalone Python and Tcl files and verify the Python replay")
     args = parser.parse_args(argv)
     root = args.layouts.resolve()
     out = root / ("OpenSees_Python" if args.scripts else "OpenSees_mesh") / datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     out.mkdir(parents=True)
     results = [inspect_layout(root / name, out, scripts=args.scripts) for name in PRESETS]
+    if args.scripts:
+        from components.ui.studio_line_beams import write_pair
+        from components.ui.opensees_studio_case import load_case
+        for name in PRESETS:
+            write_pair(load_case(root / name), out)
+    publish_domains(out, results, args.scripts, args.open)
+
+
+def publish_domains(out, results, scripts, open_index=False):
+    """[REF docs/source/components/model/r90_line_beams.py.md]"""
     page = out / "Mesh.html"
     cols = list(results[0])[:-2]
-    if args.scripts:
+    if scripts:
         from components.shared.file_hashing import sha256_file
         for result in results:
             result["script_sha256"] = sha256_file(out / (result["layout"] + ".py"))
@@ -619,11 +721,13 @@ def main(argv=None):
         name = r["layout"]
         cells = "".join(f"<td>{escape(str(r[k]))}</td>" for k in cols)
         links = "".join(f'<td><a href="{name}_{k}.csv">{k}</a></td>' for k in ("Nodes", "Elements"))
-        if args.scripts:
-            links += f' <a href="{name}.py" download>Python</a> <a href="{name}.tcl" download>Tcl</a>'
+        if scripts:
+            links += (f'<td><a href="{name}.py" download>Python</a> · <a href="{name}.tcl" download>Tcl</a><br>'
+                      f'<a href="Beam_{name}_OpenSeesPy.osmodel">Studio Py</a> · <a href="Beam_{name}_Tcl.ospj">Studio Tcl</a></td>')
         rows.append(f'<tr>{cells}{links}<td><a href="{name}.html">Inspect {name}</a></td></tr>')
     heading = "".join(f"<th>{k.replace('_', ' ')}</th>" for k in cols)
-    instructions = """<h2>Standalone OpenSeesPy and Tcl</h2>
+    instructions = """<h2>Standalone OpenSeesPy and Tcl · TBI coupling beams</h2>
+<p>100 coupling beams use 200 shear-flexible halves with elastic centre joints. No overlapping header shells. The saved shell design reports do not apply to these runs. Studio files are geometry views. Open the companion .cmd from this folder for linked analysis.</p>
 <p>In OpenSees Tcl, run <code>source M6.tcl</code>. Set <code>modelCase</code> and <code>linearOnly</code> first to change the defaults. Both scripts wipe the current domain.</p>
 <p>Each Python file includes its own nodes, mesh, opening headers, supports and five load patterns.
 Use <code>python M6.py</code> to build M6 with dampers or
@@ -636,7 +740,7 @@ Choose M0 through M6 and all, gravity, uls or sls. Each solve writes a new folde
 Python needs the project Conda runtime with PythonSparse, SciPy and threadpoolctl.
 Native Tcl ARPACK solves 67 modes and uses the first 40 for mass and response. OpenSeesPy uses 40.</p>
 <p>Full D + L gravity is separate from the seismic preload. ULS ESM is a comparison.
-Check MRSM drift, mass and scaled forces. Completion alone does not establish design acceptance.</p>""" if args.scripts else ""
+Check MRSM drift, mass and scaled forces. Completion alone does not establish design acceptance.</p>""" if scripts else ""
     page.write_text(f"""<!doctype html><html lang="en"><meta charset="utf-8"><title>OpenSees mesh</title>
 <style>body{{font:16px/1.6 system-ui;color:#19354b;max-width:1100px;margin:4% auto}}
 table{{border-collapse:collapse;width:100%}}td,th{{padding:.55em;text-align:right}}
@@ -644,13 +748,13 @@ th{{background:#19354b;color:white}}tr:nth-child(even){{background:#eaf3f3}}a{{c
 <h1>OpenSees mesh by layout</h1><p>Gravity, ULS and SLS builds matched the converted data and reviewed wall-edge plan.
 Every structural node has a path to a physical support through elements. Diaphragm masters are counted separately from supports.</p>
 {instructions}
-<table><thead><tr>{heading}<th colspan="2">Solver tags</th><th>3D view</th></tr></thead><tbody>{''.join(rows)}</tbody></table>
+<table><thead><tr>{heading}<th colspan="{3 if scripts else 2}">Solver tags and files</th><th>3D view</th></tr></thead><tbody>{''.join(rows)}</tbody></table>
 <p><a href="Domains.csv">Model and configuration hashes</a>. The node coordinates are in metres.
 Element nodes appear in OpenSees order. These are unloaded builds. Check stiffness, forces, stability and design separately.</p></html>""",
                     encoding="utf-8")
     _write(out / "Domains.csv", results)
     print(page, flush=True)
-    if args.open:
+    if open_index:
         import webbrowser
         webbrowser.open(page.as_uri())
 

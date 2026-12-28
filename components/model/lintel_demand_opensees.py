@@ -29,7 +29,7 @@ def _converted_model(basis):
     key = "OPENSEES_LINTEL_BEAM_HINGE"
     previous = os.environ.get(key)
     try:
-        os.environ[key] = basis
+        os.environ[key] = "OFF" if basis == "SHELL" else basis
         yield
     finally:
         if previous is None:

@@ -165,7 +165,7 @@ def _workbook(path, book):
     dash.add_chart(chart, "B17")
     if book.get("AdjacentCapacity"):
         flags = sum(r["result"] == "FLAG" for r in book["AdjacentCapacity"])
-        dash.cell(33, 2, f"Annex B §6.2   /   {flags} adjoining member and method flags. See AdjacentCapacity and TrialBars.").font = bold
+        dash.cell(33, 2, f"Annex B §6.2 at the full 2.75 E, comparison only   /   {flags} adjoining member and method flags. See AdjacentCapacity and TrialBars.").font = bold
     diagram = wb["Diagram"]
     member = book["Diagram"][0]["member"]
     last = 5 + sum(r["layout"] == "M0" for r in book["Diagram"])

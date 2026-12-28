@@ -80,6 +80,10 @@ Buildings 16(4), 711. Section 3.1 and Table 4 link damper force capacity,
 damping coefficient and computed stroke demand for the analyzed layouts.
 [DOI 10.3390/buildings16040711](https://doi.org/10.3390/buildings16040711)
 
+## Round tubes
+
+`round_chevrons` gives every steel leg one round tube without ribs. The section is named like `457.2*19.05 CHS` and carries its size in `round_m`. Dampers and the steel that stands for their weight stay as they are. This is a trial option, not the common size.
+
 ## Ribs on the braces
 
 `resize_chevrons` takes `ribs_mm`, the depth and thickness of one flat rib along the middle of each tube face. The section is then named like `350*350*16 SHS ribs 90*14`. Its area, weight and bending stiffness include the ribs. The torsion constant stays that of the tube, because the braces are hinged. Only the steel braces of M1, M3, M4, M5 and M6 get ribs. Dampers get none, so M2 stays as it is, and M0 has no braces. See [buckling braces](../nonlinear_time_history/buckling_braces.py.md).
@@ -99,3 +103,11 @@ For the exported SHS 350 × 350 × 16 baseline retain the native properties. An 
 ## R90 study
 
 See the [retained rib and damper schedule](../sections/retained_fvd.py.md) for the 90 × 14 mm geometry, linear rerun, separate reduced sizing and input checks.
+
+## Beam 800 × 1,050 mm with 4.00 m storeys
+
+The chevron height is checked against the supplied storey height. A 3 m half-bay and 4 m rise produce a 5 m analytical leg. The research comparison uses CHS 406.4 × 20 mm without ribs. See the [evidence and limitations](../../../validation/20261227_BEAM800X1050_STOREY4000/README.md).
+
+## Current floor schedule
+
+Check each brace axis using its own end elevations. The 3 m half-bay and 3.80 m rise give a 4.84149 m centreline.

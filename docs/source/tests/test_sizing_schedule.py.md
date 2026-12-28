@@ -24,3 +24,4 @@ Verify signed simultaneous section actions, trial dimensions, two-cage fit, roof
 NBC 105:2025 Annex A section 5, printed pp.76-80. The Wall clauses sheet separates the connected wall ratio from the pier ratio, checks two-face scheduled web steel, spacing, longitudinal diameter, shear, boundary, bending and construction joint values, and leaves detailing for review. Test incomplete schedules and the distinction between geometry and force flags. See REPORTS/STUDIES/Market_sections/Wall_section5.csv.
 
 A brace name with ribs is written out in words, and other names stay as they are.
+- The steel plate is part of the wall size, and a layout without it is a difference.

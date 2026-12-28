@@ -1,0 +1,20 @@
+{
+  "study": "Depth650_4000",
+  "model_sha256": "2483dacc70d0c9df332b6a1dc0ad359ac56341b8ca720b8cca561c273b6ed6dc",
+  "maps": {
+    "OnePanel": 750,
+    "DesignLength": 1150
+  },
+  "sources": {
+    "nonlinear_time_history/wall_boundary_mapping.py": "25e5289ea121d11980da024cf4fd62052fadcc81be00c3395dbabe3a4668f641",
+    "nonlinear_time_history/designed_reinforcement.py": "1a96c3b94110f63a171784ef235bdddc9e8a7030c20f8ef1100443788dad47ce",
+    "nbc105/annex_a_rc_detailing.py": "6184a39c69a2eb9123bfc3a3d2cb449fce711673925331e8d9fcfff9b1c83353",
+    "nonlinear_time_history/damped_outrigger.py": "a8f4645e7db9cb38c99e4b347ab07145ce95f875a37acf642f7fcaae318b0b74",
+    "model/assembly.py": "84b4301594ea5752cd84728e48cc626aa709b122dfe2dd6dc9ac9fa391c246f7"
+  },
+  "script": "94216acb59150039635459dfda938a18b3635168f5ffe59d0161ea638b1a499d",
+  "projection_script": "10e5ec2caba1235f00f09681287079933b56d9457dd62b82bec07b9ed710b67f",
+  "end_zones": "9e27e985410192f971ad538152b45c3da80c95c36c785f8f743e698e8823f2ea",
+  "inventory": "440bf69499feb3fc7dc165e78cd399ee8fbbeb599f33ea2be0e3900ddc4f12fc",
+  "history_gate": "HOLD"
+}

@@ -1,0 +1,85 @@
+{
+  "beam_axial": {
+    "beams": 3300,
+    "ratio": 1e-05,
+    "released_beams": 3300
+  },
+  "members": [
+    {
+      "category": "BEAM",
+      "confined": 3300,
+      "elements": 3300,
+      "nonlinear": 3300,
+      "note": "Fibre section, hoop-confined core",
+      "types": {
+        "ForceBeamColumn3d": 3300
+      }
+    },
+    {
+      "category": "COLUMN",
+      "confined": 450,
+      "elements": 450,
+      "nonlinear": 450,
+      "note": "Fibre section, hoop-confined core",
+      "types": {
+        "ForceBeamColumn3d": 450
+      }
+    },
+    {
+      "category": "WALL",
+      "confined": null,
+      "elements": 3200,
+      "nonlinear": 3200,
+      "note": "Cyclic membrane panels. Confined concrete at the pier ends, plain concrete in the web between them",
+      "shells": 3200,
+      "shells_with_confined_ends": 3200,
+      "types": {
+        "E_SFI_MVLEM3d": 3200
+      },
+      "weakest_end_eps_cu": 0.00943443972664837
+    },
+    {
+      "category": "COUPLING BEAM",
+      "confined": null,
+      "elements": 100,
+      "nonlinear": 100,
+      "note": "Shear hinge at mid-span",
+      "types": {
+        "ZeroLength": 100
+      }
+    },
+    {
+      "category": "STEEL BRACE",
+      "confined": null,
+      "elements": 72,
+      "nonlinear": 72,
+      "note": "Steel fibre sections with a small camber. Yields in tension and buckles in compression",
+      "types": {
+        "ForceBeamColumn3d": 72
+      }
+    },
+    {
+      "category": "DAMPER",
+      "confined": null,
+      "elements": 40,
+      "nonlinear": 40,
+      "note": "Nonlinear viscous damper",
+      "types": {
+        "TwoNodeLink": 40
+      }
+    }
+  ],
+  "note": "Other elements are the floor shells and rigid links, which stay elastic.",
+  "other_elements": {
+    "ASDEmbeddedNodeElement": 200,
+    "ASDShellQ4": 3200,
+    "ElasticBeam3d": 600,
+    "ElasticTimoshenkoBeam3d": 200,
+    "ForceBeamColumn3d": 72,
+    "ShellDKGQ": 7000,
+    "ZeroLength": 144
+  },
+  "problems": [],
+  "scope": "STRAIN_SCREEN_NOT_ENGINEERING_ACCEPTANCE",
+  "status": "ALL_NONLINEAR_AND_CONFINED"
+}

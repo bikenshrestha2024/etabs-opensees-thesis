@@ -1,0 +1,29 @@
+span,level,axis,previous_mm,width_mm,depth_mm,reason
+260,12,Y,800,900,1150,Keep the connected line at one depth for bar continuity
+270,12,Y,900,1100,1150,Individual 900 mm width warning
+280,12,Y,800,900,1150,Keep the connected line at one depth for bar continuity
+288,12,Y,900,1100,1150,Individual 900 mm width warning
+296,12,Y,900,1100,1150,Individual 900 mm width warning
+322,12,Y,900,1100,1150,Individual 900 mm width warning
+332,12,Y,900,1100,1150,Individual 900 mm width warning
+342,12,Y,900,1100,1150,Individual 900 mm width warning
+380,12,X,900,1100,1150,Individual 900 mm width warning
+388,12,X,900,1100,1150,Individual 900 mm width warning
+396,12,X,900,1100,1150,Individual 900 mm width warning
+404,12,X,900,1100,1150,Individual 900 mm width warning
+560,12,Y,800,900,1150,Keep the connected line at one depth for bar continuity
+590,12,Y,800,900,1150,Keep the connected line at one depth for bar continuity
+1103,12,X,700,900,1150,Keep the connected line at one depth for bar continuity
+1111,12,X,700,900,1150,Keep the connected line at one depth for bar continuity
+1198,12,X,700,900,1150,Keep the connected line at one depth for bar continuity
+1206,12,X,700,900,1150,Keep the connected line at one depth for bar continuity
+259,13,Y,800,800,1150,Keep the connected line at one depth for bar continuity
+269,13,Y,650,900,1150,Keep the connected line at one depth for bar continuity
+279,13,Y,800,800,1150,Keep the connected line at one depth for bar continuity
+287,13,Y,900,1100,1150,Individual 900 mm width warning
+295,13,Y,900,1100,1150,Individual 900 mm width warning
+321,13,Y,900,1100,1150,Individual 900 mm width warning
+331,13,Y,900,1100,1150,Individual 900 mm width warning
+341,13,Y,650,900,1150,Keep the connected line at one depth for bar continuity
+559,13,Y,800,800,1150,Keep the connected line at one depth for bar continuity
+589,13,Y,800,800,1150,Keep the connected line at one depth for bar continuity

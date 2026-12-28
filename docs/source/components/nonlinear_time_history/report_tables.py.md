@@ -10,6 +10,9 @@
 | Beams, Columns, Walls | Element |
 | Wall piers, Openings, Coupling beams, Braces, Dampers | Member |
 | Wall planes | Whole wall on the planes through its openings, with the summed shear and the net area |
+| Wall shear ACI | All walls of a direction in a storey, then every pier, against [ACI 318-25](aci_wall_shear.py.md). Runs before 25 December 2026 do not have it |
+| Steel plates | Pier with a plate: shear, axial force and moment in the plane, shear and moment out of the plane, torsion, and shear against 0.90 × 0.60 Fy A, ANSI/AISC 341-22 Eq. H6-1, p. 9.1-126. Runs that started before 23:36 on 27 December 2026 saved the in-plane forces only, and the first of them only the shear |
+| Concrete strengths, Section strengths | Member type and size: [unconfined and confined strength](../nbc105/member_strengths.py.md) |
 | Material states, Material state count, State timeline | Element, storey, time |
 | Building history, Storey histories, Histories, Energy | Time step |
 | Run time | 5 s of the record: steps, iterations, solving and recording time from [`Step_Performance.csv`](step_performance.py.md). Runs before 24 December 2026 do not have it |
@@ -30,3 +33,5 @@ The elastic tower saves forces but no rotations. Its critical beam and column ar
 ## Members past yield
 
 `Yielding` lists every member type with its number, the number past yield, the first time, the time when half of them had yielded, and the roof displacement and base shear at the first yield. The rules are in [first_yield](result_book.py.md). `Dampers` also gives the movement of the stiff arm alone, which is the largest force divided by the arm stiffness. That movement takes no energy.
+
+`dampers` gives the damper table alone. The [page of a run](run_page.py.md) uses it.

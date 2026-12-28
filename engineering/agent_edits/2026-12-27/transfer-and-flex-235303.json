@@ -1,0 +1,23 @@
+{
+  "task": "Check what governs M0 to M6 brace and slab ratios, connection transfer and beam shear",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-27T03:05:45Z",
+  "branch": "main",
+  "base_sha": "47bb0457",
+  "edited_paths": [
+    "engineering/registry/WORK_BOARD.csv",
+    "docs/validation/20261227_JOINTS_AND_PILOT/index.html",
+    "docs/validation/20261227_JOINTS_AND_PILOT/source.json",
+    "docs/validation/20261227_TRANSFER_CHECK",
+    "REPORTS/STUDIES/P36_Transfer_235303",
+    "REPORTS/INDEX.csv",
+    "REPORTS/README.md"
+  ],
+  "existing_code_search": "Followed the 235303 common bars, slab550_setup, model assembly, adjacent-member reserve and connection review. Continued the shared checks under #75.",
+  "finding": "A common steel-area or capacity ratio cannot give the first inelastic event. The capped shear alternative leaves the uncapped checks unresolved. Contact and jamb ties conflict.",
+  "change": "Compare seven saved designs, trial wider apex beams, compare floor flexibility with 42 rigid cases, and exercise pin, receiver and wall-transfer assumptions with two OpenSees engines. Link the review from the existing GUI and both Studios.",
+  "result": "Production models unchanged. No earthquake windows or full runs. Hold connections, reinforcement, diaphragm force transfer and mechanism verification.",
+  "test_result": "203 passed, 4 skipped, 14 subtests passed. All four reference tests passed. Verified 14 Studio bindings and 7 GUI links. 84 static solutions and 50 matching component models in each engine.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED"
+}

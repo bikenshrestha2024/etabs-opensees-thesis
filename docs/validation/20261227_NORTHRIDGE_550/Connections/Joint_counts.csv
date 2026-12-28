@@ -1,0 +1,8 @@
+layout,CHS,FVD,workpoints,ends,mixed-column,mixed-beam,mixed-wall,damper-column,damper-beam,damper-wall,steel-column,steel-beam,steel-wall
+M0,0,0,0,0,0,0,0,0,0,0,0,0,0
+M1,20,0,26,40,0,0,0,0,0,0,10,10,6
+M2,0,20,26,40,0,0,0,10,10,6,0,0,0
+M3,56,0,52,112,0,0,0,0,0,0,18,28,6
+M4,36,20,52,112,10,0,0,0,10,6,8,18,0
+M5,112,0,104,224,0,0,0,0,0,0,36,56,12
+M6,72,40,104,224,20,0,0,0,20,12,16,36,0

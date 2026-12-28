@@ -1,0 +1,31 @@
+{
+  "task": "Show live nonlinear response peaks and admit a fifth quick check only after all M0 to M6 setups",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-27T14:47:50Z",
+  "branch": "main",
+  "base_sha": "e11df888",
+  "edited_paths": [
+    "engineering/registry/WORK_BOARD.csv",
+    "components/ui/README.md",
+    "components/ui/studio_damped_nltha.py",
+    "components/ui/live_nltha.py",
+    "docs/source/components/ui/live_nltha.py.md",
+    "docs/source/components/ui/studio_damped_nltha.py.md",
+    "tests/test_live_nltha.py",
+    "docs/validation/20261227_DEPTH650_4000/README.md",
+    "docs/validation/20261227_DEPTH650_4000/Build/quick_gui.py",
+    "docs/validation/20261227_DEPTH650_4000/Build/warm_queue.py",
+    "docs/validation/20261227_DEPTH650_4000/Build/test_warm_queue.py",
+    "docs/validation/20261227_DEPTH650_4000/Build/WarmAdmission.json",
+    "docs/validation/20261227_DEPTH650_4000/Build/LivePeaks.csv",
+    "docs/validation/20261227_DEPTH650_4000/Build/Pace.json",
+    "docs/validation/20261227_DEPTH650_4000/Build/QueueSnapshot.csv"
+  ],
+  "existing_code_search": "Traced Studio result rows, saved run summaries, recorder CSV streams, floor-edge drift, wall and pier checks, job dispatch and coupling demand cache validation. Coordination on issue 75.",
+  "finding": "Studio read drift, shear, wall and hinge values only from final nonlinear summaries. Four quick jobs are warm. Three layouts still need initial setup. Available RAM is below the projected requirement for six.",
+  "change": "Added a read-only background peak reader in the common form. Verified and transferred the live queue to a scheduler retaining the same four workers and checking resources before an optional fifth. Six remains disabled.",
+  "result": "Studio shows all 133 jobs. Four active Loma Prieta XY jobs have partial peak values. The first seven setups and all screening checks remain incomplete. Full Northridge remains conditional.",
+  "test_result": "Verified four advancing processes and original manifest, no relaxed tolerances, four matching wall and pier screens and all 100 M2 hinge peaks at the 1300-step checkpoint. Live monitor verified. Tested partial writes, completed-summary priority, worker admission and handoff. Validated the archive.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED"
+}

@@ -11,6 +11,8 @@ Adds these figures to those of the [result book](result_book.py.md):
 - the largest drift at the floor edge and centre, floor acceleration and floor twist at each storey
 - the largest actions of beams, columns, piers and coupling beams at each storey
 - the brace with the largest force
+- the whole earthquake with the calculated seconds shaded
+- the forces of the steel plate with the highest shear
 - a sketch of the [beam axial release](../model/beam_axial_release.py.md)
 
 A figure without recorded data is left out. States use one ramp from light to dark, with red only for a core past its strain limit. Colours were checked for colour-blind readers.

@@ -1,0 +1,109 @@
+TY  - JOUR
+TI  - Nonlinear modeling of the ten-story RC building at E-Defense (2015): assessment with different modeling assumptions
+AU  - Di Domenico, Mariano
+AU  - Gaetani d’Aragona, Marco
+AU  - Polese, Maria
+AU  - Magliulo, Gennaro
+AU  - Prota, Andrea
+AU  - Verderame, Gerardo M.
+AU  - Kajiwara, Koichi
+PY  - 2023
+JO  - Bulletin of Earthquake Engineering
+DO  - 10.1007/s10518-023-01627-9
+UR  - https://doi.org/10.1007/s10518-023-01627-9
+N1  - Start here. A ten-storey RC test building in OpenSees. The multilayer ShellMITC4 model used cells up to 0.50 × 0.50 m and divided beams at slab nodes. Compare against the effective-width alternative. Their mesh is a benchmark, not a prescribed size for this tower.
+ER  -
+
+TY  - JOUR
+TI  - Numerical Simulation and Parametric Analysis of Precast Concrete Beam-Slab Assembly Based on Layered Shell Elements
+AU  - Feng, De-Cheng
+AU  - Xiong, Cheng-Zhuo
+AU  - Brunesi, Emanuele
+PY  - 2021
+JO  - Buildings
+DO  - 10.3390/buildings11010007
+UR  - https://doi.org/10.3390/buildings11010007
+N1  - OpenSees beam subdivision and intermediate displacement constraints for layered slab shells. The specimens were precast. Check compatibility for a monolithic floor independently.
+ER  -
+
+TY  - JOUR
+TI  - Effect of Slab Modeling Assumptions in Bidirectional Seismic Analysis of Low-Rise RC Frames: Comparing ACI 318, Eurocode 8, and Other Design Codes
+AU  - Arroyo, Orlando
+AU  - Bonett, Ricardo
+AU  - Caballero-Castro, Luis F.
+PY  - 2026
+JO  - Earthquake Spectra
+DO  - 10.1002/esp4.70056
+UR  - https://doi.org/10.1002/esp4.70056
+N1  - OpenSeesPy study of different slab stiffness assumptions under two horizontal components. Use for sensitivity design. Low-rise response does not establish high-rise acceptance.
+ER  -
+
+TY  - JOUR
+TI  - A High-Performance Quadrilateral Flat Shell Element for Seismic Collapse Simulation of Tall Buildings and Its Implementation in OpenSees
+AU  - Lu, Xinzheng
+AU  - Tian, Yuan
+AU  - Cen, Song
+AU  - Guan, Hong
+AU  - Xie, Linlin
+AU  - Wang, Lisha
+PY  - 2018
+JO  - Journal of Earthquake Engineering
+DO  - 10.1080/13632469.2017.1297269
+UR  - https://doi.org/10.1080/13632469.2017.1297269
+N1  - Benchmarks the nonlinear NLDKGQ shell, including RC specimens. The linear ShellDKGQ floor trial needs separate verification.
+ER  -
+
+TY  - JOUR
+TI  - A four-node plate bending element based on Mindlin/Reissner plate theory and a mixed interpolation
+AU  - Bathe, Klaus-Jürgen
+AU  - Dvorkin, Eduardo N.
+PY  - 1985
+JO  - International Journal for Numerical Methods in Engineering
+DO  - 10.1002/nme.1620210213
+UR  - https://doi.org/10.1002/nme.1620210213
+N1  - Element theory. Investigate the displacement and rotation interpolation contributing to transverse shear at beam edges.
+ER  -
+
+TY  - CHAP
+TI  - A Simplified Analysis of Two Plate Bending Elements — the MITC4 and MITC9 Elements
+AU  - Bathe, Klaus-Jürgen
+AU  - Brezzi, Franco
+PY  - 1987
+DO  - 10.1007/978-94-009-3653-9_46
+UR  - https://doi.org/10.1007/978-94-009-3653-9_46
+N1  - Theory of convergence. Use for interpreting refinement, separate from concrete cracking and load projection.
+ER  -
+
+TY  - JOUR
+TI  - Evaluation of a new quadrilateral thin plate bending element
+AU  - Batoz, Jean-Louis
+AU  - Ben Tahar, Mabrouk
+PY  - 1982
+JO  - International Journal for Numerical Methods in Engineering
+DO  - 10.1002/nme.1620181106
+UR  - https://doi.org/10.1002/nme.1620181106
+N1  - Classical discrete Kirchhoff quadrilateral benchmarks. DKQ is related theory and does not validate the exact OpenSees DKGQ implementation.
+ER  -
+
+TY  - JOUR
+TI  - Revisiting flexural overstrength in RC beam-and-slab floor systems for seismic design and evaluation
+AU  - Masoudi, Mostafa
+AU  - Khajevand, Saeed
+PY  - 2020
+JO  - Bulletin of Earthquake Engineering
+DO  - 10.1007/s10518-020-00907-y
+UR  - https://doi.org/10.1007/s10518-020-00907-y
+N1  - Evaluate how real slab participation affects beam flexural overstrength and capacity design. Numerical shell stiffness and real flange contribution are different questions.
+ER  -
+
+TY  - JOUR
+TI  - Modelling of Steel-Concrete Composite Structures in Fire Using OpenSees
+AU  - Jiang, Jian
+AU  - Usmani, Asif
+AU  - Li, Guo-Qiang
+PY  - 2014
+JO  - Advances in Structural Engineering
+DO  - 10.1260/1369-4332.17.2.249
+UR  - https://doi.org/10.1260/1369-4332.17.2.249
+N1  - OpenSees example of beam, rib and slab modelling. Use for coupling concepts only. Its fire loading is outside the seismic validation scope.
+ER  -

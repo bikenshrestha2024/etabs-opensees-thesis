@@ -1,0 +1,2 @@
+layout,stories,roof_m,height_m,ordinary_clear_m,width_mm,depth_mm,column_mm,brace_count,brace_work_point_m,hardware_mass,omitted_damper_hosts,status,model_sha256,config_sha256,gravity_kN,active_seismic_kN
+M0,25,100.0,4.0,2.95,800,1050,1300,0,,False,0,GEOMETRY_ONLY,c49a325d92e5388eff6bb7154cf15c17546b059df06a056477fef9488b928e8c,77f5162bb05a04e24194a7ee510f08ab6e447489bb4f7636994b5997c360a768,366180.1323678,330971.74587298516

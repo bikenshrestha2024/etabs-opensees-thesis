@@ -1,0 +1,214 @@
+{
+  "layout": "M0",
+  "model_sha256": "c49a325d92e5388eff6bb7154cf15c17546b059df06a056477fef9488b928e8c",
+  "status": "COMPLETED_TRUNCATED_TRIAL",
+  "event": "Northridge",
+  "orientation": "XY",
+  "level": "ELASTIC_TOWER",
+  "scope": "Numerical startup. Elastic tower with P-Delta. Only FVDs nonlinear in this version.",
+  "device_count": 0,
+  "accepted_s": 0.12,
+  "record_s": 39.96,
+  "dt_s": 0.0025,
+  "steps": 48,
+  "solver": "3.8.0",
+  "method": "FACTOR_ONCE",
+  "iterations": 96,
+  "subdivisions": 0,
+  "solver_s": 78.16027270000177,
+  "elapsed_s": 246.88848839999991,
+  "gravity": {
+    "applied_vertical_load_kN": 333204.1323678341,
+    "elapsed_seconds": 69.31250369999998,
+    "elapsed_seconds_before_freeze": 69.30636550000054,
+    "equilibrium_error_percent": 1.0411565324204709e-11,
+    "equilibrium_tolerance_percent": 0.5,
+    "gravity_frozen": true,
+    "max_downward_vertical_displacement_m": -0.023638517873546937,
+    "steps": 10,
+    "support_vertical_reaction_kN": 333204.1323677994
+  },
+  "energy": {
+    "status": "PASS",
+    "max_relative_error": 0.00018471472900242878
+  },
+  "member_samples": 7,
+  "member_channels": 32800,
+  "member_interval_s": 0.02,
+  "convention": "Positive base shear equals the negative increment of the 32 physical support reactions. Storey forces use the member cut at the base of the storey. Forces are kN, lengths m, time s.",
+  "directions": {
+    "X": {
+      "base_shear_kN": {
+        "min": {
+          "value": -23.46087211740052,
+          "t_s": 0.032499999999999994,
+          "channel": "base_shear_X_kN"
+        },
+        "max": {
+          "value": 85.33021892075351,
+          "t_s": 0.12000000000000006,
+          "channel": "base_shear_X_kN"
+        },
+        "peak": {
+          "value": 85.33021892075351,
+          "t_s": 0.12000000000000006,
+          "channel": "base_shear_X_kN"
+        }
+      },
+      "readback_error_kN": 3.958370186296634e-06,
+      "drift_ratio": {
+        "min": {
+          "value": -5.642685301160857e-07,
+          "t_s": 0.11750000000000006,
+          "channel": "S8_X_edge1_drift"
+        },
+        "max": {
+          "value": 1.975533845361283e-06,
+          "t_s": 0.12000000000000006,
+          "channel": "S2_X_edge1_drift"
+        },
+        "peak": {
+          "value": 1.975533845361283e-06,
+          "t_s": 0.12000000000000006,
+          "channel": "S2_X_edge1_drift"
+        }
+      },
+      "roof_disp_m": {
+        "min": {
+          "value": -6.472072818205451e-06,
+          "t_s": 0.057500000000000016,
+          "channel": "S25_X_disp_m"
+        },
+        "max": {
+          "value": 2.1126246315593556e-05,
+          "t_s": 0.12000000000000006,
+          "channel": "S25_X_disp_m"
+        },
+        "peak": {
+          "value": 2.1126246315593556e-05,
+          "t_s": 0.12000000000000006,
+          "channel": "S25_X_disp_m"
+        }
+      },
+      "storey1_member_cut_kN": {
+        "min": {
+          "value": -85.06250444,
+          "t_s": 0.12,
+          "channel": "S1_total_VX_kN"
+        },
+        "max": {
+          "value": 23.42261974,
+          "t_s": 0.0325,
+          "channel": "S1_total_VX_kN"
+        },
+        "peak": {
+          "value": -85.06250444,
+          "t_s": 0.12,
+          "channel": "S1_total_VX_kN"
+        }
+      },
+      "max_abs_support_vs_cut_delta_kN": 0.37671283797900657
+    },
+    "Y": {
+      "base_shear_kN": {
+        "min": {
+          "value": -1285.772092100773,
+          "t_s": 0.12000000000000006,
+          "channel": "base_shear_Y_kN"
+        },
+        "max": {
+          "value": -0.9589580631370225,
+          "t_s": 0.0025,
+          "channel": "base_shear_Y_kN"
+        },
+        "peak": {
+          "value": -1285.772092100773,
+          "t_s": 0.12000000000000006,
+          "channel": "base_shear_Y_kN"
+        }
+      },
+      "readback_error_kN": 1.4875897704769159e-06,
+      "drift_ratio": {
+        "min": {
+          "value": -2.783230955158955e-05,
+          "t_s": 0.12000000000000006,
+          "channel": "S4_Y_edge2_drift"
+        },
+        "max": {
+          "value": 3.0263316084033016e-06,
+          "t_s": 0.12000000000000006,
+          "channel": "S14_Y_edge2_drift"
+        },
+        "peak": {
+          "value": -2.783230955158955e-05,
+          "t_s": 0.12000000000000006,
+          "channel": "S4_Y_edge2_drift"
+        }
+      },
+      "roof_disp_m": {
+        "min": {
+          "value": -0.0007324586281102978,
+          "t_s": 0.12000000000000006,
+          "channel": "S25_Y_disp_m"
+        },
+        "max": {
+          "value": -2.3927365916227473e-08,
+          "t_s": 0.0025,
+          "channel": "S25_Y_disp_m"
+        },
+        "peak": {
+          "value": -0.0007324586281102978,
+          "t_s": 0.12000000000000006,
+          "channel": "S25_Y_disp_m"
+        }
+      },
+      "storey1_member_cut_kN": {
+        "min": {
+          "value": 0.0,
+          "t_s": 0.0,
+          "channel": "S1_total_VY_kN"
+        },
+        "max": {
+          "value": 1282.255284,
+          "t_s": 0.12,
+          "channel": "S1_total_VY_kN"
+        },
+        "peak": {
+          "value": 1282.255284,
+          "t_s": 0.12,
+          "channel": "S1_total_VY_kN"
+        }
+      },
+      "max_abs_support_vs_cut_delta_kN": 3.516808100773005
+    }
+  },
+  "shell_elements": {
+    "slab": 7000,
+    "steel_plate": 3400,
+    "wall": 3400
+  },
+  "unsupported_elastic_requests": [
+    "Beam_Peak_Chord_Rotation.out",
+    "Beam_Peak_Plastic_Rotation.out",
+    "Beam_Peak_Section_Strain_I.out",
+    "Beam_Peak_Section_Strain_J.out",
+    "Column_Peak_Chord_Rotation.out",
+    "Column_Peak_Plastic_Rotation.out",
+    "Column_Peak_Section_Strain_I.out",
+    "Column_Peak_Section_Strain_J.out",
+    "RCPanel",
+    "Wall_Peak_Curvature.out",
+    "Wall_Peak_Shear_Deformation.out"
+  ],
+  "screen_note": "Elastic wall edges split 200 return panels. Nonlinear panel or fibre responses are unavailable in the elastic tower.",
+  "digests": {
+    "Column_Axial_History.csv": "55b6cf02afe45f78655da234784dfeaec8b02b5c10582ecf2a389a8cbdd6df97",
+    "Device_History.csv": "220650afbbdde3ae7475c398801c8f16d561531a87f8f34d17f6c046f3f7d8c5",
+    "Member_History.f32": "b669bcde191f5bd9b6ea40ac345e277f76af4cfd91ea28d535d586a4b6bc1c49",
+    "Partial.json": "8142768d54ebbc17626f9e16bb2c3f36f9da98ef9c3323bfc4f766ef8074086c",
+    "Storey_Forces_History.csv": "d343ec3dcf9ffdb740ca6218aa4fca3c7a74c83040a70cba961a30b08e5b5ef9",
+    "Story_and_Base_History.csv": "3ea0a080a2e389d3145860c876abe552d1fd972ab364ddb563df9414005d9555",
+    "Support_Reaction_History.csv": "eb058d3d01007b0e62f69c6cb4d7aa9bbdb123a3ba56cd7b7d3c25f3e9e52b06",
+    "Verified.json": "06b0cb4b4809bde93cb3c150b50b4b2a3b565153915e5cf8d513e8fe07372fee"
+  }
+}

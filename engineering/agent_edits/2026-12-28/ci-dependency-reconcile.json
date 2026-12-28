@@ -1,0 +1,23 @@
+{
+  "task": "Reconcile CI dependency repair with current main",
+  "editor": "ChatGPT",
+  "model": "GPT-6.2",
+  "date": "2026-12-28",
+  "branch": "review/20261225-ci-dependency-and-provenance",
+  "base_sha": "c4cad7a5eb23bf5853acf46cd388b4d1d70dd890",
+  "prior_draft_head": "71cc70845669930d4b9de4f3ce58273a6939d6d3",
+  "tracker": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/pull/830#issuecomment-8154892886",
+  "edited_paths": [
+    "requirements-ci.txt",
+    "engineering/agent_edits/2026-12-25/ci-dependency-provenance-repair.json",
+    "engineering/agent_edits/2026-12-28/ci-dependency-reconcile.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md"
+  ],
+  "finding": "Main headless run 52322635723: 44 collection errors, 43 missing threadpoolctl and 1 pandas. Prior exact draft head run 51805746751: 7921 passed, 9 failed, 144 skipped, 3208 subtests passed; five docx failures and one threadpoolctl subprocess, two single-source ratchets and one report index failure.",
+  "change": "Merge reconciliation uses current main tree, preserves original draft evidence blob, retains main's corrected portable_linear source/catalog, adds pandas 2.2.3, threadpoolctl 3.6.0, python-docx 1.2.0. No executable numerical code changed. Keep draft until fresh CI and applicable review pass.",
+  "test_result": "Observed failing CI logs on both pinned heads. Local Python 3.13.5 installed versions exactly match proposed pins; three smoke checks passed (binary64 pandas frame, thread-limited matrix-vector multiplication, in-memory DOCX write/read). No clean Python 3.12 installation or full pytest locally. Both existing main index files independently reproduced byte-for-byte from all 1016 indexed rows before adding two; full repository index regeneration/check must execute in checkout.",
+  "scope": "No new benchmark: CI collection blocker prioritized. Existing performance evidence retained. No native Windows/OpenSeesPy/XARA or source EDB/workbook available. 32 physical supports; archived 44 mesh transfer points preserved; full gravity D+L including assigned roof live, separate NBC 105:2025 Table 5-1 seismic weight, reviewed 12 m X walls. No changes to active Depth650_4000 queue or results.",
+  "audit": "Main: 6/7 workflows passed; 1629 risk candidates, 749 duplicate groups, 24 unmatched DOI references. Coordination workflow audited 23 open PRs and 35 overlapping pairs. Full semantic review and engineering acceptance NOT_VERIFIED.",
+  "next": "Inspect actual new draft diff, current-head workflow outcomes, resolve remaining ratchet or index failures at authoritative owners without weakening them; then return to exact recorder fidelity and full-duration native execution after current research gates."
+}

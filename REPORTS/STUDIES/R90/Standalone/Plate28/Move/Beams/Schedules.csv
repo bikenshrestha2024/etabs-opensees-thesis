@@ -1,0 +1,5 @@
+option,levels,beams,extensions,file,section_mm,scope
+Selected,13 25,10,10,Selected.ifc,480 x 1200,ALTERNATIVES - LINK ONE ONLY
+Level13,13,5,5,Level13.ifc,480 x 1200,ALTERNATIVES - LINK ONE ONLY
+Level13_cap,13 25,10,10,Selected.ifc,480 x 1200,ALTERNATIVES - LINK ONE ONLY
+Sweep,3 5 7 9 11 13 15 17 19 21 23 25,60,60,Sweep.ifc,480 x 1200,ALTERNATIVES - LINK ONE ONLY

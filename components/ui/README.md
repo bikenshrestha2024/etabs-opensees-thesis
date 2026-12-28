@@ -1,6 +1,6 @@
 # Desktop application and results navigation
 
-**Active owner:** `components/ui/` · **Current Python modules:** 37 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/ui/` · **Current Python modules:** 83 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -60,14 +60,28 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [opensees_studio_view.py](opensees_studio_view.py)
 - [organized_results.py](organized_results.py)
 - [output_folder.py](output_folder.py)
+- [p25_boundary_ifc.py](p25_boundary_ifc.py) · [Guide](../../docs/source/components/ui/p25_boundary_ifc.py.md) · IFC model of the embedded steel trial.
+- [p25_rise_ifc.py](p25_rise_ifc.py) · [Guide](../../docs/source/components/ui/p25_rise_ifc.py.md) · IFC model of the changed diagonal rise.
+- [p28_anchorage.py](p28_anchorage.py) · [Guide](../../docs/source/components/ui/p28_anchorage.py.md) · Anchorage of the bars beside the plate.
+- [p28_joint_ifc.py](p28_joint_ifc.py) · [Guide](../../docs/source/components/ui/p28_joint_ifc.py.md) · IFC models of the joint study.
+- [p28_panel.py](p28_panel.py) · [Guide](../../docs/source/components/ui/p28_panel.py.md) · Comparison window of the 28 mm plate study.
+- [p28_stub_ifc.py](p28_stub_ifc.py) · [Guide](../../docs/source/components/ui/p28_stub_ifc.py.md) · IFC envelopes of the beam ends.
 - [plot_utilities.py](plot_utilities.py)
+- [common_revit.py](common_revit.py) · [Guide](../../docs/source/components/ui/common_revit.py.md) · Complete Revit files of M0 to M6 with the common sizes.
+- [progress_board.py](progress_board.py) · [Guide](../../docs/source/components/ui/progress_board.py.md) · 3D page with the size and use of every member, the state of all checks and runs, and who does what.
+- [r90_plated_ifc.py](r90_plated_ifc.py) · [Guide](../../docs/source/components/ui/r90_plated_ifc.py.md) · IFC overlay of the plated walls.
 - [reference_documents.py](reference_documents.py)
 - [response_viewer.py](response_viewer.py)
 - [results.py](results.py)
 - [saved_view_refresh.py](saved_view_refresh.py)
 - [source_view_compaction.py](source_view_compaction.py)
 - [studio_device_workflow.py](studio_device_workflow.py) — Common inverted-V sizing, registered motion selection and prefix comparisons.
-- [studio_damped_nltha.py](studio_damped_nltha.py) — Start, queue, stop and review damped-outrigger NLTHA runs.
+- [live_nltha.py](live_nltha.py) — Read partial response peaks in the background without changing active runs.
+- [queue_pace.py](queue_pace.py) · [Guide](../../docs/source/components/ui/queue_pace.py.md) — Active solving time and completed intervals in the shared Depth650 run form.
+- [queue_control.py](queue_control.py) · [Guide](../../docs/source/components/ui/queue_control.py.md) — Pause all, resume all and the number of parallel runs of a working queue.
+- [size_strengths.py](size_strengths.py) — Sizes with unconfined and confined values on the run form.
+- [studio_damped_nltha.py](studio_damped_nltha.py) — Start, queue, pause, stop and review damped-outrigger NLTHA runs.
+- [studio_hibernate.py](studio_hibernate.py) · [Guide](../../docs/source/components/ui/studio_hibernate.py.md) — Confirm hibernation of the Windows PC.
 - [studio_own_checks.py](studio_own_checks.py) — My own checks tab.
 - [studio_results.py](studio_results.py) — Reports and sources tab.
 - [studio_outrigger_study.py](studio_outrigger_study.py) — Outrigger storey sweep and damper review tab.
@@ -80,3 +94,12 @@ All modules follow [the active integration and latest-source policy](../../docs/
 > This list reflects the current checked-in Python files. Do not delete, rename or relocate an active module until its importers, GUI callbacks, saved-case readers and native regression evidence have been verified together. Source-specific guides are under `docs/source/components/ui/` where available.
 
 - [opensees_studio_run_all.py](opensees_studio_run_all.py) — Run all checks window for the main GUI and both Studios.
+- [r90_revit.py](r90_revit.py) — Coordination model (IFC) of the seven layouts for Revit.
+- [studio_line_beams.py](studio_line_beams.py) — Coupling beam centre lines in both Studio projects.
+- [studio_member_groups.py](studio_member_groups.py) — Member size groups in both Studios.
+- [chs457_export.py](chs457_export.py) · [Guide](../../docs/source/components/ui/chs457_export.py.md)
+- [chs457_detail_ifc.py](chs457_detail_ifc.py) · [Guide](../../docs/source/components/ui/chs457_detail_ifc.py.md)
+- [chs457_material_ifc.py](chs457_material_ifc.py) · [Guide](../../docs/source/components/ui/chs457_material_ifc.py.md)
+- [chs457_material_studio.py](chs457_material_studio.py) · [Guide](../../docs/source/components/ui/chs457_material_studio.py.md)
+- [chs406_views.py](chs406_views.py) · [Guide](../../docs/source/components/ui/chs406_views.py.md)
+- [revit406.py](revit406.py) · [Guide](../../docs/source/components/ui/revit406.py.md)

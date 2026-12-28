@@ -1,0 +1,9 @@
+layout,event,axis,part,status,plate_channels,remark
+M0,Loma Prieta,XY,1,DONE,1,"Repeat last, shear only"
+M1,Loma Prieta,XY,1,DONE,1,"Repeat last, shear only"
+M2,Loma Prieta,XY,1,DONE,1,"Repeat last, shear only"
+M3,Loma Prieta,XY,1,DONE,1,"Repeat last, shear only"
+M4,Loma Prieta,XY,1,DONE,1,"Repeat last, shear only"
+M5,Loma Prieta,XY,1,DONE,1,"Repeat last, shear only"
+M0,Gorkha,YX,1,DONE,3,"Repeat last, incomplete plate history"
+M0,Loma Prieta,YX,1,RUNNING,3,"Repeat last, incomplete plate history"

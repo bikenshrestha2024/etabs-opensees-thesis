@@ -1,0 +1,31 @@
+{
+  "task": "Write the standalone scripts and both Studio files for the current building and join the work of Codex with it",
+  "editor": "Claude Code",
+  "model": "Claude Opus 5.6",
+  "utc": "2026-12-26T18:15:00Z",
+  "branch": "main",
+  "base_sha": "9c168e5e",
+  "edited_paths": [
+    "components/model/linear_domain.py",
+    "components/ui/studio_member_groups.py",
+    "components/nbc105/net20_equilibrium.py",
+    "components/nbc105/net20_plate.py",
+    "components/nbc105/slab550_wall_check.py",
+    "components/nbc105/slab_transfer_550.py",
+    "tests/test_direct_script.py",
+    "tests/test_r90_followup.py",
+    "tests/test_common_sections.py",
+    "engineering/registry/WORK_BOARD.csv",
+    "components/nbc105/reinforcement_design.py",
+    "components/nbc105/rc_section_design.py",
+    "components/nbc105/chs406_isolation.py",
+    "tests/test_brace_pull.py",
+    "docs/validation/20261226_CURRENT_BUILDING/README.md"
+  ],
+  "existing_code_search": "Used retained_fvd.study_layout and common_sections.FRAMES. No new module.",
+  "finding": "The script export accepted plated walls only for the pinned ribbed study, and the Studio groups only a 480 mm beam and a 600 mm shell. Four new check modules typed the live load factors of Table 5-1 again.",
+  "change": "The export accepts the current building when model, settings and floor weights match. Beam groups take their size from the model. The four modules read the factors from constants.py with unchanged values. The two work lists became one. The hoop check of Codex for both tension faces works together with the 2 percent margin for the floor mesh, and the common design was repeated.",
+  "result": "Both Studio files and the Python and Tcl scripts are written for M0 to M6 with 550 mm beams, 406.4 x 20 mm braces and 36 mm plates. With the bars 20261226_235303 no member is over the limit in gravity, ESM, MRSM and the elastic time history. Only the hoops of eight beam zones changed.",
+  "test_result": "Full suite: only the two known archive tests fail. Nonlinear M1 and M6 with the final bars build and stand under gravity.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED"
+}

@@ -1,0 +1,9 @@
+branch,width_mm,depth_mm,spans,zones,apexes,adjacent_other,zone_flags,shear_flags,upper_shear_flags,peak_shear_use,peak_beam,critical_floor,critical_zone,cause,below_50,above_95,peak_flexure
+Nominal/DirectPull,650,1050,672,1564,0,40,0,0,0,0.6997698760639042,675,10,END,capacity,326,0,0.99975685020612
+Nominal/DirectPull,700,1050,4,12,4,0,0,0,0,0.9506103440555091,1125,25,END,imbalance,0,4,0.5291073052449646
+Nominal/DirectPull,750,1050,30,90,30,0,0,0,0,0.9787007064815314,361,13,END,imbalance,0,14,0.9919785794635856
+Nominal/DirectPull,800,1050,8,24,6,2,0,0,0,0.9561272214752826,522,25,START,imbalance,0,4,0.9786264918144707
+Nominal/DirectPull,800,1150,4,12,4,0,0,0,0,0.7669018782065643,559,13,END,imbalance,0,0,0.8681273207976109
+Nominal/DirectPull,850,1050,8,24,8,0,0,0,0,0.985372566823707,403,13,END,imbalance,0,4,0.9879783902929605
+Nominal/DirectPull,900,1150,10,20,0,8,0,0,0,0.6600556782520943,1103,12,END,capacity,0,0,0.8757679222826517
+Nominal/DirectPull,1100,1150,14,32,4,10,0,0,0,0.7899441048676037,288,12,END,capacity,0,0,0.960387262433802

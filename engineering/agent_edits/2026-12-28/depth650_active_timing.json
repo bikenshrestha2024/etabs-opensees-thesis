@@ -1,0 +1,31 @@
+{
+  "task": "Exclude Windows sleep and manual holds from each Studio estimate and the Depth650 queue",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-28T12:07:51Z",
+  "branch": "main",
+  "base_sha": "0ab76e03",
+  "edited_paths": [
+    "engineering/registry/WORK_BOARD.csv",
+    "docs/validation/20261227_DEPTH650_4000/README.md",
+    "docs/validation/20261227_DEPTH650_4000/Build/queue_pace.py",
+    "docs/validation/20261227_DEPTH650_4000/Build/quick_gui.py",
+    "components/nonlinear_time_history/README.md",
+    "tests/test_active_timing.py",
+    "docs/source/tests/test_active_timing.py.md",
+    "components/nonlinear_time_history/active_timing.py",
+    "components/nonlinear_time_history/run_health.py",
+    "components/ui/queue_control.py",
+    "components/ui/studio_damped_nltha.py",
+    "docs/source/components/nonlinear_time_history/active_timing.py.md",
+    "docs/source/components/nonlinear_time_history/run_health.py.md",
+    "docs/source/components/ui/queue_control.py.md",
+    "docs/source/components/ui/studio_damped_nltha.py.md"
+  ],
+  "existing_code_search": "Traced run_health, StepLog, PilotControl, solver interval clocks, queue_pace, the Studio form and the publisher. Coordinated via issue 75.",
+  "finding": "The clock for one M2 accepted step included hibernation and raised the displayed ETA to 58 hours. Queue wall time also included holds. The native cumulative interval timer already excludes manual holds.",
+  "change": "Read active timing snapshots with Windows sleep events and pause overlap handling. Keep raw worker records unchanged. Add an observe mode without power, submission, publishing or dispatch controls.",
+  "result": "Verified nine GitHub ZIP archives and 18 Excel and Word files against upload receipts. The observer showed 133 unique rows and seven active workers. No worker restart, solver settings change, or release decision.",
+  "test_result": "Tested sleep in solver or recorder, manual pause overlap, suppressed held estimates, partial writes, UTC events, slow recovery and aggregate rates. Checked a hidden observer on the live data with queue actions blocked.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED"
+}

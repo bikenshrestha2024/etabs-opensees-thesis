@@ -1,0 +1,15 @@
+layout,method,adjacent,saved_flags,steel_trial_flags,new_flags,IS_pier_flags,IS_header_flags,IS_proposed_header_flags,IS_above_gross_bound
+M0,ESM,0,0,0,0,66,64,68,100
+M0,MRSM,0,0,0,0,52,56,60,58
+M1,ESM,58,48,6,0,62,64,68,104
+M1,MRSM,58,28,0,0,48,56,60,74
+M2,ESM,0,0,0,0,66,64,68,100
+M2,MRSM,0,0,0,0,52,56,60,58
+M3,ESM,94,52,10,0,69,68,68,114
+M3,MRSM,94,20,0,0,58,60,60,86
+M4,ESM,84,62,10,0,62,56,60,102
+M4,MRSM,84,14,0,0,54,48,52,74
+M5,ESM,188,52,10,0,74,76,76,122
+M5,MRSM,188,32,0,0,60,60,64,90
+M6,ESM,168,72,10,0,68,68,68,110
+M6,MRSM,168,20,0,0,54,52,60,74

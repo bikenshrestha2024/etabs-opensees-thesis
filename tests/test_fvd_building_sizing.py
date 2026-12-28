@@ -1,5 +1,6 @@
 """Damper size on the present buildings: the fast response, the design values and the choice of one common size."""
 import json
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -7,6 +8,100 @@ import pytest
 from components.sections import damper_sizing, fvd_building_sizing as fvd
 
 CARD = dict(Cd=100., alpha=.4, K=5000.)
+
+
+def _proposal(tmp_path, name="M2"):
+    from components.model.damper_hosts import review_path
+
+    root = tmp_path / "Cases" / name
+    root.mkdir(parents=True)
+    identity = dict(model_sha256="a" * 64, config_sha256="b" * 64, source_edb_sha256=None)
+    layout = dict(variant=name, damped=True)
+    cfg = root / "config.json"
+    cfg.write_text(json.dumps(dict(member_scope=dict(study="Depth650_4000", layout=name), outrigger_layout=layout,
+                                   core_trial=dict(storey_height_m=4))))
+    count = 40 if name == "M6" else 20
+    legs = [dict(source_frame=str(i), node_i=i, node_j=100+i, bay=f"B{i}", storey=13, parameters=fvd.damper_card())
+            for i in range(1, count+1)]
+    frames = [dict(category="BRACE", object=d["source_frame"]) for d in legs]
+    nodes = {str(d[k]): [0, 0, d[k]] for d in legs for k in ("node_i", "node_j")}
+    case = SimpleNamespace(root=root, config_path=cfg, payload=dict(frames=frames, nodes=nodes), **identity)
+    receipt = review_path(root, case.model_sha256)
+    receipt.parent.mkdir(parents=True)
+    receipt.write_text(json.dumps(dict(identity=identity, layout=name, proposed=legs, active=False,
+                                       grid=[], selected=fvd.damper_card())))
+    schedule = tmp_path / "Build" / "LegsM2M4M6.csv"
+    schedule.parent.mkdir()
+    schedule.write_text("layout,model_sha256,source,i,j,storey,bay\n" + "".join(
+        f"{name},{case.model_sha256},{i},{i},{100+i},13,B{i}\n" for i in range(1, count+1)))
+    return case, layout, receipt
+
+
+@pytest.mark.parametrize("name,count", [("M2", 20), ("M4", 20), ("M6", 40)])
+def test_proposal_supplies_modal_links_only(tmp_path, name, count):
+    from components.nonlinear_time_history.damped_outrigger import select_devices
+
+    case, layout, receipt = _proposal(tmp_path, name)
+    original = receipt.read_bytes()
+    links = fvd.sizing_links(case, layout)
+    assert len(links) == len({leg["tag"] for leg in links}) == count
+    assert links[0]["parameters"] == dict(Cd=5200, K=362478.46104403114, alpha=.4)
+    assert receipt.read_bytes() == original
+    with pytest.raises(ValueError, match="grid"):
+        select_devices(case, json.loads(receipt.read_bytes()))
+
+
+@pytest.mark.parametrize("bad", ["model", "layout", "active", "failed_grid", "selected", "host", "endpoint",
+                                  "missing_node", "nonbrace", "K", "Cd", "alpha", "LGap"])
+def test_proposal_rejects_mismatched_inputs(tmp_path, bad):
+    case, layout, receipt = _proposal(tmp_path)
+    review = json.loads(receipt.read_bytes())
+    leg = review["proposed"][0]
+    if bad == "model":
+        review["identity"]["config_sha256"] = "f" * 64
+    elif bad == "layout":
+        review["layout"] = "M4"
+    elif bad == "active":
+        review["active"] = True
+    elif bad == "failed_grid":
+        review["grid"] = [dict(cd=5200, eligible=False)]
+    elif bad == "selected":
+        review["selected"]["Cd"] = 5400
+    elif bad == "host":
+        leg["source_frame"] = "2"
+    elif bad == "endpoint":
+        leg["node_j"] = 102
+    elif bad == "missing_node":
+        del case.payload["nodes"]["101"]
+    elif bad == "nonbrace":
+        case.payload["frames"][0]["category"] = "BEAM"
+    else:
+        leg["parameters"][bad] = 1.
+    receipt.write_text(json.dumps(review))
+    with pytest.raises(ValueError):
+        fvd.sizing_links(case, layout)
+
+
+def test_other_studies_require_their_ordinary_grid(tmp_path):
+    case, layout, _ = _proposal(tmp_path)
+    case.config_path.write_text(json.dumps(dict(outrigger_layout=layout)))
+    with pytest.raises(ValueError, match="grid"):
+        fvd.sizing_links(case, layout)
+
+
+def test_saved_basis_requires_exact_links_and_config(tmp_path):
+    case, layout, _ = _proposal(tmp_path)
+    links = fvd.sizing_links(case, layout)
+    info = dict(model_sha256=case.model_sha256, config_sha256=case.config_sha256, layout="M2",
+                modes=96, braces_left_out=20, links=links)
+    path = tmp_path / "Basis.json"
+    path.write_text(json.dumps(info))
+    np.savez(tmp_path / "Modes.npz", axial=np.zeros((20, 96)))
+    assert fvd._study_basis(case, tmp_path)["links"] == links
+    for change in (dict(config_sha256="c" * 64), dict(links=links[::-1]), dict(modes=32), dict(braces_left_out=0)):
+        path.write_text(json.dumps(info | change))
+        with pytest.raises(ValueError, match="modal basis"):
+            fvd._study_basis(case, tmp_path)
 
 
 def _basis(legs=1):

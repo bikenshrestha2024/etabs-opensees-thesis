@@ -32,7 +32,9 @@ Every brace type takes the same tubes. Combine `--common-shs` (X), `--v-steel` o
 
 `--steel-wall-mm 16 --steel-rib-mm 90 14` adds one flat rib of that depth and thickness along the middle of each tube face of the steel braces. Dampers get no ribs. It needs a resized tube.
 
-`--deep-beams` gives 480 × 1,000 mm beams on every floor and `--beam-mm 450 1000` another lighter size. Use one size over the full height and in every layout, so that outrigger positions stay comparable. `--shallow-floors` keeps 600 × 800 mm beams on named floors and breaks that rule. It is only for tests. `--columns-mm 1100 1250` sets the small and large square columns.
+`--steel-round-mm 457.2 19.05` uses one round tube of that outer diameter and wall instead. It cannot be combined with a square tube size or ribs.
+
+`--deep-beams` gives 480 × 1,000 mm beams on every floor and `--beam-mm 550 1000` another size, up to 0.55 m². The current building uses 550 × 1,000 mm. Use one size over the full height and in every layout, so that outrigger positions stay comparable. `--shallow-floors` keeps 600 × 800 mm beams on named floors and breaks that rule. It is only for tests. `--columns-mm 1100 1250` sets the small and large square columns.
 
 ## Isolating M3 sizing effects
 
@@ -116,3 +118,7 @@ A column-only resize can retain the 600 × 800 frame beams. The clear-beam lengt
 ## R90 study
 
 See the [retained rib and damper schedule](../sections/retained_fvd.py.md) for the 90 × 14 mm geometry, linear rerun, separate reduced sizing and input checks.
+
+## Steel plates in the walls
+
+`--wall-plate-mm 25` puts a steel plate of 25 mm into every wall pier at every storey, and none above the doors. The built model is read back and must hold exactly this plate. See the guide of the [wall plates](../nonlinear_time_history/wall_steel_plates.py.md).

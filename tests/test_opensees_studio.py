@@ -356,7 +356,7 @@ def test_installed_studio_project_assigns_literature_materials_and_exports_fiber
     assert materials[shell["mat"]]["E"] == pytest.approx(peer["wall_concrete"]["Ec"] / 1000)
     assert not any("M45" in mat["name"] for mat in materials.values())
     assert any(mat["name"].startswith("Guerrero") and mat["fy"] == .3 for mat in materials.values())
-    assert shell["thickness"] == 150
+    assert shell["thickness"] == 150 and shell["shell_type"] == "ShellDKGQ"      # a floor
     section = {item["tag"]: item for item in project["sections"]}[shell["sec"]]
     assert section["t"] == shell["thickness"] and shell["sec"] != frame["sec"]
     assert project["cases"] == []

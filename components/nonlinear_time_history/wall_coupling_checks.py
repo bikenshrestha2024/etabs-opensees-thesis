@@ -16,6 +16,7 @@ import re
 import numpy as np
 
 from components.inputs.output_contract import atomic_json
+from components.nonlinear_time_history import aci_wall_shear, wall_steel_plates
 
 TARGETS = "Wall_Coupling_Targets.json"
 WALLS = "Wall_Peak_Global_Force.out"
@@ -76,6 +77,9 @@ def attach(ops, payload, element_map, folder, hinges=None, peaks=None):
     return walls, order
 
 
+PLATE_PEAKS = ("plate_shear_kN", "plate_vertical_kN", "plate_moment_kNm", "plate_shear_out_kN", "plate_moment_out_kNm", "plate_torsion_kNm")
+
+
 class PierForces:
     """Peak simultaneous force of every pier cut, sampled at accepted steps.
 
@@ -107,18 +111,20 @@ class PierForces:
                 a, b = ends
                 low, first = (a, True) if ops.nodeCoord(a, 3) < ops.nodeCoord(b, 3) else (b, False)
                 starts[low].append((tag, 0 if first else 6))
-        terms, self.cuts = [], []
+        plates = wall_steel_plates.placed(ops)
+        terms, self.cuts, self.plates = [], [], len(plates)
         for pier, indices in piers.items():
             rows = defaultdict(list)
-            for tag in (tag for index in indices for tag in tags[index]):
+            own = [(tag, 0) for index in indices for tag in tags[index]] + [(plates[index], 2) for index in indices if index in plates]
+            for tag, part in own:
                 ids = [int(n) for n in ops.eleNodes(tag)]
                 z = np.array([ops.nodeCoord(n, 3) for n in ids])
-                rows[round(float(z.min()), 3)] += [(tag, 6 * k, n) for k, n in enumerate(ids) if z[k] < z.mean()]
+                rows[round(float(z.min()), 3)] += [(tag, 6 * k, n, part) for k, n in enumerate(ids) if z[k] < z.mean()]
             for z, parts in sorted(rows.items()):
                 cut = len(self.cuts)
                 self.cuts.append(dict(pier=pier, z_m=z, axis=0 if pier.startswith("X") else 1))
-                terms += [(tag, start, cut, 0) for tag, start, _ in parts]
-                terms += [(tag, start, cut, 1) for n in {n for *_, n in parts} for tag, start in starts.get(n, ())]
+                terms += [(tag, start, cut, part) for tag, start, _, part in parts]
+                terms += [(tag, start, cut, 1) for n in {n for *_, n, _ in parts} for tag, start in starts.get(n, ())]
         self.tags = sorted({t[0] for t in terms})
         place = {tag: k for k, tag in enumerate(self.tags)}
         self.rows = np.array([place[t[0]] for t in terms])
@@ -133,7 +139,7 @@ class PierForces:
         for row, cuts in enumerate(self.lines.values()):
             self.line_of[cuts] = row
         self.line_peak, self.line_when = np.full(len(self.lines), -1.), np.zeros(len(self.lines))
-        self.low = np.full((len(self.cuts), 4), np.inf)
+        self.low = np.full((len(self.cuts), 4 + (len(PLATE_PEAKS) if plates else 0)), np.inf)
         self.high = -self.low
         self.when = np.zeros(len(self.cuts))
         self.samples = 0
@@ -145,10 +151,11 @@ class PierForces:
         self.latest = None
 
     def forces(self, shared=None):
-        """Shear and axial force of each cut now, walls then links, in kN.
+        """Shear and axial force of each cut now, in kN: walls with their steel plates, then links.
 
         ``latest`` keeps the totals of shear, axial force and in-plane moment, then of the shear and the moment across the
-        wall and of the torsion, in kN and m.
+        wall and of the torsion, in kN and m. With steel plates in the walls the shear, axial force and in-plane moment of the plate follow,
+        then its shear and moment across the wall and its torsion.
         """
         table = np.zeros((len(self.tags), 24))
         for row, tag in enumerate(self.tags):
@@ -159,16 +166,20 @@ class PierForces:
         out = np.zeros((len(self.cuts), 4))
         shear = table[self.rows, self.start + self.axis[self.cut]]
         for column, value in ((0, shear), (1, table[self.rows, self.start + 2])):
-            np.add.at(out, (self.cut, column + 2 * self.part), value)
+            np.add.at(out, (self.cut, column + 2 * (self.part == 1)), value)
         in_x = self.axis[self.cut] == 0
         couple = np.where(in_x, -table[self.rows, self.start + 4], table[self.rows, self.start + 3])
-        moment = np.bincount(self.cut, self.arm * table[self.rows, self.start + 2] + couple, len(self.cuts))
+        turning = self.arm * table[self.rows, self.start + 2] + couple
+        moment = np.bincount(self.cut, turning, len(self.cuts))
         total = lambda part: np.bincount(self.cut, part, len(self.cuts))
         side = table[self.rows, self.start + 1 - self.axis[self.cut]]
         # Out of plane the nodes of a cut lie on one line, so only their couples give a moment. Shear across the wall twists it.
         out_couple = np.where(in_x, table[self.rows, self.start + 3], table[self.rows, self.start + 4])
         twist = np.where(in_x, 1., -1.) * self.arm * side + table[self.rows, self.start + 5]
         self.latest = np.column_stack([out[:, 0] + out[:, 2], out[:, 1] + out[:, 3], moment, total(side), total(out_couple), total(twist)])
+        if self.plates:
+            self.latest = np.column_stack([self.latest, *(total(np.where(self.part == 2, value, 0.))
+                                                          for value in (shear, table[self.rows, self.start + 2], turning, side, out_couple, twist))])
         return out
 
     def sample(self, time_s, *, shared=None):
@@ -182,7 +193,7 @@ class PierForces:
         line = np.abs(np.bincount(self.line_of, now[:, 0] + now[:, 2], len(self.lines)))
         self.line_when[line > self.line_peak] = time_s
         self.line_peak = np.maximum(self.line_peak, line)
-        rows = np.column_stack([now[:, 0] + now[:, 2], now[:, 1] + now[:, 3], now[:, 2], now[:, 3]])
+        rows = np.column_stack([now[:, 0] + now[:, 2], now[:, 1] + now[:, 3], now[:, 2], now[:, 3], *self.latest[:, 6:].T])
         self.low, self.high = np.minimum(self.low, rows), np.maximum(self.high, rows)
         self.samples += 1
         self.time_s = time_s
@@ -191,7 +202,7 @@ class PierForces:
 
     def save(self):
         """Write the peaks so far. The run also calls this when it ends or stops."""
-        names = ("shear_kN", "vertical_kN", "link_shear_kN", "link_vertical_kN")
+        names = ("shear_kN", "vertical_kN", "link_shear_kN", "link_vertical_kN") + (PLATE_PEAKS if self.plates else ())
         rows = [dict(pier=c["pier"], z_m=c["z_m"], peak_shear_time_s=float(t),
                      **{n: [float(lo[k]), float(hi[k])] for k, n in enumerate(names)})
                 for c, t, lo, hi in zip(self.cuts, self.when, self.low, self.high)]
@@ -361,9 +372,12 @@ def review(payload, model_sha256, folder, *, plan=None, material_basis=None, com
         piers.append(dict(
             pier=pier["id"], z_min_m=pier["z_min_m"], length_mm=pier["wall_length_mm"], thickness_mm=pier["thickness_mm"],
             shear_kN=given["factored_shear_kn"], stress_MPa=tau, stress_limit_MPa=limit, stress_ratio=tau / limit,
-            steel_needed_mm2=needed, steel_provided_mm2=provided,
+            steel_needed_mm2=needed, steel_provided_mm2=provided, horizontal_ratio=given["horizontal_ratio"],
             screen="STRESS_ABOVE_LIMIT" if tau >= limit else "MORE_HORIZONTAL_STEEL" if needed > provided else "WITHIN_SCREEN"))
     planes = plane_rows(folder, piers, [o["id"] for o in checked["openings"]])
+    floors = sorted(float(g["master_xyz"][2]) for g in payload.get("diaphragms") or ())
+    plates = {name: row["plate_mm"] for name, row in designed.items() if row.get("plate_mm")}
+    aci = aci_wall_shear.run_rows(folder, piers, planes, design["steel_fy_MPa"] if design else steel["steel_fy_MPa"], [payload.get("base_z_m", 0.), *floors[:-1]], plates)
     beams = []
     if targets["hinges"]:
         count = len(targets["hinges"])
@@ -382,17 +396,18 @@ def review(payload, model_sha256, folder, *, plan=None, material_basis=None, com
         scope=SCOPE, model_sha256=model_sha256, record="FULL" if complete else "PARTIAL_RECORD", web_steel="CALCULATED_DESIGN" if design else steel,
         shear_basis=shear_basis,
         openings=len(checked["openings"]), openings_without_edge_steel=sum(o["detailing"] is None for o in checked["openings"]),
-        piers=piers, planes=planes, coupling_beams=beams, coupling_model="HINGE" if beams else "WALL_ELEMENTS_NO_HINGE_ROTATION",
+        piers=piers, planes=planes, aci_wall_shear=aci, coupling_beams=beams, coupling_model="HINGE" if beams else "WALL_ELEMENTS_NO_HINGE_ROTATION",
         summary=dict(piers=len(piers), pier_screens=_count(piers), beams=len(beams), beam_screens=_count(beams),
                      highest_pier_stress_ratio=max(p["stress_ratio"] for p in piers),
                      planes=len(planes), plane_screens=_count(planes),
                      highest_plane_stress_ratio=max((p["stress_ratio"] for p in planes), default=None),
+                     aci_wall_shear_use=aci_wall_shear.highest(aci), aci_wall_shear_rule=aci_wall_shear.RULE,
                      highest_beam_rotation_rad=max((b["hinge_rotation_rad"] for b in beams), default=None)),
         missing=checked["missing_evidence"])
     if not save:
         return result
     atomic_json(folder / CHECKS, result)
-    for stem, rows in (("Wall_Pier_Checks.csv", piers), ("Wall_Plane_Checks.csv", planes), ("Coupling_Beam_Checks.csv", beams)):
+    for stem, rows in (("Wall_Pier_Checks.csv", piers), ("Wall_Plane_Checks.csv", planes), (aci_wall_shear.FILE, aci), ("Coupling_Beam_Checks.csv", beams)):
         if rows:
             with (folder / stem).open("w", newline="", encoding="utf-8-sig") as stream:
                 writer = csv.DictWriter(stream, rows[0])

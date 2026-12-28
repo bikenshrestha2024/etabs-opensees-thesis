@@ -98,7 +98,7 @@ def test_the_named_windows_hold_the_asked_rule_and_the_chosen_one(monkeypatch):
     monkeypatch.setattr(records, "_read_peer_text_record", lambda path: (series[path], dt, "g", None))
     found = s.named_windows({"Kobe": ["A", "B"]})
     assert found["2 s before to the ground peak"]["Kobe"] == pytest.approx((1.72, 2.96))
-    assert found["Chosen"]["Kobe"] == (1.58, 6.1)
+    assert found["Chosen"]["Kobe"] == peak_window.pieces("Kobe", "XY")[0]
     assert found["2 s before to 3 s after"]["Kobe"][0] <= 1.72
 
 

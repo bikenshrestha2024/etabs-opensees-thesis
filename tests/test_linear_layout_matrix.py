@@ -72,7 +72,7 @@ def test_live_mesh_rejects_reversed_connectivity_wrong_fixity_and_missing_shell(
     from components.model.linear_domain import read_domain
     coordinates = {1: [0., 0., 0.], 2: [1., 0., 0.], 3: [1., 0., 1.], 4: [0., 0., 1.]}
     model = dict(nodes=coordinates, diaphragms=[], frames=[], shells=[
-        dict(nodes=[1, 2, 3, 4], category="SHEAR WALL", object="44")])
+        dict(nodes=[1, 2, 3, 4], category="SHEAR WALL", object="44", properties={})])
     ops = SimpleNamespace(getNodeTags=lambda: list(coordinates), getEleTags=lambda: [100001],
                           nodeCoord=coordinates.get, eleType=lambda t: "ShellMITC4", eleNodes=lambda t: [1, 2, 3, 4],
                           getFixedNodes=lambda: [1], getFixedDOFs=lambda t: [1, 2, 3, 4, 5, 6],

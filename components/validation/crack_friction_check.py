@@ -17,6 +17,9 @@ SIDE_M, THICK_M = 1.0, 0.3
 # (vertical strain, shear strain): crack in tension, then slide while the crack is pressed shut.
 LOADING = [(k * 2e-5, k * 1e-5) for k in range(1, 16)] + [(3e-4 - k * 2.5e-5, 1.5e-4 + k * 2e-5) for k in range(1, 31)]
 OPENING = 5e-4
+# One pier of the building: 2.4 m of a 2.3 m high pier, 600 mm wall less the 28 mm plate, M45, Fe500, bars of 1.05% both ways, 6 MPa of compression.
+PIER = dict(length=2.4, height=2.3, thick=.572, ratio=.0105, pressure=6e3, grade="M45", fy=5e5)
+ANGLES = .0005, .001          # the runs of M1 reach 0.0007
 
 
 def shear(points, friction):
@@ -62,6 +65,66 @@ def shear(points, friction):
             force = ops.eleForce(1)
             ops.remove("loadPattern", step)
         return force[12] + force[18]
+    finally:
+        ops.wipe()
+
+
+def shear_stress(friction, angles=ANGLES):
+    """{shear angle: largest shear stress in MPa} of one designed pier whose top stays level, pushed to both sides.
+
+    [REF docs/source/components/validation/crack_friction_check.py.md]
+    [REF L332 Orakcal, Massone and Ulugtekin (2019), DOI 10.1186/s40069-019-0365-9, p. 19, friction 0.5 for real walls]
+    """
+    import openseespy.opensees as ops
+    from components.nonlinear_time_history.material_source_sets import peer_single_source
+    from components.sections.concrete_grade import apply_to_wall_concrete, grade_properties
+    from components.validation.parameter_studies import CM, MPF
+
+    source, fibres = peer_single_source(), 4
+    steel, concrete = source["wall_steel"], apply_to_wall_concrete(source["wall_concrete"], grade_properties(PIER["grade"]))
+    length, height, thick = PIER["length"], PIER["height"], PIER["thick"]
+    ops.wipe()
+    ops.model("basic", "-ndm", 3, "-ndf", 6)
+    for tag, (x, z) in enumerate(((0, 0), (length, 0), (length, height), (0, height)), 1):
+        ops.node(tag, x, 0.0, z)
+        ops.fix(tag, *([1] * 6 if tag < 3 else [0, 1, 0, 1, 1, 1]))
+    ops.equalDOF(3, 4, 1, 3)
+    ops.uniaxialMaterial("SteelMPF", 11, PIER["fy"], PIER["fy"], steel["E0"] * 1000, *[steel[k] for k in MPF if k not in ("fyp", "fyn", "E0")])
+    ops.uniaxialMaterial("ConcreteCM", 12, *[concrete[k] * (1000 if k in ("fpcc", "Ec", "ft") else 1) for k in CM])
+    ops.nDMaterial("FSAM", 13, 0.0, 11, 11, 12, PIER["ratio"], PIER["ratio"], friction, source["fsam"]["alpha"])
+    ops.element("E_SFI_MVLEM_3D", 1, 1, 2, 3, 4, fibres, "-thick", *[thick] * fibres, "-width", *[length / fibres] * fibres, "-mat", *[13] * fibres)
+    ops.timeSeries("Linear", 1)
+    ops.pattern("Plain", 1, 1)
+    ops.load(3, 0, 0, -PIER["pressure"] * length * thick, 0, 0, 0)
+    ops.constraints("Transformation")
+    ops.numberer("Plain")
+    ops.system("FullGeneral")
+    ops.test("NormDispIncr", 1e-7, 200)
+    ops.algorithm("KrylovNewton")
+    ops.integrator("LoadControl", 0.1)
+    ops.analysis("Static", "-noWarnings")
+    found, peak = {}, 0.0
+    try:
+        if ops.analyze(10) != 0:
+            raise RuntimeError("The pier did not take its axial force.")
+        ops.loadConst("-time", 0.0)
+        ops.timeSeries("Linear", 2)
+        ops.pattern("Plain", 2, 2)
+        ops.load(3, 1.0, 0, 0, 0, 0, 0)
+        for angle in angles:
+            for goal in (angle * height, -angle * height, 0.0):
+                way = goal - ops.nodeDisp(3, 1)
+                steps = max(6, round(abs(way) / (4e-5 * height)))
+                for _ in range(steps):
+                    for parts in (1, 5, 25):                    # smaller steps carry it over a force jump
+                        ops.integrator("DisplacementControl", 3, 1, way / steps / parts)
+                        if ops.analyze(parts) == 0:
+                            break
+                    else:
+                        raise RuntimeError(f"The pier found no balance at a shear angle of {angle}.")
+                    peak = max(peak, abs(ops.getTime()))
+            found[angle] = peak / length / thick / 1000
+        return found
     finally:
         ops.wipe()
 
@@ -133,6 +196,9 @@ def main(argv=None):
     rows = write(args.out, frictions)
     for r in rows:
         print(f"friction {r['friction']:g}: shear {r['before_kN']:.1f} -> {r['after_kN']:.1f} kN over a strain of {r['strain_width']:.1e}")
+    for friction in frictions:
+        if friction:
+            print(f"friction {friction:g}: " + ", ".join(f"{v:.2f} MPa at a shear angle of {a:.2%}" for a, v in shear_stress(friction).items()) + ", designed pier")
     print("[RESULT]", "; ".join(f"friction {r['friction']:g}: jump {r['jump_kN']:.0f} kN" for r in rows))
     return 0
 

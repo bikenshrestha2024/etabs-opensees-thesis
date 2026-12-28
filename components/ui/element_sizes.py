@@ -33,6 +33,7 @@ def inventory(case):
             raise ValueError("Review the proposed device locations")
     groups = {}
     skipped = set()
+    plates = {str(m["object"]): m["properties"].get("steel_plate_m") for m in data["shells"]}
     for collection in ("frames","shells"):
         for m in data[collection]:
             key,family = str(m["object"]),m["category"]
@@ -70,6 +71,8 @@ def inventory(case):
             spec += " · clear span "+mm(max(spans[:2]))+" mm"
         if label=="Wall":
             spec += " · panel extent "+mm(max(spans[:2]))+" mm"
+            if plates.get(key):
+                spec += f" · steel plate {mm(plates[key])} mm"
         rows.append((level,label,key,section,spec,count))
     for v in devices:
         p = v["parameters"]
@@ -110,11 +113,46 @@ def storeys(case, rows=None):
         yield row
 
 
+def strengths(case):
+    """Unconfined and confined concrete of the newest saved design as an HTML table, or nothing without a design.
+
+    [REF docs/source/components/nbc105/member_strengths.py.md]
+    """
+    from components.nbc105.member_strengths import concrete_rows
+    from components.nbc105.reinforcement_design import latest_design
+
+    saved = latest_design(case.root, case.model_sha256)
+    design = json.loads(saved.read_bytes()) if saved else {}
+    if not (design.get("steel_fy_MPa") and design.get("cover_mm")):
+        return ""
+    def span(row, key, digits, unit):
+        low, high = (row[f"{key}_{end}_{unit}"] for end in ("low", "high"))
+        if low is None:
+            return "–"
+        low, high = f"{low:.{digits}f}", f"{high:.{digits}f}"
+        return low if low == high else f"{low} to {high}"
+    body = "".join("<tr>"+"".join(f"<td>{escape(str(v))}</td>" for v in (
+        r["element"], r["size"], f"{r['fck_MPa']:.0f}", f"{r['design_MPa']:.1f}", f"{r['cylinder_MPa']:.0f}", span(r, "fcc", 1, "MPa"),
+        f"{r['peak_pct']:.2f}", span(r, "ecu", 2, "pct")))+"</tr>" for r in concrete_rows(design))
+    return f"""<h2>Unconfined and confined concrete</h2>
+<p>Linear checks (gravity, ESM and MRSM) use the design stress of IS 456:2000 §38.1(c). The nonlinear runs use the unconfined strength outside
+the hoops and the confined strength inside them (Mander et al. 1988). Coupling beams get their strength from the diagonal bars alone.</p>
+<table id="concrete"><thead><tr><th>Element</th><th>Size (mm)</th><th>Cube (MPa)</th><th>Design (MPa)</th><th>Unconfined (MPa)</th>
+<th>Confined (MPa)</th><th>Unconfined strain at peak (%)</th><th>Confined crushing strain (%)</th></tr></thead><tbody>{body}</tbody></table>
+<h2>Sizes</h2>"""
+
+
 def page(case, rows):
     """Offline table with filters. No model uploads or extra solver jobs. [REF docs/source/components/ui/element_sizes.py.md]"""
     def options(values):
         return "".join(f"<option>{escape(str(s))}</option>" for s in sorted(set(values)))
+    from components.model.common_sections import CURRENT_STUDY
     first,second = map(escape,lines(rows))
+    plan = case.root.parent.parent / "index.html"
+    floor_link = ""
+    if plan.parent.name == CURRENT_STUDY and plan.is_file():
+        floor_link = f'<p><a href="{escape(plan.resolve().as_uri())}?model={escape(case.root.name)}">Explore all 25 floor plans</a></p>'
+
     body = "".join("<tr>"+"".join("<td>"+escape(str(v))+"</td>" for v in row)+"</tr>" for row in rows)
     return f"""<!doctype html><html lang=en><meta charset=utf-8>
 <meta name=viewport content="width=device-width,initial-scale=1"><title>{escape(case.root.name)} | Element sizes</title>
@@ -127,15 +165,16 @@ th,td{{padding:7px;text-align:left}}th{{position:sticky;top:0;background:#173650
 <p>Dimensions in mm. Sections show width × depth, shells show thickness and SHS includes wall thickness.
 Rows group original model segments or panels by member and storey. FVD identifiers refer to omitted hosts.
 Cd uses kN/(m/s)<sup>α</sup> and K uses kN/m. Devices receive no linear damping credit.</p>
+{floor_link}{strengths(case)}
 <section>Storey <select id="level"><option value="">All</option>{options(r[0] for r in rows)}</select>
 Type <select id="kind"><option value="">All</option>{options(r[1] for r in rows)}</select>
 <input id="search" aria-label="Filter by member or size" placeholder="Member or size">
 <button id="clear">Reset</button> <strong id="count"></strong></section>
-<table><thead><tr><th>Storey</th><th>Type</th><th>Object</th><th>Size or device parameters</th>
+<table id="sizes"><thead><tr><th>Storey</th><th>Type</th><th>Object</th><th>Size or device parameters</th>
 <th>Assignment</th><th>Parts</th></tr></thead><tbody>{body}</tbody></table>
 <script>
 const $=id=>document.getElementById(id), fields=['level','kind','search'].map($);
-const records=Array.from(document.querySelectorAll('tbody tr'),r=>[r,r.cells[0].textContent,r.cells[1].textContent,
+const records=Array.from(document.querySelectorAll('#sizes tbody tr'),r=>[r,r.cells[0].textContent,r.cells[1].textContent,
 Array.from(r.cells,c=>c.textContent).join(' ').toLowerCase()]);
 function apply(){{
  const [level,kind,search]=fields.map(f=>f.value), words=search.toLowerCase().split(/\\s+/);
@@ -173,3 +212,29 @@ def save(case,rows):
 def show(case,rows):
     """Open the saved schedule in the browser. [REF docs/source/components/ui/element_sizes.py.md]"""
     webbrowser.open(save(case,rows).as_uri())
+
+def embedded_plate(case):
+    """Return the wall plate size in mm for an already plated model. [REF docs/validation/P25_BOUNDARY.md]"""
+    from components.nonlinear_time_history.wall_steel_plates import PROPERTY
+    plates = {s["properties"].get(PROPERTY) for s in case.payload["shells"]} - {None, 0}
+    return " / ".join(f"{1000 * t:g}" for t in sorted(plates))
+
+
+def open_plated_ifc(case):
+    """Only open the exchange for this exact plated case. [REF docs/validation/R90_REVIT.md]"""
+    import webbrowser
+    from components.ui.opensees_studio_module import _same_case
+    from components.ui import common_revit, r90_plated_ifc
+    case = _same_case(case)
+    from components.ui.p28_panel import _net_study
+    if _net_study(case):
+        from components.nbc105.chs406_report import asset
+        return webbrowser.open(asset(case, "views").as_uri()+"#"+case.root.name)
+    from components.model.common_sections import CURRENT_STUDY
+    if case.root.parent.name == CURRENT_STUDY:
+        from components.ui.revit406 import open_current
+        return open_current(case)
+    report = common_revit.page(case) or r90_plated_ifc.page(case)
+    if report is None:
+        raise ValueError("No matching Revit files for this model. Run: python -m components.ui.common_revit \"STUDY_FOLDER\"")
+    webbrowser.open(report.as_uri())

@@ -8,6 +8,14 @@ The compatibility trial accepts a 600 × 1050 mm frame beam only with a matching
 
 The torsion trial finds its beams by the section name of the trial, so any beam size of [core_trial](core_trial.py.md) works.
 
+## Selective beam widths at 4 m storey height
+
+`Selective650_4000` uses 650 × 1,050 mm as the ordinary beam. The integer `beam_widths_mm` map covers every beam object from 650 to 900 mm in 50 mm steps. Only widened objects receive `frame_property_overrides`. The torsion check compares each override and assembled segment with the schedule, including segments outside the candidate set. A missing or inconsistent assignment stops the check.
+
+`Depth650_4000` also supplies a `beam_depths_mm` entry for each of the 750 beam objects. The original selective schedule alone may omit this map and use a fixed 1,050 mm depth. The torsion screen checks width ≤ depth, the exact assembled section name and both physical dimensions on each segment. A change of depth alone requires an assembly override. Storeys 12, 13, 24 and 25 remain excluded by diaphragm level even when the two truss storeys are shorter. This is a compatibility screen only. Adjacent longitudinal bar continuity, joint transfer and torsion classification require separate checks.
+
+The same eligibility test then runs for every object using its assigned section. Slab continuity, end releases, column supports, exclusion of wall and brace nodes and protected storeys still govern. Widening an eligible beam keeps its classification. The shared elastic and designed nonlinear builders use the existing factor on each eligible beam's own torsion constant. The test in [test_wall_effective_stiffness.py](../../../../tests/test_wall_effective_stiffness.py) covers a widened two-segment member and a one-sided slab edge. This verifies the assignment logic only. Engineering confirmation of compatibility torsion remains open.
+
 ## What it does
 
 NBC 105:2025 §3.4 Table 3-1 (printed p. 19) gives wall flexural stiffness as a fraction of gross: cracked 0.50 (ULS) /
@@ -62,3 +70,7 @@ NBC 105:2025 §3.4, Table 3-1 and the paragraph immediately below it, printed p.
 ## Section sizing and source wall
 
 The separate equal-area pilot uses a 480 × 1000 mm beam on the same objects. Recompute the screen with that section only where the sizing plan explicitly requests it. Neither choice changes the 42 eligible object IDs.
+
+## Beam 800 × 1,050 mm with 4.00 m storeys
+
+For 25 levels, exclude storeys 12, 13, 24 and 25 using diaphragm elevations. The comparison at 4.0 m retains the transfer-storey exclusions. See the [evidence and limitations](../../../validation/20261227_BEAM800X1050_STOREY4000/README.md).

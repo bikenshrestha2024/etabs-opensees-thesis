@@ -2,11 +2,15 @@
 
 25 December 2026 · NBC 105:2025 · research output, not a design approval
 
+**Replaced on 26 December 2026** by [ribs of 84 × 15 mm](../20261226_SHS350x16_R84x15_SIZES/README.md) with the same steel area. This page stays as the record of the former ribs.
+
 **Only the steel braces of M1, M3, M4, M5 and M6 changed since the [plain 20 mm tube](../20261225_SHS350x20_SIZES/README.md).** They are now SHS 350 × 350 × 16 with one flat rib of 90 × 14 mm along the middle of each face, in inverted V, fy 345. Dampers have no ribs. M0 has no braces and M2 has only dampers, so both stay as they are.
 
 **Same bars since 17:50.** All layouts now share one bar design as well as one size set. The bars and uses below belong to the earlier design of each layout alone. See [same sizes and same bars in M0 to M6](../20261225_COMMON_BARS/README.md).
 
 ## Why
+
+**Newer limit since 26 December.** The numbers below use FEMA 356. The project now uses ANSI/AISC 342-22 Table C3.4, printed pp. 38–39. With it the brace is at its limit and not yet shown to pass. See the [finished runs of M1](../../source/components/nonlinear_time_history/buckling_braces.py.md#finished-runs-of-m1-against-this-limit).
 
 In the Gorkha record brace 1232 of M1 shortened by 39.3 mm. The plain tube may shorten by 30.4 mm (7.6 mm until it buckles and 22.8 mm after that; FEMA 356 Table 5-7, p. 5-44). The mean of three records was 1.10 times the limit.
 

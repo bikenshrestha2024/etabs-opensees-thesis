@@ -1,0 +1,13 @@
+{
+  "accepted_s": 0.12,
+  "axis": "XY",
+  "bytes": 20691806,
+  "event": "Northridge",
+  "files": 449,
+  "kind": "startup",
+  "model": "2483dacc70d0c9df332b6a1dc0ad359ac56341b8ca720b8cca561c273b6ed6dc",
+  "name": "startup_M0.zip",
+  "sha256": "e1c41f45a6e315435a82a8231d3e050734d9f969549c2f46161deb8da425177e",
+  "states": 49,
+  "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/startup_M0.zip"
+}

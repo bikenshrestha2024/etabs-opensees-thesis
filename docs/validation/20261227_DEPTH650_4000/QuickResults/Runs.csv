@@ -1,0 +1,15 @@
+layout,event,direction,length_s,accepted_steps,top_X_mm,top_X_at_s,top_Y_mm,top_Y_at_s,drift_X_percent,drift_Y_percent,base_shear_X_kN,base_shear_Y_kN,wall_storey_use,wall_pier_use,coupling_rotation_rad,members
+M0,Loma Prieta,XY,5.5,2260,554.6,4.513,692.8,2.502,0.7885,0.939,56358,66981,0.648,0.754,0.0055,All deciding checks inside their limits
+M1,Loma Prieta,XY,5.5,2277,523.0,4.488,657.6,2.432,0.7167,0.9702,56609,65941,0.641,0.754,0.00533,All deciding checks inside their limits
+M2,Loma Prieta,XY,5.5,2243,542.8,4.505,675.5,2.482,0.7668,0.9291,56298,65536,0.635,0.739,0.00524,All deciding checks inside their limits
+M3,Loma Prieta,XY,5.5,2264,505.5,4.478,665.3,5.333,0.6711,0.9761,58499,69185,0.665,0.793,0.00626,All deciding checks inside their limits
+M4,Loma Prieta,XY,5.5,2286,521.4,4.49,662.5,2.445,0.7155,0.9537,56877,65498,0.634,0.747,0.00561,All deciding checks inside their limits
+M5,Loma Prieta,XY,5.5,2285,482.4,4.465,684.2,5.245,0.6511,0.8921,58189,78796,0.769,0.916,0.00677,All deciding checks inside their limits
+M6,Loma Prieta,XY,5.5,2272,502.6,4.48,658.9,5.385,0.6935,0.8625,57067,68588,0.662,0.789,0.00607,All deciding checks inside their limits
+M0,Gorkha,YX,6.0,2467,521.6,4.65,395.8,3.845,0.8414,0.5514,66145,52634,0.606,0.678,0.01317,All deciding checks inside their limits
+M0,Loma Prieta,YX,7.5,3317,451.8,2.035,616.7,4.645,0.5667,0.8299,58205,64534,0.614,0.769,0.00673,All deciding checks inside their limits
+M1,Loma Prieta,YX,7.5,3230,419.1,2.002,659.0,4.608,0.5911,0.9202,59221,69766,0.663,0.823,0.00759,All deciding checks inside their limits
+M2,Loma Prieta,YX,7.5,3312,439.7,2.027,616.1,4.63,0.5603,0.8393,57545,63278,0.598,0.746,0.00651,All deciding checks inside their limits
+M3,Loma Prieta,YX,7.5,3281,401.8,1.987,672.9,4.593,0.6009,0.9582,59946,71586,0.683,0.84,0.00834,All deciding checks inside their limits
+M4,Loma Prieta,YX,7.5,3292,421.1,2.0,643.6,4.61,0.5925,0.8947,59112,67626,0.64,0.795,0.00752,All deciding checks inside their limits
+M5,Loma Prieta,YX,7.5,3259,376.2,0.822,633.7,4.568,0.5847,0.8511,59886,69277,0.659,0.786,0.0083,All deciding checks inside their limits

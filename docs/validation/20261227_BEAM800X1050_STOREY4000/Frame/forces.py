@@ -1,0 +1,248 @@
+"""Read current signed combinations. Solve only the isolated quarter frame. No publication to the study."""
+import argparse, csv, functools, hashlib, json, math, os, sys
+from collections import Counter
+from pathlib import Path
+for key in ("OPENBLAS_NUM_THREADS","MKL_NUM_THREADS","OMP_NUM_THREADS","NUMEXPR_NUM_THREADS"):
+    os.environ[key]="1"
+_repo=Path.cwd()
+if not (_repo/'components/nbc105/rc_section_design.py').is_file():
+    _repo=Path(__file__).resolve().parents[3]/'kobe-y-drift-nltha-speed'
+if not (_repo/'components/nbc105/rc_section_design.py').is_file():
+    raise RuntimeError('Run from the project repository root')
+sys.path.insert(0,str(_repo))
+from components.nbc105 import common_design as cm, reinforcement_design as rd, rc_section_design as rc
+from components.nbc105 import linear_foundation_combinations as lin
+from components.ui.opensees_studio_case import load_case
+from components.model.support_case_contract import PROJECT_PRIMARY_32
+
+def save(path,rows):
+    if not rows:return
+    with path.open("w",encoding="utf8",newline="") as f:
+        w=csv.DictWriter(f,fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
+def sha(path):
+    with path.open("rb") as f:return hashlib.file_digest(f,"sha256").hexdigest()
+def receipt(study,layout,p,model_sha256):
+    assert (study.parent.name,study.name)==('Beam800x1050_Storey4000','Cases')
+    side=3.110
+    head=2.605
+    path=study/layout/'OpenSees_Complete_Model_Config_V118.json'
+    cfg=json.loads(path.read_bytes())
+    data=cfg['connection_weights']
+    assert data['layout']==layout and cfg['outrigger_layout']['variant']==layout
+    assert math.isclose(data['side_elevation_m'],side) and math.isclose(data['head_elevation_m'],head)
+    assert data['beam_depth_m']==1.05 and data['storey_height_m']==4.00
+    assert cfg['height_study']['clear_under_beam_m']==2.95 and cfg['height_study']['clear_under_header_m']==2.50
+    assert not cfg['outrigger_layout']['damped'] and cfg['roof_trial']['reinforcement_trial_MPa']==550
+    assert cfg['core_trial']['resize']['beam_m']==[.8,1.05] and cfg['core_trial']['storey_height_m']==4.00
+    geometry(p,layout)
+    assert p["config_sha256"]==sha(path)
+    def records(kind):
+        with (study.parent/'Ends'/(kind+'.csv')).open(encoding='utf-8-sig')as f:
+            return [r for r in csv.DictReader(f)if r['layout']==layout]
+    record,=records('Summary')
+    assert record['parent_sha256']==data['parent']==cfg['height_study']['parent']
+    assert data['parent']!=model_sha256
+    with (study.parent/'Plate/NodeMass.csv').open(encoding='utf-8-sig')as stream:
+        studs=sorted([r['pier'],int(r['node']),float(r['net_kN'])] for r in csv.DictReader(stream))
+    assert sorted(data['studs'])==studs
+    assert abs(sum(r[2] for r in studs)-data['studs_kN'])<1.e-6
+    assert math.isclose(float(record['side_m']),side) and math.isclose(float(record['head_m']),head)
+    actual=records('Mass')
+    assert len(actual)==len(data['receiver'])==int(record['nodes'])
+    pairs=sorted((int(x),float(v))for label,x,v in data['receiver'])
+    assert pairs==sorted((int(r['node']),float(r['added_kN']))for r in actual)
+    assert math.isclose(sum(v for x,v in pairs),float(record['added_kN']),abs_tol=1.e-7)
+    assert math.isclose(sum(v for x,v in pairs),data['receiver_kN'],abs_tol=1.e-7)
+    for r in actual:
+        z=p['nodes'][str(r['node'])][2]
+        assert math.isclose(z,float(r['z_m']),abs_tol=1.e-6)
+    assert sha(study/layout/'OpenSees_Complete_Model_Data_V118.json')==model_sha256
+    return sha(path)
+
+def quarter_file(dest,name,model_sha256,actions):
+    labels=np.array(actions.names[25:])
+    shape=(16,len(actions.frames),2,6)
+    assert labels.shape==(16,) and len(set(labels))==16
+    assert all(label.startswith('FRAME25_ULS_')for label in labels[:8])
+    assert all(label.startswith('FRAME25_PD_ULS_')for label in labels[8:])
+    assert actions.frame_g[25:].shape==actions.frame_e[25:].shape==shape
+    assert np.isfinite(actions.frame_g[25:]).all() and np.isfinite(actions.frame_e[25:]).all()
+    path=dest/(name+'_quarter.npz')
+    np.savez_compressed(path,model_sha256=model_sha256,case_names=labels,
+                        frame_g=actions.frame_g[25:],frame_e=actions.frame_e[25:])
+    with np.load(path,allow_pickle=False)as data:
+        assert data['model_sha256'].item()==model_sha256 and np.array_equal(data['case_names'],labels)
+        assert np.array_equal(data['frame_g'],actions.frame_g[25:])
+        assert np.array_equal(data['frame_e'],actions.frame_e[25:])
+    return sha(path)
+
+def gather(root,layouts,dest):
+    sources=[]; parts={}
+    dest.mkdir(parents=True,exist_ok=True)
+    for name in layouts:
+        case=load_case(root/name)
+        p=case.payload
+        assert len(p['diaphragms'])==25 and set(p['unfactored_patterns']).issuperset({'Live','Roof Live'})
+        width=800/1000.
+        config_hash=receipt(root,name,p,case.model_sha256)
+        for kind,count,dims in [('BEAM',3300,{(width,1.05)}),('COLUMN',450,{(1.3,1.3)})]:
+            rows=[r for r in p['frames'] if r['category']==kind]
+            assert len(rows)==count and {(r['physical_width_m'],r['physical_depth_m']) for r in rows}==dims
+        folders=rd.design_folders(case.root,case.model_sha256)
+        assert Counter(k[:8] for k in folders)=={'ESM_ULS_':16,'MRSM_ULS':16,'ESM_SLS_':8,'MRSM_SLS':8,'ULS_GRAV':1},'Missing combinations'
+        with (root.parent/'Build/Weights.csv').open(encoding='utf-8-sig') as f:
+            assert next(r['model_sha256'] for r in csv.DictReader(f) if r['layout']==name)==case.model_sha256,'Wrong 800x1050 model'
+        actions,place,q=rd.gather(p,case.model_sha256,folders,frame_alone=case.root)
+        assert len(actions.names)==41 and q['share']==.25 and q['columns']==450 and q['spans']==500
+        # Normalize by the smaller target shear so the check bounds either axis.
+        ratio=q['force_error_kN']/min(q['base_shear_kN'].values())
+        assert 0<=ratio<=1e-10 and q['force_error_kN']<=1.e-6,q
+        quarter_sha256=quarter_file(dest,name,case.model_sha256,actions)
+        digest=hashlib.sha256()
+        for k,folder in sorted(folders.items()):
+            files=[folder/(lin.MEMBER_ENVELOPES if k.startswith('MRSM') else lin.MEMBER_ACTIONS),folder/lin.WALL_ACTIONS]
+            if k=='ULS_GRAVITY':files.append(folder/lin.CAPACITY_GRAVITY)
+            files.append(next(z/lin.FOUNDATION_RECEIPT for z in (folder,folder.parent) if (z/lin.FOUNDATION_RECEIPT).is_file()))
+            card=json.loads(files[-1].read_bytes())
+            assert card['model_sha256']==case.model_sha256
+            assert set(card['physical_supports'])==set(PROJECT_PRIMARY_32)
+            assert set(card['wall_mesh_points'])==set(map(int,p['supports']))-set(PROJECT_PRIMARY_32)
+            assert card['coupling_beam_basis']=='TBI' and card['wall_concrete']=='BESIDE_PLATE'
+            for path in files:digest.update(f'{k} {path.name} {sha(path)}\n'.encode())
+        sources.append(dict(layout=name,model_sha256=case.model_sha256,config_sha256=config_hash,quarter_sha256=quarter_sha256,side_m=3.110,head_m=2.605,files_sha256=digest.hexdigest(),gravity_kN=p['total_downward_load_kN'],
+            folders=len(folders),groups=len(actions.names),quarter_x_kN=q['base_shear_kN']['X'],quarter_y_kN=q['base_shear_kN']['Y'],
+            error_kN=q['force_error_kN'],relative_error_bound=ratio,old_absolute_check=q['force_error_kN']<1.e-7))
+        print(name,sources[-1],flush=True)
+        parts[name]=cm.Part(p,actions,place)
+    save(dest/'Sources.csv',sources)
+    return parts
+
+def classify(parts,capped):
+    for p in parts.values():
+        raw=rd.brace_factors(p.payload,p.actions,p.place) if capped is not None else {}
+        p.actions.adjacent=raw if capped else {k:rd.BRACE_NEIGHBOUR for k in raw}
+    a,m=cm.combine(parts)
+    native=a.bending_sets
+    @functools.lru_cache(None)
+    def cache(i,c,at,f):return native(i,list(c),at=at,factor=f)
+    a.bending_sets=lambda i,c,at=None,factor=None:cache(i,tuple(c),at,factor)
+    return a,m
+
+def share(a,v):
+    rd.BUCKLED_SHARE=v
+    a.pulls={}
+    for part in a.parts:
+        for k,pull in rd.brace_pulls(part.payload,part.place).items():
+            a.pulls[k]=max(pull,a.pulls.get(k,0))
+
+
+import numpy as np
+def demands(p,a,m):
+    all_beams=[]
+    directions={}
+    for panel in p["shells"]:
+        if panel["category"]!="SHEAR WALL":continue
+        for i in panel["nodes"]:
+            for j in panel["nodes"]:
+                if i==j:continue
+                x,y,z=p["nodes"][str(i)]
+                a1,b1,c1=p["nodes"][str(j)]
+                if z==c1:
+                    assert (abs(x-a1)<1.e-6)!=(abs(y-b1)<1.e-6)
+                    directions.setdefault(i,set()).add(int(abs(x-a1)<1.e-6))
+    for s in rd.beam_zones(p,a.pulls):
+        ix=s['segments']
+        n1=p['frames'][ix[0]]['nodes'][0]
+        n2=p['frames'][ix[-1]]['nodes'][1]
+        coord=[p['nodes'][str(i)] for i in (n1,n2)]
+        t=[m[i] for i in ix]
+        clear=6.-sum(s['half_width_m'])
+        assert s['end_m']-s['start_m']==6.
+        wall=next((tuple(xy[:2]) for xy,h in zip(coord,s['half_width_m']) if h==0.),None)
+        corner=wall in {(x,y)for x in (6.,18.) for y in (6.,12.)}
+        axis=int(np.argmax(np.abs(p['frames'][ix[0]]['basis'][0][:2])))
+        if wall is not None:
+            wn=n1 if not s["half_width_m"][0]else n2
+            assert directions[wn]=={0,1} and abs(clear-5.35)<1.e-8
+        simple=[g[:,:,2]-(g[-1,1,4]-g[0,0,4])/6 for g in a.gravity_shear(t)]
+        q=dict(beam=s['beam'],axis=axis,nodes=[n1,n2],xy=[v[:2]for v in coord],z=coord[0][2],clear=clear,corner=corner,
+               L=5.05 if wall is not None else clear,zone={})
+        pull=0
+        if 'apex_m' in s:
+            l=s['apex_m']-s['start_m']-s['half_width_m'][0]
+            r=clear-l
+            force=a.pulls[s['apex_node']]
+            base=max(float(np.abs(v).max()) for v in simple)
+            pull=force*max(l,r)/clear+base
+            q.update(apex=s['apex_node'],left=l,right=r,need=force*l*r/clear+base*clear**2/24,force=force)
+        for zone in dict.fromkeys(s['zones']):
+            rows=[k for k,v in enumerate(s['zones'])if v==zone]
+            indices=[t[k] for k in rows]
+            actions,cases=rd.zone_actions(p,a,m,s,zone)
+            assert np.abs(actions[:,0]).max()<1.e-9
+            hog=actions[:,1]*1.05
+            twist=rc.torsion_moment(actions[:,2],800,1050)
+            demand=np.abs(a.frame_g[:,indices])+np.abs(a.frame_e[:,indices])
+            v=float(demand[...,2].max())
+            torque=float(demand[...,3].max())
+            q['zone'][zone]=dict(A=float(np.max(hog+twist)),B=float(np.max(twist-hog)),
+                  hog_case=a.names[cases[np.argmax(hog+twist)]],sag_case=a.names[cases[np.argmax(twist-hog)]],
+                  V=v,T=torque,pull=pull,gravity=max(float(np.abs(g[rows]).max())for g in simple))
+        all_beams.append(q)
+    assert len(all_beams)==750 and sum(len(q['zone']) for q in all_beams)==sum(len(set(s['zones'])) for s in rd.beam_zones(p,a.pulls))
+    assert sum(q['corner'] for q in all_beams)==200
+    assert sum(q['L']==5.05 for q in all_beams)==250
+    return all_beams
+
+LAYOUTS=('M0','M1','M3','M5')
+BRACES={'M0':0,'M1':20,'M3':56,'M5':112}
+
+def geometry(p,layout):
+    """Reject stale storeys, sections, brace geometry and category mismatches."""
+    assert __debug__
+    np.testing.assert_allclose(sorted(g['master_xyz'][2] for g in p['diaphragms']),4.00*np.arange(1,26),rtol=0,atol=1.e-6)
+    assert Counter(f['category']for f in p['frames'])==Counter(BEAM=3300,COLUMN=450,BRACE=BRACES[layout])
+    for member in p['frames']:
+        typ=member['category']
+        a,b=(np.array(p['nodes'][str(k)],float) for k in member['nodes'])
+        dx,dy,dz=b-a
+        length=float(np.linalg.norm(b-a))
+        assert math.isclose(length,member['length'],abs_tol=1.e-6)
+        assert np.allclose(member['basis'][0],(b-a)/length,rtol=0,atol=1.e-6)
+        prop=member['properties']
+        if typ=='BRACE':
+            assert math.isclose(abs(dz),4.00,abs_tol=1.e-6) and math.isclose(math.hypot(dx,dy),3.,abs_tol=1.e-6)
+            assert np.allclose(prop['round_m'],[.4064,.020],atol=1.e-8)
+            assert math.isclose(prop['A'],math.pi*(.4064-.020)*.020,abs_tol=1.e-8)
+            continue
+        width,depth=(.8,1.05)if typ=='BEAM' else (1.3,1.3)
+        assert (member['physical_width_m'],member['physical_depth_m'])==(width,depth)
+        assert rd._grade(prop['E'])==45
+        assert math.isclose(prop['A'],width*depth,abs_tol=1.e-8)
+        assert math.isclose(prop['Iy'],width*depth**3/12,abs_tol=1.e-8)
+        assert math.isclose(prop['Iz'],depth*width**3/12,abs_tol=1.e-8)
+        assert math.isclose(dz,0. if typ=='BEAM' else 4.00,abs_tol=1.e-6)
+    assert len(rd.beam_zones(p))==750
+    return dict(layout=layout,stories=25,roof_m=100.0,height_m=4.00,ordinary_clear_m=2.95,
+                width_mm=800,depth_mm=1050,column_mm=1300,brace_count=BRACES[layout],
+                brace_work_point_m=math.hypot(3.,4.00) if BRACES[layout] else '',
+                side_m=3.110,head_m=2.605,status='GEOMETRY_ONLY')
+
+
+def inputs(study,names):
+    rows=[]
+    with (study.parent/'Build/Weights.csv').open(encoding='utf-8-sig')as f:
+        register=list(csv.DictReader(f))
+    for name in names:
+        record,=(r for r in register if r['layout']==name)
+        d=study/name/'OpenSees_Complete_Model_Data_V118.json'
+        p=json.loads(d.read_bytes())
+        digest=sha(d)
+        assert record['model_sha256']==digest
+        config=receipt(study,name,p,digest)
+        assert abs(float(record['level25_roof_kN'])-720)<1.e-6 and float(record['level25_other_kN'])==0
+        assert abs(float(record['live_kN'])-46800)<1.e-6
+        assert abs(p['total_downward_load_kN']-float(record['model_D_03L_kN']))<1.e-6
+        rows.append(dict(**geometry(p,name),model_sha256=digest,config_sha256=config,
+                         gravity_kN=p['total_downward_load_kN']))
+    return rows

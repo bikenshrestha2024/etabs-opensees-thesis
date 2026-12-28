@@ -74,6 +74,24 @@ class HandoffBindingTests(unittest.TestCase):
             self.assertEqual((actual, assumptions['source_model_sha256']),
                              (expected, expected[model_name]))
 
+    def test_run_notes_name_the_designed_sections_and_not_the_old_templates(self):
+        """The notes of a run listed 600 x 800 mm beams in 35 MPa concrete although the designed beams were built."""
+        from components.nonlinear_time_history.building_exploratory import run
+
+        with tempfile.TemporaryDirectory() as td:
+            source, output, motions = self._engine_fixture(Path(td))
+            design = Path(td) / 'Reinforcement_Design.json'
+            design.write_text('{}', encoding='utf-8')
+            config = dict(model_folder=str(source), output_dir=str(output), x_path=str(motions[0]), y_path=str(motions[1]),
+                          expected_source_fingerprints=source_file_fingerprints(source),
+                          reinforcement_design=str(design), expected_reinforcement_sha256=source_sha256(design))
+            with patch('OpenSees_Complete_Export_V118.build_complete_model', side_effect=RuntimeError('test stops at assembly boundary')):
+                with self.assertRaisesRegex(RuntimeError, 'test stops at assembly boundary'):
+                    run(config)
+            notes = json.loads((output / 'ASSUMPTIONS_NOT_DESIGN.json').read_text(encoding='utf-8'))
+            self.assertIn('Designed_Reinforcement_In_Model.json', notes['frame_materials'])
+            self.assertTrue(str(notes['RC_template_inputs']).startswith('NOT USED'))
+
     def test_engine_rejects_waveform_changed_between_registry_and_parsing(self):
         from components.nonlinear_time_history.building_exploratory import run
         from components.nonlinear_time_history.direct_existing_model import make_research_nltha_config
@@ -190,3 +208,23 @@ class HandoffBindingTests(unittest.TestCase):
 
 if __name__=='__main__':
     unittest.main()
+
+
+def test_current_beam_override_requires_matching_geometry_and_no_template():
+    import pytest
+    from components.model.common_sections import CURRENT_STUDY
+    from components.nonlinear_time_history.source_model_handoff import literature_section_inventory
+    widths = {str(i):650 for i in range(750)}
+    depths = dict.fromkeys(widths,1050)
+    widths["288"], depths["288"] = 1100, 1150
+    cfg = dict(member_scope={"study":CURRENT_STUDY}, beam_widths_mm=widths, beam_depths_mm=depths,
+               frame_section_mapping={"Beam 600*800":"RC_BEAM_600x800_FIBER"},
+               section_overrides={"Beam 600*800":{"assigned_section":"Beam 650*1050"}},
+               frame_property_overrides={"288":dict(assigned_section="Beam 1100*1150",width_m=1.1,depth_m=1.15)})
+    frames = [dict(category="BEAM", object=k, physical_width_m=w/1000, physical_depth_m=depths[k]/1000,
+                   properties=dict(A=w*depths[k]/1e6, section=f"Beam {w}*{depths[k]}")) for k,w in widths.items()]
+    section = literature_section_inventory({"frames":frames},cfg)["frame_sections"]["Beam 1100*1150"]
+    assert section["research_template"] is None and section["member_count"] == 1
+    frames[288]["physical_depth_m"] = 1.05
+    with pytest.raises(ValueError, match="Stale member override"):
+        literature_section_inventory({"frames":frames},cfg)

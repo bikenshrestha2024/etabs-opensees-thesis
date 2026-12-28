@@ -14,7 +14,7 @@
 
 Government of Nepal, Department of Urban Development and Building Construction, *NBC 105:2025, Seismic Design of Buildings in Nepal*, second revision, Annex A. The printed and PDF page numbers differ by 23 in this copy.
 
-| Printed / PDF | Clause | Application |
+| Printed / PDF | Clause of Annex A | Application |
 |---|---|---|
 | 76 / 99 | §5.1 | Special walls require 150 mm minimum thickness, increased to 300 mm for buildings with coupled shear walls. Check length/thickness ≥ 4, distributed steel ≥ 0.25% each way, bar diameter, spacing, curtain triggers and continuity to foundations. |
 | 77 / 100 | §5.2 | Use the actual web and effective depth. The workbook uses the rectangular approximation 0.8 lw. Above 0.62√fck MPa the section needs redesign. Equality is flagged for review. |

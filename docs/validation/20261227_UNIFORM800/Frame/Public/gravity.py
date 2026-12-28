@@ -1,0 +1,39 @@
+"""Read the delivered U800 ledger without solving. Verify the three different gravity bases."""
+from pathlib import Path
+import sys,csv,json
+from frame import load_case,sha,lin,save
+from components.nonlinear_time_history.wall_steel_plates import of_piers
+from components.nbc105.linear_combination_schedule import _patterns
+def inspect(case):
+    p=case.payload;folder=case.root
+    cfg=json.loads((folder/'OpenSees_Complete_Model_Config_V118.json').read_bytes())
+    assert cfg['outrigger_layout']['variant']==folder.name
+    assert len(p['supports'])==76 and len(p['diaphragms'])==25
+    for kind,count,dims in [('BEAM',3300,(.8,1.)),('COLUMN',450,(1.3,1.3))]:
+        members=[r for r in p['frames'] if r['category']==kind]
+        assert len(members)==count and {(r['physical_width_m'],r['physical_depth_m'])for r in members}=={dims}
+        assert all(abs(r['properties']['A']-dims[0]*dims[1])<1.e-9 for r in members)
+    live=p['unfactored_patterns']
+    comp={k:sum(-v[2] for v in x.values()) for k,x in live.items()}
+    kind=_patterns(live,cfg,{})
+    assert kind['Live']=='OTHER_LIVE' and all(v=='DEAD' for k,v in kind.items() if k!='Live'),kind
+    D=sum(v for k,v in comp.items() if k!='Live');L=comp['Live']
+    assert abs(D+.3*L-p['total_downward_load_kN'])<1e-6
+    ref=sum(comp[k]*v for k,v in lin._capacity_gravity_factors(p,cfg).items())
+    assert abs(ref-(D+.5*L))<1e-6
+    with (folder/'NBC105_ESM_Story_Weights_Assembled_V118.csv').open(encoding="utf-8-sig") as f:
+        rows=list(csv.DictReader(f))
+    assert len(rows)==25
+    actual=sum(float(r['dead_load_kN'])+.6*float(r['storage_live_load_kN'])+.3*float(r['other_live_load_kN']) for r in rows)
+    plates=of_piers(p,case.model_sha256)
+    assert {v[0]for v in plates.values()}=={36.}
+    return dict(layout=folder.name,model_sha256=case.model_sha256,dead_kN=D,live_kN=L,full_D_L_kN=D+L,capacity_D_halfL_kN=ref,
+         model_D_03L_kN=D+.3*L,active_Table5_kN=actual,removed_at_base_kN=D+.3*L-actual,level25_other_kN=float(rows[-1]['other_live_load_kN']),
+         level25_roof_kN=float(rows[-1]['roof_live_load_kN_ignored']),plated_piers=len(plates))
+if __name__=='__main__':
+    if not __debug__:raise RuntimeError('Enable assertions')
+    study,dest=map(Path,sys.argv[1:])
+    rows=[]
+    for i in (1,0,2,3,4,5,6):
+        r=inspect(load_case(study/f'M{i}'));rows.append(r);print(r,flush=True)
+    save(dest/'U800Gravity.csv',sorted(rows,key=lambda r:r['layout']))

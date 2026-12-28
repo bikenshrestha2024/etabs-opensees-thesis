@@ -530,6 +530,34 @@ def nbc_boundary_manifest(data, model_sha256, *, fibers=5):
     return result
 
 
+def designed_boundary_manifest(data, model_sha256, walls, *, fibers=5):
+    """Bind the calculated end lengths to the exact solid piers of this mesh.
+
+    [REF docs/source/components/nonlinear_time_history/wall_boundary_mapping.py.md]
+    """
+    layout = _nbc_layout(data, model_sha256)
+    rows = {row["pier"]: row for row in walls}
+    if len(rows) != len(walls) or set(rows) != {p["id"] for p in layout["piers"]}:
+        raise ValueError("The designed wall IDs must match every solid pier exactly once.")
+    for pier in layout["piers"]:
+        row = rows[pier["id"]]
+        length = math.dist(pier["start_xy_m"], pier["end_xy_m"])
+        end = float(row.get("end_zone_mm") or 0) / 1000
+        if (not math.isclose(length * 1000, float(row.get("length_mm") or 0), abs_tol=1e-6)
+                or not math.isclose(end, pier["start_boundary_m"], abs_tol=1e-9)):
+            raise ValueError(f"Pier length or end zone differs from the design rule for {pier['id']}.")
+        pier.update(start_boundary_m=end, end_boundary_m=end,
+                    source="Calculated reinforcement end_zone_mm at both ends of " + pier["id"])
+    result = derive_pier_manifest(data, model_sha256, layout, fibers=fibers)
+    for item in result["pier_coverage"]:
+        item["each_end_mm"] = rows[item["id"]]["end_zone_mm"]
+    result.update(status="DESIGNED_PIER_GEOMETRY_RESEARCH_ONLY",
+                  boundary_length_rule="DESIGNED_END_ZONE_MM_EACH_SOLID_PIER_END",
+                  header_runs_web_only=layout["header_runs_web_only"],
+                  pier_count=len(rows), code_acceptance=False)
+    return result
+
+
 def node_derived_manifest(data, model_sha256, *, end_panels=1, fibers=5):
     """Build a research-only boundary manifest from wall mesh coordinates.
 
@@ -570,11 +598,11 @@ def _pier_screen(pier, thickness, matched, evidence, coupled):
     violations = list(minima["violations"])
     missing = list(minima["missing_evidence"])
     if shear is None:
-        missing.append("5.2 factored wall shear, effective depth, vertical steel, strengths and spacing")
+        missing.append("Annex A 5.2 factored wall shear, effective depth, vertical steel, strengths and spacing")
     elif shear["redesign_required"]:
         violations.append("WALL_SHEAR_REDESIGN_REQUIRED")
     elif shear["at_maximum_review"]:
-        missing.append("5.2(4) equality at maximum shear stress")
+        missing.append("Annex A 5.2(4) equality at maximum shear stress")
     elif evidence.get("horizontal_ratio") is not None:
         provided = float(evidence["horizontal_ratio"])*thickness*float(evidence["horizontal_spacing_mm"])
         if provided < shear["required_horizontal_mm2"]:

@@ -15,3 +15,7 @@
 The strain at a corner bar stands for the edge of the confined core beside it. A wall strain is the average over one edge panel, and each edge has the limit of its own concrete. `Member_States.csv` has one row per member and `Member_States_by_Storey.csv` the counts. `first_yield_before_s` is the end of the recorder part in which the bar yielded, see [recorders](full_recorders.py.md).
 
 This is a strain screen. It is not a performance level of ASCE 41 or NBC 105:2025 and not code acceptance.
+
+## Damped tower checks
+
+A requested unconfined comparison requires identical cover and core Concrete01 laws and tags. The inventory keeps testing the steel fibres, brace, wall and beam axial release. Its diagnostic label cannot be counted as all confined.

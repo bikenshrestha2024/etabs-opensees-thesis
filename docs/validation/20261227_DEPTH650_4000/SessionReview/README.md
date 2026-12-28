@@ -1,0 +1,44 @@
+# Depth650 quick checks · 28 December 2026
+
+At 07:50 Nepal time the two queue logs together contained **8 completed, 7 running and 118 waiting** out of 133 distinct intervals. All eight completed intervals met the current numerical screen and energy checks. They cover selected parts of two earthquakes. **Sizing and detailing remain open.** See the [latest published intervals](../QuickResults/Runs/README.md) for later results.
+
+## What the completed checks show
+
+The largest interstorey drift was 0.9761% along Y in M3. M5 had the highest individual wall pier shear ratio at 0.916. Both occurred in Loma Prieta XY. [Peak values and times](../QuickResults/Runs.csv) are from the window histories. The model reached its coupling shear plateau in all eight windows. The [existing screening rule](../Build/queue_audit.py) reports a ratio above 1 through 1.001 as 1 for this yielding component and evaluates hinge rotation separately. It does not demonstrate spare capacity. The [unrounded values](Completed.csv) retain all ratios and counts of supplementary flags for review.
+
+| Layout and window | Raw coupling shear ratio | Other flags | Plate forces saved | History | Reports and archive |
+| --- | ---: | ---: | ---: | --- | --- |
+| M0 Loma Prieta XY | 1.00001539 | 203 | 1/6 | [Top X and Y](Roof/M0_Loma_Prieta_XY_1.csv) | [Excel](https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/01_M0_Loma_Prieta_XY_Results_e7d8d5.xlsx) · [Word](https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/01_M0_Loma_Prieta_XY_Results_67be04.docx) · [ZIP](https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/window_01_M0.zip) |
+| M1 Loma Prieta XY | 1.00001478 | 287 | 1/6 | [Top X and Y](Roof/M1_Loma_Prieta_XY_1.csv) | [Excel](https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/01_M1_Loma_Prieta_XY_Results_5d1a3b.xlsx) · [Word](https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/01_M1_Loma_Prieta_XY_Results_b0a8f9.docx) · [ZIP](https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/window_01_M1.zip) |
+| M2 Loma Prieta XY | 1.00001464 | 208 | 1/6 | [Top X and Y](Roof/M2_Loma_Prieta_XY_1.csv) | [Excel](https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/01_M2_Loma_Prieta_XY_Results_2011c0.xlsx) · [Word](https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/01_M2_Loma_Prieta_XY_Results_9c5f0b.docx) · [ZIP](https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/window_01_M2.zip) |
+| M3 Loma Prieta XY | 1.00001733 | 356 | 1/6 | [Top X and Y](Roof/M3_Loma_Prieta_XY_1.csv) | [Excel](https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/01_M3_Loma_Prieta_XY_Results_1b4127.xlsx) · [Word](https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/01_M3_Loma_Prieta_XY_Results_792869.docx) · [ZIP](https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/window_01_M3.zip) |
+| M4 Loma Prieta XY | 1.00001557 | 297 | 1/6 | [Top X and Y](Roof/M4_Loma_Prieta_XY_1.csv) | [Excel](https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/01_M4_Loma_Prieta_XY_Results_4122e6.xlsx) · [Word](https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/01_M4_Loma_Prieta_XY_Results_0ed07e.docx) · [ZIP](https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/window_01_M4.zip) |
+| M5 Loma Prieta XY | 1.00001890 | 410 | 1/6 | [Top X and Y](Roof/M5_Loma_Prieta_XY_1.csv) | [Excel](https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/01_M5_Loma_Prieta_XY_Results_b8c533.xlsx) · [Word](https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/01_M5_Loma_Prieta_XY_Results_935659.docx) · [ZIP](https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/window_01_M5.zip) |
+| M6 Loma Prieta XY | 1.00001674 | 355 | 6/6 | [Top X and Y](Roof/M6_Loma_Prieta_XY_1.csv) | [Excel](https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/01_M6_Loma_Prieta_XY_Results_d7bceb.xlsx) · [Word](https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/01_M6_Loma_Prieta_XY_Results_366de2.docx) · [ZIP](https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/window_01_M6.zip) |
+| M0 Gorkha YX | 1.00003713 | 193 | 3/6 | [Top X and Y](Roof/M0_Gorkha_YX_1.csv) | [Excel](https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/02_M0_Gorkha_YX_Results_11e05e.xlsx) · [Word](https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/02_M0_Gorkha_YX_Results_eef4ac.docx) · [ZIP](https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/window_02_M0.zip) |
+
+The roof files contain signed level 25 X and Y displacements in mm, with time in seconds since the window began and since the original record began. The eight files contain 18,362 samples including the initial states. Both absolute peaks in each file match the published values to the reported 0.1 mm. These are separate window analyses. Joining them cannot reproduce the nonlinear state of a full record.
+
+**Repeat last for complete steel plate forces** — Loma Prieta XY M0–M5 saved shear only. Gorkha YX M0 and Loma Prieta YX M0 saved three components. Loma Prieta XY M6 and the other six started YX cases have all six recorder channels. [Repeat list](RepeatLast.csv) · [Recorder inventory](RecorderAudit.csv). Keep the originals for comparison. These repeats are outside the 133 unique windows.
+
+## Beam geometry and wall assumptions
+
+The [physical section inventory](Sections.csv) covers every span in M0–M6. In each layout, 672 of 750 beams are 650 × 1,050 mm and the 14 widest are 1,100 × 1,150 mm, width first. Every depth exceeds its width by at least 50 mm. The earlier 1,100 × 1,050 mm width study is excluded.
+
+For each of 15 started installations, the [section comparison](Installed.csv) checked 3,300 beam and 450 column segments against the reinforcement schedule, including Fe550 steel, bar area, hoops and confined cores. It also checked the 100 coupling hinge identifiers and the mapping of 3,200 E-SFI wall panels to 3,200 steel shells. The 600 mm section includes 564 mm of concrete and 36 mm of plate. The model adjusts the reinforcement ratios for the net concrete thickness.
+
+The ALL_ENDS setting confines ends on 132 of 225 piers per layout without a distinct end-bar schedule. Those regions use web reinforcement ratios. Physical confinement, local force transfer and composite action still need substantiation. See the [wall audit and mesh limitations](../WallAudit/README.md). Connections are idealized. The extra 2.75 comparison for adjacent RC members remains a reported sensitivity. Full histories are conditional on the separate [release checks](../Build/after_windows.py).
+
+## Preservation and reproducibility
+
+The [asset register](AssetCheck.csv) includes sizes, SHA-256 digests and GitHub Release URLs for 24 files. Compare a restored file with its listed digest before use. The [combined Loma Prieta Excel and Word reports](../../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/EARTHQUAKE_SETS) are on main. The queue and result files document accepted work. Restoring an in-progress solver requires the Windows session to resume successfully. A saved history alone cannot reconstruct its internal state.
+
+To compare another snapshot use the project Python environment from the repository root with a fresh REVIEW folder. Run against the original local study with queue logs and published receipts. These commands read the analysis and write only the review. The asset register is a separate snapshot of the GitHub release.
+
+```powershell
+$src = 'docs/validation/20261227_DEPTH650_4000'
+$study = '../outputs/Depth650_4000'
+python -B "$src/SessionReview/review_session.py" --study $study --review REVIEW
+python -B "$src/SessionReview/check_installed.py" --study $study --review REVIEW
+python -B "$src/SessionReview/export_roof.py" --study $study --review REVIEW --published "$src/QuickResults/Runs.csv"
+```

@@ -26,6 +26,7 @@ def kinds(recorders, coupling_parts=()):
     found = {}
     for name, tags in (("Beams", recorders.frames.get("BEAM", ())), ("Columns", recorders.frames.get("COLUMN", ())),
                        ("Steel braces", recorders.frames.get("BRACE", ())), ("Walls", recorders.walls), ("Slabs", recorders.slabs),
+                       ("Wall steel plates", getattr(recorders, "plates", ())),
                        ("Coupling beams", (*recorders.hinges.values(), *coupling_parts)), ("Dampers", recorders.devices),
                        ("Steel braces", (t for b in recorders.fibre_braces.values() for t in b["elements"]))):
         found.update(dict.fromkeys(map(int, tags), name))

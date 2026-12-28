@@ -33,3 +33,14 @@ Set `$study` to the directory containing M0 through M6. The full run archives an
 [Flagged columns](../../../../REPORTS/STUDIES/R90/ALL_LAYOUTS/FVD_SIZING/R90_20261225_1453/Member_flags.csv) · [Counts by layout and method](../../../../REPORTS/STUDIES/R90/ALL_LAYOUTS/FVD_SIZING/R90_20261225_1453/Member_summary.csv)
 
 The [M5 linear replay](../nbc105/r90_columns.py.md) keeps the original amplified bending flags beside the revision. The revised MRSM use is 0.316 ordinary and 0.987 under the full brace multiplier. Full Annex B ESM still reaches 1.802. In the linear CSV the ULS counts repeat on each directional row of a layout. Use the counts by method for totals. SLS results cover response only. For an updated study use the live recorder dashboard. Keep the published R90 review as a dated reference.
+
+## Layouts with the current common sections, 26 December 2026
+
+`selection` belongs to the retained study only, because its tables hold results of that study. `study_layout` also accepts every other study whose layouts have the [current common sections](../model/common_sections.py.md). It gives the hashes, the number of active steel braces and the number of dampers, taken from the saved model and its damper review. Both Studios, the standalone scripts and the mesh check use `study_layout`, so a new study needs no entry in a table. A damped layout without a current damper review gets nothing.
+
+
+## P28 study access
+
+The current reference uses 84 × 15 mm ribs. The original R90 P28 input is eligible for study display only when its model, configuration and applicable device review match the pinned identities. It stays classified as a previous section set. This route grants no damper acceptance or access to a different model’s archived sizing. See [the CHS study](../../../validation/P28_MOVE.md).
+
+The retained dampers belong to an older building. The module reads it as an archive and does not size the current one.

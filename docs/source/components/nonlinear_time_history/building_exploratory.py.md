@@ -178,3 +178,11 @@ Runs with nonlinear walls first call [the ConcreteCM correction](concretecm_corr
 `beam_axial_stiffness_ratio` in the run settings selects [the axial release of the beams](../model/beam_axial_release.py.md). The nonlinear member inventory counts the released beams and stops the run when the model differs from the setting. At the end of a run with member histories, [material states](material_states.py.md) writes when each beam, column and wall passed each limit of its cover, core and steel.
 
 `record_start_s` begins the ground motion at a later second of both components. It needs `duration_s`. The completion gate still compares with the whole record, so such a run stays a truncated trial. The saved OpenSeesPy script holds the same piece. See [peak window](peak_window.py.md).
+
+## Controlled comparison
+
+The damped runner assigns a fresh Control path per output folder. Only pause between accepted intervals. Keep partial output separate from verified full-duration records.
+
+### Frame material identity
+
+For a selected reinforcement file the runner verifies the installed design hash, frame count, core laws and bar yield stress before stepping. The result label lists the actual frame core materials and bar grade. Profiles using the original templates retain their previous labels. The label does not establish capacity or calibration.

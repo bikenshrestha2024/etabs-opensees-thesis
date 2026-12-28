@@ -124,15 +124,15 @@ def _slab(slab):
 
 
 def beam_size(choice):
-    """Width and depth in m of the frame beams, the same on every storey. True is 480 x 1000 mm, a pair is another lighter size.
+    """Width and depth in m of the frame beams, the same on every storey. True is 480 x 1000 mm, a pair is another size.
 
     [REF docs/source/components/model/core_trial.py.md]
     """
     width, depth = (.48, 1.) if choice is True else (.6, .8) if not choice else (float(v) for v in choice)
     mm = [round(1e3 * v, 6) for v in (width, depth)]
     if mm not in ([600., 800.], [480., 1000.]) and not (300 <= mm[0] <= 600 and 600 <= mm[1] <= 1000 and mm[0] % 50 == mm[1] % 50 == 0
-                                                       and width * depth <= .48 + 1e-9):
-        raise ValueError("Give one beam size in steps of 50 mm, 300 to 600 mm wide, 600 to 1000 mm deep and no heavier than 600 x 800 mm.")
+                                                       and width * depth <= .55 + 1e-9):
+        raise ValueError("Give one beam size in steps of 50 mm, 300 to 600 mm wide, 600 to 1000 mm deep and no heavier than 550 x 1000 mm.")
     return [width, depth]
 
 
@@ -208,7 +208,7 @@ def _same_frame(before, after, enlarged, deep=False, sizes=None, kept=()):
                 and props["section"] == beam_name((w, d)) and math.isclose(props["A"], w * d)
                 and all(math.isclose(props[k], before["properties"][k]) for k in ("E", "G", "weight"))
                 and math.isclose(props["Iy"], w * d**3 / 12) and math.isclose(props["Iz"], d * w**3 / 12)
-                and 0 < props["J"] <= before["properties"]["J"] * (1 + 1e-9))
+                and 0 < props["J"] <= before["properties"]["J"] * max(1., w * d / before["properties"]["A"]) ** 2 * (1 + 1e-9))
     sizes = FRAME_TRIAL if sizes is None else sizes
     if not enlarged or key not in sizes:
         return before == after
@@ -220,11 +220,21 @@ def _same_frame(before, after, enlarged, deep=False, sizes=None, kept=()):
             and all(props[k] > before["properties"][k] for k in ("Iy", "Iz", "J")))
 
 
+def steel_tube(round_mm, *, square=(400, 20), ribs=None, chevrons=True):
+    """Settings of a round tube for the steel legs. It replaces the square tube and its ribs, so it cannot be combined with them.
+
+    [REF docs/source/components/model/core_trial.py.md]
+    """
+    if ribs or tuple(square) != (400, 20) or not chevrons:
+        raise ValueError("A round tube needs X, V or inverted V braces, and no square tube size or ribs beside it.")
+    return dict(steel_round_mm=[float(v) for v in round_mm])
+
+
 def build_template(source, dest, widths, declarations=None, transfer_y=None, *, fixed=False, frame_trial=None,
                    beam_shell_trial=False, guided_header=False, compatibility_torsion=False,
                    trial_slab=None, deep_beams=False, source_600=False, isolate=None, common_shs=False,
-                   inverted_v_steel=False, v_steel=False, steel_width_mm=400, steel_wall_mm=20, steel_rib_mm=None, narrow=False,
-                   columns_mm=None, shallow_floors=(), centre_y=None):
+                   inverted_v_steel=False, v_steel=False, steel_width_mm=400, steel_wall_mm=20, steel_rib_mm=None, steel_round_mm=None, narrow=False,
+                   columns_mm=None, shallow_floors=(), centre_y=None, wall_plate_mm=None):
     """Keep the source evidence untouched. [REF docs/source/components/model/core_trial.py.md]"""
     from components.model.assembly import prepare_complete_export
 
@@ -332,10 +342,19 @@ def build_template(source, dest, widths, declarations=None, transfer_y=None, *, 
             cfg["core_trial"]["v_steel" if v_steel else "inverted_v_steel"] = True
         if (steel_width_mm, steel_wall_mm) != (400, 20):
             cfg["core_trial"].update(steel_width_mm=steel_width_mm, steel_wall_mm=steel_wall_mm)
+    if wall_plate_mm:
+        from components.nonlinear_time_history.wall_steel_plates import of_wall
+        if not compatibility_torsion:
+            raise ValueError("Wall plates need the common section schedule with the coupling beam list.")
+        of_wall(dict(wall_plate_mm=wall_plate_mm, beam_shell_objects=["door header"]), "SHEAR WALL", "")
+        cfg["core_trial"]["wall_plate_mm"] = float(wall_plate_mm)
     if steel_rib_mm:
         if (steel_width_mm, steel_wall_mm) == (400, 20) or not cfg["core_trial"].get("common_shs"):
             raise ValueError("Ribs need X, V or inverted V braces with a resized tube.")
         cfg["core_trial"]["steel_rib_mm"] = list(steel_rib_mm)
+    if steel_round_mm:
+        cfg["core_trial"].update(steel_tube(steel_round_mm, square=(steel_width_mm, steel_wall_mm), ribs=steel_rib_mm,
+                                            chevrons=cfg["core_trial"].get("common_shs")))
     if trial_slab is not None:
         cfg["core_trial"]["resize"] = plan
         if deep_beams:
@@ -421,6 +440,9 @@ def build_template(source, dest, widths, declarations=None, transfer_y=None, *, 
             raise ValueError("Trial slab thickness did not reach the solver model.")
         if s["category"] == "SHEAR WALL" and s["properties"]["thickness"] != sizes[str(s["object"])]:
             raise ValueError("Trial thickness did not reach the solver model.")
+        if s["properties"].get("steel_plate_m", 0.) != (
+                (wall_plate_mm or 0.) / 1e3 if s["category"] == "SHEAR WALL" and mapping[str(s["object"])] != 3 else 0.):
+            raise ValueError("The wall plates did not reach the solver model.")
     return sha256((dest / MODEL).read_bytes()).hexdigest()
 
 
@@ -440,7 +462,8 @@ def main():
     parser.add_argument("--frame-trial", choices=("control", "larger"), help="Paired gross-weight sensitivity only")
     parser.add_argument("--trial-slab", type=float, help="Section study slab thickness in m, 0.125 to 0.15")
     parser.add_argument("--deep-beams", action="store_true", help="Try 480 by 1000 mm beams at equal area")
-    parser.add_argument("--beam-mm", type=float, nargs=2, metavar=("WIDTH", "DEPTH"), help="One lighter beam size for every storey, in place of 600 x 800 mm")
+    parser.add_argument("--beam-mm", type=float, nargs=2, metavar=("WIDTH", "DEPTH"), help="One beam size for every storey, in place of 600 x 800 mm")
+    parser.add_argument("--wall-plate-mm", type=float, metavar="T", help="Steel plate in the middle of every wall pier, one thickness for every storey and layout")
     parser.add_argument("--centre-y", type=float, help="Thickness in metres of Y at x=12 m, all storeys. Use inverted V and equal X widths.")
     parser.add_argument("--concrete-mpa", type=int, choices=(30, 35, 40), help="Optional derived RC trial instead of M45")
     parser.add_argument("--columns-mm", type=float, nargs=2, metavar=("SMALL", "LARGE"),
@@ -456,6 +479,7 @@ def main():
     parser.add_argument("--steel-width-mm", type=int, choices=sorted({w for w, _ in TUBES}), default=400, help="Active square tube, X, V or inverted V")
     parser.add_argument("--steel-wall-mm", type=int, choices=sorted({t for _, t in TUBES}), default=20, help="Wall thickness of that tube")
     parser.add_argument("--steel-rib-mm", type=float, nargs=2, metavar=("DEPTH", "THICKNESS"), help="One flat rib along the middle of each tube face")
+    parser.add_argument("--steel-round-mm", type=float, nargs=2, metavar=("DIAMETER", "WALL"), help="Round tube without ribs for the steel legs")
     parser.add_argument("--layouts", nargs="+", choices=tuple(PRESETS), help="Limit pilot builds to selected layouts")
     parser.add_argument("--declarations", type=Path, help="Documented NBC combination settings for new copies")
     parser.add_argument("--motions", type=Path, help="Folder holding the eight registered pairs")
@@ -472,8 +496,8 @@ def main():
                             guided_header=args.guided_header, compatibility_torsion=args.compatibility_torsion,
                             trial_slab=args.trial_slab, deep_beams=[v / 1e3 for v in args.beam_mm] if args.beam_mm else args.deep_beams, source_600=args.source_600,
                             isolate=args.m3_factor, common_shs=args.common_shs, inverted_v_steel=args.inverted_v_steel,
-                            steel_width_mm=args.steel_width_mm, steel_wall_mm=args.steel_wall_mm, steel_rib_mm=args.steel_rib_mm, v_steel=args.v_steel, narrow=args.narrow,
-                            columns_mm=args.columns_mm, shallow_floors=args.shallow_floors, centre_y=args.centre_y)
+                            steel_width_mm=args.steel_width_mm, steel_wall_mm=args.steel_wall_mm, steel_rib_mm=args.steel_rib_mm, steel_round_mm=args.steel_round_mm, v_steel=args.v_steel, narrow=args.narrow,
+                            columns_mm=args.columns_mm, shallow_floors=args.shallow_floors, centre_y=args.centre_y, wall_plate_mm=args.wall_plate_mm)
     for name in (args.layouts or ("M3", "M5", "M0", "M1", "M2", "M4", "M6")):
         belt, cap, damped = PRESETS[name]
         build_layout(template, args.output / name, [] if name == "M0" else [13],

@@ -1,0 +1,18 @@
+{
+  "task": "Judge the short M1 runs record by record, and find a brace that passes in each of them without a larger size.",
+  "editor": "Claude Code",
+  "model": "Claude Opus 5.6",
+  "utc": "2026-12-26T12:43:01Z",
+  "branch": "main",
+  "base_sha": "9d074a52df0958e08cae83c164dc4e6f4a8b1af3",
+  "edited_paths": [
+    "docs/validation/20261226_PAPERS_AGAINST_DESIGN/README.md",
+    "docs/validation/20261226_SHS350x16_R84x15_SIZES/README.md"
+  ],
+  "existing_code_search": "Used buckling_braces, record_demands, core_trial, common_design, run_all_checks and linear_time_history.member_check as they are. No production code changed.",
+  "finding": "ASCE 7-22 16.4.1.1 allows no unacceptable response in any single record when records are spectrum-matched. The 457.2 x 19.05 mm brace exceeds its life safety limit in Northridge, Gorkha and Loma Prieta, at most 0.84 of the collapse limit. Of ten round tubes only 406.4 x 19.05 mm keeps brace and beam below 1.00 in every record in a single-brace test. M1 passes gravity, ESM, MRSM and linear time history with it, braces 0.95. Every layout already uses its own Rayleigh period and its own MRSM scale factor.",
+  "change": "Shared note: rule for a single record, list of values above 1.00, tube comparison, design results of the lighter tube, new order of steps. Table of periods and scale factors M0 to M6. Decision of the user for a round brace.",
+  "result": "The user chose a round brace. M0 to M6 pass gravity, ESM, MRSM and linear time history with 406.4 x 19.05 mm and one set of bars. The short nonlinear runs come next. The size list changes when they pass.",
+  "test_result": "Full suite result in the commit message.",
+  "engineering_status": "Research trial, not design approval."
+}

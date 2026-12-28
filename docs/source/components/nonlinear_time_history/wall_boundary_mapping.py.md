@@ -4,6 +4,8 @@ Source: [wall_boundary_mapping.py](../../../../components/nonlinear_time_history
 
 ## Source and material definitions
 
+For the Depth650_4000 study, `designed_boundary_manifest` matches the scheduled pier identifiers and lengths to the node-derived mesh. A missing, duplicated or unexpected pier, or an end length inconsistent with the project rule in NBC 105:2025 Annex A §5.3(2), stops construction. The mapper assigns the scheduled `end_zone_mm` at both ends and checks the projected area against the physical pier height. The 2, 4 and 6 m piers have 400, 800 and 1,200 mm end zones respectively. All 50 four-metre piers need two 400 mm panels per end. The 100 opening headers stay outside the assigned end zones. The output records each end length and the mapped area per pier. This calculation does not verify confinement hardware or material calibration.
+
 Kristijan Kolozvari, Kutay Orakcal and John W. Wallace (2015), *Shear-Flexure Interaction Modeling for Reinforced Concrete Structural Walls and Columns under Reversed Cyclic Loading*, PEER 2015/12, Appendix B.3, specimen RW-A15-P10-S78, printed pages 89–91. [Report](https://apps.peer.berkeley.edu/publications/peer_reports/reports_2015/webPEER-2015-12-kolozvari.pdf). The 2D specimen used web and boundary panels with distinct ConcreteCM and vertical SteelMPF. The building uses the existing 3D E-SFI-MVLEM-3D element (Kolozvari, Lopez and Massone 2023, DOI 10.1016/j.engstruct.2023.116700). These are specimen transfers, not verified project detailing.
 
 | Field | Web (printed) | Boundary (printed) |

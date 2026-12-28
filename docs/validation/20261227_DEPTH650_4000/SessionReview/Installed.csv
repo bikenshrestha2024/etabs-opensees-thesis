@@ -1,0 +1,16 @@
+layout,event,axis,part,frame_sections_verified,plate_shells,end_panels,hinges,max_steel_ratio_error,piers_confined_beyond_design,project_verified
+M0,Loma Prieta,XY,1,3750,3200,1150,100,0.0,132,False
+M1,Loma Prieta,XY,1,3750,3200,1150,100,0.0,132,False
+M2,Loma Prieta,XY,1,3750,3200,1150,100,0.0,132,False
+M3,Loma Prieta,XY,1,3750,3200,1150,100,0.0,132,False
+M4,Loma Prieta,XY,1,3750,3200,1150,100,0.0,132,False
+M5,Loma Prieta,XY,1,3750,3200,1150,100,0.0,132,False
+M6,Loma Prieta,XY,1,3750,3200,1150,100,0.0,132,False
+M0,Gorkha,YX,1,3750,3200,1150,100,0.0,132,False
+M0,Loma Prieta,YX,1,3750,3200,1150,100,0.0,132,False
+M1,Loma Prieta,YX,1,3750,3200,1150,100,0.0,132,False
+M2,Loma Prieta,YX,1,3750,3200,1150,100,0.0,132,False
+M3,Loma Prieta,YX,1,3750,3200,1150,100,0.0,132,False
+M4,Loma Prieta,YX,1,3750,3200,1150,100,0.0,132,False
+M5,Loma Prieta,YX,1,3750,3200,1150,100,0.0,132,False
+M6,Loma Prieta,YX,1,3750,3200,1150,100,0.0,132,False

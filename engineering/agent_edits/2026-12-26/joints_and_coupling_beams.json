@@ -1,0 +1,25 @@
+{
+  "task": "Check the joints of braces, wall plate and wall against NBC 105:2025, ANSI/AISC 341-22 and tests, and say what the coupling beam rotation measures.",
+  "editor": "Claude Code",
+  "model": "Claude Opus 5.6",
+  "utc": "2026-12-26T10:33:08Z",
+  "branch": "main",
+  "base_sha": "f2876abe7116bf3bb7372074220b267acd12535a",
+  "edited_paths": [
+    "LITERATURE/MASTER_LITERATURE_INDEX.csv",
+    "LITERATURE/PAPERS_STILL_NEEDED.md",
+    "LITERATURE/README.md",
+    "components/nbc105/p28_move_members.py",
+    "components/nonlinear_time_history/record_demands.py",
+    "docs/source/components/nonlinear_time_history/record_demands.py.md",
+    "docs/source/components/nonlinear_time_history/wall_steel_plates.py.md",
+    "docs/validation/20261226_SHS350x16_R84x15_SIZES/README.md",
+    "tests/test_record_demands.py"
+  ],
+  "existing_code_search": "Read wall_steel_plates, buckling_braces, coupling_beam_hinge, wall_coupling_checks, record_demands, the connection study P28_JOINT, P28_MOVE and p28_collector_trial.",
+  "finding": "The earlier text said that no steel is needed at the plate edges. ANSI/AISC 341-22 H6.4e, H6.5d and H6.6c ask for it, sixteen tests of 2008 had it, and the plate key study fails with free edges. The coupling beam rotation is the hinge part after yield. In Kocaeli 94 and 100 of 100 beams yielded with 2.56 and 2.61 mrad. The round tube trial has bars designed for M1 alone. Jiang et al. 2019 was read in full: plate and edge steel together, 46 to 47% and about 10% of the shear, axial ratio at most 0.5. The design of M0 to M6 has at most 0.33. The full suite of f2876abe failed two factor audits, because the earthquake direction d in p28_move_members.py was read as a dead load factor.",
+  "change": "Corrected the plate guide and the size note. Added a table of the joints with rule, page and state, and a section on the coupling beams. The demand report names the row Hinge rotation after yield and gives its source. Added Jiang et al. 2019 to the plate guide, 18 rows to the literature index and a short list of papers still needed. Renamed the direction d to way in p28_move_members.py, same values.",
+  "result": "No size, bar or model changed. Edge steel, end connections, slots, gussets and studs are listed as open.",
+  "test_result": "Focused tests passed, the new one failed first. Full suite in 24 parts: three known failures and the two factor audits, which pass after the rename. Result in the commit message.",
+  "engineering_status": "Research only. The pass of the plated walls depends on edge steel that is not designed. The brace is not final."
+}

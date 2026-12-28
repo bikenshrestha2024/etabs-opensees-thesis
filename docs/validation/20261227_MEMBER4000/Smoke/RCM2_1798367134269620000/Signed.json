@@ -1,0 +1,260 @@
+{
+  "layout": "M2",
+  "model_sha256": "2c46ccfd6a28f2d238e9172d5f1f6b4e66283b766aab35e71f0ba8b2b8261e00",
+  "approval": false,
+  "scope": "48 increments requested for research only. Material and connection qualification remains open.",
+  "limitation": "RC uses E-SFI-MVLEM and separate P36 shells. The elastic wall edge mesh and constraints differ. No transfer equivalence claimed.",
+  "event": "Northridge",
+  "orientation": "XY",
+  "full_s": 39.96,
+  "accepted_s": 0.12,
+  "increments": 48,
+  "clock": {
+    "accepted_channels_finite": true,
+    "accepted_states": 49,
+    "achieved_time_s": 0.12,
+    "device_qualification_verified": false,
+    "experimental_materials_validated": false,
+    "first_time_s": 0.0,
+    "full_record_completed": false,
+    "full_record_duration_s": 39.96,
+    "max_accepted_step_s": 0.0025000000000000022,
+    "min_accepted_step_s": 0.002499999999999933,
+    "model_verification_complete": false,
+    "requested_duration_s": 0.12,
+    "status": "TRUNCATED_DIAGNOSTIC",
+    "time_monotonic": true
+  },
+  "elapsed_s": 133.6523543000003,
+  "total_wall_s": 326.4497475999997,
+  "tolerance": 1e-07,
+  "recovery": "KRYLOV_ONLY",
+  "convergence": {
+    "accepted_steps": 48,
+    "attempts": 48,
+    "relaxed_tolerance_steps": 0,
+    "max_convergence_iterations": 2,
+    "minimum_accepted_dt_s": 0.002499999999999933
+  },
+  "recorders": {
+    "states": 49,
+    "shells": {
+      "slab": 7000,
+      "steel_plate": 3200,
+      "wall": 3200
+    },
+    "member_samples": 7,
+    "member_channels": 93325,
+    "member_interval_s": 0.02,
+    "slab_force_note": "Use signed same-step nodal actions for cuts. DKGQ section transverse shear is unavailable."
+  },
+  "modal": {
+    "model_period_T1_s": 2.401233599449201,
+    "mode_count": 80,
+    "Tn90_X_s": 0.30090544192846924,
+    "Tn90_X_mode": 8,
+    "Tn90_X_mass_percent": 91.54864597994231,
+    "Tn90_Y_s": 0.1562626467335361,
+    "Tn90_Y_mode": 65,
+    "Tn90_Y_mass_percent": 90.4001270825457,
+    "ninety_percent_both_axes": true
+  },
+  "frame_model": "DESIGNED_Concrete04_Fe550",
+  "wall_model": "E_SFI_MVLEM_3D",
+  "plate_shells": 3200,
+  "frame_section_count": 70,
+  "confined_extra_wall_ends": 120,
+  "RC_segments": 3750,
+  "coupling_hinges": 100,
+  "devices": {
+    "count": 20,
+    "force_kN": {
+      "min": {
+        "value": -2.6026883822379667,
+        "t_s": 0.10000000000000005,
+        "channel": "710020"
+      },
+      "max": {
+        "value": 2.6758204228479094,
+        "t_s": 0.10000000000000005,
+        "channel": "710009"
+      },
+      "peak": {
+        "value": 2.6758204228479094,
+        "t_s": 0.10000000000000005,
+        "channel": "710009"
+      }
+    },
+    "link_disp_m": {
+      "min": {
+        "value": -7.18034668227736e-06,
+        "t_s": 0.10000000000000005,
+        "channel": "710020"
+      },
+      "max": {
+        "value": 7.382108671258595e-06,
+        "t_s": 0.10000000000000005,
+        "channel": "710009"
+      },
+      "peak": {
+        "value": 7.382108671258595e-06,
+        "t_s": 0.10000000000000005,
+        "channel": "710009"
+      }
+    },
+    "link_speed_m_s": {
+      "min": {
+        "value": -0.00041891940924189224,
+        "t_s": 0.12,
+        "channel": "710017"
+      },
+      "max": {
+        "value": 0.00041484519236208785,
+        "t_s": 0.12,
+        "channel": "710012"
+      },
+      "peak": {
+        "value": -0.00041891940924189224,
+        "t_s": 0.12,
+        "channel": "710017"
+      }
+    },
+    "piston_stroke_m": {
+      "min": {
+        "value": -1.6322309972639134e-10,
+        "t_s": 0.12,
+        "channel": "710020"
+      },
+      "max": {
+        "value": 1.7667092446349423e-10,
+        "t_s": 0.12,
+        "channel": "710009"
+      },
+      "peak": {
+        "value": 1.7667092446349423e-10,
+        "t_s": 0.12,
+        "channel": "710009"
+      }
+    },
+    "piston_signed_work_kJ": 3.2600895621942117e-09,
+    "stored_spring_kJ": 1.899649166534381e-05,
+    "link_work_kJ": 1.899975175490603e-05,
+    "sign": "Recorded local basicForce and gravity-relative node projections. Connection sign unqualified. Tiny startup strokes may be dominated by subtraction error.",
+    "work_error_kJ": -3.2864878353466853e-19
+  },
+  "support_gravity_kN": 333541.6083738684,
+  "gravity_error_percent": 4.926528583915732e-10,
+  "directions": {
+    "X": {
+      "base_shear_kN": {
+        "min": {
+          "value": -24.626386843539887,
+          "t_s": 0.032499999999999994,
+          "channel": "base_shear_X_kN"
+        },
+        "max": {
+          "value": 87.56494135040562,
+          "t_s": 0.12,
+          "channel": "base_shear_X_kN"
+        },
+        "peak": {
+          "value": 87.56494135040562,
+          "t_s": 0.12,
+          "channel": "base_shear_X_kN"
+        }
+      },
+      "readback_error_kN": 2.5900996547534305e-07,
+      "roof_disp_m": {
+        "min": {
+          "value": -6.474644406419135e-06,
+          "t_s": 0.057500000000000016,
+          "channel": "roof_UX_m"
+        },
+        "max": {
+          "value": 2.1116636247546333e-05,
+          "t_s": 0.12,
+          "channel": "roof_UX_m"
+        },
+        "peak": {
+          "value": 2.1116636247546333e-05,
+          "t_s": 0.12,
+          "channel": "roof_UX_m"
+        }
+      },
+      "max_drift": 1.8564433259054167e-06,
+      "max_edge_drift": 1.857721477491991e-06,
+      "base_audit": {
+        "unadjusted_gap_kN": 0.386644405048731,
+        "mesh_increment_kN": 0.09040657561569478,
+        "mass_ground_kN": 0.36080956918727997,
+        "residual_kN": 4.879808557234355e-09
+      }
+    },
+    "Y": {
+      "base_shear_kN": {
+        "min": {
+          "value": -1390.4296481751608,
+          "t_s": 0.12,
+          "channel": "base_shear_Y_kN"
+        },
+        "max": {
+          "value": -0.0,
+          "t_s": 0.0,
+          "channel": "base_shear_Y_kN"
+        },
+        "peak": {
+          "value": -1390.4296481751608,
+          "t_s": 0.12,
+          "channel": "base_shear_Y_kN"
+        }
+      },
+      "readback_error_kN": 2.071117251034593e-06,
+      "roof_disp_m": {
+        "min": {
+          "value": -0.0007335500106986281,
+          "t_s": 0.12,
+          "channel": "roof_UY_m"
+        },
+        "max": {
+          "value": 0.0,
+          "t_s": 0.0,
+          "channel": "roof_UY_m"
+        },
+        "peak": {
+          "value": -0.0007335500106986281,
+          "t_s": 0.12,
+          "channel": "roof_UY_m"
+        }
+      },
+      "max_drift": 2.5676257141548332e-05,
+      "max_edge_drift": 2.567653467892212e-05,
+      "base_audit": {
+        "unadjusted_gap_kN": 3.5898661751607506,
+        "mesh_increment_kN": 0.222666214380307,
+        "mass_ground_kN": 3.575506440462336,
+        "residual_kN": 4.4021066969435196e-07
+      }
+    }
+  },
+  "base_history_sha256": "feaf7ebcdb8a81be86076f815cfadb92e404baa6d32bf2e934649e02faf3ffa4",
+  "energy": {
+    "status": "PASS",
+    "max_relative_error": 0.00019159011228902638,
+    "tolerance": 0.05,
+    "time_of_max_error_s": 0.12,
+    "final": {
+      "time_s": 0.12,
+      "input_kJ": 2.6286800304069518,
+      "gravity_work_kJ": 0.12503206696745053,
+      "kinetic_kJ": 2.3391883072654602,
+      "rayleigh_kJ": 0.030381304073021594,
+      "strain_hysteretic_kJ": 0.3836198571819678,
+      "device_kJ": 1.8999751754906357e-05,
+      "sum_kJ": 2.753208468272205,
+      "error_kJ": 0.0005036291021975892,
+      "relative_error": 0.00019159011228902638
+    }
+  },
+  "bar_sha256": "74cfc1926f94a74abfe082aa73f19af7b37d0f2afa50c21b7666b0ed4d856a19",
+  "unsupported_count": 0
+}

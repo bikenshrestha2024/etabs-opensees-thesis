@@ -1,0 +1,31 @@
+{
+  "task": "Recover preloaded MRSM reactions and recheck uniform frames, reinforcement, receivers and plate transfer on M0\u2013M6",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-27T03:59:27Z",
+  "branch": "main",
+  "base_sha": "fb3e35fc",
+  "edited_paths": [
+    "REPORTS/INDEX.csv",
+    "REPORTS/README.md",
+    "REPORTS/STUDIES/P36_Hierarchy_235303",
+    "components/response_spectrum/model_analysis.py",
+    "components/ui/common_revit.py",
+    "components/ui/element_sizes.py",
+    "components/ui/revit406.py",
+    "docs/source/components/response_spectrum/model_analysis.py.md",
+    "docs/validation/20261227_JOINTS_AND_PILOT/index.html",
+    "docs/validation/20261227_JOINTS_AND_PILOT/source.json",
+    "docs/validation/20261227_HIERARCHY",
+    "engineering/registry/WORK_BOARD.csv",
+    "tests/test_common_revit.py",
+    "tests/test_net20_tangent.py",
+    "tools/revit406/ThesisReview.cs"
+  ],
+  "existing_code_search": "Followed case 235303 through assembly, the existing portable tangent correction, damper-host replacement, design masks and Revit bridge. Continued the shared checks under #75.",
+  "finding": "The geometric end shear used current modal axial force. The 1.258 historical ratio is the P36 plate edge fillet weld. Enlarged columns conflict with the brace toe.",
+  "change": "Reuse gravity axial force in signed global recovery, compare independent support CQC and inertia, publish the common-section and connection trials and link current geometry and reports.",
+  "result": "Baseline spectrum equilibrium verified. Hold earthquake trials pending compatible hardware, plate action, reinforcement, updated mass and integrated checks. No new earthquake runs.",
+  "test_result": "236 passed, 3 skipped and 60 subtests passed in the focused test suite. Four reference checks passed. 14 baseline MRSM analyses, 84 cases and 3360 modal checks. Verified 14 Studio bindings and 7 GUI links. Revit 2027 matched 2212 IDs in M6.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED"
+}

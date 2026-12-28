@@ -389,11 +389,11 @@ def test_header_factor_only_reaches_node_derived_openings(monkeypatch):
         header_trial(cfg, data, "ULS", "hash")
 
 
-def guided(factor, nx=2, nz=1, reverse=False):
+def guided(factor, nx=2, nz=1, reverse=False, thickness=.5):
     ops = pytest.importorskip("openseespy.opensees")
     ops.wipe()
     ops.model("basic", "-ndm", 3, "-ndf", 6)
-    ops.section("ElasticMembranePlateSection", 1, 33541020.*factor, .2, .5, 0.)
+    ops.section("ElasticMembranePlateSection", 1, 33541020.*factor, .2, thickness, 0.)
     def node(i, j):
         return 1 + i + (nx+1)*j
     ops.timeSeries("Linear", 1)
@@ -423,6 +423,15 @@ def guided(factor, nx=2, nz=1, reverse=False):
     assert k[0]==pytest.approx(-k[1])
     ops.wipe()
     return k[1]
+
+
+@pytest.mark.parametrize("factor", [.35, .70])
+def test_r90_guided_shell_refinement(factor):
+    # [REF docs/source/components/model/r90_wall_mesh.py.md]
+    base = guided(factor, thickness=.6)
+    for nx, nz, ratio in [(2, 4, .96305), (8, 6, .73736), (16, 12, .71475), (32, 24, .70761)]:
+        k = guided(factor, nx, nz, reverse=True, thickness=.6)
+        assert k / base == pytest.approx(ratio, abs=1e-5)
 
 
 def test_guided_shell_in_both_directions():
@@ -667,7 +676,7 @@ def test_is_shear_is_a_side_reference_and_nbc_decides(tmp_path, monkeypatch):
     rows = case_check.design_rows(tmp_path, "digest")
     assert not [r["item"] for r in rows if r["result"] == "FAIL"]
     assert [(r["item"], r["result"], r["clause"]) for r in rows if r["item"] in ("walls", "coupling beams")] == [
-        ("walls", "PASS", "A 5.1-5.7"), ("coupling beams", "PASS", "A 5.5")]
+        ("walls", "PASS", "Annex A §5.1-5.7"), ("coupling beams", "PASS", "Annex A §5.5")]
     side = {r["item"]: r for r in rows if r["clause"] == "IS 16700 8.5.8"}
     assert {k: r["result"] for k, r in side.items()} == {
         "walls side reference": "REVIEW", "coupling beams side reference": "REVIEW"}
@@ -774,7 +783,7 @@ def test_the_layout_comparison_counts_the_whole_wall_for_the_length_rule(tmp_pat
     assert beam["wall_length_mm"] is None and beam["D_or_length_mm"] == pytest.approx(1500.)
 
 
-def test_one_lighter_beam_size_is_used_on_every_storey():
+def test_one_beam_size_is_used_on_every_storey():
     """The outrigger position is only comparable when a storey never has its own size."""
     from components.model.core_trial import _same_frame, resize_plan
     old = dict(category="BEAM", object="b", nodes=[1, 2], physical_width_m=.6, physical_depth_m=.8,
@@ -788,7 +797,8 @@ def test_one_lighter_beam_size_is_used_on_every_storey():
     assert resize_plan([.6] * 4, .6, .15, (.45, .9))["beam_m"] == [.45, .9]
     assert resize_plan([.55] * 4, .55, .15, (.45, .9))["beam_m"] == [.45, .9]
     assert resize_plan([.6] * 4, .6, .15, True)["beam_m"] == [.48, 1.]
-    for wrong in ((.25, .9), (.65, .9), (.45, 1.1), (.455, .9), (.6, .9)):
+    assert resize_plan([.6] * 4, .6, .14, (.55, 1.))["beam_m"] == [.55, 1.] and _same_frame(old, sized(.55, 1.), False, (.55, 1.))      # the current beam
+    for wrong in ((.25, .9), (.65, .9), (.45, 1.1), (.455, .9), (.6, 1.)):
         with pytest.raises(ValueError, match="beam"):
             resize_plan([.6] * 4, .6, .15, wrong)
 
@@ -853,3 +863,56 @@ def test_centre_y_wall_is_thicker_on_all_25_floors():
             centre_y_sections(layout, *args)
     with pytest.raises(ValueError, match="25 storeys"):
         centre_y_sections(dict(piers=piers[:-1]), widths, .8, .6)
+
+
+def test_coupling_beams_are_beam_elements_in_every_linear_analysis(monkeypatch):
+    """The size study uses beam elements without a setting. A model that is not part of it keeps its source shells."""
+    from components.model.lintel_beam_hinge import coupling_beam_basis
+
+    study = dict(core_trial=dict(beam_shell_objects=["1"]))
+    monkeypatch.delenv("OPENSEES_LINTEL_BEAM_HINGE", raising=False)
+    assert coupling_beam_basis(study, "elastic") == "TBI"
+    assert coupling_beam_basis({}, "elastic") == "" and coupling_beam_basis(dict(core_trial={}), "elastic") == ""
+    guided = dict(core_trial=dict(beam_shell_objects=["1"], guided_header=True))
+    assert coupling_beam_basis(guided, "elastic") == "", "the guided shell comparison is about shells"
+    assert coupling_beam_basis(study, "nonlinear") == "", "a nonlinear run names its hinge basis itself"
+    for value, basis in (("", "TBI"), ("OFF", ""), ("NAISH", "NAISH"), ("TBI", "TBI")):
+        monkeypatch.setenv("OPENSEES_LINTEL_BEAM_HINGE", value)
+        assert coupling_beam_basis(study, "elastic") == basis
+
+
+def test_storey4000_preserves_transfer_storeys_and_requires_matching_receivers():
+    from components.model.assembly import _basis, _connection_weights
+    from components.model.common_sections import _check_receiver_elevations
+    from components.model.outrigger_layout import invert_steel
+    from components.model.wall_effective_stiffness import compatibility_candidates
+
+    elevations = [dict(master_xyz=[12, 9, 4*i]) for i in range(25, 0, -1)]
+    props = dict(section="Beam 800*1050", E=3e7, J=1.)
+    data = dict(base_z_m=0, diaphragms=elevations,
+                frames=[dict(category="BEAM", object="B", nodes=[1, 2], properties=props),
+                        dict(category="COLUMN", nodes=[1, 3]), dict(category="COLUMN", nodes=[2, 4])],
+                shells=[dict(category="FLOOR", nodes=ids) for ids in ([1, 2, 5, 6], [2, 1, 7, 8])])
+    for level in range(1, 26):
+        data["nodes"] = {"1": [0, 0, level*4], "2": [1, 0, level*4]}
+        ids = compatibility_candidates(data, section=props["section"])
+        assert ids == ([] if level in (12, 13, 24, 25) else ["B"])
+
+    nodes = {1: [0, 0, 0], 2: [6, 0, 0], 3: [0, 0, 4], 4: [6, 0, 4], 5: [3, 0, 4]}
+    legs = [dict(category="BRACE", object=str(i), nodes=pair, hinged_brace=True)
+            for i, pair in enumerate(([1, 4], [3, 2]))]
+    arms = [dict(category="BEAM", object="B", nodes=pair) for pair in ([3, 5], [5, 4])]
+    roles = {"0": "CO", "1": "CO"}
+    with pytest.raises(ValueError, match="single-storey"):
+        invert_steel(nodes, legs + arms, roles, False, _basis)
+    assert len(invert_steel(nodes, legs + arms, roles, False, _basis, storey_height_m=4.)) == 2
+    assert [leg["end"] for leg in legs] == pytest.approx([5., 5.])
+    rows = dict(storey_height_m=4., beam_depth_m=1.05, side_elevation_m=3.11, head_elevation_m=2.605)
+    _check_receiver_elevations(rows)
+    for changed in [dict(side_elevation_m=2.91), dict(head_elevation_m=2.455),
+                    dict(storey_height_m=5.05), dict(beam_depth_m=1.)]:
+        with pytest.raises(ValueError):
+            _check_receiver_elevations(dict(rows, **changed))
+    trial = dict(storey_height_m=4., resize=dict(beam_m=[.8, 1.05]))
+    with pytest.raises(ValueError, match="frame geometry"):
+        _connection_weights(dict(connection_weights=rows, core_trial=trial), {1: [1, 2, 95]})

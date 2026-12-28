@@ -121,3 +121,7 @@ audits and original ETABS material list are the control evidence.
 ## Regression tests
 
 `python tests/verify_beam_weight_convention.py`
+
+## Uniform square column trial
+
+The opt-in flag `uniform_frame_trial.use_column_faces` is restricted to the reviewed clear-length weight path. The native beam evidence is checked first. A copy of the weight intervals uses half of the new square column width at each connected end. Non-column ends must retain a zero offset. Source metadata, stiffness offsets, structural connectivity and the default weight path stay unchanged. This assumes axis-aligned beams and a uniform column size. The [700 mm study](../../../validation/20261227_UNIFORM700/README.md) checks 1,250 column ends and 250 wall ends. Run `python -m pytest tests/verify_beam_weight_convention.py` before repeating the trial.

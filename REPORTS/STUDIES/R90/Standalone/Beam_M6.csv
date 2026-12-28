@@ -1,0 +1,9 @@
+layout,engine,beam_basis,state,method,axis,peak_drift_pct,role
+M6,OpenSeesPy 3.8.0,TBI,ULS,ESM,X,0.74695357,comparison
+M6,OpenSeesPy 3.8.0,TBI,ULS,ESM,Y,1.34151745,comparison
+M6,OpenSeesPy 3.8.0,TBI,ULS,MRSM,X,0.59981112,response spectrum
+M6,OpenSeesPy 3.8.0,TBI,ULS,MRSM,Y,0.75084404,response spectrum
+M6,OpenSeesPy 3.8.0,TBI,SLS,ESM,X,0.14168809,serviceability
+M6,OpenSeesPy 3.8.0,TBI,SLS,ESM,Y,0.21654552,serviceability
+M6,OpenSeesPy 3.8.0,TBI,SLS,MRSM,X,0.11561940,response spectrum
+M6,OpenSeesPy 3.8.0,TBI,SLS,MRSM,Y,0.14313719,response spectrum

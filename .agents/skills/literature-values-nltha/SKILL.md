@@ -13,4 +13,4 @@ Follow the canonical rules in `engineering/rules/LITERATURE_VALUES_AND_NLTHA.md`
 2. One source per component. Check `components/nonlinear_time_history/source_purity.py`; use `--require-single-source` for runs. Record conflicts between papers as `DIFFERS_DOCUMENTED`; do not silently change a card.
 3. Mark a paper read only after reading its methods and values; verify DOIs on Crossref; do not misattribute numbers.
 4. After changes: regenerate the registers and literature maps, run the suite, commit, merge `origin/main`, regenerate, rerun, push.
-5. NLTHA: `--check-only`, then a 1 s trial, then the full record, using the registered SHA256-matched A/B pair only. Mark unexecuted native or Windows runs PENDING.
+5. NLTHA: `--check-only`, then a 1 s trial, then the quick check over the published intervals (`--peak-window`), then the full record, using the registered SHA256-matched A/B pair only. Mark unexecuted native or Windows runs PENDING.

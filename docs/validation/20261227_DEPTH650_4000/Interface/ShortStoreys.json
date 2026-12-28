@@ -1,0 +1,11 @@
+{
+  "name": "M0",
+  "test": "Isolated segments with artificial cut restraints",
+  "model_sha256": "2483dacc70d0c9df332b6a1dc0ad359ac56341b8ca720b8cca561c273b6ed6dc",
+  "history_gate": "HOLD",
+  "files": {
+    "upper.py": "4a7feefe6dc08efac25c2d00bbf99a5490cbdc0eb1c5f7e610b27da5cd5162c9",
+    "check.py": "614ee766ab4ae0e90e0183b6051b60350c3073becf403fb77b5a4f74a43d4093",
+    "ShortStoreys.csv": "bf3ceeca9e97bbff22c6f3c01f792dee29ebdc060ae983a1248da0e180402fc9"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "strength": [
+    "The research schedule uses direct actions and nominal inverted-V brace imbalance. All 1,778 beam zones, 450 column storeys and 900 joint directions meet the selected checks. The largest beam ratio is 0.999904 at roof beams 522 and 523. Column use reaches 0.817.",
+    "At unequal beam depths the revised bars clear eight conflicts. Projected clearances are at least 25 mm. Use EnvelopeLinks.csv for the hoop schedule. Anchorage at 500 wall faces remains open.",
+    "Remark. In the separate amplified design, M1, M3 and M5 each flag 48 beam zones and columns 50, 70, 210 and 230. Across all layouts the comparison flags 56 zones in 26 spans and four columns. These results do not prevent numerical testing."
+  ],
+  "limitations": [
+    "Common utilization reaches 0.996 for wall concrete, 0.476 for the plate, 0.985 for coupling reinforcement with angle variation and 0.819 for the tube. The separate IS sensitivity flags 22 gross and 122 net pier checks and 444 coupling checks.",
+    "Each layout has 300 four-edge slabs with peak use 0.858 and 50 free-edge panels requiring restraint and long-term deflection verification. The free-edge comparison ranges from 0.955 with restraint to 2.513 with a hinged edge."
+  ]
+}

@@ -1,6 +1,10 @@
 # R90 linear response check · 25 December 2026
 
-Use [the standalone guide](../../../../docs/source/components/model/portable_linear.py.md) to rerun the analysis. The geometry is the retained Common480 SHS350×16 study with 90×14 ribs and Cd 5200 where installed. Elastic checks give no credit for damper action.
+**[Current M0–M6 beam runs and member review](Explicit/README.md)** cover the full seven-layout check.
+
+## Archived shell and single-layout results
+
+The original seven-layout tables below use shell headers. See [the beam model](../../../../docs/source/components/model/r90_line_beams.py.md) and [M6 beam results](Beam_M6.csv) for the later standalone run. The geometry is the retained Common480 SHS350×16 study with 90×14 ribs and Cd 5200 where installed. Elastic checks give no credit for damper action.
 
 [States.csv](States.csv) lists all 14 layout and limit-state combinations with their model hashes. [Scaling.csv](Scaling.csv) lists all 84 axis and eccentricity cases. Drift columns in Scaling are ratios. The ESM and IS peaks are axis envelopes repeated for comparison with each MRSM case.
 
@@ -40,4 +44,29 @@ IS 16700:2023 §7.3.10 p. 8 also divides the design expression by the response r
 | IS §8.5.8 pier shear flags, any saved tension | 467 | 378 |
 | IS §8.5.8 coupling beam shear flags, estimated effective depth | 460 | 388 |
 
-All 296 active inverted-V steel legs met the §6.1.1 slenderness screen. No strength credit was taken for dampers. Each layout has 100 short local pier segments under the separate local length interpretation and four common boundary details above 4% within the 6% numerical cap. All 700 openings have estimated trim demands and unresolved face schedules. These calculations do not close the separate flags or establish code compliance. NLTHA was not run.
+All 296 active inverted-V steel legs met the §6.1.1 slenderness screen. No strength credit was taken for dampers. Each layout has 100 short local pier segments under the separate local length interpretation and four common boundary details above 4% within the 6% numerical cap. All 700 openings now have proposed trim and longitudinal face schedules. These calculations do not close the separate flags or establish code compliance. NLTHA was not run.
+
+## Additional fixed-section trials
+
+[Outcome.csv](Outcome.csv) separates the active checks from the [common Fe500 trial](CommonTrial.csv) on the 100 affected objects. M0 and M2 have no adjacent steel brace cases. The 449,275 original force checks are unchanged. All counts below are ULS layout-member occurrences.
+
+| Separate screen | ESM comparison | MRSM |
+|---|---:|---:|
+| Annex B axial and bending flags with saved cages | 286 | 114 |
+| Annex B flags with trial cages | 46 | 0 |
+| IS pier flags | 467 | 378 |
+| IS header flags with saved diagonals | 460 | 388 |
+| IS header flags with reserved face rows | 476 | 416 |
+| IS flags even at full concrete depth, piers and headers combined | 752 | 514 |
+
+The frame trial includes 28 D40 for columns 89 and 109. The 46 remaining ESM flags comprise 34 columns and 12 beams. These are separate interaction trials. They do not qualify the revised joints, anchorage or capacity shear.
+
+[OpeningSchedule.csv](OpeningSchedule.csv) lists the same 100 positions for each layout. Six D36 bars per face fit the straight seat screen and leave 75 mm. D40 falls short by 132 mm. Reserving the face rows reduces the diagonal depth and increases IS flags. The worst gross-depth case is M5, X6_Z6.1_gap14-16 at 3,774 kN against 1,800 kN. No reinforcement arrangement alone clears that comparison at unchanged force and size.
+
+The 700 short local segments have a peak recorded NBC shear ratio of 0.757. Their length/thickness ratio of 3.33 remains below four under the local interpretation. Check all opening planes, cut bars, base sills and congestion separately. See [assumptions and references](../../../../docs/source/components/nbc105/r90_fixed_detail.py.md).
+
+## Follow-up on the 46 comparison flags
+
+[Residuals.csv](Residuals.csv) identifies all 46 occurrences. [Followup.csv](Followup.csv) separates the governing trial results by layout. In the new side-bar trial the 12 beam axial and bending exceedances clear, but all six of these beam positions fail the separate capacity shear screen. All 34 column occurrences exceed the equilibrium bound for symmetric Fe500 cages at 4%. The full reinforcement proposal remains on hold. The earlier IS wall shear results are unchanged.
+
+For [the group counts](MemberGroups.csv) choose **Member groups** in the main GUI. In either linked Studio choose the size group from **Direct OpenSeesPy** and use **Only**. See the [Studio guide](../../../../docs/source/components/ui/studio_member_groups.py.md) and [detail checks](../../../../docs/source/components/nbc105/r90_followup.py.md).

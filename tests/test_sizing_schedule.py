@@ -56,6 +56,17 @@ def test_sizes_are_listed_once_when_every_layout_has_the_same():
     assert low["braces"] == "M1, M2: 1 × SHS 400 × 400 × 20"
 
 
+def test_the_steel_plate_of_a_wall_is_part_of_its_size():
+    plated = [_layout(name, brace=None) for name in ("M0", "M1")]
+    for layout in plated:
+        for pier in layout["design"]["walls"]:
+            pier["plate_mm"] = 25.
+    rows, different = sizing.size_rows(plated)
+    assert different == [] and {r["Wall 2.0 m long"] for r in rows} == {"500 with 25 steel plate"}
+    plated[1] = _layout("M1", brace=None)
+    assert sizing.size_rows(plated)[1], "one layout without the plate is a difference"
+
+
 def test_a_size_that_differs_between_layouts_is_named():
     rows, different = sizing.size_rows([_layout("M0", brace=None), _layout("M1", beam=900.)])
     assert rows[0]["beams"] == "M0: 480 × 1000; M1: 480 × 900" and different == ["Beams (mm)"]

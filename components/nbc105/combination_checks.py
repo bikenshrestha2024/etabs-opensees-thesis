@@ -21,7 +21,7 @@ import numpy as np
 
 from components.inputs.output_contract import atomic_json, write_table
 from components.nbc105 import rc_section_design as rc
-from components.nbc105.reinforcement_design import (Actions, COVER, DIAGONAL_DEG, FY, HOOP_ALLOWANCE, beam_zones, combination_folders, latest_design, zone_actions)
+from components.nbc105.reinforcement_design import (Actions, COVER, DIAGONAL_DEG, FY, HOOP_ALLOWANCE, beam_zones, combination_folders, diagonal_forces, latest_design, zone_actions)
 
 FOLDER = Path("09_SOFTWARE_DIAGNOSTICS") / "COMBINATION_CHECK"
 NAME = "Combination_Check"
@@ -59,7 +59,8 @@ def _sum(actions, which, at):
 
 def _beams(payload, rows, actions, place):
     edge, count = COVER["BEAM"] + HOOP_ALLOWANCE, len(actions.names)
-    zones = [(span, kind) for span in beam_zones(payload) for kind in dict.fromkeys(span["zones"])]
+    apexes = {row["apex_node"] for row in rows if "apex_node" in row}
+    zones = [(span, kind) for span in beam_zones(payload, apexes) for kind in dict.fromkeys(span["zones"])]
     if len(zones) != len(rows):
         raise ValueError("The beam design does not match the beams of the model.")
     for row, (span, kind) in zip(rows, zones):
@@ -72,8 +73,8 @@ def _beams(payload, rows, actions, place):
         bending = np.maximum(rc.use(np.maximum(moment + extra, 0), rc.moment_capacity(curves[0], axial)),
                              rc.use(np.maximum(extra - moment, 0), rc.moment_capacity(curves[1], axial)))
         shear = np.max([_sum(actions, "frame", place[i])[:, 2] for i, z in zip(span["segments"], span["zones"]) if z == kind], axis=0)
-        # The hoops were chosen for the larger of the analysis shear and the shear of a yielding beam.
-        hoops = shear / max(row["V_analysis_kN"], row["V_capacity_kN"], 1e-9) * row["hoops"]["use"]
+        # The hoops were chosen for the largest of the analysis shear, the shear of a yielding beam and the pull of the braces.
+        hoops = shear / max(rc.hoop_shear(row), 1e-9) * row["hoops"]["use"]
         yield np.maximum(_largest(bending, cases, count), hoops)
 
 
@@ -85,7 +86,7 @@ def _columns(payload, rows, actions, place):
         bending = rc.column_use(rc.saved_cage(row), -values[:, 0], values[:, 1], values[:, 2], size=row["size_mm"], edge=edge,
                                 fck=row["fck_MPa"], fy=FY, height_mm=1e3 * payload["frames"][row["segment"]]["length"])
         shear = _sum(actions, "frame", at)[:, 1:3].max(1)
-        yield np.maximum(_largest(bending, cases, count), shear / max(row["V_analysis_kN"], row["V_capacity_kN"], 1e-9) * row["hoops"]["use"])
+        yield np.maximum(_largest(bending, cases, count), shear / max(rc.hoop_shear(row), 1e-9) * row["hoops"]["use"])
 
 
 def pier_uses(row, actions, places):
@@ -95,7 +96,10 @@ def pier_uses(row, actions, places):
     """
     count = len(actions.names)
     length, t, zone, fck = row["length_mm"], row["thickness_mm"], row["end_zone_mm"], row["fck_MPa"]
-    curve = rc.wall_curve(length, t, row["web_ratio"], row["end_ratio"], zone, fck, FY)
+    from components.nonlinear_time_history.wall_steel_plates import concrete_only, elastic_use
+
+    t, web, end = concrete_only(t, row.get("plate_mm"), row["web_ratio"], row["end_ratio"])         # the plate takes its space from the concrete
+    curve = rc.wall_curve(length, t, web, end, zone, fck, FY)
     weak = rc.wall_weak_curve(length, t, row["vertical_steel_mm2"], fck, FY)
     out = np.zeros(count)
     for at in places:
@@ -104,6 +108,9 @@ def pier_uses(row, actions, places):
         uses = [rc.use(moment, rc.moment_capacity(curve, axial)), rc.use(total[cases, 5], rc.moment_capacity(weak, axial))]
         if row["end_zone_required"]:
             uses.append((axial * zone / length + moment * 1e3 / (length - zone)) / row["end_zone_strength_kN"])
+        if row.get("plate_share"):                                          # AISC 341 Eq. H6-1 and the plastic strength of the strip
+            share = row["plate_share"]
+            uses.append(elastic_use(row, share["N"] * axial, share["N"] * moment, share["V"] * total[cases, 1])[1])
         stress = total[:, 1] * 1e3 / (.8 * t * length)                      # Annex A Eq. 5.2.1
         out = np.maximum(out, np.maximum(_largest(np.max(uses, axis=0), cases, count), stress / row["shear_stress_limit_MPa"]))
     return out
@@ -121,10 +128,9 @@ def _walls(payload, rows, actions, place):
 def _coupling_beams(payload, rows, actions, place):
     at = {wall["member"]: k for k, wall in enumerate(actions.walls) if wall["kind"] == "COUPLING_BEAM"}
     for row in rows:
-        total = _sum(actions, "wall", at[row["beam"]])
-        # A straight diagonal pair carries M = V x span / 2 at the wall face, and the axial force, as in the design.
-        shear, angle = np.maximum(total[:, 1], 2 * total[:, 4] / row["span_m"]), row.get("diagonal_angle_deg", DIAGONAL_DEG)
-        yield rc.diagonal_steel_mm2(shear, total[:, 0], fy=FY, angle_deg=angle) / max(row["diagonal_provided_mm2"], 1e-9)
+        total, angle = np.abs(actions.wall_g[:, at[row["beam"]]]) + np.abs(actions.wall_e[:, at[row["beam"]]]), row.get("diagonal_angle_deg", DIAGONAL_DEG)
+        steel = rc.diagonal_steel_mm2(*diagonal_forces(total, row["span_m"]), fy=FY, angle_deg=angle)
+        yield steel.reshape(len(steel), -1).max(1) / max(row["diagonal_provided_mm2"], 1e-9)
 
 
 def _braces(payload, rows, actions, place):

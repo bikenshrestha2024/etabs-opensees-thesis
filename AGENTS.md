@@ -28,17 +28,44 @@ Always use the selected ETABS export case as the owning root; preserve `01_ETABS
 
 Every Excel, Word, PDF and other report belongs in `REPORTS`: beside the cases M0 to M6 on the computer, and in [REPORTS](REPORTS/README.md) of this repository. Use `components/validation/report_folder.py` for the place of a new report and `tools/publish_reports.py` for the public copy. Do not leave reports only inside a run folder. See the [guide](docs/source/components/validation/report_folder.py.md).
 
-## Current common sections — the same for Codex and Claude (user decision, 2026-12-25)
+## Before every push
 
-All work uses one set of sections: columns 1100 and 1250 mm square, beams 480 × 1000 mm, walls and coupling beams 600 mm, slab 140 mm, concrete M45, active inverted-V steel braces SHS 350 × 350 × 16 mm with one flat rib 90 × 14 mm on each face (no ribs at the dampers), dampers Cd 5,200 kN(s/m)^0.4 with α 0.4. The retained study is `Common480_SHS350x16_R90x14`. Keep `Common480_SHS350x20` as a separate comparison. Claude owns NLTHA. A linear or reduced sizing result gives no nonlinear approval. The older `Size480` set with SHS 400 × 400 × 16 mm was over the buckling strength in M3, M4 and M5. Do not base new results on it.
+A new module needs a row in the README of its folder, a guide `docs/source/<path>.py.md` and one `[REF …]` tag in the docstring of every public function and class. A new file in REPORTS, README files of a study included, needs its row with the sha256 in `REPORTS/INDEX.csv`. Run `python tests/verify_ref_tags.py` and `python -m pytest -q tests/test_component_readme_catalog.py tests/verify_documentation_coverage.py tests/test_report_folder.py tests/test_agent_coordination.py`. All of them take less than a minute.
 
-Before a gravity, ESM, MRSM or NLTHA run, check the study:
+## One current building — the same for Codex and Claude (user decision, 2026-12-26)
+
+**Current research model, 27 December 2026.** [M0–M6 schedule and results](docs/validation/20261227_DEPTH650_4000/README.md). Use `Depth650_4000/Cases` and match both `ScreenWidths.json` and `Depths.json`. The 750 beams start at 650 × 1,050 mm. Every width is at most the depth. Storeys 13 and 25 are 3.80 m high and the other 23 are 4.00 m high. Roof elevation is 99.60 m. Columns are 1,300 mm square. Use M45, Fe550, net P36 walls, 600 × 1,500 mm coupling beams, 140 mm ShellDKGQ slabs and CHS 406.4 × 20 mm without ribs. Local connections are idealized. Hardware masses are excluded. Use Frame/Nominal/DirectPull plus EnvelopeLinks.csv. Retain direct forces and nominal inverted-V imbalance. Report the extra 2.75 factor on adjacent RC seismic actions only as a sensitivity, per the thesis assumption. Its 56 shared beam-zone and four column flags do not block numerical tests. This is not a code exemption or design approval.
+
+| Element | Same assignment at each location across layouts |
+|---|---|
+| Beams | 650 × 1050 mm typical. Levels 12, 13 and 25 have wider beams and 28 spans at levels 12 and 13 are 1150 mm deep |
+| Columns | 1300 mm square |
+| Walls and coupling beams | 600 mm, coupling beams modelled as beams |
+| Plate in every wall pier | 36 mm, fy 345 MPa, none in the coupling beams |
+| Slab | 140 mm |
+| Steel braces | **round tube 406.4 × 20 mm, inverted V, no ribs**, fy 345 MPa |
+| Dampers | Cd 5,200 kN(s/m)^0.4, α 0.4, inverted V, no ribs |
+| Concrete | M45 |
+
+Use 4 kPa live load on levels 1–24, 1.5 kPa on the accessible roof and 1.5 kPa each for partition and finish. Distinguish full D + L, capacity gravity and seismic weight.
+
+**Analysis limits.** Match all model, configuration and load digests. The uniform 900 mm comparison and all previous histories are separate. Check direct actions, brace imbalance and the uncapped amplified comparison separately. Earthquake peaks remain conditional on complete acceptance, including wall mesh and transfer verification.
+
+Before any run or design:
 
 ```powershell
 python -m components.model.common_sections "<folder with M0 to M6>"
 ```
 
-Exit code 0 means the same sections. The list is in [common_sections.py](components/model/common_sections.py), with a [guide](docs/source/components/model/common_sections.py.md). Change a section only there, together with new checks of all seven layouts.
+A zero exit means consistent sections within the named study. The uniform-height Selective650_4000 and U900_4000 schedules are for reference only. Use require_current_study for new runs. See [common sections](components/model/common_sections.py) and its [guide](docs/source/components/model/common_sections.py.md).
+
+**Floors are `ShellDKGQ`, never `ShellMITC4`** (`FLOOR_SHELL` in [shell_actions.py](components/shared/shell_actions.py), [why](docs/source/components/shared/shell_actions.py.md#floor-element)). Until 26 December 2026 the slab took 37% of the load of a cracked beam and 81% of a yielded one, so beam forces from older gravity, ESM, MRSM and earthquake runs are too low. Do not use them for a decision.
+
+**The concrete of a plated wall is only the concrete beside the plate**, 564 mm of 600 mm, in the elastic model, the nonlinear model, the strength checks and both Studios ([rule](docs/source/components/nonlinear_time_history/wall_steel_plates.py.md#concrete-beside-the-plate)). The common code does this since 26 December 2026. Do not take the plate out again with `chs457_net` or `chs406_*`. Load cases, elastic modes and designs from before the change are refused.
+
+**Gravity loads must reach the 32 supports.** `python -m components.gravity.load_path "<case>"` follows self weight, floor finish, partition, wall and live load through slab, beams and braces ([guide](docs/source/components/gravity/load_path.py.md)). It runs with every full check.
+
+**When a size changes,** change it there and measure again every number that belongs to it, in the same step. Example: the share of force that a brace keeps after buckling was 0.60 for the ribbed brace and is 0.54 for the round tube, which needs more bars in the beams above it.
 
 ## Environment
 Windows; Spyder IDE; Python 3.12; conda-forge only. Keep source modules import-compatible and canonical numbered launchers usable. Resolve current filenames and historical aliases through `components/shared/workflow_registry.py`; use `tools/run_workflow.py` for retired external command names. Preserve engineering evidence-stage identifiers independently of launcher display numbers. No external upload of sensitive ETABS exports or internal model datasets without permission.
@@ -52,6 +79,7 @@ Model: nonlinear RCC beams, columns and RC core walls with openings, ordinary st
 Do not invent project reinforcement, axial load, cylinder strengths, damper parameters, seismic record pairing or material-test figures.
 Record adopted kN–m–s model units, stress kN/m² and SI time step; 1 MPa = 1000 kN/m² only once. FVD Cd has fractional-exponent dimensions, not universally kN*s/m.
 Distinguish nominal, experiment-reproduced and transferred values. Do not relabel smoke tests as calibration or short trials as completed NLTHA.
+Quick NLTHA checks of M0–M6 use only the published intervals for the eight earthquakes, XY and YX, in their run order: [Intervals.json](REPORTS/STUDIES/Peak_Times_8_Earthquakes/Intervals.json), `--peak-window`, [rule](engineering/rules/LITERATURE_VALUES_AND_NLTHA.md#5-running-nltha) (user decision, 2026-12-27).
 
 ## Edit requirements
 Read docs/00_RESEARCH_REFERENCES.md, docs/00_THESIS_ACCEPTANCE_GATES.md and the individual docs/source guide. Cross-check imports and runtime-generated path references before moving files.
@@ -92,6 +120,10 @@ Read the [physical engineering code-review register](docs/review/00_ACTIVE_CODE_
 
 Review [P0 RCC wall geometry/material source audit](docs/review/01_WALL_GEOMETRY_MATERIALS_FIRST_STEP.md) before changing `assembly.py`, `wall_diagnostics.py`, `wall_topology.py`, `research_building_materials.py` or NLTHA analysis intent. Four-node wall quads must have i→j horizontal fiber width and i→l vertical story height under the current mesh adapter; verify actual mesh, local axes and multiple wall opening positions from ETABS. Experimental PEER/nominal M30 FSAM materials remain diagnostic, not a production representation. Do not bypass the `THESIS_NLTHA` block with an approval boolean; implement and verify project-calibrated wall and frame materials and real source reinforcement first. Source SHA and material/build provenance are essential.
 
+## Shared work list and 3D progress page
+
+`engineering/registry/WORK_BOARD.csv` says who does what. Read it before you start and change the row when a task starts or ends. The button **3D sizes and progress** in the main GUI, Module 37 and both Studios shows this list beside the building, the size and use of every member and the state of all checks and runs. Guide: `docs/source/components/ui/progress_board.py.md`.
+
 ## Per-file semantic review ledger (Codex / ChatGPT)
 
 Before claiming a codebase has been reviewed line-by-line, consult [the frozen Git baseline ledger](docs/review/ledger/README.md) and the [CSV review status for each active Python file](docs/review/ledger/REVIEW_LEDGER_BASELINE_20261104.csv). Mark only **actual inspected lines/functions** as reviewed; every other file remains `NOT_REVIEWED`. Automated AST inventories and passing tests do not qualify as semantic inspection. Preserve dated immutable review snapshots across releases; `python tools/validate_review_ledger.py` confirms the baseline Git blob inventory. PR #5 was merged on 2026-11-04 (merge commit 9f72cd54199dbcf3724b095d7f3bc2bbd29a82f9); do not duplicate its full-record comparison fixes. Read docs/review/ledger/CURRENT_HEAD_CHECKPOINT_20261104.md for the latest checkpoint. The baseline CSV is frozen at an older SHA, not a current-head review.
@@ -101,3 +133,19 @@ For the independent `etabs-opensees-thesis` repository, also follow [canonical c
 
 ## Literature-based values and NLTHA (2026-12-02)
 For any nonlinear-model value taken from a paper or standard, and for any NLTHA run, follow [the canonical literature-values rules](engineering/rules/LITERATURE_VALUES_AND_NLTHA.md): values come from `components/sections/verified_source_values.py`, one source per component (`source_purity.py`, `--require-single-source`), conflicts between papers are recorded as `DIFFERS_DOCUMENTED` and never silently resolved, papers are marked read only when actually read, and NLTHA uses only the registered SHA256-matched A/B record pair.
+
+## Common evidence for outrigger comparisons
+
+Start with [our numbers against the papers](docs/validation/20261226_PAPERS_AGAINST_DESIGN/README.md). It says which number to use where the two agents differ. See [the shared M0–M6 evidence](VIVA/14_EVIDENCE.md), [paper IDs and versions](LITERATURE/CHS457_EVIDENCE.csv) and [CHS457 linear study](docs/validation/CHS457.md). R84 nonlinear histories and CHS457 linear results have different section hashes. Match the layout, reinforcement, loads, coordinate system, station and time basis before comparing demands. Keep Annex B and IS shear separate. The full-web average is a literature comparison. Preserve the design indices and connection exceptions.
+
+The [CHS457 bar, brace and connector trial](docs/validation/CHS457_DETAIL.md) reuses the linear actions. Its changes are proposals. Keep them separate from R84 histories. Verify the CHS product, wall basis and expected yield factor before any future use in a history. The nominal A1085 check uses Ry 1.25. A generic 1.10 cannot stand in for a product certificate. The optional end stubs add weight if adopted.
+
+The [paired CHS457 reruns](docs/validation/CHS457_RECHECK.md) compare M45 to a net M60 wall trial with the same P28 geometry. Do not merge the material cards. Three net M3 cuts need verified transfer and the split hook trial fails at 164 ends. Keep connection, pryout, short-pier and history review open. The M60 Studio views carry no analysis settings.
+
+The original Ø20 at 100 mm web is a comparison assumption only. Refer to [the demand-derived pier schedules](REPORTS/STUDIES/CHS457/Recheck/Horizontal_Piers.csv) and [reaction reconciliation](docs/validation/CHS457_REACTIONS.md). These are proposals for the NET60 wall trial. Do not transfer them to a different model hash or count plate and concrete action twice.
+
+Use [CHS457 all-M45 common proposals](docs/validation/CHS457_BARS.md) for the M45 reference. Keep M60 net shell results separate. Six gross ESM flags, local 2 m geometry, coupling width and anchor conflicts and joint and plate transfer checks remain open. Do not promote these schedules into the history domain without revalidation.
+
+## Net wall study of Codex (19.05 mm, closed)
+
+[Study](docs/validation/CHS406.md) · [Schedules](REPORTS/STUDIES/CHS406/README.md). It stays as an archive. With 19.05 mm four braces of M1 are over the limit at full length, with 20 mm none. New work uses the current study above.

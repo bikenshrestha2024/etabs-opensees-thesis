@@ -47,10 +47,12 @@ NBC 105:2025 Annex A §5.6(1), printed p. 79, asks for the shear strength of a w
 
 - `wall_planes` joins the piers of one wall that an opening separates. A wall without openings is a plane of one pier.
 - The shear is the sum of the piers at one instant. `PierForces` updates the sum at every accepted step. Older runs use the saved member histories, which hold one value every 0.02 s.
-- The stress is this shear over 0.8 times the net area of the piers (§5.2(1), printed p. 76). The limit is the one of the piers (§5.2(3), printed p. 77).
+- The stress is this shear over 0.8 times the net area of the piers (Annex A §5.2(1), printed p. 76). The limit is the one of the piers (Annex A §5.2(3), printed p. 77).
 - A cut at the top of the openings runs through the coupling beams and is left out.
 
 `Wall_Plane_Checks.csv` holds the table. The summary adds `planes`, `plane_screens` and `highest_plane_stress_ratio`.
+
+`Wall_Shear_ACI_Checks.csv` compares the same run with the [wall shear rule of ACI 318-25](aci_wall_shear.py.md), for all walls of a direction in a storey and for every pier. The summary adds `aci_wall_shear_use`. The mean of the records decides, so one run gives no verdict.
 
 M6 with FVDs, Kobe XY, ULS, first 9 s, M45 walls. These are trials and not an acceptance.
 
@@ -61,3 +63,7 @@ M6 with FVDs, Kobe XY, ULS, first 9 s, M45 walls. These are trials and not an ac
 | All 600 mm, coupling beams with half the strength | 1.64 | 59 of 225 | 1.30 | 24 of 125 |
 
 The side pier in compression takes most of the shear while the pier on the other side is in tension. The sum over the wall does not depend on how the piers share it.
+
+## Plate forces
+
+`PierForces.latest` ends with the shear, axial force and in-plane moment of the steel plate, then its shear across the wall, its moment across the wall and its torsion. `PLATE_PEAKS` names their peaks. Runs that started before 28 December 2026 have the first three only. The moment is taken about the middle of the pier, as for the whole pier. `Wall_Pier_Section_Forces.json` keeps the lowest and highest value of each as `plate_shear_kN`, `plate_vertical_kN` and `plate_moment_kNm`. The [test](../../../../tests/test_wall_steel_plates.py) compares them with the node forces of the plate elements.

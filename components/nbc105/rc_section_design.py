@@ -179,7 +179,7 @@ def torsion_moment(torque, width, depth):
     return np.abs(torque) * (1 + depth / width) / 1.7
 
 
-def select_beam_faces(axial, hogging, torque, *, width, depth, edge, fck, fy, column_face, floor_area=0.):
+def select_beam_faces(axial, hogging, torque, *, width, depth, edge, fck, fy, column_face, floor_area=0., minimum_areas=(0., 0.)):
     """Smallest top and bottom bars for concurrent sets of N, hogging moment and torque.
 
     Returns (top, bottom, use, reason). [REF NBC105-2025 Annex A §4.1.2, printed pp.60-61; IS 456 §41.4.2]
@@ -203,6 +203,11 @@ def select_beam_faces(axial, hogging, torque, *, width, depth, edge, fck, fy, co
         for side in (0, 1):
             other = (bottom, top)[side]
             fits = [f for f in menu if allowed(f, other if side and column_face else None)]
+            # A plated trial can retain a lower bound from a separately checked common cage.
+            # Never silently drop that bound if the chosen practical menu cannot meet it.
+            fits = [f for f in fits if f.area + 1.e-8 >= minimum_areas[side]]
+            if not fits:
+                raise ValueError("Retained beam steel exceeds the feasible face menu")
             fits = [f for f in fits if f.area >= (top, bottom)[side].area] or fits[-1:]
             pick = next((f for f in fits if ratio(f, other, needs[side]) <= 1), None)
             if pick is None:
@@ -217,9 +222,17 @@ def select_beam_faces(axial, hogging, torque, *, width, depth, edge, fck, fy, co
     return top, bottom, worst, reason if worst > 1 else ""
 
 
-def select_beam_hoops(shear, torque, *, width, depth, edge, tension, fck, fy, hinge, smallest_bar, tie_centre):
+def hoop_shear(row):
+    """Shear in kN for which the hoops of a designed beam or column were chosen, the largest of three.
+
+    These are the shear of the analysis, the shear of a yielding member and, above braces, the pull of a buckled brace.
+    [REF NBC105-2025 Annex A §4.1.3(f), printed p. 63, and Annex B §6.1, printed p. 93]
+    """
+    return max(row["V_analysis_kN"], row["V_capacity_kN"], row.get("V_brace_pull_kN", 0.))
+
+
+def _beam_hoop_limits(shear, torque, *, width, depth, edge, tension, fck, fy, hinge, smallest_bar, tie_centre):
     """Closed hoops for V (kN) and T (kN m). [REF IS 456 §§26.5.1.6, 40.4, 41.3-41.4; Annex A §4.1.3(d,f,g)]"""
-    shear_limit = table_20(fck)
     d = effective_depth(depth, tension, edge)
     fys = min(fy, STIRRUP_FY_LIMIT)
     stress = (shear + 1.6 * torque / (width / 1e3)) * 1e3 / (width * d)
@@ -234,6 +247,27 @@ def select_beam_hoops(shear, torque, *, width, depth, edge, tension, fck, fy, hi
     x1, y1 = width - 2 * tie_centre, depth - 2 * tie_centre
     if torque and stress > concrete:
         limit = min(limit, x1, (x1 + y1) / 4)        # IS 456 §26.5.1.7
+    return stress, concrete, per_mm, outer, limit
+
+
+def select_beam_hoops(shear, torque, *, width, depth, edge, tension, fck, fy, hinge, smallest_bar,
+                      tie_centre, opposite=None):
+    """Check each possible tension face before choosing a common transverse cage.
+
+    A larger area in two layers can have less effective depth. The worst stress,
+    total area, outer-leg demand and pitch limit can come from different faces.
+    [REF docs/source/components/nbc105/rc_section_design.py.md]
+    """
+    faces = (tension,) if opposite is None else (tension, opposite)
+    limits = [_beam_hoop_limits(shear, torque, width=width, depth=depth, edge=edge, tension=f,
+                                fck=fck, fy=fy, hinge=hinge, smallest_bar=smallest_bar,
+                                tie_centre=tie_centre) for f in faces]
+    shear_limit = table_20(fck)
+    stress = max(v[0] for v in limits)
+    # Report the concrete contribution paired with the controlling area.
+    _, concrete, per_mm, _, _ = max(limits, key=lambda v: (v[2], v[0], v[1]))
+    outer = max(v[3] for v in limits)
+    limit = min(v[4] for v in limits)
     choices = []
     for dia in (10., 12., 16.):
         for legs in (4, 6):
@@ -247,6 +281,7 @@ def select_beam_hoops(shear, torque, *, width, depth, edge, tension, fck, fy, hi
         pitch, dia, legs = -75., 16., 6
     provided = legs * bar_area(dia) / -pitch
     return dict(hoop_mm=dia, legs=legs, spacing_mm=-pitch, stress_MPa=stress, stress_limit_MPa=shear_limit,
+                **({"both_tension_faces": True} if opposite is not None else {}),
                 concrete_MPa=concrete, needed_mm2_per_m=per_mm * 1e3, provided_mm2_per_m=provided * 1e3,
                 use=max(stress / shear_limit, per_mm / provided),
                 reason="" if choices and safe else "SECTION_TOO_SMALL_FOR_SHEAR")
@@ -489,7 +524,7 @@ def link_area(spacing, h, gross, core, fck, fy):
 def diagonal_steel_mm2(shear, axial, *, fy, angle_deg):
     """Area of each diagonal for the shear (or 2M / span) and the axial force together, forces in kN.
 
-    §5.5(2) wants the diagonals alone to carry shear, bending and axial compression, but Eq. 5.5.2(b) holds only the
+    Annex A §5.5(2) wants the diagonals alone to carry shear, bending and axial compression, but Eq. 5.5.2(b) holds only the
     shear. Two straight diagonals in equilibrium add N / cos(angle) to V / sin(angle). Tension counts the same way,
     because only the steel can carry it.
     [REF NBC105-2025 Annex A §5.5(2) and Eq. 5.5.2(b), printed p.79]
@@ -533,20 +568,24 @@ def diagonal_groups(db, count, *, width_limit, depth, span, fck, fy, steepest=33
     return tuple(found)
 
 
-def coupling_beam_bars(shear, axial, *, thickness, depth, span, fck, fy, wall_face, bars=(16., 20., 25., 32.)):
+def coupling_beam_bars(shear, axial, *, thickness, depth, span, fck, fy, wall_face, plate=0., bars=(16., 20., 25., 32.)):
     """Lightest bar group of each diagonal that carries shear and axial force and passes between the wall bars, or None.
 
+    ``shear`` and ``axial`` are single values, or arrays with the two forces that act together in each combination.
     ``wall_face`` is the distance from the concrete face to the inner side of the vertical wall bars in mm.
+    ``plate`` is the thickness of a steel plate in the middle of the walls beside the beam. The bars run on into these
+    walls, so each cage keeps the clear distance of its bars, 25 mm at least, to the plate.
     [REF NBC105-2025 Annex A §5.5, printed pp.78-80] [REF docs/source/components/nbc105/rc_section_design.py.md]
     """
     choices = []
     for db in bars:
-        limit = (thickness - 2 * wall_face - max(25., db)) / 2
+        gap = max(25., db)
+        limit = (thickness - plate) / 2 - wall_face - (gap if plate else gap / 2)
         for count in range(4, 37):
             for angle, across, deep, wide, high, _, spacing, _, sets in diagonal_groups(
                     db, count, width_limit=limit, depth=depth, span=span, fck=fck, fy=fy):
                 degrees, area = math.degrees(angle), count * bar_area(db)
-                needed = float(diagonal_steel_mm2(shear, axial, fy=fy, angle_deg=degrees))
+                needed = float(np.max(diagonal_steel_mm2(shear, axial, fy=fy, angle_deg=degrees)))
                 if needed <= area:
                     choices.append((area, count, -degrees, dict(
                         count=count, db=db, across=across, deep=deep, angle_deg=degrees, needed_mm2=needed,

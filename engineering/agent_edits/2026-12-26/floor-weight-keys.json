@@ -1,0 +1,17 @@
+{
+ "task": "Repair the floor weights of the standalone OpenSees scripts",
+ "editor": "Claude Code",
+ "model": "Claude Opus 5.6",
+ "utc": "2026-12-26T02:35:31Z",
+ "branch": "main",
+ "base_sha": "100a23d9",
+ "edited_paths": [
+  "components/model/linear_domain.py",
+  "tests/test_direct_script.py"
+ ],
+ "finding": "Commit 1abf2a4f read the factors of Table 5-1 with wrong key names. Writing the standalone scripts stopped with a KeyError.",
+ "change": "floor_weights reads the factors with the names of the shared table. A test calls it with a saved story row.",
+ "result": "Dead load in full, 0.3 of the ordinary live load and 0.6 of storage, as before that commit.",
+ "test_result": "tests/test_direct_script.py: 16 passed",
+ "engineering_status": "No analysis result changes. The scripts could not be written in between."
+}

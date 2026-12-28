@@ -10,6 +10,14 @@ python -m components.sections.fvd_building_sizing "<folder with M0 to M6>"
 
 The report goes to `REPORTS/ALL_LAYOUTS/FVD_SIZING` beside the layouts. The saved modes stay in `FVD_Sizing/Modes`. In the GUI and both Studios use **Damped NLTHA → Size dampers**.
 
+## Depth650 input check
+
+For `Depth650_4000`, the first elastic sizing sweep can use the inactive proposal when the linked sizing grid is empty. The proposed values per leg are Cd = 5,200 kN(s/m)^0.4, α = 0.4, K = 362,478.461044 kN/m and zero gap. These are the current project assumptions. The sweep varies Cd and keeps K and α fixed.
+
+`sizing_links` checks the model and configuration identity, named layout, selected card, leg parameters and one distinct steel brace per damper. Each foot and V apex must match the layout, storey, bay and source frame in `Build/LegsM2M4M6.csv`. A diagonal brace can have a different upper endpoint from its replacement damper. M2 and M4 each have 20 legs, M6 has 40, and the other layouts have none.
+
+Reusing a saved Depth650 basis requires the same model and configuration hashes, layout, ordered links, host count and 96 mode columns. The sizing calculation leaves the proposal and eligibility grid unchanged. A nonempty grid follows the existing device selection rule. Full nonlinear histories still require an eligible size. No physical qualification follows from this numerical sweep.
+
 ## Method
 
 1. Build each saved layout with 32 supports, cracked members at ULS and P-Delta. Take out the steel braces at the places of the dampers. Apply the seismic gravity load of NBC 105:2025 §5.2, p. 30, and hold it.
@@ -35,3 +43,5 @@ Beams, columns, walls and the remaining braces stay elastic here. Yielding chang
 - NBC 105:2025: §5.2 p. 30, §8.1.1.3 p. 42, §9.3 pp. 45–48.
 - S. Akcelyan, D. G. Lignos and T. Hikino, *Adaptive numerical method algorithms for nonlinear viscous and bilinear oil damper models subjected to dynamic loading*, Soil Dynamics and Earthquake Engineering 113 (2018) 488–502, [doi:10.1016/j.soildyn.2018.06.021](https://doi.org/10.1016/j.soildyn.2018.06.021).
 - BSSC for FEMA, *2015 NEHRP Recommended Seismic Provisions*, §18.2.4.6, p. 126, for the idea of a 30% margin on speed. It is not an adopted design code here.
+
+The study must be the current building of [common sections](../model/common_sections.py.md). Another one is refused.

@@ -87,4 +87,8 @@ Derive excluded source nodes from the saved restraint IDs outside the physical s
 
 ## Member forces of each mode
 
-`modal_member_basis` returns the forces of every member for every mode, for gravity and for a unit ground acceleration. It uses the same model as the response spectrum and publishes nothing. The [elastic member check](../linear_time_history/member_check.py.md) combines these forces in time.
+`modal_member_basis` returns the forces of every member for every mode, for gravity and for a unit ground acceleration. It uses the same model as the response spectrum and publishes nothing. With `legs`, the end nodes of the damper legs, it also returns the stretch of every leg in each mode and the member forces for 1 kN of tension in a leg. The model itself gets no damper. The [elastic member check](../linear_time_history/member_check.py.md) combines these forces in time.
+
+## Coupling beam model in the receipt
+
+`coupling_beam_basis` in the receipt says how the coupling beams of this run were modelled: `TBI` for beam elements with the stiffness of PEER Table 4-3 (printed p. 4-24), `SHELL` for wall panels. Older receipts have no entry and count as `SHELL`.

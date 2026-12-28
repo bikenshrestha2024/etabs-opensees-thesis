@@ -1,0 +1,3 @@
+study,branch,adjacency,beam_zones,beam_flags,column_flags,joint_flags,peak_beam_use,peak_column_use,peak_MPa,upper_flags,peak_upper_MPa,min_column_beam_ratio,max_column_steel_ratio,over_one_axis_bound,over_project_linear_bound,column_screen_failures,beam_link_spacing_failures,projected_lane_shortfalls,projected_crossing_shortfalls,projected_wall_shortfalls,terminal_faces_on_hold,status
+Corner25,DirectPull,1.0,1786,0,0,0,0.9998555462345764,0.9072368945565564,3.868991934364534,0,3.982557424609743,1.215219837698949,0.01686421807891515,0,0,0,0,0,0,0,500,HOLD
+Corner25,YieldCap,2.379105656702528 2.75,1786,0,0,0,0.9998555462345764,0.9375673011231653,3.868991934364534,0,3.982557424609743,1.889584432794342,0.03994469996469673,0,0,0,0,0,0,0,500,HOLD

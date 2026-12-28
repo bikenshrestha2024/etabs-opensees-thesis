@@ -120,7 +120,7 @@ def match(share):
     return np.clip(np.where(share > 1, 2 - share, share), 0, 1)
 
 
-def quiet_starts(pair, dt, *, latest_s=None):
+def quiet_starts(pair, dt, *, latest_s=None, most=200):
     """Samples near every 0.25 s where both ground accelerations are close to zero.
 
     [REF docs/source/components/nonlinear_time_history/window_study.py.md]
@@ -130,7 +130,7 @@ def quiet_starts(pair, dt, *, latest_s=None):
     begin, end = np.searchsorted(energy, [.01 * energy[-1], .97 * energy[-1]]) * dt
     end = min(end, len(loud) * dt - 3, np.inf if latest_s is None else latest_s)
     near, found = max(1, round(START_STEP / 2 / dt)), []
-    for at in np.arange(max(0, begin - 4), end + 1e-9, START_STEP)[:200]:
+    for at in np.arange(max(0, begin - 4), end + 1e-9, START_STEP)[:most]:
         low = max(0, round(at / dt) - near)
         sample = low + int(loud[low:round(at / dt) + near + 1].argmin())
         if loud[sample] < QUIET and sample not in found:

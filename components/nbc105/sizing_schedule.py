@@ -45,7 +45,7 @@ BASIS = (
     ("Development", "NBC 105:2025 Annex A Table 4.3 and §5.5(3), Fig. 5-1", "pp. 74, 79–80", "For M45 and Fe500, straight tension development is 36 diameters and each diagonal needs 54 diameters of anchorage in the wall."),
     ("Stiffness irregularity", "NBC 105:2025 §5.4.1.2", "p. 33", "Compare against 70% of the storey above and 80% of the mean of the next three. The centered ESM screen uses first-order drift."),
     ("Beams and columns", "NBC 105:2025 Annex A §§4.1–4.3", "pp. 60–72", "Bending, capacity shear and confining hoops."),
-    ("Brace slenderness", "NBC 105:2025 Annex B §6.1.1", "p. 93", "Eq. 6.1.1 for X. Eq. 6.1.2 for V and inverted V. K = 1, full pin-to-pin length."),
+    ("Brace slenderness", "NBC 105:2025 Annex B §6.1.1", "p. 93", "Eq. 6.1.1 for X. Eq. 6.1.2 for V and inverted V. K = 1, length between the faces of the beams, gusset plates included."),
     ("Beams and columns beside braces", "NBC 105:2025 Annex B §§6.1–6.2", "pp. 93–94", "Use 1.1 × 1.25 × 2 = 2.75 on earthquake axial force and bending. Limiting the factor by brace yield is a separate research assumption."),
     ("Brace connections", "NBC 105:2025 Annex B §3.1(c), Eq. 3.1", "p. 87", "Each brace end must carry 1.1 × 1.25 × the brace yield force. Full penetration butt welds are deemed to satisfy it, §3.1(b). Plates and welds are not designed here."),
     ("Scope of Annex B", "NBC 105:2025 Annex B §1", "p. 81", "Written for steel structures. Concrete members beside the braces use it here as a capacity check. The value at the full 2.75 is listed for review."),
@@ -58,6 +58,8 @@ def _size(row):
 
 
 def _section(name):
+    if round_tube := re.fullmatch(r"([\d.]+)\*([\d.]+) CHS", name):
+        return "CHS {} × {}".format(*round_tube.groups())
     found = re.fullmatch(r"(\d+)\*(\d+)\*(\d+) SHS(?: ribs ([\d.]+)\*([\d.]+))?", name)
     if not found:
         return name
@@ -86,7 +88,8 @@ def layout_sizes(layout):
                 key = "Wall Y centre" if row["pier"].startswith("Y12_") else "Wall Y outer"
             else:
                 key = "Wall X"
-        found[storey("walls", row["z_m"], levels)][key].append(f"{row['thickness_mm']:.0f}")
+        plate = f" with {row['plate_mm']:g} steel plate" if row.get("plate_mm") else ""
+        found[storey("walls", row["z_m"], levels)][key].append(f"{row['thickness_mm']:.0f}{plate}")
     for row in design["coupling_beams"]:
         text = f"{row['span_m']:.1f} m × {1e3 * row['depth_m']:.0f} × {1e3 * row['thickness_m']:.0f}"
         found[storey("walls", row["z_m"], levels)]["coupling"].append(text)
@@ -165,6 +168,26 @@ def material_rows(layouts):
     add("Reinforcement bars", [f"fy {layout['design']['steel_fy_MPa']:g} MPa" if layout["design"].get("steel_fy_MPa") else "" for layout in layouts])
     add("Steel braces", [f"fy {BRACE_FY:g} MPa" if layout["design"]["braces"] else "" for layout in layouts])
     return rows
+
+
+def strength_rows(layouts):
+    """Concrete rows and moment rows of the layouts, one set for all layouts with the same concrete and hoops.
+
+    [REF docs/source/components/nbc105/member_strengths.py.md]
+    """
+    from components.nbc105 import member_strengths
+
+    sets, concrete, moments = {}, [], []
+    for layout in layouts:
+        if layout["design"].get("steel_fy_MPa") and layout["design"].get("cover_mm"):
+            rows = member_strengths.concrete_rows(layout["design"])
+            sets.setdefault(json.dumps(rows), (rows, []))[1].append(layout)
+    for rows, group in sets.values():
+        names = ", ".join(layout["name"] for layout in group)
+        concrete += [dict(r, layouts=names) for r in rows]
+        joint = dict(group[0]["design"], **{k: [r for layout in group for r in layout["design"][k]] for k in ("beams", "columns")})
+        moments += [dict(r, layouts=names) for r in member_strengths.moment_rows(joint)]
+    return concrete, moments
 
 
 def _area(bars):
@@ -676,12 +699,13 @@ def wall_clause_rows(layouts):
     return out
 
 
-def tables(layouts, compare=None):
+def tables(layouts, compare=None, strengths=None):
     """Every sheet of the workbook. [REF docs/source/components/nbc105/sizing_schedule.py.md]"""
     from components.nonlinear_time_history.report_tables import Column as C, Table
 
     sizes, different = size_rows(layouts)
     note = "Every size is the same in all layouts. Braces and dampers belong to their layout." if not different else "Sizes that differ between layouts: " + ", ".join(different) + "."
+    concrete, moments = strengths or strength_rows(layouts)
     keys = [k for k in sizes[0] if k not in ("storey", "level_m")]
     text = lambda key, header: C(key, header, "@")
     found = [
@@ -693,6 +717,26 @@ def tables(layouts, compare=None):
             C("diagonal_review", "Diagonal area flags across angles and states", "0")), result_rows(layouts), SCOPE),
         Table("Sizes by storey", "Sizes by storey for all layouts", (C("storey", "Storey", "0"), C("level_m", "Floor level (m)", "0.0"), *(text(k, _header(k)) for k in keys)), sizes, note),
         Table("Materials", "Concrete and steel grades", (text("element", "Element"), text("grade", "Grade")), material_rows(layouts), "Mn is the cube strength fck of the concrete in MPa."),
+        *(() if not concrete else (
+            Table("Concrete strengths", "Unconfined and confined concrete of every member", (
+                text("layouts", "Layouts"), text("element", "Element"), text("size", "Size (mm)"), C("members", "Members", "0"), text("hoops", "Hoops (mm)"),
+                C("fck_MPa", "Cube strength fck (MPa)", "0"), C("design_MPa", "Design stress, linear checks (MPa)", "0.0"), C("cylinder_MPa", "Unconfined strength, NLTHA (MPa)", "0.0"),
+                C("peak_pct", "Unconfined strain at peak (%)", "0.00"), C("lost_pct", "Unconfined strain at loss (%)", "0.00"),
+                C("fcc_low_MPa", "Confined strength, lowest (MPa)", "0.0"), C("fcc_high_MPa", "Confined strength, highest (MPa)", "0.0"),
+                C("ecc_low_pct", "Confined strain at peak, lowest (%)", "0.00"), C("ecc_high_pct", "Confined strain at peak, highest (%)", "0.00"),
+                C("ecu_low_pct", "Confined crushing strain, lowest (%)", "0.00"), C("ecu_high_pct", "Confined crushing strain, highest (%)", "0.00")), concrete,
+                "One concrete, three strengths. Linear checks use the design stress of IS 456:2000 §38.1(c). The nonlinear model uses the cylinder strength outside the hoops and the "
+                "confined strength inside them (Mander et al. 1988). Wall webs have no closed hoops. The hinge of a coupling beam counts its diagonal bars only, "
+                "so the confined strength of its diagonals is for information."),
+            Table("Moment strengths", "Bending of the governing beam and column, unconfined and confined", (
+                text("layouts", "Layouts"), text("element", "Element"), text("size", "Size (mm)"), text("member", "Member"), C("z_m", "Level (m)", "0.0"), text("reason", "Chosen for"), text("direction", "Direction"),
+                C("axial_kN", "Axial force, compression positive (kN)", "#,##0"), C("design_kNm", "Design strength (kNm)", "#,##0"), C("plain_kNm", "Unconfined, OpenSees (kNm)", "#,##0"),
+                C("confined_kNm", "Confined, OpenSees (kNm)", "#,##0"), C("plain_curvature", "Unconfined last curvature (1/m)", "0.000"),
+                C("confined_curvature", "Confined last curvature (1/m)", "0.000"), C("plain_ductility", "Unconfined curvature ductility", "0.0"),
+                C("confined_ductility", "Confined curvature ductility", "0.0"), text("ended_by", "Confined curve ends at")), moments,
+                "The same bars, bent in OpenSees at the axial force of the governing case. Unconfined ends at a strain of 0.0035 (IS 456:2000 §38.1(b)), confined at the crushing strain of the core. "
+                "A bar may reach a tension strain of 0.05 in both (ASCE/SEI 41-17 §10.3.3.1, p. 149). "
+                "The design strength has the material factors 1.5 and 1.15."))),
         Table("Steel by storey", "Steel by storey", (
             C("storey", "Storey", "0"), text("group", "Members"), text("layout", "Layout"), C("members", "Members designed", "0"), text("size", "Size (mm)"), text("bars", "Main bars"),
             text("ties", "Hoops or horizontal bars"), C("use", "Highest use of this size", "0.00"), C("uls", "ULS, all members of the storey", "0.00"),
@@ -855,7 +899,7 @@ def _book(path, sheets):
     Book()
 
 
-def _word(path, layouts, compare, results, sizes, different):
+def _word(path, layouts, compare, results, sizes, different, strengths=((), ())):
     from components.nonlinear_time_history import run_report as report
 
     names = [layout["name"] for layout in layouts]
@@ -882,6 +926,19 @@ def _word(path, layouts, compare, results, sizes, different):
         word.table(caption + " by storey", ("Storeys", *(_header(k) for k in chosen)), [(r["storeys"], *(r[k] for k in chosen)) for r in rows],
                    (.8, *([2.] * len(chosen))), tuple(range(len(chosen) + 1)))
     word.table("Concrete and steel grades", ("Element", "Grade"), [tuple(r.values()) for r in material_rows(layouts)], (2, 5), (0, 1))
+    concrete, moments = strengths
+    if concrete:
+        span = lambda low, high, digits: "–" if low is None else f"{low:.{digits}f}" if f"{low:.{digits}f}" == f"{high:.{digits}f}" else f"{low:.{digits}f}–{high:.{digits}f}"
+        word.heading("Unconfined and confined strengths")
+        word.text("One concrete has three strengths, so the same member shows different numbers in different checks. The linear checks (gravity, static and response spectrum method) use the design "
+                  "stress of IS 456:2000 §38.1(c), p. 69. The nonlinear runs use the cylinder strength for the cover and wall webs, and the confined strength of Mander et al. (1988) inside the hoops.")
+        word.table("Concrete of every member", ("Layouts", "Element", "Size (mm)", "Cube (MPa)", "Design (MPa)", "Unconfined (MPa)", "Confined (MPa)", "Unconfined strain at peak (%)", "Confined crushing strain (%)"),
+                   [(r["layouts"], r["element"], r["size"], f"{r['fck_MPa']:.0f}", f"{r['design_MPa']:.1f}", f"{r['cylinder_MPa']:.0f}", span(r["fcc_low_MPa"], r["fcc_high_MPa"], 1),
+                     f"{r['peak_pct']:.2f}", span(r["ecu_low_pct"], r["ecu_high_pct"], 2)) for r in concrete], (1.5, 1.7, 1.2, .8, .8, 1, 1.1, 1.1, 1.2), (0, 1, 2))
+        word.table("Bending of the governing beam and column", ("Element", "Size (mm)", "Chosen for", "Direction", "Axial (kN)", "Design (kNm)", "Unconfined (kNm)", "Confined (kNm)", "Ductility, unconfined", "Ductility, confined"),
+                   [(r["element"], r["size"], r["reason"], r["direction"], f"{r['axial_kN']:,.0f}", *(f"{r[k]:,.0f}" for k in ("design_kNm", "plain_kNm", "confined_kNm")),
+                     *("–" if r[k] is None else f"{r[k]:.1f}" for k in ("plain_ductility", "confined_ductility"))) for r in moments], None, (0, 1, 2, 3))
+        word.text("Ductility is the last curvature over the curvature at first yield. Axial compression is positive. The hoops of a coupling beam hold its diagonal bars. Its strength in the model comes from these bars alone.")
     word.heading("Walls with openings")
     word.text("Each long core wall is one 12 m wall with door openings. NBC 105:2025 Annex A §5.1(3), p. 76, asks for a wall length of at least four times the thickness, and §5.6(1), "
               "p. 79, speaks of a wall with openings. The length is therefore that of the whole wall. The shear check is made on each pier beside the openings. NBC does not define the "
@@ -918,7 +975,7 @@ def _word(path, layouts, compare, results, sizes, different):
         word.text("The web schedule assumes two curtains. Check both directions for 0.25% minimum steel. "
                   "Compare connected walls and individual pier strips separately. A short strip needs classification. "
                   "The table uses the saved bars. Boundary steel above 4% needs a congestion review even below the 6% limit.")
-        word.table("Counts by layout", ("Model", "Piers", "Pier L/t < 4", "§5.2 flags", "End steel > 4%", "Incomplete"),
+        word.table("Counts by layout", ("Model", "Piers", "Pier L/t < 4", "Annex A §5.2 flags", "End steel > 4%", "Incomplete"),
                    [(n, str(len(w)), str(sum(r["local"] < 4 for r in w)), str(sum("5.2" in r["result"] for r in w)),
                      str(sum((r["edge_ratio"] or 0) > 4 for r in w)), str(sum(r["result"] == "INCOMPLETE" for r in w)))
                     for n in names if (w := [r for r in wall_data if r["layout"] == n])], None, (0,))
@@ -1024,9 +1081,10 @@ def write(layouts, out, *, compare=None):
             schedule = csv.DictWriter(stream, tuple(cages[0]))
             schedule.writeheader()
             schedule.writerows(cages)
-    _book(out / WORKBOOK, tables(layouts, compare))
+    strengths = strength_rows(layouts)
+    _book(out / WORKBOOK, tables(layouts, compare, strengths))
     try:
-        _word(out / REPORT, layouts, compare, results, sizes, different)
+        _word(out / REPORT, layouts, compare, results, sizes, different, strengths)
     except ImportError:
         print("[NOTE] The package python-docx is not installed, so the Word file is left out.", flush=True)
     atomic_json(out / CARD, dict(layouts=[layout["name"] for layout in layouts], approved=False, results=results, different=different, sizes=sizes, scope=SCOPE,

@@ -16,6 +16,8 @@ Run the load combinations of both limit states first, or use **Run all checks**,
 
 - **Demand.** 1.2D + 1.5L, and the static and response-spectrum combinations of ULS and SLS. The spectrum forces are scaled to the static base shear. N, V, M and T are taken together at each end. Spectrum values have no sign, so every sign set is tried. `--spectrum-only` leaves the static cases out.
 - **Capacity design.** Beam and column shear come from the bending strength of the chosen bars at 1.4, with the gravity shear of 1.0D + 0.5L.
+- **Floor mesh.** The bars of a beam are chosen for 0.5% more moment (`MESH_MOMENT`), because the 1.5 m mesh gives 96% of the gravity moment at the column face. The [mesh table](../shared/shell_actions.py.md#floor-element) shows it. Hoops are chosen for 2% more shear (`MESH_SHEAR`): the load within 0.75 m of a column centre goes straight into its node, and the column face is 0.55 m away.
+- **Walls with a plate.** Strength counts the concrete beside the plate, 564 mm of 600 mm. The bars keep their area. See [wall steel plates](../nonlinear_time_history/wall_steel_plates.py.md).
 - **Materials.** Concrete grade of the export and Fe500.
 - **Result.** `Reinforcement_Design.json`, one CSV per member type and four figures in `09_SOFTWARE_DIAGNOSTICS/REINFORCEMENT_DESIGN/<time>`.
 
@@ -24,7 +26,7 @@ Run the load combinations of both limit states first, or use **Run all checks**,
 ## Limits
 
 - `approved` is always false. This is a calculated design and not a project drawing.
-- Floors are rigid diaphragms in this analysis, so beams carry no axial force. The pull of an outrigger brace on the beam and joint is not in the beam bars. `floor_pull_kN` lists the horizontal part of the raised brace force, up to yield, and `floor_steel_mm2` the extra steel it needs along the beam line in the beam and slab.
+- Floors are rigid diaphragms in this analysis, so beams carry no axial force. The horizontal pull of an outrigger brace on the beam and joint is not in the beam bars. The vertical pull after one brace buckles is, see [beams above the braces](#beams-above-the-braces). `floor_pull_kN` lists the horizontal part of the raised brace force, up to yield, and `floor_steel_mm2` the extra steel it needs along the beam line in the beam and slab.
 - Foundations and anchorage lengths are not designed. [Slab panels](slab_design.py.md) and [dampers](../sections/damper_sizing.py.md) have their own rules. Each brace lists the force its connection must carry, and plates and welds are not designed.
 - `length_over_thickness` is the ratio of one pier, for review.
 
@@ -34,6 +36,20 @@ The public command links here for the selection procedure. Compare any failed ca
 ## Braces with ribs
 
 A tube with welded ribs carries the area of tube and ribs. Its buckling strength uses column curve b instead of a. IS 800:2007 Table 10, printed p. 44, gives curve a for a hot rolled hollow section and curve b for a welded box section, because welding leaves stresses in the steel. It asks for curve c when the welds are thick, so the ribs need ordinary fillet welds. The table does not show a tube with ribs, so this choice needs the approval of the supervisor. The ribs also raise the yield force, so the force on the connection and the limit of the raised force on beams and columns beside the brace grow with the area.
+
+`brace_curve` holds this choice. A round tube also takes curve b, so its strength holds for a cold formed and for a hot finished tube.
+
+The ribs also keep the wall of the tube from buckling early. The widths of wall and rib against ANSI/AISC 341-22 Table D1.1a, printed p. 9.1-16, are in [ribs on the tube](../nonlinear_time_history/buckling_braces.py.md#ribs-on-the-tube).
+
+## Buckling length of the braces
+
+`brace_free_lengths` counts the brace between the faces of the beams that hold its ends. The part of the centre line inside a beam cannot bend, so it cannot buckle. The gusset plates stay in the length and both ends count as pinned, K = 1.0.
+
+- NBC 105:2025 Annex B §1, printed p. 82, defines the effective length between points of effective restraint. It gives no number for the part inside a joint.
+- ASCE/SEI 41-17 §9.5.2.3.2, printed p. 125, doi 10.1061/9780784414859, takes a V or chevron brace with gusset plates from end to end of the brace. For ends welded rigidly it allows 0.7 of the distance between work points.
+- Here each end loses half of the 1,000 mm beam: 4.841 m × 2.8 / 3.8 = 3.567 m. That is 0.74 of the full length, so it stays above the 0.7 rule.
+- A beam across the plane of the brace does not count, because the brace buckles past it.
+- The slenderness check of Annex B §6.1.1 uses the same length. The time-history model keeps the full length between joints, which gives a lower buckling force and is on the safe side for the brace.
 
 ## Members beside braces
 
@@ -45,6 +61,22 @@ Annex B §1, printed p. 81, covers steel structures. Here it is a capacity check
 
 `connection_kN` is 1.1 × 1.25 × yield force, Annex B Eq. 3.1, printed p. 87. Full penetration butt welds are deemed to satisfy the rule, §3.1(b).
 
+## Beams above the braces
+
+Two steel braces of an inverted V meet in the middle of a beam. In the elastic combinations one pushes as much as the other pulls, so the beam gets no vertical force there. In a strong earthquake one brace buckles. It then pushes less than the other still pulls, and the rest pulls the beam down. NBC 105:2025 Annex B §6.1, printed p. 93, asks that the beams do not yield before the braces yield in tension or reach their strength after buckling. Until 26 December 2026 no combination held this pull. In the earthquake runs of M1 the beams bent down by 11 to 22 mm at the braces, and about a third of the brace shortening came from that.
+
+`brace_pulls` finds every beam point where two active braces meet from below, away from a column or wall. Braces that dampers replace are not in the solved model and give no pull. `_carry_pull` then sizes the beam:
+
+- **Pull.** (1 − 0.54) × yield force × sine of the brace angle = 3,024 kN for the common brace. `BUCKLED_SHARE` is 0.54. It is 1 less the largest pull in the short trials of M1 with the round tube 406.4 × 20 mm: 0.46 of the yield force in Northridge (4.84 s) and in Gorkha (4.00 s), 0.41 in Loma Prieta. At that moment one brace holds 0.97 to 0.99 of its yield force and the buckled one 0.51 to 0.53. In a cyclic test of the single brace the round tube keeps 0.54 at 36 mm and 0.495 at its limit of 43.9 mm. Until 26 December 2026 the value was 0.60, from the ribbed 350 × 16 mm brace, which may shorten less.
+- **Strength.** The beam carries the pull with hinges at the braces and at both column faces: bending strength at the braces (bottom bars) and at the faces (top bars) together. Gravity is 1.0D + 0.5L.
+- **Bars.** The bottom bars of both beam pieces beside the braces grow first, 3 m in total. If the largest bars there are not enough, the top bars at the beam ends grow in steps of 5%. The steel limit stays 2.5% (Annex A §4.1.2(c), printed p. 60).
+- **Hoops.** Half of the pull is added to the gravity shear for the whole beam, and the hoops beside the braces are as close as in a hinge zone.
+- **All layouts.** The [common design](common_design.py.md) takes the largest pull of any layout, so the beams at storeys 13 and 25 have the same bars in M0 to M6.
+
+`brace_pull_use` is the use of this check. `brace_pull_code_use` shows the same check with 0.30, the share after buckling in ANSI/AISC 341-22 §F2.3, printed p. 9.1-69, which is written for steel frames with slender braces. It is above 1 for these beams. The braces here are short and stocky and keep more. The exception of §F2.3 for forces from a nonlinear analysis names columns, not beams. NBC gives no number. The supervisor has to approve the value of 0.54. The reason `SECTION_TOO_SMALL_FOR_BRACE_PULL` names a beam that cannot carry the pull.
+
+Sway shear of the frame is not added to the shear of the pull. The nonlinear runs hold both together, and their beam shear is checked there.
+
 ## Length of a wall with openings
 
 `connected_lengths` joins piers and coupling beams on one line. Annex A §5.1(3), printed p. 76, is then checked with the length of the whole wall, 12 m in X and 6 m in Y. §5.6(1), printed p. 79, treats openings as part of a wall and asks for the shear check at each opening, which stays on each pier. NBC does not define the length for a wall with openings in words, so the ratio of a single pier stays visible as `REVIEW` in the [check table](case_check.py.md).
@@ -53,11 +85,12 @@ A coupling beam is only the part of the wall above a door. It is designed with i
 
 ## Axial force in the coupling beams, 25 December 2026
 
-Until 25 December the diagonal bars were chosen for the shear and the bending only. NBC 105:2025 Annex A §5.5(2), printed p. 79, also asks them to carry the axial compression. The bars now carry the largest shear, or 2M / span, together with the largest axial force of all combinations. See the [section rules](rc_section_design.py.md) for the formula and the cages.
+Until 25 December the diagonal bars were chosen for the shear and the bending only. NBC 105:2025 Annex A §5.5(2), printed p. 79, also asks them to carry the axial compression. The bars now carry the shear, or 2M / span if larger, together with the axial force of the same combination at the same beam end (`diagonal_forces`). The combination that needs the most steel decides. See the [section rules](rc_section_design.py.md) for the formula and the cages.
 
-- `N_kN` is the largest axial force, compression or tension. Taking the largest V and N together is on the safe side.
+- `N_kN` and `design_shear_kN` are the largest values of each force. `diagonal_case`, `diagonal_V_kN` and `diagonal_N_kN` are the combination and the two forces that decide the bars. Until the evening of 25 December the two largest values were added, although they belong to different combinations. That asked for up to 37% more steel.
 - `diagonal_angle_deg`, `diagonal_columns`, `diagonal_cage_mm` and `diagonal_hoops_mm` describe the cage. The last one holds diameter, spacing and hoops per layer.
 - `wall_bar_face_mm` is the depth that cover, horizontal and vertical wall bars need on each side. The thickest bars of the piers beside, below and above the beam count. Two cages and the gap between them fit in the rest.
+- `wall_plate_mm` is the steel plate in the middle of these piers, or 0. The diagonals run on into the piers for their anchorage, so each cage stays on its own side of the plate with a clear gap of one bar, 25 mm at least. With the 28 mm plate this leaves 162 to 181 mm for a cage, and all coupling beams still pass at the same size.
 - `anchorage_mm` is 1.5 times the development length (§5.5(3), printed p. 79). Only bars that reach this length inside `seat_lengths_mm`, with cover and hoop, are used. The longest is 1,728 mm for a 32 mm bar.
 - `design_strength_kN` is 1.74 Asd fy sin α without any axial force. The nonlinear hinge uses it.
 
@@ -115,6 +148,27 @@ See the [retained rib and damper schedule](../sections/retained_fvd.py.md) for t
 
 This command designs one layout alone. The study compares outrigger positions, so all layouts have to share their bars. Run the [common design](common_design.py.md) after it. It uses the same functions with the forces of all layouts, and `layout_design` and `save` write its result into each layout.
 
+## One bar setup for all shear walls, 25 December 2026
+
+All five shear walls have the same bars in M0 to M6. `SAME_WALL_BARS` holds the setup and `design_walls(..., setup=SAME_WALL_BARS)` uses it. Only the wall ends change above storey 5. The sizes stay.
+
+| Storeys | Web bars, both faces | Wall ends, per 400 mm of length | Horizontal bars, both faces | Hoops of the wall ends |
+|---|---|---|---|---|
+| 1–5 | 20 mm at 100 mm | 12 bars of 32 mm (4.0%) | 20 mm at 100 mm | 16 mm |
+| 6–25 | 20 mm at 100 mm | 18 bars of 16 mm (1.5%) | 20 mm at 100 mm | 12 mm |
+
+The change at storey 5 is a design choice. One setup over the full height would need 4% in the wall ends up to the roof.
+
+A setup is a choice, so `design_walls` does not make it larger. It checks every pier with the chosen bars: bending with axial force and the end zones (Annex A §§5.3–5.4, printed p. 78), the shear stress and horizontal bars (§5.2, printed pp. 76–77), the construction joints (§5.7, printed p. 80) and the elastic time histories (§8.1.3, printed pp. 42–43). `reason` names a pier for which the bars are too few, with `HORIZONTAL_BARS` for §5.2(4). The practical limit of 4% vertical steel in a wall end is in §5.3(4), printed p. 78.
+
 ## Piers under the elastic time histories
 
 A saved [elastic member check](../linear_time_history/member_check.py.md) adds one more demand to the vertical bars of the wall piers. X and Y act at the same instant there, which a spectrum combination does not show. On 25 December this added bars to one pier of M3 and two piers of M5. `elastic_history_use` is the use of the pier with the chosen bars, and `ELASTIC_TIME_HISTORY` marks a pier that the largest bars cannot help.
+
+## Same coupling beam model in every combination, 25 December 2026
+
+`combination_folders` compares the coupling beam model of the saved combinations with the model of the case. Shell panels gave higher forces than the beam elements, so older results stop the design with a message. Run the combinations again. See the [validation note](../../../validation/20261225_COUPLING_BEAMS_AS_BEAM_ELEMENTS.md).
+
+## Steel plates in the walls, 26 December 2026
+
+When the exported model has steel plates, `gather` reads their thickness and `design_walls` adds four values to each pier: `plate_mm`, `plate_shear_kN`, `plate_shear_use` and `plate_use`. The bars are designed for the force in the concrete wall. The plate is checked for its own part by ANSI/AISC 341-22 Eq. H6-1, printed p. 9.1-126, and by its plastic strength. A plate that is too weak gives the reason `STEEL_PLATE_SHEAR` or `STEEL_PLATE`. See the guide of the [wall plates](../nonlinear_time_history/wall_steel_plates.py.md).

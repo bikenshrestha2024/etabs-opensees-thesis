@@ -22,6 +22,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [case_review_workbook.py](case_review_workbook.py) exports the analysis-stage JSON index, model areas and material review to one workbook.
 - [case_runtime.py](case_runtime.py) updates the analysis code bundled in a saved case and archives the old copy.
 - [load_audit_review.py](load_audit_review.py) compares ETABS and assembled area loads and exports the three load purposes to Excel and JSON.
+- [p25_boundary.py](p25_boundary.py) · [Guide](../../docs/source/components/model/p25_boundary.py.md) · Openings and embedded steel of the 25 mm plate trial.
 - [shell_mesh_quality.py](shell_mesh_quality.py)
 - [rigid_end_zones.py](rigid_end_zones.py)
 - [etabs_comparison_preset.py](etabs_comparison_preset.py)
@@ -40,7 +41,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [analysis_sequence.py](analysis_sequence.py)
 - [initial_pdelta.py](initial_pdelta.py)
 - [joint_volume_ownership.py](joint_volume_ownership.py)
-- [portable_linear.py](portable_linear.py) · [Standalone gravity, P-Delta, ESM and MRSM](../../docs/source/components/model/portable_linear.py.md) · [R90 results](../../REPORTS/STUDIES/R90/Standalone/README.md)
+- [Standalone gravity, P-Delta, ESM and MRSM](../../docs/source/components/model/portable_linear.py.md) · [R90 results](../../REPORTS/STUDIES/R90/Standalone/README.md)
 - [linear_domain.py](linear_domain.py) · [Live OpenSeesPy node, element and mesh checks](../../docs/source/components/model/linear_domain.py.md)
 - [linear_layout_matrix.py](linear_layout_matrix.py) · [Seven-layout solver and placement review](../../docs/source/components/model/linear_layout_matrix.py.md)
 - [core_trial.py](core_trial.py) · [Rebuild the isolated wall sections](../../docs/source/components/model/core_trial.py.md)
@@ -48,6 +49,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [recorder_audit.py](recorder_audit.py) · [Check member actions and separate nonlinear records](../../docs/source/components/model/recorder_audit.py.md)
 - [recorder_report.py](recorder_report.py) · [Build the Excel dashboard and Word report](../../docs/source/components/model/recorder_report.py.md)
 - [linear_shell_stiffness.py](linear_shell_stiffness.py)
+- [p25_connector_grid.py](p25_connector_grid.py) · [Guide](../../docs/source/components/model/p25_connector_grid.py.md)
 - [lintel_beam_hinge.py](lintel_beam_hinge.py) is the default-off beam-plus-shear-hinge lintel option.
 - [lintel_demand_opensees.py](lintel_demand_opensees.py) derives lintel Vu from an elastic modal analysis of the converted model.
 - [load_accounting.py](load_accounting.py)
@@ -73,7 +75,11 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [run_all_checks.py](run_all_checks.py) — Gravity, combinations, drift and P-Delta, modal, MRSM, LTHA and NLTHA in one queue.
 - [r90_workflow.py](r90_workflow.py) — Links the reviewed linear results to the history runs of the ribbed-brace study.
 - [headless_stage_runs.py](headless_stage_runs.py) — Modal, MRSM and LTHA without opening a form.
+- [p28_transfer_beams.py](p28_transfer_beams.py) · [Guide](../../docs/source/components/model/p28_transfer_beams.py.md) · Locate transfer beams and export IFC alternatives.
 - [common_sections.py](common_sections.py) — The one list of current common sections, and the check that a case uses them.
 - [damper_hosts.py](damper_hosts.py) — Leaves the braces that dampers replace out of elastic models.
 - [beam_axial_release.py](beam_axial_release.py) — Lets nonlinear beams lengthen under a rigid floor.
 - [direct_script.py](direct_script.py) — Writes a nonlinear building run as one plain OpenSeesPy script.
+- [portable_linear.py](portable_linear.py) — Standalone seismic analysis that goes inside the written OpenSeesPy scripts.
+- [r90_line_beams.py](r90_line_beams.py) — Nodes and elements of the 100 coupling beams, for the check of the written scripts and of the Studio view.
+- [r90_wall_mesh.py](r90_wall_mesh.py) — Compares the wall panels of the model with a separate trial mesh.
