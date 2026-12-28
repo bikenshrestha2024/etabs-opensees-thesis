@@ -1,5 +1,7 @@
 # Reports
 
+[Depth650 review after 15 intervals](STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/SECTION_RECHECK/README.md) · [Excel](STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/SECTION_RECHECK/Depth650_P36_Cages_CHS25_M0-M6_2026-12-28.xlsx) · [Word](STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/SECTION_RECHECK/Depth650_P36_Cages_CHS25_M0-M6_2026-12-28.docx). Includes both Loma Prieta directions for M0–M6, the P36 recovery benchmark, revised column cages and the effect of CHS 406.4 × 25 mm on the receiving beams.
+
 [M0–M6 uniform 800 mm frame and connection checks](STUDIES/P36_U800_ROOF/ALL_LAYOUTS/UNIFORM/20261227_U800_ROOF/Roof800.pdf) · [Workbook](STUDIES/P36_U800_ROOF/ALL_LAYOUTS/UNIFORM/20261227_U800_ROOF/Roof800.xlsx) · [Evidence and limits](../docs/validation/20261227_U800_ROOF/README.md). U800 Fe550 adopted. Nonlinear records remain on hold.
 
 [M0–M6 uniform 800 mm frame and connection checks](STUDIES/P36_U800/ALL_LAYOUTS/UNIFORM/20261227_U800/Trial800.pdf) · [Workbook](STUDIES/P36_U800/ALL_LAYOUTS/UNIFORM/20261227_U800/Trial800.xlsx) · [Evidence and limits](../docs/validation/20261227_UNIFORM800/README.md). Uniform U800 remains on hold.
