@@ -1,8 +1,8 @@
 # M0–M6 member checks by method
 
-[Current 19-window report](../TAPER17_PROGRESS/README.md) · [Archived 17-window member table](https://github.com/bikenshrestha2024/etabs-opensees-thesis/blob/main/docs/validation/20261228_TAPER20/Study20/MethodChecks17.csv)
+[21-window report and M0-M6 elastic checks](../TAPER17_REVIEW_24/README.md) · [19-window report](../TAPER17_PROGRESS/README.md) · [Archived 17-window member table](https://github.com/bikenshrestha2024/etabs-opensees-thesis/blob/main/docs/validation/20261228_TAPER20/Study20/MethodChecks17.csv)
 
-The workbook and Word report below cover the first 17 windows. Studio uses the latest indexed member table.
+The workbook and Word report below cover the first 17 windows. Studio uses the latest indexed member table. M5 Gorkha XY has two linked flags at one storey 2 pier. The horizontal steel fallback cannot size bars above the RC stress limit.
 
 [Excel workbook](Depth650_M0-M6_ESM_MRSM_NLTHA_Taper17_FVD_2026-12-28.xlsx) · [Word report](Depth650_M0-M6_ESM_MRSM_NLTHA_Taper17_FVD_2026-12-28.docx) · [Summary by method](Summary.csv) · [Studio tab 12 data](MethodChecks.csv) · [Source and validation records](https://github.com/bikenshrestha2024/etabs-opensees-thesis/tree/main/docs/validation/20261228_TAPER20)
 
