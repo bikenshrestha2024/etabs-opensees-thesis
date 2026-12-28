@@ -1022,6 +1022,7 @@ Date,Editor,Model,Title,Path
 2026-12-28,Claude Code,Claude Opus 5.6,"Start the next run when one ends, also when memory is short",engineering/agent_edits/2026-12-28/queue_memory_of_running_solvers.json
 2026-12-28,Claude Code,Claude Opus 5.6,Let a queue be handed over a second time,engineering/agent_edits/2026-12-28/queue_takeover_ignores_itself.json
 2026-12-28,Claude Code,Claude Opus 5.6,"Run form with filters, record times, sizes and strengths, and a remark on runs to repeat",engineering/agent_edits/2026-12-28/run_form_filters_and_sizes.json
+2026-12-29,Codex,GPT-6,"Compare Gorkha P36 pier cuts, plate actions and device work through 24 windows",engineering/agent_edits/2026-12-29/gorkha_25.json
 2026-12-29,Codex,GPT-6,"Check M1 Taper17 gravity, ULS and SLS, independently verify combined wall and frame checks, recover the isolated M6 axial trial",engineering/agent_edits/2026-12-29/taper17_m1_axial21.json
 2026-12-29,Codex,GPT-6,Trace M2 beam-end ratios by method and separate the available M4 spectra from completed Taper17 layouts,engineering/agent_edits/2026-12-29/taper17_m2_23.json
 2026-12-29,Codex,GPT-6,Separate P36 NLTHA checks from five Taper17 trials and investigate M5 and M6 ratios over one,engineering/agent_edits/2026-12-29/taper17_m356_22.json

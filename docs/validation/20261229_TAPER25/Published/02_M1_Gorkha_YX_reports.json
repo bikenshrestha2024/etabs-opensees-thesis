@@ -1,0 +1,14 @@
+[
+  {
+    "bytes": 7090935,
+    "kind": "Excel workbook",
+    "sha256": "ec8a6ddd72cfb4ac1721012f599b0198ad4364b430f7415788a8061ccacbeac9",
+    "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/02_M1_Gorkha_YX_Results_ec8a6d.xlsx"
+  },
+  {
+    "bytes": 3278069,
+    "kind": "Word report",
+    "sha256": "a71cc2fbb2ee00b4e949c54617983fc9e45329e1de1192028ae0bced11582b05",
+    "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/02_M1_Gorkha_YX_Results_a71cc2.docx"
+  }
+]
