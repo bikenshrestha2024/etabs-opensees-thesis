@@ -914,6 +914,7 @@ Date,Editor,Model,Title,Path
 2026-12-25,Codex,GPT-6,"Show element sizes in the direct GUI and linked Studios, include Common480 exterior anchor loads and replay the proposed reinforcement for M",engineering/agent_edits/2026-12-25/anchored480.json
 2026-12-25,Claude Code,claude-opus-5-6,"Let the diagonal bars of the coupling beams carry the axial force too, redesign M0 to M6 and run all earthquake trials again",engineering/agent_edits/2026-12-25/axial-diagonals.json
 2026-12-25,Claude Code,claude-opus-5-6,"Use beam elements for the coupling beams in every model that can take them, and count the steel braces in the common design",engineering/agent_edits/2026-12-25/beam-elements-by-default.json
+2026-12-25,ChatGPT,GPT-6.2,"Restore headless dependency, standalone provenance tags and model catalog",engineering/agent_edits/2026-12-25/ci-dependency-provenance-repair.json
 2026-12-25,Claude Code,claude-opus-5-6,Add pinching to the coupling-beam hinge without changing any size,engineering/agent_edits/2026-12-25/coupling-beam-pinching.json
 2026-12-25,Claude Code,claude-opus-5-6,"Size the dampers on the present buildings M0 to M6 with Excel and Word files, and make Codex, Claude, the GUI and both Studios use one set o",engineering/agent_edits/2026-12-25/damper-size-present-buildings.json
 2026-12-25,Codex,GPT-6,Recheck anchored Common480 reinforcement and monitor separate 16 mm rib trials,engineering/agent_edits/2026-12-25/detail480-replay.json
@@ -1003,6 +1004,7 @@ Date,Editor,Model,Title,Path
 2026-12-27,Codex,GPT-6,"Rebuild the U800 trial and recheck M0–M6 frame, plate, braces and jambs before paired earthquake records",engineering/agent_edits/2026-12-27/uniform800.json
 2026-12-27,Codex,GPT-6,"Reconcile the earlier Wall600 frame, compare M0 first and evaluate uniform reinforcement across seven updated models",engineering/agent_edits/2026-12-27/width_review.json
 2026-12-27,Codex,GPT-6,Test the larger brace reaction with closer ties at the 20 flagged beam ends,engineering/agent_edits/2026-12-27/width_spacing.json
+2026-12-28,ChatGPT,GPT-6.2,Reconcile CI dependency repair with current main,engineering/agent_edits/2026-12-28/ci-dependency-reconcile.json
 2026-12-28,Codex,GPT-6,Exclude Windows sleep and manual holds from each Studio estimate and the Depth650 queue,engineering/agent_edits/2026-12-28/depth650_active_timing.json
 2026-12-28,Codex,GPT-6,Highlight finished NLTHA runs below the live queue in Studio,engineering/agent_edits/2026-12-28/depth650_finished_rows.json
 2026-12-28,Codex,GPT-6,"Trace P36, corner column and brace comparisons in the first 12 Depth650 intervals",engineering/agent_edits/2026-12-28/depth650_force_review12.json
