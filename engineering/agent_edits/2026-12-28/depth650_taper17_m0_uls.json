@@ -1,0 +1,19 @@
+{
+  "task": "Preserve the first 33 M0 Taper17 ULS combinations and independent Rayleigh calculation",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-28T16:49:02Z",
+  "branch": "main",
+  "base_sha": "760d4761",
+  "edited_paths": [
+    "docs/validation/20261228_TAPER17/Taper17/Evidence/M0_ULS_actions.zip",
+    "docs/validation/20261228_TAPER17/Taper17/Build/archive_linear.py",
+    "docs/validation/20261228_TAPER17/README.md"
+  ],
+  "existing_code_search": "Checked linear_foundation_combinations.py, run_all_checks.py, rayleigh_check.py, native action scopes and the model identity from 760d4761.",
+  "finding": "Initial periods agree with the independent M0 ULS reconstruction. CQC action component bounds are nonconcurrent.",
+  "change": "Archive native numerical actions and per-file hashes, source receipts, signed reaction tables and period details under docs/validation. No queue operations.",
+  "result": "The M0 ULS combinations are available with all original action columns. Later design and nonlinear evidence is still required.",
+  "test_result": "Verified 204 ZIP entries, 33 matched combinations and 7500 frame plus 950 wall and coupling records per combination. The two independent Rayleigh values agree within 2e-11 s.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED"
+}

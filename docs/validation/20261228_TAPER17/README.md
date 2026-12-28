@@ -25,3 +25,11 @@ The linear analysis uses gross member geometry and the project's effective stiff
 ## Loma Prieta
 
 [Audit notes](LP17/Loma_notes.md) describe the saved histories, their locations and reconstruction. Run `python -B LP17/verify_loma.py <original Cases> <empty output>` from this folder with the original matched motions and completed jobs available. CSV outputs identify configurations and orientations separately. The smaller source tables, workbook and Word review accompany the archive in REPORTS. The source of the profile figure is [profiles17.py](LP17/profiles17.py) and expects the published CSVs under a local v17 folder. The original archive hashes are in Loma_manifest.csv.
+
+## M0 static and spectrum combinations
+
+[Download the M0 ULS actions](Taper17/Evidence/M0_ULS_actions.zip) for the revised plates. The ZIP includes the independent [NBC §5.1](https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf#page=51) period calculation. The separate check agreed with the saved equivalent static periods to within 2 × 10⁻¹¹ s. The X period is 1.90405 s. The Y Rayleigh estimate of 2.34239 s is capped at 1.99312 s.
+
+Open Combinations.csv for the case index and Manifest.json for file hashes. There are 16 signed lateral static combinations, a gravity combination and 16 spectrum combinations. Each contains 7,500 frame end rows and 950 wall or coupling rows. The gravity folder includes the separate D + 0.5L member table. MRSM envelopes contain component extrema. Do not treat them as simultaneous axial load and biaxial moments. The archive contains numerical actions. The subsequent drift, modal, spectrum, independent frame and capacity checks remain separate.
+
+After a layout has completed its combination and Rayleigh stages, run `python -B Taper17/Build/archive_linear.py path/to/Taper17 M0 ULS empty-destination` with the appropriate layout and state. The script reads only the matching source records. Existing archives are preserved.

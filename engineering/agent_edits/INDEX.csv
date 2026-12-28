@@ -1013,6 +1013,7 @@ Date,Editor,Model,Title,Path
 2026-12-28,Codex,GPT-6,Unify the Depth650 active clock and run controls in Studio,engineering/agent_edits/2026-12-28/depth650_single_studio.json
 2026-12-28,Codex,GPT-6,Evaluate first 12 completed Depth650 intervals and compare M0–M6 Loma Prieta XY,engineering/agent_edits/2026-12-28/depth650_sizing_review12.json
 2026-12-28,Codex,GPT-6,"Rebuild isolated tapered plate M0 to M6 and verify Loma Prieta drift, base shear and damper work",engineering/agent_edits/2026-12-28/depth650_taper17.json
+2026-12-28,Codex,GPT-6,Preserve the first 33 M0 Taper17 ULS combinations and independent Rayleigh calculation,engineering/agent_edits/2026-12-28/depth650_taper17_m0_uls.json
 2026-12-28,Claude Code,Claude Opus 5.6,Free space on the system drive without losing a result,engineering/agent_edits/2026-12-28/older_results_on_second_drive.json
 2026-12-28,Claude Code,Claude Opus 5.6,Move nine more older result folders to the second drive,engineering/agent_edits/2026-12-28/older_results_second_move.json
 2026-12-28,Claude Code,Claude Opus 5.6,"Start the next run when one ends, also when memory is short",engineering/agent_edits/2026-12-28/queue_memory_of_running_solvers.json
