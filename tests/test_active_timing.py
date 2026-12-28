@@ -6,12 +6,13 @@ import csv
 import importlib.util
 import json
 import os
+import sys
 from pathlib import Path
 
 import pytest
 
 from components.nonlinear_time_history import active_timing as clock, run_health, step_performance
-from components.ui import queue_control
+from components.ui import queue_control, queue_pace
 
 
 BUILD = Path(__file__).resolve().parents[1]/"docs/validation/20261227_DEPTH650_4000/Build"
@@ -113,15 +114,40 @@ def test_batch_excludes_sleep_and_holds(tmp_path, monkeypatch):
     assert s["motion_s_per_hour"] == round(3600/88, 3)
     assert s["transient_days_at_current_pace"] == round(6.5*88/86400, 2)
     assert s["active"][0]["wall_s"] == 89000.
+    # Both Studios read the same clock through the Cases/Build folder convention.
+    cases = tmp_path / "Study/Cases"
+    build = cases.parent / "Build"
+    build.mkdir(parents=True)
+    manifest = build / "QuickChecks.csv"
+    manifest.write_bytes((BUILD/"QuickChecks.csv").read_bytes())
+    assert "Waiting for" in queue_pace.banner(cases)
+    batch_dir = cases/"Nonlinear_Queue"/"test"
+    batch_dir.mkdir(parents=True)
+    live = batch_dir/"Status.json"
+    live.write_text(json.dumps(status))
+    monkeypatch.setattr(queue_pace.time, "time", lambda: status["updated"] + 3.)
+    text = queue_pace.banner(cases)
+    assert "132/133 complete" in text and "1 running" in text
+    assert f"{s['motion_s_per_hour']:.1f} s motion/hour" in text and "active days left" in text
+    (batch_dir/"HOLD").touch()
+    assert "Queue on hold" in queue_pace.banner(cases)
+    (batch_dir/"HOLD").unlink()
+    live.write_text(json.dumps(dict(status, updated=status["updated"]-180.)))
+    assert "No recent supervisor update" in queue_pace.banner(cases)
+    live.write_text(json.dumps(status))
     (queue/"HOLD").touch()
     assert "motion_s_per_hour" not in batch.summary(tmp_path)
     (queue/"HOLD").unlink()
     (run/"Control/PAUSE").touch()
+    assert "Estimate suspended" in queue_pace.banner(cases)
     paused = batch.summary(tmp_path)
     assert paused["active"][0]["remaining_minutes"] is None
     assert "transient_days_at_current_pace" not in paused
     (path/"Transient_Performance.json").write_text("{")
     assert "motion_s_per_hour" not in batch.summary(tmp_path)
+    (run/"Control/PAUSE").unlink()
+    log.write_text(f"[OUTPUT] {run}\n")
+    assert "Waiting for M2 to start recording" in queue_pace.banner(cases)
 
 
 def test_restricted_sleep_log_does_not_inflate_eta(tmp_path, monkeypatch):
@@ -151,3 +177,15 @@ def test_windows_sleep_timestamps_are_read_in_utc(monkeypatch):
     monkeypatch.setattr(clock.subprocess, "check_output", lambda *args, **kw: payload)
     (start, end), = clock._windows_events()
     assert end-start == pytest.approx(33114.175093)
+
+
+def test_depth650_shortcut_reuses_existing_form(monkeypatch):
+    spec = importlib.util.spec_from_file_location("depth650_launcher", BUILD/"quick_gui.py")
+    launcher = importlib.util.module_from_spec(spec)
+    monkeypatch.setattr(sys, "path", list(sys.path))
+    spec.loader.exec_module(launcher)
+    monkeypatch.setattr(launcher, "_focus_studio", lambda: True)
+    monkeypatch.setattr(launcher, "publish_finished", lambda: pytest.fail("duplicate publisher"))
+    monkeypatch.setattr(launcher.gui, "build_tab", lambda *a, **kw: pytest.fail("duplicate window"))
+    launcher.launch(False)
+    launcher.launch(True)

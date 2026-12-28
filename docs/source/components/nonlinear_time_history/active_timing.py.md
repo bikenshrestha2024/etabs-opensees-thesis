@@ -15,7 +15,7 @@ The original performance CSV, solver histories and log wall times stay unchanged
 From the matching code checkout with the project Conda environment active, use the live study path.
 
 ```powershell
-python -B ../outputs/Depth650_4000/Build/quick_gui.py observe
+python -B ../outputs/Depth650_4000/Build/quick_gui.py monitor
 ```
 
-The observer has no run controls and does not launch the publisher or submit jobs. Use the controlling Studio window for pause and resume. Reopening a display never requires a worker restart.
+The integrated [Studio form](../ui/studio_damped_nltha.py.md) shows the active clock, pause, resume and hibernate controls together. The monitor command reconnects to the live queue without submitting jobs or restarting workers.

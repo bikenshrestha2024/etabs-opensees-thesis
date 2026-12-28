@@ -128,6 +128,8 @@ Open the [study notes](../../../validation/20261227_DEPTH650_4000/README.md) for
 
 The Depth650 monitor initializes its worker count from the current queue. A prepared queue can take over existing workers after verifying the original supervisor has exited. The monitor can be closed independently. Timing and status come from Studio job records. The requested batch, audit and storage controls are documented in docs/validation/20261227_DEPTH650_4000/README.md.
 
-## Read-only monitor
+## Active time and controls
 
-The Depth650 `observe` action shows [active hours](../nonlinear_time_history/active_timing.py.md) and aggregate time without queue actions, power controls or a new publisher. Filters and row selection remain available.
+The main Studio and both editions show the [queue estimate](queue_pace.py.md) and [per-run active hours](../nonlinear_time_history/active_timing.py.md) together. Use **Pause all** and **Resume all** for the queue, or **Pause selected** and **Resume selected** for one live row. **Hibernate PC** asks for confirmation before suspending Windows. On wake, check that the times advance. Resume any manual holds. Hibernation relies on Windows restoring the live session. Restarting the PC can lose a running solver’s state.
+
+The Depth650 desktop launcher reuses the open window when invoked again. The legacy `observe` shortcut now opens the same controls. Reattaching leaves the detached queue and worker count unchanged.

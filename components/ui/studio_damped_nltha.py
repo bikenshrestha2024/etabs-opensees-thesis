@@ -1019,7 +1019,7 @@ def _flow(parent, parts, gap=4, start=1000):
     parent.bind("<Configure>", lambda event: place(event.width) if event.widget is parent else None, add="+")
 
 
-def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, monitor_quick=False, observer=False):
+def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, monitor_quick=False):
     """Lay out the run form. ``linked_cases`` returns the verified M0 to M6 folders.
 
     [REF docs/source/components/ui/studio_damped_nltha.py.md]
@@ -1038,6 +1038,15 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
     from components.ui.live_nltha import LivePeaks
     peaks = LivePeaks()
     queue, folders, waits, spans, listed, timer = Queue(), {}, {}, {}, [], None
+    if depth650:
+        from components.ui import queue_pace
+        from components.ui.studio_hibernate import add_hibernate_button
+        timing = ttk.Frame(tab, name="timing")
+        timing.pack(fill="x")
+        add_hibernate_button(timing).pack(side="right", padx=6)
+        pace = ttk.Label(timing, name="pace", foreground="#09576b", wraplength=1080)
+        pace.pack(side="left", anchor="w", fill="x", expand=True)
+        timing.bind("<Configure>", lambda event: pace.configure(wraplength=max(250, event.width - 165)))
     sizes, nominal = [], None
     if _receipt(case).is_file():
         review = json.loads(_receipt(case).read_bytes())
@@ -1109,7 +1118,7 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
     choice(solver, 1, 0, "Tolerance m", [f"{v:g}" for v in runner.TOLERANCES], f"{runner.TOLERANCE['ELASTIC_TOWER']:g}", 9)
     choice(solver, 2, 0, "Time step s", ["", "0.01", "0.005", "0.0025"], "", 9)
     initial_workers = 2
-    if monitor_quick:
+    if monitor_quick or depth650:
         current = live_queues(case.root.parent)
         if len(current) == 1 and current[0].get("workers") in WORKERS:
             initial_workers = current[0]["workers"]
@@ -1473,12 +1482,15 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
     def refresh(again=True):
         nonlocal timer
         try:
-            if not observer:
+            # The external supervisor owns its jobs. A newly attached tab only reads them.
+            if queue.active or queue.waiting:
                 queue.pump()
+            if depth650:
+                pace.configure(text=queue_pace.banner(case.root.parent))
             roots = {name: (Path(root), digest) for name, root, digest in cases()}
             queues = live_queues(case.root.parent)
             queue.beside = any(j["status"] == "RUNNING" for q in queues for j in q["jobs"])
-            if monitor_quick and len(queues) == 1 and queues[0].get("workers") in WORKERS:
+            if (monitor_quick or depth650) and len(queues) == 1 and queues[0].get("workers") in WORKERS:
                 current_limit = str(queues[0]["workers"])
                 if values["Parallel runs"].get() != current_limit:
                     values["Parallel runs"].set(current_limit)
@@ -1521,17 +1533,20 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
             else:
                 covered.set("Select one motion for its XY and YX history. Start checks each selected plan separately.")
             hold = queue.on_hold or any(queue_control.held(q["folder"]) for q in queues)
-            paused = queue_control.apply([saved["folder"] for _, saved in open_runs()], True) if hold and not observer else None
+            paused = queue_control.apply([saved["folder"] for _, saved in open_runs()], True) if queue.on_hold and queue.active else None
             bad = [j for j in queue.finished if j["process"].returncode]
             for other in queues:
+                if depth650 and other["status"] == "RUNNING":
+                    line.set(f"Queue {other['folder'].name}   ·   Left h and queue estimates exclude sleep and pauses.")
+                    continue
                 count = {s: sum(j["status"] == s for j in other["jobs"]) for s in ("RUNNING", "WAITING", "DONE", "FAILED")}
                 line.set(("Low disk space · dispatch paused · " if other["status"] == "LOW_SPACE" else "Queue ") + other["folder"].name + ": " + " · ".join(f"{n} {s.lower()}" for s, n in count.items()))
             if queue.active or queue.waiting or queue.finished:
                 line.set(f"{len(queue.active)} running · {len(queue.waiting)} waiting · {len(queue.finished)} ended"
                          + (f" · {len(bad)} with errors, see {bad[-1]['log'].name}" if bad else "")
                          + (" · waiting runs start only while this window is open" if queue.waiting else ""))
-            if hold and observer:
-                line.set("Queue on hold. Timing resumes when the runs continue.")
+            if hold and paused is None:
+                line.set("Queue on hold. Press Resume all to continue.")
             elif hold:
                 line.set(f"All runs on hold. {len(paused['held'])} stop at their next step"
                          + (f", {len(paused['setup'])} still in setup are held as soon as they can" if paused["setup"] else "")
@@ -1590,10 +1605,7 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
             line.set(f"Up to {wanted} parallel runs. The next one starts when enough memory is free." if newer(other) else
                      f"This queue was started by an older version and keeps {other['workers']} runs until it ends.")
 
-    if observer:
-        worker_box.configure(state="disabled")
-    else:
-        worker_box.bind("<<ComboboxSelected>>", change_limit)
+    worker_box.bind("<<ComboboxSelected>>", change_limit)
 
     def live_control(paused):
         """Pause or resume one selected transient worker without closing OpenSees.
@@ -1760,7 +1772,7 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
               ("10   All layouts", (("Same bars M0–M6", same_bars), ("Steel design", steel), ("Elastic member check", elastic),
                                    ("Size dampers", dampers), ("Compare layouts", compare), ("Check all records", records))))
     frames = []
-    for title, buttons in (() if observer else groups):
+    for title, buttons in groups:
         frames.append(ttk.LabelFrame(actions, text=title, padding=(4, 1)))
         for column, (text, fn) in enumerate(buttons):
             ttk.Button(frames[-1], text=text, command=guarded(fn)).grid(row=0, column=column, padx=2)
@@ -1774,9 +1786,7 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
     win.after(400, show_sizes)
     if launch_verified_quick or monitor_quick:
         quick_check()
-    if observer:
-        line.set("Read-only monitor. Use the original Studio for controls.")
-    elif launch_verified_quick:
+    if launch_verified_quick:
         start(authorized_queue=True)
     def release_reader(event):
         if event.widget is win:

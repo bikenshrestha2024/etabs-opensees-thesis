@@ -1,6 +1,6 @@
 # Damped outriggers at two 3.80 m storeys
 
-[Studio timing](../../source/components/nonlinear_time_history/active_timing.py.md) explains the independent `observe` window, active hours, queue estimates and Windows hibernation.
+[Studio timing](../../source/components/nonlinear_time_history/active_timing.py.md) explains the shared run form, active hours, queue estimates, pause, resume and Windows hibernation.
 
 [28 December session review](SessionReview/README.md) covers M0 to M6 installed sections, signed roof histories, verified archives and plate recorder repeats.
 

@@ -64,16 +64,52 @@ def stage():
         w.writeheader()
         w.writerows(evidence)
 
+TITLE = 'OpenSees Studio  |  Depth650   •   M0–M6   •   NLTHA   •   Active time'
+
+
+def _focus_studio():
+    """Repeated Windows shortcuts return to the existing integrated form."""
+    if sys.platform != 'win32':
+        return False
+    import ctypes
+    from ctypes import wintypes
+    api = ctypes.WinDLL('user32')
+    api.FindWindowW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
+    api.FindWindowW.restype = wintypes.HWND
+    handle = api.FindWindowW('TkTopLevel', TITLE)
+    if not handle:
+        return False
+    api.IsIconic.argtypes = api.SetForegroundWindow.argtypes = [wintypes.HWND]
+    api.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
+    if api.IsIconic(handle):
+        api.ShowWindow(handle, 9)  # SW_RESTORE
+    api.SetForegroundWindow(handle)
+    return True
+
+
+def _publisher_live():
+    import psutil
+    try:
+        marker = read(base/'Build/Publisher.json')
+        return abs(psutil.Process(marker['pid']).create_time() - marker['started']) < 1
+    except psutil.AccessDenied:
+        return True
+    except (psutil.NoSuchProcess, OSError, KeyError, TypeError, ValueError):
+        return False
+
+
 def publish_finished():
-    """Put every finished run on GitHub while the queue works. A second program ends at once."""
+    """Keep the existing publisher when the user reopens Studio."""
     import subprocess
     with (base/'Build/Publisher.log').open('ab') as log:
         subprocess.Popen([sys.executable,'-u','-B',str(base/'Build/results_archive.py'),'watch'],cwd=Path.cwd(),stdout=log,
                          stderr=subprocess.STDOUT,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
 
-def launch(start, *, observer=False):
-    if observer and start:
-        raise ValueError('The observer cannot start a run.')
+def launch(start):
+    if _focus_studio():
+        return
+    if start and gui.live_queues(root):
+        start = False
     import tkinter as tk
     from tkinter import ttk,messagebox
     with (base/'Build/InstalledDesigns.csv').open(encoding='utf8') as f:
@@ -86,11 +122,11 @@ def launch(start, *, observer=False):
             or hashlib.sha256(bars.latest_design(c.root,c.model_sha256).read_bytes()).hexdigest()!=row['design_sha256']):
             raise ValueError('Stale schedule '+row['layout'])
         linked[row['layout']]=dict(root=c.root,identity=inputs._identity(c))
+    if _focus_studio():
+        return
     win=tk.Tk()
-    win.title('OpenSees Studio  |  Depth650   •   M0–M6   •   Damped outrigger NLTHA')
+    win.title(TITLE)
     win.geometry('1320x860')
-    if observer:
-        win.title('OpenSees Studio  |  Depth650   •   Active time   •   Read-only monitor')
     if not start:
         win.state('zoomed')
     tab=ttk.Frame(win,padding=10)
@@ -101,59 +137,9 @@ def launch(start, *, observer=False):
             except Exception as exc:messagebox.showerror('OpenSees Studio',str(exc),parent=win)
         return invoke
     ttk.Label(tab,text='Published quick checks   ·   19 intervals × 7 layouts   ·   Fe550 and P36   ·   Proposed dampers for numerical screening only').pack(anchor='w')
-    if not start:
-        if not observer:
-            publish_finished()
-        import queue_pace
-        from components.ui.studio_hibernate import add_hibernate_button
-        toolbar = ttk.Frame(tab)
-        toolbar.pack(fill='x')
-        if not observer:
-            sleep_button = add_hibernate_button(toolbar)
-            sleep_button.pack(side='right',padx=6)
-            print("Power control:",sleep_button.cget('text'),flush=True)
-        else:
-            ttk.Label(toolbar,text='Read only  ·  Use the original Studio for controls',foreground='#09576b').pack(side='right')
-        display = tk.StringVar(value='Reading the current batch…')
-        ttk.Label(toolbar,textvariable=display,foreground='#09576b',wraplength=1080).pack(side='left',anchor='w')
-        def update_pace():
-            try:
-                report = queue_pace.summary(root/'Nonlinear_Queue')
-                folder = root/'Nonlinear_Queue'/report['batch']
-                counts = report['counts']
-                state = read(folder/'Status.json')
-                age = time.time() - state['updated']
-                text = (f"Quick checks    {counts.get('DONE',0)}/133 complete    ·    "
-                        f"{counts.get('RUNNING',0)} running    ·    {counts.get('WAITING',0)} waiting    ·    "
-                        f"{counts.get('FAILED',0)} failed")
-                if report['status'] != 'RUNNING':
-                    text += '    ·    '+report['status']
-                    if (folder/'NorthridgeGate.json').is_file():
-                        text += '    ·    Full Northridge '+read(folder/'NorthridgeGate.json')['status']
-                elif state.get('held') or (folder/'HOLD').exists() or any(r['stage']=='paused' for r in report['active']):
-                    text += '    ·    Solver paused'
-                elif age > 90:
-                    text += '    ·    No recent supervisor update'
-                elif 'motion_s_per_hour' in report:
-                    text += (f"    ·    {report['motion_s_per_hour']:.1f} s motion/hour"
-                             f"    ·    ~{report['transient_days_at_current_pace']:.1f} active days left at this pace")
-                else:
-                    note = next((r['timing_note'] for r in report['active'] if r.get('timing_note')), 'Measuring pace')
-                    text += '    ·    ' + note
-                if report['status']=='RUNNING' and (folder/'Parallel.json').is_file():
-                    limit = read(folder/'Parallel.json')
-                    if limit.get('batch')==folder.name:
-                        started = {r['layout'] for r in report['active'] if r['stage'] in ('transient','paused')}
-                        started.update(r['layout'] for r in state['jobs'] if r['status']=='DONE')
-                        text += f"    ·    {len(started)}/7 layouts started    ·    up to {limit['workers']} if resources allow"
-                text += f"    ·    {shutil.disk_usage(root).free/2**30:.1f} GiB free"
-                archived = sum(1 for _ in (base/'Build/Published').glob('window_*.json'))
-                display.set(text+f'    ·    {archived} windows on GitHub')
-            except (ValueError, KeyError, OSError, TypeError) as exc:
-                display.set('Quick check timing unavailable — '+str(exc)[:95])
-            win.after(30000,update_pace)
-        update_pace()
-    gui.build_tab(tab,load_case(root/'M0'),lambda:linked,guarded,launch_verified_quick=start,monitor_quick=not start,observer=observer)
+    if not start and not _publisher_live():
+        publish_finished()
+    gui.build_tab(tab,load_case(root/'M0'),lambda:linked,guarded,launch_verified_quick=start,monitor_quick=not start)
     def describe():
         def widgets(frame):
             for child in frame.winfo_children():
@@ -162,7 +148,9 @@ def launch(start, *, observer=False):
         all_fields=list(widgets(tab))
         table=next(x for x in all_fields if isinstance(x,ttk.Treeview) and 'Case' in x['columns'])
         records=[table.set(i) for i in table.get_children()]
-        if not start: print(display.get(),flush=True)
+        print(tab.nametowidget("timing.pace").cget("text"),flush=True)
+        print("Controls",*[x.cget("text") for x in all_fields if isinstance(x,ttk.Button)
+                            and x.cget("text").startswith(("Hibernate","Pause","Resume"))],flush=True)
         for row in records:
             if row['Status']=='RUNNING':
                 print('Live row',*(row[k] for k in ('Case','Pair','Dir','Time s','Drift X %','Drift Y %','Vx kN','Vy kN','Wall/pier','Hinge rad','Pace','Left h')),flush=True)
@@ -171,7 +159,7 @@ def launch(start, *, observer=False):
     win.after(1200,describe)
     win.after(7200,describe)
     win.after(12600,describe)
-    print('GUI started', 'requested queue' if start else ('observer' if observer else 'monitor'), flush=True)
+    print('GUI started', 'requested queue' if start else 'monitor', flush=True)
     win.mainloop()
 
 if __name__=='__main__':
@@ -179,4 +167,4 @@ if __name__=='__main__':
     parser.add_argument('action',choices=['stage','start','monitor','observe'])
     args=parser.parse_args()
     if args.action=='stage':stage()
-    else:launch(args.action=='start',observer=args.action=='observe')
+    else:launch(args.action=='start')  # Legacy observe shortcut opens the same form.
