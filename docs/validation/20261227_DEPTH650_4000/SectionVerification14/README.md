@@ -1,5 +1,7 @@
 # Depth650 component review after 14 intervals
 
+[M6 Loma Prieta YX and M0–M6 reinforcement review](../../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/LOMA_YX_REVIEW/README.md) · [Excel](../../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/LOMA_YX_REVIEW/Depth650_Loma_Prieta_YX_M6_P36_CHS20_M0-M6_2026-12-28.xlsx) · [Word](../../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/LOMA_YX_REVIEW/Depth650_Loma_Prieta_YX_M6_P36_CHS20_M0-M6_2026-12-28.docx). Retains CHS 406.4 × 20 mm. Includes P36 virtual work, thicker plate options, revised common cages and 22 beam reinforcement changes at archived demand.
+
 [Depth650 review after 15 intervals](../../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/SECTION_RECHECK/README.md) · [Excel](../../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/SECTION_RECHECK/Depth650_P36_Cages_CHS25_M0-M6_2026-12-28.xlsx) · [Word](../../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/SECTION_RECHECK/Depth650_P36_Cages_CHS25_M0-M6_2026-12-28.docx). Includes both Loma Prieta directions for M0–M6, the P36 recovery benchmark, revised column cages and the effect of CHS 406.4 × 25 mm on the receiving beams.
 
 [Excel calculations](Depth650_14_windows_P36_columns_and_braces_2026-12-28.xlsx) · [Word report](Depth650_14_windows_P36_columns_and_braces_2026-12-28.docx) · [Column observations](ColumnTrials.csv) · [Pier observations](PierTrials.csv) · [Earlier 12-window study](../SizingReview12)

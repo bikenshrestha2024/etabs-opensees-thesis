@@ -1,5 +1,7 @@
 # Reports
 
+[M6 Loma Prieta YX and M0–M6 reinforcement review](STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/LOMA_YX_REVIEW/README.md) · [Excel](STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/LOMA_YX_REVIEW/Depth650_Loma_Prieta_YX_M6_P36_CHS20_M0-M6_2026-12-28.xlsx) · [Word](STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/LOMA_YX_REVIEW/Depth650_Loma_Prieta_YX_M6_P36_CHS20_M0-M6_2026-12-28.docx). Retains CHS 406.4 × 20 mm. Includes P36 virtual work, thicker plate options, revised common cages and 22 beam reinforcement changes at archived demand.
+
 [Depth650 review after 15 intervals](STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/SECTION_RECHECK/README.md) · [Excel](STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/SECTION_RECHECK/Depth650_P36_Cages_CHS25_M0-M6_2026-12-28.xlsx) · [Word](STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/SECTION_RECHECK/Depth650_P36_Cages_CHS25_M0-M6_2026-12-28.docx). Includes both Loma Prieta directions for M0–M6, the P36 recovery benchmark, revised column cages and the effect of CHS 406.4 × 25 mm on the receiving beams.
 
 [M0–M6 uniform 800 mm frame and connection checks](STUDIES/P36_U800_ROOF/ALL_LAYOUTS/UNIFORM/20261227_U800_ROOF/Roof800.pdf) · [Workbook](STUDIES/P36_U800_ROOF/ALL_LAYOUTS/UNIFORM/20261227_U800_ROOF/Roof800.xlsx) · [Evidence and limits](../docs/validation/20261227_U800_ROOF/README.md). U800 Fe550 adopted. Nonlinear records remain on hold.
