@@ -1,0 +1,15 @@
+layout,method,group,peak_use,critical,storey,case,n_members,above_one,plate_mm,basis,status,model_sha256
+M2,Gravity,Beam flexure and torsion,0.30991438112511366,1123 END,24,ULS_GRAVITY,1778,0,,Strength screen,Within screen,fe5fdb693a1e6e914317af42772f99f5d2c0113d15bdc524888b578a7b20cec2
+M2,Gravity,Column P-M-M,0.4061824075743149,19,2,ULS_GRAVITY,450,0,,Strength screen,Within screen,fe5fdb693a1e6e914317af42772f99f5d2c0113d15bdc524888b578a7b20cec2
+M2,ESM_SLS,Beam flexure and torsion,0.9989777930549509,403 END,13,ESM_SLS_E_X_PM_PARALLEL_XEplus,1778,0,,SLS force sensitivity,Within reference,fe5fdb693a1e6e914317af42772f99f5d2c0113d15bdc524888b578a7b20cec2
+M2,ESM_SLS,Column P-M-M,0.5263467221371314,97,4,ESM_SLS_E_Y_PM_PARALLEL_YEminus,450,0,,SLS force sensitivity,Within reference,fe5fdb693a1e6e914317af42772f99f5d2c0113d15bdc524888b578a7b20cec2
+M2,ESM_ULS,Beam flexure and torsion,1.0007232391326397,306 START,20,ESM_ULS_E_Y_PM_PARALLEL_YEminus,1778,2,,ULS ESM comparison,Above reference,fe5fdb693a1e6e914317af42772f99f5d2c0113d15bdc524888b578a7b20cec2
+M2,ESM_ULS,Column P-M-M,0.5955340134522803,97,4,ESM_ULS_E_Y_PM_PARALLEL_YEminus,450,0,,ULS ESM comparison,Within reference,fe5fdb693a1e6e914317af42772f99f5d2c0113d15bdc524888b578a7b20cec2
+M2,MRSM_SLS,Beam flexure and torsion,0.9414864160462236,795 END,6,MRSM_SLS_E_X_PM_PARALLEL_XEplus,1778,0,,SLS force sensitivity,Within reference,fe5fdb693a1e6e914317af42772f99f5d2c0113d15bdc524888b578a7b20cec2
+M2,MRSM_SLS,Column P-M-M,0.47975606017083794,97,4,MRSM_SLS_E_Y_PM_PARALLEL_YEminus,450,0,,SLS force sensitivity,Within reference,fe5fdb693a1e6e914317af42772f99f5d2c0113d15bdc524888b578a7b20cec2
+M2,MRSM_ULS,Beam flexure and torsion,0.8554234062540363,306 START,20,MRSM_ULS_E_Y_PM_PARALLEL_YEplus,1778,0,,Strength screen,Within screen,fe5fdb693a1e6e914317af42772f99f5d2c0113d15bdc524888b578a7b20cec2
+M2,MRSM_ULS,Column P-M-M,0.5312246429222475,97,4,MRSM_ULS_E_Y_PM_PARALLEL_YEminus,450,0,,Strength screen,Within screen,fe5fdb693a1e6e914317af42772f99f5d2c0113d15bdc524888b578a7b20cec2
+M2,Frame25,Beam flexure and torsion,0.9052573470027879,623 START,8,FRAME25_ULS_E_Y_PM_PARALLEL_YEminus,1778,0,,Strength screen,Within screen,fe5fdb693a1e6e914317af42772f99f5d2c0113d15bdc524888b578a7b20cec2
+M2,Frame25,Column P-M-M,0.39475031366361135,1054,2,FRAME25_ULS_E_Y_PM_PARALLEL_YEplus,450,0,,Strength screen,Within screen,fe5fdb693a1e6e914317af42772f99f5d2c0113d15bdc524888b578a7b20cec2
+M2,Frame25_PD,Beam flexure and torsion,0.9906903890374668,623 START,8,FRAME25_PD_ULS_E_Y_PM_PARALLEL_YEminus,1778,0,,Strength screen,Within screen,fe5fdb693a1e6e914317af42772f99f5d2c0113d15bdc524888b578a7b20cec2
+M2,Frame25_PD,Column P-M-M,0.4076868984457204,1054,2,FRAME25_PD_ULS_E_Y_PM_PARALLEL_YEplus,450,0,,Strength screen,Within screen,fe5fdb693a1e6e914317af42772f99f5d2c0113d15bdc524888b578a7b20cec2

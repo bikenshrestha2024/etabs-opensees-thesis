@@ -1,0 +1,10 @@
+﻿topic,description
+Scope,"Read-only postprocessing of 49 saved folders per layout, 25 grouped actions. Independent frame forces and NLTHA are separate. No design acceptance."
+Methods,ESM ULS comparison only. Both SLS groups are member force sensitivities. MRSM earthquake components are bounded independently. Different action peaks need not coincide.
+RC,Net concrete thickness beside the plate. Original bar areas retained. Use net RC stress limit on 0.8 times net wall area. All end zones checked conservatively for compression.
+Plate,Elastic compatibility with concrete actions. N and V are plate-to-concrete ratios. Each may exceed unity. Apply ULS/SLS stiffness adjustment per state. No addition of nominal RC and plate strengths.
+Plate interaction,"Plate shear per AISC 341-22 H6-1 project screen. Interaction is an estimate with shear-reduced plastic resistance. Connectors, bracing, cyclic buckling and transfer remain unresolved."
+Geometry,Check short pier length to thickness separately from the overall coupled wall line. A strength screen cannot clear the geometry review.
+Coupling,Required diagonal area over supplied per group at Fe550. Cover is a geometric projection only. Check anchorage and congestion separately.
+Braces,All 20 diagonal placeholders are replaced by FVD legs. Verify the apex and device connections independently. The brace table is intentionally empty.
+Counts,RC wall method envelope repeats individual RC checks. Never sum these rows to count distinct failures. M2 has no active CHS braces. Its 20 replacement FVD hosts are absent from elastic action sets. This analysis cannot establish device participation or capacity.
