@@ -127,3 +127,7 @@ Open the [study notes](../../../validation/20261227_DEPTH650_4000/README.md) for
 ## Depth650 batch
 
 The Depth650 monitor initializes its worker count from the current queue. A prepared queue can take over existing workers after verifying the original supervisor has exited. The monitor can be closed independently. Timing and status come from Studio job records. The requested batch, audit and storage controls are documented in docs/validation/20261227_DEPTH650_4000/README.md.
+
+## Read-only monitor
+
+The Depth650 `observe` action shows [active hours](../nonlinear_time_history/active_timing.py.md) and aggregate time without queue actions, power controls or a new publisher. Filters and row selection remain available.

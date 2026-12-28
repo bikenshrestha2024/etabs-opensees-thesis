@@ -7,6 +7,10 @@ from pathlib import Path
 import re
 import sys
 
+if __name__ == '__main__':
+    sys.path.insert(0, str(Path.cwd()))
+from components.nonlinear_time_history import active_timing
+
 HERE = Path(__file__).resolve().parent
 PATTERN = re.compile(r'\[EXPLORATORY PROGRESS\].*?t=([\d.]+)/([\d.]+)s \| wall=([\d.]+)s.*?bisections=(\d+).*?relaxed_steps=(\d+).*?solver_s=([\d.]+) \| capture_s=([\d.]+)')
 
@@ -63,18 +67,32 @@ def summary(queue):
         if abs(target-float(manifest[key(job)]['duration_s'])) > .001 or not wall or not t:
             raise ValueError('Window duration or time mismatch')
         remaining -= t
-        rate=t/wall
-        # Use the whole current run. A short sample spanning a pause can imply weeks.
-        if not paused and wall>=60:
+        timing = None
+        if len(dirs) == 1:
+            data = dirs[0]/'NONLINEAR_RC'/row['axis']
+            try:
+                clock = json.loads((data/'Transient_Performance.json').read_bytes())
+                if abs(clock['target_time_s']-target) <= .001:
+                    timing = active_timing.measure(data, clock)
+            except (OSError, KeyError, TypeError, ValueError):
+                pass  # The worker can be between truncate and write. Wait for its next sample.
+        paused = paused or bool(timing and timing['paused'])
+        row.update(stage='paused' if paused else 'transient',accepted_s=t,target_s=target,
+                   wall_s=wall,halvings=int(splits),relaxed_steps=int(relaxed))
+        if not timing or not timing['ready']:
+            row['timing_note'] = (timing or {}).get('reason', 'Waiting for the active timer')
+            continue
+        rate = timing['accepted_s']/timing['elapsed_s']
+        if not paused and timing['elapsed_s'] >= 60:
             speeds.append(rate)
-        row.update(stage='paused' if paused else 'transient',accepted_s=t,target_s=target,elapsed_s=wall,halvings=int(splits),
-                   relaxed_steps=int(relaxed),solver_s=solver,recording_s=capture,
-                   remaining_minutes=round((target-t)/rate/60,1))
+        row.update(elapsed_s=timing['elapsed_s'],solver_s=timing['solver_s'],recording_s=timing['recording_s'],
+                   sleep_s=timing['sleep_s'],remaining_minutes=None if paused else round(max(0,target-t)/timing['rate']/60,1))
     result = dict(batch=folder.name,updated_utc=datetime.fromtimestamp(state['updated'],timezone.utc).isoformat(),
                   status=state['status'],counts=dict(counts),parallel_limit=state['workers'],active=active,
                   outstanding_motion_s=round(remaining,3))
-    if speeds and len(speeds)==len(active) and state['status']=='RUNNING':
-        # Includes pause time in active job logs. Future setup and changes in response are unknown.
+    if (speeds and len(speeds)==len(active) and state['status']=='RUNNING'
+            and not state.get('held') and not (folder/'HOLD').exists()):
+        # Whole-run active rates include adaptive recovery. Future setup and reporting are unknown.
         result.update(motion_s_per_hour=round(3600*sum(speeds),3),
                       transient_days_at_current_pace=round(remaining/sum(speeds)/86400,2))
     return result

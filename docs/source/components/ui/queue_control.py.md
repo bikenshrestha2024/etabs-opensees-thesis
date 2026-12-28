@@ -5,6 +5,7 @@
 | Function | What it does |
 | --- | --- |
 | `hold` | **Pause all** and **Resume all**. Writes or removes the empty file `HOLD` in each queue folder and pauses or releases every open run |
+| `request_pause` | On release, records acknowledged pause boundaries in `Control/StudioPauses.jsonl` for the current worker. This prevents double counting sleep during a pause. |
 | `apply` | Asks each open run to stop at its next accepted step. A run that still builds the model or applies gravity is listed as `setup` and is asked again later |
 | `held` | True while the queue is on hold |
 | `limit`, `set_limit` | Runs allowed at the same time, 1 to 7, read from `Workers.json` in the queue folder while the queue works. A missing or wrong file changes nothing |

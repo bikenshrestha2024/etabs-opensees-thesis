@@ -1,5 +1,7 @@
 # Damped outriggers at two 3.80 m storeys
 
+[Studio timing](../../source/components/nonlinear_time_history/active_timing.py.md) explains the independent `observe` window, active hours, queue estimates and Windows hibernation.
+
 [28 December session review](SessionReview/README.md) covers M0 to M6 installed sections, signed roof histories, verified archives and plate recorder repeats.
 
 [Open the floor plan](index.html) · [Workbook](../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/20261227_DEPTH650_4000/Depth650.xlsx) · [Word report](../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/20261227_DEPTH650_4000/Depth650.docx) · [PDF](../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/20261227_DEPTH650_4000/Depth650.pdf) · [Response table](Build/Comparison.csv)

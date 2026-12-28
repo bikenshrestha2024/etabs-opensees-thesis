@@ -12,10 +12,30 @@ import time
 from pathlib import Path
 
 from components.inputs.output_contract import atomic_json
-from components.nonlinear_time_history.pilot_control import read_status, request_pause
+from components.nonlinear_time_history.pilot_control import read_status, request_pause as _request_pause
+from components.inputs.export_mirror import require_unlinked_export_path
 
 HOLD, LIMIT, FIRST, MOST = "HOLD", "Workers.json", "First_*.json", 7
 AGAIN = "OpenSees keeps its state in memory only, so a closed run cannot continue. It starts again from 0 s."
+
+
+def request_pause(folder, paused=True, *, run_id=None):
+    """Record an acknowledged hold on release so sleep during a hold is counted only once.
+
+    [REF docs/source/components/ui/queue_control.py.md]
+    """
+    state = {} if paused else read_status(folder)
+    result = _request_pause(folder, paused=paused, run_id=run_id)
+    if (state.get("status") == "PAUSED_LIVE" and state.get("pause_requested")
+            and state.get("run_id") == result.get("run_id")):
+        try:
+            receipt = require_unlinked_export_path(Path(folder) / "StudioPauses.jsonl")
+            row = [state["run_id"], state["updated"], time.time()]
+            with receipt.open("a", encoding="utf8") as stream:
+                stream.write(json.dumps(row) + "\n")
+        except (OSError, ValueError, KeyError):
+            pass  # A display receipt cannot prevent a worker from resuming.
+    return result
 
 
 def held(folder):

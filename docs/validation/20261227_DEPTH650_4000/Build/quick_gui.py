@@ -71,7 +71,9 @@ def publish_finished():
         subprocess.Popen([sys.executable,'-u','-B',str(base/'Build/results_archive.py'),'watch'],cwd=Path.cwd(),stdout=log,
                          stderr=subprocess.STDOUT,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
 
-def launch(start):
+def launch(start, *, observer=False):
+    if observer and start:
+        raise ValueError('The observer cannot start a run.')
     import tkinter as tk
     from tkinter import ttk,messagebox
     with (base/'Build/InstalledDesigns.csv').open(encoding='utf8') as f:
@@ -87,6 +89,8 @@ def launch(start):
     win=tk.Tk()
     win.title('OpenSees Studio  |  Depth650   •   M0–M6   •   Damped outrigger NLTHA')
     win.geometry('1320x860')
+    if observer:
+        win.title('OpenSees Studio  |  Depth650   •   Active time   •   Read-only monitor')
     if not start:
         win.state('zoomed')
     tab=ttk.Frame(win,padding=10)
@@ -98,14 +102,18 @@ def launch(start):
         return invoke
     ttk.Label(tab,text='Published quick checks   ·   19 intervals × 7 layouts   ·   Fe550 and P36   ·   Proposed dampers for numerical screening only').pack(anchor='w')
     if not start:
-        publish_finished()
+        if not observer:
+            publish_finished()
         import queue_pace
         from components.ui.studio_hibernate import add_hibernate_button
         toolbar = ttk.Frame(tab)
         toolbar.pack(fill='x')
-        sleep_button = add_hibernate_button(toolbar)
-        sleep_button.pack(side='right',padx=6)
-        print("Power control:",sleep_button.cget('text'),flush=True)
+        if not observer:
+            sleep_button = add_hibernate_button(toolbar)
+            sleep_button.pack(side='right',padx=6)
+            print("Power control:",sleep_button.cget('text'),flush=True)
+        else:
+            ttk.Label(toolbar,text='Read only  ·  Use the original Studio for controls',foreground='#09576b').pack(side='right')
         display = tk.StringVar(value='Reading the current batch…')
         ttk.Label(toolbar,textvariable=display,foreground='#09576b',wraplength=1080).pack(side='left',anchor='w')
         def update_pace():
@@ -122,15 +130,16 @@ def launch(start):
                     text += '    ·    '+report['status']
                     if (folder/'NorthridgeGate.json').is_file():
                         text += '    ·    Full Northridge '+read(folder/'NorthridgeGate.json')['status']
-                elif any(r['stage']=='paused' for r in report['active']):
+                elif state.get('held') or (folder/'HOLD').exists() or any(r['stage']=='paused' for r in report['active']):
                     text += '    ·    Solver paused'
                 elif age > 90:
                     text += '    ·    No recent supervisor update'
                 elif 'motion_s_per_hour' in report:
                     text += (f"    ·    {report['motion_s_per_hour']:.1f} s motion/hour"
-                             f"    ·    ~{report['transient_days_at_current_pace']:.1f} days of solving left at this pace")
+                             f"    ·    ~{report['transient_days_at_current_pace']:.1f} active days left at this pace")
                 else:
-                    text += '    ·    Measuring pace'
+                    note = next((r['timing_note'] for r in report['active'] if r.get('timing_note')), 'Measuring pace')
+                    text += '    ·    ' + note
                 if report['status']=='RUNNING' and (folder/'Parallel.json').is_file():
                     limit = read(folder/'Parallel.json')
                     if limit.get('batch')==folder.name:
@@ -144,7 +153,7 @@ def launch(start):
                 display.set('Quick check timing unavailable — '+str(exc)[:95])
             win.after(30000,update_pace)
         update_pace()
-    gui.build_tab(tab,load_case(root/'M0'),lambda:linked,guarded,launch_verified_quick=start,monitor_quick=not start)
+    gui.build_tab(tab,load_case(root/'M0'),lambda:linked,guarded,launch_verified_quick=start,monitor_quick=not start,observer=observer)
     def describe():
         def widgets(frame):
             for child in frame.winfo_children():
@@ -156,18 +165,18 @@ def launch(start):
         if not start: print(display.get(),flush=True)
         for row in records:
             if row['Status']=='RUNNING':
-                print('Live row',*(row[k] for k in ('Case','Pair','Dir','Time s','Drift X %','Drift Y %','Vx kN','Vy kN','Wall/pier','Hinge rad')),flush=True)
+                print('Live row',*(row[k] for k in ('Case','Pair','Dir','Time s','Drift X %','Drift Y %','Vx kN','Vy kN','Wall/pier','Hinge rad','Pace','Left h')),flush=True)
         print('Visible rows',len(records),'active',sum(r['Status']=='RUNNING' for r in records),
               'waiting',sum(r['Status'].startswith('WAITING') for r in records),flush=True)
     win.after(1200,describe)
     win.after(7200,describe)
     win.after(12600,describe)
-    print('GUI started', 'requested queue' if start else 'monitor', flush=True)
+    print('GUI started', 'requested queue' if start else ('observer' if observer else 'monitor'), flush=True)
     win.mainloop()
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
-    parser.add_argument('action',choices=['stage','start','monitor'])
+    parser.add_argument('action',choices=['stage','start','monitor','observe'])
     args=parser.parse_args()
     if args.action=='stage':stage()
-    else:launch(args.action=='start')
+    else:launch(args.action=='start',observer=args.action=='observe')

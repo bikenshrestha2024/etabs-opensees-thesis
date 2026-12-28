@@ -14,7 +14,7 @@ import json
 from pathlib import Path
 import time
 
-from components.nonlinear_time_history import rejected_steps, step_performance
+from components.nonlinear_time_history import active_timing, rejected_steps, step_performance
 from components.nonlinear_time_history.damped_outrigger import outcome
 
 PLATE_FORCES = 6        # shear, axial force and moment in the plane of the wall, shear and moment out of it, torsion
@@ -125,6 +125,8 @@ def describe(folder, now=None, alive=process_alive):
     drift = result.get("peak_drift") or {k: v["ratio"] for k, v in (result.get("drift_screen") or {}).items()}
     changed = [p.stat().st_mtime for p in (pace_file, folder / "Progress.json", folder / "Inputs.json") if p and p.is_file()]
     quiet = now - max(changed) if changed else 0.0
+    steps = step_performance.read(pace_file.parent) if pace_file else []
+    measured_clock = active_timing.measure(pace_file.parent, pace, steps) if pace_file else None
     if done:
         state = "FULL RECORD" if full else "SHORT TRIAL"
         meaning = "Reached its end. Check energy, reactions and drift before use." if full else "Only part of the record. Not an earthquake result."
@@ -133,8 +135,12 @@ def describe(folder, now=None, alive=process_alive):
     else:
         running = alive(folder)
         usual = (pace.get("solver_and_recovery_s", 0) + pace.get("capture_s", 0)) / max(1, pace.get("intervals", 1))
+        if measured_clock and measured_clock['ready']:
+            usual = measured_clock['elapsed_s'] / max(1, pace.get('intervals', 1))
         if running is False:
             state, meaning = "ENDED EARLY", "The process is gone and no result was saved. Its accepted steps stay in the folder."
+        elif measured_clock and measured_clock['paused']:
+            state, meaning = "PAUSED LIVE", "Pause requested or acknowledged. Remaining time is hidden."
         elif quiet > max(QUIET_MIN_S, QUIET_FACTOR * usual):
             state = "STUCK ON ONE STEP"
             meaning = f"No accepted step for {quiet / 60:.0f} min. A step usually took {usual:.0f} s."
@@ -146,19 +152,32 @@ def describe(folder, now=None, alive=process_alive):
                 else "Building the model or applying gravity.")
     if rows and not done:
         meaning = f"{meaning} {moving(rows)}".strip()
-    if pace_file:
+    if measured_clock and measured_clock.get('reason'):
+        meaning += " " + measured_clock["reason"] + "."
+    if pace_file and not measured_clock:
         meaning = f"{meaning} {step_performance.sentence(pace_file.parent)}".strip()
     show = lambda value, digits: "" if value is None else round(value, digits)
-    speed = step_performance.pace(pace_file.parent, target) if pace_file else {}
+    speed = {}
+    if measured_clock and measured_clock['ready']:
+        sample = steps[-measured_clock['sample_steps']:]
+        speed = dict(seconds=measured_clock['seconds'])
+        if sample:
+            speed['iterations'] = sum(r['iterations'] for r in sample)/len(sample)
+        if target:
+            speed['hours_left'] = max(0., target-measured_clock['accepted_s'])/measured_clock['rate']/3600
+    elif pace_file and not measured_clock:
+        speed = step_performance.pace(pace_file.parent, target)
     # One interval may require multiple committed substeps. The initial gravity
     # snapshot adds one row, but advances no physical time.
     intervals = pace.get("intervals", 0)
     solver = pace.get("solver_and_recovery_s", 0.)
     capture = pace.get("capture_s", 0.) + pace.get("csv_s", 0.)
+    if measured_clock:
+        solver = measured_clock.get('solver_s', 0.)
+        capture = measured_clock.get('recording_s', 0.)
     total = solver + capture
     measured = intervals > 0 and total > 0
-    # The last steps tell more than the average, because steps take longer once the building is damaged.
-    hours = speed["hours_left"] if "hours_left" in speed else (pace.get("estimated_remaining_s") or 0.) / 3600
+    hours = speed.get("hours_left", 0. if measured_clock else (pace.get("estimated_remaining_s") or 0.) / 3600)
     return dict(layout=card.get("layout") or folder.parents[2].name, event=plan.get("event", ""), direction=plan.get("orientation", ""),
                 accepted_steps=pace["accepted_rows"] - 1 if pace.get("accepted_rows") else "",
                 s_per_interval=round(total / intervals, 4) if measured else "",
@@ -169,7 +188,8 @@ def describe(folder, now=None, alive=process_alive):
                 model={"NONLINEAR_RC": "Fully nonlinear", "ELASTIC_TOWER": "Elastic tower"}.get(plan.get("level"), ""),
                 state=state, reached_s=show(reached, 3), target_s=show(target, 2) if target else "full record",
                 rejected=len(rows) if rows else "", minutes_since_update="" if done or failed else show(quiet / 60, 0),
-                pace=f"{speed['iterations']:.1f} iter, {speed['seconds']:.1f} s" if speed else "",
+                pace=((f"{speed['iterations']:.1f} iter, " if "iterations" in speed else "") + f"{speed['seconds']:.1f} s"
+                      if speed and state != "PAUSED LIVE" else ""),
                 energy_error_percent="" if energy is None else round(100 * energy, 3),
                 peak_drift_x_percent=show(None if "X" not in drift else 100 * drift["X"], 3),
                 peak_drift_y_percent=show(None if "Y" not in drift else 100 * drift["Y"], 3), meaning=meaning, folder=str(folder))

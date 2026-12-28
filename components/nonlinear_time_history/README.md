@@ -36,6 +36,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [buckling_braces.py](buckling_braces.py)
 - [rejected_steps.py](rejected_steps.py)
 - [step_performance.py](step_performance.py)
+- [active_timing.py](active_timing.py)
 - [run_health.py](run_health.py)
 - [designed_reinforcement.py](designed_reinforcement.py)
 - [building_exploratory.py](building_exploratory.py)

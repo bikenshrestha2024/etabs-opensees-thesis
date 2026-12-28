@@ -380,8 +380,8 @@ def result_row(name, saved, now=None, alive=run_health.process_alive, *, live=No
             r = dict(r, accepted_s=health["reached_s"], target_s=target)
             status = "RUNNING"
         pace = health["pace"]
-        if left is None and health["remaining_hours"] != "":
-            left = health["remaining_hours"]
+        if plan["level"] == "NONLINEAR_RC" or left is None:
+            left = health["remaining_hours"] if health["remaining_hours"] != "" else None
         if health["state"] == "ENDED EARLY":
             status = "Ended early"
         elif plan["level"] == "NONLINEAR_RC":
@@ -396,7 +396,7 @@ def result_row(name, saved, now=None, alive=run_health.process_alive, *, live=No
             if control.get("status") == "PAUSED_LIVE":
                 status, left, pace = "PAUSED LIVE", None, ""
             elif control.get("pause_requested"):
-                status = "PAUSE REQUESTED"
+                status, left, pace = "PAUSE REQUESTED", None, ""
     preview = live is not None and active and status != "Ended early" and plan["level"] == "NONLINEAR_RC"
     if preview or closed and live:
         r = {**live, **r}
@@ -1019,7 +1019,7 @@ def _flow(parent, parts, gap=4, start=1000):
     parent.bind("<Configure>", lambda event: place(event.width) if event.widget is parent else None, add="+")
 
 
-def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, monitor_quick=False):
+def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, monitor_quick=False, observer=False):
     """Lay out the run form. ``linked_cases`` returns the verified M0 to M6 folders.
 
     [REF docs/source/components/ui/studio_damped_nltha.py.md]
@@ -1226,7 +1226,7 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
             return
         cost.set(f"{info['accepted_steps']} accepted steps   ·   {info['s_per_interval']} s per interval   ·   "
                  f"Solver and retries {info['solver_hours']} h   ·   Recording {info['capture_hours']} h "
-                 f"({info['capture_percent']}%)   ·   Time excludes setup and reports.")
+                 f"({info['capture_percent']}%)   ·   Active time excludes pauses, sleep, setup and reports.")
 
     table.bind("<<TreeviewSelect>>", show_cost)
     show_cost()
@@ -1329,7 +1329,7 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
 
         [REF docs/source/components/ui/studio_damped_nltha.py.md]
         """
-        from components.nonlinear_time_history.pilot_control import read_status, request_pause
+        from components.nonlinear_time_history.pilot_control import read_status
         chosen, queues = table.selection(), live_queues(case.root.parent)
         if not chosen:
             raise ValueError("Select a run in the table first.")
@@ -1359,7 +1359,7 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
             if twin:
                 control = read_status(twin[1]["folder"] / "Control") or {}
                 if twin[1]["folder"] == saved["folder"] and _live_control(saved["folder"], control, run_health.process_alive) and control["pause_requested"]:
-                    request_pause(saved["folder"] / "Control", paused=False, run_id=control["run_id"])
+                    queue_control.request_pause(saved["folder"] / "Control", paused=False, run_id=control["run_id"])
                     notes.append(f"{title} continues.")
                     continue
                 reached, target = described(*twin)[3:5]
@@ -1473,7 +1473,8 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
     def refresh(again=True):
         nonlocal timer
         try:
-            queue.pump()
+            if not observer:
+                queue.pump()
             roots = {name: (Path(root), digest) for name, root, digest in cases()}
             queues = live_queues(case.root.parent)
             queue.beside = any(j["status"] == "RUNNING" for q in queues for j in q["jobs"])
@@ -1520,7 +1521,7 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
             else:
                 covered.set("Select one motion for its XY and YX history. Start checks each selected plan separately.")
             hold = queue.on_hold or any(queue_control.held(q["folder"]) for q in queues)
-            paused = queue_control.apply([saved["folder"] for _, saved in open_runs()], True) if hold else None
+            paused = queue_control.apply([saved["folder"] for _, saved in open_runs()], True) if hold and not observer else None
             bad = [j for j in queue.finished if j["process"].returncode]
             for other in queues:
                 count = {s: sum(j["status"] == s for j in other["jobs"]) for s in ("RUNNING", "WAITING", "DONE", "FAILED")}
@@ -1529,7 +1530,9 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
                 line.set(f"{len(queue.active)} running · {len(queue.waiting)} waiting · {len(queue.finished)} ended"
                          + (f" · {len(bad)} with errors, see {bad[-1]['log'].name}" if bad else "")
                          + (" · waiting runs start only while this window is open" if queue.waiting else ""))
-            if hold:
+            if hold and observer:
+                line.set("Queue on hold. Timing resumes when the runs continue.")
+            elif hold:
                 line.set(f"All runs on hold. {len(paused['held'])} stop at their next step"
                          + (f", {len(paused['setup'])} still in setup are held as soon as they can" if paused["setup"] else "")
                          + ". Nothing new starts. Keep the PC on or hibernate it. Press Resume all to continue.")
@@ -1587,14 +1590,17 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
             line.set(f"Up to {wanted} parallel runs. The next one starts when enough memory is free." if newer(other) else
                      f"This queue was started by an older version and keeps {other['workers']} runs until it ends.")
 
-    worker_box.bind("<<ComboboxSelected>>", change_limit)
+    if observer:
+        worker_box.configure(state="disabled")
+    else:
+        worker_box.bind("<<ComboboxSelected>>", change_limit)
 
     def live_control(paused):
         """Pause or resume one selected transient worker without closing OpenSees.
 
         [REF docs/source/components/ui/studio_damped_nltha.py.md]
         """
-        from components.nonlinear_time_history.pilot_control import read_status, request_pause
+        from components.nonlinear_time_history.pilot_control import read_status
         ids = table.selection()
         if len(ids) != 1 or ids[0] not in folders:
             raise ValueError("Select one live run.")
@@ -1612,7 +1618,7 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
             raise ValueError("All runs are paused. Press Resume all.")
         if not _live_control(folders[ids[0]], state, run_health.process_alive):
             raise ValueError("This run still builds the model or applies gravity. Pause all also holds it as soon as it can.")
-        request_pause(path, paused=paused, run_id=state["run_id"])
+        queue_control.request_pause(path, paused=paused, run_id=state["run_id"])
         cost.set("Pause requested. Wait for PAUSED LIVE before hibernating. Keep the worker open."
                  if paused else "Resume requested for the selected live worker.")
 
@@ -1754,11 +1760,12 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
               ("10   All layouts", (("Same bars M0–M6", same_bars), ("Steel design", steel), ("Elastic member check", elastic),
                                    ("Size dampers", dampers), ("Compare layouts", compare), ("Check all records", records))))
     frames = []
-    for title, buttons in groups:
+    for title, buttons in (() if observer else groups):
         frames.append(ttk.LabelFrame(actions, text=title, padding=(4, 1)))
         for column, (text, fn) in enumerate(buttons):
             ttk.Button(frames[-1], text=text, command=guarded(fn)).grid(row=0, column=column, padx=2)
-    _flow(actions, frames)
+    if frames:
+        _flow(actions, frames)
     try:
         reload_pairs()
     except (OSError, ValueError, KeyError, TypeError) as exc:
@@ -1767,7 +1774,9 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
     win.after(400, show_sizes)
     if launch_verified_quick or monitor_quick:
         quick_check()
-    if launch_verified_quick:
+    if observer:
+        line.set("Read-only monitor. Use the original Studio for controls.")
+    elif launch_verified_quick:
         start(authorized_queue=True)
     def release_reader(event):
         if event.widget is win:
