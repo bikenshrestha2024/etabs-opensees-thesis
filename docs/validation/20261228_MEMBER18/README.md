@@ -15,6 +15,8 @@ The offline verifier needs no local queue. To repeat the extractions, retain the
 
 ## Separate whole-building comparisons
 
+The [96-mode M0 ULS archive](Taper17/M0_ULS_modal96.zip) includes modal tables, story shapes and the solver JSON with a portable relative path to the shapes. Both directions now satisfy the modal mass screen. The [M0 SLS archive](Taper17/M0_SLS_spectra.zip) contains six response-spectrum cases including the drift and modal force equilibrium records. The two archives cover different limit states. The higher-mode ULS spectrum is still in progress.
+
 `Study18/global_pair.py inspect` compared M6 Loma Prieta XY and YX at the solver boundary. It checked the case and configuration, the record hashes, reinforcement, walls, FVD list and other settings. The two identity JSONs record the sole physical change. The `watch` mode requires the isolated output paths to be unused and waits for measured headroom. Never start a duplicate monitor. No global response at axial ratio 1.0 is claimed in the snapshot.
 
 The M0 Taper17 study retains the lower four plates of 55, 55, 45 and 45 mm. [First-order combination data](Taper17/FirstOrderBasis.json) and [SLS combination evidence](Taper17/M0_SLS_actions.zip) are separate from the gravity-preloaded modal case. The unrounded ULS Y mass at 48 modes is 90.000728% in the first-order analysis and 89.999159% with gravity preload. Neither the hinge screens nor the first-order results replace that spectrum calculation.

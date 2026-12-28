@@ -64,6 +64,29 @@ def verify():
     with ZipFile(HERE/'Taper17/M0_SLS_actions.zip') as z:
         manifest=json.loads(z.read('Manifest.json'))
         for name,h in manifest['sha256'].items():assert hashlib.sha256(z.read(name)).hexdigest()==h
+    with ZipFile(HERE/'Taper17/M0_ULS_modal96.zip') as z:
+        assert z.testzip() is None
+        modal=json.loads(z.read('NBC105_Modal_V111.json'))
+        assert modal['returned_modes']==96 and modal['story_mode_shapes_csv'] in z.namelist()
+        for axis,first in [('X',8),('Y',61)]:
+            cumulative=np.cumsum([r['U'+axis+'_participation_percent']for r in modal['rows']])
+            assert np.argmax(cumulative>=90)+1==first
+            r,=[v for v in read(R/'Taper17_M0_modal.csv') if v['modes']=='96' and v['axis']==axis and v['state']=='ULS']
+            assert math.isclose(cumulative[-1],float(r['mass_pct'])) and r['model_sha256']==modal['model_sha256']
+    with ZipFile(HERE/'Taper17/M0_SLS_spectra.zip') as z:
+        assert len(z.namelist())==13 and z.testzip() is None
+        data=json.loads(z.read('MRSM_Results_V132.json'))
+        rows=[r for r in read(R/'Taper17_M0_MRSM.csv') if r['state']=='SLS']
+        assert len(rows)==6 and set(data)=={r['case']for r in rows}
+        for row in rows:
+            result=data[row['case']]
+            assert result['model_sha256']==row['model_sha256']
+            assert len(result['modal_rows'])==48 and result['mass_participation_percent']>=90
+            assert math.isclose(float(row['raw_kN'])*float(row['force_factor']),float(row['scaled_kN']),rel_tol=1e-6)
+            assert abs(float(row['support_kN'])/float(row['scaled_kN'])-1)<.0001
+            peak=max(result['stories'],key=lambda s:s['design_drift_ratio'])
+            assert int(row['floor'])==peak['story_number']
+            assert float(row['peak_drift'])==peak['design_drift_ratio']<float(row['limit'])==.006
     idx=read(ROOT/'REPORTS/INDEX.csv')
     for ext in ('xlsx','docx'):
         p,=R.glob('*.'+ext)

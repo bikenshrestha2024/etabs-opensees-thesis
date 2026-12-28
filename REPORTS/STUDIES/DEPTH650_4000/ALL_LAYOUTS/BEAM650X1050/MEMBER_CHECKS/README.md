@@ -26,6 +26,8 @@ M0 Loma Prieta YX and M0 Gorkha YX have three plate components. Retain their rep
 
 ## Separate Taper17 candidate
 
+**M0 update.** With 96 modes, ULS mass reached 95.29614% in X and 93.13264% in Y. Y first crossed 90% at mode 61. The [six M0 serviceability cases](Taper17_M0_MRSM.csv) reached peak drifts of 0.10748% and 0.13454%. The ULS spectrum remains pending in this snapshot. A completed mass check alone does not qualify the candidate.
+
 [M0 ESM and P–Δ](Taper17_M0_ESM.csv) · [M0 modal mass](Taper17_M0_modal.csv) · [Reproduction files](https://github.com/bikenshrestha2024/etabs-opensees-thesis/tree/main/docs/validation/20261228_MEMBER18)
 
 The 55/55/45/45 mm plate schedule with 36 above, revised Fe550 reinforcement and CHS 406.4 × 20 remains separate. At 40 and 48 modes the gravity-loaded M0 ULS Y mass was 89.999159%. The first-order MRSM combination basis gave 90.000728%. Use full precision. ULS ESM here is for comparison. See [NBC 105:2025](https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf) §§3.2, 5.1 and 7.3.

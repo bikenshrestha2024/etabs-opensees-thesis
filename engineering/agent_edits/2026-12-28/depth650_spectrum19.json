@@ -1,0 +1,28 @@
+{
+  "task": "Verify Taper17 M0 higher-mode mass participation and six gravity-loaded SLS spectra",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-28T17:23:48Z",
+  "branch": "main",
+  "base_sha": "4b2174ed",
+  "edited_paths": [
+    "REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/MEMBER_CHECKS/Depth650_Member_Checks_Axial_FVD_2026-12-28.docx",
+    "REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/MEMBER_CHECKS/Depth650_Member_Checks_Axial_FVD_2026-12-28.xlsx",
+    "REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/MEMBER_CHECKS/README.md",
+    "REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/MEMBER_CHECKS/Taper17_M0_modal.csv",
+    "REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/MEMBER_CHECKS/Taper17_M0_MRSM.csv",
+    "REPORTS/INDEX.csv",
+    "docs/validation/20261228_MEMBER18/verify.py",
+    "docs/validation/20261228_MEMBER18/README.md",
+    "docs/validation/20261228_MEMBER18/LP12_work/tabs18.py",
+    "docs/validation/20261228_MEMBER18/LP12_work/doc18.py",
+    "docs/validation/20261228_MEMBER18/Taper17/M0_SLS_spectra.zip",
+    "docs/validation/20261228_MEMBER18/Taper17/M0_ULS_modal96.zip"
+  ],
+  "existing_code_search": "Checked the isolated 48-mode and 96-mode gravity-loaded results against headless_stage_runs, prior first-order combinations and Studio member snapshot.",
+  "finding": "Mode 61 first carries Y above 90 percent in M0 ULS. Forty and 48 modes both missed it despite the rounded display.",
+  "change": "Add the M0 96-mode shape and mass archive and the six SLS spectra with equilibrium records. Extend the offline verifier, workbook, Word review and data tables.",
+  "result": "Gravity-loaded M0 ULS modal mass is 95.29614 percent X and 93.13264 percent Y. SLS MRSM drifts reached 0.10748 and 0.13454 percent. ULS MRSM is still pending and active NLTHA workers were not changed.",
+  "test_result": "Recalculated cumulative mass and checked the reported storeys, forces, support shear and scales against six explicit spectra. Verified 12 workbook sheets and rendered five Word pages.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED"
+}

@@ -46,15 +46,30 @@ for state in ('ULS','SLS'):
   e=d['esm_axes'][a];z=ray['axes'][a];t=d['summary'][a]
   assert abs(e['adopted_s']-min(1.25*z['empirical_s'],z['rayleigh_s']))<1e-6
   m0.append(dict(layout='M0',state=state,axis=a,empirical_s=z['empirical_s'],cap_s=1.25*z['empirical_s'],rayleigh_s=z['rayleigh_s'],adopted_s=e['adopted_s'],static_kN=e['base_shear_kN'],ESM_drift=t['design_drift'],drift_limit=t['limit'],storey=t['storey'],pdelta_at_drift=t['pdelta_ratio_at_worst_storey'],theta_max=t['theta_max'],purpose='Eligible' if e['eligible'] else 'Comparison only',model_sha256=ids['model_sha256']))
- for directory,n in [(b/'M0_first40',40),(b/'Cases/M0',48)]:
+ for directory,n in [(b/f'M0_first{num}',num) for num in (40,48,96,160,240)]+[(b/'Cases/M0',None)]:
   paths=list((directory/'04_MODAL/RUNS'/state).rglob('NBC105_Modal_V111.json'))
   if not paths:continue
   path,=paths
   z=load(path)
+  if n is None:n=z['returned_modes']
   assert z['returned_modes']==n and z['model_sha256']==ids['model_sha256']
   for a in 'XY':
    mass=z['cumulative_U'+a+'_percent']
    modes.append(dict(layout='M0',state=state,axis=a,modes=n,mass_pct=mass,threshold_pct=90,coverage='Within' if mass>=90 else 'Below',model_sha256=ids['model_sha256']))
+spectrum=[]
+for state in ('ULS','SLS'):
+ files=list((b/'Cases/M0/05_MRSM/RUNS'/state).rglob('MRSM_Results_V132.json'))
+ if not files:continue
+ source,=files; data=load(source)
+ assert set(data)=={a+'_E'+q for a in 'XY'for q in ('0','minus','plus')}
+ for label,case in sorted(data.items()):
+  assert case['model_sha256']==ids['model_sha256'] and case['limit_state']==state and case['mass_participation_percent']>=90
+  assert len(case['stories'])==25 and case['modal_support_recovery']=='GRAVITY_TANGENT'
+  peak=max(case['stories'],key=lambda f:f['design_drift_ratio'])
+  col=case['scaled_modal_base_shear_kN']
+  assert abs(case['reference_ESM_base_shear_kN']-next(j['static_kN']for j in m0 if j['state']==state and j['axis']==label[0]))<.01
+  spectrum.append(dict(layout='M0',state=state,case=label,modes=len(case['modal_rows']),mass_pct=case['mass_participation_percent'],raw_kN=case['unscaled_modal_base_shear_kN'],force_factor=case['force_scale'],scaled_kN=col,peak_drift=peak['design_drift_ratio'],limit=float(read(str(source.parent/(state+'_'+label+'_Drift_V132')))[0]['limit_ratio']),floor=peak['story_number'],support_kN=case['scaled_support_base_shear_kN'],status=case['status'],model_sha256=case['model_sha256']))
+save('Taper17_M0_MRSM',spectrum)
 save('Taper17_M0_ESM',m0);save('Taper17_M0_modal',modes)
 add('Decision','M0–M6    /    Where the member checks need review','Depth650 P36 • 16 completed ULS windows. The live model is unchanged. Taper17 results are reported separately.','Question|Evidence|Finding|Implication','25 34 30 48',[
  ['Can the sizes be finalized?','304 project screens from 16 completed windows','No screen above 1','132 comparisons exceed a reference. Six plate interactions have no concurrent forces.'],
@@ -62,7 +77,7 @@ add('Decision','M0–M6    /    Where the member checks need review','Depth650 P
  ['Does axial restraint matter?','M6 • 40 receiver segments in each orientation','Median shear ×1.855 XY and ×1.925 YX','Same end rotations. The whole-building response can redistribute forces. Keep the production setting.'],
  ['Are the dampers active?','160 device histories • Loma Prieta','M6 dashpot work 6.27% XY and 7.74% YX of input','Peak force on storey 25 and peak movement on storey 13. Responses vary by axis.'],
  ['Which plate needs attention?','M6 • Loma Prieta XY • floor 1','N–M–V reference 1.90237','Check concurrent recovery and composite force transfer at X6_Z0-2.5_X6-8.'],
- ['Change waiting jobs?','Taper17 • 55/55/45/45 then 36 mm','Hold for matched evidence','M0 ULS missed Y mass at 40 and 48 modes. Verify greater coverage and all seven layouts before promotion.']],ht=53)
+ ['Change waiting jobs?','Taper17 • 55/55/45/45 then 36 mm','Hold for matched evidence','M0 ULS reached 95.30% X and 93.13% Y mass at 96 modes. The ULS spectrum and other layouts remain open.']],ht=53)
 add('Checks','Member checks    /    Governing locations and receiver segments','Filter by layout, earthquake, orientation and member. OVER means a project screen exceeds its limit. REVIEW is an above-reference comparison. Blank values are unavailable. Record s is the original earthquake time.','Case|Earthquake|Dir|Member|Result|D/C|Basis|Storey|Object or pier|Check|Record s|Demand|Limit or ref.|Unit|Part|Remark|Interpretation|Run','9 16 7 18 15 12 17 9 35 31 12 15 15 24 8 55 55 47',select(rows,'layout earthquake direction member status ratio role storey object check time_s demand capacity unit part remark basis run'),'G:u L:u M:u N:u',59)
 calc=[]
 for a in ['XY','YX']:
@@ -82,5 +97,6 @@ add('Response','Loma Prieta    /    Changes from matched braced layouts','Negati
 add('Taper17','Separate candidate    /    M0 equivalent static results','Taper17 gravity load 353,915.87 kN. Storeys 13 and 25 are 3.8 m, the rest 4.0 m. ULS static results are comparisons for this 99.6 m building. Check response spectra and independent frame strength before sizing.','Case|State|Axis|Empirical s|Cap s|Rayleigh s|Adopted s|Shear kN|Drift|Limit|Floor|P–Δ factor|Max θ|Use','9 9 8 13 12 12 12 14 13 13 9 13 12 24',select(m0,'layout state axis empirical_s cap_s rayleigh_s adopted_s static_kN ESM_drift drift_limit storey pdelta_at_drift theta_max purpose'),'E:z F:z G:z H:z I:m J:p K:p M:z N:z',21)
 add('Modal mass','Separate candidate    /    Taper17 M0 mass participation','Use the unrounded value. This page covers the modal mass test only. Increasing the mode count retains the same geometry, materials and loads.','Case|State|Axis|Modes|Mass %|Minimum %|Mass check','13 14 13 16 22 20 25',select(modes,'layout state axis modes mass_pct threshold_pct coverage'),'F:u',22)
 add('Trace','Completed P36 windows    /    Evidence and identity','Run names match the exact Studio result folders. Windows.csv contains SHA-256 values for inputs and archives. Data are quick checks, not full records.','Case|Earthquake|Dir|Part|Run name|Archive SHA-256','8 16 8 8 56 77',select(win,'layout earthquake direction part run archive_sha256'),ht=25)
+add('Spectra','Separate candidate    /    M0 gravity-loaded response spectra','Six signed and centred cases per complete state. The design drift is the largest across 25 floors for that case. A missing state is pending. Force scaling and results apply to Taper17 M0 alone.','Case|State|Motion|Modes|Mass %|Raw kN|Force scale|Scaled kN|Max drift|Limit|Floor|Support kN|Use','10 10 14 10 14 14 13 14 13 12 9 15 48',select(spectrum,'layout state case modes mass_pct raw_kN force_factor scaled_kN peak_drift limit floor support_kN status'),'F:u G:m H:z I:m J:p K:p M:m',34)
 Path('v18tabs.json').write_text(json.dumps(tabs,ensure_ascii=False,allow_nan=False),encoding='utf8')
 print(len(tabs),len(rows),len(ch),[(i['state'],i['axis'],i['modes'],round(i['mass_pct'],4)) for i in modes])
