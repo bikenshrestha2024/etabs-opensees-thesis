@@ -1007,6 +1007,7 @@ Date,Editor,Model,Title,Path
 2026-12-28,Codex,GPT-6,Highlight finished NLTHA runs below the live queue in Studio,engineering/agent_edits/2026-12-28/depth650_finished_rows.json
 2026-12-28,Codex,GPT-6,Preserve Depth650 published checks and compare installed M0 to M6 reinforcement and plate recorders,engineering/agent_edits/2026-12-28/depth650_session_review.json
 2026-12-28,Codex,GPT-6,Unify the Depth650 active clock and run controls in Studio,engineering/agent_edits/2026-12-28/depth650_single_studio.json
+2026-12-28,Codex,GPT-6,Evaluate first 12 completed Depth650 intervals and compare M0–M6 Loma Prieta XY,engineering/agent_edits/2026-12-28/depth650_sizing_review12.json
 2026-12-28,Claude Code,Claude Opus 5.6,Free space on the system drive without losing a result,engineering/agent_edits/2026-12-28/older_results_on_second_drive.json
 2026-12-28,Claude Code,Claude Opus 5.6,Move nine more older result folders to the second drive,engineering/agent_edits/2026-12-28/older_results_second_move.json
 2026-12-28,Claude Code,Claude Opus 5.6,"Start the next run when one ends, also when memory is short",engineering/agent_edits/2026-12-28/queue_memory_of_running_solvers.json

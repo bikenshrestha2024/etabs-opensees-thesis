@@ -1,0 +1,19 @@
+{
+  "task": "Evaluate first 12 completed Depth650 intervals and compare M0–M6 Loma Prieta XY",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-28T14:12:30Z",
+  "branch": "main",
+  "base_sha": "4c5f9b39",
+  "edited_paths": [
+    "docs/validation/20261227_DEPTH650_4000/SizingReview12/Depth650_Loma_Prieta_XY_M0-M6_12_windows_2026-12-28.xlsx",
+    "docs/validation/20261227_DEPTH650_4000/SizingReview12/Depth650_Loma_Prieta_XY_M0-M6_12_windows_2026-12-28.docx",
+    "docs/validation/20261227_DEPTH650_4000/SizingReview12/README.md"
+  ],
+  "existing_code_search": "Matched the 12 published receipts, response exports, common schedules, design identities, component demand tables and energy balances. Coordinated via issue 75.",
+  "finding": "All deciding screens met. Separate comparisons require review, especially M6 plate interaction. Paired layouts show lower Y drift but higher X drift. Eight windows need complete plate recorders.",
+  "change": "Add a 23-sheet workbook and five-page Word report with location schedules, device estimates, results, citations, eight repeat remarks and limitations. Preserve the original M6 grouped travel label and report its corrected individual location separately.",
+  "result": "Only completed intervals at the stated snapshot enter the review. No solver or queue changes. Seven original processes advanced with the corrected time calculation. Final sizing, connection transfer and physical damper qualification remain open.",
+  "test_result": "Matched all 12 model and design hashes. Checked 9662 data rows, 74 formula results and 24 hyperlink targets against the snapshot. Passed spreadsheet style, formula and part order checks. Rendered and reviewed all five Word pages.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED"
+}
