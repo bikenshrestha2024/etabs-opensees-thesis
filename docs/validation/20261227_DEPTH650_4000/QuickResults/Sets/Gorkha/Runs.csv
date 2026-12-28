@@ -7,7 +7,7 @@ M4,YX,1,Waiting,42.38,48.38,,,,,,,,,,,,,,,
 M5,YX,1,Waiting,42.38,48.38,,,,,,,,,,,,,,,
 M6,YX,1,Waiting,42.38,48.38,,,,,,,,,,,,,,,
 M0,XY,1,Finished,41.785,49.285,322.94,384.4,4.285,725.7,5.478,0.5108,0.9531,60243,66850,0.7942,Walls: shear of a single pier,Met,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/03_M0_Gorkha_XY_Results_1018a4.xlsx,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/03_M0_Gorkha_XY_Results_c09420.docx,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/window_03_M0.zip
-M1,XY,1,Waiting,41.785,49.285,,,,,,,,,,,,,,,
+M1,XY,1,Finished,41.785,49.285,322.94,370.6,5.445,689.2,5.428,0.4628,0.9392,60465,69688,0.843,Walls: shear of a single pier,Met,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/03_M1_Gorkha_XY_Results_762c53.xlsx,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/03_M1_Gorkha_XY_Results_83f223.docx,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/window_03_M1.zip
 M2,XY,1,Waiting,41.785,49.285,,,,,,,,,,,,,,,
 M3,XY,1,Waiting,41.785,49.285,,,,,,,,,,,,,,,
 M4,XY,1,Waiting,41.785,49.285,,,,,,,,,,,,,,,
