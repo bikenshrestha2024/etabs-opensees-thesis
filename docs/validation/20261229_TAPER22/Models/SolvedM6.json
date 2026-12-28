@@ -1,0 +1,136 @@
+{
+  "model_sha256": "d47515678c61c109d7d2bdb2d5196e71b8eabdc775895b4193541406733d33ec",
+  "config_sha256": "d3b585c0a198104a6a20c425efb1f6106b1a41632f16071dd38e74dc9c2d8b4e",
+  "jobs": [
+    {
+      "key": "GRAVITY",
+      "pid": 33348,
+      "seconds": 67.7,
+      "stage": "GRAVITY",
+      "started": 1798483668.0195131,
+      "state": "",
+      "status": "DONE",
+      "title": "Gravity 1.0D + 1.0L"
+    },
+    {
+      "key": "LOAD_PATH",
+      "pid": 13512,
+      "seconds": 41.8,
+      "stage": "GRAVITY",
+      "started": 1798483735.7325432,
+      "state": "",
+      "status": "DONE",
+      "title": "Gravity 1.0D + 1.0L"
+    },
+    {
+      "key": "IS_INITIAL",
+      "pid": 14756,
+      "seconds": 137.1,
+      "stage": "IS_INITIAL",
+      "started": 1798483777.5334,
+      "state": "ULS",
+      "status": "DONE",
+      "title": "IS 16700 \u00a77.2(d) initial P-Delta \u00b7 1.2D + 0.5L \u00b1 1.5E (NBC ULS)"
+    },
+    {
+      "key": "COMBINATIONS_ULS",
+      "pid": 30296,
+      "seconds": 104.4,
+      "stage": "COMBINATIONS",
+      "started": 1798483914.6276243,
+      "state": "ULS",
+      "status": "DONE",
+      "title": "NBC load combinations (ESM and MRSM)"
+    },
+    {
+      "key": "RAYLEIGH_ULS",
+      "pid": 21100,
+      "seconds": 21.7,
+      "stage": "RAYLEIGH",
+      "started": 1798484019.141044,
+      "state": "ULS",
+      "status": "DONE",
+      "title": "Rayleigh period, floor by floor (NBC 105 \u00a75.1.1)"
+    },
+    {
+      "key": "DRIFT_ULS",
+      "pid": 11536,
+      "seconds": 231.2,
+      "stage": "DRIFT",
+      "started": 1798484040.8917735,
+      "state": "ULS",
+      "status": "DONE",
+      "title": "ESM drift and P-Delta"
+    },
+    {
+      "key": "MODAL_ULS",
+      "pid": 36256,
+      "seconds": 42.1,
+      "stage": "MODAL",
+      "started": 1798484272.1215606,
+      "state": "ULS",
+      "status": "DONE",
+      "title": "Modal"
+    },
+    {
+      "key": "MRSM_ULS",
+      "pid": 10544,
+      "seconds": 180.6,
+      "stage": "MRSM",
+      "started": 1798484314.224691,
+      "state": "ULS",
+      "status": "DONE",
+      "title": "Response spectrum"
+    },
+    {
+      "key": "COMBINATIONS_SLS",
+      "pid": 15560,
+      "seconds": 96.8,
+      "stage": "COMBINATIONS",
+      "started": 1798484494.884297,
+      "state": "SLS",
+      "status": "DONE",
+      "title": "NBC load combinations (ESM and MRSM)"
+    },
+    {
+      "key": "RAYLEIGH_SLS",
+      "pid": 19356,
+      "seconds": 23.2,
+      "stage": "RAYLEIGH",
+      "started": 1798484591.7406504,
+      "state": "SLS",
+      "status": "DONE",
+      "title": "Rayleigh period, floor by floor (NBC 105 \u00a75.1.1)"
+    },
+    {
+      "key": "DRIFT_SLS",
+      "pid": 32672,
+      "seconds": 131.6,
+      "stage": "DRIFT",
+      "started": 1798484614.9272227,
+      "state": "SLS",
+      "status": "DONE",
+      "title": "ESM drift and P-Delta"
+    },
+    {
+      "key": "MODAL_SLS",
+      "pid": 23744,
+      "seconds": 43.4,
+      "stage": "MODAL",
+      "started": 1798484746.5362833,
+      "state": "SLS",
+      "status": "DONE",
+      "title": "Modal"
+    },
+    {
+      "key": "MRSM_SLS",
+      "pid": 18308,
+      "seconds": 167.4,
+      "stage": "MRSM",
+      "started": 1798484789.9829822,
+      "state": "SLS",
+      "status": "DONE",
+      "title": "Response spectrum"
+    }
+  ]
+}

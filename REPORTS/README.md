@@ -1,5 +1,7 @@
 # Reports
 
+[19 P36 windows and five Taper17 layouts](STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/TAPER17_PROGRESS/README.md) · [Excel](STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/TAPER17_PROGRESS/Depth650_Progress.xlsx) · [Word](STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/TAPER17_PROGRESS/Depth650_Progress.docx). See the M6 wall ends and the M5 coupling beam combinations.
+
 [P36 results and Taper17 M0–M1 member checks](STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/TAPER17_M0_FVD/README.md) · [Excel](STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/TAPER17_M0_FVD/Depth650_M0-M6_ESM_MRSM_NLTHA_Taper17_FVD_2026-12-28.xlsx) · [Word](STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/TAPER17_M0_FVD/Depth650_M0-M6_ESM_MRSM_NLTHA_Taper17_FVD_2026-12-28.docx). Studio separates gravity, ESM, MRSM, frame-only and NLTHA checks. The Taper methods sheet separates 113 M0 and M1 checks. Yield and composite wall references remain under review.
 
 [Studio member checks, axial restraint and damper work](STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/MEMBER_CHECKS/README.md) · [Excel](STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/MEMBER_CHECKS/Depth650_Member_Checks_Axial_FVD_2026-12-28.xlsx) · [Word](STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/MEMBER_CHECKS/Depth650_Member_Checks_Axial_FVD_2026-12-28.docx). Sixteen P36 windows, receiver beam replays and a separate Taper17 M0 modal review.

@@ -1,5 +1,9 @@
 # M0–M6 member checks by method
 
+[Current 19-window report](../TAPER17_PROGRESS/README.md) · [Archived 17-window member table](https://github.com/bikenshrestha2024/etabs-opensees-thesis/blob/main/docs/validation/20261228_TAPER20/Study20/MethodChecks17.csv)
+
+The workbook and Word report below cover the first 17 windows. Studio uses the latest indexed member table.
+
 [Excel workbook](Depth650_M0-M6_ESM_MRSM_NLTHA_Taper17_FVD_2026-12-28.xlsx) · [Word report](Depth650_M0-M6_ESM_MRSM_NLTHA_Taper17_FVD_2026-12-28.docx) · [Summary by method](Summary.csv) · [Studio tab 12 data](MethodChecks.csv) · [Source and validation records](https://github.com/bikenshrestha2024/etabs-opensees-thesis/tree/main/docs/validation/20261228_TAPER20)
 
 **The original P36 study has no exceedance in the direct elastic checks reviewed here. Nonlinear acceptance remains open.** In Studio, choose the method and the limit state before reading a ratio. Screen D/C compares demand to that project limit. A reference ratio can describe first yield, a separate design rule or an alternative load path. It must be reviewed against its own basis. Missing or absent values convey no pass.

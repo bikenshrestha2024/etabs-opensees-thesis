@@ -11,7 +11,7 @@ def verify():
     windows=read(book/'Windows.csv')
     identities={w['layout']:w['model_sha256'] for w in windows}
     assert len(windows)==17 and len(identities)==7 and all(len(w['archive_sha256'])==64 for w in windows)
-    rows=read(book/'MethodChecks.csv')
+    rows=read(root/'Study20/MethodChecks17.csv')
     assert len(rows)==1121
     for x in rows:
         assert identities[x['layout']]==x['model_sha256']
