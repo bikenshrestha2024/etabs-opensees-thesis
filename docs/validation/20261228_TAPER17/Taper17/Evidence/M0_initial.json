@@ -1,0 +1,193 @@
+{
+  "combinations": [
+    {
+      "Ex_factor": 1.5,
+      "Ey_factor": 0,
+      "X_eccentricity": "Eminus",
+      "Y_eccentricity": "",
+      "case": "IS_INITIAL_X_POS_Eminus",
+      "load_pattern_factors": {
+        "Floor Finish": 1.2,
+        "Live": 0.5,
+        "Partition": 1.2,
+        "Roof Live": 0.5,
+        "Self Weight": 1.2,
+        "Wall": 1.2
+      }
+    },
+    {
+      "Ex_factor": 1.5,
+      "Ey_factor": 0,
+      "X_eccentricity": "Eplus",
+      "Y_eccentricity": "",
+      "case": "IS_INITIAL_X_POS_Eplus",
+      "load_pattern_factors": {
+        "Floor Finish": 1.2,
+        "Live": 0.5,
+        "Partition": 1.2,
+        "Roof Live": 0.5,
+        "Self Weight": 1.2,
+        "Wall": 1.2
+      }
+    },
+    {
+      "Ex_factor": -1.5,
+      "Ey_factor": 0,
+      "X_eccentricity": "Eminus",
+      "Y_eccentricity": "",
+      "case": "IS_INITIAL_X_NEG_Eminus",
+      "load_pattern_factors": {
+        "Floor Finish": 1.2,
+        "Live": 0.5,
+        "Partition": 1.2,
+        "Roof Live": 0.5,
+        "Self Weight": 1.2,
+        "Wall": 1.2
+      }
+    },
+    {
+      "Ex_factor": -1.5,
+      "Ey_factor": 0,
+      "X_eccentricity": "Eplus",
+      "Y_eccentricity": "",
+      "case": "IS_INITIAL_X_NEG_Eplus",
+      "load_pattern_factors": {
+        "Floor Finish": 1.2,
+        "Live": 0.5,
+        "Partition": 1.2,
+        "Roof Live": 0.5,
+        "Self Weight": 1.2,
+        "Wall": 1.2
+      }
+    },
+    {
+      "Ex_factor": 0,
+      "Ey_factor": 1.5,
+      "X_eccentricity": "",
+      "Y_eccentricity": "Eminus",
+      "case": "IS_INITIAL_Y_POS_Eminus",
+      "load_pattern_factors": {
+        "Floor Finish": 1.2,
+        "Live": 0.5,
+        "Partition": 1.2,
+        "Roof Live": 0.5,
+        "Self Weight": 1.2,
+        "Wall": 1.2
+      }
+    },
+    {
+      "Ex_factor": 0,
+      "Ey_factor": 1.5,
+      "X_eccentricity": "",
+      "Y_eccentricity": "Eplus",
+      "case": "IS_INITIAL_Y_POS_Eplus",
+      "load_pattern_factors": {
+        "Floor Finish": 1.2,
+        "Live": 0.5,
+        "Partition": 1.2,
+        "Roof Live": 0.5,
+        "Self Weight": 1.2,
+        "Wall": 1.2
+      }
+    },
+    {
+      "Ex_factor": 0,
+      "Ey_factor": -1.5,
+      "X_eccentricity": "",
+      "Y_eccentricity": "Eminus",
+      "case": "IS_INITIAL_Y_NEG_Eminus",
+      "load_pattern_factors": {
+        "Floor Finish": 1.2,
+        "Live": 0.5,
+        "Partition": 1.2,
+        "Roof Live": 0.5,
+        "Self Weight": 1.2,
+        "Wall": 1.2
+      }
+    },
+    {
+      "Ex_factor": 0,
+      "Ey_factor": -1.5,
+      "X_eccentricity": "",
+      "Y_eccentricity": "Eplus",
+      "case": "IS_INITIAL_Y_NEG_Eplus",
+      "load_pattern_factors": {
+        "Floor Finish": 1.2,
+        "Live": 0.5,
+        "Partition": 1.2,
+        "Roof Live": 0.5,
+        "Self Weight": 1.2,
+        "Wall": 1.2
+      }
+    }
+  ],
+  "config_sha256": "4771833db86eaea469e1b7a70acba58069c3f789b00f15082a05545c49dae24a",
+  "design_acceptance": "NOT_VERIFIED",
+  "esm_axes": {
+    "X": {
+      "adopted_s": 1.9040501418218074,
+      "base_shear_kN": 29886.08421939798,
+      "eligibility": "ULS ESM is not permitted by the supplied data under §3.2.1: requires H<=15 m, or T1<0.5 s, or a regular structure with H<40 m. Use MRSM or nonlinear analysis as applicable.",
+      "eligible": false,
+      "empirical_s": 1.6477465536171998,
+      "rayleigh_s": 1.9040501418218074,
+      "seismic_weight_kN": 318665.77622008196
+    },
+    "Y": {
+      "adopted_s": 1.9931230709102798,
+      "base_shear_kN": 28550.47123128944,
+      "eligibility": "ULS ESM is not permitted by the supplied data under §3.2.1: requires H<=15 m, or T1<0.5 s, or a regular structure with H<40 m. Use MRSM or nonlinear analysis as applicable.",
+      "eligible": false,
+      "empirical_s": 1.5944984567282239,
+      "rayleigh_s": 2.342393931920675,
+      "seismic_weight_kN": 318665.77622008196
+    }
+  },
+  "limit_state": "ULS",
+  "model_sha256": "aa4278e58443be84ed3af1d67195dbeb104462ec0b7cdf84c6ef659139ba439b",
+  "scope": "IS 16700:2023 7.2(d) sensitivity using NBC ULS static E, no wind or IS spectrum",
+  "site": {
+    "I": 1.0,
+    "Z": 0.35,
+    "basis": "ENTERED_BY_USER",
+    "omegas": 1.2,
+    "omegau": 1.4,
+    "rmu": 3.5,
+    "soil": "C"
+  },
+  "summary": {
+    "X": {
+      "axis": "X",
+      "base_overturning_abs_kNm": 3329047.0480677867,
+      "case": "IS_INITIAL_X_POS_Eminus",
+      "elastic_drift_first_order": 0.003402650572749962,
+      "elastic_drift_pdelta": 0.0034423701914397357,
+      "height_m": 40.0,
+      "master_first_mm": 102.50499192583294,
+      "master_pdelta_mm": 103.68147811879507,
+      "master_rz_rad": 0.0007788495387509116,
+      "pdelta_ratio": 1.0116731406415538,
+      "storey": 10,
+      "storey_gravity_kN": 248163.82726745808,
+      "storey_shear_kN": 41649.26987266471,
+      "theta": 0.020511086129261866
+    },
+    "Y": {
+      "axis": "Y",
+      "base_overturning_abs_kNm": 3210141.4075195747,
+      "case": "IS_INITIAL_Y_NEG_Eplus",
+      "elastic_drift_first_order": 0.0056819648064106235,
+      "elastic_drift_pdelta": 0.005770512456487353,
+      "height_m": 59.8,
+      "master_first_mm": -230.94854134841276,
+      "master_pdelta_mm": -234.76281163488306,
+      "master_rz_rad": -0.002222331863427726,
+      "pdelta_ratio": 1.0155839842543246,
+      "storey": 15,
+      "storey_gravity_kN": 168156.72115057372,
+      "storey_shear_kN": -33369.1083479624,
+      "theta": 0.029079304245200426
+    }
+  },
+  "theta_reference": "Elastic P*drift/V only. No IS 7.3.10 assessment."
+}

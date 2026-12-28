@@ -1,5 +1,7 @@
 # Reports
 
+[Taper17 inputs, M0 gravity and Loma Prieta results](STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/TAPER17/README.md) · [Excel](STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/TAPER17/Depth650_Taper17_M0-M6_Loma_Prieta_2026-12-28.xlsx) · [Word](STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/TAPER17/Depth650_Taper17_M0-M6_Loma_Prieta_2026-12-28.docx). Seven rebuilt models and separate P36 histories. Initial M0 gravity and P–Δ are available. Full verification remains open.
+
 [M6 Loma Prieta YX and M0–M6 reinforcement review](STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/LOMA_YX_REVIEW/README.md) · [Excel](STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/LOMA_YX_REVIEW/Depth650_Loma_Prieta_YX_M6_P36_CHS20_M0-M6_2026-12-28.xlsx) · [Word](STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/LOMA_YX_REVIEW/Depth650_Loma_Prieta_YX_M6_P36_CHS20_M0-M6_2026-12-28.docx). Retains CHS 406.4 × 20 mm. Includes P36 virtual work, thicker plate options, revised common cages and 22 beam reinforcement changes at archived demand.
 
 [Depth650 review after 15 intervals](STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/SECTION_RECHECK/README.md) · [Excel](STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/SECTION_RECHECK/Depth650_P36_Cages_CHS25_M0-M6_2026-12-28.xlsx) · [Word](STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/SECTION_RECHECK/Depth650_P36_Cages_CHS25_M0-M6_2026-12-28.docx). Includes both Loma Prieta directions for M0–M6, the P36 recovery benchmark, revised column cages and the effect of CHS 406.4 × 25 mm on the receiving beams.
