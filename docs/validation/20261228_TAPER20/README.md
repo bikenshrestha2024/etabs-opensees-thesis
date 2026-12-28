@@ -10,4 +10,6 @@ Run `python -B docs/validation/20261228_TAPER20/verify.py` from the checkout to 
 - [Axial](Axial) holds matched input identities, without 1.0 results. [Continuation](Continue20/resume20.py) is a guarded fallback after the original controller exits on a verified modal-mass issue. It has only been tested with mocks and a read-only refusal on active M1. The normal serial order after M0 is M1, M3, M5, M6, M2, M4.
 - Office scripts use the local report environment, including the artifact workbook renderer and document package tools. The window manifest includes the verified M1 Gorkha XY release hash.
 
+[M1 follow-up](M1Review/README.md) adds the SLS response, 25% frame, M0 and M1 member checks, fixed-force link trials and matched M6 startup evidence. The original 17-window snapshot is unchanged.
+
 Research review only. No model substitution, code compliance, device qualification or structural approval is implied.

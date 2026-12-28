@@ -18,6 +18,14 @@
 
 **Taper17 is separate.** [M0 and M1 ULS](Taper17_ULS.csv) satisfy the recorded drift and mass screens. The two M0 [static beam flags](Taper17_Local.csv) remain on the original trial. [Seven bar and link options](Taper17_Trial.csv) include Ø40. Check 4Ø36 per face with six-leg Ø12 middle links at 250 mm, verify wall anchorage and re-solve before adoption. No Taper17 NLTHA outcome has been inferred. [Nepal diameter availability](https://premiersteel.com.np/images/setting/file/67a1093bc61d221f2a17dd0aa5999c63.pdf#page=3) does not certify a particular Fe550 order.
 
-[Damper histories](FVD_baseline.csv), [candidate splits](FVD_shortlist.csv) and [4,091 schedules](FVD_splits.csv) retain measured motion. M6 at 5,700 / 4,700 increases calculated work by 1.69% XY and 1.59% YX with increased apex load. Keep 5,200 for the reference study. The separate full-building M6 comparison at axial multipliers 0.00001 and 1.0 is pending.
+[Damper histories](FVD_baseline.csv), [candidate splits](FVD_shortlist.csv) and [4,091 schedules](FVD_splits.csv) retain measured motion. M6 at 5,700 / 4,700 increases calculated work by 1.69% XY and 1.59% YX with increased apex load. Keep 5,200 for the reference study. The separate full-building M6 comparison at axial multipliers 0.00001 and 1.0 has reached XY transient analysis. The isolated study will check YX next. No change to the original campaign.
 
 The method and member criteria follow [NBC 105:2025 §§3.2, 7.3–7.5, 9.3.3 and Annex A §5.2](https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf). Supplementary references include [PEER 2017 §6.8 and Appendix E](https://peer.berkeley.edu/sites/default/files/final_tbi_report_10.9.2017_0.pdf), [AISC 341-22 H6](https://www.aisc.org/globalassets/aisc/publications/standards/a341-22w.pdf#page=180) and the [OpenSees Maxwell model](https://openseespydoc.readthedocs.io/en/latest/src/ViscousDamper.html).
+
+## Taper17 M1 review
+
+The [113 method rows](Taper17_Methods.csv) cover M0 and M1. Of these, 42 meet their strength screen and 70 fall within a reference. One M0 ESM envelope includes the two previously flagged wall ends. The M1 [spectrum drifts](Taper17_Periods.csv) reached 0.5482% X and 0.6553% Y at ULS, and 0.1079% X and 0.1324% Y at SLS.
+
+- The [M1 bar trials](Taper17_M1_Trial.csv) leave the existing 3Ø40 ends within their fixed-force checks. Four Ø40 bars per face with the original middle links would exceed the link screen.
+- The [middle link sensitivity](Taper17_Links.csv) shows beam 402 at 0.999750. At unchanged forces, four-leg Ø16 links at 200 mm give 0.799800. The change remains provisional.
+- [Review evidence](https://github.com/bikenshrestha2024/etabs-opensees-thesis/tree/main/docs/validation/20261228_TAPER20/M1Review) includes the independent frame, strength hierarchy, wall and brace results. Verify short piers, anchorage, buckling and composite force transfer before drawing conclusions about design acceptance.
