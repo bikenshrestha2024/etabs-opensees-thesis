@@ -4,6 +4,26 @@
 
 **Hold the existing schedule for comparison. Final member sizing remains open.** At 19:44 Nepal time on 28 December 2026, 12 of 133 diagnostic windows had finished. Seven others were running, 114 were waiting and none had failed. The review excludes running jobs. No full-duration response is represented.
 
+## Investigation of the four force comparisons
+
+The workbook opens on **Assessment**. **Recheck** reproduces the four ratios. The nine added sheets precede the original 23. Pages 6–8 of the Word report explain the decisions. The same 12-window snapshot is used throughout, even if the queue has since advanced.
+
+| Comparison | Saved demand and basis | What remains open |
+| --- | --- | --- |
+| P36 • M6 • 1.90237 | At record time 8.435 s, the lower cut of X6_Z0-2.5_X6-8 combines 24,049.4 kN tension, 7,330.8 kNm bending and 3,078.9 kN shear. At full Fy the project ratio still reaches 1.587. | Check membrane stresses, cut equilibrium, mesh sensitivity and transfer. The project interaction formula exceeds one. Plate rupture is unproven. |
+| Column • M5 • 1.53254 | Column 1010 reaches 46,620 kN against a 30,420 kN factored stress comparator. At another sample the static biaxial check reaches 1.352. | Reconcile the confined section response at the corner line. Seven M5/M6 observations exceed the axial domain of the static design curves. |
+| CHS tension • M1 • 1.02135 | Brace 1238 crosses its nominal gross yield marker. Its extension ratio is 0.170. | Review inelastic strain, net section and end transfer. |
+| CHS compression • M4 • 1.07322 | Brace 1287 crosses the buckling reference and loses compressive resistance during further shortening. Its shortening ratio is 0.091. | Review cyclic stability, effective length and local buckling. |
+
+All four are supplementary comparisons in the software. The present evidence neither establishes physical failure nor supports releasing the sizes. The extra static curve assessment is a sensitivity using transient forces, with no extrapolation beyond each cage’s axial domain. Repeated observations are counted separately by earthquake, direction and layout.
+
+### Calculation basis
+
+- [NBC 105:2025 §9.3.3.2](https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf) directs deformation checks to the applicable material standards. Short windows cannot supply the full record assessment.
+- [AISC 341-22 §H6](https://www.aisc.org/globalassets/aisc/publications/standards/a341-22w.pdf#page=180) addresses qualifying encased plate wall systems. H6-1 is a shear provision. The combined interaction is the project’s [wall_steel_plates.elastic_use](https://github.com/bikenshrestha2024/etabs-opensees-thesis/blob/4c5f9b39ade0ebe85e7c673fd60044c0dad6872b/components/nonlinear_time_history/wall_steel_plates.py#L226-L240).
+- IS 13920:2016 §7.1, Amendment No. 2, November 2020, page 2 covers the factored seismic combinations and includes a §11 exception. The additional axial and biaxial comparison uses the [project section functions](https://github.com/bikenshrestha2024/etabs-opensees-thesis/blob/4c5f9b39ade0ebe85e7c673fd60044c0dad6872b/components/nbc105/rc_section_design.py) based on IS 456:2000.
+- [AISC 342-22 §C3.4a.1(b) and Table C3.4](https://www.aisc.org/globalassets/aisc/publications/standards/a342-22w.pdf#page=66) provide the reference used by [the project brace screen](https://github.com/bikenshrestha2024/etabs-opensees-thesis/blob/4c5f9b39ade0ebe85e7c673fd60044c0dad6872b/components/nonlinear_time_history/buckling_braces.py#L181-L218). Applicability to this new-building research model requires review.
+
 ## Matching records
 
 | Earthquake | Direction | Layouts | Window from record start (s) | Duration (s) |
