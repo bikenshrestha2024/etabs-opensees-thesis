@@ -1,0 +1,51 @@
+{
+ "edition": 2,
+ "record_s": 322.94,
+ "layout": "M5",
+ "event": "Gorkha",
+ "direction": "XY",
+ "part": 1,
+ "full_record": false,
+ "start_s": 41.785,
+ "length_s": 7.5,
+ "accepted_steps": 3128,
+ "damping_percent": 2.5,
+ "model_sha256": "dbd061abdc84fa95a318197090f10d96ed49aea602790cc3d86a844239a90847",
+ "highest_use": 2.6915,
+ "highest_check": "wall_bars",
+ "above": [
+  "wall_shear_pier",
+  "wall_bars"
+ ],
+ "top_X_mm": 318.5,
+ "top_X_at_s": 5.4,
+ "drift_X_percent": 0.4621,
+ "base_shear_X_kN": 55832,
+ "top_Y_mm": 643.4,
+ "top_Y_at_s": 5.343,
+ "drift_Y_percent": 0.8852,
+ "base_shear_Y_kN": 84035,
+ "wall_storey_use": 0.823,
+ "wall_pier_use": 1.052,
+ "coupling_rotation_rad": 0.00439,
+ "members": "Above the limit: wall_shear_pier, wall_bars",
+ "archive": {
+  "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/window_03_M5.zip",
+  "sha256": "83b4886538c0a0e17f6842a007a2ab08f06fe25cb3970ce6749e29eb3ae942b1",
+  "bytes": 207626717
+ },
+ "reports": [
+  {
+   "kind": "Excel workbook",
+   "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/03_M5_Gorkha_XY_Results_4cd46a.xlsx",
+   "sha256": "4cd46ab555d84b68c8c3e009196f4cdb7a602e8732f73c312eeebed2c9975f01",
+   "bytes": 7643450
+  },
+  {
+   "kind": "Word report",
+   "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/03_M5_Gorkha_XY_Results_210090.docx",
+   "sha256": "210090de04096a46f16ce3daaf71a6864fe237d3d0e93a158a951d74ae9aaac6",
+   "bytes": 3416968
+  }
+ ]
+}
