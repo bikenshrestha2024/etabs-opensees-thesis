@@ -72,7 +72,9 @@ Press **Quick check M0–M6**, choose `largest demands` under Seconds, or give t
 
 The sections move to the next row on a narrow window. Sections 5 and 11 are two tabs in the same place.
 
-**Filters.** The table can show one earthquake, one direction, one layout and one state. **Remaining** means running and waiting runs together. **Finished**, **Running**, **Waiting** and **Stopped** show one state. The text beside **Show all** counts the rows in view. A filter only hides rows. The queue and the chosen runs stay as they are.
+**Filters.** The table can show one earthquake, one direction, one layout and one state. **Remaining** means running and waiting runs together. **Finished**, **Running**, **Waiting** and **Stopped** show one state. The text beside **Show all** counts the rows in view. Use **↓ finished** to scroll to the first highlighted result. This keeps the current selection.
+
+Finished records appear at the bottom in pale teal. Earthquakes follow their first occurrence in the study order. Each earthquake shows XY before YX. Separate intervals are ordered by their starting time and each interval lists M0 through M6. A highlight only indicates that the requested interval or record finished. It does not imply a design pass. Waiting jobs retain their dispatch order. A filter only hides rows. The queue and the chosen runs stay as they are.
 
 **Move columns.** The table keeps its columns wide enough for every number. On a narrow window it scrolls sideways with the bar below it or with the two arrow buttons. The arrows are grey when all columns are in view.
 

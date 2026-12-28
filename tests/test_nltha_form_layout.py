@@ -172,6 +172,19 @@ def test_the_filters_show_one_earthquake_one_direction_and_what_is_left():
     assert kept(layout="M1", event="Kobe", show="Remaining") == [2]
 
 
+def test_finished_rows_are_grouped_after_the_queue_in_study_order():
+    def entry(name, status, pair="Loma Prieta", axis="XY", start=0.):
+        return ((name, pair, axis, "ULS", status), None, (start, start+1, 40))
+    other = [entry("M3", "RUNNING"), entry("M1", "PAUSED LIVE"), entry("M0", "FAILED"),
+             entry("M6", "WAITING · part 1"), entry("M0", "WAITING · part 2")]
+    loma = [entry(f"M{k}", "Interval done", axis=axis) for axis in ("XY", "YX") for k in range(7)]
+    gorkha = entry("M0", "Full record", "Gorkha", "YX")
+    kobe = [entry(f"M{k}", "Interval done", "Kobe", "XY", t) for t in (1.3, 26.5) for k in range(7)]
+    shown = [gorkha, *reversed(kobe), other[0], *reversed(loma), *other[1:]]
+    assert sorted(shown, key=studio._display_order) == other + loma + [gorkha] + kobe
+    assert [r[0][0] for r in shown if r[0][4].startswith("WAITING")] == ["M6", "M0"]
+
+
 def test_the_table_filters_scrolls_and_shows_a_remark(tmp_path, monkeypatch):
     window = _window()
     root = tmp_path / "Study" / "M0"
@@ -216,5 +229,23 @@ def test_the_table_filters_scrolls_and_shows_a_remark(tmp_path, monkeypatch):
         press["◀"].invoke()
         window.update()
         assert table.xview()[0] == 0
+        # A refresh moves the same selected run to the end, retaining its folder and remark.
+        table.selection_set(table.get_children()[0])
+        monkeypatch.setattr(studio.runner, "saved_runs", lambda root, digest: [
+            dict(folder=done, card=dict(plan=dict(plan, start_s=4.355, duration_s=5.5)),
+                 result=dict(status="COMPLETED_TRUNCATED_TRIAL", accepted_s=5.5))])
+        next(w for w in below(tab) if isinstance(w, ttk.Checkbutton) and "attempt" in w.cget("text")).invoke()
+        items = table.get_children()
+        assert table.selection() == (items[-1],)
+        assert table.tag_has("finished") == (items[-1],)
+        assert table.set(items[-1], "Status") == "Interval done"
+        assert "plate shear only" in table.set(items[-1], "Remark")
+        assert not any(table.tag_has("finished", item) for item in items[:-1])
+        assert table.tag_configure("finished", "background")
+        before = table.selection()
+        next(w for w in below(tab) if w.winfo_name() == "jump_finished").invoke()
+        assert table.selection() == before
+        choose("All runs", "Remaining").set("Remaining")
+        assert len(table.get_children()) == 4 and not table.tag_has("finished")
     finally:
         window.destroy()

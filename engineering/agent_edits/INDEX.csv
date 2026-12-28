@@ -1004,6 +1004,7 @@ Date,Editor,Model,Title,Path
 2026-12-27,Codex,GPT-6,"Reconcile the earlier Wall600 frame, compare M0 first and evaluate uniform reinforcement across seven updated models",engineering/agent_edits/2026-12-27/width_review.json
 2026-12-27,Codex,GPT-6,Test the larger brace reaction with closer ties at the 20 flagged beam ends,engineering/agent_edits/2026-12-27/width_spacing.json
 2026-12-28,Codex,GPT-6,Exclude Windows sleep and manual holds from each Studio estimate and the Depth650 queue,engineering/agent_edits/2026-12-28/depth650_active_timing.json
+2026-12-28,Codex,GPT-6,Highlight finished NLTHA runs below the live queue in Studio,engineering/agent_edits/2026-12-28/depth650_finished_rows.json
 2026-12-28,Codex,GPT-6,Preserve Depth650 published checks and compare installed M0 to M6 reinforcement and plate recorders,engineering/agent_edits/2026-12-28/depth650_session_review.json
 2026-12-28,Codex,GPT-6,Unify the Depth650 active clock and run controls in Studio,engineering/agent_edits/2026-12-28/depth650_single_studio.json
 2026-12-28,Claude Code,Claude Opus 5.6,Free space on the system drive without losing a result,engineering/agent_edits/2026-12-28/older_results_on_second_drive.json

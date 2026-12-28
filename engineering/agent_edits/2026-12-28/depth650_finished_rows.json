@@ -1,0 +1,21 @@
+{
+  "task": "Highlight finished NLTHA runs below the live queue in Studio",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-28T13:49:17Z",
+  "branch": "main",
+  "base_sha": "99767f17",
+  "edited_paths": [
+    "components/ui/studio_damped_nltha.py",
+    "tests/test_nltha_form_layout.py",
+    "docs/source/components/ui/studio_damped_nltha.py.md",
+    "docs/source/tests/test_nltha_form_layout.py.md",
+    "engineering/registry/WORK_BOARD.csv"
+  ],
+  "existing_code_search": "Reviewed the shared Studio row filters, saved-run identities, queue order actions and peak window order. Coordinated via issue 75.",
+  "finding": "Finished and live rows were interleaved. The tenth result is M1 Loma Prieta YX on main at b88f6808. There are 12 publication receipts and seven advancing workers.",
+  "change": "Sort only the filtered table copy. Give finished runs a pale teal highlight and a scroll shortcut. Group by earthquake, XY before YX, interval time and M0 to M6. Preserve the waiting list and selection.",
+  "result": "A hidden form showed exactly 12 highlighted rows at the bottom of 133, in the expected order. The 114 waiting rows matched dispatch order. All seven active clocks advanced across samples. Sleep was deducted only for the four jobs spanning hibernation.",
+  "test_result": "Tested the layout, filters, selected folder and remark after a run finishes, highlighting, ordering of split records and scrolling. Read live data with action methods blocked.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED"
+}

@@ -312,6 +312,19 @@ def row_span(row):
     return record_span(dict(event=row[1], orientation=row[2], peak_part=int(part)))
 
 
+_EVENT_ORDER = tuple(dict.fromkeys(event for event, _, _ in peak_window.RUN_ORDER))
+
+
+def _display_order(entry):
+    """Keep unfinished rows stable. Compare finished layouts within each earthquake window."""
+    row, _, span = entry
+    name, event, axis, _, status = row[:5]
+    if status not in FINISHED:
+        return (0,)
+    event_index = _EVENT_ORDER.index(event) if event in _EVENT_ORDER else len(_EVENT_ORDER)
+    return (1, event_index, event, axis, span[0] if span else 0., name)
+
+
 def row_shown(row, *, event="", direction="", layout="", show=""):
     """True when a table row belongs to the chosen earthquake, direction, layout and state. An empty choice, or one that is no such value, keeps every row.
 
@@ -1177,6 +1190,15 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
     ttk.Button(filters, text="Show all", width=9, command=lambda: [v.set(o) for v, o in zip(wanted.values(), (SHOW[0], "All earthquakes", "Both", "All"))]).pack(side="left", padx=8)
     counted = tk.StringVar(win)
     ttk.Label(filters, textvariable=counted, foreground="#15576b").pack(side="left", padx=4)
+
+    def jump_to_finished():
+        """Scroll to the first highlighted row without changing the selection or dispatch order."""
+        finished = table.tag_has("finished")
+        if finished:
+            table.yview_moveto(table.index(finished[0]) / len(table.get_children()))
+
+    jump = ttk.Button(filters, name="jump_finished", command=jump_to_finished)
+    jump.pack(side="left", padx=4)
     older, show_older = tk.StringVar(win), tk.BooleanVar(win, value=False)
     sideways = [ttk.Button(filters, text=text, width=3, command=lambda step=step: table.xview_scroll(step * 160, "units")) for text, step in (("▶", 1), ("◀", -1))]
     for button in sideways:
@@ -1187,6 +1209,7 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
     box.pack(fill="both", expand=True, pady=2)
     box.pack_propagate(False)
     table = ttk.Treeview(box, show="headings", columns=list(COLUMNS), height=6, style="Compact.Treeview")
+    table.tag_configure("finished", background="#d9f2eb", foreground="#0c5147")
     for name, width in COLUMNS.items():
         table.heading(name, text=name)
         table.column(name, width=width, minwidth=30, stretch=False, anchor="center")
@@ -1461,6 +1484,9 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
         choice = {key: "" if wanted[label].get() == start else wanted[label].get() for key, label, start in (
             ("show", "Show", SHOW[0]), ("event", "Earthquake", "All earthquakes"), ("direction", "Direction", "Both"), ("layout", "Layout", "All"))}
         kept = [entry for entry in listed if row_shown(entry[0], **choice)]
+        kept.sort(key=_display_order)
+        finished = sum(row[4] in FINISHED for row, _, _ in kept)
+        jump.configure(text=f"↓ {finished} finished", state="normal" if 0 < finished < len(kept) else "disabled")
         counted.set(f"{len(kept)} of {len(listed)} runs")
         down = table.yview()[0]
         table.delete(*table.get_children())
@@ -1468,7 +1494,7 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
         waits.clear()
         spans.clear()
         for row, folder, span in kept:
-            item = table.insert("", "end", values=row)
+            item = table.insert("", "end", values=row, tags=("finished",) if row[4] in FINISHED else ())
             spans[item] = span
             if folder is not None:
                 folders[item] = folder
