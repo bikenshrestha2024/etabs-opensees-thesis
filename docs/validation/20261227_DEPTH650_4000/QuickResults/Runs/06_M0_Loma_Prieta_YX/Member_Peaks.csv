@@ -1,0 +1,46 @@
+﻿members,action,unit,peak,storey,member
+Beams,Axial compression,kN,1.074687,13,295
+Beams,Axial tension,kN,0.0,11,251
+Beams,"Shear, vertical",kN,2312.923,13,295
+Beams,"Shear, sideways",kN,2.183447e-07,25,533
+Beams,Torsion,kN·m,470.3996,12,280
+Beams,"Moment end I, lowest",kN·m,6778.888,12,388
+Beams,"Moment end I, highest",kN·m,6835.847,13,295
+Beams,"Moment end J, lowest",kN·m,6532.564,13,321
+Beams,"Moment end J, highest",kN·m,6822.111,12,396
+Beams,Sideways moment,kN·m,6.199697e-08,25,533
+Beams,Chord rotation,mrad,9.121813,18,316
+Beams,Lengthening,mm,4.462497234344482,22,462
+Columns,Axial compression,kN,34341.66,1,80
+Columns,Axial tension,kN,6217.329,3,218
+Columns,"Shear, local y",kN,2182.011,13,29
+Columns,"Shear, local z",kN,2142.213,13,149
+Columns,Torsion,kN·m,241.3921,3,18
+Columns,Moment about local y,kN·m,8594.528,1,80
+Columns,Moment about local z,kN·m,7274.744,1,120
+Columns,Chord rotation,mrad,1.734397,1,80
+Walls,Vertical tension strain,‰,2.033308846876025,1,6478
+Walls,Vertical compression strain,‰,1.8111452227458358,1,8912
+Walls,Edge panel compression,MPa,42.81791796875,1,8925
+Walls,Edge panel tension,MPa,7.05858984375,1,6479
+Walls,Shear deformation,‰,2.336158649995923,2,10384
+Wall piers,Axial compression,kN,111174.8359375,1,Y6_Z0-4_X6-12
+Wall piers,Axial tension,kN,48859.15234375,1,X6_Z0-2.5_X10-14
+Wall piers,In-plane shear,kN,23809.691124098852,2,Y12_Z4-8_X6-12
+Wall piers,In-plane moment,kN·m,172292.703125,1,Y6_Z0-4_X6-12
+Wall piers,Out-of-plane shear,kN,1486.2706298828125,2,Y18_Z4-8_X6-12
+Wall piers,Out-of-plane moment,kN·m,3329.220703125,2,Y18_Z4-8_X6-12
+Wall piers,Torsion,kN·m,1353.967041015625,2,Y18_Z4-8_X6-12
+Wall piers,Shear stress,MPa,8.267253862534323,2,Y12_Z4-8_X6-12
+Steel plates,In-plane shear,kN,10831.427734375,2,Y12_Z4-8_X6-12
+Steel plates,Axial compression,kN,39899.36328125,1,Y6_Z0-4_X6-12
+Steel plates,Axial tension,kN,42060.67578125,1,X6_Z0-2.5_X10-14
+Steel plates,In-plane moment,kN·m,88967.2890625,1,Y6_Z0-4_X6-12
+Coupling beams,Shear,kN,5100.666,4,719
+Coupling beams,Axial force,kN,1908.85205078125,1,597
+Coupling beams,Sideways shear,kN,50.756858825683594,16,832
+Coupling beams,Torsion,kN·m,4.469478130340576,25,450
+Coupling beams,End moment,kN·m,5218.6343994140625,4,719
+Coupling beams,Sideways moment,kN·m,51.64921188354492,16,832
+Coupling beams,Mid-span slip,mm,13.465533599999999,4,719
+Coupling beams,Hinge rotation,mrad,6.732765,4,719
