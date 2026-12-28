@@ -1,6 +1,6 @@
 # Loma Prieta: M0 to M6 side by side
 
-**9 of 14 runs of this set are finished. Still to come: M2 YX, M3 YX, M4 YX, M5 YX, M6 YX.** Every deciding check of the finished nonlinear runs is met.
+**10 of 14 runs of this set are finished. Still to come: M2 YX, M4 YX, M5 YX, M6 YX.** Every deciding check of the finished nonlinear runs is met.
 
 These are short sizing trials and no full records of NBC 105:2025 main code §9.3, printed pp. 45–48. It is a research result and no design approval.
 
@@ -29,7 +29,7 @@ The layout opens the page of the run with its curves, Excel workbook and Word re
 | [M0](../../Runs/06_M0_Loma_Prieta_YX/README.md) | YX | Finished | 452 | 617 | 0.57 | 0.83 | 58,205 | 64,534 | 0.80 | Beams: shear with the torsion of the same moment | Met |
 | [M1](../../Runs/06_M1_Loma_Prieta_YX/README.md) | YX | Finished | 419 | 659 | 0.59 | 0.92 | 59,221 | 69,766 | 0.82 | Walls: shear of a single pier | Met |
 | M2 | YX | Waiting |  |  |  |  |  |  |  |  |  |
-| M3 | YX | Waiting |  |  |  |  |  |  |  |  |  |
+| [M3](../../Runs/06_M3_Loma_Prieta_YX/README.md) | YX | Finished | 402 | 673 | 0.60 | 0.96 | 59,946 | 71,586 | 0.84 | Walls: shear of a single pier | Met |
 | M4 | YX | Waiting |  |  |  |  |  |  |  |  |  |
 | M5 | YX | Waiting |  |  |  |  |  |  |  |  |  |
 | M6 | YX | Waiting |  |  |  |  |  |  |  |  |  |
@@ -43,47 +43,47 @@ Use is demand divided by strength or limit. The linear checks compare factored f
 | Storeys | M0 |  |  |  |  |  | 0.38 | 0.33 | 0.38 | Met |
 | Storeys | M1 |  |  |  |  |  | 0.39 | 0.37 | 0.39 | Met |
 | Storeys | M2 |  |  |  |  |  | 0.37 |  | 0.37 | Met |
-| Storeys | M3 |  |  |  |  |  | 0.39 |  | 0.39 | Met |
+| Storeys | M3 |  |  |  |  |  | 0.39 | 0.38 | 0.39 | Met |
 | Storeys | M4 |  |  |  |  |  | 0.38 |  | 0.38 | Met |
 | Storeys | M5 |  |  |  |  |  | 0.36 |  | 0.36 | Met |
 | Storeys | M6 |  |  |  |  |  | 0.34 |  | 0.34 | Met |
 | Beams | M0 | 0.32 | 0.99 | 1.00 | 0.93 | 0.92 | 0.87 | 0.80 | 1.00 | Met |
 | Beams | M1 | 0.32 | 0.97 | 0.95 | 0.95 | 0.89 | 0.83 | 0.76 | 0.97 | Met |
 | Beams | M2 | 0.32 | 0.99 | 1.00 | 0.94 | 0.92 | 0.86 |  | 1.00 | Met |
-| Beams | M3 | 0.30 | 0.97 | 0.94 | 0.94 | 0.89 | 0.82 |  | 0.97 | Met |
+| Beams | M3 | 0.30 | 0.97 | 0.94 | 0.94 | 0.89 | 0.82 | 0.75 | 0.97 | Met |
 | Beams | M4 | 0.30 | 1.00 | 0.98 | 0.94 | 0.92 | 0.84 |  | 1.00 | Met |
 | Beams | M5 | 0.24 | 0.98 | 0.94 | 0.94 | 0.89 | 0.80 |  | 0.98 | Met |
 | Beams | M6 | 0.24 | 1.00 | 0.98 | 0.94 | 0.92 | 0.82 |  | 1.00 | Met |
 | Columns | M0 | 0.47 | 0.62 | 0.70 | 0.57 | 0.63 | 0.62 | 0.61 | 0.70 | Met |
 | Columns | M1 | 0.46 | 0.64 | 0.80 | 0.58 | 0.65 | 0.57 | 0.52 | 0.80 | Met |
 | Columns | M2 | 0.47 | 0.62 | 0.70 | 0.57 | 0.63 | 0.58 |  | 0.70 | Met |
-| Columns | M3 | 0.46 | 0.63 | 0.82 | 0.58 | 0.64 | 0.58 |  | 0.82 | Met |
+| Columns | M3 | 0.46 | 0.63 | 0.82 | 0.58 | 0.64 | 0.58 | 0.52 | 0.82 | Met |
 | Columns | M4 | 0.46 | 0.62 | 0.69 | 0.57 | 0.62 | 0.55 |  | 0.69 | Met |
 | Columns | M5 | 0.46 | 0.63 | 0.81 | 0.58 | 0.64 | 0.58 |  | 0.81 | Met |
 | Columns | M6 | 0.46 | 0.62 | 0.69 | 0.57 | 0.62 | 0.52 |  | 0.69 | Met |
 | Walls | M0 | 0.33 | 0.86 | 0.99 | 0.86 | 0.84 | 0.76 | 0.77 | 0.99 | Met |
 | Walls | M1 | 0.33 | 0.86 | 0.94 | 0.86 | 0.85 | 0.75 | 0.82 | 0.94 | Met |
 | Walls | M2 | 0.33 | 0.86 | 0.99 | 0.86 | 0.84 | 0.74 |  | 0.99 | Met |
-| Walls | M3 | 0.32 | 0.87 | 0.95 | 0.87 | 0.87 | 0.79 |  | 0.95 | Met |
+| Walls | M3 | 0.32 | 0.87 | 0.95 | 0.87 | 0.87 | 0.79 | 0.84 | 0.95 | Met |
 | Walls | M4 | 0.32 | 0.87 | 0.96 | 0.86 | 0.86 | 0.75 |  | 0.96 | Met |
 | Walls | M5 | 0.32 | 0.87 | 0.96 | 0.87 | 0.87 | 0.92 |  | 0.96 | Met |
 | Walls | M6 | 0.32 | 0.87 | 0.97 | 0.86 | 0.86 | 0.79 |  | 0.97 | Met |
 | Steel plates | M0 | 0.12 | 0.31 | 0.47 | 0.31 | 0.45 | 0.37 | 0.29 | 0.47 | Met |
 | Steel plates | M1 | 0.12 | 0.31 | 0.47 | 0.31 | 0.46 | 0.37 | 0.29 | 0.47 | Met |
 | Steel plates | M2 | 0.12 | 0.31 | 0.47 | 0.31 | 0.45 | 0.36 |  | 0.47 | Met |
-| Steel plates | M3 | 0.12 | 0.31 | 0.47 | 0.31 | 0.46 | 0.37 |  | 0.47 | Met |
+| Steel plates | M3 | 0.12 | 0.31 | 0.47 | 0.31 | 0.46 | 0.37 | 0.31 | 0.47 | Met |
 | Steel plates | M4 | 0.12 | 0.31 | 0.47 | 0.31 | 0.46 | 0.37 |  | 0.47 | Met |
 | Steel plates | M5 | 0.12 | 0.31 | 0.47 | 0.32 | 0.47 | 0.38 |  | 0.47 | Met |
 | Steel plates | M6 | 0.12 | 0.31 | 0.47 | 0.31 | 0.46 | 0.36 |  | 0.47 | Met |
 | Coupling beams | M0 | 0.15 | 0.74 | 0.92 | 0.72 | 0.89 | 0.16 | 0.19 | 0.92 | Met |
 | Coupling beams | M1 | 0.15 | 0.76 | 0.96 | 0.74 | 0.94 | 0.15 | 0.22 | 0.96 | Met |
 | Coupling beams | M2 | 0.15 | 0.74 | 0.92 | 0.72 | 0.90 | 0.15 |  | 0.92 | Met |
-| Coupling beams | M3 | 0.15 | 0.77 | 0.97 | 0.75 | 0.95 | 0.18 |  | 0.97 | Met |
+| Coupling beams | M3 | 0.15 | 0.77 | 0.97 | 0.75 | 0.95 | 0.18 | 0.24 | 0.97 | Met |
 | Coupling beams | M4 | 0.15 | 0.75 | 0.95 | 0.73 | 0.92 | 0.16 |  | 0.95 | Met |
 | Coupling beams | M5 | 0.15 | 0.77 | 0.98 | 0.75 | 0.96 | 0.19 |  | 0.98 | Met |
 | Coupling beams | M6 | 0.15 | 0.75 | 0.95 | 0.73 | 0.92 | 0.17 |  | 0.95 | Met |
 | Braces | M1 | 0.06 | 0.47 | 0.82 | 0.42 | 0.65 | 0.61 | 0.48 | 0.82 | Met |
-| Braces | M3 | 0.13 | 0.41 | 0.72 | 0.36 | 0.59 | 0.57 |  | 0.72 | Met |
+| Braces | M3 | 0.13 | 0.41 | 0.72 | 0.36 | 0.59 | 0.57 | 0.41 | 0.72 | Met |
 | Braces | M4 | 0.13 | 0.40 | 0.74 | 0.33 | 0.59 | 0.29 |  | 0.74 | Met |
 | Braces | M5 | 0.12 | 0.40 | 0.71 | 0.35 | 0.58 | 0.50 |  | 0.71 | Met |
 | Braces | M6 | 0.12 | 0.40 | 0.72 | 0.33 | 0.57 | 0.24 |  | 0.72 | Met |
@@ -106,25 +106,25 @@ Use is demand divided by strength or limit. The linear checks compare factored f
 | Walls | Strain of the horizontal bars | 0.05 | 0.05 | 0.05 | 0.06 | 0.05 | 0.06 | 0.05 | 0.06 | M5 XY, storey 2, 8598 | Decides | Yield strain of the bars. Deformation check of NBC 105:2025 §9.3.3.2, p. 48 |
 | Walls | Strain of the diagonal concrete | 0.76 | 0.73 | 0.74 | 0.71 | 0.74 | 0.65 | 0.70 | 0.76 | M0 XY, storey 1, 9562 | Decides | 0.0035, IS 456:2000 §38.1(b). Deformation check of NBC 105:2025 §9.3.3.2, p. 48 |
 | Walls | Shear angle of the piers | 0.11 | 0.11 | 0.10 | 0.11 | 0.11 | 0.12 | 0.11 | 0.12 | M5 XY, storey 2, Y12_Z4-8_X6-12 | Decides | 0.60%, FEMA 356 Table 6-19, p. 6-52, life safety. Deformation check of NBC 105:2025 §9.3.3.2, p. 48 |
-| Walls | Shear of the whole wall against its expected strength | 0.53 | 0.57 | 0.51 | 0.55 | 0.52 | 0.63 | 0.55 | 0.63 | M5 XY, storey 2, Y12_Z4-8_X6-12 | Decides | PEER 2017/06 Eq. 4-2, p. 4-29, for walls with small bending strains |
-| Walls | Shear of all walls of one direction | 0.65 | 0.66 | 0.64 | 0.67 | 0.63 | 0.77 | 0.66 | 0.77 | M5 XY, storey 2, All Y walls, plate alone | Decides | ACI 318-25 §A.11.3.2.1, p. 630, with ASCE 7-22 Eq. 16.4-1, p. 190. Project rule for the wall shear of nonlinear runs. The reinforced concrete alone or its steel plate alone, ANSI/AISC 341-22 Eq. H6-1, p. 9.1-126, never both added |
-| Walls | Shear of a single pier | 0.77 | 0.82 | 0.74 | 0.79 | 0.75 | 0.92 | 0.79 | 0.92 | M5 XY, storey 2, Y12_Z4-8_X6-12, plate alone | Decides | ACI 318-25 §A.11.3.2.1, p. 630, with ASCE 7-22 Eq. 16.4-1, p. 190. Project rule for the wall shear of nonlinear runs. The reinforced concrete alone or its steel plate alone, ANSI/AISC 341-22 Eq. H6-1, p. 9.1-126, never both added |
-| Walls | Shear of all walls of one direction, as if they had no plate | 1.79 | 1.84 | 1.76 | 1.84 | 1.76 | 2.13 | 1.83 | 2.13 | M5 XY, storey 2, All Y walls | Informs only | ACI 318-25 §A.11.3.2.1, p. 630, with ASCE 7-22 Eq. 16.4-1, p. 190. Shows what the plate is needed for |
-| Walls | Shear of a single pier, as if it had no plate | 1.70 | 1.82 | 1.64 | 1.76 | 1.66 | 2.03 | 1.75 | 2.03 | M5 XY, storey 2, Y12_Z4-8_X6-12 | Informs only | ACI 318-25 §A.11.3.2.1, p. 630, with ASCE 7-22 Eq. 16.4-1, p. 190. Shows what the plate is needed for |
+| Walls | Shear of the whole wall against its expected strength | 0.53 | 0.57 | 0.51 | 0.58 | 0.52 | 0.63 | 0.55 | 0.63 | M5 XY, storey 2, Y12_Z4-8_X6-12 | Decides | PEER 2017/06 Eq. 4-2, p. 4-29, for walls with small bending strains |
+| Walls | Shear of all walls of one direction | 0.65 | 0.66 | 0.64 | 0.68 | 0.63 | 0.77 | 0.66 | 0.77 | M5 XY, storey 2, All Y walls, plate alone | Decides | ACI 318-25 §A.11.3.2.1, p. 630, with ASCE 7-22 Eq. 16.4-1, p. 190. Project rule for the wall shear of nonlinear runs. The reinforced concrete alone or its steel plate alone, ANSI/AISC 341-22 Eq. H6-1, p. 9.1-126, never both added |
+| Walls | Shear of a single pier | 0.77 | 0.82 | 0.74 | 0.84 | 0.75 | 0.92 | 0.79 | 0.92 | M5 XY, storey 2, Y12_Z4-8_X6-12, plate alone | Decides | ACI 318-25 §A.11.3.2.1, p. 630, with ASCE 7-22 Eq. 16.4-1, p. 190. Project rule for the wall shear of nonlinear runs. The reinforced concrete alone or its steel plate alone, ANSI/AISC 341-22 Eq. H6-1, p. 9.1-126, never both added |
+| Walls | Shear of all walls of one direction, as if they had no plate | 1.79 | 1.84 | 1.76 | 1.89 | 1.76 | 2.13 | 1.83 | 2.13 | M5 XY, storey 2, All Y walls | Informs only | ACI 318-25 §A.11.3.2.1, p. 630, with ASCE 7-22 Eq. 16.4-1, p. 190. Shows what the plate is needed for |
+| Walls | Shear of a single pier, as if it had no plate | 1.70 | 1.82 | 1.64 | 1.86 | 1.66 | 2.03 | 1.75 | 2.03 | M5 XY, storey 2, Y12_Z4-8_X6-12 | Informs only | ACI 318-25 §A.11.3.2.1, p. 630, with ASCE 7-22 Eq. 16.4-1, p. 190. Shows what the plate is needed for |
 | Walls | Vertical concrete strain at the wall ends | 0.53 | 0.51 | 0.52 | 0.50 | 0.51 | 0.46 | 0.49 | 0.53 | M0 XY, storey 1, 9562 | Decides | 0.005, ACI 318-25 §A.11.3.2.1(c), p. 630. Below it the shear strength of the rule holds |
 | Walls | Vertical bar strain at the wall ends | 0.27 | 0.25 | 0.26 | 0.24 | 0.25 | 0.23 | 0.24 | 0.27 | M0 XY, storey 1, 6414 | Decides | 0.01, ACI 318-25 §A.11.3.2.1(d), p. 630. Below it the shear strength of the rule holds |
-| Walls | Shear stress against the design limit, as a screen | 1.99 | 2.13 | 1.91 | 2.05 | 1.93 | 2.37 | 2.04 | 2.37 | M5 XY, storey 2, Y12_Z4-8_X6-12 | Informs only | NBC 105:2025 Annex A §5.2, p. 77, 0.62√fck. A rule for the factored design shear |
+| Walls | Shear stress against the design limit, as a screen | 1.99 | 2.13 | 1.91 | 2.17 | 1.93 | 2.37 | 2.04 | 2.37 | M5 XY, storey 2, Y12_Z4-8_X6-12 | Informs only | NBC 105:2025 Annex A §5.2, p. 77, 0.62√fck. A rule for the factored design shear |
 | Walls | Horizontal steel of the piers | 0.37 | 0.37 | 0.37 | 0.37 | 0.37 | 0.37 | 0.37 | 0.37 | M0 XY, storey 1, X6_Z0-2.5_X6-8 | Decides | NBC 105:2025 Annex A §5.2, p. 77. The least steel where the steel plate alone carries the shear, ANSI/AISC 341-22 Eq. H6-1, p. 9.1-126 |
 | Walls | Horizontal steel of the piers, as if they had no plate | 2.07 | 2.12 | 2.08 | 2.15 | 2.06 | 2.33 | 2.09 | 2.33 | M5 XY, storey 2, Y12_Z4-8_X6-12 | Informs only | NBC 105:2025 Annex A §5.2, p. 77, also above its stress limit. Shows what the plate is needed for |
 | Steel plates | Shear in the plate itself | 0.37 | 0.37 | 0.36 | 0.37 | 0.37 | 0.38 | 0.36 | 0.38 | M5 XY, storey 2, X6_Z4-6.5_X10-14 | Decides | 0.9 × 0.6 Fy of the plate area, ANSI/AISC 341-22 Eq. H6-1, p. 9.1-126 |
-| Steel plates | Axial force, bending and shear of the plate at the same time | 1.76 | 1.67 |  |  |  |  | 1.90 | 1.90 | M6 XY, storey 1, X6_Z0-2.5_X6-8 | Informs only | 0.9 Fy, lowered by the shear stress (von Mises), M/Mp + (N/Np)². The plate bends with the wall, so the wall strains decide |
-| Coupling beams | Shear | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | M1 YX, storey 5, 718 | Informs only | Shear at which the hinge yields. A yielded beam stays at it and the rotation decides |
-| Coupling beams | Hinge rotation after yield | 0.19 | 0.22 | 0.15 | 0.18 | 0.16 | 0.19 | 0.17 | 0.22 | M1 YX, storey 5, 718 | Decides | Rotation at which strength loss starts, without the bending of the beam, Naish et al. 2013 Table 5 |
+| Steel plates | Axial force, bending and shear of the plate at the same time | 1.76 | 1.67 |  | 1.58 |  |  | 1.90 | 1.90 | M6 XY, storey 1, X6_Z0-2.5_X6-8 | Informs only | 0.9 Fy, lowered by the shear stress (von Mises), M/Mp + (N/Np)². The plate bends with the wall, so the wall strains decide |
+| Coupling beams | Shear | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | M3 YX, storey 5, 718 | Informs only | Shear at which the hinge yields. A yielded beam stays at it and the rotation decides |
+| Coupling beams | Hinge rotation after yield | 0.19 | 0.22 | 0.15 | 0.24 | 0.16 | 0.19 | 0.17 | 0.24 | M3 YX, storey 5, 718 | Decides | Rotation at which strength loss starts, without the bending of the beam, Naish et al. 2013 Table 5 |
 | Braces | Shortening after buckling |  | 0.61 |  | 0.57 | 0.29 | 0.50 | 0.24 | 0.61 | M1 XY, storey 13, 1232 | Decides | ANSI/AISC 342-22 Table C3.4, p. 38, life safety. Deformation check of NBC 105:2025 §9.3.3.2, p. 48 |
 | Braces | Extension after yield |  | 0.22 |  | 0.20 | 0.14 | 0.16 | 0.14 | 0.22 | M1 XY, storey 13, 1233 | Decides | ANSI/AISC 342-22 Table C3.4, p. 39, life safety. Deformation check of NBC 105:2025 §9.3.3.2, p. 48 |
 | Braces | Way from the longest to the shortest state |  | 0.32 |  | 0.29 | 0.20 | 0.27 | 0.19 | 0.32 | M1 XY, storey 13, 1229 | Informs only | Expected fracture of hollow tubes, Ashwin Kumar and Sahoo 2018 Eq. 2 and 3, p. 359. Our braces are shorter than the tested ones, so this informs only. The model has no fracture |
 | Braces | Tension |  | 1.02 |  | 1.02 | 1.02 | 1.01 | 1.01 | 1.02 | M1 XY, storey 13, 1238 | Informs only | Yield strength. The extension decides |
-| Braces | Compression |  | 1.07 |  | 1.06 | 1.07 | 1.06 | 1.07 | 1.07 | M4 XY, storey 13, 1287 | Informs only | Buckling strength. The shortening decides |
+| Braces | Compression |  | 1.07 |  | 1.07 | 1.07 | 1.06 | 1.07 | 1.07 | M4 XY, storey 13, 1287 | Informs only | Buckling strength. The shortening decides |
 | Dampers | Force with the design margins |  |  | 0.80 |  | 0.77 |  | 0.81 | 0.81 | M6 XY, storey 25, Y | Decides | Assumed rating |
 | Dampers | Stroke with the design margins |  |  | 0.36 |  | 0.32 |  | 0.33 | 0.36 | M2 XY, storey 13, X | Decides | Assumed rating |
 
@@ -140,9 +140,9 @@ Largest absolute value over both directions. A damper works along its axis only,
 | Beams | Shear, sideways (kN) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | M2 XY, storey 25, 526 |
 | Beams | Torsion (kN·m) | 498 | 444 | 499 | 405 | 345 | 414 | 376 | 499 | M2 XY, storey 12, 280 |
 | Beams | Moment end I, lowest (kN·m) | 6,841 | 6,667 | 6,668 | 6,536 | 6,534 | 6,346 | 6,575 | 6,841 | M0 XY, storey 13, 295 |
-| Beams | Moment end I, highest (kN·m) | 6,986 | 6,204 | 6,978 | 5,837 | 6,606 | 5,648 | 6,398 | 6,986 | M0 XY, storey 13, 331 |
+| Beams | Moment end I, highest (kN·m) | 6,986 | 6,204 | 6,978 | 6,121 | 6,606 | 5,648 | 6,398 | 6,986 | M0 XY, storey 13, 331 |
 | Beams | Moment end J, lowest (kN·m) | 6,939 | 6,246 | 6,950 | 6,147 | 6,858 | 6,023 | 6,823 | 6,950 | M2 XY, storey 13, 321 |
-| Beams | Moment end J, highest (kN·m) | 7,073 | 6,665 | 6,975 | 5,976 | 6,516 | 6,012 | 6,415 | 7,073 | M0 XY, storey 12, 380 |
+| Beams | Moment end J, highest (kN·m) | 7,073 | 6,665 | 6,975 | 6,527 | 6,516 | 6,012 | 6,415 | 7,073 | M0 XY, storey 12, 380 |
 | Beams | Sideways moment (kN·m) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | M0 YX, storey 25, 533 |
 | Beams | Chord rotation (mrad) | 12 | 10 | 11 | 9 | 11 | 8 | 10 | 12 | M0 XY, storey 17, 538 |
 | Beams | Lengthening (mm) | 6 | 5 | 6 | 5 | 5 | 4 | 5 | 6 | M0 XY, storey 17, 538 |
@@ -157,39 +157,39 @@ Largest absolute value over both directions. A damper works along its axis only,
 | Walls | Vertical tension strain (‰) | 3 | 3 | 3 | 2 | 3 | 2 | 2 | 3 | M0 XY, storey 1, 6414 |
 | Walls | Vertical compression strain (‰) | 3 | 3 | 3 | 2 | 3 | 2 | 2 | 3 | M0 XY, storey 1, 9562 |
 | Walls | Edge panel compression (MPa) | 47 | 49 | 47 | 48 | 49 | 44 | 44 | 49 | M1 XY, storey 1, 5599 |
-| Walls | Edge panel tension (MPa) | 7 | 7 | 7 | 6 | 7 | 7 | 7 | 7 | M5 XY, storey 1, 6478 |
+| Walls | Edge panel tension (MPa) | 7 | 7 | 7 | 7 | 7 | 7 | 7 | 7 | M5 XY, storey 1, 6478 |
 | Walls | Shear deformation (‰) | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | M5 XY, storey 2, 10391 |
 | Wall piers | Axial compression (kN) | 120,258 | 117,779 | 119,498 | 114,230 | 120,617 | 114,345 | 122,986 | 122,986 | M6 XY, storey 1, Y18_Z0-4_X6-12 |
 | Wall piers | Axial tension (kN) | 55,697 | 57,760 | 55,816 | 59,045 | 57,503 | 60,886 | 58,582 | 60,886 | M5 XY, storey 1, X12_Z0-2.5_X10-14 |
-| Wall piers | In-plane shear (kN) | 23,810 | 25,473 | 22,861 | 24,562 | 23,123 | 28,358 | 24,431 | 28,358 | M5 XY, storey 2, Y12_Z4-8_X6-12 |
+| Wall piers | In-plane shear (kN) | 23,810 | 25,473 | 22,861 | 26,009 | 23,123 | 28,358 | 24,431 | 28,358 | M5 XY, storey 2, Y12_Z4-8_X6-12 |
 | Wall piers | In-plane moment (kN·m) | 200,794 | 202,780 | 197,788 | 200,765 | 201,626 | 197,205 | 198,709 | 202,780 | M1 XY, storey 1, Y18_Z0-4_X6-12 |
 | Wall piers | Out-of-plane shear (kN) | 1,486 | 1,722 | 1,406 | 3,196 | 2,586 | 3,061 | 2,455 | 3,196 | M3 XY, storey 13, Y12_Z48-51.8_X6-12 |
 | Wall piers | Out-of-plane moment (kN·m) | 3,329 | 3,421 | 3,045 | 6,022 | 4,847 | 5,765 | 4,598 | 6,022 | M3 XY, storey 13, Y12_Z48-51.8_X6-12 |
 | Wall piers | Torsion (kN·m) | 3,068 | 2,948 | 3,017 | 2,992 | 3,017 | 3,020 | 3,026 | 3,068 | M0 XY, storey 2, Y18_Z4-8_X6-12 |
 | Wall piers | Shear stress (MPa) | 8 | 9 | 8 | 9 | 8 | 10 | 8 | 10 | M5 XY, storey 2, Y12_Z4-8_X6-12 |
 | Steel plates | In-plane shear (kN) | 12,417 | 12,478 | 12,154 | 12,963 | 12,300 | 13,960 | 12,847 | 13,960 | M5 XY, storey 2, Y12_Z4-8_X6-12 |
-| Coupling beams | Shear (kN) | 5,101 | 5,101 | 5,101 | 5,101 | 5,101 | 5,101 | 5,101 | 5,101 | M1 YX, storey 5, 718 |
+| Coupling beams | Shear (kN) | 5,101 | 5,101 | 5,101 | 5,101 | 5,101 | 5,101 | 5,101 | 5,101 | M3 YX, storey 5, 718 |
 | Coupling beams | Axial force (kN) | 3,001 | 2,858 | 3,034 | 3,155 | 2,964 | 3,164 | 2,841 | 3,164 | M5 XY, storey 6, 592 |
 | Coupling beams | Sideways shear (kN) | 66 | 71 | 66 | 49 | 56 | 45 | 52 | 71 | M1 XY, storey 16, 459 |
 | Coupling beams | Torsion (kN·m) | 6 | 6 | 6 | 6 | 6 | 6 | 6 | 6 | M5 XY, storey 25, 823 |
-| Coupling beams | End moment (kN·m) | 5,219 | 5,234 | 5,187 | 5,226 | 5,195 | 5,237 | 5,207 | 5,237 | M5 XY, storey 5, 843 |
+| Coupling beams | End moment (kN·m) | 5,219 | 5,234 | 5,187 | 5,242 | 5,195 | 5,237 | 5,207 | 5,242 | M3 YX, storey 5, 718 |
 | Coupling beams | Sideways moment (kN·m) | 68 | 73 | 67 | 51 | 57 | 46 | 52 | 73 | M1 XY, storey 16, 459 |
-| Coupling beams | Mid-span slip (mm) | 13 | 15 | 10 | 13 | 11 | 14 | 12 | 15 | M1 YX, storey 5, 718 |
-| Coupling beams | Hinge rotation (mrad) | 7 | 8 | 5 | 6 | 6 | 7 | 6 | 8 | M1 YX, storey 5, 718 |
+| Coupling beams | Mid-span slip (mm) | 13 | 15 | 10 | 17 | 11 | 14 | 12 | 17 | M3 YX, storey 5, 718 |
+| Coupling beams | Hinge rotation (mrad) | 7 | 8 | 5 | 8 | 6 | 7 | 6 | 8 | M3 YX, storey 5, 718 |
 | Braces | Tension (kN) |  | 8,555 |  | 8,532 | 8,530 | 8,483 | 8,427 | 8,555 | M1 XY, storey 13, 1238 |
-| Braces | Compression (kN) |  | 8,199 |  | 8,145 | 8,238 | 8,173 | 8,177 | 8,238 | M4 XY, storey 13, 1287 |
+| Braces | Compression (kN) |  | 8,199 |  | 8,181 | 8,238 | 8,173 | 8,177 | 8,238 | M4 XY, storey 13, 1287 |
 | Braces | Largest extension (mm) |  | 11 |  | 11 | 10 | 10 | 9 | 11 | M1 XY, storey 13, 1233 |
 | Braces | Largest shortening (mm) |  | 28 |  | 26 | 16 | 24 | 15 | 28 | M1 XY, storey 13, 1232 |
 | Dampers | Force (kN) |  |  | 1,884 |  | 1,809 |  | 1,897 | 1,897 | M6 XY, storey 25, 1329 |
 | Dampers | Displacement (mm) |  |  | 27 |  | 23 |  | 24 | 27 | M2 XY, storey 13, 1229 |
 | Dampers | Velocity (m/s) |  |  | 0 |  | 0 |  | 0 | 0 | M2 XY, storey 13, 1232 |
 | Dampers | Energy taken (kJ) |  |  | 149 |  | 115 |  | 105 | 149 | M2 XY, storey 13, 1239 |
-| Steel plates | Axial compression (kN) | 39,899 | 37,178 |  |  |  |  | 45,982 | 45,982 | M6 XY, storey 1, Y18_Z0-4_X6-12 |
-| Steel plates | Axial tension (kN) | 42,061 | 43,745 |  |  |  |  | 51,689 | 51,689 | M6 XY, storey 1, X12_Z0-2.5_X10-14 |
-| Steel plates | In-plane moment (kN·m) | 88,967 | 92,872 |  |  |  |  | 103,303 | 103,303 | M6 XY, storey 1, Y18_Z0-4_X6-12 |
-| Steel plates | Out-of-plane shear (kN) |  | 1,346 |  |  |  |  | 2,342 | 2,342 | M6 XY, storey 13, Y12_Z48-51.8_X6-12 |
-| Steel plates | Out-of-plane moment (kN·m) |  | 2,691 |  |  |  |  | 4,449 | 4,449 | M6 XY, storey 13, Y12_Z48-51.8_X6-12 |
-| Steel plates | Torsion (kN·m) |  | 1,727 |  |  |  |  | 2,817 | 2,817 | M6 XY, storey 2, Y18_Z4-8_X6-12 |
+| Steel plates | Axial compression (kN) | 39,899 | 37,178 |  | 35,917 |  |  | 45,982 | 45,982 | M6 XY, storey 1, Y18_Z0-4_X6-12 |
+| Steel plates | Axial tension (kN) | 42,061 | 43,745 |  | 44,401 |  |  | 51,689 | 51,689 | M6 XY, storey 1, X12_Z0-2.5_X10-14 |
+| Steel plates | In-plane moment (kN·m) | 88,967 | 92,872 |  | 93,779 |  |  | 103,303 | 103,303 | M6 XY, storey 1, Y18_Z0-4_X6-12 |
+| Steel plates | Out-of-plane shear (kN) |  | 1,346 |  | 2,231 |  |  | 2,342 | 2,342 | M6 XY, storey 13, Y12_Z48-51.8_X6-12 |
+| Steel plates | Out-of-plane moment (kN·m) |  | 2,691 |  | 4,239 |  |  | 4,449 | 4,449 | M6 XY, storey 13, Y12_Z48-51.8_X6-12 |
+| Steel plates | Torsion (kN·m) |  | 1,727 |  | 1,973 |  |  | 2,817 | 2,817 | M6 XY, storey 2, Y18_Z4-8_X6-12 |
 
 ## Figures
 
