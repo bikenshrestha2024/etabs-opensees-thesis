@@ -1,0 +1,112 @@
+[
+  {
+    "config_sha256": "4771833db86eaea469e1b7a70acba58069c3f789b00f15082a05545c49dae24a",
+    "design_acceptance": "NOT_VERIFIED",
+    "limit_state": "ULS",
+    "modal": {
+      "cases": {
+        "X_Eminus": {
+          "cqc_base_shear_kN": 23586.0392139575,
+          "force_scale": 1.2624890525965422,
+          "residual_base_reaction_kN": -2019.644718862733,
+          "scaled_base_shear_kN": 29886.08421939798,
+          "unscaled_base_shear_kN": 23672.351184298765
+        },
+        "X_Eplus": {
+          "cqc_base_shear_kN": 23586.03921402351,
+          "force_scale": 1.2624890525930355,
+          "residual_base_reaction_kN": -2019.6447188625853,
+          "scaled_base_shear_kN": 29886.08421939798,
+          "unscaled_base_shear_kN": 23672.351184364517
+        },
+        "Y_Eminus": {
+          "cqc_base_shear_kN": 19211.036433338766,
+          "force_scale": 1.4645623836030954,
+          "residual_base_reaction_kN": -3310.5727362744274,
+          "scaled_base_shear_kN": 28550.47123128944,
+          "unscaled_base_shear_kN": 19494.199462538414
+        },
+        "Y_Eplus": {
+          "cqc_base_shear_kN": 19211.027476910403,
+          "force_scale": 1.464563055879982,
+          "residual_base_reaction_kN": -3310.5720174646285,
+          "scaled_base_shear_kN": 28550.47123128944,
+          "unscaled_base_shear_kN": 19494.190514135906
+        }
+      },
+      "damping": 0.05,
+      "highest_frequency_hz": 5.801613656052628,
+      "mass_percent": {
+        "X": 93.89985311581137,
+        "Y": 90.0007275631048
+      },
+      "member_inertia_balance_check": {
+        "max_residual": 2.239289642602671e-08,
+        "mode": 1
+      },
+      "modes": 48,
+      "modes_recovered": 48,
+      "normalized_modal_balance_max_kN": 4.244444085088617e-08,
+      "omitted_force_treatment": "Residual-rigid nodal inertia, SRSS with CQC",
+      "residual_zpa_m_s2": 1.0192207792207792
+    },
+    "model_sha256": "aa4278e58443be84ed3af1d67195dbeb104462ec0b7cdf84c6ef659139ba439b",
+    "stiffness_basis": "LEGACY_GROSS_SHELL",
+    "wall_concrete": "BESIDE_PLATE"
+  },
+  {
+    "config_sha256": "4771833db86eaea469e1b7a70acba58069c3f789b00f15082a05545c49dae24a",
+    "design_acceptance": "NOT_VERIFIED",
+    "limit_state": "SLS",
+    "modal": {
+      "cases": {
+        "X_Eminus": {
+          "cqc_base_shear_kN": 22518.91681330447,
+          "force_scale": 1.2801160379689818,
+          "residual_base_reaction_kN": -1589.3834934447286,
+          "scaled_base_shear_kN": 28898.538166428465,
+          "unscaled_base_shear_kN": 22574.936419262875
+        },
+        "X_Eplus": {
+          "cqc_base_shear_kN": 22518.916813339845,
+          "force_scale": 1.2801160379669834,
+          "residual_base_reaction_kN": -1589.383493444046,
+          "scaled_base_shear_kN": 28898.53816642846,
+          "unscaled_base_shear_kN": 22574.936419298116
+        },
+        "Y_Eminus": {
+          "cqc_base_shear_kN": 17971.84613317136,
+          "force_scale": 1.290733589092977,
+          "residual_base_reaction_kN": -1851.5483602484387,
+          "scaled_base_shear_kN": 23319.647882077785,
+          "unscaled_base_shear_kN": 18066.97220800223
+        },
+        "Y_Eplus": {
+          "cqc_base_shear_kN": 17971.836691958375,
+          "force_scale": 1.2907342743312267,
+          "residual_base_reaction_kN": -1851.546407950628,
+          "scaled_base_shear_kN": 23319.647882077785,
+          "unscaled_base_shear_kN": 18066.962616422723
+        }
+      },
+      "damping": 0.05,
+      "highest_frequency_hz": 6.863021147743965,
+      "mass_percent": {
+        "X": 94.12173470073608,
+        "Y": 93.15213302341184
+      },
+      "member_inertia_balance_check": {
+        "max_residual": 2.29987335842452e-08,
+        "mode": 1
+      },
+      "modes": 48,
+      "modes_recovered": 48,
+      "normalized_modal_balance_max_kN": 2.607720261948998e-08,
+      "omitted_force_treatment": "Residual-rigid nodal inertia, SRSS with CQC",
+      "residual_zpa_m_s2": 0.8323636363636363
+    },
+    "model_sha256": "aa4278e58443be84ed3af1d67195dbeb104462ec0b7cdf84c6ef659139ba439b",
+    "stiffness_basis": "LEGACY_GROSS_SHELL",
+    "wall_concrete": "BESIDE_PLATE"
+  }
+]

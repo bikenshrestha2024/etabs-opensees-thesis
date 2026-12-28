@@ -1199,6 +1199,26 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
 
     jump = ttk.Button(filters, name="jump_finished", command=jump_to_finished)
     jump.pack(side="left", padx=4)
+    if depth650:
+        from components.ui import member_checks
+        check_tab = ttk.Frame(book, padding=(6, 2))
+        book.add(check_tab, text="  12   Member checks and locations  ")
+        checks = member_checks.Panel(check_tab, lambda: cases())
+
+        def show_member_checks():
+            selected = folders.get(next(iter(table.selection()), None))
+            if not selected:
+                messagebox.showinfo(TITLE, "Choose a completed run first.", parent=win)
+                return
+            checks.load(Path(selected).name)
+            book.select(check_tab)
+
+        def show_index(event):
+            if book.select() == str(check_tab):
+                checks.load(checks.source)
+
+        book.bind("<<NotebookTabChanged>>", show_index, add="+")
+        ttk.Button(filters, text="Check selected run", command=show_member_checks).pack(side="left")
     older, show_older = tk.StringVar(win), tk.BooleanVar(win, value=False)
     sideways = [ttk.Button(filters, text=text, width=3, command=lambda step=step: table.xview_scroll(step * 160, "units")) for text, step in (("▶", 1), ("◀", -1))]
     for button in sideways:
