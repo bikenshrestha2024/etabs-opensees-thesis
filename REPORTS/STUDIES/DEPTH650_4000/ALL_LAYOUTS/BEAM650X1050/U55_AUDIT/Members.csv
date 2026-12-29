@@ -1,0 +1,50 @@
+layout,member,P36_windows,P36_screen,P36_key,P36_location,P36_reference,reference_key,Trial_F_fixed,F_key,U55_fixed,U55_status,reason
+M0,Beam,6,0.8672961926812542,beam_shear_torsion,Loma Prieta XY 6 802,15.0861,strain / first yield,1.0,Link spacing,,HELD,Joint congestion and wall development
+M0,Column,6,0.6153962765337354,column_shear,Loma Prieta XY 13 149,1.262077909270217,column_axial,0.9375673011231653,Governing strength,,HELD,Demand redistribution and joint checks
+M0,Shear wall,6,0.7942073418594923,wall_shear_pier,"Gorkha XY 2 Y12_Z4-8_X6-12, plate alone",2.067249936952703,wall_bars_concrete,,,0.5198448055807586,HELD,Net concrete reference exceeded
+M0,Steel plate,6,0.37207332045605407,plate_shear,Chi-Chi YX 2 X12_Z4-6.5_X10-14,1.7681521432691039,plate_use,,,0.9118135004216256,HELD,Incomplete concurrent recovery and restraint
+M0,Coupling beam,6,0.37637985714285715,coupling_turn,Gorkha YX 6 717,1.0000371317318026,coupling_shear,,,,HELD,"Shear, anchorage, hinge and rotation"
+M0,Brace,0,,,,,,,,,ABSENT,Not installed
+M0,FVD,0,,,,,,,,,ABSENT,Not installed
+M1,Beam,6,0.8317339903561488,beam_shear_torsion,Loma Prieta XY 5 810,17.313,strain / first yield,1.0,Link spacing,,HELD,Joint congestion and wall development
+M1,Column,6,0.5694079193306918,column_shear,Loma Prieta XY 12 130,1.3087281393819856,column_axial,0.9375673011231653,Governing strength,,HELD,Demand redistribution and joint checks
+M1,Shear wall,6,0.8430096937567922,wall_shear_pier,"Gorkha XY 2 Y12_Z4-8_X6-12, plate alone",2.178539246572781,wall_shear,,,0.5517881631862641,HELD,Net concrete reference exceeded
+M1,Steel plate,6,0.3917357060052826,plate_shear,Gorkha YX 2 X6_Z4-6.5_X10-14,1.7647269431899875,plate_use,,,0.8872380125461317,HELD,Incomplete concurrent recovery and restraint
+M1,Coupling beam,6,0.3869684285714286,coupling_turn,Gorkha YX 6 717,1.000038112014282,coupling_shear,,,,HELD,"Shear, anchorage, hinge and rotation"
+M1,Brace,6,0.7301732329600295,brace_shortening,Gorkha XY 13 1232,1.0700647120051696,brace_compression,0.7736547999852623,Axial strength,,HELD,"Buckling, gussets and beam imbalance"
+M1,FVD,0,,,,,,,,,ABSENT,Not installed
+M2,Beam,6,0.8595139187261293,beam_shear_torsion,Loma Prieta XY 6 802,14.4609,strain / first yield,1.0,Link spacing,,HELD,Joint congestion and wall development
+M2,Column,6,0.5853045953906205,column_shear,Loma Prieta YX 13 29,1.258147928994083,column_axial,0.9375673011231653,Governing strength,,HELD,Demand redistribution and joint checks
+M2,Shear wall,6,0.8039462149996276,wall_shear_pier,"Gorkha XY 2 Y12_Z4-8_X6-12, plate alone",2.083825759857094,wall_bars_concrete,,,0.526219340727029,HELD,Net concrete reference exceeded
+M2,Steel plate,6,0.3735026160131637,plate_shear,Chi-Chi YX 2 X12_Z4-6.5_X10-14,1.7506178634248548,plate_use,,,0.8990300107579459,HELD,Incomplete concurrent recovery and restraint
+M2,Coupling beam,6,0.3665158571428571,coupling_turn,Gorkha YX 6 717,1.0000361514493235,coupling_shear,,,,HELD,"Shear, anchorage, hinge and rotation"
+M2,Brace,0,,,,,,,,,ABSENT,Not installed
+M2,FVD,6,0.8023157998038496,damper_force,Loma Prieta XY 13 Y,,,,,,HELD,"Device ratings, stroke, force and energy"
+M3,Beam,6,0.8170315912847256,beam_shear_torsion,Loma Prieta XY 5 810,13.3086,strain / first yield,1.0,Link spacing,,HELD,Joint congestion and wall development
+M3,Column,6,0.575027264500304,column_shear,Loma Prieta XY 12 130,1.476663708086785,column_axial,0.9375673011231653,Governing strength,,HELD,Demand redistribution and joint checks
+M3,Shear wall,6,0.8800810674685736,wall_shear_pier,"Gorkha XY 2 Y12_Z4-8_X6-12, plate alone",2.2743405679022866,wall_shear,,,0.5760530623430663,HELD,Net concrete reference exceeded
+M3,Steel plate,6,0.40136432080593265,plate_shear,Gorkha YX 2 X6_Z4-6.5_X10-14,1.770304213040546,plate_use,,,0.876221859022966,HELD,Incomplete concurrent recovery and restraint
+M3,Coupling beam,6,0.3968261428571429,coupling_turn,Chi-Chi XY 7 468,1.0000390922967612,coupling_shear,,,,HELD,"Shear, anchorage, hinge and rotation"
+M3,Brace,6,0.5718755731274712,brace_shortening,Loma Prieta XY 13 1232,1.0666847282070455,brace_compression,0.6837537211234304,Axial strength,,HELD,"Buckling, gussets and beam imbalance"
+M3,FVD,0,,,,,,,,,ABSENT,Not installed
+M4,Beam,6,0.837484076268526,beam_shear_torsion,Loma Prieta XY 6 802,13.638,strain / first yield,1.0,Link spacing,,HELD,Joint congestion and wall development
+M4,Column,6,0.5548245751441473,column_shear,Loma Prieta XY 12 150,1.4647603550295858,column_axial,0.9375673011231653,Governing strength,,HELD,Demand redistribution and joint checks
+M4,Shear wall,6,0.8357244164374079,wall_shear_pier,"Gorkha XY 2 Y12_Z4-8_X6-12, plate alone",2.159712342588182,wall_shear,,,0.5470196180317579,HELD,Net concrete reference exceeded
+M4,Steel plate,6,0.39090713361045576,plate_shear,Gorkha YX 2 X6_Z4-6.5_X10-14,1.7697312958239444,plate_use,,,0.8963965699446731,HELD,Incomplete concurrent recovery and restraint
+M4,Coupling beam,6,0.3868334285714286,coupling_turn,Gorkha YX 5 718,1.000038112014282,coupling_shear,,,,HELD,"Shear, anchorage, hinge and rotation"
+M4,Brace,6,0.29176052386073026,brace_shortening,Loma Prieta XY 13 1289,1.0732234331540347,brace_compression,0.7075262954335838,Axial strength,,HELD,"Buckling, gussets and beam imbalance"
+M4,FVD,6,0.7700302928350374,damper_force,Loma Prieta XY 13 Y,,,,,,HELD,"Device ratings, stroke, force and energy"
+M5,Beam,5,0.7963147497542978,beam_shear_torsion,Loma Prieta XY 6 795,11.535,strain / first yield,1.0,Link spacing,,HELD,Joint congestion and wall development
+M5,Column,5,0.5767036752503955,column_shear,Loma Prieta XY 12 130,1.607396120973044,column_axial,0.9375673011231653,Governing strength,,HELD,Demand redistribution and joint checks
+M5,Shear wall,5,1.0518206367956968,wall_shear_pier,"Gorkha XY 2 Y12_Z4-8_X6-12, plate alone",2.7181568071928686,wall_shear,,,0.6884644168117289,HELD,Net concrete reference exceeded
+M5,Steel plate,5,0.420798562375272,plate_shear,Gorkha XY 2 Y12_Z4-8_X6-12,1.80066684387439,plate_use,,,0.8785170532732345,HELD,Incomplete concurrent recovery and restraint
+M5,Coupling beam,5,0.42089857142857146,coupling_turn,Chi-Chi XY 6 469,1.0000416410312072,coupling_shear,,,,HELD,"Shear, anchorage, hinge and rotation"
+M5,Brace,5,0.5012829802079122,brace_shortening,Loma Prieta XY 13 1232,1.066686226641169,brace_compression,0.6715292276134598,Axial strength,,HELD,"Buckling, gussets and beam imbalance"
+M5,FVD,0,,,,,,,,,ABSENT,Not installed
+M6,Beam,5,0.8225203657540961,beam_shear_torsion,Loma Prieta XY 5 810,12.5011,strain / first yield,1.0,Link spacing,,HELD,Joint congestion and wall development
+M6,Column,5,0.5176209163540547,column_shear,Loma Prieta XY 12 130,1.5477159763313608,column_axial,0.9375673011231653,Governing strength,,HELD,Demand redistribution and joint checks
+M6,Shear wall,5,0.9338778863798317,wall_shear_pier,"Gorkha XY 2 Y12_Z4-8_X6-12, plate alone",2.4133644512655494,wall_shear,,,0.6112655256304353,HELD,Net concrete reference exceeded
+M6,Steel plate,5,0.3896334358241774,plate_shear,Gorkha YX 2 X6_Z4-6.5_X10-14,1.9023699260645044,plate_use,,,0.9436293457772499,HELD,Incomplete concurrent recovery and restraint
+M6,Coupling beam,5,0.379328,coupling_turn,Gorkha YX 5 718,1.0000373277882986,coupling_shear,,,,HELD,"Shear, anchorage, hinge and rotation"
+M6,Brace,5,0.24372631101490233,brace_shortening,Loma Prieta XY 13 1286,1.0668746452871851,brace_compression,0.6883349839143926,Axial strength,,HELD,"Buckling, gussets and beam imbalance"
+M6,FVD,5,0.8077488509839802,damper_force,Loma Prieta XY 25 Y,,,,,,HELD,"Device ratings, stroke, force and energy"
