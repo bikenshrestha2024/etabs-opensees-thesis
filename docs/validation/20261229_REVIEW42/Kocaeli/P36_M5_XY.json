@@ -1,0 +1,98 @@
+{
+  "cache_sha256": "ecefb23e2d966383be5e5eefaf2776a2ac4789b054e03ee67d8ced2e8ac90e38",
+  "config": {
+    "all_members_nonlinear": true,
+    "base_motion_audit": true,
+    "beam_axial_stiffness_ratio": 1e-05,
+    "beam_core_confinement": "LITERATURE_CONSISTENT",
+    "brace_model": "BUCKLING",
+    "column_core_confinement": "LITERATURE_CONSISTENT",
+    "column_core_model": "Concrete04",
+    "convergence_tolerance": 1e-07,
+    "coupling_beam_demand_sha256": "7c28c3a181090116eeb6972f04285e3f95125f1fab98dd3d6f5c1bf5bfc731de",
+    "coupling_beam_hinge_pinching": "TESTED",
+    "coupling_beam_hinge_stiffness_factor": 20.0,
+    "dt_s": 0.0025,
+    "duration_s": 7.5,
+    "energy_balance": true,
+    "expected_boundary_sha256": "2a3950ff31ae4bd8270330a59fa5331e2ace4abcc3933fd8adef6f5490292a6f",
+    "expected_model_sha256": "dbd061abdc84fa95a318197090f10d96ed49aea602790cc3d86a844239a90847",
+    "expected_reinforcement_sha256": "08787b269fe8e5ce6e279cbf7e17736877161479c9cc86e5050b6f506969577b",
+    "final_relaxed_tolerance": null,
+    "full_recorders": true,
+    "gravity_system": "UmfPack",
+    "inherent_damping_five_percent": false,
+    "inherent_damping_ratio": 0.025,
+    "limit_state": "ULS",
+    "material_basis": "PEER_2015_12_SINGLE_SOURCE",
+    "member_histories": true,
+    "nonlinear_walls": true,
+    "orientations": [
+      "XY"
+    ],
+    "pair_id": "Kocaeli",
+    "record_start_s": 2.125,
+    "recovery_strategy": "KRYLOV_ONLY",
+    "requested_frame_cores": {
+      "BEAM": true,
+      "COLUMN": true
+    },
+    "scale": 1.0,
+    "steelmpf_transition": "PEER_APPENDIX_EXACT",
+    "tracked_frame_tag": 100001,
+    "transient_system": "Pardiso",
+    "wall_coupling_checks": true
+  },
+  "design": {
+    "approval": "False",
+    "beam_spans": "750",
+    "boundary_panels": "1150",
+    "brace_count": "112",
+    "column_storeys": "450",
+    "config_sha256": "a0e77bb886de8655089fdf538c086b48951bc84b86273d710b2c82c7aabbf6a3",
+    "coupling_beams": "100",
+    "design_sha256": "08787b269fe8e5ce6e279cbf7e17736877161479c9cc86e5050b6f506969577b",
+    "devices": "0",
+    "layout": "M5",
+    "model_sha256": "dbd061abdc84fa95a318197090f10d96ed49aea602790cc3d86a844239a90847",
+    "piers": "225",
+    "steel_MPa": "550.0"
+  },
+  "devices": 0,
+  "duration_s": 7.5,
+  "event": "Kocaeli",
+  "input_sha256": "08481065d7375103f0f80645fce4581eeb6c830e08d2461e37b7064fca41e29e",
+  "layout": "M5",
+  "official": {
+    "duration_s": "7.5",
+    "end_s": "9.625",
+    "event": "Kocaeli",
+    "intervals_sha256": "9b21c25fda3dd69bdfd902a3a5d79b830daf18b71991ec0d7d197a9fba5909a5",
+    "layout": "M5",
+    "model_sha256": "dbd061abdc84fa95a318197090f10d96ed49aea602790cc3d86a844239a90847",
+    "orientation": "XY",
+    "part": "1",
+    "rank": "5",
+    "start_s": "2.125",
+    "status": "INPUTS_CHECKED_ONLY"
+  },
+  "orientation": "XY",
+  "records": [
+    {
+      "component": "A",
+      "dt": 0.005,
+      "duration": 29.99,
+      "event": "Kocaeli",
+      "source_sha256": "6a76407e56538def78b5f94a7f1e97fae19cec11342ec6e87c6fef8767551bb4"
+    },
+    {
+      "component": "B",
+      "dt": 0.005,
+      "duration": 29.99,
+      "event": "Kocaeli",
+      "source_sha256": "c76a1d6c3bea5cf10094565d4ed83249507145c44e428036d0cf0a1970aaaaea"
+    }
+  ],
+  "script_sha256": "20f881dc7650b4ca66fa6f71c902a971f364771e38f3c936a3373d3e675045ff",
+  "start_s": 2.125
+}

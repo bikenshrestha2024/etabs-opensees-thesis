@@ -191,7 +191,12 @@ def test_offline_beams_and_axis_verification(monkeypatch, tmp_path):
 
 def test_signed_kocaeli_supplement_adds_one_window_only(tmp_path):
     base = batch.CODE / batch.REPORT
-    all_rows = panel.plate_windows(base)
+    frozen = tmp_path / "frozen" / "REVIEW_40"
+    for original in (base / "CaseStoreys.csv", base.parent / "REVIEW_41/KocaeliXY.csv"):
+        dest = frozen.parent / original.parent.name / original.name
+        dest.parent.mkdir(parents=True)
+        dest.write_bytes(original.read_bytes())
+    all_rows = panel.plate_windows(frozen)
     assert len(all_rows) == 43 * 25
     rows = list(panel.floors(all_rows))
     assert len(rows) == 25 and all(row[8] == "37/43" for _, row in rows)
@@ -206,3 +211,94 @@ def test_signed_kocaeli_supplement_adds_one_window_only(tmp_path):
     (extra / "KocaeliXY.csv").write_bytes(b"corrupt")
     with pytest.raises(ValueError, match="Mismatched"):
         panel.plate_windows(folder)
+
+
+def test_impact_checks_respect_direction_and_missing_capacity(tmp_path):
+    one = dict(study="L5R40", layout="M5", method="NLTHA", axis="YX", member="Beam",
+               check="Shear", ratio="", status="PENDING", location="", basis="Kocaeli")
+    two = dict(one, axis="XY", ratio="1.14", status="REVIEW")
+    three = dict(one, axis="XY", ratio="1.03", status="OVER")
+    rows = [one, two, three]
+    assert [tag for tag, _ in panel.impact_rows(rows, method="NLTHA", axis="YX")] == ["missing"]
+    assert [tag for tag, _ in panel.impact_rows(rows, axis="XY")] == ["ref", "over"]
+    assert not list(panel.impact_rows(rows, study="P36"))
+    assert not list(panel.impact_rows(rows, layout="M6"))
+    assert not list(panel.impact_rows(rows, member="Column"))
+    for bad in [dict(one, status="WITHIN"), dict(one, status="WITHIN", ratio="1.03"),
+                dict(three, ratio="0.99"), dict(three, ratio="nan"), dict(three, ratio="inf")]:
+        with pytest.raises(ValueError):
+            list(panel.impact_rows([bad]))
+
+def test_kocaeli_index_requires_unique_complete_verified_storeys(tmp_path):
+    import hashlib
+
+    root = tmp_path / "REPORTS"
+    folder = root / "REVIEW_40"
+    (root / "REVIEW_42").mkdir(parents=True)
+    base = batch.CODE / batch.REPORT
+    for original in (base / "CaseStoreys.csv", base.parent / "REVIEW_41/KocaeliXY.csv"):
+        dest = root / original.parent.name / original.name
+        dest.parent.mkdir()
+        dest.write_bytes(original.read_bytes())
+    delta = root / "REVIEW_42/KocaeliDelta.csv"
+
+    def write(layout, count):
+        delta.write_bytes(("layout,event,axis,storey\n" + "".join(
+            f"{layout},Kocaeli,XY,{j+1}\n" for j in range(count))).encode())
+        digest = hashlib.sha256(delta.read_bytes()).hexdigest()
+        (root / "INDEX.csv").write_text("file,sha256\nREVIEW_42/KocaeliDelta.csv," + digest)
+
+    write("M2", 25)
+    assert len(panel.plate_windows(folder)) == 44 * 25
+    delta.write_bytes(b"corrupt")
+    with pytest.raises(ValueError, match="catalogue"):
+        panel.plate_windows(folder)
+    write("M2", 24)
+    with pytest.raises(ValueError, match="Incomplete"):
+        panel.plate_windows(folder)
+    write("M0", 25)
+    with pytest.raises(ValueError, match="Duplicate"):
+        panel.plate_windows(folder)
+
+
+def test_trial_progress_requires_matching_complete_clock_and_signed_results(tmp_path, monkeypatch):
+    import csv
+
+    folder = batch.CODE / batch.REPORT
+    table = folder.parent / "REVIEW_42/TrialWindows.csv"
+    with table.open(encoding="utf-8-sig") as stream:
+        jobs = list(csv.DictReader(stream))
+    monkeypatch.setattr(panel, "_catalogue", lambda *_: [(42, table, batch.digest(table))])
+    study = tmp_path / "Study40"
+    base = tmp_path / "Study42/Trials"
+    job = jobs[1]
+    assert job["layout"] == "M6"
+    dry = base / "OtherInspected" / job["id"]
+    dry.mkdir(parents=True)
+    identity = json.dumps({"binding": {"job_sha256": job["job_sha256"]}})
+    (dry / "Identity.json").write_text(identity)
+    assert list(panel.trial_rows(folder, study))[1][1][7] == "Inspected"
+    target = base / "Runs" / job["id"]
+    (target / "run").mkdir(parents=True)
+    (target / "Identity.json").write_text(identity)
+    completed = target / "run/Completed.json"
+    completed.write_text("{}")
+    gate = dict(status="TRUNCATED_DIAGNOSTIC", accepted_states=3, full_record_completed=False,
+                time_monotonic=True, accepted_channels_finite=True, achieved_time_s=float(job["duration_s"]))
+    info = dict(gate=gate, run="run", completed_sha256=batch.digest(completed),
+                identity_sha256=batch.digest(target / "Identity.json"), signed=dict(states=3, peak_matches=375))
+
+    def status():
+        (target / "Finished.json").write_text(json.dumps(info))
+        return list(panel.trial_rows(folder, study))[1][1][7]
+
+    assert status() == "Interval done"
+    for key, value in [("accepted_states", 2), ("full_record_completed", True), ("time_monotonic", False),
+                       ("accepted_channels_finite", False), ("achieved_time_s", float("nan"))]:
+        info["gate"] = dict(gate, **{key: value})
+        with pytest.raises(ValueError, match="completion"):
+            status()
+    info["gate"] = gate
+    completed.write_text("changed")
+    with pytest.raises(ValueError, match="completion"):
+        status()

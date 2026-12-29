@@ -223,3 +223,36 @@ def test_matched_plate_history(tmp_path, family, levels):
     ):
         with pytest.raises(ValueError):
             sc.verify(**{**args, "job": {**job, **change}})
+
+
+@pytest.mark.parametrize("family,n", [("L5R40", 5), ("C36R40", 0), ("U55R39", 25)])
+def test_kocaeli_swapped_axes_are_bound(tmp_path, family, n):
+    """The matched YX stream cannot verify against another XY or record identity."""
+    job = dict(JOB, study=family, id=f"{family}_M5_Kocaeli_YX_ULS_1",
+               plan=dict(JOB["plan"], event="Kocaeli", orientation="YX", start_s=2.125),
+               frame_sha256="c" * 64, motion_x_sha256="e" * 64, motion_y_sha256="f" * 64,
+               plate_schedule_mm=[55] * n + [36] * (25 - n))
+    args = _record(tmp_path / family, job)
+    assert sc.verify(**args, selected_step=1)["peak_matches"] == 375
+    for change in (dict(id=job["id"].replace("YX", "XY")),
+                   dict(plan=dict(job["plan"], orientation="XY")),
+                   dict(plan=dict(job["plan"], orientation="XX")),
+                   dict(motion_x_sha256=job["motion_y_sha256"]),
+                   dict(plan=dict(job["plan"], event="Gorkha"))):
+        with pytest.raises(ValueError):
+            sc._identity(dict(job, **change), INPUTS)
+    with pytest.raises(ValueError):
+        sc._identity(dict(JOB, plan=dict(JOB["plan"], orientation="YX")), INPUTS)
+
+
+@pytest.mark.parametrize("event,axis,part", [("Gorkha", "YX", 1), ("Kobe", "XY", 2),
+                                             ("Hector Mine", "YX", 2), ("Loma Prieta", "XY", 1)])
+def test_trial_id_has_exact_event_and_interval(event, axis, part):
+    job = dict(JOB, study="L5R40", id=f"L5R40_M5_{event.replace(' ', '-')}_{axis}_ULS_{part}",
+               plan=dict(JOB["plan"], event=event, orientation=axis, peak_part=part),
+               plate_schedule_mm=[55]*5+[36]*20, motion_x_sha256="d"*64,
+               motion_y_sha256="e"*64, frame_sha256="f"*64)
+    assert sc._identity(job, INPUTS)["event"] == event
+    for override in (dict(peak_part=3), dict(peak_part=0), dict(peak_window=False), dict(event="Landers")):
+        with pytest.raises(ValueError):
+            sc._identity(dict(job, plan=dict(job["plan"], **override)), INPUTS)

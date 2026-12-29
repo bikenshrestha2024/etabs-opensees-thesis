@@ -1,0 +1,2 @@
+model,minimum_joint_ratio_nonroof,minimum_affected_ratio,additional_joint_link_use,column_governing,changed_column_V_count,apex_count,maximum_imbalance_kN,apex_mechanism,max_flexure_torsion,governing_shear_torsion
+C36R40,1.4299914261522122,2.5238578095587436,0.0,0.9375673011231653,0,4,8217.711438541086,0.8091063769927066,0.5609284756298918,0.9753251755944194

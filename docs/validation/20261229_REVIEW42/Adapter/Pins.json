@@ -1,0 +1,125 @@
+{
+  "C36R40": {
+    "cases": {
+      "M5": {
+        "config": "301795b5afd8f10c93a523346aa74b0816fe845da44e524d9e828ff7509e2729",
+        "header": "f93a226b052bce1edf354cf0f559267969343e0d2cb2f055db99e55f9ff6d4e7",
+        "model": "a7d57acecf3a4278ede51d0fbc09fd76ce78e4d144a23da462da14f2bead9918"
+      }
+    },
+    "engine": {
+      "model/assembly.py": "0ee39b3943417f0f9fffee0f5f83789a5a4717714ddc78783e8d4f1cf6c6895c",
+      "model/common_sections.py": "57c1a25668158facf8735cdf60a53b4042a460cb1467fc9acde433660447f6d4",
+      "model/lintel_beam_hinge.py": "91c1ac9acbcf03eb8bcf9c37f9c5f0606da7629d1b9c16a571df0fb8a04c9638",
+      "model/wall_effective_stiffness.py": "77e89900b80138f95866b7460b1228c852174ac718ddb0875619791ec2dc1a46",
+      "nbc105/reinforcement_design.py": "5418870be3f862f00fc9f0ef7744338e7a3be17a737b4b20aabc77dc410dc967",
+      "nonlinear_time_history/damped_outrigger.py": "77ac9631bde03ce45d7939febddf57de34339097c417debca4f150b6c2e2f5fc",
+      "nonlinear_time_history/designed_reinforcement.py": "1a96c3b94110f63a171784ef235bdddc9e8a7030c20f8ef1100443788dad47ce",
+      "nonlinear_time_history/wall_boundary_mapping.py": "25e5289ea121d11980da024cf4fd62052fadcc81be00c3395dbabe3a4668f641",
+      "nonlinear_time_history/wall_coupling_checks.py": "4c814c31d9fb4b2efe4b4dec2e5965ccdb56483713cceb3f72f05cf2f968e392",
+      "nonlinear_time_history/wall_steel_plates.py": "ee6c3a0ac69c0fb4bae19949a49f78ea5ad063284a33beda82fb3afc74c84c0b"
+    }
+  },
+  "L5R40": {
+    "cases": {
+      "M0": {
+        "config": "9b85abeec1dcce6755c5bc4a20a3e47d34b2b3d6d523598a4fe3c9601b3faa5c",
+        "header": null,
+        "model": "cf81f2540b05899cf0a0d1d10c0a57f219976d5b9830b7d950d47aac79a82185"
+      },
+      "M1": {
+        "config": "e6ed02a60e2ec61b619e9833329ab33442051295cecb926c96e30afa60ce1727",
+        "header": null,
+        "model": "95fff8c7ff3b103dc38d737c270ac67c43370890317fa7efc21b82a64507bf91"
+      },
+      "M2": {
+        "config": "70f3285aae6eeaa6208978dda283ddc34a7cb38210d2ac910042eca693155f50",
+        "header": null,
+        "model": "7fc45482b069db990b4141ddf77af00320283852339059279fff2a395b864869"
+      },
+      "M3": {
+        "config": "1899635483c329da649d4bfbd3a0c53b944768ac1e765790abb22f3f08aaf644",
+        "header": null,
+        "model": "bbfa1049b71b2d99f4e2e0cae79dbc30de8a7e6a16556569082b53e04efc6fbe"
+      },
+      "M4": {
+        "config": "0ca69edc12e13dce42bad73b41a35682d571bd862b578bdd3f11520ce09254f6",
+        "header": null,
+        "model": "88a4894f90670a0aab6e388c649f94790db5c19330b969306449f512ff1f304e"
+      },
+      "M5": {
+        "config": "9de742a2fb7829ad202bb0c993e1bf42951acfaa6a879f449c3992a6eb673497",
+        "header": "91244247dc5aa0e42834d4b834cfb3ff7debf3121a2e5f57b6ff3305885e3624",
+        "model": "a6a4ca9b488e0e9761b261fac168522a95740c7d12e3a5a536f2c8163ea133c0"
+      },
+      "M6": {
+        "config": "45b5d5a39d2f59c0f3dfbed5eb5f3bd81ab03917591b6324eb352a1214deec41",
+        "header": null,
+        "model": "57121fc48a801dbe9eb2ffc07adf5cc042dabf92c81fd859f410052a65dfee62"
+      }
+    },
+    "engine": {
+      "model/assembly.py": "0ee39b3943417f0f9fffee0f5f83789a5a4717714ddc78783e8d4f1cf6c6895c",
+      "model/common_sections.py": "3dff13c1eec1cbe0ca08addbdd57e3600a217f6a6e737f97900d6f75c10c6bda",
+      "model/lintel_beam_hinge.py": "91c1ac9acbcf03eb8bcf9c37f9c5f0606da7629d1b9c16a571df0fb8a04c9638",
+      "model/wall_effective_stiffness.py": "77e89900b80138f95866b7460b1228c852174ac718ddb0875619791ec2dc1a46",
+      "nbc105/reinforcement_design.py": "5418870be3f862f00fc9f0ef7744338e7a3be17a737b4b20aabc77dc410dc967",
+      "nonlinear_time_history/damped_outrigger.py": "77ac9631bde03ce45d7939febddf57de34339097c417debca4f150b6c2e2f5fc",
+      "nonlinear_time_history/designed_reinforcement.py": "1a96c3b94110f63a171784ef235bdddc9e8a7030c20f8ef1100443788dad47ce",
+      "nonlinear_time_history/wall_boundary_mapping.py": "25e5289ea121d11980da024cf4fd62052fadcc81be00c3395dbabe3a4668f641",
+      "nonlinear_time_history/wall_coupling_checks.py": "4c814c31d9fb4b2efe4b4dec2e5965ccdb56483713cceb3f72f05cf2f968e392",
+      "nonlinear_time_history/wall_steel_plates.py": "ee6c3a0ac69c0fb4bae19949a49f78ea5ad063284a33beda82fb3afc74c84c0b"
+    }
+  },
+  "U55R39": {
+    "cases": {
+      "M0": {
+        "config": "ec6819ff0adcc5792c7a47de4bf5f81a9026e81409b6bbc15c8d6dc6834b1276",
+        "header": null,
+        "model": "49ff06d50552ac0138b881c0b891f8dca9cc8796e9434c6a6cb2eec3b9e95a1d"
+      },
+      "M1": {
+        "config": "d1753457e18717611f4afefaa435e5f04aa126db28684a30237d24782cb193fc",
+        "header": null,
+        "model": "c1b4d0bb81f2b1ef21bf3738437f388b054cafc9fa6f5d9b261af5be8b247697"
+      },
+      "M2": {
+        "config": "b95883e0ea5c6216cf5991bbb667d5ea314328b682c46ec946cca625bff739e5",
+        "header": null,
+        "model": "9df608260f490a1ea5ae672d57d880767cb226859115100836aaebb8ab8d45b2"
+      },
+      "M3": {
+        "config": "5e0a4d3f4adf09e12fd6fb0a6f3a2de96e6f6a15b578900348170076ccdd1333",
+        "header": null,
+        "model": "dfb414f16b0eb6a951d992ddbbacfffd6bb4e2e0e7251cc3d02e54eb304678b2"
+      },
+      "M4": {
+        "config": "922439612c778370fdc3739b07bd4f29a933de77f12308a156a503cf78722bcb",
+        "header": null,
+        "model": "7498c53399f6d11fa2fa64670e253c55b20573bca76325d9e4a9558bfce6cec9"
+      },
+      "M5": {
+        "config": "2b8f7e36b87756d56908a8b6d278d8f901593339f25f51adaf58f0a4c381b670",
+        "header": "c66c7b7432a80600bde34f53c3b9745bcf1c5a28ff4cbe6082adc8e3189af3cb",
+        "model": "80165bc0a07cc0f4de0f85a740d4a1e6b9da0a1bfb23152896c235996cef07fe"
+      },
+      "M6": {
+        "config": "05e8941b1712196bbd3019a74f6dcc780815ea254ed210fe30d632bb9d7ebe3f",
+        "header": null,
+        "model": "44b047cb80f209bce63df7cb1da2de21eea45b4eedb018eb6b0d0c07eb009aba"
+      }
+    },
+    "engine": {
+      "model/assembly.py": "0ee39b3943417f0f9fffee0f5f83789a5a4717714ddc78783e8d4f1cf6c6895c",
+      "model/common_sections.py": "2a8c92caab1e0c5dc8fad1ce1a2bd2ed393293712a36b398ecdc2f3ff95b623e",
+      "model/lintel_beam_hinge.py": "91c1ac9acbcf03eb8bcf9c37f9c5f0606da7629d1b9c16a571df0fb8a04c9638",
+      "model/wall_effective_stiffness.py": "77e89900b80138f95866b7460b1228c852174ac718ddb0875619791ec2dc1a46",
+      "nbc105/reinforcement_design.py": "5418870be3f862f00fc9f0ef7744338e7a3be17a737b4b20aabc77dc410dc967",
+      "nonlinear_time_history/damped_outrigger.py": "77ac9631bde03ce45d7939febddf57de34339097c417debca4f150b6c2e2f5fc",
+      "nonlinear_time_history/designed_reinforcement.py": "1a96c3b94110f63a171784ef235bdddc9e8a7030c20f8ef1100443788dad47ce",
+      "nonlinear_time_history/wall_boundary_mapping.py": "25e5289ea121d11980da024cf4fd62052fadcc81be00c3395dbabe3a4668f641",
+      "nonlinear_time_history/wall_coupling_checks.py": "4c814c31d9fb4b2efe4b4dec2e5965ccdb56483713cceb3f72f05cf2f968e392",
+      "nonlinear_time_history/wall_steel_plates.py": "ee6c3a0ac69c0fb4bae19949a49f78ea5ad063284a33beda82fb3afc74c84c0b"
+    }
+  }
+}

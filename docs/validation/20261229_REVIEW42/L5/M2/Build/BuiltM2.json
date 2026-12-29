@@ -1,0 +1,21 @@
+{
+  "CHS": 0,
+  "FVD": 20,
+  "active_Table5_kN": 323301.27660677466,
+  "capacity_D_halfL_kN": 335151.3694357771,
+  "config_sha256": "70f3285aae6eeaa6208978dda283ddc34a7cb38210d2ac910042eca693155f50",
+  "dead_kN": 311751.3694357771,
+  "delta_kN": -2674.739877851156,
+  "full_D_L_kN": 358551.3694357771,
+  "layout": "M2",
+  "level25_other_kN": 0.0,
+  "level25_roof_kN": 720.0000000000002,
+  "linked": 0,
+  "live_kN": 46800.0,
+  "model_D_03L_kN": 325575.3694357771,
+  "model_sha256": "7fc45482b069db990b4141ddf77af00320283852339059279fff2a395b864869",
+  "parent": "9df608260f490a1ea5ae672d57d880767cb226859115100836aaebb8ab8d45b2",
+  "plated_piers": 225,
+  "removed_at_base_kN": 2274.0928290024167,
+  "stage": "ASSEMBLED ONLY"
+}

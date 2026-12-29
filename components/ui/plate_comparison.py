@@ -1,5 +1,8 @@
 """Depth650 Studio plate tab and standalone local comparison window."""
 import csv
+import math
+import json
+import re
 import hashlib
 import io
 import os
@@ -39,7 +42,49 @@ def plate_windows(folder):
     if len(added) != 25 or {(r["layout"], r["event"], r["axis"], int(r["storey"])) for r in added} != {
             ("M0", "Kocaeli", "XY", i) for i in range(1, 26)}:
         raise ValueError("Incomplete M0 Kocaeli XY result")
-    return initial + added
+    records = initial + added
+    if not any(a.name == "REPORTS" for a in folder.parents):
+        return records
+    seen = {(r["layout"], r["event"], r["axis"]) for r in records}
+    for _, path, digest in sorted(_catalogue(folder, "KocaeliDelta.csv")):
+        by_case = {}
+        for r in _verified(path, digest):
+            key = r["layout"], r["event"], r["axis"]
+            if (key in seen or key[1] != "Kocaeli" or key[0] not in {f"M{i}" for i in range(7)}
+                    or key[2] not in {"XY", "YX"}):
+                raise ValueError("Duplicate or invalid Kocaeli result")
+            by_case.setdefault(key, []).append(int(r["storey"]))
+            records.append(r)
+        if any(sorted(z) != list(range(1, 26)) for z in by_case.values()):
+            raise ValueError("Incomplete Kocaeli storeys")
+        seen.update(by_case)
+    return records
+
+
+def _catalogue(folder, filename):
+    root = next(a for a in folder.parents if a.name == "REPORTS")
+    entries = {}
+    with (root / "INDEX.csv").open(encoding="utf-8-sig", newline="") as stream:
+        for r in csv.DictReader(stream):
+            path = root / r["file"]
+            n = path.parent.name
+            if (path.name == filename and path.parent.parent == folder.parent
+                    and n.startswith("REVIEW_") and n[7:].isdigit()):
+                number = int(n[7:])
+                if number in entries:
+                    raise ValueError("Duplicate review entry")
+                entries[number] = (number, path, r["sha256"])
+    return list(entries.values())
+
+
+def _verified(path, digest):
+    raw = path.read_bytes()
+    if digest not in {hashlib.sha256(b).hexdigest() for b in (raw, raw.replace(b"\r\n", b"\n"))}:
+        raise ValueError(f"{path.name} differs from its catalogue")
+    data = list(csv.DictReader(io.StringIO(raw.decode("utf-8-sig"))))
+    if not data:
+        raise ValueError(f"Empty {path.name}")
+    return data
 
 
 def floors(records, case="All", event="All", axis="All", flagged=False):
@@ -65,6 +110,105 @@ def floors(records, case="All", event="All", axis="All", flagged=False):
         fmt = lambda x: "—" if x is None else f"{x:.5f}"
         yield tag, (z, w, fmt(v), fmt(plate), fmt(a), fmt(b if z <= 5 else a), fmt(b),
                     fmt(v * 36 / w), f"{len(known)}/{len(selected)}", location)
+
+
+def trial_rows(folder, study=None):
+    """Read only the trial register, completion receipts and a bounded log tail.
+
+    [REF tools/preview50_wall/README.md]
+    """
+    entries = _catalogue(folder, "TrialWindows.csv")
+    if not entries:
+        raise ValueError("No published L5 trial register")
+    _, path, digest = max(entries)
+    jobs = _verified(path, digest)
+    if (len(jobs) != 133 or len({j["id"] for j in jobs}) != 133
+            or len({j["event"] for j in jobs}) != 8):
+        raise ValueError("Incomplete L5 trial register")
+    local = study.parent / "Study42/Trials" if study else None
+    for j in jobs:
+        duration = float(j["duration_s"])
+        name = j["id"]
+        if (not re.fullmatch(r"L5R40_M[0-6]_[A-Za-z-]+_(XY|YX)_ULS_[12]", name)
+                or name != f"L5R40_{j['layout']}_{j['event'].replace(' ', '-')}_{j['axis']}_ULS_{j['part']}"):
+            raise ValueError("Mismatched trial ID")
+        status, tag, clock = "Planned", "normal", ""
+        if local:
+            target = local / "Runs" / name
+            if (target / "Finished.json").is_file():
+                item = batch.read(target / "Finished.json")
+                ident = batch.read(target / "Identity.json")
+                gate = item["gate"]
+                completed = target / item["run"] / "Completed.json"
+                if (completed.resolve().parent.parent != target.resolve()
+                        or item["completed_sha256"] != batch.digest(completed)
+                        or item["identity_sha256"] != batch.digest(target / "Identity.json")
+                        or not gate["time_monotonic"] or not gate["accepted_channels_finite"]
+                        or gate["full_record_completed"] or gate["accepted_states"] < 1
+                        or item["signed"]["states"] != gate["accepted_states"]
+                        or not math.isfinite(gate["achieved_time_s"])
+                        or ident["binding"]["job_sha256"] != j["job_sha256"]
+                        or item["signed"]["peak_matches"] != 375
+                        or item["gate"]["status"] != "TRUNCATED_DIAGNOSTIC"
+                        or abs(item["gate"]["achieved_time_s"] - duration) > 1e-8):
+                    raise ValueError("Unmatched completion receipt " + name)
+                status, tag, clock = "Interval done", "live", f"{duration:g}"
+            elif target.exists() or any((local / sub / name / "Identity.json").is_file()
+                                        for sub in ("InspectedV2", "OtherInspected")):
+                sub = "InspectedV2" if j["layout"] == "M5" else "OtherInspected"
+                identity = (target if target.exists() else local / sub / name) / "Identity.json"
+                if identity.is_file() and batch.read(identity)["binding"]["job_sha256"] != j["job_sha256"]:
+                    raise ValueError("Unmatched trial inspection " + name)
+                status = "Reserved" if target.exists() else "Inspected"
+                log = max((local / "Logs").glob(name + "_*.log"), default=None)
+                if log:
+                    with log.open("rb") as stream:
+                        stream.seek(max(0, log.stat().st_size - 16384))
+                        tail = stream.read().decode("utf-8", "replace")
+                    times = re.findall(r"t=([0-9.]+)/[0-9.]+s", tail)
+                    if times:
+                        status, clock = "Last accepted", times[-1]
+                    elif "[GRAVITY" in tail:
+                        status = "Gravity log"
+                    elif "Resources " in tail:
+                        status = "Resource check"
+                    if "Traceback (" in tail:
+                        status, tag = "Check log", "over"
+        yield tag, (j["layout"], j["event"], j["axis"], j["part"], j["start_s"], j["end_s"],
+                    clock, status, "20" if j["layout"] in {"M2", "M4"} else
+                    "40" if j["layout"] == "M6" else "0", j["model_sha256"][:12])
+
+
+def impact_rows(records, *, study="All", layout="All", method="All", axis="All", member="All"):
+    """Keep numerical screens separate from reference comparisons and missing results.
+
+    [REF tools/preview50_wall/README.md]
+    """
+    selections = dict(study=study, layout=layout, method=method, axis=axis, member=member)
+    colors = {"OVER": "over", "WITHIN": "live", "PENDING": "missing", "MISSING": "missing",
+              "NA": "normal", "REVIEW": "ref", "REFERENCE": "normal"}
+    for r in records:
+        status = r["status"]
+        ratio = float(r["ratio"]) if r["ratio"] else None
+        if status not in colors or (ratio is None) != (status in {"PENDING", "MISSING", "NA"}):
+            raise ValueError("Missing or incompatible ratio and status")
+        if ratio is not None and (not math.isfinite(ratio) or ratio < 0
+                                  or (ratio > 1) != (status in {"OVER", "REVIEW"})):
+            raise ValueError("Check the unrounded ratio and its basis")
+        if any(v != "All" and r[k] != v for k, v in selections.items()):
+            continue
+        yield colors[status], (
+            r["study"], r["layout"], r["method"], r["axis"] or "—", r["member"], r["check"],
+            status, "—" if ratio is None else f"{ratio:.6f}", r["location"], r["basis"])
+
+
+def impact_data(folder):
+    """Read the newest catalogued, hash-verified member table. [REF tools/preview50_wall/README.md]"""
+    entries = _catalogue(folder, "Impact.csv")
+    if not entries:
+        raise ValueError("No published impact table here")
+    number, path, digest = max(entries)
+    return number, _verified(path, digest)
 
 
 def table(parent, schema, height, grow=False):
@@ -104,6 +248,8 @@ class PlateTab:
         self.pause = ttk.Button(top, text="Pause after model", command=self.hold)
         self.pause.pack(side="left", padx=5)
         ttk.Button(top, text="Refresh", command=self.refresh).pack(side="left")
+        ttk.Button(top, text="L5 trials", command=self.trials).pack(side="left", padx=4)
+        ttk.Button(top, text="Member impact", command=self.impact).pack(side="left", padx=4)
         ttk.Button(top, text="Coupling beams", command=self.beams).pack(side="left", padx=4)
         for label, ext in [("Word", "docx"), ("Excel", "xlsx"), ("Results", "")]:
             ttk.Button(top, text=label, width=8, command=lambda t=ext: self.open(t)).pack(side="right")
@@ -209,11 +355,112 @@ class PlateTab:
                     text = batch.read(local / "Status.json")["message"]
                 if (local / "Pause").exists():
                     text = "Pause requested after the current model"
-                text += "    ·    1 worker    ·    P36 dispatch separate    ·    No NLTHA starts"
+                text += "    ·    1 worker    ·    P36 dispatch separate    ·    L5 trials separate"
             self.message.configure(text=text)
         except (OSError, KeyError, ValueError, TypeError) as exc:
             self.message.configure(text=f"Check study files  ·  {exc}")
         self.timer = self.page.after(10000, self.tick)
+
+    def trials(self):
+        """Read-only L5 progress. [REF tools/preview50_wall/README.md]"""
+        win = tk.Toplevel(self.page)
+        win.title("OpenSees Studio   •   55 mm on 1–5   •   NLTHA trials")
+        win.geometry("1040x590")
+        bar = ttk.Frame(win, padding=8)
+        bar.pack(fill="x")
+        status = ttk.Label(win, foreground=TEAL, padding=8)
+        status.pack(fill="x")
+        grid = table(win, [("Case", 60), ("Earthquake", 140), ("Axis", 52), ("Part", 52),
+                           ("Start s", 76), ("End s", 76), ("Elapsed s", 93), ("Last report", 145),
+                           ("FVD", 60), ("Model hash", 150)], 14, True)
+        filters = {}
+
+        def update(*_):
+            grid.delete(*grid.get_children())
+            try:
+                rows = list(trial_rows(self.folder, self.study))
+                for i, box in filters.items():
+                    box["values"] = ["All"] + sorted({r[i] for _, r in rows})
+                chosen = [(tag, r) for tag, r in rows if all(
+                    box.get() in ("All", r[i]) for i, box in filters.items())]
+                for tag, values in chosen:
+                    grid.insert("", "end", values=values, tags=(tag,))
+                done = sum(tag == "live" for tag, _ in chosen)
+                status.configure(text=f"{done} of {len(chosen)} diagnostic windows complete    ·    "
+                                 "Elapsed time starts at the window start. See Member impact for reviewed checks.")
+            except (ValueError, OSError, KeyError, TypeError, csv.Error) as exc:
+                status.configure(text=f"Check trial data    ·    {exc}")
+
+        for i, title, width in ((0, "Case", 6), (1, "Earthquake", 17), (2, "Axis", 6)):
+            ttk.Label(bar, text=title).pack(side="left", padx=6)
+            box = filters[i] = ttk.Combobox(bar, width=width, values=["All"], state="readonly")
+            box.set("All")
+            box.pack(side="left")
+            box.bind("<<ComboboxSelected>>", update)
+        ttk.Button(bar, text="Refresh", command=update).pack(side="left", padx=8)
+        def tick():
+            viewport = grid.yview()
+            update()
+            if viewport:
+                grid.yview_moveto(viewport[0])
+            win.timer = win.after(30000, tick)
+
+        def cancel(event):
+            if event.widget is win and getattr(win, "timer", None):
+                win.after_cancel(win.timer)
+
+        win.bind("<Destroy>", cancel, add="+")
+        tick()
+
+    def impact(self):
+        """Compare member screens in the completed models. [REF tools/preview50_wall/README.md]"""
+        win = tk.Toplevel(self.page)
+        win.title("OpenSees Studio   •   Member impact   •   Kocaeli and elastic checks")
+        win.geometry("1250x580")
+        bar = ttk.Frame(win, padding=8)
+        bar.pack(fill="x")
+        status = ttk.Label(win, foreground=TEAL, padding=(8, 4), wraplength=1210)
+        status.pack(fill="x")
+        detail = ttk.Label(win, foreground=NAVY, padding=8, wraplength=1170)
+        detail.pack(side="bottom", fill="x")
+        grid = table(win, [("Model", 85), ("Case", 48), ("Method", 80), ("Dir", 42),
+                           ("Member", 108), ("Check", 181), ("Result", 105), ("Ratio", 82),
+                           ("Location", 135), ("Basis", 342)], 14, True)
+
+        def describe(*_):
+            values = grid.item(grid.focus(), "values") if grid.focus() else ()
+            detail.configure(text="   ·   ".join(values) if values else "")
+
+        grid.bind("<<TreeviewSelect>>", describe)
+        filters = {}
+
+        def update(*_):
+            grid.delete(*grid.get_children())
+            detail.configure(text="")
+            try:
+                n, records = impact_data(self.folder)
+                for key, box in filters.items():
+                    box["values"] = ["All"] + sorted({r[key] for r in records if r[key]})
+                found = list(impact_rows(records, **{k: v.get() for k, v in filters.items()}))
+                for color, values in found:
+                    grid.insert("", "end", tags=(color,), values=values)
+                status.configure(text=f"Review {n}   ·   {len(found)} rows   ·   "
+                                 f"{sum(tag == 'over' for tag, _ in found)} over limit   ·   "
+                                 f"{sum(tag == 'missing' for tag, _ in found)} missing or pending   ·   "
+                                 "NLTHA uses Kocaeli windows only. Gold indicates a reference above 1. "
+                                 "NA means the layout has no such component.")
+            except (ValueError, KeyError, OSError, TypeError, csv.Error) as exc:
+                status.configure(text=f"Check report data   ·   {exc}")
+
+        for key, title, width in (("study", "Model", 10), ("layout", "Case", 5), ("method", "Method", 9),
+                                  ("axis", "Direction", 5), ("member", "Member", 16)):
+            ttk.Label(bar, text=title).pack(side="left", padx=(7, 3))
+            box = filters[key] = ttk.Combobox(bar, width=width, values=["All"], state="readonly")
+            box.set("All")
+            box.pack(side="left")
+            box.bind("<<ComboboxSelected>>", update)
+        ttk.Button(bar, text="Refresh", command=update).pack(side="left", padx=8)
+        update()
 
     def beams(self):
         """Compare completed CQC inputs. Refresh explicitly to avoid polling hidden windows."""
@@ -274,9 +521,12 @@ class PlateTab:
 
     def open(self, extension):
         try:
-            file = self.folder / ("Depth650_Review_40." + extension) if extension else self.folder
+            entries = _catalogue(self.folder, "Impact.csv")
+            number = max(entries)[0] if entries else 40
+            folder = self.folder.parent / f"REVIEW_{number}"
+            file = folder / f"Depth650_Review_{number}.{extension}" if extension else folder
             os.startfile(str(file))
-        except OSError as exc:
+        except (OSError, ValueError, KeyError) as exc:
             self.message.configure(text=str(exc))
 
 
@@ -289,6 +539,8 @@ def main():
     book = ttk.Notebook(win)
     book.pack(fill="both", expand=True, padx=6, pady=6)
     panel = PlateTab(book, batch.CODE, standalone=True)
+    if sys.argv[1:] == ["--trials"]:
+        win.after_idle(panel.trials)
     if sys.argv[1:] == ["--run"] and str(panel.run.cget("state")) == "normal":
         panel.start()
     win.mainloop()

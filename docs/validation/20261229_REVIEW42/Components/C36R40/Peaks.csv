@@ -1,0 +1,53 @@
+model,layout,state,method,member,check,peak,status,object,location,count,above,basis
+C36R40,M5,ULS,ESM,Beam,Flexure and torsion,0.9514616977545177,WITHIN REFERENCE,657,START,1778,0,Zone envelope
+C36R40,M5,ULS,ESM,Beam,Equivalent shear and torsion,1.0254636180181083,ABOVE REFERENCE,295,END,1778,12,Capacity-design envelope with brace imbalance and gravity
+C36R40,M5,ULS,ESM,Beam,Apex mechanism,0.873280434100195,WITHIN REFERENCE,379,MIDDLE,1778,0,Capacity-design envelope with brace imbalance and gravity
+C36R40,M5,ULS,ESM,Beam,Links,0.9987108070427337,WITHIN REFERENCE,402,MIDDLE,1778,0,Capacity-design envelope with brace imbalance and gravity
+C36R40,M5,ULS,ESM,Beam,Outer legs,0.3208041589458213,WITHIN REFERENCE,362,END,1778,0,Capacity-design envelope with brace imbalance and gravity
+C36R40,M5,ULS,ESM,Beam,Hoop spacing,1.0,WITHIN REFERENCE,251,START,1778,0,Zone envelope
+C36R40,M5,ULS,ESM,Column,P-M-M,0.6330650107213417,WITHIN REFERENCE,97,4,450,0,Gravity and capacity terms retained
+C36R40,M5,ULS,ESM,Column,Shear,0.4751923286497899,WITHIN REFERENCE,9,13,450,0,Gravity and capacity terms retained
+C36R40,M5,ULS,ESM,Column,Links,0.4771162280232388,WITHIN REFERENCE,199,25,450,0,Gravity and capacity terms retained
+C36R40,M5,ULS,ESM,Column,Confinement,0.9375673011231653,WITHIN REFERENCE,60,1,450,0,Gravity and capacity terms retained
+C36R40,M5,ULS,ESM,Column,Shear and torsion sensitivity,0.48817342765615035,WITHIN REFERENCE,9,13,450,0,Gravity and capacity terms retained
+C36R40,M5,ULS,ESM,Brace,Tension,0.5527124800051053,WITHIN REFERENCE,1239,48.0,112,0,"Pinned CHS 406.4 x 20, E 200 GPa"
+C36R40,M5,ULS,ESM,Brace,Compression,0.6801305184930708,WITHIN REFERENCE,1232,48.0,112,0,"Pinned CHS 406.4 x 20, E 200 GPa"
+C36R40,M5,ULS,ESM,Coupling beam,Diagonal group,0.9731526226363172,WITHIN REFERENCE,X12_Z14.5_gap8-10,LEFT,200,0,Signed companion forces
+C36R40,M5,ULS,ESM,Coupling beam,Independent bound,0.9881369006496423,WITHIN REFERENCE,X12_Z14.5_gap14-16,LEFT,200,0,Nonconcurrent static maxima
+C36R40,M5,ULS,ESM,FVD,Response,,NA,,,0,,M5 has no FVD
+C36R40,M5,ULS,ESM,Shear wall,Whole-pier reference,,MISSING,,,0,,Combination cuts withheld pending recovery
+C36R40,M5,ULS,ESM,Steel plate,Separate layer actions,,MISSING,,,0,,Concurrent plate and net RC shares unavailable
+C36R40,M5,ULS,MRSM,Beam,Flexure and torsion,0.902472877516884,WITHIN,657,START,1778,0,Zone envelope
+C36R40,M5,ULS,MRSM,Beam,Equivalent shear and torsion,1.017261836387894,OVER,295,END,1778,12,Capacity-design envelope with brace imbalance and gravity
+C36R40,M5,ULS,MRSM,Beam,Apex mechanism,0.873280434100195,WITHIN,379,MIDDLE,1778,0,Capacity-design envelope with brace imbalance and gravity
+C36R40,M5,ULS,MRSM,Beam,Links,0.9936799297139205,WITHIN,656,MIDDLE,1778,0,Capacity-design envelope with brace imbalance and gravity
+C36R40,M5,ULS,MRSM,Beam,Outer legs,0.2815350487811069,WITHIN,811,END,1778,0,Capacity-design envelope with brace imbalance and gravity
+C36R40,M5,ULS,MRSM,Beam,Hoop spacing,1.0,WITHIN,251,START,1778,0,Zone envelope
+C36R40,M5,ULS,MRSM,Column,P-M-M,0.5685973172538819,WITHIN,97,4,450,0,Gravity and capacity terms retained
+C36R40,M5,ULS,MRSM,Column,Shear,0.4751923286497899,WITHIN,9,13,450,0,Gravity and capacity terms retained
+C36R40,M5,ULS,MRSM,Column,Links,0.4767306855464416,WITHIN,200,25,450,0,Gravity and capacity terms retained
+C36R40,M5,ULS,MRSM,Column,Confinement,0.9375673011231653,WITHIN,60,1,450,0,Gravity and capacity terms retained
+C36R40,M5,ULS,MRSM,Column,Shear and torsion sensitivity,0.48949047473406226,WITHIN,9,13,450,0,Gravity and capacity terms retained
+C36R40,M5,ULS,MRSM,Brace,Tension,0.4391868089424669,WITHIN,1239,48.0,112,0,"Pinned CHS 406.4 x 20, E 200 GPa"
+C36R40,M5,ULS,MRSM,Brace,Compression,0.5590130462582183,WITHIN,1366,48.0,112,0,"Pinned CHS 406.4 x 20, E 200 GPa"
+C36R40,M5,ULS,MRSM,Coupling beam,Diagonal group,0.9670141397237892,WITHIN,X12_Z14.5_gap14-16,LEFT,200,0,CQC component bound
+C36R40,M5,ULS,MRSM,FVD,Response,,NA,,,0,,M5 has no FVD
+C36R40,M5,ULS,MRSM,Shear wall,Whole-pier reference,0.31709778326959204,WITHIN REFERENCE,P2.3,2,450,0,"Independent scaled spectra only, no gravity"
+C36R40,M5,ULS,MRSM,Steel plate,Separate layer actions,,MISSING,,,0,,Concurrent plate and net RC shares unavailable
+C36R40,M5,ULS,Gravity,Beam,Flexure and torsion,0.2391081565200628,WITHIN,1106,END,1778,0,Zone envelope
+C36R40,M5,ULS,Gravity,Beam,Equivalent shear and torsion,0.9722321272144171,WITHIN,287,END,1778,0,Capacity-design envelope with brace imbalance and gravity
+C36R40,M5,ULS,Gravity,Beam,Apex mechanism,0.873280434100195,WITHIN,379,MIDDLE,1778,0,Capacity-design envelope with brace imbalance and gravity
+C36R40,M5,ULS,Gravity,Beam,Links,0.9640057981490335,WITHIN,501,MIDDLE,1778,0,Capacity-design envelope with brace imbalance and gravity
+C36R40,M5,ULS,Gravity,Beam,Outer legs,0.21550282408069737,WITHIN,362,END,1778,0,Capacity-design envelope with brace imbalance and gravity
+C36R40,M5,ULS,Gravity,Beam,Hoop spacing,1.0,WITHIN,251,START,1778,0,Zone envelope
+C36R40,M5,ULS,Gravity,Column,P-M-M,0.40922150961508197,WITHIN,19,2,450,0,Gravity and capacity terms retained
+C36R40,M5,ULS,Gravity,Column,Shear,0.4751923286497899,WITHIN,9,13,450,0,Gravity and capacity terms retained
+C36R40,M5,ULS,Gravity,Column,Links,0.4737491043543948,WITHIN,200,25,450,0,Gravity and capacity terms retained
+C36R40,M5,ULS,Gravity,Column,Confinement,0.9375673011231653,WITHIN,60,1,450,0,Gravity and capacity terms retained
+C36R40,M5,ULS,Gravity,Column,Shear and torsion sensitivity,0.4751923286497901,WITHIN,9,13,450,0,Gravity and capacity terms retained
+C36R40,M5,ULS,Gravity,Brace,Tension,0.06180322096419233,WITHIN,1317,95.8,112,0,"Pinned CHS 406.4 x 20, E 200 GPa"
+C36R40,M5,ULS,Gravity,Brace,Compression,0.11901983073673181,WITHIN,1231,48.0,112,0,"Pinned CHS 406.4 x 20, E 200 GPa"
+C36R40,M5,ULS,Gravity,Coupling beam,Diagonal group,0.14953312310783892,WITHIN,X6_Z6.5_gap14-16,LEFT,200,0,Signed companion forces
+C36R40,M5,ULS,Gravity,FVD,Response,,NA,,,0,,M5 has no FVD
+C36R40,M5,ULS,Gravity,Shear wall,Whole-pier reference,,MISSING,,,0,,Combination cuts withheld pending recovery
+C36R40,M5,ULS,Gravity,Steel plate,Separate layer actions,,MISSING,,,0,,Concurrent plate and net RC shares unavailable

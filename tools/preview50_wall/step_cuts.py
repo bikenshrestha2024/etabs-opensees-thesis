@@ -62,14 +62,30 @@ def _identity(job, inputs):
     plan = job["plan"]
     for digest in (job["model_sha256"], job["config_sha256"], inputs):
         _require(re.fullmatch("[0-9a-f]{64}", digest), "Bad digest")
+    matched = job.get("study", "TrialF") != "TrialF"
+    axis = plan["orientation"]
+    if matched:
+        event = plan["event"]
+        part = plan.get("peak_part", 1)
+        two = {("Kobe", "XY"), ("Hector Mine", "XY"), ("Hector Mine", "YX")}
+        _require(
+            job["motion_x_sha256"] != job["motion_y_sha256"]
+            and event in {"Gorkha", "Kocaeli", "Kobe", "Landers", "Chi-Chi",
+                          "Northridge", "Hector Mine", "Loma Prieta"}
+            and type(part) is int and (part == 1 or (part == 2 and (event, axis) in two))
+            and plan.get("peak_window", True) is True
+            and job["id"] == (f"{job['study']}_{job['layout']}_{event.replace(' ', '-')}"
+                              f"_{axis}_ULS_{part}"),
+            "Mismatched event, horizontal components or direction",
+        )
     _require(
-        plan["orientation"] == "XY"
+        axis in (("XY", "YX") if matched else ("XY",))
         and plan["limit_state"] == "ULS"
         and math.isfinite(plan["duration_s"])
         and plan["duration_s"] > 0
         and math.isfinite(plan["start_s"])
         and plan["start_s"] >= 0,
-        "Expected an isolated ULS XY window",
+        "Expected an isolated ULS window with an allowed orientation",
     )
     encoded = json.dumps(
         job, allow_nan=False, sort_keys=True, separators=(",", ":")

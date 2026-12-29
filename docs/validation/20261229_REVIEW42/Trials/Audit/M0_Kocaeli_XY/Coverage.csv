@@ -1,0 +1,30 @@
+source,status,rows,columns,bytes,note
+unread_elements,CHECKED,0,,,
+unavailable_responses,CHECKED,0,,,
+BaseShear_RoofDisplacement_XY.csv,CHECKED,3074,5,300743,Initial state plus accepted steps
+Step_Performance.csv,CHECKED,3073,6,121326,"Printed clock precision, including bisected steps"
+Inventory,CHECKED,7050,,,"Unique solver tags and sources, including physical cuts and brace hosts"
+Member_History.f32,CHECKED,376,95201,143182304,"Every due accepted state, sampled channels only"
+Envelope BEAM,CHECKED,29,3300,,Unique tag sets matched for every indexed family
+Envelope COLUMN,CHECKED,29,450,,Unique tag sets matched for every indexed family
+Envelope COUPLING BEAM,CHECKED,2,100,,Unique tag sets matched for every indexed family
+Envelope PLATE,CHECKED,2,3200,,Unique tag sets matched for every indexed family
+Envelope SLAB,CHECKED,2,7000,,Unique tag sets matched for every indexed family
+Envelope WALL,CHECKED,33,3200,,Unique tag sets matched for every indexed family
+All native files,CHECKED,377,,38544101,"Signed minima, maxima, absolute extrema and separate threshold markers"
+Same-step total shear,CHECKED,375,,506863,Signed RC + plate + link at each pier shear peak only
+Braces,ABSENT,,,,No steel brace in this layout
+Column_Axial_History.csv,CHECKED,3074,451,16653817,
+Support_Reaction_History.csv,CHECKED,3074,193,7363440,
+Storey_Forces_History.csv,CHECKED,3074,901,19976019,
+Coupling_Beam_History.csv,CHECKED,3074,201,8821842,
+Tracked_Wall_Stress_Strain.csv,CHECKED,9222,4,579813,
+Tracked_Frame_Moment_Curvature.csv,CHECKED,3074,6,386571,
+Base_Motion_Audit.csv,CHECKED,3074,973,42790187,
+Building_Nonlinear_history.csv,CHECKED,3074,325,16852302,
+Energy_Balance.csv,CHECKED,3074,10,542292,
+Energy_By_Member_Kind.csv,CHECKED,3074,8,455187,
+Tracked_Element_Force_Displacement.csv,CHECKED,3074,,943199,
+Concurrent_Final_Frame_Actions.csv,CHECKED,7500,,1410706,Final accepted state only
+Member_Energy.csv,CHECKED,17250,,632786,
+FVD,ABSENT,,,,No device in this layout

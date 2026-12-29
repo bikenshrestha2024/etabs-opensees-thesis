@@ -1,0 +1,530 @@
+study,layout,method,axis,member,check,ratio,status,location,basis
+C36R40,M5,ESM,,Beam,Flexure and torsion,0.9514616977545177,REFERENCE,657 / START,Zone envelope
+C36R40,M5,ESM,,Beam,Equivalent shear and torsion,1.0254636180181083,REVIEW,295 / END,Capacity-design envelope with brace imbalance and gravity
+C36R40,M5,ESM,,Beam,Apex mechanism,0.873280434100195,REFERENCE,379 / MIDDLE,Capacity-design envelope with brace imbalance and gravity
+C36R40,M5,ESM,,Beam,Links,0.9987108070427337,REFERENCE,402 / MIDDLE,Capacity-design envelope with brace imbalance and gravity
+C36R40,M5,ESM,,Beam,Outer legs,0.3208041589458213,REFERENCE,362 / END,Capacity-design envelope with brace imbalance and gravity
+C36R40,M5,ESM,,Beam,Hoop spacing,1.0,REFERENCE,251 / START,Zone envelope
+C36R40,M5,ESM,,Column,P-M-M,0.6330650107213417,REFERENCE,97 / 4,Gravity and capacity terms retained
+C36R40,M5,ESM,,Column,Shear,0.4751923286497899,REFERENCE,9 / 13,Gravity and capacity terms retained
+C36R40,M5,ESM,,Column,Links,0.4771162280232388,REFERENCE,199 / 25,Gravity and capacity terms retained
+C36R40,M5,ESM,,Column,Confinement,0.9375673011231653,REFERENCE,60 / 1,Gravity and capacity terms retained
+C36R40,M5,ESM,,Column,Shear and torsion sensitivity,0.48817342765615035,REFERENCE,9 / 13,Gravity and capacity terms retained
+C36R40,M5,ESM,,Brace,Tension,0.5527124800051053,REFERENCE,1239 / 48.0,"Pinned CHS 406.4 x 20, E 200 GPa"
+C36R40,M5,ESM,,Brace,Compression,0.6801305184930708,REFERENCE,1232 / 48.0,"Pinned CHS 406.4 x 20, E 200 GPa"
+C36R40,M5,ESM,,Coupling beam,Diagonal group,0.9731526226363172,REFERENCE,X12_Z14.5_gap8-10 / LEFT,Signed companion forces
+C36R40,M5,ESM,,Coupling beam,Independent bound,0.9881369006496423,REFERENCE,X12_Z14.5_gap14-16 / LEFT,Nonconcurrent static maxima
+C36R40,M5,ESM,,FVD,Response,,NA,,M5 has no FVD
+C36R40,M5,ESM,,Shear wall,Whole-pier reference,,MISSING,,Combination cuts withheld pending recovery
+C36R40,M5,ESM,,Steel plate,Separate layer actions,,MISSING,,Concurrent plate and net RC shares unavailable
+C36R40,M5,MRSM,,Beam,Flexure and torsion,0.902472877516884,WITHIN,657 / START,Zone envelope
+C36R40,M5,MRSM,,Beam,Equivalent shear and torsion,1.017261836387894,OVER,295 / END,Capacity-design envelope with brace imbalance and gravity
+C36R40,M5,MRSM,,Beam,Apex mechanism,0.873280434100195,WITHIN,379 / MIDDLE,Capacity-design envelope with brace imbalance and gravity
+C36R40,M5,MRSM,,Beam,Links,0.9936799297139205,WITHIN,656 / MIDDLE,Capacity-design envelope with brace imbalance and gravity
+C36R40,M5,MRSM,,Beam,Outer legs,0.2815350487811069,WITHIN,811 / END,Capacity-design envelope with brace imbalance and gravity
+C36R40,M5,MRSM,,Beam,Hoop spacing,1.0,WITHIN,251 / START,Zone envelope
+C36R40,M5,MRSM,,Column,P-M-M,0.5685973172538819,WITHIN,97 / 4,Gravity and capacity terms retained
+C36R40,M5,MRSM,,Column,Shear,0.4751923286497899,WITHIN,9 / 13,Gravity and capacity terms retained
+C36R40,M5,MRSM,,Column,Links,0.4767306855464416,WITHIN,200 / 25,Gravity and capacity terms retained
+C36R40,M5,MRSM,,Column,Confinement,0.9375673011231653,WITHIN,60 / 1,Gravity and capacity terms retained
+C36R40,M5,MRSM,,Column,Shear and torsion sensitivity,0.48949047473406226,WITHIN,9 / 13,Gravity and capacity terms retained
+C36R40,M5,MRSM,,Brace,Tension,0.4391868089424669,WITHIN,1239 / 48.0,"Pinned CHS 406.4 x 20, E 200 GPa"
+C36R40,M5,MRSM,,Brace,Compression,0.5590130462582183,WITHIN,1366 / 48.0,"Pinned CHS 406.4 x 20, E 200 GPa"
+C36R40,M5,MRSM,,Coupling beam,Diagonal group,0.9670141397237892,WITHIN,X12_Z14.5_gap14-16 / LEFT,CQC component bound
+C36R40,M5,MRSM,,FVD,Response,,NA,,M5 has no FVD
+C36R40,M5,MRSM,,Shear wall,Whole-pier reference,0.31709778326959204,REFERENCE,P2.3 / 2,"Independent scaled spectra only, no gravity"
+C36R40,M5,MRSM,,Steel plate,Separate layer actions,,MISSING,,Concurrent plate and net RC shares unavailable
+C36R40,M5,Gravity,,Beam,Flexure and torsion,0.2391081565200628,WITHIN,1106 / END,Zone envelope
+C36R40,M5,Gravity,,Beam,Equivalent shear and torsion,0.9722321272144171,WITHIN,287 / END,Capacity-design envelope with brace imbalance and gravity
+C36R40,M5,Gravity,,Beam,Apex mechanism,0.873280434100195,WITHIN,379 / MIDDLE,Capacity-design envelope with brace imbalance and gravity
+C36R40,M5,Gravity,,Beam,Links,0.9640057981490335,WITHIN,501 / MIDDLE,Capacity-design envelope with brace imbalance and gravity
+C36R40,M5,Gravity,,Beam,Outer legs,0.21550282408069737,WITHIN,362 / END,Capacity-design envelope with brace imbalance and gravity
+C36R40,M5,Gravity,,Beam,Hoop spacing,1.0,WITHIN,251 / START,Zone envelope
+C36R40,M5,Gravity,,Column,P-M-M,0.40922150961508197,WITHIN,19 / 2,Gravity and capacity terms retained
+C36R40,M5,Gravity,,Column,Shear,0.4751923286497899,WITHIN,9 / 13,Gravity and capacity terms retained
+C36R40,M5,Gravity,,Column,Links,0.4737491043543948,WITHIN,200 / 25,Gravity and capacity terms retained
+C36R40,M5,Gravity,,Column,Confinement,0.9375673011231653,WITHIN,60 / 1,Gravity and capacity terms retained
+C36R40,M5,Gravity,,Column,Shear and torsion sensitivity,0.4751923286497901,WITHIN,9 / 13,Gravity and capacity terms retained
+C36R40,M5,Gravity,,Brace,Tension,0.06180322096419233,WITHIN,1317 / 95.8,"Pinned CHS 406.4 x 20, E 200 GPa"
+C36R40,M5,Gravity,,Brace,Compression,0.11901983073673181,WITHIN,1231 / 48.0,"Pinned CHS 406.4 x 20, E 200 GPa"
+C36R40,M5,Gravity,,Coupling beam,Diagonal group,0.14953312310783892,WITHIN,X6_Z6.5_gap14-16 / LEFT,Signed companion forces
+C36R40,M5,Gravity,,FVD,Response,,NA,,M5 has no FVD
+C36R40,M5,Gravity,,Shear wall,Whole-pier reference,,MISSING,,Gravity layer actions are archived separately. No combined D/C in this screen.
+C36R40,M5,Gravity,,Steel plate,Separate layer actions,,MISSING,,Gravity layer actions are archived separately. No combined D/C in this screen.
+L5R40,M5,ESM,,Beam,Flexure and torsion,0.9012377946777776,REFERENCE,403 / START,Zone envelope
+L5R40,M5,ESM,,Beam,Equivalent shear and torsion,1.025476911890649,REVIEW,321 / START,Capacity-design envelope with brace imbalance and gravity
+L5R40,M5,ESM,,Beam,Apex mechanism,0.873410029053251,REFERENCE,379 / MIDDLE,Capacity-design envelope with brace imbalance and gravity
+L5R40,M5,ESM,,Beam,Links,0.999376913278772,REFERENCE,386 / MIDDLE,Capacity-design envelope with brace imbalance and gravity
+L5R40,M5,ESM,,Beam,Outer legs,0.31528222828058117,REFERENCE,362 / END,Capacity-design envelope with brace imbalance and gravity
+L5R40,M5,ESM,,Beam,Hoop spacing,1.0,REFERENCE,251 / START,Zone envelope
+L5R40,M5,ESM,,Column,P-M-M,0.6167202978164261,REFERENCE,97 / 4,Gravity and capacity terms retained
+L5R40,M5,ESM,,Column,Shear,0.4751923286497899,REFERENCE,9 / 13,Gravity and capacity terms retained
+L5R40,M5,ESM,,Column,Links,0.4771705638710015,REFERENCE,193 / 25,Gravity and capacity terms retained
+L5R40,M5,ESM,,Column,Confinement,0.9375673011231653,REFERENCE,60 / 1,Gravity and capacity terms retained
+L5R40,M5,ESM,,Column,Shear and torsion sensitivity,0.4881867936835299,REFERENCE,9 / 13,Gravity and capacity terms retained
+L5R40,M5,ESM,,Brace,Tension,0.5544407979953394,REFERENCE,1239 / 48.0,"Pinned CHS 406.4 x 20, E 200 GPa"
+L5R40,M5,ESM,,Brace,Compression,0.6655055704251104,REFERENCE,1366 / 48.0,"Pinned CHS 406.4 x 20, E 200 GPa"
+L5R40,M5,ESM,,Coupling beam,Diagonal group,0.9926814399259293,REFERENCE,X6_Z14.5_gap8-10 / LEFT,Signed companion forces
+L5R40,M5,ESM,,Coupling beam,Independent bound,1.0097339058613408,REVIEW,X6_Z14.5_gap14-16 / LEFT,Nonconcurrent static maxima
+L5R40,M5,ESM,,FVD,Response,,NA,,M5 has no FVD
+L5R40,M5,ESM,,Shear wall,Whole-pier reference,,MISSING,,Combination cuts withheld pending recovery
+L5R40,M5,ESM,,Steel plate,Separate layer actions,,MISSING,,Concurrent plate and net RC shares unavailable
+L5R40,M5,MRSM,,Beam,Flexure and torsion,0.8341274505792854,WITHIN,663 / START,Zone envelope
+L5R40,M5,MRSM,,Beam,Equivalent shear and torsion,1.0175792384488351,OVER,331 / END,Capacity-design envelope with brace imbalance and gravity
+L5R40,M5,MRSM,,Beam,Apex mechanism,0.873410029053251,WITHIN,379 / MIDDLE,Capacity-design envelope with brace imbalance and gravity
+L5R40,M5,MRSM,,Beam,Links,0.9937325893943421,WITHIN,656 / MIDDLE,Capacity-design envelope with brace imbalance and gravity
+L5R40,M5,MRSM,,Beam,Outer legs,0.27981975643435153,WITHIN,811 / END,Capacity-design envelope with brace imbalance and gravity
+L5R40,M5,MRSM,,Beam,Hoop spacing,1.0,WITHIN,251 / START,Zone envelope
+L5R40,M5,MRSM,,Column,P-M-M,0.5544656925629706,WITHIN,97 / 4,Gravity and capacity terms retained
+L5R40,M5,MRSM,,Column,Shear,0.4751923286497899,WITHIN,9 / 13,Gravity and capacity terms retained
+L5R40,M5,MRSM,,Column,Links,0.47681851443321216,WITHIN,200 / 25,Gravity and capacity terms retained
+L5R40,M5,MRSM,,Column,Confinement,0.9375673011231653,WITHIN,60 / 1,Gravity and capacity terms retained
+L5R40,M5,MRSM,,Column,Shear and torsion sensitivity,0.48942397767497176,WITHIN,9 / 13,Gravity and capacity terms retained
+L5R40,M5,MRSM,,Brace,Tension,0.4436801760684747,WITHIN,1239 / 48.0,"Pinned CHS 406.4 x 20, E 200 GPa"
+L5R40,M5,MRSM,,Brace,Compression,0.5652855587653866,WITHIN,1366 / 48.0,"Pinned CHS 406.4 x 20, E 200 GPa"
+L5R40,M5,MRSM,,Coupling beam,Diagonal group,0.9881434741447611,WITHIN,X12_Z14.5_gap14-16 / LEFT,CQC component bound
+L5R40,M5,MRSM,,FVD,Response,,NA,,M5 has no FVD
+L5R40,M5,MRSM,,Shear wall,Whole-pier reference,0.2874400318075187,REFERENCE,P2.1 / 13,"Independent scaled spectra only, no gravity"
+L5R40,M5,MRSM,,Steel plate,Separate layer actions,,MISSING,,Concurrent plate and net RC shares unavailable
+L5R40,M5,Gravity,,Beam,Flexure and torsion,0.23062381050843322,WITHIN,1106 / END,Zone envelope
+L5R40,M5,Gravity,,Beam,Equivalent shear and torsion,0.9721797911571205,WITHIN,331 / END,Capacity-design envelope with brace imbalance and gravity
+L5R40,M5,Gravity,,Beam,Apex mechanism,0.873410029053251,WITHIN,379 / MIDDLE,Capacity-design envelope with brace imbalance and gravity
+L5R40,M5,Gravity,,Beam,Links,0.9640302336929634,WITHIN,501 / MIDDLE,Capacity-design envelope with brace imbalance and gravity
+L5R40,M5,Gravity,,Beam,Outer legs,0.2114364125970635,WITHIN,362 / END,Capacity-design envelope with brace imbalance and gravity
+L5R40,M5,Gravity,,Beam,Hoop spacing,1.0,WITHIN,251 / START,Zone envelope
+L5R40,M5,Gravity,,Column,P-M-M,0.40054412121510996,WITHIN,19 / 2,Gravity and capacity terms retained
+L5R40,M5,Gravity,,Column,Shear,0.4751923286497899,WITHIN,9 / 13,Gravity and capacity terms retained
+L5R40,M5,Gravity,,Column,Links,0.47385303733909906,WITHIN,200 / 25,Gravity and capacity terms retained
+L5R40,M5,Gravity,,Column,Confinement,0.9375673011231653,WITHIN,60 / 1,Gravity and capacity terms retained
+L5R40,M5,Gravity,,Column,Shear and torsion sensitivity,0.47519232864979055,WITHIN,9 / 13,Gravity and capacity terms retained
+L5R40,M5,Gravity,,Brace,Tension,0.05611729063847278,WITHIN,1317 / 95.8,"Pinned CHS 406.4 x 20, E 200 GPa"
+L5R40,M5,Gravity,,Brace,Compression,0.11276657506668263,WITHIN,1231 / 48.0,"Pinned CHS 406.4 x 20, E 200 GPa"
+L5R40,M5,Gravity,,Coupling beam,Diagonal group,0.14172504072643238,WITHIN,X6_Z6.5_gap14-16 / LEFT,Signed companion forces
+L5R40,M5,Gravity,,FVD,Response,,NA,,M5 has no FVD
+L5R40,M5,Gravity,,Shear wall,Whole-pier reference,,MISSING,,Gravity layer actions are archived separately. No combined D/C in this screen.
+L5R40,M5,Gravity,,Steel plate,Separate layer actions,,MISSING,,Gravity layer actions are archived separately. No combined D/C in this screen.
+U55R39,M5,ESM,,Beam,Flexure and torsion,0.9393429870382963,REFERENCE,387 / START,Zone envelope
+U55R39,M5,ESM,,Beam,Equivalent shear and torsion,1.0175516424727098,REVIEW,331 / END,Capacity-design envelope with brace imbalance and gravity
+U55R39,M5,ESM,,Beam,Apex mechanism,0.8725749976869954,REFERENCE,379 / MIDDLE,Capacity-design envelope with brace imbalance and gravity
+U55R39,M5,ESM,,Beam,Links,0.9988823860648569,REFERENCE,656 / MIDDLE,Capacity-design envelope with brace imbalance and gravity
+U55R39,M5,ESM,,Beam,Outer legs,0.31604237785620015,REFERENCE,362 / END,Capacity-design envelope with brace imbalance and gravity
+U55R39,M5,ESM,,Beam,Hoop spacing,1.0,REFERENCE,251 / START,Zone envelope
+U55R39,M5,ESM,,Column,P-M-M,0.6134182473929564,REFERENCE,97 / 4,Gravity and capacity terms retained
+U55R39,M5,ESM,,Column,Shear,0.4751923286497899,REFERENCE,9 / 13,Gravity and capacity terms retained
+U55R39,M5,ESM,,Column,Links,0.4771705638710015,REFERENCE,193 / 25,Gravity and capacity terms retained
+U55R39,M5,ESM,,Column,Confinement,0.9375673011231653,REFERENCE,60 / 1,Gravity and capacity terms retained
+U55R39,M5,ESM,,Column,Shear and torsion sensitivity,0.488469257392985,REFERENCE,9 / 13,Gravity and capacity terms retained
+U55R39,M5,ESM,,Brace,Tension,0.5697561031146053,REFERENCE,1239 / 48.0,"Pinned CHS 406.4 x 20, E 200 GPa"
+U55R39,M5,ESM,,Brace,Compression,0.6725298569903702,REFERENCE,1366 / 48.0,"Pinned CHS 406.4 x 20, E 200 GPa"
+U55R39,M5,ESM,,Coupling beam,Diagonal group,1.0030689955011298,REVIEW,X12_Z14.5_gap8-10 / LEFT,Signed companion forces
+U55R39,M5,ESM,,Coupling beam,Independent bound,1.020149357896235,REVIEW,X12_Z14.5_gap14-16 / LEFT,Nonconcurrent static maxima
+U55R39,M5,ESM,,FVD,Response,,NA,,M5 has no FVD
+U55R39,M5,ESM,,Shear wall,Whole-pier reference,,MISSING,,Combination cuts withheld pending recovery
+U55R39,M5,ESM,,Steel plate,Separate layer actions,,MISSING,,Concurrent plate and net RC shares unavailable
+U55R39,M5,MRSM,,Beam,Flexure and torsion,0.8345064060112198,WITHIN,663 / START,Zone envelope
+U55R39,M5,MRSM,,Beam,Equivalent shear and torsion,1.0106802502860033,OVER,331 / END,Capacity-design envelope with brace imbalance and gravity
+U55R39,M5,MRSM,,Beam,Apex mechanism,0.8725749976869954,WITHIN,379 / MIDDLE,Capacity-design envelope with brace imbalance and gravity
+U55R39,M5,MRSM,,Beam,Links,0.9942222097911012,WITHIN,656 / MIDDLE,Capacity-design envelope with brace imbalance and gravity
+U55R39,M5,MRSM,,Beam,Outer legs,0.2759645790320226,WITHIN,811 / END,Capacity-design envelope with brace imbalance and gravity
+U55R39,M5,MRSM,,Beam,Hoop spacing,1.0,WITHIN,251 / START,Zone envelope
+U55R39,M5,MRSM,,Column,P-M-M,0.5507757059002042,WITHIN,97 / 4,Gravity and capacity terms retained
+U55R39,M5,MRSM,,Column,Shear,0.4751923286497899,WITHIN,9 / 13,Gravity and capacity terms retained
+U55R39,M5,MRSM,,Column,Links,0.47703735138498565,WITHIN,200 / 25,Gravity and capacity terms retained
+U55R39,M5,MRSM,,Column,Confinement,0.9375673011231653,WITHIN,60 / 1,Gravity and capacity terms retained
+U55R39,M5,MRSM,,Column,Shear and torsion sensitivity,0.48977314695554397,WITHIN,9 / 13,Gravity and capacity terms retained
+U55R39,M5,MRSM,,Brace,Tension,0.4566434090060832,WITHIN,1239 / 48.0,"Pinned CHS 406.4 x 20, E 200 GPa"
+U55R39,M5,MRSM,,Brace,Compression,0.5715379986005897,WITHIN,1366 / 48.0,"Pinned CHS 406.4 x 20, E 200 GPa"
+U55R39,M5,MRSM,,Coupling beam,Diagonal group,0.9977924551865105,WITHIN,X12_Z14.5_gap14-16 / LEFT,CQC component bound
+U55R39,M5,MRSM,,FVD,Response,,NA,,M5 has no FVD
+U55R39,M5,MRSM,,Shear wall,Whole-pier reference,0.22472770110964718,REFERENCE,P1.3 / 1,"Independent scaled spectra only, no gravity"
+U55R39,M5,MRSM,,Steel plate,Separate layer actions,,MISSING,,Concurrent plate and net RC shares unavailable
+U55R39,M5,Gravity,,Beam,Flexure and torsion,0.22036304552406777,WITHIN,1106 / END,Zone envelope
+U55R39,M5,Gravity,,Beam,Equivalent shear and torsion,0.9723406018753801,WITHIN,331 / END,Capacity-design envelope with brace imbalance and gravity
+U55R39,M5,Gravity,,Beam,Apex mechanism,0.8725749976869954,WITHIN,379 / MIDDLE,Capacity-design envelope with brace imbalance and gravity
+U55R39,M5,Gravity,,Beam,Links,0.9640606480303036,WITHIN,501 / MIDDLE,Capacity-design envelope with brace imbalance and gravity
+U55R39,M5,Gravity,,Beam,Outer legs,0.20914832875464281,WITHIN,362 / END,Capacity-design envelope with brace imbalance and gravity
+U55R39,M5,Gravity,,Beam,Hoop spacing,1.0,WITHIN,251 / START,Zone envelope
+U55R39,M5,Gravity,,Column,P-M-M,0.3950852526026057,WITHIN,19 / 2,Gravity and capacity terms retained
+U55R39,M5,Gravity,,Column,Shear,0.4751923286497899,WITHIN,9 / 13,Gravity and capacity terms retained
+U55R39,M5,Gravity,,Column,Links,0.47415129860458777,WITHIN,200 / 25,Gravity and capacity terms retained
+U55R39,M5,Gravity,,Column,Confinement,0.9375673011231653,WITHIN,60 / 1,Gravity and capacity terms retained
+U55R39,M5,Gravity,,Column,Shear and torsion sensitivity,0.47519232864978994,WITHIN,9 / 13,Gravity and capacity terms retained
+U55R39,M5,Gravity,,Brace,Tension,0.04747293814218209,WITHIN,1317 / 95.8,"Pinned CHS 406.4 x 20, E 200 GPa"
+U55R39,M5,Gravity,,Brace,Compression,0.10748453823256242,WITHIN,1231 / 48.0,"Pinned CHS 406.4 x 20, E 200 GPa"
+U55R39,M5,Gravity,,Coupling beam,Diagonal group,0.14759005409729253,WITHIN,X6_Z6.5_gap14-16 / LEFT,Signed companion forces
+U55R39,M5,Gravity,,FVD,Response,,NA,,M5 has no FVD
+U55R39,M5,Gravity,,Shear wall,Whole-pier reference,,MISSING,,Gravity layer actions are archived separately. No combined D/C in this screen.
+U55R39,M5,Gravity,,Steel plate,Separate layer actions,,MISSING,,Gravity layer actions are archived separately. No combined D/C in this screen.
+P36,M0,NLTHA,XY,Column,Confined core strain,0.212318,WITHIN,S1 / 1075,Strain at hoop fracture of the designed hoops
+P36,M0,NLTHA,XY,Column,Shear,0.5949053049528217,WITHIN,S13 / 149,"Design shear strength of the section and its hoops, IS 456:2000 §40"
+P36,M0,NLTHA,XY,Column,Axial compression,1.240275476660092,REVIEW,S1 / 985,Axial reference 0.40 fck Ag. Check concurrent axial load and both moments.
+P36,M0,NLTHA,XY,Beam,Confined core strain,0.199691,WITHIN,S4 / 784,Strain at hoop fracture of the designed hoops
+P36,M0,NLTHA,XY,Beam,Shear,0.6936202410043445,WITHIN,S6 / 798,"Design shear strength of the section and its hoops, IS 456:2000 §40. Use the smaller effective depth when both faces are scheduled."
+P36,M0,NLTHA,XY,Beam,Shear with torsion,0.789963555114836,WITHIN,S7 / 644,"Equivalent shear V + 1.6 T/b, IS 456:2000 §41.3.1. The torsion counts up to the cracking torque, ACI 318-25 §22.7.3.2, p. 462"
+P36,M0,NLTHA,XY,Shear wall,Confined end strain,0.30398,WITHIN,S1 / 8928,Strain at hoop fracture of the designed hoops
+P36,M0,NLTHA,XY,Shear wall,Horizontal bar strain,0.05336436363636364,WITHIN,S2 / 8260,"Yield strain of the bars. Deformation check of NBC 105:2025 §9.3.3.2, p. 48"
+P36,M0,NLTHA,XY,Shear wall,Diagonal concrete strain,0.6598931428571428,WITHIN,S1 / 9562,"0.0035, IS 456:2000 §38.1(b). Deformation check of NBC 105:2025 §9.3.3.2, p. 48"
+P36,M0,NLTHA,XY,Shear wall,Pier shear angle,0.09043882750130117,WITHIN,S2 / X6_Z4-6.5_X10-14,"0.60%, FEMA 356 Table 6-19, p. 6-52, life safety. Deformation check of NBC 105:2025 §9.3.3.2, p. 48"
+P36,M0,NLTHA,XY,Shear wall,Expected wall strength,0.4972394647839762,WITHIN,S2 / Y12_Z4-8_X6-12,"PEER 2017/06 Eq. 4-2, p. 4-29, for walls with small bending strains"
+P36,M0,NLTHA,XY,Shear wall,Storey shear,0.6034974947161836,WITHIN,"S2 / All X walls, plate alone","ACI 318-25 §A.11.3.2.1, p. 630, with ASCE 7-22 Eq. 16.4-1, p. 190. Project rule for the wall shear of nonlinear runs. The reinforced concrete alone or its steel plate alone, ANSI/AISC 341-22 Eq. H6-1, p. 9.1-126, never both added"
+P36,M0,NLTHA,XY,Shear wall,Whole pier shear,0.7182347824657435,WITHIN,"S2 / Y12_Z4-8_X6-12, plate ref.","Project screen of full pier demand against separate resistance. ACI 318-25 §A.11.3.2.1, p. 630, with ASCE 7-22 Eq. 16.4-1, p. 190. Project rule for the wall shear of nonlinear runs. The reinforced concrete alone or its steel plate alone, ANSI/AISC 341-22 Eq. H6-1, p. 9.1-126, never both added"
+P36,M0,NLTHA,XY,Shear wall,Solid RC storey ref.,1.6716440857256767,REVIEW,S2 / All X walls,"Hypothetical gross RC wall under total shear. Actual RC and plate forces require a simultaneous cut. ACI 318-25 §A.11.3.2.1, p. 630, with ASCE 7-22 Eq. 16.4-1, p. 190. Shows what the plate is needed for"
+P36,M0,NLTHA,XY,Shear wall,Solid RC pier ref.,1.591566409846945,REVIEW,S2 / Y12_Z4-8_X6-12,"Hypothetical gross RC wall under total shear. Actual RC and plate forces require a simultaneous cut. ACI 318-25 §A.11.3.2.1, p. 630, with ASCE 7-22 Eq. 16.4-1, p. 190. Shows what the plate is needed for"
+P36,M0,NLTHA,XY,Shear wall,Vertical concrete strain,0.4639944061636925,WITHIN,S1 / 9562,"0.005, ACI 318-25 §A.11.3.2.1(c), p. 630. Below it the shear strength of the rule holds"
+P36,M0,NLTHA,XY,Shear wall,Vertical bar strain,0.25130482390522957,WITHIN,S1 / 6414,"0.01, ACI 318-25 §A.11.3.2.1(d), p. 630. Below it the shear strength of the rule holds"
+P36,M0,NLTHA,XY,Shear wall,Solid RC stress ref.,1.8560909482337478,REVIEW,S2 / Y12_Z4-8_X6-12,"Hypothetical gross RC wall under total shear. Actual RC and plate forces require a simultaneous cut. NBC 105:2025 Annex A §5.2, p. 77. A hypothetical solid RC wall takes the entire shear"
+P36,M0,NLTHA,XY,Shear wall,Minimum web bars,0.37301939787162974,WITHIN,S1 / X6_Z0-2.5_X6-8,"Minimum detailing only. Verify the separate pier shear and force transfer. NBC 105:2025 Annex A §5.2, p. 77. On plated piers this checks minimum detailing only where the separate plate screen holds. Transfer and RC resistance remain open"
+P36,M0,NLTHA,XY,Shear wall,RC area unavailable,,MISSING,S11 / Y12_Z40-44_X6-12,NBC 105:2025 Annex A §5.2(4) requires a valid RC stress range. The archived bar extrapolation cannot establish composite resistance.
+P36,M0,NLTHA,XY,Steel plate,In-plane shear,0.3528930068568748,WITHIN,S2 / X6_Z4-6.5_X10-14@4,"0.9 × 0.6 Fy of the plate area, ANSI/AISC 341-22 Eq. H6-1, p. 9.1-126"
+P36,M0,NLTHA,XY,Steel plate,"Concurrent N, M and V",1.9289027388823983,REVIEW,S1 / X6_Z0-2.5_X6-8@0,"0.9 Fy, lowered by the shear stress (von Mises), M/Mp + (N/Np)². The plate bends with the wall, so the wall strains decide"
+P36,M0,NLTHA,XY,Coupling beam,Shear at yield,1.0000208590426478,REVIEW,S4 / 471,Shear at which the hinge yields. A yielded beam stays at it and the rotation decides
+P36,M0,NLTHA,XY,Coupling beam,Post-yield hinge rotation,0.21363757142857143,WITHIN,S4 / 471,"Rotation at which strength loss starts, without the bending of the beam, Naish et al. 2013 Table 5"
+P36,M0,NLTHA,XY,Brace,Absent from layout,,NA,,No Brace in M0.
+P36,M0,NLTHA,XY,FVD,Absent from layout,,NA,,No FVD in M0.
+P36,M0,NLTHA,XY,Beam,"All beams, first yield",12.0012147431688,REVIEW,S10 / 725 / 102389 J-Top,Absolute peak strain divided by Fy/E. Yield is a reference. Cyclic capacity and rotation need separate checks.
+P36,M2,NLTHA,XY,Column,Confined core strain,0.2092,WITHIN,S1 / 1075,Strain at hoop fracture of the designed hoops
+P36,M2,NLTHA,XY,Column,Shear,0.5749763391039022,WITHIN,S13 / 149,"Design shear strength of the section and its hoops, IS 456:2000 §40"
+P36,M2,NLTHA,XY,Column,Axial compression,1.2345069033530571,REVIEW,S1 / 985,Axial reference 0.40 fck Ag. Check concurrent axial load and both moments.
+P36,M2,NLTHA,XY,Beam,Confined core strain,0.195689,WITHIN,S4 / 784,Strain at hoop fracture of the designed hoops
+P36,M2,NLTHA,XY,Beam,Shear,0.6905094216905723,WITHIN,S6 / 798,"Design shear strength of the section and its hoops, IS 456:2000 §40. Use the smaller effective depth when both faces are scheduled."
+P36,M2,NLTHA,XY,Beam,Shear with torsion,0.7887462516487388,WITHIN,S7 / 644,"Equivalent shear V + 1.6 T/b, IS 456:2000 §41.3.1. The torsion counts up to the cracking torque, ACI 318-25 §22.7.3.2, p. 462"
+P36,M2,NLTHA,XY,Shear wall,Confined end strain,0.302542,WITHIN,S1 / 8928,Strain at hoop fracture of the designed hoops
+P36,M2,NLTHA,XY,Shear wall,Horizontal bar strain,0.05263985454545454,WITHIN,S2 / 8260,"Yield strain of the bars. Deformation check of NBC 105:2025 §9.3.3.2, p. 48"
+P36,M2,NLTHA,XY,Shear wall,Diagonal concrete strain,0.6506682857142857,WITHIN,S1 / 9562,"0.0035, IS 456:2000 §38.1(b). Deformation check of NBC 105:2025 §9.3.3.2, p. 48"
+P36,M2,NLTHA,XY,Shear wall,Pier shear angle,0.08937373968875946,WITHIN,S2 / X6_Z4-6.5_X10-14,"0.60%, FEMA 356 Table 6-19, p. 6-52, life safety. Deformation check of NBC 105:2025 §9.3.3.2, p. 48"
+P36,M2,NLTHA,XY,Shear wall,Expected wall strength,0.4708478206211019,WITHIN,S2 / Y12_Z4-8_X6-12,"PEER 2017/06 Eq. 4-2, p. 4-29, for walls with small bending strains"
+P36,M2,NLTHA,XY,Shear wall,Storey shear,0.6005451755121667,WITHIN,"S2 / All X walls, plate alone","ACI 318-25 §A.11.3.2.1, p. 630, with ASCE 7-22 Eq. 16.4-1, p. 190. Project rule for the wall shear of nonlinear runs. The reinforced concrete alone or its steel plate alone, ANSI/AISC 341-22 Eq. H6-1, p. 9.1-126, never both added"
+P36,M2,NLTHA,XY,Shear wall,Whole pier shear,0.6954307708482986,WITHIN,"S2 / X12_Z4-6.5_X10-14, plate ref.","Project screen of full pier demand against separate resistance. ACI 318-25 §A.11.3.2.1, p. 630, with ASCE 7-22 Eq. 16.4-1, p. 190. Project rule for the wall shear of nonlinear runs. The reinforced concrete alone or its steel plate alone, ANSI/AISC 341-22 Eq. H6-1, p. 9.1-126, never both added"
+P36,M2,NLTHA,XY,Shear wall,Solid RC storey ref.,1.663466376655169,REVIEW,S2 / All X walls,"Hypothetical gross RC wall under total shear. Actual RC and plate forces require a simultaneous cut. ACI 318-25 §A.11.3.2.1, p. 630, with ASCE 7-22 Eq. 16.4-1, p. 190. Shows what the plate is needed for"
+P36,M2,NLTHA,XY,Shear wall,Solid RC pier ref.,1.5429749723538828,REVIEW,S2 / X12_Z4-6.5_X10-14,"Hypothetical gross RC wall under total shear. Actual RC and plate forces require a simultaneous cut. ACI 318-25 §A.11.3.2.1, p. 630, with ASCE 7-22 Eq. 16.4-1, p. 190. Shows what the plate is needed for"
+P36,M2,NLTHA,XY,Shear wall,Vertical concrete strain,0.45723067596554756,WITHIN,S1 / 9562,"0.005, ACI 318-25 §A.11.3.2.1(c), p. 630. Below it the shear strength of the rule holds"
+P36,M2,NLTHA,XY,Shear wall,Vertical bar strain,0.24708651471883059,WITHIN,S1 / 6426,"0.01, ACI 318-25 §A.11.3.2.1(d), p. 630. Below it the shear strength of the rule holds"
+P36,M2,NLTHA,XY,Shear wall,Solid RC stress ref.,1.7575764591213474,REVIEW,S2 / Y12_Z4-8_X6-12,"Hypothetical gross RC wall under total shear. Actual RC and plate forces require a simultaneous cut. NBC 105:2025 Annex A §5.2, p. 77. A hypothetical solid RC wall takes the entire shear"
+P36,M2,NLTHA,XY,Shear wall,Minimum web bars,0.37301939787162974,WITHIN,S1 / X6_Z0-2.5_X6-8,"Minimum detailing only. Verify the separate pier shear and force transfer. NBC 105:2025 Annex A §5.2, p. 77. On plated piers this checks minimum detailing only where the separate plate screen holds. Transfer and RC resistance remain open"
+P36,M2,NLTHA,XY,Shear wall,RC area unavailable,,MISSING,S11 / X12_Z40-42.5_X6-8,NBC 105:2025 Annex A §5.2(4) requires a valid RC stress range. The archived bar extrapolation cannot establish composite resistance.
+P36,M2,NLTHA,XY,Steel plate,In-plane shear,0.3482502620872818,WITHIN,S2 / X6_Z4-6.5_X10-14@4,"0.9 × 0.6 Fy of the plate area, ANSI/AISC 341-22 Eq. H6-1, p. 9.1-126"
+P36,M2,NLTHA,XY,Steel plate,"Concurrent N, M and V",1.9202903261743687,REVIEW,S1 / X6_Z0-2.5_X6-8@0,"0.9 Fy, lowered by the shear stress (von Mises), M/Mp + (N/Np)². The plate bends with the wall, so the wall strains decide"
+P36,M2,NLTHA,XY,Coupling beam,Shear at yield,1.0000208590426478,REVIEW,S4 / 471,Shear at which the hinge yields. A yielded beam stays at it and the rotation decides
+P36,M2,NLTHA,XY,Coupling beam,Post-yield hinge rotation,0.2147497142857143,WITHIN,S4 / 471,"Rotation at which strength loss starts, without the bending of the beam, Naish et al. 2013 Table 5"
+P36,M2,NLTHA,XY,FVD,Force with margins,0.8947993110069745,WITHIN,S13 / 710005 · X 3-BC,Assumed rating
+P36,M2,NLTHA,XY,FVD,Terminal travel with margins,0.3236149386506679,WITHIN,S13 / 710016 · Y F-45,Assumed rating
+P36,M2,NLTHA,XY,Brace,Absent from layout,,NA,,No Brace in M2.
+P36,M2,NLTHA,XY,Beam,"All beams, first yield",11.408856183258285,REVIEW,S10 / 725 / 102389 J-Top,Absolute peak strain divided by Fy/E. Yield is a reference. Cyclic capacity and rotation need separate checks.
+P36,M1,NLTHA,XY,Column,Confined core strain,0.210168,WITHIN,S1 / 1075,Strain at hoop fracture of the designed hoops
+P36,M1,NLTHA,XY,Column,Shear,0.5168817437699706,WITHIN,S12 / 150,"Design shear strength of the section and its hoops, IS 456:2000 §40"
+P36,M1,NLTHA,XY,Column,Axial compression,1.305127876397107,REVIEW,S1 / 240,Axial reference 0.40 fck Ag. Check concurrent axial load and both moments.
+P36,M1,NLTHA,XY,Beam,Confined core strain,0.206354,WITHIN,S14 / 402,Strain at hoop fracture of the designed hoops
+P36,M1,NLTHA,XY,Beam,Shear,0.6884275015731979,WITHIN,S13 / 403,"Design shear strength of the section and its hoops, IS 456:2000 §40. Use the smaller effective depth when both faces are scheduled."
+P36,M1,NLTHA,XY,Beam,Shear with torsion,0.8123196487882884,WITHIN,S7 / 644,"Equivalent shear V + 1.6 T/b, IS 456:2000 §41.3.1. The torsion counts up to the cracking torque, ACI 318-25 §22.7.3.2, p. 462"
+P36,M1,NLTHA,XY,Shear wall,Confined end strain,0.297889,WITHIN,S1 / 8928,Strain at hoop fracture of the designed hoops
+P36,M1,NLTHA,XY,Shear wall,Horizontal bar strain,0.051833672727272725,WITHIN,S2 / 8260,"Yield strain of the bars. Deformation check of NBC 105:2025 §9.3.3.2, p. 48"
+P36,M1,NLTHA,XY,Shear wall,Diagonal concrete strain,0.6629574285714286,WITHIN,S1 / 9562,"0.0035, IS 456:2000 §38.1(b). Deformation check of NBC 105:2025 §9.3.3.2, p. 48"
+P36,M1,NLTHA,XY,Shear wall,Pier shear angle,0.08750766989702467,WITHIN,S2 / X6_Z4-6.5_X10-14,"0.60%, FEMA 356 Table 6-19, p. 6-52, life safety. Deformation check of NBC 105:2025 §9.3.3.2, p. 48"
+P36,M1,NLTHA,XY,Shear wall,Expected wall strength,0.43381690337260026,WITHIN,S2 / Y12_Z4-8_X6-12,"PEER 2017/06 Eq. 4-2, p. 4-29, for walls with small bending strains"
+P36,M1,NLTHA,XY,Shear wall,Storey shear,0.602885969622249,WITHIN,"S2 / All X walls, plate alone","ACI 318-25 §A.11.3.2.1, p. 630, with ASCE 7-22 Eq. 16.4-1, p. 190. Project rule for the wall shear of nonlinear runs. The reinforced concrete alone or its steel plate alone, ANSI/AISC 341-22 Eq. H6-1, p. 9.1-126, never both added"
+P36,M1,NLTHA,XY,Shear wall,Whole pier shear,0.696715260122843,WITHIN,"S2 / X12_Z4-6.5_X10-14, plate ref.","Project screen of full pier demand against separate resistance. ACI 318-25 §A.11.3.2.1, p. 630, with ASCE 7-22 Eq. 16.4-1, p. 190. Project rule for the wall shear of nonlinear runs. The reinforced concrete alone or its steel plate alone, ANSI/AISC 341-22 Eq. H6-1, p. 9.1-126, never both added"
+P36,M1,NLTHA,XY,Shear wall,Solid RC storey ref.,1.6699502057750575,REVIEW,S2 / All X walls,"Hypothetical gross RC wall under total shear. Actual RC and plate forces require a simultaneous cut. ACI 318-25 §A.11.3.2.1, p. 630, with ASCE 7-22 Eq. 16.4-1, p. 190. Shows what the plate is needed for"
+P36,M1,NLTHA,XY,Shear wall,Solid RC pier ref.,1.5458249106740716,REVIEW,S2 / X12_Z4-6.5_X10-14,"Hypothetical gross RC wall under total shear. Actual RC and plate forces require a simultaneous cut. ACI 318-25 §A.11.3.2.1, p. 630, with ASCE 7-22 Eq. 16.4-1, p. 190. Shows what the plate is needed for"
+P36,M1,NLTHA,XY,Shear wall,Vertical concrete strain,0.46562873758375645,WITHIN,S1 / 9562,"0.005, ACI 318-25 §A.11.3.2.1(c), p. 630. Below it the shear strength of the rule holds"
+P36,M1,NLTHA,XY,Shear wall,Vertical bar strain,0.25146559346467257,WITHIN,S1 / 6426,"0.01, ACI 318-25 §A.11.3.2.1(d), p. 630. Below it the shear strength of the rule holds"
+P36,M1,NLTHA,XY,Shear wall,Solid RC stress ref.,1.6193477882743992,REVIEW,S2 / Y12_Z4-8_X6-12,"Hypothetical gross RC wall under total shear. Actual RC and plate forces require a simultaneous cut. NBC 105:2025 Annex A §5.2, p. 77. A hypothetical solid RC wall takes the entire shear"
+P36,M1,NLTHA,XY,Shear wall,Minimum web bars,0.37301939787162974,WITHIN,S1 / X6_Z0-2.5_X6-8,"Minimum detailing only. Verify the separate pier shear and force transfer. NBC 105:2025 Annex A §5.2, p. 77. On plated piers this checks minimum detailing only where the separate plate screen holds. Transfer and RC resistance remain open"
+P36,M1,NLTHA,XY,Shear wall,RC area unavailable,,MISSING,S14 / X12_Z51.8-54.3_X10-14,NBC 105:2025 Annex A §5.2(4) requires a valid RC stress range. The archived bar extrapolation cannot establish composite resistance.
+P36,M1,NLTHA,XY,Steel plate,In-plane shear,0.3454573687236033,WITHIN,S2 / X6_Z4-6.5_X10-14@4,"0.9 × 0.6 Fy of the plate area, ANSI/AISC 341-22 Eq. H6-1, p. 9.1-126"
+P36,M1,NLTHA,XY,Steel plate,"Concurrent N, M and V",1.9167469363114273,REVIEW,S1 / X6_Z0-2.5_X6-8@0,"0.9 Fy, lowered by the shear stress (von Mises), M/Mp + (N/Np)². The plate bends with the wall, so the wall strains decide"
+P36,M1,NLTHA,XY,Coupling beam,Shear at yield,1.0000226235511103,REVIEW,S4 / 471,Shear at which the hinge yields. A yielded beam stays at it and the rotation decides
+P36,M1,NLTHA,XY,Coupling beam,Post-yield hinge rotation,0.2307897142857143,WITHIN,S4 / 471,"Rotation at which strength loss starts, without the bending of the beam, Naish et al. 2013 Table 5"
+P36,M1,NLTHA,XY,Brace,Post-buckling shortening,0.5134658454805825,WITHIN,S13 / 1239,"ANSI/AISC 342-22 Table C3.4, p. 38, life safety. Deformation check of NBC 105:2025 §9.3.3.2, p. 48"
+P36,M1,NLTHA,XY,Brace,Post-yield extension,0.19884824271946372,WITHIN,S13 / 1238,"ANSI/AISC 342-22 Table C3.4, p. 39, life safety. Deformation check of NBC 105:2025 §9.3.3.2, p. 48"
+P36,M1,NLTHA,XY,Brace,Deformation range,0.29297882098177164,REFERENCE,S13 / 1229,"Expected fracture of hollow tubes, Ashwin Kumar and Sahoo 2018 Eq. 2 and 3, p. 359. Our braces are shorter than the tested ones, so this informs only. The model has no fracture"
+P36,M1,NLTHA,XY,Brace,Tension,1.0227791286782029,REVIEW,S13 / 1238,Yield strength. The extension decides
+P36,M1,NLTHA,XY,Brace,Compression,1.067198775530212,REVIEW,S13 / 1228,Buckling strength. The shortening decides
+P36,M1,NLTHA,XY,FVD,Absent from layout,,NA,,No FVD in M1.
+P36,M1,NLTHA,XY,Beam,"All beams, first yield",15.47645573077079,REVIEW,S13 / 403 / 100922 J-Top,Absolute peak strain divided by Fy/E. Yield is a reference. Cyclic capacity and rotation need separate checks.
+L5R40,M0,NLTHA,XY,Beam,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M0,NLTHA,XY,Column,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M0,NLTHA,XY,Shear wall,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M0,NLTHA,XY,Coupling beam,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M0,NLTHA,XY,Steel plate,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M0,NLTHA,XY,Brace,Installation,,NA,,Absent in this layout
+L5R40,M0,NLTHA,XY,FVD,Installation,,NA,,Absent in this layout
+L5R40,M0,NLTHA,YX,Beam,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M0,NLTHA,YX,Column,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M0,NLTHA,YX,Shear wall,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M0,NLTHA,YX,Coupling beam,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M0,NLTHA,YX,Steel plate,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M0,NLTHA,YX,Brace,Installation,,NA,,Absent in this layout
+L5R40,M0,NLTHA,YX,FVD,Installation,,NA,,Absent in this layout
+U55R39,M0,NLTHA,XY,Beam,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M0,NLTHA,XY,Column,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M0,NLTHA,XY,Shear wall,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M0,NLTHA,XY,Coupling beam,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M0,NLTHA,XY,Steel plate,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M0,NLTHA,XY,Brace,Installation,,NA,,Absent in this layout
+U55R39,M0,NLTHA,XY,FVD,Installation,,NA,,Absent in this layout
+U55R39,M0,NLTHA,YX,Beam,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M0,NLTHA,YX,Column,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M0,NLTHA,YX,Shear wall,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M0,NLTHA,YX,Coupling beam,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M0,NLTHA,YX,Steel plate,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M0,NLTHA,YX,Brace,Installation,,NA,,Absent in this layout
+U55R39,M0,NLTHA,YX,FVD,Installation,,NA,,Absent in this layout
+L5R40,M1,NLTHA,XY,Beam,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M1,NLTHA,XY,Column,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M1,NLTHA,XY,Shear wall,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M1,NLTHA,XY,Coupling beam,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M1,NLTHA,XY,Steel plate,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M1,NLTHA,XY,Brace,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M1,NLTHA,XY,FVD,Installation,,NA,,Absent in this layout
+L5R40,M1,NLTHA,YX,Beam,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M1,NLTHA,YX,Column,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M1,NLTHA,YX,Shear wall,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M1,NLTHA,YX,Coupling beam,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M1,NLTHA,YX,Steel plate,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M1,NLTHA,YX,Brace,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M1,NLTHA,YX,FVD,Installation,,NA,,Absent in this layout
+U55R39,M1,NLTHA,XY,Beam,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M1,NLTHA,XY,Column,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M1,NLTHA,XY,Shear wall,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M1,NLTHA,XY,Coupling beam,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M1,NLTHA,XY,Steel plate,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M1,NLTHA,XY,Brace,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M1,NLTHA,XY,FVD,Installation,,NA,,Absent in this layout
+U55R39,M1,NLTHA,YX,Beam,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M1,NLTHA,YX,Column,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M1,NLTHA,YX,Shear wall,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M1,NLTHA,YX,Coupling beam,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M1,NLTHA,YX,Steel plate,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M1,NLTHA,YX,Brace,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M1,NLTHA,YX,FVD,Installation,,NA,,Absent in this layout
+L5R40,M2,NLTHA,XY,Beam,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M2,NLTHA,XY,Column,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M2,NLTHA,XY,Shear wall,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M2,NLTHA,XY,Coupling beam,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M2,NLTHA,XY,Steel plate,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M2,NLTHA,XY,Brace,Installation,,NA,,Absent in this layout
+L5R40,M2,NLTHA,XY,FVD,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M2,NLTHA,YX,Beam,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M2,NLTHA,YX,Column,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M2,NLTHA,YX,Shear wall,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M2,NLTHA,YX,Coupling beam,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M2,NLTHA,YX,Steel plate,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M2,NLTHA,YX,Brace,Installation,,NA,,Absent in this layout
+L5R40,M2,NLTHA,YX,FVD,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M2,NLTHA,XY,Beam,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M2,NLTHA,XY,Column,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M2,NLTHA,XY,Shear wall,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M2,NLTHA,XY,Coupling beam,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M2,NLTHA,XY,Steel plate,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M2,NLTHA,XY,Brace,Installation,,NA,,Absent in this layout
+U55R39,M2,NLTHA,XY,FVD,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M2,NLTHA,YX,Beam,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M2,NLTHA,YX,Column,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M2,NLTHA,YX,Shear wall,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M2,NLTHA,YX,Coupling beam,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M2,NLTHA,YX,Steel plate,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M2,NLTHA,YX,Brace,Installation,,NA,,Absent in this layout
+U55R39,M2,NLTHA,YX,FVD,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M3,NLTHA,XY,Beam,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M3,NLTHA,XY,Column,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M3,NLTHA,XY,Shear wall,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M3,NLTHA,XY,Coupling beam,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M3,NLTHA,XY,Steel plate,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M3,NLTHA,XY,Brace,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M3,NLTHA,XY,FVD,Installation,,NA,,Absent in this layout
+L5R40,M3,NLTHA,YX,Beam,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M3,NLTHA,YX,Column,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M3,NLTHA,YX,Shear wall,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M3,NLTHA,YX,Coupling beam,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M3,NLTHA,YX,Steel plate,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M3,NLTHA,YX,Brace,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M3,NLTHA,YX,FVD,Installation,,NA,,Absent in this layout
+U55R39,M3,NLTHA,XY,Beam,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M3,NLTHA,XY,Column,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M3,NLTHA,XY,Shear wall,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M3,NLTHA,XY,Coupling beam,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M3,NLTHA,XY,Steel plate,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M3,NLTHA,XY,Brace,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M3,NLTHA,XY,FVD,Installation,,NA,,Absent in this layout
+U55R39,M3,NLTHA,YX,Beam,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M3,NLTHA,YX,Column,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M3,NLTHA,YX,Shear wall,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M3,NLTHA,YX,Coupling beam,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M3,NLTHA,YX,Steel plate,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M3,NLTHA,YX,Brace,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M3,NLTHA,YX,FVD,Installation,,NA,,Absent in this layout
+L5R40,M4,NLTHA,XY,Beam,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M4,NLTHA,XY,Column,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M4,NLTHA,XY,Shear wall,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M4,NLTHA,XY,Coupling beam,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M4,NLTHA,XY,Steel plate,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M4,NLTHA,XY,Brace,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M4,NLTHA,XY,FVD,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M4,NLTHA,YX,Beam,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M4,NLTHA,YX,Column,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M4,NLTHA,YX,Shear wall,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M4,NLTHA,YX,Coupling beam,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M4,NLTHA,YX,Steel plate,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M4,NLTHA,YX,Brace,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M4,NLTHA,YX,FVD,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M4,NLTHA,XY,Beam,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M4,NLTHA,XY,Column,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M4,NLTHA,XY,Shear wall,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M4,NLTHA,XY,Coupling beam,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M4,NLTHA,XY,Steel plate,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M4,NLTHA,XY,Brace,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M4,NLTHA,XY,FVD,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M4,NLTHA,YX,Beam,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M4,NLTHA,YX,Column,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M4,NLTHA,YX,Shear wall,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M4,NLTHA,YX,Coupling beam,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M4,NLTHA,YX,Steel plate,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M4,NLTHA,YX,Brace,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M4,NLTHA,YX,FVD,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M5,NLTHA,XY,Beam,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M5,NLTHA,XY,Column,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M5,NLTHA,XY,Shear wall,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M5,NLTHA,XY,Coupling beam,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M5,NLTHA,XY,Steel plate,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M5,NLTHA,XY,Brace,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M5,NLTHA,XY,FVD,Installation,,NA,,Absent in this layout
+L5R40,M5,NLTHA,YX,Beam,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M5,NLTHA,YX,Column,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M5,NLTHA,YX,Shear wall,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M5,NLTHA,YX,Coupling beam,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M5,NLTHA,YX,Steel plate,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M5,NLTHA,YX,Brace,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M5,NLTHA,YX,FVD,Installation,,NA,,Absent in this layout
+U55R39,M5,NLTHA,XY,Beam,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M5,NLTHA,XY,Column,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M5,NLTHA,XY,Shear wall,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M5,NLTHA,XY,Coupling beam,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M5,NLTHA,XY,Steel plate,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M5,NLTHA,XY,Brace,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M5,NLTHA,XY,FVD,Installation,,NA,,Absent in this layout
+U55R39,M5,NLTHA,YX,Beam,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M5,NLTHA,YX,Column,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M5,NLTHA,YX,Shear wall,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M5,NLTHA,YX,Coupling beam,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M5,NLTHA,YX,Steel plate,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M5,NLTHA,YX,Brace,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M5,NLTHA,YX,FVD,Installation,,NA,,Absent in this layout
+C36R40,M5,NLTHA,XY,Beam,Kocaeli interval,,PENDING,,No verified result in this review
+C36R40,M5,NLTHA,XY,Column,Kocaeli interval,,PENDING,,No verified result in this review
+C36R40,M5,NLTHA,XY,Shear wall,Kocaeli interval,,PENDING,,No verified result in this review
+C36R40,M5,NLTHA,XY,Coupling beam,Kocaeli interval,,PENDING,,No verified result in this review
+C36R40,M5,NLTHA,XY,Steel plate,Kocaeli interval,,PENDING,,No verified result in this review
+C36R40,M5,NLTHA,XY,Brace,Kocaeli interval,,PENDING,,No verified result in this review
+C36R40,M5,NLTHA,XY,FVD,Installation,,NA,,Absent in this layout
+C36R40,M5,NLTHA,YX,Beam,Kocaeli interval,,PENDING,,No verified result in this review
+C36R40,M5,NLTHA,YX,Column,Kocaeli interval,,PENDING,,No verified result in this review
+C36R40,M5,NLTHA,YX,Shear wall,Kocaeli interval,,PENDING,,No verified result in this review
+C36R40,M5,NLTHA,YX,Coupling beam,Kocaeli interval,,PENDING,,No verified result in this review
+C36R40,M5,NLTHA,YX,Steel plate,Kocaeli interval,,PENDING,,No verified result in this review
+C36R40,M5,NLTHA,YX,Brace,Kocaeli interval,,PENDING,,No verified result in this review
+C36R40,M5,NLTHA,YX,FVD,Installation,,NA,,Absent in this layout
+L5R40,M6,NLTHA,XY,Beam,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M6,NLTHA,XY,Column,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M6,NLTHA,XY,Shear wall,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M6,NLTHA,XY,Coupling beam,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M6,NLTHA,XY,Steel plate,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M6,NLTHA,XY,Brace,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M6,NLTHA,XY,FVD,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M6,NLTHA,YX,Beam,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M6,NLTHA,YX,Column,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M6,NLTHA,YX,Shear wall,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M6,NLTHA,YX,Coupling beam,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M6,NLTHA,YX,Steel plate,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M6,NLTHA,YX,Brace,Kocaeli interval,,PENDING,,No verified result in this review
+L5R40,M6,NLTHA,YX,FVD,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M6,NLTHA,XY,Beam,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M6,NLTHA,XY,Column,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M6,NLTHA,XY,Shear wall,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M6,NLTHA,XY,Coupling beam,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M6,NLTHA,XY,Steel plate,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M6,NLTHA,XY,Brace,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M6,NLTHA,XY,FVD,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M6,NLTHA,YX,Beam,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M6,NLTHA,YX,Column,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M6,NLTHA,YX,Shear wall,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M6,NLTHA,YX,Coupling beam,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M6,NLTHA,YX,Steel plate,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M6,NLTHA,YX,Brace,Kocaeli interval,,PENDING,,No verified result in this review
+U55R39,M6,NLTHA,YX,FVD,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M0,NLTHA,YX,Beam,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M0,NLTHA,YX,Column,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M0,NLTHA,YX,Shear wall,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M0,NLTHA,YX,Coupling beam,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M0,NLTHA,YX,Steel plate,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M0,NLTHA,YX,Brace,Installation,,NA,,Absent in this layout
+P36,M0,NLTHA,YX,FVD,Installation,,NA,,Absent in this layout
+P36,M1,NLTHA,YX,Beam,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M1,NLTHA,YX,Column,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M1,NLTHA,YX,Shear wall,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M1,NLTHA,YX,Coupling beam,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M1,NLTHA,YX,Steel plate,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M1,NLTHA,YX,Brace,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M1,NLTHA,YX,FVD,Installation,,NA,,Absent in this layout
+P36,M2,NLTHA,YX,Beam,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M2,NLTHA,YX,Column,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M2,NLTHA,YX,Shear wall,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M2,NLTHA,YX,Coupling beam,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M2,NLTHA,YX,Steel plate,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M2,NLTHA,YX,Brace,Installation,,NA,,Absent in this layout
+P36,M2,NLTHA,YX,FVD,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M3,NLTHA,XY,Beam,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M3,NLTHA,XY,Column,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M3,NLTHA,XY,Shear wall,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M3,NLTHA,XY,Coupling beam,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M3,NLTHA,XY,Steel plate,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M3,NLTHA,XY,Brace,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M3,NLTHA,XY,FVD,Installation,,NA,,Absent in this layout
+P36,M3,NLTHA,YX,Beam,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M3,NLTHA,YX,Column,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M3,NLTHA,YX,Shear wall,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M3,NLTHA,YX,Coupling beam,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M3,NLTHA,YX,Steel plate,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M3,NLTHA,YX,Brace,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M3,NLTHA,YX,FVD,Installation,,NA,,Absent in this layout
+P36,M4,NLTHA,XY,Beam,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M4,NLTHA,XY,Column,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M4,NLTHA,XY,Shear wall,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M4,NLTHA,XY,Coupling beam,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M4,NLTHA,XY,Steel plate,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M4,NLTHA,XY,Brace,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M4,NLTHA,XY,FVD,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M4,NLTHA,YX,Beam,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M4,NLTHA,YX,Column,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M4,NLTHA,YX,Shear wall,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M4,NLTHA,YX,Coupling beam,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M4,NLTHA,YX,Steel plate,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M4,NLTHA,YX,Brace,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M4,NLTHA,YX,FVD,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M5,NLTHA,XY,Beam,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M5,NLTHA,XY,Column,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M5,NLTHA,XY,Shear wall,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M5,NLTHA,XY,Coupling beam,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M5,NLTHA,XY,Steel plate,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M5,NLTHA,XY,Brace,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M5,NLTHA,XY,FVD,Installation,,NA,,Absent in this layout
+P36,M5,NLTHA,YX,Beam,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M5,NLTHA,YX,Column,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M5,NLTHA,YX,Shear wall,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M5,NLTHA,YX,Coupling beam,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M5,NLTHA,YX,Steel plate,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M5,NLTHA,YX,Brace,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M5,NLTHA,YX,FVD,Installation,,NA,,Absent in this layout
+P36,M6,NLTHA,XY,Beam,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M6,NLTHA,XY,Column,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M6,NLTHA,XY,Shear wall,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M6,NLTHA,XY,Coupling beam,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M6,NLTHA,XY,Steel plate,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M6,NLTHA,XY,Brace,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M6,NLTHA,XY,FVD,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M6,NLTHA,YX,Beam,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M6,NLTHA,YX,Column,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M6,NLTHA,YX,Shear wall,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M6,NLTHA,YX,Coupling beam,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M6,NLTHA,YX,Steel plate,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M6,NLTHA,YX,Brace,Kocaeli interval,,PENDING,,No verified result in this review
+P36,M6,NLTHA,YX,FVD,Kocaeli interval,,PENDING,,No verified result in this review

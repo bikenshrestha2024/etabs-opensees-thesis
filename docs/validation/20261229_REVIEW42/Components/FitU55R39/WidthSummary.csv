@@ -1,0 +1,2 @@
+model,minimum_joint_ratio_nonroof,minimum_affected_ratio,additional_joint_link_use,column_governing,changed_column_V_count,apex_count,maximum_imbalance_kN,apex_mechanism,max_flexure_torsion,governing_shear_torsion
+U55R39,1.3560092002716806,2.4809289764863847,0.0,0.9375673011231653,0,4,8217.711438541086,0.8084602800242985,0.5650136235776263,0.9680653573360637

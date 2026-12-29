@@ -1,0 +1,38 @@
+{
+  "status": "FINISHED",
+  "config_sha256": "45b5d5a39d2f59c0f3dfbed5eb5f3bd81ab03917591b6324eb352a1214deec41",
+  "model_sha256": "57121fc48a801dbe9eb2ffc07adf5cc042dabf92c81fd859f410052a65dfee62",
+  "design_acceptance": "NOT_VERIFIED",
+  "baseline_sha256": "3da2487037392c10fe0274db7811a2a552785df2275fa61697082613cc313674",
+  "jobs": [
+    {
+      "key": "GRAVITY",
+      "results": [
+        "Load 359,535 kN · residual 0.000 kN"
+      ],
+      "status": "DONE",
+      "seconds": 56.5
+    },
+    {
+      "key": "LOAD_PATH",
+      "results": [
+        "[RESULT] Floor Finish (1.50 kN/m2): 18,000 kN applied, 18,000 kN at 32 supports · beams bring 84 %, braces 2.7 %, slab 14 % · PASS",
+        "[RESULT] Roof Live (1.50 kN/m2): 720 kN applied, 720 kN at 32 supports · beams bring 69 %, braces 18.0 %, slab 13 % · PASS",
+        "[RESULT] Partition (1.50 kN/m2): 18,000 kN applied, 18,000 kN at 32 supports · beams bring 84 %, braces 2.7 %, slab 14 % · PASS",
+        "[RESULT] Live (4.00 kN/m2): 46,080 kN applied, 46,080 kN at 32 supports · beams bring 84 %, braces 2.0 %, slab 14 % · PASS",
+        "[RESULT] Wall: 26,100 kN applied, 26,100 kN at 32 supports · beams bring 95 %, braces 4.2 %, slab 0 % · PASS",
+        "[RESULT] Self Weight: 250,635 kN applied, 250,635 kN at 32 supports · beams bring 89 %, braces 6.0 %, slab 5 % · PASS"
+      ],
+      "status": "DONE",
+      "seconds": 35.4
+    },
+    {
+      "key": "MODAL_ULS",
+      "results": [
+        "[RESULT] MODAL ULS: T1 2.311 s · mass X 95.0% Y 93.2% in 96 modes · 90% reached"
+      ],
+      "status": "DONE",
+      "seconds": 48.3
+    }
+  ]
+}
