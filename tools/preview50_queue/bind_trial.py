@@ -9,17 +9,24 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import io
 import json
 import math
 import os
 import shutil
+import sys
 from collections import Counter, defaultdict
+from pathlib import Path
+from types import SimpleNamespace
 
 if __package__:
     from . import stage
 else:
     import stage
+
+    # Direct script invocation must use this checkout's receipt readers.
+    sys.path.insert(0, str(stage.REPO))
 
 
 ROOT = stage.OUT / "Study33/TrialF"
@@ -344,6 +351,109 @@ def _files(destination, files, create):
         _check((destination / name).read_bytes() == data, f"{name} changed")
 
 
+def _motions(case, job):
+    # Trial F exports are generated locally without a source EDB receipt.
+    from components.inputs.export_mirror import require_unlinked_export_path
+    from components.ui import opensees_studio_inputs as studio
+
+    owner = SimpleNamespace(
+        root=case,
+        model_sha256=job["model_sha256"],
+        config_sha256=job["config_sha256"],
+        source_edb_sha256=None,
+    )
+    linked = studio._linked_motions(owner)
+    event = job["plan"]["event"]
+    pair = [row for row in linked if row["event"] == event]
+    original = stage.BASE / job["layout"] / stage.RUNS / job["baseline_run"]
+    sources = stage._read(original / "Nonlinear_RC_Config.json")
+    register = studio.register_rows()
+    _check(job["plan"]["orientation"] == "XY", "Expected XY")
+    for axis, component, row, ref in zip("xy", "AB", pair, job["records"], strict=True):
+        _check(
+            row["component"] == component
+            and {k: row[k] for k in ("event", "component", "dt", "duration", "source_sha256")} == ref,
+            "Bound A/B metadata changed",
+        )
+        # Never follow an arbitrary source path from a new link. The original
+        # pair and its digests were independently checked by stage._job.
+        path = require_unlinked_export_path(sources[axis + "_path"])
+        _check(Path(row["source"]) == path, "Unrecognized source")
+        checked, values = studio.read_checked_matched(path, register[event, component])
+        samples = "".join(f"{value!r}\n" for value in values).encode("ascii")
+        _check(
+            checked["status"] == "SOURCE_REGISTER_MATCH"
+            and checked["sha256"] == ref["source_sha256"]
+            and len(values) == row["npts"]
+            and hashlib.sha256(samples).hexdigest() == row["content_hash"],
+            "Source and linked samples differ",
+        )
+
+
+def _coupling(case, job, path):
+    # Read only. The solver's coupling_demand() would solve on a cache miss.
+    from components.model import lintel_beam_hinge as hinge
+    from components.model.lintel_demand_opensees import lintel_geometry
+
+    saved = stage._read(path)
+    state = job["plan"]["limit_state"]
+    site = stage._read(case / "09_SOFTWARE_DIAGNOSTICS/Run_All_Checks/Site_Values.json")
+    spectrum = {k: site[k] for k in ("I", "Z", "rmu", "omegau", "omegas", "soil")}
+    spectrum.update(limit_state=state, damping=site.get("damping", 0.05))
+    _check(
+        saved["model_data_sha256"] == job["model_sha256"]
+        and saved["model_config_sha256"] == job["config_sha256"]
+        and saved["spectrum_config"] == spectrum,
+        "Demand identity or site mismatch",
+    )
+    # Require the converted-model CQC rows, never a tabulated ETABS envelope.
+    for row in saved["lintels"]:
+        forces = {axis: row[f"v_{axis}_kN"] for axis in "XY"}
+        _check(
+            "object" in row
+            and all(type(v) in (int, float) and math.isfinite(v) and v >= 0 for v in forces.values())
+            and row["vu_kN"] == max(forces.values()) == forces[row["governing_axis"]],
+            "Inconsistent lintel envelope",
+        )
+    objects = hinge.lintel_objects()
+    hinge._demand_values(
+        saved, objects, {}, model_dir=case, basis="TBI", limit_state=state,
+        support_case="PHYSICAL_32", mass_policy="SOURCE_DISTRIBUTED",
+    )
+    _check(
+        saved["geometry"] == lintel_geometry(stage._read(case / stage.MODEL), objects),
+        "Lintel geometry mismatch",
+    )
+
+
+def _receipt_holds(case, job):
+    from components.inputs.export_mirror import require_unlinked_export_path
+
+    model, config = job["model_sha256"], job["config_sha256"]
+    studio = case / "09_SOFTWARE_DIAGNOSTICS/OpenSees_Studio" / model
+    motions = studio / "Motions/Linked_Motions.json"
+    folder = case / stage.RUNS / "Coupling_Beam_Demand"
+    name = f"{job['plan']['limit_state']}_TBI_{model[:12]}_{config[:12]}.json"
+    holds = []
+    invalid = (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError, ArithmeticError)
+    try:
+        if require_unlinked_export_path(motions).is_file():
+            _motions(case, job)
+        else:
+            holds.append("unlinked Trial F motions")
+    except invalid:
+        holds.append("invalid Trial F motions")
+    try:
+        path = require_unlinked_export_path(folder / name)
+        if path.is_file():
+            _coupling(case, job, path)
+        else:
+            holds.append("missing coupling demand")
+    except invalid:
+        holds.append("invalid coupling demand")
+    return holds
+
+
 def _check_job(job):
     import psutil
 
@@ -362,11 +472,7 @@ def _check_job(job):
         holds.append("missing or inconsistent Trial F elastic checks")
     if stage._attempted(case, DEST, job):
         holds.append("existing attempt")
-    studio = case / "09_SOFTWARE_DIAGNOSTICS/OpenSees_Studio" / job["model_sha256"]
-    if not (studio / "Motions/Linked_Motions.json").is_file():
-        holds.append("unlinked Trial F motions")
-    if not (case / stage.RUNS / "Coupling_Beam_Demand").exists():
-        holds.append("missing coupling demand")
+    holds.extend(_receipt_holds(case, job))
     if job["fvd"]:
         holds.append("FVD nomination requires validation")
     holds.append(

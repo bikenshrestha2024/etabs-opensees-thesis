@@ -34,3 +34,6 @@ The manifest pins the seven Preview50 build receipts, model and configuration ha
 Use `python -B tools/preview50_queue/bind_trial.py build` once after rebuilding all seven cases. Use `verify` for immutable readback or `check` to list nonlinear holds. Each new job preserves both the P36 source record and its Preview50 parent. Neither manifest launches nonlinear tests. Signed sampling, motion links, coupling demands and nonlinear assignments remain open.
 
 `python -B tools/preview50_queue/elastic_trial.py` checks the first pending elastic layout, starting with M5. Exit 2 means held. Use `--one` only for a clear check. An active or pending P36 worker queue, a Preview50 controller, an existing attempt or low resources prevents launch. The runner reserves the isolated folder and validates the exact bound manifest, model, configuration and elastic receipt. It uses one worker and 96 modes. It issues no controls to another study. After any failure inspect the log before considering a fresh case.
+
+## Review 34
+The offline Trial F preflight validates the A/B source records and cached samples. It verifies the model, configuration, site, support, mass, geometry and shear envelopes of the ULS coupling receipt. A folder or link alone cannot satisfy these checks. Missing or invalid data leaves the job held. This command never solves for a missing receipt.
