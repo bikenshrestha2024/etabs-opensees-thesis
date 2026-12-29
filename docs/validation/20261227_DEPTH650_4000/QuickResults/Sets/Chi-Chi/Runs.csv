@@ -1,6 +1,6 @@
 ﻿layout,direction,part,state,start_s,end_s,record_s,top_X_mm,top_X_at_s,top_Y_mm,top_Y_at_s,drift_X_percent,drift_Y_percent,base_shear_X_kN,base_shear_Y_kN,highest_use,check,result,excel,word,data
 M0,YX,1,Finished,34.875,38.875,89.99,437.9,3.285,679.1,2.677,0.6549,0.8104,62590,56588,0.7981,Beams: shear with the torsion of the same moment,Met,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/04_M0_Chi-Chi_YX_Results_7f29b8.xlsx,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/04_M0_Chi-Chi_YX_Results_ebb5a2.docx,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/window_04_M0.zip
-M1,YX,1,Waiting,34.875,38.875,,,,,,,,,,,,,,,
+M1,YX,1,Finished,34.875,38.875,89.99,405.0,3.257,682.8,2.572,0.6786,0.8245,64953,59020,0.7864,Beams: shear with the torsion of the same moment,Met,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/04_M1_Chi-Chi_YX_Results_f34815.xlsx,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/04_M1_Chi-Chi_YX_Results_70c278.docx,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/window_04_M1.zip
 M2,YX,1,Waiting,34.875,38.875,,,,,,,,,,,,,,,
 M3,YX,1,Waiting,34.875,38.875,,,,,,,,,,,,,,,
 M4,YX,1,Waiting,34.875,38.875,,,,,,,,,,,,,,,
