@@ -4,7 +4,7 @@
   "editor": "Claude Code",
   "model": "UNKNOWN",
   "branch": "claude/kind-heisenberg-u9et8q",
-  "base_sha": "abfacb0",
+  "base_sha": "68a14a3",
   "issue": 832,
   "edited_paths": [
     "LITERATURE/MASTER_LITERATURE_INDEX.csv",
