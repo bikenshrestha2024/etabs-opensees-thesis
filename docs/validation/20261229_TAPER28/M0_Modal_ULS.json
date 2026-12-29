@@ -1,0 +1,886 @@
+{
+  "limit_state": "ULS",
+  "model_sha256": "aa5d844fe4a91faf2dbcfde3ea82e7f67c9ce8fef9ce19967356b843468f590a",
+  "model_config_sha256": "bc60f35b40fb3389318a2da178e49463490acf355c323d973cdfc0c3df972db0",
+  "returned_modes": 96,
+  "cumulative_UX_percent": 95.29446707241149,
+  "cumulative_UY_percent": 93.128847649047,
+  "first_mode_reaching_target": {
+    "X": 8,
+    "Y": 61
+  },
+  "modes_at_or_above_33_Hz": [],
+  "implementation_sha256": "f0a8fc08d3a27c6b18151a26a5ce4909de336de2951534ee38e0ec234b35b340",
+  "modal_numeric_sha256": "327f9414a8399cb6b0b679693899d9dca27eb3142789bb2c21696ad59deb8d9e",
+  "modal_builder_sha256": "650a8dcc99df109fd918d2474b941da0c4caddf3ab585e2650829c766b7a1b62",
+  "seismic_mass_policy": "SOURCE_DISTRIBUTED",
+  "gravity_profile": "SEISMIC_SOURCE",
+  "mass_coverage_only_status": "TARGET_MET_NATIVE_MODEL_UNVERIFIED",
+  "rows": [
+    {
+      "mode": 1,
+      "frequency_Hz": 0.4246481388822646,
+      "period_s": 2.3548908106182798,
+      "UX_participation_percent": 1.0887157031815835e-28,
+      "UY_participation_percent": 69.10170358109615,
+      "UX_cumulative_percent": 1.0887157031815835e-28,
+      "UY_cumulative_percent": 69.10170358109615
+    },
+    {
+      "mode": 2,
+      "frequency_Hz": 0.5229414277519195,
+      "period_s": 1.9122600485085193,
+      "UX_participation_percent": 73.80703845128477,
+      "UY_participation_percent": 7.614759663583699e-28,
+      "UX_cumulative_percent": 73.80703845128477,
+      "UY_cumulative_percent": 69.10170358109615
+    },
+    {
+      "mode": 3,
+      "frequency_Hz": 0.5495779618279848,
+      "period_s": 1.819578057085548,
+      "UX_participation_percent": 3.7330236315436567e-19,
+      "UY_participation_percent": 1.2909467150516867e-10,
+      "UX_cumulative_percent": 73.80703845128477,
+      "UY_cumulative_percent": 69.10170358122525
+    },
+    {
+      "mode": 4,
+      "frequency_Hz": 1.5877959495163834,
+      "period_s": 0.6298038487279072,
+      "UX_participation_percent": 2.65650670298419e-26,
+      "UY_participation_percent": 15.195433053022523,
+      "UX_cumulative_percent": 73.80703845128477,
+      "UY_cumulative_percent": 84.29713663424778
+    },
+    {
+      "mode": 5,
+      "frequency_Hz": 1.701883779064478,
+      "period_s": 0.5875841889448514,
+      "UX_participation_percent": 2.7780351457893426e-22,
+      "UY_participation_percent": 2.5631816252086455e-09,
+      "UX_cumulative_percent": 73.80703845128477,
+      "UY_cumulative_percent": 84.29713663681096
+    },
+    {
+      "mode": 6,
+      "frequency_Hz": 1.7306234630765527,
+      "period_s": 0.5778264430913739,
+      "UX_participation_percent": 13.574781528361314,
+      "UY_participation_percent": 4.8491508930431783e-26,
+      "UX_cumulative_percent": 87.38181997964608,
+      "UY_cumulative_percent": 84.29713663681096
+    },
+    {
+      "mode": 7,
+      "frequency_Hz": 3.0604771056970104,
+      "period_s": 0.3267464403306668,
+      "UX_participation_percent": 6.818009718452928e-23,
+      "UY_participation_percent": 8.329459235802332e-11,
+      "UX_cumulative_percent": 87.38181997964608,
+      "UY_cumulative_percent": 84.29713663689425
+    },
+    {
+      "mode": 8,
+      "frequency_Hz": 3.373631206277701,
+      "period_s": 0.29641651350010806,
+      "UX_participation_percent": 4.435825056331755,
+      "UY_participation_percent": 1.1326519094046605e-26,
+      "UX_cumulative_percent": 91.81764503597783,
+      "UY_cumulative_percent": 84.29713663689425
+    },
+    {
+      "mode": 9,
+      "frequency_Hz": 3.5583464495437673,
+      "period_s": 0.28102940907516605,
+      "UX_participation_percent": 2.5911505016840176e-26,
+      "UY_participation_percent": 5.693967205325761,
+      "UX_cumulative_percent": 91.81764503597783,
+      "UY_cumulative_percent": 89.99110384222001
+    },
+    {
+      "mode": 10,
+      "frequency_Hz": 4.523031809558262,
+      "period_s": 0.22109064054927888,
+      "UX_participation_percent": 3.6198712372782436e-23,
+      "UY_participation_percent": 1.6049891569906298e-11,
+      "UX_cumulative_percent": 91.81764503597783,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 11,
+      "frequency_Hz": 5.013857331455989,
+      "period_s": 0.19944723870106754,
+      "UX_participation_percent": 2.07413122009696,
+      "UY_participation_percent": 2.183031623671977e-27,
+      "UX_cumulative_percent": 93.8917762560748,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 12,
+      "frequency_Hz": 5.0790826790454515,
+      "period_s": 0.1968859463787932,
+      "UX_participation_percent": 4.347977780560765e-10,
+      "UY_participation_percent": 2.477007612173537e-24,
+      "UX_cumulative_percent": 93.8917762565096,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 13,
+      "frequency_Hz": 5.7919183365068125,
+      "period_s": 0.17265436801774972,
+      "UX_participation_percent": 5.979953540148296e-12,
+      "UY_participation_percent": 4.704606460941221e-24,
+      "UX_cumulative_percent": 93.89177625651558,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 14,
+      "frequency_Hz": 5.794528355549868,
+      "period_s": 0.1725765996195743,
+      "UX_participation_percent": 0.0050987060978298845,
+      "UY_participation_percent": 1.041046807280251e-27,
+      "UX_cumulative_percent": 93.89687496261341,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 15,
+      "frequency_Hz": 5.795608329392985,
+      "period_s": 0.1725444410948897,
+      "UX_participation_percent": 5.777145759478546e-06,
+      "UY_participation_percent": 4.845227713449893e-29,
+      "UX_cumulative_percent": 93.89688073975917,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 16,
+      "frequency_Hz": 5.795766002021595,
+      "period_s": 0.17253974705866224,
+      "UX_participation_percent": 5.696279131209033e-06,
+      "UY_participation_percent": 2.4933017180760174e-32,
+      "UX_cumulative_percent": 93.8968864360383,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 17,
+      "frequency_Hz": 5.79601669229672,
+      "period_s": 0.17253228434091028,
+      "UX_participation_percent": 1.73927148676702e-06,
+      "UY_participation_percent": 1.2834293956545272e-30,
+      "UX_cumulative_percent": 93.89688817530978,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 18,
+      "frequency_Hz": 5.796337778682782,
+      "period_s": 0.17252272696696605,
+      "UX_participation_percent": 5.106100290369606e-06,
+      "UY_participation_percent": 2.5687144412798442e-30,
+      "UX_cumulative_percent": 93.89689328141006,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 19,
+      "frequency_Hz": 5.796711825709567,
+      "period_s": 0.17251159451549786,
+      "UX_participation_percent": 1.395983554686077e-06,
+      "UY_participation_percent": 3.27776760105161e-30,
+      "UX_cumulative_percent": 93.89689467739362,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 20,
+      "frequency_Hz": 5.797121210935163,
+      "period_s": 0.17249941196911509,
+      "UX_participation_percent": 1.543993621122343e-07,
+      "UY_participation_percent": 4.86196287653212e-29,
+      "UX_cumulative_percent": 93.89689483179298,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 21,
+      "frequency_Hz": 5.797551553492077,
+      "period_s": 0.17248660762622514,
+      "UX_participation_percent": 5.310652884169808e-06,
+      "UY_participation_percent": 4.960888706232973e-29,
+      "UX_cumulative_percent": 93.89690014244586,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 22,
+      "frequency_Hz": 5.798003572732119,
+      "period_s": 0.1724731603655744,
+      "UX_participation_percent": 7.991787333347099e-06,
+      "UY_participation_percent": 1.0909649346999776e-29,
+      "UX_cumulative_percent": 93.89690813423319,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 23,
+      "frequency_Hz": 5.7984328438216055,
+      "period_s": 0.17246039178767558,
+      "UX_participation_percent": 5.2664307483714694e-05,
+      "UY_participation_percent": 4.009050531193392e-29,
+      "UX_cumulative_percent": 93.89696079854068,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 24,
+      "frequency_Hz": 5.798810927648679,
+      "period_s": 0.17244914732984462,
+      "UX_participation_percent": 0.0002340121016295981,
+      "UY_participation_percent": 2.962948383453581e-28,
+      "UX_cumulative_percent": 93.8971948106423,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 25,
+      "frequency_Hz": 5.798900939692721,
+      "period_s": 0.17244647052946369,
+      "UX_participation_percent": 1.0624850815290768e-11,
+      "UY_participation_percent": 2.0655223083263568e-25,
+      "UX_cumulative_percent": 93.89719481065293,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 26,
+      "frequency_Hz": 5.799023757978391,
+      "period_s": 0.1724428182630195,
+      "UX_participation_percent": 1.1521342645540062e-08,
+      "UY_participation_percent": 2.1860954491717813e-24,
+      "UX_cumulative_percent": 93.89719482217427,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 27,
+      "frequency_Hz": 5.799037356233732,
+      "period_s": 0.17244241389910003,
+      "UX_participation_percent": 0.0003245915068863216,
+      "UY_participation_percent": 2.2558642292094313e-28,
+      "UX_cumulative_percent": 93.89751941368115,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 28,
+      "frequency_Hz": 5.7992295195563495,
+      "period_s": 0.17243669984568943,
+      "UX_participation_percent": 7.001191372947606e-12,
+      "UY_participation_percent": 1.1037659895600758e-23,
+      "UX_cumulative_percent": 93.89751941368816,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 29,
+      "frequency_Hz": 5.799359339194142,
+      "period_s": 0.1724328398210545,
+      "UX_participation_percent": 4.9910809102104775e-05,
+      "UY_participation_percent": 3.502865463793445e-28,
+      "UX_cumulative_percent": 93.89756932449725,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 30,
+      "frequency_Hz": 5.799467190784763,
+      "period_s": 0.17242963312025972,
+      "UX_participation_percent": 3.3604431091560096e-11,
+      "UY_participation_percent": 3.9332194846651986e-23,
+      "UX_cumulative_percent": 93.89756932453086,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 31,
+      "frequency_Hz": 5.799691593111063,
+      "period_s": 0.1724229614532971,
+      "UX_participation_percent": 2.500452922767539e-06,
+      "UY_participation_percent": 1.1406479125677486e-25,
+      "UX_cumulative_percent": 93.89757182498379,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 32,
+      "frequency_Hz": 5.7997166937366655,
+      "period_s": 0.1724222152230191,
+      "UX_participation_percent": 2.6389683283867865e-10,
+      "UY_participation_percent": 2.5383114715250427e-22,
+      "UX_cumulative_percent": 93.89757182524768,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 33,
+      "frequency_Hz": 5.7998481654952245,
+      "period_s": 0.1724183067324512,
+      "UX_participation_percent": 5.981584637821623e-12,
+      "UY_participation_percent": 8.538245010417939e-23,
+      "UX_cumulative_percent": 93.89757182525366,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 34,
+      "frequency_Hz": 5.8000304554108855,
+      "period_s": 0.17241288777494151,
+      "UX_participation_percent": 3.534856160580114e-06,
+      "UY_participation_percent": 3.5552975398868318e-28,
+      "UX_cumulative_percent": 93.89757536010983,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 35,
+      "frequency_Hz": 5.8001838627761355,
+      "period_s": 0.1724083276769387,
+      "UX_participation_percent": 8.65037966303244e-10,
+      "UY_participation_percent": 3.879358034250787e-23,
+      "UX_cumulative_percent": 93.89757536097487,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 36,
+      "frequency_Hz": 5.800274915668625,
+      "period_s": 0.1724056212057537,
+      "UX_participation_percent": 2.067393441942601e-05,
+      "UY_participation_percent": 5.131674550301352e-27,
+      "UX_cumulative_percent": 93.8975960349093,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 37,
+      "frequency_Hz": 5.800527377897971,
+      "period_s": 0.17239811742124486,
+      "UX_participation_percent": 6.263681858229429e-07,
+      "UY_participation_percent": 7.615554975191016e-25,
+      "UX_cumulative_percent": 93.89759666127748,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 38,
+      "frequency_Hz": 5.800529664361259,
+      "period_s": 0.17239804946504272,
+      "UX_participation_percent": 4.087492266508661e-05,
+      "UY_participation_percent": 2.1655301968333376e-26,
+      "UX_cumulative_percent": 93.89763753620015,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 39,
+      "frequency_Hz": 5.800613547844687,
+      "period_s": 0.17239555639274856,
+      "UX_participation_percent": 5.019924423920784e-05,
+      "UY_participation_percent": 3.1412051253923883e-27,
+      "UX_cumulative_percent": 93.89768773544439,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 40,
+      "frequency_Hz": 5.800700735190995,
+      "period_s": 0.17239296520389683,
+      "UX_participation_percent": 0.0003481960235547388,
+      "UY_participation_percent": 2.5718864548708933e-28,
+      "UX_cumulative_percent": 93.89803593146794,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 41,
+      "frequency_Hz": 5.800850960441675,
+      "period_s": 0.17238850072504885,
+      "UX_participation_percent": 9.16182296690679e-05,
+      "UY_participation_percent": 1.2616211922354878e-28,
+      "UX_cumulative_percent": 93.89812754969762,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 42,
+      "frequency_Hz": 5.800905013929161,
+      "period_s": 0.17238689438954702,
+      "UX_participation_percent": 4.4737192824817606e-10,
+      "UY_participation_percent": 7.316376797152901e-24,
+      "UX_cumulative_percent": 93.89812755014499,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 43,
+      "frequency_Hz": 5.800964915357755,
+      "period_s": 0.17238511430271738,
+      "UX_participation_percent": 4.938936400061394e-05,
+      "UY_participation_percent": 6.906371371183987e-29,
+      "UX_cumulative_percent": 93.898176939509,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 44,
+      "frequency_Hz": 5.801032205686608,
+      "period_s": 0.17238311468426684,
+      "UX_participation_percent": 9.078836758900703e-06,
+      "UY_participation_percent": 4.1857018283838464e-29,
+      "UX_cumulative_percent": 93.89818601834575,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 45,
+      "frequency_Hz": 5.801076457621018,
+      "period_s": 0.17238179970654846,
+      "UX_participation_percent": 0.00016588391111111304,
+      "UY_participation_percent": 1.2552388774069274e-28,
+      "UX_cumulative_percent": 93.89835190225686,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 46,
+      "frequency_Hz": 5.80122376194658,
+      "period_s": 0.17237742259823702,
+      "UX_participation_percent": 0.0007742677638377918,
+      "UY_participation_percent": 1.4269146433969997e-26,
+      "UX_cumulative_percent": 93.8991261700207,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 47,
+      "frequency_Hz": 5.801251949112059,
+      "period_s": 0.172376585049553,
+      "UX_participation_percent": 9.793929946257654e-08,
+      "UY_participation_percent": 1.1619993193384594e-23,
+      "UX_cumulative_percent": 93.89912626796,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 48,
+      "frequency_Hz": 5.801617240193989,
+      "period_s": 0.1723657315880706,
+      "UX_participation_percent": 6.925286712712402e-09,
+      "UY_participation_percent": 2.7541395086711913e-24,
+      "UX_cumulative_percent": 93.89912627488528,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 49,
+      "frequency_Hz": 5.801841226322364,
+      "period_s": 0.1723590772293288,
+      "UX_participation_percent": 1.1898193914501199e-07,
+      "UY_participation_percent": 3.222378795802965e-22,
+      "UX_cumulative_percent": 93.89912639386722,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 50,
+      "frequency_Hz": 5.802063773547334,
+      "period_s": 0.1723524661275152,
+      "UX_participation_percent": 8.062901001495398e-08,
+      "UY_participation_percent": 2.112995690910361e-22,
+      "UX_cumulative_percent": 93.89912647449623,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 51,
+      "frequency_Hz": 5.802291597578885,
+      "period_s": 0.17234569879550155,
+      "UX_participation_percent": 2.1218048964539754e-08,
+      "UY_participation_percent": 1.344208812815458e-22,
+      "UX_cumulative_percent": 93.89912649571428,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 52,
+      "frequency_Hz": 5.802577686140592,
+      "period_s": 0.1723372015145082,
+      "UX_participation_percent": 1.982168268993596e-08,
+      "UY_participation_percent": 7.4025384264937e-23,
+      "UX_cumulative_percent": 93.89912651553595,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 53,
+      "frequency_Hz": 5.802714719316366,
+      "period_s": 0.17233313171008563,
+      "UX_participation_percent": 1.4358315672573895e-08,
+      "UY_participation_percent": 2.0534848140876236e-22,
+      "UX_cumulative_percent": 93.89912652989427,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 54,
+      "frequency_Hz": 5.802890400736715,
+      "period_s": 0.1723279143567908,
+      "UX_participation_percent": 2.8953776256734173e-09,
+      "UY_participation_percent": 4.3037827658944046e-23,
+      "UX_cumulative_percent": 93.89912653278965,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 55,
+      "frequency_Hz": 5.803005312179754,
+      "period_s": 0.17232450190957607,
+      "UX_participation_percent": 2.508971706399808e-09,
+      "UY_participation_percent": 3.0889324744032564e-24,
+      "UX_cumulative_percent": 93.89912653529862,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 56,
+      "frequency_Hz": 5.80313635942792,
+      "period_s": 0.17232061045323796,
+      "UX_participation_percent": 6.422270338802236e-10,
+      "UY_participation_percent": 2.0071922436466957e-24,
+      "UX_cumulative_percent": 93.89912653594085,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 57,
+      "frequency_Hz": 5.803197557776581,
+      "period_s": 0.1723187932245989,
+      "UX_participation_percent": 3.109800296480232e-10,
+      "UY_participation_percent": 1.0466934697411957e-23,
+      "UX_cumulative_percent": 93.89912653625183,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 58,
+      "frequency_Hz": 5.803267353460965,
+      "period_s": 0.17231672075277005,
+      "UX_participation_percent": 1.417841436650535e-10,
+      "UY_participation_percent": 2.480181758751925e-24,
+      "UX_cumulative_percent": 93.89912653639362,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 59,
+      "frequency_Hz": 5.803310661211806,
+      "period_s": 0.1723154348230579,
+      "UX_participation_percent": 1.2953592034409462e-10,
+      "UY_participation_percent": 3.245988966514986e-23,
+      "UX_cumulative_percent": 93.89912653652316,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 60,
+      "frequency_Hz": 5.825464909082299,
+      "period_s": 0.17166011908181464,
+      "UX_participation_percent": 7.409017526844158e-09,
+      "UY_participation_percent": 3.8850699446878755e-22,
+      "UX_cumulative_percent": 93.89912654393217,
+      "UY_cumulative_percent": 89.99110384223606
+    },
+    {
+      "mode": 61,
+      "frequency_Hz": 5.841247472621542,
+      "period_s": 0.17119630775567907,
+      "UX_participation_percent": 1.2064341616017908e-28,
+      "UY_participation_percent": 2.955015876701026,
+      "UX_cumulative_percent": 93.89912654393217,
+      "UY_cumulative_percent": 92.9461197189371
+    },
+    {
+      "mode": 62,
+      "frequency_Hz": 5.932390497678346,
+      "period_s": 0.16856611182142378,
+      "UX_participation_percent": 0.09362977689781157,
+      "UY_participation_percent": 8.970078757902266e-27,
+      "UX_cumulative_percent": 93.99275632082998,
+      "UY_cumulative_percent": 92.9461197189371
+    },
+    {
+      "mode": 63,
+      "frequency_Hz": 6.2822496327395045,
+      "period_s": 0.15917864753233776,
+      "UX_participation_percent": 2.096851192207197e-23,
+      "UY_participation_percent": 4.192761051214176e-10,
+      "UX_cumulative_percent": 93.99275632082998,
+      "UY_cumulative_percent": 92.94611971935637
+    },
+    {
+      "mode": 64,
+      "frequency_Hz": 6.297238077249818,
+      "period_s": 0.15879977662155156,
+      "UX_participation_percent": 3.986148152221255e-10,
+      "UY_participation_percent": 5.855253315253129e-26,
+      "UX_cumulative_percent": 93.9927563212286,
+      "UY_cumulative_percent": 92.94611971935637
+    },
+    {
+      "mode": 65,
+      "frequency_Hz": 6.299713547280191,
+      "period_s": 0.1587373763100285,
+      "UX_participation_percent": 0.0004329409219481014,
+      "UY_participation_percent": 1.442673307586123e-29,
+      "UX_cumulative_percent": 93.99318926215055,
+      "UY_cumulative_percent": 92.94611971935637
+    },
+    {
+      "mode": 66,
+      "frequency_Hz": 6.480914714221629,
+      "period_s": 0.15429920683967865,
+      "UX_participation_percent": 5.817036407908687e-11,
+      "UY_participation_percent": 4.7011276483884245e-25,
+      "UX_cumulative_percent": 93.99318926220872,
+      "UY_cumulative_percent": 92.94611971935637
+    },
+    {
+      "mode": 67,
+      "frequency_Hz": 6.610038663184747,
+      "period_s": 0.15128504551260755,
+      "UX_participation_percent": 1.2113129449572926e-29,
+      "UY_participation_percent": 0.18229705517880923,
+      "UX_cumulative_percent": 93.99318926220872,
+      "UY_cumulative_percent": 93.12841677453517
+    },
+    {
+      "mode": 68,
+      "frequency_Hz": 6.873055381236218,
+      "period_s": 0.1454956994424997,
+      "UX_participation_percent": 1.3110624685077567e-23,
+      "UY_participation_percent": 1.1152546249444507e-11,
+      "UX_cumulative_percent": 93.99318926220872,
+      "UY_cumulative_percent": 93.12841677454632
+    },
+    {
+      "mode": 69,
+      "frequency_Hz": 6.943342441621492,
+      "period_s": 0.14402285475732177,
+      "UX_participation_percent": 0.38622594904328517,
+      "UY_participation_percent": 1.1329980054425771e-28,
+      "UX_cumulative_percent": 94.37941521125201,
+      "UY_cumulative_percent": 93.12841677454632
+    },
+    {
+      "mode": 70,
+      "frequency_Hz": 7.011550102138113,
+      "period_s": 0.1426218147817354,
+      "UX_participation_percent": 0.9135912853358382,
+      "UY_participation_percent": 1.0873288162747835e-28,
+      "UX_cumulative_percent": 95.29300649658784,
+      "UY_cumulative_percent": 93.12841677454632
+    },
+    {
+      "mode": 71,
+      "frequency_Hz": 7.16287944141647,
+      "period_s": 0.13960865992214,
+      "UX_participation_percent": 1.5767750392596162e-10,
+      "UY_participation_percent": 1.6805625341621716e-27,
+      "UX_cumulative_percent": 95.29300649674552,
+      "UY_cumulative_percent": 93.12841677454632
+    },
+    {
+      "mode": 72,
+      "frequency_Hz": 7.206587379554208,
+      "period_s": 0.13876193367711015,
+      "UX_participation_percent": 1.3834454122985312e-11,
+      "UY_participation_percent": 5.973251346248465e-28,
+      "UX_cumulative_percent": 95.29300649675935,
+      "UY_cumulative_percent": 93.12841677454632
+    },
+    {
+      "mode": 73,
+      "frequency_Hz": 7.207519816531226,
+      "period_s": 0.1387439820430867,
+      "UX_participation_percent": 0.0006419069282658917,
+      "UY_participation_percent": 1.8905157978160834e-30,
+      "UX_cumulative_percent": 95.29364840368761,
+      "UY_cumulative_percent": 93.12841677454632
+    },
+    {
+      "mode": 74,
+      "frequency_Hz": 7.21556617022071,
+      "period_s": 0.13858926332449,
+      "UX_participation_percent": 9.958853725700189e-06,
+      "UY_participation_percent": 3.3027488774611345e-29,
+      "UX_cumulative_percent": 95.29365836254135,
+      "UY_cumulative_percent": 93.12841677454632
+    },
+    {
+      "mode": 75,
+      "frequency_Hz": 7.21560318038721,
+      "period_s": 0.1385885524744637,
+      "UX_participation_percent": 3.903951801745175e-13,
+      "UY_participation_percent": 4.660049558956046e-30,
+      "UX_cumulative_percent": 95.29365836254173,
+      "UY_cumulative_percent": 93.12841677454632
+    },
+    {
+      "mode": 76,
+      "frequency_Hz": 7.215983473130154,
+      "period_s": 0.13858124865774107,
+      "UX_participation_percent": 1.5035872465050445e-07,
+      "UY_participation_percent": 1.202929105117387e-29,
+      "UX_cumulative_percent": 95.29365851290046,
+      "UY_cumulative_percent": 93.12841677454632
+    },
+    {
+      "mode": 77,
+      "frequency_Hz": 7.216136094854432,
+      "period_s": 0.13857831765576928,
+      "UX_participation_percent": 1.7685519870106837e-15,
+      "UY_participation_percent": 2.2414040321475508e-30,
+      "UX_cumulative_percent": 95.29365851290046,
+      "UY_cumulative_percent": 93.12841677454632
+    },
+    {
+      "mode": 78,
+      "frequency_Hz": 7.218076857081551,
+      "period_s": 0.13854105737581812,
+      "UX_participation_percent": 6.750315320956746e-06,
+      "UY_participation_percent": 7.510258493473608e-29,
+      "UX_cumulative_percent": 95.29366526321577,
+      "UY_cumulative_percent": 93.12841677454632
+    },
+    {
+      "mode": 79,
+      "frequency_Hz": 7.218276467926225,
+      "period_s": 0.13853722622615133,
+      "UX_participation_percent": 3.40608369383961e-15,
+      "UY_participation_percent": 1.5428988430228903e-29,
+      "UX_cumulative_percent": 95.29366526321577,
+      "UY_cumulative_percent": 93.12841677454632
+    },
+    {
+      "mode": 80,
+      "frequency_Hz": 7.218424331460735,
+      "period_s": 0.13853438840407403,
+      "UX_participation_percent": 4.889198943730041e-05,
+      "UY_participation_percent": 3.620814757756375e-29,
+      "UX_cumulative_percent": 95.29371415520521,
+      "UY_cumulative_percent": 93.12841677454632
+    },
+    {
+      "mode": 81,
+      "frequency_Hz": 7.218632052508616,
+      "period_s": 0.1385304019828079,
+      "UX_participation_percent": 8.449709410151326e-14,
+      "UY_participation_percent": 3.599655718872336e-28,
+      "UX_cumulative_percent": 95.2937141552053,
+      "UY_cumulative_percent": 93.12841677454632
+    },
+    {
+      "mode": 82,
+      "frequency_Hz": 7.219963683432,
+      "period_s": 0.13850485180344443,
+      "UX_participation_percent": 8.84789748837179e-12,
+      "UY_participation_percent": 3.2110442020947844e-28,
+      "UX_cumulative_percent": 95.29371415521415,
+      "UY_cumulative_percent": 93.12841677454632
+    },
+    {
+      "mode": 83,
+      "frequency_Hz": 7.220063233362298,
+      "period_s": 0.13850294210433275,
+      "UX_participation_percent": 0.00019133216682149683,
+      "UY_participation_percent": 5.1847452880611e-27,
+      "UX_cumulative_percent": 95.29390548738097,
+      "UY_cumulative_percent": 93.12841677454632
+    },
+    {
+      "mode": 84,
+      "frequency_Hz": 7.220227815674373,
+      "period_s": 0.13849978498311408,
+      "UX_participation_percent": 2.5752811868707787e-05,
+      "UY_participation_percent": 5.676921621745992e-29,
+      "UX_cumulative_percent": 95.29393124019285,
+      "UY_cumulative_percent": 93.12841677454632
+    },
+    {
+      "mode": 85,
+      "frequency_Hz": 7.2203624876215535,
+      "period_s": 0.13849720172835922,
+      "UX_participation_percent": 9.588492295851111e-17,
+      "UY_participation_percent": 1.1590803030639541e-28,
+      "UX_cumulative_percent": 95.29393124019285,
+      "UY_cumulative_percent": 93.12841677454632
+    },
+    {
+      "mode": 86,
+      "frequency_Hz": 7.22054915931132,
+      "period_s": 0.1384936211825996,
+      "UX_participation_percent": 3.907200357476093e-27,
+      "UY_participation_percent": 0.0004308745006654237,
+      "UX_cumulative_percent": 95.29393124019285,
+      "UY_cumulative_percent": 93.128847649047
+    },
+    {
+      "mode": 87,
+      "frequency_Hz": 7.221013214227658,
+      "period_s": 0.13848472095712092,
+      "UX_participation_percent": 0.00011537301060813825,
+      "UY_participation_percent": 1.4889148183944606e-29,
+      "UX_cumulative_percent": 95.29404661320345,
+      "UY_cumulative_percent": 93.128847649047
+    },
+    {
+      "mode": 88,
+      "frequency_Hz": 7.221044323730067,
+      "period_s": 0.138484124341096,
+      "UX_participation_percent": 5.649435793586888e-12,
+      "UY_participation_percent": 3.7509248510055394e-27,
+      "UX_cumulative_percent": 95.2940466132091,
+      "UY_cumulative_percent": 93.128847649047
+    },
+    {
+      "mode": 89,
+      "frequency_Hz": 7.221424106716571,
+      "period_s": 0.13847684130196847,
+      "UX_participation_percent": 0.00013324721837072558,
+      "UY_participation_percent": 2.0252451138787725e-27,
+      "UX_cumulative_percent": 95.29417986042748,
+      "UY_cumulative_percent": 93.128847649047
+    },
+    {
+      "mode": 90,
+      "frequency_Hz": 7.221991446430901,
+      "period_s": 0.13846596294353114,
+      "UX_participation_percent": 4.27784566796128e-05,
+      "UY_participation_percent": 8.643698652192583e-29,
+      "UX_cumulative_percent": 95.29422263888415,
+      "UY_cumulative_percent": 93.128847649047
+    },
+    {
+      "mode": 91,
+      "frequency_Hz": 7.222059871739647,
+      "period_s": 0.13846465104963473,
+      "UX_participation_percent": 6.390948983245419e-13,
+      "UY_participation_percent": 1.282570163095251e-29,
+      "UX_cumulative_percent": 95.29422263888479,
+      "UY_cumulative_percent": 93.128847649047
+    },
+    {
+      "mode": 92,
+      "frequency_Hz": 7.2223050135203675,
+      "period_s": 0.1384599512382779,
+      "UX_participation_percent": 2.6828989684897307e-12,
+      "UY_participation_percent": 3.241825050587342e-30,
+      "UX_cumulative_percent": 95.29422263888748,
+      "UY_cumulative_percent": 93.128847649047
+    },
+    {
+      "mode": 93,
+      "frequency_Hz": 7.222308886430484,
+      "period_s": 0.13845987699014556,
+      "UX_participation_percent": 0.00014082499803156996,
+      "UY_participation_percent": 3.364756338107109e-29,
+      "UX_cumulative_percent": 95.29436346388552,
+      "UY_cumulative_percent": 93.128847649047
+    },
+    {
+      "mode": 94,
+      "frequency_Hz": 7.223163474542412,
+      "period_s": 0.1384434955022737,
+      "UX_participation_percent": 6.877679635603431e-14,
+      "UY_participation_percent": 7.613312478655507e-29,
+      "UX_cumulative_percent": 95.29436346388557,
+      "UY_cumulative_percent": 93.128847649047
+    },
+    {
+      "mode": 95,
+      "frequency_Hz": 7.223299701275668,
+      "period_s": 0.1384408845480128,
+      "UX_participation_percent": 0.00010360852577763789,
+      "UY_participation_percent": 7.010815470907127e-29,
+      "UX_cumulative_percent": 95.29446707241136,
+      "UY_cumulative_percent": 93.128847649047
+    },
+    {
+      "mode": 96,
+      "frequency_Hz": 7.22343537021864,
+      "period_s": 0.13843828438237024,
+      "UX_participation_percent": 1.3689739297110637e-13,
+      "UY_participation_percent": 3.0847345919691935e-30,
+      "UX_cumulative_percent": 95.29446707241149,
+      "UY_cumulative_percent": 93.128847649047
+    }
+  ],
+  "source_sha256": "b0071c3272a323f96effa8e5b4410f9ce712587132b0e53f6ef37cae9b17bfd5"
+}

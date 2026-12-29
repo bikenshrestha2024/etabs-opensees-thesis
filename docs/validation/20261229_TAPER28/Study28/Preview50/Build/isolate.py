@@ -41,4 +41,9 @@ change('model/common_sections.py',[
                 raise ValueError("Plate elevation or allocation differs")
     counts = Counter((s["category"]''')])
 change('model/headless_stage_runs.py',[('"--modes", type=int, default=40','"--modes", type=int, default=96')])
-print("Isolated Preview50 engine with 96 modes",engine)
+assert sys.argv[1:] in ([], ['--reproduce48'])
+if not sys.argv[1:]:
+    change('model/run_all_checks.py', [
+        ('"{scratch}", "--publish", "--state", state, *site_args]',
+         '"{scratch}", "--publish", "--modes", "96", "--state", state, *site_args]')])
+print("Isolated Preview50 engine, 96 modal modes and",48 if sys.argv[1:] else 96,"combination modes",engine)

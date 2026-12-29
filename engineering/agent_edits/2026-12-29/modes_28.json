@@ -1,0 +1,31 @@
+{
+  "task": "Check M0 static drift and modal participation, recover isolated spectrum combinations",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-29T01:43:03Z",
+  "branch": "main",
+  "base_sha": "c21c29dd",
+  "edited_paths": [
+    "REPORTS/INDEX.csv",
+    "REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/TAPER17_REVIEW_28/Depth650_Review_28.docx",
+    "REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/TAPER17_REVIEW_28/Depth650_Review_28.xlsx",
+    "REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/TAPER17_REVIEW_28/README.md",
+    "docs/validation/20261229_TAPER28/Hashes.json",
+    "docs/validation/20261229_TAPER28/M0_Drift_ULS.csv",
+    "docs/validation/20261229_TAPER28/M0_Modal_ULS.json",
+    "docs/validation/20261229_TAPER28/M0_ModeCoverage.json",
+    "docs/validation/20261229_TAPER28/README.md",
+    "docs/validation/20261229_TAPER28/Study28/Preview50/Build/isolate.py",
+    "docs/validation/20261229_TAPER28/Study28/Preview50/Build/recover28.py",
+    "docs/validation/20261229_TAPER28/Study28/preview_office.py",
+    "docs/validation/20261229_TAPER28/Study28/report28.py",
+    "docs/validation/20261229_TAPER28/Study28/ver21.mjs",
+    "docs/validation/20261229_TAPER28/verify28.py"
+  ],
+  "existing_code_search": "Checked the combination solver, mass cutoff, command planner, standalone modal and spectrum stages and the Taper17 recovery example.",
+  "finding": "The 48-mode ULS combination stage stopped at Y 89.99268072%. A separate 96-mode ULS extraction reaches 95.294467% X and 93.128848% Y. The static comparison reaches 0.6807% X and 1.1400% Y at storeys 10 and 15.",
+  "change": "Retain the original receipt. Add a guarded isolated retry for missing spectral combinations and explicit 96-mode requests for fresh Preview50 studies. Include drift cases and modal results in the evidence, Excel and Word.",
+  "result": "The comparison is separate from all P36 histories. The 96-mode combination receipt is pending and the design is unverified.",
+  "test_result": "Checked 400 unique drift rows and 96 modal rows against native stored results. Rejected wrong identities, unrelated failures and insufficient mass in recovery tests. Offline review, 65-sheet workbook checks and nine-page Word rendering passed.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED"
+}

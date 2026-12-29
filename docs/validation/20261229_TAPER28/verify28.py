@@ -17,6 +17,34 @@ def same(a,b):
 def verify():
     if not __debug__:raise RuntimeError('Assertions required')
     for f,digest in read(root/'Hashes.json').items():assert sha(root/f)==digest,f
+    coverage=read(root/'M0_ModeCoverage.json')
+    original=read(root/'M0_Stages.json')
+    assert all(coverage[k]==original[k] for k in ('model_sha256','config_sha256'))
+    assert coverage['first_combination_modes']==48 and coverage['requested_recovery_modes']==96
+    assert coverage['design_acceptance']=='NOT_VERIFIED' and coverage['recovery_status']=='PENDING'
+    combo,rayleigh=coverage['jobs']
+    assert combo['key']=='COMBINATIONS_ULS' and combo['status']=='FAILED'
+    assert rayleigh['key']=='RAYLEIGH_ULS' and rayleigh['status']=='DONE'
+    x,y=map(float,combo['results'][-1].split('[')[-1].rstrip(']').split())
+    assert x>coverage['required_each_axis_percent']==90>y
+    same(90-y,.00731928)
+    for script in ['isolate.py','recover28.py']:
+        code=root/'Study28/Preview50/Build'/script
+        compile(code.read_bytes(),str(code),'exec')
+    modal=read(root/'M0_Modal_ULS.json')
+    assert modal['model_sha256']==original['model_sha256'] and modal['model_config_sha256']==original['config_sha256']
+    assert len(modal['rows'])==modal['returned_modes']==96 and all(a['frequency_Hz']<33 for a in modal['rows'])
+    drift=rows(root/'M0_Drift_ULS.csv')
+    assert len(drift)==400 and sha(root/'M0_Drift_ULS.csv')==coverage['drift_sha256']
+    assert len({(r['case'],r['axis'],r['storey'])for r in drift})==400
+    for a,mode in zip('XY',[8,61]):
+        values=[row['U'+a+'_cumulative_percent'] for row in modal['rows']]
+        same(values[-1],coverage['modal_96']['cumulative_U'+a+'_percent'])
+        same(values[-1],sum(row['U'+a+'_participation_percent'] for row in modal['rows']))
+        assert next(n for n,x in enumerate(values,1) if x>=90)==mode==modal['first_mode_reaching_target'][a]
+        peak=max((r for r in drift if r['axis']==a),key=lambda r:float(r['design_drift']))
+        assert peak==coverage['peak_drift_by_axis'][a]
+        same(float(peak['use']),float(peak['design_drift'])/float(peak['limit']))
     entries=[r for r in rows(repo/'REPORTS/INDEX.csv') if (repo/'REPORTS'/r['file']).parent==book]
     assert len(entries)==len(list(book.iterdir()))==len(set(r['file']for r in entries))
     assert all(sha(repo/'REPORTS'/r['file'])==r['sha256'] for r in entries)
@@ -27,15 +55,15 @@ def verify():
             assert z.testzip() is None
             if path.suffix=='.xlsx':
                 sheets=[r.attrib['name'] for r in ET.fromstring(z.read('xl/workbook.xml')).findall('.//{*}sheet')]
-                assert len(sheets)==64
-                sizes={'Shear split':31,'CHS basis':7,'Floor plates':25,'Studio and Revit':21,'Plate alternatives':150,'Section changes':228,'Size register':19,'Next checks':7,'Literature':14,'Input audit':31,'Plate windows':31,'RC sensitivity':4,'Grade sensitivity':100,'Braces and FVD':14,'Layout review':7,'Spectra':84,'Wall ends':12,'M4 bars':7,'M4 devices':20,'Taper methods':403,'NLTHA':1055,'Pier comparison':14,'Layout changes':6,'Column yield':len(rows(book/'ColumnYield.csv')),'Device levels':8,'Plate channels':28,'Apex forces':80,'Axial pair':39,'Axial flags':26,'Axial devices':4,'Axial plate':4,'Axial apex':40,'Axial runs':2,'Coupling yield':14,'M5 samples':376,'Taper bars':49}
+                assert len(sheets)==65
+                sizes={'Preview50 M0':12,'Shear split':31,'CHS basis':7,'Floor plates':25,'Studio and Revit':21,'Plate alternatives':150,'Section changes':228,'Size register':19,'Next checks':7,'Literature':14,'Input audit':31,'Plate windows':31,'RC sensitivity':4,'Grade sensitivity':100,'Braces and FVD':14,'Layout review':7,'Spectra':84,'Wall ends':12,'M4 bars':7,'M4 devices':20,'Taper methods':403,'NLTHA':1055,'Pier comparison':14,'Layout changes':6,'Column yield':len(rows(book/'ColumnYield.csv')),'Device levels':8,'Plate channels':28,'Apex forces':80,'Axial pair':39,'Axial flags':26,'Axial devices':4,'Axial plate':4,'Axial apex':40,'Axial runs':2,'Coupling yield':14,'M5 samples':376,'Taper bars':49}
                 for idx,name in enumerate(sheets,1):
                     sheet=ET.fromstring(z.read(f'xl/worksheets/sheet{idx}.xml'))
                     if name in sizes:assert len(sheet.findall('.//{*}row'))==sizes[name]+5,name
                     assert not sheet.findall(".//{*}c[@t='e']")
                 assert sizes.keys()<=set(sheets)
             if path.suffix=='.docx':
-                for key in (b'0.965318',b'1.012270',b'1.051821',b'52.05%',b'4.206477',b'0.986192'):assert key in z.read('word/document.xml')
+                for key in (b'0.965318',b'1.012270',b'1.051821',b'52.05%',b'4.206477',b'0.986192',b'89.992681%',b'93.128848%'):assert key in z.read('word/document.xml')
     trial={r['layout']:r['model_sha256']for r in rows(book/'Frame.csv')}
     assert set(trial)=={'M'+str(i) for i in range(7)}
     assert not set(trial.values())&{w['model_sha256']for w in rows(book/'Windows.csv')}

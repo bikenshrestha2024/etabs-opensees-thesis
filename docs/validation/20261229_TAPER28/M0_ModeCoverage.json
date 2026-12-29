@@ -1,0 +1,135 @@
+{
+  "model_sha256": "aa5d844fe4a91faf2dbcfde3ea82e7f67c9ce8fef9ce19967356b843468f590a",
+  "config_sha256": "bc60f35b40fb3389318a2da178e49463490acf355c323d973cdfc0c3df972db0",
+  "study": "Preview50",
+  "layout": "M0",
+  "limit_state": "ULS",
+  "required_each_axis_percent": 90,
+  "source": "NBC 105:2025 §7.3",
+  "cutoff_Hz": 33,
+  "first_combination_modes": 48,
+  "requested_recovery_modes": 96,
+  "recovery_status": "PENDING",
+  "design_acceptance": "NOT_VERIFIED",
+  "site_sha256": "5c4b0ee4a91a2e8fe4269d19f9efcfd38c82e3862bb85a5783c0bbbe033170d4",
+  "jobs": [
+    {
+      "key": "COMBINATIONS_ULS",
+      "state": "ULS",
+      "status": "FAILED",
+      "seconds": 109.0,
+      "results": [
+        "[ESM] saved 17 numerical combinations.",
+        "[ESM] X T=1.90214 s; V=29922.1 kN.",
+        "[ESM] Y T=1.99312 s; V=28556.2 kN.",
+        "ValueError: MRSM needs at least 90% mass participation below 33 Hz: [93.89764409 89.99268072]"
+      ]
+    },
+    {
+      "key": "RAYLEIGH_ULS",
+      "state": "ULS",
+      "status": "DONE",
+      "seconds": 31.6,
+      "results": [
+        "[RESULT] Rayleigh ULS X: T1 1.9021 s · 1.25 × empirical 2.0597 s · used 1.9021 s (Rayleigh) · saved ESM run 1.9021 s, agrees",
+        "[RESULT] Rayleigh ULS Y: T1 2.3392 s · 1.25 × empirical 1.9931 s · used 1.9931 s (1.25 × empirical) · saved ESM run 2.3392 s, agrees"
+      ]
+    }
+  ],
+  "drift_sha256": "5b7b358e9a7d0db372ff62ee2f497e0785c8508d94ff9889ada1c1a0d53b95f5",
+  "drift_job": {
+    "key": "DRIFT_ULS",
+    "state": "ULS",
+    "status": "DONE",
+    "seconds": 349.3,
+    "results": [
+      "[DRIFT] ULS X: 0.681% of 2.50% at Storey 10 · P-Delta x1.010 · theta 0.018",
+      "[DRIFT] ULS Y: 1.140% of 2.50% at Storey 15 · P-Delta x1.013 · theta 0.029",
+      "[ESM] X T=1.90214 s; V=29922.1 kN.",
+      "[ESM] Y T=1.99312 s; V=28556.2 kN."
+    ]
+  },
+  "peak_drift_by_axis": {
+    "X": {
+      "case": "ESM_ULS_E_X_POS_PARALLEL_XEminus",
+      "axis": "X",
+      "storey": "10",
+      "height_m": "40.0",
+      "master_first_mm": "68.24694631582891",
+      "master_pdelta_mm": "68.88486781711487",
+      "master_rz_rad": "0.0005173263392950666",
+      "base_overturning_abs_kNm": "2217624.916493718",
+      "elastic_drift_first_order": "0.0022665507400621634",
+      "elastic_drift_pdelta": "0.0022881063694658",
+      "pdelta_ratio": "1.0095103228984166",
+      "design_drift": "0.006807116449160755",
+      "limit": "0.025",
+      "use": "0.2722846579664302",
+      "storey_gravity_kN": "203143.18938954393",
+      "storey_shear_kN": "27797.103247416842",
+      "theta": "0.016721642590546097",
+      "screen": "BELOW_LIMIT"
+    },
+    "Y": {
+      "case": "ESM_ULS_E_Y_POS_PARALLEL_YEplus",
+      "axis": "Y",
+      "storey": "15",
+      "height_m": "59.8",
+      "master_first_mm": "153.51369575932029",
+      "master_pdelta_mm": "155.57463815753684",
+      "master_rz_rad": "0.0014758085415753947",
+      "base_overturning_abs_kNm": "2134492.0050826273",
+      "elastic_drift_first_order": "0.003783799351253579",
+      "elastic_drift_pdelta": "0.0038317816870842222",
+      "pdelta_ratio": "1.0126809937251948",
+      "design_drift": "0.011399550519075562",
+      "limit": "0.025",
+      "use": "0.45598202076302247",
+      "storey_gravity_kN": "137590.60095880667",
+      "storey_shear_kN": "22250.11481592416",
+      "theta": "0.023695030314699536",
+      "screen": "BELOW_LIMIT"
+    }
+  },
+  "initial": [
+    {
+      "layout": "M0",
+      "profile": "Preview50",
+      "axis": "X",
+      "eligible": "False",
+      "empirical_s": "1.6477465536171998",
+      "rayleigh_s": "1.9021395464764395",
+      "adopted_s": "1.9021395464764395",
+      "base_shear_kN": "29922.080210945936",
+      "seismic_weight_kN": "318729.4436596499",
+      "storey": "10",
+      "pdelta_ratio": "1.0116358437385795",
+      "scope": "IS 16700:2023 7.2(d) sensitivity using NBC ULS static E, no wind or IS spectrum",
+      "model_sha256": "aa5d844fe4a91faf2dbcfde3ea82e7f67c9ce8fef9ce19967356b843468f590a",
+      "source_sha256": "a5cbd504edad1a68ac1b4935556665816af7dca0c86ed136684b99982bb0d568"
+    },
+    {
+      "layout": "M0",
+      "profile": "Preview50",
+      "axis": "Y",
+      "eligible": "False",
+      "empirical_s": "1.5944984567282239",
+      "rayleigh_s": "2.3391697379501717",
+      "adopted_s": "1.9931230709102798",
+      "base_shear_kN": "28556.175437819922",
+      "seismic_weight_kN": "318729.4436596499",
+      "storey": "15",
+      "pdelta_ratio": "1.015529624721965",
+      "scope": "IS 16700:2023 7.2(d) sensitivity using NBC ULS static E, no wind or IS spectrum",
+      "model_sha256": "aa5d844fe4a91faf2dbcfde3ea82e7f67c9ce8fef9ce19967356b843468f590a",
+      "source_sha256": "a5cbd504edad1a68ac1b4935556665816af7dca0c86ed136684b99982bb0d568"
+    }
+  ],
+  "gravity_kN": 353979.53648865223,
+  "modal_96": {
+    "model_sha256": "aa5d844fe4a91faf2dbcfde3ea82e7f67c9ce8fef9ce19967356b843468f590a",
+    "returned_modes": 96,
+    "cumulative_UX_percent": 95.29446707241149,
+    "cumulative_UY_percent": 93.128847649047
+  }
+}

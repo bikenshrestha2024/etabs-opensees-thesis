@@ -33,6 +33,13 @@ for(const [n,t] of Object.entries(tabs)){
   let rg=s.getRange('E'+(6+i));
   if(String(row[3]).startsWith('='))rg.formulas=[[row[3]]];else if(row[0]==='Input')rg.format.font=font('#0069B0',10,true);
   if(row[0]==='Result')s.getRange('B'+(6+i)+':F'+(6+i)).format.fill=light;}
+ if(n==='Preview50 M0'){
+  s.getRange('D6:E7').setNumberFormat(formats.m);
+  s.getRange('D13:E13').setNumberFormat(formats.p);
+  s.getRange('D14:E14').setNumberFormat(formats.i);
+  s.getRange('D16:E17').setNumberFormat('0.000000%');
+  s.getRange('E16').format.fill=orange;
+ }
  if(n==='Windows')s.getRange('O6:O19').conditionalFormats.add('containsText',{text:'Repeat',format:{fill:orange}});
  s.freezePanes.freezeRows(5);
 }
@@ -43,6 +50,6 @@ check('E8',6.992736);check('E11',2.367498);check('E17',.939104);const prior=rg.v
 console.log((await wb.inspect({kind:'table',range:'Recalculate!C16:E19',include:'values,formulas',tableMaxRows:3,tableMaxCols:3})).ndjson.slice(0,155));
 console.log((await wb.inspect({kind:'match',searchTerm:'#(REF!|DIV/0!|VALUE!|NAME[?]|N/A|NUM!|NULL!)',options:{useRegex:true,maxResults:8}})).ndjson.slice(0,150));
 await(await SpreadsheetFile.exportXlsx(wb)).save('v20base.xlsx');
-for(const [sheetName,range] of [['Decision','A1:E18'],['Shear split','A1:M12'],['CHS basis','A1:L12'],['Floor plates','A1:M11'],['Size register','A1:H11'],['Next checks','A1:F12'],['Plate windows','A1:M10'],['MRSM','A1:L12'],['Recalculate','A1:F17'],['Axial pair','A1:I18'],['Axial flags','A1:O12'],['Coupling yield','A1:P17'],['Layout changes','A1:L10'],['Pier comparison','A1:L15'],['Device levels','A1:L10'],['Gorkha pier','A1:F12'],['Plate trial','A1:I9'],['M5 trial','A1:L9'],['Wall ends','A1:L13'],['Taper methods','A1:L12'],['Layout review','A1:L12'],['Bar trials','A1:N12']]){
+for(const [sheetName,range] of [['Preview50 M0','A1:G17'],['Decision','A1:E18'],['Shear split','A1:M12'],['CHS basis','A1:L12'],['Floor plates','A1:M11'],['Size register','A1:H11'],['Next checks','A1:F12'],['Plate windows','A1:M10'],['MRSM','A1:L12'],['Recalculate','A1:F17'],['Axial pair','A1:I18'],['Axial flags','A1:O12'],['Coupling yield','A1:P17'],['Layout changes','A1:L10'],['Pier comparison','A1:L15'],['Device levels','A1:L10'],['Gorkha pier','A1:F12'],['Plate trial','A1:I9'],['M5 trial','A1:L9'],['Wall ends','A1:L13'],['Taper methods','A1:L12'],['Layout review','A1:L12'],['Bar trials','A1:N12']]){
  const png=await wb.render({sheetName,range,scale:.88,format:'png'});await fs.writeFile(sheetName+'.png',new Uint8Array(await png.arrayBuffer()));
 }

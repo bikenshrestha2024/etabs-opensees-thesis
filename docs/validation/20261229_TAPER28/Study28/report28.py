@@ -129,4 +129,25 @@ table('Step|Evidence to retain',[
 para('The 31 initial modal audits reach 90% mass in X by mode 8. Y reaches the threshold by mode 9 or 65 depending on layout. Initial T1 ranges from 2.147 to 2.361 s. Every run retains the 10⁻⁷ convergence tolerance. Mode coverage and convergence do not resolve damping or record selection.',small=True)
 para('The records are marked preprocessed with pair factor 1.0. Original matching factors remain unverified. The 2.5% damping calibration awaits review. Hold full Northridge and final section selection. See Excel Input audit, Literature and the linked source tables.',small=True)
 cites(0,6,7)
+from preview_office import mass,modal,peaks
+assert isinstance(modal,dict)
+pg('How did the revised M0 trial respond?')
+para('Preview50 adds 459.82 kN relative to P36. Its central steel plates are 55, 55, 50, 45 and 40 mm on storeys 1–5 and 36 mm above. M0 has no braces or dampers. These results cannot verify those members in M1–M6.')
+table('ULS static comparison|X|Y',[
+ ['Empirical period, s','1.648','1.594'],
+ ['Rayleigh period, s','1.902','2.339'],
+ ['Period used, s','1.902','1.993'],
+ ['Base shear, kN','29,922','28,556'],
+ ['Peak design drift',*[f"{float(r['design_drift']):.4%}" for r in peaks]],
+ ['Storey of peak drift',*[r['storey'] for r in peaks]],
+ ['P–Δ ratio there',*[f"{float(r['pdelta_ratio']):.4f}" for r in peaks]]
+],[3.6,1.45,1.45],(1,2),10.5,31)
+para('The 32 supports balance 353,980 kN under D + L. Seismic weight is 318,729 kN. The separate initial P–Δ sensitivity gave 1.0116 and 1.0155. The table uses the drift calculation. NBC §3.2.1 limits the role of ULS static results to comparison here.',small=True)
+table('Mass coverage by stage|X|Y',[
+ ['48 modes • ULS combinations',*[f'{m:.6f}%' for m in mass]],
+ ['96 modes • ULS modal analysis',*[f"{modal['cumulative_U'+a+'_percent']:.6f}%" for a in 'XY']]
+],[3.6,1.45,1.45],(1,2),10.5,34)
+para('The 48-mode Y result fell 0.007319 percentage points short of the 90% criterion in NBC §7.3. The independent 96-mode analysis meets the mass criterion. The response-spectrum combinations require their own successful rerun.')
+para('Retain the original P36 series while checking dynamic demands, reinforcement, composite force transfer, effective stiffness and native support constraints. See Excel Preview50 M0 and the archived M0 drift cases.',small=True)
+cites(0)
 doc.save('v20/Depth650_Review_28.docx')
