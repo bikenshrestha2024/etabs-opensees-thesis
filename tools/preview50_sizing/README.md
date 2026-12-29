@@ -1,12 +1,15 @@
 # Preview50 sizing tests
 
-These tools read saved numerical results. They cannot launch NLTHA or write a case. The published comparison is in [Review 32](../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/REVIEW_32/README.md). Use the project Python environment from the repository root. The original Study28, Taper17 and Cage17 folders must be available beside the checkout in outputs.
+The replay reads saved numerical results. The isolated builder writes only new Trial F exports. The published comparison is in [Review 32](../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/REVIEW_32/README.md). Use the project Python environment from the repository root. The original Study28, Taper17 and Cage17 folders must be available beside the checkout in outputs.
 
 | Tool | Use |
 |---|---|
 | [replay.py](replay.py) | Read 49 action sets per layout. Check frame topology and cage provenance before applying a trial. |
 | [resume.py](resume.py) | Verify existing job receipts and identify the next fully settled layout. The option below processes one offline job. |
 | [collect.py](collect.py) | Join the checks by force model and keep Trial F geometry separate. Always supply a new destination. |
+| [rebuild.py](rebuild.py) | Generate seven Trial F elastic exports in an isolated copy of the Preview50 engine. |
+| [cages.py](cages.py) | Recompute the beam and column reinforcement coordinates and project the bars at joints. |
+| [audit_trial.py](audit_trial.py) | Reconcile the sections and mass, walk the wall mesh and verify each settled Preview50 stage. |
 
 ```powershell
 python -B tools/preview50_sizing/resume.py --one
@@ -36,3 +39,17 @@ The apex sensitivity uses the vertical component of expected tension without cre
 Every trial alters the same 56 receiver lines, even in layouts with no active CHS. Middle top bars follow typical ends. Use eight-leg Ø16 links at 75 mm. The four nine-bar ends are 287 END, 295 START, 321 END and 331 START. E and F also tighten middle links on 317, 327, 536 and 541. Wall-end trials on 298, 306, 795, 798, 799 and 802 are in the schedule. Link, mechanism and hierarchy ratios use full precision. A flag counts a failed check at a location, and several checks can govern the same member.
 
 A fixed-force comparison freezes zone extents, self-weight, geometry, stiffness and periods in the analysis. Check cover, bar spacing including aggregate limits, congestion, rebar continuity, revised clear lengths, slab effects, walls and connections in the rebuilt design. No nonlinear or construction approval follows. The [held manifest](../preview50_queue/README.md) defines reference motions. MatchedJobs.csv pins the changed schedule and leaves every new target digest blank until a real rebuild.
+
+## Review 33
+
+Run from the checkout with the Study28 Preview50 inputs and the original Cage17 and Taper17 exports in the sibling outputs folder. Existing cases and audit directories are protected. The 56 changed spans are keyed by object, and the new section is restricted to that list. The private engine checks the section on every segment. Floor masses, wall cells and section properties are reassembled. The 32 support locations come from the verified gravity case. The mesh audit checks incidence only.
+
+```powershell
+python -B -m tools.preview50_sizing.cages ../outputs
+python -B tools/preview50_sizing/rebuild.py M5 M2 M3 M4 M0 M1 M6
+python -B tools/preview50_sizing/audit_trial.py ../outputs ../outputs/Study33/Audit
+```
+
+Use only unbuilt layouts on resumption. The M0 to M6 frame schedules include no wall or coupling reinforcement. The possible clashes use straight centreline projections to the joint axis. Check the actual development paths. The first new elastic solve requires separate resource clearance. See [the trial queue](../preview50_queue/README.md).
+
+For the Review 33 snapshot, use `python -B tools/preview50_sizing/collect.py ../outputs/Study32 ../outputs/Study33/Index --bound-study ../outputs/Study33`. The bound study contains the 49 completed M2 combination results in M2Forces/M2, the seven builds and the held job manifest. Both the collector and the resume check reject duplicate copies of the M2 replay. M2 has no active CHS so its frame summary requires the ten RC and joint checks. The other five braced layouts require two additional steel and mechanism checks. Missing mechanisms are not zero demands. Validate the FVD load path separately.

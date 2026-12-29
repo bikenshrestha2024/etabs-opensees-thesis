@@ -1,0 +1,14 @@
+layout,stage,state,summary
+M3,GRAVITY,DONE,"Load 354,486 kN · residual 0.000 kN"
+M3,LOAD_PATH,DONE,"[RESULT] Floor Finish (1.50 kN/m2): 18,000 kN applied, 18,000 kN at 32 supports · beams bring 83 %, braces 3.2 %, slab 14 % · PASS | [RESULT] Roof Live (1.50 kN/m2): 720 kN applied, 720 kN at 32 supports · beams bring 83 %, braces 3.6 %, slab 14 % · PASS | [RESULT] Partition (1.50 kN/m2): 18,000 kN applied, 18,000 kN at 32 supports · beams bring 83 %, braces 3.2 %, slab 14 % · PASS | [RESULT] Live (4.00 kN/m2): 46,080 kN applied, 46,080 kN at 32 supports · beams bring 83 %, braces 3.1 %, slab 14 % · PASS | [RESULT] Wall: 26,100 kN applied, 26,100 kN at 32 supports · beams bring 96 %, braces 3.8 %, slab 0 % · PASS | [RESULT] Self Weight: 245,586 kN applied, 245,586 kN at 32 supports · beams bring 89 %, braces 5.9 %, slab 5 % · PASS"
+M3,IS_INITIAL,RUNNING,
+M3,COMBINATIONS_ULS,WAITING,
+M3,RAYLEIGH_ULS,WAITING,
+M3,DRIFT_ULS,WAITING,
+M3,MODAL_ULS,WAITING,
+M3,MRSM_ULS,WAITING,
+M3,COMBINATIONS_SLS,WAITING,
+M3,RAYLEIGH_SLS,WAITING,
+M3,DRIFT_SLS,WAITING,
+M3,MODAL_SLS,WAITING,
+M3,MRSM_SLS,WAITING,

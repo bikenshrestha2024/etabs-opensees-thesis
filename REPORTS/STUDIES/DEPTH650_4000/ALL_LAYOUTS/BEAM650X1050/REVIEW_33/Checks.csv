@@ -1,0 +1,393 @@
+layout,trial,member,check,ratio,location,above,count
+M5,Cage17,Beam,Flexure and torsion,0.972595838160793,795 END at 24 m,0,1778
+M5,Cage17,Beam,Apex mechanism,1.7570357715837652,523 MIDDLE at 99.6 m,56,56
+M5,Cage17,Beam,Shear and torsion stress,1.6614959802226872,521 END at 99.6 m,168,1778
+M5,Cage17,Beam,Links,1.756467155620789,1102 END at 51.8 m,156,1778
+M5,Cage17,Beam,Outer legs,0.3021481705492282,811 END at 40 m,0,1778
+M5,Cage17,Beam,Link spacing,1.0,251 START at 44 m,0,1778
+M5,Cage17,Column,P-M-M,0.6290341931258686,110 floor 12,0,450
+M5,Cage17,Column,Governing strength,0.9375673011231653,60 floor 1,0,450
+M5,Cage17,Column,Supplementary torsion,0.4899777278956692,9 floor 13,0,450
+M5,Cage17,Joint,SCWB required / available,0.7952997123822394,622 X floor 6,0,864
+M5,Cage17,Joint,Joint links,0.0,104 Y floor 1,0,900
+M5,Cage17,Brace,Axial strength,0.6715292276134598,1232,0,112
+M5,A,Beam,Flexure and torsion,0.9576760336633803,756 END at 32 m,0,1778
+M5,A,Beam,Apex mechanism,0.9076994990739383,379 MIDDLE at 51.8 m,0,56
+M5,A,Beam,Shear and torsion stress,0.9741415404795734,387 END at 51.8 m,0,1778
+M5,A,Beam,Links,0.9979116492901532,656 MIDDLE at 28 m,0,1778
+M5,A,Beam,Outer legs,0.3021481705492282,811 END at 40 m,0,1778
+M5,A,Beam,Link spacing,1.0,251 START at 44 m,0,1778
+M5,A,Column,P-M-M,0.6290341931258686,110 floor 12,0,450
+M5,A,Column,Governing strength,0.9375673011231653,60 floor 1,0,450
+M5,A,Column,Supplementary torsion,0.5926176974557618,200 floor 25,0,450
+M5,A,Joint,SCWB required / available,0.9639561396834538,1322 X floor 13,0,864
+M5,A,Joint,Joint links,0.0,104 Y floor 1,0,900
+M5,A,Brace,Axial strength,0.6715292276134598,1232,0,112
+M5,B,Beam,Flexure and torsion,0.9576760336633803,756 END at 32 m,0,1778
+M5,B,Beam,Apex mechanism,0.8251886912132791,379 MIDDLE at 51.8 m,0,56
+M5,B,Beam,Shear and torsion stress,0.8929624332696032,387 END at 51.8 m,0,1778
+M5,B,Beam,Links,0.9979116492901532,656 MIDDLE at 28 m,0,1778
+M5,B,Beam,Outer legs,0.3021481705492282,811 END at 40 m,0,1778
+M5,B,Beam,Link spacing,1.0,251 START at 44 m,0,1778
+M5,B,Column,P-M-M,0.6290341931258686,110 floor 12,0,450
+M5,B,Column,Governing strength,0.9375673011231653,60 floor 1,0,450
+M5,B,Column,Supplementary torsion,0.6304291254452544,200 floor 25,0,450
+M5,B,Joint,SCWB required / available,1.014881378250121,1322 X floor 13,2,864
+M5,B,Joint,Joint links,0.0,104 Y floor 1,0,900
+M5,B,Brace,Axial strength,0.6715292276134598,1232,0,112
+M5,C,Beam,Flexure and torsion,0.9576760336633803,756 END at 32 m,0,1778
+M5,C,Beam,Apex mechanism,0.8303116984392587,379 MIDDLE at 51.8 m,0,56
+M5,C,Beam,Shear and torsion stress,0.8580735570423634,387 END at 51.8 m,0,1778
+M5,C,Beam,Links,0.9979116492901532,656 MIDDLE at 28 m,0,1778
+M5,C,Beam,Outer legs,0.3021481705492282,811 END at 40 m,0,1778
+M5,C,Beam,Link spacing,1.0,251 START at 44 m,0,1778
+M5,C,Column,P-M-M,0.6290341931258686,110 floor 12,0,450
+M5,C,Column,Governing strength,0.9375673011231653,60 floor 1,0,450
+M5,C,Column,Supplementary torsion,0.5067034663331501,200 floor 25,0,450
+M5,C,Joint,SCWB required / available,0.8737624414101627,1322 X floor 13,0,864
+M5,C,Joint,Joint links,0.0,104 Y floor 1,0,900
+M5,C,Brace,Axial strength,0.6715292276134598,1232,0,112
+M5,D,Beam,Flexure and torsion,0.9576760336633803,756 END at 32 m,0,1778
+M5,D,Beam,Apex mechanism,0.9592287979722733,379 MIDDLE at 51.8 m,0,56
+M5,D,Beam,Shear and torsion stress,0.9741415404795734,387 END at 51.8 m,0,1778
+M5,D,Beam,Links,0.9979116492901532,656 MIDDLE at 28 m,0,1778
+M5,D,Beam,Outer legs,0.3021481705492282,811 END at 40 m,0,1778
+M5,D,Beam,Link spacing,1.0,251 START at 44 m,0,1778
+M5,D,Column,P-M-M,0.6290341931258686,110 floor 12,0,450
+M5,D,Column,Governing strength,0.9375673011231653,60 floor 1,0,450
+M5,D,Column,Supplementary torsion,0.4899777278956692,9 floor 13,0,450
+M5,D,Joint,SCWB required / available,0.8283723368308009,1322 X floor 13,0,864
+M5,D,Joint,Joint links,0.0,104 Y floor 1,0,900
+M5,D,Brace,Axial strength,0.6715292276134598,1232,0,112
+M5,E,Beam,Flexure and torsion,0.9576760336633803,756 END at 32 m,0,1778
+M5,E,Beam,Apex mechanism,0.9592287979722733,379 MIDDLE at 51.8 m,0,56
+M5,E,Beam,Shear and torsion stress,0.9741415404795734,387 END at 51.8 m,0,1778
+M5,E,Beam,Links,0.9979116492901532,656 MIDDLE at 28 m,0,1778
+M5,E,Beam,Outer legs,0.3021481705492282,811 END at 40 m,0,1778
+M5,E,Beam,Link spacing,1.0,251 START at 44 m,0,1778
+M5,E,Column,P-M-M,0.6290341931258686,110 floor 12,0,450
+M5,E,Column,Governing strength,0.9375673011231653,60 floor 1,0,450
+M5,E,Column,Supplementary torsion,0.4899777278956692,9 floor 13,0,450
+M5,E,Joint,SCWB required / available,0.8283723368308009,1322 X floor 13,0,864
+M5,E,Joint,Joint links,0.0,104 Y floor 1,0,900
+M5,E,Brace,Axial strength,0.6715292276134598,1232,0,112
+M5,F,Beam,Flexure and torsion,0.9576760336633803,756 END at 32 m,0,1778
+M5,F,Beam,Apex mechanism,0.8702666796607198,379 MIDDLE at 51.8 m,0,56
+M5,F,Beam,Shear and torsion stress,0.8929624332696032,387 END at 51.8 m,0,1778
+M5,F,Beam,Links,0.9979116492901532,656 MIDDLE at 28 m,0,1778
+M5,F,Beam,Outer legs,0.3021481705492282,811 END at 40 m,0,1778
+M5,F,Beam,Link spacing,1.0,251 START at 44 m,0,1778
+M5,F,Column,P-M-M,0.6290341931258686,110 floor 12,0,450
+M5,F,Column,Governing strength,0.9375673011231653,60 floor 1,0,450
+M5,F,Column,Supplementary torsion,0.5062323943106164,200 floor 25,0,450
+M5,F,Joint,SCWB required / available,0.8718659713585188,1322 X floor 13,0,864
+M5,F,Joint,Joint links,0.0,104 Y floor 1,0,900
+M5,F,Brace,Axial strength,0.6715292276134598,1232,0,112
+M0,Cage17,Beam,Flexure and torsion,1.001195765717938,306 START at 79.8 m,5,1778
+M0,Cage17,Beam,Shear and torsion stress,0.7908254799969207,296 START at 48 m,0,1778
+M0,Cage17,Beam,Links,0.9992572819086146,546 END at 71.8 m,0,1778
+M0,Cage17,Beam,Outer legs,0.3938923587276387,362 END at 48 m,0,1778
+M0,Cage17,Beam,Link spacing,1.0,251 START at 44 m,0,1778
+M0,Cage17,Column,P-M-M,0.5936536161427342,97 floor 4,0,450
+M0,Cage17,Column,Governing strength,0.9375673011231653,60 floor 1,0,450
+M0,Cage17,Column,Supplementary torsion,0.5034098598657984,9 floor 13,0,450
+M0,Cage17,Joint,SCWB required / available,0.6652495810522199,622 X floor 6,0,864
+M0,Cage17,Joint,Joint links,0.0,104 Y floor 1,0,900
+M0,A,Beam,Flexure and torsion,1.1032989839649259,331 START at 51.8 m,4,1778
+M0,A,Beam,Shear and torsion stress,0.7908254799969207,296 START at 48 m,0,1778
+M0,A,Beam,Links,0.9992572819086146,546 END at 71.8 m,0,1778
+M0,A,Beam,Outer legs,0.3938923587276387,362 END at 48 m,0,1778
+M0,A,Beam,Link spacing,1.0,251 START at 44 m,0,1778
+M0,A,Column,P-M-M,0.5936536161427342,97 floor 4,0,450
+M0,A,Column,Governing strength,0.9375673011231653,60 floor 1,0,450
+M0,A,Column,Supplementary torsion,0.5982253683398265,200 floor 25,0,450
+M0,A,Joint,SCWB required / available,1.0950765030480227,1322 X floor 13,2,864
+M0,A,Joint,Joint links,0.0,104 Y floor 1,0,900
+M0,B,Beam,Flexure and torsion,1.054126521536913,331 START at 51.8 m,4,1778
+M0,B,Beam,Shear and torsion stress,0.7908254799969207,296 START at 48 m,0,1778
+M0,B,Beam,Links,0.9992572819086146,546 END at 71.8 m,0,1778
+M0,B,Beam,Outer legs,0.3938923587276387,362 END at 48 m,0,1778
+M0,B,Beam,Link spacing,1.0,251 START at 44 m,0,1778
+M0,B,Column,P-M-M,0.5936536161427342,97 floor 4,0,450
+M0,B,Column,Governing strength,0.9375673011231653,60 floor 1,0,450
+M0,B,Column,Supplementary torsion,0.6360367963293194,200 floor 25,0,450
+M0,B,Joint,SCWB required / available,1.1529287536543467,1322 X floor 13,2,864
+M0,B,Joint,Joint links,0.0,104 Y floor 1,0,900
+M0,C,Beam,Flexure and torsion,1.2340094028056392,331 START at 51.8 m,4,1778
+M0,C,Beam,Shear and torsion stress,0.7908254799969207,296 START at 48 m,0,1778
+M0,C,Beam,Links,0.9992572819086146,546 END at 71.8 m,0,1778
+M0,C,Beam,Outer legs,0.3938923587276387,362 END at 48 m,0,1778
+M0,C,Beam,Link spacing,1.0,251 START at 44 m,0,1778
+M0,C,Column,P-M-M,0.5936536161427342,97 floor 4,0,450
+M0,C,Column,Governing strength,0.9375673011231653,60 floor 1,0,450
+M0,C,Column,Supplementary torsion,0.512311137217215,200 floor 25,0,450
+M0,C,Joint,SCWB required / available,0.9926143726293936,1322 X floor 13,0,864
+M0,C,Joint,Joint links,0.0,104 Y floor 1,0,900
+M0,D,Beam,Flexure and torsion,1.2925097369411886,331 START at 51.8 m,8,1778
+M0,D,Beam,Shear and torsion stress,0.7908254799969207,296 START at 48 m,0,1778
+M0,D,Beam,Links,0.9992572819086146,546 END at 71.8 m,0,1778
+M0,D,Beam,Outer legs,0.3938923587276387,362 END at 48 m,0,1778
+M0,D,Beam,Link spacing,1.0,251 START at 44 m,0,1778
+M0,D,Column,P-M-M,0.5936536161427342,97 floor 4,0,450
+M0,D,Column,Governing strength,0.9375673011231653,60 floor 1,0,450
+M0,D,Column,Supplementary torsion,0.5034098598657984,9 floor 13,0,450
+M0,D,Joint,SCWB required / available,0.9410501624444013,1322 X floor 13,0,864
+M0,D,Joint,Joint links,0.0,104 Y floor 1,0,900
+M0,E,Beam,Flexure and torsion,1.0336111190454438,287 START at 51.8 m,4,1778
+M0,E,Beam,Shear and torsion stress,0.7908254799969207,296 START at 48 m,0,1778
+M0,E,Beam,Links,0.9992572819086146,546 END at 71.8 m,0,1778
+M0,E,Beam,Outer legs,0.3938923587276387,362 END at 48 m,0,1778
+M0,E,Beam,Link spacing,1.0,251 START at 44 m,0,1778
+M0,E,Column,P-M-M,0.5936536161427342,97 floor 4,0,450
+M0,E,Column,Governing strength,0.9375673011231653,60 floor 1,0,450
+M0,E,Column,Supplementary torsion,0.5034098598657984,9 floor 13,0,450
+M0,E,Joint,SCWB required / available,0.9410501624444013,1322 X floor 13,0,864
+M0,E,Joint,Joint links,0.0,104 Y floor 1,0,900
+M0,F,Beam,Flexure and torsion,0.9992716356235526,310 START at 55.8 m,0,1778
+M0,F,Beam,Shear and torsion stress,0.7908254799969207,296 START at 48 m,0,1778
+M0,F,Beam,Links,0.9992572819086146,546 END at 71.8 m,0,1778
+M0,F,Beam,Outer legs,0.3938923587276387,362 END at 48 m,0,1778
+M0,F,Beam,Link spacing,1.0,251 START at 44 m,0,1778
+M0,F,Column,P-M-M,0.5936536161427342,97 floor 4,0,450
+M0,F,Column,Governing strength,0.9375673011231653,60 floor 1,0,450
+M0,F,Column,Supplementary torsion,0.5118400651946812,200 floor 25,0,450
+M0,F,Joint,SCWB required / available,0.9904599387222955,1322 X floor 13,0,864
+M0,F,Joint,Joint links,0.0,104 Y floor 1,0,900
+M1,Cage17,Beam,Flexure and torsion,0.9648921720917341,795 END at 24 m,0,1778
+M1,Cage17,Beam,Apex mechanism,1.7521180628807997,303 MIDDLE at 51.8 m,10,10
+M1,Cage17,Beam,Shear and torsion stress,1.6212662874498123,387 END at 51.8 m,30,1778
+M1,Cage17,Beam,Links,1.7343054457655953,387 END at 51.8 m,18,1778
+M1,Cage17,Beam,Outer legs,0.33242945297144305,362 END at 48 m,0,1778
+M1,Cage17,Beam,Link spacing,1.0,251 START at 44 m,0,1778
+M1,Cage17,Column,P-M-M,0.6197458215013602,97 floor 4,0,450
+M1,Cage17,Column,Governing strength,0.9375673011231653,60 floor 1,0,450
+M1,Cage17,Column,Supplementary torsion,0.5005932573481703,9 floor 13,0,450
+M1,Cage17,Joint,SCWB required / available,0.8734592338498693,622 X floor 6,0,864
+M1,Cage17,Joint,Joint links,0.0,104 Y floor 1,0,900
+M1,Cage17,Brace,Axial strength,0.7736547999852623,1232,0,20
+M1,A,Beam,Flexure and torsion,0.951729583168916,756 END at 32 m,0,1778
+M1,A,Beam,Apex mechanism,0.9075786512031733,379 MIDDLE at 51.8 m,0,10
+M1,A,Beam,Shear and torsion stress,0.9790163315365814,387 END at 51.8 m,0,1778
+M1,A,Beam,Links,0.9998041451902037,402 MIDDLE at 55.8 m,0,1778
+M1,A,Beam,Outer legs,0.33242945297144305,362 END at 48 m,0,1778
+M1,A,Beam,Link spacing,1.0,251 START at 44 m,0,1778
+M1,A,Column,P-M-M,0.6197458215013602,97 floor 4,0,450
+M1,A,Column,Governing strength,0.9375673011231653,60 floor 1,0,450
+M1,A,Column,Supplementary torsion,0.5972648748493639,199 floor 25,0,450
+M1,A,Joint,SCWB required / available,0.9409277435644325,1322 X floor 13,0,864
+M1,A,Joint,Joint links,0.0,104 Y floor 1,0,900
+M1,A,Brace,Axial strength,0.7736547999852623,1232,0,20
+M1,B,Beam,Flexure and torsion,0.951729583168916,756 END at 32 m,0,1778
+M1,B,Beam,Apex mechanism,0.8250788285369042,379 MIDDLE at 51.8 m,0,10
+M1,B,Beam,Shear and torsion stress,0.8972460657465053,387 END at 51.8 m,0,1778
+M1,B,Beam,Links,0.9998041451902037,402 MIDDLE at 55.8 m,0,1778
+M1,B,Beam,Outer legs,0.33242945297144305,362 END at 48 m,0,1778
+M1,B,Beam,Link spacing,1.0,251 START at 44 m,0,1778
+M1,B,Column,P-M-M,0.6197458215013602,97 floor 4,0,450
+M1,B,Column,Governing strength,0.9375673011231653,60 floor 1,0,450
+M1,B,Column,Supplementary torsion,0.6350763028388567,199 floor 25,0,450
+M1,B,Joint,SCWB required / available,0.9906364054447847,1322 X floor 13,0,864
+M1,B,Joint,Joint links,0.0,104 Y floor 1,0,900
+M1,B,Brace,Axial strength,0.7736547999852623,1232,0,20
+M1,C,Beam,Flexure and torsion,0.951729583168916,756 END at 32 m,0,1778
+M1,C,Beam,Apex mechanism,0.8302011537039911,379 MIDDLE at 51.8 m,0,10
+M1,C,Beam,Shear and torsion stress,0.8620255786778964,387 END at 51.8 m,0,1778
+M1,C,Beam,Links,0.9998041451902037,402 MIDDLE at 55.8 m,0,1778
+M1,C,Beam,Outer legs,0.33242945297144305,362 END at 48 m,0,1778
+M1,C,Beam,Link spacing,1.0,251 START at 44 m,0,1778
+M1,C,Column,P-M-M,0.6197458215013602,97 floor 4,0,450
+M1,C,Column,Governing strength,0.9375673011231653,60 floor 1,0,450
+M1,C,Column,Supplementary torsion,0.5113506437267523,199 floor 25,0,450
+M1,C,Joint,SCWB required / available,0.8734592338498693,622 X floor 6,0,864
+M1,C,Joint,Joint links,0.0,104 Y floor 1,0,900
+M1,C,Brace,Axial strength,0.7736547999852623,1232,0,20
+M1,D,Beam,Flexure and torsion,0.951729583168916,756 END at 32 m,0,1778
+M1,D,Beam,Apex mechanism,0.9591010896746156,379 MIDDLE at 51.8 m,0,10
+M1,D,Beam,Shear and torsion stress,0.9790163315365814,387 END at 51.8 m,0,1778
+M1,D,Beam,Links,0.9998041451902037,402 MIDDLE at 55.8 m,0,1778
+M1,D,Beam,Outer legs,0.33242945297144305,362 END at 48 m,0,1778
+M1,D,Beam,Link spacing,1.0,251 START at 44 m,0,1778
+M1,D,Column,P-M-M,0.6197458215013602,97 floor 4,0,450
+M1,D,Column,Governing strength,0.9375673011231653,60 floor 1,0,450
+M1,D,Column,Supplementary torsion,0.5005932573481703,9 floor 13,0,450
+M1,D,Joint,SCWB required / available,0.8734592338498693,622 X floor 6,0,864
+M1,D,Joint,Joint links,0.0,104 Y floor 1,0,900
+M1,D,Brace,Axial strength,0.7736547999852623,1232,0,20
+M1,E,Beam,Flexure and torsion,0.951729583168916,756 END at 32 m,0,1778
+M1,E,Beam,Apex mechanism,0.9591010896746156,379 MIDDLE at 51.8 m,0,10
+M1,E,Beam,Shear and torsion stress,0.9790163315365814,387 END at 51.8 m,0,1778
+M1,E,Beam,Links,0.9998041451902037,402 MIDDLE at 55.8 m,0,1778
+M1,E,Beam,Outer legs,0.33242945297144305,362 END at 48 m,0,1778
+M1,E,Beam,Link spacing,1.0,251 START at 44 m,0,1778
+M1,E,Column,P-M-M,0.6197458215013602,97 floor 4,0,450
+M1,E,Column,Governing strength,0.9375673011231653,60 floor 1,0,450
+M1,E,Column,Supplementary torsion,0.5005932573481703,9 floor 13,0,450
+M1,E,Joint,SCWB required / available,0.8734592338498693,622 X floor 6,0,864
+M1,E,Joint,Joint links,0.0,104 Y floor 1,0,900
+M1,E,Brace,Axial strength,0.7736547999852623,1232,0,20
+M1,F,Beam,Flexure and torsion,0.951729583168916,756 END at 32 m,0,1778
+M1,F,Beam,Apex mechanism,0.8701508154618941,379 MIDDLE at 51.8 m,0,10
+M1,F,Beam,Shear and torsion stress,0.8972460657465053,387 END at 51.8 m,0,1778
+M1,F,Beam,Links,0.9998041451902037,402 MIDDLE at 55.8 m,0,1778
+M1,F,Beam,Outer legs,0.33242945297144305,362 END at 48 m,0,1778
+M1,F,Beam,Link spacing,1.0,251 START at 44 m,0,1778
+M1,F,Column,P-M-M,0.6197458215013602,97 floor 4,0,450
+M1,F,Column,Governing strength,0.9375673011231653,60 floor 1,0,450
+M1,F,Column,Supplementary torsion,0.5108795717042184,199 floor 25,0,450
+M1,F,Joint,SCWB required / available,0.8734592338498693,622 X floor 6,0,864
+M1,F,Joint,Joint links,0.0,104 Y floor 1,0,900
+M1,F,Brace,Axial strength,0.7736547999852623,1232,0,20
+M6,Cage17,Beam,Flexure and torsion,1.0023885753388335,795 END at 24 m,4,1778
+M6,Cage17,Beam,Apex mechanism,1.753082545526717,589 MIDDLE at 51.8 m,36,36
+M6,Cage17,Beam,Shear and torsion stress,1.6510721961320987,361 END at 51.8 m,108,1778
+M6,Cage17,Beam,Links,1.765563081744427,1102 END at 51.8 m,112,1778
+M6,Cage17,Beam,Outer legs,0.33602472154734975,362 END at 48 m,0,1778
+M6,Cage17,Beam,Link spacing,1.0,251 START at 44 m,0,1778
+M6,Cage17,Column,P-M-M,0.5834100108659118,97 floor 4,0,450
+M6,Cage17,Column,Governing strength,0.9375673011231653,60 floor 1,0,450
+M6,Cage17,Column,Supplementary torsion,0.49117275638024577,9 floor 13,0,450
+M6,Cage17,Joint,SCWB required / available,0.6187138174514931,622 X floor 6,0,864
+M6,Cage17,Joint,Joint links,0.0,104 Y floor 1,0,900
+M6,Cage17,Brace,Axial strength,0.6883349839143926,1242,0,72
+M6,A,Beam,Flexure and torsion,0.9717739519730872,802 MIDDLE at 24 m,0,1778
+M6,A,Beam,Apex mechanism,0.8094273521979535,361 MIDDLE at 51.8 m,0,36
+M6,A,Beam,Shear and torsion stress,0.8769428124683615,361 END at 51.8 m,0,1778
+M6,A,Beam,Links,1.0000226173849407,536 MIDDLE at 67.8 m,4,1778
+M6,A,Beam,Outer legs,0.33602472154734975,362 END at 48 m,0,1778
+M6,A,Beam,Link spacing,1.0,251 START at 44 m,0,1778
+M6,A,Column,P-M-M,0.5834100108659118,97 floor 4,0,450
+M6,A,Column,Governing strength,0.9375673011231653,60 floor 1,0,450
+M6,A,Column,Supplementary torsion,0.5936838594234896,200 floor 25,0,450
+M6,A,Joint,SCWB required / available,1.0525400923683916,1322 X floor 13,2,864
+M6,A,Joint,Joint links,0.0,104 Y floor 1,0,900
+M6,A,Brace,Axial strength,0.6883349839143926,1242,0,72
+M6,B,Beam,Flexure and torsion,0.9717739519730872,802 MIDDLE at 24 m,0,1778
+M6,B,Beam,Apex mechanism,0.7358495824597252,361 MIDDLE at 51.8 m,0,36
+M6,B,Beam,Shear and torsion stress,0.8037518061887565,361 END at 51.8 m,0,1778
+M6,B,Beam,Links,1.0000226173849407,536 MIDDLE at 67.8 m,4,1778
+M6,B,Beam,Outer legs,0.33602472154734975,362 END at 48 m,0,1778
+M6,B,Beam,Link spacing,1.0,251 START at 44 m,0,1778
+M6,B,Column,P-M-M,0.5834100108659118,97 floor 4,0,450
+M6,B,Column,Governing strength,0.9375673011231653,60 floor 1,0,450
+M6,B,Column,Supplementary torsion,0.6314952874129822,200 floor 25,0,450
+M6,B,Joint,SCWB required / available,1.1081451692990119,1322 X floor 13,2,864
+M6,B,Joint,Joint links,0.0,104 Y floor 1,0,900
+M6,B,Brace,Axial strength,0.6883349839143926,1242,0,72
+M6,C,Beam,Flexure and torsion,1.0770255215089366,331 START at 51.8 m,4,1778
+M6,C,Beam,Apex mechanism,0.7404179469663115,361 MIDDLE at 51.8 m,0,36
+M6,C,Beam,Shear and torsion stress,0.7791287903365148,296 START at 48 m,0,1778
+M6,C,Beam,Links,1.0000226173849407,536 MIDDLE at 67.8 m,4,1778
+M6,C,Beam,Outer legs,0.33602472154734975,362 END at 48 m,0,1778
+M6,C,Beam,Link spacing,1.0,251 START at 44 m,0,1778
+M6,C,Column,P-M-M,0.5834100108659118,97 floor 4,0,450
+M6,C,Column,Governing strength,0.9375673011231653,60 floor 1,0,450
+M6,C,Column,Supplementary torsion,0.5077696283008778,200 floor 25,0,450
+M6,C,Joint,SCWB required / available,0.9540579316107549,1322 X floor 13,0,864
+M6,C,Joint,Joint links,0.0,104 Y floor 1,0,900
+M6,C,Brace,Axial strength,0.6883349839143926,1242,0,72
+M6,D,Beam,Flexure and torsion,1.128054553220932,331 START at 51.8 m,4,1778
+M6,D,Beam,Apex mechanism,0.8553778281103553,361 MIDDLE at 51.8 m,0,36
+M6,D,Beam,Shear and torsion stress,0.8769428124683615,361 END at 51.8 m,0,1778
+M6,D,Beam,Links,1.0000226173849407,536 MIDDLE at 67.8 m,4,1778
+M6,D,Beam,Outer legs,0.33602472154734975,362 END at 48 m,0,1778
+M6,D,Beam,Link spacing,1.0,251 START at 44 m,0,1778
+M6,D,Column,P-M-M,0.5834100108659118,97 floor 4,0,450
+M6,D,Column,Governing strength,0.9375673011231653,60 floor 1,0,450
+M6,D,Column,Supplementary torsion,0.49117275638024577,9 floor 13,0,450
+M6,D,Joint,SCWB required / available,0.904496646714265,1322 X floor 13,0,864
+M6,D,Joint,Joint links,0.0,104 Y floor 1,0,900
+M6,D,Brace,Axial strength,0.6883349839143926,1242,0,72
+M6,E,Beam,Flexure and torsion,0.9717739519730872,802 MIDDLE at 24 m,0,1778
+M6,E,Beam,Apex mechanism,0.8553778281103553,361 MIDDLE at 51.8 m,0,36
+M6,E,Beam,Shear and torsion stress,0.8769428124683615,361 END at 51.8 m,0,1778
+M6,E,Beam,Links,0.9987972122643186,656 MIDDLE at 28 m,0,1778
+M6,E,Beam,Outer legs,0.33602472154734975,362 END at 48 m,0,1778
+M6,E,Beam,Link spacing,1.0,251 START at 44 m,0,1778
+M6,E,Column,P-M-M,0.5834100108659118,97 floor 4,0,450
+M6,E,Column,Governing strength,0.9375673011231653,60 floor 1,0,450
+M6,E,Column,Supplementary torsion,0.49117275638024577,9 floor 13,0,450
+M6,E,Joint,SCWB required / available,0.904496646714265,1322 X floor 13,0,864
+M6,E,Joint,Joint links,0.0,104 Y floor 1,0,900
+M6,E,Brace,Axial strength,0.6883349839143926,1242,0,72
+M6,F,Beam,Flexure and torsion,0.9717739519730872,802 MIDDLE at 24 m,0,1778
+M6,F,Beam,Apex mechanism,0.7760471994779645,361 MIDDLE at 51.8 m,0,36
+M6,F,Beam,Shear and torsion stress,0.8037518061887565,361 END at 51.8 m,0,1778
+M6,F,Beam,Links,0.9987972122643186,656 MIDDLE at 28 m,0,1778
+M6,F,Beam,Outer legs,0.33602472154734975,362 END at 48 m,0,1778
+M6,F,Beam,Link spacing,1.0,251 START at 44 m,0,1778
+M6,F,Column,P-M-M,0.5834100108659118,97 floor 4,0,450
+M6,F,Column,Governing strength,0.9375673011231653,60 floor 1,0,450
+M6,F,Column,Supplementary torsion,0.5072985562783439,200 floor 25,0,450
+M6,F,Joint,SCWB required / available,0.9519871830765048,1322 X floor 13,0,864
+M6,F,Joint,Joint links,0.0,104 Y floor 1,0,900
+M6,F,Brace,Axial strength,0.6883349839143926,1242,0,72
+M2,Cage17,Beam,Flexure and torsion,1.0015661169176406,306 START at 79.8 m,5,1778
+M2,Cage17,Beam,Shear and torsion stress,0.7908547220075695,296 START at 48 m,0,1778
+M2,Cage17,Beam,Links,0.9992848024017582,546 END at 71.8 m,0,1778
+M2,Cage17,Beam,Outer legs,0.3941362342328122,362 END at 48 m,0,1778
+M2,Cage17,Beam,Link spacing,1.0,251 START at 44 m,0,1778
+M2,Cage17,Column,P-M-M,0.5942519640683892,97 floor 4,0,450
+M2,Cage17,Column,Governing strength,0.9375673011231653,60 floor 1,0,450
+M2,Cage17,Column,Supplementary torsion,0.5034353542133407,9 floor 13,0,450
+M2,Cage17,Joint,SCWB required / available,0.6645224427923039,622 X floor 6,0,864
+M2,Cage17,Joint,Joint links,0.0,104 Y floor 1,0,900
+M2,A,Beam,Flexure and torsion,1.10388412534512,331 START at 51.8 m,4,1778
+M2,A,Beam,Shear and torsion stress,0.7908547220075695,296 START at 48 m,0,1778
+M2,A,Beam,Links,0.9992848024017582,546 END at 71.8 m,0,1778
+M2,A,Beam,Outer legs,0.3941362342328122,362 END at 48 m,0,1778
+M2,A,Beam,Link spacing,1.0,251 START at 44 m,0,1778
+M2,A,Column,P-M-M,0.5942519640683892,97 floor 4,0,450
+M2,A,Column,Governing strength,0.9375673011231653,60 floor 1,0,450
+M2,A,Column,Supplementary torsion,0.5982330868055415,200 floor 25,0,450
+M2,A,Joint,SCWB required / available,1.0951350953043135,1322 X floor 13,2,864
+M2,A,Joint,Joint links,0.0,104 Y floor 1,0,900
+M2,B,Beam,Flexure and torsion,1.0546855840001943,331 START at 51.8 m,4,1778
+M2,B,Beam,Shear and torsion stress,0.7908547220075695,296 START at 48 m,0,1778
+M2,B,Beam,Links,0.9992848024017582,546 END at 71.8 m,0,1778
+M2,B,Beam,Outer legs,0.3941362342328122,362 END at 48 m,0,1778
+M2,B,Beam,Link spacing,1.0,251 START at 44 m,0,1778
+M2,B,Column,P-M-M,0.5942519640683892,97 floor 4,0,450
+M2,B,Column,Governing strength,0.9375673011231653,60 floor 1,0,450
+M2,B,Column,Supplementary torsion,0.6360445147950341,200 floor 25,0,450
+M2,B,Joint,SCWB required / available,1.152990441305238,1322 X floor 13,2,864
+M2,B,Joint,Joint links,0.0,104 Y floor 1,0,900
+M2,C,Beam,Flexure and torsion,1.2346639448080643,331 START at 51.8 m,4,1778
+M2,C,Beam,Shear and torsion stress,0.7908547220075695,296 START at 48 m,0,1778
+M2,C,Beam,Links,0.9992848024017582,546 END at 71.8 m,0,1778
+M2,C,Beam,Outer legs,0.3941362342328122,362 END at 48 m,0,1778
+M2,C,Beam,Link spacing,1.0,251 START at 44 m,0,1778
+M2,C,Column,P-M-M,0.5942519640683892,97 floor 4,0,450
+M2,C,Column,Governing strength,0.9375673011231653,60 floor 1,0,450
+M2,C,Column,Supplementary torsion,0.5123188556829297,200 floor 25,0,450
+M2,C,Joint,SCWB required / available,0.9926674826318065,1322 X floor 13,0,864
+M2,C,Joint,Joint links,0.0,104 Y floor 1,0,900
+M2,D,Beam,Flexure and torsion,1.2931952274042269,331 START at 51.8 m,8,1778
+M2,D,Beam,Shear and torsion stress,0.7908547220075695,296 START at 48 m,0,1778
+M2,D,Beam,Links,0.9992848024017582,546 END at 71.8 m,0,1778
+M2,D,Beam,Outer legs,0.3941362342328122,362 END at 48 m,0,1778
+M2,D,Beam,Link spacing,1.0,251 START at 44 m,0,1778
+M2,D,Column,P-M-M,0.5942519640683892,97 floor 4,0,450
+M2,D,Column,Governing strength,0.9375673011231653,60 floor 1,0,450
+M2,D,Column,Supplementary torsion,0.5034353542133407,9 floor 13,0,450
+M2,D,Joint,SCWB required / available,0.941100513494896,1322 X floor 13,0,864
+M2,D,Joint,Joint links,0.0,104 Y floor 1,0,900
+M2,E,Beam,Flexure and torsion,1.0343652116166824,287 START at 51.8 m,4,1778
+M2,E,Beam,Shear and torsion stress,0.7908547220075695,296 START at 48 m,0,1778
+M2,E,Beam,Links,0.9992848024017582,546 END at 71.8 m,0,1778
+M2,E,Beam,Outer legs,0.3941362342328122,362 END at 48 m,0,1778
+M2,E,Beam,Link spacing,1.0,251 START at 44 m,0,1778
+M2,E,Column,P-M-M,0.5942519640683892,97 floor 4,0,450
+M2,E,Column,Governing strength,0.9375673011231653,60 floor 1,0,450
+M2,E,Column,Supplementary torsion,0.5034353542133407,9 floor 13,0,450
+M2,E,Joint,SCWB required / available,0.941100513494896,1322 X floor 13,0,864
+M2,E,Joint,Joint links,0.0,104 Y floor 1,0,900
+M2,F,Beam,Flexure and torsion,0.9998557222600696,310 START at 55.8 m,0,1778
+M2,F,Beam,Shear and torsion stress,0.7908547220075695,296 START at 48 m,0,1778
+M2,F,Beam,Links,0.9992848024017582,546 END at 71.8 m,0,1778
+M2,F,Beam,Outer legs,0.3941362342328122,362 END at 48 m,0,1778
+M2,F,Beam,Link spacing,1.0,251 START at 44 m,0,1778
+M2,F,Column,P-M-M,0.5942519640683892,97 floor 4,0,450
+M2,F,Column,Governing strength,0.9375673011231653,60 floor 1,0,450
+M2,F,Column,Supplementary torsion,0.5118477836603958,200 floor 25,0,450
+M2,F,Joint,SCWB required / available,0.9905129334513523,1322 X floor 13,0,864
+M2,F,Joint,Joint links,0.0,104 Y floor 1,0,900

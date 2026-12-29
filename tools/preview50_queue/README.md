@@ -3,6 +3,8 @@
 | Tool | Purpose |
 |---|---|
 | [stage.py](stage.py) | Build one immutable manifest, verify it against local sources and check each held job without starting a solver. |
+| [bind_trial.py](bind_trial.py) | Bind the two XY windows per layout to seven new model and configuration hashes. |
+| [elastic_trial.py](elastic_trial.py) | Check the next independent elastic job and optionally run at most one eligible layout. |
 
 Use the project Python 3.12 environment at the repository root. The only generated file is `../outputs/Study32/Queue/HeldManifest.json`. Build refuses an existing file. Verify rereads the native evidence. Check does the same and reports current blockers. Exit code 2 means held for a valid job. The manifest records argument lists for checks only. There is no dispatch command, timer or live queue integration.
 
@@ -26,3 +28,9 @@ The manifest pins the seven Preview50 build receipts, model and configuration ha
 2. Bind motion links to each new export. Verify its coupling hinge demands, wall boundaries, seismic gravity, P–Δ and 32 supports. Check the seven elastic receipts plus independent frame and connection evidence. Preserve the original M0 retry.
 3. At all 375 cuts record the six whole-section and six plate channels concurrently on every accepted step. Check signed concrete, plate and connection transfer separately. The old 0.02 s member samples cannot establish all-step interaction.
 4. Before any later launch use an isolated results root, an exclusive attempt reservation and a single dispatcher. Recheck live workers, available RAM, Windows commit and free disk immediately before a launch. The local comparison in `../outputs/Study21/global_pair.py` used three samples 30 seconds apart with 4.25 GiB of RAM and 18 GiB of disk free. The current one-sample check only identifies shortages. Preserve the existing queue, locks, completed and interrupted attempts. Repeat native validation for any changed runtime.
+
+## Review 33
+
+Use `python -B tools/preview50_queue/bind_trial.py build` once after rebuilding all seven cases. Use `verify` for immutable readback or `check` to list nonlinear holds. Each new job preserves both the P36 source record and its Preview50 parent. Neither manifest launches nonlinear tests. Signed sampling, motion links, coupling demands and nonlinear assignments remain open.
+
+`python -B tools/preview50_queue/elastic_trial.py` checks the first pending elastic layout, starting with M5. Exit 2 means held. Use `--one` only for a clear check. An active or pending P36 worker queue, a Preview50 controller, an existing attempt or low resources prevents launch. The runner reserves the isolated folder and validates the exact bound manifest, model, configuration and elastic receipt. It uses one worker and 96 modes. It issues no controls to another study. After any failure inspect the log before considering a fresh case.

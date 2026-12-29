@@ -1,0 +1,203 @@
+node,beam,zone,other,object,centre_gap_mm,top_flush_gap_mm,review
+1303,259,START,Column below,998,-26.0,-26.0,Projected overlap
+1303,259,START,Crossing beam,351 START,-20.0,-20.0,Projected overlap
+1303,351,START,Column below,998,-26.0,-26.0,Projected overlap
+1304,259,END,Column below,9,-26.0,-26.0,Projected overlap
+1304,259,END,Crossing beam,379 START,-20.0,-20.0,Projected overlap
+1304,379,START,Column below,9,-26.0,-26.0,Projected overlap
+1304,379,START,Crossing beam,269 START,-25.0,-5.0,Projected overlap
+1304,1197,END,Column below,9,-26.0,-26.0,Projected overlap
+1304,1197,END,Crossing beam,259 END,-20.0,-20.0,Projected overlap
+1304,1197,END,Crossing beam,269 START,-25.0,-5.0,Projected overlap
+1305,279,START,Column below,29,-26.0,-26.0,Projected overlap
+1305,279,START,Crossing beam,395 START,-20.0,-20.0,Projected overlap
+1305,395,START,Column below,29,-26.0,-26.0,Projected overlap
+1305,395,START,Crossing beam,269 END,-25.0,-5.0,Projected overlap
+1305,1205,END,Column below,29,-26.0,-26.0,Projected overlap
+1305,1205,END,Crossing beam,269 END,-25.0,-5.0,Projected overlap
+1305,1205,END,Crossing beam,279 START,-20.0,-20.0,Projected overlap
+1306,279,END,Column below,948,-26.0,-26.0,Projected overlap
+1306,279,END,Crossing beam,413 START,-20.0,-20.0,Projected overlap
+1306,413,START,Column below,948,-26.0,-26.0,Projected overlap
+1307,287,START,Column below,49,-26.0,-26.0,Projected overlap
+1307,287,START,Crossing beam,351 END,-20.0,-20.0,Projected overlap
+1307,287,START,Crossing beam,361 START,-20.0,-20.0,Projected overlap
+1307,351,END,Column below,49,-26.0,-26.0,Projected overlap
+1307,361,START,Column below,49,-26.0,-26.0,Projected overlap
+1308,287,END,No column below,,,,Anchorage unresolved
+1308,287,END,Crossing beam,379 END,-20.0,-20.0,Projected overlap
+1308,379,END,No column below,,,,Anchorage unresolved
+1309,295,START,No column below,,,,Anchorage unresolved
+1309,295,START,Crossing beam,395 END,-20.0,-20.0,Projected overlap
+1309,395,END,No column below,,,,Anchorage unresolved
+1310,295,END,Column below,69,-26.0,-26.0,Projected overlap
+1310,295,END,Crossing beam,413 END,-20.0,-20.0,Projected overlap
+1310,295,END,Crossing beam,423 START,-20.0,-20.0,Projected overlap
+1310,413,END,Column below,69,-26.0,-26.0,Projected overlap
+1310,423,START,Column below,69,-26.0,-26.0,Projected overlap
+2020,298,END,No column below,,,,Anchorage unresolved
+1319,303,START,Column below,89,-26.0,-26.0,Projected overlap
+1319,303,START,Crossing beam,361 END,-20.0,-20.0,Projected overlap
+1319,303,START,Crossing beam,371 START,-20.0,-20.0,Projected overlap
+1319,361,END,Column below,89,-26.0,-26.0,Projected overlap
+1319,371,START,Column below,89,-26.0,-26.0,Projected overlap
+1320,303,END,No column below,,,,Anchorage unresolved
+2021,306,START,No column below,,,,Anchorage unresolved
+1321,311,START,No column below,,,,Anchorage unresolved
+1322,311,END,Column below,109,-26.0,-26.0,Projected overlap
+1322,311,END,Crossing beam,423 END,-20.0,-20.0,Projected overlap
+1322,311,END,Crossing beam,433 START,-20.0,-20.0,Projected overlap
+1322,423,END,Column below,109,-26.0,-26.0,Projected overlap
+1322,433,START,Column below,109,-26.0,-26.0,Projected overlap
+1332,321,START,Column below,209,-26.0,-26.0,Projected overlap
+1332,321,START,Crossing beam,371 END,-20.0,-20.0,Projected overlap
+1332,321,START,Crossing beam,597 START,-20.0,-20.0,Projected overlap
+1332,371,END,Column below,209,-26.0,-26.0,Projected overlap
+1332,597,START,Column below,209,-26.0,-26.0,Projected overlap
+1333,321,END,No column below,,,,Anchorage unresolved
+1333,321,END,Crossing beam,387 START,-20.0,-20.0,Projected overlap
+1333,387,START,No column below,,,,Anchorage unresolved
+1334,331,START,No column below,,,,Anchorage unresolved
+1334,331,START,Crossing beam,403 START,-20.0,-20.0,Projected overlap
+1334,403,START,No column below,,,,Anchorage unresolved
+1335,331,END,Column below,229,-26.0,-26.0,Projected overlap
+1335,331,END,Crossing beam,433 END,-20.0,-20.0,Projected overlap
+1335,331,END,Crossing beam,567 START,-20.0,-20.0,Projected overlap
+1335,433,END,Column below,229,-26.0,-26.0,Projected overlap
+1335,567,START,Column below,229,-26.0,-26.0,Projected overlap
+1337,387,END,Column below,129,-26.0,-26.0,Projected overlap
+1337,387,END,Crossing beam,341 START,-25.0,-5.0,Projected overlap
+1337,387,END,Crossing beam,589 END,-20.0,-20.0,Projected overlap
+1337,589,END,Column below,129,-26.0,-26.0,Projected overlap
+1337,1102,START,Column below,129,-26.0,-26.0,Projected overlap
+1337,1102,START,Crossing beam,341 START,-25.0,-5.0,Projected overlap
+1337,1102,START,Crossing beam,589 END,-20.0,-20.0,Projected overlap
+1338,403,END,Column below,149,-26.0,-26.0,Projected overlap
+1338,403,END,Crossing beam,341 END,-25.0,-5.0,Projected overlap
+1338,403,END,Crossing beam,559 START,-20.0,-20.0,Projected overlap
+1338,559,START,Column below,149,-26.0,-26.0,Projected overlap
+1338,1110,START,Column below,149,-26.0,-26.0,Projected overlap
+1338,1110,START,Crossing beam,341 END,-25.0,-5.0,Projected overlap
+1338,1110,START,Crossing beam,559 START,-20.0,-20.0,Projected overlap
+2503,515,START,Column below,986,-26.0,-26.0,Projected overlap
+2503,515,START,Crossing beam,525 START,-20.0,-20.0,Projected overlap
+2503,525,START,Column below,986,-26.0,-26.0,Projected overlap
+2504,515,END,Column below,193,-26.0,-26.0,Projected overlap
+2504,515,END,Crossing beam,528 START,-20.0,-20.0,Projected overlap
+2504,528,START,Column below,193,-26.0,-26.0,Projected overlap
+2504,528,START,Crossing beam,516 START,-18.0,-16.5,Projected overlap
+2504,1220,END,Column below,193,-26.0,-26.0,Projected overlap
+2504,1220,END,Crossing beam,515 END,-20.0,-20.0,Projected overlap
+2504,1220,END,Crossing beam,516 START,-18.0,-16.5,Projected overlap
+2505,517,START,Column below,194,-26.0,-26.0,Projected overlap
+2505,517,START,Crossing beam,530 START,-20.0,-20.0,Projected overlap
+2505,530,START,Column below,194,-26.0,-26.0,Projected overlap
+2505,530,START,Crossing beam,516 END,-18.0,-16.5,Projected overlap
+2505,1221,END,Column below,194,-26.0,-26.0,Projected overlap
+2505,1221,END,Crossing beam,516 END,-18.0,-16.5,Projected overlap
+2505,1221,END,Crossing beam,517 START,-20.0,-20.0,Projected overlap
+2506,517,END,Column below,936,-26.0,-26.0,Projected overlap
+2506,517,END,Crossing beam,532 START,-20.0,-20.0,Projected overlap
+2506,532,START,Column below,936,-26.0,-26.0,Projected overlap
+2507,518,START,Column below,195,-26.0,-26.0,Projected overlap
+2507,518,START,Crossing beam,525 END,-20.0,-20.0,Projected overlap
+2507,518,START,Crossing beam,526 START,-20.0,-20.0,Projected overlap
+2507,525,END,Column below,195,-26.0,-26.0,Projected overlap
+2507,526,START,Column below,195,-26.0,-26.0,Projected overlap
+2508,518,END,No column below,,,,Anchorage unresolved
+2508,518,END,Crossing beam,528 END,-20.0,-20.0,Projected overlap
+2508,528,END,No column below,,,,Anchorage unresolved
+2509,519,START,No column below,,,,Anchorage unresolved
+2509,519,START,Crossing beam,530 END,-20.0,-20.0,Projected overlap
+2509,530,END,No column below,,,,Anchorage unresolved
+2510,519,END,Column below,196,-26.0,-26.0,Projected overlap
+2510,519,END,Crossing beam,532 END,-20.0,-20.0,Projected overlap
+2510,519,END,Crossing beam,533 START,-20.0,-20.0,Projected overlap
+2510,532,END,Column below,196,-26.0,-26.0,Projected overlap
+2510,533,START,Column below,196,-26.0,-26.0,Projected overlap
+2519,520,START,Column below,197,-26.0,-26.0,Projected overlap
+2519,520,START,Crossing beam,526 END,-20.0,-20.0,Projected overlap
+2519,520,START,Crossing beam,527 START,-20.0,-20.0,Projected overlap
+2519,526,END,Column below,197,-26.0,-26.0,Projected overlap
+2519,527,START,Column below,197,-26.0,-26.0,Projected overlap
+2520,520,END,No column below,,,,Anchorage unresolved
+2521,521,START,No column below,,,,Anchorage unresolved
+2522,521,END,Column below,198,-26.0,-26.0,Projected overlap
+2522,521,END,Crossing beam,533 END,-20.0,-20.0,Projected overlap
+2522,521,END,Crossing beam,534 START,-20.0,-20.0,Projected overlap
+2522,533,END,Column below,198,-26.0,-26.0,Projected overlap
+2522,534,START,Column below,198,-26.0,-26.0,Projected overlap
+2532,522,START,Column below,249,-26.0,-26.0,Projected overlap
+2532,522,START,Crossing beam,527 END,-20.0,-20.0,Projected overlap
+2532,522,START,Crossing beam,608 START,-20.0,-20.0,Projected overlap
+2532,527,END,Column below,249,-26.0,-26.0,Projected overlap
+2532,608,START,Column below,249,-26.0,-26.0,Projected overlap
+2533,522,END,No column below,,,,Anchorage unresolved
+2533,522,END,Crossing beam,529 START,-20.0,-20.0,Projected overlap
+2533,529,START,No column below,,,,Anchorage unresolved
+2534,523,START,No column below,,,,Anchorage unresolved
+2534,523,START,Crossing beam,531 START,-20.0,-20.0,Projected overlap
+2534,531,START,No column below,,,,Anchorage unresolved
+2535,523,END,Column below,250,-26.0,-26.0,Projected overlap
+2535,523,END,Crossing beam,534 END,-20.0,-20.0,Projected overlap
+2535,523,END,Crossing beam,578 START,-20.0,-20.0,Projected overlap
+2535,534,END,Column below,250,-26.0,-26.0,Projected overlap
+2535,578,START,Column below,250,-26.0,-26.0,Projected overlap
+2537,529,END,Column below,199,-26.0,-26.0,Projected overlap
+2537,529,END,Crossing beam,524 START,-18.0,-16.5,Projected overlap
+2537,529,END,Crossing beam,607 END,-20.0,-20.0,Projected overlap
+2537,607,END,Column below,199,-26.0,-26.0,Projected overlap
+2537,1125,START,Column below,199,-26.0,-26.0,Projected overlap
+2537,1125,START,Crossing beam,524 START,-18.0,-16.5,Projected overlap
+2537,1125,START,Crossing beam,607 END,-20.0,-20.0,Projected overlap
+2538,531,END,Column below,200,-26.0,-26.0,Projected overlap
+2538,531,END,Crossing beam,524 END,-18.0,-16.5,Projected overlap
+2538,531,END,Crossing beam,577 START,-20.0,-20.0,Projected overlap
+2538,577,START,Column below,200,-26.0,-26.0,Projected overlap
+2538,1126,START,Column below,200,-26.0,-26.0,Projected overlap
+2538,1126,START,Crossing beam,524 END,-18.0,-16.5,Projected overlap
+2538,1126,START,Crossing beam,577 START,-20.0,-20.0,Projected overlap
+1339,559,END,Column below,973,-26.0,-26.0,Projected overlap
+1339,559,END,Crossing beam,567 END,-20.0,-20.0,Projected overlap
+1339,567,END,Column below,973,-26.0,-26.0,Projected overlap
+2539,577,END,Column below,961,-26.0,-26.0,Projected overlap
+2539,577,END,Crossing beam,578 END,-20.0,-20.0,Projected overlap
+2539,578,END,Column below,961,-26.0,-26.0,Projected overlap
+1336,589,START,Column below,1023,-26.0,-26.0,Projected overlap
+1336,589,START,Crossing beam,597 END,-20.0,-20.0,Projected overlap
+1336,597,END,Column below,1023,-26.0,-26.0,Projected overlap
+2536,607,START,Column below,1011,-26.0,-26.0,Projected overlap
+2536,607,START,Crossing beam,608 END,-20.0,-20.0,Projected overlap
+2536,608,END,Column below,1011,-26.0,-26.0,Projected overlap
+633,799,START,No column below,,,,Anchorage unresolved
+633,799,START,Crossing beam,669 END,-16.0,-16.0,Projected overlap
+634,798,START,No column below,,,,Anchorage unresolved
+634,798,START,Crossing beam,679 START,-16.0,-16.0,Projected overlap
+609,795,END,No column below,,,,Anchorage unresolved
+609,795,END,Crossing beam,796 START,-16.0,-16.0,Projected overlap
+608,802,END,No column below,,,,Anchorage unresolved
+608,802,END,Crossing beam,801 END,-16.0,-16.0,Projected overlap
+1340,1094,START,Column below,1044,-26.0,-26.0,Projected overlap
+1340,1094,START,Crossing beam,1102 END,-20.0,-20.0,Projected overlap
+1340,1102,END,Column below,1044,-26.0,-26.0,Projected overlap
+1341,1094,END,Column below,1064,-26.0,-26.0,Projected overlap
+1341,1094,END,Crossing beam,1110 END,-20.0,-20.0,Projected overlap
+1341,1110,END,Column below,1064,-26.0,-26.0,Projected overlap
+2540,1124,START,Column below,1084,-26.0,-26.0,Projected overlap
+2540,1124,START,Crossing beam,1125 END,-20.0,-20.0,Projected overlap
+2540,1125,END,Column below,1084,-26.0,-26.0,Projected overlap
+2541,1124,END,Column below,1085,-26.0,-26.0,Projected overlap
+2541,1124,END,Crossing beam,1126 END,-20.0,-20.0,Projected overlap
+2541,1126,END,Column below,1085,-26.0,-26.0,Projected overlap
+1301,1189,START,Column below,1139,-26.0,-26.0,Projected overlap
+1301,1189,START,Crossing beam,1197 START,-20.0,-20.0,Projected overlap
+1301,1197,START,Column below,1139,-26.0,-26.0,Projected overlap
+1302,1189,END,Column below,1159,-26.0,-26.0,Projected overlap
+1302,1189,END,Crossing beam,1205 START,-20.0,-20.0,Projected overlap
+1302,1205,START,Column below,1159,-26.0,-26.0,Projected overlap
+2501,1219,START,Column below,1179,-26.0,-26.0,Projected overlap
+2501,1219,START,Crossing beam,1220 START,-20.0,-20.0,Projected overlap
+2501,1220,START,Column below,1179,-26.0,-26.0,Projected overlap
+2502,1219,END,Column below,1180,-26.0,-26.0,Projected overlap
+2502,1219,END,Crossing beam,1221 START,-20.0,-20.0,Projected overlap
+2502,1221,START,Column below,1180,-26.0,-26.0,Projected overlap

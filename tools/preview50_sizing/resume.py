@@ -42,6 +42,11 @@ def resume(st, out, run=False):
             for parent in (st / "Replay", st / "Revised")
             if (parent / m).exists()
         ]
+        if m == "M2" and (out / "Study33/M2Forces/M2/Done.csv").is_file():
+            require(not batch, "Duplicate M2 replay")
+            batch = [out / "Study33/M2Forces/M2"]
+            if not settled(out / "Study28/Preview50", m):
+                print(m, "combination screen available, independent stages pending")
         if batch:
             consume(batch, m, receipt["model_sha256"])
             print(m, "already checked")

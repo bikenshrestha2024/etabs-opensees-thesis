@@ -66,7 +66,28 @@ def consume(folders, layout, model):
     return dict(tables, Inputs=evidence)
 
 
-def collect(st, dest, source):
+def _check_names(rows, chs):
+    expected = {
+        "Flexure and torsion",
+        "Shear and torsion stress",
+        "Links",
+        "Outer legs",
+        "Link spacing",
+        "P-M-M",
+        "Governing strength",
+        "Supplementary torsion",
+        "SCWB required / available",
+        "Joint links",
+    }
+    if chs > 0:
+        expected.update(("Axial strength", "Apex mechanism"))
+    require(
+        len(rows) == len(expected) and {r["check"] for r in rows} == expected,
+        "Checks differ from active CHS inventory",
+    )
+
+
+def collect(st, dest, source, bound=None):
     require(not dest.exists(), "Use a fresh report directory")
     manifest = st / "Queue/HeldManifest.json"
     jobs = json.loads(manifest.read_bytes())["jobs"]
@@ -234,6 +255,9 @@ def collect(st, dest, source):
             for z in (st / "Replay", st / "Revised")
             if (z / m / "Done.csv").is_file()
         ]
+        if bound and m == "M2" and (bound / "M2Forces/M2/Done.csv").is_file():
+            require(not folders, "Duplicate M2 replay")
+            folders = [bound / "M2Forces/M2"]
         if folders:
             batch = consume(folders, m, digest)
             for name, entries in tables.items():
@@ -251,7 +275,7 @@ def collect(st, dest, source):
             for id_ in TRIALS:
                 a = [x for x in batch["Checks"] if x["trial"] == id_]
                 by = {x["check"]: float(x["ratio"]) for x in a}
-                require(len(a) == (10 if m == "M0" else 12), "Check count")
+                _check_names(a, int(next(j["chs"] for j in jobs if j["layout"] == m)))
                 count = sum(int(x["above"]) for x in a)
                 require(
                     len([x for x in batch["Flags"] if x["trial"] == id_]) == count,
@@ -385,6 +409,50 @@ def collect(st, dest, source):
     dest.mkdir(parents=True)
     save(dest / "TrialF.csv", overlay)
     shutil.copyfile(st / "IFC" / "BeamMap.csv", dest / "RevitMapping.csv")
+    if bound:
+        bound_jobs = read(bound / "Matched/MatchedJobs.csv")
+        unique(bound_jobs, "job")
+        require(
+            [r["job"] for r in bound_jobs] == ["F_" + j["id"] for j in jobs],
+            "Mismatched trial order",
+        )
+        for row in readiness:
+            name = row["layout"]
+            path = bound / "TrialF/Build" / f"Built{name}.json"
+            target = json.loads(path.read_bytes())
+            require(
+                target["layout"] == name
+                and target["parent"] == row["model_sha256"]
+                and target["trial_sha256"] == sha(dest / "TrialF.csv"),
+                "Wrong target",
+            )
+            for job in bound_jobs:
+                if not job["job"].startswith("F_" + name + "_"):
+                    continue
+                require(
+                    job["status"] == "HELD"
+                    and job["build_sha256"] == sha(path)
+                    and job["target_sha256"] == target["model_sha256"]
+                    and job["config_sha256"] == target["config"],
+                    "Changed build",
+                )
+            row.update(
+                rebuilt="ASSEMBLED",
+                target_sha256=target["model_sha256"],
+                next_action="Reanalyse new stiffness and mass. Review joints and transfer."
+                if row["replay"] == "DONE"
+                else "Await Preview50 forces and verify changed model.",
+            )
+        for row in data:
+            if row["model"] in ("TrialF", "Preview50"):
+                row["action"] = (
+                    row["action"]
+                    .replace("Rebuild before adoption.", "Reanalyse before adoption.")
+                    .replace(
+                        "Rebuild mass, stiffness and links.",
+                        "Check revised demand and links.",
+                    )
+                )
     for name, rows in dict(
         tables, Summary=summary, Queue=readiness, Sizing=data, IFC=ifcs
     ).items():
@@ -404,7 +472,7 @@ def collect(st, dest, source):
         }
         for i, r in enumerate(jobs, 1)
     ]
-    save(dest / "MatchedJobs.csv", plan)
+    save(dest / "MatchedJobs.csv", bound_jobs if bound else plan)
     print(len(data), "sizing rows,", len(summary), "trial results,", len(plan), "held")
 
 
@@ -413,5 +481,6 @@ if __name__ == "__main__":
     p.add_argument("study", type=Path)
     p.add_argument("destination", type=Path)
     p.add_argument("--evidence", type=Path, default=REPORTS / "REVIEW_30")
+    p.add_argument("--bound-study", type=Path)
     args = p.parse_args()
-    collect(args.study, args.destination, args.evidence)
+    collect(args.study, args.destination, args.evidence, args.bound_study)

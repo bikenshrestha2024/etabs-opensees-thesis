@@ -4,6 +4,7 @@
 | --- | --- |
 | [recover.py](recover.py) | Read completed independent building MRSM cases and produce a separate table of planar wall cuts. |
 | [trial_ifc.py](trial_ifc.py) | Export the Trial F beam sections to seven separate Revit coordination files. |
+| [gorkha.py](gorkha.py) | Check the P36 M5 Gorkha XY lower storey 2 cut at the recorded peak and the available signed samples. |
 
 Run from the repository root in the project Python environment with NumPy and psutil.
 Choose a fresh output directory outside the native study. The commands reproduce the
@@ -78,3 +79,7 @@ byte counts and SHA-256 values for the seven IFCs and both registers.
 These are coordination solids only. The exports omit reinforcing bars, connection
 details and clearances. They provide no analysis results, clash clearance,
 fabrication quantities or design approval.
+
+## Review 33
+
+Run `python -B tools/preview50_wall/gorkha.py ../outputs ../outputs/Study33/Wall` with a fresh output directory. The script checks the accepted-step clock and the saved member clock separately. At the governing step the signed tuple is missing. The independent component envelopes bound the shear split because link shear is zero. Interaction bounds use independent axial and bending extremes. A ratio above one on a project reference requires follow-up. The signed residual does not determine the physical interface strength.
