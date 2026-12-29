@@ -18,7 +18,7 @@ L104 is an alias of L078 for the 2016 edition of IS 13920. Historical references
 
 ## Clauses, tables, figures and pages
 
-[Building codes with every recorded place](../SOURCE_REFERENCES.md#building-codes). L341–L360 were added on 2026-12-29, for example IS 16700:2023, ACI CODE-318-25, AISC 341-22, AISC 360-22, ASCE 7-22 and IS 800:2007. Codes that are named only inside a paper have no row of their own.
+[Building codes with every recorded place](../SOURCE_REFERENCES.md#building-codes). L341–L360 and the AISC documents L414–L426 were added on 2026-12-29, for example IS 16700:2023, ACI CODE-318-25, AISC 341-22, AISC 360-22, ASCE 7-22 and IS 800:2007. Codes that are named only inside a paper have no row of their own.
 
 ## Evidence and transfer policy
 

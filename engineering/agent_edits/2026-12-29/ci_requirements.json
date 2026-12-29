@@ -1,0 +1,26 @@
+{
+  "date_utc": "2026-12-29T15:35:00Z",
+  "task": "Install the packages that the headless test check lacks",
+  "editor": "Claude Code",
+  "model": "UNKNOWN",
+  "branch": "claude/kind-heisenberg-u9et8q",
+  "base_sha": "728da682",
+  "edited_paths": [
+    "requirements-ci.txt",
+    "docs/00_REPOSITORY_ORGANIZATION.md"
+  ],
+  "existing_code": "The check stopped while loading 44 test files. 43 need threadpoolctl and one needs pandas. A clean environment then showed eleven tests that need python-docx.",
+  "read_first_contract": "AGENTS.md, READ_FIRST_PHYSICAL_MODEL_CONTRACT.md and the read-first skill. No model, load or analysis is touched.",
+  "engineering_status": "NOT_VERIFIED. Test environment only.",
+  "tests": [
+    "Clean Python 3.12 environment from requirements-ci.txt: pip check without conflicts",
+    "GitHub run 52550020501 on 058b178a: 9,229 passed, 161 skipped, 3 failed in 9 min 48 s of the 20 min limit",
+    "Clean environment in the cloud container: 8,994 passed, 7 failed. Four of them fail only there: two need tkinter, one meets a zombie process and one needs a commit that the shallow clone lacks"
+  ],
+  "open_failures": [
+    "tests/test_excel_publication.py: two workbooks from c1ae9eef and 2e3592a7 lie in docs/validation/20261227_DEPTH650_4000 and are not in excel/WORKBOOK_CATALOG.json",
+    "tests/test_nltha_vv_register.py: active_timing.py (2990f1e1) and composite_shear.py (c21c29dd) belong to no step and are not declared in tools/build_nltha_vv_register.py",
+    "tests/test_progress_board.py: row 20 of WORK_BOARD.csv has the state IN_PROGRESS since c21c29dd, but the board knows DONE, DOING, NEXT and WAITING"
+  ],
+  "handoff": "The three open failures belong to the owners of those files. No test was skipped, disabled or changed."
+}
