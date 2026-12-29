@@ -1022,6 +1022,7 @@ Date,Editor,Model,Title,Path
 2026-12-28,Claude Code,Claude Opus 5.6,"Start the next run when one ends, also when memory is short",engineering/agent_edits/2026-12-28/queue_memory_of_running_solvers.json
 2026-12-28,Claude Code,Claude Opus 5.6,Let a queue be handed over a second time,engineering/agent_edits/2026-12-28/queue_takeover_ignores_itself.json
 2026-12-28,Claude Code,Claude Opus 5.6,"Run form with filters, record times, sizes and strengths, and a remark on runs to repeat",engineering/agent_edits/2026-12-28/run_form_filters_and_sizes.json
+2026-12-29,Claude Code,UNKNOWN,Fill the missing pages of AISC 341-22 and 360-22 from the supplied originals and list the other supplied AISC documents,engineering/agent_edits/2026-12-29/aisc_pages.json
 2026-12-29,Claude Code,UNKNOWN,Install the packages that the headless test check lacks,engineering/agent_edits/2026-12-29/ci_requirements.json
 2026-12-29,Codex,GPT-6,"Compare Gorkha P36 pier cuts, plate actions and device work through 24 windows",engineering/agent_edits/2026-12-29/gorkha_25.json
 2026-12-29,Codex,GPT-6,Compare the completed matched M6 Loma Prieta XY axial pair separately from the 26 P36 windows,engineering/agent_edits/2026-12-29/m6_axial_26.json

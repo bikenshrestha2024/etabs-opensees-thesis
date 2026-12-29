@@ -12,11 +12,13 @@ Reads the registers that already hold locators and joins them by source ID:
   NBC_REGISTER        docs/nbc105/normative_register/NORMATIVE_REGISTER.csv
   REPORT_SOURCES      components/validation/report_sources.py
   READING_DIGEST      LITERATURE/PAPER_DIGESTS/L*_digest.md
+  DOCUMENT_CHECK      LITERATURE/CODE_PAGES.csv, pages looked up in the document itself
   CITED_IN_REPOSITORY code and paper citations in the program, the guides and the viva notes
 
 A place is only split into columns, never guessed. ``Recorded_as`` keeps the original wording. ``Page_basis`` is RECORDED when the page stands in the
 evidence, SAME_PLACE when another citation gives one page for the same table, figure or equation, NBC_REGISTER when it is the page where that clause, table
-or figure starts in NORMATIVE_REGISTER.csv, and MISSING when no page is recorded.
+or figure starts in NORMATIVE_REGISTER.csv, and MISSING when no page is recorded. ``CODE_PAGES.csv`` also gives the PDF page of the other printed pages of
+the same document.
 No PDF is opened and no network is used.
 
     python tools/build_source_locators.py            write LITERATURE/SOURCE_LOCATORS.csv, SOURCE_REFERENCES.csv and SOURCE_REFERENCES.md
@@ -39,6 +41,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+CODE_PAGES = "LITERATURE/CODE_PAGES.csv"
 LOCATORS, REFERENCES, READABLE = "LITERATURE/SOURCE_LOCATORS.csv", "LITERATURE/SOURCE_REFERENCES.csv", "LITERATURE/SOURCE_REFERENCES.md"
 PLACE = ("Clause", "Table", "Figure", "Equation")
 LOCATOR_FIELDS = ("ID", "Type", "Authors", "Year", "Title", "DOI", *PLACE, "Page", "PDF_page", "Page_basis", "Subject", "Recorded_as", "Evidence", "Used_in", "Link")
@@ -49,7 +52,7 @@ METADATA_ONLY = frozenset({"L018", "L021", "L023", "L176", "L177", "L178"})
 SAME_SOURCE = {"L104": "L078"}
 
 # ---------------------------------------------------------------- places inside a text
-_NUM = r"(?:[A-Z]{1,3}[.\-]?)?\d+[A-Za-z]?(?:[.\-/]\d+[A-Za-z]?)*"
+_NUM = r"(?:[A-Z]{1,3}[.\-]?)?\d+[A-Za-z]?(?:[.\-/]\d+[A-Za-z]?)*(?:-[A-Z](?![\w.\-]))?"
 _ITEM = rf"(?:\((?:{_NUM}|[a-z])\)|{_NUM}(?:\s?\((?:\d{{1,2}}[a-z]?|[a-zA-Z]|[ivx]{{1,4}})\))*|[IVX]{{1,5}}\b)(?![\d])"
 _RANGE = rf"{_ITEM}(?:\s?(?:–|—|-|\bto\b)\s?(?:{_ITEM}|\([a-z]\)))?"
 _KINDS = {
@@ -176,6 +179,8 @@ CODES = {
     "L069": r"IS[ :]?456(?:[-: ]+2000)?\b", "L077": r"IS[ :]?1786(?:[-: ]+2008)?\b", "L078": r"IS[ :]?13920(?:[-: ]+2016)?\b(?![-: ]*1993)", "L341": r"IS[ :]?16700(?:[-: ]+2023)?\b",
     "L350": r"IS[ :]?800(?:[-: ]+2007)?\b", "L351": r"IS[ :]?1893(?: ?\(?Part ?1\)?)?(?:[-: ]+2016)?\b", "L358": r"IS[ :]?875 ?\(?Part ?2\)?(?:[-: ]+1987)?",
     "L342": r"ACI (?:CODE-)?318-25", "L343": r"ACI 318-19", "L344": r"AISC 341-22", "L345": r"AISC 342(?:-22)?\b", "L346": r"AISC 360-22", "L356": r"AISC 341-10", "L357": r"AISC 360-16",
+    "L414": r"AISC 303(?:-22)?\b", "L415": r"AISC 313-21", "L416": r"AISC 313-25", "L417": r"AISC 370-21", "L418": r"AISC 370-25", "L421": r"AISC N690(?:-24)?\b", "L422": r"AISC 207-25",
+    "L423": r"AISC 420-25",
     "L347": r"ASCE(?:/SEI)? ?7-22", "L348": r"ASCE(?:/SEI)? ?41-23", "L349": r"ASCE(?:/SEI)? ?41-17", "L353": r"FEMA[ -]?356\b", "L355": r"LATBSDC(?: 2020)?\b",
     "L068": r"EN[ -]?1992-1-1:2023", "L352": r"EN[ -]?1992-1-1:2004(?:\+AC2?(?::2010)?)?"}
 # Official pages of sources without a DOI, as already linked in this repository.
@@ -183,7 +188,10 @@ LINKS = {
     "L341": "https://www.services.bis.gov.in/tmp/CED20920094_14092023_1.pdf", "L069": "https://www.services.bis.gov.in/tmp/SR456.pdf", "L077": "https://services.bis.gov.in/tmp/SR1786.pdf",
     **dict.fromkeys(("L078", "L350", "L351", "L358"), "https://standards.bis.gov.in/website/standard-details"),
     "L342": "https://www.concrete.org/topicsinconcrete/318buildingcodeportal.aspx", "L344": "https://www.aisc.org/globalassets/aisc/publications/standards/a341-22w.pdf",
-    "L345": "https://www.aisc.org/globalassets/aisc/publications/standards/a342-22w.pdf", "L346": "https://www.aisc.org/2022spec",
+    "L345": "https://www.aisc.org/globalassets/aisc/publications/standards/a342-22w.pdf", "L346": "https://www.aisc.org/globalassets/aisc/publications/standards/a360-22w.pdf",
+    "L414": "https://www.aisc.org/2022code", "L421": "https://www.aisc.org/aisc/publications/current-standards/aisc-n690/",
+    **dict.fromkeys(("L416", "L418"), "https://www.aisc.org/news/aisc-releases-updated-structural-stainless-steel-standards-ansiaisc-370-25-and-ansiaisc-313-25/"),
+    **dict.fromkeys(("L424", "L425"), "https://www.aisc.org/aisc/publications/steel-construction-manual/"),
     "L357": "https://www.aisc.org/globalassets/aisc/publications/standards/a360-16-spec-and-commentary_march-2021.pdf", "L353": "https://www.nehrp.gov/pdf/fema356.pdf",
     "L354": "https://iisee.kenken.go.jp/worldlist/37_Nepal/Nepal%20NBC%20105%202020.pdf", "L355": "https://www.latallbuildings.org/documents", "L359": "https://www.dudbc.gov.np/pages/24231978/",
     "L360": "https://www.dudbc.gov.np/pages/24231978/", "L406": "https://www.nehrp.gov/pdf/nistgcr10-917-5.pdf", "L407": "https://peer.berkeley.edu/publications/2002-08",
@@ -269,11 +277,38 @@ def _nbc_register():
     return out, pages, pdf
 
 
+def _page_name(page):
+    """The part of a printed page name before its number, such as 9.1- in 9.1-126."""
+    return re.match(r"(?:[\d.]+-|[A-Z]+-)?(?=\d)", page)[0]
+
+
+def _pdf_offsets():
+    """PDF page minus printed page for each document and page name in CODE_PAGES.csv. [REF docs/source/tools/build_source_locators.py.md]"""
+    number = lambda text: int(re.match(r"\d+", text)[0])
+    found = defaultdict(set)
+    for row in _read(CODE_PAGES):
+        name = _page_name(row["Page"])
+        found[row["ID"], name].add(number(row["PDF_page"]) - number(row["Page"][len(name):]))
+    if wrong := [key for key, offsets in found.items() if len(offsets) > 1]:
+        raise SystemExit(f"{CODE_PAGES} gives different PDF pages for the same printed pages: {wrong}")
+    return {key: offsets.pop() for key, offsets in found.items()}
+
+
+def _with_pdf_page(source, place, offsets):
+    """Add the PDF page to a printed page of a document in CODE_PAGES.csv. [REF docs/source/tools/build_source_locators.py.md]"""
+    if place["PDF_page"] or not re.match(r"(?:[\d.]+-|[A-Z]+-)?\d", place["Page"]):
+        return place
+    name = _page_name(place["Page"])
+    if (source, name) not in offsets:
+        return place
+    return place | {"PDF_page": re.sub(r"\d+", lambda m: str(int(m[0]) + offsets[source, name]), place["Page"].replace(name, "") if name else place["Page"])}
+
+
 def _add(out, source, text, subject, evidence, used="", pages=("", "")):
     if re.search(r"Not read here|^Full reading pending$|^Whole paper$", text):
         return
     found = places(text)
-    if not found and evidence != "VALUE_REGISTER":
+    if not found and evidence not in ("VALUE_REGISTER", "DOCUMENT_CHECK"):
         return
     if not found:       # a section without a number is named by its heading
         found = [dict.fromkeys((*PLACE, "Page", "PDF_page"), "") | {"Clause": _short(re.sub(r"^.{0,40}?\b(?:19|20)\d\d\b\s*", "", text), 80)}]
@@ -314,6 +349,8 @@ def _registers(index):
         place = {k: "" for k in PLACE} | {k: v for found in places(row["table_or_figure"])[:1] for k, v in found.items() if k in PLACE and v}
         out.append((source, _tidy(source, place | {"Clause": number, "Page": row["printed_page"], "PDF_page": row["pdf_page"]}), _short(row["quantity"]),
                     _short(" · ".join(filter(None, (row["clause"], row["table_or_figure"])))), "CODE_VALUE_REGISTER", ""))
+    for row in _read(CODE_PAGES):
+        _add(out, row["ID"], row["Place"], row["Use"], "DOCUMENT_CHECK", "", (row["Page"], row["PDF_page"]))
     for path in sorted((ROOT / "LITERATURE/PAPER_DIGESTS").glob("L*_digest.md")):
         for line in path.read_text(encoding="utf-8").splitlines():
             if (item := re.match(r"- ([^:]+): (.+)", line)) and places(item[2]):
@@ -344,7 +381,7 @@ def _tail(text, at):
 
 def _citations(index, same):
     """Places that follow the name, the ID or the DOI of a source in the program, the guides and the viva notes."""
-    names = [(source, re.compile(rf"(?<![A-Za-z0-9])(?:{name})")) for source, name in CODES.items()]
+    names = [(source, re.compile(name)) for source, name in CODES.items()]        # starts with fixed letters, so the search is fast
     aliases = _other_ids() | same
     known = sorted(((row["DOI"].lower(), row["ID"]) for row in index if row["DOI"]), key=lambda d: -len(d[0]))
     prefix = defaultdict(list)
@@ -355,7 +392,7 @@ def _citations(index, same):
     found = defaultdict(dict)
     for path in sorted(p for p in listed if p and not SKIP.search(p) and (ROOT / p).is_file()):
         text = (ROOT / path).read_text(encoding="utf-8", errors="replace")
-        hits = [(source, m.end()) for source, name in names for m in name.finditer(text)]
+        hits = [(source, m.end()) for source, name in names for m in name.finditer(text) if not re.match(r"[A-Za-z0-9]", text[m.start() - 1:m.start()])]
         hits += [(aliases.get(m[1], m[1]), m.end()) for m in re.finditer(r"(?<=\[REF )([LRE]\d{2,3})\b", text)]
         for m in re.finditer(r"10\.\d{4,9}/[^\s\"<>|`\]]+", text):
             written = urllib.parse.unquote(m[0]).lower()
@@ -383,12 +420,12 @@ def _citations(index, same):
 def source_type(row):
     """Building code, journal paper, report, thesis, dataset, book or web page. [REF docs/source/tools/build_source_locators.py.md]"""
     title, where, everything = row["Title"], row["Journal_or_report"], f"{row['Title']} {row['Journal_or_report']}".lower()
-    if re.match(r"(?:NBC|IS|EN|ANSI/AISC|ASCE/SEI|ACI(?: CODE)?|FEMA)[ -]?\d", title) or "LATBSDC" in where:
+    if re.match(r"(?:NBC|IS|EN|(?:ANSI/)?AISC|ASCE/SEI|ACI(?: CODE)?|FEMA)[ -]?N?\d|RCSC Specification", title) or "LATBSDC" in where:
         return "Building code"
     if re.match(r"fib Model Code", title):
         return "Model code"
     for name, words in (("Dataset", r"dataset"), ("Thesis", r"thesis|dissertation"), ("Conference paper", r"conference|wcee|poster|smirt|anwenderforum|proceedings|computing in civil"),
-                        ("Book", r"textbook|iuss press|numerical techniques for"), ("Report", r"\bpeer report|nist|nceer|technical report|damper manual|iabse reports|technical document|report to the"),
+                        ("Book", r"textbook|manual companion|iuss press|numerical techniques for"), ("Report", r"\bpeer report|nist|nceer|technical report|damper manual|iabse reports|technical document|report to the"),
                         ("Web page or slides", r"documentation|github|slides|design aid|website|presentation")):
         if re.search(words, everything):
             return name
@@ -409,7 +446,7 @@ def collect():
     by_id = {row["ID"]: row for row in index}
     nbc_rows, nbc_pages, nbc_pdf = _nbc_register()
     registers, same = _registers(index)
-    merged = {}
+    offsets, merged = _pdf_offsets(), {}
     for source, place, subject, text, evidence, used in (*nbc_rows, *registers, *_citations(index, same)):
         source = SAME_SOURCE.get(source, source)
         if source not in by_id:
@@ -428,6 +465,7 @@ def collect():
                 subject = hit[1].capitalize() if hit[1].isupper() else hit[1]
             if place["Page"].isdigit() and not place["PDF_page"]:
                 place = place | {"PDF_page": nbc_pdf(int(place["Page"]))}
+        place = _with_pdf_page(source, place, offsets)
         key = (source, *(place[k] for k in (*PLACE, "Page", "PDF_page")))
         row = merged.setdefault(key, {"basis": basis, "Subject": {}, "Recorded_as": {}, "Evidence": {}, "Used_in": {}})
         row["basis"] = "RECORDED" if "RECORDED" in (basis, row["basis"]) else basis
@@ -444,7 +482,9 @@ def collect():
     for key in [k for k in merged if any(k[2:5]) and not (k[5] or k[6])]:
         known = seen.get((key[0], *next((kind, value) for kind, value in zip(PLACE[1:], key[2:5]) if value)), ())
         if known and max(len({page for page, _ in known if page}), len({pdf for _, pdf in known if pdf})) == 1 and (all(page for page, _ in known) or all(pdf for _, pdf in known)):
-            merged[(*key[:5], max(page for page, _ in known), max(pdf for _, pdf in known))] = merged.pop(key) | {"basis": "SAME_PLACE"}
+            target = (*key[:5], max(page for page, _ in known), max(pdf for _, pdf in known))
+            if target not in merged:        # otherwise the next step joins the two and keeps the evidence of both
+                merged[target] = merged.pop(key) | {"basis": "SAME_PLACE"}
     # A citation without a page joins the same place that has one.
     paged = defaultdict(list)
     for key in merged:

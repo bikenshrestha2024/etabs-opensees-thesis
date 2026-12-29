@@ -27,6 +27,7 @@ def split(text):
     ("Table 1 p. 7, Fig. 5 p. 9", [{"Table": "1", "Page": "7"}, {"Figure": "5", "Page": "9"}]),
     ("§5.2, Table 5-1, printed p. 30 / PDF p. 53", [{"Clause": "5.2", "Table": "5-1", "Page": "30", "PDF_page": "53"}]),
     ("p. 308, Table 2", [{"Table": "2", "Page": "308"}]),
+    ("Table 4-E, p. 125", [{"Table": "4-E", "Page": "125"}]),
     ("p. 20 text vs Table 8", [{"Page": "20"}, {"Table": "8"}]),
     ("Eqs. (2), (3), (5), pp. 389–391", [{"Equation": "2; 3; 5", "Page": "389–391"}]),
     ("§5.2, p. 77, Eqs. 5.2.1 and 5.2.3", [{"Clause": "5.2", "Equation": "5.2.1; 5.2.3", "Page": "77"}]),
@@ -90,6 +91,32 @@ def test_nbc_places_agree_with_the_normative_register():
             if row[kind] and row[kind] != "C-1" and ";" not in row[kind] and row["Page"].isdigit() and not any(row[k] for k in build.PLACE if k != kind) and (kind, row[kind]) in pages:
                 assert abs(int(row["Page"]) - int(pages[kind, row[kind]][0])) <= 1, row
     assert any(r["Clause"] == "5.2" and r["Page"] == "30" for r in found)
+
+
+def test_checked_pages_fill_the_places_of_their_document():
+    checked, found = rows(build.CODE_PAGES), rows(build.LOCATORS)
+    index = {r["ID"]: r for r in rows("LITERATURE/MASTER_LITERATURE_INDEX.csv")}
+    assert len({(r["ID"], r["Place"]) for r in checked}) == len(checked)
+    held = Counter((r["ID"], r["Page"], r["PDF_page"]) for r in found if "DOCUMENT_CHECK" in r["Evidence"])
+    for row in checked:
+        assert row["ID"] in index and row["Use"] and re.fullmatch(r"\d{4}-\d\d-\d\d", row["Checked_on"]), row
+        assert held[row["ID"], row["Page"], row["PDF_page"]], row
+    # AISC 341-22 and 360-22 have no place without a page. The PDF page of the web edition is 54 and 68 more than the printed one.
+    for source, name, more in (("L344", "9.1-", 54), ("L346", "16.1-", 68)):
+        places = [r for r in found if r["ID"] == source]
+        assert places and all(r["Page"] and r["PDF_page"] for r in places)
+        for row in places:
+            assert [int(n) + more for n in re.findall(r"\d+", row["Page"].replace(name, ""))] == [int(n) for n in re.findall(r"\d+", row["PDF_page"])], row
+    assert next(r for r in found if r["ID"] == "L344" and r["Clause"] == "H6.6d")["Page"] == "9.1-127"
+    assert not any(r["Clause"] == "D2.8" for r in found if r["ID"] == "L346")        # the steel anchor clause belongs to 341-22
+
+
+def test_pdf_page_of_a_printed_page():
+    offsets = {("X", "9.1-"): 54, ("X", "I-"): 296, ("Y", ""): 10}
+    pdf = lambda source, page: build._with_pdf_page(source, {"Page": page, "PDF_page": ""}, offsets)["PDF_page"]
+    assert pdf("X", "9.1-126–127") == "180–181" and pdf("X", "I-83") == "379" and pdf("Y", "7") == "17"
+    assert pdf("X", "9.1-75 and 76") == "129 and 130" and pdf("X", "9.1-69–9.1-70") == "123–124"
+    assert pdf("X", "12") == pdf("Z", "9.1-5") == pdf("X", "") == ""
 
 
 def test_lookup():

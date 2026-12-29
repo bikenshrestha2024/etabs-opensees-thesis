@@ -7,7 +7,7 @@ Rows of the literature map that no code cites. Regenerate with `python tools/bui
 | BACKGROUND_ONLY | 57 |
 | CODE_CLAUSE_SOURCE | 22 |
 | IMPLEMENTATION_CANDIDATE | 6 |
-| REVIEW_NEEDED | 137 |
+| REVIEW_NEEDED | 149 |
 
 | Class | ID | Map status | Title | Note |
 |---|---|---|---|---|
@@ -233,3 +233,15 @@ Rows of the literature map that no code cites. Regenerate with `python tools/bui
 | REVIEW_NEEDED | L411 | UNIMPLEMENTED | Database of Diagonally-Reinforced Concrete Coupling Beams | No class assigned; read the master row and decide. |
 | REVIEW_NEEDED | L412 | UNIMPLEMENTED | Dynamics of Structures: Theory and Applications to Earthquake Engineering | No class assigned; read the master row and decide. |
 | REVIEW_NEEDED | L413 | UNIMPLEMENTED | Fluid Viscous Dampers: General Guidelines for Engineers Including a Brief Histor | No class assigned; read the master row and decide. |
+| REVIEW_NEEDED | L414 | UNIMPLEMENTED | ANSI/AISC 303-22 Code of Standard Practice for Steel Buildings and Bridges | No class assigned; read the master row and decide. |
+| REVIEW_NEEDED | L415 | UNIMPLEMENTED | AISC 313-21 Code of Standard Practice for Structural Stainless Steel Buildings | No class assigned; read the master row and decide. |
+| REVIEW_NEEDED | L416 | UNIMPLEMENTED | ANSI/AISC 313-25 Code of Standard Practice for Structural Stainless Steel Buildi | No class assigned; read the master row and decide. |
+| REVIEW_NEEDED | L417 | UNIMPLEMENTED | ANSI/AISC 370-21 Specification for Structural Stainless Steel Buildings | No class assigned; read the master row and decide. |
+| REVIEW_NEEDED | L418 | UNIMPLEMENTED | ANSI/AISC 370-25 Specification for Structural Stainless Steel Buildings | No class assigned; read the master row and decide. |
+| REVIEW_NEEDED | L419 | UNIMPLEMENTED | RCSC Specification for Structural Joints Using High-Strength Bolts, 2020 edition | No class assigned; read the master row and decide. |
+| REVIEW_NEEDED | L420 | UNIMPLEMENTED | RCSC Specification for Structural Joints Using High-Strength Bolts, 2025 edition | No class assigned; read the master row and decide. |
+| REVIEW_NEEDED | L421 | UNIMPLEMENTED | ANSI/AISC N690-24 Specification for Safety-Related Steel Structures for Nuclear  | No class assigned; read the master row and decide. |
+| REVIEW_NEEDED | L422 | UNIMPLEMENTED | AISC 207-25 Standard for Certification Programs | No class assigned; read the master row and decide. |
+| REVIEW_NEEDED | L423 | UNIMPLEMENTED | AISC 420-25/SSPC-QP3 Certification Standard for Shop Application of Complex Prot | No class assigned; read the master row and decide. |
+| REVIEW_NEEDED | L424 | UNIMPLEMENTED | Companion to the AISC Steel Construction Manual, Volume 1: Design Examples, Vers | No class assigned; read the master row and decide. |
+| REVIEW_NEEDED | L425 | UNIMPLEMENTED | Companion to the AISC Steel Construction Manual, Volume 2: Design Tables, Versio | No class assigned; read the master row and decide. |

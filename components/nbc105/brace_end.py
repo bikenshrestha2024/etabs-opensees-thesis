@@ -123,7 +123,7 @@ def embedded_plate(tube, *, length=EMBEDDED[0], depth=EMBEDDED[1], pitch=EMBEDDE
     rows = []
     for name, (side, lift) in stages.items():
         _, _, h, v = stud_forces(length, depth, pitch, (side * along, lift * up), side * along * ARM_MM / 1e3)
-        rows.append(_row(name, "ANSI/AISC 360-22 §I8.3a, Eq. I8-3, p. 16.1-117, with §D2.8 of 341-22, p. 9.1-35", np.hypot(h, v).max(), stud.V))
+        rows.append(_row(name, "ANSI/AISC 360-22 §I8.3a, Eq. I8-3, p. 16.1-117, with ANSI/AISC 341-22 §D2.8, p. 9.1-35", np.hypot(h, v).max(), stud.V))
     return rows
 
 
