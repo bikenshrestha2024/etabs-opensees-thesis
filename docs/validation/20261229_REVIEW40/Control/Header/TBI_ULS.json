@@ -1,0 +1,10 @@
+{
+  "limit_state": "ULS",
+  "soil": "C",
+  "Z": 0.35,
+  "I": 1.0,
+  "rmu": 3.5,
+  "omegau": 1.4,
+  "omegas": 1.2,
+  "damping": 0.05
+}

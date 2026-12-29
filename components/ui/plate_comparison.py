@@ -1,0 +1,247 @@
+"""Depth650 Studio plate tab and standalone local comparison window."""
+import csv
+import hashlib
+import io
+import os
+from pathlib import Path
+import sys
+import tkinter as tk
+from tkinter import ttk
+
+from components.ui import plate_batch as batch
+
+TEAL = "#15576b"
+NAVY = "#22384b"
+MUTED = "#536676"
+PINS = {
+    "CaseStoreys.csv": "b18e5a55dc64080d25bb6a1ad197e87ffa95f9439e5ff4cd3e11bb5b4652f610",
+    "M5.csv": "b2554de5a822cbe2fa197dae1f7a23c659ef5aa73e92f494828057baa9a587c5",
+    "Native.csv": "4fa1e0367ae5bb378fb267587c0caf1e6a3c5fcee27456de858c76ebb9c6e6f3",
+}
+NAMES = {"L5R40": "55 on 1–5", "U55R39": "55 throughout", "C36R40": "36 throughout"}
+
+
+def rows(folder, name):
+    raw = (folder / name).read_bytes()
+    if hashlib.sha256(raw.replace(b"\r\n", b"\n")).hexdigest() != PINS[name]:
+        raise ValueError("Unmatched Review 40 table  ·  " + name)
+    return list(csv.DictReader(io.StringIO(raw.decode("utf-8-sig"))))
+
+
+def floors(records, case="All", event="All", axis="All", flagged=False):
+    """Maximize each check separately, with the controlling combined-action location."""
+    for z in range(1, 26):
+        selected = [r for r in records if int(r["storey"]) == z and
+                    all(choice in ("All", r[k]) for choice, k in
+                        [(case, "layout"), (event, "event"), (axis, "axis")])]
+        if not selected:
+            continue
+        known = [r for r in selected if r["ref36"] and r["ref55"]]
+        old = max(known, key=lambda r: float(r["ref36"]), default=None)
+        v = max(float(r["whole36"]) for r in selected)
+        plate = max(float(r["web36"]) for r in selected)
+        w = 55 if z <= 5 else 36
+        a = float(old["ref36"]) if old else None
+        b = max((float(r["ref55"]) for r in known), default=None)
+        tag = "over" if v > 1 or plate > 1 else "missing" if not old else "ref" if a > 1 else "normal"
+        if flagged and tag == "normal" and len(known) == len(selected):
+            continue
+        location = "No simultaneous plate actions" if old is None else "  ".join(
+            old[k] for k in ("layout", "event", "axis", "ref36_cut"))
+        fmt = lambda x: "—" if x is None else f"{x:.5f}"
+        yield tag, (z, w, fmt(v), fmt(plate), fmt(a), fmt(b if z <= 5 else a), fmt(b),
+                    fmt(v * 36 / w), f"{len(known)}/{len(selected)}", location)
+
+
+def table(parent, schema, height, grow=False):
+    frame = ttk.Frame(parent)
+    frame.pack(fill="both" if grow else "x", expand=grow)
+    tree = ttk.Treeview(frame, columns=[str(i) for i in range(len(schema))],
+                        show="headings", height=height, selectmode="browse")
+    for i, (label, size) in enumerate(schema):
+        anchor = "w" if i in (0, len(schema) - 1) else "center"
+        tree.heading(str(i), text=label, anchor=anchor)
+        tree.column(str(i), width=size, minwidth=size, stretch=True, anchor=anchor)
+    for tag, colour in (("over", "#f9dbd6"), ("ref", "#fff0ca"), ("missing", "#ede6f9"),
+                        ("normal", "#f1f7f9"), ("live", "#d7f0ea")):
+        tree.tag_configure(tag, background=colour, foreground=NAVY)
+    x = ttk.Scrollbar(frame, orient="horizontal", command=tree.xview)
+    x.pack(side="bottom", fill="x")
+    y = ttk.Scrollbar(frame, orient="vertical", command=tree.yview)
+    y.pack(side="right", fill="y")
+    tree.configure(xscrollcommand=x.set, yscrollcommand=y.set)
+    tree.pack(fill="both", expand=True)
+    return tree
+
+
+class PlateTab:
+    def __init__(self, book, root, *, standalone=False):
+        self.book, self.study = book, batch.locate()
+        page = self.page = ttk.Frame(book, padding=6)
+        book.add(page, text="16   Plate comparison")
+        self.folder = next((f / batch.REPORT for f in [batch.CODE, Path(root), Path(root).parent]
+                            if (f / batch.REPORT / "CaseStoreys.csv").is_file()), batch.CODE / batch.REPORT)
+        top = ttk.Frame(page)
+        top.pack(fill="x")
+        ttk.Label(top, text="M5   /   600 mm wall", foreground=TEAL,
+                  font=("Segoe UI", 11, "bold")).pack(side="left", padx=(2, 12))
+        self.run = ttk.Button(top, text="Run isolated ESM + MRSM", command=self.start)
+        self.run.pack(side="left")
+        self.pause = ttk.Button(top, text="Pause after model", command=self.hold)
+        self.pause.pack(side="left", padx=5)
+        ttk.Button(top, text="Refresh", command=self.refresh).pack(side="left")
+        for label, ext in [("Word", "docx"), ("Excel", "xlsx"), ("Results", "")]:
+            ttk.Button(top, text=label, width=8, command=lambda t=ext: self.open(t)).pack(side="right")
+        self.message = ttk.Label(page, text="", foreground=TEAL, width=1)
+        self.message.pack(fill="x", pady=3)
+        self.summary = table(page, [("Plate mm", 124), ("Steel m³", 76), ("Added kN", 86),
+                                    ("T1 s", 72), ("Mass X %", 83), ("Mass Y %", 83),
+                                    ("Gravity", 83), ("TBI peak", 104), ("ULS progress", 128)], 3)
+        self.detail = ttk.Label(page, width=1, foreground=MUTED)
+        self.detail.pack(fill="x", pady=3)
+        self.summary.bind("<<TreeviewSelect>>", self.show_results)
+        self.filters = []
+        line = ttk.Frame(page)
+        line.pack(fill="x", pady=(4, 5))
+        ttk.Label(line, text="P36 histories", foreground=TEAL, font=("Segoe UI", 10, "bold")).pack(side="left")
+        for title, values, width in (("Case", [f"M{i}" for i in range(7)], 6),
+                                     ("Motion", ["Gorkha", "Chi-Chi", "Loma Prieta"], 13),
+                                     ("Axis", ["XY", "YX"], 6)):
+            ttk.Label(line, text=title).pack(side="left", padx=(9, 3))
+            box = ttk.Combobox(line, values=["All"] + values, state="readonly", width=width)
+            box.current(0)
+            box.bind("<<ComboboxSelected>>", self.filter)
+            box.pack(side="left")
+            self.filters.append(box)
+        self.flagged = tk.BooleanVar(page)
+        ttk.Checkbutton(line, text="Flags or gaps", variable=self.flagged, command=self.filter).pack(side="left", padx=7)
+        self.count = ttk.Label(line, foreground=TEAL)
+        self.count.pack(side="left")
+        self.foot = ttk.Label(page, text="Red = shear screen over 1    •    Gold = combined reference above 1"
+                              "    •    Coverage = windows with N, M and V. Revised ratios hold P36 forces fixed.",
+                              foreground=MUTED, width=1)
+        self.foot.pack(side="bottom", fill="x", pady=(4, 0))
+        self.grid = table(page, [("Floor", 52), ("L5 mm", 57), ("P36 pier", 75), ("P36 steel", 80),
+                                 ("P36 N-M-V", 90), ("L5 N-M-V", 85), ("U55 N-M-V", 96),
+                                 ("L5 pier", 73), ("Coverage", 78), ("P36 combined reference location", 267)], 6, True)
+        self.records, self.jobs = [], {}
+        self.timer = None
+        book.bind("<<NotebookTabChanged>>", self.visible, add="+")
+        page.bind("<Destroy>", self.close, add="+")
+        if standalone:
+            book.select(page)
+            self.refresh()
+
+    def close(self, event):
+        if event.widget is self.page and self.timer:
+            self.page.after_cancel(self.timer)
+            self.timer = None
+
+    def visible(self, _):
+        if self.book.select() == str(self.page) and not self.timer:
+            self.refresh()
+
+    def filter(self, *_):
+        data = list(floors(self.records, *(b.get() for b in self.filters), self.flagged.get()))
+        self.grid.delete(*self.grid.get_children())
+        for tag, values in data:
+            self.grid.insert("", "end", values=values, tags=(tag,))
+        self.count.configure(text=f"{len(data)} floors  ·  fixed forces only")
+
+    def refresh(self):
+        try:
+            self.records = rows(self.folder, "CaseStoreys.csv")
+            self.info = rows(self.folder, "M5.csv")
+            self.filter()
+            self.tick()
+        except (OSError, ValueError, KeyError) as exc:
+            self.run.configure(state="disabled")
+            self.message.configure(text=str(exc))
+
+    def tick(self):
+        if self.timer:
+            self.page.after_cancel(self.timer)
+            self.timer = None
+        if self.book.select() != str(self.page):
+            return
+        self.run.configure(state="disabled")
+        self.pause.configure(state="disabled")
+        try:
+            pending = False
+            for r in self.info:
+                k = r["study"]
+                head, stage, self.jobs[k] = batch.snapshot(self.study, k)
+                pending |= stage == "Waiting"
+                values = [NAMES[k], *[f"{float(r[f]):,.{d}f}" for f, d in
+                          (("volume_m3", 2), ("added_kN", 1), ("T1_s", 4), ("X_pct", 2), ("Y_pct", 2))],
+                          "6 / 6", head, stage]
+                if not self.summary.exists(k):
+                    self.summary.insert("", "end", iid=k)
+                self.summary.item(k, values=values, tags=("normal" if stage in ("Waiting", "Offline") else "live",))
+            if not self.summary.selection():
+                self.summary.selection_set("L5R40")
+            self.show_results()
+            text = "Archive view  ·  Run on the analysis PC for current progress"
+            if self.study:
+                local = self.study / "Studio"
+                running = (local / "Batch.lock").exists()
+                if pending and not running:
+                    self.run.configure(state="normal")
+                if running:
+                    self.pause.configure(state="normal")
+                text = "Ready for isolated elastic checks"
+                if (local / "Status.json").is_file():
+                    text = batch.read(local / "Status.json")["message"]
+                if (local / "Pause").exists():
+                    text = "Pause requested after the current model"
+                text += "    ·    1 worker    ·    P36 dispatch separate    ·    No NLTHA starts"
+            self.message.configure(text=text)
+        except (OSError, KeyError, ValueError, TypeError) as exc:
+            self.message.configure(text=f"Check study files  ·  {exc}")
+        self.timer = self.page.after(10000, self.tick)
+
+    def show_results(self, *_):
+        for key in self.summary.selection():
+            jobs = self.jobs.get(key, {})
+            result = [s.replace("[RESULT] ", "") for k in ("DRIFT_ULS", "MRSM_ULS")
+                      for s in jobs.get(k, {}).get("results", [])]
+            self.detail.configure(text="   ·   ".join(result[-2:]) if result else
+                                  "96 modes  ·  32 supports  ·  TBI is a coupling-beam input. Select a model for solved drift results.")
+
+    def start(self):
+        try:
+            batch.start(self.study)
+            self.message.configure(text="Starting isolated validation…")
+            self.run.configure(state="disabled")
+        except (ValueError, OSError) as exc:
+            self.message.configure(text=str(exc))
+
+    def hold(self):
+        if self.study and (self.study / "Studio/Batch.lock").exists():
+            (self.study / "Studio/Pause").touch()
+            self.tick()
+
+    def open(self, extension):
+        try:
+            file = self.folder / ("Depth650_Review_40." + extension) if extension else self.folder
+            os.startfile(str(file))
+        except OSError as exc:
+            self.message.configure(text=str(exc))
+
+
+def main():
+    win = tk.Tk()
+    win.title("OpenSees Studio   |   Depth650    •    Plate comparison    •    M5")
+    w, h = min(1360, win.winfo_screenwidth() - 60), min(846, win.winfo_screenheight() - 105)
+    win.geometry(f"{w}x{h}")
+    win.minsize(min(w, 850), min(h, 520))
+    book = ttk.Notebook(win)
+    book.pack(fill="both", expand=True, padx=6, pady=6)
+    panel = PlateTab(book, batch.CODE, standalone=True)
+    if sys.argv[1:] == ["--run"] and str(panel.run.cget("state")) == "normal":
+        panel.start()
+    win.mainloop()
+
+
+if __name__ == "__main__":
+    main()

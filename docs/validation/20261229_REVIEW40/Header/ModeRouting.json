@@ -1,0 +1,34 @@
+{
+  "scope": "Mocked CLI arguments and existing modal result only",
+  "mocked_modes": {
+    "MODAL_ULS": 96,
+    "MRSM_ULS": 96,
+    "COMBINATIONS_ULS": 96
+  },
+  "baseline_sha256": "2a24d5b117354123f8d038985707fa1203cb02c47f9fbe6b9a6aa8223af6232e",
+  "modal_sha256": "fe67509bb9dc48a4088f64d42717393ef709c10216161b215866ca1eefeb9399",
+  "modal_mass_pct": {
+    "X": 94.31259149972423,
+    "Y": 93.67309753647488
+  },
+  "rejected": [
+    "returned_modes",
+    "model_sha256",
+    "model_config_sha256",
+    "cumulative_UX_percent",
+    "cumulative_UY_percent",
+    "limit_state",
+    "seismic_mass_policy",
+    "modes_at_or_above_33_Hz"
+  ],
+  "first_90": {
+    "X": 8,
+    "Y": 9
+  },
+  "max_hz": 7.2243528041372045,
+  "periods_s": [
+    2.2210811248614903,
+    1.8162733563261113,
+    0.1384207038486998
+  ]
+}

@@ -1,4 +1,4 @@
-"""Opt-in Trial F signed pier stream and offline verifier. No solver imports.
+"""Opt-in Trial F and matched research model signed pier stream and offline verifier. No solver imports.
 
 Prototype for the instant after PierForces.sample(t, shared=shared). Supply the
 same fresh force cache, before another capture or retry. The cache is owned by
@@ -34,19 +34,42 @@ def _require(ok, why):
         raise ValueError(why)
 
 
+def _schema(job):
+    """Keep the original Trial F file identity and reject unrelated runs."""
+    family = job.get("study", "TrialF")
+    _require(family in ("TrialF", "U55R39", "C36R40", "L5R40"), "Unknown pier study")
+    prefix = "F" if family == "TrialF" else family
+    _require(job["id"].startswith(prefix + "_" + job["layout"] + "_"), "Wrong study prefix")
+    if family != "TrialF":
+        _require(
+            job["layout"] in {f"M{i}" for i in range(7)}
+            and job.get("plate_schedule_mm") == {
+                "U55R39": [55] * 25,
+                "C36R40": [36] * 25,
+                "L5R40": [55] * 5 + [36] * 20,
+            }[family]
+            and all(
+                re.fullmatch("[0-9a-f]{64}", job.get(k, ""))
+                for k in ("frame_sha256", "motion_x_sha256", "motion_y_sha256")
+            ),
+            "Incomplete matched model identity",
+        )
+    return family + "-pier-v1"
+
+
 def _identity(job, inputs):
+    _schema(job)
     plan = job["plan"]
     for digest in (job["model_sha256"], job["config_sha256"], inputs):
         _require(re.fullmatch("[0-9a-f]{64}", digest), "Bad digest")
     _require(
-        job["id"].startswith("F_" + job["layout"] + "_")
-        and plan["orientation"] == "XY"
+        plan["orientation"] == "XY"
         and plan["limit_state"] == "ULS"
         and math.isfinite(plan["duration_s"])
         and plan["duration_s"] > 0
         and math.isfinite(plan["start_s"])
         and plan["start_s"] >= 0,
-        "Expected a Trial F XY window",
+        "Expected an isolated ULS XY window",
     )
     encoded = json.dumps(
         job, allow_nan=False, sort_keys=True, separators=(",", ":")
@@ -143,6 +166,7 @@ class Recorder:
 
     def __init__(self, folder, job, inputs_sha256, piers):
         self.identity = _identity(job, inputs_sha256)
+        self.schema = _schema(job)
         self.folder = Path(folder)
         self.p = piers
         self.keys = _keys(piers.cuts)
@@ -206,7 +230,7 @@ class Recorder:
             "Unfinished capture",
         )
         data = dict(
-            schema="TrialF-pier-v1",
+            schema=self.schema,
             identity=self.identity,
             states=self.states,
             cuts=self.keys,
@@ -239,7 +263,7 @@ def verify(
     cuts = sections["cuts"]
     path = Path(folder) / "Actions.f64"
     _require(
-        info["schema"] == "TrialF-pier-v1"
+        info["schema"] == _schema(job)
         and tuple(info["channels"]) == _FIELDS
         and info["identity"] == identity
         and info["cuts"] == _keys(cuts),

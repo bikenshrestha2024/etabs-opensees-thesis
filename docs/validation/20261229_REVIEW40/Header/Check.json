@@ -1,0 +1,54 @@
+{
+  "isolated": {
+    "staged_Gorkha_and_Loma_Prieta": {
+      "level": "NONLINEAR_RC",
+      "limit_state": "ULS",
+      "coupling_beams": "HINGE",
+      "hinge_pinching": "TESTED",
+      "hinge_stiffness": 20,
+      "reinforcement": "DESIGNED",
+      "beam_axial": 0.00001,
+      "host_policy": "REPLACE"
+    },
+    "geometry": {
+      "depth_m": 1.5,
+      "tw_m": 0.6,
+      "ln_m": 2,
+      "fck_mpa": 45
+    },
+    "identity": {
+      "model_data_sha256": "80165bc0a07cc0f4de0f85a740d4a1e6b9da0a1bfb23152896c235996cef07fe",
+      "model_config_sha256": "2b8f7e36b87756d56908a8b6d278d8f901593339f25f51adaf58f0a4c381b670"
+    },
+    "objects": 100,
+    "expected_cache": "ULS_TBI_80165bc0a07c_2b8f7e36b877.json",
+    "cache_at_check": false,
+    "isolated_status": "MISSING"
+  },
+  "archive": {
+    "objects": 100,
+    "Vn_range_kN": [
+      1475.3572262012217,
+      5100.570606980182
+    ],
+    "runtime_strength_checked": true,
+    "bars_verified_for_scalar_only": true
+  },
+  "archived_run": "M5_Gorkha_XY_ULS_1798468643291522400_31336",
+  "raw_sha256": "ecefb23e2d966383be5e5eefaf2776a2ac4789b054e03ee67d8ced2e8ac90e38",
+  "archived_design_sha256": "08787b269fe8e5ce6e279cbf7e17736877161479c9cc86e5050b6f506969577b",
+  "archived_strength_sha256": "7c28c3a181090116eeb6972f04285e3f95125f1fab98dd3d6f5c1bf5bfc731de",
+  "rejection_checks": {
+    "P36_as_U55": "Stale model/config hash",
+    "strength_as_CQC": "Demand source, spectrum or geometry mismatch",
+    "stale_config": "Stale model/config hash",
+    "duplicate_member": "Incomplete or duplicate receipt",
+    "unmatched_peak": "Expected unmodified CQC demand",
+    "mass_below_90": "Lintel Vu needs at least 90% effective mass in both X and Y. Increase modes and rerun.",
+    "spectrum_mismatch": "Demand source, spectrum or geometry mismatch",
+    "gravity_present": "Rerun lintel Vu with gravity patterns removed",
+    "unsealed_modal_set": "Incomplete modal solve",
+    "modified_scalar": "Strength and assigned bars differ"
+  },
+  "status": "THESIS_INPUT_CHECK_ONLY"
+}

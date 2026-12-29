@@ -772,4 +772,8 @@ class _Sizing:
 
 def add_sizing_tab(book, cases_root, layout, *, model_sha256):
     """Show indexed checks on demand. [REF docs/source/components/ui/assignment_tabs.py.md]"""
-    return _Sizing(book, Path(cases_root), layout, model_sha256)
+    from components.ui.plate_comparison import PlateTab
+
+    tab = _Sizing(book, Path(cases_root), layout, model_sha256)
+    tab.plates = PlateTab(book, cases_root)
+    return tab

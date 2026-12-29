@@ -62,10 +62,10 @@ def _state(p, i):
     return shared
 
 
-def _record(folder):
+def _record(folder, job=JOB):
     p = _fixture()
     history = []
-    with sc.Recorder(folder, JOB, INPUTS, p) as w:
+    with sc.Recorder(folder, job, INPUTS, p) as w:
         for i, t in enumerate(CLOCK):
             w.capture(t, _state(p, i))
             history.append(p.latest.copy())
@@ -92,7 +92,7 @@ def _record(folder):
         cuts.append(cut)
     return dict(
         folder=folder,
-        job=JOB,
+        job=job,
         inputs_sha256=INPUTS,
         clock=CLOCK,
         sections=dict(cuts=cuts, samples=3, through_s=CLOCK[-1]),
@@ -198,3 +198,28 @@ def test_reject_readback(tmp_path, kind):
         f.write_bytes(b[:-1] if kind == "truncated" else b[:-1] + bytes([b[-1] ^ 1]))
     with pytest.raises(ValueError):
         sc.verify(**a)
+
+
+@pytest.mark.parametrize("family,levels", [("U55R39", 25), ("C36R40", 0), ("L5R40", 5)])
+def test_matched_plate_history(tmp_path, family, levels):
+    """Distinct study identities and all 25 storeys are mandatory."""
+    job = dict(
+        JOB,
+        study=family,
+        id=f"{family}_M5_Gorkha_XY_ULS_1",
+        frame_sha256="3" * 64,
+        motion_x_sha256="4" * 64,
+        motion_y_sha256="5" * 64,
+        plate_schedule_mm=[55] * levels + [36] * (25 - levels),
+    )
+    args = _record(tmp_path / family, job)
+    assert sc.verify(**args, selected_step=1)["peak_matches"] == 375
+    for change in (
+        {"plate_schedule_mm": [55, 55] + [36] * 23},
+        {"id": JOB["id"]},
+        {"study": "P36"},
+        {"motion_y_sha256": "1" * 64},
+        {"frame_sha256": "old"},
+    ):
+        with pytest.raises(ValueError):
+            sc.verify(**{**args, "job": {**job, **change}})
