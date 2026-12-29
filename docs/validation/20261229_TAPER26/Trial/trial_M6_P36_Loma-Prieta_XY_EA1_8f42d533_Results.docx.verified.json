@@ -1,0 +1,8 @@
+{
+  "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/trial_M6_P36_Loma-Prieta_XY_EA1_8f42d533_Results.docx",
+  "bytes": 3382447,
+  "sha256": "eb5fc284d3e428554a414cef16351af77b2b946b43095e0de413a801a4656ed6",
+  "read_back_utc": "2026-12-29T00:14:40.260558+00:00",
+  "run": "M6_Loma-Prieta_XY_ULS_1798481171737029100_16356",
+  "scope": "Separate EA 1.0 trial only"
+}
