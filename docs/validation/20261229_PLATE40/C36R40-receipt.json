@@ -1,0 +1,26 @@
+{
+  "baseline_sha256": "8b57346c029273cb557f423d8cb069534dc97f662b7fbb21e52d02cb6576c98e",
+  "config_sha256": "301795b5afd8f10c93a523346aa74b0816fe845da44e524d9e828ff7509e2729",
+  "first_90": {
+    "X": 8,
+    "Y": 9
+  },
+  "headers": 100,
+  "layout": "M5",
+  "max_hz": 7.223966075481142,
+  "modal_mass_pct": {
+    "X": 94.73228783351797,
+    "Y": 93.7793512141531
+  },
+  "modal_sha256": "cc7dd83f48585ba098a35ce3eb4accd18845551273b5deff78e917b28d1c8bdc",
+  "model_sha256": "a7d57acecf3a4278ede51d0fbc09fd76ce78e4d144a23da462da14f2bead9918",
+  "modes": 96,
+  "peak_kN": 2721.198139039583,
+  "proxy_mass_ratio": {
+    "X": 0.946388425228713,
+    "Y": 0.937794390432523
+  },
+  "receipt_sha256": "f93a226b052bce1edf354cf0f559267969343e0d2cb2f055db99e55f9ff6d4e7",
+  "scope": "Dedicated unloaded TBI ULS CQC shear proxy only",
+  "study": "C36R40"
+}
