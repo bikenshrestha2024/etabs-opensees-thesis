@@ -20,3 +20,5 @@ numba==0.61.2
 threadpoolctl==3.8.0
 # Tables of the window study (components/nonlinear_time_history/window_study.py and its test).
 pandas==3.1.2
+# Word reports (components/model, components/sections, components/nonlinear_time_history).
+python-docx==1.2.0
