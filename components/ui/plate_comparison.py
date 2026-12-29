@@ -28,6 +28,20 @@ def rows(folder, name):
     return list(csv.DictReader(io.StringIO(raw.decode("utf-8-sig"))))
 
 
+def plate_windows(folder):
+    """Keep the frozen 42-window archive distinct from each subsequent release."""
+    initial = rows(folder, "CaseStoreys.csv")
+    extra = folder.parent / "REVIEW_41/KocaeliXY.csv"
+    raw = extra.read_bytes().replace(b"\r\n", b"\n")
+    if hashlib.sha256(raw).hexdigest() != "f6316ea0f25fb762d03c051df9de35ce6e807b7a35495835d76bb3a04138ec0a":
+        raise ValueError("Mismatched M0 Kocaeli XY result")
+    added = list(csv.DictReader(io.StringIO(raw.decode("utf-8-sig"))))
+    if len(added) != 25 or {(r["layout"], r["event"], r["axis"], int(r["storey"])) for r in added} != {
+            ("M0", "Kocaeli", "XY", i) for i in range(1, 26)}:
+        raise ValueError("Incomplete M0 Kocaeli XY result")
+    return initial + added
+
+
 def floors(records, case="All", event="All", axis="All", flagged=False):
     """Maximize each check separately, with the controlling combined-action location."""
     for z in range(1, 26):
@@ -106,7 +120,7 @@ class PlateTab:
         line.pack(fill="x", pady=(4, 5))
         ttk.Label(line, text="P36 histories", foreground=TEAL, font=("Segoe UI", 10, "bold")).pack(side="left")
         for title, values, width in (("Case", [f"M{i}" for i in range(7)], 6),
-                                     ("Motion", ["Gorkha", "Chi-Chi", "Loma Prieta"], 13),
+                                     ("Motion", ["Gorkha", "Chi-Chi", "Loma Prieta", "Kocaeli"], 13),
                                      ("Axis", ["XY", "YX"], 6)):
             ttk.Label(line, text=title).pack(side="left", padx=(9, 3))
             box = ttk.Combobox(line, values=["All"] + values, state="readonly", width=width)
@@ -151,7 +165,7 @@ class PlateTab:
 
     def refresh(self):
         try:
-            self.records = rows(self.folder, "CaseStoreys.csv")
+            self.records = plate_windows(self.folder)
             self.info = rows(self.folder, "M5.csv")
             self.filter()
             self.tick()

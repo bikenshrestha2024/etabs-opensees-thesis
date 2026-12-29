@@ -1,0 +1,2 @@
+pair_id,orientation,max_floor_edge_drift_X,max_floor_edge_drift_Y,max_story_drift_X,max_story_drift_Y,peak_base_shear_X_kN,peak_base_shear_Y_kN,peak_roof_UX_m,peak_roof_UY_m,energy_balance_status
+Kocaeli,XY,0.005812035223277435,0.007481870314761191,0.0058057265925543465,0.007172782149622664,64824.73722472288,62076.54323534469,0.39192401280284855,0.5928959437939322,PASS

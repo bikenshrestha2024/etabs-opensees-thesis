@@ -1,6 +1,6 @@
 # Finished nonlinear runs of the Depth650_4000 building
 
-**42 of 133 short intervals are finished.** 1 of all 42 runs have a check above its limit.
+**43 of 133 short intervals are finished.** 1 of all 43 runs have a check above its limit.
 
 Each run has its own page with values, checks, code clauses, figures and data. The list is made again after every finished run. [Table as CSV](../Runs.csv).
 
@@ -34,6 +34,7 @@ Each run has its own page with values, checks, code clauses, figures and data. T
 | [M4 Chi-Chi YX part 1](04_M4_Chi-Chi_YX/README.md) | 406, 676 | 0.68, 0.81 | 66.3, 58.6 | **0.79** | Beams: shear with the torsion of the same moment |
 | [M5 Chi-Chi YX part 1](04_M5_Chi-Chi_YX/README.md) | 375, 679 | 0.72, 0.81 | 67.8, 57.5 | **0.78** | Beams: shear with the torsion of the same moment |
 | [M6 Chi-Chi YX part 1](04_M6_Chi-Chi_YX/README.md) | 398, 674 | 0.69, 0.81 | 66.6, 55.3 | **0.78** | Beams: shear with the torsion of the same moment |
+| [M0 Kocaeli XY part 1](05_M0_Kocaeli_XY/README.md) | 392, 593 | 0.58, 0.75 | 64.8, 62.1 | **0.79** | Beams: shear with the torsion of the same moment |
 | [M0 Loma Prieta YX part 1](06_M0_Loma_Prieta_YX/README.md) | 452, 617 | 0.57, 0.83 | 58.2, 64.5 | **0.80** | Beams: shear with the torsion of the same moment |
 | [M1 Loma Prieta YX part 1](06_M1_Loma_Prieta_YX/README.md) | 419, 659 | 0.59, 0.92 | 59.2, 69.8 | **0.82** | Walls: shear of a single pier |
 | [M2 Loma Prieta YX part 1](06_M2_Loma_Prieta_YX/README.md) | 440, 616 | 0.56, 0.84 | 57.5, 63.3 | **0.79** | Beams: shear with the torsion of the same moment |

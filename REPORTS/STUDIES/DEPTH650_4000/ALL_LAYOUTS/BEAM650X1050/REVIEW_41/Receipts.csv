@@ -1,0 +1,4 @@
+layout,kind,bytes,sha256,url
+M0,Window ZIP,200616273,84dc92f5d81ad31207d7c17840bc34796ffd14bebec3f4f8c86eadf5145e5b2d,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/window_05_M0.zip
+M0,Excel workbook,7647723,50ae1b1c138a9d55a813332962bdcf8a09448335c605e5d10aca4ed5526a7dc6,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/05_M0_Kocaeli_XY_Results_50ae1b.xlsx
+M0,Word report,3482304,968563f879e329c7f9c66b7e586634b89c293e0bc58b06a6e7b5573b9456d7f5,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/05_M0_Kocaeli_XY_Results_968563.docx

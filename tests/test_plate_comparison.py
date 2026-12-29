@@ -187,3 +187,22 @@ def test_offline_beams_and_axis_verification(monkeypatch, tmp_path):
     fixture(sample)
     with pytest.raises(ValueError, match="axis shear"):
         batch.coupling_rows(None, "L5R40")
+
+
+def test_signed_kocaeli_supplement_adds_one_window_only(tmp_path):
+    base = batch.CODE / batch.REPORT
+    all_rows = panel.plate_windows(base)
+    assert len(all_rows) == 43 * 25
+    rows = list(panel.floors(all_rows))
+    assert len(rows) == 25 and all(row[8] == "37/43" for _, row in rows)
+    assert rows[0][1][4:7] == ("1.92890", "0.96443", "0.96443")
+    assert len(list(panel.floors(all_rows, "M0", "Kocaeli", "XY"))) == 25
+    assert not list(panel.floors(all_rows, "M1", "Kocaeli", "XY"))
+    folder = tmp_path / "REVIEW_40"
+    folder.mkdir()
+    (folder / "CaseStoreys.csv").write_bytes((base / "CaseStoreys.csv").read_bytes())
+    extra = tmp_path / "REVIEW_41"
+    extra.mkdir()
+    (extra / "KocaeliXY.csv").write_bytes(b"corrupt")
+    with pytest.raises(ValueError, match="Mismatched"):
+        panel.plate_windows(folder)

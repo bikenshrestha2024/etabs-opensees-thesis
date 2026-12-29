@@ -1,0 +1,48 @@
+{
+ "edition": 2,
+ "record_s": 29.99,
+ "layout": "M0",
+ "event": "Kocaeli",
+ "direction": "XY",
+ "part": 1,
+ "full_record": false,
+ "start_s": 2.125,
+ "length_s": 7.5,
+ "accepted_steps": 3073,
+ "damping_percent": 2.5,
+ "model_sha256": "2483dacc70d0c9df332b6a1dc0ad359ac56341b8ca720b8cca561c273b6ed6dc",
+ "highest_use": 0.79,
+ "highest_check": "beam_shear_torsion",
+ "above": [],
+ "top_X_mm": 391.9,
+ "top_X_at_s": 2.257,
+ "drift_X_percent": 0.5812,
+ "base_shear_X_kN": 64825,
+ "top_Y_mm": 592.9,
+ "top_Y_at_s": 2.407,
+ "drift_Y_percent": 0.7482,
+ "base_shear_Y_kN": 62077,
+ "wall_storey_use": 0.603,
+ "wall_pier_use": 0.718,
+ "coupling_rotation_rad": 0.00748,
+ "members": "All deciding checks inside their limits",
+ "archive": {
+  "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/window_05_M0.zip",
+  "sha256": "84dc92f5d81ad31207d7c17840bc34796ffd14bebec3f4f8c86eadf5145e5b2d",
+  "bytes": 200616273
+ },
+ "reports": [
+  {
+   "kind": "Excel workbook",
+   "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/05_M0_Kocaeli_XY_Results_50ae1b.xlsx",
+   "sha256": "50ae1b1c138a9d55a813332962bdcf8a09448335c605e5d10aca4ed5526a7dc6",
+   "bytes": 7647723
+  },
+  {
+   "kind": "Word report",
+   "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/05_M0_Kocaeli_XY_Results_968563.docx",
+   "sha256": "968563f879e329c7f9c66b7e586634b89c293e0bc58b06a6e7b5573b9456d7f5",
+   "bytes": 3482304
+  }
+ ]
+}

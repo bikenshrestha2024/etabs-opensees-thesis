@@ -1,0 +1,4 @@
+file,previous_rows,added,total,preserved_bytes,preserved_sha256,verified_prefix
+Sources.csv,42,1,43,23076,fabf76eaa621d49d00b8870b71bef56271d3a2d1cc8161b5abcaeabe7bf9f5c3,True
+Windows.csv,42,1,43,15923,ff70e01f16a9c1789d9de4de975a73c41ea1d8475d5f167f500a5b18c33ddf38,True
+ReviewChecks.csv,1884,27,1911,901013,554e28dedddf53ce88abdd4986bdc6001205041924c8acbe466027886851afa8,True
