@@ -73,7 +73,7 @@ def study(tmp_path, monkeypatch):
 
 def test_snapshot_requires_verified_receipt_for_completion(study):
     s = study
-    assert batch.snapshot(None, s.key) == ("Archive", "Offline", {})
+    assert batch.snapshot(None, s.key)[1:] == ("Offline", {})
     assert batch.snapshot(s.root, s.key) == ("Pending", "Waiting", {})
     write(s.header, dict(lintels=[dict(vu_kN=i) for i in range(100)], nmodes=96))
     s.status["jobs"][-1]["status"] = "RUNNING"
@@ -155,3 +155,35 @@ def test_headers_require_matching_script_and_batch_reservation(study, monkeypatc
         batch.headers(study.root)
     assert not lock.with_name("Headers.lock").exists()
     batch.subprocess.run.assert_not_called()
+
+
+def test_offline_beams_and_axis_verification(monkeypatch, tmp_path):
+    source = batch.CODE / batch.INPUT_FOLDER
+    keys = [k for k in batch.MODELS if (source / (k + ".json")).is_file()]
+    assert "L5R40" in keys
+    for k in keys:
+        info = batch.read(source / (k + "-receipt.json"))
+        assert info["receipt_sha256"] == batch.digest(source / (k + ".json"))
+        shears = batch.coupling_rows(None, k)
+        assert len(shears) == 100
+        assert shears[0]["vu_kN"] == info["peak_kN"]
+    assert batch.snapshot(None, "L5R40")[:2] == ("2,797.4 kN", "Offline")
+    sample = batch.read(source / "L5R40.json")
+    monkeypatch.setattr(batch, "INPUT_FOLDER", tmp_path)
+    assert batch.coupling_rows(None, "L5R40") == []
+    file = tmp_path / "L5R40.json"
+
+    def fixture(payload):
+        write(file, payload)
+        write(tmp_path / "L5R40-receipt.json", {"receipt_sha256": batch.digest(file)})
+
+    fixture({**sample, "nmodes": 48})
+    with pytest.raises(ValueError, match="mismatched"):
+        batch.coupling_rows(None, "L5R40")
+    fixture({**sample, "lintels": [sample["lintels"][0]] * 100})
+    with pytest.raises(ValueError, match="locations"):
+        batch.coupling_rows(None, "L5R40")
+    sample["lintels"][0]["vu_kN"] += 20
+    fixture(sample)
+    with pytest.raises(ValueError, match="axis shear"):
+        batch.coupling_rows(None, "L5R40")

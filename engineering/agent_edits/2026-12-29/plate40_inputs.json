@@ -1,0 +1,28 @@
+{
+  "task": "Issue 75. Display and retain isolated CQC inputs per coupling beam in both Studio editions.",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-29T17:05:45Z",
+  "branch": "main",
+  "base_sha": "0ee609a6",
+  "edited_paths": [
+    ".gitattributes",
+    "components/ui/plate_batch.py",
+    "components/ui/plate_comparison.py",
+    "docs/validation/20261229_PLATE40/L5R40-receipt.json",
+    "docs/validation/20261229_PLATE40/L5R40.csv",
+    "docs/validation/20261229_PLATE40/L5R40.json",
+    "docs/validation/20261229_PLATE40/README.md",
+    "docs/validation/20261229_PLATE40/archive_inputs.py",
+    "engineering/agent_edits/2026-12-29/plate40_inputs.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md",
+    "tests/test_plate_comparison.py"
+  ],
+  "existing_code_search": "Checked Review 40 assembly signatures, raw CQC load files, lintel object register, Studio batch status and tabs and government reference updates on main.",
+  "finding": "L5R40 produced 100 unscaled coupling shears. Its largest is X 2797.428526 kN at storey 4, beam 844. Y there is 48.450956 kN. A peak summary hides direction and location.",
+  "change": "Show verified live and archived beam-by-beam axis values on tab 16. Add portable receipts and solver-free collection. Protect raw and transformed checks from mixing.",
+  "result": "L5R40 complete for the dedicated CQC input. The U55 proxy is underway. The C36 input and scaled MRSM are pending. No dynamic acceptance or production launch.",
+  "test_result": "58 tests passed including digest, coordinates, axis and modal preconditions. Checked live and offline GUI values, verified receipt and Downloads copy, and reran collection without new analysis.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED"
+}

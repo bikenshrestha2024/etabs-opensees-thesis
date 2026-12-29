@@ -59,10 +59,66 @@ def metadata(root, key):
     return a
 
 
+# Verified, unloaded CQC inputs. Keep them separate from scaled MRSM results.
+INPUT_FOLDER = Path("docs/validation/20261229_PLATE40")
+IDENTITIES = {
+    "L5R40": ("a6a4ca9b488e0e9761b261fac168522a95740c7d12e3a5a536f2c8163ea133c0",
+              "9de742a2fb7829ad202bb0c993e1bf42951acfaa6a879f449c3992a6eb673497"),
+    "C36R40": ("a7d57acecf3a4278ede51d0fbc09fd76ce78e4d144a23da462da14f2bead9918",
+               "301795b5afd8f10c93a523346aa74b0816fe845da44e524d9e828ff7509e2729"),
+    "U55R39": ("80165bc0a07cc0f4de0f85a740d4a1e6b9da0a1bfb23152896c235996cef07fe",
+               "2b8f7e36b87756d56908a8b6d278d8f901593339f25f51adaf58f0a4c381b670"),
+}
+
+
+def coupling_rows(root, key):
+    """Return only the matching raw shear values for the 100 known opening locations."""
+    mid, cid = IDENTITIES[key]
+    if root:
+        a = metadata(root, key)
+        if (a["model_sha256"], a["config_sha256"]) != (mid, cid):
+            raise ValueError(key + " coupling identity changed")
+        case = paths(root, key)[0] / "Cases/M5"
+        f = case / "07_NONLINEAR_TIME_HISTORY/DAMPED_OUTRIGGER/Coupling_Beam_Demand" / (
+            f"ULS_TBI_{mid[:12]}_{cid[:12]}.json")
+    else:
+        f = CODE / INPUT_FOLDER / (key + ".json")
+    if not f.is_file():
+        return []
+    if not root:
+        info = read(CODE / INPUT_FOLDER / (key + "-receipt.json"))
+        if info["receipt_sha256"] != digest(f):
+            raise ValueError(key + " unmatched archived receipt")
+    data = read(f)
+    if ((data["model_data_sha256"], data["model_config_sha256"]) != (mid, cid)
+            or data["nmodes"] != 96 or data["modal_static_solves"] != 96
+            or len(data["periods_s"]) != 96 or data["basis"] != "TBI"
+            or data["support_case"] != "PHYSICAL_32" or not data["gravity_patterns_removed"]
+            or data["modal_mass_gate"] != "PASS_90_PERCENT"
+            or data["spectrum_config"]["limit_state"] != "ULS"
+            or not all(.9 <= data["effective_modal_mass_ratio"][k] <= 1.000001 for k in "XY")):
+        raise ValueError(key + " incomplete or mismatched CQC input")
+    expected = read(CODE / "engineering/model_candidates/lintel_wall_objects.json")["objects"]
+    rows = data["lintels"]
+    if len(rows) != 100 or {(v["object"], v["bay"], v["story"]) for v in rows} != {
+            (v["id"], v["bay"], v["story"]) for v in expected}:
+        raise ValueError(key + " coupling beam locations changed")
+    for row in rows:
+        x, y = row["v_X_kN"], row["v_Y_kN"]
+        if (not (0 <= x < float("inf") and 0 <= y < float("inf"))
+                or not (row["vu_kN"] == max(x, y) > 0)
+                or row["governing_axis"] not in ("X", "Y")
+                or row["v_" + row["governing_axis"] + "_kN"] != row["vu_kN"]):
+            raise ValueError(key + " invalid axis shear")
+    return sorted(rows, key=lambda r: -r["vu_kN"])
+
+
 def snapshot(root, key):
     """Read native evidence only. Never relaunch from a stale display."""
     if not root:
-        return "Archive", "Offline", {}
+        records = coupling_rows(root, key)
+        peak = f"{records[0]['vu_kN']:,.1f} kN" if records else "Archive"
+        return peak, "Offline", {}
     model, logs, _ = paths(root, key)
     a = metadata(root, key)
     mid, cid = a["model_sha256"], a["config_sha256"]

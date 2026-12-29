@@ -90,6 +90,7 @@ class PlateTab:
         self.pause = ttk.Button(top, text="Pause after model", command=self.hold)
         self.pause.pack(side="left", padx=5)
         ttk.Button(top, text="Refresh", command=self.refresh).pack(side="left")
+        ttk.Button(top, text="Coupling beams", command=self.beams).pack(side="left", padx=4)
         for label, ext in [("Word", "docx"), ("Excel", "xlsx"), ("Results", "")]:
             ttk.Button(top, text=label, width=8, command=lambda t=ext: self.open(t)).pack(side="right")
         self.message = ttk.Label(page, text="", foreground=TEAL, width=1)
@@ -199,6 +200,42 @@ class PlateTab:
         except (OSError, KeyError, ValueError, TypeError) as exc:
             self.message.configure(text=f"Check study files  ·  {exc}")
         self.timer = self.page.after(10000, self.tick)
+
+    def beams(self):
+        """Compare completed CQC inputs. Refresh explicitly to avoid polling hidden windows."""
+        win = tk.Toplevel(self.page)
+        win.title("M5   •   Coupling beams   •   ULS CQC inputs")
+        win.geometry("995x590")
+        bar = ttk.Frame(win, padding=8)
+        bar.pack(fill="x")
+        status = ttk.Label(bar, foreground=TEAL)
+        status.pack(side="left")
+        ttk.Label(win, text="600 × 1,500 mm   ·   2 m clear   ·   Shear in kN   ·   Unscaled, gravity removed"
+                  "   ·   No P–Δ or accidental eccentricity   ·   No capacity decision",
+                  foreground=MUTED, padding=8).pack(side="bottom", fill="x")
+        grid = table(win, [("Plate mm", 130), ("Storey", 70), ("Bay", 68), ("Beam", 70),
+                           ("X kN", 105), ("Y kN", 105), ("Axis", 65), ("Peak kN", 105)], 16, True)
+
+        def update():
+            grid.delete(*grid.get_children())
+            try:
+                checks = [(k, batch.coupling_rows(self.study, k)) for k in batch.MODELS]
+                n = 0
+                for k, records in checks:
+                    if not records:
+                        continue
+                    n += 1
+                    for i, r in enumerate(records):
+                        grid.insert("", "end", tags=("live" if i == 0 else "normal",), values=(
+                            NAMES[k], r["story"].removeprefix("Story"), r["bay"], r["object"],
+                            f"{r['v_X_kN']:,.2f}", f"{r['v_Y_kN']:,.2f}", r["governing_axis"],
+                            f"{r['vu_kN']:,.2f}"))
+                status.configure(text=f"{n} of 3 inputs available   ·   {100*n} beams   ·   Highest shear first within each model")
+            except (OSError, KeyError, TypeError, ValueError) as exc:
+                status.configure(text=f"Review coupling inputs   ·   {exc}")
+
+        ttk.Button(bar, text="Refresh", command=update).pack(side="right")
+        update()
 
     def show_results(self, *_):
         for key in self.summary.selection():

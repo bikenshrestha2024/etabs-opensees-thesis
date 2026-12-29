@@ -1028,6 +1028,7 @@ Date,Editor,Model,Title,Path
 2026-12-29,Codex,GPT-6,"Compare Gorkha P36 pier cuts, plate actions and device work through 24 windows",engineering/agent_edits/2026-12-29/gorkha_25.json
 2026-12-29,Codex,GPT-6,Compare the completed matched M6 Loma Prieta XY axial pair separately from the 26 P36 windows,engineering/agent_edits/2026-12-29/m6_axial_26.json
 2026-12-29,Codex,GPT-6,"Check M0 static drift and modal participation, recover isolated spectrum combinations",engineering/agent_edits/2026-12-29/modes_28.json
+2026-12-29,Codex,GPT-6,Issue 75. Display and retain isolated CQC inputs per coupling beam in both Studio editions,engineering/agent_edits/2026-12-29/plate40_inputs.json
 2026-12-29,Codex,GPT-6,"Verify the Preview50 M0 96-mode recovery, M1 start and P36 M5 Gorkha XY wall screen",engineering/agent_edits/2026-12-29/preview_29.json
 2026-12-29,Codex,GPT-6,"Review the M1 elastic completion, M5 gravity and modal checks and Chi-Chi XY M3 and M4",engineering/agent_edits/2026-12-29/review_30.json
 2026-12-29,Codex,GPT-6,"Check Preview50 M5 completion and M6 gravity, verify the M0 retry and audit the Gorkha XY centre wall",engineering/agent_edits/2026-12-29/review_31.json
