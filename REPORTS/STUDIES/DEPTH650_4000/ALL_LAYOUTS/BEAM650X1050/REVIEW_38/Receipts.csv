@@ -1,0 +1,7 @@
+layout,kind,bytes,sha256,url
+M5,Window ZIP,119524272,d8fba1353cd0c59f4217bd24c3efe84aeddbd10c2af61379d0df7132147d5d21,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/window_04_M5.zip
+M6,Window ZIP,120544097,817a1f240fb270d00194a5a47b6ab11dde14a1bfd312e20f702d95dc96786c62,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/window_04_M6.zip
+M5,Excel workbook,7342473,5b96cfbc785456bfddd628f5bd336485fc7567dbb9820c3c1bb5835c14ab57a9,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/04_M5_Chi-Chi_YX_Results_5b96cf.xlsx
+M5,Word report,3202392,5419fae2931935b873305aa05efdd8a0cebbaca77b77e815cb37e2b2d4ec172e,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/04_M5_Chi-Chi_YX_Results_5419fa.docx
+M6,Excel workbook,7475679,fdd6ca648b5e7f21fea796fc2dd8159a584db3ac6e2e186b5c8310d0dcbec293,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/04_M6_Chi-Chi_YX_Results_fdd6ca.xlsx
+M6,Word report,3332727,dfac8c0e8a88ef6b204ed1629223b7a17e232600a7bf08fe5d26b7489e4e8110,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/04_M6_Chi-Chi_YX_Results_dfac8c.docx
