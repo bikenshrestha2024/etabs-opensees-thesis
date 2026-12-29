@@ -1,0 +1,17 @@
+# Independent verification of Preview50 M0 and the P36 wall
+
+[Review tables and Office reports](../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/PREVIEW50_REVIEW_29/README.md) · [M0 force archive](M0_Forces.zip) · [Retry receipt](M0Receipt.json) · [Peak evidence](M5Peak.json)
+
+From the repository root run `python -B docs/validation/20261229_PREVIEW29/verify29.py` with Python 3.12 and assertions enabled. No solver or network is used. The verifier reads the P36 synchronized M5 samples from the previous review. It checks the report index, hashes, original failure, 96-mode ULS retry, 48-mode SLS combinations, 12 building cases, 300 storey results, support tags and 24 sets of native frame and wall component envelopes. The M0 ZIP contains a separate source card for each limit state. Each of the 24 combinations includes 7,500 frame-end and 950 wall-section rows. Element component maxima are nonconcurrent.
+
+## M5 force recovery
+
+There were 3,129 wall states and 376 synchronized history snapshots. At the positive total-shear peak, jamb link extrema are both zero. Plate shear cannot exceed its signed maximum. Subtract this upper limit from the total for a lower bound on RC. For the other bound use the signed Y force maxima of both lower nodes on each of the eight RC elements. The recorder order in [M5_RC_nodes.csv](M5_RC_nodes.csv) follows the verified M5 model, source shell, element tag and per-element node order. The sum includes contributions from both adjacent elements at common nodes, exactly as the cut does. Add 0.02 kN outward for reported decimal precision. Subtract this RC ceiling from peak shear for the lower steel limit. No interpolation between timestamps is required. The 52.05% nearby sample at 47.465 s describes a different instant.
+
+For in-plane comparisons let R = 0.9 fy t L / 1000 in kN and Q = √(R² − 3V²). The project index takes the larger of |V| / (0.6 R) and (N/Q)² + 4,000 |M| / (L Q), with M in kNm and L and t in mm. As absolute actions increase the index cannot decrease while Q is positive. Substitution of independent absolute maxima therefore gives a conservative bound for that expression at a single cut. The synchronized sample gives a lower bound on the peak. They do not represent new demands from the modified building. Axial, bending and shear interactions with out-of-plane and connection actions remain open.
+
+[All-step data](AllStepBounds.json.gz) stores the extrema used at each cut and the [31 source fingerprints](CutSources.csv) identify the native inputs. Missing N and M stay null. The largest conservative index, 1.205288 at 345 MPa, is at M0 Gorkha XY storey 1, X6_Z0-2.5_X6-8 at z = 0. The second-storey 345 MPa bounds peak at 0.976758. Absolute maxima from different steps cannot resolve the 51 first-storey exceptions. Recheck with synchronized data. The 55 mm option at the specific M5 second-storey cut remains a candidate.
+
+The capture and Office scripts in Build mirror the local Study29 working directory. They depend on the archived complete exports, local runtime and report tooling. The offline verifier is the reproducible path for this snapshot. The capture scripts never schedule, edit or stop a solver.
+
+[M1 ULS combination archive](M1_ULS_Forces.zip) contains the independent M1 source card, 528 reaction rows and 16 sets of 7,540 frame ends and 950 wall-section component envelopes. M1 also passed the period comparison. Its full response and SLS outputs are outside this snapshot.

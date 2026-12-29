@@ -1,0 +1,118 @@
+{
+  "run": "M5_Gorkha_XY_ULS_1798468643291522400_31336",
+  "model": "dbd061abdc84fa95a318197090f10d96ed49aea602790cc3d86a844239a90847",
+  "pier": "Y12_Z4-8_X6-12",
+  "cut": {
+    "link_shear_kN": [
+      0.0,
+      0.0
+    ],
+    "link_vertical_kN": [
+      0.0,
+      0.0
+    ],
+    "peak_shear_time_s": 5.672500000000185,
+    "pier": "Y12_Z4-8_X6-12",
+    "plate_moment_kNm": [
+      -99678.6071478821,
+      57896.376806017724
+    ],
+    "plate_moment_out_kNm": [
+      -1963.2970288728886,
+      1839.9375400493318
+    ],
+    "plate_shear_kN": [
+      -9113.639611521015,
+      16933.270788830847
+    ],
+    "plate_shear_out_kN": [
+      -981.1335953083025,
+      919.35702314214
+    ],
+    "plate_torsion_kNm": [
+      -1025.3770718568073,
+      686.4241111689769
+    ],
+    "plate_vertical_kN": [
+      -10649.409657216547,
+      8571.367316409469
+    ],
+    "shear_kN": [
+      -22249.25704943708,
+      32558.54144705252
+    ],
+    "vertical_kN": [
+      3030.092096412356,
+      23953.198756477963
+    ],
+    "z_m": 4.0
+  },
+  "peak_s": 47.45750000000018,
+  "plane": {
+    "line": "Y12_Z4-8",
+    "peak_shear_time_s": 5.672500000000185,
+    "piers": [
+      "Y12_Z4-8_X6-12"
+    ],
+    "shear_kN": 32558.54144705252,
+    "z_m": 4.0
+  },
+  "link_abs_kN": 0,
+  "lower_RC_kN": 15625.270658221674,
+  "upper_RC_kN": 17191.2336,
+  "steel_min_kN": 15367.307847052522,
+  "steel_max_kN": 16933.270788830847,
+  "steel_min_share": 0.47199005741836453,
+  "steel_max_share": 0.5200868969013288,
+  "net_rc_area_mm2": 2707200.0000000005,
+  "stress_min_MPa": 5.771745958267462,
+  "stress_max_MPa": 6.350189716312054,
+  "reference_MPa": 4.159086438149609,
+  "min_ratio": 1.387743689413517,
+  "max_ratio": 1.5268232124401997,
+  "rounding_allowance_kN": 0.02,
+  "states": 3129,
+  "snapshots": 376,
+  "bracketing": [
+    {
+      "record_s": "47.444999847412106",
+      "window_s": "5.659999847412109",
+      "V_kN": "32271.765625",
+      "N_kN": "9822.716796875",
+      "M_kNm": "-167536.125",
+      "V_OUT_kN": "57.30125427246094",
+      "M_OUT_kNm": "210.37559509277344",
+      "T_kNm": "-406.3152160644531",
+      "V_PLATE_kN": "16818.48046875",
+      "N_PLATE_kN": "-10493.9453125",
+      "M_PLATE_kNm": "-99606.1953125",
+      "V_OUT_PLATE_kN": "54.90718460083008",
+      "M_OUT_PLATE_kNm": "110.26410675048828",
+      "T_PLATE_kNm": "-401.7120056152344"
+    },
+    {
+      "record_s": "47.46499982833862",
+      "window_s": "5.679999828338623",
+      "V_kN": "32361.95703125",
+      "N_kN": "10700.1474609375",
+      "M_kNm": "-166622.15625",
+      "V_OUT_kN": "41.323429107666016",
+      "M_OUT_kNm": "167.28648376464844",
+      "T_kNm": "-405.4830627441406",
+      "V_PLATE_kN": "16843.98828125",
+      "N_PLATE_kN": "-10074.8583984375",
+      "M_PLATE_kNm": "-98982.3125",
+      "V_OUT_PLATE_kN": "39.596920013427734",
+      "M_OUT_PLATE_kNm": "79.59129333496094",
+      "T_PLATE_kNm": "-399.1980895996094"
+    }
+  ],
+  "sources": {
+    "Wall_Coupling_Targets.json": "c9a4c816cf771b0c7cdeabd6d7abaea580467032461c29d1d6ef8773cb06ce25",
+    "Wall_Peak_Global_Force.out": "e0eaa0748869cf3173cce10a41a060c6b6d037f20ac07bd21f996a412378f422",
+    "Wall_Pier_Section_Forces.json": "539fd088763d9ba89063131150068cd16da3b6d5015b1a6f4a480faae3ba0646",
+    "Wall_Shear_ACI_Checks.csv": "fe1b6cd1ad31399a6fb086a5ad0482bdeab0c72cb0bdb3cb83fe14b3c6ff3ce3",
+    "Case_Summary.json": "e62c338dde1dfaaffe5553b4bc8e5f2a09db8a1318cef39c8c9982e15f1bbb53"
+  },
+  "status": "P36 SCREEN EXCEEDED / PREVIEW50 RESPONSE UNVERIFIED"
+}

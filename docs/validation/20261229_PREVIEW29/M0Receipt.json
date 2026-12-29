@@ -1,0 +1,81 @@
+{
+  "model": "aa5d844fe4a91faf2dbcfde3ea82e7f67c9ce8fef9ce19967356b843468f590a",
+  "config": "bc60f35b40fb3389318a2da178e49463490acf355c323d973cdfc0c3df972db0",
+  "first_status_sha": "2133ba2a502e5d447251bb8b7ba31b49975fa9b3e920acef5748e6ef63f477bf",
+  "new_status_sha": "397ed7b9377e366f740af51dda436491c88440497ace9eed6c47ac5cde27fcc4",
+  "status": "FINISHED",
+  "acceptance": "NOT_VERIFIED",
+  "original_issue": [
+    "[ESM] saved 17 numerical combinations.",
+    "[ESM] X T=1.90214 s; V=29922.1 kN.",
+    "[ESM] Y T=1.99312 s; V=28556.2 kN.",
+    "ValueError: MRSM needs at least 90% mass participation below 33 Hz: [93.89764409 89.99268072]"
+  ],
+  "updated": [
+    {
+      "key": "GRAVITY",
+      "status": "DONE",
+      "seconds": 52.6
+    },
+    {
+      "key": "LOAD_PATH",
+      "status": "DONE",
+      "seconds": 38.4
+    },
+    {
+      "key": "IS_INITIAL",
+      "status": "DONE",
+      "seconds": 156.0
+    },
+    {
+      "key": "COMBINATIONS_ULS",
+      "status": "DONE",
+      "seconds": 119.78099999998813
+    },
+    {
+      "key": "RAYLEIGH_ULS",
+      "status": "DONE",
+      "seconds": 31.6
+    },
+    {
+      "key": "DRIFT_ULS",
+      "status": "DONE",
+      "seconds": 349.3
+    },
+    {
+      "key": "MODAL_ULS",
+      "status": "DONE",
+      "seconds": 92.8
+    },
+    {
+      "key": "MRSM_ULS",
+      "status": "DONE",
+      "seconds": 437.1
+    },
+    {
+      "key": "COMBINATIONS_SLS",
+      "status": "DONE",
+      "seconds": 130.5
+    },
+    {
+      "key": "RAYLEIGH_SLS",
+      "status": "DONE",
+      "seconds": 30.4
+    },
+    {
+      "key": "DRIFT_SLS",
+      "status": "DONE",
+      "seconds": 209.0
+    },
+    {
+      "key": "MODAL_SLS",
+      "status": "DONE",
+      "seconds": 86.3
+    },
+    {
+      "key": "MRSM_SLS",
+      "status": "DONE",
+      "seconds": 321.5
+    }
+  ]
+}

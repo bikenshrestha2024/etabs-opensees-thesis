@@ -1,0 +1,170 @@
+{
+  "M0": [
+    {
+      "key": "GRAVITY",
+      "status": "DONE",
+      "results": [
+        "Load 353,980 kN · residual -0.000 kN"
+      ]
+    },
+    {
+      "key": "LOAD_PATH",
+      "status": "DONE",
+      "results": [
+        "[RESULT] Floor Finish (1.50 kN/m2): 18,000 kN applied, 18,000 kN at 32 supports · beams bring 86 %, braces 0.0 %, slab 14 % · PASS",
+        "[RESULT] Roof Live (1.50 kN/m2): 720 kN applied, 720 kN at 32 supports · beams bring 86 %, braces 0.0 %, slab 14 % · PASS",
+        "[RESULT] Partition (1.50 kN/m2): 18,000 kN applied, 18,000 kN at 32 supports · beams bring 86 %, braces 0.0 %, slab 14 % · PASS",
+        "[RESULT] Live (4.00 kN/m2): 46,080 kN applied, 46,080 kN at 32 supports · beams bring 86 %, braces 0.0 %, slab 14 % · PASS",
+        "[RESULT] Wall: 26,100 kN applied, 26,100 kN at 32 supports · beams bring 100 %, braces 0.0 %, slab 0 % · PASS",
+        "[RESULT] Self Weight: 245,080 kN applied, 245,080 kN at 32 supports · beams bring 94 %, braces 0.0 %, slab 6 % · PASS"
+      ]
+    },
+    {
+      "key": "IS_INITIAL",
+      "status": "DONE",
+      "results": [
+        "[RESULT] Initial sensitivity X at storey 10 P-Delta x1.0116",
+        "[RESULT] Initial sensitivity Y at storey 15 P-Delta x1.0155",
+        "[ESM] X T=1.90214 s; V=29922.1 kN.",
+        "[ESM] Y T=1.99312 s; V=28556.2 kN."
+      ]
+    },
+    {
+      "key": "COMBINATIONS_ULS",
+      "status": "DONE",
+      "results": [
+        "ESM retained from first run. MRSM recovered with 96 modes."
+      ]
+    },
+    {
+      "key": "RAYLEIGH_ULS",
+      "status": "DONE",
+      "results": [
+        "[RESULT] Rayleigh ULS X: T1 1.9021 s · 1.25 × empirical 2.0597 s · used 1.9021 s (Rayleigh) · saved ESM run 1.9021 s, agrees",
+        "[RESULT] Rayleigh ULS Y: T1 2.3392 s · 1.25 × empirical 1.9931 s · used 1.9931 s (1.25 × empirical) · saved ESM run 2.3392 s, agrees"
+      ]
+    },
+    {
+      "key": "DRIFT_ULS",
+      "status": "DONE",
+      "results": [
+        "[DRIFT] ULS X: 0.681% of 2.50% at Storey 10 · P-Delta x1.010 · theta 0.018",
+        "[DRIFT] ULS Y: 1.140% of 2.50% at Storey 15 · P-Delta x1.013 · theta 0.029",
+        "[ESM] X T=1.90214 s; V=29922.1 kN.",
+        "[ESM] Y T=1.99312 s; V=28556.2 kN."
+      ]
+    },
+    {
+      "key": "MODAL_ULS",
+      "status": "DONE",
+      "results": [
+        "[RESULT] MODAL ULS: T1 2.355 s · mass X 95.3% Y 93.1% in 96 modes · 90% reached"
+      ]
+    },
+    {
+      "key": "MRSM_ULS",
+      "status": "DONE",
+      "results": [
+        "[RESULT] MRSM ULS X: V 29,922 kN · drift 0.548% of 2.50% at Storey 9 (X_Eminus)",
+        "[RESULT] MRSM ULS Y: V 28,556 kN · drift 0.682% of 2.50% at Storey 15 (Y_Eplus)"
+      ]
+    },
+    {
+      "key": "COMBINATIONS_SLS",
+      "status": "DONE",
+      "results": [
+        "[MRSM] saved 8 numerical combinations.",
+        "[ESM] saved 8 numerical combinations.",
+        "[ESM] X T=1.60722 s; V=28920.4 kN.",
+        "[ESM] Y T=1.99100 s; V=23345.8 kN."
+      ]
+    },
+    {
+      "key": "RAYLEIGH_SLS",
+      "status": "DONE",
+      "results": [
+        "[RESULT] Rayleigh SLS X: T1 1.6072 s · 1.25 × empirical 2.0597 s · used 1.6072 s (Rayleigh) · saved ESM run 1.6072 s, agrees",
+        "[RESULT] Rayleigh SLS Y: T1 1.9910 s · 1.25 × empirical 1.9931 s · used 1.9910 s (Rayleigh) · saved ESM run 1.9910 s, agrees"
+      ]
+    },
+    {
+      "key": "DRIFT_SLS",
+      "status": "DONE",
+      "results": [
+        "[DRIFT] SLS X: 0.131% of 0.60% at Storey 10 · P-Delta x1.006 · theta 0.013",
+        "[DRIFT] SLS Y: 0.192% of 0.60% at Storey 15 · P-Delta x1.009 · theta 0.021",
+        "[ESM] X T=1.60722 s; V=28920.4 kN.",
+        "[ESM] Y T=1.99100 s; V=23345.8 kN."
+      ]
+    },
+    {
+      "key": "MODAL_SLS",
+      "status": "DONE",
+      "results": [
+        "[RESULT] MODAL SLS: T1 2.002 s · mass X 95.4% Y 93.4% in 96 modes · 90% reached"
+      ]
+    },
+    {
+      "key": "MRSM_SLS",
+      "status": "DONE",
+      "results": [
+        "[RESULT] MRSM SLS X: V 28,920 kN · drift 0.107% of 0.60% at Storey 9 (X_Eminus)",
+        "[RESULT] MRSM SLS Y: V 23,346 kN · drift 0.135% of 0.60% at Storey 16 (Y_Eplus)"
+      ]
+    }
+  ],
+  "M1": [
+    {
+      "key": "GRAVITY",
+      "status": "DONE",
+      "results": [
+        "Load 354,160 kN · residual -0.000 kN"
+      ]
+    },
+    {
+      "key": "LOAD_PATH",
+      "status": "DONE",
+      "results": [
+        "[RESULT] Floor Finish (1.50 kN/m2): 18,000 kN applied, 18,000 kN at 32 supports · beams bring 85 %, braces 1.4 %, slab 14 % · PASS",
+        "[RESULT] Roof Live (1.50 kN/m2): 720 kN applied, 720 kN at 32 supports · beams bring 85 %, braces 1.5 %, slab 14 % · PASS",
+        "[RESULT] Partition (1.50 kN/m2): 18,000 kN applied, 18,000 kN at 32 supports · beams bring 85 %, braces 1.4 %, slab 14 % · PASS",
+        "[RESULT] Live (4.00 kN/m2): 46,080 kN applied, 46,080 kN at 32 supports · beams bring 85 %, braces 1.4 %, slab 14 % · PASS",
+        "[RESULT] Wall: 26,100 kN applied, 26,100 kN at 32 supports · beams bring 98 %, braces 1.1 %, slab 0 % · PASS",
+        "[RESULT] Self Weight: 245,260 kN applied, 245,260 kN at 32 supports · beams bring 92 %, braces 2.3 %, slab 5 % · PASS"
+      ]
+    },
+    {
+      "key": "IS_INITIAL",
+      "status": "DONE",
+      "results": [
+        "[RESULT] Initial sensitivity X at storey 9 P-Delta x1.0114",
+        "[RESULT] Initial sensitivity Y at storey 16 P-Delta x1.0139",
+        "[ESM] X T=1.84163 s; V=30922.7 kN.",
+        "[ESM] Y T=1.99312 s; V=28572.4 kN."
+      ]
+    },
+    {
+      "key": "COMBINATIONS_ULS",
+      "status": "DONE",
+      "results": [
+        "[MRSM] saved 16 numerical combinations.",
+        "[ESM] saved 17 numerical combinations.",
+        "[ESM] X T=1.84163 s; V=30922.7 kN.",
+        "[ESM] Y T=1.99312 s; V=28572.4 kN."
+      ]
+    },
+    {
+      "key": "RAYLEIGH_ULS",
+      "status": "DONE",
+      "results": [
+        "[RESULT] Rayleigh ULS X: T1 1.8416 s · 1.25 × empirical 2.0597 s · used 1.8416 s (Rayleigh) · saved ESM run 1.8416 s, agrees",
+        "[RESULT] Rayleigh ULS Y: T1 2.2439 s · 1.25 × empirical 1.9931 s · used 1.9931 s (1.25 × empirical) · saved ESM run 2.2439 s, agrees"
+      ]
+    },
+    {
+      "key": "DRIFT_ULS",
+      "status": "RUNNING",
+      "results": []
+    }
+  ]
+}
