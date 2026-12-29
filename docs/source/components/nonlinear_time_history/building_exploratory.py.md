@@ -1,5 +1,7 @@
 # building_exploratory.py — Research full-building nonlinear runner
 
+The [pinned CHS study](../../../validation/20261228_TAPER17/BraceBasis/README.md) requires the buckling option. Its material report lists the common E, G, K and product qualification status. The leg file distinguishes nominal references from design resistances.
+
 **Python source:** [components/nonlinear_time_history/building_exploratory.py](../../../../components/nonlinear_time_history/building_exploratory.py)
 **Historical review Git blob SHA:** 11d1667a2335a37ef4c33bd21c8d54aef8dd00a6
 **Review status:** Source content was inspected for these specific behaviors. Physical/numerical validation not executed.

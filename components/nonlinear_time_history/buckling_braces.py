@@ -78,11 +78,13 @@ def source_tube(frame):
     return p["A"] - area, p["Iy"] - inertia, ribs
 
 
-def add_brace(ops, tag, nodes, *, area, inertia, fy, e, g, first_node, first_element, camber_ratio=CAMBER_RATIO, ribs=(), round_m=()):
+def add_brace(ops, tag, nodes, *, area, inertia, fy, e, g, first_node, first_element, camber_ratio=CAMBER_RATIO, ribs=(), round_m=(),
+              nominal_compression_kN=None):
     """Build one brace between two existing nodes. The lower half keeps ``tag``. Units kN and m.
 
     ``area`` and ``inertia`` belong to the tube. ``ribs`` adds their steel to the fibres.
     ``round_m`` is the outer diameter and the wall of a round tube, which has no ribs.
+    ``nominal_compression_kN`` supplies the matching IS 800 comparison for a tagged leg. No force cap is imposed.
 
     [REF docs/source/components/nonlinear_time_history/buckling_braces.py.md]
     """
@@ -131,7 +133,7 @@ def add_brace(ops, tag, nodes, *, area, inertia, fy, e, g, first_node, first_ele
     return dict(tag=tag, elements=[tag, first_element, first_element + 1, first_element + 2], nodes=[foot, mid, head],
                 ends=[lower, upper], length_m=length, camber_m=rule["camber_ratio"] * length, width_m=width, wall_m=wall, ribs_m=list(ribs), round=bool(round_m),
                 slenderness=slender, yield_kN=fy * area,
-                buckling_kN=source.aisc1993_critical_stress(slender, fy, e) * area)
+                buckling_kN=source.aisc1993_critical_stress(slender, fy, e) * area if nominal_compression_kN is None else nominal_compression_kN)
 
 
 def install_buckling_braces(ops, payload, *, fy):
@@ -143,11 +145,19 @@ def install_buckling_braces(ops, payload, *, fy):
     # Beam and column tags stay as they are, so saved element maps remain valid.
     found = [(tag, f) for tag, f in enumerate(payload["frames"], FRAME_SOLVER_TAG_BASE)
              if f["category"] == "BRACE" and tag in present]
+    bases = {f["properties"].get("chs_basis") for _, f in found}
+    if len(bases) > 1:
+        raise ValueError("Mixed CHS bases or unreplaced FVD hosts in the active steel.")
     node, element = 10 * (max(ops.getNodeTags()) // 10 + 1), 10 * (max(present) // 10 + 1)
     element = max(element, 1_000_000)
     out = []
     for tag, frame in found:
         p = frame["properties"]
+        details = {}
+        if "chs_basis" in p:
+            from components.nbc105.reinforcement_design import chs_resistance
+            coords = {str(n): ops.nodeCoord(n) for n in frame["nodes"]}
+            details = chs_resistance(frame, coords, fy_kPa=fy)
         if ops.eleType(tag) != "CorotTruss" or not frame.get("hinged_brace"):
             raise ValueError(f"Brace {frame['object']} is not a hinged axial brace.")
         if not math.isclose(p["Iy"], p["Iz"], rel_tol=.01):
@@ -156,7 +166,8 @@ def install_buckling_braces(ops, payload, *, fy):
         round_m = tuple(p.get("round_m") or ())
         ops.remove("element", tag)
         out.append(dict(add_brace(ops, tag, frame["nodes"], area=area, inertia=inertia, ribs=ribs, round_m=round_m, fy=fy, e=p["E"], g=p["G"],
-                                  first_node=node, first_element=element), source=str(frame["object"])))
+                                  first_node=node, first_element=element, nominal_compression_kN=details.get("nominal_compression_kN")),
+                        source=str(frame["object"]), **details))
         node, element = node + 10, element + 10
     return out
 
@@ -198,7 +209,16 @@ def deformation_limits(brace, clear_m=None):
     area, inertia = (round_section(width, wall) if brace.get("round") else
                      (width ** 2 - inside ** 2 + more_area, (width ** 4 - inside ** 4) / 12 + more_inertia))
     fy = brace["yield_kN"] / area / 1e3
-    expected, slender = EXPECTED_YIELD * fy, length / math.sqrt(inertia / area)
+    factor = EXPECTED_YIELD
+    if "chs_basis" in brace:
+        from components.nbc105.reinforcement_design import CHS_BASIS, CHS_OVERSTRENGTH
+        if (brace["chs_basis"] != CHS_BASIS or not brace.get("round") or ribs
+                or brace["expected_factor"] != CHS_OVERSTRENGTH or brace["E_MPa"] != E_STEEL
+                or (clear_m is not None and float(clear_m) <= 0) or not math.isclose(fy, brace["fy_MPa"])
+                or not math.isclose(length, brace["length_m"]) or not math.isclose(length, brace["effective_length_m"])):
+            raise ValueError("CHS material or effective length differs from the recorded workpoints.")
+        factor = brace["expected_factor"]
+    expected, slender = factor * fy, length / math.sqrt(inertia / area)
     root, flat = math.sqrt(E_STEEL / expected), width - 3 * wall
     whole = None
     if ribs:

@@ -1,5 +1,7 @@
 # Storey 13 core section trials
 
+New templates pairing `--inverted-v-steel` and `--steel-round-mm` carry [the pinned CHS basis](../../../validation/20261228_TAPER17/BraceBasis/README.md). Historical configurations remain untagged. Regenerate the model and loads under a distinct study identity.
+
 The alternative `--v-steel` replaces `--inverted-v-steel` and connects steel pairs to the lower beam. Use a separate directory for each. [Wall area](outrigger_storey_sweep.py.md) uses first-storey pier thicknesses, with 12 m X and 6 m Y line lengths.
 
 ## Matched 1.5 m opening trial

@@ -1,5 +1,7 @@
 # assembly.py — source-model assembly and E-SFI node orientation
 
+The [pinned CHS trial](../../../validation/20261228_TAPER17/BraceBasis/README.md) uses the configuration and frame tag `CHS_IS800_PIN_V1`. The builder checks pin geometry, section and steel properties for linear and nonlinear branches. Separate ETABS stiffness overrides cannot modify a tagged trial. Buckling installation must precede gravity.
+
 Only the [inner jamb research build](core_trial.py.md) maps coordinates after subdivision and before frame intersection, self-weight, mass and load integration. The parent slab audit uses the same mapped coordinates. All other assemblies retain their original mesh.
 
 The V trial uses actual lower beam nodes before mass and weight assembly. The existing inverted V uses the upper beam. See [geometry verification](outrigger_layout.py.md).
@@ -296,3 +298,7 @@ The receiver inventory checks the beam depth, storey height and top elevation be
 Use the actual width and depth at each span and the cumulative storey heights when constructing the floor and wall meshes.
 
 The nonlinear hinge builder receives the explicit OPENSEES_LINTEL_DEMAND_JSON path from the runner. The current study requires model-bound OpenSees object demands. An elastic build receives no hinge demand.
+
+## Tapered trial wall audit
+
+Before calculating member weights, call wall_steel_plates.validate_schedule on the actual mesh. Reject holes, stray objects, wrong storey gauges and overlap with coupling headers. P36 remains a uniform archived case. The Preview50 trial requests a separate CHS basis and a complete object map.

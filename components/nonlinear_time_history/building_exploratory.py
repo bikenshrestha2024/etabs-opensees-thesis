@@ -988,6 +988,9 @@ def _run(config):
         if config.get('brace_model','YIELD_ONLY') not in ('YIELD_ONLY','BUCKLING'):
             raise ValueError('Unknown steel-brace model')
         def before_preload(domain,payload):
+            if config.get('brace_model') != 'BUCKLING' and any(
+                    'chs_basis' in f.get('properties', {}) for f in payload.get('frames', ()) if f.get('category') == 'BRACE'):
+                raise ValueError('The pinned CHS model requires buckling braces before gravity.')
             if supplemental_devices:
                 removed_hosts.extend(install_devices(domain,payload,supplemental_devices,supplemental['host_policy']))
             if config.get('brace_model')=='BUCKLING':
@@ -1103,6 +1106,9 @@ def _run(config):
             if buckling_braces:
                 material_report['brace_steel']=dict(material_report.get('brace_steel') or {},model=BRACE_MODEL,
                     details='Buckling_Braces.json',hardening_ratio=source_value('uriz2008.steel02.b'))
+                if 'chs_basis' in buckling_braces[0]:
+                    material_report['brace_steel'].update({key: buckling_braces[0][key] for key in
+                        ('chs_basis', 'E_MPa', 'G_MPa', 'K', 'product_status')})
                 material_file.write_text(json.dumps(material_report,indent=2),encoding='utf-8')
             if material_report.get('basis')!=config.get('material_basis','PUBLISHED_REFERENCE'):
                 raise ValueError('Assembled material basis differs from requested literature source')

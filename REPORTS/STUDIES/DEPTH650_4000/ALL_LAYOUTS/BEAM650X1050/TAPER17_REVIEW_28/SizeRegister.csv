@@ -1,0 +1,20 @@
+component,location,applied,trial,changed,unit,scope
+Height,1–25,"4000, except 13 and 25 at 3800","4000, except 13 and 25 at 3800",No,mm,Roof at 99.6 m
+Materials,RC,"45 concrete, Fe550 bars","45 concrete, Fe550 bars",No,MPa,Confined frame cores in P36
+Beam,672 spans,650 × 1050,650 × 1050,No,mm,All widths below depth
+Beam,"12, 13, 25",700–1100 × 1050 or 1150,700–1100 × 1050 or 1150,No,mm,78 wider spans
+Beam,"13, 25",1778 scheduled zones,22 revised on 16 spans,Yes,zones,"16 at level 13, 6 at level 25"
+Beam 727,"8, both ends",3/3 and 5/4 Ø40,3/3 and 5/4 Ø40,No,top/bottom,Ø32 alternative outside Cage17
+Column,1–25,1300 × 1300,1300 × 1300,No,mm,450 column storeys
+Column,1–13 revised,"420 A, 30 B","276 A, 112 B, 48 C, 14 D",Yes,cages,170 changes across all levels combined
+Column,A and B,"A 20Ø36, B 28Ø36","A 20Ø36, B 28Ø36",No,mm,6 and 8 legs Ø12@75
+Column,C and D,Unused,"C 48Ø36, D 44Ø40 + 12Ø36",Yes,mm,8 legs Ø12@75 and Ø10@60 respectively
+Shear wall,1–25,"600 gross, 564 net","600 gross, 545/555/564 net",Yes,mm,Plate displaces concrete
+Shear wall,225 piers,"Web Ø12–25, horizontal Ø16–20","Web Ø12–25, horizontal Ø16–20",No,mm,132 with additional assumed end hoops
+Steel plate,"1–4, then 5–25",36 throughout,"55/55/45/45, then 36",Yes,mm,36 of 225 pier rows revised
+Coupling beam,1–25,"600 × 1500, clear 2000","600 × 1500, clear 2000",No,mm,100 coupling beams
+Coupling beam,1–10 / 11–17,10Ø36 / 8Ø36,10Ø36 / 8Ø36,No,mm,Per diagonal group
+Coupling beam,18–24 / 25,6Ø36 / 10Ø32,6Ø36 / 10Ø32,No,mm,Per diagonal group
+Brace,13 and/or 25,CHS 406.4 × 20,CHS 406.4 × 20,No,mm,"Inverted V, 4.8415 m per leg"
+FVD,"M2, M4, M6","20, 20, 40","20, 20, 40",No,devices,Replaces host diagonals
+FVD,13 and/or 25,"Cd 5200, α 0.4","Cd 5200, α 0.4",No,kN/(m/s)^α,"K 362478.46 kN/m, proposed"

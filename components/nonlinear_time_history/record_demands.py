@@ -63,11 +63,9 @@ CHECKS = {
     "wall_shear_pier_concrete": Check("Walls", "Shear of a single pier, as if it had no plate", "MPa on the net area", aci_wall_shear.RULE + ". Shows what the plate is needed for", True),
     "wall_aci_concrete": Check("Walls", "Vertical concrete strain at the wall ends", "strain", "0.005, ACI 318-25 §A.11.3.2.1(c), p. 630. Below it the shear strength of the rule holds"),
     "wall_aci_bars": Check("Walls", "Vertical bar strain at the wall ends", "strain", "0.01, ACI 318-25 §A.11.3.2.1(d), p. 630. Below it the shear strength of the rule holds"),
-    "wall_shear": Check("Walls", "Shear stress against the design limit, as a screen", "MPa", "NBC 105:2025 Annex A §5.2, p. 77, 0.62√fck. A rule for the factored design shear", True),
-    "wall_bars": Check("Walls", "Horizontal steel of the piers", "mm²", "NBC 105:2025 Annex A §5.2, p. 77. The least steel where the steel plate alone carries the shear, "
-                       "ANSI/AISC 341-22 Eq. H6-1, p. 9.1-126"),
-    "wall_bars_concrete": Check("Walls", "Horizontal steel of the piers, as if they had no plate", "mm²", "NBC 105:2025 Annex A §5.2, p. 77, also above its stress limit. "
-                                "Shows what the plate is needed for", True),
+    "wall_shear": Check("Walls", "Total demand on gross RC reference screen", "MPa", "NBC 105:2025 Annex A §5.2, p. 77. A hypothetical solid RC wall takes the entire shear", True),
+    "wall_bars": Check("Walls", "Horizontal steel, minimum only for plated piers", "mm²", "NBC 105:2025 Annex A §5.2, p. 77. On plated piers this checks minimum detailing only where the separate plate screen holds. Transfer and RC resistance remain open"),
+    "wall_bars_concrete": Check("Walls", "Gross RC bar reference without plate", "mm²", "NBC 105:2025 Annex A §5.2, p. 77. Valid only below the solid RC stress ceiling", True),
     "plate_shear": Check("Steel plates", "Shear in the plate itself", "kN", "0.9 × 0.6 Fy of the plate area, ANSI/AISC 341-22 Eq. H6-1, p. 9.1-126"),
     "plate_use": Check("Steel plates", "Axial force, bending and shear of the plate at the same time", "share of the strength",
                        "0.9 Fy, lowered by the shear stress (von Mises), M/Mp + (N/Np)². The plate bends with the wall, so the wall strains decide", True),
@@ -231,9 +229,9 @@ def concrete_shear(run, design):
 def horizontal_bars(run, design):
     """[(check, storey, pier, steel needed, steel provided)] of every pier, in mm² per bar spacing.
 
-    A pier whose plate alone carries the shear by the project rule needs the least horizontal steel. The plate and the bars are never
-    added. Every other pier needs the bars for its whole shear, also above the stress limit of the design. The need as if there were no
-    plate is a side value.
+    For plated piers show only a minimum detailing check conditional on the independent plate screen.
+    The hypothetical solid RC comparison ends at the NBC stress ceiling. A failed plate screen remains
+    open and cannot be replaced by a calculated bar area.
     [REF NBC105-2025 Annex A §5.2, printed p. 77; docs/source/components/nonlinear_time_history/record_demands.py.md]
     """
     from components.nonlinear_time_history import report_tables
@@ -249,10 +247,12 @@ def horizontal_bars(run, design):
         need = rc_wall_shear_design(thickness_mm=row["thickness_mm"], wall_length_mm=row["length_mm"], fck_mpa=wall["fck_MPa"], fy_mpa=design["steel_fy_MPa"],
                                     vertical_ratio=wall["vertical_steel_mm2"] / (row["length_mm"] * row["thickness_mm"]),
                                     horizontal_spacing_mm=wall["horizontal_bars"][1], factored_shear_kn=row["shear_kN"], rectangular=True)
-        whole = need["calculated_horizontal_mm2"]
-        found.append(("wall_bars", row["storey"], row["pier"], need["minimum_horizontal_mm2"] if row["pier"] in carried else whole, row["provided"]))
-        if wall.get("plate_mm"):
-            found.append(("wall_bars_concrete", row["storey"], row["pier"], whole, row["provided"]))
+        whole = need["required_horizontal_mm2"]
+        if wall.get("plate_mm") and row["pier"] in carried:
+            found.append(("wall_bars", row["storey"], row["pier"], need["minimum_horizontal_mm2"], row["provided"]))
+        if whole is not None:
+            key = "wall_bars_concrete" if wall.get("plate_mm") else "wall_bars"
+            found.append((key, row["storey"], row["pier"], whole, row["provided"]))
     return found
 
 

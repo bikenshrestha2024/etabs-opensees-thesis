@@ -1,5 +1,7 @@
 # Reinforcement design
 
+The [pinned CHS model](../../../validation/20261228_TAPER17/BraceBasis/README.md) uses `chs_moduli` and `chs_resistance` for a consistent workpoint length, steel modulus, design resistance and nominal reference. Tagged trials use the full 2.75 adjacent-member comparison and a separate apex screen with expected tensile yield and zero residual compression credit. Earlier beam-face lengths, force caps and assumed residual shares apply only to untagged studies.
+
 The steel design retains the assembled leg pattern in `brace_layout`. Older common-size reports use the original X convention. Rolled SHS capacity uses the existing IS 800:2007 curve a assumption. Check the actual product before relying on that curve. The [separate §6.2 calculation](../model/core_review.py.md) never overwrites these designs.
 
 Before reshaping, the reader checks ordered I+/J−, bottom/top and left/right pairs and verifies subsequent files against the same cuts, including the 1D + 0.5L capacity-design file. Both signs of each selected seismic pair are required. Use [SectionRanges](../model/recorder_audit.py.md) for traceability. Signed bounds do not constitute simultaneous design vectors. The coupling steel calculation compares shear and an equivalent end-moment shear. Check axial interaction, out-of-plane actions, torsion and anchorage independently. Review the wall boundary and confinement decisions before nonlinear use.
@@ -43,25 +45,27 @@ The ribs also keep the wall of the tube from buckling early. The widths of wall 
 
 ## Buckling length of the braces
 
-`brace_free_lengths` counts the brace between the faces of the beams that hold its ends. The part of the centre line inside a beam cannot bend, so it cannot buckle. The gusset plates stay in the length and both ends count as pinned, K = 1.0.
+`brace_free_lengths` uses the actual workpoint length for tagged CHS legs. Older studies assumed rotational freedom at the beam faces and deducted the distance inside each beam. The assumed location of restraint has no supporting connection detail.
 
 - NBC 105:2025 Annex B §1, printed p. 82, defines the effective length between points of effective restraint. It gives no number for the part inside a joint.
 - ASCE/SEI 41-17 §9.5.2.3.2, printed p. 125, doi 10.1061/9780784414859, takes a V or chevron brace with gusset plates from end to end of the brace. For ends welded rigidly it allows 0.7 of the distance between work points.
 - Here each end loses half of the 1,000 mm beam: 4.841 m × 2.8 / 3.8 = 3.567 m. That is 0.74 of the full length, so it stays above the 0.7 rule.
 - A beam across the plane of the brace does not count, because the brace buckles past it.
-- The slenderness check of Annex B §6.1.1 uses the same length. The time-history model keeps the full length between joints, which gives a lower buckling force and is on the safe side for the brace.
+- The revised Annex B §6.1.1 screen and time-history model use the same full length. The shorter lengths below are historical comparisons.
 
 ## Members beside braces
 
 Braces must yield or buckle before the beams and columns beside them, NBC 105:2025 Annex B §6.1, printed p. 93. Eqs. 6.2.1–2, printed p. 94, check these members with G ± 1.1 γov θ E, where γov is 1.25 and θ is 2.0, so the factor is 2.75. A brace pushes along its own vertical plane. A beam that lies across that plane takes neither axial force nor bending from it, so `beside_braces` leaves such a beam on the ordinary combinations. Every column at a brace joint and every beam along the plane keeps the raised force.
 
-A brace cannot deliver more than its yield force. `brace_factors` therefore uses θ = yield force / largest ULS earthquake force of the hardest-worked brace on that level, between 1.0 and 2.0. The factor applies to axial force and bending. `full_rule_use` lists the use at 2.75 for review.
+In untagged studies `brace_factors` caps θ using nominal yield. A hardening model can exceed that reference. The tagged trial retains 2.75 for the earthquake part of adjacent axial force and moment. `full_rule_use` records this comparison separately.
 
 Annex B §1, printed p. 81, covers steel structures. Here it is a capacity check of concrete members beside steel braces. IS 800:2007 §12.2.3, p. 87, uses 2.5 E for steel frames.
 
 `connection_kN` is 1.1 × 1.25 × yield force, Annex B Eq. 3.1, printed p. 87. Full penetration butt welds are deemed to satisfy the rule, §3.1(b).
 
 ## Beams above the braces
+
+The following 0.54 calculation documents the earlier trial. The tagged CHS model uses `EXPECTED_TENSION_ZERO_COMPRESSION_SCREEN` to identify the revised beam check.
 
 Two steel braces of an inverted V meet in the middle of a beam. In the elastic combinations one pushes as much as the other pulls, so the beam gets no vertical force there. In a strong earthquake one brace buckles. It then pushes less than the other still pulls, and the rest pulls the beam down. NBC 105:2025 Annex B §6.1, printed p. 93, asks that the beams do not yield before the braces yield in tension or reach their strength after buckling. Until 26 December 2026 no combination held this pull. In the earthquake runs of M1 the beams bent down by 11 to 22 mm at the braces, and about a third of the brace shortening came from that.
 
@@ -73,7 +77,7 @@ Two steel braces of an inverted V meet in the middle of a beam. In the elastic c
 - **Hoops.** Half of the pull is added to the gravity shear for the whole beam, and the hoops beside the braces are as close as in a hinge zone.
 - **All layouts.** The [common design](common_design.py.md) takes the largest pull of any layout, so the beams at storeys 13 and 25 have the same bars in M0 to M6.
 
-`brace_pull_use` is the use of this check. `brace_pull_code_use` shows the same check with 0.30, the share after buckling in ANSI/AISC 341-22 §F2.3, printed p. 9.1-69, which is written for steel frames with slender braces. It is above 1 for these beams. The braces here are short and stocky and keep more. The exception of §F2.3 for forces from a nonlinear analysis names columns, not beams. NBC gives no number. The supervisor has to approve the value of 0.54. The reason `SECTION_TOO_SMALL_FOR_BRACE_PULL` names a beam that cannot carry the pull.
+`brace_pull_use` measures the beam check. The historical field `brace_pull_code_use` scales 0.30 against nominal yield. ANSI/AISC 341-22 §F2.3 instead limits residual compression against expected compression strength. The tagged model omits that legacy field. The reason `SECTION_TOO_SMALL_FOR_BRACE_PULL` identifies a beam that cannot carry the calculated pull.
 
 Sway shear of the frame is not added to the shear of the pull. The nonlinear runs hold both together, and their beam shear is checked there.
 

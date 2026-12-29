@@ -1,5 +1,7 @@
 # Damped NLTHA run form
 
+Depth650 tabs 13 and 14 show [reinforcement cages and 3D assignments](assignment_tabs.py.md). They are read-only. Switching a drawing to a trial or preview leaves both the form and queue inputs unchanged.
+
 [Source](../../../../components/ui/studio_damped_nltha.py) · [Runner](../nonlinear_time_history/damped_outrigger.py.md) · [Operating guide](../../../programs/OPENSEES_STUDIO.md)
 
 The shared table shows [live response peaks](live_nltha.py.md) for running nonlinear RC jobs. The active worker count can be below the configured ceiling while a setup or resource check is pending.

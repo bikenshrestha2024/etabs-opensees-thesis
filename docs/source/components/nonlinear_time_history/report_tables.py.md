@@ -1,5 +1,9 @@
 # Tables of a run
 
+The Braces table for [tagged CHS models](../../../validation/20261228_TAPER17/BraceBasis/README.md) shows design T and C separately from nonlinear nominal force ratios. Near-reference flags do not establish actual instability or cyclic deformation acceptance.
+
+Plated piers retain the gross RC columns as comparisons. For new recorded splits the Wall piers sheet also lists signed total, plate, RC and jamb forces at the same peak, along with cut height and time from the start of the analysis window. See [composite shear](composite_shear.py.md).
+
 [Source](../../../../components/nonlinear_time_history/report_tables.py) · [Run report](run_report.py.md) · [Recorders](full_recorders.py.md)
 
 `build` turns the saved files of one run into the tables of the [Excel and Word report](run_report.py.md). It reads the native peaks, the [member histories](member_histories.py.md), the [material states](material_states.py.md) and the [wall and coupling-beam checks](wall_coupling_checks.py.md). It runs no solver.

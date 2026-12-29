@@ -135,7 +135,7 @@ def _common_legs(frames, rows):
         yield f, row
 
 
-def round_chevrons(frames, rows, round_mm, properties):
+def round_chevrons(frames, rows, round_mm, properties, *, chs_basis=None):
     """Give every steel leg one round tube without ribs. ``round_mm`` is its outer diameter and wall in mm.
 
     Dampers and the steel that stands for their weight stay as they are.
@@ -147,10 +147,21 @@ def round_chevrons(frames, rows, round_mm, properties):
         raise ValueError("Give the outer diameter and the wall of the round tube.")
     outer, wall = (round(v / 1000., 9) for v in round_mm)
     area, inertia = round_section(outer, wall)
+    if chs_basis is not None:
+        from components.nbc105.reinforcement_design import CHS_BASIS, chs_moduli
+        if chs_basis != CHS_BASIS:
+            raise ValueError("Unrecognised CHS material and buckling basis.")
+        e, g = chs_moduli()
     for f, row in _common_legs(frames, rows):
+        if chs_basis is not None:
+            if f["brace_layout"] != "Inverted V":
+                raise ValueError("The pinned CHS basis requires inverted V steel.")
+            row.update(E_kN_m2=e, G_kN_m2=g)
         row.update(assigned_section="{:g}*{:g} CHS".format(*round_mm), width_m=outer, depth_m=outer, tube_flange_thickness_m=wall, tube_web_thickness_m=wall)
         f.update(properties=dict(properties(row), A=area, Iy=inertia, Iz=inertia, J=2 * inertia, round_m=[outer, wall]),
                  physical_width_m=outer, physical_depth_m=outer)
+        if chs_basis is not None:
+            f["properties"]["chs_basis"] = chs_basis
 
 
 def resize_chevrons(frames, rows, width_mm, properties, *, wall_mm=20, ribs_mm=()):

@@ -142,6 +142,10 @@ class PierForces:
         self.low = np.full((len(self.cuts), 4 + (len(PLATE_PEAKS) if plates else 0)), np.inf)
         self.high = -self.low
         self.when = np.zeros(len(self.cuts))
+        if self.plates:
+            self.at_peak = np.zeros((len(self.cuts), 4))
+            self.rc_min = np.full(len(self.cuts), np.inf)
+            self.rc_max = -self.rc_min
         self.samples = 0
         # In-plane moment about the middle of the cut, from the vertical forces and the nodal couples.
         node_of = {(tag, start): int(ops.eleNodes(tag)[start // 6]) for tag, start, *_ in terms}
@@ -178,6 +182,9 @@ class PierForces:
         twist = np.where(in_x, 1., -1.) * self.arm * side + table[self.rows, self.start + 5]
         self.latest = np.column_stack([out[:, 0] + out[:, 2], out[:, 1] + out[:, 3], moment, total(side), total(out_couple), total(twist)])
         if self.plates:
+            # Independent signed sum of the concrete wall elements including reinforcement.
+            # The residual of total and plate also includes jamb links at some cuts.
+            self.rc_now = total(np.where(self.part == 0, shear, 0.))
             self.latest = np.column_stack([self.latest, *(total(np.where(self.part == 2, value, 0.))
                                                           for value in (shear, table[self.rows, self.start + 2], turning, side, out_couple, twist))])
         return out
@@ -189,7 +196,15 @@ class PierForces:
             raise ValueError("A pier force is not finite.")
         total = np.abs(now[:, 0] + now[:, 2])
         best = np.maximum(np.abs(self.low[:, 0]), np.abs(self.high[:, 0])) if self.samples else np.full(len(total), -1.)
-        self.when[total > best] = time_s
+        changed = total > best
+        if self.plates:
+            parts = np.column_stack([self.latest[:, 0], self.latest[:, 6], self.rc_now, now[:, 2]])
+            if not np.allclose(parts[:, 0], parts[:, 1:].sum(axis=1), rtol=1e-10, atol=1e-6):
+                raise ValueError("Pier shear does not close across plate, RC and jamb links.")
+            self.at_peak[changed] = parts[changed]
+            self.rc_min = np.minimum(self.rc_min, self.rc_now)
+            self.rc_max = np.maximum(self.rc_max, self.rc_now)
+        self.when[changed] = time_s
         line = np.abs(np.bincount(self.line_of, now[:, 0] + now[:, 2], len(self.lines)))
         self.line_when[line > self.line_peak] = time_s
         self.line_peak = np.maximum(self.line_peak, line)
@@ -206,6 +221,10 @@ class PierForces:
         rows = [dict(pier=c["pier"], z_m=c["z_m"], peak_shear_time_s=float(t),
                      **{n: [float(lo[k]), float(hi[k])] for k, n in enumerate(names)})
                 for c, t, lo, hi in zip(self.cuts, self.when, self.low, self.high)]
+        if self.plates:
+            for row, parts, lo, hi in zip(rows, self.at_peak, self.rc_min, self.rc_max):
+                row.update(at_peak_shear_kN=dict(zip(("total", "plate", "rc", "link"), map(float, parts))),
+                           rc_shear_kN=[float(lo), float(hi)])
         planes = [dict(line=line, z_m=z, piers=[self.cuts[k]["pier"] for k in cuts], shear_kN=float(v), peak_shear_time_s=float(t))
                   for ((line, z), cuts), v, t in zip(self.lines.items(), self.line_peak, self.line_when)]
         atomic_json(self.path, dict(samples=self.samples, through_s=float(self.time_s), cuts=rows, planes=planes))
@@ -377,6 +396,36 @@ def review(payload, model_sha256, folder, *, plan=None, material_basis=None, com
     planes = plane_rows(folder, piers, [o["id"] for o in checked["openings"]])
     floors = sorted(float(g["master_xyz"][2]) for g in payload.get("diaphragms") or ())
     plates = {name: row["plate_mm"] for name, row in designed.items() if row.get("plate_mm")}
+    if plates:
+        # Preserve gross historical reference values. Their numerator is the entire pier.
+        # The exact split uses signed forces at the governing accepted step on the same cut.
+        from components.nonlinear_time_history.composite_shear import rc_reference
+
+        cuts = json.loads((folder / SECTIONS).read_bytes())["cuts"] if (folder / SECTIONS).is_file() else ()
+        by_pier = defaultdict(list)
+        for cut in cuts:
+            by_pier[cut["pier"]].append(cut)
+        for row in piers:
+            name = row["pier"]
+            row.update(shear_basis="TOTAL_ON_GROSS_RC_REFERENCE" if name in plates else "RC",
+                       plate_mm=plates.get(name), net_rc_mm=row["thickness_mm"] - plates.get(name, 0.),
+                       peak_cut_m=None, peak_s=None, signed_total_kN=None, signed_plate_kN=None,
+                       signed_rc_kN=None, signed_link_kN=None, rc_peak_abs_kN=None, rc_peak_stress_MPa=None,
+                       rc_reference_MPa=None, rc_bars_mm2_per_spacing=None, provided_mm2_per_spacing=None,
+                       rc_reference_status="NO_EXACT_SPLIT" if name in plates else "PLAIN_RC")
+            if name in plates and by_pier[name] and all("at_peak_shear_kN" in c for c in by_pier[name]):
+                governing = max(by_pier[name], key=lambda c: max(map(abs, c["shear_kN"])))
+                forces = governing["at_peak_shear_kN"]
+                if not (math.isclose(abs(forces["total"]), row["shear_kN"], abs_tol=1e-6) and
+                        math.isclose(forces["total"], forces["plate"] + forces["rc"] + forces["link"], abs_tol=1e-6)):
+                    raise ValueError(f"Invalid composite peak for {name}.")
+                row.update(peak_cut_m=governing["z_m"], peak_s=governing["peak_shear_time_s"],
+                           signed_total_kN=forces["total"], signed_plate_kN=forces["plate"],
+                           signed_rc_kN=forces["rc"], signed_link_kN=forces["link"],
+                           rc_peak_abs_kN=max(abs(v) for c in by_pier[name] for v in c["rc_shear_kN"]))
+                row.update(rc_reference(designed[name], design["steel_fy_MPa"], row["rc_peak_abs_kN"]))
+        for plane in planes:
+            plane["shear_basis"] = "TOTAL_ON_GROSS_RC_REFERENCE"
     aci = aci_wall_shear.run_rows(folder, piers, planes, design["steel_fy_MPa"] if design else steel["steel_fy_MPa"], [payload.get("base_z_m", 0.), *floors[:-1]], plates)
     beams = []
     if targets["hinges"]:

@@ -14,6 +14,7 @@ from components.validation import report_folder
 
 LEGACY = "STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/MEMBER_CHECKS/MemberChecks.csv"
 DATA = "STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/TAPER17_M0_FVD/MethodChecks.csv"
+COMPOSITE = "STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/TAPER17_REVIEW_28/CompositeWindows.csv"
 METHODS = ("NLTHA", "ESM", "MRSM", "Gravity", "Frame 25%")
 TITLES = {"OVER": "FAIL screen", "REVIEW": "Review ref.", "NO DATA": "Missing data",
           "WITHIN": "PASS screen", "N/A": "Not installed"}
@@ -27,6 +28,70 @@ FILTERS = dict(member=("Member", 14), layout=("Case", 4), state=("State", 5), ea
                direction=("Dir", 4), status=("Result", 15), role=("Basis", 11))
 
 
+def _composite_notes(root, index):
+    """Optional summary, stored beside the historical index. Reject unverified supplements."""
+    path = root / COMPOSITE
+    if not path.is_file():
+        return {}
+    content = path.read_bytes()
+    if hashlib.sha256(content).hexdigest() != index.get(COMPOSITE, {}).get("sha256"):
+        raise ValueError("Composite table differs from its index. Refresh after publication.")
+    result = {}
+    for item in csv.DictReader(io.StringIO(content.decode("utf-8-sig"))):
+        key = (item["model_sha256"], item["run"])
+        if key in result:
+            raise ValueError("Duplicate composite window.")
+        result[key] = item
+    return result
+
+
+def _cut_note(row, cut):
+    """Match the precise pier and window before displaying simultaneous forces."""
+    if not cut:
+        return ""
+    if (any(row[k] != cut[k] for k in ("run", "model_sha256", "layout", "earthquake", "part", "direction", "storey"))
+            or row["object"].split(",")[0] != cut["pier"]
+            or not math.isclose(float(row["ratio"]), float(cut["screen_ratio"]), rel_tol=1e-7)):
+        return "Composite sample does not match this pier or screen."
+    total, plate, rest = (float(cut[k]) for k in ("total_kN", "plate_kN", "residual_kN"))
+    if not all(map(math.isfinite, (total, plate, rest))) or not math.isclose(total, plate + rest, abs_tol=1e-5):
+        raise ValueError("Unbalanced composite sample.")
+    if cut["status"] == "RC_RESOLVED":
+        rc, link = float(cut["rc_kN"]), float(cut["link_kN"])
+        if not math.isclose(rest, rc + link, abs_tol=1e-5):
+            raise ValueError("Unbalanced concrete and link sample.")
+        parts = f"RC {rc:,.1f}, link {link:,.1f}"
+    else:
+        parts = f"RC + link {rest:,.1f} combined"
+    fraction = f" ({plate / total:.2%})" if total else ""
+    return (f'Cut at {cut["z_m"]} m, sampled {cut["record_s"]} s in kN. Total {total:,.1f}, plate {plate:,.1f}{fraction}, {parts}. '
+            f'All-step peak |V| {float(cut["all_step_total_abs_kN"]):,.1f} kN at {cut["all_step_record_s"]} s.')
+
+
+def _wall_display(row, cut=None):
+    """Clarify archived P36 checks after verifying the source. Keep legacy values in its audit note."""
+    key = row.get("key")
+    if row["method"] != "NLTHA" or not key or not key.startswith("wall_"):
+        return row
+    archived = {"Bar fallback", "RC bar fallback", "RC bars, extrapolation", "RC only, horizontal bars"}
+    if key in ("wall_bars_concrete", "wall_bars") and row["check"] in archived and row["ratio"]:
+        note = f'Archived {row["check"]} ratio {float(row["ratio"]):.6g} excluded. {row["remark"]}'
+        return dict(row, check="RC area unavailable", role="Coverage", status="NO DATA", ratio="", demand="", capacity="",
+                    basis="NBC 105:2025 Annex A §5.2(4) requires a valid RC stress range. The archived bar extrapolation cannot establish composite resistance.",
+                    remark=note.strip())
+    if key in ("wall_shear", "wall_shear_storey_concrete", "wall_shear_pier_concrete"):
+        title = {"wall_shear": "Solid RC stress ref.", "wall_shear_storey_concrete": "Solid RC storey ref.",
+                 "wall_shear_pier_concrete": "Solid RC pier ref."}[key]
+        return dict(row, check=title, basis="Hypothetical gross RC wall under total shear. Actual RC and plate forces require a simultaneous cut. " + row["basis"])
+    if key == "wall_bars" and row["check"] == "Horizontal steel area":
+        return dict(row, check="Minimum web bars", basis="Minimum detailing only. Verify the separate pier shear and force transfer. " + row["basis"])
+    if key == "wall_shear_pier":
+        note = _cut_note(row, cut) if row["ratio"] else ""
+        return dict(row, check="Whole pier shear", object=row.get("object", "").replace(", plate alone", ", plate ref."),
+                    basis=(note + " Project screen of full pier demand against separate resistance. " + row["basis"]).strip())
+    return row
+
+
 def _indexed(roots, identities):
     for root in roots:
         key = DATA if (root / DATA).is_file() else LEGACY
@@ -34,8 +99,10 @@ def _indexed(roots, identities):
         if not path.is_file():
             continue
         raw = path.read_bytes()
-        if report_folder.index_rows(root).get(key, {}).get("sha256") != hashlib.sha256(raw).hexdigest():
+        index = report_folder.index_rows(root)
+        if index.get(key, {}).get("sha256") != hashlib.sha256(raw).hexdigest():
             raise ValueError("Member table differs from the report index. Refresh after publication.")
+        composites = _composite_notes(root, index)
         rows = []
         for row in csv.DictReader(io.StringIO(raw.decode("utf-8-sig"))):
             if row["layout"] not in identities or identities[row["layout"]] != row["model_sha256"]:
@@ -57,7 +124,7 @@ def _indexed(roots, identities):
                     raise ValueError("A reference must stay separate from a screen.")
             elif row["ratio"]:
                 raise ValueError("Missing data cannot carry a result.")
-            rows.append(row)
+            rows.append(_wall_display(row, composites.get((row["model_sha256"], row["run"]))))
         return sorted(rows, key=lambda r: (METHODS.index(r["method"]), r["layout"], r["earthquake"],
                                            r["direction"], int(r["part"] or 0), r["state"] != "ULS",
                                            r["member"], ORDER.index(r["status"]), -float(r["ratio"] or 0)))

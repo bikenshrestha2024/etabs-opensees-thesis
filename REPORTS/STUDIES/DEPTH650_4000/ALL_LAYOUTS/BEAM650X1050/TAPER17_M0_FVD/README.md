@@ -1,6 +1,6 @@
 # M0–M6 member checks by method
 
-[30-window sizing and plate study](../TAPER17_REVIEW_27/README.md) · [26-window review and M6 axial sensitivity](../TAPER17_REVIEW_26/README.md) · [24-window comparison](../TAPER17_REVIEW_25/README.md) · [21-window report and M0-M6 elastic checks](../TAPER17_REVIEW_24/README.md) · [19-window report](../TAPER17_PROGRESS/README.md) · [Archived 17-window member table](https://github.com/bikenshrestha2024/etabs-opensees-thesis/blob/main/docs/validation/20261228_TAPER20/Study20/MethodChecks17.csv)
+[31-window composite review](../TAPER17_REVIEW_28/README.md) · [30-window sizing and plate study](../TAPER17_REVIEW_27/README.md) · [26-window review and M6 axial sensitivity](../TAPER17_REVIEW_26/README.md) · [24-window comparison](../TAPER17_REVIEW_25/README.md) · [21-window report and M0-M6 elastic checks](../TAPER17_REVIEW_24/README.md) · [19-window report](../TAPER17_PROGRESS/README.md) · [Archived 17-window member table](https://github.com/bikenshrestha2024/etabs-opensees-thesis/blob/main/docs/validation/20261228_TAPER20/Study20/MethodChecks17.csv)
 
 The workbook and Word report below cover the first 17 windows. Studio uses the latest indexed member table. M5 Gorkha XY has two linked flags at one storey 2 pier. The horizontal steel fallback cannot size bars above the RC stress limit.
 

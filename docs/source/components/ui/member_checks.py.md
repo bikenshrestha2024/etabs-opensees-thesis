@@ -1,5 +1,7 @@
 # Member checks and locations
 
+For P36 NLTHA a matching indexed `TAPER17_REVIEW_28/CompositeWindows.csv` adds the signed [pier force split](../nonlinear_time_history/composite_shear.py.md) to the whole-pier row detail. The sampled time and all-step peak remain separate. An exact model, run, case, window, storey, pier and screen ratio must match. Legacy solid-RC extrapolations have no valid bar ratio. Their archived values remain in the note, and the separate whole-pier exceedance stays visible.
+
 [Panel](../../../../components/ui/member_checks.py) · [Tests](../../tests/test_member_checks.py.md) · [Run form](studio_damped_nltha.py.md)
 
 The Depth650 notebook reads indexed P36 results for gravity, ESM, MRSM, frame-only and NLTHA checks. Select a result in Progress and peaks, then choose **Check selected run**. **Clear filters** clears the run and filters. The Studio file and the local reports must agree on model SHA-256. The report catalogue checks the CSV digest. The selected run uses its exact output directory name. A changed model, unknown run or absent record has no pass status.

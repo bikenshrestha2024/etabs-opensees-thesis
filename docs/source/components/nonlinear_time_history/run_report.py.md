@@ -1,5 +1,7 @@
 # Excel and Word report of a run
 
+Plated-wall reports label total-on-solid-RC checks as gross RC references in the findings and dashboard. Review the [signed component forces](composite_shear.py.md) and independent plate screen separately.
+
 [Source](../../../../components/nonlinear_time_history/run_report.py) · [Tables](report_tables.py.md) · [Figures](report_figures.py.md) · [Tests](../../tests/test_run_report.py.md)
 
 ```powershell

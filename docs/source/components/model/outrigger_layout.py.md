@@ -1,5 +1,7 @@
 # Outrigger layout variants
 
+`round_chevrons` applies [the pinned CHS basis](../../../validation/20261228_TAPER17/BraceBasis/README.md) only to active steel legs when selected by configuration. Mass-only FVD placeholders retain their original sections. Never apply the new basis to a saved analysis.
+
 For a V, keep both heads and move both feet to the single lower chord midpoint. Both orientations require two opposing arms of one beam. The pair has a 3 m horizontal run per leg. This trial changes no FVD attachments.
 
 ## Inverted V steel

@@ -1,5 +1,7 @@
 # Wall and coupling-beam checks
 
+For plated walls the accepted-step recorder adds `at_peak_shear_kN` to each cut, with signed total, plate, RC and jamb-link contributions at peak absolute total shear. `rc_shear_kN` contains independent signed RC extrema. The two serve different purposes. `Wall_Pier_Checks.csv` identifies the winning cut and simultaneous signed forces when available. The original gross RC columns remain a hypothetical comparison under total shear. Unavailable components stay blank in earlier runs. See the [P36 recovery guide](composite_shear.py.md).
+
 The optional `shared` dictionary receives raw signed force vectors indexed by
 element for the [storey recorder](full_recorders.py.md) at this state only.
 All six pier actions must be finite before the envelope is updated.

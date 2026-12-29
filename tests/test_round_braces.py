@@ -14,6 +14,144 @@ FY, E = 345e3, 2e8
 model = square.model
 
 
+def _pinned_legs():
+    """Two 3 m half-bay legs and a separate placeholder for a damper. No solver."""
+    from components.model.assembly import _frame_property
+    from components.model.outrigger_layout import round_chevrons
+    from components.nbc105 import reinforcement_design as rd
+
+    row = dict(assigned_section="400*400*20 SHS", section_type="tube", width_m=.4, depth_m=.4,
+               tube_web_thickness_m=.02, tube_flange_thickness_m=.02, E_kN_m2=210e6, G_kN_m2=210e6/2.6, weight_per_volume=77.)
+    leg = dict(category="BRACE", brace_layout="Inverted V", hinged_brace=True, release_i=True, release_j=True,
+               length=math.hypot(3., 3.8))
+    legs = [dict(leg, object="1", nodes=[1, 3]), dict(leg, object="2", nodes=[3, 2])]
+    host = dict(object="3", properties=dict(E=210e6))
+    rows = {str(i): row.copy() for i in (1, 2, 3)}
+    round_chevrons([*legs, host], rows, (406.4, 20.), _frame_property, chs_basis=rd.CHS_BASIS)
+    assert host["properties"] == dict(E=210e6) and rows["3"] == row
+    nodes = {"1": [0., 0., 48.], "2": [6., 0., 48.], "3": [3., 0., 51.8]}
+    return dict(nodes=nodes, frames=legs, shells=[])
+
+
+def test_workpoint_design_and_steel02_share_section_and_length():
+    from types import SimpleNamespace
+    from unittest.mock import MagicMock
+    import numpy as np
+    from components.nbc105 import reinforcement_design as rd
+    from components.shared.response_recorders import FRAME_SOLVER_TAG_BASE as base
+
+    payload = _pinned_legs()
+    legs = payload["frames"]
+    legs.append(dict(category="BEAM", nodes=[1, 2], physical_depth_m=1.05, object="4"))
+    action = SimpleNamespace(frame_g=np.zeros((1, 2, 2, 1)), frame_e=np.full((1, 2, 2, 1), 7000.))
+    design = rd.design_braces(payload, action, {0: 0, 1: 1})
+    assert all(row["effective_length_m"] == pytest.approx(4.841487375) for row in design)
+    assert all(row["use"] == pytest.approx(7000 / 6839.121227) and row["reason"] for row in design)
+    assert all(row["slenderness"] == pytest.approx(35.39205) and row["nbc_klr_pass"] for row in design)
+    assert rd.brace_factors(payload, None, {0: 0, 1: 1, 2: 2}) == {2: 2.75}
+    assert rd.brace_pulls(payload, {0: 0, 1: 1})[3] == pytest.approx(10469.98584 * 3.8 / math.hypot(3., 3.8))
+    mock = MagicMock()
+    mock.getNodeTags.return_value = [1, 2, 3]
+    mock.getEleTags.return_value = [base, base + 1]
+    mock.eleType.return_value = "CorotTruss"
+    mock.nodeCoord.side_effect = lambda tag: payload["nodes"][str(tag)]
+    installed = b.install_buckling_braces(mock, payload, fy=FY)
+    assert len(installed) == 2
+    assert [v.args[2:4] for v in mock.uniaxialMaterial.call_args_list if v.args[0] == "Steel02"] == [(FY, E)] * 2
+    for row, brace in zip(design, installed):
+        assert brace["yield_kN"] == pytest.approx(8375.98867)
+        assert brace["buckling_kN"] == pytest.approx(6839.121227 * 1.1)
+        assert row["buckling_kN"] == pytest.approx(brace["design_compression_kN"])
+        assert row["yield_kN"] == pytest.approx(brace["design_tension_kN"])
+        assert brace["E_MPa"] == 200000 and brace["G_MPa"] == pytest.approx(200000/2.6)
+        assert b.deformation_limits(brace)["yield_mm"] == pytest.approx(1000 * row["length_m"] * 1.25 * FY / E)
+        with pytest.raises(ValueError, match="length"):
+            b.deformation_limits(brace, 3.44)
+
+
+@pytest.mark.parametrize("field,wrong", [("E", 210e6), ("G", 80e6), ("Iy", .0006), ("chs_basis", "other")])
+def test_workpoint_rejects_stale_properties(field, wrong):
+    from components.nbc105 import reinforcement_design as rd
+
+    payload = _pinned_legs()
+    payload["frames"][0]["properties"][field] = wrong
+    with pytest.raises(ValueError, match="CHS"):
+        rd.brace_free_lengths(payload)
+
+
+def test_workpoint_rejects_stale_length_and_overrides():
+    from components.nbc105 import reinforcement_design as rd
+
+    payload = _pinned_legs()
+    frame = payload["frames"][0]
+    for fy, e in ((335e3, 200e6), (345e3, 210e6)):
+        with pytest.raises(ValueError, match="CHS"):
+            rd.chs_resistance(frame, payload["nodes"], fy_kPa=fy, e_kPa=e)
+    frame["length"] = 3.44
+    with pytest.raises(ValueError, match="CHS"):
+        rd.brace_free_lengths(payload)
+
+
+def test_workpoint_report_labels_nominal_forces_separately(tmp_path):
+    import json
+    import numpy as np
+    from components.nbc105 import reinforcement_design as rd
+    from components.nonlinear_time_history import report_tables as tables
+
+    model_data = _pinned_legs()
+    card = rd.chs_resistance(model_data["frames"][0], model_data["nodes"])
+    brace = dict(card, length_m=card["effective_length_m"], yield_kN=card["nominal_tension_kN"],
+                 buckling_kN=card["nominal_compression_kN"], source="1", tag=100001)
+    path = tmp_path / tables.BRACES
+    path.write_text(json.dumps(dict(braces=[brace])), encoding="utf-8")
+    run = dict(data=tmp_path, index=dict(storey_of={"100001": 12}),
+               braces=dict(B1_N_kN=np.array([-7700., 4000.]), B1_extension_m=np.array([-.01, .005])))
+    table = tables._braces(run)
+    assert "nominal" in table.note and "Near compression reference" == table.rows[0]["state"]
+    assert table.rows[0]["compression_ratio"] == pytest.approx(7700 / 7523.03335)
+    assert table.rows[0]["design_compression_kN"] == pytest.approx(6839.121227)
+    old = {k: v for k, v in brace.items() if k != "chs_basis"}
+    path.write_text(json.dumps(dict(braces=[old])), encoding="utf-8")
+    assert tables._braces(run).rows[0]["state"] == "At the buckling load"
+    path.write_text(json.dumps(dict(braces=[old, brace])), encoding="utf-8")
+    with pytest.raises(ValueError, match="Mixed"):
+        tables._braces(run)
+
+
+def test_workpoint_slenderness_can_fail_at_low_demand_and_cannot_mix():
+    from types import SimpleNamespace
+    from components.nbc105 import reinforcement_design as rd
+    import numpy as np
+
+    payload = _pinned_legs()
+    payload["nodes"]["3"][2] = 70.
+    for frame in payload["frames"]:
+        frame["length"] = math.hypot(3., 22.)
+    actions = SimpleNamespace(frame_g=np.zeros((1, 2, 2, 1)), frame_e=np.full((1, 2, 2, 1), 1.))
+    rows = rd.design_braces(payload, actions, {0: 0, 1: 1})
+    assert all(r["reason"] == "NBC_BRACE_SLENDERNESS" and r["use"] < 1 for r in rows)
+    del payload["frames"][0]["properties"]["chs_basis"]
+    with pytest.raises(ValueError, match="Mixed"):
+        rd.design_braces(payload, actions, {0: 0, 1: 1})
+
+
+def test_workpoint_design_checks_the_shared_beam_even_on_the_bare_layout():
+    from types import SimpleNamespace
+    from components.nbc105 import reinforcement_design as rd
+    import test_brace_pull as rig
+
+    bare = rig._payload(braces=False)
+    payload = _pinned_legs()
+    active = {0: 0, 1: 1}
+    action = rig._Actions(len(bare["frames"]), {2: rd.brace_pulls(payload, active)[3]})
+    action.parts = [SimpleNamespace(payload=payload, place=active)]
+    beams = rd.design_beams(bare, action, {i: i for i in range(len(bare["frames"]))})
+    middle = next(b for b in beams if b["zone"] == "MIDDLE")
+    assert middle["brace_pull_kN"] == pytest.approx(8217.711439)
+    assert middle["brace_pull_basis"] == "EXPECTED_TENSION_ZERO_COMPRESSION_SCREEN"
+    assert "brace_pull_code_use" not in middle
+
+
 def _round(frame):
     frame["properties"].update(section="457.2*19.05 CHS", A=AREA, Iy=INERTIA, Iz=INERTIA, J=2 * INERTIA, round_m=[OUTER, WALL])
 

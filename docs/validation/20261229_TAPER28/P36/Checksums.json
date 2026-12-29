@@ -1,0 +1,37 @@
+{
+  "total": 1546,
+  "windows": 31,
+  "published": 31,
+  "nlh": 1055,
+  "dynamic_counts": {
+    "Screen WITHIN": 593,
+    "Comparison REVIEW": 321,
+    "Coverage N/A": 28,
+    "Comparison WITHIN": 105,
+    "Screen OVER": 2,
+    "Coverage NO DATA": 6
+  },
+  "elastic": 491,
+  "beam_segments": 102300,
+  "beam_peaks": 23250,
+  "preserved": 1121,
+  "pending": [],
+  "sha256": {
+    "assemble.py": "1e1babaa12116dd89f8a43771af4c4869b6a5d334a7682bc1e4e9a1be725690d",
+    "Beam287.csv": "e35236022b4232133a7c9221e7e66c2929f2581d76235e21fbfa89a3885dbe21",
+    "beam_strains.py": "4b834260addb288996b27addb78d4e19b7a2615bba1561d09a19beef447d8519",
+    "BeamPeaks.csv": "addda6c8759829fabfc8d296d3bca60068e911b8fd1702e1519f4c11bc4a0a14",
+    "BeamSources.csv": "dec5d2e22396aa7ee5c227d9fa4317fdaf2fa3ac7f87a6d055c83536baea5141",
+    "BeamStrains.csv.gz": "612a86788170fe1e2a3d4c592d6a5d894f066f68d50f219c196ff277c044e392",
+    "BeamWindows.csv": "394e5c87d63e6ac481e8b31eb3e08e4be51c27c1257d4da9fe8dfdfb6581c9d6",
+    "LinearChecks.csv": "404088c552f09db81ed4c4f5da1bea103aa6dbae12b1156acf2b77b14b867d94",
+    "M6_Loma_Prieta_Axial_replay.csv": "57c88ab292fb0a0f9aa1908a54e90270b104c3961463c13cdb50c6ffb8c54d11",
+    "member_checks.py": "33635078b95da10d6a8260a1575654e982665583270078bbc4d1b5502abb8906",
+    "MethodChecks.csv": "caf0af724775bc6f5afc1019036126059b0837c59ca3b5db825dad02eb5fadd3",
+    "Raw.csv": "c1ca615ff70246c2cb598ede767025b048d665d7c0c718bdf2aed57a1e818cd6",
+    "refresh.py": "0f6b63c135d478a98cb2affb59532f32ef8216cce702ac53e44a3d1caf0ecaa8",
+    "WallM5.csv": "be38064a4aa773438702f63214f0a31f35afb8d6c54c20393a6565c81cd6fa56",
+    "WallSamples.csv": "95172013238d45fae240bf33ab50c00c5a686267c16f816148466119f86d4dc2",
+    "Windows.csv": "70e3092eeb3f9eb131dfea9542d2fcc99f6ec2e458ab9b5e8c6d4d6684be8a51"
+  }
+}

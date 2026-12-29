@@ -1,5 +1,7 @@
 # Tests of the round brace tube
 
+The `workpoint` tests use a mock command recorder to check the [pinned CHS trial](../../validation/20261228_TAPER17/BraceBasis/README.md) without running a model. They verify saved section properties, material commands, workpoint geometry, the adjacent-member factor, the beam apex sensitivity, nominal and design force references and rejection of incompatible saved inputs.
+
 [Test](../../../tests/test_round_braces.py) · [Module](../components/nonlinear_time_history/buckling_braces.py.md)
 
 The builder must give every steel leg one round tube and leave the damper hosts alone. One brace is then pulled and pushed in OpenSees: stiffness, yield force and buckling load must match its area and slenderness.

@@ -1,6 +1,6 @@
 # Desktop application and results navigation
 
-**Active owner:** `components/ui/` · **Current Python modules:** 83 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/ui/` · **Current Python modules:** 89 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -16,6 +16,8 @@ All modules follow [the active integration and latest-source policy](../../docs/
 
 - [application.py](application.py)
 - [assembled_mesh_view.py](assembled_mesh_view.py)
+- [assignment_geometry.py](assignment_geometry.py) — Match saved P36 and Taper17 geometry to the review schedules.
+- [assignment_tabs.py](assignment_tabs.py) — Explore reinforcement cages, plates and active device assignments inside Studio.
 - [building_exploratory_gui.py](building_exploratory_gui.py)
 - [case_selection.py](case_selection.py)
 - [element_sizes.py](element_sizes.py)

@@ -40,6 +40,47 @@ def test_filter_sort_digest_and_tampering(tmp_path, monkeypatch):
         read("model")
 
 
+def test_legacy_solid_rc_references_and_invalid_fallback_stay_separate():
+    """[REF docs/source/tests/test_member_checks.py.md]"""
+    fail = dict(method="NLTHA", key="wall_bars", check="Bar fallback", demand="1200", capacity="628",
+                status="OVER", role="Screen", ratio="1.91", basis="historical", remark="review")
+    for key, label in (("wall_bars", "Bar fallback"), ("wall_bars_concrete", "RC bars, extrapolation"),
+                       ("wall_bars_concrete", "RC only, horizontal bars")):
+        shown = ui._wall_display(dict(fail, key=key, check=label))
+        assert shown["status"] == "NO DATA" and shown["ratio"] == shown["demand"] == shown["capacity"] == ""
+        assert "1.91" in shown["remark"] and "review" in shown["remark"]
+    real = dict(fail, key="wall_shear_pier", check="Pier shear")
+    assert ui._wall_display(real)["status"] == "OVER"
+    assert ui._wall_display(real)["ratio"] == "1.91"
+    assert ui._wall_display(dict(fail, method="MRSM")) == dict(fail, method="MRSM")
+    assert fail["ratio"] == "1.91"
+
+
+def test_composite_record_and_cut_identity(tmp_path):
+    """[REF docs/source/tests/test_member_checks.py.md]"""
+    common = dict(run="G1", model_sha256="one", layout="M5", earthquake="Gorkha", direction="XY", part="1", storey="2")
+    row = dict(common, method="NLTHA", object="Y12, plate alone", ratio="1.0518", key="wall_shear_pier", basis="test")
+    cut = dict(common, pier="Y12", z_m="4", screen_ratio="1.0518", status="RC_RESOLVED", total_kN="-8", plate_kN="-6",
+               residual_kN="-2", rc_kN="-2", link_kN="0", record_s="47.465", all_step_total_abs_kN="10", all_step_record_s="47.4575")
+    path = tmp_path / ui.COMPOSITE
+    path.parent.mkdir(parents=True)
+    with path.open("w", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=list(cut))
+        writer.writeheader()
+        writer.writerow(cut)
+    index = {ui.COMPOSITE: {"sha256": hashlib.sha256(path.read_bytes()).hexdigest()}}
+    data = ui._composite_notes(tmp_path, index)
+    note = ui._wall_display(row, data["one", "G1"])["basis"]
+    assert "75.00%" in note and "47.465" in note and "47.4575" in note and "RC -2.0" in note
+    assert "75.00%" not in ui._cut_note(row, dict(cut, model_sha256="another"))
+    assert "75.00%" not in ui._cut_note(row, dict(cut, pier="Y18"))
+    with pytest.raises(ValueError):
+        ui._cut_note(row, dict(cut, rc_kN="-6"))
+    path.write_bytes(path.read_bytes() + b" ")
+    with pytest.raises(ValueError):
+        ui._composite_notes(tmp_path, index)
+
+
 def test_panel_uses_exact_run_and_distinguishes_missing(tmp_path, monkeypatch):
     """[REF docs/source/tests/test_member_checks.py.md]"""
     _input(tmp_path, monkeypatch)

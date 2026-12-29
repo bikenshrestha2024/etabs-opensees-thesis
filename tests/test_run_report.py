@@ -292,10 +292,29 @@ def test_steel_plate_table_holds_every_force_action(run_folder):
     """All six forces of the plate, its shear strength of 0.9 × 0.6 Fy and its use by all forces together."""
     from components.nonlinear_time_history import wall_steel_plates as steel
 
-    plate, = _with_plates(run_folder)["Steel plates"].rows
+    tables = _with_plates(run_folder)
+    plate, = tables["Steel plates"].rows
+    assert "gross RC" in tables["Wall piers"].note
+    assert any(r["result"] == "RC REFERENCE" for r in tables["Checks"].rows)
+    run = result_book.load_run(run_folder)
+    assert any("gross RC" in s for s in run_report.findings(dict(run, tables=tables)))
     assert (plate["storey"], plate["pier"], plate["plate_mm"], plate["length_mm"]) == (1, "X0_Z0-3_X0-2", 36, 2000)
     assert [round(plate[k]) for k in ("V_kN", "compression_kN", "tension_kN", "M_kNm", "V_OUT_kN", "M_OUT_kNm", "T_kNm")] == [250, 2000, 2000, 600, 5, 6, 7]
     assert plate["shear_strength_kN"] == pytest.approx(.9 * .6 * steel.FY * 2000 * 36 / 1e3) and 0 < plate["use"] < 1
+
+
+def test_new_pier_tables_include_separate_signed_peak_components(run_folder):
+    """[REF docs/source/components/nonlinear_time_history/composite_shear.py.md]"""
+    _with_plates(run_folder)
+    run = result_book.load_run(run_folder)
+    run["pier_checks"][0].update(signed_total_kN=-300., signed_plate_kN=-110., signed_rc_kN=-180.,
+                                 signed_link_kN=-10., peak_cut_m=2.5, peak_s=.025,
+                                 rc_peak_abs_kN=195., net_rc_mm=564.)
+    table = report_tables._piers(run)
+    result = table.rows[0]
+    assert result["signed_total_kN"] == sum(result[k] for k in ("signed_plate_kN", "signed_rc_kN", "signed_link_kN"))
+    assert result["rc_peak_abs_kN"] == 195.
+    assert "rc_peak_abs_kN" in {column.key for column in table.columns}
 
 
 def test_strength_tables_show_plain_and_confined_concrete(run_folder):

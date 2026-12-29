@@ -11,3 +11,7 @@
 - The weight counts steel in place of concrete. The elastic plate takes the force that its stiffness gives.
 - The elastic plate is checked by Eq. H6-1 and as a plastic strip. Hand values are used for shear alone, axial force alone and bending alone.
 - The bars of a pier stay the same with a plate. A plate that is too weak is named and fails the combination.
+
+## Taper verification
+
+The two-level fixture exercises a thickness change, wrong floor order, a missing object and an excluded header. The 25-level study separately checks the weight increment against displaced concrete.

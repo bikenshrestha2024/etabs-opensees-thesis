@@ -337,8 +337,21 @@ def _walls(run):
         "Strain and stress are of the first and the last panel of each element. The stress is the panel stress of concrete and bars together.")
 
 
+def _plated(run):
+    return (any(r.get("plate_mm") for r in run.get("pier_checks", ())) or
+            any(r.get("decides") == "plate" for r in run.get("aci_checks") or ()) or
+            any("V_PLATE_kN" in g["channels"] for g in getattr(run.get("members"), "index", {}).get("groups", ())))
+
+
 def _piers(run):
     checks = {r["pier"]: r for r in run["pier_checks"]}
+    plated = _plated(run)
+    exact = {"peak_cut_m": "Cut z (m)", "peak_s": "Window time (s)", "signed_total_kN": "Total V (kN)",
+             "signed_plate_kN": "Plate V (kN)", "signed_rc_kN": "RC V (kN)", "signed_link_kN": "Jamb V (kN)",
+             "net_rc_mm": "Net RC (mm)", "rc_peak_abs_kN": "Independent RC peak (kN)",
+             "rc_peak_stress_MPa": "RC peak on net leaves (MPa)", "rc_reference_MPa": "RC reference (MPa)"}
+    if not any(r.get("signed_total_kN") not in (None, "") for r in checks.values()):
+        exact = {}
     saved, peak = _group(run, "PIER"), {}
     if saved:
         names, _, at, data = saved
@@ -360,6 +373,7 @@ def _piers(run):
                          **{k: forces.get(k) for k in ("compression_kN", "tension_kN", "M_kNm", "V_OUT_kN", "M_OUT_kNm", "T_kNm")},
                          stress=_number(check.get("stress_MPa")), limit=_number(check.get("stress_limit_MPa")), ratio=_number(check.get("stress_ratio")),
                          needed=_number(check.get("steel_needed_mm2")), provided=_number(check.get("steel_provided_mm2")),
+                         **{k: _number(check.get(k)) for k in exact},
                          screen=str(check.get("screen", "")).replace("_", " ").capitalize()))
     return Table("Wall piers", "Peak section forces of every wall pier", (
         Column("storey", "Storey", "0"), Column("pier", "Pier", "@"), Column("length_mm", "Length (mm)", "#,##0"),
@@ -369,8 +383,11 @@ def _piers(run):
         Column("M_OUT_kNm", "Out-of-plane moment (kN·m)", "#,##0"), Column("T_kNm", "Torsion (kN·m)", "#,##0"),
         Column("stress", "Shear stress (MPa)", "0.00"), Column("limit", "Stress limit (MPa)", "0.00"),
         Column("ratio", "Shear stress / limit", "0.00", "{stress}/{limit}"), Column("needed", "Horizontal steel needed (mm²)", "#,##0"),
-        Column("provided", "Horizontal steel provided (mm²)", "#,##0"), Column("screen", "Shear screen", "@")), rows,
-        "The name gives the direction and the wall line, the height range and the length range in metres. Axial force includes gravity.")
+        Column("provided", "Horizontal steel provided (mm²)", "#,##0"), Column("screen", "Gross RC reference" if plated else "Shear screen", "@"),
+        *(Column(k, name, "0.00000" if k == "peak_s" else "0.00") for k, name in exact.items())), rows,
+        ("Stress and steel area compare total shear against a hypothetical gross RC wall. Composite acceptance remains open. " if plated else "")
+        + ("Signed forces use the same cut and step at peak absolute total shear. The separate RC maximum can occur at a different cut and time. " if exact else "")
+        + "Pier names give direction, elevation and span in metres. Axial force includes gravity.")
 
 
 def _planes(run):
@@ -386,7 +403,8 @@ def _planes(run):
         Column("shear_kN", "Shear of all piers together (kN)", "#,##0"), Column("time", "Time (s)", "0.00"), Column("stress", "Shear stress (MPa)", "0.00"),
         Column("limit", "Stress limit (MPa)", "0.00"), Column("ratio", "Shear stress / limit", "0.00", "{stress}/{limit}"), Column("screen", "Shear screen", "@")), rows,
         "NBC 105:2025 Annex A §5.6(1), p. 79, asks for the shear strength on the horizontal planes through the openings. The shear is the sum of the piers "
-        "at one instant. The Wall piers table grades each pier by itself.")
+        "at one instant. The Wall piers table grades each pier by itself."
+        + (" The stress ratio uses a hypothetical gross RC section under total shear." if _plated(run) else ""))
 
 
 def _aci(run):
@@ -399,8 +417,8 @@ def _aci(run):
         Column("scope", "Checked together", "@"), Column("storey", "Storey", "0"), Column("member", "Wall or pier", "@"), Column("stress", "Shear stress on the net area (MPa)", "0.00"),
         Column("limit", "Allowed mean of the records (MPa)", "0.00"), Column("use", "Stress / allowed", "0.00", "{stress}/{limit}"), Column("decides", "Strength set by", "@")), rows,
         aci_wall_shear.RULE + ". Allowed stress = 0.75 × 0.9 Vne / 1.3 with Vne = 1.5 (0.166 √f'ce + ρ fy) in MPa, at most 1.00 √f'c for all walls of a direction and "
-        "1.25 √f'c for one pier. The code prints these in psi as 2, 12 and 15. A wall with a steel plate may use the plate alone instead: "
-        "0.9 × 0.6 Fy × plate / wall thickness / 1.3, ANSI/AISC 341-22 Eq. H6-1, p. 9.1-126. The rule judges the mean of the records, so one run alone is no verdict.")
+        "1.25 √f'c for one pier. The plate project screen uses 0.9 × 0.6 Fy × plate / wall thickness / 1.3 against total demand. "
+        "ANSI/AISC 341-22 H6 applicability, stability and force transfer need separate verification. One window gives no design verdict.")
 
 
 def _coupling(run):
@@ -500,6 +518,12 @@ def _braces(run):
     if limits is None:
         # Braces of the elastic tower are ordinary members without a strength.
         limits = dict(braces=[dict(source=s, tag=t) for r in (run["index"] or {}).get("native", ()) if r["file"].startswith("Brace_") for s, t in zip(r["source"], r["tags"])])
+    bases = {b.get("chs_basis") for b in limits["braces"]}
+    workpoint = bool(bases - {None})
+    if workpoint:
+        from components.nbc105.reinforcement_design import CHS_BASIS
+        if bases != {CHS_BASIS}:
+            raise ValueError("Mixed or unrecognised CHS bases in Buckling_Braces.json.")
     rows, seen = [], set()
     for brace in limits["braces"]:
         force, longer = history.get(f"B{brace['source']}_N_kN"), history.get(f"B{brace['source']}_extension_m")
@@ -519,13 +543,23 @@ def _braces(run):
                          compression_kN=compression, buckling_kN=brace["buckling_kN"], compression_ratio=compression / brace["buckling_kN"],
                          **ends, state=("At the buckling load and tension yield" if buckled and pulled else "At the buckling load" if buckled else
                                 "At tension yield" if pulled else "Below both strengths")))
+        if workpoint:
+            rows[-1].update(state="Near both references" if buckled and pulled else "Near compression reference" if buckled else
+                            "Near tension reference" if pulled else "Below references",
+                            **{key: brace[key] for key in ("chs_basis", "E_MPa", "design_tension_kN", "design_compression_kN")})
+    extra = (Column("chs_basis", "Basis", "@"), Column("E_MPa", "E (MPa)", "#,##0"),
+             Column("design_tension_kN", "Design T (kN)", "#,##0"), Column("design_compression_kN", "Design C (kN)", "#,##0")) if workpoint else ()
+    note = (f"NLTHA force ratios use nominal references at pin centres. Near means ≥ {NEAR:.0%}. "
+            "Design T and C use IS 800 curve b for compression and a 1.10 resistance divisor. Check cyclic deformation separately."
+            if workpoint else f"A brace is named as being at a strength from {NEAR:.0%} of its value. The braces have pinned ends, so they carry axial force only.")
     return Table("Braces", "Peak force of every steel brace", (
         Column("storey", "Storey", "0"), Column("brace", "Brace", "@"), Column("element", "Element", "0"), Column("length_m", "Length (m)", "0.00"),
         Column("slenderness", "Slenderness"), Column("tension_kN", "Tension (kN)", "#,##0"), Column("yield_kN", "Yield strength (kN)", "#,##0"),
         Column("tension_ratio", "Tension / yield", "0.00", "{tension_kN}/{yield_kN}"), Column("compression_kN", "Compression (kN)", "#,##0"),
-        Column("buckling_kN", "Buckling strength (kN)", "#,##0"), Column("compression_ratio", "Compression / buckling", "0.00", "{compression_kN}/{buckling_kN}"),
-        Column("longer_mm", "Largest extension (mm)", "0.00"), Column("shorter_mm", "Largest shortening (mm)", "0.00"), Column("state", "State", "@")), rows,
-        f"A brace is named as being at a strength from {NEAR:.0%} of its value. The braces have pinned ends, so they carry axial force only.") if rows else None
+        Column("buckling_kN", "Nominal C (kN)" if workpoint else "Buckling strength (kN)", "#,##0"),
+        Column("compression_ratio", "Compression / nominal C" if workpoint else "Compression / buckling", "0.00", "{compression_kN}/{buckling_kN}"),
+        Column("longer_mm", "Largest extension (mm)", "0.00"), Column("shorter_mm", "Largest shortening (mm)", "0.00"),
+        Column("state", "State", "@"), *extra), rows, note) if rows else None
 
 
 def _dampers(run):
@@ -785,9 +819,11 @@ def _checks(run, tables):
         add("Largest beam axial compression (kN)", max(r["compression_kN"] for r in beams.rows), None, "#,##0", fixed="FOR INFORMATION",
             reference=f"A rigid floor turns beam lengthening into false compression unless the beams are released, {report_sources.paper('L293').short}")
     if piers and any(r["ratio"] for r in piers.rows):
-        add("Wall piers above the shear stress limit", sum((r["ratio"] or 0) > 1 for r in piers.rows), 0, "0", bad="ABOVE LIMIT", reference=f"{report_sources.nbc('A 5.2(3)')}, of {len(piers.rows)} piers")
+        comparison = "RC REFERENCE" if _plated(run) else None
+        add("Wall piers above the shear stress limit", sum((r["ratio"] or 0) > 1 for r in piers.rows), 0, "0", bad="ABOVE LIMIT", fixed=comparison,
+            reference=f"{report_sources.nbc('A 5.2(3)')}, of {len(piers.rows)} piers")
         add("Wall piers that need more horizontal steel", sum(r["screen"] == "More horizontal steel" for r in piers.rows), 0, "0", bad="ABOVE LIMIT",
-            reference=f"{report_sources.nbc('A 5.2(4)')}, piers below the stress limit")
+            fixed=comparison, reference=f"{report_sources.nbc('A 5.2(4)')}, piers below the stress limit")
     if "Wall shear ACI" in tables:
         for scope in aci_wall_shear.SCOPES.values():
             some = [r["use"] for r in tables["Wall shear ACI"].rows if r["scope"] == scope]

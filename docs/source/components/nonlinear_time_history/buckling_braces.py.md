@@ -9,7 +9,7 @@ Used by the `NONLINEAR_RC` level for every steel brace that stays in the model: 
 - Each brace is two force-based fibre members with three integration points each, in corotational geometry.
 - Midspan camber is 0.1% of the length, the upper end of the published range. It lies out of the plane of the frame.
 - The square tube is rebuilt from the area and second moment of area of the ETABS section.
-- `Steel02` carries the yield strength of the run (345 MPa by default) and the ETABS modulus. The shape parameters come from the same report, where they belong to one pipe specimen.
+- `Steel02` uses the project yield strength of 345 MPa and the assembled steel modulus. The [pinned CHS model](../../../validation/20261228_TAPER17/BraceBasis/README.md) uses 200 GPa, with full workpoint length and separate factored and nominal force references. Untagged studies retain the source modulus and historical force comparison. The shape parameters belong to one pipe specimen.
 - Stiff springs join both ends to the frame and pass no bending, as the ETABS end releases do.
 - Braces are placed before gravity and get no Rayleigh damping. Host braces of dampers are removed first.
 
@@ -27,6 +27,8 @@ After buckling the compression force falls to about 2,000 kN at 80 mm shortening
 
 ## How far a brace may deform
 
+The equations and examples below describe historical checks. A tagged CHS uses the actual workpoints for the deformation comparison. It uses an expected-yield factor of 1.25 as an NBC-based sensitivity pending product-specific qualification.
+
 `deformation_limits` gives the axial deformation at which a brace buckles and yields, and how far it may go beyond them. NBC 105:2025 §9.3.3.2, main code, printed p. 48, asks for the limits of a material standard and names none. The project uses ANSI/AISC 342-22, Table C3.4, printed pp. 38–39, rectangular tubes, life safety. Until 26 December 2026 it used FEMA 356 (2000), Table 5-7, p. 5-44. The commentary of AISC 342-22, printed p. 169, says that the older values were based on few and small tests, and that the new ones for tubes come from 69 tests.
 
 | Quantity | Rule | Source, printed page |
@@ -37,7 +39,7 @@ After buckling the compression force falls to about 2,000 kN at 80 mm shortening
 | Largest width λhd | 0.65 √(E/RyFy) = 14.9 for the tube wall, 0.30 √(E/RyFy) = 6.9 for a rib | AISC 341-22 Table D1.1a, p. 9.1-16 |
 | Width of the tube wall | Outside width less three wall thicknesses | AISC 360-22 §B4.1b(d), p. 16.1-22 |
 
-`Lc` is the length of the brace from end to end. The parts of the centre line inside the beams cannot shorten, so `record_demands` takes the clear length of the brace design (`effective_length_m`). A saved design without that length gets the length of the model. A short brace may shorten less than a long one. All braces of this project are 4.84 m between the joints and 3.57 m between the beams.
+`Lc` is the adopted end-to-end length. The older design used 3.57 m in the example below, based on assumed rigid end zones. The revised tagged CHS rejects a design length that differs from the model workpoints.
 
 | Tube | Widest part over its limit | Shortening after buckling | Extension after yield |
 |---|---:|---:|---:|

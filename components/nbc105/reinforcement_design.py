@@ -49,6 +49,8 @@ IS_SHEAR, WALL_SCREEN = "IS_16700_8_5_8_SHEAR", "SHEAR_STRESS_ABOVE_WALL_LIMIT" 
 DIAGONAL_DEG = 33.                        # steepest diagonal, as in lintel_beam_hinge. Deeper bar groups lie flatter
 WALL_BAR_FACE = 90.                       # cover 40 with a 25 mm horizontal and a 25 mm vertical bar, when the wall bars are unknown
 BRACE_FY, BRACE_GAMMA, BRACE_ALPHA = 345., 1.1, .21   # IS 800:2007 §7.1.2.1, curve a for hot-finished hollow sections
+CHS_BASIS = "CHS_IS800_PIN_V1"  # new inverted V models only. Untagged exports keep their historical basis.
+CHS_OVERSTRENGTH = 1.25  # [REF NBC 105:2025 Annex B §2.2] no measured expected yield supplied
 RIBBED_ALPHA = .34                                       # curve b of a welded box section with ordinary welds, IS 800:2007 Table 10, printed p. 44
 BUCKLED_SHARE = .54          # push left beside a yielding brace, over the yield force: 1 less the largest pull, 0.46, in the trials with the common round tube
 END_BAR_STEP = 1.05          # growth of the top bars at the beam ends when the bars at the apex are not enough
@@ -300,11 +302,13 @@ def beside_braces(payload, place):
 def brace_factors(payload, actions, place):
     """Earthquake factor for each beam and column beside a brace: 1.1 x 1.25 x theta, with theta at most 2.0.
 
-    NBC 105 gives theta = 2.0 in an annex for steel structures. A brace cannot pass on more than its yield force, so theta stops at
-    yield force / earthquake force of the hardest worked brace on that level, and never goes below 1. Braces then yield before
-    the beams and columns, as §6.1 asks. IS 800 caps its own 2.5 E column rule at 1.2 times the brace strength.
+    NBC 105 gives theta = 2.0 for steel structures. New pinned CHS trials retain that factor for an adjacent-member
+    comparison. Archived models cap theta at the yield force / earthquake force of the most loaded brace on the level.
     [REF NBC105-2025 Annex B §§1, 6.1, 6.2, printed pp. 81, 93-94; IS 800:2007 §§12.2.3, 12.5.1.1-2, printed pp. 87-88]
     """
+    # The archived yield cap is a study convention. Keep the full §6.2 comparison for the revised steel.
+    if _workpoint_legs(payload, place):
+        return {at: BRACE_NEIGHBOUR for at in beside_braces(payload, place)}
     frames, cases = payload["frames"], [k for k, name in enumerate(actions.names) if name.startswith(("ESM_ULS_", "MRSM_ULS_"))]
     worked, level = defaultdict(float), {}
     for i, at in place.items():
@@ -344,11 +348,13 @@ def _supports(payload):
 def brace_pulls(payload, place):
     """{beam node: downward force in kN} where two active braces meet a beam from below, away from a column or wall.
 
-    One brace yields in tension while the other has buckled, so part of its vertical pull is left for the beam. The elastic combinations never
-    hold this force, because push and pull are equal there. ``place`` lists the solved members, so diagonals that dampers replace do not count.
+    The revised sensitivity uses expected tension with no residual compression credit. Earlier trials used a residual
+    share of nominal yield. ``place`` lists solved members, so diagonals that dampers replace do not count.
     [REF NBC105-2025 Annex B §6.1, printed p. 93; ANSI/AISC 341-22 §F2.3(b), printed p. 9.1-69; docs/source/components/nbc105/reinforcement_design.py.md]
     """
     nodes, held, meeting = payload["nodes"], _supports(payload), defaultdict(list)
+    # Upper sensitivity for vertical imbalance at each apex. No residual compression is relied on.
+    imbalance = CHS_OVERSTRENGTH if _workpoint_legs(payload, place) else 1 - BUCKLED_SHARE
     for i in place:
         frame = payload["frames"][i]
         if frame["category"] == "BRACE":
@@ -361,7 +367,7 @@ def brace_pulls(payload, place):
             continue
         (a, first), (b, second) = braces
         if float(a[:2] @ b[:2]) < 0 < min(a[2], b[2]):
-            found[node] = (1 - BUCKLED_SHARE) * max(first * a[2], second * b[2])
+            found[node] = imbalance * max(first * a[2], second * b[2])
     return found
 
 
@@ -426,7 +432,7 @@ def zone_actions(payload, actions, place, span, kind, *, factor=None):
     return np.concatenate(parts), np.concatenate(cases)
 
 
-def _carry_pull(pull, span, faces, simple, *, width, depth, edge, fck):
+def _carry_pull(pull, span, faces, simple, *, width, depth, edge, fck, workpoint=False):
     """Bottom bars at a brace apex that let the beam carry the pull with hinges at the apex and at both column faces.
 
     Returns the face, the numbers of the check and the reason. ``simple`` is the largest shear of the span under 1.0D + 0.5L as a simple beam.
@@ -443,15 +449,24 @@ def _carry_pull(pull, span, faces, simple, *, width, depth, edge, fck):
     fits = [f for f in rc.beam_faces(width, edge) if bottom.area <= f.area <= rc.BEAM_MAX_RATIO * width * rc.effective_depth(depth, f, edge)]
     chosen = next((f for f in fits if held + strength(f, top) >= need), fits[-1])
     carried = held + strength(chosen, top)
-    code = pull * (1 - CODE_BUCKLED_SHARE) / (1 - BUCKLED_SHARE) * left * right / clear + gravity
-    return chosen, dict(apex_node=span["apex_node"], brace_pull_kN=pull, brace_pull_gravity_kNm=gravity, brace_pull_use=need / carried, brace_pull_code_use=code / carried), \
-        "" if carried >= need else "SECTION_TOO_SMALL_FOR_BRACE_PULL", pull * max(left, right) / clear + simple
+    # The older 0.54-to-0.30 conversion cannot be applied to the new full expected tension case.
+    check = dict(apex_node=span["apex_node"], brace_pull_kN=pull, brace_pull_gravity_kNm=gravity, brace_pull_use=need / carried)
+    if workpoint:
+        check.update(brace_pull_basis="EXPECTED_TENSION_ZERO_COMPRESSION_SCREEN", chs_basis=CHS_BASIS)
+    else:
+        code = pull * (1 - CODE_BUCKLED_SHARE) / (1 - BUCKLED_SHARE) * left * right / clear + gravity
+        check["brace_pull_code_use"] = code / carried
+    return chosen, check, "" if carried >= need else "SECTION_TOO_SMALL_FOR_BRACE_PULL", pull * max(left, right) / clear + simple
 
 
 def design_beams(payload, actions, place, *, minimum_faces=None):
     """Bars and hoops of every beam zone. [REF NBC105-2025 Annex A §4.1, printed pp. 60–64; IS 456 §§38, 40, 41]"""
     edge = COVER["BEAM"] + HOOP_ALLOWANCE
     result, pulls = [], getattr(actions, "pulls", {})
+    # CommonActions can use the bare M0 frame as the carrier for governing pulls from M1–M6.
+    workpoint = _workpoint_legs(payload, place, getattr(actions, "parts", ()))
+    if workpoint and not hasattr(actions, "pulls"):
+        pulls = brace_pulls(payload, place)
     for span in beam_zones(payload, pulls):
         rows = [payload["frames"][i] for i in span["segments"]]
         width, depth = 1e3 * rows[0]["physical_width_m"], 1e3 * rows[0]["physical_depth_m"]
@@ -492,7 +507,7 @@ def design_beams(payload, actions, place, *, minimum_faces=None):
         if "apex_node" in span:
             hanging = max(float(np.abs(gravity[:, :, 2] - turn).max()) for gravity, turn in floors)
             while True:
-                bars, pulled, pull_reason, pull_shear = _carry_pull(pulls[span["apex_node"]], span, faces, hanging, width=width, depth=depth, edge=edge, fck=fck)
+                bars, pulled, pull_reason, pull_shear = _carry_pull(pulls[span["apex_node"]], span, faces, hanging, width=width, depth=depth, edge=edge, fck=fck, workpoint=workpoint)
                 if not pull_reason:
                     break
                 least = {k: v if k == "MIDDLE" else (END_BAR_STEP * faces[k][0].area, v[1]) for k, v in least.items()}      # the middle is full
@@ -703,16 +718,77 @@ def brace_strengths(area, slender, fy, imperfection):
     """
     if not all(math.isfinite(x) and x > 0 for x in (area, slender, fy, imperfection)):
         raise ValueError("Expected positive area, slenderness, yield stress and imperfection factor")
-    lam = math.sqrt(fy * slender ** 2 / (math.pi ** 2 * 200000.))
+    lam = math.sqrt(fy * slender ** 2 / (math.pi ** 2 * rc.E_STEEL))
     phi = .5 * (1 + imperfection * (lam - .2) + lam ** 2)
     yielding = fy / BRACE_GAMMA * area / 1e3
     return yielding, yielding * min(1., 1 / (phi + math.sqrt(phi ** 2 - lam ** 2)))
 
 
+def _workpoint_legs(payload, place, parts=()):
+    """The solved set excludes mass-only FVD placeholders. Do not combine incompatible leg models."""
+    cases = [(part.payload, part.place) for part in parts] if parts else [(payload, place)]
+    bases = {model["frames"][i].get("properties", {}).get("chs_basis")
+             for model, active in cases for i in active if model["frames"][i]["category"] == "BRACE"}
+    if bases - {None} and bases != {CHS_BASIS}:
+        raise ValueError("Mixed or unrecognised CHS design bases in the active steel legs.")
+    return bases == {CHS_BASIS}
+
+
+def chs_moduli():
+    """Return the common project E and isotropically consistent G in kN/m².
+
+    [REF IS 800:2007 §2.2.4.1, E and Poisson ratio. docs/source/components/nbc105/reinforcement_design.py.md]
+    """
+    from components.sections.strip_buckling import POISSON
+
+    e = rc.E_STEEL * 1000.
+    return e, e / (2 * (1 + POISSON))
+
+
+def chs_resistance(frame, nodes, *, fy_kPa=None, e_kPa=None):
+    """Verify a pinned CHS at its actual workpoints and return both resistance and comparison values.
+
+    [REF IS 800:2007 §§2.2.4.1, 6.2, 7.1.2.1, 7.2 and Tables 5, 7, 10. NBC 105:2025 Annex B §§2, 6]
+    [REF docs/source/components/nbc105/reinforcement_design.py.md]
+    """
+    from components.nbc105.annex_b_steel_detailing import concentric_brace_slenderness
+    from components.nonlinear_time_history.buckling_braces import round_section
+
+    p = frame["properties"]
+    if (p.get("chs_basis") != CHS_BASIS or frame.get("brace_layout") != "Inverted V"
+            or not all(frame.get(k) for k in ("hinged_brace", "release_i", "release_j"))
+            or len(frame["nodes"]) != 2 or p.get("ribs_m") or len(p.get("round_m", ())) != 2):
+        raise ValueError("Expected a tagged CHS inverted V leg with two released workpoints and no ribs.")
+    e, g = chs_moduli()
+    if ((fy_kPa is not None and not math.isclose(fy_kPa, 1e3 * BRACE_FY))
+            or (e_kPa is not None and not math.isclose(e_kPa, e))):
+        raise ValueError("CHS material override conflicts with the design basis.")
+    a, b = [nodes[str(n)] for n in frame["nodes"]]
+    length = math.dist(a, b)
+    if (not math.isfinite(length) or not math.isclose(frame["length"], length)
+            or math.isclose(a[2], b[2]) or math.dist(a[:2], b[:2]) <= 0):
+        raise ValueError("CHS workpoint length disagrees with the inclined leg geometry.")
+    area, inertia = round_section(*p["round_m"])
+    expected = dict(A=area, Iy=inertia, Iz=inertia, J=2 * inertia, E=e, G=g)
+    name = "{:g}*{:g} CHS".format(*(x * 1000 for x in p["round_m"]))
+    if p.get("section") != name or any(not math.isclose(p[k], v) for k, v in expected.items()):
+        raise ValueError("CHS properties disagree with the declared round section or steel stiffness.")
+    limit = concentric_brace_slenderness(brace_type=frame["brace_layout"], brace_length_mm=length * 1e3,
+        effective_length_factor=1., radius_gyration_mm=1e3 * math.sqrt(inertia / area), E_mpa=e / 1e3, fy_mpa=BRACE_FY)
+    alpha = brace_curve(p["section"])
+    td, cd = brace_strengths(area * 1e6, limit["slenderness"], BRACE_FY, alpha)
+    return dict(chs_basis=CHS_BASIS, E_MPa=e / 1e3, G_MPa=g / 1e3, fy_MPa=BRACE_FY,
+                effective_length_m=length, K=1., slenderness=limit["slenderness"], buckling_alpha=alpha,
+                nbc_klr_limit=limit["upper_inclusive"], nbc_klr_pass=limit["slenderness_pass"],
+                gamma_m0=BRACE_GAMMA, design_tension_kN=td, design_compression_kN=cd,
+                nominal_tension_kN=td * BRACE_GAMMA, nominal_compression_kN=cd * BRACE_GAMMA,
+                expected_factor=CHS_OVERSTRENGTH, product_status="NOT_VERIFIED")
+
+
 def brace_free_lengths(payload):
     """Length of every steel brace between the faces of the beams that hold its ends, {place in the frame list: metres}.
 
-    The part of the centre line inside a beam cannot buckle. Only beams along the plane of the brace count, with half their depth.
+    New pinned CHS models use both workpoints. The archived model deducts half the depth of each in-plane beam.
     The gusset plates stay in the length and both ends count as pinned, K = 1.0.
     [REF NBC105-2025 Annex B §1, printed p. 82, effective length between points of effective restraint;
     ASCE/SEI 41-17 §9.5.2.3.2, printed p. 125, end to end of the brace with gusset plates]
@@ -732,6 +808,9 @@ def brace_free_lengths(payload):
     for index, frame in enumerate(payload["frames"]):
         if frame["category"] != "BRACE":
             continue
+        if "chs_basis" in frame["properties"]:
+            lengths[index] = chs_resistance(frame, payload["nodes"])["effective_length_m"]
+            continue
         along, inside = line(frame), 0.
         for node in (frame["nodes"][0], frame["nodes"][-1]):
             inside += min((beam["physical_depth_m"] for beam in beams[str(node)] if in_plane(beam, along)), default=0.) / 2
@@ -742,7 +821,7 @@ def brace_free_lengths(payload):
 def brace_curve(section):
     """Imperfection factor of the buckling curve of one brace section.
 
-    A tube with welded ribs and a round tube of any make take curve b. Large catalogue tubes take curve c until their make is confirmed.
+    Use curve b for the provisional cold-formed CHS. Do not credit the hot-rolled curve without evidence.
     [REF IS 800:2007 §7.1.2.1, Tables 7 and 10; docs/source/components/nbc105/reinforcement_design.py.md]
     """
     return (RIBBED_ALPHA if " ribs " in section or section.endswith(" CHS") else
@@ -752,34 +831,44 @@ def brace_curve(section):
 def design_braces(payload, actions, place):
     """Axial use of the steel outrigger members, and the force their end connections must carry.
 
-    The connection is stronger than the brace, so the brace yields first. The brace strength limit of ``brace_factors`` relies on it.
-    ``floor_pull_kN`` is the horizontal part of the raised brace force, up to yield. Rigid floors hide it from the beam forces, so the
+    Connection force is a demand for detailing. Actual connection strength and rotation capacity require separate checks.
+    ``floor_pull_kN`` is the horizontal part of the raised force, capped at yield only in archived trials. Rigid floors hide it, so the
     steel it needs along the beam line is listed apart and is not in the beam bars.
     [REF IS 800:2007 §§6.2, 7.1.2.1, curve a; NBC105-2025 Annex B §3.1(c), Eq. 3.1, printed p. 87; §6.1.4, printed p. 94]
     """
-    out, factor, free = [], max(getattr(actions, "adjacent", {}).values(), default=1.), brace_free_lengths(payload)
+    workpoint = _workpoint_legs(payload, place)
+    out, factor = [], max(getattr(actions, "adjacent", {}).values(), default=1.)
+    free = {} if workpoint else brace_free_lengths(payload)
     for index, at in place.items():
         frame = payload["frames"][index]
         if frame["category"] != "BRACE":
             continue
         p = frame["properties"]
         area = p["A"] * 1e6
-        radius = 1e3 * math.sqrt(min(p["Iy"], p["Iz"]) / p["A"])
-        slender = 1e3 * free[index] / radius
-        alpha = brace_curve(p["section"])
-        yielding, buckling = brace_strengths(area, slender, BRACE_FY, alpha)
+        if workpoint:
+            details = chs_resistance(frame, payload["nodes"])
+            yielding, buckling = details["design_tension_kN"], details["design_compression_kN"]
+        else:
+            radius = 1e3 * math.sqrt(min(p["Iy"], p["Iz"]) / p["A"])
+            slender = 1e3 * free[index] / radius
+            alpha = brace_curve(p["section"])
+            yielding, buckling = brace_strengths(area, slender, BRACE_FY, alpha)
+            details = dict(effective_length_m=free[index], slenderness=slender, buckling_alpha=alpha)
         g, e = actions.frame_g[:, at, :, 0], actions.frame_e[:, at, :, 0]
         pull, push = float((g + abs(e)).max()), float((abs(e) - g).max())
         ratio = max(pull / yielding, push / buckling)
         ends = [np.array(payload["nodes"][str(n)], float) for n in (frame["nodes"][0], frame["nodes"][-1])]
-        raised = min(BRACE_FY * area / 1e3, float((abs(g) + factor * abs(e)).max()))
+        raised = float((abs(g) + factor * abs(e)).max())
+        if not workpoint:
+            raised = min(BRACE_FY * area / 1e3, raised)
         floor = raised * float(np.hypot(*(ends[1] - ends[0])[:2])) / frame["length"]
         out.append(dict(brace=str(frame["object"]), segment=index, z_m=float(payload["nodes"][str(frame["nodes"][0])][2]),
                         section=p["section"], brace_layout=frame.get("brace_layout", "X"),
-                        length_m=frame["length"], effective_length_m=free[index], tension_kN=pull, compression_kN=push,
-                        yield_kN=yielding, buckling_kN=buckling, slenderness=slender, use=ratio, buckling_alpha=alpha,
+                        length_m=frame["length"], tension_kN=pull, compression_kN=push,
+                        yield_kN=yielding, buckling_kN=buckling, use=ratio, **details,
                         connection_kN=1.1 * 1.25 * BRACE_FY * area / 1e3, floor_pull_kN=floor, floor_steel_mm2=floor * 1e3 / (.87 * FY),
-                        reason="" if ratio <= 1 else "BRACE_TOO_SMALL"))
+                        reason="NBC_BRACE_SLENDERNESS" if not details.get("nbc_klr_pass", True) else
+                        "" if ratio <= 1 else "BRACE_TOO_SMALL"))
     return out
 
 
@@ -1289,6 +1378,9 @@ def layout_design(payload, model_sha256, folders, actions, place, quarter, membe
                   frame_alone=quarter,
                   **members, wall_shear_factor=wall_shear_factor, piers_follow_elastic_history=history,
                   braces=design_braces(payload, actions, place))
+    if _workpoint_legs(payload, place):
+        result["beside_brace"]["basis"] = ("NBC 105 Annex B §6.2 steel-frame comparison at full 2.75. "
+            "Inverted V apex check uses expected tension without residual compression credit.")
     result["summary"] = summarize(result)
     return result
 

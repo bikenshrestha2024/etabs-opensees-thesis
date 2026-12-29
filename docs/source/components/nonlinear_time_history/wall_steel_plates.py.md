@@ -170,3 +170,9 @@ The wall forces used for the bars come from the concrete panels of the model. Th
 - The steel along the plate edges and around the doors is not designed and not in the model. ANSI/AISC 341-22 §H6 asks for it.
 - Studs, splices and the crossing with the diagonal bars of the coupling beams need drawings and a check by the supervisor.
 - Research model. Not a design approval.
+
+## Storey-dependent embedded plates
+
+Uniform models retain their saved wall_plate_mm. A taper must provide a plate_by_object_mm map and plate_schedule_mm with one entry per storey. The mesh audit checks elevations, concrete thickness, exact object coverage and coupling exclusions before gravity assembly. The load ledger replaces the displaced concrete. The steel and RC shells share nodes. This does not verify slip, stud capacity, edge transfer or buckling restraint.
+
+[Worked checks](../../../validation/20261229_TAPER28/README.md)

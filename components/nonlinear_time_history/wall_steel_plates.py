@@ -37,19 +37,64 @@ def _least(plate_mm, where):
 
 
 def of_wall(trial, category, name):
-    """Plate thickness in m of one area of the export, from ``wall_plate_mm`` of the section trial. All wall piers have the same plate.
+    """Return the per-object trial thickness in metres, or the uniform value for legacy studies.
 
     The coupling beams above the doors are beam elements and have none.
     [REF ANSI/AISC 341-22 §H6.4a, printed p. 9.1-125, least thickness]
     [REF docs/source/components/nonlinear_time_history/wall_steel_plates.py.md]
     """
     plate = float((trial or {}).get("wall_plate_mm") or 0.)
-    if not plate or category != "SHEAR WALL":
+    if category != "SHEAR WALL":
+        return 0.
+    if trial and "plate_by_object_mm" in trial:
+        schedule = trial["plate_by_object_mm"]
+        if not isinstance(schedule, dict) or not schedule:
+            raise ValueError("Expected a nonempty plate schedule by object.")
+        if str(name) not in map(str, trial.get("beam_shell_objects", ())):
+            if str(name) not in schedule:
+                raise ValueError(f"Missing plate thickness for wall object {name}.")
+            plate = float(schedule[str(name)])
+            if not math.isfinite(plate) or plate <= 0:
+                raise ValueError(f"Invalid plate thickness for wall object {name}.")
+        elif str(name) in schedule:
+            raise ValueError(f"Plate overlaps coupling beam {name}.")
+    if not plate:
         return 0.
     _least(plate, "the walls")
     if not trial.get("beam_shell_objects"):
         raise ValueError("Wall plates need the list of coupling beams of the section trial.")
     return 0. if str(name) in map(str, trial["beam_shell_objects"]) else plate / 1e3
+
+
+def validate_schedule(cfg, nodes, shells):
+    """Verify the object map against the declared floors before any mass is assembled.
+
+    [REF docs/source/components/nonlinear_time_history/wall_steel_plates.py.md]
+    """
+    trial = cfg.get("core_trial") or {}
+    if not {"plate_by_object_mm", "plate_schedule_mm"}.intersection(trial):
+        return
+    heights = np.asarray(cfg.get("storey_heights_mm", []), dtype=float)
+    stack = np.asarray(trial.get("plate_schedule_mm", []), dtype=float)
+    if (heights.ndim != 1 or not heights.size or heights.shape != stack.shape
+            or not np.isfinite(heights).all() or not np.isfinite(stack).all()
+            or min(heights) <= 0 or min(stack) < LEAST_MM):
+        raise ValueError("Plate schedule needs one valid thickness per storey.")
+    levels = np.r_[0., np.cumsum(heights) / 1000]
+    used = set()
+    for shell in shells:
+        p = shell["properties"]
+        if not p.get(PROPERTY):
+            continue
+        z = [float(nodes[k][2]) for k in shell["nodes"]]
+        i = int(np.searchsorted(levels, min(z) + 1e-7) - 1)
+        if (not 0 <= i < len(stack) or max(z) > levels[i+1] + 1e-7
+                or not math.isclose(p[PROPERTY] * 1000, stack[i])
+                or not 0 < p[PROPERTY] < p["thickness"]):
+            raise ValueError(f"Plate thickness disagrees with storey or wall at {shell['object']}.")
+        used.add(str(shell["object"]))
+    if not used or used != set(trial.get("plate_by_object_mm", {})):
+        raise ValueError("Plate schedule and plated wall objects differ.")
 
 
 def wall_weight(properties):

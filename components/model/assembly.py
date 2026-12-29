@@ -858,6 +858,7 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
             plate = wall_steel_plates.of_wall(cfg.get("core_trial"), cell["category"], cell["object"])
             if plate:
                 cell["properties"][wall_steel_plates.PROPERTY] = plate
+        wall_steel_plates.validate_schedule(cfg, nodes, shells)
         opening = cfg.get("core_trial", {}).get("inner_jamb_opening_m")
         if opening is not None:
             # [REF docs/source/components/model/core_trial.py.md] Keep the original mesh incidence.
@@ -996,6 +997,11 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
         trial = cfg.get("core_trial", {})
         tube = (trial.get("steel_width_mm", 400), trial.get("steel_wall_mm", 20))
         chevron = trial.get("inverted_v_steel") or trial.get("v_steel")
+        if "chs_basis" in trial:
+            from components.nbc105.reinforcement_design import CHS_BASIS
+            if (trial["chs_basis"] != CHS_BASIS or not trial.get("steel_round_mm") or not trial.get("inverted_v_steel")
+                    or trial.get("v_steel") or trial.get("native_shs") or trial.get("steel_rib_mm")):
+                raise ValueError("The pinned CHS basis needs an inverted V round tube without ribs.")
         if (chevron or tube != (400, 20)) and cfg.get("outrigger_layout"):
             from components.model.outrigger_layout import invert_steel, resize_chevrons, round_chevrons
             layout = cfg["outrigger_layout"]
@@ -1012,12 +1018,16 @@ def prepare_complete_export(folder, *, runtime_dir=None, frame_mapping=None, pro
                     raise ValueError("The native section option requires the exported 350 mm tube.")
             elif trial.get("steel_round_mm") or tube != (400, 20):
                 if trial.get("steel_round_mm"):
-                    round_chevrons(frame_elements, frame_rows, trial["steel_round_mm"], _frame_property)
+                    round_chevrons(frame_elements, frame_rows, trial["steel_round_mm"], _frame_property,
+                                   chs_basis=trial.get("chs_basis"))
                 else:
                     resize_chevrons(frame_elements, frame_rows, tube[0], _frame_property,
                                     wall_mm=tube[1], ribs_mm=trial.get("steel_rib_mm") or ())
                 for item in hinged_release_review:
                     item["etabs_section"] = frame_rows[item["etabs_unique_frame_id"]]["assigned_section"]
+                    if trial.get("chs_basis") and item["etabs_section"].endswith(" CHS"):
+                        item.update(chs_basis=trial["chs_basis"],
+                            research_nonlinear_idealization="Steel02 fibre brace with initial camber and pinned workpoints. No local buckling or fracture.")
         if 'elastic_etabs_comparison' in cfg:
             from components.model.elastic_conversion_settings import compile_settings
             if (cfg.get('elastic_etabs_comparison') and
@@ -2075,8 +2085,19 @@ def build_complete_model(folder, *, mode='elastic', preload=False, limit_state='
     from components.nonlinear_time_history import wall_steel_plates
 
     elastic_wall_sections = {}
+    chs_basis = (cfg.get("core_trial") or {}).get("chs_basis")
     for index,e in enumerate(data['frames']):
         tag+=1; p=e['properties']
+        if "chs_basis" in p or (chs_basis and p.get("round_m")):
+            from components.nbc105.reinforcement_design import chs_resistance
+            if chs_basis != p.get("chs_basis") or comparison is not None:
+                raise ValueError("CHS design basis differs from the assembled model or uses independent ETABS overrides.")
+            if mode == "nonlinear" and before_preload is None:
+                raise ValueError("Pinned CHS histories require buckling-brace installation before gravity.")
+            controls = brace_parameters if mode == "nonlinear" else {}
+            stiffness = controls.get("E_mpa")
+            chs_resistance(e, data["nodes"], fy_kPa=controls.get("fy_kN_m2"),
+                           e_kPa=None if stiffness is None else stiffness * 1000.)
         if str(e['object']) in omitted_hosts: continue
         element_labels[tag] = dict(
             source_object=str(e['object']), category=e['category'],

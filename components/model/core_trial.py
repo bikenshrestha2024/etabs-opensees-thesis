@@ -355,6 +355,9 @@ def build_template(source, dest, widths, declarations=None, transfer_y=None, *, 
     if steel_round_mm:
         cfg["core_trial"].update(steel_tube(steel_round_mm, square=(steel_width_mm, steel_wall_mm), ribs=steel_rib_mm,
                                             chevrons=cfg["core_trial"].get("common_shs")))
+        if inverted_v_steel:
+            from components.nbc105.reinforcement_design import CHS_BASIS
+            cfg["core_trial"]["chs_basis"] = CHS_BASIS
     if trial_slab is not None:
         cfg["core_trial"]["resize"] = plan
         if deep_beams:

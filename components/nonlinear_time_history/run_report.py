@@ -230,11 +230,12 @@ class _Book:
                     top = "+".join(f'SUMIFS({self.cells("Material state count", e)},{where},"{category}")' for e in YIELDED)
                     tiles.append((f"{category} with yielded steel", f'=({top})/SUMIFS({self.cells("Material state count", "members")},{where},"{category}")',
                                   sum(r[e] for r in some for e in YIELDED) / total, "0.0%", f"of {total:,} elements"))
+        ceiling = "gross RC reference" if report_tables._plated(run) else "shear limit"
         if "Wall piers" in tables and any(r["ratio"] for r in tables["Wall piers"].rows):
-            tiles.append(("Wall piers above the shear limit", f'=COUNTIF({self.cells("Wall piers", "ratio")},">1")', sum((r["ratio"] or 0) > 1 for r in tables["Wall piers"].rows), "0",
+            tiles.append((f"Wall piers above the {ceiling}", f'=COUNTIF({self.cells("Wall piers", "ratio")},">1")', sum((r["ratio"] or 0) > 1 for r in tables["Wall piers"].rows), "0",
                           f"of {len(tables['Wall piers'].rows)} piers"))
         if "Wall planes" in tables:
-            tiles.append(("Whole walls above the shear limit", f'=COUNTIF({self.cells("Wall planes", "ratio")},">1")', sum(r["ratio"] > 1 for r in tables["Wall planes"].rows), "0",
+            tiles.append((f"Whole walls above the {ceiling}", f'=COUNTIF({self.cells("Wall planes", "ratio")},">1")', sum(r["ratio"] > 1 for r in tables["Wall planes"].rows), "0",
                           f"of {len(tables['Wall planes'].rows)} walls"))
         if "Wall shear ACI" in tables:
             tiles.append(("Highest wall shear / ACI 318-25", f'=MAX({self.cells("Wall shear ACI", "use")})', max(r["use"] for r in tables["Wall shear ACI"].rows), "0.00", "the mean of the records decides"))
@@ -426,22 +427,25 @@ def findings(run):
     if "Beams" in tables:
         worst = _best(tables["Beams"], "compression_kN")
         out.append(f"The largest beam axial compression is {worst['compression_kN']:,.0f} kN and the largest beam moment is {_best(tables['Beams'], 'MY_kNm')['MY_kNm']:,.0f} kN·m.")
+    plated = report_tables._plated(run)
+    ceiling = "hypothetical gross RC reference" if plated else "shear stress limit"
     if "Wall piers" in tables and any(r["ratio"] for r in tables["Wall piers"].rows):
         some = tables["Wall piers"].rows
         worst = _best(tables["Wall piers"], "ratio")
         above, few = sum((r["ratio"] or 0) > 1 for r in some), sum(r["screen"] == "More horizontal steel" for r in some)
-        out.append(f"{above} of {len(some)} wall piers are above the shear stress limit. The highest ratio is {worst['ratio']:.2f} in pier {worst['pier']}."
-                   + (f" The horizontal bars are too few in {few} more." if few else ""))
+        out.append(f"{above} of {len(some)} wall piers are above the {ceiling}. The highest ratio is {worst['ratio']:.2f} in pier {worst['pier']}."
+                   + (" The comparison assigns all shear to concrete and bars. Composite shear transfer requires separate verification." if plated
+                      else f" The horizontal bars are too few in {few} more." if few else ""))
     if "Wall planes" in tables:
         some, worst = tables["Wall planes"].rows, _best(tables["Wall planes"], "ratio")
-        out.append(f"On the planes through the openings, {sum(r['ratio'] > 1 for r in some)} of {len(some)} whole walls are above the shear stress limit "
+        out.append(f"On the planes through the openings, {sum(r['ratio'] > 1 for r in some)} of {len(some)} whole walls are above the {ceiling} "
                    f"(NBC 105:2025 Annex A §5.6(1), p. 79). The highest ratio is {worst['ratio']:.2f} in wall {worst['plane']}.")
     if "Wall shear ACI" in tables:
         some = tables["Wall shear ACI"].rows
         tops = [max((r for r in some if r["scope"] == scope), key=lambda r: r["use"]) for scope in dict.fromkeys(r["scope"] for r in some)]
-        out.append("Against ACI 318-25 Appendix A (§A.11.3.2.1, p. 630) the highest wall shear of this record is " + " and ".join(
+        out.append(("The project wall shear screen reaches " if plated else "Against ACI 318-25 Appendix A (§A.11.3.2.1, p. 630) the highest wall shear of this record is ") + " and ".join(
             f"{r['use']:.2f} of the allowed stress for {r['member'] if r['member'].startswith('All') else 'pier ' + r['member']} in storey {r['storey']}" for r in tops).replace("for All", "for all")
-            + ". The rule judges the mean of the records.")
+            + (". The plate reference requires evidence for boundaries, buckling restraint and force transfer." if plated else ". The rule judges the mean of the records."))
     if "Coupling beams" in tables:
         some = tables["Coupling beams"].rows
         worst = _best(tables["Coupling beams"], "rotation_mrad")
@@ -635,7 +639,8 @@ class _Word:
             self.heading("Shear walls")
             self.figure("38_Pier_Peaks", "39_Pier_Actions", "23_Pier_Force_Path", "14_Pier_Shear", "22_Wall_Edge_Strain")
             ranked = "ratio" if any(r["ratio"] for r in tables["Wall piers"].rows) else "shear_kN"
-            self.top("Wall piers", "Ten wall piers with the highest shear stress", ranked, (
+            label = "Ten highest gross RC reference stresses" if report_tables._plated(self.run) else "Ten wall piers with the highest shear stress"
+            self.top("Wall piers", label, ranked, (
                 ("pier", "Pier", "", 2.3), ("storey", "Storey", "d", 1), ("compression_kN", "Compr. (kN)", ",.0f", 1.1), ("tension_kN", "Tension (kN)", ",.0f", 1.1), ("shear_kN", "Shear (kN)", ",.0f", 1),
                 ("M_kNm", "Moment (kN·m)", ",.0f", 1.1), ("M_OUT_kNm", "Out-of-plane (kN·m)", ",.0f", 1.2), ("T_kNm", "Torsion (kN·m)", ",.0f", 1.1), ("ratio", "Stress / limit", ".2f", .9)))
         if "Steel plates" in tables:

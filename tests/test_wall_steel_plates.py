@@ -83,7 +83,99 @@ def test_the_pier_force_holds_the_plate_and_names_its_share(tmp_path, monkeypatc
         assert m == pytest.approx(sum((x(t, s) - 2.) * force(t, s)[s + 2] - force(t, s)[s + 4] for t, s in own), abs=1e-6)
     cut = json.loads((tmp_path / checks.SECTIONS).read_text())["cuts"][0]
     assert max(map(abs, cut["shear_kN"])) == pytest.approx(60.) and max(map(abs, cut["plate_shear_kN"])) == pytest.approx(part[0])
+    parts = cut["at_peak_shear_kN"]
+    assert parts["total"] == pytest.approx(pier.latest[0, 0])
+    assert parts["plate"] == pytest.approx(pier.latest[0, 6])
+    assert parts["rc"] + parts["plate"] + parts["link"] == pytest.approx(parts["total"])
+    assert cut["rc_shear_kN"] == pytest.approx([parts["rc"]] * 2)
     ops.wipe()
+
+
+def test_composite_uses_same_signed_cut_and_never_assigns_unknown_links_to_rc():
+    """[REF docs/source/components/nonlinear_time_history/composite_shear.py.md]"""
+    from components.nonlinear_time_history.composite_shear import split_cut
+
+    cut = dict(pier="Y12", z_m=4., shear_kN=[-13., 4.], plate_shear_kN=[-10., 5.],
+               peak_shear_time_s=.018, link_shear_kN=[0., 0.])
+    def split(**kwargs):
+        return split_cut(dict(cut, **kwargs), np.array([0., .02, .04]), np.array([2., -12., 4.]),
+                         np.array([5., -4., -10.]), 41.)
+    row = split()
+    assert (row["total_kN"], row["plate_kN"], row["rc_kN"]) == (-12., -4., -8.)
+    assert row["record_s"] == pytest.approx(41.02)
+    assert row["plate_fraction"] == pytest.approx(1/3)
+    assert row["sampled_max_abs_residual_kN"] == 14.
+    assert row["all_step_total_abs_kN"] == 13.
+    assert row["all_step_record_s"] == pytest.approx(41.018)
+    assert row["at_all_step_peak"] is False
+    linked = split(link_shear_kN=[-1., 2.])
+    assert linked["residual_kN"] == -8.
+    assert linked["rc_kN"] is linked["link_kN"] is None
+    assert linked["status"] == "RC_PLUS_LINK"
+    assert split(link_shear_kN=None)["rc_kN"] is None
+    with pytest.raises(ValueError):
+        split(plate_shear_kN=[-5., 8.])
+    with pytest.raises(ValueError):
+        split(shear_kN=[-9., 8.])
+    with pytest.raises(ValueError):
+        split(peak_shear_time_s=float("nan"))
+    with pytest.raises(ValueError):
+        split(plate_shear_kN=None)
+
+
+def test_composite_no_share_for_zero_total_and_missing_histories_rejected(tmp_path):
+    """[REF docs/source/components/nonlinear_time_history/composite_shear.py.md]"""
+    from components.nonlinear_time_history.composite_shear import split_cut, sampled_cuts
+    cut = dict(pier="X", z_m=0., shear_kN=[0., 0.], plate_shear_kN=[-5., 5.], peak_shear_time_s=0.)
+    zero = np.zeros(2)
+    assert split_cut(cut, [0., .02], zero, [1., 1.], 0.)["plate_fraction"] is None
+    with pytest.raises(ValueError):
+        split_cut(cut, [0., .02], zero, [1., np.nan], 0.)
+    with pytest.raises(ValueError):
+        split_cut(cut, [0., 0.], zero, [1., 1.], 0.)
+    with pytest.raises(FileNotFoundError):
+        sampled_cuts(tmp_path, 0., .02, 2)
+
+
+def test_net_rc_diagnostic_neither_amplifies_forces_nor_extends_bar_equation():
+    """[REF NBC 105:2025 Annex A §5.2, docs/source/components/nonlinear_time_history/composite_shear.py.md]"""
+    from components.nonlinear_time_history.composite_shear import rc_reference
+
+    wall = dict(length_mm=6000., thickness_mm=600., plate_mm=36., fck_MPa=45.,
+                horizontal_bars=[20., 150.], vertical_steel_mm2=30000.)
+    high = rc_reference(wall, 550., 15517.96875)
+    assert high["net_rc_mm"] == 564.
+    assert high["rc_peak_stress_MPa"] == pytest.approx(5.7321102061)
+    assert high["rc_reference_MPa"] == pytest.approx(.62 * math.sqrt(45.))
+    assert high["rc_bars_mm2_per_spacing"] is None
+    low = rc_reference(dict(wall, plate_mm=55.), 550., 10.)
+    assert low["rc_bars_mm2_per_spacing"] == pytest.approx(.0025 * 545. * 150.)
+    assert rc_reference(wall, 550., None)["rc_peak_stress_MPa"] is None
+
+
+def test_composite_cuts_match_by_name_and_elevation_even_when_envelopes_reordered(tmp_path):
+    """[REF docs/source/components/nonlinear_time_history/composite_shear.py.md]"""
+    from components.nonlinear_time_history import member_histories as mh
+    from components.nonlinear_time_history.composite_shear import sampled_cuts
+
+    group = dict(category="PIER", first=0, members=["P@0", "P@2.5"], channels=[*mh.PIER, "V_PLATE_kN"])
+    index = dict(data=mh.DATA, columns=15, groups=[group], first_column="time_s", units="kN, m, rad, s",
+                 number="float32, little endian", step_s=.02)
+    (tmp_path / mh.INDEX).write_text(json.dumps(index))
+    data = np.zeros((2, 15), dtype="<f4")
+    data[1, [0, 1, 7, 8, 14]] = [.02, 10, -1, -5, -4]
+    data.tofile(tmp_path / mh.DATA)
+    cuts = [dict(pier="P", z_m=z, peak_shear_time_s=.02, shear_kN=v, plate_shear_kN=[-4., 0.],
+                 link_shear_kN=link) for z, v, link in [(2.5, [-5., 0.], [-1., 2.]), (0., [0., 10.], [0., 0.])]]
+    path = tmp_path / checks.SECTIONS
+    path.write_text(json.dumps(dict(cuts=cuts, samples=9, through_s=.02)))
+    a, b = sampled_cuts(tmp_path, 2., .02, 9)
+    assert a["rc_kN"] == 11 and a["plate_fraction"] == -.1 and a["at_all_step_peak"]
+    assert b["rc_kN"] is None and b["residual_kN"] == -1
+    cuts[0]["z_m"] = 0
+    path.write_text(json.dumps(dict(cuts=cuts, samples=9, through_s=.02)))
+    with pytest.raises(ValueError, match="duplicate"):
+        sampled_cuts(tmp_path, 2., .02, 9)
 
 
 def test_the_plate_alone_carries_the_factored_shear():
@@ -162,6 +254,26 @@ def test_one_setting_gives_every_wall_its_plate_and_leaves_the_door_headers():
         plates.of_wall(dict(trial, wall_plate_mm=6.), "SHEAR WALL", "1")
     with pytest.raises(ValueError, match="coupling beams"):
         plates.of_wall(dict(wall_plate_mm=25.), "SHEAR WALL", "1")
+
+
+def test_taper_uses_registered_object_and_storey_without_header_or_fallback():
+    """[REF docs/source/tests/test_wall_steel_plates.py.md]"""
+    trial = dict(wall_plate_mm=36, beam_shell_objects=[9], plate_by_object_mm={"3":55,"4":40},
+                 plate_schedule_mm=[55,40])
+    cfg = dict(core_trial=trial, storey_heights_mm=[4000,3800])
+    nodes = {k:(0,0,z) for k,z in enumerate([0,4,7.8])}
+    shells = [dict(object=k, nodes=[i,i+1], properties=dict(thickness=.6,
+              steel_plate_m=plates.of_wall(trial,"SHEAR WALL",k))) for i,k in enumerate([3,4])]
+    assert plates.of_wall(trial,"SHEAR WALL",9)==0.
+    plates.validate_schedule(cfg,nodes,shells)
+    with pytest.raises(ValueError,match="Missing"):
+        plates.of_wall(trial,"SHEAR WALL",5)
+    trial["plate_schedule_mm"].reverse()
+    with pytest.raises(ValueError,match="storey"):
+        plates.validate_schedule(cfg,nodes,shells)
+    trial["plate_by_object_mm"]["9"]=36
+    with pytest.raises(ValueError,match="coupling"):
+        plates.of_wall(trial,"SHEAR WALL",9)
 
 
 def test_the_steel_replaces_concrete_in_the_weight():
