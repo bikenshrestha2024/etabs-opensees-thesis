@@ -1219,6 +1219,7 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
 
         book.bind("<<NotebookTabChanged>>", show_index, add="+")
         assignment_tabs.add_assignment_tabs(book, case.root, own_name, model_sha256=case.model_sha256)
+        assignment_tabs.add_sizing_tab(book, case.root, own_name, model_sha256=case.model_sha256)
         ttk.Button(filters, text="Check selected run", command=show_member_checks).pack(side="left")
     older, show_older = tk.StringVar(win), tk.BooleanVar(win, value=False)
     sideways = [ttk.Button(filters, text=text, width=3, command=lambda step=step: table.xview_scroll(step * 160, "units")) for text, step in (("▶", 1), ("◀", -1))]

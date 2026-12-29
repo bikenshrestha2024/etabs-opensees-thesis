@@ -5,6 +5,9 @@
 
 from __future__ import annotations
 
+import csv
+import hashlib
+import io
 import math
 import re
 import tkinter as tk
@@ -338,7 +341,7 @@ class _Tabs:
         return (
             "Gorkha XY witness  " + record["model_sha256"][:10],
             "Cage17 trial  " + record["trial_model_sha256"][:10],
-            "Plate preview on Cage17  ·  unsolved",
+            "Preview50 geometry on Cage17  ·  see sizing review for results",
         )[idx]
 
     def _filter(self, event=None):
@@ -534,3 +537,239 @@ class _Tabs:
 def add_assignment_tabs(book, cases_root, layout="M0", *, model_sha256=None):
     """Add lazy diagrams to an existing notebook. [REF docs/source/components/ui/assignment_tabs.py.md]"""
     return _Tabs(book, Path(cases_root), layout, model_sha256)
+
+
+_SIZING_COLUMNS = {
+    "model": ("Model", 94),
+    "layout": ("Case", 52),
+    "method": ("Method", 108),
+    "member": ("Member", 118),
+    "status": ("Result", 92),
+    "ratio": ("Ratio", 78),
+    "location": ("Location", 166),
+    "check": ("Check", 210),
+    "action": ("Action", 310),
+    "source": ("Source", 220),
+    "ifc": ("Revit geometry", 154),
+}
+_STATUS_COLOURS = {
+    "OVER": "#fbe1df",
+    "REVIEW": "#fff0ce",
+    "HOLD": "#ffe5bd",
+    "NO DATA": "#ece6f4",
+    "WITHIN": "#e0f3ed",
+    "N/A": "#f0f2f4",
+}
+
+
+def _read_sizing(roots, layout, model_sha256):
+    """Use one numbered review. A missing or damaged newest copy blocks all fallbacks."""
+    parent = geo.REVIEW.parent
+    prefix = parent.relative_to("REPORTS").as_posix()
+    pattern = re.compile(re.escape(prefix) + r"/REVIEW_([0-9]+)/Sizing\.csv")
+    candidates = {}
+    for root in dict.fromkeys(roots):
+        index = root / "REPORTS" / "INDEX.csv"
+        entries = {}
+        if index.is_file():
+            with index.open(encoding="utf-8-sig", newline="") as stream:
+                for row in csv.DictReader(stream):
+                    if row["file"].startswith(prefix + "/REVIEW_"):
+                        entries.setdefault(row["file"], []).append(row["sha256"])
+        keys = set(entries)
+        keys.update(p.relative_to(index.parent).as_posix() for p in (root / parent).glob("REVIEW_*/Sizing.csv"))
+        for key in keys:
+            match = pattern.fullmatch(key)
+            if match:
+                folder = (index.parent / key).parent
+                candidates[folder] = (int(match[1]), entries)
+    if not candidates:
+        raise ValueError("Awaiting the indexed Depth650 sizing review.")
+    newest = max(n for n, _ in candidates.values())
+    hashes = {}
+    for folder, (n, entries) in candidates.items():
+        if n != newest:
+            continue
+        for name in ("Sizing.csv", "IFC.csv"):
+            key = f"{prefix}/{folder.name}/{name}"
+            path = folder / name
+            if not path.is_file():
+                raise ValueError(f"{folder.name} is missing {name}. Refresh after publication.")
+            content = path.read_bytes()
+            digest = hashlib.sha256(content).hexdigest()
+            if entries.get(key) != [digest] or hashes.setdefault(name, digest) != digest:
+                raise ValueError(
+                    f"{folder.name} {name} differs from the index or another copy. Refresh after publication."
+                )
+    folder = next(p for p, (n, _) in candidates.items() if n == newest)
+
+    def table(name, required):
+        raw = (folder / name).read_bytes()
+        if hashlib.sha256(raw).hexdigest() != hashes[name]:
+            raise ValueError(f"{folder.name} changed during publication. Refresh again.")
+        reader = csv.DictReader(io.StringIO(raw.decode("utf-8-sig")), strict=True)
+        if (
+            not reader.fieldnames
+            or len(set(reader.fieldnames)) != len(reader.fieldnames)
+            or required.difference(reader.fieldnames)
+        ):
+            raise ValueError(f"Invalid {name} header.")
+        for row in reader:
+            if None in row or None in row.values():
+                raise ValueError(f"Incomplete {name} record.")
+            yield row
+
+    links = {}
+    for row in table("IFC.csv", {"profile", "layout", "file", "sha256", "model_sha256"}):
+        key = row["profile"], row["layout"]
+        if (
+            key in links
+            or row["layout"] not in LAYOUTS
+            or row["file"] != "_".join(key) + ".ifc"
+            or not re.fullmatch(r"[a-f0-9]{64}", row["sha256"])
+        ):
+            raise ValueError(f"Invalid or duplicate IFC entry for {' '.join(key)}.")
+        links[key] = row
+    rows, identities = [], {}
+    fields = (set(_SIZING_COLUMNS) - {"ifc"}) | {"model_sha256"}
+    for row in table("Sizing.csv", fields):
+        key = row["model"], row["layout"]
+        sha = row["model_sha256"]
+        link = links.get(key)
+        if (
+            not link
+            or key[0] not in ("P36", "Taper17", "Preview50", "TrialF")
+            or not re.fullmatch(r"[a-f0-9]{64}", sha)
+            or identities.setdefault(key, sha) != sha
+            or (link["model_sha256"] != sha and not (key[0] == "Preview50" and not link["model_sha256"]))
+        ):
+            raise ValueError(f"Unmatched sizing identity for {' '.join(key)}.")
+        if (
+            row["status"] not in _STATUS_COLOURS
+            or not all(row[k].strip() for k in ("method", "member", "check", "source"))
+            or (row["ratio"] and not math.isfinite(float(row["ratio"])))
+        ):
+            raise ValueError(f"Invalid result or source for {' '.join(key)}.")
+        rows.append(dict(row, ifc=link["file"], ifc_sha256=link["sha256"]))
+    for (profile, case), digest in identities.items():
+        if profile == "TrialF" and identities.get(("Preview50", case)) != digest:
+            raise ValueError("Trial F needs its matching Preview50 force model.")
+    if not rows:
+        raise ValueError("The sizing table has no results.")
+    if not model_sha256 or not any(k[1] == layout and sha == model_sha256 for k, sha in identities.items()):
+        raise ValueError(f"The open model does not match {folder.name} for {layout}.")
+    return folder, rows
+
+
+class _Sizing:
+    def __init__(self, book, root, layout, model_sha256):
+        self.root = root.parent if root.name in LAYOUTS else root
+        self.expected = (layout, model_sha256)
+        self.rows, self.filters = [], {}
+        self.page = page = ttk.Frame(book, padding=(6, 2))
+        book.add(page, text="  15   Sizing review  ")
+        line = ttk.Frame(page)
+        line.pack(fill="x")
+        for key, width in (("model", 11), ("layout", 4), ("method", 13), ("member", 15), ("status", 10)):
+            ttk.Label(line, text=_SIZING_COLUMNS[key][0]).pack(side="left", padx=(5, 2))
+            box = ttk.Combobox(line, values=("All",), state="readonly", width=width)
+            box.current(0)
+            box.pack(side="left")
+            box.bind("<<ComboboxSelected>>", self._filter)
+            self.filters[key] = box
+        ttk.Button(line, text="Refresh", command=self._load).pack(side="left", padx=5)
+        self.ifc = ttk.Button(line, text="Locate IFC", command=self._locate, state="disabled")
+        self.ifc.pack(side="left")
+        self.note = ttk.Label(page, foreground=TEAL)
+        self.note.pack(fill="x", pady=2)
+        self.detail = ttk.Label(page, foreground=INK, width=1, wraplength=920, justify="left")
+        self.detail.pack(side="bottom", fill="x", pady=2)
+        self.detail.bind("<Configure>", lambda e: self.detail.configure(wraplength=max(120, e.width - 8)))
+        self.table = view = ttk.Treeview(
+            page, show="headings", selectmode="browse", height=6, columns=tuple(_SIZING_COLUMNS)
+        )
+        for key, (title, width) in _SIZING_COLUMNS.items():
+            view.heading(key, text=title, anchor="w")
+            view.column(key, width=width, stretch=False, anchor="w")
+        for tag, colour in _STATUS_COLOURS.items():
+            view.tag_configure(tag, background=colour)
+        for side, direction in (("bottom", "horizontal"), ("right", "vertical")):
+            axis = "x" if side == "bottom" else "y"
+            bar = ttk.Scrollbar(page, orient=direction, command=getattr(view, axis + "view"))
+            bar.pack(side=side, fill=axis)
+            view.configure(**{axis + "scrollcommand": bar.set})
+        view.pack(fill="both", expand=True)
+        view.bind("<<TreeviewSelect>>", self._selected)
+        book.bind(
+            "<<NotebookTabChanged>>", lambda _: self._load() if book.select() == str(page) else None, add="+"
+        )
+
+    def _load(self):
+        self.rows = []
+        self.table.delete(*self.table.get_children())
+        self.detail.configure(text="")
+        self.ifc.configure(state="disabled")
+        try:
+            roots = [self.root, Path(__file__).resolve().parents[2]]
+            self.folder, self.rows = _read_sizing(roots, *self.expected)
+        except (OSError, csv.Error, KeyError, TypeError, ValueError) as exc:
+            self.note.configure(text=f"Sizing unavailable · {exc}", foreground="#9e243a")
+            return
+        for key, box in self.filters.items():
+            choices = ("All", *sorted({r[key] for r in self.rows}))
+            value = box.get()
+            box.configure(values=choices)
+            box.set(value if value in choices else "All")
+        self._filter()
+
+    def _filter(self, event=None):
+        if not self.rows:
+            return
+        self.table.delete(*self.table.get_children())
+        chosen = {k: b.get() for k, b in self.filters.items() if b.get() != "All"}
+        visible = [(i, r) for i, r in enumerate(self.rows) if all(r[k] == v for k, v in chosen.items())]
+        counts = Counter(row["status"] for _, row in visible)
+        summary = "   ".join(f"{n} {key}" for key in _STATUS_COLOURS if (n := counts[key]))
+        self.note.configure(
+            text=f"{self.folder.name}   ·   {len(visible)} checks   {summary}   ·   Research screens only",
+            foreground=TEAL,
+        )
+        for i, row in visible:
+            self.table.insert(
+                "", "end", iid=str(i), tags=(row["status"],), values=[row[k] or "—" for k in _SIZING_COLUMNS]
+            )
+        if visible:
+            self.table.selection_set(str(visible[0][0]))
+        self._selected()
+
+    def _selected(self, event=None):
+        selection = self.table.selection()
+        self.ifc.configure(state="normal" if selection else "disabled")
+        if not selection:
+            self.detail.configure(text="")
+            return
+        row = self.rows[int(selection[0])]
+        self.detail.configure(
+            text=f"{row['check']}   ·   {row['location']}   ·   {row['action']}\n"
+            f"{row['source']}   ·   Model {row['model_sha256'][:12]}   ·   {row['ifc']} (geometry only)"
+        )
+
+    def _locate(self):
+        selection = self.table.selection()
+        if not selection:
+            return
+        row = self.rows[int(selection[0])]
+        path = self.root / "REPORTS" / "AssignmentIFC" / row["ifc"]
+        try:
+            with path.open("rb") as f:
+                if hashlib.file_digest(f, "sha256").hexdigest() != row["ifc_sha256"]:
+                    raise ValueError("IFC digest differs from this review.")
+        except (OSError, ValueError) as exc:
+            self.detail.configure(text=f"Geometry unavailable · {exc}")
+            return
+        open_folder(path.parent, parent=self.page)
+
+
+def add_sizing_tab(book, cases_root, layout, *, model_sha256):
+    """Show indexed checks on demand. [REF docs/source/components/ui/assignment_tabs.py.md]"""
+    return _Sizing(book, Path(cases_root), layout, model_sha256)

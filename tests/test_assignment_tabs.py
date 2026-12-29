@@ -160,8 +160,8 @@ def test_shared_depth650_form_embeds_both_views(tmp_path, monkeypatch):
             lambda action: action,
         )
         (book,) = [w for w in tab.winfo_children() if isinstance(w, ttk.Notebook)]
-        assert [book.tab(p, "text").strip().split()[0] for p in book.tabs()] == ["5", "11", "12", "13", "14"]
-        for n in (3, 4, 0):
+        assert [book.tab(p, "text").strip().split()[0] for p in book.tabs()] == ["5", "11", "12", "13", "14", "15"]
+        for n in (3, 4, 5, 0):
             book.select(n)
             root.update()
         assert not any(isinstance(w, tk.Toplevel) for w in root.winfo_children())
