@@ -1,0 +1,5 @@
+low,high,link_mm,outer_side_mm,overlap_per_station,pitch_mm,limit_mm,Ash_mm2,provided_mm2,area_ratio,single_clear_mm,staggered_overlap_clear_mm,status
+1,10,12.0,132.0,5,30.0,33.0,58.50514285714286,113.09733552923255,0.5172990378895432,18.0,3.0,HOLD - neighbouring square hoops cannot share coincident legs. Verify a buildable alternative.
+11,17,12.0,132.0,4,30.0,33.0,62.565517241379304,113.09733552923255,0.5532006297814844,18.0,3.0,HOLD - neighbouring square hoops cannot share coincident legs. Verify a buildable alternative.
+18,24,12.0,132.0,3,30.0,33.0,68.74434782608695,113.09733552923255,0.6078334870083516,18.0,3.0,HOLD - neighbouring square hoops cannot share coincident legs. Verify a buildable alternative.
+25,25,12.0,120.0,5,30.0,30.0,59.5608510638298,113.09733552923255,0.526633547864927,18.0,3.0,HOLD - neighbouring square hoops cannot share coincident legs. Verify a buildable alternative.
