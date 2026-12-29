@@ -1,0 +1,5 @@
+﻿profile,layout,beam,wall_end,wall_node,exterior_node,B_D_mm,opp_depth_mm,wall_face_mm,column_face_mm,clear_mm,max_D_mm,additional_projection_budget_mm,wall_end_zone_mm,column_end_zone_mm,wall_X_envelope_gap_mm,far_X_envelope_gap_mm,wall_X_bar_clear_mm,far_X_bar_clear_mm,column_clear_mm,far_column_through_clashes,far_X_through_clashes,wall_X_plate_if_extended,wall_Y_plate_if_extended,min_Y_cage_gap_mm,through_jog_mm,link_centroid_from_edge_mm,shared_positions_per_face,status
+R1168,M0-M6,287,END,1308,1307,1168,76,650,675,4675,1168.75,3,850,825,25,50,46.47,71.364,63.415,8,16,13,2,44.667,0,48,7,HELD
+R1168,M0-M6,295,START,1309,1310,1168,76,650,675,4675,1168.75,3,850,825,25,50,46.47,71.364,63.415,8,16,13,2,44.667,0,48,7,HELD
+R1168,M0-M6,321,END,1333,1332,1168,76,650,675,4675,1168.75,3,850,825,25,50,46.47,71.364,63.415,8,16,13,2,44.667,0,48,7,HELD
+R1168,M0-M6,331,START,1334,1335,1168,76,650,675,4675,1168.75,3,850,825,25,50,46.47,71.364,63.415,8,16,13,2,44.667,0,48,7,HELD

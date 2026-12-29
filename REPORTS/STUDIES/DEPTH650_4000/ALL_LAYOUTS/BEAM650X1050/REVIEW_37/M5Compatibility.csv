@@ -1,0 +1,3 @@
+state,RC_factor,pairs,elastic_fraction,required_fraction,RC_ratio_if_imposed,total_limit_if_imposed_kN,required_ratio,elastic_ratio,basis
+ULS,0.5,96,0.5262757871629697,0.6658274714211947,1.4176036996569439,22967.308462112225,1.9924662097536172,1.1109328442623179,Illustrative stiffness comparison only. No dynamic inference.
+SLS,0.7,96,0.44243829411881264,0.6658274714211947,1.6684845647020379,19513.84036499427,1.9924662097536172,0.7935234601873702,Illustrative stiffness comparison only. No dynamic inference.

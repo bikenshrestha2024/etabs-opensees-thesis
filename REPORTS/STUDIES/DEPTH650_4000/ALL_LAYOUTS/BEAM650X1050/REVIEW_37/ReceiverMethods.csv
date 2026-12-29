@@ -1,0 +1,71 @@
+layout,trial,method,zone_count,beam,zone,peak_flexure,basis,release
+M0,R1168,Gravity,12,331,START,0.056414615526000064,Frozen forces. SLS uses strength denominator.,HELD
+M0,Shift55,Gravity,108,259,START,0.10020639887256484,Frozen forces. SLS uses strength denominator.,HELD
+M0,R1168,ESM SLS,12,331,END,0.7556734028767141,Frozen forces. SLS uses strength denominator.,HELD
+M0,Shift55,ESM SLS,108,259,START,0.6107816469901379,Frozen forces. SLS uses strength denominator.,HELD
+M0,R1168,ESM ULS,12,287,START,0.8962353045707183,Frozen forces. SLS uses strength denominator.,HELD
+M0,Shift55,ESM ULS,108,259,START,0.6842108065218296,Frozen forces. SLS uses strength denominator.,HELD
+M0,R1168,MRSM SLS,12,331,START,0.6281032006602351,Frozen forces. SLS uses strength denominator.,HELD
+M0,Shift55,MRSM SLS,108,259,START,0.4948616199954131,Frozen forces. SLS uses strength denominator.,HELD
+M0,R1168,MRSM ULS,12,287,START,0.7210497933383287,Frozen forces. SLS uses strength denominator.,HELD
+M0,Shift55,MRSM ULS,108,259,START,0.5481170831303895,Frozen forces. SLS uses strength denominator.,HELD
+M1,R1168,Gravity,12,287,MIDDLE,0.0444805854541692,Frozen forces. SLS uses strength denominator.,HELD
+M1,Shift55,Gravity,108,259,START,0.09559386063438786,Frozen forces. SLS uses strength denominator.,HELD
+M1,R1168,ESM SLS,12,331,END,0.6207732065178595,Frozen forces. SLS uses strength denominator.,HELD
+M1,Shift55,ESM SLS,108,259,START,0.5352280243751848,Frozen forces. SLS uses strength denominator.,HELD
+M1,R1168,ESM ULS,12,331,END,0.6244603963521859,Frozen forces. SLS uses strength denominator.,HELD
+M1,Shift55,ESM ULS,108,259,START,0.5538977065490319,Frozen forces. SLS uses strength denominator.,HELD
+M1,R1168,MRSM SLS,12,331,END,0.5172688459676634,Frozen forces. SLS uses strength denominator.,HELD
+M1,Shift55,MRSM SLS,108,259,START,0.43394930800535536,Frozen forces. SLS uses strength denominator.,HELD
+M1,R1168,MRSM ULS,12,331,END,0.5069610317583398,Frozen forces. SLS uses strength denominator.,HELD
+M1,Shift55,MRSM ULS,108,259,START,0.44570631380802883,Frozen forces. SLS uses strength denominator.,HELD
+M2,R1168,Gravity,12,331,START,0.056319450406716084,Frozen forces. SLS uses strength denominator.,HELD
+M2,Shift55,Gravity,108,259,START,0.10044786113012151,Frozen forces. SLS uses strength denominator.,HELD
+M2,R1168,ESM SLS,12,331,END,0.7559092759457025,Frozen forces. SLS uses strength denominator.,HELD
+M2,Shift55,ESM SLS,108,259,START,0.6112319571891023,Frozen forces. SLS uses strength denominator.,HELD
+M2,R1168,ESM ULS,12,287,START,0.8968891717484271,Frozen forces. SLS uses strength denominator.,HELD
+M2,Shift55,ESM ULS,108,259,START,0.684815043369977,Frozen forces. SLS uses strength denominator.,HELD
+M2,R1168,MRSM SLS,12,331,START,0.6283925776592941,Frozen forces. SLS uses strength denominator.,HELD
+M2,Shift55,MRSM SLS,108,259,START,0.4953823556917481,Frozen forces. SLS uses strength denominator.,HELD
+M2,R1168,MRSM ULS,12,287,START,0.7216991173909263,Frozen forces. SLS uses strength denominator.,HELD
+M2,Shift55,MRSM ULS,108,259,START,0.5487075828862878,Frozen forces. SLS uses strength denominator.,HELD
+M3,R1168,Gravity,12,287,MIDDLE,0.043906064468100234,Frozen forces. SLS uses strength denominator.,HELD
+M3,Shift55,Gravity,108,1110,START,0.08514508755980398,Frozen forces. SLS uses strength denominator.,HELD
+M3,R1168,ESM SLS,12,331,END,0.5738741568271134,Frozen forces. SLS uses strength denominator.,HELD
+M3,Shift55,ESM SLS,108,259,END,0.4707050994736913,Frozen forces. SLS uses strength denominator.,HELD
+M3,R1168,ESM ULS,12,331,END,0.5555354895781096,Frozen forces. SLS uses strength denominator.,HELD
+M3,Shift55,ESM ULS,108,259,END,0.45329113338645177,Frozen forces. SLS uses strength denominator.,HELD
+M3,R1168,MRSM SLS,12,331,END,0.48474659888901983,Frozen forces. SLS uses strength denominator.,HELD
+M3,Shift55,MRSM SLS,108,259,END,0.3811105581852855,Frozen forces. SLS uses strength denominator.,HELD
+M3,R1168,MRSM ULS,12,331,END,0.458513367024016,Frozen forces. SLS uses strength denominator.,HELD
+M3,Shift55,MRSM ULS,108,259,END,0.36401586284633264,Frozen forces. SLS uses strength denominator.,HELD
+M4,R1168,Gravity,12,331,START,0.05555710967140111,Frozen forces. SLS uses strength denominator.,HELD
+M4,Shift55,Gravity,108,1126,END,0.08317983982310498,Frozen forces. SLS uses strength denominator.,HELD
+M4,R1168,ESM SLS,12,331,START,0.6954806006770088,Frozen forces. SLS uses strength denominator.,HELD
+M4,Shift55,ESM SLS,108,259,END,0.5244402768176911,Frozen forces. SLS uses strength denominator.,HELD
+M4,R1168,ESM ULS,12,287,START,0.7700536288369789,Frozen forces. SLS uses strength denominator.,HELD
+M4,Shift55,ESM ULS,108,259,END,0.5379768620054646,Frozen forces. SLS uses strength denominator.,HELD
+M4,R1168,MRSM SLS,12,331,START,0.5851394797409576,Frozen forces. SLS uses strength denominator.,HELD
+M4,Shift55,MRSM SLS,108,259,END,0.4247737550028683,Frozen forces. SLS uses strength denominator.,HELD
+M4,R1168,MRSM ULS,12,287,START,0.630560627311485,Frozen forces. SLS uses strength denominator.,HELD
+M4,Shift55,MRSM ULS,108,259,END,0.430739208529247,Frozen forces. SLS uses strength denominator.,HELD
+M5,R1168,Gravity,12,287,MIDDLE,0.04406326408496291,Frozen forces. SLS uses strength denominator.,HELD
+M5,Shift55,Gravity,108,1110,START,0.07830652226609318,Frozen forces. SLS uses strength denominator.,HELD
+M5,R1168,ESM SLS,12,331,END,0.5674625490951793,Frozen forces. SLS uses strength denominator.,HELD
+M5,Shift55,ESM SLS,108,259,END,0.4630899756068676,Frozen forces. SLS uses strength denominator.,HELD
+M5,R1168,ESM ULS,12,331,END,0.5425104668752391,Frozen forces. SLS uses strength denominator.,HELD
+M5,Shift55,ESM ULS,108,259,END,0.43474076516675797,Frozen forces. SLS uses strength denominator.,HELD
+M5,R1168,MRSM SLS,12,331,END,0.4789996810215199,Frozen forces. SLS uses strength denominator.,HELD
+M5,Shift55,MRSM SLS,108,259,END,0.3748623336846808,Frozen forces. SLS uses strength denominator.,HELD
+M5,R1168,MRSM ULS,12,331,END,0.4491688643286401,Frozen forces. SLS uses strength denominator.,HELD
+M5,Shift55,MRSM ULS,108,259,END,0.3498113686058221,Frozen forces. SLS uses strength denominator.,HELD
+M6,R1168,Gravity,12,331,START,0.0564732323624041,Frozen forces. SLS uses strength denominator.,HELD
+M6,Shift55,Gravity,108,1110,START,0.07481165981865019,Frozen forces. SLS uses strength denominator.,HELD
+M6,R1168,ESM SLS,12,331,START,0.6970997328618997,Frozen forces. SLS uses strength denominator.,HELD
+M6,Shift55,ESM SLS,108,259,END,0.5163235092263805,Frozen forces. SLS uses strength denominator.,HELD
+M6,R1168,ESM ULS,12,287,START,0.7676187746273084,Frozen forces. SLS uses strength denominator.,HELD
+M6,Shift55,ESM ULS,108,259,END,0.5197543396075728,Frozen forces. SLS uses strength denominator.,HELD
+M6,R1168,MRSM SLS,12,331,START,0.5860248844193521,Frozen forces. SLS uses strength denominator.,HELD
+M6,Shift55,MRSM SLS,108,259,END,0.4178345359426268,Frozen forces. SLS uses strength denominator.,HELD
+M6,R1168,MRSM ULS,12,287,START,0.6291143637104354,Frozen forces. SLS uses strength denominator.,HELD
+M6,Shift55,MRSM ULS,108,259,END,0.4162066949466306,Frozen forces. SLS uses strength denominator.,HELD
