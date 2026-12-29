@@ -24,11 +24,13 @@
   "corrections": [
     "The steel anchor clause D2.8 was listed under 360-22 and belongs to 341-22. Only the wording of the label in brace_end.py changed",
     "112 rows of the register name all their evidence again, a merge step had dropped part of it. No page changed there",
-    "Table names such as 4-E are no longer cut"
+    "Table names such as 4-E are no longer cut",
+    "Review 39 cites 341-22 §A3.3 and Tables A3.1–A3.2 without a page. Both were looked up and added when main was merged"
   ],
   "tests": [
     "Full suite in a clean environment from requirements-ci.txt: 8,997 passed, 7 failed. The same 7 fail without this change, see ci_requirements.json",
-    "python tools/build_source_locators.py --check: up to date"
+    "python tools/build_source_locators.py --check: up to date",
+    "After merging main f0e02e62: 8,998 passed, 6 failed. test_run_all_checks passed this time, it depends on process timing in the container"
   ],
   "handoff": "ANSI/AISC 360-16 (two places) and 342-22 (one place) were not supplied. No PDF, text or file name of a supplied document is in Git."
 }

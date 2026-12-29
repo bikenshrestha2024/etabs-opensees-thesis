@@ -1,0 +1,9 @@
+node,kind,beam,crossing_beam,old_x_side_gap_mm,trial_x_side_gap_mm,internal_x_gap_mm,minimum_opposed_tail_gap_mm,main_projection_to_column_mm
+1308,Wall,287,379,32.5,32.5,56.082809,36,
+1309,Wall,295,395,32.5,32.5,56.082809,36,
+1333,Wall,321,387,32.5,32.5,56.082809,36,
+1334,Wall,331,403,32.5,32.5,56.082809,36,
+1307,Column,287,351 361,47.5,35.0,40.0,32,30.0
+1310,Column,295,413 423,47.5,35.0,40.0,32,30.0
+1332,Column,321,371 597,47.5,35.0,40.0,32,30.0
+1335,Column,331,433 567,47.5,35.0,40.0,32,30.0

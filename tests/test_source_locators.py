@@ -104,7 +104,8 @@ def test_checked_pages_fill_the_places_of_their_document():
     # AISC 341-22 and 360-22 have no place without a page. The PDF page of the web edition is 54 and 68 more than the printed one.
     for source, name, more in (("L344", "9.1-", 54), ("L346", "16.1-", 68)):
         places = [r for r in found if r["ID"] == source]
-        assert places and all(r["Page"] and r["PDF_page"] for r in places)
+        open_places = [r["Recorded_as"] for r in places if not (r["Page"] and r["PDF_page"])]
+        assert places and not open_places, f"Look the page up in the document and add it to {build.CODE_PAGES}: {open_places}"
         for row in places:
             assert [int(n) + more for n in re.findall(r"\d+", row["Page"].replace(name, ""))] == [int(n) for n in re.findall(r"\d+", row["PDF_page"])], row
     assert next(r for r in found if r["ID"] == "L344" and r["Clause"] == "H6.6d")["Page"] == "9.1-127"
