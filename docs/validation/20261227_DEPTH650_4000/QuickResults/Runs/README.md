@@ -1,6 +1,6 @@
 # Finished nonlinear runs of the Depth650_4000 building
 
-**34 of 133 short intervals are finished.** 1 of all 34 runs have a check above its limit.
+**35 of 133 short intervals are finished.** 1 of all 35 runs have a check above its limit.
 
 Each run has its own page with values, checks, code clauses, figures and data. The list is made again after every finished run. [Table as CSV](../Runs.csv).
 
@@ -40,3 +40,4 @@ Each run has its own page with values, checks, code clauses, figures and data. T
 | [M2 Chi-Chi XY part 1](07_M2_Chi-Chi_XY/README.md) | 565, 519 | 0.80, 0.71 | 58.5, 52.2 | **0.77** | Dampers: force with the design margins |
 | [M3 Chi-Chi XY part 1](07_M3_Chi-Chi_XY/README.md) | 547, 506 | 0.88, 0.70 | 63.8, 53.5 | **0.73** | Beams: shear with the torsion of the same moment |
 | [M4 Chi-Chi XY part 1](07_M4_Chi-Chi_XY/README.md) | 562, 513 | 0.86, 0.69 | 62.0, 53.1 | **0.76** | Beams: shear with the torsion of the same moment |
+| [M6 Chi-Chi XY part 1](07_M6_Chi-Chi_XY/README.md) | 535, 509 | 0.86, 0.69 | 60.9, 59.0 | **0.77** | Dampers: force with the design margins |
