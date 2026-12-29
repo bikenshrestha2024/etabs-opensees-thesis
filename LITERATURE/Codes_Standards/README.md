@@ -16,6 +16,10 @@ L104 is an alias of L078 for the 2016 edition of IS 13920. Historical references
 
 - [IS 16700:2023 first revision and 2025 amendment tracker](IS16700_2023_AMENDMENT_TRACKER.md) — clause/page crosswalk, NBC-versus-IS precedence, private PDF watermark and pending amended-text reconciliation.
 
+## Clauses, tables, figures and pages
+
+[Building codes with every recorded place](../SOURCE_REFERENCES.md#building-codes). L341–L360 were added on 2026-12-29, for example IS 16700:2023, ACI CODE-318-25, AISC 341-22, AISC 360-22, ASCE 7-22 and IS 800:2007. Codes that are named only inside a paper have no row of their own.
+
 ## Evidence and transfer policy
 
 - Prefer original paper and measured specimens over derived example parameters.

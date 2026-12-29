@@ -4,6 +4,7 @@
 
 ## Folder layout and contents
 
+- [**Papers and building codes with clause, table, figure and page**](SOURCE_REFERENCES.md) — one row for each source with title, authors, year, DOI and every recorded place. The same as [CSV of sources](SOURCE_REFERENCES.csv), [CSV of places](SOURCE_LOCATORS.csv) and [Excel](../REPORTS/STUDIES/SOURCES/Papers_And_Codes.xlsx). Look up one source with `python -m components.validation.source_locators "NBC 105:2025" --clause 5.2`.
 - [Papers still needed](PAPERS_STILL_NEEDED.md) — 26 December 2026, short list with DOI and purpose for finishing the thesis.
 - [2026-12-13 FVD/FNA/NLTHA source intake](FVD/20261213_FVD_FNA_NLTHA_INTAKE.md) — 20 publications, six existing IDs and 14 new IDs; research-only applicability and verification gaps.
 

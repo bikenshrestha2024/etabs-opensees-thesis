@@ -1,6 +1,6 @@
 # ETABS/OpenSees independent comparison and engineering review
 
-**Active owner:** `components/validation/` · **Current Python modules:** 53 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/validation/` · **Current Python modules:** 54 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -59,6 +59,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [reference_library.py](reference_library.py)
 - [report_folder.py](report_folder.py)
 - [report_sources.py](report_sources.py)
+- [source_locators.py](source_locators.py)
 - [research_results_gui.py](research_results_gui.py)
 - [response_checks.py](response_checks.py)
 - [response_inventory.py](response_inventory.py)

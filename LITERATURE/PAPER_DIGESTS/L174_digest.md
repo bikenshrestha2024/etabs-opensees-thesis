@@ -1,5 +1,5 @@
 ID: L174
-DOI: 
+DOI: 10.1061/(ASCE)0733-9445(1983)109:5(1317)
 Title: Complete Triaxial Stress-Strain Curves for Concrete (erratum only, J. Struct. Eng. 1983, 109(5), 1317-1318)
 Authors: Shuaib H. Ahmad; Surendra P. Shah (the erratum prints the first author as Ahman)
 Journal: Journal of the Structural Division, ASCE, April 1982, Paper 17012
