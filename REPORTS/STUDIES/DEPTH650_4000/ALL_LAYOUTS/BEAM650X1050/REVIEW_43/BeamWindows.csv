@@ -1,0 +1,3 @@
+run,layout,earthquake,direction,start_s,duration_s,storey,member,element,end,bar,signed_peak_strain,yield_strain,yield_ratio,state,max_strain,max_at,min_strain,min_at,first_yield_before_s,section,segments,segments_at_yield_or_above,beams_at_yield_or_above
+M3_Kocaeli_XY_ULS_1798552310544502900_35540,M3,Kocaeli,XY,2.125,7.5,13,403,100922,J,Top,0.03796663,0.0027507157155729333,13.802455042902212,YIELDED,0.03796663,J_Top,-0.000612649,J_Bottom,1.9575,300055,3300,838,479
+M4_Kocaeli_XY_ULS_1798552546280900300_31888,M4,Kocaeli,XY,2.125,7.5,10,739,102444,I,Bottom,0.03114689,0.0027507157155729333,11.323194841133397,YIELDED,0.03114689,I_Bottom,-0.0008120576,I_Bottom,1.2475,300086,3300,913,499

@@ -1052,3 +1052,4 @@ Date,Editor,Model,Title,Path
 2026-12-29,Codex,GPT-6,Separate P36 NLTHA checks from five Taper17 trials and investigate M5 and M6 ratios over one,engineering/agent_edits/2026-12-29/taper17_m356_22.json
 2026-12-29,Codex,GPT-6,Complete the M4 Taper17 elastic review and trace the P36 Gorkha XY M4 and M5 checks,engineering/agent_edits/2026-12-29/taper17_m4_24.json
 2026-12-29,Codex,GPT-6,"Issue 75. Evaluate a uniform 55 mm plate in the gross 600 mm composite wall, all member families and method settings while new starts are pa",engineering/agent_edits/2026-12-29/u55_audit.json
+2026-12-30,Codex,GPT-6,"Issue 75. Review 43. Verify Kocaeli XY results and L5 model inputs for the eight-earthquake, seven-layout diagnostic",engineering/agent_edits/2026-12-30/review_43.json

@@ -1,0 +1,31 @@
+source,status,rows,columns,bytes,note
+unread_elements,CHECKED,0,,,
+unavailable_responses,CHECKED,0,,,
+BaseShear_RoofDisplacement_XY.csv,CHECKED,3118,5,305354,Initial state plus accepted steps
+Step_Performance.csv,CHECKED,3117,6,123378,"Printed clock precision, including bisected steps"
+Inventory,CHECKED,7086,,,"Unique solver tags and sources, including physical cuts and brace hosts"
+Member_History.f32,CHECKED,376,95597,143777888,"Every due accepted state, sampled channels only"
+Envelope BEAM,CHECKED,29,3300,,Unique tag sets matched for every indexed family
+Envelope BRACE,CHECKED,7,36,,Unique tag sets matched for every indexed family
+Envelope COLUMN,CHECKED,29,450,,Unique tag sets matched for every indexed family
+Envelope COUPLING BEAM,CHECKED,2,100,,Unique tag sets matched for every indexed family
+Envelope PLATE,CHECKED,2,3200,,Unique tag sets matched for every indexed family
+Envelope SLAB,CHECKED,2,7000,,Unique tag sets matched for every indexed family
+Envelope WALL,CHECKED,33,3200,,Unique tag sets matched for every indexed family
+All native files,CHECKED,384,,38601343,"Signed minima, maxima, absolute extrema and separate threshold markers"
+Same-step total shear,CHECKED,375,,507061,Signed RC + plate + link at each pier shear peak only
+Column_Axial_History.csv,CHECKED,3118,451,16874963,
+Support_Reaction_History.csv,CHECKED,3118,193,7470756,
+Storey_Forces_History.csv,CHECKED,3118,901,20657233,
+Coupling_Beam_History.csv,CHECKED,3118,201,8935453,
+Tracked_Wall_Stress_Strain.csv,CHECKED,9354,4,588678,
+Tracked_Frame_Moment_Curvature.csv,CHECKED,3118,6,391430,
+Base_Motion_Audit.csv,CHECKED,3118,973,43385822,
+Building_Nonlinear_history.csv,CHECKED,3118,325,17111825,
+Energy_Balance.csv,CHECKED,3118,10,593339,
+Energy_By_Member_Kind.csv,CHECKED,3118,10,578406,
+Brace_History.csv,CHECKED,3118,73,3223743,
+Tracked_Element_Force_Displacement.csv,CHECKED,3118,,955526,
+Concurrent_Final_Frame_Actions.csv,CHECKED,7572,,1423039,Final accepted state only
+Member_Energy.csv,CHECKED,17306,,635186,
+Device_Accepted_Step_History.csv,SIGN OPEN,62360,13,9182880,"Signed history read, work and extrema matched. Sign and axis require independent confirmation"

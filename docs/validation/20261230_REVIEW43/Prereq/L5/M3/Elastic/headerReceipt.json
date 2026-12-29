@@ -1,0 +1,13 @@
+{
+  "config_sha256": "1899635483c329da649d4bfbd3a0c53b944768ac1e765790abb22f3f08aaf644",
+  "count": 100,
+  "mass": {
+    "X": 0.9479852047224365,
+    "Y": 0.9326531642510116
+  },
+  "modal_sha256": "8eeff535c8d6559d053f51ec793e7f8a262aab5e07ea47fb66defc9b14ac3849",
+  "model_sha256": "bbfa1049b71b2d99f4e2e0cae79dbc30de8a7e6a16556569082b53e04efc6fbe",
+  "modes": 96,
+  "peak_kN": 2767.6273930889615,
+  "sha256": "1e49278251cce6044ef28b603eefcbe8ec3b25b0e8cdffd957b6865cf7a82045"
+}
