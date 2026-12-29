@@ -40,3 +40,7 @@ Use `python -B tools/preview50_queue/bind_trial.py build` once after rebuilding 
 The offline Trial F preflight validates the A/B source records and cached samples. It verifies the model, configuration, site, support, mass, geometry and shear envelopes of the ULS coupling receipt. A folder or link alone cannot satisfy these checks. Missing or invalid data leaves the job held. This command never solves for a missing receipt.
 
 The [joint review](joint_review.py) in `bind_trial.py check` verifies the compressed frame schedule against Review 33, its Preview50 parent and its Trial F target. Across the 118 revised beam ends, 176 pairs project to overlaps at 48 nodes. Another check identifies 26 ends without a column below at 18 nodes. Twelve nodes appear in both sets, leaving **54 distinct joints on hold**. These projections assume straight bars under centre and top alignment. Anchorage, bar paths and force transfer still require verification. A missing or changed file keeps the job on hold.
+
+## Review 36 • Motion provenance
+
+`python -B -m tools.preview50_queue.motion_audit` verifies the 14 P36 records against the paired XY inputs and the accepted clocks, including cutbacks. Use `--write` only for a fresh receipt directory. The factor 1.0 acts on the already matched input. It cannot establish the original matching factors or the Trial F spectral scale. This is a readback tool. The active queue and held job identities are unchanged.

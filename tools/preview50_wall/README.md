@@ -83,3 +83,9 @@ fabrication quantities or design approval.
 ## Review 33
 
 Run `python -B tools/preview50_wall/gorkha.py ../outputs ../outputs/Study33/Wall` with a fresh output directory. The script checks the accepted-step clock and the saved member clock separately. At the governing step the signed tuple is missing. The independent component envelopes bound the shear split because link shear is zero. Interaction bounds use independent axial and bending extremes. A ratio above one on a project reference requires follow-up. The signed residual does not determine the physical interface strength.
+
+## Review 36 • Simultaneous wall actions
+
+`python -B -m tools.preview50_wall.coverage ../outputs <fresh-folder>` reconciles the M5 Gorkha XY accepted clock, eight envelope checks, 375 pier cuts and all available signed samples. A missing peak sample stays unknown. The signed difference between total and plate includes any link action.
+
+`step_cuts.Recorder` is an isolated prototype for a future runtime. It takes the bound job, external input digest, native pier object and fresh force cache at state zero and every accepted sample. It stores six signed components each for total, plate, concrete and links. Record once after the pier sample, independently of the slower member recorder. Pin the returned receipt digest outside the run. `step_cuts.verify` needs that digest, the independent accepted clock and native section envelopes. Never use an unrelated cache, a rejected step, or an interpolated peak. The synthetic tests cover round trips and rejection paths. Native integration, an independently verified solver trace and a new run identity remain required.

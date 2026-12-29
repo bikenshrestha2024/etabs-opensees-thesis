@@ -1,0 +1,12 @@
+# Review 36 • New starts paused
+
+**No production section set has been released.** The seven existing P36 workers may finish. Their 86 waiting jobs still carry the original P36 identities. An explicit release and proof of the directly assigned sections are required before any new analysis. Do not resume an old dispatcher to pick up a new schedule.
+
+## Read the results
+
+- [Excel workbook](Depth650_Review_36.xlsx) and [Word report](Depth650_Review_36.docx) distinguish 39 fully indexed windows from a further local Chi-Chi YX result for M4. The [two new windows](Latest.csv) include the M3 baseline. Count M3 once. [LatestCuts.csv](LatestCuts.csv) contains 750 signed peak balances.
+- [AssignmentAudit.csv](AssignmentAudit.csv) checks raw dimensions and configuration IDs against the candidate geometry in each assembly. The 1,778 beam zones map to 3,300 distinct segments. Each model has 450 columns, 275 plated wall objects and 100 separate coupling objects. There is no verified nonlinear reinforcement assignment. All IFC files are for coordination only.
+- [FrameSummary.csv](FrameSummary.csv) and [SecondaryEnds.csv](SecondaryEnds.csv) use 343 frozen Preview50 combinations. G36 and H36 are separate alternatives. [MethodPeaks.csv](MethodPeaks.csv) identifies gravity, ESM and MRSM cases. Neither variant changes the original F results or the Studio design selection.
+- [Nodes.csv](Nodes.csv), [Pairs.csv](Pairs.csv) and [WallEnds.csv](WallEnds.csv) locate the unresolved joints. [Coordinates.csv](Coordinates.csv) records trial offsets, elevations and diameters in local millimetres. Each projection ends at the node. Check bends, confinement, continuity, steel congestion and plate connectors before selecting a cage.
+- [M5Peak.csv](M5Peak.csv) preserves blanks at the missing peak instant. The P36 project screen is 1.051821. No measured split, assignment approval or code acceptance follows from a 55 mm fixed-force sensitivity. See [AISC 341-22 §H6](https://www.aisc.org/globalassets/aisc/publications/standards/a341-22w.pdf#page=178) for system scope and plate restraint, and [NBC 105:2025 Annex A](https://ebps.kathmandu.gov.np/UploadFiles/NBC_105_2025_Sesmic_Design.pdf#page=94) for joint detailing.
+- [MotionAudit.csv](MotionAudit.csv) checks only the P36 source waveforms. [MatchedJobs.csv](MatchedJobs.csv) stays held. Preserve the 32 physical supports, distinct wall mesh, full gravity and seismic weight definitions. No ETABS native file or workbook equivalence is asserted.

@@ -32,6 +32,8 @@ def _resources():
         psutil.virtual_memory().available / 2**30,
         shutil.disk_usage(ROOT).free / 2**30,
     )
+    if any((base / "Nonlinear_Queue/PAUSE_STARTS").exists() for base in (stage.BASE, ROOT / "Cases")):
+        holds.append("new starts paused by user")
     if len(live["jobs"]) != 131 or live["held"]:
         holds.append("unsettled live queue")
     if any(

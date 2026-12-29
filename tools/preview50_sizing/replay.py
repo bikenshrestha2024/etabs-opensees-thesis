@@ -274,9 +274,16 @@ def evaluate(out, layout, folder, trials=tuple(TRIALS)):
     braces = ck.rd.design_braces(p, a, loc)
     require(len(braces) == len(a.pulls) * 2, "CHS inventory")
     for trial in trials:
-        spec = TRIALS[trial]
         guard()
-        d = revise(ck, detail, spec, set(a.pulls), trial) if spec else detail
+        if trial in ("G36", "H36"):
+            # Isolated detailing alternatives. Preserve the original seven-profile
+            # receipt schema and default run set in TRIALS.
+            from tools.preview50_sizing.routing import variant
+
+            d = variant(ck, revise(ck, detail, TRIALS["F"], set(a.pulls), "F"), trial)
+        else:
+            spec = TRIALS[trial]
+            d = revise(ck, detail, spec, set(a.pulls), trial) if spec else detail
         b, u = ck.beams(p, a, loc, d)
         c, j, v = ck.columns(p, a, loc, d)
         require(np.isfinite(u).all() and np.isfinite(v).all(), "Non-finite forces")

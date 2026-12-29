@@ -1,0 +1,125 @@
+{
+  "run": "M5_Gorkha_XY_ULS_1798468643291522400_31336",
+  "pier": "Y12_Z4-8_X6-12",
+  "storey": 2,
+  "z_m": 4,
+  "method": "P36 NLTHA ULS window",
+  "accepted_states": 3129,
+  "signed_samples": 376,
+  "record_start_s": 41.785,
+  "step_zero": "Initial state",
+  "governing_step": 2282,
+  "local_s": 5.6725,
+  "record_s": 47.4575,
+  "dt_s": 0.0025,
+  "iterations": 11,
+  "total_kN": 32558.54144705252,
+  "whole_screen": 1.051820636795697,
+  "wall_mm": 600,
+  "plate_mm": 36,
+  "pier_length_mm": 6000,
+  "assumed_plate_fy_MPa": 345,
+  "plate_reference_kN": 40240.8,
+  "rc_reference_kN": 11259.478805358624,
+  "rc_nodal_upper_kN": 17191.2336,
+  "basis": "Whole screen uses 1.3 times total shear against the plate reference. Plate shear and net RC comparisons use unamplified actions. Plate interaction is in-plane only. Its peak-step upper bound uses independent axial and bending extrema.",
+  "all_step_plate_shear": 0.4207985623752721,
+  "peak_split_bounds": {
+    "rc_kN": [
+      15625.270658221674,
+      17191.2336
+    ],
+    "plate_kN": [
+      15367.307847052522,
+      16933.270788830847
+    ],
+    "plate_fraction": [
+      0.47199005741836453,
+      0.5200868969013288
+    ],
+    "rc_reference": [
+      1.387743689413517,
+      1.5268232124402001
+    ],
+    "link_kN": 0,
+    "plate_interaction": [
+      0.38188375596540136,
+      1.1329287590112256
+    ],
+    "plate_fraction_needed_for_rc_reference": 0.6541774199661536,
+    "min_rc_excess_kN": 4365.791852863051
+  },
+  "bracketing_samples": [
+    {
+      "step": 2277,
+      "record_s": 47.445,
+      "total_kN": 32271.765625,
+      "plate_kN": 16818.48046875,
+      "link_kN": 0,
+      "rc_residual_kN": 15453.28515625,
+      "plate_N_kN": -10493.9453125,
+      "plate_M_kNm": -99606.1953125,
+      "whole_screen": 1.0425561945214807,
+      "rc_reference": 1.372468959122287,
+      "plate_shear": 0.4179459769375858,
+      "plate_interaction": 1.1293738564699878
+    },
+    {
+      "step": 2285,
+      "record_s": 47.465,
+      "total_kN": 32361.95703125,
+      "plate_kN": 16843.98828125,
+      "link_kN": 0,
+      "rc_residual_kN": 15517.96875,
+      "plate_N_kN": -10074.8583984375,
+      "plate_M_kNm": -98982.3125,
+      "whole_screen": 1.0454698748689144,
+      "rc_reference": 1.3782137715481708,
+      "plate_shear": 0.41857985629634603,
+      "plate_interaction": 1.1205323958451479
+    }
+  ],
+  "sampled": {
+    "whole_screen": {
+      "maximum": 1.0454698748689144,
+      "record_s": 47.465,
+      "over_one": 2
+    },
+    "rc_reference": {
+      "maximum": 1.3782137715481708,
+      "record_s": 47.465,
+      "over_one": 20
+    },
+    "plate_shear": {
+      "maximum": 0.41857985629634603,
+      "record_s": 47.465,
+      "over_one": 0
+    },
+    "plate_interaction": {
+      "maximum": 1.1293738564699878,
+      "record_s": 47.445,
+      "over_one": 6
+    }
+  },
+  "simultaneous_whole_rc_interaction_over_one_s": [
+    47.445,
+    47.465
+  ],
+  "scope": "At peak the archive records only the total and time together. At signed samples RC equals total minus plate because link shear is identically zero. Bounds use independent extrema with 0.02 kN outward RC rounding. Project screens only. The steel fraction needed for the RC reference is an arithmetic comparison. Transfer, connectors, anchorage and redistribution remain unverified.",
+  "source_sha256": {
+    "OpenSees_Complete_Model_Data_V118.json": "dbd061abdc84fa95a318197090f10d96ed49aea602790cc3d86a844239a90847",
+    "Inputs.json": "0dc00ac57f6a5f06c83a57a44345df7a69167ffe4b5fb389f1ac5451f86abbe4",
+    "Wall_Pier_Section_Forces.json": "539fd088763d9ba89063131150068cd16da3b6d5015b1a6f4a480faae3ba0646",
+    "Wall_Coupling_Checks.json": "f1cc74ff1d30962047ba7b0acf9bf1173d94cabe79b1a2ad79271fe328af96e5",
+    "Wall_Coupling_Targets.json": "c9a4c816cf771b0c7cdeabd6d7abaea580467032461c29d1d6ef8773cb06ce25",
+    "Wall_Peak_Global_Force.out": "e0eaa0748869cf3173cce10a41a060c6b6d037f20ac07bd21f996a412378f422",
+    "Member_History_Index.json": "601a22073792ffebbcce10faee0d98dbb0dac8dbde6e3f89bf2e83b0cfada25f",
+    "Member_History.f32": "c83d1cd52979036c14ab20154963830d0f03262f4e95d1d52b7de523cbd452b6",
+    "BaseShear_RoofDisplacement_XY.csv": "3798f4e76cd6ae3ba277b8e7f8032f25384e47e9f31aaa0429b5001fc9f5022f",
+    "Step_Performance.csv": "0c74d746e0c9221da407170aa939bc94d412f3978bb8d0ace369d54aa3227759",
+    "Wall_Shear_ACI_Checks.csv": "fe1b6cd1ad31399a6fb086a5ad0482bdeab0c72cb0bdb3cb83fe14b3c6ff3ce3",
+    "Accepted_History_Completion_Gate.json": "a14484cd7bc24fe4cb2811c907e622003d291ede3720218bd2f067bffb25638c",
+    "Full_Recorder_Index.json": "36704231b2a8cb9d33643c93f4c9845aded7c093c3600fafdb2b0fd4bba74a3f",
+    "Wall_Plate_Peak_Force_Per_Metre.out": "1c988ea8c36552cc34cfd341f214f702304c9abaea2fa1fc59d34ab2279e1ba7"
+  }
+}

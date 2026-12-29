@@ -1,5 +1,7 @@
 # Damped NLTHA run form
 
+A case group with `Nonlinear_Queue/PAUSE_STARTS` blocks new Studio launches and takeovers. The queue still polls existing child processes. It sends no per-run pause command for this flag. Resume all cannot clear it. Older dispatchers already in memory require separate handling. Do not resume an old dispatcher to test changed sections. Its waiting jobs retain their original model hashes.
+
 Depth650 tabs 13 and 14 show [reinforcement cages and 3D assignments](assignment_tabs.py.md). They are read-only. Switching a drawing to a trial or preview leaves both the form and queue inputs unchanged.
 
 [Source](../../../../components/ui/studio_damped_nltha.py) · [Runner](../nonlinear_time_history/damped_outrigger.py.md) · [Operating guide](../../../programs/OPENSEES_STUDIO.md)
