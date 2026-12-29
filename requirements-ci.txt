@@ -16,3 +16,9 @@ shapely
 scipy
 # Compiled time integration for the paired offline study (Python 3.12 / NumPy 2.1).
 numba==0.61.2
+# Limits BLAS threads in components/nbc105, model/portable_linear.py and shared/eigen_solver.py.
+threadpoolctl==3.8.0
+# Tables of the window study (components/nonlinear_time_history/window_study.py and its test).
+pandas==3.1.2
+# Word reports (components/model, components/sections, components/nonlinear_time_history).
+python-docx==1.2.0
