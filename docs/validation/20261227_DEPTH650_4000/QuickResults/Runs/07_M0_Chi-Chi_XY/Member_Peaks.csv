@@ -1,0 +1,49 @@
+﻿members,action,unit,peak,storey,member
+Beams,Axial compression,kN,1.341601,12,380
+Beams,Axial tension,kN,0.0,11,251
+Beams,"Shear, vertical",kN,2244.796,12,388
+Beams,"Shear, sideways",kN,8.397725e-08,23,487
+Beams,Torsion,kN·m,548.0155,12,590
+Beams,"Moment end I, lowest",kN·m,7147.653,12,404
+Beams,"Moment end I, highest",kN·m,6689.269,13,331
+Beams,"Moment end J, lowest",kN·m,6334.186,12,380
+Beams,"Moment end J, highest",kN·m,6892.183,12,380
+Beams,Sideways moment,kN·m,2.09964e-08,23,487
+Beams,Chord rotation,mrad,10.37101,10,729
+Beams,Lengthening,mm,5.453609943389893,10,725
+Columns,Axial compression,kN,34039.91,1,240
+Columns,Axial tension,kN,4997.482,4,57
+Columns,"Shear, local y",kN,2057.325,13,149
+Columns,"Shear, local z",kN,2393.483,13,9
+Columns,Torsion,kN·m,273.9665,3,18
+Columns,Moment about local y,kN·m,7895.256,1,960
+Columns,Moment about local z,kN·m,6909.158,1,1075
+Columns,Chord rotation,mrad,2.022804,12,150
+Walls,Vertical tension strain,‰,1.7169594066217542,1,6426
+Walls,Vertical compression strain,‰,1.6855885041877627,1,8926
+Walls,Edge panel compression,MPa,40.18837890625,1,8912
+Walls,Edge panel tension,MPa,6.64591552734375,1,6426
+Walls,Shear deformation,‰,2.087017521262169,2,10384
+Wall piers,Axial compression,kN,118904.0546875,1,Y6_Z0-4_X6-12
+Wall piers,Axial tension,kN,55549.296875,1,Y18_Z0-4_X6-12
+Wall piers,In-plane shear,kN,19510.131130023878,2,Y12_Z4-8_X6-12
+Wall piers,In-plane moment,kN·m,126994.484375,1,Y12_Z0-4_X6-12
+Wall piers,Out-of-plane shear,kN,1353.1798095703125,2,Y18_Z4-8_X6-12
+Wall piers,Out-of-plane moment,kN·m,3080.813232421875,2,Y18_Z4-8_X6-12
+Wall piers,Torsion,kN·m,1362.2908935546875,2,Y18_Z4-8_X6-12
+Wall piers,Shear stress,MPa,6.774351086813846,2,Y12_Z4-8_X6-12
+Steel plates,In-plane shear,kN,9345.7587890625,2,Y12_Z4-8_X6-12
+Steel plates,Axial compression,kN,42096.90234375,1,Y6_Z0-4_X6-12
+Steel plates,Axial tension,kN,47285.47265625,1,Y18_Z0-4_X6-12
+Steel plates,In-plane moment,kN·m,69558.5546875,1,Y6_Z0-4_X6-12
+Steel plates,Out-of-plane shear,kN,1296.6434326171875,2,Y18_Z4-8_X6-12
+Steel plates,Out-of-plane moment,kN·m,2595.045166015625,2,Y18_Z4-8_X6-12
+Steel plates,Torsion,kN·m,1222.552734375,2,Y18_Z4-8_X6-12
+Coupling beams,Shear,kN,5100.714,9,466
+Coupling beams,Axial force,kN,1644.1131591796875,5,593
+Coupling beams,Sideways shear,kN,60.441139221191406,2,721
+Coupling beams,Torsion,kN·m,6.132646560668945,25,573
+Coupling beams,End moment,kN·m,5268.400009155273,8,467
+Coupling beams,Sideways moment,kN·m,60.01011657714844,2,721
+Coupling beams,Mid-span slip,mm,20.05855922,11,464
+Coupling beams,Hinge rotation,mrad,10.02928,11,464
