@@ -222,7 +222,7 @@
         },
         {
           "authors": "Pacheco J.; de Brito J.; Chastre C.; Evangelista L.",
-          "doi": "10.3151/jact.17.3.102",
+          "doi": "10.3151/jact.17.102",
           "id": "L086",
           "role": "EC2, Model Code 2010 and 2017 EC2-draft concrete relations compared for fctm and Ec consistency (register only; no code citation).",
           "title": "Scatter of Constitutive Models of the Mechanical Properties of Concrete: Comparison of Major International Codes"
@@ -283,7 +283,7 @@
           "title": "Shear-Flexure Interaction Modeling for Reinforced Concrete Structural Walls and Columns under Reversed Cyclic Loading"
         },
         {
-          "authors": "Kolozvari; Lopez; Massone",
+          "authors": "Kristijan Kolozvari; Carlos N. L\u00f3pez; Leonardo M. Massone",
           "doi": "10.1016/j.engstruct.2023.116700",
           "id": "L007",
           "role": "E-SFI-MVLEM-3D formulation.",

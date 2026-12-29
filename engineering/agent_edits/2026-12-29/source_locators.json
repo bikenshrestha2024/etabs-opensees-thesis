@@ -1,0 +1,45 @@
+{
+  "date_utc": "2026-12-29T07:45:00Z",
+  "task": "Join all papers and building codes with title, authors, year, DOI, clause, table, figure, equation and page",
+  "editor": "Claude Code",
+  "model": "UNKNOWN",
+  "branch": "claude/kind-heisenberg-u9et8q",
+  "base_sha": "68a14a3",
+  "issue": 832,
+  "edited_paths": [
+    "LITERATURE/MASTER_LITERATURE_INDEX.csv",
+    "LITERATURE/SOURCE_REFERENCES.csv",
+    "LITERATURE/SOURCE_LOCATORS.csv",
+    "LITERATURE/SOURCE_REFERENCES.md",
+    "LITERATURE/THESIS_READING_REGISTER.csv",
+    "LITERATURE/NLTHA_SOURCE_KEYS.csv",
+    "LITERATURE/PAPER_DIGESTS/L174_digest.md",
+    "REPORTS/STUDIES/SOURCES/Papers_And_Codes.xlsx",
+    "components/validation/source_locators.py",
+    "components/sections/verified_source_values.py",
+    "tools/build_source_locators.py",
+    "components/nbc105/reinforcement_design.py",
+    "components/nonlinear_time_history/composite_shear.py",
+    "tools/build_remaining_literature_list.py",
+    "tests/test_source_locators.py",
+    "docs/source/components/linear_time_history/runner_and_gui.py.md"
+  ],
+  "existing_code": "Searched the literature registers, report_sources.py, the citation audits and issue 832. The files that the issue names are on no pushed branch, so new names were used and nothing was overwritten.",
+  "corrections": [
+    "L086 DOI had an extra issue number and is now 10.3151/jact.17.102, as registered at Crossref",
+    "Authors or titles of L007, L019, L026, L076, L186 and L201 and DOIs of L082 and L174 follow Crossref",
+    "Printed page 19 of NBC 105:2025 is PDF page 40, not 39, in one guide",
+    "Three code tags of NBC 105:2025 now name their printed page"
+  ],
+  "rules": "No clause, table, figure, page or DOI was inferred. Missing places stay empty. No PDF or full text was added. L018, L021, L023, L176, L177 and L178 hold bibliographic data only.",
+  "engineering_status": "Bibliography only. No numerical value, model input or result changed.",
+  "tests": [
+    "python -m pytest -q tests/test_source_locators.py: 16 passed",
+    "Full suite in eight parts with requirements-ci.txt: seven failures, none caused by this change. test_common_revit, test_nltha_vv_register, test_opensees_studio, test_progress_board, test_run_all_checks and verify_review_ledger also fail in a clean copy of the base. test_excel_publication names two workbooks that were in the base already."
+  ],
+  "open": [
+    "1253 places have no page and 170 sources have no place in the repository",
+    "Edition of LATBSDC 2020 and the title of NBC 103:1994 are not confirmed at the source",
+    "The unpushed copy of issue 832 stands on another computer"
+  ]
+}

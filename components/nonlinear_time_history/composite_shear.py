@@ -125,7 +125,7 @@ def _read_table(path):
 def rc_reference(wall, fy, force):
     """RC peak force in kN on net leaves. An unamplified diagnostic with no credit toward composite resistance.
 
-    [REF NBC 105:2025 Annex A §5.2(1–4), docs/source/components/nonlinear_time_history/composite_shear.py.md]
+    [REF NBC 105:2025 Annex A §5.2(1–4), printed pp. 76–77, docs/source/components/nonlinear_time_history/composite_shear.py.md]
     """
     width = wall["thickness_mm"] - wall["plate_mm"]
     length = wall["length_mm"]
@@ -149,7 +149,7 @@ def review_window(cases, identity):
     """Verify one completed P36 trial and reproduce the full-demand pier screen alongside measured components.
 
     [REF docs/source/components/nonlinear_time_history/composite_shear.py.md]
-    [REF NBC 105:2025 Annex A §5.2(1–4), ANSI/AISC 341-22 H6.5b–c]
+    [REF NBC 105:2025 Annex A §5.2(1–4), printed pp. 76–77, ANSI/AISC 341-22 H6.5b–c]
     """
     from components.nonlinear_time_history.wall_coupling_checks import SECTIONS
 

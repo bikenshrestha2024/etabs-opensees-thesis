@@ -1,6 +1,6 @@
 """Pacheco, de Brito, Chastre and Evangelista 2019, J. Adv. Concr. Technol. 17(3), 102-125 (L086): hand-derivable checks of Table 1 relations, Tables 2-5 and Eq. 10.
 [REF docs/source/components/sections/verified_source_values.py.md]
-[REF L086 doi:10.3151/jact.17.3.102 Table 1 Eqs. 2-8, Tables 2-5, Eqs. 9-11]
+[REF L086 doi:10.3151/jact.17.102 Table 1 Eqs. 2-8, Tables 2-5, Eqs. 9-11]
 Reference values only: the model layer keeps its own EN 1992-1-1:2023 and fib 2010 relations; no NLTHA or native acceptance is implied."""
 import math
 import sys

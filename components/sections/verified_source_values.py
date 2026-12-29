@@ -3612,7 +3612,7 @@ _add(_a + "discrepancy.glp_vs_eu_eh_text_vs_tables", 10.0, "1", _L54, "Sec. 6.3,
 _add(_a + "discrepancy.table7_glp2_g2_eh_vs_l055_group_mean", 669.4, "1", _L54, "Table 7, p. 455 against L055 Tables 5-6 per-specimen results", _A4X + "GLP-2 group G2 normalised hysteretic energy is printed 669.4 here, while the mean of the 19 mild-steel specimens in the data article (L055) is 664.1; the 21 other group averages of Tables 5 and 7 reproduce from L055 within rounding", "O06")
 _add(_a + "discrepancy.cn_ylr060_g1_cps_reaches_jp_minimum", 66.0, "1", _L54, "Sec. 5.1.2, p. 452 against Table 5", _A4X + "text says neither US nor CN histories reach the Japanese minimum at YLR 0.60, but the CN group G1 average CPS is 66.0 percent, equal to the minimum", "O06")
 
-# ------------------------------------------------------------------ Pacheco, de Brito, Chastre and Evangelista 2019 (L086), J. Adv. Concr. Technol. 17(3), 102-125, doi:10.3151/jact.17.3.102
+# ------------------------------------------------------------------ Pacheco, de Brito, Chastre and Evangelista 2019 (L086), J. Adv. Concr. Technol. 17(3), 102-125, doi:10.3151/jact.17.102
 # Model uncertainty theta of code relations fc -> Ecm and fc -> fctm (EC2:2008, Model Code 2010, the October 2017 draft of EC2 called "Eurocode 2 (2020)" in the paper, ACI 318-14).
 # Whole paper (24 PDF pages = journal pp. 102-125) read 2026-12-04 by pdftotext (reading order and -layout); Table 1 (p. 103), Tables 2 and 4-5 (pp. 109, 113) checked on page images.
 # Provenance class is the first token of each meaning: CODE_SPECIFIED = formula constant of a code as restated in Table 1; DIRECT_PUBLISHED = printed number of the paper;
@@ -6447,7 +6447,7 @@ _PACHECO_CODES = ("ec2008", "mc2010_draft2017", "aci")
 
 
 def pacheco2019_alpha(aggregate: str) -> float:
-    """Aggregate factor alpha of the code Ecm relations (quartzite 1.0, basalt 1.2, sandstone 0.7, limestone 0.9; recycled 0.7 as used by the authors). [REF L086 Pacheco et al. 2019 doi:10.3151/jact.17.3.102 Sec. 3.1 p. 103; docs/source/components/sections/verified_source_values.py.md]"""
+    """Aggregate factor alpha of the code Ecm relations (quartzite 1.0, basalt 1.2, sandstone 0.7, limestone 0.9; recycled 0.7 as used by the authors). [REF L086 Pacheco et al. 2019 doi:10.3151/jact.17.102 Sec. 3.1 p. 103; docs/source/components/sections/verified_source_values.py.md]"""
     if aggregate not in _PACHECO_AGGREGATES:
         raise ValueError(f"aggregate must be one of {_PACHECO_AGGREGATES}")
     return value("pacheco2019.alpha." + aggregate)

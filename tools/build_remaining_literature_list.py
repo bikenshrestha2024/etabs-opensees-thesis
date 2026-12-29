@@ -31,9 +31,10 @@ _CATALOG_ALIAS = re.compile(r"Alias of (L[0-9]{3})")
 # DOIs that Crossref does not hold but whose publisher page prints the same DOI (checked 2026-12-02).
 PUBLISHER_CONFIRMED = {"10.2495/FSI050111": "PUBLISHER_PAGE_CONFIRMED (witpress.com/elibrary/wit-transactions-on-engineering-sciences/84/15718; not held by Crossref)"}
 # DataCite-registered DOIs (datasets, theses, repositories) are absent from Crossref by design;
-# metadata checked on api.datacite.org 2026-12-21 against the citing text.
+# metadata checked on api.datacite.org 2026-12-21 and 2026-12-29 against the citing text.
 DATACITE_CONFIRMED = {doi: "DATACITE_RECORD_CONFIRMED (api.datacite.org; not a Crossref DOI)"
-                      for doi in ("10.17603/ds22951", "10.17603/ds2sq2k", "10.26021/16632", "10.5281/zenodo.6795612")}
+                      for doi in ("10.17603/ds22951", "10.17603/ds2sq2k", "10.26021/16632", "10.5281/zenodo.6795612",
+                                  "10.5169/seals-13741", "10.5281/zenodo.22087404", "10.5281/zenodo.17478025", "10.17603/ds2-46wc-n185")}
 FIELDS = ["ID", "Authors", "Title", "DOI", "DOI_check", "Read_status", "Needed_for"]
 RECORDED_READING_EVIDENCE = frozenset({"RECORDED_FULL_TEXT", "RECORDED_LEGACY_MARKER"})
 
