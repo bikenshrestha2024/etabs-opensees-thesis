@@ -1,0 +1,7 @@
+beam_EA,family,elements,native_strain_source,native_min_strain,native_max_strain,native_first_yield_ref,native_yield_ref_count,governing_floor,member,element,native_cover_min,native_cover_at_strength,native_cover_lost,native_frame_core_ratio,native_frame_core_crushed,wall_native_abs_gamma,wall_native_strut_min,sampled_cracked,sampled_cover_at_strength,sampled_steel_yielded,sampled_cover_lost,sampled_core_at_strength,sampled_core_crushed
+1e-05,BEAM,3300,8 corner bars,-0.001599988,0.02491731,9.058482437473584,1045,18,544,101606,-0.004661386,100,0,0.4205858204961067,0,,,3292,100,1044,0,0,0
+1e-05,COLUMN,450,8 corner bars,-0.001659682,0.002292379,0.8333754691631344,0,7,214,100214,-0.001758507,0,0,0.15999862962833386,0,,,450,0,0,0,0,0
+1e-05,WALL,3200,5 vertical panels,-0.001748032,0.002039546,0.7414601183442153,0,1,8262,111925,,,,,,0.0006564844,-0.001740487,2287,0,0,0,0,0
+1.0,BEAM,3300,8 corner bars,-0.005829792,0.01046004,3.802661227687547,115,4,784,102683,-0.00651658,208,2,0.6784710415441271,0,,,3287,207,113,2,0,0
+1.0,COLUMN,450,8 corner bars,-0.0016743,0.002734979,0.9942790469099219,0,7,54,100054,-0.001749216,0,0,0.161140331546774,0,,,450,0,0,0,0,0
+1.0,WALL,3200,5 vertical panels,-0.001522324,0.001587512,0.5771268877450481,0,1,6427,110288,,,,,,0.0006608555,-0.001527543,2199,0,0,0,0,0

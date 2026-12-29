@@ -211,6 +211,52 @@ def impact_data(folder):
     return number, _verified(path, digest)
 
 
+def axial_pair(folder):
+    """Load the two P36 sensitivity runs without adding a new reference window."""
+    files = ("AxialRunsYX.csv", "MemberYX.csv")
+    sources = {}
+    for filename in files:
+        items = _catalogue(folder, filename)
+        if not items:
+            raise ValueError("M6 comparison unavailable")
+        number, path, digest = max(items)
+        if path != folder.parent / f"REVIEW_{number}" / filename:
+            raise ValueError("Unexpected comparison folder")
+        sources[filename] = number, _verified(path, digest)
+    n, runs = sources[files[0]]
+    m, data = sources[files[1]]
+    if (n != m or len(runs) != 2 or len({r["run"] for r in runs}) != 2
+            or len({r["model_sha256"] for r in runs}) != 1
+            or len({r["design_sha256"] for r in runs}) != 1
+            or {float(r["beam_EA"]) for r in runs} != {1e-5, 1.0}):
+        raise ValueError("Mismatched M6 controls")
+    identity = {r["run"]: (float(r["beam_EA"]), r["model_sha256"]) for r in runs}
+    sides = {1e-5: {}, 1.0: {}}
+    for r in data:
+        ea = float(r["EA"])
+        if (ea not in sides or identity.get(r["run"]) != (ea, r["model_sha256"])
+                or (r["layout"], r["earthquake"], r["direction"]) != ("M6", "Loma Prieta", "YX")
+                or r["key"] in sides[ea]):
+            raise ValueError("Wrong or duplicate M6 result")
+        if r["status"] == "NO DATA":
+            if r["ratio"] or r["role"] != "Coverage":
+                raise ValueError("Unexpected M6 coverage")
+        else:
+            value = float(r["ratio"])
+            if not math.isfinite(value) or value < 0 or r["role"] not in ("Screen", "Comparison"):
+                raise ValueError("Invalid M6 ratio")
+            expected = "WITHIN" if value <= 1 else "OVER" if r["role"] == "Screen" else "REVIEW"
+            if r["status"] != expected:
+                raise ValueError("Inconsistent M6 status")
+        sides[ea][r["key"]] = r
+    left, right = sides.values()
+    if len(left) != 32 or left.keys() != right.keys():
+        raise ValueError("Incomplete M6 comparison")
+    rank = {"OVER": 0, "NO DATA": 1, "REVIEW": 2, "WITHIN": 3}
+    return n, sorted(((left[k], right[k]) for k in left),
+                     key=lambda pair: (rank[pair[1]["status"]], pair[1]["member"], pair[1]["key"]))
+
+
 def table(parent, schema, height, grow=False):
     frame = ttk.Frame(parent)
     frame.pack(fill="both" if grow else "x", expand=grow)
@@ -460,7 +506,65 @@ class PlateTab:
             box.pack(side="left")
             box.bind("<<ComboboxSelected>>", update)
         ttk.Button(bar, text="Refresh", command=update).pack(side="left", padx=8)
+        ttk.Button(bar, text="M6 axial stiffness", command=self.axial).pack(side="right")
         update()
+
+    def axial(self):
+        """Show the paired M6 trial independently of Kocaeli and L5 results."""
+        win = tk.Toplevel(self.page)
+        win.title("OpenSees Studio   •   M6   •   P36   •   Loma Prieta YX")
+        win.geometry("1100x620")
+        bar = ttk.Frame(win, padding=8)
+        bar.pack(fill="x")
+        status = ttk.Label(bar, foreground=TEAL, wraplength=800)
+        status.pack(side="left")
+        detail = ttk.Label(win, padding=8, foreground=NAVY, wraplength=990,
+                           text="Select a row for the basis and governing locations. Both runs are short P36 diagnostics.")
+        detail.pack(side="bottom", fill="x")
+        grid = table(win, [("Member", 110), ("Check", 200), ("Basis", 90),
+                           ("EA × 0.00001", 110), ("State", 85), ("EA × 1", 100),
+                           ("State", 85), ("EA × 1 location", 175)], 19, True)
+        try:
+            number, pairs = axial_pair(self.folder)
+            flags = sum(b["status"] == "OVER" for _, b in pairs)
+            status.configure(text=f"Review {number}   ·   4.355–11.855 s   ·   {flags} full EA screens over limit   ·   "
+                             "Gold marks comparison flags. Purple marks missing checks.")
+        except (KeyError, TypeError, OSError, csv.Error, ValueError) as exc:
+            status.configure(text=f"Check M6 evidence   ·   {exc}")
+            return
+
+        def show(extension):
+            try:
+                name = f"Depth650_Review_{number}.{extension}"
+                path = self.folder.parent / f"REVIEW_{number}" / name
+                match = [sig for n, p, sig in _catalogue(self.folder, name) if n == number and p == path]
+                if match != [hashlib.sha256(path.read_bytes()).hexdigest()]:
+                    raise ValueError("Report digest mismatch")
+                os.startfile(str(path))
+            except (KeyError, OSError, csv.Error, ValueError) as exc:
+                detail.configure(text=f"Check report   ·   {exc}")
+
+        for label, ext in (("Word", "docx"), ("Excel", "xlsx")):
+            ttk.Button(bar, text=label, command=lambda e=ext: show(e)).pack(side="right")
+
+        def location(r):
+            return f"S{r['storey']} / {r['object']}" if r["storey"] else r["object"]
+
+        def ratio(r):
+            return f"{float(r['ratio']):.6f}" if r["ratio"] else "—"
+
+        for i, (a, b) in enumerate(pairs):
+            color = {"OVER": "over", "REVIEW": "ref", "NO DATA": "missing"}.get(b["status"], "normal")
+            grid.insert("", "end", iid=str(i), tags=(color,), values=(
+                b["member"], b["check"], b["role"], ratio(a), a["status"], ratio(b), b["status"], location(b)))
+
+        def describe(*_):
+            if grid.selection():
+                a, b = pairs[int(grid.selection()[0])]
+                detail.configure(text=f"Reduced EA   {location(a)}     ·     Full EA   {location(b)}\n"
+                                      f"{b['basis']}   {b['remark']}")
+
+        grid.bind("<<TreeviewSelect>>", describe)
 
     def beams(self):
         """Compare completed CQC inputs. Refresh explicitly to avoid polling hidden windows."""

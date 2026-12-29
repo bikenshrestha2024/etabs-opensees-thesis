@@ -1,0 +1,3 @@
+EA,run,layout,earthquake,direction,start_s,duration_s,storey,member,element,end,bar,signed_peak_strain,yield_strain,yield_ratio,state,max_strain,max_at,min_strain,min_at,first_yield_before_s,section,segments,at_yield,yielding_beams
+1e-05,M6_Loma-Prieta_YX_ULS_1798410015055772200_29596,M6,Loma Prieta,YX,4.355,7.5,18,544,101606,J,Top,0.02491731,0.0027507157155729333,9.058482437473584,YIELDED,0.02491731,J_Top,-0.0005310878,J_Bottom,4.27,300000,3300,1045,514
+1.0,M6_Loma-Prieta_YX_ULS_1798502609250507800_16356,M6,Loma Prieta,YX,4.355,7.5,4,784,102683,I,Top,0.01046004,0.0027507157155729333,3.802661227687547,YIELDED,0.01046004,I_Top,-0.005829792,I_Bottom,1.7,300047,3300,115,88

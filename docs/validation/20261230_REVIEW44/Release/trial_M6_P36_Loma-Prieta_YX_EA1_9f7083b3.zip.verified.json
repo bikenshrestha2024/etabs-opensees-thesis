@@ -1,0 +1,8 @@
+{
+  "bytes": 208368697,
+  "read_back_utc": "2026-12-29T21:50:46.129281+00:00",
+  "run": "M6_Loma-Prieta_YX_ULS_1798502609250507800_16356",
+  "scope": "Separate M6 P36 YX EA 1.0 sensitivity only",
+  "sha256": "ddcac24561e3c200cfce6c25559ff4094959de8f7fb9ab2635077693d68f4d6b",
+  "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/trial_M6_P36_Loma-Prieta_YX_EA1_9f7083b3.zip"
+}

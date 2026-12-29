@@ -1,0 +1,23 @@
+{
+  "layout": "M6",
+  "event": "Loma Prieta",
+  "orientation": "YX",
+  "source": "M6_Loma-Prieta_YX_ULS_1798410015055772200_29596",
+  "model_sha256": "96df06ad3e3cd561bded46034b7b044849b87c7f648fe65c6f68f52b5e1c747b",
+  "config_sha256": "774f3e72c40195c80603bff50da9f64522c30890e36e676f16f2cf4b9e6375bd",
+  "baseline": "97271d313bd052dc99e63732319dfbf6793887c9b9bebf6f4f9bdfc5eb74ec14",
+  "trial": "9f7083b3ada343f8b6145ca18d2ec14b616d1a2f3699aa156a087fe46bcf6bca",
+  "changed_parameters": [
+    "beam_axial_stiffness_ratio"
+  ],
+  "ratios": [
+    1e-05,
+    1.0
+  ],
+  "start_s": 4.355,
+  "duration_s": 7.5,
+  "dt_s": 0.0025,
+  "tolerance": 1e-07,
+  "fvd_count": 40,
+  "preflight_only": false
+}

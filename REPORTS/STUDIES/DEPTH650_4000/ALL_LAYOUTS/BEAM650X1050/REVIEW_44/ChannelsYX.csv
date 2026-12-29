@@ -1,0 +1,65 @@
+EA,channel,role,entries,above_one,distinct_objects,peak,storey,member
+1e-05,beam_core,Screen,3300,0,0,0.201856,6,799
+1e-05,beam_shear,Screen,3300,0,0,0.6894724819193149,6,799
+1e-05,beam_shear_torsion,Screen,3300,0,0,0.7606247980321135,5,808
+1e-05,brace_compression,Comparison,72,3,3,1.0510587916653227,13,1245
+1e-05,brace_extension,Screen,72,0,0,0.08858716411922216,13,1288
+1e-05,brace_fracture,Comparison,72,0,0,0.15208110629998264,13,1289
+1e-05,brace_shortening,Screen,72,0,0,0.17283101703711026,13,1289
+1e-05,brace_tension,Comparison,72,0,0,0.9783173039666675,13,1288
+1e-05,column_axial,Comparison,450,43,43,1.2565115055884286,1,960
+1e-05,column_core,Screen,450,0,0,0.161823,1,1170
+1e-05,column_shear,Screen,450,0,0,0.4665322476971879,12,30
+1e-05,coupling_shear,Comparison,100,66,66,1.0000208590426478,5,718
+1e-05,coupling_turn,Screen,100,0,0,0.214429,5,718
+1e-05,damper_force,Screen,2,0,0,0.7411502183407497,25,Y
+1e-05,damper_stroke,Screen,2,0,0,0.27035209698747725,25,Y
+1e-05,drift,Drift,50,0,0,0.3271886154063658,19,Y
+1e-05,plate_shear,Screen,225,0,0,0.2937069438838668,2,Y12_Z4-8_X6-12
+1e-05,plate_use,Comparison,225,9,9,1.6672377722486706,1,X6_Z0-2.5_X16-18
+1e-05,wall_aci_bars,Screen,3200,0,0,0.20340695045888424,1,8262
+1e-05,wall_aci_concrete,Screen,3200,0,0,0.3488571383059025,1,8912
+1e-05,wall_bars,Screen,225,0,0,0.37301939787162974,1,X6_Z0-2.5_X6-8
+1e-05,wall_bars_concrete,Coverage,127,0,0,0.9253186725151282,25,X12_Z95.8-98.1_X10-14
+1e-05,wall_core,Screen,3200,0,0,0.244408,1,8906
+1e-05,wall_shear,Comparison,125,49,49,1.933509476012077,2,Y12_Z4-8_X6-12
+1e-05,wall_shear_angle,Screen,225,0,0,0.09767800624688373,2,Y12_Z4-8_X6-12
+1e-05,wall_shear_bars,Screen,3200,0,0,0.034723567272727275,2,8598
+1e-05,wall_shear_pier,Screen,225,0,0,0.7481927322691189,2,"Y12_Z4-8_X6-12, plate alone"
+1e-05,wall_shear_pier_concrete,Comparison,225,58,58,1.6579514802709152,2,Y12_Z4-8_X6-12
+1e-05,wall_shear_storey,Screen,50,0,0,0.6221771510838088,2,"All Y walls, plate alone"
+1e-05,wall_shear_storey_concrete,Comparison,50,25,25,1.7233853727462856,2,All Y walls
+1e-05,wall_shear_strength,Screen,125,0,0,0.5179795838786208,2,Y12_Z4-8_X6-12
+1e-05,wall_shear_struts,Screen,3200,0,0,0.497282,1,8912
+1.0,beam_core,Screen,3300,0,0,0.657918,4,784
+1.0,beam_shear,Screen,3300,117,64,1.1592322732685434,5,810
+1.0,beam_shear_torsion,Screen,3300,155,76,1.2069716439672782,4,784
+1.0,brace_compression,Comparison,72,0,0,0.9512592267834991,13,1245
+1.0,brace_extension,Screen,72,0,0,0.01951207938418513,13,1244
+1.0,brace_fracture,Comparison,72,0,0,0.09193136828704775,13,1244
+1.0,brace_shortening,Screen,72,0,0,0.026142293600136476,13,1245
+1.0,brace_tension,Comparison,72,0,0,0.8523705287677944,13,1244
+1.0,column_axial,Comparison,450,90,90,1.6954194608809994,1,985
+1.0,column_core,Screen,450,0,0,0.162517,1,1170
+1.0,column_shear,Screen,450,0,0,0.6793322753847995,12,150
+1.0,coupling_shear,Comparison,100,65,65,1.000019290590681,4,471
+1.0,coupling_turn,Screen,100,0,0,0.198909,4,471
+1.0,damper_force,Screen,2,0,0,0.5779005932842971,25,X
+1.0,damper_stroke,Screen,2,0,0,0.19755994415577727,25,Y
+1.0,drift,Drift,50,0,0,0.2812463427318801,15,Y
+1.0,plate_shear,Screen,225,0,0,0.28683170778755596,1,X6_Z0-2.5_X10-14
+1.0,plate_use,Comparison,225,3,3,1.2742710147182439,1,X6_Z0-2.5_X6-8
+1.0,wall_aci_bars,Screen,3200,0,0,0.1587166334502399,1,6427
+1.0,wall_aci_concrete,Screen,3200,0,0,0.30446487944573164,1,8912
+1.0,wall_bars,Screen,225,0,0,0.37301939787162974,1,X6_Z0-2.5_X6-8
+1.0,wall_bars_concrete,Coverage,133,0,0,0.9212319991193654,11,Y12_Z40-44_X6-12
+1.0,wall_core,Screen,3200,0,0,0.192381,1,8928
+1.0,wall_shear,Comparison,125,43,43,1.9058655360710437,2,Y12_Z4-8_X6-12
+1.0,wall_shear_angle,Screen,225,0,0,0.0897617875,2,Y18_Z4-8_X6-12
+1.0,wall_shear_bars,Screen,3200,0,0,0.03735323636363636,3,8246
+1.0,wall_shear_pier,Screen,225,0,0,0.7374956060270358,2,"Y12_Z4-8_X6-12, plate alone"
+1.0,wall_shear_pier_concrete,Comparison,225,59,59,1.6342472720865897,2,Y12_Z4-8_X6-12
+1.0,wall_shear_storey,Screen,50,0,0,0.6243892258789587,2,"All X walls, plate alone"
+1.0,wall_shear_storey_concrete,Comparison,50,23,23,1.7295126587431138,2,All X walls
+1.0,wall_shear_strength,Screen,125,0,0,0.5105738810956402,2,Y12_Z4-8_X6-12
+1.0,wall_shear_struts,Screen,3200,0,0,0.43644085714285713,1,8912

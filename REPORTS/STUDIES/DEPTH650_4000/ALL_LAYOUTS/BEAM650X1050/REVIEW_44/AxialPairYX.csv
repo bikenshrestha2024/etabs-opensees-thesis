@@ -1,0 +1,45 @@
+metric,unit,EA_0_00001,EA_1,change_pct,base_location,trial_location,basis
+First period,s,2.278300604540524,1.924687586616558,-15.52091138540873,,,Elastic modes of each configuration
+Rayleigh mass,1/s,0.12817701168114992,0.14978750169016058,16.859879728487037,,,Retuned for each model
+Rayleigh stiffness,s,0.001277325040017138,0.0012609997777393656,-1.2780820673141569,,,Retuned for each model
+Edge drift X,%,0.5832351744788016,0.5180475625455295,-11.176899951469121,S6 / edge 1,S5 / edge 1,All accepted states
+Roof X,mm,400.429851571444,329.38057036859055,-17.74325288787241,Record 6.347500 s,Record 5.137500 s,All accepted states
+Base shear X,kN,58984.04759516338,76731.45128850617,30.088480558594387,Record 6.187500 s,Record 6.007500 s,All accepted states
+Edge drift Y,%,0.8179715385159145,0.7031158568297002,-14.041525441655656,S19 / edge 2,S15 / edge 1,All accepted states
+Roof Y,mm,619.3184618098707,581.506273770966,-6.105451455201882,Record 8.960000 s,Record 8.925000 s,All accepted states
+Base shear Y,kN,65571.72882585907,68148.75336405597,3.9300847855343157,Record 10.200000 s,Record 10.227500 s,All accepted states
+Beam axial |N|,kN,0.8277634,14775.84,1784931.8098142536,S13 / 295 / 100430,S12 / 332 / 100575,Local I end envelope
+Beam shear,kN,2258.55,3604.89,59.6108122467955,S13 / 295 / 100430,S13 / 331 / 100574,Bound from separate component envelopes
+Beam plastic rotation,rad,0.00659123,0.00283836,-56.937324293037875,S8 / 649 / 102026,S4 / 784 / 102683,Beam local y or column biaxial bound
+Beam tensile bar strain,strain,0.0249173,0.01046,-58.02113391097752,S18 / 544 / 101606,S4 / 784 / 102683,Native bar peak
+Beam bar yield ratio,ratio,9.05848,3.80266,-58.02099248439032,S18 / 544 / 101606,S4 / 784 / 102683,First yield reference
+Beam core proxy,ratio,0.201856,0.657918,225.93432942295496,S6 / 799 / 102743,S4 / 784 / 102683,Corner bar compression / core limit
+Beam core fibre ratio,ratio,0.4205858204961067,0.6784710415441271,61.315719285027015,S8 / 649 / 102026,S4 / 784 / 102683,Native core compression / section limit
+Beam reaching first yield,segments,1045,115,-88.99521531100478,of 3300,of 3300,Includes core flags
+Beam at core limit,segments,0,0,,of 3300,of 3300,Native core compression
+Column axial |N|,kN,38223.08,51574.66,34.930675392982465,S1 / 960 / 103215,S1 / 985 / 103240,Local I end envelope
+Column shear,kN,2284.78,3326.94,45.61314437276236,S12 / 30 / 100030,S12 / 150 / 100150,Bound from separate component envelopes
+Column plastic rotation,rad,0.0019462,0.00195778,0.5950056520398928,S1 / 1055 / 103310,S1 / 1055 / 103310,Beam local y or column biaxial bound
+Column tensile bar strain,strain,0.00229238,0.00273498,19.307444664497165,S7 / 214 / 100214,S7 / 54 / 100054,Native bar peak
+Column bar yield ratio,ratio,0.833375,0.994279,19.307514624268784,S7 / 214 / 100214,S7 / 54 / 100054,First yield reference
+Column core proxy,ratio,0.161823,0.162517,0.4288636349591757,S1 / 1170 / 103560,S1 / 1170 / 103560,Corner bar compression / core limit
+Column core fibre ratio,ratio,0.15999862962833386,0.161140331546774,0.7135698106241595,S1 / 1170 / 103560,S1 / 985 / 103240,Native core compression / section limit
+Column reaching first yield,segments,0,0,,of 450,of 450,Includes core flags
+Column at core limit,segments,0,0,,of 450,of 450,Native core compression
+Elements reaching cover loss,segments,0,2,,,,Sampled material state
+Coupling shear,kN,5100.677,5100.669,-0.00015684192510301287,Story5 / 718,Story4 / 471,Coupling beam envelope
+Coupling hinge rotation,rad,0.007505015,0.006961815,-7.237826973030703,Story5 / 718,Story4 / 471,Coupling beam envelope
+Brace axial |N|,kN,8194.375,7301.878,-10.891581115094196,1288 / 103839,1245 / 103836,Brace local I end envelope
+Pier shear,kN,23159.903154380892,22828.779371548266,-1.429728702341282,Y12_Z4-8_X6-12@4,Y12_Z4-8_X6-12@4,All accepted states
+Pier shear screen,ratio,0.7481927322691189,0.7374956060270358,-1.429728702341282,Y12_Z4-8_X6-12@4,Y12_Z4-8_X6-12@4,1.3 times whole-pier shear / 40240.8 kN
+Plate shear at pier,kN,11819.002387441908,9745.055304687536,-17.54756463166478,Y12_Z4-8_X6-12@4,Y12_Z4-8_X6-12@4,Independent plate peak
+Plate references above one,cuts,13,4,-69.23076923076923,,,Concurrent N-M-V at 0.02 s
+Plate local reference,ratio,0.8331929884418932,0.682699882695501,-18.062214617026573,Y12_Z4-8_X6-12@4,Y12_Z4-8_X6-12@4,"Sampled concurrent N, M, V at 0.02 s"
+Plate global reference,ratio,1.6672377722486706,1.2742710147182439,-23.56992890104791,X6_Z0-2.5_X16-18@0,X6_Z0-2.5_X6-8@0,"Sampled concurrent N, M, V at 0.02 s"
+Input energy,kJ,31201.40704945903,26372.138928908476,-15.477725452879165,Final,Final,Energy balance
+FVD terminal work,kJ,2444.7128359194057,896.8139187189371,-63.316185625471874,40 legs,40 legs,"Signed trapezoid F du, sign unverified"
+Terminal work / input,%,7.83526471112075,3.400611232697065,-56.598642699709835,40 legs,40 legs,Final input energy
+FVD force,kN,1740.8137739628562,1357.373023545527,-22.026523235994954,S25 / 710039,S13 / 710004,Terminal demand
+FVD travel,mm,18.303086248795886,11.303840784209351,-38.24079376256557,S13 / 710020,S13 / 710016,Terminal demand
+Apex H,kN,2096.854891299192,1619.7712927465318,-22.75234211639049,S25 / node 8567,S13 / node 7490,"Simultaneous pair projection, signs unverified"
+Apex V,kN,427.3259709254514,464.9102139250119,8.7952161948325,S13 / node 6378,S13 / node 3938,"Simultaneous pair projection, signs unverified"

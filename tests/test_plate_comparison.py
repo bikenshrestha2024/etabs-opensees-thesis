@@ -302,3 +302,47 @@ def test_trial_progress_requires_matching_complete_clock_and_signed_results(tmp_
     completed.write_text("changed")
     with pytest.raises(ValueError, match="completion"):
         status()
+
+
+def test_axial_trial_is_separate_from_baseline():
+    root = batch.CODE / batch.REPORT
+    number, pairs = panel.axial_pair(root)
+    assert number >= 44 and len(pairs) == 32
+    assert {r["member"] for _, r in pairs} == {
+        "Beam", "Column", "Steel plate", "FVD", "Brace", "Coupling beam", "Shear wall"
+    }
+    if number == 44:
+        assert {r["key"] for _, r in pairs if r["status"] == "OVER"} == {
+            "beam_shear", "beam_shear_torsion"
+        }
+        assert all(a["status"] != "OVER" for a, _ in pairs)
+        assert sum(r["status"] == "NO DATA" for _, r in pairs) == 1
+
+
+@pytest.mark.parametrize("mutation", ["duplicate", "wrong EA", "wrong model", "missing", "pass", "nan", "wrong axis"])
+def test_axial_pair_rejects_wrong_evidence(monkeypatch, mutation):
+    folder = batch.CODE / batch.REPORT
+    original = panel._verified
+
+    def altered(path, digest):
+        data = original(path, digest)
+        if path.name == "MemberYX.csv":
+            if mutation == "duplicate":
+                data[-1] = data[0]
+            elif mutation == "wrong EA":
+                data[0]["EA"] = "1.0"
+            elif mutation == "wrong model":
+                data[0]["model_sha256"] = "0" * 64
+            elif mutation == "missing":
+                data.pop()
+            elif mutation == "pass":
+                data[0].update(ratio="1.01", status="WITHIN")
+            elif mutation == "wrong axis":
+                data[0]["direction"] = "XY"
+            else:
+                data[0]["ratio"] = "nan"
+        return data
+
+    monkeypatch.setattr(panel, "_verified", altered)
+    with pytest.raises(ValueError):
+        panel.axial_pair(folder)
