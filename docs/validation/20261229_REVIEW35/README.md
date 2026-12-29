@@ -1,0 +1,7 @@
+# Review 35 verification
+
+From the repository root run `python -B docs/validation/20261229_REVIEW35/verify35.py` with assertions enabled. This reads published tables, compressed bounds, traces, M4 replay receipts, archived release receipts, the Office files and the report index. No solver or publisher is started. [Open the results](../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/REVIEW_35/README.md).
+
+The acquisition scripts retain the original private study paths. Preserve existing output directories. advance.py extended Study34C by one record, window 38, using the existing release receipts. The working input scripts are frozen under the previous review. review35.py checked the 38 records including synchronized coverage for five windows added since Review 30. Study35/REVIEW_35 is the 21-profile input to collect.py. The public folder has the merged 28 IFC rows and is for Studio. The verified M4 receipts, schedule and seven-layout tables reuse the saved actions. The private periods.py audit takes a single command-line argument for a fresh destination folder. The Office scripts read the Release folder next to them. The output hashes in Evidence.csv cover each published study artifact and acquisition file except the manifest itself.
+
+The P36 peak split is deliberately blank at step 2282. The nonlinear runner remains held. The independent frame and wall checks and the details at 54 nodes still need resolution. No new solver dispatch, source data removal or controller replacement occurred.

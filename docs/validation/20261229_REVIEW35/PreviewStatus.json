@@ -1,0 +1,42 @@
+[
+  {
+    "layout": "M4",
+    "model_sha256": "2abe93eac949d87ede952a6a0e761c6cb5c3c158f2587815e54748c62770cfb9",
+    "config_sha256": "8eb104aa277f7a8672b0e4d2b5107f7b52174f59bc484072bca90bf9f6e027ee",
+    "status": "FINISHED",
+    "status_sha256": "e60c0e678a6770817164f4984a1006f3d0aa6d1ece9be4d9b747cff0ccd39da7",
+    "stages": {
+      "GRAVITY": "DONE",
+      "LOAD_PATH": "DONE",
+      "IS_INITIAL": "DONE",
+      "COMBINATIONS_ULS": "DONE",
+      "RAYLEIGH_ULS": "DONE",
+      "DRIFT_ULS": "DONE",
+      "MODAL_ULS": "DONE",
+      "MRSM_ULS": "DONE",
+      "COMBINATIONS_SLS": "DONE",
+      "RAYLEIGH_SLS": "DONE",
+      "DRIFT_SLS": "DONE",
+      "MODAL_SLS": "DONE",
+      "MRSM_SLS": "DONE"
+    },
+    "complete": 13,
+    "design_acceptance": "NOT_VERIFIED",
+    "hashes": {
+      "ESM_combos_ULS": "065977a97db38fa15444edfda8464be62f863b95e8ae3d30cbeec138dd188701",
+      "MRSM_combos_ULS": "c610201bb9eec3cb797944644769407dca29afdc5ed8cc4299ef965450260de0",
+      "Rayleigh_ULS": "c104adebf79935707263a824fbe57e6b5ebd6511b4de9b633e708869cc60a8ab",
+      "Drift_ULS": "b0c4a39ea6d74d87a5706150656c3c4cd669f8b17d4ba46d2dddb916cdf159fa",
+      "Drift_rows_ULS": "49a25fea49ee7270cfa88d44fda545694ddb2fdb6dcc8d630b57731247425252",
+      "Modal_ULS": "fe13a629bdef608fa03d8167da701c73e6bb41f20862c57c802c6240766ab486",
+      "MRSM_ULS": "27f0f604b4af9863d781b5b56929d9c88a56c5bf2e71934b4959bd4f3e1bd6f3",
+      "ESM_combos_SLS": "698b096ea7bc4678e72803a394e919c36a41abd3127d972b94045d82730cb846",
+      "MRSM_combos_SLS": "944e02b35f3efb86299de986bc16a279474e84a9d0fc4aba263d93516de5d423",
+      "Rayleigh_SLS": "4ca227a24b4db26d40d8bdcb3e5cc4f3b8c6fb92d58761fcba5f60615b77fa6a",
+      "Drift_SLS": "3099995c2664d610fa722c1d166ea23a9ef15f6a60c3e534103ecb2d33349499",
+      "Drift_rows_SLS": "7bd3685cd84e1a9f15f9b803ceec73d0d5635ba1e106e9d896f27f1a27e1c3dc",
+      "Modal_SLS": "f27acc8294074ecb7f09e07eb5dde372dd22ffeb37c643b1e72e1afaecf035ca",
+      "MRSM_SLS": "9b8d953d8546e46248d6d430656df6fcceaac4b8f58a2759e1129d0f90724780"
+    }
+  }
+]

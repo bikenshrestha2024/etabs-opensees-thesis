@@ -456,6 +456,7 @@ def _receipt_holds(case, job):
 
 def _check_job(job):
     import psutil
+    from tools.preview50_queue.joint_review import joint_hold
 
     name = job["layout"]
     case = ROOT / "Cases" / name
@@ -473,6 +474,7 @@ def _check_job(job):
     if stage._attempted(case, DEST, job):
         holds.append("existing attempt")
     holds.extend(_receipt_holds(case, job))
+    holds.append(joint_hold(ROOT.parent / "Cages", REVIEW.parent / "REVIEW_33", job))
     if job["fvd"]:
         holds.append("FVD nomination requires validation")
     holds.append(

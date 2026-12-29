@@ -1,0 +1,143 @@
+layout,trial,member,check,ratio,location
+M4,Cage17,Beam,Flexure and torsion,1.0024071392143905,795 END at 24 m
+M4,Cage17,Beam,Flexure and torsion,1.0023954432893185,798 START at 24 m
+M4,Cage17,Beam,Flexure and torsion,1.0023954433162081,799 START at 24 m
+M4,Cage17,Beam,Flexure and torsion,1.0024071392406888,802 END at 24 m
+M4,Cage17,Beam,Apex mechanism,1.753059050647248,259 MIDDLE at 51.8 m
+M4,Cage17,Beam,Apex mechanism,1.7500173331337476,279 MIDDLE at 51.8 m
+M4,Cage17,Beam,Apex mechanism,1.7071801094887071,351 MIDDLE at 51.8 m
+M4,Cage17,Beam,Apex mechanism,1.7102806503129588,361 MIDDLE at 51.8 m
+M4,Cage17,Beam,Apex mechanism,1.7102805812015391,371 MIDDLE at 51.8 m
+M4,Cage17,Beam,Apex mechanism,1.7071801094886434,413 MIDDLE at 51.8 m
+M4,Cage17,Beam,Apex mechanism,1.7102806503128556,423 MIDDLE at 51.8 m
+M4,Cage17,Beam,Apex mechanism,1.7102805812014756,433 MIDDLE at 51.8 m
+M4,Cage17,Beam,Apex mechanism,1.750017335484213,559 MIDDLE at 51.8 m
+M4,Cage17,Beam,Apex mechanism,1.7071800314882424,567 MIDDLE at 51.8 m
+M4,Cage17,Beam,Apex mechanism,1.753059053001797,589 MIDDLE at 51.8 m
+M4,Cage17,Beam,Apex mechanism,1.7071800314883054,597 MIDDLE at 51.8 m
+M4,Cage17,Beam,Apex mechanism,1.7059162266402599,1094 MIDDLE at 51.8 m
+M4,Cage17,Beam,Apex mechanism,1.7484065312785702,1102 MIDDLE at 51.8 m
+M4,Cage17,Beam,Apex mechanism,1.7484065312785455,1110 MIDDLE at 51.8 m
+M4,Cage17,Beam,Apex mechanism,1.7059161353366596,1189 MIDDLE at 51.8 m
+M4,Cage17,Beam,Apex mechanism,1.7484064908562578,1197 MIDDLE at 51.8 m
+M4,Cage17,Beam,Apex mechanism,1.7484064908562322,1205 MIDDLE at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.3078312167217971,259 START at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.2991141678035896,259 MIDDLE at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.293481188395056,259 END at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.293481188395027,279 START at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.2991141678050788,279 MIDDLE at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.3078312167233197,279 END at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.6478003073903238,351 START at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.527245997585102,351 MIDDLE at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.629364700249113,351 END at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.6323293300324815,361 START at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.5248405998784316,361 MIDDLE at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.6514156995518616,361 END at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.6514151816931106,371 START at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.5248400251701308,371 MIDDLE at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.6323292005858514,371 END at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.647800307390081,413 START at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.5272459975848853,413 MIDDLE at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.6293647002489915,413 END at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.632329330032284,423 START at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.5248405998781902,423 MIDDLE at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.6514156995515832,423 END at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.6514151816929004,433 START at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.5248400251699565,433 MIDDLE at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.6323292005857255,433 END at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.2934811996134457,559 START at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.2991141250442646,559 MIDDLE at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.307831197134095,559 END at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.6293648358395023,567 START at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.5272456160497607,567 MIDDLE at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.6477998763543367,567 END at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.307831197132589,589 START at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.2991141250427904,589 MIDDLE at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.2934811996134892,589 END at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.629364835839648,597 START at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.5272456160500005,597 MIDDLE at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.6477998763546058,597 END at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.6196726312747636,1094 START at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.504960806187097,1094 MIDDLE at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.6196726312747503,1094 END at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.6361750271135829,1102 START at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.5379119728365596,1102 MIDDLE at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.5488958276214384,1102 END at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.6361750271135922,1110 START at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.5379119728364221,1110 MIDDLE at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.5488958276212932,1110 END at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.6196724661163682,1189 START at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.504960673228533,1189 MIDDLE at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.6196724661163606,1189 END at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.5488957221950392,1197 START at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.5379118701485592,1197 MIDDLE at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.6361747318839692,1197 END at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.548895722194895,1205 START at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.5379118701484227,1205 MIDDLE at 51.8 m
+M4,Cage17,Beam,Shear and torsion stress,1.6361747318839783,1205 END at 51.8 m
+M4,Cage17,Beam,Links,1.7241661566372446,259 START at 51.8 m
+M4,Cage17,Beam,Links,1.7343866450568683,259 MIDDLE at 51.8 m
+M4,Cage17,Beam,Links,1.7030806380875558,259 END at 51.8 m
+M4,Cage17,Beam,Links,1.7030806380875128,279 START at 51.8 m
+M4,Cage17,Beam,Links,1.7343866450590566,279 MIDDLE at 51.8 m
+M4,Cage17,Beam,Links,1.7241661566394821,279 END at 51.8 m
+M4,Cage17,Beam,Links,1.5891460629327459,351 START at 51.8 m
+M4,Cage17,Beam,Links,1.7396106850813091,351 MIDDLE at 51.8 m
+M4,Cage17,Beam,Links,1.570099285269784,351 END at 51.8 m
+M4,Cage17,Beam,Links,1.5731621973780916,361 START at 51.8 m
+M4,Cage17,Beam,Links,1.7366653332900945,361 MIDDLE at 51.8 m
+M4,Cage17,Beam,Links,1.5928813112561544,361 END at 51.8 m
+M4,Cage17,Beam,Links,1.592880776229539,371 START at 51.8 m
+M4,Cage17,Beam,Links,1.7366646295735664,371 MIDDLE at 51.8 m
+M4,Cage17,Beam,Links,1.5731620636400943,371 END at 51.8 m
+M4,Cage17,Beam,Links,1.5891460629324952,413 START at 51.8 m
+M4,Cage17,Beam,Links,1.7396106850810436,413 MIDDLE at 51.8 m
+M4,Cage17,Beam,Links,1.5700992852696587,413 END at 51.8 m
+M4,Cage17,Beam,Links,1.5731621973778878,423 START at 51.8 m
+M4,Cage17,Beam,Links,1.7366653332897986,423 MIDDLE at 51.8 m
+M4,Cage17,Beam,Links,1.5928813112558668,423 END at 51.8 m
+M4,Cage17,Beam,Links,1.592880776229322,433 START at 51.8 m
+M4,Cage17,Beam,Links,1.7366646295733528,433 MIDDLE at 51.8 m
+M4,Cage17,Beam,Links,1.573162063639964,433 END at 51.8 m
+M4,Cage17,Beam,Links,1.7030806545715342,559 START at 51.8 m
+M4,Cage17,Beam,Links,1.7343865822275473,559 MIDDLE at 51.8 m
+M4,Cage17,Beam,Links,1.7241661278556388,559 END at 51.8 m
+M4,Cage17,Beam,Links,1.5700994253552165,567 START at 51.8 m
+M4,Cage17,Beam,Links,1.739610217900436,567 MIDDLE at 51.8 m
+M4,Cage17,Beam,Links,1.589145617607211,567 END at 51.8 m
+M4,Cage17,Beam,Links,1.7241661278534262,589 START at 51.8 m
+M4,Cage17,Beam,Links,1.7343865822253812,589 MIDDLE at 51.8 m
+M4,Cage17,Beam,Links,1.7030806545715982,589 END at 51.8 m
+M4,Cage17,Beam,Links,1.570099425355367,597 START at 51.8 m
+M4,Cage17,Beam,Links,1.7396102179007298,597 MIDDLE at 51.8 m
+M4,Cage17,Beam,Links,1.5891456176074892,597 END at 51.8 m
+M4,Cage17,Beam,Links,1.560085908360929,1094 START at 51.8 m
+M4,Cage17,Beam,Links,1.7123230027909098,1094 MIDDLE at 51.8 m
+M4,Cage17,Beam,Links,1.5600859083609155,1094 END at 51.8 m
+M4,Cage17,Beam,Links,1.537737913727869,1102 START at 51.8 m
+M4,Cage17,Beam,Links,1.7526709159216458,1102 MIDDLE at 51.8 m
+M4,Cage17,Beam,Links,1.7661203826253729,1102 END at 51.8 m
+M4,Cage17,Beam,Links,1.5377379137278788,1110 START at 51.8 m
+M4,Cage17,Beam,Links,1.7526709159214777,1110 MIDDLE at 51.8 m
+M4,Cage17,Beam,Links,1.7661203826251952,1110 END at 51.8 m
+M4,Cage17,Beam,Links,1.5600857377272628,1189 START at 51.8 m
+M4,Cage17,Beam,Links,1.7123228399863377,1189 MIDDLE at 51.8 m
+M4,Cage17,Beam,Links,1.560085737727255,1189 END at 51.8 m
+M4,Cage17,Beam,Links,1.7661202535332763,1197 START at 51.8 m
+M4,Cage17,Beam,Links,1.7526707901826528,1197 MIDDLE at 51.8 m
+M4,Cage17,Beam,Links,1.5377376087109114,1197 END at 51.8 m
+M4,Cage17,Beam,Links,1.7661202535330995,1205 START at 51.8 m
+M4,Cage17,Beam,Links,1.7526707901824854,1205 MIDDLE at 51.8 m
+M4,Cage17,Beam,Links,1.5377376087109207,1205 END at 51.8 m
+M4,A,Joint,SCWB required / available,1.0651566349824078,1319 X floor 13
+M4,A,Joint,SCWB required / available,1.0651566349855277,1322 X floor 13
+M4,B,Joint,SCWB required / available,1.1214282364736954,1319 X floor 13
+M4,B,Joint,SCWB required / available,1.1214282364769803,1322 X floor 13
+M4,C,Beam,Flexure and torsion,1.0776246246342256,287 END at 51.8 m
+M4,C,Beam,Flexure and torsion,1.077624624636826,295 START at 51.8 m
+M4,C,Beam,Flexure and torsion,1.0776362678657236,321 END at 51.8 m
+M4,C,Beam,Flexure and torsion,1.077636267867753,331 START at 51.8 m
+M4,D,Beam,Flexure and torsion,1.1286766926329845,287 END at 51.8 m
+M4,D,Beam,Flexure and torsion,1.1286766926357086,295 START at 51.8 m
+M4,D,Beam,Flexure and torsion,1.1286888958006596,321 END at 51.8 m
+M4,D,Beam,Flexure and torsion,1.1286888958027848,331 START at 51.8 m

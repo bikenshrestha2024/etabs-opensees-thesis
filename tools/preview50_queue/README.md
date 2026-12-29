@@ -4,6 +4,7 @@
 |---|---|
 | [stage.py](stage.py) | Build one immutable manifest, verify it against local sources and check each held job without starting a solver. |
 | [bind_trial.py](bind_trial.py) | Bind the two XY windows per layout to seven new model and configuration hashes. |
+| [joint_review.py](joint_review.py) | Check the seven frame schedules against frozen build identities and list unresolved joint evidence in the preflight. |
 | [elastic_trial.py](elastic_trial.py) | Check the next independent elastic job and optionally run at most one eligible layout. |
 
 Use the project Python 3.12 environment at the repository root. The only generated file is `../outputs/Study32/Queue/HeldManifest.json`. Build refuses an existing file. Verify rereads the native evidence. Check does the same and reports current blockers. Exit code 2 means held for a valid job. The manifest records argument lists for checks only. There is no dispatch command, timer or live queue integration.
@@ -37,3 +38,5 @@ Use `python -B tools/preview50_queue/bind_trial.py build` once after rebuilding 
 
 ## Review 34
 The offline Trial F preflight validates the A/B source records and cached samples. It verifies the model, configuration, site, support, mass, geometry and shear envelopes of the ULS coupling receipt. A folder or link alone cannot satisfy these checks. Missing or invalid data leaves the job held. This command never solves for a missing receipt.
+
+The [joint review](joint_review.py) in `bind_trial.py check` verifies the compressed frame schedule against Review 33, its Preview50 parent and its Trial F target. Across the 118 revised beam ends, 176 pairs project to overlaps at 48 nodes. Another check identifies 26 ends without a column below at 18 nodes. Twelve nodes appear in both sets, leaving **54 distinct joints on hold**. These projections assume straight bars under centre and top alignment. Anchorage, bar paths and force transfer still require verification. A missing or changed file keeps the job on hold.
