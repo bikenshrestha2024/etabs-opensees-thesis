@@ -7,7 +7,7 @@ Rows of the literature map that no code cites. Regenerate with `python tools/bui
 | BACKGROUND_ONLY | 57 |
 | CODE_CLAUSE_SOURCE | 22 |
 | IMPLEMENTATION_CANDIDATE | 6 |
-| REVIEW_NEEDED | 149 |
+| REVIEW_NEEDED | 150 |
 
 | Class | ID | Map status | Title | Note |
 |---|---|---|---|---|
@@ -245,3 +245,4 @@ Rows of the literature map that no code cites. Regenerate with `python tools/bui
 | REVIEW_NEEDED | L423 | UNIMPLEMENTED | AISC 420-25/SSPC-QP3 Certification Standard for Shop Application of Complex Prot | No class assigned; read the master row and decide. |
 | REVIEW_NEEDED | L424 | UNIMPLEMENTED | Companion to the AISC Steel Construction Manual, Volume 1: Design Examples, Vers | No class assigned; read the master row and decide. |
 | REVIEW_NEEDED | L425 | UNIMPLEMENTED | Companion to the AISC Steel Construction Manual, Volume 2: Design Tables, Versio | No class assigned; read the master row and decide. |
+| REVIEW_NEEDED | L426 | UNIMPLEMENTED | ANSI/AISC 358-22 Prequalified Connections for Special and Intermediate Steel Mom | No class assigned; read the master row and decide. |

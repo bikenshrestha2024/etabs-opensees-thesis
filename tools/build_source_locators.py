@@ -180,7 +180,7 @@ CODES = {
     "L350": r"IS[ :]?800(?:[-: ]+2007)?\b", "L351": r"IS[ :]?1893(?: ?\(?Part ?1\)?)?(?:[-: ]+2016)?\b", "L358": r"IS[ :]?875 ?\(?Part ?2\)?(?:[-: ]+1987)?",
     "L342": r"ACI (?:CODE-)?318-25", "L343": r"ACI 318-19", "L344": r"AISC 341-22", "L345": r"AISC 342(?:-22)?\b", "L346": r"AISC 360-22", "L356": r"AISC 341-10", "L357": r"AISC 360-16",
     "L414": r"AISC 303(?:-22)?\b", "L415": r"AISC 313-21", "L416": r"AISC 313-25", "L417": r"AISC 370-21", "L418": r"AISC 370-25", "L421": r"AISC N690(?:-24)?\b", "L422": r"AISC 207-25",
-    "L423": r"AISC 420-25",
+    "L423": r"AISC 420-25", "L426": r"AISC 358(?:-22)?\b",
     "L347": r"ASCE(?:/SEI)? ?7-22", "L348": r"ASCE(?:/SEI)? ?41-23", "L349": r"ASCE(?:/SEI)? ?41-17", "L353": r"FEMA[ -]?356\b", "L355": r"LATBSDC(?: 2020)?\b",
     "L068": r"EN[ -]?1992-1-1:2023", "L352": r"EN[ -]?1992-1-1:2004(?:\+AC2?(?::2010)?)?"}
 # Official pages of sources without a DOI, as already linked in this repository.
@@ -189,7 +189,7 @@ LINKS = {
     **dict.fromkeys(("L078", "L350", "L351", "L358"), "https://standards.bis.gov.in/website/standard-details"),
     "L342": "https://www.concrete.org/topicsinconcrete/318buildingcodeportal.aspx", "L344": "https://www.aisc.org/globalassets/aisc/publications/standards/a341-22w.pdf",
     "L345": "https://www.aisc.org/globalassets/aisc/publications/standards/a342-22w.pdf", "L346": "https://www.aisc.org/globalassets/aisc/publications/standards/a360-22w.pdf",
-    "L414": "https://www.aisc.org/2022code", "L421": "https://www.aisc.org/aisc/publications/current-standards/aisc-n690/",
+    "L414": "https://www.aisc.org/2022code", "L426": "https://www.aisc.org/aisc/publications/current-standards/aisc-358/", "L421": "https://www.aisc.org/aisc/publications/current-standards/aisc-n690/",
     **dict.fromkeys(("L416", "L418"), "https://www.aisc.org/news/aisc-releases-updated-structural-stainless-steel-standards-ansiaisc-370-25-and-ansiaisc-313-25/"),
     **dict.fromkeys(("L424", "L425"), "https://www.aisc.org/aisc/publications/steel-construction-manual/"),
     "L357": "https://www.aisc.org/globalassets/aisc/publications/standards/a360-16-spec-and-commentary_march-2021.pdf", "L353": "https://www.nehrp.gov/pdf/fema356.pdf",
