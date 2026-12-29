@@ -20,6 +20,11 @@ M3,Gorkha,XY,7.5,3146,352.1,5.413,675.1,5.405,0.449,0.9314,59749,71777,0.713,0.8
 M4,Gorkha,XY,7.5,3139,362.0,5.448,690.5,5.438,0.4626,0.9339,60600,69508,0.691,0.836,0.00395,All deciding checks inside their limits
 M5,Gorkha,XY,7.5,3128,318.5,5.4,643.4,5.343,0.4621,0.8852,55832,84035,0.823,1.052,0.00439,"Above the limit: wall_shear_pier, wall_bars"
 M6,Gorkha,XY,7.5,3144,341.3,5.448,665.4,5.393,0.4728,0.9014,58501,76484,0.754,0.934,0.00403,All deciding checks inside their limits
+M0,Chi-Chi,YX,4.0,1664,437.9,3.285,679.1,2.677,0.6549,0.8104,62590,56588,0.587,0.663,0.00956,All deciding checks inside their limits
+M1,Chi-Chi,YX,4.0,1659,405.0,3.257,682.8,2.572,0.6786,0.8245,64953,59020,0.608,0.679,0.01073,All deciding checks inside their limits
+M2,Chi-Chi,YX,4.0,1657,428.4,3.28,668.8,2.655,0.651,0.7948,63049,56073,0.592,0.666,0.00961,All deciding checks inside their limits
+M3,Chi-Chi,YX,4.0,1666,387.7,3.235,691.4,2.532,0.6925,0.8583,67012,61047,0.626,0.772,0.01135,All deciding checks inside their limits
+M4,Chi-Chi,YX,4.0,1666,405.5,3.255,676.2,2.585,0.6808,0.8142,66283,58645,0.619,0.692,0.01077,All deciding checks inside their limits
 M0,Loma Prieta,YX,7.5,3317,451.8,2.035,616.7,4.645,0.5667,0.8299,58205,64534,0.614,0.769,0.00673,All deciding checks inside their limits
 M1,Loma Prieta,YX,7.5,3230,419.1,2.002,659.0,4.608,0.5911,0.9202,59221,69766,0.663,0.823,0.00759,All deciding checks inside their limits
 M2,Loma Prieta,YX,7.5,3312,439.7,2.027,616.1,4.63,0.5603,0.8393,57545,63278,0.598,0.746,0.00651,All deciding checks inside their limits
@@ -32,3 +37,5 @@ M1,Chi-Chi,XY,4.0,1668,556.0,2.325,510.4,3.39,0.8283,0.7196,62392,53514,0.574,0.
 M2,Chi-Chi,XY,4.0,1687,564.9,2.347,519.3,3.407,0.8001,0.7112,58523,52204,0.543,0.634,0.01003,All deciding checks inside their limits
 M3,Chi-Chi,XY,4.0,1656,547.3,2.307,506.1,3.382,0.8825,0.6965,63832,53487,0.585,0.666,0.01389,All deciding checks inside their limits
 M4,Chi-Chi,XY,4.0,1662,562.2,2.317,513.1,3.397,0.8613,0.6911,61995,53121,0.571,0.658,0.01263,All deciding checks inside their limits
+M5,Chi-Chi,XY,4.0,1702,509.7,2.3,503.8,3.352,0.8862,0.7061,62016,63983,0.612,0.773,0.01473,All deciding checks inside their limits
+M6,Chi-Chi,XY,4.0,1669,535.0,2.312,509.0,3.38,0.8631,0.69,60932,58950,0.575,0.716,0.01325,All deciding checks inside their limits

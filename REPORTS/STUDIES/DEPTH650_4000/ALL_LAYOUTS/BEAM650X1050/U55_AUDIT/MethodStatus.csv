@@ -1,0 +1,295 @@
+layout,member,method,source_model,source_ratio,source_check,source_location,source_status,uniform55
+M0,Beam,Gravity,Trial F on frozen Preview50 forces,0.3085255527294768,Flexure and torsion,1123 END at 95.8 m,WITHIN SCREEN,UNSOLVED
+M0,Beam,ESM SLS,Trial F on frozen Preview50 forces,0.983130798427166,Flexure and torsion,725 MIDDLE at 40 m,WITHIN SCREEN,UNSOLVED
+M0,Beam,ESM ULS,Trial F on frozen Preview50 forces,0.9992716356235526,Flexure and torsion,310 START at 55.8 m,WITHIN SCREEN,UNSOLVED
+M0,Beam,MRSM SLS,Trial F on frozen Preview50 forces,0.9142626121398667,Flexure and torsion,803 END at 20 m,WITHIN SCREEN,UNSOLVED
+M0,Beam,MRSM ULS,Trial F on frozen Preview50 forces,0.8481386808236036,Flexure and torsion,458 START at 87.8 m,WITHIN SCREEN,UNSOLVED
+M0,Beam,NLTHA,P36,0.8672961926812542,beam_shear_torsion,Loma Prieta XY 6 802,WITHIN SCREEN,UNSOLVED
+M0,Column,Gravity,Trial F on frozen Preview50 forces,0.40524869995962975,P-M-M,19 floor 2,WITHIN SCREEN,UNSOLVED
+M0,Column,ESM SLS,Trial F on frozen Preview50 forces,0.5251464432585287,P-M-M,97 floor 4,WITHIN SCREEN,UNSOLVED
+M0,Column,ESM ULS,Trial F on frozen Preview50 forces,0.5936536161427342,P-M-M,97 floor 4,WITHIN SCREEN,UNSOLVED
+M0,Column,MRSM SLS,Trial F on frozen Preview50 forces,0.47861746317924536,P-M-M,97 floor 4,WITHIN SCREEN,UNSOLVED
+M0,Column,MRSM ULS,Trial F on frozen Preview50 forces,0.530329332608219,P-M-M,97 floor 4,WITHIN SCREEN,UNSOLVED
+M0,Column,NLTHA,P36,0.6153962765337354,column_shear,Loma Prieta XY 13 149,WITHIN SCREEN,UNSOLVED
+M0,Shear wall,Gravity,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M0,Shear wall,ESM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M0,Shear wall,ESM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M0,Shear wall,MRSM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M0,Shear wall,MRSM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M0,Shear wall,NLTHA,P36,0.7942073418594923,wall_shear_pier,"Gorkha XY 2 Y12_Z4-8_X6-12, plate alone",WITHIN SCREEN,UNSOLVED
+M0,Steel plate,Gravity,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M0,Steel plate,ESM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M0,Steel plate,ESM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M0,Steel plate,MRSM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M0,Steel plate,MRSM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M0,Steel plate,NLTHA,P36,0.37207332045605407,plate_shear,Chi-Chi YX 2 X12_Z4-6.5_X10-14,WITHIN SCREEN,UNSOLVED
+M0,Coupling beam,Gravity,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M0,Coupling beam,ESM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M0,Coupling beam,ESM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M0,Coupling beam,MRSM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M0,Coupling beam,MRSM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M0,Coupling beam,NLTHA,P36,0.37637985714285715,coupling_turn,Gorkha YX 6 717,WITHIN SCREEN,UNSOLVED
+M0,Brace,Gravity,Trial F on frozen Preview50 forces,,,,ABSENT,ABSENT
+M0,Brace,ESM SLS,Trial F on frozen Preview50 forces,,,,ABSENT,ABSENT
+M0,Brace,ESM ULS,Trial F on frozen Preview50 forces,,,,ABSENT,ABSENT
+M0,Brace,MRSM SLS,Trial F on frozen Preview50 forces,,,,ABSENT,ABSENT
+M0,Brace,MRSM ULS,Trial F on frozen Preview50 forces,,,,ABSENT,ABSENT
+M0,Brace,NLTHA,P36,,,,ABSENT,ABSENT
+M0,FVD,Gravity,Trial F on frozen Preview50 forces,,,,ABSENT,ABSENT
+M0,FVD,ESM SLS,Trial F on frozen Preview50 forces,,,,ABSENT,ABSENT
+M0,FVD,ESM ULS,Trial F on frozen Preview50 forces,,,,ABSENT,ABSENT
+M0,FVD,MRSM SLS,Trial F on frozen Preview50 forces,,,,ABSENT,ABSENT
+M0,FVD,MRSM ULS,Trial F on frozen Preview50 forces,,,,ABSENT,ABSENT
+M0,FVD,NLTHA,P36,,,,ABSENT,ABSENT
+M1,Beam,Gravity,Trial F on frozen Preview50 forces,0.30703508232547,Flexure and torsion,1123 END at 95.8 m,WITHIN SCREEN,UNSOLVED
+M1,Beam,ESM SLS,Trial F on frozen Preview50 forces,0.951729583168916,Flexure and torsion,756 END at 32 m,WITHIN SCREEN,UNSOLVED
+M1,Beam,ESM ULS,Trial F on frozen Preview50 forces,0.9466852080015494,Flexure and torsion,455 END at 87.8 m,WITHIN SCREEN,UNSOLVED
+M1,Beam,MRSM SLS,Trial F on frozen Preview50 forces,0.9283037377714437,Flexure and torsion,886 END at 12 m,WITHIN SCREEN,UNSOLVED
+M1,Beam,MRSM ULS,Trial F on frozen Preview50 forces,0.8423498795598354,Flexure and torsion,1106 END at 75.8 m,WITHIN SCREEN,UNSOLVED
+M1,Beam,NLTHA,P36,0.8317339903561488,beam_shear_torsion,Loma Prieta XY 5 810,WITHIN SCREEN,UNSOLVED
+M1,Column,Gravity,Trial F on frozen Preview50 forces,0.40374604085187743,P-M-M,19 floor 2,WITHIN SCREEN,UNSOLVED
+M1,Column,ESM SLS,Trial F on frozen Preview50 forces,0.5386859555040493,P-M-M,97 floor 4,WITHIN SCREEN,UNSOLVED
+M1,Column,ESM ULS,Trial F on frozen Preview50 forces,0.6197458215013602,P-M-M,97 floor 4,WITHIN SCREEN,UNSOLVED
+M1,Column,MRSM SLS,Trial F on frozen Preview50 forces,0.4914981098722739,P-M-M,97 floor 4,WITHIN SCREEN,UNSOLVED
+M1,Column,MRSM ULS,Trial F on frozen Preview50 forces,0.5549423804104178,P-M-M,97 floor 4,WITHIN SCREEN,UNSOLVED
+M1,Column,NLTHA,P36,0.5694079193306918,column_shear,Loma Prieta XY 12 130,WITHIN SCREEN,UNSOLVED
+M1,Shear wall,Gravity,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M1,Shear wall,ESM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M1,Shear wall,ESM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M1,Shear wall,MRSM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M1,Shear wall,MRSM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M1,Shear wall,NLTHA,P36,0.8430096937567922,wall_shear_pier,"Gorkha XY 2 Y12_Z4-8_X6-12, plate alone",WITHIN SCREEN,UNSOLVED
+M1,Steel plate,Gravity,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M1,Steel plate,ESM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M1,Steel plate,ESM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M1,Steel plate,MRSM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M1,Steel plate,MRSM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M1,Steel plate,NLTHA,P36,0.3917357060052826,plate_shear,Gorkha YX 2 X6_Z4-6.5_X10-14,WITHIN SCREEN,UNSOLVED
+M1,Coupling beam,Gravity,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M1,Coupling beam,ESM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M1,Coupling beam,ESM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M1,Coupling beam,MRSM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M1,Coupling beam,MRSM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M1,Coupling beam,NLTHA,P36,0.3869684285714286,coupling_turn,Gorkha YX 6 717,WITHIN SCREEN,UNSOLVED
+M1,Brace,Gravity,Trial F on frozen Preview50 forces,0.07671479548673696,Compression,1227,WITHIN SCREEN,UNSOLVED
+M1,Brace,ESM SLS,Trial F on frozen Preview50 forces,0.4558146826957229,Compression,1227,WITHIN SCREEN,UNSOLVED
+M1,Brace,ESM ULS,Trial F on frozen Preview50 forces,0.7736547999852623,Compression,1232,WITHIN SCREEN,UNSOLVED
+M1,Brace,MRSM SLS,Trial F on frozen Preview50 forces,0.41111535885275274,Compression,1227,WITHIN SCREEN,UNSOLVED
+M1,Brace,MRSM ULS,Trial F on frozen Preview50 forces,0.6258206089201138,Compression,1366,WITHIN SCREEN,UNSOLVED
+M1,Brace,NLTHA,P36,0.7301732329600295,brace_shortening,Gorkha XY 13 1232,WITHIN SCREEN,UNSOLVED
+M1,FVD,Gravity,Trial F on frozen Preview50 forces,,,,ABSENT,ABSENT
+M1,FVD,ESM SLS,Trial F on frozen Preview50 forces,,,,ABSENT,ABSENT
+M1,FVD,ESM ULS,Trial F on frozen Preview50 forces,,,,ABSENT,ABSENT
+M1,FVD,MRSM SLS,Trial F on frozen Preview50 forces,,,,ABSENT,ABSENT
+M1,FVD,MRSM ULS,Trial F on frozen Preview50 forces,,,,ABSENT,ABSENT
+M1,FVD,NLTHA,P36,,,,ABSENT,ABSENT
+M2,Beam,Gravity,Trial F on frozen Preview50 forces,0.30899634112194746,Flexure and torsion,1123 END at 95.8 m,WITHIN SCREEN,UNSOLVED
+M2,Beam,ESM SLS,Trial F on frozen Preview50 forces,0.9835753178484787,Flexure and torsion,725 MIDDLE at 40 m,WITHIN SCREEN,UNSOLVED
+M2,Beam,ESM ULS,Trial F on frozen Preview50 forces,0.9998557222600696,Flexure and torsion,310 START at 55.8 m,WITHIN SCREEN,UNSOLVED
+M2,Beam,MRSM SLS,Trial F on frozen Preview50 forces,0.915121805700122,Flexure and torsion,803 END at 20 m,WITHIN SCREEN,UNSOLVED
+M2,Beam,MRSM ULS,Trial F on frozen Preview50 forces,0.8486307588306298,Flexure and torsion,458 START at 87.8 m,WITHIN SCREEN,UNSOLVED
+M2,Beam,NLTHA,P36,0.8595139187261293,beam_shear_torsion,Loma Prieta XY 6 802,WITHIN SCREEN,UNSOLVED
+M2,Column,Gravity,Trial F on frozen Preview50 forces,0.4055890381959249,P-M-M,19 floor 2,WITHIN SCREEN,UNSOLVED
+M2,Column,ESM SLS,Trial F on frozen Preview50 forces,0.5255947389717319,P-M-M,97 floor 4,WITHIN SCREEN,UNSOLVED
+M2,Column,ESM ULS,Trial F on frozen Preview50 forces,0.5942519640683892,P-M-M,97 floor 4,WITHIN SCREEN,UNSOLVED
+M2,Column,MRSM SLS,Trial F on frozen Preview50 forces,0.4791080559581089,P-M-M,97 floor 4,WITHIN SCREEN,UNSOLVED
+M2,Column,MRSM ULS,Trial F on frozen Preview50 forces,0.5309308783805826,P-M-M,97 floor 4,WITHIN SCREEN,UNSOLVED
+M2,Column,NLTHA,P36,0.5853045953906205,column_shear,Loma Prieta YX 13 29,WITHIN SCREEN,UNSOLVED
+M2,Shear wall,Gravity,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M2,Shear wall,ESM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M2,Shear wall,ESM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M2,Shear wall,MRSM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M2,Shear wall,MRSM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M2,Shear wall,NLTHA,P36,0.8039462149996276,wall_shear_pier,"Gorkha XY 2 Y12_Z4-8_X6-12, plate alone",WITHIN SCREEN,UNSOLVED
+M2,Steel plate,Gravity,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M2,Steel plate,ESM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M2,Steel plate,ESM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M2,Steel plate,MRSM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M2,Steel plate,MRSM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M2,Steel plate,NLTHA,P36,0.3735026160131637,plate_shear,Chi-Chi YX 2 X12_Z4-6.5_X10-14,WITHIN SCREEN,UNSOLVED
+M2,Coupling beam,Gravity,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M2,Coupling beam,ESM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M2,Coupling beam,ESM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M2,Coupling beam,MRSM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M2,Coupling beam,MRSM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M2,Coupling beam,NLTHA,P36,0.3665158571428571,coupling_turn,Gorkha YX 6 717,WITHIN SCREEN,UNSOLVED
+M2,Brace,Gravity,Trial F on frozen Preview50 forces,,,,ABSENT,ABSENT
+M2,Brace,ESM SLS,Trial F on frozen Preview50 forces,,,,ABSENT,ABSENT
+M2,Brace,ESM ULS,Trial F on frozen Preview50 forces,,,,ABSENT,ABSENT
+M2,Brace,MRSM SLS,Trial F on frozen Preview50 forces,,,,ABSENT,ABSENT
+M2,Brace,MRSM ULS,Trial F on frozen Preview50 forces,,,,ABSENT,ABSENT
+M2,Brace,NLTHA,P36,,,,ABSENT,ABSENT
+M2,FVD,Gravity,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M2,FVD,ESM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M2,FVD,ESM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M2,FVD,MRSM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M2,FVD,MRSM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M2,FVD,NLTHA,P36,0.8023157998038496,damper_force,Loma Prieta XY 13 Y,WITHIN SCREEN,UNSOLVED
+M3,Beam,Gravity,Trial F on frozen Preview50 forces,0.2892139082153392,Flexure and torsion,1123 END at 95.8 m,WITHIN SCREEN,UNSOLVED
+M3,Beam,ESM SLS,Trial F on frozen Preview50 forces,0.9560522202281944,Flexure and torsion,756 END at 32 m,WITHIN SCREEN,UNSOLVED
+M3,Beam,ESM ULS,Trial F on frozen Preview50 forces,0.8895988033623703,Flexure and torsion,458 START at 87.8 m,WITHIN SCREEN,UNSOLVED
+M3,Beam,MRSM SLS,Trial F on frozen Preview50 forces,0.9292877874947282,Flexure and torsion,770 END at 16 m,WITHIN SCREEN,UNSOLVED
+M3,Beam,MRSM ULS,Trial F on frozen Preview50 forces,0.816224377200607,Flexure and torsion,663 START at 8 m,WITHIN SCREEN,UNSOLVED
+M3,Beam,NLTHA,P36,0.8170315912847256,beam_shear_torsion,Loma Prieta XY 5 810,WITHIN SCREEN,UNSOLVED
+M3,Column,Gravity,Trial F on frozen Preview50 forces,0.39967503538398624,P-M-M,19 floor 2,WITHIN SCREEN,UNSOLVED
+M3,Column,ESM SLS,Trial F on frozen Preview50 forces,0.5362011791839545,P-M-M,97 floor 4,WITHIN SCREEN,UNSOLVED
+M3,Column,ESM ULS,Trial F on frozen Preview50 forces,0.6243297987654658,P-M-M,110 floor 12,WITHIN SCREEN,UNSOLVED
+M3,Column,MRSM SLS,Trial F on frozen Preview50 forces,0.4900024176050962,P-M-M,97 floor 4,WITHIN SCREEN,UNSOLVED
+M3,Column,MRSM ULS,Trial F on frozen Preview50 forces,0.5455927329795565,P-M-M,97 floor 4,WITHIN SCREEN,UNSOLVED
+M3,Column,NLTHA,P36,0.575027264500304,column_shear,Loma Prieta XY 12 130,WITHIN SCREEN,UNSOLVED
+M3,Shear wall,Gravity,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M3,Shear wall,ESM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M3,Shear wall,ESM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M3,Shear wall,MRSM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M3,Shear wall,MRSM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M3,Shear wall,NLTHA,P36,0.8800810674685736,wall_shear_pier,"Gorkha XY 2 Y12_Z4-8_X6-12, plate alone",WITHIN SCREEN,UNSOLVED
+M3,Steel plate,Gravity,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M3,Steel plate,ESM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M3,Steel plate,ESM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M3,Steel plate,MRSM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M3,Steel plate,MRSM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M3,Steel plate,NLTHA,P36,0.40136432080593265,plate_shear,Gorkha YX 2 X6_Z4-6.5_X10-14,WITHIN SCREEN,UNSOLVED
+M3,Coupling beam,Gravity,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M3,Coupling beam,ESM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M3,Coupling beam,ESM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M3,Coupling beam,MRSM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M3,Coupling beam,MRSM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M3,Coupling beam,NLTHA,P36,0.3968261428571429,coupling_turn,Chi-Chi XY 7 468,WITHIN SCREEN,UNSOLVED
+M3,Brace,Gravity,Trial F on frozen Preview50 forces,0.1166639375185668,Compression,1231,WITHIN SCREEN,UNSOLVED
+M3,Brace,ESM SLS,Trial F on frozen Preview50 forces,0.40118918834437844,Compression,1366,WITHIN SCREEN,UNSOLVED
+M3,Brace,ESM ULS,Trial F on frozen Preview50 forces,0.6837537211234304,Compression,1232,WITHIN SCREEN,UNSOLVED
+M3,Brace,MRSM SLS,Trial F on frozen Preview50 forces,0.3542947120452716,Compression,1228,WITHIN SCREEN,UNSOLVED
+M3,Brace,MRSM ULS,Trial F on frozen Preview50 forces,0.5672136755835572,Compression,1366,WITHIN SCREEN,UNSOLVED
+M3,Brace,NLTHA,P36,0.5718755731274712,brace_shortening,Loma Prieta XY 13 1232,WITHIN SCREEN,UNSOLVED
+M3,FVD,Gravity,Trial F on frozen Preview50 forces,,,,ABSENT,ABSENT
+M3,FVD,ESM SLS,Trial F on frozen Preview50 forces,,,,ABSENT,ABSENT
+M3,FVD,ESM ULS,Trial F on frozen Preview50 forces,,,,ABSENT,ABSENT
+M3,FVD,MRSM SLS,Trial F on frozen Preview50 forces,,,,ABSENT,ABSENT
+M3,FVD,MRSM ULS,Trial F on frozen Preview50 forces,,,,ABSENT,ABSENT
+M3,FVD,NLTHA,P36,,,,ABSENT,ABSENT
+M4,Beam,Gravity,Trial F on frozen Preview50 forces,0.2904873943574716,Flexure and torsion,1123 END at 95.8 m,WITHIN SCREEN,UNSOLVED
+M4,Beam,ESM SLS,Trial F on frozen Preview50 forces,0.9715525357686254,Flexure and torsion,795 MIDDLE at 24 m,WITHIN SCREEN,UNSOLVED
+M4,Beam,ESM ULS,Trial F on frozen Preview50 forces,0.9642446039798118,Flexure and torsion,458 START at 87.8 m,WITHIN SCREEN,UNSOLVED
+M4,Beam,MRSM SLS,Trial F on frozen Preview50 forces,0.9246255460281054,Flexure and torsion,803 END at 20 m,WITHIN SCREEN,UNSOLVED
+M4,Beam,MRSM ULS,Trial F on frozen Preview50 forces,0.8423052690257036,Flexure and torsion,663 START at 8 m,WITHIN SCREEN,UNSOLVED
+M4,Beam,NLTHA,P36,0.837484076268526,beam_shear_torsion,Loma Prieta XY 6 802,WITHIN SCREEN,UNSOLVED
+M4,Column,Gravity,Trial F on frozen Preview50 forces,0.40099035900532176,P-M-M,19 floor 2,WITHIN SCREEN,UNSOLVED
+M4,Column,ESM SLS,Trial F on frozen Preview50 forces,0.5246464699804981,P-M-M,97 floor 4,WITHIN SCREEN,UNSOLVED
+M4,Column,ESM ULS,Trial F on frozen Preview50 forces,0.5845167431245398,P-M-M,97 floor 4,WITHIN SCREEN,UNSOLVED
+M4,Column,MRSM SLS,Trial F on frozen Preview50 forces,0.4791534459250032,P-M-M,97 floor 4,WITHIN SCREEN,UNSOLVED
+M4,Column,MRSM ULS,Trial F on frozen Preview50 forces,0.524586275811329,P-M-M,97 floor 4,WITHIN SCREEN,UNSOLVED
+M4,Column,NLTHA,P36,0.5548245751441473,column_shear,Loma Prieta XY 12 150,WITHIN SCREEN,UNSOLVED
+M4,Shear wall,Gravity,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M4,Shear wall,ESM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M4,Shear wall,ESM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M4,Shear wall,MRSM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M4,Shear wall,MRSM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M4,Shear wall,NLTHA,P36,0.8357244164374079,wall_shear_pier,"Gorkha XY 2 Y12_Z4-8_X6-12, plate alone",WITHIN SCREEN,UNSOLVED
+M4,Steel plate,Gravity,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M4,Steel plate,ESM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M4,Steel plate,ESM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M4,Steel plate,MRSM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M4,Steel plate,MRSM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M4,Steel plate,NLTHA,P36,0.39090713361045576,plate_shear,Gorkha YX 2 X6_Z4-6.5_X10-14,WITHIN SCREEN,UNSOLVED
+M4,Coupling beam,Gravity,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M4,Coupling beam,ESM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M4,Coupling beam,ESM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M4,Coupling beam,MRSM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M4,Coupling beam,MRSM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M4,Coupling beam,NLTHA,P36,0.3868334285714286,coupling_turn,Gorkha YX 5 718,WITHIN SCREEN,UNSOLVED
+M4,Brace,Gravity,Trial F on frozen Preview50 forces,0.11776057592529952,Compression,1231,WITHIN SCREEN,UNSOLVED
+M4,Brace,ESM SLS,Trial F on frozen Preview50 forces,0.3893131892585927,Compression,1242,WITHIN SCREEN,UNSOLVED
+M4,Brace,ESM ULS,Trial F on frozen Preview50 forces,0.7075262954335838,Compression,1242,WITHIN SCREEN,UNSOLVED
+M4,Brace,MRSM SLS,Trial F on frozen Preview50 forces,0.3172567648700163,Compression,1242,WITHIN SCREEN,UNSOLVED
+M4,Brace,MRSM ULS,Trial F on frozen Preview50 forces,0.563567958530059,Compression,1242,WITHIN SCREEN,UNSOLVED
+M4,Brace,NLTHA,P36,0.29176052386073026,brace_shortening,Loma Prieta XY 13 1289,WITHIN SCREEN,UNSOLVED
+M4,FVD,Gravity,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M4,FVD,ESM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M4,FVD,ESM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M4,FVD,MRSM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M4,FVD,MRSM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M4,FVD,NLTHA,P36,0.7700302928350374,damper_force,Loma Prieta XY 13 Y,WITHIN SCREEN,UNSOLVED
+M5,Beam,Gravity,Trial F on frozen Preview50 forces,0.23767060462009493,Flexure and torsion,1106 END at 75.8 m,WITHIN SCREEN,UNSOLVED
+M5,Beam,ESM SLS,Trial F on frozen Preview50 forces,0.9576760336633803,Flexure and torsion,756 END at 32 m,WITHIN SCREEN,UNSOLVED
+M5,Beam,ESM ULS,Trial F on frozen Preview50 forces,0.869397032752451,Flexure and torsion,651 START at 8 m,WITHIN SCREEN,UNSOLVED
+M5,Beam,MRSM SLS,Trial F on frozen Preview50 forces,0.930926859220511,Flexure and torsion,770 END at 16 m,WITHIN SCREEN,UNSOLVED
+M5,Beam,MRSM ULS,Trial F on frozen Preview50 forces,0.8164750306837276,Flexure and torsion,663 START at 8 m,WITHIN SCREEN,UNSOLVED
+M5,Beam,NLTHA,P36,0.7963147497542978,beam_shear_torsion,Loma Prieta XY 6 795,WITHIN SCREEN,UNSOLVED
+M5,Column,Gravity,Trial F on frozen Preview50 forces,0.3986485220188246,P-M-M,19 floor 2,WITHIN SCREEN,UNSOLVED
+M5,Column,ESM SLS,Trial F on frozen Preview50 forces,0.5375848532710734,P-M-M,97 floor 4,WITHIN SCREEN,UNSOLVED
+M5,Column,ESM ULS,Trial F on frozen Preview50 forces,0.6290341931258686,P-M-M,110 floor 12,WITHIN SCREEN,UNSOLVED
+M5,Column,MRSM SLS,Trial F on frozen Preview50 forces,0.4912258891602521,P-M-M,97 floor 4,WITHIN SCREEN,UNSOLVED
+M5,Column,MRSM ULS,Trial F on frozen Preview50 forces,0.5473329474092207,P-M-M,97 floor 4,WITHIN SCREEN,UNSOLVED
+M5,Column,NLTHA,P36,0.5767036752503955,column_shear,Loma Prieta XY 12 130,WITHIN SCREEN,UNSOLVED
+M5,Shear wall,Gravity,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M5,Shear wall,ESM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M5,Shear wall,ESM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M5,Shear wall,MRSM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M5,Shear wall,MRSM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M5,Shear wall,NLTHA,P36,1.0518206367956968,wall_shear_pier,"Gorkha XY 2 Y12_Z4-8_X6-12, plate alone",OVER,UNSOLVED
+M5,Steel plate,Gravity,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M5,Steel plate,ESM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M5,Steel plate,ESM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M5,Steel plate,MRSM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M5,Steel plate,MRSM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M5,Steel plate,NLTHA,P36,0.420798562375272,plate_shear,Gorkha XY 2 Y12_Z4-8_X6-12,WITHIN SCREEN,UNSOLVED
+M5,Coupling beam,Gravity,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M5,Coupling beam,ESM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M5,Coupling beam,ESM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M5,Coupling beam,MRSM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M5,Coupling beam,MRSM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M5,Coupling beam,NLTHA,P36,0.42089857142857146,coupling_turn,Chi-Chi XY 6 469,WITHIN SCREEN,UNSOLVED
+M5,Brace,Gravity,Trial F on frozen Preview50 forces,0.10714253616484135,Compression,1231,WITHIN SCREEN,UNSOLVED
+M5,Brace,ESM SLS,Trial F on frozen Preview50 forces,0.39652699275061276,Compression,1366,WITHIN SCREEN,UNSOLVED
+M5,Brace,ESM ULS,Trial F on frozen Preview50 forces,0.6715292276134598,Compression,1232,WITHIN SCREEN,UNSOLVED
+M5,Brace,MRSM SLS,Trial F on frozen Preview50 forces,0.34871758067066094,Compression,1228,WITHIN SCREEN,UNSOLVED
+M5,Brace,MRSM ULS,Trial F on frozen Preview50 forces,0.5570168706284959,Compression,1366,WITHIN SCREEN,UNSOLVED
+M5,Brace,NLTHA,P36,0.5012829802079122,brace_shortening,Loma Prieta XY 13 1232,WITHIN SCREEN,UNSOLVED
+M5,FVD,Gravity,Trial F on frozen Preview50 forces,,,,ABSENT,ABSENT
+M5,FVD,ESM SLS,Trial F on frozen Preview50 forces,,,,ABSENT,ABSENT
+M5,FVD,ESM ULS,Trial F on frozen Preview50 forces,,,,ABSENT,ABSENT
+M5,FVD,MRSM SLS,Trial F on frozen Preview50 forces,,,,ABSENT,ABSENT
+M5,FVD,MRSM ULS,Trial F on frozen Preview50 forces,,,,ABSENT,ABSENT
+M5,FVD,NLTHA,P36,,,,ABSENT,ABSENT
+M6,Beam,Gravity,Trial F on frozen Preview50 forces,0.2407216032986321,Flexure and torsion,1106 END at 75.8 m,WITHIN SCREEN,UNSOLVED
+M6,Beam,ESM SLS,Trial F on frozen Preview50 forces,0.9717739519730872,Flexure and torsion,802 MIDDLE at 24 m,WITHIN SCREEN,UNSOLVED
+M6,Beam,ESM ULS,Trial F on frozen Preview50 forces,0.9480987896221351,Flexure and torsion,676 START at 36 m,WITHIN SCREEN,UNSOLVED
+M6,Beam,MRSM SLS,Trial F on frozen Preview50 forces,0.9247627013403497,Flexure and torsion,803 END at 20 m,WITHIN SCREEN,UNSOLVED
+M6,Beam,MRSM ULS,Trial F on frozen Preview50 forces,0.844372214216409,Flexure and torsion,663 START at 8 m,WITHIN SCREEN,UNSOLVED
+M6,Beam,NLTHA,P36,0.8225203657540961,beam_shear_torsion,Loma Prieta XY 5 810,WITHIN SCREEN,UNSOLVED
+M6,Column,Gravity,Trial F on frozen Preview50 forces,0.40046598850460036,P-M-M,19 floor 2,WITHIN SCREEN,UNSOLVED
+M6,Column,ESM SLS,Trial F on frozen Preview50 forces,0.5251622423710575,P-M-M,97 floor 4,WITHIN SCREEN,UNSOLVED
+M6,Column,ESM ULS,Trial F on frozen Preview50 forces,0.5834100108659118,P-M-M,97 floor 4,WITHIN SCREEN,UNSOLVED
+M6,Column,MRSM SLS,Trial F on frozen Preview50 forces,0.4795561156489682,P-M-M,97 floor 4,WITHIN SCREEN,UNSOLVED
+M6,Column,MRSM ULS,Trial F on frozen Preview50 forces,0.5240143211223047,P-M-M,97 floor 4,WITHIN SCREEN,UNSOLVED
+M6,Column,NLTHA,P36,0.5176209163540547,column_shear,Loma Prieta XY 12 130,WITHIN SCREEN,UNSOLVED
+M6,Shear wall,Gravity,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M6,Shear wall,ESM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M6,Shear wall,ESM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M6,Shear wall,MRSM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M6,Shear wall,MRSM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M6,Shear wall,NLTHA,P36,0.9338778863798317,wall_shear_pier,"Gorkha XY 2 Y12_Z4-8_X6-12, plate alone",WITHIN SCREEN,UNSOLVED
+M6,Steel plate,Gravity,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M6,Steel plate,ESM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M6,Steel plate,ESM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M6,Steel plate,MRSM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M6,Steel plate,MRSM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M6,Steel plate,NLTHA,P36,0.3896334358241774,plate_shear,Gorkha YX 2 X6_Z4-6.5_X10-14,WITHIN SCREEN,UNSOLVED
+M6,Coupling beam,Gravity,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M6,Coupling beam,ESM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M6,Coupling beam,ESM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M6,Coupling beam,MRSM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M6,Coupling beam,MRSM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M6,Coupling beam,NLTHA,P36,0.379328,coupling_turn,Gorkha YX 5 718,WITHIN SCREEN,UNSOLVED
+M6,Brace,Gravity,Trial F on frozen Preview50 forces,0.10831107645477903,Compression,1231,WITHIN SCREEN,UNSOLVED
+M6,Brace,ESM SLS,Trial F on frozen Preview50 forces,0.38517704769165445,Compression,1242,WITHIN SCREEN,UNSOLVED
+M6,Brace,ESM ULS,Trial F on frozen Preview50 forces,0.6883349839143926,Compression,1242,WITHIN SCREEN,UNSOLVED
+M6,Brace,MRSM SLS,Trial F on frozen Preview50 forces,0.3136492526106901,Compression,1242,WITHIN SCREEN,UNSOLVED
+M6,Brace,MRSM ULS,Trial F on frozen Preview50 forces,0.5483231204227269,Compression,1242,WITHIN SCREEN,UNSOLVED
+M6,Brace,NLTHA,P36,0.24372631101490233,brace_shortening,Loma Prieta XY 13 1286,WITHIN SCREEN,UNSOLVED
+M6,FVD,Gravity,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M6,FVD,ESM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M6,FVD,ESM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M6,FVD,MRSM SLS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M6,FVD,MRSM ULS,Trial F on frozen Preview50 forces,,,,NO SPLIT,UNSOLVED
+M6,FVD,NLTHA,P36,0.8077488509839802,damper_force,Loma Prieta XY 25 Y,WITHIN SCREEN,UNSOLVED

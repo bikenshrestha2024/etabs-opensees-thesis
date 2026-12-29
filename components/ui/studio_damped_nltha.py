@@ -35,6 +35,26 @@ ACTIVE = ("BUILDING", "GRAVITY", "MODAL", "RUNNING", "STARTING")
 STALE_S = 900
 WORKERS = (1, 2, 3, 4, 5, 6, 7)
 QUEUE_FOLDER = "Nonlinear_Queue"
+START_HOLD = "PAUSE_STARTS"
+START_MESSAGE = "New runs paused for section verification. Active runs may finish. Resume all does not release new starts."
+
+
+def starts_paused(parent):
+    """Read the case-group dispatch flag without sending controls to active solvers.
+
+    [REF docs/source/components/ui/studio_damped_nltha.py.md]
+    """
+    try:
+        (Path(parent) / QUEUE_FOLDER / START_HOLD).lstat()
+    except FileNotFoundError:
+        return False
+    return True
+
+
+def _check_starts(jobs):
+    if any(starts_paused(Path(job["root"]).parent) for job in jobs):
+        raise ValueError(START_MESSAGE)
+
 LEVEL_TEXT = {"Elastic tower + nonlinear FVDs (fast)": "ELASTIC_TOWER",
               "Nonlinear RC frames and walls + FVDs (slow)": "NONLINEAR_RC"}
 SLOW = next(text for text, level in LEVEL_TEXT.items() if level == "NONLINEAR_RC")
@@ -586,6 +606,8 @@ class Queue:
             self.finished.append(job)
         if self.on_hold or not self.waiting or self.active and len(self.active) >= self.workers:
             return
+        if any(starts_paused(parent) for parent in {Path(j["root"]).parent for j in self.waiting if "root" in j}):
+            return
         first = self.waiting[0]
         if self._room(first):
             self._start(self.waiting.pop(0))
@@ -815,6 +837,7 @@ def run_queue(jobs, workers, *, folder=None, queue=None, pause=5.0):
 
     [REF docs/source/components/ui/studio_damped_nltha.py.md]
     """
+    _check_starts(jobs)
     folder = Path(folder or queue_folder(jobs) / time.strftime("%Y%m%d_%H%M%S"))
     folder.mkdir(parents=True)
     queue = queue or Queue()
@@ -875,6 +898,7 @@ def _drive_queue(folder, queue, workers, pause, *, adopted=False):
 
 def start_queue(jobs, workers, popen=subprocess.Popen):
     """Start the windowless queue with these jobs. [REF docs/source/components/ui/studio_damped_nltha.py.md]"""
+    _check_starts(jobs)
     parent = queue_folder(jobs)
     parent.mkdir(exist_ok=True)
     stamp = time.strftime("%Y%m%d_%H%M%S") + f"_{time.time_ns() % 10**6}"
@@ -912,6 +936,8 @@ def main(argv=None):
     parser.add_argument("--dry-run", action="store_true", help="List the runs and stop")
     args = parser.parse_args(argv)
     if args.take_over:
+        if starts_paused(args.take_over.parent.parent):
+            parser.error(START_MESSAGE)
         queue, workers = adopt(args.take_over, *queue_process(args.take_over))
         final, folder = _drive_queue(args.take_over, queue, queue_control.limit(args.take_over, workers), 5.0, adopted=True)
         print(f"[{final}]", folder / "Status.json", flush=True)
@@ -1219,6 +1245,7 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
 
         book.bind("<<NotebookTabChanged>>", show_index, add="+")
         assignment_tabs.add_assignment_tabs(book, case.root, own_name, model_sha256=case.model_sha256)
+        assignment_tabs.add_sizing_tab(book, case.root, own_name, model_sha256=case.model_sha256)
         ttk.Button(filters, text="Check selected run", command=show_member_checks).pack(side="left")
     older, show_older = tk.StringVar(win), tk.BooleanVar(win, value=False)
     sideways = [ttk.Button(filters, text=text, width=3, command=lambda step=step: table.xview_scroll(step * 160, "units")) for text, step in (("▶", 1), ("◀", -1))]
@@ -1322,6 +1349,8 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
         return dict(layout=job["name"], model_sha256=job["model_sha256"], asked=plan_key(job["plan"]), job=dict(job, root=str(job["root"])), **more)
 
     def start(*, authorized_queue=False):
+        if starts_paused(case.root.parent):
+            raise ValueError(START_MESSAGE)
         if queue.on_hold or any(queue_control.held(q["folder"]) for q in live_queues(case.root.parent)):
             return hold_all(False)
         near_peak = values["Seconds (0 = full)"].get().strip() == PEAK
@@ -1383,6 +1412,8 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
         [REF docs/source/components/ui/studio_damped_nltha.py.md]
         """
         from components.nonlinear_time_history.pilot_control import read_status
+        if starts_paused(case.root.parent):
+            raise ValueError(START_MESSAGE)
         chosen, queues = table.selection(), live_queues(case.root.parent)
         if not chosen:
             raise ValueError("Select a run in the table first.")
@@ -1598,6 +1629,8 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
                 line.set(f"All runs on hold. {len(paused['held'])} stop at their next step"
                          + (f", {len(paused['setup'])} still in setup are held as soon as they can" if paused["setup"] else "")
                          + ". Nothing new starts. Keep the PC on or hibernate it. Press Resume all to continue.")
+            if starts_paused(case.root.parent):
+                line.set(START_MESSAGE)
             if warnings:
                 covered.set("Check this run's output. " + warnings[0])
         except (OSError, ValueError, KeyError, TypeError) as exc:

@@ -1,0 +1,92 @@
+layout,stage,state,summary
+M0,GRAVITY,DONE,"Load 353,980 kN · residual -0.000 kN"
+M0,LOAD_PATH,DONE,"[RESULT] Floor Finish (1.50 kN/m2): 18,000 kN applied, 18,000 kN at 32 supports · beams bring 86 %, braces 0.0 %, slab 14 % · PASS | [RESULT] Roof Live (1.50 kN/m2): 720 kN applied, 720 kN at 32 supports · beams bring 86 %, braces 0.0 %, slab 14 % · PASS | [RESULT] Partition (1.50 kN/m2): 18,000 kN applied, 18,000 kN at 32 supports · beams bring 86 %, braces 0.0 %, slab 14 % · PASS | [RESULT] Live (4.00 kN/m2): 46,080 kN applied, 46,080 kN at 32 supports · beams bring 86 %, braces 0.0 %, slab 14 % · PASS | [RESULT] Wall: 26,100 kN applied, 26,100 kN at 32 supports · beams bring 100 %, braces 0.0 %, slab 0 % · PASS | [RESULT] Self Weight: 245,080 kN applied, 245,080 kN at 32 supports · beams bring 94 %, braces 0.0 %, slab 6 % · PASS"
+M0,IS_INITIAL,DONE,[RESULT] Initial sensitivity X at storey 10 P-Delta x1.0116 | [RESULT] Initial sensitivity Y at storey 15 P-Delta x1.0155 | [ESM] X T=1.90214 s; V=29922.1 kN. | [ESM] Y T=1.99312 s; V=28556.2 kN.
+M0,COMBINATIONS_ULS,DONE,ESM retained from first run. MRSM recovered with 96 modes.
+M0,RAYLEIGH_ULS,DONE,"[RESULT] Rayleigh ULS X: T1 1.9021 s · 1.25 × empirical 2.0597 s · used 1.9021 s (Rayleigh) · saved ESM run 1.9021 s, agrees | [RESULT] Rayleigh ULS Y: T1 2.3392 s · 1.25 × empirical 1.9931 s · used 1.9931 s (1.25 × empirical) · saved ESM run 2.3392 s, agrees"
+M0,DRIFT_ULS,DONE,[DRIFT] ULS X: 0.681% of 2.50% at Storey 10 · P-Delta x1.010 · theta 0.018 | [DRIFT] ULS Y: 1.140% of 2.50% at Storey 15 · P-Delta x1.013 · theta 0.029 | [ESM] X T=1.90214 s; V=29922.1 kN. | [ESM] Y T=1.99312 s; V=28556.2 kN.
+M0,MODAL_ULS,DONE,[RESULT] MODAL ULS: T1 2.355 s · mass X 95.3% Y 93.1% in 96 modes · 90% reached
+M0,MRSM_ULS,DONE,"[RESULT] MRSM ULS X: V 29,922 kN · drift 0.548% of 2.50% at Storey 9 (X_Eminus) | [RESULT] MRSM ULS Y: V 28,556 kN · drift 0.682% of 2.50% at Storey 15 (Y_Eplus)"
+M0,COMBINATIONS_SLS,DONE,[MRSM] saved 8 numerical combinations. | [ESM] saved 8 numerical combinations. | [ESM] X T=1.60722 s; V=28920.4 kN. | [ESM] Y T=1.99100 s; V=23345.8 kN.
+M0,RAYLEIGH_SLS,DONE,"[RESULT] Rayleigh SLS X: T1 1.6072 s · 1.25 × empirical 2.0597 s · used 1.6072 s (Rayleigh) · saved ESM run 1.6072 s, agrees | [RESULT] Rayleigh SLS Y: T1 1.9910 s · 1.25 × empirical 1.9931 s · used 1.9910 s (Rayleigh) · saved ESM run 1.9910 s, agrees"
+M0,DRIFT_SLS,DONE,[DRIFT] SLS X: 0.131% of 0.60% at Storey 10 · P-Delta x1.006 · theta 0.013 | [DRIFT] SLS Y: 0.192% of 0.60% at Storey 15 · P-Delta x1.009 · theta 0.021 | [ESM] X T=1.60722 s; V=28920.4 kN. | [ESM] Y T=1.99100 s; V=23345.8 kN.
+M0,MODAL_SLS,DONE,[RESULT] MODAL SLS: T1 2.002 s · mass X 95.4% Y 93.4% in 96 modes · 90% reached
+M0,MRSM_SLS,DONE,"[RESULT] MRSM SLS X: V 28,920 kN · drift 0.107% of 0.60% at Storey 9 (X_Eminus) | [RESULT] MRSM SLS Y: V 23,346 kN · drift 0.135% of 0.60% at Storey 16 (Y_Eplus)"
+M1,GRAVITY,DONE,"Load 354,160 kN · residual -0.000 kN"
+M1,LOAD_PATH,DONE,"[RESULT] Floor Finish (1.50 kN/m2): 18,000 kN applied, 18,000 kN at 32 supports · beams bring 85 %, braces 1.4 %, slab 14 % · PASS | [RESULT] Roof Live (1.50 kN/m2): 720 kN applied, 720 kN at 32 supports · beams bring 85 %, braces 1.5 %, slab 14 % · PASS | [RESULT] Partition (1.50 kN/m2): 18,000 kN applied, 18,000 kN at 32 supports · beams bring 85 %, braces 1.4 %, slab 14 % · PASS | [RESULT] Live (4.00 kN/m2): 46,080 kN applied, 46,080 kN at 32 supports · beams bring 85 %, braces 1.4 %, slab 14 % · PASS | [RESULT] Wall: 26,100 kN applied, 26,100 kN at 32 supports · beams bring 98 %, braces 1.1 %, slab 0 % · PASS | [RESULT] Self Weight: 245,260 kN applied, 245,260 kN at 32 supports · beams bring 92 %, braces 2.3 %, slab 5 % · PASS"
+M1,IS_INITIAL,DONE,[RESULT] Initial sensitivity X at storey 9 P-Delta x1.0114 | [RESULT] Initial sensitivity Y at storey 16 P-Delta x1.0139 | [ESM] X T=1.84163 s; V=30922.7 kN. | [ESM] Y T=1.99312 s; V=28572.4 kN.
+M1,COMBINATIONS_ULS,DONE,[MRSM] saved 16 numerical combinations. | [ESM] saved 17 numerical combinations. | [ESM] X T=1.84163 s; V=30922.7 kN. | [ESM] Y T=1.99312 s; V=28572.4 kN.
+M1,RAYLEIGH_ULS,DONE,"[RESULT] Rayleigh ULS X: T1 1.8416 s · 1.25 × empirical 2.0597 s · used 1.8416 s (Rayleigh) · saved ESM run 1.8416 s, agrees | [RESULT] Rayleigh ULS Y: T1 2.2439 s · 1.25 × empirical 1.9931 s · used 1.9931 s (1.25 × empirical) · saved ESM run 2.2439 s, agrees"
+M1,DRIFT_ULS,DONE,[DRIFT] ULS X: 0.664% of 2.50% at Storey 9 · P-Delta x1.009 · theta 0.017 | [DRIFT] ULS Y: 1.042% of 2.50% at Storey 16 · P-Delta x1.011 · theta 0.028 | [ESM] X T=1.84163 s; V=30922.7 kN. | [ESM] Y T=1.99312 s; V=28572.4 kN.
+M1,MODAL_ULS,DONE,[RESULT] MODAL ULS: T1 2.258 s · mass X 95.3% Y 93.2% in 96 modes · 90% reached
+M1,MRSM_ULS,DONE,"[RESULT] MRSM ULS X: V 30,923 kN · drift 0.548% of 2.50% at Storey 9 (X_Eminus) | [RESULT] MRSM ULS Y: V 28,572 kN · drift 0.656% of 2.50% at Storey 17 (Y_Eplus)"
+M1,COMBINATIONS_SLS,DONE,[MRSM] saved 8 numerical combinations. | [ESM] saved 8 numerical combinations. | [ESM] X T=1.58258 s; V=29387.2 kN. | [ESM] Y T=1.95314 s; V=23811.8 kN.
+M1,RAYLEIGH_SLS,DONE,"[RESULT] Rayleigh SLS X: T1 1.5826 s · 1.25 × empirical 2.0597 s · used 1.5826 s (Rayleigh) · saved ESM run 1.5826 s, agrees | [RESULT] Rayleigh SLS Y: T1 1.9531 s · 1.25 × empirical 1.9931 s · used 1.9531 s (Rayleigh) · saved ESM run 1.9531 s, agrees"
+M1,DRIFT_SLS,DONE,[DRIFT] SLS X: 0.130% of 0.60% at Storey 9 · P-Delta x1.006 · theta 0.013 | [DRIFT] SLS Y: 0.188% of 0.60% at Storey 16 · P-Delta x1.008 · theta 0.020 | [ESM] X T=1.58258 s; V=29387.2 kN. | [ESM] Y T=1.95314 s; V=23811.8 kN.
+M1,MODAL_SLS,DONE,[RESULT] MODAL SLS: T1 1.963 s · mass X 95.5% Y 93.4% in 96 modes · 90% reached
+M1,MRSM_SLS,DONE,"[RESULT] MRSM SLS X: V 29,387 kN · drift 0.108% of 0.60% at Storey 9 (X_Eminus) | [RESULT] MRSM SLS Y: V 23,812 kN · drift 0.132% of 0.60% at Storey 17 (Y_Eminus)"
+M2,GRAVITY,DONE,"Load 354,312 kN · residual -0.000 kN"
+M2,LOAD_PATH,DONE,"[RESULT] Floor Finish (1.50 kN/m2): 18,000 kN applied, 18,000 kN at 32 supports · beams bring 86 %, braces 0.0 %, slab 14 % · PASS | [RESULT] Roof Live (1.50 kN/m2): 720 kN applied, 720 kN at 32 supports · beams bring 86 %, braces 0.0 %, slab 14 % · PASS | [RESULT] Partition (1.50 kN/m2): 18,000 kN applied, 18,000 kN at 32 supports · beams bring 86 %, braces 0.0 %, slab 14 % · PASS | [RESULT] Live (4.00 kN/m2): 46,080 kN applied, 46,080 kN at 32 supports · beams bring 86 %, braces 0.0 %, slab 14 % · PASS | [RESULT] Wall: 26,100 kN applied, 26,100 kN at 32 supports · beams bring 100 %, braces 0.0 %, slab 0 % · PASS | [RESULT] Self Weight: 245,412 kN applied, 245,412 kN at 32 supports · beams bring 94 %, braces 0.0 %, slab 6 % · PASS"
+M2,IS_INITIAL,DONE,[RESULT] Initial sensitivity X at storey 10 P-Delta x1.0116 | [RESULT] Initial sensitivity Y at storey 15 P-Delta x1.0155 | [ESM] X T=1.90287 s; V=29941.8 kN. | [ESM] Y T=1.99312 s; V=28586.0 kN.
+M2,COMBINATIONS_ULS,DONE,[MRSM] saved 16 numerical combinations. | [ESM] saved 17 numerical combinations. | [ESM] X T=1.90287 s; V=29941.8 kN. | [ESM] Y T=1.99312 s; V=28586.0 kN.
+M2,RAYLEIGH_ULS,DONE,"[RESULT] Rayleigh ULS X: T1 1.9029 s · 1.25 × empirical 2.0597 s · used 1.9029 s (Rayleigh) · saved ESM run 1.9029 s, agrees | [RESULT] Rayleigh ULS Y: T1 2.3399 s · 1.25 × empirical 1.9931 s · used 1.9931 s (1.25 × empirical) · saved ESM run 2.3399 s, agrees"
+M2,DRIFT_ULS,DONE,[DRIFT] ULS X: 0.681% of 2.50% at Storey 10 · P-Delta x1.010 · theta 0.018 | [DRIFT] ULS Y: 1.141% of 2.50% at Storey 15 · P-Delta x1.013 · theta 0.029 | [ESM] X T=1.90287 s; V=29941.8 kN. | [ESM] Y T=1.99312 s; V=28586.0 kN.
+M2,MODAL_ULS,DONE,[RESULT] MODAL ULS: T1 2.356 s · mass X 95.3% Y 93.1% in 96 modes · 90% reached
+M2,MRSM_ULS,DONE,"[RESULT] MRSM ULS X: V 29,942 kN · drift 0.548% of 2.50% at Storey 9 (X_Eminus) | [RESULT] MRSM ULS Y: V 28,586 kN · drift 0.682% of 2.50% at Storey 15 (Y_Eplus)"
+M2,COMBINATIONS_SLS,DONE,[MRSM] saved 8 numerical combinations. | [ESM] saved 8 numerical combinations. | [ESM] X T=1.60785 s; V=28939.3 kN. | [ESM] Y T=1.99163 s; V=23362.7 kN.
+M2,RAYLEIGH_SLS,DONE,"[RESULT] Rayleigh SLS X: T1 1.6078 s · 1.25 × empirical 2.0597 s · used 1.6078 s (Rayleigh) · saved ESM run 1.6078 s, agrees | [RESULT] Rayleigh SLS Y: T1 1.9916 s · 1.25 × empirical 1.9931 s · used 1.9916 s (Rayleigh) · saved ESM run 1.9916 s, agrees"
+M2,DRIFT_SLS,DONE,[DRIFT] SLS X: 0.131% of 0.60% at Storey 10 · P-Delta x1.006 · theta 0.013 | [DRIFT] SLS Y: 0.192% of 0.60% at Storey 15 · P-Delta x1.009 · theta 0.021 | [ESM] X T=1.60785 s; V=28939.3 kN. | [ESM] Y T=1.99163 s; V=23362.7 kN.
+M2,MODAL_SLS,DONE,[RESULT] MODAL SLS: T1 2.002 s · mass X 95.4% Y 93.4% in 96 modes · 90% reached
+M2,MRSM_SLS,DONE,"[RESULT] MRSM SLS X: V 28,939 kN · drift 0.108% of 0.60% at Storey 9 (X_Eminus) | [RESULT] MRSM SLS Y: V 23,363 kN · drift 0.135% of 0.60% at Storey 15 (Y_Eminus)"
+M3,GRAVITY,DONE,"Load 354,486 kN · residual 0.000 kN"
+M3,LOAD_PATH,DONE,"[RESULT] Floor Finish (1.50 kN/m2): 18,000 kN applied, 18,000 kN at 32 supports · beams bring 83 %, braces 3.2 %, slab 14 % · PASS | [RESULT] Roof Live (1.50 kN/m2): 720 kN applied, 720 kN at 32 supports · beams bring 83 %, braces 3.6 %, slab 14 % · PASS | [RESULT] Partition (1.50 kN/m2): 18,000 kN applied, 18,000 kN at 32 supports · beams bring 83 %, braces 3.2 %, slab 14 % · PASS | [RESULT] Live (4.00 kN/m2): 46,080 kN applied, 46,080 kN at 32 supports · beams bring 83 %, braces 3.1 %, slab 14 % · PASS | [RESULT] Wall: 26,100 kN applied, 26,100 kN at 32 supports · beams bring 96 %, braces 3.8 %, slab 0 % · PASS | [RESULT] Self Weight: 245,586 kN applied, 245,586 kN at 32 supports · beams bring 89 %, braces 5.9 %, slab 5 % · PASS"
+M3,IS_INITIAL,DONE,[RESULT] Initial sensitivity X at storey 9 P-Delta x1.0112 | [RESULT] Initial sensitivity Y at storey 17 P-Delta x1.0132 | [ESM] X T=1.81190 s; V=31462.3 kN. | [ESM] Y T=1.99312 s; V=28601.6 kN.
+M3,COMBINATIONS_ULS,DONE,[MRSM] saved 16 numerical combinations. | [ESM] saved 17 numerical combinations. | [ESM] X T=1.81190 s; V=31462.3 kN. | [ESM] Y T=1.99312 s; V=28601.6 kN.
+M3,RAYLEIGH_ULS,DONE,"[RESULT] Rayleigh ULS X: T1 1.8119 s · 1.25 × empirical 2.0597 s · used 1.8119 s (Rayleigh) · saved ESM run 1.8119 s, agrees | [RESULT] Rayleigh ULS Y: T1 2.2177 s · 1.25 × empirical 1.9931 s · used 1.9931 s (1.25 × empirical) · saved ESM run 2.2177 s, agrees"
+M3,DRIFT_ULS,DONE,[DRIFT] ULS X: 0.664% of 2.50% at Storey 9 · P-Delta x1.009 · theta 0.017 | [DRIFT] ULS Y: 1.014% of 2.50% at Storey 17 · P-Delta x1.011 · theta 0.027 | [ESM] X T=1.81190 s; V=31462.3 kN. | [ESM] Y T=1.99312 s; V=28601.6 kN.
+M3,MODAL_ULS,DONE,[RESULT] MODAL ULS: T1 2.232 s · mass X 94.9% Y 93.2% in 96 modes · 90% reached
+M3,MRSM_ULS,DONE,"[RESULT] MRSM ULS X: V 31,462 kN · drift 0.551% of 2.50% at Storey 8 (X_Eminus) | [RESULT] MRSM ULS Y: V 28,602 kN · drift 0.647% of 2.50% at Storey 17 (Y_Eminus)"
+M3,COMBINATIONS_SLS,DONE,[MRSM] saved 8 numerical combinations. | [ESM] saved 8 numerical combinations. | [ESM] X T=1.56638 s; V=29721.5 kN. | [ESM] Y T=1.94120 s; V=23982.7 kN.
+M3,RAYLEIGH_SLS,DONE,"[RESULT] Rayleigh SLS X: T1 1.5664 s · 1.25 × empirical 2.0597 s · used 1.5664 s (Rayleigh) · saved ESM run 1.5664 s, agrees | [RESULT] Rayleigh SLS Y: T1 1.9412 s · 1.25 × empirical 1.9931 s · used 1.9412 s (Rayleigh) · saved ESM run 1.9412 s, agrees"
+M3,DRIFT_SLS,DONE,[DRIFT] SLS X: 0.130% of 0.60% at Storey 9 · P-Delta x1.006 · theta 0.013 | [DRIFT] SLS Y: 0.186% of 0.60% at Storey 17 · P-Delta x1.008 · theta 0.020 | [ESM] X T=1.56638 s; V=29721.5 kN. | [ESM] Y T=1.94120 s; V=23982.7 kN.
+M3,MODAL_SLS,DONE,[RESULT] MODAL SLS: T1 1.951 s · mass X 95.5% Y 93.5% in 96 modes · 90% reached
+M3,MRSM_SLS,DONE,"[RESULT] MRSM SLS X: V 29,722 kN · drift 0.108% of 0.60% at Storey 8 (X_Eminus) | [RESULT] MRSM SLS Y: V 23,983 kN · drift 0.132% of 0.60% at Storey 17 (Y_Eminus)"
+M4,GRAVITY,RUNNING,
+M4,LOAD_PATH,WAITING,
+M4,IS_INITIAL,WAITING,
+M4,COMBINATIONS_ULS,WAITING,
+M4,RAYLEIGH_ULS,WAITING,
+M4,DRIFT_ULS,WAITING,
+M4,MODAL_ULS,WAITING,
+M4,MRSM_ULS,WAITING,
+M4,COMBINATIONS_SLS,WAITING,
+M4,RAYLEIGH_SLS,WAITING,
+M4,DRIFT_SLS,WAITING,
+M4,MODAL_SLS,WAITING,
+M4,MRSM_SLS,WAITING,
+M5,GRAVITY,DONE,"Load 354,993 kN · residual 0.000 kN"
+M5,LOAD_PATH,DONE,"[RESULT] Floor Finish (1.50 kN/m2): 18,000 kN applied, 18,000 kN at 32 supports · beams bring 82 %, braces 4.7 %, slab 14 % · PASS | [RESULT] Roof Live (1.50 kN/m2): 720 kN applied, 720 kN at 32 supports · beams bring 42 %, braces 44.1 %, slab 13 % · PASS | [RESULT] Partition (1.50 kN/m2): 18,000 kN applied, 18,000 kN at 32 supports · beams bring 82 %, braces 4.7 %, slab 14 % · PASS | [RESULT] Live (4.00 kN/m2): 46,080 kN applied, 46,080 kN at 32 supports · beams bring 83 %, braces 3.1 %, slab 14 % · PASS | [RESULT] Wall: 26,100 kN applied, 26,100 kN at 32 supports · beams bring 94 %, braces 5.6 %, slab 0 % · PASS | [RESULT] Self Weight: 246,093 kN applied, 246,093 kN at 32 supports · beams bring 87 %, braces 7.9 %, slab 5 % · PASS"
+M5,IS_INITIAL,DONE,[RESULT] Initial sensitivity X at storey 9 P-Delta x1.0112 | [RESULT] Initial sensitivity Y at storey 10 P-Delta x1.0154 | [ESM] X T=1.80058 s; V=31710.4 kN. | [ESM] Y T=1.99312 s; V=28647.0 kN.
+M5,COMBINATIONS_ULS,DONE,[MRSM] saved 16 numerical combinations. | [ESM] saved 17 numerical combinations. | [ESM] X T=1.80058 s; V=31710.4 kN. | [ESM] Y T=1.99312 s; V=28647.0 kN.
+M5,RAYLEIGH_ULS,DONE,"[RESULT] Rayleigh ULS X: T1 1.8006 s · 1.25 × empirical 2.0597 s · used 1.8006 s (Rayleigh) · saved ESM run 1.8006 s, agrees | [RESULT] Rayleigh ULS Y: T1 2.2005 s · 1.25 × empirical 1.9931 s · used 1.9931 s (1.25 × empirical) · saved ESM run 2.2005 s, agrees"
+M5,DRIFT_ULS,DONE,[DRIFT] ULS X: 0.664% of 2.50% at Storey 9 · P-Delta x1.009 · theta 0.017 | [DRIFT] ULS Y: 1.002% of 2.50% at Storey 10 · P-Delta x1.013 · theta 0.027 | [ESM] X T=1.80058 s; V=31710.4 kN. | [ESM] Y T=1.99312 s; V=28647.0 kN.
+M5,MODAL_ULS,DONE,[RESULT] MODAL ULS: T1 2.214 s · mass X 94.2% Y 93.3% in 96 modes · 90% reached
+M5,MRSM_ULS,DONE,"[RESULT] MRSM ULS X: V 31,710 kN · drift 0.555% of 2.50% at Storey 8 (X_Eminus) | [RESULT] MRSM ULS Y: V 28,647 kN · drift 0.647% of 2.50% at Storey 9 (Y_Eminus)"
+M5,COMBINATIONS_SLS,DONE,[MRSM] saved 8 numerical combinations. | [ESM] saved 8 numerical combinations. | [ESM] X T=1.56532 s; V=29789.0 kN. | [ESM] Y T=1.93839 s; V=24055.6 kN.
+M5,RAYLEIGH_SLS,DONE,"[RESULT] Rayleigh SLS X: T1 1.5653 s · 1.25 × empirical 2.0597 s · used 1.5653 s (Rayleigh) · saved ESM run 1.5653 s, agrees | [RESULT] Rayleigh SLS Y: T1 1.9384 s · 1.25 × empirical 1.9931 s · used 1.9384 s (Rayleigh) · saved ESM run 1.9384 s, agrees"
+M5,DRIFT_SLS,DONE,[DRIFT] SLS X: 0.130% of 0.60% at Storey 9 · P-Delta x1.006 · theta 0.013 | [DRIFT] SLS Y: 0.185% of 0.60% at Storey 16 · P-Delta x1.008 · theta 0.020 | [ESM] X T=1.56532 s; V=29789.0 kN. | [ESM] Y T=1.93839 s; V=24055.6 kN.
+M5,MODAL_SLS,DONE,[RESULT] MODAL SLS: T1 1.949 s · mass X 95.6% Y 93.5% in 96 modes · 90% reached
+M5,MRSM_SLS,DONE,"[RESULT] MRSM SLS X: V 29,789 kN · drift 0.109% of 0.60% at Storey 8 (X_Eminus) | [RESULT] MRSM SLS Y: V 24,056 kN · drift 0.131% of 0.60% at Storey 17 (Y_Eminus)"
+M6,GRAVITY,DONE,"Load 355,296 kN · residual -0.000 kN"
+M6,LOAD_PATH,DONE,"[RESULT] Floor Finish (1.50 kN/m2): 18,000 kN applied, 18,000 kN at 32 supports · beams bring 84 %, braces 2.5 %, slab 14 % · PASS | [RESULT] Roof Live (1.50 kN/m2): 720 kN applied, 720 kN at 32 supports · beams bring 66 %, braces 20.8 %, slab 14 % · PASS | [RESULT] Partition (1.50 kN/m2): 18,000 kN applied, 18,000 kN at 32 supports · beams bring 84 %, braces 2.5 %, slab 14 % · PASS | [RESULT] Live (4.00 kN/m2): 46,080 kN applied, 46,080 kN at 32 supports · beams bring 85 %, braces 1.7 %, slab 14 % · PASS | [RESULT] Wall: 26,100 kN applied, 26,100 kN at 32 supports · beams bring 96 %, braces 4.0 %, slab 0 % · PASS | [RESULT] Self Weight: 246,396 kN applied, 246,396 kN at 32 supports · beams bring 90 %, braces 4.8 %, slab 5 % · PASS"
+M6,IS_INITIAL,DONE,[RESULT] Initial sensitivity X at storey 9 P-Delta x1.0116 | [RESULT] Initial sensitivity Y at storey 10 P-Delta x1.0165 | [ESM] X T=1.85091 s; V=30877.2 kN. | [ESM] Y T=1.99312 s; V=28674.1 kN.
+M6,COMBINATIONS_ULS,DONE,[MRSM] saved 16 numerical combinations. | [ESM] saved 17 numerical combinations. | [ESM] X T=1.85091 s; V=30877.2 kN. | [ESM] Y T=1.99312 s; V=28674.1 kN.
+M6,RAYLEIGH_ULS,DONE,"[RESULT] Rayleigh ULS X: T1 1.8509 s · 1.25 × empirical 2.0597 s · used 1.8509 s (Rayleigh) · saved ESM run 1.8509 s, agrees | [RESULT] Rayleigh ULS Y: T1 2.2915 s · 1.25 × empirical 1.9931 s · used 1.9931 s (1.25 × empirical) · saved ESM run 2.2915 s, agrees"
+M6,DRIFT_ULS,DONE,[DRIFT] ULS X: 0.673% of 2.50% at Storey 9 · P-Delta x1.009 · theta 0.018 | [DRIFT] ULS Y: 1.078% of 2.50% at Storey 10 · P-Delta x1.013 · theta 0.029 | [ESM] X T=1.85091 s; V=30877.2 kN. | [ESM] Y T=1.99312 s; V=28674.1 kN.
+M6,MODAL_ULS,DONE,[RESULT] MODAL ULS: T1 2.307 s · mass X 94.9% Y 93.2% in 96 modes · 90% reached
+M6,MRSM_ULS,DONE,"[RESULT] MRSM ULS X: V 30,877 kN · drift 0.552% of 2.50% at Storey 9 (X_Eminus) | [RESULT] MRSM ULS Y: V 28,674 kN · drift 0.663% of 2.50% at Storey 10 (Y_Eminus)"
+M6,COMBINATIONS_SLS,DONE,[MRSM] saved 8 numerical combinations. | [ESM] saved 8 numerical combinations. | [ESM] X T=1.58655 s; V=29418.1 kN. | [ESM] Y T=1.97690 s; V=23609.3 kN.
+M6,RAYLEIGH_SLS,DONE,"[RESULT] Rayleigh SLS X: T1 1.5866 s · 1.25 × empirical 2.0597 s · used 1.5866 s (Rayleigh) · saved ESM run 1.5866 s, agrees | [RESULT] Rayleigh SLS Y: T1 1.9769 s · 1.25 × empirical 1.9931 s · used 1.9769 s (Rayleigh) · saved ESM run 1.9769 s, agrees"
+M6,DRIFT_SLS,DONE,[DRIFT] SLS X: 0.131% of 0.60% at Storey 9 · P-Delta x1.007 · theta 0.013 | [DRIFT] SLS Y: 0.189% of 0.60% at Storey 16 · P-Delta x1.008 · theta 0.021 | [ESM] X T=1.58655 s; V=29418.1 kN. | [ESM] Y T=1.97690 s; V=23609.3 kN.
+M6,MODAL_SLS,DONE,[RESULT] MODAL SLS: T1 1.987 s · mass X 95.5% Y 93.4% in 96 modes · 90% reached
+M6,MRSM_SLS,DONE,"[RESULT] MRSM SLS X: V 29,418 kN · drift 0.108% of 0.60% at Storey 9 (X_Eminus) | [RESULT] MRSM SLS Y: V 23,609 kN · drift 0.133% of 0.60% at Storey 16 (Y_Eminus)"

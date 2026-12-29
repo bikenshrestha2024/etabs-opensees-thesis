@@ -1,0 +1,15 @@
+{
+  "held_manifest_sha256": "5155e5541f925dfe5a3c3978c058bb9763a92fc179ddf38399a94c95657f27a6",
+  "source_components": 4,
+  "verified_p36_windows": 14,
+  "accepted_states": 37828,
+  "extra_steps": 1414,
+  "max_abs_error_m_s2": 8.881784197001252e-16,
+  "compared_streams": [
+    "Building_Nonlinear_history.csv",
+    "Base_Motion_Audit.csv"
+  ],
+  "missing_trial_f_links": 14,
+  "original_seismomatch_factors": "Unverified. P36 1.0 is the additional scale on already matched records.",
+  "scope": "P36 truncated diagnostic histories. No Trial F scale, excitation, launch or design acceptance."
+}

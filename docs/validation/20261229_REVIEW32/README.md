@@ -1,0 +1,11 @@
+# Review 32 verification
+
+Run `python -B docs/validation/20261229_REVIEW32/verify32.py` from the checkout with Python 3.11 or later. The offline verifier uses the standard library. It tests published records independently of the running solver.
+
+* [Review 32](../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/REVIEW_32/README.md) separates the three parent profiles from the Trial F fixed-force comparison.
+* [Sizing](../../../tools/preview50_sizing/README.md) reads the private local combination trees and original cage files. The replay changes section checks in memory only. The evidence files include the 196 force and source digests and each controlling member. Prior 14 Studio views and 21 IFC files remain referenced in Reviews 30 and 31.
+* [Wall correction](../../../tools/preview50_wall/README.md) groups paired layers without doubling area. The force ZIPs are unchanged outputs from the M6 combination runs. Treat their wall channels as partial. Do not substitute them for the corrected independent spectra. ULS and SLS contain 16 and eight combinations respectively.
+* [Queue](../../../tools/preview50_queue/README.md) pins the original baseline inputs and motion pairs. HeldManifest.json is for the parent Preview50 cases. Trial F has its own held job IDs and schedule digest. No model target, activation or solve is implied.
+* [Trial F IFC](TrialF_IFC.zip) is for coordination. Model hashes in the Studio index refer to the force source. The IFC hashes identify the proposed geometry. Do not overlay all seven layouts as a single structure.
+
+The Study32 scripts are snapshot-specific acquisition and report builders. Copy the hierarchy into a fresh numbered workspace beside Study28, adjust fixed labels and use the original private case data. Run check_layouts.py with the argument Solved before archive_m6.py. Use report.py to build the Word report and workbook inputs, render.mjs with the artifact runtime dependency directory, then pack.py with the spreadsheet skill folder. The workbook checks the net areas in column K. Consult the published method before interpreting pass labels. Physical ETABS equivalence, native Revit reconciliation, nonlinear performance and code acceptance remain unverified.

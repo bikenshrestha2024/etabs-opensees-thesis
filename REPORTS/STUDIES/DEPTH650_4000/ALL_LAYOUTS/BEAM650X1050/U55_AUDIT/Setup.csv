@@ -1,0 +1,43 @@
+model,setting,value,units,source,qualification
+P36,Evidence,40,windows,Study36/P36/Windows.csv and REVIEW_36/Latest.csv,39 indexed archives plus M4 Chi-Chi YX. Three M4 GitHub assets verified by byte count and SHA-256.
+P36,Selection,"8 earthquakes, 19 intervals, 7 layouts",133 planned,Peak_Times_8_Earthquakes/Intervals.json,Selected short intervals around large member demands. They omit portions of the shaking history.
+P36,Chi-Chi XY ULS,34.875 to 38.875,s,Nonlinear_RC_Config.json,"M0, M1, M2, M3, M4, M5, M6 completed part 1 in this snapshot."
+P36,Chi-Chi YX ULS,34.875 to 38.875,s,Nonlinear_RC_Config.json,"M0, M1, M2, M3, M4 completed part 1 in this snapshot."
+P36,Gorkha XY ULS,41.785 to 49.285,s,Nonlinear_RC_Config.json,"M0, M1, M2, M3, M4, M5, M6 completed part 1 in this snapshot."
+P36,Gorkha YX ULS,42.38 to 48.38,s,Nonlinear_RC_Config.json,"M0, M1, M2, M3, M4, M5, M6 completed part 1 in this snapshot."
+P36,Loma Prieta XY ULS,4.355 to 9.855,s,Nonlinear_RC_Config.json,"M0, M1, M2, M3, M4, M5, M6 completed part 1 in this snapshot."
+P36,Loma Prieta YX ULS,4.355 to 11.855,s,Nonlinear_RC_Config.json,"M0, M1, M2, M3, M4, M5, M6 completed part 1 in this snapshot."
+P36,Component mapping,XY = A in X and B in Y. YX = B in X and A in Y.,horizontal,OpenSees_Bidirectional_Input_Commands.json,Simultaneous excitation with no vertical input.
+P36,Matched sampling,0.005,s,OpenSees_Bidirectional_Input_Commands.json,Sampling of the matched accelerograms before interpolation.
+P36,Unit conversion,9.81,m/s² per g,Ground_Acceleration_Recording_Method.json,Separate from the dimensionless additional scale.
+P36,Additional scale,1,factor,Nonlinear_RC_Config.json,Applied to previously matched records. Original SeismoMatch factors remain unverified.
+P36,Support motion replay,14 matched P36 windows,XY,Study36/Motions/MotionAudit.csv,Gorkha and Loma Prieta only. Maximum recorded acceleration difference 8.89e-16 m/s² rounded up.
+P36,Active supports,32,physical supports,NLTHA_Active_Foundation_Supports.json,76 exported points include mesh locations. Native edge constraint transfer remains unverified.
+P36,Seismic gravity and mass,"Dead patterns 1.0, live 0.30, roof live 0",multipliers,OpenSees_Complete_Model_Config_V118.json,Gravity frozen before excitation. Full-gravity 1D + 1L is a separate case.
+P36,Frame sections,Concrete04 and Fe550,fibre model,Case_Summary.json and Nonlinear_Member_Inventory.json,Nonlinear force-based beam and column elements with confined cores.
+P36,Beam axial stiffness,1e-05,EA multiplier,Nonlinear_RC_Config.json,This setting does not establish a full-axial-stiffness comparison.
+P36,Walls,E_SFI_MVLEM_3D,cyclic membrane,Case_Summary.json and Nonlinear_Member_Inventory.json,Confined pier ends and unconfined web. Verify plate transfer independently.
+P36,Embedded plate,36,mm,OpenSees_Complete_Model_Config_V118.json,Uniform nominal thickness in the 600 mm wall envelope.
+P36,Coupling beams,"Midspan shear hinge, factor 20, TESTED pinching",model options,Nonlinear_Member_Inventory.json and Nonlinear_RC_Config.json,The option name alone does not demonstrate project-specific calibration.
+P36,Braces,"CHS 406.4 × 20, inverted V",mm,OpenSees_Complete_Model_Config_V118.json and Buckling_Braces.json,"Buckling model with initial camber. M0–M6 active counts 0, 20, 0, 56, 36, 112, 72."
+P36,Damper assignment,"M2 and M4 at 13, M6 at 13 and 25",storey,Inputs.json,"REPLACE policy. M2 and M4 have 20 devices each, M6 has 40. Other layouts have none."
+P36,Device coefficient,5200,kN/(m/s)^0.4,Inputs.json,Exponent 0.4 and Cd factor 1. Device sizing remains exploratory.
+P36,Device stiffness,362478.461,kN/m,Inputs.json,Model input. Product qualification remains open.
+P36,Mode count,40,requested,Inputs.json and Initial_Modal_Damping.json,"Inspected 80 modes for M0 and M2, 40 for others. Elastic MRSM mode counts are separate."
+P36,Rayleigh targets,2.5,% critical,Soil_C_Selected_Modal_Damping_and_Time_Step.json,Modes 1 and 20 of the gravity-preloaded nonlinear model. Other modes have different damping.
+P36,Damping terms,Mass and committed stiffness,structural region,Rayleigh_Damping_Assignment.json,See RunSettings.csv for each model’s coefficients and initial modal range.
+P36,Gravity and transient systems,UmfPack then Pardiso,solver,Nonlinear_RC_Config.json,Recorded for the current 40-window sample.
+P36,Integrator,"Newmark γ 0.5, β 0.25",average acceleration,components/nonlinear_time_history/runner_and_gui.py,Implementation uses Transformation constraints and RCM numbering.
+P36,Nominal integration step,0.0025,s,Nonlinear_RC_Config.json,Half of the matched sampling interval. Cutbacks are recorded separately.
+P36,Recovery,KRYLOV_ONLY,KrylovCurrentTangent,Case_Summary.json,All recorded attempts used current tangent. Bisection depth limit 5.
+P36,Convergence,1e-07,NormDispIncr,Case_Summary.json,No final relaxed tolerance. Failed attempts and accepted increments are distinct.
+P36,Energy check,0.05,relative error limit,Energy_Balance.json,40 numerical energy checks passed. This does not establish structural acceptance.
+P36,History storage,0.02,s,Member_History_Index.json,Member samples may omit intervening extrema. Early Loma Prieta XY M0–M5 have only the plate shear channel.
+P36,Completion,TRUNCATED_DIAGNOSTIC,status,Accepted_History_Completion_Gate.json,"No complete-record acceptance. Device, material and model verification remain open."
+Trial F held,Matched plan,14,jobs,Study33/Matched/HeldManifest.json,Gorkha and Loma Prieta XY ULS part 1 across M0–M6. No solved Trial F histories.
+Trial F held,Plate schedule,"55, 55, 50, 45, 40 then 36",mm,Study33/Matched/HeldManifest.json,"Storeys 1 to 5 respectively, then 6 through 25. Recheck load redistribution."
+Trial F held,Storey height,"4.0 typical, 3.8 at 13 and 25",m,Study33/Matched/HeldManifest.json,25 storeys with a total height of 99.6 m.
+Trial F held,Planned transient inputs,"2.5% damping, 40 modes requested, 0.0025 s, 1e-7",plan,Study33/Matched/HeldManifest.json,"Recompute modes, damping and scale for each target model. No source scale transferred."
+Trial F held,Member controls,"EA factor 0.00001, buckling, REPLACE",plan,Study33/Matched/HeldManifest.json,Separate model and configuration hashes. Candidate beam detailing requires independent validation.
+Trial F held,Wall recovery,6 whole-section and 6 plate components,375 cuts,Study33/Matched/HeldManifest.json,"Require concurrent signed values at every accepted step. This is a recorder requirement, not recovered P36 evidence."
+Trial F held,Release status,HELD,plan,Study33/Matched/HeldManifest.json,NOT_VERIFIED. Pending model-specific verification. P36 results cannot qualify Trial F.

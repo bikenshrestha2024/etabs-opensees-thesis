@@ -5,6 +5,7 @@ import csv
 import hashlib
 import io
 import math
+import re
 from collections import Counter
 from pathlib import Path
 import tkinter as tk
@@ -92,17 +93,66 @@ def _wall_display(row, cut=None):
     return row
 
 
-def _indexed(roots, identities):
+def _reviewed(roots):
+    """Prefer the newest reviewed rows across both Studio roots. Never silently downgrade."""
+    prefix = Path(DATA).parents[1].as_posix()
+    pattern = re.compile(re.escape(prefix) + r"/REVIEW_([0-9]+)/ReviewChecks\.csv")
+    candidates = []
     for root in roots:
-        key = DATA if (root / DATA).is_file() else LEGACY
+        index = root / "INDEX.csv"
+        digests = {}
+        if index.is_file():
+            with index.open(encoding="utf-8-sig", newline="") as stream:
+                for row in csv.DictReader(stream):
+                    if pattern.fullmatch(row["file"]):
+                        digests.setdefault(row["file"], []).append(row["sha256"])
+        keys = set(digests)
+        keys.update(p.relative_to(root).as_posix() for p in (root / prefix).glob("REVIEW_*/ReviewChecks.csv"))
+        for key in keys:
+            match = pattern.fullmatch(key)
+            if match:
+                candidates.append((int(match[1]), root, key, digests.get(key)))
+    if not candidates:
+        return None
+    latest = max(n for n, *_ in candidates)
+    result = None
+    for n, root, key, expected in candidates:
+        if n != latest:
+            continue
         path = root / key
         if not path.is_file():
-            continue
+            raise ValueError("Newest reviewed member table is missing.")
         raw = path.read_bytes()
-        index = report_folder.index_rows(root)
-        if index.get(key, {}).get("sha256") != hashlib.sha256(raw).hexdigest():
-            raise ValueError("Member table differs from the report index. Refresh after publication.")
-        composites = _composite_notes(root, index)
+        if expected != [hashlib.sha256(raw).hexdigest()] or (result and result[1] != raw):
+            raise ValueError("Reviewed member table differs from its index or another Studio copy.")
+        result = (key, raw)
+    return result
+
+
+def _indexed(roots, identities):
+    roots = list(dict.fromkeys(roots))
+    reviewed = _reviewed(roots)
+    if reviewed:
+        # A separately exported case can have a different identity from every
+        # model in the shared numbered archive. Preserve its own local index.
+        snapshots = csv.DictReader(io.StringIO(reviewed[1].decode("utf-8-sig")))
+        if not any(identities.get(r["layout"]) == r["model_sha256"] for r in snapshots):
+            reviewed = None
+    for root in roots:
+        if reviewed:
+            key, raw = reviewed
+            composites = {}
+        else:
+            key = DATA if (root / DATA).is_file() else LEGACY
+            path = root / key
+            if not path.is_file():
+                continue
+            raw = path.read_bytes()
+            index = report_folder.index_rows(root)
+            if index.get(key, {}).get("sha256") != hashlib.sha256(raw).hexdigest():
+                raise ValueError("Member table differs from the report index. Refresh after publication.")
+            composites = _composite_notes(root, index)
+        seen = set()
         rows = []
         for row in csv.DictReader(io.StringIO(raw.decode("utf-8-sig"))):
             if row["layout"] not in identities or identities[row["layout"]] != row["model_sha256"]:
@@ -124,7 +174,21 @@ def _indexed(roots, identities):
                     raise ValueError("A reference must stay separate from a screen.")
             elif row["ratio"]:
                 raise ValueError("Missing data cannot carry a result.")
-            rows.append(_wall_display(row, composites.get((row["model_sha256"], row["run"]))))
+            if reviewed:
+                # ReviewChecks already includes the signed cut note and exclusions.
+                identity = tuple(row[k] for k in ("layout", "method", "state", "run", "member",
+                                                  "key", "check", "object", "storey"))
+                if identity in seen:
+                    raise ValueError("Duplicate reviewed member check.")
+                seen.add(identity)
+                if row["method"] == "NLTHA" and row["ratio"] and (
+                    row["key"] == "wall_bars_concrete" or
+                    (row["key"] == "wall_bars" and row["check"] != "Minimum web bars")
+                ):
+                    raise ValueError("Unreviewed wall bar extrapolation.")
+                rows.append(row)
+            else:
+                rows.append(_wall_display(row, composites.get((row["model_sha256"], row["run"]))))
         return sorted(rows, key=lambda r: (METHODS.index(r["method"]), r["layout"], r["earthquake"],
                                            r["direction"], int(r["part"] or 0), r["state"] != "ULS",
                                            r["member"], ORDER.index(r["status"]), -float(r["ratio"] or 0)))

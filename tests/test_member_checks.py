@@ -1,6 +1,7 @@
 """Studio member screens. [REF docs/source/tests/test_member_checks.py.md]"""
 import csv
 import hashlib
+from pathlib import Path
 import tkinter as tk
 from tkinter import ttk
 
@@ -143,3 +144,44 @@ def test_method_scope_and_reference_column(tmp_path, monkeypatch):
         assert panel.method.get() == "NLTHA" and len(panel.data) == 4
     finally:
         root.destroy()
+
+
+def test_newest_review_is_used_once_and_fails_closed(tmp_path, monkeypatch):
+    """[REF docs/source/tests/test_member_checks.py.md]"""
+    src = _input(tmp_path, monkeypatch)
+    roots = [tmp_path / "REPORTS", tmp_path / "other" / "REPORTS"]
+    row = next(csv.DictReader(src.open(encoding="utf8")))
+    row.update(key="wall_shear_pier", check="Whole pier shear", member="Shear wall", basis="Signed sample")
+
+    def install(root, n, entries):
+        rel = Path(ui.DATA).parents[1] / f"REVIEW_{n}" / "ReviewChecks.csv"
+        dst = root / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        with dst.open("w", encoding="utf8", newline="") as stream:
+            w = csv.DictWriter(stream, fieldnames=list(row))
+            w.writeheader()
+            w.writerows(entries)
+        (root / "INDEX.csv").write_text(
+            f"file,sha256\n{rel.as_posix()},{hashlib.sha256(dst.read_bytes()).hexdigest()}\n", encoding="utf8"
+        )
+        return dst
+
+    def get():
+        return ui._indexed(roots, {"M6": "model"})
+
+    install(roots[0], 9, [dict(row, run="previous")])
+    newest = install(roots[1], 10, [row])
+    assert get() == [row]
+    newest.write_bytes(newest.read_bytes() + b" ")
+    with pytest.raises(ValueError, match="differs"):
+        get()
+    install(roots[1], 10, [row, row])
+    with pytest.raises(ValueError, match="Duplicate"):
+        get()
+    install(roots[1], 10, [dict(row, key="wall_bars", check="Bar fallback")])
+    with pytest.raises(ValueError, match="extrapolation"):
+        get()
+    install(roots[1], 10, [row])
+    install(roots[0], 10, [dict(row, ratio="0.8")])
+    with pytest.raises(ValueError, match="another Studio"):
+        get()
