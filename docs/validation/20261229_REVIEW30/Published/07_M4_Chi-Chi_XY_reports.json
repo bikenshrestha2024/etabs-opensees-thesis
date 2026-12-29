@@ -1,0 +1,14 @@
+[
+  {
+    "bytes": 7462059,
+    "kind": "Excel workbook",
+    "sha256": "56c46402f25888b3b05db4fd5a33b4e00d34e8529ef32679ed9a67fad5bbd2e0",
+    "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/07_M4_Chi-Chi_XY_Results_56c464.xlsx"
+  },
+  {
+    "bytes": 3352478,
+    "kind": "Word report",
+    "sha256": "eac039cf12454e2a793f06072b14ec06059cfc2c4cb810c24dfa7161a03c8055",
+    "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/07_M4_Chi-Chi_XY_Results_eac039.docx"
+  }
+]

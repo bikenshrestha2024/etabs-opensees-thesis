@@ -1,0 +1,69 @@
+{
+  "combinations": 16,
+  "config_sha256": "2f83d9ebcdd1852b07fc6e393781f1d655f79dc8fa6d3b4d417f13fadcd92c45",
+  "damper_hosts_left_out": [],
+  "design_acceptance": "NOT_VERIFIED",
+  "esm_axes": {
+    "X": {
+      "adopted_s": 1.8005763925341576,
+      "base_shear_kN": 31710.35916025168,
+      "eligibility": "ULS ESM is not permitted by the supplied data under §3.2.1: requires H<=15 m, or T1<0.5 s, or a regular structure with H<40 m. Use MRSM or nonlinear analysis as applicable.",
+      "eligible": false,
+      "empirical_s": 1.6477465536171998,
+      "rayleigh_s": 1.8005763925341576,
+      "seismic_weight_kN": 319742.77497527923
+    },
+    "Y": {
+      "adopted_s": 1.9931230709102798,
+      "base_shear_kN": 28646.96362008979,
+      "eligibility": "ULS ESM is not permitted by the supplied data under §3.2.1: requires H<=15 m, or T1<0.5 s, or a regular structure with H<40 m. Use MRSM or nonlinear analysis as applicable.",
+      "eligible": false,
+      "empirical_s": 1.5944984567282239,
+      "rayleigh_s": 2.200522810249259,
+      "seismic_weight_kN": 319742.77497527923
+    }
+  },
+  "factors": {
+    "amplifier": 2.975,
+    "kd": 0.85,
+    "r_mu": 3.5
+  },
+  "limit_state": "ULS",
+  "model_sha256": "f1bb1160b0242cabb2cb4d5625ac0e6575fbefdf4731b61e30690a0e4adc6861",
+  "site": {
+    "I": 1.0,
+    "Z": 0.35,
+    "basis": "ENTERED_BY_USER",
+    "omegas": 1.2,
+    "omegau": 1.4,
+    "rmu": 3.5,
+    "soil": "C"
+  },
+  "summary": {
+    "X": {
+      "case": "ESM_ULS_E_X_POS_PARALLEL_XEminus",
+      "design_drift": 0.006636648871735013,
+      "limit": 0.025,
+      "overturning_ratio_max": 1.0075033068184798,
+      "pdelta_ratio_at_worst_storey": 1.0091253855818496,
+      "screen": "BELOW_LIMIT",
+      "storey": 9,
+      "theta_max": 0.017241751495326797,
+      "theta_note": "BELOW_0.10_REFERENCE",
+      "theta_storey": 6
+    },
+    "Y": {
+      "case": "ESM_ULS_E_Y_POS_PARALLEL_YEplus",
+      "design_drift": 0.010017222443393155,
+      "limit": 0.025,
+      "overturning_ratio_max": 1.0110016280754202,
+      "pdelta_ratio_at_worst_storey": 1.0125513795713035,
+      "screen": "BELOW_LIMIT",
+      "storey": 10,
+      "theta_max": 0.027302699615904195,
+      "theta_note": "BELOW_0.10_REFERENCE",
+      "theta_storey": 8
+    }
+  },
+  "theta_reference": "ASCE/SEI 7 §12.8.7 label. NBC 105:2025 prints no coefficient limit."
+}

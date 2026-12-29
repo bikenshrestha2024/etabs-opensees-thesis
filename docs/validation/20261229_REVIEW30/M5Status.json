@@ -1,0 +1,32 @@
+{
+  "layout": "M5",
+  "model_sha256": "f1bb1160b0242cabb2cb4d5625ac0e6575fbefdf4731b61e30690a0e4adc6861",
+  "config_sha256": "2f83d9ebcdd1852b07fc6e393781f1d655f79dc8fa6d3b4d417f13fadcd92c45",
+  "status": "RUNNING",
+  "status_sha256": "a71d3b08bd897836211c30016051acd4d25a9dea3a6a89ed169e17320de740f2",
+  "stages": {
+    "GRAVITY": "DONE",
+    "LOAD_PATH": "DONE",
+    "IS_INITIAL": "DONE",
+    "COMBINATIONS_ULS": "DONE",
+    "RAYLEIGH_ULS": "DONE",
+    "DRIFT_ULS": "DONE",
+    "MODAL_ULS": "DONE",
+    "MRSM_ULS": "RUNNING",
+    "COMBINATIONS_SLS": "WAITING",
+    "RAYLEIGH_SLS": "WAITING",
+    "DRIFT_SLS": "WAITING",
+    "MODAL_SLS": "WAITING",
+    "MRSM_SLS": "WAITING"
+  },
+  "complete": 7,
+  "design_acceptance": "NOT_VERIFIED",
+  "hashes": {
+    "ESM_combos_ULS": "241e396277635a859b45cdcb84f180e81aff7926b405bc962e734cc80108a291",
+    "MRSM_combos_ULS": "f52be93eb31adafd0f9e9bdffa7d68faea131ade771bf79d55b0d195ad2b3c45",
+    "Rayleigh_ULS": "5b9c8d0f4a62a0c97a230dfdacf7b0ee61dde73a42b859d5233727d9645e5c42",
+    "Drift_ULS": "78a53bf6ea971248f8b3490d5eb9e2ed639f8f2edafb5d77dc023f12021b4981",
+    "Drift_rows_ULS": "ca0db53d3d2f03e63feae50987ad1f08d00c51d53d18b112ed84b2a935039cc3",
+    "Modal_ULS": "dca53b97431a9dfe4ded572614971a846d5957f9d836dcb507662979aa3b7a70"
+  }
+}

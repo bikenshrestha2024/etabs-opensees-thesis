@@ -1,0 +1,82 @@
+[
+  {
+    "layout": "M0",
+    "model_sha256": "aa5d844fe4a91faf2dbcfde3ea82e7f67c9ce8fef9ce19967356b843468f590a",
+    "config_sha256": "bc60f35b40fb3389318a2da178e49463490acf355c323d973cdfc0c3df972db0",
+    "status": "FINISHED",
+    "status_sha256": "397ed7b9377e366f740af51dda436491c88440497ace9eed6c47ac5cde27fcc4",
+    "stages": {
+      "GRAVITY": "DONE",
+      "LOAD_PATH": "DONE",
+      "IS_INITIAL": "DONE",
+      "COMBINATIONS_ULS": "DONE",
+      "RAYLEIGH_ULS": "DONE",
+      "DRIFT_ULS": "DONE",
+      "MODAL_ULS": "DONE",
+      "MRSM_ULS": "DONE",
+      "COMBINATIONS_SLS": "DONE",
+      "RAYLEIGH_SLS": "DONE",
+      "DRIFT_SLS": "DONE",
+      "MODAL_SLS": "DONE",
+      "MRSM_SLS": "DONE"
+    },
+    "complete": 13,
+    "design_acceptance": "NOT_VERIFIED",
+    "hashes": {
+      "ESM_combos_ULS": "8f285ce24b2857de48f9127ae67f433933e34ea64d1d620bb4da2898468475d4",
+      "MRSM_combos_ULS": "8e01a15d5d80c3bdaad5c90a4a40d9a540e72d3c1e75b76c7a6bba37735900f9",
+      "Rayleigh_ULS": "ccf448e8c772c46e6d05a4df3287cf09a07cddf19f46f110c18cd33a0fda61ae",
+      "Drift_ULS": "7a6145abf00978906b8d2e5138b8d2f975fdf3aa78adbfc8b9ff25c8f4a672a3",
+      "Drift_rows_ULS": "5b7b358e9a7d0db372ff62ee2f497e0785c8508d94ff9889ada1c1a0d53b95f5",
+      "Modal_ULS": "b0071c3272a323f96effa8e5b4410f9ce712587132b0e53f6ef37cae9b17bfd5",
+      "MRSM_ULS": "535ceec53ff698f27f1eb8ac07645851bcf2c5ad80320238e033b38ce45cc297",
+      "ESM_combos_SLS": "c51a6e9c3271051a5e16638a6994432e28505ad73245edf2ba13d533f2de0556",
+      "MRSM_combos_SLS": "42d23fd02d7a158065483ed79a81e772b7aecea3f0455d21781f92b277013f87",
+      "Rayleigh_SLS": "adfd7195aef5d4c0f70aa258adc867ebeee0e4d428082ae9827bbcb97aef69a4",
+      "Drift_SLS": "09f52ec594be8577d1401761aa0d1e263a92e5ba55c8034edb8a97e1a76d91c2",
+      "Drift_rows_SLS": "96ea71f5b5ab77080fbf0874137bd0b2da9ffac1a2fbc5e1d99738975c7db99f",
+      "Modal_SLS": "d9660303ee502992fa7a57425ed3cb899ac21d358d3e06527149f4d92bb51cb2",
+      "MRSM_SLS": "3ed26e339b42e49d8ca50497ed4005958ebc4e70b1e8cbc46f064578e5206bde"
+    }
+  },
+  {
+    "layout": "M1",
+    "model_sha256": "f985c536f211c41bab08f263f0c3fe9a776627b3412075952295c96d055b2854",
+    "config_sha256": "c8ea690120bf31ee23f694950da54a6b286cd3aeb0cdb9a9bff794e2bbb4b649",
+    "status": "FINISHED",
+    "status_sha256": "60d9166f20b6268518b74be6876d040e5508ad43f8a27033d9b44a3336f67aee",
+    "stages": {
+      "GRAVITY": "DONE",
+      "LOAD_PATH": "DONE",
+      "IS_INITIAL": "DONE",
+      "COMBINATIONS_ULS": "DONE",
+      "RAYLEIGH_ULS": "DONE",
+      "DRIFT_ULS": "DONE",
+      "MODAL_ULS": "DONE",
+      "MRSM_ULS": "DONE",
+      "COMBINATIONS_SLS": "DONE",
+      "RAYLEIGH_SLS": "DONE",
+      "DRIFT_SLS": "DONE",
+      "MODAL_SLS": "DONE",
+      "MRSM_SLS": "DONE"
+    },
+    "complete": 13,
+    "design_acceptance": "NOT_VERIFIED",
+    "hashes": {
+      "ESM_combos_ULS": "df09cc1e5f169ef536eaec1703fe67bf5688e2cf32ace772b6657305971cb6f8",
+      "MRSM_combos_ULS": "03f93b6376e5fb80ee8ff8001677623634e0f14cd0cc6e669ba0e79e93822916",
+      "Rayleigh_ULS": "2ae74080a4b1c1f32b68dd5f2492a05eb08ff6d4117d5b074d4d7dbd14f4da95",
+      "Drift_ULS": "8ee958fd042ed86a294669231c62941b9788121af0e03b4acdad944192ab26fc",
+      "Drift_rows_ULS": "235b6ad117c022be8e501ffd253cec76d5b2d785b04435ab490b92999082b466",
+      "Modal_ULS": "d68e8679dc969bb09d0649eabae8544a2b808124a9c0aa820fff2f634a2d7add",
+      "MRSM_ULS": "018acbcf08d408cb9bcc1782d71828788184510ee1e514c21329fb8d97b8125a",
+      "ESM_combos_SLS": "d7aaad5451c15027798847b1a4aa716c5e560dddc5eeb27580d4ee9cd6309d2a",
+      "MRSM_combos_SLS": "f52da4bac01c44f76bc409e129c96bd877809ce58f69fe43966841ef156e23dd",
+      "Rayleigh_SLS": "d69a6fe26dd901a42f4200c9a0dc9bb8ffe8fac22c4785eb6ef52b4fe3ce4563",
+      "Drift_SLS": "9d5cf70b82b6f76be10ce4ed502617de9fc3782a8d633c687a3bad26367dd20d",
+      "Drift_rows_SLS": "5f290b5bf8d491bbf7bdf02b527f8ad47e6b2bf8ccfe06300a506511925f6004",
+      "Modal_SLS": "656116a41958241af515ec43a0920d3d21a729818cf9ec4be8224212c9580ad3",
+      "MRSM_SLS": "3871bab21f70c03b5917e85adb4a4b0397d42125ecea6e5f5fe9496f75f992fb"
+    }
+  }
+]
