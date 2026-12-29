@@ -1,0 +1,101 @@
+node,beam,end,axis,source,slot_gap_mm,offsets_mm,min_inside_mm,status
+1301,1189,START,Y,Shift55,38.0,0 263 498 510,181.840152,Projection only
+1301,1197,START,X,Shift55,38.0,0 263 498 510,195.0,Projection only
+1302,1189,END,Y,Shift55,38.0,0 263 498 510,181.840152,Projection only
+1302,1205,START,X,Shift55,38.0,0 263 498 510,195.0,Projection only
+1303,259,START,Y,Shift55,38.0,0 263 498 510,195.0,Projection only
+1303,351,START,X,Shift55,38.0,0 263 498 510,181.840152,Projection only
+1304,259,END,Y,Shift55,26.0,0 238 318 522,40.0,Projection only
+1304,269,START,Y,Incident,28.0,238 318 338,40.0,Projection only
+1304,379,START,X,Incident,26.0,0 238 318 522,40.0,Projection only
+1304,1197,END,X,Shift55,26.0,0 238 318 522,40.0,Projection only
+1305,269,END,Y,Incident,28.0,0 238 318 338,40.0,Projection only
+1305,279,START,Y,Shift55,26.0,0 238 318 522,40.0,Projection only
+1305,395,START,X,Incident,26.0,0 238 318 522,40.0,Projection only
+1305,1205,END,X,Shift55,26.0,0 238 318 522,40.0,Projection only
+1306,279,END,Y,Shift55,38.0,0 263 498 510,195.0,Projection only
+1306,413,START,X,Shift55,38.0,0 263 498 510,181.840152,Projection only
+1307,287,START,Y,Four Y,26.0,172 240 308 518,36.0,Projection only
+1307,351,END,X,Shift55,26.0,0 238 318 522,40.0,Projection only
+1307,361,START,X,Shift55,26.0,0 238 318 522,40.0,Projection only
+1310,295,END,Y,Four Y,26.0,172 240 308 518,36.0,Projection only
+1310,413,END,X,Shift55,26.0,0 238 318 522,40.0,Projection only
+1310,423,START,X,Shift55,26.0,0 238 318 522,40.0,Projection only
+1319,303,START,Y,Incident,38.0,0 263 498 510,195.0,Projection only
+1319,361,END,X,Shift55,38.0,0 263 498 510,112.007922,Projection only
+1319,371,START,X,Shift55,38.0,0 263 498 510,112.007922,Projection only
+1322,311,END,Y,Incident,38.0,0 263 498 510,195.0,Projection only
+1322,423,END,X,Shift55,38.0,0 263 498 510,112.007922,Projection only
+1322,433,START,X,Shift55,38.0,0 263 498 510,112.007922,Projection only
+1332,321,START,Y,Four Y,26.0,172 240 308 518,36.0,Projection only
+1332,371,END,X,Shift55,26.0,0 238 318 522,40.0,Projection only
+1332,597,START,X,Shift55,26.0,0 238 318 522,40.0,Projection only
+1335,331,END,Y,Four Y,26.0,172 240 308 518,36.0,Projection only
+1335,433,END,X,Shift55,26.0,0 238 318 522,40.0,Projection only
+1335,567,START,X,Shift55,26.0,0 238 318 522,40.0,Projection only
+1336,589,START,Y,Shift55,38.0,0 263 498 510,195.0,Projection only
+1336,597,END,X,Shift55,38.0,0 263 498 510,181.840152,Projection only
+1337,341,START,Y,Incident,28.0,238 318 338,40.0,Projection only
+1337,387,END,X,Incident,26.0,0 238 318 522,40.0,Projection only
+1337,589,END,Y,Shift55,26.0,0 238 318 522,40.0,Projection only
+1337,1102,START,X,Shift55,26.0,0 238 318 522,40.0,Projection only
+1338,341,END,Y,Incident,28.0,0 238 318 338,40.0,Projection only
+1338,403,END,X,Incident,26.0,0 238 318 522,40.0,Projection only
+1338,559,START,Y,Shift55,26.0,0 238 318 522,40.0,Projection only
+1338,1110,START,X,Shift55,26.0,0 238 318 522,40.0,Projection only
+1339,559,END,Y,Shift55,38.0,0 263 498 510,195.0,Projection only
+1339,567,END,X,Shift55,38.0,0 263 498 510,181.840152,Projection only
+1340,1094,START,Y,Shift55,38.0,0 263 498 510,181.840152,Projection only
+1340,1102,END,X,Shift55,38.0,0 263 498 510,195.0,Projection only
+1341,1094,END,Y,Shift55,38.0,0 263 498 510,181.840152,Projection only
+1341,1110,END,X,Shift55,38.0,0 263 498 510,195.0,Projection only
+2501,1219,START,Y,Shift55,38.0,0 263 498 510,181.840152,Projection only
+2501,1220,START,X,Shift55,38.0,0 263 498 510,195.0,Projection only
+2502,1219,END,Y,Shift55,38.0,0 263 498 510,181.840152,Projection only
+2502,1221,START,X,Shift55,38.0,0 263 498 510,195.0,Projection only
+2503,515,START,Y,Shift55,38.0,0 263 498 510,195.0,Projection only
+2503,525,START,X,Shift55,38.0,0 263 498 510,181.840152,Projection only
+2504,515,END,Y,Shift55,38.0,0 263 498 510,107.026457,Projection only
+2504,516,START,Y,Incident,94.0,266 276,112.860542,Projection only
+2504,528,START,X,Incident,38.0,0 263 498 510,195.0,Projection only
+2504,1220,END,X,Shift55,38.0,0 263 498 510,195.0,Projection only
+2505,516,END,Y,Incident,94.0,266 276,112.860542,Projection only
+2505,517,START,Y,Shift55,38.0,0 263 498 510,107.026457,Projection only
+2505,530,START,X,Incident,38.0,0 263 498 510,195.0,Projection only
+2505,1221,END,X,Shift55,38.0,0 263 498 510,195.0,Projection only
+2506,517,END,Y,Shift55,38.0,0 263 498 510,195.0,Projection only
+2506,532,START,X,Shift55,38.0,0 263 498 510,181.840152,Projection only
+2507,518,START,Y,Incident,38.0,0 263 498 510,195.0,Projection only
+2507,525,END,X,Shift55,38.0,0 263 498 510,112.007922,Projection only
+2507,526,START,X,Shift55,38.0,0 263 498 510,112.007922,Projection only
+2510,519,END,Y,Incident,38.0,0 263 498 510,195.0,Projection only
+2510,532,END,X,Shift55,38.0,0 263 498 510,112.007922,Projection only
+2510,533,START,X,Shift55,38.0,0 263 498 510,112.007922,Projection only
+2519,520,START,Y,Incident,38.0,0 263 498 510,195.0,Projection only
+2519,526,END,X,Shift55,38.0,0 263 498 510,112.007922,Projection only
+2519,527,START,X,Shift55,38.0,0 263 498 510,112.007922,Projection only
+2522,521,END,Y,Incident,38.0,0 263 498 510,195.0,Projection only
+2522,533,END,X,Shift55,38.0,0 263 498 510,112.007922,Projection only
+2522,534,START,X,Shift55,38.0,0 263 498 510,112.007922,Projection only
+2532,522,START,Y,Incident,38.0,0 263 498 510,195.0,Projection only
+2532,527,END,X,Shift55,38.0,0 263 498 510,112.007922,Projection only
+2532,608,START,X,Shift55,38.0,0 263 498 510,112.007922,Projection only
+2535,523,END,Y,Incident,38.0,0 263 498 510,195.0,Projection only
+2535,534,END,X,Shift55,38.0,0 263 498 510,112.007922,Projection only
+2535,578,START,X,Shift55,38.0,0 263 498 510,112.007922,Projection only
+2536,607,START,Y,Shift55,38.0,0 263 498 510,195.0,Projection only
+2536,608,END,X,Shift55,38.0,0 263 498 510,181.840152,Projection only
+2537,524,START,Y,Incident,94.0,266 276,112.860542,Projection only
+2537,529,END,X,Incident,38.0,0 263 498 510,195.0,Projection only
+2537,607,END,Y,Shift55,38.0,0 263 498 510,107.026457,Projection only
+2537,1125,START,X,Shift55,38.0,0 263 498 510,195.0,Projection only
+2538,524,END,Y,Incident,94.0,266 276,112.860542,Projection only
+2538,531,END,X,Incident,38.0,0 263 498 510,195.0,Projection only
+2538,577,START,Y,Shift55,38.0,0 263 498 510,107.026457,Projection only
+2538,1126,START,X,Shift55,38.0,0 263 498 510,195.0,Projection only
+2539,577,END,Y,Shift55,38.0,0 263 498 510,195.0,Projection only
+2539,578,END,X,Shift55,38.0,0 263 498 510,181.840152,Projection only
+2540,1124,START,Y,Shift55,38.0,0 263 498 510,181.840152,Projection only
+2540,1125,END,X,Shift55,38.0,0 263 498 510,195.0,Projection only
+2541,1124,END,Y,Shift55,38.0,0 263 498 510,181.840152,Projection only
+2541,1126,END,X,Shift55,38.0,0 263 498 510,195.0,Projection only

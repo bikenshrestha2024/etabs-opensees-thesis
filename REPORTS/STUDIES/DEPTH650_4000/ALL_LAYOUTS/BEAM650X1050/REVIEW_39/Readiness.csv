@@ -1,0 +1,15 @@
+layout,event,XY_start_s,duration_s,body,header,fixed_cages,interface,motion,readiness,solver_started,model_sha256
+M0,Gorkha,41.785,7.5,55 mm verified,1500 mm only,No revised joint model,Restraint and slip unverified,"Samples match, scale open",HOLD,False,49ff06d50552ac0138b881c0b891f8dca9cc8796e9434c6a6cb2eec3b9e95a1d
+M0,Loma Prieta,4.355,5.5,55 mm verified,1500 mm only,No revised joint model,Restraint and slip unverified,"Samples match, scale open",HOLD,False,49ff06d50552ac0138b881c0b891f8dca9cc8796e9434c6a6cb2eec3b9e95a1d
+M1,Gorkha,41.785,7.5,55 mm verified,1500 mm only,No revised joint model,Restraint and slip unverified,"Samples match, scale open",HOLD,False,c1b4d0bb81f2b1ef21bf3738437f388b054cafc9fa6f5d9b261af5be8b247697
+M1,Loma Prieta,4.355,5.5,55 mm verified,1500 mm only,No revised joint model,Restraint and slip unverified,"Samples match, scale open",HOLD,False,c1b4d0bb81f2b1ef21bf3738437f388b054cafc9fa6f5d9b261af5be8b247697
+M2,Gorkha,41.785,7.5,55 mm verified,1500 mm only,No revised joint model,Restraint and slip unverified,"Samples match, scale open",HOLD,False,9df608260f490a1ea5ae672d57d880767cb226859115100836aaebb8ab8d45b2
+M2,Loma Prieta,4.355,5.5,55 mm verified,1500 mm only,No revised joint model,Restraint and slip unverified,"Samples match, scale open",HOLD,False,9df608260f490a1ea5ae672d57d880767cb226859115100836aaebb8ab8d45b2
+M3,Gorkha,41.785,7.5,55 mm verified,1500 mm only,No revised joint model,Restraint and slip unverified,"Samples match, scale open",HOLD,False,dfb414f16b0eb6a951d992ddbbacfffd6bb4e2e0e7251cc3d02e54eb304678b2
+M3,Loma Prieta,4.355,5.5,55 mm verified,1500 mm only,No revised joint model,Restraint and slip unverified,"Samples match, scale open",HOLD,False,dfb414f16b0eb6a951d992ddbbacfffd6bb4e2e0e7251cc3d02e54eb304678b2
+M4,Gorkha,41.785,7.5,55 mm verified,1500 mm only,No revised joint model,Restraint and slip unverified,"Samples match, scale open",HOLD,False,7498c53399f6d11fa2fa64670e253c55b20573bca76325d9e4a9558bfce6cec9
+M4,Loma Prieta,4.355,5.5,55 mm verified,1500 mm only,No revised joint model,Restraint and slip unverified,"Samples match, scale open",HOLD,False,7498c53399f6d11fa2fa64670e253c55b20573bca76325d9e4a9558bfce6cec9
+M5,Gorkha,41.785,7.5,55 mm verified,1500 mm only,No revised joint model,Restraint and slip unverified,"Samples match, scale open",HOLD,False,80165bc0a07cc0f4de0f85a740d4a1e6b9da0a1bfb23152896c235996cef07fe
+M5,Loma Prieta,4.355,5.5,55 mm verified,1500 mm only,No revised joint model,Restraint and slip unverified,"Samples match, scale open",HOLD,False,80165bc0a07cc0f4de0f85a740d4a1e6b9da0a1bfb23152896c235996cef07fe
+M6,Gorkha,41.785,7.5,55 mm verified,1500 mm only,No revised joint model,Restraint and slip unverified,"Samples match, scale open",HOLD,False,44b047cb80f209bce63df7cb1da2de21eea45b4eedb018eb6b0d0c07eb009aba
+M6,Loma Prieta,4.355,5.5,55 mm verified,1500 mm only,No revised joint model,Restraint and slip unverified,"Samples match, scale open",HOLD,False,44b047cb80f209bce63df7cb1da2de21eea45b4eedb018eb6b0d0c07eb009aba

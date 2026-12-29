@@ -1,0 +1,10 @@
+thickness_mm,EA_factor,role,stress,layout,beam,zone,over,status
+20,1.0,Wall,0.989246,M1,287,END,0,Y receiver sensitivity only
+20,1.0,Middle,1.031535,M1,287,MIDDLE,12,Y receiver sensitivity only
+20,1.0,Opposite,1.069051,M1,287,START,12,Y receiver sensitivity only
+19,0.952459,Wall,0.944323,M1,287,END,0,Y receiver sensitivity only
+19,0.952459,Middle,0.98475,M1,287,MIDDLE,0,Y receiver sensitivity only
+19,0.952459,Opposite,1.020591,M1,287,START,12,Y receiver sensitivity only
+18,0.904658,Wall,0.899156,M1,287,END,0,Y receiver sensitivity only
+18,0.904658,Middle,0.937709,M1,287,MIDDLE,0,Y receiver sensitivity only
+18,0.904658,Opposite,0.971867,M1,287,START,0,Y receiver sensitivity only

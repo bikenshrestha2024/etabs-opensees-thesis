@@ -1,0 +1,7 @@
+web_mm,storey_mm,edge_nominal_kN_mm,HBE_nominal_kN,VBE_uniform_shear_kN,expected_plate_kN,expected_plate_couple_kNm,ideal_chord_kN,VBE_I_proxy_mm4,VBE_solid600_depth_proxy_mm,HBE_I_termination_proxy_mm4,min19_full_plate_only,scope
+2000,3800,11.385,22770.0,43263.0,25047.0,95178.6,47589.3,17775784400.0,708.4125666323081,717894736.8421053,403,"No active RC, gravity or collector demand included. Centreline spans assumed"
+2000,4000,11.385,22770.0,45540.0,25047.0,100188.0,50094.0,21824000000.0,758.5568180289949,682000000.0,403,"No active RC, gravity or collector demand included. Centreline spans assumed"
+4000,3800,11.385,45540.0,43263.0,50094.0,190357.2,47589.3,8887892200.0,562.267426749809,11486315789.473684,806,"No active RC, gravity or collector demand included. Centreline spans assumed"
+4000,4000,11.385,45540.0,45540.0,50094.0,200376.0,50094.0,10912000000.0,602.0669454584383,10912000000.0,806,"No active RC, gravity or collector demand included. Centreline spans assumed"
+6000,3800,11.385,68310.0,43263.0,75141.0,285535.8,47589.3,5925261466.666667,491.1858399661811,58149473684.21052,1209,"No active RC, gravity or collector demand included. Centreline spans assumed"
+6000,4000,11.385,68310.0,45540.0,75141.0,300564.0,50094.0,7274666666.666667,525.9539220159464,55241999999.99999,1209,"No active RC, gravity or collector demand included. Centreline spans assumed"
