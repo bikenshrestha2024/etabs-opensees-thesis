@@ -1,0 +1,25 @@
+{
+  "task": "Issue 75. Stage the isolated M5 receiver worker for 19 windows per arm without disturbing the L5R40 or T1 jobs.",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-30T05:13:09Z",
+  "branch": "main",
+  "base_sha": "7ed7a69a",
+  "edited_paths": [
+    ".gitattributes",
+    "docs/validation/20261230_RECEIVER_WORKER/README.md",
+    "docs/validation/20261230_RECEIVER_WORKER/runtime48.py",
+    "docs/validation/20261230_RECEIVER_WORKER/test_runtime48.py",
+    "docs/validation/20261230_RECEIVER_WORKER/test_worker48.py",
+    "docs/validation/20261230_RECEIVER_WORKER/worker48.py",
+    "engineering/agent_edits/2026-12-30/receiver_worker.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md"
+  ],
+  "existing_code_search": "Read Study42 single case, batch and continuation controls, Study46 column and brace models, Study47 adapter and TBI controls, and the frozen assembly and recorder implementations.",
+  "finding": "The Study42 guard predates independent T1 jobs. Native assembly appends the wall edge material tags after installation. A raw declaration compared without those tags would reject a valid assembly.",
+  "change": "Stage separate protected worker and runtime with empty TBI receipt pins. Compare the final wall edge map, strict clocks, brace and hinge identities, signed cuts and dual column ends. Preserve all existing controls.",
+  "result": "Verified physical input inventories and both component orders offline. Awaiting independent unloaded TBI evidence and an idle slot. No proxy-bound inspection, solver launch, or member approval.",
+  "test_result": "Eleven tests passed. Checked all 38 planned identities, two native motion orientations, and control readback for 3200 shell edges and 3161 states. Reviews 45 to 47 verified offline.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED"
+}
