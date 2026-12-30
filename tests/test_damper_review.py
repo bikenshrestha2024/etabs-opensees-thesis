@@ -154,3 +154,35 @@ def test_document_button_rejects_an_unindexed_replacement(tmp_path, monkeypatch)
     path.write_bytes(b"changed")
     review.Dampers._open(panel, "docx")
     assert calls == [str(path)] and "unavailable" in errors["text"]
+
+
+def test_new_t1_results_preserve_stage_and_level():
+    from pathlib import Path
+    directory = Path(__file__).resolve().parents[1] / "REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/FVD_T1"
+    evidence = review._trial_evidence(directory)
+    rows = list(review._t1_rows(evidence, "5200"))
+    assert len(rows) == 10
+    assert rows[4][1:] == ("2,643.65", "2,494.22", "2,487.17", "2,248.70")
+    assert "Kobe XY" in rows[2][4] and "Northridge XY" in rows[3][4]
+    assert rows[-1][2:] == ("Pending",) * 3
+    for cd in ("4800", "5800"):
+        assert list(review._t1_rows(evidence, cd))[-1][1:] == ("No NLTHA",) * 4
+    members = dict((row[0],row[1]) for row in review._trial_members(evidence[2]))
+    assert "1.3434" in members["Steel plate"] and "1.0300" in members["Column"]
+    assert members["Brace"] == "Absent" and members["Joint"] == "Missing"
+
+
+def test_new_t1_reader_rejects_inconsistent_margins(monkeypatch):
+    from pathlib import Path
+    directory = Path(__file__).resolve().parents[1] / "REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/FVD_T1"
+    verified = review.plate_comparison._verified
+
+    def conflicting(path, digest):
+        rows = list(verified(path, digest))
+        if path.name == "Sizing.csv":
+            rows[0]["force_check_kN"] = "99"
+        return rows
+
+    monkeypatch.setattr(review.plate_comparison, "_verified", conflicting)
+    with pytest.raises(ValueError, match="margins"):
+        review._trial_evidence(directory)

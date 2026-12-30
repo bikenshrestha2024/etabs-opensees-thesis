@@ -111,6 +111,89 @@ def _member_rows(members, view):
         yield (family, *(group.get(m, {}).get(view, "Missing") for m in _LAYOUTS))
 
 
+def _trial_evidence(folder):
+    """Read the isolated sweep and the completed M2 check separately."""
+    entries = _index(folder)
+
+    def load(name):
+        return list(plate_comparison._verified(folder / name, entries[name]))
+
+    sizing = load("Sizing.csv")
+    by_key = {(r["layout"], r["level"], r["Cd"]): r for r in sizing}
+    if len(sizing) != 12 or set(by_key) != {(*p, c) for p in _LEVELS for c in ("4800", "5200", "5800")}:
+        raise ValueError("Expected one row per level and coefficient")
+    for r in sizing:
+        for k in ("force_kN", "piston_mm", "speed_m_s", "work_kJ", "force_check_kN", "travel_check_mm"):
+            if not math.isfinite(float(r[k])) or float(r[k]) <= 0:
+                raise ValueError("Invalid full-record peak")
+        force = max(float(r["force_kN"]), 1.15 * float(r["Cd"]) * (1.30 * float(r["speed_m_s"])) ** .4)
+        if not (math.isclose(force, float(r["force_check_kN"])) and
+                math.isclose(10 + 1.30 * float(r["piston_mm"]), float(r["travel_check_mm"]))):
+            raise ValueError("Inconsistent damper margins")
+    actual, = load("Actual.csv")
+    if (actual["layout"], actual["level"], actual["event"], actual["axis"], actual["legs"],
+            actual["states"], float(actual["seconds"])) != ("M2", "13", "Loma Prieta", "XY", "20", "2249", 5.5):
+        raise ValueError("Unexpected NLTHA evidence")
+    checks = load("MemberChecks.csv")
+    items = {r["key"]: r for r in checks}
+    if len(items) != len(checks) or len(items) != 46:
+        raise ValueError("Missing or duplicate M2 check")
+    for k, c in (("force_check_kN", "damper_force"), ("travel_check_mm", "damper_stroke")):
+        if not math.isclose(float(actual[k]), float(items[c]["demand"])):
+            raise ValueError("Conflicting M2 peaks")
+    return by_key, actual, items
+
+
+def _t1_rows(evidence, cd):
+    sizing, actual, _ = evidence
+    def level(key):
+        r = sizing[(*key, cd)]
+        def checked(field, limit):
+            return f"{float(r[field]):,.2f}" + (" OVER" if float(r[field]) > limit else "")
+        def driver(k, digits):
+            return f"{float(r[k]):,.{digits}f} · {r[k + '_motion']}"
+        yield f"20 / {0 if key[0]=='M2' else 36}"
+        yield f"{int(cd):,} / 0.4 / 362,478"
+        yield driver("force_kN", 1)
+        yield driver("speed_m_s", 4)
+        yield checked("force_check_kN", 3000)
+        yield driver("piston_mm", 2)
+        yield checked("travel_check_mm", 125)
+        yield driver("work_kJ", 1)
+        yield f"{float(r['drift_pct']):.4f}%"
+        if cd != "5200":
+            yield "No NLTHA"
+        elif key[0] == "M2":
+            yield f"{float(actual['force_check_kN']):,.1f} kN / {float(actual['travel_check_mm']):.2f} mm"
+        else:
+            yield "Pending"
+    labels = ("Devices / braces", "Cd / α / K (kN/m)", "Peak force (kN)", "Piston speed (m/s)",
+              "Force check vs 3,000 kN", "Piston stroke (mm)", "Stroke check vs ±125 mm",
+              "Peak leg work (kJ)", "Nominal drift · layout", "NLTHA · Loma XY · checks")
+    yield from zip(labels, *(level(k) for k in _LEVELS), strict=True)
+
+
+def _trial_members(items):
+    specs = {
+        "Beam": ("beam_shear_torsion", "V+T", "beam_yield", "yield"),
+        "Column": ("column_shear", "Shear", "column_pmm_sample", "PMM*"),
+        "Shear wall": ("wall_shear_pier", "Pier", "signed_net_RC_stress", "RC"),
+        "Steel plate": ("signed_plate_shear", "Shear", "signed_plate_NMV", "N–M–V"),
+        "Coupling beam": ("coupling_turn", "Rotation", "coupling_design_ref", "diagonal"),
+        "FVD": ("damper_force", "Force", "damper_stroke", "travel"),
+    }
+    for family in _FAMILIES:
+        if family in specs:
+            key, label, other, desc = specs[family]
+            a, b = items[key], items[other]
+            ref = " ref" if b["role"] == "Comparison" else ""
+            alert = " OVER" if "OVER" in (a["status"], b["status"]) else ""
+            text = f"{label} {float(a['ratio']):.4f} · {desc}{ref} {float(b['ratio']):.4f}{alert}"
+        else:
+            text = "Absent" if family == "Brace" else "Missing"
+        yield family, text, "Pending", "Pending"
+
+
 def _activity(root, rows):
     # Take active status from Studio's existing worker checks. Queue.json can outlive its process.
     active = []
@@ -186,11 +269,15 @@ class Dampers:
         bar.pack(fill="x")
         for name, ext in (("Word", "docx"), ("Excel", "xlsx")):
             ttk.Button(bar, text=name, command=lambda s=ext: self._open(s)).pack(side="right", padx=3)
+        self.basis = ttk.Combobox(bar, state="readonly", width=21,
+                                 values=("T1 · Cd 5200", "T1 · Cd 4800", "T1 · Cd 5800", "P36 · earlier NLTHA"))
+        self.basis.current(0)
+        self.basis.pack(side="left", padx=3)
+        self.basis.bind("<<ComboboxSelected>>", lambda e: self.follow(self.rows, True))
         self.live = ttk.Label(bar, foreground="#09576b", wraplength=950)
         self.live.pack(side="left", fill="x", expand=True)
-        ttk.Label(self.box, text="P36 short intervals   ·   Separate peaks per device   ·   Cd in kN(s/m)^α"
-                  "   ·   ¹ Elastic frame with nonlinear dampers, governing motion for the whole layout.",
-                  foreground="#09576b", wraplength=1200).pack(anchor="w", pady=3)
+        self.subtitle = ttk.Label(self.box, foreground="#09576b", wraplength=1200)
+        self.subtitle.pack(anchor="w", pady=3)
         self.warning = ttk.Label(self.box, foreground="#8d4100", wraplength=1050)
         self.warning.pack(anchor="w")
         split = ttk.Panedwindow(self.box, orient="vertical")
@@ -202,32 +289,40 @@ class Dampers:
         choose = ttk.Frame(bottom)
         choose.pack(fill="x", pady=5)
         ttk.Label(choose, text="Member checks", foreground="#09576b").pack(side="left")
-        self.mode = ttk.Combobox(choose, state="readonly", values=tuple(_VIEWS), width=23)
+        self.mode = ttk.Combobox(choose, state="readonly", values=("T1 · Loma XY", *tuple(_VIEWS)), width=23)
         self.mode.current(0)
         self.mode.pack(side="left", padx=10)
         self.mode.bind("<<ComboboxSelected>>", lambda e: self._show())
-        ttk.Label(choose, text="Elastic results and earlier P36 peaks cannot confirm a Trial 1 NLTHA pass.",
+        ttk.Label(choose, text="*Sampled PMM · ref = comparison · T1 member checks use Cd 5,200 only.",
                   foreground="#8d4100").pack(side="left")
         frame, self.checks = _table(bottom, ("Member", *_LAYOUTS), len(_FAMILIES))
         frame.pack(fill="both", expand=True)
         self.loaded = True
 
     def _open(self, extension):
-        path = self.folder / f"FVD_M246.{extension}"
+        folder = self.folder
+        if hasattr(self, "basis") and self.basis.current() != 3:
+            folder = folder.parent / "FVD_T1"
+        path = folder / f"{folder.name}.{extension}"
         try:
-            if hashlib.sha256(path.read_bytes()).hexdigest() != _index(self.folder)[path.name]:
+            if hashlib.sha256(path.read_bytes()).hexdigest() != _index(folder)[path.name]:
                 raise ValueError(f"Check the indexed copy of {path.name}")
             os.startfile(str(path))
         except _ERRORS as exc:
             self.warning.configure(text=f"Report unavailable · {exc}")
 
     def _show(self):
-        _fill(self.checks, _member_rows(self.members, _VIEWS[self.mode.get()]))
+        if not self.members:
+            return
+        if self.mode.current() == 0:
+            _fill(self.checks, _trial_members(self.t1[2]))
+        else:
+            _fill(self.checks, _member_rows(self.members, _VIEWS[self.mode.get()]))
 
     def show_checks(self):
         """Handle the monitor's member button. [REF docs/source/components/ui/damper_review.py.md]"""
         self.follow(self.rows)
-        self.mode.set("P36 · NLTHA")
+        self.mode.current(0)
         self._show()
 
     def follow(self, rows, force=False):
@@ -242,9 +337,18 @@ class Dampers:
         if force:
             try:
                 summary, self.members = _read(self.folder)
-                _fill(self.peaks, _demand_rows(summary))
+                self.t1 = _trial_evidence(self.folder.parent / "FVD_T1")
+                summary[0]["trial_status"] = "Loma XY · 5.50 s done"
+                if self.basis.current() == 3:
+                    self.subtitle.configure(text="Earlier P36 short intervals · ¹ Earlier elastic frame and nonlinear dampers")
+                    _fill(self.peaks, _demand_rows(summary))
+                else:
+                    self.subtitle.configure(text="T1 full records · 96 elastic modes with nonlinear devices · "
+                                             "8 pairs × 2 directions × 3 property factors · Last row uses terminal travel.")
+                    _fill(self.peaks, _t1_rows(self.t1, self.basis.get().split()[-1]))
                 self._show()
-                self.warning.configure(text="")
+                self.warning.configure(text="M2 Loma XY · 23 screen entries within · 11 comparisons above one · "
+                                       "4 gaps · No M4 or M6 building NLTHA in this review.")
             except _ERRORS as exc:
                 self.members = {}
                 for table in (self.peaks, self.checks):

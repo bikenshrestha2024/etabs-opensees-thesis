@@ -1,0 +1,47 @@
+family,key,check,role,status,ratio,demand,capacity,unit,storey,object,record_s,rows,above,coverage
+Beam,beam_core,Compression proxy,Comparison,WITHIN,0.270313,0.270313,1.0,ratio of the strain limit,12,396,,3300,0,Publisher compression proxy. Native concrete governs.
+Beam,beam_cover,Cover loss reference,Comparison,WITHIN,0.8817483333333334,0.00529049,0.006,strain,17,317 / 100515,,3300,0,Member envelope or project comparison
+Beam,beam_uncapped,Uncapped torque sensitivity,Comparison,WITHIN,0.7765044808452568,1175.682589017428,1514.0705791390276,kN,5,810 / 102790,8.494999866485596,3300,0,276 saved samples
+Beam,beam_yield,Bar yield reference,Comparison,REVIEW,12.2109,12.2109,1.0,ratio,22,462 / 101227,,3300,1465,Member envelope or project comparison
+Beam,beam_history,Simultaneous shear and torsion,Coverage,GAP,,,,,,,,0,,"276 sampled states. 1,973 states lack these paired member channels."
+Beam,beam_core_native,Native confined core strain,Screen,WITHIN,0.48137533325035586,0.004265452,0.008860969196736146,strain,17,317 / 100515,,3300,0,All-step concrete envelopes
+Beam,beam_shear,Shear,Screen,WITHIN,0.7102427645316063,1007.08,1417.9377112896786,kN,14,378,,3300,0,Member envelope or project comparison
+Beam,beam_shear_torsion,Shear with the torsion of the same moment,Screen,WITHIN,0.7765044808452568,1175.682589017428,1514.0705791390276,kN,5,810,,3300,0,276 saved samples
+Brace,brace,Steel braces,Coverage,ABSENT,,,,,,,,0,,20 hosts replaced. No retained brace in M2.
+Column,column_axial,Axial compression with gravity,Comparison,REVIEW,1.1338823142669296,34492.7,30420.0,kN,1,220,,450,31,Member envelope or project comparison
+Column,column_core,Compression proxy,Comparison,WITHIN,0.146956,0.146956,1.0,ratio of the strain limit,1,1075,,450,0,Publisher compression proxy. Native concrete governs.
+Column,column_cover,Cover loss reference,Comparison,WITHIN,0.25524166666666664,0.00153145,0.006,strain,1,1075 / 103330,,450,0,Member envelope or project comparison
+Column,column_pmm_sample,Axial and biaxial bending,Comparison,REVIEW,1.0299744899099061,1.0299744899099061,1.0,ratio,25,193 / J,9.835000000000154,248400,5,900 ends at 276 matched samples. Installed Fe550.
+Column,column_yield,Bar yield reference,Comparison,WITHIN,0.867649,0.867649,1.0,ratio,25,193 / 100193,,450,0,Member envelope or project comparison
+Column,column_pmm,Axial and biaxial bending,Coverage,GAP,,,,,,,,0,,"1,973 states lack simultaneous end moments."
+Column,column_core_native,Native confined core strain,Screen,WITHIN,0.14573838968299366,0.00141572,0.009714118586595044,strain,1,1075 / 103330,,450,0,All-step concrete envelopes
+Column,column_shear,Shear,Screen,WITHIN,0.51988413486055,3029.35,5826.971428571428,kN,13,29,,450,0,Member envelope or project comparison
+Coupling beam,coupling_design_ref,Diagonal shear reference,Comparison,REVIEW,1.1494469935829117,4005.906,3485.0724064389374,kN,15,833,,100,84,Member envelope or project comparison
+Coupling beam,coupling_shear,Shear,Comparison,REVIEW,1.0000188844171332,4005.906,4005.8303522286637,kN,15,833,,100,83,Member envelope or project comparison
+Coupling beam,coupling_turn,Hinge rotation after yield,Screen,WITHIN,0.1927527594672021,6.75532,35.04655403467494,mrad,15,833,,100,0,Member envelope or project comparison
+FVD,device_sign,Work sign,Coverage,GAP,,,,,,,,0,,Ledger reconciled. Sign unverified.
+FVD,damper_force,Force with the design margins,Screen,WITHIN,0.7742445167270126,2322.7335501810376,3000.0,kN,13,Y,,2,0,20 legs. Margins applied once. Two axis envelopes.
+FVD,damper_stroke,Stroke with the design margins,Screen,WITHIN,0.33543075541162226,41.928844426452784,125.0,mm,13,Y,,2,0,20 legs. Margins applied once. Two axis envelopes.
+Joint,joint,Joint response,Coverage,GAP,,,,,,,,0,,Elastic checks only.
+Shear wall,signed_net_RC_stress,Net concrete stress,Comparison,REVIEW,1.6468522258879152,1.6468522258879152,1.0,ratio,2,X12_Z4-6.5_X10-14@4,8.364999999999936,375,51,"2,249 accepted states"
+Shear wall,wall_bars_concrete,Gross RC bar reference without plate,Comparison,WITHIN,0.9239146607887787,580.5127021755867,628.3185307179588,mm²,8,X6_Z28-30.5_X10-14,,136,0,Member envelope or project comparison
+Shear wall,wall_shear,Total demand on gross RC reference screen,Comparison,REVIEW,2.065419330839251,8.59025752798557,4.159086438149609,MPa,2,Y12_Z4-8_X6-12,,125,47,Member envelope or project comparison
+Shear wall,wall_shear_pier_concrete,"Shear of a single pier, as if it had no plate",Comparison,REVIEW,1.7710619365610547,6.872206022388457,3.8802742470613465,MPa on the net area,2,Y12_Z4-8_X6-12,,225,49,Member envelope or project comparison
+Shear wall,wall_shear_storey_concrete,"Shear of all walls of one direction, as if they had no plate",Comparison,REVIEW,1.902998852868319,5.907325952777777,3.1042193976490764,MPa on the net area,2,All Y walls,,50,27,Member envelope or project comparison
+Shear wall,signed_pier,Whole pier shear,Screen,WITHIN,0.6172663712929435,0.6172663712929435,1.0,ratio,6,Y12_Z20-24_X6-12@20,6.662499999999963,375,0,"2,249 accepted states"
+Shear wall,signed_wall_storey,Storey shear,Screen,WITHIN,0.515542022168214,0.515542022168214,1.0,ratio,6,Y,6.662499999999963,50,0,"2,249 accepted states"
+Shear wall,wall_aci_bars,Vertical bar strain at the wall ends,Screen,WITHIN,0.19562779925763607,0.0019562779925763607,0.01,strain,1,6414,,3200,0,Member envelope or project comparison
+Shear wall,wall_aci_concrete,Vertical concrete strain at the wall ends,Screen,WITHIN,0.4196863155812025,0.0020984315779060125,0.005,strain,1,9562,,3200,0,Member envelope or project comparison
+Shear wall,wall_bars,"Horizontal steel, minimum only for plated piers",Screen,WITHIN,0.2984155182973037,187.5,628.3185307179588,mm²,1,X6_Z0-2.5_X6-8,,225,0,Member envelope or project comparison
+Shear wall,wall_core,Strain of the confined ends,Screen,WITHIN,0.267018,0.267018,1.0,ratio of the strain limit,1,9568,,3200,0,Member envelope or project comparison
+Shear wall,wall_shear_angle,Shear angle of the piers,Screen,WITHIN,0.08124844791924282,0.00048749068751545693,0.006,ratio,2,Y12_Z4-8_X6-12,,225,0,Member envelope or project comparison
+Shear wall,wall_shear_bars,Strain of the horizontal bars,Screen,WITHIN,0.03704709090909091,0.0001018795,0.00275,strain,7,8190,,3200,0,Member envelope or project comparison
+Shear wall,wall_shear_pier,Shear of a single pier,Screen,WITHIN,0.6172663712929435,5.307541152548095,8.598461538461539,MPa on the net area,6,"Y12_Z20-24_X6-12, plate alone",,225,0,Member envelope or project comparison
+Shear wall,wall_shear_storey,Shear of all walls of one direction,Screen,WITHIN,0.515542022168214,4.432868249074074,8.598461538461539,MPa on the net area,6,"All Y walls, plate alone",,50,0,Member envelope or project comparison
+Shear wall,wall_shear_strength,Shear of the whole wall against its expected strength,Screen,WITHIN,0.42733825704896083,5.307541152548094,12.42,MPa on the net area,6,Y12_Z20-24_X6-12,,125,0,Member envelope or project comparison
+Shear wall,wall_shear_struts,Strain of the diagonal concrete,Screen,WITHIN,0.6001622857142858,0.002100568,0.0035,strain,1,9562,,3200,0,Member envelope or project comparison
+Steel plate,plate_use,"Axial force, bending and shear of the plate at the same time",Comparison,REVIEW,1.3424144319335798,1.3424144319335798,1.0,share of the strength,1,X6_Z0-2.5_X6-8,,225,6,276 saved samples
+Steel plate,signed_plate_NMV,"Concurrent N, M and V",Comparison,REVIEW,1.343424613481858,1.343424613481858,1.0,ratio,1,X6_Z0-2.5_X6-8@0,8.444999999999947,375,7,"2,249 accepted states"
+Steel plate,plate_shear,Shear in the plate itself,Screen,WITHIN,0.27849972305639015,7471.367770378391,26827.2,kN,7,X6_Z24-26.5_X10-14,,225,0,225 pier envelopes
+Steel plate,signed_plate_shear,In-plane shear,Screen,WITHIN,0.27849972305639015,0.27849972305639015,1.0,ratio,7,X6_Z24-26.5_X10-14@24,8.609999999999973,375,0,"2,249 accepted states"
+Storey,drift,Drift,Screen,WITHIN,0.3629837019250953,0.009074592548127383,0.025,ratio,22,Y,,50,0,Member envelope or project comparison

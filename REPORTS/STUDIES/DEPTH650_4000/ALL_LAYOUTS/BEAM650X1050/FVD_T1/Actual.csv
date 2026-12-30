@@ -1,0 +1,2 @@
+layout,level,event,axis,force_check_kN,travel_check_mm,states,seconds,legs,work_ledger_error_kJ
+M2,13,Loma Prieta,XY,2322.733550181038,41.928844426452784,2249,5.5,20,2.7284841053187847e-12

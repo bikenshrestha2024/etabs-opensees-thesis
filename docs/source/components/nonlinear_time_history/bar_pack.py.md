@@ -9,4 +9,8 @@ A verified bar pack names every bar and link of a section and the members that u
 - `legs_y` counts the vertical legs of the links. `legs_z` counts the levels and carries no vertical shear.
 - The moment strengths use the bars at their true places.
 
-`Linear_Results.json` beside the runs of a trial holds the highest linear use, the level and the axial force of every member. `keep_linear` writes it once. Without it the report still has sizes, bars, shear strengths and all checks. Only the table of moment strengths is left out, because it shows the governing member of each size.
+The original single-layout trial uses `Linear_Results.json` for the governing linear use, level and axial force. Without it the original report omits the table of moment strengths.
+
+The common Trial 1 runs have identical reinforcement but different linear forces. For a run below `Nonlinear_M0_M6`, the reader checks its identity, inputs, setup and layout against `Linear/T1_Mx_AISC.json`. It requires the model digest and the primary 30% residual compression case. A missing or changed source stops the report. An unbound compact copy or an ancestor's M5 values cannot supply this data.
+
+The [installed beam zone correction](https://github.com/bikenshrestha2024/etabs-opensees-thesis/commit/2df5c0bd344252b4eaf35aebf2d6dea3de760ffc) followed queue preparation. The original setup digest selects six revised design digests, with M5 unchanged. The corrected tables match all 1,778 installed [beam zones](../../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/TRIAL1_M0_M6/Beams.csv) and 450 [columns](../../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/TRIAL1_M0_M6/Columns.csv) in each layout. Other setups require their own design digests. The reader changes no file or solver input.

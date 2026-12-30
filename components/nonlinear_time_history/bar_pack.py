@@ -8,6 +8,7 @@ This module only rearranges the pack. It chooses no bar and changes no run.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -15,6 +16,18 @@ LINEAR = "Linear_Results.json"     # highest use, level and axial force of the l
 KEPT = dict(beams=("beam", "zone", "z_m", "use"), beams_present_bars=("beam", "zone", "z_m", "use"), columns=("segment", "z_m", "N_kN"), columns_present_bars=("column", "use"))
 COVER = {"BEAM": 25., "COLUMN": 40.}
 OUTER = 100.                       # mm, the bars of one face stand in at most this height
+
+# 2df5c0bd corrected the installed beam zones after the common queue was prepared.
+# Only this original setup uses the six corrected tables. M5 retained its original digest.
+_ORIGINAL_SETUP = "c2ac86ae70bb83667faeadcd13aa6ac6a445827dc53548c9ab3eda8634a0f28e"
+_REVISED_DESIGNS = {
+    "M0": "dececdebf705b46966ac8b10f62ddb6a21caddbe1c70c1605943d388f784914b",
+    "M1": "5c39db2ecde592ea8f87a9fa56d2997b93aad432d077380e4a85f1b150cc0d3d",
+    "M2": "84f3dd36b6225a3386d0be80b39a1209fbf46b686a07a95ace10a6ddf445a94f",
+    "M3": "50a360665f288b992611d871bb68baf2c9d8ec0ce412a823e1383cf9fd22786c",
+    "M4": "6a44d06bef4e2b2ae9ed3cbdf3f7a71ea35a3de5ecfeb69c98b11acce343fb6a",
+    "M6": "8e92f19493acd899b9541022bf210a5da070d81246cae0f0315f43a64068adec",
+}
 
 
 def frame_row(section):
@@ -82,14 +95,56 @@ def is_pack(design):
     return bool(design) and "frame_map" in design and "beams" not in design
 
 
+def _checked(path, expected):
+    raw = path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != expected:
+        raise ValueError(f"Changed Trial 1 evidence in {path.name}")
+    return json.loads(raw)
+
+
+def _common_results(root, folder):
+    identity = json.loads((folder.parent / "Identity.json").read_bytes())
+    job, binding = identity["job"], identity["binding"]
+    setup = _checked(root / "Setup.json", identity["setup_sha256"])
+    inputs = _checked(folder / "Inputs.json", identity["inputs_sha256"])
+    layout = job["layout"]
+    if not (layout in {f"M{i}" for i in range(7)} and layout == inputs["layout"]
+            and setup["study"] == job["study"] == "OutriggerBeamsT1"
+            and job["id"] == binding["job"] == folder.parent.name == f"OutriggerBeamsT1_{folder.name}"
+            and folder.name.startswith(layout + "_") and binding["inputs_sha256"] == identity["inputs_sha256"]
+            and all(setup["cases"][layout][k] == job[k] == inputs[k] == binding[k]
+                    for k in ("model_sha256", "config_sha256"))):
+        raise ValueError("Trial 1 run, layout or model identity mismatch")
+    expected = setup["design_sha256"][layout]
+    if identity["setup_sha256"] == _ORIGINAL_SETUP:
+        expected = _REVISED_DESIGNS.get(layout, expected)
+    design = _checked(root / "Linear" / f"T1_{layout}_AISC.json", expected)
+    if (design["name"] != f"T1_{layout}" or design["model_sha256"] != inputs["model_sha256"]
+            or design["share"] != .3):
+        raise ValueError("Trial 1 requires the matching layout and 30% residual compression case")
+    return _compact(design)
+
+
 def linear_results(folder):
-    """The linear results saved above a run folder, or None. [REF docs/source/components/nonlinear_time_history/bar_pack.py.md]"""
-    path = next((p / LINEAR for p in list(Path(folder).parents)[:4] if (p / LINEAR).is_file()), None)
+    """Read the common layout's checked design or a legacy trial's saved rows.
+
+    [REF docs/source/components/nonlinear_time_history/bar_pack.py.md]
+    """
+    folder = Path(folder)
+    parents = list(folder.parents)[:4]
+    common = next((p for p in parents if p.name == "Nonlinear_M0_M6"), None)
+    if common is not None:
+        return _common_results(common, folder)
+    path = next((p / LINEAR for p in parents if (p / LINEAR).is_file()), None)
     return json.loads(path.read_bytes()) if path else None
+
+
+def _compact(results):
+    return {k: [{c: r[c] for c in names} for r in results[k]] for k, names in KEPT.items()}
 
 
 def keep_linear(results, folder):
     """Save the part of the linear results that the tables need. [REF docs/source/components/nonlinear_time_history/bar_pack.py.md]"""
     path = Path(folder) / LINEAR
-    path.write_text(json.dumps({k: [{c: r[c] for c in names} for r in results[k]] for k, names in KEPT.items()}, separators=(",", ":")), encoding="utf-8")
+    path.write_text(json.dumps(_compact(results), separators=(",", ":")), encoding="utf-8")
     return path

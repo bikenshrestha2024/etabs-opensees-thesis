@@ -1,0 +1,77 @@
+"""Check layout-specific reporting. [REF docs/source/tests/test_bar_pack.py.md]"""
+import hashlib
+import json
+
+import pytest
+
+from components.nonlinear_time_history import bar_pack
+
+
+def _write(path, value):
+    raw = json.dumps(value).encode()
+    path.write_bytes(raw)
+    return hashlib.sha256(raw).hexdigest()
+
+
+def _case(tmp_path, *, layout="M2", model="model2", share=.3):
+    root = tmp_path / "T1/Nonlinear_M0_M6"
+    folder = root / "Runs/OutriggerBeamsT1_M2_Kocaeli_XY_ULS_1/M2_Kocaeli_XY_ULS_1"
+    folder.mkdir(parents=True)
+    (root / "Linear").mkdir()
+    _write(root.parent / bar_pack.LINEAR, {"wrong": "original M5"})
+    _write(folder.parent / bar_pack.LINEAR, {"wrong": "unbound compact copy"})
+    case = dict(model_sha256="model2", config_sha256="config2")
+    study = "OutriggerBeamsT1"
+    source = root / "Linear/T1_M2_AISC.json"
+    design = dict(name="T1_" + layout, model_sha256=model, share=share,
+                  beams=[], beams_present_bars=[dict(beam="517", zone="END", use=.67, z_m=99.6, extra="omit")],
+                  columns=[dict(segment=23, z_m=4., N_kN=123.)], columns_present_bars=[dict(column="8", use=.59)])
+    design_hash = _write(source, design)
+    setup = _write(root / "Setup.json", dict(study=study, cases={"M2": case}, design_sha256={"M2": design_hash}))
+    inputs = _write(folder / "Inputs.json", dict(layout="M2", **case))
+    _write(folder.parent / "Identity.json", dict(
+        setup_sha256=setup, inputs_sha256=inputs,
+        job=dict(study=study, id=folder.parent.name, layout="M2", **case),
+        binding=dict(job=folder.parent.name, inputs_sha256=inputs, **case)))
+    return root, folder, source
+
+
+def test_common_rows_ignore_unbound_copies(tmp_path):
+    root, folder, _ = _case(tmp_path)
+    result = bar_pack.linear_results(folder)
+    assert result["columns"][0]["N_kN"] == 123.
+    assert result["beams_present_bars"] == [dict(beam="517", zone="END", use=.67, z_m=99.6)]
+    assert (folder.parent / bar_pack.LINEAR).read_text() == '{"wrong": "unbound compact copy"}'
+    assert bar_pack.linear_results(root.parent / "Nonlinear/Runs/original/interval") == {"wrong": "original M5"}
+
+
+@pytest.mark.parametrize("where", ["design", "inputs", "setup", "missing"])
+def test_common_rows_refuse_missing_or_changed_files(tmp_path, where):
+    root, folder, source = _case(tmp_path)
+    if where == "missing":
+        source.unlink()
+        with pytest.raises(FileNotFoundError):
+            bar_pack.linear_results(folder)
+        return
+    path = {"design": source, "inputs": folder / "Inputs.json", "setup": root / "Setup.json"}[where]
+    path.write_bytes(path.read_bytes() + b" ")
+    with pytest.raises(ValueError, match="Changed Trial 1 evidence"):
+        bar_pack.linear_results(folder)
+
+
+@pytest.mark.parametrize("changes", [dict(layout="M5"), dict(model="other"), dict(share=0.)])
+def test_common_rows_require_matching_primary_design(tmp_path, changes):
+    _, folder, _ = _case(tmp_path, **changes)
+    with pytest.raises(ValueError, match="matching layout"):
+        bar_pack.linear_results(folder)
+
+
+def test_corrected_zones_only_for_pinned_setup(tmp_path, monkeypatch):
+    root, folder, source = _case(tmp_path)
+    revised = json.loads(source.read_bytes())
+    revised["beams_present_bars"][0]["use"] = .83
+    monkeypatch.setattr(bar_pack, "_REVISED_DESIGNS", {"M2": _write(source, revised)})
+    with pytest.raises(ValueError, match="Changed Trial 1 evidence"):
+        bar_pack.linear_results(folder)
+    monkeypatch.setattr(bar_pack, "_ORIGINAL_SETUP", hashlib.sha256((root / "Setup.json").read_bytes()).hexdigest())
+    assert bar_pack.linear_results(folder)["beams_present_bars"][0]["use"] == .83

@@ -7,3 +7,5 @@ Temporary indexed files exercise layout and floor ordering, separate force and t
 ```powershell
 python -m pytest -q tests/test_damper_review.py
 ```
+
+The dated Trial 1 checks cover separate M6 levels, different peak force and speed drivers, missing M4 and M6 nonlinear runs, margin consistency and the distinction between the plate reference and shear screen.
