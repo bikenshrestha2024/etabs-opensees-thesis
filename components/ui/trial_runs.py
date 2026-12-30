@@ -16,7 +16,7 @@ from components.nonlinear_time_history import damped_outrigger as runner, run_he
 from components.nonlinear_time_history.pilot_control import read_status
 
 # Place of the runs below the outputs folder, and the word that follows the layout in the table.
-PLACES = (("OutriggerBeams/T1/Nonlinear/Runs", "Trial 1"), ("OutriggerBeams/T2/Nonlinear/Runs", "Trial 2"), ("Study42/Trials/Runs", "present"))
+PLACES = (("OutriggerBeams/T1/Nonlinear/Runs", "Trial 1"), ("OutriggerBeams/T1/Nonlinear_M0_M6/Runs", "Trial 1"), ("OutriggerBeams/T2/Nonlinear/Runs", "Trial 2"), ("Study42/Trials/Runs", "present"))
 ENDS = ("Completed.json", "Failed.json", "Progress.json")
 
 

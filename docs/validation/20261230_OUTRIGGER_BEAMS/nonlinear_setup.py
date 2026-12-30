@@ -4,6 +4,9 @@ The beams above the braces get the bars of the member design. A wall pier gets m
 Every other beam, column, wall and coupling beam keeps the bars of the present building. The adapter, the recorder of the wall cuts and the hashes are copied into the trial folder, so later changes elsewhere cannot reach the run.
 
     python -B docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_setup.py <outputs folder> <member design, for example T1_AISC.json>
+    python -B docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_setup.py <outputs folder> --all <folder with M0 to M6 and Tables>
+
+The second form prepares all seven layouts with one set of bars in the folder Nonlinear_M0_M6. Every member must pass in every layout first.
 [REF NBC105-2025 Annex A 4.1.2-4.1.3, printed pp. 60-64; IS 456:2000 26.3.2; docs/validation/20261229_REVIEW42/Adapter/README.md; README.md beside this file]
 """
 import csv
@@ -20,6 +23,8 @@ ROOT = HERE.parents[2]
 STUDY, BASE, STOREYS_55 = "OutriggerBeamsT1", "OutriggerBeams/T1", 5
 COVER, HOOP_ALLOWANCE = 25., 16.                 # as in components.nbc105.reinforcement_design
 PINNED = "OpenSees_Complete_Model_Data_V118.json", "OpenSees_Complete_Model_Config_V118.json"
+ALL = "Nonlinear_M0_M6"
+CHECKED = "beams_present_bars", "columns_present_bars", "walls_present_bars", "coupling_beams_present_bars", "braces"
 
 
 def sha(path):
@@ -74,6 +79,13 @@ def rows(path):
 def tables(present, design, target, frames):
     """Copy the bar tables of the present building and put the new beams in. Returns the number of changed zones."""
     new = {(b["beam"], b["zone"]): b for b in design["beams"] if b["beam"] in design["clear_spans_m"]}
+    if len(design["clear_spans_m"]) != 56:
+        raise ValueError("Not the 56 beams above the braces.")
+    return write_tables(present, new, design["wall_bar_changes"], target, frames)
+
+
+def write_tables(present, new, wall_changes, target, frames):
+    """Copy the bar tables ``present`` with other beam zones and more wall bars. No place of a member changes."""
     held, places, changed = {r["id"]: r for r in rows(present / "Sections.csv")}, rows(present / "Map.csv"), 0
     for place in places:
         beam = new.get((place["member"], place["zone"])) if place["kind"] == "BEAM" else None
@@ -85,7 +97,7 @@ def tables(present, design, target, frames):
             held.setdefault(code, {k: str(v) for k, v in frames.row_record(code, section).items()})
             place.update(source="TRIAL1", matched_id=code, width_change="1", bar_change="1", hoop_change="1")
             changed += 1
-    if changed != len(new) or len(design["clear_spans_m"]) != 56:
+    if changed != len(new):
         raise ValueError(f"{changed} of {len(new)} new zones found their place.")
     used = {p["matched_id"] for p in places}
     target.mkdir(parents=True)
@@ -94,7 +106,7 @@ def tables(present, design, target, frames):
             w = csv.DictWriter(f, list(table[0]), lineterminator="\n")
             w.writeheader()
             w.writerows(table)
-    walls, more = json.loads((present / "WallAndHeader.json").read_bytes()), dict(design["wall_bar_changes"])
+    walls, more = json.loads((present / "WallAndHeader.json").read_bytes()), dict(wall_changes)
     for wall in walls["walls"]:
         values = more.pop(wall["pier"], {})
         if set(values) - {"web_bars", "web_ratio", "horizontal_bars", "horizontal_ratio"} or any(values[k] < wall[k] for k in values if k.endswith("ratio")):
@@ -115,7 +127,7 @@ def adapter_text(text, table_hash, frame_hash, pins_hash):
     return swap(text, [(studies, f'STUDIES = {{"{STUDY}": ("{BASE}", {STOREYS_55})}}'), (old("TABLE_HASH"), f'TABLE_HASH = "{table_hash}"'),
                        (old("FRAME_HASH"), f'FRAME_HASH = "{frame_hash}"'), (old("PINS_HASH"), f'PINS_HASH = "{pins_hash}"'),
                        ('tables = frames / "Tables"', 'tables = HERE / "Tables"'),
-                       ('build = read(root / "Build" / f"Built{layout}.json")', 'build = read(root / "Built.json")')])
+                       ('build = read(root / "Build" / f"Built{layout}.json")', 'build = read(root / ("Built.json" if layout == "M5" else f"Built_{layout}.json"))')])
 
 
 def recorder_text(text):
@@ -131,6 +143,68 @@ def engine_pins(present, engine):
     if other != ["model/common_sections.py"]:
         raise ValueError(f"Other engine files changed: {other}")
     return found
+
+
+def all_pass(designs):
+    """Stop unless every member of every layout passes with the bars it gets."""
+    for layout, design in designs.items():
+        for kind in CHECKED:
+            over = [r for r in design[kind] if r["reason"] or float(r["use"]) > 1]
+            if over:
+                raise ValueError(f"{layout}: {len(over)} of {kind} do not pass.")
+
+
+def common_files(root, here, text, table_hash, frame_hash):
+    """Adapter, recorder of the wall cuts, intervals and run script beside each other, all bound to this trial."""
+    source = ROOT / "docs/validation/20261229_REVIEW42/Adapter"
+    (here / "matched_sections.py").write_text(adapter_text((source / "matched_sections.py").read_text("utf8"), table_hash, frame_hash, hashlib.sha256(text.encode()).hexdigest()), "utf8", newline="")
+    shutil.copyfile(source / "check_adapter.py", here / "check_adapter.py")
+    cuts, tools = root / "wall_cuts", ROOT / "tools/preview50_wall"
+    cuts.mkdir()
+    (cuts / "__init__.py").write_text("", "utf8")
+    for name in ("coverage.py", "gorkha.py"):
+        shutil.copyfile(tools / name, cuts / name)
+    (cuts / "step_cuts.py").write_text(recorder_text((tools / "step_cuts.py").read_text("utf8")), "utf8", newline="")
+    (root / "Intervals").mkdir()
+    shutil.copyfile(ROOT / "REPORTS/STUDIES/Peak_Times_8_Earthquakes/Intervals.json", root / "Intervals/Intervals.json")
+    shutil.copyfile(HERE / "nonlinear_run.py", root / "nonlinear_run.py")
+
+
+def setup_all(outputs, results):
+    """One set of bars for M0 to M6. The tables were checked in every layout, so the results must name the same models."""
+    trial = outputs / BASE
+    root, layouts = trial / ALL, [f"M{i}" for i in range(7)]
+    here = root / "Adapter"
+    if here.exists():
+        raise ValueError("The adapter exists already.")
+    designs = {m: json.loads((results / m / f"T1_{m}_AISC.json").read_bytes()) for m in layouts}
+    all_pass(designs)
+    cases = {}
+    for m in layouts:
+        case, built = trial / "Cases" / m, json.loads((trial / ("Built.json" if m == "M5" else f"Built_{m}.json")).read_bytes())
+        model, config = (sha(case / name) for name in PINNED)
+        if not model == built["model_sha256"] == designs[m]["model_sha256"] or config != built["config_sha256"]:
+            raise ValueError(f"{m}: the check belongs to another model.")
+        header = case / "07_NONLINEAR_TIME_HISTORY/DAMPED_OUTRIGGER/Coupling_Beam_Demand" / f"ULS_TBI_{model[:12]}_{config[:12]}.json"
+        cases[m] = dict(model=model, config=config, header=sha(header))
+    for name, digest in json.loads((results / "Tables/Digest.json").read_bytes()).items():
+        if sha(results / "Tables" / name) != digest:
+            raise ValueError(f"The bar table {name} changed after the check.")
+    shutil.copytree(results / "Tables", here / "Tables")
+    frames, hashes = load("frame40", outputs / "Study40/Frames/frame40.py"), set()
+    for m in layouts:
+        sections = frames.read_sections(here / "Tables", json.loads((trial / "Cases" / m / PINNED[0]).read_bytes()))
+        hashes.add(frames.digest({k: frames.signature(v) for k, v in sections.items()}))
+    frame_hash, = hashes                                                                        # the same section on the same member in every layout
+    present = json.loads((outputs / "Study42/Adapter/Pins.json").read_bytes())["L5R40"]
+    text = json.dumps({STUDY: dict(cases=cases, engine=engine_pins(present["engine"], trial / "Engine"))}, indent=1, sort_keys=True) + "\n"
+    (here / "Pins.json").write_text(text, "utf8", newline="")
+    common_files(root, here, text, sha(here / "Tables/Digest.json"), frame_hash)
+    (root / "Bars").mkdir()                    # check_adapter.py writes one folder per layout here
+    result = dict(study=STUDY, frame_sha256=frame_hash, table_sha256=sha(here / "Tables/Digest.json"), cases={m: dict(model_sha256=c["model"], config_sha256=c["config"]) for m, c in cases.items()},
+                  design_sha256={m: sha(results / m / f"T1_{m}_AISC.json") for m in layouts})
+    (root / "Setup.json").write_text(json.dumps(result, indent=2) + "\n", "utf8", newline="")
+    return result
 
 
 def setup(outputs, design_file):
@@ -154,20 +228,7 @@ def setup(outputs, design_file):
     pins = {STUDY: dict(cases=dict(M5=dict(model=model, config=config, header=sha(header))), engine=engine_pins(present["engine"], root / "Engine"))}
     text = json.dumps(pins, indent=1, sort_keys=True) + "\n"
     (here / "Pins.json").write_text(text, "utf8", newline="")
-    source = ROOT / "docs/validation/20261229_REVIEW42/Adapter"
-    (here / "matched_sections.py").write_text(adapter_text((source / "matched_sections.py").read_text("utf8"), sha(here / "Tables/Digest.json"), frame_hash,
-                                                           hashlib.sha256(text.encode()).hexdigest()), "utf8", newline="")
-    shutil.copyfile(source / "check_adapter.py", here / "check_adapter.py")
-    cuts = root / "Nonlinear/wall_cuts"
-    cuts.mkdir()
-    (cuts / "__init__.py").write_text("", "utf8")
-    tools = ROOT / "tools/preview50_wall"
-    for name in ("coverage.py", "gorkha.py"):
-        shutil.copyfile(tools / name, cuts / name)
-    (cuts / "step_cuts.py").write_text(recorder_text((tools / "step_cuts.py").read_text("utf8")), "utf8", newline="")
-    (root / "Nonlinear/Intervals").mkdir()
-    shutil.copyfile(ROOT / "REPORTS/STUDIES/Peak_Times_8_Earthquakes/Intervals.json", root / "Nonlinear/Intervals/Intervals.json")
-    shutil.copyfile(HERE / "nonlinear_run.py", root / "Nonlinear/nonlinear_run.py")
+    common_files(root / "Nonlinear", here, text, sha(here / "Tables/Digest.json"), frame_hash)
     result = dict(study=STUDY, changed_zones=changed, changed_piers=len(design["wall_bar_changes"]), sections=len({frames.ident(frames.signature(v)) for v in sections.values()}), frame_sha256=frame_hash,
                   table_sha256=sha(here / "Tables/Digest.json"), model_sha256=model, config_sha256=config, design_sha256=sha(design_file))
     (root / "Nonlinear/Setup.json").write_text(json.dumps(result, indent=2) + "\n", "utf8", newline="")
@@ -175,4 +236,5 @@ def setup(outputs, design_file):
 
 
 if __name__ == "__main__":
-    print(json.dumps(setup(Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve())))
+    whole = sys.argv[2] == "--all"
+    print(json.dumps((setup_all if whole else setup)(Path(sys.argv[1]).resolve(), Path(sys.argv[-1]).resolve())))

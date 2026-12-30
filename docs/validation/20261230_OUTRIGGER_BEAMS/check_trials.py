@@ -24,10 +24,12 @@ DIAGONALS = ROOT / "docs/validation/20261229_REVIEW40/Frames/Tables/WallAndHeade
 
 KINDS = "beams columns joints walls coupling_beams braces beams_present_bars columns_present_bars walls_present_bars walls_raised_bars coupling_beams_present_bars".split()
 PRESENT = "Study40/Frames/Tables"                        # beam and wall bars of the present building
+COMMON = "OutriggerBeams/T1/Nonlinear/Adapter/Tables"     # the bars of Trial 1, the same in every layout
 
 
 def cases(outputs):
     return {"Present": outputs / "Study40/Lower5/Cases/M5", "T1": outputs / "OutriggerBeams/T1/Cases/M5", "T2": outputs / "OutriggerBeams/T2/Cases/M5",
+            **{f"T1_M{i}": outputs / f"OutriggerBeams/T1/Cases/M{i}" for i in range(7)},
             "Codex_A": outputs / "Study46/BuildPair/EA/A/Cases/M5", "Codex_B": outputs / "Study46/BuildPair/EA/B/Cases/M5"}
 
 
@@ -51,6 +53,15 @@ def held_columns(payload, actions, place, cages):
             worst = max(worst, (float(use.max()), name))
         out.append(dict(column=row["column"], storey=row["storey"], cage=row["cage"], use=worst[0], case=worst[1], reason="" if worst[0] <= 1 else "PRESENT_BARS_TOO_SMALL"))
     return out
+
+
+def more_shear(row, capacity):
+    """Shear in kN above the one that gave the hoops, when the bars that are really there raise the capacity shear.
+
+    Above a brace the pull usually gives the hoops. That shear follows from equilibrium and does not grow with the bars. [REF NBC105-2025 Annex B 6.1, printed p. 93]
+    """
+    known = max(row["V_analysis_kN"], row["V_capacity_kN"], row.get("V_brace_pull_kN") or 0.)
+    return max(capacity - known, 0.)
 
 
 def held_beams(payload, actions, place, beams, changed, apex, folder):
@@ -89,8 +100,7 @@ def held_beams(payload, actions, place, beams, changed, apex, folder):
             shear = row["V_capacity_kN"]
             if {"START", "END"} <= set(strong):
                 shear += sway([strong["START"], strong["END"]]) - sway([[design[name, k][f"Mr_{w}_kNm"] for w in ("hogging", "sagging")] for k in ("START", "END")])
-            more = rd.MESH_SHEAR * (max(row["V_analysis_kN"], shear) - max(row["V_analysis_kN"], row["V_capacity_kN"]))
-            needed = row["hoops"]["needed_mm2_per_m"] + max(more, 0.) * 1e6 / (.87 * 550 * (row["depth_mm"] - 80))
+            needed = row["hoops"]["needed_mm2_per_m"] + rd.MESH_SHEAR * more_shear(row, shear) * 1e6 / (.87 * 550 * (row["depth_mm"] - 80))
             given = int(float(cage["legs_y"])) * rc.bar_area(float(cage["link_mm"])) / float(cage["pitch_mm"]) * 1e3
             worst = max(range(2), key=lambda k: bend[k].max())
             flexure, hoop = float(bend[worst].max()), needed / given
@@ -163,6 +173,17 @@ def raised_walls(actions, bars, rounds=8):
     raise ValueError("The wall bars did not settle.")
 
 
+def most_bars(bars, asked):
+    """One set of wall bars for all layouts: each pier takes the most that any layout asks for. The input stays as it is."""
+    out = {k: dict(v) for k, v in bars.items()}
+    for changes in asked:
+        for pier, values in changes.items():
+            for kind in ("web", "horizontal"):
+                if values.get(f"{kind}_ratio", 0.) > out[pier][f"{kind}_ratio"]:
+                    out[pier].update({f"{kind}_bars": values[f"{kind}_bars"], f"{kind}_ratio": values[f"{kind}_ratio"]})
+    return out
+
+
 def diagonal_use(shear, moment, axial, angle, area, span=2.):
     """Force of the diagonal bars over their design strength. The larger of V and 2M/L is taken. [REF NBC105-2025 Annex A 5.5, printed pp. 78-80]"""
     return (max(abs(shear), 2 * abs(moment) / span) / math.sin(angle) + abs(axial) / math.cos(angle)) * 1000 / (1.74 * 550 * area)
@@ -184,7 +205,7 @@ def held_coupling_beams(actions, bars):
     return out
 
 
-def members(name, case, share, outputs):
+def members(name, case, share, outputs, tables=None):
     """All members designed for the saved forces, with the brace pull that leaves ``share`` in the pushed brace."""
     sys.path.insert(0, str(ROOT))
     from components.nbc105 import reinforcement_design as rd
@@ -193,7 +214,10 @@ def members(name, case, share, outputs):
     payload, sha = json.loads((case / MODEL).read_bytes()), sha256_file(case / MODEL)
     folders = rd.design_folders(case, sha)
     actions, place, quarter = rd.gather(payload, sha, folders, frame_alone=case)         # the frame alone under 25 % of the base shear is solved here
-    actions.pulls = rd.brace_pulls(payload, place, residual=share)
+    steel = any(payload["frames"][i]["category"] == "BRACE" for i in place)
+    actions.pulls = rd.brace_pulls(payload, place, residual=share if steel else 0.)             # no steel brace, no pull
+    common = name.startswith("T1_")                                                            # one set of bars for all layouts, also in the new beams
+    folder = outputs / PRESENT if not common else tables or outputs / COMMON
     if share:                                           # NBC load combinations as they are. The second view keeps the 2.75 of Annex B 6.2 for steel frames
         actions.adjacent = {}
     beams = rd.design_beams(payload, actions, place)
@@ -202,13 +226,13 @@ def members(name, case, share, outputs):
             row["brace_pull_basis"] = "EXPECTED_TENSION_LESS_0.3_EXPECTED_COMPRESSION" if share else "EXPECTED_TENSION_ZERO_COMPRESSION"
     columns, joints = rd.design_columns(payload, actions, place, beams)
     walls = rd.design_walls(actions)
-    present = json.loads(DIAGONALS.read_bytes())
+    present = json.loads((folder / "WallAndHeader.json" if common else DIAGONALS).read_bytes())
     held, apex = present["coupling_beams"], set(actions.pulls)
     clear = {str(z["beam"]): z["end_m"] - z["start_m"] - sum(h or 0 for h in z["half_width_m"]) for z in rd.beam_zones(payload, apex) if z.get("apex_node") in apex}
     cages = json.loads(gzip.decompress((outputs / CAGES).read_bytes()))["columns"]
-    return dict(name=name, share=share, model_sha256=sha, cases=len(folders), pull_kN=max(actions.pulls.values()), frame_alone=quarter, clear_spans_m=clear, beams=beams, columns=columns, joints=joints,
+    return dict(name=name, share=share, model_sha256=sha, cases=len(folders), pull_kN=max(actions.pulls.values(), default=0.), frame_alone=quarter, clear_spans_m=clear, beams=beams, columns=columns, joints=joints,
                 walls=walls, coupling_beams=rd.design_coupling_beams(actions, walls), braces=rd.design_braces(payload, actions, place),
-                beams_present_bars=held_beams(payload, actions, place, beams, set(clear), apex, outputs / PRESENT) if share else [],
+                beams_present_bars=held_beams(payload, actions, place, beams, set() if common else set(clear), apex, folder) if share else [],
                 columns_present_bars=held_columns(payload, actions, place, cages) if share else [],
                 **(wall_results(actions, {w["pier"]: w for w in present["walls"]}) if share else {}),
                 coupling_beams_present_bars=held_coupling_beams(actions, {r["beam"]: r for r in held}) if share else [])
@@ -305,8 +329,11 @@ def one(job):
 
 if __name__ == "__main__":
     outputs, target = Path(sys.argv[1]), Path(sys.argv[2])
-    names = sys.argv[3:] or ["Present", "T1", "T2"]
-    jobs = [(n, cases(outputs)[n], s, outputs) for n in names for s in (SHARE, 0.)]
+    names, tables = sys.argv[3:] or ["Present", "T1", "T2"], None
+    if "--tables" in names:                                                                     # other common bars for T1_M0 to T1_M6
+        tables = Path(names.pop(names.index("--tables") + 1))
+        names.remove("--tables")
+    jobs = [(n, cases(outputs)[n], s, outputs, tables) for n in names for s in (SHARE, 0.)]
     target.mkdir(parents=True, exist_ok=True)
     with ProcessPoolExecutor(min(4, len(jobs))) as pool:
         found = list(pool.map(one, jobs))

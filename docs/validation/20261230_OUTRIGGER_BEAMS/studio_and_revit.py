@@ -4,8 +4,8 @@ The Studio pair comes from the usual writer of line beams. The IFC file uses the
 of the trial, and its checks count every member again. Both show geometry only.
 [REF docs/source/components/ui/studio_line_beams.py.md; docs/validation/20261229_REVIEW40/ifc40.py]
 
-    python studio_and_revit.py studio <trial folder>
-    python studio_and_revit.py revit <trial folder>       both from the project folder
+    python studio_and_revit.py studio <trial folder> [M0]
+    python studio_and_revit.py revit <trial folder> [M0]       both from the project folder, M5 without a layout
 """
 from __future__ import annotations
 
@@ -35,7 +35,15 @@ def resized(part, width_mm, depth_mm, box):
     return replace(part, section=" x ".join(f"{1e3 * v:.0f}" for v in size) + " mm", bodies=(box((x, y, z + dz / 2 - depth_mm / 2e3), size),))
 
 
-def studio(trial):
+def same_members(folder, layout):
+    """Member counts of one layout. The Python and the Tcl edition must agree."""
+    counts = [json.loads(p.read_bytes())["member_group_counts"] for p in sorted(folder.glob(f"*_{layout}_*.materials.json"))]
+    if len(counts) != 2 or counts[0] != counts[1]:
+        raise ValueError(f"{layout}: the two editions hold other members.")
+    return counts[0]
+
+
+def studio(trial, layout="M5"):
     """The writer checks a model against the common sizes. A trial has its own table of them, in its engine, which is only read here."""
     os.environ.setdefault("OPENSEES_LINTEL_FY_MPA", "550")
     import components.model as package
@@ -49,19 +57,15 @@ def studio(trial):
 
     target = trial / "Studios"
     target.mkdir(exist_ok=True)
-    write_pair(load_case(next((trial / "Cases").glob("M?"))), target)
-    counts = {p.name: json.loads(p.read_bytes())["member_group_counts"] for p in target.glob("*.materials.json")}
-    first, second = counts.values()
-    if first != second:
-        raise ValueError("The two editions hold other members.")
-    return dict(files=sorted(p.name for p in target.iterdir()), members=first)
+    write_pair(load_case(trial / "Cases" / layout), target)
+    return dict(layout=layout, files=len(list(target.glob(f"*_{layout}_*"))), members=same_members(target, layout))
 
 
-def revit(trial):
+def revit(trial, layout="M5"):
     from tools.preview50_wall import trial_ifc as old
 
-    case = next((trial / "Cases").glob("M?"))
-    layout, card = case.name, json.loads((case / CONFIG).read_bytes())
+    case = trial / "Cases" / layout
+    card = json.loads((case / CONFIG).read_bytes())
     stack = card["core_trial"]["plate_schedule_mm"]
     lib = runpy.run_path(str(old.EXPORTER))
     model = old._model(lib, f"OutriggerBeams{trial.name}_{layout}", 1798566600)
@@ -88,4 +92,4 @@ def revit(trial):
 
 
 if __name__ == "__main__":
-    print(json.dumps(dict(studio=studio, revit=revit)[sys.argv[1]](Path(sys.argv[2]).resolve()), ensure_ascii=False))
+    print(json.dumps(dict(studio=studio, revit=revit)[sys.argv[1]](Path(sys.argv[2]).resolve(), *sys.argv[3:]), ensure_ascii=False))

@@ -16,6 +16,18 @@
 - A bar pack gives the same beam and column rows as a bar design: depth, legs that carry the vertical shear, moment strength and shear strength.
 - The table of confined and unconfined concrete uses the section of the model. Wider hoops give less confinement.
 - The list of checks shows the highest use of every check first.
+- Every layout gets the same 56 beams and keeps all other parts: steel braces, dampers, columns, walls. A wrong number of braces or another change stops the build.
+- Each layout is built from its own parent with the same plates.
+- Stronger bars raise the shear for the hoops only where the brace pull does not already give them.
+- A beam zone that is over in one layout gets the most steel of all layouts at the top, at the bottom, at the sides and in the hoops. Beams that pass everywhere keep their bars.
+- The report lists every changed beam zone with its bars now and before.
+- The common wall bars are the most that any layout asks for, and the input stays as it was.
+- A solved limit state is not solved again.
+- The report of all layouts counts members and drifts that are over and refuses a layout without ULS or SLS.
+- Both Studio editions of one layout must hold the same members. Files of other layouts do not disturb the count.
+- The dampers replace exactly their own brace legs and have the fixed size of the study.
+- The queue takes one earthquake and one direction at a time, with M0 to M6 in each. It never starts a finished, running or stopped run again, and it waits for memory, disk space, a free place and the end of a pause.
+- The common nonlinear input needs a pass of every member in every layout.
 - Raised web bars run down to the storeys below. The present bars stay as they were.
-
 - The start file of a run opens no command window. All output, also that of the solver, goes to the log.
+- The report counts, for every layout, the beams and columns that would be over if a buckled brace held nothing. This upper case is not the rule for the result.

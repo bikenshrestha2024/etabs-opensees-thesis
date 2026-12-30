@@ -13,11 +13,16 @@ FOLDER = Path(__file__).resolve().parents[1] / "docs/validation/20261230_OUTRIGG
 sys.path.insert(0, str(FOLDER))
 import build_trials
 import check_trials
+import common_bars
 import hinge_check
+import nonlinear_queue
 import nonlinear_report
 import nonlinear_run
 import nonlinear_setup
 import recorded_pulls
+import report_layouts
+import run_trials
+import studio_and_revit
 import screen_sizes
 
 ENGINE = '''CURRENT_STUDY = "L5R40"
@@ -50,6 +55,85 @@ def test_size_check_of_the_engine_holds_only_the_trial_sizes(label, width, tube)
 def test_beams_stay_within_a_quarter_of_the_clear_span():
     assert build_trials.DEPTH <= 4700 / 4                                                     # NBC 105 Annex A 4.1.1(c)
     assert all(build_trials.DEPTH * .3 < width <= 1300 for width, _ in build_trials.TRIALS.values())      # 4.1.1(a), and not wider than the column
+
+
+def _building(legs, dampers=0, *, trial=False):
+    """248 beam pieces of 56 spans, one other beam, one column, steel tubes and dampers."""
+    def frame(kind, name, w, d, **more):
+        q = dict(A=w * d, Iy=w * d ** 3 / 12, Iz=d * w ** 3 / 12, E=1., G=1., weight=25., section=f"Beam {w * 1000:g}*{d * 1000:g}")
+        return dict(category=kind, object=name, physical_width_m=w, physical_depth_m=d, length=2., properties=q | more)
+    d, t = .4064, .02
+    area, inertia = math.pi * (d - t) * t, math.pi / 64 * (d ** 4 - (d - 2 * t) ** 4)
+    tube = dict(frame("BRACE", "b", d, d, A=area, Iy=inertia, Iz=inertia, J=2 * inertia, round_m=[d, t]), hinged_brace=True, release_i=True, release_j=True)
+    size = (.95, 1.15) if trial else (1.175, 1.175)
+    frames = [frame("BEAM", str(i % 56), *size) for i in range(248)] + [frame("BEAM", "x", .65, 1.05), frame("COLUMN", "c", 1.3, 1.3)]
+    frames += [tube] * legs + [frame("BRACE", f"d{i}", .35, .35, round_m=None) for i in range(dampers)]
+    return dict(frames=frames, **{k: {} for k in ("nodes", "shells", "supports", "diaphragms", "added_wall_mesh_support_tags")})
+
+
+@pytest.mark.parametrize("layout, legs, dampers", [("M0", 0, 0), ("M1", 20, 0), ("M2", 0, 20), ("M4", 36, 20), ("M5", 112, 0), ("M6", 72, 40)])
+def test_every_layout_gets_the_same_beams_and_keeps_all_other_parts(layout, legs, dampers):
+    spans = {str(i) for i in range(56)}
+    old, new = _building(legs, dampers), _building(legs, dampers, trial=True)
+    assert build_trials.compare(old, new, spans, 950, (406.4, 20), layout) == pytest.approx(0.)
+    with pytest.raises(AssertionError):
+        build_trials.compare(_building(legs + 1, dampers), _building(legs + 1, dampers, trial=True), spans, 950, (406.4, 20), layout)
+    changed = _building(legs, dampers, trial=True)
+    changed["frames"][249]["physical_width_m"] = 1.4                                            # a column
+    with pytest.raises(AssertionError):
+        build_trials.compare(old, changed, spans, 950, (406.4, 20), layout)
+
+
+def test_each_layout_comes_from_its_own_parent_with_the_same_plates(tmp_path):
+    case, receipt = build_trials.parent_of(tmp_path, "M5")
+    assert (case, receipt) == (tmp_path / "Study40/Lower5/Cases/M5", tmp_path / "Study40/Lower5/Build/BuiltM5.json")
+    case, receipt = build_trials.parent_of(tmp_path, "M2")
+    assert (case, receipt) == (tmp_path / "Study42/L5/M2/Cases/M2", tmp_path / "Study42/L5/M2/Build/BuiltM2.json")
+    found = check_trials.cases(tmp_path)
+    assert [found[f"T1_M{i}"] for i in (0, 5, 6)] == [tmp_path / f"OutriggerBeams/T1/Cases/M{i}" for i in (0, 5, 6)]
+
+
+def test_stronger_bars_raise_the_shear_only_where_the_brace_pull_does_not_govern():
+    row = dict(V_analysis_kN=700., V_capacity_kN=1200., V_brace_pull_kN=3000.)
+    assert check_trials.more_shear(row, 1300.) == 0.                                            # the pull sets the hoops, whatever the bars are
+    assert check_trials.more_shear(row, 3100.) == pytest.approx(100.)
+    assert check_trials.more_shear(dict(row, V_brace_pull_kN=None), 1300.) == pytest.approx(100.)
+    assert check_trials.more_shear(dict(V_analysis_kN=1500., V_capacity_kN=1200.), 1300.) == 0.
+
+
+def test_the_report_of_all_layouts_counts_members_and_drifts():
+    joint = dict(node=1, strong_column="PASS", joint_shear="PASS", roof=False, ratio=2., needed=1.2, joint_steel_needed_mm2=0., joint_steel_provided_mm2=10.)
+    def result(use):
+        return dict(beams_present_bars=[dict(beam="1", zone="START", z_m=4., use=use, reason="X" if use > 1 else "", case="c")], columns_present_bars=[dict(column="7", storey=1, use=.5, reason="", case="c")],
+                    joints=[joint], walls_present_bars=[dict(pier="P", z_m=0., use=.9, reason="")], coupling_beams_present_bars=[dict(beam="B", z_m=2., use=.8, reason="")], braces=[])
+    base = {f"{k}_{a}{u}": 1. for a in "XY" for k, u in (("rayleigh", "_s"), ("ESM_shear", "_kN"), ("MRSM_shear", "_kN"), ("stiffness_adjacent", ""), ("stiffness_three", ""))}
+    def response(layout, state, drift):
+        return dict(base, trial=f"T1_{layout}", state=state, load_kN=1., T1_s=2., drift_limit_X=.025 if state == "ULS" else .006, **{f"{m}_drift_{a}": drift for m in ("ESM", "MRSM") for a in "XY"})
+    found = dict(M0=result(.9), M1=result(1.2), M2=result(.9))
+    rows = report_layouts.layout_rows(found, [response(m, s, .007 if m == "M2" else .005) for m in found for s in ("ULS", "SLS")], {m: dict(steel_legs=0, dampers=0) for m in found})
+    assert [(r["over"], r["verdict"]) for r in rows] == [(0, "Pass"), (1, "NOT PASSED"), (1, "NOT PASSED")]          # a beam in M1, the SLS drift in M2
+    assert rows[0]["joints"] == pytest.approx(.6) and rows[0]["braces"] is None and rows[1]["beams"] == 1.2
+    line, = report_layouts.by_member(found, "beams_present_bars", "beam", "zone")
+    assert (line["M0"], line["M1"], line["largest"]) == (.9, 1.2, 1.2)
+    with pytest.raises(ValueError, match="SLS"):
+        report_layouts.layout_rows(found, [response("M0", "ULS", .005)], {"M0": dict(steel_legs=0, dampers=0)})
+
+
+def test_a_solved_state_is_not_solved_again(tmp_path):
+    assert run_trials.open_states(tmp_path, ["ULS", "SLS"]) == ["ULS", "SLS"]
+    done = tmp_path / "05_MRSM/RUNS/ULS/one/02_RESULTS"
+    done.mkdir(parents=True)
+    assert run_trials.open_states(tmp_path, ["ULS", "SLS"]) == ["ULS", "SLS"]                      # a run that has not finished
+    (done / "MRSM_Results_V132.json").write_text("{}")
+    assert run_trials.open_states(tmp_path, ["ULS", "SLS"]) == ["SLS"]
+
+
+def test_common_wall_bars_take_the_most_that_any_layout_asks_for():
+    base = {"P1": dict(pier="P1", web_bars=[2, 20, 200], web_ratio=.005, horizontal_bars=[16, 125], horizontal_ratio=.0054)}
+    asked = [{"P1": dict(web_bars=[2, 25, 200], web_ratio=.008)}, {}, {"P1": dict(web_bars=[2, 25, 250], web_ratio=.0065, horizontal_bars=[20, 125], horizontal_ratio=.0084)}]
+    out = check_trials.most_bars(base, asked)
+    assert out["P1"] == dict(pier="P1", web_bars=[2, 25, 200], web_ratio=.008, horizontal_bars=[20, 125], horizontal_ratio=.0084)
+    assert base["P1"]["web_ratio"] == .005                                                       # the input stays
 
 
 def test_apex_force_of_the_present_brace():
@@ -193,9 +277,116 @@ def test_run_keeps_the_settings_of_the_present_building():
     assert new["plan"] is plan and new["motion_x_sha256"] == "9" and new["enable"] is False
     with pytest.raises(ValueError):
         nonlinear_run.trial_job(dict(job, layout="M3"), {})
+    setup = dict(frame_sha256="3", table_sha256="4", cases=dict(M3=dict(model_sha256="m3", config_sha256="c3")))
+    other = nonlinear_run.trial_job(dict(job, layout="M3", id="L5R40_M3_Gorkha_XY_ULS_1"), setup, "M3")
+    assert (other["id"], other["model_sha256"], other["config_sha256"]) == ("OutriggerBeamsT1_M3_Gorkha_XY_ULS_1", "m3", "c3")
     base = dict(dt_s=.0025, inherent_damping_ratio=.025, full_recorders=True, x_path="a", pair_id="Kocaeli", expected_model_sha256="0")
     assert nonlinear_run.differences(dict(base, x_path="b", pair_id="Gorkha", expected_model_sha256="1"), base) == []
     assert nonlinear_run.differences(dict(base, dt_s=.005, extra=1), base) == ["dt_s", "extra"]
+
+
+def test_both_studio_editions_must_hold_the_same_members(tmp_path):
+    def write(name, beams):
+        (tmp_path / f"{name}.materials.json").write_text(json.dumps(dict(member_group_counts=dict(beams=beams))))
+
+    for name, beams in (("Beam_M0_Tcl", 5), ("Beam_M0_OpenSeesPy", 5), ("Beam_M5_Tcl", 7), ("Beam_M5_OpenSeesPy", 7)):
+        write(name, beams)
+    assert studio_and_revit.same_members(tmp_path, "M0") == dict(beams=5) and studio_and_revit.same_members(tmp_path, "M5") == dict(beams=7)
+    write("Beam_M5_Tcl", 8)
+    with pytest.raises(ValueError, match="other members"):
+        studio_and_revit.same_members(tmp_path, "M5")
+
+
+def queue_job(layout, event, order, part=1, length=5.):
+    return dict(id=f"L5R40_{layout}_{event.replace(' ', '-')}_{order}_ULS_{part}", layout=layout, study="L5R40", plan=dict(event=event, peak_part=part, duration_s=length))
+
+
+def test_queue_takes_one_earthquake_at_a_time():
+    jobs = [queue_job(m, e, o, k) for e, o, k in (("Kobe", "XY", 1), ("Kobe", "XY", 2), ("Gorkha", "YX", 1), ("Loma Prieta", "XY", 1), ("Gorkha", "XY", 1)) for m in ("M1", "M0")]
+    names = [(j["layout"], j["event"], j["orientation"], j["part"]) for j in nonlinear_queue.ordered(jobs + [dict(queue_job("M0", "Kobe", "YX"), study="U55R39")])]
+    assert names[:6] == [("M0", "Loma Prieta", "XY", 1), ("M1", "Loma Prieta", "XY", 1), ("M0", "Gorkha", "XY", 1), ("M1", "Gorkha", "XY", 1), ("M0", "Gorkha", "YX", 1), ("M1", "Gorkha", "YX", 1)]
+    assert names[6:] == [("M0", "Kobe", "XY", 1), ("M1", "Kobe", "XY", 1), ("M0", "Kobe", "XY", 2), ("M1", "Kobe", "XY", 2)]
+
+
+def test_queue_never_starts_a_run_twice(tmp_path):
+    jobs = nonlinear_queue.ordered([queue_job(f"M{i}", "Gorkha", "XY") for i in range(4)])
+    assert [nonlinear_queue.state(tmp_path, j, set()) for j in jobs] == ["WAITING"] * 4
+    for n, files in enumerate((("Finished.json",), (), ("x.txt",))):
+        folder = tmp_path / nonlinear_queue.run_name(jobs[n])
+        folder.mkdir()
+        for name in files:
+            (folder / name).write_text("{}")
+    own = {nonlinear_queue.run_name(jobs[1])}
+    assert [nonlinear_queue.state(tmp_path, j, own) for j in jobs] == ["DONE", "RUNNING", "STOPPED", "WAITING"]
+
+
+def test_queue_starts_only_with_room_and_without_a_pause():
+    room = dict(ram=9., commit=12., disk=60.)
+    ready = lambda **k: nonlinear_queue.may_start(**(dict(running=2, workers=4, room=room, paused=False, since_last_s=1e9) | k))
+    assert ready() and not ready(running=4) and not ready(paused=True) and not ready(since_last_s=10)
+    assert not ready(room=dict(room, ram=4.)) and not ready(room=dict(room, commit=6.)) and not ready(room=dict(room, disk=20.))
+
+
+def test_report_lists_the_beam_bars_that_changed(tmp_path):
+    def tables(name, cage):
+        folder = tmp_path / name
+        folder.mkdir()
+        fibres = [[-100., 450., 804.25], [100., 450., 804.25], [0., 0., 201.06], [0., 287.5, 201.06], [0., -287.5, 201.06], [-100., -450., 314.16], [0., -450., 314.16], [100., -450., 314.16]]
+        for file, rows in (("Sections.csv", [dict(id=i, width_mm=950, depth_mm=1150, link_mm=10, pitch_mm=100 if i == "a" else 75, legs_y=4, fibres_y_z_mm_area_mm2=json.dumps(fibres)) for i in "ab"]),
+                           ("Map.csv", [dict(kind="BEAM", member="7", zone="START", indices="[1]", matched_id=cage), dict(kind="BEAM", member="8", zone="END", indices="[2]", matched_id="a")])):
+            with (folder / file).open("w", newline="") as f:
+                w = csv.DictWriter(f, list(rows[0]))
+                w.writeheader(), w.writerows(rows)
+        return folder
+
+    line, = report_layouts.beam_bar_rows(tables("now", "b"), tables("before", "a"), {"7": 51.8})
+    assert (line["beam"], line["zone"], line["z_m"], line["size"]) == ("7", "START", 51.8, "950 × 1,150")
+    assert (line["top"], line["bottom"], line["side"], line["hoops"], line["hoops_before"]) == ("2 × 32", "3 × 20", "3 × 16", "10 at 75, 4 legs", "10 at 100, 4 legs")
+
+
+def test_report_counts_the_upper_case_of_every_layout():
+    beam = lambda name, zone, use: dict(beam=name, zone=zone, z_m=51.8, use=use, reason="")
+    column = lambda name, use, factor: dict(column=name, storey=12, use=use, reason="", brace_factor=factor)
+    found = {"M0": dict(beams=[beam("1", "END", 1.)], columns=[column("a", .98, 1.)]),
+             "M5": dict(beams=[beam("7", "START", 1.2), beam("7", "END", 1.1), beam("8", "END", .9)], columns=[column("a", 1.67, 2.75), column("b", 1.2, 2.75), column("c", .5, 1.)])}
+    none, m5 = report_layouts.upper_case(found)
+    assert (none["layout"], none["beams_over"], none["columns_over"], none["column_storeys"]) == ("M0", 0, 0, "")
+    assert (m5["beams_over"], m5["beams_use"], m5["columns_over"], m5["columns_use"], m5["column_storeys"]) == (1, 1.2, 2, 1.67, "12")
+    assert "M5 2" in report_layouts.upper_words([none, m5]) and "M0" not in report_layouts.upper_words([none, m5])
+
+
+def test_common_beam_bars_take_the_most_of_every_face():
+    hoops = lambda area, reason="": dict(hoop_mm=10., legs=4, spacing_mm=100., provided_mm2_per_m=area, use=.9, reason=reason)
+    row = lambda zone, segments, top, bottom, side, area: dict(beam="7", zone=zone, segments=segments, top=top, bottom=bottom, side=side, hoops=hoops(area), reason="", use=.9)
+    ok, over = dict(beam="7", zone="START", use=.8, reason=""), dict(beam="7", zone="START", use=1.2, reason="PRESENT_BARS_TOO_SMALL")
+    designs = dict(M0=dict(beams=[row("START", [1, 2], [7, 32., 1], [8, 20., 1], [3, 16.], 3000)], beams_present_bars=[over]),
+                   M5=dict(beams=[row("START", [1, 2], [6, 32., 1], [6, 25., 1], [2, 16.], 4000), row("MIDDLE", [3], [4, 25., 1], [4, 25., 1], [2, 16.], 1000)], beams_present_bars=[ok]))
+    places = [dict(kind="BEAM", member="7", zone="START", indices="[1, 2]"), dict(kind="BEAM", member="7", zone="MIDDLE", indices="[3]"), dict(kind="BEAM", member="8", zone="START", indices="[9]"),
+              dict(kind="COLUMN", member="7", zone="", indices="[1]")]
+    out = common_bars.beam_changes(designs, places)
+    assert set(out) == {("7", "START"), ("7", "MIDDLE")}
+    first = out["7", "START"]
+    assert (first["top"], first["bottom"], first["side"], first["hoops"]["provided_mm2_per_m"], first["segments"]) == ([7, 32., 1], [6, 25., 1], [3, 16.], 4000, [1, 2])
+    assert designs["M0"]["beams"][0]["bottom"] == [8, 20., 1]
+    assert common_bars.beam_changes(dict(M5=designs["M5"]), places) == {}
+
+
+def test_dampers_replace_exactly_their_own_legs():
+    leg = lambda n, **p: dict(source_frame=str(n), parameters=dict(Cd=5200, alpha=.4, K=362478.46104403114) | p)
+    review = dict(layout="M2", proposed=[leg(n) for n in range(20)])
+    devices = nonlinear_run.damper_list(review, "M2", [str(n) for n in range(20)], 500)
+    assert len(devices) == 20 and devices[0] == dict(leg(0), kind="FVD", tag=501, nominal_cd=5200., cd_factor=1.)
+    for wrong in (dict(review, layout="M4"), dict(review, proposed=[leg(n) for n in range(19)]), dict(review, proposed=[leg(n, Cd=6000) for n in range(20)])):
+        with pytest.raises(ValueError):
+            nonlinear_run.damper_list(wrong, "M2", [str(n) for n in range(20)], 500)
+
+
+def test_the_bars_of_all_layouts_need_a_pass_in_every_layout():
+    kinds = nonlinear_setup.CHECKED
+    good = {k: [dict(use=.9, reason="")] for k in kinds}
+    nonlinear_setup.all_pass({"M0": good, "M1": good})
+    with pytest.raises(ValueError, match="M1.*walls_present_bars"):
+        nonlinear_setup.all_pass({"M0": good, "M1": dict(good, walls_present_bars=[dict(use=1.02, reason="PRESENT_BARS_TOO_SMALL")])})
 
 
 def test_horizontal_bars_are_raised_once_and_web_bars_run_down(monkeypatch):
@@ -272,6 +463,9 @@ def test_a_run_starts_without_a_command_window_and_keeps_its_log(tmp_path):
     text = nonlinear_run.launcher(tmp_path, "Chi-Chi", "YX").read_text(encoding="utf-8")
     assert (root / "Run_Chi-Chi_YX.cmd").is_file() and 'start "" ' in text and "pythonw.exe" in text and '"%~dp0Run_Chi-Chi_YX.log"' in text
     assert "python.exe" not in text and "OPENSEES_LINTEL_FY_MPA=550" in text
+    (tmp_path / nonlinear_run.BASE / nonlinear_setup.ALL).mkdir()
+    second = nonlinear_run.launcher(tmp_path, "Kobe", "XY", "M6", nonlinear_setup.ALL, 2)
+    assert second.name == "Run_M6_Kobe_XY_2.cmd" and '"Kobe" XY --part 2 --layout M6 --place Nonlinear_M0_M6 --run' in second.read_text(encoding="utf-8")
     log = tmp_path / "a.log"
     code = f"import sys; sys.path.insert(0, {str(FOLDER)!r}); import os, nonlinear_run; nonlinear_run.to_log({str(log)!r}); print('from Python'); os.write(2, b'from the solver')"
     done = subprocess.run([sys.executable, "-B", "-c", code], capture_output=True, text=True, check=True)

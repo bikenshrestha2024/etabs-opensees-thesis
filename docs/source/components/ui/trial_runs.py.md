@@ -7,6 +7,7 @@ A trial building has its own folder, so its runs lie outside the case folders of
 | Place | Name in the table |
 | --- | --- |
 | `OutriggerBeams/T1/Nonlinear/Runs` | M5 Trial 1 |
+| `OutriggerBeams/T1/Nonlinear_M0_M6/Runs` | M0 to M6 Trial 1, one set of bars |
 | `OutriggerBeams/T2/Nonlinear/Runs` | M5 Trial 2 |
 | `Study42/Trials/Runs` | M5 present, the building with 55 mm plates in storeys 1 to 5 |
 

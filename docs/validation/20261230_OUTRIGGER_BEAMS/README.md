@@ -1,6 +1,6 @@
-# Beams at the outrigger and cap truss floors, layout M5
+# Beams at the outrigger and cap truss floors
 
-Two linear trials of the beams above the steel braces at storeys 13 and 25. The results are in the [report folder](../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/OUTRIGGER_BEAMS_30/README.md).
+Two linear trials of the beams above the steel braces at storeys 13 and 25, first in layout M5: [report](../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/OUTRIGGER_BEAMS_30/README.md). Trial 1 was then checked in all layouts with one set of bars: [report M0 to M6](../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/TRIAL1_M0_M6/README.md).
 
 | Trial | Brace (mm) | Beams above the braces (mm) | What changes from the present building L5R40 |
 | --- | --- | --- | --- |
@@ -52,6 +52,22 @@ Run them from the repository root in this order. `<outputs>` is the folder of th
 13. `nonlinear_report.py keep <results>/T1_AISC.json <outputs>/OutriggerBeams/T1` saves the linear results beside the runs, once. `nonlinear_report.py report <run folder> <report folder>` then writes Excel, Word, 39 figures and `Member_Checks.csv` of the finished run. The run names every bar in a bar pack, and the script turns it into the beam and column rows that the usual report reads.
 14. `studio_and_revit.py studio <outputs>/OutriggerBeams/T1` writes the building for both OpenSees Studios, and `studio_and_revit.py revit` writes its IFC file for Revit. Both stay outside Git.
 
+### All layouts M0 to M6
+
+The same building in every layout: Trial 1 beams, plates of 55 mm in storeys 1 to 5 and 36 mm above, 406.4 × 20 mm braces, the same dampers and one set of bars.
+
+15. `build_trials.py <outputs> <outputs>/OutriggerBeams --layouts M0 M1 M2 M3 M4 M6` puts the Trial 1 beams into the other layouts, beside the finished M5. It stops if anything but the 56 beams differs from the parent model.
+16. `run_trials.py <outputs>/OutriggerBeams/T1 --layout M0 --workers 2`, then once more with `--states SLS --stages MODAL COMBINATIONS RAYLEIGH DRIFT MRSM`. A solved state is not solved again. One layout needs about 1 GB, so several can run side by side. Each layout gets its own Rayleigh period and forces.
+17. `check_trials.py <outputs> <results>/M0 T1_M0` checks every member with the bars it really has. `T1_M0` to `T1_M6` read the bar tables of Trial 1, or those of `--tables <folder>`. The bar tables that were checked go into `<results>/Tables`.
+18. `common_bars.py <outputs> <results> <new results>/Tables` makes one set for all layouts: every wall pier and every zone of a beam that is over somewhere gets the most steel that any layout needs. Sizes stay. Then step 17 is repeated for all seven layouts with `--tables <new results>/Tables`. If a layout still asks for more, this step is repeated from there.
+19. `report_layouts.py <outputs> <new results> <report folder>` writes Excel, Word, two figures and the tables. It needs `<new results>/M0` to `<new results>/M6`, `Tables` and, for the list of changed beam bars, `Tables_before`. The sheet *Upper case* reads the `T1_<Mx>_ZERO.json` files and counts what would be over if a buckled brace held nothing.
+20. `nonlinear_demand.py <outputs>/OutriggerBeams/T1 M0` solves the elastic shear of the coupling beams of one more layout.
+21. `nonlinear_setup.py <outputs> --all <new results>` makes the input of all seven layouts with one set of bars in `T1/Nonlinear_M0_M6`. It stops if one member of one layout does not pass. The finished input of the first M5 run stays as it is.
+22. `check_adapter.py OutriggerBeamsT1 M0 <outputs>/OutriggerBeams/T1/Nonlinear_M0_M6/Bars/M0 --outputs <outputs>` in the new `Adapter` folder checks the bars of one layout, piece by piece.
+23. `nonlinear_run.py <outputs> Gorkha XY --layout M0 --place Nonlinear_M0_M6` prepares one run and compares its settings with the present building. In M2, M4 and M6 each damper replaces its own brace leg: Cd 5,200 kN(s/m)^0.4, exponent 0.4, stiffness 362,478 kN/m. `--run` solves, and needs the go-ahead of the user.
+24. `nonlinear_queue.py <outputs>` lists the 133 short runs of the seven layouts: one earthquake and one direction at a time, M0 to M6 in each. `--run --workers 4` starts them, and needs the go-ahead of the user. A file `PAUSE_STARTS` in `T1/Nonlinear_M0_M6` holds new starts, and running ones go on. A stopped run is named and not started again.
+25. `studio_and_revit.py studio <outputs>/OutriggerBeams/T1 M0` and `studio_and_revit.py revit <outputs>/OutriggerBeams/T1 M0` write the files of one more layout.
+
 ## Where to look
 
 | Place | Trial 1 |
@@ -83,4 +99,4 @@ The user allowed one short run on 30 December 2026: M5, Gorkha XY, 41.785 to 49.
 
 ## Limits
 
-The nonlinear run is not finished. M1, M3, M4, M6 and the damper floors still need the same check. Not approved for design.
+The first nonlinear run, M5 with Gorkha XY, is not finished. It has the first set of bars, so it has to be repeated with the common set. No other nonlinear run of this building exists yet. Not approved for design.
