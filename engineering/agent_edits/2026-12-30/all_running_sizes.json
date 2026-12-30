@@ -1,0 +1,26 @@
+{
+  "task": "Issue 75. Compare all active trial schedules in one table.",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-30 08:30:49 UTC",
+  "branch": "main",
+  "base_sha": "20c18062cea2f7aaeda84ca1231476ba025e5070",
+  "edited_paths": [
+    "components/ui/README.md",
+    "components/ui/trial_comparison.py",
+    "components/ui/trial_runs.py",
+    "docs/source/components/ui/trial_comparison.py.md",
+    "docs/source/components/ui/trial_runs.py.md",
+    "docs/source/tests/test_trial_runs.py.md",
+    "engineering/agent_edits/2026-12-30/all_running_sizes.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md",
+    "tests/test_trial_runs.py"
+  ],
+  "existing_code_search": "Checked the live trial monitor, verified schedule reader, queue owner and controller status, existing storey grouping, individual and pinned views, and trial tests.",
+  "finding": "Six active trials had to be opened individually. The two M5 Gorkha XY cases have different receiver schedules and reinforcement. The four Trial 1 common jobs have different device and brace assignments.",
+  "change": "Make All running trials the first monitor tab. Read verified schedules by run path using the existing background reader. Group identical storeys, count unique members, colour changed rows and compare recorded bar descriptions. Keep progress and individual views available.",
+  "result": "All six schedules fit together at 1413 by 819. Five dimension or count rows differ across storeys 13 and 25. The optional bar view reports 168 beam zones and 140 wall piers with differing descriptions. The table reports input differences only. No change to workers, models, queue or checks.",
+  "test_result": "199 focused tests and 35 repository checks passed with 2 filesystem fixture skips. Four reference tag tests passed. Verified the live Windows table, both filter controls, unscrolled visibility and presence of six current jobs with the existing PIDs.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED"
+}

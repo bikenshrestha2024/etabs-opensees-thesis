@@ -25,6 +25,47 @@ def _run(outputs, place, run="A", folder="M5_Gorkha_XY_ULS_1", identity=True, co
     return path
 
 
+def test_all_running_groups_only_identical_floor_schedules():
+    from components.ui.trial_comparison import _rows
+    from components.ui.trial_sizes import _Item
+    a = [_Item(s, "Beam", str(s), "650 × 1050", z, "6Ø32")
+         for s in (1, 2, 13) for z in ("START", "END")]
+    b = [x._replace(size="950 × 1150") if x.floor == 13 else x for x in a]
+    b.append(_Item(13, "FVD", "71", "Cd 5200   α 0.4"))
+    rows = list(_rows([a, b, None]))
+    beams = [r for r in rows if r.family == "Beam"]
+    assert [(r.where, r.different) for r in beams] == [("1–2", False), ("13", True)]
+    assert beams[1].values == ("650 × 1050  (1)", "950 × 1150  (1)", None)
+    fvd = next(r for r in rows if r.family == "FVD")
+    assert fvd.different and fvd.values == ("None", "Cd 5200   α 0.4  (1)", None)
+    assert not next(r for r in rows if r.family == "Brace").different
+
+
+def test_compare_tracks_bars_even_when_counts_and_sections_match():
+    from components.ui.trial_comparison import _bar_changes, _rows
+    from components.ui.trial_sizes import _Item
+    a = _Item(1, "Shear wall", "Y1", "600 × 4000", "", "Web Ø20 @ 125")
+    b = a._replace(detail="Web Ø20 @ 100")
+    assert not next(r for r in _rows([[a], [b]]) if r.family == "Shear wall").different
+    row, = _bar_changes([[a], [b], None])
+    assert row.values == (a.detail, b.detail, None) and "Y1" in row.where
+
+
+def test_comparison_uses_only_live_runs_and_keeps_duplicate_motion_names_separate(tmp_path, monkeypatch):
+    from components.ui.trial_comparison import live_column
+    from components.nonlinear_time_history import pilot_control
+    monkeypatch.setattr(pilot_control, "read_status", lambda control: {"live": True})
+    saved = {"folder": tmp_path / "first", "card": {"plan": PLAN}}
+    other = dict(saved, folder=tmp_path / "second")
+    columns = [live_column(name, s, "RUNNING", "2 / 7.5", "Background") for name, s in
+               (("M5 present", saved), ("M5 Trial 1", other))]
+    assert len(dict(columns)) == 2 and columns[0][1][0] != columns[1][1][0]
+    for status in ("Interval done", "PAUSED LIVE", "Ended early", "WAITING"):
+        assert live_column("M5 present", saved, status, "", "Background") is None
+    monkeypatch.setattr(pilot_control, "read_status", lambda control: {"live": False})
+    assert live_column("M5 present", saved, "RUNNING", "", "Background") is None
+
+
 def test_trial_sizes_count_members_once_and_keep_floor_ranges():
     from components.ui.trial_sizes import _summary, _Item
     rows = [_Item(floor, "Beam", str(floor), "950 × 1150", zone, "6Ø32")
@@ -255,6 +296,8 @@ def test_monitor_close_is_only_a_reader_cleanup(tmp_path, monkeypatch):
     try:
         mon = trial_runs.monitor(root, tmp_path)
         mon.withdraw()
+        book, = (w for w in widgets(mon) if isinstance(w, ttk.Notebook))
+        assert book.tab(book.select(), "text").strip() == "All running trials"
         grid, sizing = (w for w in widgets(mon) if isinstance(w, ttk.Treeview))
         assert not sizing.get_children()
         assert "Pin for comparison" in [w.cget("text") for w in widgets(mon) if isinstance(w, ttk.Button)]

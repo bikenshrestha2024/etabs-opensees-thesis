@@ -1,0 +1,11 @@
+# All running trials
+
+[Comparison](../../../../components/ui/trial_comparison.py) · [Monitor](trial_runs.py.md) · [Input checks](trial_sizes.py.md) · [Tests](../../../../tests/test_trial_runs.py)
+
+The first tab opens with a column for each active trial. Each header identifies the layout, study, earthquake, direction, part and current analysis time. The Trial 1 common queue can have fewer workers than the total because the monitor also shows the original Trial 1 and L5R40 jobs. Paused and closed cases are available on **Progress and individual sizes**.
+
+Each section is followed by its number of distinct objects per storey in parentheses. A range is grouped only when all columns repeat the same schedule. The beam count includes each object once across end and middle zones. Wall sizes show gross thickness × pier length. Steel plate counts refer to plated piers. Host braces replaced by FVDs are excluded from the active brace rows. A missing input shows as unavailable, separate from an absent brace or damper.
+
+Rows with varying sizes or quantities have a gold member label. Equal values within a row share a colour. Use **Differences only** to hide common rows. The bar summary counts differences from the first loaded column named on each row. This reference is for comparison only. **Show bar changes** lists the actual recorded bar descriptions by storey, member and zone. Equal bar descriptions do not prove identical fibre locations or detailing. No colour indicates structural acceptance.
+
+The monitor reuses the existing five-second refresh and the single background reader from the individual size panel. A full folder path identifies each column even if two jobs have the same earthquake and folder name. The reader checks for changed or missing inputs and removes closed columns. **Refresh** forces a new read. The monitor uses the saved inputs only and does not operate the workers when opened or closed.

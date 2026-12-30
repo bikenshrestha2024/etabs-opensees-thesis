@@ -18,7 +18,7 @@ The names of the other run folders end in the number of their process. A trial f
 
 ## Live trials
 
-Select a row to see [Trial sizes](trial_sizes.py.md) below the progress table. **Pin for comparison** keeps that schedule in view while you select another row. The main Studio form opens the live monitor at the selected trial. A prepared case can be viewed without starting it.
+The monitor opens on [All running trials](trial_comparison.py.md). Each active run gets a column automatically. **Progress and individual sizes** keeps the progress table, [Trial sizes](trial_sizes.py.md), member checks and **Pin for comparison**. The main Studio form keeps its selected run on the second tab. A prepared case can be viewed without starting it.
 
 Open **Live NLTHA trials.cmd**, **Live trials & sizes** on the NLTHA form or **Live trials** in the standalone plate window. The window reads clocks every five seconds. Close and reopen it without starting a run. The queue buttons belong to the current building. Use **Pause selected** or **Resume selected** in the main form for a live trial. Start and reorder actions reject selections that include external trials.
 

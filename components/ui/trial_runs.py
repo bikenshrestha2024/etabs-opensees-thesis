@@ -228,7 +228,7 @@ def monitor(parent, outputs, *, selected=None):
     from components.ui.studio_damped_nltha import COLUMNS, result_row
     from components.ui.studio_hibernate import add_hibernate_button
     from components.ui.output_folder import open_folder
-    from components.ui import trial_review, trial_sizes
+    from components.ui import trial_comparison, trial_review, trial_sizes
 
     if parent is not None:
         owner = parent.winfo_toplevel()
@@ -242,8 +242,8 @@ def monitor(parent, outputs, *, selected=None):
         win = tk.Toplevel(owner, name="trial_monitor")
     else:
         win = tk.Tk()
-    win.title("OpenSees Studio   |   M0–M6   •   Live NLTHA trials and sizes")
-    win.geometry(f"{min(1320, win.winfo_screenwidth()-50)}x{min(940, win.winfo_screenheight()-105)}")
+    win.title("OpenSees Studio   |   M0–M6   •   All running trials and sizes")
+    win.geometry(f"{min(1540, win.winfo_screenwidth()-50)}x{min(1030, win.winfo_screenheight()-95)}")
     body = ttk.Frame(win, padding=12)
     body.pack(fill="both", expand=True)
     bar = ttk.Frame(body)
@@ -256,10 +256,14 @@ def monitor(parent, outputs, *, selected=None):
     queue_text = ttk.Label(line, foreground="#09576b", wraplength=930)
     queue_text.pack(side="left", fill="x", expand=True)
     queue_button = ttk.Button(line, command=lambda: queue_action())
-    split = ttk.Panedwindow(body, orient="vertical")
-    split.pack(fill="both", expand=True)
+    book = ttk.Notebook(body)
+    book.pack(fill="both", expand=True)
+    split = ttk.Panedwindow(book, orient="vertical")
     panel = ttk.Frame(split)
     sizes = trial_sizes.SizePanel(split, outputs)
+    comparison = trial_comparison.Comparison(book, outputs, sizes.pool)
+    book.add(comparison.box, text="  All running trials  ")
+    book.add(split, text="  Progress and individual sizes  ")
     split.add(panel, weight=1)
     split.add(sizes.box, weight=3)
     cols = ("Case", "Pair", "Dir", "Status", "Time s", "Worker", "Pace", "Left h", "Member checks")
@@ -276,8 +280,6 @@ def monitor(parent, outputs, *, selected=None):
     grid.pack(fill="both", expand=True)
     foot = ttk.Label(body, foreground="#09576b")
     foot.pack(fill="x", pady=(8, 2))
-    ttk.Label(body, text="Select a run for sizes. Double-click for member checks. Closing this monitor leaves workers running. Hibernate pauses the PC.",
-              wraplength=1150).pack(fill="x")
     folders = {}
     saved_runs = {}
     reports = trial_review.Catalogue()
@@ -293,6 +295,7 @@ def monitor(parent, outputs, *, selected=None):
             sizes.follow("", None)
 
     def select_trial(folder):
+        book.select(comparison.box)
         key = str(Path(folder).resolve())
         if not grid.exists(key):
             refresh()
@@ -310,6 +313,10 @@ def monitor(parent, outputs, *, selected=None):
     win.select_trial = select_trial
 
     def review(event=None):
+        if not event and book.select() != str(split):
+            book.select(split)
+            foot.configure(text="Choose a trial and double-click its row for member checks.")
+            return
         key = grid.identify_row(event.y) if event else grid.focus()
         if key in saved_runs:
             trial_review.show(win, *saved_runs[key])
@@ -317,6 +324,10 @@ def monitor(parent, outputs, *, selected=None):
             foot.configure(text="Select a run to view its member checks.")
 
     def show():
+        if book.select() != str(split):
+            book.select(split)
+            foot.configure(text="Choose a trial before opening its run folder.")
+            return
         folder = folders.get(grid.focus())
         if folder:
             open_folder(folder, parent=win, title="Trial folder")
@@ -326,13 +337,13 @@ def monitor(parent, outputs, *, selected=None):
         if state is None:
             line.pack_forget()
             return
-        queue_text.configure(text=state[0])
+        queue_text.configure(text="Trial 1 common   ·   " + state[0])
         queue_button.configure(text=state[1])
         if state[1]:
             queue_button.pack(side="right")
         else:
             queue_button.pack_forget()
-        line.pack(fill="x", pady=(0, 6), before=split)
+        line.pack(fill="x", pady=(0, 6), before=book)
 
     def queue_action():
         action = queue_button.cget("text")
@@ -353,15 +364,19 @@ def monitor(parent, outputs, *, selected=None):
             modes = {saved["folder"]: worker_note(saved) for _, saved in trials}
             note = close_notice(trials, modes)
             notice.configure(text=note, foreground="#8d4100" if "Keep" in note else "#09576b")
-            rows = []
+            rows, active = [], []
             for name, saved in trials:
                 row = dict(zip(COLUMNS, result_row(name, saved, alive=alive)))
                 mode = modes[saved["folder"]]
+                column = trial_comparison.live_column(name, saved, row["Status"], row["Time s"], mode)
+                if column:
+                    active.append(column)
                 row["Worker"] = {"Keep terminal open": "Original terminal",
                                  "Keep any terminal open": "Unverified"}.get(mode, mode or "—")
                 row["Member checks"] = reports.label(saved)
                 tag = "warning" if mode.startswith("Keep") else "live" if mode else ""
                 rows.append((str(saved["folder"]), tuple(row.get(c, "") for c in cols), tag))
+            comparison.update(active, force)
             folders.clear()
             saved_runs.clear()
             saved_runs.update((str(saved["folder"]), (name, saved)) for name, saved in trials)
@@ -380,8 +395,9 @@ def monitor(parent, outputs, *, selected=None):
                 grid.focus(first)
                 grid.selection_set(first)
             selection(force=force)
-            foot.configure(text=f"{len(rows)} intervals   ·   Refreshes every 5 seconds   ·   References above 1 need review. Screen and PMM results are separate.")
+            foot.configure(text=f"{len(rows)} saved intervals   ·   Refreshes every 5 seconds   ·   Closing the monitor leaves workers running. Hibernate pauses the PC.")
         except (OSError, KeyError, TypeError, ValueError) as error:
+            comparison.update([])
             foot.configure(text=f"Check trial output. {error}")
 
     def tick():
