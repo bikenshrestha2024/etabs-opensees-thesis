@@ -9,6 +9,7 @@ screen of the analysis result and not a code acceptance.
 from __future__ import annotations
 
 from collections import Counter, defaultdict
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -71,11 +72,19 @@ def _csv(path):
 
 
 def payload(run):
-    """The source model of a run, from the case folder above it, or None.
+    """Use the run-specific solver snapshot when available, else the case model.
 
     [REF docs/source/components/nonlinear_time_history/report_tables.py.md]
     """
-    return next((_json(p / MODEL) for p in run["folder"].parents if (p / MODEL).is_file()), None)
+    folder = run["folder"]
+    snapshot = folder / "NONLINEAR_RC" / "isolated_model" / MODEL
+    if snapshot.is_file():
+        expected = _json(folder / "Inputs.json").get("model_sha256")
+        raw = snapshot.read_bytes()
+        if not expected or hashlib.sha256(raw).hexdigest() != expected:
+            raise ValueError("Isolated model differs from the recorded analysis inputs")
+        return json.loads(raw)
+    return next((_json(p / MODEL) for p in folder.parents if (p / MODEL).is_file()), None)
 
 
 def _peaks(run, file):

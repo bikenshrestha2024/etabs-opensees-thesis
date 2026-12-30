@@ -1,0 +1,2 @@
+run,layout,earthquake,direction,start_s,duration_s,storey,member,element,end,bar,signed_peak_strain,yield_strain,yield_ratio,state,max_strain,max_at,min_strain,min_at,first_yield_before_s,section,segments,segments_at_yield_or_above,beams_at_yield_or_above
+M5_Kocaeli_XY_ULS_1798567622497058400_25900,M5,Kocaeli,XY,2.125,7.5,8,741,102454,J,Top,0.0298917,0.0027507157155729333,10.866880874228764,YIELDED,0.0298917,J_Top,-0.001147327,J_Top,1.2475,300047,3300,644,346

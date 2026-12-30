@@ -112,6 +112,69 @@ def floors(records, case="All", event="All", axis="All", flagged=False):
                     fmt(v * 36 / w), f"{len(known)}/{len(selected)}", location)
 
 
+def _trial_publications(folder, jobs):
+    """Validate published L5 receipts for workstations without the solver directory."""
+    catalog = _catalogue(folder, "L5Published.csv")
+    expected = {j["id"]: j for j in jobs}
+    result = {}
+    for number, path, digest in sorted(catalog):
+        for rec in _verified(path, digest):
+            name = rec["id"]
+            job = expected.get(name)
+            if (not job or name in result
+                    or any(job[k] != rec[k] for k in ("job_sha256", "model_sha256"))
+                    or not all(re.fullmatch(r"[0-9a-f]{64}", rec[k]) for k in
+                               ("completed_sha256", "signed_sha256", "archive_sha256"))
+                    or rec["status"] != "TRUNCATED_DIAGNOSTIC"
+                    or int(rec["states"]) < 2 or int(rec["cuts"]) != 375
+                    or int(rec["relaxed"]) != 0
+                    or not math.isclose(float(rec["elapsed_s"]), float(job["duration_s"]),
+                                        abs_tol=1e-8, rel_tol=0.0)):
+                raise ValueError(f"Invalid or duplicate L5 publication in review {number}")
+            result[name] = rec
+    return result
+
+
+def signed_cuts(folder, name):
+    """Read the published signed forces at each peak total shear for one trial."""
+    _, register, digest = max(_catalogue(folder, "TrialWindows.csv"))
+    jobs = _verified(register, digest)
+    publication = _trial_publications(folder, jobs).get(name)
+    if not publication:
+        raise ValueError("Select a published L5 trial")
+    job, = [j for j in jobs if j["id"] == name]
+    def series(filename):
+        return {n: (p, h) for n, p, h in _catalogue(folder, filename)}
+
+    for number, (path, sig) in series("L5CutSummary.csv").items():
+        summary, = _verified(path, sig)
+        if summary["job"] != name:
+            continue
+        if any(summary[k] != publication[k] for k in ("model_sha256", "states", "cuts")):
+            raise ValueError("Signed cut summary differs from the selected trial")
+        records = _verified(*series("L5Cuts.csv")[number])
+        if len(records) != 375 or len({r["cut"] for r in records}) != 375:
+            raise ValueError("Missing or duplicate cuts")
+        output = []
+        for r in records:
+            level = int(r["storey"])
+            times = [float(r[k]) for k in ("total_record_s", "plate_record_s", "NMV_record_s", "rc_record_s")]
+            forces = [float(r[p + "_V_kN"]) for p in ("total", "plate", "rc", "link")]
+            ratios = [float(r[k]) for k in ("pier_screen", "plate_screen", "NMV_reference", "RC_stress_reference")]
+            if (not 1 <= level <= 25 or float(r["plate_mm"]) != (55 if level <= 5 else 36)
+                    or not all(float(job["start_s"]) - 1e-8 <= t <= float(job["end_s"]) + 1e-8 for t in times)
+                    or not all(map(math.isfinite, forces))
+                    or not all(math.isfinite(v) and v >= 0 for v in ratios)
+                    or not math.isclose(forces[0], math.fsum(forces[1:]), abs_tol=1e-7, rel_tol=0)):
+                raise ValueError("Invalid signed forces or ratios for " + r["cut"])
+            tag = "over" if max(ratios[:2]) > 1 else "ref" if ratios[2] > 1 or ratios[3] >= 1 else "normal"
+            output.append((tag, (r["cut"], level, int(float(r["plate_mm"])), f"{times[0]:.6f}",
+                                 *(f"{v:,.2f}" for v in forces), *(f"{v:.5f}" for v in ratios),
+                                 *(f"{t:.6f}" for t in times[1:]))))
+        return sorted(output, key=lambda x: ({"over": 0, "ref": 1, "normal": 2}[x[0]], x[1][1], x[1][0]))
+    raise ValueError("No published cuts for this window")
+
+
 def trial_rows(folder, study=None):
     """Read only the trial register, completion receipts and a bounded log tail.
 
@@ -125,6 +188,7 @@ def trial_rows(folder, study=None):
     if (len(jobs) != 133 or len({j["id"] for j in jobs}) != 133
             or len({j["event"] for j in jobs}) != 8):
         raise ValueError("Incomplete L5 trial register")
+    published = _trial_publications(folder, jobs)
     local = study.parent / "Study42/Trials" if study else None
     for j in jobs:
         duration = float(j["duration_s"])
@@ -174,6 +238,13 @@ def trial_rows(folder, study=None):
                         status = "Resource check"
                     if "Traceback (" in tail:
                         status, tag = "Check log", "over"
+        if name in published:
+            rec = published[name]
+            if local and target.exists() and (
+                    status != "Interval done" or item["completed_sha256"] != rec["completed_sha256"]
+                    or gate["accepted_states"] != int(rec["states"])):
+                raise ValueError("Local trial differs from reviewed L5 result " + name)
+            status, tag, clock = "Published", "live", f"{duration:g}"
         yield tag, (j["layout"], j["event"], j["axis"], j["part"], j["start_s"], j["end_s"],
                     clock, status, "20" if j["layout"] in {"M2", "M4"} else
                     "40" if j["layout"] == "M6" else "0", j["model_sha256"][:12])
@@ -444,6 +515,50 @@ class PlateTab:
             box.pack(side="left")
             box.bind("<<ComboboxSelected>>", update)
         ttk.Button(bar, text="Refresh", command=update).pack(side="left", padx=8)
+        def open_report(ext):
+            try:
+                latest = max(_catalogue(self.folder, "L5Published.csv"))[0]
+                name = f"Depth650_Review_{latest}.{ext}"
+                path = self.folder.parent / f"REVIEW_{latest}" / name
+                refs = [sig for n, p, sig in _catalogue(self.folder, name) if n == latest and p == path]
+                if refs != [batch.digest(path)]:
+                    raise ValueError("Check report digest")
+                os.startfile(str(path))
+            except (ValueError, OSError, KeyError) as exc:
+                status.configure(text=f"No verified L5 report available   ·   {exc}")
+
+        for name, suffix in (("Word", "docx"), ("Excel", "xlsx")):
+            ttk.Button(bar, text=name, command=lambda e=suffix: open_report(e)).pack(side="right")
+        ttk.Button(bar, text="Member impact", command=self.impact).pack(side="right", padx=5)
+
+        def open_cuts(*_):
+            chosen = grid.selection()
+            if not chosen:
+                status.configure(text="Select a published L5 trial to view its wall cuts.")
+                return
+            layout, event, axis, part = grid.item(chosen[0], "values")[:4]
+            name = f"L5R40_{layout}_{event.replace(' ', '-')}_{axis}_ULS_{part}"
+            try:
+                data = signed_cuts(self.folder, name)
+            except (OSError, ValueError, TypeError, KeyError, csv.Error) as exc:
+                status.configure(text=f"Wall cuts unavailable    ·    {exc}")
+                return
+            view = tk.Toplevel(win)
+            view.title(f"Signed wall cuts    •    {layout} {event} {axis}    •    part {part}")
+            view.geometry("1250x600")
+            ttk.Label(view, padding=8, foreground=TEAL, text=(
+                "Signed forces in kN at peak total shear for each cut. Ratios use their own peak times. "
+                "Red marks a screen above one. Gold marks a reference flag.")).pack(anchor="w")
+            cuts = table(view, [("Cut", 204), ("Floor", 48), ("Plate mm", 72), ("Record s", 88),
+                                ("Total", 92), ("Plate", 92), ("Net RC", 92), ("Link", 80),
+                                ("Pier D/C", 85), ("Plate D/C", 85), ("N–M–V ref.", 97), ("RC ref.", 80),
+                                ("Plate s", 88), ("N–M–V s", 88), ("RC s", 88)], 18, True)
+            for tag, values in data:
+                cuts.insert("", "end", values=values, tags=(tag,))
+
+        ttk.Button(bar, text="Wall cuts", command=open_cuts).pack(side="right")
+        grid.bind("<Double-1>", open_cuts)
+
         def tick():
             viewport = grid.yview()
             update()

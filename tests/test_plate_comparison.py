@@ -268,7 +268,8 @@ def test_trial_progress_requires_matching_complete_clock_and_signed_results(tmp_
     table = folder.parent / "REVIEW_42/TrialWindows.csv"
     with table.open(encoding="utf-8-sig") as stream:
         jobs = list(csv.DictReader(stream))
-    monkeypatch.setattr(panel, "_catalogue", lambda *_: [(42, table, batch.digest(table))])
+    monkeypatch.setattr(panel, "_catalogue", lambda _, name: (
+        [(42, table, batch.digest(table))] if name == "TrialWindows.csv" else []))
     study = tmp_path / "Study40"
     base = tmp_path / "Study42/Trials"
     job = jobs[1]
@@ -346,3 +347,54 @@ def test_axial_pair_rejects_wrong_evidence(monkeypatch, mutation):
     monkeypatch.setattr(panel, "_verified", altered)
     with pytest.raises(ValueError):
         panel.axial_pair(folder)
+
+@pytest.mark.parametrize("field,value", [
+    ("elapsed_s", "nan"), ("elapsed_s", "7.499"), ("relaxed", "1"), ("states", "1"),
+    ("status", "RUNNING"), ("cuts", "374"), ("job_sha256", "a"*64), ("model_sha256", "a"*64),
+    ("signed_sha256", "missing"), ("id", "wrong"),
+])
+def test_offline_trial_publication_checks(tmp_path, monkeypatch, field, value):
+    job = dict(id="L5R40_M5_Kocaeli_XY_ULS_1", job_sha256="b"*64, model_sha256="c"*64, duration_s="7.5")
+    rec = dict(job, status="TRUNCATED_DIAGNOSTIC", elapsed_s="7.5", states="3001",
+               cuts="375", relaxed="0", completed_sha256="d"*64, signed_sha256="e"*64,
+               archive_sha256="f"*64)
+    entries = [(45, tmp_path, "d")]
+    monkeypatch.setattr(panel, "_catalogue", lambda *_: entries)
+    monkeypatch.setattr(panel, "_verified", lambda *_: [rec])
+    assert panel._trial_publications(tmp_path, [job]) == {job["id"]: rec}
+    entries.append((46, tmp_path, "d"))
+    with pytest.raises(ValueError, match="duplicate"):
+        panel._trial_publications(tmp_path, [job])
+    entries.pop()
+    rec[field] = value
+    with pytest.raises(ValueError, match="publication"):
+        panel._trial_publications(tmp_path, [job])
+
+
+@pytest.mark.parametrize("field,value", [
+    ("total_V_kN", "10000000"), ("rc_V_kN", "nan"), ("plate_mm", "99"),
+    ("record", "missing"), ("record", "duplicate"), ("total_record_s", "22"),
+    ("NMV_reference", "nan"), ("pier_screen", "-1"),
+])
+def test_published_signed_cut_checks(monkeypatch, field, value):
+    folder = batch.CODE / batch.REPORT
+    name = "L5R40_M5_Kocaeli_XY_ULS_1"
+    data = panel.signed_cuts(folder, name)
+    assert len(data) == 375 and all(tag != "over" for tag, _ in data)
+    assert any(tag == "ref" for tag, _ in data)
+    original = panel._verified
+
+    def changed(path, digest):
+        records = original(path, digest)
+        if path.name == "L5Cuts.csv":
+            if value == "missing":
+                records.pop()
+            elif value == "duplicate":
+                records[-1] = records[0]
+            else:
+                records[0][field] = value
+        return records
+
+    monkeypatch.setattr(panel, "_verified", changed)
+    with pytest.raises(ValueError):
+        panel.signed_cuts(folder, name)

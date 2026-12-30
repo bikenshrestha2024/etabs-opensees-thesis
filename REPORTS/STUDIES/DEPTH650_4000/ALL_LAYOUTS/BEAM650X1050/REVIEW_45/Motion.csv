@@ -1,0 +1,2 @@
+layout,run,pair_id,orientation,max_floor_edge_drift_X,max_floor_edge_drift_Y,max_story_drift_X,max_story_drift_Y,peak_base_shear_X_kN,peak_base_shear_Y_kN,peak_roof_UX_m,peak_roof_UY_m,energy_balance_status
+M5,M5_Kocaeli_XY_ULS_1798567622497058400_25900,Kocaeli,XY,0.00604443339969107,0.007051884505403921,0.005984187639407883,0.0069370190916038105,63841.7598986197,58375.667130395355,0.3805456158305152,0.565251820231883,PASS

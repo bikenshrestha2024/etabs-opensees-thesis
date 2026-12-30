@@ -1,0 +1,17 @@
+# Review 45 replay and handoff
+
+Run `python -B docs/validation/20261230_REVIEW45/verify45.py` from the repository root with Python 3.12. This checks the committed tables, evidence, cached spreadsheet formulas and Word tables without starting OpenSees. The release archives stay on GitHub. The verifier checks their receipts. Recomputing the histories requires the original registered inputs.
+
+## Trace a result
+
+- [Review tables and reports](../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/REVIEW_45/) include two different model hashes for the same M5 Kocaeli XY motion. Keep P36 results in Windows, Sources and ReviewChecks. The L5 trial has its own L5Published row. The P36 M6 axial sensitivity remains in Review 44.
+- The signed L5 archive is indexed by the receipt under Archive. Trial contains the identity, capture, completion and signed-action receipts. Members stores the compressed per-member values. CutCheck stores the source hashes and peak actions. Acquisition holds the incremental P36 tables. The 48-window baseline retains the eight histories with incomplete channels. Do not infer missing component forces from other peaks.
+- Use the existing Study42 trial inventory audit on completed diagnostics first. In the original workspace the Study45 copies of CutCheck/cuts45.py and Members/screen45.py each take the single registered job ID. They use reserved, fresh output directories. Archive/archive45.py checks a ZIP locally by default. Its explicit publication switch transfers data and is unnecessary for replay.
+- The P36 postprocessor used Study42/Acquisition with the run's isolated model snapshot, verified against Inputs.json. The earlier incomplete postprocessing attempt is excluded. The verified extract is M5_XY_isolated. Tables/assemble45.py consumes Report45 and the prior Review 43. The separate sensitivity45.py and pair45.py consume the recovered cuts, members and release receipts. These scripts preserve the original project paths and require the original workspace for full regeneration. Do not rerun a published analysis or replace existing outputs.
+- To reproduce the Office tables, use the report CSVs as the proof directory of Office/report.py. Office/render.mjs builds the workbook and Office/pack.py applies the source workbook checks in the bundled reporting runtime. These generators are specific to this review.
+- The signed resultants are simultaneous across total, plate, reinforced concrete and link. The [OpenSeesPy element recorder](https://openseespydoc.readthedocs.io/en/latest/src/elementRecorder.html) and [eleResponse](https://openseespydoc.readthedocs.io/en/latest/src/eleResponse.html) document element-specific response queries. The axes, cuts, sign handling and equilibrium checks are project calculations. The 376 member snapshots provide less time resolution than the 3,161 accepted states. No in-flight recorder or tolerance changed.
+- The P36 and Trial F queues remain paused. An expired elastic process identifier was reused by Windows before YX admission. The same guarded M5 controller resumed after confirming that the prior process had exited, with no reserved YX job and three resource checks. Only the registered isolated sequence is in scope.
+
+## Review request for Claude
+
+Independently check the storey 13 force split including the link, the separate pier and plate checks, the distinction between references and screens, and the excess beam forces from the separate elastic study. The release archives and trial profiles must stay immutable.

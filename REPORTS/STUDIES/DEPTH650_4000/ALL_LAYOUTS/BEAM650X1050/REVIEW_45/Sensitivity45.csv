@@ -1,0 +1,27 @@
+family,alternative,peak_ratio,above_count,quantity,location,basis
+Brace compression,CHS 406.4 × 20,1.1764054657736425,14,112,1367,"K 1.0, KL/r 35.392, resistance 6839.12 kN"
+Brace tension,CHS 406.4 × 20,1.120046719152221,7,112,1238,"K 1.0, KL/r 35.392, resistance 7614.54 kN"
+Brace compression,CHS 406.4 × 22,1.0761979285016572,8,112,1367,"K 1.0, KL/r 35.566, resistance 7475.93 kN"
+Brace tension,CHS 406.4 × 22,1.0235220231776039,2,112,1238,"K 1.0, KL/r 35.566, resistance 8332.63 kN"
+Brace compression,CHS 406.4 × 24,0.9927654629031383,0,112,1367,"K 1.0, KL/r 35.740, resistance 8104.21 kN"
+Brace tension,CHS 406.4 × 24,0.9431355741815248,0,112,1238,"K 1.0, KL/r 35.740, resistance 9042.85 kN"
+Brace compression,CHS 406.4 × 25,0.9560820886623794,0,112,1367,"K 1.0, KL/r 35.827, resistance 8415.16 kN"
+Brace tension,CHS 406.4 × 25,0.9077840635142485,0,112,1238,"K 1.0, KL/r 35.827, resistance 9395.00 kN"
+Coupling beam,+0 bars per group,1.1494537703132925,81,100,593,Area scaling at original angle and diameter. No extra capacity for confinement.
+Coupling beam,+2 bars per group,0.9578781419277438,0,100,593,Area scaling at original angle and diameter. No extra capacity for confinement.
+Coupling beam,+4 bars per group,0.8210384073666376,0,100,593,Area scaling at original angle and diameter. No extra capacity for confinement.
+Plate interaction,55 mm at S1–3,1.643333389419979,11,375,X6_Z0-2.5_X6-8@0,S4–5 stay 55 mm. S6–25 stay 36 mm. All accepted plate actions fixed.
+Concrete stress,55 mm at S1–3,1.3017911597833582,34,375,Y12_Z48-51.8_X6-12@48,Fixed RC shear applied to the changed net concrete area.
+Plate interaction,65 mm at S1–3,1.2290556560195989,2,375,X6_Z0-2.5_X6-8@0,S4–5 stay 55 mm. S6–25 stay 36 mm. All accepted plate actions fixed.
+Concrete stress,65 mm at S1–3,1.3017911597833582,34,375,Y12_Z48-51.8_X6-12@48,Fixed RC shear applied to the changed net concrete area.
+Plate interaction,70 mm at S1–3,1.0837663646818725,1,375,X6_Z0-2.5_X6-8@0,S4–5 stay 55 mm. S6–25 stay 36 mm. All accepted plate actions fixed.
+Concrete stress,70 mm at S1–3,1.3017911597833582,34,375,Y12_Z48-51.8_X6-12@48,Fixed RC shear applied to the changed net concrete area.
+Plate interaction,75 mm at S1–3,0.9660674640819,0,375,X6_Z0-2.5_X6-8@0,S4–5 stay 55 mm. S6–25 stay 36 mm. All accepted plate actions fixed.
+Concrete stress,75 mm at S1–3,1.3017911597833582,34,375,Y12_Z48-51.8_X6-12@48,Fixed RC shear applied to the changed net concrete area.
+Plate interaction,80 mm at S1–3,0.9200934349111609,0,375,X6_Z20-22.5_X6-8@20,S4–5 stay 55 mm. S6–25 stay 36 mm. All accepted plate actions fixed.
+Concrete stress,80 mm at S1–3,1.3017911597833582,35,375,Y12_Z48-51.8_X6-12@48,Fixed RC shear applied to the changed net concrete area.
+Column axial,1300 × 1300 mm,1.6060831689677844,78,450,985,"Area reference only. No change to reinforcement, mass or combined N–M demand."
+Column axial,1450 × 1450 mm,1.2909776720834985,27,450,985,"Area reference only. No change to reinforcement, mass or combined N–M demand."
+Column axial,1550 × 1550 mm,1.1297733842062667,7,450,985,"Area reference only. No change to reinforcement, mass or combined N–M demand."
+Column axial,1650 × 1650 mm,0.9969809203142537,0,450,985,"Area reference only. No change to reinforcement, mass or combined N–M demand."
+Column axial,1700 × 1700 mm,0.9391974240676663,0,450,985,"Area reference only. No change to reinforcement, mass or combined N–M demand."

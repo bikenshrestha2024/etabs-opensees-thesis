@@ -1,0 +1,4 @@
+layout,orientation,kind,url,bytes,sha256
+M5,XY,Window ZIP,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/window_05_M5.zip,208833846,0b82b468394594eefa59910df505d5d09c3965902fd8a1f1fe0dcdfe76a2b93b
+M5,XY,Excel workbook,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/05_M5_Kocaeli_XY_Results_746b77.xlsx,7728023,746b7700a66bd48838f5a18a160cfd5cb9ee76a4424f1b4e553318b8ce905c5a
+M5,XY,Word report,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/05_M5_Kocaeli_XY_Results_3f9ce7.docx,3450187,3f9ce7704fb07ee322943ce8c8f9d6df400859dadf913909642df472f4a6848a
