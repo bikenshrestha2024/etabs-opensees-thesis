@@ -333,6 +333,20 @@ def queue_job(layout, event, order, part=1, length=5.):
     return dict(id=f"L5R40_{layout}_{event.replace(' ', '-')}_{order}_ULS_{part}", layout=layout, study="L5R40", plan=dict(event=event, peak_part=part, duration_s=length))
 
 
+def test_comparison_of_two_runs_takes_the_checks_that_decide():
+    row = lambda check, use, counts="decides", member="1": dict(check=check, member_kind="Walls", title=check, use=str(use), storey="2", member=member, counts=counts)
+    now = [row("shear", .7, member="P1"), row("strain", .2), row("new", .4), row("side", 2., "side value")]
+    old = [row("shear", 1.05, member="P2"), row("strain", .3), row("side", 2.3, "side value"), row("gone", .1)]
+    rows = nonlinear_report.compare(now, old)
+    assert [(r["check"], r["use"], r["use_before"], r["change"]) for r in rows] == [("shear", .7, 1.05, -.35), ("new", .4, None, None), ("strain", .2, .3, -.1), ("gone", None, .1, None)]
+    assert (rows[0]["where"], rows[0]["where_before"]) == ("Storey 2, P1", "Storey 2, P2")
+    text = nonlinear_report.comparison_text(rows)
+    assert "| Walls | shear | **0.70** | 1.05 | Storey 2, P1 | Storey 2, P2 |" in text and "| Walls | gone | not checked | 0.10 |" in text
+    assert "wording" not in text
+    changed = nonlinear_report.compare([dict(now[0], basis="new rule")], [dict(old[0], basis="old rule")])
+    assert changed[0]["same_rule"] is False and "wording of these rules changed between the two runs: walls, shear." in nonlinear_report.comparison_text(changed)
+
+
 def test_beams_are_checked_with_the_bars_of_every_piece():
     """Without a brace at a beam its own zones end at midspan, but the common bars change before."""
     table = [dict(kind="BEAM", member="9", zone=z, indices=i) for z, i in (("START", "[4]"), ("MIDDLE", "[5, 6]"), ("END", "[7]"))] + [dict(kind="COLUMN", member="9", zone="", indices="[1]")]

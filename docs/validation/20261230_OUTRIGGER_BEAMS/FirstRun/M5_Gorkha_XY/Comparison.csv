@@ -1,0 +1,21 @@
+﻿check,member_kind,title,use,use_before,change,where,where_before,same_rule
+beam_shear_torsion,Beams,Shear with the torsion of the same moment,0.7545251237582963,0.7943110994800054,-0.039786,"Storey 7, 678","Storey 6, 798",True
+wall_shear_pier,Walls,Shear of a single pier,0.7261418011091688,1.0518206367956968,-0.325679,"Storey 6, Y12_Z20-24_X6-12, plate alone","Storey 2, Y12_Z4-8_X6-12, plate alone",True
+beam_shear,Beams,Shear,0.6875877296750282,0.697438013972538,-0.00985,"Storey 7, 678","Storey 6, 679",True
+wall_shear_storey,Walls,Shear of all walls of one direction,0.6070355430558039,0.8233276053491315,-0.216292,"Storey 6, All Y walls, plate alone","Storey 2, All Y walls, plate alone",True
+wall_shear_strength,Walls,Shear of the whole wall against its expected strength,0.50271355461404,0.7281835177816364,-0.22547,"Storey 6, Y12_Z20-24_X6-12","Storey 2, Y12_Z4-8_X6-12",True
+column_shear,Columns,Shear,0.49497503941582827,0.505302053923724,-0.010327,"Storey 14, 8","Storey 12, 10",True
+wall_shear_struts,Walls,Strain of the diagonal concrete,0.4710902857142857,0.5575474285714286,-0.086457,"Storey 1, 6426","Storey 1, 6426",True
+drift,Storeys,Drift,0.35384830219481855,0.3540861864810785,-0.000238,"Storey 18, Y","Storey 18, Y",True
+wall_aci_concrete,Walls,Vertical concrete strain at the wall ends,0.3325690282508731,0.3979368135333061,-0.065368,"Storey 1, 6426","Storey 1, 6426",True
+plate_shear,Steel plates,Shear in the plate itself,0.31189794387458347,0.420798562375272,-0.108901,"Storey 2, Y12_Z4-8_X6-12","Storey 2, Y12_Z4-8_X6-12",True
+wall_bars,Walls,"Horizontal steel, minimum only for plated piers",0.2984155182973037,2.6914703776575393,-2.393055,"Storey 1, X6_Z0-2.5_X6-8","Storey 2, Y12_Z4-8_X6-12",False
+wall_core,Walls,Strain of the confined ends,0.251723,0.299569,-0.047846,"Storey 1, 6424","Storey 1, 6424",True
+brace_shortening,Braces,Shortening after buckling,0.25119353156149166,0.4646046350357187,-0.213411,"Storey 13, 1232","Storey 13, 1232",True
+coupling_turn,Coupling beams,Hinge rotation after yield,0.19160000000000002,0.12545420000000002,0.066146,"Storey 5, 718","Storey 5, 718",True
+beam_core,Beams,Strain of the confined core,0.190302,0.196895,-0.006593,"Storey 11, 373","Storey 11, 373",True
+wall_aci_bars,Walls,Vertical bar strain at the wall ends,0.1763534382916987,0.25053038261830807,-0.074177,"Storey 1, 8927","Storey 1, 8927",True
+column_core,Columns,Strain of the confined core,0.150928,0.179482,-0.028554,"Storey 1, 1010","Storey 1, 1150",True
+wall_shear_angle,Walls,Shear angle of the piers,0.09669978958552963,0.13348326250321665,-0.036783,"Storey 2, Y12_Z4-8_X6-12","Storey 2, Y12_Z4-8_X6-12",True
+wall_shear_bars,Walls,Strain of the horizontal bars,0.03383278181818182,0.061166109090909096,-0.027333,"Storey 2, 10391","Storey 2, 10391",True
+brace_extension,Braces,Extension after yield,0.0,0.11554962409816012,-0.11555,"Storey 25, 1308","Storey 13, 1233",True

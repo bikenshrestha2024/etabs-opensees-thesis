@@ -16,4 +16,4 @@ The yield tests use one small run where a beam, a column, a wall element and a b
 
 The Wall planes table is read from its CSV file.
 
-It also checks the steel plate table, the strength tables and the figure of the whole earthquake.
+It also checks the steel plate table, the strength tables, the figure of the whole earthquake, and that the axis titles of the small panels do not touch.

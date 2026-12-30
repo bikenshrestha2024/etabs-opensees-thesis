@@ -59,7 +59,7 @@ Run them from the repository root in this order. `<outputs>` is the folder of th
 10. `<outputs>/OutriggerBeams/T1/Nonlinear/Adapter/check_adapter.py OutriggerBeamsT1 M5 <outputs>/OutriggerBeams/T1/Nonlinear/Bars --outputs <outputs>` checks all 3,750 frame pieces, 3,200 wall panels and 100 hinges.
 11. `nonlinear_run.py <outputs> Gorkha XY` prepares the run and compares its settings. With `--run` it solves.
 12. With `--launcher` the same script writes a start file. It opens no command window, and the run writes its log beside that file.
-13. `nonlinear_report.py keep <results>/T1_AISC.json <outputs>/OutriggerBeams/T1` saves the linear results beside the runs, once. `nonlinear_report.py report <run folder> <report folder>` then writes Excel, Word, 39 figures and `Member_Checks.csv` of the finished run. The run names every bar in a bar pack, and the script turns it into the beam and column rows that the usual report reads.
+13. `nonlinear_report.py keep <results>/T1_AISC.json <outputs>/OutriggerBeams/T1` saves the linear results beside the runs, once. `nonlinear_report.py report <run folder> <report folder>` then writes Excel, Word, 39 figures and `Member_Checks.csv` of the finished run. `nonlinear_report.py publish <run folder> <new page folder> <page of an earlier run> <label>` puts the ZIP file, Excel and Word into the release and writes the page with `Comparison.csv`, check by check. The run names every bar in a bar pack, and the script turns it into the beam and column rows that the usual report reads.
 14. `studio_and_revit.py studio <outputs>/OutriggerBeams/T1` writes the building for both OpenSees Studios, and `studio_and_revit.py revit` writes its IFC file for Revit. Both stay outside Git.
 
 ### All layouts M0 to M6
@@ -101,7 +101,11 @@ The runs of the queue have no window. They live in memory only, so this is what 
 | PC left alone on mains power | They go on. The queue asks Windows not to fall asleep by itself while it works. No Windows setting is changed | Nothing |
 | Shut down, restart, power cut or a failed wake-up | They are lost. Finished runs are safe | **Start queue** in the trial monitor, or `Start_Queue.cmd` in `T1/Nonlinear_M0_M6`. The next waiting runs start. A lost run is listed as ended without a result and is not repeated by itself |
 
-Two older queue programs went through a hibernation on 29 December 2026 and worked on. The runs of this queue have not been through one yet.
+Two older queue programs went through a hibernation on 29 December 2026 and worked on. The four runs of this queue went through one on 30 December 2026, from 12:27 to 13:36, and went on by themselves.
+
+## First result
+
+[M5 with Gorkha XY](FirstRun/M5_Gorkha_XY/README.md) is finished. Every check that decides is inside its limit, the highest at 0.75. It has the first M5 bars, so the queue repeats it with the common bars. [Report with the comparison](../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/TRIAL1_M5_FIRST_RUN/README.md).
 
 ## Brace ends
 

@@ -570,3 +570,18 @@ def test_the_word_report_leaves_out_section_strengths_that_a_bar_pack_cannot_giv
     doc = docx.Document(run_report.build(run_folder, workbook=False) / run_report.REPORT)
     text = "\n".join(p.text for p in doc.paragraphs)
     assert "Concrete of every member size" in text and "Strength of the governing sections" not in text
+
+
+def test_titles_of_the_small_panels_do_not_touch():
+    """Long axis titles above each other ran together in the figure of the steel plate."""
+    from types import SimpleNamespace
+
+    from components.nonlinear_time_history import report_figures
+
+    names = ("N_PLATE_kN", "V_PLATE_kN", "M_PLATE_kNm", "V_OUT_PLATE_kN", "M_OUT_PLATE_kNm", "T_PLATE_kNm")
+    keys = [f"pier_{n}" for n in names]
+    table = SimpleNamespace(columns=[SimpleNamespace(key=k, header=k) for k in ("time_s", *keys)], rows=[dict({k: 1000. * t for k in keys}, time_s=t) for t in (0., 1.)])
+    fig = report_figures.plate_actions(dict(tables=dict(Histories=table)))
+    fig.canvas.draw()
+    boxes = [ax.yaxis.label.get_window_extent() for ax in fig.axes]
+    assert len(boxes) == 6 and all(a.y0 > b.y1 for column in (boxes[::2], boxes[1::2]) for a, b in zip(column, column[1:]))

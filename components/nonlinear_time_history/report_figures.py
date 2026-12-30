@@ -176,7 +176,7 @@ def _actions(run, kind, wanted):
     for ax, (label, some) in zip(axes, wanted):
         for colour, k in zip(COLOURS, some):
             ax.plot(time, [r[f"{kind}_{k}"] for r in table.rows], color=colour, linewidth=1, label=f"End {k[-1]}" if k[-2:] in ("_I", "_J") else k)
-        ax.set_ylabel(label)
+        ax.set_ylabel(label.replace(" (", "\n("))
         if len(some) > 1:
             _legend(ax, loc="upper right", ncols=2)
     for ax in axes[len(wanted):]:
