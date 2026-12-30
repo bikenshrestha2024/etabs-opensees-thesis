@@ -2,3 +2,4 @@ layout,event,direction,length_s,accepted_steps,top_X_mm,top_X_at_s,top_Y_mm,top_
 M0,Loma Prieta,XY,5.5,2273,527.7,4.49,655.9,2.432,0.7716,0.9258,59848,70069,0.513,0.615,0.00719,All deciding checks inside their limits
 M1,Loma Prieta,XY,5.5,2261,498.0,4.468,647.2,5.223,0.6824,0.9128,59828,76367,0.543,0.662,0.00609,All deciding checks inside their limits
 M2,Loma Prieta,XY,5.5,2248,516.7,4.483,637.8,2.417,0.7476,0.9075,59385,70545,0.516,0.617,0.00676,All deciding checks inside their limits
+M3,Loma Prieta,XY,5.5,2274,484.3,4.46,635.6,5.14,0.6339,0.8917,62846,77726,0.602,0.753,0.00691,All deciding checks inside their limits
