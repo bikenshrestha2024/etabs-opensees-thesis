@@ -221,14 +221,14 @@ def runs(outputs):
     return [(name, saved) for _, name, saved in sorted(found, key=lambda r: -r[0])]
 
 
-def monitor(parent, outputs):
+def monitor(parent, outputs, *, selected=None):
     """Open a trial reader with no solver, queue owner or power action on startup. [REF docs/source/components/ui/trial_runs.py.md]"""
     import tkinter as tk
     from tkinter import ttk
     from components.ui.studio_damped_nltha import COLUMNS, result_row
     from components.ui.studio_hibernate import add_hibernate_button
     from components.ui.output_folder import open_folder
-    from components.ui import trial_review
+    from components.ui import trial_review, trial_sizes
 
     if parent is not None:
         owner = parent.winfo_toplevel()
@@ -236,12 +236,14 @@ def monitor(parent, outputs):
             win = owner.children["trial_monitor"]
             win.deiconify()
             win.lift()
+            if selected:
+                win.select_trial(selected)
             return win
         win = tk.Toplevel(owner, name="trial_monitor")
     else:
         win = tk.Tk()
-    win.title("OpenSees Studio   |   M0–M6   •   Live NLTHA trials")
-    win.geometry(f"{min(1220, win.winfo_screenwidth()-60)}x448")
+    win.title("OpenSees Studio   |   M0–M6   •   Live NLTHA trials and sizes")
+    win.geometry(f"{min(1320, win.winfo_screenwidth()-50)}x{min(940, win.winfo_screenheight()-105)}")
     body = ttk.Frame(win, padding=12)
     body.pack(fill="both", expand=True)
     bar = ttk.Frame(body)
@@ -254,10 +256,14 @@ def monitor(parent, outputs):
     queue_text = ttk.Label(line, foreground="#09576b", wraplength=930)
     queue_text.pack(side="left", fill="x", expand=True)
     queue_button = ttk.Button(line, command=lambda: queue_action())
-    panel = ttk.Frame(body)
-    panel.pack(fill="both", expand=True)
+    split = ttk.Panedwindow(body, orient="vertical")
+    split.pack(fill="both", expand=True)
+    panel = ttk.Frame(split)
+    sizes = trial_sizes.SizePanel(split, outputs)
+    split.add(panel, weight=1)
+    split.add(sizes.box, weight=3)
     cols = ("Case", "Pair", "Dir", "Status", "Time s", "Worker", "Pace", "Left h", "Member checks")
-    grid = ttk.Treeview(panel, columns=cols, show="headings", selectmode="browse")
+    grid = ttk.Treeview(panel, columns=cols, show="headings", height=7, selectmode="browse")
     for column, size in zip(cols, (160, 100, 45, 135, 118, 144, 124, 58, 162)):
         grid.heading(column, text=column)
         grid.column(column, width=size, minwidth=size, anchor="center")
@@ -270,11 +276,38 @@ def monitor(parent, outputs):
     grid.pack(fill="both", expand=True)
     foot = ttk.Label(body, foreground="#09576b")
     foot.pack(fill="x", pady=(8, 2))
-    ttk.Label(body, text="Double-click a row for member checks. Hibernate pauses the entire PC. "
-              "After waking, check that time advances.", wraplength=940).pack(fill="x")
+    ttk.Label(body, text="Select a run for sizes. Double-click for member checks. Closing this monitor leaves workers running. Hibernate pauses the PC.",
+              wraplength=1150).pack(fill="x")
     folders = {}
     saved_runs = {}
     reports = trial_review.Catalogue()
+
+    def selection(event=None, *, force=False):
+        key = next(iter(grid.selection()), None)
+        if key in saved_runs:
+            name, saved = saved_runs[key]
+            plan = saved["card"]["plan"]
+            label = f"{name}   ·   {plan['event']} {plan['orientation']}   ·   Part {plan.get('peak_part', 1)}"
+            sizes.follow(label, saved["folder"], force=force)
+        else:
+            sizes.follow("", None)
+
+    def select_trial(folder):
+        key = str(Path(folder).resolve())
+        if not grid.exists(key):
+            refresh()
+        if grid.exists(key):
+            grid.focus(key)
+            grid.selection_set(key)
+            grid.see(key)
+            sizes.source.set("Selected run")
+            selection()
+        else:
+            grid.selection_remove(*grid.selection())
+            sizes.follow("", None)
+            foot.configure(text="The selected trial is unavailable. Check its saved inputs.")
+
+    win.select_trial = select_trial
 
     def review(event=None):
         key = grid.identify_row(event.y) if event else grid.focus()
@@ -299,7 +332,7 @@ def monitor(parent, outputs):
             queue_button.pack(side="right")
         else:
             queue_button.pack_forget()
-        line.pack(fill="x", pady=(0, 6), before=panel)
+        line.pack(fill="x", pady=(0, 6), before=split)
 
     def queue_action():
         action = queue_button.cget("text")
@@ -313,7 +346,7 @@ def monitor(parent, outputs):
             hold_queue(outputs, action == "Hold new runs")
         show_queue()
 
-    def refresh():
+    def refresh(*, force=False):
         show_queue()
         try:
             trials = runs(outputs)
@@ -343,9 +376,10 @@ def monitor(parent, outputs):
                 if key not in folders:
                     grid.delete(key)
             if not grid.selection() and rows:
-                first = next((key for key, values, _ in rows if "refs" in values[-1]), rows[0][0])
+                first = next((key for key, values, tag in rows if tag == "live"), rows[0][0])
                 grid.focus(first)
                 grid.selection_set(first)
+            selection(force=force)
             foot.configure(text=f"{len(rows)} intervals   ·   Refreshes every 5 seconds   ·   References above 1 need review. Screen and PMM results are separate.")
         except (OSError, KeyError, TypeError, ValueError) as error:
             foot.configure(text=f"Check trial output. {error}")
@@ -360,13 +394,16 @@ def monitor(parent, outputs):
             win.after_cancel(timer)
 
     timer = None
-    ttk.Button(bar, text="Refresh", command=refresh).pack(side="right", padx=6)
+    ttk.Button(bar, text="Refresh", command=lambda: refresh(force=True)).pack(side="right", padx=6)
     ttk.Button(bar, text="Open run folder", command=show).pack(side="right")
     ttk.Button(bar, text="Member checks", command=review).pack(side="right", padx=6)
     grid.bind("<Double-1>", review)
+    grid.bind("<<TreeviewSelect>>", selection)
     grid.bind("<Return>", lambda event: review())
     win.bind("<Destroy>", close, add="+")
     tick()
+    if selected:
+        select_trial(selected)
     return win
 
 

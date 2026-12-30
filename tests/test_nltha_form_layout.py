@@ -36,15 +36,15 @@ def test_trial_studio_has_power_and_monitor_without_p36_dashboard(tmp_path, stud
         monkeypatch.setattr(queue_pace, "banner", lambda *_: pytest.fail("wrong queue"))
         monkeypatch.setattr(studio_hibernate, "_hibernate_exe", lambda: "simulated")
         opened = []
-        monkeypatch.setattr(trial_runs, "monitor", lambda parent, outputs: opened.append(outputs))
+        monkeypatch.setattr(trial_runs, "monitor", lambda parent, outputs, *, selected: opened.append((outputs, selected)))
         tab = ttk.Frame(win)
         studio.build_tab(tab, SimpleNamespace(root=root, config_path=config, model_path=config,
                                               model_sha256="0" * 64), dict, lambda action: action)
         bar = tab.nametowidget("timing")
         buttons = {b.cget("text"): b for b in bar.winfo_children() if isinstance(b, ttk.Button)}
         assert "Hibernate PC…" in buttons
-        buttons["Live trials"].invoke()
-        assert opened == [(tmp_path / "outputs").resolve()]
+        buttons["Live trials & sizes"].invoke()
+        assert opened == [((tmp_path / "outputs").resolve(), None)]
     finally:
         win.destroy()
 

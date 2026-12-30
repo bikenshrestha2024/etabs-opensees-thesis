@@ -1069,3 +1069,4 @@ Date,Editor,Model,Title,Path
 2026-12-30,Codex,GPT-6,Issue 75. Coordinate with Claude on the T1 run and compare the receiver beams against NBC 105:2025,engineering/agent_edits/2026-12-30/t1_nbc_comparison.json
 2026-12-30,Codex,GPT-6,Issue 75. Complete the damped Trial 1 Revit exports and cross-check all seven layouts against both Studio editions,engineering/agent_edits/2026-12-30/trial1_ifc.json
 2026-12-30,Codex,GPT-6,Issue 75. Let the independent Studio viewer close while the original Gorkha command window remains hidden,engineering/agent_edits/2026-12-30/trial_console.json
+2026-12-30,Codex,GPT-6,Issue 75. Show the actual sizes and reinforcement used by each saved NLTHA trial in Studio,engineering/agent_edits/2026-12-30/trial_sizes.json

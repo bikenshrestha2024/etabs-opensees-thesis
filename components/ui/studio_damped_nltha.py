@@ -1088,7 +1088,12 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
         timing.pack(fill="x")
         add_hibernate_button(timing).pack(side="right", padx=6)
         if trial_root:
-            ttk.Button(timing, text="Live trials", command=lambda: trial_runs.monitor(win, trial_root)).pack(side="right")
+            def show_trial_sizes():
+                selected = folders.get(next(iter(table.selection()), None))
+                trial = selected if selected and trial_runs.is_trial(selected) else None
+                trial_runs.monitor(win, trial_root, selected=trial)
+
+            ttk.Button(timing, text="Live trials & sizes", command=show_trial_sizes).pack(side="right")
         pace = ttk.Label(timing, name="pace", foreground="#09576b", wraplength=1080)
         pace.pack(side="left", anchor="w", fill="x", expand=True)
         timing.bind("<Configure>", lambda event: pace.configure(wraplength=max(250, event.width - 285)))
@@ -1241,6 +1246,13 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
             selected = folders.get(next(iter(table.selection()), None))
             if not selected:
                 messagebox.showinfo(TITLE, "Choose a completed run first.", parent=win)
+                return
+            if trial_root and trial_runs.is_trial(selected):
+                from components.ui import trial_review
+                for name, saved in trial_runs.runs(trial_root):
+                    if saved["folder"] == Path(selected):
+                        return trial_review.show(win, name, saved)
+                messagebox.showinfo(TITLE, "The selected trial is unavailable. Refresh the list.", parent=win)
                 return
             checks.load(Path(selected).name)
             book.select(check_tab)

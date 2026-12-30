@@ -1,5 +1,7 @@
 # Tests of the trial runs
 
+The [trial sizes](../components/ui/trial_sizes.py.md) tests check unique member counts, zone-specific reinforcement changes, replaced brace hosts, same-name run folders, incomplete inputs and changed file digests. The monitor may close while its size table is empty.
+
 [Test](../../../tests/test_trial_runs.py) · [Trial runs](../components/ui/trial_runs.py.md) · [Bar pack](../components/nonlinear_time_history/bar_pack.py.md)
 
 - Trials are found at their places below the outputs folder, the newest first. A run without an identity file is left out.

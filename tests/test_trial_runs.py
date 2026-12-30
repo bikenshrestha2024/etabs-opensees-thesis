@@ -25,6 +25,66 @@ def _run(outputs, place, run="A", folder="M5_Gorkha_XY_ULS_1", identity=True, co
     return path
 
 
+def test_trial_sizes_count_members_once_and_keep_floor_ranges():
+    from components.ui.trial_sizes import _summary, _Item
+    rows = [_Item(floor, "Beam", str(floor), "950 × 1150", zone, "6Ø32")
+            for floor in (1, 2, 5) for zone in ("START", "END")]
+    assert list(_summary(rows)) == [("Beam", "950 × 1150", "1–2, 5", 3)]
+
+
+def test_trial_sizes_reject_changed_saved_file(tmp_path):
+    from components.ui.trial_sizes import _read
+    from hashlib import sha256
+    path = tmp_path / "Inputs.json"
+    path.write_bytes(b'{"layout":"M5"}')
+    digest = sha256(path.read_bytes()).hexdigest()
+    assert _read(path, digest)["layout"] == "M5"
+    path.write_bytes(b'{"layout":"M6"}')
+    with pytest.raises(ValueError, match="Inputs.json"):
+        _read(path, digest)
+
+
+def test_changes_match_member_and_zone_even_if_section_size_is_unchanged():
+    from components.ui.trial_sizes import _view, _Item
+    a = _Item(13, "Beam", "287", "950 × 1150", "START", "10Ø32")
+    b = a._replace(detail="12Ø32")
+    common = a._replace(zone="END")
+    matches = list(_view([a, common], [common, b], True))
+    assert [row for row, different in matches if different] == [
+        (13, "Beam", "287", "START", "950 × 1150", "10Ø32", "950 × 1150", "12Ø32")]
+    assert list(_view([a], None, False, "Beam")) == [(("Beam", "950 × 1150", "13", 1, "—", 0), False)]
+
+
+def test_sizing_counts_replacement_dampers_only_once():
+    from components.ui.trial_sizes import _leg_rows
+    devices = [dict(tag=710020, source_frame="858", storey=13, axis="X", bay="FG",
+                    parameters=dict(Cd=5200, alpha=.4, K=300000))]
+    config = dict(supplemental_fvd=dict(devices=devices, host_policy="REPLACE"))
+    card = dict(devices=devices, plan=dict(host_policy="REPLACE", braces="BUCKLING"))
+    frames = {("BRACE", "858"): (13, ()), ("BRACE", "900"): (25, (406.4, 20))}
+    rows = list(_leg_rows(card, config, frames, int))
+    assert [(r.floor, r.family, r.member) for r in rows] == [(25, "Brace", "900"), (13, "FVD", "710020")]
+    assert rows[0].size == "CHS 406.4 × 20" and "5200" in rows[1].size and "0.4" in rows[1].size
+    devices.append(devices[0])
+    with pytest.raises(ValueError, match="hosts"):
+        list(_leg_rows(card, config, frames, int))
+
+
+def test_same_name_does_not_share_a_sizing_selection(tmp_path):
+    from components.ui.trial_sizes import _signature, _prepared
+    paths = []
+    for place in ("OutriggerBeams/T1/Nonlinear_M0_M6/Prepared", "Study42/Trials/OtherInspected"):
+        path = _run(tmp_path, place)
+        for name in ("Nonlinear_RC_Config", "Reinforcement_Design", "Coupling_Beam_Strength"):
+            (path / (name + ".json")).write_text("{}")
+        paths.append(path)
+    assert set(_prepared(tmp_path).values()) == set(paths)
+    assert _signature(paths[0]) != _signature(paths[1])
+    (paths[0] / "Reinforcement_Design.json").unlink()
+    with pytest.raises(FileNotFoundError):
+        _signature(paths[0])
+
+
 def test_trials_are_found_outside_the_case_folders(tmp_path):
     outputs = tmp_path / "outputs"
     first = _run(outputs, "OutriggerBeams/T1/Nonlinear/Runs")
@@ -195,7 +255,9 @@ def test_monitor_close_is_only_a_reader_cleanup(tmp_path, monkeypatch):
     try:
         mon = trial_runs.monitor(root, tmp_path)
         mon.withdraw()
-        grid, = (w for w in widgets(mon) if isinstance(w, ttk.Treeview))
+        grid, sizing = (w for w in widgets(mon) if isinstance(w, ttk.Treeview))
+        assert not sizing.get_children()
+        assert "Pin for comparison" in [w.cget("text") for w in widgets(mon) if isinstance(w, ttk.Button)]
         assert grid.set(str(folder), "Case") == "M5 Trial 1"
         assert "Member checks" in [w.cget("text") for w in widgets(mon) if isinstance(w, ttk.Button)]
         assert "Hibernate PC…" in [w.cget("text") for w in widgets(mon) if isinstance(w, ttk.Button)]

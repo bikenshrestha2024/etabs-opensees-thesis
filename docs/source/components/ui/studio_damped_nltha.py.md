@@ -1,5 +1,7 @@
 # Damped NLTHA run form
 
+For an external trial select its row, then choose **Live trials & sizes**. The [trial monitor](trial_runs.py.md) uses the entire folder path to distinguish matching earthquake names in separate studies. **Check selected run** reads that trial's own published checks. The base case section cards retain the base case assignments.
+
 A case group with `Nonlinear_Queue/PAUSE_STARTS` blocks new Studio launches and takeovers. The queue still polls existing child processes. It sends no per-run pause command for this flag. Resume all cannot clear it. Older dispatchers already in memory require separate handling. Do not resume an old dispatcher to test changed sections. Its waiting jobs retain their original model hashes.
 
 Depth650 tabs 13 and 14 show [reinforcement cages and 3D assignments](assignment_tabs.py.md). They are read-only. Switching a drawing to a trial or preview leaves both the form and queue inputs unchanged.

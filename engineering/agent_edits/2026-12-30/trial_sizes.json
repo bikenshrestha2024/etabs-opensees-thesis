@@ -1,0 +1,30 @@
+{
+  "task": "Issue 75. Show the actual sizes and reinforcement used by each saved NLTHA trial in Studio.",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-30T08:16:07Z",
+  "branch": "main",
+  "base_sha": "3c38381b0288cc2f955ab6c1383c8a092c0ec15f",
+  "edited_paths": [
+    "components/ui/README.md",
+    "components/ui/studio_damped_nltha.py",
+    "components/ui/trial_runs.py",
+    "components/ui/trial_sizes.py",
+    "docs/source/components/ui/studio_damped_nltha.py.md",
+    "docs/source/components/ui/trial_runs.py.md",
+    "docs/source/components/ui/trial_sizes.py.md",
+    "docs/source/tests/test_nltha_form_layout.py.md",
+    "docs/source/tests/test_trial_runs.py.md",
+    "engineering/agent_edits/2026-12-30/trial_sizes.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md",
+    "tests/test_nltha_form_layout.py",
+    "tests/test_trial_runs.py"
+  ],
+  "existing_code_search": "Checked the live monitor, Studio run form, assignment tabs, trial review bindings, registered model and reinforcement formats, and current common-bar queue.",
+  "finding": "The shared base case cards cannot identify an individual trial. The original and common-bar T1 cases share member dimensions but use different cages. Some brace positions are replaced by devices.",
+  "change": "Read the model, section map, plates, header and device assignments bound to the selected run. Group unique objects and expose individual zones, filters, prepared input previews and a pinned comparison. Route the main form to the matching trial by full path.",
+  "result": "Read and checked 8 run folders and 247 prepared folders against the numerical inputs. The M5 Gorkha comparison shows 56 changed receiver sections. M2 has 20 dampers and zero active braces. M6 has 40 dampers and 72 active braces. No analysis or dispatch changes.",
+  "test_result": "The read-only Windows GUI smoke test compared both M5 runs and displayed M2 and prepared M6. Ran reference-tag, guide, coordination and report checks. The mixed Windows Qt/Tk process produced a DPI conflict and one invalid-handle exit. Separate GUI test processes passed 196 focused tests including the queue button test repeated alone. Repository checks passed 35 with 2 skips, plus 4 tag tests.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED"
+}

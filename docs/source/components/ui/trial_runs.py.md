@@ -18,7 +18,9 @@ The names of the other run folders end in the number of their process. A trial f
 
 ## Live trials
 
-Open **Live NLTHA trials.cmd** or select **Live trials** in the NLTHA form or the standalone plate window. The small window reads clocks every five seconds. Close and reopen it without starting a run. The queue buttons belong to the current building. Use **Pause selected** or **Resume selected** in the main form for a live trial. Start and reorder actions reject selections that include external trials.
+Select a row to see [Trial sizes](trial_sizes.py.md) below the progress table. **Pin for comparison** keeps that schedule in view while you select another row. The main Studio form opens the live monitor at the selected trial. A prepared case can be viewed without starting it.
+
+Open **Live NLTHA trials.cmd**, **Live trials & sizes** on the NLTHA form or **Live trials** in the standalone plate window. The window reads clocks every five seconds. Close and reopen it without starting a run. The queue buttons belong to the current building. Use **Pause selected** or **Resume selected** in the main form for a live trial. Start and reorder actions reject selections that include external trials.
 
 Above the table one line shows the queue of the 133 short runs of M0 to M6 (`queue_state`): finished, on GitHub, running, waiting and the next run. Its button changes with the state:
 
