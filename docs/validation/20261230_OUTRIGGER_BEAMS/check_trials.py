@@ -253,6 +253,29 @@ def wall_results(actions, bars):
                 horizontal_use_under_load=max(r["horizontal_use"] for r in held_walls(actions, bars, shear_factor=1.)))
 
 
+def joint_result(row):
+    """Use the inverse strength ratio and the joint steel check. Keep the explicit roof waiver."""
+    scwb, shear = row.get("strong_column"), row.get("joint_shear")
+    if scwb not in {"PASS", "FAIL", "WAIVED_AT_ROOF"} or shear not in {"PASS", "FAIL"}:
+        raise ValueError("Missing or invalid joint status")
+    waived = scwb == "WAIVED_AT_ROOF"
+    if waived != row["roof"]:
+        raise ValueError("Inconsistent joint roof waiver")
+    ratio, limit = float(row["ratio"]), float(row["needed"])
+    demand, supply = float(row["joint_steel_needed_mm2"]), float(row["joint_steel_provided_mm2"])
+    if (not all(math.isfinite(x) for x in (ratio, limit, demand, supply))
+            or min(demand, supply, ratio) < 0 or limit <= 0):
+        raise ValueError("Invalid joint response")
+    flags = []
+    if not waived and (scwb == "FAIL" or ratio <= limit):
+        flags.append("STRONG_COLUMN")
+    if shear == "FAIL" or demand > supply:
+        flags.append("JOINT_SHEAR")
+    column_use = 0. if waived else limit / ratio if ratio else math.inf
+    link_use = demand / supply if supply else math.inf if demand else 0.
+    return dict(use=max(column_use, link_use), reason=";".join(flags))
+
+
 def summary(result):
     """Largest use and the members that are over, for each kind."""
     out = []
@@ -260,6 +283,8 @@ def summary(result):
         rows = result.get(kind)
         if not rows:
             continue
+        if kind == "joints":
+            rows = [joint_result(r) for r in rows]
         value = lambda r: float(r.get("use") or r.get("governing_use") or 0.)
         over = [r for r in rows if r.get("reason")]
         out.append(dict(trial=result["name"], share_after_buckling=result["share"], kind=kind, checked=len(rows), largest_use=max(map(value, rows)),

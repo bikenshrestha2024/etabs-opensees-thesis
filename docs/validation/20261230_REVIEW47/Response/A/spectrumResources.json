@@ -1,0 +1,111 @@
+{
+  "model": "6561ad2e0f65901eee4528fa199710d2bff5bd874829d5d8ee0f1d311d1943c2",
+  "pid": 27488,
+  "samples": [
+    {
+      "after_commit": 18.778228759765625,
+      "after_ram": 9.83163833618164,
+      "clock": {
+        "event": "Kocaeli",
+        "orientation": "YX",
+        "pid": 27680,
+        "run_id": "044b211feb144e6d8c92b707569976c5",
+        "schema": "pilot-control-v1",
+        "stage": "STEP",
+        "status": "RUNNING",
+        "target_s": 5.5,
+        "time_s": 3.4249999999999523,
+        "updated": 1798599256.9549959
+      },
+      "cpu": 5.8,
+      "disk": 113.53239440917969,
+      "estimate_s": 4230.410181604319,
+      "free_commit": 21.778228759765625,
+      "job": "L5R40_M5_Kocaeli_YX_ULS_1",
+      "owner": [
+        26036,
+        1798592273.9043088
+      ],
+      "physical": 24,
+      "ram": 12.54150390625,
+      "utc": 1798599260.7158208,
+      "workers": [
+        [
+          27680,
+          1798592274.2297564
+        ]
+      ]
+    },
+    {
+      "after_commit": 18.523773193359375,
+      "after_ram": 9.583141326904297,
+      "clock": {
+        "event": "Kocaeli",
+        "orientation": "YX",
+        "pid": 27680,
+        "run_id": "044b211feb144e6d8c92b707569976c5",
+        "schema": "pilot-control-v1",
+        "stage": "STEP",
+        "status": "RUNNING",
+        "target_s": 5.5,
+        "time_s": 3.432499999999952,
+        "updated": 1798599286.0370727
+      },
+      "cpu": 10.7,
+      "disk": 113.52990341186523,
+      "estimate_s": 4223.4265481303755,
+      "free_commit": 21.523773193359375,
+      "job": "L5R40_M5_Kocaeli_YX_ULS_1",
+      "owner": [
+        26036,
+        1798592273.9043088
+      ],
+      "physical": 24,
+      "ram": 12.290298461914062,
+      "utc": 1798599291.752455,
+      "workers": [
+        [
+          27680,
+          1798592274.2297564
+        ]
+      ]
+    },
+    {
+      "after_commit": 18.58565902709961,
+      "after_ram": 9.606334686279297,
+      "clock": {
+        "event": "Kocaeli",
+        "orientation": "YX",
+        "pid": 27680,
+        "run_id": "044b211feb144e6d8c92b707569976c5",
+        "schema": "pilot-control-v1",
+        "stage": "STEP",
+        "status": "RUNNING",
+        "target_s": 5.5,
+        "time_s": 3.439999999999952,
+        "updated": 1798599317.8962734
+      },
+      "cpu": 10.5,
+      "disk": 113.5159797668457,
+      "estimate_s": 4218.00960030821,
+      "free_commit": 21.58565902709961,
+      "job": "L5R40_M5_Kocaeli_YX_ULS_1",
+      "owner": [
+        26036,
+        1798592273.9043088
+      ],
+      "physical": 24,
+      "ram": 12.314689636230469,
+      "utc": 1798599322.790505,
+      "workers": [
+        [
+          27680,
+          1798592274.2297564
+        ]
+      ]
+    }
+  ],
+  "script_sha256": "396a9b76b313f72f3b56af73189f3884d6cd6148b9863e9d499dd3f2b9e2f828",
+  "section_sha256": "12873508072dcab4ffb54119c8ed1a8993364c6e36f4b2fee4e0358a14fcbd9e",
+  "started": 1798599254.1291156
+}

@@ -81,11 +81,26 @@ def test_brace_ends_are_hinges_in_both_models():
 
 def test_summary_counts_members_and_reasons():
     row = lambda use, reason="": dict(use=use, reason=reason)
-    result = dict(name="T1", share=.3, beams=[row(.9), row(1.2, "A;B"), row(1.1, "A")], columns=[row(.5)], joints=[dict(ratio=2.)], walls=[row(.2)],
+    result = dict(name="T1", share=.3, beams=[row(.9), row(1.2, "A;B"), row(1.1, "A")], columns=[row(.5)], joints=[dict(ratio=2., needed=1.2, roof=False, strong_column="PASS", joint_shear="PASS", joint_steel_needed_mm2=50., joint_steel_provided_mm2=100.)], walls=[row(.2)],
                   coupling_beams=[row(math.inf, "C")], braces=[row(.7)])
     beams, columns, joints, *_, coupling, braces = check_trials.summary(result)
     assert (beams["checked"], beams["over"], beams["largest_use"], beams["reasons"]) == (3, 2, 1.2, "A; B")
     assert columns["over"] == 0 and coupling["over"] == 1 and braces["largest_use"] == .7 and joints["checked"] == 1
+    assert joints["largest_use"] == .6
+
+
+def test_report_retains_joint_limits_and_counts_both_flags_only_once():
+    row = dict(ratio=1.2, needed=1.2, roof=False, strong_column="FAIL", joint_shear="FAIL",
+               joint_steel_needed_mm2=150., joint_steel_provided_mm2=100.)
+    roof = dict(row, roof=True, strong_column="WAIVED_AT_ROOF", ratio=.8, joint_shear="PASS",
+                joint_steel_needed_mm2=0., joint_steel_provided_mm2=0.)
+    result, = check_trials.summary(dict(name="A", share=0., joints=[row, roof]))
+    assert result["largest_use"] == 1.5 and result["over"] == 1
+    assert result["reasons"] == "JOINT_SHEAR; STRONG_COLUMN"
+    assert check_trials.joint_result(dict(roof, joint_shear="FAIL", joint_steel_needed_mm2=1.))["use"] == math.inf
+    for bad in [dict(ratio=2.), dict(roof, roof=False), dict(row, ratio=math.nan)]:
+        with pytest.raises(ValueError):
+            check_trials.joint_result(bad)
 
 
 def test_softest_storey_is_found_in_both_tests():

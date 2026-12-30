@@ -1,0 +1,144 @@
+model,case,member,check,assigned,trial,baseline,proposed,status,basis
+Trial A,M5,Beam,S13 Governing,Original receivers,1375 or 1400 wide,1.025476911890649,0.8926733690001556,WITHIN,"28 receivers. Gravity, ESM and MRSM forces held. Apex unbalance 8217.7 kN."
+Trial A,M5,Beam,S13 Shear and torsion,Original receivers,1375 or 1400 wide,1.025476911890649,0.8641300177589649,WITHIN,"28 receivers. Gravity, ESM and MRSM forces held. Apex unbalance 8217.7 kN."
+Trial A,M5,Beam,S13 Apex mechanism,Original receivers,1375 or 1400 wide,0.873410029053251,0.8665662312839896,WITHIN,"28 receivers. Gravity, ESM and MRSM forces held. Apex unbalance 8217.7 kN."
+Trial A,M5,Brace,S13 Tension,406.4*20 CHS,406.4*20 CHS,1.1200467191522212,1.1200467191522212,OVER,56 braces. L5 M5 Kocaeli XY history divided by project design resistance.
+Trial A,M5,Brace,S13 Compression,406.4*20 CHS,406.4*20 CHS,1.1764054657736427,1.1764054657736427,OVER,56 braces. L5 M5 Kocaeli XY history divided by project design resistance.
+Trial A,M5,Beam,S25 Governing,Original receivers,1375 or 1400 wide,0.9218587238720904,0.8512253019259967,WITHIN,"28 receivers. Gravity, ESM and MRSM forces held. Apex unbalance 8217.7 kN."
+Trial A,M5,Beam,S25 Shear and torsion,Original receivers,1375 or 1400 wide,0.9218587238720904,0.8042048640973396,WITHIN,"28 receivers. Gravity, ESM and MRSM forces held. Apex unbalance 8217.7 kN."
+Trial A,M5,Beam,S25 Apex mechanism,Original receivers,1375 or 1400 wide,0.8571209991447788,0.8512253019259967,WITHIN,"28 receivers. Gravity, ESM and MRSM forces held. Apex unbalance 8217.7 kN."
+Trial A,M5,Brace,S25 Tension,406.4*20 CHS,406.4*20 CHS,0.9932187926300357,0.9932187926300357,WITHIN,56 braces. L5 M5 Kocaeli XY history divided by project design resistance.
+Trial A,M5,Brace,S25 Compression,406.4*20 CHS,406.4*20 CHS,1.1412343051812017,1.1412343051812017,OVER,56 braces. L5 M5 Kocaeli XY history divided by project design resistance.
+Trial A,M5,System,Matched response,L5R40,Separate geometry,,,PENDING,"Fresh gravity, modal, elastic and nonlinear results unavailable."
+Trial B,M5,Beam,S13 Governing,Original receivers,1375 or 1400 wide,1.025476911890649,0.9873426631972253,WITHIN,"28 receivers. Gravity, ESM and MRSM forces held. Apex unbalance 9378.9 kN."
+Trial B,M5,Beam,S13 Shear and torsion,Original receivers,1375 or 1400 wide,1.025476911890649,0.9779655535519869,WITHIN,"28 receivers. Gravity, ESM and MRSM forces held. Apex unbalance 9378.9 kN."
+Trial B,M5,Beam,S13 Apex mechanism,Original receivers,1375 or 1400 wide,0.873410029053251,0.9873426631972253,WITHIN,"28 receivers. Gravity, ESM and MRSM forces held. Apex unbalance 9378.9 kN."
+Trial B,M5,Brace,S13 Tension,406.4*20 CHS,508*18 CHS,1.1200467191522212,0.9813742682095655,WITHIN,56 braces. L5 M5 Kocaeli XY history divided by project design resistance.
+Trial B,M5,Brace,S13 Compression,406.4*20 CHS,508*18 CHS,1.1764054657736427,0.9868639406744947,WITHIN,56 braces. L5 M5 Kocaeli XY history divided by project design resistance.
+Trial B,M5,Beam,S25 Governing,Original receivers,1375 or 1400 wide,0.9218587238720904,0.9703134000992322,WITHIN,"28 receivers. Gravity, ESM and MRSM forces held. Apex unbalance 9378.9 kN."
+Trial B,M5,Beam,S25 Shear and torsion,Original receivers,1375 or 1400 wide,0.9218587238720904,0.9113941636039384,WITHIN,"28 receivers. Gravity, ESM and MRSM forces held. Apex unbalance 9378.9 kN."
+Trial B,M5,Beam,S25 Apex mechanism,Original receivers,1375 or 1400 wide,0.8571209991447788,0.9703134000992322,WITHIN,"28 receivers. Gravity, ESM and MRSM forces held. Apex unbalance 9378.9 kN."
+Trial B,M5,Brace,S25 Tension,406.4*20 CHS,508*18 CHS,0.9932187926300357,0.870248846875841,WITHIN,56 braces. L5 M5 Kocaeli XY history divided by project design resistance.
+Trial B,M5,Brace,S25 Compression,406.4*20 CHS,508*18 CHS,1.1412343051812017,0.9573595298653135,WITHIN,56 braces. L5 M5 Kocaeli XY history divided by project design resistance.
+Trial B,M5,System,Matched response,L5R40,Separate geometry,,,PENDING,"Fresh gravity, modal, elastic and nonlinear results unavailable."
+Trial C,M5,Beam,S13 Governing,Original receivers,1375 or 1400 wide,1.025476911890649,1.066422469807083,OVER,"28 receivers. Gravity, ESM and MRSM forces held. Apex unbalance 10139.2 kN."
+Trial C,M5,Beam,S13 Shear and torsion,Original receivers,1375 or 1400 wide,1.025476911890649,1.0525007257974193,OVER,"28 receivers. Gravity, ESM and MRSM forces held. Apex unbalance 10139.2 kN."
+Trial C,M5,Beam,S13 Apex mechanism,Original receivers,1375 or 1400 wide,0.873410029053251,1.066422469807083,OVER,"28 receivers. Gravity, ESM and MRSM forces held. Apex unbalance 10139.2 kN."
+Trial C,M5,Brace,S13 Tension,406.4*20 CHS,406.4*25 CHS,1.1200467191522212,0.9077840635142487,WITHIN,56 braces. L5 M5 Kocaeli XY history divided by project design resistance.
+Trial C,M5,Brace,S13 Compression,406.4*20 CHS,406.4*25 CHS,1.1764054657736427,0.9560820886623799,WITHIN,56 braces. L5 M5 Kocaeli XY history divided by project design resistance.
+Trial C,M5,Beam,S25 Governing,Original receivers,1375 or 1400 wide,0.9218587238720904,1.0482877500936136,OVER,"28 receivers. Gravity, ESM and MRSM forces held. Apex unbalance 10139.2 kN."
+Trial C,M5,Beam,S25 Shear and torsion,Original receivers,1375 or 1400 wide,0.9218587238720904,0.9815776335189746,WITHIN,"28 receivers. Gravity, ESM and MRSM forces held. Apex unbalance 10139.2 kN."
+Trial C,M5,Beam,S25 Apex mechanism,Original receivers,1375 or 1400 wide,0.8571209991447788,1.0482877500936136,OVER,"28 receivers. Gravity, ESM and MRSM forces held. Apex unbalance 10139.2 kN."
+Trial C,M5,Brace,S25 Tension,406.4*20 CHS,406.4*25 CHS,0.9932187926300357,0.8049915919711496,WITHIN,56 braces. L5 M5 Kocaeli XY history divided by project design resistance.
+Trial C,M5,Brace,S25 Compression,406.4*20 CHS,406.4*25 CHS,1.1412343051812017,0.9274979672363655,WITHIN,56 braces. L5 M5 Kocaeli XY history divided by project design resistance.
+Trial C,M5,System,Matched response,L5R40,Rejected option,,,REFERENCE,"Fresh gravity, modal, elastic and nonlinear results unavailable."
+Uniform55,M5,Shear wall,Net RC stress,L5R40,Uniform55,1.3017911597833582,1.3471747048033287,OVER,375 signed cuts. Frozen force comparison. 38 RC and 11 steel interaction flags. 38 open mesh checks.
+Uniform55,M5,Steel plate,"Axial, bending, shear",L5R40,Uniform55,1.6433333894199782,1.6433333894199782,OVER,375 signed cuts. Frozen force comparison. 38 RC and 11 steel interaction flags. 38 open mesh checks.
+Uniform55,M5,Steel plate,In-plane shear,L5R40,Uniform55,0.2683035894340911,0.2683035894340911,WITHIN,375 signed cuts. Frozen force comparison. 38 RC and 11 steel interaction flags. 38 open mesh checks.
+PlateOnly,M5,Shear wall,Net RC stress,L5R40,PlateOnly,1.3017911597833582,1.3017911597833582,OVER,375 signed cuts. Frozen force comparison. 35 RC and 0 steel interaction flags. 35 open mesh checks.
+PlateOnly,M5,Steel plate,"Axial, bending, shear",L5R40,PlateOnly,1.6433333894199782,0.9200934349111611,WITHIN,375 signed cuts. Frozen force comparison. 35 RC and 0 steel interaction flags. 35 open mesh checks.
+PlateOnly,M5,Steel plate,In-plane shear,L5R40,PlateOnly,0.2683035894340911,0.2327980327734279,WITHIN,375 signed cuts. Frozen force comparison. 35 RC and 0 steel interaction flags. 35 open mesh checks.
+Uniform80,M5,Shear wall,Net RC stress,L5R40,Uniform80,1.3017911597833582,1.4119427194573346,OVER,375 signed cuts. Frozen force comparison. 50 RC and 0 steel interaction flags. 50 open mesh checks.
+Uniform80,M5,Steel plate,"Axial, bending, shear",L5R40,Uniform80,1.6433333894199782,0.8686502213241013,WITHIN,375 signed cuts. Frozen force comparison. 50 RC and 0 steel interaction flags. 50 open mesh checks.
+Uniform80,M5,Steel plate,In-plane shear,L5R40,Uniform80,0.2683035894340911,0.18445871773593764,WITHIN,375 signed cuts. Frozen force comparison. 50 RC and 0 steel interaction flags. 50 open mesh checks.
+M55Check,M5,Shear wall,Net RC stress,L5R40,M55Check,1.3017911597833582,1.000177901482183,OVER,375 signed cuts. Frozen force comparison. 1 RC and 0 steel interaction flags. 1 open mesh checks.
+M55Check,M5,Steel plate,"Axial, bending, shear",L5R40,M55Check,1.6433333894199782,0.9200934349111611,WITHIN,375 signed cuts. Frozen force comparison. 1 RC and 0 steel interaction flags. 1 open mesh checks.
+M55Check,M5,Steel plate,In-plane shear,L5R40,M55Check,0.2683035894340911,0.2327980327734279,WITHIN,375 signed cuts. Frozen force comparison. 1 RC and 0 steel interaction flags. 1 open mesh checks.
+Grade600,M5,Shear wall,Net RC stress,L5R40,Grade600,1.3017911597833582,0.9797623914629977,WITHIN,375 signed cuts. Frozen force comparison. 0 RC and 0 steel interaction flags. 0 open mesh checks.
+Grade600,M5,Steel plate,"Axial, bending, shear",L5R40,Grade600,1.6433333894199782,0.9200934349111611,WITHIN,375 signed cuts. Frozen force comparison. 0 RC and 0 steel interaction flags. 0 open mesh checks.
+Grade600,M5,Steel plate,In-plane shear,L5R40,Grade600,0.2683035894340911,0.2327980327734279,WITHIN,375 signed cuts. Frozen force comparison. 0 RC and 0 steel interaction flags. 0 open mesh checks.
+Wall46,M5,Shear wall,Net RC stress,L5R40,Wall46,1.3017911597833582,0.9705274401324538,WITHIN,375 signed cuts. Frozen force comparison. 0 RC and 0 steel interaction flags. 0 open mesh checks.
+Wall46,M5,Steel plate,"Axial, bending, shear",L5R40,Wall46,1.6433333894199782,0.9200934349111611,WITHIN,375 signed cuts. Frozen force comparison. 0 RC and 0 steel interaction flags. 0 open mesh checks.
+Wall46,M5,Steel plate,In-plane shear,L5R40,Wall46,0.2683035894340911,0.2327980327734279,WITHIN,375 signed cuts. Frozen force comparison. 0 RC and 0 steel interaction flags. 0 open mesh checks.
+Column46,M5,Column,Biaxial interaction,1300 square,1700 S1–12,1.2814325928405772,0.9406709124305586,WITHIN,"376 of 3161 clocks, both ends. Seven original columns exceed the sampled envelope."
+Column46,M5,Column,Axial stress reference,1300 square,1700 S1–12,1.6060830660749505,0.9391973638985005,WITHIN,All accepted states against 0.40 fck Ag. 154 original cages enlarged.
+Column46,M5,Column,Remaining PMM clocks,,,,,MISSING,2785 clocks lack concurrent moments.
+Header46,M5,Coupling beam,Concurrent diagonals,600 × 1500,Three sections,1.4209153039672104,0.870077785885667,WITHIN,100 beams. 376 simultaneous samples. The envelope bound uses separate absolute peaks. Hinge properties must be rebuilt.
+Header46,M5,Coupling beam,Diagonal upper bound,600 × 1500,Three sections,1.4234625830727712,0.9183947365406359,WITHIN,100 beams. 376 simultaneous samples. The envelope bound uses separate absolute peaks. Hinge properties must be rebuilt.
+P36,M2,FVD,Force S13,5200 / 0.4,Unchanged,0.8947993110069744,,REFERENCE,P36 histories only. Terminal travel differs from piston stroke.
+P36,M2,FVD,Terminal travel S13,5200 / 0.4,Unchanged,0.39112108087990316,,REFERENCE,P36 histories only. Terminal travel differs from piston stroke.
+L5R40,M2,FVD,Trial S13,5200 / 0.4,Unchanged,,,PENDING,Await revised damped histories.
+P36,M4,FVD,Force S13,5200 / 0.4,Unchanged,0.824587499080008,,REFERENCE,P36 histories only. Terminal travel differs from piston stroke.
+P36,M4,FVD,Terminal travel S13,5200 / 0.4,Unchanged,0.3451900756858325,,REFERENCE,P36 histories only. Terminal travel differs from piston stroke.
+L5R40,M4,FVD,Trial S13,5200 / 0.4,Unchanged,,,PENDING,Await revised damped histories.
+P36,M6,FVD,Force S13,5200 / 0.4,Unchanged,0.756570324481208,,REFERENCE,P36 histories only. Terminal travel differs from piston stroke.
+P36,M6,FVD,Terminal travel S13,5200 / 0.4,Unchanged,0.33003140632011174,,REFERENCE,P36 histories only. Terminal travel differs from piston stroke.
+L5R40,M6,FVD,Trial S13,5200 / 0.4,Unchanged,,,PENDING,Await revised damped histories.
+P36,M6,FVD,Force S25,5200 / 0.4,Unchanged,0.8077488509839802,,REFERENCE,P36 histories only. Terminal travel differs from piston stroke.
+P36,M6,FVD,Terminal travel S25,5200 / 0.4,Unchanged,0.3040121820291757,,REFERENCE,P36 histories only. Terminal travel differs from piston stroke.
+L5R40,M6,FVD,Trial S25,5200 / 0.4,Unchanged,,,PENDING,Await revised damped histories.
+L5R40,M5,Storey,Drift,Kocaeli XY,,0.2821083658677731,,WITHIN,"Review 45. NBC 105:2025 §5.5.3, p. 37, 2.5% at ULS"
+L5R40,M5,Column,Shear,Kocaeli XY,,0.4932465982982187,,WITHIN,"Review 45. Design shear strength of the section and its hoops, IS 456:2000 §40"
+L5R40,M5,Column,Bar yield reference,Kocaeli XY,,1.03282,,REFERENCE,Review 45. Peak strain divided by yield strain
+L5R40,M5,Beam,Shear,Kocaeli XY,,0.6913746389519401,,WITHIN,"Review 45. Design shear strength of the section and its hoops, IS 456:2000 §40. Use the smaller effective depth when both faces are scheduled."
+L5R40,M5,Beam,Bar yield reference,Kocaeli XY,,11.2597,,REFERENCE,Review 45. Peak strain divided by yield strain
+L5R40,M5,Shear wall,Strain of the confined ends,Kocaeli XY,,0.270789,,WITHIN,Review 45. Strain at hoop fracture of the designed hoops
+L5R40,M5,Beam,Confined core strain,Kocaeli XY,,0.40985550444501134,,WITHIN,Review 45. Native concrete compression envelope divided by the matched section strain limit
+L5R40,M5,Beam,Cover loss reference,Kocaeli XY,,0.7534016666666666,,REFERENCE,Review 45. Material-state envelope divided by the unconfined cover strain limit
+L5R40,M5,Column,Confined core strain,Kocaeli XY,,0.17425626266657868,,WITHIN,Review 45. Native concrete compression envelope divided by the matched section strain limit
+L5R40,M5,Column,Cover loss reference,Kocaeli XY,,0.29965166666666665,,REFERENCE,Review 45. Material-state envelope divided by the unconfined cover strain limit
+L5R40,M5,Column,Axial compression with gravity,Kocaeli XY,,1.6060831689677844,,REFERENCE,"Review 45. 0.40 fck Ag, IS 13920:2016 §7.1, p. 7, for factored design forces. The strain of the core decides"
+L5R40,M5,Beam,Shear with the torsion of the same moment,Kocaeli XY,,0.8580367590181772,,WITHIN,"Review 45. Equivalent shear V + 1.6 T/b, IS 456:2000 §41.3.1. The torsion counts up to the cracking torque, ACI 318-25 §22.7.3.2, p. 462"
+L5R40,M5,Beam,Uncapped torque sensitivity,Kocaeli XY,,0.8580367590181772,,REFERENCE,Review 45. Full sampled torque in equivalent shear
+L5R40,M5,Shear wall,Shear angle of the piers,Kocaeli XY,,0.07491812719283741,,WITHIN,"Review 45. 0.60%, FEMA 356 Table 6-19, p. 6-52, life safety. Deformation check of NBC 105:2025 §9.3.3.2, p. 48"
+L5R40,M5,Shear wall,Strain of the horizontal bars,Kocaeli XY,,0.03326653454545455,,WITHIN,"Review 45. Yield strain of the bars. Deformation check of NBC 105:2025 §9.3.3.2, p. 48"
+L5R40,M5,Shear wall,Strain of the diagonal concrete,Kocaeli XY,,0.563506,,WITHIN,"Review 45. 0.0035, IS 456:2000 §38.1(b). Deformation check of NBC 105:2025 §9.3.3.2, p. 48"
+L5R40,M5,Shear wall,Vertical concrete strain at the wall ends,Kocaeli XY,,0.39615961723029613,,WITHIN,"Review 45. 0.005, ACI 318-25 §A.11.3.2.1(c), p. 630. Below it the shear strength of the rule holds"
+L5R40,M5,Shear wall,Vertical bar strain at the wall ends,Kocaeli XY,,0.20627740304917097,,WITHIN,"Review 45. 0.01, ACI 318-25 §A.11.3.2.1(d), p. 630. Below it the shear strength of the rule holds"
+L5R40,M5,Coupling beam,Diagonal shear reference,Kocaeli XY,,1.1494537703132925,,REFERENCE,Review 45. Hinge shear divided by matched diagonal design strength. Check hinge rotation independently.
+L5R40,M5,Coupling beam,Shear,Kocaeli XY,,1.0000247801725646,,REFERENCE,Review 45. Shear at which the hinge yields. A yielded beam stays at it and the rotation decides
+L5R40,M5,Coupling beam,Hinge rotation after yield,Kocaeli XY,,0.2521762857142857,,WITHIN,"Review 45. Rotation at which strength loss starts, without the bending of the beam, Naish et al. 2013 Table 5"
+L5R40,M5,Brace,Shortening after buckling,Kocaeli XY,,0.15957838362417642,,WITHIN,"Review 45. ANSI/AISC 342-22 Table C3.4, p. 38, life safety. Deformation check of NBC 105:2025 §9.3.3.2, p. 48"
+L5R40,M5,Brace,Extension after yield,Kocaeli XY,,0.0,,WITHIN,"Review 45. ANSI/AISC 342-22 Table C3.4, p. 39, life safety. Deformation check of NBC 105:2025 §9.3.3.2, p. 48"
+L5R40,M5,Brace,Way from the longest to the shortest state,Kocaeli XY,,0.1501106125276796,,REFERENCE,"Review 45. Expected fracture of hollow tubes, Ashwin Kumar and Sahoo 2018 Eq. 2 and 3, p. 359. Our braces are shorter than the tested ones, so this informs only. The model has no fracture"
+L5R40,M5,Brace,Tension,Kocaeli XY,,1.018224290138383,,REFERENCE,Review 45. Yield strength. The extension decides
+L5R40,M5,Brace,Design tension reference,Kocaeli XY,,1.1200467191522212,,REFERENCE,Review 45. Recorded axial demand versus IS 800 design reference. Inelastic deformation is screened separately.
+L5R40,M5,Brace,Compression,Kocaeli XY,,1.069459514339675,,REFERENCE,Review 45. Buckling strength. The shortening decides
+L5R40,M5,Brace,Design compression reference,Kocaeli XY,,1.1764054657736427,,REFERENCE,Review 45. Recorded axial demand versus IS 800 design reference. Inelastic deformation is screened separately.
+L5R40,M5,Shear wall,Whole pier shear,Kocaeli XY,,0.6890177213970355,,WITHIN,"Review 45. All accepted states, signed RC + embedded plate + jamb link. See L5Cuts.csv."
+L5R40,M5,Steel plate,In-plane shear,Kocaeli XY,,0.2683035894340911,,WITHIN,"Review 45. All accepted states, signed RC + embedded plate + jamb link. See L5Cuts.csv."
+L5R40,M5,Steel plate,"Concurrent N, M and V",Kocaeli XY,,1.643333389419979,,REFERENCE,"Review 45. All accepted states, signed RC + embedded plate + jamb link. See L5Cuts.csv."
+L5R40,M5,Shear wall,Net concrete shear stress,Kocaeli XY,,1.3017911597833582,,REFERENCE,"Review 45. All accepted states, signed RC + embedded plate + jamb link. See L5Cuts.csv."
+L5R40,M5,Shear wall,Storey shear,Kocaeli XY,,0.5281293747059369,,WITHIN,"Review 45. All accepted states, signed RC + embedded plate + jamb link. See L5Cuts.csv."
+Matched A,M5,Beam,S13 receiver,L5R40,Wider + 406.4 × 20,1.025476911890649,0.9676127406635624,WITHIN,"28 widened receivers. Matched elastic forces, no residual credit. Beam 387"
+Matched A,M5,Brace,S13 force,L5R40,Wider + 406.4 × 20,,0.6647718086424447,WITHIN,56 legs. Elastic demand with pinned buckling and tension resistance. Cyclic response pending.
+Matched A,M5,Beam,S25 receiver,L5R40,Wider + 406.4 × 20,0.9218587238720904,0.8519529348962713,WITHIN,"28 widened receivers. Matched elastic forces, no residual credit. Beam 529"
+Matched A,M5,Brace,S25 force,L5R40,Wider + 406.4 × 20,,0.2873036486263204,WITHIN,56 legs. Elastic demand with pinned buckling and tension resistance. Cyclic response pending.
+Matched A,M5,Beam,S13 beam 287,L5R40,Wider + 406.4 × 20,1.0254758537206556,0.8800993498854818,WITHIN,Original flag retained. Matched ESM START
+Matched A,M5,Beam,S13 beam 295,L5R40,Wider + 406.4 × 20,1.0254758537203221,0.8800993498871328,WITHIN,Original flag retained. Matched ESM END
+Matched A,M5,Beam,S13 beam 321,L5R40,Wider + 406.4 × 20,1.025476911890649,0.8801004361874218,WITHIN,Original flag retained. Matched ESM START
+Matched A,M5,Beam,S13 beam 331,L5R40,Wider + 406.4 × 20,1.0254769118902969,0.8801004361890749,WITHIN,Original flag retained. Matched ESM END
+Matched A,M5,Brace,D/t comparison,L5R40,Wider + 406.4 × 20,,0.8266981132075473,WITHIN,Conditional highly ductile tube comparison. Design thickness equals model thickness.
+Matched A,M5,Column,Ordinary combinations,L5R40,Wider + 406.4 × 20,,0.9375673011231653,WITHIN,450 fixed cages with original bars. Amplification checked separately.
+Matched A,M5,Column,2.75 sensitivity,L5R40,Wider + 406.4 × 20,,2.8344917129879716,OVER,"Conditional. 12 finite over, 20 outside axial domain without a numeric ratio, 40 within."
+Matched A,M5,Joint,Strong column,L5R40,Wider + 406.4 × 20,,0.8408576296206283,WITHIN,Minimum required divided by provided ratio. 864 nonroof checks and 36 roof waivers.
+Matched A,M5,Joint,Shear links,L5R40,Wider + 406.4 × 20,,0.0,WITHIN,900 joint directions. Link demand only after concrete credit.
+Matched A,M5,Coupling beam,Combined actions,L5R40,Wider + 406.4 × 20,,0.9948909251437746,WITHIN,Held diagonals. Four automatic bar-choice gaps in separate sizing routine.
+Matched A,M5,Coupling beam,MRSM shear,L5R40,Wider + 406.4 × 20,,0.8657133748645908,WITHIN,"100 openings, six 96-mode cases. Separate shear comparison."
+Matched A,M5,Shear wall,S13 shear change,L5R40,Wider + 406.4 × 20,,,REFERENCE,Elastic shear increases 1.91% at P2.1. No concurrent split.
+Matched A,M5,Steel plate,Whole line / steel,L5R40,Wider + 406.4 × 20,,0.2253326770292837,REFERENCE,All face cuts. Entire elastic line shear divided by plate-only capacity. No load fraction assigned.
+Matched A,M5,Shear wall,Simultaneous actions,L5R40,Wider + 406.4 × 20,,,PENDING,Matched nonlinear response still required. No member approval.
+Matched A,M5,Shear wall,Assigned bars,L5R40,Wider + 406.4 × 20,,1.1379015316575811,OVER,46 flags on 225 piers. Unchanged A/B reinforcement.
+Matched A,M5,Shear wall,Common alternative,L5R40,Wider + 406.4 × 20,,0.9577552498510392,REFERENCE,0 flags on 225 piers. 195 changed piers under fixed elastic forces. Uninstalled.
+Matched A,M5,Shear wall,Load-only links,L5R40,Wider + 406.4 × 20,,0.48962153084454185,REFERENCE,Horizontal reinforcement demand at shear factor 1.0. Separate from required capacity steel.
+Matched B,M5,Beam,S13 receiver,L5R40,Wider + 508 × 18,1.025476911890649,0.99404433828355,WITHIN,"28 widened receivers. Matched elastic forces, no residual credit. Beam 321"
+Matched B,M5,Brace,S13 force,L5R40,Wider + 508 × 18,,0.6014728627109577,WITHIN,56 legs. Elastic demand with pinned buckling and tension resistance. Cyclic response pending.
+Matched B,M5,Beam,S25 receiver,L5R40,Wider + 508 × 18,0.9218587238720904,0.9706526237141581,WITHIN,"28 widened receivers. Matched elastic forces, no residual credit. Beam 529"
+Matched B,M5,Brace,S25 force,L5R40,Wider + 508 × 18,,0.2550036241322359,WITHIN,56 legs. Elastic demand with pinned buckling and tension resistance. Cyclic response pending.
+Matched B,M5,Beam,S13 beam 287,L5R40,Wider + 508 × 18,1.0254758537206556,0.9940433134619114,WITHIN,Original flag retained. Matched ESM START
+Matched B,M5,Beam,S13 beam 295,L5R40,Wider + 508 × 18,1.0254758537203221,0.9940433134590614,WITHIN,Original flag retained. Matched ESM END
+Matched B,M5,Beam,S13 beam 321,L5R40,Wider + 508 × 18,1.025476911890649,0.99404433828355,WITHIN,Original flag retained. Matched ESM START
+Matched B,M5,Beam,S13 beam 331,L5R40,Wider + 508 × 18,1.0254769118902969,0.9940443382806373,WITHIN,Original flag retained. Matched ESM END
+Matched B,M5,Brace,D/t comparison,L5R40,Wider + 508 × 18,,1.1481918238993711,OVER,Conditional highly ductile tube comparison. Design thickness equals model thickness.
+Matched B,M5,Column,Ordinary combinations,L5R40,Wider + 508 × 18,,0.9375673011231653,WITHIN,450 fixed cages with original bars. Amplification checked separately.
+Matched B,M5,Column,2.75 sensitivity,L5R40,Wider + 508 × 18,,2.797816930023011,OVER,"Conditional. 12 finite over, 20 outside axial domain without a numeric ratio, 40 within."
+Matched B,M5,Joint,Strong column,L5R40,Wider + 508 × 18,,0.8515761452130172,WITHIN,Minimum required divided by provided ratio. 864 nonroof checks and 36 roof waivers.
+Matched B,M5,Joint,Shear links,L5R40,Wider + 508 × 18,,0.0,WITHIN,900 joint directions. Link demand only after concrete credit.
+Matched B,M5,Coupling beam,Combined actions,L5R40,Wider + 508 × 18,,0.9988892474565465,WITHIN,Held diagonals. Four automatic bar-choice gaps in separate sizing routine.
+Matched B,M5,Coupling beam,MRSM shear,L5R40,Wider + 508 × 18,,0.8699126460615275,WITHIN,"100 openings, six 96-mode cases. Separate shear comparison."
+Matched B,M5,Shear wall,S13 shear change,L5R40,Wider + 508 × 18,,,REFERENCE,Elastic shear increases 9.55% at P2.1. No concurrent split.
+Matched B,M5,Steel plate,Whole line / steel,L5R40,Wider + 508 × 18,,0.2422182386359118,REFERENCE,All face cuts. Entire elastic line shear divided by plate-only capacity. No load fraction assigned.
+Matched B,M5,Shear wall,Simultaneous actions,L5R40,Wider + 508 × 18,,,PENDING,Matched nonlinear response still required. No member approval.
+Matched B,M5,Shear wall,Assigned bars,L5R40,Wider + 508 × 18,,1.2860014336014294,OVER,47 flags on 225 piers. Unchanged A/B reinforcement.
+Matched B,M5,Shear wall,Common alternative,L5R40,Wider + 508 × 18,,0.9813287875029468,REFERENCE,0 flags on 225 piers. 195 changed piers under fixed elastic forces. Uninstalled.
+Matched B,M5,Shear wall,Load-only links,L5R40,Wider + 508 × 18,,0.5339429381931298,REFERENCE,Horizontal reinforcement demand at shear factor 1.0. Separate from required capacity steel.

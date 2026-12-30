@@ -1,0 +1,5079 @@
+{
+  "original": "aaa12939e41bf767911e5c485ce109604d587302b774d67540289103f27fcfa4",
+  "scope": "Fixed elastic action sensitivity only. No model update.",
+  "walls": [
+    {
+      "end_bars": [
+        6,
+        32.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 97.70979020979021,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 150.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.020106192982974676,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z0-2.5_X6-8",
+      "stack": "X6_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        125.0
+      ],
+      "web_ratio": 0.008377580409572783,
+      "z_m": 0.0
+    },
+    {
+      "end_bars": [
+        18,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 97.70979020979021,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 150.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.015079644737231007,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z4-6.5_X6-8",
+      "stack": "X6_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        125.0
+      ],
+      "web_ratio": 0.008377580409572783,
+      "z_m": 4.0
+    },
+    {
+      "end_bars": [
+        12,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 97.70979020979021,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 150.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.010053096491487338,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z8-10.5_X6-8",
+      "stack": "X6_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        25.0,
+        200.0
+      ],
+      "web_ratio": 0.008181230868723419,
+      "z_m": 8.0
+    },
+    {
+      "end_bars": [
+        10,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 97.70979020979021,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 150.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008377580409572781,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z12-14.5_X6-8",
+      "stack": "X6_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        100.0
+      ],
+      "web_ratio": 0.006702064327658225,
+      "z_m": 12.0
+    },
+    {
+      "end_bars": [
+        10,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 97.70979020979021,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 150.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008377580409572781,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z20-22.5_X6-8",
+      "stack": "X6_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 20.0
+    },
+    {
+      "end_bars": [
+        10,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 97.70979020979021,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 150.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008377580409572781,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z24-26.5_X6-8",
+      "stack": "X6_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 24.0
+    },
+    {
+      "end_bars": [
+        10,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 97.70979020979021,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 150.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008377580409572781,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z28-30.5_X6-8",
+      "stack": "X6_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 28.0
+    },
+    {
+      "end_bars": [
+        10,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 97.70979020979021,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 150.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008377580409572781,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z32-34.5_X6-8",
+      "stack": "X6_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 32.0
+    },
+    {
+      "end_bars": [
+        10,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 97.70979020979021,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 150.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008377580409572781,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z36-38.5_X6-8",
+      "stack": "X6_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 36.0
+    },
+    {
+      "end_bars": [
+        10,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 97.70979020979021,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 150.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008377580409572781,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z40-42.5_X6-8",
+      "stack": "X6_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 40.0
+    },
+    {
+      "end_bars": [
+        10,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 97.70979020979021,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 150.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008377580409572781,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z44-46.5_X6-8",
+      "stack": "X6_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 44.0
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z48-50.3_X6-8",
+      "stack": "X6_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 48.0
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z51.8-54.3_X6-8",
+      "stack": "X6_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 51.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z55.8-58.3_X6-8",
+      "stack": "X6_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 55.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z59.8-62.3_X6-8",
+      "stack": "X6_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 59.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z63.8-66.3_X6-8",
+      "stack": "X6_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 63.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z67.8-70.3_X6-8",
+      "stack": "X6_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 67.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z71.8-74.3_X6-8",
+      "stack": "X6_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 71.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z75.8-78.3_X6-8",
+      "stack": "X6_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 75.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z79.8-82.3_X6-8",
+      "stack": "X6_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 79.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z83.8-86.3_X6-8",
+      "stack": "X6_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 83.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z87.8-90.3_X6-8",
+      "stack": "X6_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 87.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z91.8-94.3_X6-8",
+      "stack": "X6_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 91.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0030159289474462015,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z95.8-98.1_X6-8",
+      "stack": "X6_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        200.0
+      ],
+      "web_ratio": 0.0033510321638291125,
+      "z_m": 95.8
+    },
+    {
+      "end_bars": [
+        30,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 103.84615384615388,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 250.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.012566370614359171,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X6_Z0-2.5_X10-14",
+      "stack": "X6_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        25.0,
+        200.0
+      ],
+      "web_ratio": 0.008181230868723419,
+      "z_m": 0.0
+    },
+    {
+      "end_bars": [
+        30,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 103.84615384615388,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 250.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.012566370614359171,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X6_Z4-6.5_X10-14",
+      "stack": "X6_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        25.0,
+        200.0
+      ],
+      "web_ratio": 0.008181230868723419,
+      "z_m": 4.0
+    },
+    {
+      "end_bars": [
+        6,
+        32.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 103.84615384615388,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 250.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.010053096491487338,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X6_Z8-10.5_X10-14",
+      "stack": "X6_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        25.0,
+        200.0
+      ],
+      "web_ratio": 0.008181230868723419,
+      "z_m": 8.0
+    },
+    {
+      "end_bars": [
+        6,
+        32.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 103.84615384615388,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 250.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.010053096491487338,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X6_Z12-14.5_X10-14",
+      "stack": "X6_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 12.0
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0037699111843077517,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X6_Z24-26.5_X10-14",
+      "stack": "X6_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        150.0
+      ],
+      "web_ratio": 0.004468042885105484,
+      "z_m": 24.0
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0037699111843077517,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X6_Z28-30.5_X10-14",
+      "stack": "X6_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        150.0
+      ],
+      "web_ratio": 0.004468042885105484,
+      "z_m": 28.0
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0037699111843077517,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X6_Z32-34.5_X10-14",
+      "stack": "X6_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        150.0
+      ],
+      "web_ratio": 0.004468042885105484,
+      "z_m": 32.0
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0037699111843077517,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X6_Z36-38.5_X10-14",
+      "stack": "X6_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        150.0
+      ],
+      "web_ratio": 0.004468042885105484,
+      "z_m": 36.0
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0037699111843077517,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X6_Z40-42.5_X10-14",
+      "stack": "X6_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        150.0
+      ],
+      "web_ratio": 0.004468042885105484,
+      "z_m": 40.0
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0037699111843077517,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X6_Z44-46.5_X10-14",
+      "stack": "X6_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        150.0
+      ],
+      "web_ratio": 0.004468042885105484,
+      "z_m": 44.0
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0037699111843077517,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X6_Z48-50.3_X10-14",
+      "stack": "X6_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        150.0
+      ],
+      "web_ratio": 0.004468042885105484,
+      "z_m": 48.0
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0037699111843077517,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X6_Z51.8-54.3_X10-14",
+      "stack": "X6_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        150.0
+      ],
+      "web_ratio": 0.004468042885105484,
+      "z_m": 51.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0037699111843077517,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X6_Z55.8-58.3_X10-14",
+      "stack": "X6_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        150.0
+      ],
+      "web_ratio": 0.004468042885105484,
+      "z_m": 55.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0037699111843077517,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X6_Z59.8-62.3_X10-14",
+      "stack": "X6_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        150.0
+      ],
+      "web_ratio": 0.004468042885105484,
+      "z_m": 59.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0037699111843077517,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X6_Z63.8-66.3_X10-14",
+      "stack": "X6_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        150.0
+      ],
+      "web_ratio": 0.004468042885105484,
+      "z_m": 63.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0037699111843077517,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X6_Z67.8-70.3_X10-14",
+      "stack": "X6_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        150.0
+      ],
+      "web_ratio": 0.004468042885105484,
+      "z_m": 67.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0037699111843077517,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X6_Z71.8-74.3_X10-14",
+      "stack": "X6_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        150.0
+      ],
+      "web_ratio": 0.004468042885105484,
+      "z_m": 71.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0037699111843077517,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X6_Z75.8-78.3_X10-14",
+      "stack": "X6_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        150.0
+      ],
+      "web_ratio": 0.004468042885105484,
+      "z_m": 75.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0037699111843077517,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X6_Z79.8-82.3_X10-14",
+      "stack": "X6_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        150.0
+      ],
+      "web_ratio": 0.004468042885105484,
+      "z_m": 79.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0037699111843077517,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X6_Z83.8-86.3_X10-14",
+      "stack": "X6_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        150.0
+      ],
+      "web_ratio": 0.004468042885105484,
+      "z_m": 83.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0037699111843077517,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X6_Z87.8-90.3_X10-14",
+      "stack": "X6_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        150.0
+      ],
+      "web_ratio": 0.004468042885105484,
+      "z_m": 87.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0037699111843077517,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X6_Z91.8-94.3_X10-14",
+      "stack": "X6_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        150.0
+      ],
+      "web_ratio": 0.004468042885105484,
+      "z_m": 91.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0030159289474462015,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X6_Z95.8-98.1_X10-14",
+      "stack": "X6_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        12.0,
+        100.0
+      ],
+      "web_ratio": 0.0037699111843077517,
+      "z_m": 95.8
+    },
+    {
+      "end_bars": [
+        6,
+        32.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 97.70979020979021,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 150.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.020106192982974676,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z0-2.5_X16-18",
+      "stack": "X6_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        125.0
+      ],
+      "web_ratio": 0.008377580409572783,
+      "z_m": 0.0
+    },
+    {
+      "end_bars": [
+        18,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 97.70979020979021,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 150.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.015079644737231007,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z4-6.5_X16-18",
+      "stack": "X6_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        125.0
+      ],
+      "web_ratio": 0.008377580409572783,
+      "z_m": 4.0
+    },
+    {
+      "end_bars": [
+        12,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 97.70979020979021,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 150.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.010053096491487338,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z8-10.5_X16-18",
+      "stack": "X6_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        25.0,
+        200.0
+      ],
+      "web_ratio": 0.008181230868723419,
+      "z_m": 8.0
+    },
+    {
+      "end_bars": [
+        10,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 97.70979020979021,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 150.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008377580409572781,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z12-14.5_X16-18",
+      "stack": "X6_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        100.0
+      ],
+      "web_ratio": 0.006702064327658225,
+      "z_m": 12.0
+    },
+    {
+      "end_bars": [
+        10,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 97.70979020979021,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 150.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008377580409572781,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z20-22.5_X16-18",
+      "stack": "X6_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 20.0
+    },
+    {
+      "end_bars": [
+        10,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 97.70979020979021,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 150.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008377580409572781,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z24-26.5_X16-18",
+      "stack": "X6_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 24.0
+    },
+    {
+      "end_bars": [
+        10,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 97.70979020979021,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 150.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008377580409572781,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z28-30.5_X16-18",
+      "stack": "X6_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 28.0
+    },
+    {
+      "end_bars": [
+        10,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 97.70979020979021,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 150.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008377580409572781,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z32-34.5_X16-18",
+      "stack": "X6_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 32.0
+    },
+    {
+      "end_bars": [
+        10,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 97.70979020979021,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 150.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008377580409572781,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z36-38.5_X16-18",
+      "stack": "X6_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 36.0
+    },
+    {
+      "end_bars": [
+        10,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 97.70979020979021,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 150.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008377580409572781,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z40-42.5_X16-18",
+      "stack": "X6_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 40.0
+    },
+    {
+      "end_bars": [
+        10,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 97.70979020979021,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 150.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008377580409572781,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z44-46.5_X16-18",
+      "stack": "X6_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 44.0
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z48-50.3_X16-18",
+      "stack": "X6_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 48.0
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z51.8-54.3_X16-18",
+      "stack": "X6_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 51.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z55.8-58.3_X16-18",
+      "stack": "X6_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 55.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z59.8-62.3_X16-18",
+      "stack": "X6_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 59.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z63.8-66.3_X16-18",
+      "stack": "X6_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 63.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z67.8-70.3_X16-18",
+      "stack": "X6_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 67.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z71.8-74.3_X16-18",
+      "stack": "X6_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 71.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z75.8-78.3_X16-18",
+      "stack": "X6_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 75.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z79.8-82.3_X16-18",
+      "stack": "X6_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 79.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z83.8-86.3_X16-18",
+      "stack": "X6_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 83.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z87.8-90.3_X16-18",
+      "stack": "X6_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 87.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z91.8-94.3_X16-18",
+      "stack": "X6_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 91.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0030159289474462015,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X6_Z95.8-98.1_X16-18",
+      "stack": "X6_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        200.0
+      ],
+      "web_ratio": 0.0033510321638291125,
+      "z_m": 95.8
+    },
+    {
+      "end_bars": [
+        6,
+        32.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 97.70979020979021,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 150.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.020106192982974676,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z0-2.5_X6-8",
+      "stack": "X12_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        125.0
+      ],
+      "web_ratio": 0.008377580409572783,
+      "z_m": 0.0
+    },
+    {
+      "end_bars": [
+        18,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 97.70979020979021,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 150.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.015079644737231007,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z4-6.5_X6-8",
+      "stack": "X12_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        125.0
+      ],
+      "web_ratio": 0.008377580409572783,
+      "z_m": 4.0
+    },
+    {
+      "end_bars": [
+        12,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 97.70979020979021,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 150.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.010053096491487338,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z8-10.5_X6-8",
+      "stack": "X12_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        25.0,
+        200.0
+      ],
+      "web_ratio": 0.008181230868723419,
+      "z_m": 8.0
+    },
+    {
+      "end_bars": [
+        10,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 97.70979020979021,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 150.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008377580409572781,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z12-14.5_X6-8",
+      "stack": "X12_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        100.0
+      ],
+      "web_ratio": 0.006702064327658225,
+      "z_m": 12.0
+    },
+    {
+      "end_bars": [
+        10,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 97.70979020979021,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 150.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008377580409572781,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z20-22.5_X6-8",
+      "stack": "X12_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 20.0
+    },
+    {
+      "end_bars": [
+        10,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 97.70979020979021,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 150.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008377580409572781,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z24-26.5_X6-8",
+      "stack": "X12_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 24.0
+    },
+    {
+      "end_bars": [
+        10,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 97.70979020979021,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 150.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008377580409572781,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z28-30.5_X6-8",
+      "stack": "X12_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 28.0
+    },
+    {
+      "end_bars": [
+        10,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 97.70979020979021,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 150.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008377580409572781,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z32-34.5_X6-8",
+      "stack": "X12_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 32.0
+    },
+    {
+      "end_bars": [
+        10,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 97.70979020979021,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 150.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008377580409572781,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z36-38.5_X6-8",
+      "stack": "X12_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 36.0
+    },
+    {
+      "end_bars": [
+        10,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 97.70979020979021,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 150.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008377580409572781,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z40-42.5_X6-8",
+      "stack": "X12_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 40.0
+    },
+    {
+      "end_bars": [
+        10,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 97.70979020979021,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 150.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008377580409572781,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z44-46.5_X6-8",
+      "stack": "X12_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 44.0
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z48-50.3_X6-8",
+      "stack": "X12_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 48.0
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z51.8-54.3_X6-8",
+      "stack": "X12_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 51.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z55.8-58.3_X6-8",
+      "stack": "X12_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 55.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z59.8-62.3_X6-8",
+      "stack": "X12_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 59.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z63.8-66.3_X6-8",
+      "stack": "X12_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 63.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z67.8-70.3_X6-8",
+      "stack": "X12_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 67.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z71.8-74.3_X6-8",
+      "stack": "X12_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 71.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z75.8-78.3_X6-8",
+      "stack": "X12_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 75.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z79.8-82.3_X6-8",
+      "stack": "X12_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 79.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z83.8-86.3_X6-8",
+      "stack": "X12_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 83.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z87.8-90.3_X6-8",
+      "stack": "X12_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 87.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z91.8-94.3_X6-8",
+      "stack": "X12_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 91.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0030159289474462015,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z95.8-98.1_X6-8",
+      "stack": "X12_X6-8",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        200.0
+      ],
+      "web_ratio": 0.0033510321638291125,
+      "z_m": 95.8
+    },
+    {
+      "end_bars": [
+        30,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 103.84615384615388,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 250.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.012566370614359171,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X12_Z0-2.5_X10-14",
+      "stack": "X12_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        25.0,
+        200.0
+      ],
+      "web_ratio": 0.008181230868723419,
+      "z_m": 0.0
+    },
+    {
+      "end_bars": [
+        30,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 103.84615384615388,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 250.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.012566370614359171,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X12_Z4-6.5_X10-14",
+      "stack": "X12_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        25.0,
+        200.0
+      ],
+      "web_ratio": 0.008181230868723419,
+      "z_m": 4.0
+    },
+    {
+      "end_bars": [
+        6,
+        32.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 103.84615384615388,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 250.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.010053096491487338,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X12_Z8-10.5_X10-14",
+      "stack": "X12_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        25.0,
+        200.0
+      ],
+      "web_ratio": 0.008181230868723419,
+      "z_m": 8.0
+    },
+    {
+      "end_bars": [
+        6,
+        32.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 103.84615384615388,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 250.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.010053096491487338,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X12_Z12-14.5_X10-14",
+      "stack": "X12_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 12.0
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0037699111843077517,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X12_Z24-26.5_X10-14",
+      "stack": "X12_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        150.0
+      ],
+      "web_ratio": 0.004468042885105484,
+      "z_m": 24.0
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0037699111843077517,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X12_Z28-30.5_X10-14",
+      "stack": "X12_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        150.0
+      ],
+      "web_ratio": 0.004468042885105484,
+      "z_m": 28.0
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0037699111843077517,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X12_Z32-34.5_X10-14",
+      "stack": "X12_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        150.0
+      ],
+      "web_ratio": 0.004468042885105484,
+      "z_m": 32.0
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0037699111843077517,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X12_Z36-38.5_X10-14",
+      "stack": "X12_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        150.0
+      ],
+      "web_ratio": 0.004468042885105484,
+      "z_m": 36.0
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0037699111843077517,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X12_Z40-42.5_X10-14",
+      "stack": "X12_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        150.0
+      ],
+      "web_ratio": 0.004468042885105484,
+      "z_m": 40.0
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0037699111843077517,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X12_Z44-46.5_X10-14",
+      "stack": "X12_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        150.0
+      ],
+      "web_ratio": 0.004468042885105484,
+      "z_m": 44.0
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0037699111843077517,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X12_Z48-50.3_X10-14",
+      "stack": "X12_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        150.0
+      ],
+      "web_ratio": 0.004468042885105484,
+      "z_m": 48.0
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0037699111843077517,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X12_Z51.8-54.3_X10-14",
+      "stack": "X12_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        150.0
+      ],
+      "web_ratio": 0.004468042885105484,
+      "z_m": 51.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0037699111843077517,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X12_Z55.8-58.3_X10-14",
+      "stack": "X12_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        150.0
+      ],
+      "web_ratio": 0.004468042885105484,
+      "z_m": 55.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0037699111843077517,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X12_Z59.8-62.3_X10-14",
+      "stack": "X12_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        150.0
+      ],
+      "web_ratio": 0.004468042885105484,
+      "z_m": 59.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0037699111843077517,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X12_Z63.8-66.3_X10-14",
+      "stack": "X12_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        150.0
+      ],
+      "web_ratio": 0.004468042885105484,
+      "z_m": 63.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0037699111843077517,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X12_Z67.8-70.3_X10-14",
+      "stack": "X12_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        150.0
+      ],
+      "web_ratio": 0.004468042885105484,
+      "z_m": 67.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0037699111843077517,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X12_Z71.8-74.3_X10-14",
+      "stack": "X12_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        150.0
+      ],
+      "web_ratio": 0.004468042885105484,
+      "z_m": 71.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0037699111843077517,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X12_Z75.8-78.3_X10-14",
+      "stack": "X12_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        150.0
+      ],
+      "web_ratio": 0.004468042885105484,
+      "z_m": 75.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0037699111843077517,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X12_Z79.8-82.3_X10-14",
+      "stack": "X12_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        150.0
+      ],
+      "web_ratio": 0.004468042885105484,
+      "z_m": 79.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0037699111843077517,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X12_Z83.8-86.3_X10-14",
+      "stack": "X12_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        150.0
+      ],
+      "web_ratio": 0.004468042885105484,
+      "z_m": 83.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0037699111843077517,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X12_Z87.8-90.3_X10-14",
+      "stack": "X12_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        150.0
+      ],
+      "web_ratio": 0.004468042885105484,
+      "z_m": 87.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0037699111843077517,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X12_Z91.8-94.3_X10-14",
+      "stack": "X12_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        150.0
+      ],
+      "web_ratio": 0.004468042885105484,
+      "z_m": 91.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0030159289474462015,
+      "end_zone_mm": 800.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 4000.0,
+      "pier": "X12_Z95.8-98.1_X10-14",
+      "stack": "X12_X10-14",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        12.0,
+        100.0
+      ],
+      "web_ratio": 0.0037699111843077517,
+      "z_m": 95.8
+    },
+    {
+      "end_bars": [
+        6,
+        32.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 97.70979020979021,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 150.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.020106192982974676,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z0-2.5_X16-18",
+      "stack": "X12_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        125.0
+      ],
+      "web_ratio": 0.008377580409572783,
+      "z_m": 0.0
+    },
+    {
+      "end_bars": [
+        18,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 97.70979020979021,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 150.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.015079644737231007,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z4-6.5_X16-18",
+      "stack": "X12_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        125.0
+      ],
+      "web_ratio": 0.008377580409572783,
+      "z_m": 4.0
+    },
+    {
+      "end_bars": [
+        12,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 97.70979020979021,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 150.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.010053096491487338,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z8-10.5_X16-18",
+      "stack": "X12_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        25.0,
+        200.0
+      ],
+      "web_ratio": 0.008181230868723419,
+      "z_m": 8.0
+    },
+    {
+      "end_bars": [
+        10,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 97.70979020979021,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 150.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008377580409572781,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z12-14.5_X16-18",
+      "stack": "X12_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        100.0
+      ],
+      "web_ratio": 0.006702064327658225,
+      "z_m": 12.0
+    },
+    {
+      "end_bars": [
+        10,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 97.70979020979021,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 150.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008377580409572781,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z20-22.5_X16-18",
+      "stack": "X12_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 20.0
+    },
+    {
+      "end_bars": [
+        10,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 97.70979020979021,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 150.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008377580409572781,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z24-26.5_X16-18",
+      "stack": "X12_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 24.0
+    },
+    {
+      "end_bars": [
+        10,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 97.70979020979021,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 150.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008377580409572781,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z28-30.5_X16-18",
+      "stack": "X12_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 28.0
+    },
+    {
+      "end_bars": [
+        10,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 97.70979020979021,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 150.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008377580409572781,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z32-34.5_X16-18",
+      "stack": "X12_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 32.0
+    },
+    {
+      "end_bars": [
+        10,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 97.70979020979021,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 150.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008377580409572781,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z36-38.5_X16-18",
+      "stack": "X12_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 36.0
+    },
+    {
+      "end_bars": [
+        10,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 97.70979020979021,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 150.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008377580409572781,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z40-42.5_X16-18",
+      "stack": "X12_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 40.0
+    },
+    {
+      "end_bars": [
+        10,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 97.70979020979021,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 150.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008377580409572781,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z44-46.5_X16-18",
+      "stack": "X12_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 44.0
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z48-50.3_X16-18",
+      "stack": "X12_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 48.0
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z51.8-54.3_X16-18",
+      "stack": "X12_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 51.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z55.8-58.3_X16-18",
+      "stack": "X12_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 55.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z59.8-62.3_X16-18",
+      "stack": "X12_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 59.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z63.8-66.3_X16-18",
+      "stack": "X12_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 63.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z67.8-70.3_X16-18",
+      "stack": "X12_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 67.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z71.8-74.3_X16-18",
+      "stack": "X12_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 71.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z75.8-78.3_X16-18",
+      "stack": "X12_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 75.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z79.8-82.3_X16-18",
+      "stack": "X12_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 79.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z83.8-86.3_X16-18",
+      "stack": "X12_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 83.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z87.8-90.3_X16-18",
+      "stack": "X12_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 87.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.004468042885105484,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z91.8-94.3_X16-18",
+      "stack": "X12_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        20.0,
+        200.0
+      ],
+      "web_ratio": 0.005235987755982989,
+      "z_m": 91.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0030159289474462015,
+      "end_zone_mm": 400.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 2000.0,
+      "pier": "X12_Z95.8-98.1_X16-18",
+      "stack": "X12_X16-18",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        200.0
+      ],
+      "web_ratio": 0.0033510321638291125,
+      "z_m": 95.8
+    },
+    {
+      "end_bars": [
+        36,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 102.27272727272728,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 250.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.010053096491487338,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y6_Z0-4_X6-12",
+      "stack": "Y6_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        25.0,
+        200.0
+      ],
+      "web_ratio": 0.008181230868723419,
+      "z_m": 0.0
+    },
+    {
+      "end_bars": [
+        36,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 102.27272727272728,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 250.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.010053096491487338,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y6_Z4-8_X6-12",
+      "stack": "Y6_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        25.0,
+        200.0
+      ],
+      "web_ratio": 0.008181230868723419,
+      "z_m": 4.0
+    },
+    {
+      "end_bars": [
+        36,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 102.27272727272728,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 250.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.010053096491487338,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y6_Z8-12_X6-12",
+      "stack": "Y6_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        100.0
+      ],
+      "web_ratio": 0.006702064327658225,
+      "z_m": 8.0
+    },
+    {
+      "end_bars": [
+        36,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 102.27272727272728,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 250.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.010053096491487338,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y6_Z12-16_X6-12",
+      "stack": "Y6_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        100.0
+      ],
+      "web_ratio": 0.006702064327658225,
+      "z_m": 12.0
+    },
+    {
+      "end_bars": [
+        12,
+        25.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 102.27272727272728,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 250.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008181230868723419,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y6_Z16-20_X6-12",
+      "stack": "Y6_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        100.0
+      ],
+      "web_ratio": 0.006702064327658225,
+      "z_m": 16.0
+    },
+    {
+      "end_bars": [
+        12,
+        25.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 102.27272727272728,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 250.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008181230868723419,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y6_Z20-24_X6-12",
+      "stack": "Y6_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        100.0
+      ],
+      "web_ratio": 0.006702064327658225,
+      "z_m": 20.0
+    },
+    {
+      "end_bars": [
+        12,
+        25.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 102.27272727272728,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 250.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008181230868723419,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y6_Z24-28_X6-12",
+      "stack": "Y6_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        100.0
+      ],
+      "web_ratio": 0.006702064327658225,
+      "z_m": 24.0
+    },
+    {
+      "end_bars": [
+        12,
+        25.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 102.27272727272728,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 250.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008181230868723419,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y6_Z28-32_X6-12",
+      "stack": "Y6_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        100.0
+      ],
+      "web_ratio": 0.006702064327658225,
+      "z_m": 28.0
+    },
+    {
+      "end_bars": [
+        12,
+        25.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 102.27272727272728,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 250.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008181230868723419,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y6_Z32-36_X6-12",
+      "stack": "Y6_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        100.0
+      ],
+      "web_ratio": 0.006702064327658225,
+      "z_m": 32.0
+    },
+    {
+      "end_bars": [
+        12,
+        25.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 102.27272727272728,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 250.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008181230868723419,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y6_Z36-40_X6-12",
+      "stack": "Y6_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        100.0
+      ],
+      "web_ratio": 0.006702064327658225,
+      "z_m": 36.0
+    },
+    {
+      "end_bars": [
+        12,
+        25.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 102.27272727272728,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 250.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008181230868723419,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y6_Z40-44_X6-12",
+      "stack": "Y6_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        100.0
+      ],
+      "web_ratio": 0.006702064327658225,
+      "z_m": 40.0
+    },
+    {
+      "end_bars": [
+        12,
+        25.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 102.27272727272728,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 250.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008181230868723419,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y6_Z44-48_X6-12",
+      "stack": "Y6_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        100.0
+      ],
+      "web_ratio": 0.006702064327658225,
+      "z_m": 44.0
+    },
+    {
+      "end_bars": [
+        12,
+        25.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 102.27272727272728,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 250.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008181230868723419,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y6_Z48-51.8_X6-12",
+      "stack": "Y6_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        100.0
+      ],
+      "web_ratio": 0.006702064327658225,
+      "z_m": 48.0
+    },
+    {
+      "end_bars": [
+        12,
+        25.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 102.27272727272728,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 250.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008181230868723419,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y6_Z51.8-55.8_X6-12",
+      "stack": "Y6_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        100.0
+      ],
+      "web_ratio": 0.006702064327658225,
+      "z_m": 51.8
+    },
+    {
+      "end_bars": [
+        12,
+        25.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 102.27272727272728,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 250.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008181230868723419,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y12_Z0-4_X6-12",
+      "stack": "Y12_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        200.0
+      ],
+      "web_ratio": 0.0033510321638291125,
+      "z_m": 0.0
+    },
+    {
+      "end_bars": [
+        12,
+        25.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 102.27272727272728,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 250.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008181230868723419,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y12_Z4-8_X6-12",
+      "stack": "Y12_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        200.0
+      ],
+      "web_ratio": 0.0033510321638291125,
+      "z_m": 4.0
+    },
+    {
+      "end_bars": [
+        12,
+        25.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 102.27272727272728,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 250.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008181230868723419,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y12_Z8-12_X6-12",
+      "stack": "Y12_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        200.0
+      ],
+      "web_ratio": 0.0033510321638291125,
+      "z_m": 8.0
+    },
+    {
+      "end_bars": [
+        12,
+        25.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 102.27272727272728,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 250.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008181230868723419,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y12_Z12-16_X6-12",
+      "stack": "Y12_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        200.0
+      ],
+      "web_ratio": 0.0033510321638291125,
+      "z_m": 12.0
+    },
+    {
+      "end_bars": [
+        12,
+        25.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 102.27272727272728,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 250.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008181230868723419,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y12_Z16-20_X6-12",
+      "stack": "Y12_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        200.0
+      ],
+      "web_ratio": 0.0033510321638291125,
+      "z_m": 16.0
+    },
+    {
+      "end_bars": [
+        12,
+        25.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 102.27272727272728,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 250.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008181230868723419,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y12_Z20-24_X6-12",
+      "stack": "Y12_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        200.0
+      ],
+      "web_ratio": 0.0033510321638291125,
+      "z_m": 20.0
+    },
+    {
+      "end_bars": [
+        12,
+        25.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 102.27272727272728,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 250.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008181230868723419,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y12_Z24-28_X6-12",
+      "stack": "Y12_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        200.0
+      ],
+      "web_ratio": 0.0033510321638291125,
+      "z_m": 24.0
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0030159289474462015,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y12_Z28-32_X6-12",
+      "stack": "Y12_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        200.0
+      ],
+      "web_ratio": 0.0033510321638291125,
+      "z_m": 28.0
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0030159289474462015,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y12_Z32-36_X6-12",
+      "stack": "Y12_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        200.0
+      ],
+      "web_ratio": 0.0033510321638291125,
+      "z_m": 32.0
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0030159289474462015,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y12_Z36-40_X6-12",
+      "stack": "Y12_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        200.0
+      ],
+      "web_ratio": 0.0033510321638291125,
+      "z_m": 36.0
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0030159289474462015,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y12_Z40-44_X6-12",
+      "stack": "Y12_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        200.0
+      ],
+      "web_ratio": 0.0033510321638291125,
+      "z_m": 40.0
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0030159289474462015,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y12_Z44-48_X6-12",
+      "stack": "Y12_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        200.0
+      ],
+      "web_ratio": 0.0033510321638291125,
+      "z_m": 44.0
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0030159289474462015,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y12_Z48-51.8_X6-12",
+      "stack": "Y12_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        200.0
+      ],
+      "web_ratio": 0.0033510321638291125,
+      "z_m": 48.0
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0030159289474462015,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y12_Z51.8-55.8_X6-12",
+      "stack": "Y12_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        200.0
+      ],
+      "web_ratio": 0.0033510321638291125,
+      "z_m": 51.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0030159289474462015,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y12_Z55.8-59.8_X6-12",
+      "stack": "Y12_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        200.0
+      ],
+      "web_ratio": 0.0033510321638291125,
+      "z_m": 55.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0030159289474462015,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y12_Z59.8-63.8_X6-12",
+      "stack": "Y12_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        200.0
+      ],
+      "web_ratio": 0.0033510321638291125,
+      "z_m": 59.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0030159289474462015,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y12_Z63.8-67.8_X6-12",
+      "stack": "Y12_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        200.0
+      ],
+      "web_ratio": 0.0033510321638291125,
+      "z_m": 63.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0030159289474462015,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y12_Z67.8-71.8_X6-12",
+      "stack": "Y12_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        200.0
+      ],
+      "web_ratio": 0.0033510321638291125,
+      "z_m": 67.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0030159289474462015,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y12_Z71.8-75.8_X6-12",
+      "stack": "Y12_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        200.0
+      ],
+      "web_ratio": 0.0033510321638291125,
+      "z_m": 71.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0030159289474462015,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y12_Z75.8-79.8_X6-12",
+      "stack": "Y12_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        200.0
+      ],
+      "web_ratio": 0.0033510321638291125,
+      "z_m": 75.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0030159289474462015,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y12_Z79.8-83.8_X6-12",
+      "stack": "Y12_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        200.0
+      ],
+      "web_ratio": 0.0033510321638291125,
+      "z_m": 79.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0030159289474462015,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y12_Z83.8-87.8_X6-12",
+      "stack": "Y12_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        200.0
+      ],
+      "web_ratio": 0.0033510321638291125,
+      "z_m": 83.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0030159289474462015,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y12_Z87.8-91.8_X6-12",
+      "stack": "Y12_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        200.0
+      ],
+      "web_ratio": 0.0033510321638291125,
+      "z_m": 87.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0030159289474462015,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y12_Z91.8-95.8_X6-12",
+      "stack": "Y12_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        200.0
+      ],
+      "web_ratio": 0.0033510321638291125,
+      "z_m": 91.8
+    },
+    {
+      "end_bars": null,
+      "end_hoops": null,
+      "end_ratio": 0.0030159289474462015,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y12_Z95.8-99.6_X6-12",
+      "stack": "Y12_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        200.0
+      ],
+      "web_ratio": 0.0033510321638291125,
+      "z_m": 95.8
+    },
+    {
+      "end_bars": [
+        36,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 102.27272727272728,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 250.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.010053096491487338,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y18_Z0-4_X6-12",
+      "stack": "Y18_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        25.0,
+        200.0
+      ],
+      "web_ratio": 0.008181230868723419,
+      "z_m": 0.0
+    },
+    {
+      "end_bars": [
+        36,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 102.27272727272728,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 250.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.010053096491487338,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y18_Z4-8_X6-12",
+      "stack": "Y18_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        25.0,
+        200.0
+      ],
+      "web_ratio": 0.008181230868723419,
+      "z_m": 4.0
+    },
+    {
+      "end_bars": [
+        36,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 102.27272727272728,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 250.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.010053096491487338,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y18_Z8-12_X6-12",
+      "stack": "Y18_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        100.0
+      ],
+      "web_ratio": 0.006702064327658225,
+      "z_m": 8.0
+    },
+    {
+      "end_bars": [
+        36,
+        16.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 102.27272727272728,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 250.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.010053096491487338,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y18_Z12-16_X6-12",
+      "stack": "Y18_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        100.0
+      ],
+      "web_ratio": 0.006702064327658225,
+      "z_m": 12.0
+    },
+    {
+      "end_bars": [
+        12,
+        25.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 102.27272727272728,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 250.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008181230868723419,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y18_Z16-20_X6-12",
+      "stack": "Y18_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        100.0
+      ],
+      "web_ratio": 0.006702064327658225,
+      "z_m": 16.0
+    },
+    {
+      "end_bars": [
+        12,
+        25.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 102.27272727272728,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 250.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008181230868723419,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y18_Z20-24_X6-12",
+      "stack": "Y18_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        100.0
+      ],
+      "web_ratio": 0.006702064327658225,
+      "z_m": 20.0
+    },
+    {
+      "end_bars": [
+        12,
+        25.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 102.27272727272728,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 250.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008181230868723419,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y18_Z24-28_X6-12",
+      "stack": "Y18_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        100.0
+      ],
+      "web_ratio": 0.006702064327658225,
+      "z_m": 24.0
+    },
+    {
+      "end_bars": [
+        12,
+        25.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 102.27272727272728,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 250.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008181230868723419,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y18_Z28-32_X6-12",
+      "stack": "Y18_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        100.0
+      ],
+      "web_ratio": 0.006702064327658225,
+      "z_m": 28.0
+    },
+    {
+      "end_bars": [
+        12,
+        25.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 102.27272727272728,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 250.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008181230868723419,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y18_Z32-36_X6-12",
+      "stack": "Y18_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        100.0
+      ],
+      "web_ratio": 0.006702064327658225,
+      "z_m": 32.0
+    },
+    {
+      "end_bars": [
+        12,
+        25.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 102.27272727272728,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 250.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008181230868723419,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y18_Z36-40_X6-12",
+      "stack": "Y18_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        100.0
+      ],
+      "web_ratio": 0.006702064327658225,
+      "z_m": 36.0
+    },
+    {
+      "end_bars": [
+        12,
+        25.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 102.27272727272728,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 250.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008181230868723419,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y18_Z40-44_X6-12",
+      "stack": "Y18_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        100.0
+      ],
+      "web_ratio": 0.006702064327658225,
+      "z_m": 40.0
+    },
+    {
+      "end_bars": [
+        12,
+        25.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 102.27272727272728,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 250.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008181230868723419,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y18_Z44-48_X6-12",
+      "stack": "Y18_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        100.0
+      ],
+      "web_ratio": 0.006702064327658225,
+      "z_m": 44.0
+    },
+    {
+      "end_bars": [
+        12,
+        25.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 102.27272727272728,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 250.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008181230868723419,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y18_Z48-51.8_X6-12",
+      "stack": "Y18_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        100.0
+      ],
+      "web_ratio": 0.006702064327658225,
+      "z_m": 48.0
+    },
+    {
+      "end_bars": [
+        12,
+        25.0
+      ],
+      "end_hoops": {
+        "ash_needed_mm2": 102.27272727272728,
+        "ash_provided_mm2": 113.09733552923255,
+        "hoop_mm": 12.0,
+        "link_mm": 250.0,
+        "spacing_mm": 100.0
+      },
+      "end_ratio": 0.008181230868723419,
+      "end_zone_mm": 1200.0,
+      "fck_MPa": 45.0,
+      "horizontal_bars": [
+        20.0,
+        125.0
+      ],
+      "horizontal_ratio": 0.008377580409572783,
+      "length_mm": 6000.0,
+      "pier": "Y18_Z51.8-55.8_X6-12",
+      "stack": "Y18_X6-12",
+      "thickness_mm": 600.0,
+      "web_bars": [
+        16.0,
+        100.0
+      ],
+      "web_ratio": 0.006702064327658225,
+      "z_m": 51.8
+    }
+  ]
+}

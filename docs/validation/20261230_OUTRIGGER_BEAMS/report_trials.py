@@ -166,7 +166,7 @@ def word(path, rows, beams, tubes, pulls, hinges, buckling, screen, pictures):
     w, by = _Word(dict(tables={}), pictures), {r["building"]: r for r in rows}
     one, two, now = (by[NAMES[k]] for k in ("T1", "T2", "Present"))
     number = lambda v, f=",.0f": "" if v is None else format(v, f)
-    members_over = lambda r: f"{r['over']:.0f} members are over their strength" if r["over"] else "No member is over its strength"
+    members_over = lambda r: f"{r['over']:.0f} members are over their strength" if r["over"] else "Selected elastic checks are within limits. See separate cage, section and amplification checks."
     w.text("Beams at the outrigger and cap truss floors", "Title")
     w.text("Layout M5, 30 December 2026. Linear checks only: gravity, equivalent static method and response spectrum. The nonlinear run of the new sizes is still to come.")
     w.heading("Result")

@@ -696,8 +696,8 @@ class PlateTab:
         status = ttk.Label(win, foreground=TEAL, padding=(8, 3))
         status.pack(fill="x")
         ttk.Label(win, foreground=MUTED, padding=(8, 4), text=(
-            "Forces held fixed. ↑ marks a ratio above 1. Trial values leave earlier flags and model assignments "
-            "unchanged. No member approval.")).pack(fill="x")
+            "Matched A/B use new elastic forces. See Basis for saved forces and sensitivities. ↑ marks a ratio above 1. "
+            "Assignments unchanged. No member approval.")).pack(fill="x")
         detail = ttk.Label(win, foreground=NAVY, padding=8, wraplength=1000)
         detail.pack(side="bottom", fill="x")
         grid = table(win, [("Model", 100), ("Case", 130), ("Member", 118), ("Check", 177),
