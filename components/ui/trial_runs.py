@@ -91,6 +91,29 @@ def _terminal_hidden(root, control, worker):
         return False
 
 
+def _b21_background(folder, pid=None):
+    """Match the CREATE_NO_WINDOW child to its live supervisor, including during gravity."""
+    import psutil
+
+    folder = folder.resolve()
+    root = folder.parents[2]
+    if root.parts[-3:] != ("OutriggerBeams", "B21", "Nonlinear"):
+        return False
+    job = "OutriggerBeamsB21_M5_Gorkha_XY_ULS_1"
+    receipt = json.loads((root.parent / "Progress.json").read_bytes())
+    if (folder.parent.name != job or folder.name != "M5_Gorkha_XY_ULS_1" or receipt["job"] != job
+            or receipt["status"] != "NLTHA worker" or (pid is not None and pid != receipt["child_pid"])):
+        return False
+    child = psutil.Process(receipt["child_pid"])
+    parent = child.parent()
+    if not parent or parent.pid != receipt["pid"] or parent.name().lower() != "pythonw.exe":
+        return False
+    child_args, parent_args = child.cmdline(), parent.cmdline()
+    return (len(parent_args) >= 4 and Path(parent_args[-3]).name == "brace21.py"
+            and parent_args[-2:] == [str(root.parents[2]), "--run"]
+            and child_args[-5:] == [str(root / "nonlinear_run.py"), str(root.parents[2]), "Gorkha", "XY", "--run"])
+
+
 def worker_note(saved):
     """Distinguish a windowless interpreter from a possible console owner. [REF docs/source/components/ui/trial_runs.py.md]"""
     import psutil
@@ -102,7 +125,7 @@ def worker_note(saved):
     try:
         control = read_status(folder / "Control")
         if not control:                             # the first step comes after gravity. Until then the list of the queue knows the run
-            return "Background" if _started_by_queue(folder.parents[2], saved["card"]) else unknown
+            return "Background" if _started_by_queue(folder.parents[2], saved["card"]) or _b21_background(folder) else unknown
         if not control["live"]:
             return ""
         plan = saved["card"]["plan"]
@@ -120,7 +143,7 @@ def worker_note(saved):
             return unknown
         if not all(k in args for k in ("--run", plan["event"], plan["orientation"])):
             return unknown
-        if worker.name().lower() == "pythonw.exe":
+        if worker.name().lower() == "pythonw.exe" or _b21_background(folder, control["pid"]):
             return "Background"
         # The batch invokes python.exe with CREATE_NO_WINDOW. Its log argument alone
         # is insufficient evidence, so also check the live controller and job ID.

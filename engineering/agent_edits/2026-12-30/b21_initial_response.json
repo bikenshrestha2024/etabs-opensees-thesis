@@ -1,0 +1,29 @@
+{
+  "task": "Issue 75. Publish actual B21 launch and modal evidence, report the original T1 Gorkha XY interval and verify the background status.",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-30 10:15:50 UTC",
+  "branch": "main",
+  "base_sha": "2df5c0bd344252b4eaf35aebf2d6dea3de760ffc",
+  "edited_paths": [
+    "REPORTS/INDEX.csv",
+    "REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/B21_GORKHA_XY/B21_Coupling_CQC.csv",
+    "REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/B21_GORKHA_XY/B21_Launch.json",
+    "REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/B21_GORKHA_XY/README.md",
+    "REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/B21_GORKHA_XY/T1_original_Gorkha_XY.csv",
+    "REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/B21_GORKHA_XY/T1_original_locations.csv.gz",
+    "components/ui/trial_runs.py",
+    "docs/source/components/ui/trial_gorkha.py.md",
+    "docs/source/tests/test_trial_runs.py.md",
+    "engineering/agent_edits/2026-12-30/b21_initial_response.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md",
+    "tests/test_trial_runs.py"
+  ],
+  "existing_code_search": "Read the B21 supervisor, prepared and actual run identities, installed tube and bar tables, original T1 Finished.json, member histories, signed cuts, and live Studio process detection.",
+  "finding": "The 96-mode calculation and nonlinear launch completed their checks. The live monitor still called the windowless supervised python.exe a terminal process. The original Trial 1 interval reached 7.5 s. The common Trial 1 interval remains a separate control.",
+  "change": "Publish the B21 launch identity and coupling results, plus original T1 check maxima and locations. Verify both live B21 PIDs, matching launch arguments, job and output root before reporting a background worker.",
+  "result": "B21 advancing without relaxed tolerance at the observation. Original T1 had 18 screens within unity and 10 reference exceedances. No B21 completion asserted. Left L5R40 and the separate existing common Trial 1 hold unchanged.",
+  "test_result": "Checked the prepared and actual run hashes, 112 installed CHS 406.4 by 21 tubes, 74 tighter link zones, no FVD, all six live family tables, 33 T1 checks and 25,659 locations and checks. Verified the B21 background label against the actual parent and child. Re-read the detailed compressed CSV.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED"
+}

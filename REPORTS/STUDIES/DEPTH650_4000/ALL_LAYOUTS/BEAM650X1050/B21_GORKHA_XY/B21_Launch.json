@@ -1,0 +1,135 @@
+{
+  "approved": false,
+  "assignment": {
+    "beams": 3300,
+    "columns": 450,
+    "headers": 100,
+    "max_elastic_CQC_over_design_strength": 0.6278346110344377,
+    "pier_shells": 3200,
+    "piers": 225,
+    "sections": 95,
+    "verified_commands": true
+  },
+  "brace_legs": 112,
+  "brace_mm": [
+    406.4,
+    21
+  ],
+  "case": "M5",
+  "clear_span_mm": 2000,
+  "column_mm": [
+    1300,
+    1300
+  ],
+  "config_sha256": "bf711390a3fab04f43e93810acf04ef829ed36c5ca5b1068377a474e4a0cadbf",
+  "coupling_beam_mm": [
+    600,
+    1500
+  ],
+  "cqc_sha256": "9355fc3aa84d711045c5f40a56c3c4fd724e4d50e75189b19b60e891da47e543",
+  "devices": 0,
+  "frame_sha256": "4b1b49dcb266c4155d420e26791e736ace0d9fc3bc2424d3eb349a04b06845e1",
+  "gross_wall_mm": 600,
+  "identity_sha256": "491554e12702f4e7b0484351ef4a05695126ebd33450f743a5be02dc70b10ad0",
+  "launch_snapshot": {
+    "L5R40_new_starts_held": true,
+    "elapsed_analysis_s": 0.0075,
+    "stage": "STEP",
+    "status": "RUNNING",
+    "utc": "2026-12-30T10:13:08.094353+00:00"
+  },
+  "links": {
+    "members": 26,
+    "pitch_mm": 75,
+    "storey": 25,
+    "zones": 74
+  },
+  "modal": {
+    "effective_mass": {
+      "X": 0.9419354205810567,
+      "Y": 0.9333563996187764
+    },
+    "first_period_s": 2.2003364410920843,
+    "mass_policy": "SOURCE_DISTRIBUTED",
+    "mode_count": 96,
+    "receipt_sha256": "bd321b5869360d8c66b88f826046799e0e8d55935acfef6048b312a21ac668e4",
+    "support_case": "PHYSICAL_32"
+  },
+  "model_sha256": "5d52dca209503f73f5ff8f20e510065f00cc3ffe87cb03da9346dbb63222b8b9",
+  "plan": {
+    "alpha": null,
+    "beam_axial": 1e-05,
+    "beam_core": "CONFINED",
+    "braces": "BUCKLING",
+    "cd": null,
+    "cd_factor": 1.0,
+    "column_core": "CONFINED",
+    "coupling_beams": "HINGE",
+    "damping_percent": 2.5,
+    "dt_s": 0.0025,
+    "duration_s": 7.5,
+    "event": "Gorkha",
+    "hinge_pinching": "TESTED",
+    "hinge_stiffness": 20.0,
+    "host_policy": "REPLACE",
+    "level": "NONLINEAR_RC",
+    "limit_state": "ULS",
+    "method": "AUTO",
+    "modes": 96,
+    "orientation": "XY",
+    "peak_part": 1,
+    "peak_window": true,
+    "recovery": "KRYLOV_ONLY",
+    "reinforcement": "DESIGNED",
+    "scale": 1.0,
+    "start_s": 41.785,
+    "tolerance": 1e-07,
+    "wall_boundaries": "ALL_ENDS"
+  },
+  "plate_mm_by_storey": [
+    55,
+    55,
+    55,
+    55,
+    55,
+    36,
+    36,
+    36,
+    36,
+    36,
+    36,
+    36,
+    36,
+    36,
+    36,
+    36,
+    36,
+    36,
+    36,
+    36,
+    36,
+    36,
+    36,
+    36,
+    36
+  ],
+  "prepared_identity_sha256": "491554e12702f4e7b0484351ef4a05695126ebd33450f743a5be02dc70b10ad0",
+  "receiver_counts": {
+    "13": 28,
+    "25": 28
+  },
+  "receiver_mm": [
+    950,
+    1150
+  ],
+  "scope": "Diagnostic launch and inputs. No completed B21 response in this snapshot.",
+  "source_run_original_T1": {
+    "duration_s": 7.5,
+    "finished_sha256": "bf4a83ee1554e1aa1e6817db590d4019e476e1038cd4df73399b5bc9bc47de80",
+    "identity_sha256": "14210df9701eff33788b37cfe7d6b0a17589f090d11b5299600941c8f0e154fe",
+    "matched_cuts": 375,
+    "states": 3133
+  },
+  "study": "OutriggerBeamsB21",
+  "table_sha256": "ed82f5b1d3daaa2df5a14a8b35141e2ae0b21262de6c74ae5bb18cca0b4b605f"
+}

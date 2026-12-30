@@ -1,5 +1,7 @@
 # M5 Gorkha XY member comparison
 
+Studio identifies the separate B21 worker by its job and the live parent and child processes in the launch record. Only a matching background launch clears the terminal warning. Closing this monitor has no effect on a verified B21 worker.
+
 [Reader and panel](../../../../components/ui/trial_gorkha.py) · [Trial monitor](trial_runs.py.md) · [Tests](../../../../tests/test_trial_runs.py)
 
 Choose **M5 Gorkha XY · All members** in Live NLTHA trials or use the command below from the project.

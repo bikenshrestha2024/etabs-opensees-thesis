@@ -1,0 +1,34 @@
+trial,member,check,basis,storey,member_or_cut,ratio,flag,locations,locations_above_1
+Original T1,Storey,Drift,Screen,18,Y,0.35384830219481855,WITHIN,50,0
+Original T1,Column,Shear,Screen,14,8,0.44656642027405263,WITHIN,450,0
+Original T1,Column,Bar yield reference,Reference,7,234,0.922886,WITHIN,450,0
+Original T1,Beam,Shear,Screen,7,678,0.6875877296750282,WITHIN,750,0
+Original T1,Beam,Bar yield reference,Reference,13,287,17.5067,REVIEW,750,455
+Original T1,Shear wall,Strain of the confined ends,Screen,1,6424,0.251723,WITHIN,3200,0
+Original T1,Beam,Confined core strain,Screen,18,549,0.4162235301800446,WITHIN,750,0
+Original T1,Beam,Cover loss reference,Reference,8,643,0.7360949999999999,WITHIN,750,0
+Original T1,Column,Confined core strain,Screen,1,1010,0.15008422915609373,WITHIN,450,0
+Original T1,Column,Cover loss reference,Reference,1,1010,0.25644333333333336,WITHIN,450,0
+Original T1,Column,Axial compression with gravity,Reference,1,1010,1.592361932938856,REVIEW,450,74
+Original T1,Beam,Shear with the torsion of the same moment,Screen,7,678,0.7545251237582963,WITHIN,750,0
+Original T1,Beam,Uncapped torque sensitivity,Reference,7,678,0.7545251237582963,WITHIN,750,0
+Original T1,Shear wall,Shear angle of the piers,Screen,2,Y12_Z4-8_X6-12,0.09669978958552963,WITHIN,225,0
+Original T1,Shear wall,Strain of the horizontal bars,Screen,2,10391,0.03383278181818182,WITHIN,3200,0
+Original T1,Shear wall,Strain of the diagonal concrete,Screen,1,6426,0.4710902857142857,WITHIN,3200,0
+Original T1,Shear wall,Vertical concrete strain at the wall ends,Screen,1,6426,0.3325690282508731,WITHIN,3200,0
+Original T1,Shear wall,Vertical bar strain at the wall ends,Screen,1,8927,0.1763534382916987,WITHIN,3200,0
+Original T1,Coupling beam,Diagonal shear reference,Reference,5,718,1.1494467843921763,REVIEW,100,74
+Original T1,Coupling beam,Shear,Reference,5,718,1.0000187024211935,REVIEW,100,59
+Original T1,Coupling beam,Hinge rotation after yield,Screen,5,718,0.19160000000000002,WITHIN,100,0
+Original T1,Brace,Shortening after buckling,Screen,13,1232,0.25119353156149166,WITHIN,112,0
+Original T1,Brace,Extension after yield,Screen,25,1308,0.0,WITHIN,112,0
+Original T1,Brace,Way from the longest to the shortest state,Reference,13,1232,0.17731928476283818,WITHIN,112,0
+Original T1,Brace,Tension,Reference,13,1233,1.0202697209139526,REVIEW,112,2
+Original T1,Brace,Design tension reference,Reference,13,1233,1.122296693005348,REVIEW,112,9
+Original T1,Brace,Compression,Reference,13,1236,1.0879909416923716,REVIEW,112,13
+Original T1,Brace,Design compression reference,Reference,13,1236,1.1967900358616088,REVIEW,112,17
+Original T1,Shear wall,Whole pier shear,Screen,6,Y12_Z20-24_X6-12@20,0.7261418011091688,WITHIN,375,0
+Original T1,Steel plate,In-plane shear,Screen,2,Y12_Z4-8_X6-12@4,0.3118979438745834,WITHIN,375,0
+Original T1,Steel plate,"Concurrent N, M and V",Reference,1,X12_Z0-2.5_X16-18@0,1.3640337679641337,REVIEW,375,5
+Original T1,Shear wall,Net concrete shear stress,Reference,6,X6_Z20-22.5_X10-14@20,1.5029141525951184,REVIEW,375,30
+Original T1,Shear wall,Storey shear,Screen,6,Y,0.6070355430558041,WITHIN,50,0

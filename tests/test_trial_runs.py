@@ -305,6 +305,33 @@ def test_console_guidance_requires_live_matching_worker(tmp_path, monkeypatch):
     trial_runs.check_queue_selection([tmp_path / "ordinary"])
 
 
+def test_b21_requires_live_supervisor_and_matching_both_pids(tmp_path, monkeypatch):
+    import psutil
+    from types import SimpleNamespace
+    from components.nonlinear_time_history import pilot_control
+
+    job = "OutriggerBeamsB21_M5_Gorkha_XY_ULS_1"
+    folder = _run(tmp_path, "OutriggerBeams/B21/Nonlinear/Runs", job,
+                  control=dict(status="RUNNING", event="Gorkha", orientation="XY", updated=10))
+    root = folder.parents[2]
+    state = dict(job=job, status="NLTHA worker", child_pid=os.getpid(), pid=111)
+    parent = SimpleNamespace(pid=111, name=lambda: "pythonw.exe",
+                             cmdline=lambda: ["pythonw", "brace21.py", str(tmp_path), "--run"])
+    worker = SimpleNamespace(name=lambda: "python.exe", create_time=lambda: 1, parent=lambda: parent,
+                             cmdline=lambda: ["python", str(root / "nonlinear_run.py"), str(tmp_path),
+                                              "Gorkha", "XY", "--run"])
+    monkeypatch.setattr(pilot_control, "_active", lambda path: True)
+    monkeypatch.setattr(psutil, "Process", lambda pid: worker)
+    (name, saved), = trial_runs.runs(tmp_path)
+    for diff in (dict(pid=222), dict(job="other"), dict(child_pid=-1), dict(status="Stopped"), {}):
+        (root.parent / "Progress.json").write_text(json.dumps(dict(state, **diff)))
+        assert (trial_runs.worker_note(saved) == "Background") == (not diff)
+    assert "black terminal" not in trial_runs.close_notice([(name, saved)])
+    assert trial_runs._b21_background(folder)
+    parent.cmdline = lambda: ["pythonw", "other.py", str(tmp_path), "--run"]
+    assert trial_runs.worker_note(saved) == "Keep terminal open"
+
+
 def test_terminal_warning_ends_with_original_worker(tmp_path, monkeypatch):
     folder = _run(tmp_path, "OutriggerBeams/T1/Nonlinear/Runs")
     (name, saved), = trial_runs.runs(tmp_path)

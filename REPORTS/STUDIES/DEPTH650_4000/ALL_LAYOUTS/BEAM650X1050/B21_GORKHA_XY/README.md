@@ -2,7 +2,19 @@
 
 [Excel inputs and link positions](B21_Gorkha_XY_Inputs.xlsx) · [Word summary](B21_Gorkha_XY_Inputs.docx) · [Prior brace screen](../T1_BRACE_SCREEN/README.md) · [Reproduction](../../../../../../docs/validation/20261230_OUTRIGGER_BEAMS/README.md)
 
-**Input snapshot before nonlinear analysis.** At dispatch the supervisor was waiting for memory for the model-specific 96-mode coupling demand. The live Studio tab shows subsequent progress. The legacy L5R40 hold covers future starts. Its current interval and the separate common Trial 1 queue continue independently.
+**M5 Gorkha XY evidence.** The workbook and Word note describe the assignments before launch. The [B21 launch receipt](B21_Launch.json) records the first observed nonlinear progress after the 96-mode coupling demand. The live Studio tab shows subsequent progress. L5R40 remains held for future starts. The ongoing L5R40 interval and the common Trial 1 queue continue independently.
+
+### B21 modal and coupling results
+
+The first period was 2.20034 s. The 96 modes captured 94.19% of the X mass and 93.34% of the Y mass. The [100 coupling beams](B21_Coupling_CQC.csv) reached a maximum elastic CQC demand of 2,786.01 kN on member 844 at storey 4. Its matching design strength was 4,437.50 kN, giving a ratio of 0.62783. The nonlinear response of B21 remains pending in this snapshot.
+
+### Completed original Trial 1 interval
+
+[33 governing checks](T1_original_Gorkha_XY.csv) · [25,659 location and check pairs, compressed CSV](T1_original_locations.csv.gz)
+
+The original Trial 1 record covers 7.500 s, 3,133 accepted states and 375 verified cuts. All 18 numerical screens were within unity. The largest ratio was 0.75453 on beam 678 at storey 7 for simultaneous shear and torsion. Of 15 separate references, 10 exceeded unity. The brace design compression reference reached 1.19693, plate interaction reached 1.36403 and net concrete shear stress reached 1.50291. The beam bar yield reference relies on the original recorder locations. These flags need separate interpretation. They do not provide B21 results or establish acceptance.
+
+### Assignments
 
 | Assignment | Common Trial 1 M5 | B21 M5 |
 |---|---|---|
