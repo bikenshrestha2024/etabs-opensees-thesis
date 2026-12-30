@@ -10,6 +10,7 @@ A trial building has its own folder, so its runs lie outside the case folders of
 | `OutriggerBeams/T1/Nonlinear_M0_M6/Runs` | M0 to M6 Trial 1 common, one set of bars |
 | `OutriggerBeams/T2/Nonlinear/Runs` | M5 Trial 2 |
 | `OutriggerBeams/T2/Nonlinear_M0_M6/Runs` | Trial 2 common, when available |
+| `OutriggerBeams/B21/Nonlinear/Runs` | M5 B21, isolated Gorkha XY trial |
 | `Study42/Trials/Runs` | M5 present, the building with 55 mm plates in storeys 1 to 5 |
 
 A folder counts as a trial when `Identity.json` lies beside the run folder. The newest run comes first.
@@ -18,7 +19,7 @@ The names of the other run folders end in the number of their process. A trial f
 
 ## Live trials
 
-The monitor opens on [All running trials](trial_comparison.py.md). Each active run gets a column automatically. **Progress and individual sizes** keeps the progress table, [Trial sizes](trial_sizes.py.md), member checks and **Pin for comparison**. The main Studio form keeps its selected run on the second tab. A prepared case can be viewed without starting it.
+The monitor opens on [All running trials](trial_comparison.py.md). Each active run gets a column automatically. [M5 Gorkha XY · All members](trial_gorkha.py.md) keeps all four comparison columns visible as trials finish. **Progress and individual sizes** keeps the progress table, [Trial sizes](trial_sizes.py.md), member checks and **Pin for comparison**. The main Studio form keeps its selected run on that tab. A prepared case can be viewed without starting it.
 
 Open **Live NLTHA trials.cmd**, **Live trials & sizes** on the NLTHA form or **Live trials** in the standalone plate window. The window reads clocks every five seconds. Close and reopen it without starting a run. The queue buttons belong to the current building. Use **Pause selected** or **Resume selected** in the main form for a live trial. Start and reorder actions reject selections that include external trials.
 
@@ -51,4 +52,5 @@ From an Anaconda prompt in the project folder
 ```
 conda activate D:\condaenvs\etabs_env312
 python -m components.ui.trial_runs <outputs folder>
+python -m components.ui.trial_runs <outputs folder> --gui --gorkha
 ```

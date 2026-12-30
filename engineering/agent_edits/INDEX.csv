@@ -1059,6 +1059,7 @@ Date,Editor,Model,Title,Path
 2026-12-30,Claude Code,Claude Opus 5.6,"Start the 133 short nonlinear runs of the Trial 1 building M0 to M6 so that they survive a hibernation of the PC, and publish each result",engineering/agent_edits/2026-12-30/20261230_TRIAL1_RUN_QUEUE.json
 2026-12-30,Claude Code,Claude Opus 5.6,"Show the runs of trial buildings in the run form and the command line, and write the Trial 1 building for both Studios and Revit",engineering/agent_edits/2026-12-30/20261230_TRIAL_RUNS_IN_FORM.json
 2026-12-30,Codex,GPT-6,Issue 75. Compare all active trial schedules in one table,engineering/agent_edits/2026-12-30/all_running_sizes.json
+2026-12-30,Codex,GPT-6,Issue 75. Run an independent M5 B21 Gorkha XY trial and show all M5 member results side by side. Preserve the L5R40 hold and active jobs,engineering/agent_edits/2026-12-30/b21_gorkha.json
 2026-12-30,Codex,GPT-6,"Issue 75. Verify the nine M5 Kocaeli YX reference groups and the original Gorkha console, add signed trial review to Studio and stage the ma",engineering/agent_edits/2026-12-30/kocaeli_review49.json
 2026-12-30,Codex,GPT-6,"Issue 75. Keep live trials visible during terminal-dependent and windowless launches, expose Windows hibernation and publish the M5 L5R40 Ko",engineering/agent_edits/2026-12-30/live_trials_review48.json
 2026-12-30,Codex,GPT-6,Issue 75. Stage the isolated M5 receiver worker for 19 windows per arm without disturbing the L5R40 or T1 jobs,engineering/agent_edits/2026-12-30/receiver_worker.json

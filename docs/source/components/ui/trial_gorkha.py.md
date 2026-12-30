@@ -1,0 +1,28 @@
+# M5 Gorkha XY member comparison
+
+[Reader and panel](../../../../components/ui/trial_gorkha.py) · [Trial monitor](trial_runs.py.md) · [Tests](../../../../tests/test_trial_runs.py)
+
+Choose **M5 Gorkha XY · All members** in Live NLTHA trials or use the command below from the project.
+
+```
+python -m components.ui.trial_runs <outputs folder> --gui --gorkha
+```
+
+The columns retain B21, Trial 1 common, Trial 1 original and L5R40 before and after the interval. The optional `OutriggerBeams/B21/Progress.json` supplies a short status and message even while the isolated worker waits for resources. The L5R40 hold reads the separate `Study42/Trials/PAUSE_STARTS` marker. Opening and closing this tab leaves both queues and all workers alone.
+
+**Built · Awaiting setup** shows the model before modal analysis or preparation of a run card. The reader checks the B21 model, configuration and design table hashes, reads receiver and brace sizes from the mesh, and matches the 74 changed zones on 26 beams against the actual mapped stirrup pitches. Unplated wall openings supply coupling beam dimensions. FVD absence comes from the built inventory. When a prepared or active run folder appears, its verified assignments take priority over the preview. All response cells remain pending until records exist.
+
+| View | What it shows |
+| --- | --- |
+| Common time | The absolute peak of each recorded component through the shortest available elapsed history. Pending trials are excluded. A new trial can move the comparison time back. |
+| Latest per trial | Each trial through its last complete saved sample. The times can differ. |
+| Assigned sizes | Verified model sections, distinct member counts per storey and the number of 950 × 1150 receiver zones at storey 25 with links at 75 mm. A zone count can differ from the beam count. |
+| Completed checks | The largest available ratio for each project check, including the governing member and storey. **Member checks** opens this view from the M5 tab. An interval completion alone does not show that the requirements are met. |
+
+In the first two views select a family to expand all saved member IDs. Frame peaks take the largest absolute component across recorded ends and segments for the physical member. Shear wall rows use pier cuts for shear and shell tags for strain. Plate readings use pier cuts. Ordered values in each result cell give the peak, member or cut, and elapsed seconds. Click a row to read long cells below the table. FVD shows as absent only after the M5 inputs have been checked.
+
+The background reader verifies the [trial inputs](trial_sizes.py.md), the M5 Gorkha XY ULS plan and both motion digests. It reads only whole rows from the 0.02 s member history. It checks the recorder inventory and sample sequence and retains extrema in memory. Peaks can fall between samples. Different maxima need not be simultaneous. Do not combine them into an interaction ratio.
+
+In **Completed checks**, **All** gives the governing ratio for each check. Selecting a family shows the largest available segment ratio for every recorded combination of storey, member and check. A row missing from one completed trial is shown as unavailable. Click a row to read the full check name below the table.
+
+Completed checks require a finished 7.5 s diagnostic interval and matching receipt hashes. The [detailed M5 reader](../../docs/validation/20261230_OUTRIGGER_BEAMS/brace21_checks.py.md) uses native core strain envelopes, matched sections and signed wall cuts for 33 checks. **OVER** flags a numerical screen above unity. **Review** flags a separate reference above unity. Missing evidence stays pending or unavailable. Use Refresh to retry a deferred read. These short windows cannot establish full-record performance.

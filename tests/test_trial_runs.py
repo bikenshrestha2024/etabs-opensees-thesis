@@ -166,6 +166,92 @@ def test_trials_are_found_outside_the_case_folders(tmp_path):
     assert trial_runs.outputs_of(tmp_path) is None and trial_runs.runs(None) == []
 
 
+def test_b21_progress_before_inputs_and_separate_trial_discovery(tmp_path):
+    from components.ui import trial_gorkha as g
+    assert trial_runs.monitor_study("OutriggerBeamsB21")
+    assert not g.progress(tmp_path)
+    file = tmp_path / "OutriggerBeams/B21/Progress.json"
+    file.parent.mkdir(parents=True)
+    file.write_text(json.dumps(dict(status="WAITING", message="Waiting for memory", pid=500)))
+    assert g.progress(tmp_path) == "B21 · WAITING · Waiting for memory"
+    path = _run(tmp_path, "OutriggerBeams/B21/Nonlinear/Runs", "OutriggerBeamsB21_" + g._RUN)
+    (name, saved), = trial_runs.runs(tmp_path)
+    assert name == "M5 B21" and saved["folder"] == path == g._folder(tmp_path, "B21")
+    rows, warning = g._Reader(tmp_path).read({}, "Common time", "All")
+    assert "B21" in warning and rows[1][1:] == ("Unavailable", "Pending", "Pending", "Pending")
+    assert file.is_file()
+
+
+def test_b21_preview_before_modal_or_prepared_fails_closed_on_unpinned_model(tmp_path, monkeypatch):
+    from components.ui import trial_gorkha as g
+    from components.ui.trial_sizes import _Item
+    marker = tmp_path / "OutriggerBeams/B21/Built.json"
+    marker.parent.mkdir(parents=True)
+    marker.write_text("{}")
+    reader = g._Reader(tmp_path)
+    rows, warning = reader.read({}, "Assigned sizes", "All")
+    assert "B21" in warning and rows[1][1] == "Unavailable"
+    monkeypatch.setattr(g, "_built", lambda *a: [_Item(25, "Brace", "1308", "CHS 406.4 × 21")])
+    rows, warning = reader.read({}, "Common time", "All")
+    assert not warning and rows[0][1] == "Built · Awaiting setup" and rows[1][1] == "Pending"
+    assert rows[3][1] == "Not installed" and rows[5][1] == "CHS 406.4 × 21 (1)"
+    assert all(r[1] == "Pending" for r in rows[6:])
+
+
+def test_gorkha_common_time_ignores_partial_rows_and_preserves_completed_trials(tmp_path, monkeypatch):
+    from components.ui import trial_gorkha as g
+    from components.ui.trial_sizes import _Item
+    import numpy as np
+    monkeypatch.setattr(g, "_COUNTS", {"BRACE": 1})
+    monkeypatch.setattr(g, "_METRICS", (("Brace", "Axial · kN", "BRACE", ("N",)),))
+    monkeypatch.setattr(g, "_read_column", lambda *a: [_Item(25, "Beam", "1", "950 × 1150", "END", "Links @ 75"),
+                                                      _Item(13, "Brace", "1308", "CHS 406.4 × 21")])
+    reader, states = g._Reader(tmp_path), {}
+    for trial, samples in (("B21", [0, 10, .02, -15, .04]), ("L5R40", [0, 20, .02, -25, .04, 30])):
+        root, study = g._CASES[trial]
+        path = _run(tmp_path, root + "/Runs", study + "_" + g._RUN, Nonlinear_RC_Config={},
+                    Reinforcement_Design={}, Coupling_Beam_Strength={})
+        states[path] = "RUNNING" if trial == "B21" else "Interval done"
+        job = dict(study=study, plan=PLAN, layout="M5", motion_x_sha256="a", motion_y_sha256="b")
+        (path.parent / "Identity.json").write_text(json.dumps(dict(job=job)))
+        data = path / "NONLINEAR_RC/XY"
+        data.mkdir(parents=True)
+        index = dict(groups=[dict(category="BRACE", members=["1308"], channels=["N"], first=0)],
+                     number="float32, little endian, one row per sample", columns=2,
+                     data="Member_History.f32", step_s=.02, first_column="time_s")
+        (data / "Member_History_Index.json").write_text(json.dumps(index))
+        np.array(samples, dtype="<f4").tofile(data / index["data"])
+    rows, warning = reader.read(states, "Common time", "All")
+    assert not warning and rows[0][-1] == "Interval done"
+    assert rows[1][1] == rows[1][-1] == "Partial · 0.020 / 7.500 s" and rows[2][1].startswith("1 zone")
+    assert rows[3][1] == "Not installed" and rows[5][1] == "CHS 406.4 × 21 (1)"
+    assert rows[6][1].startswith("15 ·") and rows[6][-1].startswith("25 ·")
+    rows, warning = reader.read(states, "Latest per trial", "Brace")
+    assert not warning and "1308" in rows[6][0] and rows[6][-1].startswith("30 ·")
+    rows, _ = reader.read(states, "Completed checks", "All")
+    assert rows[1][-1] == "Pending"  # Progress alone is insufficient without a finished receipt.
+    job["motion_x_sha256"] = "different"
+    (path.parent / "Identity.json").write_text(json.dumps(dict(job=job)))
+    rows, warning = reader.read(states, "Common time", "All")
+    assert "blocked" in warning and rows[1][-1] == "Mismatch" and rows[6][-1] == "Check inputs"
+
+
+def test_gorkha_ratio_detail_keeps_member_floor_and_reference_type():
+    from components.ui import trial_gorkha as g
+    records = {"beam_shear": dict(family="Beam", title="Shear", reference=False,
+                                  samples=[[25, "a", 1.1], [13, "a", .9], [13, "b", .5]]),
+               "brace_tension": dict(family="Brace", title="Tension", reference=True, samples=[[13, "c", 1.3]])}
+    detail = g._ratios(records)
+    assert detail["Beam"]["S25 · a", "Screen · Shear"] == "OVER 1.10000"
+    assert detail["Beam"]["S13 · a", "Screen · Shear"] == "Within 0.90000"
+    assert len(detail["Beam"]) == 3 and not detail["Column"]
+    assert list(detail["Brace"].values()) == ["Review 1.30000"]
+    assert detail["All"]["Beam", "Screen · Shear"] == "OVER 1.10000 · S25 · a"
+    for bad in ([13, "a", .3], [25, "e", float("nan")]):
+        with pytest.raises(ValueError):
+            g._ratios({"bad": dict(records["beam_shear"], samples=[[13, "a", .2], bad])})
+
+
 def test_a_trial_lives_while_its_worker_holds_the_lock(tmp_path, monkeypatch):
     folder = _run(tmp_path, "OutriggerBeams/T1/Nonlinear/Runs", control=dict(status="RUNNING", stage="STEP", time_s=.5, target_s=7.5))
     assert trial_runs.alive(folder) is False                                           # the file says RUNNING, but no worker holds the lock
@@ -326,7 +412,10 @@ def test_monitor_close_is_only_a_reader_cleanup(tmp_path, monkeypatch):
         mon.withdraw()
         book, = (w for w in widgets(mon) if isinstance(w, ttk.Notebook))
         assert book.tab(book.select(), "text").strip() == "All running trials"
-        grid, sizing = (w for w in widgets(mon) if isinstance(w, ttk.Treeview))
+        grid, sizing, matched = (w for w in widgets(mon) if isinstance(w, ttk.Treeview))
+        assert "B21" in matched["columns"]
+        mon.show_gorkha()
+        assert "M5 Gorkha XY" in book.tab(book.select(), "text")
         assert not sizing.get_children()
         assert "Pin for comparison" in [w.cget("text") for w in widgets(mon) if isinstance(w, ttk.Button)]
         assert grid.set(str(folder), "Case") == "M5 Trial 1"

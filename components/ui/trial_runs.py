@@ -19,14 +19,14 @@ from components.nonlinear_time_history.pilot_control import read_status
 # Place of the runs below the outputs folder, and the word that follows the layout in the table.
 PLACES = tuple((f"OutriggerBeams/T{arm}/{place}/Runs", f"Trial {arm}{suffix}")
                for arm in (1, 2) for place, suffix in (("Nonlinear", ""), ("Nonlinear_M0_M6", " common"))
-               ) + (("Study42/Trials/Runs", "present"),)
+               ) + (("Study42/Trials/Runs", "present"), ("OutriggerBeams/B21/Nonlinear/Runs", "B21"))
 ENDS = ("Completed.json", "Failed.json", "Progress.json")
 QUEUE = "OutriggerBeams/T1/Nonlinear_M0_M6"          # the 133 short runs of M0 to M6, see nonlinear_queue.py
 
 
 def monitor_study(study):
     """Share trial monitoring without enabling the P36 queue controls. [REF docs/source/components/ui/trial_runs.py.md]"""
-    return study in ("Depth650_4000", "OutriggerBeamsT1", "OutriggerBeamsT2")
+    return study in ("Depth650_4000", "OutriggerBeamsT1", "OutriggerBeamsT2", "OutriggerBeamsB21")
 
 
 def check_queue_selection(folders):
@@ -221,14 +221,14 @@ def runs(outputs):
     return [(name, saved) for _, name, saved in sorted(found, key=lambda r: -r[0])]
 
 
-def monitor(parent, outputs, *, selected=None):
+def monitor(parent, outputs, *, selected=None, show_gorkha=False):
     """Open a trial reader with no solver, queue owner or power action on startup. [REF docs/source/components/ui/trial_runs.py.md]"""
     import tkinter as tk
     from tkinter import ttk
     from components.ui.studio_damped_nltha import COLUMNS, result_row
     from components.ui.studio_hibernate import add_hibernate_button
     from components.ui.output_folder import open_folder
-    from components.ui import trial_comparison, trial_review, trial_sizes
+    from components.ui import trial_comparison, trial_review, trial_sizes, trial_gorkha
 
     if parent is not None:
         owner = parent.winfo_toplevel()
@@ -238,6 +238,8 @@ def monitor(parent, outputs, *, selected=None):
             win.lift()
             if selected:
                 win.select_trial(selected)
+            if show_gorkha:
+                win.show_gorkha()
             return win
         win = tk.Toplevel(owner, name="trial_monitor")
     else:
@@ -263,6 +265,8 @@ def monitor(parent, outputs, *, selected=None):
     sizes = trial_sizes.SizePanel(split, outputs)
     comparison = trial_comparison.Comparison(book, outputs, sizes.pool)
     book.add(comparison.box, text="  All running trials  ")
+    gorkha = trial_gorkha.Members(book, outputs, sizes.pool)
+    book.add(gorkha.box, text="  M5 Gorkha XY · All members  ")
     book.add(split, text="  Progress and individual sizes  ")
     split.add(panel, weight=1)
     split.add(sizes.box, weight=3)
@@ -311,8 +315,12 @@ def monitor(parent, outputs, *, selected=None):
             foot.configure(text="The selected trial is unavailable. Check its saved inputs.")
 
     win.select_trial = select_trial
+    win.show_gorkha = lambda: book.select(gorkha.box)
 
     def review(event=None):
+        if not event and book.select() == str(gorkha.box):
+            gorkha.checks()
+            return
         if not event and book.select() != str(split):
             book.select(split)
             foot.configure(text="Choose a trial and double-click its row for member checks.")
@@ -363,11 +371,15 @@ def monitor(parent, outputs, *, selected=None):
             trials = runs(outputs)
             modes = {saved["folder"]: worker_note(saved) for _, saved in trials}
             note = close_notice(trials, modes)
+            progress = trial_gorkha.progress(Path(outputs))
+            if progress:
+                note += "   |   " + progress
             notice.configure(text=note, foreground="#8d4100" if "Keep" in note else "#09576b")
-            rows, active = [], []
+            rows, active, states = [], [], {}
             for name, saved in trials:
                 row = dict(zip(COLUMNS, result_row(name, saved, alive=alive)))
                 mode = modes[saved["folder"]]
+                states[saved["folder"]] = row["Status"]
                 column = trial_comparison.live_column(name, saved, row["Status"], row["Time s"], mode)
                 if column:
                     active.append(column)
@@ -377,6 +389,7 @@ def monitor(parent, outputs, *, selected=None):
                 tag = "warning" if mode.startswith("Keep") else "live" if mode else ""
                 rows.append((str(saved["folder"]), tuple(row.get(c, "") for c in cols), tag))
             comparison.update(active, force)
+            gorkha.follow(states, force)
             folders.clear()
             saved_runs.clear()
             saved_runs.update((str(saved["folder"]), (name, saved)) for name, saved in trials)
@@ -420,6 +433,8 @@ def monitor(parent, outputs, *, selected=None):
     tick()
     if selected:
         select_trial(selected)
+    if show_gorkha:
+        win.show_gorkha()
     return win
 
 
@@ -431,9 +446,12 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Progress of the trial runs outside the M0 to M6 folders. It only reads.")
     parser.add_argument("outputs", type=Path)
     parser.add_argument("--gui", action="store_true", help="Monitor trials without starting a solver")
+    parser.add_argument("--gorkha", action="store_true", help="Open the M5 Gorkha XY member comparison with --gui")
     args = parser.parse_args(argv)
     if args.gui:
-        return monitor(None, args.outputs.resolve()).mainloop()
+        return monitor(None, args.outputs.resolve(), show_gorkha=args.gorkha).mainloop()
+    if args.gorkha:
+        parser.error("--gorkha requires --gui")
     shown = ("Case", "Pair", "Dir", "Status", "Time s", "Drift X %", "Drift Y %", "Vx kN", "Vy kN", "Top X mm", "Top Y mm", "Left h")
     rows, peaks = [shown], LivePeaks()
     for name, saved in runs(args.outputs):

@@ -1,5 +1,13 @@
 # Beams at the outrigger and cap truss floors
 
+## Separate M5 B21 Gorkha XY run
+
+[Input comparison and scope](../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/B21_GORKHA_XY/README.md) · [Launcher and memory checks](../../source/docs/validation/20261230_OUTRIGGER_BEAMS/brace21.py.md)
+
+B21 uses the common Trial 1 reinforcement with CHS 406.4 × 21 mm, 950 × 1,150 mm receiver beams and 75 mm links in 74 storey 25 zones. `brace21.py <outputs>` checks an existing build without solving. The one-time `--build` option requires a fresh B21 directory. The separate `--run` option handles the 96-mode demand, installation check, matched preparation, Gorkha XY ULS window and local reports. L5R40 must remain held for new starts. The common queue is independent.
+
+Open **M5 Gorkha XY · All members** in the live monitor or use `python -m components.ui.trial_runs <outputs> --gui --gorkha`. Compare sampled demands at a common elapsed time and inspect completed checks separately.
+
 [Small brace changes in M5](../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/T1_BRACE_SCREEN/README.md) compares the same 56 common Trial 1 receivers under two residual compression assumptions. Run `brace_sensitivity.py <outputs> <empty folder>` to reproduce the three CSV files from existing inputs and Gorkha XY history prefixes. It never launches an analysis.
 
 Two linear trials of the beams above the steel braces at storeys 13 and 25, first in layout M5: [report](../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/OUTRIGGER_BEAMS_30/README.md). Trial 1 was then checked in all layouts with one set of bars: [report M0 to M6](../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/TRIAL1_M0_M6/README.md).
@@ -117,7 +125,7 @@ On the same day the user allowed the 133 short runs of M0 to M6 with the common 
 
 ## Limits
 
-The first nonlinear run, M5 with Gorkha XY, is not finished. It has the first set of bars, so it has to be repeated with the common set. No other nonlinear run of this building exists yet. Not approved for design.
+The first M5 Gorkha XY run uses the original bars. A matched comparison with B21 needs the common Trial 1 bars. Studio distinguishes the prepared common case from an actual result. These runs are for research only.
 
 ## Trial 1 geometry for Revit
 

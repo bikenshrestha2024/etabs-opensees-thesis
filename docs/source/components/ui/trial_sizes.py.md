@@ -7,7 +7,7 @@ Select a run in the progress table. The lower panel shows its study, layout, ear
 * **Sizes** counts distinct members per section and lists the storeys where they occur. Filtering by storey gives the count on that floor.
 * **Members and bars** shows the object, zone, longitudinal bar counts and diameters, links, wall cages, diagonal bars, brace assignments and device hosts. Find ID filters partial identifiers. The frame bar mix comes from actual fibre areas and does not describe the locations of individual bars.
 * **Pin for comparison** holds a snapshot. Select another row and use **Changes only** to see differences. Sizes compares section counts and storey ranges. Use Members and bars to compare assignments, including different bar sets with the same dimensions. Scroll right for pinned details.
-* The source menu includes **Prepared** inputs found on disk. This is a preview of the saved setup. A prepared case has no implied run status. A new row selection returns to that run.
+* The source menu includes **Prepared** inputs found on disk, including the isolated [B21 trial](trial_gorkha.py.md). This is a preview of the saved setup. A prepared case has no implied run status. A new row selection returns to that run.
 
 ## File checks
 

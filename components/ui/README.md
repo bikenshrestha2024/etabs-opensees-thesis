@@ -85,6 +85,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [trial_review.py](trial_review.py) — Member screens, references and concurrent sampled column results matched to the selected trial.
 - [trial_sizes.py](trial_sizes.py) — Saved model sections and reinforcement for each trial, with storey filters and side-by-side comparisons.
 - [trial_comparison.py](trial_comparison.py) — The live table of sizes, per-storey quantities and reinforcement changes across all active trials.
+- [trial_gorkha.py](trial_gorkha.py) — Side-by-side M5 Gorkha XY sizes, sampled member histories and completed interval checks for B21, both Trial 1 cases and L5R40.
 - [size_strengths.py](size_strengths.py) — Sizes with unconfined and confined values on the run form.
 - [member_checks.py](member_checks.py) — Separate gravity, ESM, MRSM, frame-only and NLTHA screens from reference comparisons by location for Depth650.
 - [studio_damped_nltha.py](studio_damped_nltha.py) — Start, queue, pause, stop and review damped-outrigger NLTHA runs.

@@ -64,7 +64,7 @@ _FAMILIES = ("Beam", "Column", "Shear wall", "Steel plate", "Coupling beam", "Br
 
 
 @lru_cache(maxsize=18)
-def _geometry(path, model_id, config_id, stamp):
+def _geometry(path, model_id, config_id, stamp, *, with_headers=False):
     # Cache only member coordinates and sizes. The large mesh is dropped here.
     model = _read(path, model_id)
     _require(model["config_sha256"] == config_id, "model / config match")
@@ -84,13 +84,17 @@ def _geometry(path, model_id, config_id, stamp):
             _require(old_size == size, f"inconsistent sections on {key}")
             z = max(z, previous)
         frames[key] = z, size
-    slabs, plates = set(), set()
+    slabs, plates, headers = set(), set(), defaultdict(list)
     for r in model["shells"]:
         props = r["properties"]
         if r["category"] == "FLOOR":
             slabs.add((height(r), str(r["object"]), round(1000 * props["thickness"], 5)))
         elif r["category"] == "SHEAR WALL" and props.get("steel_plate_m"):
             plates.add((height(r), round(1000 * props["steel_plate_m"], 5), round(1000 * props["thickness"], 5)))
+        elif with_headers and r["category"] == "SHEAR WALL":
+            headers[r["object"]].extend((nodes[str(n)][0], nodes[str(n)][2], props["thickness"]) for n in r["nodes"])
+    if with_headers:
+        return frames, slabs, plates, headers
     return frames, slabs, plates
 
 
@@ -229,6 +233,7 @@ def _view(items, reference, detail, family_filter="All", term=""):
 def _prepared(outputs):
     roots = [("L5R40", "Study42/Trials/OtherInspected"), ("L5R40", "Study42/Trials/InspectedV2")]
     roots += [(f"T{arm} common", f"OutriggerBeams/T{arm}/Nonlinear_M0_M6/Prepared") for arm in (1, 2)]
+    roots.append(("B21", "OutriggerBeams/B21/Nonlinear/Prepared"))
     return {f"{name}   ·   {path.parent.name}": path.parent
             for name, root in roots for path in sorted((outputs / root).glob("*/*/Inputs.json"))}
 

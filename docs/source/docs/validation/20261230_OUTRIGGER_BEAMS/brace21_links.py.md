@@ -1,0 +1,7 @@
+# M5 B21 receiver links
+
+[Builder](../../../../../docs/validation/20261230_OUTRIGGER_BEAMS/brace21_links.py) · [Trial inputs](../../../../../docs/validation/20261230_OUTRIGGER_BEAMS/README.md) · [Screened zones](../../../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/T1_BRACE_SCREEN/Zones.csv) · [Tests](../../../tests/test_brace21_links.py.md)
+
+Use `brace21_links.build(source, target)` with `OutriggerBeams/T1/Nonlinear_M0_M6/Adapter/Tables` as the source and an independent, new adapter table directory. The builder refuses an existing destination, changed inputs and mismatched cage IDs. It returns counts and the digest for binding to the new model. The caller must read back the frame sections with the target model geometry and bind the resulting frame hash.
+
+The selection uses CHS 406.4 × 21 mm and the 30% compression sensitivity in the saved comparison. Link pitch goes from 100 to 75 mm on the 74 specified storey 25 zones of 26 beams, covering 112 finite elements. Each of the 168 receiver zones is checked against its common Trial 1 cage ID. A new frame40 section ID keeps other zones that used the same original cage unchanged. Longitudinal bars, section dimensions, cover, link diameters, legs, other beams and columns, walls and coupling beams stay unchanged. The builder writes only the adapter tables and digest. It does not assign the brace, start a solver or certify the beam design.

@@ -2,6 +2,8 @@
 
 The [live comparison](../components/ui/trial_comparison.py.md) tests verify automatic selection of live runs, grouping of identical storeys, distinct columns for two Gorkha runs, handling of missing inputs, and bar differences between equal-size members.
 
+The [M5 comparison](../components/ui/trial_gorkha.py.md) tests cover the separate B21 path and status, partial file writes, matching by elapsed time, independently progressing clocks, missing completion receipts, different motion hashes, and closing the reader without changing worker state.
+
 The **Assigned sizes** test uses a temporary output folder to check that the L5R40 hold appears and clears on refresh while the column list stays unchanged and the separate Trial 1 hold remains in place.
 
 The [trial sizes](../components/ui/trial_sizes.py.md) tests check unique member counts, zone-specific reinforcement changes, replaced brace hosts, same-name run folders, incomplete inputs and changed file digests. The monitor may close while its size table is empty.
@@ -19,5 +21,6 @@ The [trial sizes](../components/ui/trial_sizes.py.md) tests check unique member 
 - The line of the queue counts finished, published, running and waiting runs, names the next one, and offers the button that fits: hold, continue or start. The button changes only the file `PAUSE_STARTS`.
 - The lock of a dead queue does not count as a working queue. A run of the queue needs no terminal, also before its first step.
 - The command line prints the same rows.
+- The M5 detail view groups segment ratios by storey, member and check. Reference exceedances remain separate from capacity screens.
 - Live monitoring distinguishes the first and common reinforcement sets, checks the process identity and leaves worker control untouched when closed. External trials cannot enter the ordinary queue through a mixed selection.
 - Every wall panel is checked with the steel plate on its own nodes, so 545 mm of concrete fits a 55 mm plate and 564 mm does not.
