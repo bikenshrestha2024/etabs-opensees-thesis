@@ -1,0 +1,3 @@
+variant,columns,states,sampled,missing_states,samples,outside_samples,unresolved_samples,outside_axial,above_one_samples,flagged_columns,peak_PMM,column,storey,end,record_s,axial_ref_above,axial_ref_max,retained_below_1pct,used_outside_1_4pct,used_min_pct,My_peak_gaps,Mz_peak_gaps
+L5R40,450,3161,376,2785,338400,0,0,0,67,7,1.2814325928405772,985,1,I,4.2249999999999694,78,1.6060830660749505,0,0,1.2045870056367962,479,470
+S1-12_1700_fixed_forces,450,3161,376,2785,338400,0,0,0,0,0,0.9406709124305586,148,14,I,4.20499999999997,0,0.9391973638985005,154,0,1.1270599526788572,479,470

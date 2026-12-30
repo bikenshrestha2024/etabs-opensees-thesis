@@ -398,3 +398,105 @@ def test_published_signed_cut_checks(monkeypatch, field, value):
     monkeypatch.setattr(panel, "_verified", changed)
     with pytest.raises(ValueError):
         panel.signed_cuts(folder, name)
+
+
+@pytest.fixture
+def sizing_catalogue(tmp_path):
+    import csv
+
+    root = tmp_path / "REPORTS"
+    folder = root / "REVIEW_40"
+    folder.mkdir(parents=True)
+    beam = dict(model="L5R40 M5", case="ESM", member="Beam", check="Shear and torsion",
+                assigned="1168 mm", trial="1225 mm", baseline="1.025477", proposed="0.938",
+                status="WITHIN", basis="Storey 13, sensitivity only")
+    data = [dict(beam, member="Steel plate", case="Kocaeli XY", baseline="1.1",
+                 status="REFERENCE", proposed="1.03", assigned="55 mm", trial="60 mm"),
+            beam, dict(beam, case="MRSM", status="OVER", proposed="1.0000001"),
+            dict(beam, model="P36 M2", member="FVD", case="20 P36 windows",
+                 status="PENDING", baseline="", proposed=""),
+            dict(beam, member="Column", status="MISSING", baseline="0.84", proposed="")]
+
+    def register(number, rows):
+        review = root / f"REVIEW_{number}"
+        review.mkdir()
+        trial = review / "SizingTrials.csv"
+        with trial.open("w", encoding="utf-8-sig", newline="") as stream:
+            writer = csv.DictWriter(stream, fieldnames=panel.SIZING_FIELDS)
+            writer.writeheader()
+            writer.writerows(rows)
+        for ext in ("docx", "xlsx"):
+            (review / f"Depth650_Review_{number}.{ext}").write_bytes(f"{number}-{ext}".encode())
+        index = root / "INDEX.csv"
+        header = not index.exists()
+        with index.open("a", encoding="utf8", newline="") as stream:
+            writer = csv.writer(stream)
+            if header:
+                writer.writerow(("file", "sha256"))
+            for path in review.iterdir():
+                writer.writerow((path.relative_to(root).as_posix(), batch.digest(path)))
+        return trial
+
+    return folder, data, register
+
+
+def test_sizing_distinguishes_zero_demand_from_absent_data(sizing_catalogue):
+    folder, data, register = sizing_catalogue
+    data[1].update(member="Brace", check="Extension after yield", baseline="0.0", proposed="")
+    register(46, data)
+    _, records = panel.sizing_trials(folder)
+    shown, = panel.sizing_rows(records, member="Brace")
+    assert shown[1][6:8] == ("0.0", "—")
+
+
+def test_sizing_preserves_baseline_flags_and_separates_models(sizing_catalogue):
+    folder, data, register = sizing_catalogue
+    register(46, data)
+    number, records = panel.sizing_trials(folder)
+    assert number == 46
+    assert [r["member"] for r in records] == sorted(r["member"] for r in data)
+    rows = list(panel.sizing_rows(records))
+    assert [tag for tag, _ in rows] == ["normal", "over", "missing", "missing", "ref"]
+    assert rows[0][1][6:9] == ("↑ 1.025477", "0.938000", "WITHIN")
+    assert rows[1][1][7] == "↑ 1.0000001"
+    assert rows[3][1][6:8] == ("—", "—")
+    assert list(panel.sizing_rows(records, member="Beam", case="ESM")) == rows[:1]
+    assert list(panel.sizing_rows(records, model="P36 M2", status="PENDING")) == rows[3:4]
+    assert not list(panel.sizing_rows(records, model="P36 M2", member="Beam"))
+
+
+@pytest.mark.parametrize("field,value", [
+    ("baseline", "nan"), ("proposed", "-1"), ("baseline", "inf"), ("proposed", "-0.00001"),
+    ("status", "APPROVED"), ("proposed", "1.000001"), ("member", ""), ("basis", " "),
+])
+def test_invalid_sizing_trials_are_rejected(sizing_catalogue, field, value):
+    folder, data, register = sizing_catalogue
+    data[1][field] = value
+    register(46, data)
+    with pytest.raises(ValueError):
+        panel.sizing_trials(folder)
+
+
+def test_sizing_rejects_duplicate_or_unverified_supplements(sizing_catalogue):
+    folder, data, register = sizing_catalogue
+    register(46, data)
+    trial = register(47, data + [data[0]])
+    with pytest.raises(ValueError, match="Duplicate"):
+        panel.sizing_trials(folder)
+    trial.write_bytes(b"edited")
+    with pytest.raises(ValueError, match="catalogue"):
+        panel.sizing_trials(folder)
+
+
+@pytest.mark.parametrize("extension", ["docx", "xlsx"])
+def test_sizing_report_is_bound_to_its_review(sizing_catalogue, extension):
+    folder, data, register = sizing_catalogue
+    register(46, data)
+    number, _ = panel.sizing_trials(folder)
+    register(47, data)
+    assert panel.sizing_trials(folder)[0] == 47
+    path = panel._review_report(folder, number, extension)
+    assert path == folder.parent / "REVIEW_46" / f"Depth650_Review_46.{extension}"
+    path.write_bytes(b"changed")
+    with pytest.raises(ValueError, match="digest"):
+        panel._review_report(folder, number, extension)

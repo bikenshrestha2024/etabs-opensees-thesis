@@ -282,6 +282,69 @@ def impact_data(folder):
     return number, _verified(path, digest)
 
 
+SIZING_FIELDS = ("model", "case", "member", "check", "assigned", "trial",
+                 "baseline", "proposed", "status", "basis")
+SIZING_TAGS = {"OVER": "over", "REFERENCE": "ref", "WITHIN": "normal",
+               "MISSING": "missing", "PENDING": "missing"}
+
+
+def sizing_trials(folder):
+    """Load a single indexed sizing review without changing any solver assignments."""
+    entries = _catalogue(folder, "SizingTrials.csv")
+    if not entries:
+        raise ValueError("No published sizing trials")
+    number, path, digest = max(entries)
+    if path != folder.parent / f"REVIEW_{number}/SizingTrials.csv":
+        raise ValueError("Unexpected sizing trial folder")
+    records = _verified(path, digest)
+    seen = set()
+    for r in records:
+        if (set(r) != set(SIZING_FIELDS) or None in r.values()
+                or any(not r[k].strip() for k in ("model", "case", "member", "check", "basis"))
+                or r["status"] not in SIZING_TAGS):
+            raise ValueError("Incomplete sizing trial or unknown status")
+        key = tuple(r[k] for k in SIZING_FIELDS)
+        if key in seen:
+            raise ValueError("Duplicate sizing trial")
+        seen.add(key)
+        values = [float(r[k]) for k in ("baseline", "proposed") if r[k]]
+        if (any(not math.isfinite(v) or v < 0 for v in values)
+                or (r["status"] == "WITHIN" and (not values or values[-1] > 1))
+                or (r["status"] == "OVER" and not any(v > 1 for v in values))):
+            raise ValueError("Check sizing ratios and status")
+    return number, sorted(records, key=lambda r: (r["member"], r["model"], r["case"], r["check"]))
+
+
+def sizing_rows(records, *, model="All", case="All", member="All", status="All"):
+    """Retain the published status and show each over-limit ratio, including the baseline."""
+    filters = dict(model=model, case=case, member=member, status=status)
+    for r in records:
+        if any(v != "All" and r[k] != v for k, v in filters.items()):
+            continue
+        values = []
+        for k in SIZING_FIELDS:
+            value = r[k]
+            if k in ("baseline", "proposed") and value:
+                number = float(value)
+                label = f"{number:.6f}"
+                if float(label) == 0 or (float(label) > 1) != (number > 1):
+                    label = value
+                value = ("↑ " if number > 1 else "") + label
+            values.append(value or "—")
+        yield SIZING_TAGS[r["status"]], tuple(values)
+
+
+def _review_report(folder, number, extension):
+    if extension not in ("xlsx", "docx"):
+        raise ValueError("Unknown review format")
+    name = f"Depth650_Review_{number}.{extension}"
+    path = folder.parent / f"REVIEW_{number}" / name
+    refs = [sig for n, p, sig in _catalogue(folder, name) if n == number and p == path]
+    if len(refs) != 1 or refs[0] != batch.digest(path):
+        raise ValueError("Check report digest")
+    return path
+
+
 def axial_pair(folder):
     """Load the two P36 sensitivity runs without adding a new reference window."""
     files = ("AxialRunsYX.csv", "MemberYX.csv")
@@ -367,6 +430,7 @@ class PlateTab:
         ttk.Button(top, text="Refresh", command=self.refresh).pack(side="left")
         ttk.Button(top, text="L5 trials", command=self.trials).pack(side="left", padx=4)
         ttk.Button(top, text="Member impact", command=self.impact).pack(side="left", padx=4)
+        ttk.Button(top, text="Sizing trials", command=self.sizing).pack(side="left", padx=4)
         ttk.Button(top, text="Coupling beams", command=self.beams).pack(side="left", padx=4)
         for label, ext in [("Word", "docx"), ("Excel", "xlsx"), ("Results", "")]:
             ttk.Button(top, text=label, width=8, command=lambda t=ext: self.open(t)).pack(side="right")
@@ -518,12 +582,7 @@ class PlateTab:
         def open_report(ext):
             try:
                 latest = max(_catalogue(self.folder, "L5Published.csv"))[0]
-                name = f"Depth650_Review_{latest}.{ext}"
-                path = self.folder.parent / f"REVIEW_{latest}" / name
-                refs = [sig for n, p, sig in _catalogue(self.folder, name) if n == latest and p == path]
-                if refs != [batch.digest(path)]:
-                    raise ValueError("Check report digest")
-                os.startfile(str(path))
+                os.startfile(str(_review_report(self.folder, latest, ext)))
             except (ValueError, OSError, KeyError) as exc:
                 status.configure(text=f"No verified L5 report available   ·   {exc}")
 
@@ -624,6 +683,65 @@ class PlateTab:
         ttk.Button(bar, text="M6 axial stiffness", command=self.axial).pack(side="right")
         update()
 
+    def sizing(self):
+        """Read-only member sizing comparisons for the tab and standalone Studio."""
+        win = tk.Toplevel(self.page)
+        win.title("OpenSees Studio   •   Sizing trials")
+        win.geometry(f"{min(1390, win.winfo_screenwidth() - 60)}x595")
+        bar = ttk.Frame(win, padding=8)
+        bar.pack(fill="x")
+        status = ttk.Label(win, foreground=TEAL, padding=(8, 3))
+        status.pack(fill="x")
+        ttk.Label(win, foreground=MUTED, padding=(8, 4), text=(
+            "Forces held fixed. ↑ marks a ratio above 1. Trial values leave earlier flags and model assignments "
+            "unchanged. No member approval.")).pack(fill="x")
+        detail = ttk.Label(win, foreground=NAVY, padding=8, wraplength=1000)
+        detail.pack(side="bottom", fill="x")
+        grid = table(win, [("Model", 100), ("Case", 130), ("Member", 118), ("Check", 177),
+                           ("Assigned", 147), ("Trial", 147), ("Baseline ratio", 106), ("Trial ratio", 106),
+                           ("Status", 95), ("Basis", 280)], 15, True)
+        try:
+            number, records = sizing_trials(self.folder)
+        except (ValueError, KeyError, OSError, TypeError, csv.Error) as exc:
+            status.configure(text=f"Check sizing data   ·   {exc}")
+            return
+        filters = {}
+
+        def describe(*_):
+            if grid.selection():
+                r = grid.item(grid.selection()[0], "values")
+                detail.configure(text=f"{r[2]}   ·   {r[3]}   ·   Assigned {r[4]}   ·   Trial {r[5]}\n{r[9]}")
+
+        def update(*_):
+            grid.delete(*grid.get_children())
+            found = list(sizing_rows(records, **{k: v.get() for k, v in filters.items()}))
+            for tag, values in found:
+                grid.insert("", "end", tags=(tag,), values=values)
+            status.configure(text=f"Review {number}   ·   {len(found)} rows   ·   "
+                             f"{sum(t == 'over' for t, _ in found)} over limit   ·   "
+                             f"{sum(t == 'ref' for t, _ in found)} references   ·   "
+                             f"{sum(t == 'missing' for t, _ in found)} missing or pending")
+            detail.configure(text="Select a row to read its full sizing basis." if found else "No matching trials.")
+
+        def show(ext):
+            try:
+                os.startfile(str(_review_report(self.folder, number, ext)))
+            except (ValueError, KeyError, OSError, csv.Error) as exc:
+                detail.configure(text=f"Check sizing report   ·   {exc}")
+
+        for key, label, width in (("member", "Member", 17), ("model", "Model", 14),
+                                  ("case", "Case", 19), ("status", "Status", 12)):
+            ttk.Label(bar, text=label).pack(side="left", padx=(7, 3))
+            options = ["All"] + sorted({r[key] for r in records})
+            box = filters[key] = ttk.Combobox(bar, values=options, state="readonly", width=width)
+            box.current(0)
+            box.pack(side="left")
+            box.bind("<<ComboboxSelected>>", update)
+        for label, ext in (("Word", "docx"), ("Excel", "xlsx")):
+            ttk.Button(bar, text=label, command=lambda e=ext: show(e)).pack(side="right")
+        grid.bind("<<TreeviewSelect>>", describe)
+        update()
+
     def axial(self):
         """Show the paired M6 trial independently of Kocaeli and L5 results."""
         win = tk.Toplevel(self.page)
@@ -650,12 +768,7 @@ class PlateTab:
 
         def show(extension):
             try:
-                name = f"Depth650_Review_{number}.{extension}"
-                path = self.folder.parent / f"REVIEW_{number}" / name
-                match = [sig for n, p, sig in _catalogue(self.folder, name) if n == number and p == path]
-                if match != [hashlib.sha256(path.read_bytes()).hexdigest()]:
-                    raise ValueError("Report digest mismatch")
-                os.startfile(str(path))
+                os.startfile(str(_review_report(self.folder, number, extension)))
             except (KeyError, OSError, csv.Error, ValueError) as exc:
                 detail.configure(text=f"Check report   ·   {exc}")
 

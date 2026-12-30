@@ -1,0 +1,5 @@
+case,extra_accepted_pct,remaining_jobs,remaining_motion_s,free_at_check_GiB,reserve_GiB,native_and_audit_GiB,estimated_duplicate_ZIPs_GiB,peak_staging_allowance_GiB,margin_with_permanent_ZIPs_GiB,margin_with_one_temporary_ZIP_GiB
+Nominal,0.0000,132,843,114.0158,18,68.1651,41.9386,1.0509,-14.0879,26.7998
+M5 Kocaeli XY extrapolation,5.3333,132,843,114.0158,18,70.1197,43.1412,1.0817,-17.2451,24.8143
+Sensitivity 20,20.0000,132,843,114.0158,18,75.4949,46.4483,1.1664,-25.9274,19.3545
+Sensitivity 40,40.0000,132,843,114.0158,18,82.8247,50.9580,1.2819,-37.7670,11.9092
