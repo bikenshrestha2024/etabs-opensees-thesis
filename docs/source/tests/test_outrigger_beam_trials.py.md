@@ -13,4 +13,7 @@
 - In the bar tables only the new beams and the raised walls change. Fewer wall bars than now are refused.
 - The copied adapter and recorder are bound to the trial, and only the size check of its engine may differ from the present one.
 - The run keeps the earthquake, the interval and all settings of the present building. Any other setting is named.
+- A bar pack gives the same beam and column rows as a bar design: depth, legs that carry the vertical shear, moment strength and shear strength.
+- The table of confined and unconfined concrete uses the section of the model. Wider hoops give less confinement.
+- The list of checks shows the highest use of every check first.
 - Raised web bars run down to the storeys below. The present bars stay as they were.

@@ -14,6 +14,7 @@ sys.path.insert(0, str(FOLDER))
 import build_trials
 import check_trials
 import hinge_check
+import nonlinear_report
 import nonlinear_run
 import nonlinear_setup
 import recorded_pulls
@@ -212,3 +213,53 @@ def test_horizontal_bars_are_raised_once_and_web_bars_run_down(monkeypatch):
     assert {n: tuple(w["web_bars"]) for n, w in new.items()} == dict.fromkeys(bars, (20., 200.)) and not any(r["reason"] for r in out)
     assert new["low"]["horizontal_bars"] == [20., 125.] and new["mid"]["horizontal_bars"] == [16., 100.] and set(changed) == set(bars)
     assert bars["top"]["web_bars"] == [16., 150.]                                                  # the present bars stay as they were
+
+
+def _pack():
+    """One beam zone of 650 x 1,050 mm with five 32 mm bars at the top and three at the bottom, and one column with four 36 mm bars."""
+    beam = [(y, 403., 804.25) for y in (-268., -134., 0., 134., 268.)] + [(y, -403., 804.25) for y in (-268., 0., 268.)] + [(-276., 0., 201.06), (276., 0., 201.06)]
+    column = [(y, z, 1017.88) for y in (-576., 576.) for z in (-576., 576.)]
+    section = lambda kind, width, depth, bars, link, pitch, legs, cover: dict(
+        kind=kind, width_mm=str(width), depth_mm=str(depth), fck_MPa="45.0", fy_MPa="550", cover_mm=str(cover), link_mm=str(link), pitch_mm=str(pitch),
+        tie_bar_mm="32", legs_y=str(legs), legs_z="5", bars=str(len(bars)), fibres_y_z_mm_area_mm2=json.dumps(bars))
+    return dict(steel_fy_MPa=550., sections=dict(b=section("BEAM", 650., 1050., beam, 10., 100, 4, 25), c=section("COLUMN", 1300., 1300., column, 12., 75, 8, 40)),
+                frame_map=[dict(kind="BEAM", matched_id="b", member="7", zone="START", indices=[3, 4]), dict(kind="COLUMN", matched_id="c", member="20", zone="", indices=[19])],
+                coupling_beams=[dict(beam="X6", fck_MPa=45., diagonal_hoops_mm=[10, 32, 4])], walls=[])
+
+
+def _linear():
+    return dict(beams=[dict(beam="7", zone="START", z_m=4., use=.9)], beams_present_bars=[], columns=[dict(segment=19, z_m=0., N_kN=20000.)],
+                columns_present_bars=[dict(column="20", use=.4)])
+
+
+def test_the_bar_pack_gives_the_rows_of_a_bar_design():
+    from components.nbc105.rc_section_design import bar_area, table_19
+    from components.nonlinear_time_history.record_demands import FRAME_TAG, shear_strengths
+
+    design = nonlinear_report.design_rows(_pack(), _linear())
+    beam, column = design["beams"][0], design["columns"][0]
+    assert (beam["top_effective_mm"], beam["bottom_effective_mm"], beam["segments"], beam["use"]) == (928., 928., [3, 4], .9)
+    assert beam["hoops"]["provided_mm2_per_m"] == pytest.approx(4 * bar_area(10.) * 10)                 # four legs carry the vertical shear, not the five levels
+    assert beam["hoops"]["concrete_MPa"] == pytest.approx(table_19(100 * 3 * 804.25 / (650 * 928), 45.))   # the face with fewer bars
+    assert beam["Mr_hogging_kNm"] > 1.4 * beam["Mr_sagging_kNm"] > 0
+    assert (column["size_mm"], column["segment"], column["N_kN"], column["use"]) == (1300., 19, 20000., .4) and column["Mr_kNm"] > 0
+    found = shear_strengths(design)
+    stress = beam["hoops"]["concrete_MPa"] + .87 * 415 * 4 * bar_area(10.) / 100 / 650
+    assert found[FRAME_TAG + 3] == found[FRAME_TAG + 4] == pytest.approx(stress * 650 * 928 / 1e3)
+
+
+def test_the_strength_table_uses_the_section_of_the_model():
+    from components.nbc105 import member_strengths
+
+    pack = _pack()
+    rows = member_strengths.concrete_rows(nonlinear_report.design_rows(pack, _linear()))
+    assert [(r["element"], r["size"], r["hoops"]) for r in rows] == [("Beams", "650 × 1050", "10@100"), ("Columns", "1300 × 1300", "12@75")]
+    assert all(r["fcc_low_MPa"] > r["cylinder_MPa"] == 36. for r in rows)
+    pack["sections"]["b"]["pitch_mm"] = "200"
+    wider = member_strengths.concrete_rows(nonlinear_report.design_rows(pack, _linear()))[0]
+    assert 36. < wider["fcc_low_MPa"] < rows[0]["fcc_low_MPa"]
+
+
+def test_the_highest_use_of_every_check_leads_the_list():
+    rows = [dict(check="drift", use=.3, member="X"), dict(check="beam_shear", use=.7, member="1"), dict(check="drift", use=.5, member="Y")]
+    assert [(r["check"], r["member"]) for r in nonlinear_report.highest(rows)] == [("beam_shear", "1"), ("drift", "Y")]

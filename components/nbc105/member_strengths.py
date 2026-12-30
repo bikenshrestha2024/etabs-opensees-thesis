@@ -22,7 +22,13 @@ KINDS = (("beams", "Beams"), ("columns", "Columns"), ("walls", "Wall ends"), ("w
 
 
 def _section(group, row, cover):
-    """Section of a beam or column as the solver builds it. A row that names the place of every bar keeps these places."""
+    """Section of a beam or column as the solver builds it. A row that names the place of every bar keeps these places.
+
+    A row from a bar pack brings the finished section of the model as ``model_section``.
+    [REF docs/source/components/nbc105/member_strengths.py.md]
+    """
+    if "model_section" in row:
+        return row["model_section"]
     from components.nonlinear_time_history import depth650_sections as exact
 
     beam = group == "beams"
