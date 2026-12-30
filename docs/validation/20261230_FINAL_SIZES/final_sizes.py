@@ -16,11 +16,12 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 FIRST = HERE.parent / "20261230_OUTRIGGER_BEAMS"
-sys.path[:0] = [str(HERE), str(FIRST), str(HERE.parents[2])]
+sys.path[:0] = [str(HERE), str(FIRST), str(HERE.parent / "20261230_CONFINED_STRENGTH"), str(HERE.parents[2])]
 import build_sizes
 import build_trials
 import common_bars
 import check_trials as members
+import common_wall_bars
 import report_layouts as layouts_report
 from report_trials import SOURCES, table
 
@@ -37,6 +38,11 @@ MORE_SOURCES = (
      "https://www.aisc.org/globalassets/aisc/research-library/190005_chevron-cbfs-roeder/aisc-frr-2019-08.pdf"),
     ("IS 456:2000", "§26.5.1.3 and §26.5.1.7(b)", "Side face bars: 0.1 % of the web area on two faces, not farther apart than 300 mm, in beams deeper than 750 mm", ""),
     ("NBC 105:2025", "Annex A §5.5, pp. 78–80", "Diagonal bars of the coupling beams, 1.5 times the development length into the wall", ""),
+    ("NBC 105:2025", "Annex A §5.1, p. 76, and §5.3(4), p. 78", "Wall mesh in two curtains, and at most 6 % steel in a wall end", ""),
+    ("NBC 105:2025", "Annex A Table 4.3, p. 74, and §5.5(3), p. 79", "Development length of 36 bar diameters for Fe500 and 1.5 times that for diagonals. Raised to 59.4 bar diameters for Fe550", ""),
+    ("ACI 318-25", "§A.7.2.2(b) and (c), p. 624, and §RA.10.2, p. 629", "In nonlinear runs the shear of diagonally reinforced coupling beams and the moment of well tied columns are judged by deformation. Strain limits of confined concrete", ""),
+    ("ACI 318-25", "§22.4.2, p. 440", "Largest axial force of a tied column, 0.80 P0", ""),
+    ("Mander, Priestley and Park 1988", "Eqs. 5, 22–24 and 29", "Strength and strain of concrete inside hoops", "https://doi.org/10.1061/(ASCE)0733-9445(1988)114:8(1804)"),
     ("ACI 318-25", "§9.7.2.3, p. 153, and Table 24.3.2, p. 503", "Side reference for the spacing of side face bars", ""))
 
 
@@ -148,6 +154,8 @@ def column_floors(found, storeys, cages):
 def wall_floors(found, storeys, tables):
     held = {w["pier"]: w for w in json.loads((tables / "WallAndHeader.json").read_bytes())["walls"]}
     text = lambda b: f"Ø{b[0]:.0f} at {b[1]:.0f}"
+    ends = lambda w: f"{w['end_bars'][0] * 400 / w['end_zone_mm']:.0f} Ø{w['end_bars'][1]:.0f} per 400 mm"
+    diagonals = {common_wall_bars.beam_storey(b["beam"]): "{} Ø{}, {:.1f}°".format(*b["diagonal_bars"], b["diagonal_angle_deg"]) for b in json.loads((tables / "WallAndHeader.json").read_bytes())["coupling_beams"]}
     plates, out = {r["pier"]: r["plate_mm"] for r in found["M0"]["walls_present_bars"]}, []
     for storey in range(1, 26):
         here = [r for r in found["M0"]["walls_present_bars"] if storey_of(r["z_m"] + (4 if r["z_m"] < 47 or 51 < r["z_m"] < 95 else 3.8)) == storey]
@@ -156,7 +164,7 @@ def wall_floors(found, storeys, tables):
         n = storeys[storey]
         decide = max((n[k] for k in ("wall_shear_storey", "wall_shear_pier", "wall_aci_concrete", "wall_aci_bars", "wall_core") if k in n))
         out.append(dict(storey=storey, wall_mm=600, plate_mm=", ".join(f"{p:g}" for p in sorted({plates[k] for k in names})), piers=len(names), web=", ".join(sorted({text(held[k]["web_bars"]) for k in names})),
-                        horizontal=", ".join(sorted({text(held[k]["horizontal_bars"]) for k in names})), ends=", ".join(sorted({f"{held[k]['end_bars'][0]} Ø{held[k]['end_bars'][1]:.0f}" if held[k]["end_bars"] else "as web" for k in names})),
+                        horizontal=", ".join(sorted({text(held[k]["horizontal_bars"]) for k in names})), ends=", ".join(sorted({ends(held[k]) for k in names})), diagonals=diagonals[storey],
                         **uses, largest=max(uses.values()), nonlinear=decide[0], nonlinear_run=decide[1], plate_shear=n.get("plate_shear", (0,))[0], plate_reference=n.get("plate_use", (0,))[0]))
     return out
 
@@ -175,7 +183,30 @@ def load(outputs, source, trial="T3"):
     return root, found, response, built
 
 
-def size_rows(rows, beams, trusses, columns, walls, checks, estimate):
+def run_name(job):
+    """``OutriggerBeamsT1_M0_Loma-Prieta_XY_ULS_1`` as ``M0 Loma Prieta XY``."""
+    return " ".join(job.split("_")[1:4]).replace("-", " ")
+
+
+def concrete_rows():
+    """Plain and confined strength of the concrete in the five finished runs."""
+    out = {}
+    for place in RUNS.values():
+        with (FIRST / place / "Concrete_strengths.csv").open(encoding="utf-8-sig", newline="") as f:
+            for r in csv.DictReader(f):
+                low, high = out.setdefault((r["element"], float(r["fck_MPa"]), float(r["cylinder_MPa"])), ([], []))
+                low += [float(r["fcc_low_MPa"])] if r["fcc_low_MPa"] else []
+                high += [float(r["fcc_high_MPa"])] if r["fcc_high_MPa"] else []
+    return [dict(element=e, grade=f"M{g:.0f}", plain_MPa=c, confined_low_MPa=min(low, default=None), confined_high_MPa=max(high, default=None)) for (e, g, c), (low, high) in out.items()]
+
+
+def steel_rows(tables):
+    old, new = (common_wall_bars.steel_t(json.loads(p.read_bytes())) for p in (common_wall_bars.EARLIER, tables / "WallAndHeader.json"))
+    names = dict(web="Vertical bars of the webs", ends="Bars of the wall ends", horizontal="Horizontal bars", diagonals="Diagonals of the coupling beams")
+    return [dict(bars=names[k], before_t=old[k], now_t=new[k]) for k in names] + [dict(bars="Total", before_t=sum(old.values()), now_t=sum(new.values()))]
+
+
+def size_rows(rows, beams, trusses, columns, walls, checks, estimate, strength):
     """The final list: one row for every member and size, with the hardest use in the linear and in the nonlinear checks."""
     best = lambda key: max((r[key], r["layout"]) for r in rows if r[key] is not None)
     linear = lambda key: "{:.3f} ({})".format(*best(key))
@@ -189,11 +220,11 @@ def size_rows(rows, beams, trusses, columns, walls, checks, estimate):
            ("Beam, upper storeys", "14 to 24", "650 × 950", "330", "M45, Fe550", text(floors(*range(14, 25))), f"{guess(*range(14, 25)):.3f} estimated", "New size. Needs its own nonlinear run"),
            ("Beam, outrigger and belt floors", "12 and 13", "950 × 1,150", str(count[12] + count[13]), "M45, Fe550", text(floors(12, 13)), text(seen(12, 13)), "The beams above the braces had this size in the runs. The foot beams of storey 12 had 650 to 1,100 mm width"),
            ("Beam, cap truss floor", "25", "950 × 1,150", str(count[25]), "M45, Fe550", text(floors(25)), text(seen(25)), "Checked"),
-           ("Column", "1 to 25", "1,300 × 1,300", "450", "M45, Fe550, 20 Ø36 to 12 Ø36 + 44 Ø40", linear("columns"), history("column_shear", "column_core"), "Checked"),
-           ("Shear wall", "1 to 25", "600", "225 piers", "M45, Fe550", linear("walls"), history("wall_shear_storey", "wall_shear_pier", "wall_aci_concrete", "wall_aci_bars", "wall_core"), "Checked"),
+           ("Column", "1 to 25", "1,300 × 1,300", "450", "M45, Fe550, 20 Ø36 to 12 Ø36 + 44 Ø40", linear("columns"), text(max((float(r["M45_confined_use"]), run_name(r["run"])) for r in strength if "BeamsT1_" in r["run"])), "Confined strength of the nonlinear model. The largest of all nine finished windows is {:.3f}".format(max(float(r["M45_confined_use"]) for r in strength))),
+           ("Shear wall", "1 to 25", "600", "225 piers", "M45, Fe550, mesh in two curtains", linear("walls"), history("wall_shear_storey", "wall_shear_pier", "wall_aci_concrete", "wall_aci_bars", "wall_core"), "Checked"),
            ("Steel plate in the walls", "1 to 5", "55", "45 piers", "345 MPa", f"{max(p for w in walls if w['storey'] <= 5 for p in [w['plate_elastic']]):.3f}", history("plate_shear"), "Shear decides. The foot reaches yield, see the note"),
            ("Steel plate in the walls", "6 to 25", "36", "180 piers", "345 MPa", f"{max(w['plate_elastic'] for w in walls if w['storey'] > 5):.3f}", f"{max(w['plate_shear'] for w in walls if w['storey'] > 5):.3f}", "Checked"),
-           ("Coupling beam", "1 to 25", "600 × 1,500", "100", "M45, Fe550, diagonal bars, span 2.0 m", linear("coupling"), history("coupling_turn"), "Checked by its rotation in the runs"),
+           ("Coupling beam", "1 to 25", "600 × 1,500", "100", "M45, Fe550, diagonals of Ø32 and Ø36, span 2.0 m", linear("coupling"), history("coupling_turn"), "Checked by its rotation in the runs"),
            ("Steel brace, inverted V", "13 and 25", "406.4 × 20 round tube", "M1 20, M3 56, M4 36, M5 112, M6 72", "345 MPa, hinged ends, no ribs", linear("braces"), history("brace_shortening", "brace_extension", "brace_fracture"), "Checked by its shortening in the runs"),
            ("Viscous damper", "13 and 25", "Cd 5,200 kN·(s/m)^0.4, α 0.4, K 362,478 kN/m", "M2 20, M4 20, M6 40", "Rated force 3,000 kN, stroke ±125 mm", "no force in ESM and MRSM", history("damper_force", "damper_stroke"), "One building run and Codex's 432 damper runs, largest 2,643.65 of 3,000 kN"),
            ("Slab", "1 to 25", "140", "", "M45", "", "", "Supported by beams on all sides")]
@@ -216,21 +247,27 @@ OPTIONS = (("Smaller beams above the braces, by the 2019 AISC research report", 
            ("Braces 406.4 × 21 mm (B21)", "Not taken", "Needs 75 mm links in 74 zones of storey 25, and the brace still passes one of its reference values in Gorkha XY"),
            ("Braces 457 × 22.2 mm with 1,100 mm wide beams (Trial 2)", "Not taken", "Heavier, and no member needs it"),
            ("Plates 80/70/65/55/55/40/40 mm in storeys 1 to 7 (Review 52)", "For the supervisor", "Brings the plate reference below 1 at held forces. The present plate only just yields in storeys 1, 2 and 6 and its strains are a fifth of the limit"),
-           ("Columns 193 and 199 at the roof with 28 Ø36 (Review 52)", "For the supervisor", "The saved forces pass the design strength by 3 % for a moment at the roof. The strain of the column core is a sixth of its limit"),
-           ("Columns 1,400 mm square with 56 Ø40 in storeys 1 to 12 (Review 53)", "For the supervisor", "In M5 Kocaeli XY, a run of an earlier building with the same columns, the foot of column 985 reaches 1.29 of its design strength. Its core strain is 0.0017, 17 % of the limit. Strain decides in these runs, so 1,300 mm stays"),
-           ("Columns 1,400 mm square in M65 and M70 in storeys 1 to 12 (Review 54)", "Not taken", "It answers the axial limit of IS 13920. The project keeps M45 and that limit is only a side reference"),
+           ("Columns 193 and 199 at the roof with 28 Ø36 (Review 52)", "Not needed", "They were 3 % over only against the strength of unconfined concrete with safety factors. With the confined concrete of the nonlinear model they use 0.71"),
+           ("Columns 1,400 mm square with 56 Ø40 in storeys 1 to 13 (Reviews 53 to 56)", "Not needed", "The highest use of the 1,300 mm columns in all nine finished windows is 0.75 with confined and 0.86 with plain concrete. Their axial force stays below 0.80 of the ACI limit"),
+           ("M65 and M70 (Reviews 54 and 55)", "Not allowed", "M50 is the highest grade of this project"),
+           ("M50 instead of M45", "Not taken", "Allowed, but it does not help. The stiffer building attracts 2.7 % more base shear, and the beams above the braces gain 0.1 % in bending"),
+           ("Wall plates up to 160 mm (Review 56)", "Not taken", "The plates of 55 and 36 mm carry the whole wall shear alone with a use of 0.75. The shear of the concrete alone is over with any bars, because its limit depends on the concrete stress"),
+           ("Steel links or composite coupling beams (Reviews 55 and 56)", "Not taken", "The diagonals now end inside the wall. In the finished runs the coupling beams yield as intended and turn 0.21 of their limit"),
            ("Steel box beams 950 × 1,150 mm above the braces, 90 and 60 mm plates (Review 54)", "For the supervisor", "Only needed if a buckled brace holds no force at all. The box weighs 2,256 kg/m. AISC 341-22 §F2.3 lets the brace hold 0.3 of its strength, and the concrete beams pass with it"))
 CHANGED = ("Beams above the braces: 6 Ø28 on each side face instead of 3 Ø16.",
            "Beams of storeys 14 to 24: 3 Ø16 on each side face, new top and bottom bars, and closer hoops where the forces of the finished runs ask for them.",
-           "Coupling beams of storey 25: 10 Ø36 in each diagonal instead of 10 Ø32, at the same flat angle. The smaller beams below the roof pass more force to them.",
-           "Web bars of 195 wall piers: one step more, about 6 t in the whole building. Only a few piers need it, but every bar runs down to the foot.")
+           "Shear walls: one mesh in two curtains for all piers. Storeys 1 to 5 have Ø25 at 150 mm vertical, Ø20 at 100 mm horizontal and 6 Ø36 for each 400 mm of wall end. Storeys 6 to 25 have Ø20 at 150 mm, Ø20 at 125 mm and 6 Ø25. Before, there were 20 different sets.",
+           "Coupling beams, each diagonal: 14 Ø32 in storeys 1 to 10, 10 Ø32 in storeys 11 to 17, 6 Ø36 as before in storeys 18 to 24, and 12 Ø32 in storey 25. The former Ø36 bars of the other storeys were 14 to 177 mm too long for the 2 m piers when Fe550 is counted. The strength stays within 3 %.")
 OPEN = ("Trial 3 has no nonlinear run yet, because new runs are on hold. The five finished runs belong to Trial 1. The values for the smaller beams are estimates from those runs.",
         "The prepared list of 133 short runs belongs to Trial 1. If Trial 3 is chosen, it is made again for Trial 3 before anything starts.",
         "M3 and M5 have a stiffness ratio of 0.79 at storey 12, below the 0.80 of NBC 105:2025 main code §5.4.1.2, p. 33. Trial 1 has the same. The code then asks for the response spectrum method, which was used for all layouts.",
         "M4 and M6 have no finished run with the present sizes. Their dampers were checked by Codex on a reduced model with all eight earthquake pairs.",
         "The steel plate reaches yield in three storeys of the finished runs. The force formula gives 1.42 at storey 1, 1.03 at storey 2 and 1.01 at storey 6, just above the step from 55 to 36 mm. The strains decide there, and they are far inside the limits.",
         "The braces also push the beams above them along their length. The rigid floors of the model hide this force. The side bars let the beam carry it alone when both halves share it. The joints at the wall and the column still need drawings for it.",
-        "In the nonlinear runs some column feet pass their design strength, up to 1.29. They yield there, and the concrete strain stays at 17 % of its limit. The supervisor should confirm that strain decides.",
+        "The finished runs had fewer wall bars, and their strain stayed at 0.0020 where Fe550 yields at 0.00275. Stronger walls can take more shear: a test of 25 December on M1 with more wall bars gave up to 11 % more in one storey. With 11 % more, the most used pier would go from 0.75 to 0.84. A new run has to confirm it.",
+        "The columns are judged with the confined strength of the nonlinear model, as ACI 318-25 Appendix A does. NBC 105:2025 gives no strength rule for these runs, so the supervisor should confirm it.",
+        "The axial force of some columns passes 0.40 fck Ag, up to 1.6 times. IS 13920:2016 §7.1 sets this for design forces. It is a side reference and does not decide.",
+        "The diagonals pass between the wall bars and the plate with 16 mm to spare or more. The ties of the wall ends have to be threaded around them, so this corner needs a drawing.",
         "If a buckled brace held no force at all, some beams above the braces would be over. AISC 341-22 lets it hold 0.3 of its strength, and that rule is used.",
         "Side face bars meet IS 456. ACI 318-25 would ask for about 190 mm spacing if Fe550 bars worked at two thirds of yield in daily use. This is a side reference for crack width.",
         "Connections, studs of the plates, bar splices and the anchorage at the base need drawings.")
@@ -289,8 +326,17 @@ def sheets(data, found):
                  C("largest_tension_kN", "Largest tension (kN)", n), C("largest_compression_kN", "Largest compression (kN)", n), note="Tension is positive. The rigid floor of the model takes this force, so the beams of the runs do not show it."),
             make("Columns by storey", "Columns of every storey", data["Columns_By_Storey"], C("storey", "Storey", "0"), C("size", "Size (mm)", t), C("columns", "Number", "0"), C("bars", "Bars", t), *each, C("largest", "Largest", u), C("joint", "Joints", u),
                  C("shear", "Nonlinear shear", u), C("strain", "Nonlinear core strain", u), C("axial", "Side value: axial force, IS 13920", u)),
+            make("Concrete strength", "Plain and confined concrete in the nonlinear model", data["Concrete_Strength"], C("element", "Member", t), C("grade", "Grade", t), C("plain_MPa", "Plain, 0.8 fck (MPa)", "0.0"), C("confined_low_MPa", "Confined, lowest (MPa)", "0.0"),
+                 C("confined_high_MPa", "Confined, highest (MPa)", "0.0"), note="Mander et al. 1988. Confinement counts only inside the hoops. The cover stays plain. The lowest beam value is in the 650 × 1,050 beams, whose hoops are up to 300 mm apart."),
+            make("Column strength", "Columns of the nine finished windows, by three measures", data["Column_Strength"], C("run", "Run", t), C("ends", "Column ends", "0"), C("design_use", "Design strength, plain concrete with safety factors", u), C("over_design_use", "Over", "0"),
+                 C("M45_plain_use", "Plain concrete, no factors", u), C("M45_confined_use", "Confined concrete", u), C("over_M45_confined_use", "Over (confined)", "0"), C("axial_use", "Axial force over 0.80 P0", u),
+                 note="The nonlinear model has confined concrete, so its forces are compared with the confined strength. ACI 318-25 §A.7.2.2(c), p. 624, judges the moment of well tied columns by deformation, and that check stays. Both moments are added in a straight line, which is on the safe side. Runs named L5R40 and B21 have the same columns but other beams or braces."),
+            make("Column ends", "Column ends above 80 % of the design strength", data["Column_Ends"], C("run", "Run", t), C("column", "Column", t), C("storey", "Storey", "0"), C("end", "End", t), C("cage", "Bars", t), C("record_s", "Record time (s)", "0.000"), C("axial_kN", "Axial force (kN)", n),
+                 C("My_kNm", "My (kNm)", n), C("Mz_kNm", "Mz (kNm)", n), C("design_use", "Design strength", u), C("M45_plain_use", "Plain concrete", u), C("M45_confined_use", "Confined concrete", u), note="The forces belong to the instant with the largest design use."),
+            make("M45 and M50", "What the highest grade M50 would change", data["Grades"], C("item", "Item", t), C("M45", "M45", "General"), C("M50", "M50", "General"), C("change", "Change", "0.0%"), note="No building was solved with M50. The base shear follows the period, which falls with the square root of the stiffness."),
+            make("Wall steel", "Steel of the walls and coupling beams (t)", data["Wall_Steel"], C("bars", "Bars", t), C("before_t", "Before (t)", "0.0"), C("now_t", "Now (t)", "0.0"), note="Laps and hoops are not included."),
             make("Walls by storey", "Shear walls and steel plates of every storey", data["Walls_By_Storey"], C("storey", "Storey", "0"), C("wall_mm", "Wall (mm)", "0"), C("plate_mm", "Plate (mm)", t), C("piers", "Piers", "0"), C("web", "Web bars, each face", t),
-                 C("horizontal", "Horizontal bars, each face", t), C("ends", "End bars", t), *each, C("largest", "Largest", u), C("plate_elastic", "Plate, linear", u), C("nonlinear", "Nonlinear", u), C("nonlinear_run", "Run", t), C("plate_shear", "Plate shear, nonlinear", u),
+                 C("horizontal", "Horizontal bars, each face", t), C("ends", "Wall ends, both faces together", t), C("diagonals", "Each diagonal of the coupling beams", t), *each, C("largest", "Largest", u), C("plate_elastic", "Plate, linear", u), C("nonlinear", "Nonlinear", u), C("nonlinear_run", "Run", t), C("plate_shear", "Plate shear, nonlinear", u),
                  C("plate_reference", "Side value: plate N + M + V", u)),
             make("Layouts", "Linear results of the seven layouts", data["Layouts"], C("layout", "Layout", t), C("system", "Outrigger system", t), C("steel_legs", "Braces", "0"), C("dampers", "Dampers", "0"), C("load_kN", "Load 1.0D + 1.0L (kN)", n), C("T1_s", "First period (s)", u),
                  C("rayleigh_X", "Rayleigh period X (s)", u), C("rayleigh_Y", "Rayleigh period Y (s)", u), C("esm_X", "ESM base shear X (kN)", n), C("esm_Y", "ESM base shear Y (kN)", n), C("mrsm_X", "MRSM base shear X (kN)", n), C("mrsm_Y", "MRSM base shear Y (kN)", n),
@@ -331,6 +377,23 @@ def word(path, data, pictures):
                f"With 6 Ø28 on each side face the beam alone carries it together with the pull, use {max(r['buckled_use_beam_alone'] for r in along):.2f}."])
     w.table("Side face bars, IS 456:2000 §26.5.1.3", ("Beam", "Number", "Bars per face", "Area / needed (mm²)", "Spacing / limit (mm)"), [(r["size"], str(r["beams"]), r["side"].replace(f"{2 * r['per_face']} ", f"{r['per_face']} ", 1), f"{r['area_mm2']:,.0f} / {r['needed_mm2']:,.0f}", f"{r['spacing_mm']:.0f} / {r['spacing_limit_mm']:.0f}") for r in side], widths=(1.2, .9, 1.2, 1.7, 1.7))
     w.table("Wide beams by floor", ("Storey", "Beams", "Largest bending", "Largest hoops"), [(str(s), str(sum(r["storey"] == s for r in wide)), f"{max(r['bending_use'] for r in wide if r['storey'] == s):.3f}", f"{max(r['hoop_use'] for r in wide if r['storey'] == s):.3f}") for s in (12, 13, 25)], widths=(1, 1, 1.6, 1.6))
+    strong, ends, concrete = data["Column_Strength"], data["Column_Ends"], {r["element"]: r for r in data["Concrete_Strength"]}
+    peak = lambda k: max(float(r[k]) for r in strong)
+    w.heading("Concrete strength in the nonlinear runs")
+    w.bullets([f"The grade is the unconfined strength. Inside the hoops the concrete is stronger, and the nonlinear model uses that: {concrete['Columns']['confined_low_MPa']:.0f} to {concrete['Columns']['confined_high_MPa']:.0f} MPa in the columns instead of 36 MPa (0.8 of the cube strength 45).",
+               f"Earlier texts compared some column forces of the runs with the design strength of unconfined concrete and found up to {peak('design_use'):.2f}. With the confined strength the highest use of all 450 columns in nine finished windows is {peak('M45_confined_use'):.2f}, and no column is over.",
+               "M50 is the highest grade allowed. M45 is enough: M50 would raise the base shear by 2.7 % and the bending strength of the beams above the braces by 0.1 %.",
+               "Hoops do not raise the wall shear that a code allows for concrete. There the steel plate carries the shear."])
+    w.table("Columns in the finished windows", ("Run", "Design strength", "Plain concrete", "Confined", "Over", "Axial force"), [(r["run"].replace("OutriggerBeams", "").replace("_ULS_1", "").replace("_", " ").replace("-", " "), *(f"{float(r[k]):.2f}" for k in ("design_use", "M45_plain_use", "M45_confined_use")), f"{r['over_M45_confined_use']:.0f}", f"{float(r['axial_use']):.2f}") for r in strong], widths=(2.4, 1, 1, .9, .6, 1), words=(0,))
+    w.text("T1 is Trial 1. L5R40 and B21 are earlier buildings with the same columns. A value above 1.00 is over. The axial force is compared with 0.80 P0 of ACI 318-25 §22.4.2, p. 440.")
+    w.heading("Walls and coupling beams")
+    w.table("Wall mesh in two curtains, the same in all piers and layouts", ("Storeys", "Vertical, each face", "Horizontal, each face", "Wall ends, each 400 mm", "Plate"), [
+        (label, *("Ø{:.0f} at {:.0f}".format(*b[k]) for k in ("web", "horizontal")), "{} Ø{:.0f}, half on each face".format(*b["ends"]), plate) for label, b, plate in zip(("1 to 5", "6 to 25"), common_wall_bars.BANDS, ("55 mm", "36 mm"))], widths=(.8, 1.4, 1.5, 2, .8), words=(0, 1, 2, 3, 4))
+    steel = data["Wall_Steel"][-1]
+    fits = [common_wall_bars.fit(b)["end_from_opening_mm"] for b in json.loads((HERE / "Tables/WallAndHeader.json").read_bytes())["coupling_beams"]]
+    w.bullets([f"The largest wall use falls from 0.998 to {max(r['largest'] for r in data['Walls_By_Storey']):.3f}. The bars of walls and diagonals grow from {steel['before_t']:.0f} to {steel['now_t']:.0f} t. The thickest wall bar is Ø36: Ø40 would leave more than 6 % steel beside a door, NBC 105:2025 Annex A §5.3(4), p. 78.",
+               "Review 55 gives 1.47 for the shear of the concrete alone. More bars cannot lower it, because the limit is a stress in the concrete. The steel plate alone carries the whole shear of a pier, use 0.75 in the finished runs. The two strengths are never added.",
+               f"The diagonals of the coupling beams need {min(fits):,.0f} to {max(fits):,.0f} mm beside the door, and the pier has 2,000 mm. This counts 59.4 bar diameters for Fe550, NBC 105:2025 Annex A Table 4.3, p. 74, and §5.5(3), p. 79. In nonlinear runs these beams are meant to yield, so their rotation decides: 0.21 of the limit, ACI 318-25 §A.7.2.2(b), p. 624."])
     w.heading("Bars that changed against Trial 1")
     w.bullets(list(CHANGED))
     w.heading("The seven layouts")
@@ -348,7 +411,7 @@ def word(path, data, pictures):
     w.doc.save(str(path))
 
 
-def main(outputs, source, estimate, along, recorded, target):
+def main(outputs, source, estimate, along, recorded, target, columns_checked):
     from components.nonlinear_time_history.record_demands import _workbook
 
     root, found, response, built = load(outputs, source)
@@ -364,9 +427,10 @@ def main(outputs, source, estimate, along, recorded, target):
     for w in walls:
         names = {p for p, r in level.items() if storey_of(r["z_m"] + (4 if r["z_m"] < 47 or 51 < r["z_m"] < 95 else 3.8)) == w["storey"]}
         w["plate_elastic"] = max(r["plate_use"] for result in found.values() for r in result["walls_present_bars"] if r["pier"] in names)
-    data = dict(Final_Sizes=size_rows(rows, beams, trusses, columns, walls, checks, guess), Beams_By_Storey=beams, Wide_Beams=trusses, Columns_By_Storey=columns, Walls_By_Storey=walls, Layouts=rows, Change=change_rows(rows, response, built),
+    data = dict(Final_Sizes=size_rows(rows, beams, trusses, columns, walls, checks, guess, table(columns_checked / "Runs.csv")), Beams_By_Storey=beams, Wide_Beams=trusses, Columns_By_Storey=columns, Walls_By_Storey=walls, Layouts=rows, Change=change_rows(rows, response, built),
                 Side_Face_Bars=side_rows(source / "Tables"), Force_Along_Beams=[dict({k: float(v) for k, v in r.items() if k != "beam"}, beam=r["beam"]) for r in table(along)], Recorded_Brace_Forces=table(recorded),
-                Nonlinear_Runs=checks, Options=[dict(zip(("option", "decision", "reason"), o)) for o in OPTIONS])
+                Nonlinear_Runs=checks, Concrete_Strength=concrete_rows(), Column_Strength=table(columns_checked / "Runs.csv"), Column_Ends=table(columns_checked / "Columns_above_80_percent.csv"),
+                Grades=table(columns_checked / "Grades.csv"), Wall_Steel=steel_rows(source / "Tables"), Options=[dict(zip(("option", "decision", "reason"), o)) for o in OPTIONS])
     target.mkdir(parents=True, exist_ok=True)
     pictures = figures(target, beams)
     _workbook(target / "Final_Sizes_M0-M6.xlsx", sheets(data, found))
@@ -377,5 +441,5 @@ def main(outputs, source, estimate, along, recorded, target):
 
 
 if __name__ == "__main__":
-    for line in main(*(Path(v).resolve() for v in sys.argv[1:7]))["Final_Sizes"]:
+    for line in main(*(Path(v).resolve() for v in sys.argv[1:8]))["Final_Sizes"]:
         print(" | ".join(str(v) for v in line.values()))

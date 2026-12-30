@@ -21,8 +21,8 @@ One set of bars serves all seven layouts, in [Tables](Tables/Map.csv). Against T
 
 - Side face bars: every beam deeper than 750 mm needs 0.1 % of its web area on the two faces, not farther apart than 300 mm (IS 456:2000 §26.5.1.3 and §26.5.1.7(b)). All 750 beams meet this. The 650 × 950 beams first had two bars per face, 317 mm apart, and now have 3 Ø16. ACI 318-25 §9.7.2.3 (p. 153) with Table 24.3.2 (p. 503) would ask for about 190 mm if the bars worked at two thirds of yield in daily use. That is a side reference for crack width.
 - Beams above the braces: 6 Ø28 on each side face instead of 3 Ø16, see the next section.
-- Coupling beams of storey 25: 10 Ø36 in each diagonal instead of 10 Ø32. The angle stays 9.6° because the bars must end below the roof.
-- Web bars of 195 piers go up one step, about 6 t in the whole building.
+- Shear walls: one mesh in two curtains for all piers, with one bar set for storeys 1 to 5 and one for 6 to 25. See [Confined concrete, wall mesh and coupling diagonals](../20261230_CONFINED_STRENGTH/README.md).
+- Coupling beams: Ø32 diagonals that end inside the 2 m piers, except storeys 18 to 24, which keep 6 Ø36. The same page has the numbers.
 - Hoops: `common_bars.py` raises them where the shared bars make a beam stronger in bending, and where the forces of the finished runs would pass 0.85 of the shear strength. The 0.85 leaves room for the earthquakes that were not run.
 
 ## Force along the beams above the braces
@@ -39,6 +39,7 @@ The horizontal force is shared equally by the two halves. The joints at the wall
 
 - Gravity, ESM and MRSM (ULS and SLS) are solved again for all seven layouts, because the smaller beams change the weight, the stiffness and the forces.
 - Trial 3 has no nonlinear run. The nonlinear values in the report come from five finished short runs of Trial 1: M0, M1, M2 and M3 with Loma Prieta XY, and M5 with Gorkha XY.
+- The columns are compared with the confined strength that the nonlinear model uses. The highest use in nine finished windows is 0.75, and no column is over.
 - For the beams of another size, `estimate_beams.py` takes the forces of those five runs. It raises them where the new bars are stronger and compares them with the strength of the new size. This is an estimate.
 
 ## Steps
@@ -52,8 +53,9 @@ Run from the project folder. `<outputs>` is the outputs folder of the solver fil
 5. `../20261230_OUTRIGGER_BEAMS/common_bars.py <outputs> <results> <new results>/Tables T3` makes one common set of bars. Then step 4 again with the new tables, until no member is over. With the table of step 6 as a fifth argument it also raises hoops for the forces of the runs.
 6. `estimate_beams.py <Trial 1 tables> <new tables> <estimate table> <run folder> ...` makes the estimate from the finished runs.
 7. `brace_axial.py <T3>/Cases/M5 <results>/M5/T3_M5_AISC.json <bar tables> <table>` checks the force along the beams above the braces. `brace_axial.py --runs <table> <saved model> <run folder> ...` reads it from finished runs.
-8. `final_sizes.py <outputs> <results> <estimate table> <table of step 7> <recorded forces> <report folder>` writes Excel, Word, figure and tables.
-9. `../20261230_OUTRIGGER_BEAMS/studio_and_revit.py studio <outputs>/OutriggerBeams/T3 M0` and `... revit <outputs>/OutriggerBeams/T3 M0` write the files for both Studios and Revit.
+8. `../20261230_CONFINED_STRENGTH/common_wall_bars.py` and `confined_columns.py` make the wall and coupling bars and the column tables. Then step 4 again with the new bar tables.
+9. `final_sizes.py <outputs> <results> <estimate table> <table of step 7> <recorded forces> <report folder> <column tables of step 8>` writes Excel, Word, figure and tables.
+10. `../20261230_OUTRIGGER_BEAMS/studio_and_revit.py studio <outputs>/OutriggerBeams/T3 M0` and `... revit <outputs>/OutriggerBeams/T3 M0` write the files for both Studios and Revit.
    Trial 3 has no prepared nonlinear run, so its dampers come from Trial 1. The script first proves that nodes, braces and damper places are the same.
 
 ## Checks of the joints
@@ -67,6 +69,8 @@ The earlier joint check used the bars that each layout needs. `check_trials.py` 
 - NBC 105:2025 Annex A §4.4, pp. 70–74: strong column and joint shear
 - NBC 105:2025 main code §5.4.1.2, p. 33: soft storey. §5.5.3, p. 37: drift
 - NBC 105:2025 main code §9.3, pp. 45–48: nonlinear time history analysis
-- NBC 105:2025 Annex A §5.5, pp. 78–80: diagonal bars of coupling beams
+- NBC 105:2025 Annex A §5.1, p. 76, and §5.3(4), p. 78: wall mesh in two curtains and at most 6 % steel in a wall end
+- NBC 105:2025 Annex A §5.5, pp. 78–80, and Table 4.3, p. 74: diagonal bars of coupling beams and their anchorage
+- ACI 318-25 §A.7.2.2, p. 624, §RA.10.2, p. 629, and §22.4.2, p. 440: columns and coupling beams in nonlinear runs, and the largest axial force
 - ANSI/AISC 341-22 §F2.3(a) and (b), p. 9.1-69: force of the braces on the beam above
 - IS 456:2000 §40 and §41: shear and torsion. §26.5.1.3 and §26.5.1.7(b): side face bars

@@ -476,7 +476,7 @@ def _final_sizes(folder):
     use = lambda v: f"{float(v):.3f}" if v else "—"
     summary = [tuple(r[k] for k in ("member", "storeys", "size_mm", "number", "material", "linear", "nonlinear", "state")) for r in sizes]
     levels = [(b["storey"], b["sizes"], f"{b['beam']} {b['zone']}, {b['governs']}", use(b["largest"]), use(b["nonlinear_trial1"]),
-               use(b["estimate"]), c["bars"], use(c["largest"]), use(c["joint"]), w["plate_mm"], use(w["largest"]),
+               use(b["estimate"]), c["bars"], use(c["largest"]), use(c["joint"]), w["plate_mm"], f"{w['web']} / {w['horizontal']}", w["ends"], w["diagonals"], use(w["largest"]),
                use(w["plate_shear"]), use(w["plate_reference"]))
               for b, c, w in zip(beams, columns, walls, strict=True)]
     return summary, levels
@@ -633,7 +633,7 @@ class ReviewPanel:
             ("Final sizes in mm", ("Member", "Storeys", "Size", "Number", "Material and bars", "Linear use", "Nonlinear use", "Evidence"), summary, 12),
             ("Storey by storey   ·   Amber: the steel plate reaches yield. Its strains decide and are inside the limits",
              ("Storey", "Beams", "Governing beam", "Beam, linear", "Beam, nonlinear Trial 1", "Beam, estimate", "Column bars", "Column", "Joint",
-              "Plate", "Wall, linear", "Plate shear, nonlinear", "Plate N + M + V"), levels, 12)):
+              "Plate", "Wall mesh, both faces: vertical / horizontal", "Wall ends", "Each diagonal, coupling beam", "Wall, linear", "Plate shear, nonlinear", "Plate N + M + V"), levels, 12)):
             box = ttk.Frame(panes)
             panes.add(box, weight=1)
             ttk.Label(box, text=title, padding=4).pack(anchor="w")

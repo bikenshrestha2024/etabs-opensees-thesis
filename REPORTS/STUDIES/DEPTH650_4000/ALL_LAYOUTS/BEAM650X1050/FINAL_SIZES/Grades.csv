@@ -1,0 +1,11 @@
+item,M45,M50,change
+Cube strength fck (MPa),45.0,50.0,0.11111
+"Plain concrete in the nonlinear model, 0.8 fck (MPa)",36.0,40.0,0.11111
+Confined core of the columns (MPa),56.4 to 62.6,60.8 to 67.2,
+Elastic modulus 5000 √fck (MPa),33541.01966,35355.33906,0.05409
+"Base shear, from the NBC spectrum at 2.23 s (relative)",1.0,1.02669,0.02669
+Bending strength of a beam above the braces (relative),1.0,1.00093,0.00093
+Strength of the coupling beam diagonals (relative),1.0,1.0,0.0
+"Wall shear stress limit, NBC 105:2025 Annex A §5.2 (MPa)",4.15909,4.38406,0.05409
+"Largest column use, plain concrete",0.85837,0.83128,-0.03156
+"Largest column use, confined concrete",0.75281,0.74262,-0.01354
