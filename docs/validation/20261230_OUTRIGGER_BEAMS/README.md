@@ -65,8 +65,9 @@ The same building in every layout: Trial 1 beams, plates of 55 mm in storeys 1 t
 21. `nonlinear_setup.py <outputs> --all <new results>` makes the input of all seven layouts with one set of bars in `T1/Nonlinear_M0_M6`. It stops if one member of one layout does not pass. The finished input of the first M5 run stays as it is.
 22. `check_adapter.py OutriggerBeamsT1 M0 <outputs>/OutriggerBeams/T1/Nonlinear_M0_M6/Bars/M0 --outputs <outputs>` in the new `Adapter` folder checks the bars of one layout, piece by piece.
 23. `nonlinear_run.py <outputs> Gorkha XY --layout M0 --place Nonlinear_M0_M6` prepares one run and compares its settings with the present building. In M2, M4 and M6 each damper replaces its own brace leg: Cd 5,200 kN(s/m)^0.4, exponent 0.4, stiffness 362,478 kN/m. `--run` solves, and needs the go-ahead of the user.
-24. `nonlinear_queue.py <outputs>` lists the 133 short runs of the seven layouts: one earthquake and one direction at a time, M0 to M6 in each. `--run --workers 4` starts them, and needs the go-ahead of the user. A file `PAUSE_STARTS` in `T1/Nonlinear_M0_M6` holds new starts, and running ones go on. A stopped run is named and not started again.
-25. `studio_and_revit.py studio <outputs>/OutriggerBeams/T1 M0` and `studio_and_revit.py revit <outputs>/OutriggerBeams/T1 M0` write the files of one more layout.
+24. `nonlinear_queue.py <outputs>` lists the 133 short runs of the seven layouts: one earthquake and one direction at a time, M0 to M6 in each. `--run --workers 4` starts them, and needs the go-ahead of the user. The queue prepares each run once before it starts it (step 23). A file `PAUSE_STARTS` in `T1/Nonlinear_M0_M6` holds new starts, and running ones go on. Two runs in a row without a result also hold it. A stopped run is named and not started again. See [Hibernation](#hibernation-and-restart).
+25. `nonlinear_publish.py <outputs> --watch` puts every finished run on GitHub: a ZIP with all recorders, Excel, Word, a page with figures and tables, and the page of its earthquake with M0 to M6 side by side. The program folder that started it gets the same pages. `--dry <folder>` writes the pages locally and sends nothing. Earthquake records, models and scripts are never sent.
+26. `studio_and_revit.py studio <outputs>/OutriggerBeams/T1 M0` and `studio_and_revit.py revit <outputs>/OutriggerBeams/T1 M0` write the files of one more layout.
 
 ## Where to look
 
@@ -79,6 +80,19 @@ The same building in every layout: Trial 1 beams, plates of 55 mm in storeys 1 t
 
 [Tests](../../../tests/test_outrigger_beam_trials.py)
 
+## Hibernation and restart
+
+The runs of the queue have no window. They live in memory only, so this is what happens to them:
+
+| Event | Runs that work | What to do |
+| --- | --- | --- |
+| **Hibernate PC…** in the trial monitor, or hibernate in Windows | They stand still and go on after waking | Check in the monitor that the time advances. The queue waits four minutes after waking before it starts the next run |
+| Pause between runs | Running ones finish | **Hold new runs** and **Continue queue** in the trial monitor |
+| PC left alone on mains power | They go on. The queue asks Windows not to fall asleep by itself while it works. No Windows setting is changed | Nothing |
+| Shut down, restart, power cut or a failed wake-up | They are lost. Finished runs are safe | **Start queue** in the trial monitor, or `Start_Queue.cmd` in `T1/Nonlinear_M0_M6`. The next waiting runs start. A lost run is listed as ended without a result and is not repeated by itself |
+
+Two older queue programs went through a hibernation on 29 December 2026 and worked on. The runs of this queue have not been through one yet.
+
 ## Brace ends
 
 ETABS has moment releases at both ends of all 112 braces. OpenSeesPy keeps them:
@@ -90,7 +104,9 @@ Real end plates must allow this rotation: ANSI/AISC 341-22 §F2.6c, pp. 9.1-74 t
 
 ## Nonlinear run of Trial 1
 
-The user allowed one short run on 30 December 2026: M5, Gorkha XY, 41.785 to 49.285 s. This is the [studied interval](../../../REPORTS/STUDIES/Peak_Times_8_Earthquakes/README.md). The queue stays paused.
+The user allowed one short run on 30 December 2026: M5, Gorkha XY, 41.785 to 49.285 s. This is the [studied interval](../../../REPORTS/STUDIES/Peak_Times_8_Earthquakes/README.md). It has the first set of bars, so M5 Gorkha XY is repeated with the common bars.
+
+On the same day the user allowed the 133 short runs of M0 to M6 with the common bars. They started at 12:07. The queue of the building with 36 mm plates stays paused.
 
 - Every setting equals the present M5 building: step 0.0025 s, tolerance 1e-7, 2.5 % damping, buckling fibre braces, coupling beams as beams with tested pinching, all walls, beams and columns nonlinear, 32 supports. The script compares them and stops at any difference.
 - The 56 beams above the braces have the bars of the member design (NBC 105:2025 Annex A §4.1.2 and §4.1.3, pp. 60–64). All other beams, the columns and the coupling beams keep their bars. They were checked again for the forces of Trial 1: 0.95, 0.61 and 0.99.

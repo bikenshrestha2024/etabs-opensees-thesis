@@ -10,6 +10,8 @@
 - The hidden-window state requires the same run, worker creation time, terminal identity and title. Restored windows and stale or malformed local receipts retain the warning.
 - Changed receipts, a reused job name, a mismatched direction or an incomplete review cannot populate the member window. The YX fixture separates 18 numerical screens, 9 references above 1 and the sampled column interaction.
 - The report of a bar pack works with and without the linear results. A usual bar design is not changed.
+- The line of the queue counts finished, published, running and waiting runs, names the next one, and offers the button that fits: hold, continue or start. The button changes only the file `PAUSE_STARTS`.
+- The lock of a dead queue does not count as a working queue. A run of the queue needs no terminal, also before its first step.
 - The command line prints the same rows.
 - Live monitoring distinguishes the first and common reinforcement sets, checks the process identity and leaves worker control untouched when closed. External trials cannot enter the ordinary queue through a mixed selection.
 - Every wall panel is checked with the steel plate on its own nodes, so 545 mm of concrete fits a 55 mm plate and 564 mm does not.

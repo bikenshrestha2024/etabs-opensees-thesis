@@ -15,6 +15,7 @@ import build_trials
 import check_trials
 import common_bars
 import hinge_check
+import nonlinear_publish
 import nonlinear_queue
 import nonlinear_report
 import nonlinear_run
@@ -325,6 +326,88 @@ def test_queue_starts_only_with_room_and_without_a_pause():
     ready = lambda **k: nonlinear_queue.may_start(**(dict(running=2, workers=4, room=room, paused=False, since_last_s=1e9) | k))
     assert ready() and not ready(running=4) and not ready(paused=True) and not ready(since_last_s=10)
     assert not ready(room=dict(room, ram=4.)) and not ready(room=dict(room, commit=6.)) and not ready(room=dict(room, disk=20.))
+
+
+def test_queue_sees_a_live_run_of_an_earlier_queue(tmp_path, monkeypatch):
+    job, = nonlinear_queue.ordered([queue_job("M0", "Gorkha", "XY")])
+    inner = tmp_path / nonlinear_queue.run_name(job) / "M0_Gorkha_XY_ULS_1"
+    inner.mkdir(parents=True)
+    monkeypatch.setattr(nonlinear_queue, "alive", lambda folder: folder == inner)
+    assert nonlinear_queue.state(tmp_path, job, set()) == "RUNNING"
+
+
+def test_queue_holds_after_two_failures_in_a_row(tmp_path):
+    assert not nonlinear_queue.hold(tmp_path, [False]) and not nonlinear_queue.hold(tmp_path, [False, True, False])
+    assert not (tmp_path / "PAUSE_STARTS").exists()
+    assert nonlinear_queue.hold(tmp_path, [True, False, False]) and "two runs" in (tmp_path / "PAUSE_STARTS").read_text("utf8").lower()
+
+
+def test_queue_notices_that_the_pc_slept():
+    assert not nonlinear_queue.slept(1000., 1021.) and nonlinear_queue.slept(1000., 5000.)
+
+
+def test_queue_lock_of_a_dead_queue_is_replaced(tmp_path):
+    lock = tmp_path / "Queue.lock"
+    lock.write_text("999999999")
+    nonlinear_queue.take(lock)
+    assert lock.read_text() == str(nonlinear_queue.os.getpid())
+    with pytest.raises(SystemExit, match="already"):
+        nonlinear_queue.take(lock, owner=lambda pid: True)
+
+
+def test_queue_prepares_a_run_before_it_starts(tmp_path, monkeypatch):
+    job, = nonlinear_queue.ordered([queue_job("M0", "Gorkha", "XY")])
+    root, calls = tmp_path / nonlinear_queue.nonlinear_run.BASE / "Nonlinear_M0_M6", []
+
+    def fake(call, **k):
+        calls.append(call)
+        folder = root / "Prepared" / nonlinear_queue.run_name(job)
+        folder.mkdir(parents=True)
+        (folder / "Identity.json").write_text("{}")
+    monkeypatch.setattr(nonlinear_queue.subprocess, "run", fake)
+    assert nonlinear_queue.prepared(tmp_path, root, job) and nonlinear_queue.prepared(tmp_path, root, job)
+    assert len(calls) == 1 and "--run" not in calls[0]
+
+
+def test_publisher_takes_each_finished_run_once(tmp_path):
+    rows = nonlinear_queue.ordered([queue_job(f"M{i}", "Kobe", "XY", k) for i in range(2) for k in (1, 2)])
+    now = 1e10
+    assert nonlinear_publish.pending(tmp_path, rows, now) == []
+    for row in rows[:3]:
+        folder = tmp_path / "Runs" / nonlinear_queue.run_name(row)
+        folder.mkdir(parents=True)
+        (folder / "Finished.json").write_text("{}")
+    (tmp_path / "Published").mkdir()
+    (tmp_path / "Published" / f"{nonlinear_publish.label(rows[0])}.json").write_text("{}")
+    assert [(n, r["layout"], r["part"]) for n, r in nonlinear_publish.pending(tmp_path, rows, now)] == [(2, "M1", 1), (3, "M0", 2)]
+    assert nonlinear_publish.pending(tmp_path, rows, (folder / "Finished.json").stat().st_mtime + 10) == []       # still being compressed
+    assert nonlinear_publish.page_name(3, rows[2]) == "003_M0_Kobe_XY_2" and len({nonlinear_publish.label(r) for r in rows}) == 4
+
+
+def test_published_pages_also_reach_the_program_folder(tmp_path, monkeypatch):
+    site, program, calls = tmp_path / "Site", tmp_path / "Program", []
+    page = site / nonlinear_publish.RESULTS / "Runs/001_M0_Kobe_XY/README.md"
+    page.parent.mkdir(parents=True)
+    page.write_text("new")
+    ra = type("Archive", (), dict(SITE=site, copy_to_program=staticmethod(lambda: calls.append(1))))
+    monkeypatch.setattr(nonlinear_publish, "ROOT", program)
+    nonlinear_publish.keep_local(ra)
+    assert (program / page.relative_to(site)).read_text() == "new" and calls == [1]
+    page.write_text("newer")
+    (program / ".git").write_text("a working copy gets the pages with the next fetch")
+    nonlinear_publish.keep_local(ra)
+    assert (program / page.relative_to(site)).read_text() == "new" and calls == [1]
+
+
+def test_publisher_never_touches_the_place_of_the_present_building():
+    import results_archive
+
+    before = results_archive.SITE, results_archive.RESULTS
+    try:
+        ra = nonlinear_publish.archive(Path("X"))
+        assert ra.SITE == Path("X/Site") and all("DEPTH650_4000/QuickResults" not in v for v in (ra.RESULTS, ra.SUMMARIES, *ra.SPARSE))
+    finally:
+        results_archive.SITE, results_archive.RESULTS = before
 
 
 def test_report_lists_the_beam_bars_that_changed(tmp_path):

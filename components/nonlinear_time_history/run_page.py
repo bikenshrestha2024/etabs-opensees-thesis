@@ -232,7 +232,7 @@ def write(run, rows, target, *, archive=None, reports=()):
     return dict(values, reports=list(reports))
 
 
-def write_list(folder, table, *, total):
+def write_list(folder, table, *, total, building="Depth650_4000"):
     """Make the list of all pages in ``folder`` and the CSV file ``table`` from their values. Return their number.
 
     [REF docs/source/components/nonlinear_time_history/run_page.py.md]
@@ -240,7 +240,7 @@ def write_list(folder, table, *, total):
     pages = [(path.parent.name, json.loads(path.read_text(encoding="utf-8"))) for path in sorted(Path(folder).glob("*/Values.json"))]
     short = [v for _, v in pages if not v["full_record"]]
     above = [name for name, v in pages if v["above"]]
-    lines = ["# Finished nonlinear runs of the Depth650_4000 building", "", f"**{len(short)} of {total} short intervals are finished.** "
+    lines = [f"# Finished nonlinear runs of the {building} building", "", f"**{len(short)} of {total} short intervals are finished.** "
              + (f"{len(above)} of all {len(pages)} runs have a check above its limit." if above else "Every deciding check of all finished runs is met."), "",
              "Each run has its own page with values, checks, code clauses, figures and data. The list is made again after every finished run. [Table as CSV](../Runs.csv).", "",
              "| Run | Top X, Y (mm) | Drift X, Y (%) | Base shear X, Y (MN) | Highest use | Check |", "| --- | --- | --- | --- | --- | --- |"]

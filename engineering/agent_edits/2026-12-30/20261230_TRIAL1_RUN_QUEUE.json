@@ -1,0 +1,30 @@
+{
+  "task": "Start the 133 short nonlinear runs of the Trial 1 building M0 to M6 so that they survive a hibernation of the PC, and publish each result.",
+  "editor": "Claude Code",
+  "model": "Claude Opus 5.6",
+  "utc": "2026-12-30T06:40:05+00:00",
+  "existing_code_search": "The hibernation button and the trial monitor of Codex, disk_space.compress, results_archive with its clone, upload and control download, run_page, set_report and run_report are reused. Only the queue line, the publisher script and one title argument are new.",
+  "finding": "A run needs its preparation, so the queue would have refused 126 of 133 runs. nonlinear_run compared the record hashes of YX runs in the turned order although the configuration always holds A and B, so every YX run was refused. A queue run without a first step was shown as a run with a terminal.",
+  "change": "nonlinear_queue prepares, adopts live runs, waits after sleep and holds after two runs without a result. nonlinear_publish is new. trial_runs shows the queue with one button. write_list takes the name of the building. The comparison of nonlinear_run is corrected. No solver code changed.",
+  "result": "All 133 preparations agree with the present building. The queue started on 30 December 2026 at 12:07 after the go-ahead of the user. Packing, Excel, Word and pages were tried on a finished run without sending anything. A hibernation with these runs is not tested. No result of these runs exists yet.",
+  "test_result": "Full suite in 32 parts: 9364 passed, 198 skipped, none failed. After it the publisher got the local copy of the pages with one test. The 49 tests of test_outrigger_beam_trials pass.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED",
+  "edited_paths": [
+    "components/nonlinear_time_history/run_page.py",
+    "components/ui/trial_runs.py",
+    "docs/source/components/nonlinear_time_history/run_page.py.md",
+    "docs/source/components/ui/trial_runs.py.md",
+    "docs/source/tests/test_outrigger_beam_trials.py.md",
+    "docs/source/tests/test_run_page.py.md",
+    "docs/source/tests/test_trial_runs.py.md",
+    "docs/validation/20261230_OUTRIGGER_BEAMS/README.md",
+    "docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_publish.py",
+    "docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_queue.py",
+    "docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_run.py",
+    "engineering/agent_edits/2026-12-30/20261230_TRIAL1_RUN_QUEUE.json",
+    "engineering/registry/WORK_BOARD.csv",
+    "tests/test_outrigger_beam_trials.py",
+    "tests/test_run_page.py",
+    "tests/test_trial_runs.py"
+  ]
+}

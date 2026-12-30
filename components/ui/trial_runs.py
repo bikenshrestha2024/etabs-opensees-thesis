@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 
 from components.nonlinear_time_history import damped_outrigger as runner, run_health
@@ -20,6 +21,7 @@ PLACES = tuple((f"OutriggerBeams/T{arm}/{place}/Runs", f"Trial {arm}{suffix}")
                for arm in (1, 2) for place, suffix in (("Nonlinear", ""), ("Nonlinear_M0_M6", " common"))
                ) + (("Study42/Trials/Runs", "present"),)
 ENDS = ("Completed.json", "Failed.json", "Progress.json")
+QUEUE = "OutriggerBeams/T1/Nonlinear_M0_M6"          # the 133 short runs of M0 to M6, see nonlinear_queue.py
 
 
 def monitor_study(study):
@@ -99,8 +101,8 @@ def worker_note(saved):
     unknown = "Keep any terminal open"
     try:
         control = read_status(folder / "Control")
-        if not control:
-            return unknown
+        if not control:                             # the first step comes after gravity. Until then the list of the queue knows the run
+            return "Background" if _started_by_queue(folder.parents[2], saved["card"]) else unknown
         if not control["live"]:
             return ""
         plan = saved["card"]["plan"]
@@ -150,6 +152,58 @@ def close_notice(trials, modes=None):
     return "   |   ".join(warnings + hidden + ["You can close this monitor."])
 
 
+def _queue_works(root):
+    """True while the program of the queue lives. A lock can outlast a restart of the PC, and its number can belong to another program."""
+    import psutil
+
+    try:
+        return any(Path(part).name == "nonlinear_queue.py" for part in psutil.Process(int((root / "Queue.lock").read_text())).cmdline())
+    except (psutil.Error, OSError, ValueError):
+        return False
+
+
+def _started_by_queue(root, card):
+    """True while the working queue lists this run as running."""
+    if root.name != "Nonlinear_M0_M6" or not _queue_works(root):
+        return False
+    plan = card["plan"]
+    return any(r["state"] == "RUNNING" and (r["layout"], r["event"], r["orientation"], r["part"]) == (card["layout"], plan["event"], plan["orientation"], plan["peak_part"])
+               for r in json.loads((root / "Queue.json").read_bytes())["runs"])
+
+
+def queue_state(outputs):
+    """One sentence about the queue and the action that its button offers, or None without a queue. [REF docs/source/components/ui/trial_runs.py.md]"""
+    root = Path(outputs or "", QUEUE)
+    try:
+        rows = json.loads((root / "Queue.json").read_bytes())["runs"]
+    except (OSError, ValueError, KeyError):
+        return None
+    count = {s: sum(r["state"] == s for r in rows) for s in ("DONE", "RUNNING", "WAITING", "STOPPED")}
+    published = len(list((root / "Published").glob("*.json")))
+    parts = [f"{count['DONE']} of {len(rows)} finished", f"{published} on GitHub", f"{count['RUNNING']} running", f"{count['WAITING']} waiting"]
+    if count["STOPPED"]:
+        parts.append(f"{count['STOPPED']} ended without a result")
+    text = "Queue M0–M6: " + ", ".join(parts) + "."
+    waiting = next((r for r in rows if r["state"] == "WAITING"), None)
+    if not waiting:
+        return text, ""
+    text += f" Next: {waiting['layout']} {waiting['event']} {waiting['orientation']}" + (f" part {waiting['part']}" if waiting["part"] > 1 else "") + "."
+    if not _queue_works(root):
+        return text + " The queue program does not work at the moment.", "Start queue"
+    if (root / "PAUSE_STARTS").is_file():
+        return text + " New runs are on hold. Running ones go on.", "Continue queue"
+    return text, "Hold new runs"
+
+
+def hold_queue(outputs, held):
+    """Hold or release the start of new runs. A running solver is never touched. [REF docs/source/components/ui/trial_runs.py.md]"""
+    mark = Path(outputs, QUEUE, "PAUSE_STARTS")
+    if held:
+        mark.write_text("New runs are on hold from the trial monitor.\n", encoding="utf-8")
+    else:
+        mark.unlink(missing_ok=True)
+
+
 def runs(outputs):
     """(name, saved run) of every trial, the newest first. [REF docs/source/components/ui/trial_runs.py.md]"""
     found = []
@@ -196,6 +250,10 @@ def monitor(parent, outputs):
     add_hibernate_button(bar).pack(side="right")
     notice = ttk.Label(body, foreground="#8d4100", wraplength=950)
     notice.pack(fill="x", pady=(8, 6))
+    line = ttk.Frame(body)
+    queue_text = ttk.Label(line, foreground="#09576b", wraplength=930)
+    queue_text.pack(side="left", fill="x", expand=True)
+    queue_button = ttk.Button(line, command=lambda: queue_action())
     panel = ttk.Frame(body)
     panel.pack(fill="both", expand=True)
     cols = ("Case", "Pair", "Dir", "Status", "Time s", "Worker", "Pace", "Left h", "Member checks")
@@ -230,7 +288,33 @@ def monitor(parent, outputs):
         if folder:
             open_folder(folder, parent=win, title="Trial folder")
 
+    def show_queue():
+        state = queue_state(outputs)
+        if state is None:
+            line.pack_forget()
+            return
+        queue_text.configure(text=state[0])
+        queue_button.configure(text=state[1])
+        if state[1]:
+            queue_button.pack(side="right")
+        else:
+            queue_button.pack_forget()
+        line.pack(fill="x", pady=(0, 6), before=panel)
+
+    def queue_action():
+        action = queue_button.cget("text")
+        if action == "Start queue":
+            starter = Path(outputs, QUEUE, "Start_Queue.cmd")
+            if starter.is_file():
+                os.startfile(starter)               # the queue is a program of its own and outlives this window
+            else:
+                foot.configure(text="Start_Queue.cmd is missing in the folder of the queue.")
+        elif action:
+            hold_queue(outputs, action == "Hold new runs")
+        show_queue()
+
     def refresh():
+        show_queue()
         try:
             trials = runs(outputs)
             modes = {saved["folder"]: worker_note(saved) for _, saved in trials}

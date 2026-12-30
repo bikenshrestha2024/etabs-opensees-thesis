@@ -20,12 +20,20 @@ The names of the other run folders end in the number of their process. A trial f
 
 Open **Live NLTHA trials.cmd** or select **Live trials** in the NLTHA form or the standalone plate window. The small window reads clocks every five seconds. Close and reopen it without starting a run. The queue buttons belong to the current building. Use **Pause selected** or **Resume selected** in the main form for a live trial. Start and reorder actions reject selections that include external trials.
 
+Above the table one line shows the queue of the 133 short runs of M0 to M6 (`queue_state`): finished, on GitHub, running, waiting and the next run. Its button changes with the state:
+
+| Button | What it does |
+| --- | --- |
+| Hold new runs | Nothing new starts. Running runs go on (`hold_queue`) |
+| Continue queue | The queue starts runs again |
+| Start queue | Starts the queue program after a restart of the PC. Finished runs are not repeated |
+
 | Worker | What to do |
 | --- | --- |
 | Original terminal | Minimize the original black terminal. Closing it can end its solver. The monitor can be closed independently. The warning clears when the terminal run ends. |
 | Terminal hidden | Studio can close safely. The original terminal is hidden and the solver still depends on it. Restoring the original terminal brings back the warning. |
 | Unverified | Studio could not verify the launch yet. Leave any original terminal open. |
-| Background | The verified trial uses the windowless interpreter or the independent batch launcher. Closing the monitor leaves it running. |
+| Background | The verified trial uses the windowless interpreter or the independent batch launcher. Before its first step a run is known from the list of the working queue. Closing the monitor leaves it running. |
 | L5 batch | A separate controller owns this worker. The monitor can close. |
 
 The [single-run launcher](../../../validation/20261230_OUTRIGGER_BEAMS/nonlinear_run.py) uses pythonw and a log. The [batch](../../../validation/20261230_OUTRIGGER_BEAMS/nonlinear_queue.py) creates workers without a console. Retain the signed scripts and prepared identities. The original terminal session uses a different bar set from Trial 1 common. Never relaunch an active case to attach the monitor.

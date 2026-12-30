@@ -4,11 +4,14 @@
     python -B docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_queue.py <outputs folder> --run --workers 4  starts them, needs the go-ahead of the user
 
 One set is one earthquake in one direction with M0 to M6. A new run starts when a place is free, memory and disk have room and no file PAUSE_STARTS lies in the folder.
-A stopped or failed run is named and not started again. A finished run is compressed in place, and its content is compared first.
+A stopped or failed run is named and not started again, and after two failures in a row nothing new starts. A finished run is compressed in place, and its content is compared first.
+Every run is prepared before its start, which compares all its settings. The PC may be hibernated at any time: the solvers stop with it and go on after it wakes.
+On mains power the queue keeps the PC from falling asleep by itself. No power setting of Windows is changed.
 [REF NBC105-2025 9.3, printed pp. 45-48; REPORTS/STUDIES/Peak_Times_8_Earthquakes/README.md; README.md beside this file]
 """
 import argparse
 import collections
+import ctypes
 import json
 import os
 from pathlib import Path
@@ -22,6 +25,7 @@ import nonlinear_setup
 
 EVENTS = "Loma Prieta", "Gorkha", "Landers", "Northridge", "Kobe", "Kocaeli", "Chi-Chi", "Hector Mine"
 GAP_S = 240             # a run reaches its full memory in this time
+LOOK_S = 20
 NO_WINDOW = 0x08000000
 
 
@@ -35,11 +39,17 @@ def run_name(row):
     return f"{nonlinear_run.STUDY}_{row['layout']}_{row['event'].replace(' ', '-')}_{row['orientation']}_ULS_{row['part']}"
 
 
+def alive(folder):
+    from components.ui import trial_runs
+
+    return trial_runs.alive(folder)
+
+
 def state(runs, row, own):
     folder = runs / run_name(row)
     if (folder / "Finished.json").is_file():
         return "DONE"
-    if folder.name in own:
+    if folder.name in own or any(alive(f) for f in folder.glob("M?_*") if f.is_dir()):      # the second: started by an earlier queue
         return "RUNNING"
     return "STOPPED" if folder.exists() else "WAITING"
 
@@ -48,13 +58,69 @@ def may_start(running, workers, room, paused, since_last_s):
     return running < workers and not paused and since_last_s >= GAP_S and all(room[k] >= v for k, v in nonlinear_run.FREE.items())
 
 
-def start(outputs, root, row):
-    name = run_name(row)
+def slept(before, now):
+    """True if a short wait took minutes of clock time. Then the PC was asleep, and the solvers need a while to fetch their memory back."""
+    return now - before > LOOK_S + 60
+
+
+def hold(root, ends):
+    """After two runs in a row without a result nothing new starts, until somebody has looked."""
+    if len(ends) < 2 or any(ends[-2:]):
+        return False
+    (root / "PAUSE_STARTS").write_text("Two runs in a row ended without a result. Look at their logs, then delete this file to go on.\n", "utf8")
+    return True
+
+
+def stay_awake():
+    """Ask Windows not to fall asleep by itself while the queue works on mains power. Hibernating by hand is still possible."""
+    if os.name != "nt":
+        return False
+    power = (ctypes.c_ubyte * 12)()
+    ctypes.windll.kernel32.GetSystemPowerStatus(ctypes.byref(power))
+    mains = power[0] == 1
+    ctypes.windll.kernel32.SetThreadExecutionState(ctypes.c_uint(0x80000001 if mains else 0x80000000))       # continuous, system required
+    return mains
+
+
+def queue_runs(pid, script="nonlinear_queue.py"):
+    import psutil
+
+    try:
+        return any(Path(v).name == script for v in psutil.Process(pid).cmdline())
+    except psutil.Error:
+        return False
+
+
+def take(lock, owner=queue_runs):
+    """Only one queue may work. The lock of a queue that ended with the PC is replaced."""
+    if lock.exists():
+        if owner(int(lock.read_text())):
+            raise SystemExit("This program is already at work.")
+        lock.unlink()
+    with lock.open("x") as f:
+        f.write(str(os.getpid()))
+
+
+def command(outputs, root, row, log, *more):
     call = [sys.executable, "-B", str(root / "nonlinear_run.py"), str(outputs), row["event"], row["orientation"], "--part", str(row["part"]), "--layout", row["layout"], "--place", root.name,
-            "--run", "--log", str(root / "Logs" / f"{name}.log")]
+            *more, "--log", str(root / "Logs" / log)]
     settings = dict(os.environ, PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1", OPENSEES_LINTEL_FY_MPA="550", MKL_THREADING_LAYER="SEQUENTIAL", **{k: "1" for k in ("MKL_NUM_THREADS", "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS")})
     settings.pop("PYTHONPATH", None)
-    return subprocess.Popen(call, cwd=root.parent / "Engine", env=settings, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=NO_WINDOW if os.name == "nt" else 0)
+    return call, dict(cwd=root.parent / "Engine", env=settings, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=NO_WINDOW if os.name == "nt" else 0)
+
+
+def start(outputs, root, row):
+    call, options = command(outputs, root, row, f"{run_name(row)}.log", "--run")
+    return subprocess.Popen(call, **options)
+
+
+def prepared(outputs, root, row):
+    """The preparation builds the case, compares every setting and starts no solution. A run needs it, and it is made once."""
+    identity = root / "Prepared" / run_name(row) / "Identity.json"
+    if not identity.is_file():
+        call, options = command(outputs, root, row, f"{run_name(row)}_prepare.log")
+        subprocess.run(call, timeout=900, **options)
+    return identity.is_file()
 
 
 def note(root, rows, runs, own):
@@ -69,23 +135,41 @@ def work(outputs, rows, workers):
     from components.shared import disk_space
 
     root = outputs / nonlinear_run.BASE / nonlinear_setup.ALL
-    runs, live, last = root / "Runs", {}, -GAP_S
+    runs, live, last, ends, refused = root / "Runs", {}, -GAP_S, [], set()
     (root / "Logs").mkdir(exist_ok=True)
-    with (root / "Queue.lock").open("x") as lock:
-        lock.write(str(os.getpid()))
+    take(root / "Queue.lock")
     try:
         while True:
             for name in [n for n, p in live.items() if p.poll() is not None]:
                 del live[name]
-                if (runs / name / "Finished.json").is_file() and disk_space.AVAILABLE:
+                finished = (runs / name / "Finished.json").is_file()
+                print(time.strftime("%d %b %H:%M"), name, "finished" if finished else "ended without a result", flush=True)
+                if finished or (runs / name).exists():          # a run that found too little memory made no folder and waits again
+                    ends.append(finished)
+                    hold(root, ends)
+                if finished and disk_space.AVAILABLE:
                     disk_space.compress(runs / name)
+            stay_awake()
             states = note(root, rows, runs, set(live))
-            waiting = [r for r in states if r["state"] == "WAITING" and run_name(r) not in live]
-            if not waiting and not live:
+            running = sum(r["state"] == "RUNNING" for r in states)
+            waiting = [r for r in states if r["state"] == "WAITING" and run_name(r) not in live and run_name(r) not in refused]
+            if not waiting and not running:
                 return states
-            if waiting and may_start(len(live), workers, nonlinear_run.free(), (root / "PAUSE_STARTS").exists(), time.monotonic() - last):
-                live[run_name(waiting[0])], last = start(outputs, root, waiting[0]), time.monotonic()
-            time.sleep(20)
+            if waiting and may_start(running, workers, nonlinear_run.free(), (root / "PAUSE_STARTS").exists(), time.monotonic() - last):
+                row = waiting[0]
+                if prepared(outputs, root, row):
+                    live[run_name(row)], last = start(outputs, root, row), time.monotonic()
+                    print(time.strftime("%d %b %H:%M"), run_name(row), "started", flush=True)
+                else:
+                    refused.add(run_name(row))
+                    ends.append(False)
+                    hold(root, ends)
+                    print(time.strftime("%d %b %H:%M"), run_name(row), "was refused by its preparation", flush=True)
+            before = time.time()
+            time.sleep(LOOK_S)
+            if slept(before, time.time()):
+                last = time.monotonic()
+                print(time.strftime("%d %b %H:%M"), "the PC was asleep, the runs go on", flush=True)
     finally:
         (root / "Queue.lock").unlink()
 

@@ -207,6 +207,91 @@ def test_monitor_close_is_only_a_reader_cleanup(tmp_path, monkeypatch):
         root.destroy()
 
 
+def _queue(outputs, *states):
+    root = outputs / trial_runs.QUEUE
+    root.mkdir(parents=True)
+    rows = [dict(layout=f"M{i}", event="Kobe", orientation="YX", part=1, length_s=7., state=s) for i, s in enumerate(states)]
+    (root / "Queue.json").write_text(json.dumps(dict(at="now", pid=1, counts={}, runs=rows)))
+    return root
+
+
+def test_the_monitor_tells_what_the_queue_does(tmp_path, monkeypatch):
+    assert trial_runs.queue_state(tmp_path) is None
+    root = _queue(tmp_path, "DONE", "RUNNING", "STOPPED", "WAITING", "WAITING")
+    monkeypatch.setattr(trial_runs, "_queue_works", lambda folder: True)
+    text, action = trial_runs.queue_state(tmp_path)
+    assert action == "Hold new runs" and "1 of 5 finished" in text and "1 running" in text and "2 waiting" in text and "Next: M3 Kobe YX" in text and "1 ended without a result" in text
+    (root / "Published").mkdir()
+    (root / "Published/trial1_M0_Kobe_YX_1.json").write_text("{}")
+    assert "1 on GitHub" in trial_runs.queue_state(tmp_path)[0]
+    trial_runs.hold_queue(tmp_path, True)
+    text, action = trial_runs.queue_state(tmp_path)
+    assert (root / "PAUSE_STARTS").is_file() and action == "Continue queue" and "on hold" in text
+    trial_runs.hold_queue(tmp_path, False)
+    assert not (root / "PAUSE_STARTS").exists() and trial_runs.queue_state(tmp_path)[1] == "Hold new runs"
+    monkeypatch.setattr(trial_runs, "_queue_works", lambda folder: False)          # for example after a restart of the PC
+    text, action = trial_runs.queue_state(tmp_path)
+    assert action == "Start queue" and "does not work" in text
+
+
+def test_a_run_of_the_queue_has_no_terminal_before_its_first_step(tmp_path, monkeypatch):
+    root = _queue(tmp_path, "RUNNING", "WAITING")
+    _run(tmp_path, trial_runs.QUEUE + "/Runs", run="OutriggerBeamsT1_M0_Kobe_YX_ULS_1", folder="M0_Kobe_YX_ULS_1")
+    (name, saved), = trial_runs.runs(tmp_path)
+    saved["card"].update(layout="M0", plan=dict(PLAN, event="Kobe", orientation="YX"))
+    monkeypatch.setattr(trial_runs, "_queue_works", lambda folder: folder == root)
+    assert trial_runs.worker_note(saved) == "Background"
+    saved["card"]["layout"] = "M1"                                                 # still waiting in the queue, so somebody else started it
+    assert trial_runs.worker_note(saved) == "Keep any terminal open"
+    saved["card"]["layout"] = "M0"
+    monkeypatch.setattr(trial_runs, "_queue_works", lambda folder: False)
+    assert trial_runs.worker_note(saved) == "Keep any terminal open"
+
+
+def test_a_finished_queue_needs_no_button(tmp_path, monkeypatch):
+    _queue(tmp_path, "DONE", "DONE")
+    monkeypatch.setattr(trial_runs, "_queue_works", lambda folder: False)
+    text, action = trial_runs.queue_state(tmp_path)
+    assert action == "" and "2 of 2 finished" in text
+
+
+def test_only_the_program_of_the_queue_counts_as_working(tmp_path):
+    root = _queue(tmp_path, "WAITING")
+    assert not trial_runs._queue_works(root)
+    (root / "Queue.lock").write_text(str(os.getpid()))                             # some other program got the number of a dead queue
+    assert not trial_runs._queue_works(root)
+
+
+def test_the_button_of_the_queue_holds_and_continues(tmp_path, monkeypatch):
+    tk = pytest.importorskip("tkinter")
+    from tkinter import ttk
+
+    try:
+        root = tk.Tk()
+    except tk.TclError:
+        pytest.skip("No Tk display")
+    root.withdraw()
+    folder = _queue(tmp_path, "RUNNING", "WAITING")
+    monkeypatch.setattr(trial_runs, "_queue_works", lambda f: True)
+
+    def buttons(frame):
+        for child in frame.winfo_children():
+            if isinstance(child, ttk.Button):
+                yield child
+            yield from buttons(child)
+    try:
+        mon = trial_runs.monitor(root, tmp_path)
+        mon.withdraw()
+        button, = (b for b in buttons(mon) if b.cget("text") == "Hold new runs")
+        button.invoke()
+        assert (folder / "PAUSE_STARTS").is_file() and button.cget("text") == "Continue queue"
+        button.invoke()
+        assert not (folder / "PAUSE_STARTS").exists() and button.cget("text") == "Hold new runs"
+        mon.destroy()
+    finally:
+        root.destroy()
+
+
 def test_the_form_shows_a_working_trial(tmp_path, monkeypatch):
     from components.nonlinear_time_history import pilot_control
     folder = _run(tmp_path, "OutriggerBeams/T1/Nonlinear/Runs", control=dict(status="RUNNING", stage="STEP", time_s=.5, target_s=7.5))

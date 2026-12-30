@@ -7,7 +7,7 @@ It turns the saved files of one run into a page for GitHub. It starts no analysi
 | Function | What it does |
 | --- | --- |
 | `write` | Makes the folder of one run |
-| `write_list` | Makes the list of all pages and `Runs.csv` from the `Values.json` of each page |
+| `write_list` | Makes the list of all pages and `Runs.csv` from the `Values.json` of each page. `building` is the name in its title |
 | `largest` | The member with the highest use of every check |
 | `peaks` | Largest force, moment, torsion, rotation and strain of every member type, with its storey and member |
 | `small` | Saves a picture small enough for the page and keeps the colour of small marks |

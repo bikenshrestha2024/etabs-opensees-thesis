@@ -1,0 +1,170 @@
+"""Every finished run of nonlinear_queue goes to GitHub by itself: one ZIP with all recorders, Excel, Word, a page with figures and tables, and one commit on main.
+
+    python -B docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_publish.py <outputs folder>                 the finished runs that are not published yet
+    python -B docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_publish.py <outputs folder> --watch         the same every two minutes, until all runs are on GitHub
+    python -B docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_publish.py <outputs folder> --dry <folder>  writes the pages into a local folder, nothing leaves the PC
+
+Packing, the search for private text, the upload with its control download and the push are those of results_archive.py of the present building.
+No earthquake record, model or script is uploaded. A complete direction of one earthquake also gets a page, Excel and Word with M0 to M6 side by side.
+[REF docs/validation/20261227_DEPTH650_4000/Build/results_archive.py; docs/source/components/nonlinear_time_history/run_page.py.md; README.md beside this file]
+"""
+import argparse
+import json
+import os
+from pathlib import Path
+import shutil
+import sys
+import tempfile
+import time
+
+HERE, ROOT = Path(__file__).resolve().parent, Path(__file__).resolve().parents[3]
+sys.path[:0] = [str(HERE), str(ROOT), str(ROOT / "docs/validation/20261227_DEPTH650_4000/Build")]
+import nonlinear_queue
+import nonlinear_run
+import nonlinear_setup
+
+RESULTS = "docs/validation/20261230_OUTRIGGER_BEAMS/QuickResults"
+REPORTS = "STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/TRIAL1_M0_M6"
+BUILDING = "Trial 1"
+QUIET_S = 180           # the queue compresses a finished run first
+NOTES = ("All layouts have the same sizes and the same bars. The walls have 55 mm plates in storeys 1 to 5 and 36 mm plates above.",
+         "Gravity, ESM and MRSM of this building are in the report TRIAL1_M0_M6. Short intervals are sizing trials and no full record of NBC 105:2025 main code §9.3, pp. 45-48.")
+
+
+def label(row):
+    return f"trial1_{row['layout']}_{row['event'].replace(' ', '-')}_{row['orientation']}_{row['part']}"
+
+
+def page_name(number, row):
+    return f"{number:03}_{row['layout']}_{row['event'].replace(' ', '_')}_{row['orientation']}" + (f"_{row['part']}" if row["part"] > 1 else "")
+
+
+def pending(root, rows, now):
+    """Number and row of every finished run that is not on GitHub yet, in the order of the queue."""
+    out = []
+    for number, row in enumerate(rows, 1):
+        done = root / "Runs" / nonlinear_queue.run_name(row) / "Finished.json"
+        if done.is_file() and now - done.stat().st_mtime > QUIET_S and not (root / "Published" / f"{label(row)}.json").is_file():
+            out.append((number, row))
+    return out
+
+
+def set_plan(jobs):
+    """The runs of all sets with their seconds, as set_report reads them."""
+    seconds = {(j["layout"], j["plan"]["event"], j["id"].split("_")[-3], j["plan"]["peak_part"]): j["plan"] for j in jobs if j["study"] == "L5R40"}
+    return [dict(layout=r["layout"], event=r["event"], orientation=r["orientation"], part=r["part"], start_s=p["start_s"], end_s=p["start_s"] + p["duration_s"])
+            for r in nonlinear_queue.ordered(jobs) for p in (seconds[r["layout"], r["event"], r["orientation"], r["part"]],)]
+
+
+def archive(root):
+    """results_archive with its own small clone, so the publisher of the present building is not disturbed."""
+    import results_archive as ra
+
+    ra.SITE, ra.RESULTS, ra.SUMMARIES, ra.SET_FILES = root / "Site", RESULTS, RESULTS + "/Published", f"REPORTS/{REPORTS}/EARTHQUAKE_SETS"
+    ra.SPARSE = ("/.gitattributes", f"/{RESULTS}/", "/REPORTS/INDEX.csv", f"/{ra.SET_FILES}/")
+    return ra
+
+
+def member_rows(folder, run):
+    from components.nonlinear_time_history import bar_pack, record_demands
+
+    return record_demands.member_rows(run, bar_pack.design_rows(json.loads((folder / "Reinforcement_Design.json").read_bytes()), bar_pack.linear_results(folder)))
+
+
+def write_pages(site, results, plan, row, name, run, rows, info, reports):
+    """The page of the run, the list of all runs and the page of its earthquake below ``site``."""
+    from components.nonlinear_time_history import run_page, set_report
+    from components.validation import report_folder
+
+    page = results / "Runs" / name
+    if page.is_dir():
+        shutil.rmtree(page)
+    run_page.write(run, rows, page, archive=info and {k: info[k] for k in ("url", "sha256", "bytes")}, reports=reports)
+    run_page.write_list(results / "Runs", results / "Runs.csv", total=len(plan), building=BUILDING)
+    found = set_report.load(results / "Runs", plan, row["event"])
+    whole = results / "Sets" / row["event"].replace(" ", "_")
+    if whole.is_dir():
+        shutil.rmtree(whole)
+    set_report.write_page(found, whole, runs="../../Runs")
+    if row["orientation"] in found["complete"] and (site / "REPORTS/INDEX.csv").is_file():
+        reports_root = site / "REPORTS"
+        for path, kind in zip(set_report.write_office(found, reports_root / REPORTS / "EARTHQUAKE_SETS", whole, notes=NOTES), ("Excel workbook", "Word report")):
+            report_folder.add_file(reports_root, path.relative_to(reports_root).as_posix(), layout="M0–M6", stage="Trial 1, short nonlinear runs",
+                                   report=f"{kind} · {row['event']}, all layouts, {found['finished']} of {found['total']} runs", basis="Research review")
+
+
+def keep_local(ra):
+    """The program folder that started the publisher gets the new pages and reports too. A working copy of Git gets them with the next fetch."""
+    if not (ROOT / ".git").exists():
+        shutil.copytree(ra.SITE / RESULTS, ROOT / RESULTS, dirs_exist_ok=True)
+        ra.copy_to_program()
+
+
+def publish(outputs, root, jobs, number, row, dry=None):
+    from components.nonlinear_time_history import bar_pack, result_book, run_report
+
+    ra, plan, name = archive(root), set_plan(jobs), page_name(number, row)
+    top = root / "Runs" / nonlinear_queue.run_name(row)
+    done = json.loads((top / "Finished.json").read_bytes())
+    folder = top / done["run"]
+    if nonlinear_run.sha(folder / "Completed.json") != done["completed_sha256"]:
+        raise ValueError("The run changed after its end.")
+    if bar_pack.linear_results(folder) is None:
+        bar_pack.keep_linear(json.loads((outputs / nonlinear_run.BASE / nonlinear_setup.ALL / "Linear" / f"T1_{row['layout']}_AISC.json").read_bytes()), top)
+    run = result_book.load_run(folder)
+    with tempfile.TemporaryDirectory(dir=root / "Scratch", ignore_cleanup_errors=True) as tmp:
+        if dry:
+            run_report.build(folder, Path(tmp) / "Report", run=run)
+            write_pages(dry, dry / "QuickResults", plan, row, name, run, member_rows(folder, run), None, [])
+            return
+        kept = root / "Uploaded"
+        info = ra.publish(folder, label(row), "window", row["orientation"], kept)
+        reports = ra.office(run, Path(tmp), "Trial1_" + name, kept)
+        rows = member_rows(folder, run)
+        ra.push_files(f"Add the finished Trial 1 run {row['layout']} {row['event']} {row['orientation']}" + (f" part {row['part']}" if row["part"] > 1 else ""),
+                      lambda results: write_pages(ra.SITE, results, plan, row, name, run, rows, info, reports))
+    (root / "Published").mkdir(exist_ok=True)
+    (root / "Published" / f"{label(row)}.json").write_text(json.dumps(dict(page=name, archive=info, at=time.strftime("%Y-%m-%d %H:%M"))) + "\n", "utf8")
+    try:
+        keep_local(ra)
+    except OSError as exc:                      # a file that is open in Excel or Word. The next run brings it
+        print("Local copy:", str(exc)[:200], flush=True)
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("outputs", type=Path)
+    p.add_argument("--watch", action="store_true")
+    p.add_argument("--dry", type=Path)
+    p.add_argument("--log", type=Path)
+    a = p.parse_args()
+    if a.log:
+        nonlinear_run.to_log(a.log)
+    outputs = a.outputs.resolve()
+    root = outputs / nonlinear_run.BASE / nonlinear_setup.ALL
+    os.environ.update({k: str(root / "Scratch") for k in ("TEMP", "TMP", "TMPDIR", "MPLCONFIGDIR")}, MPLBACKEND="Agg")
+    import psutil
+
+    psutil.Process().nice(psutil.IDLE_PRIORITY_CLASS)
+    if not a.dry:
+        nonlinear_queue.take(root / "Publisher.lock", owner=lambda pid: nonlinear_queue.queue_runs(pid, Path(__file__).name))
+    jobs = json.loads((outputs / "Study42/Trials/Matrix.json").read_bytes())
+    rows = nonlinear_queue.ordered(jobs)
+    try:
+        while True:
+            for number, row in pending(root, rows, time.time()):
+                try:
+                    publish(outputs, root, jobs, number, row, a.dry)
+                    print(time.strftime("%d %b %H:%M"), label(row), "written" if a.dry else "is on GitHub", flush=True)
+                except Exception as exc:                # a lost connection or one bad run never stops the others. The next round tries again
+                    print(time.strftime("%d %b %H:%M"), label(row), type(exc).__name__, str(exc).split("?")[0][:200], flush=True)
+            if not a.watch or all((root / "Published" / f"{label(r)}.json").is_file() for r in rows):
+                return
+            time.sleep(120)
+    finally:
+        if not a.dry:
+            (root / "Publisher.lock").unlink()
+
+
+if __name__ == "__main__":
+    main()

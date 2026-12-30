@@ -84,6 +84,8 @@ def test_a_check_above_its_limit_is_named_first(finished, tmp_path):
 def test_the_list_of_runs_is_made_from_the_pages(finished, tmp_path):
     for name in ("02_M1_Kobe_XY", "01_M1_Kobe_XY"):
         run_page.write(finished, ROWS, tmp_path / "Runs" / name)
+    assert run_page.write_list(tmp_path / "Runs", tmp_path / "Runs.csv", total=133, building="Trial 1") == 2
+    assert "runs of the Trial 1 building" in (tmp_path / "Runs/README.md").read_text(encoding="utf-8")
     assert run_page.write_list(tmp_path / "Runs", tmp_path / "Runs.csv", total=133) == 2
     text = (tmp_path / "Runs" / "README.md").read_text(encoding="utf-8")
     assert "2 of 133" in text and text.index("01_M1_Kobe_XY/README.md") < text.index("02_M1_Kobe_XY/README.md")

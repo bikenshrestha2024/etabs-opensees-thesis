@@ -145,7 +145,7 @@ def execute(outputs, job, pair, target, dry, place="Nonlinear"):
             assert Path(cfg["output_dir"]) == folder / "NONLINEAR_RC" and Path(cfg["model_folder"]).resolve() == ctx.arm.case
             assert cfg["expected_model_sha256"] == job["model_sha256"] and cfg["pair_id"] == plan["event"] and cfg["orientations"] == [axis]
             assert (cfg["record_start_s"], cfg["duration_s"]) == (plan["start_s"], plan["duration_s"]) and cfg["supplemental_fvd"] == dict(devices=devices, host_policy="REPLACE")
-            assert [sha(cfg[k]) for k in ("x_path", "y_path")] == [r["source_sha256"] for r in pair[::1 if axis == "XY" else -1]]
+            assert [sha(cfg[k]) for k in ("x_path", "y_path")] == [r["source_sha256"] for r in pair]      # always A and B. The solver turns them for YX
             for field, key in (("reinforcement_design", "expected_reinforcement_sha256"), ("wall_boundary_manifest", "expected_boundary_sha256")):
                 path = Path(cfg[field])
                 assert path.parent == folder and sha(path) == cfg[key] and read(path) == read(bars / path.name)
