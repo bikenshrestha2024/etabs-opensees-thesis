@@ -17,3 +17,7 @@ The Gorkha table test also checks that the all-member view keeps a missing check
 ## Review 53
 
 The constrained sizing tests check the 1,400 mm cap, Ø40 cage, diameter option, unresolved checks, duplicate records and changed Office hashes without opening files.
+
+## Review 54
+
+An isolated report fixture supplies 12 decisions and separate Word and Excel files. The tests check order, duplicate IDs, blank decisions, changed digests and both Office paths without launching Studio or Office.

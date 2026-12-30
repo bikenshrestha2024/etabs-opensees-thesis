@@ -826,8 +826,8 @@ def _checks(run, tables):
                 reference="Largest difference as a share of the peak base shear. The reactions also hold the inherent damping forces. The 10 % limit is a project check")
     inventory = _json(run["data"] / member_states.INVENTORY)
     if inventory:
-        add("All members nonlinear and confined", None, None, "0", fixed="OK" if inventory["status"] == "ALL_NONLINEAR_AND_CONFINED" else inventory["status"].replace("_", " "),
-            reference="Read from the assembled model before the first step")
+        add("Listed nonlinear assignments and RC confinement", None, None, "0", fixed="OK" if inventory["status"] == "ALL_NONLINEAR_AND_CONFINED" else inventory["status"].replace("_", " "),
+            reference="Before loading. Check steel plate bindings separately. Yielding requires response evidence.")
     beams, piers, coupling = tables.get("Beams"), tables.get("Wall piers"), tables.get("Coupling beams")
     if beams:
         add("Largest beam axial compression (kN)", max(r["compression_kN"] for r in beams.rows), None, "#,##0", fixed="FOR INFORMATION",

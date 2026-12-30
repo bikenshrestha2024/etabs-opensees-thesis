@@ -1,0 +1,13 @@
+id,member,level,option,check,status
+C1,Column,1–5,1400 square · M70 · 56Ø40,Axial 0.95409 · PMM 0.80843,Open · fixed actions only
+C2,Column,6–12,1400 square · M65 · 56Ø40,Axial 0.91436 · PMM 0.83675,Open · fixed actions only
+C3,Column,13–14,1300 square · M45 · 52Ø40,Axial 0.85896 · PMM 0.94555,Open · fixed actions only
+C4,Column,15–25,1300 square · M45 · 28Ø40,Axial 0.70785 · PMM 0.90922,Open · fixed actions only
+B1,Brace,13 / 25,CHS 482.6 × 21 where fitted,T 0.93731 · C 0.96532,Open · proposed diameter
+R1,Other beams,1–25,650 × 1050 typical · T1 transitions,Keep S12 · depth margin 0 mm,Keep comparison geometry
+R2,Receiver,13 / 25,Steel box 950 × 1150 · fl 90 web 60,Zero residual · 0.93323 · 56 seats,Open · revised load path
+H1,RC coupling,1–25,600 × 1500 · clear 2000,M2 hinge 0.19275 · shear 1.14945,Open · baseline only
+H2,Steel coupling,1–25,I 1200 × 360 × 30 × 75,Section 0.97953 · seat 1.48609,Open · cannot embed
+W1,Composite wall,1–25,600 gross · shared nodes,3200 RC and steel pairs per model,Open · ideal bond
+W2,Plate option,1–7,80/70/65/55/55/40/40 · 36 above,Fixed actions 0.99188 with allowance,Open · installed peak 1.64333
+F1,FVD,13 / 25,Cd 5200 · α 0.4 · K 362478 kN/m,M2/4/6 · 20/20/40 · same Cd,Open · response coverage

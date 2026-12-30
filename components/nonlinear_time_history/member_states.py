@@ -95,7 +95,11 @@ def inventory(ops, folder, *, frames, walls, hinges=(), devices=(), braces=(), r
     success = "UNCONFINED_COMPARISON" if comparison else "ALL_NONLINEAR_AND_CONFINED"
     result = dict(status=success if not problems else "INCOMPLETE", problems=problems, members=rows,
                   beam_axial=dict(ratio=beam_axial, released_beams=released, beams=len(beams)),
-                  other_elements=dict(rest), note="Other elements are the floor shells and rigid links, which stay elastic.", scope=SCOPE)
+                  other_elements=dict(rest),
+                  note="The inventory checks the listed assignments before loading. It does not establish yielding. "
+                       "Other elements can include nonlinear steel plate shells, brace segments and elastic arms. "
+                       "Check their material and section bindings separately.",
+                  scope=SCOPE)
     atomic_json(Path(folder) / INVENTORY, result)
     if problems and required:
         raise ValueError("The nonlinear model is not complete: " + "; ".join(problems) + ".")

@@ -1,0 +1,13 @@
+reference,section,role,url
+Roeder et al. 2019,"AISC FRR 2019-08 pp. 12, 44–49",Chevron beam yielding and axial action. No residual credit here.,https://www.aisc.org/globalassets/aisc/research-library/190005_chevron-cbfs-roeder/aisc-frr-2019-08.pdf
+ANSI/AISC 341-22,"H4–H6, H5-1M",Comparison for expected transfer and embedment.,https://www.aisc.org/globalassets/aisc/publications/standards/a341-22w.pdf#page=176
+AISC 360,"Chapters E, F, G, H",Steel member comparisons. See the individual method notes for editions.,https://www.aisc.org/aisc/publications/current-standards/aisc-360
+NBC 105:2025,Annex A §§4.1–4.2,"RC geometry, ties and ductile member provisions.",https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf#page=87
+"BIS, IS 16700:2023",Annex C,High strength concrete calibration and verification.,https://www.services.bis.gov.in/tmp/CED20920094_14092023_1.pdf#page=30
+OpenSeesPy,J2Plasticity,Isotropic J2 law,https://openseespydoc.readthedocs.io/en/latest/src/J2Plasticity.html
+OpenSeesPy,ViscousDamper,Damper response,https://openseespydoc.readthedocs.io/en/latest/src/ViscousDamper.html
+OpenSeesPy,eleResponse,Response at the current state,https://openseespydoc.readthedocs.io/en/latest/src/eleResponse.html
+OpenSeesPy,elementRecorder,Committed state histories,https://openseespydoc.readthedocs.io/en/latest/src/elementRecorder.html
+OpenSees,ASDShellQ4,Section and material queries,https://opensees.github.io/OpenSeesDocumentation/user/manual/model/elements/ASDShellQ4.html
+OpenSees,E_SFI_MVLEM_3D,RC panel response,https://opensees.github.io/OpenSeesDocumentation/user/manual/model/elements/E_SFI_MVLEM_3D.html
+Project records,Reviews 51–53,"Archived windows, paired action checks, schedules and IFC identifiers.",https://github.com/bikenshrestha2024/etabs-opensees-thesis/tree/43698f1d4163580a0b3452ab86aaf482f15aed47/REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050

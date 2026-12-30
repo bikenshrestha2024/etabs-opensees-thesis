@@ -335,6 +335,62 @@ def test_review53_constraints_and_integrity(monkeypatch):
         panel._limits53(root)
 
 
+@pytest.fixture
+def sizing54(tmp_path):
+    reports = tmp_path / "REPORTS"
+    root = reports / "STUDIES/Demo/REVIEW_54"
+    root.mkdir(parents=True)
+    ids = ("C1", "C2", "C3", "C4", "B1", "R1", "R2", "H1", "H2", "W1", "W2", "F1")
+    rows = [{"id": key, "member": key, "level": "13", "option": "950 × 1150",
+             "check": "Saved forces", "status": "Open · response"} for key in ids]
+    _write_csv(root / "Decision54.csv", rows)
+    for ext in ("docx", "xlsx"):
+        (root / f"Depth650_Review_54.{ext}").write_bytes(ext.encode())
+    _write_csv(reports / "INDEX.csv", [
+        {"file": p.relative_to(reports).as_posix(), "sha256": hashlib.sha256(p.read_bytes()).hexdigest()}
+        for p in root.iterdir()
+    ])
+    return root, rows
+
+
+def test_review54_decisions_and_integrity(sizing54, monkeypatch):
+    from components.ui import damper_review as panel
+
+    root, rows = sizing54
+    assert panel._limits54(root) == [tuple(r[k] for k in ("member", "level", "option", "check", "status"))
+                                     for r in rows]
+    _write_csv(root / "Decision54.csv", rows[:-1])
+    with pytest.raises(ValueError, match="differs"):
+        panel._limits54(root)
+    monkeypatch.setattr(panel.plate_comparison, "_verified", lambda *_: rows)
+    rows[0]["id"] = rows[1]["id"]
+    with pytest.raises(ValueError, match="duplicate"):
+        panel._limits54(root)
+    rows[0]["id"] = "C1"
+    rows[0]["status"] = " "
+    with pytest.raises(ValueError, match="Missing size evidence"):
+        panel._limits54(root)
+
+
+def test_review54_links_are_separate_and_verified(sizing54, monkeypatch):
+    from types import SimpleNamespace
+
+    from components.ui import damper_review as panel
+
+    root, _ = sizing54
+    calls = []
+    monkeypatch.setattr(panel.os, "startfile", calls.append, raising=False)
+    obj = SimpleNamespace(folder=root.parent / "T1_INTERACTION",
+                          status=SimpleNamespace(configure=lambda **kw: calls.append(kw["text"])))
+    for ext in ("docx", "xlsx"):
+        path = root / f"Depth650_Review_54.{ext}"
+        panel.ReviewPanel._open(obj, ext, limits=True, revision=54)
+        assert calls[-1] == str(path)
+        path.write_bytes(b"altered")
+        panel.ReviewPanel._open(obj, ext, limits=True, revision=54)
+        assert "Changed report" in calls[-1]
+
+
 def test_limits_reports_are_verified(monkeypatch):
     from types import SimpleNamespace
     from components.ui import damper_review as panel

@@ -74,3 +74,7 @@ The monitor marks an interval that ended early as incomplete and hides its time 
 ## Review 53
 
 Use `python -m components.ui.trial_runs ../outputs --gui --sizing` to open the member review and its sizing comparison. The monitor opens without starting a solver.
+
+## Review 54
+
+The same command opens Review 54 by default. Review 53 is available beside it, with separate Word and Excel links. Both use the same Review 52 baseline.

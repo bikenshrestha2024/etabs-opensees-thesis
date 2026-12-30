@@ -1,0 +1,41 @@
+# Lower-column compression and combined bending
+
+## Decision for a future numerical comparison
+
+The 1,400 mm square section can clear the supplementary gross compression check on the nine closed histories. The most demanding compression came from M5 L5R40 Gorkha XY, column 1010 at S1, with 49,543.22 kN at 47.1225 s. This requires 63.19 MPa at the saved force. A sensitivity allowing for the additional column weight and 5% higher actions requires 66.79 MPa. **M70 at the base** clears both comparisons. M65 clears the first and exceeds the second, with ratios of 0.97220 and 1.02748. The existing 1,300 mm square M45 reference remains 1.62864.
+
+The table gives one candidate within the requested 1,400 mm and Ø40 limits. All values use forces from the existing M45 models. The last two columns show simultaneous base forces and conservative bounds elsewhere, taking the largest ratio in each group.
+
+| Storeys | Square side, mm | Concrete | Uniform bars | Gross ratio | Gross with allowance | Nominal PMM | Reduced strain PMM with allowance |
+| --- | ---: | --- | --- | ---: | ---: | ---: | ---: |
+| 1–5 | 1,400 | M70 | 56Ø40 | 0.90276 | 0.95409 | 0.62839 | 0.80843 |
+| 6–12 | 1,400 | M65 | 56Ø40 | 0.86711 | 0.91436 | 0.73782 | 0.83675 |
+| 13–14 | 1,300 | M45 | 52Ø40 | 0.81806 | 0.85896 | 0.76189 | 0.94555 |
+| 15–25 | 1,300 | M45 | 28Ø40 | 0.67414 | 0.70785 | 0.80480 | 0.90922 |
+
+- M60 at S6 gives a gross ratio of 0.99056 with the allowance. The candidate retains M65 through S12 for more margin and uses one lower cage.
+- The S14 conservative bound for 40Ø40 is 0.98134 nominal and 1.11913 in the reduced strain sensitivity with the allowance. At 48Ø40 it falls to 0.98889 in that sensitivity, and at 52Ø40 to 0.94555. The 52-bar option has 3.867% steel and 48.3 mm nominal clear spacing. The cap is 4% and the closeness to it matters for detailing.
+- At S1 the largest simultaneous base PMM for M70 is 0.56826, at 1075 in M5 L5R40 Kocaeli YX. The S1 J-end envelope, 0.62839, is governed by 1010 in Gorkha XY. The largest nominal bound in the whole candidate is 0.80480 at S15, column 147 I in M3 Loma Prieta XY. M3 also controls the reduced strain sensitivity at S14. The controlling end can change between checks.
+- Review 53 supplies the M45 comparison independent of any higher concrete strength credit. At 1,400 mm with 56Ø40, the simultaneous base PMM was 0.83581 and J bound 0.82647. The gross reference was still 1.40429.
+
+## What the ratios test
+
+**Gross ratio.** The project uses N divided by 0.40 fck times gross area as an extra compression screen. [NBC 105:2025 Annex A §4.2](https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf#page=87) uses 0.08 fck to define when column provisions apply. That applicability threshold is separate from the supplementary screen. The sensitivity adds 25 kN/m³ times the change in gross area and the entire enlarged column height carried by the section. This adds up to 324 kN per base line. It then scales axial load and moments by 1.05. This is an explicit sensitivity, with no code load factor implied. It omits load redistribution and changes in other members.
+
+**Axial force and biaxial bending (PMM).** The project section model uses Fe550 and the IS 456 design stress law implemented in [rc_section_design.py](../../../components/nbc105/rc_section_design.py), including replacement of concrete by bars, minimum eccentricity, biaxial interaction and a separate near-concentric branch. Nominal PMM uses the existing project strain limits with the specified grade substituted. The alternative curve caps the most compressed fibre at 0.002 throughout and uses 320 concrete strips and 720 neutral-axis depths. It retains the same design stress law and biaxial interaction. It tests sensitivity to reduced strain capacity, including at M45. It is neither a measured high-strength concrete law nor a guaranteed lower bound on capacity.
+
+**Scope of the grade comparison.** [NBC 105:2025 Annex A §2](https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf#page=81) gives a minimum M25 for this height and ductility requirements for reinforcement. This does not establish nonlinear M65 or M70 properties. As an Indian tall-building comparator, [IS 16700:2023 Annex C](https://www.services.bis.gov.in/tmp/CED20920094_14092023_1.pdf#page=30) discusses M45–M70 where needed, laboratory verification, a 0.002 compression strain criterion for higher grades and additional precautions above M70. [The National Council for Cement and Building Materials study](https://www.dpiit.gov.in/static/uploads/2025/07/12db2b1f869ade4e9fa47b09095e67c5.pdf#page=26) documents why extrapolating ordinary concrete parameters to high strengths needs care. Before treating the proposed section response as representative, check grade-specific modulus, stress–strain and confinement properties, cyclic degradation, and changes in mass, stiffness, joint transfer and column-to-beam strength. No higher-strength nonlinear building response was generated.
+
+## Coverage and transverse steel
+
+The nine distinct intervals are the four M0–M3 common Loma Prieta XY cases, M5 original, L5R40 and B21 Gorkha XY, and both M5 L5R40 Kocaeli orientations. The script checks every saved axial force across 450 columns per history. The 2,595,600 simultaneous end samples overlap the 431,496 S1 support states. It rechecks the [Review 53 support mapping](../20261230_REVIEW53/README_columns.md), reaction file digests, FZ offset and matched moments. At S1 I, local My = −global MY and local Mz = global MX at each recorded instant. At all other ends the bound combines each axial value with the two absolute moment envelopes and checks the near-concentric branch separately. Envelope peaks may occur at different times. These nine records include M2, and do not establish M4 or M6 results.
+
+The candidate uses 40 mm cover, Ø16 ties at 75 mm pitch with eight effective legs in each shear direction. The assumed arrangements have overlapping links with outer dimensions at most 250.29 mm and support every bar or alternate bars. [NBC 105:2025 Annex A §§4.2.3 and 4.3](https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf#page=90) governs the shear comparison and special confinement. At M70 the required area per leg is 158.31 mm² versus 201.06 mm² provided, using 415 MPa for the tie calculation. The 75 mm pitch is assumed throughout. Nominal end confinement lengths are 1,400 or 1,300 mm. The steel-only shear comparisons retain the 4 MPa ceiling and omit the concrete contribution. Peak use is 0.49207 at S13, or 0.51668 after a 5% increase. The demand envelope retains Review 53 recorded, linear, capacity and common Fe550 beam sway cases. Revised beam strengths require a new sway comparison.
+
+At S12 the 1,150 mm beam depth uses the entire quarter-clear-span allowance for the 6,000 mm grid with two 1,400 mm supports. [NBC 105:2025 Annex A §4.1.1](https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf#page=83) supplies this geometry check. At S13 and S25 the allowance increases by 25 mm for 1,300 mm supports. Actual joint geometry and tie placement remain outside this numerical comparison.
+
+## Reproduce the tables
+
+Run `axial54.py` from the repository root using the project Python 3.12 environment at idle priority with the existing outputs root and a fresh review folder. Run once with those two arguments, then with `--transition`, then with `--schedule` in the same destination. The first stage verifies the Review 53 source tables and reads the closed histories. The second checks 48 and 52 bars at S13–14. The third selects the candidate in this note. The script creates files exclusively, uses one numerical thread and imports no OpenSees solver.
+
+`AxialSchedule54.csv` is the 25-row candidate. `AxialFloor54.csv`, `AxialCases54.csv`, `AxialTransition54.csv` and `AxialTies54.csv` preserve alternatives, controlling records and tie assumptions. The fields `pmm_column` and `pmm_end` identify the nominal comparison only. `pmm_002_plus` uses the reduced strain curve and the stated action sensitivity.

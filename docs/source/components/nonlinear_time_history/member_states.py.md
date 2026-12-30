@@ -19,3 +19,7 @@ This is a strain screen. It is not a performance level of ASCE 41 or NBC 105:202
 ## Damped tower checks
 
 A requested unconfined comparison requires identical cover and core Concrete01 laws and tags. The inventory keeps testing the steel fibres, brace, wall and beam axial release. Its diagnostic label cannot be counted as all confined.
+
+## Review 54
+
+Unlisted elements can include nonlinear plate shells or brace segments. The before-loading inventory describes assignments, not yielding.

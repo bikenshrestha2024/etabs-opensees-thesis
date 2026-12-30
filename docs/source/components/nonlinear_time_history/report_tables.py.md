@@ -43,3 +43,7 @@ The elastic tower saves forces but no rotations. Its critical beam and column ar
 ## Review 53
 
 The earlier brace force table reports axial action. Bending releases at the ends of a bowed fibre brace permit internal bending. The older caption no longer implies zero bending throughout.
+
+## Review 54
+
+The assignment row now states its scope and calls for separate verification of plate bindings and response.

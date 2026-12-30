@@ -35,3 +35,7 @@ Sizing by storey checks the three indexed schedule files. It lists the ten decis
 ## Review 53
 
 Sizing by storey shows 14 ordered Review 53 decisions above the 25 Review 52 baseline rows. Amber flags unresolved checks. The two Office buttons verify SHA-256 against the report index. This view makes no assignment or queue change.
+
+## Review 54
+
+**Sizing by storey** opens on Review 54 with 12 ordered decisions. Use the adjacent Review 53 tab for the earlier 14 decisions. Each tab verifies its own CSV and Office files against the report index. Amber marks open decisions. The lower pane retains the Review 52 baseline. If a review is missing or fails verification, its pane shows the error and the other reviews remain accessible.
