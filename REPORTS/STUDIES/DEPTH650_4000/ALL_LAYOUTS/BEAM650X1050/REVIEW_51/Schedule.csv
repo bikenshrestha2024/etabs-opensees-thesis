@@ -1,0 +1,25 @@
+layout,family,assignment,count,unit,elastic_max,elastic_location,screen_max,screen_check,reference_max,reference_check,closed_windows,scope,gaps
+M2,Beam,"650 × 1050 typical, 56 receivers 950 × 1150 mm",1778,zones,0.9867208089958941,1110 END · z 51.8 m,0.7765044808452568,Shear with the torsion of the same moment,12.2109,Bar yield reference,1,Loma Prieta XY · 5.50 s · Zero residual 0.99999 (0 over),"276 sampled states. 1,973 states lack these paired member channels."
+M2,Column,1300 × 1300 mm,450,members,0.5967890998444417,97,0.51988413486055,Shear,1.1338823142669296,Axial compression with gravity,1,Loma Prieta XY · 5.50 s · 2.75 sensitivity 0.98383 (0 over),"1,973 states lack simultaneous end moments."
+M2,Joint,900 directional checks,900,directions,0.9724311633520611,335 · z 12.0 m,,,,,0,Loma Prieta XY · 5.50 s,Elastic checks only. Design cages only. Installed joint response open.
+M2,Shear wall,"600 mm gross, 225 piers",225,piers,0.9826799327924499,Y18_Z95.8-99.6_X6-12 · z 95.8 m,0.6172663712929435,Whole pier shear,2.065419330839251,Total demand on gross RC reference screen,1,Loma Prieta XY · 5.50 s,Four S1 short piers use Ø20@125. Elastic cards show Ø20@150.
+M2,Steel plate,"55 mm S1–5, 36 mm S6–25",225,piers,,,0.27849972305639015,In-plane shear,1.343424613481858,"Concurrent N, M and V",1,Loma Prieta XY · 5.50 s,Included in elastic wall check
+M2,Coupling beam,"600 × 1500 mm, 2 m clear",100,members,0.9308943013101492,X12_Z14.5_gap8-10 · z 14.5 m,0.1927527594672021,Hinge rotation after yield,1.1494469935829117,Diagonal shear reference,1,Loma Prieta XY · 5.50 s,Separate IS gross shear reference above unity.
+M2,Brace,None after device replacement,0,members,,,,,,,0,Absent,
+M2,FVD,"20 devices · Cd 5200, α 0.4",20,devices,,,0.7742445167270126,Force with the design margins,,,1,"Loma Prieta XY · 5.50 s · 96-mode S13 force 0.8812, stroke 0.3109",Ledger reconciled. Sign unverified.
+M4,Beam,"650 × 1050 typical, 56 receivers 950 × 1150 mm",1778,zones,0.9610667358751542,523 START · z 99.6 m,,,,,0,No common T1 NLTHA result · Zero residual 1.10593 (22 over),"19 windows outstanding, Loma Prieta XY unprepared"
+M4,Column,1300 × 1300 mm,450,members,0.5869072689433442,97,,,,,0,No common T1 NLTHA result · 2.75 sensitivity 1.13416 (8 over),"19 windows outstanding, Loma Prieta XY unprepared"
+M4,Joint,900 directional checks,900,directions,0.8646268375045726,435 · z 16.0 m,,,,,0,No common T1 NLTHA result,"19 windows outstanding, Loma Prieta XY unprepared Design cages only. Installed joint response open."
+M4,Shear wall,"600 mm gross, 225 piers",225,piers,0.9705220865866272,Y18_Z95.8-99.6_X6-12 · z 95.8 m,,,,,0,No common T1 NLTHA result,"19 windows outstanding, Loma Prieta XY unprepared Four S1 short piers use Ø20@125. Elastic cards show Ø20@150."
+M4,Steel plate,"55 mm S1–5, 36 mm S6–25",225,piers,,,,,,,0,No common T1 NLTHA result,"19 windows outstanding, Loma Prieta XY unprepared Included in elastic wall check"
+M4,Coupling beam,"600 × 1500 mm, 2 m clear",100,members,0.9568081244517481,X12_Z14.5_gap8-10 · z 14.5 m,,,,,0,No common T1 NLTHA result,"19 windows outstanding, Loma Prieta XY unprepared Separate IS gross shear reference above unity."
+M4,Brace,36 CHS 406.4 × 20 mm,36,members,0.7030433575003321,1242 · z 48.0 m,,,,,0,No common T1 NLTHA result,"19 windows outstanding, Loma Prieta XY unprepared"
+M4,FVD,"20 devices · Cd 5200, α 0.4",20,devices,,,,,,,0,"No common T1 NLTHA result · 96-mode S13 force 0.8314, stroke 0.3037","19 windows outstanding, Loma Prieta XY unprepared"
+M6,Beam,"650 × 1050 typical, 56 receivers 950 × 1150 mm",1778,zones,0.9966051668521905,517 END · z 99.6 m,,,,,0,No common T1 NLTHA result · Zero residual 1.10406 (40 over),"19 windows outstanding, Loma Prieta XY unprepared"
+M6,Column,1300 × 1300 mm,450,members,0.5859631250013188,97,,,,,0,No common T1 NLTHA result · 2.75 sensitivity 1.21068 (8 over),"19 windows outstanding, Loma Prieta XY unprepared"
+M6,Joint,900 directional checks,900,directions,0.8585674341078382,435 · z 16.0 m,,,,,0,No common T1 NLTHA result,"19 windows outstanding, Loma Prieta XY unprepared Design cages only. Installed joint response open."
+M6,Shear wall,"600 mm gross, 225 piers",225,piers,0.9629579066952527,Y12_Z28-32_X6-12 · z 28.0 m,,,,,0,No common T1 NLTHA result,"19 windows outstanding, Loma Prieta XY unprepared Four S1 short piers use Ø20@125. Elastic cards show Ø20@150."
+M6,Steel plate,"55 mm S1–5, 36 mm S6–25",225,piers,,,,,,,0,No common T1 NLTHA result,"19 windows outstanding, Loma Prieta XY unprepared Included in elastic wall check"
+M6,Coupling beam,"600 × 1500 mm, 2 m clear",100,members,0.9597338396790241,X12_Z14.5_gap8-10 · z 14.5 m,,,,,0,No common T1 NLTHA result,"19 windows outstanding, Loma Prieta XY unprepared Separate IS gross shear reference above unity."
+M6,Brace,72 CHS 406.4 × 20 mm,72,members,0.6860095998569062,1242 · z 48.0 m,,,,,0,No common T1 NLTHA result,"19 windows outstanding, Loma Prieta XY unprepared"
+M6,FVD,"40 devices · Cd 5200, α 0.4",40,devices,,,,,,,0,"No common T1 NLTHA result · 96-mode S13 force 0.8291, stroke 0.3017 · 96-mode S25 force 0.7496, stroke 0.1980","19 windows outstanding, Loma Prieta XY unprepared"

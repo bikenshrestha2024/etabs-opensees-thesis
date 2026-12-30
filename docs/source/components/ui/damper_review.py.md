@@ -18,4 +18,10 @@ Excel and Word open the indexed report for the chosen study. The tables reject d
 
 ## Completed interval update
 
-ReviewPanel reads indexed ClosedRuns, ClosedChecks, WallOptions, CommonEnds and Coverage tables when selected. The first table shows six closed trials. The second compares S1, S2 and S6 plates and columns 193 and 199. The last distinguishes elastic demand from building evidence in M2, M4 and M6. Amber marks comparisons or gaps. The PMM bound is conservative at saved forces. Excel and Word buttons verify the indexed report first.
+The **Member review** tab combines the six Trial 1 and Gorkha reviews with both M5 L5R40 Kocaeli directions. The table reads the indexed ClosedRuns and ClosedChecks files alongside the earlier TrialSources, Impact and ColumnSummary files. Kocaeli XY and YX each have 18 screens. Their 11 and 9 references above unity exclude the separately sampled column PMM. A dash in the gap column means the earlier report did not count gaps.
+
+The heading counts locally reviewed completions and reports running critical tests separately from the common queue. Reviewed requires a completed local run and matching receipts. Indexed means only the published result is available. Check receipt hides values when local files disagree. The tab follows Progress state changes without opening worker histories. The damper activity line identifies M2, M4 and M6 Kocaeli YX tests as **T1 critical** even while **T1 common** remains on hold.
+
+The second table compares S1, S2 and S6 plates and columns 193 and 199 at saved forces. The last distinguishes elastic demand from building evidence in M2, M4 and M6. Amber marks comparisons or gaps. Excel and Word buttons verify the indexed T1 interaction report first. Open a completed interval on Progress for its individual checks and report.
+
+Review 51 Excel and Word open the separate sizing reports after checking each file against the report index. For Cd 5,200 the full-motion display uses the greater of original and refined peaks in the indexed Review 51 envelope. It checks that the four model and storey combinations are unique, original peaks remain covered and the project margins agree. M6 uses one coefficient on both storeys. No live peak replaces a completed value.

@@ -9,3 +9,5 @@ python -m pytest -q tests/test_damper_review.py
 ```
 
 The dated Trial 1 checks cover separate M6 levels, different peak force and speed drivers, missing M4 and M6 nonlinear runs, margin consistency and the distinction between the plate reference and shear screen.
+
+Review 51 tests the refined M6 cap force and rejects inconsistent original and refined margins independently.

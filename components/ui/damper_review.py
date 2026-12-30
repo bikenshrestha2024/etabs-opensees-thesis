@@ -4,6 +4,7 @@ import hashlib
 import json
 import math
 import os
+from collections import Counter
 from pathlib import Path
 from tkinter import font, ttk
 
@@ -122,7 +123,27 @@ def _trial_evidence(folder):
     by_key = {(r["layout"], r["level"], r["Cd"]): r for r in sizing}
     if len(sizing) != 12 or set(by_key) != {(*p, c) for p in _LEVELS for c in ("4800", "5200", "5800")}:
         raise ValueError("Expected one row per level and coefficient")
-    for r in sizing:
+    refined = folder.parent / "REVIEW_51"
+    if refined.is_dir():
+        file = "DamperEnvelope.csv"
+        records = [r for r in plate_comparison._verified(refined / file, _index(refined)[file])
+                   if r["source"] == "T1 full"]
+        keys = [(r["layout"], r["level"], r["cd"]) for r in records]
+        if len(keys) != 4 or set(keys) != {(*p, "5200") for p in _LEVELS}:
+            raise ValueError("Missing or repeated level in refined T1 results")
+        for key, item in zip(keys, records, strict=True):
+            # Preserve the source rows so a refined value cannot mask a bad original margin.
+            row = by_key[key] = dict(by_key[key])
+            for field, peak, event in (("force_kN", "force_kN", "force_event"),
+                                       ("piston_mm", "stroke_mm", "stroke_event"),
+                                       ("speed_m_s", "speed_m_s", "speed_event"),
+                                       ("work_kJ", "work_kJ", "work_event")):
+                if float(item[peak]) < float(row[field]) - 1e-7 or not item[event]:
+                    raise ValueError("Refined envelope lost an original peak")
+                row[field], row[field + "_motion"] = item[peak], item[event]
+            for field in ("force_check_kN", "travel_check_mm"):
+                row[field] = item[field]
+    for r in [*sizing, *by_key.values()]:
         for k in ("force_kN", "piston_mm", "speed_m_s", "work_kJ", "force_check_kN", "travel_check_mm"):
             if not math.isfinite(float(r[k])) or float(r[k]) <= 0:
                 raise ValueError("Invalid full-record peak")
@@ -201,7 +222,8 @@ def _activity(root, rows):
         state = row["Status"]
         if case not in _LAYOUTS or state in ("Interval done", "Full record"):
             continue
-        label = f"{case} {row['Pair']} {row['Dir']} · {state.lower()}"
+        trial = "T1 critical" if row.get("Critical") else "T1 common"
+        label = f"{case} {trial} · {row['Pair']} {row['Dir']} · {state.lower()}"
         if state == "RUNNING":
             if row.get("Time s"):
                 label += f" · {row['Time s']} s"
@@ -214,10 +236,10 @@ def _activity(root, rows):
         pending = ", ".join(m for m in _LAYOUTS if m in waiting)
         if pending:
             status = "new starts held" if (root / "PAUSE_STARTS").is_file() else "waiting"
-            active.append(f"{status.capitalize()} · {pending}")
+            active.append(f"T1 common · {status} · {pending}")
     except _ERRORS:
-        active.append("Queue unavailable")
-    return "Trial 1 common    |    " + ("    |    ".join(active) or "No active damped interval")
+        active.append("Common queue unavailable")
+    return "    |    ".join(active) or "No active damped interval"
 
 
 def _table(box, headings, height):
@@ -253,7 +275,60 @@ def _fill(grid, rows):
     grid.xview_moveto(0)
 
 
-def _interaction_rows(folder):
+_FINISHED = ("Interval done", "Full record", "Trial (partial)")
+
+
+def _review_rows(root, states):
+    """Use the same indexed checks and local receipt matching as the individual review."""
+    entries = trial_review._sources(root).values()
+    for item in sorted(entries, key=lambda r: ("closed" not in r, r["layout"], r["event"], r["axis"])):
+        variant = item["variant"] if "closed" in item else item["study"]
+        name = (f"{item['layout']} {variant}", f"{item['event']} {item['axis']}")
+        local = [p for p in states if p.parent.name == item["job"] and p.name == item["run"]]
+        status = "Indexed"
+        if local:
+            matches = [p for p in local if states[p] in _FINISHED and not (p / "Failed.json").exists()
+                       and trial_review._matches({"folder": p}, item)]
+            if len(matches) != 1:
+                yield (*name, "Check receipt", *("—",) * 6)
+                continue
+            status = "Reviewed"
+        checks, column = trial_review._checks(root, item)
+        counts = Counter(row["status"] for row in checks)
+        if column is None:
+            plate, pmm, gaps = item["plate"], item["pmm"], item["gaps"]
+        else:
+            # The earlier Kocaeli inventory reports PMM separately and has no gap count.
+            plate, = [r["ratio"] for r in checks if r["member"] == "Steel plate"
+                      and r["check"] == "Concurrent N, M and V"]
+            pmm, gaps = column["peak_PMM"], "—"
+        if not all(math.isfinite(float(x)) and float(x) >= 0 for x in (plate, pmm)):
+            raise ValueError("Invalid plate or column reference")
+        yield (*name, status, str(counts["WITHIN"] + counts["OVER"]), str(counts["OVER"]),
+               str(counts["REVIEW"]), gaps, f"{float(plate):.5f}", f"{float(pmm):.5f}")
+
+
+def _review_status(rows, states):
+    """Keep active critical tests separate from reviewed intervals and held queue starts."""
+    from components.ui.studio_damped_nltha import ACTIVE
+
+    reviewed = sum(row[2] == "Reviewed" for row in rows)
+    indexed = sum(row[2] == "Indexed" for row in rows)
+    complete = sum(s in _FINISHED for s in states.values())
+    active = [p for p, s in states.items() if s in ACTIVE]
+    critical = sum(p.parents[2].match("OutriggerBeams/T1/Critical") for p in active)
+    paused = sum(s in ("PAUSED LIVE", "PAUSE REQUESTED") for s in states.values())
+    other = len(states) - complete - len(active) - paused
+    parts = [f"{reviewed} of {complete} completed intervals reviewed", f"{len(active)} running"]
+    if critical:
+        parts[-1] += f" ({critical} critical test{'s' if critical != 1 else ''})"
+    for count, label in ((paused, "paused or pausing"), (other, "other states"), (indexed, "indexed only")):
+        if count:
+            parts.append(f"{count} {label}")
+    return "   ·   ".join(parts)
+
+
+def _interaction_rows(folder, states=None):
     """Compare alternatives and the available response without updating the installed schedule."""
     pins = _index(folder)
 
@@ -266,7 +341,7 @@ def _interaction_rows(folder):
     cells = {(r["layout"], r["family"]): r for r in inventory}
     if len(inventory) != 24 or len(cells) != 24 or len(plates) != 24 or len(ends) != 48:
         raise ValueError("Incorrect member coverage")
-    actions, levels, evidence = [], [], []
+    actions, levels = [], []
     for name, label in (("T1", "Installed 55 / 55 / 36"), ("75-60", "75 / 60 / 36"),
                         ("75-65-S6x40", "75 / 65 / 40")):
         matches = [p for p in plates if p["option"] == name]
@@ -297,11 +372,7 @@ def _interaction_rows(folder):
             else:
                 row.append(f"{elastic}  /  {nl}" if family != "Joint" else f"{elastic}  /  No joint data")
         levels.append(row)
-    for item in trial_review._sources(folder.parent).values():
-        if "closed" in item:
-            evidence.append((item["layout"]+" "+item["variant"], item["event"]+" "+item["axis"],
-                             item["screens"], item["over"], item["references_above"], item["gaps"],
-                             f"{float(item['plate']):.5f}", f"{float(item['pmm']):.5f}"))
+    evidence = list(_review_rows(folder.parent, states or {}))
     if not evidence:
         raise ValueError("No verified intervals")
     return evidence, actions, levels
@@ -314,20 +385,23 @@ class ReviewPanel:
         self.book, self.folder = book, trial_review._report_root() / "T1_INTERACTION"
         self.box = ttk.Frame(book, padding=6)
         self.grids = []
+        self.states = {}
+        self.version = None
         book.bind("<<NotebookTabChanged>>", lambda e: self.refresh(), add="+")
 
     def _build(self):
         bar = ttk.Frame(self.box)
         bar.pack(fill="x")
-        self.status = ttk.Label(bar, foreground="#09576b")
+        self.status = ttk.Label(bar, foreground="#09576b", wraplength=900)
         self.status.pack(side="left")
         for ext, label in (("docx", "Word"), ("xlsx", "Excel")):
-            ttk.Button(bar, text=label, command=lambda k=ext: self._open(k)).pack(side="right", padx=3)
+            ttk.Button(bar, text=f"Review 51 {label}", command=lambda k=ext: self._open(k, True)).pack(side="right", padx=3)
+            ttk.Button(bar, text=f"Interaction {label}", command=lambda k=ext: self._open(k)).pack(side="right", padx=3)
         panes = ttk.Panedwindow(self.box, orient="vertical")
         panes.pack(fill="both", expand=True)
         for text, titles, height in (
-            ("Completed intervals   ·   Plate interaction uses all saved steps. Column PMM uses sampled forces.",
-             ("Trial", "Motion", "Screens", "Over", "Refs > 1", "Gaps", "Plate ref.", "Column ref."), 6),
+            ("Completed intervals   ·   Amber marks references or gaps. Kocaeli reports sampled PMM separately and omits gap counts.",
+             ("Trial", "Motion", "Review", "Screens", "Over", "Refs > 1", "Gaps", "Plate ref.", "PMM sample"), 8),
             ("Fixed forces   ·   Plate mm at S1 / S2 / S6. Stress case uses 335 MPa and +5% actions. Bounds cover M0–M3.",
              ("Option at saved forces", "M2 ratio¹", "Max M0–M3", "Stress case", "Weight or PMM bound"), 9),
             ("Installed members   ·   Elastic / building NLTHA screen maxima. Dash means no separate ratio.",
@@ -341,14 +415,33 @@ class ReviewPanel:
         ttk.Label(self.box, text="¹ Plate at 345 MPa. Alternatives have no revised building response. "
                   "Double-click a completed run on Progress for individual checks.", foreground="#8d4100").pack(anchor="w")
 
-    def _open(self, ext):
+    def _open(self, ext, sizing=False):
         try:
-            path = self.folder / f"T1_INTERACTION.{ext}"
-            if hashlib.sha256(path.read_bytes()).hexdigest() != _index(self.folder)[path.name]:
+            path = (self.folder.parent / "REVIEW_51" / f"Depth650_Review_51.{ext}" if sizing
+                    else self.folder / f"T1_INTERACTION.{ext}")
+            if hashlib.sha256(path.read_bytes()).hexdigest() != _index(path.parent)[path.name]:
                 raise ValueError("Changed report")
             os.startfile(str(path))
         except _ERRORS as exc:
             self.status.configure(text=f"Report unavailable · {exc}")
+
+    def follow(self, states, force=False):
+        """Track the Progress view without polling worker histories. [REF docs/source/components/ui/damper_review.py.md]"""
+        self.states = dict(states)
+        if self.book.select() != str(self.box):
+            return
+        index = next(p for p in self.folder.parents if p.name == "REPORTS") / "INDEX.csv"
+        receipts = [f for p, state in states.items() if state in _FINISHED
+                    for f in (p.parent / "Finished.json", p.parent / "Identity.json", p / "Inputs.json",
+                              p / "Completed.json", p / "Failed.json")]
+        try:
+            version = tuple(states.items()), tuple(f.stat().st_mtime_ns if f.is_file() else None
+                                                  for f in [index, *receipts])
+        except OSError:
+            version = None
+        if force or version is None or self.version != version:
+            self.refresh()
+            self.version = version
 
     def refresh(self):
         """Reload only on demand. [REF docs/source/components/ui/damper_review.py.md]"""
@@ -357,16 +450,17 @@ class ReviewPanel:
         if not self.grids:
             self._build()
         try:
-            tables = _interaction_rows(self.folder)
+            tables = _interaction_rows(self.folder, self.states)
             for grid, rows in zip(self.grids, tables, strict=True):
                 _fill(grid, rows)
             for i, row in enumerate(tables[0]):
-                tag = "over" if int(row[3]) else "missing" if int(row[4])+int(row[5]) else "plain"
+                tag = ("over" if row[2] == "Check receipt" or int(row[4]) else
+                       "missing" if int(row[5]) or row[6] not in ("—", "0") else "plain")
                 self.grids[0].item(self.grids[0].get_children()[i], tags=(tag,))
             for i, row in enumerate(tables[1]):
                 if any(float(v.split()[-1]) > 1 for v in row[1:] if v != "—" and not v.endswith("kN")):
                     self.grids[1].item(self.grids[1].get_children()[i], tags=("missing",))
-            self.status.configure(text=f"{len(tables[0])} Trial 1 and Gorkha reviews   ·   Amber indicates open comparisons or gaps")
+            self.status.configure(text=_review_status(tables[0], self.states))
         except _ERRORS as exc:
             for grid in self.grids:
                 grid.delete(*grid.get_children())
@@ -463,8 +557,8 @@ class Dampers:
                     self.subtitle.configure(text="Earlier P36 short intervals · ¹ Earlier elastic frame and nonlinear dampers")
                     _fill(self.peaks, _demand_rows(summary))
                 else:
-                    self.subtitle.configure(text="T1 full records · 96 elastic modes with nonlinear devices · "
-                                             "8 pairs × 2 directions × 3 property factors · Last row uses terminal travel.")
+                    self.subtitle.configure(text="T1 · 96 elastic modes with nonlinear devices · 8 pairs × 2 directions × 3 factors · "
+                                             "The last row uses building terminal travel. See Member review for Review 51.")
                     _fill(self.peaks, _t1_rows(self.t1, self.basis.get().split()[-1]))
                 self._show()
                 self.warning.configure(text="M2 Loma XY · 23 screen entries within · 11 comparisons above one · "

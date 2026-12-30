@@ -81,10 +81,12 @@ def _closed_checks(entry, records):
 
 def _matches(saved, entry):
     folder = saved["folder"]
+    if folder.parents[2].match("OutriggerBeams/T1/Critical") and entry.get("variant") != "Critical":
+        return False
     if "variant" in entry:
         # The original and common T1 M5 trials can reuse the same job and run names.
         place = {"Original": "OutriggerBeams/T1/Nonlinear", "Common": "OutriggerBeams/T1/Nonlinear_M0_M6",
-                 "L5R40": "Study42/Trials"}[entry["variant"]]
+                 "Critical": "OutriggerBeams/T1/Critical", "L5R40": "Study42/Trials"}[entry["variant"]]
         if not folder.parents[2].match(place):
             return False
     if (folder.parent.name, folder.name) != (entry["job"], entry["run"]):

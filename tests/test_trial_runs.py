@@ -323,6 +323,84 @@ def test_separate_trial_roots_and_preparations(tmp_path):
     assert len({saved["folder"] for _, saved in found}) == 4
 
 
+@pytest.mark.parametrize("layout", ["M2", "M4", "M6"])
+def test_critical_worker_requires_its_own_receipt_and_matching_command(tmp_path, monkeypatch, layout):
+    from types import SimpleNamespace
+    import psutil
+    from components.ui import damper_review
+
+    run = f"{layout}_Kocaeli_YX_ULS_1"
+    job = "OutriggerBeamsT1_" + run
+    plan = dict(PLAN, event="Kocaeli", orientation="YX")
+    for area in (trial_runs.CRITICAL, trial_runs.QUEUE):
+        folder = _run(tmp_path, area + "/Runs", run=job, folder=run)
+        (folder / "Inputs.json").write_text(json.dumps(dict(layout=layout, plan=plan)))
+    found = dict(trial_runs.runs(tmp_path))
+    assert set(found) == {layout + " Trial 1 common", layout + " T1 critical"}
+    saved = found[layout + " T1 critical"]
+    receipt = tmp_path / trial_runs.CRITICAL / layout / "Launch.json"
+    receipt.parent.mkdir()
+    binding = dict(layout=layout, job=job, pid=123, birth=10.5)
+    args = ["python.exe", "-B", str(trial_runs._CRITICAL_SCRIPT), str(tmp_path), "--worker", layout]
+    worker = SimpleNamespace(name=lambda: "python.exe", create_time=lambda: 10.5, cmdline=lambda: args)
+    monkeypatch.setattr(psutil, "Process", lambda pid: worker)
+    control = {}
+    monkeypatch.setattr(trial_runs, "read_status", lambda path: control)
+    assert trial_runs.worker_note(saved).startswith("Keep")
+    receipt.write_text(json.dumps(binding))
+    assert trial_runs.worker_note(saved) == "Background"
+    import hashlib
+    main = trial_runs._CRITICAL_SCRIPT
+    mirror = tmp_path / "docs/validation/20261230_REVIEW51/critical.py"
+    mirror.parent.mkdir(parents=True, exist_ok=True)
+    mirror.write_bytes(main.read_bytes())
+    args[-4] = str(mirror)
+    assert trial_runs.worker_note(saved).startswith("Keep")
+    receipt.write_text(json.dumps(dict(binding, script=hashlib.sha256(main.read_bytes()).hexdigest())))
+    assert trial_runs.worker_note(saved) == "Background"
+    mirror.write_bytes(b"other")
+    assert trial_runs.worker_note(saved).startswith("Keep")
+    args[-4] = str(main)
+    receipt.write_text(json.dumps(binding))
+    control.update(live=True, pid=123, event="Kocaeli", orientation="YX")
+    assert trial_runs.worker_note(saved) == "Background"
+    for change in (dict(pid=987), dict(birth=10), dict(layout="M0"), dict(job="other")):
+        receipt.write_text(json.dumps(dict(binding, **change)))
+        assert trial_runs.worker_note(saved).startswith("Keep")
+    receipt.write_text(json.dumps(binding))
+    for index, wrong in ((-1, "M0"), (-2, "--start"), (-3, str(tmp_path.parent)), (-4, "critical.py")):
+        original, args[index] = args[index], wrong
+        assert trial_runs.worker_note(saved).startswith("Keep")
+        args[index] = original
+    control["live"] = False
+    assert trial_runs.worker_note(saved) == ""
+    row = {"Status": "RUNNING", "Critical": True, "Pair": "Kocaeli", "Dir": "YX"}
+    assert f"{layout} T1 critical · Kocaeli YX" in damper_review._activity(tmp_path, [(layout, row)])
+
+
+def test_critical_reservation_blocks_common_start_and_continue_but_allows_hold(tmp_path, monkeypatch):
+    root = _queue(tmp_path, "WAITING")
+    critical = tmp_path / trial_runs.CRITICAL
+    critical.mkdir()
+    lock = critical / "Admission.lock"
+    lock.touch()
+    monkeypatch.setattr(trial_runs, "_queue_works", lambda path: True)
+    assert trial_runs.queue_state(tmp_path)[1] == "Hold new runs"
+    trial_runs.hold_queue(tmp_path, True)
+    assert trial_runs.queue_state(tmp_path)[1] == ""
+    job = critical / "Runs/OutriggerBeamsT1_M2_Kocaeli_YX_ULS_1"
+    job.mkdir(parents=True)
+    lock.unlink()
+    for working in (True, False):
+        monkeypatch.setattr(trial_runs, "_queue_works", lambda path: working)
+        text, action = trial_runs.queue_state(tmp_path)
+        assert not action and "on hold" in text and "critical" in text
+        with pytest.raises(ValueError, match="critical"):
+            trial_runs.hold_queue(tmp_path, False)
+        assert (root / "PAUSE_STARTS").is_file()
+        assert not list(job.iterdir())
+
+
 def test_console_guidance_requires_live_matching_worker(tmp_path, monkeypatch):
     from components.nonlinear_time_history import pilot_control
     import psutil

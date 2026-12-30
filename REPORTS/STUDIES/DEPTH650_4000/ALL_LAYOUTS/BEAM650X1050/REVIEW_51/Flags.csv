@@ -1,0 +1,115 @@
+trial,motion,family,check,status,ratio,location,basis
+M5 L5R40,Kocaeli YX,Beam,Bar yield reference,REVIEW,11.7611,S6 / 798 / 102740,Peak strain divided by yield strain
+M5 L5R40,Kocaeli YX,Column,Axial compression with gravity,REVIEW,1.3143129520052597,S1 / 985,"0.40 fck Ag, IS 13920:2016 §7.1, p. 7, for factored design forces. The strain of the core decides"
+M5 L5R40,Kocaeli YX,Coupling beam,Diagonal shear reference,REVIEW,1.149464812575702,S6 / 592,Hinge shear divided by matched diagonal design strength. Check hinge rotation independently.
+M5 L5R40,Kocaeli YX,Coupling beam,Shear,REVIEW,1.000034386940861,S6 / 592,Shear at which the hinge yields. A yielded beam stays at it and the rotation decides
+M5 L5R40,Kocaeli YX,Brace,Design tension reference,REVIEW,1.0556882023032037,S13 / 1228,Recorded axial demand versus IS 800 design reference. Inelastic deformation is screened separately.
+M5 L5R40,Kocaeli YX,Brace,Compression,REVIEW,1.088119387487442,S13 / 1367,Buckling strength. The shortening decides
+M5 L5R40,Kocaeli YX,Brace,Design compression reference,REVIEW,1.1969313262361863,S13 / 1367,Recorded axial demand versus IS 800 design reference. Inelastic deformation is screened separately.
+M5 L5R40,Kocaeli YX,Steel plate,"Concurrent N, M and V",REVIEW,1.367932520162493,X6_Z0-2.5_X6-8@0,"All accepted states, signed RC + embedded plate + jamb link. See L5Cuts.csv."
+M5 L5R40,Kocaeli YX,Shear wall,Net concrete shear stress,REVIEW,1.552166055832201,X12_Z28-30.5_X6-8@28,"All accepted states, signed RC + embedded plate + jamb link. See L5Cuts.csv."
+M5 L5R40,Kocaeli YX,Column,Sampled PMM,SEPARATE,1.0609876389110067,,Earlier Kocaeli report counts this comparison separately
+M5 L5R40,Kocaeli XY,Column,Bar yield reference,REVIEW,1.03282,S7 / 54 / 100054,Peak strain divided by yield strain
+M5 L5R40,Kocaeli XY,Beam,Bar yield reference,REVIEW,11.2597,S6 / 798 / 102740,Peak strain divided by yield strain
+M5 L5R40,Kocaeli XY,Column,Axial compression with gravity,REVIEW,1.6060831689677844,S1 / 985,"0.40 fck Ag, IS 13920:2016 §7.1, p. 7, for factored design forces. The strain of the core decides"
+M5 L5R40,Kocaeli XY,Coupling beam,Diagonal shear reference,REVIEW,1.1494537703132925,S5 / 593,Hinge shear divided by matched diagonal design strength. Check hinge rotation independently.
+M5 L5R40,Kocaeli XY,Coupling beam,Shear,REVIEW,1.0000247801725646,S5 / 593,Shear at which the hinge yields. A yielded beam stays at it and the rotation decides
+M5 L5R40,Kocaeli XY,Brace,Tension,REVIEW,1.018224290138383,S13 / 1238,Yield strength. The extension decides
+M5 L5R40,Kocaeli XY,Brace,Design tension reference,REVIEW,1.1200467191522212,S13 / 1238,Recorded axial demand versus IS 800 design reference. Inelastic deformation is screened separately.
+M5 L5R40,Kocaeli XY,Brace,Compression,REVIEW,1.069459514339675,S13 / 1367,Buckling strength. The shortening decides
+M5 L5R40,Kocaeli XY,Brace,Design compression reference,REVIEW,1.1764054657736427,S13 / 1367,Recorded axial demand versus IS 800 design reference. Inelastic deformation is screened separately.
+M5 L5R40,Kocaeli XY,Steel plate,"Concurrent N, M and V",REVIEW,1.643333389419979,X6_Z0-2.5_X6-8@0,"All accepted states, signed RC + embedded plate + jamb link. See L5Cuts.csv."
+M5 L5R40,Kocaeli XY,Shear wall,Net concrete shear stress,REVIEW,1.3017911597833582,Y12_Z48-51.8_X6-12@48,"All accepted states, signed RC + embedded plate + jamb link. See L5Cuts.csv."
+M5 L5R40,Kocaeli XY,Column,Sampled PMM,SEPARATE,1.2814325928405772,,Earlier Kocaeli report counts this comparison separately
+M0 Common,Loma Prieta XY,Shear wall,Total demand on gross RC reference screen,REVIEW,2.0443038912022984,S2 / Y12_Z4-8_X6-12,Member envelope or project comparison
+M0 Common,Loma Prieta XY,Shear wall,"Shear of all walls of one direction, as if they had no plate",REVIEW,1.89734289913335,S2 / All Y walls,Member envelope or project comparison
+M0 Common,Loma Prieta XY,Shear wall,"Shear of a single pier, as if it had no plate",REVIEW,1.7529558063160335,S2 / Y12_Z4-8_X6-12,Member envelope or project comparison
+M0 Common,Loma Prieta XY,Steel plate,"Axial force, bending and shear of the plate at the same time",REVIEW,1.4161999976940307,S1 / X6_Z0-2.5_X6-8,276 saved samples
+M0 Common,Loma Prieta XY,Column,Axial compression with gravity,REVIEW,1.1204671268902038,S1 / 220,Member envelope or project comparison
+M0 Common,Loma Prieta XY,Coupling beam,Shear,REVIEW,1.0000201325978,S15 / 833,Member envelope or project comparison
+M0 Common,Loma Prieta XY,Beam,Bar yield reference,REVIEW,12.7124,S17 / 538 / 101582,Member envelope or project comparison
+M0 Common,Loma Prieta XY,Coupling beam,Diagonal shear reference,REVIEW,1.1494484282733333,S15 / 833,Member envelope or project comparison
+M0 Common,Loma Prieta XY,Steel plate,"Concurrent N, M and V",REVIEW,1.4173363076981906,S1 / X6_Z0-2.5_X6-8@0 at 8.4650 s,"2,274 accepted states"
+M0 Common,Loma Prieta XY,Shear wall,Net concrete stress,REVIEW,1.6405150016590857,S2 / X12_Z4-6.5_X10-14@4 at 8.3800 s,"2,274 accepted states"
+M0 Common,Loma Prieta XY,Column,Sampled axial and biaxial bending,REVIEW,1.0322314738270504,S25 / 193 J at 9.8550 s,900 ends at 276 matched times.
+M0 Common,Loma Prieta XY,Column,Moments between samples,GAP,,—,"1,998 states without paired moments."
+M0 Common,Loma Prieta XY,Beam,Shear and torsion between samples,GAP,,—,"1,998 states without paired histories."
+M0 Common,Loma Prieta XY,Joint,Dynamic joint response,GAP,,—,Only elastic joint checks are available.
+M1 Common,Loma Prieta XY,Shear wall,Total demand on gross RC reference screen,REVIEW,2.2772825059694166,S2 / Y12_Z4-8_X6-12,Member envelope or project comparison
+M1 Common,Loma Prieta XY,Shear wall,"Shear of all walls of one direction, as if they had no plate",REVIEW,2.0699066490475797,S2 / All Y walls,Member envelope or project comparison
+M1 Common,Loma Prieta XY,Shear wall,"Shear of a single pier, as if it had no plate",REVIEW,1.952731004739834,S2 / Y12_Z4-8_X6-12,Member envelope or project comparison
+M1 Common,Loma Prieta XY,Steel plate,"Axial force, bending and shear of the plate at the same time",REVIEW,1.1979972519321183,S1 / X6_Z0-2.5_X6-8,276 saved samples
+M1 Common,Loma Prieta XY,Column,Axial compression with gravity,REVIEW,1.2358734385272845,S1 / 220,Member envelope or project comparison
+M1 Common,Loma Prieta XY,Coupling beam,Shear,REVIEW,1.000016937912731,S4 / 594,Member envelope or project comparison
+M1 Common,Loma Prieta XY,Brace,Tension,REVIEW,1.0226934512700385,S13 / 1233,Member envelope or project comparison
+M1 Common,Loma Prieta XY,Brace,Compression,REVIEW,1.080779694649448,S13 / 1229,Member envelope or project comparison
+M1 Common,Loma Prieta XY,Beam,Bar yield reference,REVIEW,13.5511,S13 / 403 / 100922,Member envelope or project comparison
+M1 Common,Loma Prieta XY,Coupling beam,Diagonal shear reference,REVIEW,1.1494447562215298,S4 / 594,Member envelope or project comparison
+M1 Common,Loma Prieta XY,Steel plate,"Concurrent N, M and V",REVIEW,1.1986508335431196,S1 / X6_Z0-2.5_X6-8@0 at 8.4100 s,"2,262 accepted states"
+M1 Common,Loma Prieta XY,Shear wall,Net concrete stress,REVIEW,1.561479278554099,S2 / X12_Z4-6.5_X10-14@4 at 8.3625 s,"2,262 accepted states"
+M1 Common,Loma Prieta XY,Brace,Design compression reference,REVIEW,1.1888576641143929,S13 / 1229,Pinned CHS comparison at saved axial demand.
+M1 Common,Loma Prieta XY,Brace,Design tension reference,REVIEW,1.1249627963970423,S13 / 1233,Pinned CHS comparison at saved axial demand.
+M1 Common,Loma Prieta XY,Column,Sampled axial and biaxial bending,REVIEW,1.020521110553173,S25 / 193 J at 9.7950 s,900 ends at 276 matched times.
+M1 Common,Loma Prieta XY,Column,Moments between samples,GAP,,—,"1,986 states without paired moments."
+M1 Common,Loma Prieta XY,Beam,Shear and torsion between samples,GAP,,—,"1,986 states without paired histories."
+M1 Common,Loma Prieta XY,Joint,Dynamic joint response,GAP,,—,Only elastic joint checks are available.
+M2 Common,Loma Prieta XY,Shear wall,Total demand on gross RC reference screen,REVIEW,2.065419330839251,S2 / Y12_Z4-8_X6-12,Member envelope or project comparison
+M2 Common,Loma Prieta XY,Shear wall,"Shear of all walls of one direction, as if they had no plate",REVIEW,1.902998852868319,S2 / All Y walls,Member envelope or project comparison
+M2 Common,Loma Prieta XY,Shear wall,"Shear of a single pier, as if it had no plate",REVIEW,1.7710619365610547,S2 / Y12_Z4-8_X6-12,Member envelope or project comparison
+M2 Common,Loma Prieta XY,Steel plate,"Axial force, bending and shear of the plate at the same time",REVIEW,1.3424144319335798,S1 / X6_Z0-2.5_X6-8,276 saved samples
+M2 Common,Loma Prieta XY,Column,Axial compression with gravity,REVIEW,1.1338823142669296,S1 / 220,Member envelope or project comparison
+M2 Common,Loma Prieta XY,Coupling beam,Shear,REVIEW,1.0000188844171332,S15 / 833,Member envelope or project comparison
+M2 Common,Loma Prieta XY,Beam,Bar yield reference,REVIEW,12.2109,S22 / 462 / 101227,Member envelope or project comparison
+M2 Common,Loma Prieta XY,Coupling beam,Diagonal shear reference,REVIEW,1.1494469935829117,S15 / 833,Member envelope or project comparison
+M2 Common,Loma Prieta XY,Steel plate,"Concurrent N, M and V",REVIEW,1.343424613481858,S1 / X6_Z0-2.5_X6-8@0 at 8.4450 s,"2,249 accepted states"
+M2 Common,Loma Prieta XY,Shear wall,Net concrete stress,REVIEW,1.6468522258879152,S2 / X12_Z4-6.5_X10-14@4 at 8.3650 s,"2,249 accepted states"
+M2 Common,Loma Prieta XY,Column,Sampled axial and biaxial bending,REVIEW,1.0299744899099061,S25 / 193 J at 9.8350 s,900 ends at 276 matched times.
+M2 Common,Loma Prieta XY,Column,Moments between samples,GAP,,—,"1,973 states without paired moments."
+M2 Common,Loma Prieta XY,Beam,Shear and torsion between samples,GAP,,—,"1,973 states without paired histories."
+M2 Common,Loma Prieta XY,Joint,Dynamic joint response,GAP,,—,Only elastic joint checks are available.
+M2 Common,Loma Prieta XY,FVD,Terminal work sign,GAP,,—,Terminal work sign unverified.
+M3 Common,Loma Prieta XY,Shear wall,Total demand on gross RC reference screen,REVIEW,2.3442203027519573,S2 / Y12_Z4-8_X6-12,Member envelope or project comparison
+M3 Common,Loma Prieta XY,Shear wall,"Shear of all walls of one direction, as if they had no plate",REVIEW,2.113371426588026,S2 / All Y walls,Member envelope or project comparison
+M3 Common,Loma Prieta XY,Shear wall,"Shear of a single pier, as if it had no plate",REVIEW,2.0101290266469136,S2 / Y12_Z4-8_X6-12,Member envelope or project comparison
+M3 Common,Loma Prieta XY,Steel plate,"Axial force, bending and shear of the plate at the same time",REVIEW,1.224235718777333,S1 / X12_Z0-2.5_X16-18,276 saved samples
+M3 Common,Loma Prieta XY,Column,Axial compression with gravity,REVIEW,1.2987189349112425,S1 / 1010,Member envelope or project comparison
+M3 Common,Loma Prieta XY,Coupling beam,Shear,REVIEW,1.000019290590681,S4 / 594,Member envelope or project comparison
+M3 Common,Loma Prieta XY,Brace,Tension,REVIEW,1.0204697722829503,S13 / 1365,Member envelope or project comparison
+M3 Common,Loma Prieta XY,Brace,Compression,REVIEW,1.0758324011485736,S13 / 1235,Member envelope or project comparison
+M3 Common,Loma Prieta XY,Beam,Bar yield reference,REVIEW,13.0525,S13 / 287 / 100395,Member envelope or project comparison
+M3 Common,Loma Prieta XY,Coupling beam,Diagonal shear reference,REVIEW,1.1494474604490585,S4 / 594,Member envelope or project comparison
+M3 Common,Loma Prieta XY,Steel plate,"Concurrent N, M and V",REVIEW,1.2252234104521744,S1 / X12_Z0-2.5_X16-18@0 at 9.5625 s,"2,275 accepted states"
+M3 Common,Loma Prieta XY,Shear wall,Net concrete stress,REVIEW,1.6066931926430672,S6 / X6_Z20-22.5_X10-14@20 at 9.6475 s,"2,275 accepted states"
+M3 Common,Loma Prieta XY,Brace,Design compression reference,REVIEW,1.1834156412634311,S13 / 1235,Pinned CHS comparison at saved axial demand.
+M3 Common,Loma Prieta XY,Brace,Design tension reference,REVIEW,1.1225167495112454,S13 / 1365,Pinned CHS comparison at saved axial demand.
+M3 Common,Loma Prieta XY,Column,Moments between samples,GAP,,—,"1,999 states without paired moments."
+M3 Common,Loma Prieta XY,Beam,Shear and torsion between samples,GAP,,—,"1,999 states without paired histories."
+M3 Common,Loma Prieta XY,Joint,Dynamic joint response,GAP,,—,Only elastic joint checks are available.
+M5 Original,Gorkha XY,Beam,Bar yield reference,REVIEW,17.5067,S13 / 287 / 100395,Review 49 member method. Signed cuts use all states.
+M5 Original,Gorkha XY,Column,Axial compression with gravity,REVIEW,1.592361932938856,S1 / 1010,Review 49 member method. Signed cuts use all states.
+M5 Original,Gorkha XY,Coupling beam,Diagonal shear reference,REVIEW,1.1494467843921763,S5 / 718,Review 49 member method. Signed cuts use all states.
+M5 Original,Gorkha XY,Coupling beam,Shear,REVIEW,1.0000187024211935,S5 / 718,Review 49 member method. Signed cuts use all states.
+M5 Original,Gorkha XY,Brace,Tension,REVIEW,1.0202697209139526,S13 / 1233 at 47.0700 s,Review 49 member method. Signed cuts use all states.
+M5 Original,Gorkha XY,Brace,Design tension reference,REVIEW,1.122296693005348,S13 / 1233 at 47.0700 s,Review 49 member method. Signed cuts use all states.
+M5 Original,Gorkha XY,Brace,Compression,REVIEW,1.0879909416923716,S13 / 1236 at 47.0000 s,Review 49 member method. Signed cuts use all states.
+M5 Original,Gorkha XY,Brace,Design compression reference,REVIEW,1.1967900358616088,S13 / 1236 at 47.0000 s,Review 49 member method. Signed cuts use all states.
+M5 Original,Gorkha XY,Steel plate,"Concurrent N, M and V",REVIEW,1.3640337679641337,S1 / X12_Z0-2.5_X16-18@0 at 47.2525 s,Review 49 member method. Signed cuts use all states.
+M5 Original,Gorkha XY,Shear wall,Net concrete stress,REVIEW,1.5029141525951184,S6 / X6_Z20-22.5_X10-14@20 at 47.0325 s,Review 49 member method. Signed cuts use all states.
+M5 Original,Gorkha XY,Column,Sampled axial and biaxial bending,REVIEW,1.0266717628873598,S2 / 1009 I at 47.1250 s,900 ends at 376 matched times.
+M5 Original,Gorkha XY,Column,Moments between samples,GAP,,—,"2,757 states without paired moments."
+M5 Original,Gorkha XY,Beam,Shear and torsion between samples,GAP,,—,"2,757 states without paired histories."
+M5 Original,Gorkha XY,Joint,Dynamic joint response,GAP,,—,Only elastic joint checks are available.
+M5 L5R40,Gorkha XY,Beam,Bar yield reference,REVIEW,11.5832,S13 / 287 / 100395,Review 49 member method. Signed cuts use all states.
+M5 L5R40,Gorkha XY,Column,Axial compression with gravity,REVIEW,1.628639710716634,S1 / 1010,Review 49 member method. Signed cuts use all states.
+M5 L5R40,Gorkha XY,Coupling beam,Diagonal shear reference,REVIEW,1.1494454322784118,S5 / 718,Review 49 member method. Signed cuts use all states.
+M5 L5R40,Gorkha XY,Coupling beam,Shear,REVIEW,1.0000175260822184,S5 / 718,Review 49 member method. Signed cuts use all states.
+M5 L5R40,Gorkha XY,Brace,Tension,REVIEW,1.0211092061708724,S13 / 1233 at 47.0650 s,Review 49 member method. Signed cuts use all states.
+M5 L5R40,Gorkha XY,Brace,Design tension reference,REVIEW,1.1232201267879598,S13 / 1233 at 47.0650 s,Review 49 member method. Signed cuts use all states.
+M5 L5R40,Gorkha XY,Brace,Compression,REVIEW,1.08801110536744,S13 / 1236 at 47.0175 s,Review 49 member method. Signed cuts use all states.
+M5 L5R40,Gorkha XY,Brace,Design compression reference,REVIEW,1.196812215904184,S13 / 1236 at 47.0175 s,Review 49 member method. Signed cuts use all states.
+M5 L5R40,Gorkha XY,Steel plate,"Concurrent N, M and V",REVIEW,1.3643130684930262,S1 / X12_Z0-2.5_X16-18@0 at 47.2525 s,Review 49 member method. Signed cuts use all states.
+M5 L5R40,Gorkha XY,Shear wall,Net concrete stress,REVIEW,1.543534594185935,S6 / X6_Z20-22.5_X10-14@20 at 47.0375 s,Review 49 member method. Signed cuts use all states.
+M5 L5R40,Gorkha XY,Column,Sampled axial and biaxial bending,REVIEW,1.2982260089045363,S2 / 1009 I at 47.1250 s,900 ends at 376 matched times.
+M5 L5R40,Gorkha XY,Column,Moments between samples,GAP,,—,"2,755 states without paired moments."
+M5 L5R40,Gorkha XY,Beam,Shear and torsion between samples,GAP,,—,"2,755 states without paired histories."
+M5 L5R40,Gorkha XY,Joint,Dynamic joint response,GAP,,—,Only elastic joint checks are available.

@@ -16,10 +16,15 @@ from pathlib import Path
 from components.nonlinear_time_history import damped_outrigger as runner, run_health
 from components.nonlinear_time_history.pilot_control import read_status
 
+CRITICAL = "OutriggerBeams/T1/Critical"
+_CRITICAL_SCRIPT = Path(__file__).resolve().parents[2] / "docs/validation/20261230_REVIEW51/critical.py"
+_CRITICAL_LAYOUTS = ("M2", "M4", "M6")
+
 # Place of the runs below the outputs folder, and the word that follows the layout in the table.
 PLACES = tuple((f"OutriggerBeams/T{arm}/{place}/Runs", f"Trial {arm}{suffix}")
                for arm in (1, 2) for place, suffix in (("Nonlinear", ""), ("Nonlinear_M0_M6", " common"))
-               ) + (("Study42/Trials/Runs", "present"), ("OutriggerBeams/B21/Nonlinear/Runs", "B21"))
+               ) + (("Study42/Trials/Runs", "present"), ("OutriggerBeams/B21/Nonlinear/Runs", "B21"),
+                    (CRITICAL + "/Runs", "T1 critical"))
 ENDS = ("Completed.json", "Failed.json", "Progress.json")
 QUEUE = "OutriggerBeams/T1/Nonlinear_M0_M6"          # the 133 short runs of M0 to M6, see nonlinear_queue.py
 
@@ -114,6 +119,41 @@ def _b21_background(folder, pid=None):
             and child_args[-5:] == [str(root / "nonlinear_run.py"), str(root.parents[2]), "Gorkha", "XY", "--run"])
 
 
+def _critical_background(folder, card, pid=None):
+    """Bind a critical trial to the worker's exact launch receipt, including before gravity."""
+    import psutil
+
+    layout = card["layout"]
+    plan = card["plan"]
+    run = f"{layout}_Kocaeli_YX_ULS_1"
+    root = folder.parents[2]
+    if (layout not in _CRITICAL_LAYOUTS or not root.match(CRITICAL) or folder.parent.parent.name != "Runs"
+            or folder.parent.name != "OutriggerBeamsT1_" + run or folder.name != run
+            or (plan["event"], plan["orientation"], plan["limit_state"], plan["peak_part"])
+            != ("Kocaeli", "YX", "ULS", 1)):
+        return False
+    receipt = json.loads((root / layout / "Launch.json").read_bytes())
+    if (receipt["layout"] != layout or receipt.get("job", folder.parent.name) != folder.parent.name
+            or type(receipt["pid"]) is not int or receipt["pid"] <= 0
+            or (pid is not None and pid != receipt["pid"])):
+        return False
+    worker = psutil.Process(receipt["pid"])
+    args = worker.cmdline()
+    if len(args) < 5:
+        return False
+    script = Path(args[-4])
+    if script != _CRITICAL_SCRIPT:
+        # The Downloads mirror can observe a process started in the main checkout.
+        import hashlib
+        if (not script.is_absolute() or not script.match("docs/validation/20261230_REVIEW51/critical.py")
+                or receipt.get("script") != hashlib.sha256(_CRITICAL_SCRIPT.read_bytes()).hexdigest()
+                or receipt["script"] != hashlib.sha256(script.read_bytes()).hexdigest()):
+            return False
+    return (worker.create_time() == receipt["birth"] and worker.name().lower() in ("python.exe", "pythonw.exe")
+            and Path(args[-3]) == root.parents[2]
+            and args[-2:] == ["--worker", layout])
+
+
 def worker_note(saved):
     """Distinguish a windowless interpreter from a possible console owner. [REF docs/source/components/ui/trial_runs.py.md]"""
     import psutil
@@ -124,6 +164,13 @@ def worker_note(saved):
     unknown = "Keep any terminal open"
     try:
         control = read_status(folder / "Control")
+        if folder.parents[2].match(CRITICAL):
+            if control and not control["live"]:
+                return ""
+            if control and any(control[k] != saved["card"]["plan"][k] for k in ("event", "orientation")):
+                return unknown
+            pid = control["pid"] if control else None
+            return "Background" if _critical_background(folder.resolve(), saved["card"], pid) else unknown
         if not control:                             # the first step comes after gravity. Until then the list of the queue knows the run
             return "Background" if _started_by_queue(folder.parents[2], saved["card"]) or _b21_background(folder) else unknown
         if not control["live"]:
@@ -154,7 +201,7 @@ def worker_note(saved):
                     and (root / "Queue.lock").read_text().strip() == str(controller.pid)):
                 return "Background"
         return "Terminal hidden" if _terminal_hidden(root, control, worker) else "Keep terminal open"
-    except (psutil.Error, OSError, ValueError, TypeError, KeyError, IndexError):
+    except (psutil.Error, OSError, ValueError, TypeError, KeyError, IndexError, OverflowError):
         return unknown
 
 
@@ -194,6 +241,19 @@ def _started_by_queue(root, card):
                for r in json.loads((root / "Queue.json").read_bytes())["runs"])
 
 
+def _critical_pending(outputs):
+    """A critical folder reserves the same job ID as its common-queue counterpart."""
+    root = Path(outputs or "", CRITICAL)
+    try:
+        if (root / "Admission.lock").exists():
+            return True
+        return any(p.is_dir() for p in (root / "Runs").iterdir())
+    except FileNotFoundError:
+        return False
+    except OSError:
+        return True
+
+
 def queue_state(outputs):
     """One sentence about the queue and the action that its button offers, or None without a queue. [REF docs/source/components/ui/trial_runs.py.md]"""
     root = Path(outputs or "", QUEUE)
@@ -211,7 +271,14 @@ def queue_state(outputs):
     if not waiting:
         return text, ""
     text += f" Next: {waiting['layout']} {waiting['event']} {waiting['orientation']}" + (f" part {waiting['part']}" if waiting["part"] > 1 else "") + "."
-    if not _queue_works(root):
+    working = _queue_works(root)
+    if _critical_pending(outputs):
+        held = (root / "PAUSE_STARTS").is_file()
+        if held:
+            text += " New runs are on hold."
+        action = "Hold new runs" if working and not held else ""
+        return text + " Start and Continue are locked until the separate critical trials are reconciled.", action
+    if not working:
         return text + " The queue program does not work at the moment.", "Start queue"
     if (root / "PAUSE_STARTS").is_file():
         return text + " New runs are on hold. Running ones go on.", "Continue queue"
@@ -224,6 +291,8 @@ def hold_queue(outputs, held):
     if held:
         mark.write_text("New runs are on hold from the trial monitor.\n", encoding="utf-8")
     else:
+        if _critical_pending(outputs):
+            raise ValueError("Reconcile the separate critical trials before releasing the common queue.")
         mark.unlink(missing_ok=True)
 
 
@@ -269,7 +338,7 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
         win = tk.Toplevel(owner, name="trial_monitor")
     else:
         win = tk.Tk()
-    win.title("OpenSees Studio   |   M0–M6   •   All running trials and sizes")
+    win.title("OpenSees Studio | Review 51 • NLTHA trials")
     win.geometry(f"{min(1540, win.winfo_screenwidth()-50)}x{min(1030, win.winfo_screenheight()-95)}")
     body = ttk.Frame(win, padding=12)
     body.pack(fill="both", expand=True)
@@ -397,6 +466,10 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
 
     def queue_action():
         action = queue_button.cget("text")
+        current = queue_state(outputs)
+        if not current or current[1] != action:
+            show_queue()
+            return
         if action == "Start queue":
             starter = Path(outputs, QUEUE, "Start_Queue.cmd")
             if starter.is_file():
@@ -404,7 +477,10 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
             else:
                 foot.configure(text="Start_Queue.cmd is missing in the folder of the queue.")
         elif action:
-            hold_queue(outputs, action == "Hold new runs")
+            try:
+                hold_queue(outputs, action == "Hold new runs")
+            except ValueError as exc:
+                foot.configure(text=str(exc))
         show_queue()
 
     def refresh(*, force=False):
@@ -420,9 +496,14 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
             rows, active, states, damped = [], [], {}, []
             for name, saved in trials:
                 row = dict(zip(COLUMNS, result_row(name, saved, alive=alive)))
-                if saved["folder"].is_relative_to(dampers.queue / "Runs"):
-                    damped.append((saved["card"]["layout"], row))
                 mode = modes[saved["folder"]]
+                if saved["folder"].is_relative_to(Path(outputs, CRITICAL, "Runs")):
+                    row["Critical"] = True
+                    if row["Status"] == "UNKNOWN" and mode == "Background":
+                        row["Status"] = "STARTING"
+                    damped.append((saved["card"]["layout"], row))
+                elif saved["folder"].is_relative_to(dampers.queue / "Runs"):
+                    damped.append((saved["card"]["layout"], row))
                 states[saved["folder"]] = row["Status"]
                 column = trial_comparison.live_column(name, saved, row["Status"], row["Time s"], mode)
                 if column:
@@ -435,8 +516,7 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
             comparison.update(active, force)
             gorkha.follow(states, force)
             dampers.follow(damped, force)
-            if force:
-                findings.refresh()
+            findings.follow(states, force)
             folders.clear()
             saved_runs.clear()
             saved_runs.update((str(saved["folder"]), (name, saved)) for name, saved in trials)
@@ -459,6 +539,7 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
         except (OSError, KeyError, TypeError, ValueError) as error:
             comparison.update([])
             dampers.follow([], force)
+            findings.follow({}, force)
             foot.configure(text=f"Check trial output. {error}")
 
     def tick():

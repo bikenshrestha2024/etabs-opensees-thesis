@@ -8,6 +8,7 @@ A trial building has its own folder, so its runs lie outside the case folders of
 | --- | --- |
 | `OutriggerBeams/T1/Nonlinear/Runs` | M5 Trial 1 |
 | `OutriggerBeams/T1/Nonlinear_M0_M6/Runs` | M0 to M6 Trial 1 common, one set of bars |
+| `OutriggerBeams/T1/Critical/Runs` | M2, M4 or M6 T1 critical, separate Kocaeli YX tests |
 | `OutriggerBeams/T2/Nonlinear/Runs` | M5 Trial 2 |
 | `OutriggerBeams/T2/Nonlinear_M0_M6/Runs` | Trial 2 common, when available |
 | `OutriggerBeams/B21/Nonlinear/Runs` | M5 B21, isolated Gorkha XY trial |
@@ -19,7 +20,7 @@ The names of the other run folders end in the number of their process. A trial f
 
 ## Live trials
 
-[Dampers M2 / M4 / M6](damper_review.py.md) compares indexed per-device demands, peak events and member evidence. Its queue line uses only the common Trial 1 runs. Choose **Member checks** on that tab to see the published P36 nonlinear member results.
+The current monitor title reads **OpenSees Studio | Review 51 • NLTHA trials**. Close and reopen the monitor to load the updated tabs. [Dampers M2 / M4 / M6](damper_review.py.md) compares indexed per-device demands, peak events and member evidence. Its activity line distinguishes common queue runs from separate critical tests. Choose **Member checks** on that tab to see the published T1 Loma Prieta XY evidence.
 
 The monitor opens on [All running trials](trial_comparison.py.md). Each active run gets a column automatically. [M5 Gorkha XY · All members](trial_gorkha.py.md) keeps all four comparison columns visible as trials finish. **Progress and individual sizes** keeps the progress table, [Trial sizes](trial_sizes.py.md), member checks and **Pin for comparison**. The main Studio form keeps its selected run on that tab. A prepared case can be viewed without starting it.
 
@@ -33,6 +34,8 @@ Above the table one line shows the queue of the 133 short runs of M0 to M6 (`que
 | Continue queue | The queue starts runs again |
 | Start queue | Starts the queue program after a restart of the PC. Finished runs are not repeated |
 
+The critical checks reuse the corresponding common trial identifiers. While critical admission is in progress or separate job folders remain under `Critical/Runs`, Studio blocks Start and Continue to avoid submitting those cases twice. The hold action remains available for a running queue. Studio rechecks the queue action on click. Reconcile the critical runs with the common queue before releasing the hold.
+
 | Worker | What to do |
 | --- | --- |
 | Original terminal | Minimize the original black terminal. Closing it can end its solver. The monitor can be closed independently. The warning clears when the terminal run ends. |
@@ -40,6 +43,8 @@ Above the table one line shows the queue of the 133 short runs of M0 to M6 (`que
 | Unverified | Studio could not verify the launch yet. Leave any original terminal open. |
 | Background | The verified trial uses the windowless interpreter or the independent batch launcher. Before its first step a run is known from the list of the working queue. Closing the monitor leaves it running. |
 | L5 batch | A separate controller owns this worker. The monitor can close. |
+
+For T1 critical, **Background** requires a Kocaeli YX job for M2, M4 or M6 and the matching process ID, creation time and layout in `Critical/<layout>/Launch.json`. Studio verifies the live Python command, including the absolute Review 51 script path, outputs folder and worker argument. When the control record appears it must agree with the launch receipt. Studio reads the launch information without changing any worker.
 
 The [single-run launcher](../../../validation/20261230_OUTRIGGER_BEAMS/nonlinear_run.py) uses pythonw and a log. The [batch](../../../validation/20261230_OUTRIGGER_BEAMS/nonlinear_queue.py) creates workers without a console. Retain the signed scripts and prepared identities. The original terminal session uses a different bar set from Trial 1 common. Never relaunch an active case to attach the monitor.
 
@@ -60,4 +65,4 @@ python -m components.ui.trial_runs <outputs folder> --gui --dampers
 
 ## Completed interval update
 
-Select **Member review** or run the module with the outputs directory and --gui --review. Six T1 and Gorkha receipts appear together. **Progress and individual sizes** also offers earlier Kocaeli reviews. Closing the monitor destroys only its readers. Nothing here starts a solver or changes a hold.
+Select **Member review** or run the module with the outputs directory and `--gui --review`. The review combines six T1 and Gorkha receipts with both earlier Kocaeli reviews. Its live counts distinguish running critical tests, pauses and verified completions. Double-click an individual row on **Progress and individual sizes** for that run’s checks. Closing the monitor destroys only its readers.

@@ -1,0 +1,87 @@
+layout,family,source,role,check,ratio,count,above,where,case,scope
+M2,Beam,Elastic,Screen,Project elastic use,0.9867208089958941,1778,0,1110 END,ESM_SLS_E_X_PM_PARALLEL_XEplus,49 elastic folders and frame checks where applicable
+M2,Column,Elastic,Screen,Project elastic use,0.5967890998444417,450,0,97,ESM_ULS_E_Y_PM_PARALLEL_YEminus,49 elastic folders and frame checks where applicable
+M2,Coupling beam,Elastic,Screen,Project elastic use,0.9308943013101492,100,0,X12_Z14.5_gap8-10,ESM_ULS_E_X_PM_PARALLEL_XEplus,49 elastic folders and frame checks where applicable
+M2,Shear wall,Elastic,Screen,Project elastic use,0.9826799327924499,225,0,Y18_Z95.8-99.6_X6-12,ESM_ULS_STABILITY_Y_PM_PARALLEL_YEplus,49 elastic folders and frame checks where applicable
+M2,Steel plate,Elastic,Comparison,plate_use,0.4287691977528121,225,0,X6_Z0-2.5_X16-18,ESM_ULS_STABILITY_X_PM_PARALLEL_XEplus,Included in elastic wall model
+M2,Steel plate,Elastic,Comparison,plate_shear_use,0.09792260963673056,225,0,X6_Z4-6.5_X6-8,MRSM_ULS_STABILITY_Y_PM_PARALLEL_YEminus,Included in elastic wall model
+M2,Coupling beam,Elastic,Comparison,IS shear reference,2.030466344806501,100,68,X12_Z14.5_gap14-16,ESM_ULS_E_X_PM_PARALLEL_XEplus,"Gross depth lower bound, separate from existing diagonal strength"
+M2,Joint,Elastic,Screen,Column strength and joint links,0.9724311633520611,900,0,335,,Elastic design cages. 36 roof strength waivers. Joint shear remains checked.
+M2,Beam,Upper case,Sensitivity,Zero residual compression,0.9999936474762702,,0,,,Alternative force assumptions
+M2,Column,Upper case,Sensitivity,2.75 sensitivity,0.9838295584479376,,0,,,Alternative force assumptions
+M2,FVD,96-mode,Screen,force,0.8812172194482057,1,0,S13,Kocaeli YX,Reduced model
+M2,FVD,96-mode,Screen,travel,0.31090570620872393,1,0,S13,Northridge XY,Reduced model
+M2,Storey,NLTHA,Screen,Drift,0.3629837019250953,50,0,22 Y,Loma Prieta XY,WITHIN · Member envelope or project comparison
+M2,Column,NLTHA,Comparison,Compression proxy,0.146956,450,0,1 1075,Loma Prieta XY,WITHIN · Publisher compression proxy. Native concrete governs.
+M2,Column,NLTHA,Screen,Shear,0.51988413486055,450,0,13 29,Loma Prieta XY,WITHIN · Member envelope or project comparison
+M2,Beam,NLTHA,Comparison,Compression proxy,0.270313,3300,0,12 396,Loma Prieta XY,WITHIN · Publisher compression proxy. Native concrete governs.
+M2,Beam,NLTHA,Screen,Shear,0.7102427645316063,3300,0,14 378,Loma Prieta XY,WITHIN · Member envelope or project comparison
+M2,Shear wall,NLTHA,Screen,Strain of the confined ends,0.267018,3200,0,1 9568,Loma Prieta XY,WITHIN · Member envelope or project comparison
+M2,Beam,NLTHA,Screen,Shear with the torsion of the same moment,0.7765044808452568,3300,0,5 810,Loma Prieta XY,WITHIN · 276 saved samples
+M2,Shear wall,NLTHA,Screen,Strain of the horizontal bars,0.03704709090909091,3200,0,7 8190,Loma Prieta XY,WITHIN · Member envelope or project comparison
+M2,Shear wall,NLTHA,Screen,Strain of the diagonal concrete,0.6001622857142858,3200,0,1 9562,Loma Prieta XY,WITHIN · Member envelope or project comparison
+M2,Shear wall,NLTHA,Comparison,Total demand on gross RC reference screen,2.065419330839251,125,47,2 Y12_Z4-8_X6-12,Loma Prieta XY,REVIEW · Member envelope or project comparison
+M2,Shear wall,NLTHA,Screen,Shear of the whole wall against its expected strength,0.42733825704896083,125,0,6 Y12_Z20-24_X6-12,Loma Prieta XY,WITHIN · Member envelope or project comparison
+M2,Shear wall,NLTHA,Screen,Shear of all walls of one direction,0.515542022168214,50,0,"6 All Y walls, plate alone",Loma Prieta XY,WITHIN · Member envelope or project comparison
+M2,Shear wall,NLTHA,Screen,Shear of a single pier,0.6172663712929435,225,0,"6 Y12_Z20-24_X6-12, plate alone",Loma Prieta XY,WITHIN · Member envelope or project comparison
+M2,Shear wall,NLTHA,Comparison,"Shear of all walls of one direction, as if they had no plate",1.902998852868319,50,27,2 All Y walls,Loma Prieta XY,REVIEW · Member envelope or project comparison
+M2,Shear wall,NLTHA,Comparison,"Shear of a single pier, as if it had no plate",1.7710619365610547,225,49,2 Y12_Z4-8_X6-12,Loma Prieta XY,REVIEW · Member envelope or project comparison
+M2,Shear wall,NLTHA,Screen,Vertical concrete strain at the wall ends,0.4196863155812025,3200,0,1 9562,Loma Prieta XY,WITHIN · Member envelope or project comparison
+M2,Shear wall,NLTHA,Screen,Vertical bar strain at the wall ends,0.19562779925763607,3200,0,1 6414,Loma Prieta XY,WITHIN · Member envelope or project comparison
+M2,Shear wall,NLTHA,Screen,Shear angle of the piers,0.08124844791924282,225,0,2 Y12_Z4-8_X6-12,Loma Prieta XY,WITHIN · Member envelope or project comparison
+M2,Shear wall,NLTHA,Screen,"Horizontal steel, minimum only for plated piers",0.2984155182973037,225,0,1 X6_Z0-2.5_X6-8,Loma Prieta XY,WITHIN · Member envelope or project comparison
+M2,Shear wall,NLTHA,Comparison,Gross RC bar reference without plate,0.9239146607887787,136,0,8 X6_Z28-30.5_X10-14,Loma Prieta XY,WITHIN · Member envelope or project comparison
+M2,Steel plate,NLTHA,Screen,Shear in the plate itself,0.27849972305639015,225,0,7 X6_Z24-26.5_X10-14,Loma Prieta XY,WITHIN · 225 pier envelopes
+M2,Steel plate,NLTHA,Comparison,"Axial force, bending and shear of the plate at the same time",1.3424144319335798,225,6,1 X6_Z0-2.5_X6-8,Loma Prieta XY,REVIEW · 276 saved samples
+M2,Column,NLTHA,Comparison,Axial compression with gravity,1.1338823142669296,450,31,1 220,Loma Prieta XY,REVIEW · Member envelope or project comparison
+M2,Coupling beam,NLTHA,Comparison,Shear,1.0000188844171332,100,83,15 833,Loma Prieta XY,REVIEW · Member envelope or project comparison
+M2,Coupling beam,NLTHA,Screen,Hinge rotation after yield,0.1927527594672021,100,0,15 833,Loma Prieta XY,WITHIN · Member envelope or project comparison
+M2,FVD,NLTHA,Screen,Force with the design margins,0.7742445167270126,2,0,13 Y,Loma Prieta XY,WITHIN · 20 legs. Margins applied once. Two axis envelopes.
+M2,FVD,NLTHA,Screen,Stroke with the design margins,0.33543075541162226,2,0,13 Y,Loma Prieta XY,WITHIN · 20 legs. Margins applied once. Two axis envelopes.
+M2,Column,NLTHA,Screen,Native confined core strain,0.14573838968299366,450,0,1 1075 / 103330,Loma Prieta XY,WITHIN · All-step concrete envelopes
+M2,Column,NLTHA,Comparison,Cover loss reference,0.25524166666666664,450,0,1 1075 / 103330,Loma Prieta XY,WITHIN · Member envelope or project comparison
+M2,Column,NLTHA,Comparison,Bar yield reference,0.867649,450,0,25 193 / 100193,Loma Prieta XY,WITHIN · Member envelope or project comparison
+M2,Beam,NLTHA,Screen,Native confined core strain,0.48137533325035586,3300,0,17 317 / 100515,Loma Prieta XY,WITHIN · All-step concrete envelopes
+M2,Beam,NLTHA,Comparison,Cover loss reference,0.8817483333333334,3300,0,17 317 / 100515,Loma Prieta XY,WITHIN · Member envelope or project comparison
+M2,Beam,NLTHA,Comparison,Bar yield reference,12.2109,3300,1465,22 462 / 101227,Loma Prieta XY,REVIEW · Member envelope or project comparison
+M2,Coupling beam,NLTHA,Comparison,Diagonal shear reference,1.1494469935829117,100,84,15 833,Loma Prieta XY,REVIEW · Member envelope or project comparison
+M2,Beam,NLTHA,Comparison,Uncapped torque sensitivity,0.7765044808452568,3300,0,5 810 / 102790,Loma Prieta XY,WITHIN · 276 saved samples
+M2,Shear wall,NLTHA,Screen,Whole pier shear,0.6172663712929435,375,0,6 Y12_Z20-24_X6-12@20,Loma Prieta XY,"WITHIN · 2,249 accepted states"
+M2,Steel plate,NLTHA,Screen,In-plane shear,0.27849972305639015,375,0,7 X6_Z24-26.5_X10-14@24,Loma Prieta XY,"WITHIN · 2,249 accepted states"
+M2,Steel plate,NLTHA,Comparison,"Concurrent N, M and V",1.343424613481858,375,7,1 X6_Z0-2.5_X6-8@0,Loma Prieta XY,"REVIEW · 2,249 accepted states"
+M2,Shear wall,NLTHA,Comparison,Net concrete stress,1.6468522258879152,375,51,2 X12_Z4-6.5_X10-14@4,Loma Prieta XY,"REVIEW · 2,249 accepted states"
+M2,Shear wall,NLTHA,Screen,Storey shear,0.515542022168214,50,0,6 Y,Loma Prieta XY,"WITHIN · 2,249 accepted states"
+M2,Column,NLTHA,Comparison,Sampled axial and biaxial bending,1.0299744899099061,248400,5,25 193 J,Loma Prieta XY,REVIEW · 900 ends at 276 matched times.
+M2,Column,NLTHA,Coverage,Moments between samples,,,,,Loma Prieta XY,"GAP · 1,973 states without paired moments."
+M2,Beam,NLTHA,Coverage,Shear and torsion between samples,,,,,Loma Prieta XY,"GAP · 1,973 states without paired histories."
+M2,Joint,NLTHA,Coverage,Dynamic joint response,,,,,Loma Prieta XY,GAP · Only elastic joint checks are available.
+M2,FVD,NLTHA,Coverage,Terminal work sign,,,,,Loma Prieta XY,GAP · Terminal work sign unverified.
+M2,Brace,NLTHA,Coverage,Steel braces,,,,,Loma Prieta XY,NA · No retained steel braces.
+M4,Beam,Elastic,Screen,Project elastic use,0.9610667358751542,1778,0,523 START,ESM_ULS_E_Y_PM_PARALLEL_YEplus,49 elastic folders and frame checks where applicable
+M4,Column,Elastic,Screen,Project elastic use,0.5869072689433442,450,0,97,ESM_ULS_E_Y_PM_PARALLEL_YEminus,49 elastic folders and frame checks where applicable
+M4,Brace,Elastic,Screen,Project elastic use,0.7030433575003321,36,0,1242,,49 elastic folders and frame checks where applicable
+M4,Coupling beam,Elastic,Screen,Project elastic use,0.9568081244517481,100,0,X12_Z14.5_gap8-10,ESM_ULS_E_X_PM_PARALLEL_XEplus,49 elastic folders and frame checks where applicable
+M4,Shear wall,Elastic,Screen,Project elastic use,0.9705220865866272,225,0,Y18_Z95.8-99.6_X6-12,ESM_ULS_STABILITY_Y_PM_PARALLEL_YEplus,49 elastic folders and frame checks where applicable
+M4,Steel plate,Elastic,Comparison,plate_use,0.4319965354135392,225,0,X6_Z0-2.5_X6-8,ESM_ULS_STABILITY_X_PM_PARALLEL_XEplus,Included in elastic wall model
+M4,Steel plate,Elastic,Comparison,plate_shear_use,0.09719321286647531,225,0,X6_Z4-6.5_X6-8,MRSM_ULS_STABILITY_Y_PM_PARALLEL_YEminus,Included in elastic wall model
+M4,Coupling beam,Elastic,Comparison,IS shear reference,2.0960964666317015,100,60,X12_Z14.5_gap14-16,ESM_ULS_E_X_PM_PARALLEL_XEplus,"Gross depth lower bound, separate from existing diagonal strength"
+M4,Joint,Elastic,Screen,Column strength and joint links,0.8646268375045726,900,0,435,,Elastic design cages. 36 roof strength waivers. Joint shear remains checked.
+M4,Beam,Upper case,Sensitivity,Zero residual compression,1.1059251686628435,,22,,,Alternative force assumptions
+M4,Column,Upper case,Sensitivity,2.75 sensitivity,1.1341634745997016,,8,12,,Alternative force assumptions
+M4,FVD,96-mode,Screen,force,0.8314083116084721,1,0,S13,Kocaeli YX,Reduced model
+M4,FVD,96-mode,Screen,travel,0.3037175245089186,1,0,S13,Northridge XY,Reduced model
+M6,Beam,Elastic,Screen,Project elastic use,0.9966051668521905,1778,0,517 END,ESM_ULS_E_Y_PM_PARALLEL_YEminus,49 elastic folders and frame checks where applicable
+M6,Column,Elastic,Screen,Project elastic use,0.5859631250013188,450,0,97,ESM_ULS_E_Y_PM_PARALLEL_YEminus,49 elastic folders and frame checks where applicable
+M6,Brace,Elastic,Screen,Project elastic use,0.6860095998569062,72,0,1242,,49 elastic folders and frame checks where applicable
+M6,Coupling beam,Elastic,Screen,Project elastic use,0.9597338396790241,100,0,X12_Z14.5_gap8-10,ESM_ULS_E_X_PM_PARALLEL_XEplus,49 elastic folders and frame checks where applicable
+M6,Shear wall,Elastic,Screen,Project elastic use,0.9629579066952527,225,0,Y12_Z28-32_X6-12,ESM_ULS_STABILITY_Y_PM_PARALLEL_YEminus,49 elastic folders and frame checks where applicable
+M6,Steel plate,Elastic,Comparison,plate_use,0.43222915434209486,225,0,X12_Z0-2.5_X6-8,ESM_ULS_STABILITY_X_PM_PARALLEL_XEminus,Included in elastic wall model
+M6,Steel plate,Elastic,Comparison,plate_shear_use,0.09730297179152837,225,0,X6_Z4-6.5_X6-8,MRSM_ULS_STABILITY_Y_PM_PARALLEL_YEminus,Included in elastic wall model
+M6,Coupling beam,Elastic,Comparison,IS shear reference,2.103592847243824,100,60,X12_Z14.5_gap14-16,ESM_ULS_E_X_PM_PARALLEL_XEplus,"Gross depth lower bound, separate from existing diagonal strength"
+M6,Joint,Elastic,Screen,Column strength and joint links,0.8585674341078382,900,0,435,,Elastic design cages. 36 roof strength waivers. Joint shear remains checked.
+M6,Beam,Upper case,Sensitivity,Zero residual compression,1.104058522907475,,40,,,Alternative force assumptions
+M6,Column,Upper case,Sensitivity,2.75 sensitivity,1.210677894497475,,8,12,,Alternative force assumptions
+M6,FVD,96-mode,Screen,force,0.8290556432122835,1,0,S13,Kocaeli YX,Reduced model
+M6,FVD,96-mode,Screen,travel,0.3016580895260339,1,0,S13,Northridge XY,Reduced model
+M6,FVD,96-mode,Screen,force,0.7495652340571893,1,0,S25,Kobe XY,Reduced model
+M6,FVD,96-mode,Screen,travel,0.19795913847678331,1,0,S25,Northridge XY,Reduced model

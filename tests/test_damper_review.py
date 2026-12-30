@@ -164,6 +164,7 @@ def test_new_t1_results_preserve_stage_and_level():
     assert len(rows) == 10
     assert rows[4][1:] == ("2,643.65", "2,494.22", "2,487.17", "2,248.70")
     assert "Kobe XY" in rows[2][4] and "Northridge XY" in rows[3][4]
+    assert float(evidence[0]["M6", "25", "5200"]["force_kN"]) == pytest.approx(1978.727584, abs=1e-5)
     assert rows[-1][2:] == ("Pending",) * 3
     for cd in ("4800", "5800"):
         assert list(review._t1_rows(evidence, cd))[-1][1:] == ("No NLTHA",) * 4
@@ -172,14 +173,15 @@ def test_new_t1_results_preserve_stage_and_level():
     assert members["Brace"] == "Absent" and members["Joint"] == "Missing"
 
 
-def test_new_t1_reader_rejects_inconsistent_margins(monkeypatch):
+@pytest.mark.parametrize("source", ["Sizing.csv", "DamperEnvelope.csv"])
+def test_new_t1_reader_rejects_inconsistent_margins(monkeypatch, source):
     from pathlib import Path
     directory = Path(__file__).resolve().parents[1] / "REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/FVD_T1"
     verified = review.plate_comparison._verified
 
     def conflicting(path, digest):
         rows = list(verified(path, digest))
-        if path.name == "Sizing.csv":
+        if path.name == source:
             rows[0]["force_check_kN"] = "99"
         return rows
 
