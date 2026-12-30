@@ -260,6 +260,13 @@ class Comparison:
         self._draw()
 
     def _heads(self):
+        # The L5R40 hold can change while the same trials keep running.
+        count = sum(r.different for r in self.rows)
+        summary = (f"Assigned sizes   ·   {len(self.labels)} running   ·   {len(self.data)} schedules loaded"
+                   f"   ·   {count} rows differ in size or count")
+        if (self.root / "Study42/Trials/PAUSE_STARTS").exists():
+            summary += "     |     L5R40 · New starts held"
+        self.summary.configure(text=summary)
         self.header.delete("all")
         for i, (p, (title, motion, clock)) in enumerate(self.labels.items()):
             x = i * self.width
@@ -279,8 +286,6 @@ class Comparison:
         self._heads()
         self.table.delete("all")
         self.fixed.delete("all")
-        count = sum(r.different for r in self.rows)
-        self.summary.configure(text=f"{n} running   ·   {len(self.data)} schedules loaded   ·   {count} rows differ in size or count")
         self.bar_switch.configure(text=f"Show bar changes ({len(self.bars)})")
         self.bar_switch.state(["!disabled" if self.bars else "disabled"])
         if self.errors:

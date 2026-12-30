@@ -6,6 +6,7 @@
 - The beam depth stays within a quarter of the shortest clear span, and no beam is wider than the column.
 - The force of a brace pair on its beam is worked out by hand for 406.4 × 20 mm. The 508 × 18 mm tube must fail the diameter over wall limit.
 - The recorded pull is the largest sum of two braces at one instant, not the sum of two separate peaks.
+- The common M5 sensitivity covers 168 distinct zones per scenario. A regression checks the link demand at beam 577, counts unique beams, and keeps the zero residual compression case separate.
 - In OpenSeesPy the released member and the fibre brace must act like a truss, and a fixed brace must not.
 - The summary must count the members that are over and keep their reasons.
 - The softest storey is found in both tests of NBC 105:2025 §5.4.1.2 from a small table with known stiffness.

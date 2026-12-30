@@ -25,6 +25,34 @@ def _run(outputs, place, run="A", folder="M5_Gorkha_XY_ULS_1", identity=True, co
     return path
 
 
+def test_assigned_sizes_refreshes_l5_hold_independently_of_trial1(tmp_path):
+    tk = pytest.importorskip("tkinter")
+    from components.ui.trial_comparison import Comparison
+    try:
+        root = tk.Tk()
+    except tk.TclError:
+        pytest.skip("No Tk display")
+    root.withdraw()
+    try:
+        view = Comparison(root, tmp_path, None)
+        trial1 = tmp_path / trial_runs.QUEUE / "PAUSE_STARTS"
+        l5 = tmp_path / "Study42/Trials/PAUSE_STARTS"
+        for marker in (trial1, l5):
+            marker.parent.mkdir(parents=True)
+        trial1.touch()
+        view.update([])
+        initial = view.summary.cget("text")
+        assert initial.startswith("Assigned sizes") and "New starts held" not in initial
+        l5.touch()
+        view.update([])
+        assert "L5R40 · New starts held" in view.summary.cget("text")
+        l5.unlink()
+        view.update([])
+        assert view.summary.cget("text") == initial and trial1.exists()
+    finally:
+        root.destroy()
+
+
 def test_all_running_groups_only_identical_floor_schedules():
     from components.ui.trial_comparison import _rows
     from components.ui.trial_sizes import _Item

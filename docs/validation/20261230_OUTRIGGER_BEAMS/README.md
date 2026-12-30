@@ -1,5 +1,7 @@
 # Beams at the outrigger and cap truss floors
 
+[Small brace changes in M5](../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/T1_BRACE_SCREEN/README.md) compares the same 56 common Trial 1 receivers under two residual compression assumptions. Run `brace_sensitivity.py <outputs> <empty folder>` to reproduce the three CSV files from existing inputs and Gorkha XY history prefixes. It never launches an analysis.
+
 Two linear trials of the beams above the steel braces at storeys 13 and 25, first in layout M5: [report](../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/OUTRIGGER_BEAMS_30/README.md). Trial 1 was then checked in all layouts with one set of bars: [report M0 to M6](../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/TRIAL1_M0_M6/README.md).
 
 | Trial | Brace (mm) | Beams above the braces (mm) | What changes from the present building L5R40 |

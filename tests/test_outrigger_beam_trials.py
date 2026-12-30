@@ -26,6 +26,37 @@ import run_trials
 import studio_and_revit
 import screen_sizes
 
+
+def test_m5_common_links_and_brace_sensitivity():
+    import brace_sensitivity as screen
+    from components.nbc105 import rc_section_design as rc
+    folder = screen.SOURCE.parent.parent / "T1_BRACE_SCREEN"
+    with (folder / "Summary.csv").open(encoding="utf-8") as stream:
+        table = {(float(r["diameter_mm"]), float(r["thickness_mm"]), float(r["share"])): r
+                 for r in csv.DictReader(stream)}
+    assert len(table) == 10
+    with (folder / "Zones.csv").open(encoding="utf-8") as stream:
+        zones = list(csv.DictReader(stream))
+    assert len(zones) == 1680
+    for (d, t, share), row in table.items():
+        parts = [r for r in zones if tuple(float(r[k]) for k in ("diameter_mm", "thickness_mm", "share")) == (d, t, share)]
+        assert len({(r["beam"], r["zone"]) for r in parts}) == 168
+        assert int(row["beams_over_after"]) == len({r["beam"] for r in parts if r["over_after"] == "True"})
+        if share == 0:
+            assert int(row["beams_over_after"]) == 56
+    r = table[406.4, 21, .3]
+    assert (int(r["zones_to_75"]), int(r["beams_to_75"]), int(r["beams_over_after"])) == (74, 26, 0)
+    # Both faces of beam 577 START have 17 bars of 16 mm. Its six 12 mm legs are at 100 mm.
+    face = rc.Face(17, 16, 1)
+    z = next(v for v in zones if v["thickness_mm"] == "21" and v["share"] == "0.3"
+             and v["beam"] == "577" and v["zone"] == "START")
+    area, stress, outer, pitch = screen.limits({"T_kNm": float(z["torque_kNm"])},
+        {"link_mm": 12, "legs_y": 6}, [face, face], float(z["shear_kN"]))
+    assert area == pytest.approx(1.03763947)
+    assert max(area * .75, stress, outer * .75, pitch * .75) <= 1
+    with pytest.raises(ValueError):
+        next(screen.screen({}, {}, {}, (406.4, 20), .4))
+
 ENGINE = '''CURRENT_STUDY = "L5R40"
 ROUND_MM = 406.4, 20
 def check(plates, PLATE, value, d, key, REQUIRED, TRIAL_SPANS):

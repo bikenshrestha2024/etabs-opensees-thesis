@@ -2,6 +2,8 @@
 
 The [live comparison](../components/ui/trial_comparison.py.md) tests verify automatic selection of live runs, grouping of identical storeys, distinct columns for two Gorkha runs, handling of missing inputs, and bar differences between equal-size members.
 
+The **Assigned sizes** test uses a temporary output folder to check that the L5R40 hold appears and clears on refresh while the column list stays unchanged and the separate Trial 1 hold remains in place.
+
 The [trial sizes](../components/ui/trial_sizes.py.md) tests check unique member counts, zone-specific reinforcement changes, replaced brace hosts, same-name run folders, incomplete inputs and changed file digests. The monitor may close while its size table is empty.
 
 [Test](../../../tests/test_trial_runs.py) · [Trial runs](../components/ui/trial_runs.py.md) · [Bar pack](../components/nonlinear_time_history/bar_pack.py.md)
