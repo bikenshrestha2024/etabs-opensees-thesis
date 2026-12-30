@@ -1,5 +1,7 @@
 # Tests of the trial runs
 
+The isolated Trial 3 tests cover all seven layouts using temporary run folders and mock processes. They check that only the matching queue and worker permit **Background**, prepared cases stay out of running counts, old holds stay unchanged, and M5 Gorkha XY never falls back to an unrelated comparison. A separate test distinguishes diagonal schedules with equal beam sizes.
+
 The [live comparison](../components/ui/trial_comparison.py.md) tests verify automatic selection of live runs, grouping of identical storeys, distinct columns for two Gorkha runs, handling of missing inputs, and bar differences between equal-size members.
 
 The [M5 comparison](../components/ui/trial_gorkha.py.md) tests cover the separate B21 path and status, partial file writes, matching by elapsed time, independently progressing clocks, missing completion receipts, different motion hashes, and closing the reader without changing worker state.

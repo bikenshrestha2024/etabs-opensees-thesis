@@ -378,6 +378,91 @@ def test_critical_worker_requires_its_own_receipt_and_matching_command(tmp_path,
     assert f"{layout} T1 critical · Kocaeli YX" in damper_review._activity(tmp_path, [(layout, row)])
 
 
+@pytest.mark.parametrize("layout", [f"M{i}" for i in range(7)])
+def test_t3_critical_live_worker_and_queue_are_separate(tmp_path, monkeypatch, layout):
+    from types import SimpleNamespace
+    import psutil
+    from components.ui import damper_review, trial_comparison, trial_sizes
+
+    assert trial_runs.monitor_study("OutriggerBeamsT3")
+    outputs = tmp_path.resolve()
+    root = outputs / trial_runs.T3_CRITICAL
+    hold = _queue(outputs, "WAITING") / "PAUSE_STARTS"
+    hold.write_text("keep")
+    run = f"{layout}_Loma-Prieta_XY_ULS_1"
+    job = f"OutriggerBeamsT3_{run}"
+    plan = dict(PLAN, event="Loma Prieta")
+    for area in ("Prepared", "Runs"):
+        path = _run(outputs, root / area, run=job, folder=run)
+        (path / "Inputs.json").write_text(json.dumps(dict(layout=layout, plan=plan)))
+        identity = dict(id=job, layout=layout, plan=plan, study="OutriggerBeamsT3")
+        (path.parent / "Identity.json").write_text(json.dumps(dict(job=identity)))
+    (name, saved), = trial_runs.runs(outputs)
+    assert name == layout + " T3 critical" and saved["folder"] == path
+    assert tuple(trial_sizes._prepared(outputs).values()) == (root / "Prepared" / job / run,)
+    row = dict(layout=layout, event=plan["event"], orientation="XY", part=1, state="RUNNING")
+    snapshot = dict(pid=44, runs=[row, dict(row, state="WAITING", event="Gorkha")])
+    (root / "Queue.json").write_text(json.dumps(snapshot))
+    assert "offline" in trial_runs._t3_summary(outputs)
+    (root / "Queue.lock").write_text("44")
+    args = ["python.exe", "-B", str(root / "nonlinear_run.py"), str(outputs), plan["event"], "XY",
+            "--part", "1", "--layout", layout, "--place", "Critical", "--run", "--log", str(root / "Logs" / (job + ".log"))]
+    worker = SimpleNamespace(name=lambda: "python.exe", create_time=lambda: 20, ppid=lambda: 44, cmdline=lambda: args)
+    owner = SimpleNamespace(name=lambda: "pythonw.exe", create_time=lambda: 10, pid=44, children=lambda: [worker],
+                            cmdline=lambda: ["pythonw.exe", str(root / "nonlinear_queue.py"), str(outputs), "--run"])
+    monkeypatch.setattr(psutil, "Process", lambda pid: {44: owner, 55: worker}[pid])
+    control = {}
+    monkeypatch.setattr(trial_runs, "read_status", lambda path: control)
+    note = trial_runs._t3_summary(outputs)
+    assert "1 active" in note and f"Next {layout} Gorkha XY" in note
+    assert trial_runs.worker_note(saved) == "Background"
+    assert trial_runs.close_notice([(name, saved)]) == "You can close this monitor."
+    assert trial_comparison.live_column(name, saved, "STARTING", "", "Background")[1][0] == layout + " · T3 critical"
+    control.update(live=True, pid=55, updated=25, event="Loma Prieta", orientation="XY")
+    assert trial_runs.worker_note(saved) == "Background"
+    for ix, wrong in ((2, "nonlinear_run.py"), (3, str(outputs.parent)), (4, "Gorkha"), (5, "YX"), (7, "2"),
+                      (9, "M8"), (11, "Nonlinear"), (12, "--prepare"), (14, str(root / "other.log"))):
+        previous, args[ix] = args[ix], wrong
+        assert trial_runs.worker_note(saved).startswith("Keep")
+        args[ix] = previous
+    control["updated"] = 15
+    assert trial_runs.worker_note(saved).startswith("Keep")
+    (root / "Queue.lock").write_text("33")
+    assert "offline" in trial_runs._t3_summary(outputs)
+    assert hold.read_text() == "keep" and not (root / "PAUSE_STARTS").exists()
+    if layout in ("M2", "M4", "M6"):
+        activity = dict(Status="RUNNING", Critical=True, T3=True, Pair="Loma Prieta", Dir="XY")
+        assert name in damper_review._activity(hold.parent, [(layout, activity)])
+
+
+def test_t3_diagonals_are_visible_even_when_gross_sections_match():
+    from components.ui.trial_comparison import _rows
+    from components.ui.trial_sizes import _wall_rows
+
+    header = dict(geometry=dict(tw_m=.6, depth_m=1.5, ln_m=2.))
+    def column(diameter):
+        beams = [dict(beam=f"X6_Z{z}_gap8-10", diagonal_bars=[14, diameter], diagonal_angle_deg=24.75,
+                      diagonal_hoops_mm=[16, 50, 2]) for z in (2.5, 6.5)]
+        return list(_wall_rows(dict(walls=[], coupling_beams=beams), header, [], lambda z: 1 + z // 4000, []))
+    rows = list(_rows([column(32), column(36), None], diagonals=True))
+    detail, = (r for r in rows if r.family == "Diagonals")
+    assert detail.different and detail.where == "1–2" and detail.values[-1] is None
+    assert "14Ø32" in detail.values[0] and "24.75°" in detail.values[0] and "ties Ø16 @ 50" in detail.values[0]
+    assert not next(r for r in rows if r.family == "Coupling beam").different
+
+
+def test_t3_gorkha_no_fallback_to_earlier_comparisons(tmp_path):
+    from components.ui.trial_review import _has_gorkha_comparison
+
+    for study in ("T1", "T3"):
+        folder = _run(tmp_path, f"OutriggerBeams/{study}/Critical/Runs", run=f"OutriggerBeams{study}_M5_Gorkha_XY_ULS_1")
+        (folder.parent / "Finished.json").write_text("{}")
+        assert not _has_gorkha_comparison(folder)
+    folder = _run(tmp_path, "OutriggerBeams/T1/Nonlinear/Runs", run="OutriggerBeamsT1_M5_Gorkha_XY_ULS_1")
+    (folder.parent / "Finished.json").write_text("{}")
+    assert _has_gorkha_comparison(folder)
+
+
 def test_critical_reservation_blocks_common_start_and_continue_but_allows_hold(tmp_path, monkeypatch):
     root = _queue(tmp_path, "WAITING")
     critical = tmp_path / trial_runs.CRITICAL

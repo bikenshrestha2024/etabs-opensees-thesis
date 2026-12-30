@@ -27,3 +27,7 @@ The wall strips are 564 mm thick, so the bar ratios of the panels grow by 600 / 
 ## Controlled comparison
 
 Designed RC frames now read the column and beam options separately. A plain core uses the cover law and records its actual material and strain limits. A confined core uses hoop geometry. Treat earlier unconfined requests as unverified until checked against actual material tags. The beam axial release is independent of this switch.
+
+## Review 57
+
+Confined frame sections reject nonfinite strengths, a cutoff at or before peak, and invalid Concrete04 tangent stiffness. An optional hoops.cross_tie_mm allows smaller internal ties. The outer two legs retain the hoop area and each interior leg contributes its actual area. Physical restraint lines stay at their original positions. The T3 baseline uses the original single diameter and passes this check.

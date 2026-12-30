@@ -1,0 +1,16 @@
+layout,family,rows,flagged_rows,distinct_flagged_ids,reason,scope
+M1,beams,1730,38,14,SECTION_TOO_SMALL_FOR_SHEAR,Separate zero residual design search with adjacent-force sensitivity. Not installed-member NLTHA.
+M1,columns,450,6,6,SECTION_TOO_SMALL_FOR_BENDING,Separate zero residual design search with adjacent-force sensitivity. Not installed-member NLTHA.
+M1,coupling,100,8,8,NO_DIAGONAL_BAR_CHOICE,Separate zero residual design search with adjacent-force sensitivity. Not installed-member NLTHA.
+M3,beams,1748,92,32,SECTION_TOO_SMALL_FOR_SHEAR,Separate zero residual design search with adjacent-force sensitivity. Not installed-member NLTHA.
+M3,columns,450,10,10,SECTION_TOO_SMALL_FOR_BENDING,Separate zero residual design search with adjacent-force sensitivity. Not installed-member NLTHA.
+M3,coupling,100,4,4,NO_DIAGONAL_BAR_CHOICE,Separate zero residual design search with adjacent-force sensitivity. Not installed-member NLTHA.
+M4,beams,1738,66,24,SECTION_TOO_SMALL_FOR_SHEAR,Separate zero residual design search with adjacent-force sensitivity. Not installed-member NLTHA.
+M4,columns,450,4,4,SECTION_TOO_SMALL_FOR_BENDING,Separate zero residual design search with adjacent-force sensitivity. Not installed-member NLTHA.
+M4,coupling,100,4,4,NO_DIAGONAL_BAR_CHOICE,Separate zero residual design search with adjacent-force sensitivity. Not installed-member NLTHA.
+M5,beams,1776,168,56,SECTION_TOO_SMALL_FOR_SHEAR,Separate zero residual design search with adjacent-force sensitivity. Not installed-member NLTHA.
+M5,columns,450,10,10,SECTION_TOO_SMALL_FOR_BENDING,Separate zero residual design search with adjacent-force sensitivity. Not installed-member NLTHA.
+M5,coupling,100,4,4,NO_DIAGONAL_BAR_CHOICE,Separate zero residual design search with adjacent-force sensitivity. Not installed-member NLTHA.
+M6,beams,1756,120,42,SECTION_TOO_SMALL_FOR_SHEAR,Separate zero residual design search with adjacent-force sensitivity. Not installed-member NLTHA.
+M6,columns,450,4,4,SECTION_TOO_SMALL_FOR_BENDING,Separate zero residual design search with adjacent-force sensitivity. Not installed-member NLTHA.
+M6,coupling,100,8,8,NO_DIAGONAL_BAR_CHOICE,Separate zero residual design search with adjacent-force sensitivity. Not installed-member NLTHA.

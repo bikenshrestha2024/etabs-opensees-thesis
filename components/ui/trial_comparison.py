@@ -25,7 +25,7 @@ class _Row(NamedTuple):
         return len(set(self.values) - {None}) > 1
 
 
-def _counts(items):
+def _counts(items, diagonals=False):
     if items is None:
         return None
     members = defaultdict(dict)
@@ -35,13 +35,16 @@ def _counts(items):
             objects = members[r.family, r.floor]
             if objects.setdefault(r.member, r.size) != r.size:
                 raise ValueError(f"Conflicting sections on {r.member}")
+            if diagonals and r.family == "Coupling beam":
+                members["Diagonals", r.floor][r.member] = r.detail or "Unknown"
     return {key: "\n".join(f"{s}  ({n})" for s, n in sorted(Counter(group.values()).items(), key=lambda v: (-v[1], v[0])))
             for key, group in members.items()}
 
 
-def _rows(columns):
-    data = [_counts(items) for items in columns]
-    for family in _FAMILIES:
+def _rows(columns, *, diagonals=False):
+    data = [_counts(items, diagonals) for items in columns]
+    families = (*_FAMILIES, "Diagonals") if diagonals else _FAMILIES
+    for family in families:
         floors = sorted({s for col in data if col for k, s in col if k == family})
         groups = defaultdict(list)
         for s in floors or [0]:
@@ -254,7 +257,8 @@ class Comparison:
 
     def _rebuild(self):
         columns = [self.data.get(p) for p in self.labels]
-        self.rows = list(_rows(columns)) if self.data else []
+        show_diagonals = any(p.match("OutriggerBeams/T3/Critical/Runs/*/*") for p in self.labels)
+        self.rows = list(_rows(columns, diagonals=show_diagonals)) if self.data else []
         self.bars = list(_bar_changes(columns)) if len(self.data) > 1 else []
         self.totals = list(_bar_summary(self.bars, self.labels, self.data))
         self._draw()

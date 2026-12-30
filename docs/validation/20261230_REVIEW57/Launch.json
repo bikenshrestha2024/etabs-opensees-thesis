@@ -1,0 +1,67 @@
+{
+  "held_at_snapshot": [
+    "P36",
+    "L5R40",
+    "T1 common"
+  ],
+  "scope": "One historical launch snapshot. Elapsed solver time only. See live Studio for current progress and verified reports for member checks.",
+  "recorded_utc": "2026-12-30T18:31:25+00:00",
+  "study": "OutriggerBeamsT3",
+  "baseline_commit": "bf7d816a9cb22a8832ff550cbff5c5f417e5dfeb",
+  "controller_sha256": "ba36950707a56120b61f3fd20bfdbbb111aa614f6da5bedeca01880218fdb462",
+  "counts": {
+    "RUNNING": 4,
+    "WAITING": 3
+  },
+  "intervals": [
+    {
+      "job": "OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1",
+      "state": "RUNNING",
+      "target_s": 7.5,
+      "identity_sha256": "1fd8ec62c10315e33cf02750a586ebee9459083226747d70e3acd16339f47d53",
+      "stage": "STEP",
+      "elapsed_s": 0.665
+    },
+    {
+      "job": "OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1",
+      "state": "RUNNING",
+      "target_s": 5.5,
+      "identity_sha256": "e44eb9b21d03d5cfc78d7676ae78a6be8e824f50ffd9af84a0f7d67bc75d216f",
+      "stage": "STEP",
+      "elapsed_s": 0.44
+    },
+    {
+      "job": "OutriggerBeamsT3_M6_Gorkha_XY_ULS_1",
+      "state": "RUNNING",
+      "target_s": 7.5,
+      "identity_sha256": "81b030ef00442fa45ed533509f0bd044c40db4beb380f3036438b6786e3b45c6",
+      "stage": "STEP",
+      "elapsed_s": 0.2225
+    },
+    {
+      "job": "OutriggerBeamsT3_M5_Gorkha_XY_ULS_1",
+      "state": "RUNNING",
+      "target_s": 7.5,
+      "identity_sha256": "7e96c02e5ac3225fd9ff607db431c8be0db530d5e8a1950a06b1e4d4fe22f443",
+      "stage": "SETUP"
+    },
+    {
+      "job": "OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1",
+      "state": "WAITING",
+      "target_s": 5.5,
+      "identity_sha256": "3b2903ea71ee796bdc4e2cb5b8d65d5328e556da3f3be1e7a76f517dd5867581"
+    },
+    {
+      "job": "OutriggerBeamsT3_M1_Gorkha_XY_ULS_1",
+      "state": "WAITING",
+      "target_s": 7.5,
+      "identity_sha256": "0df356a3a539970e23a7fff50a209efedca9caf7fa31a07102e0d26a0d558be2"
+    },
+    {
+      "job": "OutriggerBeamsT3_M3_Gorkha_XY_ULS_1",
+      "state": "WAITING",
+      "target_s": 7.5,
+      "identity_sha256": "17b929d101b32da5f2fd9e025035ad8a1355e5c8ea301915c5f01e5ec5886801"
+    }
+  ]
+}

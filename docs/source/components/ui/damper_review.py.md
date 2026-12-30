@@ -1,5 +1,9 @@
 # Damper sizing for M2, M4 and M6
 
+The activity line distinguishes **T3 critical** from **T1 critical** and **T1 common**. Live clocks and partial peaks do not enter indexed comparisons or establish a new member pass.
+
+The **Member review** tab shows [local T3 summaries](trial_t3_reports.py.md) at the top when a T3 interval finishes. The local counts stay separate from the number of indexed reviews. Missing reports and ratios rounded to 1.000 require review. Double-click the trial on **Progress and individual sizes** for the underlying local checks and Office files.
+
 [Module](../../../../components/ui/damper_review.py) · [Live trials](trial_runs.py.md) · [Tests](../../tests/test_damper_review.py.md)
 
 In either Studio, open **Live trials** and choose **Dampers M2 / M4 / M6**. The command line can open the same tab directly.
@@ -46,7 +50,11 @@ The Review 55 tab retains its 13 ordered decisions. Red marks EXCEEDS and HOLD. 
 
 ## Review 56
 
-**Sizing by storey** opens Review 56 first. Its 13 decisions come from the indexed `REVIEW_56/Decision56.csv` in the same order and colours as Review 55. The D1 release row also appears at the top in red when it is on HOLD. Review 56 uses M50. This comparison supersedes the earlier M65 and M70 estimates. Reviews 55, 54 and 53 remain accessible with their own verified Office links above the Review 52 baseline. Changing tabs leaves the assignments and queues untouched.
+Review 56 reads 13 decisions from the indexed `REVIEW_56/Decision56.csv` in the same order and colours as Review 55. The D1 release row also appears at the top in red when it is on HOLD. Review 56 uses M50 in the wall study. The M65 and M70 estimates are superseded.
+
+## Review 57
+
+**Sizing by storey** opens Review 57 first. Its 13 ordered lines come from the indexed `REVIEW_57/Decision57.csv`. The status colours and red HOLD notice follow Review 56. The M45 grade gives 36 MPa unconfined in the project library. The specified 50 MPa unconfined value is a ceiling. Confined strengths apply only to effectively restrained cores. Trial 3 elastic results remain separate from checks that apply revised capacities to saved forces from earlier buildings. The prior tabs for Reviews 53–56 keep their own verified Office links above the Review 52 baseline. Changing tabs leaves all assignments and queues untouched.
 
 ## Trial 3 sizes
 

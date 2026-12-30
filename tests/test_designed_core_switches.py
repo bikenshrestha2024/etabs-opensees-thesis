@@ -78,3 +78,45 @@ def test_reject_inconsistent_core_pair_before_creating_materials(frame, monkeypa
     with pytest.raises(ValueError, match="core"):
         built.frames(payload)
     built.ops.uniaxialMaterial.assert_not_called()
+
+
+@pytest.mark.parametrize("peak,cutoff", [(0.011, 0.01), (0.01, 0.01), (0.0, 0.01),
+                                          (float('nan'), 0.01), (0.005, float('inf'))])
+def test_bad_cutoff_does_not_register_a_law(frame, monkeypatch, peak, cutoff):
+    built, _ = frame
+    monkeypatch.setattr(dr, "frame_core", lambda *a, **kw: dict(fcc=60., ecc=peak, ecu=cutoff))
+    with pytest.raises(ValueError, match="Concrete04|finite"):
+        built.section(*dr.column_section(built.design["columns"][0], 40.))
+    assert not built.ops.mock_calls and not built.sections and not built.materials
+
+
+def test_review57_mixed_legs_preserve_actual_positions(frame):
+    built, _ = frame
+    built.fy = 550.
+    built.coefficient = .6
+    row = dict(size_mm=1400., bars_per_side=15, bar_mm=40., fck_MPa=50.,
+               hoops=dict(hoop_mm=16., spacing_mm=60., legs=8))
+    section = dr.column_section(row, 40.)
+    with pytest.raises(ValueError, match="crushing"):
+        built.section(*section)
+    assert not built.ops.mock_calls
+    first = built.section(*section, cross_tie_mm=12.)
+    data = built.rows[-1]
+    assert data["cross_tie_mm"] == 12.
+    assert data["core_law"][3] < data["core_law"][2] < 0
+    assert data["fco_MPa"] == 40.
+    assert data["cover_law"][1] == -40000.
+    assert built.section(*section, cross_tie_mm=12.) == first
+    assert built.section(*section, cross_tie_mm=10.) != first
+    assert built.rows[-1]["fcc_MPa"] < data["fcc_MPa"]
+
+
+def test_tie_diameter_flows_through_frame_rows(frame):
+    built, payload = frame
+    built.design["columns"][0]["hoops"]["cross_tie_mm"] = 12.
+    built.frames(payload)
+    assert "cross_tie_mm" not in built.rows[0]
+    assert built.rows[1]["cross_tie_mm"] == 12.
+    bad = dr.column_section(built.design["columns"][0], 40.)
+    with pytest.raises(ValueError, match="Interior ties"):
+        built.section(*bad, cross_tie_mm=0.)

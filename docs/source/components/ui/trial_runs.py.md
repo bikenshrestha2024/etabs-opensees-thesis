@@ -11,6 +11,7 @@ A trial building has its own folder, so its runs lie outside the case folders of
 | `OutriggerBeams/T1/Critical/Runs` | M2, M4 or M6 T1 critical, separate Kocaeli YX tests |
 | `OutriggerBeams/T2/Nonlinear/Runs` | M5 Trial 2 |
 | `OutriggerBeams/T2/Nonlinear_M0_M6/Runs` | Trial 2 common, when available |
+| `OutriggerBeams/T3/Critical/Runs` | M0 to M6 T3 critical, independent of Trial 1 |
 | `OutriggerBeams/B21/Nonlinear/Runs` | M5 B21, isolated Gorkha XY trial |
 | `Study42/Trials/Runs` | M5 present, the building with 55 mm plates in storeys 1 to 5 |
 
@@ -20,7 +21,13 @@ The names of the other run folders end in the number of their process. A trial f
 
 ## Live trials
 
-The current monitor title reads **OpenSees Studio | Review 51 • NLTHA trials**. Close and reopen the monitor to load the updated tabs. [Dampers M2 / M4 / M6](damper_review.py.md) compares indexed per-device demands, peak events and member evidence. Its activity line distinguishes common queue runs from separate critical tests. Choose **Member checks** on that tab to see the published T1 Loma Prieta XY evidence.
+The monitor title carries the latest sizing review number. [Dampers M2 / M4 / M6](damper_review.py.md) compares indexed per-device demands, peak events and member evidence. Its activity line distinguishes common queue runs from separate critical tests. Choose **Member checks** on that tab to see the published T1 Loma Prieta XY evidence.
+
+Both Trial 3 Studio editions provide **Live trials & sizes**. The **T3 critical** line shows the isolated queue snapshot, including finished, waiting and active counts, holds and next motion. A missing controller lock or a mismatched process leaves only saved counts. The controls on the **Trial 1 common** line belong exclusively to Trial 1. The T3 line has no start or resume button.
+
+For T3, **Background** requires the matching job identity and queue entry, the queue owner and its Python child, the exact worker command including layout, event, axis, part and log, and consistent process creation times. A trusted child can appear during setup before the first control update. Closing the monitor only closes the reader. Hibernation pauses the PC.
+
+When a T3 run finishes, the **Member checks** column shows the status of its [local report](trial_t3_reports.py.md), including gaps and rounded values. Double-click the row to inspect the summary or open its Excel and Word files.
 
 The monitor opens on [All running trials](trial_comparison.py.md). Each active run gets a column automatically. [M5 Gorkha XY · All members](trial_gorkha.py.md) keeps all four comparison columns visible as trials finish. **Progress and individual sizes** keeps the progress table, [Trial sizes](trial_sizes.py.md), member checks and **Pin for comparison**. The main Studio form keeps its selected run on that tab. A prepared case can be viewed without starting it.
 
@@ -85,4 +92,8 @@ The Review 55 tab preserves the earlier sizing comparison.
 
 ## Review 56
 
-The monitor title follows the latest sizing review. The sizing command opens the M50 comparison in Review 56 first. The M65 and M70 estimates are superseded. Earlier tabs and Trial 3 remain separate. Reading indexed decisions and opening verified Word or Excel files leave worker controls and assignments unchanged.
+Review 56 keeps its own sizing tab. The M65 and M70 estimates are superseded.
+
+## Review 57
+
+The monitor title follows the latest sizing review. Sizing opens Review 57 first and retains Reviews 53–56 and the separate Trial 3 view. The notice identifies M45, the unconfined ceiling of 50 MPa and the difference between Trial 3 elastic checks and historical nonlinear comparisons. Reading the decisions and opening verified Office reports leave worker controls and assignments unchanged.

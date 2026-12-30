@@ -45,3 +45,7 @@ Both tables are in the Excel and Word files of the [size report](sizing_schedule
 - J. B. Mander, M. J. N. Priestley and R. Park, *Theoretical Stress-Strain Model for Confined Concrete*, Journal of Structural Engineering 114(8) (1988) 1804–1826, [doi:10.1061/(ASCE)0733-9445(1988)114:8(1804)](https://doi.org/10.1061/(ASCE)0733-9445(1988)114:8(1804)).
 - IS 456:2000 §38.1.
 - ASCE/SEI 41-17 §10.3.3.1, p. 149.
+
+## Review 57
+
+The displayed confined strengths follow the same optional cross-tie diameter and Concrete04 validity checks as the designed frame section. The report distinguishes the unconfined input, confined peak and material cutoff.

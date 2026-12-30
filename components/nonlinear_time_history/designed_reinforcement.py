@@ -78,7 +78,7 @@ def column_bars(size, per_side, diameter, edge, bundle=1, corner=0):
 
 
 @lru_cache(None)
-def confined_concrete(width, depth, cover, hoop, spacing, bar, across_width, across_depth, fco, eps_co, fyh, coefficient):
+def confined_concrete(width, depth, cover, hoop, spacing, bar, across_width, across_depth, fco, eps_co, fyh, coefficient, *, cross_tie_mm=None):
     """Hoop-confined strength and strains; only bars held by a hoop leg count as restrained.
 
     [REF L031 Mander et al. (1988), doi:10.1061/(ASCE)0733-9445(1988)114:8(1804) Eqs. 5, 22-24 and 29, as in the existing column option]
@@ -86,10 +86,19 @@ def confined_concrete(width, depth, cover, hoop, spacing, bar, across_width, acr
     from components.sections.column_confinement_option import ASSUMPTIONS
     from components.sections.mander_confinement import rectangular_confinement_from_detailing
 
+    # Keep physical support positions for effectiveness. Only the transverse
+    # area changes when the interior legs differ from the two outside legs.
+    def effective_legs(lines):
+        if cross_tie_mm is None:
+            return lines
+        if not (math.isfinite(cross_tie_mm) and 0 < cross_tie_mm <= hoop and lines > 2):
+            raise ValueError("Interior ties require more than two lines and a positive diameter no larger than the hoop.")
+        return 2 + (lines - 2) * (cross_tie_mm / hoop) ** 2
+
     result = rectangular_confinement_from_detailing(
         width_mm=width, depth_mm=depth, cover_mm=cover, hoop_diameter_mm=hoop, hoop_spacing_mm=spacing,
         longitudinal_bar_diameter_mm=bar, bars_along_width=across_width, bars_along_depth=across_depth,
-        legs_x=across_depth, legs_y=across_width, fco_mpa=fco, fyh_mpa=fyh, eps_co=eps_co,
+        legs_x=effective_legs(across_depth), legs_y=effective_legs(across_width), fco_mpa=fco, fyh_mpa=fyh, eps_co=eps_co,
         hoop_ultimate_strain=ASSUMPTIONS["hoop_ultimate_strain"], ecu_coefficients=(coefficient,))
     return dict(fcc=result["fcc_mpa"], ecc=result["eps_cc"], ecu=result["eps_cu_by_coefficient"][str(coefficient)])
 
@@ -113,10 +122,29 @@ def column_section(row, cover):
     return ("COLUMN", size, size, row["fck_MPa"], bars, cover, hoops["hoop_mm"], hoops["spacing_mm"], row["bar_mm"], hoops["legs"], hoops["legs"])
 
 
-def frame_core(section, fco, eps_co, fyh, coefficient):
+def frame_core(section, fco, eps_co, fyh, coefficient, *, cross_tie_mm=None):
     """Confined concrete inside the hoops of a beam or column. [REF docs/source/components/nonlinear_time_history/designed_reinforcement.py.md]"""
     _, width, depth, _, _, cover, hoop, spacing, tie_bar, across_width, across_depth = section
-    return confined_concrete(width, depth, cover, hoop, spacing, tie_bar, across_width, across_depth, fco, eps_co, fyh, coefficient)
+    return confined_concrete(width, depth, cover, hoop, spacing, tie_bar, across_width, across_depth, fco, eps_co, fyh, coefficient,
+                             cross_tie_mm=cross_tie_mm)
+
+
+def checked_concrete04(core, fco, eps, member):
+    """Require a realizable compressive branch before any OpenSees call.
+
+    [REF https://openseespydoc.readthedocs.io/en/latest/src/Concrete04.html]
+    [REF docs/source/components/nonlinear_time_history/designed_reinforcement.py.md]
+    """
+    strength, peak, cutoff = core["fcc"], core["ecc"], core["ecu"]
+    if not all(math.isfinite(x) and x > 0 for x in (strength, peak, cutoff, fco, eps)):
+        raise ValueError(f"{member}: invalid concrete properties. Expected finite positive magnitudes.")
+    if cutoff <= peak:
+        raise ValueError(f"{member}: Concrete04 crushing strain {cutoff:.8g} must exceed peak strain {peak:.8g}. "
+                         "Review the actual hoop and cross-tie layout before running.")
+    modulus = 2e3 * fco / eps
+    if not math.isfinite(modulus) or modulus <= 1e3 * strength / peak:
+        raise ValueError(f"{member}: Concrete04 initial tangent must exceed the peak secant.")
+    return ["Concrete04", -strength * 1e3, -peak, -cutoff, modulus]
 
 
 def wall_end_core(row, bar, hoops, fco, eps_co, fyh, coefficient, cover=40.):
@@ -194,26 +222,27 @@ class DesignedModel:
 
     # --- frames ---
 
-    def section(self, kind, width, depth, fck, bars, cover, hoop, spacing, tie_bar, across_width, across_depth, torsion_factor=1., confined=True):
+    def section(self, kind, width, depth, fck, bars, cover, hoop, spacing, tie_bar, across_width, across_depth, torsion_factor=1., confined=True, *, cross_tie_mm=None):
         """Fibre section with cover, hoop-confined core and every bar. ``confined=False`` gives the core the plain concrete of the cover, for comparison only.
 
         [REF docs/source/components/nonlinear_time_history/designed_reinforcement.py.md]
         """
         from components.sections.definitions import RC_SECTION_CONFIG, rectangular_torsion_J
 
-        key = (kind, width, depth, fck, tuple(bars), cover, hoop, spacing, tie_bar, across_width, across_depth, torsion_factor, confined)
+        key = (kind, width, depth, fck, tuple(bars), cover, hoop, spacing, tie_bar, across_width, across_depth, torsion_factor, confined, cross_tie_mm)
         if key in self.sections:
             return self.sections[key]
         grade, ops = self._grade(fck), self.ops
         fco, eps = grade["fc_cylinder_mpa"], abs(grade["eps_c0"])
         frame = self.card["frame_section"]
         core = (frame_core((kind, width, depth, fck, bars, cover, hoop, spacing, tie_bar, across_width, across_depth),
-                           fco, eps, self.fy, self.coefficient) if confined
+                           fco, eps, self.fy, self.coefficient, cross_tie_mm=cross_tie_mm) if confined
                 else dict(fcc=fco, ecc=eps, ecu=abs(frame["cover_epsU"])))
         cover_law = ["Concrete01", -fco * 1e3, -eps, 0., frame["cover_epsU"]]
-        core_law = ["Concrete04", -core["fcc"] * 1e3, -core["ecc"], -core["ecu"], 2e3 * fco / eps] if confined else cover_law
+        core_law = (checked_concrete04(core, fco, eps, f"{kind} {width:g} x {depth:g} mm, ties at {spacing:g} mm")
+                    if confined else cover_law)
         cover_tag = self._material(("cover", fck), *cover_law)
-        core_tag = self._material(("core", *core.values()), *core_law) if confined else cover_tag
+        core_tag = self._material(("core", *core_law), *core_law) if confined else cover_tag
         bar_tag = self._bar()
         tag = self.sections[key] = FRAME_TAG_BASE + len(self.sections)
         template = next(v for k, v in RC_SECTION_CONFIG.items() if ("BEAM" in k) == (kind == "BEAM"))
@@ -242,6 +271,8 @@ class DesignedModel:
                               # Outermost fibre of each material, measured from the section centre
                               fibre_points_m=dict(COVER=[h - inset / side / 2, b - b / cover_over], CORE=[cy - cy / across, cz - cz / over],
                                                   STEEL=[max(v[0] for v in bars) / 1e3, max(v[1] for v in bars) / 1e3])))
+        if cross_tie_mm is not None:
+            self.rows[-1]["cross_tie_mm"] = cross_tie_mm
         return tag
 
     def frames(self, payload, torsion=None):
@@ -255,10 +286,10 @@ class DesignedModel:
             section = beam_section(row, cover["BEAM"])
             for i in row["segments"]:
                 out[i] = self.section(*section, (torsion or {}).get(str(payload["frames"][i].get("object")), 1.),
-                                      confined=self.frame_cores["BEAM"])
+                                      confined=self.frame_cores["BEAM"], cross_tie_mm=row["hoops"].get("cross_tie_mm"))
         for row in self.design["columns"]:
             out[row["segment"]] = self.section(*column_section(row, cover["COLUMN"]),
-                                               confined=self.frame_cores["COLUMN"])
+                                               confined=self.frame_cores["COLUMN"], cross_tie_mm=row["hoops"].get("cross_tie_mm"))
         wanted = {i for i, f in enumerate(payload["frames"]) if f["category"] in ("BEAM", "COLUMN")}
         if set(out) != wanted:
             raise ValueError(f"The reinforcement design covers {len(out)} of {len(wanted)} beam and column elements.")

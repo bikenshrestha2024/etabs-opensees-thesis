@@ -17,6 +17,7 @@ from components.nonlinear_time_history import damped_outrigger as runner, run_he
 from components.nonlinear_time_history.pilot_control import read_status
 
 CRITICAL = "OutriggerBeams/T1/Critical"
+T3_CRITICAL = "OutriggerBeams/T3/Critical"
 _CRITICAL_SCRIPT = Path(__file__).resolve().parents[2] / "docs/validation/20261230_REVIEW51/critical.py"
 _CRITICAL_LAYOUTS = ("M2", "M4", "M6")
 
@@ -24,14 +25,14 @@ _CRITICAL_LAYOUTS = ("M2", "M4", "M6")
 PLACES = tuple((f"OutriggerBeams/T{arm}/{place}/Runs", f"Trial {arm}{suffix}")
                for arm in (1, 2) for place, suffix in (("Nonlinear", ""), ("Nonlinear_M0_M6", " common"))
                ) + (("Study42/Trials/Runs", "present"), ("OutriggerBeams/B21/Nonlinear/Runs", "B21"),
-                    (CRITICAL + "/Runs", "T1 critical"))
+                    (CRITICAL + "/Runs", "T1 critical"), (T3_CRITICAL + "/Runs", "T3 critical"))
 ENDS = ("Completed.json", "Failed.json", "Progress.json")
 QUEUE = "OutriggerBeams/T1/Nonlinear_M0_M6"          # the 133 short runs of M0 to M6, see nonlinear_queue.py
 
 
 def monitor_study(study):
     """Share trial monitoring without enabling the P36 queue controls. [REF docs/source/components/ui/trial_runs.py.md]"""
-    return study in ("Depth650_4000", "OutriggerBeamsT1", "OutriggerBeamsT2", "OutriggerBeamsB21")
+    return study in ("Depth650_4000", "OutriggerBeamsT1", "OutriggerBeamsT2", "OutriggerBeamsT3", "OutriggerBeamsB21")
 
 
 def check_queue_selection(folders):
@@ -154,6 +155,96 @@ def _critical_background(folder, card, pid=None):
             and args[-2:] == ["--worker", layout])
 
 
+def _t3_controller(root, snapshot):
+    """A queue snapshot alone may outlive its controller."""
+    import psutil
+
+    lock = root / "Queue.lock"
+    if not lock.is_file():
+        return None
+    pid = int(lock.read_text().strip())
+    if pid <= 0 or pid != snapshot["pid"]:
+        return None
+    try:
+        owner = psutil.Process(pid)
+        args = owner.cmdline()
+    except psutil.NoSuchProcess:
+        return None
+    if (owner.create_time() <= lock.stat().st_mtime and "--run" in args
+            and owner.name().lower() in ("python.exe", "pythonw.exe")
+            and any(Path(s) == root / "nonlinear_queue.py" for s in args)):
+        return owner
+    return None
+
+
+def _t3_background(folder, card, control):
+    """Recognise only the isolated queue's windowless child, including before Control exists."""
+    import psutil
+
+    root = folder.parents[2]
+    layout, plan = card["layout"], card["plan"]
+    event, axis, part = plan["event"], plan["orientation"], plan["peak_part"]
+    run = f"{layout}_{event.replace(' ', '-')}_{axis}_ULS_{part}"
+    job = "OutriggerBeamsT3_" + run
+    if (layout not in {f"M{i}" for i in range(7)} or axis not in ("XY", "YX") or plan["limit_state"] != "ULS"
+            or folder != root / "Runs" / job / run or not root.match(T3_CRITICAL)):
+        return False
+    bound = json.loads((folder.parent / "Identity.json").read_bytes())["job"]
+    if (bound["id"], bound["study"], bound["layout"], bound["plan"]) != (job, "OutriggerBeamsT3", layout, plan):
+        return False
+    snapshot = json.loads((root / "Queue.json").read_bytes())
+    owner = _t3_controller(root, snapshot)
+    if not owner or not any((r["layout"], r["event"], r["orientation"], r["part"]) == (layout, event, axis, part)
+                            for r in snapshot["runs"]):
+        return False
+    workers = [psutil.Process(control["pid"])] if control else owner.children()
+    for worker in workers:
+        args = worker.cmdline()
+        if (worker.ppid() != owner.pid or worker.create_time() < owner.create_time()
+                or (control and worker.create_time() > control["updated"])
+                or worker.name().lower() not in ("python.exe", "pythonw.exe")
+                or str(root / "nonlinear_run.py") not in args):
+            continue
+        tail = args[args.index(str(root / "nonlinear_run.py")) + 1:]
+        if (len(tail) == 12 and tail[:3] == [str(root.parents[2]), event, axis]
+                and tail[-3:] == ["--run", "--log", str(root / "Logs" / (job + ".log"))]
+                and dict(zip(tail[3:9:2], tail[4:9:2])) == {"--layout": layout, "--place": "Critical", "--part": str(part)}):
+            return True
+    return False
+
+
+def _t3_summary(outputs):
+    """Read the separate Trial 3 queue without exposing its controls to the monitor."""
+    import psutil
+    from collections import Counter
+
+    root = Path(outputs, T3_CRITICAL).resolve()
+    file = root / "Queue.json"
+    if not file.is_file():
+        return ""
+    label = "T3 critical · M0–M6"
+    try:
+        snapshot = json.loads(file.read_bytes())
+        rows = snapshot["runs"]
+        counts = Counter(row["state"] for row in rows)
+        waiting = next((row for row in rows if row["state"] == "WAITING"), None)
+        head = f"{label}   ·   {counts['DONE']}/{len(rows)} finished   ·   {counts['WAITING']} waiting"
+        if counts["STOPPED"]:
+            head += f"   ·   {counts['STOPPED']} ended early"
+        if not (counts["WAITING"] or counts["RUNNING"]):
+            return head
+        if not _t3_controller(root, snapshot):
+            return head + "   ·   Saved queue, controller offline"
+        head += f"   ·   {counts['RUNNING']} active"
+        if (root / "PAUSE_STARTS").is_file():
+            return head + "   ·   New starts held"
+        if waiting:
+            head += f"   ·   Next {waiting['layout']} {waiting['event']} {waiting['orientation']} · Part {waiting['part']}"
+        return head
+    except (psutil.Error, OSError, ValueError, KeyError, TypeError, OverflowError):
+        return label + "   ·   Queue status unavailable"
+
+
 def worker_note(saved):
     """Distinguish a windowless interpreter from a possible console owner. [REF docs/source/components/ui/trial_runs.py.md]"""
     import psutil
@@ -164,11 +255,13 @@ def worker_note(saved):
     unknown = "Keep any terminal open"
     try:
         control = read_status(folder / "Control")
-        if folder.parents[2].match(CRITICAL):
+        if folder.parents[2].match(CRITICAL) or folder.parents[2].match(T3_CRITICAL):
             if control and not control["live"]:
                 return ""
             if control and any(control[k] != saved["card"]["plan"][k] for k in ("event", "orientation")):
                 return unknown
+            if folder.parents[2].match(T3_CRITICAL):
+                return "Background" if _t3_background(folder.resolve(), saved["card"], control) else unknown
             pid = control["pid"] if control else None
             return "Background" if _critical_background(folder.resolve(), saved["card"], pid) else unknown
         if not control:                             # the first step comes after gravity. Until then the list of the queue knows the run
@@ -350,6 +443,7 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
     add_hibernate_button(bar).pack(side="right")
     notice = ttk.Label(body, foreground="#8d4100", wraplength=950)
     notice.pack(fill="x", pady=(8, 6))
+    t3_text = ttk.Label(body, foreground="#09576b", wraplength=1120)
     line = ttk.Frame(body)
     queue_text = ttk.Label(line, foreground="#09576b", wraplength=930)
     queue_text.pack(side="left", fill="x", expand=True)
@@ -372,7 +466,7 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
     split.add(sizes.box, weight=3)
     cols = ("Case", "Pair", "Dir", "Status", "Time s", "Worker", "Pace", "Left h", "Member checks")
     grid = ttk.Treeview(panel, columns=cols, show="headings", height=7, selectmode="browse")
-    for column, size in zip(cols, (160, 100, 45, 135, 118, 144, 124, 58, 211)):
+    for column, size in zip(cols, (160, 100, 45, 135, 118, 144, 124, 58, 280)):
         grid.heading(column, text=column)
         grid.column(column, width=size, minwidth=size, anchor="center")
     for direction, side, fill, view in (("horizontal", "bottom", "x", grid.xview), ("vertical", "right", "y", grid.yview)):
@@ -455,6 +549,12 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
             open_folder(folder, parent=win, title="Trial folder")
 
     def show_queue():
+        t3 = _t3_summary(outputs)
+        if t3:
+            t3_text.configure(text=t3)
+            t3_text.pack(fill="x", pady=(0, 6), before=book)
+        else:
+            t3_text.pack_forget()
         state = queue_state(outputs)
         if state is None:
             line.pack_forget()
@@ -500,8 +600,10 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
             for name, saved in trials:
                 row = dict(zip(COLUMNS, result_row(name, saved, alive=alive)))
                 mode = modes[saved["folder"]]
-                if saved["folder"].is_relative_to(Path(outputs, CRITICAL, "Runs")):
+                place = saved["folder"].parents[2]
+                if place.match(T3_CRITICAL) or place.match(CRITICAL):
                     row["Critical"] = True
+                    row["T3"] = place.match(T3_CRITICAL)
                     if row["Status"] == "UNKNOWN" and mode == "Background":
                         row["Status"] = "STARTING"
                     damped.append((saved["card"]["layout"], row))

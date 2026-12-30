@@ -10,7 +10,7 @@ from collections import Counter
 from pathlib import Path
 from tkinter import font, ttk
 
-from components.ui import plate_comparison, trial_review
+from components.ui import plate_comparison, trial_review, trial_t3_reports as t3
 
 _LEVELS = (("M2", "13"), ("M4", "13"), ("M6", "13"), ("M6", "25"))
 _LAYOUTS = ("M2", "M4", "M6")
@@ -224,7 +224,7 @@ def _activity(root, rows):
         state = row["Status"]
         if case not in _LAYOUTS or state in ("Interval done", "Full record"):
             continue
-        trial = "T1 critical" if row.get("Critical") else "T1 common"
+        trial = "T3 critical" if row.get("T3") else "T1 critical" if row.get("Critical") else "T1 common"
         label = f"{case} {trial} · {row['Pair']} {row['Dir']} · {state.lower()}"
         if state in ("RUNNING", "Ended early"):
             if row.get("Time s"):
@@ -284,6 +284,22 @@ _FINISHED = ("Interval done", "Full record", "Trial (partial)")
 
 def _review_rows(root, states, *, current=False):
     """Use the same indexed checks and local receipt matching as the individual review."""
+    # The isolated T3 office files are generated locally, independently of the report index.
+    for folder, state in states.items():
+        if state not in _FINISHED or not t3.applies(folder):
+            continue
+        layout, _, suffix = folder.name.partition("_")
+        motion = suffix.partition("_ULS_")[0].replace("_", " ").replace("-", " ")
+        name = (f"{layout} T3 critical", motion)
+        try:
+            local = t3.read(folder)
+            plate = next((r["ratio"] for r in local["rows"] if r.get("key") == "plate_use"), "—")
+            status = local["summary"] + (f" · {local['near']} ≈1" if local["near"] else "")
+            yield (*name, status, *(str(local[k]) for k in ("screens", "over", "refs", "gaps")), plate, "—")
+        except t3.Pending as exc:
+            yield (*name, str(exc), *("—",) * 6)
+        except trial_review._ERRORS:
+            yield (*name, "Check T3 report", *("—",) * 6)
     entries = (trial_review._current_sources(root) if current else trial_review._sources(root)).values()
     for item in sorted(entries, key=lambda r: ("closed" not in r, r["layout"], r["event"], r["axis"])):
         variant = item["variant"] if "closed" in item else item["study"]
@@ -318,16 +334,18 @@ def _review_status(rows, states):
 
     reviewed = sum(row[2] == "Reviewed" for row in rows)
     indexed = sum(row[2] == "Indexed" for row in rows)
+    local = sum(row[2].startswith("Local · rounded") for row in rows)
     complete = sum(s in _FINISHED for s in states.values())
     active = [p for p, s in states.items() if s in ACTIVE]
-    critical = sum(p.parents[2].match("OutriggerBeams/T1/Critical") for p in active)
+    critical = sum(p.parents[2].match("OutriggerBeams/T1/Critical") or
+                   p.parents[2].match("OutriggerBeams/T3/Critical") for p in active)
     paused = sum(s in ("PAUSED LIVE", "PAUSE REQUESTED") for s in states.values())
     interrupted = sum(s == "Ended early" for s in states.values())
     other = len(states) - complete - len(active) - paused - interrupted
     parts = [f"{reviewed} of {complete} completed intervals reviewed", f"{len(active)} running"]
     if critical:
         parts[-1] += f" ({critical} critical test{'s' if critical != 1 else ''})"
-    for count, label in ((interrupted, "ended early · no review"), (paused, "paused or pausing"),
+    for count, label in ((local, "T3 local summaries"), (interrupted, "ended early · no review"), (paused, "paused or pausing"),
                          (other, "other states"), (indexed, "indexed only")):
         if count:
             parts.append(f"{count} {label}")
@@ -458,11 +476,15 @@ def _limits56(folder):
     return _saved_limits(folder, 56)
 
 
-_SIZING_READERS = {56: _limits56, 55: _limits55, 54: _limits54, 53: _limits53}
+def _limits57(folder):
+    return _saved_limits(folder, 57)
+
+
+_SIZING_READERS = {57: _limits57, 56: _limits56, 55: _limits55, 54: _limits54, 53: _limits53}
 LATEST_SIZING_REVIEW = max(_SIZING_READERS)
 _SIZING_NOTICE = (
-    "M50 grade limit. M65 and M70 estimates are superseded. Trial 3 is separate.\n"
-    "Unconfined input in MPa · M50 library 40 · direct comparison 50. Confined peaks apply only inside effective hoops."
+    "Review 57 retains M45 (36 MPa unconfined). The unconfined limit is 50 MPa. M65 and M70 estimates are superseded.\n"
+    "Trial 3 elastic results are separate from checks using earlier nonlinear forces. Confined peaks apply only inside effective hoops."
 )
 
 
@@ -521,7 +543,7 @@ class ReviewPanel:
         panes = ttk.Panedwindow(self.box, orient="vertical")
         panes.pack(fill="both", expand=True)
         for text, titles, height in (
-            ("Completed intervals   ·   Amber marks references or gaps. Kocaeli reports sampled PMM separately and omits gap counts.",
+            ("Completed intervals   ·   T3 local ratios are rounded. Open the run on Progress for checks and Office files. Amber marks references or gaps.",
              ("Trial", "Motion", "Review", "Screens", "Over", "Refs > 1", "Gaps", "Plate ref.", "PMM sample"), 9),
             ("Loma Prieta M0–M3 only   ·   Plate mm at S1 / S2 / S6. See Sizing by storey for all nine intervals.",
              ("Option at saved forces", "M2 ratio¹", "Max M0–M3", "Stress case", "Weight or PMM bound"), 9),
@@ -616,7 +638,7 @@ class ReviewPanel:
         for ext, label in (("docx", "Word"), ("xlsx", "Excel")):  # Buttons first, so a long text never pushes them out.
             ttk.Button(bar, text=label, command=lambda k=ext: self._open_file(folder / f"Final_Sizes_M0-M6.{k}")).pack(side="right", padx=3)
         ttk.Label(bar, text="Trial 3, the same in all layouts   ·   Use is demand over strength, 1.000 is the limit   ·   "
-                  "No nonlinear run of Trial 3 yet, so nonlinear values come from Trial 1", foreground="#09576b").pack(side="left")
+                  "Nonlinear values in this schedule come from Trial 1", foreground="#09576b").pack(side="left")
         ttk.Label(win, text=_SIZING_NOTICE,
                   foreground="#8d4100", padding=(6, 0, 6, 6)).pack(anchor="w")
         models = ttk.Frame(win, padding=(6, 0, 6, 6))
@@ -690,6 +712,8 @@ class ReviewPanel:
         receipts = [f for p, state in states.items() if state in _FINISHED
                     for f in (p.parent / "Finished.json", p.parent / "Identity.json", p / "Inputs.json",
                               p / "Completed.json", p / "Failed.json")]
+        receipts.extend(f for p, state in states.items() if state in _FINISHED and t3.applies(p)
+                        for f in t3.report_files(p))
         try:
             version = tuple(states.items()), tuple(f.stat().st_mtime_ns if f.is_file() else None
                                                   for f in [index, *receipts])
@@ -710,8 +734,8 @@ class ReviewPanel:
             for grid, rows in zip(self.grids, tables, strict=True):
                 _fill(grid, rows)
             for i, row in enumerate(tables[0]):
-                tag = ("over" if row[2] == "Check receipt" or int(row[4]) else
-                       "missing" if int(row[5]) or row[6] not in ("—", "0") else "plain")
+                tag = ("over" if row[2] in ("Check receipt", "Check T3 report") or row[4] not in ("—", "0") else
+                       "missing" if row[5] != "0" or row[6] not in ("—", "0") else "plain")
                 self.grids[0].item(self.grids[0].get_children()[i], tags=(tag,))
             for i, row in enumerate(tables[1]):
                 if any(float(v.split()[-1]) > 1 for v in row[1:] if v != "—" and not v.endswith("kN")):

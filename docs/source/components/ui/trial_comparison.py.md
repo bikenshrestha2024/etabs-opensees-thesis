@@ -1,5 +1,7 @@
 # All running trials
 
+When a **T3 critical** column is present, the **Diagonals** rows show coupling beam bar sets, angles, ties and clear spans by storey alongside the section dimensions. Equal section dimensions can have different reinforcement. Missing inputs remain unavailable until the saved assignment passes its file checks.
+
 [Comparison](../../../../components/ui/trial_comparison.py) · [Monitor](trial_runs.py.md) · [Input checks](trial_sizes.py.md) · [Tests](../../../../tests/test_trial_runs.py)
 
 **Assigned sizes** shows the sections supplied to each run before analysis. Use member checks to review actual demand. The summary reads `Study42/Trials/PAUSE_STARTS` on every refresh. **L5R40 · New starts held** applies only to future L5R40 runs. Active trials keep their columns and the Trial 1 queue has its own status.

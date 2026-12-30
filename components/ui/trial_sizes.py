@@ -156,14 +156,23 @@ def _wall_rows(bars, header, plates, floor, levels):
         v, h, end = w["web_bars"], w["horizontal_bars"], w["end_bars"]
         ends = f"ends {end[0]}Ø{end[1]:g}" if end else "no separate end bars"
         details = f"Web Ø{v[0]:g} @ {v[1]:g}   ·   horizontal Ø{h[0]:g} @ {h[1]:g}   ·   {ends}"
+        hoop = w.get("end_hoops")
+        if hoop and end:
+            details += f"   ·   hoops Ø{hoop['hoop_mm']:g} @ {hoop['spacing_mm']:g}"
         yield _Item(level, "Shear wall", w["pier"], _pair(gross, w["length_mm"]), "", details)
         yield _Item(level, "Steel plate", w["pier"], f"{t:g} mm", "", f"{net:g} mm net concrete in {gross:g} mm gross")
     g = header["geometry"]
     for beam in bars["coupling_beams"]:
         z = float(beam["beam"].split("_Z")[1].split("_")[0])
         n, dia = beam["diagonal_bars"]
+        detail = f"{n}Ø{dia:g} diagonal"
+        if "diagonal_angle_deg" in beam:
+            detail += f" {beam['diagonal_angle_deg']:g}°"
+        if beam.get("diagonal_hoops_mm"):
+            d, pitch = beam["diagonal_hoops_mm"][:2]
+            detail += f"   ·   ties Ø{d:g} @ {pitch:g}"
         yield _Item(floor(round(z * 1000)), "Coupling beam", beam["beam"], _pair(g["tw_m"] * 1000, g["depth_m"] * 1000),
-                    "", f"{n}Ø{dia:g} diagonal   ·   {1000 * g['ln_m']:g} mm clear")
+                    "", f"{detail}   ·   {1000 * g['ln_m']:g} mm clear")
 
 
 def _schedule(folder, outputs):
@@ -179,6 +188,10 @@ def _schedule(folder, outputs):
                                          "expected_model_sha256", "coupling_beam_demand_sha256")), "run configuration")
     root = Path(run["model_folder"]).resolve()
     _require(root.is_relative_to(outputs.resolve()) and root.name == card["layout"], "trial model location")
+    if folder.parents[2].match("OutriggerBeams/T3/Critical"):
+        _require(job["study"] == "OutriggerBeamsT3"
+                 and root == outputs.resolve() / "OutriggerBeams/T3/Cases" / card["layout"],
+                 "Trial 3 study and layout")
     cfg = _read(root / "OpenSees_Complete_Model_Config_V118.json", card["config_sha256"])
     bars = _read(folder / "Reinforcement_Design.json", run["expected_reinforcement_sha256"])
     header = _read(folder / "Coupling_Beam_Strength.json", run["coupling_beam_demand_sha256"])
@@ -234,6 +247,7 @@ def _prepared(outputs):
     roots = [("L5R40", "Study42/Trials/OtherInspected"), ("L5R40", "Study42/Trials/InspectedV2")]
     roots += [(f"T{arm} common", f"OutriggerBeams/T{arm}/Nonlinear_M0_M6/Prepared") for arm in (1, 2)]
     roots.append(("B21", "OutriggerBeams/B21/Nonlinear/Prepared"))
+    roots.append(("T3 critical", "OutriggerBeams/T3/Critical/Prepared"))
     return {f"{name}   ·   {path.parent.name}": path.parent
             for name, root in roots for path in sorted((outputs / root).glob("*/*/Inputs.json"))}
 
@@ -417,8 +431,8 @@ class SizePanel:
             return
         detail = self.detail.get()
         columns = ([("Storey", 65), ("Member", 122), ("Object / pier / device", 181), ("Zone", 78),
-                    ("Size mm / FVD", 151), ("Bars mm / assignment", 405),
-                    ("Pinned size", 150), ("Pinned bars / assignment", 405)] if detail else
+                    ("Size mm / FVD", 151), ("Bars mm / assignment", 520),
+                    ("Pinned size", 150), ("Pinned bars / assignment", 520)] if detail else
                    [("Member", 140), ("Section mm / FVD", 200), ("Storeys", 156), ("Count", 80),
                     ("Pinned storeys", 156), ("Pinned count", 104)])
         if not self.pinned:

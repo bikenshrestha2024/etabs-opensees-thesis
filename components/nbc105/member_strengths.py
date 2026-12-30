@@ -80,7 +80,8 @@ def concrete_rows(design):
                 core, hoops = _cage(row, *at), tuple(row["diagonal_hoops_mm"][:2])
             else:
                 section = _section(group, row, cover)
-                core, hoops = model.frame_core(section, *at), (row["hoops"]["hoop_mm"], row["hoops"]["spacing_mm"])
+                core = model.frame_core(section, *at, cross_tie_mm=row["hoops"].get("cross_tie_mm"))
+                hoops = (row["hoops"]["hoop_mm"], row["hoops"]["spacing_mm"])
             same[_size(group, row), row["fck_MPa"]].append((core, hoops))
         for (size, fck), found in sorted(same.items()):
             grade, cores = model.DesignedModel._grade(fck), [c for c, _ in found if c]
@@ -180,7 +181,9 @@ def moment_rows(design):
             section, axial = _section(group, row, cover), row.get("N_kN") or 0.
             grade = model.DesignedModel._grade(row["fck_MPa"])
             fco = grade["fc_cylinder_mpa"]
-            squash = _squash(section, model.frame_core(section, fco, abs(grade["eps_c0"]), fy, resolve_ecu_coefficient()), fco, fy)
+            core = model.frame_core(section, fco, abs(grade["eps_c0"]), fy, resolve_ecu_coefficient(),
+                                    cross_tie_mm=row["hoops"].get("cross_tie_mm"))
+            squash = _squash(section, core, fco, fy)
             for direction, sign, key in turns:
                 plain, held = (bend(section, fy, axial, sign, confined) for confined in (False, True))
                 ductility = lambda found: found[2] / found[1] if found[1] else None

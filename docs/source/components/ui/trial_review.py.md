@@ -1,5 +1,7 @@
 # Checks for a completed trial
 
+The M5 Gorkha XY shortcut is restricted to the four registered comparison folders. T3 critical uses its own [local report reader](trial_t3_reports.py.md). The progress label distinguishes pending receipts, local results, missing files and a mismatched report. Ratios rounded to 1.000 stay open. T3 results never inherit an earlier M5 review.
+
 [Module](../../../../components/ui/trial_review.py) · [Monitor](trial_runs.py.md) · [Tests](../../tests/test_trial_runs.py.md)
 
 Double-click a completed trial or select **Member checks**. Amber marks comparisons above one or missing data. The sampled column check uses axial force and both moments at the same time. Clear **Above 1 or missing** to view every group. A blank ratio means the member is absent or the evidence is missing, as indicated in the Result column. Select a row to read its basis.

@@ -1,0 +1,295 @@
+"""Local Trial 3 summaries. [REF docs/source/components/ui/trial_t3_reports.py.md]"""
+
+from __future__ import annotations
+
+import csv
+import hashlib
+import json
+import math
+import xml.etree.ElementTree as ET
+from collections import Counter
+from pathlib import Path
+from zipfile import BadZipFile, ZipFile
+
+
+class Pending(ValueError):
+    """The controller may still be writing the report. [REF docs/source/components/ui/trial_t3_reports.py.md]"""
+
+
+def applies(folder):
+    """Check the exact variant before opening local files. [REF docs/source/components/ui/trial_t3_reports.py.md]"""
+    return Path(folder).match("OutriggerBeams/T3/Critical/Runs/*/*")
+
+
+def report_files(folder):
+    """The isolated controller writes these files after Finished.json. [REF docs/source/components/ui/trial_t3_reports.py.md]"""
+    base = folder.parents[2] / "Reports" / folder.parent.name
+    return tuple(
+        base / name
+        for name in (
+            "Run_Report.json",
+            "Member_Checks.csv",
+            "Run_Report.xlsx",
+            "Run_Report.docx",
+        )
+    )
+
+
+def _check(ok, message):
+    if not ok:
+        raise ValueError("Check T3 " + message)
+
+
+def _bound(path, digest):
+    data = path.read_bytes()
+    _check(hashlib.sha256(data).hexdigest() == digest, path.name)
+    return json.loads(data)
+
+
+def _finished(folder):
+    """Check the controller's small receipts only. Never load a history."""
+    from components.nonlinear_time_history.result_book import _title
+
+    _check(
+        applies(folder) and not (folder / "Failed.json").exists(),
+        "run or failure marker",
+    )
+    parent = folder.parent
+    if (
+        not (folder / "Completed.json").is_file()
+        or not (parent / "Finished.json").is_file()
+    ):
+        raise Pending("Awaiting final receipt")
+    end = json.loads((parent / "Finished.json").read_bytes())
+    identity = _bound(parent / "Identity.json", end["identity_sha256"])
+    done = _bound(folder / "Completed.json", end["completed_sha256"])
+    card = _bound(folder / "Inputs.json", identity["inputs_sha256"])
+    job, plan, layout = identity["job"], card["plan"], card["layout"]
+    setup = _bound(folder.parents[2] / "Setup.json", identity["setup_sha256"])
+    run = f"{layout}_{plan['event'].replace(' ', '-')}_{plan['orientation']}_ULS_{plan['peak_part']}"
+    _check(
+        end["run"] == folder.name == run
+        and parent.name == job["id"] == "OutriggerBeamsT3_" + run
+        and setup["study"] == job["study"] == "OutriggerBeamsT3"
+        and job["layout"] == layout
+        and job["plan"] == plan
+        and plan["limit_state"] == "ULS"
+        and plan["level"] == "NONLINEAR_RC"
+        and done["model_sha256"]
+        == card["model_sha256"]
+        == job["model_sha256"]
+        == setup["cases"][layout]["model_sha256"]
+        and done["status"] == "NONLINEAR_RC_PROCESS_FINISHED",
+        "model or interval identity",
+    )
+    (case,) = done["summary"]["cases"]
+    gate = end["gate"]
+    _check(
+        case["pair_id"] == plan["event"]
+        and case["orientation"] == plan["orientation"]
+        and case["status"] == "COMPLETED_TRUNCATED_TRIAL"
+        and gate == case["completion_gate"]
+        and gate["accepted_states"] == end["cuts"]["states"] > 0
+        and end["cuts"]["peak_matches"] == 375
+        and gate["time_monotonic"]
+        and gate["accepted_channels_finite"]
+        and math.isclose(gate["achieved_time_s"], plan["duration_s"], abs_tol=1e-7),
+        "completion evidence",
+    )
+    title = _title(
+        {
+            "plan": plan,
+            "result": case,
+            "complete": False,
+            "time": [gate["achieved_time_s"]],
+        }
+    )
+    return layout, title, case
+
+
+def _gap(
+    check, family="Report", note="This local report has no result for this check."
+):
+    return {
+        "member": family,
+        "check": check,
+        "status": "GAP",
+        "ratio": "",
+        "location": "—",
+        "basis": note,
+    }
+
+
+def _checks(path, layout, drift):
+    from components.nonlinear_time_history.record_demands import CHECKS
+
+    expected = {
+        f"{spec.member}: {spec.title}": (key, spec) for key, spec in CHECKS.items()
+    }
+    absent = set()
+    if layout in ("M0", "M2"):
+        absent.add("Braces")
+    if layout not in ("M2", "M4", "M6"):
+        absent.add("Dampers")
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        rows = list(csv.DictReader(stream))
+    if not rows:
+        raise Pending("Member checks pending")
+    seen = set()
+    for row in rows:
+        key, spec = expected.pop(row["check"])
+        _check(
+            spec.member not in absent
+            and row["decides"] == ("no" if spec.side else "yes")
+            and row["basis"] == spec.basis
+            and row["unit"] == spec.unit,
+            "check basis",
+        )
+        demand, limit, ratio = map(float, (row["demand"], row["limit"], row["use"]))
+        _check(
+            all(math.isfinite(v) for v in (demand, limit, ratio))
+            and demand >= 0
+            and limit > 0
+            and ratio >= 0
+            and abs(demand / limit - ratio) <= 0.000501 + ratio * 0.000011,
+            "rounded demand and limit",
+        )
+        if key == "drift":
+            _check(
+                row["member"] in drift
+                and math.isclose(demand, max(drift.values()), rel_tol=1e-5)
+                and math.isclose(demand, drift[row["member"]], rel_tol=1e-5),
+                "CSV drift against final record",
+            )
+        seen.add(key)
+        if ratio == 1:
+            status = "ROUND"
+        elif spec.side:
+            status = "REVIEW" if ratio > 1 else "REFERENCE"
+        else:
+            status = "OVER" if ratio > 1 else "WITHIN"
+        yield {
+            "key": key,
+            "member": spec.member,
+            "check": spec.title,
+            "status": status,
+            "ratio": row["use"],
+            "location": f"S{row['storey']} / {row['member']}",
+            "basis": f"{'Reference' if spec.side else 'Screen'} · {row['demand']} / {row['limit']} {spec.unit} · {spec.basis}",
+        }
+    _check("drift" in seen, "CSV identity")
+    for key, spec in expected.values():
+        if spec.member not in absent:
+            yield _gap(spec.title, spec.member)
+    for member in sorted(absent):
+        yield {
+            "member": member,
+            "check": "Assignment",
+            "status": "NA",
+            "ratio": "",
+            "location": "—",
+            "basis": "Absent in this layout.",
+        }
+
+
+def read(folder):
+    """Bind local report data to the selected job. [REF docs/source/components/ui/trial_t3_reports.py.md]"""
+    layout, title, case = _finished(folder)
+    card, checks, excel, word = report_files(folder)
+    _check(
+        all(p.resolve() == p.absolute() for p in (card, checks, excel, word)),
+        "report location",
+    )
+    if not card.is_file():
+        raise Pending("T3 report not available")
+    report = json.loads(card.read_bytes())
+    _check(
+        (report["layout"], report["run"], report["status"], report["design_acceptance"])
+        == (layout, title, case["status"], "NOT_VERIFIED"),
+        "report card",
+    )
+    drift = {
+        a: max(
+            float(case[f"max_{point}_drift_{a}"]) for point in ("floor_edge", "story")
+        )
+        for a in "XY"
+    }
+    _check(all(math.isfinite(v) and v >= 0 for v in drift.values()), "drift")
+    rows = (
+        list(_checks(checks, layout, drift))
+        if checks.is_file()
+        else [_gap("Member checks pending")]
+    )
+    rows.extend(_gap(name, "Missing table") for name in report["missing"])
+    rows.extend(
+        (
+            _gap("Axial and biaxial interaction", "Columns"),
+            _gap("Joint demand", "Joints"),
+        )
+    )
+    files = {}
+    for path in (excel, word):
+        if path.name in report["files"] and path.is_file() and path.stat().st_size:
+            files[path.suffix[1:]] = path
+        else:
+            rows.append(_gap(path.name))
+    counts = Counter(row["status"] for row in rows)
+    return {
+        "layout": layout,
+        "title": title,
+        "rows": rows,
+        "files": files,
+        "card": report,
+        "drift": drift,
+        "gaps": counts["GAP"],
+        "over": counts["OVER"],
+        "refs": counts["REVIEW"],
+        "near": counts["ROUND"],
+        "screens": counts["WITHIN"] + counts["OVER"],
+        "states": case["completion_gate"]["accepted_states"],
+        "summary": "Local · rounded" if checks.is_file() else "No checks CSV",
+    }
+
+
+def office(folder, ext):
+    """Recheck receipt, package and document contents on click. [REF docs/source/components/ui/trial_t3_reports.py.md]"""
+    report = read(folder)
+    path = report["files"][ext]
+    title = report["layout"] + " nonlinear time history"
+    subtitle = report["title"] + "."
+    try:
+        with ZipFile(path) as book:
+
+            def xml(name):
+                _check(book.getinfo(name).file_size < 16 * 1024**2, "Office XML length")
+                return ET.fromstring(book.read(name))
+
+            if ext == "xlsx":
+                strings = ["".join(s.itertext()) for s in xml("xl/sharedStrings.xml")]
+                cells = {
+                    c.attrib["r"]: c.findtext("{*}v")
+                    for c in xml("xl/worksheets/sheet1.xml").iterfind(".//{*}c")
+                }
+                _check(
+                    strings[int(cells["A1"])] == title
+                    and strings[int(cells["A2"])].startswith(subtitle)
+                    and all(
+                        math.isclose(float(cells[k]), report["drift"][a], rel_tol=1e-5)
+                        for k, a in (("A5", "X"), ("D5", "Y"))
+                    ),
+                    "workbook layout, motion and drift",
+                )
+            else:
+                texts = [n.text for n in xml("word/document.xml").iterfind(".//{*}t")]
+                findings = report["card"]["findings"]
+                _check(
+                    texts[:2] == [title + " report", subtitle]
+                    and texts[3:5] == findings[:2]
+                    and all(
+                        f"{v:.2%}" in findings[0] for v in report["drift"].values()
+                    ),
+                    "Word layout, motion and findings",
+                )
+    except (BadZipFile, ET.ParseError, RuntimeError) as exc:
+        raise ValueError("Invalid local Office package") from exc
+    return path

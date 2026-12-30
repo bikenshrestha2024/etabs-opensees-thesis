@@ -28,4 +28,8 @@ The same tests cover the 13 Review 55 decisions. Additional checks reject an uns
 
 ## Review 56
 
-The 13-row fixture also checks Review 56, including changed data, a duplicate ID, missing evidence, unsupported statuses and the two Office hashes. A mock window checks that Review 56 opens first, the older tabs remain accessible and the separate Trial 3 and superseded M65/M70 estimates are identified. HOLD appears in red in both the header and decision row. SCREEN retains neutral shading. No window or solver starts.
+The 13-row fixture also checks Review 56, including changed data, a duplicate ID, missing evidence, unsupported statuses and the two Office hashes.
+
+## Review 57
+
+Review 57 shares the 13-row integrity checks. A mock window checks that Review 57 opens first and Reviews 53–56 remain accessible. It also checks the M45 material notice, 50 MPa limit, superseded M65/M70 estimates and distinction between Trial 3 elastic actions and earlier nonlinear forces. HOLD appears in red in both the header and decision row. SCREEN retains neutral shading. No window or solver starts.

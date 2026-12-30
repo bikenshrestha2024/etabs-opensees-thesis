@@ -10,13 +10,13 @@ from pathlib import Path
 from tkinter import messagebox, ttk
 import tkinter as tk
 
-from components.ui import plate_comparison as catalog
+from components.ui import plate_comparison as catalog, trial_t3_reports as t3
 
-_ERRORS = (OSError, ValueError, KeyError, TypeError, IndexError, csv.Error)
+_ERRORS = (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError, OverflowError, csv.Error)
 _B21_IDENTITY = "491554e12702f4e7b0484351ef4a05695126ebd33450f743a5be02dc70b10ad0"
 _NAMES = {"REVIEW": "Ref. > 1", "REFERENCE": "Ref. ≤ 1", "WITHIN": "Within screen",
           "OVER": "Over screen", "NA": "Not installed", "SAMPLED": "Sampled PMM",
-          "GAP": "Missing data"}
+          "GAP": "Missing data", "ROUND": "1.000 rounded"}
 
 
 def _report_root():
@@ -168,6 +168,15 @@ def _checks(root, source):
     return rows, pmm
 
 
+def _has_gorkha_comparison(folder):
+    """Only the four original comparison roots have a dedicated M5 view."""
+    from components.ui.trial_gorkha import _CASES, _RUN
+
+    return (folder.name == _RUN and (folder.parent / "Finished.json").is_file()
+            and any(folder.parents[2].match(place) and folder.parent.name == study + "_" + _RUN
+                    for place, study in _CASES.values()))
+
+
 class Catalogue:
     """Cache the small receipt list until the report index changes. [REF docs/source/components/ui/trial_review.py.md]"""
 
@@ -183,6 +192,17 @@ class Catalogue:
             return "Incomplete"
         if not (folder / "Completed.json").exists():
             return "After completion"
+        if t3.applies(folder):
+            try:
+                result = t3.read(folder)
+                if not result["screens"]:
+                    return result["summary"]
+                return (f"Local · {result['over']} over · {result['refs']} refs · "
+                        f"{result['near']} ≈1 · {result['gaps']} gaps")
+            except t3.Pending as exc:
+                return str(exc)
+            except _ERRORS:
+                return "Check T3 report"
         try:
             stamp = self.path.stat().st_mtime_ns
             if self.version != stamp:
@@ -190,7 +210,7 @@ class Catalogue:
                 self.version = stamp
             entry = self.sources.get(folder.parent.name)
             if not entry:
-                if folder.name == "M5_Gorkha_XY_ULS_1" and (folder.parent / "Finished.json").is_file():
+                if _has_gorkha_comparison(folder):
                     return "Open M5 checks"
                 return "No indexed review"
             if not _matches(saved, entry):
@@ -210,16 +230,22 @@ def show(parent, name, saved):
     title = f"{name}   ·   {plan['event']} {plan.get('orientation', '')}"
     if not (folder / "Completed.json").is_file():
         return messagebox.showinfo(title, "No completed interval. Member checks require a verified final record.", parent=parent)
+    local = t3.applies(folder)
     try:
-        source = _current_sources(root).get(folder.parent.name)
+        source = t3.read(folder) if local else _current_sources(root).get(folder.parent.name)
         if not source:
-            if (folder.name == "M5_Gorkha_XY_ULS_1" and (folder.parent / "Finished.json").is_file()
+            if (_has_gorkha_comparison(folder)
                     and not (folder / "Failed.json").exists() and hasattr(parent, "show_gorkha_checks")):
                 return parent.show_gorkha_checks()
             return messagebox.showinfo(title, "No indexed member review for this trial yet.", parent=parent)
-        if not _matches(saved, source) or (folder / "Failed.json").exists():
+        if local:
+            rows, pmm = source["rows"], None
+        elif not _matches(saved, source) or (folder / "Failed.json").exists():
             raise ValueError("The run differs from the published receipt.")
-        rows, pmm = _checks(root, source)
+        else:
+            rows, pmm = _checks(root, source)
+    except t3.Pending as exc:
+        return messagebox.showinfo(title, str(exc), parent=parent)
     except _ERRORS as exc:
         return messagebox.showerror(title, f"Could not verify the selected review. {exc}", parent=parent)
 
@@ -234,7 +260,9 @@ def show(parent, name, saved):
 
     def open_report(ext):
         try:
-            if source.get("variant") == "B21":
+            if local:
+                file = t3.office(folder, ext)
+            elif source.get("variant") == "B21":
                 file = _b21_report(ext)
             elif "closed" in source:
                 from components.ui.damper_review import _index
@@ -248,11 +276,14 @@ def show(parent, name, saved):
             messagebox.showerror("Review report", str(exc), parent=child)
 
     for label, ext in (("Word", "docx"), ("Excel", "xlsx")):
-        ttk.Button(top, text=label, command=lambda e=ext: open_report(e)).pack(side="right", padx=4)
+        state = "disabled" if local and ext not in source["files"] else "normal"
+        ttk.Button(top, text=label, command=lambda e=ext: open_report(e), state=state).pack(side="right", padx=4)
     flags = tk.BooleanVar(child, True)
     counts = [sum(r["status"] == status for r in rows) for status in ("WITHIN", "OVER", "REVIEW")]
     detail_note = ("Column interaction is listed separately." if pmm else
                    f"{source['gaps']} gaps   ·   Column interaction included.")
+    if local:
+        detail_note = f"{source['near']} rounded to 1.000   ·   {source['gaps']} gaps   ·   Local summary"
     ttk.Label(box, text=f"Short interval   ·   {counts[0]} within screen   ·   {counts[1]} over screen   ·   "
                         f"{counts[2]} references above 1   ·   {detail_note}",
               foreground="#09576b").pack(anchor="w", pady=(8, 4))
@@ -286,10 +317,12 @@ def show(parent, name, saved):
         for i, r in enumerate(rows):
             status = r["status"]
             over = status == "OVER" or (status == "SAMPLED" and float(r["ratio"]) > 1)
-            tag = "over" if over else "review" if status in ("REVIEW", "GAP") else ""
+            tag = "over" if over else "review" if status in ("REVIEW", "GAP", "ROUND") else ""
             if flags.get() and not tag:
                 continue
-            value = f"{float(r['ratio']):.6f}" if r["ratio"] else "—"
+            value = r["ratio"] or "—"
+            if not local and r["ratio"]:
+                value = f"{float(r['ratio']):.6f}"
             grid.insert("", "end", iid=str(i), tags=(tag,), values=(
                 r["member"], r["check"], _NAMES[status], value, r["location"]))
         if grid.get_children():
@@ -299,10 +332,15 @@ def show(parent, name, saved):
             basis.configure(text="No flagged rows in this view.")
 
     grid.bind("<<TreeviewSelect>>", detail)
-    ttk.Checkbutton(top, text="Above 1 or missing", variable=flags, command=populate).pack(side="right", padx=10)
-    sampled, states = (pmm["sampled"], pmm["states"]) if pmm else (source["samples"], source["states"])
-    ttk.Label(box, text=f"Sampled column interaction   ·   {sampled} of {states} steps   ·   "
-                        "Check the report for coverage limits. No whole-building approval.",
-              foreground="#09576b").pack(anchor="w", pady=(6, 0))
+    ttk.Checkbutton(top, text="Flags or gaps" if local else "Above 1 or missing", variable=flags,
+                    command=populate).pack(side="right", padx=10)
+    if local:
+        foot = (f"{source['states']} accepted states   ·   Local T3 maxima rounded to three decimals. "
+                "1.000 needs review. Column interaction and joints remain open. No indexed review or design approval.")
+    else:
+        sampled, states = (pmm["sampled"], pmm["states"]) if pmm else (source["samples"], source["states"])
+        foot = (f"Sampled column interaction   ·   {sampled} of {states} steps   ·   "
+                "Check the report for coverage limits. No whole-building approval.")
+    ttk.Label(box, text=foot, foreground="#09576b", wraplength=1060).pack(anchor="w", pady=(6, 0))
     populate()
     return child

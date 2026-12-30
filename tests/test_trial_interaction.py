@@ -335,7 +335,7 @@ def test_review53_constraints_and_integrity(monkeypatch):
         panel._limits53(root)
 
 
-@pytest.fixture(params=(54, 55, 56))
+@pytest.fixture(params=(54, 55, 56, 57))
 def sizing_review(tmp_path, request):
     number = request.param
     reports = tmp_path / "REPORTS"
@@ -390,15 +390,16 @@ def test_review55_decisions_highlight_holds_without_grading_screen_as_pass():
                              "EXCEEDS": "over", "HOLD": "over", "SCREEN": None}
 
 
-def test_review56_opens_first_and_flags_hold_without_a_display(monkeypatch, tmp_path):
+def test_review57_opens_first_and_flags_hold_without_a_display(monkeypatch, tmp_path):
     import tkinter
     from types import SimpleNamespace
     from unittest.mock import MagicMock
 
     from components.ui import damper_review as panel
 
-    assert panel.LATEST_SIZING_REVIEW == 56
-    assert tuple(panel._SIZING_READERS) == (56, 55, 54, 53)
+    assert panel.LATEST_SIZING_REVIEW == 57
+    assert tuple(panel._SIZING_READERS) == (57, 56, 55, 54, 53)
+    assert panel._SIZING_READERS[57] is panel._limits57
     assert panel._SIZING_READERS[56] is panel._limits56
     win = MagicMock()
     win.winfo_screenwidth.return_value = 1400
@@ -411,17 +412,19 @@ def test_review56_opens_first_and_flags_hold_without_a_display(monkeypatch, tmp_
     monkeypatch.setattr(panel, "_table", lambda *_: (MagicMock(), grid))
     monkeypatch.setattr(panel, "_fill", MagicMock())
     monkeypatch.setattr(panel, "_sizing52", MagicMock(side_effect=FileNotFoundError()))
-    reader = MagicMock(return_value=[("C", "1", "M50", "Saved", "SCREEN"),
+    reader = MagicMock(return_value=[("C", "1", "M45", "Saved", "SCREEN"),
                                      ("D", "All", "Study", "Transfer open", "HOLD")])
-    monkeypatch.setitem(panel._SIZING_READERS, 56, reader)
+    monkeypatch.setitem(panel._SIZING_READERS, 57, reader)
     root = tmp_path / "REPORTS" / "STUDIES" / "Demo"
     panel.ReviewPanel._sizes(SimpleNamespace(box=win, folder=root / "T1_INTERACTION"))
-    reader.assert_called_once_with(root / "REVIEW_56")
+    reader.assert_called_once_with(root / "REVIEW_57")
     tabs = [call.kwargs["text"].strip() for call in panel.ttk.Notebook.return_value.add.call_args_list]
-    assert tabs == ["Review 56", "Review 55", "Review 54", "Review 53"]
+    assert tabs == ["Review 57", "Review 56", "Review 55", "Review 54", "Review 53"]
     grid.item.assert_called_once_with("d", tags=("over",))
     labels = [call.kwargs["text"] for call in panel.ttk.Label.call_args_list]
     assert any("M65 and M70 estimates are superseded" in label and "Trial 3" in label for label in labels)
+    assert any("M45 (36 MPa unconfined)" in label and "limit is 50 MPa" in label
+               and "Trial 3 elastic results" in label and "earlier nonlinear forces" in label for label in labels)
     hold, = [c.kwargs for c in panel.ttk.Label.call_args_list if c.kwargs["text"].startswith("HOLD")]
     assert "Transfer open" in hold["text"] and hold["foreground"] == "#782717"
 
