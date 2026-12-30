@@ -335,59 +335,75 @@ def test_review53_constraints_and_integrity(monkeypatch):
         panel._limits53(root)
 
 
-@pytest.fixture
-def sizing54(tmp_path):
+@pytest.fixture(params=(54, 55))
+def sizing_review(tmp_path, request):
+    number = request.param
     reports = tmp_path / "REPORTS"
-    root = reports / "STUDIES/Demo/REVIEW_54"
+    root = reports / f"STUDIES/Demo/REVIEW_{number}"
     root.mkdir(parents=True)
     ids = ("C1", "C2", "C3", "C4", "B1", "R1", "R2", "H1", "H2", "W1", "W2", "F1")
+    statuses = ("Open · response",)
+    if number == 55:
+        ids += ("D1",)
+        statuses = ("OPEN", "LIMIT", "SCREEN", "CONCEPT", "EXCEEDS", "HOLD")
     rows = [{"id": key, "member": key, "level": "13", "option": "950 × 1150",
-             "check": "Saved forces", "status": "Open · response"} for key in ids]
-    _write_csv(root / "Decision54.csv", rows)
+             "check": "Saved forces", "status": statuses[i % len(statuses)]} for i, key in enumerate(ids)]
+    _write_csv(root / f"Decision{number}.csv", rows)
     for ext in ("docx", "xlsx"):
-        (root / f"Depth650_Review_54.{ext}").write_bytes(ext.encode())
+        (root / f"Depth650_Review_{number}.{ext}").write_bytes(ext.encode())
     _write_csv(reports / "INDEX.csv", [
         {"file": p.relative_to(reports).as_posix(), "sha256": hashlib.sha256(p.read_bytes()).hexdigest()}
         for p in root.iterdir()
     ])
-    return root, rows
+    return root, rows, number
 
 
-def test_review54_decisions_and_integrity(sizing54, monkeypatch):
+def test_sizing_decisions_and_integrity(sizing_review, monkeypatch):
     from components.ui import damper_review as panel
 
-    root, rows = sizing54
-    assert panel._limits54(root) == [tuple(r[k] for k in ("member", "level", "option", "check", "status"))
-                                     for r in rows]
-    _write_csv(root / "Decision54.csv", rows[:-1])
+    root, rows, number = sizing_review
+    read = panel._limits54 if number == 54 else panel._limits55
+    assert read(root) == [tuple(r[k] for k in ("member", "level", "option", "check", "status")) for r in rows]
+    _write_csv(root / f"Decision{number}.csv", rows[:-1])
     with pytest.raises(ValueError, match="differs"):
-        panel._limits54(root)
+        read(root)
     monkeypatch.setattr(panel.plate_comparison, "_verified", lambda *_: rows)
     rows[0]["id"] = rows[1]["id"]
     with pytest.raises(ValueError, match="duplicate"):
-        panel._limits54(root)
+        read(root)
     rows[0]["id"] = "C1"
     rows[0]["status"] = " "
     with pytest.raises(ValueError, match="Missing size evidence"):
-        panel._limits54(root)
+        read(root)
+    if number == 55:
+        rows[0]["status"] = "PASS"
+        with pytest.raises(ValueError, match="Unknown Review 55"):
+            read(root)
 
 
-def test_review54_links_are_separate_and_verified(sizing54, monkeypatch):
+def test_review55_decisions_highlight_holds_without_grading_screen_as_pass():
+    from components.ui import damper_review as panel
+
+    assert panel._TAGS55 == {"OPEN": "missing", "LIMIT": "missing", "CONCEPT": "missing",
+                             "EXCEEDS": "over", "HOLD": "over", "SCREEN": None}
+
+
+def test_sizing_links_are_separate_and_verified(sizing_review, monkeypatch):
     from types import SimpleNamespace
 
     from components.ui import damper_review as panel
 
-    root, _ = sizing54
+    root, _, number = sizing_review
     calls = []
     monkeypatch.setattr(panel.os, "startfile", calls.append, raising=False)
     obj = SimpleNamespace(folder=root.parent / "T1_INTERACTION",
                           status=SimpleNamespace(configure=lambda **kw: calls.append(kw["text"])))
     for ext in ("docx", "xlsx"):
-        path = root / f"Depth650_Review_54.{ext}"
-        panel.ReviewPanel._open(obj, ext, limits=True, revision=54)
+        path = root / f"Depth650_Review_{number}.{ext}"
+        panel.ReviewPanel._open(obj, ext, limits=True, revision=number)
         assert calls[-1] == str(path)
         path.write_bytes(b"altered")
-        panel.ReviewPanel._open(obj, ext, limits=True, revision=54)
+        panel.ReviewPanel._open(obj, ext, limits=True, revision=number)
         assert "Changed report" in calls[-1]
 
 

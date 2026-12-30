@@ -38,4 +38,8 @@ Sizing by storey shows 14 ordered Review 53 decisions above the 25 Review 52 bas
 
 ## Review 54
 
-**Sizing by storey** opens on Review 54 with 12 ordered decisions. Use the adjacent Review 53 tab for the earlier 14 decisions. Each tab verifies its own CSV and Office files against the report index. Amber marks open decisions. The lower pane retains the Review 52 baseline. If a review is missing or fails verification, its pane shows the error and the other reviews remain accessible.
+Review 54 has 12 ordered decisions. Use the adjacent Review 53 tab for the earlier 14 decisions. Each tab verifies its own CSV and Office files against the report index. Amber marks open decisions. The lower pane retains the Review 52 baseline. If a review is missing or fails verification, its pane shows the error and the other reviews remain accessible.
+
+## Review 55
+
+**Sizing by storey** opens on the 13 ordered Review 55 decisions. Red marks EXCEEDS and HOLD. Amber marks OPEN, LIMIT and CONCEPT. SCREEN retains neutral shading because the comparison uses saved actions and cannot establish a revised building response. The reader rejects unknown statuses. Word and Excel links check the indexed report hashes before opening.

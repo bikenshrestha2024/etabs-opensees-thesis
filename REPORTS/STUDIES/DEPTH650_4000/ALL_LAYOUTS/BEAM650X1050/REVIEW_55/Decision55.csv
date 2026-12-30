@@ -1,0 +1,14 @@
+id,member,level,option,check,status
+C1,Column,1–5,1400 square · M70 · 56Ø40,Axial 0.95409 · PMM 0.80843,SCREEN
+C2,Column,6–12,1400 square · M65 · 56Ø40,Axial 0.91436 · PMM 0.83675,SCREEN
+C3,Column,13–14,1300 square · M45 · 52Ø40,Axial 0.85896 · PMM 0.94555,SCREEN
+C4,Column,15–25,1300 square · M45 · 28Ø40,Axial 0.70785 · PMM 0.90922,SCREEN
+B1,Brace,13 / 25,CHS 482.6 × 21 where fitted,T 0.93731 · C 0.96532,SCREEN
+R1,Ordinary RC beams,1–25,650 × 1050 typical · 7 wider,694 checked · max 0.99934 at S11,SCREEN
+R2,Receivers,13 / 25,Steel box 950 × 1150 · fl 90 web 60,Box 0.93323 · RC zero 1.73739,OPEN
+H1,Diagonal RC,1–25,600 wide · 1500 to 2000 deep,Base cage and transfer unresolved,EXCEEDS
+H2,Composite header,1–25,600 × 1500 · steel 90/75/60/40,Saved 0.94272 · yielding exceeds,CONCEPT
+W1,Wall,1–25,600 gross · two Fe550 cages,Ideal N–M–V 0.75245 · RC V 1.46863,OPEN
+W2,Wall plate,1–25,145/110/75/55/55 · 45 to S14 · 36,Steel 0.85786 · adverse 0.97564,SCREEN
+F1,FVD,13 / 25,Cd 5200 · α 0.4 · K 362478 kN/m,M2/4/6 · 20/20/40 · same Cd,OPEN
+D1,Release,M0–M6,Saved actions only · no trial,Jamb and RC load sharing open,HOLD

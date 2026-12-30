@@ -21,3 +21,7 @@ The constrained sizing tests check the 1,400 mm cap, Ø40 cage, diameter option,
 ## Review 54
 
 An isolated report fixture supplies 12 decisions and separate Word and Excel files. The tests check order, duplicate IDs, blank decisions, changed digests and both Office paths without launching Studio or Office.
+
+## Review 55
+
+The same tests cover the 13 Review 55 decisions. Additional checks reject an unsupported PASS status and verify the warning colours and neutral SCREEN category.

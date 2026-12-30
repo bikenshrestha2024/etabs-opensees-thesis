@@ -77,4 +77,8 @@ Use `python -m components.ui.trial_runs ../outputs --gui --sizing` to open the m
 
 ## Review 54
 
-The same command opens Review 54 by default. Review 53 is available beside it, with separate Word and Excel links. Both use the same Review 52 baseline.
+Review 54 and Review 53 have separate Word and Excel links. Both use the same Review 52 baseline.
+
+## Review 55
+
+The sizing command opens Review 55 by default. The earlier tabs remain available. The monitor reads published decisions without changing assignments or starting work.

@@ -1,0 +1,10 @@
+reference,section,role,url
+Roeder et al. 2019,"AISC FRR 2019-08 pp. 12, 44–49",Chevron beam yielding and axial action. No residual credit here.,https://www.aisc.org/globalassets/aisc/research-library/190005_chevron-cbfs-roeder/aisc-frr-2019-08.pdf
+ANSI/AISC 341-22,"H4–H6, H5-1M",Comparison for expected transfer and embedment.,https://www.aisc.org/globalassets/aisc/publications/standards/a341-22w.pdf#page=176
+AISC 360,"Chapters E, F, G, H",Steel member comparisons. See the individual method notes for editions.,https://www.aisc.org/aisc/publications/current-standards/aisc-360
+NBC 105:2025,"Annex A §§2–5, Table 4.3, A5.5","Ductile steel, ties, coupling diagonal force, anchorage and opening trim.",https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf#page=102
+"BIS, IS 16700:2023",Annex C,High strength concrete calibration and verification.,https://www.services.bis.gov.in/tmp/CED20920094_14092023_1.pdf#page=30
+BIS IS 456:2000,"§§26.2–26.5, Tables 16, 16A, §§40–41","Cover, spacing, side steel, stirrups and equivalent shear.",https://law.resource.org/pub/in/bis/S03/is.456.2000.pdf#page=60
+"Lam, Li, Su and Pam (2013)",Equation 4 and conclusions,PRC anchorage geometry only. Thicker direct plate relies on a different transfer path.,https://doi.org/10.1155/2013/190430
+Project Review 54,Saved-history plots and crosswalk,"See ResponseAtlas54.pdf, Curves54.zip and surviving checks.",../REVIEW_54/
+Project Review 55,Research mechanics,"Assumed membrane field, plastic blade, and wall capacity surfaces. No code acceptance implied.",README.md

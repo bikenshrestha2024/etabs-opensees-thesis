@@ -435,6 +435,19 @@ def _limits54(folder):
     return rows
 
 
+_TAGS55 = {"EXCEEDS": "over", "HOLD": "over", "OPEN": "missing", "LIMIT": "missing",
+           "CONCEPT": "missing", "SCREEN": None}
+
+
+def _limits55(folder):
+    ids, rows = _decision_rows(folder, 55)
+    if ids != ("C1", "C2", "C3", "C4", "B1", "R1", "R2", "H1", "H2", "W1", "W2", "F1", "D1"):
+        raise ValueError("Missing, duplicate or unordered size decision")
+    if any(row[-1] not in _TAGS55 for row in rows):
+        raise ValueError("Unknown Review 55 decision")
+    return rows
+
+
 class ReviewPanel:
     """Read-only comparison of the indexed closed trials. [REF docs/source/components/ui/damper_review.py.md]"""
 
@@ -487,7 +500,7 @@ class ReviewPanel:
         panes.pack(fill="both", expand=True)
         reviews = ttk.Notebook(panes)
         panes.add(reviews, weight=1)
-        for number, reader in ((54, _limits54), (53, _limits53)):
+        for number, reader in ((55, _limits55), (54, _limits54), (53, _limits53)):
             box = ttk.Frame(reviews)
             reviews.add(box, text=f"  Review {number}  ")
             bar = ttk.Frame(box)
@@ -503,15 +516,18 @@ class ReviewPanel:
             except _ERRORS as exc:
                 ttk.Label(box, text=f"Review {number} unavailable · {exc}", foreground="#8d4100").pack(anchor="w")
                 continue
-            ttk.Label(box, text="Options in mm   ·   Amber marks unresolved checks. The options have no matched NLTHA.",
-                      padding=4).pack(anchor="w")
+            legend = ("Red marks EXCEEDS or HOLD. Amber marks limits, open checks or concepts. "
+                      "SCREEN is a comparison at saved forces only." if number == 55 else
+                      "Options in mm   ·   Amber marks unresolved checks. The options have no matched NLTHA.")
+            ttk.Label(box, text=legend, padding=4).pack(anchor="w")
             columns = ("Member", "Storeys", "Section or setting", "Saved-force comparison", "Decision")
             frame, grid = _table(box, columns, len(rows))
             frame.pack(fill="both", expand=True)
             _fill(grid, rows)
             for key, row in zip(grid.get_children(), rows, strict=True):
-                if row[-1].startswith("Open"):
-                    grid.item(key, tags=("missing",))
+                tag = _TAGS55[row[-1]] if number == 55 else "missing" if row[-1].startswith("Open") else None
+                if tag:
+                    grid.item(key, tags=(tag,))
 
         baseline = ttk.Frame(panes)
         panes.add(baseline, weight=1)
@@ -539,7 +555,7 @@ class ReviewPanel:
             path = (self.folder.parent / "REVIEW_51" / f"Depth650_Review_51.{ext}" if sizing
                     else self.folder / f"T1_INTERACTION.{ext}")
             if limits:
-                if revision not in (53, 54):
+                if revision not in (53, 54, 55):
                     raise ValueError("Unknown sizing review")
                 path = self.folder.parent / f"REVIEW_{revision}" / f"Depth650_Review_{revision}.{ext}"
             if hashlib.sha256(path.read_bytes()).hexdigest() != _index(path.parent)[path.name]:
