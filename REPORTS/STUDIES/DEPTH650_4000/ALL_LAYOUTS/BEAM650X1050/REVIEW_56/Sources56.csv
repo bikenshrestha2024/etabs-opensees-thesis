@@ -1,0 +1,15 @@
+reference,section,role,url
+Roeder et al. 2019,"AISC FRR 2019-08 pp. 12, 44–49",Chevron beam yielding and axial action. No residual credit here.,https://www.aisc.org/globalassets/aisc/research-library/190005_chevron-cbfs-roeder/aisc-frr-2019-08.pdf
+ANSI/AISC 341-22,"D1, F3, H5, H6",Separate steel link and wall benchmarks. The integral panel is a research concept.,https://www.aisc.org/globalassets/aisc/publications/standards/a341-22w.pdf#page=176
+AISC 360,"Chapters E, F, G, H",Steel member comparisons. See the individual method notes for editions.,https://www.aisc.org/aisc/publications/current-standards/aisc-360
+NBC 105:2025,"Annex A §§2, 4, 5.1–5.9","Two curtains, wall aspect, peak shear, confinement and diagonal ties.",https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf#page=100
+"BIS, IS 16700:2023",Annex C,High strength concrete calibration and verification.,https://www.services.bis.gov.in/tmp/CED20920094_14092023_1.pdf#page=30
+BIS IS 456:2000,"§§26.2–26.5, Tables 16, 16A, §§40–41","Cover, spacing, side steel, stirrups and equivalent shear.",https://law.resource.org/pub/in/bis/S03/is.456.2000.pdf#page=60
+"Lam, Li, Su and Pam (2013)",Equation 4 and conclusions,PRC anchorage geometry only. Thicker direct plate relies on a different transfer path.,https://doi.org/10.1155/2013/190430
+Project Review 54,Saved-history plots and crosswalk,"See ResponseAtlas54.pdf, Curves54.zip and surviving checks.",../REVIEW_54/
+"Mander, Priestley and Park (1988)",Rectangular confinement,Effective confinement and concrete stress–strain law. Extreme extrapolations require validation.,https://doi.org/10.1061/(ASCE)0733-9445(1988)114:8(1804)
+OpenSeesPy,Concrete04,Peak and ultimate strain of the frame core.,https://openseespydoc.readthedocs.io/en/latest/src/Concrete04.html
+OpenSeesPy,ConcreteCM,Wall panel parameters and critical strain.,https://openseespydoc.readthedocs.io/en/latest/src/ConcreteCM.html
+ASCE Journal of Structural Engineering,Cyclic Behavior of Replaceable Steel Coupling Beams,Concept precedent only. Connections and R factors do not transfer to this study.,https://doi.org/10.1061/(ASCE)ST.1943-541X.0001661
+Project Review 55,Historical envelopes,HeaderForces55 and HeaderULS55. The M65/M70 proposals are superseded.,../REVIEW_55/
+Project Review 56,Calculations and limitations,"Archive identities, routines, material checks and assumptions.",docs/validation/20261230_REVIEW56/README.md

@@ -25,3 +25,7 @@ An isolated report fixture supplies 12 decisions and separate Word and Excel fil
 ## Review 55
 
 The same tests cover the 13 Review 55 decisions. Additional checks reject an unsupported PASS status and verify the warning colours and neutral SCREEN category.
+
+## Review 56
+
+The 13-row fixture also checks Review 56, including changed data, a duplicate ID, missing evidence, unsupported statuses and the two Office hashes. A mock window checks that Review 56 opens first, the older tabs remain accessible and the separate Trial 3 and superseded M65/M70 estimates are identified. HOLD appears in red in both the header and decision row. SCREEN retains neutral shading. No window or solver starts.

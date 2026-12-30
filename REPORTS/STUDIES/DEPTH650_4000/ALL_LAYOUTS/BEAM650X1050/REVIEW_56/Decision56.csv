@@ -1,0 +1,14 @@
+id,member,level,option,check,status
+C1,Column,1–5,1400 square · M50 · 56Ø40,S1 gross ref 1.26386 · ties Ø16/75,EXCEEDS
+C2,Column,6–12,1400 square · M50 · 56Ø40,Axial ref over · Ø16/65 locally S12,EXCEEDS
+C3,Column,13 / 14,1400 M50 56Ø40 / 1300 M45 52Ø40,S13 eight legs Ø16/60 · V/T 0.92423,SCREEN
+C4,Column,15–25,1300 square · M45 · 28Ø40,"Ø16/75 · 65 at S25 nos. 194, 199",SCREEN
+B1,Brace,13 / 25,CHS 482.6 × 21 where fitted,Prior compression 0.96532 · joint open,OPEN
+R1,Main beam,1–25,M45 · typical 650 × 1050,694 ordinary · 7 wider · max 0.99934,SCREEN
+R2,Receiver,13 / 25,M45 · 950–1125 × 1150,Zero residual over · steel box pending,EXCEEDS
+H1,RC coupling,1–25,600 wide · depth up to 2400,S1 crossing and anchorage blocked,EXCEEDS
+H2,Steel link,1–25,500 link · 1800 ends · 1920 jamb,Elastic 1.19620 · plastic 0.93904,CONCEPT
+W1,Wall mesh,1–25,600 M50 · two faces · H Ø25/75,V Ø22/54.55 or Ø25/75 · RC 1.93517,EXCEEDS
+W2,Central plate,X / Y,X 160 to 85 · Y 160 to 36,"End 0.98123 · shift ≥5,773 kN",OPEN
+F1,FVD,13 / 25,Cd 5200 · α 0.4 · K 362478 kN/m,M2/4/6 · 20/20/40 · same Cd,OPEN
+D1,Release,M0–M6,No new model or building run,Core stress differs from grade,HOLD

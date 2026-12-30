@@ -441,13 +441,29 @@ _TAGS55 = {"EXCEEDS": "over", "HOLD": "over", "OPEN": "missing", "LIMIT": "missi
            "CONCEPT": "missing", "SCREEN": None}
 
 
-def _limits55(folder):
-    ids, rows = _decision_rows(folder, 55)
+def _saved_limits(folder, number):
+    ids, rows = _decision_rows(folder, number)
     if ids != ("C1", "C2", "C3", "C4", "B1", "R1", "R2", "H1", "H2", "W1", "W2", "F1", "D1"):
         raise ValueError("Missing, duplicate or unordered size decision")
     if any(row[-1] not in _TAGS55 for row in rows):
-        raise ValueError("Unknown Review 55 decision")
+        raise ValueError(f"Unknown Review {number} decision")
     return rows
+
+
+def _limits55(folder):
+    return _saved_limits(folder, 55)
+
+
+def _limits56(folder):
+    return _saved_limits(folder, 56)
+
+
+_SIZING_READERS = {56: _limits56, 55: _limits55, 54: _limits54, 53: _limits53}
+LATEST_SIZING_REVIEW = max(_SIZING_READERS)
+_SIZING_NOTICE = (
+    "M50 grade limit. M65 and M70 estimates are superseded. Trial 3 is separate.\n"
+    "Unconfined input in MPa · M50 library 40 · direct comparison 50. Confined peaks apply only inside effective hoops."
+)
 
 
 def _final_sizes(folder):
@@ -496,7 +512,7 @@ class ReviewPanel:
         self.status.pack(anchor="w")
         reports = ttk.Frame(bar)
         reports.pack(fill="x")
-        ttk.Button(reports, text="Final sizes", command=self._final).pack(side="left", padx=(0, 3))
+        ttk.Button(reports, text="Trial 3 sizes", command=self._final).pack(side="left", padx=(0, 3))
         ttk.Button(reports, text="Sizing by storey", command=self._sizes).pack(side="left")
         for ext, label in (("docx", "Word"), ("xlsx", "Excel")):
             ttk.Button(reports, text=f"Review 52 {label}", command=lambda k=ext: self._open(k, b21=True)).pack(side="right", padx=3)
@@ -531,7 +547,7 @@ class ReviewPanel:
         panes.pack(fill="both", expand=True)
         reviews = ttk.Notebook(panes)
         panes.add(reviews, weight=1)
-        for number, reader in ((55, _limits55), (54, _limits54), (53, _limits53)):
+        for number, reader in _SIZING_READERS.items():
             box = ttk.Frame(reviews)
             reviews.add(box, text=f"  Review {number}  ")
             bar = ttk.Frame(box)
@@ -542,13 +558,17 @@ class ReviewPanel:
                     side="right", padx=3)
             ttk.Label(bar, text="Columns ≤ 1,400 mm   ·   Bars ≤ Ø40   ·   Saved forces only. No changes applied.",
                       foreground="#09576b", padding=6).pack(side="left")
+            ttk.Label(box, text=_SIZING_NOTICE, foreground="#8d4100", padding=4).pack(anchor="w")
             try:
                 rows = reader(self.folder.parent / f"REVIEW_{number}")
             except _ERRORS as exc:
                 ttk.Label(box, text=f"Review {number} unavailable · {exc}", foreground="#8d4100").pack(anchor="w")
                 continue
+            if number >= 55 and rows[-1][-1] == "HOLD":
+                ttk.Label(bar, text=f"HOLD   ·   {rows[-1][3]}", foreground="#782717",
+                          padding=4).pack(side="left")
             legend = ("Red marks EXCEEDS or HOLD. Amber marks limits, open checks or concepts. "
-                      "SCREEN is a comparison at saved forces only." if number == 55 else
+                      "SCREEN is a comparison at saved forces only." if number >= 55 else
                       "Options in mm   ·   Amber marks unresolved checks. The options have no matched NLTHA.")
             ttk.Label(box, text=legend, padding=4).pack(anchor="w")
             columns = ("Member", "Storeys", "Section or setting", "Saved-force comparison", "Decision")
@@ -556,7 +576,7 @@ class ReviewPanel:
             frame.pack(fill="both", expand=True)
             _fill(grid, rows)
             for key, row in zip(grid.get_children(), rows, strict=True):
-                tag = _TAGS55[row[-1]] if number == 55 else "missing" if row[-1].startswith("Open") else None
+                tag = _TAGS55[row[-1]] if number >= 55 else "missing" if row[-1].startswith("Open") else None
                 if tag:
                     grid.item(key, tags=(tag,))
 
@@ -597,8 +617,7 @@ class ReviewPanel:
             ttk.Button(bar, text=label, command=lambda k=ext: self._open_file(folder / f"Final_Sizes_M0-M6.{k}")).pack(side="right", padx=3)
         ttk.Label(bar, text="Trial 3, the same in all layouts   ·   Use is demand over strength, 1.000 is the limit   ·   "
                   "No nonlinear run of Trial 3 yet, so nonlinear values come from Trial 1", foreground="#09576b").pack(side="left")
-        ttk.Label(win, text="Trial 3 uses separate sizes. See Review 55 for coupling transfer, wall interaction "
-                  "and receiver loads with zero residual compression. These checks remain open.",
+        ttk.Label(win, text=_SIZING_NOTICE,
                   foreground="#8d4100", padding=(6, 0, 6, 6)).pack(anchor="w")
         models = ttk.Frame(win, padding=(6, 0, 6, 6))
         models.pack(fill="x")
@@ -652,7 +671,7 @@ class ReviewPanel:
             if b21:
                 os.startfile(str(trial_review._b21_report(ext)))
                 return
-            if limits and revision not in (53, 54, 55):
+            if limits and revision not in _SIZING_READERS:
                 raise ValueError("Unknown sizing review")
         except _ERRORS as exc:
             self.status.configure(text=f"Report unavailable · {exc}")

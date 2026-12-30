@@ -340,7 +340,7 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
         win = tk.Toplevel(owner, name="trial_monitor")
     else:
         win = tk.Tk()
-    win.title("OpenSees Studio | Review 55 • NLTHA trials")
+    win.title(f"OpenSees Studio | Review {damper_review.LATEST_SIZING_REVIEW} • NLTHA trials")
     win.geometry(f"{min(1540, win.winfo_screenwidth()-50)}x{min(1030, win.winfo_screenheight()-95)}")
     body = ttk.Frame(win, padding=12)
     body.pack(fill="both", expand=True)

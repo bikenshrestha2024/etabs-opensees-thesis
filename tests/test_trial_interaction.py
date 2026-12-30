@@ -335,7 +335,7 @@ def test_review53_constraints_and_integrity(monkeypatch):
         panel._limits53(root)
 
 
-@pytest.fixture(params=(54, 55))
+@pytest.fixture(params=(54, 55, 56))
 def sizing_review(tmp_path, request):
     number = request.param
     reports = tmp_path / "REPORTS"
@@ -343,11 +343,13 @@ def sizing_review(tmp_path, request):
     root.mkdir(parents=True)
     ids = ("C1", "C2", "C3", "C4", "B1", "R1", "R2", "H1", "H2", "W1", "W2", "F1")
     statuses = ("Open · response",)
-    if number == 55:
+    if number >= 55:
         ids += ("D1",)
         statuses = ("OPEN", "LIMIT", "SCREEN", "CONCEPT", "EXCEEDS", "HOLD")
     rows = [{"id": key, "member": key, "level": "13", "option": "950 × 1150",
              "check": "Saved forces", "status": statuses[i % len(statuses)]} for i, key in enumerate(ids)]
+    if number >= 55:
+        rows[-1]["status"] = "HOLD"
     _write_csv(root / f"Decision{number}.csv", rows)
     for ext in ("docx", "xlsx"):
         (root / f"Depth650_Review_{number}.{ext}").write_bytes(ext.encode())
@@ -362,7 +364,7 @@ def test_sizing_decisions_and_integrity(sizing_review, monkeypatch):
     from components.ui import damper_review as panel
 
     root, rows, number = sizing_review
-    read = panel._limits54 if number == 54 else panel._limits55
+    read = panel._SIZING_READERS[number]
     assert read(root) == [tuple(r[k] for k in ("member", "level", "option", "check", "status")) for r in rows]
     _write_csv(root / f"Decision{number}.csv", rows[:-1])
     with pytest.raises(ValueError, match="differs"):
@@ -375,9 +377,9 @@ def test_sizing_decisions_and_integrity(sizing_review, monkeypatch):
     rows[0]["status"] = " "
     with pytest.raises(ValueError, match="Missing size evidence"):
         read(root)
-    if number == 55:
+    if number >= 55:
         rows[0]["status"] = "PASS"
-        with pytest.raises(ValueError, match="Unknown Review 55"):
+        with pytest.raises(ValueError, match=f"Unknown Review {number}"):
             read(root)
 
 
@@ -386,6 +388,42 @@ def test_review55_decisions_highlight_holds_without_grading_screen_as_pass():
 
     assert panel._TAGS55 == {"OPEN": "missing", "LIMIT": "missing", "CONCEPT": "missing",
                              "EXCEEDS": "over", "HOLD": "over", "SCREEN": None}
+
+
+def test_review56_opens_first_and_flags_hold_without_a_display(monkeypatch, tmp_path):
+    import tkinter
+    from types import SimpleNamespace
+    from unittest.mock import MagicMock
+
+    from components.ui import damper_review as panel
+
+    assert panel.LATEST_SIZING_REVIEW == 56
+    assert tuple(panel._SIZING_READERS) == (56, 55, 54, 53)
+    assert panel._SIZING_READERS[56] is panel._limits56
+    win = MagicMock()
+    win.winfo_screenwidth.return_value = 1400
+    win.winfo_screenheight.return_value = 900
+    monkeypatch.setattr(tkinter, "Toplevel", lambda *_: win)
+    for kind in ("Frame", "Label", "Button", "Panedwindow", "Notebook"):
+        monkeypatch.setattr(panel.ttk, kind, MagicMock())
+    grid = MagicMock()
+    grid.get_children.return_value = ("c", "d")
+    monkeypatch.setattr(panel, "_table", lambda *_: (MagicMock(), grid))
+    monkeypatch.setattr(panel, "_fill", MagicMock())
+    monkeypatch.setattr(panel, "_sizing52", MagicMock(side_effect=FileNotFoundError()))
+    reader = MagicMock(return_value=[("C", "1", "M50", "Saved", "SCREEN"),
+                                     ("D", "All", "Study", "Transfer open", "HOLD")])
+    monkeypatch.setitem(panel._SIZING_READERS, 56, reader)
+    root = tmp_path / "REPORTS" / "STUDIES" / "Demo"
+    panel.ReviewPanel._sizes(SimpleNamespace(box=win, folder=root / "T1_INTERACTION"))
+    reader.assert_called_once_with(root / "REVIEW_56")
+    tabs = [call.kwargs["text"].strip() for call in panel.ttk.Notebook.return_value.add.call_args_list]
+    assert tabs == ["Review 56", "Review 55", "Review 54", "Review 53"]
+    grid.item.assert_called_once_with("d", tags=("over",))
+    labels = [call.kwargs["text"] for call in panel.ttk.Label.call_args_list]
+    assert any("M65 and M70 estimates are superseded" in label and "Trial 3" in label for label in labels)
+    hold, = [c.kwargs for c in panel.ttk.Label.call_args_list if c.kwargs["text"].startswith("HOLD")]
+    assert "Transfer open" in hold["text"] and hold["foreground"] == "#782717"
 
 
 def test_sizing_links_are_separate_and_verified(sizing_review, monkeypatch):

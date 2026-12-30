@@ -81,4 +81,8 @@ Review 54 and Review 53 have separate Word and Excel links. Both use the same Re
 
 ## Review 55
 
-The sizing command opens Review 55 by default. The earlier tabs remain available. The monitor reads published decisions without changing assignments or starting work.
+The Review 55 tab preserves the earlier sizing comparison.
+
+## Review 56
+
+The monitor title follows the latest sizing review. The sizing command opens the M50 comparison in Review 56 first. The M65 and M70 estimates are superseded. Earlier tabs and Trial 3 remain separate. Reading indexed decisions and opening verified Word or Excel files leave worker controls and assignments unchanged.
