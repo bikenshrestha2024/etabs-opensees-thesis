@@ -4,6 +4,8 @@ import hashlib
 import json
 import math
 import os
+import subprocess
+import sys
 from collections import Counter
 from pathlib import Path
 from tkinter import font, ttk
@@ -435,11 +437,39 @@ def _limits54(folder):
     return rows
 
 
+def _final_sizes(folder):
+    """The final member list and all storeys side by side, from the indexed tables. [REF docs/source/components/ui/damper_review.py.md]"""
+    pins = _index(folder)
+    sizes, beams, columns, walls = (plate_comparison._verified(folder / f"{n}.csv", pins[f"{n}.csv"])
+                                    for n in ("Final_Sizes", "Beams_By_Storey", "Columns_By_Storey", "Walls_By_Storey"))
+    if any([int(r["storey"]) for r in rows] != list(range(1, 26)) for rows in (beams, columns, walls)):
+        raise ValueError("Missing, duplicate or unordered storey")
+    use = lambda v: f"{float(v):.3f}" if v else "—"
+    summary = [tuple(r[k] for k in ("member", "storeys", "size_mm", "number", "material", "linear", "nonlinear", "state")) for r in sizes]
+    levels = [(b["storey"], b["sizes"], f"{b['beam']} {b['zone']}, {b['governs']}", use(b["largest"]), use(b["nonlinear_trial1"]),
+               use(b["estimate"]), c["bars"], use(c["largest"]), use(c["joint"]), w["plate_mm"], use(w["largest"]),
+               use(w["plate_shear"]), use(w["plate_reference"]))
+              for b, c, w in zip(beams, columns, walls, strict=True)]
+    return summary, levels
+
+
+def _final_model(outputs, layout, kind):
+    """The file of one layout with the final sizes: a Studio model, or the IFC file for Revit. [REF docs/source/components/ui/damper_review.py.md]"""
+    if not outputs:
+        raise FileNotFoundError("The outputs folder is not known")
+    base = Path(outputs, "OutriggerBeams", "T3")
+    path = {"OpenSeesPy Studio": base / "Studios" / f"Beam_{layout}_OpenSeesPy.osmodel",
+            "OpenSees Studio": base / "Studios" / f"Beam_{layout}_Tcl.ospj", "Revit": base / "Revit" / f"T3_{layout}.ifc"}[kind]
+    if not path.is_file():
+        raise FileNotFoundError(f"{path.name} is missing")
+    return path
+
+
 class ReviewPanel:
     """Read-only comparison of the indexed closed trials. [REF docs/source/components/ui/damper_review.py.md]"""
 
-    def __init__(self, book):
-        self.book, self.folder = book, trial_review._report_root() / "T1_INTERACTION"
+    def __init__(self, book, outputs=None):
+        self.book, self.folder, self.outputs = book, trial_review._report_root() / "T1_INTERACTION", outputs
         self.box = ttk.Frame(book, padding=6)
         self.grids = []
         self.states = {}
@@ -453,6 +483,7 @@ class ReviewPanel:
         self.status.pack(anchor="w")
         reports = ttk.Frame(bar)
         reports.pack(fill="x")
+        ttk.Button(reports, text="Final sizes", command=self._final).pack(side="left", padx=(0, 3))
         ttk.Button(reports, text="Sizing by storey", command=self._sizes).pack(side="left")
         for ext, label in (("docx", "Word"), ("xlsx", "Excel")):
             ttk.Button(reports, text=f"Review 52 {label}", command=lambda k=ext: self._open(k, b21=True)).pack(side="right", padx=3)
@@ -531,22 +562,86 @@ class ReviewPanel:
             if any(float(row[i]) > 1 for i in (4, 6, 8, 9)):
                 grid.item(key, tags=("missing",))
 
-    def _open(self, ext, sizing=False, *, b21=False, limits=False, revision=53):
+    def _final(self):
+        """Show the final member list with the use of every storey. It reads tables only."""
+        from tkinter import Toplevel
+
+        folder = self.folder.parent / "FINAL_SIZES"
         try:
-            if b21:
-                os.startfile(str(trial_review._b21_report(ext)))
+            summary, levels = _final_sizes(folder)
+        except _ERRORS as exc:
+            self.status.configure(text=f"Final sizes unavailable · {exc}")
+            return
+        win = Toplevel(self.box)
+        win.title("OpenSees Studio   |   Final sizes   •   M0 to M6")
+        win.geometry(f"{min(1560, int(win.winfo_screenwidth()*.95))}x{min(920, int(win.winfo_screenheight()*.85))}")
+        bar = ttk.Frame(win, padding=6)
+        bar.pack(fill="x")
+        for ext, label in (("docx", "Word"), ("xlsx", "Excel")):  # Buttons first, so a long text never pushes them out.
+            ttk.Button(bar, text=label, command=lambda k=ext: self._open_file(folder / f"Final_Sizes_M0-M6.{k}")).pack(side="right", padx=3)
+        ttk.Label(bar, text="Trial 3, the same in all layouts   ·   Use is demand over strength, 1.000 is the limit   ·   "
+                  "No nonlinear run of Trial 3 yet, so nonlinear values come from Trial 1", foreground="#09576b").pack(side="left")
+        models = ttk.Frame(win, padding=(6, 0, 6, 6))
+        models.pack(fill="x")
+        ttk.Label(models, text="Building with these sizes").pack(side="left")
+        layout = ttk.Combobox(models, values=[f"M{i}" for i in range(7)], state="readonly", width=5)
+        layout.set("M5")
+        layout.pack(side="left", padx=6)
+        for kind in ("OpenSeesPy Studio", "OpenSees Studio", "Revit"):
+            ttk.Button(models, text=kind, command=lambda k=kind: self._open_model(layout.get(), k)).pack(side="left", padx=(0, 3))
+        panes = ttk.Panedwindow(win, orient="vertical")
+        panes.pack(fill="both", expand=True)
+        for title, columns, rows, height in (
+            ("Final sizes in mm", ("Member", "Storeys", "Size", "Number", "Material and bars", "Linear use", "Nonlinear use", "Evidence"), summary, 12),
+            ("Storey by storey   ·   Amber: the steel plate reaches yield. Its strains decide and are inside the limits",
+             ("Storey", "Beams", "Governing beam", "Beam, linear", "Beam, nonlinear Trial 1", "Beam, estimate", "Column bars", "Column", "Joint",
+              "Plate", "Wall, linear", "Plate shear, nonlinear", "Plate N + M + V"), levels, 12)):
+            box = ttk.Frame(panes)
+            panes.add(box, weight=1)
+            ttk.Label(box, text=title, padding=4).pack(anchor="w")
+            frame, grid = _table(box, columns, height)
+            frame.pack(fill="both", expand=True)
+            _fill(grid, rows)
+            if rows is levels:
+                for key, row in zip(grid.get_children(), rows, strict=True):
+                    if row[-1] != "—" and float(row[-1]) > 1:
+                        grid.item(key, tags=("missing",))
+
+    def _open_model(self, layout, kind):
+        """Open a Studio with the final sizes of one layout, or the folder with its Revit file. No command window."""
+        try:
+            path = _final_model(self.outputs, layout, kind)
+            if kind == "Revit":
+                os.startfile(str(path.parent))
                 return
-            path = (self.folder.parent / "REVIEW_51" / f"Depth650_Review_51.{ext}" if sizing
-                    else self.folder / f"T1_INTERACTION.{ext}")
-            if limits:
-                if revision not in (53, 54):
-                    raise ValueError("Unknown sizing review")
-                path = self.folder.parent / f"REVIEW_{revision}" / f"Depth650_Review_{revision}.{ext}"
+            subprocess.Popen([sys.executable, "-m", "components.ui.opensees_studio", str(path), "--detach"],
+                             cwd=Path(__file__).resolve().parents[2], creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        except _ERRORS as exc:
+            self.status.configure(text=f"Model unavailable · {exc}")
+
+    def _open_file(self, path):
+        """Open a report whose bytes match the index."""
+        try:
             if hashlib.sha256(path.read_bytes()).hexdigest() != _index(path.parent)[path.name]:
                 raise ValueError("Changed report")
             os.startfile(str(path))
         except _ERRORS as exc:
             self.status.configure(text=f"Report unavailable · {exc}")
+
+    def _open(self, ext, sizing=False, *, b21=False, limits=False, revision=53):
+        try:
+            if b21:
+                os.startfile(str(trial_review._b21_report(ext)))
+                return
+            if limits and revision not in (53, 54):
+                raise ValueError("Unknown sizing review")
+        except _ERRORS as exc:
+            self.status.configure(text=f"Report unavailable · {exc}")
+            return
+        path = self.folder.parent / "REVIEW_51" / f"Depth650_Review_51.{ext}" if sizing else self.folder / f"T1_INTERACTION.{ext}"
+        if limits:
+            path = self.folder.parent / f"REVIEW_{revision}" / f"Depth650_Review_{revision}.{ext}"
+        ReviewPanel._open_file(self, path)
 
     def follow(self, states, force=False):
         """Track the Progress view without polling worker histories. [REF docs/source/components/ui/damper_review.py.md]"""

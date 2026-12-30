@@ -79,7 +79,7 @@ None.
 |---|---|---|---|---|---|
 | `aci_wall_shear` | 168 | 13 | yes | ACI 318-25, ASCE/SEI 7-22 | 11 |
 | `active_timing` | 195 | 2 | yes | - | 2 |
-| `bar_pack` | 96 | 7 | yes | IS 456:2000 | 6 |
+| `bar_pack` | 151 | 7 | yes | IS 456:2000 | 6 |
 | `batch_execution` | 335 | 9 | none: process scheduling and input-hash binding; no literature basis | - | 8 |
 | `buckling_braces` | 247 | 14 | yes | ANSI/AISC 341-22, ANSI/AISC 342-22, ANSI/AISC 360-22, L053, L323 | 10 |
 | `building_exploratory` | 1962 | 33 | yes | Charney 2008, Christopoulos & Filiatrault 2006, L031, L045, L046, L299, L300, L301, LATBSDC 2020, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, PEER TBI 2017, R01, Uang & Bertero 1990, Zareian & Medina 2010 | 16 |
@@ -113,7 +113,7 @@ None.
 | `material_states` | 160 | 7 | yes | L031, L073, Mander et al. 1988 | 5 |
 | `member_energy` | 67 | 5 | yes | L299, Uang & Bertero 1990 | 4 |
 | `member_histories` | 231 | 3 | yes | - | 3 |
-| `member_states` | 211 | 6 | yes | L073 | 5 |
+| `member_states` | 215 | 6 | yes | L073 | 5 |
 | `member_windows` | 547 | 24 | yes | - | 24 |
 | `member_windows_report` | 560 | 22 | yes | - | 22 |
 | `nbc105_2025_audit` | 127 | 10 | yes | L105, NBC105-2025 | 2 |
@@ -130,7 +130,7 @@ None.
 | `rejected_steps` | 69 | 5 | yes | - | 5 |
 | `replay_prefix` | 222 | 4 | yes | - | 4 |
 | `report_figures` | 377 | 19 | yes | - | 19 |
-| `report_tables` | 906 | 10 | yes | ACI 318-25, NBC105-2025 | 9 |
+| `report_tables` | 907 | 10 | yes | ACI 318-25, NBC105-2025 | 9 |
 | `research_building_materials` | 705 | 16 | yes | IS 456:2000, L031, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, R01 | 9 |
 | `result_book` | 938 | 15 | yes | NBC105-2025 | 14 |
 | `run_health` | 260 | 11 | yes | - | 11 |

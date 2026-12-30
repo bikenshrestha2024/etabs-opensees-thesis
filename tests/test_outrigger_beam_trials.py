@@ -677,3 +677,94 @@ def test_trial_revit_damper_legs():
             check([dict(devices[0], **change), *devices[1:]])
     with pytest.raises(ValueError):
         check(devices[1:])
+
+
+def test_roof_diagonals_take_the_bars_of_the_lower_storeys():
+    held = dict(beam="R", diagonal_angle_deg=9.6, diagonal_bars=[10, 32], diagonal_hoops_mm=[10, 36, 4], diagonal_provided_mm2=8042.47719318987, design_strength_kN=1283.5607867950628, fck_MPa=45.)
+    lower = dict(held, beam="L", diagonal_angle_deg=27.1, diagonal_bars=[10, 36], diagonal_hoops_mm=[10, 32, 4], diagonal_provided_mm2=10178.760197630929, design_strength_kN=4437.496428072758)
+    use = lambda r, l: dict(coupling_beams_present_bars=[dict(beam="R", use=r, reason=""), dict(beam="L", use=l, reason="")])
+    out = common_bars.roof_diagonals([use(.94, .9), use(1.08, .9)], [held, lower])
+    assert set(out) == {"R"} and out["R"]["diagonal_bars"] == [10, 36] and out["R"]["diagonal_angle_deg"] == 9.6            # same angle, the cage of the storeys below
+    assert out["R"]["design_strength_kN"] == pytest.approx(1.74 * .55 * 10178.760197630929 * math.sin(math.radians(9.6)))
+    assert out["R"]["design_strength_kN"] / held["design_strength_kN"] == pytest.approx(36 ** 2 / 32 ** 2)
+    assert out["R"]["end_from_opening_mm"] < 2000 and out["R"]["top_cover_mm"] >= 40                                         # 54 bar diameters fit in the 2 m pier and below the roof
+    assert common_bars.roof_diagonals([use(.94, .9)], [held, lower]) == {}
+    with pytest.raises(ValueError, match="still over"):
+        common_bars.roof_diagonals([use(1.4, .9)], [held, lower])
+    with pytest.raises(ValueError, match="steep"):
+        common_bars.roof_diagonals([use(.9, 1.1)], [held, lower])
+
+
+def test_hoops_go_up_where_only_the_hoops_are_too_small():
+    held = {("A", "START"): dict(link_mm="10.0", legs_y="4", pitch_mm="100.0"), ("A", "MIDDLE"): dict(link_mm="12.0", legs_y="4", pitch_mm="250.0"), ("B", "END"): dict(link_mm="10.0", legs_y="4", pitch_mm="75.0")}
+    row = lambda beam, zone, bending, hoop: dict(beam=beam, zone=zone, bending_use=bending, hoop_use=hoop, use=max(bending, hoop), reason="x" if max(bending, hoop) > 1 else "")
+    designs = [dict(beams_present_bars=[row("A", "START", .9, 1.02), row("A", "MIDDLE", .5, .8), row("B", "END", .9, .9)]), dict(beams_present_bars=[row("A", "START", .8, 1.2), row("A", "MIDDLE", .5, 1.01), row("B", "END", .9, 1.)])]
+    out = common_bars.stronger_hoops(designs, held)
+    assert out == {("A", "START"): (10., 4, 75.), ("A", "MIDDLE"): (12., 4, 200.)}                      # the least steel that fits, with no wider spacing and no thinner bar
+    with pytest.raises(ValueError, match="hoops"):
+        common_bars.stronger_hoops([dict(beams_present_bars=[row("B", "END", .9, 4.)])], held)
+
+
+def test_new_hoops_reach_the_tables_and_shared_cages_split(tmp_path):
+    bars = [[-264., 399., 1256.6370614359173], [264., -399., 1256.6370614359173]]
+    frames = SimpleNamespace(signature=lambda s: s, ident=lambda s: f"{s[6]:g}-{s[7]:g}-{s[9]}".ljust(16, "0"),
+                             row_record=lambda code, s: dict(id=code, kind=s[0], width_mm=s[1], depth_mm=s[2], fck_MPa=s[3], cover_mm=s[5], link_mm=s[6], pitch_mm=s[7], tie_bar_mm=s[8], legs_y=s[9], legs_z=s[10],
+                                                            fibres_y_z_mm_area_mm2=json.dumps(s[4])))
+    section = {k: str(v) for k, v in frames.row_record("old", ("BEAM", 650., 1050., 45., bars, 25, 10., 100., 40, 4, 5)).items()}
+    places = [dict(kind="BEAM", member=m, zone="START", indices="[1]", matched_id="old", hoop_change="0") for m in "AB"]
+    for name, table in (("Sections.csv", [section]), ("Map.csv", places)):
+        with (tmp_path / name).open("w", encoding="utf-8", newline="") as f:
+            w = csv.DictWriter(f, list(table[0]), lineterminator="\n")
+            w.writeheader()
+            w.writerows(table)
+    common_bars.put_cages(tmp_path, {("A", "START"): (10., 4, 75.)}, {}, frames)
+    read = lambda name: list(csv.DictReader((tmp_path / name).open(encoding="utf-8")))
+    assert [(r["member"], r["matched_id"], r["hoop_change"]) for r in read("Map.csv")] == [("A", "10-75-4000000000", "1"), ("B", "old", "0")]
+    assert {r["id"]: (r["link_mm"], r["pitch_mm"]) for r in read("Sections.csv")} == {"old": ("10.0", "100.0"), "10-75-4000000000": ("10.0", "75.0")}
+    assert json.loads(read("Sections.csv")[1]["fibres_y_z_mm_area_mm2"]) == bars
+
+
+def cage(depth, width, main, sides, size=16.):
+    """Bars of a beam: a row of three at the top and at the bottom, and ``sides`` levels between them."""
+    z, x = depth / 2 - 41 - main / 2, width / 2 - 41 - main / 2
+    bars = [[a, up * z, math.pi * main ** 2 / 4] for up in (1, -1) for a in (-x, 0., x)]
+    return bars + [[a * (width / 2 - 41 - size / 2), level, math.pi * size ** 2 / 4] for level in sides for a in (-1, 1)]
+
+
+def test_side_face_rule_sees_bars_that_stand_too_far_apart():
+    # 650 x 950 with two bars per face at a third of the depth: 317 mm between them, IS 456 allows 300 mm
+    wide = common_bars.side_face(650., 950., cage(950., 650., 25., (-950 / 6, 950 / 6)))
+    assert wide["per_face"] == 2 and wide["spacing_mm"] == pytest.approx(950 / 3) and wide["use"] == pytest.approx(950 / 900)
+    near = common_bars.side_face(650., 1050., cage(1050., 650., 25., (-262.5, 0., 262.5)))
+    assert near["per_face"] == 3 and near["area_mm2"] == pytest.approx(6 * math.pi * 64) and near["needed_mm2"] == pytest.approx(682.5) and near["use"] < 1
+    assert common_bars.side_face(650., 950., cage(950., 650., 25., ()))["use"] == math.inf                    # deeper than 750 mm and no side bars
+    assert common_bars.side_face(300., 700., cage(700., 300., 25., ()))["use"] == 0.                          # the rule starts above 750 mm
+
+
+def test_new_side_bars_stand_evenly_between_the_main_bars():
+    old = cage(1150., 950., 32., (-287.5, 0., 287.5))
+    new = common_bars.with_sides(old, 1150., 950., 6, 28.)
+    levels = sorted({round(b[1], 6) for b in new})
+    assert len(levels) == 8 and max(b - a for a, b in zip(levels, levels[1:])) == pytest.approx(2 * 518 / 7)
+    assert [b for b in new if abs(b[1]) > 500] == [b for b in old if abs(b[1]) > 500]                          # the main bars stay
+    assert sum(b[2] for b in new) - sum(b[2] for b in old) == pytest.approx(12 * math.pi * 14 ** 2 - 6 * math.pi * 8 ** 2)
+    assert common_bars.side_face(950., 1150., new)["per_face"] == 6
+
+
+def test_every_beam_gets_its_side_bars_and_the_brace_beams_get_more():
+    cages = {"a": dict(width_mm="650.0", depth_mm="950.0", fibres_y_z_mm_area_mm2=json.dumps(cage(950., 650., 25., (-950 / 6, 950 / 6)))),
+             "b": dict(width_mm="650.0", depth_mm="1050.0", fibres_y_z_mm_area_mm2=json.dumps(cage(1050., 650., 25., (-262.5, 0., 262.5)))),
+             "c": dict(width_mm="950.0", depth_mm="1150.0", fibres_y_z_mm_area_mm2=json.dumps(cage(1150., 950., 32., (-287.5, 0., 287.5))))}
+    places = [dict(kind="BEAM", member=m, zone="START", matched_id=i) for m, i in (("1", "a"), ("2", "b"), ("3", "c"), ("4", "c"))]
+    assert common_bars.side_changes(places, cages, {"4"}) == {"1": (3, 16.), "4": common_bars.CHORD}
+
+
+def test_the_forces_of_the_runs_also_ask_for_hoops():
+    places = [dict(kind="BEAM", member="A", zone="START", indices="[1, 2]"), dict(kind="BEAM", member="A", zone="MIDDLE", indices="[3]"), dict(kind="COLUMN", member="A", zone="", indices="[1]")]
+    estimate = [dict(beam="A", piece="1", estimated_use="0.8"), dict(beam="A", piece="2", estimated_use="0.935"), dict(beam="A", piece="3", estimated_use="0.4")]
+    runs = common_bars.run_uses(estimate, places)
+    assert runs == {("A", "START"): pytest.approx(.935 / .85), ("A", "MIDDLE"): pytest.approx(.4 / .85)}
+    held = {("A", "START"): dict(link_mm="10.0", legs_y="4", pitch_mm="100.0"), ("A", "MIDDLE"): dict(link_mm="10.0", legs_y="4", pitch_mm="200.0")}
+    fine = [dict(beams_present_bars=[dict(beam="A", zone=z, bending_use=.9, hoop_use=.9, use=.9, reason="") for z in ("START", "MIDDLE")])]
+    assert common_bars.stronger_hoops(fine, held) == {}
+    assert common_bars.stronger_hoops(fine, held, runs) == {("A", "START"): (10., 4, 75.)}

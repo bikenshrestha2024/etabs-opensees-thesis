@@ -1,0 +1,72 @@
+# Final member sizes for M0 to M6 (Trial 3)
+
+[Report](../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/FINAL_SIZES/README.md) · [Trial 1 and its checks](../20261230_OUTRIGGER_BEAMS/README.md)
+
+On 30 December 2026 the user asked for the final size of every member from all finished nonlinear runs, allowed smaller beams in the upper storeys, and put new nonlinear runs on hold.
+Trial 3 is Trial 1 with these beam sizes, the same in all seven layouts:
+
+| Storeys | Beam (mm) | Trial 1 (mm) |
+| --- | --- | --- |
+| 1 to 11, and the ordinary beams of 12 and 25 | 650 × 1,050 | the same |
+| 12, foot of the outrigger braces, 20 beams | 950 × 1,150 | 800 × 1,050, 900 × 1,150 and 1,100 × 1,150 |
+| 13, outrigger and belt floor, 30 beams | 950 × 1,150 | 950 × 1,150 and 900 × 1,150 |
+| 14 to 24 | 650 × 950 | 650 × 1,050 |
+| 25, cap truss floor, 28 beams | 950 × 1,150 | the same |
+
+The sizes of columns, walls, steel plates, coupling beams, braces, dampers and slabs stay as in Trial 1.
+
+## Bars
+
+One set of bars serves all seven layouts, in [Tables](Tables/Map.csv). Against Trial 1:
+
+- Side face bars: every beam deeper than 750 mm needs 0.1 % of its web area on the two faces, not farther apart than 300 mm (IS 456:2000 §26.5.1.3 and §26.5.1.7(b)). All 750 beams meet this. The 650 × 950 beams first had two bars per face, 317 mm apart, and now have 3 Ø16. ACI 318-25 §9.7.2.3 (p. 153) with Table 24.3.2 (p. 503) would ask for about 190 mm if the bars worked at two thirds of yield in daily use. That is a side reference for crack width.
+- Beams above the braces: 6 Ø28 on each side face instead of 3 Ø16, see the next section.
+- Coupling beams of storey 25: 10 Ø36 in each diagonal instead of 10 Ø32. The angle stays 9.6° because the bars must end below the roof.
+- Web bars of 195 piers go up one step, about 6 t in the whole building.
+- Hoops: `common_bars.py` raises them where the shared bars make a beam stronger in bending, and where the forces of the finished runs would pass 0.85 of the shear strength. The 0.85 leaves room for the earthquakes that were not run.
+
+## Force along the beams above the braces
+
+The user supplied the AISC research report of Roeder, Lehman, Berman, Tan, Asada and Sen (2019, project paper L427). Two points matter here.
+
+- Its lighter beam rule gives nothing for our brace. KL/r is 35, the pull stays 5,752 kN and so does the beam size (pp. 10–12 and 48–49).
+- The braces also push and pull the beam along its length, and this part does not fall when the beam yields (pp. 44–45). The floors of our model are rigid, so no beam showed it.
+
+`brace_axial.py` checks this for the 56 beams. With both braces at their strength each half of the beam carries 6,488 kN, with one buckled brace 4,217 kN together with the pull. The five finished runs contain up to 5,140 kN. With 3 Ø16 on each side face most beams could not carry this without the slab. With 6 Ø28 the highest use is 0.87.
+The horizontal force is shared equally by the two halves. The joints at the wall and the column still have to be drawn for it.
+
+## What counts as proof
+
+- Gravity, ESM and MRSM (ULS and SLS) are solved again for all seven layouts, because the smaller beams change the weight, the stiffness and the forces.
+- Trial 3 has no nonlinear run. The nonlinear values in the report come from five finished short runs of Trial 1: M0, M1, M2 and M3 with Loma Prieta XY, and M5 with Gorkha XY.
+- For the beams of another size, `estimate_beams.py` takes the forces of those five runs. It raises them where the new bars are stronger and compares them with the strength of the new size. This is an estimate.
+
+## Steps
+
+Run from the project folder. `<outputs>` is the outputs folder of the solver files, which stay out of Git.
+
+1. `screen_beams.py <outputs> <result file> M0` screens smaller beams with held Trial 1 forces.
+2. `build_sizes.py <outputs>` builds Trial 3. It stops if anything but the listed beams differs from Trial 1.
+3. `../20261230_OUTRIGGER_BEAMS/run_trials.py <outputs>/OutriggerBeams/T3 --layout M0 --workers 2`, then the same with `--states SLS --stages MODAL COMBINATIONS RAYLEIGH DRIFT MRSM`, for M0 to M6. Linear only.
+4. `../20261230_OUTRIGGER_BEAMS/check_trials.py <outputs> <results>/M0 T3_M0 --tables <bar tables>` checks every member, for M0 to M6.
+5. `../20261230_OUTRIGGER_BEAMS/common_bars.py <outputs> <results> <new results>/Tables T3` makes one common set of bars. Then step 4 again with the new tables, until no member is over. With the table of step 6 as a fifth argument it also raises hoops for the forces of the runs.
+6. `estimate_beams.py <Trial 1 tables> <new tables> <estimate table> <run folder> ...` makes the estimate from the finished runs.
+7. `brace_axial.py <T3>/Cases/M5 <results>/M5/T3_M5_AISC.json <bar tables> <table>` checks the force along the beams above the braces. `brace_axial.py --runs <table> <saved model> <run folder> ...` reads it from finished runs.
+8. `final_sizes.py <outputs> <results> <estimate table> <table of step 7> <recorded forces> <report folder>` writes Excel, Word, figure and tables.
+9. `../20261230_OUTRIGGER_BEAMS/studio_and_revit.py studio <outputs>/OutriggerBeams/T3 M0` and `... revit <outputs>/OutriggerBeams/T3 M0` write the files for both Studios and Revit.
+   Trial 3 has no prepared nonlinear run, so its dampers come from Trial 1. The script first proves that nodes, braces and damper places are the same.
+
+## Checks of the joints
+
+The earlier joint check used the bars that each layout needs. `check_trials.py` now also checks all joints with the bars that are really installed, at 550 MPa.
+
+## Rules
+
+- NBC 105:2025 Annex A §4.1.1(a) and (c), p. 60: beam width and a depth of at most a quarter of the clear span
+- NBC 105:2025 Annex A §4.1.2 and §4.1.3, pp. 60–64: bars, hoops and the shear of a yielding beam
+- NBC 105:2025 Annex A §4.4, pp. 70–74: strong column and joint shear
+- NBC 105:2025 main code §5.4.1.2, p. 33: soft storey. §5.5.3, p. 37: drift
+- NBC 105:2025 main code §9.3, pp. 45–48: nonlinear time history analysis
+- NBC 105:2025 Annex A §5.5, pp. 78–80: diagonal bars of coupling beams
+- ANSI/AISC 341-22 §F2.3(a) and (b), p. 9.1-69: force of the braces on the beam above
+- IS 456:2000 §40 and §41: shear and torsion. §26.5.1.3 and §26.5.1.7(b): side face bars

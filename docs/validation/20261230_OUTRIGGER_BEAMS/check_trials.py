@@ -22,14 +22,14 @@ CAGES = "Study33/Cages/M5/FrameSections.json.gz"         # column bars of the pr
 DIAGONALS = ROOT / "docs/validation/20261229_REVIEW40/Frames/Tables/WallAndHeader.json"
 
 
-KINDS = "beams columns joints walls coupling_beams braces beams_present_bars columns_present_bars walls_present_bars walls_raised_bars coupling_beams_present_bars".split()
+KINDS = "beams columns joints walls coupling_beams braces beams_present_bars columns_present_bars walls_present_bars walls_raised_bars coupling_beams_present_bars joints_present_bars".split()
 PRESENT = "Study40/Frames/Tables"                        # beam and wall bars of the present building
 COMMON = "OutriggerBeams/T1/Nonlinear/Adapter/Tables"     # the bars of Trial 1, the same in every layout
 
 
 def cases(outputs):
     return {"Present": outputs / "Study40/Lower5/Cases/M5", "T1": outputs / "OutriggerBeams/T1/Cases/M5", "T2": outputs / "OutriggerBeams/T2/Cases/M5",
-            **{f"T1_M{i}": outputs / f"OutriggerBeams/T1/Cases/M{i}" for i in range(7)},
+            **{f"{t}_M{i}": outputs / f"OutriggerBeams/{t}/Cases/M{i}" for t in ("T1", "T3") for i in range(7)},
             "Codex_A": outputs / "Study46/BuildPair/EA/A/Cases/M5", "Codex_B": outputs / "Study46/BuildPair/EA/B/Cases/M5"}
 
 
@@ -74,6 +74,14 @@ def installed_zones(spans, table):
         return [dict(span, zones=[kind[span["beam"], i] for i in span["segments"]]) for span in spans]
     except KeyError as exc:
         raise ValueError(f"Beam {exc.args[0][0]}: the bars have other pieces.") from exc
+
+
+def resized(beams, folder):
+    """The beams whose bars in the table belong to another size."""
+    table = lambda name: csv.DictReader((folder / name).open(encoding="utf-8-sig", newline=""))
+    size = {r["id"]: (float(r["width_mm"]), float(r["depth_mm"])) for r in table("Sections.csv") if r["kind"] == "BEAM"}
+    now = {b["beam"]: (b["width_mm"], b["depth_mm"]) for b in beams}
+    return {r["member"] for r in table("Map.csv") if r["kind"] == "BEAM" and any(abs(a - b) > 1e-6 for a, b in zip(size[r["matched_id"]], now[r["member"]]))}
 
 
 def sharing(beams, name, pieces):
@@ -126,6 +134,67 @@ def held_beams(payload, actions, place, beams, changed, apex, folder):
             flexure, hoop = float(bend[worst].max()), needed / given
             out.append(dict(beam=name, zone=kind, z_m=row["z_m"], cage=cage["id"], bending_use=flexure, hoop_use=hoop, use=max(flexure, hoop), case=actions.names[where[int(bend[worst].argmax())]],
                             reason=";".join(v for v, over in (("PRESENT_BARS_TOO_SMALL", flexure > 1), ("PRESENT_HOOPS_TOO_SMALL", hoop > 1)) if over)))
+    return out
+
+
+def installed_ends(payload, beams, apex, folder):
+    """The end zones of every beam with the strength and steel area of the bars that are really there."""
+    from components.nbc105 import rc_section_design as rc, reinforcement_design as rd
+
+    table = lambda name: list(csv.DictReader((folder / name).open(encoding="utf-8-sig", newline="")))
+    held, places, of, curves, out = {r["id"]: r for r in table("Sections.csv")}, table("Map.csv"), {}, {}, []
+    cages = {(r["member"], r["zone"]): held[r["matched_id"]] for r in places if r["kind"] == "BEAM"}
+    for b in beams:
+        of.setdefault(b["beam"], []).append(b)
+    for span in installed_zones(rd.beam_zones(payload, apex), places):
+        for kind in {"START", "END"} & set(span["zones"]):
+            cage, pieces = cages[span["beam"], kind], [i for i, z in zip(span["segments"], span["zones"]) if z == kind]
+            b, d = float(cage["width_mm"]), float(cage["depth_mm"])
+            row = sharing(of[span["beam"]], span["beam"], pieces)[0]
+            if (b, d) != (row["width_mm"], row["depth_mm"]):
+                raise ValueError(f"{span['beam']} {kind}: the present bars belong to another size.")
+            bars = [(z, area) for _, z, area in json.loads(cage["fibres_y_z_mm_area_mm2"])]
+            if cage["id"] not in curves:
+                curves[cage["id"]] = [float(rc.moment_capacity(rc.interaction(b, d, [(d / 2 + side * z, area) for z, area in bars], 45., 550.), 0.)) for side in (1, -1)]
+            hogging, sagging = curves[cage["id"]]                      # bars nearer the middle than 0.3 of the depth stand at the sides
+            out.append(dict(row, zone=kind, segments=pieces, Mr_hogging_kNm=hogging, Mr_sagging_kNm=sagging,
+                            top_mm2=sum(a for z, a in bars if z > .3 * d), bottom_mm2=sum(a for z, a in bars if z < -.3 * d)))
+    return out
+
+
+def installed_joints(payload, actions, place, ends, cages):
+    """Strong columns and joint shear with the bars that are really there, beside the check of each design alone.
+
+    One set of bars for all layouts makes many beams stronger than one layout asks for. The columns and joints must carry that strength.
+    [REF NBC105-2025 Annex A 4.4.1.2 and 4.4.4, printed pp. 70-74]
+    """
+    import numpy as np
+    from components.nbc105 import rc_section_design as rc, reinforcement_design as rd
+
+    joints, curves, stacks, out = rd._joints(payload, ends), {}, {}, []
+    shaken = [k for k, name in enumerate(actions.names) if not name.endswith("ULS_GRAVITY")]
+    for row in cages:
+        if row["cage"] not in curves:
+            curves[row["cage"]] = rc.interaction(row["size_mm"], row["size_mm"], [(row["size_mm"] / 2 + y, rc.bar_area(d)) for _, y, d in row["section_bar_centres_mm"]], 45., 550.)
+        values, where = actions.sets("frame", place[row["segment"]], [0, 4, 5])
+        strength = float(np.nan_to_num(rc.moment_capacity(curves[row["cage"]], -values[np.isin(where, shaken), 0])).min())
+        stacks.setdefault((round(row["x_m"], 4), round(row["y_m"], 4)), {})[row["storey"]] = dict(row, strength=strength)
+    for (x, y), stack in stacks.items():
+        for storey, row in sorted(stack.items()):
+            frame, above, node = payload["frames"][row["segment"]], stack.get(storey + 1), payload["frames"][row["segment"]]["nodes"][1]
+            faces = sum(len(s) for s in joints.get(node, {}).values())
+            for axis, sides in joints.get(node, {}).items():
+                need, total = rd._beam_sum(sides), row["strength"] + (above["strength"] if above else 0.)
+                width = min(max(s["width_mm"] for s in sides.values()), row["size_mm"])
+                supply = {4: 1.5, 3: 1.2}.get(faces, 1.) * width * row["size_mm"] * math.sqrt(45.) / 1e3
+                tension = max(sides[s]["top_mm2"] + (sides[-s]["bottom_mm2"] if -s in sides else 0.) for s in sides)
+                demand, hoops = 1.25 * 550 * tension / 1e3 - rc.OVERSTRENGTH * need / frame["length"], row["hoops"]
+                steel = max(demand - supply, 0.) * 1e3 / 550
+                given = math.floor(min(s["depth_mm"] for s in sides.values()) / hoops["spacing_mm"]) * hoops["legs"] * rc.bar_area(hoops["hoop_mm"])
+                out.append(dict(node=node, column=row["column"], storey=storey, x_m=x, y_m=y, z_m=float(payload["nodes"][str(node)][2]), direction="XY"[axis], beam_faces=faces, column_moment_kNm=total,
+                                beam_moment_kNm=need, ratio=total / need, needed=rc.COLUMN_BEAM_RATIO, roof=above is None,
+                                strong_column="WAIVED_AT_ROOF" if above is None else "PASS" if total > rc.COLUMN_BEAM_RATIO * need else "FAIL", joint_shear_kN=demand, joint_strength_kN=supply,
+                                joint_steel_needed_mm2=steel, joint_steel_provided_mm2=given, joint_shear="PASS" if steel <= given else "FAIL"))
     return out
 
 
@@ -236,7 +305,7 @@ def members(name, case, share, outputs, tables=None):
     actions, place, quarter = rd.gather(payload, sha, folders, frame_alone=case)         # the frame alone under 25 % of the base shear is solved here
     steel = any(payload["frames"][i]["category"] == "BRACE" for i in place)
     actions.pulls = rd.brace_pulls(payload, place, residual=share if steel else 0.)             # no steel brace, no pull
-    common = name.startswith("T1_")                                                            # one set of bars for all layouts, also in the new beams
+    common = name.startswith(("T1_", "T3_"))                                                   # one set of bars for all layouts, also in the new beams
     folder = outputs / PRESENT if not common else tables or outputs / COMMON
     if share:                                           # NBC load combinations as they are. The second view keeps the 2.75 of Annex B 6.2 for steel frames
         actions.adjacent = {}
@@ -247,12 +316,14 @@ def members(name, case, share, outputs, tables=None):
     columns, joints = rd.design_columns(payload, actions, place, beams)
     walls = rd.design_walls(actions)
     present = json.loads((folder / "WallAndHeader.json" if common else DIAGONALS).read_bytes())
+    new_size = resized(beams, folder) if common else set()                                      # these beams have no bars of their size yet
     held, apex = present["coupling_beams"], set(actions.pulls)
     clear = {str(z["beam"]): z["end_m"] - z["start_m"] - sum(h or 0 for h in z["half_width_m"]) for z in rd.beam_zones(payload, apex) if z.get("apex_node") in apex}
     cages = json.loads(gzip.decompress((outputs / CAGES).read_bytes()))["columns"]
     return dict(name=name, share=share, model_sha256=sha, cases=len(folders), pull_kN=max(actions.pulls.values(), default=0.), frame_alone=quarter, clear_spans_m=clear, beams=beams, columns=columns, joints=joints,
                 walls=walls, coupling_beams=rd.design_coupling_beams(actions, walls), braces=rd.design_braces(payload, actions, place),
-                beams_present_bars=held_beams(payload, actions, place, beams, set() if common else set(clear), apex, folder) if share else [],
+                beams_present_bars=held_beams(payload, actions, place, beams, new_size if common else set(clear), apex, folder) if share else [], new_size=sorted(new_size),
+                joints_present_bars=installed_joints(payload, actions, place, installed_ends(payload, beams, apex, folder), cages) if share and common and not new_size else [],
                 columns_present_bars=held_columns(payload, actions, place, cages) if share else [],
                 **(wall_results(actions, {w["pier"]: w for w in present["walls"]}) if share else {}),
                 coupling_beams_present_bars=held_coupling_beams(actions, {r["beam"]: r for r in held}) if share else [])
@@ -327,7 +398,7 @@ def summary(result):
         rows = result.get(kind)
         if not rows:
             continue
-        if kind == "joints":
+        if kind.startswith("joints"):
             rows = [joint_result(r) for r in rows]
         value = lambda r: float(r.get("use") or r.get("governing_use") or 0.)
         over = [r for r in rows if r.get("reason")]
@@ -350,7 +421,7 @@ def one(job):
 if __name__ == "__main__":
     outputs, target = Path(sys.argv[1]), Path(sys.argv[2])
     names, tables = sys.argv[3:] or ["Present", "T1", "T2"], None
-    if "--tables" in names:                                                                     # other common bars for T1_M0 to T1_M6
+    if "--tables" in names:                                                                     # other common bars for T1_M0 to T1_M6 or T3_M0 to T3_M6
         tables = Path(names.pop(names.index("--tables") + 1))
         names.remove("--tables")
     jobs = [(n, cases(outputs)[n], s, outputs, tables) for n in names for s in (SHARE, 0.)]

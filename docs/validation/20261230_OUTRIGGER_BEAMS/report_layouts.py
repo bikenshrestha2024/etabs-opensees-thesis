@@ -49,11 +49,11 @@ def member_rows(found):
     return out
 
 
-def layout_rows(found, response, built):
+def layout_rows(found, response, built, trial="T1"):
     """One row for each layout: response and the largest use of each kind."""
     rows, out = member_rows(found), []
     for layout in found:
-        uls, sls = (next((r for r in response if (r["trial"], r["state"]) == (f"T1_{layout}", s)), None) for s in ("ULS", "SLS"))
+        uls, sls = (next((r for r in response if (r["trial"], r["state"]) == (f"{trial}_{layout}", s)), None) for s in ("ULS", "SLS"))
         if not uls or not sls:
             raise ValueError(f"{layout}: ULS and SLS are both needed.")
         drift = lambda r: max(r[f"{m}_drift_{a}"] for m in ("ESM", "MRSM") for a in "XY")

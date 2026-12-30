@@ -95,14 +95,36 @@ def _check_legs(layout, drawing, devices, frames, nodes):
     return steel, count
 
 
+def same_dampers(new, old):
+    """Require two cases with the same nodes, braces and damper places. Only the beams of the new case may differ.
+
+    A trial without a prepared nonlinear run takes its written dampers from Trial 1. This is allowed only when both have the same frame around them.
+    """
+    from components.model import damper_hosts
+
+    payloads, reviews = [], []
+    for case in (new, old):
+        raw = (case / MODEL).read_bytes()
+        payloads.append(json.loads(raw))
+        reviews.append(json.loads(damper_hosts.review_path(case, hashlib.sha256(raw).hexdigest()).read_bytes())["proposed"])
+    legs = [{str(f["object"]): (f["nodes"], f["properties"].get("round_m")) for f in p["frames"] if f["category"] == "BRACE"} for p in payloads]
+    if payloads[0]["nodes"] != payloads[1]["nodes"] or not legs[0] or legs[0] != legs[1] or not reviews[0] or reviews[0] != reviews[1]:
+        raise ValueError(f"{new.name}: the dampers or the braces differ from Trial 1.")
+
+
 def _damped_geometry(case, sums, card, drawing):
-    """Require the T1 assembly, written devices and checked Gorkha XY assignment to agree."""
+    """Require the trial assembly, written devices and checked Gorkha XY assignment to agree."""
     from types import SimpleNamespace
     from components.model import damper_hosts
     from components.ui import assignment_geometry as geometry, r90_revit
 
     layout = case.name
     trial = case.parents[1]
+    checked = sums
+    if trial.name != "T1":                                  # no prepared run of its own: the dampers of Trial 1, after the comparison above
+        trial = trial.with_name("T1")
+        same_dampers(case, trial / "Cases" / layout)
+        checked = {k: hashlib.sha256((trial / "Cases" / layout / f).read_bytes()).hexdigest() for k, f in (("model_sha256", MODEL), ("config_sha256", CONFIG))}
     root = trial / "Nonlinear_M0_M6" / "Prepared" / f"OutriggerBeamsT1_{layout}_Gorkha_XY_ULS_1"
     identity = json.loads((root / "Identity.json").read_bytes())
     built = json.loads((trial / f"Built_{layout}.json").read_bytes())
@@ -111,10 +133,10 @@ def _damped_geometry(case, sums, card, drawing):
     job, binding = identity["job"], identity["binding"]
     devices = inputs["devices"]
     stack = card["core_trial"]["plate_schedule_mm"]
-    if (trial.name != "T1" or built["layout"] != inputs["layout"] or inputs["layout"] != layout
+    if (built["layout"] != inputs["layout"] or inputs["layout"] != layout
             or job["layout"] != layout or job["id"] != root.name or binding["job"] != root.name
             or card["outrigger_layout"]["variant"] != layout or not card["outrigger_layout"]["damped"]
-            or any(src[k] != v for src in (built, job, binding, inputs) for k, v in sums.items())
+            or any(src[k] != v for src in (built, job, binding, inputs) for k, v in checked.items())
             or binding["inputs_sha256"] != hashlib.sha256(raw).hexdigest()
             or identity["config"]["supplemental_fvd"] != dict(devices=devices, host_policy="REPLACE")
             or job["plate_schedule_mm"] != stack):
@@ -126,6 +148,9 @@ def _damped_geometry(case, sums, card, drawing):
             or len(review["proposed"]) != len(devices)
             or any(any(device[k] != v for k, v in host.items()) for device, host in zip(devices, review["proposed"]))):
         raise ValueError(f"{layout}: damper review differs from the prepared devices.")
+    own = json.loads((case.parents[1] / f"Built_{layout}.json").read_bytes())
+    if any(own[k] != v for k, v in sums.items()) or own["dampers"] != built["dampers"]:
+        raise ValueError(f"{layout}: the build receipt belongs to another model.")
     counts = _check_legs(layout, drawing["layouts"][layout]["legs"], devices, payload["frames"], payload["nodes"])
     if counts != (built["steel_legs"], built["dampers"]):
         raise ValueError(f"{layout}: build count mismatch.")

@@ -39,3 +39,7 @@ Sizing by storey shows 14 ordered Review 53 decisions above the 25 Review 52 bas
 ## Review 54
 
 **Sizing by storey** opens on Review 54 with 12 ordered decisions. Use the adjacent Review 53 tab for the earlier 14 decisions. Each tab verifies its own CSV and Office files against the report index. Amber marks open decisions. The lower pane retains the Review 52 baseline. If a review is missing or fails verification, its pane shows the error and the other reviews remain accessible.
+
+## Final sizes
+
+The button Final sizes opens the final member list of M0 to M6. The first table has one row for every member with its size, number, material and the highest use in the linear and nonlinear checks. The second table shows beams, columns, walls and steel plates of all 25 storeys side by side. The view reads the four indexed tables of the folder FINAL_SIZES and refuses a changed file or a missing storey. It starts no solver. Amber rows mark storeys where the force formula of the steel plate is above 1. The strains of the wall decide there. Excel and Word open the indexed report. Below them a list of M0 to M6 and three buttons open the building with these sizes in OpenSeesPy Studio or OpenSees Studio, or the folder with its Revit file. The files are in `OutriggerBeams/T3` of the outputs folder. A missing file is named in the status line.
