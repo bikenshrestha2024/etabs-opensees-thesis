@@ -44,6 +44,10 @@ Run them from the repository root in this order. `<outputs>` is the folder of th
 5. `recorded_pulls.py <outputs> <results>` reads the brace pull in all finished nonlinear runs.
 6. `hinge_check.py <results>` tests one brace in OpenSeesPy.
 7. `report_trials.py <outputs> <results> <report folder>` writes Excel, Word, figures and tables.
+8. `nonlinear_demand.py <outputs>/OutriggerBeams/T1` solves the elastic shear of the 100 coupling beams with 96 modes. The hinges need it.
+9. `nonlinear_setup.py <outputs> <results>/T1_AISC.json` gives the model its bars and copies the adapter, the recorder and the interval table into the trial folder.
+10. `<outputs>/OutriggerBeams/T1/Nonlinear/Adapter/check_adapter.py OutriggerBeamsT1 M5 <outputs>/OutriggerBeams/T1/Nonlinear/Bars --outputs <outputs>` checks all 3,750 frame pieces, 3,200 wall panels and 100 hinges.
+11. `nonlinear_run.py <outputs> Gorkha XY` prepares the run and compares its settings. With `--run` it solves.
 
 [Tests](../../../tests/test_outrigger_beam_trials.py)
 
@@ -56,6 +60,15 @@ ETABS has moment releases at both ends of all 112 braces. OpenSeesPy keeps them:
 
 Real end plates must allow this rotation: ANSI/AISC 341-22 §F2.6c, pp. 9.1-74 to 76, and [Lehman et al. 2008](https://doi.org/10.1061/(ASCE)0733-9445(2008)134:6(890)). A hinge counts the whole 4.84 m as buckling length, which is the careful choice.
 
+## Nonlinear run of Trial 1
+
+The user allowed one short run on 30 December 2026: M5, Gorkha XY, 41.785 to 49.285 s. This is the [studied interval](../../../REPORTS/STUDIES/Peak_Times_8_Earthquakes/README.md). The queue stays paused.
+
+- Every setting equals the present M5 building: step 0.0025 s, tolerance 1e-7, 2.5 % damping, buckling fibre braces, coupling beams as beams with tested pinching, all walls, beams and columns nonlinear, 32 supports. The script compares them and stops at any difference.
+- The 56 beams above the braces have the bars of the member design (NBC 105:2025 Annex A §4.1.2 and §4.1.3, pp. 60–64). All other beams, the columns and the coupling beams keep their bars. They were checked again for the forces of Trial 1: 0.95, 0.61 and 0.99.
+- The present wall bars were chosen for 36 mm plates. With 55 mm plates at storeys 1 to 5 they are short in 38 piers of Trial 1, by up to 6 %, and in 44 piers of the present building, by up to 12 %. Storeys 1 to 4 now have 20 mm horizontal bars at 125 mm. The end piers of the X walls have 20 mm web bars at 200 mm instead of 16 mm at 150 mm in storeys 6 to 24. No size changes. All 225 piers pass (Annex A §5.1 to §5.8, pp. 76–80).
+- All recorders are on: every member, the six forces of every steel plate, 375 wall cuts, and the roof in X and Y.
+
 ## Limits
 
-Linear results only. No nonlinear run has the new sizes. M1, M3, M4, M6 and the damper floors still need the same check. Not approved for design.
+The nonlinear run is not finished. M1, M3, M4, M6 and the damper floors still need the same check. Not approved for design.

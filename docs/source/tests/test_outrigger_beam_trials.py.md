@@ -9,3 +9,8 @@
 - In OpenSeesPy the released member and the fibre brace must act like a truss, and a fixed brace must not.
 - The summary must count the members that are over and keep their reasons.
 - The softest storey is found in both tests of NBC 105:2025 §5.4.1.2 from a small table with known stiffness.
+- The fibres of a new beam stand at the depth of the design layers and keep the cover. A bar count that does not fill its layers, bars that stand too close and an unfinished design are refused.
+- In the bar tables only the new beams and the raised walls change. Fewer wall bars than now are refused.
+- The copied adapter and recorder are bound to the trial, and only the size check of its engine may differ from the present one.
+- The run keeps the earthquake, the interval and all settings of the present building. Any other setting is named.
+- Raised web bars run down to the storeys below. The present bars stay as they were.

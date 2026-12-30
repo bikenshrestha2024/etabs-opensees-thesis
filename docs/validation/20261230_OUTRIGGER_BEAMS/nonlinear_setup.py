@@ -1,0 +1,178 @@
+"""Give one trial building its bars for the nonlinear run. No solver runs here.
+
+The beams above the braces get the bars of the member design. A wall pier gets more bars only where the check of the present bars asks for them.
+Every other beam, column, wall and coupling beam keeps the bars of the present building. The adapter, the recorder of the wall cuts and the hashes are copied into the trial folder, so later changes elsewhere cannot reach the run.
+
+    python -B docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_setup.py <outputs folder> <member design, for example T1_AISC.json>
+[REF NBC105-2025 Annex A 4.1.2-4.1.3, printed pp. 60-64; IS 456:2000 26.3.2; docs/validation/20261229_REVIEW42/Adapter/README.md; README.md beside this file]
+"""
+import csv
+import hashlib
+import importlib.util
+import json
+import math
+from pathlib import Path
+import shutil
+import sys
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+STUDY, BASE, STOREYS_55 = "OutriggerBeamsT1", "OutriggerBeams/T1", 5
+COVER, HOOP_ALLOWANCE = 25., 16.                 # as in components.nbc105.reinforcement_design
+PINNED = "OpenSees_Complete_Model_Data_V118.json", "OpenSees_Complete_Model_Config_V118.json"
+
+
+def sha(path):
+    with Path(path).open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def swap(text, changes):
+    """Replace each old text exactly once. A source that changed is refused."""
+    for old, new in changes:
+        if text.count(old) != 1:
+            raise ValueError(f"The source changed: {old}")
+        text = text.replace(old, new)
+    return text
+
+
+def fibres(row):
+    """The section of one beam zone as the adapter reads it: (kind, width, depth, fck, bars, cover, hoop, pitch, tied bar, legs across, legs down).
+
+    A bar is (across, up, area) from the middle of the section, in mm. Layers stand where the member design put them.
+    """
+    width, depth, edge, bars = row["width_mm"], row["depth_mm"], COVER + HOOP_ALLOWANCE, []
+    for face, up in (("top", 1), ("bottom", -1)):
+        count, size, layers = row[face]
+        if count % layers or count // layers < 2:
+            raise ValueError(f"{row['beam']} {row['zone']}: {count} bars do not fill {layers} equal layers.")
+        each, half, step = count // layers, width / 2 - edge - size / 2, size + max(size, 25.)
+        if 2 * half / (each - 1) - size < max(size, 25.) - 1e-6:
+            raise ValueError(f"{row['beam']} {row['zone']}: the bars stand too close.")
+        bars += [(-half + 2 * half * i / (each - 1), up * (depth / 2 - edge - size / 2 - k * step), math.pi * size ** 2 / 4)
+                 for k in range(layers) for i in range(each)]
+    count, size = row["side"]
+    bars += [(side * (width / 2 - edge - size / 2), depth * (i / (count + 1) - .5), math.pi * size ** 2 / 4) for i in range(1, count + 1) for side in (-1, 1)]
+    hoops = row["hoops"]
+    if row.get("reason") or hoops["hoop_mm"] > HOOP_ALLOWANCE:
+        raise ValueError(f"{row['beam']} {row['zone']} is not a finished design.")
+    return ("BEAM", width, depth, row["fck_MPa"], bars, COVER, hoops["hoop_mm"], hoops["spacing_mm"], min(row["top"][1], row["bottom"][1]), hoops["legs"], 2 + count)
+
+
+def load(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def rows(path):
+    with path.open(encoding="utf-8-sig", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def tables(present, design, target, frames):
+    """Copy the bar tables of the present building and put the new beams in. Returns the number of changed zones."""
+    new = {(b["beam"], b["zone"]): b for b in design["beams"] if b["beam"] in design["clear_spans_m"]}
+    held, places, changed = {r["id"]: r for r in rows(present / "Sections.csv")}, rows(present / "Map.csv"), 0
+    for place in places:
+        beam = new.get((place["member"], place["zone"])) if place["kind"] == "BEAM" else None
+        if beam:
+            if json.loads(place["indices"]) != beam["segments"]:
+                raise ValueError(f"{place['member']} {place['zone']}: other segments.")
+            section = fibres(beam)
+            code = frames.ident(frames.signature(section))[:16]
+            held.setdefault(code, {k: str(v) for k, v in frames.row_record(code, section).items()})
+            place.update(source="TRIAL1", matched_id=code, width_change="1", bar_change="1", hoop_change="1")
+            changed += 1
+    if changed != len(new) or len(design["clear_spans_m"]) != 56:
+        raise ValueError(f"{changed} of {len(new)} new zones found their place.")
+    used = {p["matched_id"] for p in places}
+    target.mkdir(parents=True)
+    for name, table in (("Sections.csv", [r for k, r in held.items() if k in used]), ("Map.csv", places)):
+        with (target / name).open("x", encoding="utf-8", newline="") as f:
+            w = csv.DictWriter(f, list(table[0]), lineterminator="\n")
+            w.writeheader()
+            w.writerows(table)
+    walls, more = json.loads((present / "WallAndHeader.json").read_bytes()), dict(design["wall_bar_changes"])
+    for wall in walls["walls"]:
+        values = more.pop(wall["pier"], {})
+        if set(values) - {"web_bars", "web_ratio", "horizontal_bars", "horizontal_ratio"} or any(values[k] < wall[k] for k in values if k.endswith("ratio")):
+            raise ValueError(f"{wall['pier']}: only more web or horizontal bars are allowed.")
+        wall.update(values)
+    if more:
+        raise ValueError(f"Unknown piers: {sorted(more)[:3]}")
+    (target / "WallAndHeader.json").write_text(json.dumps(walls, sort_keys=True, separators=(",", ":")) + "\n", "utf8", newline="")
+    (target / "Digest.json").write_text(json.dumps({n: sha(target / n) for n in ("Map.csv", "Sections.csv", "WallAndHeader.json")}, sort_keys=True) + "\n", "utf8", newline="")
+    return changed
+
+
+def adapter_text(text, table_hash, frame_hash, pins_hash):
+    """The published adapter, bound to the trial instead of the present building. Its checks stay."""
+    start = text.index("STUDIES = {")
+    studies = text[start:text.index("\n", start)]
+    old = lambda key: next(line for line in text.splitlines() if line.startswith(key + " = "))
+    return swap(text, [(studies, f'STUDIES = {{"{STUDY}": ("{BASE}", {STOREYS_55})}}'), (old("TABLE_HASH"), f'TABLE_HASH = "{table_hash}"'),
+                       (old("FRAME_HASH"), f'FRAME_HASH = "{frame_hash}"'), (old("PINS_HASH"), f'PINS_HASH = "{pins_hash}"'),
+                       ('tables = frames / "Tables"', 'tables = HERE / "Tables"'),
+                       ('build = read(root / "Build" / f"Built{layout}.json")', 'build = read(root / "Built.json")')])
+
+
+def recorder_text(text):
+    """The published recorder of the wall cuts, which also accepts this trial."""
+    return swap(text, [('family in ("TrialF", "U55R39", "C36R40", "L5R40")', f'family in ("TrialF", "U55R39", "C36R40", "L5R40", "{STUDY}")'),
+                       ('"L5R40": [55] * 5 + [36] * 20,', f'"L5R40": [55] * 5 + [36] * 20,\n                "{STUDY}": [55] * {STOREYS_55} + [36] * {25 - STOREYS_55},')])
+
+
+def engine_pins(present, engine):
+    """Hashes of the engine files. Only the size check may differ from the engine of the present building."""
+    found = {name: sha(engine / "components" / name) for name in present}
+    other = [name for name in present if found[name] != present[name]]
+    if other != ["model/common_sections.py"]:
+        raise ValueError(f"Other engine files changed: {other}")
+    return found
+
+
+def setup(outputs, design_file):
+    root = outputs / BASE
+    here, design, built = root / "Nonlinear/Adapter", json.loads(design_file.read_bytes()), json.loads((root / "Built.json").read_bytes())
+    case = root / "Cases/M5"
+    model, config = (sha(case / name) for name in PINNED)
+    if any(r["reason"] for kind in ("beams_present_bars", "columns_present_bars", "walls_raised_bars", "coupling_beams_present_bars", "braces") for r in design[kind]):
+        raise ValueError("A member does not pass with the bars it would get.")
+    if not model == built["model_sha256"] == design["model_sha256"] or config != built["config_sha256"]:
+        raise ValueError("The bars belong to another model.")
+    header = case / "07_NONLINEAR_TIME_HISTORY/DAMPED_OUTRIGGER/Coupling_Beam_Demand" / f"ULS_TBI_{model[:12]}_{config[:12]}.json"
+    if here.exists():
+        raise ValueError("The adapter exists already.")
+    frames = load("frame40", outputs / "Study40/Frames/frame40.py")
+    changed = tables(outputs / "Study40/Frames/Tables", design, here / "Tables", frames)
+    payload = json.loads((case / PINNED[0]).read_bytes())
+    sections = frames.read_sections(here / "Tables", payload)
+    frame_hash = frames.digest({k: frames.signature(v) for k, v in sections.items()})
+    present = json.loads((outputs / "Study42/Adapter/Pins.json").read_bytes())["L5R40"]
+    pins = {STUDY: dict(cases=dict(M5=dict(model=model, config=config, header=sha(header))), engine=engine_pins(present["engine"], root / "Engine"))}
+    text = json.dumps(pins, indent=1, sort_keys=True) + "\n"
+    (here / "Pins.json").write_text(text, "utf8", newline="")
+    source = ROOT / "docs/validation/20261229_REVIEW42/Adapter"
+    (here / "matched_sections.py").write_text(adapter_text((source / "matched_sections.py").read_text("utf8"), sha(here / "Tables/Digest.json"), frame_hash,
+                                                           hashlib.sha256(text.encode()).hexdigest()), "utf8", newline="")
+    shutil.copyfile(source / "check_adapter.py", here / "check_adapter.py")
+    cuts = root / "Nonlinear/wall_cuts"
+    cuts.mkdir()
+    (cuts / "__init__.py").write_text("", "utf8")
+    tools = ROOT / "tools/preview50_wall"
+    for name in ("coverage.py", "gorkha.py"):
+        shutil.copyfile(tools / name, cuts / name)
+    (cuts / "step_cuts.py").write_text(recorder_text((tools / "step_cuts.py").read_text("utf8")), "utf8", newline="")
+    (root / "Nonlinear/Intervals").mkdir()
+    shutil.copyfile(ROOT / "REPORTS/STUDIES/Peak_Times_8_Earthquakes/Intervals.json", root / "Nonlinear/Intervals/Intervals.json")
+    shutil.copyfile(HERE / "nonlinear_run.py", root / "Nonlinear/nonlinear_run.py")
+    result = dict(study=STUDY, changed_zones=changed, changed_piers=len(design["wall_bar_changes"]), sections=len({frames.ident(frames.signature(v)) for v in sections.values()}), frame_sha256=frame_hash,
+                  table_sha256=sha(here / "Tables/Digest.json"), model_sha256=model, config_sha256=config, design_sha256=sha(design_file))
+    (root / "Nonlinear/Setup.json").write_text(json.dumps(result, indent=2) + "\n", "utf8", newline="")
+    return result
+
+
+if __name__ == "__main__":
+    print(json.dumps(setup(Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve())))

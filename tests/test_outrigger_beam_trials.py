@@ -1,7 +1,10 @@
 """Checks of the M5 trials with other beams above the steel braces. [REF docs/source/tests/test_outrigger_beam_trials.py.md]"""
+import csv
+import json
 import math
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -11,6 +14,8 @@ sys.path.insert(0, str(FOLDER))
 import build_trials
 import check_trials
 import hinge_check
+import nonlinear_run
+import nonlinear_setup
 import recorded_pulls
 import screen_sizes
 
@@ -94,3 +99,101 @@ def test_softest_storey_is_found_in_both_tests():
     found = check_trials.softest(rows, "ULS", "X")
     assert (found["stiffness_adjacent_storey_X"], found["stiffness_three_storey_X"]) == (3, 1)
     assert found["stiffness_adjacent_X"] == pytest.approx(50 / 80) and found["stiffness_three_X"] == pytest.approx(3 * 50 / 190)
+
+
+def zone(**changes):
+    return dict(dict(beam="259", zone="MIDDLE", segments=[4, 5], width_mm=950., depth_mm=1150., fck_MPa=45., top=[17, 16., 1], bottom=[28, 25., 2], side=[3, 16.],
+                     hoops=dict(hoop_mm=16., legs=4, spacing_mm=100.), reason=""), **changes)
+
+
+def test_fibres_stand_where_the_design_put_the_bars():
+    from components.nbc105 import rc_section_design as rc
+
+    kind, width, depth, fck, bars, cover, hoop, pitch, tied, across, down = nonlinear_setup.fibres(zone())
+    assert (kind, width, depth, fck, cover, hoop, pitch, tied, across, down) == ("BEAM", 950., 1150., 45., 25., 16., 100., 16., 4, 5)
+    assert len(bars) == 17 + 28 + 6 == len({b[:2] for b in bars}) and sum(b[0] * b[2] for b in bars) == pytest.approx(0, abs=1e-6)
+    for up, (count, size, layers) in ((1, (17, 16., 1)), (-1, (28, 25., 2))):
+        rows = {}
+        for _, z, area in (b for b in bars if up * b[1] > 300):
+            rows[round(depth / 2 - up * z, 6)] = rows.get(round(depth / 2 - up * z, 6), 0.) + area
+        assert sorted(rows.items()) == [(pytest.approx(d), pytest.approx(a)) for d, a in rc.Face(count, size, layers).positions(41.)]
+    assert all(min(width / 2 - abs(y), depth / 2 - abs(z)) - math.sqrt(a / math.pi) >= cover + hoop - 1e-9 for y, z, a in bars)
+    for wrong in (zone(top=[17, 16., 2]), zone(top=[30, 32., 1]), zone(reason="SECTION_TOO_SMALL_FOR_SHEAR")):
+        with pytest.raises(ValueError):
+            nonlinear_setup.fibres(wrong)
+
+
+def test_only_the_new_beams_and_raised_walls_change_in_the_tables(tmp_path):
+    present = tmp_path / "present"
+    present.mkdir()
+    names = [str(n) for n in range(56)]
+    with (present / "Map.csv").open("w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow("kind member zone indices source matched_id width_change bar_change hoop_change".split())
+        w.writerows([["BEAM", n, "MIDDLE", "[4, 5]", "TrialF", "old", 0, 0, 0] for n in names] + [["COLUMN", "0", "", "[9]", "TrialF", "col", 0, 0, 0]])
+    (present / "Sections.csv").write_text("id,kind\nold,BEAM\ncol,COLUMN\n")
+    wall = dict(pier="P", web_bars=[16, 150], web_ratio=.0045, horizontal_bars=[16, 100], horizontal_ratio=.0067)
+    (present / "WallAndHeader.json").write_text(json.dumps(dict(walls=[wall, dict(wall, pier="Q")], coupling_beams=[1])))
+    frames = SimpleNamespace(signature=lambda s: s, ident=lambda s: "new" * 8, row_record=lambda code, s: dict(id=code, kind=s[0]))
+    design = dict(beams=[zone(beam=n) for n in names] + [zone(beam="99")], clear_spans_m=dict.fromkeys(names, 4.7), wall_bar_changes=dict(P=dict(web_bars=[20, 200], web_ratio=.0052)))
+    assert nonlinear_setup.tables(present, design, tmp_path / "a", frames) == 56
+    assert {(r["kind"], r["matched_id"]) for r in nonlinear_setup.rows(tmp_path / "a/Map.csv")} == {("BEAM", ("new" * 8)[:16]), ("COLUMN", "col")}
+    assert [r["id"] for r in nonlinear_setup.rows(tmp_path / "a/Sections.csv")] == ["col", ("new" * 8)[:16]]
+    walls = json.loads((tmp_path / "a/WallAndHeader.json").read_text())
+    assert walls == dict(walls=[dict(wall, web_bars=[20, 200], web_ratio=.0052), dict(wall, pier="Q")], coupling_beams=[1])
+    design["wall_bar_changes"] = dict(P=dict(web_ratio=.004))
+    with pytest.raises(ValueError, match="only more"):
+        nonlinear_setup.tables(present, design, tmp_path / "b", frames)
+
+
+def test_copied_adapter_and_recorder_are_bound_to_the_trial():
+    source = nonlinear_setup.ROOT / "docs/validation/20261229_REVIEW42/Adapter/matched_sections.py"
+    text = nonlinear_setup.adapter_text(source.read_text("utf8"), "a" * 64, "b" * 64, "c" * 64)
+    space = dict(__file__=str(source), __name__="copy")
+    exec(compile(text, "copy", "exec"), space)
+    assert space["STUDIES"] == {"OutriggerBeamsT1": ("OutriggerBeams/T1", 5)} and [space[k][0] for k in ("TABLE_HASH", "FRAME_HASH", "PINS_HASH")] == list("abc")
+    cuts = nonlinear_setup.recorder_text((nonlinear_setup.ROOT / "tools/preview50_wall/step_cuts.py").read_text("utf8"))
+    compile(cuts, "copy", "exec")
+    assert '"OutriggerBeamsT1": [55] * 5 + [36] * 20' in cuts
+    with pytest.raises(ValueError, match="changed"):
+        nonlinear_setup.recorder_text(cuts)
+
+
+def test_only_the_size_check_of_the_engine_may_differ(tmp_path):
+    for name, text in (("model/common_sections.py", "new"), ("model/assembly.py", "same")):
+        (tmp_path / "components" / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / "components" / name).write_text(text)
+    pin = {name: nonlinear_setup.sha(tmp_path / "components" / name) for name in ("model/common_sections.py", "model/assembly.py")}
+    assert nonlinear_setup.engine_pins(dict(pin, **{"model/common_sections.py": "0"}), tmp_path) == pin
+    with pytest.raises(ValueError, match="assembly"):
+        nonlinear_setup.engine_pins({k: "0" for k in pin}, tmp_path)
+
+
+def test_run_keeps_the_settings_of_the_present_building():
+    plan = dict(level="NONLINEAR_RC", event="Gorkha", start_s=41.785)
+    job = dict(study="L5R40", layout="M5", id="L5R40_M5_Gorkha_XY_ULS_1", plan=plan, model_sha256="0", motion_x_sha256="9")
+    new = nonlinear_run.trial_job(job, dict(model_sha256="1", config_sha256="2", frame_sha256="3", table_sha256="4"))
+    assert (new["id"], new["study"], new["model_sha256"], new["frame_sha256"]) == ("OutriggerBeamsT1_M5_Gorkha_XY_ULS_1", "OutriggerBeamsT1", "1", "3")
+    assert new["plan"] is plan and new["motion_x_sha256"] == "9" and new["enable"] is False
+    with pytest.raises(ValueError):
+        nonlinear_run.trial_job(dict(job, layout="M3"), {})
+    base = dict(dt_s=.0025, inherent_damping_ratio=.025, full_recorders=True, x_path="a", pair_id="Kocaeli", expected_model_sha256="0")
+    assert nonlinear_run.differences(dict(base, x_path="b", pair_id="Gorkha", expected_model_sha256="1"), base) == []
+    assert nonlinear_run.differences(dict(base, dt_s=.005, extra=1), base) == ["dt_s", "extra"]
+
+
+def test_horizontal_bars_are_raised_once_and_web_bars_run_down(monkeypatch):
+    bars = {n: dict(pier=n, stack="S", z_m=z, thickness_mm=600., web_bars=[16., 150.], web_ratio=.00447, horizontal_bars=[16., 100.], horizontal_ratio=.0067)
+            for n, z in (("low", 0.), ("mid", 4.), ("top", 8.))}
+
+    def check(_, held, **__):
+        weak = lambda n: n == "top" and held[n]["web_ratio"] < .005
+        flat = lambda n: n == "low" and held[n]["horizontal_ratio"] < .008
+        return [dict(pier=n, horizontal_use=1.05 if flat(n) else .9, horizontal_bars=[20., 125.], horizontal_ratio=.0084,
+                     reason="OUT_OF_PLANE_BENDING" if weak(n) else "PRESENT_HORIZONTAL_BARS_TOO_SMALL" if flat(n) else "") for n in held]
+
+    monkeypatch.setattr(check_trials, "held_walls", check)
+    new, changed, out = check_trials.raised_walls(None, bars)
+    assert {n: tuple(w["web_bars"]) for n, w in new.items()} == dict.fromkeys(bars, (20., 200.)) and not any(r["reason"] for r in out)
+    assert new["low"]["horizontal_bars"] == [20., 125.] and new["mid"]["horizontal_bars"] == [16., 100.] and set(changed) == set(bars)
+    assert bars["top"]["web_bars"] == [16., 150.]                                                  # the present bars stay as they were

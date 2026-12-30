@@ -22,7 +22,8 @@ CAGES = "Study33/Cages/M5/FrameSections.json.gz"         # column bars of the pr
 DIAGONALS = ROOT / "docs/validation/20261229_REVIEW40/Frames/Tables/WallAndHeader.json"
 
 
-KINDS = "beams columns joints walls coupling_beams braces columns_present_bars coupling_beams_present_bars".split()
+KINDS = "beams columns joints walls coupling_beams braces beams_present_bars columns_present_bars walls_present_bars walls_raised_bars coupling_beams_present_bars".split()
+PRESENT = "Study40/Frames/Tables"                        # beam and wall bars of the present building
 
 
 def cases(outputs):
@@ -50,6 +51,116 @@ def held_columns(payload, actions, place, cages):
             worst = max(worst, (float(use.max()), name))
         out.append(dict(column=row["column"], storey=row["storey"], cage=row["cage"], use=worst[0], case=worst[1], reason="" if worst[0] <= 1 else "PRESENT_BARS_TOO_SMALL"))
     return out
+
+
+def held_beams(payload, actions, place, beams, changed, apex, folder):
+    """Beams that keep their size, with the bars they have now: bending with axial force and torsion, and hoops.
+
+    Stronger bars also raise the shear that goes with yielding at both ends, so that shear is taken from the bars that are really there.
+    [REF NBC105-2025 Annex A 4.1.2-4.1.3, printed pp. 60-64; IS 456:2000 38.1, 39.1 and 41.4.2]
+    """
+    import numpy as np
+    from components.nbc105 import rc_section_design as rc, reinforcement_design as rd
+
+    table = lambda name: csv.DictReader((folder / name).open(encoding="utf-8-sig", newline=""))
+    cages = {r["id"]: r for r in table("Sections.csv")}
+    cages = {(r["member"], r["zone"]): cages[r["matched_id"]] for r in table("Map.csv") if r["kind"] == "BEAM"}
+    design, curves, out = {(b["beam"], b["zone"]): b for b in beams}, {}, []
+    for span in rd.beam_zones(payload, apex):
+        name = span["beam"]
+        if name in changed:
+            continue
+        clear, strong = span["end_m"] - span["start_m"] - sum(h or 0. for h in span["half_width_m"]), {}
+        for kind in dict.fromkeys(span["zones"]):
+            row, cage = design[name, kind], cages[name, kind]
+            b, d = float(cage["width_mm"]), float(cage["depth_mm"])
+            if (b, d) != (row["width_mm"], row["depth_mm"]):
+                raise ValueError(f"{name} {kind}: the present bars belong to another size.")
+            if cage["id"] not in curves:
+                bars = [(z, area) for _, z, area in json.loads(cage["fibres_y_z_mm_area_mm2"])]
+                curves[cage["id"]] = [rc.interaction(b, d, [(d / 2 + side * z, area) for z, area in bars], 45., 550.) for side in (1, -1)]
+            strong[kind] = [float(rc.moment_capacity(c, 0.)) for c in curves[cage["id"]]]              # hogging, sagging
+        sway = lambda ends: rc.OVERSTRENGTH * max(ends[0][1] + ends[1][0], ends[0][0] + ends[1][1]) / clear
+        for kind in dict.fromkeys(span["zones"]):
+            row, cage = design[name, kind], cages[name, kind]
+            values, where = rd.zone_actions(payload, actions, place, span, kind)
+            n, m, twist = -values[:, 0], values[:, 1], rc.torsion_moment(values[:, 2], row["width_mm"], row["depth_mm"])
+            bend = [rc.use(np.maximum(need, 0.), rc.moment_capacity(c, n)) for need, c in zip((m + twist, twist - m), curves[cage["id"]], strict=True)]
+            shear = row["V_capacity_kN"]
+            if {"START", "END"} <= set(strong):
+                shear += sway([strong["START"], strong["END"]]) - sway([[design[name, k][f"Mr_{w}_kNm"] for w in ("hogging", "sagging")] for k in ("START", "END")])
+            more = rd.MESH_SHEAR * (max(row["V_analysis_kN"], shear) - max(row["V_analysis_kN"], row["V_capacity_kN"]))
+            needed = row["hoops"]["needed_mm2_per_m"] + max(more, 0.) * 1e6 / (.87 * 550 * (row["depth_mm"] - 80))
+            given = int(float(cage["legs_y"])) * rc.bar_area(float(cage["link_mm"])) / float(cage["pitch_mm"]) * 1e3
+            worst = max(range(2), key=lambda k: bend[k].max())
+            flexure, hoop = float(bend[worst].max()), needed / given
+            out.append(dict(beam=name, zone=kind, z_m=row["z_m"], cage=cage["id"], bending_use=flexure, hoop_use=hoop, use=max(flexure, hoop), case=actions.names[where[int(bend[worst].argmax())]],
+                            reason=";".join(v for v, over in (("PRESENT_BARS_TOO_SMALL", flexure > 1), ("PRESENT_HOOPS_TOO_SMALL", hoop > 1)) if over)))
+    return out
+
+
+def held_walls(actions, bars, **options):
+    """Wall piers with the bars they have now, through the same checks as the design. The horizontal bars are compared with the steel that is needed."""
+    from unittest.mock import patch
+    from components.nbc105 import reinforcement_design as rd
+
+    stacks = {}
+    for row in actions.walls:
+        if row["kind"] == "PIER":
+            plane, _, extent = row["member"].split("_", 2)
+            stacks.setdefault((plane, extent), {}).setdefault(row["member"], float(row["z_low_m"]))
+    order = [name for storeys in stacks.values() for _, name in sorted((low, name) for name, low in storeys.items())]
+    menu = []
+    for name in order:
+        w = bars[name]
+        edge = w["end_ratio"] if w["end_bars"] else w["web_ratio"]
+        steel = w["thickness_mm"] * (w["web_ratio"] * (w["length_mm"] - 2 * w["end_zone_mm"]) + 2 * edge * w["end_zone_mm"])
+        menu.append((name, ((steel, tuple(w["web_bars"]), w["web_ratio"], (*w["end_bars"], edge) if w["end_bars"] else None, edge),)))
+    turn = iter(menu)
+    with patch.object(rd.rc, "wall_choices", lambda *_, **__: next(turn)[1]):
+        out = rd.design_walls(actions, **options)
+    for (name, ((_, web, *_rest),)), row in zip(menu, out, strict=True):
+        if row["pier"] != name or tuple(row["web_bars"]) != web:
+            raise ValueError(f"{name}: the bars reached another pier.")
+        row["horizontal_use"] = row["horizontal_needed_mm2_per_m"] / (bars[name]["horizontal_ratio"] * row["thickness_mm"] * 1e3)
+        row["use"] = max(row["use"], row["horizontal_use"])
+        if row["horizontal_use"] > 1:
+            row["reason"] = ";".join(v for v in (row["reason"], "PRESENT_HORIZONTAL_BARS_TOO_SMALL") if v)
+    return out
+
+
+def raised_walls(actions, bars, rounds=8):
+    """The present wall bars with more bars only in the piers that need them. No size changes. Returns the bars, the changed piers and the check.
+
+    A pier keeps its end bars. Its web bars go up one step of the design table at a time, its horizontal bars to the size the check asks for.
+    The web bars of a pier are never less than those of the pier above, so that every bar can run down. [REF NBC105-2025 Annex A 5.1-5.8, printed pp. 76-80]
+    """
+    from components.nbc105 import rc_section_design as rc
+
+    bars, changed = {k: dict(v) for k, v in bars.items()}, {}
+    for _ in range(rounds):
+        out, step = held_walls(actions, bars), {}
+        for row in out:
+            wall = bars[row["pier"]]
+            if row["horizontal_use"] > 1:
+                step.setdefault(row["pier"], {}).update(horizontal_bars=row["horizontal_bars"], horizontal_ratio=row["horizontal_ratio"])
+            if set(row["reason"].split(";")) - {"", "PRESENT_HORIZONTAL_BARS_TOO_SMALL"}:
+                steps = sorted({(rc.web_ratio(b, wall["thickness_mm"]), tuple(b)) for b in rc.WEB_BARS})
+                ratio, chosen = next(v for v in steps if v[0] > wall["web_ratio"] * 1.0001)
+                step.setdefault(row["pier"], {}).update(web_bars=list(chosen), web_ratio=ratio)
+        if not step:
+            return bars, changed, out
+        for name, values in step.items():
+            bars[name].update(values)
+            changed.setdefault(name, {}).update(values)
+        for name in sorted(step, key=lambda k: -bars[k]["z_m"]):                       # down from the changed pier to the first one with enough
+            for wall in sorted((w for w in bars.values() if w["stack"] == bars[name]["stack"] and w["z_m"] < bars[name]["z_m"]), key=lambda w: -w["z_m"]):
+                if "web_bars" not in step[name] or wall["web_ratio"] >= bars[name]["web_ratio"] * .9999:
+                    break
+                values = dict(web_bars=bars[name]["web_bars"], web_ratio=bars[name]["web_ratio"])
+                wall.update(values)
+                changed.setdefault(wall["pier"], {}).update(values)
+    raise ValueError("The wall bars did not settle.")
 
 
 def diagonal_use(shear, moment, axial, angle, area, span=2.):
@@ -91,13 +202,15 @@ def members(name, case, share, outputs):
             row["brace_pull_basis"] = "EXPECTED_TENSION_LESS_0.3_EXPECTED_COMPRESSION" if share else "EXPECTED_TENSION_ZERO_COMPRESSION"
     columns, joints = rd.design_columns(payload, actions, place, beams)
     walls = rd.design_walls(actions)
-    held = json.loads(DIAGONALS.read_bytes())["coupling_beams"]
-    apex = set(actions.pulls)
+    present = json.loads(DIAGONALS.read_bytes())
+    held, apex = present["coupling_beams"], set(actions.pulls)
     clear = {str(z["beam"]): z["end_m"] - z["start_m"] - sum(h or 0 for h in z["half_width_m"]) for z in rd.beam_zones(payload, apex) if z.get("apex_node") in apex}
     cages = json.loads(gzip.decompress((outputs / CAGES).read_bytes()))["columns"]
     return dict(name=name, share=share, model_sha256=sha, cases=len(folders), pull_kN=max(actions.pulls.values()), frame_alone=quarter, clear_spans_m=clear, beams=beams, columns=columns, joints=joints,
                 walls=walls, coupling_beams=rd.design_coupling_beams(actions, walls), braces=rd.design_braces(payload, actions, place),
+                beams_present_bars=held_beams(payload, actions, place, beams, set(clear), apex, outputs / PRESENT) if share else [],
                 columns_present_bars=held_columns(payload, actions, place, cages) if share else [],
+                **(wall_results(actions, {w["pier"]: w for w in present["walls"]}) if share else {}),
                 coupling_beams_present_bars=held_coupling_beams(actions, {r["beam"]: r for r in held}) if share else [])
 
 
@@ -131,6 +244,13 @@ def response(name, case, state="ULS"):
                     f"ESM_drift_{a}": drift["summary"][a]["design_drift"], f"MRSM_drift_{a}": peak, f"MRSM_storey_{a}": storey,
                     f"theta_{a}": drift["summary"][a]["theta_max"], f"drift_limit_{a}": drift["summary"][a]["limit"], **softest(table, state, a)})
     return row
+
+
+def wall_results(actions, bars):
+    """The present wall bars, the raised ones, and the use of the horizontal bars under the load cases alone."""
+    now, (_, changed, out) = held_walls(actions, bars), raised_walls(actions, bars)
+    return dict(walls_present_bars=now, walls_raised_bars=out, wall_bar_changes=changed,
+                horizontal_use_under_load=max(r["horizontal_use"] for r in held_walls(actions, bars, shear_factor=1.)))
 
 
 def summary(result):

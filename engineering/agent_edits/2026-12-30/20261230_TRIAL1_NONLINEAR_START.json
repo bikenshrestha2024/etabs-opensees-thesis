@@ -1,0 +1,27 @@
+{
+  "task": "Start one short nonlinear run of Trial 1 (M5, Gorkha XY) with verified bars. All other runs stay paused.",
+  "editor": "Claude Code",
+  "model": "Claude Opus 5.6",
+  "utc": "2026-12-30T04:04:18+00:00",
+  "existing_code_search": "The published adapter and runner of review 42 and tools/preview50_wall/step_cuts are reused through checked copies. design_walls, zone_actions and the section curves of reinforcement_design are reused for the check of the present bars.",
+  "finding": "The present wall bars were chosen for 36 mm plates. With 55 mm plates at storeys 1 to 5 they are short in 44 piers of the present M5 building (up to 12 %) and in 38 piers of Trial 1 (up to 6 %). Present beam, column and coupling beam bars pass for Trial 1: 0.95, 0.61, 0.99.",
+  "change": "New scripts nonlinear_demand, nonlinear_setup and nonlinear_run. check_trials checks the present beam and wall bars and raises wall bars only where needed. No size and no solver code changed.",
+  "result": "110 of 225 piers get more bars and all members pass. 3,750 frame pieces, 3,200 wall panels and 100 hinges carry the intended bars. Every solver setting equals the present building. The run started on 30 December 2026.",
+  "test_result": "Full suite: 32 of 32 parts passed (946 files). tests/test_outrigger_beam_trials.py: 14 passed.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED",
+  "edited_paths": [
+    "REPORTS/INDEX.csv",
+    "REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/OUTRIGGER_BEAMS_30/README.md",
+    "REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/OUTRIGGER_BEAMS_30/Wall_Bar_Changes.csv",
+    "docs/source/tests/test_outrigger_beam_trials.py.md",
+    "docs/validation/20261230_OUTRIGGER_BEAMS/README.md",
+    "docs/validation/20261230_OUTRIGGER_BEAMS/check_trials.py",
+    "docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_demand.py",
+    "docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_run.py",
+    "docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_setup.py",
+    "engineering/agent_edits/2026-12-30/20261230_TRIAL1_NONLINEAR_START.json",
+    "engineering/registry/WORK_BOARD.csv",
+    "excel/source/Storey 3 Outrigger Belt Truss Cap Truss ETABS full export ULS Case_compressed.xlsx",
+    "tests/test_outrigger_beam_trials.py"
+  ]
+}

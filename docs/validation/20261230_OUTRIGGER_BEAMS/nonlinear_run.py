@@ -1,0 +1,212 @@
+"""One short nonlinear run of a trial building in the studied interval of one earthquake pair. Nothing else is started and no queue is touched.
+
+    python -B docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_run.py <outputs folder> Gorkha XY            prepares and compares, no solution
+    python -B docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_run.py <outputs folder> Gorkha XY --run      the same checks, then the run
+
+Every solver setting is compared with the last run of the present M5 building, so only the sizes, the bars, the coupling-beam demand and the earthquake can differ.
+The runner follows docs/validation/20261229_REVIEW42/Trials/runner.py. All recorders are on: every member, the six forces of the steel plates, 375 wall cuts, the roof in X and Y.
+[REF NBC105-2025 9.3, printed pp. 45-48; docs/source/components/nonlinear_time_history/damped_outrigger.py.md; README.md beside this file]
+"""
+import argparse
+from contextlib import ExitStack
+import csv
+import ctypes
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import sys
+from unittest.mock import patch
+
+if not __debug__:
+    raise RuntimeError("Assertions must be on.")
+STUDY, BASE = "OutriggerBeamsT1", "OutriggerBeams/T1"
+GIB = 2 ** 30
+FREE = dict(ram=5., commit=7., disk=25.)                 # GiB that must be free before the start
+PATHS = {"output_dir", "live_control_folder", "wall_boundary_manifest", "reinforcement_design", "x_path", "y_path", "model_folder"}
+OWN = {"expected_model_sha256", "expected_reinforcement_sha256", "expected_boundary_sha256", "coupling_beam_demand_sha256"}
+MOTION = {"pair_id", "orientations", "record_start_s", "duration_s"}      # checked against the job
+PRESENT = "Study42/Trials/Runs/L5R40_M5_Kocaeli_YX_ULS_1/Identity.json"    # settings of the present M5 building
+
+
+class Prepared(BaseException):
+    """Ends a preparation at the door of the solver."""
+
+
+def sha(path):
+    with Path(path).open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def read(path):
+    return json.loads(Path(path).read_bytes())
+
+
+def write(path, data):
+    with Path(path).open("x", encoding="utf-8", newline="\n") as f:
+        json.dump(data, f, sort_keys=True, indent=2, allow_nan=False)
+        f.write("\n")
+
+
+def free():
+    """Free physical memory, free commit and free disk space of the drive with the results, in GiB."""
+    class Memory(ctypes.Structure):
+        _fields_ = [("size", ctypes.c_uint32), ("load", ctypes.c_uint32)] + [(k, ctypes.c_uint64) for k in "phys ram page commit virt vfree extended".split()]
+    m = Memory()
+    m.size = ctypes.sizeof(m)
+    assert ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m))
+    return dict(ram=m.ram / GIB, commit=m.commit / GIB, disk=shutil.disk_usage(Path(__file__).anchor).free / GIB)
+
+
+def differences(config, present):
+    """Settings that differ from the present building, without paths, the earthquake and the hashes of the model and its bars."""
+    skip = PATHS | OWN | MOTION
+    return sorted(k for k in (set(config) | set(present)) - skip if config.get(k) != present.get(k))
+
+
+def trial_job(job, setup):
+    """The job of the present building with the identity of the trial. Earthquake, interval and settings stay."""
+    if job["study"] != "L5R40" or job["layout"] != "M5" or job["plan"]["level"] != "NONLINEAR_RC":
+        raise ValueError("Not the nonlinear M5 job of the present building.")
+    return dict(job, study=STUDY, id=job["id"].replace("L5R40_", STUDY + "_", 1), model_sha256=setup["model_sha256"], config_sha256=setup["config_sha256"],
+                frame_sha256=setup["frame_sha256"], design_table_sha256=setup["table_sha256"], enable=False)
+
+
+def motions(outputs, job):
+    """The two scaled components of the pair, checked against the job."""
+    index, = (outputs / "Depth650_4000/Cases/M5").rglob("Linked_Motions.json")
+    pair = [r for r in read(index)["records"] if r["event"] == job["plan"]["event"]]
+    assert [r["component"] for r in pair] == ["A", "B"]
+    for r, axis in zip(pair, "xy" if job["plan"]["orientation"] == "XY" else "yx", strict=True):
+        assert r["content_hash"] == job[f"motion_{axis}_sha256"] == sha(index.parent / (r["content_hash"] + ".txt"))
+        assert r["source_sha256"] == job[f"source_{axis}_sha256"] == sha(r["source"])
+    return pair
+
+
+def execute(outputs, job, pair, target, dry):
+    root = outputs / BASE / "Nonlinear"
+    from matched_sections import runtime
+    from wall_cuts import step_cuts
+
+    plan, bars = job["plan"], root / "Bars"
+    axis = plan["orientation"]
+    prepared = read(outputs / PRESENT)
+    with runtime(STUDY, "M5", bars, outputs=outputs) as ctx:
+        from components.model import common_sections, lintel_demand_opensees as header
+        from components.nonlinear_time_history import batch_execution, building_exploratory as building, peak_window, wall_coupling_checks as wall
+        from components.ui.opensees_studio_case import load_case
+
+        engine, case = ctx.runner, load_case(ctx.arm.case)
+        assert case.can_launch_analyses and (case.model_sha256, case.config_sha256) == (job["model_sha256"], job["config_sha256"])
+        layout = ctx.arm.cfg["outrigger_layout"]
+        assert layout["variant"] == "M5" and not layout["damped"] and ctx.arm.cfg["core_trial"]["plate_schedule_mm"] == job["plate_schedule_mm"]
+        assert not common_sections.case_differences(case.root)              # the engine of the trial holds only the sizes of the trial
+        assert engine.coupling_demand(case, "ULS") == ctx.arm.header and sha(ctx.arm.header) == read(bars / "Verified.json")["header_sha256"]
+        assert sha(root / "Intervals/Intervals.json") == job["intervals_sha256"]
+        with patch.object(peak_window, "STUDY", str(root / "Intervals")):
+            piece = peak_window.published_piece(plan["event"], axis, plan["peak_part"], pair)
+        assert all(piece[k] == plan[k] for k in ("start_s", "duration_s"))
+        records = pair if axis == "XY" else pair[::-1]
+        folder = target / f"M5_{plan['event'].replace(' ', '-')}_{axis}_ULS_{plan['peak_part']}"
+        folder.mkdir(parents=True)
+        print("[OUTPUT]", folder, flush=True)
+        write(folder / "Inputs.json", dict(numerical_sizing_sha256=None, device_basis="NO_DEVICES", other_sections=[], linear_reference=None, plan=plan, scope=engine.SCOPE, layout="M5",
+              storeys=layout.get("storeys"), devices=[], model_sha256=case.model_sha256, config_sha256=case.config_sha256, source_edb_sha256=case.source_edb_sha256, sizing_sha256=None,
+              records=[{k: r[k] for k in ("event", "component", "dt", "duration", "source_sha256")} for r in records]))
+        inputs = sha(folder / "Inputs.json")
+        bound, solve, sample, recorder = step_cuts._identity(job, inputs), building.run, wall.PierForces.sample, None
+
+        def gate(cfg):
+            nonlocal recorder
+            assert Path(cfg["output_dir"]) == folder / "NONLINEAR_RC" and Path(cfg["model_folder"]).resolve() == ctx.arm.case
+            assert cfg["expected_model_sha256"] == job["model_sha256"] and cfg["pair_id"] == plan["event"] and cfg["orientations"] == [axis]
+            assert (cfg["record_start_s"], cfg["duration_s"]) == (plan["start_s"], plan["duration_s"]) and cfg["supplemental_fvd"] == dict(devices=[], host_policy="REPLACE")
+            assert [sha(cfg[k]) for k in ("x_path", "y_path")] == [r["source_sha256"] for r in pair[::1 if axis == "XY" else -1]]
+            for field, key in (("reinforcement_design", "expected_reinforcement_sha256"), ("wall_boundary_manifest", "expected_boundary_sha256")):
+                path = Path(cfg[field])
+                assert path.parent == folder and sha(path) == cfg[key] and read(path) == read(bars / path.name)
+            strength = folder / "Coupling_Beam_Strength.json"
+            assert cfg["expected_reinforcement_sha256"] == ctx.schedule_sha256 and sha(strength) == cfg["coupling_beam_demand_sha256"] and read(strength) == ctx.strength
+            other = differences(cfg, prepared["config"])
+            assert not other, f"Settings differ from the present building: {other}"
+            assert all(cfg[k] for k in ("base_motion_audit", "all_members_nonlinear", "member_histories", "full_recorders", "energy_balance", "wall_coupling_checks"))
+            assert [os.environ.get(k) for k in ("OPENSEES_SUPPORT_CASE", "OPENSEES_SEISMIC_MASS_POLICY", "OPENSEES_GRAVITY_PROFILE")] == ["PHYSICAL_32", "SOURCE_DISTRIBUTED", "SEISMIC_SOURCE"]
+            identity = dict(binding=bound, job=job, inputs_sha256=inputs, engine_sha256=sha(engine.__file__), solver_sha256=sha(building.__file__), recorder_sha256=sha(step_cuts.__file__),
+                            script_sha256=sha(__file__), bars_sha256=sha(bars / "Verified.json"), setup_sha256=sha(root / "Setup.json"), cuts=375, actions_per_cut=24,
+                            config={k: v for k, v in cfg.items() if k not in PATHS}, scope="Short diagnostic run of one trial. No approval of any member.")
+            write(target / "Identity.json", identity)
+            print("Every setting equals the present building.", job["id"], flush=True)
+            if dry:
+                raise Prepared
+            assert identity == read(root / "Prepared" / job["id"] / "Identity.json")
+            batch_execution.use_fast_cores(os.getpid())                 # as the queue does
+            with ExitStack() as stack:
+                def capture(piers, t, *, shared=None):
+                    nonlocal recorder
+                    assert shared is not None and not shared
+                    if recorder is None:
+                        recorder = stack.enter_context(step_cuts.Recorder(folder / "SignedCuts", job, inputs, piers))
+                    assert recorder.p is piers
+                    result = sample(piers, t, shared=shared)
+                    recorder.capture(t, shared)
+                    return result
+
+                stack.enter_context(patch.object(wall.PierForces, "sample", capture))
+                summary = solve(cfg)
+            assert recorder is not None and recorder.receipt_sha256
+            write(target / "Capture.json", dict(receipt_sha256=recorder.receipt_sha256, states=recorder.states, binding=bound))
+            return summary
+
+        with patch.object(building, "run", gate), patch.object(header, "run_lintel_demand", side_effect=RuntimeError("The demand is solved already.")):
+            try:
+                result = engine.run_nonlinear_rc(case, plan, [], records, folder)
+            except Prepared:
+                return
+        write(folder / "Completed.json", result)
+        data = folder / "NONLINEAR_RC" / axis
+        summary, index = read(data / "Case_Summary.json"), read(data / "Full_Recorder_Index.json")
+        done = summary["completion_gate"]
+        assert result["status"] == "NONLINEAR_RC_PROCESS_FINISHED" and done["accepted_states"] == recorder.states and done["time_monotonic"] and done["accepted_channels_finite"]
+        assert summary["diagnostics"]["accepted_test_tolerance"] <= 1e-7 and not summary["diagnostics"].get("relaxed_tolerance_steps") and read(data / "Energy_Balance.json")["status"] == "PASS"
+        assert index["status"] == "COMPLETE" and index["samples"] == recorder.states and not index["unread_elements"] and not index["unavailable_responses"]
+        with (data / f"BaseShear_RoofDisplacement_{axis}.csv").open(encoding="utf-8-sig", newline="") as f:
+            clock = [float(r["time_s"]) for r in csv.DictReader(f)]
+        cuts = step_cuts.verify(folder / "SignedCuts", job, inputs, clock, read(data / "Wall_Pier_Section_Forces.json"), recorder.receipt_sha256)
+        assert cuts["states"] == recorder.states and cuts["peak_matches"] == 375
+        write(target / "Finished.json", dict(run=folder.name, gate=done, cuts=cuts, completed_sha256=sha(folder / "Completed.json"), member_sha256=sha(data / "Member_History.f32"),
+                                             identity_sha256=sha(target / "Identity.json"), scope="Finished short run. The member checks follow."))
+        print("Finished", job["id"], flush=True)
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("outputs", type=Path)
+    p.add_argument("event")
+    p.add_argument("orientation", choices=("XY", "YX"))
+    p.add_argument("--part", type=int, default=1)
+    p.add_argument("--run", action="store_true")
+    a = p.parse_args()
+    import psutil
+
+    outputs = a.outputs.resolve()
+    root = outputs / BASE / "Nonlinear"
+    scratch = root / "Scratch"
+    scratch.mkdir(exist_ok=True)
+    os.environ.update({k: "1" for k in ("MKL_NUM_THREADS", "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMEXPR_NUM_THREADS")}, MKL_THREADING_LAYER="SEQUENTIAL", OPENSEES_LINTEL_FY_MPA="550",
+                      **{k: str(scratch) for k in ("MPLCONFIGDIR", "TEMP", "TMP", "TMPDIR")})
+    psutil.Process().nice(psutil.BELOW_NORMAL_PRIORITY_CLASS if a.run else psutil.IDLE_PRIORITY_CLASS)
+    sys.path[:0] = [str(root / "Adapter"), str(root)]
+    name = f"L5R40_M5_{a.event.replace(' ', '-')}_{a.orientation}_ULS_{a.part}"
+    job = trial_job(next(j for j in read(outputs / "Study42/Trials/Matrix.json") if j["id"] == name), read(root / "Setup.json"))
+    target = root / ("Runs" if a.run else "Prepared") / job["id"]
+    assert not target.exists(), f"{target.name} exists already."
+    room = free()
+    print("Free GiB", {k: round(v, 1) for k, v in room.items()}, flush=True)
+    if a.run and any(room[k] < v for k, v in FREE.items()):
+        raise SystemExit("Too little free memory or disk space. Nothing was started.")
+    execute(outputs, job, motions(outputs, job), target, not a.run)
+
+
+if __name__ == "__main__":
+    main()
