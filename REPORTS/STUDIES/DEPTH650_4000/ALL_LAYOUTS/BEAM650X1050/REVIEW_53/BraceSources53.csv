@@ -1,0 +1,83 @@
+study,layout,event,axis,part,leg,action,demand_kN,source,basis
+P36,M1,Chi-Chi,XY,1,931,tension,8560.081627,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M1,Chi-Chi,XY,1,929,compression,8180.013932,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M3,Chi-Chi,XY,1,858,tension,8310.040222,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M3,Chi-Chi,XY,1,931,compression,8103.570641,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M4,Chi-Chi,XY,1,1244,tension,8163.030776,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M4,Chi-Chi,XY,1,1245,compression,8072.578716,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M5,Chi-Chi,XY,1,858,tension,8142.468525,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M5,Chi-Chi,XY,1,1367,compression,8086.270279,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M6,Chi-Chi,XY,1,1244,tension,7960.803718,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M6,Chi-Chi,XY,1,1245,compression,7999.136332,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M1,Chi-Chi,YX,1,1237,tension,8548.335344,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M1,Chi-Chi,YX,1,931,compression,8121.536918,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M3,Chi-Chi,YX,1,1365,tension,8521.244417,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M3,Chi-Chi,YX,1,1235,compression,8166.571388,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M4,Chi-Chi,YX,1,1287,tension,8437.565051,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M4,Chi-Chi,YX,1,1290,compression,8160.622072,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M1,Gorkha,XY,1,1233,tension,8579.980248,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M1,Gorkha,XY,1,1239,compression,8190.228799,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M3,Gorkha,XY,1,1233,tension,8555.930737,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M3,Gorkha,XY,1,1239,compression,8187.885975,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M4,Gorkha,XY,1,1287,tension,8543.609818,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M4,Gorkha,XY,1,1240,compression,8123.090935,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M5,Gorkha,XY,1,1233,tension,8507.237364,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M5,Gorkha,XY,1,1242,compression,8187.897477,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M6,Gorkha,XY,1,1287,tension,8381.618136,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M6,Gorkha,XY,1,1242,compression,8189.343781,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M1,Gorkha,YX,1,1226,tension,8445.885741,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M1,Gorkha,YX,1,858,compression,8213.830775,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M3,Gorkha,YX,1,1234,tension,7938.156269,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M3,Gorkha,YX,1,1235,compression,8177.204939,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M4,Gorkha,YX,1,1298,tension,6709.823128,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M4,Gorkha,YX,1,1245,compression,6876.105429,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M5,Gorkha,YX,1,1234,tension,7775.764752,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M5,Gorkha,YX,1,1235,compression,8180.008675,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M6,Gorkha,YX,1,1288,tension,6417.866682,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M6,Gorkha,YX,1,1243,compression,6562.350361,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M1,Loma Prieta,XY,1,1238,tension,8554.784223,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M1,Loma Prieta,XY,1,931,compression,8142.448159,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M3,Loma Prieta,XY,1,1365,tension,8531.772589,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M3,Loma Prieta,XY,1,931,compression,8145.243355,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M4,Loma Prieta,XY,1,1243,tension,8529.840372,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M4,Loma Prieta,XY,1,1287,compression,8238.07716,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M5,Loma Prieta,XY,1,1237,tension,8483.038686,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M5,Loma Prieta,XY,1,1242,compression,8172.833037,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M6,Loma Prieta,XY,1,1287,tension,8427.01745,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M6,Loma Prieta,XY,1,1290,compression,8176.733037,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M1,Loma Prieta,YX,1,1366,tension,8536.005101,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M1,Loma Prieta,YX,1,930,compression,8199.029164,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M3,Loma Prieta,YX,1,1366,tension,8466.552159,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M3,Loma Prieta,YX,1,931,compression,8181.141059,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M4,Loma Prieta,YX,1,1288,tension,8372.358217,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M4,Loma Prieta,YX,1,1286,compression,8069.070466,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M5,Loma Prieta,YX,1,1366,tension,8244.796917,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M5,Loma Prieta,YX,1,1236,compression,8165.397383,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M6,Loma Prieta,YX,1,1288,tension,8194.374653,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M6,Loma Prieta,YX,1,1245,compression,8067.941081,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M5,Chi-Chi,YX,1,1365,tension,8410.539537,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M5,Chi-Chi,YX,1,1235,compression,8188.007584,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M6,Chi-Chi,YX,1,1243,tension,8370.448278,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M6,Chi-Chi,YX,1,1290,compression,8165.94044,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M1,Kocaeli,XY,1,1238,tension,8566.786393,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M1,Kocaeli,XY,1,1228,compression,8191.831809,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M3,Kocaeli,XY,1,1238,tension,8507.928431,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M3,Kocaeli,XY,1,1232,compression,8185.305583,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M4,Kocaeli,XY,1,1244,tension,8391.978855,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M4,Kocaeli,XY,1,1245,compression,8183.721333,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M5,Kocaeli,XY,1,1238,tension,8485.121413,REVIEW_45/ReviewChecks.csv,Direct force
+P36,M5,Kocaeli,XY,1,858,compression,8181.026006,REVIEW_45/ReviewChecks.csv,Direct force
+Common,M1,Loma-Prieta,XY,1,1229,compression,8130.741686999998,T1_INTERACTION/ClosedChecks.csv,Design ratio times curve b CHS 406.4 x 20 strength
+Common,M1,Loma-Prieta,XY,1,1233,tension,8566.068759999998,T1_INTERACTION/ClosedChecks.csv,Design ratio times curve b CHS 406.4 x 20 strength
+Common,M3,Loma-Prieta,XY,1,1235,compression,8093.523032999999,T1_INTERACTION/ClosedChecks.csv,Design ratio times curve b CHS 406.4 x 20 strength
+Common,M3,Loma-Prieta,XY,1,1365,tension,8547.44325,T1_INTERACTION/ClosedChecks.csv,Design ratio times curve b CHS 406.4 x 20 strength
+Original,M5,Gorkha,XY,1,1233,tension,8545.767621999998,T1_INTERACTION/ClosedChecks.csv,Design ratio times curve b CHS 406.4 x 20 strength
+Original,M5,Gorkha,XY,1,1236,compression,8184.992138999997,T1_INTERACTION/ClosedChecks.csv,Design ratio times curve b CHS 406.4 x 20 strength
+L5R40,M5,Gorkha,XY,1,1233,tension,8552.799141,T1_INTERACTION/ClosedChecks.csv,Design ratio times curve b CHS 406.4 x 20 strength
+L5R40,M5,Gorkha,XY,1,1236,compression,8185.1438309999985,T1_INTERACTION/ClosedChecks.csv,Design ratio times curve b CHS 406.4 x 20 strength
+L5R40,M5,Kocaeli,XY,1,1238,tension,8528.635116999998,REVIEW_50/Impact.csv,Design ratio times curve b CHS 406.4 x 20 strength
+L5R40,M5,Kocaeli,XY,1,1367,compression,8045.579592999999,REVIEW_50/Impact.csv,Design ratio times curve b CHS 406.4 x 20 strength
+L5R40,M5,Kocaeli,YX,1,1228,tension,8038.574927999999,REVIEW_50/Impact.csv,Design ratio times curve b CHS 406.4 x 20 strength
+L5R40,M5,Kocaeli,YX,1,1367,compression,8185.958440999997,REVIEW_50/Impact.csv,Design ratio times curve b CHS 406.4 x 20 strength
+B21,M5,Gorkha,XY,1,1236,compression,8568.337715,REVIEW_52/Members.csv,Direct force
+B21,M5,Gorkha,XY,1,1233,tension,8952.515667,REVIEW_52/Members.csv,Direct force

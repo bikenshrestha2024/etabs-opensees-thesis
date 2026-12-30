@@ -1,0 +1,8 @@
+﻿variant,layout,event,axis,legs,foot_max_kNm,middle_max_kNm,section_max_kNm,max_diff_kNm,middle_source,head,job,finished_sha256
+Common,M1,Loma Prieta,XY,20,0.05839503,660.0693,660.0693,1.9999999998434492e-13,1232,Not independently recorded,OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,b819d23cc809c28640fb03529b3302d310e23b1ea6da866b0943870ec40a2df2
+Common,M3,Loma Prieta,XY,56,0.03802679,597.1026,597.1026,9.99999999987899e-14,1232,Not independently recorded,OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,de581eefbd010ccafee5fbc68f687b9783892e80fa5e72482640966c411f47a9
+Original,M5,Gorkha,XY,112,0.03991019,587.2682,587.2682,6.199999999991148e-14,1232,Not independently recorded,OutriggerBeamsT1_M5_Gorkha_XY_ULS_1,bf4a83ee1554e1aa1e6817db590d4019e476e1038cd4df73399b5bc9bc47de80
+L5R40,M5,Gorkha,XY,112,0.02559856,528.7187,528.7187,1.0000000004511202e-13,1232,Not independently recorded,L5R40_M5_Gorkha_XY_ULS_1,4c999f6c4314e53449867a8fb3ecee19ab9cbfebf49342ef13bb2d5481938675
+L5R40,M5,Kocaeli,YX,112,0.002426042,294.689,294.689,9.000000000354312e-13,1235,Not independently recorded,L5R40_M5_Kocaeli_YX_ULS_1,d55bde19b3dbaaf68b5b32541c1a53b287caa6b2b4d9277aeac3c8ff33fd3dda
+L5R40,M5,Kocaeli,XY,112,0.01600202,486.6851,486.6851,5.99999999926565e-14,1239,Not independently recorded,L5R40_M5_Kocaeli_XY_ULS_1,e5cf8774453a0694463fea004cf540ece2c5ea280afe955ba42c98a1d7b1b37f
+B21,M5,Gorkha,XY,112,0.03071415,571.7625,571.7625,9.999999999217246e-14,1232,Not independently recorded,OutriggerBeamsB21_M5_Gorkha_XY_ULS_1,9670b0851d72da87b527358b6d0c2e43bbd919fd1878d81d09139eee27f031ce

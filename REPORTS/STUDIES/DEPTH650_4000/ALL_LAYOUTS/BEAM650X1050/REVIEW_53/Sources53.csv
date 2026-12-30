@@ -1,0 +1,9 @@
+﻿reference,section,use,link
+NBC 105:2025,"Annex A §§2, 4.1–4.3, 5.5.2 and Annex B §6","Materials, reinforcement, spacing and diagonal load path. Steel frame provisions are a comparison for the hybrid system.",https://ebps.kathmandu.gov.np/UploadFiles/NBC_105_2025_Sesmic_Design.pdf
+"Jnaid, Concordia, 2018",Chapter 3 and section 4.3,OpenSees Steel02 outrigger diagonals. The referenced modelling approach uses rotational springs and rigid offsets.,https://spectrum.library.concordia.ca/id/eprint/984330/1/Jnaid_PhD_F2018.pdf
+"Lin and Takeuchi, 17WCEE","Paper 2g-0005, section 2",Pin-ended vertical BRBs in a simplified OpenSees outrigger. Rigid moment transfer at the truss root.,https://wcee.nicee.org/wcee/article/17WCEE/2g-0005.pdf#page=2
+"Uriz and Mahin, PEER 2008/08",Brace modelling,Distributed plasticity and initial imperfection for global buckling. This is general brace evidence.,https://peer.berkeley.edu/sites/default/files/web_peer808_uriz_patxi_uriz_stephen_a._mahin.pdf
+ANSI/AISC 341-22,"F2.3(b), F2.6c(3)",Postbuckling compression ceiling and flexure or rotation accommodation. Supplementary mechanism only.,https://www.aisc.org/globalassets/aisc/publications/standards/a341-22w.pdf
+OpenSeesPy,zeroLength directions,"Directions 4, 5 and 6 refer to local rotations. Actual directions come from the model source.",https://openseespydoc.readthedocs.io/en/latest/src/ZeroLength.html
+IS 16700:2023 base PDF,"8.5.8, PDF page 15",Supplementary shear stress. Project uses 2 MPa. Subject to verification of 2025 Amendment 1.,https://www.services.bis.gov.in/tmp/CED20920094_14092023_1.pdf#page=15
+NIST GCR 11-917-11,Special structural walls and coupling beams,"Congestion, diagonal reinforcement, confinement and anchorage within wall ends.",https://nehrp.nist.gov/pdf/nistgcr11-917-11.pdf

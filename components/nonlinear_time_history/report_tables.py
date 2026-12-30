@@ -564,7 +564,8 @@ def _braces(run):
              Column("design_tension_kN", "Design T (kN)", "#,##0"), Column("design_compression_kN", "Design C (kN)", "#,##0")) if workpoint else ()
     note = (f"NLTHA force ratios use nominal references at pin centres. Near means ≥ {NEAR:.0%}. "
             "Design T and C use IS 800 curve b for compression and a 1.10 resistance divisor. Check cyclic deformation separately."
-            if workpoint else f"A brace is named as being at a strength from {NEAR:.0%} of its value. The braces have pinned ends, so they carry axial force only.")
+            if workpoint else f"Near means ≥ {NEAR:.0%} of the reference. This table reports axial forces. "
+            "End releases allow rotation. A bowed fibre brace can develop internal bending.")
     return Table("Braces", "Peak force of every steel brace", (
         Column("storey", "Storey", "0"), Column("brace", "Brace", "@"), Column("element", "Element", "0"), Column("length_m", "Length (m)", "0.00"),
         Column("slenderness", "Slenderness"), Column("tension_kN", "Tension (kN)", "#,##0"), Column("yield_kN", "Yield strength (kN)", "#,##0"),

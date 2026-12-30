@@ -340,7 +340,7 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
         win = tk.Toplevel(owner, name="trial_monitor")
     else:
         win = tk.Tk()
-    win.title("OpenSees Studio | Review 52 • NLTHA trials")
+    win.title("OpenSees Studio | Review 53 • NLTHA trials")
     win.geometry(f"{min(1540, win.winfo_screenwidth()-50)}x{min(1030, win.winfo_screenheight()-95)}")
     body = ttk.Frame(win, padding=12)
     body.pack(fill="both", expand=True)
@@ -423,6 +423,7 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
     win.show_gorkha_checks = show_gorkha_checks
     win.show_dampers = lambda: book.select(dampers.box)
     win.show_member_review = lambda: book.select(findings.box)
+    win.show_sizing = findings._sizes
 
     def review(event=None):
         if not event and book.select() == str(findings.box):
@@ -586,12 +587,17 @@ def main(argv=None):
     views.add_argument("--gorkha", action="store_true", help="Open the M5 Gorkha XY member comparison with --gui")
     views.add_argument("--dampers", action="store_true", help="Open the M2, M4 and M6 damper comparison with --gui")
     views.add_argument("--review", action="store_true", help="Show the indexed interval and member comparisons with --gui")
+    views.add_argument("--sizing", action="store_true", help="Open the read-only member sizing schedule with --gui")
     args = parser.parse_args(argv)
     if args.gui:
         window = monitor(None, args.outputs.resolve(), show_gorkha=args.gorkha, show_dampers=args.dampers)
-        if args.review:
+        if args.review or args.sizing:
             window.show_member_review()
+        if args.sizing:
+            window.after_idle(window.show_sizing)
         return window.mainloop()
+    if args.sizing:
+        parser.error("--sizing requires --gui")
     if args.review:
         parser.error("--review requires --gui")
     if args.gorkha or args.dampers:

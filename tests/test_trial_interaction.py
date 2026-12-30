@@ -312,3 +312,57 @@ def test_review52_sizes_by_storey(monkeypatch):
     monkeypatch.setattr(panel.plate_comparison, "_verified", altered)
     with pytest.raises(ValueError, match="unordered"):
         panel._sizing52(root)
+
+
+def test_review53_constraints_and_integrity(monkeypatch):
+    from components.ui import damper_review as panel
+
+    root = review._report_root() / "REVIEW_53"
+    rows = panel._limits53(root)
+    assert len(rows) == 14 and rows[0][2] == "1400 square · 56Ø40"
+    assert "0.78028 / 0.84085" in rows[3][3]
+    assert "482.6 × 21" in rows[4][2]
+    assert all(r[-1].startswith("Open") for r in rows[7:11])
+    verify = panel.plate_comparison._verified
+
+    def damaged(path, pin):
+        values = list(verify(path, pin))
+        values[1] = values[0]
+        return values
+
+    monkeypatch.setattr(panel.plate_comparison, "_verified", damaged)
+    with pytest.raises(ValueError, match="duplicate"):
+        panel._limits53(root)
+
+
+def test_limits_reports_are_verified(monkeypatch):
+    from types import SimpleNamespace
+    from components.ui import damper_review as panel
+
+    calls = []
+    monkeypatch.setattr(panel.os, "startfile", calls.append, raising=False)
+    root = review._report_root()
+    obj = SimpleNamespace(folder=root/"T1_INTERACTION",
+                          status=SimpleNamespace(configure=lambda **kw: calls.append(kw["text"])))
+    for ext in ("docx", "xlsx"):
+        panel.ReviewPanel._open(obj, ext, limits=True)
+        assert calls[-1] == str(root/"REVIEW_53"/f"Depth650_Review_53.{ext}")
+    monkeypatch.setattr(panel, "_index", lambda _: {"Depth650_Review_53.xlsx": "bad"})
+    panel.ReviewPanel._open(obj, "xlsx", limits=True)
+    assert "Changed report" in calls[-1]
+
+
+def test_sizing_cli_requires_gui_and_only_opens_views(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+    from components.ui import trial_runs
+
+    calls = []
+    view = SimpleNamespace(show_member_review=lambda: calls.append("review"),
+                           after_idle=lambda fn: fn(), show_sizing=lambda: calls.append("sizing"),
+                           mainloop=lambda: calls.append("loop"))
+    monkeypatch.setattr(trial_runs, "monitor", lambda *a, **k: view)
+    with pytest.raises(SystemExit):
+        trial_runs.main([str(tmp_path), "--sizing"])
+    assert not calls
+    trial_runs.main([str(tmp_path), "--gui", "--sizing"])
+    assert calls == ["review", "sizing", "loop"]

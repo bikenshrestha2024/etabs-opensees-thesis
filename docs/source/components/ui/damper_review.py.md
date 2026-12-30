@@ -31,3 +31,7 @@ Review 51 Excel and Word open the separate sizing reports after checking each fi
 The live member review adds M5 B21 and opens its own indexed Office files. Interrupted intervals are counted separately. For a critical run that ended early, the damper view shows elapsed time and excludes partial device peaks. The historical table remains reproducible with no live state argument.
 
 Sizing by storey checks the three indexed schedule files. It lists the ten decisions and all 25 floors side by side with the governing elastic beam zone and the saved-force plate options across nine intervals. The historical four-layout comparison covers Loma Prieta only.
+
+## Review 53
+
+Sizing by storey shows 14 ordered Review 53 decisions above the 25 Review 52 baseline rows. Amber flags unresolved checks. The two Office buttons verify SHA-256 against the report index. This view makes no assignment or queue change.

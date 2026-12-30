@@ -13,3 +13,7 @@ Run `python -B -m pytest -p no:cacheprovider -q tests/test_trial_interaction.py`
 Temporary reports check B21 identity, trial path, verified Office links, changed report bytes and a mismatched plate summary. The interrupted motion tests exclude partial device peaks and keep unfinished runs out of completed review counts.
 
 The Gorkha table test also checks that the all-member view keeps a missing check visible, rounds the plate ratio at display time and leaves the common trial unpaired.
+
+## Review 53
+
+The constrained sizing tests check the 1,400 mm cap, Ø40 cage, diameter option, unresolved checks, duplicate records and changed Office hashes without opening files.

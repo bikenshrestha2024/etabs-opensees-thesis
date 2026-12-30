@@ -1,0 +1,15 @@
+﻿id,member,level,option,check,status
+C1,Column,1–12,1400 square · 56Ø40,S1 PMM 0.836 · gross 1.404 at M45,Open · axial stress
+C2,Column,13–14,1300 square · 40Ø40,PMM bound 0.98134 · 11 legs,Check taper and joints
+C3,Column,15–25,1300 square · 24Ø40,PMM bound 0.92048 · 7 legs,Check taper and joints
+C4,193 / 199,25,24Ø40 · Ø16 ties at 75,Bounds 0.78028 / 0.84085,Within saved bounds
+B1,Brace,13 / 25,CHS 482.6 × 21,T 0.93731 · C 0.96532,Open · receiver demand
+B2,Brace alternative,13 / 25,CHS 457 × 22,T 0.94942 · C 0.98789,Open · less reserve
+B3,Other beams,1–25,Keep Trial 1 schedule below,Upper beam reduction unsupported,Keep transition sizes
+R1,Receiver with B1,13 / 25,1100 × 1150 · Ø16 at 75,30% residual · 0.93901 to 0.94735,Open · conditional
+R2,Receiver with B1,13 / 25,Same section · no residual,0% residual · 1.31788 to 1.32980,Open · shear + torsion
+H1,Coupling,1–25,600 × 1500 · model input,M2 turn 0.19275 · shear 1.14945,Open · combined 1.47899
+H2,Coupling option,1–25,600 × 1500–1800 · Fe500,Sampled 0.93572 · gross 1.81762,Open · fit and shear
+W1,Wall,1–25,600 gross including steel,Shared strain in saved model,Keep baseline
+W2,Plate option,1–7,80/70/65/55/55/40/40,36 mm above · installed peak 1.64333,Open · fixed actions
+F1,FVD,13 / 25,Cd 5200 · α 0.4 both levels,M2 / M4 / M6 · 20 / 20 / 40,Open · response coverage

@@ -70,3 +70,7 @@ Select **Member review** or run the module with the outputs directory and `--gui
 ## Review 52
 
 The monitor marks an interval that ended early as incomplete and hides its time estimate. It keeps common queue reservations separate from the critical runs. A missing queue controller is shown alongside the hold. No run starts when this view opens.
+
+## Review 53
+
+Use `python -m components.ui.trial_runs ../outputs --gui --sizing` to open the member review and its sizing comparison. The monitor opens without starting a solver.

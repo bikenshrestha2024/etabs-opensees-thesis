@@ -410,6 +410,19 @@ def _sizing52(folder):
     return summary, levels
 
 
+def _limits53(folder):
+    """Indexed alternatives only. Never load a schedule into an analysis model."""
+    name = "Decision53.csv"
+    rows = list(plate_comparison._verified(folder / name, _index(folder)[name]))
+    expected = ("C1", "C2", "C3", "C4", "B1", "B2", "B3", "R1", "R2", "H1", "H2", "W1", "W2", "F1")
+    if tuple(r["id"] for r in rows) != expected:
+        raise ValueError("Missing, duplicate or unordered size decision")
+    fields = ("member", "level", "option", "check", "status")
+    if any(not r[key] for r in rows for key in fields):
+        raise ValueError("Missing size evidence")
+    return [tuple(r[key] for key in fields) for r in rows]
+
+
 class ReviewPanel:
     """Read-only comparison of the indexed closed trials. [REF docs/source/components/ui/damper_review.py.md]"""
 
@@ -456,41 +469,53 @@ class ReviewPanel:
         from tkinter import Toplevel
 
         try:
-            summary, levels = _sizing52(self.folder.parent / "REVIEW_52")
+            _, levels = _sizing52(self.folder.parent / "REVIEW_52")
+            summary = _limits53(self.folder.parent / "REVIEW_53")
         except _ERRORS as exc:
             self.status.configure(text=f"Sizing unavailable · {exc}")
             return
         win = Toplevel(self.box)
-        win.title("OpenSees Studio   |   Sizing by storey   •   Review 52")
+        win.title("OpenSees Studio   |   Sizing by storey   •   Review 53")
         win.geometry(f"{min(1520, int(win.winfo_screenwidth()*.95))}x{min(920, int(win.winfo_screenheight()*.85))}")
-        ttk.Label(win, text="Common Trial 1 inputs in mm   ·   Alternatives use saved forces only. No changes applied.",
-                  foreground="#09576b", padding=6).pack(anchor="w")
+        bar = ttk.Frame(win)
+        bar.pack(fill="x")
+        for ext, label in (("docx", "Word"), ("xlsx", "Excel")):
+            ttk.Button(bar, text=f"Review 53 {label}", command=lambda k=ext: self._open(k, limits=True)).pack(
+                side="right", padx=3)
+        ttk.Label(bar, text="Columns ≤ 1,400 mm   ·   Bars ≤ Ø40   ·   Saved forces only. No changes applied.",
+                  foreground="#09576b", padding=6).pack(side="left")
         panes = ttk.Panedwindow(win, orient="vertical")
         panes.pack(fill="both", expand=True)
         for title, columns, rows in (
-            ("Member decisions   ·   Open references remain",
-             ("Member", "Storeys", "Model input", "Sizing decision", "Evidence"), summary),
-            ("Elastic beam use across M0–M6   ·   Plate N–M–V across nine intervals   ·   Stress uses 335 MPa and 5% higher actions",
+            ("Options in mm   ·   Amber marks unresolved checks. The options have no matched NLTHA.",
+             ("Member", "Storeys", "Section or setting", "Saved-force comparison", "Decision"), summary),
+            ("Review 52 baseline   ·   M0–M6 elastic beams   ·   Nine plate intervals   ·   Stress uses 335 MPa and 5% higher actions",
              ("Storey", "Beam sizes (count)", "Governing zone", "Check", "Beam use", "Plate mm",
               "Plate ref.", "Option mm", "Option ref.", "Stress ref."), levels)):
             box = ttk.Frame(panes)
             panes.add(box, weight=1)
             ttk.Label(box, text=title, padding=4).pack(anchor="w")
-            frame, grid = _table(box, columns, 10)
+            frame, grid = _table(box, columns, 14 if rows is summary else 10)
             frame.pack(fill="both", expand=True)
             _fill(grid, rows)
+            if rows is summary:
+                for key, row in zip(grid.get_children(), rows, strict=True):
+                    if row[-1].startswith("Open"):
+                        grid.item(key, tags=("missing",))
             if rows is levels:
                 for key, row in zip(grid.get_children(), rows, strict=True):
                     if any(float(row[i]) > 1 for i in (4, 6, 8, 9)):
                         grid.item(key, tags=("missing",))
 
-    def _open(self, ext, sizing=False, *, b21=False):
+    def _open(self, ext, sizing=False, *, b21=False, limits=False):
         try:
             if b21:
                 os.startfile(str(trial_review._b21_report(ext)))
                 return
             path = (self.folder.parent / "REVIEW_51" / f"Depth650_Review_51.{ext}" if sizing
                     else self.folder / f"T1_INTERACTION.{ext}")
+            if limits:
+                path = self.folder.parent / "REVIEW_53" / f"Depth650_Review_53.{ext}"
             if hashlib.sha256(path.read_bytes()).hexdigest() != _index(path.parent)[path.name]:
                 raise ValueError("Changed report")
             os.startfile(str(path))
