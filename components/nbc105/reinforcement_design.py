@@ -345,29 +345,45 @@ def _supports(payload):
     return half
 
 
-def brace_pulls(payload, place):
+def _expected_push(frame, length):
+    """Expected strength of a buckling brace in kN: the smaller of Ry Fy A and Fne A / 0.877, with Fne from Ry Fy and K = 1.
+
+    [REF ANSI/AISC 341-22 §F2.3, printed p. 9.1-69; ANSI/AISC 360-22 §E3, printed pp. 16.1-40 to 41]
+    """
+    p, expected = frame["properties"], CHS_OVERSTRENGTH * BRACE_FY
+    elastic = math.pi ** 2 * p["E"] / 1e3 * min(p["Iy"], p["Iz"]) / p["A"] / length ** 2
+    stress = .658 ** (expected / elastic) * expected if expected <= 2.25 * elastic else .877 * elastic
+    return min(expected, stress / .877) * 1e3 * p["A"]
+
+
+def brace_pulls(payload, place, residual=0.):
     """{beam node: downward force in kN} where two active braces meet a beam from below, away from a column or wall.
 
     The revised sensitivity uses expected tension with no residual compression credit. Earlier trials used a residual
     share of nominal yield. ``place`` lists solved members, so diagonals that dampers replace do not count.
+    ``residual`` is the share of its expected compression strength that the pushed pinned round brace keeps, at most 0.3 by ANSI/AISC 341-22.
     [REF NBC105-2025 Annex B §6.1, printed p. 93; ANSI/AISC 341-22 §F2.3(b), printed p. 9.1-69; docs/source/components/nbc105/reinforcement_design.py.md]
     """
     nodes, held, meeting = payload["nodes"], _supports(payload), defaultdict(list)
-    # Upper sensitivity for vertical imbalance at each apex. No residual compression is relied on.
-    imbalance = CHS_OVERSTRENGTH if _workpoint_legs(payload, place) else 1 - BUCKLED_SHARE
+    # Upper sensitivity for vertical imbalance at each apex. No residual compression is relied on unless ``residual`` is given.
+    pinned = _workpoint_legs(payload, place)
+    if not 0 <= residual <= CODE_BUCKLED_SHARE or (residual and not pinned):
+        raise ValueError(f"The share left after buckling is 0 to {CODE_BUCKLED_SHARE:g} and belongs to pinned round braces.")
+    imbalance = CHS_OVERSTRENGTH if pinned else 1 - BUCKLED_SHARE
     for i in place:
         frame = payload["frames"][i]
         if frame["category"] == "BRACE":
             low, high = sorted((frame["nodes"][0], frame["nodes"][-1]), key=lambda n: nodes[str(n)][2])
             way = np.array(nodes[str(high)], float) - nodes[str(low)]
-            meeting[high].append((way / np.linalg.norm(way), BRACE_FY * 1e3 * frame["properties"]["A"]))
+            push = residual * _expected_push(frame, float(np.linalg.norm(way))) if residual else 0.
+            meeting[high].append((way / np.linalg.norm(way), BRACE_FY * 1e3 * frame["properties"]["A"], push))
     found = {}
     for node, braces in meeting.items():
         if node in held or len(braces) != 2:
             continue
-        (a, first), (b, second) = braces
+        (a, first, one), (b, second, two) = braces
         if float(a[:2] @ b[:2]) < 0 < min(a[2], b[2]):
-            found[node] = imbalance * max(first * a[2], second * b[2])
+            found[node] = max(imbalance * first * a[2] - two * b[2], imbalance * second * b[2] - one * a[2])
     return found
 
 

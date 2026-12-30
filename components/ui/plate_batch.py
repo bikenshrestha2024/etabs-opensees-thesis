@@ -26,7 +26,7 @@ REPORT = Path("REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/REVIEW_40"
 
 
 def locate():
-    """Locate local project output. Downloads can read the same study."""
+    """Locate local project output. Downloads can read the same study. [REF docs/source/components/ui/plate_batch.py.md]"""
     for parent in (CODE.parent, Path.home() / "Documents/ChatGPT/Opensees"):
         d = parent / "outputs/Study40"
         if (d / "Elastic/baselineReceipt.json").is_file():
@@ -35,20 +35,24 @@ def locate():
 
 
 def read(p):
+    """Read one JSON file. [REF docs/source/components/ui/plate_batch.py.md]"""
     return json.loads(p.read_bytes())
 
 
 def digest(p):
+    """SHA-256 of one file. [REF docs/source/components/ui/plate_batch.py.md]"""
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
 def paths(root, key):
+    """Folder of the model, folder of its receipts and the script of one case. [REF docs/source/components/ui/plate_batch.py.md]"""
     sub, script, _, _ = MODELS[key]
     model = root / sub if sub else root.parent / "Study39/U55"
     return model, root / sub / "Elastic", root / sub / script
 
 
 def metadata(root, key):
+    """Baseline receipt of one case. Refuses a changed script or an unfinished baseline. [REF docs/source/components/ui/plate_batch.py.md]"""
     model, logs, script = paths(root, key)
     receipt = logs / "baselineReceipt.json"
     if digest(script) != MODELS[key][2] or digest(receipt) != MODELS[key][3]:
@@ -72,7 +76,7 @@ IDENTITIES = {
 
 
 def coupling_rows(root, key):
-    """Return only the matching raw shear values for the 100 known opening locations."""
+    """Return only the matching raw shear values for the 100 known opening locations. [REF docs/source/components/ui/plate_batch.py.md]"""
     mid, cid = IDENTITIES[key]
     if root:
         a = metadata(root, key)
@@ -114,7 +118,7 @@ def coupling_rows(root, key):
 
 
 def snapshot(root, key):
-    """Read native evidence only. Never relaunch from a stale display."""
+    """Read native evidence only. Never relaunch from a stale display. [REF docs/source/components/ui/plate_batch.py.md]"""
     if not root:
         records = coupling_rows(root, key)
         peak = f"{records[0]['vu_kN']:,.1f} kN" if records else "Archive"
@@ -157,6 +161,7 @@ def snapshot(root, key):
 
 
 def env_python():
+    """The Python of the project environment. [REF docs/source/components/ui/plate_batch.py.md]"""
     exe = Path(sys.executable).with_name("python.exe")
     if exe.parent.name.lower() != "etabs_env312":
         exe = Path("D:/condaenvs/etabs_env312/python.exe")
@@ -176,7 +181,7 @@ PROBES = {
 
 
 def headers(root):
-    """Serial isolated CQC inputs. Require an active Studio batch reservation."""
+    """Serial isolated CQC inputs. Require an active Studio batch reservation. [REF docs/source/components/ui/plate_batch.py.md]"""
     if not __debug__ or root is None or os.name != "nt":
         raise RuntimeError("Requires the Windows study and enabled assertions")
     import psutil
@@ -224,7 +229,7 @@ def headers(root):
 
 
 def run_batch(root, *, wait_limit=7200):
-    """Run isolated elastic requests sequentially after the dedicated header probes."""
+    """Run isolated elastic requests sequentially after the dedicated header probes. [REF docs/source/components/ui/plate_batch.py.md]"""
     if not __debug__ or root is None or os.name != "nt":
         raise RuntimeError("Requires the Windows study and enabled assertions")
     import psutil
@@ -305,7 +310,7 @@ def run_batch(root, *, wait_limit=7200):
 
 
 def start(root):
-    """A detached local process owns the batch. The GUI owns no analysis workers."""
+    """A detached local process owns the batch. The GUI owns no analysis workers. [REF docs/source/components/ui/plate_batch.py.md]"""
     if not root or (root / "Studio/Batch.lock").exists():
         raise ValueError("The local study is unavailable or already reserved.")
     for key in MODELS:

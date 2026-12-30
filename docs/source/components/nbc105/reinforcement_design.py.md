@@ -79,6 +79,8 @@ Two steel braces of an inverted V meet in the middle of a beam. In the elastic c
 
 `brace_pull_use` measures the beam check. The historical field `brace_pull_code_use` scales 0.30 against nominal yield. ANSI/AISC 341-22 §F2.3 instead limits residual compression against expected compression strength. The tagged model omits that legacy field. The reason `SECTION_TOO_SMALL_FOR_BRACE_PULL` identifies a beam that cannot carry the calculated pull.
 
+`brace_pulls(payload, place, residual=0.3)` applies ANSI/AISC 341-22 §F2.3(b), printed p. 9.1-69, to pinned round braces: the pulled brace has R<sub>y</sub>F<sub>y</sub>A and the pushed one keeps 0.3 of the smaller of R<sub>y</sub>F<sub>y</sub>A and F<sub>ne</sub>A / 0.877. R<sub>y</sub> is 1.25, NBC 105:2025 Annex B §2.2, printed p. 86. For 406.4 × 20 mm the pull is 5,752 kN. Without `residual` it stays 8,218 kN, the upper sensitivity. The [outrigger beam trials](../../../validation/20261230_OUTRIGGER_BEAMS/README.md) use the rule and compare it with recorded pulls.
+
 Sway shear of the frame is not added to the shear of the pull. The nonlinear runs hold both together, and their beam shear is checked there.
 
 ## Length of a wall with openings

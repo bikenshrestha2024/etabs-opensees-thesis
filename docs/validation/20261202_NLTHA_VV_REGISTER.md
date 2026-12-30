@@ -291,6 +291,8 @@ Source: `docs/validation/20261202_NLTHA_CONTAINER_RUN_EVIDENCE.json`; runbook: `
 - `peak_window.py`: Picks the seconds around the largest ground acceleration for a sizing trial. The trial is no full record of 9.3.2.
 - `wall_steel_plates.py`: Steel plates in the middle of the concrete walls, one thickness for every analysis. Shear by ANSI/AISC 341-22 Eq. H6-1. Not acceptance.
 - `aci_wall_shear.py`: Wall shear of nonlinear runs against ACI 318-25 Appendix A in SI units. The mean of the records decides; not acceptance.
+- `active_timing.py`: Reads the solved time and speed of a running analysis for the form. It changes no run. Not acceptance.
+- `composite_shear.py`: Reads saved pier forces and compares the shear of concrete and steel plate. A screen, not acceptance.
 - `record_demands.py`: Compares members of research runs with their design limits over all records. A screen, not acceptance.
 - `set_report.py`: Puts the published pages of one earthquake side by side with the linear checks. It adds no analysis and no acceptance.
 - `run_page.py`: Writes the published page of one finished run from its saved results. It adds no analysis and no acceptance.

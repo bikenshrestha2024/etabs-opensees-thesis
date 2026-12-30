@@ -33,6 +33,25 @@ def _pinned_legs():
     return dict(nodes=nodes, frames=legs, shells=[])
 
 
+def test_buckled_brace_may_keep_a_share_of_its_expected_strength():
+    """AISC 341-22 F2.3(b): the pushed brace keeps at most 0.3 of its expected strength in compression."""
+    from components.nbc105 import reinforcement_design as rd
+
+    payload, solved, rise = _pinned_legs(), {0: 0, 1: 1}, 3.8 / math.hypot(3., 3.8)
+    none = rd.brace_pulls(payload, solved)[3]
+    assert rd.brace_pulls(payload, solved, residual=.3)[3] == pytest.approx(.7 * 10469.98584 * rise)     # a stocky tube: both strengths are Ry Fy A
+    assert rd.brace_pulls(payload, solved, residual=0.)[3] == none
+    slim = _pinned_legs()
+    for leg in slim["frames"]:
+        leg["properties"]["Iy"] /= 25                                                                     # slenderness 177: elastic buckling decides
+    elastic = math.pi ** 2 * 200e3 / 176.96 ** 2
+    push = .3 * elastic * slim["frames"][0]["properties"]["A"] * 1e3                                       # 0.877 Fe / 0.877
+    assert rd.brace_pulls(slim, solved, residual=.3)[3] == pytest.approx((10469.98584 - push) * rise, rel=1e-4)
+    for wrong in (-.1, .31):
+        with pytest.raises(ValueError):
+            rd.brace_pulls(payload, solved, residual=wrong)
+
+
 def test_workpoint_design_and_steel02_share_section_and_length():
     from types import SimpleNamespace
     from unittest.mock import MagicMock

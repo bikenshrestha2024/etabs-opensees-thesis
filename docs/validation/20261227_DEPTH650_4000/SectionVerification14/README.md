@@ -10,7 +10,7 @@
 
 [Depth650 review after 15 intervals](../../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/SECTION_RECHECK/README.md) · [Excel](../../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/SECTION_RECHECK/Depth650_P36_Cages_CHS25_M0-M6_2026-12-28.xlsx) · [Word](../../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/SECTION_RECHECK/Depth650_P36_Cages_CHS25_M0-M6_2026-12-28.docx). Includes both Loma Prieta directions for M0–M6, the P36 recovery benchmark, revised column cages and the effect of CHS 406.4 × 25 mm on the receiving beams.
 
-[Excel calculations](Depth650_14_windows_P36_columns_and_braces_2026-12-28.xlsx) · [Word report](Depth650_14_windows_P36_columns_and_braces_2026-12-28.docx) · [Column observations](ColumnTrials.csv) · [Pier observations](PierTrials.csv) · [Earlier 12-window study](../SizingReview12)
+[Excel calculations](../../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/SECTION_REVIEW_14/Depth650_14_windows_P36_columns_and_braces_2026-12-28.xlsx) · [Word report](../../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/SECTION_REVIEW_14/Depth650_14_windows_P36_columns_and_braces_2026-12-28.docx) · [Column observations](ColumnTrials.csv) · [Pier observations](PierTrials.csv) · [Earlier 12-window study](../SizingReview12)
 
 This is a fixed-demand review of 14 completed ULS quick checks in [Depth650](../). It preserves the earlier report and the running models. The source code used for this review is at [15f9156b](https://github.com/bikenshrestha2024/etabs-opensees-thesis/tree/15f9156b6bd39069b0ef7c9e9fde8b20aafe6b96). Additional window publications on main do not change this snapshot.
 

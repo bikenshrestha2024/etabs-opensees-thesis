@@ -106,3 +106,5 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [chs457_material_studio.py](chs457_material_studio.py) · [Guide](../../docs/source/components/ui/chs457_material_studio.py.md)
 - [chs406_views.py](chs406_views.py) · [Guide](../../docs/source/components/ui/chs406_views.py.md)
 - [revit406.py](revit406.py) · [Guide](../../docs/source/components/ui/revit406.py.md)
+- [plate_batch.py](plate_batch.py) · [Guide](../../docs/source/components/ui/plate_batch.py.md)
+- [plate_comparison.py](plate_comparison.py) · [Guide](../../docs/source/components/ui/plate_comparison.py.md)

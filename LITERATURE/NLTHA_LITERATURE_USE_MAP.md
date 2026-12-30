@@ -129,7 +129,7 @@ None.
 | `rejected_steps` | 69 | 5 | yes | - | 5 |
 | `replay_prefix` | 222 | 4 | yes | - | 4 |
 | `report_figures` | 377 | 19 | yes | - | 19 |
-| `report_tables` | 893 | 10 | yes | ACI 318-25, NBC105-2025 | 9 |
+| `report_tables` | 902 | 10 | yes | ACI 318-25, NBC105-2025 | 9 |
 | `research_building_materials` | 705 | 16 | yes | IS 456:2000, L031, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, R01 | 9 |
 | `result_book` | 938 | 15 | yes | NBC105-2025 | 14 |
 | `run_health` | 260 | 11 | yes | - | 11 |

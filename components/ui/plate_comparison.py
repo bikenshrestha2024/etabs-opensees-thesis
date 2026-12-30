@@ -25,6 +25,7 @@ NAMES = {"L5R40": "55 on 1–5", "U55R39": "55 throughout", "C36R40": "36 throug
 
 
 def rows(folder, name):
+    """One table of Review 40, checked against its SHA-256. [REF docs/source/components/ui/plate_comparison.py.md]"""
     raw = (folder / name).read_bytes()
     if hashlib.sha256(raw.replace(b"\r\n", b"\n")).hexdigest() != PINS[name]:
         raise ValueError("Unmatched Review 40 table  ·  " + name)
@@ -32,7 +33,7 @@ def rows(folder, name):
 
 
 def plate_windows(folder):
-    """Keep the frozen 42-window archive distinct from each subsequent release."""
+    """Keep the frozen 42-window archive distinct from each subsequent release. [REF docs/source/components/ui/plate_comparison.py.md]"""
     initial = rows(folder, "CaseStoreys.csv")
     extra = folder.parent / "REVIEW_41/KocaeliXY.csv"
     raw = extra.read_bytes().replace(b"\r\n", b"\n")
@@ -88,7 +89,7 @@ def _verified(path, digest):
 
 
 def floors(records, case="All", event="All", axis="All", flagged=False):
-    """Maximize each check separately, with the controlling combined-action location."""
+    """Maximize each check separately, with the controlling combined-action location. [REF docs/source/components/ui/plate_comparison.py.md]"""
     for z in range(1, 26):
         selected = [r for r in records if int(r["storey"]) == z and
                     all(choice in ("All", r[k]) for choice, k in
@@ -136,7 +137,7 @@ def _trial_publications(folder, jobs):
 
 
 def signed_cuts(folder, name):
-    """Read the published signed forces at each peak total shear for one trial."""
+    """Read the published signed forces at each peak total shear for one trial. [REF docs/source/components/ui/plate_comparison.py.md]"""
     _, register, digest = max(_catalogue(folder, "TrialWindows.csv"))
     jobs = _verified(register, digest)
     publication = _trial_publications(folder, jobs).get(name)
@@ -289,7 +290,7 @@ SIZING_TAGS = {"OVER": "over", "REFERENCE": "ref", "WITHIN": "normal",
 
 
 def sizing_trials(folder):
-    """Load a single indexed sizing review without changing any solver assignments."""
+    """Load a single indexed sizing review without changing any solver assignments. [REF docs/source/components/ui/plate_comparison.py.md]"""
     entries = _catalogue(folder, "SizingTrials.csv")
     if not entries:
         raise ValueError("No published sizing trials")
@@ -316,7 +317,7 @@ def sizing_trials(folder):
 
 
 def sizing_rows(records, *, model="All", case="All", member="All", status="All"):
-    """Retain the published status and show each over-limit ratio, including the baseline."""
+    """Retain the published status and show each over-limit ratio, including the baseline. [REF docs/source/components/ui/plate_comparison.py.md]"""
     filters = dict(model=model, case=case, member=member, status=status)
     for r in records:
         if any(v != "All" and r[k] != v for k, v in filters.items()):
@@ -346,7 +347,7 @@ def _review_report(folder, number, extension):
 
 
 def axial_pair(folder):
-    """Load the two P36 sensitivity runs without adding a new reference window."""
+    """Load the two P36 sensitivity runs without adding a new reference window. [REF docs/source/components/ui/plate_comparison.py.md]"""
     files = ("AxialRunsYX.csv", "MemberYX.csv")
     sources = {}
     for filename in files:
@@ -392,6 +393,7 @@ def axial_pair(folder):
 
 
 def table(parent, schema, height, grow=False):
+    """A table with fixed column widths. [REF docs/source/components/ui/plate_comparison.py.md]"""
     frame = ttk.Frame(parent)
     frame.pack(fill="both" if grow else "x", expand=grow)
     tree = ttk.Treeview(frame, columns=[str(i) for i in range(len(schema))],
@@ -413,6 +415,7 @@ def table(parent, schema, height, grow=False):
 
 
 class PlateTab:
+    """Tab 16 of the Depth650 Studio form. [REF docs/source/components/ui/plate_comparison.py.md]"""
     def __init__(self, book, root, *, standalone=False):
         self.book, self.study = book, batch.locate()
         page = self.page = ttk.Frame(book, padding=6)
@@ -863,6 +866,7 @@ class PlateTab:
 
 
 def main():
+    """Open the comparison in its own window. [REF docs/source/components/ui/plate_comparison.py.md]"""
     win = tk.Tk()
     win.title("OpenSees Studio   |   Depth650    •    Plate comparison    •    M5")
     w, h = min(1360, win.winfo_screenwidth() - 60), min(846, win.winfo_screenheight() - 105)

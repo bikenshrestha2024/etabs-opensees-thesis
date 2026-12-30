@@ -1,6 +1,6 @@
 # Depth650 · Loma Prieta XY and the first 12 completed intervals
 
-[Excel workbook](Depth650_Loma_Prieta_XY_M0-M6_12_windows_2026-12-28.xlsx) · [Word report](Depth650_Loma_Prieta_XY_M0-M6_12_windows_2026-12-28.docx) · [Source snapshot](https://github.com/bikenshrestha2024/etabs-opensees-thesis/tree/4c5f9b39ade0ebe85e7c673fd60044c0dad6872b/docs/validation/20261227_DEPTH650_4000)
+[Excel workbook](../../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/SIZING_REVIEW_12/Depth650_Loma_Prieta_XY_M0-M6_12_windows_2026-12-28.xlsx) · [Word report](../../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/SIZING_REVIEW_12/Depth650_Loma_Prieta_XY_M0-M6_12_windows_2026-12-28.docx) · [Source snapshot](https://github.com/bikenshrestha2024/etabs-opensees-thesis/tree/4c5f9b39ade0ebe85e7c673fd60044c0dad6872b/docs/validation/20261227_DEPTH650_4000)
 
 [Follow-up after 14 intervals](../SectionVerification14) covers P36 recovery, the M5 and M6 corner columns, common cage options, effective brace lengths and the ASCE comparison. The 12-window files here retain their original scope.
 
