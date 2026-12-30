@@ -1,0 +1,39 @@
+job,family,key,check,role,status,ratio,storey,object,record_s,rows,above,coverage
+OutriggerBeamsB21_M5_Gorkha_XY_ULS_1,Storey,drift,Drift,Screen,WITHIN,0.35137382641905246,18,Y,,50,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsB21_M5_Gorkha_XY_ULS_1,Column,column_shear,Shear,Screen,WITHIN,0.46179296712354334,14,8 / 100008,,450,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsB21_M5_Gorkha_XY_ULS_1,Column,column_yield,Bar yield reference,Comparison,WITHIN,0.921844,7,234 / 100234,,450,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsB21_M5_Gorkha_XY_ULS_1,Beam,beam_shear,Shear,Screen,WITHIN,0.7623033921284831,13,287 / 100395,,3300,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsB21_M5_Gorkha_XY_ULS_1,Beam,beam_yield,Bar yield reference,Comparison,REVIEW,12.8475,13,287 / 100395,,3300,873,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsB21_M5_Gorkha_XY_ULS_1,Shear wall,wall_core,Strain of the confined ends,Screen,WITHIN,0.248575,1,6424 / 110285,,3200,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsB21_M5_Gorkha_XY_ULS_1,Beam,beam_core,Confined core strain,Screen,WITHIN,0.40027486427952375,18,549 / 101623,,3300,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsB21_M5_Gorkha_XY_ULS_1,Beam,beam_cover,Cover loss reference,Comparison,WITHIN,0.7198366666666666,8,643 / 101999,,3300,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsB21_M5_Gorkha_XY_ULS_1,Column,column_core,Confined core strain,Screen,WITHIN,0.15107011376462792,1,1010 / 103265,,450,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsB21_M5_Gorkha_XY_ULS_1,Column,column_cover,Cover loss reference,Comparison,WITHIN,0.2581016666666667,1,1010 / 103265,,450,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsB21_M5_Gorkha_XY_ULS_1,Column,column_axial,Axial compression with gravity,Comparison,REVIEW,1.6076893491124262,1,1010,,450,77,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsB21_M5_Gorkha_XY_ULS_1,Beam,beam_shear_torsion,Shear with the torsion of the same moment,Screen,WITHIN,0.7885457402413021,13,287 / 100395,47.065000209808346,3300,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsB21_M5_Gorkha_XY_ULS_1,Beam,beam_uncapped,Uncapped torque sensitivity,Comparison,WITHIN,0.7885457402413021,13,287 / 100395,47.065000209808346,3300,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsB21_M5_Gorkha_XY_ULS_1,Shear wall,wall_shear_angle,Shear angle of the piers,Screen,WITHIN,0.09762161250218108,2,Y12_Z4-8_X6-12,,225,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsB21_M5_Gorkha_XY_ULS_1,Shear wall,wall_shear_bars,Strain of the horizontal bars,Screen,WITHIN,0.03431222545454546,2,10391,,3200,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsB21_M5_Gorkha_XY_ULS_1,Shear wall,wall_shear_struts,Strain of the diagonal concrete,Screen,WITHIN,0.46624371428571426,1,6426,,3200,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsB21_M5_Gorkha_XY_ULS_1,Shear wall,wall_aci_concrete,Vertical concrete strain at the wall ends,Screen,WITHIN,0.3288682783022523,1,6426,,3200,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsB21_M5_Gorkha_XY_ULS_1,Shear wall,wall_aci_bars,Vertical bar strain at the wall ends,Screen,WITHIN,0.17496180953457952,1,8927,,3200,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsB21_M5_Gorkha_XY_ULS_1,Coupling beam,coupling_design_ref,Diagonal shear reference,Comparison,REVIEW,1.1494474604490585,5,718,,100,73,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsB21_M5_Gorkha_XY_ULS_1,Coupling beam,coupling_shear,Shear,Comparison,REVIEW,1.000019290590681,5,718,,100,59,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsB21_M5_Gorkha_XY_ULS_1,Coupling beam,coupling_turn,Hinge rotation after yield,Screen,WITHIN,0.19761485714285715,5,718,,100,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsB21_M5_Gorkha_XY_ULS_1,Brace,brace_shortening,Shortening after buckling,Screen,WITHIN,0.19665366392888042,13,1232,,112,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsB21_M5_Gorkha_XY_ULS_1,Brace,brace_extension,Extension after yield,Screen,WITHIN,0.0,25,1308,,112,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsB21_M5_Gorkha_XY_ULS_1,Brace,brace_fracture,Way from the longest to the shortest state,Comparison,WITHIN,0.15580200569559285,13,1232,,112,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsB21_M5_Gorkha_XY_ULS_1,Brace,brace_tension,Tension,Comparison,REVIEW,1.0205754493897417,13,1233,47.059999999999995,112,2,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsB21_M5_Gorkha_XY_ULS_1,Brace,brace_design_tension,Design tension reference,Comparison,REVIEW,1.1226329943287159,13,1233,47.059999999999995,112,7,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsB21_M5_Gorkha_XY_ULS_1,Brace,brace_compression,Compression,Comparison,REVIEW,1.0881187370245506,13,1236,47.0175,112,11,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsB21_M5_Gorkha_XY_ULS_1,Brace,brace_design_compression,Design compression reference,Comparison,REVIEW,1.196930610727006,13,1236,47.0175,112,14,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsB21_M5_Gorkha_XY_ULS_1,Shear wall,pier,Whole pier shear,Screen,WITHIN,0.7276322757320723,6,Y12_Z20-24_X6-12@20,47.417500000000175,375,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsB21_M5_Gorkha_XY_ULS_1,Steel plate,plate_shear,In-plane shear,Screen,WITHIN,0.31389269401609243,2,Y12_Z4-8_X6-12@4,47.43000000000017,375,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsB21_M5_Gorkha_XY_ULS_1,Steel plate,plate_NMV,"Concurrent N, M and V",Comparison,REVIEW,1.3527397155076202,1,X12_Z0-2.5_X16-18@0,47.247500000000144,375,5,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsB21_M5_Gorkha_XY_ULS_1,Shear wall,net_RC_stress,Net concrete stress,Comparison,REVIEW,1.4930437640506036,6,X6_Z20-22.5_X10-14@20,47.03250000000011,375,31,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsB21_M5_Gorkha_XY_ULS_1,Shear wall,wall_storey,Storey shear,Screen,WITHIN,0.6087219726496491,6,Y,47.417500000000175,50,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsB21_M5_Gorkha_XY_ULS_1,Column,column_pmm_sample,Sampled axial and biaxial bending,Comparison,REVIEW,1.1022232704503976,2,1009 I,47.12500000000013,338400,29,900 ends at 376 matched times.
+OutriggerBeamsB21_M5_Gorkha_XY_ULS_1,Column,Moments between samples,Moments between samples,Coverage,GAP,,,,,,,"2,752 states without paired moments."
+OutriggerBeamsB21_M5_Gorkha_XY_ULS_1,Beam,Shear and torsion between samples,Shear and torsion between samples,Coverage,GAP,,,,,,,"2,752 states without paired histories."
+OutriggerBeamsB21_M5_Gorkha_XY_ULS_1,Joint,Dynamic joint response,Dynamic joint response,Coverage,GAP,,,,,,,Only elastic joint checks are available.
+OutriggerBeamsB21_M5_Gorkha_XY_ULS_1,FVD,Devices,Devices,Coverage,NA,,,,,,,No dampers installed.

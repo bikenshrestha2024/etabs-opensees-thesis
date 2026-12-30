@@ -7,3 +7,9 @@ Temporary reports cover a screen at unity, a screen above unity, two comparison 
 The published-data checks cover eight jobs, including both M2 plate interaction references, the two Gorkha variants and both Kocaeli directions. The tests verify the displayed plate, column and M4/M6 coverage rows. They separate active critical tests, pauses and locally verified completions. Changed Kocaeli evidence and partial publication fail verification.
 
 Run `python -B -m pytest -p no:cacheprovider -q tests/test_trial_interaction.py` at the repository root.
+
+## Review 52
+
+Temporary reports check B21 identity, trial path, verified Office links, changed report bytes and a mismatched plate summary. The interrupted motion tests exclude partial device peaks and keep unfinished runs out of completed review counts.
+
+The Gorkha table test also checks that the all-member view keeps a missing check visible, rounds the plate ratio at display time and leaves the common trial unpaired.

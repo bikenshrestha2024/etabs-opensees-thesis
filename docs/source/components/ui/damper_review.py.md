@@ -25,3 +25,9 @@ The heading counts locally reviewed completions and reports running critical tes
 The second table compares S1, S2 and S6 plates and columns 193 and 199 at saved forces. The last distinguishes elastic demand from building evidence in M2, M4 and M6. Amber marks comparisons or gaps. Excel and Word buttons verify the indexed T1 interaction report first. Open a completed interval on Progress for its individual checks and report.
 
 Review 51 Excel and Word open the separate sizing reports after checking each file against the report index. For Cd 5,200 the full-motion display uses the greater of original and refined peaks in the indexed Review 51 envelope. It checks that the four model and storey combinations are unique, original peaks remain covered and the project margins agree. M6 uses one coefficient on both storeys. No live peak replaces a completed value.
+
+## Review 52
+
+The live member review adds M5 B21 and opens its own indexed Office files. Interrupted intervals are counted separately. For a critical run that ended early, the damper view shows elapsed time and excludes partial device peaks. The historical table remains reproducible with no live state argument.
+
+Sizing by storey checks the three indexed schedule files. It lists the ten decisions and all 25 floors side by side with the governing elastic beam zone and the saved-force plate options across nine intervals. The historical four-layout comparison covers Loma Prieta only.

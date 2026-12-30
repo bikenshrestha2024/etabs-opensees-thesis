@@ -1,0 +1,2 @@
+model,states,bisections,relaxed,gravity_kN,max_floor_edge_drift_X,max_floor_edge_drift_Y,peak_roof_UX_m,peak_roof_UY_m,peak_base_shear_X_kN,peak_base_shear_Y_kN,peak_roof_torsion_rad,first_beam_s,first_beam,beam_proxies,column_proxies,pier,peak_s,share
+B21,3128,127,0,323934.9970845983,0.005419115245200126,0.008784345660476311,0.32618530763946313,0.61362348589115,56138.73346531771,85511.51195985671,0.0010945041590138206,44.745,727,871,0,Y12_Z20-24_X6-12@20,47.417500000000175,0.41212476795845876

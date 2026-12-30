@@ -46,7 +46,15 @@ def _main():
             one, = [r for r in group if r["key"] in names]
             close(one["ratio"],item[key])
     evidence, actions, levels = damper_review._interaction_rows(folder)
-    assert (len(evidence),len(actions),len(levels))==(len(runs),9,8)
+    # Studio also displays the two older Kocaeli intervals. Match the six historical rows by variant and motion.
+    expected = {(f"{r['layout']} {r['variant']}", f"{r['event']} {r['axis']}"): r for r in runs}
+    displayed = [r for r in evidence if r[:2] in expected]
+    assert len(expected) == len(runs) == len(displayed) == len({r[:2] for r in displayed})
+    assert (len(actions),len(levels))==(9,8)
+    for row in displayed:
+        source = expected[row[:2]]
+        assert row[3:7] == tuple(source[k] for k in ("screens", "over", "references_above", "gaps"))
+        assert row[7:] == tuple(f"{float(source[k]):.5f}" for k in ("plate", "pmm"))
     assert len(read("ColumnElastic"))==180 and len(read("ColumnBars"))==72
     assert len(read("ColumnEnds"))==908 and len(read("ColumnFlags"))==5
     assert len(read("WallLevels"))==100 and len(read("ColumnEvidence"))==3

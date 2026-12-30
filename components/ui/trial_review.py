@@ -13,6 +13,7 @@ import tkinter as tk
 from components.ui import plate_comparison as catalog
 
 _ERRORS = (OSError, ValueError, KeyError, TypeError, IndexError, csv.Error)
+_B21_IDENTITY = "491554e12702f4e7b0484351ef4a05695126ebd33450f743a5be02dc70b10ad0"
 _NAMES = {"REVIEW": "Ref. > 1", "REFERENCE": "Ref. ≤ 1", "WITHIN": "Within screen",
           "OVER": "Over screen", "NA": "Not installed", "SAMPLED": "Sampled PMM",
           "GAP": "Missing data"}
@@ -23,6 +24,7 @@ def _report_root():
 
 
 def _sources(root):
+    """Keep the original eight receipts reproducible for the Review 51 exporter."""
     result = {}
     for number, file, digest in sorted(catalog._catalogue(root / "REVIEW_40", "TrialSources.csv")):
         for entry in catalog._verified(file, digest):
@@ -45,6 +47,41 @@ def _sources(root):
         if grouped:
             raise ValueError("Unbound member review")
     return result
+
+
+def _current_sources(root):
+    """Add the separately reviewed brace trial. Never substitute either other M5 receipt."""
+    from components.ui.damper_review import _index
+
+    result = _sources(root)
+    folder = root / "REVIEW_52"
+    if not folder.is_dir():
+        return result
+    pins = _index(folder)
+    entry, = catalog._verified(folder / "ClosedRuns.csv", pins["ClosedRuns.csv"])
+    run = "M5_Gorkha_XY_ULS_1"
+    job = "OutriggerBeamsB21_" + run
+    if (job in result or (entry["job"], entry["run"], entry["variant"], entry["layout"],
+                          entry["event"], entry["axis"]) != (job, run, "B21", "M5", "Gorkha", "XY")
+            or entry["identity_sha256"] != _B21_IDENTITY):
+        raise ValueError("Unexpected B21 identity")
+    records = list(catalog._verified(folder / "ClosedChecks.csv", pins["ClosedChecks.csv"]))
+    if any(r["job"] != job for r in records):
+        raise ValueError("Unbound B21 member review")
+    checks = _closed_checks(entry, records)
+    for field, key in (("plate", "plate_NMV"), ("pmm", "column_pmm_sample")):
+        ratio, = [r["ratio"] for r in records if r["key"] == key]
+        if not math.isclose(float(entry[field]), float(ratio)):
+            raise ValueError("B21 summary differs from member checks")
+    result[job] = dict(entry, closed=checks)
+    return result
+
+
+def _b21_report(ext):
+    root = _report_root()
+    if _current_sources(root)["OutriggerBeamsB21_M5_Gorkha_XY_ULS_1"]["variant"] != "B21":
+        raise ValueError("B21 review missing")
+    return catalog._review_report(root / "REVIEW_40", 52, ext)
 
 
 def _closed_checks(entry, records):
@@ -86,6 +123,7 @@ def _matches(saved, entry):
     if "variant" in entry:
         # The original and common T1 M5 trials can reuse the same job and run names.
         place = {"Original": "OutriggerBeams/T1/Nonlinear", "Common": "OutriggerBeams/T1/Nonlinear_M0_M6",
+                 "B21": "OutriggerBeams/B21/Nonlinear",
                  "Critical": "OutriggerBeams/T1/Critical", "L5R40": "Study42/Trials"}[entry["variant"]]
         if not folder.parents[2].match(place):
             return False
@@ -148,7 +186,7 @@ class Catalogue:
         try:
             stamp = self.path.stat().st_mtime_ns
             if self.version != stamp:
-                self.sources = _sources(_report_root())
+                self.sources = _current_sources(_report_root())
                 self.version = stamp
             entry = self.sources.get(folder.parent.name)
             if not entry:
@@ -173,7 +211,7 @@ def show(parent, name, saved):
     if not (folder / "Completed.json").is_file():
         return messagebox.showinfo(title, "No completed interval. Member checks require a verified final record.", parent=parent)
     try:
-        source = _sources(root).get(folder.parent.name)
+        source = _current_sources(root).get(folder.parent.name)
         if not source:
             if (folder.name == "M5_Gorkha_XY_ULS_1" and (folder.parent / "Finished.json").is_file()
                     and not (folder / "Failed.json").exists() and hasattr(parent, "show_gorkha_checks")):
@@ -196,7 +234,9 @@ def show(parent, name, saved):
 
     def open_report(ext):
         try:
-            if "closed" in source:
+            if source.get("variant") == "B21":
+                file = _b21_report(ext)
+            elif "closed" in source:
                 from components.ui.damper_review import _index
                 file = root / "T1_INTERACTION" / ("T1_INTERACTION." + ext)
                 if hashlib.sha256(file.read_bytes()).hexdigest() != _index(file.parent)[file.name]:

@@ -190,6 +190,28 @@ def _checks(path, data, outputs):
     return _ratios(payload)
 
 
+def _indexed_summary(path):
+    """Use the closed interval review for all checks, including gaps and the sampled column ratio."""
+    from components.ui import trial_review
+
+    root = trial_review._report_root()
+    entry = trial_review._current_sources(root).get(path.parent.name)
+    if not entry or "closed" not in entry or path.parents[2].match(_CASES["Trial 1 common"][0]):
+        return None
+    _require(trial_review._matches({"folder": path}, entry), "Check trial receipt")
+    values = {}
+    for row in entry["closed"]:
+        status = row["status"]
+        key = (row["member"], row["check"])
+        _require(key not in values, "Duplicate indexed check")
+        value = {"WITHIN": "Within", "OVER": "OVER", "REVIEW": "Review", "REFERENCE": "Ref.",
+                 "GAP": "Missing data", "NA": "Not installed"}[status]
+        if row["ratio"]:
+            value += f" {float(row['ratio']):.5f} · {row['location']}"
+        values[key] = value
+    return dict(values=values, scope="Reviewed · indexed", empty="Unavailable")
+
+
 def _ratios(payload):
     """Show one maximum per check and retain the available locations for each family."""
     result = {"All": {}, **{k: {} for k in _FAMILY}}
@@ -341,6 +363,10 @@ class _Reader:
         if mode == "Completed checks":
             if not (path.parent / "Finished.json").exists():
                 return {}
+            if selected == "All":
+                summary = _indexed_summary(path)
+                if summary is not None:
+                    return summary
             files = (path.parent / "Finished.json", path / "Completed.json", index, record,
                      path / "SignedCuts/Receipt.json", path / "SignedCuts/Actions.f64")
             stamps = tuple(map(_stamp, files))
@@ -432,7 +458,7 @@ _NOTES = {
     "Common time": "Shortest available elapsed history, excluding pending cases. Absolute component peak · member or cut · elapsed time. Samples can miss peaks.",
     "Latest per trial": "Each available history ends at its own time. Absolute component peak · member or cut · elapsed time. Samples can miss peaks.",
     "Assigned sizes": "Section dimensions in mm with counts per storey. Links count reinforcement zones on 950 × 1150 receivers only.",
-    "Completed checks": "All shows each check’s maximum. Select a family for ratios by storey and member. OVER marks a screen above 1. Review marks a reference above 1.",
+    "Completed checks": "All includes the indexed reviews and gaps. Select a family for recorded ratios by storey and member. OVER marks a screen above 1. Review marks a reference above 1.",
 }
 
 
@@ -477,6 +503,17 @@ def _open_pair_report(parent, extension):
         messagebox.showerror(title, f"Could not open the verified report.\n{path}\n\n{exc}", parent=parent)
 
 
+def _open_b21_report(parent, extension):
+    import os
+    from tkinter import messagebox
+    from components.ui import trial_review
+
+    try:
+        os.startfile(str(trial_review._b21_report(extension)))
+    except (OSError, AttributeError, ValueError, KeyError, TypeError, csv.Error) as exc:
+        messagebox.showerror("Review 52 · M5 B21", f"Check the indexed B21 report.\n{exc}", parent=parent)
+
+
 class Members:
     """Compare M5 cases without launching or controlling them. [REF docs/source/components/ui/trial_gorkha.py.md]"""
 
@@ -508,6 +545,11 @@ class Members:
         ttk.Label(pair, text="Review 50 · L5R40 and Trial 1 original only", foreground="#09576b").pack(side="left")
         for label, ext in (("Pair Excel", "xlsx"), ("Pair Word", "docx")):
             ttk.Button(pair, text=label, command=lambda e=ext: _open_pair_report(box, e)).pack(side="left", padx=4)
+        ttk.Label(pair, text="Review 52 · B21 separately", foreground="#09576b").pack(side="left", padx=6)
+        for label, ext in (("B21 Excel", "xlsx"), ("B21 Word", "docx")):
+            ttk.Button(pair, text=label, command=lambda e=ext: _open_b21_report(box, e)).pack(side="left", padx=4)
+        ttk.Label(box, text="B21 needs a completed Trial 1 common run to isolate the brace and link changes. "
+                  "Original and L5R40 use different reinforcement.", foreground="#8d4100").pack(anchor="w")
         self.warning = ttk.Label(box, foreground="#8d4100", wraplength=1140)
         self.warning.pack(fill="x")
         self.note = ttk.Label(box, wraplength=1140)
@@ -587,7 +629,7 @@ class Members:
             tag = "info" if j < 3 else "stripe" if j % 2 else ""
             if any(v.startswith("OVER ") for v in row[1:]):
                 tag = "over"
-            elif any(v.startswith("Review ") for v in row[1:]):
+            elif any(v.startswith(("Review ", "Missing data")) for v in row[1:]):
                 tag = "review"
             if j >= len(self.displayed):
                 grid.insert("", "end", iid=str(j), values=row, tags=(tag,))

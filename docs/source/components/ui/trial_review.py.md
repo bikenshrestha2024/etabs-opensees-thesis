@@ -13,3 +13,7 @@ For M5 Kocaeli, both axes use the complete member table published in Review 48. 
 The reader also indexes T1_INTERACTION/ClosedRuns.csv and ClosedChecks.csv. It verifies file digests, variant path, run identity and the four local receipts before offering a detailed view. The progress labels separate over-limit screens, reference groups above one and evidence gaps. A missing receipt stays unresolved. The live M5 comparison remains available for a newly completed unindexed Gorkha run.
 
 T1 critical uses a separate `Critical` variant under `OutriggerBeams/T1/Critical`. A common Kocaeli receipt cannot supply results for this variant even if all four local receipt files match.
+
+## Review 52
+
+The current catalogue includes the separate B21 Gorkha XY result. It verifies the pinned identity, indexed checks, summary counts, concurrent plate interaction and sampled column interaction. A local match requires the B21 path and all four receipts. Both Office buttons verify Review 52 before opening it. The historical reader still reproduces the eight Review 51 intervals.

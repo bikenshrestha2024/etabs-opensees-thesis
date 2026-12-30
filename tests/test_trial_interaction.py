@@ -16,9 +16,9 @@ def _write_csv(path, rows):
         writer.writerows(rows)
 
 
-def _publish(root, runs, checks):
+def _publish(root, runs, checks, name="T1_INTERACTION"):
     reports = next(p for p in root.parents if p.name == "REPORTS")
-    folder = root / "T1_INTERACTION"
+    folder = root / name
     folder.mkdir(parents=True, exist_ok=True)
     index = []
     for name, rows in (("ClosedRuns.csv", runs), ("ClosedChecks.csv", checks)):
@@ -64,6 +64,46 @@ def closed(tmp_path, monkeypatch):
     return root, saved, entry, checks
 
 
+@pytest.mark.parametrize("ext", ("xlsx", "docx"))
+def test_separate_b21_review_and_office_files(closed, tmp_path, monkeypatch, ext):
+    _, _, entry, checks = closed
+    root = tmp_path / "REPORTS/STUDIES/B21"
+    monkeypatch.setattr(review, "_report_root", lambda: root)
+    folder = root / "REVIEW_52"
+    entry.update(layout="M5", variant="B21", event="Gorkha", axis="XY", plate="1.34", pmm="1",
+                 job="OutriggerBeamsB21_" + entry["run"])
+    saved = _receipt(tmp_path, tmp_path / "OutriggerBeams/B21/Nonlinear", entry)
+    shared = _receipt(tmp_path, "Nonlinear_M0_M6", entry.copy())
+    for r in checks:
+        r.update(job=entry["job"])
+    checks[2]["key"], checks[3]["key"] = "column_pmm_sample", "plate_NMV"
+    _publish(root, [entry], checks, folder.name)
+    assert review.Catalogue().label(saved) == "Check index"
+    monkeypatch.setattr(review, "_B21_IDENTITY", entry["identity_sha256"])
+    assert review._sources(root) == {}
+    assert review.Catalogue().label(shared) == "Check receipt"
+    assert review.Catalogue().label(saved) == "1 over · 1 refs · 1 gaps"
+    rows = list(_review_rows(root, {saved["folder"]: "Interval done"}, current=True))
+    from components.ui import trial_gorkha
+    summary = trial_gorkha._Reader(tmp_path)._results(saved["folder"], {}, "Completed checks", "All")
+    assert summary["values"]["Shear wall", "bars"] == "Missing data"
+    assert summary["values"]["Steel plate", "plate"].startswith("Review 1.34000")
+    assert trial_gorkha._indexed_summary(shared["folder"]) is None
+    assert rows == [("M5 B21", "Gorkha XY", "Reviewed", "2", "1", "1", "1", "1.34000", "1.00000")]
+    report = folder / ("Depth650_Review_52." + ext)
+    report.write_bytes(b"verified")
+    reports = tmp_path / "REPORTS"
+    with (reports / "INDEX.csv").open("a", encoding="utf-8", newline="") as stream:
+        csv.writer(stream).writerow((report.relative_to(reports).as_posix(), hashlib.sha256(report.read_bytes()).hexdigest()))
+    assert review._b21_report(ext) == report
+    report.write_bytes(b"changed")
+    with pytest.raises(ValueError, match="digest"):
+        review._b21_report(ext)
+    entry["plate"] = "1"
+    _publish(root, [entry], checks, folder.name)
+    assert review.Catalogue().label(saved) == "Check index"
+
+
 def test_progress_and_member_detail_agree(closed):
     root, saved, entry, _ = closed
     catalogue = review.Catalogue()
@@ -73,6 +113,16 @@ def test_progress_and_member_detail_agree(closed):
     assert [r["status"] for r in rows] == ["WITHIN", "OVER", "REFERENCE", "REVIEW", "GAP", "NA"]
     assert rows[3] == dict(member="Steel plate", check="plate", status="REVIEW", ratio="1.34",
                            location="S1 / P2 at 47.1250 s", basis="Sampled")
+
+
+def test_interrupted_critical_motion_excludes_partial_device_peaks(tmp_path):
+    from components.ui.damper_review import _activity
+
+    row = {"Critical": True, "Status": "Ended early", "Pair": "Kocaeli", "Dir": "YX",
+           "Time s": "2.00 / 5.50", "FVD kN": "999", "Stroke mm": "9"}
+    text = _activity(tmp_path, [("M4", row)])
+    assert "M4 T1 critical" in text and "2.00 / 5.50 s · incomplete, excluded" in text
+    assert "999" not in text
 
 
 def test_original_and_common_cannot_share_receipts_even_with_identical_files(closed, tmp_path):
@@ -198,6 +248,10 @@ def test_summary_counts_live_critical_tests_separately_from_verified_completions
     status = _review_status(rows, states)
     assert "1 of 2 completed intervals reviewed" in status
     assert "3 running (2 critical tests)" in status and "1 paused" in status
+    for layout in ("M2", "M4", "M6"):
+        states[paths / "Critical/Runs/test" / layout] = "Ended early"
+    status = _review_status(rows, states)
+    assert "3 ended early · no review" in status and "1 of 2 completed intervals reviewed" in status
     (saved["folder"] / "Inputs.json").write_text("{}", encoding="utf-8")
     rows = list(_review_rows(root, states))
     assert rows[0][2:] == ("Check receipt", *("—",) * 6)
@@ -234,3 +288,27 @@ def test_panel_follows_status_and_receipt_changes_without_reloading_every_tick(c
     (saved["folder"] / "Failed.json").write_text("{}", encoding="utf-8")
     ReviewPanel.follow(panel, states)
     assert [s[saved["folder"]] for s in changes] == ["RUNNING", "Interval done", "Interval done"]
+
+
+def test_review52_sizes_by_storey(monkeypatch):
+    """Keep the elastic and fixed-action sources distinct and reject unordered floors."""
+    from components.ui import damper_review as panel
+
+    root = review._report_root() / "REVIEW_52"
+    summary, levels = panel._sizing52(root)
+    assert len(summary) == 10 and len(levels) == 25
+    assert levels[12][2:5] == ("M2 · 1110 END", "Bending", "0.98672")
+    assert levels[24][2:5] == ("M6 · 517 END", "Hoop", "0.99661")
+    assert levels[0][5:8] == ("55", "1.64333", "80")
+    assert levels[1][8:] == ("0.86956", "0.99188")
+    verified = panel.plate_comparison._verified
+
+    def altered(path, pin):
+        items = list(verified(path, pin))
+        if path.name == "WallLevels52.csv":
+            items[0] = items[-1]
+        return items
+
+    monkeypatch.setattr(panel.plate_comparison, "_verified", altered)
+    with pytest.raises(ValueError, match="unordered"):
+        panel._sizing52(root)

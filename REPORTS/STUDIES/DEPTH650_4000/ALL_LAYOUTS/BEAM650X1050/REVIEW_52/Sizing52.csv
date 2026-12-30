@@ -1,0 +1,11 @@
+﻿member,level,assignment,decision,evidence
+Typical beam,"1–11, 14–24",650 × 1050,Keep typical section,S14 bending 0.94374. S24 0.89257.
+Transition beam,12,"10 × 1100/1150, 10 × 650/1050","Also 8 × 900/1150, 2 × 800/1050",M2 beam 312 start · 0.92239.
+Outrigger beam,13,"28 × 950/1150, 2 × 900/1150",Keep 28 receivers,M2 beam 1110 end · bending 0.98672.
+Cap beam,25,"28 × 950/1150, 2 × 650/1050",Keep 28 receivers,M6 beam 517 end · links 0.99661.
+Column,1–25,1300 × 1300,Open · S1 option 1700 square,193 and 199 · 28Ø36 at saved forces only.
+Shear wall,1–25,600 gross incl. plate,Keep gross width for comparison,Shear share varies by cut and time.
+Plate,1–5 / 6–25,55 / 36,"Option 80, 70, 65, 55, 55, 40, 40",S8–25 keep 36. Fixed forces only.
+Coupling beam,1–25,"600 × 1500, clear 2000",Diagonal shear remains open,M2 event ref. 1.14945. Check rotation too.
+Brace,13 and/or 25,CHS 406.4 × 20 where fitted,Keep baseline. B21 separate.,B21 compression ref. 1.19693.
+FVD,13 and/or 25,"Cd 5200, α 0.4, K 362478 kN/m",3000 kN and ±125 mm screens,M2/M4 20 each. M6 20 at each level.

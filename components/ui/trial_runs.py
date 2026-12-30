@@ -274,6 +274,8 @@ def queue_state(outputs):
     working = _queue_works(root)
     if _critical_pending(outputs):
         held = (root / "PAUSE_STARTS").is_file()
+        if not working:
+            text += " Queue controller offline."
         if held:
             text += " New runs are on hold."
         action = "Hold new runs" if working and not held else ""
@@ -338,7 +340,7 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
         win = tk.Toplevel(owner, name="trial_monitor")
     else:
         win = tk.Tk()
-    win.title("OpenSees Studio | Review 51 • NLTHA trials")
+    win.title("OpenSees Studio | Review 52 • NLTHA trials")
     win.geometry(f"{min(1540, win.winfo_screenwidth()-50)}x{min(1030, win.winfo_screenheight()-95)}")
     body = ttk.Frame(win, padding=12)
     body.pack(fill="both", expand=True)
@@ -510,8 +512,11 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
                     active.append(column)
                 row["Worker"] = {"Keep terminal open": "Original terminal",
                                  "Keep any terminal open": "Unverified"}.get(mode, mode or "—")
-                row["Member checks"] = reports.label(saved)
-                tag = "warning" if mode.startswith("Keep") else "live" if mode else ""
+                interrupted = row["Status"] == "Ended early"
+                if interrupted:
+                    row["Left h"] = row["Pace"] = ""
+                row["Member checks"] = "Incomplete · no review" if interrupted else reports.label(saved)
+                tag = "warning" if interrupted or mode.startswith("Keep") else "live" if mode else ""
                 rows.append((str(saved["folder"]), tuple(row.get(c, "") for c in cols), tag))
             comparison.update(active, force)
             gorkha.follow(states, force)

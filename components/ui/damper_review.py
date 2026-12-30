@@ -224,10 +224,12 @@ def _activity(root, rows):
             continue
         trial = "T1 critical" if row.get("Critical") else "T1 common"
         label = f"{case} {trial} · {row['Pair']} {row['Dir']} · {state.lower()}"
-        if state == "RUNNING":
+        if state in ("RUNNING", "Ended early"):
             if row.get("Time s"):
                 label += f" · {row['Time s']} s"
-            if row.get("FVD kN") and row.get("Stroke mm"):
+            if state == "Ended early":
+                label += " · incomplete, excluded"
+            elif row.get("FVD kN") and row.get("Stroke mm"):
                 label += f" · partial peaks {row['FVD kN']} kN / {row['Stroke mm']} mm"
         active.append(label)
     try:
@@ -278,9 +280,9 @@ def _fill(grid, rows):
 _FINISHED = ("Interval done", "Full record", "Trial (partial)")
 
 
-def _review_rows(root, states):
+def _review_rows(root, states, *, current=False):
     """Use the same indexed checks and local receipt matching as the individual review."""
-    entries = trial_review._sources(root).values()
+    entries = (trial_review._current_sources(root) if current else trial_review._sources(root)).values()
     for item in sorted(entries, key=lambda r: ("closed" not in r, r["layout"], r["event"], r["axis"])):
         variant = item["variant"] if "closed" in item else item["study"]
         name = (f"{item['layout']} {variant}", f"{item['event']} {item['axis']}")
@@ -318,11 +320,13 @@ def _review_status(rows, states):
     active = [p for p, s in states.items() if s in ACTIVE]
     critical = sum(p.parents[2].match("OutriggerBeams/T1/Critical") for p in active)
     paused = sum(s in ("PAUSED LIVE", "PAUSE REQUESTED") for s in states.values())
-    other = len(states) - complete - len(active) - paused
+    interrupted = sum(s == "Ended early" for s in states.values())
+    other = len(states) - complete - len(active) - paused - interrupted
     parts = [f"{reviewed} of {complete} completed intervals reviewed", f"{len(active)} running"]
     if critical:
         parts[-1] += f" ({critical} critical test{'s' if critical != 1 else ''})"
-    for count, label in ((paused, "paused or pausing"), (other, "other states"), (indexed, "indexed only")):
+    for count, label in ((interrupted, "ended early · no review"), (paused, "paused or pausing"),
+                         (other, "other states"), (indexed, "indexed only")):
         if count:
             parts.append(f"{count} {label}")
     return "   ·   ".join(parts)
@@ -372,10 +376,38 @@ def _interaction_rows(folder, states=None):
             else:
                 row.append(f"{elastic}  /  {nl}" if family != "Joint" else f"{elastic}  /  No joint data")
         levels.append(row)
-    evidence = list(_review_rows(folder.parent, states or {}))
+    evidence = list(_review_rows(folder.parent, states or {}, current=states is not None))
     if not evidence:
         raise ValueError("No verified intervals")
     return evidence, actions, levels
+
+
+def _sizing52(folder):
+    """Read only indexed results, including the nine fixed-action wall comparisons."""
+    pins = _index(folder)
+
+    def load(name, count):
+        file = name + ".csv"
+        items = list(plate_comparison._verified(folder / file, pins[file]))
+        if len(items) != count:
+            raise ValueError(f"Incomplete {name}")
+        return items
+
+    schedule = load("Sizing52", 10)
+    beams = load("BeamLevels", 25)
+    walls = load("WallLevels52", 25)
+    if any([int(r["storey"]) for r in rows] != list(range(1, 26)) for rows in (beams, walls)):
+        raise ValueError("Missing, duplicate or unordered storey")
+    if sum(int(r["checks"]) for r in beams) != 12446:
+        raise ValueError("Incomplete beam coverage")
+    summary = [tuple(row[key] for key in ("member", "level", "assignment", "decision", "evidence"))
+               for row in schedule]
+    levels = [(b["storey"], b["sizes"], b["layout"] + " · " + b["beam"] + " " + b["zone"],
+               b["governs"], f"{float(b['use']):.5f}", f"{float(w['installed_mm']):g}",
+               f"{float(w['ref']):.5f}", f"{float(w['grid_mm']):g}",
+               f"{float(w['grid_ref']):.5f}", f"{float(w['grid_stress']):.5f}")
+              for b, w in zip(beams, walls, strict=True)]
+    return summary, levels
 
 
 class ReviewPanel:
@@ -393,16 +425,20 @@ class ReviewPanel:
         bar = ttk.Frame(self.box)
         bar.pack(fill="x")
         self.status = ttk.Label(bar, foreground="#09576b", wraplength=900)
-        self.status.pack(side="left")
+        self.status.pack(anchor="w")
+        reports = ttk.Frame(bar)
+        reports.pack(fill="x")
+        ttk.Button(reports, text="Sizing by storey", command=self._sizes).pack(side="left")
         for ext, label in (("docx", "Word"), ("xlsx", "Excel")):
-            ttk.Button(bar, text=f"Review 51 {label}", command=lambda k=ext: self._open(k, True)).pack(side="right", padx=3)
-            ttk.Button(bar, text=f"Interaction {label}", command=lambda k=ext: self._open(k)).pack(side="right", padx=3)
+            ttk.Button(reports, text=f"Review 52 {label}", command=lambda k=ext: self._open(k, b21=True)).pack(side="right", padx=3)
+            ttk.Button(reports, text=f"Review 51 {label}", command=lambda k=ext: self._open(k, True)).pack(side="right", padx=3)
+            ttk.Button(reports, text=f"Interaction {label}", command=lambda k=ext: self._open(k)).pack(side="right", padx=3)
         panes = ttk.Panedwindow(self.box, orient="vertical")
         panes.pack(fill="both", expand=True)
         for text, titles, height in (
             ("Completed intervals   ·   Amber marks references or gaps. Kocaeli reports sampled PMM separately and omits gap counts.",
-             ("Trial", "Motion", "Review", "Screens", "Over", "Refs > 1", "Gaps", "Plate ref.", "PMM sample"), 8),
-            ("Fixed forces   ·   Plate mm at S1 / S2 / S6. Stress case uses 335 MPa and +5% actions. Bounds cover M0–M3.",
+             ("Trial", "Motion", "Review", "Screens", "Over", "Refs > 1", "Gaps", "Plate ref.", "PMM sample"), 9),
+            ("Loma Prieta M0–M3 only   ·   Plate mm at S1 / S2 / S6. See Sizing by storey for all nine intervals.",
              ("Option at saved forces", "M2 ratio¹", "Max M0–M3", "Stress case", "Weight or PMM bound"), 9),
             ("Installed members   ·   Elastic / building NLTHA screen maxima. Dash means no separate ratio.",
              ("Family", "M2", "M4", "M6"), 8)):
@@ -415,8 +451,44 @@ class ReviewPanel:
         ttk.Label(self.box, text="¹ Plate at 345 MPa. Alternatives have no revised building response. "
                   "Double-click a completed run on Progress for individual checks.", foreground="#8d4100").pack(anchor="w")
 
-    def _open(self, ext, sizing=False):
+    def _sizes(self):
+        """Show common sizes and fixed-action options without touching any control files."""
+        from tkinter import Toplevel
+
         try:
+            summary, levels = _sizing52(self.folder.parent / "REVIEW_52")
+        except _ERRORS as exc:
+            self.status.configure(text=f"Sizing unavailable · {exc}")
+            return
+        win = Toplevel(self.box)
+        win.title("OpenSees Studio   |   Sizing by storey   •   Review 52")
+        win.geometry(f"{min(1520, int(win.winfo_screenwidth()*.95))}x{min(920, int(win.winfo_screenheight()*.85))}")
+        ttk.Label(win, text="Common Trial 1 inputs in mm   ·   Alternatives use saved forces only. No changes applied.",
+                  foreground="#09576b", padding=6).pack(anchor="w")
+        panes = ttk.Panedwindow(win, orient="vertical")
+        panes.pack(fill="both", expand=True)
+        for title, columns, rows in (
+            ("Member decisions   ·   Open references remain",
+             ("Member", "Storeys", "Model input", "Sizing decision", "Evidence"), summary),
+            ("Elastic beam use across M0–M6   ·   Plate N–M–V across nine intervals   ·   Stress uses 335 MPa and 5% higher actions",
+             ("Storey", "Beam sizes (count)", "Governing zone", "Check", "Beam use", "Plate mm",
+              "Plate ref.", "Option mm", "Option ref.", "Stress ref."), levels)):
+            box = ttk.Frame(panes)
+            panes.add(box, weight=1)
+            ttk.Label(box, text=title, padding=4).pack(anchor="w")
+            frame, grid = _table(box, columns, 10)
+            frame.pack(fill="both", expand=True)
+            _fill(grid, rows)
+            if rows is levels:
+                for key, row in zip(grid.get_children(), rows, strict=True):
+                    if any(float(row[i]) > 1 for i in (4, 6, 8, 9)):
+                        grid.item(key, tags=("missing",))
+
+    def _open(self, ext, sizing=False, *, b21=False):
+        try:
+            if b21:
+                os.startfile(str(trial_review._b21_report(ext)))
+                return
             path = (self.folder.parent / "REVIEW_51" / f"Depth650_Review_51.{ext}" if sizing
                     else self.folder / f"T1_INTERACTION.{ext}")
             if hashlib.sha256(path.read_bytes()).hexdigest() != _index(path.parent)[path.name]:

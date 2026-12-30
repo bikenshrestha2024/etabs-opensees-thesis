@@ -32,3 +32,9 @@ Completed checks require a finished 7.5 s diagnostic interval and matching recei
 ## Review 50
 
 Pair Excel and Pair Word identify the 41.785–49.285 s Gorkha XY comparison by both closed receipts, the two model identities and the indexed Review 50 hashes. B21 and common Trial 1 remain independent. A missing or changed file blocks opening.
+
+## Review 52
+
+The M5 panel keeps the original Trial 1 and L5R40 comparison in Review 50. The B21 buttons open its own indexed Excel and Word reports. A matching common reinforcement run is needed to isolate the effects of the B21 brace and link changes.
+
+Choose **Completed checks** and **All** for the 38 indexed rows per reviewed M5 variant. The table includes sampled column interaction and missing checks. Family filters retain detailed recorder comparisons by member and storey. A missing Trial 1 common result stays separate from the original reinforcement result.

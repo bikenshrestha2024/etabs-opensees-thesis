@@ -66,3 +66,7 @@ python -m components.ui.trial_runs <outputs folder> --gui --dampers
 ## Completed interval update
 
 Select **Member review** or run the module with the outputs directory and `--gui --review`. The review combines six T1 and Gorkha receipts with both earlier Kocaeli reviews. Its live counts distinguish running critical tests, pauses and verified completions. Double-click an individual row on **Progress and individual sizes** for that run’s checks. Closing the monitor destroys only its readers.
+
+## Review 52
+
+The monitor marks an interval that ended early as incomplete and hides its time estimate. It keeps common queue reservations separate from the critical runs. A missing queue controller is shown alongside the hold. No run starts when this view opens.

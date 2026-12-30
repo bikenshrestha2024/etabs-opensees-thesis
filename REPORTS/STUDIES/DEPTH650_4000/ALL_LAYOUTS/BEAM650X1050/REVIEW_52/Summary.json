@@ -1,0 +1,60 @@
+{
+  "job": "OutriggerBeamsB21_M5_Gorkha_XY_ULS_1",
+  "report_files": {
+    "Run_Report.json": "f8c49387ad0a5653d29ba32a58c074b13e655cf59f5101d3454c3f6c55fa986c",
+    "Member_Checks.csv": "d4752c4259a9c874e1365372e35d6df5590d89ff72c896668426e8184aca9404",
+    "Run_Report.xlsx": "cc8dae5e133539dea90ab4f5be289af3c4a69310aa924ba15068966e469150c3",
+    "Run_Report.docx": "56b43d9aa871a6fe61e9ab9b256625a0d7c44ea0ba04adb09e6f67247ddbcf2e"
+  },
+  "energy_relative_error": 9.201344409791498e-05,
+  "energy_limit": 0.05,
+  "diagnostics_attempts": 3254,
+  "failed_attempts": 127,
+  "signed": {
+    "sha256": "38e5a4f93e84c7b430083ec4e522d0f0ea7d447db43d3ef784a1ab8776d1b59f",
+    "cuts": 375,
+    "whole_pier": {
+      "cut": "Y12_Z20-24_X6-12@20",
+      "storey": 6,
+      "plate_mm": 36.0,
+      "pier_screen": 0.7276322757320723,
+      "total_record_s": 47.417500000000175,
+      "total_V_kN": 22523.465293291676,
+      "plate_V_kN": 9282.477907618231,
+      "rc_V_kN": 13240.987385673447,
+      "link_V_kN": 0.0,
+      "plate_fraction": 0.41212476795845876,
+      "rc_fraction": 0.5878752320415414,
+      "link_fraction": 0.0
+    },
+    "max_abs_balance": {
+      "V_kN": 1.4551915228366852e-11,
+      "N_kN": 7.275957614183426e-11,
+      "M_kNm": 1.1641532182693481e-10,
+      "V_OUT_kN": 6.821210263296962e-13,
+      "M_OUT_kNm": 1.3642420526593924e-12,
+      "T_kNm": 1.1368683772161603e-12
+    }
+  },
+  "first_yield": {
+    "BEAM": {
+      "elements": 871,
+      "first_s": 44.745,
+      "first": [
+        {
+          "member": "727",
+          "element": "102395"
+        }
+      ]
+    },
+    "COLUMN": {
+      "elements": 0,
+      "first_s": null,
+      "first": []
+    }
+  },
+  "capture_sha256": "ff827a16bf70b5cb1f61ef6fecc2a14cd407d933b726a1817c91914726d1134a",
+  "header_map_sha256": "9355fc3aa84d711045c5f40a56c3c4fd724e4d50e75189b19b60e891da47e543",
+  "original_report_gap": "Section strengths missing in supervisor output.",
+  "scope": "41.785 to 49.285 s only. No common T1 M5 building result to isolate the changes."
+}
