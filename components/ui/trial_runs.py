@@ -16,8 +16,21 @@ from components.nonlinear_time_history import damped_outrigger as runner, run_he
 from components.nonlinear_time_history.pilot_control import read_status
 
 # Place of the runs below the outputs folder, and the word that follows the layout in the table.
-PLACES = (("OutriggerBeams/T1/Nonlinear/Runs", "Trial 1"), ("OutriggerBeams/T1/Nonlinear_M0_M6/Runs", "Trial 1"), ("OutriggerBeams/T2/Nonlinear/Runs", "Trial 2"), ("Study42/Trials/Runs", "present"))
+PLACES = tuple((f"OutriggerBeams/T{arm}/{place}/Runs", f"Trial {arm}{suffix}")
+               for arm in (1, 2) for place, suffix in (("Nonlinear", ""), ("Nonlinear_M0_M6", " common"))
+               ) + (("Study42/Trials/Runs", "present"),)
 ENDS = ("Completed.json", "Failed.json", "Progress.json")
+
+
+def monitor_study(study):
+    """Share trial monitoring without enabling the P36 queue controls. [REF docs/source/components/ui/trial_runs.py.md]"""
+    return study in ("Depth650_4000", "OutriggerBeamsT1", "OutriggerBeamsT2")
+
+
+def check_queue_selection(folders):
+    """Reject a mixed selection before any queue action. [REF docs/source/components/ui/trial_runs.py.md]"""
+    if any(is_trial(folder) for folder in folders):
+        raise ValueError("Trials have a separate launcher. Use Pause selected or Resume selected for a live trial.")
 
 
 def outputs_of(root):
@@ -41,6 +54,61 @@ def alive(folder):
     return bool(control["live"]) if control else None
 
 
+def worker_note(saved):
+    """Distinguish a windowless interpreter from a possible console owner. [REF docs/source/components/ui/trial_runs.py.md]"""
+    import psutil
+
+    folder = saved["folder"]
+    if any((folder / end).is_file() for end in ENDS[:2]):
+        return ""
+    unknown = "Keep any terminal open"
+    try:
+        control = read_status(folder / "Control")
+        if not control:
+            return unknown
+        if not control["live"]:
+            return ""
+        plan = saved["card"]["plan"]
+        worker = psutil.Process(control["pid"])
+        if worker.create_time() > control["updated"] or any(control[k] != plan[k] for k in ("event", "orientation")):
+            return unknown
+        args = worker.cmdline()
+        root = folder.resolve().parents[2]
+        if root.name == "Trials" and root.parent.name == "Study42":
+            if "--run-one" in args and folder.parent.name in args and str(root / "runner.py") in args:
+                return "L5 batch"
+            return unknown
+        script = root / "nonlinear_run.py"
+        if not any(Path(v).resolve() == script for v in args if v.lower().endswith("nonlinear_run.py")):
+            return unknown
+        if not all(k in args for k in ("--run", plan["event"], plan["orientation"])):
+            return unknown
+        if worker.name().lower() == "pythonw.exe":
+            return "Background"
+        # The batch invokes python.exe with CREATE_NO_WINDOW. Its log argument alone
+        # is insufficient evidence, so also check the live controller and job ID.
+        if root.name == "Nonlinear_M0_M6" and "--log" in args:
+            controller = worker.parent()
+            if (controller and any(Path(arg).name == "nonlinear_queue.py" for arg in controller.cmdline())
+                    and Path(args[args.index("--log") + 1]) == root / "Logs" / (folder.parent.name + ".log")
+                    and (root / "Queue.lock").read_text().strip() == str(controller.pid)):
+                return "Background"
+        return "Keep terminal open"
+    except (psutil.Error, OSError, ValueError, TypeError, KeyError, IndexError):
+        return unknown
+
+
+def close_notice(trials):
+    """Keep terminal warnings visible even when the live row is filtered out. [REF docs/source/components/ui/trial_runs.py.md]"""
+    warnings = []
+    for name, saved in trials:
+        note = worker_note(saved)
+        if note.startswith("Keep"):
+            plan = saved["card"]["plan"]
+            warnings.append(f"{name} {plan['event']} {plan.get('orientation', '')} · {note}")
+    return "   |   ".join(warnings) or "Closing the monitor leaves independent trials running."
+
+
 def runs(outputs):
     """(name, saved run) of every trial, the newest first. [REF docs/source/components/ui/trial_runs.py.md]"""
     found = []
@@ -58,6 +126,103 @@ def runs(outputs):
     return [(name, saved) for _, name, saved in sorted(found, key=lambda r: -r[0])]
 
 
+def monitor(parent, outputs):
+    """Open a trial reader with no solver, queue owner or power action on startup. [REF docs/source/components/ui/trial_runs.py.md]"""
+    import tkinter as tk
+    from tkinter import ttk
+    from components.ui.studio_damped_nltha import COLUMNS, result_row
+    from components.ui.studio_hibernate import add_hibernate_button
+    from components.ui.output_folder import open_folder
+
+    if parent is not None:
+        owner = parent.winfo_toplevel()
+        if "trial_monitor" in owner.children:
+            win = owner.children["trial_monitor"]
+            win.deiconify()
+            win.lift()
+            return win
+        win = tk.Toplevel(owner, name="trial_monitor")
+    else:
+        win = tk.Tk()
+    win.title("OpenSees Studio   |   M0–M6   •   Live NLTHA trials")
+    win.geometry(f"{min(1160, win.winfo_screenwidth()-60)}x448")
+    body = ttk.Frame(win, padding=12)
+    body.pack(fill="both", expand=True)
+    bar = ttk.Frame(body)
+    bar.pack(fill="x")
+    ttk.Label(bar, text="NLTHA trials", font=("Segoe UI", 13, "bold"), foreground="#09576b").pack(side="left")
+    add_hibernate_button(bar).pack(side="right")
+    notice = ttk.Label(body, foreground="#8d4100", wraplength=950)
+    notice.pack(fill="x", pady=(8, 6))
+    panel = ttk.Frame(body)
+    panel.pack(fill="both", expand=True)
+    cols = ("Case", "Pair", "Dir", "Status", "Time s", "Worker", "Pace", "Left h")
+    grid = ttk.Treeview(panel, columns=cols, show="headings", selectmode="browse")
+    for column, size in zip(cols, (164, 115, 50, 152, 130, 188, 136, 64)):
+        grid.heading(column, text=column)
+        grid.column(column, width=size, minwidth=size, anchor="center")
+    for direction, side, fill, view in (("horizontal", "bottom", "x", grid.xview), ("vertical", "right", "y", grid.yview)):
+        scroll = ttk.Scrollbar(panel, orient=direction, command=view)
+        scroll.pack(side=side, fill=fill)
+        grid.configure(**{fill+"scrollcommand": scroll.set})
+    grid.tag_configure("warning", background="#fff0cb", foreground="#7e3800")
+    grid.tag_configure("live", background="#dbf2ec", foreground="#00594f")
+    grid.pack(fill="both", expand=True)
+    foot = ttk.Label(body, foreground="#09576b")
+    foot.pack(fill="x", pady=(8, 2))
+    ttk.Label(body, text="Closing this monitor leaves workers running. Hibernate pauses the entire PC. "
+              "After waking, check that time advances.", wraplength=940).pack(fill="x")
+    folders = {}
+
+    def show():
+        folder = folders.get(grid.focus())
+        if folder:
+            open_folder(folder, parent=win, title="Trial folder")
+
+    def refresh():
+        try:
+            trials = runs(outputs)
+            note = close_notice(trials)
+            notice.configure(text=note, foreground="#8d4100" if "Keep" in note else "#09576b")
+            rows = []
+            for name, saved in trials:
+                row = dict(zip(COLUMNS, result_row(name, saved, alive=alive)))
+                mode = worker_note(saved)
+                row["Worker"] = mode or "—"
+                tag = "warning" if mode.startswith("Keep") else "live" if mode else ""
+                rows.append((str(saved["folder"]), tuple(row.get(c, "") for c in cols), tag))
+            folders.clear()
+            for index, (key, values, tag) in enumerate(rows):
+                folders[key] = Path(key)
+                if grid.exists(key):
+                    grid.item(key, values=values, tags=(tag,))
+                    grid.move(key, "", index)
+                else:
+                    grid.insert("", index, iid=key, values=values, tags=(tag,))
+            for key in grid.get_children():
+                if key not in folders:
+                    grid.delete(key)
+            foot.configure(text=f"{len(rows)} intervals   ·   Refreshes every 5 seconds   ·   Interval completion is separate from member checks.")
+        except (OSError, KeyError, TypeError, ValueError) as error:
+            foot.configure(text=f"Check trial output. {error}")
+
+    def tick():
+        nonlocal timer
+        refresh()
+        timer = win.after(5000, tick)
+
+    def close(event):
+        if event.widget is win and timer is not None:
+            win.after_cancel(timer)
+
+    timer = None
+    ttk.Button(bar, text="Refresh", command=refresh).pack(side="right", padx=6)
+    ttk.Button(bar, text="Open run folder", command=show).pack(side="right")
+    win.bind("<Destroy>", close, add="+")
+    tick()
+    return win
+
+
 def main(argv=None):
     """Print every trial with its progress. [REF docs/source/components/ui/trial_runs.py.md]"""
     from components.ui.live_nltha import LivePeaks
@@ -65,9 +230,13 @@ def main(argv=None):
 
     parser = argparse.ArgumentParser(description="Progress of the trial runs outside the M0 to M6 folders. It only reads.")
     parser.add_argument("outputs", type=Path)
+    parser.add_argument("--gui", action="store_true", help="Monitor trials without starting a solver")
+    args = parser.parse_args(argv)
+    if args.gui:
+        return monitor(None, args.outputs.resolve()).mainloop()
     shown = ("Case", "Pair", "Dir", "Status", "Time s", "Drift X %", "Drift Y %", "Vx kN", "Vy kN", "Top X mm", "Top Y mm", "Left h")
     rows, peaks = [shown], LivePeaks()
-    for name, saved in runs(parser.parse_args(argv).outputs):
+    for name, saved in runs(args.outputs):
         row = dict(zip(COLUMNS, result_row(name, saved, alive=alive, live=peaks.sample(saved, wait=True))))
         rows.append([str(row.get(k, "")) for k in shown])
     for row in rows:

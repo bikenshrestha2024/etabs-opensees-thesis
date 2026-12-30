@@ -1072,21 +1072,26 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
     from components.ui.studio_device_workflow import _receipt
 
     win = tab.winfo_toplevel()
-    layout = json.loads(case.config_path.read_bytes()).get("outrigger_layout") or {}
+    config = json.loads(case.config_path.read_bytes())
+    layout = config.get("outrigger_layout") or {}
     own_name = layout.get("variant") or "Source"
-    depth650 = json.loads(case.config_path.read_bytes()).get("member_scope", {}).get("study") == "Depth650_4000"
+    study = config.get("member_scope", {}).get("study")
+    depth650 = study == "Depth650_4000"
+    trial_root = trial_runs.outputs_of(case.root) if trial_runs.monitor_study(study) else None
     from components.ui.live_nltha import LivePeaks
     peaks = LivePeaks()
     queue, folders, waits, spans, listed, timer = Queue(), {}, {}, {}, [], None
-    if depth650:
+    if depth650 or trial_root:
         from components.ui import queue_pace
         from components.ui.studio_hibernate import add_hibernate_button
         timing = ttk.Frame(tab, name="timing")
         timing.pack(fill="x")
         add_hibernate_button(timing).pack(side="right", padx=6)
+        if trial_root:
+            ttk.Button(timing, text="Live trials", command=lambda: trial_runs.monitor(win, trial_root)).pack(side="right")
         pace = ttk.Label(timing, name="pace", foreground="#09576b", wraplength=1080)
         pace.pack(side="left", anchor="w", fill="x", expand=True)
-        timing.bind("<Configure>", lambda event: pace.configure(wraplength=max(250, event.width - 165)))
+        timing.bind("<Configure>", lambda event: pace.configure(wraplength=max(250, event.width - 285)))
     sizes, nominal = [], None
     if _receipt(case).is_file():
         review = json.loads(_receipt(case).read_bytes())
@@ -1164,7 +1169,7 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
             initial_workers = current[0]["workers"]
     worker_box = choice(solver, 3, 0, "Parallel runs", [str(n) for n in WORKERS], str(initial_workers), 9)
     keep = tk.BooleanVar(win, value=True)
-    ttk.Checkbutton(solver, text="Keep running after closing", variable=keep).grid(row=4, column=1, columnspan=2, sticky="w")
+    ttk.Checkbutton(solver, text="Keep new queue running on close", variable=keep).grid(row=4, column=1, columnspan=2, sticky="w")
 
     def follow_model(*_):
         level = LEVEL_TEXT[values["Model"].get()]
@@ -1418,6 +1423,7 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
         chosen, queues = table.selection(), live_queues(case.root.parent)
         if not chosen:
             raise ValueError("Select a run in the table first.")
+        trial_runs.check_queue_selection(folders[item] for item in chosen if item in folders)
         roots, going, notes, again = {name: (Path(root), digest) for name, root, digest in cases()}, list(open_runs()), [], []
         queued = [(other, row) for other in queues for row in other["jobs"] if row["status"] in ("WAITING", "REMOVED")]
 
@@ -1496,6 +1502,7 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
         queues, chosen = live_queues(case.root.parent), table.selection()
         if not chosen:
             raise ValueError("Select one or more runs in the table first.")
+        trial_runs.check_queue_selection(folders[item] for item in chosen if item in folders)
         roots = {name: (Path(root), digest) for name, root, digest in cases()}
         going = {saved["folder"]: described(name, saved) for name, saved in open_runs()} if move == "remove" else {}
         found, closing = [], []
@@ -1564,8 +1571,6 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
             # The external supervisor owns its jobs. A newly attached tab only reads them.
             if queue.active or queue.waiting:
                 queue.pump()
-            if depth650:
-                pace.configure(text=queue_pace.banner(case.root.parent))
             roots = {name: (Path(root), digest) for name, root, digest in cases()}
             queues = live_queues(case.root.parent)
             queue.beside = any(j["status"] == "RUNNING" for q in queues for j in q["jobs"])
@@ -1574,7 +1579,11 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
                 if values["Parallel runs"].get() != current_limit:
                     values["Parallel runs"].set(current_limit)
             seen, rows, warnings, reading = [], [], [], set()
-            trials = trial_runs.runs(trial_runs.outputs_of(case.root)) if depth650 else []
+            trials = trial_runs.runs(trial_root) if trial_root else []
+            if depth650 or trial_root:
+                banner = queue_pace.banner(case.root.parent) if depth650 else "NLTHA trials"
+                notice = trial_runs.close_notice(trials)
+                pace.configure(text=banner + ("   ·   " + notice if trials and ("Keep" in notice or not depth650) else ""))
             own = [(name, saved) for name, (root, digest) in roots.items() for saved in runner.saved_runs(root, digest)]
             for group in (trials, own):
                 for name, saved in group:

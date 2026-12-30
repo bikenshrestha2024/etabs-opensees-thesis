@@ -49,6 +49,84 @@ def test_a_trial_lives_while_its_worker_holds_the_lock(tmp_path, monkeypatch):
     assert trial_runs.alive(named) == named.name                                       # other runs keep their own check
 
 
+def test_separate_trial_roots_and_preparations(tmp_path):
+    for arm in ("T1", "T2"):
+        for place in ("Nonlinear", "Nonlinear_M0_M6"):
+            _run(tmp_path, f"OutriggerBeams/{arm}/{place}/Runs")
+            _run(tmp_path, f"OutriggerBeams/{arm}/{place}/Prepared")
+    found = trial_runs.runs(tmp_path)
+    assert sorted(name for name, _ in found) == ["M5 Trial 1", "M5 Trial 1 common", "M5 Trial 2", "M5 Trial 2 common"]
+    assert len({saved["folder"] for _, saved in found}) == 4
+
+
+def test_console_guidance_requires_live_matching_worker(tmp_path, monkeypatch):
+    from components.nonlinear_time_history import pilot_control
+    import psutil
+    from types import SimpleNamespace
+    folder = _run(tmp_path, "OutriggerBeams/T1/Nonlinear/Runs",
+                  control=dict(status="RUNNING", event="Gorkha", orientation="XY", updated=10))
+    worker = SimpleNamespace(name=lambda: "python.exe", create_time=lambda: 1,
+                             cmdline=lambda: ["python", str(folder.parents[2] / "nonlinear_run.py"),
+                                              str(tmp_path), "Gorkha", "XY", "--run"])
+    monkeypatch.setattr(pilot_control, "_active", lambda path: True)
+    monkeypatch.setattr(psutil, "Process", lambda pid: worker)
+    (name, saved), = trial_runs.runs(tmp_path)
+    assert trial_runs.worker_note(saved) == "Keep terminal open"
+    assert "Gorkha XY" in trial_runs.close_notice([(name, saved)])
+    worker.name = lambda: "pythonw.exe"
+    assert trial_runs.worker_note(saved) == "Background"
+    worker.create_time = lambda: 11
+    assert trial_runs.worker_note(saved) != "Background"
+    worker.create_time = lambda: 1
+    worker.cmdline = lambda: ["pythonw.exe", "unrelated.py"]
+    assert trial_runs.worker_note(saved) != "Background"
+    monkeypatch.setattr(pilot_control, "_active", lambda path: False)
+    assert not trial_runs.worker_note(saved)
+    with pytest.raises(ValueError, match="separate"):
+        trial_runs.check_queue_selection([folder])
+    trial_runs.check_queue_selection([tmp_path / "ordinary"])
+
+
+@pytest.mark.parametrize("study, visible", [("Depth650_4000", True), ("OutriggerBeamsT1", True),
+                                            ("OutriggerBeamsT2", True), ("Other", False)])
+def test_shared_trial_monitor_scope(study, visible):
+    assert trial_runs.monitor_study(study) is visible
+
+
+def test_monitor_close_is_only_a_reader_cleanup(tmp_path, monkeypatch):
+    tk = pytest.importorskip("tkinter")
+    from tkinter import ttk
+    from components.ui import studio_hibernate
+    from components.nonlinear_time_history import pilot_control
+
+    try:
+        root = tk.Tk()
+    except tk.TclError:
+        pytest.skip("No Tk display")
+    root.withdraw()
+    folder = _run(tmp_path, "OutriggerBeams/T1/Nonlinear/Runs", control=dict(status="RUNNING", stage="STEP",
+                  time_s=.5, target_s=7.5, event="Gorkha", orientation="XY", updated=time.time()))
+    monkeypatch.setattr(pilot_control, "_active", lambda path: True)
+    monkeypatch.setattr(studio_hibernate, "_hibernate_exe", lambda: "simulated")
+    monkeypatch.setattr(pilot_control, "request_pause", lambda *a, **kw: pytest.fail("power or queue action"))
+    def widgets(frame):
+        for child in frame.winfo_children():
+            yield child
+            yield from widgets(child)
+    try:
+        mon = trial_runs.monitor(root, tmp_path)
+        mon.withdraw()
+        grid, = (w for w in widgets(mon) if isinstance(w, ttk.Treeview))
+        assert grid.set(str(folder), "Case") == "M5 Trial 1"
+        assert "Hibernate PC…" in [w.cget("text") for w in widgets(mon) if isinstance(w, ttk.Button)]
+        mon.destroy()
+        assert trial_runs.alive(folder)
+        assert not (folder / "Control/PAUSE").exists()
+        assert not root.tk.call("after", "info")
+    finally:
+        root.destroy()
+
+
 def test_the_form_shows_a_working_trial(tmp_path, monkeypatch):
     from components.nonlinear_time_history import pilot_control
     folder = _run(tmp_path, "OutriggerBeams/T1/Nonlinear/Runs", control=dict(status="RUNNING", stage="STEP", time_s=.5, target_s=7.5))

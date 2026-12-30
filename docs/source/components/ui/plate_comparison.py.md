@@ -4,6 +4,8 @@
 
 Tab 16 of the Depth650 Studio form. `python -m components.ui.plate_comparison` opens it in its own window.
 
+The standalone window also offers [Live trials](trial_runs.py.md) and [Hibernate PC](studio_hibernate.py.md). The embedded tab shares these actions with the parent form.
+
 - The top table compares three M5 buildings with different wall plates.
 - The lower table shows the short nonlinear runs with 36 mm plates. It can be filtered by layout, earthquake and direction.
 - The buttons open the trials with 55 mm plates in storeys 1 to 5, the effect on each member, the sizing trials and the coupling beams.

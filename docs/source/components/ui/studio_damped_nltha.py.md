@@ -142,4 +142,6 @@ The Depth650 desktop launcher reuses the open window when invoked again. The leg
 
 ## Runs of trial buildings
 
+**Live trials** and **Hibernate PC** are available in the Depth650 and Trial 1 and 2 forms of both editions. A terminal warning stays visible even when filters hide the row. **Keep new queue running on close** applies only to a queue launched from the form. It cannot detach an existing solver from its terminal.
+
 The table also lists runs outside the M0 to M6 folders, such as **M5 Trial 1** and **M5 present**. [trial_runs](trial_runs.py.md) finds them. The layout filter keeps them with their layout. They show progress and live peaks like the other runs, and **Pause selected**, folder, figures, report and member history work. The buttons for all runs leave them alone.

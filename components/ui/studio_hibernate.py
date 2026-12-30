@@ -51,6 +51,7 @@ def add_hibernate_button(parent):
         confirmed = messagebox.askyesno(
             "Hibernate this PC?",
             "Save your work in all applications first. Hibernation suspends the entire PC and all analyses.\n\n"
+            "Leave any running solver terminals open, even while paused. "
             "Continuing depends on Windows successfully restoring this session. A restart or failed resume "
             "loses live solver state. After waking, check that running jobs advance and resume any jobs "
             "you paused manually.\n\nHibernate the PC now?",

@@ -22,6 +22,33 @@ def _window():
     pytest.skip("no display")
 
 
+@pytest.mark.parametrize("study", ["OutriggerBeamsT1", "OutriggerBeamsT2"])
+def test_trial_studio_has_power_and_monitor_without_p36_dashboard(tmp_path, study, monkeypatch):
+    from components.ui import studio_hibernate, trial_runs, queue_pace
+    win = _window()
+    try:
+        win.withdraw()
+        root = tmp_path / "outputs" / study / "Cases" / "M5"
+        root.mkdir(parents=True)
+        config = root / "Config.json"
+        config.write_text(json.dumps({"member_scope": {"study": study},
+                                      "outrigger_layout": {"variant": "M5", "damped": False}}))
+        monkeypatch.setattr(queue_pace, "banner", lambda *_: pytest.fail("wrong queue"))
+        monkeypatch.setattr(studio_hibernate, "_hibernate_exe", lambda: "simulated")
+        opened = []
+        monkeypatch.setattr(trial_runs, "monitor", lambda parent, outputs: opened.append(outputs))
+        tab = ttk.Frame(win)
+        studio.build_tab(tab, SimpleNamespace(root=root, config_path=config, model_path=config,
+                                              model_sha256="0" * 64), dict, lambda action: action)
+        bar = tab.nametowidget("timing")
+        buttons = {b.cget("text"): b for b in bar.winfo_children() if isinstance(b, ttk.Button)}
+        assert "Hibernate PC…" in buttons
+        buttons["Live trials"].invoke()
+        assert opened == [(tmp_path / "outputs").resolve()]
+    finally:
+        win.destroy()
+
+
 def test_no_two_fields_share_a_place(tmp_path):
     window = _window()
     try:

@@ -1,0 +1,28 @@
+{
+  "completed_sha256": "213105f2f2d1de234a4b5ca4233f40b9f621f6767c03f9dc671a2e7c26ec7dd1",
+  "gate": {
+    "accepted_channels_finite": true,
+    "accepted_states": 2359,
+    "achieved_time_s": 5.5,
+    "device_qualification_verified": false,
+    "experimental_materials_validated": false,
+    "first_time_s": 0.0,
+    "full_record_completed": false,
+    "full_record_duration_s": 29.990000000000002,
+    "max_accepted_step_s": 0.002500000000000391,
+    "min_accepted_step_s": 0.0001562499999998579,
+    "model_verification_complete": false,
+    "requested_duration_s": 5.5,
+    "status": "TRUNCATED_DIAGNOSTIC",
+    "time_monotonic": true
+  },
+  "identity_sha256": "822f430928bad95f1b5860036940c0a2167c2caeda655baa9a38b6dfe81d2452",
+  "member_sha256": "3259f4a1a98bf4299a967702526fcb3ae3803fd8c72e3bfa3cc83a62abda3bc9",
+  "run": "M5_Kocaeli_YX_ULS_1",
+  "scope": "Finished diagnostic only. The elastic beam alert remains open.",
+  "signed": {
+    "data_sha256": "a83d6d9f3356965c35fd42c8637c72eb8cce156b09e87b8b3f9adf8950f99669",
+    "peak_matches": 375,
+    "states": 2359
+  }
+}

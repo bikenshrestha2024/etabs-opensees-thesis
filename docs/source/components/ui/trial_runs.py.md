@@ -7,15 +7,29 @@ A trial building has its own folder, so its runs lie outside the case folders of
 | Place | Name in the table |
 | --- | --- |
 | `OutriggerBeams/T1/Nonlinear/Runs` | M5 Trial 1 |
-| `OutriggerBeams/T1/Nonlinear_M0_M6/Runs` | M0 to M6 Trial 1, one set of bars |
+| `OutriggerBeams/T1/Nonlinear_M0_M6/Runs` | M0 to M6 Trial 1 common, one set of bars |
 | `OutriggerBeams/T2/Nonlinear/Runs` | M5 Trial 2 |
+| `OutriggerBeams/T2/Nonlinear_M0_M6/Runs` | Trial 2 common, when available |
 | `Study42/Trials/Runs` | M5 present, the building with 55 mm plates in storeys 1 to 5 |
 
 A folder counts as a trial when `Identity.json` lies beside the run folder. The newest run comes first.
 
 The names of the other run folders end in the number of their process. A trial folder has no such number. Its worker holds a lock in `Control`, and [pilot_control](../nonlinear_time_history/pilot_control.py.md) reads from it whether the worker still lives. A run without that file is still in its setup.
 
-The module only reads. **Start all**, **Pause all** and **Stop all** of the form belong to the queue of the current building and never touch a trial. **Pause selected** and **Resume selected** work.
+## Live trials
+
+Open **Live NLTHA trials.cmd** or select **Live trials** in the NLTHA form or the standalone plate window. The small window reads clocks every five seconds. Close and reopen it without starting a run. The queue buttons belong to the current building. Use **Pause selected** or **Resume selected** in the main form for a live trial. Start and reorder actions reject selections that include external trials.
+
+| Worker | What to do |
+| --- | --- |
+| Keep terminal open | Minimize the original terminal. Closing it can end its solver. Opening Studio cannot move a running solver into a new process. |
+| Keep any terminal open | Studio could not verify the launch yet. Leave any original terminal open. |
+| Background | The verified trial uses the windowless interpreter or the independent batch launcher. Closing the monitor leaves it running. |
+| L5 batch | A separate controller owns this worker. The monitor can close. |
+
+The [single-run launcher](../../../validation/20261230_OUTRIGGER_BEAMS/nonlinear_run.py) uses pythonw and a log. The [batch](../../../validation/20261230_OUTRIGGER_BEAMS/nonlinear_queue.py) creates workers without a console. Retain the signed scripts and prepared identities. The original terminal session uses a different bar set from Trial 1 common. Never relaunch an active case to attach the monitor.
+
+[Hibernate PC](studio_hibernate.py.md) asks for confirmation and suspends the entire computer. Keep any solver terminal open through the sleep and wake cycle. Verify progress on return. A power cycle or failed resume can lose the solver state.
 
 For an Anaconda prompt in the project folder:
 

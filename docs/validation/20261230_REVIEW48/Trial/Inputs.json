@@ -1,0 +1,62 @@
+{
+  "config_sha256": "9de742a2fb7829ad202bb0c993e1bf42951acfaa6a879f449c3992a6eb673497",
+  "device_basis": "NO_DEVICES",
+  "devices": [],
+  "layout": "M5",
+  "linear_reference": null,
+  "model_sha256": "a6a4ca9b488e0e9761b261fac168522a95740c7d12e3a5a536f2c8163ea133c0",
+  "numerical_sizing_sha256": null,
+  "other_sections": [],
+  "plan": {
+    "alpha": null,
+    "beam_axial": 1e-05,
+    "beam_core": "CONFINED",
+    "braces": "BUCKLING",
+    "cd": null,
+    "cd_factor": 1.0,
+    "column_core": "CONFINED",
+    "coupling_beams": "HINGE",
+    "damping_percent": 2.5,
+    "dt_s": 0.0025,
+    "duration_s": 5.5,
+    "event": "Kocaeli",
+    "hinge_pinching": "TESTED",
+    "hinge_stiffness": 20.0,
+    "host_policy": "REPLACE",
+    "level": "NONLINEAR_RC",
+    "limit_state": "ULS",
+    "method": "AUTO",
+    "modes": 96,
+    "orientation": "YX",
+    "peak_part": 1,
+    "peak_window": true,
+    "recovery": "KRYLOV_ONLY",
+    "reinforcement": "DESIGNED",
+    "scale": 1.0,
+    "start_s": 2.125,
+    "tolerance": 1e-07,
+    "wall_boundaries": "ALL_ENDS"
+  },
+  "records": [
+    {
+      "component": "B",
+      "dt": 0.005,
+      "duration": 29.99,
+      "event": "Kocaeli",
+      "source_sha256": "c76a1d6c3bea5cf10094565d4ed83249507145c44e428036d0cf0a1970aaaaea"
+    },
+    {
+      "component": "A",
+      "dt": 0.005,
+      "duration": 29.99,
+      "event": "Kocaeli",
+      "source_sha256": "6a76407e56538def78b5f94a7f1e97fae19cec11342ec6e87c6fef8767551bb4"
+    }
+  ],
+  "scope": "RESEARCH_NLTHA_NOT_ENGINEERING_ACCEPTANCE",
+  "sizing_sha256": null,
+  "source_edb_sha256": null,
+  "storeys": [
+    13
+  ]
+}

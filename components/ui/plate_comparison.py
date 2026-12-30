@@ -437,8 +437,15 @@ class PlateTab:
         ttk.Button(top, text="Coupling beams", command=self.beams).pack(side="left", padx=4)
         for label, ext in [("Word", "docx"), ("Excel", "xlsx"), ("Results", "")]:
             ttk.Button(top, text=label, width=8, command=lambda t=ext: self.open(t)).pack(side="right")
-        self.message = ttk.Label(page, text="", foreground=TEAL, width=1)
-        self.message.pack(fill="x", pady=3)
+        info = ttk.Frame(page)
+        info.pack(fill="x", pady=3)
+        if standalone and self.study:
+            from components.ui import trial_runs
+            from components.ui.studio_hibernate import add_hibernate_button
+            add_hibernate_button(info).pack(side="right")
+            ttk.Button(info, text="Live trials", command=lambda: trial_runs.monitor(page, self.study.parent)).pack(side="right", padx=5)
+        self.message = ttk.Label(info, text="", foreground=TEAL, width=1)
+        self.message.pack(side="left", fill="x", expand=True)
         self.summary = table(page, [("Plate mm", 124), ("Steel m³", 76), ("Added kN", 86),
                                     ("T1 s", 72), ("Mass X %", 83), ("Mass Y %", 83),
                                     ("Gravity", 83), ("TBI peak", 104), ("ULS progress", 128)], 3)

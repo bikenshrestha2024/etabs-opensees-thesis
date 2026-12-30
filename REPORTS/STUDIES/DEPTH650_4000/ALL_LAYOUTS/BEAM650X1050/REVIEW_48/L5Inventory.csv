@@ -1,0 +1,29 @@
+key,member,role,entries,expected,above_one,distinct_above,peak,storey,object,status
+drift,Storey,Screen,50,50,0,0,0.3060992944043084,7,X,WITHIN
+column_shear,Column,Screen,450,450,0,0,0.46071075311922116,14,28 / 100028,WITHIN
+column_yield,Column,Comparison,450,450,0,0,0.78554,7,94 / 100094,WITHIN
+beam_shear,Beam,Screen,3300,3300,0,0,0.7080977695304354,5,810 / 102790,WITHIN
+beam_yield,Beam,Comparison,3300,3300,938,481,11.7611,6,798 / 102740,REVIEW
+wall_core,Shear wall,Screen,3200,,0,0,0.247695,1,9569 / 113232,WITHIN
+beam_core,Beam,Screen,3300,3300,0,0,0.28694400618575033,7,644 / 102003,WITHIN
+beam_cover,Beam,Comparison,3300,3300,0,0,0.5387383333333333,7,644 / 102003,WITHIN
+column_core,Column,Screen,450,450,0,0,0.1710481486496256,1,985 / 103240,WITHIN
+column_cover,Column,Comparison,450,450,0,0,0.29605333333333334,1,985 / 103240,WITHIN
+column_axial,Column,Comparison,450,450,98,98,1.3143129520052597,1,985,REVIEW
+beam_shear_torsion,Beam,Screen,3300,3300,0,0,0.7860185627688108,7,656 / 102053,WITHIN
+beam_uncapped,Beam,Comparison,3300,3300,0,0,0.7860185627688108,7,656 / 102053,WITHIN
+wall_shear_angle,Shear wall,Screen,225,225,0,0,0.0940248,9,X12_Z32-34.5_X6-8,WITHIN
+wall_shear_bars,Shear wall,Screen,3200,3200,0,0,0.04977356363636364,9,9130,WITHIN
+wall_shear_struts,Shear wall,Screen,3200,3200,0,0,0.560484,1,9562,WITHIN
+wall_aci_concrete,Shear wall,Screen,3200,3200,0,0,0.39408933371305466,1,9562,WITHIN
+wall_aci_bars,Shear wall,Screen,3200,3200,0,0,0.21634760778397322,1,6414,WITHIN
+coupling_design_ref,Coupling beam,Comparison,100,100,88,88,1.149464812575702,6,592,REVIEW
+coupling_shear,Coupling beam,Comparison,100,100,87,87,1.000034386940861,6,592,REVIEW
+coupling_turn,Coupling beam,Screen,100,100,0,0,0.3494797142857143,6,592,WITHIN
+brace_shortening,Brace,Screen,112,112,0,0,0.056361526941033836,13,1235,WITHIN
+brace_extension,Brace,Screen,112,112,0,0,0.0,25,1308,WITHIN
+brace_fracture,Brace,Comparison,112,112,0,0,0.11442632976787084,13,1235,WITHIN
+brace_tension,Brace,Comparison,112,112,0,0,0.959716547548367,13,1228,WITHIN
+brace_design_tension,Brace,Comparison,112,112,9,9,1.0556882023032037,13,1228,REVIEW
+brace_compression,Brace,Comparison,112,112,10,10,1.088119387487442,13,1367,REVIEW
+brace_design_compression,Brace,Comparison,112,112,16,16,1.1969313262361863,13,1367,REVIEW

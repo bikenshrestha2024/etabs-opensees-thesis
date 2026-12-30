@@ -471,3 +471,35 @@ def test_a_run_starts_without_a_command_window_and_keeps_its_log(tmp_path):
     done = subprocess.run([sys.executable, "-B", "-c", code], capture_output=True, text=True, check=True)
     assert done.stdout == done.stderr == ""
     assert {"from Python", "from the solver"} == set(log.read_text(encoding="utf-8").replace("solver", "solver\n").split("\n")) - {""}
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows background launcher")
+def test_trial_worker_outlives_launch_window_without_console(tmp_path):
+    """Use a harmless stand-in in an empty study tree. No solver or real launch files."""
+    import subprocess
+    import time
+    if not Path(sys.executable).with_name("pythonw.exe").exists():
+        pytest.skip("No windowless interpreter")
+    folder = tmp_path / "OutriggerBeams/T1/Nonlinear"
+    folder.mkdir(parents=True)
+    (folder.parent / "Engine").mkdir()
+    marker = folder / "parent_done"
+    (folder / "nonlinear_run.py").write_text(
+        "from pathlib import Path\nimport ctypes, sys, time\n"
+        "root = Path(__file__).parent\n"
+        "assert not ctypes.windll.kernel32.GetConsoleWindow()\n"
+        "for _ in range(150):\n"
+        "    if (root / 'parent_done').exists(): break\n"
+        "    time.sleep(0.05)\n"
+        "else: sys.exit(2)\n"
+        "Path(sys.argv[sys.argv.index('--log')+1]).write_text('background')\n", encoding="utf-8")
+    script = nonlinear_run.launcher(tmp_path, "Chi-Chi", "YX")
+    subprocess.run(["cmd.exe", "/d", "/c", script.name], cwd=folder,
+                   creationflags=subprocess.CREATE_NO_WINDOW, check=True, timeout=12)
+    marker.touch()
+    log = folder / "Run_Chi-Chi_YX.log"
+    for _ in range(160):
+        if log.exists() and log.read_text() == "background":
+            return
+        time.sleep(.05)
+    pytest.fail("No background completion after the launcher exited")
