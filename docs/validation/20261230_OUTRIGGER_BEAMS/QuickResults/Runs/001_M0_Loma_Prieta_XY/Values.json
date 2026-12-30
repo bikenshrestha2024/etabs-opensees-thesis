@@ -1,0 +1,48 @@
+{
+ "edition": 2,
+ "record_s": 39.98,
+ "layout": "M0",
+ "event": "Loma Prieta",
+ "direction": "XY",
+ "part": 1,
+ "full_record": false,
+ "start_s": 4.355,
+ "length_s": 5.5,
+ "accepted_steps": 2273,
+ "damping_percent": 2.5,
+ "model_sha256": "59de81b8707e520d93fb223f5b2b797e3e6448620974b02549561663a35284f5",
+ "highest_use": 0.7811,
+ "highest_check": "beam_shear_torsion",
+ "above": [],
+ "top_X_mm": 527.7,
+ "top_X_at_s": 4.49,
+ "drift_X_percent": 0.7716,
+ "base_shear_X_kN": 59848,
+ "top_Y_mm": 655.9,
+ "top_Y_at_s": 2.432,
+ "drift_Y_percent": 0.9258,
+ "base_shear_Y_kN": 70069,
+ "wall_storey_use": 0.513,
+ "wall_pier_use": 0.615,
+ "coupling_rotation_rad": 0.00719,
+ "members": "All deciding checks inside their limits",
+ "archive": {
+  "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/trial1_M0_Loma-Prieta_XY_1.zip",
+  "sha256": "aedf13b6f00c2caa19390b6a449d8804e7fe17ff6d54d5e4f56ddc174b500b5b",
+  "bytes": 152353519
+ },
+ "reports": [
+  {
+   "kind": "Excel workbook",
+   "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/Trial1_001_M0_Loma_Prieta_XY_Results_f138f3.xlsx",
+   "sha256": "f138f3fd9fa9ea535846a4d47cac24c8a2bb58ee04ec8233989390346710a1fd",
+   "bytes": 6698155
+  },
+  {
+   "kind": "Word report",
+   "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/Trial1_001_M0_Loma_Prieta_XY_Results_eee99f.docx",
+   "sha256": "eee99fee274381d7d323d816da2a6828657c97238fda8bd59f244324e705b597",
+   "bytes": 3067244
+  }
+ ]
+}
