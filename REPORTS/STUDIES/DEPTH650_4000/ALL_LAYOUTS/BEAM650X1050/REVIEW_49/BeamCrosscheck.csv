@@ -1,0 +1,5 @@
+storey,member,element,native_ratio,material_ratio,bar_sample_ratio,sample_record_s,explanation
+13,259,100286,0.740121194,1.023290042,0.960310142,3.545,The corner probe reads a side bar. The sampled envelope combines coordinates from different bars.
+13,279,100363,0.770412583,1.064799239,0.999131449,4.725,The corner probe reads a side bar. The sampled envelope combines coordinates from different bars.
+6,798,102740,11.761124502,11.758830553,11.758819449,4.305,Both sources identify this beam as the highest bar strain reference.
+8,813,102799,1.000844611,0.999318099,0.999319849,4.485,The native strain crosses yield. The peak falls outside the sampled envelope.

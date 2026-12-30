@@ -1,0 +1,35 @@
+key,member,check,role,entries,above_one,distinct_above,peak,storey,object,status
+drift,Storey,Drift,Screen,50,0,0,0.3060992944043084,7,X,WITHIN
+column_shear,Column,Shear,Screen,450,0,0,0.46071075311922116,14,28 / 100028,WITHIN
+column_yield,Column,Bar yield reference,Comparison,450,0,0,0.78554,7,94 / 100094,WITHIN
+beam_shear,Beam,Shear,Screen,3300,0,0,0.7080977695304354,5,810 / 102790,WITHIN
+beam_yield,Beam,Bar yield reference,Comparison,3300,938,481,11.7611,6,798 / 102740,REVIEW
+wall_core,Shear wall,Strain of the confined ends,Screen,3200,0,0,0.247695,1,9569 / 113232,WITHIN
+beam_core,Beam,Confined core strain,Screen,3300,0,0,0.28694400618575033,7,644 / 102003,WITHIN
+beam_cover,Beam,Cover loss reference,Comparison,3300,0,0,0.5387383333333333,7,644 / 102003,WITHIN
+column_core,Column,Confined core strain,Screen,450,0,0,0.1710481486496256,1,985 / 103240,WITHIN
+column_cover,Column,Cover loss reference,Comparison,450,0,0,0.29605333333333334,1,985 / 103240,WITHIN
+column_axial,Column,Axial compression with gravity,Comparison,450,98,98,1.3143129520052597,1,985,REVIEW
+beam_shear_torsion,Beam,Shear with the torsion of the same moment,Screen,3300,0,0,0.7860185627688108,7,656 / 102053,WITHIN
+beam_uncapped,Beam,Uncapped torque sensitivity,Comparison,3300,0,0,0.7860185627688108,7,656 / 102053,WITHIN
+wall_shear_angle,Shear wall,Shear angle of the piers,Screen,225,0,0,0.0940248,9,X12_Z32-34.5_X6-8,WITHIN
+wall_shear_bars,Shear wall,Strain of the horizontal bars,Screen,3200,0,0,0.04977356363636364,9,9130,WITHIN
+wall_shear_struts,Shear wall,Strain of the diagonal concrete,Screen,3200,0,0,0.560484,1,9562,WITHIN
+wall_aci_concrete,Shear wall,Vertical concrete strain at the wall ends,Screen,3200,0,0,0.39408933371305466,1,9562,WITHIN
+wall_aci_bars,Shear wall,Vertical bar strain at the wall ends,Screen,3200,0,0,0.21634760778397322,1,6414,WITHIN
+coupling_design_ref,Coupling beam,Diagonal shear reference,Comparison,100,88,88,1.149464812575702,6,592,REVIEW
+coupling_shear,Coupling beam,Shear,Comparison,100,87,87,1.000034386940861,6,592,REVIEW
+coupling_turn,Coupling beam,Hinge rotation after yield,Screen,100,0,0,0.3494797142857143,6,592,WITHIN
+brace_shortening,Brace,Shortening after buckling,Screen,112,0,0,0.056361526941033836,13,1235,WITHIN
+brace_extension,Brace,Extension after yield,Screen,112,0,0,0.0,25,1308,WITHIN
+brace_fracture,Brace,Way from the longest to the shortest state,Comparison,112,0,0,0.11442632976787084,13,1235,WITHIN
+brace_tension,Brace,Tension,Comparison,112,0,0,0.959716547548367,13,1228,WITHIN
+brace_design_tension,Brace,Design tension reference,Comparison,112,9,9,1.0556882023032037,13,1228,REVIEW
+brace_compression,Brace,Compression,Comparison,112,10,10,1.088119387487442,13,1367,REVIEW
+brace_design_compression,Brace,Design compression reference,Comparison,112,16,16,1.1969313262361863,13,1367,REVIEW
+pier_screen,Shear wall,Whole pier shear,Screen,375,0,0,0.6825772189086516,25,Y12_Z95.8-99.6_X6-12@95.8,WITHIN
+plate_screen,Steel plate,In-plane shear,Screen,375,0,0,0.3526074940366048,9,X12_Z32-34.5_X6-8@32,WITHIN
+plate_nmv,Steel plate,"Concurrent N, M and V",Comparison,375,6,6,1.367932520162493,1,X6_Z0-2.5_X6-8@0,REVIEW
+rc_stress,Shear wall,Net RC shear stress,Comparison,375,33,32,1.552166055832201,8,X12_Z28-30.5_X6-8@28,REVIEW
+storey_screen,Shear wall,Storey shear,Screen,50,0,0,0.5564181891927265,25,Y,WITHIN
+damper_absent,FVD,Absent in M5,Coverage,0,,,,,,N/A

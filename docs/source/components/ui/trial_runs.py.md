@@ -22,8 +22,8 @@ Open **Live NLTHA trials.cmd** or select **Live trials** in the NLTHA form or th
 
 | Worker | What to do |
 | --- | --- |
-| Keep terminal open | Minimize the original terminal. Closing it can end its solver. Opening Studio cannot move a running solver into a new process. |
-| Keep any terminal open | Studio could not verify the launch yet. Leave any original terminal open. |
+| Original terminal | Minimize the original black terminal. Closing it can end its solver. The monitor can be closed independently. The warning clears when the terminal run ends. |
+| Unverified | Studio could not verify the launch yet. Leave any original terminal open. |
 | Background | The verified trial uses the windowless interpreter or the independent batch launcher. Closing the monitor leaves it running. |
 | L5 batch | A separate controller owns this worker. The monitor can close. |
 
@@ -31,7 +31,9 @@ The [single-run launcher](../../../validation/20261230_OUTRIGGER_BEAMS/nonlinear
 
 [Hibernate PC](studio_hibernate.py.md) asks for confirmation and suspends the entire computer. Keep any solver terminal open through the sleep and wake cycle. Verify progress on return. A power cycle or failed resume can lose the solver state.
 
-For an Anaconda prompt in the project folder:
+Double-click a completed row or choose **Member checks** to open its [verified review](trial_review.py.md). Active jobs have no final result. The reference count excludes the separate sampled column interaction comparison.
+
+From an Anaconda prompt in the project folder
 
 ```
 conda activate D:\condaenvs\etabs_env312

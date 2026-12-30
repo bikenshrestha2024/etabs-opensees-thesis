@@ -98,15 +98,17 @@ def worker_note(saved):
         return unknown
 
 
-def close_notice(trials):
+def close_notice(trials, modes=None):
     """Keep terminal warnings visible even when the live row is filtered out. [REF docs/source/components/ui/trial_runs.py.md]"""
     warnings = []
     for name, saved in trials:
-        note = worker_note(saved)
+        note = worker_note(saved) if modes is None else modes[saved["folder"]]
         if note.startswith("Keep"):
             plan = saved["card"]["plan"]
-            warnings.append(f"{name} {plan['event']} {plan.get('orientation', '')} · {note}")
-    return "   |   ".join(warnings) or "Closing the monitor leaves independent trials running."
+            tip = ("Keep the original black terminal open until this run ends. You can minimize it."
+                   if note == "Keep terminal open" else "Launch unverified. Keep any solver terminal open.")
+            warnings.append(f"{name} {plan['event']} {plan.get('orientation', '')} · {tip}")
+    return "   |   ".join(warnings + ["You can close this monitor."])
 
 
 def runs(outputs):
@@ -133,6 +135,7 @@ def monitor(parent, outputs):
     from components.ui.studio_damped_nltha import COLUMNS, result_row
     from components.ui.studio_hibernate import add_hibernate_button
     from components.ui.output_folder import open_folder
+    from components.ui import trial_review
 
     if parent is not None:
         owner = parent.winfo_toplevel()
@@ -145,7 +148,7 @@ def monitor(parent, outputs):
     else:
         win = tk.Tk()
     win.title("OpenSees Studio   |   M0–M6   •   Live NLTHA trials")
-    win.geometry(f"{min(1160, win.winfo_screenwidth()-60)}x448")
+    win.geometry(f"{min(1220, win.winfo_screenwidth()-60)}x448")
     body = ttk.Frame(win, padding=12)
     body.pack(fill="both", expand=True)
     bar = ttk.Frame(body)
@@ -156,9 +159,9 @@ def monitor(parent, outputs):
     notice.pack(fill="x", pady=(8, 6))
     panel = ttk.Frame(body)
     panel.pack(fill="both", expand=True)
-    cols = ("Case", "Pair", "Dir", "Status", "Time s", "Worker", "Pace", "Left h")
+    cols = ("Case", "Pair", "Dir", "Status", "Time s", "Worker", "Pace", "Left h", "Member checks")
     grid = ttk.Treeview(panel, columns=cols, show="headings", selectmode="browse")
-    for column, size in zip(cols, (164, 115, 50, 152, 130, 188, 136, 64)):
+    for column, size in zip(cols, (160, 100, 45, 135, 118, 144, 124, 58, 162)):
         grid.heading(column, text=column)
         grid.column(column, width=size, minwidth=size, anchor="center")
     for direction, side, fill, view in (("horizontal", "bottom", "x", grid.xview), ("vertical", "right", "y", grid.yview)):
@@ -170,9 +173,18 @@ def monitor(parent, outputs):
     grid.pack(fill="both", expand=True)
     foot = ttk.Label(body, foreground="#09576b")
     foot.pack(fill="x", pady=(8, 2))
-    ttk.Label(body, text="Closing this monitor leaves workers running. Hibernate pauses the entire PC. "
+    ttk.Label(body, text="Double-click a row for member checks. Hibernate pauses the entire PC. "
               "After waking, check that time advances.", wraplength=940).pack(fill="x")
     folders = {}
+    saved_runs = {}
+    reports = trial_review.Catalogue()
+
+    def review(event=None):
+        key = grid.identify_row(event.y) if event else grid.focus()
+        if key in saved_runs:
+            trial_review.show(win, *saved_runs[key])
+        elif not event:
+            foot.configure(text="Select a run to view its member checks.")
 
     def show():
         folder = folders.get(grid.focus())
@@ -182,16 +194,21 @@ def monitor(parent, outputs):
     def refresh():
         try:
             trials = runs(outputs)
-            note = close_notice(trials)
+            modes = {saved["folder"]: worker_note(saved) for _, saved in trials}
+            note = close_notice(trials, modes)
             notice.configure(text=note, foreground="#8d4100" if "Keep" in note else "#09576b")
             rows = []
             for name, saved in trials:
                 row = dict(zip(COLUMNS, result_row(name, saved, alive=alive)))
-                mode = worker_note(saved)
-                row["Worker"] = mode or "—"
+                mode = modes[saved["folder"]]
+                row["Worker"] = {"Keep terminal open": "Original terminal",
+                                 "Keep any terminal open": "Unverified"}.get(mode, mode or "—")
+                row["Member checks"] = reports.label(saved)
                 tag = "warning" if mode.startswith("Keep") else "live" if mode else ""
                 rows.append((str(saved["folder"]), tuple(row.get(c, "") for c in cols), tag))
             folders.clear()
+            saved_runs.clear()
+            saved_runs.update((str(saved["folder"]), (name, saved)) for name, saved in trials)
             for index, (key, values, tag) in enumerate(rows):
                 folders[key] = Path(key)
                 if grid.exists(key):
@@ -202,7 +219,11 @@ def monitor(parent, outputs):
             for key in grid.get_children():
                 if key not in folders:
                     grid.delete(key)
-            foot.configure(text=f"{len(rows)} intervals   ·   Refreshes every 5 seconds   ·   Interval completion is separate from member checks.")
+            if not grid.selection() and rows:
+                first = next((key for key, values, _ in rows if "refs" in values[-1]), rows[0][0])
+                grid.focus(first)
+                grid.selection_set(first)
+            foot.configure(text=f"{len(rows)} intervals   ·   Refreshes every 5 seconds   ·   References above 1 need review. Screen and PMM results are separate.")
         except (OSError, KeyError, TypeError, ValueError) as error:
             foot.configure(text=f"Check trial output. {error}")
 
@@ -218,6 +239,9 @@ def monitor(parent, outputs):
     timer = None
     ttk.Button(bar, text="Refresh", command=refresh).pack(side="right", padx=6)
     ttk.Button(bar, text="Open run folder", command=show).pack(side="right")
+    ttk.Button(bar, text="Member checks", command=review).pack(side="right", padx=6)
+    grid.bind("<Double-1>", review)
+    grid.bind("<Return>", lambda event: review())
     win.bind("<Destroy>", close, add="+")
     tick()
     return win

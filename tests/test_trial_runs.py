@@ -72,9 +72,12 @@ def test_console_guidance_requires_live_matching_worker(tmp_path, monkeypatch):
     monkeypatch.setattr(psutil, "Process", lambda pid: worker)
     (name, saved), = trial_runs.runs(tmp_path)
     assert trial_runs.worker_note(saved) == "Keep terminal open"
-    assert "Gorkha XY" in trial_runs.close_notice([(name, saved)])
+    notice = trial_runs.close_notice([(name, saved)])
+    assert "Gorkha XY" in notice and "original" in notice and "minimize" in notice
+    assert "monitor" in notice
     worker.name = lambda: "pythonw.exe"
     assert trial_runs.worker_note(saved) == "Background"
+    assert "original" not in trial_runs.close_notice([(name, saved)])
     worker.create_time = lambda: 11
     assert trial_runs.worker_note(saved) != "Background"
     worker.create_time = lambda: 1
@@ -85,6 +88,51 @@ def test_console_guidance_requires_live_matching_worker(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="separate"):
         trial_runs.check_queue_selection([folder])
     trial_runs.check_queue_selection([tmp_path / "ordinary"])
+
+
+def test_terminal_warning_ends_with_original_worker(tmp_path, monkeypatch):
+    folder = _run(tmp_path, "OutriggerBeams/T1/Nonlinear/Runs")
+    (name, saved), = trial_runs.runs(tmp_path)
+    assert "Keep" in trial_runs.close_notice([(name, saved)])
+    (folder / "Completed.json").write_text("{}")
+    assert "Keep" not in trial_runs.close_notice([(name, saved)])
+    assert not trial_runs.worker_note(saved)
+
+
+def test_review_binding_rejects_reused_inputs_and_missing_receipts(tmp_path):
+    import hashlib
+    from components.ui import trial_review
+    folder = _run(tmp_path, "Study42/Trials/Runs", Completed={})
+    saved = trial_runs.runs(tmp_path)[0][1]
+    root = folder.parent
+    (root / "Finished.json").write_text("{}")
+    files = (root / "Finished.json", root / "Identity.json", folder / "Inputs.json", folder / "Completed.json")
+    stamp = {p.stem.lower() + "_sha256": hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
+    stamp.update(job=root.name, run=folder.name)
+    assert trial_review._matches(saved, stamp)
+    assert not trial_review._matches(saved, dict(stamp, job="different"))
+    for path in files:
+        raw = path.read_bytes()
+        path.write_bytes(raw + b" ")
+        assert not trial_review._matches(saved, stamp)
+        path.write_bytes(raw)
+    (root / "Finished.json").unlink()
+    assert not trial_review._matches(saved, stamp)
+
+
+def test_yx_review_distinguishes_screens_references_and_sampled_pmm():
+    from components.ui import trial_review
+    report = trial_review._report_root()
+    source = trial_review._sources(report)["L5R40_M5_Kocaeli_YX_ULS_1"]
+    checks, pmm = trial_review._checks(report, source)
+    assert len(checks) == 34
+    assert sum(r["status"] == "REVIEW" for r in checks) == 9
+    assert sum(r["status"] == "WITHIN" for r in checks) == 18
+    assert sum(r["status"] == "NA" for r in checks) == 1
+    assert float(pmm["peak_PMM"]) == pytest.approx(1.060987639)
+    assert pmm["column"] == "985" and pmm["above_one_samples"] == "5"
+    with pytest.raises(ValueError):
+        trial_review._checks(report, dict(source, axis="XX"))
 
 
 @pytest.mark.parametrize("study, visible", [("Depth650_4000", True), ("OutriggerBeamsT1", True),
@@ -118,6 +166,7 @@ def test_monitor_close_is_only_a_reader_cleanup(tmp_path, monkeypatch):
         mon.withdraw()
         grid, = (w for w in widgets(mon) if isinstance(w, ttk.Treeview))
         assert grid.set(str(folder), "Case") == "M5 Trial 1"
+        assert "Member checks" in [w.cget("text") for w in widgets(mon) if isinstance(w, ttk.Button)]
         assert "Hibernate PC…" in [w.cget("text") for w in widgets(mon) if isinstance(w, ttk.Button)]
         mon.destroy()
         assert trial_runs.alive(folder)

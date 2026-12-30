@@ -1,0 +1,1286 @@
+key,member,storey,object,ratio,record_s
+beam_yield,Beam,20,252 / 100255,1.43198,
+beam_yield,Beam,20,252 / 100258,1.03614,
+beam_yield,Beam,19,253 / 100259,1.67422,
+beam_yield,Beam,18,254 / 100263,1.79342,
+beam_yield,Beam,17,255 / 100267,1.38093,
+beam_yield,Beam,17,255 / 100270,1.1062,
+beam_yield,Beam,16,256 / 100271,1.4667,
+beam_yield,Beam,15,257 / 100275,1.08119,
+beam_yield,Beam,19,263 / 100299,1.2424,
+beam_yield,Beam,19,263 / 100302,1.14107,
+beam_yield,Beam,18,264 / 100303,1.45788,
+beam_yield,Beam,18,264 / 100306,1.34973,
+beam_yield,Beam,17,265 / 100307,1.0215,
+beam_yield,Beam,11,271 / 100334,1.10215,
+beam_yield,Beam,16,276 / 100354,1.00687,
+beam_yield,Beam,15,277 / 100358,1.01707,
+beam_yield,Beam,14,278 / 100362,1.03037,
+beam_yield,Beam,11,281 / 100371,3.96238,
+beam_yield,Beam,11,281 / 100373,1.15588,
+beam_yield,Beam,20,282 / 100375,5.11878,
+beam_yield,Beam,20,282 / 100378,1.05504,
+beam_yield,Beam,19,283 / 100379,5.42097,
+beam_yield,Beam,19,283 / 100381,1.67787,
+beam_yield,Beam,16,284 / 100383,4.31372,
+beam_yield,Beam,16,284 / 100385,1.76098,
+beam_yield,Beam,16,284 / 100386,1.05902,
+beam_yield,Beam,15,285 / 100387,3.81483,
+beam_yield,Beam,15,285 / 100389,1.42649,
+beam_yield,Beam,15,285 / 100390,1.00982,
+beam_yield,Beam,14,286 / 100391,3.79734,
+beam_yield,Beam,14,286 / 100393,1.03646,
+beam_yield,Beam,13,287 / 100395,4.48093,
+beam_yield,Beam,13,287 / 100398,1.36481,
+beam_yield,Beam,12,288 / 100399,2.82565,
+beam_yield,Beam,12,288 / 100402,1.12888,
+beam_yield,Beam,11,289 / 100404,1.26051,
+beam_yield,Beam,11,289 / 100406,4.4259,
+beam_yield,Beam,20,290 / 100410,3.37658,
+beam_yield,Beam,19,291 / 100412,1.02882,
+beam_yield,Beam,19,291 / 100414,3.9064,
+beam_yield,Beam,16,292 / 100415,1.05526,
+beam_yield,Beam,16,292 / 100416,1.64886,
+beam_yield,Beam,16,292 / 100418,4.06849,
+beam_yield,Beam,15,293 / 100419,1.05765,
+beam_yield,Beam,15,293 / 100420,1.66512,
+beam_yield,Beam,15,293 / 100422,4.15658,
+beam_yield,Beam,14,294 / 100424,1.28684,
+beam_yield,Beam,14,294 / 100426,4.52865,
+beam_yield,Beam,13,295 / 100427,1.62225,
+beam_yield,Beam,13,295 / 100430,5.56552,
+beam_yield,Beam,12,296 / 100431,1.62014,
+beam_yield,Beam,12,296 / 100434,3.63062,
+beam_yield,Beam,11,297 / 100435,1.53989,
+beam_yield,Beam,20,298 / 100439,4.80514,
+beam_yield,Beam,19,299 / 100443,4.36757,
+beam_yield,Beam,19,299 / 100446,1.57749,
+beam_yield,Beam,16,300 / 100447,4.7715,
+beam_yield,Beam,16,300 / 100449,1.2386,
+beam_yield,Beam,15,301 / 100451,3.1351,
+beam_yield,Beam,15,301 / 100453,1.10915,
+beam_yield,Beam,14,302 / 100455,2.03493,
+beam_yield,Beam,13,303 / 100459,2.48993,
+beam_yield,Beam,13,303 / 100462,3.69032,
+beam_yield,Beam,12,304 / 100463,1.45684,
+beam_yield,Beam,11,305 / 100468,1.03697,
+beam_yield,Beam,11,305 / 100470,2.63918,
+beam_yield,Beam,20,306 / 100474,2.19355,
+beam_yield,Beam,19,307 / 100478,1.95029,
+beam_yield,Beam,16,308 / 100482,3.49708,
+beam_yield,Beam,15,309 / 100486,2.45131,
+beam_yield,Beam,14,310 / 100490,2.36113,
+beam_yield,Beam,13,311 / 100491,3.30387,
+beam_yield,Beam,13,311 / 100494,4.52405,
+beam_yield,Beam,12,312 / 100498,2.51245,
+beam_yield,Beam,11,313 / 100499,1.44051,
+beam_yield,Beam,20,314 / 100503,5.2064,
+beam_yield,Beam,20,314 / 100506,1.27705,
+beam_yield,Beam,19,315 / 100507,5.56224,
+beam_yield,Beam,19,315 / 100509,1.96751,
+beam_yield,Beam,18,316 / 100511,5.72559,
+beam_yield,Beam,18,316 / 100513,2.0874,
+beam_yield,Beam,17,317 / 100515,4.74044,
+beam_yield,Beam,17,317 / 100517,2.2003,
+beam_yield,Beam,17,317 / 100518,1.51966,
+beam_yield,Beam,16,318 / 100519,4.48428,
+beam_yield,Beam,16,318 / 100521,1.97647,
+beam_yield,Beam,16,318 / 100522,1.33662,
+beam_yield,Beam,15,319 / 100523,3.90078,
+beam_yield,Beam,15,319 / 100525,1.52174,
+beam_yield,Beam,15,319 / 100526,1.09189,
+beam_yield,Beam,14,320 / 100527,3.28905,
+beam_yield,Beam,14,320 / 100529,1.00129,
+beam_yield,Beam,13,321 / 100531,1.26317,
+beam_yield,Beam,13,321 / 100534,1.9494,
+beam_yield,Beam,12,322 / 100535,1.0255,
+beam_yield,Beam,11,323 / 100540,1.43316,
+beam_yield,Beam,11,323 / 100542,4.77502,
+beam_yield,Beam,20,324 / 100546,3.35592,
+beam_yield,Beam,19,325 / 100550,3.45946,
+beam_yield,Beam,18,326 / 100552,1.04366,
+beam_yield,Beam,18,326 / 100554,3.59079,
+beam_yield,Beam,17,327 / 100556,1.18058,
+beam_yield,Beam,17,327 / 100558,2.63054,
+beam_yield,Beam,16,328 / 100560,1.21546,
+beam_yield,Beam,16,328 / 100562,3.04591,
+beam_yield,Beam,15,329 / 100564,1.18211,
+beam_yield,Beam,15,329 / 100566,3.1225,
+beam_yield,Beam,14,330 / 100568,1.0219,
+beam_yield,Beam,14,330 / 100570,3.30673,
+beam_yield,Beam,13,331 / 100571,1.31252,
+beam_yield,Beam,13,331 / 100574,4.08742,
+beam_yield,Beam,12,332 / 100575,1.18905,
+beam_yield,Beam,12,332 / 100578,3.12855,
+beam_yield,Beam,11,333 / 100582,1.21852,
+beam_yield,Beam,20,334 / 100583,1.15315,
+beam_yield,Beam,19,335 / 100587,1.83111,
+beam_yield,Beam,19,335 / 100590,1.02507,
+beam_yield,Beam,18,336 / 100591,2.12169,
+beam_yield,Beam,18,336 / 100594,1.21465,
+beam_yield,Beam,17,337 / 100595,1.49969,
+beam_yield,Beam,17,337 / 100598,1.00253,
+beam_yield,Beam,16,338 / 100599,1.09372,
+beam_yield,Beam,11,343 / 100622,1.27037,
+beam_yield,Beam,20,344 / 100626,1.18646,
+beam_yield,Beam,19,345 / 100627,1.02401,
+beam_yield,Beam,19,345 / 100630,2.13618,
+beam_yield,Beam,18,346 / 100631,1.21308,
+beam_yield,Beam,18,346 / 100634,2.81539,
+beam_yield,Beam,17,347 / 100635,1.31989,
+beam_yield,Beam,17,347 / 100638,2.973,
+beam_yield,Beam,16,348 / 100639,1.00615,
+beam_yield,Beam,16,348 / 100642,2.99304,
+beam_yield,Beam,15,349 / 100646,2.02118,
+beam_yield,Beam,20,354 / 100672,1.02455,
+beam_yield,Beam,19,355 / 100679,1.77597,
+beam_yield,Beam,18,356 / 100680,1.02755,
+beam_yield,Beam,18,356 / 100686,2.40686,
+beam_yield,Beam,17,357 / 100687,1.09314,
+beam_yield,Beam,17,357 / 100693,2.61699,
+beam_yield,Beam,16,358 / 100694,1.0357,
+beam_yield,Beam,16,358 / 100700,2.27592,
+beam_yield,Beam,15,359 / 100707,1.48771,
+beam_yield,Beam,20,364 / 100742,1.69489,
+beam_yield,Beam,19,365 / 100743,1.09953,
+beam_yield,Beam,19,365 / 100749,3.01059,
+beam_yield,Beam,18,366 / 100750,1.47249,
+beam_yield,Beam,18,366 / 100756,3.78119,
+beam_yield,Beam,17,367 / 100757,1.69969,
+beam_yield,Beam,17,367 / 100763,3.94351,
+beam_yield,Beam,16,368 / 100764,1.57563,
+beam_yield,Beam,16,368 / 100770,3.68132,
+beam_yield,Beam,15,369 / 100771,1.15542,
+beam_yield,Beam,15,369 / 100777,2.76406,
+beam_yield,Beam,14,370 / 100784,1.02206,
+beam_yield,Beam,11,373 / 100799,5.54352,
+beam_yield,Beam,11,373 / 100801,3.82792,
+beam_yield,Beam,11,373 / 100802,1.15656,
+beam_yield,Beam,20,374 / 100803,4.45476,
+beam_yield,Beam,20,374 / 100806,2.85171,
+beam_yield,Beam,19,375 / 100807,4.73099,
+beam_yield,Beam,19,375 / 100809,1.08438,
+beam_yield,Beam,19,375 / 100810,3.98481,
+beam_yield,Beam,16,376 / 100811,5.70494,
+beam_yield,Beam,16,376 / 100813,4.05667,
+beam_yield,Beam,16,376 / 100814,3.32786,
+beam_yield,Beam,15,377 / 100815,4.99151,
+beam_yield,Beam,15,377 / 100817,3.28987,
+beam_yield,Beam,15,377 / 100818,2.68852,
+beam_yield,Beam,14,378 / 100819,3.5416,
+beam_yield,Beam,14,378 / 100821,1.73434,
+beam_yield,Beam,14,378 / 100822,1.47314,
+beam_yield,Beam,13,379 / 100823,1.16879,
+beam_yield,Beam,13,379 / 100826,1.9006,
+beam_yield,Beam,11,381 / 100832,1.10311,
+beam_yield,Beam,11,381 / 100834,5.11202,
+beam_yield,Beam,20,382 / 100835,1.06204,
+beam_yield,Beam,20,382 / 100836,1.19081,
+beam_yield,Beam,20,382 / 100838,6.97165,
+beam_yield,Beam,19,383 / 100839,3.12708,
+beam_yield,Beam,19,383 / 100842,6.26791,
+beam_yield,Beam,16,384 / 100843,3.40521,
+beam_yield,Beam,16,384 / 100844,1.43432,
+beam_yield,Beam,16,384 / 100846,6.49159,
+beam_yield,Beam,15,385 / 100847,2.83869,
+beam_yield,Beam,15,385 / 100848,1.26996,
+beam_yield,Beam,15,385 / 100850,5.93955,
+beam_yield,Beam,14,386 / 100851,1.80389,
+beam_yield,Beam,14,386 / 100852,1.09187,
+beam_yield,Beam,14,386 / 100854,5.05357,
+beam_yield,Beam,13,387 / 100855,3.25048,
+beam_yield,Beam,13,387 / 100858,2.98506,
+beam_yield,Beam,12,388 / 100862,2.59447,
+beam_yield,Beam,11,389 / 100863,5.66612,
+beam_yield,Beam,11,389 / 100865,1.33042,
+beam_yield,Beam,20,390 / 100867,4.35739,
+beam_yield,Beam,20,390 / 100870,1.83276,
+beam_yield,Beam,19,391 / 100871,4.12478,
+beam_yield,Beam,19,391 / 100873,1.00678,
+beam_yield,Beam,19,391 / 100874,2.95638,
+beam_yield,Beam,16,392 / 100875,4.92788,
+beam_yield,Beam,16,392 / 100877,3.08964,
+beam_yield,Beam,16,392 / 100878,2.5921,
+beam_yield,Beam,15,393 / 100879,5.13616,
+beam_yield,Beam,15,393 / 100881,2.56316,
+beam_yield,Beam,15,393 / 100882,2.28136,
+beam_yield,Beam,14,394 / 100883,4.34193,
+beam_yield,Beam,14,394 / 100885,1.55266,
+beam_yield,Beam,14,394 / 100886,1.36089,
+beam_yield,Beam,13,395 / 100887,2.0448,
+beam_yield,Beam,13,395 / 100890,2.94455,
+beam_yield,Beam,12,396 / 100891,2.3423,
+beam_yield,Beam,11,397 / 100895,1.94774,
+beam_yield,Beam,11,397 / 100896,3.25703,
+beam_yield,Beam,11,397 / 100898,8.21601,
+beam_yield,Beam,20,398 / 100899,1.98335,
+beam_yield,Beam,20,398 / 100900,2.16045,
+beam_yield,Beam,20,398 / 100902,8.44902,
+beam_yield,Beam,19,399 / 100903,4.55619,
+beam_yield,Beam,19,399 / 100906,7.47841,
+beam_yield,Beam,16,400 / 100907,4.5839,
+beam_yield,Beam,16,400 / 100908,1.88904,
+beam_yield,Beam,16,400 / 100910,7.79562,
+beam_yield,Beam,15,401 / 100911,4.04032,
+beam_yield,Beam,15,401 / 100912,1.68228,
+beam_yield,Beam,15,401 / 100914,7.23121,
+beam_yield,Beam,14,402 / 100915,2.87544,
+beam_yield,Beam,14,402 / 100916,1.29846,
+beam_yield,Beam,14,402 / 100918,6.12281,
+beam_yield,Beam,13,403 / 100919,3.79037,
+beam_yield,Beam,13,403 / 100922,4.28119,
+beam_yield,Beam,12,404 / 100923,1.685,
+beam_yield,Beam,12,404 / 100926,4.06296,
+beam_yield,Beam,11,405 / 100930,1.97723,
+beam_yield,Beam,20,406 / 100934,1.44746,
+beam_yield,Beam,19,407 / 100935,1.00548,
+beam_yield,Beam,19,407 / 100938,2.66879,
+beam_yield,Beam,18,408 / 100939,1.22778,
+beam_yield,Beam,18,408 / 100942,3.62385,
+beam_yield,Beam,17,409 / 100943,1.46271,
+beam_yield,Beam,17,409 / 100946,4.05293,
+beam_yield,Beam,16,410 / 100947,1.16469,
+beam_yield,Beam,16,410 / 100950,4.49302,
+beam_yield,Beam,15,411 / 100951,1.02893,
+beam_yield,Beam,15,411 / 100954,3.8577,
+beam_yield,Beam,14,412 / 100958,1.65721,
+beam_yield,Beam,11,415 / 100967,1.09193,
+beam_yield,Beam,11,415 / 100973,2.34946,
+beam_yield,Beam,20,416 / 100980,1.37288,
+beam_yield,Beam,19,417 / 100981,1.0163,
+beam_yield,Beam,19,417 / 100987,2.57167,
+beam_yield,Beam,18,418 / 100988,1.27241,
+beam_yield,Beam,18,418 / 100994,3.46957,
+beam_yield,Beam,17,419 / 100995,1.53647,
+beam_yield,Beam,17,419 / 101001,3.93249,
+beam_yield,Beam,16,420 / 101002,1.50514,
+beam_yield,Beam,16,420 / 101008,3.92882,
+beam_yield,Beam,15,421 / 101009,1.19703,
+beam_yield,Beam,15,421 / 101015,3.32137,
+beam_yield,Beam,14,422 / 101022,2.16967,
+beam_yield,Beam,11,425 / 101037,1.17508,
+beam_yield,Beam,11,425 / 101043,2.76518,
+beam_yield,Beam,20,426 / 101050,1.80955,
+beam_yield,Beam,19,427 / 101051,1.11436,
+beam_yield,Beam,19,427 / 101057,3.11042,
+beam_yield,Beam,18,428 / 101058,1.47295,
+beam_yield,Beam,18,428 / 101064,3.8989,
+beam_yield,Beam,17,429 / 101065,1.72638,
+beam_yield,Beam,17,429 / 101071,4.26627,
+beam_yield,Beam,16,430 / 101072,1.71428,
+beam_yield,Beam,16,430 / 101078,4.27039,
+beam_yield,Beam,15,431 / 101079,1.37146,
+beam_yield,Beam,15,431 / 101085,3.80561,
+beam_yield,Beam,14,432 / 101086,1.11491,
+beam_yield,Beam,14,432 / 101092,1.86238,
+beam_yield,Beam,21,435 / 101107,1.49218,
+beam_yield,Beam,21,438 / 101119,4.02019,
+beam_yield,Beam,21,438 / 101122,1.23887,
+beam_yield,Beam,21,439 / 101126,1.85061,
+beam_yield,Beam,21,440 / 101127,3.57794,
+beam_yield,Beam,21,440 / 101130,1.1207,
+beam_yield,Beam,21,441 / 101134,1.0092,
+beam_yield,Beam,21,442 / 101135,4.10744,
+beam_yield,Beam,21,442 / 101138,1.56042,
+beam_yield,Beam,21,443 / 101142,2.10973,
+beam_yield,Beam,21,448 / 101165,2.46182,
+beam_yield,Beam,21,448 / 101168,1.59562,
+beam_yield,Beam,21,449 / 101169,1.88919,
+beam_yield,Beam,21,449 / 101172,4.94773,
+beam_yield,Beam,21,450 / 101173,2.37339,
+beam_yield,Beam,21,451 / 101177,3.07439,
+beam_yield,Beam,21,451 / 101180,5.95927,
+beam_yield,Beam,22,455 / 101199,1.01237,
+beam_yield,Beam,22,458 / 101211,4.30725,
+beam_yield,Beam,22,459 / 101218,2.17794,
+beam_yield,Beam,22,460 / 101219,3.21603,
+beam_yield,Beam,22,460 / 101222,1.10988,
+beam_yield,Beam,22,461 / 101226,1.00578,
+beam_yield,Beam,22,462 / 101227,4.41728,
+beam_yield,Beam,22,463 / 101234,2.80324,
+beam_yield,Beam,22,468 / 101257,1.72822,
+beam_yield,Beam,22,469 / 101261,1.03138,
+beam_yield,Beam,22,469 / 101264,4.70414,
+beam_yield,Beam,22,470 / 101265,2.1946,
+beam_yield,Beam,22,471 / 101269,1.53701,
+beam_yield,Beam,22,471 / 101272,5.62348,
+beam_yield,Beam,23,478 / 101303,2.44193,
+beam_yield,Beam,23,480 / 101311,1.92586,
+beam_yield,Beam,23,482 / 101319,2.39622,
+beam_yield,Beam,23,483 / 101326,1.28452,
+beam_yield,Beam,23,489 / 101356,2.87236,
+beam_yield,Beam,23,490 / 101357,1.06396,
+beam_yield,Beam,23,491 / 101361,1.25857,
+beam_yield,Beam,23,491 / 101364,3.77969,
+beam_yield,Beam,24,498 / 101395,1.02469,
+beam_yield,Beam,24,500 / 101403,1.06051,
+beam_yield,Beam,24,511 / 101456,1.19092,
+beam_yield,Beam,25,520 / 101498,1.09966,
+beam_yield,Beam,17,535 / 101567,5.66224,
+beam_yield,Beam,17,535 / 101569,3.48586,
+beam_yield,Beam,17,535 / 101570,1.85032,
+beam_yield,Beam,17,536 / 101571,1.02972,
+beam_yield,Beam,17,536 / 101572,1.50974,
+beam_yield,Beam,17,536 / 101574,3.81331,
+beam_yield,Beam,17,537 / 101578,3.26138,
+beam_yield,Beam,17,538 / 101579,3.84926,
+beam_yield,Beam,17,538 / 101580,2.66785,
+beam_yield,Beam,17,538 / 101582,9.01633,
+beam_yield,Beam,17,539 / 101583,2.60854,
+beam_yield,Beam,17,539 / 101584,1.89371,
+beam_yield,Beam,17,539 / 101586,7.55208,
+beam_yield,Beam,17,540 / 101587,5.07969,
+beam_yield,Beam,17,540 / 101589,1.44433,
+beam_yield,Beam,17,541 / 101591,4.60305,
+beam_yield,Beam,17,541 / 101593,2.01358,
+beam_yield,Beam,17,541 / 101594,1.12048,
+beam_yield,Beam,17,542 / 101595,6.91377,
+beam_yield,Beam,17,542 / 101597,4.71846,
+beam_yield,Beam,17,542 / 101598,2.44671,
+beam_yield,Beam,18,543 / 101599,5.27119,
+beam_yield,Beam,18,543 / 101601,3.21805,
+beam_yield,Beam,18,543 / 101602,1.68881,
+beam_yield,Beam,18,544 / 101604,1.14185,
+beam_yield,Beam,18,544 / 101606,4.36863,
+beam_yield,Beam,18,545 / 101610,2.36645,
+beam_yield,Beam,18,546 / 101611,3.76681,
+beam_yield,Beam,18,546 / 101612,2.65153,
+beam_yield,Beam,18,546 / 101614,8.89608,
+beam_yield,Beam,18,547 / 101615,2.42603,
+beam_yield,Beam,18,547 / 101616,1.85721,
+beam_yield,Beam,18,547 / 101618,7.4331,
+beam_yield,Beam,18,548 / 101619,4.50571,
+beam_yield,Beam,18,548 / 101622,1.64055,
+beam_yield,Beam,18,549 / 101623,5.57918,
+beam_yield,Beam,18,549 / 101625,1.78201,
+beam_yield,Beam,18,550 / 101627,6.57965,
+beam_yield,Beam,18,550 / 101629,4.46107,
+beam_yield,Beam,18,550 / 101630,2.28214,
+beam_yield,Beam,11,561 / 101671,2.95829,
+beam_yield,Beam,11,561 / 101674,2.26981,
+beam_yield,Beam,20,562 / 101675,1.2427,
+beam_yield,Beam,20,562 / 101678,3.49544,
+beam_yield,Beam,19,563 / 101679,1.87362,
+beam_yield,Beam,19,563 / 101682,4.43511,
+beam_yield,Beam,16,564 / 101683,3.21606,
+beam_yield,Beam,16,564 / 101686,4.49322,
+beam_yield,Beam,15,565 / 101687,2.77866,
+beam_yield,Beam,15,565 / 101690,4.0698,
+beam_yield,Beam,14,566 / 101691,1.44667,
+beam_yield,Beam,14,566 / 101694,3.50426,
+beam_yield,Beam,21,570 / 101710,1.97251,
+beam_yield,Beam,22,572 / 101718,1.03872,
+beam_yield,Beam,17,579 / 101743,2.56119,
+beam_yield,Beam,17,579 / 101746,5.24621,
+beam_yield,Beam,18,580 / 101747,2.27635,
+beam_yield,Beam,18,580 / 101750,4.97307,
+beam_yield,Beam,20,582 / 101755,1.80074,
+beam_yield,Beam,20,582 / 101758,1.28634,
+beam_yield,Beam,19,583 / 101759,2.14459,
+beam_yield,Beam,19,583 / 101762,1.05253,
+beam_yield,Beam,18,584 / 101763,2.36996,
+beam_yield,Beam,18,584 / 101766,1.10866,
+beam_yield,Beam,17,585 / 101767,1.9433,
+beam_yield,Beam,17,585 / 101770,1.65276,
+beam_yield,Beam,16,586 / 101771,2.20023,
+beam_yield,Beam,16,586 / 101774,1.02645,
+beam_yield,Beam,15,587 / 101775,1.62292,
+beam_yield,Beam,14,588 / 101779,1.05224,
+beam_yield,Beam,20,592 / 101795,1.11469,
+beam_yield,Beam,20,592 / 101798,3.07402,
+beam_yield,Beam,19,593 / 101799,1.78989,
+beam_yield,Beam,19,593 / 101802,4.18326,
+beam_yield,Beam,16,594 / 101803,3.03692,
+beam_yield,Beam,16,594 / 101806,3.94943,
+beam_yield,Beam,15,595 / 101807,2.35012,
+beam_yield,Beam,15,595 / 101810,3.25537,
+beam_yield,Beam,14,596 / 101811,1.05458,
+beam_yield,Beam,14,596 / 101814,2.24983,
+beam_yield,Beam,21,599 / 101823,1.87142,
+beam_yield,Beam,21,600 / 101830,1.67408,
+beam_yield,Beam,22,601 / 101831,1.10997,
+beam_yield,Beam,22,602 / 101838,1.01779,
+beam_yield,Beam,17,609 / 101863,2.53494,
+beam_yield,Beam,17,609 / 101866,4.82951,
+beam_yield,Beam,18,610 / 101867,2.29468,
+beam_yield,Beam,18,610 / 101870,4.69605,
+beam_yield,Beam,8,613 / 101882,1.0189,
+beam_yield,Beam,7,614 / 101886,1.06437,
+beam_yield,Beam,6,615 / 101890,1.0463,
+beam_yield,Beam,9,622 / 101915,1.12521,
+beam_yield,Beam,9,622 / 101918,1.26755,
+beam_yield,Beam,8,623 / 101919,1.35101,
+beam_yield,Beam,8,623 / 101922,1.57204,
+beam_yield,Beam,10,631 / 101954,1.37826,
+beam_yield,Beam,9,632 / 101955,1.25594,
+beam_yield,Beam,9,632 / 101958,1.04559,
+beam_yield,Beam,8,633 / 101959,1.59723,
+beam_yield,Beam,8,633 / 101962,1.17589,
+beam_yield,Beam,7,634 / 101963,1.82142,
+beam_yield,Beam,7,634 / 101966,1.24337,
+beam_yield,Beam,6,635 / 101967,1.65922,
+beam_yield,Beam,6,635 / 101970,1.14174,
+beam_yield,Beam,5,636 / 101971,1.11632,
+beam_yield,Beam,10,641 / 101991,5.15081,
+beam_yield,Beam,10,641 / 101993,2.00188,
+beam_yield,Beam,9,642 / 101995,5.93971,
+beam_yield,Beam,9,642 / 101997,2.91615,
+beam_yield,Beam,9,642 / 101998,1.06869,
+beam_yield,Beam,8,643 / 101999,6.45811,
+beam_yield,Beam,8,643 / 102001,3.72177,
+beam_yield,Beam,8,643 / 102002,1.49351,
+beam_yield,Beam,7,644 / 102003,6.7093,
+beam_yield,Beam,7,644 / 102005,4.03257,
+beam_yield,Beam,7,644 / 102006,1.80369,
+beam_yield,Beam,2,645 / 102007,1.96555,
+beam_yield,Beam,10,647 / 102016,1.44644,
+beam_yield,Beam,10,647 / 102018,4.66842,
+beam_yield,Beam,9,648 / 102020,1.59622,
+beam_yield,Beam,9,648 / 102022,4.86789,
+beam_yield,Beam,8,649 / 102024,1.59582,
+beam_yield,Beam,8,649 / 102026,4.78222,
+beam_yield,Beam,7,650 / 102028,1.46517,
+beam_yield,Beam,7,650 / 102030,4.45083,
+beam_yield,Beam,10,653 / 102039,2.35056,
+beam_yield,Beam,10,653 / 102041,1.02222,
+beam_yield,Beam,9,654 / 102043,3.38374,
+beam_yield,Beam,9,654 / 102045,1.22639,
+beam_yield,Beam,8,655 / 102047,4.01326,
+beam_yield,Beam,8,655 / 102049,1.53166,
+beam_yield,Beam,8,655 / 102050,1.05298,
+beam_yield,Beam,7,656 / 102051,4.32452,
+beam_yield,Beam,7,656 / 102053,1.841,
+beam_yield,Beam,7,656 / 102054,1.10634,
+beam_yield,Beam,2,657 / 102055,1.06438,
+beam_yield,Beam,10,659 / 102064,1.17019,
+beam_yield,Beam,10,659 / 102066,3.25322,
+beam_yield,Beam,9,660 / 102067,1.02589,
+beam_yield,Beam,9,660 / 102068,1.45187,
+beam_yield,Beam,9,660 / 102070,3.96772,
+beam_yield,Beam,8,661 / 102071,1.05717,
+beam_yield,Beam,8,661 / 102072,1.65783,
+beam_yield,Beam,8,661 / 102074,4.28122,
+beam_yield,Beam,7,662 / 102075,1.06879,
+beam_yield,Beam,7,662 / 102076,2.27251,
+beam_yield,Beam,7,662 / 102078,4.56226,
+beam_yield,Beam,2,663 / 102082,1.08545,
+beam_yield,Beam,10,665 / 102087,1.73622,
+beam_yield,Beam,9,666 / 102091,1.98817,
+beam_yield,Beam,8,667 / 102095,2.62196,
+beam_yield,Beam,8,667 / 102097,1.04016,
+beam_yield,Beam,8,667 / 102098,1.08853,
+beam_yield,Beam,7,668 / 102099,3.08297,
+beam_yield,Beam,7,668 / 102101,1.17316,
+beam_yield,Beam,7,668 / 102102,1.23443,
+beam_yield,Beam,6,669 / 102103,3.08579,
+beam_yield,Beam,6,669 / 102105,1.19359,
+beam_yield,Beam,6,669 / 102106,1.27815,
+beam_yield,Beam,5,670 / 102107,3.47119,
+beam_yield,Beam,5,670 / 102109,2.00597,
+beam_yield,Beam,4,671 / 102111,2.27112,
+beam_yield,Beam,4,671 / 102114,1.17737,
+beam_yield,Beam,3,672 / 102115,1.18693,
+beam_yield,Beam,10,675 / 102128,2.36546,
+beam_yield,Beam,10,675 / 102130,5.64583,
+beam_yield,Beam,9,676 / 102131,1.44689,
+beam_yield,Beam,9,676 / 102132,3.11892,
+beam_yield,Beam,9,676 / 102134,6.38302,
+beam_yield,Beam,8,677 / 102135,2.08216,
+beam_yield,Beam,8,677 / 102136,3.59947,
+beam_yield,Beam,8,677 / 102138,6.87313,
+beam_yield,Beam,7,678 / 102139,2.587,
+beam_yield,Beam,7,678 / 102140,3.84533,
+beam_yield,Beam,7,678 / 102142,7.49925,
+beam_yield,Beam,6,679 / 102143,2.85305,
+beam_yield,Beam,6,679 / 102144,3.49174,
+beam_yield,Beam,6,679 / 102146,7.30768,
+beam_yield,Beam,5,680 / 102147,1.33618,
+beam_yield,Beam,5,680 / 102148,4.72506,
+beam_yield,Beam,5,680 / 102150,6.13978,
+beam_yield,Beam,4,681 / 102151,2.47934,
+beam_yield,Beam,4,681 / 102152,1.57394,
+beam_yield,Beam,4,681 / 102154,6.62344,
+beam_yield,Beam,3,682 / 102155,1.31268,
+beam_yield,Beam,3,682 / 102156,1.02705,
+beam_yield,Beam,3,682 / 102158,4.19785,
+beam_yield,Beam,2,683 / 102159,1.09091,
+beam_yield,Beam,2,683 / 102162,1.88394,
+beam_yield,Beam,10,685 / 102170,1.58382,
+beam_yield,Beam,9,686 / 102174,1.89431,
+beam_yield,Beam,8,687 / 102178,2.0294,
+beam_yield,Beam,7,688 / 102179,1.09936,
+beam_yield,Beam,7,688 / 102182,1.09927,
+beam_yield,Beam,6,689 / 102183,1.02128,
+beam_yield,Beam,6,689 / 102186,1.02677,
+beam_yield,Beam,4,691 / 102194,1.01304,
+beam_yield,Beam,10,695 / 102207,2.04737,
+beam_yield,Beam,10,695 / 102210,3.50226,
+beam_yield,Beam,9,696 / 102211,3.42977,
+beam_yield,Beam,9,696 / 102214,4.80711,
+beam_yield,Beam,8,697 / 102215,5.69647,
+beam_yield,Beam,8,697 / 102218,3.99898,
+beam_yield,Beam,7,698 / 102219,6.31609,
+beam_yield,Beam,7,698 / 102222,4.53056,
+beam_yield,Beam,6,699 / 102223,6.12185,
+beam_yield,Beam,6,699 / 102226,4.2963,
+beam_yield,Beam,5,700 / 102227,5.42274,
+beam_yield,Beam,5,700 / 102230,3.90545,
+beam_yield,Beam,4,701 / 102231,3.54722,
+beam_yield,Beam,4,701 / 102234,5.38348,
+beam_yield,Beam,3,702 / 102235,2.62023,
+beam_yield,Beam,3,702 / 102238,4.41769,
+beam_yield,Beam,2,703 / 102239,1.27151,
+beam_yield,Beam,2,703 / 102242,2.48049,
+beam_yield,Beam,10,705 / 102253,1.78663,
+beam_yield,Beam,9,706 / 102254,2.08056,
+beam_yield,Beam,9,706 / 102260,3.4728,
+beam_yield,Beam,8,707 / 102261,2.98729,
+beam_yield,Beam,8,707 / 102267,4.68042,
+beam_yield,Beam,7,708 / 102268,4.89058,
+beam_yield,Beam,7,708 / 102274,3.43981,
+beam_yield,Beam,6,709 / 102275,4.95559,
+beam_yield,Beam,6,709 / 102281,3.63208,
+beam_yield,Beam,5,710 / 102282,4.89238,
+beam_yield,Beam,5,710 / 102288,3.67454,
+beam_yield,Beam,4,711 / 102289,3.28156,
+beam_yield,Beam,4,711 / 102295,5.19175,
+beam_yield,Beam,3,712 / 102296,2.18687,
+beam_yield,Beam,3,712 / 102302,4.13702,
+beam_yield,Beam,2,713 / 102303,1.07407,
+beam_yield,Beam,2,713 / 102309,2.49404,
+beam_yield,Beam,10,715 / 102323,1.75751,
+beam_yield,Beam,9,716 / 102324,1.77466,
+beam_yield,Beam,9,716 / 102330,3.77145,
+beam_yield,Beam,8,717 / 102331,4.27865,
+beam_yield,Beam,8,717 / 102337,3.35326,
+beam_yield,Beam,7,718 / 102338,4.76363,
+beam_yield,Beam,7,718 / 102344,4.11007,
+beam_yield,Beam,6,719 / 102345,4.98014,
+beam_yield,Beam,6,719 / 102351,4.40324,
+beam_yield,Beam,5,720 / 102352,4.93214,
+beam_yield,Beam,5,720 / 102358,4.34468,
+beam_yield,Beam,4,721 / 102359,3.43733,
+beam_yield,Beam,4,721 / 102365,5.7285,
+beam_yield,Beam,3,722 / 102366,2.60146,
+beam_yield,Beam,3,722 / 102372,4.85057,
+beam_yield,Beam,2,723 / 102373,1.37828,
+beam_yield,Beam,2,723 / 102379,3.06934,
+beam_yield,Beam,10,725 / 102387,7.39558,
+beam_yield,Beam,10,725 / 102389,9.53048,
+beam_yield,Beam,10,725 / 102390,1.00689,
+beam_yield,Beam,9,726 / 102391,8.76239,
+beam_yield,Beam,9,726 / 102393,8.44994,
+beam_yield,Beam,9,726 / 102394,3.08548,
+beam_yield,Beam,8,727 / 102395,9.4872,
+beam_yield,Beam,8,727 / 102397,9.32371,
+beam_yield,Beam,8,727 / 102398,3.8133,
+beam_yield,Beam,7,728 / 102399,9.81404,
+beam_yield,Beam,7,728 / 102401,9.67611,
+beam_yield,Beam,7,728 / 102402,4.13293,
+beam_yield,Beam,10,729 / 102404,4.31005,
+beam_yield,Beam,10,729 / 102406,6.22578,
+beam_yield,Beam,9,730 / 102407,1.56223,
+beam_yield,Beam,9,730 / 102408,3.17416,
+beam_yield,Beam,9,730 / 102410,7.30199,
+beam_yield,Beam,8,731 / 102411,2.25805,
+beam_yield,Beam,8,731 / 102412,4.22234,
+beam_yield,Beam,8,731 / 102414,8.17164,
+beam_yield,Beam,7,732 / 102415,2.78905,
+beam_yield,Beam,7,732 / 102416,4.36458,
+beam_yield,Beam,7,732 / 102418,8.77766,
+beam_yield,Beam,10,733 / 102419,6.6821,
+beam_yield,Beam,10,733 / 102421,4.95447,
+beam_yield,Beam,9,734 / 102423,7.45543,
+beam_yield,Beam,9,734 / 102425,4.84608,
+beam_yield,Beam,9,734 / 102426,1.57274,
+beam_yield,Beam,8,735 / 102427,7.69823,
+beam_yield,Beam,8,735 / 102429,6.46346,
+beam_yield,Beam,8,735 / 102430,2.20588,
+beam_yield,Beam,7,736 / 102431,8.04834,
+beam_yield,Beam,7,736 / 102433,7.40203,
+beam_yield,Beam,7,736 / 102434,2.55786,
+beam_yield,Beam,2,737 / 102435,2.86361,
+beam_yield,Beam,2,737 / 102438,1.74055,
+beam_yield,Beam,10,739 / 102443,1.40387,
+beam_yield,Beam,10,739 / 102444,8.43548,
+beam_yield,Beam,10,739 / 102446,9.26579,
+beam_yield,Beam,9,740 / 102447,4.06921,
+beam_yield,Beam,9,740 / 102448,5.98198,
+beam_yield,Beam,9,740 / 102450,10.2345,
+beam_yield,Beam,8,741 / 102451,4.40285,
+beam_yield,Beam,8,741 / 102452,6.55292,
+beam_yield,Beam,8,741 / 102454,10.8412,
+beam_yield,Beam,7,742 / 102455,4.55356,
+beam_yield,Beam,7,742 / 102456,6.72099,
+beam_yield,Beam,7,742 / 102458,11.0312,
+beam_yield,Beam,2,743 / 102459,2.52824,
+beam_yield,Beam,2,743 / 102460,1.20083,
+beam_yield,Beam,2,743 / 102462,5.554,
+beam_yield,Beam,10,744 / 102463,2.35168,
+beam_yield,Beam,10,744 / 102466,4.43698,
+beam_yield,Beam,9,745 / 102467,3.60702,
+beam_yield,Beam,9,745 / 102470,5.69658,
+beam_yield,Beam,8,746 / 102471,5.87219,
+beam_yield,Beam,8,746 / 102474,4.92886,
+beam_yield,Beam,7,747 / 102475,6.26655,
+beam_yield,Beam,7,747 / 102478,5.31298,
+beam_yield,Beam,6,748 / 102479,6.28877,
+beam_yield,Beam,6,748 / 102482,5.33027,
+beam_yield,Beam,5,749 / 102483,5.85437,
+beam_yield,Beam,5,749 / 102486,4.88215,
+beam_yield,Beam,4,750 / 102487,3.66309,
+beam_yield,Beam,4,750 / 102490,5.70438,
+beam_yield,Beam,3,751 / 102491,2.47863,
+beam_yield,Beam,3,751 / 102494,4.49542,
+beam_yield,Beam,2,752 / 102495,1.10317,
+beam_yield,Beam,2,752 / 102498,2.461,
+beam_yield,Beam,10,754 / 102503,2.57335,
+beam_yield,Beam,10,754 / 102509,4.70316,
+beam_yield,Beam,9,755 / 102510,3.75468,
+beam_yield,Beam,9,755 / 102516,5.83278,
+beam_yield,Beam,8,756 / 102517,4.59275,
+beam_yield,Beam,8,756 / 102523,6.65844,
+beam_yield,Beam,7,757 / 102524,6.41843,
+beam_yield,Beam,7,757 / 102530,5.46736,
+beam_yield,Beam,6,758 / 102531,6.4219,
+beam_yield,Beam,6,758 / 102537,5.4632,
+beam_yield,Beam,5,759 / 102538,6.00471,
+beam_yield,Beam,5,759 / 102544,5.04191,
+beam_yield,Beam,4,760 / 102545,3.73449,
+beam_yield,Beam,4,760 / 102551,5.76929,
+beam_yield,Beam,3,761 / 102552,2.6197,
+beam_yield,Beam,3,761 / 102558,4.71509,
+beam_yield,Beam,2,762 / 102559,1.15969,
+beam_yield,Beam,2,762 / 102565,2.67588,
+beam_yield,Beam,10,764 / 102573,2.60658,
+beam_yield,Beam,10,764 / 102579,4.86056,
+beam_yield,Beam,9,765 / 102580,3.86581,
+beam_yield,Beam,9,765 / 102586,6.11006,
+beam_yield,Beam,8,766 / 102587,5.92568,
+beam_yield,Beam,8,766 / 102593,5.24391,
+beam_yield,Beam,7,767 / 102594,6.30171,
+beam_yield,Beam,7,767 / 102600,5.6173,
+beam_yield,Beam,6,768 / 102601,6.3032,
+beam_yield,Beam,6,768 / 102607,5.59113,
+beam_yield,Beam,5,769 / 102608,5.84664,
+beam_yield,Beam,5,769 / 102614,5.10393,
+beam_yield,Beam,4,770 / 102615,3.76631,
+beam_yield,Beam,4,770 / 102621,5.94046,
+beam_yield,Beam,3,771 / 102622,2.47807,
+beam_yield,Beam,3,771 / 102628,4.69319,
+beam_yield,Beam,2,772 / 102629,1.13218,
+beam_yield,Beam,2,772 / 102635,2.6866,
+beam_yield,Beam,2,775 / 102647,4.70286,
+beam_yield,Beam,2,775 / 102650,3.733,
+beam_yield,Beam,2,776 / 102654,3.28948,
+beam_yield,Beam,1,777 / 102658,1.84708,
+beam_yield,Beam,4,779 / 102663,6.20693,
+beam_yield,Beam,4,779 / 102665,4.8344,
+beam_yield,Beam,4,779 / 102666,3.87181,
+beam_yield,Beam,4,780 / 102670,2.83528,
+beam_yield,Beam,4,781 / 102671,1.22498,
+beam_yield,Beam,4,781 / 102672,1.03066,
+beam_yield,Beam,4,781 / 102674,3.73127,
+beam_yield,Beam,4,782 / 102675,1.8192,
+beam_yield,Beam,4,782 / 102676,8.96565,
+beam_yield,Beam,4,782 / 102678,9.66784,
+beam_yield,Beam,4,783 / 102679,1.64719,
+beam_yield,Beam,4,783 / 102680,5.7751,
+beam_yield,Beam,4,783 / 102682,7.73699,
+beam_yield,Beam,4,784 / 102683,7.89538,
+beam_yield,Beam,4,784 / 102685,6.52495,
+beam_yield,Beam,4,784 / 102686,5.24285,
+beam_yield,Beam,4,785 / 102687,5.69729,
+beam_yield,Beam,4,785 / 102689,1.92424,
+beam_yield,Beam,4,785 / 102690,1.53985,
+beam_yield,Beam,4,786 / 102691,3.30638,
+beam_yield,Beam,4,786 / 102693,1.01756,
+beam_yield,Beam,4,786 / 102694,1.15344,
+beam_yield,Beam,3,787 / 102695,4.88949,
+beam_yield,Beam,3,787 / 102697,3.28397,
+beam_yield,Beam,3,787 / 102698,2.67028,
+beam_yield,Beam,3,788 / 102699,6.56414,
+beam_yield,Beam,3,788 / 102701,5.11611,
+beam_yield,Beam,3,788 / 102702,4.35069,
+beam_yield,Beam,3,789 / 102703,3.71404,
+beam_yield,Beam,3,789 / 102706,1.08504,
+beam_yield,Beam,3,790 / 102707,2.04624,
+beam_yield,Beam,3,790 / 102710,1.14912,
+beam_yield,Beam,3,791 / 102711,2.51753,
+beam_yield,Beam,3,791 / 102712,1.21555,
+beam_yield,Beam,3,791 / 102714,5.62995,
+beam_yield,Beam,3,792 / 102715,4.42115,
+beam_yield,Beam,3,792 / 102716,1.84908,
+beam_yield,Beam,3,792 / 102718,7.63599,
+beam_yield,Beam,3,793 / 102719,1.0831,
+beam_yield,Beam,3,793 / 102722,1.79815,
+beam_yield,Beam,3,794 / 102726,1.61994,
+beam_yield,Beam,6,795 / 102727,7.8599,
+beam_yield,Beam,6,795 / 102729,9.30326,
+beam_yield,Beam,6,795 / 102730,2.59323,
+beam_yield,Beam,6,796 / 102732,1.33812,
+beam_yield,Beam,6,796 / 102734,3.93321,
+beam_yield,Beam,6,797 / 102735,1.7122,
+beam_yield,Beam,6,797 / 102736,1.51706,
+beam_yield,Beam,6,797 / 102738,4.63731,
+beam_yield,Beam,6,798 / 102739,1.21033,
+beam_yield,Beam,6,798 / 102740,11.7611,
+beam_yield,Beam,6,798 / 102742,11.1981,
+beam_yield,Beam,6,799 / 102743,1.12704,
+beam_yield,Beam,6,799 / 102744,8.42696,
+beam_yield,Beam,6,799 / 102746,9.08322,
+beam_yield,Beam,6,800 / 102747,4.24263,
+beam_yield,Beam,6,800 / 102749,1.65091,
+beam_yield,Beam,6,800 / 102750,1.318,
+beam_yield,Beam,6,801 / 102751,6.68641,
+beam_yield,Beam,6,801 / 102753,3.93746,
+beam_yield,Beam,6,801 / 102754,1.81182,
+beam_yield,Beam,6,802 / 102755,9.61081,
+beam_yield,Beam,6,802 / 102757,11.5207,
+beam_yield,Beam,6,802 / 102758,3.81878,
+beam_yield,Beam,5,803 / 102759,6.9274,
+beam_yield,Beam,5,803 / 102761,5.60711,
+beam_yield,Beam,5,803 / 102762,4.42591,
+beam_yield,Beam,5,804 / 102764,1.24023,
+beam_yield,Beam,5,804 / 102766,2.82375,
+beam_yield,Beam,5,805 / 102767,1.64059,
+beam_yield,Beam,5,805 / 102768,1.15885,
+beam_yield,Beam,5,805 / 102770,5.42478,
+beam_yield,Beam,5,806 / 102771,2.15053,
+beam_yield,Beam,5,806 / 102772,9.98048,
+beam_yield,Beam,5,806 / 102774,10.4501,
+beam_yield,Beam,5,807 / 102775,1.94258,
+beam_yield,Beam,5,807 / 102776,6.83104,
+beam_yield,Beam,5,807 / 102778,8.51367,
+beam_yield,Beam,5,808 / 102779,4.64721,
+beam_yield,Beam,5,808 / 102781,1.16258,
+beam_yield,Beam,5,808 / 102782,1.34132,
+beam_yield,Beam,5,809 / 102783,7.05062,
+beam_yield,Beam,5,809 / 102785,3.44225,
+beam_yield,Beam,5,809 / 102786,1.89257,
+beam_yield,Beam,5,810 / 102787,8.5276,
+beam_yield,Beam,5,810 / 102789,7.06924,
+beam_yield,Beam,5,810 / 102790,5.74003,
+beam_yield,Beam,10,811 / 102794,1.00827,
+beam_yield,Beam,8,813 / 102799,1.00084,
+beam_yield,Beam,7,814 / 102803,1.00453,
+beam_yield,Beam,10,821 / 102831,4.70479,
+beam_yield,Beam,10,821 / 102834,4.01972,
+beam_yield,Beam,9,822 / 102835,5.80826,
+beam_yield,Beam,9,822 / 102838,5.04273,
+beam_yield,Beam,8,823 / 102839,6.55197,
+beam_yield,Beam,8,823 / 102842,5.74846,
+beam_yield,Beam,7,824 / 102843,6.86723,
+beam_yield,Beam,7,824 / 102846,6.0517,
+beam_yield,Beam,2,825 / 102847,1.21125,
+beam_yield,Beam,2,825 / 102850,2.92144,
+beam_yield,Beam,4,827 / 102855,5.50768,
+beam_yield,Beam,4,827 / 102858,4.60359,
+beam_yield,Beam,3,828 / 102859,2.84094,
+beam_yield,Beam,3,828 / 102862,4.96626,
+beam_yield,Beam,6,829 / 102863,6.80977,
+beam_yield,Beam,6,829 / 102866,5.96045,
+beam_yield,Beam,5,830 / 102867,6.31765,
+beam_yield,Beam,5,830 / 102870,5.42195,
+beam_yield,Beam,8,833 / 102879,1.00903,
+beam_yield,Beam,8,833 / 102882,1.18898,
+beam_yield,Beam,7,834 / 102883,1.11242,
+beam_yield,Beam,7,834 / 102886,1.531,
+beam_yield,Beam,6,835 / 102887,1.13494,
+beam_yield,Beam,6,835 / 102890,1.57139,
+beam_yield,Beam,5,836 / 102894,1.13268,
+beam_yield,Beam,10,841 / 102911,1.91006,
+beam_yield,Beam,10,841 / 102914,1.52507,
+beam_yield,Beam,9,842 / 102915,3.41871,
+beam_yield,Beam,9,842 / 102918,2.84592,
+beam_yield,Beam,8,843 / 102919,4.56018,
+beam_yield,Beam,8,843 / 102922,4.05009,
+beam_yield,Beam,7,844 / 102923,5.4522,
+beam_yield,Beam,7,844 / 102926,4.79777,
+beam_yield,Beam,2,845 / 102927,1.24462,
+beam_yield,Beam,2,845 / 102930,3.05375,
+beam_yield,Beam,4,847 / 102935,4.97024,
+beam_yield,Beam,4,847 / 102938,4.17174,
+beam_yield,Beam,3,848 / 102939,2.61961,
+beam_yield,Beam,3,848 / 102942,4.88875,
+beam_yield,Beam,6,849 / 102943,5.73373,
+beam_yield,Beam,6,849 / 102946,5.14382,
+beam_yield,Beam,5,850 / 102947,5.568,
+beam_yield,Beam,5,850 / 102950,4.87359,
+beam_yield,Beam,9,862 / 102958,1.019,
+beam_yield,Beam,10,871 / 102991,3.20096,
+beam_yield,Beam,10,871 / 102994,4.7175,
+beam_yield,Beam,9,872 / 102995,4.33275,
+beam_yield,Beam,9,872 / 102998,5.86001,
+beam_yield,Beam,8,873 / 102999,5.18337,
+beam_yield,Beam,8,873 / 103002,6.67387,
+beam_yield,Beam,7,874 / 103003,5.5699,
+beam_yield,Beam,7,874 / 103006,6.99915,
+beam_yield,Beam,10,875 / 103007,2.31769,
+beam_yield,Beam,10,875 / 103010,4.0363,
+beam_yield,Beam,9,876 / 103011,3.68147,
+beam_yield,Beam,9,876 / 103014,5.24698,
+beam_yield,Beam,8,877 / 103015,4.51325,
+beam_yield,Beam,8,877 / 103018,6.13034,
+beam_yield,Beam,7,878 / 103019,4.99792,
+beam_yield,Beam,7,878 / 103022,6.57247,
+beam_yield,Beam,2,879 / 103023,1.21909,
+beam_yield,Beam,2,879 / 103026,2.9051,
+beam_yield,Beam,2,880 / 103027,1.64013,
+beam_yield,Beam,2,880 / 103030,3.47021,
+beam_yield,Beam,4,883 / 103039,3.92246,
+beam_yield,Beam,4,883 / 103042,5.36218,
+beam_yield,Beam,4,884 / 103043,4.34856,
+beam_yield,Beam,4,884 / 103046,5.79559,
+beam_yield,Beam,3,885 / 103047,2.17039,
+beam_yield,Beam,3,885 / 103050,6.67606,
+beam_yield,Beam,3,886 / 103051,1.62536,
+beam_yield,Beam,3,886 / 103054,6.04642,
+beam_yield,Beam,6,887 / 103055,5.06793,
+beam_yield,Beam,6,887 / 103058,6.60683,
+beam_yield,Beam,6,888 / 103059,5.57035,
+beam_yield,Beam,6,888 / 103062,6.98308,
+beam_yield,Beam,5,889 / 103063,4.65079,
+beam_yield,Beam,5,889 / 103066,6.17787,
+beam_yield,Beam,5,890 / 103067,5.09922,
+beam_yield,Beam,5,890 / 103070,6.55105,
+beam_yield,Beam,10,901 / 103111,1.65308,
+beam_yield,Beam,10,901 / 103114,1.01787,
+beam_yield,Beam,9,902 / 103115,2.16452,
+beam_yield,Beam,9,902 / 103118,1.26076,
+beam_yield,Beam,8,903 / 103119,3.46113,
+beam_yield,Beam,8,903 / 103122,2.19397,
+beam_yield,Beam,7,904 / 103123,4.03645,
+beam_yield,Beam,7,904 / 103126,2.738,
+beam_yield,Beam,10,905 / 103127,3.31352,
+beam_yield,Beam,10,905 / 103130,2.48223,
+beam_yield,Beam,9,906 / 103131,4.48915,
+beam_yield,Beam,9,906 / 103134,3.80976,
+beam_yield,Beam,8,907 / 103135,5.25896,
+beam_yield,Beam,8,907 / 103138,4.53023,
+beam_yield,Beam,7,908 / 103139,5.62213,
+beam_yield,Beam,7,908 / 103142,4.91014,
+beam_yield,Beam,2,909 / 103143,1.88719,
+beam_yield,Beam,2,909 / 103146,1.20244,
+beam_yield,Beam,2,910 / 103147,1.27111,
+beam_yield,Beam,4,913 / 103159,4.71604,
+beam_yield,Beam,4,913 / 103162,4.01596,
+beam_yield,Beam,4,914 / 103163,3.42416,
+beam_yield,Beam,4,914 / 103166,2.42072,
+beam_yield,Beam,3,915 / 103167,2.73057,
+beam_yield,Beam,3,915 / 103170,1.75886,
+beam_yield,Beam,3,916 / 103171,3.70947,
+beam_yield,Beam,3,916 / 103174,2.96328,
+beam_yield,Beam,6,917 / 103175,5.63787,
+beam_yield,Beam,6,917 / 103178,4.94216,
+beam_yield,Beam,6,918 / 103179,4.2491,
+beam_yield,Beam,6,918 / 103182,2.88801,
+beam_yield,Beam,5,919 / 103183,5.33945,
+beam_yield,Beam,5,919 / 103186,4.58201,
+beam_yield,Beam,5,920 / 103187,4.01788,
+beam_yield,Beam,5,920 / 103190,2.65337,
+beam_yield,Beam,19,1088 / 103349,1.01607,
+beam_yield,Beam,18,1089 / 103353,1.09081,
+beam_yield,Beam,17,1090 / 103357,1.17249,
+beam_yield,Beam,16,1091 / 103361,1.0185,
+beam_yield,Beam,11,1096 / 103381,1.37825,
+beam_yield,Beam,11,1096 / 103384,2.70962,
+beam_yield,Beam,20,1097 / 103385,1.33192,
+beam_yield,Beam,20,1097 / 103388,4.08355,
+beam_yield,Beam,19,1098 / 103389,1.58995,
+beam_yield,Beam,19,1098 / 103392,5.71608,
+beam_yield,Beam,16,1099 / 103393,2.07319,
+beam_yield,Beam,16,1099 / 103396,6.32492,
+beam_yield,Beam,15,1100 / 103397,2.02438,
+beam_yield,Beam,15,1100 / 103400,4.83898,
+beam_yield,Beam,14,1101 / 103401,1.07923,
+beam_yield,Beam,14,1101 / 103404,3.458,
+beam_yield,Beam,11,1104 / 103416,1.59038,
+beam_yield,Beam,20,1105 / 103417,1.02647,
+beam_yield,Beam,20,1105 / 103420,3.82848,
+beam_yield,Beam,19,1106 / 103421,1.16172,
+beam_yield,Beam,19,1106 / 103424,5.35414,
+beam_yield,Beam,16,1107 / 103425,1.66398,
+beam_yield,Beam,16,1107 / 103428,5.95045,
+beam_yield,Beam,15,1108 / 103429,1.65492,
+beam_yield,Beam,15,1108 / 103432,4.55955,
+beam_yield,Beam,14,1109 / 103433,1.00389,
+beam_yield,Beam,14,1109 / 103436,3.12248,
+beam_yield,Beam,21,1113 / 103452,2.51903,
+beam_yield,Beam,21,1114 / 103456,2.21151,
+beam_yield,Beam,22,1116 / 103464,1.17375,
+beam_yield,Beam,22,1117 / 103468,1.07329,
+beam_yield,Beam,17,1127 / 103505,2.33291,
+beam_yield,Beam,17,1127 / 103508,5.44087,
+beam_yield,Beam,17,1128 / 103509,2.86629,
+beam_yield,Beam,17,1128 / 103512,5.76112,
+beam_yield,Beam,18,1129 / 103513,2.07551,
+beam_yield,Beam,18,1129 / 103516,5.24152,
+beam_yield,Beam,18,1130 / 103517,2.61767,
+beam_yield,Beam,18,1130 / 103520,5.55254,
+beam_yield,Beam,11,1191 / 103611,1.04941,
+beam_yield,Beam,19,1193 / 103619,1.09363,
+beam_yield,Beam,16,1194 / 103623,1.27161,
+beam_yield,Beam,15,1195 / 103627,1.05432,
+beam_yield,Beam,11,1199 / 103643,1.3796,
+beam_yield,Beam,11,1199 / 103646,1.01508,
+beam_yield,Beam,19,1201 / 103651,1.17772,
+beam_yield,Beam,19,1201 / 103654,1.01854,
+beam_yield,Beam,16,1202 / 103655,1.72351,
+beam_yield,Beam,16,1202 / 103658,1.12546,
+beam_yield,Beam,15,1203 / 103659,1.43806,
+beam_yield,Beam,17,1222 / 103735,1.50771,
+beam_yield,Beam,17,1222 / 103738,1.96138,
+beam_yield,Beam,17,1223 / 103739,1.18899,
+beam_yield,Beam,17,1223 / 103742,1.4449,
+beam_yield,Beam,18,1224 / 103743,1.29658,
+beam_yield,Beam,18,1224 / 103746,1.61115,
+beam_yield,Beam,18,1225 / 103747,1.08357,
+beam_yield,Beam,18,1225 / 103750,1.20801,
+column_axial,Column,10,51,1.0052955292570678,3.5725
+column_axial,Column,9,52,1.037990138067061,3.57
+column_axial,Column,8,53,1.0680841551610782,3.565
+column_axial,Column,7,54,1.0954250493096647,3.5625
+column_axial,Column,6,55,1.120836620644313,3.5575
+column_axial,Column,5,56,1.1446952662721892,3.5525
+column_axial,Column,4,57,1.1665032873109795,3.5475
+column_axial,Column,3,58,1.1980223537146613,3.4525
+column_axial,Column,2,59,1.2252646285338593,3.45
+column_axial,Column,1,60,1.2472258382642998,3.45
+column_axial,Column,9,72,1.008680144641683,4.81
+column_axial,Column,8,73,1.054973372781065,4.81
+column_axial,Column,7,74,1.1013813280736358,4.81
+column_axial,Column,6,75,1.147405654174885,4.81
+column_axial,Column,5,76,1.1903343195266272,4.81
+column_axial,Column,4,77,1.227765943458251,4.81
+column_axial,Column,3,78,1.2621357659434582,4.8125
+column_axial,Column,2,79,1.289457264957265,4.81
+column_axial,Column,1,80,1.3112708744247206,4.81
+column_axial,Column,9,92,1.013714990138067,3.59
+column_axial,Column,8,93,1.046050295857988,3.5875
+column_axial,Column,7,94,1.0766213017751478,3.585
+column_axial,Column,6,95,1.1051124260355027,3.5825
+column_axial,Column,5,96,1.1297416173570018,3.5825
+column_axial,Column,4,97,1.153714332675871,3.58
+column_axial,Column,3,98,1.1771850756081526,3.58
+column_axial,Column,2,99,1.197242274819198,3.58
+column_axial,Column,1,100,1.2153842866535174,3.58
+column_axial,Column,8,113,1.0054270216962524,4.7725
+column_axial,Column,7,114,1.0472767915844838,4.7725
+column_axial,Column,6,115,1.0882090729783038,4.7725
+column_axial,Column,5,116,1.1242297830374752,4.7725
+column_axial,Column,4,117,1.1579881656804734,4.77
+column_axial,Column,3,118,1.1902744904667981,4.7725
+column_axial,Column,2,119,1.215431295200526,4.77
+column_axial,Column,1,120,1.2367564102564101,4.77
+column_axial,Column,9,212,1.0236863905325444,3.61
+column_axial,Column,8,213,1.0604099276791583,3.6075
+column_axial,Column,7,214,1.0951965811965811,3.605
+column_axial,Column,6,215,1.1281692965154504,3.605
+column_axial,Column,5,216,1.1584967126890204,3.605
+column_axial,Column,4,217,1.1842186061801447,3.6025
+column_axial,Column,3,218,1.209059171597633,3.6025
+column_axial,Column,2,219,1.230302432610125,3.6025
+column_axial,Column,1,220,1.2487975016436554,3.6025
+column_axial,Column,8,233,1.026818211702827,4.675
+column_axial,Column,7,234,1.0689855358316898,4.675
+column_axial,Column,6,235,1.1108750821827744,4.6725
+column_axial,Column,5,236,1.1502449046679815,4.67
+column_axial,Column,4,237,1.1846525312294542,4.6675
+column_axial,Column,3,238,1.2176771860618014,4.665
+column_axial,Column,2,239,1.2452360289283366,4.665
+column_axial,Column,1,240,1.2672047994740303,4.665
+column_axial,Column,9,952,1.0259625246548323,4.9625
+column_axial,Column,8,953,1.0693839579224194,4.965
+column_axial,Column,7,954,1.1123734385272848,4.965
+column_axial,Column,6,955,1.1542383300460224,4.9675
+column_axial,Column,5,956,1.1942623274161734,4.9675
+column_axial,Column,4,957,1.2317047994740302,4.97
+column_axial,Column,3,958,1.2632094017094018,4.97
+column_axial,Column,2,959,1.2895016436554898,4.97
+column_axial,Column,1,960,1.3092744904667981,4.97
+column_axial,Column,8,978,1.0299030243261014,4.2075
+column_axial,Column,7,979,1.0772218934911242,4.2125
+column_axial,Column,6,980,1.1234526627218935,4.2175
+column_axial,Column,5,981,1.168266929651545,4.225
+column_axial,Column,4,982,1.2118385930309006,4.2325
+column_axial,Column,3,983,1.2510923734385273,4.274375
+column_axial,Column,2,984,1.2881755424063117,4.28
+column_axial,Column,1,985,1.3143129520052597,4.285
+column_axial,Column,8,1003,1.018835305719921,3.5475
+column_axial,Column,7,1004,1.0482652859960553,3.54
+column_axial,Column,6,1005,1.0774546351084813,3.465
+column_axial,Column,5,1006,1.1150874424720578,3.4575
+column_axial,Column,4,1007,1.1510525969756737,3.4525
+column_axial,Column,3,1008,1.1818856015779093,3.4475
+column_axial,Column,2,1009,1.2075358316896778,3.445
+column_axial,Column,1,1010,1.2264142011834318,3.4425
+column_axial,Column,9,1027,1.019499671268902,3.7525
+column_axial,Column,8,1028,1.058852071005917,3.7525
+column_axial,Column,7,1029,1.09667258382643,3.7525
+column_axial,Column,6,1030,1.132481591058514,3.7525
+column_axial,Column,5,1031,1.1658852728468114,3.7525
+column_axial,Column,4,1032,1.1966923076923075,3.7525
+column_axial,Column,3,1033,1.2226226166995398,3.7525
+column_axial,Column,2,1034,1.245473044049967,3.7525
+column_axial,Column,1,1035,1.2632984878369493,3.7525
+column_axial,Column,3,1053,1.0025069033530571,3.8875
+column_axial,Column,2,1054,1.02937902695595,3.8875
+column_axial,Column,1,1055,1.0504388560157791,3.89
+column_axial,Column,5,1071,1.0026998685075608,4.0975
+column_axial,Column,4,1072,1.040603550295858,4.0975
+column_axial,Column,3,1073,1.0735447074293227,4.1
+column_axial,Column,2,1074,1.1018303747534517,4.1
+column_axial,Column,1,1075,1.1239312952005258,4.1
+column_axial,Column,3,1168,1.0194197896120973,5.1475
+column_axial,Column,2,1169,1.0468244575936885,5.1475
+column_axial,Column,1,1170,1.0676804733727812,5.1475
+coupling_design_ref,Coupling beam,25,450,1.1494290065403507,4.0025
+coupling_design_ref,Coupling beam,25,573,1.1494290065403507,4.005
+coupling_design_ref,Coupling beam,25,698,1.1494290065403507,4.005
+coupling_design_ref,Coupling beam,25,823,1.1494290065403507,3.845
+coupling_design_ref,Coupling beam,22,453,1.149425579727484,3.995
+coupling_design_ref,Coupling beam,22,576,1.149425579727484,3.985
+coupling_design_ref,Coupling beam,22,701,1.143152154277534,3.9725
+coupling_design_ref,Coupling beam,22,826,1.149425579727484,3.975
+coupling_design_ref,Coupling beam,21,454,1.1494301676286343,3.9875
+coupling_design_ref,Coupling beam,21,577,1.1494305205441073,3.9775
+coupling_design_ref,Coupling beam,21,702,1.1494294617976881,3.97
+coupling_design_ref,Coupling beam,21,827,1.1494298147131612,3.97
+coupling_design_ref,Coupling beam,20,455,1.1494344026143115,3.98
+coupling_design_ref,Coupling beam,20,578,1.1494354613607307,3.975
+coupling_design_ref,Coupling beam,20,703,1.1494340496988384,3.9725
+coupling_design_ref,Coupling beam,20,828,1.1494344026143115,3.97
+coupling_design_ref,Coupling beam,19,456,1.1494386375999888,3.9775
+coupling_design_ref,Coupling beam,19,579,1.149439343430935,3.975
+coupling_design_ref,Coupling beam,19,704,1.1494375788535693,3.9775
+coupling_design_ref,Coupling beam,19,829,1.1494379317690426,3.9725
+coupling_design_ref,Coupling beam,18,457,1.1494411080083005,3.985
+coupling_design_ref,Coupling beam,18,580,1.1494418138392468,3.9825
+coupling_design_ref,Coupling beam,18,705,1.1494400492618813,3.9825
+coupling_design_ref,Coupling beam,18,830,1.1494404021773543,3.9775
+coupling_design_ref,Coupling beam,17,458,1.1494432633878156,3.9875
+coupling_design_ref,Coupling beam,17,581,1.1494441242020685,3.985
+coupling_design_ref,Coupling beam,17,706,1.1494409678831412,3.9875
+coupling_design_ref,Coupling beam,17,831,1.149441828697394,3.9825
+coupling_design_ref,Coupling beam,16,459,1.1494415417593098,3.995
+coupling_design_ref,Coupling beam,16,582,1.1494429764497314,3.9925
+coupling_design_ref,Coupling beam,16,707,1.1494398201308038,3.9975
+coupling_design_ref,Coupling beam,16,832,1.1494409678831412,3.995
+coupling_design_ref,Coupling beam,15,460,1.1494375246261295,4.0025
+coupling_design_ref,Coupling beam,15,583,1.149438959316551,4.005
+coupling_design_ref,Coupling beam,15,708,1.149437237688045,4.015
+coupling_design_ref,Coupling beam,15,833,1.149438098502298,4.0175
+coupling_design_ref,Coupling beam,14,461,1.1494297772978528,4.0175
+coupling_design_ref,Coupling beam,14,584,1.1494312119882746,4.0175
+coupling_design_ref,Coupling beam,14,709,1.1494300642359372,4.0225
+coupling_design_ref,Coupling beam,14,834,1.1494312119882746,4.0275
+coupling_design_ref,Coupling beam,12,463,1.1494266209789255,4.255
+coupling_design_ref,Coupling beam,12,586,1.149428055669347,4.2525
+coupling_design_ref,Coupling beam,12,711,1.1494283426074312,4.255
+coupling_design_ref,Coupling beam,12,836,1.1494292034216842,4.255
+coupling_design_ref,Coupling beam,11,464,1.1494401070688882,4.2475
+coupling_design_ref,Coupling beam,11,587,1.1494412548212254,4.2425
+coupling_design_ref,Coupling beam,11,712,1.1494403940069724,4.2475
+coupling_design_ref,Coupling beam,11,837,1.1494415417593098,4.2475
+coupling_design_ref,Coupling beam,10,465,1.149446333687588,4.2325
+coupling_design_ref,Coupling beam,10,588,1.1494481365059406,4.2325
+coupling_design_ref,Coupling beam,10,713,1.149446333687588,4.235
+coupling_design_ref,Coupling beam,10,838,1.1494476858013525,4.235
+coupling_design_ref,Coupling beam,9,466,1.1494537703132925,4.225
+coupling_design_ref,Coupling beam,9,589,1.1494560238362332,4.2225
+coupling_design_ref,Coupling beam,9,714,1.1494535449609984,4.225
+coupling_design_ref,Coupling beam,9,839,1.149454897074763,4.225
+coupling_design_ref,Coupling beam,8,467,1.1494589534160562,4.2175
+coupling_design_ref,Coupling beam,8,590,1.1494614322912908,4.215
+coupling_design_ref,Coupling beam,8,715,1.149458728063762,4.2175
+coupling_design_ref,Coupling beam,8,840,1.1494603055298205,4.215
+coupling_design_ref,Coupling beam,7,468,1.1494618829958791,4.21
+coupling_design_ref,Coupling beam,7,591,1.149464587223408,4.205
+coupling_design_ref,Coupling beam,7,716,1.1494618829958791,4.21
+coupling_design_ref,Coupling beam,7,841,1.1494634604619376,4.20375
+coupling_design_ref,Coupling beam,6,469,1.1494623337004672,4.2
+coupling_design_ref,Coupling beam,6,592,1.149464812575702,4.195
+coupling_design_ref,Coupling beam,6,717,1.1494627844050553,4.2
+coupling_design_ref,Coupling beam,6,842,1.1494636858142315,4.1925
+coupling_design_ref,Coupling beam,5,470,1.1494612069389967,4.285
+coupling_design_ref,Coupling beam,5,593,1.1494632351096434,4.285
+coupling_design_ref,Coupling beam,5,718,1.1494603055298205,4.1875
+coupling_design_ref,Coupling beam,5,843,1.1494612069389967,4.18
+coupling_design_ref,Coupling beam,4,471,1.149458277359174,4.2875
+coupling_design_ref,Coupling beam,4,594,1.1494600801775265,4.2875
+coupling_design_ref,Coupling beam,4,719,1.1494566998931155,4.2775
+coupling_design_ref,Coupling beam,4,844,1.1494566998931155,4.17
+coupling_design_ref,Coupling beam,3,472,1.1494526435518222,4.295
+coupling_design_ref,Coupling beam,3,595,1.1494542210178806,4.2925
+coupling_design_ref,Coupling beam,3,720,1.1494508407334696,4.2875
+coupling_design_ref,Coupling beam,3,845,1.1494506153811754,4.2775
+coupling_design_ref,Coupling beam,2,473,1.1494434041077652,4.31
+coupling_design_ref,Coupling beam,2,596,1.1494443055169414,4.3075
+coupling_design_ref,Coupling beam,2,721,1.149442051994001,4.3225
+coupling_design_ref,Coupling beam,2,846,1.1494413759371185,4.295
+coupling_design_ref,Coupling beam,1,351,1.1494292069132386,4.325
+coupling_design_ref,Coupling beam,1,474,1.1494294322655327,4.32
+coupling_design_ref,Coupling beam,1,597,1.1494285308563565,4.325
+coupling_design_ref,Coupling beam,1,722,1.1494283055040624,4.3225
+coupling_shear,Coupling beam,25,450,1.0000032356901054,4.0025
+coupling_shear,Coupling beam,25,573,1.0000032356901054,4.005
+coupling_shear,Coupling beam,25,698,1.0000032356901054,4.005
+coupling_shear,Coupling beam,25,823,1.0000032356901054,3.845
+coupling_shear,Coupling beam,22,453,1.0000002543629112,3.995
+coupling_shear,Coupling beam,22,576,1.0000002543629112,3.985
+coupling_shear,Coupling beam,22,826,1.0000002543629112,3.975
+coupling_shear,Coupling beam,21,454,1.0000042458369118,3.9875
+coupling_shear,Coupling beam,21,577,1.0000045528733734,3.9775
+coupling_shear,Coupling beam,21,702,1.0000036317639887,3.97
+coupling_shear,Coupling beam,21,827,1.0000039388004502,3.97
+coupling_shear,Coupling beam,20,455,1.0000079302744511,3.98
+coupling_shear,Coupling beam,20,578,1.0000088513838359,3.975
+coupling_shear,Coupling beam,20,703,1.0000076232379895,3.9725
+coupling_shear,Coupling beam,20,828,1.0000079302744511,3.97
+coupling_shear,Coupling beam,19,456,1.0000116147119904,3.9775
+coupling_shear,Coupling beam,19,579,1.0000122287849136,3.975
+coupling_shear,Coupling beam,19,704,1.0000106936026054,3.9775
+coupling_shear,Coupling beam,19,829,1.0000110006390672,3.9725
+coupling_shear,Coupling beam,18,457,1.0000137639672215,3.985
+coupling_shear,Coupling beam,18,580,1.0000143780401447,3.9825
+coupling_shear,Coupling beam,18,705,1.0000128428578368,3.9825
+coupling_shear,Coupling beam,18,830,1.0000131498942983,3.9775
+coupling_shear,Coupling beam,17,458,1.0000156391473995,3.9875
+coupling_shear,Coupling beam,17,581,1.0000163880557997,3.985
+coupling_shear,Coupling beam,17,706,1.0000136420583328,3.9875
+coupling_shear,Coupling beam,17,831,1.0000143909667327,3.9825
+coupling_shear,Coupling beam,16,459,1.0000141413305994,3.995
+coupling_shear,Coupling beam,16,582,1.0000153895112662,3.9925
+coupling_shear,Coupling beam,16,707,1.0000126435137993,3.9975
+coupling_shear,Coupling beam,16,832,1.0000136420583328,3.995
+coupling_shear,Coupling beam,15,460,1.0000106464247325,4.0025
+coupling_shear,Coupling beam,15,583,1.0000118946053993,4.005
+coupling_shear,Coupling beam,15,708,1.0000103967885992,4.015
+coupling_shear,Coupling beam,15,833,1.0000111456969993,4.0175
+coupling_shear,Coupling beam,14,461,1.000003906249132,4.0175
+coupling_shear,Coupling beam,14,584,1.0000051544297988,4.0175
+coupling_shear,Coupling beam,14,709,1.0000041558852655,4.0225
+coupling_shear,Coupling beam,14,834,1.0000051544297988,4.0275
+coupling_shear,Coupling beam,12,463,1.0000011602516652,4.255
+coupling_shear,Coupling beam,12,586,1.0000024084323318,4.2525
+coupling_shear,Coupling beam,12,711,1.0000026580684651,4.255
+coupling_shear,Coupling beam,12,836,1.0000034069768653,4.255
+coupling_shear,Coupling beam,11,464,1.0000128931499328,4.2475
+coupling_shear,Coupling beam,11,587,1.000013891694466,4.2425
+coupling_shear,Coupling beam,11,712,1.000013142786066,4.2475
+coupling_shear,Coupling beam,11,837,1.0000141413305994,4.2475
+coupling_shear,Coupling beam,10,465,1.0000183103082019,4.2325
+coupling_shear,Coupling beam,10,588,1.0000198787601684,4.2325
+coupling_shear,Coupling beam,10,713,1.0000183103082019,4.235
+coupling_shear,Coupling beam,10,838,1.000019486647177,4.235
+coupling_shear,Coupling beam,9,466,1.0000247801725646,4.225
+coupling_shear,Coupling beam,9,589,1.0000267407375232,4.2225
+coupling_shear,Coupling beam,9,714,1.0000245841160689,4.225
+coupling_shear,Coupling beam,9,839,1.000025760455044,4.225
+coupling_shear,Coupling beam,8,467,1.0000292894719691,4.2175
+coupling_shear,Coupling beam,8,590,1.0000314460934232,4.215
+coupling_shear,Coupling beam,8,715,1.0000290934154732,4.2175
+coupling_shear,Coupling beam,8,840,1.000030465810944,4.215
+coupling_shear,Coupling beam,7,468,1.000031838206415,4.21
+coupling_shear,Coupling beam,7,591,1.000034190884365,4.205
+coupling_shear,Coupling beam,7,716,1.000031838206415,4.21
+coupling_shear,Coupling beam,7,841,1.0000332106018859,4.20375
+coupling_shear,Coupling beam,6,469,1.0000322303194067,4.2
+coupling_shear,Coupling beam,6,592,1.000034386940861,4.195
+coupling_shear,Coupling beam,6,717,1.0000326224323983,4.2
+coupling_shear,Coupling beam,6,842,1.0000334066583818,4.1925
+coupling_shear,Coupling beam,5,470,1.0000312500369273,4.285
+coupling_shear,Coupling beam,5,593,1.00003301454539,4.285
+coupling_shear,Coupling beam,5,718,1.000030465810944,4.1875
+coupling_shear,Coupling beam,5,843,1.0000312500369273,4.18
+coupling_shear,Coupling beam,4,471,1.0000287013024813,4.2875
+coupling_shear,Coupling beam,4,594,1.0000302697544483,4.2875
+coupling_shear,Coupling beam,4,719,1.0000273289070105,4.2775
+coupling_shear,Coupling beam,4,844,1.0000273289070105,4.17
+coupling_shear,Coupling beam,3,472,1.0000237998900854,4.295
+coupling_shear,Coupling beam,3,595,1.0000251722855562,4.2925
+coupling_shear,Coupling beam,3,720,1.0000222314381186,4.2875
+coupling_shear,Coupling beam,3,845,1.000022035381623,4.2775
+coupling_shear,Coupling beam,2,473,1.000015761573756,4.31
+coupling_shear,Coupling beam,2,596,1.0000165457997392,4.3075
+coupling_shear,Coupling beam,2,721,1.000014585234781,4.3225
+coupling_shear,Coupling beam,2,846,1.0000139970652933,4.295
+coupling_shear,Coupling beam,1,351,1.0000034100145179,4.325
+coupling_shear,Coupling beam,1,474,1.0000036060710138,4.32
+coupling_shear,Coupling beam,1,597,1.0000028218450303,4.325
+coupling_shear,Coupling beam,1,722,1.0000026257885344,4.3225
+brace_design_tension,Brace,13,858,1.011965748040282,4.255
+brace_design_tension,Brace,13,930,1.0084054076580986,3.85
+brace_design_tension,Brace,13,1227,1.0241387207991601,5.105
+brace_design_tension,Brace,13,1228,1.0556882023032037,4.1875
+brace_design_tension,Brace,13,1233,1.0038680001471119,3.48
+brace_design_tension,Brace,13,1234,1.0425841573440264,4.9225
+brace_design_tension,Brace,13,1238,1.030835965209917,4.4625
+brace_design_tension,Brace,13,1365,1.0264370033136254,3.4925
+brace_design_tension,Brace,13,1366,1.054787036196369,4.715
+brace_compression,Brace,13,929,1.0277560793822538,4.2575
+brace_compression,Brace,13,931,1.069028350359797,3.815
+brace_compression,Brace,13,1226,1.0689445070520989,5.085
+brace_compression,Brace,13,1229,1.0647102764542224,4.015
+brace_compression,Brace,13,1232,1.074402113723382,3.3425
+brace_compression,Brace,13,1235,1.070311576360626,4.665
+brace_compression,Brace,13,1236,1.0842509994788385,3.74
+brace_compression,Brace,13,1239,1.0656040329600176,4.19
+brace_compression,Brace,13,1364,1.0744984506617243,3.4825
+brace_compression,Brace,13,1367,1.088119387487442,4.635
+brace_design_compression,Brace,25,1324,1.0217175268083556,3.6225
+brace_design_compression,Brace,25,1328,1.005993202231511,3.6825
+brace_design_compression,Brace,13,929,1.1305316873204794,4.2575
+brace_design_compression,Brace,13,931,1.1759311853957768,3.815
+brace_design_compression,Brace,13,1226,1.175838957757309,5.085
+brace_design_compression,Brace,13,1227,1.0127098518525142,4.02
+brace_design_compression,Brace,13,1229,1.1711813040996448,4.015
+brace_design_compression,Brace,13,1232,1.1818423250957202,3.3425
+brace_design_compression,Brace,13,1235,1.1773427339966887,4.665
+brace_design_compression,Brace,13,1236,1.1926760994267225,3.74
+brace_design_compression,Brace,13,1239,1.1721644362560195,4.19
+brace_design_compression,Brace,13,1242,1.005997409058535,3.5225
+brace_design_compression,Brace,13,1245,1.083785731609205,4.725
+brace_design_compression,Brace,13,1289,1.0042656213615204,4.7225
+brace_design_compression,Brace,13,1364,1.1819482957278968,3.4825
+brace_design_compression,Brace,13,1367,1.1969313262361863,4.635
+plate_nmv,Steel plate,1,X6_Z0-2.5_X6-8@0,1.367932520162493,4.362499999999965
+plate_nmv,Steel plate,1,X6_Z0-2.5_X10-14@0,1.2110441448309635,4.364999999999965
+plate_nmv,Steel plate,1,X6_Z0-2.5_X16-18@0,1.2521201868776985,4.367499999999965
+plate_nmv,Steel plate,2,X6_Z4-6.5_X16-18@4,1.0855972991324616,4.3699999999999655
+plate_nmv,Steel plate,1,X12_Z0-2.5_X10-14@0,1.090721738555535,4.354999999999965
+plate_nmv,Steel plate,1,X12_Z0-2.5_X16-18@0,1.2816653797964057,4.349999999999966
+rc_stress,Shear wall,7,X6_Z24-26.5_X16-18@24,1.0155452556931936,4.154999999999968
+rc_stress,Shear wall,8,X6_Z28-30.5_X16-18@28,1.092113136126574,4.207499999999968
+rc_stress,Shear wall,9,X6_Z32-34.5_X16-18@32,1.1417331874249677,4.217499999999967
+rc_stress,Shear wall,10,X6_Z36-38.5_X16-18@36,1.113768156860896,4.224999999999968
+rc_stress,Shear wall,11,X6_Z40-42.5_X10-14@40,1.0383613814404091,3.872499999999974
+rc_stress,Shear wall,11,X6_Z40-42.5_X16-18@40,1.0866881809185984,4.2349999999999675
+rc_stress,Shear wall,13,X6_Z48-50.3_X10-14@48,1.2059530341375027,3.8474999999999744
+rc_stress,Shear wall,13,X6_Z48-50.3_X10-14@50.3,1.2580552907412939,3.8474999999999744
+rc_stress,Shear wall,1,X12_Z0-2.5_X6-8@0,1.107479314104292,5.054999999999958
+rc_stress,Shear wall,3,X12_Z8-10.5_X10-14@8,1.0028130050737345,4.919999999999961
+rc_stress,Shear wall,7,X12_Z24-26.5_X6-8@24,1.298955958993089,5.154999999999957
+rc_stress,Shear wall,7,X12_Z24-26.5_X10-14@24,1.0034769638282333,5.152499999999957
+rc_stress,Shear wall,8,X12_Z28-30.5_X6-8@28,1.552166055832201,5.2324999999999555
+rc_stress,Shear wall,8,X12_Z28-30.5_X10-14@28,1.2167491462908677,4.97749999999996
+rc_stress,Shear wall,9,X12_Z32-34.5_X6-8@32,1.2155036394932757,5.274999999999956
+rc_stress,Shear wall,9,X12_Z32-34.5_X10-14@32,1.364703546207398,4.972499999999959
+rc_stress,Shear wall,10,X12_Z36-38.5_X10-14@36,1.0214442081878805,5.007499999999959
+rc_stress,Shear wall,13,X12_Z48-50.3_X10-14@50.3,1.037714151848865,4.03749999999997
+rc_stress,Shear wall,6,Y6_Z20-24_X6-12@20,1.0247293945638878,3.342499999999985
+rc_stress,Shear wall,13,Y6_Z48-51.8_X6-12@48,1.0431244574940215,3.529999999999981
+rc_stress,Shear wall,4,Y12_Z12-16_X6-12@12,1.0122553097334743,3.3324999999999854
+rc_stress,Shear wall,5,Y12_Z16-20_X6-12@16,1.0742648121752836,3.339999999999985
+rc_stress,Shear wall,6,Y12_Z20-24_X6-12@20,1.166195032076709,3.3374999999999853
+rc_stress,Shear wall,7,Y12_Z24-28_X6-12@24,1.203699645366037,3.347499999999985
+rc_stress,Shear wall,8,Y12_Z28-32_X6-12@28,1.1578222140460908,3.3649999999999847
+rc_stress,Shear wall,9,Y12_Z32-36_X6-12@32,1.0635189576548352,3.3824999999999843
+rc_stress,Shear wall,13,Y12_Z48-51.8_X6-12@48,1.2120322165922242,4.549999999999963
+rc_stress,Shear wall,25,Y12_Z95.8-99.6_X6-12@95.8,1.0999653125572706,3.6574999999999784
+rc_stress,Shear wall,2,Y18_Z4-8_X6-12@4,1.0587882338754628,4.342499999999966
+rc_stress,Shear wall,3,Y18_Z8-12_X6-12@8,1.0323967854249132,4.337499999999966
+rc_stress,Shear wall,4,Y18_Z12-16_X6-12@12,1.0383700952913408,4.352499999999965
+rc_stress,Shear wall,6,Y18_Z20-24_X6-12@20,1.0119776597964867,4.379999999999965
+rc_stress,Shear wall,13,Y18_Z48-51.8_X6-12@48,1.1414567285956443,4.592499999999963

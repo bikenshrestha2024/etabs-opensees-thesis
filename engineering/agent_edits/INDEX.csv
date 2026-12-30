@@ -1057,6 +1057,7 @@ Date,Editor,Model,Title,Path
 2026-12-30,Claude Code,Claude Opus 5.6,"Use the Trial 1 beams in all layouts M0 to M6, check every member with one common set of bars, and prepare the nonlinear runs",engineering/agent_edits/2026-12-30/20261230_TRIAL1_ALL_LAYOUTS.json
 2026-12-30,Claude Code,Claude Opus 5.6,"Start one short nonlinear run of Trial 1 (M5, Gorkha XY) with verified bars. All other runs stay paused",engineering/agent_edits/2026-12-30/20261230_TRIAL1_NONLINEAR_START.json
 2026-12-30,Claude Code,Claude Opus 5.6,"Show the runs of trial buildings in the run form and the command line, and write the Trial 1 building for both Studios and Revit",engineering/agent_edits/2026-12-30/20261230_TRIAL_RUNS_IN_FORM.json
+2026-12-30,Codex,GPT-6,"Issue 75. Verify the nine M5 Kocaeli YX reference groups and the original Gorkha console, add signed trial review to Studio and stage the ma",engineering/agent_edits/2026-12-30/kocaeli_review49.json
 2026-12-30,Codex,GPT-6,"Issue 75. Keep live trials visible during terminal-dependent and windowless launches, expose Windows hibernation and publish the M5 L5R40 Ko",engineering/agent_edits/2026-12-30/live_trials_review48.json
 2026-12-30,Codex,GPT-6,Issue 75. Stage the isolated M5 receiver worker for 19 windows per arm without disturbing the L5R40 or T1 jobs,engineering/agent_edits/2026-12-30/receiver_worker.json
 2026-12-30,Codex,GPT-6,"Issue 75. Review 43. Verify Kocaeli XY results and L5 model inputs for the eight-earthquake, seven-layout diagnostic",engineering/agent_edits/2026-12-30/review_43.json
