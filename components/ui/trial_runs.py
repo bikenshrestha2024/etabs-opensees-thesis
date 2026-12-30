@@ -244,14 +244,14 @@ def runs(outputs):
     return [(name, saved) for _, name, saved in sorted(found, key=lambda r: -r[0])]
 
 
-def monitor(parent, outputs, *, selected=None, show_gorkha=False):
+def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=False):
     """Open a trial reader with no solver, queue owner or power action on startup. [REF docs/source/components/ui/trial_runs.py.md]"""
     import tkinter as tk
     from tkinter import ttk
     from components.ui.studio_damped_nltha import COLUMNS, result_row
     from components.ui.studio_hibernate import add_hibernate_button
     from components.ui.output_folder import open_folder
-    from components.ui import trial_comparison, trial_review, trial_sizes, trial_gorkha
+    from components.ui import damper_review, trial_comparison, trial_review, trial_sizes, trial_gorkha
 
     if parent is not None:
         owner = parent.winfo_toplevel()
@@ -263,6 +263,8 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False):
                 win.select_trial(selected)
             if show_gorkha:
                 win.show_gorkha()
+            if show_dampers:
+                win.show_dampers()
             return win
         win = tk.Toplevel(owner, name="trial_monitor")
     else:
@@ -290,6 +292,8 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False):
     book.add(comparison.box, text="  All running trials  ")
     gorkha = trial_gorkha.Members(book, outputs, sizes.pool)
     book.add(gorkha.box, text="  M5 Gorkha XY · All members  ")
+    dampers = damper_review.Dampers(book, Path(outputs, QUEUE))
+    book.add(dampers.box, text="  Dampers M2 / M4 / M6  ")
     book.add(split, text="  Progress and individual sizes  ")
     split.add(panel, weight=1)
     split.add(sizes.box, weight=3)
@@ -339,8 +343,12 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False):
 
     win.select_trial = select_trial
     win.show_gorkha = lambda: book.select(gorkha.box)
+    win.show_dampers = lambda: book.select(dampers.box)
 
     def review(event=None):
+        if not event and book.select() == str(dampers.box):
+            dampers.show_checks()
+            return
         if not event and book.select() == str(gorkha.box):
             gorkha.checks()
             return
@@ -398,9 +406,11 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False):
             if progress:
                 note += "   |   " + progress
             notice.configure(text=note, foreground="#8d4100" if "Keep" in note else "#09576b")
-            rows, active, states = [], [], {}
+            rows, active, states, damped = [], [], {}, []
             for name, saved in trials:
                 row = dict(zip(COLUMNS, result_row(name, saved, alive=alive)))
+                if saved["folder"].is_relative_to(dampers.queue / "Runs"):
+                    damped.append((saved["card"]["layout"], row))
                 mode = modes[saved["folder"]]
                 states[saved["folder"]] = row["Status"]
                 column = trial_comparison.live_column(name, saved, row["Status"], row["Time s"], mode)
@@ -413,6 +423,7 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False):
                 rows.append((str(saved["folder"]), tuple(row.get(c, "") for c in cols), tag))
             comparison.update(active, force)
             gorkha.follow(states, force)
+            dampers.follow(damped, force)
             folders.clear()
             saved_runs.clear()
             saved_runs.update((str(saved["folder"]), (name, saved)) for name, saved in trials)
@@ -434,6 +445,7 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False):
             foot.configure(text=f"{len(rows)} saved intervals   ·   Refreshes every 5 seconds   ·   Closing the monitor leaves workers running. Hibernate pauses the PC.")
         except (OSError, KeyError, TypeError, ValueError) as error:
             comparison.update([])
+            dampers.follow([], force)
             foot.configure(text=f"Check trial output. {error}")
 
     def tick():
@@ -458,6 +470,8 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False):
         select_trial(selected)
     if show_gorkha:
         win.show_gorkha()
+    if show_dampers:
+        win.show_dampers()
     return win
 
 
@@ -469,12 +483,14 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Progress of the trial runs outside the M0 to M6 folders. It only reads.")
     parser.add_argument("outputs", type=Path)
     parser.add_argument("--gui", action="store_true", help="Monitor trials without starting a solver")
-    parser.add_argument("--gorkha", action="store_true", help="Open the M5 Gorkha XY member comparison with --gui")
+    views = parser.add_mutually_exclusive_group()
+    views.add_argument("--gorkha", action="store_true", help="Open the M5 Gorkha XY member comparison with --gui")
+    views.add_argument("--dampers", action="store_true", help="Open the M2, M4 and M6 damper comparison with --gui")
     args = parser.parse_args(argv)
     if args.gui:
-        return monitor(None, args.outputs.resolve(), show_gorkha=args.gorkha).mainloop()
-    if args.gorkha:
-        parser.error("--gorkha requires --gui")
+        return monitor(None, args.outputs.resolve(), show_gorkha=args.gorkha, show_dampers=args.dampers).mainloop()
+    if args.gorkha or args.dampers:
+        parser.error(("--gorkha" if args.gorkha else "--dampers") + " requires --gui")
     shown = ("Case", "Pair", "Dir", "Status", "Time s", "Drift X %", "Drift Y %", "Vx kN", "Vy kN", "Top X mm", "Top Y mm", "Left h")
     rows, peaks = [shown], LivePeaks()
     for name, saved in runs(args.outputs):

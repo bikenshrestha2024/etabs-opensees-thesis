@@ -19,6 +19,8 @@ The names of the other run folders end in the number of their process. A trial f
 
 ## Live trials
 
+[Dampers M2 / M4 / M6](damper_review.py.md) compares indexed per-device demands, peak events and member evidence. Its queue line uses only the common Trial 1 runs. Choose **Member checks** on that tab to see the published P36 nonlinear member results.
+
 The monitor opens on [All running trials](trial_comparison.py.md). Each active run gets a column automatically. [M5 Gorkha XY · All members](trial_gorkha.py.md) keeps all four comparison columns visible as trials finish. **Progress and individual sizes** keeps the progress table, [Trial sizes](trial_sizes.py.md), member checks and **Pin for comparison**. The main Studio form keeps its selected run on that tab. A prepared case can be viewed without starting it.
 
 Open **Live NLTHA trials.cmd**, **Live trials & sizes** on the NLTHA form or **Live trials** in the standalone plate window. The window reads clocks every five seconds. Close and reopen it without starting a run. The queue buttons belong to the current building. Use **Pause selected** or **Resume selected** in the main form for a live trial. Start and reorder actions reject selections that include external trials.
@@ -53,4 +55,5 @@ From an Anaconda prompt in the project folder
 conda activate D:\condaenvs\etabs_env312
 python -m components.ui.trial_runs <outputs folder>
 python -m components.ui.trial_runs <outputs folder> --gui --gorkha
+python -m components.ui.trial_runs <outputs folder> --gui --dampers
 ```

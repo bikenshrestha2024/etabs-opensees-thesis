@@ -1,0 +1,25 @@
+layout,family,assignment,elastic,nonlinear,governing
+M2,Beam,"650 × 1050 typical, 56 at 950 × 1150",0.98672 on 1778 checks,"P36 21 within, 7 review","1110 END, upper case 1.0000 (0 over)"
+M2,Column,1300 × 1300 mm,0.59679 on 450 checks,"P36 14 within, 7 review","97, upper case 0.9838 (0 over)"
+M2,Joint,900 joint checks,0.97243 on 900 checks,P36 unavailable,335
+M2,Shear wall,"600 mm gross, 225 piers",0.98268 on 225 checks,"P36 70 within, 21 review, 7 gaps",Y18_Z95.8-99.6_X6-12
+M2,Steel plate,"55 mm S1–5, 36 mm S6–25",Separate D/C unavailable,"P36 7 within, 6 review, 1 gaps",Included in composite wall
+M2,Coupling beam,"600 × 1500 mm, 2 m clear",0.93089 on 100 checks,"P36 7 within, 7 review",X12_Z14.5_gap8-10
+M2,Brace,None after replacement,Absent,P36 7 absent,Absent
+M2,FVD,"20 legs, Cd 5200, α 0.4",Transient action only,P36 14 within,See force and travel above
+M4,Beam,"650 × 1050 typical, 56 at 950 × 1150",0.96107 on 1778 checks,"P36 21 within, 7 review","523 START, upper case 1.1059 (22 over)"
+M4,Column,1300 × 1300 mm,0.58691 on 450 checks,"P36 14 within, 7 review","97, upper case 1.1342 (8 over)"
+M4,Joint,900 joint checks,0.86463 on 900 checks,P36 unavailable,435
+M4,Shear wall,"600 mm gross, 225 piers",0.97052 on 225 checks,"P36 70 within, 21 review, 7 gaps",Y18_Z95.8-99.6_X6-12
+M4,Steel plate,"55 mm S1–5, 36 mm S6–25",Separate D/C unavailable,"P36 7 within, 6 review, 1 gaps",Included in composite wall
+M4,Coupling beam,"600 × 1500 mm, 2 m clear",0.95681 on 100 checks,"P36 7 within, 7 review",X12_Z14.5_gap8-10
+M4,Brace,36 CHS 406.4 × 20,0.70304 on 36 checks,"P36 25 within, 10 review",1242
+M4,FVD,"20 legs, Cd 5200, α 0.4",Transient action only,P36 14 within,See force and travel above
+M6,Beam,"650 × 1050 typical, 56 at 950 × 1150",0.99661 on 1778 checks,"P36 93 within, 51 review","517 END, upper case 1.1041 (40 over)"
+M6,Column,1300 × 1300 mm,0.58596 on 450 checks,"P36 12 within, 6 review","97, upper case 1.2107 (8 over)"
+M6,Joint,900 joint checks,0.85857 on 900 checks,P36 unavailable,435
+M6,Shear wall,"600 mm gross, 225 piers",0.96296 on 225 checks,"P36 60 within, 18 review, 6 gaps",Y12_Z28-32_X6-12
+M6,Steel plate,"55 mm S1–5, 36 mm S6–25",Separate D/C unavailable,"P36 6 within, 6 review",Included in composite wall
+M6,Coupling beam,"600 × 1500 mm, 2 m clear",0.95973 on 100 checks,"P36 6 within, 6 review",X12_Z14.5_gap8-10
+M6,Brace,72 CHS 406.4 × 20,0.68601 on 72 checks,"P36 23 within, 7 review",1242
+M6,FVD,"40 legs, Cd 5200, α 0.4",Transient action only,P36 12 within,See force and travel above
