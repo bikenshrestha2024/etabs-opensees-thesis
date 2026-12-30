@@ -48,6 +48,7 @@ Run them from the repository root in this order. `<outputs>` is the folder of th
 9. `nonlinear_setup.py <outputs> <results>/T1_AISC.json` gives the model its bars and copies the adapter, the recorder and the interval table into the trial folder.
 10. `<outputs>/OutriggerBeams/T1/Nonlinear/Adapter/check_adapter.py OutriggerBeamsT1 M5 <outputs>/OutriggerBeams/T1/Nonlinear/Bars --outputs <outputs>` checks all 3,750 frame pieces, 3,200 wall panels and 100 hinges.
 11. `nonlinear_run.py <outputs> Gorkha XY` prepares the run and compares its settings. With `--run` it solves.
+12. `nonlinear_report.py <run folder> <results>/T1_AISC.json <report folder>` writes Excel, Word, 39 figures and `Member_Checks.csv` of the finished run. The run names every bar in a bar pack, and the script turns it into the beam and column rows that the usual report reads.
 
 [Tests](../../../tests/test_outrigger_beam_trials.py)
 

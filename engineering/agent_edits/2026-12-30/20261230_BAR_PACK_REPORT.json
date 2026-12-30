@@ -1,0 +1,22 @@
+{
+  "task": "Make the Excel, Word and member checks of nonlinear runs that get their bars from a verified bar pack.",
+  "editor": "Claude Code",
+  "model": "Claude Opus 5.6",
+  "utc": "2026-12-30T04:11:28+00:00",
+  "existing_code_search": "run_report, record_demands, result_book and member_strengths are reused. No other converter from a bar pack to beam and column rows was found.",
+  "finding": "The usual report stops at a run with a bar pack, because the pack has no beam and column rows. The runs of the present building and of Trial 1 are of this kind.",
+  "change": "New script nonlinear_report turns the pack into these rows. member_strengths uses the section of the model when a row brings it. No solver code changed.",
+  "result": "Tried on the finished run M5 Kocaeli XY of the present building: workbook with 28 sheets, Word report, 39 figures and all strength tables in 30 s. The shear strength of the 56 new beams agrees with their design within 2 %.",
+  "test_result": "Full suite: 32 of 32 parts passed (946 files). tests/test_outrigger_beam_trials.py and tests/test_member_strengths.py: 28 passed.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED",
+  "edited_paths": [
+    "components/nbc105/member_strengths.py",
+    "docs/source/components/nbc105/member_strengths.py.md",
+    "docs/source/tests/test_outrigger_beam_trials.py.md",
+    "docs/validation/20261230_OUTRIGGER_BEAMS/README.md",
+    "docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_report.py",
+    "engineering/agent_edits/2026-12-30/20261230_BAR_PACK_REPORT.json",
+    "excel/source/Storey 3 Outrigger Belt Truss Cap Truss ETABS full export ULS Case_compressed.xlsx",
+    "tests/test_outrigger_beam_trials.py"
+  ]
+}

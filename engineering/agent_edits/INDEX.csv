@@ -1052,6 +1052,7 @@ Date,Editor,Model,Title,Path
 2026-12-29,Codex,GPT-6,Separate P36 NLTHA checks from five Taper17 trials and investigate M5 and M6 ratios over one,engineering/agent_edits/2026-12-29/taper17_m356_22.json
 2026-12-29,Codex,GPT-6,Complete the M4 Taper17 elastic review and trace the P36 Gorkha XY M4 and M5 checks,engineering/agent_edits/2026-12-29/taper17_m4_24.json
 2026-12-29,Codex,GPT-6,"Issue 75. Evaluate a uniform 55 mm plate in the gross 600 mm composite wall, all member families and method settings while new starts are pa",engineering/agent_edits/2026-12-29/u55_audit.json
+2026-12-30,Claude Code,Claude Opus 5.6,"Make the Excel, Word and member checks of nonlinear runs that get their bars from a verified bar pack",engineering/agent_edits/2026-12-30/20261230_BAR_PACK_REPORT.json
 2026-12-30,Claude Code,Claude Opus 5.6,Beam sizes at the outrigger and cap truss floors of M5: one trial with the present braces and one with larger braces. Check the hinged brace,engineering/agent_edits/2026-12-30/20261230_OUTRIGGER_BEAM_TRIALS.json
 2026-12-30,Claude Code,Claude Opus 5.6,"Start one short nonlinear run of Trial 1 (M5, Gorkha XY) with verified bars. All other runs stay paused",engineering/agent_edits/2026-12-30/20261230_TRIAL1_NONLINEAR_START.json
 2026-12-30,Codex,GPT-6,"Issue 75. Review 43. Verify Kocaeli XY results and L5 model inputs for the eight-earthquake, seven-layout diagnostic",engineering/agent_edits/2026-12-30/review_43.json
