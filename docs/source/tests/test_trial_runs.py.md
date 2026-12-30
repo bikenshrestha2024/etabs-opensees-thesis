@@ -7,6 +7,7 @@
 - The form row shows the reached second and the live drift, stays under its layout in the filter, shows a requested pause, and says **Ended early** when the worker is gone.
 - A layout without dampers shows no damper force.
 - A terminal warning applies to the original live worker and clears on completion. The monitor can close independently.
+- The hidden-window state requires the same run, worker creation time, terminal identity and title. Restored windows and stale or malformed local receipts retain the warning.
 - Changed receipts, a reused job name, a mismatched direction or an incomplete review cannot populate the member window. The YX fixture separates 18 numerical screens, 9 references above 1 and the sampled column interaction.
 - The report of a bar pack works with and without the linear results. A usual bar design is not changed.
 - The command line prints the same rows.

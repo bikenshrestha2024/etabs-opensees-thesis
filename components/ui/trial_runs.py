@@ -54,6 +54,41 @@ def alive(folder):
     return bool(control["live"]) if control else None
 
 
+def _terminal_window(hwnd):
+    """Read the exact Windows Terminal host and visibility without controlling it."""
+    import psutil
+    import win32gui
+    import win32process
+    import pywintypes
+
+    try:
+        if win32gui.GetClassName(hwnd) != "CASCADIA_HOSTING_WINDOW_CLASS":
+            return None
+        pid = win32process.GetWindowThreadProcessId(hwnd)[1]
+        host = psutil.Process(pid)
+        if host.name().lower() != "windowsterminal.exe":
+            return None
+        return pid, host.create_time(), win32gui.GetWindowText(hwnd), bool(win32gui.IsWindowVisible(hwnd))
+    except pywintypes.error:
+        return None
+
+
+def _terminal_hidden(root, control, worker):
+    """A hidden console is still attached. Ignore stale records and restored windows."""
+    if root.name != "Nonlinear" or root.parent.parent.name != "OutriggerBeams":
+        return False
+    receipt = root.parents[2] / "StudioTerminal" / f"{int(control['pid'])}.json"
+    if not receipt.is_file():
+        return False
+    try:
+        data = json.loads(receipt.read_bytes())
+        return (data["run_id"] == control["run_id"] and data["worker_created"] == worker.create_time()
+                and _terminal_window(int(data["hwnd"])) ==
+                (data["host_pid"], data["host_created"], data["title"], False))
+    except (ImportError, OSError, ValueError, TypeError, KeyError, OverflowError):
+        return False
+
+
 def worker_note(saved):
     """Distinguish a windowless interpreter from a possible console owner. [REF docs/source/components/ui/trial_runs.py.md]"""
     import psutil
@@ -93,7 +128,7 @@ def worker_note(saved):
                     and Path(args[args.index("--log") + 1]) == root / "Logs" / (folder.parent.name + ".log")
                     and (root / "Queue.lock").read_text().strip() == str(controller.pid)):
                 return "Background"
-        return "Keep terminal open"
+        return "Terminal hidden" if _terminal_hidden(root, control, worker) else "Keep terminal open"
     except (psutil.Error, OSError, ValueError, TypeError, KeyError, IndexError):
         return unknown
 
@@ -101,14 +136,18 @@ def worker_note(saved):
 def close_notice(trials, modes=None):
     """Keep terminal warnings visible even when the live row is filtered out. [REF docs/source/components/ui/trial_runs.py.md]"""
     warnings = []
+    hidden = []
     for name, saved in trials:
         note = worker_note(saved) if modes is None else modes[saved["folder"]]
+        if note == "Terminal hidden":
+            plan = saved["card"]["plan"]
+            hidden.append(f"{name} {plan['event']} {plan.get('orientation', '')} · Original terminal hidden.")
         if note.startswith("Keep"):
             plan = saved["card"]["plan"]
             tip = ("Keep the original black terminal open until this run ends. You can minimize it."
                    if note == "Keep terminal open" else "Launch unverified. Keep any solver terminal open.")
             warnings.append(f"{name} {plan['event']} {plan.get('orientation', '')} · {tip}")
-    return "   |   ".join(warnings + ["You can close this monitor."])
+    return "   |   ".join(warnings + hidden + ["You can close this monitor."])
 
 
 def runs(outputs):

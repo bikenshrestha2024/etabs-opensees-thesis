@@ -1,0 +1,23 @@
+{
+  "task": "Issue 75. Let the independent Studio viewer close while the original Gorkha command window remains hidden.",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-30T06:21:32Z",
+  "branch": "main",
+  "base_sha": "8b9f9858",
+  "edited_paths": [
+    "components/ui/trial_runs.py",
+    "docs/source/components/ui/trial_runs.py.md",
+    "docs/source/tests/test_trial_runs.py.md",
+    "engineering/agent_edits/2026-12-30/trial_console.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md",
+    "tests/test_trial_runs.py"
+  ],
+  "existing_code_search": "Checked the issued single-run command, original solver, updated windowless launcher, trial status, process and window identities, and tests.",
+  "finding": "The old solver still depends on its console. The original message remained visible in Studio even after hiding that single dedicated window.",
+  "change": "Check a local, run-specific visibility receipt against the live worker creation time, Windows Terminal host, title, handle and visibility. Keep the warning on restore or mismatch. The viewer has no terminal-control actions.",
+  "result": "The independent monitor was closed and reopened. Both solvers kept their identities and advanced. The hidden console remains attached. Its private restore control and session identifiers stay local.",
+  "test_result": "156 focused Studio and launcher tests passed including restored, mismatched, malformed and stale receipts.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED"
+}

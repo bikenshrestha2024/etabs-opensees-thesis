@@ -99,6 +99,37 @@ def test_terminal_warning_ends_with_original_worker(tmp_path, monkeypatch):
     assert not trial_runs.worker_note(saved)
 
 
+def test_only_bound_hidden_terminal_clears_warning(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    import psutil
+    from components.nonlinear_time_history import pilot_control
+    folder = _run(tmp_path, "OutriggerBeams/T1/Nonlinear/Runs",
+                  control=dict(status="RUNNING", event="Gorkha", orientation="XY", updated=10))
+    root = folder.parents[2]
+    worker = SimpleNamespace(name=lambda: "python.exe", create_time=lambda: 1,
+                             cmdline=lambda: ["python", str(root / "nonlinear_run.py"), "Gorkha", "XY", "--run"])
+    monkeypatch.setattr(pilot_control, "_active", lambda path: True)
+    monkeypatch.setattr(psutil, "Process", lambda pid: worker)
+    (name, saved), = trial_runs.runs(tmp_path)
+    receipt = tmp_path / "StudioTerminal" / f"{os.getpid()}.json"
+    receipt.parent.mkdir()
+    binding = dict(run_id="r", worker_created=1, hwnd=99, host_pid=102, host_created=.5, title="Trial 1")
+    monkeypatch.setattr(trial_runs, "_terminal_window", lambda hwnd: (102, .5, "Trial 1", False))
+    receipt.write_text(json.dumps(binding))
+    assert trial_runs.worker_note(saved) == "Terminal hidden"
+    notice = trial_runs.close_notice([(name, saved)])
+    assert "hidden" in notice and "Keep" not in notice and "close this monitor" in notice
+    for change in (dict(run_id="old"), dict(worker_created=0), dict(host_pid=103),
+                   dict(host_created=.25), dict(title="Other")):
+        receipt.write_text(json.dumps(dict(binding, **change)))
+        assert trial_runs.worker_note(saved) == "Keep terminal open"
+    receipt.write_text(json.dumps(binding))
+    monkeypatch.setattr(trial_runs, "_terminal_window", lambda hwnd: (102, .5, "Trial 1", True))
+    assert trial_runs.worker_note(saved) == "Keep terminal open"
+    receipt.write_text("broken")
+    assert trial_runs.worker_note(saved).startswith("Keep")
+
+
 def test_review_binding_rejects_reused_inputs_and_missing_receipts(tmp_path):
     import hashlib
     from components.ui import trial_review

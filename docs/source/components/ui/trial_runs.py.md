@@ -23,6 +23,7 @@ Open **Live NLTHA trials.cmd** or select **Live trials** in the NLTHA form or th
 | Worker | What to do |
 | --- | --- |
 | Original terminal | Minimize the original black terminal. Closing it can end its solver. The monitor can be closed independently. The warning clears when the terminal run ends. |
+| Terminal hidden | Studio can close safely. The original terminal is hidden and the solver still depends on it. Restoring the original terminal brings back the warning. |
 | Unverified | Studio could not verify the launch yet. Leave any original terminal open. |
 | Background | The verified trial uses the windowless interpreter or the independent batch launcher. Closing the monitor leaves it running. |
 | L5 batch | A separate controller owns this worker. The monitor can close. |
@@ -30,6 +31,8 @@ Open **Live NLTHA trials.cmd** or select **Live trials** in the NLTHA form or th
 The [single-run launcher](../../../validation/20261230_OUTRIGGER_BEAMS/nonlinear_run.py) uses pythonw and a log. The [batch](../../../validation/20261230_OUTRIGGER_BEAMS/nonlinear_queue.py) creates workers without a console. Retain the signed scripts and prepared identities. The original terminal session uses a different bar set from Trial 1 common. Never relaunch an active case to attach the monitor.
 
 [Hibernate PC](studio_hibernate.py.md) asks for confirmation and suspends the entire computer. Keep any solver terminal open through the sleep and wake cycle. Verify progress on return. A power cycle or failed resume can lose the solver state.
+
+The monitor only reads local visibility information. For an existing trial with a hidden console, a private `StudioTerminal/<worker pid>.json` file under the outputs directory binds the run identifier and worker creation time to the window handle, title and Windows Terminal process identity. Studio checks visibility at each refresh. A stale or missing binding cannot suppress the console warning. This reader never moves or terminates a solver.
 
 Double-click a completed row or choose **Member checks** to open its [verified review](trial_review.py.md). Active jobs have no final result. The reference count excludes the separate sampled column interaction comparison.
 
