@@ -169,7 +169,7 @@ def _extra(groups, run, data, design, actual, header):
         add("beam_uncapped", mapped[tag]["storey"], f"{member} / {tag}", shear[peak],
             limits[tag], 4.355 + float(run["members"].time[peak]))
 
-def _pmm(run, data, design, clock):
+def _pmm(run, data, design, clock, *, start=4.355, samples=276, alternatives=True):
     import json
     import numpy as np
     from pmm49 import section, evaluate
@@ -185,7 +185,7 @@ def _pmm(run, data, design, clock):
     sel = np.searchsorted(clock, t - 1.e-6)
     np.testing.assert_allclose(clock[sel], t, rtol=0, atol=1.e-6)
     np.testing.assert_allclose(forces[:, 0], clock, rtol=0, atol=1.e-6)
-    assert len(sel) == 276 and sel[-1] == len(clock) - 1
+    assert len(sel) == samples and sel[-1] == len(clock) - 1 and np.all(np.diff(sel) > 0)
     cages = {}
     ends = {(int(v["element_tag"]), v["end"]): v for v in r.rows(data / "Concurrent_Final_Frame_Actions.csv")}
     checks, flags, sensitivities = [], [], []
@@ -207,13 +207,13 @@ def _pmm(run, data, design, clock):
             ratios, outside = evaluate(cages[sec], axial, my, mz, 3800 if floor in (13,25) else 4000)
             assert not np.any(outside) and np.isfinite(ratios).all()
             def point(idx):
-                return dict(column=name, end=end, storey=floor, record_s=4.355 + float(clock[sel[idx]]),
+                return dict(column=name, end=end, storey=floor, record_s=start + float(clock[sel[idx]]),
                             compression_kN=axial[idx], My_kNm=my[idx], Mz_kNm=mz[idx],
                             ratio=ratios[idx], samples=len(sel), above=int((ratios > 1).sum()))
 
             checks.append(point(int(np.argmax(ratios))))
             flags.extend(point(idx) for idx in np.flatnonzero(ratios > 1))
-            if name in ("193", "199"):
+            if alternatives and name in ("193", "199"):
                 assert floor == 25 and sec == "87100a76a6198922"
                 base = [tuple(p) for p in json.loads(design["sections"][sec]["fibres_y_z_mm_area_mm2"])]
                 larger = [tuple(p) for p in json.loads(
@@ -232,11 +232,11 @@ def _pmm(run, data, design, clock):
                         ratio=u[k], record_s=4.355 + float(clock[sel[k]]), samples=len(sel),
                         above=int((u > 1).sum()), basis="M2 sampled forces held fixed"))
     assert len(checks) == 900 and len(flags) == sum(x["above"] for x in checks)
-    assert len(sensitivities) == 12
+    assert len(sensitivities) == (12 if alternatives else 0)
     return sorted(checks, key=lambda x: -x["ratio"]), flags, sensitivities
 
 
-def _summary(groups, signed):
+def _summary(groups, signed, *, states=2249, samples=276, m2_coverage=True):
     specs = dict(r.rd.CHECKS)
     for k in ("beam", "column"):
         family = k.capitalize() + "s"
@@ -253,7 +253,7 @@ def _summary(groups, signed):
             note = "Publisher compression proxy. Native concrete governs."
             spec = spec._replace(title="Compression proxy", side=True)
         elif key in {"plate_use", "beam_shear_torsion", "beam_uncapped"}:
-            note = "276 saved samples"
+            note = f"{samples} saved samples"
         elif key in {"damper_force", "damper_stroke"}:
             note = "20 legs. Margins applied once. Two axis envelopes."
         elif key in {"beam_core_native", "column_core_native"}:
@@ -267,7 +267,9 @@ def _summary(groups, signed):
         row = rows[0]
         assert len(rows) == (50 if key == "wall_storey" else 375)
         yield _peak("signed_" + key, row["member"], SIGNED[key], "ratio", row["role"] == "Comparison",
-                    items, "2,249 accepted states")
+                    items, f"{states:,} accepted states")
+    if not m2_coverage:
+        return
     for family, key, title, status, note in [
         ("Brace", "brace", "Steel braces", "ABSENT", "20 hosts replaced. No retained brace in M2."),
         ("FVD", "device_sign", "Work sign", "GAP", "Ledger reconciled. Sign unverified."),

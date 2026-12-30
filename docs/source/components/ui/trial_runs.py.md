@@ -57,3 +57,7 @@ python -m components.ui.trial_runs <outputs folder>
 python -m components.ui.trial_runs <outputs folder> --gui --gorkha
 python -m components.ui.trial_runs <outputs folder> --gui --dampers
 ```
+
+## Completed interval update
+
+Select **Member review** or run the module with the outputs directory and --gui --review. Six T1 and Gorkha receipts appear together. **Progress and individual sizes** also offers earlier Kocaeli reviews. Closing the monitor destroys only its readers. Nothing here starts a solver or changes a hold.

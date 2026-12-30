@@ -294,12 +294,14 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
     book.add(gorkha.box, text="  M5 Gorkha XY · All members  ")
     dampers = damper_review.Dampers(book, Path(outputs, QUEUE))
     book.add(dampers.box, text="  Dampers M2 / M4 / M6  ")
+    findings = damper_review.ReviewPanel(book)
+    book.add(findings.box, text="  Member review  ")
     book.add(split, text="  Progress and individual sizes  ")
     split.add(panel, weight=1)
     split.add(sizes.box, weight=3)
     cols = ("Case", "Pair", "Dir", "Status", "Time s", "Worker", "Pace", "Left h", "Member checks")
     grid = ttk.Treeview(panel, columns=cols, show="headings", height=7, selectmode="browse")
-    for column, size in zip(cols, (160, 100, 45, 135, 118, 144, 124, 58, 162)):
+    for column, size in zip(cols, (160, 100, 45, 135, 118, 144, 124, 58, 211)):
         grid.heading(column, text=column)
         grid.column(column, width=size, minwidth=size, anchor="center")
     for direction, side, fill, view in (("horizontal", "bottom", "x", grid.xview), ("vertical", "right", "y", grid.yview)):
@@ -343,9 +345,18 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
 
     win.select_trial = select_trial
     win.show_gorkha = lambda: book.select(gorkha.box)
+    def show_gorkha_checks():
+        """Open the verified local results for newly completed M5 intervals."""
+        book.select(gorkha.box)
+        gorkha.checks()
+    win.show_gorkha_checks = show_gorkha_checks
     win.show_dampers = lambda: book.select(dampers.box)
+    win.show_member_review = lambda: book.select(findings.box)
 
     def review(event=None):
+        if not event and book.select() == str(findings.box):
+            findings.refresh()
+            return
         if not event and book.select() == str(dampers.box):
             dampers.show_checks()
             return
@@ -424,6 +435,8 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
             comparison.update(active, force)
             gorkha.follow(states, force)
             dampers.follow(damped, force)
+            if force:
+                findings.refresh()
             folders.clear()
             saved_runs.clear()
             saved_runs.update((str(saved["folder"]), (name, saved)) for name, saved in trials)
@@ -486,9 +499,15 @@ def main(argv=None):
     views = parser.add_mutually_exclusive_group()
     views.add_argument("--gorkha", action="store_true", help="Open the M5 Gorkha XY member comparison with --gui")
     views.add_argument("--dampers", action="store_true", help="Open the M2, M4 and M6 damper comparison with --gui")
+    views.add_argument("--review", action="store_true", help="Show the indexed interval and member comparisons with --gui")
     args = parser.parse_args(argv)
     if args.gui:
-        return monitor(None, args.outputs.resolve(), show_gorkha=args.gorkha, show_dampers=args.dampers).mainloop()
+        window = monitor(None, args.outputs.resolve(), show_gorkha=args.gorkha, show_dampers=args.dampers)
+        if args.review:
+            window.show_member_review()
+        return window.mainloop()
+    if args.review:
+        parser.error("--review requires --gui")
     if args.gorkha or args.dampers:
         parser.error(("--gorkha" if args.gorkha else "--dampers") + " requires --gui")
     shown = ("Case", "Pair", "Dir", "Status", "Time s", "Drift X %", "Drift Y %", "Vx kN", "Vy kN", "Top X mm", "Top Y mm", "Left h")

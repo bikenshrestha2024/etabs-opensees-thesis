@@ -2,6 +2,7 @@
 
 [REF docs/source/components/ui/trial_review.py.md]
 """
+import csv
 import hashlib
 import math
 import os
@@ -11,9 +12,10 @@ import tkinter as tk
 
 from components.ui import plate_comparison as catalog
 
-_ERRORS = (OSError, ValueError, KeyError, TypeError, IndexError)
+_ERRORS = (OSError, ValueError, KeyError, TypeError, IndexError, csv.Error)
 _NAMES = {"REVIEW": "Ref. > 1", "REFERENCE": "Ref. ≤ 1", "WITHIN": "Within screen",
-          "OVER": "Over screen", "NA": "Not installed", "SAMPLED": "Sampled PMM"}
+          "OVER": "Over screen", "NA": "Not installed", "SAMPLED": "Sampled PMM",
+          "GAP": "Missing data"}
 
 
 def _report_root():
@@ -27,11 +29,64 @@ def _sources(root):
             if entry["job"] in result:
                 raise ValueError("Duplicate trial binding")
             result[entry["job"]] = dict(entry, review=number)
+    folder = root / "T1_INTERACTION"
+    if folder.is_dir():
+        from components.ui.damper_review import _index
+        pins = _index(folder)
+        grouped = {}
+        for row in catalog._verified(folder / "ClosedChecks.csv", pins["ClosedChecks.csv"]):
+            grouped.setdefault(row["job"], []).append(row)
+        for entry in catalog._verified(folder / "ClosedRuns.csv", pins["ClosedRuns.csv"]):
+            job = entry["job"]
+            if job in result:
+                raise ValueError("Conflicting review for this job")
+            checks = _closed_checks(entry, grouped.pop(job))
+            result[job] = dict(entry, closed=checks)
+        if grouped:
+            raise ValueError("Unbound member review")
     return result
+
+
+def _closed_checks(entry, records):
+    """Verify classifications before showing a progress count or any member detail."""
+    if (len(records) != int(entry["checks"]) or len({r["key"] for r in records}) != len(records)
+            or not 0 < int(entry["samples"]) < int(entry["states"])):
+        raise ValueError("Inconsistent trial coverage")
+    rows = []
+    for r in records:
+        role, status = r["role"], r["status"]
+        if role == "Coverage":
+            if status not in ("GAP", "NA") or r["ratio"]:
+                raise ValueError("Invalid gap or absence")
+        else:
+            ratio = float(r["ratio"])
+            if not math.isfinite(ratio) or ratio < 0 or role not in ("Comparison", "Screen"):
+                raise ValueError("Invalid member ratio")
+            high = "REVIEW" if role == "Comparison" else "OVER"
+            if status != (high if ratio > 1 else "WITHIN"):
+                raise ValueError("Status and ratio disagree")
+            if role == "Comparison" and status == "WITHIN":
+                status = "REFERENCE"
+        location = f"S{r['storey']} / {r['object']}" if r["storey"] else "—"
+        if r["record_s"]:
+            location += f" at {float(r['record_s']):.4f} s"
+        rows.append(dict(member=r["family"], check=r["check"], status=status,
+                         ratio=r["ratio"], location=location, basis=r["coverage"]))
+    for field, codes in (("references_above", ("REVIEW",)), ("over", ("OVER",)),
+                         ("screens", ("WITHIN", "OVER")), ("gaps", ("GAP",))):
+        if sum(r["status"] in codes for r in rows) != int(entry[field]):
+            raise ValueError("Summary count differs from the detailed checks")
+    return rows
 
 
 def _matches(saved, entry):
     folder = saved["folder"]
+    if "variant" in entry:
+        # The original and common T1 M5 trials can reuse the same job and run names.
+        place = {"Original": "OutriggerBeams/T1/Nonlinear", "Common": "OutriggerBeams/T1/Nonlinear_M0_M6",
+                 "L5R40": "Study42/Trials"}[entry["variant"]]
+        if not folder.parents[2].match(place):
+            return False
     if (folder.parent.name, folder.name) != (entry["job"], entry["run"]):
         return False
     for path in (folder.parent / "Finished.json", folder.parent / "Identity.json",
@@ -42,6 +97,9 @@ def _matches(saved, entry):
 
 
 def _checks(root, source):
+    if "closed" in source:
+        return list(source["closed"]), None
+
     def data(number, filename):
         expected = root / f"REVIEW_{number}" / filename
         digest, = [d for n, p, d in catalog._catalogue(root / "REVIEW_40", filename)
@@ -92,9 +150,13 @@ class Catalogue:
                 self.version = stamp
             entry = self.sources.get(folder.parent.name)
             if not entry:
-                return "Awaiting review"
+                if folder.name == "M5_Gorkha_XY_ULS_1" and (folder.parent / "Finished.json").is_file():
+                    return "Open M5 checks"
+                return "No indexed review"
             if not _matches(saved, entry):
                 return "Check receipt"
+            if "closed" in entry:
+                return f"{entry['over']} over · {entry['references_above']} refs · {entry['gaps']} gaps"
             return f"{entry['references_above']} refs > 1"
         except _ERRORS:
             return "Check index"
@@ -111,6 +173,9 @@ def show(parent, name, saved):
     try:
         source = _sources(root).get(folder.parent.name)
         if not source:
+            if (folder.name == "M5_Gorkha_XY_ULS_1" and (folder.parent / "Finished.json").is_file()
+                    and not (folder / "Failed.json").exists() and hasattr(parent, "show_gorkha_checks")):
+                return parent.show_gorkha_checks()
             return messagebox.showinfo(title, "No indexed member review for this trial yet.", parent=parent)
         if not _matches(saved, source) or (folder / "Failed.json").exists():
             raise ValueError("The run differs from the published receipt.")
@@ -129,7 +194,13 @@ def show(parent, name, saved):
 
     def open_report(ext):
         try:
-            file = catalog._review_report(root / "REVIEW_40", int(source["column_review"]), ext)
+            if "closed" in source:
+                from components.ui.damper_review import _index
+                file = root / "T1_INTERACTION" / ("T1_INTERACTION." + ext)
+                if hashlib.sha256(file.read_bytes()).hexdigest() != _index(file.parent)[file.name]:
+                    raise ValueError("Report differs from the published copy")
+            else:
+                file = catalog._review_report(root / "REVIEW_40", int(source["column_review"]), ext)
             os.startfile(str(file))
         except (_ERRORS + (AttributeError,)) as exc:
             messagebox.showerror("Review report", str(exc), parent=child)
@@ -138,8 +209,10 @@ def show(parent, name, saved):
         ttk.Button(top, text=label, command=lambda e=ext: open_report(e)).pack(side="right", padx=4)
     flags = tk.BooleanVar(child, True)
     counts = [sum(r["status"] == status for r in rows) for status in ("WITHIN", "OVER", "REVIEW")]
+    detail_note = ("Column interaction is listed separately." if pmm else
+                   f"{source['gaps']} gaps   ·   Column interaction included.")
     ttk.Label(box, text=f"Short interval   ·   {counts[0]} within screen   ·   {counts[1]} over screen   ·   "
-                        f"{counts[2]} references above 1   ·   Column interaction is listed separately.",
+                        f"{counts[2]} references above 1   ·   {detail_note}",
               foreground="#09576b").pack(anchor="w", pady=(8, 4))
     columns = ("Member", "Check", "Result", "Ratio", "Location")
     panel = ttk.Frame(box)
@@ -156,7 +229,8 @@ def show(parent, name, saved):
     grid.tag_configure("over", background="#fce1dd", foreground="#8d2316")
     basis = ttk.Label(box, wraplength=955)
     basis.pack(anchor="w", pady=(8, 0))
-    rows.append(dict(member="Column", check="Concurrent axial force and biaxial bending", status="SAMPLED",
+    if pmm:
+        rows.append(dict(member="Column", check="Concurrent axial force and biaxial bending", status="SAMPLED",
                      ratio=pmm["peak_PMM"], location=f"S{pmm['storey']} / {pmm['column']} {pmm['end']} at {float(pmm['record_s']):.4f} s",
                      basis=f"{pmm['above_one_samples']} sampled ends and times above 1. Moments available at "
                            f"{pmm['sampled']} of {pmm['states']} steps. The peak between samples is unknown."))
@@ -170,7 +244,7 @@ def show(parent, name, saved):
         for i, r in enumerate(rows):
             status = r["status"]
             over = status == "OVER" or (status == "SAMPLED" and float(r["ratio"]) > 1)
-            tag = "over" if over else "review" if status == "REVIEW" else ""
+            tag = "over" if over else "review" if status in ("REVIEW", "GAP") else ""
             if flags.get() and not tag:
                 continue
             value = f"{float(r['ratio']):.6f}" if r["ratio"] else "—"
@@ -183,8 +257,9 @@ def show(parent, name, saved):
             basis.configure(text="No flagged rows in this view.")
 
     grid.bind("<<TreeviewSelect>>", detail)
-    ttk.Checkbutton(top, text="Above 1 only", variable=flags, command=populate).pack(side="right", padx=10)
-    ttk.Label(box, text=f"Sampled column interaction   ·   {pmm['sampled']} of {pmm['states']} steps   ·   "
+    ttk.Checkbutton(top, text="Above 1 or missing", variable=flags, command=populate).pack(side="right", padx=10)
+    sampled, states = (pmm["sampled"], pmm["states"]) if pmm else (source["samples"], source["states"])
+    ttk.Label(box, text=f"Sampled column interaction   ·   {sampled} of {states} steps   ·   "
                         "Check the report for coverage limits. No whole-building approval.",
               foreground="#09576b").pack(anchor="w", pady=(6, 0))
     populate()

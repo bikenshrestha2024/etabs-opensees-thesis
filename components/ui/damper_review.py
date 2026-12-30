@@ -253,6 +253,126 @@ def _fill(grid, rows):
     grid.xview_moveto(0)
 
 
+def _interaction_rows(folder):
+    """Compare alternatives and the available response without updating the installed schedule."""
+    pins = _index(folder)
+
+    def read(file):
+        return list(plate_comparison._verified(folder / file, pins[file]))
+
+    plates = read("WallOptions.csv")
+    ends = read("CommonEnds.csv")
+    inventory = read("Coverage.csv")
+    cells = {(r["layout"], r["family"]): r for r in inventory}
+    if len(inventory) != 24 or len(cells) != 24 or len(plates) != 24 or len(ends) != 48:
+        raise ValueError("Incorrect member coverage")
+    actions, levels, evidence = [], [], []
+    for name, label in (("T1", "Installed 55 / 55 / 36"), ("75-60", "75 / 60 / 36"),
+                        ("75-65-S6x40", "75 / 65 / 40")):
+        matches = [p for p in plates if p["option"] == name]
+        if len(matches) != 4 or {p["layout"] for p in matches} != {"M0", "M1", "M2", "M3"}:
+            raise ValueError("Incomplete plate comparison")
+        m2, = [p for p in matches if p["layout"] == "M2"]
+        actions.append(("Plate · " + label, f"{float(m2['ref_345']):.5f}",
+                        f"{max(float(p['ref_345']) for p in matches):.5f}",
+                        f"{max(float(p['ref_335_plus5pct']) for p in matches):.5f}",
+                        f"+{float(m2['net_added_kN']):.1f} kN"))
+    for col in ("193", "199"):
+        for count in ("20", "24", "28"):
+            group = [r for r in ends if r["column"] == col and r["bars"] == count]
+            if {(r["layout"], r["end"]) for r in group} != {(f"M{i}", e) for i in range(4) for e in "IJ"}:
+                raise ValueError("Missing or duplicate column end")
+            actions.append((f"Column {col} · {count}Ø36",
+                            f"{max(float(x['sample_max']) for x in group if x['layout']=='M2'):.5f}",
+                            f"{max(float(x['sample_max']) for x in group):.5f}", "—",
+                            f"Bound {max(float(x['upper_bound']) for x in group):.5f}"))
+    for family in _FAMILIES:
+        row = [family]
+        for layout in _LAYOUTS:
+            item = cells[layout, family]
+            elastic = f"{float(item['elastic_max']):.5f}" if item["elastic_max"] else "—"
+            nl = f"{float(item['screen_max']):.5f}" if item["screen_max"] else "No NLTHA"
+            if layout == "M2" and family == "Brace":
+                row.append("Absent")
+            else:
+                row.append(f"{elastic}  /  {nl}" if family != "Joint" else f"{elastic}  /  No joint data")
+        levels.append(row)
+    for item in trial_review._sources(folder.parent).values():
+        if "closed" in item:
+            evidence.append((item["layout"]+" "+item["variant"], item["event"]+" "+item["axis"],
+                             item["screens"], item["over"], item["references_above"], item["gaps"],
+                             f"{float(item['plate']):.5f}", f"{float(item['pmm']):.5f}"))
+    if not evidence:
+        raise ValueError("No verified intervals")
+    return evidence, actions, levels
+
+
+class ReviewPanel:
+    """Read-only comparison of the indexed closed trials. [REF docs/source/components/ui/damper_review.py.md]"""
+
+    def __init__(self, book):
+        self.book, self.folder = book, trial_review._report_root() / "T1_INTERACTION"
+        self.box = ttk.Frame(book, padding=6)
+        self.grids = []
+        book.bind("<<NotebookTabChanged>>", lambda e: self.refresh(), add="+")
+
+    def _build(self):
+        bar = ttk.Frame(self.box)
+        bar.pack(fill="x")
+        self.status = ttk.Label(bar, foreground="#09576b")
+        self.status.pack(side="left")
+        for ext, label in (("docx", "Word"), ("xlsx", "Excel")):
+            ttk.Button(bar, text=label, command=lambda k=ext: self._open(k)).pack(side="right", padx=3)
+        panes = ttk.Panedwindow(self.box, orient="vertical")
+        panes.pack(fill="both", expand=True)
+        for text, titles, height in (
+            ("Completed intervals   ·   Plate interaction uses all saved steps. Column PMM uses sampled forces.",
+             ("Trial", "Motion", "Screens", "Over", "Refs > 1", "Gaps", "Plate ref.", "Column ref."), 6),
+            ("Fixed forces   ·   Plate mm at S1 / S2 / S6. Stress case uses 335 MPa and +5% actions. Bounds cover M0–M3.",
+             ("Option at saved forces", "M2 ratio¹", "Max M0–M3", "Stress case", "Weight or PMM bound"), 9),
+            ("Installed members   ·   Elastic / building NLTHA screen maxima. Dash means no separate ratio.",
+             ("Family", "M2", "M4", "M6"), 8)):
+            panel = ttk.Frame(panes)
+            panes.add(panel, weight=height)
+            ttk.Label(panel, text=text, foreground="#09576b").pack(anchor="w", pady=3)
+            frame, grid = _table(panel, titles, height)
+            frame.pack(fill="both", expand=True)
+            self.grids.append(grid)
+        ttk.Label(self.box, text="¹ Plate at 345 MPa. Alternatives have no revised building response. "
+                  "Double-click a completed run on Progress for individual checks.", foreground="#8d4100").pack(anchor="w")
+
+    def _open(self, ext):
+        try:
+            path = self.folder / f"T1_INTERACTION.{ext}"
+            if hashlib.sha256(path.read_bytes()).hexdigest() != _index(self.folder)[path.name]:
+                raise ValueError("Changed report")
+            os.startfile(str(path))
+        except _ERRORS as exc:
+            self.status.configure(text=f"Report unavailable · {exc}")
+
+    def refresh(self):
+        """Reload only on demand. [REF docs/source/components/ui/damper_review.py.md]"""
+        if self.book.select() != str(self.box):
+            return
+        if not self.grids:
+            self._build()
+        try:
+            tables = _interaction_rows(self.folder)
+            for grid, rows in zip(self.grids, tables, strict=True):
+                _fill(grid, rows)
+            for i, row in enumerate(tables[0]):
+                tag = "over" if int(row[3]) else "missing" if int(row[4])+int(row[5]) else "plain"
+                self.grids[0].item(self.grids[0].get_children()[i], tags=(tag,))
+            for i, row in enumerate(tables[1]):
+                if any(float(v.split()[-1]) > 1 for v in row[1:] if v != "—" and not v.endswith("kN")):
+                    self.grids[1].item(self.grids[1].get_children()[i], tags=("missing",))
+            self.status.configure(text=f"{len(tables[0])} Trial 1 and Gorkha reviews   ·   Amber indicates open comparisons or gaps")
+        except _ERRORS as exc:
+            for grid in self.grids:
+                grid.delete(*grid.get_children())
+            self.status.configure(text=f"Review unavailable · {exc}")
+
+
 class Dampers:
     """Show indexed results without reading any worker history. [REF docs/source/components/ui/damper_review.py.md]"""
 

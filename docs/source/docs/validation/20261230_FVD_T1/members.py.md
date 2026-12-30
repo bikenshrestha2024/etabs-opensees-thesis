@@ -26,3 +26,7 @@ The study uses 1,300 mm square columns, 56 receivers of 950 × 1,150 mm, typical
 The [publisher's member checks](../../../../validation/20261230_OUTRIGGER_BEAMS/nonlinear_publish.py) use the model-matched bar pack. Native concrete strain envelopes replace the compression proxies as deciding core screens. Bar yield, cover loss, coupling diagonal and yield forces, column axial demand, uncapped torque and combined plate interaction are comparison values. The sampled beam shear and torsion check uses simultaneous forces at the available 276 times. Joint response, missing end histories and independent device sign confirmation remain open.
 
 [Review 49](../../../../validation/20261230_REVIEW49/Compare/compare49.py) provides the accepted-step signed wall checks. The 375 cuts use every accepted state. Plate interaction is 1.343425 at record time 8.445 s compared with 1.342414 from the sampled histories. The matching steel shear and whole-pier ratios are independent screens. Retain both resolutions as different checks. Passing the available force and travel screens does not clear the whole structure or the plate interaction.
+
+## Completed interval update
+
+The closed interval reader also calls the private PMM and summary helpers. Explicit start times and sample counts allow the Gorkha clock. Only the original M2 path creates its special cage comparisons and four M2 coverage notes. Default use and the published FVD_T1 evidence remain unchanged.

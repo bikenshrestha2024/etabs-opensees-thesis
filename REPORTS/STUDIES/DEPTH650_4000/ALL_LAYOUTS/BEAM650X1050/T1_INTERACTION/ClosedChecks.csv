@@ -1,0 +1,267 @@
+job,family,key,check,role,status,ratio,storey,object,record_s,rows,above,coverage
+OutriggerBeamsT1_M0_Loma-Prieta_XY_ULS_1,Storey,drift,Drift,Screen,WITHIN,0.37031472843432167,21,Y,,50,0,Member envelope or project comparison
+OutriggerBeamsT1_M0_Loma-Prieta_XY_ULS_1,Column,column_core,Compression proxy,Comparison,WITHIN,0.150444,1,1075,,450,0,Publisher compression proxy. Native concrete governs.
+OutriggerBeamsT1_M0_Loma-Prieta_XY_ULS_1,Column,column_shear,Shear,Screen,WITHIN,0.5374919095437963,13,149,,450,0,Member envelope or project comparison
+OutriggerBeamsT1_M0_Loma-Prieta_XY_ULS_1,Beam,beam_core,Compression proxy,Comparison,WITHIN,0.282177,14,402,,3300,0,Publisher compression proxy. Native concrete governs.
+OutriggerBeamsT1_M0_Loma-Prieta_XY_ULS_1,Beam,beam_shear,Shear,Screen,WITHIN,0.7186070247565586,14,378,,3300,0,Member envelope or project comparison
+OutriggerBeamsT1_M0_Loma-Prieta_XY_ULS_1,Shear wall,wall_core,Strain of the confined ends,Screen,WITHIN,0.273973,1,9568,,3200,0,Member envelope or project comparison
+OutriggerBeamsT1_M0_Loma-Prieta_XY_ULS_1,Beam,beam_shear_torsion,Shear with the torsion of the same moment,Screen,WITHIN,0.7811142839838008,5,810,,3300,0,276 saved samples
+OutriggerBeamsT1_M0_Loma-Prieta_XY_ULS_1,Shear wall,wall_shear_bars,Strain of the horizontal bars,Screen,WITHIN,0.03740741818181818,7,8190,,3200,0,Member envelope or project comparison
+OutriggerBeamsT1_M0_Loma-Prieta_XY_ULS_1,Shear wall,wall_shear_struts,Strain of the diagonal concrete,Screen,WITHIN,0.6158925714285715,1,9562,,3200,0,Member envelope or project comparison
+OutriggerBeamsT1_M0_Loma-Prieta_XY_ULS_1,Shear wall,wall_shear,Total demand on gross RC reference screen,Comparison,REVIEW,2.0443038912022984,2,Y12_Z4-8_X6-12,,125,47,Member envelope or project comparison
+OutriggerBeamsT1_M0_Loma-Prieta_XY_ULS_1,Shear wall,wall_shear_strength,Shear of the whole wall against its expected strength,Screen,WITHIN,0.4258117921712373,6,Y12_Z20-24_X6-12,,125,0,Member envelope or project comparison
+OutriggerBeamsT1_M0_Loma-Prieta_XY_ULS_1,Shear wall,wall_shear_storey,Shear of all walls of one direction,Screen,WITHIN,0.5133776243182706,6,"All Y walls, plate alone",,50,0,Member envelope or project comparison
+OutriggerBeamsT1_M0_Loma-Prieta_XY_ULS_1,Shear wall,wall_shear_pier,Shear of a single pier,Screen,WITHIN,0.6150614775806761,6,"Y12_Z20-24_X6-12, plate alone",,225,0,Member envelope or project comparison
+OutriggerBeamsT1_M0_Loma-Prieta_XY_ULS_1,Shear wall,wall_shear_storey_concrete,"Shear of all walls of one direction, as if they had no plate",Comparison,REVIEW,1.89734289913335,2,All Y walls,,50,28,Member envelope or project comparison
+OutriggerBeamsT1_M0_Loma-Prieta_XY_ULS_1,Shear wall,wall_shear_pier_concrete,"Shear of a single pier, as if it had no plate",Comparison,REVIEW,1.7529558063160335,2,Y12_Z4-8_X6-12,,225,48,Member envelope or project comparison
+OutriggerBeamsT1_M0_Loma-Prieta_XY_ULS_1,Shear wall,wall_aci_concrete,Vertical concrete strain at the wall ends,Screen,WITHIN,0.43076700530946255,1,9562,,3200,0,Member envelope or project comparison
+OutriggerBeamsT1_M0_Loma-Prieta_XY_ULS_1,Shear wall,wall_aci_bars,Vertical bar strain at the wall ends,Screen,WITHIN,0.20258170552551746,1,6414,,3200,0,Member envelope or project comparison
+OutriggerBeamsT1_M0_Loma-Prieta_XY_ULS_1,Shear wall,wall_shear_angle,Shear angle of the piers,Screen,WITHIN,0.08220669375258918,2,Y12_Z4-8_X6-12,,225,0,Member envelope or project comparison
+OutriggerBeamsT1_M0_Loma-Prieta_XY_ULS_1,Shear wall,wall_bars,"Horizontal steel, minimum only for plated piers",Screen,WITHIN,0.2984155182973037,1,X6_Z0-2.5_X6-8,,225,0,Member envelope or project comparison
+OutriggerBeamsT1_M0_Loma-Prieta_XY_ULS_1,Shear wall,wall_bars_concrete,Gross RC bar reference without plate,Comparison,WITHIN,0.9078802294566289,12,Y12_Z44-48_X6-12,,136,0,Member envelope or project comparison
+OutriggerBeamsT1_M0_Loma-Prieta_XY_ULS_1,Steel plate,plate_shear,Shear in the plate itself,Screen,WITHIN,0.27867001661191404,7,X6_Z24-26.5_X10-14,,225,0,225 pier envelopes
+OutriggerBeamsT1_M0_Loma-Prieta_XY_ULS_1,Steel plate,plate_use,"Axial force, bending and shear of the plate at the same time",Comparison,REVIEW,1.4161999976940307,1,X6_Z0-2.5_X6-8,,225,7,276 saved samples
+OutriggerBeamsT1_M0_Loma-Prieta_XY_ULS_1,Column,column_axial,Axial compression with gravity,Comparison,REVIEW,1.1204671268902038,1,220,,450,31,Member envelope or project comparison
+OutriggerBeamsT1_M0_Loma-Prieta_XY_ULS_1,Coupling beam,coupling_shear,Shear,Comparison,REVIEW,1.0000201325978,15,833,,100,83,Member envelope or project comparison
+OutriggerBeamsT1_M0_Loma-Prieta_XY_ULS_1,Coupling beam,coupling_turn,Hinge rotation after yield,Screen,WITHIN,0.2050974824197625,15,833,,100,0,Member envelope or project comparison
+OutriggerBeamsT1_M0_Loma-Prieta_XY_ULS_1,Column,column_core_native,Native confined core strain,Screen,WITHIN,0.14919562563297928,1,1075 / 103330,,450,0,All-step concrete envelopes
+OutriggerBeamsT1_M0_Loma-Prieta_XY_ULS_1,Column,column_cover,Cover loss reference,Comparison,WITHIN,0.2614283333333333,1,1075 / 103330,,450,0,Member envelope or project comparison
+OutriggerBeamsT1_M0_Loma-Prieta_XY_ULS_1,Column,column_yield,Bar yield reference,Comparison,WITHIN,0.869162,25,193 / 100193,,450,0,Member envelope or project comparison
+OutriggerBeamsT1_M0_Loma-Prieta_XY_ULS_1,Beam,beam_core_native,Native confined core strain,Screen,WITHIN,0.49596610271555336,18,316 / 100511,,3300,0,All-step concrete envelopes
+OutriggerBeamsT1_M0_Loma-Prieta_XY_ULS_1,Beam,beam_cover,Cover loss reference,Comparison,WITHIN,0.8946983333333334,17,317 / 100515,,3300,0,Member envelope or project comparison
+OutriggerBeamsT1_M0_Loma-Prieta_XY_ULS_1,Beam,beam_yield,Bar yield reference,Comparison,REVIEW,12.7124,17,538 / 101582,,3300,1471,Member envelope or project comparison
+OutriggerBeamsT1_M0_Loma-Prieta_XY_ULS_1,Coupling beam,coupling_design_ref,Diagonal shear reference,Comparison,REVIEW,1.1494484282733333,15,833,,100,84,Member envelope or project comparison
+OutriggerBeamsT1_M0_Loma-Prieta_XY_ULS_1,Beam,beam_uncapped,Uncapped torque sensitivity,Comparison,WITHIN,0.7811142839838008,5,810 / 102790,8.51499984741211,3300,0,276 saved samples
+OutriggerBeamsT1_M0_Loma-Prieta_XY_ULS_1,Shear wall,signed_pier,Whole pier shear,Screen,WITHIN,0.6150614775806761,6,Y12_Z20-24_X6-12@20,8.437499999999947,375,0,"2,274 accepted states"
+OutriggerBeamsT1_M0_Loma-Prieta_XY_ULS_1,Steel plate,signed_plate_shear,In-plane shear,Screen,WITHIN,0.27867001661191404,7,X6_Z24-26.5_X10-14@24,8.609999999999973,375,0,"2,274 accepted states"
+OutriggerBeamsT1_M0_Loma-Prieta_XY_ULS_1,Steel plate,signed_plate_NMV,"Concurrent N, M and V",Comparison,REVIEW,1.4173363076981906,1,X6_Z0-2.5_X6-8@0,8.464999999999952,375,9,"2,274 accepted states"
+OutriggerBeamsT1_M0_Loma-Prieta_XY_ULS_1,Shear wall,signed_net_RC_stress,Net concrete stress,Comparison,REVIEW,1.6405150016590857,2,X12_Z4-6.5_X10-14@4,8.379999999999939,375,52,"2,274 accepted states"
+OutriggerBeamsT1_M0_Loma-Prieta_XY_ULS_1,Shear wall,signed_wall_storey,Storey shear,Screen,WITHIN,0.5133776243182707,6,Y,6.659999999999965,50,0,"2,274 accepted states"
+OutriggerBeamsT1_M0_Loma-Prieta_XY_ULS_1,Column,column_pmm_sample,Sampled axial and biaxial bending,Comparison,REVIEW,1.0322314738270504,25,193 J,9.855,248400,10,900 ends at 276 matched times.
+OutriggerBeamsT1_M0_Loma-Prieta_XY_ULS_1,Column,Moments between samples,Moments between samples,Coverage,GAP,,,,,,,"1,998 states without paired moments."
+OutriggerBeamsT1_M0_Loma-Prieta_XY_ULS_1,Beam,Shear and torsion between samples,Shear and torsion between samples,Coverage,GAP,,,,,,,"1,998 states without paired histories."
+OutriggerBeamsT1_M0_Loma-Prieta_XY_ULS_1,Joint,Dynamic joint response,Dynamic joint response,Coverage,GAP,,,,,,,Only elastic joint checks are available.
+OutriggerBeamsT1_M0_Loma-Prieta_XY_ULS_1,FVD,Devices,Devices,Coverage,NA,,,,,,,No dampers installed.
+OutriggerBeamsT1_M0_Loma-Prieta_XY_ULS_1,Brace,Steel braces,Steel braces,Coverage,NA,,,,,,,No retained steel braces.
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Storey,drift,Drift,Screen,WITHIN,0.3651197897159436,22,Y,,50,0,Member envelope or project comparison
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Column,column_core,Compression proxy,Comparison,WITHIN,0.140954,1,1075,,450,0,Publisher compression proxy. Native concrete governs.
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Column,column_shear,Shear,Screen,WITHIN,0.5015249148802517,14,128,,450,0,Member envelope or project comparison
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Beam,beam_core,Compression proxy,Comparison,WITHIN,0.191284,18,546,,3300,0,Publisher compression proxy. Native concrete governs.
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Beam,beam_shear,Shear,Screen,WITHIN,0.7339445187628479,13,321,,3300,0,Member envelope or project comparison
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Shear wall,wall_core,Strain of the confined ends,Screen,WITHIN,0.249829,1,9568,,3200,0,Member envelope or project comparison
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Beam,beam_shear_torsion,Shear with the torsion of the same moment,Screen,WITHIN,0.759298162309941,13,287,,3300,0,276 saved samples
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Shear wall,wall_shear_bars,Strain of the horizontal bars,Screen,WITHIN,0.034422720000000004,6,8204,,3200,0,Member envelope or project comparison
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Shear wall,wall_shear_struts,Strain of the diagonal concrete,Screen,WITHIN,0.5626937142857142,1,9562,,3200,0,Member envelope or project comparison
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Shear wall,wall_shear,Total demand on gross RC reference screen,Comparison,REVIEW,2.2772825059694166,2,Y12_Z4-8_X6-12,,125,57,Member envelope or project comparison
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Shear wall,wall_shear_strength,Shear of the whole wall against its expected strength,Screen,WITHIN,0.45854470071591164,6,Y12_Z20-24_X6-12,,125,0,Member envelope or project comparison
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Shear wall,wall_shear_storey,Shear of all walls of one direction,Screen,WITHIN,0.5431417248994386,6,"All Y walls, plate alone",,50,0,Member envelope or project comparison
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Shear wall,wall_shear_pier,Shear of a single pier,Screen,WITHIN,0.662342345478539,6,"Y12_Z20-24_X6-12, plate alone",,225,0,Member envelope or project comparison
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Shear wall,wall_shear_storey_concrete,"Shear of all walls of one direction, as if they had no plate",Comparison,REVIEW,2.0699066490475797,2,All Y walls,,50,27,Member envelope or project comparison
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Shear wall,wall_shear_pier_concrete,"Shear of a single pier, as if it had no plate",Comparison,REVIEW,1.952731004739834,2,Y12_Z4-8_X6-12,,225,65,Member envelope or project comparison
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Shear wall,wall_aci_concrete,Vertical concrete strain at the wall ends,Screen,WITHIN,0.3969975747168064,1,9562,,3200,0,Member envelope or project comparison
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Shear wall,wall_aci_bars,Vertical bar strain at the wall ends,Screen,WITHIN,0.18182684434577823,1,6414,,3200,0,Member envelope or project comparison
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Shear wall,wall_shear_angle,Shear angle of the piers,Screen,WITHIN,0.08812536666621303,2,Y12_Z4-8_X6-12,,225,0,Member envelope or project comparison
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Shear wall,wall_bars,"Horizontal steel, minimum only for plated piers",Screen,WITHIN,0.2984155182973037,1,X6_Z0-2.5_X6-8,,225,0,Member envelope or project comparison
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Shear wall,wall_bars_concrete,Gross RC bar reference without plate,Comparison,WITHIN,0.904166320089771,17,X6_Z63.8-66.3_X16-18,,124,0,Member envelope or project comparison
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Steel plate,plate_shear,Shear in the plate itself,Screen,WITHIN,0.2858557602823473,10,X6_Z36-38.5_X6-8,,225,0,225 pier envelopes
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Steel plate,plate_use,"Axial force, bending and shear of the plate at the same time",Comparison,REVIEW,1.1979972519321183,1,X6_Z0-2.5_X6-8,,225,6,276 saved samples
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Column,column_axial,Axial compression with gravity,Comparison,REVIEW,1.2358734385272845,1,220,,450,53,Member envelope or project comparison
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Coupling beam,coupling_shear,Shear,Comparison,REVIEW,1.000016937912731,4,594,,100,83,Member envelope or project comparison
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Coupling beam,coupling_turn,Hinge rotation after yield,Screen,WITHIN,0.17401542857142857,4,594,,100,0,Member envelope or project comparison
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Brace,brace_shortening,Shortening after buckling,Screen,WITHIN,0.31016345549917324,13,1232,,20,0,Member envelope or project comparison
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Brace,brace_extension,Extension after yield,Screen,WITHIN,0.12558133807898275,13,1233,,20,0,Member envelope or project comparison
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Brace,brace_fracture,Way from the longest to the shortest state,Comparison,WITHIN,0.20249856199196453,13,1232,,20,0,Member envelope or project comparison
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Brace,brace_tension,Tension,Comparison,REVIEW,1.0226934512700385,13,1233,,20,9,Member envelope or project comparison
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Brace,brace_compression,Compression,Comparison,REVIEW,1.080779694649448,13,1229,,20,15,Member envelope or project comparison
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Column,column_core_native,Native confined core strain,Screen,WITHIN,0.13975925740431733,1,1075 / 103330,,450,0,All-step concrete envelopes
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Column,column_cover,Cover loss reference,Comparison,WITHIN,0.245305,1,1075 / 103330,,450,0,Member envelope or project comparison
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Column,column_yield,Bar yield reference,Comparison,WITHIN,0.896602,7,114 / 100114,,450,0,Member envelope or project comparison
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Beam,beam_core_native,Native confined core strain,Screen,WITHIN,0.4216892110945585,19,315 / 100507,,3300,0,All-step concrete envelopes
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Beam,beam_cover,Cover loss reference,Comparison,WITHIN,0.7619366666666667,8,667 / 102095,,3300,0,Member envelope or project comparison
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Beam,beam_yield,Bar yield reference,Comparison,REVIEW,13.5511,13,403 / 100922,,3300,1450,Member envelope or project comparison
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Coupling beam,coupling_design_ref,Diagonal shear reference,Comparison,REVIEW,1.1494447562215298,4,594,,100,84,Member envelope or project comparison
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Beam,beam_uncapped,Uncapped torque sensitivity,Comparison,WITHIN,0.7592115079325876,5,810 / 102790,8.454999904632569,3300,0,276 saved samples
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Shear wall,signed_pier,Whole pier shear,Screen,WITHIN,0.662342345478539,6,Y12_Z20-24_X6-12@20,7.677499999999945,375,0,"2,262 accepted states"
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Steel plate,signed_plate_shear,In-plane shear,Screen,WITHIN,0.2858557602823473,10,X6_Z36-38.5_X6-8@36,8.762499999999994,375,0,"2,262 accepted states"
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Steel plate,signed_plate_NMV,"Concurrent N, M and V",Comparison,REVIEW,1.1986508335431196,1,X6_Z0-2.5_X6-8@0,8.40999999999994,375,7,"2,262 accepted states"
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Shear wall,signed_net_RC_stress,Net concrete stress,Comparison,REVIEW,1.561479278554099,2,X12_Z4-6.5_X10-14@4,8.362499999999933,375,53,"2,262 accepted states"
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Shear wall,signed_wall_storey,Storey shear,Screen,WITHIN,0.5431417248994387,6,Y,6.664999999999963,50,0,"2,262 accepted states"
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Brace,brace_design_compression,Design compression reference,Comparison,REVIEW,1.1888576641143929,13,1229,,20,20,Pinned CHS comparison at saved axial demand.
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Brace,brace_design_tension,Design tension reference,Comparison,REVIEW,1.1249627963970423,13,1233,,20,18,Pinned CHS comparison at saved axial demand.
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Column,column_pmm_sample,Sampled axial and biaxial bending,Comparison,REVIEW,1.020521110553173,25,193 J,9.795000000000138,248400,5,900 ends at 276 matched times.
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Column,Moments between samples,Moments between samples,Coverage,GAP,,,,,,,"1,986 states without paired moments."
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Beam,Shear and torsion between samples,Shear and torsion between samples,Coverage,GAP,,,,,,,"1,986 states without paired histories."
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,Joint,Dynamic joint response,Dynamic joint response,Coverage,GAP,,,,,,,Only elastic joint checks are available.
+OutriggerBeamsT1_M1_Loma-Prieta_XY_ULS_1,FVD,Devices,Devices,Coverage,NA,,,,,,,No dampers installed.
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,Storey,drift,Drift,Screen,WITHIN,0.3629837019250953,22,Y,,50,0,Member envelope or project comparison
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,Column,column_core,Compression proxy,Comparison,WITHIN,0.146956,1,1075,,450,0,Publisher compression proxy. Native concrete governs.
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,Column,column_shear,Shear,Screen,WITHIN,0.51988413486055,13,29,,450,0,Member envelope or project comparison
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,Beam,beam_core,Compression proxy,Comparison,WITHIN,0.270313,12,396,,3300,0,Publisher compression proxy. Native concrete governs.
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,Beam,beam_shear,Shear,Screen,WITHIN,0.7102427645316063,14,378,,3300,0,Member envelope or project comparison
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,Shear wall,wall_core,Strain of the confined ends,Screen,WITHIN,0.267018,1,9568,,3200,0,Member envelope or project comparison
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,Beam,beam_shear_torsion,Shear with the torsion of the same moment,Screen,WITHIN,0.7765044808452568,5,810,,3300,0,276 saved samples
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,Shear wall,wall_shear_bars,Strain of the horizontal bars,Screen,WITHIN,0.03704709090909091,7,8190,,3200,0,Member envelope or project comparison
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,Shear wall,wall_shear_struts,Strain of the diagonal concrete,Screen,WITHIN,0.6001622857142858,1,9562,,3200,0,Member envelope or project comparison
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,Shear wall,wall_shear,Total demand on gross RC reference screen,Comparison,REVIEW,2.065419330839251,2,Y12_Z4-8_X6-12,,125,47,Member envelope or project comparison
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,Shear wall,wall_shear_strength,Shear of the whole wall against its expected strength,Screen,WITHIN,0.42733825704896083,6,Y12_Z20-24_X6-12,,125,0,Member envelope or project comparison
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,Shear wall,wall_shear_storey,Shear of all walls of one direction,Screen,WITHIN,0.515542022168214,6,"All Y walls, plate alone",,50,0,Member envelope or project comparison
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,Shear wall,wall_shear_pier,Shear of a single pier,Screen,WITHIN,0.6172663712929435,6,"Y12_Z20-24_X6-12, plate alone",,225,0,Member envelope or project comparison
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,Shear wall,wall_shear_storey_concrete,"Shear of all walls of one direction, as if they had no plate",Comparison,REVIEW,1.902998852868319,2,All Y walls,,50,27,Member envelope or project comparison
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,Shear wall,wall_shear_pier_concrete,"Shear of a single pier, as if it had no plate",Comparison,REVIEW,1.7710619365610547,2,Y12_Z4-8_X6-12,,225,49,Member envelope or project comparison
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,Shear wall,wall_aci_concrete,Vertical concrete strain at the wall ends,Screen,WITHIN,0.4196863155812025,1,9562,,3200,0,Member envelope or project comparison
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,Shear wall,wall_aci_bars,Vertical bar strain at the wall ends,Screen,WITHIN,0.19562779925763607,1,6414,,3200,0,Member envelope or project comparison
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,Shear wall,wall_shear_angle,Shear angle of the piers,Screen,WITHIN,0.08124844791924282,2,Y12_Z4-8_X6-12,,225,0,Member envelope or project comparison
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,Shear wall,wall_bars,"Horizontal steel, minimum only for plated piers",Screen,WITHIN,0.2984155182973037,1,X6_Z0-2.5_X6-8,,225,0,Member envelope or project comparison
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,Shear wall,wall_bars_concrete,Gross RC bar reference without plate,Comparison,WITHIN,0.9239146607887787,8,X6_Z28-30.5_X10-14,,136,0,Member envelope or project comparison
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,Steel plate,plate_shear,Shear in the plate itself,Screen,WITHIN,0.27849972305639015,7,X6_Z24-26.5_X10-14,,225,0,225 pier envelopes
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,Steel plate,plate_use,"Axial force, bending and shear of the plate at the same time",Comparison,REVIEW,1.3424144319335798,1,X6_Z0-2.5_X6-8,,225,6,276 saved samples
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,Column,column_axial,Axial compression with gravity,Comparison,REVIEW,1.1338823142669296,1,220,,450,31,Member envelope or project comparison
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,Coupling beam,coupling_shear,Shear,Comparison,REVIEW,1.0000188844171332,15,833,,100,83,Member envelope or project comparison
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,Coupling beam,coupling_turn,Hinge rotation after yield,Screen,WITHIN,0.1927527594672021,15,833,,100,0,Member envelope or project comparison
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,FVD,damper_force,Force with the design margins,Screen,WITHIN,0.7742445167270126,13,Y,,2,0,20 legs. Margins applied once. Two axis envelopes.
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,FVD,damper_stroke,Stroke with the design margins,Screen,WITHIN,0.33543075541162226,13,Y,,2,0,20 legs. Margins applied once. Two axis envelopes.
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,Column,column_core_native,Native confined core strain,Screen,WITHIN,0.14573838968299366,1,1075 / 103330,,450,0,All-step concrete envelopes
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,Column,column_cover,Cover loss reference,Comparison,WITHIN,0.25524166666666664,1,1075 / 103330,,450,0,Member envelope or project comparison
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,Column,column_yield,Bar yield reference,Comparison,WITHIN,0.867649,25,193 / 100193,,450,0,Member envelope or project comparison
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,Beam,beam_core_native,Native confined core strain,Screen,WITHIN,0.48137533325035586,17,317 / 100515,,3300,0,All-step concrete envelopes
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,Beam,beam_cover,Cover loss reference,Comparison,WITHIN,0.8817483333333334,17,317 / 100515,,3300,0,Member envelope or project comparison
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,Beam,beam_yield,Bar yield reference,Comparison,REVIEW,12.2109,22,462 / 101227,,3300,1465,Member envelope or project comparison
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,Coupling beam,coupling_design_ref,Diagonal shear reference,Comparison,REVIEW,1.1494469935829117,15,833,,100,84,Member envelope or project comparison
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,Beam,beam_uncapped,Uncapped torque sensitivity,Comparison,WITHIN,0.7765044808452568,5,810 / 102790,8.494999866485596,3300,0,276 saved samples
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,Shear wall,signed_pier,Whole pier shear,Screen,WITHIN,0.6172663712929435,6,Y12_Z20-24_X6-12@20,6.662499999999963,375,0,"2,249 accepted states"
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,Steel plate,signed_plate_shear,In-plane shear,Screen,WITHIN,0.27849972305639015,7,X6_Z24-26.5_X10-14@24,8.609999999999973,375,0,"2,249 accepted states"
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,Steel plate,signed_plate_NMV,"Concurrent N, M and V",Comparison,REVIEW,1.343424613481858,1,X6_Z0-2.5_X6-8@0,8.444999999999947,375,7,"2,249 accepted states"
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,Shear wall,signed_net_RC_stress,Net concrete stress,Comparison,REVIEW,1.6468522258879152,2,X12_Z4-6.5_X10-14@4,8.364999999999936,375,51,"2,249 accepted states"
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,Shear wall,signed_wall_storey,Storey shear,Screen,WITHIN,0.515542022168214,6,Y,6.662499999999963,50,0,"2,249 accepted states"
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,Column,column_pmm_sample,Sampled axial and biaxial bending,Comparison,REVIEW,1.0299744899099061,25,193 J,9.835000000000154,248400,5,900 ends at 276 matched times.
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,Column,Moments between samples,Moments between samples,Coverage,GAP,,,,,,,"1,973 states without paired moments."
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,Beam,Shear and torsion between samples,Shear and torsion between samples,Coverage,GAP,,,,,,,"1,973 states without paired histories."
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,Joint,Dynamic joint response,Dynamic joint response,Coverage,GAP,,,,,,,Only elastic joint checks are available.
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,FVD,Terminal work sign,Terminal work sign,Coverage,GAP,,,,,,,Terminal work sign unverified.
+OutriggerBeamsT1_M2_Loma-Prieta_XY_ULS_1,Brace,Steel braces,Steel braces,Coverage,NA,,,,,,,No retained steel braces.
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Storey,drift,Drift,Screen,WITHIN,0.3566806638649461,22,Y,,50,0,Member envelope or project comparison
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Column,column_core,Compression proxy,Comparison,WITHIN,0.138003,1,985,,450,0,Publisher compression proxy. Native concrete governs.
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Column,column_shear,Shear,Screen,WITHIN,0.5510088392597107,14,128,,450,0,Member envelope or project comparison
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Beam,beam_core,Compression proxy,Comparison,WITHIN,0.180455,18,546,,3300,0,Publisher compression proxy. Native concrete governs.
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Beam,beam_shear,Shear,Screen,WITHIN,0.6934797482066929,13,321,,3300,0,Member envelope or project comparison
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Shear wall,wall_core,Strain of the confined ends,Screen,WITHIN,0.246443,1,8923,,3200,0,Member envelope or project comparison
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Beam,beam_shear_torsion,Shear with the torsion of the same moment,Screen,WITHIN,0.7414530682947413,5,810,,3300,0,276 saved samples
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Shear wall,wall_shear_bars,Strain of the horizontal bars,Screen,WITHIN,0.04021745454545455,13,9397,,3200,0,Member envelope or project comparison
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Shear wall,wall_shear_struts,Strain of the diagonal concrete,Screen,WITHIN,0.5375317142857142,1,9562,,3200,0,Member envelope or project comparison
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Shear wall,wall_shear,Total demand on gross RC reference screen,Comparison,REVIEW,2.3442203027519573,2,Y12_Z4-8_X6-12,,125,64,Member envelope or project comparison
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Shear wall,wall_shear_strength,Shear of the whole wall against its expected strength,Screen,WITHIN,0.5211023644732187,13,Y12_Z48-51.8_X6-12,,125,0,Member envelope or project comparison
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Shear wall,wall_shear_storey,Shear of all walls of one direction,Screen,WITHIN,0.601573859722802,13,"All Y walls, plate alone",,50,0,Member envelope or project comparison
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Shear wall,wall_shear_pier,Shear of a single pier,Screen,WITHIN,0.7527034153502047,13,"Y12_Z48-51.8_X6-12, plate alone",,225,0,Member envelope or project comparison
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Shear wall,wall_shear_storey_concrete,"Shear of all walls of one direction, as if they had no plate",Comparison,REVIEW,2.113371426588026,2,All Y walls,,50,29,Member envelope or project comparison
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Shear wall,wall_shear_pier_concrete,"Shear of a single pier, as if it had no plate",Comparison,REVIEW,2.0101290266469136,2,Y12_Z4-8_X6-12,,225,80,Member envelope or project comparison
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Shear wall,wall_aci_concrete,Vertical concrete strain at the wall ends,Screen,WITHIN,0.37923380732536316,1,9562,,3200,0,Member envelope or project comparison
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Shear wall,wall_aci_bars,Vertical bar strain at the wall ends,Screen,WITHIN,0.16932154539972544,1,6414,,3200,0,Member envelope or project comparison
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Shear wall,wall_shear_angle,Shear angle of the piers,Screen,WITHIN,0.0944822003293868,13,X6_Z48-50.3_X10-14,,225,0,Member envelope or project comparison
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Shear wall,wall_bars,"Horizontal steel, minimum only for plated piers",Screen,WITHIN,0.2984155182973037,1,X6_Z0-2.5_X6-8,,225,0,Member envelope or project comparison
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Shear wall,wall_bars_concrete,Gross RC bar reference without plate,Comparison,WITHIN,0.9111217265254086,15,Y12_Z55.8-59.8_X6-12,,106,0,Member envelope or project comparison
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Steel plate,plate_shear,Shear in the plate itself,Screen,WITHIN,0.300378666107796,10,X12_Z36-38.5_X6-8,,225,0,225 pier envelopes
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Steel plate,plate_use,"Axial force, bending and shear of the plate at the same time",Comparison,REVIEW,1.224235718777333,1,X12_Z0-2.5_X16-18,,225,4,276 saved samples
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Column,column_axial,Axial compression with gravity,Comparison,REVIEW,1.2987189349112425,1,1010,,450,77,Member envelope or project comparison
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Coupling beam,coupling_shear,Shear,Comparison,REVIEW,1.000019290590681,4,594,,100,78,Member envelope or project comparison
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Coupling beam,coupling_turn,Hinge rotation after yield,Screen,WITHIN,0.1974037142857143,4,594,,100,0,Member envelope or project comparison
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Brace,brace_shortening,Shortening after buckling,Screen,WITHIN,0.25073450078787024,13,1232,,56,0,Member envelope or project comparison
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Brace,brace_extension,Extension after yield,Screen,WITHIN,0.06664315211288263,13,1233,,56,0,Member envelope or project comparison
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Brace,brace_fracture,Way from the longest to the shortest state,Comparison,WITHIN,0.17868072409955174,13,1232,,56,0,Member envelope or project comparison
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Brace,brace_tension,Tension,Comparison,REVIEW,1.0204697722829503,13,1365,,56,5,Member envelope or project comparison
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Brace,brace_compression,Compression,Comparison,REVIEW,1.0758324011485736,13,1235,,56,14,Member envelope or project comparison
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Column,column_core_native,Native confined core strain,Screen,WITHIN,0.136897443462869,1,985 / 103240,,450,0,All-step concrete envelopes
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Column,column_cover,Cover loss reference,Comparison,WITHIN,0.23986333333333332,1,1075 / 103330,,450,0,Member envelope or project comparison
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Column,column_yield,Bar yield reference,Comparison,WITHIN,0.878367,7,114 / 100114,,450,0,Member envelope or project comparison
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Beam,beam_core_native,Native confined core strain,Screen,WITHIN,0.3901909512645102,8,667 / 102095,,3300,0,All-step concrete envelopes
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Beam,beam_cover,Cover loss reference,Comparison,WITHIN,0.7391966666666667,8,667 / 102095,,3300,0,Member envelope or project comparison
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Beam,beam_yield,Bar yield reference,Comparison,REVIEW,13.0525,13,287 / 100395,,3300,1345,Member envelope or project comparison
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Coupling beam,coupling_design_ref,Diagonal shear reference,Comparison,REVIEW,1.1494474604490585,4,594,,100,80,Member envelope or project comparison
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Beam,beam_uncapped,Uncapped torque sensitivity,Comparison,WITHIN,0.7414530682947413,5,810 / 102790,8.454999904632569,3300,0,276 saved samples
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Shear wall,signed_pier,Whole pier shear,Screen,WITHIN,0.7527034153502047,13,Y12_Z48-51.8_X6-12@48,6.552499999999965,375,0,"2,275 accepted states"
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Steel plate,signed_plate_shear,In-plane shear,Screen,WITHIN,0.300378666107796,10,X12_Z36-38.5_X6-8@36,8.757499999999993,375,0,"2,275 accepted states"
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Steel plate,signed_plate_NMV,"Concurrent N, M and V",Comparison,REVIEW,1.2252234104521744,1,X12_Z0-2.5_X16-18@0,9.562500000000108,375,5,"2,275 accepted states"
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Shear wall,signed_net_RC_stress,Net concrete stress,Comparison,REVIEW,1.6066931926430672,6,X6_Z20-22.5_X10-14@20,9.647500000000122,375,66,"2,275 accepted states"
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Shear wall,signed_wall_storey,Storey shear,Screen,WITHIN,0.6015738597228021,13,Y,6.549999999999965,50,0,"2,275 accepted states"
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Brace,brace_design_compression,Design compression reference,Comparison,REVIEW,1.1834156412634311,13,1235,,56,17,Pinned CHS comparison at saved axial demand.
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Brace,brace_design_tension,Design tension reference,Comparison,REVIEW,1.1225167495112454,13,1365,,56,17,Pinned CHS comparison at saved axial demand.
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Column,column_pmm_sample,Sampled axial and biaxial bending,Comparison,WITHIN,0.8994949378618149,25,193 J,9.77500000000014,248400,0,900 ends at 276 matched times.
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Column,Moments between samples,Moments between samples,Coverage,GAP,,,,,,,"1,999 states without paired moments."
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Beam,Shear and torsion between samples,Shear and torsion between samples,Coverage,GAP,,,,,,,"1,999 states without paired histories."
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,Joint,Dynamic joint response,Dynamic joint response,Coverage,GAP,,,,,,,Only elastic joint checks are available.
+OutriggerBeamsT1_M3_Loma-Prieta_XY_ULS_1,FVD,Devices,Devices,Coverage,NA,,,,,,,No dampers installed.
+OutriggerBeamsT1_M5_Gorkha_XY_ULS_1,Storey,drift,Drift,Screen,WITHIN,0.35384830219481855,18,Y,,50,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsT1_M5_Gorkha_XY_ULS_1,Column,column_shear,Shear,Screen,WITHIN,0.44656642027405263,14,8 / 100008,,450,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsT1_M5_Gorkha_XY_ULS_1,Column,column_yield,Bar yield reference,Comparison,WITHIN,0.922886,7,234 / 100234,,450,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsT1_M5_Gorkha_XY_ULS_1,Beam,beam_shear,Shear,Screen,WITHIN,0.6875877296750282,7,678 / 102140,,3300,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsT1_M5_Gorkha_XY_ULS_1,Beam,beam_yield,Bar yield reference,Comparison,REVIEW,17.5067,13,287 / 100395,,3300,886,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsT1_M5_Gorkha_XY_ULS_1,Shear wall,wall_core,Strain of the confined ends,Screen,WITHIN,0.251723,1,6424 / 110285,,3200,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsT1_M5_Gorkha_XY_ULS_1,Beam,beam_core,Confined core strain,Screen,WITHIN,0.4162235301800446,18,549 / 101623,,3300,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsT1_M5_Gorkha_XY_ULS_1,Beam,beam_cover,Cover loss reference,Comparison,WITHIN,0.7360949999999999,8,643 / 101999,,3300,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsT1_M5_Gorkha_XY_ULS_1,Column,column_core,Confined core strain,Screen,WITHIN,0.15008422915609373,1,1010 / 103265,,450,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsT1_M5_Gorkha_XY_ULS_1,Column,column_cover,Cover loss reference,Comparison,WITHIN,0.25644333333333336,1,1010 / 103265,,450,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsT1_M5_Gorkha_XY_ULS_1,Column,column_axial,Axial compression with gravity,Comparison,REVIEW,1.592361932938856,1,1010,,450,74,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsT1_M5_Gorkha_XY_ULS_1,Beam,beam_shear_torsion,Shear with the torsion of the same moment,Screen,WITHIN,0.7545251237582963,7,678 / 102140,47.34499994277954,3300,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsT1_M5_Gorkha_XY_ULS_1,Beam,beam_uncapped,Uncapped torque sensitivity,Comparison,WITHIN,0.7545251237582963,7,678 / 102140,47.34499994277954,3300,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsT1_M5_Gorkha_XY_ULS_1,Shear wall,wall_shear_angle,Shear angle of the piers,Screen,WITHIN,0.09669978958552963,2,Y12_Z4-8_X6-12,,225,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsT1_M5_Gorkha_XY_ULS_1,Shear wall,wall_shear_bars,Strain of the horizontal bars,Screen,WITHIN,0.03383278181818182,2,10391,,3200,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsT1_M5_Gorkha_XY_ULS_1,Shear wall,wall_shear_struts,Strain of the diagonal concrete,Screen,WITHIN,0.4710902857142857,1,6426,,3200,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsT1_M5_Gorkha_XY_ULS_1,Shear wall,wall_aci_concrete,Vertical concrete strain at the wall ends,Screen,WITHIN,0.3325690282508731,1,6426,,3200,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsT1_M5_Gorkha_XY_ULS_1,Shear wall,wall_aci_bars,Vertical bar strain at the wall ends,Screen,WITHIN,0.1763534382916987,1,8927,,3200,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsT1_M5_Gorkha_XY_ULS_1,Coupling beam,coupling_design_ref,Diagonal shear reference,Comparison,REVIEW,1.1494467843921763,5,718,,100,74,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsT1_M5_Gorkha_XY_ULS_1,Coupling beam,coupling_shear,Shear,Comparison,REVIEW,1.0000187024211935,5,718,,100,59,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsT1_M5_Gorkha_XY_ULS_1,Coupling beam,coupling_turn,Hinge rotation after yield,Screen,WITHIN,0.19160000000000002,5,718,,100,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsT1_M5_Gorkha_XY_ULS_1,Brace,brace_shortening,Shortening after buckling,Screen,WITHIN,0.25119353156149166,13,1232,,112,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsT1_M5_Gorkha_XY_ULS_1,Brace,brace_extension,Extension after yield,Screen,WITHIN,0.0,25,1308,,112,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsT1_M5_Gorkha_XY_ULS_1,Brace,brace_fracture,Way from the longest to the shortest state,Comparison,WITHIN,0.17731928476283818,13,1232,,112,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsT1_M5_Gorkha_XY_ULS_1,Brace,brace_tension,Tension,Comparison,REVIEW,1.0202697209139526,13,1233,47.06999999999999,112,2,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsT1_M5_Gorkha_XY_ULS_1,Brace,brace_design_tension,Design tension reference,Comparison,REVIEW,1.122296693005348,13,1233,47.06999999999999,112,9,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsT1_M5_Gorkha_XY_ULS_1,Brace,brace_compression,Compression,Comparison,REVIEW,1.0879909416923716,13,1236,47.0,112,13,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsT1_M5_Gorkha_XY_ULS_1,Brace,brace_design_compression,Design compression reference,Comparison,REVIEW,1.1967900358616088,13,1236,47.0,112,17,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsT1_M5_Gorkha_XY_ULS_1,Shear wall,pier,Whole pier shear,Screen,WITHIN,0.7261418011091688,6,Y12_Z20-24_X6-12@20,47.427500000000165,375,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsT1_M5_Gorkha_XY_ULS_1,Steel plate,plate_shear,In-plane shear,Screen,WITHIN,0.3118979438745834,2,Y12_Z4-8_X6-12@4,47.43250000000017,375,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsT1_M5_Gorkha_XY_ULS_1,Steel plate,plate_NMV,"Concurrent N, M and V",Comparison,REVIEW,1.3640337679641337,1,X12_Z0-2.5_X16-18@0,47.25250000000015,375,5,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsT1_M5_Gorkha_XY_ULS_1,Shear wall,net_RC_stress,Net concrete stress,Comparison,REVIEW,1.5029141525951184,6,X6_Z20-22.5_X10-14@20,47.03250000000011,375,30,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsT1_M5_Gorkha_XY_ULS_1,Shear wall,wall_storey,Storey shear,Screen,WITHIN,0.6070355430558041,6,Y,47.42250000000017,50,0,Review 49 member method. Signed cuts use all states.
+OutriggerBeamsT1_M5_Gorkha_XY_ULS_1,Column,column_pmm_sample,Sampled axial and biaxial bending,Comparison,REVIEW,1.0266717628873598,2,1009 I,47.12500000000013,338400,5,900 ends at 376 matched times.
+OutriggerBeamsT1_M5_Gorkha_XY_ULS_1,Column,Moments between samples,Moments between samples,Coverage,GAP,,,,,,,"2,757 states without paired moments."
+OutriggerBeamsT1_M5_Gorkha_XY_ULS_1,Beam,Shear and torsion between samples,Shear and torsion between samples,Coverage,GAP,,,,,,,"2,757 states without paired histories."
+OutriggerBeamsT1_M5_Gorkha_XY_ULS_1,Joint,Dynamic joint response,Dynamic joint response,Coverage,GAP,,,,,,,Only elastic joint checks are available.
+OutriggerBeamsT1_M5_Gorkha_XY_ULS_1,FVD,Devices,Devices,Coverage,NA,,,,,,,No dampers installed.
+L5R40_M5_Gorkha_XY_ULS_1,Storey,drift,Drift,Screen,WITHIN,0.354475749007081,18,Y,,50,0,Review 49 member method. Signed cuts use all states.
+L5R40_M5_Gorkha_XY_ULS_1,Column,column_shear,Shear,Screen,WITHIN,0.4751674986863922,14,48 / 100048,,450,0,Review 49 member method. Signed cuts use all states.
+L5R40_M5_Gorkha_XY_ULS_1,Column,column_yield,Bar yield reference,Comparison,WITHIN,0.925689,7,234 / 100234,,450,0,Review 49 member method. Signed cuts use all states.
+L5R40_M5_Gorkha_XY_ULS_1,Beam,beam_shear,Shear,Screen,WITHIN,0.6872088725866623,7,678 / 102140,,3300,0,Review 49 member method. Signed cuts use all states.
+L5R40_M5_Gorkha_XY_ULS_1,Beam,beam_yield,Bar yield reference,Comparison,REVIEW,11.5832,13,287 / 100395,,3300,869,Review 49 member method. Signed cuts use all states.
+L5R40_M5_Gorkha_XY_ULS_1,Shear wall,wall_core,Strain of the confined ends,Screen,WITHIN,0.25046,1,6424 / 110285,,3200,0,Review 49 member method. Signed cuts use all states.
+L5R40_M5_Gorkha_XY_ULS_1,Beam,beam_core,Confined core strain,Screen,WITHIN,0.40338322349683997,18,549 / 101623,,3300,0,Review 49 member method. Signed cuts use all states.
+L5R40_M5_Gorkha_XY_ULS_1,Beam,beam_cover,Cover loss reference,Comparison,WITHIN,0.7271699999999999,8,643 / 101999,,3300,0,Review 49 member method. Signed cuts use all states.
+L5R40_M5_Gorkha_XY_ULS_1,Column,column_core,Confined core strain,Screen,WITHIN,0.15313586989279498,1,1010 / 103265,,450,0,Review 49 member method. Signed cuts use all states.
+L5R40_M5_Gorkha_XY_ULS_1,Column,column_cover,Cover loss reference,Comparison,WITHIN,0.26137499999999997,1,1010 / 103265,,450,0,Review 49 member method. Signed cuts use all states.
+L5R40_M5_Gorkha_XY_ULS_1,Column,column_axial,Axial compression with gravity,Comparison,REVIEW,1.628639710716634,1,1010,,450,78,Review 49 member method. Signed cuts use all states.
+L5R40_M5_Gorkha_XY_ULS_1,Beam,beam_shear_torsion,Shear with the torsion of the same moment,Screen,WITHIN,0.7549748244469636,7,678 / 102140,47.34499994277954,3300,0,Review 49 member method. Signed cuts use all states.
+L5R40_M5_Gorkha_XY_ULS_1,Beam,beam_uncapped,Uncapped torque sensitivity,Comparison,WITHIN,0.7549748244469636,7,678 / 102140,47.34499994277954,3300,0,Review 49 member method. Signed cuts use all states.
+L5R40_M5_Gorkha_XY_ULS_1,Shear wall,wall_shear_angle,Shear angle of the piers,Screen,WITHIN,0.10031299375225457,2,Y12_Z4-8_X6-12,,225,0,Review 49 member method. Signed cuts use all states.
+L5R40_M5_Gorkha_XY_ULS_1,Shear wall,wall_shear_bars,Strain of the horizontal bars,Screen,WITHIN,0.036022116363636364,2,10391,,3200,0,Review 49 member method. Signed cuts use all states.
+L5R40_M5_Gorkha_XY_ULS_1,Shear wall,wall_shear_struts,Strain of the diagonal concrete,Screen,WITHIN,0.4705997142857143,1,6426,,3200,0,Review 49 member method. Signed cuts use all states.
+L5R40_M5_Gorkha_XY_ULS_1,Shear wall,wall_aci_concrete,Vertical concrete strain at the wall ends,Screen,WITHIN,0.33211056143045425,1,6426,,3200,0,Review 49 member method. Signed cuts use all states.
+L5R40_M5_Gorkha_XY_ULS_1,Shear wall,wall_aci_bars,Vertical bar strain at the wall ends,Screen,WITHIN,0.17522701527923346,1,8927,,3200,0,Review 49 member method. Signed cuts use all states.
+L5R40_M5_Gorkha_XY_ULS_1,Coupling beam,coupling_design_ref,Diagonal shear reference,Comparison,REVIEW,1.1494454322784118,5,718,,100,77,Review 49 member method. Signed cuts use all states.
+L5R40_M5_Gorkha_XY_ULS_1,Coupling beam,coupling_shear,Shear,Comparison,REVIEW,1.0000175260822184,5,718,,100,63,Review 49 member method. Signed cuts use all states.
+L5R40_M5_Gorkha_XY_ULS_1,Coupling beam,coupling_turn,Hinge rotation after yield,Screen,WITHIN,0.17966057142857142,5,718,,100,0,Review 49 member method. Signed cuts use all states.
+L5R40_M5_Gorkha_XY_ULS_1,Brace,brace_shortening,Shortening after buckling,Screen,WITHIN,0.19972969637511448,13,1232,,112,0,Review 49 member method. Signed cuts use all states.
+L5R40_M5_Gorkha_XY_ULS_1,Brace,brace_extension,Extension after yield,Screen,WITHIN,0.007217896311812914,13,1233,,112,0,Review 49 member method. Signed cuts use all states.
+L5R40_M5_Gorkha_XY_ULS_1,Brace,brace_fracture,Way from the longest to the shortest state,Comparison,WITHIN,0.15928016956108393,13,1232,,112,0,Review 49 member method. Signed cuts use all states.
+L5R40_M5_Gorkha_XY_ULS_1,Brace,brace_tension,Tension,Comparison,REVIEW,1.0211092061708724,13,1233,47.065,112,3,Review 49 member method. Signed cuts use all states.
+L5R40_M5_Gorkha_XY_ULS_1,Brace,brace_design_tension,Design tension reference,Comparison,REVIEW,1.1232201267879598,13,1233,47.065,112,6,Review 49 member method. Signed cuts use all states.
+L5R40_M5_Gorkha_XY_ULS_1,Brace,brace_compression,Compression,Comparison,REVIEW,1.08801110536744,13,1236,47.0175,112,11,Review 49 member method. Signed cuts use all states.
+L5R40_M5_Gorkha_XY_ULS_1,Brace,brace_design_compression,Design compression reference,Comparison,REVIEW,1.196812215904184,13,1236,47.0175,112,14,Review 49 member method. Signed cuts use all states.
+L5R40_M5_Gorkha_XY_ULS_1,Shear wall,pier,Whole pier shear,Screen,WITHIN,0.740233313178774,6,Y12_Z20-24_X6-12@20,47.43000000000018,375,0,Review 49 member method. Signed cuts use all states.
+L5R40_M5_Gorkha_XY_ULS_1,Steel plate,plate_shear,In-plane shear,Screen,WITHIN,0.3219218515007929,2,Y12_Z4-8_X6-12@4,47.440000000000175,375,0,Review 49 member method. Signed cuts use all states.
+L5R40_M5_Gorkha_XY_ULS_1,Steel plate,plate_NMV,"Concurrent N, M and V",Comparison,REVIEW,1.3643130684930262,1,X12_Z0-2.5_X16-18@0,47.25250000000015,375,6,Review 49 member method. Signed cuts use all states.
+L5R40_M5_Gorkha_XY_ULS_1,Shear wall,net_RC_stress,Net concrete stress,Comparison,REVIEW,1.543534594185935,6,X6_Z20-22.5_X10-14@20,47.037500000000115,375,28,Review 49 member method. Signed cuts use all states.
+L5R40_M5_Gorkha_XY_ULS_1,Shear wall,wall_storey,Storey shear,Screen,WITHIN,0.6198819198591148,6,Y,47.43000000000018,50,0,Review 49 member method. Signed cuts use all states.
+L5R40_M5_Gorkha_XY_ULS_1,Column,column_pmm_sample,Sampled axial and biaxial bending,Comparison,REVIEW,1.2982260089045363,2,1009 I,47.12500000000013,338400,69,900 ends at 376 matched times.
+L5R40_M5_Gorkha_XY_ULS_1,Column,Moments between samples,Moments between samples,Coverage,GAP,,,,,,,"2,755 states without paired moments."
+L5R40_M5_Gorkha_XY_ULS_1,Beam,Shear and torsion between samples,Shear and torsion between samples,Coverage,GAP,,,,,,,"2,755 states without paired histories."
+L5R40_M5_Gorkha_XY_ULS_1,Joint,Dynamic joint response,Dynamic joint response,Coverage,GAP,,,,,,,Only elastic joint checks are available.
+L5R40_M5_Gorkha_XY_ULS_1,FVD,Devices,Devices,Coverage,NA,,,,,,,No dampers installed.

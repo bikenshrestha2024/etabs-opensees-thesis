@@ -15,3 +15,7 @@ The lower selector compares M2 Loma Prieta XY checks with pending M4 and M6 resu
 Excel and Word open the indexed report for the chosen study. The tables reject duplicate levels, changed digests, inconsistent margins and wrong trial receipts. The live line reads the queue without operating it. Opening or closing this view never controls a solver.
 
 [Trial 1 results](../../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/FVD_T1/README.md) · [Earlier P36 results](../../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/FVD_M246/README.md)
+
+## Completed interval update
+
+ReviewPanel reads indexed ClosedRuns, ClosedChecks, WallOptions, CommonEnds and Coverage tables when selected. The first table shows six closed trials. The second compares S1, S2 and S6 plates and columns 193 and 199. The last distinguishes elastic demand from building evidence in M2, M4 and M6. Amber marks comparisons or gaps. The PMM bound is conservative at saved forces. Excel and Word buttons verify the indexed report first.
