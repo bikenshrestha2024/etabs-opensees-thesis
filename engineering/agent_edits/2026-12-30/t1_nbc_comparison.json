@@ -1,0 +1,22 @@
+{
+  "task": "Issue 75. Coordinate with Claude on the T1 run and compare the receiver beams against NBC 105:2025.",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-30T04:35:43Z",
+  "branch": "main",
+  "base_sha": "669a129f",
+  "edited_paths": [
+    "REPORTS/INDEX.csv",
+    "REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/T1_NBC/README.md",
+    "REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/T1_NBC/Receivers.csv",
+    "engineering/agent_edits/2026-12-30/t1_nbc_comparison.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md"
+  ],
+  "existing_code_search": "Read the T1 and Review 47 checks, recorded pulls, section design, member actions and active reinforcement identities. Checked NBC 105:2025 section 5.4.1.2 and Annexes A and B.",
+  "finding": "The published receiver pull ratios reproduce with the default 500 MPa. The T1 job instead uses 550 MPa for all 168 beam zones. Axial entries are zero in all 49 elastic combinations. Storey 11 remains irregular.",
+  "change": "Publish a separate 56-beam comparison of two steel strengths and two post-buckling compression assumptions. Preserve Claude’s study and both working analyses.",
+  "result": "At 550 MPa peak receiver pull use is 0.91207 with 30 percent compression and 1.29647 at zero. This covers the mechanism alone. Matched nonlinear response remains open.",
+  "test_result": "Verified section and job hashes, 24304 end force entries, 56 original published ratios, 112 capacities, 336 recomputed ratios including the unity loads and local links.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED"
+}
