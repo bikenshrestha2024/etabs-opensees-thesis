@@ -84,6 +84,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [trial_runs.py](trial_runs.py) — Runs of trial buildings outside the M0 to M6 folders, for the run form and the command line.
 - [trial_review.py](trial_review.py) — Member screens, references and concurrent sampled column results matched to the selected trial.
 - [trial_sizes.py](trial_sizes.py) — Saved model sections and reinforcement for each trial, with storey filters and side-by-side comparisons.
+- [trial_t3_reports.py](trial_t3_reports.py) — Validate local Trial 3 completion receipts, motion identity and rounded member checks. See [Review 58](../../docs/validation/20261231_REVIEW58/README.md) for M4 at full precision.
 - [trial_comparison.py](trial_comparison.py) — The live table of sizes, per-storey quantities and reinforcement changes across all active trials.
 - [trial_gorkha.py](trial_gorkha.py) — Side-by-side M5 Gorkha XY sizes, sampled member histories and completed interval checks for B21, both Trial 1 cases and L5R40.
 - [damper_review.py](damper_review.py) — The M2, M4 and M6 damper comparison in Live trials. See the [guide](../../docs/source/components/ui/damper_review.py.md) for the P36 and Trial 1 evidence.

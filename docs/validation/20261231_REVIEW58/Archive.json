@@ -1,0 +1,12 @@
+{
+  "bytes": 300393883,
+  "finished_sha256": "46c390493337ce3e77cd9f4232c2dbe27aefbe9d30d1089a9fb7c515d1ef5d6e",
+  "job": "OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1",
+  "model_sha256": "e3a615d6602ce92118a07401aec339e8ba1be3f7b156e1a44237f59abf86fb7b",
+  "read_back_utc": "2026-12-30T21:53:29.172185+00:00",
+  "run": "M4_Loma-Prieta_XY_ULS_1",
+  "scope": "M4 T3 Loma Prieta XY short diagnostic. The original automatic reports are preserved unchanged as evidence. Use Review 58 for the corrected brace count and interpretation. Member acceptance remains separate.",
+  "sha256": "9edbfd1ce0c52ec9e77c08e2f56c02eedb0f11987ccf90bf99ea86fec6542768",
+  "sources_sha256": "366aede8b083a02800a2f409eef139d0f39a6fdf641134c095ec229bb1e14591",
+  "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/trial_OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1_7acaad769cdb.zip"
+}
