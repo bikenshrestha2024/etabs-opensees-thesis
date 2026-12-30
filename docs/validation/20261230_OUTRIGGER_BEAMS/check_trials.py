@@ -64,6 +64,23 @@ def more_shear(row, capacity):
     return max(capacity - known, 0.)
 
 
+def installed_zones(spans, table):
+    """The spans with the zones of the bars that are really there.
+
+    The common bars of a beam change where the beam with a brace needs it. A layout without that brace has only two zones, and would check its end bars up to midspan.
+    """
+    kind = {(r["member"], i): r["zone"] for r in table if r["kind"] == "BEAM" for i in json.loads(r["indices"])}
+    try:
+        return [dict(span, zones=[kind[span["beam"], i] for i in span["segments"]]) for span in spans]
+    except KeyError as exc:
+        raise ValueError(f"Beam {exc.args[0][0]}: the bars have other pieces.") from exc
+
+
+def sharing(beams, name, pieces):
+    """The designed zones of a beam that hold at least one of these pieces."""
+    return [b for b in beams if b["beam"] == name and set(b["segments"]) & set(pieces)]
+
+
 def held_beams(payload, actions, place, beams, changed, apex, folder):
     """Beams that keep their size, with the bars they have now: bending with axial force and torsion, and hoops.
 
@@ -76,14 +93,17 @@ def held_beams(payload, actions, place, beams, changed, apex, folder):
     table = lambda name: csv.DictReader((folder / name).open(encoding="utf-8-sig", newline=""))
     cages = {r["id"]: r for r in table("Sections.csv")}
     cages = {(r["member"], r["zone"]): cages[r["matched_id"]] for r in table("Map.csv") if r["kind"] == "BEAM"}
-    design, curves, out = {(b["beam"], b["zone"]): b for b in beams}, {}, []
-    for span in rd.beam_zones(payload, apex):
+    design, curves, out, of = {(b["beam"], b["zone"]): b for b in beams}, {}, [], {}
+    for b in beams:
+        of.setdefault(b["beam"], []).append(b)
+    for span in installed_zones(rd.beam_zones(payload, apex), table("Map.csv")):
         name = span["beam"]
         if name in changed:
             continue
         clear, strong = span["end_m"] - span["start_m"] - sum(h or 0. for h in span["half_width_m"]), {}
+        rows = {kind: sharing(of[name], name, [i for i, z in zip(span["segments"], span["zones"]) if z == kind]) for kind in dict.fromkeys(span["zones"])}
         for kind in dict.fromkeys(span["zones"]):
-            row, cage = design[name, kind], cages[name, kind]
+            row, cage = rows[kind][0], cages[name, kind]
             b, d = float(cage["width_mm"]), float(cage["depth_mm"])
             if (b, d) != (row["width_mm"], row["depth_mm"]):
                 raise ValueError(f"{name} {kind}: the present bars belong to another size.")
@@ -93,14 +113,14 @@ def held_beams(payload, actions, place, beams, changed, apex, folder):
             strong[kind] = [float(rc.moment_capacity(c, 0.)) for c in curves[cage["id"]]]              # hogging, sagging
         sway = lambda ends: rc.OVERSTRENGTH * max(ends[0][1] + ends[1][0], ends[0][0] + ends[1][1]) / clear
         for kind in dict.fromkeys(span["zones"]):
-            row, cage = design[name, kind], cages[name, kind]
+            row, cage = rows[kind][0], cages[name, kind]
             values, where = rd.zone_actions(payload, actions, place, span, kind)
             n, m, twist = -values[:, 0], values[:, 1], rc.torsion_moment(values[:, 2], row["width_mm"], row["depth_mm"])
             bend = [rc.use(np.maximum(need, 0.), rc.moment_capacity(c, n)) for need, c in zip((m + twist, twist - m), curves[cage["id"]], strict=True)]
-            shear = row["V_capacity_kN"]
+            more = 0.
             if {"START", "END"} <= set(strong):
-                shear += sway([strong["START"], strong["END"]]) - sway([[design[name, k][f"Mr_{w}_kNm"] for w in ("hogging", "sagging")] for k in ("START", "END")])
-            needed = row["hoops"]["needed_mm2_per_m"] + rd.MESH_SHEAR * more_shear(row, shear) * 1e6 / (.87 * 550 * (row["depth_mm"] - 80))
+                more = sway([strong["START"], strong["END"]]) - sway([[design[name, k][f"Mr_{w}_kNm"] for w in ("hogging", "sagging")] for k in ("START", "END")])
+            needed = max(r["hoops"]["needed_mm2_per_m"] + rd.MESH_SHEAR * more_shear(r, r["V_capacity_kN"] + more) * 1e6 / (.87 * 550 * (r["depth_mm"] - 80)) for r in rows[kind])
             given = int(float(cage["legs_y"])) * rc.bar_area(float(cage["link_mm"])) / float(cage["pitch_mm"]) * 1e3
             worst = max(range(2), key=lambda k: bend[k].max())
             flexure, hoop = float(bend[worst].max()), needed / given

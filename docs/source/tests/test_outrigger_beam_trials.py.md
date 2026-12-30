@@ -27,6 +27,7 @@
 - The report of all layouts counts members and drifts that are over and refuses a layout without ULS or SLS.
 - Both Studio editions of one layout must hold the same members. Files of other layouts do not disturb the count.
 - The dampers replace exactly their own brace legs and have the fixed size of the study.
+- Beams are checked with the bars of every piece. A layout without a brace has two zones of its own, but the common bars have three.
 - A queue sees the live runs of an earlier queue, replaces the lock of a dead one and refuses to work beside a live one. It waits after the PC was asleep, and holds after two runs in a row without a result.
 - The publisher takes each finished run once, waits until the queue has compressed it, and has its own folder and clone, apart from those of the present building.
 - The queue takes one earthquake and one direction at a time, with M0 to M6 in each. It never starts a finished, running or stopped run again, and it waits for memory, disk space, a free place and the end of a pause.

@@ -1,0 +1,25 @@
+{
+  "task": "Check the progress of the 133 runs, and close the gap that the partial member check of the live runs showed.",
+  "editor": "Claude Code",
+  "model": "Claude Opus 5.6",
+  "utc": "2026-12-30T09:40:19+00:00",
+  "existing_code_search": "held_beams, beam_zones and zone_actions are reused. Two small helpers read the zones from the installed bar map. The report and index tools of TRIAL1_M0_M6 are reused.",
+  "finding": "The linear check of M0 to M4 and M6 used two zones where the common bars have three. The bars in the middle of 244 beam zones were not checked, and the publisher would have stopped at the first finished run of these layouts.",
+  "change": "held_beams takes the zones of the installed bars and refuses a beam with other pieces. The linear results of the seven layouts hold 1778 beam zones each. No size, bar or solver code changed.",
+  "result": "All zones pass. The 244 new ones reach 0.62 at most, all other values are identical. The chain of pages, Excel and Word works on the live M0 and M3 runs. The runs went through a real hibernation from 12:27 to 13:36 on 30 December 2026 and continued.",
+  "test_result": "Full suite in 32 parts: 9389 passed, 197 skipped, none failed.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED",
+  "edited_paths": [
+    "REPORTS/INDEX.csv",
+    "REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/TRIAL1_M0_M6/Beams.csv",
+    "REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/TRIAL1_M0_M6/Members.csv",
+    "REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/TRIAL1_M0_M6/README.md",
+    "REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/TRIAL1_M0_M6/Trial1_All_Layouts.docx",
+    "REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/TRIAL1_M0_M6/Trial1_All_Layouts.xlsx",
+    "docs/source/tests/test_outrigger_beam_trials.py.md",
+    "docs/validation/20261230_OUTRIGGER_BEAMS/README.md",
+    "docs/validation/20261230_OUTRIGGER_BEAMS/check_trials.py",
+    "engineering/agent_edits/2026-12-30/20261230_TRIAL1_BEAM_PIECES.json",
+    "tests/test_outrigger_beam_trials.py"
+  ]
+}

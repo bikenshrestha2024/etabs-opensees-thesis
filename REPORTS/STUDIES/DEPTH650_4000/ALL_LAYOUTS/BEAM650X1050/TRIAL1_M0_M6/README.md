@@ -32,6 +32,8 @@ The columns from Beams to Braces show the largest demand over strength. The limi
 
 The first set was made for M5. Without braces the wide beams at storey 13 take more frame bending, so M0 was short of bars there, up to 1.55. M3, M4 and M6 asked for more in some wall piers and hoops. The common set takes the most that any layout needs: 24 beams and 44 wall piers have more bars than in the first set. Against the bars once chosen for 36 mm plates, 140 of 225 piers have more. No size changed.
 
+Every layout has the same 1,778 beam zones, and each is checked with the bars that are really there. The first issue of this report, of 11:04 on 30 December 2026, left out the bars in the middle of the wide beams where a layout has no brace: 244 zones in M0 to M4 and M6. They are checked now. Their highest use is 0.62, and no other value changed.
+
 The nonlinear run of M5 that started on 30 December 2026 has the first set. It has to be repeated with the common set.
 
 ## The harder upper case

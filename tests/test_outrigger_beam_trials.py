@@ -333,6 +333,18 @@ def queue_job(layout, event, order, part=1, length=5.):
     return dict(id=f"L5R40_{layout}_{event.replace(' ', '-')}_{order}_ULS_{part}", layout=layout, study="L5R40", plan=dict(event=event, peak_part=part, duration_s=length))
 
 
+def test_beams_are_checked_with_the_bars_of_every_piece():
+    """Without a brace at a beam its own zones end at midspan, but the common bars change before."""
+    table = [dict(kind="BEAM", member="9", zone=z, indices=i) for z, i in (("START", "[4]"), ("MIDDLE", "[5, 6]"), ("END", "[7]"))] + [dict(kind="COLUMN", member="9", zone="", indices="[1]")]
+    span = dict(beam="9", segments=[4, 5, 6, 7], zones=["START", "START", "END", "END"])
+    assert check_trials.installed_zones([span], table) == [dict(span, zones=["START", "MIDDLE", "MIDDLE", "END"])]
+    with pytest.raises(ValueError, match="9"):
+        check_trials.installed_zones([dict(span, segments=[4, 5, 6, 8])], table)
+    rows = [dict(beam="9", zone="START", segments=[4, 5]), dict(beam="9", zone="END", segments=[6, 7]), dict(beam="8", zone="END", segments=[6, 7])]
+    assert [r["zone"] for r in check_trials.sharing(rows, "9", [5, 6])] == ["START", "END"]
+    assert [r["zone"] for r in check_trials.sharing(rows, "9", [4])] == ["START"]
+
+
 def test_queue_takes_one_earthquake_at_a_time():
     jobs = [queue_job(m, e, o, k) for e, o, k in (("Kobe", "XY", 1), ("Kobe", "XY", 2), ("Gorkha", "YX", 1), ("Loma Prieta", "XY", 1), ("Gorkha", "XY", 1)) for m in ("M1", "M0")]
     names = [(j["layout"], j["event"], j["orientation"], j["part"]) for j in nonlinear_queue.ordered(jobs + [dict(queue_job("M0", "Kobe", "YX"), study="U55R39")])]
