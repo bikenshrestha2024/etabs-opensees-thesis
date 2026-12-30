@@ -48,7 +48,18 @@ Run them from the repository root in this order. `<outputs>` is the folder of th
 9. `nonlinear_setup.py <outputs> <results>/T1_AISC.json` gives the model its bars and copies the adapter, the recorder and the interval table into the trial folder.
 10. `<outputs>/OutriggerBeams/T1/Nonlinear/Adapter/check_adapter.py OutriggerBeamsT1 M5 <outputs>/OutriggerBeams/T1/Nonlinear/Bars --outputs <outputs>` checks all 3,750 frame pieces, 3,200 wall panels and 100 hinges.
 11. `nonlinear_run.py <outputs> Gorkha XY` prepares the run and compares its settings. With `--run` it solves.
-12. `nonlinear_report.py <run folder> <results>/T1_AISC.json <report folder>` writes Excel, Word, 39 figures and `Member_Checks.csv` of the finished run. The run names every bar in a bar pack, and the script turns it into the beam and column rows that the usual report reads.
+12. With `--launcher` the same script writes a start file. It opens no command window, and the run writes its log beside that file.
+13. `nonlinear_report.py keep <results>/T1_AISC.json <outputs>/OutriggerBeams/T1` saves the linear results beside the runs, once. `nonlinear_report.py report <run folder> <report folder>` then writes Excel, Word, 39 figures and `Member_Checks.csv` of the finished run. The run names every bar in a bar pack, and the script turns it into the beam and column rows that the usual report reads.
+14. `studio_and_revit.py studio <outputs>/OutriggerBeams/T1` writes the building for both OpenSees Studios, and `studio_and_revit.py revit` writes its IFC file for Revit. Both stay outside Git.
+
+## Where to look
+
+| Place | Trial 1 |
+| --- | --- |
+| Run form | **`02 NLTHA runs M0-M6.cmd`**, row **M5 Trial 1**. It shows the reached second, drift, base shear and roof movement while the run works. Pause, folder, figures, report and member history work for the selected row |
+| Anaconda prompt | `python -m components.ui.trial_runs <outputs folder>` in the environment `etabs_env312` prints the same rows |
+| OpenSeesPy Studio and OpenSees Studio | `Studios/Beam_M5_OpenSeesPy.cmd` and `Studios/Beam_M5_Tcl.cmd` in the trial folder. **Member groups** isolates the 950 × 1,150 mm beams |
+| Revit | `Revit/T1_M5.ifc` in the trial folder. Geometry for coordination only |
 
 [Tests](../../../tests/test_outrigger_beam_trials.py)
 

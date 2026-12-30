@@ -230,6 +230,12 @@ def open_plated_ifc(case):
     if _net_study(case):
         from components.nbc105.chs406_report import asset
         return webbrowser.open(asset(case, "views").as_uri()+"#"+case.root.name)
+    trial = case.root.parents[1] / "Revit"                              # a trial building keeps its own file beside its cases
+    if (trial / f"{case.root.name}.json").is_file():
+        saved = json.loads((trial / f"{case.root.name}.json").read_bytes())
+        if (saved["model_sha256"], saved["config_sha256"], sha256_file(trial / saved["file"])) != (case.model_sha256, case.config_sha256, saved["sha256"]):
+            raise ValueError("This Revit file belongs to another model. Write it again with studio_and_revit.py.")
+        return webbrowser.open(trial.as_uri())
     from components.model.common_sections import CURRENT_STUDY
     if case.root.parent.name == CURRENT_STUDY:
         from components.ui.revit406 import open_current

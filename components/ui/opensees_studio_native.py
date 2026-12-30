@@ -209,6 +209,7 @@ def _analysis_dock(window, case):
             layout.addWidget(joint_review)
     plate_mm = element_sizes.embedded_plate(case)
     if plate_mm:
+        from components.ui.p28_panel import open_panel, _net_study       # every plate needs it, not only 28 mm
         def open_plated_ifc(*_):
             from PySide6.QtWidgets import QMessageBox
             try:
@@ -219,7 +220,6 @@ def _analysis_dock(window, case):
         plated_ifc.clicked.connect(open_plated_ifc)
         layout.addWidget(plated_ifc)
         if str(plate_mm) == "28":
-            from components.ui.p28_panel import open_panel, _net_study
             title = "Net M45 · 3D and results" if _net_study(case) else "P28 · Whole building"
             if case.root.parent.name == "CHS457":
                 title = "CHS 457 · M45 / M60 and Revit"

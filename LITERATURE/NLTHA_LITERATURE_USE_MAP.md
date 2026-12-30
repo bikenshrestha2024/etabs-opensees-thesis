@@ -19,7 +19,7 @@ Resolution rules and the full citation of every source that is not in the master
 | Chopra textbook | INDEXED | Chopra A.K., Dynamics of Structures: Theory and Applications to Earthquake Engineering, Pearson (edition not recorded in the code; chapter on damping as cited in the tag) | `damping_regions` (1) |
 | Christopoulos & Filiatrault 2006 | INDEXED | Christopoulos C., Filiatrault A. (2006) Principles of Passive Supplemental Damping and Seismic Isolation, IUSS Press, Pavia, ISBN 88-7358-037-8 | `building_exploratory` (2), `energy_balance` (3) |
 | EN 1992-1-1:2023 | INDEXED | EN 1992-1-1:2023 Eurocode 2 Part 1-1 | `source_purity` (1) |
-| IS 456:2000 | INDEXED | IS 456:2000 Plain and reinforced concrete, code of practice | `record_demands` (1), `research_building_materials` (1) |
+| IS 456:2000 | INDEXED | IS 456:2000 Plain and reinforced concrete, code of practice | `bar_pack` (1), `record_demands` (1), `research_building_materials` (1) |
 | Kolozvari Lopez Massone 2023 | INDEXED | Kolozvari K., Lopez C.N., Massone L.M. (2023) Efficient three-dimensional shear-flexure interaction model for reinforced concrete walls, Eng. Struct., doi:10.1016/j.engstruct.2023.116700 | `core_wall_history` (1), `coupled_wall_history` (1), `one_storey_wall_probe` (1), `wall_diagnostics` (1) |
 | L006 | INDEXED | Shear-Flexure Interaction Modeling for Reinforced Concrete Structural Walls and Columns under Reversed Cyclic Loading | `material_draft` (1), `source_purity` (2), `wall_material_review` (1) |
 | L007 | INDEXED | Efficient three-dimensional shear-flexure interaction model for reinforced concrete walls | `component_response` (1), `core_wall_history` (1), `coupled_wall_history` (1), `material_draft` (1), `wall_diagnostics` (1), `wall_material_review` (1) |
@@ -79,6 +79,7 @@ None.
 |---|---|---|---|---|---|
 | `aci_wall_shear` | 168 | 13 | yes | ACI 318-25, ASCE/SEI 7-22 | 11 |
 | `active_timing` | 195 | 2 | yes | - | 2 |
+| `bar_pack` | 96 | 7 | yes | IS 456:2000 | 6 |
 | `batch_execution` | 335 | 9 | none: process scheduling and input-hash binding; no literature basis | - | 8 |
 | `buckling_braces` | 247 | 14 | yes | ANSI/AISC 341-22, ANSI/AISC 342-22, ANSI/AISC 360-22, L053, L323 | 10 |
 | `building_exploratory` | 1962 | 33 | yes | Charney 2008, Christopoulos & Filiatrault 2006, L031, L045, L046, L299, L300, L301, LATBSDC 2020, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, PEER TBI 2017, R01, Uang & Bertero 1990, Zareian & Medina 2010 | 16 |
@@ -129,12 +130,12 @@ None.
 | `rejected_steps` | 69 | 5 | yes | - | 5 |
 | `replay_prefix` | 222 | 4 | yes | - | 4 |
 | `report_figures` | 377 | 19 | yes | - | 19 |
-| `report_tables` | 902 | 10 | yes | ACI 318-25, NBC105-2025 | 9 |
+| `report_tables` | 906 | 10 | yes | ACI 318-25, NBC105-2025 | 9 |
 | `research_building_materials` | 705 | 16 | yes | IS 456:2000, L031, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, R01 | 9 |
 | `result_book` | 938 | 15 | yes | NBC105-2025 | 14 |
 | `run_health` | 260 | 11 | yes | - | 11 |
 | `run_page` | 257 | 7 | yes | - | 7 |
-| `run_report` | 828 | 5 | yes | - | 5 |
+| `run_report` | 829 | 5 | yes | - | 5 |
 | `runner_and_gui` | 2115 | 28 | yes | Charney 2008, L045, L046, L301, L302, L303, LATBSDC 2020, NBC105-2025, Newmark 1959, OpenSees documentation, PEER TBI 2017, Scott & Fenves 2010, Zareian & Medina 2010 | 12 |
 | `seismomatch_audit` | 98 | 4 | yes | NBC105-2025 | 1 |
 | `set_report` | 491 | 5 | yes | - | 5 |

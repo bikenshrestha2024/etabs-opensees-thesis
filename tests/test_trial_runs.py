@@ -1,0 +1,171 @@
+"""Trial runs in the run form and their reports. [REF docs/source/tests/test_trial_runs.py.md]"""
+import json
+import os
+import time
+
+import pytest
+
+from components.nonlinear_time_history import bar_pack, report_tables
+from components.ui import studio_damped_nltha as form, trial_runs
+
+PLAN = dict(event="Gorkha", orientation="XY", limit_state="ULS", level="NONLINEAR_RC", peak_window=True, duration_s=7.5, start_s=41.785, peak_part=1, coupling_beams="HINGE")
+
+
+def _run(outputs, place, run="A", folder="M5_Gorkha_XY_ULS_1", identity=True, control=None, **files):
+    path = outputs / place / run / folder
+    path.mkdir(parents=True)
+    (path / "Inputs.json").write_text(json.dumps(dict(layout="M5", model_sha256="m", plan=PLAN)))
+    if identity:
+        (path.parent / "Identity.json").write_text("{}")
+    if control:
+        (path / "Control").mkdir()
+        (path / "Control/Progress.json").write_text(json.dumps(dict(schema="pilot-control-v1", run_id="r", pid=os.getpid(), **control)))
+    for name, value in files.items():
+        (path / f"{name}.json").write_text(json.dumps(value))
+    return path
+
+
+def test_trials_are_found_outside_the_case_folders(tmp_path):
+    outputs = tmp_path / "outputs"
+    first = _run(outputs, "OutriggerBeams/T1/Nonlinear/Runs")
+    os.utime(first / "Inputs.json", (1, 1))
+    second = _run(outputs, "Study42/Trials/Runs", Failed=dict(status="STOPPED"))
+    _run(outputs, "Study42/Trials/Runs", run="B", identity=False)                       # no identity, so it is no trial
+    assert [(name, saved["folder"], saved["result"].get("status")) for name, saved in trial_runs.runs(outputs)] == [
+        ("M5 present", second, "STOPPED"), ("M5 Trial 1", first, None)]
+    assert trial_runs.outputs_of(outputs / "Depth650_4000/Cases/M0") == outputs.resolve()
+    assert trial_runs.outputs_of(tmp_path) is None and trial_runs.runs(None) == []
+
+
+def test_a_trial_lives_while_its_worker_holds_the_lock(tmp_path, monkeypatch):
+    folder = _run(tmp_path, "OutriggerBeams/T1/Nonlinear/Runs", control=dict(status="RUNNING", stage="STEP", time_s=.5, target_s=7.5))
+    assert trial_runs.alive(folder) is False                                           # the file says RUNNING, but no worker holds the lock
+    from components.nonlinear_time_history import pilot_control
+    monkeypatch.setattr(pilot_control, "_active", lambda path: True)
+    assert trial_runs.alive(folder) is True
+    assert trial_runs.alive(_run(tmp_path, "OutriggerBeams/T2/Nonlinear/Runs")) is None   # still in setup
+    named = tmp_path / "M5" / f"1_{os.getpid()}"
+    monkeypatch.setattr(trial_runs.run_health, "process_alive", lambda path: path.name)
+    assert trial_runs.alive(named) == named.name                                       # other runs keep their own check
+
+
+def test_the_form_shows_a_working_trial(tmp_path, monkeypatch):
+    from components.nonlinear_time_history import pilot_control
+    folder = _run(tmp_path, "OutriggerBeams/T1/Nonlinear/Runs", control=dict(status="RUNNING", stage="STEP", time_s=.5, target_s=7.5))
+    data = folder / "NONLINEAR_RC/XY"
+    data.mkdir(parents=True)
+    (data / "Transient_Performance.json").write_text(json.dumps(dict(physical_time_s=.5, target_time_s=7.5, intervals=200, solver_and_recovery_s=400., capture_s=80.)))
+    monkeypatch.setattr(pilot_control, "_active", lambda path: True)
+    (name, saved), = trial_runs.runs(tmp_path)
+    row = dict(zip(form.COLUMNS, form.result_row(name, saved, alive=trial_runs.alive, live=dict(peak_drift=dict(X=.001, Y=.0005)))))
+    assert (row["Case"], row["Status"], row["Time s"], row["Drift X %"]) == ("M5 Trial 1", "RUNNING", "0.50 / 7.50", "0.1000")
+    assert form.row_shown(tuple(row.values()), layout="M5") and not form.row_shown(tuple(row.values()), layout="M1")
+    (folder / "Control/PAUSE").touch()
+    assert form.result_row(name, saved, alive=trial_runs.alive)[4] == "PAUSE REQUESTED"
+    monkeypatch.setattr(pilot_control, "_active", lambda path: False)
+    assert form.result_row(name, saved, alive=trial_runs.alive)[4] == "Ended early"
+
+
+def test_only_layouts_with_dampers_leave_the_damper_columns_open(tmp_path):
+    folder = _run(tmp_path, "OutriggerBeams/T1/Nonlinear/Runs", Failed=dict(status="STOPPED"))
+    (name, saved), = trial_runs.runs(tmp_path)
+    assert dict(zip(form.COLUMNS, form.result_row(name, saved, alive=trial_runs.alive)))["FVD kN"] == "no FVD"
+    assert folder == saved["folder"]
+
+
+def _section(kind, width, depth, bars, link, pitch, legs, cover):
+    return dict(kind=kind, width_mm=str(width), depth_mm=str(depth), fck_MPa="45.0", fy_MPa="550", cover_mm=str(cover), link_mm=str(link), pitch_mm=str(pitch), tie_bar_mm="32",
+                legs_y=str(legs), legs_z="3", bars=str(len(bars)), fibres_y_z_mm_area_mm2=json.dumps(bars))
+
+
+def _pack():
+    beam = [(y, z, 804.25) for y in (-268., 0., 268.) for z in (-403., 403.)]
+    column = [(y, z, 1017.88) for y in (-576., 576.) for z in (-576., 576.)]
+    return dict(steel_fy_MPa=550., sections=dict(b=_section("BEAM", 650., 1050., beam, 10., 100, 4, 25), c=_section("COLUMN", 1300., 1300., column, 12., 75, 8, 40)),
+                frame_map=[dict(kind="BEAM", matched_id="b", member="7", zone="START", indices=[3]), dict(kind="COLUMN", matched_id="c", member="20", zone="", indices=[19])],
+                coupling_beams=[dict(beam="X6", fck_MPa=45.)], walls=[])
+
+
+def test_the_report_reads_a_bar_pack_with_and_without_the_linear_results(tmp_path):
+    folder = _run(tmp_path, "OutriggerBeams/T1/Nonlinear/Runs", Reinforcement_Design=_pack())
+    names = lambda: [t.name for t in report_tables._strengths(dict(folder=folder))]
+    assert names() == ["Concrete strengths"]                                            # no governing member is known without the linear results
+    linear = dict(beams=[dict(beam="7", zone="START", z_m=4., use=.9)], beams_present_bars=[], columns=[dict(segment=19, z_m=0., N_kN=20000.)],
+                  columns_present_bars=[dict(column="20", use=.4)])
+    (tmp_path / "OutriggerBeams/T1" / bar_pack.LINEAR).write_text(json.dumps(linear))
+    assert bar_pack.linear_results(folder) == linear
+    assert names() == ["Concrete strengths", "Section strengths"]
+
+
+def test_a_usual_bar_design_stays_as_it_is(tmp_path):
+    design = dict(beams=[], columns=[], steel_fy_MPa=550.)
+    folder = _run(tmp_path, "Study42/Trials/Runs", Reinforcement_Design=design)
+    assert report_tables._design(dict(folder=folder)) == design
+
+
+def test_the_command_line_prints_the_same_rows(tmp_path, capsys):
+    _run(tmp_path, "OutriggerBeams/T1/Nonlinear/Runs", Failed=dict(status="STOPPED"))
+    trial_runs.main([str(tmp_path)])
+    head, row = capsys.readouterr().out.splitlines()
+    assert head.split()[:3] == ["Case", "Pair", "Dir"] and row.startswith("M5 Trial 1  Gorkha  XY")
+
+
+def test_every_wall_panel_is_checked_with_the_plate_on_its_own_nodes():
+    from components.ui import studio_member_groups as groups
+    walls = [dict(tag=1, group="SHEAR WALL", kind="shell", sec=1, nodes=[1, 2, 3, 4]), dict(tag=2, group="SHEAR WALL", kind="shell", sec=2, nodes=[3, 4, 5, 6])]
+    beam = dict(tag=20, group="COUPLING BEAM", kind="frame", sec=5, nodes=[5, 6])
+    plates = [dict(tag=11, group=groups.PLATE, kind="shell", sec=3, nodes=[1, 2, 3, 4]), dict(tag=12, group=groups.PLATE, kind="shell", sec=4, nodes=[3, 4, 5, 6])]
+
+    def named(thickness):
+        sections = [dict(tag=k, t=t, name="") for k, t in enumerate(thickness, 1)] + [dict(tag=5, b=600, h=1500, name="")]
+        elements = [dict(e) for e in (*walls, *plates, beam)]
+        evidence = dict(element_assignments=[dict(studio_element=e["tag"], source_object="c" if e is elements[-1] else "w", studio_section=e["sec"]) for e in elements])
+        groups.assign(dict(sections=sections, elements=elements), evidence, {"c"})
+        return [s["name"] for s in sections[:4]]
+
+    assert named((545., 564., 55., 36.)) == ["Shear walls · 600 mm, 545 mm of it concrete", "Shear walls · 600 mm, 564 mm of it concrete",
+                                             "Steel plates in the walls · 55 mm", "Steel plates in the walls · 36 mm"]
+    with pytest.raises(ValueError, match="thickness"):
+        named((564., 545., 55., 36.))
+
+
+@pytest.mark.parametrize("plate", ["36", "36 / 55", "28"])
+def test_the_studio_dock_opens_for_every_plate(tmp_path, monkeypatch, plate):
+    """The dock once knew the plate study only for a 28 mm plate, so both Studios stopped at every other building."""
+    widgets = pytest.importorskip("PySide6.QtWidgets")
+    from pathlib import Path
+    from types import SimpleNamespace
+    from components.ui import element_sizes, opensees_studio_native as native, studio_member_groups
+
+    app = widgets.QApplication.instance() or widgets.QApplication([])
+    window = widgets.QMainWindow()
+    window._beam_review = Path("Beam_M5.osmodel")
+    window._gui_runs = SimpleNamespace(changed=SimpleNamespace(connect=lambda call: None), current=lambda: True)
+    config = tmp_path / "Cases/M5/config.json"
+    config.parent.mkdir(parents=True)
+    config.write_text('{"core_trial": {}}')
+    case = SimpleNamespace(can_launch_analyses=True, root=config.parent, config_path=config, payload={}, model_sha256="a" * 64)
+    monkeypatch.setattr(element_sizes, "embedded_plate", lambda case: plate)
+    monkeypatch.setattr(studio_member_groups, "controls", lambda window, layout: None)
+    native._analysis_dock(window, case)
+    assert f"{plate} mm" in window._thesis_dock.findChild(widgets.QLabel).text()
+    assert app is not None
+
+
+def test_the_revit_button_opens_the_file_of_the_trial_only(tmp_path, monkeypatch):
+    import hashlib
+    from types import SimpleNamespace
+    from components.ui import element_sizes
+    root, revit = tmp_path / "T1/Cases/M5", tmp_path / "T1/Revit"
+    root.mkdir(parents=True)
+    revit.mkdir()
+    (revit / "T1_M5.ifc").write_bytes(b"geometry")
+    (revit / "M5.json").write_text(json.dumps(dict(file="T1_M5.ifc", sha256=hashlib.sha256(b"geometry").hexdigest(), model_sha256="a", config_sha256="b")))
+    case, opened = SimpleNamespace(root=root, model_sha256="a", config_sha256="b", payload=dict(shells=[])), []
+    monkeypatch.setattr("webbrowser.open", opened.append)
+    monkeypatch.setattr("components.ui.opensees_studio_module._same_case", lambda c: c)
+    element_sizes.open_plated_ifc(case)
+    assert opened == [revit.as_uri()]
+    (revit / "T1_M5.ifc").write_bytes(b"other")
+    with pytest.raises(ValueError, match="another model"):
+        element_sizes.open_plated_ifc(case)

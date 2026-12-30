@@ -561,3 +561,12 @@ def test_reports_list_clauses_with_pages_and_papers_with_authors_title_and_doi(r
     text = "\n".join(p.text for p in doc.paragraphs)
     for p in sources.PAPERS:
         assert p.citation in text and p.link in text and p.where in text, p.key
+
+
+def test_the_word_report_leaves_out_section_strengths_that_a_bar_pack_cannot_give(run_folder, monkeypatch):
+    docx = pytest.importorskip("docx")
+    concrete = dict(element="Beams", size="650 × 1050", hoops="10@100", design_MPa=20.1, cylinder_MPa=36., fcc_low_MPa=40., fcc_high_MPa=41., lost_pct=.4, ecu_low_pct=1.2, ecu_high_pct=1.3)
+    monkeypatch.setattr(report_tables, "_strengths", lambda run: [report_tables.Table("Concrete strengths", "Concrete", (), [concrete], "")])
+    doc = docx.Document(run_report.build(run_folder, workbook=False) / run_report.REPORT)
+    text = "\n".join(p.text for p in doc.paragraphs)
+    assert "Concrete of every member size" in text and "Strength of the governing sections" not in text

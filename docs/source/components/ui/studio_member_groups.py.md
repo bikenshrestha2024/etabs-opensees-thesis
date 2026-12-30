@@ -36,3 +36,5 @@ A plated wall is drawn as the concrete beside the plate, 564 mm, with the 36 mm 
 ## Current floor schedule
 
 Group the eight beam sections separately. The common column group is 1,300 mm square. Never relabel physical spans as mesh segments.
+
+A building can have plates of several thicknesses, such as 55 mm in storeys 1 to 5 and 36 mm above. Every wall panel is checked with the plate on its own nodes.

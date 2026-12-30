@@ -691,11 +691,12 @@ class _Word:
             self.table("Concrete of every member size", ("Members", "Size (mm)", "Hoops (mm)", "Design stress (MPa)", "Unconfined (MPa)", "Confined (MPa)", "Unconfined lost at (%)", "Hoops break at (%)"),
                        [(r["element"], r["size"], r["hoops"], f"{r['design_MPa']:.1f}", f"{r['cylinder_MPa']:.1f}", write(r, "fcc_low_MPa", "fcc_high_MPa", ".1f"), f"{r['lost_pct']:.2f}",
                          write(r, "ecu_low_pct", "ecu_high_pct", ".2f")) for r in tables["Concrete strengths"].rows], (1.6, 1.3, 1.5, 1, 1, 1.3, 1, 1.2), (0, 1, 2))
-            self.table("Strength of the governing sections", ("Members", "Size (mm)", "Bending", "Axial, unconfined (kN)", "Axial, confined core (kN)", "At axial force (kN)", "Design moment (kN·m)",
-                                                              "Unconfined moment (kN·m)", "Confined moment (kN·m)", "Ductility"),
-                       [(r["element"], r["size"], r["direction"], f"{r['plain_axial_kN']:,.0f}", f"{r['confined_axial_kN']:,.0f}", f"{r['axial_kN']:,.0f}", f"{r['design_kNm']:,.0f}",
-                         f"{r['plain_kNm']:,.0f}", f"{r['confined_kNm']:,.0f}", " to ".join(f"{v:.1f}" for v in (r["plain_ductility"], r["confined_ductility"]) if v))
-                        for r in tables["Section strengths"].rows], (1.1, 1.2, 1.1, 1.1, 1.1, 1, 1.1, 1.2, 1.1, 1.1), (0, 1, 2))
+            if "Section strengths" in tables:
+                self.table("Strength of the governing sections", ("Members", "Size (mm)", "Bending", "Axial, unconfined (kN)", "Axial, confined core (kN)", "At axial force (kN)", "Design moment (kN·m)",
+                                                                  "Unconfined moment (kN·m)", "Confined moment (kN·m)", "Ductility"),
+                           [(r["element"], r["size"], r["direction"], f"{r['plain_axial_kN']:,.0f}", f"{r['confined_axial_kN']:,.0f}", f"{r['axial_kN']:,.0f}", f"{r['design_kNm']:,.0f}",
+                             f"{r['plain_kNm']:,.0f}", f"{r['confined_kNm']:,.0f}", " to ".join(f"{v:.1f}" for v in (r["plain_ductility"], r["confined_ductility"]) if v))
+                            for r in tables["Section strengths"].rows], (1.1, 1.2, 1.1, 1.1, 1.1, 1, 1.1, 1.2, 1.1, 1.1), (0, 1, 2))
         if "Material state count" in tables:
             self.heading("Material states")
             self.text("Each beam and column end has three materials: the unconfined cover, the core confined by the hoops, and the bars. The run saves the strain of the section, and "

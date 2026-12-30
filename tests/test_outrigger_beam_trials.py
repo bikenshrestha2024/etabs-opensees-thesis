@@ -263,3 +263,17 @@ def test_the_strength_table_uses_the_section_of_the_model():
 def test_the_highest_use_of_every_check_leads_the_list():
     rows = [dict(check="drift", use=.3, member="X"), dict(check="beam_shear", use=.7, member="1"), dict(check="drift", use=.5, member="Y")]
     assert [(r["check"], r["member"]) for r in nonlinear_report.highest(rows)] == [("beam_shear", "1"), ("drift", "Y")]
+
+
+def test_a_run_starts_without_a_command_window_and_keeps_its_log(tmp_path):
+    import subprocess
+    root = tmp_path / "OutriggerBeams/T1/Nonlinear"
+    root.mkdir(parents=True)
+    text = nonlinear_run.launcher(tmp_path, "Chi-Chi", "YX").read_text(encoding="utf-8")
+    assert (root / "Run_Chi-Chi_YX.cmd").is_file() and 'start "" ' in text and "pythonw.exe" in text and '"%~dp0Run_Chi-Chi_YX.log"' in text
+    assert "python.exe" not in text and "OPENSEES_LINTEL_FY_MPA=550" in text
+    log = tmp_path / "a.log"
+    code = f"import sys; sys.path.insert(0, {str(FOLDER)!r}); import os, nonlinear_run; nonlinear_run.to_log({str(log)!r}); print('from Python'); os.write(2, b'from the solver')"
+    done = subprocess.run([sys.executable, "-B", "-c", code], capture_output=True, text=True, check=True)
+    assert done.stdout == done.stderr == ""
+    assert {"from Python", "from the solver"} == set(log.read_text(encoding="utf-8").replace("solver", "solver\n").split("\n")) - {""}

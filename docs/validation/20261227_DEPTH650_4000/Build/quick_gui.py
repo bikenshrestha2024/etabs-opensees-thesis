@@ -64,7 +64,7 @@ def stage():
         w.writeheader()
         w.writerows(evidence)
 
-TITLE = 'OpenSees Studio  |  Depth650   •   M0–M6   •   NLTHA   •   Active time'
+TITLE = 'OpenSees Studio  |  Depth650   •   M0–M6 and trials   •   NLTHA   •   Active time'
 
 
 def _focus_studio():

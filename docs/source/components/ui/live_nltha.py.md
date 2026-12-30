@@ -15,3 +15,5 @@ The queue tracks elapsed analysis time separately from response peaks. Each refr
 The display uses a single background reader for all active rows in the window. It verifies model and reinforcement digests against the run, keeps cursors for complete lines, and reads only appended history on refresh. An incomplete trailing line is retried. A pending reading is never converted to zero. Wall and hinge previews require the saved designed sections and compatible recorder files. Different columns can peak at different times.
 
 Completed results take precedence. The live reader has no output path, issues no solver commands and supplies no evidence to the full-record release decision. The table is a research screen.
+
+The command line of [trial_runs](trial_runs.py.md) waits for each sample. The form never waits. A bar pack without a shear limit per wall gets `0.62 sqrt(fck)` from Annex A §5.2 of NBC 105:2025, pp. 76–77.

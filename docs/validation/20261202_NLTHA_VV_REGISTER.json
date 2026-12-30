@@ -866,6 +866,7 @@
   "unmapped_modules": {
     "aci_wall_shear.py": "Wall shear of nonlinear runs against ACI 318-25 Appendix A in SI units. The mean of the records decides; not acceptance.",
     "active_timing.py": "Reads the solved time and speed of a running analysis for the form. It changes no run. Not acceptance.",
+    "bar_pack.py": "Rearranges a verified bar pack for the result tables. It chooses no bar and changes no run.",
     "buckling_braces.py": "Gives the steel outrigger and belt braces compression buckling. Checked on one brace and short trials only.",
     "composite_shear.py": "Reads saved pier forces and compares the shear of concrete and steel plate. A screen, not acceptance.",
     "concretecm_correction.py": "Corrects two programming errors in the OpenSees wall concrete, in memory. Checked against a build of the corrected source.",

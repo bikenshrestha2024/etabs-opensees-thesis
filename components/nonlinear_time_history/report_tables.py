@@ -115,8 +115,11 @@ def _group(run, category):
 
 
 def _design(run):
-    """The design whose bars and plates the run used, or None."""
-    return _json(run["folder"] / "Reinforcement_Design.json")
+    """The design whose bars and plates the run used, or None. A bar pack comes with its beam and column rows."""
+    from components.nonlinear_time_history import bar_pack
+
+    design = _json(run["folder"] / "Reinforcement_Design.json")
+    return bar_pack.design_rows(design, bar_pack.linear_results(run["folder"])) if bar_pack.is_pack(design) else design
 
 
 def _plates(run):
@@ -161,7 +164,8 @@ def _strengths(run):
         return []
     from components.nbc105 import member_strengths
 
-    concrete, moments = member_strengths.concrete_rows(design), member_strengths.moment_rows(design)
+    ranked = all("use" in r for r in (*design["beams"], *design["columns"]))       # a bar pack without linear results names no governing member
+    concrete, moments = member_strengths.concrete_rows(design), member_strengths.moment_rows(design) if ranked else []
     basis = "Confined concrete after Mander et al. 1988, doi:10.1061/(ASCE)0733-9445(1988)114:8(1804). The values come from the functions that build the solver model."
     n = "#,##0"
     return [
@@ -182,7 +186,7 @@ def _strengths(run):
             Column("axial_kN", "Axial force for the moment (kN)", n), Column("design_kNm", "Factored design moment strength (kN·m)", n),
             Column("plain_kNm", "Moment strength, unconfined (kN·m)", n), Column("confined_kNm", "Moment strength, confined (kN·m)", n),
             Column("plain_ductility", "Curvature ductility, unconfined", "0.0"), Column("confined_ductility", "Curvature ductility, confined", "0.0"),
-            Column("ended_by", "Confined section ends by", "@")), moments, "Bent in OpenSees at constant axial force, without safety factors. " + basis)]
+            Column("ended_by", "Confined section ends by", "@")), moments, "Bent in OpenSees at constant axial force, without safety factors. " + basis)][:2 if ranked else 1]
 
 
 def _states(run):

@@ -139,3 +139,7 @@ The Depth650 monitor initializes its worker count from the current queue. A prep
 The main Studio and both editions show the [queue estimate](queue_pace.py.md) and [per-run active hours](../nonlinear_time_history/active_timing.py.md) together. Use **Pause all** and **Resume all** for the queue, or **Pause selected** and **Resume selected** for one live row. **Hibernate PC** asks for confirmation before suspending Windows. On wake, check that the times advance. Resume any manual holds. Hibernation relies on Windows restoring the live session. Restarting the PC can lose a running solver’s state.
 
 The Depth650 desktop launcher reuses the open window when invoked again. The legacy `observe` shortcut now opens the same controls. Reattaching leaves the detached queue and worker count unchanged.
+
+## Runs of trial buildings
+
+The table also lists runs outside the M0 to M6 folders, such as **M5 Trial 1** and **M5 present**. [trial_runs](trial_runs.py.md) finds them. The layout filter keeps them with their layout. They show progress and live peaks like the other runs, and **Pause selected**, folder, figures, report and member history work. The buttons for all runs leave them alone.

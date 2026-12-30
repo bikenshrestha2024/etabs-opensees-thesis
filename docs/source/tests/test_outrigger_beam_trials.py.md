@@ -17,3 +17,5 @@
 - The table of confined and unconfined concrete uses the section of the model. Wider hoops give less confinement.
 - The list of checks shows the highest use of every check first.
 - Raised web bars run down to the storeys below. The present bars stay as they were.
+
+- The start file of a run opens no command window. All output, also that of the solver, goes to the log.

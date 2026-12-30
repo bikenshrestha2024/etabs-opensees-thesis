@@ -185,7 +185,7 @@ def assign(project, evidence, headers, brace=None):
     seen = set()
     sections = {s["tag"]: s for s in project["sections"]}
     first = next((sections[el["sec"]] for el in project["elements"] if el["group"] == "BEAM"), None)
-    plate = next((sections[el["sec"]]["t"] for el in project["elements"] if el["group"] == PLATE), 0.)
+    plated = {tuple(el.get("nodes", ())): sections[el["sec"]]["t"] for el in project["elements"] if el["group"] == PLATE}     # a plate lies on the nodes of its panel
     own = dict(BRACE=braces, BEAM=beam_group(first["b"], first["h"]) if first else SIZED["BEAM"])
     groups = {own.get(role, name): [] for role, name in SIZED.items()}
     columns = {(sections[e["sec"]]["b"], sections[e["sec"]]["h"]) for e in project["elements"] if e["group"] == "COLUMN"}
@@ -204,6 +204,7 @@ def assign(project, evidence, headers, brace=None):
         if tag in seen or tag != a["studio_element"] or role not in (*FAMILIES, "COUPLING BEAM LINK", PLATE):
             raise ValueError("Invalid Studio element identity or role")
         seen.add(tag)
+        plate = plated.get(tuple(el.get("nodes", ())), 0.)
         if role == "COUPLING BEAM LINK":
             a["selection_group"] = LINKS
             links.append(tag)

@@ -316,3 +316,5 @@ nltha_form_sizes,components/ui/size_strengths.py,NEW_WITH_JUSTIFICATION,"Sizes w
 nltha_composite_audit,components/nonlinear_time_history/composite_shear.py,NEW_WITH_JUSTIFICATION,"Reconcile signed total and plate shear by cut and identify unseparated link force in historical recordings",FOCUSED_TESTS_PASSED
 studio_cage_geometry,components/ui/assignment_geometry.py,NEW_WITH_JUSTIFICATION,"Bind the reviewed cage schedule to the actual model hashes and drawing coordinates in both Studio editions",FOCUSED_TESTS_PASSED
 studio_cage_views,components/ui/assignment_tabs.py,NEW_WITH_JUSTIFICATION,"Show cage sections and navigable member assignments in the existing form using the shared geometry",FOCUSED_TESTS_PASSED
+nltha_trial_runs,components/ui/trial_runs.py,NEW_WITH_JUSTIFICATION,"List the runs of trial buildings for the run form and the command line. The form itself lists only runs below its seven case folders",FOCUSED_TESTS_PASSED
+nltha_bar_pack,components/nonlinear_time_history/bar_pack.py,NEW_WITH_JUSTIFICATION,"Beam and column rows of a verified bar pack for the result tables. Moved from the report script of the outrigger beam trials",FOCUSED_TESTS_PASSED

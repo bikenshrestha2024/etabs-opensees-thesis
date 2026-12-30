@@ -23,6 +23,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [concretecm_correction.py](concretecm_correction.py) corrects two errors in the OpenSees wall concrete before each run.
 - [peak_window.py](peak_window.py)
 - [record_demands.py](record_demands.py)
+- [bar_pack.py](bar_pack.py) gives a verified bar pack the beam and column rows of a bar design.
 - [run_page.py](run_page.py) writes the published page of one finished run.
 - [set_report.py](set_report.py) puts all layouts of one earthquake side by side, with gravity, ESM, MRSM and NLTHA.
 - [wall_coupling_checks.py](wall_coupling_checks.py)

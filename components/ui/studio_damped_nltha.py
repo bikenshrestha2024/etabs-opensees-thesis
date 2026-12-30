@@ -70,7 +70,7 @@ QUICK_CHECK = ALL_NONLINEAR | {"Seconds (0 = full)": PEAK}
 # The top storey movement is the largest value of the recorded X and Y histories of the top floor.
 SECTIONS = ("1   Earthquake", "2   Concrete model", "3   Braces and dampers", "4   Solver and workers")
 # Widths at which no number is cut. A narrow window scrolls sideways.
-COLUMNS = {"Case": 42, "Pair": 78, "Dir": 34, "State": 40, "Status": 118, "Time s": 86, "Drift X %": 58,
+COLUMNS = {"Case": 66, "Pair": 78, "Dir": 34, "State": 40, "Status": 118, "Time s": 86, "Drift X %": 58,
            "Drift Y %": 58, "Limit %": 50, "Vx kN": 54, "Vy kN": 54, "FVD kN": 54, "Stroke mm": 64, "Wall/pier": 66, "Hinge rad": 62,
            "Top X mm": 62, "Top Y mm": 62, "Pace": 102, "Left h": 46, "Remark": 190}
 FINISHED, OPEN_ENDS = ("Interval done", "Full record", "Trial (partial)"), ("STOP", "FAILED", "Ended early", "Check output", "REMOVED")
@@ -290,8 +290,9 @@ def not_listed(jobs, queues):
 
 
 def _live_control(folder, control, alive):
-    """Require the control PID to belong to this run before testing the folder."""
-    return bool(control.get("live") and Path(folder).name.rsplit("_", 1)[-1] == str(control.get("pid"))
+    """Require the control PID to belong to this run before testing the folder. A trial folder holds no PID, but its worker holds the lock."""
+    from components.ui.trial_runs import is_trial
+    return bool(control.get("live") and (is_trial(folder) or Path(folder).name.rsplit("_", 1)[-1] == str(control.get("pid")))
                 and alive(folder))
 
 
@@ -353,7 +354,7 @@ def row_shown(row, *, event="", direction="", layout="", show=""):
     status = row[4]
     state = ("Finished" if status in FINISHED else "Waiting" if status.startswith("WAITING")
              else "Stopped" if any(word in status for word in OPEN_ENDS) else "Running")
-    return ((not event or row[1] == event) and (not direction or row[2] == direction) and (not layout or row[0] == layout)
+    return ((not event or row[1] == event) and (not direction or row[2] == direction) and (not layout or row[0].partition(" ")[0] == layout)
             and (show in ("", SHOW[0], state) or show == "Remaining" and state in ("Running", "Waiting")))
 
 
@@ -438,7 +439,7 @@ def result_row(name, saved, now=None, alive=run_health.process_alive, *, live=No
     top = r.get("peak_top_displacement_m") or {}
     if legs is None and plan["level"] == "NONLINEAR_RC":        # the nonlinear runs keep the damper peaks in their own folder
         legs = saved_fvd_peaks(saved["folder"] / "NONLINEAR_RC" / plan["orientation"])
-    no_fvd = r.get("devices") == 0 or name in PRESETS and not PRESETS[name][2]
+    no_fvd = r.get("devices") == 0 or not PRESETS.get(name.partition(" ")[0], (0, 0, True))[2]
     end = r.get("target_s", r.get("record_s", 0))
     if plan.get("peak_window") and status == "COMPLETED_TRUNCATED_TRIAL":
         status, end = "Interval done", (r.get("completion_gate") or {}).get("requested_duration_s", end)
@@ -1066,7 +1067,7 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
     import tkinter as tk
     from tkinter import messagebox, simpledialog, ttk
     from components.nonlinear_time_history import result_book
-    from components.ui import opensees_studio_inputs as inputs, size_strengths
+    from components.ui import opensees_studio_inputs as inputs, size_strengths, trial_runs
     from components.ui.output_folder import open_folder
     from components.ui.studio_device_workflow import _receipt
 
@@ -1573,29 +1574,31 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
                 if values["Parallel runs"].get() != current_limit:
                     values["Parallel runs"].set(current_limit)
             seen, rows, warnings, reading = [], [], [], set()
-            for name, (root, digest) in roots.items():
-                for saved in runner.saved_runs(root, digest):
+            trials = trial_runs.runs(trial_runs.outputs_of(case.root)) if depth650 else []
+            own = [(name, saved) for name, (root, digest) in roots.items() for saved in runner.saved_runs(root, digest)]
+            for group in (trials, own):
+                for name, saved in group:
                     try:
                         live = None
                         if (saved["card"]["plan"]["level"] == "NONLINEAR_RC" and
                                 saved["result"].get("status", "STARTING") in (*ACTIVE, "STOPPED BY USER")):
                             reading.add(saved["folder"])
                             live = peaks.sample(saved)
-                        row = result_row(name, saved, live=live)
+                        row = result_row(name, saved, alive=trial_runs.alive, live=live)
                     except (OSError, ValueError, KeyError, TypeError) as exc:
                         warnings.append(f"{name} · {exc}")
                         plan = saved["card"].get("plan", {})
                         row = (name, plan.get("event", ""), plan.get("orientation", ""),
                                plan.get("limit_state", ""), "Check output")
                     rows.append((row, saved["folder"]))
-                    seen.append((name, saved))
+            seen.extend(own)
             peaks.retain(reading)
             hidden = replaced_attempts(seen, queues)
             older.set(f"{len(hidden)} closed attempt(s)" if hidden else "Closed attempts")
             if not show_older.get():
                 rows = [(row, folder) for row, folder in rows if folder not in hidden]
             rows.extend((row, None) for row in _pending_rows(queues, roots, seen))
-            whole = {saved["folder"]: record_span(saved["card"]["plan"], saved["card"].get("records") or ()) for _, saved in seen
+            whole = {saved["folder"]: record_span(saved["card"]["plan"], saved["card"].get("records") or ()) for _, saved in (*trials, *own)
                      if saved["card"].get("plan", {}).get("event")}
             listed[:] = [(row, folder, whole.get(folder) if folder else row_span(row)) for row, folder in rows]
             fill_table()
@@ -1698,17 +1701,19 @@ def build_tab(tab, case, linked_cases, guarded, *, launch_verified_quick=False, 
             raise ValueError("Select one live run.")
         path = folders[ids[0]] / "Control"
         state = read_status(path)
-        found, = [(name, saved) for name, root, digest in cases() for saved in runner.saved_runs(root, digest) if saved["folder"] == folders[ids[0]]]
+        trial = trial_runs.is_trial(folders[ids[0]])
+        listed_runs = trial_runs.runs(trial_runs.outputs_of(case.root)) if trial else [(name, saved) for name, root, digest in cases() for saved in runner.saved_runs(root, digest)]
+        found, = [run for run in listed_runs if run[1]["folder"] == folders[ids[0]]]
         if (folders[ids[0]] / "Completed.json").is_file():
             raise ValueError("This run is finished.")
-        if (folders[ids[0]] / "Failed.json").is_file() or run_health.process_alive(folders[ids[0]]) is False:
+        if (folders[ids[0]] / "Failed.json").is_file() or trial_runs.alive(folders[ids[0]]) is False:
             layout, pair, way, reached, target, _ = described(*found)
             again = any(name == found[0] and _asked(saved["card"]["plan"]) == _asked(found[1]["card"]["plan"]) for name, saved in open_runs())
             messagebox.showinfo("Closed run", queue_control.closed_text(layout, pair, way, reached, target, running=again), parent=win)
             return
-        if not paused and any(queue_control.held(q["folder"]) for q in live_queues(case.root.parent)):
+        if not paused and not trial and any(queue_control.held(q["folder"]) for q in live_queues(case.root.parent)):
             raise ValueError("All runs are paused. Press Resume all.")
-        if not _live_control(folders[ids[0]], state, run_health.process_alive):
+        if not _live_control(folders[ids[0]], state, trial_runs.alive):
             raise ValueError("This run still builds the model or applies gravity. Pause all also holds it as soon as it can.")
         queue_control.request_pause(path, paused=paused, run_id=state["run_id"])
         cost.set("Pause requested. Wait for PAUSED LIVE before hibernating. Keep the worker open."

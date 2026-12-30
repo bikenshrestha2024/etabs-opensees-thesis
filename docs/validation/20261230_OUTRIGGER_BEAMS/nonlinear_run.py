@@ -179,6 +179,26 @@ def execute(outputs, job, pair, target, dry):
         print("Finished", job["id"], flush=True)
 
 
+def to_log(path):
+    """Send all output to a file. A run without a window has no other place for it, and the solver writes to the same two channels."""
+    with open(path, "ab", buffering=0) as log:
+        os.dup2(log.fileno(), 1)
+        os.dup2(log.fileno(), 2)
+    sys.stdout, sys.stderr = (open(k, "w", encoding="utf-8", buffering=1, closefd=False) for k in (1, 2))
+
+
+def launcher(outputs, event, orientation):
+    """Write the file that starts one run without a command window. The run form shows the run, and the log lies beside this file."""
+    root = Path(outputs) / BASE / "Nonlinear"
+    name = f"Run_{event.replace(' ', '-')}_{orientation}"
+    settings = ("PYTHONUTF8=1", "PYTHONDONTWRITEBYTECODE=1", "MKL_THREADING_LAYER=SEQUENTIAL", "MKL_NUM_THREADS=1", "OMP_NUM_THREADS=1", "OPENBLAS_NUM_THREADS=1", "OPENSEES_LINTEL_FY_MPA=550")
+    lines = ("@echo off", f"rem One short nonlinear run of a trial: {event} {orientation}. Progress: 02 NLTHA runs M0-M6.cmd", 'cd /d "%~dp0..\\Engine"', *(f"set {s}" for s in settings),
+             f'start "" "{Path(sys.executable).with_name("pythonw.exe")}" -B "%~dp0nonlinear_run.py" "%~dp0..\\..\\.." "{event}" {orientation} --run --log "%~dp0{name}.log"')
+    path = root / f"{name}.cmd"
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\r\n")
+    return path
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("outputs", type=Path)
@@ -186,7 +206,13 @@ def main():
     p.add_argument("orientation", choices=("XY", "YX"))
     p.add_argument("--part", type=int, default=1)
     p.add_argument("--run", action="store_true")
+    p.add_argument("--log", type=Path, help="file for all output, for a run without a window")
+    p.add_argument("--launcher", action="store_true", help="only write the file that starts the run without a command window")
     a = p.parse_args()
+    if a.launcher:
+        return print(launcher(a.outputs, a.event, a.orientation).name)
+    if a.log:
+        to_log(a.log)
     import psutil
 
     outputs = a.outputs.resolve()

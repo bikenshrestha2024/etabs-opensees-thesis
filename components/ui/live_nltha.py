@@ -123,7 +123,7 @@ class _Run:
             return
         cuts = checks._cut_envelopes(self.data)
         piers = [dict(pier=w["pier"], z_min_m=w["z_m"], thickness_mm=w["thickness_mm"],
-                      length_mm=w["length_mm"], stress_limit_MPa=w["shear_stress_limit_MPa"],
+                      length_mm=w["length_mm"], stress_limit_MPa=w.get("shear_stress_limit_MPa") or .62 * w["fck_MPa"] ** .5,
                       shear_kN=cuts[w["pier"]]) for w in self.design["walls"]]
         planes = checks.plane_rows(self.data, piers, self.openings)
         if not planes or path.stat().st_mtime_ns != stamp[0]:
@@ -179,8 +179,8 @@ class LivePeaks:
         self.pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="studio-peaks")
         self.entries = {}
 
-    def sample(self, saved):
-        """Return the latest available independent peaks without blocking Tk.
+    def sample(self, saved, wait=False):
+        """Return the latest available independent peaks without blocking Tk. The command line waits for them.
 
         [REF docs/source/components/ui/live_nltha.py.md]
         """
@@ -190,7 +190,10 @@ class LivePeaks:
         if future is None or future.done():
             if future is not None:
                 result = future.result()
-            self.entries[key] = run, self.pool.submit(run.read), result
+            future = self.pool.submit(run.read)
+            if wait:
+                result = future.result()
+            self.entries[key] = run, future, result
         return result
 
     def retain(self, active):
