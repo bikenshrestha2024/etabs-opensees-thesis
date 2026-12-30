@@ -28,7 +28,7 @@ Run the load combinations of both limit states first, or use **Run all checks**,
 ## Limits
 
 - `approved` is always false. This is a calculated design and not a project drawing.
-- Floors are rigid diaphragms in this analysis, so beams carry no axial force. The horizontal pull of an outrigger brace on the beam and joint is not in the beam bars. The vertical pull after one brace buckles is, see [beams above the braces](#beams-above-the-braces). `floor_pull_kN` lists the horizontal part of the raised brace force, up to yield, and `floor_steel_mm2` the extra steel it needs along the beam line in the beam and slab.
+- Floors are rigid diaphragms in this analysis, so beams carry no axial force. The horizontal pull of an outrigger brace on the beam and joint is not in the beam bars. The vertical pull after one brace buckles is, see [beams above the braces](#beams-above-the-braces). `floor_pull_kN` lists the horizontal part of the raised brace force, up to yield, and `floor_steel_mm2` the extra steel it needs along the beam line in the beam and slab. The beams above the braces are checked for it with their installed bars in [Final sizes](../../../validation/20261230_FINAL_SIZES/README.md#force-along-the-beams-above-the-braces).
 - Foundations and anchorage lengths are not designed. [Slab panels](slab_design.py.md) and [dampers](../sections/damper_sizing.py.md) have their own rules. Each brace lists the force its connection must carry, and plates and welds are not designed.
 - `length_over_thickness` is the ratio of one pier, for review.
 

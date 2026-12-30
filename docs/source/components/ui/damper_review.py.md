@@ -43,3 +43,9 @@ Review 54 has 12 ordered decisions. Use the adjacent Review 53 tab for the earli
 ## Review 55
 
 **Sizing by storey** opens on the 13 ordered Review 55 decisions. Red marks EXCEEDS and HOLD. Amber marks OPEN, LIMIT and CONCEPT. SCREEN retains neutral shading because the comparison uses saved actions and cannot establish a revised building response. The reader rejects unknown statuses. Word and Excel links check the indexed report hashes before opening.
+
+## Final sizes
+
+The button Final sizes opens the final member list of M0 to M6. The first table has one row for every member with its size, number, material and the highest use in the linear and nonlinear checks. The second table shows beams, columns, walls and steel plates of all 25 storeys side by side. The view reads the four indexed tables of the folder FINAL_SIZES and refuses a changed file or a missing storey. It starts no solver. Amber rows mark storeys where the force formula of the steel plate is above 1. The strains of the wall decide there. Excel and Word open the indexed report. Below them a list of M0 to M6 and three buttons open the building with these sizes in OpenSeesPy Studio or OpenSees Studio, or the folder with its Revit file. The files are in `OutriggerBeams/T3` of the outputs folder. A missing file is named in the status line.
+
+Trial 3 and Review 55 are different schedules. Trial 3 reduces 330 beams on storeys 14–24 to 650 × 950. Its quoted 0.848 nonlinear use is an estimate. Its 1,300 mm M45 columns, 55/36 mm plate, 406.4 × 20 mm tube and RC coupling hinge do not inherit Review 55 checks. The Final sizes window identifies this difference. Opening an existing Studio file or Revit folder does not transfer Review 55 sections.

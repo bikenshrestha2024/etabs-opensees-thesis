@@ -365,7 +365,7 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
     book.add(gorkha.box, text="  M5 Gorkha XY · All members  ")
     dampers = damper_review.Dampers(book, Path(outputs, QUEUE))
     book.add(dampers.box, text="  Dampers M2 / M4 / M6  ")
-    findings = damper_review.ReviewPanel(book)
+    findings = damper_review.ReviewPanel(book, outputs)
     book.add(findings.box, text="  Member review  ")
     book.add(split, text="  Progress and individual sizes  ")
     split.add(panel, weight=1)

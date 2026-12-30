@@ -1,0 +1,11 @@
+option,decision,reason
+"Smaller beams above the braces, by the 2019 AISC research report",No change,"The report allows smaller steel beams for slender braces. Our brace has KL/r 35, and there its rule gives the same force as today's rule, 5,752 kN"
+Upper beams 650 × 900 or shallower,Not taken,"They pass at held forces, but need about 15 % more long bars than 650 × 1,050 and leave less room for the shear of the nonlinear runs"
+"Beams of storey 12 as 650 × 1,050",Not possible,In M0 the shear is 1.37 times the limit of the section
+Braces 406.4 × 21 mm (B21),Not taken,"Needs 75 mm links in 74 zones of storey 25, and the brace still passes one of its reference values in Gorkha XY"
+"Braces 457 × 22.2 mm with 1,100 mm wide beams (Trial 2)",Not taken,"Heavier, and no member needs it"
+Plates 80/70/65/55/55/40/40 mm in storeys 1 to 7 (Review 52),For the supervisor,"Brings the plate reference below 1 at held forces. The present plate only just yields in storeys 1, 2 and 6 and its strains are a fifth of the limit"
+Columns 193 and 199 at the roof with 28 Ø36 (Review 52),For the supervisor,The saved forces pass the design strength by 3 % for a moment at the roof. The strain of the column core is a sixth of its limit
+"Columns 1,400 mm square with 56 Ø40 in storeys 1 to 12 (Review 53)",For the supervisor,"In M5 Kocaeli XY, a run of an earlier building with the same columns, the foot of column 985 reaches 1.29 of its design strength. Its core strain is 0.0017, 17 % of the limit. Strain decides in these runs, so 1,300 mm stays"
+"Columns 1,400 mm square in M65 and M70 in storeys 1 to 12 (Review 54)",Not taken,It answers the axial limit of IS 13920. The project keeps M45 and that limit is only a side reference
+"Steel box beams 950 × 1,150 mm above the braces, 90 and 60 mm plates (Review 54)",For the supervisor,"Only needed if a buckled brace holds no force at all. The box weighs 2,256 kg/m. AISC 341-22 §F2.3 lets the brace hold 0.3 of its strength, and the concrete beams pass with it"
