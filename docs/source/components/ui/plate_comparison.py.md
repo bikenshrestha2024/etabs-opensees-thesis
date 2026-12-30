@@ -12,3 +12,7 @@ The standalone window also offers [Live trials](trial_runs.py.md) and [Hibernate
 - Every table is checked against its SHA-256 or its line in `REPORTS/INDEX.csv` before it is shown.
 
 Red marks a shear screen above 1. That is a prompt to look closer, not the pass or fail rule of the nonlinear runs.
+
+## Review 50
+
+Member impact displays the event and part and filters by motion. This keeps M5 Gorkha XY and Kocaeli XY distinct in the same 690-row register. Older records keep empty event and part fields where appropriate.

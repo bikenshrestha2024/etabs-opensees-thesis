@@ -224,6 +224,11 @@ def test_impact_checks_respect_direction_and_missing_capacity(tmp_path):
     assert not list(panel.impact_rows(rows, study="P36"))
     assert not list(panel.impact_rows(rows, layout="M6"))
     assert not list(panel.impact_rows(rows, member="Column"))
+    mixed = [dict(two, event=event, part="1") for event in ("Kocaeli", "Gorkha")]
+    selected, = panel.impact_rows(mixed, layout="M5", axis="XY", event="Gorkha")
+    assert selected[0] == "ref" and selected[1][3:6] == ("Gorkha", "XY", "1")
+    assert not list(panel.impact_rows(rows, event="Gorkha"))
+    assert next(panel.impact_rows([one]))[1][3:6] == ("—", "YX", "—")
     for bad in [dict(one, status="WITHIN"), dict(one, status="WITHIN", ratio="1.03"),
                 dict(three, ratio="0.99"), dict(three, ratio="nan"), dict(three, ratio="inf")]:
         with pytest.raises(ValueError):

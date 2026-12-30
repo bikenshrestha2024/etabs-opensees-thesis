@@ -1,0 +1,14 @@
+{
+  "binding": {
+    "config_sha256": "9de742a2fb7829ad202bb0c993e1bf42951acfaa6a879f449c3992a6eb673497",
+    "duration_s": 7.5,
+    "event": "Gorkha",
+    "inputs_sha256": "755a0bfa8059584753f6133a8e3bd25ce79e0e3a65b213d09f77fbc88e8245a5",
+    "job": "L5R40_M5_Gorkha_XY_ULS_1",
+    "job_sha256": "304dcdbb3a0c89dbf9b663a8b01cb9b4f84a0701f98d5a47f99d1cf7de6d3532",
+    "model_sha256": "a6a4ca9b488e0e9761b261fac168522a95740c7d12e3a5a536f2c8163ea133c0",
+    "start_s": 41.785
+  },
+  "receipt_sha256": "c21a42eb18d52161b8e94664bb16e3a8195fc40431aaa39531db1fc53de238ed",
+  "states": 3131
+}

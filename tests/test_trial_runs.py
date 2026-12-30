@@ -198,6 +198,55 @@ def test_b21_preview_before_modal_or_prepared_fails_closed_on_unpinned_model(tmp
     assert all(r[1] == "Pending" for r in rows[6:])
 
 
+@pytest.mark.parametrize("ext", ["xlsx", "docx"])
+def test_gorkha_pair_opens_only_verified_original_and_l5_reports(tmp_path, monkeypatch, ext):
+    from hashlib import sha256
+    from tkinter import messagebox
+    from components.ui import trial_gorkha as g, trial_review
+
+    reports = tmp_path / "REPORTS"
+    root = reports / "STUDIES/BEAM650X1050"
+    folder = root / "REVIEW_50"
+    folder.mkdir(parents=True)
+    evidence = folder / "GorkhaXY.json"
+    office = folder / f"Depth650_Review_50.{ext}"
+    sources, opened, errors = {}, [], []
+    monkeypatch.setattr(trial_review, "_report_root", lambda: root)
+    monkeypatch.setattr(trial_review, "_sources", lambda _: sources)
+    monkeypatch.setattr(os, "startfile", opened.append, raising=False)
+    monkeypatch.setattr(messagebox, "showerror", lambda title, msg, parent: errors.append(msg))
+    pair = dict(status="DIAGNOSTIC_COMPARED", pending=[], jobs=[], inputs={}, runs={})
+    for study, variant in (("L5R40", "L5R40"), ("OutriggerBeamsT1", "Original")):
+        job = study + "_" + g._RUN
+        pins = {key + "_sha256": sha256((job + key).encode()).hexdigest()
+                for key in ("identity", "inputs", "model", "member", "finished", "completed")}
+        sources[job] = dict(job=job, variant=variant, closed=[], run=g._RUN, states="3100", samples="376", **pins)
+        pair["jobs"].append(job)
+        pair["inputs"][study] = dict(job=job, event="Gorkha", start_s=41.785, duration_s=7.5, **pins)
+        pair["runs"][study] = dict(job=job, states=3100, samples=376, relaxed_steps=0, **pins)
+    g._open_pair_report(None, ext)
+    assert len(errors) == 1 and not opened
+    office.write_bytes(b"paired report")
+    evidence.write_text(json.dumps(pair))
+    (reports / "INDEX.csv").write_text("file,sha256\n" + "".join(
+        f"{p.relative_to(reports).as_posix()},{sha256(p.read_bytes()).hexdigest()}\n" for p in (office, evidence)))
+    g._open_pair_report(None, ext)
+    assert opened == [str(office)] and len(errors) == 1
+    original = sources["OutriggerBeamsT1_" + g._RUN]
+    original["variant"] = "Common"
+    g._open_pair_report(None, ext)
+    original["variant"] = "Original"
+    with monkeypatch.context() as patch:
+        patch.setitem(original, "member_sha256", "changed")
+        g._open_pair_report(None, ext)
+    office.write_bytes(b"edited")
+    g._open_pair_report(None, ext)
+    office.write_bytes(b"paired report")
+    evidence.write_bytes(b"{}")
+    g._open_pair_report(None, ext)
+    assert opened == [str(office)] and len(errors) == 5
+
+
 def test_gorkha_common_time_ignores_partial_rows_and_preserves_completed_trials(tmp_path, monkeypatch):
     from components.ui import trial_gorkha as g
     from components.ui.trial_sizes import _Item
@@ -417,7 +466,7 @@ def test_shared_trial_monitor_scope(study, visible):
 def test_monitor_close_is_only_a_reader_cleanup(tmp_path, monkeypatch):
     tk = pytest.importorskip("tkinter")
     from tkinter import ttk
-    from components.ui import studio_hibernate
+    from components.ui import studio_hibernate, trial_gorkha
     from components.nonlinear_time_history import pilot_control
 
     try:
@@ -443,6 +492,12 @@ def test_monitor_close_is_only_a_reader_cleanup(tmp_path, monkeypatch):
         assert "B21" in matched["columns"]
         mon.show_gorkha()
         assert "M5 Gorkha XY" in book.tab(book.select(), "text")
+        requested = []
+        monkeypatch.setattr(trial_gorkha, "_open_pair_report", lambda parent, ext: requested.append(ext))
+        buttons = {w.cget("text"): w for w in widgets(mon) if isinstance(w, ttk.Button)}
+        buttons["Pair Excel"].invoke()
+        buttons["Pair Word"].invoke()
+        assert requested == ["xlsx", "docx"]
         assert not sizing.get_children()
         assert "Pin for comparison" in [w.cget("text") for w in widgets(mon) if isinstance(w, ttk.Button)]
         assert grid.set(str(folder), "Case") == "M5 Trial 1"

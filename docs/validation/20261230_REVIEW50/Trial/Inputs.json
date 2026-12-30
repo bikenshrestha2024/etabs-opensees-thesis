@@ -1,0 +1,62 @@
+{
+  "config_sha256": "9de742a2fb7829ad202bb0c993e1bf42951acfaa6a879f449c3992a6eb673497",
+  "device_basis": "NO_DEVICES",
+  "devices": [],
+  "layout": "M5",
+  "linear_reference": null,
+  "model_sha256": "a6a4ca9b488e0e9761b261fac168522a95740c7d12e3a5a536f2c8163ea133c0",
+  "numerical_sizing_sha256": null,
+  "other_sections": [],
+  "plan": {
+    "alpha": null,
+    "beam_axial": 1e-05,
+    "beam_core": "CONFINED",
+    "braces": "BUCKLING",
+    "cd": null,
+    "cd_factor": 1.0,
+    "column_core": "CONFINED",
+    "coupling_beams": "HINGE",
+    "damping_percent": 2.5,
+    "dt_s": 0.0025,
+    "duration_s": 7.5,
+    "event": "Gorkha",
+    "hinge_pinching": "TESTED",
+    "hinge_stiffness": 20.0,
+    "host_policy": "REPLACE",
+    "level": "NONLINEAR_RC",
+    "limit_state": "ULS",
+    "method": "AUTO",
+    "modes": 96,
+    "orientation": "XY",
+    "peak_part": 1,
+    "peak_window": true,
+    "recovery": "KRYLOV_ONLY",
+    "reinforcement": "DESIGNED",
+    "scale": 1.0,
+    "start_s": 41.785,
+    "tolerance": 1e-07,
+    "wall_boundaries": "ALL_ENDS"
+  },
+  "records": [
+    {
+      "component": "A",
+      "dt": 0.005,
+      "duration": 322.94,
+      "event": "Gorkha",
+      "source_sha256": "1d36d26995da47c180ae1129cd032121e017a4399be974d0cb25b9aa112d2641"
+    },
+    {
+      "component": "B",
+      "dt": 0.005,
+      "duration": 322.94,
+      "event": "Gorkha",
+      "source_sha256": "be0a81d62f3751595aa22f3466181e7a1fc23bf567135dca7d0505278e2c409d"
+    }
+  ],
+  "scope": "RESEARCH_NLTHA_NOT_ENGINEERING_ACCEPTANCE",
+  "sizing_sha256": null,
+  "source_edb_sha256": null,
+  "storeys": [
+    13
+  ]
+}

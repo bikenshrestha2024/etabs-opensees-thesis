@@ -28,3 +28,7 @@ The background reader verifies the [trial inputs](trial_sizes.py.md), the M5 Gor
 In **Completed checks**, **All** gives the governing ratio for each check. Selecting a family shows the largest available segment ratio for every recorded combination of storey, member and check. A row missing from one completed trial is shown as unavailable. Click a row to read the full check name below the table.
 
 Completed checks require a finished 7.5 s diagnostic interval and matching receipt hashes. The [detailed M5 reader](../../docs/validation/20261230_OUTRIGGER_BEAMS/brace21_checks.py.md) uses native core strain envelopes, matched sections and signed wall cuts for 33 checks. **OVER** flags a numerical screen above unity. **Review** flags a separate reference above unity. Missing evidence stays pending or unavailable. Use Refresh to retry a deferred read. These short windows cannot establish full-record performance.
+
+## Review 50
+
+Pair Excel and Pair Word identify the 41.785–49.285 s Gorkha XY comparison by both closed receipts, the two model identities and the indexed Review 50 hashes. B21 and common Trial 1 remain independent. A missing or changed file blocks opening.

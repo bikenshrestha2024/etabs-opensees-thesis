@@ -1,0 +1,31 @@
+source,status,rows,columns,bytes,note
+unread_elements,CHECKED,0,,,
+unavailable_responses,CHECKED,0,,,
+BaseShear_RoofDisplacement_XY.csv,CHECKED,3131,5,305685,Initial state plus accepted steps
+Step_Performance.csv,CHECKED,3130,6,123837,"Printed clock precision, including bisected steps"
+Inventory,CHECKED,7162,,,"Unique solver tags and sources, including physical cuts and brace hosts"
+Member_History.f32,CHECKED,376,96433,145035232,"Every due accepted state, sampled channels only"
+Envelope BEAM,CHECKED,29,3300,,Unique tag sets matched for every indexed family
+Envelope BRACE,CHECKED,7,112,,Unique tag sets matched for every indexed family
+Envelope COLUMN,CHECKED,29,450,,Unique tag sets matched for every indexed family
+Envelope COUPLING BEAM,CHECKED,2,100,,Unique tag sets matched for every indexed family
+Envelope PLATE,CHECKED,2,3200,,Unique tag sets matched for every indexed family
+Envelope SLAB,CHECKED,2,7000,,Unique tag sets matched for every indexed family
+Envelope WALL,CHECKED,33,3200,,Unique tag sets matched for every indexed family
+All native files,CHECKED,384,,38635892,"Signed minima, maxima, absolute extrema and separate threshold markers"
+Same-step total shear,CHECKED,375,,507024,Signed RC + plate + link at each pier shear peak only
+Column_Axial_History.csv,CHECKED,3131,451,16994908,
+Support_Reaction_History.csv,CHECKED,3131,193,7518335,
+Storey_Forces_History.csv,CHECKED,3131,901,20763424,
+Coupling_Beam_History.csv,CHECKED,3131,201,8969775,
+Tracked_Wall_Stress_Strain.csv,CHECKED,9393,4,591227,
+Tracked_Frame_Moment_Curvature.csv,CHECKED,3131,6,393098,
+Base_Motion_Audit.csv,CHECKED,3131,973,43987597,
+Building_Nonlinear_history.csv,CHECKED,3131,325,17210388,
+Energy_Balance.csv,CHECKED,3131,10,549084,
+Energy_By_Member_Kind.csv,CHECKED,3131,9,522814,
+Brace_History.csv,CHECKED,3131,225,9993237,
+Tracked_Element_Force_Displacement.csv,CHECKED,3131,,960854,
+Concurrent_Final_Frame_Actions.csv,CHECKED,7724,,1454863,Final accepted state only
+Member_Energy.csv,CHECKED,17362,,632083,
+FVD,ABSENT,,,,No device in this layout

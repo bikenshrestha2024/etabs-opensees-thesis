@@ -251,12 +251,12 @@ def trial_rows(folder, study=None):
                     "40" if j["layout"] == "M6" else "0", j["model_sha256"][:12])
 
 
-def impact_rows(records, *, study="All", layout="All", method="All", axis="All", member="All"):
+def impact_rows(records, *, study="All", layout="All", method="All", axis="All", member="All", event="All"):
     """Keep numerical screens separate from reference comparisons and missing results.
 
     [REF tools/preview50_wall/README.md]
     """
-    selections = dict(study=study, layout=layout, method=method, axis=axis, member=member)
+    selections = dict(study=study, layout=layout, method=method, axis=axis, member=member, event=event)
     colors = {"OVER": "over", "WITHIN": "live", "PENDING": "missing", "MISSING": "missing",
               "NA": "normal", "REVIEW": "ref", "REFERENCE": "normal"}
     for r in records:
@@ -267,10 +267,11 @@ def impact_rows(records, *, study="All", layout="All", method="All", axis="All",
         if ratio is not None and (not math.isfinite(ratio) or ratio < 0
                                   or (ratio > 1) != (status in {"OVER", "REVIEW"})):
             raise ValueError("Check the unrounded ratio and its basis")
-        if any(v != "All" and r[k] != v for k, v in selections.items()):
+        if any(v != "All" and r.get(k) != v for k, v in selections.items()):
             continue
         yield colors[status], (
-            r["study"], r["layout"], r["method"], r["axis"] or "—", r["member"], r["check"],
+            r["study"], r["layout"], r["method"], r.get("event") or "—", r["axis"] or "—",
+            r.get("part") or "—", r["member"], r["check"],
             status, "—" if ratio is None else f"{ratio:.6f}", r["location"], r["basis"])
 
 
@@ -645,7 +646,7 @@ class PlateTab:
     def impact(self):
         """Compare member screens in the completed models. [REF tools/preview50_wall/README.md]"""
         win = tk.Toplevel(self.page)
-        win.title("OpenSees Studio   •   Member impact   •   Kocaeli and elastic checks")
+        win.title("OpenSees Studio   •   Member impact   •   Earthquake windows and elastic checks")
         win.geometry("1250x580")
         bar = ttk.Frame(win, padding=8)
         bar.pack(fill="x")
@@ -653,7 +654,7 @@ class PlateTab:
         status.pack(fill="x")
         detail = ttk.Label(win, foreground=NAVY, padding=8, wraplength=1170)
         detail.pack(side="bottom", fill="x")
-        grid = table(win, [("Model", 85), ("Case", 48), ("Method", 80), ("Dir", 42),
+        grid = table(win, [("Model", 85), ("Case", 48), ("Method", 80), ("Motion", 102), ("Dir", 42), ("Part", 45),
                            ("Member", 108), ("Check", 181), ("Result", 105), ("Ratio", 82),
                            ("Location", 135), ("Basis", 342)], 14, True)
 
@@ -670,20 +671,20 @@ class PlateTab:
             try:
                 n, records = impact_data(self.folder)
                 for key, box in filters.items():
-                    box["values"] = ["All"] + sorted({r[key] for r in records if r[key]})
+                    box["values"] = ["All"] + sorted({r[key] for r in records if r.get(key)})
                 found = list(impact_rows(records, **{k: v.get() for k, v in filters.items()}))
                 for color, values in found:
                     grid.insert("", "end", tags=(color,), values=values)
                 status.configure(text=f"Review {n}   ·   {len(found)} rows   ·   "
                                  f"{sum(tag == 'over' for tag, _ in found)} over limit   ·   "
                                  f"{sum(tag == 'missing' for tag, _ in found)} missing or pending   ·   "
-                                 "NLTHA uses Kocaeli windows only. Gold indicates a reference above 1. "
+                                 f"{sum(tag == 'ref' for tag, _ in found)} references above 1 (gold). "
                                  "NA means the layout has no such component.")
             except (ValueError, KeyError, OSError, TypeError, csv.Error) as exc:
                 status.configure(text=f"Check report data   ·   {exc}")
 
         for key, title, width in (("study", "Model", 10), ("layout", "Case", 5), ("method", "Method", 9),
-                                  ("axis", "Direction", 5), ("member", "Member", 16)):
+                                  ("event", "Motion", 12), ("axis", "Dir", 5), ("member", "Member", 16)):
             ttk.Label(bar, text=title).pack(side="left", padx=(7, 3))
             box = filters[key] = ttk.Combobox(bar, width=width, values=["All"], state="readonly")
             box.set("All")

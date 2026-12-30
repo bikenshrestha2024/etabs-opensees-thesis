@@ -1,0 +1,28 @@
+{
+  "completed_sha256": "855fd0087cd3a0d0996d201d4689db4232ba7ae63687a313d1627b4acc0423b6",
+  "gate": {
+    "accepted_channels_finite": true,
+    "accepted_states": 3131,
+    "achieved_time_s": 7.5,
+    "device_qualification_verified": false,
+    "experimental_materials_validated": false,
+    "first_time_s": 0.0,
+    "full_record_completed": false,
+    "full_record_duration_s": 322.94,
+    "max_accepted_step_s": 0.002500000000000391,
+    "min_accepted_step_s": 0.0001562499999998579,
+    "model_verification_complete": false,
+    "requested_duration_s": 7.5,
+    "status": "TRUNCATED_DIAGNOSTIC",
+    "time_monotonic": true
+  },
+  "identity_sha256": "8b23c5aaad56208779b8b8ca0081c2dfcef6376a9aa0be209b8e7fc13635072c",
+  "member_sha256": "203ef788890d9fd433d0cc1d2c13c44e48886449df3f3fc4e9846ea59f079d1f",
+  "run": "M5_Gorkha_XY_ULS_1",
+  "scope": "Finished diagnostic only. The elastic beam alert remains open.",
+  "signed": {
+    "data_sha256": "c7586cd8fef88477d080acc6ed33c490ec8036481f5bab08e838a3d3b7ef536a",
+    "peak_matches": 375,
+    "states": 3131
+  }
+}

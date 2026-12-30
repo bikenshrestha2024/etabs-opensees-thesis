@@ -1,0 +1,3 @@
+variant,columns,states,sampled,missing_states,samples,outside_samples,unresolved_samples,outside_axial,above_one_samples,flagged_columns,peak_PMM,column,storey,end,record_s,axial_ref_above,axial_ref_max,retained_below_1pct,used_outside_1_4pct,used_min_pct,My_peak_gaps,Mz_peak_gaps
+L5R40,450,3131,376,2755,338400,0,0,0,69,6,1.2982260089045363,1009,2,I,47.12500000000013,78,1.628639698224852,0,0,1.2045870056367962,494,413
+OutriggerBeamsT1,450,3133,376,2757,338400,0,0,0,5,2,1.0266717628873598,1009,2,I,47.12500000000013,74,1.5923619017094017,0,0,1.2045870056367962,486,463

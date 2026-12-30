@@ -1,0 +1,21 @@
+{
+  "accepted_test_tolerance": 1e-07,
+  "bisections": 130,
+  "energy_balance_status": "PASS",
+  "failed_attempts": 130,
+  "max_floor_edge_drift_X": 0.00519909416727108,
+  "max_floor_edge_drift_Y": 0.008861893725177025,
+  "max_story_drift_X": 0.0050263682315930605,
+  "max_story_drift_Y": 0.008749046743445968,
+  "model_sha256": "a6a4ca9b488e0e9761b261fac168522a95740c7d12e3a5a536f2c8163ea133c0",
+  "orientation": "XY",
+  "pair_id": "Gorkha",
+  "peak_base_shear_X_kN": 56841.149213009914,
+  "peak_base_shear_Y_kN": 86900.34041606537,
+  "peak_roof_UX_m": 0.3226979320550869,
+  "peak_roof_UY_m": 0.617237151549617,
+  "physical_time_s": 7.5,
+  "record_start_s": 41.785,
+  "relaxed": 0,
+  "summary_sha256": "959c261a7c75204795e84bea7bdbd8ea403f5c7dbbd9f2b7cd2345314f4274c4"
+}

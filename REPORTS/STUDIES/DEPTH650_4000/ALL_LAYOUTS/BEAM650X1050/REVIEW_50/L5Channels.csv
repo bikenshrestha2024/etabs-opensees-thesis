@@ -1,0 +1,642 @@
+scope,category,channel,min,max,signed_at_abs_peak,tag,member,elapsed_s,record_s
+Accepted,Building,roof_UX_m,-0.3226979320550869,0.30497986466160304,-0.3226979320550869,,global,7.195000000000373,48.98000000000037
+Accepted,Building,roof_UY_m,-0.617237151549617,0.3919288022627108,-0.617237151549617,,global,5.292500000000124,47.07750000000012
+Accepted,Building,base_shear_X_kN,-54232.968163157966,56841.149213009914,56841.149213009914,,global,3.9099999999999286,45.69499999999992
+Accepted,Building,base_shear_Y_kN,-86900.34041606537,62151.17989839996,-86900.34041606537,,global,5.655000000000179,47.440000000000175
+Sampled f32,BEAM,N,-1.0934732,-4.5954017e-05,-1.0934732,100395,287,5.280000000000122,47.06500000000012
+Sampled f32,BEAM,VY,-7.4922474e-07,3.3925443e-07,-7.4922474e-07,101558,533,6.2200000000002476,48.005000000000244
+Sampled f32,BEAM,VZ,-2404.899,3384.9197,3384.9197,100395,287,5.280000000000122,47.06500000000012
+Sampled f32,BEAM,T,-564.82446,680.8953,680.8953,101536,528,5.300000000000125,47.08500000000012
+Sampled f32,BEAM,MY_I,-6601.466,6713.6763,6713.6763,100571,331,6.440000000000278,48.22500000000028
+Sampled f32,BEAM,MZ_I,-1.8818001e-07,8.485189e-08,-1.8818001e-07,101527,527,6.1000000000002315,47.885000000000225
+Sampled f32,BEAM,MY_J,-7051.8755,5354.6147,-7051.8755,100398,287,5.280000000000122,47.06500000000012
+Sampled f32,BEAM,MZ_J,-1.9076575e-07,8.477533e-08,-1.9076575e-07,101558,533,6.2200000000002476,48.005000000000244
+Sampled f32,BEAM,theta_z_I,-1.6725662e-14,1.3940455e-14,-1.6725662e-14,101343,487,7.420000000000402,49.205000000000396
+Sampled f32,BEAM,theta_z_J,-1.6725662e-14,1.3940455e-14,-1.6725662e-14,101343,487,7.420000000000402,49.205000000000396
+Sampled f32,BEAM,theta_y_I,-0.007976312,0.004688142,-0.007976312,101623,549,5.300000000000125,47.08500000000012
+Sampled f32,BEAM,theta_y_J,-0.0062705064,0.00492322,-0.0062705064,102150,680,5.620000000000173,47.40500000000017
+Sampled f32,BEAM,EPS_I,-3.0735915e-05,0.01509665,0.01509665,100395,287,5.280000000000122,47.06500000000012
+Sampled f32,BEAM,KZ_I,-1.6726856e-13,2.015933e-13,2.015933e-13,101377,494,7.420000000000402,49.205000000000396
+Sampled f32,BEAM,KY_I,-0.017319087,0.034733187,0.034733187,101623,549,5.300000000000125,47.08500000000012
+Sampled f32,BEAM,EPS_J,-1.7916778e-05,0.00989785,0.00989785,102418,732,7.140000000000366,48.92500000000036
+Sampled f32,BEAM,KZ_J,-2.0108409e-13,1.6690946e-13,-2.0108409e-13,101343,487,7.420000000000402,49.205000000000396
+Sampled f32,BEAM,KY_J,-0.024320439,0.020925408,-0.024320439,102150,680,5.620000000000173,47.40500000000017
+Sampled f32,BEAM,lengthening_m,4.9618254e-08,0.0038167988,0.0038167988,101623,549,5.300000000000125,47.08500000000012
+Sampled f32,COLUMN,N,-49540.715,11663.726,-49540.715,103265,1010,5.340000000000131,47.12500000000013
+Sampled f32,COLUMN,VY,-1878.0522,1479.263,-1878.0522,100048,48,5.280000000000122,47.06500000000012
+Sampled f32,COLUMN,VZ,-1762.6938,1712.4307,-1762.6938,100150,150,4.299999999999973,46.08499999999997
+Sampled f32,COLUMN,T,-187.6985,156.03934,-187.6985,100018,18,6.820000000000325,48.605000000000324
+Sampled f32,COLUMN,MY_I,-8313.744,6988.578,-8313.744,100080,80,6.980000000000345,48.76500000000034
+Sampled f32,COLUMN,MZ_I,-9264.501,7076.034,-9264.501,100220,220,5.640000000000176,47.425000000000175
+Sampled f32,COLUMN,MY_J,-6165.0044,6134.219,-6165.0044,100030,30,7.140000000000366,48.92500000000036
+Sampled f32,COLUMN,MZ_J,-5485.632,4347.5977,-5485.632,100050,50,5.560000000000165,47.34500000000016
+Sampled f32,COLUMN,theta_z_I,-0.0015205177,0.0012275331,-0.0015205177,103310,1055,5.620000000000173,47.40500000000017
+Sampled f32,COLUMN,theta_z_J,-0.0017956104,0.0014020442,-0.0017956104,100195,195,5.340000000000131,47.12500000000013
+Sampled f32,COLUMN,theta_y_I,-0.0013274044,0.0011491183,-0.0013274044,100080,80,7.0200000000003495,48.80500000000035
+Sampled f32,COLUMN,theta_y_J,-0.0012909226,0.0012279288,-0.0012909226,100150,150,7.160000000000368,48.94500000000036
+Sampled f32,COLUMN,EPS_I,-0.0008313653,0.0017038907,0.0017038907,103233,978,5.300000000000125,47.08500000000012
+Sampled f32,COLUMN,KZ_I,-0.0011406933,0.001511973,0.001511973,100028,28,5.300000000000125,47.08500000000012
+Sampled f32,COLUMN,KY_I,-0.0011215346,0.0012308639,0.0012308639,100157,157,5.280000000000122,47.06500000000012
+Sampled f32,COLUMN,EPS_J,-0.00082426704,0.00170342,0.00170342,103233,978,5.300000000000125,47.08500000000012
+Sampled f32,COLUMN,KZ_J,-0.001771889,0.0013297912,-0.001771889,100195,195,5.340000000000131,47.12500000000013
+Sampled f32,COLUMN,KY_J,-0.0012573936,0.0011652225,-0.0012573936,100150,150,5.380000000000138,47.165000000000134
+Sampled f32,BRACE,N,-8176.223,8552.799,8552.799,103824,1233,5.280000000000122,47.06500000000012
+Sampled f32,BRACE,VY,-218.39479,113.4785,-218.39479,103823,1232,5.280000000000122,47.06500000000012
+Sampled f32,BRACE,VZ,-6.7082897e-07,4.2352613e-06,4.2352613e-06,103824,1233,5.280000000000122,47.06500000000012
+Sampled f32,BRACE,T,-2.297714e-09,6.3374443e-09,6.3374443e-09,103859,1364,5.020000000000083,46.80500000000008
+Sampled f32,BRACE,MY_I,-5.1911907e-06,3.097796e-08,-5.1911907e-06,103824,1233,5.280000000000122,47.06500000000012
+Sampled f32,BRACE,MZ_I,-0.02558546,0.0068478677,-0.02558546,103823,1232,5.280000000000122,47.06500000000012
+Sampled f32,BRACE,MY_J,-5.0613116e-06,1.6238769e-06,-5.0613116e-06,103824,1233,5.280000000000122,47.06500000000012
+Sampled f32,BRACE,MZ_J,-528.6533,274.69763,-528.6533,103823,1232,5.280000000000122,47.06500000000012
+Sampled f32,BRACE,EPS_MID,-0.01322315,0.0024437981,-0.01322315,103823,1232,5.280000000000122,47.06500000000012
+Sampled f32,BRACE,KZ_MID,-0.07961826,0.003346537,-0.07961826,103823,1232,5.280000000000122,47.06500000000012
+Sampled f32,BRACE,KY_MID,-2.569587e-10,1.9205063e-10,-2.569587e-10,103824,1233,5.280000000000122,47.06500000000012
+Sampled f32,COUPLING BEAM,V_kN,-5100.6597,5100.633,-5100.6597,9000249,718,7.080000000000357,48.86500000000035
+Sampled f32,COUPLING BEAM,N_kN,-2112.4878,1991.1178,-2112.4878,9000291,351,5.640000000000176,47.425000000000175
+Sampled f32,COUPLING BEAM,V_OUT_kN,-37.299072,40.61147,40.61147,9000270,595,6.160000000000241,47.945000000000235
+Sampled f32,COUPLING BEAM,T_kNm,-6.0431876,6.0539947,6.0539947,9000006,573,6.360000000000266,48.145000000000266
+Sampled f32,COUPLING BEAM,M_kNm,-109.776436,74.42206,-109.776436,9000249,718,7.080000000000357,48.86500000000035
+Sampled f32,COUPLING BEAM,M_OUT_kNm,-38.86916,42.344967,42.344967,9000210,590,5.640000000000176,47.425000000000175
+Sampled f32,COUPLING BEAM,slip_m,-0.012576235,0.008951685,-0.012576235,9000249,718,7.080000000000357,48.86500000000035
+Sampled f32,WALL,first_vertical_strain,-0.0015819076,0.0017522702,0.0017522702,112590,8927,5.480000000000152,47.26500000000015
+Sampled f32,WALL,last_vertical_strain,-0.0016605528,0.0017029648,0.0017029648,109462,5599,5.480000000000152,47.26500000000015
+Sampled f32,WALL,curvature,-0.00065989763,0.00068169285,0.00068169285,111468,7805,5.440000000000146,47.22500000000014
+Sampled f32,WALL,shear_deformation,-0.0027523115,0.0021241973,-0.0027523115,114054,10391,5.6600000000001796,47.44500000000018
+Sampled f32,WALL,first_vertical_stress,-36633.133,5955.286,-36633.133,110287,6426,5.480000000000152,47.26500000000015
+Sampled f32,WALL,last_vertical_stress,-37676.78,5928.6987,-37676.78,110287,6426,5.460000000000149,47.24500000000015
+Sampled f32,PIER,V_kN,-23559.01,33066.633,33066.633,,Y12_Z4-8_X6-12@4,5.6600000000001796,47.44500000000018
+Sampled f32,PIER,N_kN,-69516.93,112158.96,112158.96,,X6_Z0-2.5_X10-14@0,5.640000000000176,47.425000000000175
+Sampled f32,PIER,M_kNm,-206779.42,155530.47,-206779.42,,Y6_Z0-4_X6-12@0,5.640000000000176,47.425000000000175
+Sampled f32,PIER,V_OUT_kN,-1925.9269,1767.4899,-1925.9269,,Y12_Z48-51.8_X6-12@48,7.180000000000371,48.965000000000366
+Sampled f32,PIER,M_OUT_kNm,-3692.9595,3396.9229,-3692.9595,,Y12_Z48-51.8_X6-12@48,7.160000000000368,48.94500000000036
+Sampled f32,PIER,T_kNm,-2186.1074,2647.445,2647.445,,Y6_Z95.8-99.6_X6-12@95.8,5.300000000000125,47.08500000000012
+Sampled f32,PIER,V_PLATE_kN,-12820.131,19766.893,19766.893,,Y12_Z4-8_X6-12@4,5.6600000000001796,47.44500000000018
+Sampled f32,PIER,N_PLATE_kN,-63111.125,53137.082,-63111.125,,X12_Z0-2.5_X10-14@2.5,5.640000000000176,47.425000000000175
+Sampled f32,PIER,M_PLATE_kNm,-141183.39,101693.695,-141183.39,,Y18_Z0-4_X6-12@0,5.640000000000176,47.425000000000175
+Sampled f32,PIER,V_OUT_PLATE_kN,-1837.1686,1693.6434,-1837.1686,,Y12_Z48-51.8_X6-12@48,7.180000000000371,48.965000000000366
+Sampled f32,PIER,M_OUT_PLATE_kNm,-3490.7717,3385.4507,-3490.7717,,Y12_Z48-51.8_X6-12@48,7.180000000000371,48.965000000000366
+Sampled f32,PIER,T_PLATE_kNm,-2108.58,2470.6045,2470.6045,,Y6_Z95.8-99.6_X6-12@95.8,5.300000000000125,47.08500000000012
+Native envelope,Column_Peak_Local_Force,N_I,-11665.41,49543.22,49543.22,103265,1010,,
+Native envelope,Column_Peak_Local_Force,Vy_I,-1878.647,1481.612,-1878.647,100048,48,,
+Native envelope,Column_Peak_Local_Force,Vz_I,-1762.694,1715.305,-1762.694,100150,150,,
+Native envelope,Column_Peak_Local_Force,T_I,-156.0398,188.4008,188.4008,100018,18,,
+Native envelope,Column_Peak_Local_Force,My_I,-8319.58,6992.245,-8319.58,100080,80,,
+Native envelope,Column_Peak_Local_Force,Mz_I,-9273.521,7086.461,-9273.521,100220,220,,
+Native envelope,Column_Peak_Local_Force,N_J,-49543.22,11665.41,-49543.22,103265,1010,,
+Native envelope,Column_Peak_Local_Force,Vy_J,-1481.612,1878.647,1878.647,100048,48,,
+Native envelope,Column_Peak_Local_Force,Vz_J,-1715.305,1762.694,1762.694,100150,150,,
+Native envelope,Column_Peak_Local_Force,T_J,-188.4008,156.0398,-188.4008,100018,18,,
+Native envelope,Column_Peak_Local_Force,My_J,-6168.751,6138.63,-6168.751,100030,30,,
+Native envelope,Column_Peak_Local_Force,Mz_J,-5497.155,4347.669,-5497.155,100010,10,,
+Native envelope,Column_Peak_Chord_Rotation,axial_m,-0.003309347,0.00681303,0.00681303,103233,978,,
+Native envelope,Column_Peak_Chord_Rotation,theta_z_I,-0.00152526,0.001227857,-0.00152526,103310,1055,,
+Native envelope,Column_Peak_Chord_Rotation,theta_z_J,-0.001795753,0.001402681,-0.001795753,100195,195,,
+Native envelope,Column_Peak_Chord_Rotation,theta_y_I,-0.00132794,0.00115105,-0.00132794,100080,80,,
+Native envelope,Column_Peak_Chord_Rotation,theta_y_J,-0.001291196,0.001229997,-0.001291196,100150,150,,
+Native envelope,Column_Peak_Chord_Rotation,twist,-0.0001342823,0.0001112171,-0.0001342823,100018,18,,
+Native envelope,Column_Peak_Plastic_Rotation,axial_m,-0.0005410687,0.006229596,0.006229596,103233,978,,
+Native envelope,Column_Peak_Plastic_Rotation,theta_z_I,-0.001275079,0.001071814,-0.001275079,100228,228,,
+Native envelope,Column_Peak_Plastic_Rotation,theta_z_J,-0.001273109,0.001017547,-0.001273109,100195,195,,
+Native envelope,Column_Peak_Plastic_Rotation,theta_y_I,-0.0009446796,0.0008667205,-0.0009446796,103290,1035,,
+Native envelope,Column_Peak_Plastic_Rotation,theta_y_J,-0.001033369,0.0009923604,-0.001033369,100150,150,,
+Native envelope,Column_Peak_Plastic_Rotation,twist,-1.089081e-16,1.124064e-16,1.124064e-16,103313,1058,,
+Native envelope,Column_Peak_Section_Strain_I,axial_strain,-0.0008313901,0.00170391,0.00170391,103233,978,,
+Native envelope,Column_Peak_Section_Strain_I,kappa_z_1_per_m,-0.001143407,0.001513984,0.001513984,100028,28,,
+Native envelope,Column_Peak_Section_Strain_I,kappa_y_1_per_m,-0.001121535,0.001232188,0.001232188,100157,157,,
+Native envelope,Column_Peak_Section_Strain_I,twist_1_per_m,-3.357058e-05,2.780428e-05,-3.357058e-05,100018,18,,
+Native envelope,Column_Peak_Bar_I_Top,bar_stress_kN_m2,-212325.4,339369.6,339369.6,100235,235,,
+Native envelope,Column_Peak_Bar_I_Top,bar_strain,-0.001061903,0.001697304,0.001697304,100235,235,,
+Native envelope,Column_Peak_Bar_I_Bottom,bar_stress_kN_m2,-299091.0,334315.4,334315.4,100048,48,,
+Native envelope,Column_Peak_Bar_I_Bottom,bar_strain,-0.001495849,0.001672318,0.001672318,100048,48,,
+Native envelope,Column_Peak_Bar_I_Top2,bar_stress_kN_m2,-233911.2,501262.7,501262.7,100234,234,,
+Native envelope,Column_Peak_Bar_I_Top2,bar_strain,-0.001169861,0.002546308,0.002546308,100234,234,,
+Native envelope,Column_Peak_Bar_I_Bottom2,bar_stress_kN_m2,-204917.9,361555.8,361555.8,103233,978,,
+Native envelope,Column_Peak_Bar_I_Bottom2,bar_strain,-0.001024856,0.001808319,0.001808319,103233,978,,
+Native envelope,Column_Peak_Section_Strain_J,axial_strain,-0.0008243058,0.00170344,0.00170344,103233,978,,
+Native envelope,Column_Peak_Section_Strain_J,kappa_z_1_per_m,-0.001772279,0.001330035,-0.001772279,100195,195,,
+Native envelope,Column_Peak_Section_Strain_J,kappa_y_1_per_m,-0.001257734,0.001168138,-0.001257734,100150,150,,
+Native envelope,Column_Peak_Section_Strain_J,twist_1_per_m,-3.357058e-05,2.780428e-05,-3.357058e-05,100018,18,,
+Native envelope,Column_Peak_Bar_J_Top,bar_stress_kN_m2,-172088.1,328975.4,328975.4,100230,230,,
+Native envelope,Column_Peak_Bar_J_Top,bar_strain,-0.0008606644,0.001645305,0.001645305,100230,230,,
+Native envelope,Column_Peak_Bar_J_Bottom,bar_stress_kN_m2,-200454.5,485006.6,485006.6,100230,230,,
+Native envelope,Column_Peak_Bar_J_Bottom,bar_strain,-0.001002533,0.002449645,0.002449645,100230,230,,
+Native envelope,Column_Peak_Bar_J_Top2,bar_stress_kN_m2,-232355.3,310117.4,310117.4,100050,50,,
+Native envelope,Column_Peak_Bar_J_Top2,bar_strain,-0.001162081,0.001551076,0.001551076,100050,50,,
+Native envelope,Column_Peak_Bar_J_Bottom2,bar_stress_kN_m2,-164122.0,377162.3,377162.3,100115,115,,
+Native envelope,Column_Peak_Bar_J_Bottom2,bar_strain,-0.0008208233,0.001886386,0.001886386,100115,115,,
+Native envelope,Beam_Peak_Local_Force,N_I,1.613494e-06,1.093731,1.093731,100395,287,,
+Native envelope,Beam_Peak_Local_Force,Vy_I,-7.715919e-07,3.392544e-07,-7.715919e-07,101527,527,,
+Native envelope,Beam_Peak_Local_Force,Vz_I,-2406.532,3385.829,3385.829,100395,287,,
+Native envelope,Beam_Peak_Local_Force,T_I,-681.2507,564.8244,-681.2507,101536,528,,
+Native envelope,Beam_Peak_Local_Force,My_I,-6601.854,6742.803,6742.803,100571,331,,
+Native envelope,Beam_Peak_Local_Force,Mz_I,-1.948798e-07,8.485189e-08,-1.948798e-07,101527,527,,
+Native envelope,Beam_Peak_Local_Force,N_J,-1.093731,-1.613494e-06,-1.093731,100395,287,,
+Native envelope,Beam_Peak_Local_Force,Vy_J,-3.392544e-07,7.715919e-07,7.715919e-07,101527,527,,
+Native envelope,Beam_Peak_Local_Force,Vz_J,-3385.829,2406.532,-3385.829,100395,287,,
+Native envelope,Beam_Peak_Local_Force,T_J,-564.8244,681.2507,681.2507,101536,528,,
+Native envelope,Beam_Peak_Local_Force,My_J,-7051.875,5374.291,-7051.875,100398,287,,
+Native envelope,Beam_Peak_Local_Force,Mz_J,-1.968864e-07,8.477533e-08,-1.968864e-07,101524,526,,
+Native envelope,Beam_Peak_Chord_Rotation,axial_m,0.0,0.0,0.0,100251,251,,
+Native envelope,Beam_Peak_Chord_Rotation,theta_z_I,-1.685089e-14,1.405516e-14,-1.685089e-14,101343,487,,
+Native envelope,Beam_Peak_Chord_Rotation,theta_z_J,-1.685089e-14,1.405516e-14,-1.685089e-14,101343,487,,
+Native envelope,Beam_Peak_Chord_Rotation,theta_y_I,-0.007979075,0.004694944,-0.007979075,101623,549,,
+Native envelope,Beam_Peak_Chord_Rotation,theta_y_J,-0.00627169,0.00492322,-0.00627169,102150,680,,
+Native envelope,Beam_Peak_Chord_Rotation,twist,-0.0008887029,0.0008564887,-0.0008887029,101930,625,,
+Native envelope,Beam_Peak_Plastic_Rotation,axial_m,5.224187e-09,0.003818777,0.003818777,101623,549,,
+Native envelope,Beam_Peak_Plastic_Rotation,theta_z_I,-1.252404e-14,1.043371e-14,-1.252404e-14,101377,494,,
+Native envelope,Beam_Peak_Plastic_Rotation,theta_z_J,-1.250168e-14,1.041694e-14,-1.250168e-14,101377,494,,
+Native envelope,Beam_Peak_Plastic_Rotation,theta_y_I,-0.00739899,0.004205911,-0.00739899,101623,549,,
+Native envelope,Beam_Peak_Plastic_Rotation,theta_y_J,-0.005730089,0.004447331,-0.005730089,102150,680,,
+Native envelope,Beam_Peak_Plastic_Rotation,twist,-9.441199e-16,1.034756e-15,1.034756e-15,101421,504,,
+Native envelope,Beam_Peak_Section_Strain_I,axial_strain,-3.073592e-05,0.01510184,0.01510184,100395,287,,
+Native envelope,Beam_Peak_Section_Strain_I,kappa_z_1_per_m,-1.687497e-13,2.029424e-13,2.029424e-13,101377,494,,
+Native envelope,Beam_Peak_Section_Strain_I,kappa_y_1_per_m,-0.01733102,0.03473682,0.03473682,101623,549,,
+Native envelope,Beam_Peak_Section_Strain_I,twist_1_per_m,-0.0005924686,0.0005709925,-0.0005924686,101930,625,,
+Native envelope,Beam_Peak_Bar_I_Top,bar_stress_kN_m2,-532129.1,666414.8,666414.8,100395,287,,
+Native envelope,Beam_Peak_Bar_I_Top,bar_strain,-0.00107061,0.03186199,0.03186199,100395,287,,
+Native envelope,Beam_Peak_Bar_I_Bottom,bar_stress_kN_m2,-480761.8,595909.6,595909.6,102107,670,,
+Native envelope,Beam_Peak_Bar_I_Bottom,bar_strain,-0.001658302,0.01590194,0.01590194,102399,728,,
+Native envelope,Beam_Peak_Bar_I_Top2,bar_stress_kN_m2,-532129.1,666414.8,666414.8,100395,287,,
+Native envelope,Beam_Peak_Bar_I_Top2,bar_strain,-0.00107061,0.03186199,0.03186199,100395,287,,
+Native envelope,Beam_Peak_Bar_I_Bottom2,bar_stress_kN_m2,-480761.8,595909.6,595909.6,102107,670,,
+Native envelope,Beam_Peak_Bar_I_Bottom2,bar_strain,-0.001658302,0.01590194,0.01590194,102399,728,,
+Native envelope,Beam_Peak_Section_Strain_J,axial_strain,-1.825233e-05,0.009900498,0.009900498,102418,732,,
+Native envelope,Beam_Peak_Section_Strain_J,kappa_z_1_per_m,-2.080782e-13,1.683907e-13,-2.080782e-13,101340,486,,
+Native envelope,Beam_Peak_Section_Strain_J,kappa_y_1_per_m,-0.02432264,0.02093838,-0.02432264,102150,680,,
+Native envelope,Beam_Peak_Section_Strain_J,twist_1_per_m,-0.0005924686,0.0005709925,-0.0005924686,101930,625,,
+Native envelope,Beam_Peak_Bar_J_Top,bar_stress_kN_m2,-533230.7,604206.4,604206.4,100554,326,,
+Native envelope,Beam_Peak_Bar_J_Top,bar_strain,-0.00100962,0.01663808,0.01663808,100554,326,,
+Native envelope,Beam_Peak_Bar_J_Bottom,bar_stress_kN_m2,-531702.9,619208.9,619208.9,101997,642,,
+Native envelope,Beam_Peak_Bar_J_Bottom,bar_strain,-0.001158228,0.02010094,0.02010094,102418,732,,
+Native envelope,Beam_Peak_Bar_J_Top2,bar_stress_kN_m2,-533230.7,604206.4,604206.4,100554,326,,
+Native envelope,Beam_Peak_Bar_J_Top2,bar_strain,-0.00100962,0.01663808,0.01663808,100554,326,,
+Native envelope,Beam_Peak_Bar_J_Bottom2,bar_stress_kN_m2,-531702.9,619208.9,619208.9,101997,642,,
+Native envelope,Beam_Peak_Bar_J_Bottom2,bar_strain,-0.001158228,0.02010094,0.02010094,102418,732,,
+Native envelope,Brace_Peak_Midspan_Force,N_tension_positive_kN,-8185.144,8552.799,8552.799,103824,1233,,
+Native envelope,Brace_Peak_Midspan_Force,Mz_kNm,-528.7187,274.6976,-528.7187,103823,1232,,
+Native envelope,Brace_Peak_Midspan_Force,My_kNm,-5.061311e-06,0.0009011363,0.0009011363,103809,858,,
+Native envelope,Brace_Peak_Midspan_Force,T_kNm,-9.630238e-08,1.027559e-08,-9.630238e-08,103809,858,,
+Native envelope,Brace_Peak_Tube_Fibre_Top_1,steel_stress_kN_m2,-313330.8,351862.6,351862.6,103824,1233,,
+Native envelope,Brace_Peak_Tube_Fibre_Top_1,steel_strain,-0.001566659,0.001847439,0.001847439,103824,1233,,
+Native envelope,Brace_Peak_Tube_Fibre_Bottom_1,steel_stress_kN_m2,-369700.4,364625.0,-369700.4,103859,1364,,
+Native envelope,Brace_Peak_Tube_Fibre_Bottom_1,steel_strain,-0.02804531,0.003045369,-0.02804531,103823,1232,,
+Native envelope,Brace_Peak_Tube_Fibre_Top2_1,steel_stress_kN_m2,-360960.1,352584.7,-360960.1,103859,1364,,
+Native envelope,Brace_Peak_Tube_Fibre_Top2_1,steel_strain,-0.01517646,0.00252231,-0.01517646,103823,1232,,
+Native envelope,Brace_Peak_Tube_Fibre_Bottom2_1,steel_stress_kN_m2,-358231.5,352419.7,-358231.5,103859,1364,,
+Native envelope,Brace_Peak_Tube_Fibre_Bottom2_1,steel_strain,-0.0112743,0.002365286,-0.0112743,103823,1232,,
+Native envelope,Brace_Peak_Local_Force,N_I,-8552.799,8185.144,-8552.799,103824,1233,,
+Native envelope,Brace_Peak_Local_Force,Vy_I,-218.4218,113.4785,-218.4218,103823,1232,,
+Native envelope,Brace_Peak_Local_Force,Vz_I,-0.0005565252,4.235261e-06,-0.0005565252,103809,858,,
+Native envelope,Brace_Peak_Local_Force,T_I,-1.027559e-08,9.630238e-08,9.630238e-08,103809,858,,
+Native envelope,Brace_Peak_Local_Force,My_I,-5.191191e-06,0.0004460712,0.0004460712,103809,858,,
+Native envelope,Brace_Peak_Local_Force,Mz_I,-0.02559856,0.006850537,-0.02559856,103823,1232,,
+Native envelope,Brace_Peak_Local_Force,N_J,-8185.144,8552.799,8552.799,103824,1233,,
+Native envelope,Brace_Peak_Local_Force,Vy_J,-113.4785,218.4218,218.4218,103823,1232,,
+Native envelope,Brace_Peak_Local_Force,Vz_J,-4.235261e-06,0.0005565252,0.0005565252,103809,858,,
+Native envelope,Brace_Peak_Local_Force,T_J,-9.630238e-08,1.027559e-08,-9.630238e-08,103809,858,,
+Native envelope,Brace_Peak_Local_Force,My_J,-5.061311e-06,0.0009011363,0.0009011363,103809,858,,
+Native envelope,Brace_Peak_Local_Force,Mz_J,-528.7187,274.6976,-528.7187,103823,1232,,
+Native envelope,Brace_Peak_Midspan_Strain,axial_strain,-0.01322538,0.002443798,-0.01322538,103823,1232,,
+Native envelope,Brace_Peak_Midspan_Strain,kappa_z_1_per_m,-0.0796337,0.003388821,-0.0796337,103823,1232,,
+Native envelope,Brace_Peak_Midspan_Strain,kappa_y_1_per_m,-2.569587e-10,9.976467e-09,9.976467e-09,103809,858,,
+Native envelope,Brace_Peak_Midspan_Strain,twist_1_per_m,-1.377803e-12,1.470134e-13,-1.377803e-12,103809,858,,
+Native envelope,Beam_Peak_Cover_I_Top,cover_stress_kN_m2,-34580.02,0.0,-34580.02,102399,728,,
+Native envelope,Beam_Peak_Cover_I_Top,cover_strain,-0.00160279,0.0335666,0.0335666,100395,287,,
+Native envelope,Beam_Peak_Cover_I_Bottom,cover_stress_kN_m2,-36000.0,0.0,-36000.0,100527,320,,
+Native envelope,Beam_Peak_Cover_I_Bottom,cover_strain,-0.004364044,0.01658001,0.01658001,102399,728,,
+Native envelope,Beam_Peak_Cover_I_Top2,cover_stress_kN_m2,-34580.02,0.0,-34580.02,102399,728,,
+Native envelope,Beam_Peak_Cover_I_Top2,cover_strain,-0.00160279,0.0335666,0.0335666,100395,287,,
+Native envelope,Beam_Peak_Cover_I_Bottom2,cover_stress_kN_m2,-36000.0,0.0,-36000.0,100527,320,,
+Native envelope,Beam_Peak_Cover_I_Bottom2,cover_strain,-0.004364044,0.01658001,0.01658001,102399,728,,
+Native envelope,Beam_Peak_Cover_J_Top,cover_stress_kN_m2,-36000.0,0.0,-36000.0,102770,805,,
+Native envelope,Beam_Peak_Cover_J_Top,cover_strain,-0.002883892,0.01881829,0.01881829,100554,326,,
+Native envelope,Beam_Peak_Cover_J_Bottom,cover_stress_kN_m2,-36000.0,0.0,-36000.0,101142,443,,
+Native envelope,Beam_Peak_Cover_J_Bottom,cover_strain,-0.002518398,0.02159076,0.02159076,102150,680,,
+Native envelope,Beam_Peak_Cover_J_Top2,cover_stress_kN_m2,-36000.0,0.0,-36000.0,102770,805,,
+Native envelope,Beam_Peak_Cover_J_Top2,cover_strain,-0.002883892,0.01881829,0.01881829,100554,326,,
+Native envelope,Beam_Peak_Cover_J_Bottom2,cover_stress_kN_m2,-36000.0,0.0,-36000.0,101142,443,,
+Native envelope,Beam_Peak_Cover_J_Bottom2,cover_strain,-0.002518398,0.02159076,0.02159076,102150,680,,
+Native envelope,Beam_Peak_Core_I_Top,core_stress_kN_m2,-30991.34,0.0,-30991.34,102399,728,,
+Native envelope,Beam_Peak_Core_I_Top,core_strain,-0.001211732,0.03204895,0.03204895,100395,287,,
+Native envelope,Beam_Peak_Core_I_Bottom,core_stress_kN_m2,-47738.18,0.0,-47738.18,101999,643,,
+Native envelope,Beam_Peak_Core_I_Bottom,core_strain,-0.003402744,0.01608175,0.01608175,102399,728,,
+Native envelope,Beam_Peak_Core_I_Top2,core_stress_kN_m2,-30991.34,0.0,-30991.34,102399,728,,
+Native envelope,Beam_Peak_Core_I_Top2,core_strain,-0.001211732,0.03204895,0.03204895,100395,287,,
+Native envelope,Beam_Peak_Core_I_Bottom2,core_stress_kN_m2,-47738.18,0.0,-47738.18,101999,643,,
+Native envelope,Beam_Peak_Core_I_Bottom2,core_strain,-0.003402744,0.01608175,0.01608175,102399,728,,
+Native envelope,Beam_Peak_Core_J_Top,core_stress_kN_m2,-42232.14,0.0,-42232.14,102134,676,,
+Native envelope,Beam_Peak_Core_J_Top,core_strain,-0.002235494,0.01821631,0.01821631,100554,326,,
+Native envelope,Beam_Peak_Core_J_Bottom,core_stress_kN_m2,-38823.6,0.0,-38823.6,100550,325,,
+Native envelope,Beam_Peak_Core_J_Bottom,core_strain,-0.00191967,0.02089149,0.02089149,102150,680,,
+Native envelope,Beam_Peak_Core_J_Top2,core_stress_kN_m2,-42232.14,0.0,-42232.14,102134,676,,
+Native envelope,Beam_Peak_Core_J_Top2,core_strain,-0.002235494,0.01821631,0.01821631,100554,326,,
+Native envelope,Beam_Peak_Core_J_Bottom2,core_stress_kN_m2,-38823.6,0.0,-38823.6,100550,325,,
+Native envelope,Beam_Peak_Core_J_Bottom2,core_strain,-0.00191967,0.02089149,0.02089149,102150,680,,
+Native envelope,Column_Peak_Cover_I_Top,cover_stress_kN_m2,-29026.28,0.0,-29026.28,103265,1010,,
+Native envelope,Column_Peak_Cover_I_Top,cover_strain,-0.00111974,0.001711721,0.001711721,100115,115,,
+Native envelope,Column_Peak_Cover_I_Bottom,cover_stress_kN_m2,-34328.69,0.0,-34328.69,103265,1010,,
+Native envelope,Column_Peak_Cover_I_Bottom,cover_strain,-0.00156907,0.001775104,0.001775104,100048,48,,
+Native envelope,Column_Peak_Cover_I_Top2,cover_stress_kN_m2,-30851.52,0.0,-30851.52,100240,240,,
+Native envelope,Column_Peak_Cover_I_Top2,cover_strain,-0.001243658,0.002647809,0.002647809,100234,234,,
+Native envelope,Column_Peak_Cover_I_Bottom2,cover_stress_kN_m2,-28368.07,0.0,-28368.07,103215,960,,
+Native envelope,Column_Peak_Cover_I_Bottom2,cover_strain,-0.001079135,0.001823331,0.001823331,103233,978,,
+Native envelope,Column_Peak_Cover_J_Top,cover_stress_kN_m2,-24592.86,0.0,-24592.86,100055,55,,
+Native envelope,Column_Peak_Cover_J_Top,cover_strain,-0.0008741849,0.001684452,0.001684452,100230,230,,
+Native envelope,Column_Peak_Cover_J_Bottom,cover_stress_kN_m2,-27448.79,0.0,-27448.79,103265,1010,,
+Native envelope,Column_Peak_Cover_J_Bottom,cover_strain,-0.001025252,0.002563672,0.002563672,100230,230,,
+Native envelope,Column_Peak_Cover_J_Top2,cover_stress_kN_m2,-30550.95,0.0,-30550.95,100050,50,,
+Native envelope,Column_Peak_Cover_J_Top2,cover_strain,-0.001221893,0.001611503,0.001611503,100050,50,,
+Native envelope,Column_Peak_Cover_J_Bottom2,cover_stress_kN_m2,-23508.3,0.0,-23508.3,103265,1010,,
+Native envelope,Column_Peak_Cover_J_Bottom2,cover_strain,-0.0008218802,0.001933574,0.001933574,100115,115,,
+Native envelope,Column_Peak_Core_I_Top,core_stress_kN_m2,-29015.82,0.0,-29015.82,103265,1010,,
+Native envelope,Column_Peak_Core_I_Top,core_strain,-0.00105591,0.001694806,0.001694806,100235,235,,
+Native envelope,Column_Peak_Core_I_Bottom,core_stress_kN_m2,-36331.92,0.0,-36331.92,103265,1010,,
+Native envelope,Column_Peak_Core_I_Bottom,core_strain,-0.00148758,0.001655444,0.001655444,100048,48,,
+Native envelope,Column_Peak_Core_I_Top2,core_stress_kN_m2,-30996.11,0.0,-30996.11,100240,240,,
+Native envelope,Column_Peak_Core_I_Top2,core_strain,-0.001161373,0.002529166,0.002529166,100234,234,,
+Native envelope,Column_Peak_Core_I_Bottom2,core_stress_kN_m2,-28282.21,0.0,-28282.21,103215,960,,
+Native envelope,Column_Peak_Core_I_Bottom2,core_strain,-0.001018601,0.001806522,0.001806522,103233,978,,
+Native envelope,Column_Peak_Core_J_Top,core_stress_kN_m2,-25051.02,0.0,-25051.02,100055,55,,
+Native envelope,Column_Peak_Core_J_Top,core_strain,-0.0008582561,0.001640163,0.001640163,100230,230,,
+Native envelope,Column_Peak_Core_J_Bottom,core_stress_kN_m2,-27908.44,0.0,-27908.44,103265,1010,,
+Native envelope,Column_Peak_Core_J_Bottom,core_strain,-0.0009999337,0.00243089,0.00243089,100230,230,,
+Native envelope,Column_Peak_Core_J_Top2,core_stress_kN_m2,-31069.73,0.0,-31069.73,100050,50,,
+Native envelope,Column_Peak_Core_J_Top2,core_strain,-0.001152127,0.001540945,0.001540945,100050,50,,
+Native envelope,Column_Peak_Core_J_Bottom2,core_stress_kN_m2,-24203.55,0.0,-24203.55,103264,1009,,
+Native envelope,Column_Peak_Core_J_Bottom2,core_strain,-0.0008208779,0.001877324,0.001877324,100115,115,,
+Native envelope,Slab_Peak_Nodal_Actions,node1_FX_kN,-1.181724e-08,1.091931e-08,-1.181724e-08,109354,,,
+Native envelope,Slab_Peak_Nodal_Actions,node1_FY_kN,-2.772187e-08,2.545392e-08,-2.772187e-08,108097,,,
+Native envelope,Slab_Peak_Nodal_Actions,node1_FZ_kN,-87.74203,139.6185,139.6185,110602,,,
+Native envelope,Slab_Peak_Nodal_Actions,node1_MX_kNm,-16.80283,25.34756,25.34756,105131,,,
+Native envelope,Slab_Peak_Nodal_Actions,node1_MY_kNm,-49.02148,42.36603,-49.02148,111101,,,
+Native envelope,Slab_Peak_Nodal_Actions,node1_MZ_kNm,-9.270973e-10,9.357284e-10,9.357284e-10,110975,,,
+Native envelope,Slab_Peak_Nodal_Actions,node2_FX_kN,-1.18101e-08,1.088085e-08,-1.18101e-08,109354,,,
+Native envelope,Slab_Peak_Nodal_Actions,node2_FY_kN,-2.464096e-08,2.770147e-08,2.770147e-08,108097,,,
+Native envelope,Slab_Peak_Nodal_Actions,node2_FZ_kN,-133.3609,126.7378,-133.3609,106039,,,
+Native envelope,Slab_Peak_Nodal_Actions,node2_MX_kNm,-17.5332,24.43878,24.43878,105131,,,
+Native envelope,Slab_Peak_Nodal_Actions,node2_MY_kNm,-67.78501,48.94211,-67.78501,106039,,,
+Native envelope,Slab_Peak_Nodal_Actions,node2_MZ_kNm,-9.279704e-10,9.158806e-10,-9.279704e-10,110970,,,
+Native envelope,Slab_Peak_Nodal_Actions,node3_FX_kN,-1.089748e-08,1.183761e-08,1.183761e-08,109354,,,
+Native envelope,Slab_Peak_Nodal_Actions,node3_FY_kN,-2.602986e-08,2.77572e-08,2.77572e-08,108097,,,
+Native envelope,Slab_Peak_Nodal_Actions,node3_FZ_kN,-120.0647,111.2775,-120.0647,110617,,,
+Native envelope,Slab_Peak_Nodal_Actions,node3_MX_kNm,-18.27687,18.38441,18.38441,110616,,,
+Native envelope,Slab_Peak_Nodal_Actions,node3_MY_kNm,-61.22123,45.28858,-61.22123,105482,,,
+Native envelope,Slab_Peak_Nodal_Actions,node3_MZ_kNm,-9.383788e-10,9.586224e-10,9.586224e-10,110970,,,
+Native envelope,Slab_Peak_Nodal_Actions,node4_FX_kN,-1.090267e-08,1.179959e-08,1.179959e-08,109354,,,
+Native envelope,Slab_Peak_Nodal_Actions,node4_FY_kN,-2.772948e-08,2.519312e-08,-2.772948e-08,108097,,,
+Native envelope,Slab_Peak_Nodal_Actions,node4_FZ_kN,-134.32,123.3873,-134.32,110602,,,
+Native envelope,Slab_Peak_Nodal_Actions,node4_MX_kNm,-19.34966,17.14915,-19.34966,110601,,,
+Native envelope,Slab_Peak_Nodal_Actions,node4_MY_kNm,-67.43804,48.64072,-67.43804,110602,,,
+Native envelope,Slab_Peak_Nodal_Actions,node4_MZ_kNm,-9.180374e-10,9.069218e-10,-9.180374e-10,110975,,,
+Native envelope,Slab_Peak_Force_Per_Metre,n11_kN_m_1,-4.751103e-09,4.803169e-09,4.803169e-09,110460,,,
+Native envelope,Slab_Peak_Force_Per_Metre,n22_kN_m_1,-7.233458e-09,7.1572e-09,-7.233458e-09,110975,,,
+Native envelope,Slab_Peak_Force_Per_Metre,n12_kN_m_1,-3.490816e-08,3.698258e-08,3.698258e-08,108097,,,
+Native envelope,Slab_Peak_Force_Per_Metre,m11_kNm_m_1,-17.64037,29.69094,29.69094,106039,,,
+Native envelope,Slab_Peak_Force_Per_Metre,m22_kNm_m_1,-53.156,48.25092,-53.156,111101,,,
+Native envelope,Slab_Peak_Force_Per_Metre,m12_kNm_m_1,-12.94677,14.48814,14.48814,110617,,,
+Native envelope,Slab_Peak_Force_Per_Metre,q13_kN_m_1,0.0,0.0,0.0,104087,,,
+Native envelope,Slab_Peak_Force_Per_Metre,q23_kN_m_1,0.0,0.0,0.0,104087,,,
+Native envelope,Slab_Peak_Force_Per_Metre,n11_kN_m_2,-4.74862e-09,4.761333e-09,4.761333e-09,110460,,,
+Native envelope,Slab_Peak_Force_Per_Metre,n22_kN_m_2,-7.228828e-09,7.093127e-09,-7.228828e-09,110970,,,
+Native envelope,Slab_Peak_Force_Per_Metre,n12_kN_m_2,-3.436263e-08,3.692773e-08,3.692773e-08,108097,,,
+Native envelope,Slab_Peak_Force_Per_Metre,m11_kNm_m_2,-71.64174,53.6714,-71.64174,106039,,,
+Native envelope,Slab_Peak_Force_Per_Metre,m22_kNm_m_2,-59.37886,52.23029,-59.37886,111116,,,
+Native envelope,Slab_Peak_Force_Per_Metre,m12_kNm_m_2,-15.84749,11.81528,-15.84749,110602,,,
+Native envelope,Slab_Peak_Force_Per_Metre,q13_kN_m_2,0.0,0.0,0.0,104087,,,
+Native envelope,Slab_Peak_Force_Per_Metre,q23_kN_m_2,0.0,0.0,0.0,104087,,,
+Native envelope,Slab_Peak_Force_Per_Metre,n11_kN_m_3,-4.76485e-09,4.785092e-09,4.785092e-09,110459,,,
+Native envelope,Slab_Peak_Force_Per_Metre,n22_kN_m_3,-7.125172e-09,7.031264e-09,-7.125172e-09,110970,,,
+Native envelope,Slab_Peak_Force_Per_Metre,n12_kN_m_3,-3.443622e-08,3.700088e-08,3.700088e-08,108097,,,
+Native envelope,Slab_Peak_Force_Per_Metre,m11_kNm_m_3,-64.86674,49.90516,-64.86674,105482,,,
+Native envelope,Slab_Peak_Force_Per_Metre,m22_kNm_m_3,-64.22031,43.74941,-64.22031,110617,,,
+Native envelope,Slab_Peak_Force_Per_Metre,m12_kNm_m_3,-11.14718,8.552891,-11.14718,110602,,,
+Native envelope,Slab_Peak_Force_Per_Metre,q13_kN_m_3,0.0,0.0,0.0,104087,,,
+Native envelope,Slab_Peak_Force_Per_Metre,q23_kN_m_3,0.0,0.0,0.0,104087,,,
+Native envelope,Slab_Peak_Force_Per_Metre,n11_kN_m_4,-4.790138e-09,4.816583e-09,4.816583e-09,110459,,,
+Native envelope,Slab_Peak_Force_Per_Metre,n22_kN_m_4,-7.263511e-09,7.198556e-09,-7.263511e-09,110975,,,
+Native envelope,Slab_Peak_Force_Per_Metre,n12_kN_m_4,-3.496192e-08,3.703598e-08,3.703598e-08,108097,,,
+Native envelope,Slab_Peak_Force_Per_Metre,m11_kNm_m_4,-16.67541,30.99112,30.99112,110601,,,
+Native envelope,Slab_Peak_Force_Per_Metre,m22_kNm_m_4,-71.35775,53.59255,-71.35775,110602,,,
+Native envelope,Slab_Peak_Force_Per_Metre,m12_kNm_m_4,-14.62126,11.01045,-14.62126,106039,,,
+Native envelope,Slab_Peak_Force_Per_Metre,q13_kN_m_4,0.0,0.0,0.0,104087,,,
+Native envelope,Slab_Peak_Force_Per_Metre,q23_kN_m_4,0.0,0.0,0.0,104087,,,
+Native envelope,Wall_Plate_Peak_Force_Per_Metre,n11_kN_m_1,-5622.949,5887.268,5887.268,8008926,,,
+Native envelope,Wall_Plate_Peak_Force_Per_Metre,n22_kN_m_1,-18652.87,20772.83,20772.83,8008926,,,
+Native envelope,Wall_Plate_Peak_Force_Per_Metre,n12_kN_m_1,-5141.889,3698.091,-5141.889,8005598,,,
+Native envelope,Wall_Plate_Peak_Force_Per_Metre,m11_kNm_m_1,-0.6416958,0.7601799,0.7601799,8004708,,,
+Native envelope,Wall_Plate_Peak_Force_Per_Metre,m22_kNm_m_1,-2.126135,2.294136,2.294136,8009548,,,
+Native envelope,Wall_Plate_Peak_Force_Per_Metre,m12_kNm_m_1,-0.706555,0.6901585,-0.706555,8009896,,,
+Native envelope,Wall_Plate_Peak_Force_Per_Metre,q13_kN_m_1,-41.96207,42.01995,42.01995,8005592,,,
+Native envelope,Wall_Plate_Peak_Force_Per_Metre,q23_kN_m_1,-1338.087,1341.947,1341.947,8005584,,,
+Native envelope,Wall_Plate_Peak_Force_Per_Metre,n11_kN_m_2,-5586.476,5885.699,5885.699,8005599,,,
+Native envelope,Wall_Plate_Peak_Force_Per_Metre,n22_kN_m_2,-19767.04,19857.2,19857.2,8008926,,,
+Native envelope,Wall_Plate_Peak_Force_Per_Metre,n12_kN_m_2,-5141.879,3707.764,-5141.879,8005598,,,
+Native envelope,Wall_Plate_Peak_Force_Per_Metre,m11_kNm_m_2,-0.6408439,0.7618666,0.7618666,8004708,,,
+Native envelope,Wall_Plate_Peak_Force_Per_Metre,m22_kNm_m_2,-1.702762,2.294163,2.294163,8009910,,,
+Native envelope,Wall_Plate_Peak_Force_Per_Metre,m12_kNm_m_2,-0.7038369,0.6873484,-0.7038369,8009896,,,
+Native envelope,Wall_Plate_Peak_Force_Per_Metre,q13_kN_m_2,-41.66301,42.01995,42.01995,8005592,,,
+Native envelope,Wall_Plate_Peak_Force_Per_Metre,q23_kN_m_2,-1251.415,1150.047,-1251.415,8004695,,,
+Native envelope,Wall_Plate_Peak_Force_Per_Metre,n11_kN_m_3,-5409.293,5976.983,5976.983,8005599,,,
+Native envelope,Wall_Plate_Peak_Force_Per_Metre,n22_kN_m_3,-19520.43,20001.91,20001.91,8005599,,,
+Native envelope,Wall_Plate_Peak_Force_Per_Metre,n12_kN_m_3,-1893.965,1689.602,-1893.965,8010391,,,
+Native envelope,Wall_Plate_Peak_Force_Per_Metre,m11_kNm_m_3,-0.4848288,0.7053098,0.7053098,8009910,,,
+Native envelope,Wall_Plate_Peak_Force_Per_Metre,m22_kNm_m_3,-1.607847,2.297975,2.297975,8009910,,,
+Native envelope,Wall_Plate_Peak_Force_Per_Metre,m12_kNm_m_3,-0.7073765,0.7132757,0.7132757,8008901,,,
+Native envelope,Wall_Plate_Peak_Force_Per_Metre,q13_kN_m_3,-11.2437,11.25921,11.25921,8005592,,,
+Native envelope,Wall_Plate_Peak_Force_Per_Metre,q23_kN_m_3,-1251.415,1150.047,-1251.415,8004695,,,
+Native envelope,Wall_Plate_Peak_Force_Per_Metre,n11_kN_m_4,-5564.623,5956.588,5956.588,8008927,,,
+Native envelope,Wall_Plate_Peak_Force_Per_Metre,n22_kN_m_4,-18487.12,20886.46,20886.46,8008927,,,
+Native envelope,Wall_Plate_Peak_Force_Per_Metre,n12_kN_m_4,-1893.965,1725.896,-1893.965,8010391,,,
+Native envelope,Wall_Plate_Peak_Force_Per_Metre,m11_kNm_m_4,-0.4862078,0.7059595,0.7059595,8009548,,,
+Native envelope,Wall_Plate_Peak_Force_Per_Metre,m22_kNm_m_4,-1.608337,2.298082,2.298082,8009548,,,
+Native envelope,Wall_Plate_Peak_Force_Per_Metre,m12_kNm_m_4,-0.7250955,0.6955634,-0.7250955,8009575,,,
+Native envelope,Wall_Plate_Peak_Force_Per_Metre,q13_kN_m_4,-11.2437,11.25921,11.25921,8005592,,,
+Native envelope,Wall_Plate_Peak_Force_Per_Metre,q23_kN_m_4,-1338.087,1341.947,1341.947,8005584,,,
+Native envelope,Wall_Plate_Peak_Strain,eps_11_1,-0.0001069525,0.0001017894,-0.0001069525,8009563,,,
+Native envelope,Wall_Plate_Peak_Strain,eps_22_1,-0.001552511,0.001736317,0.001736317,8008927,,,
+Native envelope,Wall_Plate_Peak_Strain,gamma_12_1,-0.001215356,0.0008740943,-0.001215356,8005598,,,
+Native envelope,Wall_Plate_Peak_Strain,kappa_11_1,-0.0001544089,0.0001655671,0.0001655671,8010399,,,
+Native envelope,Wall_Plate_Peak_Strain,kappa_22_1,-0.0008464574,0.0005933518,-0.0008464574,8009548,,,
+Native envelope,Wall_Plate_Peak_Strain,kappa_12_1,-0.0007280109,0.0007453067,0.0007453067,8009896,,,
+Native envelope,Wall_Plate_Peak_Strain,gamma_13_1,-9.918306e-06,9.931988e-06,9.931988e-06,8005592,,,
+Native envelope,Wall_Plate_Peak_Strain,gamma_23_1,-0.0004371014,0.0004019896,-0.0004371014,8000104,,,
+Native envelope,Wall_Plate_Peak_Strain,eps_11_2,-0.0001069525,0.0001017894,-0.0001069525,8009563,,,
+Native envelope,Wall_Plate_Peak_Strain,eps_22_2,-0.001644645,0.001655363,0.001655363,8005599,,,
+Native envelope,Wall_Plate_Peak_Strain,gamma_12_2,-0.001215353,0.0008763806,-0.001215353,8005598,,,
+Native envelope,Wall_Plate_Peak_Strain,kappa_11_2,-0.0001544089,0.0001655671,0.0001655671,8010399,,,
+Native envelope,Wall_Plate_Peak_Strain,kappa_22_2,-0.0008464885,0.0005933276,-0.0008464885,8009910,,,
+Native envelope,Wall_Plate_Peak_Strain,kappa_12_2,-0.0007250467,0.0007424396,0.0007424396,8009896,,,
+Native envelope,Wall_Plate_Peak_Strain,gamma_13_2,-9.918306e-06,9.931988e-06,9.931988e-06,8005592,,,
+Native envelope,Wall_Plate_Peak_Strain,gamma_23_2,-0.0004146528,0.0003608604,-0.0004146528,8000223,,,
+Native envelope,Wall_Plate_Peak_Strain,eps_11_3,-0.0001061922,9.949139e-05,-0.0001061922,8009562,,,
+Native envelope,Wall_Plate_Peak_Strain,eps_22_3,-0.001644645,0.001655363,0.001655363,8005599,,,
+Native envelope,Wall_Plate_Peak_Strain,gamma_12_3,-0.000574445,0.000610134,0.000610134,8007805,,,
+Native envelope,Wall_Plate_Peak_Strain,kappa_11_3,-0.0001142206,0.0001440198,0.0001440198,8006416,,,
+Native envelope,Wall_Plate_Peak_Strain,kappa_22_3,-0.0008464885,0.0005933276,-0.0008464885,8009910,,,
+Native envelope,Wall_Plate_Peak_Strain,kappa_12_3,-0.000752396,0.0007461733,-0.000752396,8008901,,,
+Native envelope,Wall_Plate_Peak_Strain,gamma_13_3,-2.657602e-06,2.661268e-06,2.661268e-06,8005592,,,
+Native envelope,Wall_Plate_Peak_Strain,gamma_23_3,-0.0004146528,0.0003608604,-0.0004146528,8000223,,,
+Native envelope,Wall_Plate_Peak_Strain,eps_11_4,-0.0001061922,9.949139e-05,-0.0001061922,8009562,,,
+Native envelope,Wall_Plate_Peak_Strain,eps_22_4,-0.001552511,0.001736317,0.001736317,8008927,,,
+Native envelope,Wall_Plate_Peak_Strain,gamma_12_4,-0.0005772969,0.0006086171,0.0006086171,8007805,,,
+Native envelope,Wall_Plate_Peak_Strain,kappa_11_4,-0.0001142206,0.0001440198,0.0001440198,8006416,,,
+Native envelope,Wall_Plate_Peak_Strain,kappa_22_4,-0.0008464574,0.0005933518,-0.0008464574,8009548,,,
+Native envelope,Wall_Plate_Peak_Strain,kappa_12_4,-0.0007337123,0.0007648641,0.0007648641,8009575,,,
+Native envelope,Wall_Plate_Peak_Strain,gamma_13_4,-2.657602e-06,2.661268e-06,2.661268e-06,8005592,,,
+Native envelope,Wall_Plate_Peak_Strain,gamma_23_4,-0.0004371014,0.0004019896,-0.0004371014,8000104,,,
+Native envelope,Wall_Peak_Shear_Deformation,shear_deformation,-0.002753337,0.002125484,-0.002753337,114054,,,
+Native envelope,Wall_Peak_Curvature,curvature_1_per_m,-0.0006600967,0.0006821561,0.0006821561,111468,,,
+Native envelope,Wall_Peak_First_Panel_Strain_5,strain_horizontal,2.966861e-22,9.906082e-05,9.906082e-05,114054,,,
+Native envelope,Wall_Peak_First_Panel_Strain_5,strain_vertical,-0.001583707,0.00175227,0.00175227,112590,,,
+Native envelope,Wall_Peak_First_Panel_Strain_5,strain_shear,-0.0006883341,0.0005611222,-0.0006883341,114054,,,
+Native envelope,Wall_Peak_First_Panel_Stress_5,stress_horizontal,-5165.552,7068.495,7068.495,110265,,,
+Native envelope,Wall_Peak_First_Panel_Stress_5,stress_vertical,-36638.25,5964.559,-36638.25,110287,,,
+Native envelope,Wall_Peak_First_Panel_Stress_5,stress_shear,-6951.076,8025.606,8025.606,111565,,,
+Native envelope,Wall_Peak_First_Panel_SteelX_5,steel_strain,0.0,9.906082e-05,9.906082e-05,114054,,,
+Native envelope,Wall_Peak_First_Panel_SteelX_5,steel_stress_kN_m2,-13.71742,19727.89,19727.89,114054,,,
+Native envelope,Wall_Peak_First_Panel_SteelY_5,steel_strain,-0.001583707,0.00175227,0.00175227,112590,,,
+Native envelope,Wall_Peak_First_Panel_SteelY_5,steel_stress_kN_m2,-226595.6,236899.6,236899.6,112590,,,
+Native envelope,Wall_Peak_First_Panel_Strut1_5,concrete_strain,-0.001582018,0.001758027,0.001758027,112590,,,
+Native envelope,Wall_Peak_First_Panel_Strut1_5,concrete_stress_kN_m2,-30671.28,3270.817,-30671.28,110287,,,
+Native envelope,Wall_Peak_First_Panel_Strut2_5,concrete_strain,-0.0007833154,0.0005493217,-0.0007833154,113225,,,
+Native envelope,Wall_Peak_First_Panel_Strut2_5,concrete_stress_kN_m2,-19173.94,3270.817,-19173.94,113225,,,
+Native envelope,Wall_Peak_2_Panel_Strain_5,strain_horizontal,2.966861e-22,9.906082e-05,9.906082e-05,114054,,,
+Native envelope,Wall_Peak_2_Panel_Strain_5,strain_vertical,-0.001567448,0.001723325,0.001723325,112590,,,
+Native envelope,Wall_Peak_2_Panel_Strain_5,strain_shear,-0.0006883341,0.0005611222,-0.0006883341,114054,,,
+Native envelope,Wall_Peak_2_Panel_Stress_5,stress_horizontal,-5125.369,6683.268,6683.268,111913,,,
+Native envelope,Wall_Peak_2_Panel_Stress_5,stress_vertical,-36858.71,5907.28,-36858.71,110287,,,
+Native envelope,Wall_Peak_2_Panel_Stress_5,stress_shear,-6917.619,7947.218,7947.218,113221,,,
+Native envelope,Wall_Peak_2_Panel_SteelX_5,steel_strain,0.0,9.906082e-05,9.906082e-05,114054,,,
+Native envelope,Wall_Peak_2_Panel_SteelX_5,steel_stress_kN_m2,-13.71742,19727.89,19727.89,114054,,,
+Native envelope,Wall_Peak_2_Panel_SteelY_5,steel_strain,-0.001567448,0.001723325,0.001723325,112590,,,
+Native envelope,Wall_Peak_2_Panel_SteelY_5,steel_stress_kN_m2,-224000.1,233907.7,233907.7,112590,,,
+Native envelope,Wall_Peak_2_Panel_Strut1_5,concrete_strain,-0.001536565,0.001729239,0.001729239,112590,,,
+Native envelope,Wall_Peak_2_Panel_Strut1_5,concrete_stress_kN_m2,-31145.38,3270.817,-31145.38,110287,,,
+Native envelope,Wall_Peak_2_Panel_Strut2_5,concrete_strain,-0.0007587648,0.0005368521,-0.0007587648,113225,,,
+Native envelope,Wall_Peak_2_Panel_Strut2_5,concrete_stress_kN_m2,-18731.63,3270.817,-18731.63,113225,,,
+Native envelope,Wall_Peak_3_Panel_Strain_5,strain_horizontal,2.966861e-22,9.906082e-05,9.906082e-05,114054,,,
+Native envelope,Wall_Peak_3_Panel_Strain_5,strain_vertical,-0.001598251,0.001694487,0.001694487,112590,,,
+Native envelope,Wall_Peak_3_Panel_Strain_5,strain_shear,-0.0006883341,0.0005611222,-0.0006883341,114054,,,
+Native envelope,Wall_Peak_3_Panel_Stress_5,stress_horizontal,-5904.913,6807.833,6807.833,111913,,,
+Native envelope,Wall_Peak_3_Panel_Stress_5,stress_vertical,-37145.71,5846.555,-37145.71,110287,,,
+Native envelope,Wall_Peak_3_Panel_Stress_5,stress_shear,-6870.189,7228.941,7228.941,111577,,,
+Native envelope,Wall_Peak_3_Panel_SteelX_5,steel_strain,0.0,9.906082e-05,9.906082e-05,114054,,,
+Native envelope,Wall_Peak_3_Panel_SteelX_5,steel_stress_kN_m2,-13.71742,19727.89,19727.89,114054,,,
+Native envelope,Wall_Peak_3_Panel_SteelY_5,steel_strain,-0.001598251,0.001694487,0.001694487,112590,,,
+Native envelope,Wall_Peak_3_Panel_SteelY_5,steel_stress_kN_m2,-227059.2,230923.0,230923.0,112590,,,
+Native envelope,Wall_Peak_3_Panel_Strut1_5,concrete_strain,-0.001572711,0.001700587,0.001700587,112590,,,
+Native envelope,Wall_Peak_3_Panel_Strut1_5,concrete_stress_kN_m2,-31589.83,3270.817,-31589.83,110287,,,
+Native envelope,Wall_Peak_3_Panel_Strut2_5,concrete_strain,-0.0007342325,0.0005314088,-0.0007342325,113225,,,
+Native envelope,Wall_Peak_3_Panel_Strut2_5,concrete_stress_kN_m2,-18282.03,3270.817,-18282.03,113225,,,
+Native envelope,Wall_Peak_4_Panel_Strain_5,strain_horizontal,2.966861e-22,9.906082e-05,9.906082e-05,114054,,,
+Native envelope,Wall_Peak_4_Panel_Strain_5,strain_vertical,-0.00162937,0.001665725,0.001665725,112590,,,
+Native envelope,Wall_Peak_4_Panel_Strain_5,strain_shear,-0.0006883341,0.0005611222,-0.0006883341,114054,,,
+Native envelope,Wall_Peak_4_Panel_Stress_5,stress_horizontal,-5420.395,6866.076,6866.076,111913,,,
+Native envelope,Wall_Peak_4_Panel_Stress_5,stress_vertical,-37232.44,5786.452,-37232.44,110287,,,
+Native envelope,Wall_Peak_4_Panel_Stress_5,stress_shear,-6836.589,7304.561,7304.561,111577,,,
+Native envelope,Wall_Peak_4_Panel_SteelX_5,steel_strain,0.0,9.906082e-05,9.906082e-05,114054,,,
+Native envelope,Wall_Peak_4_Panel_SteelX_5,steel_stress_kN_m2,-13.71742,19727.89,19727.89,114054,,,
+Native envelope,Wall_Peak_4_Panel_SteelY_5,steel_strain,-0.00162937,0.001665725,0.001665725,112590,,,
+Native envelope,Wall_Peak_4_Panel_SteelY_5,steel_stress_kN_m2,-230131.6,227940.8,-230131.6,110288,,,
+Native envelope,Wall_Peak_4_Panel_Strut1_5,concrete_strain,-0.001615966,0.001672012,0.001672012,112590,,,
+Native envelope,Wall_Peak_4_Panel_Strut1_5,concrete_stress_kN_m2,-32110.47,3270.817,-32110.47,110287,,,
+Native envelope,Wall_Peak_4_Panel_Strut2_5,concrete_strain,-0.0007097204,0.0008067537,0.0008067537,108566,,,
+Native envelope,Wall_Peak_4_Panel_Strut2_5,concrete_stress_kN_m2,-17825.01,3270.817,-17825.01,113225,,,
+Native envelope,Wall_Peak_Last_Panel_Strain_5,strain_horizontal,2.966861e-22,9.906082e-05,9.906082e-05,114054,,,
+Native envelope,Wall_Peak_Last_Panel_Strain_5,strain_vertical,-0.001660773,0.001705337,0.001705337,109462,,,
+Native envelope,Wall_Peak_Last_Panel_Strain_5,strain_shear,-0.0006883341,0.0005611222,-0.0006883341,114054,,,
+Native envelope,Wall_Peak_Last_Panel_Stress_5,stress_horizontal,-4880.07,8196.833,8196.833,110263,,,
+Native envelope,Wall_Peak_Last_Panel_Stress_5,stress_vertical,-37682.24,5940.762,-37682.24,110287,,,
+Native envelope,Wall_Peak_Last_Panel_Stress_5,stress_shear,-6766.287,7082.664,7082.664,113219,,,
+Native envelope,Wall_Peak_Last_Panel_SteelX_5,steel_strain,0.0,9.906082e-05,9.906082e-05,114054,,,
+Native envelope,Wall_Peak_Last_Panel_SteelX_5,steel_stress_kN_m2,-13.71742,19727.89,19727.89,114054,,,
+Native envelope,Wall_Peak_Last_Panel_SteelY_5,steel_strain,-0.001660773,0.001705337,0.001705337,109462,,,
+Native envelope,Wall_Peak_Last_Panel_SteelY_5,steel_stress_kN_m2,-233220.6,232515.3,-233220.6,110288,,,
+Native envelope,Wall_Peak_Last_Panel_Strut1_5,concrete_strain,-0.001647099,0.001704505,0.001704505,109462,,,
+Native envelope,Wall_Peak_Last_Panel_Strut1_5,concrete_stress_kN_m2,-32478.6,3270.817,-32478.6,110287,,,
+Native envelope,Wall_Peak_Last_Panel_Strut2_5,concrete_strain,-0.0006852305,0.0008782653,0.0008782653,108566,,,
+Native envelope,Wall_Peak_Last_Panel_Strut2_5,concrete_stress_kN_m2,-17360.41,3270.817,-17360.41,113225,,,
+Native envelope,Wall_Peak_Global_Force,node1_FX,-3719.468,3601.437,-3719.468,113226,9563,,
+Native envelope,Wall_Peak_Global_Force,node1_FY,-3345.748,5297.675,5297.675,114055,10392,,
+Native envelope,Wall_Peak_Global_Force,node1_FZ,-35085.18,54954.17,54954.17,108567,4704,,
+Native envelope,Wall_Peak_Global_Force,node1_MX,-24754.0,45499.76,45499.76,108567,4704,,
+Native envelope,Wall_Peak_Global_Force,node1_MY,-6090.191,10660.53,10660.53,110277,6416,,
+Native envelope,Wall_Peak_Global_Force,node1_MZ,-77.10128,64.98843,-77.10128,108571,4708,,
+Native envelope,Wall_Peak_Global_Force,node2_FX,-3569.792,3717.372,3717.372,113226,9563,,
+Native envelope,Wall_Peak_Global_Force,node2_FY,-3613.453,3692.211,3692.211,114062,10399,,
+Native envelope,Wall_Peak_Global_Force,node2_FZ,-36356.41,52247.31,52247.31,109462,5599,,
+Native envelope,Wall_Peak_Global_Force,node2_MX,-46835.17,29908.28,-46835.17,109462,5599,,
+Native envelope,Wall_Peak_Global_Force,node2_MY,-11010.85,6001.322,-11010.85,110287,6426,,
+Native envelope,Wall_Peak_Global_Force,node2_MZ,-65.04296,77.06673,77.06673,108570,4707,,
+Native envelope,Wall_Peak_Global_Force,node3_FX,-6196.374,6238.462,6238.462,113225,9562,,
+Native envelope,Wall_Peak_Global_Force,node3_FY,-2139.051,1594.555,-2139.051,114047,10384,,
+Native envelope,Wall_Peak_Global_Force,node3_FZ,-9876.262,6431.047,-9876.262,108574,4711,,
+Native envelope,Wall_Peak_Global_Force,node3_MX,-6811.797,5300.585,-6811.797,103969,106,,
+Native envelope,Wall_Peak_Global_Force,node3_MY,-1929.34,2311.388,2311.388,111590,7927,,
+Native envelope,Wall_Peak_Global_Force,node3_MZ,-55.40192,49.28452,-55.40192,108571,4708,,
+Native envelope,Wall_Peak_Global_Force,node4_FX,-6255.917,6198.359,-6255.917,110275,6414,,
+Native envelope,Wall_Peak_Global_Force,node4_FY,-2139.051,1594.555,-2139.051,114047,10384,,
+Native envelope,Wall_Peak_Global_Force,node4_FZ,-12035.24,6725.106,-12035.24,114047,10384,,
+Native envelope,Wall_Peak_Global_Force,node4_MX,-5379.356,5406.952,5406.952,103968,105,,
+Native envelope,Wall_Peak_Global_Force,node4_MY,-1773.371,1570.332,-1773.371,111952,8289,,
+Native envelope,Wall_Peak_Global_Force,node4_MZ,-46.61341,55.3856,55.3856,108570,4707,,
+Native envelope,Coupling_Beam_Peak_Force,node1_FX,-1993.181,2114.419,2114.419,9000291,351,,
+Native envelope,Coupling_Beam_Peak_Force,node1_FY,-40.62555,37.32793,-40.62555,9000270,595,,
+Native envelope,Coupling_Beam_Peak_Force,node1_FZ,-5100.633,5100.66,5100.66,9000249,718,,
+Native envelope,Coupling_Beam_Peak_Force,node1_MX,-6.06373,6.043187,-6.06373,9000006,573,,
+Native envelope,Coupling_Beam_Peak_Force,node1_MY,-75.38198,110.3197,110.3197,9000249,718,,
+Native envelope,Coupling_Beam_Peak_Force,node1_MZ,-42.4079,38.9598,-42.4079,9000210,590,,
+Native envelope,Coupling_Beam_Peak_Force,node2_FX,-2114.419,1993.181,-2114.419,9000291,351,,
+Native envelope,Coupling_Beam_Peak_Force,node2_FY,-37.32793,40.62555,40.62555,9000270,595,,
+Native envelope,Coupling_Beam_Peak_Force,node2_FZ,-5100.66,5100.633,-5100.66,9000249,718,,
+Native envelope,Coupling_Beam_Peak_Force,node2_MX,-6.043187,6.06373,6.06373,9000006,573,,
+Native envelope,Coupling_Beam_Peak_Force,node2_MY,-110.3197,75.38198,-110.3197,9000249,718,,
+Native envelope,Coupling_Beam_Peak_Force,node2_MZ,-38.9598,42.4079,42.4079,9000210,590,,
+Native envelope,Coupling_Beam_Peak_Deformation,slip_m,-0.01257624,0.008954297,-0.01257624,9000249,718,,
+Native envelope,Coupling_Beam_Peak_Deformation,dX,-2.114419e-05,1.993181e-05,-2.114419e-05,9000291,351,,
+Native envelope,Coupling_Beam_Peak_Deformation,dY,-3.732793e-07,4.062555e-07,4.062555e-07,9000270,595,,
+Native envelope,Coupling_Beam_Peak_Deformation,rX,-6.043187e-08,6.06373e-08,6.06373e-08,9000006,573,,
+Native envelope,Coupling_Beam_Peak_Deformation,rY,-1.103197e-06,7.538198e-07,-1.103197e-06,9000249,718,,
+Native envelope,Coupling_Beam_Peak_Deformation,rZ,-3.89598e-07,4.24079e-07,4.24079e-07,9000210,590,,
+All accepted extrema,Pier,link_shear_kN,-7509.007092864837,8201.430209629585,8201.430209629585,,X6_Z20-22.5_X10-14@22.5,,
+All accepted extrema,Pier,link_vertical_kN,-2645.3121034085393,2767.198920253626,2767.198920253626,,X12_Z16-18.5_X6-8@18.5,,
+All accepted extrema,Pier,plate_moment_kNm,-141206.37377886652,101693.69426456859,-141206.37377886652,,Y18_Z0-4_X6-12@0,,
+All accepted extrema,Pier,plate_moment_out_kNm,-3497.5476123259914,3385.9757766560087,-3497.5476123259914,,Y12_Z48-51.8_X6-12@48,,
+All accepted extrema,Pier,plate_shear_kN,-12872.423947058978,19791.43350841725,19791.43350841725,,Y12_Z4-8_X6-12@4,,
+All accepted extrema,Pier,plate_shear_out_kN,-1840.7302079673277,1693.9054226264693,-1840.7302079673277,,Y12_Z48-51.8_X6-12@48,,
+All accepted extrema,Pier,plate_torsion_kNm,-2125.474316596128,2470.816110497329,2470.816110497329,,Y6_Z95.8-99.6_X6-12@95.8,,
+All accepted extrema,Pier,plate_vertical_kN,-63123.459231584515,53193.9674681828,-63123.459231584515,,X12_Z0-2.5_X10-14@2.5,,
+All accepted extrema,Pier,rc_shear_kN,-12882.065610807815,15084.069300536998,15084.069300536998,,Y12_Z20-24_X6-12@20,,
+All accepted extrema,Pier,shear_kN,-23664.516823234248,33097.396070307295,33097.396070307295,,Y12_Z4-8_X6-12@4,5.657500000000179,47.44250000000017
+All accepted extrema,Pier,vertical_kN,-69547.2523506725,112180.83411511059,112180.83411511059,,X6_Z0-2.5_X10-14@0,,
+Accepted,COLUMN,N_compression_positive_kN,-11665.41112,49543.21962,49543.21962,103265,1010,5.337500000000131,47.12250000000013
+Accepted,Support_Reaction_History,NFX_kN,-7964.097441,7360.457816,-7964.097441,,N52_FX_kN,3.9149999999999285,45.699999999999925
+Accepted,Support_Reaction_History,NFY_kN,-11457.79251,13613.83638,13613.83638,,N36_FY_kN,5.657500000000179,47.44250000000017
+Accepted,Support_Reaction_History,NFZ_kN,-69430.27503,108168.1505,108168.1505,,N8_FZ_kN,5.445000000000147,47.230000000000146
+Accepted,Support_Reaction_History,NMX_kNm,-46689.14308,45509.17339,-46689.14308,,N69_MX_kNm,4.1674999999999525,45.95249999999995
+Accepted,Support_Reaction_History,NMY_kNm,-11177.60503,10656.34207,-11177.60503,,N8_MY_kNm,5.625000000000174,47.41000000000017
+Accepted,Support_Reaction_History,NMZ_kNm,-52.99046445,87.86403094,87.86403094,,N1_MZ_kNm,6.820000000000325,48.605000000000324
+Accepted,Storey_Forces_History,Stotal_VX_kN,-56798.91405,54241.78345,-56798.91405,,S1_total_VX_kN,3.9124999999999286,45.69749999999993
+Accepted,Storey_Forces_History,Stotal_VY_kN,-62516.77614,86873.0997,86873.0997,,S1_total_VY_kN,5.655000000000179,47.440000000000175
+Accepted,Storey_Forces_History,Stotal_N_kN,-17794.18098,18376.00772,18376.00772,,S1_total_N_kN,6.130000000000236,47.915000000000234
+Accepted,Storey_Forces_History,Stotal_MX_kNm,-3503117.971,2963574.429,-3503117.971,,S1_total_MX_kNm,5.505000000000156,47.290000000000155
+Accepted,Storey_Forces_History,Stotal_MY_kNm,-3500783.387,3461279.898,-3500783.387,,S1_total_MY_kNm,4.194999999999957,45.979999999999954
+Accepted,Storey_Forces_History,Stotal_MZ_kNm,-55034.76086,89194.39894,89194.39894,,S1_total_MZ_kNm,6.820000000000325,48.605000000000324
+Accepted,Storey_Forces_History,Swalls_VX_kN,-44472.67817,43450.6207,-44472.67817,,S2_walls_VX_kN,3.9049999999999288,45.68999999999993
+Accepted,Storey_Forces_History,Swalls_VY_kN,-57975.53907,79439.02206,79439.02206,,S2_walls_VY_kN,5.657500000000179,47.44250000000017
+Accepted,Storey_Forces_History,Swalls_N_kN,-54612.8486,16305.9297,-54612.8486,,S5_walls_N_kN,5.275000000000121,47.060000000000116
+Accepted,Storey_Forces_History,Swalls_MX_kNm,-1723994.884,1291743.574,-1723994.884,,S1_walls_MX_kNm,5.642500000000177,47.42750000000017
+Accepted,Storey_Forces_History,Swalls_MY_kNm,-1305691.316,1306202.495,1306202.495,,S1_walls_MY_kNm,7.105000000000361,48.890000000000356
+Accepted,Storey_Forces_History,Swalls_MZ_kNm,-44289.71178,58058.16267,58058.16267,,S2_walls_MZ_kNm,6.817500000000325,48.60250000000032
+Accepted,Storey_Forces_History,Scolumns_VX_kN,-17405.05825,16854.04039,-17405.05825,,S1_columns_VX_kN,4.502500000000005,46.2875
+Accepted,Storey_Forces_History,Scolumns_VY_kN,-15372.51564,19763.54285,19763.54285,,S1_columns_VY_kN,5.655000000000179,47.440000000000175
+Accepted,Storey_Forces_History,Scolumns_N_kN,-9475.166422,50495.07042,50495.07042,,S5_columns_N_kN,5.185000000000108,46.970000000000105
+Accepted,Storey_Forces_History,Scolumns_MX_kNm,-2274189.521,1772980.886,-2274189.521,,S1_columns_MX_kNm,5.1950000000001095,46.9800000000001
+Accepted,Storey_Forces_History,Scolumns_MY_kNm,-2217415.965,2172457.683,-2217415.965,,S1_columns_MY_kNm,4.242499999999964,46.02749999999996
+Accepted,Storey_Forces_History,Scolumns_MZ_kNm,-34074.57522,41764.97223,41764.97223,,S1_columns_MZ_kNm,6.822500000000326,48.60750000000032
+Accepted,Storey_Forces_History,Sbraces_VX_kN,-74076.89235,76714.21658,76714.21658,,S13_braces_VX_kN,7.162500000000368,48.94750000000037
+Accepted,Storey_Forces_History,Sbraces_VY_kN,-75843.67113,87068.65292,87068.65292,,S13_braces_VY_kN,5.280000000000122,47.06500000000012
+Accepted,Storey_Forces_History,Sbraces_N_kN,-16111.69231,106.2465389,-16111.69231,,S13_braces_N_kN,5.285000000000123,47.07000000000012
+Accepted,Storey_Forces_History,Sbraces_MX_kNm,-399172.2966,345317.3518,-399172.2966,,S13_braces_MX_kNm,5.282500000000122,47.067500000000116
+Accepted,Storey_Forces_History,Sbraces_MY_kNm,-311896.7456,316183.139,316183.139,,S13_braces_MY_kNm,7.162500000000368,48.94750000000037
+Accepted,Storey_Forces_History,Sbraces_MZ_kNm,-57438.86215,66563.52453,66563.52453,,S13_braces_MZ_kNm,6.350000000000265,48.13500000000026
+Accepted,Storey_Forces_History,Sdampers_VX_kN,0.0,0.0,0.0,,S1_dampers_VX_kN,0.0,41.785
+Accepted,Storey_Forces_History,Sdampers_VY_kN,0.0,0.0,0.0,,S1_dampers_VY_kN,0.0,41.785
+Accepted,Storey_Forces_History,Sdampers_N_kN,0.0,0.0,0.0,,S1_dampers_N_kN,0.0,41.785
+Accepted,Storey_Forces_History,Sdampers_MX_kNm,0.0,0.0,0.0,,S1_dampers_MX_kNm,0.0,41.785
+Accepted,Storey_Forces_History,Sdampers_MY_kNm,0.0,0.0,0.0,,S1_dampers_MY_kNm,0.0,41.785
+Accepted,Storey_Forces_History,Sdampers_MZ_kNm,0.0,0.0,0.0,,S1_dampers_MZ_kNm,0.0,41.785
+Accepted,Storey_Forces_History,Slinks_VX_kN,0.0,0.0,0.0,,S1_links_VX_kN,0.0,41.785
+Accepted,Storey_Forces_History,Slinks_VY_kN,0.0,0.0,0.0,,S1_links_VY_kN,0.0,41.785
+Accepted,Storey_Forces_History,Slinks_N_kN,0.0,0.0,0.0,,S1_links_N_kN,0.0,41.785
+Accepted,Storey_Forces_History,Slinks_MX_kNm,0.0,0.0,0.0,,S1_links_MX_kNm,0.0,41.785
+Accepted,Storey_Forces_History,Slinks_MY_kNm,0.0,0.0,0.0,,S1_links_MY_kNm,0.0,41.785
+Accepted,Storey_Forces_History,Slinks_MZ_kNm,0.0,0.0,0.0,,S1_links_MZ_kNm,0.0,41.785
+Accepted,COUPLING BEAM,V_kN,-5100.659591,5100.6332,-5100.659591,9000249,718,7.080000000000357,48.86500000000035
+Accepted,COUPLING BEAM,slip_m,-0.0125762359,0.008954296575,-0.0125762359,9000249,718,7.080000000000357,48.86500000000035
+Accepted,Tracked_Wall_Stress_Strain,strain,-0.00035235180832293863,0.0005698996125529406,0.0005698996125529406,,2,6.365000000000267,48.15000000000026
+Accepted,Tracked_Wall_Stress_Strain,stress_kN_m2,-10670.058869759689,3267.7938502591433,-10670.058869759689,,2,5.3025000000001254,47.08750000000012
+Accepted,Tracked_Frame_Moment_Curvature,selected_frame_N_kN,-2970.012586921886,17159.79586865183,17159.79586865183,,selected_frame_N_kN,5.357500000000134,47.14250000000013
+Accepted,Tracked_Frame_Moment_Curvature,selected_frame_My_kNm,-1751.318104739512,1637.0265914837096,-1751.318104739512,,selected_frame_My_kNm,5.135000000000101,46.9200000000001
+Accepted,Tracked_Frame_Moment_Curvature,section_axial_strain,-0.0002768931607219681,0.0005258623396564056,0.0005258623396564056,,section_axial_strain,6.325000000000261,48.110000000000255
+Accepted,Tracked_Frame_Moment_Curvature,section_kappa_z_1_per_m,-0.000531159836145495,0.00030931779626783626,-0.000531159836145495,,section_kappa_z_1_per_m,6.512500000000287,48.297500000000284
+Accepted,Tracked_Frame_Moment_Curvature,section_kappa_y_1_per_m,-0.0008220953748216657,0.00019424049874866575,-0.0008220953748216657,,section_kappa_y_1_per_m,4.304999999999974,46.08999999999997
+Accepted,Base_Motion_Audit,ground_X_m_s2,-2.2872995999998422,2.897873999999493,2.897873999999493,,ground_X_m_s2,3.3999999999999386,45.18499999999994
+Accepted,Base_Motion_Audit,ground_Y_m_s2,-2.377845899999517,3.616750799999637,3.616750799999637,,ground_Y_m_s2,4.830000000000054,46.61500000000005
+Accepted,Base_Motion_Audit,Support_X_ordinary_kN,-7964.097441491094,7360.4578164717295,-7964.097441491094,,Support_52_X_ordinary_kN,3.9149999999999285,45.699999999999925
+Accepted,Base_Motion_Audit,Support_X_relative_m_s2,0.0,0.0,0.0,,Support_1_X_relative_m_s2,0.0,41.785
+Accepted,Base_Motion_Audit,Support_X_mass_t,0.0,0.0,0.0,,Support_1_X_mass_t,0.0,41.785
+Accepted,Base_Motion_Audit,Support_X_absolute_inertia_kN,-0.0,-0.0,-0.0,,Support_1_X_absolute_inertia_kN,0.0,41.785
+Accepted,Base_Motion_Audit,Support_Y_ordinary_kN,-11457.792509066889,13613.836378797821,13613.836378797821,,Support_36_Y_ordinary_kN,5.657500000000179,47.44250000000017
+Accepted,Base_Motion_Audit,Support_Y_relative_m_s2,0.0,0.0,0.0,,Support_1_Y_relative_m_s2,0.0,41.785
+Accepted,Base_Motion_Audit,Support_Y_mass_t,0.0,0.0,0.0,,Support_1_Y_mass_t,0.0,41.785
+Accepted,Base_Motion_Audit,Support_Y_absolute_inertia_kN,-0.0,-0.0,-0.0,,Support_1_Y_absolute_inertia_kN,0.0,41.785
+Accepted,Base_Motion_Audit,Mesh_X_ordinary_kN,-78.16330430137987,57.46099239294017,-78.16330430137987,,Mesh_20_X_ordinary_kN,6.966250000000344,48.75125000000034
+Accepted,Base_Motion_Audit,Mesh_X_relative_m_s2,-2.076683365305524,2.1057932198549745,2.1057932198549745,,Mesh_20_X_relative_m_s2,6.9650000000003445,48.75000000000034
+Accepted,Base_Motion_Audit,Mesh_X_mass_t,0.0,2.1842745333333338,2.1842745333333338,,Mesh_8753_X_mass_t,0.0,41.785
+Accepted,Base_Motion_Audit,Mesh_X_absolute_inertia_kN,-5.188953083053659,6.358527282959984,6.358527282959984,,Mesh_13510_X_absolute_inertia_kN,3.3974999999999387,45.18249999999993
+Accepted,Base_Motion_Audit,Mesh_Y_ordinary_kN,-122.77836189437812,114.70250978712102,-122.77836189437812,,Mesh_68_Y_ordinary_kN,4.610000000000022,46.39500000000002
+Accepted,Base_Motion_Audit,Mesh_Y_relative_m_s2,-2.1506841776248766,2.0095633558466086,-2.1506841776248766,,Mesh_38_Y_relative_m_s2,6.3325000000002625,48.11750000000026
+Accepted,Base_Motion_Audit,Mesh_Y_mass_t,0.0,2.1842745333333338,2.1842745333333338,,Mesh_8753_Y_mass_t,0.0,41.785
+Accepted,Base_Motion_Audit,Mesh_Y_absolute_inertia_kN,-5.322970956759697,8.011868899741582,8.011868899741582,,Mesh_9546_Y_absolute_inertia_kN,4.830000000000054,46.61500000000005
+Accepted,Base_Motion_Audit,Support_X_rayleigh_kN,-51.31139839842617,71.63247384962432,71.63247384962432,,Support_52_X_rayleigh_kN,4.615000000000022,46.40000000000002
+Accepted,Base_Motion_Audit,Support_Y_rayleigh_kN,-176.25556611458433,137.06287014098683,-176.25556611458433,,Support_36_Y_rayleigh_kN,6.330000000000262,48.11500000000026
+Accepted,Base_Motion_Audit,Mesh_X_rayleigh_kN,-56.906390387392754,78.16329511032407,78.16329511032407,,Mesh_20_X_rayleigh_kN,6.966250000000344,48.75125000000034
+Accepted,Base_Motion_Audit,Mesh_Y_rayleigh_kN,-114.7026619795182,122.77787698534752,122.77787698534752,,Mesh_68_Y_rayleigh_kN,4.610000000000022,46.39500000000002
+Accepted,Building_Nonlinear_history,ground_AccelX_m_s2,-2.2872995999998422,2.897873999999493,2.897873999999493,,ground_AccelX_m_s2,3.3999999999999386,45.18499999999994
+Accepted,Building_Nonlinear_history,ground_AccelY_m_s2,-2.377845899999517,3.616750799999637,3.616750799999637,,ground_AccelY_m_s2,4.830000000000054,46.61500000000005
+Accepted,Building_Nonlinear_history,Storey_UX_m,-0.3226979320550869,0.30497986466160304,-0.3226979320550869,,Storey_25_UX_m,7.195000000000373,48.98000000000037
+Accepted,Building_Nonlinear_history,Storey_UY_m,-0.617237151549617,0.3919288022627108,-0.617237151549617,,Storey_25_UY_m,5.292500000000124,47.07750000000012
+Accepted,Building_Nonlinear_history,Storey_UZ_m,0.0,0.0,0.0,,Storey_1_UZ_m,0.0,41.785
+Accepted,Building_Nonlinear_history,Storey_UX_relative_accel_m_s2,-5.556030727345275,5.924578329864868,5.924578329864868,,Storey_25_UX_relative_accel_m_s2,3.7499999999999316,45.534999999999926
+Accepted,Building_Nonlinear_history,Storey_UY_relative_accel_m_s2,-8.30764263460834,7.776624077682391,-8.30764263460834,,Storey_25_UY_relative_accel_m_s2,6.330000000000262,48.11500000000026
+Accepted,Building_Nonlinear_history,Storey_UX_absolute_accel_m_s2,-4.9215346156803985,4.305200106826043,-4.9215346156803985,,Storey_25_UX_absolute_accel_m_s2,4.222499999999961,46.00749999999996
+Accepted,Building_Nonlinear_history,Storey_UY_absolute_accel_m_s2,-7.33278921905237,7.135264143015462,-7.33278921905237,,Storey_25_UY_absolute_accel_m_s2,6.3575000000002655,48.14250000000026
+Accepted,Building_Nonlinear_history,Storey_RX_rad,0.0,0.0,0.0,,Storey_1_RX_rad,0.0,41.785
+Accepted,Building_Nonlinear_history,Storey_RY_rad,0.0,0.0,0.0,,Storey_1_RY_rad,0.0,41.785
+Accepted,Building_Nonlinear_history,Storey_RZ_rad,-0.0008735052912496638,0.001042808947251187,0.001042808947251187,,Storey_25_RZ_rad,7.337500000000391,49.122500000000386
+Accepted,Building_Nonlinear_history,Storey_drift_X,-0.0050263682315930605,0.004393268385783418,-0.0050263682315930605,,Storey_6_drift_X,7.10000000000036,48.88500000000036
+Accepted,Building_Nonlinear_history,Storey_drift_Y,-0.008749046743445968,0.0062092855950371395,-0.008749046743445968,,Storey_18_drift_Y,5.292500000000124,47.07750000000012
+Accepted,Building_Nonlinear_history,support_reaction_Fx_kN,-56841.149213009914,54232.968163157966,-56841.149213009914,,support_reaction_Fx_kN,3.9099999999999286,45.69499999999992
+Accepted,Building_Nonlinear_history,support_reaction_Fy_kN,-62151.17989839996,86900.34041606537,86900.34041606537,,support_reaction_Fy_kN,5.655000000000179,47.440000000000175
+Accepted,Building_Nonlinear_history,support_reaction_Fz_kN,-17500.723159167857,18379.56287289184,18379.56287289184,,support_reaction_Fz_kN,6.130000000000236,47.915000000000234
+Accepted,Building_Nonlinear_history,support_reaction_Mx_kNm,-45351.92987478684,31999.670854228436,-45351.92987478684,,support_reaction_Mx_kNm,4.895000000000064,46.680000000000064
+Accepted,Building_Nonlinear_history,support_reaction_My_kNm,-96344.55010444914,97865.51101049066,97865.51101049066,,support_reaction_My_kNm,7.138750000000366,48.92375000000036
+Accepted,Building_Nonlinear_history,support_reaction_Mz_kNm,-860.6486124296895,1579.2819898593784,1579.2819898593784,,support_reaction_Mz_kNm,6.820000000000325,48.605000000000324
+Accepted,Building_Nonlinear_history,base_shear_X_kN,-54232.968163157966,56841.149213009914,56841.149213009914,,base_shear_X_kN,3.9099999999999286,45.69499999999992
+Accepted,Building_Nonlinear_history,base_shear_Y_kN,-86900.34041606537,62151.17989839996,-86900.34041606537,,base_shear_Y_kN,5.655000000000179,47.440000000000175
+Accepted,Building_Nonlinear_history,selected_frame_N_kN,-2970.012586921886,17159.79586865183,17159.79586865183,,selected_frame_N_kN,5.357500000000134,47.14250000000013
+Accepted,Building_Nonlinear_history,selected_frame_My_kNm,-1751.318104739512,1637.0265914837096,-1751.318104739512,,selected_frame_My_kNm,5.135000000000101,46.9200000000001
+Accepted,Building_Nonlinear_history,selected_frame_Mz_kNm,-2801.6492876277193,1024.0708015565306,-2801.6492876277193,,selected_frame_Mz_kNm,5.275000000000121,47.060000000000116
+Accepted,Building_Nonlinear_history,section_axial_strain,-0.0002768931607219681,0.0005258623396564056,0.0005258623396564056,,section_axial_strain,6.325000000000261,48.110000000000255
+Accepted,Building_Nonlinear_history,section_kappa_z_1_per_m,-0.000531159836145495,0.00030931779626783626,-0.000531159836145495,,section_kappa_z_1_per_m,6.512500000000287,48.297500000000284
+Accepted,Building_Nonlinear_history,section_kappa_y_1_per_m,-0.0008220953748216657,0.00019424049874866575,-0.0008220953748216657,,section_kappa_y_1_per_m,4.304999999999974,46.08999999999997
+Accepted,Building_Nonlinear_history,wall_panel_strain_1,4.801704338606796e-13,1.1582901766429048e-05,1.1582901766429048e-05,,wall_panel_strain_1,6.490000000000284,48.27500000000028
+Accepted,Building_Nonlinear_history,wall_panel_strain_2,-0.00035235180832293863,0.0005698996125529406,0.0005698996125529406,,wall_panel_strain_2,6.365000000000267,48.15000000000026
+Accepted,Building_Nonlinear_history,wall_panel_strain_3,-0.00019335363579374171,0.000211460324731749,0.000211460324731749,,wall_panel_strain_3,6.490000000000284,48.27500000000028
+Accepted,Building_Nonlinear_history,wall_panel_stress_kN_m2_1,-738.9029137157925,1207.4866822812469,1207.4866822812469,,wall_panel_stress_kN_m2_1,5.287500000000123,47.07250000000012
+Accepted,Building_Nonlinear_history,wall_panel_stress_kN_m2_2,-10670.058869759689,3267.7938502591433,-10670.058869759689,,wall_panel_stress_kN_m2_2,5.3025000000001254,47.08750000000012
+Accepted,Building_Nonlinear_history,wall_panel_stress_kN_m2_3,-2446.23025619919,921.7258641231567,-2446.23025619919,,wall_panel_stress_kN_m2_3,7.432500000000404,49.2175000000004
+Accepted,Building_Nonlinear_history,wall_shear_deformation_1,-0.0007734145431749669,0.000845841298926996,0.000845841298926996,,wall_shear_deformation_1,6.490000000000284,48.27500000000028
+Accepted,Building_Nonlinear_history,wall_curvature_1,-0.00012963444585522806,0.00012509812095714878,-0.00012963444585522806,,wall_curvature_1,6.362500000000266,48.147500000000264
+Accepted,Energy_Balance,input_kJ,0.0,32432.8374020357,32432.8374020357,,input_kJ,6.055000000000226,47.840000000000224
+Accepted,Energy_Balance,gravity_work_kJ,-3057.0520745762406,190.78856405331192,-3057.0520745762406,,gravity_work_kJ,5.285000000000123,47.07000000000012
+Accepted,Energy_Balance,kinetic_kJ,0.0,14784.271206226269,14784.271206226269,,kinetic_kJ,5.8775000000002,47.66250000000019
+Accepted,Energy_Balance,rayleigh_kJ,0.0,9115.905057468597,9115.905057468597,,rayleigh_kJ,7.5,49.285
+Accepted,Energy_Balance,strain_hysteretic_kJ,0.0,17534.677220717887,17534.677220717887,,strain_hysteretic_kJ,5.317500000000128,47.10250000000013
+Accepted,Energy_Balance,device_kJ,0.0,0.0,0.0,,device_kJ,0.0,41.785
+Accepted,Energy_Balance,sum_kJ,0.0,32306.401812523254,32306.401812523254,,sum_kJ,6.080000000000229,47.86500000000022
+Accepted,Energy_Balance,error_kJ,0.0,3.0834003945128643,3.0834003945128643,,error_kJ,5.76218750000019,47.547187500000184
+Accepted,Energy_Balance,relative_error,0.0,0.49882459682623886,0.49882459682623886,,relative_error,0.0025,41.787499999999994
+Accepted,Energy_By_Member_Kind,Beams_kJ,-0.00019347290207688919,3840.3935751517556,3840.3935751517556,,Beams_kJ,5.295000000000124,47.08000000000012
+Accepted,Energy_By_Member_Kind,Columns_kJ,0.0,4512.166419069865,4512.166419069865,,Columns_kJ,5.327500000000129,47.112500000000125
+Accepted,Energy_By_Member_Kind,Steel braces_kJ,-4.3161929149194185e-06,1242.2275012027558,1242.2275012027558,,Steel braces_kJ,5.2900000000001235,47.07500000000012
+Accepted,Energy_By_Member_Kind,Walls_kJ,0.0,4346.689037904596,4346.689037904596,,Walls_kJ,7.3975000000004,49.182500000000395
+Accepted,Energy_By_Member_Kind,Slabs_kJ,-3.0678109784031995,91.39058777086228,91.39058777086228,,Slabs_kJ,5.365000000000135,47.150000000000134
+Accepted,Energy_By_Member_Kind,Wall steel plates_kJ,0.0,2762.6443964934224,2762.6443964934224,,Wall steel plates_kJ,5.60000000000017,47.38500000000017
+Accepted,Energy_By_Member_Kind,Coupling beams_kJ,0.0,5518.915222515517,5518.915222515517,,Coupling beams_kJ,7.137500000000366,48.92250000000036
+Accepted,Energy_By_Member_Kind,Links_kJ,-2.285192988107498e-08,10.789307769036865,10.789307769036865,,Links_kJ,7.130000000000365,48.91500000000036
+Accepted,BRACE,N_tension_positive_kN,-8185.143831,8552.799141,8552.799141,103824,1233,5.280000000000122,47.06500000000012
+Accepted,BRACE,extension_m,-0.01936431999,0.01068219636,-0.01936431999,103823,1232,5.282500000000122,47.067500000000116
+Accepted,Tracked frame,axial_extension_m,-0.0007068669774541823,0.00247654548587232,0.00247654548587232,,1,6.325000000000261,48.110000000000255
+Accepted,Tracked frame,axial_force_kN,-2970.012586921886,17159.79586865183,17159.79586865183,,1,5.357500000000134,47.14250000000013

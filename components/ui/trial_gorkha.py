@@ -436,6 +436,47 @@ _NOTES = {
 }
 
 
+def _pair_report(extension):
+    """Bind the archived pair to the existing closed checks, without reading live run folders."""
+    from components.ui import damper_review, plate_comparison, trial_review
+
+    root = trial_review._report_root()
+    folder = root / "REVIEW_50"
+    pair = _read(folder / "GorkhaXY.json", damper_review._index(folder)["GorkhaXY.json"])
+    variants = {"L5R40": "L5R40", "OutriggerBeamsT1": "Original"}
+    _require(pair["status"] == "DIAGNOSTIC_COMPARED" and pair["pending"] == []
+             and sorted(pair["jobs"]) == sorted(study + "_" + _RUN for study in variants)
+             and set(pair["inputs"]) == set(pair["runs"]) == set(variants), "Review 50 comparison")
+    sources = trial_review._sources(root)
+    for study, variant in variants.items():
+        job = study + "_" + _RUN
+        entry, card, run = sources[job], pair["inputs"][study], pair["runs"][study]
+        _require("closed" in entry and entry["variant"] == variant and entry["run"] == _RUN
+                 and card["job"] == run["job"] == job and run["relaxed_steps"] == 0
+                 and (card["event"], card["start_s"], card["duration_s"]) == ("Gorkha", 41.785, 7.5)
+                 and all(card[k] == entry[k] for k in ("identity_sha256", "inputs_sha256", "model_sha256"))
+                 and all(run[k] == entry[k] for k in ("identity_sha256", "finished_sha256", "completed_sha256",
+                                                      "model_sha256", "member_sha256"))
+                 and all(run[k] == int(entry[k]) for k in ("states", "samples")), f"{variant} pair receipt")
+    return plate_comparison._review_report(root / "REVIEW_40", 50, extension)
+
+
+def _open_pair_report(parent, extension):
+    import os
+    from tkinter import messagebox
+
+    title = "Review 50 · M5 Gorkha XY"
+    try:
+        path = _pair_report(extension)
+    except (OSError, ValueError, KeyError, TypeError, csv.Error) as exc:
+        return messagebox.showerror(title, f"The paired report is missing or could not be verified.\n"
+                                    f"Check the Review 50 files and REPORTS/INDEX.csv.\n\n{exc}", parent=parent)
+    try:
+        os.startfile(str(path))
+    except (OSError, AttributeError) as exc:
+        messagebox.showerror(title, f"Could not open the verified report.\n{path}\n\n{exc}", parent=parent)
+
+
 class Members:
     """Compare M5 cases without launching or controlling them. [REF docs/source/components/ui/trial_gorkha.py.md]"""
 
@@ -462,6 +503,11 @@ class Members:
         self.status.pack(side="left", padx=10)
         self.hold = ttk.Label(tools, foreground="#8d4100")
         self.hold.pack(side="right")
+        pair = ttk.Frame(box)
+        pair.pack(fill="x", pady=(0, 4))
+        ttk.Label(pair, text="Review 50 · L5R40 and Trial 1 original only", foreground="#09576b").pack(side="left")
+        for label, ext in (("Pair Excel", "xlsx"), ("Pair Word", "docx")):
+            ttk.Button(pair, text=label, command=lambda e=ext: _open_pair_report(box, e)).pack(side="left", padx=4)
         self.warning = ttk.Label(box, foreground="#8d4100", wraplength=1140)
         self.warning.pack(fill="x")
         self.note = ttk.Label(box, wraplength=1140)

@@ -25,3 +25,7 @@ The [trial sizes](../components/ui/trial_sizes.py.md) tests check unique member 
 - The M5 detail view groups segment ratios by storey, member and check. Reference exceedances remain separate from capacity screens.
 - Live monitoring distinguishes the first and common reinforcement sets, checks the process identity and leaves worker control untouched when closed. External trials cannot enter the ordinary queue through a mixed selection.
 - Every wall panel is checked with the steel plate on its own nodes, so 545 mm of concrete fits a 55 mm plate and 564 mm does not.
+
+## Review 50
+
+Offline tests check that the paired report buttons open only the bound original Trial 1 and L5R40 comparison. Unavailable or modified files must leave the report closed.
