@@ -503,3 +503,37 @@ def test_trial_worker_outlives_launch_window_without_console(tmp_path):
             return
         time.sleep(.05)
     pytest.fail("No background completion after the launcher exited")
+
+
+def test_trial_revit_damper_legs():
+    """Use the apex, never the original full diagonal. A matching device count is insufficient."""
+    from components.ui.assignment_geometry import read_snapshot
+
+    legs = read_snapshot()["layouts"]["M4"]["legs"]
+    devices, frames, nodes = [], [], {}
+
+    def node(xyz):
+        key = str(len(nodes) + 1)
+        nodes[key] = xyz
+        return key
+
+    for leg in legs:
+        i, j = map(node, leg.get("host", [leg["a"], leg["b"]]))
+        frames.append(dict(category="BRACE", object=leg["object_id"], nodes=[i, j],
+                           properties=dict(round_m=[.4064, .02])))
+        if leg["kind"] == "FVD":
+            devices.append(dict(kind="FVD", tag=leg["tag"], storey=leg["storey"], bay=leg["bay"],
+                                source_frame=leg["object_id"], node_i=i, node_j=node(leg["b"]),
+                                cd_factor=1., parameters={k: leg[k] for k in ("Cd", "K", "alpha")}))
+
+    def check(items):
+        return studio_and_revit._check_legs("M4", legs, items, frames, nodes)
+
+    assert check(devices) == (36, 20)
+    original = next(f for f in frames if f["object"] == devices[0]["source_frame"])
+    for change in (dict(node_j=original["nodes"][1]), dict(source_frame=devices[1]["source_frame"]),
+                   dict(tag=devices[1]["tag"]), dict(cd_factor=.99), dict(storey=0)):
+        with pytest.raises(ValueError):
+            check([dict(devices[0], **change), *devices[1:]])
+    with pytest.raises(ValueError):
+        check(devices[1:])

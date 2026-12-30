@@ -32,3 +32,4 @@
 - The start file of a run opens no command window. All output, also that of the solver, goes to the log.
 - The report counts, for every layout, the beams and columns that would be over if a buckled brace held nothing. This upper case is not the rule for the result.
 - On Windows the launcher test uses a temporary stand-in that writes its completion only after the launching shell exits. It checks for a missing console handle. The test never launches a solver.
+- The IFC export tests cover damper counts and reject displaced device legs before writing geometry.

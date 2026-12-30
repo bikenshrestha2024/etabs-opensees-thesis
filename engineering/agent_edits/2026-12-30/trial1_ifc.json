@@ -1,0 +1,25 @@
+{
+  "task": "Issue 75. Complete the damped Trial 1 Revit exports and cross-check all seven layouts against both Studio editions.",
+  "editor": "Codex",
+  "model": "GPT-6",
+  "utc": "2026-12-30T05:53:54Z",
+  "branch": "main",
+  "base_sha": "30177f4d",
+  "edited_paths": [
+    "docs/source/tests/test_outrigger_beam_trials.py.md",
+    "docs/validation/20261230_OUTRIGGER_BEAMS/README.md",
+    "docs/validation/20261230_OUTRIGGER_BEAMS/Trial1_IFC.zip",
+    "docs/validation/20261230_OUTRIGGER_BEAMS/studio_and_revit.py",
+    "docs/validation/20261230_OUTRIGGER_BEAMS/verify_revit.py",
+    "engineering/agent_edits/2026-12-30/trial1_ifc.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md",
+    "tests/test_outrigger_beam_trials.py"
+  ],
+  "existing_code_search": "Compared the Trial 1 exporter with the two Studio assignments, prepared member and device maps, and existing undamped IFCs.",
+  "finding": "The exporter assumed zero dampers. The M2, M4 and M6 geometry files were missing.",
+  "change": "Check active braces and damper legs against prepared layouts and verify both Studio receipts, IDs and STEP geometry in all seven archived IFCs.",
+  "result": "M2 and M4 have 20 dampers each. M6 has 40 with uniform Cd. Geometry checks passed. No native Revit import or solver changes.",
+  "test_result": "152 focused tests passed. Seven archived IFCs matched installed files and member geometry across all seven layouts.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED"
+}

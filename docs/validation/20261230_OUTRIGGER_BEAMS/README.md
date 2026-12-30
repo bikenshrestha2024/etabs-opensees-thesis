@@ -100,3 +100,11 @@ The user allowed one short run on 30 December 2026: M5, Gorkha XY, 41.785 to 49.
 ## Limits
 
 The first nonlinear run, M5 with Gorkha XY, is not finished. It has the first set of bars, so it has to be repeated with the common set. No other nonlinear run of this building exists yet. Not approved for design.
+
+## Trial 1 geometry for Revit
+
+[Download the seven IFCs and their geometry receipts](Trial1_IFC.zip). M2 and M4 each have 20 dampers. M6 has 40, with the same Cd of 5,200 and exponent of 0.4 on both levels. The other layouts have none. The exporter checks the device locations and axes against the prepared case.
+
+Run `python -B docs/validation/20261230_OUTRIGGER_BEAMS/verify_revit.py` from the source checkout with the prepared T1 outputs, both Studio installations and their receipts available. The check compares each archived file with the installed copy, reads the STEP geometry and checks it against the assigned members. Native Revit import and structural performance remain separate checks.
+
+Archive SHA-256 is `5d0623a35e4f220a44623b6741f40533efa29f0fefd46ee6a196cf0dfd1f629b`.
