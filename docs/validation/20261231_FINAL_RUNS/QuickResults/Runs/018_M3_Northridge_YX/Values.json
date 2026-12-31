@@ -1,0 +1,48 @@
+{
+ "edition": 2,
+ "record_s": 39.96,
+ "layout": "M3",
+ "event": "Northridge",
+ "direction": "YX",
+ "part": 1,
+ "full_record": false,
+ "start_s": 2.52,
+ "length_s": 6.5,
+ "accepted_steps": 2708,
+ "damping_percent": 2.5,
+ "model_sha256": "ce2afbc283cdc9154b01a2d623a376ba045d38932f15d34008ac0e106a83d939",
+ "highest_use": 0.746,
+ "highest_check": "wall_shear_pier",
+ "above": [],
+ "top_X_mm": 438.4,
+ "top_X_at_s": 2.355,
+ "drift_X_percent": 0.6381,
+ "base_shear_X_kN": 67886,
+ "top_Y_mm": 705.7,
+ "top_Y_at_s": 4.958,
+ "drift_Y_percent": 0.957,
+ "base_shear_Y_kN": 63104,
+ "wall_storey_use": 0.609,
+ "wall_pier_use": 0.746,
+ "coupling_rotation_rad": 0.00867,
+ "members": "All deciding checks inside their limits",
+ "archive": {
+  "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/final_M3_Northridge_YX_1.zip",
+  "sha256": "6cc49196d2968192bce02157e8be9c5ba0c9513016b7a6faf38b874735c23607",
+  "bytes": 179625571
+ },
+ "reports": [
+  {
+   "kind": "Excel workbook",
+   "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/Final_018_M3_Northridge_YX_Results_b85110.xlsx",
+   "sha256": "b8511005566b0b1a0e223d50d1bb3aa6aee37e6e0b62702cbdfc5f74dc59e5aa",
+   "bytes": 7284770
+  },
+  {
+   "kind": "Word report",
+   "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/Final_018_M3_Northridge_YX_Results_2f6f74.docx",
+   "sha256": "2f6f7403b4b631ff6a7a3fce64b683ce5206c9b1f117f4ec13ba339a2c6d8bed",
+   "bytes": 3285403
+  }
+ ]
+}

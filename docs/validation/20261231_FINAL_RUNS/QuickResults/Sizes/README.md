@@ -1,6 +1,6 @@
 # Results for the final sizes, M0 to M6
 
-**17 of 133 short runs are finished. Every member is inside its limit so far. A ratio of 1.00 is the limit.**
+**18 of 133 short runs are finished. Every member is inside its limit so far. A ratio of 1.00 is the limit.**
 
 ## Sizes and D/C ratios
 
@@ -37,6 +37,7 @@
 | M0 | Northridge | YX | 1 | earlier | 6.5 | 470 | 659 | 0.62 | 0.87 | 61,738 | 55,369 | 0.72 | Beams: shear and torsion over the real strength of the hoops |
 | M1 | Northridge | YX | 1 | earlier | 6.5 | 442 | 694 | 0.62 | 0.93 | 63,053 | 60,360 | 0.70 | Columns: bending in both directions with axial force over the confined strength |
 | M2 | Northridge | YX | 1 | earlier | 6.5 | 455 | 652 | 0.61 | 0.86 | 61,829 | 56,154 | 0.79 | Dampers: force over the rating, with margins |
+| M3 | Northridge | YX | 1 | earlier | 6.5 | 438 | 706 | 0.64 | 0.96 | 67,886 | 63,104 | 0.75 | Shear walls: shear of one pier, plate alone, with safety factors |
 
 ## Gravity, ESM and MRSM
 
@@ -57,7 +58,7 @@
 | M6 | ULS | 2.33 | 30,468 | 28,597 | 2.5 | 0.67 | 1.15 | 523 | 818 | 0.54 | 0.69 | 413 | 531 | 0.98 | 0.58 | 0.90 | 0.90 | 0.91 | 0.71 | 0.46 |
 | M6 | SLS | 2.01 | 29,077 | 23,355 | 0.6 | 0.13 | 0.20 | 102 | 142 | 0.11 | 0.14 | 82 | 107 | — | — | — | — | — | — | 0.33 |
 
-## Members in the 17 finished runs
+## Members in the 18 finished runs
 
 **Every member is inside its limit.**
 
@@ -67,14 +68,14 @@
 | --- | --- | --- | --- | --- |
 | Beams | Strain of the confined concrete | **0.46** | M1 Gorkha XY | 13 |
 | Beams | Shear and torsion over the real strength of the hoops | **0.77** | M1 Gorkha XY | 13 |
-| Columns | Strain of the confined concrete | **0.16** | M1 Gorkha XY | 25 |
+| Columns | Strain of the confined concrete | **0.17** | M3 Northridge YX | 1 |
 | Columns | Bending in both directions with axial force over the confined strength | **0.73** | M1 Gorkha XY | 25 |
 | Columns | Axial force over 0.80 P0 | **0.76** | M5 Gorkha XY | 2 |
 | Columns | Shear over the real strength of the hoops | **0.44** | M0 Loma Prieta XY | 25 |
 | Joints | Shear over the strength of the joint concrete and its hoops | **0.43** | M0 Loma Prieta XY | 13 |
 | Shear walls | Strain of the confined wall ends | **0.27** | M0 Northridge YX | 1 |
 | Shear walls | Vertical concrete strain over 0.005 | **0.41** | M0 Loma Prieta XY | 1 |
-| Shear walls | Vertical bar strain over 0.01 | **0.20** | M1 Northridge YX | 1 |
+| Shear walls | Vertical bar strain over 0.01 | **0.22** | M3 Northridge YX | 1 |
 | Shear walls | Shear of one pier, plate alone, with safety factors | **0.85** | M3 Chi-Chi YX | 13 |
 | Shear walls | Residual shear in RC and jamb links over the RC reference | **0.76** | M3 Gorkha XY | 6 |
 | Steel plates | Vertical strain over the wall limits | **0.41** | M0 Loma Prieta XY | 1 |
