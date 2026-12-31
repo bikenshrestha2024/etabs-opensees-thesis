@@ -47,11 +47,15 @@ CHECKS = {
     "drift": Check("Storeys", "Drift", "ratio", "NBC 105:2025 §5.5.3, p. 37, 2.5% at ULS"),
     "column_core": Check("Columns", "Strain of the confined core", "ratio of the strain limit", "Strain at hoop fracture of the designed hoops"),
     "column_shear": Check("Columns", "Shear", "kN", "Design shear strength of the section and its hoops, IS 456:2000 §40"),
+    "column_shear_expected": Check("Columns", "Shear against the real strength of the hoops", "kN", "Hoops at their yield strength, ACI 318-25 §A.11.3.2, p. 630, without safety factors. The concrete does not count, §18.7.6.2.1, p. 340. "
+                                   "The design strength above decides", True),
     "column_axial": Check("Columns", "Axial compression with gravity", "kN", "0.40 fck Ag, IS 13920:2016 §7.1, p. 7, for factored design forces. The strain of the core decides", True),
     "beam_core": Check("Beams", "Strain of the confined core", "ratio of the strain limit", "Strain at hoop fracture of the designed hoops"),
     "beam_shear": Check("Beams", "Shear", "kN", "Design shear strength of the section and its hoops, IS 456:2000 §40. Use the smaller effective depth when both faces are scheduled."),
     "beam_shear_torsion": Check("Beams", "Shear with the torsion of the same moment", "kN", "Equivalent shear V + 1.6 T/b, IS 456:2000 §41.3.1. The torsion counts up to the "
                                 "cracking torque, ACI 318-25 §22.7.3.2, p. 462"),
+    "beam_shear_expected": Check("Beams", "Shear and torsion against the real strength of the hoops", "kN", "Hoops at their yield strength, ACI 318-25 §A.11.3.2, p. 630, without safety factors. "
+                                 "The concrete of a yielding end does not count, §18.6.5.2, p. 333. The design strength above decides", True),
     "wall_core": Check("Walls", "Strain of the confined ends", "ratio of the strain limit", "Strain at hoop fracture of the designed hoops"),
     "wall_shear_bars": Check("Walls", "Strain of the horizontal bars", "strain", "Yield strain of the bars. Deformation check of NBC 105:2025 §9.3.3.2, p. 48"),
     "wall_shear_struts": Check("Walls", "Strain of the diagonal concrete", "strain", "0.0035, IS 456:2000 §38.1(b). Deformation check of NBC 105:2025 §9.3.3.2, p. 48"),
@@ -63,12 +67,16 @@ CHECKS = {
     "wall_shear_pier_concrete": Check("Walls", "Shear of a single pier, as if it had no plate", "MPa on the net area", aci_wall_shear.RULE + ". Shows what the plate is needed for", True),
     "wall_aci_concrete": Check("Walls", "Vertical concrete strain at the wall ends", "strain", "0.005, ACI 318-25 §A.11.3.2.1(c), p. 630. Below it the shear strength of the rule holds"),
     "wall_aci_bars": Check("Walls", "Vertical bar strain at the wall ends", "strain", "0.01, ACI 318-25 §A.11.3.2.1(d), p. 630. Below it the shear strength of the rule holds"),
+    "wall_concrete_share": Check("Walls", "Shear in the concrete of a plated pier", "MPa on the net area", "Expected strength 1.5 (2 √f'ce + ρ fy), ACI 318-25 §A.11.3.2.1.1, p. 630, without safety factors. "
+                                 "The shear that the plate does not carry at the same moment", True),
     "wall_shear": Check("Walls", "Total demand on gross RC reference screen", "MPa", "NBC 105:2025 Annex A §5.2, p. 77. A hypothetical solid RC wall takes the entire shear", True),
     "wall_bars": Check("Walls", "Horizontal steel, minimum only for plated piers", "mm²", "NBC 105:2025 Annex A §5.2, p. 77. On plated piers this checks minimum detailing only where the separate plate screen holds. Transfer and RC resistance remain open"),
     "wall_bars_concrete": Check("Walls", "Gross RC bar reference without plate", "mm²", "NBC 105:2025 Annex A §5.2, p. 77. Valid only below the solid RC stress ceiling", True),
     "plate_shear": Check("Steel plates", "Shear in the plate itself", "kN", "0.9 × 0.6 Fy of the plate area, ANSI/AISC 341-22 Eq. H6-1, p. 9.1-126"),
-    "plate_use": Check("Steel plates", "Axial force, bending and shear of the plate at the same time", "share of the strength",
-                       "0.9 Fy, lowered by the shear stress (von Mises), M/Mp + (N/Np)². The plate bends with the wall, so the wall strains decide", True),
+    "plate_strain": Check("Steel plates", "Vertical strain of the plate", "strain", "0.005 in compression and 0.01 in tension, the limits of the wall around it, ACI 318-25 §A.11.3.2.1(c)-(d), p. 630. "
+                          "The steel yields at 0.0017 and does not fail there"),
+    "plate_use": Check("Steel plates", "Axial force, bending and shear of the plate at the same time", "share of the real yield strength",
+                       "1.1 Fy without a safety factor, ANSI/AISC 341-22 Table A3.2, p. 9.1-6, lowered by the shear stress (von Mises), M/Mp + (N/Np)². At 1 the plate yields. The strain decides", True),
     "coupling_shear": Check("Coupling beams", "Shear", "kN", "Shear at which the hinge yields. A yielded beam stays at it and the rotation decides", True),
     "coupling_turn": Check("Coupling beams", "Hinge rotation after yield", "mrad", "Rotation at which strength loss starts, without the bending of the beam, Naish et al. 2013 Table 5"),
     "brace_shortening": Check("Braces", "Shortening after buckling", "mm", "ANSI/AISC 342-22 Table C3.4, p. 38, life safety. Deformation check of NBC 105:2025 §9.3.3.2, p. 48"),
@@ -89,25 +97,52 @@ def shear_strengths(design):
     Only designs without face depths and columns recover depth from their original design stress.
     [REF docs/source/components/nonlinear_time_history/record_demands.py.md]
     """
-    from components.nbc105.rc_section_design import STEEL_FACTOR, STIRRUP_FY_LIMIT, hoop_shear
+    from components.nbc105.rc_section_design import STEEL_FACTOR, STIRRUP_FY_LIMIT
 
     def strength(row, width, torsion=0.):
         hoops = row["hoops"]
-        if "top_effective_mm" in row or "bottom_effective_mm" in row:
-            # EnvelopeLinks includes the static 1.05 factor and alternate brace pull. Its stress cannot invert the nominal shear.
-            faces = (row.get("top_effective_mm"), row.get("bottom_effective_mm"))
-            if not all(isinstance(d, (int, float)) and 0 < d < row["depth_mm"] for d in faces):
-                raise ValueError(f"Missing or invalid effective depth for beam {row.get('beam')} zone {row.get('zone')}")
-            depth = min(faces)
-        else:
-            depth = (hoop_shear(row) + 1.6 * torsion / (width / 1e3)) * 1e3 / (width * hoops["stress_MPa"])
         stress = hoops["concrete_MPa"] + hoops["provided_mm2_per_m"] / 1e3 * STEEL_FACTOR * STIRRUP_FY_LIMIT / width
-        return min(stress, hoops["stress_limit_MPa"]) * width * depth / 1e3
+        return min(stress, hoops["stress_limit_MPa"]) * width * shear_depth(row, width, torsion) / 1e3
 
+    return _by_tag(design, strength)
+
+
+def shear_depth(row, width, torsion=0.):
+    """Effective depth in mm of a designed beam or column. [REF docs/source/components/nonlinear_time_history/record_demands.py.md]"""
+    from components.nbc105.rc_section_design import hoop_shear
+
+    if "top_effective_mm" in row or "bottom_effective_mm" in row:
+        # EnvelopeLinks includes the static 1.05 factor and alternate brace pull. Its stress cannot invert the nominal shear.
+        faces = (row.get("top_effective_mm"), row.get("bottom_effective_mm"))
+        if not all(isinstance(d, (int, float)) and 0 < d < row["depth_mm"] for d in faces):
+            raise ValueError(f"Missing or invalid effective depth for beam {row.get('beam')} zone {row.get('zone')}")
+        return min(faces)
+    return (hoop_shear(row) + 1.6 * torsion / (width / 1e3)) * 1e3 / (width * row["hoops"]["stress_MPa"])
+
+
+def _by_tag(design, strength):
+    """{solver tag: strength(row, width, torsion)} of the designed columns and beams."""
     found = {FRAME_TAG + row["segment"]: strength(row, row["size_mm"]) for row in design["columns"]}
     for row in design["beams"]:
         found.update(dict.fromkeys((FRAME_TAG + s for s in row["segments"]), strength(row, row["width_mm"], row["T_kNm"])))
     return found
+
+
+def expected_shear_strengths(design):
+    """{solver tag: real shear strength in kN} of the beams and columns, without safety factors. It informs beside ``shear_strengths``.
+
+    Confinement by hoops raises the strength in compression and bending. The codes give no higher shear strength for it. What a nonlinear
+    run may use is the expected strength: the yield strength of the hoops. The concrete does not count, because the ends may yield. Its struts
+    limit the shear to 10 √f'ce with f'ce = 1.3 f'c and f'c = 0.8 fck.
+    [REF ACI 318-25 §A.11.3.2, p. 630, §18.6.5.2, p. 333, §18.7.6.2.1, p. 340, §22.5.1.2, p. 442, and Table 22.5.5.1, p. 444;
+    docs/source/components/nonlinear_time_history/record_demands.py.md]
+    """
+    def strength(row, width, torsion=0.):
+        root = (aci_wall_shear.EXPECTED_CONCRETE * aci_wall_shear.CYLINDER * row["fck_MPa"] * aci_wall_shear.PSI) ** .5      # the formulas are written in psi
+        hoops = row["hoops"]["provided_mm2_per_m"] / 1e3 * design["steel_fy_MPa"] / width
+        return min(hoops, 10 * root) * width * shear_depth(row, width, torsion) / 1e3
+
+    return _by_tag(design, strength) if design.get("steel_fy_MPa") and all(r.get("fck_MPa") for r in (*design["columns"], *design["beams"])) else {}
 
 
 def cracking_torque(width, depth, fck):
@@ -119,11 +154,11 @@ def cracking_torque(width, depth, fck):
     return 4 * root * (width * depth) ** 2 / (2 * (width + depth)) / 1e6
 
 
-def beam_shear_torsion(run, design):
+def beam_shear_torsion(run, design, limits=None):
     """Largest equivalent shear V + 1.6 T/b of every beam from its saved history: (check, storey, beam, kN, limit in kN).
 
     Shear and torsion of the same moment count. The model keeps the beam elastic in torsion. In a frame the torque of a real beam stops
-    rising when the beam cracks, so more than the cracking torque does not count.
+    rising when the beam cracks, so more than the cracking torque does not count. The limits are the design strengths unless others are given.
     [REF IS 456:2000 §41.3.1; ACI 318-25 §22.7.3.2, printed p. 462; docs/source/components/nonlinear_time_history/record_demands.py.md]
     """
     if run["members"] is None or not len(run["members"].time):
@@ -132,7 +167,7 @@ def beam_shear_torsion(run, design):
     tags = next(g["tags"] for g in run["members"].index["groups"] if g["category"] == "BEAM")
     column = {k: channels.index(k) for k in ("VY", "VZ", "T")}
     storeys = {int(r["element"]): r["storey"] for r in run["states"] if r["category"] == "BEAM"}
-    limits = shear_strengths(design)
+    limits = shear_strengths(design) if limits is None else limits
     sizes = {FRAME_TAG + s: (b["width_mm"], cracking_torque(b["width_mm"], b["depth_mm"], b["fck_MPa"])) for b in design["beams"] for s in b["segments"]}
     out = []
     for at, (name, tag) in enumerate(zip(names, tags)):
@@ -289,8 +324,54 @@ def plate_forces(run, design):
             if pier in walls:
                 n, m, v = (np.asarray(data[:, k, c], dtype=float) for c in at)
                 low, use = uses.get(pier, (float(z), 0.))
-                uses[pier] = min(low, float(z)), max(use, float(steel.elastic_use(walls[pier], n, m, abs(v))[1].max()))
+                uses[pier] = min(low, float(z)), max(use, float(steel.elastic_use(walls[pier], n, m, abs(v), expected=True)[1].max()))
     return found + [("plate_use", storey(pier, z), pier, use, 1.) for pier, (z, use) in uses.items()]
+
+
+def plate_strains(run, shells):
+    """[(check, storey, pier, strain, limit)]: vertical strain of the steel plate of every pier, from every accepted step.
+
+    Steel does not fail when it yields. The plate moves with the wall, so the strain limits of the wall hold for it.
+    [REF ACI 318-25 §A.11.3.2.1(c)-(d), p. 630; docs/source/components/nonlinear_time_history/record_demands.py.md]
+    """
+    from components.nonlinear_time_history.full_recorders import read_peaks
+
+    name, worst = "Wall_Plate_Peak_Strain.out", {}
+    if not any(r["file"] == name for r in run["index"].get("native", ())):
+        return []
+    row, peaks = read_peaks(run["data"], name)
+    vertical = peaks[:2, :, 1::8]                   # eight strains at each Gauss point, the second is vertical
+    for k, tag in enumerate(row["tags"]):
+        pier = shells.get(int(tag) - wall_steel_plates.TAG_BASE)
+        if pier:
+            mine = max(((max(0., -float(vertical[0, k].min())), aci_wall_shear.CONCRETE_STRAIN), (max(0., float(vertical[1, k].max())), aci_wall_shear.BAR_STRAIN)), key=lambda v: v[0] / v[1])
+            old = worst.get(pier[:2], (0., 1.))
+            worst[pier[:2]] = mine if mine[0] / mine[1] > old[0] / old[1] else old
+    return [("plate_strain", storey, pier, strain, most) for (pier, storey), (strain, most) in worst.items()]
+
+
+def concrete_share(run, design):
+    """[(check, storey, pier, stress, expected strength)] in MPa on the net concrete of every plated pier. A side value.
+
+    Plate and concrete share the shear at every instant. The rule that decides lets one of them carry all of it.
+    [REF ACI 318-25 §A.11.3.2.1.1, p. 630; docs/source/components/nonlinear_time_history/record_demands.py.md]
+    """
+    walls, members = {w["pier"]: w for w in design.get("walls") or () if w.get("plate_mm")}, run.get("members")
+    if not walls or members is None or not any(g["category"] == "PIER" for g in members.index["groups"]):
+        return []
+    names, channels, data = members.group("PIER")
+    channels, base, worst = list(channels), np.array(run["index"]["storey_base_z_m"]), {}
+    if "V_PLATE_kN" not in channels:
+        return []
+    whole, plate = (np.asarray(data[:, :, channels.index(c)], dtype=float) for c in ("V_kN", "V_PLATE_kN"))
+    for k, force in enumerate(abs(whole - plate).max(axis=0)):
+        pier, _, z = names[k].partition("@")
+        if pier in walls:
+            low, most = worst.get(pier, (float(z), 0.))
+            worst[pier] = min(low, float(z)), max(most, float(force))
+    return [("wall_concrete_share", int(np.searchsorted(base, low + 1e-3)), pier, force * 1e3 / (w["length_mm"] * (w["thickness_mm"] - w["plate_mm"])),
+             aci_wall_shear.limit(w["fck_MPa"], design["steel_fy_MPa"], w["horizontal_ratio"], single=True).expected)
+            for pier, (low, force) in worst.items() for w in (walls[pier],)]
 
 
 def column_axial(frames, design):
@@ -395,14 +476,18 @@ def member_rows(run, design):
     for axis, values in run["drift"].items():
         for k, value in enumerate(values, 1):
             add("drift", k, axis, value, DRIFT_LIMITS[run["plan"]["limit_state"]])
-    strength = shear_strengths(design)
+    strength, real = shear_strengths(design), expected_shear_strengths(design)
     for row in run["states"]:
         kind = row["category"].lower()
         add(f"{kind}_core", row["storey"], row["member"], row["core_ratio"] or None, 1.)
         if kind != "wall":
             add(f"{kind}_shear", row["storey"], row["member"], row["shear_kN"], strength.get(int(row["element"])))
+        if kind == "column":
+            add("column_shear_expected", row["storey"], row["member"], row["shear_kN"], real.get(int(row["element"])))
     for found in beam_shear_torsion(run, design):
         add(*found)
+    for _, *found in beam_shear_torsion(run, design, real):
+        add("beam_shear_expected", *found)
     piers, planes, coupling, braces = (t(run) for t in (report_tables._piers, report_tables._planes, report_tables._coupling, report_tables._braces))
     bars, struts = wall_shear_strains(run)
     for check, found, limit in (("wall_shear_bars", bars, yield_strain(design)), ("wall_shear_struts", struts, CRUSHING_STRAIN)):
@@ -422,8 +507,11 @@ def member_rows(run, design):
             add("wall_shear_angle", storey, pier, angle, SHEAR_ANGLE)
     for found in horizontal_bars(run, design):
         add(*found)
-    for found in plate_forces(run, design) + (column_axial(report_tables._frames(run, "COLUMN"), design) if run["index"] else []):
+    for found in plate_forces(run, design) + concrete_share(run, design) + (column_axial(report_tables._frames(run, "COLUMN"), design) if run["index"] else []):
         add(*found)
+    if run["index"] and any(w.get("plate_mm") for w in design.get("walls") or ()):
+        for found in plate_strains(run, wall_shells(run)):
+            add(*found)
     for row in coupling.rows if coupling else ():
         add("coupling_shear", row["storey"], row["beam"], row["shear_kN"], row["capacity_kN"])
         add("coupling_turn", row["storey"], row["beam"], row["rotation_mrad"], row["plateau_mrad"])

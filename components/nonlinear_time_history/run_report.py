@@ -454,13 +454,21 @@ def findings(run):
     if "Braces" in tables:
         some = tables["Braces"].rows
         out.append(f"The largest brace compression is {_best(tables['Braces'], 'compression_kN')['compression_kN']:,.0f} kN." if not some[0]["state"] else
-                   f"{sum('buckling' in r['state'] for r in some)} of {len(some)} braces reached at least {report_tables.NEAR:.0%} of the buckling load and {sum('yield' in r['state'] for r in some)} at least {report_tables.NEAR:.0%} of tension yield.")
+                   _brace_sentence(some))
     if "Dampers" in tables:
         worst, input_energy = _best(tables["Dampers"], "force_kN"), float(run["energy"]["input_kJ"][-1]) if run["energy"] else 0.
         taken = sum(r["energy_kJ"] for r in tables["Dampers"].rows)
         out.append(f"The largest damper force is {worst['force_kN']:,.0f} kN at a displacement of up to {_best(tables['Dampers'], 'stroke_mm')['stroke_mm']:.1f} mm."
                    + (f" The dampers took {taken / input_energy:.1%} of the input energy." if input_energy > 0 else ""))
     return out
+
+
+def _brace_sentence(rows):
+    """How many braces came near their strengths. The forces are counted, because the names of the states differ between brace types."""
+    near = lambda key: sum((r[key] or 0.) >= report_tables.NEAR for r in rows)
+    short = max((r["shorter_mm"] or 0. for r in rows), default=0.)
+    return (f"{near('compression_ratio')} of {len(rows)} braces reached at least {report_tables.NEAR:.0%} of the buckling load and {near('tension_ratio')} at least "
+            f"{report_tables.NEAR:.0%} of tension yield. The largest shortening is {short:.1f} mm. A buckled or yielded brace keeps working, so its change of length decides.")
 
 
 class _Word:

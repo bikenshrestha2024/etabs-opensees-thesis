@@ -1,6 +1,6 @@
 Source,Kind,Title_or_citation,Module,Tag_count
 ACI 318-25,OFFICIAL_DOCUMENTATION,"American Concrete Institute (2025) ACI CODE-318-25: Building Code for Structural Concrete, Code Requirements and Commentary. Appendix A, printed from p. 621, and §18.10.4, p. 354. No DOI stated",aci_wall_shear,5
-ACI 318-25,OFFICIAL_DOCUMENTATION,"American Concrete Institute (2025) ACI CODE-318-25: Building Code for Structural Concrete, Code Requirements and Commentary. Appendix A, printed from p. 621, and §18.10.4, p. 354. No DOI stated",record_demands,5
+ACI 318-25,OFFICIAL_DOCUMENTATION,"American Concrete Institute (2025) ACI CODE-318-25: Building Code for Structural Concrete, Code Requirements and Commentary. Appendix A, printed from p. 621, and §18.10.4, p. 354. No DOI stated",record_demands,8
 ACI 318-25,OFFICIAL_DOCUMENTATION,"American Concrete Institute (2025) ACI CODE-318-25: Building Code for Structural Concrete, Code Requirements and Commentary. Appendix A, printed from p. 621, and §18.10.4, p. 354. No DOI stated",report_tables,1
 ANSI/AISC 341-22,OFFICIAL_DOCUMENTATION,"American Institute of Steel Construction (2022) ANSI/AISC 341-22: Seismic Provisions for Structural Steel Buildings. §H6, printed pp. 9.1-124 to 9.1-128, commentary pp. 9.1-399 to 9.1-401",buckling_braces,1
 ANSI/AISC 341-22,OFFICIAL_DOCUMENTATION,"American Institute of Steel Construction (2022) ANSI/AISC 341-22: Seismic Provisions for Structural Steel Buildings. §H6, printed pp. 9.1-124 to 9.1-128, commentary pp. 9.1-399 to 9.1-401",composite_shear,1
@@ -144,6 +144,7 @@ OpenSees documentation,OFFICIAL_DOCUMENTATION,"OpenSees and OpenSeesPy documenta
 OpenSees documentation,OFFICIAL_DOCUMENTATION,"OpenSees and OpenSeesPy documentation, https://opensees.github.io/OpenSeesDocumentation/ ; framework paper McKenna F. (2011) doi:10.1109/MCSE.2011.66 is L028",taylor_native_research,1
 OpenSees documentation,OFFICIAL_DOCUMENTATION,"OpenSees and OpenSeesPy documentation, https://opensees.github.io/OpenSeesDocumentation/ ; framework paper McKenna F. (2011) doi:10.1109/MCSE.2011.66 is L028",taylor_uls_pilot,1
 OpenSees documentation,OFFICIAL_DOCUMENTATION,"OpenSees and OpenSeesPy documentation, https://opensees.github.io/OpenSeesDocumentation/ ; framework paper McKenna F. (2011) doi:10.1109/MCSE.2011.66 is L028",wall_steel_plates,1
+OpenSeesPy documentation,OFFICIAL_DOCUMENTATION,"OpenSeesPy documentation, https://openseespydoc.readthedocs.io/en/latest/",designed_reinforcement,1
 PEER 2015/12,REGISTER,"Kolozvari K., Orakcal K., Wallace J.W. (2015) Shear-Flexure Interaction Modeling for Reinforced Concrete Structural Walls and Columns under Reversed Cyclic Loading, PEER Report 2015/12",building_exploratory,2
 PEER 2015/12,REGISTER,"Kolozvari K., Orakcal K., Wallace J.W. (2015) Shear-Flexure Interaction Modeling for Reinforced Concrete Structural Walls and Columns under Reversed Cyclic Loading, PEER Report 2015/12",core_wall_history,1
 PEER 2015/12,REGISTER,"Kolozvari K., Orakcal K., Wallace J.W. (2015) Shear-Flexure Interaction Modeling for Reinforced Concrete Structural Walls and Columns under Reversed Cyclic Loading, PEER Report 2015/12",coupled_wall_history,1

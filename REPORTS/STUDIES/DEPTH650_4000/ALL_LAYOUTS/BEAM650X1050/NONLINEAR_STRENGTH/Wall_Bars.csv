@@ -1,0 +1,9 @@
+item,unit,before,now,meaning
+Different bar sets in the walls,sets,20,2,Simpler drawings and fewer mistakes on site
+"Clear gap between vertical mesh bars, smallest",mm,80.0,125.0,"More room for concrete, ties and the studs of the plate"
+"Length a mesh bar needs, largest bar",mm,990.0,990.0,"The largest mesh bar stays 25 mm, so nothing changes here"
+Length a wall end bar needs,mm,1267.2,1425.6,"Longer, because 36 mm bars replace 32 mm bars in storeys 1 to 5. Laps there need more room"
+Length the diagonals of storeys 1 to 17 need in the wall,mm,2138.4,1900.8,"Shorter by 11 %. The former 36 mm bars needed more than the 2,000 mm pier"
+"Highest bending use of the walls, linear",ratio,0.998,0.718,Reserve in bending
+"Highest use of the walls, linear",ratio,0.998,0.897,Reserve with all actions
+Steel of walls and diagonals,t,317.0,395.0,The price of the change

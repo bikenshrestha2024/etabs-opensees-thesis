@@ -25,8 +25,8 @@ Coupling beams, each diagonal: 14 Ø32 in storeys 1 to 10, 10 Ø32 in 11 to 17, 
 ![Beams of every storey](01_Beams_By_Storey.png)
 
 - Gravity, ESM and MRSM pass for every member in M0 to M6. The highest wall use is 0.90, the highest coupling beam use 0.94.
-- Columns in the nonlinear runs are compared with the confined strength of the model, 56 to 63 MPa. The highest use of nine finished windows is 0.75. M45 is enough, and M50 is the highest grade allowed.
-- No nonlinear run has these beam sizes yet. The nonlinear values come from five finished runs of Trial 1. With their forces the new beams reach 0.85 of their strength, which is an estimate.
+- Columns in the nonlinear runs are compared with the confined strength of the model, 56 to 63 MPa. The highest use is 0.94, in a roof column of M0. M45 is enough, and M50 is the highest grade allowed.
+- The nonlinear values come from five finished runs of these sizes, with confined concrete and real yield strengths. All members are inside their limits, see [Nonlinear strength](../NONLINEAR_STRENGTH/README.md). They replace the earlier beam estimate of 0.85, which was too low.
 - Every beam has side face bars to IS 456:2000 §26.5.1.3. The beams above the braces have 6 Ø28 per face for the brace force along the beam.
 
 Tables: [Final_Sizes](Final_Sizes.csv) · [Beams_By_Storey](Beams_By_Storey.csv) · [Wide_Beams](Wide_Beams.csv) · [Side_Face_Bars](Side_Face_Bars.csv) · [Force_Along_Beams](Force_Along_Beams.csv) · [Recorded_Brace_Forces](Recorded_Brace_Forces.csv) · [Columns_By_Storey](Columns_By_Storey.csv) · [Walls_By_Storey](Walls_By_Storey.csv) · [Concrete_Strength](Concrete_Strength.csv) · [Column_Strength](Column_Strength.csv) · [Column_Ends](Column_Ends.csv) · [Grades](Grades.csv) · [Wall_Steel](Wall_Steel.csv) · [Layouts](Layouts.csv) · [Change](Change.csv) · [Nonlinear_Runs](Nonlinear_Runs.csv) · [Options](Options.csv)

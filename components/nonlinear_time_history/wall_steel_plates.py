@@ -29,6 +29,7 @@ MATERIAL, FIBRE = 8_000_001, 8_000_002
 SECTION_BASE = 8_001_000                # plus the plate thickness in tenths of a millimetre
 LEAST_MM = 10.                          # 3/8 inch in the code, given there as 10 mm
 STRENGTH_FACTOR, SHEAR_YIELD = .9, .6   # Eq. H6-1
+EXPECTED_YIELD = 1.1                    # Ry of a Grade 50 plate, ANSI/AISC 341-22 Table A3.2
 
 
 def _least(plate_mm, where):
@@ -268,19 +269,20 @@ def elastic_share(properties, factor):
                 N=steel / (1 - POISSON ** 2) / (concrete / (1 - properties["nu"] ** 2)))
 
 
-def elastic_use(row, n, m, v):
+def elastic_use(row, n, m, v, *, expected=False):
     """Use of the plate under its own part of the elastic forces, in kN and m. 1 is the limit.
 
     Shear follows Eq. H6-1. Axial force and bending follow the plastic strength of a rectangle, M / Mp + (N / Np)² <= 1, with 0.9 Fy lowered
     by the shear stress of the same pier (von Mises). ``v`` is the largest shear, or one value for each axial force and moment.
-    [REF ANSI/AISC 341-22 Eq. H6-1, printed p. 9.1-126; docs/source/components/nonlinear_time_history/wall_steel_plates.py.md]
+    ``expected`` takes the real yield strength 1.1 Fy without a safety factor, for the forces of nonlinear runs.
+    [REF ANSI/AISC 341-22 Eq. H6-1, printed p. 9.1-126, and Table A3.2, p. 9.1-6; docs/source/components/nonlinear_time_history/wall_steel_plates.py.md]
     """
     length, plate = row["length_mm"], row["plate_mm"]
-    area = length * plate
-    capacity = STRENGTH_FACTOR * SHEAR_YIELD * FY * area / 1e3
+    area, strength = length * plate, (EXPECTED_YIELD if expected else STRENGTH_FACTOR) * FY
+    capacity = SHEAR_YIELD * strength * area / 1e3
     v = np.asarray(v, dtype=float)
-    left = 1 - 3 * (v * 1e3 / area / (STRENGTH_FACTOR * FY)) ** 2
-    stress = STRENGTH_FACTOR * FY * np.maximum(left, 1e-9) ** .5
+    left = 1 - 3 * (v * 1e3 / area / strength) ** 2
+    stress = strength * np.maximum(left, 1e-9) ** .5
     use = np.abs(m) * 1e6 / (stress * plate * length ** 2 / 4) + (np.asarray(n) * 1e3 / (stress * area)) ** 2
     return dict(plate_shear_kN=capacity, plate_shear_use=float(v.max()) / capacity, plate_use=float(np.max(use))), np.maximum(use, v / capacity)
 

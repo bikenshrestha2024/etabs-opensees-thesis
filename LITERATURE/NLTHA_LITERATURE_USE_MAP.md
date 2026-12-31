@@ -8,7 +8,7 @@ Resolution rules and the full citation of every source that is not in the master
 
 | Source | Kind | Title or citation | Modules (tag count) |
 |---|---|---|---|
-| ACI 318-25 | OFFICIAL_DOCUMENTATION | American Concrete Institute (2025) ACI CODE-318-25: Building Code for Structural Concrete, Code Requirements and Commentary. Appendix A, printed from p. 621, and §18.10.4, p. 354. No DOI stated | `aci_wall_shear` (5), `record_demands` (5), `report_tables` (1) |
+| ACI 318-25 | OFFICIAL_DOCUMENTATION | American Concrete Institute (2025) ACI CODE-318-25: Building Code for Structural Concrete, Code Requirements and Commentary. Appendix A, printed from p. 621, and §18.10.4, p. 354. No DOI stated | `aci_wall_shear` (5), `record_demands` (8), `report_tables` (1) |
 | ANSI/AISC 341-22 | OFFICIAL_DOCUMENTATION | American Institute of Steel Construction (2022) ANSI/AISC 341-22: Seismic Provisions for Structural Steel Buildings. §H6, printed pp. 9.1-124 to 9.1-128, commentary pp. 9.1-399 to 9.1-401 | `buckling_braces` (1), `composite_shear` (1), `record_demands` (1), `wall_steel_plates` (5) |
 | ANSI/AISC 342-22 | OFFICIAL_DOCUMENTATION | American Institute of Steel Construction (2022) ANSI/AISC 342-22: Seismic Provisions for Evaluation and Retrofit of Existing Structural Steel Buildings. §C3.3a.1, printed p. 32; Table C3.4, printed pp. 38-39; §C6, printed pp. 89-92; commentary p. 169 | `buckling_braces` (1), `record_demands` (1) |
 | ANSI/AISC 360-22 | OFFICIAL_DOCUMENTATION | American Institute of Steel Construction (2022) ANSI/AISC 360-22: Specification for Structural Steel Buildings. §B4.1b, printed p. 16.1-22; §E3, printed pp. 16.1-40 to 41; §I8.3, printed pp. 16.1-116 to 119 | `buckling_braces` (1) |
@@ -57,6 +57,7 @@ Resolution rules and the full citation of every source that is not in the master
 | NBC105-2025 | REGISTER | DUDBC (Government of Nepal) NBC 105:2025 Seismic Design of Buildings in Nepal (Second Revision); clause numbers as cited in this repository, verify against the DUDBC copy | `building_exploratory` (7), `composite_shear` (2), `damped_outrigger` (2), `damping_regions` (5), `depth650_sections` (1), `designed_reinforcement` (3), `direct_existing_model` (1), `nbc105_2025_audit` (8), `nbc105_horizontal_input` (4), `peak_window` (1), `record_demands` (8), `report_tables` (1), `research_building_materials` (4), `result_book` (2), `runner_and_gui` (2), `seismomatch_audit` (3), `soil_c_nltha_suite` (2), `soil_c_physics_preflight` (4), `thesis_quality` (1), `variant_comparison` (2), `wall_boundary_mapping` (4), `wall_coupling_checks` (3), `wall_steel_plates` (1), `window_study` (1) |
 | Newmark 1959 | INDEXED | Newmark N.M. (1959) A method of computation for structural dynamics, J. Eng. Mech. Div., ASCE 85(EM3):67-94, doi:10.1061/JMCEA3.0000098 | `outrigger_rom` (2), `runner_and_gui` (2) |
 | OpenSees documentation | OFFICIAL_DOCUMENTATION | OpenSees and OpenSeesPy documentation, https://opensees.github.io/OpenSeesDocumentation/ ; framework paper McKenna F. (2011) doi:10.1109/MCSE.2011.66 is L028 | `building_exploratory` (4), `concretecm_correction` (1), `core_wall_history` (2), `coupling_beam_probe` (2), `damped_nltha_input_register` (1), `damping_regions` (6), `device_recording` (2), `failure_evidence` (4), `full_recorders` (2), `ground_acceleration` (3), `literature_demo` (7), `literature_materials` (1), `material_source_sets` (2), `nbc105_horizontal_input` (5), `one_storey_wall_probe` (2), `pilot_recording` (2), `research_building_materials` (3), `runner_and_gui` (8), `step_performance` (1), `taylor_native_research` (1), `taylor_uls_pilot` (1), `wall_steel_plates` (1) |
+| OpenSeesPy documentation | OFFICIAL_DOCUMENTATION | OpenSeesPy documentation, https://openseespydoc.readthedocs.io/en/latest/ | `designed_reinforcement` (1) |
 | PEER 2015/12 | REGISTER | Kolozvari K., Orakcal K., Wallace J.W. (2015) Shear-Flexure Interaction Modeling for Reinforced Concrete Structural Walls and Columns under Reversed Cyclic Loading, PEER Report 2015/12 | `building_exploratory` (2), `core_wall_history` (1), `coupled_wall_history` (1), `designed_reinforcement` (1), `literature_materials` (2), `material_draft` (2), `material_source_sets` (2), `one_storey_wall_probe` (2), `paper_specimen_sources` (4), `research_building_materials` (4), `source_purity` (2), `wall_boundary_mapping` (1) |
 | PEER TBI 2017 | INDEXED | PEER Tall Buildings Initiative (2017) Guidelines for Performance-Based Seismic Design of Tall Buildings, Version 2.03, PEER Report 2017/06 | `building_exploratory` (2), `damping_regions` (3), `runner_and_gui` (3), `soil_c_physics_preflight` (3) |
 | R01 | REGISTER |  | `building_exploratory` (3), `core_wall_history` (1), `coupled_wall_history` (1), `designed_reinforcement` (1), `literature_materials` (2), `material_draft` (5), `material_source_sets` (4), `one_storey_wall_probe` (2), `paper_specimen_sources` (4), `research_building_materials` (5), `wall_boundary_mapping` (2), `wall_material_review` (1) |
@@ -94,7 +95,7 @@ None.
 | `damping_regions` | 237 | 17 | yes | Charney 2008, Chopra textbook, L045, L046, L301, LATBSDC 2020, NBC105-2025, OpenSees documentation, PEER TBI 2017, Zareian & Medina 2010 | 0 |
 | `depth650_cache` | 59 | 2 | yes | - | 2 |
 | `depth650_sections` | 500 | 4 | yes | NBC105-2025 | 3 |
-| `designed_reinforcement` | 390 | 23 | yes | L031, Mander et al. 1988, NBC105-2025, PEER 2015/12, R01 | 17 |
+| `designed_reinforcement` | 421 | 25 | yes | L031, Mander et al. 1988, NBC105-2025, OpenSeesPy documentation, PEER 2015/12, R01 | 18 |
 | `device_recording` | 344 | 12 | yes | L010, L012, L053, L054, L158, OpenSees documentation | 7 |
 | `direct_existing_model` | 1087 | 10 | yes | NBC105-2025 | 10 |
 | `energy_balance` | 424 | 13 | yes | Charney 2008, Christopoulos & Filiatrault 2006, L045, L299, L300, Uang & Bertero 1990 | 5 |
@@ -125,17 +126,17 @@ None.
 | `peak_window` | 176 | 8 | yes | NBC105-2025 | 7 |
 | `pilot_control` | 158 | 6 | yes | - | 6 |
 | `pilot_recording` | 424 | 13 | yes | OpenSees documentation, R05 | 10 |
-| `record_demands` | 809 | 31 | yes | ACI 318-25, ANSI/AISC 341-22, ANSI/AISC 342-22, IS 456:2000, NBC105-2025 | 29 |
+| `record_demands` | 897 | 35 | yes | ACI 318-25, ANSI/AISC 341-22, ANSI/AISC 342-22, IS 456:2000, NBC105-2025 | 33 |
 | `reduced_fvd_reference` | 108 | 4 | yes | L092, L197, L199 | 0 |
 | `rejected_steps` | 69 | 5 | yes | - | 5 |
 | `replay_prefix` | 222 | 4 | yes | - | 4 |
 | `report_figures` | 377 | 19 | yes | - | 19 |
-| `report_tables` | 907 | 10 | yes | ACI 318-25, NBC105-2025 | 9 |
+| `report_tables` | 908 | 10 | yes | ACI 318-25, NBC105-2025 | 9 |
 | `research_building_materials` | 705 | 16 | yes | IS 456:2000, L031, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, R01 | 9 |
 | `result_book` | 938 | 15 | yes | NBC105-2025 | 14 |
 | `run_health` | 260 | 11 | yes | - | 11 |
 | `run_page` | 257 | 7 | yes | - | 7 |
-| `run_report` | 829 | 5 | yes | - | 5 |
+| `run_report` | 837 | 5 | yes | - | 5 |
 | `runner_and_gui` | 2115 | 28 | yes | Charney 2008, L045, L046, L301, L302, L303, LATBSDC 2020, NBC105-2025, Newmark 1959, OpenSees documentation, PEER TBI 2017, Scott & Fenves 2010, Zareian & Medina 2010 | 12 |
 | `seismomatch_audit` | 98 | 4 | yes | NBC105-2025 | 1 |
 | `set_report` | 491 | 5 | yes | - | 5 |
@@ -155,7 +156,7 @@ None.
 | `wall_coupling_checks` | 492 | 9 | yes | NBC105-2025 | 6 |
 | `wall_diagnostics` | 153 | 3 | yes | Kolozvari Lopez Massone 2023, L007 | 2 |
 | `wall_material_review` | 159 | 3 | yes | L006, L007, L047, R01 | 3 |
-| `wall_steel_plates` | 299 | 24 | yes | ANSI/AISC 341-22, Li et al. 2025, NBC105-2025, OpenSees documentation, Wang et al. 2024 | 19 |
+| `wall_steel_plates` | 301 | 24 | yes | ANSI/AISC 341-22, Li et al. 2025, NBC105-2025, OpenSees documentation, Wang et al. 2024 | 19 |
 | `wall_topology` | 145 | 4 | yes | R12 | 3 |
 | `window_study` | 347 | 15 | yes | NBC105-2025 | 14 |
 

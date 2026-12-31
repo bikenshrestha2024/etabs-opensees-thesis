@@ -143,7 +143,7 @@ def _plates(run):
         if "N_PLATE_kN" in series:
             n = series["N_PLATE_kN"]
             found.update(compression_kN=max(0., float(n.max())), tension_kN=max(0., -float(n.min())),
-                         use=float(steel.elastic_use(wall, n, series["M_PLATE_kNm"], abs(series["V_PLATE_kN"]))[1].max()))
+                         use=float(steel.elastic_use(wall, n, series["M_PLATE_kNm"], abs(series["V_PLATE_kN"]), expected=True)[1].max()))
         row.update({c: max(row.get(c, 0.), v) for c, v in found.items()})
     n = "#,##0"
     return Table("Steel plates", "Peak forces of the steel plate in every wall pier", (
@@ -151,9 +151,10 @@ def _plates(run):
         Column("V_kN", "In-plane shear (kN)", n), Column("shear_strength_kN", "Shear strength (kN)", n), Column("ratio", "Shear / strength", "0.00", "{V_kN}/{shear_strength_kN}"),
         Column("compression_kN", "Axial compression (kN)", n), Column("tension_kN", "Axial tension (kN)", n), Column("M_kNm", "In-plane moment (kN·m)", n),
         Column("V_OUT_kN", "Out-of-plane shear (kN)", n), Column("M_OUT_kNm", "Out-of-plane moment (kN·m)", "0.0"), Column("T_kNm", "Torsion (kN·m)", "0.0"),
-        Column("use", "Use by axial force, bending and shear together", "0.00")),
+        Column("use", "Axial force, bending and shear together / real yield strength", "0.00")),
         [dict(r, ratio=r["V_kN"] / r["shear_strength_kN"]) for r in rows.values()],
         "The plate works with the wall, so these are parts of the pier forces. Shear strength 0.9 × 0.6 Fy A, ANSI/AISC 341-22 Eq. H6-1, p. 9.1-126. "
+        "The last column takes 1.1 Fy without a safety factor, Table A3.2, p. 9.1-6. At 1 the plate yields, which is no failure. The strain of the plate decides. "
         "Runs that started before 23:36 on 27 December 2026 saved the in-plane forces only, and the first of them only the shear.")
 
 

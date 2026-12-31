@@ -152,6 +152,25 @@ def test_pier_opening_brace_and_damper_tables(tables):
     assert (damper["force_kN"], damper["stroke_mm"], damper["velocity_m_s"], damper["law_kN"]) == (200, 10, 2, 200)
 
 
+def test_the_brace_sentence_counts_forces_and_not_words(run_folder):
+    """A round tube names its state "Near compression reference". The count once looked for the word "buckling" and said that no brace got there."""
+    path = run_folder / "NONLINEAR_RC" / "XY" / "Buckling_Braces.json"
+    saved = json.loads(path.read_text())
+    before = run_report.findings(_with_tables(run_folder))
+    saved["braces"][0].update(chs_basis="CHS_IS800_PIN_V1", E_MPa=200000., design_tension_kN=700., design_compression_kN=900.)
+    path.write_text(json.dumps(saved))
+    run = _with_tables(run_folder)
+    assert run["tables"]["Braces"].rows[0]["state"] == "Near compression reference"
+    after, = (t for t in run_report.findings(run) if "braces reached" in t)
+    assert after.startswith("1 of 1 braces reached at least 95% of the buckling load and 0 at least 95% of tension yield. The largest shortening is ")
+    assert after in before                                  # the name of the state does not change the count
+
+
+def _with_tables(folder):
+    run = result_book.load_run(folder)
+    return dict(run, tables={t.name: t for t in report_tables.build(run)})
+
+
 def test_a_run_saved_before_the_aci_rule_gets_its_rows_from_the_design(run_folder):
     """Trials that were started earlier have pier checks, storey forces and their design, but no table of the ACI rule."""
     data = run_folder / "NONLINEAR_RC" / "XY"

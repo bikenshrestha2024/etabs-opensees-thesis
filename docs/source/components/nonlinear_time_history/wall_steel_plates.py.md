@@ -163,6 +163,10 @@ The second check is an engineering judgement on the safe side. AISC 341-22 asks 
 
 The wall forces used for the bars come from the concrete panels of the model. The part of the plate is left out there, because the plate has its own check. Concrete wall and plate together carry the whole force.
 
+## Real yield strength
+
+`elastic_use(..., expected=True)` compares axial force, bending and shear of the plate with 1.1 Fy and no safety factor, `EXPECTED_YIELD` from ANSI/AISC 341-22 Table A3.2, p. 9.1-6, for A572 Grade 50. Nonlinear reports use it. The linear checks keep 0.9 Fy. The model plate yields at 345 MPa and has no hardening, so it never reaches the reserve up to its tensile strength of 450 MPa.
+
 ## Limits
 
 - The bond is perfect. Buckling of the plate is not modelled, because the concrete on both sides holds it.

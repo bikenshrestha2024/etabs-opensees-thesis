@@ -32,6 +32,10 @@ The report is a research output. It is not a design approval.
 
 The Word report shows the whole earthquake with the calculated seconds marked, the forces of the steel plates in the walls, and the unconfined and confined strength of the governing sections. A program that loaded the run already gives it as `run`. The run then holds the tables and the figures, and the [page of the run](run_page.py.md) uses them.
 
+## Braces that buckle or yield
+
+`_brace_sentence` counts the braces from their forces: at least 95 % of the buckling load or of tension yield (`report_tables.NEAR`). Before 31 December 2026 it searched the state for the word "buckling". Round tubes use other words there, so the reports of M5 and M6 said that no brace came near its strength although some had buckled.
+
 ## Yielding and softening
 
 The main results name the order in which the member types yield and the share of the early stiffness that is left at the largest roof displacement. The report also has figure 25 and the table of members past yield.

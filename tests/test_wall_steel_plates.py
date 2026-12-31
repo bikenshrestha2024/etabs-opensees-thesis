@@ -345,6 +345,8 @@ def test_the_elastic_plate_is_checked_as_a_full_plastic_strip():
     """Shear against Eq. H6-1. Axial force and bending against a rectangle whose yield stress is lowered by the shear."""
     row = dict(length_mm=2000., thickness_mm=600., plate_mm=25.)
     fy, area = .9 * plates.FY, 2000. * 25.
+    real = plates.elastic_use(row, n=np.array([1.1 * plates.FY * area / 1e3]), m=np.zeros(1), v=0., expected=True)[1]
+    assert real.max() == pytest.approx(1.)                  # expected yield 1.1 Fy without a safety factor, AISC 341-22 Table A3.2
     shear = plates.elastic_use(row, n=np.zeros(1), m=np.zeros(1), v=.9 * .6 * plates.FY * area / 1e3)[0]
     assert shear["plate_shear_use"] == pytest.approx(1.)
     axial = plates.elastic_use(row, n=np.array([-fy * area / 1e3, 0.]), m=np.zeros(2), v=0.)[0]

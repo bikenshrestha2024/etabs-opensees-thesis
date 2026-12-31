@@ -1,0 +1,22 @@
+member,compared,mm20,mm21
+Beams,Strain of the confined concrete,0.190302,0.200388
+Beams,Shear and torsion over the real strength of the hoops,0.654364,0.652059
+Columns,Strain of the confined concrete,0.150928,0.151918
+Columns,Shear over the real strength of the hoops,0.400843,0.414511
+Shear walls,Strain of the confined wall ends,0.251723,0.248575
+Shear walls,Vertical concrete strain over 0.005,0.332569,0.328868
+Shear walls,Vertical bar strain over 0.01,0.176353,0.174962
+Shear walls,"Shear of one pier, plate alone, with safety factors",0.726142,0.727632
+Shear walls,Shear in the concrete over its real strength,0.668307,0.664033
+Steel plates,Vertical strain over the wall limits,0.329521,0.325754
+Steel plates,"Shear, with safety factor",0.311898,0.313893
+Coupling beams,Rotation over the start of strength loss,0.1916,0.197615
+Braces,Shortening over the limit,0.251194,0.196654
+Storeys,Drift over 2.5 %,0.353848,0.351374
+Beams,"Shear and torsion over the design strength (with safety factors, below 1)",0.754525,0.79219
+Columns,"Shear over the design strength (with safety factors, below 1)",0.494975,0.511852
+Columns,"Axial force over 0.40 fck Ag, IS 13920",1.592362,1.607689
+Steel plates,"Axial force, bending and shear over the real yield strength",0.961806,0.955078
+Coupling beams,Shear over the yield force of the hinge,1.000019,1.000019
+Braces,Compression over the buckling load,1.087991,1.088119
+Braces,Tension over the yield force,1.02027,1.020575

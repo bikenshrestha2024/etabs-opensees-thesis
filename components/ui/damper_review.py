@@ -497,8 +497,8 @@ def _final_sizes(folder):
         raise ValueError("Missing, duplicate or unordered storey")
     use = lambda v: f"{float(v):.3f}" if v else "—"
     summary = [tuple(r[k] for k in ("member", "storeys", "size_mm", "number", "material", "linear", "nonlinear", "state")) for r in sizes]
-    levels = [(b["storey"], b["sizes"], f"{b['beam']} {b['zone']}, {b['governs']}", use(b["largest"]), use(b["nonlinear_trial1"]),
-               use(b["estimate"]), c["bars"], use(c["largest"]), use(c["joint"]), w["plate_mm"], f"{w['web']} / {w['horizontal']}", w["ends"], w["diagonals"], use(w["largest"]),
+    levels = [(b["storey"], b["sizes"], f"{b['beam']} {b['zone']}, {b['governs']}", use(b["largest"]), use(b["nonlinear"]),
+               b["nonlinear_run"], c["bars"], use(c["largest"]), use(c["joint"]), w["plate_mm"], f"{w['web']} / {w['horizontal']}", w["ends"], w["diagonals"], use(w["largest"]),
                use(w["plate_shear"]), use(w["plate_reference"]))
               for b, c, w in zip(beams, columns, walls, strict=True)]
     return summary, levels
@@ -638,7 +638,7 @@ class ReviewPanel:
         for ext, label in (("docx", "Word"), ("xlsx", "Excel")):  # Buttons first, so a long text never pushes them out.
             ttk.Button(bar, text=label, command=lambda k=ext: self._open_file(folder / f"Final_Sizes_M0-M6.{k}")).pack(side="right", padx=3)
         ttk.Label(bar, text="Trial 3, the same in all layouts   ·   Use is demand over strength, 1.000 is the limit   ·   "
-                  "Nonlinear values in this schedule come from Trial 1", foreground="#09576b").pack(side="left")
+                  "Nonlinear: finished Trial 3 runs with confined concrete and real yield strengths", foreground="#09576b").pack(side="left")
         ttk.Label(win, text=_SIZING_NOTICE,
                   foreground="#8d4100", padding=(6, 0, 6, 6)).pack(anchor="w")
         models = ttk.Frame(win, padding=(6, 0, 6, 6))
@@ -654,8 +654,8 @@ class ReviewPanel:
         for title, columns, rows, height in (
             ("Final sizes in mm", ("Member", "Storeys", "Size", "Number", "Material and bars", "Linear use", "Nonlinear use", "Evidence"), summary, 12),
             ("Storey by storey   ·   Amber: the steel plate reaches yield. Its strains decide and are inside the limits",
-             ("Storey", "Beams", "Governing beam", "Beam, linear", "Beam, nonlinear Trial 1", "Beam, estimate", "Column bars", "Column", "Joint",
-              "Plate", "Wall mesh, both faces: vertical / horizontal", "Wall ends", "Each diagonal, coupling beam", "Wall, linear", "Plate shear, nonlinear", "Plate N + M + V"), levels, 12)):
+             ("Storey", "Beams", "Governing beam", "Beam, linear", "Beam, nonlinear", "Run", "Column bars", "Column", "Joint",
+              "Plate", "Wall mesh, both faces: vertical / horizontal", "Wall ends", "Each diagonal, coupling beam", "Wall, linear", "Plate shear, nonlinear", "Plate N + M + V over real yield"), levels, 12)):
             box = ttk.Frame(panes)
             panes.add(box, weight=1)
             ttk.Label(box, text=title, padding=4).pack(anchor="w")

@@ -38,9 +38,9 @@ The horizontal force is shared equally by the two halves. The joints at the wall
 ## What counts as proof
 
 - Gravity, ESM and MRSM (ULS and SLS) are solved again for all seven layouts, because the smaller beams change the weight, the stiffness and the forces.
-- Trial 3 has no nonlinear run. The nonlinear values in the report come from five finished short runs of Trial 1: M0, M1, M2 and M3 with Loma Prieta XY, and M5 with Gorkha XY.
-- The columns are compared with the confined strength that the nonlinear model uses. The highest use in nine finished windows is 0.75, and no column is over.
-- For the beams of another size, `estimate_beams.py` takes the forces of those five runs. It raises them where the new bars are stronger and compares them with the strength of the new size. This is an estimate.
+- Five short nonlinear runs of these sizes are finished: M0 and M4 with Loma Prieta XY, M2 with Kocaeli XY, M5 and M6 with Gorkha XY. The nonlinear values in the report come from them, see [the review](../20261231_NONLINEAR_STRENGTH/README.md).
+- The columns are compared with the confined strength that the nonlinear model uses. The highest use is 0.94 (roof column in M0), and no column is over.
+- For the beams of another size, `estimate_beams.py` takes the forces of those five runs. It raises them where the new bars are stronger and compares them with the strength of the new size. This was an estimate, made before the runs. It gave 0.85 for the beams, and the run gave 0.91. The script skips beams that keep their size, and beam 287 of storey 13 had kept its size but got stronger bars. **Do not use this estimate for beams whose bars change.**
 
 ## Steps
 
@@ -54,9 +54,9 @@ Run from the project folder. `<outputs>` is the outputs folder of the solver fil
 6. `estimate_beams.py <Trial 1 tables> <new tables> <estimate table> <run folder> ...` makes the estimate from the finished runs.
 7. `brace_axial.py <T3>/Cases/M5 <results>/M5/T3_M5_AISC.json <bar tables> <table>` checks the force along the beams above the braces. `brace_axial.py --runs <table> <saved model> <run folder> ...` reads it from finished runs.
 8. `../20261230_CONFINED_STRENGTH/common_wall_bars.py` and `confined_columns.py` make the wall and coupling bars and the column tables. Then step 4 again with the new bar tables.
-9. `final_sizes.py <outputs> <results> <estimate table> <table of step 7> <recorded forces> <report folder> <column tables of step 8>` writes Excel, Word, figure and tables.
+9. `final_sizes.py <outputs> <results> <nonlinear review> <table of step 7> <recorded forces> <report folder> <column tables of step 8>` writes Excel, Word, figure and tables.
 10. `../20261230_OUTRIGGER_BEAMS/studio_and_revit.py studio <outputs>/OutriggerBeams/T3 M0` and `... revit <outputs>/OutriggerBeams/T3 M0` write the files for both Studios and Revit.
-   Trial 3 has no prepared nonlinear run, so its dampers come from Trial 1. The script first proves that nodes, braces and damper places are the same.
+   The files were written before Trial 3 had a nonlinear run, so their dampers come from Trial 1. The script first proves that nodes, braces and damper places are the same.
 
 ## Checks of the joints
 

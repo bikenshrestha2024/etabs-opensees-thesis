@@ -1,0 +1,11 @@
+member,compared,M0 Loma Prieta XY,M2 Kocaeli XY,M4 Loma Prieta XY,M5 Gorkha XY,M6 Gorkha XY,largest,run,storey,place
+Beams,Shear and torsion over the real strength of the hoops with the safety factor 0.75,0.941389,0.908528,0.946096,0.942754,0.876569,0.946096,M4 Loma Prieta XY,22,471
+Columns,Shear over the real strength of the hoops with the safety factor 0.75,0.590426,0.532916,0.556254,0.539121,0.46815,0.590426,M0 Loma Prieta XY,25,200
+Beams,"Shear and torsion over the design strength (with safety factors, below 1)",0.768264,0.786565,0.763573,0.912064,0.758658,0.912064,M5 Gorkha XY,13,287
+Columns,"Shear over the design strength (with safety factors, below 1)",0.5562,0.505741,0.515161,0.499293,0.433566,0.5562,M0 Loma Prieta XY,13,149
+Columns,Bending with axial force over the unconfined design strength,1.35663,1.20165,1.22619,1.01173,0.96237,1.35663,M0 Loma Prieta XY,25,193
+Columns,"Axial force over 0.40 fck Ag, IS 13920",1.10089,1.229453,1.251974,1.570588,1.526025,1.570588,M5 Gorkha XY,1,1010
+Steel plates,"Axial force, bending and shear over the real yield strength",0.995998,1.072198,0.865207,0.923855,0.922857,1.072198,M2 Kocaeli XY,1,X6_Z0-2.5_X6-8
+Coupling beams,Shear over the yield force of the hinge,1.000022,1.00002,1.000017,1.000019,1.000011,1.000022,M0 Loma Prieta XY,16,832
+Braces,Compression over the buckling load,,,1.077193,1.087839,1.087008,1.087839,M5 Gorkha XY,13,1236
+Braces,Tension over the yield force,,,1.021142,1.021811,1.009678,1.021811,M5 Gorkha XY,13,1233

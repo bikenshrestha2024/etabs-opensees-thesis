@@ -19,6 +19,7 @@ On 30 December 2026 the user pointed out that the grade is the unconfined streng
 - ACI 318-25 §A.7.2.2(c), p. 624, judges the moment of well tied columns by deformation. The strain check of the runs stays, use 0.15.
 - The axial force reaches 0.79 of 0.80 P0, ACI 318-25 §22.4.2, p. 440. The limit of IS 13920 §7.1, 0.40 fck Ag, is passed up to 1.6 times. It is a side reference for design forces.
 - The columns stay 1,300 × 1,300 mm in M45.
+- These nine windows belong to earlier buildings. With `T3` as third argument the script reads the finished runs of the final sizes: highest use 0.94 with confined concrete, 0 of 4,500 column ends over ([review](../20261231_NONLINEAR_STRENGTH/README.md)).
 
 ## M50
 

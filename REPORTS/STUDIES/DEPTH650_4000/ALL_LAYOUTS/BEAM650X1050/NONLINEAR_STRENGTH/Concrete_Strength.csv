@@ -1,0 +1,5 @@
+element,grade,plain_MPa,confined_low_MPa,confined_high_MPa
+Beams,M45,36.0,38.912985,58.222083
+Columns,M45,36.0,56.41044,62.638112
+Wall ends,M45,36.0,51.368445,62.13136
+Wall webs,M45,36.0,,

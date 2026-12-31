@@ -28,7 +28,10 @@ In both Studios and the main window press **Check all records** in the damped NL
 | Braces | Shortening after the buckling load, extension after tension yield | [ANSI/AISC 342-22 Table C3.4](buckling_braces.py.md), pp. 38–39, life safety, with the clear length of the brace design. Deformation check of NBC 105:2025 §9.3.3.2 |
 | Braces | Way from the longest to the shortest state. Side value | [Expected fracture of hollow tubes](buckling_braces.py.md#fracture), Ashwin Kumar and Sahoo 2018, p. 359. The model has no fracture |
 | Steel plates | Largest shear in the plate of a pier, from every accepted step | 0.9 × 0.6 Fy of the plate area, ANSI/AISC 341-22 Eq. H6-1, p. 9.1-126 |
-| Steel plates | Side value: axial force, bending and shear of the plate at the same time. Runs from 27 December 2026, 23:30, save them | 0.9 Fy lowered by the shear stress, M/Mp + (N/Np)² |
+| Steel plates | Largest vertical strain | 0.005 in compression and 0.01 in tension, the limits of the wall around the plate, ACI 318-25 §A.11.3.2.1(c) and (d), p. 630. The plate yields at 0.0017 |
+| Steel plates | Side value: axial force, bending and shear of the plate at the same time. Runs from 27 December 2026, 23:30, save them | 1.1 Fy without a safety factor (ANSI/AISC 341-22 Table A3.2, p. 9.1-6), lowered by the shear stress, M/Mp + (N/Np)². At 1 the plate yields |
+| Beams, columns | Side value: shear, for beams with torsion | Real strength: the hoops alone at their yield strength, at most 10√f'ce, ACI 318-25 §A.11.3.2, p. 630, §18.6.5.2, p. 333, §18.7.6.2.1, p. 340, and §22.5.1.2, p. 442 |
+| Walls | Side value: shear in the concrete of a plated pier, the total less the plate at the same moment | Expected strength 1.5 (2√f'ce + ρ fy) of the concrete, ACI 318-25 §A.11.3.2.1.1, p. 630 |
 | Coupling beams | Side value: shear. A beam whose hinges yield stays at 1.00 | Shear at which the hinge yields |
 | Columns | Side value: axial compression with gravity | 0.40 fck Ag, IS 13920:2016 §7.1, p. 7. It is written for factored design forces |
 | Braces | Tension and compression | Yield and buckling strength. A force near 1.0 means that the brace has reached its strength, not how far it went |
@@ -53,6 +56,16 @@ NBC 105:2025 §9.3.3.2, printed p. 48, judges members of a nonlinear run by thei
 The sources, the results and the options are in the [note on wall shear](../../../validation/20261225_WALL_SHEAR_NLTHA/README.md).
 
 The values of a run are kept beside it in `Record_Demands.json`, so a second call is fast. Nothing here is a design approval.
+
+## Real strengths in nonlinear runs
+
+User rule of 31 December 2026: every factor of a nonlinear run is given with the strength that the member really has. Bending and axial force use the confined concrete of the model, steel uses its real yield strength, and a member that may yield is judged by its strain or its rotation. The unconfined design strength belongs to the linear checks and appears in a nonlinear report only as a named reference.
+
+- `shear_strengths` keeps the design strength with safety factors. `expected_shear_strengths` gives the hoops at yield. Hoops do not raise the shear strength of concrete in the codes, so no confined value is given for shear.
+- `plate_strains` reads the vertical strain of the plate layer in every accepted step.
+- `concrete_share` subtracts the plate force from the pier force at the same moment. A run without saved plate forces has no row.
+
+The [review of the finished Trial 3 runs](../../../validation/20261231_NONLINEAR_STRENGTH/README.md) uses all of them.
 
 ## Effective depth in the Depth650 study
 

@@ -1,0 +1,20 @@
+member,compared,M0 Loma Prieta XY,M2 Kocaeli XY,M4 Loma Prieta XY,M5 Gorkha XY,M6 Gorkha XY,largest,run,storey,place
+Beams,Strain of the confined concrete,0.386441,0.439715,0.309544,0.323479,0.308674,0.439715,M2 Kocaeli XY,13,331
+Beams,Shear and torsion over the real strength of the hoops,0.706042,0.681396,0.709572,0.707065,0.657427,0.709572,M4 Loma Prieta XY,22,471
+Columns,Strain of the confined concrete,0.146949,0.148576,0.141358,0.147668,0.144576,0.148576,M2 Kocaeli XY,1,985
+Columns,Bending with axial force over the confined strength,0.94213,0.84259,0.85697,0.77675,0.71468,0.94213,M0 Loma Prieta XY,25,193
+Columns,Axial force over 0.80 P0,0.57347,0.5982,0.63461,0.76349,0.74191,0.76349,M5 Gorkha XY,14,8
+Columns,Shear over the real strength of the hoops,0.442819,0.399687,0.417191,0.40434,0.351113,0.442819,M0 Loma Prieta XY,25,200
+Shear walls,Strain of the confined wall ends,0.262525,0.264198,0.241361,0.246605,0.258017,0.264198,M2 Kocaeli XY,1,8928
+Shear walls,Vertical concrete strain over 0.005,0.412056,0.377933,0.383726,0.326411,0.340566,0.412056,M0 Loma Prieta XY,1,9562
+Shear walls,Vertical bar strain over 0.01,0.19358,0.186424,0.175176,0.169918,0.170304,0.19358,M0 Loma Prieta XY,1,6414
+Shear walls,"Shear of one pier, plate alone, with safety factors",0.614035,0.555247,0.66399,0.758566,0.6941,0.758566,M5 Gorkha XY,25,"Y12_Z95.8-99.6_X6-12, plate alone"
+Shear walls,Shear in the concrete over its real strength,0.747385,0.709838,0.736077,0.726709,0.703102,0.747385,M0 Loma Prieta XY,2,X12_Z4-6.5_X10-14
+Steel plates,Vertical strain over the wall limits,0.407046,0.372522,0.378894,0.323294,0.337369,0.407046,M0 Loma Prieta XY,1,X12_Z0-2.5_X10-14
+Steel plates,"Shear, with safety factor",0.285486,0.250225,0.290327,0.30992,0.293625,0.30992,M5 Gorkha XY,2,Y12_Z4-8_X6-12
+Coupling beams,Rotation over the start of strength loss,0.221466,0.20651,0.171957,0.193539,0.117608,0.221466,M0 Loma Prieta XY,16,832
+Braces,Shortening over the limit,,,0.114062,0.215028,0.063009,0.215028,M5 Gorkha XY,13,1232
+Braces,Extension over the limit,,,0.005826,0.021434,0.0,0.021434,M5 Gorkha XY,13,1233
+Dampers,"Force over the rating, with margins",,0.876648,0.726132,,0.816124,0.876648,M2 Kocaeli XY,13,X
+Dampers,"Stroke over the rating, with margins",,0.327524,0.317339,,0.312354,0.327524,M2 Kocaeli XY,13,Y
+Storeys,Drift over 2.5 %,0.376633,0.30717,0.365887,0.356555,0.370951,0.376633,M0 Loma Prieta XY,21,Y

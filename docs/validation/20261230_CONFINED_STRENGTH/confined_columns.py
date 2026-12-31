@@ -1,6 +1,8 @@
-"""Installed columns of nine finished short runs against plain and hoop-confined strength. No earthquake run starts here.
+"""Installed columns of finished short runs against plain and hoop-confined strength. No earthquake run starts here.
 
-    python -B docs/validation/20261230_CONFINED_STRENGTH/confined_columns.py <outputs folder> <new result folder>
+    python -B docs/validation/20261230_CONFINED_STRENGTH/confined_columns.py <outputs folder> <new result folder> [T3]
+
+Without ``T3`` it reads the nine windows of the earlier buildings, with it the finished runs of the final sizes.
 
 Each cage is bent in OpenSees with the materials of the nonlinear model, once with plain and once with confined concrete
 (``member_strengths.bend``). The saved N, My and Mz of every column end are then compared with both.
@@ -11,6 +13,7 @@ from __future__ import annotations
 
 from concurrent.futures import ProcessPoolExecutor
 import csv
+import hashlib
 import json
 from pathlib import Path
 import sys
@@ -72,10 +75,28 @@ def _bend(job):
     return dict(cage=key, fck_MPa=grade, core="confined" if confined else "plain", axial_kN=axial, moment_kNm=moment, ended_by=ended)
 
 
+FINAL_RUNS = "OutriggerBeams/T3/Critical"
+
+
+def final_runs(outputs):
+    """The finished runs with the final sizes, in the form of ``columns52.sources``."""
+    rows = []
+    for file in sorted((outputs / FINAL_RUNS / "Runs").glob("*/Finished.json")):
+        done = json.loads(file.read_bytes())
+        job = json.loads((file.parent / "Identity.json").read_bytes())["job"]
+        plan = job["plan"]
+        history = file.parent / done["run"] / "NONLINEAR_RC" / plan["orientation"]
+        columns = json.loads((history / "Member_History_Index.json").read_bytes())["columns"]
+        rows.append(dict(job=file.parent.name, variant="T3", layout=job["layout"], axis=plan["orientation"], event=plan["event"], finished_sha256=hashlib.sha256(file.read_bytes()).hexdigest(),
+                         states=done["gate"]["accepted_states"], samples=(history / "Member_History.f32").stat().st_size // 4 // columns))
+    return rows
+
+
 def _load(outputs, run):
     sys.path[:0] = [str(HERE.parent / "20261230_REVIEW52")]
     import columns52 as old
 
+    old.LOCATIONS.setdefault("T3", FINAL_RUNS)
     return old, old.load(outputs, run)
 
 
@@ -126,11 +147,11 @@ def write(path, rows):
         table.writerows({k: round(v, 5) if isinstance(v, float) else v for k, v in row.items()} for row in rows)
 
 
-def main(outputs, target):
+def main(outputs, target, which=""):
     sys.path[:0] = [str(HERE.parent / "20261230_REVIEW52")]
     import columns52 as old
 
-    runs = old.sources(outputs)
+    runs = final_runs(outputs) if which == "T3" else old.sources(outputs)
     held = cages(outputs, next(r for r in runs if r["layout"] == "M5"))
     with ProcessPoolExecutor(12) as pool:
         bent = list(pool.map(_bend, [(k, g, c, n, s) for k, (s, _) in held.items() for g in GRADES for c in (False, True) for n in axial_forces(s)]))
@@ -157,4 +178,4 @@ def main(outputs, target):
 
 
 if __name__ == "__main__":
-    main(*(Path(a).resolve() for a in sys.argv[1:3]))
+    main(*(Path(a).resolve() for a in sys.argv[1:3]), *sys.argv[3:4])

@@ -288,7 +288,7 @@ class SizingValueTests(unittest.TestCase):
 
     def test_axial_force_bending_and_shear_of_the_plate_count_at_the_same_time(self):
         import numpy as np
-        area, yielding = 2000. * 36., .9 * 345.
+        area, yielding = 2000. * 36., 1.1 * 345.        # expected yield, AISC 341-22 Table A3.2
         forces = np.zeros((3, 1, 3))
         forces[0, 0] = (0., yielding * area / 1e3, 0.)                          # all of the axial strength
         forces[1, 0] = (0., 0., .5 * yielding * 36 * 2000 ** 2 / 4 / 1e6)       # half of the bending strength, at another time
@@ -298,7 +298,60 @@ class SizingValueTests(unittest.TestCase):
         (check, _, pier, use, limit), = r.plate_forces(run, dict(walls=[dict(pier="P_Z0-2_X6-8", length_mm=2000., plate_mm=36.), dict(pier="P", length_mm=2000., plate_mm=36.)]))
         self.assertEqual((check, pier, limit), ("plate_use", "P", 1.))
         self.assertAlmostEqual(use, 1.)
-        self.assertTrue(r.CHECKS["plate_use"].side and not r.CHECKS["plate_shear"].side)
+        self.assertTrue(r.CHECKS["plate_use"].side and not r.CHECKS["plate_shear"].side and not r.CHECKS["plate_strain"].side)
+
+    def test_the_plate_is_judged_by_the_vertical_strain_of_the_wall_around_it(self):
+        """Steel does not fail when it yields. The limits are those of the wall: 0.005 where it is pressed and 0.01 where it is pulled."""
+        import numpy as np
+        peaks = np.zeros((3, 2, 32))
+        peaks[0, 0, 1], peaks[1, 0, 9] = -.0019, .0021           # least and largest vertical strain of two Gauss points of the first plate
+        peaks[0, 1, 1], peaks[1, 1, 17] = -.0001, .0060
+        row = dict(tags=[8000000, 8000001], file="Wall_Plate_Peak_Strain.out")
+        run = dict(data=Path("none"), index=dict(native=[row]))
+        shells = {0: ("P", 1, 1., 1.), 1: ("Q", 2, 1., 1.)}
+        with mock.patch("components.nonlinear_time_history.full_recorders.read_peaks", return_value=(row, peaks)):
+            found = {(pier, storey): (check, strain, limit) for check, storey, pier, strain, limit in r.plate_strains(run, shells)}
+        self.assertEqual(found, {("P", 1): ("plate_strain", .0019, .005), ("Q", 2): ("plate_strain", .0060, .01)})
+        self.assertEqual(r.plate_strains(dict(data=Path("none"), index=dict(native=[])), shells), [])
+
+    def test_the_concrete_is_judged_by_the_shear_that_it_carries(self):
+        """Plate and concrete share the shear at every instant. The two peaks do not meet."""
+        import numpy as np
+        from components.nonlinear_time_history import aci_wall_shear
+        forces = np.zeros((2, 1, 2))
+        forces[0, 0], forces[1, 0] = (9000., 3000.), (-8000., 0.)
+        members = mock.Mock(index=dict(groups=[dict(category="PIER")]))
+        members.group.return_value = (["P@4"], ["V_kN", "V_PLATE_kN"], forces)
+        run = dict(index=dict(storey_base_z_m=[0., 4.]), members=members)
+        wall = dict(pier="P", length_mm=2000., thickness_mm=600., plate_mm=36., fck_MPa=45., horizontal_ratio=.0105)
+        (check, storey, pier, stress, limit), = r.concrete_share(run, dict(steel_fy_MPa=550., walls=[wall]))
+        self.assertEqual((check, storey, pier), ("wall_concrete_share", 2, "P"))
+        self.assertAlmostEqual(stress, 8000e3 / (2000 * 564))
+        self.assertAlmostEqual(limit, aci_wall_shear.limit(45., 550., .0105, single=True).expected)
+        self.assertTrue(r.CHECKS["wall_concrete_share"].side)
+        self.assertEqual(r.concrete_share(run, dict(steel_fy_MPa=550., walls=[dict(wall, plate_mm=None)])), [])
+
+
+class ExpectedShearTests(unittest.TestCase):
+    """Hoop confinement does not raise a shear strength. The real strength without safety factors does show the reserve."""
+
+    def test_the_expected_shear_strength_is_that_of_aci(self):
+        """The hoops carry all of the shear, because the concrete of a yielding end does not count."""
+        made = dict(design(), steel_fy_MPa=550.)
+        beam, column = made["beams"][0], made["columns"][0]
+        beam.update(depth_mm=1150., width_mm=950., fck_MPa=45., top_effective_mm=1085., bottom_effective_mm=1060., hoops=dict(HOOPS, provided_mm2_per_m=8042.5))
+        column.update(fck_MPa=45.)                               # 1,100 mm wide, effective depth 1,000 mm
+        psi = 4.4482216152605 / 25.4 ** 2
+        root = (1.3 * 36 * psi) ** .5
+        found = r.expected_shear_strengths(made)
+        self.assertAlmostEqual(found[100008], 8.0425 * 550 * 1060 / 1e3, places=3)
+        self.assertAlmostEqual(found[100003], 2. * 550 * 1000 / 1e3, places=3)
+        beam["hoops"].update(provided_mm2_per_m=30000.)          # more hoops do not help once the concrete struts crush
+        self.assertAlmostEqual(r.expected_shear_strengths(made)[100008], 10 * root * 950 * 1060 / 1e3, places=3)
+
+    def test_it_only_informs_and_the_design_strength_decides(self):
+        self.assertTrue(all(r.CHECKS[k].side for k in ("beam_shear_expected", "column_shear_expected")))
+        self.assertFalse(any(r.CHECKS[k].side for k in ("beam_shear", "beam_shear_torsion", "column_shear")))
 
     def test_a_column_is_compared_with_the_axial_limit_as_a_side_value(self):
         frames = mock.Mock(rows=[dict(element=r.FRAME_TAG + 2, storey=1, member="7", compression_kN=20000.), dict(element=5, storey=1, member="x", compression_kN=1.)])
@@ -399,7 +452,7 @@ class SizeTests(unittest.TestCase):
     def test_side_values_are_named(self):
         """A rule of the linear design or a strength without the plate informs, but another check decides."""
         self.assertEqual({k for k, c in r.CHECKS.items() if c.side}, {"wall_shear", "wall_shear_storey_concrete", "wall_shear_pier_concrete", "wall_bars_concrete", "brace_tension", "brace_compression", "brace_fracture",
-                                                                              "column_axial", "coupling_shear", "plate_use"})
+                                                                              "column_axial", "coupling_shear", "plate_use", "beam_shear_expected", "column_shear_expected", "wall_concrete_share"})
         row = dict(records=8, max=1.2, mean=.8, by_event=dict(Kobe=1.2))
         self.assertEqual(r.verdict(row, side=True), "Side value. Above the limit in Kobe")
         self.assertEqual(r.verdict(dict(row, max=.9), side=True), "Side value. Enough in every record")
