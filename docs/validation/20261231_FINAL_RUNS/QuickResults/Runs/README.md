@@ -1,0 +1,9 @@
+# Finished nonlinear runs of the Trial 3 (final sizes) building
+
+**1 of 126 short intervals are finished.** Every deciding check of all finished runs is met.
+
+Each run has its own page with values, checks, code clauses, figures and data. The list is made again after every finished run. [Table as CSV](../Runs.csv).
+
+| Run | Top X, Y (mm) | Drift X, Y (%) | Base shear X, Y (MN) | Highest use | Check |
+| --- | --- | --- | --- | --- | --- |
+| [M0 Chi-Chi YX part 1](001_M0_Chi-Chi_YX/README.md) | 408, 687 | 0.62, 0.86 | 64.2, 57.8 | **0.71** | Beams: shear and torsion against the real strength of the hoops |
