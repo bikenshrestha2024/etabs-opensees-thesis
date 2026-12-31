@@ -1,0 +1,12 @@
+{
+  "bytes": 370943695,
+  "finished_sha256": "19db91ab65ecb01ef21e24704f93ee25c5a88d8cf0b5a67de9b953f0d9aafb82",
+  "job": "OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1",
+  "model_sha256": "167d86f4dc1cda28daed6b55414124279a28734b043e32d4258ff7577efc2f23",
+  "read_back_utc": "2026-12-31T00:41:41.612147+00:00",
+  "run": "M2_Kocaeli_XY_ULS_1",
+  "scope": "M2 T3 Kocaeli XY short diagnostic. The original automatic reports are preserved unchanged as evidence. Use Review 59 for reconciled checks and interpretation. Member acceptance remains separate.",
+  "sha256": "42d5e601e2df0e6f38c923c172795c4e928303f6cacf4bbba868435ab667dc71",
+  "sources_sha256": "c9aaacab9255f640147f43f280357c99a8f1c12c260c3c19a0df3705c517ea0b",
+  "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/trial_OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1_1862a028f4de.zip"
+}

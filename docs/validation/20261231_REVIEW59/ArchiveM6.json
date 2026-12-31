@@ -1,0 +1,12 @@
+{
+  "bytes": 380026628,
+  "finished_sha256": "30b309b8106f7cdb62b155af7df1ab341b414b0fac05798657d0cdbc1a510635",
+  "job": "OutriggerBeamsT3_M6_Gorkha_XY_ULS_1",
+  "model_sha256": "288743749b41bd936f19ae0ab7859470484e091e6100a52fc5139f39e88f0322",
+  "read_back_utc": "2026-12-31T00:39:38.961623+00:00",
+  "run": "M6_Gorkha_XY_ULS_1",
+  "scope": "M6 T3 Gorkha XY short diagnostic. The original automatic reports are preserved unchanged as evidence. Use Review 59 for reconciled checks and interpretation. Member acceptance remains separate.",
+  "sha256": "bf5fadc21a8b33d16f3c002d8a1564406a9ee9f1b502a471b600fedc55701ca2",
+  "sources_sha256": "847361f03c01c223c7a651d22c789f617fe83d96c08b60b64947837e299e3e04",
+  "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/trial_OutriggerBeamsT3_M6_Gorkha_XY_ULS_1_1ad5e8c6852a.zip"
+}

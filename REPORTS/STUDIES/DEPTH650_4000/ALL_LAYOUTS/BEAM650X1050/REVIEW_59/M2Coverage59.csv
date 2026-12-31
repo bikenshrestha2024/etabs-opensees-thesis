@@ -1,0 +1,2 @@
+job,states,matched_samples,unsampled,beam_segments,beams,beam_yield_flags,receiver_count,columns,pmm_points,pmm_flags,pmm_ends,pmm_columns,dynamic_joint_history,braces,devices,work_sign,closure_error
+OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,3096,376,2720,3300,750,596,10,450,338400,87,5,5,UNAVAILABLE,0,20,UNVERIFIED,5.163351653759251e-05
