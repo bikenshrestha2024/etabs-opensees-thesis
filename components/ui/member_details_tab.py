@@ -149,7 +149,7 @@ class MemberDetails:
     def say(self, text=""):
         """Show a message, or what the strengths mean. [REF docs/source/components/ui/member_details_tab.py.md]"""
         self.note.configure(text=text or "Grade M45 is the cube strength. NLTHA uses the cylinder strength: 36 MPa in the cover and the higher confined strength inside the hoops. "
-                                         "Gravity, ESM and MRSM use the design stresses. Drawings show the bars of the model. Bends, laps and the exact place of inner legs belong to the detailing.")
+                                         "Gravity, ESM and MRSM use the design stresses. Drawings show the bars as they have to be built. A row names every place where the running NLTHA differs. Hooks, laps and end plates belong to the detailing.")
 
     def draw(self, loop):
         """Draw the chosen view. [REF docs/source/components/ui/member_details_tab.py.md]"""
