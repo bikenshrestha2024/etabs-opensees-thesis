@@ -3,10 +3,10 @@
 [Module](../../../../components/ui/common_revit.py) · [Tests](../../../../tests/test_common_revit.py) · [Common sizes](../model/common_sections.py.md) · [Geometry writer](r90_revit.py.md)
 
 ```powershell
-python -m components.ui.common_revit "PATH_TO_Depth650_4000/Cases"
+python -m components.ui.common_revit "PATH_TO_OutriggerBeams/T3/Cases"
 ```
 
-This writes one complete IFC file for each layout M0 to M6 into `REPORTS/ALL_LAYOUTS/Revit` of the study. It only reads the saved models and starts neither Revit nor OpenSees. The review uses 4 m storeys and reads the beam sizes from each exported model. It rejects different sets of widths across layouts.
+This writes one complete IFC file for each layout M0 to M6 into `REPORTS/ALL_LAYOUTS/Revit` of the study. It only reads the saved models and starts neither Revit nor OpenSees. It reads the storey heights and the beam sizes from each exported model and rejects sizes that differ between layouts.
 
 ## Open it in Revit
 
@@ -19,9 +19,9 @@ This writes one complete IFC file for each layout M0 to M6 into `REPORTS/ALL_LAY
 | Member | Number | Size |
 |---|---:|---|
 | Columns | 450 | 1,300 mm square |
-| Beams | 750 | 650 to 1,100 mm wide by 1,050 mm deep, by location |
+| Beams | 750 | 650 × 1,050 mm, 650 × 950 mm and 950 × 1,150 mm, by storey |
 | Slabs | 350 | 140 mm |
-| Wall piers, each with one steel plate | 225 | 600 mm with 36 mm in the middle |
+| Wall piers, each with one steel plate | 225 | 600 mm with 55 mm in the middle in storeys 1 to 5 and 36 mm above |
 | Coupling beams | 100 | 600 × 1,500 mm |
 | Steel braces | 0 to 112 | round tube 406.4 × 20 mm, no ribs |
 | Dampers | 0 to 40 | axis only |

@@ -22,6 +22,7 @@ import numpy as np
 from components.inputs.output_contract import atomic_json
 from components.nonlinear_time_history import material_states, member_states, report_figures, report_tables, result_book
 from components.nonlinear_time_history.result_book import AXES, COLOURS, INK, MUTED, SCOPE
+from components.sections import concrete_grade
 from components.validation import report_folder, report_sources
 
 FOLDER = "RUN_REPORT"
@@ -692,11 +693,11 @@ class _Word:
                 ("stroke_mm", "Displacement (mm)", ".1f", 1.3), ("velocity_m_s", "Velocity (m/s)", ".3f", 1.1), ("energy_kJ", "Energy (kJ)", ",.0f", 1)))
         if "Concrete strengths" in tables:
             self.heading("Unconfined and confined strength")
-            self.text("The cover and the wall webs are unconfined. The hoops confine the core of the beams and columns, the wall ends and the diagonals of the coupling beams. "
+            self.text(concrete_grade.BASIS_NOTE + " The cover and the wall webs are unconfined. The hoops confine the core of the beams and columns, the wall ends and the diagonals of the coupling beams. "
                       "The design checks for gravity, ESM and MRSM use the lower design stress. The nonlinear model uses the unconfined and confined strengths below. "
                       "The value for the coupling beam diagonals informs only, because their small cage lies outside the tests behind the formula. Their strength comes from the diagonal bars.")
             write = lambda r, low, high, style: "–" if r[low] is None else format(r[low], style) if abs(r[high] - r[low]) < .05 else f"{r[low]:{style}} to {r[high]:{style}}"
-            self.table("Concrete of every member size", ("Members", "Size (mm)", "Hoops (mm)", "Design stress (MPa)", "Unconfined (MPa)", "Confined (MPa)", "Unconfined lost at (%)", "Hoops break at (%)"),
+            self.table("Concrete of every member size", ("Members", "Size (mm)", "Hoops (mm)", "Design stress (MPa)", "Unconfined, cylinder (MPa)", "Confined, cylinder (MPa)", "Unconfined lost at (%)", "Hoops break at (%)"),
                        [(r["element"], r["size"], r["hoops"], f"{r['design_MPa']:.1f}", f"{r['cylinder_MPa']:.1f}", write(r, "fcc_low_MPa", "fcc_high_MPa", ".1f"), f"{r['lost_pct']:.2f}",
                          write(r, "ecu_low_pct", "ecu_high_pct", ".2f")) for r in tables["Concrete strengths"].rows], (1.6, 1.3, 1.5, 1, 1, 1.3, 1, 1.2), (0, 1, 2))
             if "Section strengths" in tables:

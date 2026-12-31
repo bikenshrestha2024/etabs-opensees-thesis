@@ -54,7 +54,8 @@ def prediction(data, px, py, stop=16):
 
     x, y, peaks, c = data
     bb = hinge_for_demand(
-        vu_kN=2718.577, fck_mpa=45, fy_mpa=500, alpha_deg=29.25, rigidity=20
+        vu_kN=2718.577, fck_mpa=45, fy_mpa=500, alpha_deg=29.25, rigidity=20,
+        fc_cylinder_mpa=45,    # as in the saved fit, which put the cube strength here
     )["backbone"]
     # Normalize the representative post-yield chord rotations by span and retain the 20:1 stiffness ratio.
     a, b = [(s - bb["points"][0][0]) / 2 for s, f in bb["points"][1:]]

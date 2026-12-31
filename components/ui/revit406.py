@@ -228,11 +228,11 @@ def _submit(session, name):
 
 def _current_data(case):
     """Verify the same saved model, assignment counts and section names as the Studio."""
-    from components.model.common_sections import CURRENT_STUDY, FRAMES, PLATE, case_differences
+    from components.model.common_sections import CASES, CURRENT_STUDY, beam_schedule, case_differences, plate_schedule
     from components.ui.common_revit import page
 
     layout = case.root.name
-    if layout not in LAYOUTS or case.root.parent.name != CURRENT_STUDY or case_differences(case.root):
+    if layout not in LAYOUTS or not case.root.parent.match(CASES[CURRENT_STUDY]) or case_differences(case.root):
         raise ValueError("Refresh the current M0–M6 assembly before opening Revit.")
     index = page(case)
     if not index:
@@ -243,10 +243,11 @@ def _current_data(case):
         rb"(?m)^#\d+=IFC(?:BEAM|COLUMN|SLAB|PLATE|WALL|MEMBER|BUILDINGELEMENTPROXY)"
         rb"\('([^']+)',#\d+,'([^']+)',\$,'([^']+)',", data)
     actual = Counter(kind.decode("ascii") for _, _, kind in members)
+    beams = Counter({f" Beam {w}*{d}'": sum(beam_schedule(k).get((w, d), 0) for k in range(1, 26)) for k in range(1, 26) for w, d in beam_schedule(k)})
+    plates = Counter(f" Steel {1000 * t:g} mm'" for t in plate_schedule() for _ in range(9))          # nine wall piers in every storey
     if (actual != _expected(layout) or len({guid for guid, _, _ in members}) != len(members)
             or data.count(b"=IFCBUILDINGSTOREY(") != 25
-            or data.count((" " + next(iter(FRAMES["BEAM"])) + "'").encode()) != actual["BEAM"]
-            or data.count(f" Steel {1000 * PLATE:g} mm'".encode()) != actual["PLATE"]
+            or any(data.count(name.encode()) != n for name, n in (beams | plates).items())
             or data.count(b" CHS 406.4x20 mm'") != actual["BRACE"]):
         raise ValueError(f"Revit member or section mismatch in {layout}.")
     return path, data
@@ -318,8 +319,8 @@ def _main():
     parser.add_argument("colour", choices=COLOURS, default="Parts", nargs="?")
     parser.add_argument("--net-folder", type=Path)
     args = parser.parse_args()
-    from components.model.common_sections import CURRENT_STUDY
-    if args.study.resolve().name == CURRENT_STUDY:
+    from components.model.common_sections import CASES, CURRENT_STUDY
+    if args.study.resolve().match(CASES[CURRENT_STUDY]):
         if args.net_folder or args.colour != "Parts":
             parser.error("Use the current model's Parts view without an archive override.")
         from components.ui.opensees_studio_case import load_case

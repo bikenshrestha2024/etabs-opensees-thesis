@@ -33,7 +33,7 @@ class T(unittest.TestCase):
         self.assertEqual(H.stiffness_factors(2.0, "NAISH")[0], 0.15)
 
     def test_backbone_shape(self):
-        b = H.shear_hinge_backbone(vn_kN=1500, ln_m=2.0, depth_m=1.5, tw_m=0.6, fc_mpa=55.8, k_beam_kN_per_m=7.0e5)
+        b = H.shear_hinge_backbone(vn_kN=1500, ln_m=2.0, depth_m=1.5, tw_m=0.6, fc_cylinder_mpa=55.8, k_beam_kN_per_m=7.0e5)
         (s1, f1), (s2, f2), (s3, f3) = b["points"]
         self.assertTrue(s1 < s2 < s3)
         self.assertEqual(f1, f2)

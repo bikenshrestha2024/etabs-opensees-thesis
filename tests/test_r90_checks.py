@@ -77,7 +77,8 @@ def test_trial_pinching_only_on_nonlinear_hinge():
 def test_same_monotonic_response_and_different_reloading():
     ops = pytest.importorskip("openseespy.opensees")
     points = hinge_for_demand(
-        vu_kN=2718.577, fck_mpa=45, fy_mpa=500, alpha_deg=29.25, rigidity=20
+        vu_kN=2718.577, fck_mpa=45, fy_mpa=500, alpha_deg=29.25, rigidity=20,
+        fc_cylinder_mpa=45,    # as in the saved table, which put the cube strength here
     )["backbone"]["points"]
     rows = table("PinchingLoop")
     amp = 0.6 * points[1][0]

@@ -12,6 +12,7 @@ import math
 
 from components.nbc105.annex_a_rc_detailing import coupling_beam_diagonal_required
 from components.sections import coupling_beam_hinge as H
+from components.sections.concrete_grade import cylinder_strength
 
 # [REF NBC105-2025 Annex A equations 5.5.2(a,b), §§5.5(2)(b), 5.5(3), printed pp. 78–79]
 TRIGGER_COEFF = 0.1
@@ -119,8 +120,11 @@ def diagonal_design(*, vu_kN, fck_mpa, fy_mpa, alpha_deg, ln_m, depth_m, tw_m,
 
 
 def hinge_for_demand(*, vu_kN, fck_mpa, fy_mpa, alpha_deg, ln_m=2.0, depth_m=1.5, tw_m=0.6,
-                     e_kpa=33541020.0, nu=0.2, basis="TBI", tau_ve_mpa=None, rigidity=200.0):
-    """Candidate strength for a research hinge. Modal demand is only a sizing proxy.
+                     e_kpa=33541020.0, nu=0.2, basis="TBI", tau_ve_mpa=None, rigidity=200.0, fc_cylinder_mpa=None):
+    """Candidate strength for a research hinge. Modal demand is only a sizing proxy. ``fck_mpa`` is the cube strength, as NBC 105 uses it.
+
+    The rotation limits of the hinge come from an American table, so they get the cylinder strength. ``fc_cylinder_mpa`` replaces it only to
+    repeat an archived result: until 31 December 2026 the cube strength stood in its place.
 
     [REF components/sections/coupling_beam_hinge.py shear_hinge_backbone]
     """
@@ -128,6 +132,6 @@ def hinge_for_demand(*, vu_kN, fck_mpa, fy_mpa, alpha_deg, ln_m=2.0, depth_m=1.5
                         ln_m=ln_m, depth_m=depth_m, tw_m=tw_m, tau_ve_mpa=tau_ve_mpa)
     bf, sf = H.stiffness_factors(ln_m / depth_m, basis)
     kb = H.beam_shear_stiffness(e_kpa=e_kpa, nu=nu, ln_m=ln_m, depth_m=depth_m, tw_m=tw_m, bending_factor=bf, shear_factor=sf)
-    bb = H.shear_hinge_backbone(vn_kN=d["vn_nominal_kN"], ln_m=ln_m, depth_m=depth_m, tw_m=tw_m, fc_mpa=fck_mpa, k_beam_kN_per_m=kb,
+    bb = H.shear_hinge_backbone(vn_kN=d["vn_nominal_kN"], ln_m=ln_m, depth_m=depth_m, tw_m=tw_m, fc_cylinder_mpa=fc_cylinder_mpa or cylinder_strength(fck_mpa), k_beam_kN_per_m=kb,
                                 rigidity=rigidity)
     return dict(design=d, backbone=bb, k_beam_kN_per_m=kb, stiffness_basis=basis)

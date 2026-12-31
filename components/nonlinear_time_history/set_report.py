@@ -15,6 +15,7 @@ import numpy as np
 
 from components.nonlinear_time_history import record_demands, result_book, run_page, run_report
 from components.nonlinear_time_history.report_tables import Column, Table
+from components.sections import concrete_grade
 
 METHODS = dict(Gravity="Gravity", ESM_SLS="ESM, SLS", ESM_ULS="ESM, ULS", MRSM_SLS="MRSM, SLS", MRSM_ULS="MRSM, ULS")
 KINDS = ("Storeys", "Beams", "Columns", "Walls", "Steel plates", "Coupling beams", "Braces", "Dampers")
@@ -205,9 +206,9 @@ def _first(found, key):
 def _strength_tables(found):
     concrete = Table("Concrete strengths", "Unconfined and confined concrete of every member size", (
         Column("layouts", "Layouts", "@"), Column("element", "Members", "@"), Column("size", "Size (mm)", "@"), Column("hoops", "Hoops (mm)", "@"), Column("fck_MPa", "Cube strength (MPa)"),
-        Column("design_MPa", "Design stress (MPa)"), Column("cylinder_MPa", "Unconfined strength (MPa)"), Column("fcc_low_MPa", "Confined strength, lowest (MPa)"),
+        Column("design_MPa", "Design stress (MPa)"), Column("cylinder_MPa", "Unconfined cylinder strength (MPa)"), Column("fcc_low_MPa", "Confined strength, lowest (MPa)"),
         Column("fcc_high_MPa", "Confined strength, highest (MPa)"), Column("lost_pct", "Unconfined concrete lost at (%)", "0.00"), Column("ecu_low_pct", "Hoops break at, lowest (%)", "0.00")),
-        _first(found, "concrete"), "Confined concrete after Mander et al. 1988, doi:10.1061/(ASCE)0733-9445(1988)114:8(1804). The value for the coupling beam diagonals informs only.")
+        _first(found, "concrete"), concrete_grade.BASIS_NOTE + " Confined concrete after Mander et al. 1988, doi:10.1061/(ASCE)0733-9445(1988)114:8(1804). The value for the coupling beam diagonals informs only.")
     sections = Table("Section strengths", "Strength of the governing sections with unconfined and with confined concrete", (
         Column("layouts", "Layouts", "@"), Column("element", "Members", "@"), Column("size", "Size (mm)", "@"), Column("member", "Member", "@"), Column("direction", "Bending", "@"),
         Column("plain_axial_kN", "Axial strength, unconfined (kN)", "#,##0"), Column("confined_axial_kN", "Axial strength, confined core alone (kN)", "#,##0"),

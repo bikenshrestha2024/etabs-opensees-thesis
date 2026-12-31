@@ -24,7 +24,7 @@ def _plated():
 def test_every_member_type_has_one_clear_size():
     cells = {name: (size, note) for name, size, note in panel.size_cells(_plated(), braces=["M1", "M3"], dampers={"M2": 20, "M6": 40})}
     assert list(cells) == ["Beams", "Columns", "Shear walls", "Steel plate", "Coupling beams", "Steel braces", "Dampers (FVD)"]
-    assert cells["Beams"] == ("480 × 1,000", "wider at storey 13: up to 900 × 1,000")
+    assert cells["Beams"] == ("480 × 1,000", "900 × 1,000 at storey 13")
     assert cells["Columns"][0] == "1,100 × 1,100" and cells["Shear walls"][0] == "600"
     assert cells["Steel plate"] == ("36", "inside every wall pier")
     assert cells["Coupling beams"] == ("600 × 1,500", "clear span 2,000")
@@ -41,12 +41,12 @@ def test_each_element_shows_unconfined_beside_confined():
     rows = panel.strength_rows(_plated())
     assert list(rows) == ["Beams", "Columns", "Shear walls", "Coupling beams", "Steel plate", "Steel braces", "Dampers (FVD)"]
     beam = {r["item"]: r for r in rows["Beams"] if r["size"] == "480 × 1000"}
-    concrete = beam["Concrete strength (MPa)"]
+    concrete = beam["Concrete cylinder strength (MPa)"]
     assert concrete["unconfined"] == "36.0" and float(concrete["confined"].split()[0]) > 36
     moment = beam["Moment strength, hogging (kN·m)"]
     assert float(moment["confined"].replace(",", "")) > 1000 and "1,660" in moment["remark"]
     assert float(beam["Bending beyond yield, hogging (times)"]["confined"]) > float(beam["Bending beyond yield, hogging (times)"]["unconfined"])
-    web, = [r for r in rows["Shear walls"] if r["item"].startswith("Web concrete strength")]
+    web, = [r for r in rows["Shear walls"] if r["item"].startswith("Web concrete cylinder strength")]
     assert web["confined"] == "no hoops"
 
 
@@ -87,3 +87,14 @@ def test_the_drop_downs_change_the_table():
 def test_many_kinds_of_hoops_are_given_as_a_range():
     assert panel.hoop_text("12@75") == "Hoops 12 mm at 75 mm"
     assert panel.hoop_text("10@75, 10@100, 16@300") == "Hoops 10 to 16 mm at 75 to 300 mm"
+
+
+def test_the_sizes_of_trial_3_are_listed_with_their_storeys():
+    from itertools import accumulate
+
+    from components.model import common_sections as common
+
+    levels = [z / 1000 for z in accumulate(common.STOREY_MM)]
+    beams = [dict(width_mm=w, depth_mm=d, z_m=levels[k - 1]) for k in range(1, 26) for (w, d), n in common.beam_schedule(k).items() for _ in range(n)]
+    cells = {name: rest for name, *rest in panel.size_cells(dict(beams=beams, columns=[dict(size_mm=1300)], walls=[], coupling_beams=[]))}
+    assert tuple(cells["Beams"]) == ("650 × 1,050", "650 × 950 at storeys 14 to 24; 950 × 1,150 at storeys 12, 13 and 25")

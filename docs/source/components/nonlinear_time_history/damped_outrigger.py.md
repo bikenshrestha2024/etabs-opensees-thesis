@@ -6,6 +6,8 @@ Runs a linked ground-motion pair on a saved M0 to M6 case with the reviewed FVD 
 
 ## Model
 
+Since 31 December 2026 this shared runner starts no run of `Depth650_4000`, which is an archive, nor of Trial 3, whose bars are installed by the steps of [Review 57](../../../validation/20261230_REVIEW57/README.md). The next lines describe the saved runs of `Depth650_4000`.
+
 When `member_scope.study` is `Depth650_4000`, nonlinear RC requires a saved Fe550 reinforcement design matching both the model and configuration hashes. The runner rejects templates, missing schedules and invalid P36 wall assignments before sizing hinges. It checks the design copy retained with the run, including the 225 gross 600 mm piers with 564 mm concrete and 36 mm steel, then builds the [scheduled boundary map](wall_boundary_mapping.py.md) from the checked wall rows. Other studies keep their existing mesh-based boundary selection. The complete model and reinforcement remain research inputs.
 
 - 32 physical supports. The 44 shear-wall base points stay mesh points and are not fixed.

@@ -184,7 +184,7 @@ def run_all(refines=(1, 2)):
     return dict(status="ELASTIC_DIAGNOSTIC_NOT_ACCEPTANCE", cases=cases, element_check=dispbeam_ignores_shear())
 
 
-def run_hinge_pushover(vn_kN, *, refine=1, basis="TBI", target_drift=0.02, steps=400, fc_mpa=55.8):
+def run_hinge_pushover(vn_kN, *, refine=1, basis="TBI", target_drift=0.02, steps=400, fc_cylinder_mpa=55.8):
     """[REF docs/source/components/nonlinear_time_history/coupling_beam_probe.py.md]
 
     Monotonic displacement-controlled pushover of the probe with the lintel as beam + mid-span shear hinge (literature backbone, Vn an input).
@@ -197,7 +197,7 @@ def run_hinge_pushover(vn_kN, *, refine=1, basis="TBI", target_drift=0.02, steps
     ln = 2.0
     bf, sf = H.stiffness_factors(ln / LINTEL_DEPTH, basis)
     kb = H.beam_shear_stiffness(e_kpa=E_KPA, nu=NU, ln_m=ln, depth_m=LINTEL_DEPTH, tw_m=T_M, bending_factor=bf, shear_factor=sf)
-    bb = H.shear_hinge_backbone(vn_kN=vn_kN, ln_m=ln, depth_m=LINTEL_DEPTH, tw_m=T_M, fc_mpa=fc_mpa, k_beam_kN_per_m=kb)
+    bb = H.shear_hinge_backbone(vn_kN=vn_kN, ln_m=ln, depth_m=LINTEL_DEPTH, tw_m=T_M, fc_cylinder_mpa=fc_cylinder_mpa, k_beam_kN_per_m=kb)
     (s1, f1), (s2, f2), (s3, f3) = bb["points"]
     ops.wipe()
     ops.model("basic", "-ndm", 3, "-ndf", 6)

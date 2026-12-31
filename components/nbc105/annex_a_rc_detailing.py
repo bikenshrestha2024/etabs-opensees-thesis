@@ -123,6 +123,7 @@ def rc_wall_shear_design(*, thickness_mm, wall_length_mm, fck_mpa, fy_mpa,
     if d > length:
         raise ValueError("Effective depth exceeds wall length")
     tau = force_n / (t*d)
+    # fck is the cube strength. The 0.8 is printed in these two formulas and stays 0.8, whatever the conversion to cylinder strength is.
     beta = max(.8*fck/(6.89*pt), 1.)
     tc = .85*math.sqrt(.8*fck)*(math.sqrt(1+5*beta)-1)/(6*beta)
     limit = .62*math.sqrt(fck)

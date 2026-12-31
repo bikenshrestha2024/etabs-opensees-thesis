@@ -23,6 +23,7 @@ import numpy as np
 from components.inputs.output_contract import atomic_json
 from components.nbc105.annex_a_rc_detailing import rc_wall_shear_design
 from components.nonlinear_time_history import aci_wall_shear, wall_steel_plates
+from components.sections.concrete_grade import cylinder_strength
 from components.validation import report_folder
 
 FRAME_TAG = 100001          # solver tag of the first frame. The design counts the same frames from 0.
@@ -133,12 +134,12 @@ def expected_shear_strengths(design):
 
     Confinement by hoops raises the strength in compression and bending. The codes give no higher shear strength for it. What a nonlinear
     run may use is the expected strength: the yield strength of the hoops. The concrete does not count, because the ends may yield. Its struts
-    limit the shear to 10 √f'ce with f'ce = 1.3 f'c and f'c = 0.8 fck.
+    limit the shear to 10 √f'ce with f'ce = 1.3 f'c and the cylinder strength f'c.
     [REF ACI 318-25 §A.11.3.2, p. 630, §18.6.5.2, p. 333, §18.7.6.2.1, p. 340, §22.5.1.2, p. 442, and Table 22.5.5.1, p. 444;
     docs/source/components/nonlinear_time_history/record_demands.py.md]
     """
     def strength(row, width, torsion=0.):
-        root = (aci_wall_shear.EXPECTED_CONCRETE * aci_wall_shear.CYLINDER * row["fck_MPa"] * aci_wall_shear.PSI) ** .5      # the formulas are written in psi
+        root = (aci_wall_shear.EXPECTED_CONCRETE * cylinder_strength(row["fck_MPa"]) * aci_wall_shear.PSI) ** .5      # the formulas are written in psi
         hoops = row["hoops"]["provided_mm2_per_m"] / 1e3 * design["steel_fy_MPa"] / width
         return min(hoops, 10 * root) * width * shear_depth(row, width, torsion) / 1e3
 
@@ -146,11 +147,11 @@ def expected_shear_strengths(design):
 
 
 def cracking_torque(width, depth, fck):
-    """Torque in kN m at which a solid rectangular section cracks. Sizes in mm, fck in MPa, cylinder strength 0.8 fck.
+    """Torque in kN m at which a solid rectangular section cracks. Sizes in mm, cube strength fck in MPa. The formula gets the cylinder strength.
 
     [REF ACI 318-25 Table 22.7.5.1(a), printed p. 464; docs/source/components/nonlinear_time_history/record_demands.py.md]
     """
-    root = (.8 * fck * aci_wall_shear.PSI) ** .5              # the formula is written in psi
+    root = (cylinder_strength(fck) * aci_wall_shear.PSI) ** .5              # the formula is written in psi
     return 4 * root * (width * depth) ** 2 / (2 * (width + depth)) / 1e6
 
 
@@ -214,11 +215,11 @@ def expected_wall_shear(fck, fy, ratio):
     """Expected shear strength of a slender wall in MPa on its whole net area, with the horizontal steel ratio ``ratio``.
 
     1.5 (2 √f'ce + ρ fye) in psi, at most 15 √f'ce, with f'ce = 1.3 f'c. It holds while the mean largest strains stay below 0.005 in the
-    concrete and 0.01 in the vertical bars. The cylinder strength is 0.8 fck as in NBC 105:2025 Annex A §5.2(2). The guideline has no
+    concrete and 0.01 in the vertical bars. ``fck`` is the cube strength and f'c the cylinder strength. The guideline has no
     expected yield strength for Fe500, so the specified one is used.
     [REF PEER 2017/06 Eq. 4-2, p. 4-29, and Table 4-2, p. 4-22; docs/source/components/nonlinear_time_history/record_demands.py.md]
     """
-    root = (1.3 * .8 * fck * aci_wall_shear.PSI) ** .5              # the formula is written in psi
+    root = (1.3 * cylinder_strength(fck) * aci_wall_shear.PSI) ** .5              # the formula is written in psi
     return min(1.5 * (2 * root + ratio * fy), 15 * root)
 
 

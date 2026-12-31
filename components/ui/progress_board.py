@@ -24,7 +24,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from components.inputs.output_contract import atomic_json
-from components.model.common_sections import CURRENT_STUDY
+from components.model.common_sections import CURRENT_STUDY, FORMER_STUDY
 from components.model.outrigger_layout import MODEL
 from components.model.run_all_checks import FOLDER as CHECKS, STATUS
 from components.nbc105 import brace_end
@@ -189,17 +189,17 @@ def connections(parts):
     tube = next((tuple(map(float, re.findall(r"\d+(?:\.\d+)?", p.section)))[:2] for p in parts if p.kind == "BRACE" and p.section.startswith("CHS")), None)
     if tube is None:
         return None
-    rows = brace_end.tube_end(tube) + brace_end.embedded_plate(tube) + brace_end.wall_plate(150)
+    rows = brace_end.tube_end(tube) + brace_end.embedded_plate(tube) + brace_end.wall_plates()
     return dict(tube=f"{tube[0]:g} × {tube[1]:g} mm", parts=brace_end.parts(tube), drawing=brace_end.drawing(tube), checks=[[r["check"], round(r["use"], 3), r["rule"]] for r in rows])
 
 
 def building(study):
     """Geometry and member uses of all layouts of a study. The solids are kept until a model changes. [REF docs/source/components/ui/progress_board.py.md]"""
     study = Path(study)
-    from components.model.common_sections import CURRENT_STUDY, require_current_study
-    scheduled = study.name == "Cases" and study.parent.name == CURRENT_STUDY
-    if scheduled:
-        require_current_study(study)
+    from components.model.common_sections import CASES, SAME, note
+    scheduled = any(study.match(folder) for folder in CASES.values())
+    if scheduled and (found := note(study)) != SAME:
+        raise ValueError(found)
     names = [n for n in LAYOUTS if (study / n / MODEL).is_file()]
     designs = [sorted((study / n).glob(DESIGNS))[-1:] for n in names]
     basis = {"version": VERSION, "study": study.name} | {n: [fingerprint(study / n / MODEL), *(p.parent.name for p in found)] for n, found in zip(names, designs)}
@@ -612,12 +612,14 @@ def latest_study(previous=None):
     folders = (Path(previous).parent,) if previous else (
         ROOT.parent / "outputs", Path.home() / "Documents/ChatGPT/Opensees/outputs")
     from components.nbc105.slab550_setup import STUDY
-    from components.model.common_sections import CURRENT_STUDY, require_current_study
+    from components.model.common_sections import CASES, SAME, note
     for parent in folders:
-        candidate = parent / CURRENT_STUDY / "Cases"
-        if candidate.is_dir():
-            require_current_study(candidate)
-            return candidate
+        for folder in (CASES[CURRENT_STUDY], CASES[FORMER_STUDY]):               # the building before it when the new one is not on this computer
+            candidate = parent / folder
+            if candidate.is_dir():
+                if (found := note(candidate)) != SAME:
+                    raise ValueError(found)
+                return candidate
         for preferred in (STUDY, SOURCE20):
             candidate = parent / preferred
             if all((candidate / name / file).is_file() for name in LAYOUTS for file in (MODEL, CONFIG, LOADS)):

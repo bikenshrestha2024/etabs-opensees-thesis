@@ -419,7 +419,7 @@ def brace_bodies(a, b, across, device, ribs=(0.09, 0.014)):
 
 
 def members(case, *, layout=None, plate=0.025, ribs=(0.09, 0.014), storey_height_m=3.8):
-    """Building elements of one saved layout. A reviewed study passes its own layout row, wall plate and ribs in metres.
+    """Building elements of one saved layout. A reviewed study passes its own layout row, wall plate (one thickness or one for each storey) and ribs in metres.
 
     [REF docs/source/components/ui/r90_revit.py.md]
     """
@@ -536,12 +536,13 @@ def members(case, *, layout=None, plate=0.025, ribs=(0.09, 0.014), storey_height
             size = hi - lo
             code = f"{level:02d}-{'XY'[axis]}{line:g}-{lo[axis]:g}"
             source = "/".join(oids)
-            size[normal] = plate
+            t = plate if isinstance(plate, float) else plate[level - 1]
+            size[normal] = t
             yield Part(
-                "PLATE", "P" + code, level, f"Steel {1000 * plate:g} mm", (box(centre, size),), source
+                "PLATE", "P" + code, level, f"Steel {1000 * t:g} mm", (box(centre, size),), source
             )
-            size[normal] = (0.600 - plate) / 2
-            offset = np.eye(3)[normal] * (0.600 + plate) / 4
+            size[normal] = (0.600 - t) / 2
+            offset = np.eye(3)[normal] * (0.600 + t) / 4
             yield Part(
                 "WALL",
                 "W" + code,

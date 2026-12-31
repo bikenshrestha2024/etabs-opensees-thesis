@@ -8,4 +8,4 @@ The saved shell reference has a different topology. Its reinforcement, FVD sizin
 
 ## Current floor schedule
 
-Load the verified pair in Depth650_4000/Studios. Both project and source digests must agree before a review can open.
+Load the verified pair in the `Studios` folder beside the cases. Both project and source digests must agree before a review can open.

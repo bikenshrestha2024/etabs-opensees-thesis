@@ -22,13 +22,13 @@ TBI_FLEX_COEFF, TBI_FLEX_CAP, TBI_SHEAR = 0.07, 0.3, 0.4
 NAISH_FULL_SCALE_FLEX = 0.15
 
 
-def shear_stress_ratio_psi_units(vn_kN, tw_m, depth_m, fc_mpa):
-    """V / (tw * lw * sqrt(fc')) in the psi units of Naish Table 5 (lw taken as the beam depth).
+def shear_stress_ratio_psi_units(vn_kN, tw_m, depth_m, fc_cylinder_mpa):
+    """V / (tw * lw * sqrt(fc')) in the psi units of Naish Table 5 (lw taken as the beam depth). The strength is the cylinder strength of ACI.
 
     [REF L112 Naish et al. 2013 Table 5, repo citation]
     """
     tau_mpa = vn_kN / 1000.0 / (tw_m * depth_m)
-    return tau_mpa / math.sqrt(fc_mpa) * PSI_SQRT_PER_MPA_SQRT
+    return tau_mpa / math.sqrt(fc_cylinder_mpa) * PSI_SQRT_PER_MPA_SQRT
 
 
 def table5_parameters(ratio_psi_units, ln_over_h):
@@ -56,14 +56,14 @@ def stiffness_factors(ln_over_h, basis="TBI"):
     raise ValueError("basis must be 'TBI' or 'NAISH'")
 
 
-def shear_hinge_backbone(*, vn_kN, ln_m, depth_m, tw_m, fc_mpa, k_beam_kN_per_m, rigidity=200.0, residual_extent_rad=0.12):
+def shear_hinge_backbone(*, vn_kN, ln_m, depth_m, tw_m, fc_cylinder_mpa, k_beam_kN_per_m, rigidity=200.0, residual_extent_rad=0.12):
     """Backbone of the mid-span shear hinge as (displacement m, force kN) points for the positive side.
 
     The hinge is rigid up to Vn (spring stiffness = rigidity x the elastic beam shear stiffness), so the elastic stiffness comes from the literature
     rule and the post-yield part from Table 5, whose a and b are PLASTIC chord rotations: plateau at Vn to a, fall to c Vn at b, then c Vn.
     [REF L112 Naish et al. 2013 Table 5 and Fig. 5(b), repo citation]
     """
-    ratio = shear_stress_ratio_psi_units(vn_kN, tw_m, depth_m, fc_mpa)
+    ratio = shear_stress_ratio_psi_units(vn_kN, tw_m, depth_m, fc_cylinder_mpa)
     p = table5_parameters(ratio, ln_m / depth_m)
     sy = vn_kN / (rigidity * k_beam_kN_per_m)
     pts = [(sy, vn_kN), (sy + p["a"] * ln_m, vn_kN), (sy + p["b"] * ln_m, p["c"] * vn_kN)]

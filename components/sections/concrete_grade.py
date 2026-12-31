@@ -4,9 +4,13 @@
 [REF LITERATURE/Concrete/NONLINEAR_CONCRETE_PARAMETER_REGISTER.md rows C01, C03, C09, C12]
 [REF components/sections/column_confinement_option.py (Mander confinement follows f'co automatically)]
 
+Cube or cylinder: the grade number (M45) and every name with ``fck`` is a CUBE strength (NBC 105, IS 456, IS 13920). Every name with ``fc``, ``fco`` or ``cylinder`` is a
+CYLINDER strength (ACI 318, ASCE 7 and 41, PEER, Mander). ``cylinder_strength`` is the only conversion in the code. The guide lists the basis of each source.
+
 Derived values and their basis:
-- f'c (cylinder) = 0.8 fck : ASSUMED cube-to-cylinder conversion already used by this repo for M30 (24 MPa); not a measured value. Override with OPENSEES_CYLINDER_FACTOR (0.6-1.0), e.g. 0.83 or a value from project tests.
-- Ec = 5000 sqrt(fck) : IS 456 estimate (the repo uses it for section torsion and the Concrete04 core).
+- f'c (cylinder) = 0.8 fck : ASSUMED cube-to-cylinder conversion already used by this repo for M30 (24 MPa); not a measured value. The runs and checks of the building always use 0.8.
+  The research material path alone reads OPENSEES_CYLINDER_FACTOR (0.6-1.0), e.g. 0.83 or a value from project tests, and records it.
+- Ec = 5000 sqrt(fck) : IS 456 estimate on the CUBE strength (concrete modulus and section torsion).
 - fctm uses fib Model Code 2010 Eqs. 5.1-3a,b on the adopted characteristic cylinder strength, with the logarithmic branch above 50 MPa.
   EN 1992-1-1:2023 Table 5.1 gives the same formula up to 50 MPa and 1.1 fck^(1/3) above, confirmed in the standard text (BS EN 1992-1-1:2023 Table 5.1, read by OCR) and as coded in structuralcodes v0.7.3. Used only for the
   ConcreteCM wall tension card (ft) and et = ft / Ec.
@@ -50,6 +54,8 @@ ENV_CYLINDER_FACTOR = "OPENSEES_CYLINDER_FACTOR"
 MIN_CYL, MAX_CYL = 0.6, 1.0
 CYLINDER_FACTOR = 0.8
 EPS_C0 = -0.002
+BASIS_NOTE = ("The cube strength fck belongs to NBC 105 and IS 456. The unconfined strength is the cylinder strength f'c = 0.8 fck of ACI 318 and Mander. "
+              "The confined strength starts from it, so it is a cylinder strength too.")      # one sentence for all reports
 MIN_FCK, MAX_FCK = 20.0, 60.0
 STATUS = "GRADE_DERIVED_ASSUMED_CYLINDER_CONVERSION_NOT_PROJECT_TESTED"
 
@@ -142,10 +148,26 @@ def resolve_cylinder_factor(value=None) -> float:
     return factor
 
 
+def cylinder_strength(fck_cube_mpa: float, factor: float = CYLINDER_FACTOR) -> float:
+    """Cylinder strength f'c in MPa for the cube strength fck in MPa. Use it before every formula of ACI, ASCE, PEER or Mander.
+
+    [REF register row C15; docs/source/components/sections/concrete_grade.py.md]
+    """
+    return float(factor) * float(fck_cube_mpa)
+
+
+def cube_strength(fc_cylinder_mpa: float, factor: float = CYLINDER_FACTOR) -> float:
+    """Cube strength fck in MPa for the cylinder strength f'c in MPa. Use it before every formula of NBC 105, IS 456 or IS 13920.
+
+    [REF register row C15; docs/source/components/sections/concrete_grade.py.md]
+    """
+    return float(fc_cylinder_mpa) / float(factor)
+
+
 def grade_properties(grade, cylinder_factor: float = CYLINDER_FACTOR) -> dict:
     """All grade-derived concrete values. [REF IS 456:2000 Cl. 6.2.3.1; register rows C01, C03, C09]"""
     fck = parse_grade(grade)
-    fc = float(cylinder_factor) * fck
+    fc = cylinder_strength(fck, cylinder_factor)
     ec = vsv.value("is456_2000.cl6_2_3_1.Ec_coeff") * math.sqrt(fck)  # [REF L069 Cl. 6.2.3.1]
     fctm = fib2010_fctm(fc)
     return {

@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from components.model.common_sections import FRAMES, PLATE
+from components.model.common_sections import FRAMES, LOWER_PLATE, PLATE, plate_schedule
 from components.ui import common_revit as common
 from components.ui import element_sizes
 from components.ui import r90_revit as rev
@@ -37,13 +37,22 @@ def _parts(monkeypatch):
 
 def test_the_parts_have_the_common_sizes(monkeypatch):
     parts = _parts(monkeypatch)
-    assert parts["BRACE"].section == "CHS 406.4x20 mm" and parts["PLATE"].section == f"Steel {1e3 * common.PLATE:g} mm"
+    assert parts["BRACE"].section == "CHS 406.4x20 mm" and parts["PLATE"].section == "Steel 36 mm"
     tube, = parts["BRACE"].bodies
     assert tube.size[:2] == (.4064, .4064) and tube.centre == pytest.approx((1.5, 0, 1.9))
     # Plate and the concrete on both sides fill the wall exactly once.
     wall = parts["WALL"].bodies
     assert parts["PLATE"].bodies[0].size[1] == PLATE and sum(b.size[1] for b in wall) + PLATE == pytest.approx(.6)
     assert abs(wall[0].centre[1] - 9) - wall[0].size[1] / 2 == pytest.approx(PLATE / 2)
+
+
+def test_the_plate_follows_the_storey(monkeypatch):
+    """The first storey of the current building has the thicker plate, and the concrete beside it is thinner."""
+    monkeypatch.setattr(rev, "lintel_beam_hinge_plan", lambda *a, **k: {})
+    case = SimpleNamespace(payload=_model(), root=None, model_sha256="a", config_sha256="b")
+    parts = {p.kind: p for p in rev.members(case, layout=dict(legs=0), plate=plate_schedule())}
+    assert parts["PLATE"].section == "Steel 55 mm" and parts["PLATE"].bodies[0].size[1] == LOWER_PLATE
+    assert [b.size[1] for b in parts["WALL"].bodies] == pytest.approx([.2725, .2725])
 
 
 def test_the_older_study_keeps_its_sizes():
@@ -64,11 +73,11 @@ def test_only_a_matching_export_opens(monkeypatch, tmp_path):
     monkeypatch.setattr(common, "folder", lambda root: tmp_path)
     assert common.page(case) is None
     (tmp_path / "Common_M1.ifc").write_text("geometry")
-    common.write_index(tmp_path, [dict(layout="M1", model="a", config="b", beams=["Beam 1100*1150", "Beam 650*1050"], braces=20, dampers=0, objects=5)])
+    common.write_index(tmp_path, [dict(layout="M1", model="a", config="b", beams=["Beam 1100*1150", "Beam 650*1050"], plates=["Steel 55 mm", "Steel 36 mm"], braces=20, dampers=0, objects=5)])
     assert common.page(case) == tmp_path / "index.html"
     page = common.page(case).read_text(encoding="utf8")
     assert "Beams 650 × 1050, 1100 × 1150 mm" in page
-    assert "columns 1,300 mm square, storeys 4.00 m" in page
+    assert "columns 1,300 mm square, storeys 4.00 m" in page and "a steel plate of 55 mm and 36 mm, the thicker one in storeys 1 to 5," in page
     opened = []
     monkeypatch.setattr("webbrowser.open", opened.append)
     monkeypatch.setattr("components.ui.opensees_studio_module._same_case", lambda c: c)

@@ -1089,6 +1089,7 @@ Date,Editor,Model,Title,Path
 2026-12-30,Codex,GPT-6,Issue 75. Complete the damped Trial 1 Revit exports and cross-check all seven layouts against both Studio editions,engineering/agent_edits/2026-12-30/trial1_ifc.json
 2026-12-30,Codex,GPT-6,Issue 75. Let the independent Studio viewer close while the original Gorkha command window remains hidden,engineering/agent_edits/2026-12-30/trial_console.json
 2026-12-30,Codex,GPT-6,Issue 75. Show the actual sizes and reinforcement used by each saved NLTHA trial in Studio,engineering/agent_edits/2026-12-30/trial_sizes.json
+2026-12-31,Claude Code,UNKNOWN,"Trial 3 sizes in common_sections.py, AGENTS.md and CLAUDE.md. Check which code uses cube and which cylinder strength, use one conversion and",engineering/agent_edits/2026-12-31/20261231_CUBE_CYLINDER.json
 2026-12-31,Claude Code,Claude Opus 5.6,"Give every factor of the finished Trial 3 nonlinear runs with confined and real strengths, and review beams, columns, walls, plates, couplin",engineering/agent_edits/2026-12-31/20261231_NONLINEAR_STRENGTH.json
 2026-12-31,Claude Code,Claude Opus 5.6,"Six hoop legs of 16 mm at 100 mm instead of four in the 28 beams of storey 13 above the braces, the same in M0 to M6. Check whether the draw",engineering/agent_edits/2026-12-31/20261231_SIX_LEGS.json
 2026-12-31,OpenAI Codex desktop,GPT-6,Verify actual confined concrete assignments on all seven XY ledgers and display their strength ranges,engineering/agent_edits/20261231_t3_installed61.json

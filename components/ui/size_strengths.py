@@ -26,6 +26,17 @@ def _listed(names):
     return ", ".join(map(str, names[:-1])) + " and " + str(names[-1]) if len(names) > 1 else str(names[0])
 
 
+def _runs(numbers):
+    """14, 15, 16 becomes "14 to 16"."""
+    numbers, found = sorted(numbers), []
+    for n in numbers:
+        if found and found[-1][-1] == n - 1:
+            found[-1].append(n)
+        else:
+            found.append([n])
+    return [text for run in found for text in ([f"{run[0]} to {run[-1]}"] if len(run) > 2 else map(str, run))]
+
+
 def _storey(z_m):
     """Storey whose floor lies at this height."""
     levels = [v / 1000 for v in accumulate(common_sections.STOREY_MM)]
@@ -39,11 +50,11 @@ def size_cells(design, *, braces=(), dampers=None):
     """
     beams = Counter((b["width_mm"], b["depth_mm"]) for b in design["beams"])
     usual = beams.most_common(1)[0][0]
-    wider = [b for b in design["beams"] if (b["width_mm"], b["depth_mm"]) != usual]
-    note = "every storey"
-    if wider:
-        storeys = sorted({_storey(b["z_m"]) for b in wider})
-        note = f"wider at storey{'s' if len(storeys) > 1 else ''} {_listed(storeys)}: up to " + _mm(max(b["width_mm"] for b in wider), max(b["depth_mm"] for b in wider))
+    other = {}
+    for b in design["beams"]:
+        if (b["width_mm"], b["depth_mm"]) != usual:
+            other.setdefault((b["width_mm"], b["depth_mm"]), set()).add(_storey(b["z_m"]))
+    note = "; ".join(f"{_mm(*size)} at storey{'s' if len(at) > 1 else ''} {_listed(_runs(at))}" for size, at in sorted(other.items())) or "every storey"
     each = lambda group, key: sorted({row[key] for row in design[group] if row.get(key)})
     plates, headers, tubes = each("walls", "plate_mm"), design["coupling_beams"], design.get("braces") or ()
     dampers = {k: n for k, n in (dampers or {}).items() if n}
@@ -84,7 +95,7 @@ def hoop_text(hoops):
 def _concrete(row, name="Concrete"):
     """Rows of one concrete table line."""
     size, share = row["size"], "Outside the hoops / inside the hoops. Mander et al. 1988" if row["fcc_low_MPa"] else "The web has no hoops"
-    first = f"{name} strength (MPa)"
+    first = f"{name} cylinder strength (MPa)"
     return [_row(size, first[0].upper() + first[1:], f"{row['cylinder_MPa']:.1f}", _span(row, "fcc", "MPa", 1),
                  f"{share}. Cube strength {row['fck_MPa']:.0f}. Gravity, ESM and MRSM use the design stress {row['design_MPa']:.1f}"),
             _row(size, "Strain at that strength (%)", f"{row['peak_pct']:.2f}", _span(row, "ecc", "pct", 2)),

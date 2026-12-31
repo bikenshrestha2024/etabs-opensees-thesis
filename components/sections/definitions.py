@@ -225,10 +225,13 @@ def _define_rc(ops, key, unit_system="kN-m", *, material_parameters=None):
     # Add elastic Saint-Venant torsion so the 3-D forceBeamColumn section is
     # stable in torsion. Flexure/axial response remains nonlinear fiber-based.
     # [REF IS 456:2000 Cl. 6.2.3.1 (Ec = 5000 sqrt(fck); see LITERATURE/Concrete/NONLINEAR_CONCRETE_PARAMETER_REGISTER.md C09)]
-    # Ec is the IS 456:2000 estimate from cover f'c; nu=0.20 is an explicit
-    # assumption unless the project provides another value.
+    # The IS 456:2000 formula takes the cube strength. The cover value is the
+    # cylinder strength, so it goes back to the cube strength first. nu=0.20 is
+    # an explicit assumption unless the project provides another value.
+    from components.sections.concrete_grade import cube_strength, resolve_cylinder_factor
+
     nu = float(q.get("poisson_ratio", 0.20))
-    Ec_mpa = 5000.0 * math.sqrt(float(q["cover_fc_mpa"]))
+    Ec_mpa = 5000.0 * math.sqrt(cube_strength(q["cover_fc_mpa"], resolve_cylinder_factor()))
     G_mpa = Ec_mpa / (2.0 * (1.0 + nu))
     J_mm4 = rectangular_torsion_J(float(q["width_mm"]), float(q["depth_mm"]))
     ls, ss = _unit_scales(unit_system)

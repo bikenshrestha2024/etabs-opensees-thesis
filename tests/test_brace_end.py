@@ -71,6 +71,20 @@ def test_the_wall_plate_uses_the_shared_stud_rule():
     assert max(r["use"] for r in rows) <= 1
 
 
+def test_the_thick_plate_of_the_lower_storeys_has_its_own_studs_and_welds():
+    """55 mm in storeys 1 to 5. The details of the 36 mm plate would be over their strength there."""
+    from components.model.common_sections import LOWER_PLATE
+
+    lower = end.wall_plate(end.LOWER_PITCH_MM, LOWER_PLATE, end.LOWER_WELD_MM)
+    assert max(r["use"] for r in lower) == pytest.approx(.97, abs=.01)
+    before = end.wall_plate(end.WALL_PITCH_MM, LOWER_PLATE, end.EDGE_WELD_MM)
+    assert max(r["use"] for r in before if r["check"].startswith("Studs")) == pytest.approx(1.41, abs=.02)
+    assert max(r["use"] for r in before if not r["check"].startswith("Studs")) == pytest.approx(1.46, abs=.02)
+    both = end.wall_plates()
+    assert len(both) == 2 * len(lower) and max(r["use"] for r in both) <= 1
+    assert sum("55 mm plate, storeys 1 to 5" in r["check"] for r in both) == len(lower)
+
+
 def test_every_row_names_its_clause_and_page():
     for r in end.tube_end(TUBE) + end.embedded_plate(TUBE) + end.wall_plate(150):
         assert "p. " in r["rule"] and r["use"] == pytest.approx(r["demand"] / r["strength"])

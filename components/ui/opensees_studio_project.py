@@ -515,12 +515,14 @@ def write_case_project(case, suffix, *, output_dir=None, linked_results=None, pr
         raise ValueError(f"Unsupported Studio project format {suffix!r}.")
     title = safe_component(project_name, max_length=96) if project_name is not None else None
     peer = peer_single_source()
-    from components.model.common_sections import CURRENT_STUDY, REBAR_MPA, require_current
+    from components.model.common_sections import REBAR_MPA, SCHEDULES, case_differences
     config = json.loads(case.config_path.read_bytes()) if getattr(case, "config_path", None) and case.config_path.is_file() else {}
-    variable = config.get("member_scope", {}).get("study") == CURRENT_STUDY
+    study = config.get("member_scope", {}).get("study")
+    variable = study in SCHEDULES and "storey_heights_mm" in config
     proposed = None
     if variable:
-        require_current(case.root)
+        if other := case_differences(case.root):
+            raise ValueError(f"{case.root.name} does not have the sections of its study. {'. '.join(other)}")
         if not line_review:
             raise ValueError("Use the linked geometry view for this study. Run analysis in the direct OpenSees workflow.")
         from components.model.damper_hosts import review_path
@@ -547,7 +549,7 @@ def write_case_project(case, suffix, *, output_dir=None, linked_results=None, pr
             next(x for x in project["materials"] if x["tag"] == tag).update(
                 name="M45 · saved " + family.lower() + " modulus", E=E / 1e6)
         next(x for x in project["materials"] if x["tag"] == 4)["name"] = "Fe550 · reference only"
-        evidence["geometry_basis"] = dict(study=CURRENT_STUDY, storey_heights_mm=config["storey_heights_mm"],
+        evidence["geometry_basis"] = dict(study=study, storey_heights_mm=config["storey_heights_mm"],
                                          rebar_reference_MPa=REBAR_MPA, devices_qualified=False)
         _apply_sized_dampers(project, lines, evidence, case, proposed_geometry=proposed)
     else:
@@ -635,7 +637,7 @@ def write_case_project(case, suffix, *, output_dir=None, linked_results=None, pr
     if line_review:
         note = "Beam geometry only. Run the companion TBI scripts for joints, transfers and shear flexibility."
         if variable:
-            note = f"{CURRENT_STUDY} · Geometry only · Fe550 · proposed devices. Use the direct solver for loads and results."
+            note = f"{study} · Geometry only · Fe550 · proposed devices. Use the direct solver for loads and results."
         if suffix == ".osmodel":
             project["meta"]["description"] = note
         else:

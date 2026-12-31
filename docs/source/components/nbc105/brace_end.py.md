@@ -2,7 +2,7 @@
 
 [Code](../../../../components/nbc105/brace_end.py) · [Tests](../../tests/test_brace_end.py.md) · [Sizes and results](../../../validation/20261226_CURRENT_BUILDING/README.md)
 
-First sizes of the steel connections of a round brace and of the wall plate (`common_sections.PLATE`).
+First sizes of the steel connections of a round brace and of the two wall plates (`common_sections.PLATE` and `LOWER_PLATE`).
 
 ```
 python -m components.nbc105.brace_end --tube-mm 406.4 20
@@ -29,7 +29,7 @@ The larger NBC force is used for tension. After one brace has buckled, 0.3 of it
 - `tube_end(tube, ...)` checks the slot welds, the slotted tube with its side plates and the gusset in tension, tearing and compression.
 - `stud_forces(...)` shares a force and a moment among the studs of a plate in proportion to their distance from its middle.
 - `embedded_plate(tube, ...)` checks the studs for both braces at full force, after one brace has buckled, and with one brace alone.
-- `wall_plate(pitch)` checks the studs of every pier width and the edge weld of that plate.
+- `wall_plate(pitch, plate_m, weld_mm)` checks the studs of every pier width and the edge weld of one plate. `wall_plates()` gives both plates of the building.
 - `parts(tube)` lists what to build and `drawing(tube)` draws it to scale.
 
 Every row has its rule with page, the demand, the strength and the use. A use of 1.00 is the limit.
@@ -39,7 +39,7 @@ Every row has its rule with page, the demand, the strength and the use. A use of
 - Concrete breakout and pryout of the stud groups, and the stirrups that must act as anchor bars.
 - Beam bars and stirrups that cross the plate inside the beam.
 - Lower brace ends at the columns, where the plate has to pass the column bars.
-- The base of the wall plate and the foundation. This needs the raft depth.
+- The base of the wall plate and the foundation. This needs the raft depth. The studs below the base have not been checked for the 55 mm plate.
 - The edge members of ANSI/AISC 341-22 §H6.5d at the full strength of the plate. The design forces use only a small part of the plate.
 - Fracture of the welds and the tube under repeated loading.
 - Damper ends. They follow the maker of the damper.
@@ -48,7 +48,12 @@ The connections make the free length of the tube shorter than in the model. The 
 
 These sizes are a proposal for the supervisor and the fabricator. They do not change the analysis model.
 
-The 36 mm wall plate needs two 25 mm fillet welds along its edges (use 0.96) and studs at 150 mm (use 0.92).
+| Wall plate | Studs 19 × 160 mm, both faces | Highest use | Two fillet welds along each edge | Use |
+| --- | --- | --- | --- | --- |
+| 36 mm, storeys 6 to 25 | at 150 mm | 0.92 | 25 mm | 0.96 |
+| 55 mm, storeys 1 to 5 | at 120 mm | 0.97 | 40 mm, or a full-penetration groove weld | 0.91 |
+
+**The details of the 36 mm plate are not enough for the 55 mm plate.** Studs at 150 mm would reach 1.41 on the 2 m piers and 25 mm welds 1.46. The room between the wall bars and the closer studs still has to be drawn.
 
 ## Ribs are not needed
 

@@ -167,8 +167,8 @@ def literature_section_inventory(data, config):
     resized={row.get("assigned_section"):source for source,row in (config.get("section_overrides") or {}).items() if source in mapping}
     # A transfer span may override the base beam. Match the object AND its geometry
     # before admitting that name. Its bars must still come from the selected design.
-    from components.model.common_sections import CURRENT_STUDY, _widths
-    if config.get("member_scope", {}).get("study") == CURRENT_STUDY:
+    from components.model.common_sections import SCHEDULES, _widths
+    if config.get("member_scope", {}).get("study") in SCHEDULES and "beam_depths_mm" in config:
         widths = _widths(config)
         depths = config["beam_depths_mm"]
         baseline = [key for key, row in config["section_overrides"].items()

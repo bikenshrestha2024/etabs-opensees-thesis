@@ -26,7 +26,7 @@ def test_trial_exact_section_whitelist(tmp_path):
     path = b.ROOT / "components/model/common_sections.py"
     text = b._engine_text(
         path.read_text("utf8").replace(
-            'CURRENT_STUDY = "Depth650_4000"', 'CURRENT_STUDY = "Preview50"'
+            'CURRENT_STUDY = "OutriggerBeamsT3"', 'CURRENT_STUDY = "Preview50"'
         ),
         ["6"],
     )

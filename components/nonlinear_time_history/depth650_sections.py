@@ -324,7 +324,7 @@ def build_design(case, study_dir):
         and "connection_weights" not in cfg,
         "Model scope",
     )
-    common_sections.require_current(case.root)
+    _require(not common_sections.case_differences(case.root), "Saved sections")      # an archive since 31 December 2026, readable but not for new runs
     hosts = set(map(str, trial_hosts(case.root, case.model_sha256, case.config_sha256, cfg)))
     frame = study / "Frame" / _SELECTION
     members = study / "MemberChecks"

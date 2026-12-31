@@ -3556,7 +3556,7 @@ class App:
         preset_box.pack(side="left",padx=(4,0))
         defaults=[
             ("Section width (mm)","1100"),("Section depth (mm)","1100"),("Clear cover to tie (mm)","40"),("Tie diameter (mm)","12"),("Longitudinal bar diameter (mm)","25"),("Bars per side incl. corners","5"),
-            ("Concrete f'c (MPa, positive)","35"),("Cover residual fcu (MPa, positive)","0"),("Core f'cc (MPa, positive)","44.1"),("Core residual fpcu (MPa, positive)","8.8"),
+            ("Concrete cylinder strength f'c (MPa, positive)","35"),("Cover residual fcu (MPa, positive)","0"),("Core f'cc (MPa, positive)","44.1"),("Core residual fpcu (MPa, positive)","8.8"),
             ("Cover epsc0 (negative)","-0.002"),("Cover epsU (negative)","-0.005"),("Core epsc0 (negative)","-0.0046"),("Core epsU (negative)","-0.015"),
             ("Steel fy (MPa)","550"),("Steel E (MPa)","200000"),("RCC unit weight (kN/m³)","25.0"),("Steel hardening ratio b","0.01"),("Steel02 R0","20"),("Steel02 cR1","0.925"),("Steel02 cR2","0.15"),
             ("Cover fibers per side","8"),("Core fibers per side","16"),("Section tag","621"),("Cover material tag","622"),("Core material tag","623"),("Steel material tag","624")]
@@ -3572,9 +3572,9 @@ class App:
         def apply_preset(_event=None):
             name=preset.get()
             values={
-                "Beam 600×800": {"Section width (mm)":"600","Section depth (mm)":"800","Clear cover to tie (mm)":"25","Tie diameter (mm)":"12","Longitudinal bar diameter (mm)":"16","Bars per side incl. corners":"4","Section tag":"611","Cover material tag":"612","Core material tag":"613","Steel material tag":"614","Concrete f'c (MPa, positive)":"35","Cover residual fcu (MPa, positive)":"0","Core f'cc (MPa, positive)":"44.1","Core residual fpcu (MPa, positive)":"8.8","Cover epsc0 (negative)":"-0.002","Cover epsU (negative)":"-0.005","Core epsc0 (negative)":"-0.0046","Core epsU (negative)":"-0.015","Steel fy (MPa)":"550"},
-                "Column 1100×1100": {"Section width (mm)":"1100","Section depth (mm)":"1100","Clear cover to tie (mm)":"40","Tie diameter (mm)":"12","Longitudinal bar diameter (mm)":"25","Bars per side incl. corners":"5","Section tag":"621","Cover material tag":"622","Core material tag":"623","Steel material tag":"624","Concrete f'c (MPa, positive)":"35","Cover residual fcu (MPa, positive)":"0","Core f'cc (MPa, positive)":"44.1","Core residual fpcu (MPa, positive)":"8.8","Cover epsc0 (negative)":"-0.002","Cover epsU (negative)":"-0.005","Core epsc0 (negative)":"-0.0046","Core epsU (negative)":"-0.015","Steel fy (MPa)":"550"},
-                "Column 1250×1250": {"Section width (mm)":"1250","Section depth (mm)":"1250","Clear cover to tie (mm)":"40","Tie diameter (mm)":"12","Longitudinal bar diameter (mm)":"25","Bars per side incl. corners":"5","Section tag":"631","Cover material tag":"632","Core material tag":"633","Steel material tag":"634","Concrete f'c (MPa, positive)":"35","Cover residual fcu (MPa, positive)":"0","Core f'cc (MPa, positive)":"44.1","Core residual fpcu (MPa, positive)":"8.8","Cover epsc0 (negative)":"-0.002","Cover epsU (negative)":"-0.005","Core epsc0 (negative)":"-0.0046","Core epsU (negative)":"-0.015","Steel fy (MPa)":"550"}}
+                "Beam 600×800": {"Section width (mm)":"600","Section depth (mm)":"800","Clear cover to tie (mm)":"25","Tie diameter (mm)":"12","Longitudinal bar diameter (mm)":"16","Bars per side incl. corners":"4","Section tag":"611","Cover material tag":"612","Core material tag":"613","Steel material tag":"614","Concrete cylinder strength f'c (MPa, positive)":"35","Cover residual fcu (MPa, positive)":"0","Core f'cc (MPa, positive)":"44.1","Core residual fpcu (MPa, positive)":"8.8","Cover epsc0 (negative)":"-0.002","Cover epsU (negative)":"-0.005","Core epsc0 (negative)":"-0.0046","Core epsU (negative)":"-0.015","Steel fy (MPa)":"550"},
+                "Column 1100×1100": {"Section width (mm)":"1100","Section depth (mm)":"1100","Clear cover to tie (mm)":"40","Tie diameter (mm)":"12","Longitudinal bar diameter (mm)":"25","Bars per side incl. corners":"5","Section tag":"621","Cover material tag":"622","Core material tag":"623","Steel material tag":"624","Concrete cylinder strength f'c (MPa, positive)":"35","Cover residual fcu (MPa, positive)":"0","Core f'cc (MPa, positive)":"44.1","Core residual fpcu (MPa, positive)":"8.8","Cover epsc0 (negative)":"-0.002","Cover epsU (negative)":"-0.005","Core epsc0 (negative)":"-0.0046","Core epsU (negative)":"-0.015","Steel fy (MPa)":"550"},
+                "Column 1250×1250": {"Section width (mm)":"1250","Section depth (mm)":"1250","Clear cover to tie (mm)":"40","Tie diameter (mm)":"12","Longitudinal bar diameter (mm)":"25","Bars per side incl. corners":"5","Section tag":"631","Cover material tag":"632","Core material tag":"633","Steel material tag":"634","Concrete cylinder strength f'c (MPa, positive)":"35","Cover residual fcu (MPa, positive)":"0","Core f'cc (MPa, positive)":"44.1","Core residual fpcu (MPa, positive)":"8.8","Cover epsc0 (negative)":"-0.002","Cover epsU (negative)":"-0.005","Core epsc0 (negative)":"-0.0046","Core epsU (negative)":"-0.015","Steel fy (MPa)":"550"}}
             for key,value in values[name].items(): vars_[key].set(value)
         preset_box.bind("<<ComboboxSelected>>",apply_preset)
         apply_preset()  # synchronize displayed values with the selected preset on startup
@@ -3585,7 +3585,7 @@ class App:
         gui_to_config = {
             "Section width (mm)":"width_mm", "Section depth (mm)":"depth_mm", "Clear cover to tie (mm)":"cover_mm",
             "Tie diameter (mm)":"tie_diameter_mm", "Longitudinal bar diameter (mm)":"bar_diameter_mm",
-            "Bars per side incl. corners":"bars_per_side", "Concrete f'c (MPa, positive)":"cover_fc_mpa",
+            "Bars per side incl. corners":"bars_per_side", "Concrete cylinder strength f'c (MPa, positive)":"cover_fc_mpa",
             "Cover residual fcu (MPa, positive)":"cover_fcu_mpa", "Core f'cc (MPa, positive)":"core_fcc_mpa",
             "Core residual fpcu (MPa, positive)":"core_fpcu_mpa", "Cover epsc0 (negative)":"cover_epsc0",
             "Cover epsU (negative)":"cover_epsU", "Core epsc0 (negative)":"core_epsc0", "Core epsU (negative)":"core_epsU",
@@ -3650,7 +3650,7 @@ class App:
             def f(k): return float(vars_[k].get())
             def i(k): return int(vars_[k].get())
             w,d,c,tie,db=[f(k) for k in ("Section width (mm)","Section depth (mm)","Clear cover to tie (mm)","Tie diameter (mm)","Longitudinal bar diameter (mm)")]
-            n=i("Bars per side incl. corners"); fc=f("Concrete f'c (MPa, positive)"); fcu_cover=f("Cover residual fcu (MPa, positive)"); fcc=f("Core f'cc (MPa, positive)"); fpcu=f("Core residual fpcu (MPa, positive)")
+            n=i("Bars per side incl. corners"); fc=f("Concrete cylinder strength f'c (MPa, positive)"); fcu_cover=f("Cover residual fcu (MPa, positive)"); fcc=f("Core f'cc (MPa, positive)"); fpcu=f("Core residual fpcu (MPa, positive)")
             epsc0=f("Cover epsc0 (negative)"); epsU=f("Cover epsU (negative)"); epsc0_core=f("Core epsc0 (negative)"); epsU_core=f("Core epsU (negative)")
             fy=f("Steel fy (MPa)"); Es=f("Steel E (MPa)"); unit_weight_kN_m3=f("RCC unit weight (kN/m³)"); b=f("Steel hardening ratio b")
             R0=f("Steel02 R0"); cR1=f("Steel02 cR1"); cR2=f("Steel02 cR2"); nc=i("Cover fibers per side"); ncore=i("Core fibers per side")
@@ -3697,12 +3697,13 @@ class App:
         steel_box.bind("<<ComboboxSelected>>",redraw)
         canvas.bind("<Configure>",redraw)
         def generate_source(q):
+            from components.sections.concrete_grade import cube_strength
             # kN-m units: MPa -> kN/m^2 (multiply by 1000); mm -> m.
             fc=q['fc']*1000; fcc=q['fcc']*1000; fpcu=q['fpcu']*1000; fy=q['fy']*1000; Es=q['Es']*1000; area=math.pi*(q['db']/1000)**2/4
             w=q['w']/1000; d=q['d']/1000; coreoff=q['coreoff']/1000
             ratio=max(w,d)/min(w,d); ratios=(1.0,1.2,1.5,2.0,2.5,3.0,4.0,5.0,10.0,1.0e6); betas=(0.1406,0.1661,0.1958,0.2287,0.2494,0.2633,0.2808,0.2913,0.3123,1.0/3.0)
             beta=betas[-1] if ratio>=ratios[-1] else (betas[0] if ratio<=1 else next((betas[i]+(betas[i+1]-betas[i])*(ratio-ratios[i])/(ratios[i+1]-ratios[i]) for i in range(len(ratios)-1) if ratios[i]<=ratio<=ratios[i+1]),betas[-1]))
-            J=beta*max(w,d)*min(w,d)**3; G=5000*math.sqrt(q['fc'])/(2*(1+0.20))*1000; q['GJ']=G*J  # IS 456 Ec estimate; nu=0.20 assumption; kN/m^2 times m^4
+            J=beta*max(w,d)*min(w,d)**3; G=5000*math.sqrt(cube_strength(q['fc']))/(2*(1+0.20))*1000; q['GJ']=G*J  # IS 456 Ec estimate on the cube strength; q['fc'] is the cylinder strength; nu=0.20 assumption; kN/m^2 times m^4
             transition = f"{q['R0']:.8g}, {q['cR1']:.8g}, {q['cR2']:.8g}"
             if steel_model.get() == "Steel02":
                 steel_command = f"ops.uniaxialMaterial('Steel02', STEEL_TAG, {fy:.8g}, {Es:.8g}, {q['b']:.8g}, {transition})"

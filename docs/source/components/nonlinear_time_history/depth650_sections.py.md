@@ -1,5 +1,7 @@
 # Depth650_4000 confined RC sections
 
+This module reads the former study with one 36 mm plate. Trial 3 takes its bars and plates from [the common bars of the trial](../../../validation/20261230_FINAL_SIZES/README.md).
+
 [Source](../../../../components/nonlinear_time_history/depth650_sections.py) · [Tests](../../../../tests/test_depth650_sections.py) · [Fibre assembly](designed_reinforcement.py.md) · [Nonlinear runner](damped_outrigger.py.md)
 
 This adapter is for the numerical M0–M6 comparison. The research selection is `Nominal/DirectPull`, with the nominal CHS imbalance and an earthquake factor of 1.0 on adjacent RC members. The separate [NBC 105:2025 Annex B §6.2 check, printed p. 94](https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf#page=117) remains an open design consideration. The returned design retains `approved=False`. Projected bar paths do not establish development, anchorage at the 500 wall faces, composite transfer, confinement performance or connection qualification.

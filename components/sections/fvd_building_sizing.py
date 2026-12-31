@@ -36,6 +36,7 @@ def sizing_links(case, layout):
 
     [REF docs/source/components/sections/fvd_building_sizing.py.md]
     """
+    from components.model.common_sections import CASES
     from components.model.damper_hosts import trial_hosts
     from components.nonlinear_time_history import damped_outrigger as runner
     from components.ui.opensees_studio_inputs import _identity
@@ -43,7 +44,7 @@ def sizing_links(case, layout):
 
     config = json.loads(case.config_path.read_bytes())
     scope = config.get("member_scope", {})
-    depth650 = scope.get("study") == "Depth650_4000"
+    depth650 = scope.get("study") in CASES            # both studies replace every assigned brace of M2, M4 and M6 by a proposed damper
     name = layout["variant"]
     if layout != config["outrigger_layout"] or (depth650 and (
             scope.get("layout") != name or layout.get("damped") != (name in DAMPED))):
@@ -151,8 +152,10 @@ def load_basis(folder, *, model_sha256=None):
 def _study_basis(case, folder):
     """A changed proposal can leave the model hash unchanged. Check the links before reuse."""
     basis = load_basis(folder, model_sha256=case.model_sha256)
+    from components.model.common_sections import CASES
+
     config = json.loads(case.config_path.read_bytes())
-    if config.get("member_scope", {}).get("study") == "Depth650_4000":
+    if config.get("member_scope", {}).get("study") in CASES:
         layout = config["outrigger_layout"]
         links = sizing_links(case, layout)
         if (basis.get("config_sha256") != case.config_sha256 or basis.get("layout") != layout["variant"]

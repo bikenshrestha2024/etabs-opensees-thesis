@@ -1,7 +1,8 @@
 """Wall shear of nonlinear time-history runs by ACI 318-25 Appendix A, with every number in N, mm and MPa.
 
 The code prints its formulas in inches, pounds and psi. A coefficient k in front of √f'c (psi) becomes k √PSI in front of √f'c (MPa), where
-PSI is one pound per square inch in MPa. Steel ratios have no unit, so the steel term keeps its form. No other conversion is used.
+PSI is one pound per square inch in MPa. Steel ratios have no unit, so the steel term keeps its form. No other unit conversion is used.
+Every ``fck`` is the cube strength of the grade. ACI needs the cylinder strength, which ``cylinder_strength`` gives.
 
 [REF ACI 318-25 §A.7.3.4, p. 625, Table A.9.1, p. 628, §A.11.1 to §A.11.3.2.1.2, pp. 629-630, §18.10.4.1 and §18.10.4.4, p. 354, Table 21.2.1, p. 430]
 [REF ASCE/SEI 7-22 Eq. 16.4-1, p. 190]
@@ -17,9 +18,9 @@ import re
 from typing import NamedTuple
 
 from components.nonlinear_time_history import wall_steel_plates
+from components.sections.concrete_grade import cylinder_strength
 
 PSI = 4.4482216152605 / 25.4 ** 2       # MPa in one psi: 1 lbf = 4.4482216152605 N and 1 in = 25.4 mm, both exact
-CYLINDER = .8                           # f'c / fck, NBC 105:2025 Annex A §5.2(2)
 EXPECTED_CONCRETE = 1.3                 # f'ce / f'c, Table A.9.1
 HIGHEST_CONCRETE = 12000 * PSI          # MPa, largest f'c that counts for shear, §18.10.4.1
 STRENGTH_FACTOR = .75 * .9              # φs of shear for a critical force, times B = 0.9 of the expected strength
@@ -52,11 +53,11 @@ def coupling_beam_limit(fck):
 
     [REF ACI 318-25 §18.10.7.4 commentary, p. 365 and §21.2.4.4, p. 435; docs/source/components/nonlinear_time_history/aci_wall_shear.py.md]
     """
-    return .85 * root_factor(10) * math.sqrt(CYLINDER * fck)
+    return .85 * root_factor(10) * math.sqrt(cylinder_strength(fck))
 
 
 def limit(fck, fy, ratio, *, single=False):
-    """Shear strength and allowed mean shear of a slender wall. ``fck`` and ``fy`` in MPa, ``ratio`` is the horizontal steel ratio.
+    """Shear strength and allowed mean shear of a slender wall. ``fck`` (cube) and ``fy`` in MPa, ``ratio`` is the horizontal steel ratio.
 
     1.3 Q <= φs B Rn with B Rn = 0.9 Vne. The printed §A.11.3.2.1.2 leaves √f'c out of the limit for walls that act together. It is read as
     12 √f'c, which is 1.5 times the 8 √f'c of §18.10.4.4, as the 15 √f'c of one pier is 1.5 times 10.
@@ -65,7 +66,7 @@ def limit(fck, fy, ratio, *, single=False):
     """
     if not all(math.isfinite(v) for v in (fck, fy, ratio)) or fck <= 0 or fy <= 0 or ratio < 0:
         raise ValueError("Wall shear needs a positive concrete and steel strength and a steel ratio of zero or more.")
-    strength = min(CYLINDER * fck, HIGHEST_CONCRETE)
+    strength = min(cylinder_strength(fck), HIGHEST_CONCRETE)
     bars = 1.5 * (root_factor(2) * math.sqrt(EXPECTED_CONCRETE * strength) + ratio * fy)
     concrete = root_factor(SINGLE_PIER if single else WALLS_TOGETHER) * math.sqrt(strength)
     expected = min(bars, concrete)

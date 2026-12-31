@@ -7,6 +7,10 @@
 ## What this file currently implements
 Literature data and formulas for a diagonally reinforced coupling-beam shear hinge, with no OpenSees import. Elastic stiffness: PEER TBI v2.03 Table 4-3 (L046; the repository register lists flexure 0.07 ln/h EcIg capped at 0.3 and shear 0.4 EcAg) or Naish 2013 (L112) 0.15 EcIg for full scale. Post-yield: Naish 2013 Table 5 (L112, p. 1074) plastic hinge rotations a, b and residual strength ratio c for diagonally reinforced beams with ln/h <= 2.0: a 0.045, b 0.065, c 0.30 when V/(tw lw sqrt(fc')) <= 6 and a 0.035, b 0.055, c 0.30 when >= 8, interpolated between. The hinge is rigid to Vn, plateaus at Vn to a, falls to c Vn at b, then stays at c Vn.
 
+## Strength of the concrete
+
+Table 5 of Naish uses V/(tw lw √f'c) with the **cylinder** strength of ACI. The parameter is `fc_cylinder_mpa`, and [`hinge_for_demand`](lintel_diagonal_design.py.md) converts the cube strength of the grade. Until 31 December 2026 the cube strength stood here, see [the correction](concrete_grade.py.md#cube-or-cylinder).
+
 ## Pinching
 
 NBC 105:2025 §9.3.1.1, printed p. 45, asks for hysteretic pinching in the nonlinear model. `hinge_material(points, pinching)` returns the OpenSees material with it.

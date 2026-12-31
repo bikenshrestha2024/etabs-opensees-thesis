@@ -12,7 +12,7 @@ The report goes to `REPORTS/ALL_LAYOUTS/FVD_SIZING` beside the layouts. The save
 
 ## Depth650 input check
 
-For `Depth650_4000`, the first elastic sizing sweep can use the inactive proposal when the linked sizing grid is empty. The proposed values per leg are Cd = 5,200 kN(s/m)^0.4, α = 0.4, K = 362,478.461044 kN/m and zero gap. These are the current project assumptions. The sweep varies Cd and keeps K and α fixed.
+For `Depth650_4000` and Trial 3, the first elastic sizing sweep can use the inactive proposal when the linked sizing grid is empty. The proposed values per leg are Cd = 5,200 kN(s/m)^0.4, α = 0.4, K = 362,478.461044 kN/m and zero gap. These are the current project assumptions. The sweep varies Cd and keeps K and α fixed.
 
 `sizing_links` checks the model and configuration identity, named layout, selected card, leg parameters and one distinct steel brace per damper. Each foot and V apex must match the layout, storey, bay and source frame in `Build/LegsM2M4M6.csv`. A diagonal brace can have a different upper endpoint from its replacement damper. M2 and M4 each have 20 legs, M6 has 40, and the other layouts have none.
 

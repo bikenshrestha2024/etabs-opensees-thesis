@@ -120,6 +120,7 @@ def strengths(case):
     """
     from components.nbc105.member_strengths import concrete_rows
     from components.nbc105.reinforcement_design import latest_design
+    from components.sections import concrete_grade
 
     saved = latest_design(case.root, case.model_sha256)
     design = json.loads(saved.read_bytes()) if saved else {}
@@ -135,10 +136,10 @@ def strengths(case):
         r["element"], r["size"], f"{r['fck_MPa']:.0f}", f"{r['design_MPa']:.1f}", f"{r['cylinder_MPa']:.0f}", span(r, "fcc", 1, "MPa"),
         f"{r['peak_pct']:.2f}", span(r, "ecu", 2, "pct")))+"</tr>" for r in concrete_rows(design))
     return f"""<h2>Unconfined and confined concrete</h2>
-<p>Linear checks (gravity, ESM and MRSM) use the design stress of IS 456:2000 §38.1(c). The nonlinear runs use the unconfined strength outside
+<p>{escape(concrete_grade.BASIS_NOTE)} Linear checks (gravity, ESM and MRSM) use the design stress of IS 456:2000 §38.1(c). The nonlinear runs use the unconfined strength outside
 the hoops and the confined strength inside them (Mander et al. 1988). Coupling beams get their strength from the diagonal bars alone.</p>
-<table id="concrete"><thead><tr><th>Element</th><th>Size (mm)</th><th>Cube (MPa)</th><th>Design (MPa)</th><th>Unconfined (MPa)</th>
-<th>Confined (MPa)</th><th>Unconfined strain at peak (%)</th><th>Confined crushing strain (%)</th></tr></thead><tbody>{body}</tbody></table>
+<table id="concrete"><thead><tr><th>Element</th><th>Size (mm)</th><th>Cube strength (MPa)</th><th>Design stress (MPa)</th><th>Unconfined, cylinder (MPa)</th>
+<th>Confined, cylinder (MPa)</th><th>Unconfined strain at peak (%)</th><th>Confined crushing strain (%)</th></tr></thead><tbody>{body}</tbody></table>
 <h2>Sizes</h2>"""
 
 
@@ -146,11 +147,11 @@ def page(case, rows):
     """Offline table with filters. No model uploads or extra solver jobs. [REF docs/source/components/ui/element_sizes.py.md]"""
     def options(values):
         return "".join(f"<option>{escape(str(s))}</option>" for s in sorted(set(values)))
-    from components.model.common_sections import CURRENT_STUDY
+    from components.model.common_sections import CASES, FORMER_STUDY
     first,second = map(escape,lines(rows))
     plan = case.root.parent.parent / "index.html"
     floor_link = ""
-    if plan.parent.name == CURRENT_STUDY and plan.is_file():
+    if case.root.parent.match(CASES[FORMER_STUDY]) and plan.is_file():
         floor_link = f'<p><a href="{escape(plan.resolve().as_uri())}?model={escape(case.root.name)}">Explore all 25 floor plans</a></p>'
 
     body = "".join("<tr>"+"".join("<td>"+escape(str(v))+"</td>" for v in row)+"</tr>" for row in rows)

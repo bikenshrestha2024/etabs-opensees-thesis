@@ -19,6 +19,7 @@ import numpy as np
 
 from components.nonlinear_time_history import aci_wall_shear, full_recorders as recorders, material_states, member_histories, member_states
 from components.nonlinear_time_history.damped_outrigger import DRIFT_LIMITS
+from components.sections import concrete_grade
 from components.validation import report_sources
 
 HEADER_ROW = 4          # title, note and an empty row stand above every table in the workbook
@@ -167,12 +168,12 @@ def _strengths(run):
 
     ranked = all("use" in r for r in (*design["beams"], *design["columns"]))       # a bar pack without linear results names no governing member
     concrete, moments = member_strengths.concrete_rows(design), member_strengths.moment_rows(design) if ranked else []
-    basis = "Confined concrete after Mander et al. 1988, doi:10.1061/(ASCE)0733-9445(1988)114:8(1804). The values come from the functions that build the solver model."
+    basis = concrete_grade.BASIS_NOTE + " Confined concrete after Mander et al. 1988, doi:10.1061/(ASCE)0733-9445(1988)114:8(1804). The values come from the functions that build the solver model."
     n = "#,##0"
     return [
         Table("Concrete strengths", "Unconfined and confined concrete of every member size", (
             Column("element", "Members", "@"), Column("size", "Size (mm)", "@"), Column("members", "Rows of the design", "0"), Column("hoops", "Hoops (mm)", "@"),
-            Column("fck_MPa", "Cube strength (MPa)"), Column("design_MPa", "Design stress (MPa)"), Column("cylinder_MPa", "Unconfined strength (MPa)"),
+            Column("fck_MPa", "Cube strength (MPa)"), Column("design_MPa", "Design stress (MPa)"), Column("cylinder_MPa", "Unconfined cylinder strength (MPa)"),
             Column("fcc_low_MPa", "Confined strength, lowest (MPa)"), Column("fcc_high_MPa", "Confined strength, highest (MPa)"),
             Column("gain", "Confined / unconfined, lowest", "0.00", "{fcc_low_MPa}/{cylinder_MPa}"), Column("peak_pct", "Strain at unconfined strength (%)", "0.00"),
             Column("lost_pct", "Unconfined concrete lost at (%)", "0.00"), Column("ecc_low_pct", "Strain at confined strength, lowest (%)", "0.00"),

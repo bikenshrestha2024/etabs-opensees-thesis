@@ -130,7 +130,7 @@ def _backbone(vn, geometry, prop, doc, plan):
         ln_m=length,
         depth_m=depth,
         tw_m=width,
-        fc_mpa=geometry["fck_mpa"],
+        fc_cylinder_mpa=geometry["fck_mpa"],             # the archived R84 runs put the cube strength here, and this reader repeats their law
         k_beam_kN_per_m=kb,
         rigidity=plan["hinge_stiffness"],
     )

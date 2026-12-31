@@ -865,6 +865,9 @@ def run(export, plan, *, expected_model_sha256=None, linear_static=None, linear_
     if expected_model_sha256 and case.model_sha256 != expected_model_sha256:
         raise ValueError("The model changed after this run was requested. Reopen the case.")
     common_sections.require_current(case.root)
+    if json.loads(case.config_path.read_bytes()).get("member_scope", {}).get("study") == common_sections.CURRENT_STUDY:
+        # This runner would design other bars for each layout. The common bars of Trial 3 are installed by its own program.
+        raise ValueError("Start a run of Trial 3 with the steps in docs/validation/20261230_REVIEW57/README.md. They install the common bars of all layouts.")
     records = [row for row in _linked_motions(case) if row["event"] == plan["event"]]
     if len(records) != 2:
         raise ValueError(f"Link the registered {plan['event']} pair in the Ground motions tab first.")

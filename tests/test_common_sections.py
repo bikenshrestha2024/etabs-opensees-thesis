@@ -23,14 +23,17 @@ def _frame(tag, category, section, area, modulus=E45):
     return dict(object=str(tag), category=category, properties=props)
 
 
-def _model(tube=(ROUND, AREA)):
+def _model(tube=(ROUND, AREA), plates=None):
+    """One member of each type. The current building has two wall plates, every older study one."""
+    plates = plates or ((common.PLATE,) if "ribs" in tube[0] else (common.PLATE, common.LOWER_PLATE))
     wall = dict(property="Wall 600", thickness=.6, E=E45)
     return dict(
         frames=[_frame(1, "COLUMN", "Col 1300*1300", 1.69), _frame(2, "COLUMN", "Col 1300*1300", 1.69),
                 _frame(3, "BEAM", *next(iter(common.FRAMES["BEAM"].items()))), _frame(4, "BRACE", *tube, 2.1e8)],
         shells=[dict(object="5", category="SHEAR WALL", properties=dict(wall, steel_plate_m=common.PLATE)),
                 dict(object="7", category="SHEAR WALL", properties=wall),                    # above a door, without a plate
-                dict(object="6", category="FLOOR", properties=dict(wall, property="Slab 140", thickness=.14))])
+                dict(object="6", category="FLOOR", properties=dict(wall, property="Slab 140", thickness=.14)),
+                *(dict(object=str(8 + i), category="SHEAR WALL", properties=dict(wall, steel_plate_m=t)) for i, t in enumerate(plates[1:]))])
 
 
 def _study(root, change=None):
@@ -67,9 +70,9 @@ def test_the_thinner_tube_is_not_the_common_one():
 
 def test_the_ribbed_study_is_former_and_still_known():
     old = _model((RIBBED, .026416))
-    assert common.differences(old) == [f"Steel braces: {RIBBED} instead of {ROUND}"]
+    assert common.differences(old) == [f"Steel braces: {RIBBED} instead of {ROUND}", "Steel plates in the walls: 36 mm instead of 36 mm and 55 mm"]
     assert common.differences(old, former=True) == []
-    assert common.differences(_model(), former=True) == [f"Steel braces: {ROUND} instead of {RIBBED}"]
+    assert common.differences(_model(plates=(common.PLATE,)), former=True) == [f"Steel braces: {ROUND} instead of {RIBBED}"]
     older = _model(("350*350*16 SHS ribs 90*14", .026416))
     older["frames"][3]["properties"].update(ribs_m=[.09, .014], Iy=.0005220590453333335, Iz=.0005220590453333335)
     assert common.differences(older, former=True) == [f"Steel braces: 350*350*16 SHS ribs 90*14 instead of {RIBBED}"]
@@ -98,9 +101,9 @@ def test_braces_replaced_by_dampers_do_not_count():
 
 @pytest.mark.parametrize("part, key, value, word", [
     (0, "thickness", .5, "Walls and coupling beams: 500 mm instead of 600 mm"),
-    (0, "steel_plate_m", .02, f"Steel plates in the walls: 20 mm instead of {1e3 * common.PLATE:g} mm"),
-    (0, "steel_plate_m", None, f"Steel plates in the walls: none instead of {1e3 * common.PLATE:g} mm"),
-    (1, "steel_plate_m", .02, f"Steel plates in the walls: 20 mm and {1e3 * common.PLATE:g} mm instead of {1e3 * common.PLATE:g} mm"),
+    (0, "steel_plate_m", .02, "Steel plates in the walls: 20 mm and 55 mm instead of 36 mm and 55 mm"),
+    (0, "steel_plate_m", None, "Steel plates in the walls: 55 mm instead of 36 mm and 55 mm"),
+    (1, "steel_plate_m", .02, "Steel plates in the walls: 20 mm and 36 mm and 55 mm instead of 36 mm and 55 mm"),
     (2, "thickness", .15, "Floor slab: 150 mm instead of 140 mm"),
     (0, "E", 5000 * 60 ** .5 * 1e3, "Concrete: M60 instead of M45")])
 def test_shell_thickness_and_concrete_are_compared(part, key, value, word):
@@ -203,7 +206,7 @@ def test_a_nonlinear_run_and_the_damper_sizing_refuse_an_old_building(tmp_path, 
 
     old = _study(tmp_path / "old", lambda n, m: m.update(_model((RIBBED, .026416))))
     new = _study(tmp_path / "new")
-    monkeypatch.setattr(opensees_studio_case, "load_case", lambda root: SimpleNamespace(root=root, can_launch_analyses=True, model_sha256="a"))
+    monkeypatch.setattr(opensees_studio_case, "load_case", lambda root: SimpleNamespace(root=root, config_path=root / CONFIG, can_launch_analyses=True, model_sha256="a"))
     monkeypatch.setattr(opensees_studio_inputs, "_linked_motions", lambda case: [])
     before = sorted(tmp_path.rglob("*"))
     with pytest.raises(ValueError, match="M1 is not the current building.*" + common.CURRENT_STUDY):
@@ -260,13 +263,13 @@ def test_no_new_module_starts_from_an_older_study():
     assert found <= ARCHIVE_READERS, f"Use common_sections.CURRENT_STUDY in {sorted(found - ARCHIVE_READERS)}"
 
 def test_uniform_beams_columns_and_accessible_roof():
-    assert common.CURRENT_STUDY == "Depth650_4000"
+    assert common.CURRENT_STUDY == "OutriggerBeamsT3" and common.FORMER_STUDY == "Depth650_4000"
     assert common.FRAMES["BEAM"]["Beam 1100*1150"] == pytest.approx(1.265)
     assert common.FRAMES["COLUMN"] == {"Col 1300*1300": 1.69}
     assert common.FRAMES["BEAM"]["Beam 650*1050"] == pytest.approx(.6825)
     assert common.REBAR_MPA == 550
     p = _model()
-    p["nodes"] = {"1": [0, 0, 100], "2": [0, 0, 96]}
+    p["nodes"] = {"1": [0, 0, 99.6], "2": [0, 0, 95.8]}
     p["unfactored_patterns"] = {"Live": {"2": [0, 0, -46080]}, "Roof Live": {"1": [0, 0, -720]}}
     assert common.differences(p) == []
     for load, value in (("Roof Live", {"1": [0, 0, -1920]}), ("Live", {"1": [0, 0, -46080]})):
@@ -312,18 +315,18 @@ def test_hardware_masses_do_not_mix_across_u800_layouts(tmp_path, monkeypatch):
 
 
 def test_member4000_is_an_explicit_scope_and_never_a_legacy_default():
-    model = _model()
+    model = _model(plates=(common.PLATE,))
     model["frames"][2]["properties"].update(section="Beam 800*1050", A=.84)
     model["diaphragms"] = [{"master_xyz": [12, 9, 4*i]} for i in range(1, 26)]
     model["nodes"] = {"1": [0, 0, 96], "2": [0, 0, 100]}
     model["unfactored_patterns"] = {"Live": {"1": [0, 0, -46080]}, "Roof Live": {"2": [0, 0, -720]}}
     assert common.differences(model)
-    assert not common.differences(model, member4000=True)
+    assert not common.differences(model, study="Member4000")
     model["nodes"]["2"][2] = 95
-    assert common.differences(model, member4000=True)
+    assert common.differences(model, study="Member4000")
     model["nodes"]["2"][2] = 100
     model["diaphragms"][11]["master_xyz"][2] = 45.6
-    assert common.differences(model, member4000=True)
+    assert common.differences(model, study="Member4000")
 
 
 def test_member4000_rejects_stale_mass_and_cross_study_mixing(tmp_path):
@@ -341,20 +344,20 @@ def test_member4000_rejects_stale_mass_and_cross_study_mixing(tmp_path):
 
 
 def test_u900_rejects_old_sections_height_and_inertia_even_when_the_name_matches():
-    model = _model()
+    model = _model(plates=(common.PLATE,))
     model["diaphragms"] = [dict(master_xyz=[12., 9., 4.*i]) for i in range(1, 26)]
     beam = model["frames"][2]
     beam.update(physical_width_m=.9, physical_depth_m=1.05)
     beam["properties"].update(A=.945, section="Beam 900*1050", Iy=.9*1.05**3/12, Iz=1.05*.9**3/12)
-    assert not common.differences(model, scheduled=True)
+    assert not common.differences(model, study="U900_4000")
     beam["properties"]["Iy"] *= 8/9
-    assert "inertia" in str(common.differences(model, scheduled=True))
+    assert "inertia" in str(common.differences(model, study="U900_4000"))
     beam["properties"]["Iy"] *= 9/8
     model["diaphragms"][9]["master_xyz"][2] = 38.
-    assert "levels" in str(common.differences(model, scheduled=True))
+    assert "levels" in str(common.differences(model, study="U900_4000"))
     model["diaphragms"][9]["master_xyz"][2] = 40.
     beam["properties"].update(section="Beam 800*1050", A=.84)
-    assert common.differences(model, scheduled=True)
+    assert common.differences(model, study="U900_4000")
 
 
 def test_u900_rejects_legacy_geometry_and_steel_even_with_current_marker(tmp_path):
@@ -428,3 +431,102 @@ def test_transfer_width_is_bounded_by_actual_depth_and_heights_are_explicit():
             common._widths(cfg)
     cfg["beam_depths_mm"]["288"] = 1150
     assert common._widths(cfg) == widths
+
+
+def test_trial_3_has_these_beams_and_plates_in_every_storey():
+    beams = {k: common.beam_schedule(k) for k in range(1, 26)}
+    assert all(sum(row.values()) == 30 for row in beams.values())
+    assert beams[1] == beams[11] == {(650, 1050): 30} and beams[14] == beams[24] == {(650, 950): 30}
+    assert beams[12] == {(650, 1050): 10, (950, 1150): 20} and beams[13] == {(950, 1150): 30}
+    assert beams[25] == {(650, 1050): 2, (950, 1150): 28}
+    total = {size: sum(row.get(size, 0) for row in beams.values()) for size in (common.MAIN_BEAM, common.UPPER_BEAM, common.WIDE_BEAM)}
+    assert total == {(650, 1050): 342, (650, 950): 330, (950, 1150): 78}
+    assert list(common.COMMON_BEAMS) == ["Beam 650*1050", "Beam 650*950", "Beam 950*1150"]
+    assert common.plate_schedule() == (.055,) * 5 + (.036,) * 20
+    assert set(common.plate_schedule(common.FORMER_STUDY)) == {.036}
+
+
+def _whole_building():
+    """Beams and wall plates of all 25 storeys, with the element counts of the saved models."""
+    wall = dict(thickness=.6, E=E45)
+    nodes, frames, shells, objects, z = {}, [], [], {}, 0.
+    for k, height in enumerate(common.STOREY_MM, 1):
+        low, z = z, z + height / 1000
+        for n, at in ((1, low), (2, z)):
+            nodes[str(10 * k + n)] = [float(n), 0., at]
+        for (w, d), count in common.beam_schedule(k).items():
+            for _ in range(count):
+                frames.append(dict(object=str(len(frames)), category="BEAM", nodes=[10 * k + 2, 10 * k + 2], properties=dict(section=f"Beam {w}*{d}")))
+        plate = common.plate_schedule()[k - 1]
+        for i in range(128):
+            name = f"W{k}-{i % 11}"                    # 11 wall objects with a plate in every storey
+            shells.append(dict(object=name, category="SHEAR WALL", nodes=[10 * k + 1, 10 * k + 2], properties=dict(wall, steel_plate_m=plate)))
+            objects[name] = 1e3 * plate
+    shells += [dict(object="D", category="SHEAR WALL", nodes=[11, 12], properties=wall)] * 200
+    shells += [dict(object="F", category="FLOOR", nodes=[12, 12], properties=dict(wall, thickness=.14))] * 7000
+    cfg = dict(member_scope=dict(study=common.CURRENT_STUDY), storey_heights_mm=list(common.STOREY_MM),
+               core_trial=dict(plate_schedule_mm=[55] * 5 + [36] * 20, plate_by_object_mm=objects))
+    return dict(nodes=nodes, frames=frames, shells=shells), cfg
+
+
+def test_a_beam_or_plate_in_the_wrong_storey_is_refused():
+    model, cfg = _whole_building()
+    common._check_storeys(model, cfg)
+    assert len(cfg["core_trial"]["plate_by_object_mm"]) == 275
+    wrong = copy.deepcopy(model)
+    a, b = (next(f for f in wrong["frames"] if f["properties"]["section"] == size) for size in ("Beam 650*1050", "Beam 650*950"))
+    a["properties"], b["properties"] = b["properties"], a["properties"]          # the numbers of each size stay the same
+    with pytest.raises(ValueError, match="storeys 14 to 24"):
+        common._check_storeys(wrong, cfg)
+    wrong = copy.deepcopy(model)
+    thick, thin = (next(s for s in wrong["shells"] if s["properties"].get("steel_plate_m") == t) for t in (.055, .036))
+    thick["properties"], thin["properties"] = thin["properties"], thick["properties"]
+    with pytest.raises(ValueError, match="disagrees with storey"):
+        common._check_storeys(wrong, cfg)
+
+
+def test_trial_3_is_current_and_the_schedule_before_it_is_for_review_only(tmp_path, monkeypatch):
+    def config(name, study, **trial):
+        return dict(member_scope=dict(study=study, layout=name, hardware_mass=False),
+                    roof_trial=dict(reinforcement_trial_MPa=550, roof_live_kPa=1.5), storey_heights_mm=list(common.STOREY_MM),
+                    core_trial=dict(dict(storey_height_m=4., columns_mm=[1300, 1300], wall_plate_mm=36., resize=dict(beam_m=[.65, 1.05], slab_m=.14)), **trial))
+
+    folder = tmp_path / "M3"
+    folder.mkdir()
+    monkeypatch.setattr(common, "_widths", lambda cfg: None)
+    lower = dict(plate_schedule_mm=[55] * 5 + [36] * 20)
+    for study, trial in ((common.CURRENT_STUDY, lower), (common.FORMER_STUDY, {})):
+        (folder / CONFIG).write_text(json.dumps(config("M3", study, **trial)))
+        assert common._mass_basis(folder) == study
+    (folder / CONFIG).write_text(json.dumps(config("M3", common.CURRENT_STUDY)))
+    with pytest.raises(ValueError, match="55 mm in storeys 1 to 5"):
+        common._mass_basis(folder)
+    assert common.FORMER_STUDY in common.REVIEW_ONLY and common.CURRENT_STUDY not in common.REVIEW_ONLY
+    old = _model(plates=(common.PLATE,))
+    assert common.differences(old, study=common.FORMER_STUDY) == [] and common.differences(old)
+
+
+def test_a_depth_of_950_mm_belongs_to_trial_3_only():
+    widths = {str(i): 650 for i in range(750)}
+    cfg = dict(member_scope={"study": common.CURRENT_STUDY}, beam_widths_mm=widths, beam_depths_mm=dict.fromkeys(widths, 1050),
+               frame_property_overrides={"9": dict(assigned_section="Beam 650*950", width_m=.65, depth_m=.95)})
+    cfg["beam_depths_mm"]["9"] = 950
+    assert common._widths(cfg) == widths
+    cfg["member_scope"]["study"] = common.FORMER_STUDY
+    with pytest.raises(ValueError, match="width <= depth"):
+        common._widths(cfg)
+
+
+def test_the_shared_runner_sends_trial_3_to_its_own_program(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from components.nonlinear_time_history import damped_outrigger as runner
+    from components.ui import opensees_studio_case, opensees_studio_inputs
+
+    path = tmp_path / CONFIG
+    path.write_text(json.dumps(dict(member_scope=dict(study=common.CURRENT_STUDY))))
+    monkeypatch.setattr(common, "require_current", lambda root: None)
+    monkeypatch.setattr(opensees_studio_case, "load_case", lambda root: SimpleNamespace(root=root, config_path=path, can_launch_analyses=True, model_sha256="a"))
+    monkeypatch.setattr(opensees_studio_inputs, "_linked_motions", lambda case: [])
+    with pytest.raises(ValueError, match="REVIEW57"):
+        runner.run(tmp_path, dict(event="Kobe"))

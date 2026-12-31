@@ -2,7 +2,7 @@
 
 [Source](../../../../components/model/common_sections.py) · [Test](../../tests/test_common_sections.py.md)
 
-One list holds the sections that every layout M0 to M6 uses at every storey, and `CURRENT_STUDY` names the one study that new work uses. The current directory is `Depth650_4000/Cases`. Codex, Claude, the GUI, both Studios and the headless tools read this file.
+One list holds the sections that every layout M0 to M6 uses at every storey, and `CURRENT_STUDY` names the one study that new work uses. The current study is Trial 3, `OutriggerBeamsT3`, in the directory `OutriggerBeams/T3/Cases`. Codex, Claude, the GUI, both Studios and the headless tools read this file.
 
 ```powershell
 python -m components.model.common_sections "<folder with M0 to M6>"
@@ -10,18 +10,22 @@ python -m components.model.common_sections "<folder with M0 to M6>"
 
 The command prints one line for each layout. It ends with exit code 1 when a layout differs.
 
-| Member | Section since 27 December 2026 |
+| Member | Section since 31 December 2026 |
 |---|---|
 | Columns | 1300 × 1300 mm |
-| Beams | 650 × 1050 mm typical, 78 wider spans including 28 at 1150 mm depth |
+| 342 beams: storeys 1 to 11 and the ordinary ones of 12 and 25 | 650 × 1050 mm |
+| 330 beams: storeys 14 to 24 | 650 × 950 mm |
+| 78 beams at the brace and damper floors: 20 in storey 12, 30 in 13, 28 in 25 | 950 × 1150 mm |
 | Steel braces of M1, M3, M4, M5 and M6 | round tube 406.4 × 20 mm, inverted V, no ribs |
 | Core walls and coupling beams | 600 mm |
-| Steel plate in the middle of every wall pier, at every storey | 36 mm, fy 345 MPa. None in the coupling beams |
+| Steel plate in the middle of every wall pier | 55 mm in storeys 1 to 5 and 36 mm in storeys 6 to 25, fy 345 MPa. None in the coupling beams |
 | Slab | 140 mm |
-| Concrete | M45 |
+| Concrete | M45: [cube strength 45 MPa, cylinder strength 36 MPa](../sections/concrete_grade.py.md#cube-or-cylinder) |
 | Dampers of M2, M4 and M6 | Cd 5,200 kN(s/m)^0.4, α 0.4, K 362,478 kN/m for each leg |
 
-`ROUND_MM` is the only place in the code that holds the size of the brace. The [sizes page](../../../validation/20261227_DEPTH650_4000/README.md) has the reasons and the checks.
+`ROUND_MM` is the only place in the code that holds the size of the brace. The [sizes page](../../../validation/20261230_FINAL_SIZES/README.md) has the reasons and the checks.
+
+`beam_schedule(storey)` gives the beams of one storey and `plate_schedule()` the plate of every storey. The check compares each beam and plate with its own storey, so a right size at a wrong place is refused too.
 
 ## Older buildings are refused
 
@@ -62,4 +66,8 @@ The explicit Member4000 marker selects the 25 × 4 m member study with 800 × 1,
 
 ## Current schedule
 
-[Analysis and floor schedule](../../../validation/20261227_DEPTH650_4000/README.md). Verify all 750 widths, depths, inertias, assignments, 25 elevations and replacement legs. Reject any width over the actual section depth. Storeys 13 and 25 are 3.80 m and all others 4.00 m. The flat 4 m schedules remain readable as historical comparisons. Only the current study may start new work through the current model check.
+The check compares all 750 widths, depths, inertias and assignments, the wall plates, 25 elevations and the replaced legs. A width over the depth of the section is refused. Storeys 13 and 25 are 3.80 m and all others 4.00 m high.
+
+`Depth650_4000` was the current study from 27 to 30 December 2026. It had 36 mm plates in all storeys and no beams of 950 mm depth ([schedule](../../../validation/20261227_DEPTH650_4000/README.md)). It stays readable like the flat 4 m schedules, and new runs on it are refused.
+
+The shared runner refuses Trial 3 as well and names [Review 57](../../../validation/20261230_REVIEW57/README.md). Its steps install the bars of the trial tables.

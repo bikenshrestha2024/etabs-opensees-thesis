@@ -6,6 +6,7 @@ Status: governance policy for Claude, ChatGPT, Codex, Copilot and DeepSeek. Not 
 ## 1. One value, one source, one place
 - Every nonlinear-model value that comes from a paper or standard lives in `components/sections/verified_source_values.py` (`value(key, unit)`, `get(key)`; each entry carries source id, locator, unit and meaning). Call it from any module; do not retype the number.
 - Units are uniform: MPa for stress, kN/m for stiffness, dimensionless ratios, damper coefficient via `damping_coefficient(...)`. Convert in one place, once.
+- **Concrete strength is cube or cylinder, never just "strength"** (user decision, 31 December 2026). NBC 105, IS 456 and IS 13920 use the cube strength fck. ACI 318, ASCE 7 and 41, PEER and Mander use the cylinder strength f'c. Convert only with `cylinder_strength` and `cube_strength` of `components/sections/concrete_grade.py`, never with a typed 0.8. Reports, tables and new parameters name the kind. See the [table of sources](../../docs/source/components/sections/concrete_grade.py.md#cube-or-cylinder).
 - Public symbols carry `[REF ...]` tags and a guide under `docs/source/...`.
 
 ## 2. Do not mix papers inside one component

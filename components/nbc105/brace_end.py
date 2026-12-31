@@ -12,7 +12,7 @@ import math
 
 import numpy as np
 
-from components.model.common_sections import PLATE
+from components.model.common_sections import LOWER_PLATE, LOWER_STOREYS, PLATE
 from components.nbc105 import chs457_plate
 from components.nbc105 import p28_connectors as stud
 from components.nbc105.chs457_brace import PRODUCTS
@@ -28,7 +28,8 @@ EMBEDDED = 4000., 800., 125.    # length and depth of the plate inside the beam 
 ARM_MM = 500.                   # the brace axes meet at the top of the beam, half a beam depth above the middle of the plate
 EDGE_MM = 100.                  # outer studs from the plate edge
 PIERS_MM = (2000, 2300), (4000, 3800), (6000, 3800)
-EDGE_WELD_MM = 25.              # leg of each of the two fillet welds along the edge of the wall plate
+WALL_PITCH_MM, EDGE_WELD_MM = 150., 25.      # stud spacing on the wall plate and leg of each of the two fillet welds along its edge
+LOWER_PITCH_MM, LOWER_WELD_MM = 120., 40.    # the same for the thicker plate of the lower storeys. A full-penetration groove weld may replace the fillets
 
 
 def _row(check, rule, demand, strength, unit="kN"):
@@ -127,18 +128,24 @@ def embedded_plate(tube, *, length=EMBEDDED[0], depth=EMBEDDED[1], pitch=EMBEDDE
     return rows
 
 
-def wall_plate(pitch):
-    """Studs and edge welds of the wall plate of ``common_sections.PLATE`` for every pier width. [REF docs/source/components/nbc105/brace_end.py.md]"""
-    rows, plate = [], 1e3 * PLATE
+def wall_plate(pitch=WALL_PITCH_MM, plate_m=PLATE, weld_mm=EDGE_WELD_MM):
+    """Studs and edge welds of one wall plate for every pier width. The default is ``common_sections.PLATE``. [REF docs/source/components/nbc105/brace_end.py.md]"""
+    rows, plate = [], 1e3 * plate_m
     for width, height in PIERS_MM:
         found = chs457_plate.connector(width, height, pitch)
         rows.append(_row(f"Studs of a {width / 1e3:g} m pier", "ANSI/AISC 341-22 §H6.6d(2), p. 9.1-127", found["target_per_stud_kN"] * plate / stud.T, stud.V))
     rows.append(_row("Weld along the plate edges, per mm", "ANSI/AISC 341-22 §H6.6c, p. 9.1-127, with 360-22 Table J2.5, p. 16.1-132",
-                     .6 * FY * plate / 1e3, 2 * .75 * .6 * WELD * EDGE_WELD_MM / math.sqrt(2) / 1e3))
+                     .6 * FY * plate / 1e3, 2 * .75 * .6 * WELD * weld_mm / math.sqrt(2) / 1e3))
     return rows
 
 
-def parts(tube, wall_pitch=150):
+def wall_plates():
+    """The checks of both wall plates of the building, each with its own studs and welds. [REF docs/source/components/nbc105/brace_end.py.md]"""
+    both = ((f"{1e3 * PLATE:g} mm plate", wall_plate()), (f"{1e3 * LOWER_PLATE:g} mm plate, storeys 1 to {LOWER_STOREYS}", wall_plate(LOWER_PITCH_MM, LOWER_PLATE, LOWER_WELD_MM)))
+    return [dict(r, check=f"{r['check']}, {name}") for name, rows in both for r in rows]
+
+
+def parts(tube):
     """What to build at a brace end and in the walls, as (part, size) rows. [REF docs/source/components/nbc105/brace_end.py.md]"""
     length, depth, pitch = EMBEDDED
     studs = 2 * len(stud_forces(length, depth, pitch, (0., 0.), 0.)[0])
@@ -147,8 +154,8 @@ def parts(tube, wall_pitch=150):
         ("Welds between tube and gusset", f"Four full-penetration groove welds, each {SLOT_WELD:g} mm long"),
         ("Side plates over the slots", f"Two {SIDE[0]:g} × {SIDE[1]:g} mm plates, each with 10 mm fillet welds over {math.ceil(side_plate_weld() / 10) * 10} mm on both sides of the slot end"),
         ("Plate inside the beam", f"The gusset continues as {GUSSET:g} × {depth:g} × {length:,.0f} mm with {studs} studs {stud.STEM:g} × {stud.LENGTH:g} mm at {pitch:g} mm on both faces together"),
-        ("Studs on the wall plate", f"{stud.STEM:g} × {stud.LENGTH:g} mm on both faces at {wall_pitch:g} mm, and at 125 mm below the base"),
-        ("Joints of the wall plate", f"Full-penetration butt welds between plates, two {EDGE_WELD_MM:g} mm fillet welds along the edges"),
+        ("Studs on the wall plate", f"{stud.STEM:g} × {stud.LENGTH:g} mm on both faces at {WALL_PITCH_MM:g} mm, and at {LOWER_PITCH_MM:g} mm in storeys 1 to {LOWER_STOREYS}. The part below the base needs its own check"),
+        ("Joints of the wall plate", f"Full-penetration butt welds between plates, two {EDGE_WELD_MM:g} mm fillet welds along the edges, {LOWER_WELD_MM:g} mm or a full-penetration groove weld in storeys 1 to {LOWER_STOREYS}"),
     ]
 
 
@@ -209,8 +216,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--tube-mm", nargs=2, type=float, default=(406.4, 20.), metavar=("DIAMETER", "WALL"))
     tube = tuple(parser.parse_args(argv).tube_mm)
-    for r in tube_end(tube) + embedded_plate(tube) + wall_plate(150):
-        print(f"{r['use']:.2f}  {r['check']:<38} {r['demand']:>10,.1f} of {r['strength']:>10,.1f} {r['unit']:<4} {r['rule']}")
+    for r in tube_end(tube) + embedded_plate(tube) + wall_plates():
+        print(f"{r['use']:.2f}  {r['check']:<62} {r['demand']:>10,.1f} of {r['strength']:>10,.1f} {r['unit']:<4} {r['rule']}")
     print(f"Connection force {connection_force(tube):,.0f} kN")
     for part, size in parts(tube):
         print(f"{part}: {size}")

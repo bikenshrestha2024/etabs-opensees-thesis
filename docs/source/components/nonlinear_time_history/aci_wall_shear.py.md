@@ -9,7 +9,7 @@ NBC 105:2025 has no wall shear rule for a nonlinear time history. Since 25 Decem
 | Step | Formula in the code (lb, in, psi) | Used here (N, mm, MPa) | Place |
 |---|---|---|---|
 | Kind of action | Wall shear is a critical force | same | ACI 318-25 §A.7.3.4, p. 625 |
-| Expected concrete | f'ce = 1.3 f'c | same, f'c = 0.8 fck | Table A.9.1, p. 628. NBC 105:2025 Annex A §5.2(2), printed p. 77 |
+| Expected concrete | f'ce = 1.3 f'c | same, with the cylinder strength f'c = 0.8 fck from the cube strength fck | Table A.9.1, p. 628. The 0.8 is the project's [conversion](../sections/concrete_grade.py.md#cube-or-cylinder) |
 | Expected strength | Vne = 1.5 Acv (2√f'ce + ρ fye) | 1.5 Acv (0.166√f'ce + ρ fy) | §A.11.3.2.1.1, p. 630 |
 | Highest strength, all walls that share a storey force | 12√f'c Acv | 0.996√f'c Acv | §A.11.3.2.1.2, p. 630 |
 | Highest strength, one pier | 15√f'c Acv | 1.245√f'c Acv | same |

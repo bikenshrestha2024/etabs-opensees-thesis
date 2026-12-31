@@ -32,20 +32,28 @@ Every Excel, Word, PDF and other report belongs in `REPORTS`: beside the cases M
 
 A new module needs a row in the README of its folder, a guide `docs/source/<path>.py.md` and one `[REF …]` tag in the docstring of every public function and class. A new file in REPORTS, README files of a study included, needs its row with the sha256 in `REPORTS/INDEX.csv`. Run `python tests/verify_ref_tags.py` and `python -m pytest -q tests/test_component_readme_catalog.py tests/verify_documentation_coverage.py tests/test_report_folder.py tests/test_agent_coordination.py`. All of them take less than a minute.
 
-## One current building — the same for Codex and Claude (user decision, 2026-12-26)
+## One current building — the same for Codex and Claude (user decisions, 2026-12-26 and 2026-12-31)
 
-**Current research model, 27 December 2026.** [M0–M6 schedule and results](docs/validation/20261227_DEPTH650_4000/README.md). Use `Depth650_4000/Cases` and match both `ScreenWidths.json` and `Depths.json`. The 750 beams start at 650 × 1,050 mm. Every width is at most the depth. Storeys 13 and 25 are 3.80 m high and the other 23 are 4.00 m high. Roof elevation is 99.60 m. Columns are 1,300 mm square. Use M45, Fe550, net P36 walls, 600 × 1,500 mm coupling beams, 140 mm ShellDKGQ slabs and CHS 406.4 × 20 mm without ribs. Local connections are idealized. Hardware masses are excluded. Use Frame/Nominal/DirectPull plus EnvelopeLinks.csv. Retain direct forces and nominal inverted-V imbalance. Report the extra 2.75 factor on adjacent RC seismic actions only as a sensitivity, per the thesis assumption. Its 56 shared beam-zone and four column flags do not block numerical tests. This is not a code exemption or design approval.
+**Current research model, 31 December 2026: Trial 3.** [Sizes and results](docs/validation/20261230_FINAL_SIZES/README.md). The study is `OutriggerBeamsT3` and its models are in `OutriggerBeams/T3/Cases`. The configuration of each layout holds the width and depth of all 750 beams. The beams are 650 × 1,050 mm, 650 × 950 mm in storeys 14 to 24, and 950 × 1,150 mm for 20 beams of storey 12, all 30 of storey 13 and 28 of storey 25, the floors of the braces and dampers. Columns are 1,300 mm square. Walls are 600 mm thick with a steel plate of 55 mm in storeys 1 to 5 and 36 mm above. Coupling beams are 600 × 1,500 mm. Slabs are 140 mm, `ShellDKGQ`. Braces are CHS 406.4 × 20 mm without ribs. Bars are Fe550. Concrete is M45, **cube** strength 45 MPa and **cylinder** strength 36 MPa. Storeys 13 and 25 are 3.80 m high and the other 23 are 4.00 m high. The roof is at 99.60 m. Local connections are idealized and hardware masses are excluded. Retain direct forces and the nominal inverted-V imbalance. Report the extra 2.75 factor on adjacent RC seismic actions only as a sensitivity, per the thesis assumption. This is not a code exemption or design approval.
+
+**Former model.** `Depth650_4000/Cases` had one plate of 36 mm in all storeys and no 650 × 950 mm beams. Its [schedule and results](docs/validation/20261227_DEPTH650_4000/README.md) stay readable with `ScreenWidths.json`, `Depths.json`, Frame/Nominal/DirectPull and EnvelopeLinks.csv. Its 56 shared beam-zone and four column flags belong to it alone. New runs on it are refused.
+
+**Nonlinear runs of Trial 3** follow the steps of [Review 57](docs/validation/20261230_REVIEW57/README.md), because their bars come from the [tables of the trial](docs/validation/20261230_FINAL_SIZES/Tables/Map.csv). They use a frozen copy of the program that still has the old hinge limits. Build it again before new runs. The user has put new nonlinear runs on hold.
 
 | Element | Same assignment at each location across layouts |
 |---|---|
-| Beams | 650 × 1050 mm typical. Levels 12, 13 and 25 have wider beams and 28 spans at levels 12 and 13 are 1150 mm deep |
+| Beams, storeys 1 to 11, and the ordinary ones of 12 and 25 | 650 × 1050 mm |
+| Beams, storeys 14 to 24 | 650 × 950 mm |
+| Beams at the brace and damper floors | 950 × 1150 mm: 20 in storey 12, all 30 in storey 13, 28 in storey 25 |
 | Columns | 1300 mm square |
 | Walls and coupling beams | 600 mm, coupling beams modelled as beams |
-| Plate in every wall pier | 36 mm, fy 345 MPa, none in the coupling beams |
+| Plate in every wall pier | 55 mm in storeys 1 to 5 and 36 mm in storeys 6 to 25, fy 345 MPa, none in the coupling beams |
 | Slab | 140 mm |
 | Steel braces | **round tube 406.4 × 20 mm, inverted V, no ribs**, fy 345 MPa |
 | Dampers | Cd 5,200 kN(s/m)^0.4, α 0.4, inverted V, no ribs |
-| Concrete | M45 |
+| Concrete | M45: cube strength 45 MPa, cylinder strength 36 MPa |
+
+**Cube or cylinder.** NBC 105, IS 456 and IS 13920 use the cube strength fck. ACI 318, ASCE 7 and 41, PEER and Mander use the cylinder strength f'c. Name the kind beside every strength. Convert only with `cylinder_strength` and `cube_strength` of [concrete_grade.py](components/sections/concrete_grade.py). The [guide](docs/source/components/sections/concrete_grade.py.md#cube-or-cylinder) lists every source and formula.
 
 Use 4 kPa live load on levels 1–24, 1.5 kPa on the accessible roof and 1.5 kPa each for partition and finish. Distinguish full D + L, capacity gravity and seismic weight.
 
@@ -57,11 +65,11 @@ Before any run or design:
 python -m components.model.common_sections "<folder with M0 to M6>"
 ```
 
-A zero exit means consistent sections within the named study. The uniform-height Selective650_4000 and U900_4000 schedules are for reference only. Use require_current_study for new runs. See [common sections](components/model/common_sections.py) and its [guide](docs/source/components/model/common_sections.py.md).
+A zero exit means consistent sections within the named study. Selective650_4000, U900_4000 and Depth650_4000 are for reference only. Use require_current_study for new runs. See [common sections](components/model/common_sections.py) and its [guide](docs/source/components/model/common_sections.py.md).
 
 **Floors are `ShellDKGQ`, never `ShellMITC4`** (`FLOOR_SHELL` in [shell_actions.py](components/shared/shell_actions.py), [why](docs/source/components/shared/shell_actions.py.md#floor-element)). Until 26 December 2026 the slab took 37% of the load of a cracked beam and 81% of a yielded one, so beam forces from older gravity, ESM, MRSM and earthquake runs are too low. Do not use them for a decision.
 
-**The concrete of a plated wall is only the concrete beside the plate**, 564 mm of 600 mm, in the elastic model, the nonlinear model, the strength checks and both Studios ([rule](docs/source/components/nonlinear_time_history/wall_steel_plates.py.md#concrete-beside-the-plate)). The common code does this since 26 December 2026. Do not take the plate out again with `chs457_net` or `chs406_*`. Load cases, elastic modes and designs from before the change are refused.
+**The concrete of a plated wall is only the concrete beside the plate**, 545 mm of 600 mm in storeys 1 to 5 and 564 mm above, in the elastic model, the nonlinear model, the strength checks and both Studios ([rule](docs/source/components/nonlinear_time_history/wall_steel_plates.py.md#concrete-beside-the-plate)). The common code does this since 26 December 2026. Do not take the plate out again with `chs457_net` or `chs406_*`. Load cases, elastic modes and designs from before the change are refused.
 
 **Gravity loads must reach the 32 supports.** `python -m components.gravity.load_path "<case>"` follows self weight, floor finish, partition, wall and live load through slab, beams and braces ([guide](docs/source/components/gravity/load_path.py.md)). It runs with every full check.
 

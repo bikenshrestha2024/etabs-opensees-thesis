@@ -129,10 +129,11 @@ def beam_project(case, edition):
     """[REF docs/source/components/ui/studio_line_beams.py.md]"""
     from components.model.linear_domain import verified_script
 
-    from components.model.common_sections import CURRENT_STUDY, require_current
+    from components.model.common_sections import case_differences
     from components.shared.file_hashing import sha256_file
-    if case.root.parent.name == "Cases" and case.root.parent.parent.name == CURRENT_STUDY:
-        require_current(case.root)
+    if case.root.parent.match("Depth650_4000/Cases"):                    # this study keeps its Studio files in one folder beside its cases
+        if other := case_differences(case.root):
+            raise ValueError(f"{case.root.name} does not have the sections of its study. {'. '.join(other)}")
         project = path_for(case.root.parent.parent / "Studios" / (case.root.name + ".py"), edition)
         receipt = project.with_suffix(".materials.json")
         if not project.is_file() or not receipt.is_file():

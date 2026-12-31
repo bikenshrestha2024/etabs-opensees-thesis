@@ -66,14 +66,15 @@ def saved_results(root):
     [REF docs/source/components/ui/opensees_studio_run_all.py.md]
     """
     import csv
-    from components.model.common_sections import CURRENT_STUDY, require_current_study
+    from components.model.common_sections import CASES, FORMER_STUDY, SAME, note
     from components.model.outrigger_layout import MODEL, PRESETS
     from components.shared.file_hashing import sha256_file
 
     root = Path(root).resolve(strict=True)
-    if root.name != "Cases" or root.parent.name != CURRENT_STUDY:
-        raise ValueError(f"Select {CURRENT_STUDY}/Cases for the direct results.")
-    require_current_study(root)
+    if not root.match(CASES[FORMER_STUDY]):
+        raise ValueError(f"Select {CASES[FORMER_STUDY]} for the direct results.")
+    if (found := note(root)) != SAME:
+        raise ValueError(found)
     base = root.parent
     plan = base / "index.html"
     with (base / "Build" / "Comparison.csv").open(encoding="utf-8-sig") as stream:
@@ -333,8 +334,8 @@ def layout_bar(parent, select, *, checks=None, stacked=False, linked=None, on_lo
         except (OSError, KeyError, ValueError) as exc:
             messagebox.showerror("Saved results", str(exc), parent=bar)
 
-    from components.model.common_sections import CURRENT_STUDY
-    direct_study = current.get("root") and current["root"].parent.name == CURRENT_STUDY
+    from components.model.common_sections import CASES, FORMER_STUDY
+    direct_study = current.get("root") and current["root"].match(CASES[FORMER_STUDY])
     if direct_study:
         ttk.Button(study, text="Saved results", command=review_saved).pack(side="left", padx=3)
 

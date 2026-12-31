@@ -9,9 +9,11 @@ The same member shows different strengths in different checks. This page says wh
 | Cube strength fck | 45 MPa | The name of the grade |
 | Design stress 0.67 fck / 1.5, IS 456:2000 §38.1(c) | 20.1 MPa | Gravity, static method and response spectrum method |
 | Cylinder strength 0.8 fck, without hoops | 36 MPa | Nonlinear model: cover of beams and columns, web of the walls |
-| Inside the hoops, Mander et al. (1988) | from the hoops of each member | Nonlinear model: core of beams, columns and wall ends |
+| Cylinder strength inside the hoops, Mander et al. (1988) | from the hoops of each member | Nonlinear model: core of beams, columns and wall ends |
 
 NBC 105:2025 Annex A §5.4 asks for the limit state strength and prints no section strength. The project takes it from IS 456:2000.
+
+Every table names the kind of strength. [Cube or cylinder](../sections/concrete_grade.py.md#cube-or-cylinder) lists which code uses which.
 
 ## Tables
 

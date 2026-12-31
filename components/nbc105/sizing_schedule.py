@@ -25,6 +25,7 @@ from components.nbc105 import rc_section_design as rc
 from components.nbc105.combination_checks import GROUPS, STATES, latest, run as run_combinations, storey
 from components.nbc105.member_design_table import FILE as MEMBERS
 from components.nbc105.reinforcement_design import BRACE_FY, latest_design
+from components.sections import concrete_grade
 
 FOLDER, WORKBOOK, REPORT, CARD = "Sizing_schedule", "Sizing_Schedule.xlsx", "Sizing_Schedule.docx", "Sizing_Schedule.json"
 SIZES = dict(columns="Columns (mm)", beams="Beams (mm)", slab="Slab (mm)", coupling="Coupling beams, span × depth × thickness (mm)",
@@ -720,12 +721,12 @@ def tables(layouts, compare=None, strengths=None):
         *(() if not concrete else (
             Table("Concrete strengths", "Unconfined and confined concrete of every member", (
                 text("layouts", "Layouts"), text("element", "Element"), text("size", "Size (mm)"), C("members", "Members", "0"), text("hoops", "Hoops (mm)"),
-                C("fck_MPa", "Cube strength fck (MPa)", "0"), C("design_MPa", "Design stress, linear checks (MPa)", "0.0"), C("cylinder_MPa", "Unconfined strength, NLTHA (MPa)", "0.0"),
+                C("fck_MPa", "Cube strength fck (MPa)", "0"), C("design_MPa", "Design stress, linear checks (MPa)", "0.0"), C("cylinder_MPa", "Unconfined cylinder strength, NLTHA (MPa)", "0.0"),
                 C("peak_pct", "Unconfined strain at peak (%)", "0.00"), C("lost_pct", "Unconfined strain at loss (%)", "0.00"),
                 C("fcc_low_MPa", "Confined strength, lowest (MPa)", "0.0"), C("fcc_high_MPa", "Confined strength, highest (MPa)", "0.0"),
                 C("ecc_low_pct", "Confined strain at peak, lowest (%)", "0.00"), C("ecc_high_pct", "Confined strain at peak, highest (%)", "0.00"),
                 C("ecu_low_pct", "Confined crushing strain, lowest (%)", "0.00"), C("ecu_high_pct", "Confined crushing strain, highest (%)", "0.00")), concrete,
-                "One concrete, three strengths. Linear checks use the design stress of IS 456:2000 §38.1(c). The nonlinear model uses the cylinder strength outside the hoops and the "
+                "One concrete, three strengths. " + concrete_grade.BASIS_NOTE + " Linear checks use the design stress of IS 456:2000 §38.1(c). The nonlinear model uses the cylinder strength outside the hoops and the "
                 "confined strength inside them (Mander et al. 1988). Wall webs have no closed hoops. The hinge of a coupling beam counts its diagonal bars only, "
                 "so the confined strength of its diagonals is for information."),
             Table("Moment strengths", "Bending of the governing beam and column, unconfined and confined", (
@@ -930,9 +931,9 @@ def _word(path, layouts, compare, results, sizes, different, strengths=((), ()))
     if concrete:
         span = lambda low, high, digits: "–" if low is None else f"{low:.{digits}f}" if f"{low:.{digits}f}" == f"{high:.{digits}f}" else f"{low:.{digits}f}–{high:.{digits}f}"
         word.heading("Unconfined and confined strengths")
-        word.text("One concrete has three strengths, so the same member shows different numbers in different checks. The linear checks (gravity, static and response spectrum method) use the design "
+        word.text(concrete_grade.BASIS_NOTE + " One concrete has three strengths, so the same member shows different numbers in different checks. The linear checks (gravity, static and response spectrum method) use the design "
                   "stress of IS 456:2000 §38.1(c), p. 69. The nonlinear runs use the cylinder strength for the cover and wall webs, and the confined strength of Mander et al. (1988) inside the hoops.")
-        word.table("Concrete of every member", ("Layouts", "Element", "Size (mm)", "Cube (MPa)", "Design (MPa)", "Unconfined (MPa)", "Confined (MPa)", "Unconfined strain at peak (%)", "Confined crushing strain (%)"),
+        word.table("Concrete of every member", ("Layouts", "Element", "Size (mm)", "Cube strength (MPa)", "Design stress (MPa)", "Unconfined, cylinder (MPa)", "Confined, cylinder (MPa)", "Unconfined strain at peak (%)", "Confined crushing strain (%)"),
                    [(r["layouts"], r["element"], r["size"], f"{r['fck_MPa']:.0f}", f"{r['design_MPa']:.1f}", f"{r['cylinder_MPa']:.0f}", span(r["fcc_low_MPa"], r["fcc_high_MPa"], 1),
                      f"{r['peak_pct']:.2f}", span(r["ecu_low_pct"], r["ecu_high_pct"], 2)) for r in concrete], (1.5, 1.7, 1.2, .8, .8, 1, 1.1, 1.1, 1.2), (0, 1, 2))
         word.table("Bending of the governing beam and column", ("Element", "Size (mm)", "Chosen for", "Direction", "Axial (kN)", "Design (kNm)", "Unconfined (kNm)", "Confined (kNm)", "Ductility, unconfined", "Ductility, confined"),
