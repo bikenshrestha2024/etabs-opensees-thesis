@@ -174,6 +174,69 @@ def _snapshot(folder):
         yield line
 
 
+def _installed(case_dir, bars, seals, ledger):
+    """Check the actual XY material assignments independently of solver completion."""
+    from collections import Counter
+
+    name = "Designed_Reinforcement_In_Model.json"
+    directory = case_dir / "NONLINEAR_RC"
+    live = directory / "XY" / name
+    digest = _sha(live)
+    installed = _json(live)
+    assert digest == _sha(directory / "isolated_model" / name) == _sha(live)
+    edges = installed.pop("wall_edge_panels_by_shell")
+    assert installed == ledger
+    frames = {v["section_tag"]: v for v in ledger["layouts"] if "section_tag" in v}
+    laws = [frames[t] for t in ledger["frame_section"].values()]
+    count = Counter(v["kind"] for v in laws)
+    assert count == {"BEAM": 3300, "COLUMN": 450}
+    for v in laws:
+        assert v["core_confined"] and v["core_law"] == [
+            "Concrete04",
+            -1000 * v["fcc_MPa"],
+            -v["eps_cc"],
+            -v["eps_cu"],
+            36000000.0,
+        ]
+    key = "Wall_Boundary_Zones.json"
+    assert _sha(bars / key) == seals[key]
+    zone = _json(bars / key)
+    ends = {str(p["shell_index"]) for p in zone["panels"]}
+    assert len(ends) == len(zone["panels"]) == 1150
+    assert (
+        len(zone["pier_coverage"]) == 225
+        and zone["unlisted_policy"] == "UNCONFINED_WEB"
+    )
+    panels = ledger["wall_panels_by_shell"]
+    assert set(edges) == set(panels) and len(edges) == 3200 and ends <= set(edges)
+    materials = {v["panel_tag"]: v for v in ledger["layouts"] if "panel_tag" in v}
+    for shell, (web, end) in panels.items():
+        assert edges[shell] == [end if shell in ends else web] * 2
+        assert materials[web]["kind"] == "WALL_WEB" and "fcc_MPa" not in materials[web]
+        v = materials[end]
+        assert (
+            v["kind"] == "WALL_END_ZONE"
+            and v["fcc_MPa"] > 36
+            and 0 < v["eps_cc"] < v["eps_cu"]
+        )
+    proof = dict(
+        confined_beam_segments=count["BEAM"],
+        confined_columns=count["COLUMN"],
+        restrained_boundary_shells=len(ends),
+        unconfined_web_shells=len(edges) - len(ends),
+        installed_XY_sha256=digest,
+    )
+    for label, kind in (
+        ("beam", "BEAM"),
+        ("column", "COLUMN"),
+        ("wall_end", "WALL_END_ZONE"),
+    ):
+        values = [v["fcc_MPa"] for v in ledger["layouts"] if v["kind"] == kind]
+        proof[label + "_fcc_min_MPa"] = min(values)
+        proof[label + "_fcc_max_MPa"] = max(values)
+    return proof
+
+
 def _grades(folder):
     from collections import Counter
     import math
@@ -209,6 +272,10 @@ def _grades(folder):
             == seals["Reinforcement_Design.json"]
         )
         ledger = _json(bars / "Designed_Reinforcement_In_Model.json")
+        directory = (
+            folder / "Critical/Runs" / job / job.removeprefix("OutriggerBeamsT3_")
+        )
+        proof = _installed(directory, bars, seals, ledger)
         assert ledger["design_sha256"] == seals["Reinforcement_Design.json"]
         assert ledger["frame_cores_confined"] == {"BEAM": True, "COLUMN": True}
         assert pack["confine_all_ends"] and pack["steel_fy_MPa"] == 550
@@ -281,8 +348,9 @@ def _grades(folder):
             coupling_geometry_fck_MPa=45,
             concrete_E_MPa=round(ec, 3),
             grade_exceptions=0,
-            basis="T3 input assignment only",
+            basis="Verified installed XY laws. Response completion is separate.",
             design_sha256=ledger["design_sha256"],
+            **proof,
         )
         del model, shells
 

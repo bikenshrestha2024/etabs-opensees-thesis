@@ -489,6 +489,26 @@ _SIZING_NOTICE = (
 )
 
 
+def _installed_peaks(folder):
+    """Read the installed Trial 3 confinement ranges from the sealed review table."""
+    name = "UniformGrade61.csv"
+    rows = plate_comparison._verified(folder / name, _index(folder)[name])
+    if sorted(r["layout"] for r in rows) != [f"M{i}" for i in range(7)]:
+        raise ValueError("Incomplete Trial 3 layouts")
+    for row in rows:
+        if (row["cube_grade"] != "M45" or row["grade_exceptions"] != "0"
+                or row["confined_beam_segments"] != row["beam_segments"] or row["confined_columns"] != row["columns"]
+                or row["restrained_boundary_shells"] != "1150" or len(row["installed_XY_sha256"]) != 64):
+            raise ValueError("Check installed Trial 3 cores")
+    labels = ["Trial 3 M0–M6", "Confined peaks (MPa)"]
+    for key, label in (("beam", "Beam core"), ("column", "Column core"), ("wall_end", "Wall end")):
+        values = [(float(row[key+"_fcc_min_MPa"]), float(row[key+"_fcc_max_MPa"])) for row in rows]
+        if not all(36 < lo <= hi < math.inf for lo, hi in values):
+            raise ValueError("Invalid confined peak")
+        labels.append(f"{label} {min(lo for lo, _ in values):.2f}–{max(hi for _, hi in values):.2f}")
+    return "   ·   ".join(labels)
+
+
 def _final_sizes(folder):
     """The final member list and all storeys side by side, from the indexed tables. [REF docs/source/components/ui/damper_review.py.md]"""
     pins = _index(folder)
@@ -657,12 +677,19 @@ class ReviewPanel:
                   " All seven Trial 3 models used four legs.", foreground="#09576b", wraplength=920).pack(side="left")
         evidence = ttk.Frame(win, padding=(6, 0, 6, 6))
         evidence.pack(fill="x")
-        ttk.Label(evidence, text="Review 61   ·   Five completed XY windows   ·   No six-leg NLTHA").pack(side="left")
+        ttk.Label(evidence, text="Review 61   ·   Five XY results   ·   Four-leg NLTHA").pack(side="left")
         for name, label in (("Trial3_Review61.xlsx", "Review Excel"), ("Trial3_Review61.docx", "Review Word"),
-                            ("MemberChecks61.csv", "Full precision"), ("GradeEnvelope61.csv", "M45 and M50"),
+                            ("MemberChecks61.csv", "Full precision"), ("UniformGrade61.csv", "Installed cores"),
+                            ("GradeEnvelope61.csv", "M45 and M50"),
                             ("BeamSupports61.html", "Hoop diagrams")):
             ttk.Button(evidence, text=label, command=lambda n=name: self._open_file(
                 folder.parent / "REVIEW_61" / n)).pack(side="left", padx=3)
+        try:
+            peaks = _installed_peaks(folder.parent / "REVIEW_61")
+        except _ERRORS:
+            peaks = "Installed core verification unavailable. Check the Review 61 table and index."
+        ttk.Label(win, text=peaks, foreground="#09576b",
+                  padding=(6, 0, 6, 4)).pack(anchor="w")
         ttk.Label(win, text=_SIZING_NOTICE,
                   foreground="#8d4100", padding=(6, 0, 6, 6)).pack(anchor="w")
         models = ttk.Frame(win, padding=(6, 0, 6, 6))

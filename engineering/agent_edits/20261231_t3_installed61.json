@@ -1,0 +1,36 @@
+{
+  "date_utc": "2026-12-31T02:32:34+00:00",
+  "task": "Verify actual confined concrete assignments on all seven XY ledgers and display their strength ranges",
+  "editor": "OpenAI Codex desktop",
+  "model": "GPT-6",
+  "branch": "main",
+  "base_sha": "0128a6b7674bbaebd714082c0b93f474a4a4c2d9",
+  "edited_paths": [
+    "REPORTS/INDEX.csv",
+    "REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/REVIEW_61/UniformGrade61.csv",
+    "components/ui/damper_review.py",
+    "docs/source/components/ui/damper_review.py.md",
+    "docs/source/docs/validation/20261231_REVIEW61/audit61.py.md",
+    "docs/validation/20261231_REVIEW61/Evidence.csv",
+    "docs/validation/20261231_REVIEW61/README.md",
+    "docs/validation/20261231_REVIEW61/audit61.py",
+    "docs/validation/20261231_REVIEW61/verify61.py",
+    "docs/validation/20261231_REVIEW61/verify_frozen57.py",
+    "tests/test_final_sizes_view.py",
+    "engineering/agent_edits/"
+  ],
+  "existing_code": "Read the two installed material records and the signed boundary coverage data. Reused the Review 61 uniform grade table and the Studio index. Left worker state and all analysis files unchanged.",
+  "tests": [
+    "Compare seven in-run and isolated model ledgers to signed packs, 3750 frame and 3200 wall assignments per layout",
+    "Installed cores display regression checks and Review 61 offline verification",
+    "Historical Review 57 verification against the new display digest"
+  ],
+  "gates": {
+    "SOURCE_CHECKED": "Seven Trial 3 installed material ledgers, including M1 and M3 during execution",
+    "NUMERICALLY_CONVERGED": "Five recorded XY windows only. M0 M2 M4 M5 M6",
+    "ETABS_OPENSEES_MATCHED": "NOT_VERIFIED",
+    "EXPERIMENT_VALIDATED": "NOT_VERIFIED",
+    "CODE_ACCEPTED": "NOT_VERIFIED"
+  },
+  "coordination": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/issues/75"
+}

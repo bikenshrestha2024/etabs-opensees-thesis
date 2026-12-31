@@ -40,6 +40,24 @@ def test_every_member_and_every_storey_is_listed(folder):
     assert levels[-1][3] == "0.999933" and levels[-2][3] == "1.000042"
 
 
+def test_installed_core_peaks_are_bound_to_all_seven_layouts(folder, monkeypatch):
+    rows = [dict(layout=f"M{i}", cube_grade="M45", grade_exceptions="0",
+                 beam_segments="3300", confined_beam_segments="3300", columns="450", confined_columns="450",
+                 restrained_boundary_shells="1150", installed_XY_sha256="a"*64,
+                 beam_fcc_min_MPa="38.913", beam_fcc_max_MPa="58.222", column_fcc_min_MPa="56.410",
+                 column_fcc_max_MPa="62.638", wall_end_fcc_min_MPa="51.368", wall_end_fcc_max_MPa="62.131")
+            for i in range(7)]
+    monkeypatch.setattr(review, "_index", lambda path: {"UniformGrade61.csv":"digest"})
+    monkeypatch.setattr(review.plate_comparison, "_verified", lambda path, digest: rows)
+    assert "Column core 56.41–62.64" in review._installed_peaks(folder)
+    rows[1]["confined_columns"] = "449"
+    with pytest.raises(ValueError, match="installed"):
+        review._installed_peaks(folder)
+    rows.pop()
+    with pytest.raises(ValueError, match="Incomplete"):
+        review._installed_peaks(folder)
+
+
 def test_a_changed_table_is_refused(folder):
     path = folder / "Beams_By_Storey.csv"
     path.write_text(path.read_text("utf8").replace("650 × 950", "650 × 900"), "utf8")

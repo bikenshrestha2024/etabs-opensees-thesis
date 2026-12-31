@@ -65,3 +65,5 @@ Trial 3 reduces 330 beams on storeys 14–24 to 650 × 950. The nonlinear values
 ## Review 61
 
 The sizing view distinguishes uniform M45, the assumed 36 MPa plain material, the 50 MPa cube limit and the six-leg schedule. Values near unity show six decimals. The cap-truss summary must agree with the indexed roof row. Review 61 opens indexed, digest-checked files only.
+
+**Installed cores** uses the indexed UniformGrade61 table. The displayed material ranges require complete records for M0 through M6. The report distinguishes assignment from response completion.

@@ -81,9 +81,35 @@ def _check():
         and r["grade_exceptions"] == "0"
         and r["limit_cube_MPa"] == "50"
         and r["unconfined_frame_and_wall_MPa"] == "36"
+        and r["confined_beam_segments"] == r["beam_segments"] == "3300"
+        and r["confined_columns"] == r["columns"] == "450"
+        and r["restrained_boundary_shells"] == "1150"
+        and r["unconfined_web_shells"] == "2050"
+        and len(r["installed_XY_sha256"]) == 64
         for r in grades
     )
     params = _rows(BASE / "GradeEnvelope61.csv")
+    for label, family in (
+        ("beam", "Beam"),
+        ("column", "Column"),
+        ("wall_end", "Wall ends"),
+    ):
+        (expected,) = [
+            x
+            for x in params
+            if x["cube_MPa"] == "45"
+            and x["family"] == family
+            and x["scope"] in ("All reviewed sections", "All six pier families")
+        ]
+        for row in grades:
+            for side in ("min", "max"):
+                assert (
+                    abs(
+                        float(row[label + "_fcc_" + side + "_MPa"])
+                        - float(expected[side + "_fcc_MPa"])
+                    )
+                    < 1e-8
+                )
     assert {float(r["cube_MPa"]) for r in params} == {45, 50}
     for r in params:
         assert (

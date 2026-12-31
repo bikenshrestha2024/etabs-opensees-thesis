@@ -44,9 +44,9 @@ SUCCESSORS = {
 }
 # Further reviewed GUI revisions, SHA-256 after CRLF to LF normalization.
 PIN_UI = {
-    "components/ui/damper_review.py": "d1aa6cadbb15c8b1e6375963f6b8270250da3678e32a774a6fa3b496c7a97551",
+    "components/ui/damper_review.py": "47db97ceae570352f7ce1e5c50ef15d38ab03ccda4fd32f332c7c96eca9076fa",
     "components/ui/trial_t3_reports.py": "155e27a69eb9e3f1a93d49a1413d8bbf0633f93d26f6ef0f32f6b66ab505e0b2",
-    "components/ui/trial_review.py": "b2a4a7884375a0517fc33d440de02adb766bff732be0b9224d4baa877640ea6a",
+    "components/ui/trial_review.py": "b2a4a7884375a0517fc33d440de02adb766bff732be0b9224d4baa877640ea6a"
 }
 
 
