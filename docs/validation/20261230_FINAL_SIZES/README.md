@@ -21,6 +21,7 @@ One set of bars serves all seven layouts, in [Tables](Tables/Map.csv). Against T
 
 - Side face bars: every beam deeper than 750 mm needs 0.1 % of its web area on the two faces, not farther apart than 300 mm (IS 456:2000 §26.5.1.3 and §26.5.1.7(b)). All 750 beams meet this. The 650 × 950 beams first had two bars per face, 317 mm apart, and now have 3 Ø16. ACI 318-25 §9.7.2.3 (p. 153) with Table 24.3.2 (p. 503) would ask for about 190 mm if the bars worked at two thirds of yield in daily use. That is a side reference for crack width.
 - Beams above the braces: 6 Ø28 on each side face instead of 3 Ø16, see the next section.
+- Beams of storey 13 above the braces: six hoop legs of Ø16 at 100 mm instead of four, see [Six hoop legs](../20261231_SIX_LEGS/README.md).
 - Shear walls: one mesh in two curtains for all piers, with one bar set for storeys 1 to 5 and one for 6 to 25. See [Confined concrete, wall mesh and coupling diagonals](../20261230_CONFINED_STRENGTH/README.md).
 - Coupling beams: Ø32 diagonals that end inside the 2 m piers, except storeys 18 to 24, which keep 6 Ø36. The same page has the numbers.
 - Hoops: `common_bars.py` raises them where the shared bars make a beam stronger in bending, and where the forces of the finished runs would pass 0.85 of the shear strength. The 0.85 leaves room for the earthquakes that were not run.
@@ -54,8 +55,9 @@ Run from the project folder. `<outputs>` is the outputs folder of the solver fil
 6. `estimate_beams.py <Trial 1 tables> <new tables> <estimate table> <run folder> ...` makes the estimate from the finished runs.
 7. `brace_axial.py <T3>/Cases/M5 <results>/M5/T3_M5_AISC.json <bar tables> <table>` checks the force along the beams above the braces. `brace_axial.py --runs <table> <saved model> <run folder> ...` reads it from finished runs.
 8. `../20261230_CONFINED_STRENGTH/common_wall_bars.py` and `confined_columns.py` make the wall and coupling bars and the column tables. Then step 4 again with the new bar tables.
-9. `final_sizes.py <outputs> <results> <nonlinear review> <table of step 7> <recorded forces> <report folder> <column tables of step 8>` writes Excel, Word, figure and tables.
-10. `../20261230_OUTRIGGER_BEAMS/studio_and_revit.py studio <outputs>/OutriggerBeams/T3 M0` and `... revit <outputs>/OutriggerBeams/T3 M0` write the files for both Studios and Revit.
+9. `../20261231_SIX_LEGS/six_legs.py` gives the storey 13 beams above the braces six hoop legs. Then step 4 again.
+10. `final_sizes.py <outputs> <results> <nonlinear review> <table of step 7> <recorded forces> <report folder> <column tables of step 8>` writes Excel, Word, figure and tables.
+11. `../20261230_OUTRIGGER_BEAMS/studio_and_revit.py studio <outputs>/OutriggerBeams/T3 M0` and `... revit <outputs>/OutriggerBeams/T3 M0` write the files for both Studios and Revit.
    The files were written before Trial 3 had a nonlinear run, so their dampers come from Trial 1. The script first proves that nodes, braces and damper places are the same.
 
 ## Checks of the joints

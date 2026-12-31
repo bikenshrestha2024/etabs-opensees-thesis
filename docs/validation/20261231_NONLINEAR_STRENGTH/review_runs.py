@@ -106,6 +106,7 @@ def read(finished):
     found["beam"] = dict(time=np.asarray(run["members"].time, float).tolist(), shear=shear.tolist(), moment=moment.tolist(), design_kN=design_shear[PIECE], real_kN=real[PIECE],
                          strengths=_bending(cages, design), six_legs_kN=rd.expected_shear_strengths(dict(design, columns=[], beams=[_with_legs(cages["START"])]))[PIECE])
     found["wide"] = _more_legs(run, design, design_shear, real, rd)
+    found["ties"] = beam_ties(found["name"], run, design, rd)
     return found
 
 
@@ -124,9 +125,10 @@ def _with_legs(row):
 
 
 def _more_legs(run, design, design_shear, real, rd):
-    """Largest shear use of the 950 mm beams of each floor with the present hoops and with six legs."""
+    """Largest shear use of the 950 mm beams of each floor with the hoops of the run and with six legs, against the design strength and the hoops at yield."""
     wide = [b for b in design["beams"] if b["width_mm"] == 950]
-    six, out = rd.shear_strengths(dict(design, columns=[], beams=[_with_legs(b) for b in wide])), {}
+    more = dict(design, columns=[], beams=[_with_legs(b) for b in wide])
+    six, six_real, out = rd.shear_strengths(more), rd.expected_shear_strengths(more), {}
     legs = {rd.FRAME_TAG + s: b["hoops"]["legs"] for b in wide for s in b["segments"]}
     tag_of = {(r["storey"], r["member"]): [] for r in run["states"] if r["category"] == "BEAM"}
     for r in run["states"]:
@@ -138,10 +140,11 @@ def _more_legs(run, design, design_shear, real, rd):
             continue
         if abs(design_shear[tag] - limit) > 1e-6:
             raise ValueError(f"The pieces of beam {name} are not in the same order.")
-        old = out.setdefault(int(storey), dict(run="", storey=int(storey), beam=name, shear_kN=0., legs_now=0, design_kN=0., use_now=0., use_real_now=0., use_six_legs=0.))
+        old = out.setdefault(int(storey), dict(run="", storey=int(storey), beam=name, shear_kN=0., legs_now=0, design_kN=0., use_now=0., use_real_now=0., use_six_legs=0., use_real_six_legs=0.))
         if force / limit > old["use_now"]:
             old.update(beam=name, shear_kN=force, legs_now=legs[tag], design_kN=limit, use_now=force / limit, use_real_now=force / real[tag])
         old["use_six_legs"] = max(old["use_six_legs"], force / six[tag])
+        old["use_real_six_legs"] = max(old["use_real_six_legs"], force / six_real[tag])
     return [out[s] for s in sorted(out)]
 
 
@@ -151,6 +154,36 @@ def top(found, check, columns):
         row = columns[found["job"]]
         return dict(use=float(row[check]), storey=row.get("storey", ""), member=row.get("column", ""))
     return max((r for r in found["rows"] if r["check"] == check), key=lambda r: r["use"], default=None)
+
+
+def tied_sections(section):
+    """The beam section as the model confines it, with hoop legs only where a bar is, and also without any tie at the side bars."""
+    level = [bar[1] for bar in section[4]]
+    held = [sum(abs(y - edge) < 1 for y in level) for edge in (max(level), min(level))]
+    legs = min(section[9], *(max(2, n) for n in held))
+    return section, (*section[:9], legs, section[10]), (*section[:9], legs, 2)
+
+
+def beam_ties(name, run, design, rd):
+    """Largest core strain of the beams over its limit with the ties of the model and with the drawn ones. The recorded strain stays, only its limit changes."""
+    from components.nonlinear_time_history import designed_reinforcement as model
+    from components.sections.column_confinement_option import resolve_ecu_coefficient
+
+    fy, factor = float(design["steel_fy_MPa"]), resolve_ecu_coefficient()
+    ratio = {int(r["element"]): (int(r["storey"]), float(r["core_ratio"] or 0)) for r in run["states"] if r["category"].upper() == "BEAM"}
+    worst, few = {}, 0
+    for row in design["beams"]:
+        kinds, grade = tied_sections(row["model_section"]), model.DesignedModel._grade(row["model_section"][3])
+        cores = [model.frame_core(s, grade["fc_cylinder_mpa"], abs(grade["eps_c0"]), fy, factor, cross_tie_mm=row["hoops"].get("cross_tie_mm")) for s in kinds]
+        few += kinds[1][9] < kinds[0][9]
+        storey, use = max((ratio[rd.FRAME_TAG + s] for s in row["segments"]), key=lambda v: v[1])
+        for ties, core in zip(("As in the model", "Only legs that hold a bar", "Also no tie at the side bars"), cores):
+            strain = use * cores[0]["ecu"]
+            low, high = worst.get(ties, {}).get("confined_low_MPa", 1e9), worst.get(ties, {}).get("confined_high_MPa", 0.)
+            if ties not in worst or strain / core["ecu"] > worst[ties]["use"]:
+                worst[ties] = dict(run=name, ties=ties, storey=storey, beam=str(row["beam"]), strain=strain, limit=core["ecu"], use=strain / core["ecu"])
+            worst[ties].update(confined_low_MPa=min(low, core["fcc"]), confined_high_MPa=max(high, core["fcc"]))
+    return [dict(r, zones_with_more_legs_than_bars=few) for r in worst.values()]
 
 
 def missing(names):
@@ -317,8 +350,10 @@ def sheets(data, names):
             make("Beam 287", "Why the shear of beam 287 was estimated too low", data["Beam_287"], C("bars", "Bars", t), C("top_kNm", "Confined bending strength at the column, top (kNm)", n), C("bottom_kNm", "Bottom (kNm)", n), C("moment_kNm", "Largest recorded moment (kNm)", n),
                  C("shear_kN", "Largest recorded shear (kN)", n), C("design_kN", "Design shear strength (kN)", n), C("real_kN", "Hoops at yield (kN)", n), C("six_legs_kN", "Six legs at yield (kN)", n),
                  C("full_yield_kN", "Shear if the beam yields fully beside a buckled brace (kN)", n)),
-            make("Six legs", "Beams of 950 mm width with six hoop legs instead of four", data["Six_Legs"], C("run", "Run", t), C("storey", "Storey", "0"), C("beam", "Beam", t), C("shear_kN", "Shear with torsion (kN)", n), C("legs_now", "Legs now", "0"), C("design_kN", "Design strength now (kN)", n),
-                 C("use_now", "Use now", u), C("use_real_now", "Over the hoops at yield", u), C("use_six_legs", "Use with six legs", u), note="A proposal. The size stays 950 × 1,150 mm."),
+            make("Six legs", "Beams of 950 mm width with the hoops of the runs and with six legs", data["Six_Legs"], C("run", "Run", t), C("storey", "Storey", "0"), C("beam", "Beam", t), C("shear_kN", "Shear with torsion (kN)", n), C("legs_now", "Legs in the run", "0"), C("design_kN", "Design strength in the run (kN)", n),
+                 C("use_now", "Use in the run", u), C("use_real_now", "Over the hoops at yield", u), C("use_six_legs", "Use with six legs", u), C("use_real_six_legs", "Over six legs at yield", u), note="The user chose six legs for the storey 13 beams above the braces on 31 December 2026. The finished runs still have four. The size stays 950 × 1,150 mm."),
+            make("Beam ties", "Beam core strain with the ties of the model and with the drawn ones", data["Beam_Ties"], C("run", "Run", t), C("ties", "Ties that count", t), C("storey", "Storey", "0"), C("beam", "Beam", t), C("strain", "Strain", "0.00000"), C("limit", "Limit", "0.00000"), C("use", "Use", u),
+                 C("confined_low_MPa", "Confined, lowest (MPa)", "0.0"), C("confined_high_MPa", "Confined, highest (MPa)", "0.0"), C("zones_with_more_legs_than_bars", "Beam zones with more hoop legs than bars", n), note="The recorded strain stays and its limit changes, Mander et al. 1988."),
             make("Braces", "Every steel brace of the finished runs", data["Braces"], C("run", "Run", t), C("brace", "Brace", t), C("compression_kN", "Compression (kN)", n), C("buckling_kN", "Buckling load (kN)", n), C("tension_kN", "Tension (kN)", n), C("yield_kN", "Yield (kN)", n),
                  C("shortening_mm", "Shortening (mm)", "0.0"), C("shortening_limit_mm", "Limit (mm)", "0.0"), C("extension_mm", "Extension (mm)", "0.0"), C("extension_limit_mm", "Limit (mm)", "0.0"), C("force_at_shortest_kN", "Force when shortest (kN)", n), C("left_of_peak", "Share of the peak", "0.00"), C("work_kJ", "Energy (kJ)", "0.0")),
             make("Brace test", "Force left after buckling: brace model and tests", data["Brace_Test"], C("ductility", "Shortening over yield", "0"), C("shortening_mm", "Shortening (mm)", "0.0"), C("model_first_kN", "Model, first cycle (kN)", n), C("model_second_kN", "Model, second cycle (kN)", n), C("tests_kN", "Tests (kN)", n),
@@ -357,14 +392,19 @@ def word(path, data, names, pictures):
     w.bullets([f"The estimate of 0.85 was too low, because it covered only the beams that got a new size. Beam {BEAM} kept its size but got stronger bars.",
                f"Its bending strength at the column rose from {old['top_kNm']:,.0f} to {new['top_kNm']:,.0f} kNm. It yields later and so takes more shear: {old['shear_kN']:,.0f} kN before, {new['shear_kN']:,.0f} kN now.",
                f"With torsion the shear is {six['use_now']:.2f} of the design strength and {six['use_real_now']:.2f} of the hoops at yield.",
-               f"Six hoop legs instead of four would bring this from {six['use_now']:.2f} to {six['use_six_legs']:.2f} without a new size, and the hoops from {new['real_kN']:,.0f} to {new['six_legs_kN']:,.0f} kN at yield.",
+               f"These beams now have six hoop legs instead of four, chosen by the user on 31 December 2026. The same force then uses {six['use_six_legs']:.2f} instead of {six['use_now']:.2f} of the design strength, without a new size. At yield the hoops carry {new['six_legs_kN']:,.0f} instead of {new['real_kN']:,.0f} kN.",
                f"The extreme case is higher: if the beam yielded fully at both ends beside a buckled brace, the shear would be about {new['full_yield_kN']:,.0f} kN. No run came near it."])
+    tie = {k: max((r for r in data["Beam_Ties"] if r["ties"] == k), key=lambda r: r["use"]) for k in dict.fromkeys(r["ties"] for r in data["Beam_Ties"])}
+    a, _, c = tie.values()
     w.figure("04_Beam_287")
+    w.heading("Do the drawn ties hold the beam cores?")
+    w.bullets([f"Yes. The model counts a tie at every hoop leg and at every side bar. {a['zones_with_more_legs_than_bars']:,} beam zones have more hoop legs than bars above or below. With only the ties that hold a bar, and none at the side bars, the largest core strain goes from {a['use']:.2f} to {c['use']:.2f} of its limit.",
+               f"The confined strength of the beams then goes from at most {a['confined_high_MPa']:.0f} to at most {c['confined_high_MPa']:.0f} MPa. Every leg still needs a bar in its corner on the drawing."])
     w.heading("Braces")
     w.bullets([*(f"{n}: {near(n, 'compression_kN', 'buckling_kN')} of {sum(r['run'] == n for r in braces)} braces reached at least 95 % of the buckling load and {near(n, 'tension_kN', 'yield_kN')} at least 95 % of tension yield. The largest shortening is {max(r['shortening_mm'] for r in braces if r['run'] == n):.1f} mm."
                  for n in names if any(r["run"] == n for r in braces)),
                f"After buckling the force falls. The brace with the largest shortening keeps {max(braces, key=lambda r: r['shortening_mm'])['left_of_peak']:.0%} of its peak.",
-               "At a shortening of {:.0f} mm the brace model keeps {:.2f} times the force of the tests, at {:.0f} mm {:.2f} times and at {:.0f} mm {:.2f} times. The runs stay near the first value.".format(*(v for r in data["Brace_Test"] for v in (r["shortening_mm"], r["model_over_tests"]))),
+               "At a shortening of {:.0f} mm the brace model keeps {:.2f} times the force of the tests, at {:.0f} mm {:.2f} times and at {:.0f} mm {:.2f} times. The largest shortening of the runs is {:.0f} mm.".format(*(v for r in data["Brace_Test"] for v in (r["shortening_mm"], r["model_over_tests"])), max(r["shortening_mm"] for r in braces)),
                "The automatic reports of M5 and M6 said that no brace came near its strength. The program looked for a word that round tubes do not use. It now counts the forces."])
     w.figure("02_Brace_Loops")
     w.heading("Steel plates")
@@ -376,7 +416,7 @@ def word(path, data, names, pictures):
     w.heading("Would a thicker brace or plate help?")
     row = lambda check: next(r for r in data["Braces_21mm"] if r["compared"].startswith(check))
     short, shear, thick = row("Shortening over the limit"), row("Shear and torsion over the design strength"), {r["plate_mm"]: r for r in data["Thicker_Plate"]}
-    w.bullets([f"No member needs it. A finished run of M5 with braces of 21 mm and the same earthquake shows the effect: the shortening falls from {short['mm20']:.2f} to {short['mm21']:.2f} of its limit, walls, columns and drift stay the same, and the design shear of the beams grows from {shear['mm20']:.2f} to {shear['mm21']:.2f}.",
+    w.bullets([f"No member needs it. A finished run of M5 with braces of 21 mm and the same earthquake shows the effect: the shortening falls from {short['mm20']:.2f} to {short['mm21']:.2f} of its limit, walls, columns and drift stay almost the same, and the design shear of the beams grows from {shear['mm20']:.2f} to {shear['mm21']:.2f}.",
                "A brace of 21 mm weighs 4.7 % more, pulls harder on the beam above it and needs hoops at 75 mm in 74 zones of storey 25.",
                f"A plate of 80 mm instead of 55 mm would lower the strain at the wall foot from {100 * thick[55.]['strain']:.2f} to about {100 * thick[80.]['strain']:.2f} %. It would still yield there, and today's strain is {thick[55.]['strain'] / .005:.2f} of the limit. This is an estimate without a run."])
     w.table("M5 with Gorkha XY, braces of 20 and 21 mm", ("Member", "Compared", "20 mm", "21 mm"), [(r["member"], r["compared"], show(r["mm20"]), show(r["mm21"])) for r in data["Braces_21mm"]], widths=(1.2, 3.6, .8, .8), words=(0, 1))
@@ -426,7 +466,7 @@ def main(outputs, columns_checked, target):
         beams.append(dict(bars=bars, top_kNm=s["START top"][1], bottom_kNm=s["START bottom"][1], moment_kNm=max(b["moment"]), shear_kN=max(b["shear"]), design_kN=b["design_kN"], real_kN=b["real_kN"],
                           full_yield_kN=PULL / 2 + max(s["START top"][1] + s["END bottom"][1], s["START bottom"][1] + s["END top"][1]) / clear, six_legs_kN=b["six_legs_kN"]))
     data = dict(Members=measures, References=table_of(runs, REFERENCES, columns), Same_Earthquake=same, Wall_Bars=bar_table(), Beam_287=beams, Six_Legs=[dict(r, run=f["name"]) for f in runs for r in f["wide"]],
-                Braces=[r for f in runs for r in f["braces"]], Brace_Test=tests, Braces_21mm=brace, Thicker_Plate=thicker_plates(foot), Plate_Strain=[r for f in runs for r in f["plates"]],
+                Beam_Ties=[r for f in runs for r in f["ties"]], Braces=[r for f in runs for r in f["braces"]], Brace_Test=tests, Braces_21mm=brace, Thicker_Plate=thicker_plates(foot), Plate_Strain=[r for f in runs for r in f["plates"]],
                 Concrete_Strength=concrete(runs), Use_By_Storey=by_storey(runs, columns))
     target.mkdir(parents=True, exist_ok=True)
     pictures = figures(target, runs, measures, tests, curve, old)

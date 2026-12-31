@@ -90,3 +90,19 @@ def test_a_brace_one_millimetre_thicker_helps_only_the_brace():
     assert all(abs(b - a) < .02 for (member, _), (a, b) in rows.items() if member in ("Shear walls", "Steel plates", "Storeys"))
     before, after = rows["Beams", "Shear and torsion over the design strength"]
     assert before < after < 1
+
+
+def test_only_ties_that_hold_a_bar_count(scripts):
+    bars = [(x, y, 1256.6) for y in (399., -399.) for x in (-264., 0., 264.)] + [(x, 0., 201.) for x in (-276., 276.)]
+    section = ("BEAM", 650., 1050., 45., bars, 25., 10., 100., 40., 4, 3)
+    model, drawn, bare = scripts[0].tied_sections(section)
+    assert model == section
+    assert drawn[9:] == (3, 3)                                              # four legs, three bars above and below
+    assert bare[9:] == (3, 2)                                               # no tie at the side bars
+
+
+def test_the_beam_core_holds_with_the_drawn_ties_alone():
+    rows = _table("Beam_Ties")
+    worst = {ties: max(float(r["use"]) for r in rows if r["ties"] == ties) for ties in {r["ties"] for r in rows}}
+    assert len(worst) == 3
+    assert max(worst.values()) < .6 and max(worst.values()) - min(worst.values()) < .05

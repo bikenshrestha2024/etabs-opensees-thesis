@@ -1,7 +1,7 @@
 member,storeys,size_mm,number,material,linear,nonlinear,state
 "Beam, main size",1 to 11 and the rest of 12 and 25,"650 × 1,050",342,"M45, Fe550",0.976 (M2),0.681 (M0 Loma Prieta XY),Checked
 "Beam, upper storeys",14 to 24,650 × 950,330,"M45, Fe550",0.968 (M0),0.710 (M4 Loma Prieta XY),Checked
-"Beam, outrigger and belt floors",12 and 13,"950 × 1,150",50,"M45, Fe550",0.979 (M1),0.707 (M5 Gorkha XY),Checked
+"Beam, outrigger and belt floors",12 and 13,"950 × 1,150",50,"M45, Fe550",0.942 (M2),0.707 (M5 Gorkha XY),Checked
 "Beam, cap truss floor",25,"950 × 1,150",28,"M45, Fe550",1.000 (M6),0.500 (M0 Loma Prieta XY),Checked
 Column,1 to 25,"1,300 × 1,300",450,"M45, Fe550, 20 Ø36 to 12 Ø36 + 44 Ø40",0.736 (M5),0.942 (M0 Loma Prieta XY),Confined strength of the nonlinear model. The largest of the finished runs is 0.942
 Shear wall,1 to 25,600,225 piers,"M45, Fe550, mesh in two curtains",0.897 (M6),0.759 (M5 Gorkha XY),Checked

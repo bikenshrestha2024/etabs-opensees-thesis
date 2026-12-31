@@ -31,7 +31,19 @@ Hoops make concrete stronger in compression and bending. The codes give no highe
 2. Its bars were much weaker in the Trial 1 run of M5. The confined bending strength at the column rose from 3,118 to 7,303 kNm.
 3. A stronger beam yields later and so takes more shear. The recorded shear rose from 2,188 to 3,284 kN with the same earthquake.
 
-With six hoop legs instead of four the use of 0.91 falls to 0.82, and the hoops carry 5,831 instead of 4,779 kN at yield. If the beam yielded fully at both ends beside a buckled brace, the shear would be 5,912 kN. No run came near it. This is a proposal, and no bar was changed.
+With six hoop legs instead of four the use of 0.91 falls to 0.82, and the hoops carry 5,831 instead of 4,779 kN at yield. If the beam yielded fully at both ends beside a buckled brace, the shear would be 5,912 kN. No run came near it. The user chose six legs on 31 December 2026, see [Six hoop legs](../20261231_SIX_LEGS/README.md). The finished runs have four.
+
+## Do the drawn ties hold the beam cores?
+
+[Review 60](../20261231_REVIEW60/MethodsConfinement60.md) found that the model counts more tied places than some beams have bars. `tied_sections` and `beam_ties` give the effect. The recorded core strain stays and its limit is computed again:
+
+| Ties that count | Highest confined strength | Largest core strain over its limit |
+| --- | --- | --- |
+| As in the model, a tie at every hoop leg and side bar | 58 MPa | 0.44 |
+| Only legs that hold a bar | 58 MPa | 0.44 |
+| Also no tie at the side bars | 43 MPa | 0.46 |
+
+The beams hold either way. In 770 beam zones the outer layer has fewer bars than the hoop has legs. Review 60 counts 682 zones by the sum of all tied places. On the drawing every leg needs a bar in its corner.
 
 ## Braces
 

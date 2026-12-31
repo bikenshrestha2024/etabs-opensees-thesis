@@ -38,6 +38,6 @@ Every member of the five finished runs is inside its limit. The values use confi
 - M1 and M3 with Gorkha XY are still running.
 - Design strengths and forces after yield are in [References](References.csv). A value above 1 there is no failure.
 
-Tables: [Beam_287](Beam_287.csv) · [Brace_Test](Brace_Test.csv) · [Braces](Braces.csv) · [Braces_21mm](Braces_21mm.csv) · [Concrete_Strength](Concrete_Strength.csv) · [Members](Members.csv) · [Plate_Strain](Plate_Strain.csv) · [References](References.csv) · [Same_Earthquake](Same_Earthquake.csv) · [Six_Legs](Six_Legs.csv) · [Thicker_Plate](Thicker_Plate.csv) · [Use_By_Storey](Use_By_Storey.csv) · [Wall_Bars](Wall_Bars.csv)
+Tables: [Beam_287](Beam_287.csv) · [Beam_Ties](Beam_Ties.csv) · [Brace_Test](Brace_Test.csv) · [Braces](Braces.csv) · [Braces_21mm](Braces_21mm.csv) · [Concrete_Strength](Concrete_Strength.csv) · [Members](Members.csv) · [Plate_Strain](Plate_Strain.csv) · [References](References.csv) · [Same_Earthquake](Same_Earthquake.csv) · [Six_Legs](Six_Legs.csv) · [Thicker_Plate](Thicker_Plate.csv) · [Use_By_Storey](Use_By_Storey.csv) · [Wall_Bars](Wall_Bars.csv)
 
 Research result. A finished solution is not a design approval.
