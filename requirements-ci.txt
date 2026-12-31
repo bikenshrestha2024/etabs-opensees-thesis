@@ -22,3 +22,5 @@ threadpoolctl==3.8.0
 pandas==3.1.2
 # Word reports (components/model, components/sections, components/nonlinear_time_history).
 python-docx==1.2.0
+# Uploads of result archives (docs/validation/20261227_DEPTH650_4000/Build/results_archive.py, read by tests/test_outrigger_beam_trials.py).
+requests==2.34.2
