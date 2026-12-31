@@ -97,3 +97,7 @@ Review 56 keeps its own sizing tab. The M65 and M70 estimates are superseded.
 ## Review 57
 
 The monitor title follows the latest sizing review. Sizing opens Review 57 first and retains Reviews 53–56 and the separate Trial 3 view. The notice identifies M45, the unconfined ceiling of 50 MPa and the difference between Trial 3 elastic checks and historical nonlinear comparisons. Reading the decisions and opening verified Office reports leave worker controls and assignments unchanged.
+
+## Review 62
+
+The T3 interaction and joints tab uses the fixed Review 62 publication. Live progress stays separate. Closing the monitor does not write solver controls.

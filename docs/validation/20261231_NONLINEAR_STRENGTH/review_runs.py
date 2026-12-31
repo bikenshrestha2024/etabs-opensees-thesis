@@ -152,7 +152,9 @@ def top(found, check, columns):
     """Largest use of one check in one run, with its place."""
     if check in columns[found["job"]]:
         row = columns[found["job"]]
-        return dict(use=float(row[check]), storey=row.get("storey", ""), member=row.get("column", ""))
+        # Older Runs.csv has ratios only. Never infer locations from the design-filtered end list.
+        return dict(use=float(row[check]), storey=row.get(check + "_storey", ""),
+                    member=row.get(check + "_column", ""))
     return max((r for r in found["rows"] if r["check"] == check), key=lambda r: r["use"], default=None)
 
 
@@ -445,10 +447,6 @@ def main(outputs, columns_checked, target):
     names = [f["name"] for f in runs]
     with (columns_checked / "Runs.csv").open(encoding="utf-8", newline="") as f:
         columns = {r["run"]: r for r in csv.DictReader(f)}
-    with (columns_checked / "Columns_above_80_percent.csv").open(encoding="utf-8", newline="") as f:
-        for r in csv.DictReader(f):                                         # the place of the largest confined use
-            if r["run"] in columns and abs(float(r["M45_confined_use"]) - float(columns[r["run"]]["M45_confined_use"])) < 5e-5:
-                columns[r["run"]].update(storey=r["storey"], column=r["column"])
     if missing := {f["job"] for f in runs} - set(columns):
         raise ValueError(f"The confined column check misses {sorted(missing)}")
     columns.update({f["job"]: {} for f in (*old.values(), thicker)})

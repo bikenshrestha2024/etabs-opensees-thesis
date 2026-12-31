@@ -28,3 +28,7 @@ The tab calculates nothing.
 ## Review 61
 
 Review 61 is a shared publication linked to matching models. The original four-leg windows and six-leg schedule have separate labels.
+
+## Review 62
+
+Review 62 adds one Office pair to the shared catalogue in both Studios. The existing study and model fingerprint checks still apply.

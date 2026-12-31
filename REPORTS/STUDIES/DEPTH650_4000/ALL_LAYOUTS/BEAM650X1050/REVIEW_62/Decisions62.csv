@@ -1,0 +1,33 @@
+group,check,kind,M0,M1,M2,M3,M4,M5,M6,note
+Building,Drift / 2.5%,Screen,0.376633,Pending,0.307170,Pending,0.365887,0.356555,0.370951,Original T3 • ratio
+Column,Confined P–M–M,Sampled,0.942130,Pending,0.842590,Pending,0.856970,0.776750,0.714680,Sampled simultaneous actions. Peak time was not exported.
+Column,Compression / 0.80 P₀,Envelope,0.573636,Pending,0.598400,Pending,0.634731,0.764051,0.742120,Plain P₀ at the member’s actual bar area. M5 column 1009 at storey 2 governs.
+Column,Tension / steel yield,Envelope,0.416494,Pending,0.445529,Pending,0.490394,0.612226,0.584049,No concrete tension credit. Separate from biaxial interaction.
+Column,Axial / 0.40 fck Ag,Reference,1.100890,Pending,1.229453,Pending,1.251974,1.570588,1.526025,Original T3 • kN
+Column,Over axial reference,Count,24,Pending,16,Pending,51,72,35,Member occurrences per layout. No overlap with flagged design P–M–M ends.
+Column,Core strain,Screen,0.146949,Pending,0.148576,Pending,0.141358,0.147668,0.144576,Original T3 • ratio of the strain limit
+Column,Shear,Screen,0.556200,Pending,0.505741,Pending,0.515161,0.499293,0.433566,Original T3 • kN
+Beam,Reduced restraint · strain,Conditional,0.855551,Pending,0.972498,Pending,0.783751,0.717716,0.805113,Upper bound at unchanged sampled compression. Requires an effective outer hoop in each direction.
+Wall,Reduced restraint · strain,Conditional,0.322245,Pending,0.295560,Pending,0.300090,0.255268,0.266337,Upper bound at unchanged sampled compression. Requires an effective outer hoop in each direction.
+Beam,Core strain,Screen,0.386441,Pending,0.439715,Pending,0.309544,0.323479,0.308674,Original T3 • ratio of the strain limit
+Beam,Shear and torsion,Screen,0.768264,Pending,0.786565,Pending,0.763573,0.912064,0.758658,Original T3 • kN
+Wall,Confined end strain,Screen,0.262525,Pending,0.264198,Pending,0.241361,0.246605,0.258017,Original T3 • ratio of the strain limit
+Wall,Composite pier shear,Screen,0.614035,Pending,0.555247,Pending,0.663990,0.758566,0.694100,Original T3 • MPa on the net area
+Wall,Pier RC reference,Reference,1.797517,Pending,1.545443,Pending,1.954257,2.344034,2.167763,Original T3 • MPa on the net area
+Plate,In-plane shear,Screen,0.285486,Pending,0.250225,Pending,0.290327,0.309920,0.293625,Original T3 • kN
+Plate,N–M–V at 0.9 Fy,Reference,1.355444,Pending,1.496981,Pending,1.164104,1.305433,1.305875,Peak over all saved steps. No fixed distribution of shear.
+Plate,N–M–V at 1.1 Fy,Sampled,0.995998,Pending,1.072198,Pending,0.865207,0.923855,0.922857,Expected strength sensitivity at sampled times.
+Plate,1.1 Fy · lower bound,Witness,0.994166,Pending,1.072108,Pending,0.864669,0.923556,0.923115,Concurrent signed extrema. An exceedance here is demonstrated.
+Plate,1.1 Fy · upper bound,Conditional,1.013843,Pending,1.120756,Pending,0.894634,0.977755,0.962341,Bounds all steps. An upper bound above one alone is inconclusive.
+Coupling,V / nominal yield,Reference,1.000022,Pending,1.000020,Pending,1.000017,1.000019,1.000011,Full precision matters near the hinge plateau.
+Coupling,N–M–V / nominal,Sampled,1.264622,Pending,1.161017,Pending,1.252156,1.156238,1.144126,Simultaneous recorded forces. Independent maxima are not added.
+Coupling,Hinge rotation,Screen,0.221466,Pending,0.206510,Pending,0.171957,0.193539,0.117608,Original T3 • mrad
+Joint,Bar forces,Conditional,0.325931,Pending,0.314152,Pending,0.331287,0.322866,0.321086,Supplemental link demand / assumed provision. No confinement uplift. 864 nonroof directions per window. No panel histories.
+Joint,Incl. side bars,Conditional,0.928721,Pending,0.927660,Pending,0.960917,0.949969,0.903589,Supplemental link demand / assumed provision. No confinement uplift. 864 nonroof directions per window. No panel histories.
+Joint,Side bars · 415 MPa,Conditional,1.230835,Pending,1.229429,Pending,1.273504,1.258995,1.197527,Supplemental link demand / assumed provision. No confinement uplift. 864 nonroof directions per window. No panel histories.
+Brace,Compression / buckling,Reference,Absent,Pending,Absent,Pending,1.077193,1.087839,1.087008,Original T3 • kN
+Brace,Tension / yield,Reference,Absent,Pending,Absent,Pending,1.021142,1.021811,1.009678,Original T3 • kN
+Brace,Shortening,Screen,Absent,Pending,Absent,Pending,0.114062,0.215028,0.063009,Original T3 • mm
+Brace,Extension,Screen,Absent,Pending,Absent,Pending,0.005826,0.021434,0.000000,Original T3 • mm
+FVD,Force,Screen,Absent,Pending,0.876648,Pending,0.726132,Absent,0.816124,Original T3 • kN
+FVD,Stroke,Screen,Absent,Pending,0.327524,Pending,0.317339,Absent,0.312354,Original T3 • mm

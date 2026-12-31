@@ -33,3 +33,7 @@ The [trial sizes](../components/ui/trial_sizes.py.md) tests check unique member 
 ## Review 50
 
 Offline tests check that the paired report buttons open only the bound original Trial 1 and L5R40 comparison. Unavailable or modified files must leave the report closed.
+
+## Review 62
+
+The monitor-close fixture now identifies the independent Review 62 matrix. It verifies the original solver control file and timer assertions after closure.

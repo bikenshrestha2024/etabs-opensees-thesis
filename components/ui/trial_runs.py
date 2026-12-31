@@ -415,7 +415,7 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
     from components.ui.studio_damped_nltha import COLUMNS, result_row
     from components.ui.studio_hibernate import add_hibernate_button
     from components.ui.output_folder import open_folder
-    from components.ui import damper_review, trial_comparison, trial_review, trial_sizes, trial_gorkha
+    from components.ui import damper_review, trial_comparison, trial_review, trial_sizes, trial_gorkha, trial_evidence62
 
     if parent is not None:
         owner = parent.winfo_toplevel()
@@ -433,7 +433,7 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
         win = tk.Toplevel(owner, name="trial_monitor")
     else:
         win = tk.Tk()
-    win.title(f"OpenSees Studio | Review {damper_review.LATEST_SIZING_REVIEW} • NLTHA trials")
+    win.title(f"OpenSees Studio | {trial_evidence62.TITLE} • NLTHA trials")
     win.geometry(f"{min(1540, win.winfo_screenwidth()-50)}x{min(1030, win.winfo_screenheight()-95)}")
     body = ttk.Frame(win, padding=12)
     body.pack(fill="both", expand=True)
@@ -461,6 +461,7 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
     book.add(dampers.box, text="  Dampers M2 / M4 / M6  ")
     findings = damper_review.ReviewPanel(book, outputs)
     book.add(findings.box, text="  Member review  ")
+    book.add(trial_evidence62.panel(book), text="  T3 · Interaction and joints  ")
     book.add(split, text="  Progress and individual sizes  ")
     split.add(panel, weight=1)
     split.add(sizes.box, weight=3)

@@ -1,0 +1,47 @@
+{
+  "date_utc": "2026-12-31T11:42:37+00:00",
+  "task": "Check Trial 3 interactions, restraint and joint bounds and separate axial locations from the governing PMM location",
+  "editor": "OpenAI Codex desktop",
+  "model": "GPT-6",
+  "branch": "main",
+  "base_sha": "7f79a36041b480b8315594cb7fb8c9e667cf8e1a",
+  "edited_paths": [
+    "REPORTS/INDEX.csv",
+    "REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/REVIEW_62",
+    "docs/validation/20261231_REVIEW62",
+    "docs/source/docs/validation/20261231_REVIEW62",
+    "components/ui/trial_evidence62.py",
+    "components/ui/README.md",
+    "docs/source/components/ui/trial_evidence62.py.md",
+    "components/ui/studio_results.py",
+    "docs/source/components/ui/studio_results.py.md",
+    "components/ui/trial_runs.py",
+    "docs/source/components/ui/trial_runs.py.md",
+    "tests/test_studio_results.py",
+    "docs/source/tests/test_studio_results.py.md",
+    "tests/test_trial_runs.py",
+    "docs/source/tests/test_trial_runs.py.md",
+    "tests/test_argmax62.py",
+    "docs/source/tests/test_argmax62.py.md",
+    "tests/test_trial_evidence62.py",
+    "docs/source/tests/test_trial_evidence62.py.md",
+    "docs/validation/20261231_NONLINEAR_STRENGTH/review_runs.py",
+    "docs/source/docs/validation/20261231_NONLINEAR_STRENGTH/review_runs.py.md",
+    "engineering/registry/WORK_BOARD.csv",
+    "engineering/agent_edits/"
+  ],
+  "existing_code": "Used only published completed results and offline geometry schedules. Reused the verified Studio report index and joint methods. No solver, input, exchange or control changes.",
+  "tests": [
+    "Historical Review 57 object check and Review 61 integrity",
+    "Review 62 offline table rebuild, index, Office integrity and control totals",
+    "Monitor closure, UI evidence, column argmax, Studio catalogue and confinement regression tests"
+  ],
+  "gates": {
+    "SOURCE_CHECKED": "Seven Trial 3 installed material ledgers, including M1 and M3 during execution",
+    "NUMERICALLY_CONVERGED": "Five recorded XY windows only. M0 M2 M4 M5 M6",
+    "ETABS_OPENSEES_MATCHED": "NOT_VERIFIED",
+    "EXPERIMENT_VALIDATED": "NOT_VERIFIED",
+    "CODE_ACCEPTED": "NOT_VERIFIED"
+  },
+  "coordination": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/issues/75"
+}

@@ -28,6 +28,7 @@ EVERY = "M0–M6"
 _PUBLIC = Path(__file__).resolve().parents[2] / "REPORTS"
 _STUDY = "STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050"
 _SHARED = (
+    ("REVIEW_62/Trial3_Review62", "Review 62 · Interaction and joints", "Five intervals · restraint assumptions and joint bounds"),
     ("REVIEW_61/Trial3_Review61", "Review 61 · Five completed windows", "Design and confined comparisons · linked wall forces"),
     ("FINAL_SIZES/Final_Sizes_M0-M6", "Final sizes · six-leg schedule", "S13 hoop revision · saved forces"),
     ("NONLINEAR_STRENGTH/Nonlinear_Strength_M0-M6", "Strength comparisons", "Four-leg T3 runs · six-leg estimate"),
