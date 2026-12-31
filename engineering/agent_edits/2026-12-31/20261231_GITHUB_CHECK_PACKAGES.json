@@ -1,0 +1,17 @@
+{
+  "task": "Add the packages numpy and requests to the GitHub checks that failed without them.",
+  "editor": "Claude Code",
+  "model": "Claude Opus 5.6",
+  "utc": "2026-12-31T11:41:17Z",
+  "existing_code_search": "requirements-ci.txt and the GUI isolation workflow are the only two places. numpy keeps the version that the other checks pin.",
+  "finding": "The pytest check had one failure without requests. The gui-async-contract check failed without numpy.",
+  "change": "One line in requirements-ci.txt and one install step in etabs-conversion-gui-isolation.yml. No model, solver or result file changed.",
+  "result": "With every package hidden except numpy both GUI test files pass here. Without numpy the same error as on GitHub appears.",
+  "test_result": "71 passed in the tests that read these files and in test_outrigger_beam_trials.py. The full suite was not repeated for this change.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED",
+  "edited_paths": [
+    ".github/workflows/etabs-conversion-gui-isolation.yml",
+    "engineering/agent_edits/2026-12-31/20261231_GITHUB_CHECK_PACKAGES.json",
+    "requirements-ci.txt"
+  ]
+}
