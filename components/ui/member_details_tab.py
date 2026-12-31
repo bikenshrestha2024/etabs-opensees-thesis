@@ -33,6 +33,79 @@ def label(run):
     return f"{run['layout']} {run['event']} {run['orientation']}" + (f" part {run['part']}" if run["part"] > 1 else "")
 
 
+class Hand:
+    """Zoom and move the drawings of one figure with the mouse. [REF docs/source/components/ui/member_details_tab.py.md]
+
+    The wheel zooms the drawing under the pointer. A drag with the left button moves it, and turns a 3D view. A double click calls ``enlarge`` with its name.
+    """
+
+    STEP = 1.25
+
+    def __init__(self, canvas, enlarge):
+        self.canvas, self.enlarge, self.free, self.held, self.last = canvas, enlarge, False, None, canvas.figure.axes[0]
+        self.links = [canvas.mpl_connect(name, work) for name, work in (("scroll_event", self._wheel), ("button_press_event", self._press),
+                                                                        ("motion_notify_event", self._move), ("button_release_event", self._release))]
+
+    def _open_up(self):
+        """Keep the places of the drawings on the sheet, and let each one fill its own part of it."""
+        if self.free:
+            return
+        self.free, figure = True, self.canvas.figure
+        figure.get_layout_engine().execute(figure)
+        figure.set_layout_engine("none")
+        for ax in figure.axes:
+            for text in ax.texts:                                             # words must not run into the next drawing
+                for part in (text, getattr(text, "arrow_patch", None)):
+                    if part is not None:
+                        part.set_clip_path(ax.patch)
+                        part.set_clip_on(True)
+            if ax.name != "3d" and ax.get_aspect() != "auto":
+                ax.set_adjustable("datalim")
+                ax.apply_aspect()
+
+    def zoom(self, factor, ax=None, at=None):
+        """Show ``ax`` larger by ``factor`` around the pixel ``at``, or around its middle."""
+        self._open_up()
+        self.last = ax = ax or self.last
+        if ax.name == "3d":
+            for low, high, put in ((*ax.get_xlim3d(), ax.set_xlim3d), (*ax.get_ylim3d(), ax.set_ylim3d), (*ax.get_zlim3d(), ax.set_zlim3d)):
+                middle, half = (low + high) / 2, (high - low) / 2 / factor
+                put(middle - half, middle + half, view_margin=0)
+            for part in (*ax.collections, *ax.lines):
+                wide = part.get_linewidth()
+                part.set_linewidth(wide * factor if isinstance(wide, (int, float)) else [w * factor for w in wide])
+        else:
+            x, y = ax.transData.inverted().transform(at or ax.transAxes.transform((.5, .5)))
+            for (low, high), spot, put in ((ax.get_xlim(), x, ax.set_xlim), (ax.get_ylim(), y, ax.set_ylim)):
+                put(spot - (spot - low) / factor, spot + (high - spot) / factor)
+        self.canvas.draw_idle()
+
+    def _wheel(self, event):
+        if event.inaxes:
+            self.zoom(self.STEP ** (1 if event.step > 0 else -1), event.inaxes, (event.x, event.y))
+
+    def _press(self, event):
+        if not event.inaxes or event.button != 1:
+            return
+        self.last = event.inaxes
+        if event.dblclick:
+            self.enlarge(event.inaxes.get_label())
+        elif event.inaxes.name != "3d":                                       # a 3D view turns by itself
+            self._open_up()
+            self.held = event.inaxes
+            self.held.start_pan(event.x, event.y, 1)
+
+    def _move(self, event):
+        if self.held:
+            self.held.drag_pan(1, None, event.x, event.y)
+            self.canvas.draw_idle()
+
+    def _release(self, event):
+        if self.held:
+            self.held.end_pan()
+            self.held = None
+
+
 class MemberDetails:
     """Choices, table and drawing of one member. [REF docs/source/components/ui/member_details_tab.py.md]"""
 
@@ -41,6 +114,7 @@ class MemberDetails:
         from tkinter import ttk
 
         self.outputs, self.pool, self.canvas, self.runs, self.ticket, self.figure = Path(outputs), pool, None, {}, 0, None
+        self.hand, self.loop, self.missing = None, None, ""
         self.box = box = ttk.Frame(book, name="member_details", padding=(0, 6))
         choices = ttk.Frame(box)
         choices.pack(fill="x", pady=(2, 4))
@@ -60,6 +134,11 @@ class MemberDetails:
         left, self.right = ttk.Frame(halves), ttk.Frame(halves)
         halves.add(left, weight=1)
         halves.add(self.right, weight=3)
+        bar = ttk.Frame(self.right)
+        bar.pack(fill="x")
+        for text, work in (("+", self.closer), ("\N{MINUS SIGN}", self.farther), ("Whole drawing", self.whole)):
+            ttk.Button(bar, text=text, command=work, width=max(len(text) + 1, 3)).pack(side="left", padx=(0, 4))
+        ttk.Label(bar, text="Wheel: zoom at the pointer. Drag: move, or turn a 3D view. Double click: one drawing large, and back.", foreground="#435a66").pack(side="left", padx=6)
         self.data = ttk.Treeview(left, columns=("Group", "Item", "Value"), show="headings", height=20)
         for name, width in (("Group", 88), ("Item", 226), ("Value", 270)):
             self.data.heading(name, text=name)
@@ -98,7 +177,17 @@ class MemberDetails:
         for name, value in wanted.items():
             self.values[name].set(value)
         layout = self.values["Layout"].get()
-        family = self._pick("Type", tuple(f for f in details.FAMILIES if details.members(layout, f)))
+        family, self.missing = self._pick("Type", details.FAMILIES), ""
+        if not details.members(layout, family):
+            self.missing = f"{layout} has no {family.lower()}."
+            if "Type" in wanted:
+                near = {"Damper": -1}.get(family, 1)                           # M3 and its damped partner M4 stand at the same places
+                layout = min((m for m in LAYOUTS if details.members(m, family)), key=lambda m: (abs(int(m[1]) - int(layout[1])), near * int(m[1])))
+                self.missing += f" The nearest layout with one is shown: {layout}."
+                self.values["Layout"].set(layout)
+            else:
+                family = details.FAMILIES[0]
+                self.values["Type"].set(family)
         storey = int(self._pick("Storey", tuple(map(str, details.storeys(layout, family)))))
         self._pick("Member", tuple(m["member"] for m in details.members(layout, family, storey)))
         member = self.member()
@@ -148,22 +237,40 @@ class MemberDetails:
 
     def say(self, text=""):
         """Show a message, or what the strengths mean. [REF docs/source/components/ui/member_details_tab.py.md]"""
-        self.note.configure(text=text or "Grade M45 is the cube strength. NLTHA uses the cylinder strength: 36 MPa in the cover and the higher confined strength inside the hoops. "
+        self.note.configure(text=text or self.missing or "Grade M45 is the cube strength. NLTHA uses the cylinder strength: 36 MPa in the cover and the higher confined strength inside the hoops. "
                                          "Gravity, ESM and MRSM use the design stresses. Drawings show the bars as they have to be built. A row names every place where the running NLTHA differs. Hooks, laps and end plates belong to the detailing.")
 
     def draw(self, loop):
         """Draw the chosen view. [REF docs/source/components/ui/member_details_tab.py.md]"""
         from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 
-        view = self.values["View"].get()
+        self.loop, view = loop, self.values["View"].get()
         self.figure = drawings.figure(self.member(), self.values["Layout"].get(), view, self.values["Zone"].get(), loop)
         if self.canvas:
             self.canvas.get_tk_widget().destroy()
         self.canvas = FigureCanvasTkAgg(self.figure, master=self.right)
+        self.hand = Hand(self.canvas, self.enlarge)
         widget = self.canvas.get_tk_widget()
         widget.configure(width=400, height=300)                               # the pane decides the size, not the figure
         widget.bind("<Configure>", lambda e, f=self.figure, c=self.canvas, s=drawings.SHEET.get(view, drawings.ONE): self.fit(f, c, s, e.width, e.height), add="+")
         widget.pack(fill="both", expand=True)
+
+    def closer(self):
+        """Show the drawing that was used last larger, at first the upper left one. [REF docs/source/components/ui/member_details_tab.py.md]"""
+        self.hand.zoom(Hand.STEP)
+
+    def farther(self):
+        """Show it smaller. [REF docs/source/components/ui/member_details_tab.py.md]"""
+        self.hand.zoom(1 / Hand.STEP)
+
+    def whole(self):
+        """Draw the view again in its first size. [REF docs/source/components/ui/member_details_tab.py.md]"""
+        self.draw(self.loop)
+
+    def enlarge(self, name):
+        """One drawing of the overview alone, or the overview again. [REF docs/source/components/ui/member_details_tab.py.md]"""
+        single = {"Steel": "Stress and strain", "Steel cycles": "Hysteresis"}.get(name, name)
+        self.choose(View="Overview" if self.values["View"].get() != "Overview" else single)
 
     @staticmethod
     def fit(figure, canvas, sheet, width, height):

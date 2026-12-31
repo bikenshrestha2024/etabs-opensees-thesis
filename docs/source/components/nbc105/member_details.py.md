@@ -9,9 +9,11 @@ Gives strengths, cover, bars, hoops and curves of each beam, column, wall, coupl
 | `members(layout, family, storey)` | The members with their place, zones and gravity force |
 | `rows(member, zone)` | Group, item and value of every strength, cover and bar |
 | `section_of`, `wall`, `coupling_beam` | The section with bars and hoops |
-| `even_bars`, `drawn_bars` | Main bars at their place in the cage: in every stirrup corner of a column, touching the stirrup in a beam |
-| `leg_places`, `open_corners` | Stirrup legs at even spacing, and their corners without a bar |
-| `lower_mm`, `layers`, `lowering`, `at_the_column` | Level of the bars where two beams cross in a column, and how far one set still has to go lower |
+| `even_bars`, `drawn_bars` | Main bars at their place in the cage: one bar or one pair in every stirrup corner of a column, straight layers in a beam |
+| `leg_places`, `open_corners` | Stirrup legs at even spacing around the main bars, and the small bars in their open corners |
+| `wall_end` | Bars, hoops, ties and small bars of one confined wall end |
+| `beam_level`, `at_the_column` | One straight level of the main bars for each beam line, and the layers where two beams cross |
+| `lower_mm`, `layers`, `lowering` | Level of the bars in the running models, and the least distance between crossing layers |
 | `runs_along`, `end_section`, `supports`, `brace_frame` | Direction, end bars and supports of a beam, and the bay of a brace or damper |
 | `coupling_mesh_bars` | Mesh around the diagonals of a coupling beam |
 | `curves`, `law`, `section_loop` | Stress and strain curves and the loops under growing cycles |
@@ -27,6 +29,6 @@ Gives strengths, cover, bars, hoops and curves of each beam, column, wall, coupl
 
 ## Places of the bars
 
-The running models hold the column bars grouped nearer to the corners, and the end zones of one beam direction 65 mm lower. The drawings show the bars as they have to be built. The rows name both. The mesh of the coupling beams follows ACI 318-25 §18.10.7.4(c), p. 368, and NBC 105:2025 Annex A Fig. 5-1, p. 80. It is not counted in the strength.
+The drawings show the bars as they have to be built. A row names every place where the running models differ. Two column bars in contact are a pair after IS 456:2000 §26.1.1 and ACI 318-25 §25.6.1, p. 543. Every bar stands beside the leg that holds it. Beam bars are straight. Those along Y lie under those along X, and their stirrup is lower by the same distance. A wall end has one closed hoop on each side of the steel plate and a tie at every main bar, because no leg can pass the plate. The mesh of the coupling beams follows ACI 318-25 §18.10.7.4(c), p. 368, and NBC 105:2025 Annex A Fig. 5-1, p. 80. It is not counted in the strength.
 
-Clear cover to the hoops is 25 mm in beams and 40 mm in columns and walls.
+Clear cover to the hoops is 25 mm in beams and 40 mm in columns. As built, the stirrups of the beams have 25 to 31 mm at the sides, and up to 96 mm at the top and bottom of the beams along Y. In walls 40 mm is the cover of the horizontal bars. The hoops of the ends lie inside them.

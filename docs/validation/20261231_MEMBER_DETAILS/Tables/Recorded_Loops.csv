@@ -1,4 +1,19 @@
 ﻿run,kind,member,storey,where,movement,x_low,x_high,force,y_low,y_high,calculated
+M0 Chi-Chi YX,Beam,320,14,start zone,Curvature (1/km),-17.521,39.552,Moment (kN·m),-1785.783,2454.018,2270.7
+M0 Chi-Chi YX,Column,194,25,"upper end, bending about its y axis",Curvature (1/km),-1.723,1.954,Moment (kN·m),-3463.844,3368.811,10575.0
+M0 Chi-Chi YX,Coupling beam,X6_Z14.5_gap14-16,4,shear hinge,Slip at midspan (mm),-1.541,17.419,Shear (kN),-5185.282,5185.4,5185.8
+M1 Chi-Chi YX,Beam,318,16,start zone,Curvature (1/km),-15.043,33.986,Moment (kN·m),-1661.457,2357.209,2224.7
+M1 Chi-Chi YX,Column,199,25,"upper end, bending about its y axis",Curvature (1/km),-1.665,2.06,Moment (kN·m),-2983.242,3959.852,10575.0
+M1 Chi-Chi YX,Coupling beam,X6_Z14.5_gap14-16,4,shear hinge,Slip at midspan (mm),-1.534,19.505,Shear (kN),-5185.283,5185.416,5185.8
+M1 Chi-Chi YX,Steel brace,1236,13,whole brace,Extension (mm),-23.744,5.907,Axial force (kN),-8012.907,7844.15,8781.6
+M2 Chi-Chi YX,Beam,320,14,start zone,Curvature (1/km),-18.072,37.578,Moment (kN·m),-1812.509,2449.571,2270.7
+M2 Chi-Chi YX,Column,194,25,"upper end, bending about its y axis",Curvature (1/km),-1.718,1.923,Moment (kN·m),-3450.633,3329.61,10575.0
+M2 Chi-Chi YX,Coupling beam,X6_Z14.5_gap14-16,4,shear hinge,Slip at midspan (mm),-1.231,17.458,Shear (kN),-5185.28,5185.401,5185.8
+M2 Chi-Chi YX,Damper,1236,13,whole damper,Movement (mm),-24.108,13.281,Force (kN),-1774.878,1722.608,2754.5
+M3 Chi-Chi YX,Beam,318,16,start zone,Curvature (1/km),-15.428,33.343,Moment (kN·m),-1691.584,2345.174,2224.7
+M3 Chi-Chi YX,Column,199,25,"upper end, bending about its y axis",Curvature (1/km),-1.655,1.85,Moment (kN·m),-2952.689,3774.87,10575.0
+M3 Chi-Chi YX,Coupling beam,X6_Z14.5_gap14-16,4,shear hinge,Slip at midspan (mm),-1.075,20.434,Shear (kN),-5185.28,5185.423,5185.8
+M3 Chi-Chi YX,Steel brace,1236,13,whole brace,Extension (mm),-21.533,5.494,Axial force (kN),-8018.807,7641.902,8781.6
 M0 Loma Prieta XY,Beam,542,17,start zone,Curvature (1/km),-36.877,34.819,Moment (kN·m),-2052.808,1858.099,1879.1
 M0 Loma Prieta XY,Column,200,25,"upper end, bending about its y axis",Curvature (1/km),-2.11,2.733,Moment (kN·m),-3569.711,5076.208,10575.0
 M0 Loma Prieta XY,Coupling beam,X12_Z62.3_gap14-16,16,shear hinge,Slip at midspan (mm),-0.206,15.503,Shear (kN),-3429.185,4119.251,4119.6

@@ -1,4 +1,4 @@
-"""Column bars at even spacing against the grouped bars of the running models: bending with axial force in every load case.
+"""Column bars as singles and pairs in the stirrup corners against the bars of the running models: bending with axial force in every load case.
 
     python -B docs/validation/20261231_MEMBER_DETAILS/even_columns.py <outputs folder> <result folder> [M0 M1 ...]
 
@@ -25,8 +25,14 @@ from components.shared.file_hashing import sha256_file
 
 
 def even(cages):
-    """The same cages with their bars at even spacing."""
-    return [dict(row, section_bar_centres_mm=[list(b) for b in details.even_bars([tuple(b) for b in row["section_bar_centres_mm"]])]) for row in cages]
+    """The same cages with one bar or one pair in every stirrup corner."""
+    drawn, out = {m["member"]: details.drawn_bars(details.sections()[m["start"]]) for m in details.members("M0", "Column")}, []
+    for row in cages:
+        bars = drawn[str(row["column"])]
+        if sorted(d for *_, d in bars) != sorted(d for *_, d in row["section_bar_centres_mm"]):
+            raise ValueError(f"Column {row['column']}: the drawing has other bars.")
+        out.append(dict(row, section_bar_centres_mm=[list(b) for b in bars]))
+    return out
 
 
 def check(layout, outputs):
@@ -41,7 +47,7 @@ def check(layout, outputs):
 
 
 def table(target):
-    """The largest use of every column in the seven layouts, with grouped and with even bars."""
+    """The largest use of every column in the seven layouts, with the bars of the running models (grouped) and with singles and pairs (even)."""
     held = {}
     for k in range(7):
         for r in json.loads((target / f"M{k}.json").read_text(encoding="utf-8")):
@@ -67,7 +73,7 @@ def tight_layers(place, clear=5.):
     sections, columns = details.sections(), {}
     for m in details.members("M0", "Column"):
         s = sections[m["start"]]
-        columns[round(m["x1_m"], 2), round(m["y1_m"], 2), m["storey"]] = [(v, max(d for *_, d in s["bars"])) for v in sorted({round(b[0], 1) for b in place(s["bars"])})]
+        columns[round(m["x1_m"], 2), round(m["y1_m"], 2), m["storey"]] = [(v, max(d for *_, d in s["bars"])) for v in sorted({round(b[0], 1) for b in place(s)})]
     total = tight = 0
     for m in details.members("M0", "Beam"):
         for k, end in (("1", "START"), ("2", "END")):
@@ -91,7 +97,7 @@ if __name__ == "__main__":
             writer.writeheader()
             writer.writerows({k: round(v, 4) if isinstance(v, float) else v for k, v in r.items()} for r in found)
         print(len(found), "columns, largest use", *(f"{k} {max(r[k] for r in found):.3f}" for k in ("grouped", "even")), f"largest rise {max(r['largest_rise'] for r in found):.3f}")
-        for name, place in (("grouped", lambda bars: bars), ("even", details.even_bars)):
+        for name, place in (("grouped", lambda s: s["bars"]), ("even", details.drawn_bars)):
             print(name, "beam bar layers that do not fit, 5 mm clear: {1} of {0}".format(*tight_layers(place)), "touching: {1} of {0}".format(*tight_layers(place, 0.)))
     for layout in sys.argv[3:]:
         rows = check(layout, outputs)

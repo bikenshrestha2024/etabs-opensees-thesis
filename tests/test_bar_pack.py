@@ -13,17 +13,17 @@ def _write(path, value):
     return hashlib.sha256(raw).hexdigest()
 
 
-def _case(tmp_path, *, layout="M2", model="model2", share=.3):
-    root = tmp_path / "T1/Nonlinear_M0_M6"
-    folder = root / "Runs/OutriggerBeamsT1_M2_Kocaeli_XY_ULS_1/M2_Kocaeli_XY_ULS_1"
+def _case(tmp_path, *, layout="M2", model="model2", share=.3, trial="T1", name=None):
+    root = tmp_path / trial / "Nonlinear_M0_M6"
+    folder = root / f"Runs/OutriggerBeams{trial}_M2_Kocaeli_XY_ULS_1/M2_Kocaeli_XY_ULS_1"
     folder.mkdir(parents=True)
     (root / "Linear").mkdir()
     _write(root.parent / bar_pack.LINEAR, {"wrong": "original M5"})
     _write(folder.parent / bar_pack.LINEAR, {"wrong": "unbound compact copy"})
     case = dict(model_sha256="model2", config_sha256="config2")
-    study = "OutriggerBeamsT1"
-    source = root / "Linear/T1_M2_AISC.json"
-    design = dict(name="T1_" + layout, model_sha256=model, share=share,
+    study = f"OutriggerBeams{trial}"
+    source = root / f"Linear/{trial}_M2_AISC.json"
+    design = dict(name=f"{name or trial}_{layout}", model_sha256=model, share=share,
                   beams=[], beams_present_bars=[dict(beam="517", zone="END", use=.67, z_m=99.6, extra="omit")],
                   columns=[dict(segment=23, z_m=4., N_kN=123.)], columns_present_bars=[dict(column="8", use=.59)])
     design_hash = _write(source, design)
@@ -45,6 +45,24 @@ def test_common_rows_ignore_unbound_copies(tmp_path):
     assert bar_pack.linear_results(root.parent / "Nonlinear/Runs/original/interval") == {"wrong": "original M5"}
 
 
+def test_common_rows_of_the_final_sizes(tmp_path):
+    """The queue with the final sizes is Trial 3. Its first finished run was refused on 31 December 2026 because only Trial 1 was known."""
+    _, folder, _ = _case(tmp_path, trial="T3")
+    assert bar_pack.linear_results(folder)["columns"][0]["N_kN"] == 123.
+
+
+def test_common_rows_never_mix_two_trials(tmp_path):
+    root, folder, _ = _case(tmp_path, trial="T3", name="T1")
+    with pytest.raises(ValueError, match="matching layout"):
+        bar_pack.linear_results(folder)
+    setup = json.loads((root / "Setup.json").read_bytes())
+    identity = json.loads((folder.parent / "Identity.json").read_bytes())
+    identity["setup_sha256"] = _write(root / "Setup.json", dict(setup, study="OutriggerBeamsT1"))
+    _write(folder.parent / "Identity.json", identity)
+    with pytest.raises(ValueError, match="identity mismatch"):
+        bar_pack.linear_results(folder)
+
+
 @pytest.mark.parametrize("where", ["design", "inputs", "setup", "missing"])
 def test_common_rows_refuse_missing_or_changed_files(tmp_path, where):
     root, folder, source = _case(tmp_path)
@@ -55,11 +73,11 @@ def test_common_rows_refuse_missing_or_changed_files(tmp_path, where):
         return
     path = {"design": source, "inputs": folder / "Inputs.json", "setup": root / "Setup.json"}[where]
     path.write_bytes(path.read_bytes() + b" ")
-    with pytest.raises(ValueError, match="Changed Trial 1 evidence"):
+    with pytest.raises(ValueError, match="Changed evidence"):
         bar_pack.linear_results(folder)
 
 
-@pytest.mark.parametrize("changes", [dict(layout="M5"), dict(model="other"), dict(share=0.)])
+@pytest.mark.parametrize("changes", [dict(layout="M5"), dict(model="other"), dict(share=0.), dict(name="T3")])
 def test_common_rows_require_matching_primary_design(tmp_path, changes):
     _, folder, _ = _case(tmp_path, **changes)
     with pytest.raises(ValueError, match="matching layout"):
@@ -71,7 +89,7 @@ def test_corrected_zones_only_for_pinned_setup(tmp_path, monkeypatch):
     revised = json.loads(source.read_bytes())
     revised["beams_present_bars"][0]["use"] = .83
     monkeypatch.setattr(bar_pack, "_REVISED_DESIGNS", {"M2": _write(source, revised)})
-    with pytest.raises(ValueError, match="Changed Trial 1 evidence"):
+    with pytest.raises(ValueError, match="Changed evidence"):
         bar_pack.linear_results(folder)
     monkeypatch.setattr(bar_pack, "_ORIGINAL_SETUP", hashlib.sha256((root / "Setup.json").read_bytes()).hexdigest())
     assert bar_pack.linear_results(folder)["beams_present_bars"][0]["use"] == .83

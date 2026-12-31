@@ -6,6 +6,7 @@ from concurrent.futures import Future
 from pathlib import Path
 from tkinter import ttk
 
+import numpy as np
 import pytest
 
 from components.nbc105 import member_details as details
@@ -46,7 +47,7 @@ def cells(tab):
 
 def test_every_family_can_be_chosen_and_shows_its_strengths(tab):
     tab.open()
-    assert tuple(tab.boxes["Type"]["values"]) == ("Beam", "Column", "Shear wall", "Coupling beam")      # M0 has no braces and no dampers
+    assert tuple(tab.boxes["Type"]["values"]) == details.FAMILIES and {"Steel brace", "Damper"} < set(details.FAMILIES)      # also in M0, which has neither
     found = cells(tab)
     assert found["Concrete", "Cube strength (grade)"] == "45 MPa (M45)" and found["Concrete", "Cylinder strength, unconfined"].startswith("36 MPa")
     assert ("Concrete", "Confined strength inside the hoops") in found and ("Cover", "Clear cover to the hoop") in found
@@ -63,6 +64,96 @@ def test_the_choices_follow_the_layout_and_the_type(tab):
     assert set(names) == {m["member"] for m in details.members("M6", "Damper", 25)} and str(tab.boxes["Zone"]["state"]) == "disabled"
     tab.choose(Layout="M0")                                                   # no dampers here, so the first type is shown
     assert tab.values["Type"].get() == "Beam" and str(tab.boxes["Zone"]["state"]) == "readonly"
+    assert "M0 has no damper" in tab.note.cget("text")
+
+
+@pytest.mark.parametrize("layout, family, shown", [("M0", "Steel brace", "M1"), ("M0", "Damper", "M2"), ("M3", "Damper", "M4"), ("M5", "Damper", "M6"), ("M4", "Steel brace", "M4")])
+def test_braces_and_dampers_can_be_chosen_from_every_layout(tab, layout, family, shown):
+    """The user on 31 December 2026: "why was braces and FVD removed". The list always has them and goes to the nearest layout that has them too."""
+    if details.members(layout, family):
+        shown = layout
+    tab.open()
+    tab.choose(Layout=layout)
+    tab.choose(Type=family)
+    assert (tab.values["Layout"].get(), tab.values["Type"].get()) == (shown, family) and tab.member()["family"] == family
+    assert (f"{layout} has no {family.lower()}" in tab.note.cget("text")) == (layout != shown)
+    tab.choose(Storey=tab.values["Storey"].get())
+    assert "has no" not in tab.note.cget("text")                              # said once
+
+
+def mouse(tab, name, ax, at=(.5, .5), **more):
+    from matplotlib.backend_bases import MouseEvent
+
+    x, y = ax.transAxes.transform(at)
+    tab.canvas.callbacks.process(name, MouseEvent(name, tab.canvas, x, y, **more))
+
+
+def panel(tab, name):
+    return next(ax for ax in tab.figure.axes if ax.get_label() == name)
+
+
+def test_the_wheel_zooms_the_drawing_under_the_pointer(tab):
+    """The user on 31 December 2026: "allow zoom in out also on images, 3d"."""
+    tab.open()
+    tab.canvas.draw()
+    section, side = panel(tab, "Section"), panel(tab, "Side view")
+    other = side.get_xlim()
+    mouse(tab, "scroll_event", section, step=1)
+    tab.canvas.draw()
+    place = lambda: section.transData.inverted().transform(section.transAxes.transform((.3, .4)))
+    first, spot = np.ptp(section.get_xlim()), place()
+    mouse(tab, "scroll_event", section, (.3, .4), step=1)
+    tab.canvas.draw()
+    assert np.ptp(section.get_xlim()) == pytest.approx(first / mdt.Hand.STEP, rel=1e-3) and side.get_xlim() == other
+    assert place() == pytest.approx(spot, abs=1.)                             # the place under the pointer stays
+    assert all(t.get_clip_on() for t in section.texts)                        # words do not run into the next drawing
+    mouse(tab, "scroll_event", section, (.3, .4), step=-1)
+    assert np.ptp(section.get_xlim()) == pytest.approx(first, rel=1e-3)
+
+
+def test_the_3d_view_zooms_and_turns(tab):
+    tab.open()
+    tab.canvas.draw()
+    solid = panel(tab, "3D bars")
+    wide, angle, bars = np.ptp(solid.get_xlim()), solid.azim, solid.collections[0].get_linewidth()[0]
+    mouse(tab, "scroll_event", solid, step=1)
+    assert np.ptp(solid.get_xlim()) == pytest.approx(wide / mdt.Hand.STEP) and solid.collections[0].get_linewidth()[0] == pytest.approx(bars * mdt.Hand.STEP)
+    mouse(tab, "button_press_event", solid, button=1)
+    mouse(tab, "motion_notify_event", solid, (.8, .5), button=1, buttons=[1])
+    mouse(tab, "button_release_event", solid, (.8, .5), button=1)
+    assert solid.azim != angle
+
+
+def test_a_drag_moves_a_drawing_and_the_buttons_zoom_it(tab):
+    tab.open()
+    tab.choose(View="Side view")
+    tab.canvas.draw()
+    ax = panel(tab, "Side view")
+    whole = ax.get_xlim()
+    tab.closer()
+    near = ax.get_xlim()
+    assert np.ptp(near) == pytest.approx(np.ptp(whole) / mdt.Hand.STEP)
+    mouse(tab, "button_press_event", ax, button=1)
+    mouse(tab, "motion_notify_event", ax, (.7, .5), button=1, buttons=[1])
+    mouse(tab, "button_release_event", ax, (.7, .5), button=1)
+    held = ax.get_xlim()
+    assert held[0] < near[0] and np.ptp(held) == pytest.approx(np.ptp(near))
+    mouse(tab, "motion_notify_event", ax, (.2, .5))
+    assert ax.get_xlim() == held                                              # nothing moves after the button is up
+    tab.farther()
+    assert np.ptp(ax.get_xlim()) == pytest.approx(np.ptp(whole))
+    tab.whole()
+    assert panel(tab, "Side view").get_xlim() == whole
+
+
+def test_a_double_click_shows_one_drawing_large_and_back(tab):
+    tab.open()
+    tab.canvas.draw()
+    mouse(tab, "button_press_event", panel(tab, "3D bars"), button=1, dblclick=True)
+    assert tab.values["View"].get() == "3D bars" and len(tab.figure.axes) == 1
+    tab.canvas.draw()
+    mouse(tab, "button_press_event", tab.figure.axes[0], button=1, dblclick=True)
+    assert tab.values["View"].get() == "Overview"
 
 
 def test_a_storey_stays_when_only_the_layout_changes(tab):
@@ -112,3 +203,14 @@ def test_the_report_opens_from_the_tab(tab, monkeypatch):
     monkeypatch.setattr(mdt, "REPORT", Path("missing"))
     tab.report("xlsx")
     assert len(opened) == 2 and "not found" in tab.note.cget("text").lower()
+
+
+@pytest.mark.parametrize("layout, family", [("M0", "Beam"), ("M0", "Shear wall"), ("M0", "Coupling beam"), ("M1", "Steel brace"), ("M2", "Damper")])
+def test_every_drawing_of_the_overview_can_be_shown_alone(tab, layout, family):
+    tab.open()
+    tab.choose(Layout=layout, Type=family)
+    for name in [ax.get_label() for ax in tab.figure.axes]:
+        tab.enlarge(name)
+        assert tab.values["View"].get() != "Overview" and name in [ax.get_label() for ax in tab.figure.axes], name
+        tab.enlarge(name)
+        assert tab.values["View"].get() == "Overview"

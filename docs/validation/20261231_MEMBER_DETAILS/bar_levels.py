@@ -1,9 +1,10 @@
-"""Where the beams of both directions have their bars at one height, and what it costs to put one set lower.
+"""Straight beam bars at one level for each beam line, and what the levels of storeys 12 to 25 cost.
 
     python -B docs/validation/20261231_MEMBER_DETAILS/bar_levels.py <folder with M0 to M6 of check_trials.py>
 
-In the column the bars of two beams cannot cross at one height. The beams along Y go under those along X until the bars touch. The bending use of the
-saved checks grows by the lost moment strength, the hoop use by the lost effective depth. Writes Tables/Bar_Levels.csv. No solver runs here.
+In the column the bars of two beams cannot cross at one height. The beams along X touch the stirrup. Those along Y run straight under them, at one level
+from the first to the last column of their line. The bending use of the saved checks grows by the lost moment strength, the hoop use by the lost
+effective depth. Writes the zones whose bars leave the level of the running models in Tables/Bar_Levels.csv. No solver runs here.
 [REF NBC105-2025 Annex A §4.1.2, printed pp. 60–61; IS 456:2000 §38.1 and §40; README.md beside this file]
 """
 from __future__ import annotations
@@ -40,22 +41,23 @@ def strength(section, down):
 
 
 def rows(folder):
-    """One row for each beam end that has to go lower. [REF README.md beside this file]"""
+    """One row for each beam zone whose bars have to leave the level of the running models. [REF README.md beside this file]"""
     use, known, out = saved_use(folder), {}, []
     for m in details.members("M0", "Beam"):
-        for end in ("START", "END"):
-            down = details.at_the_column(m, end)["still_lower_mm"]
+        level = details.beam_level(m)
+        for zone in (z for z in details.ZONES if m[z.lower()]):
+            section = details.sections()[m[zone.lower()]]
+            held = details.lower_mm(section)
+            down = tuple(round(a - b, 1) for a, b in zip(level, held))
             if not any(down):
                 continue
-            zone = end if m[end.lower()] else "START"
-            name = m[zone.lower()]
-            section = details.sections()[name]
-            if (name, down) not in known:
-                known[name, down] = max(a / b for a, b in zip(strength(section, (0., 0.)), strength(section, down)))
-            reach = section["depth_mm"] - min(v for face in (1, -1) for near, far in details.layers(section, face) for v in ((near + far) / 2,))
+            key = m[zone.lower()], down
+            if key not in known:
+                known[key] = max(a / b for a, b in zip(strength(section, (0., 0.)), strength(section, down)))
+            reach = section["depth_mm"] - min((near + far) / 2 for face in (1, -1) for near, far in details.layers(section, face))
             bending, hoops, layout = use[m["member"], zone]
-            most = max(down)
-            out.append(dict(storey=m["storey"], beam=m["member"], end=end, layout=layout, top_lower_mm=down[0], bottom_lower_mm=down[1], bending_now=bending, bending_then=bending * known[name, down], hoops_now=hoops, hoops_then=hoops * reach / (reach - most)))
+            out.append(dict(storey=m["storey"], beam=m["member"], zone=zone, along=details.runs_along(m), layout=layout, model_top_mm=held[0], model_bottom_mm=held[1], top_mm=level[0], bottom_mm=level[1],
+                            bending_now=bending, bending_then=bending * known[key], hoops_now=hoops, hoops_then=hoops * reach / (reach - max(down))))
     return out
 
 
@@ -67,5 +69,5 @@ if __name__ == "__main__":
         writer.writerows({k: round(v, 4) if isinstance(v, float) else v for k, v in r.items()} for r in found)
     for storey in sorted({r["storey"] for r in found}):
         own = [r for r in found if r["storey"] == storey]
-        print(storey, len(own), "ends, down to", max(max(r["top_lower_mm"], r["bottom_lower_mm"]) for r in own), "mm", *(f"{k} {max(r[k] for r in own):.3f}" for k in ("bending_now", "bending_then", "hoops_now", "hoops_then")))
-    print("over 1:", [(r["storey"], r["beam"], r["end"], round(r["bending_then"], 3), round(r["hoops_then"], 3)) for r in found if max(r["bending_then"], r["hoops_then"]) > 1])
+        print(storey, len(own), "zones, up to", max(max(r["top_mm"], r["bottom_mm"]) for r in own), "mm", *(f"{k} {max(r[k] for r in own):.3f}" for k in ("bending_now", "bending_then", "hoops_now", "hoops_then")))
+    print("over 1:", [(r["storey"], r["beam"], r["zone"], round(r["bending_then"], 3), round(r["hoops_then"], 3)) for r in found if max(r["bending_then"], r["hoops_then"]) > 1])

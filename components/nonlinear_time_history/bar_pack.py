@@ -98,7 +98,7 @@ def is_pack(design):
 def _checked(path, expected):
     raw = path.read_bytes()
     if hashlib.sha256(raw).hexdigest() != expected:
-        raise ValueError(f"Changed Trial 1 evidence in {path.name}")
+        raise ValueError(f"Changed evidence in {path.name}")
     return json.loads(raw)
 
 
@@ -107,21 +107,22 @@ def _common_results(root, folder):
     job, binding = identity["job"], identity["binding"]
     setup = _checked(root / "Setup.json", identity["setup_sha256"])
     inputs = _checked(folder / "Inputs.json", identity["inputs_sha256"])
-    layout = job["layout"]
-    if not (layout in {f"M{i}" for i in range(7)} and layout == inputs["layout"]
-            and setup["study"] == job["study"] == "OutriggerBeamsT1"
-            and job["id"] == binding["job"] == folder.parent.name == f"OutriggerBeamsT1_{folder.name}"
+    layout, study = job["layout"], setup["study"]
+    trial = study.removeprefix("OutriggerBeams")                               # T1, or T3 with the final sizes
+    if not (trial in ("T1", "T3") and layout in {f"M{i}" for i in range(7)} and layout == inputs["layout"]
+            and study == job["study"]
+            and job["id"] == binding["job"] == folder.parent.name == f"{study}_{folder.name}"
             and folder.name.startswith(layout + "_") and binding["inputs_sha256"] == identity["inputs_sha256"]
             and all(setup["cases"][layout][k] == job[k] == inputs[k] == binding[k]
                     for k in ("model_sha256", "config_sha256"))):
-        raise ValueError("Trial 1 run, layout or model identity mismatch")
+        raise ValueError(f"{trial}: run, layout or model identity mismatch")
     expected = setup["design_sha256"][layout]
     if identity["setup_sha256"] == _ORIGINAL_SETUP:
         expected = _REVISED_DESIGNS.get(layout, expected)
-    design = _checked(root / "Linear" / f"T1_{layout}_AISC.json", expected)
-    if (design["name"] != f"T1_{layout}" or design["model_sha256"] != inputs["model_sha256"]
+    design = _checked(root / "Linear" / f"{trial}_{layout}_AISC.json", expected)
+    if (design["name"] != f"{trial}_{layout}" or design["model_sha256"] != inputs["model_sha256"]
             or design["share"] != .3):
-        raise ValueError("Trial 1 requires the matching layout and 30% residual compression case")
+        raise ValueError(f"{trial} requires the matching layout and 30% residual compression case")
     return _compact(design)
 
 

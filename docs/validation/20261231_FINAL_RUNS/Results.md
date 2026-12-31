@@ -1,4 +1,4 @@
-# Members in the 7 finished runs with the final sizes
+# Members in the 11 finished runs with the final sizes
 
 **Every member is inside its limit.**
 
@@ -15,13 +15,13 @@
 | Shear walls | Strain of the confined wall ends | **0.26** | M2 Kocaeli XY | 1 |
 | Shear walls | Vertical concrete strain over 0.005 | **0.41** | M0 Loma Prieta XY | 1 |
 | Shear walls | Vertical bar strain over 0.01 | **0.19** | M0 Loma Prieta XY | 1 |
-| Shear walls | Shear of one pier, plate alone, with safety factors | **0.76** | M5 Gorkha XY | 25 |
+| Shear walls | Shear of one pier, plate alone, with safety factors | **0.85** | M3 Chi-Chi YX | 13 |
 | Shear walls | Residual shear in RC and jamb links over the RC reference | **0.76** | M3 Gorkha XY | 6 |
 | Steel plates | Vertical strain over the wall limits | **0.41** | M0 Loma Prieta XY | 1 |
 | Steel plates | Shear, with safety factor | **0.31** | M5 Gorkha XY | 2 |
-| Coupling beams | Rotation over the start of strength loss | **0.22** | M0 Loma Prieta XY | 16 |
+| Coupling beams | Rotation over the start of strength loss | **0.29** | M3 Chi-Chi YX | 5 |
 | Storeys | Drift over 2.5 % | **0.39** | M1 Gorkha XY | 20 |
 | Braces | Shortening over the limit | **0.34** | M1 Gorkha XY | 13 |
 | Braces | Extension over the limit | **0.14** | M1 Gorkha XY | 13 |
 | Dampers | Force over the rating, with margins | **0.88** | M2 Kocaeli XY | 13 |
-| Dampers | Stroke over the rating, with margins | **0.33** | M2 Kocaeli XY | 13 |
+| Dampers | Stroke over the rating, with margins | **0.33** | M2 Chi-Chi YX | 13 |

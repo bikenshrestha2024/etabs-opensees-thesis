@@ -4,9 +4,9 @@
 
 Open **Live NLTHA trials.cmd**, or **Live trials & sizes** in either Studio, and choose the second tab.
 
-1. Choose layout, member type, storey, member and zone.
+1. Choose layout, member type, storey, member and zone. Steel braces and dampers are always in the list. M0 has neither, so the tab then goes to the nearest layout that has them and says so.
 2. The table on the left lists strengths, cover, bars, hoops and limits.
-3. Choose a drawing: section, side view, 3D bars, stress and strain or hysteresis.
+3. Choose a drawing: section, side view, 3D bars, stress and strain or hysteresis. Turn the mouse wheel to zoom at the pointer. Drag to move a drawing or to turn a 3D view. Double click to see one drawing large, and again to go back. The buttons **+**, **−** and **Whole drawing** do the same without a wheel.
 4. Choose an earthquake run to lay its recorded loop over the calculated one. Only finished runs are in the list.
 5. **Save picture** writes the drawing to a file. **Excel** and **Word** open the [report with all members](../../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/MEMBER_DETAILS/).
 
