@@ -3,7 +3,7 @@
     python -B docs/validation/20261231_MEMBER_DETAILS/wall_ends.py
 
 The models confine a wall end with one cage over the whole wall thickness. The steel plate does not let its legs pass, so the drawings have one closed
-hoop on each side of the plate. The beams along Y have a lower stirrup than in the models. Same formula and same steel for both.
+hoop on each side of the plate. The beams along Y have a lower stirrup than the bar table counts with. Same formula and same steel for both.
 Writes Tables/Wall_Ends.csv and Tables/Beam_Hoops.csv. No solver runs here.
 [REF L031 Mander et al. (1988), doi:10.1061/(ASCE)0733-9445(1988)114:8(1804), Eqs. 5, 22-24 and 29; NBC105-2025 Annex A §4.3(c), printed pp. 67-70]
 [REF README.md beside this file]
@@ -64,7 +64,7 @@ def wall_rows():
 
 
 def beam_rows():
-    """One row for each beam section whose stirrup is lower than in the models. [REF README.md beside this file]"""
+    """One row for each beam section and level: the lower stirrup against one of full height, as the bar table counts it. [REF README.md beside this file]"""
     out = {}
     for m in details.members("M0", "Beam"):
         level = details.beam_level(m)
@@ -95,4 +95,4 @@ if __name__ == "__main__":
     for r in ends:
         print({k: round(v, 1) if isinstance(v, float) else v for k, v in r.items()}, round(r["force_drawing_kN"] / r["force_model_kN"], 3))
     ratio = [r["confined_drawing_MPa"] / r["confined_model_MPa"] for r in beams]
-    print(len(beams), "beam sections and levels, confined strength against the models", round(min(ratio), 3), "to", round(max(ratio), 3))
+    print(len(beams), "beam sections and levels, confined strength against a stirrup of full height", round(min(ratio), 3), "to", round(max(ratio), 3))

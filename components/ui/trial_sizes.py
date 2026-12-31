@@ -14,6 +14,8 @@ import math
 from pathlib import Path
 from typing import NamedTuple
 
+from components.ui import trial_t3_reports
+
 
 class _Item(NamedTuple):
     floor: int
@@ -188,7 +190,7 @@ def _schedule(folder, outputs):
                                          "expected_model_sha256", "coupling_beam_demand_sha256")), "run configuration")
     root = Path(run["model_folder"]).resolve()
     _require(root.is_relative_to(outputs.resolve()) and root.name == card["layout"], "trial model location")
-    if folder.parents[2].match("OutriggerBeams/T3/Critical"):
+    if trial_t3_reports.applies(folder):
         _require(job["study"] == "OutriggerBeamsT3"
                  and root == outputs.resolve() / "OutriggerBeams/T3/Cases" / card["layout"],
                  "Trial 3 study and layout")

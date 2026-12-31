@@ -42,7 +42,7 @@ SOURCES = (
     ("Naish, Fry, Klemencic and Wallace 2013, ACI Struct. J. 110(6), Part II", "Table 5, p. 1074", "Points of the shear hinge of diagonally reinforced coupling beams", "https://doi.org/10.14359/51686161"),
     ("ANSI/AISC 342-22", "Table C3.4, pp. 38–39", "Shortening and extension limits of the braces", ""),
     ("OpenSees documentation", "Concrete01, Concrete04, ConcreteCM, Steel02, SteelMPF, Pinching4 and ViscousDamper", "The material commands behind every curve of this report", "https://opensees.github.io/OpenSeesDocumentation/"))
-USE = (("Cube strength", "45 MPa", "Names the grade M45. Not used as a stress"), ("Cylinder strength, unconfined", "36 MPa", "NLTHA, cover concrete and wall web. 0.8 × cube"), ("Confined strength", "38.9 to 62.6 MPa", "NLTHA, concrete inside the hoops of beams, columns and wall ends"),
+USE = (("Cube strength", "45 MPa", "Names the grade M45. Not used as a stress"), ("Cylinder strength, unconfined", "36 MPa", "NLTHA, cover concrete and wall web. 0.8 × cube"), ("Confined strength", "39.9 to 63.4 MPa", "NLTHA, concrete inside the hoops of beams, columns and wall ends"),
        ("Design stress", "20.1 MPa", "Gravity, ESM and MRSM. 0.67 × cube / 1.5"))
 
 
@@ -58,12 +58,11 @@ def frame_rows(family):
                 continue
             s, core, loop = sections[name], saved["sections"][name], saved["loops"][name]
             faces = details.bar_text(s)
-            level, held = (details.beam_level(m), details.lower_mm(s)) if family == "Beam" else ((0., 0.), (0., 0.))
+            level, earlier = details.beam_level(m) if family == "Beam" else (0., 0.), details.bar_text(details.running_section(m, zone.upper()))
             up = details.leg_places(s, level)[1]
-            columns = lambda sign: len({round(y) for y, z, _ in s["bars"] if sign * z > max(abs(v) for _, v, _ in s["bars"]) - 100})
             out.append(dict(member=m["member"], storey=m["storey"], zone=zone.title(), x1=m["x1_m"], y1=m["y1_m"], x2=m["x2_m"], y2=m["y2_m"], length=m["length_m"], width=s["width_mm"], depth=s["depth_mm"], cover=s["cover_mm"],
                             top=faces["top"], bottom=faces["bottom"], side=faces["side"], steel=s["As_mm2"] / s["width_mm"] / s["depth_mm"], hoop=f"Ø{s['link_mm']:g} at {s['pitch_mm']:g}", legs_y=s["legs_y"], legs_z=s["legs_z"],
-                            level_top=level[0], level_bottom=level[1], held_top=held[0], held_bottom=held[1], small=len(details.open_corners(s, level)), stirrup=up[-1] - up[0] + s["link_mm"], held=min(columns(1), columns(-1)), cube=details.CUBE, cylinder=saved["concrete"]["cylinder_MPa"], fcc=core["fcc"], gain=core["fcc"] / saved["concrete"]["cylinder_MPa"], ecc=core["ecc"], ecu=core["ecu"],
+                            level_top=level[0], level_bottom=level[1], was_top=earlier["top"], was_bottom=earlier["bottom"], stirrup=up[-1] - up[0] + s["link_mm"], cube=details.CUBE, cylinder=saved["concrete"]["cylinder_MPa"], fcc=core["fcc"], gain=core["fcc"] / saved["concrete"]["cylinder_MPa"], ecc=core["ecc"], ecu=core["ecu"],
                             axial=loop["axial_kN"], curvature=1e3 * loop["yield_curvature"], plus=max(loop["moment"]), minus=min(loop["moment"])))
     return out
 
@@ -144,7 +143,7 @@ def recorded(outputs):
             x, y = found["scale"] * found["x"], found["y"]
             made[label(run), family] = best
             out.append(dict(run=label(run), kind=family, member=m["member"], storey=m["storey"], where=found["where"], movement=found["xlabel"].split(",")[0], x_low=x.min(), x_high=x.max(), force=found["ylabel"].split(",")[0], y_low=y.min(), y_high=y.max(),
-                            calculated=float(max(np.abs(drawings.calculated(m, zone)[1])))))
+                            calculated=float(max(np.abs(drawings.calculated(m, zone, running=True)[1])))))
     return out, made
 
 
@@ -191,7 +190,7 @@ class Book(_Book):
 
     def _dashboard(self):
         sheet, plain, wrap = self.dashboard, self.style(align="left"), self.style(text_wrap=True, align="left")
-        self._title(sheet, "Strengths, cover, bars and curves of every member, M0 to M6", "Final sizes of 30 December 2026. The values are the ones that the running nonlinear models use. Research output, no design approval.")
+        self._title(sheet, "Strengths, cover, bars and curves of every member, M0 to M6", "Final sizes of 30 December 2026 with the continuous beam bars of 31 December 2026. The running nonlinear models still have the earlier beam bars. Research output, no design approval.")
         self._header(sheet, 3, ("Concrete strength", "Value", "Where it is used"))
         for line, row in enumerate(USE, 4):
             for k, value in enumerate(row):
@@ -245,13 +244,13 @@ def tables(data):
     strain = (C("ecc", "Strain at confined strength", p), C("ecu", "Strain limit", p))
     frame = (C("steel", "Bars / section", p), C("hoop", "Hoops (mm)", t), C("legs_y", "Legs across", "0"), C("legs_z", "Legs over depth", "0"))
     curve = (C("axial", "Axial force (kN)", n), C("curvature", "Yield curvature (1/km)", u), C("plus", "Largest moment + (kN·m)", n), C("minus", "Largest moment − (kN·m)", n))
-    note = "Same bars in M0 to M6. Confined strength after Mander et al. (1988) with the hoops of the row, as in the model."
+    note = "Same bars in M0 to M6. Confined strength after Mander et al. (1988) with the hoops of the row and the formula of the model."
     made = (Table("Strengths", "Concrete strength by member kind", (C("element", "Members", t), C("number", "Number", "0"), C("cover", "Clear cover (mm)", "0"), C("cube", "Cube (MPa)", "0"), C("cylinder", "Cylinder, unconfined (MPa)", "0"), C("low", "Confined, lowest (MPa)", "0.0"),
                   C("high", "Confined, highest (MPa)", "0.0"), C("peak_low", "Strain at strength, from", p), C("peak_high", "to", p), C("limit_low", "Strain limit, from", p), C("limit_high", "to", p), C("gravity", "Design stress, gravity ESM MRSM (MPa)", "0.0")), data["strengths"], note + " Unconfined concrete peaks at 0.20 % and is lost at 0.60 %."),
-            Table("Beams", "Beams: every zone with its bars", (C("member", "Beam", t), C("storey", "Storey", "0"), C("zone", "Zone", t), *place, C("length", "Length (m)", u), C("width", "Width (mm)", n), C("depth", "Depth (mm)", n), C("cover", "Cover (mm)", "0"), C("top", "Top", t), C("bottom", "Bottom", t), C("side", "Sides", t), C("level_top", "Top bars below their highest place (mm)", "0"), C("level_bottom", "Bottom bars above their lowest place (mm)", "0"), C("held_top", "Top bars in the running models (mm)", "0"), C("held_bottom", "Bottom bars in the running models (mm)", "0"), C("stirrup", "Stirrup height (mm)", n), C("small", "Small bars Ø12 in stirrup corners", "0"),
-                  *frame, C("held", "Bars side by side, weaker face", "0"), *strong, *strain, *curve), data["beams"], note + " Where fewer bars stand side by side than there are hoop legs, the inner legs still need a bar in the detailing."),
+            Table("Beams", "Beams: every zone with its bars", (C("member", "Beam", t), C("storey", "Storey", "0"), C("zone", "Zone", t), *place, C("length", "Length (m)", u), C("width", "Width (mm)", n), C("depth", "Depth (mm)", n), C("cover", "Cover (mm)", "0"), C("top", "Top", t), C("bottom", "Bottom", t), C("side", "Sides", t), C("level_top", "Top bars below their highest place (mm)", "0"), C("level_bottom", "Bottom bars above their lowest place (mm)", "0"), C("was_top", "Top in the running models", t), C("was_bottom", "Bottom in the running models", t), C("stirrup", "Stirrup height (mm)", n),
+                  *frame, *strong, *strain, *curve), data["beams"], note + " Every bar runs straight and with one size from the first to the last support of its grid line. The running models have the earlier bars of the two last bar columns."),
             Table("Columns", "Columns", (C("member", "Column", t), C("storey", "Storey", "0"), C("x1", "X (m)", "0.0"), C("y1", "Y (m)", "0.0"), C("length", "Height (m)", u), C("width", "Width (mm)", n), C("depth", "Depth (mm)", n), C("cover", "Cover (mm)", "0"), C("top", "Bars", t), *frame, *strong, *strain, *curve), data["columns"],
-                  note + " The moments belong to the largest gravity force of a column with these bars. The curves have the bars at the places of the running models. The drawings have one bar or one pair in every stirrup corner."),
+                  note + " The moments belong to the largest gravity force of a column with these bars. One bar or one pair stands in every stirrup corner. The running models have the same bars at other places."),
             Table("Walls", "Shear walls", (C("member", "Pier", t), C("storey", "Storey", "0"), C("length", "Length (mm)", n), C("thickness", "Thickness (mm)", "0"), C("plate", "Steel plate (mm)", "0"), C("concrete", "Concrete (mm)", "0"), C("cover", "Cover (mm)", "0"), C("vertical", "Vertical bars, two curtains", t),
                   C("horizontal", "Horizontal bars, two curtains", t), C("end_zone", "End length (mm)", "0"), C("ends", "Bars of each end", t), C("hoop", "Hoops of the ends (mm)", t), C("link", "Largest leg distance (mm)", "0"), C("ties", "Hoops and ties of each end", t), C("small", "Small bars Ø12 of each end", "0"), C("web", "Vertical steel", p), C("level", "Horizontal steel", p), C("end", "End steel", p), *strong, *strain), data["walls"], note),
             Table("Coupling beams", "Coupling beams, 600 × 1,500 mm", (C("member", "Beam", t), C("storey", "Storey", "0"), C("span", "Clear span (m)", u), C("bars", "Bars of each diagonal", t), C("angle", "Angle (°)", "0.0"), C("area", "Steel of a diagonal (mm²)", n), C("hoop", "Hoops (mm)", t), C("face", "Diagonal bars from the face (mm)", "0"), C("mesh", "Mesh, both ways (mm)", t), C("into", "Bars into the wall (mm)", n),
@@ -267,10 +266,8 @@ def tables(data):
 
 def word(path, data, figures):
     w = _Word(dict(tables={}), figures)
-    zones = data["beams"]
-    open_legs = sum(r["held"] < r["legs_y"] for r in zones)
     w.text("Strengths, cover, bars and curves of the members", "Title")
-    w.text("Final sizes of M0 to M6, 31 December 2026. The values are read from the nonlinear models that are running now.")
+    w.text("Final sizes of M0 to M6 with the continuous beam bars of 31 December 2026. Sizes, walls, plates, braces, dampers and materials are those of the nonlinear models that are running now. The beam bars are new. Those models still have the earlier ones.")
     w.heading("Which concrete strength is used")
     w.bullets(["The grade M45 is a cube strength. The nonlinear runs do not use 45 MPa. They use the cylinder strength of 36 MPa for the cover and the higher confined strength inside the hoops.",
                "Gravity, the equivalent static method and the response spectrum method use the design stress of 20.1 MPa.", "Confined concrete helps in bending and axial force. The codes do not allow more wall shear for it. There the steel plate carries the shear."])
@@ -281,13 +278,12 @@ def word(path, data, figures):
     w.text("The bars are Fe550 with 550 MPa yield strength in the nonlinear runs. Wall plates and brace tubes have 345 MPa.")
     names = [n for n, _, _ in figures]
     for title, picks, lines in (
-            ("Beams", names[:2], ["Every beam has 25 mm clear cover to the hoops. The end zones and the middle can have different bars.",
-                                  "The main bars run straight from column to column. The bars along Y lie under those along X. Their stirrups are lower by the same distance, 36 or 40 mm at the top and bottom in storeys 1 to 11, so every main bar sits on a leg. The outer bars stand in the stirrup corners. The inner bars are tied to the horizontal legs. Small bars Ø12 hold the corners of inner legs without a main bar.",
-                                  "The running models still have other levels: 65 mm inside in storeys 1 to 11, full height above. With the levels of the drawings bending stays at 0.97 or less. In storeys 24 and 25, 16 zones need up to 1.3 % more stirrups.",
-                                  "Storey 1 has less beam steel because the base is fixed and the walls carry most of the load there. The design drift is 0.18 % in storey 1 and 0.65 % in storey 9.", "The beams of storey 13 above the braces have six hoop legs Ø16 at 100 mm.",
-                                  f"In {open_legs} of {len(zones):,} beam zones fewer bars stand side by side than there are hoop legs. The strength checks hold, but the drawings still need a bar in the corner of every inner leg."]),
+            ("Beams", names[:2], ["Every beam has at least 25 mm clear cover to the hoops. One bar size with one number of bars runs straight through the whole grid line, at the top and at the bottom. Only the stirrup spacing changes along the line.",
+                                  "The bars along Y lie 20 to 40 mm further inside, just under those along X. Their stirrups are lower by the same distance, so every main bar sits on a leg. The stirrup legs are evenly spaced and each one holds a main bar. The bars between the legs are tied to the horizontal legs.",
+                                  "All beams of M0 to M6 pass gravity, ESM and MRSM with these bars, with a largest use of 0.98. The running models still have the earlier bars, for example 17Ø16 in storey 25. The Excel file names them for every zone.",
+                                  "Storey 1 has less beam steel because the base is fixed and the walls carry most of the load there. The design drift is 0.18 % in storey 1 and 0.65 % in storey 9.", "The beams of 950 mm width have six stirrup legs, those of 650 mm have four."]),
             ("Columns", names[2:3], ["All columns are 1,300 mm square with 40 mm clear cover. The curves use the gravity force of the column.",
-                                          "Every stirrup corner holds one main bar or a pair in contact: 28 pairs with 56 bars, 20 pairs and 8 single bars with 48 bars, single bars in all other columns. All columns of M0 to M6 pass gravity, ESM and MRSM with these places, with a largest use of 0.73.",
+                                          "Every stirrup corner holds one main bar or a pair in contact: 28 pairs with 56 bars, 20 pairs and 8 single bars with 48 bars, single bars in all other columns. All columns of M0 to M6 pass gravity, ESM and MRSM with these places, with a largest use of 0.74.",
                                           "The running nonlinear models have the same bars at other places. Their bending strength is 3 % lower to 5 % higher."]),
             ("Shear walls", names[3:4], ["All walls are 600 mm thick with 40 mm clear cover, two curtains and a steel plate in the middle: 55 mm in storeys 1 to 5 and 36 mm above.",
                                                "The plate divides every wall end. Each side has its own closed hoop Ø12 at 100 mm around the main bars, with a tie at every main bar between the corners. No leg crosses the plate. Small bars Ø12 hold the corners at the plate.",
@@ -325,7 +321,7 @@ def main(outputs, target):
         writer = csv.DictWriter(file, list(loops[0]))
         writer.writeheader()
         writer.writerows({k: round(float(v), 3) if isinstance(v, (float, np.floating)) else v for k, v in r.items()} for r in loops)
-    print({k: len(v) for k, v in data.items()}, "beam zones with fewer bars than legs:", sum(r["held"] < r["legs_y"] for r in beams))
+    print({k: len(v) for k, v in data.items()})
 
 
 if __name__ == "__main__":

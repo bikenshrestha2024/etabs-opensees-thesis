@@ -80,3 +80,9 @@ python -B docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_publish.py <outputs
 python -B docs/validation/20261231_FINAL_RUNS/verify_members.py <outputs>
 python -B docs/validation/20261231_FINAL_RUNS/check_runs.py <outputs>
 ```
+
+## Member review of every finished run
+
+The publisher writes the full member report of a run (Excel, Word, table and figures) to the local folder `Reports/<job>` before the run goes to GitHub. The form opens it under **Progress and individual sizes**. Until 31 December 2026 the queue wrote no such report and the list knew only the seven runs made before it, so a finished run showed "No indexed member review for this trial yet". See the [reader](../../source/components/ui/trial_t3_reports.py.md).
+
+All runs of this queue have the final sizes and the [bars of 30 December](../20261230_FINAL_SIZES/Tables/). The [continuous beam bars](../20261231_BEAM_BARS/README.md) of 31 December came later. They pass gravity, ESM and MRSM and are compared with the finished runs there.

@@ -113,17 +113,47 @@ def keep_local(ra):
         ra.copy_to_program()
 
 
-def publish(outputs, root, jobs, number, row, dry=None):
-    from components.nonlinear_time_history import bar_pack, result_book, run_report
-
-    ra, plan, name = archive(root), set_plan(jobs), page_name(number, row)
-    top = root / "Runs" / nonlinear_queue.run_name(row)
+def checked(top):
+    """The folder of a finished run that did not change after its end."""
     done = json.loads((top / "Finished.json").read_bytes())
     folder = top / done["run"]
     if nonlinear_run.sha(folder / "Completed.json") != done["completed_sha256"]:
         raise ValueError("The run changed after its end.")
+    return folder
+
+
+def with_linear(outputs, top, folder, row):
+    """Keep the results of gravity, ESM and MRSM beside the run. The reports need them for the table of moment strengths."""
+    from components.nonlinear_time_history import bar_pack
+
     if bar_pack.linear_results(folder) is None:
         bar_pack.keep_linear(json.loads((outputs / nonlinear_run.BASE / nonlinear_setup.ALL / "Linear" / f"{nonlinear_run.STUDY[-2:]}_{row['layout']}_AISC.json").read_bytes()), top)
+
+
+def keep_review(outputs, root, row, now):
+    """Excel, Word and member checks of a finished run in ``Reports``. The review list of the form reads them there. True when a report was written.
+
+    It needs no connection, so the review is there even when GitHub cannot be reached. [REF docs/source/components/ui/trial_t3_reports.py.md]
+    """
+    import nonlinear_report
+
+    top = root / "Runs" / nonlinear_queue.run_name(row)
+    target, done = root / "Reports" / top.name, top / "Finished.json"
+    if not done.is_file() or now - done.stat().st_mtime <= QUIET_S or all((target / n).is_file() for n in ("Run_Report.json", "Member_Checks.csv")):
+        return False
+    folder = checked(top)
+    with_linear(outputs, top, folder, row)
+    nonlinear_report.report(folder, target)
+    return True
+
+
+def publish(outputs, root, jobs, number, row, dry=None):
+    from components.nonlinear_time_history import result_book, run_report
+
+    ra, plan, name = archive(root), set_plan(jobs), page_name(number, row)
+    top = root / "Runs" / nonlinear_queue.run_name(row)
+    folder = checked(top)
+    with_linear(outputs, top, folder, row)
     run = result_book.load_run(folder)
     with tempfile.TemporaryDirectory(dir=root / "Scratch", ignore_cleanup_errors=True) as tmp:
         if dry:
@@ -168,6 +198,12 @@ def main():
     rows = nonlinear_queue.rows_of(jobs)
     try:
         while True:
+            for row in () if a.dry or not a.final else rows:
+                try:
+                    if keep_review(outputs, root, row, time.time()):
+                        print(time.strftime("%d %b %H:%M"), label(row), "has its review", flush=True)
+                except Exception as exc:                # the next round tries again
+                    print(time.strftime("%d %b %H:%M"), label(row), "review", type(exc).__name__, str(exc)[:200], flush=True)
             for number, row in pending(root, rows, time.time()):
                 try:
                     publish(outputs, root, jobs, number, row, a.dry)

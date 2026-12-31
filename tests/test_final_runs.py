@@ -146,3 +146,34 @@ def test_the_member_check_reads_the_runs_of_both_folders_and_keeps_earlier_rows(
     assert "Over the limit" in check_runs.page(rows) and "Every member is inside" in check_runs.page(rows[:1])
     check_runs.write(tmp_path / "Checks.csv", rows, check_runs.FIELDS)
     assert check_runs.saved(tmp_path / "Checks.csv") == rows
+
+
+def test_every_finished_run_gets_a_local_review(tmp_path, monkeypatch):
+    """The review list of the form reads Reports/<job>. A finished run gets its report once, and a report that fails is tried again."""
+    import json
+
+    import nonlinear_report
+
+    made = []
+
+    def report(folder, target):
+        made.append((folder, target))
+        if len(made) == 1:
+            raise OSError("The file is open")
+        target.mkdir(parents=True)
+        (target / "Member_Checks.csv").write_text("check\n", "utf8")
+        (target / "Run_Report.json").write_text("{}", "utf8")
+
+    monkeypatch.setattr(nonlinear_report, "report", report)
+    monkeypatch.setattr(nonlinear_publish, "with_linear", lambda *_: None)
+    monkeypatch.setattr(nonlinear_publish, "checked", lambda top: top / json.loads((top / "Finished.json").read_bytes())["run"])
+    row = dict(layout="M1", event="Chi-Chi", orientation="YX", part=1)
+    top = tmp_path / "Runs" / nonlinear_queue.run_name(row)
+    assert not nonlinear_publish.keep_review(tmp_path, tmp_path, row, 1e12) and not made          # the run goes on
+    top.mkdir(parents=True)
+    (top / "Finished.json").write_text(json.dumps(dict(run="M1_run")), "utf8")
+    assert not nonlinear_publish.keep_review(tmp_path, tmp_path, row, (top / "Finished.json").stat().st_mtime + 5) and not made     # it is compressed first
+    with pytest.raises(OSError):
+        nonlinear_publish.keep_review(tmp_path, tmp_path, row, 1e12)
+    assert nonlinear_publish.keep_review(tmp_path, tmp_path, row, 1e12) and not nonlinear_publish.keep_review(tmp_path, tmp_path, row, 1e12)
+    assert made == [(top / "M1_run", tmp_path / "Reports" / top.name)] * 2

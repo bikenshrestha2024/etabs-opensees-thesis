@@ -1,7 +1,8 @@
 """Strengths, cover, bars, hoops and curves of every member of the final sizes, M0 to M6.
 
-One source for the run form, the Excel file, the Word file and the drawings. The bars are the published tables of the final sizes. The curves
-are those of the material commands that the running models use. This module only reads. It starts no solver.
+One source for the run form, the Excel file, the Word file and the drawings. The bars are the tables of 31 December 2026 (``BARS``): the main bars of a
+beam run straight and with one size through the whole grid line. The models that are running were made before and have the bars of ``RUNNING``. The
+materials are those of the running models. This module only reads. It starts no solver.
 
 [REF NBC105-2025 Annex A §§4.1-4.3, 5.1-5.5 and Fig. 5-1, printed pp. 60–80]
 [REF ACI 318-25 §18.10.7.4(c), printed p. 368: bars around a coupling beam, 0.002 bw s in both directions]
@@ -22,7 +23,8 @@ from pathlib import Path
 from components.nbc105.rc_section_design import CONCRETE_FACTOR
 
 ROOT = Path(__file__).resolve().parents[2]
-BARS = ROOT / "docs/validation/20261230_FINAL_SIZES/Tables"
+BARS = ROOT / "docs/validation/20261231_BEAM_BARS/Tables"
+RUNNING = ROOT / "docs/validation/20261230_FINAL_SIZES/Tables"                # the bars of the models in the queue
 FOLDER = ROOT / "docs/validation/20261231_MEMBER_DETAILS/Tables"
 FAMILIES = ("Beam", "Column", "Shear wall", "Coupling beam", "Steel brace", "Damper")
 ZONES = ("START", "MIDDLE", "END")
@@ -34,6 +36,7 @@ LARGEST_HOOP = 16.                                                            # 
 COLUMN_HALF, WALL_HALF = .65, .30                                             # m, half of a 1,300 mm column and of a 600 mm wall
 SMALL_BAR = 12.                                                               # mm, in a stirrup corner without a main bar. It ends at the column
 DIAGONAL_FACE = 113.                                                          # mm from the wall face to the middle of the outer diagonal bars, inside the horizontal and the thickest end bars of the wall
+LEAST_GAP, WIDEST_GAP = 25., 150.                                             # mm clear between the main bars of a beam, IS 456:2000 §26.3.2 and Table 15 for Fe500
 PLATE_GAP = 20.                                                               # mm of concrete between the steel plate and the hoops of a wall end
 COUPLING_MESH = dict(size_mm=12., spacing_mm=150., into_wall_mm=150.)         # around the diagonals. Not counted in the strength
 NUMBERS = ("storey", "x1_m", "y1_m", "z1_m", "x2_m", "y2_m", "z2_m", "length_m", "start_m", "end_m", "gravity_kN", "plate_mm")
@@ -65,15 +68,28 @@ def raw_sections():
     return {r["id"]: r for r in _rows(BARS / "Sections.csv")}
 
 
+def section_of_row(r):
+    """One row of a bar table as a section: sizes in mm and every bar as (across, up, diameter) from the centre. [REF docs/source/components/nbc105/member_details.py.md]"""
+    return dict(id=r["id"], kind=r["kind"], **{k: float(r[k]) for k in ("width_mm", "depth_mm", "cover_mm", "link_mm", "pitch_mm", "tie_bar_mm", "As_mm2")},
+                legs_y=int(r["legs_y"]), legs_z=int(r["legs_z"]), bars=[(y, z, round(math.sqrt(4 * a / math.pi), 2)) for y, z, a in json.loads(r["fibres_y_z_mm_area_mm2"])])
+
+
 @lru_cache(None)
 def sections():
-    """Beam and column sections: sizes in mm and every bar as (across, up, diameter) from the section centre. [REF docs/source/components/nbc105/member_details.py.md]"""
-    out = {}
-    for name, r in raw_sections().items():
-        out[name] = dict(id=name, kind=r["kind"], **{k: float(r[k]) for k in ("width_mm", "depth_mm", "cover_mm", "link_mm", "pitch_mm", "tie_bar_mm", "As_mm2")},
-                         legs_y=int(r["legs_y"]), legs_z=int(r["legs_z"]),
-                         bars=[(y, z, round(math.sqrt(4 * a / math.pi), 2)) for y, z, a in json.loads(r["fibres_y_z_mm_area_mm2"])])
-    return out
+    """Beam and column sections by id. [REF docs/source/components/nbc105/member_details.py.md]"""
+    return {name: section_of_row(r) for name, r in raw_sections().items()}
+
+
+@lru_cache(None)
+def _running():
+    held = {r["id"]: section_of_row(r) for r in _rows(RUNNING / "Sections.csv")}
+    return {(p["kind"], p["member"], p["zone"] or "START"): held[p["matched_id"]] for p in _rows(RUNNING / "Map.csv")}
+
+
+def running_section(member, zone="START"):
+    """The section that the running models have in this place. [REF docs/source/components/nbc105/member_details.py.md]"""
+    found = _running()
+    return found.get((member["family"].upper(), member["member"], zone)) or found[member["family"].upper(), member["member"], "START"]
 
 
 @lru_cache(None)
@@ -138,8 +154,7 @@ def lower_mm(section):
     if section["kind"] != "BEAM":
         return 0., 0.
     edge = section["depth_mm"] / 2 - section["cover_mm"] - LARGEST_HOOP
-    gaps = (edge - max(z + d / 2 for _, z, d in section["bars"]), edge - max(d / 2 - z for _, z, d in section["bars"]))
-    return tuple(round(g, 1) if g > 30 else 0. for g in gaps)
+    return round(edge - max(z + d / 2 for _, z, d in section["bars"]), 1) + 0., round(edge - max(d / 2 - z for _, z, d in section["bars"]), 1) + 0.
 
 
 def _beside(place, legs, touch):
@@ -150,8 +165,11 @@ def _beside(place, legs, touch):
     return near + math.copysign(touch, place - near if abs(place - near) > 1e-6 else -near or 1.)
 
 
-def _at_the_legs(places, legs, touch):
-    """A layer of bars with one bar beside every inner leg, even gaps in between and two equal halves. The widest smallest gap wins."""
+def _at_the_legs(places, legs, touch, least=0.):
+    """A layer of bars with one bar beside every inner leg, even gaps in between and two equal halves.
+
+    Bars closer than ``least`` mm between their centres come last. Of the others the layer with the smallest widest gap wins.
+    """
     end, best = len(places) - 1, None
     near = lambda v: sorted(range(1, end), key=lambda k: (abs(places[k] - v), k))[:3]
     options = [[(k, v + side) for k in near(v) for side in (-touch, touch)] for v in legs[1:-1] if v < 1e-6]
@@ -165,9 +183,10 @@ def _at_the_legs(places, legs, touch):
         for a, b in zip(known, known[1:]):
             row += [fixed[a] + (fixed[b] - fixed[a]) * k / (b - a) for k in range(1, b - a + 1)]
         held = all(any(abs(abs(y - v) - touch) < 1e-6 for y in row) for v in legs[1:-1])
-        gap = min(b - a for a, b in zip(row, row[1:]))
-        if held and (best is None or gap > best[0] + 1e-9):
-            best = gap, row
+        gaps = [b - a for a, b in zip(row, row[1:])]
+        score = round(min(*gaps, least), 6), round(-max(gaps), 6), round(min(gaps), 6)
+        if held and (best is None or score > best[0]):
+            best = score, row
     return best[1]
 
 
@@ -187,7 +206,7 @@ def drawn_bars(section, level=(0., 0.)):
             layers_.setdefault(round(bar[1]), []).append(bar)
     side = [sorted((b for b in out if abs(b[1]) < reach and s * b[0] > 0), key=lambda b: b[1]) for s in (1, -1)]
     for row in (sorted(r) for r in layers_.values() if len(r) >= len(legs)):
-        for bar, y in zip(row, _at_the_legs([b[0] for b in row], legs, (row[0][2] + section["link_mm"]) / 2)):
+        for bar, y in zip(row, _at_the_legs([b[0] for b in row], legs, (row[0][2] + section["link_mm"]) / 2, row[0][2] + max(row[0][2], LEAST_GAP))):
             bar[0] = y
     for row in (r for r in layers_.values() if len(r) < len(legs)):
         for bar in row:
@@ -232,29 +251,6 @@ def _spread(count, half):
     return [-half + 2 * half * k / (count - 1) for k in range(count)]
 
 
-@lru_cache(None)
-def _across(name):
-    """Hoop legs across the width of a beam. Where the bars of a full layer cannot stand beside even legs with 25 mm between them, the inner legs move, as little as possible."""
-    s = sections()[name]
-    even, reach, layers_ = _spread(s["legs_y"], s["width_mm"] / 2 - s["cover_mm"] - LARGEST_HOOP + s["link_mm"] / 2), _reach(s), {}
-    for y, z, d in s["bars"]:
-        if abs(z) >= reach:
-            layers_.setdefault((round(z), d), []).append(y)
-    full = [(d, sorted(row)) for (_, d), row in layers_.items() if len(row) >= len(even)]
-
-    def clear(legs):
-        return min((min(b - a for a, b in zip(row, row[1:])) - d for d, row in ((d, _at_the_legs(row, legs, (d + s["link_mm"]) / 2)) for d, row in full)), default=math.inf)
-
-    half = [v for v in even[1:-1] if v < -1e-6]
-    middle = [0.] * (len(even) % 2)
-    for moves in sorted(itertools.product(range(-30, 31, 2), repeat=len(half)), key=lambda m: (max(map(abs, m), default=0), sum(map(abs, m)), m)):
-        left = [v + m for v, m in zip(half, moves)]
-        legs = [even[0], *left, *middle, *(-v for v in reversed(left)), even[-1]]
-        if clear(legs) >= 24.9:
-            return legs
-    raise ValueError(f"No room for the legs of beam section {name}")
-
-
 def leg_places(section, level=(0., 0.)):
     """Hoop legs across the width and over the depth in mm from the middle, at even spacing.
 
@@ -263,7 +259,7 @@ def leg_places(section, level=(0., 0.)):
     """
     beam = section["kind"] == "BEAM"
     inside = section["cover_mm"] + (LARGEST_HOOP if beam else section["link_mm"]) - section["link_mm"] / 2
-    across = list(_across(section["id"])) if beam else _spread(section["legs_y"], section["width_mm"] / 2 - inside)
+    across = _spread(section["legs_y"], section["width_mm"] / 2 - inside)
     up = _spread(section["legs_z"], section["depth_mm"] / 2 - inside)
     if any(level):
         low, high = up[0] + level[1], up[-1] - level[0]
@@ -298,13 +294,13 @@ def open_corners(section, level=(0., 0.)):
 
 
 @lru_cache(None)
-def _grouped_gain(name):
-    """Bending strength of a column with the bars of the running models over that with the bars of ``even_bars``, at 15 % of the cube strength on the gross area."""
+def _grouped_gain(name, running):
+    """Bending strength of a column in the running models over that with the bars of ``even_bars``, at 15 % of the cube strength on the gross area."""
     from components.nbc105 import rc_section_design as rc
 
     s = sections()[name]
     size, axial = s["width_mm"], .15 * CUBE * s["width_mm"] ** 2 / 1e3
-    a, b = (float(rc.moment_capacity(rc.interaction(size, size, [(size / 2 + z, rc.bar_area(d)) for _, z, d in bars], CUBE, BAR_FY), axial)) for bars in (s["bars"], drawn_bars(s)))
+    a, b = (float(rc.moment_capacity(rc.interaction(size, size, [(size / 2 + z, rc.bar_area(d)) for _, z, d in bars], CUBE, BAR_FY), axial)) for bars in (running, s["bars"]))
     return a / b
 
 
@@ -389,34 +385,13 @@ def _crossing(member, end):
     return sorted(found)
 
 
-@lru_cache(None)
-def _levels():
-    """The least level for the top and for the bottom bars of every beam line along Y with which they touch or clear every crossing bar of the line."""
-    lines = {}
-    for m in (m for m in _all_members() if m["family"] == "Beam" and runs_along(m) == "Y"):
-        lines.setdefault(_line(m), []).append(m)
-    out = {}
-    for line, own in lines.items():
-        level = []
-        for k, face in enumerate((1, -1)):
-            down, before = 0., None
-            while down != before:
-                before = down
-                for m in own:
-                    for e in ("START", "END"):
-                        down += lowering([(a + down, b + down) for a, b in _flat(end_section(m, e), face)], [(a, b) for f, a, b in _crossing(m, e) if f == face])
-            level.append(round(down, 1))
-        out[line] = tuple(level)
-    return out
-
-
 def beam_level(member):
-    """How far the top and the bottom bars of a beam stand inside their highest place in mm, the same from the first to the last column of its line.
+    """How far the top and the bottom bars of a beam stand inside their highest place in mm, the same from the first to the last support of its line.
 
-    The beams along X have the full height. Those along Y run straight under them, and their stirrups are lower by the same distance.
-    [REF docs/source/components/nbc105/member_details.py.md]
+    The beams along X have the full height. Those along Y run straight under them, and their stirrups are lower by the same distance. The bar table holds
+    the bars at this level. [REF docs/source/components/nbc105/member_details.py.md]
     """
-    return _levels()[_line(member)] if runs_along(member) == "Y" else (0., 0.)
+    return lower_mm(end_section(member, "START"))
 
 
 def at_the_column(member, end="START"):
@@ -557,18 +532,16 @@ def _frame(member, zone):
     rows += [("Cover", "Clear cover to the hoop", f"{s['cover_mm']:g} mm" + (f" in the model, as built {clear[0]:.0f} mm sides, {faces_}" if beam else "")), ("Cover", "Face to the bar centre", centre)]
     rows += [("Bars", k.title() if beam else "Around the edge", faces[k]) for k in ("top", "bottom", "side") if faces[k]]
     if not beam:
-        extra, pairs = 100 * (_grouped_gain(member["start"]) - 1), len(s["bars"]) - 4 * (s["legs_y"] - 1)
+        extra, pairs = 100 * (_grouped_gain(member["start"], tuple(running_section(member)["bars"])) - 1), len(s["bars"]) - 4 * (s["legs_y"] - 1)
         corners = 4 * (s["legs_y"] - 1)
         place = "one bar in every stirrup corner" if not pairs else f"{pairs} pairs, one in every stirrup corner" if pairs == corners else f"{pairs} pairs and {corners - pairs} singles, one group in every stirrup corner"
         rows += [("Bars", "Place", place), ("Bars", "In the running NLTHA", f"same bars in other places, {abs(extra):.0f} % {'more' if extra > 0 else 'less'} bending strength")]
     if beam:
-        level, held, small = beam_level(member), lower_mm(s), len(open_corners(s, beam_level(member)))
+        level, small, earlier = beam_level(member), len(open_corners(s, beam_level(member))), bar_text(running_section(member, zone))
         inside = f"{level[0]:.0f} mm" if level[0] == level[1] else f"top {level[0]:.0f} and bottom {level[1]:.0f} mm"
-        rows.append(("Bars", "Level", f"straight, {inside} inside, under the crossing beam" if any(level) else "straight, at the full height"))
-        if max(a - b for a, b in zip(level, held)) > .1:
-            rows.append(("Bars", "In the running NLTHA", "at the full height, not yet lower"))
-        elif held != level:
-            rows.append(("Bars", "In the running NLTHA", f"{max(held):.0f} mm inside"))
+        rows += [("Bars", "Along the grid line", "the same bars from the first to the last support"),
+                 ("Bars", "Level", f"straight, {inside} inside, under the crossing beam" if any(level) else "straight, at the full height"),
+                 ("Bars", "In the running NLTHA", f"earlier bars, top {earlier['top']}, bottom {earlier['bottom']}")]
         if small:
             rows.append(("Bars", "Small bars", f"{small}Ø{SMALL_BAR:g} in the stirrup corners without a main bar, not counted"))
     rows += [("Bars", "Total", f"{len(s['bars'])} bars, {s['As_mm2']:,.0f} mm², {100 * s['As_mm2'] / gross:.2f} % of the section")]

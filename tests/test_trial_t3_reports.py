@@ -159,6 +159,19 @@ def _save_rows(file, rows):
         writer.writerows(rows)
 
 
+def test_runs_of_the_queue_have_reviews_too(closed, tmp_path):
+    """The 126 runs with the final sizes stand beside the first seven runs and are read in the same way."""
+    first = closed.parents[2]
+    place = first.with_name("Nonlinear_M0_M6")
+    first.rename(place)
+    folder = place / closed.relative_to(first)
+    assert t3.applies(folder) and t3.report_files(folder)[0].is_file()
+    report = t3.read(folder)
+    assert report["layout"] == "M2" and report["screens"]
+    assert next(damper_review._review_rows(tmp_path, {folder: "Interval done"}))[0] == "M2 Final sizes"        # the published reviews follow after it
+    assert not t3.applies(tmp_path / "OutriggerBeams/T3/Linear/Runs/a/b") and not t3.applies(tmp_path / "OutriggerBeams/T1/Nonlinear_M0_M6/Runs/a/b")
+
+
 def test_frozen_plate_catalogue_and_mixed_versions(closed):
     current = t3.read(closed)
     assert current["plate_basis"] == "1.1 Fy"

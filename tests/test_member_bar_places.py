@@ -4,6 +4,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from pathlib import Path
+import re
 
 import pytest
 
@@ -59,32 +60,27 @@ def test_column_bars_stand_as_singles_or_pairs_in_every_stirrup_corner():
     assert seen == {20: 0, 28: 0, 48: 20, 56: 28}
 
 
-def test_beam_stirrups_are_even_and_their_corners_touch_the_main_bars():
-    moved = {}
-    for name in {m[z] for m in details.members("M0", "Beam") for z in ("start", "middle", "end") if m[z]}:
-        s = details.sections()[name]
-        across, _ = details.leg_places(s)
-        steps, reach = [b - a for a, b in zip(across, across[1:])], max(abs(z) for _, z, _ in s["bars"]) - 100
-        if max(steps) - min(steps) > 1e-6:                                    # a full layer leaves no room beside even legs
-            moved[name] = max(abs(a - b) for a, b in zip(across, details._spread(len(across), across[-1])))
-        bars = details.drawn_bars(s)
-        for face in (1, -1):
-            layer = {}
-            for y, z, d in bars:
-                if face * z >= reach:
-                    layer.setdefault(round(z), []).append((y, d))
-            row = sorted(layer[max(layer, key=lambda z: face * z)])
-            assert all(b[0] - a[0] - (a[1] + b[1]) / 2 >= 24.9 for a, b in zip(row, row[1:])), name
-            if len(row) >= len(across):
+def test_beam_stirrups_are_even_and_every_leg_holds_a_main_bar():
+    """The user on 31 December 2026: the spacing of the stirrups was right, the main bars had to move."""
+    for m in details.members("M0", "Beam"):
+        level = details.beam_level(m)
+        for name in {m[z] for z in ("start", "middle", "end") if m[z]}:
+            s = details.sections()[name]
+            across, _ = details.leg_places(s, level)
+            steps = [b - a for a, b in zip(across, across[1:])]
+            assert max(steps) - min(steps) < 1e-6, name
+            for face in (1, -1):
+                row = sorted((y, d) for y, z, d in details.drawn_bars(s, level) if face * z > max(face * b[1] for b in s["bars"]) - 30)
+                assert all(b[0] - a[0] - (a[1] + b[1]) / 2 >= max(25, a[1]) - .1 for a, b in zip(row, row[1:])), name
                 assert all(min(abs(y - v) - (d + s["link_mm"]) / 2 for y, d in row) < .6 for v in across), name
-    assert len(moved) == 8 and max(moved.values()) <= 20, moved                 # 23 of 1,778 zones
 
 
-def test_beam_legs_without_a_bar_are_counted():
-    zones = {(m["member"], z): m[z] for m in details.members("M0", "Beam") for z in ("start", "middle", "end") if m[z]}
-    short = [k for k, name in zones.items() if details.open_corners(details.sections()[name])]
-    assert (len(zones), len(short)) == (1778, 770)                            # row 33 of the work list has the same number
-    assert len(details.open_corners(details.sections()[pick("620")["start"]])) == 4
+def test_no_beam_leg_is_without_a_bar():
+    """Row 33 of the work list: 770 of 1,778 zones of the running models have fewer bars side by side than legs."""
+    zones = [(m, z) for m in details.members("M0", "Beam") for z in details.ZONES if m[z.lower()]]
+    assert len(zones) == 1778 and not any(details.open_corners(details.sections()[m[z.lower()]], details.beam_level(m)) for m, z in zones)
+    assert sum(bool(details.open_corners(details.running_section(m, z))) for m, z in zones) > 700
+    assert len(details.open_corners(details.running_section(pick("620")))) == 4
 
 
 def test_beam_bars_are_straight_over_the_whole_length():
@@ -92,13 +88,13 @@ def test_beam_bars_are_straight_over_the_whole_length():
     lines = {}
     for m in details.members("M0", "Beam"):
         way = details.runs_along(m)
-        lines.setdefault((m["storey"], way, m["y1_m"] if way == "X" else m["x1_m"]), set()).add(details.beam_level(m))
         s, level = details.sections()[m["start"]], details.beam_level(m)
+        lines.setdefault((m["storey"], way, m["y1_m"] if way == "X" else m["x1_m"]), {}).setdefault(s["depth_mm"], set()).add(level)
         assert sum(d ** 2 for *_, d in details.drawn_bars(s, level)) == pytest.approx(sum(d ** 2 for *_, d in s["bars"]))
-    assert all(len(v) == 1 for v in lines.values())
-    assert all(v == {(0, 0)} for (_, way, _), v in lines.items() if way == "X")
-    assert all(max(max(v)) <= 41 for (k, way, _), v in lines.items() if k < 12)                  # the bars of the crossing beam are 40 mm thick
-    assert max(max(max(v)) for v in lines.values()) <= 65
+    assert all(len(v) == 1 for sizes in lines.values() for v in sizes.values())
+    assert {k for k, sizes in lines.items() if len(sizes) > 1} == {(25, "Y", 0.), (25, "Y", 24.)}  # the beam size changes there
+    assert all(v == {(0, 0)} for (_, way, _), sizes in lines.items() for v in sizes.values() if way == "X")
+    assert all(20 <= max(v)[0] <= 40 for (_, way, _), sizes in lines.items() for v in sizes.values() if way == "Y")      # just under the bars of the crossing beam
     for name in ("620", "612", "1124"):
         figure = drawings.figure(pick(name), "M0", "Side view")
         drawn = [l for ax in figure.axes for l in ax.lines if l.get_gid() == "bar"]
@@ -196,29 +192,27 @@ def test_the_straight_bars_are_free_of_every_crossing_layer():
 
 def test_the_section_shows_the_beam_and_the_column_cut():
     figure = drawings.figure(pick("612"), "M0", "Section")
-    assert len(shapes(figure, "bar")) == 13 and len(shapes(figure, "bar at the column")) == 13 and shapes(figure, "crossing")
+    assert len(shapes(figure, "bar")) == 18 and len(shapes(figure, "bar at the column")) == 18 and shapes(figure, "crossing")
     assert "in the beam" in words(figure) and "in the column" in words(figure)
     highest = lambda name: max(p.center[1] for p in shapes(figure, name))
     assert highest("bar") == pytest.approx(highest("bar at the column"))                 # straight bars, one height in both cuts
-    small = shapes(figure, "small bar")
-    assert len(small) == len(details.open_corners(details.sections()[pick("612")["start"]], details.beam_level(pick("612")))) == 2      # three bars for four legs at the bottom
-    main = [(p.center, p.radius) for p in shapes(figure, "bar")]
-    assert all(((p.center[0] - c[0]) ** 2 + (p.center[1] - c[1]) ** 2) ** .5 >= p.radius + r - .1 for p in small for c, r in main)
-    assert "small bars" in words(figure)
+    assert not shapes(figure, "small bar")
 
 
-def test_the_table_names_the_level_and_the_small_bars():
+def test_the_table_names_the_level_and_the_earlier_bars():
     rows = {(g, i): v for g, i, v in details.rows(pick("612"))}
-    assert rows["Bars", "Level"].startswith("straight, 40 mm inside") and rows["Bars", "In the running NLTHA"].startswith("65 mm inside")
-    assert "every main bar sits on a leg" in rows["Hoops", "Height"]
-    assert "Ø12 in the stirrup corners" in rows["Bars", "Small bars"]
-    roof = {(g, i): v for g, i, v in details.rows(pick("1124"))}
-    assert roof["Bars", "Level"].startswith("straight, ") and "not yet lower" in roof["Bars", "In the running NLTHA"]
-    column = {(g, i): v for g, i, v in details.rows(pick("1002", "Column", "M6"))}
-    assert "one bar in every stirrup corner" in column["Bars", "Place"] and "bending strength" in column["Bars", "In the running NLTHA"]
-    lower = {(g, i): v for g, i, v in details.rows(pick("100", "Column", "M0"))}
-    assert lower["Bars", "Place"].startswith("28 pairs")
-    assert all(len(v) <= 74 for m in details.members("M6") for _, _, v in details.rows(m))                                 # longer values are cut in the form
+    assert rows["Bars", "Level"] == "straight, top 40 and bottom 32 mm inside, under the crossing beam"
+    assert rows["Bars", "In the running NLTHA"] == "earlier bars, top 4Ø40, bottom 3Ø40"
+    assert "every main bar sits on a leg" in rows["Hoops", "Height"] and ("Bars", "Small bars") not in rows
+    assert {(g, i): v for g, i, v in details.rows(pick("515"))}["Bars", "In the running NLTHA"] == "earlier bars, top 17Ø16, bottom 17Ø16"
+
+
+def test_bars_run_through_the_grid_line():
+    """The user on 31 December 2026: "just use larger dia bar" and "bar in grid should be continuous also"."""
+    for m in details.members("M0", "Beam"):
+        faces = {tuple(details.bar_text(details.sections()[m[z.lower()]])[f] for f in ("top", "bottom")) for z in details.ZONES if m[z.lower()]}
+        assert len(faces) == 1, m["member"]
+        assert all(re.fullmatch(r"[4-9]Ø(20|25|28|32|36|40)", text) for text in faces.pop()), m["member"]
 
 
 def test_the_side_view_has_columns_and_crossing_bars():

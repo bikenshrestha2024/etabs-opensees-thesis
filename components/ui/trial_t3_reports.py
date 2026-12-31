@@ -16,9 +16,13 @@ class Pending(ValueError):
     """The controller may still be writing the report. [REF docs/source/components/ui/trial_t3_reports.py.md]"""
 
 
+# The first seven runs, and the queue with the final sizes. Both keep their reports beside their runs.
+PLACES = {"Critical": "T3 critical", "Nonlinear_M0_M6": "Final sizes"}
+
+
 def applies(folder):
     """Check the exact variant before opening local files. [REF docs/source/components/ui/trial_t3_reports.py.md]"""
-    return Path(folder).match("OutriggerBeams/T3/Critical/Runs/*/*")
+    return any(Path(folder).match(f"OutriggerBeams/T3/{place}/Runs/*/*") for place in PLACES)
 
 
 def report_files(folder):

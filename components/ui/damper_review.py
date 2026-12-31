@@ -290,7 +290,7 @@ def _review_rows(root, states, *, current=False):
             continue
         layout, _, suffix = folder.name.partition("_")
         motion = suffix.partition("_ULS_")[0].replace("_", " ").replace("-", " ")
-        name = (f"{layout} T3 critical", motion)
+        name = (f"{layout} {t3.PLACES[folder.parents[2].name]}", motion)
         try:
             local = t3.read(folder)
             plate = next((r["ratio"] for r in local["rows"] if r.get("key") == "plate_use"), "—")

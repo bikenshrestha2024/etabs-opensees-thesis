@@ -1,5 +1,6 @@
 """Data of every designed member: strengths, cover, bars, hoops and curves. [REF docs/source/components/nbc105/member_details.py.md]"""
 import collections
+import csv
 import json
 from pathlib import Path
 
@@ -42,19 +43,22 @@ def test_the_kinds_of_concrete_strength_are_named_apart():
 
 
 def test_bars_and_hoops_come_from_the_published_tables():
-    section = details.sections()["3bb27e4c6cb75870"]
-    assert details.bar_text(section) == dict(top="3Ø40", bottom="3Ø40", side="6Ø16")
+    """The new table for the drawings, the table of the running models for the comparison."""
     beam = next(m for m in details.members("M0", "Beam") if m["member"] == "251")
     rows = details.rows(beam, "START")
-    assert value(rows, "Bars", "Top") == "3Ø40"
+    assert details.bar_text(details.running_section(beam)) == dict(top="3Ø40", bottom="3Ø40", side="6Ø16")
+    assert details.bar_text(details.sections()[beam["start"]]) == dict(top="5Ø32", bottom="7Ø25", side="6Ø16")
+    assert value(rows, "Bars", "Top") == "5Ø32" and value(rows, "Bars", "In the running NLTHA") == "earlier bars, top 3Ø40, bottom 3Ø40"
     assert value(rows, "Hoops", "Size and spacing") == "Ø10 at 100 mm"
     assert value(rows, "Hoops", "Legs") == "4 across the width, 5 over the depth"
 
 
 def test_six_legs_above_the_braces():
-    six = {name for name, s in details.sections().items() if s["kind"] == "BEAM" and s["legs_y"] == 6}
-    used = {m["member"] for m in details.members("M0", "Beam", 13) for zone in details.ZONES if m[zone.lower()] in six}
-    assert len(used) == 28
+    """28 beams of storey 13 above the braces. In the new table all beams of 950 mm width have six legs."""
+    legs = lambda m, find: {find(m, zone)["legs_y"] for zone in details.ZONES if m[zone.lower()]}
+    assert sum(6 in legs(m, details.running_section) for m in details.members("M0", "Beam", 13)) == 28
+    for m in details.members("M0", "Beam"):
+        assert legs(m, lambda m, zone: details.sections()[m[zone.lower()]]) == {6 if details.end_section(m, "START")["width_mm"] > 900 else 4}, m["member"]
 
 
 def test_the_saved_strengths_are_those_of_the_model_code():
@@ -63,8 +67,9 @@ def test_the_saved_strengths_are_those_of_the_model_code():
     from components.sections.column_confinement_option import resolve_ecu_coefficient
 
     saved = details.curves()["sections"]
-    raw = details.raw_sections()
-    assert set(saved) == set(raw) == set(details.sections())
+    with (details.RUNNING / "Sections.csv").open(encoding="utf-8-sig", newline="") as file:
+        raw = {**{r["id"]: r for r in csv.DictReader(file)}, **details.raw_sections()}
+    assert set(saved) == set(raw) == {*details.sections(), *(s["id"] for s in details._running().values())}
     for name, row in raw.items():
         core = model.frame_core(frame_row(row)["model_section"], 36., .002, 550., resolve_ecu_coefficient())
         assert [saved[name][k] for k in ("fcc", "ecc", "ecu")] == pytest.approx([core[k] for k in ("fcc", "ecc", "ecu")], rel=1e-9)
@@ -139,14 +144,12 @@ def test_the_source_of_the_curves_is_named():
 
 
 def test_strengths_agree_with_the_table_of_the_run_queue_tab():
-    """One building, one set of strengths: the ranges of the single members are the published ranges."""
-    import csv
-
+    """One building, one set of strengths: the ranges of the running models are the published ranges."""
     with (ROOT / "docs/validation/20261231_FINAL_RUNS/Strengths.csv").open(encoding="utf-8-sig", newline="") as file:
         published = {r["element"]: r for r in csv.DictReader(file)}
     found = collections.defaultdict(list)
     curves = details.curves()
-    for name, section in details.sections().items():
+    for name, section in {s["id"]: s for s in details._running().values()}.items():
         kind = "Columns" if section["depth_mm"] == section["width_mm"] else "Beams"
         found[f"{kind} {section['width_mm']:.0f} × {section['depth_mm']:.0f}"].append(curves["sections"][name])
     found["Wall ends 600"] = list(curves["walls"].values())

@@ -2,8 +2,10 @@
 
     python -B docs/validation/20261231_MEMBER_DETAILS/build_details.py <outputs folder>
 
-Reads the material commands and the section list that the solver saved, the geometry of the seven models and the published bar tables. Writes
-Tables/Members.csv and Tables/Curves.json. The section curves are calculated here in OpenSees. No building model is run. [REF README.md beside this file]
+Reads the material commands and the section list that the solver saved, the geometry of the seven models and both bar tables: the one of the running
+models and the one with continuous beam bars. The confined concrete of the second table comes from the same function, after it gave the strengths of all
+running sections. Writes Tables/Members.csv and Tables/Curves.json. The section curves are calculated here in OpenSees. No building model is run.
+[REF README.md beside this file]
 """
 from __future__ import annotations
 
@@ -261,7 +263,7 @@ def main(outputs):
     folder = record(root, "M0")
     report, called = load(folder / "Designed_Reinforcement_In_Model.json"), commands(folder)
     by_tag = {r.get("section_tag"): r for r in report["layouts"] if "section_tag" in r}
-    zones = list(csv.DictReader((details.BARS / "Map.csv").open(encoding="utf-8-sig")))
+    zones = list(csv.DictReader((details.RUNNING / "Map.csv").open(encoding="utf-8-sig")))
 
     # The concrete law of every section, as the solver has it
     laws, own, names = {}, {}, {}
@@ -279,9 +281,28 @@ def main(outputs):
             if own.setdefault(z["matched_id"], value) != value:
                 raise ValueError(f"Section {z['matched_id']} has two concrete laws in the model.")
 
+    # The bars of the new table get their concrete from the function of the model, after it gave that of every running section
+    from components.nonlinear_time_history.bar_pack import frame_row
+
+    grade = model.DesignedModel._grade(45.)
+    fco, eps = grade["fc_cylinder_mpa"], abs(grade["eps_c0"])
+    core_of = lambda row: model.frame_core(frame_row(row)["model_section"], fco, eps, 550., resolve_ecu_coefficient())
+    earlier = {r["id"]: r for r in csv.DictReader((details.RUNNING / "Sections.csv").open(encoding="utf-8-sig"))}
+    for name, value in own.items():
+        if any(abs(core_of(earlier[name])[k] / value[k] - 1) > 1e-9 for k in ("fcc", "ecc", "ecu")):
+            raise ValueError(f"The concrete of section {name} differs in the model.")
+    for name, row in details.raw_sections().items():
+        core = core_of(row)
+        law = model.checked_concrete04(core, fco, eps, name)
+        key = tuple(law)
+        if key not in names:
+            names[key], peak, last = f"core {len(names) + 1}", core["ecc"], core["ecu"]
+            laws[names[key]] = curve(*law, reach=last * 1.0001, peak=peak, sign=-1., points=70, cycles=(peak / 2, 0, peak, 0, (peak + last) / 2, 0, last * .99, 0))
+        own.setdefault(name, dict(law=names[key], fcc=core["fcc"], ecc=core["ecc"], ecu=core["ecu"]))
+
     # Walls: the ends from the function of the model, checked against the panels that the solver saved
     saved = {round(r["fcc_MPa"], 6) for r in report["layouts"] if r["kind"] == "WALL_END_ZONE"}
-    walls, grade = {}, model.DesignedModel._grade(45.)
+    walls = {}
     for name, w in details._walls()[0].items():
         core = model.wall_end_core(w, w["end_bars"][1], w["end_hoops"], grade["fc_cylinder_mpa"], abs(grade["eps_c0"]), 550., resolve_ecu_coefficient())
         if round(core["fcc"], 6) not in saved:
@@ -358,9 +379,10 @@ def main(outputs):
     for (family, name), (row, _) in found.items():
         if family == "Column":
             row["gravity_kN"] = round(gravity[name], 1)
-            pressed[row["start"]] = max(pressed.get(row["start"], 0.), row["gravity_kN"])
+            for section in (row["start"], details._running()["COLUMN", name, "START"]["id"]):
+                pressed[section] = max(pressed.get(section, 0.), row["gravity_kN"])
     with ProcessPoolExecutor(6) as pool:
-        loops = dict(pool.map(loop, [(n, r, pressed.get(n, 0.)) for n, r in details.raw_sections().items()], chunksize=8))
+        loops = dict(pool.map(loop, [(n, r, pressed.get(n, 0.)) for n, r in {**earlier, **details.raw_sections()}.items()], chunksize=8))
 
     from components.sections.concrete_grade import grade_properties
     g = grade_properties("M45")

@@ -8,6 +8,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import NamedTuple
 
+from components.ui import trial_t3_reports
 from components.ui.trial_sizes import _ranges, _schedule, _signature
 
 _FAMILIES = ("Beam", "Column", "Shear wall", "Steel plate", "Coupling beam", "Brace", "FVD")
@@ -257,7 +258,7 @@ class Comparison:
 
     def _rebuild(self):
         columns = [self.data.get(p) for p in self.labels]
-        show_diagonals = any(p.match("OutriggerBeams/T3/Critical/Runs/*/*") for p in self.labels)
+        show_diagonals = any(trial_t3_reports.applies(p) for p in self.labels)
         self.rows = list(_rows(columns, diagonals=show_diagonals)) if self.data else []
         self.bars = list(_bar_changes(columns)) if len(self.data) > 1 else []
         self.totals = list(_bar_summary(self.bars, self.labels, self.data))

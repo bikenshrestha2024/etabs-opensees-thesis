@@ -595,12 +595,15 @@ def _loop_axis(ax, x, y, colour, label, width=1.1):
     ax.axvline(0, color="#c2ccd1", linewidth=.8)
 
 
-def calculated(member, zone="START"):
-    """Calculated loop of a member: x, y, names of both axes and a short text. [REF docs/source/components/ui/member_drawings.py.md]"""
+def calculated(member, zone="START", running=False):
+    """Calculated loop of a member: x, y, names of both axes and a short text. ``running`` takes the earlier bars of the models in the queue.
+
+    [REF docs/source/components/ui/member_drawings.py.md]
+    """
     family, saved = member["family"], details.curves()
     if family in ("Beam", "Column"):
-        found = saved["loops"][details.section_of(member, zone)]
-        return 1e3 * np.array(found["curvature"]), found["moment"], "Curvature (1/km), top in tension positive", "Moment (kN·m)", "Section under growing cycles"
+        found = saved["loops"][details.running_section(member, zone)["id"] if running else details.section_of(member, zone)]
+        return 1e3 * np.array(found["curvature"]), found["moment"], "Curvature (1/km), top in tension positive", "Moment (kN·m)", "Section of the running model under growing cycles" if running else "Section under growing cycles"
     if family == "Shear wall":
         found = details.law(core_of(member)["law"])
         return -100 * np.array(found["cycle_strain"]), -np.array(found["cycle_stress"]), "Strain (%), tension positive", "Stress (MPa)", "Confined concrete of the wall ends"
@@ -615,7 +618,7 @@ def calculated(member, zone="START"):
 
 
 def _hysteresis(ax, member, zone, loop):
-    x, y, xlabel, ylabel, text = calculated(member, zone)
+    x, y, xlabel, ylabel, text = calculated(member, zone, running=bool(loop))         # a run is compared with the bars that it had
     same = loop and loop.get("ylabel", "").split(" (")[0] == ylabel.split(" (")[0]
     if not loop or same:
         if member["family"] == "Damper":
