@@ -33,15 +33,15 @@ The user supplied the AISC research report of Roeder, Lehman, Berman, Tan, Asada
 - Its lighter beam rule gives nothing for our brace. KL/r is 35, the pull stays 5,752 kN and so does the beam size (pp. 10–12 and 48–49).
 - The braces also push and pull the beam along its length, and this part does not fall when the beam yields (pp. 44–45). The floors of our model are rigid, so no beam showed it.
 
-`brace_axial.py` checks this for the 56 beams. With both braces at their strength each half of the beam carries 6,488 kN, with one buckled brace 4,217 kN together with the pull. The five finished runs contain up to 5,140 kN. With 3 Ø16 on each side face most beams could not carry this without the slab. With 6 Ø28 the highest use is 0.87.
+`brace_axial.py` checks this for the 56 beams. With both braces at their strength each half of the beam carries 6,488 kN, with one buckled brace 4,217 kN together with the pull. The seven finished runs contain up to 5,152 kN. With 3 Ø16 on each side face most beams could not carry this without the slab. With 6 Ø28 the highest use is 0.87.
 The horizontal force is shared equally by the two halves. The joints at the wall and the column still have to be drawn for it.
 
 ## What counts as proof
 
 - Gravity, ESM and MRSM (ULS and SLS) are solved again for all seven layouts, because the smaller beams change the weight, the stiffness and the forces.
-- Five short nonlinear runs of these sizes are finished: M0 and M4 with Loma Prieta XY, M2 with Kocaeli XY, M5 and M6 with Gorkha XY. The nonlinear values in the report come from them, see [the review](../20261231_NONLINEAR_STRENGTH/README.md).
-- The columns are compared with the confined strength that the nonlinear model uses. The highest use is 0.94 (roof column in M0), and no column is over.
-- For the beams of another size, `estimate_beams.py` takes the forces of those five runs. It raises them where the new bars are stronger and compares them with the strength of the new size. This was an estimate, made before the runs. It gave 0.85 for the beams, and the run gave 0.91. The script skips beams that keep their size, and beam 287 of storey 13 had kept its size but got stronger bars. **Do not use this estimate for beams whose bars change.**
+- Each layout has one finished short nonlinear run of these sizes: M0 and M4 with Loma Prieta XY, M2 with Kocaeli XY, M1, M3, M5 and M6 with Gorkha XY. The nonlinear values in the report come from them, see [the review](../20261231_NONLINEAR_STRENGTH/README.md).
+- The columns are compared with the confined strength that the nonlinear model uses. The highest use is 0.73 (roof column in M1), and no column is over.
+- For the beams of another size, `estimate_beams.py` takes the forces of five earlier runs. It raises them where the new bars are stronger and compares them with the strength of the new size. This was an estimate, made before the runs. It gave 0.85 for the beams, and the run gave 0.91. The script skips beams that keep their size, and beam 287 of storey 13 had kept its size but got stronger bars. **Do not use this estimate for beams whose bars change.**
 
 ## Steps
 

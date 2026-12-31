@@ -11,12 +11,14 @@ The user decided this on 31 December 2026 after the review of the finished Trial
 | Check | Four legs | Six legs |
 | --- | --- | --- |
 | Largest recorded shear with torsion over the design strength, beam 287 in M5 | 0.91 | 0.82 |
+| The same beam in M1, the largest of all seven runs | 0.98 | 0.90 |
+| The same shear in M1 over the hoops at yield, with the safety factor 0.75 of ACI 318-25 Table A.11.2, p. 630 | 1.03 | 0.84 |
 | Hoops of these beams in gravity, ESM and MRSM, highest of M0 to M6 | 0.98 | 0.65 |
 | Members over the limit in gravity, ESM and MRSM, M0 to M6 | 0 | 0 |
 | Confined strength of the beam core | 58 MPa | 59 MPa |
 | Hoop steel | | 5.8 t more in each building |
 
-The recorded shear with six legs is limited by the concrete and not by the hoops (IS 456:2000 §40.2.3 and Table 20). More legs would not bring it below 0.82.
+The recorded shear with six legs is limited by the concrete and not by the hoops (IS 456:2000 §40.2.3 and Table 20). More legs would not bring it below 0.82 in M5 and 0.90 in M1.
 
 ## What stays valid
 

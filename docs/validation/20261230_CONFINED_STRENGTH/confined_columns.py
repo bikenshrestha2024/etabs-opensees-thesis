@@ -5,7 +5,8 @@
 Without ``T3`` it reads the nine windows of the earlier buildings, with it the finished runs of the final sizes.
 
 Each cage is bent in OpenSees with the materials of the nonlinear model, once with plain and once with confined concrete
-(``member_strengths.bend``). The saved N, My and Mz of every column end are then compared with both.
+(``member_strengths.bend``). The saved N, My and Mz of every column end are then compared with both, the two moments simply added.
+``both_axes_use`` compares them with the confined strength in their real direction (``bend_both``).
 ``Grades.csv`` shows what M50, the highest grade of the project, would change against M45.
 [REF ACI 318-25 §A.7.2.2(c), p. 624, §RA.10.2, p. 629, and §22.4.2, p. 440; Mander et al. (1988), doi:10.1061/(ASCE)0733-9445(1988)114:8(1804)]
 """
@@ -24,6 +25,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 AXIAL_KN = tuple(float(v) for v in (-5000, 0, 5000, 10000, 15000, 20000, 25000, 30000, 35000, 40000, 45000, 50000, 55000))
 GRADES = 45., 50.
+ANGLES = 0., 15., 30., 45.                                 # direction of the moment from an axis of the square section, in degrees
 
 
 def axial_forces(section, fy=550.):
@@ -40,6 +42,78 @@ def closeness(axial, my, mz, curve):
     if axial.min() < at[0] or axial.max() > at[-1]:
         raise ValueError(f"An axial force of {axial.min():.0f} to {axial.max():.0f} kN lies outside the bent range.")
     return (np.abs(my) + np.abs(mz)) / np.interp(axial, at, moment)
+
+
+def bend_both(section, axial_kN, angle, fy=550.):
+    """Largest moment in kNm when the moment points ``angle`` degrees away from an axis, at constant axial force, with confined concrete.
+
+    The end of the test is the same as in ``member_strengths.bend``: the crushing strain at the corner of the core or a bar strain of 0.05.
+    """
+    import openseespy.opensees as ops
+    from components.nbc105.member_strengths import BAR_LIMIT, model
+
+    ops.wipe()
+    try:
+        ops.model("basic", "-ndm", 3, "-ndf", 6)
+        built = model.DesignedModel(ops, dict(steel_fy_MPa=fy))
+        tag, half = built.section(*section, confined=True), section[2] / 2e3
+        limit, edge = built.rows[0]["eps_cu"], half - (section[5] + section[6] / 2) / 1e3
+        for node in (1, 2):
+            ops.node(node, 0., 0., 0.)
+        ops.fix(1, *[1] * 6)
+        ops.fix(2, 0, 1, 1, 1, 0, 0)
+        ops.element("zeroLengthSection", 1, 1, 2, tag)
+        ops.timeSeries("Constant", 1)
+        ops.pattern("Plain", 1, 1)
+        ops.load(2, -axial_kN, 0., 0., 0., 0., 0.)
+        for name, *values in (("constraints", "Plain"), ("numberer", "Plain"), ("system", "BandGeneral"), ("test", "NormUnbalance", 1e-3, 100), ("algorithm", "Newton"),
+                              ("integrator", "LoadControl", 1.), ("analysis", "Static")):
+            getattr(ops, name)(*values)
+        if ops.analyze(1):
+            raise RuntimeError("The section does not carry its axial force.")
+        ops.loadConst("-time", 0.)
+        ops.timeSeries("Linear", 2)
+        ops.pattern("Plain", 2, 2)
+        ops.load(2, 0., 0., 0., 0., float(np.cos(np.radians(angle))), float(np.sin(np.radians(angle))))
+        ops.integrator("DisplacementControl", 2, 5, 1e-4 / half)
+        ops.analysis("Static")
+        moment, turn = 0., 0.
+        while turn < 1. / half and not ops.analyze(1):
+            middle, turn, side = ops.nodeDisp(2, 1), abs(ops.nodeDisp(2, 5)), abs(ops.nodeDisp(2, 6))
+            moment = max(moment, ops.getTime())
+            if (turn + side) * edge - middle >= limit or middle + max(turn * abs(z) + side * abs(y) for y, z, _ in section[4]) / 1e3 >= BAR_LIMIT:
+                break
+        return moment
+    finally:
+        ops.wipe()
+
+
+def both_axes(axial, my, mz, surface):
+    """The moment over the confined strength in its own direction. ``surface`` is (axial forces, angles, moment for each of them)."""
+    axial, my, mz, (at, angles, moment) = np.asarray(axial, float), np.abs(my), np.abs(mz), surface
+    if axial.min() < at[0] or axial.max() > at[-1]:
+        raise ValueError(f"An axial force of {axial.min():.0f} to {axial.max():.0f} kN lies outside the bent range.")
+    turn = np.degrees(np.arctan2(np.minimum(my, mz), np.maximum(my, mz)))
+    strength = np.array([np.interp(axial, at, column) for column in np.transpose(moment)])
+    place = np.interp(turn, angles, np.arange(len(angles)))
+    low = np.minimum(place.astype(int), len(angles) - 2)
+    step = np.arange(len(axial))
+    return np.hypot(my, mz) / (strength[low, step] * (low + 1 - place) + strength[low + 1, step] * (place - low))
+
+
+def _both(job):
+    return bend_both(*job)
+
+
+def surfaces(held, pool):
+    """The confined strength of every cage for each axial force and direction. All four sides of a cage must have the same bars."""
+    out = {}
+    for key, (section, _) in held.items():
+        if sorted((round(y, 3), round(z, 3)) for y, z, _ in section[4]) != sorted((round(z, 3), round(y, 3)) for y, z, _ in section[4]):
+            raise ValueError("A column cage differs between its two directions.")
+        at = axial_forces(section)
+        out[key] = at, ANGLES, np.reshape(list(pool.map(_both, [(section, n, a) for n in at for a in ANGLES])), (len(at), len(ANGLES)))
+    return out
 
 
 def axial_limit(section, grade, fy=550.):
@@ -119,7 +193,7 @@ def cages(outputs, run):
 
 
 def compare(job):
-    outputs, run, curves, limits = job
+    outputs, run, curves, limits, slanted = job
     old, (tags, group, cages, full, _, _, matrix, sel, data, start, _) = _load(outputs, run)
     at = {c: group["channels"].index(c) for c in ("N", "MY_I", "MZ_I", "MY_J", "MZ_J")}
     rows = []
@@ -136,6 +210,7 @@ def compare(job):
             for grade in GRADES:
                 for core in ("plain", "confined"):
                     row[f"M{grade:.0f}_{core}_use"] = float(closeness(axial, my, mz, curves[key, grade, core]).max())
+            row["both_axes_use"] = float(both_axes(axial, my, mz, slanted[key]).max())
             rows.append(row)
     return rows
 
@@ -147,6 +222,13 @@ def write(path, rows):
         table.writerows({k: round(v, 5) if isinstance(v, float) else v for k, v in row.items()} for row in rows)
 
 
+def run_row(name, rows):
+    """The largest use of every check in one run, with the storey and the column of that check, and the number of column ends over 1."""
+    top = {k: max(rows, key=lambda x: x[k]) for k in rows[0] if k.endswith("_use")}
+    return dict(run=name, ends=len(rows), **{k: r[k] for k, r in top.items()}, **{f"over_{k}": sum(x[k] > 1 for x in rows) for k in top},
+                **{f"{k}_{place}": r[place] for k, r in top.items() for place in ("storey", "column")})
+
+
 def main(outputs, target, which=""):
     sys.path[:0] = [str(HERE.parent / "20261230_REVIEW52")]
     import columns52 as old
@@ -155,13 +237,14 @@ def main(outputs, target, which=""):
     held = cages(outputs, next(r for r in runs if r["layout"] == "M5"))
     with ProcessPoolExecutor(12) as pool:
         bent = list(pool.map(_bend, [(k, g, c, n, s) for k, (s, _) in held.items() for g in GRADES for c in (False, True) for n in axial_forces(s)]))
+        slanted = surfaces(held, pool)
     curves = {}
     for row in bent:
         curves.setdefault((row["cage"], row["fck_MPa"], row["core"]), ([], []))
         for values, key in zip(curves[row["cage"], row["fck_MPa"], row["core"]], ("axial_kN", "moment_kNm")):
             values.append(row[key])
     with ProcessPoolExecutor(3) as pool:
-        found = [row for part in pool.map(compare, [(outputs, r, curves, {k: axial_limit(s, 45.) for k, (s, _) in held.items()}) for r in runs]) for row in part]
+        found = [row for part in pool.map(compare, [(outputs, r, curves, {k: axial_limit(s, 45.) for k, (s, _) in held.items()}, slanted) for r in runs]) for row in part]
     target.mkdir(parents=True)
     write(target / "Strength_curves.csv", [dict(r, cage=old.OPTIONS[r["cage"]], fcc_in_model_MPa=held[r["cage"]][1]) for r in bent])
     worst = {}
@@ -171,8 +254,7 @@ def main(outputs, target, which=""):
             worst[key] = row
     write(target / "Columns_above_80_percent.csv", sorted(worst.values(), key=lambda r: -r["design_use"]))
     uses = [k for k in found[0] if k.endswith("_use")]
-    write(target / "Runs.csv", [dict(run=r["job"], ends=len(rows), **{k: max(x[k] for x in rows) for k in uses}, **{f"over_{k}": sum(x[k] > 1 for x in rows) for k in uses})
-                                for r in runs for rows in [[x for x in found if x["run"] == r["job"]]]])
+    write(target / "Runs.csv", [run_row(r["job"], [x for x in found if x["run"] == r["job"]]) for r in runs])
     write(target / "Grades.csv", grade_rows(held, found))
     print(json.dumps({k: [round(max(x[k] for x in found), 4), sum(x[k] > 1 for x in found)] for k in uses}))
 

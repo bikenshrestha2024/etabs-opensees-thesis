@@ -2,9 +2,15 @@ run,ties,storey,beam,strain,limit,use,confined_low_MPa,confined_high_MPa,zones_w
 M0 Loma Prieta XY,As in the model,13,321,0.003989,0.010321,0.386441,38.912985,58.222083,770
 M0 Loma Prieta XY,Only legs that hold a bar,13,321,0.003989,0.010321,0.386441,37.663432,58.222083,770
 M0 Loma Prieta XY,Also no tie at the side bars,13,321,0.003989,0.009939,0.40131,36.498293,43.120224,770
+M1 Gorkha XY,As in the model,13,287,0.004795,0.010321,0.464537,38.912985,58.222083,770
+M1 Gorkha XY,Only legs that hold a bar,13,287,0.004795,0.010321,0.464537,37.663432,58.222083,770
+M1 Gorkha XY,Also no tie at the side bars,13,287,0.004795,0.009939,0.482411,36.498293,43.120224,770
 M2 Kocaeli XY,As in the model,13,331,0.004538,0.010321,0.439715,38.912985,58.222083,770
 M2 Kocaeli XY,Only legs that hold a bar,13,331,0.004538,0.010321,0.439715,37.663432,58.222083,770
 M2 Kocaeli XY,Also no tie at the side bars,13,331,0.004538,0.009939,0.456634,36.498293,43.120224,770
+M3 Gorkha XY,As in the model,13,287,0.004115,0.010321,0.398677,38.912985,58.222083,770
+M3 Gorkha XY,Only legs that hold a bar,13,287,0.004115,0.010321,0.398677,37.663432,58.222083,770
+M3 Gorkha XY,Also no tie at the side bars,13,287,0.004115,0.009939,0.414017,36.498293,43.120224,770
 M4 Loma Prieta XY,As in the model,19,315,0.002448,0.00791,0.309544,38.912985,58.222083,770
 M4 Loma Prieta XY,Only legs that hold a bar,19,315,0.002448,0.00791,0.309544,37.663432,58.222083,770
 M4 Loma Prieta XY,Also no tie at the side bars,19,315,0.002448,0.00761,0.321729,36.498293,43.120224,770

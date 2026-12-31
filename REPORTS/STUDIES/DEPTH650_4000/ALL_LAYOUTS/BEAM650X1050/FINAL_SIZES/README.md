@@ -25,8 +25,8 @@ Coupling beams, each diagonal: 14 Ø32 in storeys 1 to 10, 10 Ø32 in 11 to 17, 
 ![Beams of every storey](01_Beams_By_Storey.png)
 
 - Gravity, ESM and MRSM pass for every member in M0 to M6. The highest wall use is 0.90, the highest coupling beam use 0.94.
-- Columns in the nonlinear runs are compared with the confined strength of the model, 56 to 63 MPa. The highest use is 0.94, in a roof column of M0. M45 is enough, and M50 is the highest grade allowed.
-- The nonlinear values come from five finished runs of these sizes, with confined concrete and real yield strengths. All members are inside their limits, see [Nonlinear strength](../NONLINEAR_STRENGTH/README.md). They replace the earlier beam estimate of 0.85, which was too low.
+- Columns in the nonlinear runs are compared with the confined strength of the model, 56 to 63 MPa. The highest use is 0.73, in a roof column of M1. M45 is enough, and M50 is the highest grade allowed.
+- The nonlinear values come from seven finished runs of these sizes, one for each layout, with confined concrete and real yield strengths. All members are inside their limits, see [Nonlinear strength](../NONLINEAR_STRENGTH/README.md). They replace the earlier beam estimate of 0.85, which was too low.
 - The 28 beams of storey 13 above the braces have hoops of Ø16 at 100 mm with six legs instead of four since 31 December 2026, see [Six hoop legs](../../../../../../docs/validation/20261231_SIX_LEGS/README.md). The finished runs had four.
 - Every beam has side face bars to IS 456:2000 §26.5.1.3. The beams above the braces have 6 Ø28 per face for the brace force along the beam.
 

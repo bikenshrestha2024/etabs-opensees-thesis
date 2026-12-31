@@ -29,7 +29,7 @@ FINAL = HERE.parents[2] / "REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X105
 # member, what is compared, check, or a column of the confined column table. These say whether a member holds in a nonlinear run.
 MEASURES = (
     ("Beams", "Strain of the confined concrete", "beam_core"), ("Beams", "Shear and torsion over the real strength of the hoops", "beam_shear_expected"),
-    ("Columns", "Strain of the confined concrete", "column_core"), ("Columns", "Bending with axial force over the confined strength", "M45_confined_use"),
+    ("Columns", "Strain of the confined concrete", "column_core"), ("Columns", "Bending in both directions with axial force over the confined strength", "both_axes_use"),
     ("Columns", "Axial force over 0.80 P0", "axial_use"), ("Columns", "Shear over the real strength of the hoops", "column_shear_expected"),
     ("Shear walls", "Strain of the confined wall ends", "wall_core"), ("Shear walls", "Vertical concrete strain over 0.005", "wall_aci_concrete"), ("Shear walls", "Vertical bar strain over 0.01", "wall_aci_bars"),
     ("Shear walls", "Shear of one pier, plate alone, with safety factors", "wall_shear_pier"), ("Shear walls", "Residual shear in RC and jamb links over the RC reference", "wall_concrete_share"),
@@ -42,6 +42,7 @@ REFERENCES = (
     ("Beams", "Shear and torsion over the real strength of the hoops with the safety factor 0.75", "beam_shear_expected", 1 / .75),
     ("Columns", "Shear over the real strength of the hoops with the safety factor 0.75", "column_shear_expected", 1 / .75),
     ("Beams", "Shear and torsion over the design strength (with safety factors, below 1)", "beam_shear_torsion"), ("Columns", "Shear over the design strength (with safety factors, below 1)", "column_shear"),
+    ("Columns", "Bending with axial force over the confined strength, both moments simply added", "M45_confined_use"),
     ("Columns", "Bending with axial force over the unconfined design strength", "design_use"), ("Columns", "Axial force over 0.40 fck Ag, IS 13920", "column_axial"),
     ("Steel plates", "Axial force, bending and shear over the real yield strength", "plate_use"), ("Coupling beams", "Shear over the yield force of the hinge", "coupling_shear"),
     ("Braces", "Compression over the buckling load", "brace_compression"), ("Braces", "Tension over the yield force", "brace_tension"))
@@ -83,7 +84,8 @@ def read(finished):
         force, longer = run["braces"][f"B{brace['source']}_N_kN"], 1e3 * run["braces"][f"B{brace['source']}_extension_m"]
         limits, shortest = deformation_limits(brace), int(longer.argmin())
         found["braces"].append(dict(run=found["name"], brace=str(brace["source"]), compression_kN=-float(force.min()), buckling_kN=brace["buckling_kN"], tension_kN=float(force.max()), yield_kN=brace["yield_kN"],
-                                    shortening_mm=-float(longer.min()), shortening_limit_mm=limits["shortening_mm"], extension_mm=float(longer.max()), extension_limit_mm=limits["extension_mm"],
+                                    shortening_mm=-float(longer.min()), after_buckling_mm=max(0., -float(longer.min()) - limits["buckling_mm"]), shortening_limit_mm=limits["shortening_mm"],
+                                    extension_mm=float(longer.max()), after_yield_mm=max(0., float(longer.max()) - limits["yield_mm"]), extension_limit_mm=limits["extension_mm"],
                                     force_at_shortest_kN=-float(force[shortest]), left_of_peak=float(force[shortest] / force.min()), work_kJ=float(((force[1:] + force[:-1]) / 2 * np.diff(longer)).sum() / 1e3)))
         found["loops"][str(brace["source"])] = (longer.tolist(), force.tolist())
     if found["braces"]:
@@ -357,7 +359,7 @@ def sheets(data, names):
             make("Beam ties", "Beam core strain with the ties of the model and with the drawn ones", data["Beam_Ties"], C("run", "Run", t), C("ties", "Ties that count", t), C("storey", "Storey", "0"), C("beam", "Beam", t), C("strain", "Strain", "0.00000"), C("limit", "Limit", "0.00000"), C("use", "Use", u),
                  C("confined_low_MPa", "Confined, lowest (MPa)", "0.0"), C("confined_high_MPa", "Confined, highest (MPa)", "0.0"), C("zones_with_more_legs_than_bars", "Beam zones with more hoop legs than bars", n), note="The recorded strain stays and its limit changes, Mander et al. 1988."),
             make("Braces", "Every steel brace of the finished runs", data["Braces"], C("run", "Run", t), C("brace", "Brace", t), C("compression_kN", "Compression (kN)", n), C("buckling_kN", "Buckling load (kN)", n), C("tension_kN", "Tension (kN)", n), C("yield_kN", "Yield (kN)", n),
-                 C("shortening_mm", "Shortening (mm)", "0.0"), C("shortening_limit_mm", "Limit (mm)", "0.0"), C("extension_mm", "Extension (mm)", "0.0"), C("extension_limit_mm", "Limit (mm)", "0.0"), C("force_at_shortest_kN", "Force when shortest (kN)", n), C("left_of_peak", "Share of the peak", "0.00"), C("work_kJ", "Energy (kJ)", "0.0")),
+                 C("shortening_mm", "Shortening (mm)", "0.0"), C("after_buckling_mm", "Of it after buckling (mm)", "0.0"), C("shortening_limit_mm", "Limit after buckling (mm)", "0.0"), C("extension_mm", "Extension (mm)", "0.0"), C("after_yield_mm", "Of it after yield (mm)", "0.0"), C("extension_limit_mm", "Limit after yield (mm)", "0.0"), C("force_at_shortest_kN", "Force when shortest (kN)", n), C("left_of_peak", "Share of the peak", "0.00"), C("work_kJ", "Energy (kJ)", "0.0")),
             make("Brace test", "Force left after buckling: brace model and tests", data["Brace_Test"], C("ductility", "Shortening over yield", "0"), C("shortening_mm", "Shortening (mm)", "0.0"), C("model_first_kN", "Model, first cycle (kN)", n), C("model_second_kN", "Model, second cycle (kN)", n), C("tests_kN", "Tests (kN)", n),
                  C("tests_scatter_kN", "Scatter of the tests (kN)", n), C("model_over_tests", "Model over tests", "0.00"), note="Tremblay 2002, Eq. 5 and Table 4, p. 688, for a normalised slenderness of 0.47."),
             make("Braces 21 mm", "M5 with Gorkha XY and braces of 20 and 21 mm", data["Braces_21mm"], C("member", "Member", t), C("compared", "Compared", t), C("mm20", "406.4 × 20 mm", u), C("mm21", "406.4 × 21 mm", u), note="Both runs have the beam sizes of Trial 1. A few bars differ too, so small changes do not belong to the brace alone."),
@@ -387,13 +389,13 @@ def word(path, data, names, pictures):
                "Confined strengths apply to restrained cores. Design checks, joint demands and unavailable histories remain separate. The sampled shear after subtracting the steel plate includes jamb links.",
                "The grade M45 gives 36 MPa for plain concrete. Inside the hoops the model has {:.0f} to {:.0f} MPa in the beams, {:.0f} to {:.0f} MPa in the columns and {:.0f} to {:.0f} MPa in the wall ends.".format(*(strong[k][v] for k in ("Beams", "Columns", "Wall ends") for v in ("confined_low_MPa", "confined_high_MPa"))),
                "Hoops make concrete stronger in compression and bending. The codes give no higher shear strength for it, so shear is compared with the hoops at their real yield strength.",
-               f"ACI 318-25 also asks for a safety factor of 0.75 on this shear. With it the highest beam reaches {data['References'][0]['largest']:.2f}. Check the design comparison separately, including force transfer and the governing shear mechanism."])
+               f"ACI 318-25 also asks for a safety factor of 0.75 on this shear. With it the highest beam reaches {data['References'][0]['largest']:.2f} with the four hoop legs of the runs, and {max(r['use_real_six_legs'] for r in data['Six_Legs']) / .75:.2f} with the six legs chosen since. Check the design comparison separately, including force transfer and the governing shear mechanism."])
     w.table("Largest value of each run, 1 is the limit", ("Member", "Compared", *names), [(r["member"], r["compared"], *(show(r[n]) for n in names)) for r in data["Members"]], widths=(1.1, 2.9, *[.75] * len(names)), words=(0, 1))
     w.figure("01_Members")
     w.heading("Beams of storey 13")
     w.bullets([f"The estimate of 0.85 was too low, because it covered only the beams that got a new size. Beam {BEAM} kept its size but got stronger bars.",
                f"Its bending strength at the column rose from {old['top_kNm']:,.0f} to {new['top_kNm']:,.0f} kNm. It yields later and so takes more shear: {old['shear_kN']:,.0f} kN before, {new['shear_kN']:,.0f} kN now.",
-               f"With torsion the shear is {six['use_now']:.2f} of the design strength and {six['use_real_now']:.2f} of the hoops at yield.",
+               f"Those two values are for M5. The largest of all runs is {six['shear_kN']:,.0f} kN in {six['run']}. With torsion it is {six['use_now']:.2f} of the design strength and {six['use_real_now']:.2f} of the hoops at yield.",
                f"These beams now have six hoop legs instead of four, chosen by the user on 31 December 2026. The same force then uses {six['use_six_legs']:.2f} instead of {six['use_now']:.2f} of the design strength, without a new size. At yield the hoops carry {new['six_legs_kN']:,.0f} instead of {new['real_kN']:,.0f} kN.",
                f"The extreme case is higher: if the beam yielded fully at both ends beside a buckled brace, the shear would be about {new['full_yield_kN']:,.0f} kN. No run came near it."])
     tie = {k: max((r for r in data["Beam_Ties"] if r["ties"] == k), key=lambda r: r["use"]) for k in dict.fromkeys(r["ties"] for r in data["Beam_Ties"])}
@@ -403,9 +405,9 @@ def word(path, data, names, pictures):
     w.bullets([f"The model counts a tie at every hoop leg and at every side bar. {a['zones_with_more_legs_than_bars']:,} beam zones have more hoop legs than bars above or below. With only the ties that hold a bar, and none at the side bars, the largest core strain goes from {a['use']:.2f} to {c['use']:.2f} of its limit.",
                f"The confined strength of the beams then goes from at most {a['confined_high_MPa']:.0f} to at most {c['confined_high_MPa']:.0f} MPa. Every leg still needs a bar in its corner on the drawing."])
     w.heading("Braces")
-    w.bullets([*(f"{n}: {near(n, 'compression_kN', 'buckling_kN')} of {sum(r['run'] == n for r in braces)} braces reached at least 95 % of the buckling load and {near(n, 'tension_kN', 'yield_kN')} at least 95 % of tension yield. The largest shortening is {max(r['shortening_mm'] for r in braces if r['run'] == n):.1f} mm."
+    w.bullets([*(f"{n}: {near(n, 'compression_kN', 'buckling_kN')} of {sum(r['run'] == n for r in braces)} braces reached at least 95 % of the buckling load and {near(n, 'tension_kN', 'yield_kN')} at least 95 % of tension yield. The largest shortening is {max(r['shortening_mm'] for r in braces if r['run'] == n):.1f} mm, of which {max(r['after_buckling_mm'] for r in braces if r['run'] == n):.1f} mm came after buckling."
                  for n in names if any(r["run"] == n for r in braces)),
-               f"The shortening ratio uses the displacement beyond buckling onset. The brace with the largest shortening keeps {max(braces, key=lambda r: r['shortening_mm'])['left_of_peak']:.0%} of its peak.",
+               f"The limit is {braces[0]['shortening_limit_mm']:.1f} mm after buckling (ANSI/AISC 342-22 Table C3.4, p. 38, life safety). The brace with the largest shortening keeps {max(braces, key=lambda r: r['shortening_mm'])['left_of_peak']:.0%} of its peak.",
                "At a shortening of {:.0f} mm the brace model keeps {:.2f} times the force of the tests, at {:.0f} mm {:.2f} times and at {:.0f} mm {:.2f} times. The largest shortening of the runs is {:.0f} mm.".format(*(v for r in data["Brace_Test"] for v in (r["shortening_mm"], r["model_over_tests"])), max(r["shortening_mm"] for r in braces)),
                "The automatic reports of M5 and M6 said that no brace came near its strength. The program looked for a word that round tubes do not use. It now counts the forces."])
     w.figure("02_Brace_Loops")

@@ -1,6 +1,8 @@
-run,ends,design_use,axial_use,M45_plain_use,M45_confined_use,M50_plain_use,M50_confined_use,over_design_use,over_axial_use,over_M45_plain_use,over_M45_confined_use,over_M50_plain_use,over_M50_confined_use
-OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1,900.0,1.35663,0.57347,1.07919,0.94213,1.06517,0.93626,8.0,0.0,2.0,0.0,2.0,0.0
-OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,900.0,1.20165,0.5982,0.96538,0.84259,0.95234,0.83585,5.0,0.0,0.0,0.0,0.0,0.0
-OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,900.0,1.22619,0.63461,0.98172,0.85697,0.96877,0.85107,6.0,0.0,0.0,0.0,0.0,0.0
-OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,900.0,1.01173,0.76349,0.88374,0.77675,0.85768,0.76643,2.0,0.0,0.0,0.0,0.0,0.0
-OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,900.0,0.96237,0.74191,0.80995,0.71468,0.78912,0.70561,0.0,0.0,0.0,0.0,0.0,0.0
+run,ends,design_use,axial_use,M45_plain_use,M45_confined_use,M50_plain_use,M50_confined_use,both_axes_use,over_design_use,over_axial_use,over_M45_plain_use,over_M45_confined_use,over_M50_plain_use,over_M50_confined_use,over_both_axes_use,design_use_storey,design_use_column,axial_use_storey,axial_use_column,M45_plain_use_storey,M45_plain_use_column,M45_confined_use_storey,M45_confined_use_column,M50_plain_use_storey,M50_plain_use_column,M50_confined_use_storey,M50_confined_use_column,both_axes_use_storey,both_axes_use_column
+OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1,900.0,1.35663,0.57347,1.07919,0.94213,1.06517,0.93626,0.68895,8.0,0.0,2.0,0.0,2.0,0.0,0.0,25.0,193.0,2.0,1074.0,25.0,193.0,25.0,193.0,25.0,193.0,25.0,193.0,25.0,193.0
+OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,900.0,1.45434,0.64071,1.15213,1.00586,1.1373,1.00001,0.73491,7.0,0.0,2.0,1.0,2.0,1.0,0.0,25.0,193.0,6.0,95.0,25.0,193.0,25.0,193.0,25.0,193.0,25.0,193.0,25.0,193.0
+OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,900.0,1.20165,0.5982,0.96538,0.84259,0.95234,0.83585,0.6254,5.0,0.0,0.0,0.0,0.0,0.0,0.0,25.0,200.0,2.0,1074.0,25.0,250.0,25.0,250.0,25.0,250.0,25.0,250.0,25.0,200.0
+OutriggerBeamsT3_M3_Gorkha_XY_ULS_1,900.0,1.30936,0.69715,1.04489,0.91215,1.03122,0.90618,0.66903,7.0,0.0,1.0,0.0,1.0,0.0,0.0,25.0,193.0,2.0,1009.0,25.0,193.0,25.0,193.0,25.0,193.0,25.0,193.0,25.0,193.0
+OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,900.0,1.22619,0.63461,0.98172,0.85697,0.96877,0.85107,0.62791,6.0,0.0,0.0,0.0,0.0,0.0,0.0,25.0,193.0,4.0,1147.0,25.0,193.0,25.0,193.0,25.0,193.0,25.0,193.0,25.0,193.0
+OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,900.0,1.01173,0.76349,0.88374,0.77675,0.85768,0.76643,0.58376,2.0,0.0,0.0,0.0,0.0,0.0,0.0,14.0,8.0,2.0,1009.0,14.0,8.0,14.0,8.0,14.0,8.0,14.0,8.0,14.0,8.0
+OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,900.0,0.96237,0.74191,0.80995,0.71468,0.78912,0.70561,0.53268,0.0,0.0,0.0,0.0,0.0,0.0,0.0,2.0,1009.0,2.0,1009.0,14.0,8.0,14.0,8.0,14.0,8.0,14.0,8.0,14.0,8.0

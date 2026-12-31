@@ -1,13 +1,13 @@
 member,storeys,size_mm,number,material,linear,nonlinear,state
 "Beam, main size",1 to 11 and the rest of 12 and 25,"650 × 1,050",342,"M45, Fe550",0.976 (M2),0.681 (M0 Loma Prieta XY),Checked
 "Beam, upper storeys",14 to 24,650 × 950,330,"M45, Fe550",0.968 (M0),0.710 (M4 Loma Prieta XY),Checked
-"Beam, outrigger and belt floors",12 and 13,"950 × 1,150",50,"M45, Fe550",0.942 (M2),0.707 (M5 Gorkha XY),Checked
-"Beam, cap truss floor",25,"950 × 1,150",28,"M45, Fe550",1.000 (M6),0.500 (M0 Loma Prieta XY),Checked
-Column,1 to 25,"1,300 × 1,300",450,"M45, Fe550, 20 Ø36 to 12 Ø36 + 44 Ø40",0.736 (M5),0.942 (M0 Loma Prieta XY),Confined strength of the nonlinear model. The largest of the finished runs is 0.942
-Shear wall,1 to 25,600,225 piers,"M45, Fe550, mesh in two curtains",0.897 (M6),0.759 (M5 Gorkha XY),Checked
+"Beam, outrigger and belt floors",12 and 13,"950 × 1,150",50,"M45, Fe550",0.942 (M2),0.771 (M1 Gorkha XY),Checked
+"Beam, cap truss floor",25,"950 × 1,150",28,"M45, Fe550",1.000 (M6),0.511 (M1 Gorkha XY),Checked
+Column,1 to 25,"1,300 × 1,300",450,"M45, Fe550, 20 Ø36 to 12 Ø36 + 44 Ø40",0.736 (M5),0.735 (M1 Gorkha XY),Confined strength of the nonlinear model in the real bending direction. With both moments simply added the largest value is 1.01
+Shear wall,1 to 25,600,225 piers,"M45, Fe550, mesh in two curtains",0.897 (M6),0.759 (M3 Gorkha XY),Checked
 Steel plate in the walls,1 to 5,55,45 piers,345 MPa,0.429,0.407 (M0 Loma Prieta XY),"Checked by its strain and its shear. The foot yields, see the note"
 Steel plate in the walls,6 to 25,36,180 piers,345 MPa,0.282,0.290 (M4 Loma Prieta XY),Checked by its strain and its shear
 Coupling beam,1 to 25,"600 × 1,500",100,"M45, Fe550, diagonals of Ø32 and Ø36, span 2.0 m",0.943 (M5),0.221 (M0 Loma Prieta XY),Checked by its rotation in the runs
-"Steel brace, inverted V",13 and 25,406.4 × 20 round tube,"M1 20, M3 56, M4 36, M5 112, M6 72","345 MPa, hinged ends, no ribs",0.806 (M1),0.215 (M5 Gorkha XY),Checked by its shortening in the runs
+"Steel brace, inverted V",13 and 25,406.4 × 20 round tube,"M1 20, M3 56, M4 36, M5 112, M6 72","345 MPa, hinged ends, no ribs",0.806 (M1),0.337 (M1 Gorkha XY),Checked by its shortening in the runs
 Viscous damper,13 and 25,"Cd 5,200 kN·(s/m)^0.4, α 0.4, K 362,478 kN/m","M2 20, M4 20, M6 40","Rated force 3,000 kN, stroke ±125 mm",no force in ESM and MRSM,0.877 (M2 Kocaeli XY),"Three building runs and Codex's 432 damper runs, largest 2,643.65 of 3,000 kN"
 Slab,1 to 25,140,,M45,,,Supported by beams on all sides

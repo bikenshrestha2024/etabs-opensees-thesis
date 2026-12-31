@@ -1092,6 +1092,7 @@ Date,Editor,Model,Title,Path
 2026-12-31,Claude Code,UNKNOWN,Add the statement on pinned braces to the thesis text and list the paper of Rahmani Qeranqayeh and Vasseghi (2019) as its source,engineering/agent_edits/2026-12-31/20261231_BRACE_PIN_LIMIT.json
 2026-12-31,Claude Code,UNKNOWN,"Trial 3 sizes in common_sections.py, AGENTS.md and CLAUDE.md. Check which code uses cube and which cylinder strength, use one conversion and",engineering/agent_edits/2026-12-31/20261231_CUBE_CYLINDER.json
 2026-12-31,Claude Code,Claude Opus 5.6,Add the packages numpy and requests to the GitHub checks that failed without them,engineering/agent_edits/2026-12-31/20261231_GITHUB_CHECK_PACKAGES.json
+2026-12-31,Claude Code,Claude Opus 5.6,Check the finished M1 and M3 Gorkha XY runs of Trial 3 and confirm the brace and plate sizes,engineering/agent_edits/2026-12-31/20261231_M1_M3_FINISHED.json
 2026-12-31,Claude Code,Claude Opus 5.6,"Give every factor of the finished Trial 3 nonlinear runs with confined and real strengths, and review beams, columns, walls, plates, couplin",engineering/agent_edits/2026-12-31/20261231_NONLINEAR_STRENGTH.json
 2026-12-31,Claude Code,UNKNOWN,Adopt the stronger studs and welds for the 55 mm wall plate in storeys 1 to 5,engineering/agent_edits/2026-12-31/20261231_PLATE55_CONNECTORS.json
 2026-12-31,Claude Code,Claude Opus 5.6,"Six hoop legs of 16 mm at 100 mm instead of four in the 28 beams of storey 13 above the braces, the same in M0 to M6. Check whether the draw",engineering/agent_edits/2026-12-31/20261231_SIX_LEGS.json

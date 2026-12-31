@@ -7,5 +7,5 @@ Elastic modulus 5000 √fck (MPa),33541.01966,35355.33906,0.05409
 Bending strength of a beam above the braces (relative),1.0,1.00093,0.00093
 Strength of the coupling beam diagonals (relative),1.0,1.0,0.0
 "Wall shear stress limit, NBC 105:2025 Annex A §5.2 (MPa)",4.15909,4.38406,0.05409
-"Largest column use, plain concrete",1.07919,1.06517,-0.01299
-"Largest column use, confined concrete",0.94213,0.93626,-0.00623
+"Largest column use, plain concrete",1.15213,1.1373,-0.01287
+"Largest column use, confined concrete",1.00586,1.00001,-0.00582

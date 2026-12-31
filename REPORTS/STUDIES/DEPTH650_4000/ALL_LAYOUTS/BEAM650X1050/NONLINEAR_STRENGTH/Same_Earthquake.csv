@@ -7,7 +7,7 @@ Shear walls,Strain of the confined wall ends,0.251723,0.246605,0.273973,0.262525
 Shear walls,Vertical concrete strain over 0.005,0.332569,0.326411,0.430767,0.412056
 Shear walls,Vertical bar strain over 0.01,0.176353,0.169918,0.202582,0.19358
 Shear walls,"Shear of one pier, plate alone, with safety factors",0.726142,0.758566,0.615061,0.614035
-Shear walls,Shear in the concrete over its real strength,0.668307,0.726709,0.739359,0.747385
+Shear walls,Residual shear in RC and jamb links over the RC reference,0.668307,0.726709,0.739359,0.747385
 Steel plates,Vertical strain over the wall limits,0.329521,0.323294,0.425394,0.407046
 Steel plates,"Shear, with safety factor",0.311898,0.30992,0.27867,0.285486
 Coupling beams,Rotation over the start of strength loss,0.1916,0.193539,0.205097,0.221466

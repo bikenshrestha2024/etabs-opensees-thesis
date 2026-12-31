@@ -11,7 +11,7 @@ beam_core,9,M0 Loma Prieta XY,740,0.239651,1.0,0.239651
 beam_core,10,M0 Loma Prieta XY,739,0.191354,1.0,0.191354
 beam_core,11,M5 Gorkha XY,373,0.209324,1.0,0.209324
 beam_core,12,M0 Loma Prieta XY,404,0.2407,1.0,0.2407
-beam_core,13,M2 Kocaeli XY,331,0.439715,1.0,0.439715
+beam_core,13,M1 Gorkha XY,287,0.464537,1.0,0.464537
 beam_core,14,M0 Loma Prieta XY,320,0.335588,1.0,0.335588
 beam_core,15,M0 Loma Prieta XY,319,0.298619,1.0,0.298619
 beam_core,16,M2 Kocaeli XY,328,0.295833,1.0,0.295833
@@ -21,9 +21,9 @@ beam_core,19,M2 Kocaeli XY,325,0.341014,1.0,0.341014
 beam_core,20,M2 Kocaeli XY,324,0.320105,1.0,0.320105
 beam_core,21,M2 Kocaeli XY,443,0.278873,1.0,0.278873
 beam_core,22,M2 Kocaeli XY,463,0.227988,1.0,0.227988
-beam_core,23,M0 Loma Prieta XY,482,0.191071,1.0,0.191071
+beam_core,23,M1 Gorkha XY,478,0.211025,1.0,0.211025
 beam_core,24,M2 Kocaeli XY,503,0.216623,1.0,0.216623
-beam_core,25,M4 Loma Prieta XY,518,0.243498,1.0,0.243498
+beam_core,25,M1 Gorkha XY,518,0.292374,1.0,0.292374
 beam_shear,1,M2 Kocaeli XY,774,557.294,1166.14747,0.477893
 beam_shear,2,M2 Kocaeli XY,743,863.633,1413.19779,0.61112
 beam_shear,3,M0 Loma Prieta XY,794,911.457,1381.982156,0.659529
@@ -36,7 +36,7 @@ beam_shear,9,M6 Gorkha XY,676,1098.51,1583.710635,0.693631
 beam_shear,10,M0 Loma Prieta XY,647,1089.1,1583.710635,0.687689
 beam_shear,11,M0 Loma Prieta XY,289,1080.9,1583.710635,0.682511
 beam_shear,12,M0 Loma Prieta XY,296,2026.03,3020.326912,0.670798
-beam_shear,13,M5 Gorkha XY,287,3283.59,3705.198323,0.886212
+beam_shear,13,M1 Gorkha XY,287,3620.94,3705.198323,0.977259
 beam_shear,14,M0 Loma Prieta XY,378,980.204,1317.881901,0.743772
 beam_shear,15,M0 Loma Prieta XY,377,884.426,1260.301239,0.701758
 beam_shear,16,M0 Loma Prieta XY,376,886.578,1260.301239,0.703465
@@ -61,7 +61,7 @@ beam_shear_expected,9,M2 Kocaeli XY,642,1309.953886,2128.743182,0.615365
 beam_shear_expected,10,M2 Kocaeli XY,811,990.895315,1596.557387,0.620645
 beam_shear_expected,11,M2 Kocaeli XY,281,1354.873479,2128.743182,0.636466
 beam_shear_expected,12,M0 Loma Prieta XY,296,2185.989708,3626.051374,0.602857
-beam_shear_expected,13,M5 Gorkha XY,287,3379.378527,4779.443134,0.707065
+beam_shear_expected,13,M1 Gorkha XY,287,3654.264276,4739.632872,0.771002
 beam_shear_expected,14,M0 Loma Prieta XY,378,1009.449348,1521.394782,0.663503
 beam_shear_expected,15,M6 Gorkha XY,401,985.101267,1521.394782,0.647499
 beam_shear_expected,16,M0 Loma Prieta XY,284,1014.302185,1514.483278,0.669735
@@ -73,7 +73,7 @@ beam_shear_expected,21,M0 Loma Prieta XY,443,747.535626,1118.419551,0.668386
 beam_shear_expected,22,M4 Loma Prieta XY,471,634.879507,894.735641,0.709572
 beam_shear_expected,23,M0 Loma Prieta XY,483,648.663316,932.016293,0.695979
 beam_shear_expected,24,M0 Loma Prieta XY,501,530.100426,776.680244,0.682521
-beam_shear_expected,25,M0 Loma Prieta XY,528,2368.37984,4739.632872,0.499697
+beam_shear_expected,25,M1 Gorkha XY,515,2082.942865,4079.307795,0.510612
 beam_shear_torsion,1,M5 Gorkha XY,684,429.587362,806.447124,0.532691
 beam_shear_torsion,2,M0 Loma Prieta XY,743,1022.833825,1413.19779,0.723773
 beam_shear_torsion,3,M6 Gorkha XY,682,983.796396,1381.982156,0.711873
@@ -86,7 +86,7 @@ beam_shear_torsion,9,M2 Kocaeli XY,642,1204.143217,1583.710635,0.76033
 beam_shear_torsion,10,M2 Kocaeli XY,641,1208.917696,1583.710635,0.763345
 beam_shear_torsion,11,M2 Kocaeli XY,281,1245.691453,1583.710635,0.786565
 beam_shear_torsion,12,M0 Loma Prieta XY,296,2185.989708,3020.326912,0.723759
-beam_shear_torsion,13,M5 Gorkha XY,287,3379.378527,3705.198323,0.912064
+beam_shear_torsion,13,M1 Gorkha XY,287,3636.024297,3705.198323,0.981331
 beam_shear_torsion,14,M0 Loma Prieta XY,378,1009.449348,1317.881901,0.765963
 beam_shear_torsion,15,M6 Gorkha XY,401,985.101267,1309.086281,0.752511
 beam_shear_torsion,16,M0 Loma Prieta XY,284,1014.302185,1340.033783,0.756923
@@ -98,16 +98,16 @@ beam_shear_torsion,21,M0 Loma Prieta XY,443,747.535626,978.296789,0.764119
 beam_shear_torsion,22,M4 Loma Prieta XY,471,634.879507,831.458469,0.763573
 beam_shear_torsion,23,M0 Loma Prieta XY,483,648.663316,855.931522,0.757845
 beam_shear_torsion,24,M0 Loma Prieta XY,503,599.293971,831.458469,0.720774
-beam_shear_torsion,25,M0 Loma Prieta XY,528,2426.793048,3636.240012,0.667391
-brace_compression,13,M5 Gorkha XY,1236,8183.852215,7523.03335,1.087839
+beam_shear_torsion,25,M1 Gorkha XY,528,2443.578204,3636.240012,0.672007
+brace_compression,13,M1 Gorkha XY,1236,8186.706722,7523.03335,1.088219
 brace_compression,25,M5 Gorkha XY,1360,8118.65572,7523.03335,1.079173
-brace_extension,13,M5 Gorkha XY,1233,0.72083,33.630188,0.021434
+brace_extension,13,M1 Gorkha XY,1233,4.810779,33.630188,0.143049
 brace_extension,25,M5 Gorkha XY,1308,0.0,33.630188,0.0
-brace_fracture,13,M5 Gorkha XY,1232,25.136096,152.670021,0.164643
+brace_fracture,13,M1 Gorkha XY,1232,31.9393,152.670021,0.209205
 brace_fracture,25,M5 Gorkha XY,1324,16.205422,152.670021,0.106147
-brace_shortening,13,M5 Gorkha XY,1232,10.824793,50.341353,0.215028
+brace_shortening,13,M1 Gorkha XY,1232,16.942555,50.341353,0.336553
 brace_shortening,25,M5 Gorkha XY,1324,3.650389,50.341353,0.072513
-brace_tension,13,M5 Gorkha XY,1233,8558.678084,8375.988669,1.021811
+brace_tension,13,M1 Gorkha XY,1233,8561.980347,8375.988669,1.022205
 brace_tension,25,M5 Gorkha XY,1325,8502.097341,8375.988669,1.015056
 column_axial,1,M5 Gorkha XY,1010,47777.28,30420.0,1.570588
 column_axial,2,M5 Gorkha XY,1009,47121.11,30420.0,1.549017
@@ -147,18 +147,18 @@ column_core,10,M5 Gorkha XY,91,0.084059,1.0,0.084059
 column_core,11,M5 Gorkha XY,81,0.079943,1.0,0.079943
 column_core,12,M5 Gorkha XY,90,0.111092,1.0,0.111092
 column_core,13,M2 Kocaeli XY,29,0.102101,1.0,0.102101
-column_core,14,M5 Gorkha XY,8,0.145835,1.0,0.145835
+column_core,14,M3 Gorkha XY,8,0.153401,1.0,0.153401
 column_core,15,M4 Loma Prieta XY,147,0.055951,1.0,0.055951
-column_core,16,M5 Gorkha XY,46,0.053221,1.0,0.053221
-column_core,17,M5 Gorkha XY,45,0.04682,1.0,0.04682
-column_core,18,M5 Gorkha XY,44,0.041857,1.0,0.041857
+column_core,16,M1 Gorkha XY,6,0.053693,1.0,0.053693
+column_core,17,M3 Gorkha XY,145,0.046954,1.0,0.046954
+column_core,18,M3 Gorkha XY,144,0.042533,1.0,0.042533
 column_core,19,M0 Loma Prieta XY,123,0.042527,1.0,0.042527
 column_core,20,M0 Loma Prieta XY,122,0.04226,1.0,0.04226
 column_core,21,M5 Gorkha XY,163,0.038094,1.0,0.038094
 column_core,22,M5 Gorkha XY,169,0.038504,1.0,0.038504
-column_core,23,M5 Gorkha XY,179,0.040937,1.0,0.040937
+column_core,23,M1 Gorkha XY,177,0.041409,1.0,0.041409
 column_core,24,M5 Gorkha XY,185,0.040674,1.0,0.040674
-column_core,25,M0 Loma Prieta XY,193,0.146949,1.0,0.146949
+column_core,25,M1 Gorkha XY,193,0.163308,1.0,0.163308
 column_shear,1,M5 Gorkha XY,220,2020.35,5327.110827,0.379258
 column_shear,2,M2 Kocaeli XY,159,1289.62,5826.971429,0.221319
 column_shear,3,M4 Loma Prieta XY,138,1562.1,5826.971429,0.268081
@@ -179,7 +179,7 @@ column_shear,17,M4 Loma Prieta XY,145,1369.7,4418.404618,0.309999
 column_shear,18,M0 Loma Prieta XY,144,1296.84,4418.404618,0.293509
 column_shear,19,M4 Loma Prieta XY,143,1229.56,4418.404618,0.278281
 column_shear,20,M0 Loma Prieta XY,142,1096.25,4418.404618,0.24811
-column_shear,21,M0 Loma Prieta XY,168,980.19,4418.404618,0.221843
+column_shear,21,M1 Gorkha XY,161,986.397,4418.404618,0.223247
 column_shear,22,M0 Loma Prieta XY,176,927.721,4418.404618,0.209967
 column_shear,23,M0 Loma Prieta XY,184,953.075,4418.404618,0.215706
 column_shear,24,M5 Gorkha XY,185,630.975,4418.404618,0.142806
@@ -204,7 +204,7 @@ column_shear_expected,17,M4 Loma Prieta XY,145,1369.7,5455.996422,0.251045
 column_shear_expected,18,M0 Loma Prieta XY,144,1296.84,5455.996422,0.237691
 column_shear_expected,19,M4 Loma Prieta XY,143,1229.56,5455.996422,0.225359
 column_shear_expected,20,M0 Loma Prieta XY,142,1096.25,5455.996422,0.200926
-column_shear_expected,21,M0 Loma Prieta XY,168,980.19,5455.996422,0.179654
+column_shear_expected,21,M1 Gorkha XY,161,986.397,5455.996422,0.180791
 column_shear_expected,22,M0 Loma Prieta XY,176,927.721,5455.996422,0.170037
 column_shear_expected,23,M0 Loma Prieta XY,184,953.075,5455.996422,0.174684
 column_shear_expected,24,M5 Gorkha XY,185,630.975,5455.996422,0.115648
@@ -278,16 +278,16 @@ drift,12,M0 Loma Prieta XY,Y,0.008161,0.025,0.326424
 drift,13,M0 Loma Prieta XY,Y,0.008282,0.025,0.331272
 drift,14,M0 Loma Prieta XY,Y,0.008571,0.025,0.342843
 drift,15,M0 Loma Prieta XY,Y,0.008812,0.025,0.352499
-drift,16,M0 Loma Prieta XY,Y,0.008964,0.025,0.35855
-drift,17,M6 Gorkha XY,Y,0.009101,0.025,0.36403
-drift,18,M6 Gorkha XY,Y,0.009233,0.025,0.369307
-drift,19,M6 Gorkha XY,Y,0.009274,0.025,0.370951
-drift,20,M0 Loma Prieta XY,Y,0.009379,0.025,0.375173
-drift,21,M0 Loma Prieta XY,Y,0.009416,0.025,0.376633
-drift,22,M0 Loma Prieta XY,Y,0.009392,0.025,0.375697
-drift,23,M0 Loma Prieta XY,Y,0.009319,0.025,0.372778
-drift,24,M0 Loma Prieta XY,Y,0.009226,0.025,0.369045
-drift,25,M0 Loma Prieta XY,Y,0.008994,0.025,0.359771
+drift,16,M1 Gorkha XY,Y,0.009185,0.025,0.367412
+drift,17,M1 Gorkha XY,Y,0.009428,0.025,0.377104
+drift,18,M1 Gorkha XY,Y,0.009651,0.025,0.386049
+drift,19,M1 Gorkha XY,Y,0.009769,0.025,0.390771
+drift,20,M1 Gorkha XY,Y,0.009806,0.025,0.39226
+drift,21,M1 Gorkha XY,Y,0.0098,0.025,0.391987
+drift,22,M1 Gorkha XY,Y,0.009762,0.025,0.390482
+drift,23,M1 Gorkha XY,Y,0.009693,0.025,0.387737
+drift,24,M1 Gorkha XY,Y,0.009616,0.025,0.384656
+drift,25,M1 Gorkha XY,Y,0.009465,0.025,0.378592
 plate_shear,1,M5 Gorkha XY,Y12_Z0-4_X6-12,15944.710489,61479.0,0.259352
 plate_shear,2,M5 Gorkha XY,Y12_Z4-8_X6-12,19053.58301,61479.0,0.30992
 plate_shear,3,M5 Gorkha XY,Y12_Z8-12_X6-12,16699.383407,61479.0,0.271627
@@ -326,10 +326,10 @@ plate_strain,10,M0 Loma Prieta XY,X12_Z36-38.5_X16-18,0.000781,0.005,0.15619
 plate_strain,11,M4 Loma Prieta XY,X12_Z40-42.5_X16-18,0.000803,0.005,0.160523
 plate_strain,12,M4 Loma Prieta XY,X12_Z44-46.5_X16-18,0.000928,0.005,0.185677
 plate_strain,13,M4 Loma Prieta XY,X12_Z48-50.3_X16-18,0.000728,0.005,0.145641
-plate_strain,14,M4 Loma Prieta XY,X12_Z51.8-54.3_X10-14,0.000826,0.005,0.165201
+plate_strain,14,M3 Gorkha XY,X6_Z51.8-54.3_X6-8,0.000865,0.005,0.173049
 plate_strain,15,M4 Loma Prieta XY,X12_Z55.8-58.3_X10-14,0.000669,0.005,0.133848
-plate_strain,16,M5 Gorkha XY,X6_Z59.8-62.3_X16-18,0.000487,0.005,0.097478
-plate_strain,17,M0 Loma Prieta XY,X12_Z63.8-66.3_X16-18,0.000429,0.005,0.085738
+plate_strain,16,M3 Gorkha XY,X6_Z59.8-62.3_X16-18,0.00055,0.005,0.10995
+plate_strain,17,M3 Gorkha XY,X6_Z63.8-66.3_X16-18,0.00043,0.005,0.085928
 plate_strain,18,M0 Loma Prieta XY,X12_Z67.8-70.3_X16-18,0.000425,0.005,0.085077
 plate_strain,19,M0 Loma Prieta XY,X12_Z71.8-74.3_X16-18,0.00044,0.005,0.087956
 plate_strain,20,M0 Loma Prieta XY,X12_Z75.8-78.3_X16-18,0.000412,0.005,0.082366
@@ -342,16 +342,16 @@ plate_use,1,M2 Kocaeli XY,X6_Z0-2.5_X6-8,1.072198,1.0,1.072198
 plate_use,2,M2 Kocaeli XY,X6_Z4-6.5_X6-8,0.847164,1.0,0.847164
 plate_use,3,M2 Kocaeli XY,X6_Z8-10.5_X6-8,0.702403,1.0,0.702403
 plate_use,4,M2 Kocaeli XY,X6_Z12-14.5_X6-8,0.58032,1.0,0.58032
-plate_use,5,M2 Kocaeli XY,X6_Z16-18.5_X6-8,0.472195,1.0,0.472195
-plate_use,6,M6 Gorkha XY,X12_Z20-22.5_X16-18,0.754553,1.0,0.754553
-plate_use,7,M6 Gorkha XY,X12_Z24-26.5_X16-18,0.682605,1.0,0.682605
+plate_use,5,M1 Gorkha XY,X12_Z16-18.5_X16-18,0.480459,1.0,0.480459
+plate_use,6,M1 Gorkha XY,X12_Z20-22.5_X16-18,0.775764,1.0,0.775764
+plate_use,7,M1 Gorkha XY,X12_Z24-26.5_X16-18,0.685791,1.0,0.685791
 plate_use,8,M0 Loma Prieta XY,X6_Z28-30.5_X6-8,0.619636,1.0,0.619636
 plate_use,9,M0 Loma Prieta XY,X6_Z32-34.5_X6-8,0.602878,1.0,0.602878
 plate_use,10,M0 Loma Prieta XY,X6_Z36-38.5_X6-8,0.579665,1.0,0.579665
 plate_use,11,M0 Loma Prieta XY,X6_Z40-42.5_X6-8,0.533854,1.0,0.533854
 plate_use,12,M0 Loma Prieta XY,X6_Z44-46.5_X6-8,0.484513,1.0,0.484513
 plate_use,13,M0 Loma Prieta XY,X6_Z48-50.3_X6-8,0.445282,1.0,0.445282
-plate_use,14,M4 Loma Prieta XY,X6_Z51.8-54.3_X6-8,0.603394,1.0,0.603394
+plate_use,14,M3 Gorkha XY,X12_Z51.8-54.3_X16-18,0.617108,1.0,0.617108
 plate_use,15,M4 Loma Prieta XY,X6_Z55.8-58.3_X6-8,0.538492,1.0,0.538492
 plate_use,16,M4 Loma Prieta XY,X6_Z59.8-62.3_X6-8,0.400676,1.0,0.400676
 plate_use,17,M4 Loma Prieta XY,X6_Z63.8-66.3_X6-8,0.349366,1.0,0.349366
@@ -368,19 +368,19 @@ wall_aci_bars,2,M2 Kocaeli XY,7924,0.001449,0.01,0.144852
 wall_aci_bars,3,M2 Kocaeli XY,7912,0.001255,0.01,0.125507
 wall_aci_bars,4,M2 Kocaeli XY,7900,0.001091,0.01,0.109148
 wall_aci_bars,5,M2 Kocaeli XY,7888,0.00092,0.01,0.092018
-wall_aci_bars,6,M2 Kocaeli XY,7876,0.001177,0.01,0.117692
-wall_aci_bars,7,M6 Gorkha XY,10128,0.001062,0.01,0.10625
+wall_aci_bars,6,M1 Gorkha XY,10140,0.001185,0.01,0.11852
+wall_aci_bars,7,M1 Gorkha XY,10128,0.001072,0.01,0.107192
 wall_aci_bars,8,M0 Loma Prieta XY,7852,0.000928,0.01,0.092791
 wall_aci_bars,9,M0 Loma Prieta XY,7840,0.000869,0.01,0.086928
 wall_aci_bars,10,M0 Loma Prieta XY,7828,0.000797,0.01,0.079713
 wall_aci_bars,11,M0 Loma Prieta XY,7816,0.000716,0.01,0.071577
 wall_aci_bars,12,M4 Loma Prieta XY,7795,0.000953,0.01,0.095298
-wall_aci_bars,13,M0 Loma Prieta XY,7792,0.000669,0.01,0.066917
-wall_aci_bars,14,M5 Gorkha XY,10044,0.000923,0.01,0.092321
-wall_aci_bars,15,M5 Gorkha XY,9068,0.000672,0.01,0.067214
-wall_aci_bars,16,M5 Gorkha XY,9056,0.000562,0.01,0.056202
-wall_aci_bars,17,M5 Gorkha XY,9044,0.000455,0.01,0.045538
-wall_aci_bars,18,M0 Loma Prieta XY,7723,0.000411,0.01,0.041135
+wall_aci_bars,13,M1 Gorkha XY,10056,0.000774,0.01,0.077387
+wall_aci_bars,14,M3 Gorkha XY,10044,0.00108,0.01,0.108035
+wall_aci_bars,15,M3 Gorkha XY,10032,0.000832,0.01,0.083183
+wall_aci_bars,16,M3 Gorkha XY,7756,0.000673,0.01,0.067301
+wall_aci_bars,17,M3 Gorkha XY,7744,0.000538,0.01,0.053792
+wall_aci_bars,18,M3 Gorkha XY,9032,0.000419,0.01,0.041861
 wall_aci_bars,19,M0 Loma Prieta XY,7711,0.000425,0.01,0.042531
 wall_aci_bars,20,M0 Loma Prieta XY,7699,0.000374,0.01,0.037365
 wall_aci_bars,21,M5 Gorkha XY,7697,0.000378,0.01,0.037753
@@ -401,9 +401,9 @@ wall_aci_concrete,10,M0 Loma Prieta XY,10092,0.00079,0.005,0.158008
 wall_aci_concrete,11,M4 Loma Prieta XY,10091,0.000814,0.005,0.162773
 wall_aci_concrete,12,M4 Loma Prieta XY,10079,0.000945,0.005,0.189037
 wall_aci_concrete,13,M4 Loma Prieta XY,10057,0.00074,0.005,0.148
-wall_aci_concrete,14,M4 Loma Prieta XY,9730,0.000841,0.005,0.168239
+wall_aci_concrete,14,M3 Gorkha XY,7780,0.000882,0.005,0.176351
 wall_aci_concrete,15,M4 Loma Prieta XY,9716,0.000681,0.005,0.136145
-wall_aci_concrete,16,M5 Gorkha XY,8720,0.000491,0.005,0.098276
+wall_aci_concrete,16,M3 Gorkha XY,8720,0.000554,0.005,0.110888
 wall_aci_concrete,17,M0 Loma Prieta XY,10019,0.000434,0.005,0.086809
 wall_aci_concrete,18,M0 Loma Prieta XY,10007,0.000432,0.005,0.086479
 wall_aci_concrete,19,M0 Loma Prieta XY,9995,0.000449,0.005,0.089893
@@ -447,9 +447,9 @@ wall_bars_concrete,9,M2 Kocaeli XY,X12_Z32-34.5_X16-18,548.258212,628.318531,0.8
 wall_bars_concrete,10,M4 Loma Prieta XY,X6_Z36-38.5_X6-8,547.180053,628.318531,0.870864
 wall_bars_concrete,11,M6 Gorkha XY,X6_Z40-42.5_X6-8,546.828255,628.318531,0.870304
 wall_bars_concrete,12,M6 Gorkha XY,X12_Z44-46.5_X16-18,547.521323,628.318531,0.871407
-wall_bars_concrete,13,M5 Gorkha XY,X12_Z48-50.3_X6-8,525.074807,628.318531,0.835683
+wall_bars_concrete,13,M3 Gorkha XY,X12_Z48-50.3_X6-8,547.607482,628.318531,0.871544
 wall_bars_concrete,14,M4 Loma Prieta XY,X12_Z51.8-54.3_X6-8,528.795813,628.318531,0.841605
-wall_bars_concrete,15,M2 Kocaeli XY,X6_Z55.8-58.3_X10-14,546.180337,628.318531,0.869273
+wall_bars_concrete,15,M3 Gorkha XY,X12_Z55.8-58.3_X16-18,546.348921,628.318531,0.869541
 wall_bars_concrete,16,M0 Loma Prieta XY,X12_Z59.8-62.3_X6-8,538.826151,628.318531,0.857568
 wall_bars_concrete,17,M0 Loma Prieta XY,X6_Z63.8-66.3_X16-18,546.753981,628.318531,0.870186
 wall_bars_concrete,18,M0 Loma Prieta XY,X12_Z67.8-70.3_X10-14,545.877785,628.318531,0.868791
@@ -462,17 +462,17 @@ wall_bars_concrete,24,M5 Gorkha XY,Y6_Z91.8-95.8_X6-12,255.221204,628.318531,0.4
 wall_bars_concrete,25,M6 Gorkha XY,X12_Z95.8-98.1_X16-18,527.326523,628.318531,0.839266
 wall_concrete_share,1,M0 Loma Prieta XY,X12_Z0-2.5_X10-14,5.478597,7.473121,0.733107
 wall_concrete_share,2,M0 Loma Prieta XY,X12_Z4-6.5_X10-14,5.585301,7.473121,0.747385
-wall_concrete_share,3,M2 Kocaeli XY,X12_Z8-10.5_X10-14,4.939997,7.473121,0.661035
+wall_concrete_share,3,M1 Gorkha XY,X6_Z8-10.5_X10-14,5.025423,7.473121,0.672466
 wall_concrete_share,4,M5 Gorkha XY,X12_Z12-14.5_X6-8,4.928146,7.473121,0.65945
 wall_concrete_share,5,M2 Kocaeli XY,X12_Z16-18.5_X6-8,4.906477,7.473121,0.65655
-wall_concrete_share,6,M5 Gorkha XY,X6_Z20-22.5_X10-14,5.430786,7.473121,0.726709
-wall_concrete_share,7,M4 Loma Prieta XY,X6_Z24-26.5_X10-14,5.239077,7.473121,0.701056
+wall_concrete_share,6,M3 Gorkha XY,X6_Z20-22.5_X10-14,5.669941,7.473121,0.758711
+wall_concrete_share,7,M1 Gorkha XY,X6_Z24-26.5_X10-14,5.450768,7.473121,0.729383
 wall_concrete_share,8,M4 Loma Prieta XY,X6_Z28-30.5_X10-14,4.683418,7.473121,0.626702
 wall_concrete_share,9,M4 Loma Prieta XY,X12_Z32-34.5_X16-18,4.67316,7.473121,0.625329
 wall_concrete_share,10,M4 Loma Prieta XY,X6_Z36-38.5_X6-8,4.366512,7.473121,0.584296
 wall_concrete_share,11,M4 Loma Prieta XY,X6_Z40-42.5_X6-8,4.383637,7.473121,0.586587
 wall_concrete_share,12,M4 Loma Prieta XY,X6_Z44-46.5_X16-18,3.804231,7.473121,0.509055
-wall_concrete_share,13,M4 Loma Prieta XY,X12_Z48-50.3_X10-14,3.963883,7.473121,0.530419
+wall_concrete_share,13,M3 Gorkha XY,Y12_Z48-51.8_X6-12,4.375964,7.473121,0.58556
 wall_concrete_share,14,M0 Loma Prieta XY,X6_Z51.8-54.3_X6-8,3.533882,7.473121,0.472879
 wall_concrete_share,15,M4 Loma Prieta XY,X6_Z55.8-58.3_X10-14,4.281051,7.473121,0.57286
 wall_concrete_share,16,M0 Loma Prieta XY,X12_Z59.8-62.3_X10-14,3.819102,7.473121,0.511045
@@ -498,10 +498,10 @@ wall_core,10,M0 Loma Prieta XY,10094,0.118104,1.0,0.118104
 wall_core,11,M4 Loma Prieta XY,10089,0.118853,1.0,0.118853
 wall_core,12,M4 Loma Prieta XY,10077,0.134035,1.0,0.134035
 wall_core,13,M4 Loma Prieta XY,10059,0.103673,1.0,0.103673
-wall_core,14,M5 Gorkha XY,8746,0.101021,1.0,0.101021
-wall_core,15,M5 Gorkha XY,8734,0.088933,1.0,0.088933
-wall_core,16,M5 Gorkha XY,8722,0.073617,1.0,0.073617
-wall_core,17,M4 Loma Prieta XY,10011,0.063776,1.0,0.063776
+wall_core,14,M3 Gorkha XY,7778,0.121325,1.0,0.121325
+wall_core,15,M3 Gorkha XY,7766,0.099123,1.0,0.099123
+wall_core,16,M3 Gorkha XY,8722,0.084837,1.0,0.084837
+wall_core,17,M3 Gorkha XY,10011,0.069529,1.0,0.069529
 wall_core,18,M0 Loma Prieta XY,10005,0.0614,1.0,0.0614
 wall_core,19,M0 Loma Prieta XY,9993,0.061609,1.0,0.061609
 wall_core,20,M0 Loma Prieta XY,9981,0.056773,1.0,0.056773
@@ -522,7 +522,7 @@ wall_shear,9,M5 Gorkha XY,Y12_Z32-36_X6-12,6.748787,4.159086,1.622661
 wall_shear,10,M5 Gorkha XY,Y12_Z36-40_X6-12,6.165969,4.159086,1.48253
 wall_shear,11,M5 Gorkha XY,Y12_Z40-44_X6-12,5.60409,4.159086,1.347433
 wall_shear,12,M0 Loma Prieta XY,Y12_Z44-48_X6-12,4.211647,4.159086,1.012638
-wall_shear,13,M5 Gorkha XY,Y12_Z48-51.8_X6-12,6.69484,4.159086,1.60969
+wall_shear,13,M3 Gorkha XY,Y12_Z48-51.8_X6-12,7.937663,4.159086,1.908511
 wall_shear,14,M4 Loma Prieta XY,X12_Z51.8-54.3_X6-18,3.667732,4.159086,0.88186
 wall_shear,15,M5 Gorkha XY,Y12_Z55.8-59.8_X6-12,5.07449,4.159086,1.220097
 wall_shear,16,M5 Gorkha XY,Y12_Z59.8-63.8_X6-12,4.942315,4.159086,1.188317
@@ -547,7 +547,7 @@ wall_shear_angle,9,M4 Loma Prieta XY,X6_Z32-34.5_X6-8,0.000432,0.006,0.072011
 wall_shear_angle,10,M4 Loma Prieta XY,X6_Z36-38.5_X6-8,0.000451,0.006,0.075232
 wall_shear_angle,11,M4 Loma Prieta XY,X6_Z40-42.5_X6-8,0.000466,0.006,0.077681
 wall_shear_angle,12,M0 Loma Prieta XY,X6_Z44-46.5_X6-8,0.000403,0.006,0.067167
-wall_shear_angle,13,M5 Gorkha XY,Y12_Z48-51.8_X6-12,0.000495,0.006,0.082432
+wall_shear_angle,13,M3 Gorkha XY,Y12_Z48-51.8_X6-12,0.000516,0.006,0.085919
 wall_shear_angle,14,M0 Loma Prieta XY,X6_Z51.8-54.3_X6-8,0.000346,0.006,0.057732
 wall_shear_angle,15,M0 Loma Prieta XY,X6_Z55.8-58.3_X6-8,0.000384,0.006,0.063985
 wall_shear_angle,16,M0 Loma Prieta XY,X6_Z59.8-62.3_X10-14,0.000378,0.006,0.063037
@@ -596,8 +596,8 @@ wall_shear_pier,8,M5 Gorkha XY,"Y12_Z28-32_X6-12, plate alone",5.604846,8.598462
 wall_shear_pier,9,M5 Gorkha XY,"Y12_Z32-36_X6-12, plate alone",5.399029,8.598462,0.627906
 wall_shear_pier,10,M5 Gorkha XY,"Y12_Z36-40_X6-12, plate alone",4.932775,8.598462,0.573681
 wall_shear_pier,11,M5 Gorkha XY,"Y12_Z40-44_X6-12, plate alone",4.483272,8.598462,0.521404
-wall_shear_pier,12,M4 Loma Prieta XY,"X6_Z44-46.5_X16-18, plate alone",3.519342,8.598462,0.409299
-wall_shear_pier,13,M4 Loma Prieta XY,"X12_Z48-50.3_X10-14, plate alone",5.397997,8.598462,0.627786
+wall_shear_pier,12,M1 Gorkha XY,"X12_Z44-46.5_X16-18, plate alone",3.781304,8.598462,0.439765
+wall_shear_pier,13,M3 Gorkha XY,"Y12_Z48-51.8_X6-12, plate alone",6.35013,8.598462,0.738519
 wall_shear_pier,14,M4 Loma Prieta XY,"X6_Z51.8-54.3_X6-8, plate alone",3.432818,8.598462,0.399236
 wall_shear_pier,15,M4 Loma Prieta XY,"X12_Z55.8-58.3_X10-14, plate alone",4.134467,8.598462,0.480838
 wall_shear_pier,16,M5 Gorkha XY,"Y12_Z59.8-63.8_X6-12, plate alone",3.953852,8.598462,0.459832
@@ -621,8 +621,8 @@ wall_shear_pier_concrete,8,M5 Gorkha XY,Y12_Z28-32_X6-12,5.604846,3.880274,1.444
 wall_shear_pier_concrete,9,M5 Gorkha XY,Y12_Z32-36_X6-12,5.399029,3.880274,1.391404
 wall_shear_pier_concrete,10,M5 Gorkha XY,Y12_Z36-40_X6-12,4.932775,3.880274,1.271244
 wall_shear_pier_concrete,11,M5 Gorkha XY,Y12_Z40-44_X6-12,4.483272,3.880274,1.155401
-wall_shear_pier_concrete,12,M4 Loma Prieta XY,X6_Z44-46.5_X16-18,3.519342,3.880274,0.906983
-wall_shear_pier_concrete,13,M4 Loma Prieta XY,X12_Z48-50.3_X10-14,5.397997,3.880274,1.391138
+wall_shear_pier_concrete,12,M1 Gorkha XY,X12_Z44-46.5_X16-18,3.781304,3.880274,0.974494
+wall_shear_pier_concrete,13,M3 Gorkha XY,Y12_Z48-51.8_X6-12,6.35013,3.880274,1.636516
 wall_shear_pier_concrete,14,M4 Loma Prieta XY,X6_Z51.8-54.3_X6-8,3.432818,3.880274,0.884684
 wall_shear_pier_concrete,15,M4 Loma Prieta XY,X12_Z55.8-58.3_X10-14,4.134467,3.880274,1.065509
 wall_shear_pier_concrete,16,M5 Gorkha XY,Y12_Z59.8-63.8_X6-12,3.953852,3.880274,1.018962
@@ -647,7 +647,7 @@ wall_shear_storey,9,M5 Gorkha XY,"All Y walls, plate alone",4.469208,8.598462,0.
 wall_shear_storey,10,M5 Gorkha XY,"All Y walls, plate alone",4.183867,8.598462,0.486583
 wall_shear_storey,11,M5 Gorkha XY,"All Y walls, plate alone",3.946506,8.598462,0.458978
 wall_shear_storey,12,M4 Loma Prieta XY,"All X walls, plate alone",3.639053,8.598462,0.423221
-wall_shear_storey,13,M5 Gorkha XY,"All Y walls, plate alone",4.810959,8.598462,0.559514
+wall_shear_storey,13,M3 Gorkha XY,"All Y walls, plate alone",5.279718,8.598462,0.614031
 wall_shear_storey,14,M4 Loma Prieta XY,"All X walls, plate alone",3.356313,8.598462,0.390339
 wall_shear_storey,15,M4 Loma Prieta XY,"All X walls, plate alone",3.850033,8.598462,0.447758
 wall_shear_storey,16,M4 Loma Prieta XY,"All X walls, plate alone",3.74081,8.598462,0.435056
@@ -658,7 +658,7 @@ wall_shear_storey,20,M5 Gorkha XY,"All Y walls, plate alone",2.674757,8.598462,0
 wall_shear_storey,21,M5 Gorkha XY,"All Y walls, plate alone",2.519183,8.598462,0.292981
 wall_shear_storey,22,M5 Gorkha XY,"All Y walls, plate alone",2.196941,8.598462,0.255504
 wall_shear_storey,23,M5 Gorkha XY,"All Y walls, plate alone",1.739836,8.598462,0.202343
-wall_shear_storey,24,M4 Loma Prieta XY,"All Y walls, plate alone",1.263061,8.598462,0.146894
+wall_shear_storey,24,M3 Gorkha XY,"All Y walls, plate alone",1.335872,8.598462,0.155362
 wall_shear_storey,25,M5 Gorkha XY,"All Y walls, plate alone",5.274607,8.598462,0.613436
 wall_shear_storey_concrete,1,M5 Gorkha XY,All Y walls,6.148711,3.104219,1.980759
 wall_shear_storey_concrete,2,M5 Gorkha XY,All Y walls,7.276811,3.104219,2.344168
@@ -672,7 +672,7 @@ wall_shear_storey_concrete,9,M5 Gorkha XY,All Y walls,4.469208,3.104219,1.43972
 wall_shear_storey_concrete,10,M5 Gorkha XY,All Y walls,4.183867,3.104219,1.3478
 wall_shear_storey_concrete,11,M5 Gorkha XY,All Y walls,3.946506,3.104219,1.271336
 wall_shear_storey_concrete,12,M4 Loma Prieta XY,All X walls,3.639053,3.104219,1.172292
-wall_shear_storey_concrete,13,M5 Gorkha XY,All Y walls,4.810959,3.104219,1.549813
+wall_shear_storey_concrete,13,M3 Gorkha XY,All Y walls,5.279718,3.104219,1.70082
 wall_shear_storey_concrete,14,M4 Loma Prieta XY,All X walls,3.356313,3.104219,1.08121
 wall_shear_storey_concrete,15,M4 Loma Prieta XY,All X walls,3.850033,3.104219,1.240258
 wall_shear_storey_concrete,16,M4 Loma Prieta XY,All X walls,3.74081,3.104219,1.205073
@@ -683,7 +683,7 @@ wall_shear_storey_concrete,20,M5 Gorkha XY,All Y walls,2.674757,3.104219,0.86165
 wall_shear_storey_concrete,21,M5 Gorkha XY,All Y walls,2.519183,3.104219,0.811535
 wall_shear_storey_concrete,22,M5 Gorkha XY,All Y walls,2.196941,3.104219,0.707727
 wall_shear_storey_concrete,23,M5 Gorkha XY,All Y walls,1.739836,3.104219,0.560475
-wall_shear_storey_concrete,24,M4 Loma Prieta XY,All Y walls,1.263061,3.104219,0.406885
+wall_shear_storey_concrete,24,M3 Gorkha XY,All Y walls,1.335872,3.104219,0.430341
 wall_shear_storey_concrete,25,M5 Gorkha XY,All Y walls,5.274607,3.104219,1.699173
 wall_shear_strength,1,M5 Gorkha XY,Y12_Z0-4_X6-12,7.04433,18.975,0.371243
 wall_shear_strength,2,M5 Gorkha XY,Y12_Z4-8_X6-12,9.095494,18.975,0.479341
@@ -697,7 +697,7 @@ wall_shear_strength,9,M5 Gorkha XY,Y12_Z32-36_X6-12,5.399029,12.42,0.434704
 wall_shear_strength,10,M5 Gorkha XY,Y12_Z36-40_X6-12,4.932775,12.42,0.397164
 wall_shear_strength,11,M5 Gorkha XY,Y12_Z40-44_X6-12,4.483272,12.42,0.360972
 wall_shear_strength,12,M0 Loma Prieta XY,Y12_Z44-48_X6-12,3.369318,12.42,0.271282
-wall_shear_strength,13,M5 Gorkha XY,Y12_Z48-51.8_X6-12,5.355872,12.42,0.43123
+wall_shear_strength,13,M3 Gorkha XY,Y12_Z48-51.8_X6-12,6.35013,12.42,0.511283
 wall_shear_strength,14,M4 Loma Prieta XY,X12_Z51.8-54.3_X6-18,2.934186,12.42,0.236247
 wall_shear_strength,15,M5 Gorkha XY,Y12_Z55.8-59.8_X6-12,4.059592,12.42,0.326859
 wall_shear_strength,16,M5 Gorkha XY,Y12_Z59.8-63.8_X6-12,3.953852,12.42,0.318346
@@ -723,10 +723,10 @@ wall_shear_struts,10,M0 Loma Prieta XY,10092,0.000778,0.0035,0.222368
 wall_shear_struts,11,M4 Loma Prieta XY,10091,0.000812,0.0035,0.232026
 wall_shear_struts,12,M4 Loma Prieta XY,10079,0.000951,0.0035,0.271826
 wall_shear_struts,13,M4 Loma Prieta XY,10057,0.000753,0.0035,0.215038
-wall_shear_struts,14,M4 Loma Prieta XY,9730,0.000843,0.0035,0.240843
+wall_shear_struts,14,M3 Gorkha XY,7780,0.000871,0.0035,0.248849
 wall_shear_struts,15,M4 Loma Prieta XY,9716,0.000705,0.0035,0.201375
-wall_shear_struts,16,M4 Loma Prieta XY,10020,0.000486,0.0035,0.138819
-wall_shear_struts,17,M0 Loma Prieta XY,10019,0.000436,0.0035,0.124564
+wall_shear_struts,16,M3 Gorkha XY,8720,0.000555,0.0035,0.158524
+wall_shear_struts,17,M3 Gorkha XY,10008,0.000439,0.0035,0.125543
 wall_shear_struts,18,M0 Loma Prieta XY,10007,0.000433,0.0035,0.123774
 wall_shear_struts,19,M0 Loma Prieta XY,9995,0.00045,0.0035,0.128473
 wall_shear_struts,20,M0 Loma Prieta XY,9983,0.000422,0.0035,0.120492

@@ -27,6 +27,29 @@ def test_both_moments_count_at_the_axial_force_of_the_same_instant():
         c.closeness([1200.], [0.], [0.], curve)
 
 
+def test_bending_in_both_directions_uses_the_strength_of_that_direction():
+    import confined_columns as c
+    from components.nbc105.member_strengths import bend
+
+    at = [-520., -260., 0., 260., 520.]
+    bars = tuple((y, z, 1017.9) for y in at for z in at if 520. in (abs(y), abs(z)))
+    section = "COLUMN", 1300., 1300., 45., bars, 40., 12., 75., 36., 5, 5
+    one, slanted = c.bend_both(section, 777., 0.), c.bend_both(section, 777., 45.)
+    assert one == pytest.approx(bend(section, 550., 777., 1, True)[0], rel=.005)               # one direction alone is the known check
+    assert one / 2 ** .5 < slanted < one                                                      # the straight line between the axes is on the safe side
+    surface = [0., 1000.], [0., 45.], [[100., 80.], [200., 160.]]
+    assert c.both_axes([0., 500.], [100., -60.], [0., 60.], surface) == pytest.approx([1., 60 * 2 ** .5 / 120])
+
+
+def test_every_column_check_names_its_own_column():
+    import confined_columns as c
+
+    rows = [dict(column="9", storey=2, design_use=.5, axial_use=.76, M45_confined_use=.4), dict(column="193", storey=25, design_use=1.3, axial_use=.2, M45_confined_use=.94)]
+    row = c.run_row("M0", rows)
+    assert (row["ends"], row["over_design_use"], row["over_M45_confined_use"]) == (2, 1, 0)
+    assert [(row[k], row[k + "_storey"], row[k + "_column"]) for k in ("axial_use", "M45_confined_use")] == [(.76, 2, "9"), (.94, 25, "193")]
+
+
 def test_every_pier_of_a_storey_has_the_same_bars_and_none_is_thicker_than_40_mm():
     import common_wall_bars as w
 

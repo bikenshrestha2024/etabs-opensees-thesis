@@ -83,6 +83,20 @@ def test_unfinished_layouts_are_named_until_their_run_is_there(scripts):
     assert scripts[0].missing(names[:3] + names[4:]) == ["M3 with Gorkha XY is still running. The same command adds it to this report."]
 
 
+def test_the_brace_table_separates_the_shortening_after_buckling():
+    """The limit of ANSI/AISC 342-22 Table C3.4 is for the part after buckling, not for the whole shortening."""
+    import csv
+
+    folder = Path(__file__).parents[1] / "REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/NONLINEAR_STRENGTH"
+    table = lambda name: list(csv.DictReader((folder / name).open(encoding="utf-8-sig")))
+    members = {r["compared"]: r for r in table("Members.csv") if r["member"] == "Braces"}
+    for run in ("M1 Gorkha XY", "M3 Gorkha XY", "M5 Gorkha XY"):
+        rows = [r for r in table("Braces.csv") if r["run"] == run]
+        assert all(0 <= float(r["after_buckling_mm"]) <= float(r["shortening_mm"]) for r in rows)
+        assert max(float(r["after_buckling_mm"]) / float(r["shortening_limit_mm"]) for r in rows) == pytest.approx(float(members["Shortening over the limit"][run]), abs=2e-3)
+        assert max(float(r["after_yield_mm"]) / float(r["extension_limit_mm"]) for r in rows) == pytest.approx(float(members["Extension over the limit"][run]), abs=2e-3)
+
+
 def test_a_brace_one_millimetre_thicker_helps_only_the_brace():
     rows = {(r["member"], r["compared"].split(" (")[0]): (float(r["mm20"]), float(r["mm21"])) for r in _table("Braces_21mm")}
     before, after = rows["Braces", "Shortening over the limit"]
