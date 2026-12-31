@@ -320,3 +320,8 @@ nltha_trial_runs,components/ui/trial_runs.py,NEW_WITH_JUSTIFICATION,"List the ru
 nltha_run_queue_tab,components/ui/run_queue.py,NEW_WITH_JUSTIFICATION,"Run list of the final sizes in the trial form. The earlier Depth650 form is bound to its own queue and case folders",FOCUSED_TESTS_PASSED
 nltha_run_order,components/ui/run_order.py,NEW_WITH_JUSTIFICATION,"Order, removed runs and pauses of the short runs. queue_control keeps those of the Depth650 queue",FOCUSED_TESTS_PASSED
 nltha_bar_pack,components/nonlinear_time_history/bar_pack.py,NEW_WITH_JUSTIFICATION,"Beam and column rows of a verified bar pack for the result tables. Moved from the report script of the outrigger beam trials",FOCUSED_TESTS_PASSED
+nltha_member_details,components/nbc105/member_details.py,NEW_WITH_JUSTIFICATION,"Strength, cover, bars and curves of single members of the final sizes. size_strengths gives ranges by member kind only",FOCUSED_TESTS_PASSED
+nltha_member_drawings,components/ui/member_drawings.py,NEW_WITH_JUSTIFICATION,"Section, side view, 3D bars and curves of one member from member_details",FOCUSED_TESTS_PASSED
+nltha_member_details_tab,components/ui/member_details_tab.py,NEW_WITH_JUSTIFICATION,"Tab of the trial form for member_details and member_drawings",FOCUSED_TESTS_PASSED
+nltha_member_loops,components/nonlinear_time_history/member_loops.py,NEW_WITH_JUSTIFICATION,"Recorded loop of one member. member_histories saves and opens the files, this module picks force and movement with their signs",FOCUSED_TESTS_PASSED
+revit_member_data,components/ui/member_ifc.py,NEW_WITH_JUSTIFICATION,"Property sets for existing IFC files. common_revit and r90_revit write the geometry",FOCUSED_TESTS_PASSED

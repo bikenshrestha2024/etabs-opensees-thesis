@@ -1,0 +1,30 @@
+﻿run,kind,member,storey,where,movement,x_low,x_high,force,y_low,y_high,calculated
+M0 Loma Prieta XY,Beam,542,17,start zone,Curvature (1/km),-36.877,34.819,Moment (kN·m),-2052.808,1858.099,1879.1
+M0 Loma Prieta XY,Column,200,25,"upper end, bending about its y axis",Curvature (1/km),-2.11,2.733,Moment (kN·m),-3569.711,5076.208,10575.0
+M0 Loma Prieta XY,Coupling beam,X12_Z62.3_gap14-16,16,shear hinge,Slip at midspan (mm),-0.206,15.503,Shear (kN),-3429.185,4119.251,4119.6
+M1 Gorkha XY,Beam,282,20,start zone,Curvature (1/km),-19.159,40.717,Moment (kN·m),-1520.197,2102.467,1911.4
+M1 Gorkha XY,Column,193,25,"upper end, bending about its y axis",Curvature (1/km),-2.283,1.689,Moment (kN·m),-4099.129,3117.121,10575.0
+M1 Gorkha XY,Coupling beam,X12_Z14.5_gap8-10,4,shear hinge,Slip at midspan (mm),-5.638,5.071,Shear (kN),-5185.313,5185.309,5185.8
+M1 Gorkha XY,Steel brace,1232,13,whole brace,Extension (mm),-26.252,5.687,Axial force (kN),-8011.749,7527.0,8781.6
+M2 Kocaeli XY,Beam,798,6,middle zone,Curvature (1/km),-31.101,28.185,Moment (kN·m),-1566.692,1583.769,1456.2
+M2 Kocaeli XY,Column,200,25,"upper end, bending about its y axis",Curvature (1/km),-1.928,2.296,Moment (kN·m),-3389.76,4470.844,10575.0
+M2 Kocaeli XY,Coupling beam,X12_Z14.5_gap8-10,4,shear hinge,Slip at midspan (mm),-14.163,10.721,Shear (kN),-5185.376,5185.351,5185.8
+M2 Kocaeli XY,Damper,1229,13,whole damper,Movement (mm),-22.966,14.544,Force (kN),-2038.282,1799.073,2754.5
+M3 Gorkha XY,Beam,282,20,start zone,Curvature (1/km),-19.621,39.13,Moment (kN·m),-1542.375,2086.062,1911.4
+M3 Gorkha XY,Column,250,25,"upper end, bending about its z axis",Curvature (1/km),-1.748,1.914,Moment (kN·m),-2956.028,4036.996,10575.0
+M3 Gorkha XY,Coupling beam,X12_Z18.5_gap8-10,5,shear hinge,Slip at midspan (mm),-10.359,5.473,Shear (kN),-5185.349,5185.312,5185.8
+M3 Gorkha XY,Steel brace,1232,13,whole brace,Extension (mm),-23.087,5.377,Axial force (kN),-8018.485,7217.451,8781.6
+M4 Loma Prieta XY,Beam,538,17,end zone,Curvature (1/km),-27.692,37.956,Moment (kN·m),-1864.688,1951.609,1879.1
+M4 Loma Prieta XY,Column,200,25,"upper end, bending about its y axis",Curvature (1/km),-1.999,2.27,Moment (kN·m),-3399.247,4568.022,10575.0
+M4 Loma Prieta XY,Coupling beam,X6_Z14.5_gap14-16,4,shear hinge,Slip at midspan (mm),-3.2,12.037,Shear (kN),-5185.295,5185.361,5185.8
+M4 Loma Prieta XY,Steel brace,1286,13,whole brace,Extension (mm),-15.052,4.319,Axial force (kN),-8046.611,7621.29,8781.6
+M4 Loma Prieta XY,Damper,1232,13,whole damper,Movement (mm),-22.821,9.538,Force (kN),-1705.539,1403.004,2754.5
+M5 Gorkha XY,Beam,727,8,start zone,Curvature (1/km),-17.35,26.161,Moment (kN·m),-2329.595,2513.194,2448.1
+M5 Gorkha XY,Column,28,14,"lower end, bending about its z axis",Curvature (1/km),-0.963,1.43,Moment (kN·m),-3552.164,3281.206,10575.0
+M5 Gorkha XY,Coupling beam,X12_Z22.5_gap8-10,6,shear hinge,Slip at midspan (mm),-13.261,7.915,Shear (kN),-5185.37,5185.33,5185.8
+M5 Gorkha XY,Steel brace,1232,13,whole brace,Extension (mm),-20.134,5.002,Axial force (kN),-8045.016,7354.037,8781.6
+M6 Gorkha XY,Beam,549,18,start zone,Curvature (1/km),-10.73,38.969,Moment (kN·m),-1626.11,2222.872,2050.1
+M6 Gorkha XY,Column,195,25,"upper end, bending about its z axis",Curvature (1/km),-1.823,1.037,Moment (kN·m),-4196.871,1866.53,10575.0
+M6 Gorkha XY,Coupling beam,X12_Z18.5_gap8-10,5,shear hinge,Slip at midspan (mm),-8.23,4.998,Shear (kN),-5185.333,5185.308,5185.8
+M6 Gorkha XY,Steel brace,1286,13,whole brace,Extension (mm),-12.482,4.227,Axial force (kN),-8037.206,6258.253,8781.6
+M6 Gorkha XY,Damper,1232,13,whole damper,Movement (mm),-22.342,8.361,Force (kN),-1629.467,1710.124,2754.5

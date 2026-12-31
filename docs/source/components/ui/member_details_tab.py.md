@@ -1,0 +1,13 @@
+# Members tab in Live NLTHA trials
+
+[Module](../../../../components/ui/member_details_tab.py) · [Drawings](member_drawings.py.md) · [Data](../nbc105/member_details.py.md) · [Form](trial_runs.py.md) · [Tests](../../../../tests/test_member_details_tab.py)
+
+Open **Live NLTHA trials.cmd**, or **Live trials & sizes** in either Studio, and choose the second tab.
+
+1. Choose layout, member type, storey, member and zone.
+2. The table on the left lists strengths, cover, bars, hoops and limits.
+3. Choose a drawing: section, side view, 3D bars, stress and strain or hysteresis.
+4. Choose an earthquake run to lay its recorded loop over the calculated one. Only finished runs are in the list.
+5. **Save picture** writes the drawing to a file. **Excel** and **Word** open the [report with all members](../../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/MEMBER_DETAILS/).
+
+The tab reads files only. It starts no solver and changes no run.

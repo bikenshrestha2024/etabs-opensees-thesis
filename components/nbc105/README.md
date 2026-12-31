@@ -93,6 +93,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [common_design_report.py](common_design_report.py) — Excel and Word report of the common bars and their checks.
 - [combination_checks.py](combination_checks.py) — Every member against every load combination.
 - [member_design_table.py](member_design_table.py) — Forces, steel, percentage and cover of every designed member.
+- [member_details.py](member_details.py) · [Guide](../../docs/source/components/nbc105/member_details.py.md) — Strengths, cover, bars, hoops and curves of every member of the final sizes.
 - [slab_design.py](slab_design.py) — Bending, shear, deflection and vibration of the floor panels.
 - [frame_quarter.py](frame_quarter.py) — Frames without walls and braces under 25% of the base shear, with and without P-Delta.
 - [size480_beams.py](size480_beams.py) — One common bar schedule for the beams of all layouts.

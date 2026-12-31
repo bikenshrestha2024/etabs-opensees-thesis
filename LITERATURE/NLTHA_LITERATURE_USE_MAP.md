@@ -114,6 +114,7 @@ None.
 | `material_states` | 160 | 7 | yes | L031, L073, Mander et al. 1988 | 5 |
 | `member_energy` | 67 | 5 | yes | L299, Uang & Bertero 1990 | 4 |
 | `member_histories` | 231 | 3 | yes | - | 3 |
+| `member_loops` | 95 | 4 | yes | - | 4 |
 | `member_states` | 215 | 6 | yes | L073 | 5 |
 | `member_windows` | 547 | 24 | yes | - | 24 |
 | `member_windows_report` | 560 | 22 | yes | - | 22 |

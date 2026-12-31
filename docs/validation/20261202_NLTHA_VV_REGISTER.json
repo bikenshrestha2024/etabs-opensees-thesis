@@ -878,6 +878,7 @@
     "literature_demo.py": "Educational RC portal demo from published parameters; not part of the building NLTHA path.",
     "material_states.py": "Follows cover, core and bar strains of research runs. A strain comparison, not acceptance.",
     "member_histories.py": "Saves member responses of research runs for hysteresis loops. It changes no result.",
+    "member_loops.py": "Reads the recorded loop of one member of a finished run for the form and the report. It changes no result.",
     "member_states.py": "Counts nonlinear and confined members and compares saved strains with yield. A screen, not acceptance.",
     "member_windows.py": "Finds when each member type is loaded most, on modes that lose stiffness. It gives no design force and no acceptance.",
     "member_windows_report.py": "Chooses the seconds of the short trials and writes their tables. It adds no acceptance.",
