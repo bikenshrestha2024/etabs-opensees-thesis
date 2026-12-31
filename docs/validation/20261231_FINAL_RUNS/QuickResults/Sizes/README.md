@@ -1,6 +1,6 @@
 # Results for the final sizes, M0 to M6
 
-**18 of 133 short runs are finished. Every member is inside its limit so far. A ratio of 1.00 is the limit.**
+**19 of 133 short runs are finished. Every member is inside its limit so far. A ratio of 1.00 is the limit.**
 
 ## Sizes and D/C ratios
 
@@ -38,6 +38,7 @@
 | M1 | Northridge | YX | 1 | earlier | 6.5 | 442 | 694 | 0.62 | 0.93 | 63,053 | 60,360 | 0.70 | Columns: bending in both directions with axial force over the confined strength |
 | M2 | Northridge | YX | 1 | earlier | 6.5 | 455 | 652 | 0.61 | 0.86 | 61,829 | 56,154 | 0.79 | Dampers: force over the rating, with margins |
 | M3 | Northridge | YX | 1 | earlier | 6.5 | 438 | 706 | 0.64 | 0.96 | 67,886 | 63,104 | 0.75 | Shear walls: shear of one pier, plate alone, with safety factors |
+| M4 | Northridge | YX | 1 | earlier | 6.5 | 450 | 676 | 0.64 | 0.90 | 65,270 | 59,853 | 0.75 | Dampers: force over the rating, with margins |
 
 ## Gravity, ESM and MRSM
 
@@ -58,7 +59,7 @@
 | M6 | ULS | 2.33 | 30,468 | 28,597 | 2.5 | 0.67 | 1.15 | 523 | 818 | 0.54 | 0.69 | 413 | 531 | 0.98 | 0.58 | 0.90 | 0.90 | 0.91 | 0.71 | 0.46 |
 | M6 | SLS | 2.01 | 29,077 | 23,355 | 0.6 | 0.13 | 0.20 | 102 | 142 | 0.11 | 0.14 | 82 | 107 | — | — | — | — | — | — | 0.33 |
 
-## Members in the 18 finished runs
+## Members in the 19 finished runs
 
 **Every member is inside its limit.**
 

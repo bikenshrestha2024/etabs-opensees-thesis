@@ -325,3 +325,23 @@ OutriggerBeamsT3_M3_Northridge_YX_ULS_1,M3,Northridge,YX,1,Coupling beams,Rotati
 OutriggerBeamsT3_M3_Northridge_YX_ULS_1,M3,Northridge,YX,1,Braces,Shortening over the limit,brace_shortening,0.31174,13,1232
 OutriggerBeamsT3_M3_Northridge_YX_ULS_1,M3,Northridge,YX,1,Braces,Extension over the limit,brace_extension,0.14176,13,1233
 OutriggerBeamsT3_M3_Northridge_YX_ULS_1,M3,Northridge,YX,1,Storeys,Drift over 2.5 %,drift,0.3828,21,Y
+OutriggerBeamsT3_M4_Northridge_YX_ULS_1,M4,Northridge,YX,1,Beams,Strain of the confined concrete,beam_core,0.36447,19,283
+OutriggerBeamsT3_M4_Northridge_YX_ULS_1,M4,Northridge,YX,1,Beams,Shear and torsion over the real strength of the hoops,beam_shear_expected,0.70832,5,808
+OutriggerBeamsT3_M4_Northridge_YX_ULS_1,M4,Northridge,YX,1,Columns,Strain of the confined concrete,column_core,0.16359,1,1010
+OutriggerBeamsT3_M4_Northridge_YX_ULS_1,M4,Northridge,YX,1,Columns,Bending in both directions with axial force over the confined strength,both_axes_use,0.61504,25,193
+OutriggerBeamsT3_M4_Northridge_YX_ULS_1,M4,Northridge,YX,1,Columns,Axial force over 0.80 P0,axial_use,0.70637,2,1009
+OutriggerBeamsT3_M4_Northridge_YX_ULS_1,M4,Northridge,YX,1,Columns,Shear over the real strength of the hoops,column_shear_expected,0.40053,14,8
+OutriggerBeamsT3_M4_Northridge_YX_ULS_1,M4,Northridge,YX,1,Joints,Shear over the strength of the joint concrete and its hoops,joint_shear,0.37886,13,109 X
+OutriggerBeamsT3_M4_Northridge_YX_ULS_1,M4,Northridge,YX,1,Shear walls,Strain of the confined wall ends,wall_core,0.25395,1,8928
+OutriggerBeamsT3_M4_Northridge_YX_ULS_1,M4,Northridge,YX,1,Shear walls,Vertical concrete strain over 0.005,wall_aci_concrete,0.38155,1,9562
+OutriggerBeamsT3_M4_Northridge_YX_ULS_1,M4,Northridge,YX,1,Shear walls,Vertical bar strain over 0.01,wall_aci_bars,0.20614,1,9562
+OutriggerBeamsT3_M4_Northridge_YX_ULS_1,M4,Northridge,YX,1,Shear walls,"Shear of one pier, plate alone, with safety factors",wall_shear_pier,0.52774,13,"X12_Z48-50.3_X10-14, plate alone"
+OutriggerBeamsT3_M4_Northridge_YX_ULS_1,M4,Northridge,YX,1,Shear walls,Residual shear in RC and jamb links over the RC reference,wall_concrete_share,0.66025,2,X6_Z4-6.5_X10-14
+OutriggerBeamsT3_M4_Northridge_YX_ULS_1,M4,Northridge,YX,1,Steel plates,Vertical strain over the wall limits,plate_strain,0.37672,1,X12_Z0-2.5_X10-14
+OutriggerBeamsT3_M4_Northridge_YX_ULS_1,M4,Northridge,YX,1,Steel plates,"Shear, with safety factor",plate_shear,0.26781,6,X12_Z20-22.5_X16-18
+OutriggerBeamsT3_M4_Northridge_YX_ULS_1,M4,Northridge,YX,1,Coupling beams,Rotation over the start of strength loss,coupling_turn,0.24634,5,718
+OutriggerBeamsT3_M4_Northridge_YX_ULS_1,M4,Northridge,YX,1,Braces,Shortening over the limit,brace_shortening,0.1392,13,1286
+OutriggerBeamsT3_M4_Northridge_YX_ULS_1,M4,Northridge,YX,1,Braces,Extension over the limit,brace_extension,0.04472,13,1287
+OutriggerBeamsT3_M4_Northridge_YX_ULS_1,M4,Northridge,YX,1,Dampers,"Force over the rating, with margins",damper_force,0.75431,13,Y
+OutriggerBeamsT3_M4_Northridge_YX_ULS_1,M4,Northridge,YX,1,Dampers,"Stroke over the rating, with margins",damper_stroke,0.3327,13,Y
+OutriggerBeamsT3_M4_Northridge_YX_ULS_1,M4,Northridge,YX,1,Storeys,Drift over 2.5 %,drift,0.35811,20,Y

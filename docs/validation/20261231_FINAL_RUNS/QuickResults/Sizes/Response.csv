@@ -17,3 +17,4 @@ OutriggerBeamsT3_M0_Northridge_YX_ULS_1,M0,Northridge,YX,1,earlier,2.52,6.5,470.
 OutriggerBeamsT3_M1_Northridge_YX_ULS_1,M1,Northridge,YX,1,earlier,2.52,6.5,441.6,2.36,0.6188,7,63053,694.0,4.993,0.9318,18,60360,0.702,Columns: bending in both directions with axial force over the confined strength
 OutriggerBeamsT3_M2_Northridge_YX_ULS_1,M2,Northridge,YX,1,earlier,2.52,6.5,454.9,3.58,0.6064,17,61829,651.8,5.045,0.8594,18,56154,0.793,"Dampers: force over the rating, with margins"
 OutriggerBeamsT3_M3_Northridge_YX_ULS_1,M3,Northridge,YX,1,earlier,2.52,6.5,438.4,2.355,0.6381,7,67886,705.7,4.958,0.957,21,63104,0.746,"Shear walls: shear of one pier, plate alone, with safety factors"
+OutriggerBeamsT3_M4_Northridge_YX_ULS_1,M4,Northridge,YX,1,earlier,2.52,6.5,449.5,3.562,0.6359,7,65270,675.7,5.005,0.8953,20,59853,0.754,"Dampers: force over the rating, with margins"
