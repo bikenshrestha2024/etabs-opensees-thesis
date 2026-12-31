@@ -1,23 +1,34 @@
 # Short nonlinear runs with the final sizes, M0 to M6
 
-User request of 31 December 2026: run the nonlinear time history of all seven layouts with the final sizes, YX for all eight earthquakes first and then XY, and start with the earthquakes that have no finished run yet. The intervals are the ones [already chosen for every record](../../source/components/nonlinear_time_history/peak_window.py.md).
+User requests of 31 December 2026 and 1 January 2027: run the nonlinear time history of all seven layouts with the final sizes, start with the earthquakes that have no finished run yet, finish YX and XY of one earthquake together, and use the newest bars in every new run. The intervals are the ones [already chosen for every record](../../source/components/nonlinear_time_history/peak_window.py.md).
 
 These are short sizing trials. They are no full records under NBC 105:2025 main code §9.3, pp. 45–48, and no design approval. One direction at a time is the project check. NBC 105:2025 main code §9.3.2.3(c), p. 47, asks for the pair of components together.
 
 ## Order
 
-126 runs, 802 s of shaking. One set is one earthquake in one direction with M0 to M6, and a set is finished before the next one starts.
+126 runs, 802 s of shaking. YX runs first and XY follows, each with M0 to M6. Then the next earthquake starts, so both directions of an earthquake are complete early.
 
-| Place | YX, 63 runs | XY, 63 runs |
+| Place | Earthquake | Intervals in YX | Intervals in XY |
+| --- | --- | --- | --- |
+| 1 | Chi-Chi | 1 | 1 |
+| 2 | Northridge | 1 | 1 |
+| 3 | Hector Mine | 2 | 2 |
+| 4 | Kobe | 1 | 2 |
+| 5 | Landers | 1 | 1 |
+| 6 | Gorkha | 1 | 1 |
+| 7 | Loma Prieta | 1 | 1 |
+| 8 | Kocaeli | 1 | 1 |
+
+## Bars
+
+The sizes are the same in all runs. The bars changed once, on 1 January 2027 at 00:31.
+
+| Runs | Beam bars | Column bars |
 | --- | --- | --- |
-| 1 | Chi-Chi | Chi-Chi |
-| 2 | Northridge | Landers |
-| 3 | Hector Mine, two intervals | Northridge |
-| 4 | Kobe | Kobe, two intervals |
-| 5 | Landers | Hector Mine, two intervals |
-| 6 | Gorkha | Loma Prieta |
-| 7 | Loma Prieta | Gorkha |
-| 8 | Kocaeli | Kocaeli |
+| Chi-Chi YX in M0 to M6, Northridge YX in M0 to M4 | [Tables of 30 December](../20261230_FINAL_SIZES/Tables/) | Places of 30 December |
+| All others | [Continuous bars](../20261231_BEAM_BARS/README.md), a stirrup leg for every bar | Same bars, one bar or one pair in every stirrup corner |
+
+The new bars passed gravity, ESM and MRSM in all seven layouts before the first run with them. `nonlinear_setup.py --second` compared every bar of the seven models with the table. A finished run always keeps the set that its identity file names, and the [results page](QuickResults/Sizes/README.md) shows it for every run.
 
 The first five earthquakes had no finished run on these sizes. Seven XY runs finished on 31 December 2026 and are not repeated: Loma Prieta in M0 and M4, Kocaeli in M2, Gorkha in M1, M3, M5 and M6. They have four hoop legs instead of six in the storey 13 beams above the braces, and the earlier rotation limits of the coupling beams (0.0425 instead of 0.0387 rad in storeys 18 to 24). Their results are in the [review of the finished runs](../20261231_NONLINEAR_STRENGTH/README.md).
 
@@ -43,13 +54,13 @@ The first five earthquakes had no finished run on these sizes. Seven XY runs fin
 | M5 | 112 | 0 |
 | M6 | 72 | 40 |
 
-Strength of the M45 concrete in the model. The cube strength of 45 MPa is a plain cylinder strength of 36 MPa. The hoops raise it. [Mander et al. 1988](https://doi.org/10.1061/(ASCE)0733-9445(1988)114:8(1804))
+Strength of the M45 concrete in the model. The cube strength of 45 MPa is a plain cylinder strength of 36 MPa. The hoops raise it. The values belong to the new bars. The first set has 38.9 to 59.3 MPa in the beams and the same values in columns and walls. [Mander et al. 1988](https://doi.org/10.1061/(ASCE)0733-9445(1988)114:8(1804))
 
 | Section | Confined strength (MPa) | Strain at hoop fracture |
 | --- | --- | --- |
-| Beams 650 × 1,050 | 38.9 to 50.5 | 0.0060 to 0.0089 |
-| Beams 650 × 950 | 39.0 to 48.0 | 0.0062 to 0.0089 |
-| Beams 950 × 1,150 | 48.4 to 59.3 | 0.0079 to 0.0117 |
+| Beams 650 × 1,050 | 39.6 to 51.3 | 0.0061 to 0.0100 |
+| Beams 650 × 950 | 40.1 to 49.1 | 0.0065 to 0.0100 |
+| Beams 950 × 1,150 | 50.3 to 63.4 | 0.0090 to 0.0118 |
 | Columns 1,300 square | 56.4 to 62.6 | 0.0093 to 0.0103 |
 | Wall ends, 600 mm | 51.4 to 62.1 | 0.0097 to 0.0125 |
 
@@ -61,6 +72,8 @@ Tables: [Members.csv](Members.csv), [Strengths.csv](Strengths.csv), [Settings.cs
 - Shear of beams and columns: the hoops at their real yield strength, ACI 318-25 §A.11.3.2, p. 630. The codes give no higher shear strength for confined concrete. The design strength of IS 456:2000 §40 stays in the tables as a named reference.
 - Shear of walls: ACI 318-25 §A.11.3.2.1, p. 630, with ASCE 7-22 Eq. 16.4-1, p. 190. The plate alone or the concrete alone, never added.
 - Coupling beams: rotation of the hinge, [Naish et al. 2013](https://doi.org/10.14359/51686161), Table 5, p. 1074. Braces: shortening after buckling and extension after yield, ANSI/AISC 342-22 Table C3.4, pp. 38–39. Dampers: force and stroke with the design margins.
+- Beam-column joints: the shear in the middle of each joint at every saved moment, from the end forces of its beams and the column below, against the joint concrete and its hoops, NBC 105:2025 Annex A §4.4.1, pp. 70–72 ([guide](../../source/components/nonlinear_time_history/joint_shear.py.md)).
+- Columns: axial force and bending in both directions together against the confined strength, at every saved moment. `column_runs.py` reads either set of bars.
 - Drift: 2.5 % at ULS, NBC 105:2025 main code §5.5.3, p. 37.
 
 ## Drift, displacement, base shear, D/C ratios and sizes
@@ -88,4 +101,11 @@ python -B docs/validation/20261231_FINAL_RUNS/size_report.py <outputs> --linear 
 
 The publisher writes the full member report of a run (Excel, Word, table and figures) to the local folder `Reports/<job>` before the run goes to GitHub. The form opens it under **Progress and individual sizes**. Until 31 December 2026 the queue wrote no such report and the list knew only the seven runs made before it, so a finished run showed "No indexed member review for this trial yet". See the [reader](../../source/components/ui/trial_t3_reports.py.md).
 
-All runs of this queue have the final sizes and the [bars of 30 December](../20261230_FINAL_SIZES/Tables/). The [continuous beam bars](../20261231_BEAM_BARS/README.md) of 31 December came later. They pass gravity, ESM and MRSM and are compared with the finished runs there.
+## After every finished run
+
+The publisher does these steps by itself, about three minutes after a run ends:
+
+1. Member report of the run in Excel and Word, and all checks against their limits, also joints and columns bent in both directions.
+2. New results page, table and decision about the sizes. The form reads them again without a restart.
+3. Page, tables, figures and reports to GitHub, and the ZIP to the release.
+4. The same files into the program folder that the form uses.

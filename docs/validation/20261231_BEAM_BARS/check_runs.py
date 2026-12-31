@@ -2,7 +2,7 @@
 
     python -B docs/validation/20261231_BEAM_BARS/check_runs.py <outputs folder>
 
-The runs were made with the earlier bars. Their moments and shears are compared with the real strength of the earlier and of the new bars, without safety
+Only runs with the earlier bars count. Their moments and shears are compared with the real strength of the earlier and of the new bars, without safety
 factors. A stronger beam also takes more shear before it yields, so ``shear_grown`` multiplies the shear of each beam by the growth of its end strength. This
 is an estimate. Only a new run with the new bars gives the forces. Writes Tables/Runs.csv.
 [REF ACI 318-25 §A.11.3.2, printed p. 630, and §18.6.5.2, printed p. 333; README.md beside this file]
@@ -73,7 +73,10 @@ def compare(folder):
 
 
 def main(outputs):
+    from components.nonlinear_time_history.bar_pack import bar_set
+
     runs = [f.parent / json.loads(f.read_bytes())["run"] for place in PLACES for f in sorted((Path(outputs) / place / "Runs").glob("*/Finished.json"))]
+    runs = [r for r in runs if bar_set(r) == "first"]
     with ProcessPoolExecutor(6) as pool:
         found = list(pool.map(compare, runs))
     with (HERE / "Tables/Runs.csv").open("w", encoding="utf-8", newline="") as file:

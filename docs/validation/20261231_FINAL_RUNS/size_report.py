@@ -27,8 +27,8 @@ RECORDED = {"Braces": "Steel braces"}                                         # 
 SOURCES = (("NBC 105:2025 main code", "§5.5.3, p. 37", "Drift limits, 2.5 % at ULS and 0.6 % at SLS"), ("NBC 105:2025 main code", "§9.3, pp. 45–48", "Nonlinear time history analysis. Short intervals do not replace it"),
            ("NBC 105:2025 Annex A", "§4.1 to §5.5, pp. 60–80", "Strength of beams, columns, joints, walls and coupling beams"), ("ACI 318-25", "§A.11.3.2, p. 630", "Wall shear in the nonlinear runs, in SI units"),
            ("ASCE 7-22", "Eq. 16.4-1, p. 190", "Load factors for force checks of nonlinear runs"), ("ANSI/AISC 342-22", "Table C3.4, pp. 38–39", "Shortening and extension of the braces"))
-NOTE = ("The running models have the earlier beam bars. The gravity, ESM and MRSM values of the beams belong to the new continuous bars.",
-        "Dampers take no force in ESM and MRSM, and the plates are not checked there. Joints are not checked in the nonlinear runs.",
+NOTE = ("Every run names its bars. New runs have the continuous beam bars with a stirrup leg for each bar, earlier runs the set before. The sizes are the same. Gravity, ESM and MRSM belong to the new bars.",
+        "Dampers take no force in ESM and MRSM, and the plates are not checked there.",
         "The layouts have different finished runs. Compare them within one earthquake.",
         "The runs are short intervals in one direction. They are sizing trials and no design approval.")
 
@@ -90,13 +90,14 @@ def decisions(checks, linear, named):
 def _response(outputs, checks):
     """Peaks of one finished run. ``checks`` are its rows of check_runs.py."""
     import numpy as np
-    from components.nonlinear_time_history import result_book
+    from components.nonlinear_time_history import bar_pack, result_book
 
     first = checks[0]
     top = next(p for p in (Path(outputs) / place / "Runs" / first["run"] for place in check_runs.PLACES) if (p / "Finished.json").is_file())
-    run = result_book.load_run(top / json.loads((top / "Finished.json").read_bytes())["run"])
+    folder = top / json.loads((top / "Finished.json").read_bytes())["run"]
+    run = result_book.load_run(folder)
     most = max(checks, key=lambda r: float(r["use"]))
-    out = {k: first[k] for k in ("run", "layout", "event", "direction", "part")} | dict(start_s=float(run["plan"].get("start_s") or 0), length_s=round(float(run["time"][-1]), 3))
+    out = {k: first[k] for k in ("run", "layout", "event", "direction", "part")} | dict(bars="new" if bar_pack.bar_set(folder) == "second" else "earlier", start_s=float(run["plan"].get("start_s") or 0), length_s=round(float(run["time"][-1]), 3))
     for a in result_book.AXES:
         drift, move = run["drift"][a], abs(run["disp"][a][-1])
         out |= {f"top_{a}_mm": round(1e3 * float(move.max()), 1), f"top_{a}_at_s": round(float(run["time"][int(move.argmax())]), 3), f"drift_{a}_percent": round(100 * float(np.max(drift)), 4),
@@ -111,7 +112,8 @@ def update(outputs, target=shown.FOLDER):
     kept = {r["run"]: r for folder in (shown.FOLDER, target) for r in shown.read(folder)["Response"]}
     response = []
     for name in dict.fromkeys(r["run"] for r in checks):
-        response.append(kept.get(name) or _response(outputs, [r for r in checks if r["run"] == name]))
+        found = kept.get(name)
+        response.append(found if found and "bars" in found else _response(outputs, [r for r in checks if r["run"] == name]))
     if not response:
         return 0
     if target != shown.FOLDER:

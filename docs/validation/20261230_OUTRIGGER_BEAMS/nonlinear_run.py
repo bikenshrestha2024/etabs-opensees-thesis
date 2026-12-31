@@ -29,11 +29,18 @@ FREE = dict(ram=5., commit=7., disk=25.)                 # GiB that must be free
 PATHS = {"output_dir", "live_control_folder", "wall_boundary_manifest", "reinforcement_design", "x_path", "y_path", "model_folder"}
 OWN = {"expected_model_sha256", "expected_reinforcement_sha256", "expected_boundary_sha256", "coupling_beam_demand_sha256"}
 MOTION = {"pair_id", "orientations", "record_start_s", "duration_s"}      # checked against the job
+SECOND_BARS = "Line_Bars"                               # new bars of the same building beside the first set, see nonlinear_setup.setup_second
 PRESENT = "Study42/Trials/Runs/L5R40_M5_Kocaeli_YX_ULS_1/Identity.json"    # settings of the present M5 building
 
 
 class Prepared(BaseException):
     """Ends a preparation at the door of the solver."""
+
+
+def bar_folder(root):
+    """The folder with the adapter, the bars and the setup file of new runs. The second set counts once its Setup.json is written."""
+    second = Path(root) / SECOND_BARS
+    return second if (second / "Setup.json").is_file() else Path(root)
 
 
 def sha(path):
@@ -112,7 +119,8 @@ def execute(outputs, job, pair, target, dry, place="Nonlinear"):
     from matched_sections import runtime
     from wall_cuts import step_cuts
 
-    plan, bars = job["plan"], root / "Bars" / (name if place != "Nonlinear" else "")
+    held = bar_folder(root)
+    plan, bars = job["plan"], held / "Bars" / (name if place != "Nonlinear" else "")
     axis = plan["orientation"]
     prepared = read(outputs / PRESENT)
     with runtime(STUDY, name, bars, outputs=outputs) as ctx:
@@ -156,7 +164,7 @@ def execute(outputs, job, pair, target, dry, place="Nonlinear"):
             assert all(cfg[k] for k in ("base_motion_audit", "all_members_nonlinear", "member_histories", "full_recorders", "energy_balance", "wall_coupling_checks"))
             assert [os.environ.get(k) for k in ("OPENSEES_SUPPORT_CASE", "OPENSEES_SEISMIC_MASS_POLICY", "OPENSEES_GRAVITY_PROFILE")] == ["PHYSICAL_32", "SOURCE_DISTRIBUTED", "SEISMIC_SOURCE"]
             identity = dict(binding=bound, job=job, inputs_sha256=inputs, engine_sha256=sha(engine.__file__), solver_sha256=sha(building.__file__), recorder_sha256=sha(step_cuts.__file__),
-                            script_sha256=sha(__file__), bars_sha256=sha(bars / "Verified.json"), setup_sha256=sha(root / "Setup.json"), cuts=375, actions_per_cut=24,
+                            script_sha256=sha(__file__), bars_sha256=sha(bars / "Verified.json"), setup_sha256=sha(held / "Setup.json"), cuts=375, actions_per_cut=24,
                             config={k: v for k, v in cfg.items() if k not in PATHS}, scope="Short diagnostic run of one trial. No approval of any member.")
             write(target / "Identity.json", identity)
             print("Every setting equals the present building.", job["id"], flush=True)
@@ -248,9 +256,9 @@ def main():
     os.environ.update({k: "1" for k in ("MKL_NUM_THREADS", "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMEXPR_NUM_THREADS")}, MKL_THREADING_LAYER="SEQUENTIAL", OPENSEES_LINTEL_FY_MPA="550",
                       **{k: str(scratch) for k in ("MPLCONFIGDIR", "TEMP", "TMP", "TMPDIR")})
     psutil.Process().nice(psutil.BELOW_NORMAL_PRIORITY_CLASS if a.run else psutil.IDLE_PRIORITY_CLASS)
-    sys.path[:0] = [str(root / "Adapter"), str(root)]
+    sys.path[:0] = [str(bar_folder(root) / "Adapter"), str(root)]
     name = f"L5R40_{a.layout}_{a.event.replace(' ', '-')}_{a.orientation}_ULS_{a.part}"
-    job = trial_job(next(j for j in read(outputs / "Study42/Trials/Matrix.json") if j["id"] == name), read(root / "Setup.json"), a.layout)
+    job = trial_job(next(j for j in read(outputs / "Study42/Trials/Matrix.json") if j["id"] == name), read(bar_folder(root) / "Setup.json"), a.layout)
     target = root / ("Runs" if a.run else "Prepared") / job["id"]
     assert not target.exists(), f"{target.name} exists already."
     room = free()

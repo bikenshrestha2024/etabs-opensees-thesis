@@ -4,7 +4,7 @@
 
 Every line of beams from its first to its last support gets one number and one size of top bars and one of bottom bars, at the same places, and one
 stirrup size with the same legs. Only the spacing of the stirrups changes. The third argument gives the shear of the new bars, and the stirrups follow it.
-Sizes of the beams, side bars, column bars and walls stay. Writes Tables. The running models keep their own tables.
+Sizes of the beams, side bars, column bars and walls stay. Writes Tables. Runs before 1 January 2027 keep their own tables.
 [REF NBC105-2025 Annex A §4.1.2 and §4.1.3, printed pp. 60-64, Annex B §6.1, printed p. 93; IS 456:2000 §26.3.2, §26.3.3 and §38.1; README.md beside this file]
 """
 from __future__ import annotations

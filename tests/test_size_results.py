@@ -51,6 +51,16 @@ def test_every_finished_run_has_its_drift_movement_and_base_shear():
     assert all(sizes.number(mine[k]) == pytest.approx(page[k], abs=1e-3) for k in ("top_X_mm", "top_Y_mm", "drift_X_percent", "drift_Y_percent", "base_shear_X_kN", "base_shear_Y_kN"))
 
 
+def test_every_run_names_its_bars_and_has_its_joints():
+    data = sizes.read(sizes.FOLDER)
+    assert {r["bars"] for r in data["Response"]} <= {"earlier", "new"} and sum(r["bars"] == "earlier" for r in data["Response"]) >= 13
+    joints = {r["run"]: sizes.number(r["use"]) for r in data["Checks"] if r["check"] == "joint_shear"}
+    assert joints.keys() == {r["run"] for r in data["Response"]} and all(0 < v < 1 for v in joints.values())
+    heads, rows = sizes.table(data, sizes.VIEWS[1], sizes.ALL)
+    assert {row[heads.index("Bars")] for row in rows} <= {"earlier", "new"}
+    assert sizes.number(next(r for r in data["Sizes"] if r["member"] == "Joints")["nonlinear_use"]) == pytest.approx(max(joints.values()), abs=1e-3)
+
+
 def test_gravity_esm_and_mrsm_stand_beside_the_runs():
     rows = sizes.read(sizes.FOLDER)["Linear"]
     assert [(r["layout"], r["state"]) for r in rows] == [(f"M{k}", s) for k in range(7) for s in ("ULS", "SLS")]

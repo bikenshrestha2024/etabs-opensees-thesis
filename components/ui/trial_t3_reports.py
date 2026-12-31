@@ -52,6 +52,7 @@ def _bound(path, digest):
 
 def _finished(folder):
     """Check the controller's small receipts only. Never load a history."""
+    from components.nonlinear_time_history.bar_pack import setup_folder
     from components.nonlinear_time_history.result_book import _title
 
     _check(
@@ -69,7 +70,7 @@ def _finished(folder):
     done = _bound(folder / "Completed.json", end["completed_sha256"])
     card = _bound(folder / "Inputs.json", identity["inputs_sha256"])
     job, plan, layout = identity["job"], card["plan"], card["layout"]
-    setup = _bound(folder.parents[2] / "Setup.json", identity["setup_sha256"])
+    setup = _bound(setup_folder(folder.parents[2], identity["setup_sha256"]) / "Setup.json", identity["setup_sha256"])
     run = f"{layout}_{plan['event'].replace(' ', '-')}_{plan['orientation']}_ULS_{plan['peak_part']}"
     _check(
         end["run"] == folder.name == run
@@ -122,6 +123,39 @@ def _gap(
         "location": "—",
         "basis": note,
     }
+
+
+# Two checks need the whole history and all members together. size_report.py writes them beside the queue after every finished run.
+_MEASURED = {
+    "both_axes_use": ("Columns", "Axial force with bending in both directions", "Axial and biaxial interaction",
+                      "Confined strength of the column, NBC 105:2025 Annex A §4.2, p. 65, and ACI 318-25 §A.11.3.2, p. 630. Every saved step counts"),
+    "joint_shear": ("Joints", "Shear of the beam-column joint", "Joint demand",
+                    "Concrete of the joint and its hoops, NBC 105:2025 Annex A §4.4.1, pp. 70–72. Every saved step counts"),
+}
+
+
+def _measured(folder):
+    """Column bending in both directions and joint shear of this run, or a gap until the results are written."""
+    from components.ui import size_results
+
+    place = folder.parents[2].with_name(Path(size_results.QUEUE).name) / "Results"
+    found = {r["check"]: r for r in size_results.read(place)["Checks"] if r["run"] == folder.parent.name}
+    for key, (member, title, before, basis) in _MEASURED.items():
+        row = found.get(key)
+        if not row:
+            yield _gap(before, member)
+            continue
+        use = float(row["use"])
+        _check(math.isfinite(use) and use >= 0, "saved result")
+        yield {
+            "key": key,
+            "member": member,
+            "check": title,
+            "status": "OVER" if use > 1 else "WITHIN",
+            "ratio": f"{use:.3f}",
+            "location": f"S{row['storey']} / {row['place']}",
+            "basis": f"Screen · {basis}",
+        }
 
 
 # The first five native reports predate the expected-strength comparisons.
@@ -285,12 +319,7 @@ def read(folder):
     else:
         rows = [_gap("Member checks pending")]
     rows.extend(_gap(name, "Missing table") for name in report["missing"])
-    rows.extend(
-        (
-            _gap("Axial and biaxial interaction", "Columns"),
-            _gap("Joint demand", "Joints"),
-        )
-    )
+    rows.extend(_measured(folder))
     files = {}
     for path in (excel, word):
         if path.name in report["files"] and path.is_file() and path.stat().st_size:

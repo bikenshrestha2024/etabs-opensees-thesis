@@ -39,7 +39,7 @@ def use_final():
     nonlinear_setup.use_final()
     RESULTS, MARK, BUILDING = "docs/validation/20261231_FINAL_RUNS/QuickResults", "final", "Trial 3 (final sizes)"
     REPORTS = "STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/FINAL_RUNS"
-    NOTES = ("All layouts have the same final sizes and the same bars. The walls have 55 mm plates in storeys 1 to 5 and 36 mm plates above. The storey 13 beams above the braces have hoops with six legs.",
+    NOTES = ("All layouts have the same final sizes. The walls have 55 mm plates in storeys 1 to 5 and 36 mm plates above. The storey 13 beams above the braces have hoops with six legs.",
              "Gravity, ESM and MRSM of these sizes are in the report FINAL_SIZES. Short intervals are sizing trials and no full record of NBC 105:2025 main code §9.3, pp. 45-48.",
              "Seven XY runs finished on 31 December 2026 with four hoop legs. They are in the report NONLINEAR_STRENGTH and are not repeated here.")
 
@@ -84,6 +84,25 @@ def member_rows(folder, run):
     return record_demands.member_rows(run, bar_pack.design_rows(json.loads((folder / "Reinforcement_Design.json").read_bytes()), bar_pack.linear_results(folder)))
 
 
+def bar_note(root, rows, event):
+    """Which finished runs of an earthquake have the earlier and which the new beam bars. The sizes are the same in both."""
+    from components.nonlinear_time_history import bar_pack
+
+    ways = {}
+    for row in rows:
+        top = root / "Runs" / nonlinear_queue.run_name(row)
+        if row["event"] == event and (top / "Finished.json").is_file():
+            kind = bar_pack.bar_set(top / json.loads((top / "Finished.json").read_bytes())["run"])
+            ways.setdefault(row["orientation"], {}).setdefault(kind, []).append(row["layout"] + (f" part {row['part']}" if row["part"] > 1 else ""))
+    kinds = {k for way in ways.values() for k in way}
+    if not kinds:
+        return ""
+    text = dict(first="the earlier beam bars", second="the new continuous beam bars with a stirrup leg for every bar")
+    if len(kinds) == 1:
+        return f"All finished runs have {text[kinds.pop()]}. The sizes are the same in every run."
+    return "Beam bars. " + "; ".join(f"{way}: " + ", ".join(f"{', '.join(found[k])} with {text[k]}" for k in ("first", "second") if k in found) for way, found in ways.items()) + ". The sizes are the same."
+
+
 def write_pages(site, results, plan, row, name, run, rows, info, reports):
     """The page of the run, the list of all runs and the page of its earthquake below ``site``."""
     from components.nonlinear_time_history import run_page, set_report
@@ -98,10 +117,11 @@ def write_pages(site, results, plan, row, name, run, rows, info, reports):
     whole = results / "Sets" / row["event"].replace(" ", "_")
     if whole.is_dir():
         shutil.rmtree(whole)
-    set_report.write_page(found, whole, runs="../../Runs")
+    note = bar_note(run["folder"].parents[2], plan, row["event"])
+    set_report.write_page(found, whole, runs="../../Runs", note=note)
     if row["orientation"] in found["complete"] and (site / "REPORTS/INDEX.csv").is_file():
         reports_root = site / "REPORTS"
-        for path, kind in zip(set_report.write_office(found, reports_root / REPORTS / "EARTHQUAKE_SETS", whole, notes=NOTES), ("Excel workbook", "Word report")):
+        for path, kind in zip(set_report.write_office(found, reports_root / REPORTS / "EARTHQUAKE_SETS", whole, notes=(*NOTES, *filter(None, (note,)))), ("Excel workbook", "Word report")):
             report_folder.add_file(reports_root, path.relative_to(reports_root).as_posix(), layout="M0–M6", stage=f"{BUILDING}, short nonlinear runs",
                                    report=f"{kind} · {row['event']}, all layouts, {found['finished']} of {found['total']} runs", basis="Research review")
 

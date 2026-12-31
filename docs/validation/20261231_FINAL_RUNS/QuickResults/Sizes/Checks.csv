@@ -5,6 +5,7 @@ OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1,M0,Loma Prieta,XY,1,Columns,Strain of t
 OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1,M0,Loma Prieta,XY,1,Columns,Bending in both directions with axial force over the confined strength,both_axes_use,0.68895,25,193
 OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1,M0,Loma Prieta,XY,1,Columns,Axial force over 0.80 P0,axial_use,0.57347,2,1074
 OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1,M0,Loma Prieta,XY,1,Columns,Shear over the real strength of the hoops,column_shear_expected,0.44282,25,200
+OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1,M0,Loma Prieta,XY,1,Joints,Shear over the strength of the joint concrete and its hoops,joint_shear,0.42737,13,109 X
 OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1,M0,Loma Prieta,XY,1,Shear walls,Strain of the confined wall ends,wall_core,0.26253,1,9568
 OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1,M0,Loma Prieta,XY,1,Shear walls,Vertical concrete strain over 0.005,wall_aci_concrete,0.41206,1,9562
 OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1,M0,Loma Prieta,XY,1,Shear walls,Vertical bar strain over 0.01,wall_aci_bars,0.19358,1,6414
@@ -20,6 +21,7 @@ OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,M1,Gorkha,XY,1,Columns,Strain of the confine
 OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,M1,Gorkha,XY,1,Columns,Bending in both directions with axial force over the confined strength,both_axes_use,0.73491,25,193
 OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,M1,Gorkha,XY,1,Columns,Axial force over 0.80 P0,axial_use,0.64071,6,95
 OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,M1,Gorkha,XY,1,Columns,Shear over the real strength of the hoops,column_shear_expected,0.41769,25,193
+OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,M1,Gorkha,XY,1,Joints,Shear over the strength of the joint concrete and its hoops,joint_shear,0.35817,13,149 X
 OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,M1,Gorkha,XY,1,Shear walls,Strain of the confined wall ends,wall_core,0.24679,1,6424
 OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,M1,Gorkha,XY,1,Shear walls,Vertical concrete strain over 0.005,wall_aci_concrete,0.32799,1,6426
 OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,M1,Gorkha,XY,1,Shear walls,Vertical bar strain over 0.01,wall_aci_bars,0.16534,1,8927
@@ -37,6 +39,7 @@ OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,M2,Kocaeli,XY,1,Columns,Strain of the confi
 OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,M2,Kocaeli,XY,1,Columns,Bending in both directions with axial force over the confined strength,both_axes_use,0.6254,25,200
 OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,M2,Kocaeli,XY,1,Columns,Axial force over 0.80 P0,axial_use,0.5982,2,1074
 OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,M2,Kocaeli,XY,1,Columns,Shear over the real strength of the hoops,column_shear_expected,0.39969,25,200
+OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,M2,Kocaeli,XY,1,Joints,Shear over the strength of the joint concrete and its hoops,joint_shear,0.40017,13,109 X
 OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,M2,Kocaeli,XY,1,Shear walls,Strain of the confined wall ends,wall_core,0.2642,1,8928
 OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,M2,Kocaeli,XY,1,Shear walls,Vertical concrete strain over 0.005,wall_aci_concrete,0.37793,1,9562
 OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,M2,Kocaeli,XY,1,Shear walls,Vertical bar strain over 0.01,wall_aci_bars,0.18642,1,6414
@@ -54,6 +57,7 @@ OutriggerBeamsT3_M3_Gorkha_XY_ULS_1,M3,Gorkha,XY,1,Columns,Strain of the confine
 OutriggerBeamsT3_M3_Gorkha_XY_ULS_1,M3,Gorkha,XY,1,Columns,Bending in both directions with axial force over the confined strength,both_axes_use,0.66903,25,193
 OutriggerBeamsT3_M3_Gorkha_XY_ULS_1,M3,Gorkha,XY,1,Columns,Axial force over 0.80 P0,axial_use,0.69715,2,1009
 OutriggerBeamsT3_M3_Gorkha_XY_ULS_1,M3,Gorkha,XY,1,Columns,Shear over the real strength of the hoops,column_shear_expected,0.38793,25,193
+OutriggerBeamsT3_M3_Gorkha_XY_ULS_1,M3,Gorkha,XY,1,Joints,Shear over the strength of the joint concrete and its hoops,joint_shear,0.37071,13,89 Y
 OutriggerBeamsT3_M3_Gorkha_XY_ULS_1,M3,Gorkha,XY,1,Shear walls,Strain of the confined wall ends,wall_core,0.24958,1,6424
 OutriggerBeamsT3_M3_Gorkha_XY_ULS_1,M3,Gorkha,XY,1,Shear walls,Vertical concrete strain over 0.005,wall_aci_concrete,0.3334,1,6426
 OutriggerBeamsT3_M3_Gorkha_XY_ULS_1,M3,Gorkha,XY,1,Shear walls,Vertical bar strain over 0.01,wall_aci_bars,0.16827,1,8926
@@ -71,6 +75,7 @@ OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,M4,Loma Prieta,XY,1,Columns,Strain of t
 OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,M4,Loma Prieta,XY,1,Columns,Bending in both directions with axial force over the confined strength,both_axes_use,0.62791,25,193
 OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,M4,Loma Prieta,XY,1,Columns,Axial force over 0.80 P0,axial_use,0.63461,4,1147
 OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,M4,Loma Prieta,XY,1,Columns,Shear over the real strength of the hoops,column_shear_expected,0.41719,25,200
+OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,M4,Loma Prieta,XY,1,Joints,Shear over the strength of the joint concrete and its hoops,joint_shear,0.39333,13,149 X
 OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,M4,Loma Prieta,XY,1,Shear walls,Strain of the confined wall ends,wall_core,0.24136,1,9568
 OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,M4,Loma Prieta,XY,1,Shear walls,Vertical concrete strain over 0.005,wall_aci_concrete,0.38373,1,9562
 OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,M4,Loma Prieta,XY,1,Shear walls,Vertical bar strain over 0.01,wall_aci_bars,0.17518,1,6414
@@ -90,6 +95,7 @@ OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,M5,Gorkha,XY,1,Columns,Strain of the confine
 OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,M5,Gorkha,XY,1,Columns,Bending in both directions with axial force over the confined strength,both_axes_use,0.58376,14,8
 OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,M5,Gorkha,XY,1,Columns,Axial force over 0.80 P0,axial_use,0.76349,2,1009
 OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,M5,Gorkha,XY,1,Columns,Shear over the real strength of the hoops,column_shear_expected,0.40434,14,48
+OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,M5,Gorkha,XY,1,Joints,Shear over the strength of the joint concrete and its hoops,joint_shear,0.37309,13,49 Y
 OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,M5,Gorkha,XY,1,Shear walls,Strain of the confined wall ends,wall_core,0.2466,1,6424
 OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,M5,Gorkha,XY,1,Shear walls,Vertical concrete strain over 0.005,wall_aci_concrete,0.32641,1,6426
 OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,M5,Gorkha,XY,1,Shear walls,Vertical bar strain over 0.01,wall_aci_bars,0.16992,1,8927
@@ -107,6 +113,7 @@ OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Columns,Strain of the confine
 OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Columns,Bending in both directions with axial force over the confined strength,both_axes_use,0.53268,14,8
 OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Columns,Axial force over 0.80 P0,axial_use,0.74191,2,1009
 OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Columns,Shear over the real strength of the hoops,column_shear_expected,0.35111,14,48
+OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Joints,Shear over the strength of the joint concrete and its hoops,joint_shear,0.33465,13,1023 Y
 OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Shear walls,Strain of the confined wall ends,wall_core,0.25802,1,6424
 OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Shear walls,Vertical concrete strain over 0.005,wall_aci_concrete,0.34057,1,6426
 OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Shear walls,Vertical bar strain over 0.01,wall_aci_bars,0.1703,1,8926
@@ -126,6 +133,7 @@ OutriggerBeamsT3_M0_Chi-Chi_YX_ULS_1,M0,Chi-Chi,YX,1,Columns,Strain of the confi
 OutriggerBeamsT3_M0_Chi-Chi_YX_ULS_1,M0,Chi-Chi,YX,1,Columns,Bending in both directions with axial force over the confined strength,both_axes_use,0.65092,25,199
 OutriggerBeamsT3_M0_Chi-Chi_YX_ULS_1,M0,Chi-Chi,YX,1,Columns,Axial force over 0.80 P0,axial_use,0.56704,4,97
 OutriggerBeamsT3_M0_Chi-Chi_YX_ULS_1,M0,Chi-Chi,YX,1,Columns,Shear over the real strength of the hoops,column_shear_expected,0.40034,13,129
+OutriggerBeamsT3_M0_Chi-Chi_YX_ULS_1,M0,Chi-Chi,YX,1,Joints,Shear over the strength of the joint concrete and its hoops,joint_shear,0.33392,13,89 X
 OutriggerBeamsT3_M0_Chi-Chi_YX_ULS_1,M0,Chi-Chi,YX,1,Shear walls,Strain of the confined wall ends,wall_core,0.23428,1,6480
 OutriggerBeamsT3_M0_Chi-Chi_YX_ULS_1,M0,Chi-Chi,YX,1,Shear walls,Vertical concrete strain over 0.005,wall_aci_concrete,0.36031,1,8262
 OutriggerBeamsT3_M0_Chi-Chi_YX_ULS_1,M0,Chi-Chi,YX,1,Shear walls,Vertical bar strain over 0.01,wall_aci_bars,0.16785,1,8912
@@ -141,6 +149,7 @@ OutriggerBeamsT3_M1_Chi-Chi_YX_ULS_1,M1,Chi-Chi,YX,1,Columns,Strain of the confi
 OutriggerBeamsT3_M1_Chi-Chi_YX_ULS_1,M1,Chi-Chi,YX,1,Columns,Bending in both directions with axial force over the confined strength,both_axes_use,0.66292,25,199
 OutriggerBeamsT3_M1_Chi-Chi_YX_ULS_1,M1,Chi-Chi,YX,1,Columns,Axial force over 0.80 P0,axial_use,0.65855,4,97
 OutriggerBeamsT3_M1_Chi-Chi_YX_ULS_1,M1,Chi-Chi,YX,1,Columns,Shear over the real strength of the hoops,column_shear_expected,0.38261,14,128
+OutriggerBeamsT3_M1_Chi-Chi_YX_ULS_1,M1,Chi-Chi,YX,1,Joints,Shear over the strength of the joint concrete and its hoops,joint_shear,0.38022,13,1023 Y
 OutriggerBeamsT3_M1_Chi-Chi_YX_ULS_1,M1,Chi-Chi,YX,1,Shear walls,Strain of the confined wall ends,wall_core,0.22895,1,6480
 OutriggerBeamsT3_M1_Chi-Chi_YX_ULS_1,M1,Chi-Chi,YX,1,Shear walls,Vertical concrete strain over 0.005,wall_aci_concrete,0.3603,1,8262
 OutriggerBeamsT3_M1_Chi-Chi_YX_ULS_1,M1,Chi-Chi,YX,1,Shear walls,Vertical bar strain over 0.01,wall_aci_bars,0.16027,1,8912
@@ -158,6 +167,7 @@ OutriggerBeamsT3_M2_Chi-Chi_YX_ULS_1,M2,Chi-Chi,YX,1,Columns,Strain of the confi
 OutriggerBeamsT3_M2_Chi-Chi_YX_ULS_1,M2,Chi-Chi,YX,1,Columns,Bending in both directions with axial force over the confined strength,both_axes_use,0.64981,25,199
 OutriggerBeamsT3_M2_Chi-Chi_YX_ULS_1,M2,Chi-Chi,YX,1,Columns,Axial force over 0.80 P0,axial_use,0.57904,4,97
 OutriggerBeamsT3_M2_Chi-Chi_YX_ULS_1,M2,Chi-Chi,YX,1,Columns,Shear over the real strength of the hoops,column_shear_expected,0.38319,13,129
+OutriggerBeamsT3_M2_Chi-Chi_YX_ULS_1,M2,Chi-Chi,YX,1,Joints,Shear over the strength of the joint concrete and its hoops,joint_shear,0.32801,13,129 Y
 OutriggerBeamsT3_M2_Chi-Chi_YX_ULS_1,M2,Chi-Chi,YX,1,Shear walls,Strain of the confined wall ends,wall_core,0.22993,1,6480
 OutriggerBeamsT3_M2_Chi-Chi_YX_ULS_1,M2,Chi-Chi,YX,1,Shear walls,Vertical concrete strain over 0.005,wall_aci_concrete,0.35854,1,8262
 OutriggerBeamsT3_M2_Chi-Chi_YX_ULS_1,M2,Chi-Chi,YX,1,Shear walls,Vertical bar strain over 0.01,wall_aci_bars,0.1646,1,8912
@@ -175,6 +185,7 @@ OutriggerBeamsT3_M3_Chi-Chi_YX_ULS_1,M3,Chi-Chi,YX,1,Columns,Strain of the confi
 OutriggerBeamsT3_M3_Chi-Chi_YX_ULS_1,M3,Chi-Chi,YX,1,Columns,Bending in both directions with axial force over the confined strength,both_axes_use,0.6119,25,199
 OutriggerBeamsT3_M3_Chi-Chi_YX_ULS_1,M3,Chi-Chi,YX,1,Columns,Axial force over 0.80 P0,axial_use,0.66204,4,97
 OutriggerBeamsT3_M3_Chi-Chi_YX_ULS_1,M3,Chi-Chi,YX,1,Columns,Shear over the real strength of the hoops,column_shear_expected,0.41302,14,128
+OutriggerBeamsT3_M3_Chi-Chi_YX_ULS_1,M3,Chi-Chi,YX,1,Joints,Shear over the strength of the joint concrete and its hoops,joint_shear,0.4261,13,1023 Y
 OutriggerBeamsT3_M3_Chi-Chi_YX_ULS_1,M3,Chi-Chi,YX,1,Shear walls,Strain of the confined wall ends,wall_core,0.22809,1,6480
 OutriggerBeamsT3_M3_Chi-Chi_YX_ULS_1,M3,Chi-Chi,YX,1,Shear walls,Vertical concrete strain over 0.005,wall_aci_concrete,0.36231,1,8262
 OutriggerBeamsT3_M3_Chi-Chi_YX_ULS_1,M3,Chi-Chi,YX,1,Shear walls,Vertical bar strain over 0.01,wall_aci_bars,0.16401,1,8912
@@ -192,6 +203,7 @@ OutriggerBeamsT3_M4_Chi-Chi_YX_ULS_1,M4,Chi-Chi,YX,1,Columns,Strain of the confi
 OutriggerBeamsT3_M4_Chi-Chi_YX_ULS_1,M4,Chi-Chi,YX,1,Columns,Bending in both directions with axial force over the confined strength,both_axes_use,0.60636,25,199
 OutriggerBeamsT3_M4_Chi-Chi_YX_ULS_1,M4,Chi-Chi,YX,1,Columns,Axial force over 0.80 P0,axial_use,0.62615,4,1052
 OutriggerBeamsT3_M4_Chi-Chi_YX_ULS_1,M4,Chi-Chi,YX,1,Columns,Shear over the real strength of the hoops,column_shear_expected,0.38561,14,128
+OutriggerBeamsT3_M4_Chi-Chi_YX_ULS_1,M4,Chi-Chi,YX,1,Joints,Shear over the strength of the joint concrete and its hoops,joint_shear,0.39077,13,1023 Y
 OutriggerBeamsT3_M4_Chi-Chi_YX_ULS_1,M4,Chi-Chi,YX,1,Shear walls,Strain of the confined wall ends,wall_core,0.23036,1,6480
 OutriggerBeamsT3_M4_Chi-Chi_YX_ULS_1,M4,Chi-Chi,YX,1,Shear walls,Vertical concrete strain over 0.005,wall_aci_concrete,0.36885,1,8262
 OutriggerBeamsT3_M4_Chi-Chi_YX_ULS_1,M4,Chi-Chi,YX,1,Shear walls,Vertical bar strain over 0.01,wall_aci_bars,0.16775,1,8912
@@ -211,6 +223,7 @@ OutriggerBeamsT3_M5_Chi-Chi_YX_ULS_1,M5,Chi-Chi,YX,1,Columns,Strain of the confi
 OutriggerBeamsT3_M5_Chi-Chi_YX_ULS_1,M5,Chi-Chi,YX,1,Columns,Bending in both directions with axial force over the confined strength,both_axes_use,0.5394,14,128
 OutriggerBeamsT3_M5_Chi-Chi_YX_ULS_1,M5,Chi-Chi,YX,1,Columns,Axial force over 0.80 P0,axial_use,0.73076,4,97
 OutriggerBeamsT3_M5_Chi-Chi_YX_ULS_1,M5,Chi-Chi,YX,1,Columns,Shear over the real strength of the hoops,column_shear_expected,0.41545,14,208
+OutriggerBeamsT3_M5_Chi-Chi_YX_ULS_1,M5,Chi-Chi,YX,1,Joints,Shear over the strength of the joint concrete and its hoops,joint_shear,0.41465,13,1023 Y
 OutriggerBeamsT3_M5_Chi-Chi_YX_ULS_1,M5,Chi-Chi,YX,1,Shear walls,Strain of the confined wall ends,wall_core,0.22445,1,6480
 OutriggerBeamsT3_M5_Chi-Chi_YX_ULS_1,M5,Chi-Chi,YX,1,Shear walls,Vertical concrete strain over 0.005,wall_aci_concrete,0.3785,1,8262
 OutriggerBeamsT3_M5_Chi-Chi_YX_ULS_1,M5,Chi-Chi,YX,1,Shear walls,Vertical bar strain over 0.01,wall_aci_bars,0.17632,1,8912

@@ -48,7 +48,7 @@ def test_bars_and_hoops_come_from_the_published_tables():
     rows = details.rows(beam, "START")
     assert details.bar_text(details.running_section(beam)) == dict(top="3Ø40", bottom="3Ø40", side="6Ø16")
     assert details.bar_text(details.sections()[beam["start"]]) == dict(top="5Ø32", bottom="5Ø32", side="6Ø16")
-    assert value(rows, "Bars", "Top") == "5Ø32" and value(rows, "Bars", "In the running NLTHA") == "earlier bars, top 3Ø40, bottom 3Ø40"
+    assert value(rows, "Bars", "Top") == "5Ø32" and value(rows, "Bars", "In runs before 1 January 2027") == "earlier bars, top 3Ø40, bottom 3Ø40"
     assert value(rows, "Hoops", "Size and spacing") == "Ø10 at 100 mm"
     assert value(rows, "Hoops", "Legs") == "5 across the width, 5 over the depth"
 
@@ -145,12 +145,12 @@ def test_the_source_of_the_curves_is_named():
 
 
 def test_strengths_agree_with_the_table_of_the_run_queue_tab():
-    """One building, one set of strengths: the ranges of the running models are the published ranges."""
+    """One building, one set of strengths: the ranges of the drawn sections are the ones read from the models of the new runs."""
     with (ROOT / "docs/validation/20261231_FINAL_RUNS/Strengths.csv").open(encoding="utf-8-sig", newline="") as file:
         published = {r["element"]: r for r in csv.DictReader(file)}
     found = collections.defaultdict(list)
     curves = details.curves()
-    for name, section in {s["id"]: s for s in details._running().values()}.items():
+    for name, section in {r["id"]: details.section_of_row(r) for r in details._rows(details.BARS / "Sections.csv")}.items():
         kind = "Columns" if section["depth_mm"] == section["width_mm"] else "Beams"
         found[f"{kind} {section['width_mm']:.0f} × {section['depth_mm']:.0f}"].append(curves["sections"][name])
     found["Wall ends 600"] = list(curves["walls"].values())

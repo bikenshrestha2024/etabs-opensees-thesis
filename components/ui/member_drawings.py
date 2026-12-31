@@ -603,7 +603,7 @@ def _loop_axis(ax, x, y, colour, label, width=1.1):
 
 
 def calculated(member, zone="START", running=False):
-    """Calculated loop of a member: x, y, names of both axes and a short text. ``running`` takes the earlier bars of the models in the queue.
+    """Calculated loop of a member: x, y, names of both axes and a short text. ``running`` takes the earlier bars of the runs before 1 January 2027.
 
     [REF docs/source/components/ui/member_drawings.py.md]
     """

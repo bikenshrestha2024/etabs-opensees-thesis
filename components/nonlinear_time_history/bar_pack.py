@@ -15,6 +15,7 @@ from pathlib import Path
 LINEAR = "Linear_Results.json"     # highest use, level and axial force of the linear checks, beside the runs of a trial building
 KEPT = dict(beams=("beam", "zone", "z_m", "use"), beams_present_bars=("beam", "zone", "z_m", "use"), columns=("segment", "z_m", "N_kN"), columns_present_bars=("column", "use"))
 COVER = {"BEAM": 25., "COLUMN": 40.}
+SECOND_BARS = "Line_Bars"          # folder with the bars of the runs from 1 January 2027 on, inside the folder of the queue
 OUTER = 100.                       # mm, the bars of one face stand in at most this height
 
 # 2df5c0bd corrected the installed beam zones after the common queue was prepared.
@@ -102,9 +103,28 @@ def _checked(path, expected):
     return json.loads(raw)
 
 
+def setup_folder(root, digest):
+    """The folder whose setup file a run names: the folder of the queue, or ``Line_Bars`` in it with the second set of bars.
+
+    Without a match the folder of the queue comes back, and the check of the caller names the changed file.
+    [REF docs/source/components/nonlinear_time_history/bar_pack.py.md]
+    """
+    file = Path(root) / SECOND_BARS / "Setup.json"
+    second = file.is_file() and hashlib.sha256(file.read_bytes()).hexdigest() == digest
+    return file.parent if second else Path(root)
+
+
+def bar_set(folder):
+    """``first`` or ``second``: the set of bars that a run used. [REF docs/source/components/nonlinear_time_history/bar_pack.py.md]"""
+    folder = Path(folder)
+    identity = json.loads((folder.parent / "Identity.json").read_bytes())
+    return "second" if setup_folder(folder.parents[2], identity["setup_sha256"]).name == SECOND_BARS else "first"
+
+
 def _common_results(root, folder):
     identity = json.loads((folder.parent / "Identity.json").read_bytes())
     job, binding = identity["job"], identity["binding"]
+    root = setup_folder(root, identity["setup_sha256"])
     setup = _checked(root / "Setup.json", identity["setup_sha256"])
     inputs = _checked(folder / "Inputs.json", identity["inputs_sha256"])
     layout, study = job["layout"], setup["study"]

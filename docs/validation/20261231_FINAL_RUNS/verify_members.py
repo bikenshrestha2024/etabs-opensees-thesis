@@ -2,16 +2,20 @@
 
     python -B docs/validation/20261231_FINAL_RUNS/verify_members.py <outputs folder>
 
-``Bars/<layout>`` in the run folder is written by the check program of the runs from the live model. ``Prepared`` holds the settings that every run
-gets. Each count and setting is compared with what the user asked for, and the script stops at the first difference.
+``Bars/<layout>`` is written by the check program of the runs from the live model, in the folder ``Line_Bars`` for the bars of the runs from 1 January 2027 on.
+``Prepared`` holds the settings that every run gets. Each count and setting is compared with what the user asked for, and the script stops at the first difference.
 [REF docs/validation/20261231_FINAL_RUNS/README.md; docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_setup.py]
 """
 import csv
+import hashlib
 import json
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "20261230_OUTRIGGER_BEAMS"))
+import nonlinear_run
+
 LAYOUTS = [f"M{i}" for i in range(7)]
 BRACES = dict(M0=0, M1=20, M2=0, M3=56, M4=36, M5=112, M6=72)
 DAMPERS = dict(M0=0, M1=0, M2=20, M3=0, M4=20, M5=0, M6=40)
@@ -24,11 +28,18 @@ def load(path):
     return json.loads(path.read_bytes())
 
 
+def prepared_run(root, held, layout):
+    """The settings of a run of this layout that takes the bars in ``held``."""
+    digest = hashlib.sha256((held / "Setup.json").read_bytes()).hexdigest()
+    return next(p.parent for p in sorted(root.glob(f"Prepared/OutriggerBeamsT3_{layout}_*/*/Inputs.json")) if load(p.parents[1] / "Identity.json")["setup_sha256"] == digest)
+
+
 def layout_row(root, layout):
     """Counts of one layout from the ledger of the live model, the design and the prepared run."""
-    model, design = (load(root / "Bars" / layout / n) for n in ("Designed_Reinforcement_In_Model.json", "Reinforcement_Design.json"))
-    checked = load(root / "Linear" / f"T3_{layout}_AISC.json")
-    prepared, = {p.parent for p in root.glob(f"Prepared/OutriggerBeamsT3_{layout}_Chi-Chi_YX_ULS_1/*/Inputs.json")}
+    held = nonlinear_run.bar_folder(root)
+    model, design = (load(held / "Bars" / layout / n) for n in ("Designed_Reinforcement_In_Model.json", "Reinforcement_Design.json"))
+    checked = load(held / "Linear" / f"T3_{layout}_AISC.json")
+    prepared = prepared_run(root, held, layout)
     inputs, config = load(prepared / "Inputs.json"), load(prepared / "Nonlinear_RC_Config.json")
     wrong = {k: config.get(k) for k, v in SETTINGS.items() if config.get(k) != v}
     if wrong:

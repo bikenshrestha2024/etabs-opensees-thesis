@@ -8,7 +8,7 @@ Third tab of the run form. It answers one question: do the sizes hold in every r
 | --- | --- |
 | Sizes and D/C ratios | Size of every member kind, highest use in gravity, ESM and MRSM, highest use in the nonlinear runs with its run and storey, and the decision |
 | Drift, displacement, base shear | Every finished run: top storey displacement, largest storey drift and largest base shear in X and Y, and the highest D/C ratio |
-| D/C ratio by layout | All 19 checks for M0 to M6 |
+| D/C ratio by layout | All checks for M0 to M6, also the shear of the joints |
 | Gravity, ESM and MRSM | Period, base shear, drift and top displacement at ULS and SLS, and the use of every member |
 
 A D/C ratio is demand over limit, and 1.00 is the limit. Choose one earthquake to compare the layouts, because they have different finished runs.
@@ -16,7 +16,8 @@ A D/C ratio is demand over limit, and 1.00 is the limit. Choose one earthquake t
 ## Where the values come from
 
 - **Nonlinear runs:** strain of the confined concrete, real strength of the stirrups, and the limits listed in the [run page](../../../validation/20261231_FINAL_RUNS/README.md#which-strength-decides). Short intervals in one direction. NBC 105:2025 main code §9.3, pp. 45–48, asks for full records.
-- **Gravity, ESM and MRSM:** design strengths of NBC 105:2025 Annex A, pp. 60–80. The displacements are design displacements with P-Delta. The beam values belong to the [continuous bars](../../../validation/20261231_BEAM_BARS/README.md), while the running models have the earlier ones.
+- **Gravity, ESM and MRSM:** design strengths of NBC 105:2025 Annex A, pp. 60–80. The displacements are design displacements with P-Delta. The beam values belong to the [continuous bars](../../../validation/20261231_BEAM_BARS/README.md), as in every run from 1 January 2027 on. The column *Bars* names the runs with the earlier ones.
+- **Highest D/C ratio:** counts the shear left in the wall concrete beside the plate as well. The review window of a run shows that value as a comparison, so its highest ratio can be a little lower, for example 0.66 against 0.70 in M1 Chi-Chi YX.
 - **Drift limits:** 2.5 % at ULS and 0.6 % at SLS, NBC 105:2025 main code §5.5.3, p. 37.
 
 ## Update

@@ -51,6 +51,22 @@ def test_common_rows_of_the_final_sizes(tmp_path):
     assert bar_pack.linear_results(folder)["columns"][0]["N_kN"] == 123.
 
 
+def test_a_run_reads_the_set_of_bars_it_used(tmp_path):
+    """Since 1 January 2027 the queue folder holds a second set of bars in ``Line_Bars``. Older runs keep the first one."""
+    root, folder, source = _case(tmp_path, trial="T3")
+    second = root / bar_pack.SECOND_BARS
+    (second / "Linear").mkdir(parents=True)
+    design = json.loads(source.read_bytes())
+    design["columns_present_bars"][0]["use"] = .41
+    digest = _write(second / "Linear" / source.name, design)
+    setup = json.loads((root / "Setup.json").read_bytes())
+    later = _write(second / "Setup.json", dict(setup, design_sha256={"M2": digest}))
+    assert bar_pack.linear_results(folder)["columns_present_bars"][0]["use"] == .59 and bar_pack.bar_set(folder) == "first"
+    identity = json.loads((folder.parent / "Identity.json").read_bytes())
+    _write(folder.parent / "Identity.json", dict(identity, setup_sha256=later))
+    assert bar_pack.linear_results(folder)["columns_present_bars"][0]["use"] == .41 and bar_pack.bar_set(folder) == "second"
+
+
 def test_common_rows_never_mix_two_trials(tmp_path):
     root, folder, _ = _case(tmp_path, trial="T3", name="T1")
     with pytest.raises(ValueError, match="matching layout"):

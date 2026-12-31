@@ -1,14 +1,14 @@
-run,layout,event,direction,part,start_s,length_s,top_X_mm,top_X_at_s,drift_X_percent,drift_X_storey,base_shear_X_kN,top_Y_mm,top_Y_at_s,drift_Y_percent,drift_Y_storey,base_shear_Y_kN,highest_use,highest_check
-OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1,M0,Loma Prieta,XY,1,4.355,5.5,534.1,4.495,0.8093,16,59630,656.4,2.422,0.9416,21,70556,0.747,Shear walls: residual shear in RC and jamb links over the RC reference
-OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,M1,Gorkha,XY,1,41.785,7.5,363.0,5.398,0.4603,18,60216,662.6,5.355,0.9806,20,77298,0.771,Beams: shear and torsion over the real strength of the hoops
-OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,M2,Kocaeli,XY,1,2.125,7.5,405.9,2.167,0.56,6,66588,578.4,2.342,0.7679,16,55742,0.877,"Dampers: force over the rating, with margins"
-OutriggerBeamsT3_M3_Gorkha_XY_ULS_1,M3,Gorkha,XY,1,41.785,7.5,353.2,7.193,0.4978,7,60539,645.5,5.338,0.9632,21,78069,0.759,Shear walls: residual shear in RC and jamb links over the RC reference
-OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,M4,Loma Prieta,XY,1,4.355,5.5,502.3,4.475,0.7206,17,62092,631.7,5.24,0.9147,22,75333,0.736,Shear walls: residual shear in RC and jamb links over the RC reference
-OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,M5,Gorkha,XY,1,41.785,7.5,338.9,7.168,0.5445,7,58229,611.4,5.273,0.8914,18,85761,0.763,Columns: axial force over 0.80 P0
-OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,41.785,7.5,328.3,7.22,0.4513,7,57644,638.8,5.328,0.9274,19,80878,0.816,"Dampers: force over the rating, with margins"
-OutriggerBeamsT3_M0_Chi-Chi_YX_ULS_1,M0,Chi-Chi,YX,1,34.875,4.0,408.0,3.252,0.6178,6,64209,686.6,2.572,0.857,16,57789,0.709,Beams: shear and torsion over the real strength of the hoops
-OutriggerBeamsT3_M1_Chi-Chi_YX_ULS_1,M1,Chi-Chi,YX,1,34.875,4.0,370.5,3.212,0.6294,6,66519,693.2,2.502,0.876,18,59294,0.7,Shear walls: residual shear in RC and jamb links over the RC reference
-OutriggerBeamsT3_M2_Chi-Chi_YX_ULS_1,M2,Chi-Chi,YX,1,34.875,4.0,397.6,3.247,0.6108,6,64714,676.9,2.555,0.8452,17,58664,0.776,"Dampers: force over the rating, with margins"
-OutriggerBeamsT3_M3_Chi-Chi_YX_ULS_1,M3,Chi-Chi,YX,1,34.875,4.0,351.2,3.165,0.6355,5,68324,700.3,2.475,0.9011,21,59863,0.853,"Shear walls: shear of one pier, plate alone, with safety factors"
-OutriggerBeamsT3_M4_Chi-Chi_YX_ULS_1,M4,Chi-Chi,YX,1,34.875,4.0,371.5,3.215,0.6279,6,67842,685.4,2.512,0.8661,17,59285,0.742,"Dampers: force over the rating, with margins"
-OutriggerBeamsT3_M5_Chi-Chi_YX_ULS_1,M5,Chi-Chi,YX,1,34.875,4.0,335.8,3.192,0.6546,5,69815,681.1,2.467,0.86,16,58640,0.8,"Shear walls: shear of one pier, plate alone, with safety factors"
+run,layout,event,direction,part,bars,start_s,length_s,top_X_mm,top_X_at_s,drift_X_percent,drift_X_storey,base_shear_X_kN,top_Y_mm,top_Y_at_s,drift_Y_percent,drift_Y_storey,base_shear_Y_kN,highest_use,highest_check
+OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1,M0,Loma Prieta,XY,1,earlier,4.355,5.5,534.1,4.495,0.8093,16,59630,656.4,2.422,0.9416,21,70556,0.747,Shear walls: residual shear in RC and jamb links over the RC reference
+OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,M1,Gorkha,XY,1,earlier,41.785,7.5,363.0,5.398,0.4603,18,60216,662.6,5.355,0.9806,20,77298,0.771,Beams: shear and torsion over the real strength of the hoops
+OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,M2,Kocaeli,XY,1,earlier,2.125,7.5,405.9,2.167,0.56,6,66588,578.4,2.342,0.7679,16,55742,0.877,"Dampers: force over the rating, with margins"
+OutriggerBeamsT3_M3_Gorkha_XY_ULS_1,M3,Gorkha,XY,1,earlier,41.785,7.5,353.2,7.193,0.4978,7,60539,645.5,5.338,0.9632,21,78069,0.759,Shear walls: residual shear in RC and jamb links over the RC reference
+OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,M4,Loma Prieta,XY,1,earlier,4.355,5.5,502.3,4.475,0.7206,17,62092,631.7,5.24,0.9147,22,75333,0.736,Shear walls: residual shear in RC and jamb links over the RC reference
+OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,M5,Gorkha,XY,1,earlier,41.785,7.5,338.9,7.168,0.5445,7,58229,611.4,5.273,0.8914,18,85761,0.763,Columns: axial force over 0.80 P0
+OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,earlier,41.785,7.5,328.3,7.22,0.4513,7,57644,638.8,5.328,0.9274,19,80878,0.816,"Dampers: force over the rating, with margins"
+OutriggerBeamsT3_M0_Chi-Chi_YX_ULS_1,M0,Chi-Chi,YX,1,earlier,34.875,4.0,408.0,3.252,0.6178,6,64209,686.6,2.572,0.857,16,57789,0.709,Beams: shear and torsion over the real strength of the hoops
+OutriggerBeamsT3_M1_Chi-Chi_YX_ULS_1,M1,Chi-Chi,YX,1,earlier,34.875,4.0,370.5,3.212,0.6294,6,66519,693.2,2.502,0.876,18,59294,0.7,Shear walls: residual shear in RC and jamb links over the RC reference
+OutriggerBeamsT3_M2_Chi-Chi_YX_ULS_1,M2,Chi-Chi,YX,1,earlier,34.875,4.0,397.6,3.247,0.6108,6,64714,676.9,2.555,0.8452,17,58664,0.776,"Dampers: force over the rating, with margins"
+OutriggerBeamsT3_M3_Chi-Chi_YX_ULS_1,M3,Chi-Chi,YX,1,earlier,34.875,4.0,351.2,3.165,0.6355,5,68324,700.3,2.475,0.9011,21,59863,0.853,"Shear walls: shear of one pier, plate alone, with safety factors"
+OutriggerBeamsT3_M4_Chi-Chi_YX_ULS_1,M4,Chi-Chi,YX,1,earlier,34.875,4.0,371.5,3.215,0.6279,6,67842,685.4,2.512,0.8661,17,59285,0.742,"Dampers: force over the rating, with margins"
+OutriggerBeamsT3_M5_Chi-Chi_YX_ULS_1,M5,Chi-Chi,YX,1,earlier,34.875,4.0,335.8,3.192,0.6546,5,69815,681.1,2.467,0.86,16,58640,0.8,"Shear walls: shear of one pier, plate alone, with safety factors"

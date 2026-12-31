@@ -54,7 +54,7 @@ Resolution rules and the full citation of every source that is not in the master
 | Li et al. 2025 | INDEXED | Li J., He G., Tian J. (2025) Seismic Performance and Flexural Capacity Analysis of Embedded Steel Plate Composite Shear Wall Structure with Fiber-Reinforced Concrete in the Plastic Hinge Zone, Buildings 15(2):291, doi:10.3390/buildings15020291 | `wall_steel_plates` (1) |
 | Liu et al. 2022 | INDEXED | Liu D., van den Boom S.J., Simone A., Aragón A.M. (2022) An interface-enriched generalized finite element formulation for locking-free coupling of non-conforming discretizations and contact, Computational Mechanics 70:477–499, doi:10.1007/s00466-022-02159-w | `core_wall_history` (1) |
 | Mander et al. 1988 | INDEXED | Mander J.B., Priestley M.J.N., Park R. (1988) Theoretical stress-strain model for confined concrete, J. Struct. Eng. 114(8):1804-1826, doi:10.1061/(ASCE)0733-9445(1988)114:8(1804) | `building_exploratory` (4), `designed_reinforcement` (2), `material_states` (1), `research_building_materials` (2) |
-| NBC105-2025 | REGISTER | DUDBC (Government of Nepal) NBC 105:2025 Seismic Design of Buildings in Nepal (Second Revision); clause numbers as cited in this repository, verify against the DUDBC copy | `building_exploratory` (7), `composite_shear` (2), `damped_outrigger` (2), `damping_regions` (5), `depth650_sections` (1), `designed_reinforcement` (3), `direct_existing_model` (1), `nbc105_2025_audit` (8), `nbc105_horizontal_input` (4), `peak_window` (1), `record_demands` (8), `report_tables` (1), `research_building_materials` (4), `result_book` (2), `runner_and_gui` (2), `seismomatch_audit` (3), `soil_c_nltha_suite` (2), `soil_c_physics_preflight` (4), `thesis_quality` (1), `variant_comparison` (2), `wall_boundary_mapping` (4), `wall_coupling_checks` (3), `wall_steel_plates` (1), `window_study` (1) |
+| NBC105-2025 | REGISTER | DUDBC (Government of Nepal) NBC 105:2025 Seismic Design of Buildings in Nepal (Second Revision); clause numbers as cited in this repository, verify against the DUDBC copy | `building_exploratory` (7), `composite_shear` (2), `damped_outrigger` (2), `damping_regions` (5), `depth650_sections` (1), `designed_reinforcement` (3), `direct_existing_model` (1), `joint_shear` (1), `nbc105_2025_audit` (8), `nbc105_horizontal_input` (4), `peak_window` (1), `record_demands` (8), `report_tables` (1), `research_building_materials` (4), `result_book` (2), `runner_and_gui` (2), `seismomatch_audit` (3), `soil_c_nltha_suite` (2), `soil_c_physics_preflight` (4), `thesis_quality` (1), `variant_comparison` (2), `wall_boundary_mapping` (4), `wall_coupling_checks` (3), `wall_steel_plates` (1), `window_study` (1) |
 | Newmark 1959 | INDEXED | Newmark N.M. (1959) A method of computation for structural dynamics, J. Eng. Mech. Div., ASCE 85(EM3):67-94, doi:10.1061/JMCEA3.0000098 | `outrigger_rom` (2), `runner_and_gui` (2) |
 | OpenSees documentation | OFFICIAL_DOCUMENTATION | OpenSees and OpenSeesPy documentation, https://opensees.github.io/OpenSeesDocumentation/ ; framework paper McKenna F. (2011) doi:10.1109/MCSE.2011.66 is L028 | `building_exploratory` (4), `concretecm_correction` (1), `core_wall_history` (2), `coupling_beam_probe` (2), `damped_nltha_input_register` (1), `damping_regions` (6), `device_recording` (2), `failure_evidence` (4), `full_recorders` (2), `ground_acceleration` (3), `literature_demo` (7), `literature_materials` (1), `material_source_sets` (2), `nbc105_horizontal_input` (5), `one_storey_wall_probe` (2), `pilot_recording` (2), `research_building_materials` (3), `runner_and_gui` (8), `step_performance` (1), `taylor_native_research` (1), `taylor_uls_pilot` (1), `wall_steel_plates` (1) |
 | OpenSeesPy documentation | OFFICIAL_DOCUMENTATION | OpenSeesPy documentation, https://openseespydoc.readthedocs.io/en/latest/ | `designed_reinforcement` (1) |
@@ -80,7 +80,7 @@ None.
 |---|---|---|---|---|---|
 | `aci_wall_shear` | 169 | 13 | yes | ACI 318-25, ASCE/SEI 7-22 | 11 |
 | `active_timing` | 195 | 2 | yes | - | 2 |
-| `bar_pack` | 152 | 7 | yes | IS 456:2000 | 6 |
+| `bar_pack` | 172 | 9 | yes | IS 456:2000 | 8 |
 | `batch_execution` | 335 | 9 | none: process scheduling and input-hash binding; no literature basis | - | 8 |
 | `buckling_braces` | 247 | 14 | yes | ANSI/AISC 341-22, ANSI/AISC 342-22, ANSI/AISC 360-22, L053, L323 | 10 |
 | `building_exploratory` | 1962 | 33 | yes | Charney 2008, Christopoulos & Filiatrault 2006, L031, L045, L046, L299, L300, L301, LATBSDC 2020, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, PEER TBI 2017, R01, Uang & Bertero 1990, Zareian & Medina 2010 | 16 |
@@ -106,6 +106,7 @@ None.
 | `full_recorders` | 499 | 9 | yes | OpenSees documentation | 7 |
 | `ground_acceleration` | 86 | 3 | yes | OpenSees documentation | 0 |
 | `headless_run_tab` | 210 | 8 | yes | - | 8 |
+| `joint_shear` | 67 | 4 | yes | NBC105-2025 | 3 |
 | `literature_demo` | 355 | 10 | yes | OpenSees documentation | 3 |
 | `literature_materials` | 41 | 3 | yes | OpenSees documentation, PEER 2015/12, R01 | 1 |
 | `lot_comparison` | 1446 | 6 | yes | - | 6 |

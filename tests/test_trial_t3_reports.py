@@ -172,6 +172,43 @@ def test_runs_of_the_queue_have_reviews_too(closed, tmp_path):
     assert not t3.applies(tmp_path / "OutriggerBeams/T3/Linear/Runs/a/b") and not t3.applies(tmp_path / "OutriggerBeams/T1/Nonlinear_M0_M6/Runs/a/b")
 
 
+def test_a_run_with_the_second_set_of_bars_has_its_own_setup(closed):
+    """New runs from 1 January 2027 name the setup file in ``Line_Bars``. A setup file with another content is still refused."""
+    place = closed.parents[2]
+    (place / "Line_Bars").mkdir()
+    (place / "Setup.json").rename(place / "Line_Bars/Setup.json")
+    (place / "Setup.json").write_text("{}")
+    assert t3.read(closed)["layout"] == "M2"
+    (place / "Line_Bars/Setup.json").write_text("{}")
+    with pytest.raises(ValueError, match="Setup.json"):
+        t3.read(closed)
+
+
+def test_columns_in_both_directions_and_joints_come_from_the_results_of_the_queue(closed):
+    place = closed.parents[2].with_name("Nonlinear_M0_M6") / "Results"
+    place.mkdir(parents=True)
+    line = dict(run=closed.parent.name, layout="M2", event="Kocaeli", direction="XY", part="1", member="Columns", compared="Bending", check="both_axes_use", use="0.61", storey="1", place="77")
+    _save_rows(place / "Checks.csv", [line, dict(line, member="Joints", check="joint_shear", use="1.2", storey="13", place="89 Y"), dict(line, run="another", use="9")])
+    data = t3.read(closed)
+    found = {r["member"]: r for r in data["rows"] if r.get("key") in ("both_axes_use", "joint_shear")}
+    assert (found["Columns"]["status"], found["Columns"]["ratio"], found["Columns"]["location"]) == ("WITHIN", "0.610", "S1 / 77")
+    assert found["Joints"]["status"] == "OVER" and "Annex A" in found["Joints"]["basis"] and data["over"] == 2
+    assert not {r["check"] for r in data["rows"] if r["status"] == "GAP"} & {"Axial and biaxial interaction", "Joint demand"}
+
+
+def test_the_window_says_pass_or_fail_and_calls_a_comparison_a_comparison():
+    """A comparison value above 1 is no failure. The words of the window must say so."""
+    row = lambda status, key="a", basis="Screen": dict(status=status, key=key, basis=basis, ratio="0.5", member="Beams", check=key)
+    good = [row("WITHIN"), row("REVIEW", "ref", "Reference"), row("ROUND", "ref2", "Reference")]
+    assert trial_review.verdict(good) == ("PASS", "All 1 deciding checks are inside their limits. 2 comparison values are at or above 1. They are no failure.")
+    assert trial_review.verdict(good + [row("OVER")])[0] == "FAIL" and "1 of 2 deciding checks" in trial_review.verdict(good + [row("OVER")])[1]
+    assert trial_review.verdict(good + [row("GAP")]) == ("OPEN", "All 1 deciding checks with a value are inside their limits. 1 has no value yet. 2 comparison values are at or above 1. They are no failure.")
+    assert trial_review.verdict([row("ROUND")])[0] == "OPEN"                                       # a deciding value that is rounded to the limit
+    assert trial_review.result_of(good[1]) == "Comparison, no failure" == trial_review.result_of(good[2]) and trial_review.result_of(good[0]) == "Pass"
+    order = [r["key"] for r in trial_review.in_order([row("REVIEW", "ref"), row("WITHIN", "ok"), row("GAP", "gap"), row("OVER", "bad"), row("NA", "none")])]
+    assert order == ["bad", "gap", "ok", "ref", "none"]
+
+
 def test_frozen_plate_catalogue_and_mixed_versions(closed):
     current = t3.read(closed)
     assert current["plate_basis"] == "1.1 Fy"
@@ -242,7 +279,7 @@ def test_local_checks_office_and_open_limits(closed, monkeypatch):
     assert t3.office(closed, "xlsx") == t3.report_files(closed)[2]
     monkeypatch.setattr(trial_review, "_current_sources", lambda root: {})
     label = trial_review.Catalogue().label({"folder": closed})
-    assert "1 over" in label and "1 refs" in label and "≈1" in label
+    assert label.startswith("FAIL · 1 over, highest 1.") and "refs" not in label
     states = {closed: "Interval done"}
     (row,) = list(damper_review._review_rows(None, states, current=True))
     assert row[0:2] == ("M2 T3 critical", "Kocaeli XY") and row[-2:] == ("1.349", "—")
@@ -301,3 +338,12 @@ def test_unrelated_csv_and_wrong_direction_rejected(closed):
     _write(card, dict(json.loads(card.read_bytes()), layout="M1"))
     with pytest.raises(ValueError, match="report card"):
         t3.read(closed)
+
+
+def test_the_list_says_pass_and_the_highest_value_only():
+    """The user read "0 over · 6 refs · 1 ≈1 · 2 gaps" as failing members. A comparison never enters the short text."""
+    row = lambda status, ratio, **k: dict(status=status, ratio=ratio, role="screen", **k)
+    rows = [row("WITHIN", "0.776"), row("WITHIN", "0.650"), row("REVIEW", "1.790")]
+    assert trial_review.short(rows) == "PASS · highest 0.776"
+    assert trial_review.short([*rows, row("GAP", "")]) == "OPEN · highest 0.776, 1 without a value"
+    assert trial_review.short([*rows, row("OVER", "1.120")]) == "FAIL · 1 over, highest 1.120"

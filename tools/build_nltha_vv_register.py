@@ -73,6 +73,7 @@ UNMAPPED = {
     "member_windows_report.py": "Chooses the seconds of the short trials and writes their tables. It adds no acceptance.",
     "window_study.py": "Places the short trials on the linear modes. It gives no member force and no acceptance.",
     "bar_pack.py": "Rearranges a verified bar pack for the result tables. It chooses no bar and changes no run.",
+    "joint_shear.py": "Compares the shear of beam-column joints in saved runs with their strength. A screen, not acceptance.",
     "run_health.py": "Reads saved runs and says where they stand. It adds no analysis and no acceptance.",
     "designed_reinforcement.py": "Puts calculated bars into the nonlinear sections. Checked on one column section and short trials only.",
     "result_book.py": "Draws saved results of research runs. It adds no analysis and no acceptance.",

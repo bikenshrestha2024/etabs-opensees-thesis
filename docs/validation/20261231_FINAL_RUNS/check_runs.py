@@ -4,7 +4,8 @@
 
 Every finished run is read once and its values are kept in ``QuickResults/Sizes/Checks.csv``. ``Results.csv`` beside it has one row for each check with the
 largest value of every earthquake and direction. ``size_report.py`` adds the response of the runs and the sizes. A value of 1 is the limit. Concrete counts with its hoops, steel with its real yield
-strength, and a member that may yield is judged by strain or rotation. The checks are those of the first seven runs (``review_runs.MEASURES``).
+strength, and a member that may yield is judged by strain or rotation. The checks are those of the first seven runs (``review_runs.MEASURES``), and the shear
+of every beam-column joint from the saved forces (``joint_shear.py``).
 [REF docs/validation/20261231_NONLINEAR_STRENGTH/README.md; docs/validation/20261230_CONFINED_STRENGTH/README.md]
 """
 from __future__ import annotations
@@ -17,9 +18,10 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-sys.path[:0] = [str(ROOT), str(HERE.parent / "20261231_NONLINEAR_STRENGTH"), str(HERE.parent / "20261230_CONFINED_STRENGTH")]
+sys.path[:0] = [str(ROOT), str(HERE), str(HERE.parent / "20261231_NONLINEAR_STRENGTH"), str(HERE.parent / "20261230_CONFINED_STRENGTH")]
 FOLDER = HERE / "QuickResults/Sizes"
 PLACES = "OutriggerBeams/T3/Critical", "OutriggerBeams/T3/Nonlinear_M0_M6"       # the first seven runs, and the queue
+JOINTS = "Joints", "Shear over the strength of the joint concrete and its hoops", "joint_shear"
 FIELDS = "run", "layout", "event", "direction", "part", "member", "compared", "check", "use", "storey", "place"
 
 
@@ -82,17 +84,47 @@ def read(job):
     return review_runs.read(job)["rows"]
 
 
+def joint(top):
+    """The joint with the highest shear of one run. ``top`` is the folder of the run with Finished.json."""
+    from components.nonlinear_time_history import bar_pack, joint_shear, member_histories, report_tables
+
+    top = Path(top)
+    folder = top / json.loads((top / "Finished.json").read_bytes())["run"]
+    identity, card = json.loads((top / "Identity.json").read_bytes()), json.loads((folder / "Inputs.json").read_bytes())
+    data = folder / "NONLINEAR_RC" / card["plan"]["orientation"]
+    pack = json.loads((folder / "Reinforcement_Design.json").read_bytes())
+    arm = {k: joint_shear.lever_arm(float(s["depth_mm"]), json.loads(s["fibres_y_z_mm_area_mm2"])) for k, s in pack["sections"].items() if s["kind"] == "BEAM"}
+    arms = {i: arm[p["matched_id"]] for p in pack["frame_map"] if p["kind"] == "BEAM" for i in p["indices"]}
+    # The first seven runs have the first set of bars too, so the linear check of the queue holds for them.
+    place = bar_pack.setup_folder(top.parents[2] / Path(PLACES[1]).name, identity["setup_sha256"])
+    linear = json.loads((place / "Linear" / f"T3_{card['layout']}_AISC.json").read_bytes())
+    if linear["model_sha256"] != card["model_sha256"]:
+        raise ValueError(f"{top.name}: the linear check belongs to another model.")
+    base = json.loads((data / "Full_Recorder_Index.json").read_bytes())["frame_tag_base"]
+    return max(joint_shear.rows(member_histories.SavedHistories(data), report_tables.payload(dict(folder=folder))["frames"], linear["joints_present_bars"], arms, base), key=lambda r: r["use"])
+
+
+def joints_of(tops):
+    """``joint`` for several runs at a time."""
+    with ProcessPoolExecutor(3) as pool:
+        return list(pool.map(joint, tops))
+
+
 def update(outputs, folder=FOLDER):
     """Read the runs that are new and write both tables into ``folder``. The published rows are the start of a new folder. Gives all rows."""
+    import column_runs
     import confined_columns as cc
     import review_runs
 
     outputs = Path(outputs).resolve()
     kept = max(saved(folder / "Checks.csv"), saved(FOLDER / "Checks.csv"), key=len)
     known = {r["run"] for r in kept}
-    new = [r for place in PLACES for r in cc.final_runs(outputs, place) if r["job"] not in known]
+    finished = [r for place in PLACES for r in column_runs.finished(outputs, place)]
+    new = [r for r in finished if r["job"] not in known]
     if new:
-        held = cc.cages(outputs, new[0])
+        held = {}
+        for r in {r["bars"]: r for r in new}.values():                 # one run for each set of bars. The new cages have other names
+            held.update(column_runs.cages(outputs, r))
         with ProcessPoolExecutor(4) as pool:
             slanted = cc.surfaces(held, pool)
             bent = list(pool.map(cc._bend, [(k, g, c, n, s) for k, (s, _) in held.items() for g in cc.GRADES for c in (False, True) for n in cc.axial_forces(s)]))
@@ -102,11 +134,19 @@ def update(outputs, folder=FOLDER):
             axial.append(row["axial_kN"]), moment.append(row["moment_kNm"])
         limits = {k: cc.axial_limit(s, 45.) for k, (s, _) in held.items()}
         with ProcessPoolExecutor(2) as pool:
-            ends = list(pool.map(cc.compare, [(outputs, r, curves, limits, slanted) for r in new]))
+            ends = list(pool.map(column_runs.compare, [(outputs, r, curves, limits, slanted) for r in new]))
             checks = list(pool.map(read, [outputs / r["place"] / "Runs" / r["job"] / "Finished.json" for r in new]))
         for r, columns, rows in zip(new, ends, checks, strict=True):
             part = r["job"].rsplit("_", 1)[1]
             kept += [dict(run=r["job"], layout=r["layout"], event=r["event"], direction=r["axis"], part=part, **row) for row in largest(rows, review_runs.MEASURES, cc.run_row(r["job"], columns))]
+    jointed = {r["run"] for r in kept if r["check"] == JOINTS[2]}
+    late = [r for r in finished if r["job"] not in jointed]
+    for r, top in zip(late, joints_of([outputs / r["place"] / "Runs" / r["job"] for r in late]) if late else (), strict=True):
+        same = next(k for k in kept if k["run"] == r["job"])
+        kept.append({k: same[k] for k in FIELDS[:5]} | dict(zip(("member", "compared", "check"), JOINTS)) | dict(use=round(top["use"], 5), storey=str(top["storey"]), place=f"{top['member']} {top['direction']}"))
+    runs, order = list(dict.fromkeys(r["run"] for r in kept)), [m[2] for m in review_runs.MEASURES]
+    order.insert(max(k for k, m in enumerate(review_runs.MEASURES) if m[0] == "Columns") + 1, JOINTS[2])
+    kept.sort(key=lambda r: (runs.index(r["run"]), order.index(r["check"])))
     if kept:
         folder.mkdir(parents=True, exist_ok=True)
         write(folder / "Checks.csv", kept, FIELDS)

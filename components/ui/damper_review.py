@@ -294,7 +294,7 @@ def _review_rows(root, states, *, current=False):
         try:
             local = t3.read(folder)
             plate = next((r["ratio"] for r in local["rows"] if r.get("key") == "plate_use"), "—")
-            status = local["summary"] + (f" · {local['near']} ≈1" if local["near"] else "")
+            status = trial_review.short(local["rows"]) if local["screens"] else local["summary"]
             yield (*name, status, *(str(local[k]) for k in ("screens", "over", "refs", "gaps")), plate, "—")
         except t3.Pending as exc:
             yield (*name, str(exc), *("—",) * 6)
@@ -579,9 +579,9 @@ class ReviewPanel:
         panes = ttk.Panedwindow(self.box, orient="vertical")
         panes.pack(fill="both", expand=True)
         for text, titles, height in (
-            ("Completed intervals   ·   T3 local ratios are rounded. Open the run on Progress for checks and Office files. Amber marks references or gaps.",
-             ("Trial", "Motion", "Review", "Screens", "Over", "Refs > 1", "Gaps", "Plate ref.", "PMM sample"), 9),
-            ("Loma Prieta M0–M3 only   ·   Plate mm at S1 / S2 / S6. See Sizing by storey for all nine intervals.",
+            ("Finished runs   ·   Final sizes and T3 critical have the sizes of today, all others are earlier trials. Only Over counts as a failure. A comparison above 1 is none.",
+             ("Trial", "Motion", "Review", "Screens", "Over", "Comparisons > 1", "No value", "Plate comparison", "PMM sample"), 9),
+            ("Earlier trial, kept as a record: Loma Prieta M0–M3 with other plates   ·   Plate mm at S1 / S2 / S6. Today: 55 mm in S1 to S5 and 36 mm above.",
              ("Option at saved forces", "M2 ratio¹", "Max M0–M3", "Stress case", "Weight or PMM bound"), 9),
             ("Installed members   ·   Elastic / building NLTHA screen maxima. Dash means no separate ratio.",
              ("Family", "M2", "M4", "M6"), 8)):

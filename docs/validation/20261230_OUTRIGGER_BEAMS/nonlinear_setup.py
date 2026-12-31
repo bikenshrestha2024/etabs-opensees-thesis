@@ -6,9 +6,12 @@ Every other beam, column, wall and coupling beam keeps the bars of the present b
     python -B docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_setup.py <outputs folder> <member design, for example T1_AISC.json>
     python -B docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_setup.py <outputs folder> --all <folder with M0 to M6 and Tables>
     python -B docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_setup.py <outputs folder> --final <folder with M0 to M6 and Tables>
+    python -B docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_setup.py <outputs folder> --second <folder with M0 to M6 and Tables>
 
 The second form prepares all seven layouts with one set of bars in the folder Nonlinear_M0_M6. Every member must pass in every layout first.
 The third form does the same for the final sizes (Trial 3) and gives the folder its own copy of the solver code of this repository.
+The fourth form puts a second set of bars for the same building into the folder ``Line_Bars`` of the queue. New runs take it, and older runs keep the first set.
+Its Setup.json is written last, after check_adapter.py compared the bars of all seven models with the tables.
 [REF NBC105-2025 Annex A 4.1.2-4.1.3, printed pp. 60-64; IS 456:2000 26.3.2; docs/validation/20261229_REVIEW42/Adapter/README.md; README.md beside this file]
 """
 import csv
@@ -16,8 +19,10 @@ import hashlib
 import importlib.util
 import json
 import math
+import os
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 
 HERE = Path(__file__).resolve().parent
@@ -263,6 +268,65 @@ def setup_all(outputs, results):
     return result
 
 
+def second_adapter(text, table_hash, frame_hash):
+    """The adapter of the first set of bars with the new tables. It lies one folder deeper, and everything else stays."""
+    old = lambda key: next(line for line in text.splitlines() if line.startswith(key + " = "))
+    return swap(text, [(old("TABLE_HASH"), f'TABLE_HASH = "{table_hash}"'), (old("FRAME_HASH"), f'FRAME_HASH = "{frame_hash}"'),
+                       ('engine = HERE.parent / "Engine"', 'engine = HERE.parents[1] / "Engine"')])
+
+
+def checked_bars(outputs, here, layout):
+    """Put the bars into the model of one layout and compare every fibre and hinge with the tables. No solver runs."""
+    settings = dict(os.environ, PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1")
+    settings.pop("PYTHONPATH", None)
+    return subprocess.Popen([sys.executable, "-B", str(here / "Adapter/check_adapter.py"), STUDY, layout, str(here / "Bars" / layout), "--outputs", str(outputs)], env=settings,
+                            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf8", creationflags=0x08000000 if os.name == "nt" else 0)
+
+
+def setup_second(outputs, results):
+    """New bars for the building of the queue. Every member must pass with them in every layout, and the models, the solver and the settings stay."""
+    import nonlinear_run
+
+    trial, label, layouts = outputs / BASE, STUDY[-2:], [f"M{i}" for i in range(7)]
+    root = trial / ALL
+    here = root / nonlinear_run.SECOND_BARS
+    if not (root / "Setup.json").is_file():
+        raise ValueError("The first set of bars is missing.")
+    if here.exists():
+        raise ValueError("The second set of bars exists already.")
+    first = json.loads((root / "Setup.json").read_bytes())
+    designs = {m: json.loads((results / m / f"{label}_{m}_AISC.json").read_bytes()) for m in layouts}
+    all_pass(designs)
+    for m in layouts:
+        if designs[m]["model_sha256"] != first["cases"][m]["model_sha256"]:
+            raise ValueError(f"{m}: the check belongs to another model.")
+    for name, digest in json.loads((results / "Tables/Digest.json").read_bytes()).items():
+        if sha(results / "Tables" / name) != digest:
+            raise ValueError(f"The bar table {name} changed after the check.")
+    shutil.copytree(results / "Tables", here / "Adapter/Tables")
+    frames, hashes = load("frame40", outputs / "Study40/Frames/frame40.py"), set()
+    for m in layouts:
+        sections = frames.read_sections(here / "Adapter/Tables", json.loads((trial / "Cases" / m / PINNED[0]).read_bytes()))
+        hashes.add(frames.digest({k: frames.signature(v) for k, v in sections.items()}))
+    frame_hash, = hashes                                                                        # the same section on the same member in every layout
+    table_hash = sha(here / "Adapter/Tables/Digest.json")
+    for name in ("Pins.json", "check_adapter.py"):
+        shutil.copyfile(root / "Adapter" / name, here / "Adapter" / name)
+    (here / "Adapter/matched_sections.py").write_text(second_adapter((root / "Adapter/matched_sections.py").read_text("utf8"), table_hash, frame_hash), "utf8", newline="")
+    (here / "Linear").mkdir()
+    (here / "Bars").mkdir()
+    for m in layouts:
+        shutil.copyfile(results / m / f"{label}_{m}_AISC.json", here / "Linear" / f"{label}_{m}_AISC.json")
+    for m, check in [(m, checked_bars(outputs, here, m)) for m in layouts]:
+        said, _ = check.communicate()
+        print(said.strip()[-300:], flush=True)
+        if check.returncode or not (here / "Bars" / m / "Verified.json").is_file():
+            raise ValueError(f"{m}: the bars of the model differ from the table.")
+    result = dict(first, frame_sha256=frame_hash, table_sha256=table_hash, design_sha256={m: sha(here / "Linear" / f"{label}_{m}_AISC.json") for m in layouts})
+    (here / "Setup.json").write_text(json.dumps(result, indent=2) + "\n", "utf8", newline="")
+    return result
+
+
 def setup(outputs, design_file):
     root = outputs / BASE
     here, design, built = root / "Nonlinear/Adapter", json.loads(design_file.read_bytes()), json.loads((root / "Built.json").read_bytes())
@@ -292,7 +356,7 @@ def setup(outputs, design_file):
 
 
 if __name__ == "__main__":
-    whole = sys.argv[2] in ("--all", "--final")
-    if sys.argv[2] == "--final":
+    whole = {"--all": setup_all, "--final": setup_all, "--second": setup_second}.get(sys.argv[2], setup)
+    if sys.argv[2] in ("--final", "--second"):
         use_final()
-    print(json.dumps((setup_all if whole else setup)(Path(sys.argv[1]).resolve(), Path(sys.argv[-1]).resolve())))
+    print(json.dumps(whole(Path(sys.argv[1]).resolve(), Path(sys.argv[-1]).resolve())))

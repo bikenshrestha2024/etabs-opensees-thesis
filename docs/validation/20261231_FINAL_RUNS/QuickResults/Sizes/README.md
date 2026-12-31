@@ -8,7 +8,7 @@
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Beams | 650 × 1,050 mm; 650 × 950 mm in storeys 14–24; 950 × 1,150 mm in storeys 12–13 and 25 | 0.98 | 0.77 | Keep | Shear and torsion over the real strength of the hoops | M1 Gorkha XY | 13 |
 | Columns | 1,300 × 1,300 mm | 0.74 | 0.76 | Keep | Axial force over 0.80 P0 | M5 Gorkha XY | 2 |
-| Joints | Column bars and hoops of the joint | 0.94 | — | Keep | — | — | — |
+| Joints | Column bars and hoops of the joint | 0.94 | 0.43 | Keep | Shear over the strength of the joint concrete and its hoops | M0 Loma Prieta XY | 13 |
 | Shear walls | 600 mm thick, M45 | 0.90 | 0.85 | Keep | Shear of one pier, plate alone, with safety factors | M3 Chi-Chi YX | 13 |
 | Steel plates | 55 mm in storeys 1–5; 36 mm in storeys 6–25 | — | 0.41 | Keep | Vertical strain over the wall limits | M0 Loma Prieta XY | 1 |
 | Coupling beams | 600 × 1,500 mm, diagonal bars | 0.94 | 0.31 | Keep | Rotation over the start of strength loss | M5 Chi-Chi YX | 4 |
@@ -18,21 +18,21 @@
 
 ## Drift, displacement, base shear
 
-| Layout | Earthquake | Way | Part | Seconds | Top X (mm) | Top Y (mm) | Drift X (%) | Drift Y (%) | Base shear X (kN) | Base shear Y (kN) | Highest D/C | Of |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| M0 | Loma Prieta | XY | 1 | 5.5 | 534 | 656 | 0.81 | 0.94 | 59,630 | 70,556 | 0.75 | Shear walls: residual shear in RC and jamb links over the RC reference |
-| M4 | Loma Prieta | XY | 1 | 5.5 | 502 | 632 | 0.72 | 0.91 | 62,092 | 75,333 | 0.74 | Shear walls: residual shear in RC and jamb links over the RC reference |
-| M1 | Gorkha | XY | 1 | 7.5 | 363 | 663 | 0.46 | 0.98 | 60,216 | 77,298 | 0.77 | Beams: shear and torsion over the real strength of the hoops |
-| M3 | Gorkha | XY | 1 | 7.5 | 353 | 646 | 0.50 | 0.96 | 60,539 | 78,069 | 0.76 | Shear walls: residual shear in RC and jamb links over the RC reference |
-| M5 | Gorkha | XY | 1 | 7.5 | 339 | 611 | 0.54 | 0.89 | 58,229 | 85,761 | 0.76 | Columns: axial force over 0.80 P0 |
-| M6 | Gorkha | XY | 1 | 7.5 | 328 | 639 | 0.45 | 0.93 | 57,644 | 80,878 | 0.82 | Dampers: force over the rating, with margins |
-| M2 | Kocaeli | XY | 1 | 7.5 | 406 | 578 | 0.56 | 0.77 | 66,588 | 55,742 | 0.88 | Dampers: force over the rating, with margins |
-| M0 | Chi-Chi | YX | 1 | 4.0 | 408 | 687 | 0.62 | 0.86 | 64,209 | 57,789 | 0.71 | Beams: shear and torsion over the real strength of the hoops |
-| M1 | Chi-Chi | YX | 1 | 4.0 | 370 | 693 | 0.63 | 0.88 | 66,519 | 59,294 | 0.70 | Shear walls: residual shear in RC and jamb links over the RC reference |
-| M2 | Chi-Chi | YX | 1 | 4.0 | 398 | 677 | 0.61 | 0.85 | 64,714 | 58,664 | 0.78 | Dampers: force over the rating, with margins |
-| M3 | Chi-Chi | YX | 1 | 4.0 | 351 | 700 | 0.64 | 0.90 | 68,324 | 59,863 | 0.85 | Shear walls: shear of one pier, plate alone, with safety factors |
-| M4 | Chi-Chi | YX | 1 | 4.0 | 372 | 685 | 0.63 | 0.87 | 67,842 | 59,285 | 0.74 | Dampers: force over the rating, with margins |
-| M5 | Chi-Chi | YX | 1 | 4.0 | 336 | 681 | 0.65 | 0.86 | 69,815 | 58,640 | 0.80 | Shear walls: shear of one pier, plate alone, with safety factors |
+| Layout | Earthquake | Way | Part | Bars | Seconds | Top X (mm) | Top Y (mm) | Drift X (%) | Drift Y (%) | Base shear X (kN) | Base shear Y (kN) | Highest D/C | Of |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| M0 | Loma Prieta | XY | 1 | earlier | 5.5 | 534 | 656 | 0.81 | 0.94 | 59,630 | 70,556 | 0.75 | Shear walls: residual shear in RC and jamb links over the RC reference |
+| M4 | Loma Prieta | XY | 1 | earlier | 5.5 | 502 | 632 | 0.72 | 0.91 | 62,092 | 75,333 | 0.74 | Shear walls: residual shear in RC and jamb links over the RC reference |
+| M1 | Gorkha | XY | 1 | earlier | 7.5 | 363 | 663 | 0.46 | 0.98 | 60,216 | 77,298 | 0.77 | Beams: shear and torsion over the real strength of the hoops |
+| M3 | Gorkha | XY | 1 | earlier | 7.5 | 353 | 646 | 0.50 | 0.96 | 60,539 | 78,069 | 0.76 | Shear walls: residual shear in RC and jamb links over the RC reference |
+| M5 | Gorkha | XY | 1 | earlier | 7.5 | 339 | 611 | 0.54 | 0.89 | 58,229 | 85,761 | 0.76 | Columns: axial force over 0.80 P0 |
+| M6 | Gorkha | XY | 1 | earlier | 7.5 | 328 | 639 | 0.45 | 0.93 | 57,644 | 80,878 | 0.82 | Dampers: force over the rating, with margins |
+| M2 | Kocaeli | XY | 1 | earlier | 7.5 | 406 | 578 | 0.56 | 0.77 | 66,588 | 55,742 | 0.88 | Dampers: force over the rating, with margins |
+| M0 | Chi-Chi | YX | 1 | earlier | 4.0 | 408 | 687 | 0.62 | 0.86 | 64,209 | 57,789 | 0.71 | Beams: shear and torsion over the real strength of the hoops |
+| M1 | Chi-Chi | YX | 1 | earlier | 4.0 | 370 | 693 | 0.63 | 0.88 | 66,519 | 59,294 | 0.70 | Shear walls: residual shear in RC and jamb links over the RC reference |
+| M2 | Chi-Chi | YX | 1 | earlier | 4.0 | 398 | 677 | 0.61 | 0.85 | 64,714 | 58,664 | 0.78 | Dampers: force over the rating, with margins |
+| M3 | Chi-Chi | YX | 1 | earlier | 4.0 | 351 | 700 | 0.64 | 0.90 | 68,324 | 59,863 | 0.85 | Shear walls: shear of one pier, plate alone, with safety factors |
+| M4 | Chi-Chi | YX | 1 | earlier | 4.0 | 372 | 685 | 0.63 | 0.87 | 67,842 | 59,285 | 0.74 | Dampers: force over the rating, with margins |
+| M5 | Chi-Chi | YX | 1 | earlier | 4.0 | 336 | 681 | 0.65 | 0.86 | 69,815 | 58,640 | 0.80 | Shear walls: shear of one pier, plate alone, with safety factors |
 
 ## Gravity, ESM and MRSM
 
@@ -67,6 +67,7 @@
 | Columns | Bending in both directions with axial force over the confined strength | **0.73** | M1 Gorkha XY | 25 |
 | Columns | Axial force over 0.80 P0 | **0.76** | M5 Gorkha XY | 2 |
 | Columns | Shear over the real strength of the hoops | **0.44** | M0 Loma Prieta XY | 25 |
+| Joints | Shear over the strength of the joint concrete and its hoops | **0.43** | M0 Loma Prieta XY | 13 |
 | Shear walls | Strain of the confined wall ends | **0.26** | M2 Kocaeli XY | 1 |
 | Shear walls | Vertical concrete strain over 0.005 | **0.41** | M0 Loma Prieta XY | 1 |
 | Shear walls | Vertical bar strain over 0.01 | **0.19** | M0 Loma Prieta XY | 1 |
@@ -93,8 +94,8 @@
 
 ## Notes
 
-- The running models have the earlier beam bars. The gravity, ESM and MRSM values of the beams belong to the new continuous bars.
-- Dampers take no force in ESM and MRSM, and the plates are not checked there. Joints are not checked in the nonlinear runs.
+- Every run names its bars. New runs have the continuous beam bars with a stirrup leg for each bar, earlier runs the set before. The sizes are the same. Gravity, ESM and MRSM belong to the new bars.
+- Dampers take no force in ESM and MRSM, and the plates are not checked there.
 - The layouts have different finished runs. Compare them within one earthquake.
 - The runs are short intervals in one direction. They are sizing trials and no design approval.
 

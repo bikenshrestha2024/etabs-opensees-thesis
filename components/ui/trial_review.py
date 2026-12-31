@@ -14,9 +14,61 @@ from components.ui import plate_comparison as catalog, trial_t3_reports as t3
 
 _ERRORS = (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError, OverflowError, csv.Error)
 _B21_IDENTITY = "491554e12702f4e7b0484351ef4a05695126ebd33450f743a5be02dc70b10ad0"
-_NAMES = {"REVIEW": "Ref. > 1", "REFERENCE": "Ref. ≤ 1", "WITHIN": "Within screen",
-          "OVER": "Over screen", "NA": "Not installed", "SAMPLED": "Sampled PMM",
-          "GAP": "Missing data", "ROUND": "1.000 rounded"}
+_NAMES = {"REVIEW": "Comparison, no failure", "REFERENCE": "Comparison", "WITHIN": "Pass",
+          "OVER": "FAIL", "NA": "Not installed", "SAMPLED": "Sampled",
+          "GAP": "No value yet", "ROUND": "At the limit"}
+
+
+def _compared(row):
+    """True for a value that stands beside the checks for information and decides nothing."""
+    return row["status"] in ("REVIEW", "REFERENCE") or (row["status"] == "ROUND" and row["basis"].startswith("Reference"))
+
+
+def result_of(row):
+    """The word of the column Result. [REF docs/source/components/ui/trial_review.py.md]"""
+    return _NAMES["REVIEW"] if row["status"] == "ROUND" and _compared(row) else _NAMES[row["status"]]
+
+
+def verdict(rows):
+    """PASS, FAIL or OPEN for one run, and one or two sentences that say why.
+
+    Only the deciding checks count. A comparison above 1 is no failure, for example the shear of a wall as if it had no steel plate.
+    [REF docs/source/components/ui/trial_review.py.md]
+    """
+    of = lambda *names: [r for r in rows if r["status"] in names and not _compared(r)]
+    over, edge, gaps = of("OVER"), of("ROUND"), of("GAP")
+    checks, above = len(of("WITHIN")) + len(over) + len(edge), sum(r["status"] in ("REVIEW", "ROUND") and _compared(r) for r in rows)
+    if over:
+        text = f"{len(over)} of {checks} deciding checks {'is' if len(over) == 1 else 'are'} over the limit."
+    elif edge:
+        text = f"{len(edge)} of {checks} deciding checks {'is' if len(edge) == 1 else 'are'} at the limit after rounding."
+    else:
+        text = f"All {checks} deciding checks {'with a value ' if gaps else ''}are inside their limits."
+    if gaps:
+        text += f" {len(gaps)} {'has' if len(gaps) == 1 else 'have'} no value yet."
+    if above:
+        text += f" {above} comparison value{'s are' if above > 1 else ' is'} at or above 1. {'They are' if above > 1 else 'It is'} no failure."
+    return "FAIL" if over else "OPEN" if edge or gaps or not checks else "PASS", text
+
+
+def short(rows):
+    """The verdict of one run for a list, with the highest deciding ratio. Comparisons stay in the window of the run.
+
+    [REF docs/source/components/ui/trial_review.py.md]
+    """
+    own = [r for r in rows if r["status"] in ("WITHIN", "OVER", "ROUND") and not _compared(r)]
+    over, gaps = sum(r["status"] == "OVER" for r in own), sum(r["status"] == "GAP" and not _compared(r) for r in rows)
+    text = f"highest {max((r['ratio'] for r in own), key=float)}" if own else "no value yet"
+    return f"{verdict(rows)[0]} · " + (f"{over} over, " if over else "") + text + (f", {gaps} without a value" if gaps else "")
+
+
+def in_order(rows):
+    """Failures first, then missing values, the deciding checks from the highest ratio down, the comparisons and members that this layout does not have.
+
+    [REF docs/source/components/ui/trial_review.py.md]
+    """
+    place = lambda r: 3 if _compared(r) else {"OVER": 0, "ROUND": 1, "GAP": 1, "NA": 4}.get(r["status"], 2)
+    return sorted(rows, key=lambda r: (place(r), -float(r["ratio"] or 0)))
 
 
 def _report_root():
@@ -197,8 +249,7 @@ class Catalogue:
                 result = t3.read(folder)
                 if not result["screens"]:
                     return result["summary"]
-                return (f"Local · {result['over']} over · {result['refs']} refs · "
-                        f"{result['near']} ≈1 · {result['gaps']} gaps")
+                return short(result["rows"])
             except t3.Pending as exc:
                 return str(exc)
             except _ERRORS:
@@ -239,7 +290,7 @@ def show(parent, name, saved):
                 return parent.show_gorkha_checks()
             return messagebox.showinfo(title, "No indexed member review for this trial yet.", parent=parent)
         if local:
-            rows, pmm = source["rows"], None
+            rows, pmm = in_order(source["rows"]), None
         elif not _matches(saved, source) or (folder / "Failed.json").exists():
             raise ValueError("The run differs from the published receipt.")
         else:
@@ -278,16 +329,21 @@ def show(parent, name, saved):
     for label, ext in (("Word", "docx"), ("Excel", "xlsx")):
         state = "disabled" if local and ext not in source["files"] else "normal"
         ttk.Button(top, text=label, command=lambda e=ext: open_report(e), state=state).pack(side="right", padx=4)
-    flags = tk.BooleanVar(child, True)
+    flags = tk.BooleanVar(child, not local)
     counts = [sum(r["status"] == status for r in rows) for status in ("WITHIN", "OVER", "REVIEW")]
     detail_note = ("Column interaction is listed separately." if pmm else
                    f"{source['gaps']} gaps   ·   Column interaction included.")
     if local:
-        detail_note = (f"{source['near']} rounded to 1.000   ·   {source['gaps']} gaps   ·   "
-                       f"Local summary   ·   Plate {source.get('plate_basis') or 'basis unavailable'}")
-    ttk.Label(box, text=f"Short interval   ·   {counts[0]} within screen   ·   {counts[1]} over screen   ·   "
-                        f"{counts[2]} references above 1   ·   {detail_note}",
-              foreground="#09576b").pack(anchor="w", pady=(8, 4))
+        detail_note = f"Real strength of steel and confined concrete   ·   Plate {source.get('plate_basis') or 'basis unavailable'}"
+    if local:
+        state, why = verdict(rows)
+        ttk.Label(box, text=f"{state}   ·   {why}", font=("Segoe UI", 11, "bold"), wraplength=1100,
+                  foreground={"PASS": "#1b7a3d", "FAIL": "#8d2316"}.get(state, "#754000")).pack(anchor="w", pady=(8, 2))
+        line = f"Short interval   ·   {detail_note}"
+    else:
+        line = (f"Short interval   ·   {counts[0]} within screen   ·   {counts[1]} over screen   ·   "
+                f"{counts[2]} comparison values above 1, no failure   ·   {detail_note}")
+    ttk.Label(box, text=line, foreground="#09576b").pack(anchor="w", pady=(2, 4))
     columns = ("Member", "Check", "Result", "Ratio", "Location")
     panel = ttk.Frame(box)
     panel.pack(fill="both", expand=True)
@@ -301,6 +357,7 @@ def show(parent, name, saved):
     grid.pack(fill="both", expand=True)
     grid.tag_configure("review", background="#fff0cb", foreground="#754000")
     grid.tag_configure("over", background="#fce1dd", foreground="#8d2316")
+    grid.tag_configure("compared", foreground="#6b7f89")
     basis = ttk.Label(box, wraplength=955)
     basis.pack(anchor="w", pady=(8, 0))
     if pmm:
@@ -318,26 +375,26 @@ def show(parent, name, saved):
         for i, r in enumerate(rows):
             status = r["status"]
             over = status == "OVER" or (status == "SAMPLED" and float(r["ratio"]) > 1)
-            tag = "over" if over else "review" if status in ("REVIEW", "GAP", "ROUND") else ""
-            if flags.get() and not tag:
+            tag = "over" if over else "compared" if local and _compared(r) else "review" if status in ("REVIEW", "GAP", "ROUND") else ""
+            if flags.get() and tag in ("", "compared"):
                 continue
             value = r["ratio"] or "—"
             if not local and r["ratio"]:
                 value = f"{float(r['ratio']):.6f}"
             grid.insert("", "end", iid=str(i), tags=(tag,), values=(
-                r["member"], r["check"], _NAMES[status], value, r["location"]))
+                r["member"], r["check"], result_of(r), value, r["location"]))
         if grid.get_children():
             grid.selection_set(grid.get_children()[0])
             detail()
         else:
-            basis.configure(text="No flagged rows in this view.")
+            basis.configure(text="No failure and no missing value.")
 
     grid.bind("<<TreeviewSelect>>", detail)
-    ttk.Checkbutton(top, text="Flags or gaps" if local else "Above 1 or missing", variable=flags,
+    ttk.Checkbutton(top, text="Only failures and missing values" if local else "Above 1 or missing", variable=flags,
                     command=populate).pack(side="right", padx=10)
     if local:
-        foot = (f"{source['states']} accepted states   ·   Local T3 maxima rounded to three decimals. "
-                "1.000 needs review. Column interaction and joints remain open. No indexed review or design approval.")
+        foot = (f"{source['states']} accepted states   ·   A comparison shows another way to look at a force, for example a wall as if it had no steel plate. "
+                "It decides nothing. This is a sizing trial and no design approval.")
     else:
         sampled, states = (pmm["sampled"], pmm["states"]) if pmm else (source["samples"], source["states"])
         foot = (f"Sampled column interaction   ·   {sampled} of {states} steps   ·   "

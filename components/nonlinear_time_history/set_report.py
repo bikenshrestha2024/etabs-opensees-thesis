@@ -326,8 +326,8 @@ def _markdown(table, columns, link=None):
     return lines
 
 
-def write_page(found, target, *, runs):
-    """Write the page of the set into ``target``. ``runs`` is the path from there to the pages of the runs.
+def write_page(found, target, *, runs, note=""):
+    """Write the page of the set into ``target``. ``runs`` is the path from there to the pages of the runs, ``note`` one more sentence about the models.
 
     [REF docs/source/components/nonlinear_time_history/set_report.py.md]
     """
@@ -347,7 +347,7 @@ def write_page(found, target, *, runs):
     pick = lambda name, *skip: [c for c in made[name].columns if c.key not in skip]
     marks = [(r, r["folder"].name) for r in _ready(found) if (r["folder"] / run_page.EARTHQUAKE).is_file()]
     lines = [f"# {found['event']}: M0 to M6 side by side", "", f"**{_state(found)}** {_verdict(found)}", "",
-             "These are short sizing trials and no full records of NBC 105:2025 main code §9.3, printed pp. 45–48. It is a research result and no design approval.", "",
+             "These are short sizing trials and no full records of NBC 105:2025 main code §9.3, printed pp. 45–48. It is a research result and no design approval.", "", *((note, "") if note else ()),
              "## Calculated part of the earthquake", "", *(f"- {line}" for line in _span(found)), ""]
     for direction in found["directions"]:
         name = next((n for r, n in marks if r["direction"] == direction), None)

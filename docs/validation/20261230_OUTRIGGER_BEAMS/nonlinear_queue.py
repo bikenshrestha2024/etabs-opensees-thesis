@@ -3,7 +3,7 @@
     python -B docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_queue.py <outputs folder>                    lists the runs and their state, starts nothing
     python -B docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_queue.py <outputs folder> --run --workers 4  starts them, needs the go-ahead of the user
 
-``--final`` takes the runs with the final sizes (Trial 3) instead: YX before XY, and earthquakes without a finished run on these sizes first.
+``--final`` takes the runs with the final sizes (Trial 3) instead: YX and XY of one earthquake together, and earthquakes without a finished run on these sizes first.
 One set is one earthquake in one direction with M0 to M6. A new run starts when a place is free, memory and disk have room and no file PAUSE_STARTS lies in the folder.
 A stopped or failed run is named and not started again, and after two failures in a row nothing new starts. A finished run is compressed in place, and its content is compared first.
 Every run is prepared before its start, which compares all its settings. The PC may be hibernated at any time: the solvers stop with it and go on after it wakes.
@@ -39,12 +39,15 @@ def ordered(jobs):
 
 
 def ordered_final(jobs):
-    """The runs with the final sizes. YX comes first, then earthquakes without a finished run, then the interval that adds most to the largest demands."""
+    """The runs with the final sizes, one earthquake after the other in YX and then in XY, so that both directions of M0 to M6 are complete early.
+
+    Earthquakes without a finished run come first, and among them the one whose YX interval adds most to the largest demands.
+    """
     from components.nonlinear_time_history import peak_window
 
     tested = {event for _, event in FINISHED}
     rows = [r for r in ordered(jobs) if r["orientation"] == "YX" or r["part"] > 1 or (r["layout"], r["event"]) not in FINISHED]
-    return sorted(rows, key=lambda r: (r["orientation"] != "YX", r["event"] in tested, peak_window.rank(r["event"], r["orientation"]), r["part"], r["layout"]))
+    return sorted(rows, key=lambda r: (r["event"] in tested, peak_window.rank(r["event"], "YX"), r["orientation"] != "YX", r["part"], r["layout"]))
 
 
 def rows_of(jobs):

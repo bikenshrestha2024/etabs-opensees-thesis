@@ -95,8 +95,8 @@ def table(data, view, earthquake=ALL):
                 [(r["member"], r["size"], _show(r["linear_use"], ".2f"), _show(r["nonlinear_use"], ".2f"), r["decision"], r["check"] or "—", r["run"] or "—", r["storey"] or "—") for r in data["Sizes"]])
     if view == VIEWS[1]:
         rows = sorted(_chosen(data, earthquake), key=lambda r: (sets(data).index(_set(r)), int(r["part"]), r["layout"]))
-        return (("Layout", "Earthquake", "Way", "Part", "Seconds", "Top X (mm)", "Top Y (mm)", "Drift X (%)", "Drift Y (%)", "Base shear X (kN)", "Base shear Y (kN)", "Highest D/C", "Of"),
-                [(r["layout"], r["event"], r["direction"], r["part"], _show(r["length_s"], ".1f"), *(_show(r[f"{q}_{a}_{u}"], f) for q, u, f in (("top", "mm", ",.0f"), ("drift", "percent", ".2f"), ("base_shear", "kN", ",.0f"))
+        return (("Layout", "Earthquake", "Way", "Part", "Bars", "Seconds", "Top X (mm)", "Top Y (mm)", "Drift X (%)", "Drift Y (%)", "Base shear X (kN)", "Base shear Y (kN)", "Highest D/C", "Of"),
+                [(r["layout"], r["event"], r["direction"], r["part"], r.get("bars", ""), _show(r["length_s"], ".1f"), *(_show(r[f"{q}_{a}_{u}"], f) for q, u, f in (("top", "mm", ",.0f"), ("drift", "percent", ".2f"), ("base_shear", "kN", ",.0f"))
                   for a in "XY"), _show(r["highest_use"], ".2f"), r["highest_check"]) for r in rows])
     if view == VIEWS[2]:
         names, values = by_layout(data, earthquake)

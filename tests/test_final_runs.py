@@ -27,16 +27,14 @@ def matrix():
             for event, counts in EVENTS.items() for order, count in zip(("XY", "YX"), counts) for part in range(1, count + 1) for i in range(7)]
 
 
-def test_final_runs_take_yx_first_and_begin_with_earthquakes_without_a_run(final):
+def test_final_runs_finish_both_directions_of_one_earthquake_first(final):
+    """The user asked on 1 January 2027 for YX and XY of the same earthquake together, so that a set is complete early."""
     rows = nonlinear_queue.rows_of(matrix())
-    sets = list(dict.fromkeys((r["orientation"], r["event"]) for r in rows))
-    untested = {"Chi-Chi", "Northridge", "Hector Mine", "Kobe", "Landers"}
-    assert [o for o, _ in sets] == ["YX"] * 8 + ["XY"] * 8
-    assert {e for _, e in sets[:5]} == {e for _, e in sets[8:13]} == untested
-    assert sets[0] == ("YX", "Chi-Chi")                                             # the interval with the largest demands among them
+    sets = list(dict.fromkeys((r["event"], r["orientation"]) for r in rows))
+    assert sets == [(e, o) for e in ("Chi-Chi", "Northridge", "Hector Mine", "Kobe", "Landers", "Gorkha", "Loma Prieta", "Kocaeli") for o in ("YX", "XY")]
     assert [r["layout"] for r in rows[:7]] == [f"M{i}" for i in range(7)]
-    hector = [r["part"] for r in rows if (r["event"], r["orientation"]) == ("Hector Mine", "YX")]
-    assert hector == [1] * 7 + [2] * 7                                              # one earthquake is completed before the next one
+    hector = [(r["orientation"], r["part"]) for r in rows if r["event"] == "Hector Mine"]
+    assert hector == [("YX", 1)] * 7 + [("YX", 2)] * 7 + [("XY", 1)] * 7 + [("XY", 2)] * 7
 
 
 def test_the_seven_finished_runs_are_not_repeated(final):
@@ -71,6 +69,43 @@ def test_the_adapter_reads_the_solver_code_beside_it(final):
     assert '"]==132' not in check and 'pier_ends_confined_beyond_the_design"]==0' in check
     runner = nonlinear_setup.runner_text((nonlinear_setup.HERE / "nonlinear_run.py").read_text("utf8"))
     assert 'STUDY, BASE = "OutriggerBeamsT3", "OutriggerBeams/T3"' in runner
+
+
+def test_new_runs_take_the_second_set_of_bars(tmp_path):
+    """The runs before 1 January 2027 keep the first set. The second one counts from the moment its Setup.json is there."""
+    assert nonlinear_run.bar_folder(tmp_path) == tmp_path
+    (tmp_path / nonlinear_run.SECOND_BARS / "Adapter").mkdir(parents=True)
+    assert nonlinear_run.bar_folder(tmp_path) == tmp_path
+    (tmp_path / nonlinear_run.SECOND_BARS / "Setup.json").write_text("{}")
+    assert nonlinear_run.bar_folder(tmp_path) == tmp_path / nonlinear_run.SECOND_BARS
+
+
+def test_the_second_adapter_differs_only_in_its_tables_and_its_place(final):
+    source = nonlinear_setup.ROOT / "docs/validation/20261229_REVIEW42/Adapter/matched_sections.py"
+    first = nonlinear_setup.own_engine(nonlinear_setup.adapter_text(source.read_text("utf8"), "a" * 64, "b" * 64, "c" * 64))
+    second = nonlinear_setup.second_adapter(first, "d" * 64, "e" * 64)
+    other = [(x, y) for x, y in zip(first.splitlines(), second.splitlines(), strict=True) if x != y]
+    assert [y.strip() for _, y in other] == [f'TABLE_HASH = "{"d" * 64}"', f'FRAME_HASH = "{"e" * 64}"', 'engine = HERE.parents[1] / "Engine"']
+
+
+def test_the_second_set_of_bars_needs_the_same_building(final, tmp_path):
+    """Another model, another solver or a member that does not pass is refused before a file is written."""
+    with pytest.raises(ValueError, match="first set"):
+        nonlinear_setup.setup_second(tmp_path, tmp_path / "Checked")
+    root = tmp_path / nonlinear_setup.BASE / nonlinear_setup.ALL
+    root.mkdir(parents=True)
+    (root / "Setup.json").write_text(json.dumps(dict(cases={f"M{i}": dict(model_sha256="m") for i in range(7)})))
+    use = dict(use=.9, reason="")
+    for i in range(7):
+        folder = tmp_path / f"Checked/M{i}"
+        folder.mkdir(parents=True)
+        (folder / f"T3_M{i}_AISC.json").write_text(json.dumps(dict({k: [use] for k in nonlinear_setup.CHECKED}, model_sha256="other" if i == 3 else "m")))
+    with pytest.raises(ValueError, match="M3: the check belongs to another model"):
+        nonlinear_setup.setup_second(tmp_path, tmp_path / "Checked")
+    (tmp_path / "Checked/M5/T3_M5_AISC.json").write_text(json.dumps(dict({k: [dict(use, use=1.01)] for k in nonlinear_setup.CHECKED}, model_sha256="m")))
+    with pytest.raises(ValueError, match="M5: 1 of beams_present_bars do not pass"):
+        nonlinear_setup.setup_second(tmp_path, tmp_path / "Checked")
+    assert not (root / nonlinear_run.SECOND_BARS).exists()
 
 
 def test_every_solver_file_is_pinned(tmp_path):
@@ -146,6 +181,70 @@ def test_the_member_check_reads_the_runs_of_both_folders_and_keeps_earlier_rows(
     assert "Over the limit" in check_runs.page(rows) and "Every member is inside" in check_runs.page(rows[:1])
     check_runs.write(tmp_path / "Checks.csv", rows, check_runs.FIELDS)
     assert check_runs.saved(tmp_path / "Checks.csv") == rows
+
+
+def test_every_finished_run_gets_its_joints(tmp_path, monkeypatch):
+    """Runs that were judged before the joint check get it too, and it stands behind the columns."""
+    import importlib.util
+
+    folder = Path(nonlinear_queue.__file__).parents[1]
+    sys.path[:0] = [str(folder / "20261231_FINAL_RUNS"), str(folder / "20261230_CONFINED_STRENGTH"), str(folder / "20261231_NONLINEAR_STRENGTH")]
+    import column_runs
+    spec = importlib.util.spec_from_file_location("final_check_runs", folder / "20261231_FINAL_RUNS/check_runs.py")
+    check_runs = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(check_runs)
+    row = dict(run="a", layout="M1", event="Gorkha", direction="XY", part="1", member="Beams", compared="Shear", check="beam_shear_expected", use=.77, storey="5", place="287")
+    columns, walls = dict(row, member="Columns", check="axial_use", use=.6), dict(row, member="Shear walls", check="wall_core", use=.4)
+    monkeypatch.setattr(check_runs, "FOLDER", tmp_path / "published")
+    (tmp_path / "published").mkdir()
+    check_runs.write(tmp_path / "published/Checks.csv", [row, columns, walls], check_runs.FIELDS)
+    monkeypatch.setattr(column_runs, "finished", lambda outputs, place: [dict(job="a", place=place)] if place == check_runs.PLACES[1] else [])
+    monkeypatch.setattr(check_runs, "joints_of", lambda tops: [dict(use=.46, storey=13, member="1023", direction="Y") for _ in tops])
+    kept = check_runs.update(tmp_path, tmp_path / "new")
+    assert [r["member"] for r in kept] == ["Beams", "Columns", "Joints", "Shear walls"]
+    assert kept[2]["check"] == "joint_shear" and kept[2]["use"] == .46 and kept[2]["event"] == "Gorkha" and kept[2]["place"] == "1023 Y"
+    assert check_runs.update(tmp_path, tmp_path / "new") == check_runs.saved(tmp_path / "new/Checks.csv")                 # nothing is read twice
+
+
+def test_column_cages_are_known_by_their_bars_and_every_interval_is_read(tmp_path):
+    """The new cages have the same bars in other places, so they have other names. Hector Mine and Kobe have a second interval."""
+    sys.path.insert(0, str(Path(nonlinear_queue.__file__).parents[1] / "20261231_FINAL_RUNS"))
+    import column_runs
+
+    def cage(counts):
+        return dict(kind="COLUMN", fibres_y_z_mm_area_mm2=json.dumps([[0, 0, 3.141592653589793 * d * d / 4] for d, n in counts for _ in range(n)]))
+
+    design = dict(sections=dict(a=cage([(36, 20)]), b=cage([(36, 48)]), c=cage([(40, 44), (36, 12)]), d=cage([(36, 28)]), e=dict(kind="BEAM", fibres_y_z_mm_area_mm2="[]")))
+    assert column_runs.cage_names(design) == dict(a="20Ø36", d="28Ø36", b="48Ø36", c="12Ø36 + 44Ø40")
+    with pytest.raises(ValueError, match="cage"):
+        column_runs.cage_names(dict(sections=dict(a=cage([(36, 24)]))))
+    top = tmp_path / "Q/Runs/T3_M1_Kobe_YX_ULS_2"
+    top.mkdir(parents=True)
+    (top / "Finished.json").write_text("{}")
+    (top / "Identity.json").write_text(json.dumps(dict(job=dict(layout="M1", design_table_sha256="t", plan=dict(event="Kobe", orientation="YX", peak_part=2)))))
+    row, = column_runs.finished(tmp_path, "Q")
+    assert (row["layout"], row["event"], row["axis"], row["part"], row["bars"]) == ("M1", "Kobe", "YX", 2, "t")
+
+
+def test_the_page_of_an_earthquake_names_the_bars_of_its_runs(tmp_path):
+    """Northridge YX has the earlier beam bars in M0 to M4 and the new ones in M5 and M6. The reader must see that."""
+    import hashlib
+
+    import nonlinear_publish
+
+    (tmp_path / "Line_Bars").mkdir()
+    (tmp_path / "Line_Bars/Setup.json").write_text("new")
+    new = hashlib.sha256(b"new").hexdigest()
+    rows = [dict(layout=f"M{k}", event="Northridge", orientation="YX", part=1, length_s=1.) for k in range(7)]
+    for k, row in enumerate(rows):
+        top = tmp_path / "Runs" / nonlinear_queue.run_name(row)
+        (top / "run").mkdir(parents=True)
+        (top / "Finished.json").write_text('{"run": "run"}')
+        (top / "Identity.json").write_text(json.dumps(dict(setup_sha256=new if k > 4 else "old")))
+    text = nonlinear_publish.bar_note(tmp_path, rows, "Northridge")
+    assert "YX: M0, M1, M2, M3, M4 with the earlier beam bars, M5, M6 with the new" in text
+    assert nonlinear_publish.bar_note(tmp_path, rows[5:], "Northridge").startswith("All finished runs have the new")
+    assert nonlinear_publish.bar_note(tmp_path, rows, "Kobe") == ""
 
 
 def test_every_finished_run_gets_a_local_review(tmp_path, monkeypatch):

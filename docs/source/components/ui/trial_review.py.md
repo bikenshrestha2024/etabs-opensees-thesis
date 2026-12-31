@@ -4,7 +4,7 @@ The M5 Gorkha XY shortcut is restricted to the four registered comparison folder
 
 [Module](../../../../components/ui/trial_review.py) · [Monitor](trial_runs.py.md) · [Tests](../../tests/test_trial_runs.py.md)
 
-Double-click a completed trial or select **Member checks**. Amber marks comparisons above one or missing data. The sampled column check uses axial force and both moments at the same time. Clear **Above 1 or missing** to view every group. A blank ratio means the member is absent or the evidence is missing, as indicated in the Result column. Select a row to read its basis.
+Double-click a completed trial or select **Member checks**. For a run with the final sizes `verdict` writes PASS, FAIL or OPEN above the table. Only deciding checks count. A comparison above 1, for example the shear of a wall as if it had no steel plate, is named *Comparison, no failure* and stands in grey at the end. The list of runs shows `short`, the verdict with the highest deciding ratio, for example *PASS · highest 0.776*. Amber marks comparisons above one or missing data. The sampled column check uses axial force and both moments at the same time. Clear **Above 1 or missing** to view every group. A blank ratio means the member is absent or the evidence is missing, as indicated in the Result column. Select a row to read its basis.
 
 The viewer verifies the indexed TrialSources table, four file hashes for the chosen run and the checks and column tables in the report index. A mismatched run, active case or incomplete receipt has no final results. The Excel and Word buttons check each file before opening it. New trials need their own indexed binding after the interval has been audited.
 

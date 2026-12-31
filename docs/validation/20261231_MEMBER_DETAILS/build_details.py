@@ -33,8 +33,10 @@ def load(path):
 
 
 def record(root, layout):
-    """Folder with the record of one working or finished run of a layout. [REF README.md beside this file]"""
-    found = [p.parent for p in sorted(root.glob(f"Nonlinear_M0_M6/Runs/*_{layout}_*/*/NONLINEAR_RC/[XY][XY]/Designed_Reinforcement_In_Model.json"))]
+    """Folder with the record of one run of a layout with the first set of bars. The tables compare the new bars with it. [REF README.md beside this file]"""
+    from components.nonlinear_time_history.bar_pack import bar_set
+
+    found = [p.parent for p in sorted(root.glob(f"Nonlinear_M0_M6/Runs/*_{layout}_*/*/NONLINEAR_RC/[XY][XY]/Designed_Reinforcement_In_Model.json")) if bar_set(p.parents[2]) == "first"]
     return found[0]
 
 
