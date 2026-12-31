@@ -66,7 +66,7 @@ On 31 December 2026 the user decided to keep the model as it is and to state thi
 
 > Connections are designed to stay elastic and are not modelled. Their flexibility will be studied by varying the damper spring stiffness.
 >
-> Steel braces are modelled as pinned between work points, without rigid end zones. This tends to underestimate their stiffness and their strength after buckling (Rahmani Qeranqayeh and Vasseghi, 2019).
+> Steel braces are modelled as pinned between work points, without rigid end zones. This tends to underestimate their stiffness and their strength after buckling (Rahmani Qeranqayeh and Vasseghi, 2019). A linear check of layout M5 with 35 % stiffer braces, the upper limit for rigid ends, raised the largest brace force by 17 % and shortened the first period by 1.2 %. All members stayed within their limits.
 
 Reference: Rahmani Qeranqayeh, M. and Vasseghi, A. (2019). Evaluation of concentric braced frame modeling methods. 8th International Conference on Seismology and Earthquake Engineering (SEE8), IIEES, Tehran, 11–13 November 2019, paper SM-05510277. No DOI. Project paper L428.
 
@@ -75,7 +75,7 @@ Still open for the first sentence: the damper ends follow the maker of the dampe
 
 What the paper supports (L428, PDF pp. 1–2, no printed page numbers): in OpenSees models of one tested steel frame of two storeys, pinned gussets underestimate the brace strength, and models without rigid end zones are too weak. It prints no percentages and does not name the stiffness.
 The stiffness follows from the lengths: the model uses 4.84 m between work points and the clear length is 3.57 m, so with rigid ends the brace would be about 35 % stiffer. M2 has no steel braces and is not affected.
-A linear check of M5 with braces 35 % stiffer gives 17 % more force in the outrigger and belt braces, 1.2 % less first period and no member over its limit. The brace use rises from 0.69 to 0.81. See [stiffer braces](../20261231_STIFFER_BRACES/README.md).
+A linear check of M5 with braces 35 % stiffer gives 17 % more force in the outrigger and belt braces, 1.2 % less first period and no member over its limit. The brace use rises from 0.69 to 0.81. The check covers M5 at ULS and no time history. See [stiffer braces](../20261231_STIFFER_BRACES/README.md).
 
 ## Checks of the joints
 
