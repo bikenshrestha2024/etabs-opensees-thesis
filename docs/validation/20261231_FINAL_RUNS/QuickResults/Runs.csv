@@ -1,3 +1,4 @@
 layout,event,direction,length_s,accepted_steps,top_X_mm,top_X_at_s,top_Y_mm,top_Y_at_s,drift_X_percent,drift_Y_percent,base_shear_X_kN,base_shear_Y_kN,wall_storey_use,wall_pier_use,coupling_rotation_rad,members
 M0,Chi-Chi,YX,4.0,1658,408.0,3.252,686.6,2.572,0.6178,0.857,64209,57789,0.487,0.535,0.00888,All deciding checks inside their limits
+M1,Chi-Chi,YX,4.0,1651,370.5,3.212,693.2,2.502,0.6294,0.876,66519,59294,0.505,0.572,0.00989,All deciding checks inside their limits
 M2,Chi-Chi,YX,4.0,1642,397.6,3.247,676.9,2.555,0.6108,0.8452,64714,58664,0.488,0.537,0.00885,All deciding checks inside their limits
