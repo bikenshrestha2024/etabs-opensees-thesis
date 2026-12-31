@@ -47,9 +47,13 @@ def alive(folder):
 
 def state(runs, row, own):
     folder = runs / run_name(row)
+    # A receipt can appear just before poll() sees the exit. Collect that
+    # child (and its report) before the controller decides it can return.
+    if folder.name in own:
+        return "RUNNING"
     if (folder / "Finished.json").is_file():
         return "DONE"
-    if folder.name in own or any(alive(f) for f in folder.glob("M?_*") if f.is_dir()):      # the second: started by an earlier queue
+    if any(alive(f) for f in folder.glob("M?_*") if f.is_dir()):
         return "RUNNING"
     return "STOPPED" if folder.exists() else "WAITING"
 
@@ -126,9 +130,31 @@ def prepared(outputs, root, row):
 def note(root, rows, runs, own):
     states = [dict(r, state=state(runs, r, own)) for r in rows]
     temporary = root / "Queue.tmp"
-    temporary.write_text(json.dumps(dict(at=time.strftime("%Y-%m-%d %H:%M:%S"), pid=os.getpid(), counts=collections.Counter(r["state"] for r in states), runs=states), indent=1) + "\n", "utf8")
-    os.replace(temporary, root / "Queue.json")
-    return states
+    payload = json.dumps(dict(at=time.strftime("%Y-%m-%d %H:%M:%S"), pid=os.getpid(),
+                              counts=collections.Counter(r["state"] for r in states), runs=states), indent=1) + "\n"
+    # A Windows reader may briefly deny replacement. Keep the previous
+    # snapshot intact and retry only access, sharing and lock violations.
+    written = False
+    delays = (0, 0.05, 0.1, 0.2, 0.4, 0.8)
+    for attempt, delay in enumerate(delays, 1):
+        if delay:
+            time.sleep(delay)
+        try:
+            if not written:
+                temporary.write_text(payload, "utf8")
+                written = True
+            os.replace(temporary, root / "Queue.json")
+            return states
+        except OSError as error:
+            if getattr(error, "winerror", None) not in (5, 32, 33):
+                raise
+            if attempt == len(delays):
+                print("Queue.json update failed. No new starts this cycle.", error, flush=True)
+                if not own:
+                    raise
+    # Both controllers start only WAITING rows. Keep polling owned children
+    # and collecting exits. This hold is local to this cycle, never persisted.
+    return [dict(r, state="BLOCKED") if r["state"] == "WAITING" else r for r in states]
 
 
 def work(outputs, rows, workers):

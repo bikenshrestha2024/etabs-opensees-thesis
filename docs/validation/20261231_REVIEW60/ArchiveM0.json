@@ -1,0 +1,12 @@
+{
+  "bytes": 275325998,
+  "finished_sha256": "0b776d29461c185f6c2560813f3fe0c8ecf2168acc96732e5d0523978022d82c",
+  "job": "OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1",
+  "model_sha256": "2302f818a4a66461e25a3939f2c824452a46e54b113e258604d6f69a1a4f7b43",
+  "read_back_utc": "2026-12-31T01:20:50.699878+00:00",
+  "run": "M0_Loma-Prieta_XY_ULS_1",
+  "scope": "M0 T3 Loma Prieta XY short diagnostic. The recovered automatic reports are preserved unchanged as evidence. Use Review 60 for reconciled checks and interpretation. Member acceptance remains separate.",
+  "sha256": "9fb3e239d84cc3611c0fc693f95d9e4175c608e82b2aa97441b66ac6aae7b456",
+  "sources_sha256": "88c1abede5b8578968e6f0f7475f81e01219cc1725960657fa79e8954ed85b3f",
+  "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/trial_OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1_df4cf7769477.zip"
+}

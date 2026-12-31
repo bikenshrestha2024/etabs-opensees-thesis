@@ -1,0 +1,2 @@
+job,states,matched_samples,unsampled,beam_segments,beams,beam_yield_flags,receiver_count,columns,pmm_points,pmm_flags,pmm_ends,pmm_columns,dynamic_joint_history,braces,devices,work_sign,closure_error
+OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1,2258,276,1982,3300,750,677,0,450,248400,123,8,8,UNAVAILABLE,0,0,ABSENT,3.9470141913094415e-05

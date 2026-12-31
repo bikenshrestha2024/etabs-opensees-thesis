@@ -378,6 +378,68 @@ def test_queue_never_starts_a_run_twice(tmp_path):
     assert [nonlinear_queue.state(tmp_path, j, own) for j in jobs] == ["DONE", "RUNNING", "STOPPED", "WAITING"]
 
 
+@pytest.mark.parametrize("code", [5, 32, 33])
+def test_transient_queue_conflict_preserves_snapshot_and_collects_exit(tmp_path, monkeypatch, code):
+    job, = nonlinear_queue.ordered([queue_job("M0", "Gorkha", "XY")])
+    key = nonlinear_queue.run_name(job)
+    runs = tmp_path / "Runs"
+    (runs / key).mkdir(parents=True)
+    (runs / key / "Finished.json").write_text("{}")
+    current = tmp_path / "Queue.json"
+    current.write_text("previous")
+    replace = nonlinear_queue.os.replace
+    sleeps = []
+
+    def contested(source, target):
+        if len(sleeps) < 2:
+            assert current.read_text() == "previous"
+            exc = PermissionError("busy")
+            exc.winerror = code
+            raise exc
+        replace(source, target)
+
+    monkeypatch.setattr(nonlinear_queue.os, "replace", contested)
+    monkeypatch.setattr(nonlinear_queue.time, "sleep", sleeps.append)
+    assert nonlinear_queue.note(tmp_path, [job], runs, {key})[0]["state"] == "RUNNING"
+    assert sleeps == [0.05, 0.1] and not (tmp_path / "Queue.tmp").exists()
+    assert json.loads(current.read_text())["counts"] == {"RUNNING": 1}
+    assert nonlinear_queue.note(tmp_path, [job], runs, set())[0]["state"] == "DONE"
+
+
+def test_unwritable_snapshot_keeps_owned_workers_and_blocks_starts(tmp_path, monkeypatch, capsys):
+    jobs = nonlinear_queue.ordered([queue_job(f"M{i}", "Gorkha", "XY") for i in range(2)])
+    current = tmp_path / "Queue.json"
+    current.write_text("previous")
+    sleeps = []
+
+    def locked(*args):
+        exc = PermissionError("locked")
+        exc.winerror = 5
+        raise exc
+
+    monkeypatch.setattr(nonlinear_queue.os, "replace", locked)
+    monkeypatch.setattr(nonlinear_queue.time, "sleep", sleeps.append)
+    live = {nonlinear_queue.run_name(jobs[0])}
+    result = nonlinear_queue.note(tmp_path, jobs, tmp_path / "Runs", live)
+    assert [x["state"] for x in result] == ["RUNNING", "BLOCKED"]
+    assert len(sleeps) == 5 and "No new starts" in capsys.readouterr().out
+    assert all("state" not in j for j in jobs)
+    with pytest.raises(PermissionError):
+        nonlinear_queue.note(tmp_path, jobs, tmp_path / "Runs", set())
+    assert current.read_text() == "previous"
+    assert not (tmp_path / "PAUSE_STARTS").exists()
+
+
+def test_disk_error_is_not_retried_as_windows_lock(tmp_path, monkeypatch):
+    def fail(*args):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(nonlinear_queue.os, "replace", fail)
+    monkeypatch.setattr(nonlinear_queue.time, "sleep", lambda s: pytest.fail("unexpected retry"))
+    with pytest.raises(OSError, match="disk full"):
+        nonlinear_queue.note(tmp_path, [], tmp_path, set())
+
+
 def test_queue_starts_only_with_room_and_without_a_pause():
     room = dict(ram=9., commit=12., disk=60.)
     ready = lambda **k: nonlinear_queue.may_start(**(dict(running=2, workers=4, room=room, paused=False, since_last_s=1e9) | k))

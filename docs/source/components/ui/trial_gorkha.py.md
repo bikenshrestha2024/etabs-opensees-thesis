@@ -38,3 +38,11 @@ Pair Excel and Pair Word identify the 41.785–49.285 s Gorkha XY comparison by 
 The M5 panel keeps the original Trial 1 and L5R40 comparison in Review 50. The B21 buttons open its own indexed Excel and Word reports. A matching common reinforcement run is needed to isolate the effects of the B21 brace and link changes.
 
 Choose **Completed checks** and **All** for the 38 indexed rows per reviewed M5 variant. The table includes sampled column interaction and missing checks. Family filters retain detailed recorder comparisons by member and storey. A missing Trial 1 common result stays separate from the original reinforcement result.
+
+## Trial 3 receipt line
+
+The monitor shows **T3 final receipts** alongside the B21 note whenever the separate Trial 3 folder exists. The queue header is a saved snapshot and may lag when the controller is offline. A missing receipt leaves the run state unknown. A failure marker or inconsistent receipt excludes that job from the count.
+
+The seven jobs and identities come from the [Review 57 register](../../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/REVIEW_57/T3_Inputs57.csv). The [local report reader](trial_t3_reports.py.md) checks the final receipts independently of the queue. **Local reports** counts matching cards and check tables with Excel and Word files present. Studio checks Office contents when opened. Reports recovered separately for a numbered review are outside this count. Receipt and file counts do not establish member acceptance.
+
+Refresh reuses unchanged receipt checks and leaves all queue files, holds and histories untouched. [Synthetic tests](../../../../tests/test_trial_t3_progress.py) exercise independent completion, missing reports, changes and failure markers.

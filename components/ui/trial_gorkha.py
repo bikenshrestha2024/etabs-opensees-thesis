@@ -7,6 +7,7 @@ from __future__ import annotations
 from bisect import bisect_left
 from collections import Counter
 import csv
+from functools import lru_cache
 from itertools import accumulate, zip_longest
 import hashlib
 import json
@@ -49,9 +50,12 @@ _ERRORS = (OSError, ValueError, KeyError, TypeError, IndexError, ArithmeticError
 _MODES = ("Common time", "Latest per trial", "Assigned sizes", "Completed checks")
 _FAMILY = tuple(dict.fromkeys(m[0] for m in _METRICS))
 _COUNTS = {"BEAM": 3300, "COLUMN": 450, "WALL": 3200, "COUPLING BEAM": 100, "BRACE": 112, "PIER": 375}
+_T3_REGISTER = (Path(__file__).resolve().parents[2] /
+                "REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/REVIEW_57/T3_Inputs57.csv")
+_T3_DIGEST = "fc843310c55a41c30ae8625fda00becb54e24153706d292c6ea7ca75de2fc20c"
 
 
-def progress(outputs):
+def _b21_progress(outputs):
     """Read the separate B21 supervisor note. [REF docs/source/components/ui/trial_gorkha.py.md]"""
     try:
         record = json.loads((outputs / "OutriggerBeams/B21/Progress.json").read_bytes())
@@ -61,6 +65,81 @@ def progress(outputs):
         return ""
     except _ERRORS:
         return "B21 · Check progress file"
+
+
+def _t3_jobs():
+    """Use the immutable Review 57 register, independent of the controller snapshot."""
+    raw = _T3_REGISTER.read_bytes()
+    _require(hashlib.sha256(raw).hexdigest() == _T3_DIGEST, "T3 register")
+    rows = csv.DictReader(raw.decode("utf-8-sig").splitlines())
+    jobs = sorted((row["layout"], row["job"], row["identity_sha256"]) for row in rows)
+    _require([layout for layout, _, _ in jobs] == [f"M{i}" for i in range(7)], "T3 layouts")
+    return jobs
+
+
+@lru_cache(maxsize=32)
+def _t3_receipt(folder, identity, stamps):
+    """Recheck changed files only. Office contents are verified separately on opening."""
+    from components.ui import trial_t3_reports as t3
+
+    end = json.loads((folder.parent / "Finished.json").read_bytes())
+    gate = end["gate"]
+    _require(end["identity_sha256"] == identity and gate["time_monotonic"] is True
+             and gate["accepted_channels_finite"] is True and type(gate["accepted_states"]) is int,
+             "T3 identity and accepted states")
+    t3._finished(folder)
+    if not all(stamps[-4:]):
+        return "local report pending"
+    try:
+        report = t3.read(folder)
+        if set(report["files"]) != {"xlsx", "docx"}:
+            return "local report pending"
+        return "local report"
+    except t3.Pending:
+        return "local report pending"
+    except _ERRORS + (csv.Error,):
+        return "check report"
+
+
+def _t3_status(folder, identity):
+    from components.ui import trial_t3_reports as t3
+
+    parent = folder.parent
+    if any((base / name).exists() for base in (parent, folder) for name in ("Failed.json", "Error.json")):
+        return "failure marker"
+    if not (parent / "Finished.json").is_file():
+        return "no receipt"
+    files = (parent / "Finished.json", parent / "Identity.json", folder / "Completed.json",
+             folder / "Inputs.json", folder.parents[2] / "Setup.json", *t3.report_files(folder))
+    stamps = tuple(_stamp(p) if p.is_file() else None for p in files)
+    return _t3_receipt(folder, identity, stamps)
+
+
+def _t3_progress(outputs):
+    root = outputs / "OutriggerBeams/T3/Critical"
+    if not root.is_dir():
+        return ""
+    groups = {}
+    for layout, job, identity in _t3_jobs():
+        folder = root / "Runs" / job / job.removeprefix("OutriggerBeamsT3_")
+        try:
+            status = _t3_status(folder, identity)
+        except _ERRORS + (csv.Error,):
+            status = "check receipt"
+        groups.setdefault(status, []).append(layout)
+    count = sum(len(groups.get(k, ())) for k in ("local report", "local report pending", "check report"))
+    parts = [f"T3 final receipts {count}/7", f"local reports {len(groups.pop('local report', []))}"]
+    parts.extend(f"{status} {', '.join(layouts)}" for status, layouts in groups.items())
+    return " · ".join([*parts, "T3 queue is a snapshot"])
+
+
+def progress(outputs):
+    """Report B21 and independent T3 evidence. [REF docs/source/components/ui/trial_gorkha.py.md]"""
+    try:
+        t3 = _t3_progress(outputs)
+    except _ERRORS + (csv.Error,):
+        t3 = "T3 · Check Review 57 input register"
+    return "\n".join(filter(None, (_b21_progress(outputs), t3)))
 
 
 def _folder(outputs, label):
