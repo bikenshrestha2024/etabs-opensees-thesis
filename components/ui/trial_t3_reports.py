@@ -137,9 +137,30 @@ _EARLIER_RESIDUAL = (
 )
 
 
-def _catalogue(rows):
-    from components.nonlinear_time_history.record_demands import CHECKS
+# Before 31 December 2026 the design shear strength decided and the real strength of the hoops informed.
+_HOOPS = "Hoops at their yield strength, ACI 318-25 §A.11.3.2, p. 630, without safety factors. The concrete "
+_EARLIER_SHEAR = {
+    "column_shear": (False, "Design shear strength of the section and its hoops, IS 456:2000 §40"),
+    "beam_shear": (False, "Design shear strength of the section and its hoops, IS 456:2000 §40. "
+                   "Use the smaller effective depth when both faces are scheduled."),
+    "beam_shear_torsion": (False, "Equivalent shear V + 1.6 T/b, IS 456:2000 §41.3.1. The torsion counts up to the "
+                           "cracking torque, ACI 318-25 §22.7.3.2, p. 462"),
+    "column_shear_expected": (True, _HOOPS + "does not count, §18.7.6.2.1, p. 340. The design strength above decides"),
+    "beam_shear_expected": (True, _HOOPS + "of a yielding end does not count, §18.6.5.2, p. 333. The design strength above decides"),
+}
 
+
+def _roles(rows, specs):
+    """A report keeps the roles of the day it was written."""
+    declared = {(r["check"], r["basis"]) for r in rows}
+    return {k: s._replace(side=_EARLIER_SHEAR[k][0], basis=_EARLIER_SHEAR[k][1])
+            if k in _EARLIER_SHEAR and (f"{s.member}: {s.title}", _EARLIER_SHEAR[k][1]) in declared else s for k, s in specs.items()}
+
+
+def _catalogue(rows):
+    from components.nonlinear_time_history import record_demands
+
+    CHECKS = _roles(rows, record_demands.CHECKS)
     plate = CHECKS["plate_use"]
     title = f"{plate.member}: {plate.title}"
     declared = [(r["unit"], r["basis"]) for r in rows if r["check"] == title]

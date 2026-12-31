@@ -5,8 +5,10 @@ Every other beam, column, wall and coupling beam keeps the bars of the present b
 
     python -B docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_setup.py <outputs folder> <member design, for example T1_AISC.json>
     python -B docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_setup.py <outputs folder> --all <folder with M0 to M6 and Tables>
+    python -B docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_setup.py <outputs folder> --final <folder with M0 to M6 and Tables>
 
 The second form prepares all seven layouts with one set of bars in the folder Nonlinear_M0_M6. Every member must pass in every layout first.
+The third form does the same for the final sizes (Trial 3) and gives the folder its own copy of the solver code of this repository.
 [REF NBC105-2025 Annex A 4.1.2-4.1.3, printed pp. 60-64; IS 456:2000 26.3.2; docs/validation/20261229_REVIEW42/Adapter/README.md; README.md beside this file]
 """
 import csv
@@ -25,6 +27,15 @@ COVER, HOOP_ALLOWANCE = 25., 16.                 # as in components.nbc105.reinf
 PINNED = "OpenSees_Complete_Model_Data_V118.json", "OpenSees_Complete_Model_Config_V118.json"
 ALL = "Nonlinear_M0_M6"
 CHECKED = "beams_present_bars", "columns_present_bars", "walls_present_bars", "coupling_beams_present_bars", "braces"
+FINAL = "OutriggerBeamsT3", "OutriggerBeams/T3"  # the final sizes, docs/validation/20261230_FINAL_SIZES
+
+
+def use_final():
+    """From here on the scripts of this folder work on the final sizes (Trial 3) instead of Trial 1."""
+    global STUDY, BASE
+    import nonlinear_run
+
+    STUDY, BASE = nonlinear_run.STUDY, nonlinear_run.BASE = FINAL
 
 
 def sha(path):
@@ -145,6 +156,40 @@ def engine_pins(present, engine):
     return found
 
 
+def all_pins(engine):
+    """Hashes of every program file of the solver code."""
+    top = engine / "components"
+    return {p.relative_to(top).as_posix(): sha(p) for p in sorted(top.rglob("*.py")) if "__pycache__" not in p.parts}
+
+
+def copy_program(program, old, new):
+    """The solver code of the repository with the same files beside it as in the ``old`` copy. Files that only the old copy has are kept."""
+    skip = shutil.ignore_patterns("__pycache__", "*.pyc")
+    shutil.copytree(program / "components", new / "components", ignore=skip)
+    for path in sorted(old.rglob("*")):
+        name = path.relative_to(old)
+        if path.is_file() and name.parts[0] != "components" and "__pycache__" not in name.parts:
+            (new / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(program / name if (program / name).is_file() else path, new / name)
+
+
+def own_engine(text):
+    """The adapter takes the solver code beside it."""
+    return swap(text, [('engine = root / "Engine"', 'engine = HERE.parent / "Engine"')])
+
+
+def own_cages(text):
+    """The final walls have their own end cages at every pier, so the model adds none."""
+    return swap(text, [('assert ledger["pier_ends_confined_beyond_the_design"]==132',
+                        'assert len(arm.schedule["walls"])==225 and all(w["end_bars"] and w["end_hoops"] and w["end_zone_mm"] > 0 for w in arm.schedule["walls"])\n'
+                        '    assert ledger["pier_ends_confined_beyond_the_design"]==0')])
+
+
+def runner_text(text):
+    """The run script, bound to the building in use."""
+    return swap(text, [('STUDY, BASE = "OutriggerBeamsT1", "OutriggerBeams/T1"', f'STUDY, BASE = "{STUDY}", "{BASE}"')]) if STUDY != "OutriggerBeamsT1" else text
+
+
 def all_pass(designs):
     """Stop unless every member of every layout passes with the bars it gets."""
     for layout, design in designs.items():
@@ -167,17 +212,18 @@ def common_files(root, here, text, table_hash, frame_hash):
     (cuts / "step_cuts.py").write_text(recorder_text((tools / "step_cuts.py").read_text("utf8")), "utf8", newline="")
     (root / "Intervals").mkdir()
     shutil.copyfile(ROOT / "REPORTS/STUDIES/Peak_Times_8_Earthquakes/Intervals.json", root / "Intervals/Intervals.json")
-    shutil.copyfile(HERE / "nonlinear_run.py", root / "nonlinear_run.py")
+    (root / "nonlinear_run.py").write_text(runner_text((HERE / "nonlinear_run.py").read_text("utf8")), "utf8", newline="")
 
 
 def setup_all(outputs, results):
     """One set of bars for M0 to M6. The tables were checked in every layout, so the results must name the same models."""
-    trial = outputs / BASE
+    trial, final = outputs / BASE, STUDY == FINAL[0]
+    label = STUDY[-2:]                         # T1 or T3
     root, layouts = trial / ALL, [f"M{i}" for i in range(7)]
     here = root / "Adapter"
     if here.exists():
         raise ValueError("The adapter exists already.")
-    designs = {m: json.loads((results / m / f"T1_{m}_AISC.json").read_bytes()) for m in layouts}
+    designs = {m: json.loads((results / m / f"{label}_{m}_AISC.json").read_bytes()) for m in layouts}
     all_pass(designs)
     cases = {}
     for m in layouts:
@@ -196,13 +242,23 @@ def setup_all(outputs, results):
         sections = frames.read_sections(here / "Tables", json.loads((trial / "Cases" / m / PINNED[0]).read_bytes()))
         hashes.add(frames.digest({k: frames.signature(v) for k, v in sections.items()}))
     frame_hash, = hashes                                                                        # the same section on the same member in every layout
-    present = json.loads((outputs / "Study42/Adapter/Pins.json").read_bytes())["L5R40"]
-    text = json.dumps({STUDY: dict(cases=cases, engine=engine_pins(present["engine"], trial / "Engine"))}, indent=1, sort_keys=True) + "\n"
+    if final:
+        copy_program(ROOT, trial / "Engine", root / "Engine")
+        pins = all_pins(root / "Engine")
+    else:
+        pins = engine_pins(json.loads((outputs / "Study42/Adapter/Pins.json").read_bytes())["L5R40"]["engine"], trial / "Engine")
+    text = json.dumps({STUDY: dict(cases=cases, engine=pins)}, indent=1, sort_keys=True) + "\n"
     (here / "Pins.json").write_text(text, "utf8", newline="")
     common_files(root, here, text, sha(here / "Tables/Digest.json"), frame_hash)
+    if final:
+        for name, change in (("matched_sections.py", own_engine), ("check_adapter.py", own_cages)):
+            (here / name).write_text(change((here / name).read_text("utf8")), "utf8", newline="")
+        (root / "Linear").mkdir()
+        for m in layouts:
+            shutil.copyfile(results / m / f"{label}_{m}_AISC.json", root / "Linear" / f"{label}_{m}_AISC.json")
     (root / "Bars").mkdir()                    # check_adapter.py writes one folder per layout here
     result = dict(study=STUDY, frame_sha256=frame_hash, table_sha256=sha(here / "Tables/Digest.json"), cases={m: dict(model_sha256=c["model"], config_sha256=c["config"]) for m, c in cases.items()},
-                  design_sha256={m: sha(results / m / f"T1_{m}_AISC.json") for m in layouts})
+                  design_sha256={m: sha(results / m / f"{label}_{m}_AISC.json") for m in layouts})
     (root / "Setup.json").write_text(json.dumps(result, indent=2) + "\n", "utf8", newline="")
     return result
 
@@ -236,5 +292,7 @@ def setup(outputs, design_file):
 
 
 if __name__ == "__main__":
-    whole = sys.argv[2] == "--all"
+    whole = sys.argv[2] in ("--all", "--final")
+    if sys.argv[2] == "--final":
+        use_final()
     print(json.dumps((setup_all if whole else setup)(Path(sys.argv[1]).resolve(), Path(sys.argv[-1]).resolve())))

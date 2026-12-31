@@ -12,6 +12,7 @@ A trial building has its own folder, so its runs lie outside the case folders of
 | `OutriggerBeams/T2/Nonlinear/Runs` | M5 Trial 2 |
 | `OutriggerBeams/T2/Nonlinear_M0_M6/Runs` | Trial 2 common, when available |
 | `OutriggerBeams/T3/Critical/Runs` | M0 to M6 T3 critical, independent of Trial 1 |
+| `OutriggerBeams/T3/Nonlinear_M0_M6/Runs` | M0 to M6 Final sizes, the queue in use since 31 December 2026 |
 | `OutriggerBeams/B21/Nonlinear/Runs` | M5 B21, isolated Gorkha XY trial |
 | `Study42/Trials/Runs` | M5 present, the building with 55 mm plates in storeys 1 to 5 |
 
@@ -33,7 +34,7 @@ The monitor opens on [All running trials](trial_comparison.py.md). Each active r
 
 Open **Live NLTHA trials.cmd**, **Live trials & sizes** on the NLTHA form or **Live trials** in the standalone plate window. The window reads clocks every five seconds. Close and reopen it without starting a run. The queue buttons belong to the current building. Use **Pause selected** or **Resume selected** in the main form for a live trial. Start and reorder actions reject selections that include external trials.
 
-Above the table one line shows the queue of the 133 short runs of M0 to M6 (`queue_state`): finished, on GitHub, running, waiting and the next run. Its button changes with the state:
+Above the table one line shows the queue of the 126 short runs of M0 to M6 with the final sizes (`queue_state`). The earlier Trial 1 queue is on hold and its finished runs stay in the lists. An unfinished run in the folder `Critical` beside the queue locks Start and Continue, a finished one does not. The line gives: finished, on GitHub, running, waiting and the next run. Its button changes with the state:
 
 | Button | What it does |
 | --- | --- |

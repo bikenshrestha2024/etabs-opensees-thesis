@@ -25,9 +25,11 @@ _CRITICAL_LAYOUTS = ("M2", "M4", "M6")
 PLACES = tuple((f"OutriggerBeams/T{arm}/{place}/Runs", f"Trial {arm}{suffix}")
                for arm in (1, 2) for place, suffix in (("Nonlinear", ""), ("Nonlinear_M0_M6", " common"))
                ) + (("Study42/Trials/Runs", "present"), ("OutriggerBeams/B21/Nonlinear/Runs", "B21"),
-                    (CRITICAL + "/Runs", "T1 critical"), (T3_CRITICAL + "/Runs", "T3 critical"))
+                    (CRITICAL + "/Runs", "T1 critical"), (T3_CRITICAL + "/Runs", "T3 critical"),
+                    ("OutriggerBeams/T3/Nonlinear_M0_M6/Runs", "Final sizes"))
 ENDS = ("Completed.json", "Failed.json", "Progress.json")
-QUEUE = "OutriggerBeams/T1/Nonlinear_M0_M6"          # the 133 short runs of M0 to M6, see nonlinear_queue.py
+QUEUE, QUEUE_NAME = "OutriggerBeams/T3/Nonlinear_M0_M6", "Final sizes"    # the short runs of M0 to M6 with the final sizes, see nonlinear_queue.py
+EARLIER_QUEUE = "OutriggerBeams/T1/Nonlinear_M0_M6"                       # Trial 1, on hold since 30 December 2026. Its finished runs stay in the lists
 
 
 def monitor_study(study):
@@ -335,12 +337,12 @@ def _started_by_queue(root, card):
 
 
 def _critical_pending(outputs):
-    """A critical folder reserves the same job ID as its common-queue counterpart."""
-    root = Path(outputs or "", CRITICAL)
+    """An unfinished run in the critical folder beside the queue reserves its job there."""
+    root = Path(outputs or "", QUEUE).parent / "Critical"
     try:
         if (root / "Admission.lock").exists():
             return True
-        return any(p.is_dir() for p in (root / "Runs").iterdir())
+        return any(p.is_dir() and not (p / "Finished.json").is_file() for p in (root / "Runs").iterdir())
     except FileNotFoundError:
         return False
     except OSError:
@@ -560,7 +562,7 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
         if state is None:
             line.pack_forget()
             return
-        queue_text.configure(text="Trial 1 common   ·   " + state[0])
+        queue_text.configure(text=f"{QUEUE_NAME}   ·   " + state[0])
         queue_button.configure(text=state[1])
         if state[1]:
             queue_button.pack(side="right")
@@ -608,7 +610,8 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
                     if row["Status"] == "UNKNOWN" and mode == "Background":
                         row["Status"] = "STARTING"
                     damped.append((saved["card"]["layout"], row))
-                elif saved["folder"].is_relative_to(dampers.queue / "Runs"):
+                elif place.match(QUEUE) or place.match(EARLIER_QUEUE):
+                    row["Final"] = place.match(QUEUE)
                     damped.append((saved["card"]["layout"], row))
                 states[saved["folder"]] = row["Status"]
                 column = trial_comparison.live_column(name, saved, row["Status"], row["Time s"], mode)

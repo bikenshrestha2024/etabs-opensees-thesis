@@ -4,6 +4,7 @@
     python -B docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_publish.py <outputs folder> --watch         the same every two minutes, until all runs are on GitHub
     python -B docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_publish.py <outputs folder> --dry <folder>  writes the pages into a local folder, nothing leaves the PC
 
+``--final`` takes the runs with the final sizes (Trial 3) instead of Trial 1.
 Packing, the search for private text, the upload with its control download and the push are those of results_archive.py of the present building.
 No earthquake record, model or script is uploaded. A complete direction of one earthquake also gets a page, Excel and Word with M0 to M6 side by side.
 [REF docs/validation/20261227_DEPTH650_4000/Build/results_archive.py; docs/source/components/nonlinear_time_history/run_page.py.md; README.md beside this file]
@@ -26,13 +27,25 @@ import nonlinear_setup
 RESULTS = "docs/validation/20261230_OUTRIGGER_BEAMS/QuickResults"
 REPORTS = "STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/TRIAL1_M0_M6"
 BUILDING = "Trial 1"
+MARK = "trial1"         # first word of the ZIP files
 QUIET_S = 180           # the queue compresses a finished run first
 NOTES = ("All layouts have the same sizes and the same bars. The walls have 55 mm plates in storeys 1 to 5 and 36 mm plates above.",
          "Gravity, ESM and MRSM of this building are in the report TRIAL1_M0_M6. Short intervals are sizing trials and no full record of NBC 105:2025 main code §9.3, pp. 45-48.")
 
 
+def use_final():
+    """The final sizes (Trial 3) instead of Trial 1, with their own pages and reports."""
+    global RESULTS, REPORTS, BUILDING, MARK, NOTES
+    nonlinear_setup.use_final()
+    RESULTS, MARK, BUILDING = "docs/validation/20261231_FINAL_RUNS/QuickResults", "final", "Trial 3 (final sizes)"
+    REPORTS = "STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/FINAL_RUNS"
+    NOTES = ("All layouts have the same final sizes and the same bars. The walls have 55 mm plates in storeys 1 to 5 and 36 mm plates above. The storey 13 beams above the braces have hoops with six legs.",
+             "Gravity, ESM and MRSM of these sizes are in the report FINAL_SIZES. Short intervals are sizing trials and no full record of NBC 105:2025 main code §9.3, pp. 45-48.",
+             "Seven XY runs finished on 31 December 2026 with four hoop legs. They are in the report NONLINEAR_STRENGTH and are not repeated here.")
+
+
 def label(row):
-    return f"trial1_{row['layout']}_{row['event'].replace(' ', '-')}_{row['orientation']}_{row['part']}"
+    return f"{MARK}_{row['layout']}_{row['event'].replace(' ', '-')}_{row['orientation']}_{row['part']}"
 
 
 def page_name(number, row):
@@ -53,7 +66,7 @@ def set_plan(jobs):
     """The runs of all sets with their seconds, as set_report reads them."""
     seconds = {(j["layout"], j["plan"]["event"], j["id"].split("_")[-3], j["plan"]["peak_part"]): j["plan"] for j in jobs if j["study"] == "L5R40"}
     return [dict(layout=r["layout"], event=r["event"], orientation=r["orientation"], part=r["part"], start_s=p["start_s"], end_s=p["start_s"] + p["duration_s"])
-            for r in nonlinear_queue.ordered(jobs) for p in (seconds[r["layout"], r["event"], r["orientation"], r["part"]],)]
+            for r in nonlinear_queue.rows_of(jobs) for p in (seconds[r["layout"], r["event"], r["orientation"], r["part"]],)]
 
 
 def archive(root):
@@ -89,7 +102,7 @@ def write_pages(site, results, plan, row, name, run, rows, info, reports):
     if row["orientation"] in found["complete"] and (site / "REPORTS/INDEX.csv").is_file():
         reports_root = site / "REPORTS"
         for path, kind in zip(set_report.write_office(found, reports_root / REPORTS / "EARTHQUAKE_SETS", whole, notes=NOTES), ("Excel workbook", "Word report")):
-            report_folder.add_file(reports_root, path.relative_to(reports_root).as_posix(), layout="M0–M6", stage="Trial 1, short nonlinear runs",
+            report_folder.add_file(reports_root, path.relative_to(reports_root).as_posix(), layout="M0–M6", stage=f"{BUILDING}, short nonlinear runs",
                                    report=f"{kind} · {row['event']}, all layouts, {found['finished']} of {found['total']} runs", basis="Research review")
 
 
@@ -110,7 +123,7 @@ def publish(outputs, root, jobs, number, row, dry=None):
     if nonlinear_run.sha(folder / "Completed.json") != done["completed_sha256"]:
         raise ValueError("The run changed after its end.")
     if bar_pack.linear_results(folder) is None:
-        bar_pack.keep_linear(json.loads((outputs / nonlinear_run.BASE / nonlinear_setup.ALL / "Linear" / f"T1_{row['layout']}_AISC.json").read_bytes()), top)
+        bar_pack.keep_linear(json.loads((outputs / nonlinear_run.BASE / nonlinear_setup.ALL / "Linear" / f"{nonlinear_run.STUDY[-2:]}_{row['layout']}_AISC.json").read_bytes()), top)
     run = result_book.load_run(folder)
     with tempfile.TemporaryDirectory(dir=root / "Scratch", ignore_cleanup_errors=True) as tmp:
         if dry:
@@ -119,9 +132,9 @@ def publish(outputs, root, jobs, number, row, dry=None):
             return
         kept = root / "Uploaded"
         info = ra.publish(folder, label(row), "window", row["orientation"], kept)
-        reports = ra.office(run, Path(tmp), "Trial1_" + name, kept)
+        reports = ra.office(run, Path(tmp), MARK.capitalize() + "_" + name, kept)
         rows = member_rows(folder, run)
-        ra.push_files(f"Add the finished Trial 1 run {row['layout']} {row['event']} {row['orientation']}" + (f" part {row['part']}" if row["part"] > 1 else ""),
+        ra.push_files(f"Add the finished {BUILDING} run {row['layout']} {row['event']} {row['orientation']}" + (f" part {row['part']}" if row["part"] > 1 else ""),
                       lambda results: write_pages(ra.SITE, results, plan, row, name, run, rows, info, reports))
     (root / "Published").mkdir(exist_ok=True)
     (root / "Published" / f"{label(row)}.json").write_text(json.dumps(dict(page=name, archive=info, at=time.strftime("%Y-%m-%d %H:%M"))) + "\n", "utf8")
@@ -136,10 +149,13 @@ def main():
     p.add_argument("outputs", type=Path)
     p.add_argument("--watch", action="store_true")
     p.add_argument("--dry", type=Path)
+    p.add_argument("--final", action="store_true", help="the final sizes (Trial 3) instead of Trial 1")
     p.add_argument("--log", type=Path)
     a = p.parse_args()
     if a.log:
         nonlinear_run.to_log(a.log)
+    if a.final:
+        use_final()
     outputs = a.outputs.resolve()
     root = outputs / nonlinear_run.BASE / nonlinear_setup.ALL
     os.environ.update({k: str(root / "Scratch") for k in ("TEMP", "TMP", "TMPDIR", "MPLCONFIGDIR")}, MPLBACKEND="Agg")
@@ -149,7 +165,7 @@ def main():
     if not a.dry:
         nonlinear_queue.take(root / "Publisher.lock", owner=lambda pid: nonlinear_queue.queue_runs(pid, Path(__file__).name))
     jobs = json.loads((outputs / "Study42/Trials/Matrix.json").read_bytes())
-    rows = nonlinear_queue.ordered(jobs)
+    rows = nonlinear_queue.rows_of(jobs)
     try:
         while True:
             for number, row in pending(root, rows, time.time()):

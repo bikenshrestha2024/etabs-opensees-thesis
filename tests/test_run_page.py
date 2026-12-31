@@ -12,7 +12,7 @@ def row(check, use, storey=1, member="a", limit=1.):
     return dict(check=check, storey=storey, member=member, demand=use * limit, limit=limit, use=use)
 
 
-ROWS = [row("drift", .5, 2, "X"), row("beam_shear", .7, 1, "b7", 1000.), row("beam_shear", .9, 2, "b9", 1000.), row("brace_tension", 1.1, 1, "12", 8000.)]
+ROWS = [row("drift", .5, 2, "X"), row("beam_shear_expected", .7, 1, "b7", 1000.), row("beam_shear_expected", .9, 2, "b9", 1000.), row("brace_tension", 1.1, 1, "12", 8000.)]
 
 
 @pytest.fixture
@@ -29,13 +29,13 @@ def test_a_page_holds_every_check_with_its_place_and_source(finished, tmp_path):
     names = {p.name for p in (tmp_path / "Runs" / "01_M1_Kobe_XY").iterdir()}
     assert {"README.md", "Checks.csv", "Use_By_Storey.csv", "Values.json", "01_Use.png", "02_Drift.png", "03_Top_Movement.png"} <= names
     text = (tmp_path / "Runs" / "01_M1_Kobe_XY" / "README.md").read_text(encoding="utf-8")
-    assert "Every deciding check is met" in text and "0.90" in text and "b9" in text and record_demands.CHECKS["beam_shear"].basis in text
+    assert "Every deciding check is met" in text and "0.90" in text and "b9" in text and record_demands.CHECKS["beam_shear_expected"].basis in text
     assert archive["url"] in text and "b" * 64 in text and "no design approval" in text and str(tmp_path) not in text
-    assert values["highest_use"] == .9 and values["highest_check"] == "beam_shear"                    # a side value of 1.1 does not decide
+    assert values["highest_use"] == .9 and values["highest_check"] == "beam_shear_expected"                    # a side value of 1.1 does not decide
     checks = list(csv.DictReader((tmp_path / "Runs" / "01_M1_Kobe_XY" / "Checks.csv").open(encoding="utf-8-sig")))
-    assert [(c["check"], c["counts"], c["storey"]) for c in checks] == [("drift", "decides", "2"), ("beam_shear", "decides", "2"), ("brace_tension", "side value", "1")]
+    assert [(c["check"], c["counts"], c["storey"]) for c in checks] == [("drift", "decides", "2"), ("beam_shear_expected", "decides", "2"), ("brace_tension", "side value", "1")]
     storeys = list(csv.DictReader((tmp_path / "Runs" / "01_M1_Kobe_XY" / "Use_By_Storey.csv").open(encoding="utf-8-sig")))
-    assert [(s["storey"], s["beam_shear"], s["drift"]) for s in storeys] == [("1", "0.7", ""), ("2", "0.9", "0.5")]
+    assert [(s["storey"], s["beam_shear_expected"], s["drift"]) for s in storeys] == [("1", "0.7", ""), ("2", "0.9", "0.5")]
 
 
 def test_a_page_with_a_report_gives_curves_all_forces_and_both_files(finished, tmp_path):

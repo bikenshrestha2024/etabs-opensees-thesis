@@ -117,7 +117,7 @@ def closed(tmp_path):
             ("drift", "Y", 0.01, 0.025),
             ("plate_use", "P", 1.349, 1),
             ("coupling_shear", "8", 5100.67, 5100.57),
-            ("beam_shear", "7", 1.05, 1),
+            ("wall_core", "7", 1.05, 1),
         ]:
             spec = CHECKS[key]
             writer.writerow(
@@ -180,6 +180,24 @@ def test_frozen_plate_catalogue_and_mixed_versions(closed):
     plate["basis"] = CHECKS["plate_use"].basis
     _save_rows(path, rows)
     with pytest.raises(ValueError, match="plate check basis"):
+        t3.read(closed)
+
+
+def test_reports_from_before_the_real_strength_rule_keep_their_roles(closed):
+    """The first Trial 3 reports let the design shear strength decide. They stay readable as they were written."""
+    path = t3.report_files(closed)[1]
+    with path.open(encoding="utf-8") as source:
+        rows = list(csv.DictReader(source))
+    old = []
+    for key, (side, basis) in t3._EARLIER_SHEAR.items():
+        spec = CHECKS[key]
+        assert side != spec.side and basis != spec.basis
+        old.append(dict(rows[1], check=f"{spec.member}: {spec.title}", decides="no" if side else "yes", basis=basis, unit=spec.unit))
+    _save_rows(path, rows + old)
+    status = {r.get("key"): r["status"] for r in t3.read(closed)["rows"]}
+    assert status["beam_shear"] == "OVER" and status["beam_shear_expected"] == "REVIEW"
+    _save_rows(path, rows + [dict(old[0], basis=CHECKS["column_shear"].basis)])
+    with pytest.raises(ValueError, match="check basis"):
         t3.read(closed)
 
 

@@ -47,16 +47,17 @@ PLATE_RULE = "The reinforced concrete alone or its steel plate alone, ANSI/AISC 
 CHECKS = {
     "drift": Check("Storeys", "Drift", "ratio", "NBC 105:2025 §5.5.3, p. 37, 2.5% at ULS"),
     "column_core": Check("Columns", "Strain of the confined core", "ratio of the strain limit", "Strain at hoop fracture of the designed hoops"),
-    "column_shear": Check("Columns", "Shear", "kN", "Design shear strength of the section and its hoops, IS 456:2000 §40"),
+    "column_shear": Check("Columns", "Shear", "kN", "Design shear strength of the section and its hoops, IS 456:2000 §40. A reference for the linear design. The real strength of the hoops decides", True),
     "column_shear_expected": Check("Columns", "Shear against the real strength of the hoops", "kN", "Hoops at their yield strength, ACI 318-25 §A.11.3.2, p. 630, without safety factors. The concrete does not count, §18.7.6.2.1, p. 340. "
-                                   "The design strength above decides", True),
+                                   "Project rule: factors of nonlinear runs use real strengths"),
     "column_axial": Check("Columns", "Axial compression with gravity", "kN", "0.40 fck Ag, IS 13920:2016 §7.1, p. 7, for factored design forces. The strain of the core decides", True),
     "beam_core": Check("Beams", "Strain of the confined core", "ratio of the strain limit", "Strain at hoop fracture of the designed hoops"),
-    "beam_shear": Check("Beams", "Shear", "kN", "Design shear strength of the section and its hoops, IS 456:2000 §40. Use the smaller effective depth when both faces are scheduled."),
+    "beam_shear": Check("Beams", "Shear", "kN", "Design shear strength of the section and its hoops, IS 456:2000 §40. Use the smaller effective depth when both faces are scheduled. "
+                         "A reference for the linear design. The real strength of the hoops decides", True),
     "beam_shear_torsion": Check("Beams", "Shear with the torsion of the same moment", "kN", "Equivalent shear V + 1.6 T/b, IS 456:2000 §41.3.1. The torsion counts up to the "
-                                "cracking torque, ACI 318-25 §22.7.3.2, p. 462"),
+                                "cracking torque, ACI 318-25 §22.7.3.2, p. 462. A reference for the linear design. The real strength of the hoops decides", True),
     "beam_shear_expected": Check("Beams", "Shear and torsion against the real strength of the hoops", "kN", "Hoops at their yield strength, ACI 318-25 §A.11.3.2, p. 630, without safety factors. "
-                                 "The concrete of a yielding end does not count, §18.6.5.2, p. 333. The design strength above decides", True),
+                                 "The concrete of a yielding end does not count, §18.6.5.2, p. 333. Project rule: factors of nonlinear runs use real strengths"),
     "wall_core": Check("Walls", "Strain of the confined ends", "ratio of the strain limit", "Strain at hoop fracture of the designed hoops"),
     "wall_shear_bars": Check("Walls", "Strain of the horizontal bars", "strain", "Yield strain of the bars. Deformation check of NBC 105:2025 §9.3.3.2, p. 48"),
     "wall_shear_struts": Check("Walls", "Strain of the diagonal concrete", "strain", "0.0035, IS 456:2000 §38.1(b). Deformation check of NBC 105:2025 §9.3.3.2, p. 48"),
@@ -130,7 +131,7 @@ def _by_tag(design, strength):
 
 
 def expected_shear_strengths(design):
-    """{solver tag: real shear strength in kN} of the beams and columns, without safety factors. It informs beside ``shear_strengths``.
+    """{solver tag: real shear strength in kN} of the beams and columns, without safety factors. It decides in nonlinear runs, ``shear_strengths`` is the reference.
 
     Confinement by hoops raises the strength in compression and bending. The codes give no higher shear strength for it. What a nonlinear
     run may use is the expected strength: the yield strength of the hoops. The concrete does not count, because the ends may yield. Its struts
@@ -478,7 +479,8 @@ def member_rows(run, design):
     for axis, values in run["drift"].items():
         for k, value in enumerate(values, 1):
             add("drift", k, axis, value, DRIFT_LIMITS[run["plan"]["limit_state"]])
-    strength, real = shear_strengths(design), expected_shear_strengths(design)
+    strength = shear_strengths(design)
+    real = expected_shear_strengths(design) or strength          # an older design without its steel grade keeps the lower design strength
     for row in run["states"]:
         kind = row["category"].lower()
         add(f"{kind}_core", row["storey"], row["member"], row["core_ratio"] or None, 1.)

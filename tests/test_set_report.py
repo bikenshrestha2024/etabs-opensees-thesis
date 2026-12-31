@@ -17,12 +17,12 @@ def _page(folder, layout, direction, use):
     page = folder / f"01_{layout}_Kobe_{direction}"
     page.mkdir(parents=True)
     values = dict(layout=layout, event="Kobe", direction=direction, part=1, full_record=False, start_s=1.28, length_s=7.5, record_s=40., accepted_steps=750, damping_percent=2.5,
-                  model_sha256="b" * 64, highest_use=use, highest_check="beam_shear", above=["beam_shear"] if use > 1 else [], archive=dict(url="https://example.org/zip", sha256="c" * 64, bytes=9),
+                  model_sha256="b" * 64, highest_use=use, highest_check="beam_shear_expected", above=["beam_shear_expected"] if use > 1 else [], archive=dict(url="https://example.org/zip", sha256="c" * 64, bytes=9),
                   reports=LINKS, edition=run_page.EDITION)
     for a, k in (("X", 1.), ("Y", 2.)):
         values.update({f"top_{a}_mm": 100 * k * use, f"top_{a}_at_s": 3., f"drift_{a}_percent": k * use, f"base_shear_{a}_kN": 5e4 * k})
     (page / "Values.json").write_text(json.dumps(values), encoding="utf-8")
-    run_page._csv(page / "Checks.csv", [dict(check="beam_shear", member_kind="Beams", title="Shear", demand=use * 1000, limit=1000., unit="kN", use=use, storey=2, member="b7",
+    run_page._csv(page / "Checks.csv", [dict(check="beam_shear_expected", member_kind="Beams", title="Shear", demand=use * 1000, limit=1000., unit="kN", use=use, storey=2, member="b7",
                                              counts="decides", basis="IS 456:2000 §40")])
     run_page._csv(page / "Storeys.csv", [dict(storey=s, drift_X=.01 * s, drift_Y=.005 * s, limit=.025, disp_X=10 * s * use, disp_Y=5 * s, total_VX_kN=100 / s, total_VY_kN=50 / s)
                                          for s in range(1, STOREYS + 1)])

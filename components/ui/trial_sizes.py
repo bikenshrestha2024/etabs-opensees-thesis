@@ -247,7 +247,7 @@ def _prepared(outputs):
     roots = [("L5R40", "Study42/Trials/OtherInspected"), ("L5R40", "Study42/Trials/InspectedV2")]
     roots += [(f"T{arm} common", f"OutriggerBeams/T{arm}/Nonlinear_M0_M6/Prepared") for arm in (1, 2)]
     roots.append(("B21", "OutriggerBeams/B21/Nonlinear/Prepared"))
-    roots.append(("T3 critical", "OutriggerBeams/T3/Critical/Prepared"))
+    roots += [("T3 critical", "OutriggerBeams/T3/Critical/Prepared"), ("Final sizes", "OutriggerBeams/T3/Nonlinear_M0_M6/Prepared")]
     return {f"{name}   ·   {path.parent.name}": path.parent
             for name, root in roots for path in sorted((outputs / root).glob("*/*/Inputs.json"))}
 

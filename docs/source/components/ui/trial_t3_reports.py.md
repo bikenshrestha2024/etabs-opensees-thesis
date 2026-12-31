@@ -16,3 +16,7 @@ The reader never starts a worker, rebuilds reports, uploads files or requests a 
 ## Review 61
 
 The reader accepts the stored plate declarations for 0.9 Fy and 1.1 Fy separately. It rejects duplicate declarations and incompatible records. The original catalogue predates four checks. Old residual wall labels are recognized by an exact pair of title and basis and displayed as RC plus links.
+
+## Reports from before the real strength rule
+
+Since 31 December 2026 the real strength of the hoops decides for the shear of beams and columns, and the design strength is a reference. The seven first Trial 3 reports were written the other way round. `_EARLIER_SHEAR` holds their wording, and `_roles` gives such a report the roles of the day it was written. Any other wording still stops the reader.

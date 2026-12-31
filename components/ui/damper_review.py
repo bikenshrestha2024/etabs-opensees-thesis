@@ -224,7 +224,7 @@ def _activity(root, rows):
         state = row["Status"]
         if case not in _LAYOUTS or state in ("Interval done", "Full record"):
             continue
-        trial = "T3 critical" if row.get("T3") else "T1 critical" if row.get("Critical") else "T1 common"
+        trial = "T3 critical" if row.get("T3") else "T1 critical" if row.get("Critical") else "Final sizes" if row.get("Final") else "T1 common"
         label = f"{case} {trial} · {row['Pair']} {row['Dir']} · {state.lower()}"
         if state in ("RUNNING", "Ended early"):
             if row.get("Time s"):
@@ -240,7 +240,7 @@ def _activity(root, rows):
         pending = ", ".join(m for m in _LAYOUTS if m in waiting)
         if pending:
             status = "new starts held" if (root / "PAUSE_STARTS").is_file() else "waiting"
-            active.append(f"T1 common · {status} · {pending}")
+            active.append(f"{'Final sizes' if root.parent.name == 'T3' else 'T1 common'} · {status} · {pending}")
     except _ERRORS:
         active.append("Common queue unavailable")
     return "    |    ".join(active) or "No active damped interval"

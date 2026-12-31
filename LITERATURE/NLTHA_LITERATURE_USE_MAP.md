@@ -126,7 +126,7 @@ None.
 | `peak_window` | 176 | 8 | yes | NBC105-2025 | 7 |
 | `pilot_control` | 158 | 6 | yes | - | 6 |
 | `pilot_recording` | 424 | 13 | yes | OpenSees documentation, R05 | 10 |
-| `record_demands` | 899 | 35 | yes | ACI 318-25, ANSI/AISC 341-22, ANSI/AISC 342-22, IS 456:2000, NBC105-2025 | 33 |
+| `record_demands` | 901 | 35 | yes | ACI 318-25, ANSI/AISC 341-22, ANSI/AISC 342-22, IS 456:2000, NBC105-2025 | 33 |
 | `reduced_fvd_reference` | 108 | 4 | yes | L092, L197, L199 | 0 |
 | `rejected_steps` | 69 | 5 | yes | - | 5 |
 | `replay_prefix` | 222 | 4 | yes | - | 4 |

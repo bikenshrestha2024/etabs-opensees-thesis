@@ -14,7 +14,7 @@ In both Studios and the main window press **Check all records** in the damped NL
 |---|---|---|
 | Storeys | Largest drift of the two floor edges | 2.5% at ULS, NBC 105:2025 §5.5.3, printed p. 37 |
 | Beams, columns, wall ends | Compression strain of the confined core | Strain at hoop fracture of the designed hoops |
-| Beams, columns | Shear, both directions together | Design shear strength of concrete and hoops, IS 456:2000 §40, up to the stress limit of the section |
+| Beams, columns | Shear, both directions together | Hoops at their yield strength, ACI 318-25 §A.11.3.2, p. 630. Reference beside it: design shear strength of concrete and hoops, IS 456:2000 §40, up to the stress limit of the section |
 | Walls | Strain of the horizontal bars, largest of all panels of a wall element | Yield strain fy / Es, 0.0025 for Fe500. Deformation check of NBC 105:2025 §9.3.3.2, printed p. 48 |
 | Walls | Compression strain of the diagonal concrete, both strut directions | 0.0035, IS 456:2000 §38.1(b). Deformation check of the same clause |
 | Walls | Shear angle of a pier, area-weighted mean of the element peaks | 0.60%, FEMA 356 Table 6-19, p. 6-52, life safety. Deformation check of the same clause |
@@ -61,7 +61,7 @@ The values of a run are kept beside it in `Record_Demands.json`, so a second cal
 
 User rule of 31 December 2026: every factor of a nonlinear run is given with the strength that the member really has. Bending and axial force use the confined concrete of the model, steel uses its real yield strength, and a member that may yield is judged by its strain or its rotation. The unconfined design strength belongs to the linear checks and appears in a nonlinear report only as a named reference.
 
-- `shear_strengths` keeps the design strength with safety factors. `expected_shear_strengths` gives the hoops at yield. Hoops do not raise the shear strength of concrete in the codes, so no confined value is given for shear.
+- `expected_shear_strengths` gives the hoops at yield and decides for the shear of beams and columns. `shear_strengths` keeps the design strength with safety factors as a named reference (`side` in `CHECKS`). A design saved without its steel grade keeps the lower design strength on both rows. Hoops do not raise the shear strength of concrete in the codes, so no confined value is given for shear.
 - `plate_strains` reads the vertical strain of the plate layer in every accepted step.
 - `concrete_share` subtracts the plate force from the pier force at the same moment. A run without saved plate forces has no row.
 

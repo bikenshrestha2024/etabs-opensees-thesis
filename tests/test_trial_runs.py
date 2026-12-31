@@ -336,7 +336,7 @@ def test_critical_worker_requires_its_own_receipt_and_matching_command(tmp_path,
         folder = _run(tmp_path, area + "/Runs", run=job, folder=run)
         (folder / "Inputs.json").write_text(json.dumps(dict(layout=layout, plan=plan)))
     found = dict(trial_runs.runs(tmp_path))
-    assert set(found) == {layout + " Trial 1 common", layout + " T1 critical"}
+    assert set(found) == {layout + " Final sizes", layout + " T1 critical"}
     saved = found[layout + " T1 critical"]
     receipt = tmp_path / trial_runs.CRITICAL / layout / "Launch.json"
     receipt.parent.mkdir()
@@ -465,7 +465,7 @@ def test_t3_gorkha_no_fallback_to_earlier_comparisons(tmp_path):
 
 def test_critical_reservation_blocks_common_start_and_continue_but_allows_hold(tmp_path, monkeypatch):
     root = _queue(tmp_path, "WAITING")
-    critical = tmp_path / trial_runs.CRITICAL
+    critical = root.parent / "Critical"
     critical.mkdir()
     lock = critical / "Admission.lock"
     lock.touch()
@@ -484,6 +484,25 @@ def test_critical_reservation_blocks_common_start_and_continue_but_allows_hold(t
             trial_runs.hold_queue(tmp_path, False)
         assert (root / "PAUSE_STARTS").is_file()
         assert not list(job.iterdir())
+
+
+def test_finished_critical_runs_do_not_hold_the_queue(tmp_path, monkeypatch):
+    """The seven finished critical runs of the final sizes stay in their folder. Only an unfinished one reserves its job."""
+    root = _queue(tmp_path, "WAITING")
+    monkeypatch.setattr(trial_runs, "_queue_works", lambda path: False)
+    job = root.parent / "Critical/Runs/OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1"
+    job.mkdir(parents=True)
+    assert trial_runs.queue_state(tmp_path)[1] == ""
+    (job / "Finished.json").write_text("{}")
+    assert trial_runs.queue_state(tmp_path)[1] == "Start queue"
+
+
+def test_the_queue_of_the_final_sizes_is_shown(tmp_path):
+    """The user started the runs with the final sizes on 31 December 2026. Their queue replaces the Trial 1 queue in the form."""
+    assert trial_runs.QUEUE == "OutriggerBeams/T3/Nonlinear_M0_M6" and trial_runs.QUEUE_NAME == "Final sizes"
+    for arm, place in ((3, "Nonlinear_M0_M6"), (1, "Nonlinear_M0_M6")):
+        _run(tmp_path, f"OutriggerBeams/T{arm}/{place}/Runs", run=f"OutriggerBeamsT{arm}_M5_Kobe_YX_ULS_1")
+    assert sorted(name for name, _ in trial_runs.runs(tmp_path)) == ["M5 Final sizes", "M5 Trial 1 common"]
 
 
 def test_console_guidance_requires_live_matching_worker(tmp_path, monkeypatch):
@@ -692,7 +711,7 @@ def test_the_monitor_tells_what_the_queue_does(tmp_path, monkeypatch):
     text, action = trial_runs.queue_state(tmp_path)
     assert action == "Hold new runs" and "1 of 5 finished" in text and "1 running" in text and "2 waiting" in text and "Next: M3 Kobe YX" in text and "1 ended without a result" in text
     (root / "Published").mkdir()
-    (root / "Published/trial1_M0_Kobe_YX_1.json").write_text("{}")
+    (root / "Published/final_M0_Kobe_YX_1.json").write_text("{}")
     assert "1 on GitHub" in trial_runs.queue_state(tmp_path)[0]
     trial_runs.hold_queue(tmp_path, True)
     text, action = trial_runs.queue_state(tmp_path)
@@ -706,7 +725,7 @@ def test_the_monitor_tells_what_the_queue_does(tmp_path, monkeypatch):
 
 def test_a_run_of_the_queue_has_no_terminal_before_its_first_step(tmp_path, monkeypatch):
     root = _queue(tmp_path, "RUNNING", "WAITING")
-    _run(tmp_path, trial_runs.QUEUE + "/Runs", run="OutriggerBeamsT1_M0_Kobe_YX_ULS_1", folder="M0_Kobe_YX_ULS_1")
+    _run(tmp_path, trial_runs.QUEUE + "/Runs", run="OutriggerBeamsT3_M0_Kobe_YX_ULS_1", folder="M0_Kobe_YX_ULS_1")
     (name, saved), = trial_runs.runs(tmp_path)
     saved["card"].update(layout="M0", plan=dict(PLAN, event="Kobe", orientation="YX"))
     monkeypatch.setattr(trial_runs, "_queue_works", lambda folder: folder == root)

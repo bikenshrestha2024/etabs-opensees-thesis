@@ -1,0 +1,16 @@
+﻿setting,value
+all_members_nonlinear,True
+nonlinear_walls,True
+brace_model,BUCKLING
+column_core_model,Concrete04
+beam_core_confinement,LITERATURE_CONSISTENT
+column_core_confinement,LITERATURE_CONSISTENT
+coupling_beam_hinge_pinching,TESTED
+coupling_beam_hinge_stiffness_factor,20.0
+inherent_damping_ratio,0.025
+full_recorders,True
+member_histories,True
+energy_balance,True
+wall_coupling_checks,True
+dt_s,0.0025
+convergence_tolerance,1e-07

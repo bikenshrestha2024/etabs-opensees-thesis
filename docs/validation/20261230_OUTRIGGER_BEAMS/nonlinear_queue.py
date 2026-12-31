@@ -3,6 +3,7 @@
     python -B docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_queue.py <outputs folder>                    lists the runs and their state, starts nothing
     python -B docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_queue.py <outputs folder> --run --workers 4  starts them, needs the go-ahead of the user
 
+``--final`` takes the runs with the final sizes (Trial 3) instead: YX before XY, and earthquakes without a finished run on these sizes first.
 One set is one earthquake in one direction with M0 to M6. A new run starts when a place is free, memory and disk have room and no file PAUSE_STARTS lies in the folder.
 A stopped or failed run is named and not started again, and after two failures in a row nothing new starts. A finished run is compressed in place, and its content is compared first.
 Every run is prepared before its start, which compares all its settings. The PC may be hibernated at any time: the solvers stop with it and go on after it wakes.
@@ -24,6 +25,8 @@ import nonlinear_run
 import nonlinear_setup
 
 EVENTS = "Loma Prieta", "Gorkha", "Landers", "Northridge", "Kobe", "Kocaeli", "Chi-Chi", "Hector Mine"
+# The final sizes have one finished XY run in each layout, in OutriggerBeams/T3/Critical. These are not repeated.
+FINISHED = {("M0", "Loma Prieta"), ("M4", "Loma Prieta"), ("M2", "Kocaeli"), *((m, "Gorkha") for m in ("M1", "M3", "M5", "M6"))}
 GAP_S = 240             # a run reaches its full memory in this time
 LOOK_S = 20
 NO_WINDOW = 0x08000000
@@ -33,6 +36,20 @@ def ordered(jobs):
     """The runs of the present plates by earthquake, direction, interval and layout."""
     rows = [dict(layout=j["layout"], event=j["plan"]["event"], orientation=j["id"].split("_")[-3], part=j["plan"]["peak_part"], length_s=j["plan"]["duration_s"]) for j in jobs if j["study"] == "L5R40"]
     return sorted(rows, key=lambda r: (EVENTS.index(r["event"]), r["orientation"], r["part"], r["layout"]))
+
+
+def ordered_final(jobs):
+    """The runs with the final sizes. YX comes first, then earthquakes without a finished run, then the interval that adds most to the largest demands."""
+    from components.nonlinear_time_history import peak_window
+
+    tested = {event for _, event in FINISHED}
+    rows = [r for r in ordered(jobs) if r["orientation"] == "YX" or r["part"] > 1 or (r["layout"], r["event"]) not in FINISHED]
+    return sorted(rows, key=lambda r: (r["orientation"] != "YX", r["event"] in tested, peak_window.rank(r["event"], r["orientation"]), r["part"], r["layout"]))
+
+
+def rows_of(jobs):
+    """The list of the building in use."""
+    return (ordered_final if nonlinear_run.STUDY == nonlinear_setup.FINAL[0] else ordered)(jobs)
 
 
 def run_name(row):
@@ -110,7 +127,8 @@ def command(outputs, root, row, log, *more):
             *more, "--log", str(root / "Logs" / log)]
     settings = dict(os.environ, PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1", OPENSEES_LINTEL_FY_MPA="550", MKL_THREADING_LAYER="SEQUENTIAL", **{k: "1" for k in ("MKL_NUM_THREADS", "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS")})
     settings.pop("PYTHONPATH", None)
-    return call, dict(cwd=root.parent / "Engine", env=settings, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=NO_WINDOW if os.name == "nt" else 0)
+    engine = root / "Engine" if (root / "Engine").is_dir() else root.parent / "Engine"
+    return call, dict(cwd=engine, env=settings, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=NO_WINDOW if os.name == "nt" else 0)
 
 
 def start(outputs, root, row):
@@ -204,13 +222,16 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("outputs", type=Path)
     p.add_argument("--run", action="store_true")
+    p.add_argument("--final", action="store_true", help="the final sizes (Trial 3) instead of Trial 1")
     p.add_argument("--workers", type=int, default=4, choices=range(1, 7))
     p.add_argument("--log", type=Path)
     a = p.parse_args()
     if a.log:
         nonlinear_run.to_log(a.log)
+    if a.final:
+        nonlinear_setup.use_final()
     outputs = a.outputs.resolve()
-    rows = ordered(json.loads((outputs / "Study42/Trials/Matrix.json").read_bytes()))
+    rows = rows_of(json.loads((outputs / "Study42/Trials/Matrix.json").read_bytes()))
     if a.run:
         rows = work(outputs, rows, a.workers)
     runs = outputs / nonlinear_run.BASE / nonlinear_setup.ALL / "Runs"

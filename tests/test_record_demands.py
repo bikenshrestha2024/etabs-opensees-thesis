@@ -349,9 +349,10 @@ class ExpectedShearTests(unittest.TestCase):
         beam["hoops"].update(provided_mm2_per_m=30000.)          # more hoops do not help once the concrete struts crush
         self.assertAlmostEqual(r.expected_shear_strengths(made)[100008], 10 * root * 950 * 1060 / 1e3, places=3)
 
-    def test_it_only_informs_and_the_design_strength_decides(self):
-        self.assertTrue(all(r.CHECKS[k].side for k in ("beam_shear_expected", "column_shear_expected")))
-        self.assertFalse(any(r.CHECKS[k].side for k in ("beam_shear", "beam_shear_torsion", "column_shear")))
+    def test_the_real_strength_decides_and_the_design_strength_informs(self):
+        """User rule of 31 December 2026: factors of nonlinear runs use the strength that a member really has."""
+        self.assertFalse(any(r.CHECKS[k].side for k in ("beam_shear_expected", "column_shear_expected")))
+        self.assertTrue(all(r.CHECKS[k].side and "reference" in r.CHECKS[k].basis.lower() for k in ("beam_shear", "beam_shear_torsion", "column_shear")))
 
     def test_a_column_is_compared_with_the_axial_limit_as_a_side_value(self):
         frames = mock.Mock(rows=[dict(element=r.FRAME_TAG + 2, storey=1, member="7", compression_kN=20000.), dict(element=5, storey=1, member="x", compression_kN=1.)])
@@ -452,7 +453,7 @@ class SizeTests(unittest.TestCase):
     def test_side_values_are_named(self):
         """A rule of the linear design or a strength without the plate informs, but another check decides."""
         self.assertEqual({k for k, c in r.CHECKS.items() if c.side}, {"wall_shear", "wall_shear_storey_concrete", "wall_shear_pier_concrete", "wall_bars_concrete", "brace_tension", "brace_compression", "brace_fracture",
-                                                                              "column_axial", "coupling_shear", "plate_use", "beam_shear_expected", "column_shear_expected", "wall_concrete_share"})
+                                                                              "column_axial", "coupling_shear", "plate_use", "beam_shear", "beam_shear_torsion", "column_shear", "wall_concrete_share"})
         row = dict(records=8, max=1.2, mean=.8, by_event=dict(Kobe=1.2))
         self.assertEqual(r.verdict(row, side=True), "Side value. Above the limit in Kobe")
         self.assertEqual(r.verdict(dict(row, max=.9), side=True), "Side value. Enough in every record")
