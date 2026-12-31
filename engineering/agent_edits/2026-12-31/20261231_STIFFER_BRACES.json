@@ -1,0 +1,23 @@
+{
+ "task": "Linear check of layout M5 with steel braces 35 % stiffer, asked by the user.",
+ "editor": "Claude Code",
+ "model": "UNKNOWN",
+ "utc": "2026-12-31T07:18:43+00:00",
+ "existing_code_search": "Uses linear_foundation_combinations, esm_drift_pdelta, frame_quarter, reinforcement_design, common_sections, size_at of build_sizes.py and the installed-bar checks of check_trials.py. No solver or design function was written again.",
+ "finding": "The original files of Trial 3 M5 are on the workstation and were not reachable. The model was rebuilt from the archived Review 46 model A with the beam sizes of Trial 3. Unchanged it gives the published load, periods, base shears and drift. Largest member uses differ by at most 0.0002, cause not known.",
+ "change": "New validation page, program and results table. One sentence and a link on the Trial 3 page. Work board row 38. No model default, design rule or thesis text changed.",
+ "result": "With 35 % stiffer braces the first period falls 1.2 %, base shear X rises 1.0 %, outrigger and belt brace forces rise 17 %, brace use 0.694 to 0.813, column use 0.736 to 0.789. No member over its limit.",
+ "test_result": "662 tests that read these pages, tables and records passed, 3 skipped. One of them first failed because the package requests was missing in the test environment, and it passed once installed. verify_ref_tags passed. The program was run from the start and repeats the first runs exactly. No shared code changed, so the full suite was not repeated.",
+ "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED",
+ "open": "ULS only, linear only, M5 only. The effect in the time histories is not known and new nonlinear runs are on hold.",
+ "edited_paths": [
+  "docs/validation/20261230_FINAL_SIZES/README.md",
+  "docs/validation/20261231_STIFFER_BRACES/README.md",
+  "docs/validation/20261231_STIFFER_BRACES/Results.csv",
+  "docs/validation/20261231_STIFFER_BRACES/stiffer_braces.py",
+  "engineering/agent_edits/2026-12-31/20261231_STIFFER_BRACES.json",
+  "engineering/agent_edits/INDEX.csv",
+  "engineering/agent_edits/INDEX.md",
+  "engineering/registry/WORK_BOARD.csv"
+ ]
+}

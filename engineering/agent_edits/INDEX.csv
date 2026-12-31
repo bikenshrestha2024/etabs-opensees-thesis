@@ -1094,6 +1094,7 @@ Date,Editor,Model,Title,Path
 2026-12-31,Claude Code,Claude Opus 5.6,"Give every factor of the finished Trial 3 nonlinear runs with confined and real strengths, and review beams, columns, walls, plates, couplin",engineering/agent_edits/2026-12-31/20261231_NONLINEAR_STRENGTH.json
 2026-12-31,Claude Code,UNKNOWN,Adopt the stronger studs and welds for the 55 mm wall plate in storeys 1 to 5,engineering/agent_edits/2026-12-31/20261231_PLATE55_CONNECTORS.json
 2026-12-31,Claude Code,Claude Opus 5.6,"Six hoop legs of 16 mm at 100 mm instead of four in the 28 beams of storey 13 above the braces, the same in M0 to M6. Check whether the draw",engineering/agent_edits/2026-12-31/20261231_SIX_LEGS.json
+2026-12-31,Claude Code,UNKNOWN,"Linear check of layout M5 with steel braces 35 % stiffer, asked by the user",engineering/agent_edits/2026-12-31/20261231_STIFFER_BRACES.json
 2026-12-31,Claude Code,UNKNOWN,Add the statement on connections to the thesis and keep the model,engineering/agent_edits/2026-12-31/20261231_THESIS_CONNECTIONS.json
 2026-12-31,OpenAI Codex desktop,GPT-6,Verify actual confined concrete assignments on all seven XY ledgers and display their strength ranges,engineering/agent_edits/20261231_t3_installed61.json
 2026-12-31,OpenAI Codex desktop,GPT-6,"Recover T3 M0, verify confinement across M0 to M6, report receipt counts and protect future controllers against file conflicts",engineering/agent_edits/20261231_t3_m0_review60.json
