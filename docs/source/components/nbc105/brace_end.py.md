@@ -53,7 +53,9 @@ These sizes are a proposal for the supervisor and the fabricator. They do not ch
 | 36 mm, storeys 6 to 25 | at 150 mm | 0.92 | 25 mm | 0.96 |
 | 55 mm, storeys 1 to 5 | at 120 mm | 0.97 | 40 mm, or a full-penetration groove weld | 0.91 |
 
-**The details of the 36 mm plate are not enough for the 55 mm plate.** Studs at 150 mm would reach 1.41 on the 2 m piers and 25 mm welds 1.46. The room between the wall bars and the closer studs still has to be drawn.
+**The 55 mm plate gets its own details** (user decision, 31 December 2026). With those of the 36 mm plate, studs at 150 mm would reach 1.41 on the 2 m piers and 25 mm welds 1.46.
+
+The studs fit into the web of the wall. Beside the 55 mm plate are 272.5 mm of concrete. The cover and the two bar layers take 40 + 20 + 25 = 85 mm and the stud 160 mm, so 27.5 mm stay free. The wall ends with their hoops and the bars beside the doors still have to be drawn.
 
 ## Ribs are not needed
 

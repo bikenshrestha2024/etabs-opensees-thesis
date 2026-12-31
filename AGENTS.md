@@ -48,6 +48,7 @@ A new module needs a row in the README of its folder, a guide `docs/source/<path
 | Columns | 1300 mm square |
 | Walls and coupling beams | 600 mm, coupling beams modelled as beams |
 | Plate in every wall pier | 55 mm in storeys 1 to 5 and 36 mm in storeys 6 to 25, fy 345 MPa, none in the coupling beams |
+| Studs and welds of the plate | Storeys 1 to 5: studs 19 × 160 mm at 120 mm on both faces, two 40 mm fillet welds or a full-penetration weld. Above: studs at 150 mm, two 25 mm fillet welds. Not in the analysis model ([checks](docs/source/components/nbc105/brace_end.py.md)) |
 | Slab | 140 mm |
 | Steel braces | **round tube 406.4 × 20 mm, inverted V, no ribs**, fy 345 MPa |
 | Dampers | Cd 5,200 kN(s/m)^0.4, α 0.4, inverted V, no ribs |

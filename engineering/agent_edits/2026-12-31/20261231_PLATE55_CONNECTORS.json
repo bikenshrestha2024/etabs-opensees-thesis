@@ -1,0 +1,21 @@
+{
+  "task": "Adopt the stronger studs and welds for the 55 mm wall plate in storeys 1 to 5.",
+  "editor": "Claude Code",
+  "model": "UNKNOWN",
+  "utc": "2026-12-31T06:40:00+00:00",
+  "existing_code_search": "LOWER_PITCH_MM, LOWER_WELD_MM and wall_plates of brace_end.py hold and check these details already.",
+  "finding": "The studs at 120 mm leave 27.5 mm to the wall bars in the web.",
+  "change": "Decision recorded in the guide, the size table of AGENTS.md and the work board. No code and no analysis model changed.",
+  "result": "Highest use 0.97 for the studs and 0.91 for the welds.",
+  "test_result": "Affected tests and push checks: 147 passed, 14 subtests passed in 15.23s. Text changes only, so the full suite was not repeated.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED",
+  "open": "Studs below the base need the raft depth. Wall ends and door edges need a drawing.",
+  "edited_paths": [
+    "AGENTS.md",
+    "docs/source/components/nbc105/brace_end.py.md",
+    "engineering/agent_edits/2026-12-31/20261231_PLATE55_CONNECTORS.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md",
+    "engineering/registry/WORK_BOARD.csv"
+  ]
+}
