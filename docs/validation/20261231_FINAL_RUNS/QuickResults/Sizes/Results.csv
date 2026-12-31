@@ -7,11 +7,11 @@ Columns,Axial force over 0.80 P0,0.63461,0.76349,0.5982,0.73076,0.76349,M5 Gorkh
 Columns,Shear over the real strength of the hoops,0.44282,0.41769,0.39969,0.41545,0.44282,M0 Loma Prieta XY,25,200,0
 Joints,Shear over the strength of the joint concrete and its hoops,0.42737,0.37309,0.40017,0.4261,0.42737,M0 Loma Prieta XY,13,109 X,0
 Shear walls,Strain of the confined wall ends,0.26253,0.25802,0.2642,0.23428,0.2642,M2 Kocaeli XY,1,8928,0
-Shear walls,Vertical concrete strain over 0.005,0.41206,0.34057,0.37793,0.3785,0.41206,M0 Loma Prieta XY,1,9562,0
-Shear walls,Vertical bar strain over 0.01,0.19358,0.1703,0.18642,0.17632,0.19358,M0 Loma Prieta XY,1,6414,0
+Shear walls,Vertical concrete strain over 0.005,0.41206,0.34057,0.37793,0.38601,0.41206,M0 Loma Prieta XY,1,9562,0
+Shear walls,Vertical bar strain over 0.01,0.19358,0.1703,0.18642,0.17833,0.19358,M0 Loma Prieta XY,1,6414,0
 Shear walls,"Shear of one pier, plate alone, with safety factors",0.66399,0.75857,0.55525,0.85349,0.85349,M3 Chi-Chi YX,13,"Y12_Z48-51.8_X6-12, plate alone",0
 Shear walls,Residual shear in RC and jamb links over the RC reference,0.74739,0.75871,0.70984,0.70888,0.75871,M3 Gorkha XY,6,X6_Z20-22.5_X10-14,0
-Steel plates,Vertical strain over the wall limits,0.40705,0.33737,0.37252,0.37183,0.40705,M0 Loma Prieta XY,1,X12_Z0-2.5_X10-14,0
+Steel plates,Vertical strain over the wall limits,0.40705,0.33737,0.37252,0.37944,0.40705,M0 Loma Prieta XY,1,X12_Z0-2.5_X10-14,0
 Steel plates,"Shear, with safety factor",0.29033,0.30992,0.25023,0.29748,0.30992,M5 Gorkha XY,2,Y12_Z4-8_X6-12,0
 Coupling beams,Rotation over the start of strength loss,0.22147,0.19354,0.20651,0.31058,0.31058,M5 Chi-Chi YX,4,594,0
 Storeys,Drift over 2.5 %,0.37663,0.39226,0.30717,0.36043,0.39226,M1 Gorkha XY,20,Y,0

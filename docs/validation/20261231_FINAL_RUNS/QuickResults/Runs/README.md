@@ -1,6 +1,6 @@
 # Finished nonlinear runs of the Trial 3 (final sizes) building
 
-**6 of 126 short intervals are finished.** Every deciding check of all finished runs is met.
+**7 of 126 short intervals are finished.** Every deciding check of all finished runs is met.
 
 Each run has its own page with values, checks, code clauses, figures and data. The list is made again after every finished run. [Table as CSV](../Runs.csv).
 
@@ -12,3 +12,4 @@ Each run has its own page with values, checks, code clauses, figures and data. T
 | [M3 Chi-Chi YX part 1](004_M3_Chi-Chi_YX/README.md) | 351, 700 | 0.64, 0.90 | 68.3, 59.9 | **0.85** | Walls: shear of a single pier |
 | [M4 Chi-Chi YX part 1](005_M4_Chi-Chi_YX/README.md) | 372, 685 | 0.63, 0.87 | 67.8, 59.3 | **0.74** | Dampers: force with the design margins |
 | [M5 Chi-Chi YX part 1](006_M5_Chi-Chi_YX/README.md) | 336, 681 | 0.65, 0.86 | 69.8, 58.6 | **0.80** | Walls: shear of a single pier |
+| [M6 Chi-Chi YX part 1](007_M6_Chi-Chi_YX/README.md) | 364, 678 | 0.64, 0.85 | 68.5, 57.9 | **0.75** | Dampers: force with the design margins |

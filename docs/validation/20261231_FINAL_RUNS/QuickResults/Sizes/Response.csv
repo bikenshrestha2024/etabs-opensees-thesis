@@ -12,3 +12,4 @@ OutriggerBeamsT3_M2_Chi-Chi_YX_ULS_1,M2,Chi-Chi,YX,1,earlier,34.875,4.0,397.6,3.
 OutriggerBeamsT3_M3_Chi-Chi_YX_ULS_1,M3,Chi-Chi,YX,1,earlier,34.875,4.0,351.2,3.165,0.6355,5,68324,700.3,2.475,0.9011,21,59863,0.853,"Shear walls: shear of one pier, plate alone, with safety factors"
 OutriggerBeamsT3_M4_Chi-Chi_YX_ULS_1,M4,Chi-Chi,YX,1,earlier,34.875,4.0,371.5,3.215,0.6279,6,67842,685.4,2.512,0.8661,17,59285,0.742,"Dampers: force over the rating, with margins"
 OutriggerBeamsT3_M5_Chi-Chi_YX_ULS_1,M5,Chi-Chi,YX,1,earlier,34.875,4.0,335.8,3.192,0.6546,5,69815,681.1,2.467,0.86,16,58640,0.8,"Shear walls: shear of one pier, plate alone, with safety factors"
+OutriggerBeamsT3_M6_Chi-Chi_YX_ULS_1,M6,Chi-Chi,YX,1,earlier,34.875,4.0,363.5,3.222,0.6395,5,68529,677.8,2.512,0.8519,16,57883,0.747,"Dampers: force over the rating, with margins"
