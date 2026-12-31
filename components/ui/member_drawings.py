@@ -1,7 +1,10 @@
 """Drawings and curves of one member: section, side view, view from above, 3D bars, place, stress and strain, and hysteresis.
 
-The drawings are to scale and take every size from ``member_details``. They show the bars that the nonlinear model has. They are no shop drawings:
-bends, laps and the exact place of the inner hoop legs belong to the detailing.
+The drawings are to scale and take every size from ``member_details``. They show the bars that the nonlinear model has, and around the coupling
+beams the mesh that carries no force in the model. Beam bars touch the hoops between the columns and pass under the crossing beam in the column.
+They are no shop drawings: hooks, laps and end plates belong to the detailing.
+
+[REF NBC105-2025 Annex A §4.1.3, §4.2.3 and Fig. 5-1, printed pp. 61, 65 and 80]
 
 [REF docs/source/components/ui/member_drawings.py.md]
 """
@@ -15,16 +18,18 @@ from components.nbc105 import member_details as details
 
 INK, MUTED, COVER, CORE = "#1d3a46", "#6b7f89", "#e3e6e8", "#cfe3ee"
 BAR, HOOP, PLATE, BLUE, ORANGE, GREEN = "#7a2e12", "#0b7285", "#e08a1e", "#1f6fb2", "#d9730d", "#2b8a3e"
+CROSSING = "#d6a08c"                                                          # bars of the crossing beam
 DEVELOPMENT = 59.4                                                            # bar diameters for the diagonals in Fe550, NBC 105:2025 Annex A Table 4.3, p. 74, and §5.5(3), p. 79
 PIECE = 1.5                                                                   # m, length of the piece in the 3D view
 VIEWS = {"Beam": ("Overview", "Section", "Side view", "From above", "3D bars", "Place", "Stress and strain", "Hysteresis"),
          "Column": ("Overview", "Section", "Side view", "3D bars", "Place", "Stress and strain", "Hysteresis"),
          "Shear wall": ("Overview", "Section", "Side view", "3D bars", "Place", "Stress and strain", "Hysteresis"),
          "Coupling beam": ("Overview", "Section", "Side view", "3D bars", "Place", "Stress and strain", "Hysteresis"),
-         "Steel brace": ("Overview", "Section", "Side view", "3D bars", "Place", "Stress and strain", "Hysteresis"),
+         "Steel brace": ("Overview", "Section", "Side view", "3D view", "Place", "Stress and strain", "Hysteresis"),
          "Damper": ("Overview", "Side view", "Place", "Force and speed", "Hysteresis")}
 PANELS = {"Beam": (("Section", "3D bars"), ("Side view", "From above"), ("Stress and strain", "Hysteresis")), "Damper": (("Side view", "Place"), ("Force and speed", "Hysteresis"))}
 USUAL = (("Section", "3D bars"), ("Side view", "Place"), ("Stress and strain", "Hysteresis"))
+PANELS["Steel brace"] = (("Section", "3D view"), *USUAL[1:])
 SHEET = {"Overview": (9.8, 8.6)}                                              # inches of a drawing. The form scales the whole sheet
 ONE = (9.6, 6.2)
 
@@ -51,11 +56,19 @@ def _box(ax, x, y, width, height, face, edge=INK, line=.8, **more):
     ax.add_patch(Rectangle((x, y), width, height, facecolor=face, edgecolor=edge, linewidth=line, **more))
 
 
-def _bars(ax, bars):
+def _bars(ax, bars, name="bar", colour=BAR):
     from matplotlib.patches import Circle
 
     for y, z, d in bars:
-        ax.add_patch(Circle((y, z), d / 2, facecolor=BAR, edgecolor="none", gid="bar", zorder=4))
+        ax.add_patch(Circle((y, z), d / 2, facecolor=colour, edgecolor="none", gid=name, zorder=4))
+
+
+def _open(ax, corners, size=30):
+    """Corners of inner hoop legs that still need a bar."""
+    from matplotlib.patches import Circle
+
+    for y, z in corners:
+        ax.add_patch(Circle((y, z), size / 2, facecolor="white", edgecolor=ORANGE, linewidth=1.1, gid="open corner", zorder=5))
 
 
 def _lines(ax, segments, colour, width=1.):
@@ -71,18 +84,19 @@ def _measure(ax, a, b, text, away=(0, 0), rotate=0):
 
 
 def _legs(count, half):
-    """Places of the hoop legs: the outer two on the hoop, the others evenly between them, as the confinement formula counts them."""
+    """Places of the hoop legs of a wall end: the outer two on the hoop, the others evenly between them, as the confinement formula counts them."""
     return np.linspace(-half, half, count)
 
 
 def hoop_places(member):
-    """Heights or distances of the hoops along a beam or column, in m. [REF docs/source/components/ui/member_drawings.py.md]"""
-    found, at, total = [], .05, member["length_m"]
-    parts = _zone_parts(member)
-    for start, stop, name in parts:
+    """Heights or distances of the hoops along a column, or along a beam between its columns, in m. [REF docs/source/components/ui/member_drawings.py.md]"""
+    found, total = [], member["length_m"]
+    first, last = (s["half_m"] for s in details.supports(member)) if member["family"] == "Beam" else (0., -.03)
+    at = first + .05
+    for start, stop, name in _zone_parts(member):
         step = details.sections()[name]["pitch_mm"] / 1e3
         at = max(at, start)
-        while at < min(stop, total - .02) - 1e-9:
+        while at < min(stop, total - last - .05) - 1e-9:
             found.append(at)
             at += step
     return found
@@ -106,20 +120,45 @@ def _frame_section(ax, member, zone):
     w, h, c, d = s["width_mm"], s["depth_mm"], s["cover_mm"], s["link_mm"]
     _box(ax, -w / 2, -h / 2, w, h, COVER)
     _box(ax, -w / 2 + c, -h / 2 + c, w - 2 * c, h - 2 * c, CORE, "none")
-    x, y = w / 2 - c - d / 2, h / 2 - c - d / 2
-    points = lambda size: max(1.2, size / 7)
-    _box(ax, -x, -y, 2 * x, 2 * y, "none", HOOP, points(d))
-    _lines(ax, [((v, -y), (v, y)) for v in _legs(s["legs_y"], x)[1:-1]] + [((-x, v), (x, v)) for v in _legs(s["legs_z"], y)[1:-1]], HOOP, points(d) * .8)
-    _bars(ax, s["bars"])
+    across, up = details.leg_places(s)
+    x, y, line = across[-1], up[-1], max(1.2, d / 7)
+    _box(ax, -x, -y, 2 * x, 2 * y, "none", HOOP, line)
+    _lines(ax, [((v, -y), (v, y)) for v in across[1:-1]] + [((-x, v), (x, v)) for v in up[1:-1]], HOOP, line * .8)
+    _bars(ax, details.drawn_bars(s))
+    corners = details.open_corners(s)
+    _open(ax, corners)
+    end = w / 2
+    joint = details.at_the_column(member, zone) if s["kind"] == "BEAM" and zone != "MIDDLE" else None
+    if joint and joint["crossing"]:
+        end = _column_cut(ax, s, joint, w + .28 * h)
+        ax.text(0, h / 2 + .03 * h, "in the beam", ha="center", fontsize=7.5, color=MUTED)
     text = details.bar_text(s)
     _measure(ax, (-w / 2, -h / 2), (w / 2, -h / 2), f"{w:,.0f} mm", (0, -.09 * h))
     _measure(ax, (-w / 2, -h / 2), (-w / 2, h / 2), f"{h:,.0f} mm", (-.09 * h, 0), 90)
     notes = [f"top {text['top']}", f"sides {text['side']}", f"bottom {text['bottom']}"] if s["kind"] == "BEAM" else [text["top"], "around the edge"]
     notes += [f"hoops Ø{d:g} at {s['pitch_mm']:g} mm", f"{s['legs_y']} × {s['legs_z']} legs", f"cover {c:g} mm"]
-    ax.text(w / 2 + .06 * h, 0, "\n".join(notes), fontsize=8, color=INK, va="center", linespacing=1.5)
-    ax.set_xlim(-w / 2 - .2 * h, w / 2 + .62 * h)
-    ax.set_ylim(-.66 * h, .56 * h)
+    ax.text(end + .06 * h, 0, "\n".join(notes), fontsize=8, color=INK, va="center", linespacing=1.5)
+    if corners:
+        ax.text(end + .06 * h, -.5 * h, f"○ {len(corners)} corners need\n   a small bar", fontsize=7.5, color=ORANGE, va="center", linespacing=1.3)
+    ax.set_xlim(-w / 2 - .2 * h, end + .62 * h)
+    ax.set_ylim(-.66 * h, .64 * h)
     _bare(ax)
+
+
+def _column_cut(ax, s, joint, x0):
+    """The same bars inside the column, between the bars of the crossing beam. Returns the right edge."""
+    w, h, still = s["width_mm"], s["depth_mm"], joint["still_lower_mm"]
+    _box(ax, x0 - w / 2, -h / 2, w, h, COVER, linestyle="--")
+    for face, near, far in joint["crossing"]:
+        low, high = sorted((face * (h / 2 - near), face * (h / 2 - far)))
+        _box(ax, x0 - w / 2 - 45, low, w + 90, high - low, CROSSING, "none", zorder=3, gid="crossing")
+    reach = max(abs(z) for _, z, _ in s["bars"]) - 100
+    _bars(ax, [(x0 + y, z - (still[0] if z >= reach else -still[1] if z <= -reach else 0.), d) for y, z, d in s["bars"]], "bar at the column")
+    still = max(still)
+    moved = still or max(details.lower_mm(s))
+    ax.text(x0, h / 2 + .03 * h, f"in the column, {moved:.0f} mm lower" if moved else "in the column", ha="center", fontsize=7.5, color=ORANGE if still else MUTED)
+    ax.text(x0, 0, "crossing bars\nof the other beam\nlight brown", ha="center", va="center", fontsize=7, color=MUTED, linespacing=1.3)
+    return x0 + w / 2 + 45
 
 
 def _wall_section(ax, member, zone):
@@ -148,6 +187,12 @@ def _wall_section(ax, member, zone):
         bars += [(x, side * (t / 2 - c - level - d / 2), d) for side in (1, -1)]
         x += spacing
     _bars(ax, bars)
+    spare = [(x + end / 2 + v, side * (t / 2 - inside)) for x in ends for v in _legs(max(2, math.ceil((end - 2 * c) / hoop["link_mm"]) + 1), end / 2 - c)[1:-1] for side in (1, -1)
+             if all(abs(x + end / 2 + v - b) > s / 2 + hoop["hoop_mm"] for b, _, s in bars)]
+    spare += [(x + (inside if k == 0 else end - inside), v) for x in ends for k in (0, 1) for v in _legs(max(2, math.ceil((t - 2 * c) / hoop["link_mm"]) + 1), t / 2 - c)[1:-1] if abs(v) > plate / 2 + 20]
+    _open(ax, spare, 20)
+    if spare:
+        ax.text(left + end + .1 * t, .66 * t, "○ corners that still need a small bar", fontsize=7.5, color=ORANGE, va="center")
     _lines(ax, [((left + c, side * (t / 2 - c - level / 2)), (left + whole - c, side * (t / 2 - c - level / 2))) for side in (1, -1)], BAR, 1.2)
     _measure(ax, (left, -t / 2), (left + whole, -t / 2), f"{length:,.0f} mm" if whole == length else f"first {whole:,.0f} of {length:,.0f} mm", (0, -.2 * t))
     _measure(ax, (left, -t / 2), (left, t / 2), f"{t:g} mm", (-.18 * t, 0), 90)
@@ -160,7 +205,7 @@ def _wall_section(ax, member, zone):
 
 
 def cage(member):
-    """Cage of one diagonal in mm: two bars side by side with one bar between them, and one diagonal on each side of the wall plate.
+    """Cage of one diagonal in mm: two bars side by side with one bar between them. One diagonal stands near each face, just inside the bars of the pier.
 
     [REF NBC105-2025 Annex A §5.5(2)-(4) and Fig. 5-1, printed pp. 78–80] [REF docs/source/components/ui/member_drawings.py.md]
     """
@@ -169,7 +214,7 @@ def cage(member):
     angle, rows = math.radians(b["diagonal_angle_deg"]), int(count) // 2
     wide = 3 * size + 2 * hoop
     return dict(count=int(count), size=float(size), rows=rows, pitch=2. * size, wide_mm=wide, high_mm=(rows - 1) * 2 * size + size + 2 * hoop, hoop=hoop, spacing=spacing, sets=sets,
-                angle=angle, tan=math.tan(angle), cos=math.cos(angle), degrees=b["diagonal_angle_deg"], side_mm=55 / 2 + max(25., size) + wide / 2, reach_mm=DEVELOPMENT * size)
+                angle=angle, tan=math.tan(angle), cos=math.cos(angle), degrees=b["diagonal_angle_deg"], side_mm=300 - details.DIAGONAL_FACE - size, reach_mm=DEVELOPMENT * size)
 
 
 def _rows_of(c):
@@ -177,19 +222,22 @@ def _rows_of(c):
 
 
 def _coupling_section(ax, member, zone):
-    c = cage(member)
+    c, mesh = cage(member), details.COUPLING_MESH
+    edge = details.WALL_COVER + mesh["size_mm"] / 2
     _box(ax, -300, -750, 600, 1500, COVER)
+    _box(ax, -300 + edge, -750 + edge, 600 - 2 * edge, 1500 - 2 * edge, CORE, GREEN, 1.6)
     lift, bars = 500 * member["length_m"] * c["tan"], []                      # height of a diagonal at the face of the wall
+    high = (c["high_mm"] - 2 * c["hoop"]) / c["cos"]
     for sign in (1, -1):
-        high = c["high_mm"] / c["cos"]
-        _box(ax, sign * c["side_mm"] - c["wide_mm"] / 2, sign * lift - high / 2, c["wide_mm"], high, CORE, HOOP, 1.6)
+        _box(ax, sign * c["side_mm"] - c["wide_mm"] / 2, sign * lift - high / 2 - c["hoop"], c["wide_mm"], high + 2 * c["hoop"], "#b9d5e3", HOOP, 1.6, zorder=3)
         bars += [(sign * c["side_mm"] + k * c["size"], sign * lift + v / c["cos"], c["size"]) for k in (-1, 1) for v in _rows_of(c)]
+    _bars(ax, details.coupling_mesh_bars(), "mesh", GREEN)
     _bars(ax, bars)
     _measure(ax, (-300, -750), (300, -750), "600 mm", (0, -110))
     _measure(ax, (-300, -750), (-300, 750), "1,500 mm", (-110, 0), 90)
     ax.text(380, 0, f"cut at the wall face\neach diagonal {c['count']}Ø{c['size']:g}\nangle {c['degrees']:.1f}°\nhoops Ø{c['hoop']:g} at {c['spacing']:g} mm" + ("\ntwo overlapping hoops" if c["sets"] == 2 else "")
-            + "\none diagonal on each\nside of the wall plate", fontsize=8, color=INK, va="center", linespacing=1.5)
-    ax.set_xlim(-560, 1150)
+            + f"\none diagonal near each face\n\nmesh Ø{mesh['size_mm']:g} at {mesh['spacing_mm']:g} mm (green):\nhorizontal bars and\nclosed vertical hoops\ncover {details.WALL_COVER:g} mm", fontsize=8, color=INK, va="center", linespacing=1.4)
+    ax.set_xlim(-560, 1250)
     ax.set_ylim(-980, 800)
     _bare(ax)
 
@@ -209,49 +257,76 @@ def _tube_section(ax, member, zone):
 
 # --- side views ---
 
-def _levels(section):
-    """Height, diameter and number of the bar layers that can be seen from the side."""
-    rows = {}
-    for _, z, d in section["bars"]:
-        rows.setdefault(round(z, 1), []).append(d)
-    return [(z, max(v), len(v)) for z, v in sorted(rows.items())]
-
-
 def _frame_side(ax, member, zone, above=False):
-    upright = member["family"] == "Column"
-    total, first = member["length_m"] * 1e3, details.sections()[member["start"]]
-    size, key = (first["width_mm"], "legs_y") if above else (first["depth_mm"], "legs_z")
-    turn = (lambda along, over: (over, along)) if upright else (lambda along, over: (along, over))
-    corner, extent = turn(0, -size / 2), turn(total, size)
-    _box(ax, *corner, *extent, COVER)
+    if member["family"] == "Beam":
+        return _beam_side(ax, member, above)
+    total, s = member["length_m"] * 1e3, details.sections()[member["start"]]
+    size = s["depth_mm"]
+    _box(ax, -size / 2, 0, size, total, COVER)
+    half = size / 2 - s["cover_mm"] - s["link_mm"] / 2
+    _lines(ax, [((-half, 1e3 * at), (half, 1e3 * at)) for at in hoop_places(member)], HOOP, .8)
+    rows = {}
+    for _, z, d in details.drawn_bars(s):
+        rows[round(z, 1)] = max(d, rows.get(round(z, 1), 0))
+    _lines(ax, [((v, 0), (v, total)) for v in rows], BAR, max(1., 1.6 * max(rows.values()) / 40))
+    _measure(ax, (-size / 2, 0), (-size / 2, total), f"{total:,.0f} mm", (-.22 * size, 0), 90)
+    ax.text(size / 2 + .12 * size, total / 2, f"{details.bar_text(s)['top']}\nhoops Ø{s['link_mm']:g}\nat {s['pitch_mm']:g} mm\nover the full height", fontsize=8, color=INK, va="center", linespacing=1.5)
+    ax.set_xlim(-size, 1.6 * size)
+    ax.set_ylim(-.05 * total, 1.05 * total)
+    _bare(ax)
+
+
+def _beam_side(ax, member, above):
+    """A beam between the axes of its columns. The bars bend down in front of a column where they pass under the crossing beam."""
+    total, first, ends = member["length_m"] * 1e3, details.sections()[member["start"]], details.supports(member)
+    size, low = first["width_mm"] if above else first["depth_mm"], []
+    _box(ax, 0, -size / 2, total, size, COVER)
+    for k, end in enumerate(ends):
+        reach = 1e3 * end["half_m"]
+        _box(ax, 0 if k == 0 else total - reach, -.62 * size, reach, 1.24 * size, "#d3dade", "none", zorder=1.5, gid="support")
     half = size / 2 - first["cover_mm"] - first["link_mm"] / 2
-    _lines(ax, [(turn(1e3 * at, -half), turn(1e3 * at, half)) for at in hoop_places(member)], HOOP, .8)
-    for a, b, name in _zone_parts(member):
-        s = details.sections()[name]
-        rows = {}
-        for y, z, d in s["bars"]:
-            if above and z < max(v for _, v, _ in s["bars"]) - 100:
+    _lines(ax, [((1e3 * at, -half), (1e3 * at, half)) for at in hoop_places(member)], HOOP, .8)
+    parts = _zone_parts(member)
+    for k, (a, b, name) in enumerate(parts):
+        s, rows = details.sections()[name], {}
+        reach = max(abs(z) for _, z, _ in s["bars"]) - 100
+        for y, z, d in details.drawn_bars(s):
+            if above and z < reach:
                 continue
             rows[round(y if above else z, 1)] = max(d, rows.get(round(y if above else z, 1), 0))
-        _lines(ax, [(turn(1e3 * a, v), turn(1e3 * b, v)) for v in rows], BAR, max(1., 1.6 * max(rows.values()) / 40))
-        if not upright:
-            text = details.bar_text(s)
-            words = f"{text['top']}\nØ{s['link_mm']:g} at {s['pitch_mm']:g}" if above else f"top {text['top']}\nbottom {text['bottom']}\nØ{s['link_mm']:g} at {s['pitch_mm']:g}"
-            ax.text(500 * (a + b), size / 2 + .12 * size, words, ha="center", va="bottom", fontsize=7.5, color=INK, linespacing=1.35)
-            if a:
-                ax.plot([1e3 * a] * 2, [-size / 2, size / 2 + .1 * size], color=ORANGE, linewidth=1, linestyle="--")
-    if upright:
-        _measure(ax, (-size / 2, 0), (-size / 2, total), f"{total:,.0f} mm", (-.22 * size, 0), 90)
-        ax.text(size / 2 + .12 * size, total / 2, f"{details.bar_text(first)['top']}\nhoops Ø{first['link_mm']:g}\nat {first['pitch_mm']:g} mm\nover the full height", fontsize=8, color=INK, va="center", linespacing=1.5)
-        ax.set_xlim(-size, 1.6 * size)
-        ax.set_ylim(-.05 * total, 1.05 * total)
-        _bare(ax)
-    else:
-        _measure(ax, (0, -size / 2), (total, -size / 2), f"{total:,.0f} mm", (0, -.28 * size))
-        ax.set_xlim(-.03 * total, 1.03 * total)
-        ax.set_ylim(-1.1 * size, 1.55 * size)
-        _bare(ax, equal=False)
-        ax.text(.5, .01, "height drawn larger than length", transform=ax.transAxes, ha="center", fontsize=7, color=MUTED)
+        wide = max(1., 1.6 * max(rows.values()) / 40)
+        for v in rows:
+            path = [(1e3 * a, v), (1e3 * b, v)]
+            if not above and abs(v) >= reach:
+                move, side = [0., 0.], 0 if v > 0 else 1
+                for j, end in ((0, "START"), (1, "END")):
+                    if k == (0 if j == 0 else len(parts) - 1):
+                        move[j] = details.at_the_column(member, end)["still_lower_mm"][side] or details.lower_mm(s)[side]
+                low += move
+                bend = lambda j: 1e3 * ends[j]["half_m"] + 12 * move[j]                 # one in twelve
+                if move[0]:
+                    path = [(0, v - math.copysign(move[0], v)), (1e3 * ends[0]["half_m"], v - math.copysign(move[0], v)), (bend(0), v), path[-1]]
+                if move[1]:
+                    path = [*path[:-1], (total - bend(1), v), (total - 1e3 * ends[1]["half_m"], v - math.copysign(move[1], v)), (total, v - math.copysign(move[1], v))]
+            ax.plot(*zip(*path), color=BAR, linewidth=wide, solid_capstyle="butt")
+        text = details.bar_text(s)
+        words = f"{text['top']}\nØ{s['link_mm']:g} at {s['pitch_mm']:g}" if above else f"top {text['top']}\nbottom {text['bottom']}\nØ{s['link_mm']:g} at {s['pitch_mm']:g}"
+        ax.text(500 * (a + b), .66 * size, words, ha="center", va="bottom", fontsize=7.5, color=INK, linespacing=1.35)
+        if a:
+            ax.plot([1e3 * a] * 2, [-size / 2, .64 * size], color=ORANGE, linewidth=1, linestyle="--")
+    if not above:
+        for k, end in enumerate(("START", "END")):
+            places = [(1e3 * v, face * (size / 2 - (a + b) / 2)) for face, a, b in details.at_the_column(member, end)["crossing"] for v in ((.15, .4) if k == 0 else (total / 1e3 - .15, total / 1e3 - .4))]
+            if places:
+                ax.scatter(*zip(*places), s=9, color=CROSSING, edgecolors=BAR, linewidths=.4, zorder=5)
+    for k, end in enumerate(ends):
+        ax.text(500 * end["half_m"] if k == 0 else total - 500 * end["half_m"], -.68 * size, end["kind"], ha="center", va="top", fontsize=7, color=MUTED)
+    _measure(ax, (0, -size / 2), (total, -size / 2), f"{total:,.0f} mm", (0, -.42 * size))
+    ax.set_xlim(-.03 * total, 1.03 * total)
+    ax.set_ylim(-1.25 * size, 1.55 * size)
+    _bare(ax, equal=False)
+    note = "height drawn larger than length" + (" · light dots: bars of the crossing beam, these bars pass under them" if any(low) else "")
+    ax.text(.5, .0, note, transform=ax.transAxes, ha="center", fontsize=7, color=MUTED)
 
 
 def _wall_side(ax, member, zone):
@@ -277,47 +352,82 @@ def _wall_side(ax, member, zone):
 
 
 def _coupling_side(ax, member, zone):
-    c, span = cage(member), 1e3 * member["length_m"]
+    c, span, mesh = cage(member), 1e3 * member["length_m"], details.COUPLING_MESH
     run_in, roof = 2000., member["storey"] == 25                              # the piers beside a door are 2 m long. No wall goes on above the roof
     for x in (-run_in, span):
         _box(ax, x, -1500, run_in, 2250 if roof else 3000, "#e9eef0", "none")
     _box(ax, 0, -750, span, 1500, COVER)
+    levels, edge = sorted({z for _, z, _ in details.coupling_mesh_bars()}), 750 - details.WALL_COVER - mesh["size_mm"] / 2
+    _lines(ax, [((-mesh["into_wall_mm"], z), (span + mesh["into_wall_mm"], z)) for z in levels], GREEN, .9)
+    _lines(ax, [((x, -edge), (x, edge)) for x in _mesh_hoops(span)], GREEN, .9)
     long = span / 2 / c["cos"] + c["reach_mm"]
     along, up = np.array([c["cos"], math.sin(c["angle"])]), np.array([-math.sin(c["angle"]), c["cos"]])
     middle, half = np.array([span / 2, 0.]), c["high_mm"] / 2
+    held = (span / 2 - 50) / c["cos"]                                         # the hoops of the diagonals end at the wall. There the hoops of the pier hold the bars
     for flip in (1, -1):
         m = np.array([1, flip])
-        _lines(ax, [(middle + m * (along * v - up * half), middle + m * (along * v + up * half)) for v in np.arange(-long + c["spacing"], long, 2 * c["spacing"])], HOOP, .6)
+        _lines(ax, [(middle + m * (along * v - up * half), middle + m * (along * v + up * half)) for v in np.arange(-held, held, 2 * c["spacing"])], HOOP, .6)
         _lines(ax, [(middle + m * (-along * long + up * v), middle + m * (along * long + up * v)) for v in _rows_of(c)], BAR, 1.3)
     _measure(ax, (0, -750), (span, -750), f"{span:,.0f} mm clear", (0, -130))
-    _measure(ax, (0, -750), (0, 750), "1,500", (-150, 0), 90)
-    ax.text(span / 2, -1640, f"each diagonal {c['count']}Ø{c['size']:g} at {c['degrees']:.1f}°, {c['reach_mm']:,.0f} mm into the wall\nhoops Ø{c['hoop']:g} at {c['spacing']:g} mm, every second one drawn", ha="center", va="top", fontsize=8, color=INK, linespacing=1.4)
+    _measure(ax, (0, -750), (0, 750), "1,500", (-260, 0), 90)
+    ax.text(span / 2, -1640, f"each diagonal {c['count']}Ø{c['size']:g} at {c['degrees']:.1f}°, {c['reach_mm']:,.0f} mm into the wall, hoops Ø{c['hoop']:g} at {c['spacing']:g} mm, every second one drawn\n"
+            f"mesh Ø{mesh['size_mm']:g} at {mesh['spacing_mm']:g} mm in green, {mesh['into_wall_mm']:g} mm into the wall, not counted in the strength", ha="center", va="top", fontsize=7.5, color=INK, linespacing=1.4)
     ax.set_xlim(-run_in, span + run_in)
     ax.set_ylim(-2150, 1520)
     _bare(ax)
 
 
+def _mesh_hoops(span):
+    """Places of the closed vertical hoops of a coupling beam in mm, 50 mm off both walls."""
+    return np.linspace(50, span - 50, math.ceil((span - 100) / details.COUPLING_MESH["spacing_mm"]) + 1)
+
+
 def _leg_side(ax, member, zone):
-    """One inverted V: both legs meet under the beam above."""
-    horizontal = math.hypot(member["x2_m"] - member["x1_m"], member["y2_m"] - member["y1_m"])
-    high = abs(member["z2_m"] - member["z1_m"])
+    """One inverted V to scale between the axes of beams and columns. The tube or damper is drawn where it is clear of both, with a sketch of the end plates."""
+    f, damper = details.brace_frame(member), member["family"] == "Damper"
+    high, bay, half = f["high_m"], f["bay_m"], f["bay_m"] / 2
+    lower, upper = f["lower_mm"][1] / 1e3, f["upper_mm"][1] / 1e3
+    for k, end in enumerate(f["ends"]):
+        wide = 2 * end["half_m"] if end["kind"] == "column" else 1.3 + end["half_m"]        # a wall goes on behind its face
+        inner = end["half_m"] if k == 0 else bay - end["half_m"]
+        _box(ax, inner - wide if k == 0 else inner, -lower / 2 - .5, wide, high + (lower + upper) / 2 + 1., "#d3dade" if end["kind"] == "wall" else COVER, gid="support")
+        ax.text(inner - wide / 2 if k == 0 else inner + wide / 2, high + upper / 2 + .6, end["kind"], ha="center", fontsize=7.5, color=MUTED)
+    _box(ax, 0, high - upper / 2, bay, upper, COVER, gid="beam", zorder=2)
+    _box(ax, 0, -lower / 2, bay, lower, COVER, gid="beam", zorder=2)
+    ax.text(half, high + upper / 2 + .12, "beam {:,.0f} × {:,.0f} mm".format(*f["upper_mm"]), ha="center", fontsize=7.5, color=MUTED)
+    length, tube, plates = member["length_m"], details.curves()["brace"]["width_m"], .3
+    along = np.array([half, high]) / length
     for side in (0, 1):
-        _box(ax, side * 2 * horizontal - .65, -.6, 1.3, high + 1.4, COVER)
-    _box(ax, -.65, high, 2 * horizontal + 1.3, .8, COVER)
-    _box(ax, -.65, -1.1, 2 * horizontal + 1.3, .8, COVER)
-    damper = member["family"] == "Damper"
-    for foot in (0, 2 * horizontal):
-        a, b = np.array([foot, 0.]), np.array([horizontal, high])
-        ax.plot(*zip(a, b), color="#8aa1ad" if not damper else INK, linewidth=7 if not damper else 2.5, solid_capstyle="round", zorder=3)
+        other = f["ends"][side]["half_m"] / half * length if side != f["foot"] else 0.
+        first = max(f["first_m"], other)
+        last = f["first_m"] + f["clear_m"]
+        turn = lambda v: v if side == 0 else np.array([bay - v[0], v[1]])
+        strip = lambda a, b, wide, colour, z: ax.add_patch(_strip(turn, along, a, b, wide, colour, z))
+        ax.plot(*zip(turn(np.zeros(2)), turn(np.array([half, high]))), color=MUTED, linewidth=.7, linestyle="-.", zorder=3)
+        strip(first - .15, first + plates, .34, "#aab6bc", 3)
+        strip(last - plates, last + .15, .34, "#aab6bc", 3)
+        a, b = first + plates - .05, last - plates + .05
+        strip(a, b, .20 if damper else tube, "#5f7480" if damper else "#8aa1ad", 4)
         if damper:
-            c, d = a + (b - a) * .38, a + (b - a) * .62
-            ax.plot(*zip(c, d), color=ORANGE, linewidth=11, solid_capstyle="butt", zorder=4)
-        ax.plot(*zip(a, b), linestyle="", marker="o", markersize=5, markerfacecolor="white", markeredgecolor=INK, zorder=5)
-    text = f"length {member['length_m']:.2f} m, angle {math.degrees(math.atan2(high, horizontal)):.0f}°, hinged at both ends"
-    ax.text(horizontal, -1.45, ("dampers in inverted V: " if damper else "steel braces in inverted V: ") + text, ha="center", fontsize=8, color=INK)
-    ax.set_xlim(-1.2, 2 * horizontal + 1.2)
-    ax.set_ylim(-1.9, high + 1.2)
+            strip(a, a + .62 * (b - a), .38, ORANGE, 5)
+        for v in (first + plates / 2, last - plates / 2):
+            ax.plot(*turn(along * v), marker="o", markersize=4, markerfacecolor="white", markeredgecolor=INK, zorder=6)
+    _measure(ax, (0, 0), (0, high), f"{1e3 * high:,.0f} mm", (-1.05, 0), 90)
+    _measure(ax, (0, 0), (bay, 0), f"{1e3 * bay:,.0f} mm", (0, -lower / 2 - .3))
+    name = "dampers" if damper else "steel braces"
+    ax.text(half, -lower / 2 - .85, f"{name} in inverted V, angle {math.degrees(math.atan2(high, half)):.0f}°, hinged at both ends\n{length:.2f} m between the axes, {f['clear_m']:.2f} m clear of column and beam\n"
+            "end plates and pins are a sketch", ha="center", va="top", fontsize=8, color=INK, linespacing=1.35)
+    ax.set_xlim(-1.75, bay + 1.75)
+    ax.set_ylim(-lower / 2 - 2.35, high + upper / 2 + 1.)
     _bare(ax)
+
+
+def _strip(turn, along, a, b, wide, colour, order):
+    """A straight piece of the given width along a leg."""
+    from matplotlib.patches import Polygon
+
+    up = np.array([-along[1], along[0]]) * wide / 2
+    return Polygon([turn(along * a - up), turn(along * b - up), turn(along * b + up), turn(along * a + up)], closed=True, facecolor=colour, edgecolor=INK, linewidth=.6, zorder=order)
 
 
 # --- 3D ---
@@ -354,26 +464,31 @@ def _cage3d(ax, member, zone):
         ax.set(xlim=(0, length), ylim=(-t / 2, t / 2), zlim=(0, PIECE))
     elif family == "Coupling beam":
         c, span = cage(member), member["length_m"]
-        long = (span / 2) / c["cos"] + .7
+        long, held = (span / 2) / c["cos"] + .7, (span / 2 - .05) / c["cos"]
+        edge = (details.WALL_COVER + details.COUPLING_MESH["size_mm"] / 2) / 1e3
+        x, z, into = .3 - edge, .75 - edge, details.COUPLING_MESH["into_wall_mm"] / 1e3
+        put([[(at, -x, -z), (at, x, -z), (at, x, z), (at, -x, z), (at, -x, -z)] for at in _mesh_hoops(1e3 * span) / 1e3], GREEN, .7)
+        put([[(-into, y / 1e3, v / 1e3), (span + into, y / 1e3, v / 1e3)] for y, v, _ in details.coupling_mesh_bars()], GREEN, .7)
         for flip in (1, -1):
             at = lambda v, o, y: (span / 2 + v * c["cos"] - o * math.sin(c["angle"]), y, flip * (v * math.sin(c["angle"]) + o * c["cos"]))
             y0, wide, h = flip * c["side_mm"] / 1e3, c["wide_mm"] / 2e3, c["high_mm"] / 2e3
             put([[at(-long, o / 1e3, y0 + k * c["size"] / 1e3), at(long, o / 1e3, y0 + k * c["size"] / 1e3)] for o in _rows_of(c) for k in (-1, 1)], BAR, 1.8)
-            put([[at(v, -h, y0 - wide), at(v, h, y0 - wide), at(v, h, y0 + wide), at(v, -h, y0 + wide), at(v, -h, y0 - wide)] for v in np.arange(-long + .05, long, 2e-3 * c["spacing"])], HOOP, .7)
+            put([[at(v, -h, y0 - wide), at(v, h, y0 - wide), at(v, h, y0 + wide), at(v, -h, y0 + wide), at(v, -h, y0 - wide)] for v in np.arange(-held, held, 2e-3 * c["spacing"])], HOOP, .7)
         corners = [(x, y, z) for x in (0, span) for y in (-.3, .3) for z in (-.75, .75)]
         put([[p, q] for i, p in enumerate(corners) for q in corners[i + 1:] if sum(a != b for a, b in zip(p, q)) == 1], MUTED, .8)
-        size, title = (span + 1.8, .6, 1.9), "both diagonals with their hoops, every second hoop drawn"
+        size, title = (span + 1.8, .6, 1.9), "both diagonals, every second hoop drawn, mesh in green"
         ax.set(xlim=(-.9, span + .9), ylim=(-.3, .3), zlim=(-.95, .95))
     else:
         s = details.sections()[details.section_of(member, zone)]
-        x, y = s["width_mm"] / 2e3 - (s["cover_mm"] + s["link_mm"] / 2) / 1e3, s["depth_mm"] / 2e3 - (s["cover_mm"] + s["link_mm"] / 2) / 1e3
+        across, up = (np.array(v) / 1e3 for v in details.leg_places(s))
+        x, y = across[-1], up[-1]
         upright = family == "Column"
         at = (lambda v, a, b: (a, b, v)) if upright else (lambda v, a, b: (v, a, b))
-        for a, b, d in s["bars"]:
+        for a, b, d in details.drawn_bars(s):
             put([[at(0, a / 1e3, b / 1e3), at(PIECE, a / 1e3, b / 1e3)]], BAR, max(1., d / 14))
         places = np.arange(.05, PIECE, s["pitch_mm"] / 1e3)
         put([[at(v, *p) for p in ((-x, -y), (x, -y), (x, y), (-x, y), (-x, -y))] for v in places], HOOP, 1)
-        put([[at(v, a, -y), at(v, a, y)] for v in places for a in _legs(s["legs_y"], x)[1:-1]] + [[at(v, -x, b), at(v, x, b)] for v in places for b in _legs(s["legs_z"], y)[1:-1]], "#7fb3bf", .4)
+        put([[at(v, a, -y), at(v, a, y)] for v in places for a in across[1:-1]] + [[at(v, -x, b), at(v, x, b)] for v in places for b in up[1:-1]], "#7fb3bf", .4)
         w, h = s["width_mm"] / 2e3, s["depth_mm"] / 2e3
         corners = [at(v, a, b) for v in (0, PIECE) for a in (-w, w) for b in (-h, h)]
         put([[p, q] for i, p in enumerate(corners) for q in corners[i + 1:] if sum(abs(a - b) > 1e-9 for a, b in zip(p, q)) == 1], MUTED, .8)
@@ -547,7 +662,7 @@ def _draw(ax, member, layout, view, zone, loop):
         SIDES[family](ax, member, zone)
     elif view == "From above":
         _frame_side(ax, member, zone, above=True)
-    elif view == "3D bars":
+    elif view in ("3D bars", "3D view"):
         _cage3d(ax, member, zone)
     elif view == "Place":
         _place(ax, member, layout)
@@ -577,7 +692,7 @@ def figure(member, layout, view="Overview", zone="START", loop=None, size=None):
     columns = len(grid[0])
     for r, line in enumerate(grid):
         for c, name in enumerate(line):
-            ax = fig.add_subplot(len(grid), columns, r * columns + c + 1, projection="3d" if name == "3D bars" else None)
+            ax = fig.add_subplot(len(grid), columns, r * columns + c + 1, projection="3d" if name in ("3D bars", "3D view") else None)
             if name == "Steel":
                 _steel_curve(ax, member)
             elif name == "Steel cycles":

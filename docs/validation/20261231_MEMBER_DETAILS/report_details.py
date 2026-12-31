@@ -33,7 +33,9 @@ SOURCES = (
     ("NBC 105:2025", "Annex A §4.1.1 to §4.1.3, pp. 60–64", "Bars and hoops of beams", ""),
     ("NBC 105:2025", "Annex A §4.3, pp. 67–70", "Hoops that confine columns, wall ends and diagonal cages", ""),
     ("NBC 105:2025", "Annex A §5.1 to §5.4, pp. 76–78", "Wall bars in two curtains, and wall ends", ""),
-    ("NBC 105:2025", "Annex A §5.5, pp. 78–80, and Fig. 5-1", "Diagonal bars of the coupling beams", ""),
+    ("NBC 105:2025", "Annex A §5.5, pp. 78–80, and Fig. 5-1", "Diagonal bars and mesh of the coupling beams", ""),
+    ("NBC 105:2025", "Annex A §4.2.3(d), p. 65", "Hoop legs of a column at most 300 mm apart, each at a main bar", ""),
+    ("ACI 318-25", "§18.10.7.4(c), p. 368", "Bars around a coupling beam: 0.002 bw s in both directions, at most 305 mm apart", ""),
     ("Mander, Priestley and Park 1988, J. Struct. Eng. 114(8), 1804–1826", "Eqs. 5, 22–24 and 29", "Strength and strain of concrete inside hoops", "https://doi.org/10.1061/(ASCE)0733-9445(1988)114:8(1804)"),
     ("Naish, Fry, Klemencic and Wallace 2013, ACI Struct. J. 110(6), Part II", "Table 5, p. 1074", "Points of the shear hinge of diagonally reinforced coupling beams", "https://doi.org/10.14359/51686161"),
     ("ANSI/AISC 342-22", "Table C3.4, pp. 38–39", "Shortening and extension limits of the braces", ""),
@@ -54,10 +56,12 @@ def frame_rows(family):
                 continue
             s, core, loop = sections[name], saved["sections"][name], saved["loops"][name]
             faces = details.bar_text(s)
+            level = dict(top=0., bottom=0.) if family != "Beam" else dict(zip(("top", "bottom"), details.lower_mm(s)))
+            still = details.at_the_column(m, zone.upper())["still_lower_mm"] if family == "Beam" and zone != "middle" else (0., 0.)
             columns = lambda sign: len({round(y) for y, z, _ in s["bars"] if sign * z > max(abs(v) for _, v, _ in s["bars"]) - 100})
             out.append(dict(member=m["member"], storey=m["storey"], zone=zone.title(), x1=m["x1_m"], y1=m["y1_m"], x2=m["x2_m"], y2=m["y2_m"], length=m["length_m"], width=s["width_mm"], depth=s["depth_mm"], cover=s["cover_mm"],
                             top=faces["top"], bottom=faces["bottom"], side=faces["side"], steel=s["As_mm2"] / s["width_mm"] / s["depth_mm"], hoop=f"Ø{s['link_mm']:g} at {s['pitch_mm']:g}", legs_y=s["legs_y"], legs_z=s["legs_z"],
-                            held=min(columns(1), columns(-1)), cube=details.CUBE, cylinder=saved["concrete"]["cylinder_MPa"], fcc=core["fcc"], gain=core["fcc"] / saved["concrete"]["cylinder_MPa"], ecc=core["ecc"], ecu=core["ecu"],
+                            lower=max(level.values()), still_top=still[0], still_bottom=still[1], corners=len(details.open_corners(s)), held=min(columns(1), columns(-1)), cube=details.CUBE, cylinder=saved["concrete"]["cylinder_MPa"], fcc=core["fcc"], gain=core["fcc"] / saved["concrete"]["cylinder_MPa"], ecc=core["ecc"], ecu=core["ecu"],
                             axial=loop["axial_kN"], curvature=1e3 * loop["yield_curvature"], plus=max(loop["moment"]), minus=min(loop["moment"])))
     return out
 
@@ -76,7 +80,7 @@ def coupling_rows():
     out = []
     for m in (m for m in details._all_members() if m["family"] == "Coupling beam"):
         b, g, c = details.coupling_beam(m["member"]), details.curves()["hinges"][m["member"]]["points"], drawings.cage(m)
-        out.append(dict(member=m["member"], storey=m["storey"], span=m["length_m"], bars="{:g}Ø{:g}".format(*b["diagonal_bars"]), angle=b["diagonal_angle_deg"], area=b["diagonal_provided_mm2"], hoop="Ø{:g} at {:g}".format(*b["diagonal_hoops_mm"]), into=c["reach_mm"],
+        out.append(dict(member=m["member"], storey=m["storey"], span=m["length_m"], bars="{:g}Ø{:g}".format(*b["diagonal_bars"]), angle=b["diagonal_angle_deg"], area=b["diagonal_provided_mm2"], hoop="Ø{:g} at {:g}".format(*b["diagonal_hoops_mm"]), into=c["reach_mm"], face=details.DIAGONAL_FACE - c["size"] / 2, mesh="Ø{size_mm:g} at {spacing_mm:g}".format(**details.COUPLING_MESH),
                         vn=g[0][1], held=1e3 * g[1][0] / m["length_m"], after=g[2][1], last=1e3 * g[2][0] / m["length_m"], cube=details.CUBE, cylinder=details.curves()["concrete"]["cylinder_MPa"]))
     return out
 
@@ -85,7 +89,7 @@ def leg_rows():
     rows = []
     for m in (m for m in details._all_members() if m["family"] in ("Steel brace", "Damper")):
         text = {i: v for _, i, v in details.rows(m)}
-        rows.append(dict(kind=m["family"], member=m["member"], storey=m["storey"], layouts=m["layouts"].replace(" ", ", "), x1=m["x1_m"], y1=m["y1_m"], x2=m["x2_m"], y2=m["y2_m"], length=m["length_m"], size=text.get("Round tube") or text["Force law"],
+        rows.append(dict(kind=m["family"], member=m["member"], storey=m["storey"], layouts=m["layouts"].replace(" ", ", "), x1=m["x1_m"], y1=m["y1_m"], x2=m["x2_m"], y2=m["y2_m"], length=m["length_m"], clear=details.brace_frame(m)["clear_m"], size=text.get("Round tube") or text["Force law"],
                          strength=f"{text['Tension, yield']} tension, {text['Compression, buckling']} compression" if m["family"] == "Steel brace" else text["Rated force and stroke"]))
     return rows
 
@@ -242,15 +246,15 @@ def tables(data):
     note = "Same bars in M0 to M6. Confined strength after Mander et al. (1988) with the hoops of the row, as in the model."
     made = (Table("Strengths", "Concrete strength by member kind", (C("element", "Members", t), C("number", "Number", "0"), C("cover", "Clear cover (mm)", "0"), C("cube", "Cube (MPa)", "0"), C("cylinder", "Cylinder, unconfined (MPa)", "0"), C("low", "Confined, lowest (MPa)", "0.0"),
                   C("high", "Confined, highest (MPa)", "0.0"), C("peak_low", "Strain at strength, from", p), C("peak_high", "to", p), C("limit_low", "Strain limit, from", p), C("limit_high", "to", p), C("gravity", "Design stress, gravity ESM MRSM (MPa)", "0.0")), data["strengths"], note + " Unconfined concrete peaks at 0.20 % and is lost at 0.60 %."),
-            Table("Beams", "Beams: every zone with its bars", (C("member", "Beam", t), C("storey", "Storey", "0"), C("zone", "Zone", t), *place, C("length", "Length (m)", u), C("width", "Width (mm)", n), C("depth", "Depth (mm)", n), C("cover", "Cover (mm)", "0"), C("top", "Top", t), C("bottom", "Bottom", t), C("side", "Sides", t),
+            Table("Beams", "Beams: every zone with its bars", (C("member", "Beam", t), C("storey", "Storey", "0"), C("zone", "Zone", t), *place, C("length", "Length (m)", u), C("width", "Width (mm)", n), C("depth", "Depth (mm)", n), C("cover", "Cover (mm)", "0"), C("top", "Top", t), C("bottom", "Bottom", t), C("side", "Sides", t), C("lower", "Level in the model, lower by (mm)", "0"), C("still_top", "Top bars still to lower at the column (mm)", "0"), C("still_bottom", "Bottom bars still to lower at the column (mm)", "0"), C("corners", "Hoop corners without a bar", "0"),
                   *frame, C("held", "Bars side by side, weaker face", "0"), *strong, *strain, *curve), data["beams"], note + " Where fewer bars stand side by side than there are hoop legs, the inner legs still need a bar in the detailing."),
             Table("Columns", "Columns", (C("member", "Column", t), C("storey", "Storey", "0"), C("x1", "X (m)", "0.0"), C("y1", "Y (m)", "0.0"), C("length", "Height (m)", u), C("width", "Width (mm)", n), C("depth", "Depth (mm)", n), C("cover", "Cover (mm)", "0"), C("top", "Bars", t), *frame, *strong, *strain, *curve), data["columns"],
-                  note + " The moments belong to the largest gravity force of a column with these bars."),
+                  note + " The moments belong to the largest gravity force of a column with these bars. The curves have the bars grouped nearer to the corners, as in the running models. The drawings have them at even spacing."),
             Table("Walls", "Shear walls", (C("member", "Pier", t), C("storey", "Storey", "0"), C("length", "Length (mm)", n), C("thickness", "Thickness (mm)", "0"), C("plate", "Steel plate (mm)", "0"), C("concrete", "Concrete (mm)", "0"), C("cover", "Cover (mm)", "0"), C("vertical", "Vertical bars, two curtains", t),
                   C("horizontal", "Horizontal bars, two curtains", t), C("end_zone", "End length (mm)", "0"), C("ends", "Bars of each end", t), C("hoop", "Hoops of the ends (mm)", t), C("link", "Largest leg distance (mm)", "0"), C("web", "Vertical steel", p), C("level", "Horizontal steel", p), C("end", "End steel", p), *strong, *strain), data["walls"], note),
-            Table("Coupling beams", "Coupling beams, 600 × 1,500 mm", (C("member", "Beam", t), C("storey", "Storey", "0"), C("span", "Clear span (m)", u), C("bars", "Bars of each diagonal", t), C("angle", "Angle (°)", "0.0"), C("area", "Steel of a diagonal (mm²)", n), C("hoop", "Hoops (mm)", t), C("into", "Bars into the wall (mm)", n),
-                  C("vn", "Shear strength (kN)", n), C("held", "Held to rotation (mrad)", "0"), C("after", "Then falls to (kN)", n), C("last", "at rotation (mrad)", "0"), *strong[:2]), data["coupling"], "Beam elements with a shear hinge at midspan. The roof beams have flat diagonals, because no wall stands above them."),
-            Table("Braces and dampers", "Steel braces and dampers", (C("kind", "Kind", t), C("member", "Member", t), C("storey", "Storey", "0"), C("layouts", "In layouts", t), *place, C("length", "Length (m)", "0.000"), C("size", "Tube or force law", t), C("strength", "Strength", t)), data["legs"], "Inverted V, hinged at both ends."),
+            Table("Coupling beams", "Coupling beams, 600 × 1,500 mm", (C("member", "Beam", t), C("storey", "Storey", "0"), C("span", "Clear span (m)", u), C("bars", "Bars of each diagonal", t), C("angle", "Angle (°)", "0.0"), C("area", "Steel of a diagonal (mm²)", n), C("hoop", "Hoops (mm)", t), C("face", "Diagonal bars from the face (mm)", "0"), C("mesh", "Mesh, both ways (mm)", t), C("into", "Bars into the wall (mm)", n),
+                  C("vn", "Shear strength (kN)", n), C("held", "Held to rotation (mrad)", "0"), C("after", "Then falls to (kN)", n), C("last", "at rotation (mrad)", "0"), *strong[:2]), data["coupling"], "Beam elements with a shear hinge at midspan. The mesh is not counted in the strength. The roof beams have flat diagonals, because no wall stands above them."),
+            Table("Braces and dampers", "Steel braces and dampers", (C("kind", "Kind", t), C("member", "Member", t), C("storey", "Storey", "0"), C("layouts", "In layouts", t), *place, C("length", "Length between axes (m)", "0.000"), C("clear", "Clear of column and beam (m)", "0.00"), C("size", "Tube or force law", t), C("strength", "Strength", t)), data["legs"], "Inverted V, hinged at both ends."),
             Table("Recorded loops", "Widest recorded loop of each member kind in the finished runs", (C("run", "Run", t), C("kind", "Kind", t), C("member", "Member", t), C("storey", "Storey", "0"), C("where", "Place", t), C("movement", "Movement", t), C("x_low", "from", u), C("x_high", "to", u), C("force", "Force", t), C("y_low", "from", n), C("y_high", "to", n),
                   C("calculated", "Largest calculated force", n)), data["recorded"], "Short intervals, one direction. The calculated value is the largest force of the loop under growing cycles with a constant axial force. It is no code limit."),
             Table("Stress and strain", "Points of every stress and strain curve", (C("law", "Material", t), C("command", "OpenSees material", t), C("strain", "Strain", "0.000%"), C("stress", "Stress (MPa)", "0.0")), data["laws"], "Concrete in compression, steel in tension. The core numbers are the ones of the file Curves.json."))
@@ -275,12 +279,17 @@ def word(path, data, figures):
     w.text("The bars are Fe550 with 550 MPa yield strength in the nonlinear runs. Wall plates and brace tubes have 345 MPa.")
     names = [n for n, _, _ in figures]
     for title, picks, lines in (
-            ("Beams", names[:2], ["Every beam has 25 mm clear cover to the hoops. The end zones and the middle can have different bars.", "The beams of storey 13 above the braces have six hoop legs Ø16 at 100 mm.",
+            ("Beams", names[:2], ["Every beam has 25 mm clear cover to the hoops. The end zones and the middle can have different bars.",
+                                  "Between the columns the main bars touch the stirrup. In a column the bars of one direction pass under those of the other. The models have these bars 65 mm lower over the whole end zone, which is on the safe side in bending.",
+                                  "In storeys 12 to 25 the tables have the bars of both directions at one height. One direction has to go up to 65 mm lower there. Bending then stays at 0.97 or less. Eight ends at the roof need slightly more stirrups (1.01).",
+                                  "Storey 1 has less beam steel because the base is fixed and the walls carry most of the load there. The design drift is 0.18 % in storey 1 and 0.65 % in storey 9.", "The beams of storey 13 above the braces have six hoop legs Ø16 at 100 mm.",
                                   f"In {open_legs} of {len(zones):,} beam zones fewer bars stand side by side than there are hoop legs. The strength checks hold, but the drawings still need a bar in the corner of every inner leg."]),
-            ("Columns", names[2:3], ["All columns are 1,300 mm square with 40 mm clear cover. The curves use the gravity force of the column."]),
+            ("Columns", names[2:3], ["All columns are 1,300 mm square with 40 mm clear cover. The curves use the gravity force of the column.",
+                                          "The drawings show the main bars at even spacing with one bar in every stirrup corner. All columns of M0 to M6 pass gravity, ESM and MRSM with these places, with a largest use of 0.74.",
+                                          "The running nonlinear models still have the same bars grouped nearer to the corners. That gives 1 to 9 % more bending strength."]),
             ("Shear walls", names[3:4], ["All walls are 600 mm thick with 40 mm clear cover, two curtains and a steel plate in the middle: 55 mm in storeys 1 to 5 and 36 mm above."]),
-            ("Coupling beams", names[4:6], ["Each diagonal runs on its own side of the wall plate. The diagonals of the roof beams are flat, because no wall stands above them to hold steep bars."]),
-            ("Steel braces and dampers", names[6:8], ["Both stand as an inverted V and are hinged at their ends."])):
+            ("Coupling beams", names[4:6], ["One diagonal stands near each face, just inside the bars of the pier. A mesh of Ø12 at 150 mm surrounds them with horizontal bars and closed vertical hoops. The strength counts the diagonals only.", "The diagonals of the roof beams are flat, because no wall stands above them to hold steep bars."]),
+            ("Steel braces and dampers", names[6:8], ["Both stand as an inverted V and are hinged at their ends. Of the 4.84 m between the axes, 3.06 m are clear of column and beam. End plates and pins are a sketch."])):
         w.heading(title)
         before = len(w.doc.paragraphs)
         w.bullets(lines)
@@ -293,7 +302,7 @@ def word(path, data, figures):
     w.table("Widest recorded loop in each finished run", ("Run", "Member", "Storey", "Movement", "Range", "Force range"),
             [(r["run"], f"{r['kind']} {r['member']}", str(r["storey"]), r["movement"], f"{r['x_low']:.1f} to {r['x_high']:.1f}", f"{r['y_low']:,.0f} to {r['y_high']:,.0f} {r['force'].split('(')[-1].rstrip(')')}") for r in data["recorded"]], (1.2, 1.9, .5, 1.2, .9, 1.4), (0, 1, 3))
     w.heading("What the drawings do not show")
-    w.bullets(["They show the bars of the model to scale. Bends, laps, anchorage and the exact place of the inner hoop legs belong to the detailing.", "The calculated loops hold the axial force constant. In the earthquake runs it changes.",
+    w.bullets(["They show the bars to scale. Hooks, laps, anchorage and end plates belong to the detailing.", "Orange circles are stirrup corners that still need a small bar.", "The calculated loops hold the axial force constant. In the earthquake runs it changes.",
                "This is research output and no design approval."])
     w.heading("Sources")
     w.table("Standards, papers and documentation", ("Source", "Part", "Used for"), [(a + (f". {link}" if link else ""), b, c) for a, b, c, link in SOURCES], (2.2, 1.3, 1.8), (0, 1, 2))
