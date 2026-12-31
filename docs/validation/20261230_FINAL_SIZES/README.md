@@ -65,9 +65,16 @@ Run from the project folder. `<outputs>` is the outputs folder of the solver fil
 On 31 December 2026 the user decided to keep the model as it is and to state this in the thesis:
 
 > Connections are designed to stay elastic and are not modelled. Their flexibility will be studied by varying the damper spring stiffness.
+>
+> Steel braces are modelled as pinned between work points, without rigid end zones. This tends to underestimate their stiffness and their strength after buckling (Rahmani Qeranqayeh and Vasseghi, 2019).
+
+Reference: Rahmani Qeranqayeh, M. and Vasseghi, A. (2019). Evaluation of concentric braced frame modeling methods. 8th International Conference on Seismology and Earthquake Engineering (SEE8), IIEES, Tehran, 11–13 November 2019, paper SM-05510277. No DOI. Project paper L428.
 
 No run with another spring stiffness exists yet, so the text says "will be studied". Change it to "is studied" when that run is finished and reported, or leave the second sentence out.
 Still open for the first sentence: the damper ends follow the maker of the damper, and the studs of the wall plate below the base are not checked. The other connections are in the [connection checks](../../source/components/nbc105/brace_end.py.md).
+
+What the paper supports (L428, PDF pp. 1–2, no printed page numbers): in OpenSees models of one tested steel frame of two storeys, pinned gussets underestimate the brace strength, and models without rigid end zones are too weak. It prints no percentages and does not name the stiffness.
+The stiffness follows from the lengths: the model uses 4.84 m between work points and the clear length is 3.57 m, so with rigid ends the brace would be about 35 % stiffer. M2 has no steel braces and is not affected.
 
 ## Checks of the joints
 

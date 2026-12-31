@@ -1,0 +1,28 @@
+{
+  "task": "Add the statement on pinned braces to the thesis text and list the paper of Rahmani Qeranqayeh and Vasseghi (2019) as its source.",
+  "editor": "Claude Code",
+  "model": "UNKNOWN",
+  "utc": "2026-12-31T06:59:43+00:00",
+  "existing_code_search": "No earlier entry of this paper. buckling_braces.py joins both brace ends to the frame with pins at the work points and has no rigid end zones.",
+  "finding": "Both pages read. Pinned gussets underestimate the brace strength and models without rigid end zones are too weak. No percentages printed. A separate check of one brace alone gave 35 % more stiffness with rigid ends, 4 % more peak compression with fixed ends and 37 % more force left at 20 mm shortening. That script is not in the repository.",
+  "change": "Second sentence pair in the thesis text of the Trial 3 page, with reference. Paper registered as L428. Literature lists rebuilt. No code and no analysis model changed.",
+  "result": "Text ready to copy into the manuscript.",
+  "test_result": "325 passed, 82 subtests passed in the tests that use the literature lists, the report index and the push checks. verify_ref_tags and the checks of the three lists passed. No code changed, so the full suite was not repeated.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED",
+  "open": "The manuscript itself is not changed. The effect on the forces beside the braces is not known without a run of the building model.",
+  "edited_paths": [
+    "LITERATURE/CODE_PAGES.csv",
+    "LITERATURE/MASTER_LITERATURE_INDEX.csv",
+    "LITERATURE/SOURCE_LOCATORS.csv",
+    "LITERATURE/SOURCE_REFERENCES.csv",
+    "LITERATURE/SOURCE_REFERENCES.md",
+    "REPORTS/INDEX.csv",
+    "REPORTS/STUDIES/SOURCES/Papers_And_Codes.xlsx",
+    "docs/validation/20261230_FINAL_SIZES/README.md",
+    "docs/validation/LITERATURE_CODE_MAP.csv",
+    "docs/validation/LITERATURE_CODE_MAP.md",
+    "engineering/agent_edits/2026-12-31/20261231_BRACE_PIN_LIMIT.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md"
+  ]
+}
