@@ -1,6 +1,6 @@
 ﻿layout,direction,part,state,start_s,end_s,record_s,top_X_mm,top_X_at_s,top_Y_mm,top_Y_at_s,drift_X_percent,drift_Y_percent,base_shear_X_kN,base_shear_Y_kN,highest_use,check,result,excel,word,data
 M0,YX,1,Finished,2.52,9.02,39.96,470.5,4.948,659.2,5.058,0.6229,0.8658,61738,55369,0.7239,Beams: shear and torsion against the real strength of the hoops,Met,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/Final_015_M0_Northridge_YX_Results_fc0f36.xlsx,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/Final_015_M0_Northridge_YX_Results_ee2fb1.docx,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/final_M0_Northridge_YX_1.zip
-M1,YX,1,Waiting,2.52,9.02,,,,,,,,,,,,,,,
+M1,YX,1,Finished,2.52,9.02,39.96,441.6,2.36,694.0,4.993,0.6188,0.9318,63053,60360,0.69,Beams: shear and torsion against the real strength of the hoops,Met,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/Final_016_M1_Northridge_YX_Results_7a0a65.xlsx,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/Final_016_M1_Northridge_YX_Results_5e67ea.docx,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/final_M1_Northridge_YX_1.zip
 M2,YX,1,Waiting,2.52,9.02,,,,,,,,,,,,,,,
 M3,YX,1,Waiting,2.52,9.02,,,,,,,,,,,,,,,
 M4,YX,1,Waiting,2.52,9.02,,,,,,,,,,,,,,,
