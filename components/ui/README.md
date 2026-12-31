@@ -115,3 +115,5 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [revit406.py](revit406.py) · [Guide](../../docs/source/components/ui/revit406.py.md)
 - [plate_batch.py](plate_batch.py) · [Guide](../../docs/source/components/ui/plate_batch.py.md)
 - [plate_comparison.py](plate_comparison.py) · [Guide](../../docs/source/components/ui/plate_comparison.py.md)
+
+[Review 61](../../docs/validation/20261231_REVIEW61/README.md) separates the M45 cube grade from the material peaks. The two Studios list verified reports for matched Trial 3 cases. The sizes window links to the five completed intervals, full precision comparisons and proposed beam support positions.

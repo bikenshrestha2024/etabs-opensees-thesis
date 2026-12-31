@@ -7,11 +7,16 @@ holds them all. The lower table lists the clause or the paper behind every check
 """
 from __future__ import annotations
 
+import csv
+import hashlib
+import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import time
+from zipfile import BadZipFile, ZipFile
 
 from components.model import direct_script
 from components.nonlinear_time_history import result_book
@@ -20,6 +25,115 @@ from components.validation import report_folder, report_sources as sources
 TITLE = "8   Reports and sources"
 FIGURES = ("07_Base_Shear_Roof", "19_Yield_Sequence", "25_Softening")     # curves shown without opening the folder
 EVERY = "M0–M6"
+_PUBLIC = Path(__file__).resolve().parents[2] / "REPORTS"
+_STUDY = "STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050"
+_SHARED = (
+    ("REVIEW_61/Trial3_Review61", "Review 61 · Five completed windows", "Design and confined comparisons · linked wall forces"),
+    ("FINAL_SIZES/Final_Sizes_M0-M6", "Final sizes · six-leg schedule", "S13 hoop revision · saved forces"),
+    ("NONLINEAR_STRENGTH/Nonlinear_Strength_M0-M6", "Strength comparisons", "Four-leg T3 runs · six-leg estimate"),
+    ("REVIEW_57/Depth650_Review_57", "Review 57 · T3 inputs", "Sizing references · four-leg model"),
+)
+
+
+def _verified(path, digest):
+    """Reject stale copies, path redirects and invalid Office packages before opening."""
+    try:
+        if not digest or path.resolve() != path.absolute() or not path.is_file():
+            return False
+        with path.open("rb") as stream:
+            if hashlib.file_digest(stream, "sha256").hexdigest() != digest:
+                return False
+            if path.suffix in (".xlsx", ".docx"):
+                part = "xl/workbook.xml" if path.suffix == ".xlsx" else "word/document.xml"
+                with ZipFile(stream) as book:
+                    return part in book.namelist() and "[Content_Types].xml" in book.namelist()
+            return True
+    except (OSError, RuntimeError, BadZipFile):
+        return False
+
+
+def _public_table(index, file):
+    entry = index.get(f"{_STUDY}/{file}", {})
+    path = _PUBLIC / _STUDY / file
+    if entry.get("state") != "public copy" or not _verified(path, entry.get("sha256")):
+        return []
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        return list(csv.DictReader(stream))
+
+
+def _t3_reports(study, cases, local):
+    """Only offer reports bound to matching T3 model and configuration hashes."""
+    if not study.match("OutriggerBeams/T3/Cases"):
+        return
+    errors = (OSError, ValueError, TypeError, KeyError, csv.Error)
+    try:
+        index = report_folder.index_rows(_PUBLIC)
+        inputs = _public_table(index, "REVIEW_57/T3_Inputs57.csv")
+    except errors:
+        return
+    matched = {}
+    for layout, case in cases.items():
+        if not re.fullmatch(r"M[0-6]", layout) or Path(case).resolve() != study / layout:
+            continue
+        card = study.parent / ("Built.json" if layout == "M5" else f"Built_{layout}.json")
+        try:
+            (source,) = [r for r in inputs if r["layout"] == layout]
+            model = json.loads(card.read_bytes())
+            if (model["study"] == "OutriggerBeamsT3" and model["layout"] == layout
+                    and all(re.fullmatch("[a-f0-9]{64}", source[k]) and source[k] == model[k]
+                            for k in ("model_sha256", "config_sha256"))):
+                matched[layout] = source
+        except errors:
+            continue
+    if not matched:
+        return
+
+    def reports(stem, layout, title, basis, job="", review=0):
+        for suffix, kind in (("xlsx", "Excel"), ("docx", "Word")):
+            file = f"{_STUDY}/{stem}.{suffix}"
+            entry = index.get(file, {})
+            if (entry.get("state") != "public copy"
+                    or entry.get("layout") not in (layout, "M0-M6" if layout == EVERY else layout)):
+                continue
+            digest = entry.get("sha256")
+            path = _PUBLIC / file
+            if job:
+                key = f"{layout}/Review_{review}/{path.name}"
+                copy = local.get(key, {})
+                candidate = study / report_folder.NAME / key
+                if (copy.get("layout") == layout and copy.get("state") == "written here"
+                        and copy.get("sha256") == digest and _verified(candidate, digest)):
+                    path = candidate
+            if path == _PUBLIC / file and not _verified(path, digest):
+                continue
+            yield (job or stem, suffix), dict(
+                layout=layout, title=f"{title} · {kind}", basis=basis, path=path,
+                saved=entry.get("saved", ""), order=(layout == EVERY, layout, 2),
+                kind=0 if suffix == "xlsx" else 6, run=job, digest=digest,
+            )
+
+    for stem, title, basis in _SHARED:
+        yield from reports(stem, EVERY, title, basis)
+    for number, layouts in ((60, ("M0",)), (59, ("M2", "M5", "M6")), (58, ("M4",))):
+        for layout in layouts:
+            if layout not in matched:
+                continue
+            source = matched[layout]
+            try:
+                (window,) = _public_table(index, f"REVIEW_{number}/{layout}Window{number}.csv")
+                event = source["event"]
+                if (not re.fullmatch(r"[A-Za-z0-9 -]+", event)
+                        or source["job"] != f"OutriggerBeamsT3_{layout}_{event.replace(' ', '-')}_XY_ULS_1"
+                        or window["job"] != source["job"] or window["model"] != source["model_sha256"]
+                        or window["identity"] != source["identity_sha256"]):
+                    continue
+            except errors:
+                continue
+            stem = f"REVIEW_{number}/Depth650_Review_{number}"
+            if number != 58:
+                stem += f"_{layout}_{event.replace(' ', '-')}_XY"
+            yield from reports(stem, layout, f"T3 · {event} XY · Review {number}",
+                               "Four-leg NLTHA · references separate", source["job"], number)
 
 
 def _title(report, file):
@@ -39,18 +153,29 @@ def saved_results(cases):
     [REF docs/source/components/ui/studio_results.py.md]
     """
     rows = {}
-    for case in {report_folder.study(root): root for root in cases.values()}.values():
+    for study, case in {report_folder.study(root): root for root in cases.values()}.items():
         root, found = report_folder.reports_root(case), []
         for item in report_folder.items(case):
             copy = root / item.file
             found.append((item.layout, item.report, item.basis, item.file, copy if copy.is_file() and copy.stat().st_mtime >= item.source.stat().st_mtime - 2 else item.source))
-        found += [(r["layout"], r["report"], r["basis"], r["file"], root / r["file"]) for r in report_folder.index_rows(root).values() if r["state"] == "written here"]
+        local = report_folder.index_rows(root)
+        for key, entry in _t3_reports(study, cases, local):
+            rows.setdefault(key, entry)
+        for r in local.values():
+            if r["state"] != "written here":
+                continue
+            if study.match("OutriggerBeams/T3/Cases") and re.fullmatch(
+                    r"M[0-6]/Review_(?:58|59|60)/Depth650_Review_[^/]+\.(xlsx|docx)", r["file"], re.I):
+                continue  # The verified pair above owns this job even if a copy is stale.
+            found.append((r["layout"], r["report"], r["basis"], r["file"], root / r["file"]))
         for layout, report, basis, file, path in found:
             file = Path(file)
             title = _title(report, file)
             if title is None or layout not in (*cases, EVERY) or not path.is_file():
                 continue
-            nonlinear = file.parts[1] in report_folder.RUN_FOLDERS
+            if len(file.parts) < 2:
+                continue
+            nonlinear = len(file.parts) >= 3 and file.parts[1] in report_folder.RUN_FOLDERS
             row = dict(layout=layout, title=title, basis=basis, path=path, saved=time.strftime("%Y-%m-%d %H:%M", time.localtime(path.stat().st_mtime)),
                        order=(layout == EVERY, layout, {report_folder.RUNS: 0, report_folder.ELASTIC: 1, report_folder.TRIALS: 3}.get(file.parts[1], 2)), kind=".xlsx .docx .pdf".find(file.suffix) % 99, run=file.parts[2] if nonlinear else "")
             key = (layout, title, row["run"])
@@ -101,7 +226,7 @@ def build_tab(tab, case, linked_cases, guarded):
     from components.ui.output_folder import open_folder
 
     win = tab.winfo_toplevel()
-    live = dict(files={}, links={})
+    live = dict(files={}, links={}, digests={})
 
     def table(columns, height):
         box = ttk.Frame(tab)
@@ -116,8 +241,8 @@ def build_tab(tab, case, linked_cases, guarded):
         return box, view
 
     ttk.Label(tab, wraplength=960, justify="left", text=(
-        "Saved reports of the linked layouts. Double-click to open. The folder REPORTS beside the cases holds every Excel, Word, PDF and table report "
-        "with an index. The button Excel and Word report in tab 4 writes a new one there. Research output, not a design approval.")).pack(anchor="w")
+        "Double-click a report to open it. Linked Trial 3 layouts also show verified project copies. "
+        "The folder beside the cases contains local reports. Research results only.")).pack(anchor="w")
     box, files = table((("layout", "Layout", 60), ("title", "Result", 400), ("basis", "Model", 300), ("saved", "Saved", 120)), 9)
     buttons = ttk.Frame(tab)
     buttons.pack(fill="x", pady=4)
@@ -143,7 +268,9 @@ def build_tab(tab, case, linked_cases, guarded):
         cases = {Path(case.root).name: Path(case.root)}
         cases.update((name, Path(e["root"])) for name, e in linked_cases().items() if name != "Source study")
         files.delete(*files.get_children())
-        live["files"] = {files.insert("", "end", values=[r[k] for k in ("layout", "title", "basis", "saved")]): r["path"] for r in saved_results(dict(sorted(cases.items())))}
+        saved = saved_results(dict(sorted(cases.items())))
+        live["digests"] = {r["path"]: r["digest"] for r in saved if "digest" in r}
+        live["files"] = {files.insert("", "end", values=[r[k] for k in ("layout", "title", "basis", "saved")]): r["path"] for r in saved}
         if not live["files"]:
             detail.set("No report is saved yet for this layout. Write one in tab 4.")
 
@@ -157,7 +284,10 @@ def build_tab(tab, case, linked_cases, guarded):
             detail.set(f"{row['authors'].rstrip('.')}. {row['title']}. {row['part']}  {row['link']}")
 
     def result():
-        open_result(picked(files, live["files"], "Select a result first."))
+        path = picked(files, live["files"], "Select a result first.")
+        if path in live["digests"] and not _verified(path, live["digests"][path]):
+            raise ValueError("The selected report changed. Refresh the list before opening it.")
+        open_result(path)
 
     def folder():
         open_folder(picked(files, live["files"], "Select a result first."), parent=win, title=TITLE)

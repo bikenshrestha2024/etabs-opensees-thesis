@@ -32,7 +32,7 @@ MEASURES = (
     ("Columns", "Strain of the confined concrete", "column_core"), ("Columns", "Bending with axial force over the confined strength", "M45_confined_use"),
     ("Columns", "Axial force over 0.80 P0", "axial_use"), ("Columns", "Shear over the real strength of the hoops", "column_shear_expected"),
     ("Shear walls", "Strain of the confined wall ends", "wall_core"), ("Shear walls", "Vertical concrete strain over 0.005", "wall_aci_concrete"), ("Shear walls", "Vertical bar strain over 0.01", "wall_aci_bars"),
-    ("Shear walls", "Shear of one pier, plate alone, with safety factors", "wall_shear_pier"), ("Shear walls", "Shear in the concrete over its real strength", "wall_concrete_share"),
+    ("Shear walls", "Shear of one pier, plate alone, with safety factors", "wall_shear_pier"), ("Shear walls", "Residual shear in RC and jamb links over the RC reference", "wall_concrete_share"),
     ("Steel plates", "Vertical strain over the wall limits", "plate_strain"), ("Steel plates", "Shear, with safety factor", "plate_shear"),
     ("Coupling beams", "Rotation over the start of strength loss", "coupling_turn"),
     ("Braces", "Shortening over the limit", "brace_shortening"), ("Braces", "Extension over the limit", "brace_extension"),
@@ -342,7 +342,7 @@ def sheets(data, names):
     each = tuple(C(k, k, u) for k in names)
     make = lambda name, title, rows, *columns, note="": Table(name, title, columns, rows, note)
     where = (C("largest", "Largest", u), C("run", "Run", t), C("storey", "Storey", t), C("place", "Member name", t))
-    return [make("Members", "Finished runs against the real strength of the members", data["Members"], C("member", "Member", t), C("compared", "Compared", t), *each, *where, note="1 is the limit. Confined concrete, real yield strength, or strain over its limit."),
+    return [make("Members", "Selected nonlinear responses in completed Trial 3 windows", data["Members"], C("member", "Member", t), C("compared", "Compared", t), *each, *where, note="These are selected checks. Residual shear includes jamb links. Brace shortening excludes the displacement at buckling onset."),
             make("References", "Design strengths and forces after yield, for reference", data["References"], C("member", "Member", t), C("compared", "Compared", t), *each, *where, note="A value above 1 is no failure here. A steel member that yields or buckles stays near its strength, and its deformation decides."),
             make("Same earthquake", "The same layout and earthquake with the bars of Trial 1 and Trial 3", data["Same_Earthquake"], C("member", "Member", t), C("compared", "Compared", t), C("M5_before", "M5 Gorkha, Trial 1", u), C("M5_now", "M5 Gorkha, Trial 3", u),
                  C("M0_before", "M0 Loma Prieta, Trial 1", u), C("M0_now", "M0 Loma Prieta, Trial 3", u), note="Beam sizes of storeys 14 to 24 and some wide beams changed at the same time, so the change does not belong to the bars alone."),
@@ -378,14 +378,14 @@ def word(path, data, names, pictures):
     old, new = beam["Trial 1"], beam["Trial 3"]
     braces, plates, six = data["Braces"], data["Plate_Strain"], max(data["Six_Legs"], key=lambda r: r["use_now"])
     near = lambda name, key, limit: sum(r[key] >= .95 * r[limit] for r in braces if r["run"] == name)
-    w.text("Finished nonlinear runs against the real strength", "Title")
-    w.text(f"Trial 3 with the final sizes, 31 December 2026. {len(names)} of 7 runs are finished: {', '.join(names)}.")
+    w.text("Trial 3 nonlinear response by member family", "Title")
+    w.text(f"Trial 3 used four hoop legs on the 28 revised beams on storey 13. {len(names)} of 7 runs are finished: {', '.join(names)}.")
     w.heading("Result")
-    w.bullets([f"Every member of the finished runs holds. The highest value is {most['largest']:.2f} of the limit ({most['member'].lower()}, {most['compared'][0].lower()}{most['compared'][1:]}, {most['run']}).",
-               "The table uses confined concrete, real yield strengths and strains. Values with the unconfined design strength are in a separate table and do not count as a failure.",
+    w.bullets([f"The highest selected comparison is {most['largest']:.2f} of the limit ({most['member'].lower()}, {most['compared'][0].lower()}{most['compared'][1:]}, {most['run']}).",
+               "Confined strengths apply to restrained cores. Design checks, joint demands and unavailable histories remain separate. The sampled shear after subtracting the steel plate includes jamb links.",
                "The grade M45 gives 36 MPa for plain concrete. Inside the hoops the model has {:.0f} to {:.0f} MPa in the beams, {:.0f} to {:.0f} MPa in the columns and {:.0f} to {:.0f} MPa in the wall ends.".format(*(strong[k][v] for k in ("Beams", "Columns", "Wall ends") for v in ("confined_low_MPa", "confined_high_MPa"))),
                "Hoops make concrete stronger in compression and bending. The codes give no higher shear strength for it, so shear is compared with the hoops at their real yield strength.",
-               f"ACI 318-25 also asks for a safety factor of 0.75 on this shear. With it the highest beam reaches {data['References'][0]['largest']:.2f}. The highest beams yield in bending first, and this limits their shear."])
+               f"ACI 318-25 also asks for a safety factor of 0.75 on this shear. With it the highest beam reaches {data['References'][0]['largest']:.2f}. Check the design comparison separately, including force transfer and the governing shear mechanism."])
     w.table("Largest value of each run, 1 is the limit", ("Member", "Compared", *names), [(r["member"], r["compared"], *(show(r[n]) for n in names)) for r in data["Members"]], widths=(1.1, 2.9, *[.75] * len(names)), words=(0, 1))
     w.figure("01_Members")
     w.heading("Beams of storey 13")
@@ -398,25 +398,25 @@ def word(path, data, names, pictures):
     a, _, c = tie.values()
     w.figure("04_Beam_287")
     w.heading("Do the drawn ties hold the beam cores?")
-    w.bullets([f"Yes. The model counts a tie at every hoop leg and at every side bar. {a['zones_with_more_legs_than_bars']:,} beam zones have more hoop legs than bars above or below. With only the ties that hold a bar, and none at the side bars, the largest core strain goes from {a['use']:.2f} to {c['use']:.2f} of its limit.",
+    w.bullets([f"The model counts a tie at every hoop leg and at every side bar. {a['zones_with_more_legs_than_bars']:,} beam zones have more hoop legs than bars above or below. With only the ties that hold a bar, and none at the side bars, the largest core strain goes from {a['use']:.2f} to {c['use']:.2f} of its limit.",
                f"The confined strength of the beams then goes from at most {a['confined_high_MPa']:.0f} to at most {c['confined_high_MPa']:.0f} MPa. Every leg still needs a bar in its corner on the drawing."])
     w.heading("Braces")
     w.bullets([*(f"{n}: {near(n, 'compression_kN', 'buckling_kN')} of {sum(r['run'] == n for r in braces)} braces reached at least 95 % of the buckling load and {near(n, 'tension_kN', 'yield_kN')} at least 95 % of tension yield. The largest shortening is {max(r['shortening_mm'] for r in braces if r['run'] == n):.1f} mm."
                  for n in names if any(r["run"] == n for r in braces)),
-               f"After buckling the force falls. The brace with the largest shortening keeps {max(braces, key=lambda r: r['shortening_mm'])['left_of_peak']:.0%} of its peak.",
+               f"The shortening ratio uses the displacement beyond buckling onset. The brace with the largest shortening keeps {max(braces, key=lambda r: r['shortening_mm'])['left_of_peak']:.0%} of its peak.",
                "At a shortening of {:.0f} mm the brace model keeps {:.2f} times the force of the tests, at {:.0f} mm {:.2f} times and at {:.0f} mm {:.2f} times. The largest shortening of the runs is {:.0f} mm.".format(*(v for r in data["Brace_Test"] for v in (r["shortening_mm"], r["model_over_tests"])), max(r["shortening_mm"] for r in braces)),
                "The automatic reports of M5 and M6 said that no brace came near its strength. The program looked for a word that round tubes do not use. It now counts the forces."])
     w.figure("02_Brace_Loops")
     w.heading("Steel plates")
     peak = max(plates, key=lambda r: max(r["compression"], r["tension"]))
     w.bullets([f"The plate reaches a strain of {100 * max(peak['compression'], peak['tension']):.2f} % in storey {peak['storey']} ({peak['run']}). It yields at 0.17 %. The wall limits are 0.5 % in compression and 1 % in tension.",
-               f"The earlier value of 1.50 compared the force with 0.9 times the yield strength. With the real yield strength it is {next(r['largest'] for r in data['References'] if r['member'] == 'Steel plates'):.2f}: the plate yields at the wall foot, as planned for a strong earthquake.",
-               "The model holds the plate at 345 MPa after yield and counts no hardening. Real steel can gain strength up to its tensile strength, so the model is on the safe side here."])
+               f"The earlier check used 0.9 Fy. At 1.1 Fy the reference ratio is {next(r['largest'] for r in data['References'] if r['member'] == 'Steel plates'):.2f}. A change of reference strength does not change recorded response.",
+               "The model holds the plate at 345 MPa after yield and counts no hardening. The effect of hardening on force redistribution remains unverified."])
     w.figure("03_Plate_Strain")
     w.heading("Would a thicker brace or plate help?")
     row = lambda check: next(r for r in data["Braces_21mm"] if r["compared"].startswith(check))
     short, shear, thick = row("Shortening over the limit"), row("Shear and torsion over the design strength"), {r["plate_mm"]: r for r in data["Thicker_Plate"]}
-    w.bullets([f"No member needs it. A finished run of M5 with braces of 21 mm and the same earthquake shows the effect: the shortening falls from {short['mm20']:.2f} to {short['mm21']:.2f} of its limit, walls, columns and drift stay almost the same, and the design shear of the beams grows from {shear['mm20']:.2f} to {shear['mm21']:.2f}.",
+    w.bullets([f"The M5 comparison with the same earthquake and 21 mm braces shows that the shortening falls from {short['mm20']:.2f} to {short['mm21']:.2f} of its limit, walls, columns and drift stay almost the same, and the design shear of the beams grows from {shear['mm20']:.2f} to {shear['mm21']:.2f}.",
                "A brace of 21 mm weighs 4.7 % more, pulls harder on the beam above it and needs hoops at 75 mm in 74 zones of storey 25.",
                f"A plate of 80 mm instead of 55 mm would lower the strain at the wall foot from {100 * thick[55.]['strain']:.2f} to about {100 * thick[80.]['strain']:.2f} %. It would still yield there, and today's strain is {thick[55.]['strain'] / .005:.2f} of the limit. This is an estimate without a run."])
     w.table("M5 with Gorkha XY, braces of 20 and 21 mm", ("Member", "Compared", "20 mm", "21 mm"), [(r["member"], r["compared"], show(r["mm20"]), show(r["mm21"])) for r in data["Braces_21mm"]], widths=(1.2, 3.6, .8, .8), words=(0, 1))

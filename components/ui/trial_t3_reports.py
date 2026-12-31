@@ -120,23 +120,59 @@ def _gap(
     }
 
 
-def _checks(path, layout, drift):
+# The first five native reports predate the expected-strength comparisons.
+# Match the stored declaration, never infer it from layout, date or ratio.
+_ORIGINAL_PLATE = (
+    "share of the strength",
+    "0.9 Fy, lowered by the shear stress (von Mises), M/Mp + (N/Np)². "
+    "The plate bends with the wall, so the wall strains decide",
+)
+_LATER_CHECKS = frozenset({
+    "beam_shear_expected", "column_shear_expected", "wall_concrete_share", "plate_strain",
+})
+_EARLIER_RESIDUAL = (
+    "Walls: Shear in the concrete of a plated pier",
+    "Expected strength 1.5 (2 √f'ce + ρ fy), ACI 318-25 §A.11.3.2.1.1, p. 630, without safety factors. "
+    "The shear that the plate does not carry at the same moment",
+)
+
+
+def _catalogue(rows):
     from components.nonlinear_time_history.record_demands import CHECKS
 
+    plate = CHECKS["plate_use"]
+    title = f"{plate.member}: {plate.title}"
+    declared = [(r["unit"], r["basis"]) for r in rows if r["check"] == title]
+    if not declared:
+        return CHECKS, "plate basis missing"
+    _check(len(declared) == 1, "duplicate plate declaration")
+    if declared[0] == _ORIGINAL_PLATE:
+        specs = {k: v for k, v in CHECKS.items() if k not in _LATER_CHECKS}
+        specs["plate_use"] = plate._replace(unit=_ORIGINAL_PLATE[0], basis=_ORIGINAL_PLATE[1])
+        return specs, "0.9 Fy"
+    _check(declared[0] == (plate.unit, plate.basis), "plate check basis")
+    return CHECKS, "1.1 Fy"
+
+
+def _checks(rows, layout, drift, catalogue):
     expected = {
-        f"{spec.member}: {spec.title}": (key, spec) for key, spec in CHECKS.items()
+        f"{spec.member}: {spec.title}": (key, spec) for key, spec in catalogue.items()
     }
     absent = set()
     if layout in ("M0", "M2"):
         absent.add("Braces")
     if layout not in ("M2", "M4", "M6"):
         absent.add("Dampers")
-    with path.open(encoding="utf-8-sig", newline="") as stream:
-        rows = list(csv.DictReader(stream))
     if not rows:
         raise Pending("Member checks pending")
     seen = set()
     for row in rows:
+        if (row["check"], row["basis"]) == _EARLIER_RESIDUAL:
+            # Only the name changed. Resolve through the same slot so two aliases cannot both count.
+            residual = catalogue.get("wall_concrete_share")
+            _check(residual is not None, "incompatible residual")
+            row = dict(row, check=f"{residual.member}: {residual.title}", basis=residual.basis)
+        _check(row["check"] in expected, "duplicate or incompatible check")
         key, spec = expected.pop(row["check"])
         _check(
             spec.member not in absent
@@ -215,11 +251,14 @@ def read(folder):
         for a in "XY"
     }
     _check(all(math.isfinite(v) and v >= 0 for v in drift.values()), "drift")
-    rows = (
-        list(_checks(checks, layout, drift))
-        if checks.is_file()
-        else [_gap("Member checks pending")]
-    )
+    plate_basis = None
+    if checks.is_file():
+        with checks.open(encoding="utf-8-sig", newline="") as stream:
+            records = list(csv.DictReader(stream))
+        catalogue, plate_basis = _catalogue(records)
+        rows = list(_checks(records, layout, drift, catalogue))
+    else:
+        rows = [_gap("Member checks pending")]
     rows.extend(_gap(name, "Missing table") for name in report["missing"])
     rows.extend(
         (
@@ -247,7 +286,8 @@ def read(folder):
         "near": counts["ROUND"],
         "screens": counts["WITHIN"] + counts["OVER"],
         "states": case["completion_gate"]["accepted_states"],
-        "summary": "Local · rounded" if checks.is_file() else "No checks CSV",
+        "plate_basis": plate_basis,
+        "summary": f"Local · rounded · {plate_basis}" if plate_basis else "No checks CSV",
     }
 
 

@@ -283,7 +283,8 @@ def show(parent, name, saved):
     detail_note = ("Column interaction is listed separately." if pmm else
                    f"{source['gaps']} gaps   ·   Column interaction included.")
     if local:
-        detail_note = f"{source['near']} rounded to 1.000   ·   {source['gaps']} gaps   ·   Local summary"
+        detail_note = (f"{source['near']} rounded to 1.000   ·   {source['gaps']} gaps   ·   "
+                       f"Local summary   ·   Plate {source.get('plate_basis') or 'basis unavailable'}")
     ttk.Label(box, text=f"Short interval   ·   {counts[0]} within screen   ·   {counts[1]} over screen   ·   "
                         f"{counts[2]} references above 1   ·   {detail_note}",
               foreground="#09576b").pack(anchor="w", pady=(8, 4))

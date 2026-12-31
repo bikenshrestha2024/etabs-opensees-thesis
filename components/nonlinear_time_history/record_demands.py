@@ -67,8 +67,8 @@ CHECKS = {
     "wall_shear_pier_concrete": Check("Walls", "Shear of a single pier, as if it had no plate", "MPa on the net area", aci_wall_shear.RULE + ". Shows what the plate is needed for", True),
     "wall_aci_concrete": Check("Walls", "Vertical concrete strain at the wall ends", "strain", "0.005, ACI 318-25 §A.11.3.2.1(c), p. 630. Below it the shear strength of the rule holds"),
     "wall_aci_bars": Check("Walls", "Vertical bar strain at the wall ends", "strain", "0.01, ACI 318-25 §A.11.3.2.1(d), p. 630. Below it the shear strength of the rule holds"),
-    "wall_concrete_share": Check("Walls", "Shear in the concrete of a plated pier", "MPa on the net area", "Expected strength 1.5 (2 √f'ce + ρ fy), ACI 318-25 §A.11.3.2.1.1, p. 630, without safety factors. "
-                                 "The shear that the plate does not carry at the same moment", True),
+    "wall_concrete_share": Check("Walls", "Residual shear in RC and jamb links", "MPa on the net area", "Expected strength 1.5 (2 √f'ce + ρ fy), ACI 318-25 §A.11.3.2.1.1, p. 630, without safety factors. "
+                                 "Sampled total minus simultaneous plate shear includes any jamb links. Use separate signed RC cuts for RC alone.", True),
     "wall_shear": Check("Walls", "Total demand on gross RC reference screen", "MPa", "NBC 105:2025 Annex A §5.2, p. 77. A hypothetical solid RC wall takes the entire shear", True),
     "wall_bars": Check("Walls", "Horizontal steel, minimum only for plated piers", "mm²", "NBC 105:2025 Annex A §5.2, p. 77. On plated piers this checks minimum detailing only where the separate plate screen holds. Transfer and RC resistance remain open"),
     "wall_bars_concrete": Check("Walls", "Gross RC bar reference without plate", "mm²", "NBC 105:2025 Annex A §5.2, p. 77. Valid only below the solid RC stress ceiling", True),
@@ -353,7 +353,8 @@ def plate_strains(run, shells):
 def concrete_share(run, design):
     """[(check, storey, pier, stress, expected strength)] in MPa on the net concrete of every plated pier. A side value.
 
-    Plate and concrete share the shear at every instant. The rule that decides lets one of them carry all of it.
+    The historical key describes a residual on net area. It includes any jamb links.
+    Take the signed difference at each sampled time before enveloping.
     [REF ACI 318-25 §A.11.3.2.1.1, p. 630; docs/source/components/nonlinear_time_history/record_demands.py.md]
     """
     walls, members = {w["pier"]: w for w in design.get("walls") or () if w.get("plate_mm")}, run.get("members")

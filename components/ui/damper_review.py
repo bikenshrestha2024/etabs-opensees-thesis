@@ -483,8 +483,9 @@ def _limits57(folder):
 _SIZING_READERS = {57: _limits57, 56: _limits56, 55: _limits55, 54: _limits54, 53: _limits53}
 LATEST_SIZING_REVIEW = max(_SIZING_READERS)
 _SIZING_NOTICE = (
-    "Review 57 retains M45 (36 MPa unconfined). The unconfined limit is 50 MPa. M65 and M70 estimates are superseded.\n"
-    "Trial 3 elastic results are separate from checks using earlier nonlinear forces. Confined peaks apply only inside effective hoops."
+    "Trial 3 uses M45 (36 MPa unconfined)   ·   Assumed conversion 0.80 × 45 MPa cube   ·   Cube strength limit is 50 MPa.\n"
+    "M50 would give 40 MPa before confinement. Confined peaks apply inside effective hoops only. M65 and M70 estimates are superseded.\n"
+    "Trial 3 elastic results are separate from checks using earlier nonlinear forces."
 )
 
 
@@ -495,8 +496,23 @@ def _final_sizes(folder):
                                     for n in ("Final_Sizes", "Beams_By_Storey", "Columns_By_Storey", "Walls_By_Storey"))
     if any([int(r["storey"]) for r in rows] != list(range(1, 26)) for rows in (beams, columns, walls)):
         raise ValueError("Missing, duplicate or unordered storey")
-    use = lambda v: f"{float(v):.3f}" if v else "—"
-    summary = [tuple(r[k] for k in ("member", "storeys", "size_mm", "number", "material", "linear", "nonlinear", "state")) for r in sizes]
+    def use(v):
+        if not v:
+            return "—"
+        number = float(v)
+        return f"{number:.6f}" if abs(number - 1) <= 0.0005 else f"{number:.3f}"
+    summary = []
+    for row in sizes:
+        r = row.copy()
+        if r["member"] == "Beam, cap truss floor" and r["linear"].startswith("1.000 ("):
+            roof = beams[-1]
+            case = r["linear"][7:-1]
+            if case not in {f"M{i}" for i in range(7)} or roof[case] != roof["largest"] or f"{float(roof[case]):.3f}" != "1.000":
+                raise ValueError("Cap truss summary disagrees with storey 25")
+            r["linear"] = f"{use(roof['largest'])} ({case})"
+        if r["member"] == "Shear wall" and r["state"] == "Checked":
+            r["state"] = "Sampled residual includes jamb links. See Review 61."
+        summary.append(tuple(r[k] for k in ("member", "storeys", "size_mm", "number", "material", "linear", "nonlinear", "state")))
     levels = [(b["storey"], b["sizes"], f"{b['beam']} {b['zone']}, {b['governs']}", use(b["largest"]), use(b["nonlinear"]),
                b["nonlinear_run"], c["bars"], use(c["largest"]), use(c["joint"]), w["plate_mm"], f"{w['web']} / {w['horizontal']}", w["ends"], w["diagonals"], use(w["largest"]),
                use(w["plate_shear"]), use(w["plate_reference"]))
@@ -631,19 +647,27 @@ class ReviewPanel:
             self.status.configure(text=f"Final sizes unavailable · {exc}")
             return
         win = Toplevel(self.box)
-        win.title("OpenSees Studio   |   Trial 3 sizes   •   M0 to M6")
+        win.title("OpenSees Studio   |   Current sizes and Trial 3 evidence   •   M0 to M6")
         win.geometry(f"{min(1560, int(win.winfo_screenwidth()*.95))}x{min(920, int(win.winfo_screenheight()*.85))}")
         bar = ttk.Frame(win, padding=6)
         bar.pack(fill="x")
         for ext, label in (("docx", "Word"), ("xlsx", "Excel")):  # Buttons first, so a long text never pushes them out.
             ttk.Button(bar, text=label, command=lambda k=ext: self._open_file(folder / f"Final_Sizes_M0-M6.{k}")).pack(side="right", padx=3)
-        ttk.Label(bar, text="Trial 3, the same in all layouts   ·   Use is demand over strength, 1.000 is the limit   ·   "
-                  "Nonlinear: finished Trial 3 runs with confined concrete and real yield strengths", foreground="#09576b").pack(side="left")
+        ttk.Label(bar, text="Current schedule   ·   28 beams on storey 13 now have six Ø16 legs at 100 mm."
+                  " All seven Trial 3 models used four legs.", foreground="#09576b", wraplength=920).pack(side="left")
+        evidence = ttk.Frame(win, padding=(6, 0, 6, 6))
+        evidence.pack(fill="x")
+        ttk.Label(evidence, text="Review 61   ·   Five completed XY windows   ·   No six-leg NLTHA").pack(side="left")
+        for name, label in (("Trial3_Review61.xlsx", "Review Excel"), ("Trial3_Review61.docx", "Review Word"),
+                            ("MemberChecks61.csv", "Full precision"), ("GradeEnvelope61.csv", "M45 and M50"),
+                            ("BeamSupports61.html", "Hoop diagrams")):
+            ttk.Button(evidence, text=label, command=lambda n=name: self._open_file(
+                folder.parent / "REVIEW_61" / n)).pack(side="left", padx=3)
         ttk.Label(win, text=_SIZING_NOTICE,
                   foreground="#8d4100", padding=(6, 0, 6, 6)).pack(anchor="w")
         models = ttk.Frame(win, padding=(6, 0, 6, 6))
         models.pack(fill="x")
-        ttk.Label(models, text="Building with these sizes").pack(side="left")
+        ttk.Label(models, text="Trial 3 geometry only").pack(side="left")
         layout = ttk.Combobox(models, values=[f"M{i}" for i in range(7)], state="readonly", width=5)
         layout.set("M5")
         layout.pack(side="left", padx=6)
@@ -653,7 +677,7 @@ class ReviewPanel:
         panes.pack(fill="both", expand=True)
         for title, columns, rows, height in (
             ("Final sizes in mm", ("Member", "Storeys", "Size", "Number", "Material and bars", "Linear use", "Nonlinear use", "Evidence"), summary, 12),
-            ("Storey by storey   ·   Amber: the steel plate reaches yield. Its strains decide and are inside the limits",
+            ("Storey by storey   ·   Amber marks plate interaction above unity. Check strain and separate strength references.",
              ("Storey", "Beams", "Governing beam", "Beam, linear", "Beam, nonlinear", "Run", "Column bars", "Column", "Joint",
               "Plate", "Wall mesh, both faces: vertical / horizontal", "Wall ends", "Each diagonal, coupling beam", "Wall, linear", "Plate shear, nonlinear", "Plate N + M + V over real yield"), levels, 12)):
             box = ttk.Frame(panes)

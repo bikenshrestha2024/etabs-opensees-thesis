@@ -19,3 +19,7 @@ T1 critical uses a separate `Critical` variant under `OutriggerBeams/T1/Critical
 ## Review 52
 
 The current catalogue includes the separate B21 Gorkha XY result. It verifies the pinned identity, indexed checks, summary counts, concurrent plate interaction and sampled column interaction. A local match requires the B21 path and all four receipts. Both Office buttons verify Review 52 before opening it. The historical reader still reproduces the eight Review 51 intervals.
+
+## Review 61
+
+The local detail line shows the declared plate reference. This distinguishes a change of comparison basis from a change of response.

@@ -14,6 +14,8 @@ def folder(tmp_path):
     target.mkdir(parents=True)
     sizes = [dict(member=f"Member {i}", storeys="1 to 25", size_mm="650 × 950", number="330", material="M45", linear="0.9", nonlinear="0.8", state="Checked") for i in range(12)]
     beams = [dict(storey=s, sizes="30 of 650 × 950", largest=.9 + s / 1000, beam="B1", zone="END", governs="Bending", nonlinear=.7, nonlinear_run="M5 Gorkha XY") for s in range(1, 26)]
+    beams[-1]["largest"] = 0.99993332715
+    beams[-2]["largest"] = 1.000042
     columns = [dict(storey=s, bars="18 with 20 Ø36", largest=.5, joint=.6) for s in range(1, 26)]
     walls = [dict(storey=s, plate_mm=55 if s < 6 else 36, web="Ø20 at 150", horizontal="Ø20 at 125", ends="6 Ø25 per 400 mm", diagonals="10 Ø32", largest=.95, plate_shear=.3, plate_reference=1.4 if s == 1 else .9) for s in range(1, 26)]
     index = [("file", "sha256")]
@@ -35,6 +37,7 @@ def test_every_member_and_every_storey_is_listed(folder):
     assert [r[0] for r in levels] == [str(s) for s in range(1, 26)]
     assert levels[13] == ("14", "30 of 650 × 950", "B1 END, Bending", "0.914", "0.700", "M5 Gorkha XY", "18 with 20 Ø36", "0.500", "0.600", "36", "Ø20 at 150 / Ø20 at 125", "6 Ø25 per 400 mm", "10 Ø32", "0.950", "0.300", "0.900")
     assert levels[0][-1] == "1.400"
+    assert levels[-1][3] == "0.999933" and levels[-2][3] == "1.000042"
 
 
 def test_a_changed_table_is_refused(folder):

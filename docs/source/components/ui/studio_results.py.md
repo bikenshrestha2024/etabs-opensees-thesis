@@ -15,6 +15,16 @@ Tab 8 of the [workflow window](studio_device_workflow.py.md). The main GUI, Modu
 
 The newest [plain OpenSeesPy script](../model/direct_script.py.md) of each layout stands below its reports. **Open** shows it as text and never runs it.
 
+## Trial 3 reports
+
+For a linked case in `OutriggerBeams/T3/Cases`, the tab checks the model and configuration hashes from the layout's build record against the indexed Review 57 inputs. Matching cases can open the project copies of **Final sizes**, **Strength comparisons** and **Review 57**. The final schedule proposes six hoop legs at the affected storey 13 beams. The recorded histories used four legs. The six-leg check uses saved forces.
+
+The tab also links the reviewed Word and Excel reports from Reviews 58–60 for the matching layouts. Each report relates to one short XY interval. Its window record must identify the same job, model and input receipt. Each format appears once per job. The tab prefers a verified, identical copy under the case reports folder, falls back to the indexed project copy and omits unavailable or altered reports. Opening a report checks its digest again. The [offline tests](../../tests/test_studio_results.py.md) cover these rules.
+
 `source_rows` searches all columns. **Open the source** opens the PDF of the code at the page, or the DOI.
 
 The tab calculates nothing.
+
+## Review 61
+
+Review 61 is a shared publication linked to matching models. The original four-leg windows and six-leg schedule have separate labels.

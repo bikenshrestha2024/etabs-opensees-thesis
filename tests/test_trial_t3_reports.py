@@ -152,6 +152,51 @@ def closed(tmp_path):
     return f
 
 
+def _save_rows(file, rows):
+    with file.open("w", encoding="utf-8", newline="") as target:
+        writer = csv.DictWriter(target, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def test_frozen_plate_catalogue_and_mixed_versions(closed):
+    current = t3.read(closed)
+    assert current["plate_basis"] == "1.1 Fy"
+    path = t3.report_files(closed)[1]
+    with path.open(encoding="utf-8") as source:
+        rows = list(csv.DictReader(source))
+    plate = rows[1]
+    plate["unit"], plate["basis"] = t3._ORIGINAL_PLATE
+    _save_rows(path, rows)
+    archived = t3.read(closed)
+    assert archived["plate_basis"] == "0.9 Fy"
+    assert archived["gaps"] == current["gaps"] - 4
+    assert archived["refs"] == current["refs"] == 1
+    assert t3.office(closed, "xlsx").is_file()
+    for extra in (plate, dict(plate, check=": ".join(CHECKS["plate_strain"][:2]))):
+        _save_rows(path, rows + [extra])
+        with pytest.raises(ValueError, match="duplicate|incompatible"):
+            t3.read(closed)
+    plate["basis"] = CHECKS["plate_use"].basis
+    _save_rows(path, rows)
+    with pytest.raises(ValueError, match="plate check basis"):
+        t3.read(closed)
+
+
+def test_old_wall_label_does_not_claim_concrete_only(closed):
+    path = t3.report_files(closed)[1]
+    with path.open(encoding="utf-8") as source:
+        rows = list(csv.DictReader(source))
+    spec = CHECKS["wall_concrete_share"]
+    title, basis = t3._EARLIER_RESIDUAL
+    old = dict(rows[1], check=title, basis=basis, unit=spec.unit)
+    _save_rows(path, rows + [old])
+    assert any("jamb links" in row["check"] for row in t3.read(closed)["rows"])
+    _save_rows(path, rows + [old, dict(old, check=f"{spec.member}: {spec.title}", basis=spec.basis)])
+    with pytest.raises(ValueError, match="duplicate"):
+        t3.read(closed)
+
+
 def test_local_checks_office_and_open_limits(closed, monkeypatch):
     data = t3.read(closed)
     assert (data["over"], data["refs"], data["near"], data["screens"]) == (1, 1, 1, 2)

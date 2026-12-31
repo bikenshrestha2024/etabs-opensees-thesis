@@ -1,0 +1,8 @@
+layout,cube_grade,cube_MPa,limit_cube_MPa,uniform_all_storeys,beam_segments,columns,wall_piers,wall_shells,coupling_beams,slab_shells,unconfined_frame_and_wall_MPa,assumed_factor,coupling_geometry_fck_MPa,concrete_E_MPa,grade_exceptions,basis,design_sha256
+M2,M45,45,50,Yes,3300,450,225,3400,100,7000,36,0.8,45,33541.02,0,T3 input assignment only,684a5e4f893757ab1782deaf78683202bf0846fccf914c6cbc5f6b9135b43d33
+M4,M45,45,50,Yes,3300,450,225,3400,100,7000,36,0.8,45,33541.02,0,T3 input assignment only,3d0de4272a9a3425c3b654507bea84525842b30bc9573b4059411572cf22cbf1
+M6,M45,45,50,Yes,3300,450,225,3400,100,7000,36,0.8,45,33541.02,0,T3 input assignment only,f16071bd730f17a7d2e071e6a3dff68862930a7fb5a1201304d7174c161d0292
+M5,M45,45,50,Yes,3300,450,225,3400,100,7000,36,0.8,45,33541.02,0,T3 input assignment only,01f73e3b754294d2b0171b881c1e590dc22acdebc6e9fa77d0fe5f2fc15a7f20
+M0,M45,45,50,Yes,3300,450,225,3400,100,7000,36,0.8,45,33541.02,0,T3 input assignment only,65d51d5ecb79d4251b575df6e5aeee9ce951e99f72b403ba1f84f66a8b282375
+M1,M45,45,50,Yes,3300,450,225,3400,100,7000,36,0.8,45,33541.02,0,T3 input assignment only,baac38673aaaea81567a1008a82200bc97ccb263ff7de2415ea2586fad97590b
+M3,M45,45,50,Yes,3300,450,225,3400,100,7000,36,0.8,45,33541.02,0,T3 input assignment only,f72a0b9e2c75a30adaaa9929e0e90d09125d1313ef04b41f113505414adf97af

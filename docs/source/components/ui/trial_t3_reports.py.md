@@ -12,3 +12,7 @@ In either Studio, choose **Live trials & sizes** and then **Progress and individ
 * The CSV reports the highest use for each check, rounded to three decimals. Ratios displayed as **1.000** stay open because rounding can hide a small exceedance. The reader separates screens, references, missing checks and absent components. It leaves column interaction and joint demand open. These summaries do not count toward indexed reviews or grant design approval.
 
 The reader never starts a worker, rebuilds reports, uploads files or requests a queue change.
+
+## Review 61
+
+The reader accepts the stored plate declarations for 0.9 Fy and 1.1 Fy separately. It rejects duplicate declarations and incompatible records. The original catalogue predates four checks. Old residual wall labels are recognized by an exact pair of title and basis and displayed as RC plus links.

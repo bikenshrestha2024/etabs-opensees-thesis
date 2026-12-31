@@ -82,3 +82,7 @@ In the finished M1 runs with 90 × 14 mm ribs the largest use rises from 0.87 to
 ## Walls with a steel plate
 
 The separate project screen applies total shear against a resistance marked **plate alone** when plate resistance sets the reference. This label describes the denominator. The physical partition requires [simultaneous forces](composite_shear.py.md). Gross RC comparisons give no information about the actual steel fraction. The bar equation ends at the concrete stress ceiling. Never use the former extrapolation after a plate screen exceedance.
+
+## Review 61
+
+The historical wall_concrete_share key is retained for compatibility. Total shear less the simultaneous plate shear includes the RC and any jamb links. Use distinct signed component histories to isolate RC. The reference stays ancillary.

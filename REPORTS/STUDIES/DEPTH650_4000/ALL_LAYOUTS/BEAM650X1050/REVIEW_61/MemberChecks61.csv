@@ -1,0 +1,147 @@
+layout,review,check,role,records,same_values,scope,over,peak_use,storey,member,demand,limit,unit,basis,peak_status
+M0,60,beam_core,Screen,3300,0,Mapped segments,0,0.386441,13,321,0.386441,1.0,ratio of the strain limit,Original T3,Within
+M0,60,beam_shear,Screen,3300,0,Mapped segments,0,0.748447003127968,17,542,842.104,1125.1351084052892,kN,Original T3,Within
+M0,60,beam_shear_torsion,Screen,3300,0,Mapped segments,0,0.7682635435838389,5,810,1163.2052283653845,1514.0705791390276,kN,Original T3,Within
+M0,60,column_axial,Reference,450,0,Recorded rows,24,1.1008895463510848,1,220,33489.06,30420.0,kN,Original T3,Over
+M0,60,column_core,Screen,450,0,Recorded rows,0,0.146949,25,193,0.146949,1.0,ratio of the strain limit,Original T3,Within
+M0,60,column_shear,Screen,450,0,Recorded rows,0,0.5561997411054015,13,149,3240.96,5826.971428571428,kN,Original T3,Within
+M0,60,coupling_shear,Reference,100,0,Recorded rows,82,1.0000217091194152,16,832,4119.253,4119.163576586025,kN,Original T3,Over
+M0,60,coupling_turn,Screen,100,0,Recorded rows,0,0.221466,16,832,7.75131,35.0,mrad,Original T3,Within
+M0,60,drift,Screen,50,0,Recorded rows,0,0.37663265286991654,21,Y,0.009415816321747913,0.025,ratio,Original T3,Within
+M0,60,plate_shear,Screen,225,0,Recorded rows,0,0.2854862872435222,7,X6_Z24-26.5_X10-14,7658.797725139419,26827.2,kN,Original T3,Within
+M0,60,plate_use,Reference,225,0,Recorded rows,6,1.3549736842512878,1,X6_Z0-2.5_X6-8,1.3549736842512878,1.0,share of the strength,0.9 Fy interaction,Over
+M0,60,wall_aci_bars,Screen,3200,0,Recorded rows,0,0.19357966957613826,1,6414,0.0019357966957613826,0.01,strain,Original T3,Within
+M0,60,wall_aci_concrete,Screen,3200,0,Recorded rows,0,0.41205580346286297,1,9562,0.002060279017314315,0.005,strain,Original T3,Within
+M0,60,wall_bars,Screen,225,0,Recorded rows,0,0.2984155182973037,6,X6_Z20-22.5_X6-8,187.5,628.3185307179588,mm²,Original T3,Within
+M0,60,wall_bars_concrete,Reference,129,0,Recorded rows,0,0.8701859876324376,17,X6_Z63.8-66.3_X16-18,546.753981200569,628.3185307179588,mm²,Original T3,Reference within
+M0,60,wall_core,Screen,3200,0,Recorded rows,0,0.262525,1,9568,0.262525,1.0,ratio of the strain limit,Original T3,Within
+M0,60,wall_shear,Reference,125,0,Recorded rows,50,2.0962716498283633,2,Y12_Z4-8_X6-12,8.718574989478652,4.159086438149609,MPa,Original T3,Over
+M0,60,wall_shear_angle,Screen,225,0,Recorded rows,0,0.0814768020855032,2,Y12_Z4-8_X6-12,0.0004888608125130192,0.006,ratio,Original T3,Within
+M0,60,wall_shear_bars,Screen,3200,0,Recorded rows,0,0.0388528,7,8190,0.0001068452,0.00275,strain,Original T3,Within
+M0,60,wall_shear_pier,Screen,225,0,Recorded rows,0,0.61403472623892,6,"Y12_Z20-24_X6-12, plate alone",5.279753976845114,8.598461538461539,MPa on the net area,Original T3,Within
+M0,60,wall_shear_pier_concrete,Reference,225,0,Recorded rows,52,1.7975172751939383,2,Y12_Z4-8_X6-12,6.974859991582922,3.8802742470613465,MPa on the net area,Original T3,Over
+M0,60,wall_shear_storey,Screen,50,0,Recorded rows,0,0.5104622375797697,6,"All Y walls, plate alone",4.389189916666666,8.598461538461539,MPa on the net area,Original T3,Within
+M0,60,wall_shear_storey_concrete,Reference,50,0,Recorded rows,29,1.9088514066938864,2,All Y walls,5.925493563888888,3.1042193976490764,MPa on the net area,Original T3,Over
+M0,60,wall_shear_strength,Screen,125,0,Recorded rows,0,0.4251009643192523,6,Y12_Z20-24_X6-12,5.279753976845114,12.42,MPa on the net area,Original T3,Within
+M0,60,wall_shear_struts,Screen,3200,0,Recorded rows,0,0.5893945714285714,1,9562,0.002062881,0.0035,strain,Original T3,Within
+M2,59,beam_core,Screen,3300,0,Mapped segments,0,0.439715,13,331,0.439715,1.0,ratio of the strain limit,Original T3,Within
+M2,59,beam_shear,Screen,3300,0,Mapped segments,0,0.71289771824067,14,378,939.515,1317.8819008126286,kN,Original T3,Within
+M2,59,beam_shear_torsion,Screen,3300,0,Mapped segments,0,0.7865650616025284,11,281,1245.6914532001201,1583.7106350264007,kN,Original T3,Within
+M2,59,column_axial,Reference,450,0,Recorded rows,16,1.2294533201840894,1,985,37399.97,30420.0,kN,Original T3,Over
+M2,59,column_core,Screen,450,0,Recorded rows,0,0.148576,1,985,0.148576,1.0,ratio of the strain limit,Original T3,Within
+M2,59,column_shear,Screen,450,0,Recorded rows,0,0.5057412819205273,13,149,2946.94,5826.971428571428,kN,Original T3,Within
+M2,59,coupling_shear,Reference,100,0,Recorded rows,78,1.0000201451413337,5,718,5185.379,5185.274541911499,kN,Original T3,Over
+M2,59,coupling_turn,Screen,100,0,Recorded rows,0,0.2065097142857143,5,718,7.2278400000000005,35.0,mrad,Original T3,Within
+M2,59,damper_force,Screen,2,0,Recorded rows,0,0.876648405087319,13,X,2629.945215261957,3000.0,kN,Original T3,Within
+M2,59,damper_stroke,Screen,2,0,Recorded rows,0,0.3275235812480297,13,Y,40.94044765600371,125.0,mm,Original T3,Within
+M2,59,drift,Screen,50,0,Recorded rows,0,0.30717026782104917,16,Y,0.007679256695526229,0.025,ratio,Original T3,Within
+M2,59,plate_shear,Screen,225,0,Recorded rows,0,0.2502252874773313,2,X6_Z4-6.5_X10-14,10255.7336325459,40986.0,kN,Original T3,Within
+M2,59,plate_use,Reference,225,0,Recorded rows,6,1.496582748527632,1,X6_Z0-2.5_X6-8,1.496582748527632,1.0,share of the strength,0.9 Fy interaction,Over
+M2,59,wall_aci_bars,Screen,3200,0,Recorded rows,0,0.18642377108335495,1,6414,0.0018642377108335495,0.01,strain,Original T3,Within
+M2,59,wall_aci_concrete,Screen,3200,0,Recorded rows,0,0.3779331687837839,1,9562,0.0018896658439189196,0.005,strain,Original T3,Within
+M2,59,wall_bars,Screen,225,0,Recorded rows,0,0.2984155182973037,6,X6_Z20-22.5_X6-8,187.5,628.3185307179588,mm²,Original T3,Within
+M2,59,wall_bars_concrete,Reference,146,0,Recorded rows,0,0.8725800458694636,9,X12_Z32-34.5_X16-18,548.2582123545104,628.3185307179588,mm²,Original T3,Reference within
+M2,59,wall_core,Screen,3200,0,Recorded rows,0,0.264198,1,8928,0.264198,1.0,ratio of the strain limit,Original T3,Within
+M2,59,wall_shear,Reference,125,0,Recorded rows,43,1.6885823928726522,2,Y12_Z4-8_X6-12,7.022960129894863,4.159086438149609,MPa,Original T3,Over
+M2,59,wall_shear_angle,Screen,225,0,Recorded rows,0,0.06388215791690169,6,X6_Z20-22.5_X10-14,0.0003832929475014101,0.006,ratio,Original T3,Within
+M2,59,wall_shear_bars,Screen,3200,0,Recorded rows,0,0.029872560000000003,6,8204,8.214954e-05,0.00275,strain,Original T3,Within
+M2,59,wall_shear_pier,Screen,225,0,Recorded rows,0,0.5552473826929222,6,"X12_Z20-22.5_X6-8, plate alone",4.774273264416527,8.598461538461539,MPa on the net area,Original T3,Within
+M2,59,wall_shear_pier_concrete,Reference,225,0,Recorded rows,46,1.545442617174393,2,X12_Z4-6.5_X10-14,5.9967411877328844,3.8802742470613465,MPa on the net area,Original T3,Over
+M2,59,wall_shear_storey,Screen,50,0,Recorded rows,0,0.49663521111968445,6,"All X walls, plate alone",4.270298761458333,8.598461538461539,MPa on the net area,Original T3,Within
+M2,59,wall_shear_storey_concrete,Reference,50,0,Recorded rows,20,1.7292531658357255,2,All X walls,5.367981220833334,3.1042193976490764,MPa on the net area,Original T3,Over
+M2,59,wall_shear_strength,Screen,125,0,Recorded rows,0,0.3365787898389608,6,X6_Z20-22.5_X6-18,4.180308569799893,12.42,MPa on the net area,Original T3,Within
+M2,59,wall_shear_struts,Screen,3200,0,Recorded rows,0,0.538624,1,9562,0.001885184,0.0035,strain,Original T3,Within
+M4,58,beam_core,Screen,3300,2,Mapped segments,0,0.309544,19,315,0.309544,1.0,ratio of the strain limit,Original T3,Within
+M4,58,beam_shear,Screen,3300,0,Mapped segments,0,0.7282985530017061,22,471,605.55,831.45846920086,kN,Original T3,Within
+M4,58,beam_shear_torsion,Screen,3300,0,Mapped segments,0,0.763573324139377,22,471,634.8795072115385,831.45846920086,kN,Original T3,Within
+M4,58,brace_compression,Reference,36,0,Recorded rows,6,1.0771927613282626,13,1289,8103.757068,7523.033350138221,kN,Original T3,Over
+M4,58,brace_extension,Screen,36,0,Recorded rows,0,0.0058260723844383985,13,1287,0.19593190816495465,33.63018775535543,mm,Original T3,Within
+M4,58,brace_fracture,Reference,36,0,Recorded rows,0,0.12687809313767467,13,1286,19.370481132000002,152.67002090724367,mm,Original T3,Reference within
+M4,58,brace_shortening,Screen,36,0,Recorded rows,0,0.11406238724055381,13,1286,5.742054847236496,50.34135253654381,mm,Original T3,Within
+M4,58,brace_tension,Reference,36,0,Recorded rows,2,1.021141689977948,13,1243,8553.071225,8375.98866929496,kN,Original T3,Over
+M4,58,column_axial,Reference,450,0,Recorded rows,51,1.2519740302432611,1,1010,38085.05,30420.0,kN,Original T3,Over
+M4,58,column_core,Screen,450,0,Recorded rows,0,0.141358,1,1075,0.141358,1.0,ratio of the strain limit,Original T3,Within
+M4,58,column_shear,Screen,450,0,Recorded rows,0,0.5151610585129923,25,200,2276.19,4418.4046181017675,kN,Original T3,Within
+M4,58,coupling_shear,Reference,100,0,Recorded rows,78,1.0000166737725846,4,594,5185.361,5185.274541911499,kN,Original T3,Over
+M4,58,coupling_turn,Screen,100,0,Recorded rows,0,0.17195728571428573,4,594,6.018505,35.0,mrad,Original T3,Within
+M4,58,damper_force,Screen,2,0,Recorded rows,0,0.7261319697278678,13,Y,2178.395909183603,3000.0,kN,Original T3,Within
+M4,58,damper_stroke,Screen,2,0,Recorded rows,0,0.3173393194157825,13,Y,39.66741492697281,125.0,mm,Original T3,Within
+M4,58,drift,Screen,50,0,Recorded rows,0,0.3658866435897784,22,Y,0.00914716608974446,0.025,ratio,Original T3,Within
+M4,58,plate_shear,Screen,225,0,Recorded rows,0,0.2903269865973209,10,X12_Z36-38.5_X6-8,3894.330067421824,13413.6,kN,Original T3,Within
+M4,58,plate_use,Reference,225,0,Recorded rows,5,1.1637072864805336,1,X6_Z0-2.5_X6-8,1.1637072864805336,1.0,share of the strength,0.9 Fy interaction,Over
+M4,58,wall_aci_bars,Screen,3200,0,Recorded rows,0,0.17517603700980544,1,6414,0.0017517603700980544,0.01,strain,Original T3,Within
+M4,58,wall_aci_concrete,Screen,3200,0,Recorded rows,0,0.3837261814624071,1,9562,0.0019186309073120356,0.005,strain,Original T3,Within
+M4,58,wall_bars,Screen,225,0,Recorded rows,0,0.2984155182973037,6,X6_Z20-22.5_X6-8,187.5,628.3185307179588,mm²,Original T3,Within
+M4,58,wall_bars_concrete,Reference,111,0,Recorded rows,0,0.8708641015353563,10,X6_Z36-38.5_X6-8,547.1800527317104,628.3185307179588,mm²,Original T3,Reference within
+M4,58,wall_core,Screen,3200,0,Recorded rows,0,0.241361,1,9568,0.241361,1.0,ratio of the strain limit,Original T3,Within
+M4,58,wall_shear,Reference,125,0,Recorded rows,62,2.2790617595581986,2,Y12_Z4-8_X6-12,9.47881485588389,4.159086438149609,MPa,Original T3,Over
+M4,58,wall_shear_angle,Screen,225,0,Recorded rows,0,0.08544124374857955,2,Y12_Z4-8_X6-12,0.0005126474624914773,0.006,ratio,Original T3,Within
+M4,58,wall_shear_bars,Screen,3200,0,Recorded rows,0,0.03612794545454546,13,9395,9.935185e-05,0.00275,strain,Original T3,Within
+M4,58,wall_shear_pier,Screen,225,0,Recorded rows,0,0.6639897594191525,6,"Y12_Z20-24_X6-12, plate alone",5.709290408297913,8.598461538461539,MPa on the net area,Original T3,Within
+M4,58,wall_shear_pier_concrete,Reference,225,0,Recorded rows,72,1.9542566844212095,2,Y12_Z4-8_X6-12,7.583051884707112,3.8802742470613465,MPa on the net area,Original T3,Over
+M4,58,wall_shear_storey,Screen,50,0,Recorded rows,0,0.5392805810106492,6,"All Y walls, plate alone",4.636983334259259,8.598461538461539,MPa on the net area,Original T3,Within
+M4,58,wall_shear_storey_concrete,Reference,50,0,Recorded rows,29,2.0437128729764176,2,All Y walls,6.344133143518518,3.1042193976490764,MPa on the net area,Original T3,Over
+M4,58,wall_shear_strength,Screen,125,0,Recorded rows,0,0.4596852180594133,6,Y12_Z20-24_X6-12,5.709290408297913,12.42,MPa on the net area,Original T3,Within
+M4,58,wall_shear_struts,Screen,3200,0,Recorded rows,0,0.5481297142857142,1,9562,0.001918454,0.0035,strain,Original T3,Within
+M5,59,beam_core,Screen,3300,0,Mapped segments,0,0.323479,13,287,0.323479,1.0,ratio of the strain limit,Original T3,Within
+M5,59,beam_shear,Screen,3300,0,Mapped segments,0,0.8862116717834015,13,287,3283.59,3705.198322870363,kN,Original T3,Within
+M5,59,beam_shear_torsion,Screen,3300,0,Mapped segments,0,0.9120641414334876,13,287,3379.378527189556,3705.198322870363,kN,Original T3,Within
+M5,59,brace_compression,Reference,112,0,Recorded rows,13,1.0878394171746744,13,1236,8183.852215,7523.033350138221,kN,Original T3,Over
+M5,59,brace_extension,Screen,112,0,Recorded rows,0,0.021434003384360117,13,1233,0.7208295581649544,33.63018775535543,mm,Original T3,Within
+M5,59,brace_fracture,Reference,112,0,Recorded rows,0,0.16464329708366063,13,1232,25.136095607999998,152.67002090724367,mm,Original T3,Reference within
+M5,59,brace_shortening,Screen,112,0,Recorded rows,0,0.21502785566554966,13,1232,10.824793087236495,50.34135253654381,mm,Original T3,Within
+M5,59,brace_tension,Reference,112,0,Recorded rows,3,1.021811086657119,13,1233,8558.678084,8375.98866929496,kN,Original T3,Over
+M5,59,column_axial,Reference,450,0,Recorded rows,72,1.5705877712031557,1,1010,47777.28,30420.0,kN,Original T3,Over
+M5,59,column_core,Screen,450,0,Recorded rows,0,0.147668,1,1010,0.147668,1.0,ratio of the strain limit,Original T3,Within
+M5,59,column_shear,Screen,450,0,Recorded rows,0,0.4992933401712256,14,48,2206.08,4418.4046181017675,kN,Original T3,Within
+M5,59,coupling_shear,Reference,100,0,Recorded rows,68,1.000018795164598,5,718,5185.372,5185.274541911499,kN,Original T3,Over
+M5,59,coupling_turn,Screen,100,0,Recorded rows,0,0.193539,5,718,6.773865,35.0,mrad,Original T3,Within
+M5,59,drift,Screen,50,0,Recorded rows,0,0.35655502529297,18,Y,0.00891387563232425,0.025,ratio,Original T3,Within
+M5,59,plate_shear,Screen,225,0,Recorded rows,0,0.30992018429101376,2,Y12_Z4-8_X6-12,19053.583010027236,61479.0,kN,Original T3,Within
+M5,59,plate_use,Reference,225,0,Recorded rows,3,1.305128697964932,1,X12_Z0-2.5_X16-18,1.305128697964932,1.0,share of the strength,0.9 Fy interaction,Over
+M5,59,wall_aci_bars,Screen,3200,0,Recorded rows,0,0.16991845332086086,1,8927,0.0016991845332086086,0.01,strain,Original T3,Within
+M5,59,wall_aci_concrete,Screen,3200,0,Recorded rows,0,0.3264112863689661,1,6426,0.0016320564318448305,0.005,strain,Original T3,Within
+M5,59,wall_bars,Screen,225,0,Recorded rows,0,0.2984155182973037,6,X6_Z20-22.5_X6-8,187.5,628.3185307179588,mm²,Original T3,Within
+M5,59,wall_bars_concrete,Reference,103,0,Recorded rows,0,0.8694428957090579,19,Y12_Z71.8-75.8_X6-12,546.2870827750827,628.3185307179588,mm²,Original T3,Reference within
+M5,59,wall_core,Screen,3200,0,Recorded rows,0,0.246605,1,6424,0.246605,1.0,ratio of the strain limit,Original T3,Within
+M5,59,wall_shear,Reference,125,0,Recorded rows,70,2.7336214182609035,2,Y12_Z4-8_X6-12,11.369367767724224,4.159086438149609,MPa,Original T3,Over
+M5,59,wall_shear_angle,Screen,225,0,Recorded rows,0,0.09684860625201208,2,Y12_Z4-8_X6-12,0.0005810916375120725,0.006,ratio,Original T3,Within
+M5,59,wall_shear_bars,Screen,3200,0,Recorded rows,0,0.03049408727272727,7,8528,8.385874e-05,0.00275,strain,Original T3,Within
+M5,59,wall_shear_pier,Screen,225,0,Recorded rows,0,0.7585659096427579,25,"Y12_Z95.8-99.6_X6-12, plate alone",6.522499798451345,8.598461538461539,MPa on the net area,Original T3,Within
+M5,59,wall_shear_pier_concrete,Reference,225,0,Recorded rows,76,2.3440338581912568,2,Y12_Z4-8_X6-12,9.095494214179382,3.8802742470613465,MPa on the net area,Original T3,Over
+M5,59,wall_shear_storey,Screen,50,0,Recorded rows,0,0.6134360947098466,25,"All Y walls, plate alone",5.274606666666666,8.598461538461539,MPa on the net area,Original T3,Within
+M5,59,wall_shear_storey_concrete,Reference,50,0,Recorded rows,30,2.3441678093681606,2,All Y walls,7.276811185185186,3.1042193976490764,MPa on the net area,Original T3,Over
+M5,59,wall_shear_strength,Screen,125,0,Recorded rows,0,0.5251610143680632,25,Y12_Z95.8-99.6_X6-12,6.522499798451345,12.42,MPa on the net area,Original T3,Within
+M5,59,wall_shear_struts,Screen,3200,0,Recorded rows,0,0.46272914285714284,1,6426,0.001619552,0.0035,strain,Original T3,Within
+M6,59,beam_core,Screen,3300,1,Mapped segments,0,0.308674,13,287,0.308674,1.0,ratio of the strain limit,Original T3,Within
+M6,59,beam_shear,Screen,3300,0,Mapped segments,0,0.6979999853202806,7,678,1105.43,1583.7106350264007,kN,Original T3,Within
+M6,59,beam_shear_torsion,Screen,3300,0,Mapped segments,0,0.7586577086131214,7,678,1201.4942814753606,1583.7106350264007,kN,Original T3,Within
+M6,59,brace_compression,Reference,72,0,Recorded rows,4,1.087008279293319,13,1242,8177.599537,7523.033350138221,kN,Original T3,Over
+M6,59,brace_extension,Screen,72,0,Recorded rows,0,0.0,25,1308,0.0,33.63018775535543,mm,Original T3,Within
+M6,59,brace_fracture,Reference,72,0,Recorded rows,0,0.10943928324442417,13,1286,16.708097661,152.67002090724367,mm,Original T3,Reference within
+M6,59,brace_shortening,Screen,72,0,Recorded rows,0,0.06300862526357275,13,1286,3.171939417236496,50.34135253654381,mm,Original T3,Within
+M6,59,brace_tension,Reference,72,0,Recorded rows,1,1.0096777741596281,13,1287,8457.049596,8375.98866929496,kN,Original T3,Over
+M6,59,column_axial,Reference,450,0,Recorded rows,35,1.526024654832347,1,1010,46421.67,30420.0,kN,Original T3,Over
+M6,59,column_core,Screen,450,0,Recorded rows,0,0.144576,1,1010,0.144576,1.0,ratio of the strain limit,Original T3,Within
+M6,59,column_shear,Screen,450,0,Recorded rows,0,0.43356599623123904,14,48,1915.67,4418.4046181017675,kN,Original T3,Within
+M6,59,coupling_shear,Reference,100,0,Recorded rows,66,1.0000112738656417,5,718,5185.333,5185.274541911499,kN,Original T3,Over
+M6,59,coupling_turn,Screen,100,0,Recorded rows,0,0.11760828571428572,5,718,4.11629,35.0,mrad,Original T3,Within
+M6,59,damper_force,Screen,2,0,Recorded rows,0,0.8161244667766269,25,Y,2448.3734003298805,3000.0,kN,Original T3,Within
+M6,59,damper_stroke,Screen,2,0,Recorded rows,0,0.31235406504312846,25,Y,39.04425813039106,125.0,mm,Original T3,Within
+M6,59,drift,Screen,50,0,Recorded rows,0,0.3709512197291476,19,Y,0.00927378049322869,0.025,ratio,Original T3,Within
+M6,59,plate_shear,Screen,225,0,Recorded rows,0,0.2936251579686859,2,Y12_Z4-8_X6-12,18051.78108675684,61479.0,kN,Original T3,Within
+M6,59,plate_use,Reference,225,0,Recorded rows,3,1.3058718775202642,1,X12_Z0-2.5_X16-18,1.3058718775202642,1.0,share of the strength,0.9 Fy interaction,Over
+M6,59,wall_aci_bars,Screen,3200,0,Recorded rows,0,0.1703039975836873,1,8926,0.001703039975836873,0.01,strain,Original T3,Within
+M6,59,wall_aci_concrete,Screen,3200,0,Recorded rows,0,0.3405660390853882,1,6426,0.001702830195426941,0.005,strain,Original T3,Within
+M6,59,wall_bars,Screen,225,0,Recorded rows,0,0.2984155182973037,6,X6_Z20-22.5_X6-8,187.5,628.3185307179588,mm²,Original T3,Within
+M6,59,wall_bars_concrete,Reference,115,0,Recorded rows,0,0.8714072507665039,12,X12_Z44-46.5_X16-18,547.5213234585856,628.3185307179588,mm²,Original T3,Reference within
+M6,59,wall_core,Screen,3200,0,Recorded rows,0,0.258017,1,6424,0.258017,1.0,ratio of the strain limit,Original T3,Within
+M6,59,wall_shear,Reference,125,0,Recorded rows,62,2.528053882533688,2,Y12_Z4-8_X6-12,10.514394617757326,4.159086438149609,MPa,Original T3,Over
+M6,59,wall_shear_angle,Screen,225,0,Recorded rows,0,0.08993165208539639,2,Y12_Z4-8_X6-12,0.0005395899125123783,0.006,ratio,Original T3,Within
+M6,59,wall_shear_bars,Screen,3200,0,Recorded rows,0,0.030865923636363635,6,8542,8.488129e-05,0.00275,strain,Original T3,Within
+M6,59,wall_shear_pier,Screen,225,0,Recorded rows,0,0.6940996144786653,6,"Y12_Z20-24_X6-12, plate alone",5.968188838955785,8.598461538461539,MPa on the net area,Original T3,Within
+M6,59,wall_shear_pier_concrete,Reference,225,0,Recorded rows,56,2.1677631936907984,2,Y12_Z4-8_X6-12,8.411515694205862,3.8802742470613465,MPa on the net area,Original T3,Over
+M6,59,wall_shear_storey,Screen,50,0,Recorded rows,0,0.5928362119043359,6,"All Y walls, plate alone",5.097479366666667,8.598461538461539,MPa on the net area,Original T3,Within
+M6,59,wall_shear_storey_concrete,Reference,50,0,Recorded rows,27,2.215619727860018,2,All Y walls,6.877769737037036,3.1042193976490764,MPa on the net area,Original T3,Over
+M6,59,wall_shear_strength,Screen,125,0,Recorded rows,0,0.48053050233138367,6,Y12_Z20-24_X6-12,5.968188838955785,12.42,MPa on the net area,Original T3,Within
+M6,59,wall_shear_struts,Screen,3200,0,Recorded rows,0,0.4801134285714285,1,6426,0.001680397,0.0035,strain,Original T3,Within
