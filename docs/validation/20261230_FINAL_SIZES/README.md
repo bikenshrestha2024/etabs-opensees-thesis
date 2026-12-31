@@ -60,6 +60,15 @@ Run from the project folder. `<outputs>` is the outputs folder of the solver fil
 11. `../20261230_OUTRIGGER_BEAMS/studio_and_revit.py studio <outputs>/OutriggerBeams/T3 M0` and `... revit <outputs>/OutriggerBeams/T3 M0` write the files for both Studios and Revit.
    The files were written before Trial 3 had a nonlinear run, so their dampers come from Trial 1. The script first proves that nodes, braces and damper places are the same.
 
+## Text for the thesis: connections
+
+On 31 December 2026 the user decided to keep the model as it is and to state this in the thesis:
+
+> Connections are designed to stay elastic and are not modelled. Their flexibility will be studied by varying the damper spring stiffness.
+
+No run with another spring stiffness exists yet, so the text says "will be studied". Change it to "is studied" when that run is finished and reported, or leave the second sentence out.
+Still open for the first sentence: the damper ends follow the maker of the damper, and the studs of the wall plate below the base are not checked. The other connections are in the [connection checks](../../source/components/nbc105/brace_end.py.md).
+
 ## Checks of the joints
 
 The earlier joint check used the bars that each layout needs. `check_trials.py` now also checks all joints with the bars that are really installed, at 550 MPa.
