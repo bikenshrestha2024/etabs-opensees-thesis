@@ -1,7 +1,7 @@
 ﻿layout,direction,part,state,start_s,end_s,record_s,top_X_mm,top_X_at_s,top_Y_mm,top_Y_at_s,drift_X_percent,drift_Y_percent,base_shear_X_kN,base_shear_Y_kN,highest_use,check,result,excel,word,data
 M0,YX,1,Finished,34.875,38.875,89.99,408.0,3.252,686.6,2.572,0.6178,0.857,64209,57789,0.7089,Beams: shear and torsion against the real strength of the hoops,Met,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/Final_001_M0_Chi-Chi_YX_Results_1c8aaf.xlsx,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/Final_001_M0_Chi-Chi_YX_Results_a4909e.docx,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/final_M0_Chi-Chi_YX_1.zip
 M1,YX,1,Waiting,34.875,38.875,,,,,,,,,,,,,,,
-M2,YX,1,Waiting,34.875,38.875,,,,,,,,,,,,,,,
+M2,YX,1,Finished,34.875,38.875,89.99,397.6,3.247,676.9,2.555,0.6108,0.8452,64714,58664,0.7761,Dampers: force with the design margins,Met,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/Final_003_M2_Chi-Chi_YX_Results_9598d4.xlsx,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/Final_003_M2_Chi-Chi_YX_Results_64adf3.docx,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/final_M2_Chi-Chi_YX_1.zip
 M3,YX,1,Waiting,34.875,38.875,,,,,,,,,,,,,,,
 M4,YX,1,Waiting,34.875,38.875,,,,,,,,,,,,,,,
 M5,YX,1,Waiting,34.875,38.875,,,,,,,,,,,,,,,
