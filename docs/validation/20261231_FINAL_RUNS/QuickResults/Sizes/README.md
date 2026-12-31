@@ -1,0 +1,101 @@
+# Results for the final sizes, M0 to M6
+
+**13 of 133 short runs are finished. Every member is inside its limit so far. A ratio of 1.00 is the limit.**
+
+## Sizes and D/C ratios
+
+| Member | Size | Gravity, ESM, MRSM | NLTHA | Decision | Highest NLTHA check | Run | Storey |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Beams | 650 × 1,050 mm; 650 × 950 mm in storeys 14–24; 950 × 1,150 mm in storeys 12–13 and 25 | 0.98 | 0.77 | Keep | Shear and torsion over the real strength of the hoops | M1 Gorkha XY | 13 |
+| Columns | 1,300 × 1,300 mm | 0.74 | 0.76 | Keep | Axial force over 0.80 P0 | M5 Gorkha XY | 2 |
+| Joints | Column bars and hoops of the joint | 0.94 | — | Keep | — | — | — |
+| Shear walls | 600 mm thick, M45 | 0.90 | 0.85 | Keep | Shear of one pier, plate alone, with safety factors | M3 Chi-Chi YX | 13 |
+| Steel plates | 55 mm in storeys 1–5; 36 mm in storeys 6–25 | — | 0.41 | Keep | Vertical strain over the wall limits | M0 Loma Prieta XY | 1 |
+| Coupling beams | 600 × 1,500 mm, diagonal bars | 0.94 | 0.31 | Keep | Rotation over the start of strength loss | M5 Chi-Chi YX | 4 |
+| Steel braces | Tube Ø406.4 × 20 mm, 345 MPa | 0.81 | 0.34 | Keep | Shortening over the limit | M1 Gorkha XY | 13 |
+| Dampers | 3,000 kN, ±125 mm | — | 0.88 | Keep | Force over the rating, with margins | M2 Kocaeli XY | 13 |
+| Storeys | Drift limit 2.5 % | 0.49 | 0.39 | Keep | Drift over 2.5 % | M1 Gorkha XY | 20 |
+
+## Drift, displacement, base shear
+
+| Layout | Earthquake | Way | Part | Seconds | Top X (mm) | Top Y (mm) | Drift X (%) | Drift Y (%) | Base shear X (kN) | Base shear Y (kN) | Highest D/C | Of |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| M0 | Loma Prieta | XY | 1 | 5.5 | 534 | 656 | 0.81 | 0.94 | 59,630 | 70,556 | 0.75 | Shear walls: residual shear in RC and jamb links over the RC reference |
+| M4 | Loma Prieta | XY | 1 | 5.5 | 502 | 632 | 0.72 | 0.91 | 62,092 | 75,333 | 0.74 | Shear walls: residual shear in RC and jamb links over the RC reference |
+| M1 | Gorkha | XY | 1 | 7.5 | 363 | 663 | 0.46 | 0.98 | 60,216 | 77,298 | 0.77 | Beams: shear and torsion over the real strength of the hoops |
+| M3 | Gorkha | XY | 1 | 7.5 | 353 | 646 | 0.50 | 0.96 | 60,539 | 78,069 | 0.76 | Shear walls: residual shear in RC and jamb links over the RC reference |
+| M5 | Gorkha | XY | 1 | 7.5 | 339 | 611 | 0.54 | 0.89 | 58,229 | 85,761 | 0.76 | Columns: axial force over 0.80 P0 |
+| M6 | Gorkha | XY | 1 | 7.5 | 328 | 639 | 0.45 | 0.93 | 57,644 | 80,878 | 0.82 | Dampers: force over the rating, with margins |
+| M2 | Kocaeli | XY | 1 | 7.5 | 406 | 578 | 0.56 | 0.77 | 66,588 | 55,742 | 0.88 | Dampers: force over the rating, with margins |
+| M0 | Chi-Chi | YX | 1 | 4.0 | 408 | 687 | 0.62 | 0.86 | 64,209 | 57,789 | 0.71 | Beams: shear and torsion over the real strength of the hoops |
+| M1 | Chi-Chi | YX | 1 | 4.0 | 370 | 693 | 0.63 | 0.88 | 66,519 | 59,294 | 0.70 | Shear walls: residual shear in RC and jamb links over the RC reference |
+| M2 | Chi-Chi | YX | 1 | 4.0 | 398 | 677 | 0.61 | 0.85 | 64,714 | 58,664 | 0.78 | Dampers: force over the rating, with margins |
+| M3 | Chi-Chi | YX | 1 | 4.0 | 351 | 700 | 0.64 | 0.90 | 68,324 | 59,863 | 0.85 | Shear walls: shear of one pier, plate alone, with safety factors |
+| M4 | Chi-Chi | YX | 1 | 4.0 | 372 | 685 | 0.63 | 0.87 | 67,842 | 59,285 | 0.74 | Dampers: force over the rating, with margins |
+| M5 | Chi-Chi | YX | 1 | 4.0 | 336 | 681 | 0.65 | 0.86 | 69,815 | 58,640 | 0.80 | Shear walls: shear of one pier, plate alone, with safety factors |
+
+## Gravity, ESM and MRSM
+
+| Layout | State | Period (s) | Base shear X (kN) | Base shear Y (kN) | Drift limit (%) | ESM drift X (%) | ESM drift Y (%) | ESM top X (mm) | ESM top Y (mm) | MRSM drift X (%) | MRSM drift Y (%) | MRSM top X (mm) | MRSM top Y (mm) | Beams | Columns | Joints | Shear walls | Coupling beams | Steel braces | Storeys |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| M0 | ULS | 2.39 | 29,522 | 28,480 | 2.5 | 0.69 | 1.21 | 547 | 866 | 0.54 | 0.71 | 428 | 546 | 0.98 | 0.59 | 0.94 | 0.90 | 0.88 | — | 0.49 |
+| M0 | SLS | 2.02 | 28,601 | 23,258 | 0.6 | 0.13 | 0.20 | 104 | 146 | 0.11 | 0.14 | 84 | 108 | — | — | — | — | — | — | 0.34 |
+| M1 | ULS | 2.28 | 30,540 | 28,496 | 2.5 | 0.66 | 1.12 | 526 | 796 | 0.54 | 0.69 | 415 | 527 | 0.98 | 0.71 | 0.82 | 0.90 | 0.91 | 0.81 | 0.45 |
+| M1 | SLS | 1.98 | 29,070 | 23,536 | 0.6 | 0.13 | 0.20 | 102 | 142 | 0.11 | 0.14 | 82 | 107 | — | — | — | — | — | — | 0.33 |
+| M2 | ULS | 2.39 | 29,542 | 28,509 | 2.5 | 0.69 | 1.21 | 548 | 866 | 0.54 | 0.71 | 428 | 547 | 0.98 | 0.59 | 0.94 | 0.90 | 0.88 | — | 0.49 |
+| M2 | SLS | 2.02 | 28,621 | 23,283 | 0.6 | 0.13 | 0.20 | 104 | 146 | 0.11 | 0.14 | 84 | 108 | — | — | — | — | — | — | 0.34 |
+| M3 | ULS | 2.26 | 31,057 | 28,525 | 2.5 | 0.66 | 1.09 | 517 | 777 | 0.54 | 0.68 | 410 | 522 | 0.98 | 0.73 | 0.82 | 0.90 | 0.93 | 0.71 | 0.43 |
+| M3 | SLS | 1.97 | 29,383 | 23,714 | 0.6 | 0.13 | 0.20 | 101 | 141 | 0.11 | 0.14 | 82 | 106 | — | — | — | — | — | — | 0.33 |
+| M4 | ULS | 2.34 | 30,349 | 28,538 | 2.5 | 0.67 | 1.16 | 532 | 832 | 0.54 | 0.70 | 419 | 538 | 0.98 | 0.58 | 0.92 | 0.90 | 0.91 | 0.73 | 0.46 |
+| M4 | SLS | 2.00 | 29,053 | 23,306 | 0.6 | 0.13 | 0.20 | 102 | 143 | 0.11 | 0.14 | 83 | 108 | — | — | — | — | — | — | 0.33 |
+| M5 | ULS | 2.23 | 31,382 | 28,570 | 2.5 | 0.66 | 1.05 | 497 | 738 | 0.55 | 0.67 | 397 | 505 | 0.98 | 0.74 | 0.84 | 0.90 | 0.94 | 0.69 | 0.42 |
+| M5 | SLS | 1.96 | 29,482 | 23,823 | 0.6 | 0.13 | 0.19 | 100 | 138 | 0.11 | 0.14 | 81 | 105 | — | — | — | — | — | — | 0.32 |
+| M6 | ULS | 2.33 | 30,468 | 28,597 | 2.5 | 0.67 | 1.15 | 523 | 818 | 0.54 | 0.69 | 413 | 531 | 0.98 | 0.58 | 0.90 | 0.90 | 0.91 | 0.71 | 0.46 |
+| M6 | SLS | 2.01 | 29,077 | 23,355 | 0.6 | 0.13 | 0.20 | 102 | 142 | 0.11 | 0.14 | 82 | 107 | — | — | — | — | — | — | 0.33 |
+
+## Members in the 13 finished runs
+
+**Every member is inside its limit.**
+
+1 is the limit. Short intervals in one direction, no full records of NBC 105:2025 main code §9.3, pp. 45–48. Written by `check_runs.py`.
+
+| Member | Compared with | Highest | Run | Storey |
+| --- | --- | --- | --- | --- |
+| Beams | Strain of the confined concrete | **0.46** | M1 Gorkha XY | 13 |
+| Beams | Shear and torsion over the real strength of the hoops | **0.77** | M1 Gorkha XY | 13 |
+| Columns | Strain of the confined concrete | **0.16** | M1 Gorkha XY | 25 |
+| Columns | Bending in both directions with axial force over the confined strength | **0.73** | M1 Gorkha XY | 25 |
+| Columns | Axial force over 0.80 P0 | **0.76** | M5 Gorkha XY | 2 |
+| Columns | Shear over the real strength of the hoops | **0.44** | M0 Loma Prieta XY | 25 |
+| Shear walls | Strain of the confined wall ends | **0.26** | M2 Kocaeli XY | 1 |
+| Shear walls | Vertical concrete strain over 0.005 | **0.41** | M0 Loma Prieta XY | 1 |
+| Shear walls | Vertical bar strain over 0.01 | **0.19** | M0 Loma Prieta XY | 1 |
+| Shear walls | Shear of one pier, plate alone, with safety factors | **0.85** | M3 Chi-Chi YX | 13 |
+| Shear walls | Residual shear in RC and jamb links over the RC reference | **0.76** | M3 Gorkha XY | 6 |
+| Steel plates | Vertical strain over the wall limits | **0.41** | M0 Loma Prieta XY | 1 |
+| Steel plates | Shear, with safety factor | **0.31** | M5 Gorkha XY | 2 |
+| Coupling beams | Rotation over the start of strength loss | **0.31** | M5 Chi-Chi YX | 4 |
+| Storeys | Drift over 2.5 % | **0.39** | M1 Gorkha XY | 20 |
+| Braces | Shortening over the limit | **0.34** | M1 Gorkha XY | 13 |
+| Braces | Extension over the limit | **0.14** | M1 Gorkha XY | 13 |
+| Dampers | Force over the rating, with margins | **0.88** | M2 Kocaeli XY | 13 |
+| Dampers | Stroke over the rating, with margins | **0.33** | M2 Chi-Chi YX | 13 |
+
+## Pictures
+
+![Highest use of every member. 1.00 is the limit](01_Uses.png)
+
+![Top displacement, drift and base shear, highest of all finished runs](02_Response.png)
+
+![Highest D/C ratio in each layout, all finished runs](03_Layouts.png)
+
+![ESM and MRSM at ULS: top displacement, drift and base shear](04_Linear.png)
+
+## Notes
+
+- The running models have the earlier beam bars. The gravity, ESM and MRSM values of the beams belong to the new continuous bars.
+- Dampers take no force in ESM and MRSM, and the plates are not checked there. Joints are not checked in the nonlinear runs.
+- The layouts have different finished runs. Compare them within one earthquake.
+- The runs are short intervals in one direction. They are sizing trials and no design approval.
+
+Tables: [Sizes](Sizes.csv), [Response](Response.csv), [Checks](Checks.csv), [Results](Results.csv), [Linear](Linear.csv). Written by `size_report.py`.

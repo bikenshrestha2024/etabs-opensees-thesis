@@ -38,9 +38,9 @@ def test_the_section_shows_every_bar_and_its_size():
     member = next(m for m in details.members("M0", "Beam") if m["member"] == "251")
     figure = drawings.figure(member, "M0", "Section")
     circles = [p for ax in figure.axes for p in ax.patches if p.get_gid() == "bar"]
-    assert len(circles) == 18
+    assert len(circles) == 16
     words = " ".join(t.get_text() for ax in figure.axes for t in ax.texts)
-    assert "5Ø32" in words and "7Ø25" in words and "650" in words and "1,050" in words and "cover 25" in words
+    assert words.count("5Ø32") == 2 and "650" in words and "1,050" in words and "cover 25" in words
 
 
 def test_the_side_view_has_the_real_hoop_spacing():

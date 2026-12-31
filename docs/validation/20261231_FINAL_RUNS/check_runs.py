@@ -2,8 +2,8 @@
 
     python -B docs/validation/20261231_FINAL_RUNS/check_runs.py <outputs folder>
 
-Every finished run is read once and its values are kept in ``Checks.csv``. ``Results.csv`` has one row for each check with the largest value of every
-earthquake and direction, and ``Results.md`` the same in short form. A value of 1 is the limit. Concrete counts with its hoops, steel with its real yield
+Every finished run is read once and its values are kept in ``QuickResults/Sizes/Checks.csv``. ``Results.csv`` beside it has one row for each check with the
+largest value of every earthquake and direction. ``size_report.py`` adds the response of the runs and the sizes. A value of 1 is the limit. Concrete counts with its hoops, steel with its real yield
 strength, and a member that may yield is judged by strain or rotation. The checks are those of the first seven runs (``review_runs.MEASURES``).
 [REF docs/validation/20261231_NONLINEAR_STRENGTH/README.md; docs/validation/20261230_CONFINED_STRENGTH/README.md]
 """
@@ -18,6 +18,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path[:0] = [str(ROOT), str(HERE.parent / "20261231_NONLINEAR_STRENGTH"), str(HERE.parent / "20261230_CONFINED_STRENGTH")]
+FOLDER = HERE / "QuickResults/Sizes"
 PLACES = "OutriggerBeams/T3/Critical", "OutriggerBeams/T3/Nonlinear_M0_M6"       # the first seven runs, and the queue
 FIELDS = "run", "layout", "event", "direction", "part", "member", "compared", "check", "use", "storey", "place"
 
@@ -59,7 +60,7 @@ def page(rows):
     """The table for the reader."""
     table, runs = results(rows), len({r["run"] for r in rows})
     over = [r for r in table if r["over"]]
-    lines = [f"# Members in the {runs} finished runs with the final sizes", "",
+    lines = [f"## Members in the {runs} finished runs", "",
              "**Every member is inside its limit.**" if not over else "**Over the limit:** " + "; ".join(f"{r['member'].lower()}, {r['compared'][0].lower()}{r['compared'][1:]}, {r['largest']:.2f} in {r['run']}" for r in over) + ".", "",
              "1 is the limit. Short intervals in one direction, no full records of NBC 105:2025 main code §9.3, pp. 45–48. Written by `check_runs.py`.", "",
              "| Member | Compared with | Highest | Run | Storey |", "| --- | --- | --- | --- | --- |"]
@@ -81,12 +82,13 @@ def read(job):
     return review_runs.read(job)["rows"]
 
 
-def main(outputs):
+def update(outputs, folder=FOLDER):
+    """Read the runs that are new and write both tables into ``folder``. The published rows are the start of a new folder. Gives all rows."""
     import confined_columns as cc
     import review_runs
 
     outputs = Path(outputs).resolve()
-    kept = saved(HERE / "Checks.csv")
+    kept = max(saved(folder / "Checks.csv"), saved(FOLDER / "Checks.csv"), key=len)
     known = {r["run"] for r in kept}
     new = [r for place in PLACES for r in cc.final_runs(outputs, place) if r["job"] not in known]
     if new:
@@ -105,15 +107,13 @@ def main(outputs):
         for r, columns, rows in zip(new, ends, checks, strict=True):
             part = r["job"].rsplit("_", 1)[1]
             kept += [dict(run=r["job"], layout=r["layout"], event=r["event"], direction=r["axis"], part=part, **row) for row in largest(rows, review_runs.MEASURES, cc.run_row(r["job"], columns))]
-        write(HERE / "Checks.csv", kept, FIELDS)
-    if not kept:
-        print("No finished run yet")
-        return
-    table = results(kept)
-    write(HERE / "Results.csv", table, list(table[0]))
-    (HERE / "Results.md").write_text(page(kept), encoding="utf-8", newline="\n")
-    print(page(kept))
+    if kept:
+        folder.mkdir(parents=True, exist_ok=True)
+        write(folder / "Checks.csv", kept, FIELDS)
+        table = results(kept)
+        write(folder / "Results.csv", table, list(table[0]))
+    return kept
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    print(page(update(sys.argv[1])))

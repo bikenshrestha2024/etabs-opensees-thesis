@@ -1,0 +1,24 @@
+# Results for the final sizes
+
+[Module](../../../../components/ui/size_results.py) · [Script that writes the tables](../../../validation/20261231_FINAL_RUNS/size_report.py) · [Results page](../../../validation/20261231_FINAL_RUNS/QuickResults/Sizes/README.md) · [Tests](../../../../tests/test_size_results.py)
+
+Third tab of the run form. It answers one question: do the sizes hold in every run so far?
+
+| View | Shows |
+| --- | --- |
+| Sizes and D/C ratios | Size of every member kind, highest use in gravity, ESM and MRSM, highest use in the nonlinear runs with its run and storey, and the decision |
+| Drift, displacement, base shear | Every finished run: top storey displacement, largest storey drift and largest base shear in X and Y, and the highest D/C ratio |
+| D/C ratio by layout | All 19 checks for M0 to M6 |
+| Gravity, ESM and MRSM | Period, base shear, drift and top displacement at ULS and SLS, and the use of every member |
+
+A D/C ratio is demand over limit, and 1.00 is the limit. Choose one earthquake to compare the layouts, because they have different finished runs.
+
+## Where the values come from
+
+- **Nonlinear runs:** strain of the confined concrete, real strength of the stirrups, and the limits listed in the [run page](../../../validation/20261231_FINAL_RUNS/README.md#which-strength-decides). Short intervals in one direction. NBC 105:2025 main code §9.3, pp. 45–48, asks for full records.
+- **Gravity, ESM and MRSM:** design strengths of NBC 105:2025 Annex A, pp. 60–80. The displacements are design displacements with P-Delta. The beam values belong to the [continuous bars](../../../validation/20261231_BEAM_BARS/README.md), while the running models have the earlier ones.
+- **Drift limits:** 2.5 % at ULS and 0.6 % at SLS, NBC 105:2025 main code §5.5.3, p. 37.
+
+## Update
+
+The publisher of the queue calls `size_report.update` after every finished run. The tables go to `Results` in the run folder and to GitHub. The tab reads them again when they change. `folder(outputs)` takes the ones of the run folder when they hold at least as many runs as the published ones. Excel and Word are renewed beside the queue after every run, and in `REPORTS` after every complete set of seven.

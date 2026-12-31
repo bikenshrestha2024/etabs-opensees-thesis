@@ -14,6 +14,15 @@ M3 Chi-Chi YX,Beam,318,16,start zone,Curvature (1/km),-15.428,33.343,Moment (kN�
 M3 Chi-Chi YX,Column,199,25,"upper end, bending about its y axis",Curvature (1/km),-1.655,1.85,Moment (kN·m),-2952.689,3774.87,10575.0
 M3 Chi-Chi YX,Coupling beam,X6_Z14.5_gap14-16,4,shear hinge,Slip at midspan (mm),-1.075,20.434,Shear (kN),-5185.28,5185.423,5185.8
 M3 Chi-Chi YX,Steel brace,1236,13,whole brace,Extension (mm),-21.533,5.494,Axial force (kN),-8018.807,7641.902,8781.6
+M4 Chi-Chi YX,Beam,319,15,start zone,Curvature (1/km),-17.157,36.29,Moment (kN·m),-1762.827,2364.993,2228.8
+M4 Chi-Chi YX,Column,249,25,"upper end, bending about its z axis",Curvature (1/km),-2.038,1.541,Moment (kN·m),-4281.681,2616.715,10575.0
+M4 Chi-Chi YX,Coupling beam,X6_Z14.5_gap14-16,4,shear hinge,Slip at midspan (mm),-0.979,19.438,Shear (kN),-5185.279,5185.416,5185.8
+M4 Chi-Chi YX,Steel brace,1286,13,whole brace,Extension (mm),-15.488,4.983,Axial force (kN),-8036.361,6822.831,8781.6
+M4 Chi-Chi YX,Damper,1236,13,whole damper,Movement (mm),-21.957,11.297,Force (kN),-1678.017,1590.349,2754.5
+M5 Chi-Chi YX,Beam,667,8,start zone,Curvature (1/km),-14.093,32.933,Moment (kN·m),-2461.34,2998.02,2853.6
+M5 Chi-Chi YX,Column,148,14,"lower end, bending about its z axis",Curvature (1/km),-1.246,1.369,Moment (kN·m),-4599.372,3109.6,10575.0
+M5 Chi-Chi YX,Coupling beam,X6_Z14.5_gap14-16,4,shear hinge,Slip at midspan (mm),-2.135,21.739,Shear (kN),-5185.287,5185.433,5185.8
+M5 Chi-Chi YX,Steel brace,1236,13,whole brace,Extension (mm),-19.534,5.478,Axial force (kN),-8019.137,7648.891,8781.6
 M0 Loma Prieta XY,Beam,542,17,start zone,Curvature (1/km),-36.877,34.819,Moment (kN·m),-2052.808,1858.099,1879.1
 M0 Loma Prieta XY,Column,200,25,"upper end, bending about its y axis",Curvature (1/km),-2.11,2.733,Moment (kN·m),-3569.711,5076.208,10575.0
 M0 Loma Prieta XY,Coupling beam,X12_Z62.3_gap14-16,16,shear hinge,Slip at midspan (mm),-0.206,15.503,Shear (kN),-3429.185,4119.251,4119.6

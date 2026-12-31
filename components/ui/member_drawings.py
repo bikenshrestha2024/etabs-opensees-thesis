@@ -1,7 +1,7 @@
 """Drawings and curves of one member: section, side view, view from above, 3D bars, place, stress and strain, and hysteresis.
 
-The drawings are to scale and take every size from ``member_details``. They show the bars that the nonlinear model has, and around the coupling
-beams the mesh that carries no force in the model. The stirrups of a beam are bent around its straight bars. A wall end has one hoop on each side of the steel plate.
+The drawings are to scale and take every size from ``member_details``. They show the bars that the nonlinear model has, and around the diagonals
+of a coupling beam the main bars, side bars and stirrups that carry no force in the model. The stirrups of a beam are bent around its straight bars. A wall end has one hoop on each side of the steel plate.
 They are no shop drawings: hooks, laps and end plates belong to the detailing.
 
 [REF NBC105-2025 Annex A §4.1.3, §4.2.3 and Fig. 5-1, printed pp. 61, 65 and 80]
@@ -230,21 +230,24 @@ def _rows_of(c):
 
 
 def _coupling_section(ax, member, zone):
-    c, mesh = cage(member), details.COUPLING_MESH
-    edge = details.WALL_COVER + mesh["size_mm"] / 2
+    c, own, around = cage(member), details.COUPLING_CAGE, details.coupling_bars()
     _box(ax, -300, -750, 600, 1500, COVER)
-    _box(ax, -300 + edge, -750 + edge, 600 - 2 * edge, 1500 - 2 * edge, CORE, GREEN, 1.6)
+    for (y, z), face in zip(details.coupling_stirrups(), (CORE, "none")):
+        _box(ax, -y, -z, 2 * y, 2 * z, face, GREEN, 1.6, gid="stirrup")
     lift, bars = 500 * member["length_m"] * c["tan"], []                      # height of a diagonal at the face of the wall
     high = (c["high_mm"] - 2 * c["hoop"]) / c["cos"]
     for sign in (1, -1):
         _box(ax, sign * c["side_mm"] - c["wide_mm"] / 2, sign * lift - high / 2 - c["hoop"], c["wide_mm"], high + 2 * c["hoop"], "#b9d5e3", HOOP, 1.6, zorder=3)
         bars += [(sign * c["side_mm"] + k * c["size"], sign * lift + v / c["cos"], c["size"]) for k in (-1, 1) for v in _rows_of(c)]
-    _bars(ax, details.coupling_mesh_bars(), "mesh", GREEN)
+    for kind in ("main", "side"):
+        _bars(ax, [b[:3] for b in around if b[3] == kind], kind + " bar", GREEN)
     _bars(ax, bars)
+    main, side = (sum(b[3] == kind for b in around) // 2 for kind in ("main", "side"))
     _measure(ax, (-300, -750), (300, -750), "600 mm", (0, -110))
     _measure(ax, (-300, -750), (-300, 750), "1,500 mm", (-110, 0), 90)
-    ax.text(380, 0, f"cut at the wall face\neach diagonal {c['count']}Ø{c['size']:g}\nangle {c['degrees']:.1f}°\nhoops Ø{c['hoop']:g} at {c['spacing']:g} mm" + ("\ntwo overlapping hoops" if c["sets"] == 2 else "")
-            + f"\none diagonal near each face\n\nmesh Ø{mesh['size_mm']:g} at {mesh['spacing_mm']:g} mm (green):\nhorizontal bars and\nclosed vertical hoops\ncover {details.WALL_COVER:g} mm", fontsize=8, color=INK, va="center", linespacing=1.4)
+    ax.text(380, 0, f"cut at the wall face\n\ngreen, around the beam:\n{main}Ø{own['main_mm']:g} main bars top, {main}Ø{own['main_mm']:g} bottom\n{side}Ø{own['side_mm']:g} side bars at each face\n"
+            f"stirrups Ø{own['stirrup_mm']:g} at {own['stirrup_spacing_mm']:g} mm, 4 legs\ncover {details.WALL_COVER:g} mm\n\nbrown, one near each face:\neach diagonal {c['count']}Ø{c['size']:g}\nangle {c['degrees']:.1f}°\nhoops Ø{c['hoop']:g} at {c['spacing']:g} mm" + ("\ntwo overlapping hoops" if c["sets"] == 2 else "")
+            + f"", fontsize=8, color=INK, va="center", linespacing=1.4)
     ax.set_xlim(-560, 1250)
     ax.set_ylim(-980, 800)
     _bare(ax)
@@ -350,14 +353,16 @@ def _wall_side(ax, member, zone):
 
 
 def _coupling_side(ax, member, zone):
-    c, span, mesh = cage(member), 1e3 * member["length_m"], details.COUPLING_MESH
+    c, span, own, around = cage(member), 1e3 * member["length_m"], details.COUPLING_CAGE, details.coupling_bars()
     run_in, roof = 2000., member["storey"] == 25                              # the piers beside a door are 2 m long. No wall goes on above the roof
     for x in (-run_in, span):
         _box(ax, x, -1500, run_in, 2250 if roof else 3000, "#e9eef0", "none")
     _box(ax, 0, -750, span, 1500, COVER)
-    levels, edge = sorted({z for _, z, _ in details.coupling_mesh_bars()}), 750 - details.WALL_COVER - mesh["size_mm"] / 2
-    _lines(ax, [((-mesh["into_wall_mm"], z), (span + mesh["into_wall_mm"], z)) for z in levels], GREEN, .9)
-    _lines(ax, [((x, -edge), (x, edge)) for x in _mesh_hoops(span)], GREEN, .9)
+    into, edge = own["into_wall_mm"], details.coupling_stirrups()[0][1]
+    for kind, wide in (("side", .9), ("main", 2.4)):
+        _lines(ax, [((-into, z), (span + into, z)) for z in sorted({z for _, z, _, k in around if k == kind})], GREEN, wide)
+    _lines(ax, [((x, -edge), (x, edge)) for x in _coupling_hoops(span)], GREEN, .9)
+    main, side = (sum(b[3] == kind for b in around) // 2 for kind in ("main", "side"))
     long = span / 2 / c["cos"] + c["reach_mm"]
     along, up = np.array([c["cos"], math.sin(c["angle"])]), np.array([-math.sin(c["angle"]), c["cos"]])
     middle, half = np.array([span / 2, 0.]), c["high_mm"] / 2
@@ -368,16 +373,17 @@ def _coupling_side(ax, member, zone):
         _lines(ax, [(middle + m * (-along * long + up * v), middle + m * (along * long + up * v)) for v in _rows_of(c)], BAR, 1.3)
     _measure(ax, (0, -750), (span, -750), f"{span:,.0f} mm clear", (0, -130))
     _measure(ax, (0, -750), (0, 750), "1,500", (-260, 0), 90)
-    ax.text(span / 2, -1640, f"each diagonal {c['count']}Ø{c['size']:g} at {c['degrees']:.1f}°, {c['reach_mm']:,.0f} mm into the wall, hoops Ø{c['hoop']:g} at {c['spacing']:g} mm, every second one drawn\n"
-            f"mesh Ø{mesh['size_mm']:g} at {mesh['spacing_mm']:g} mm in green, {mesh['into_wall_mm']:g} mm into the wall, not counted in the strength", ha="center", va="top", fontsize=7.5, color=INK, linespacing=1.4)
+    ax.text(span / 2, -1640, f"brown: diagonals {c['count']}Ø{c['size']:g}, {c['reach_mm']:,.0f} mm into the wall, every second hoop drawn\n"
+            f"green: main bars {main}Ø{own['main_mm']:g}, side bars {side}Ø{own['side_mm']:g}, stirrups Ø{own['stirrup_mm']:g} at {own['stirrup_spacing_mm']:g} mm\n"
+            f"green bars end {into:g} mm inside the wall, no strength counted", ha="center", va="top", fontsize=7.5, color=INK, linespacing=1.4)
     ax.set_xlim(-run_in, span + run_in)
     ax.set_ylim(-2150, 1520)
     _bare(ax)
 
 
-def _mesh_hoops(span):
-    """Places of the closed vertical hoops of a coupling beam in mm, 50 mm off both walls."""
-    return np.linspace(50, span - 50, math.ceil((span - 100) / details.COUPLING_MESH["spacing_mm"]) + 1)
+def _coupling_hoops(span):
+    """Places of the stirrups of a coupling beam in mm, 50 mm off both walls."""
+    return np.linspace(50, span - 50, math.ceil((span - 100) / details.COUPLING_CAGE["stirrup_spacing_mm"]) + 1)
 
 
 def _leg_side(ax, member, zone):
@@ -464,10 +470,11 @@ def _cage3d(ax, member, zone):
     elif family == "Coupling beam":
         c, span = cage(member), member["length_m"]
         long, held = (span / 2) / c["cos"] + .7, (span / 2 - .05) / c["cos"]
-        edge = (details.WALL_COVER + details.COUPLING_MESH["size_mm"] / 2) / 1e3
-        x, z, into = .3 - edge, .75 - edge, details.COUPLING_MESH["into_wall_mm"] / 1e3
-        put([[(at, -x, -z), (at, x, -z), (at, x, z), (at, -x, z), (at, -x, -z)] for at in _mesh_hoops(1e3 * span) / 1e3], GREEN, .7)
-        put([[(-into, y / 1e3, v / 1e3), (span + into, y / 1e3, v / 1e3)] for y, v, _ in details.coupling_mesh_bars()], GREEN, .7)
+        into = details.COUPLING_CAGE["into_wall_mm"] / 1e3
+        for x, z in ((y / 1e3, up / 1e3) for y, up in details.coupling_stirrups()):
+            put([[(at, -x, -z), (at, x, -z), (at, x, z), (at, -x, z), (at, -x, -z)] for at in _coupling_hoops(1e3 * span) / 1e3], GREEN, .7)
+        for kind, thick in (("side", .7), ("main", 1.8)):
+            put([[(-into, y / 1e3, v / 1e3), (span + into, y / 1e3, v / 1e3)] for y, v, _, k in details.coupling_bars() if k == kind], GREEN, thick)
         for flip in (1, -1):
             at = lambda v, o, y: (span / 2 + v * c["cos"] - o * math.sin(c["angle"]), y, flip * (v * math.sin(c["angle"]) + o * c["cos"]))
             y0, wide, h = flip * c["side_mm"] / 1e3, c["wide_mm"] / 2e3, c["high_mm"] / 2e3
@@ -475,7 +482,7 @@ def _cage3d(ax, member, zone):
             put([[at(v, -h, y0 - wide), at(v, h, y0 - wide), at(v, h, y0 + wide), at(v, -h, y0 + wide), at(v, -h, y0 - wide)] for v in np.arange(-held, held, 2e-3 * c["spacing"])], HOOP, .7)
         corners = [(x, y, z) for x in (0, span) for y in (-.3, .3) for z in (-.75, .75)]
         put([[p, q] for i, p in enumerate(corners) for q in corners[i + 1:] if sum(a != b for a, b in zip(p, q)) == 1], MUTED, .8)
-        size, title = (span + 1.8, .6, 1.9), "both diagonals, every second hoop drawn, mesh in green"
+        size, title = (span + 1.8, .6, 1.9), "every second diagonal hoop drawn, bars around the beam in green"
         ax.set(xlim=(-.9, span + .9), ylim=(-.3, .3), zlim=(-.95, .95))
     else:
         s = details.sections()[details.section_of(member, zone)]

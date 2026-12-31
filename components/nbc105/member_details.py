@@ -38,7 +38,8 @@ SMALL_BAR = 12.                                                               # 
 DIAGONAL_FACE = 113.                                                          # mm from the wall face to the middle of the outer diagonal bars, inside the horizontal and the thickest end bars of the wall
 LEAST_GAP, WIDEST_GAP = 25., 150.                                             # mm clear between the main bars of a beam, IS 456:2000 §26.3.2 and Table 15 for Fe500
 PLATE_GAP = 20.                                                               # mm of concrete between the steel plate and the hoops of a wall end
-COUPLING_MESH = dict(size_mm=12., spacing_mm=150., into_wall_mm=150.)         # around the diagonals. Not counted in the strength
+COUPLING_CAGE = dict(main_mm=20., side_mm=12., side_spacing_mm=150., stirrup_mm=12., stirrup_spacing_mm=150., inner_mm=50., into_wall_mm=150.)
+# bars around the diagonals of a coupling beam, not counted in its strength. ``inner_mm`` is the place of the inner main bars from the middle
 NUMBERS = ("storey", "x1_m", "y1_m", "z1_m", "x2_m", "y2_m", "z2_m", "length_m", "start_m", "end_m", "gravity_kN", "plate_mm")
 
 
@@ -380,7 +381,7 @@ def _crossing(member, end):
         if runs_along(m) != way:
             s = end_section(m, e)
             for k, face in enumerate((1, -1)):
-                step = (0. if face > 0 else deep - s["depth_mm"]) + (beam_level(m)[k] if way == "X" else 0.)      # the tops are level, the undersides may not be
+                step = (0. if face > 0 else deep - s["depth_mm"]) + beam_level(m)[k]      # the tops are level, the undersides may not be
                 found |= {(face, round(a + step, 1), round(b + step, 1)) for a, b in _flat(s, face)}
     return sorted(found)
 
@@ -388,8 +389,8 @@ def _crossing(member, end):
 def beam_level(member):
     """How far the top and the bottom bars of a beam stand inside their highest place in mm, the same from the first to the last support of its line.
 
-    The beams along X have the full height. Those along Y run straight under them, and their stirrups are lower by the same distance. The bar table holds
-    the bars at this level. [REF docs/source/components/nbc105/member_details.py.md]
+    The beams along X have the full height, in storey 12 those along Y. The others run straight under them, and their stirrups are lower by the same distance.
+    The bar table holds the bars at this level. [REF docs/source/components/nbc105/member_details.py.md]
     """
     return lower_mm(end_section(member, "START"))
 
@@ -442,13 +443,28 @@ def brace_frame(member):
     return dict(high_m=round(high, 3), bay_m=round(2 * half, 3), upper_mm=upper, lower_mm=lower, ends=ends, foot=0 if foot[k] < middle else 1, first_m=first, clear_m=last - first)
 
 
-def coupling_mesh_bars():
-    """Horizontal bars around a coupling beam as (across, up, diameter) in mm, inside closed vertical hoops. [REF NBC105-2025 Annex A Fig. 5-1, printed p. 80]"""
-    d = COUPLING_MESH["size_mm"]
-    inside = WALL_COVER + d + d / 2                                           # the hoop of the mesh and half the bar
-    x, y = 300 - inside, 750 - inside
-    rows = math.ceil(2 * y / COUPLING_MESH["spacing_mm"])
-    return [(s * x, -y + 2 * y * k / rows, d) for s in (1, -1) for k in range(rows + 1)] + [(v, s * y, d) for s in (1, -1) for v in (-90., 0., 90.)]
+def coupling_stirrups():
+    """Axes of the outer and the inner closed stirrup of a coupling beam, as (half width, half height) in mm. The inner one stands between the diagonals.
+
+    [REF ACI 318-25 §18.10.7.4(c), printed pp. 368-369] [REF docs/source/components/nbc105/member_details.py.md]
+    """
+    c = COUPLING_CAGE
+    edge, up = (v - WALL_COVER - c["stirrup_mm"] / 2 for v in (300., 750.))
+    return [(edge, up), (c["inner_mm"] + (c["main_mm"] + c["stirrup_mm"]) / 2, up)]
+
+
+def coupling_bars():
+    """Horizontal bars of a coupling beam as (across, up, diameter, kind) in mm: four main bars at the top and at the bottom, one in every stirrup corner, and
+    the side bars inside the outer stirrup. The diagonals carry the whole force, so these bars end a short way into the wall.
+
+    [REF NBC105-2025 Annex A §5.5(2) and Fig. 5-1, printed pp. 78-80; ACI 318-25 §18.10.7.4(c), printed pp. 368-369]
+    """
+    c, (outer, inner) = COUPLING_CAGE, coupling_stirrups()
+    beside = lambda leg, d: leg - (c["stirrup_mm"] + d) / 2
+    y, z = beside(outer[0], c["main_mm"]), beside(outer[1], c["main_mm"])
+    rows = math.ceil(2 * z / c["side_spacing_mm"])
+    main = [(s * v, up * z, c["main_mm"], "main") for up in (1, -1) for s in (1, -1) for v in (y, beside(inner[0], c["main_mm"]))]
+    return main + [(s * beside(outer[0], c["side_mm"]), -z + 2 * z * k / rows, c["side_mm"], "side") for s in (1, -1) for k in range(1, rows)]
 
 
 # --- confined ends of a wall ---
@@ -575,12 +591,15 @@ def _coupling(member):
     count, size = b["diagonal_bars"]
     hoop, spacing, sets = b["diagonal_hoops_mm"]
     g = hinge["points"]
-    span, mesh = member["length_m"], COUPLING_MESH
+    span, c = member["length_m"], COUPLING_CAGE
+    main, side = (sum(kind == k for *_, kind in coupling_bars()) // 2 for k in ("main", "side"))
     return [("Size", "Section", f"600 × 1,500 mm, {span:g} m clear span, above the door"), *_concrete(), *_bar_steel(),
             ("Bars", "Each diagonal", f"{count}Ø{size:g} at {b['diagonal_angle_deg']:.1f}°"), ("Bars", "Steel of one diagonal", f"{b['diagonal_provided_mm2']:,.0f} mm²"),
-            ("Bars", "Horizontal, each face", f"Ø{mesh['size_mm']:g} at {mesh['spacing_mm']:g} mm, {mesh['into_wall_mm']:g} mm into the wall, not in the strength"),
-            ("Bars", "Vertical, closed hoops", f"Ø{mesh['size_mm']:g} at {mesh['spacing_mm']:g} mm around the whole beam, not in the strength"),
-            ("Cover", "Clear cover", f"{WALL_COVER:g} mm to the outer hoops, {DIAGONAL_FACE - size / 2:.0f} mm to the diagonal bars"),
+            ("Bars", "Main bars", f"{main}Ø{c['main_mm']:g} top, {main}Ø{c['main_mm']:g} bottom, in stirrup corners"),
+            ("Bars", "Side bars", f"{side}Ø{c['side_mm']:g} at each face"),
+            ("Bars", "Main and side bars", f"end {c['into_wall_mm']:g} mm inside the wall, not in the strength"),
+            ("Cover", "Clear cover", f"{WALL_COVER:g} mm to the stirrup, {DIAGONAL_FACE - size / 2:.0f} mm to the diagonals"),
+            ("Hoops", "Around the whole beam", f"Ø{c['stirrup_mm']:g} at {c['stirrup_spacing_mm']:g} mm, 4 legs (outer, inner)"),
             ("Hoops", "Around each diagonal", f"Ø{hoop:g} at {spacing:g} mm, {sets:g} overlapping hoops"),
             ("Shear hinge", "Strength Vn", f"{g[0][1]:,.0f} kN"), ("Shear hinge", "Strength held to", f"{1e3 * g[1][0] / span:.0f} mrad rotation"),
             ("Shear hinge", "Then falls to", f"{g[2][1]:,.0f} kN at {1e3 * g[2][0] / span:.0f} mrad"), ("Shear hinge", "Beam element", "beam with a shear hinge at midspan, never a shell")]

@@ -147,6 +147,21 @@ def keep_review(outputs, root, row, now):
     return True
 
 
+def size_report():
+    """The script that writes drift, movement, base shear, uses and the sizes of all finished runs with the final sizes."""
+    folder = str(HERE.parent / "20261231_FINAL_RUNS")
+    if folder not in sys.path:
+        sys.path.insert(0, folder)
+    import size_report
+
+    return size_report
+
+
+def renew_results(outputs, root):
+    """Bring the results beside the queue up to date. The form shows them at once. Gives the number of runs. [REF docs/source/components/ui/size_results.py.md]"""
+    return size_report().update(outputs, root / "Results")
+
+
 def publish(outputs, root, jobs, number, row, dry=None):
     from components.nonlinear_time_history import result_book, run_report
 
@@ -164,8 +179,10 @@ def publish(outputs, root, jobs, number, row, dry=None):
         info = ra.publish(folder, label(row), "window", row["orientation"], kept)
         reports = ra.office(run, Path(tmp), MARK.capitalize() + "_" + name, kept)
         rows = member_rows(folder, run)
+        if MARK == "final":
+            renew_results(outputs, root)
         ra.push_files(f"Add the finished {BUILDING} run {row['layout']} {row['event']} {row['orientation']}" + (f" part {row['part']}" if row["part"] > 1 else ""),
-                      lambda results: write_pages(ra.SITE, results, plan, row, name, run, rows, info, reports))
+                      lambda results: (write_pages(ra.SITE, results, plan, row, name, run, rows, info, reports), MARK == "final" and size_report().to_site(root / "Results", results, ra.SITE)))
     (root / "Published").mkdir(exist_ok=True)
     (root / "Published" / f"{label(row)}.json").write_text(json.dumps(dict(page=name, archive=info, at=time.strftime("%Y-%m-%d %H:%M"))) + "\n", "utf8")
     try:
@@ -202,6 +219,7 @@ def main():
                 try:
                     if keep_review(outputs, root, row, time.time()):
                         print(time.strftime("%d %b %H:%M"), label(row), "has its review", flush=True)
+                        renew_results(outputs, root)
                 except Exception as exc:                # the next round tries again
                     print(time.strftime("%d %b %H:%M"), label(row), "review", type(exc).__name__, str(exc)[:200], flush=True)
             for number, row in pending(root, rows, time.time()):

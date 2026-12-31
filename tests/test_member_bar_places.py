@@ -93,8 +93,9 @@ def test_beam_bars_are_straight_over_the_whole_length():
         assert sum(d ** 2 for *_, d in details.drawn_bars(s, level)) == pytest.approx(sum(d ** 2 for *_, d in s["bars"]))
     assert all(len(v) == 1 for sizes in lines.values() for v in sizes.values())
     assert {k for k, sizes in lines.items() if len(sizes) > 1} == {(25, "Y", 0.), (25, "Y", 24.)}  # the beam size changes there
-    assert all(v == {(0, 0)} for (_, way, _), sizes in lines.items() for v in sizes.values() if way == "X")
-    assert all(20 <= max(v)[0] <= 40 for (_, way, _), sizes in lines.items() for v in sizes.values() if way == "Y")      # just under the bars of the crossing beam
+    outer = lambda storey: "Y" if storey == 12 else "X"                                     # four beams of storey 12 need the outer place
+    assert all(v == {(0, 0)} for (storey, way, _), sizes in lines.items() for v in sizes.values() if way == outer(storey))
+    assert all(20 <= max(v)[0] <= 40 for (storey, way, _), sizes in lines.items() for v in sizes.values() if way != outer(storey))      # just under the crossing bars
     for name in ("620", "612", "1124"):
         figure = drawings.figure(pick(name), "M0", "Side view")
         drawn = [l for ax in figure.axes for l in ax.lines if l.get_gid() == "bar"]
@@ -192,7 +193,7 @@ def test_the_straight_bars_are_free_of_every_crossing_layer():
 
 def test_the_section_shows_the_beam_and_the_column_cut():
     figure = drawings.figure(pick("612"), "M0", "Section")
-    assert len(shapes(figure, "bar")) == 18 and len(shapes(figure, "bar at the column")) == 18 and shapes(figure, "crossing")
+    assert len(shapes(figure, "bar")) == 16 and len(shapes(figure, "bar at the column")) == 16 and shapes(figure, "crossing")
     assert "in the beam" in words(figure) and "in the column" in words(figure)
     highest = lambda name: max(p.center[1] for p in shapes(figure, name))
     assert highest("bar") == pytest.approx(highest("bar at the column"))                 # straight bars, one height in both cuts
@@ -225,25 +226,47 @@ def test_the_side_view_has_columns_and_crossing_bars():
     assert len(shapes(figure, "support")) == 2
 
 
-def test_coupling_beams_have_a_mesh_and_a_diagonal_at_each_side():
-    """NBC 105:2025 Annex A Fig. 5-1, p. 80. ACI 318-25 §18.10.7.4(c), p. 368: 0.002 bw s in both directions, not over 305 mm."""
-    mesh = details.COUPLING_MESH
-    assert 2 * 3.1416 / 4 * mesh["size_mm"] ** 2 / mesh["spacing_mm"] >= .0025 * 600 - 1e-3 and mesh["spacing_mm"] <= 305
+def test_coupling_beams_have_main_bars_side_bars_and_stirrups_around_a_diagonal_at_each_side():
+    """The user on 31 December 2026: "coupling beam with main bars and stirrups and side faced rebars".
+
+    NBC 105:2025 Annex A §5.5 and Fig. 5-1, pp. 78-80. ACI 318-25 §18.10.7.4(c), pp. 368-369: 0.002 bw s around the beam in both directions, not over 305 mm.
+    """
+    cage, bars = details.COUPLING_CAGE, details.coupling_bars()
+    outer, inner = details.coupling_stirrups()
+    link, area = cage["stirrup_mm"], lambda d: 3.1416 / 4 * d ** 2
+    assert min(outer[0], outer[1]) > 0 and 300 - outer[0] - link / 2 == 750 - outer[1] - link / 2 == details.WALL_COVER
+    main, side = ([b for b in bars if b[3] == kind] for kind in ("main", "side"))
+    assert len(main) == 8 and len(main) + len(side) == len(bars) and all(d >= 20 for *_, d, _ in main)
+    for y, z, d, _ in main:                                                       # in the corners of the outer and of the inner stirrup
+        assert min(abs(abs(y) + (d + link) / 2 - leg) for leg in (outer[0], inner[0])) < .1 and abs(abs(z) + (d + link) / 2 - outer[1]) < .1
+    for y, z, d, _ in side:
+        assert abs(abs(y) + (d + link) / 2 - outer[0]) < .1
+    level = sorted({z for y, z, *_ in bars if y > 200})
+    steps = [b - a for a, b in zip(level, level[1:])]
+    assert max(steps) <= cage["side_spacing_mm"] and max(steps) - min(steps) < .1
+    assert 2 * area(cage["side_mm"]) >= .002 * 600 * max(steps) and 2 * area(link) >= .002 * 600 * cage["stirrup_spacing_mm"] and cage["stirrup_spacing_mm"] <= 305
     for storey in range(1, 26):
         for m in details.members("M0", "Coupling beam", storey):
             c = drawings.cage(m)
-            inside = details.WALL_COVER + 2 * mesh["size_mm"]
+            inside = details.WALL_COVER + link + cage["side_mm"]
             wall = details.wall(details.members("M0", "Shear wall", storey)[0]["member"])
-            outer = 300 - c["side_mm"] - c["size"]                               # face to the centre of the outer diagonal bars
-            assert outer - c["size"] / 2 - c["hoop"] >= inside                    # diagonal stirrups inside the mesh
-            assert outer - c["size"] / 2 >= details.WALL_COVER + wall["horizontal_bars"][0] + wall["end_bars"][1]        # inside the wall bars
-            assert outer - c["size"] / 2 >= details.WALL_COVER + wall["horizontal_bars"][0] + wall["web_bars"][0]
-            assert c["side_mm"] - c["wide_mm"] / 2 - m_plate(storey) / 2 >= 25
-            assert 1e3 * c["tan"] + (c["high_mm"] / 2 - c["hoop"]) / c["cos"] <= 750 - details.WALL_COVER - mesh["size_mm"]
-    rows = {(g, i): v for g, i, v in details.rows(details.members("M0", "Coupling beam", 5)[0])}
-    assert rows["Bars", "Horizontal, each face"].startswith("Ø12 at 150 mm") and rows["Bars", "Vertical, closed hoops"].startswith("Ø12 at 150 mm")
-    figure = drawings.figure(details.members("M0", "Coupling beam", 5)[0], "M0", "Section")
-    assert len(shapes(figure, "bar")) == 28 and len(shapes(figure, "mesh")) == 28
+            face = 300 - c["side_mm"] - c["size"]                                # face to the centre of the outer diagonal bars
+            assert face - c["size"] / 2 - c["hoop"] >= inside                     # diagonal stirrups inside the side bars
+            assert face - c["size"] / 2 >= details.WALL_COVER + wall["horizontal_bars"][0] + wall["end_bars"][1]        # inside the wall bars
+            assert face - c["size"] / 2 >= details.WALL_COVER + wall["horizontal_bars"][0] + wall["web_bars"][0]
+            free = c["side_mm"] - c["wide_mm"] / 2
+            assert free - m_plate(storey) / 2 >= 25 and free - inner[0] - link / 2 >= 5             # the inner stirrup stands between the diagonals
+            assert 1e3 * c["tan"] + (c["high_mm"] / 2 - c["hoop"]) / c["cos"] <= outer[1] - link / 2
+            half = c["wide_mm"] / 2 - c["hoop"]                                   # no main bar in the way of a diagonal
+            assert all(abs(abs(y) - c["side_mm"]) >= half + d / 2 for y, _, d, _ in main)
+    beam = details.members("M0", "Coupling beam", 5)[0]
+    rows = {(g, i): v for g, i, v in details.rows(beam)}
+    assert rows["Bars", "Main bars"].startswith("4Ø20 top, 4Ø20 bottom") and rows["Bars", "Side bars"].startswith("9Ø12 at each face")
+    assert rows["Hoops", "Around the whole beam"].startswith("Ø12 at 150 mm, 4 legs")
+    section = drawings.figure(beam, "M0", "Section")
+    assert len(shapes(section, "bar")) == 28 and len(shapes(section, "main bar")) == 8 and len(shapes(section, "side bar")) == 18 and len(shapes(section, "stirrup")) == 2
+    assert all(text in words(section) for text in ("4Ø20", "9Ø12", "4 legs"))
+    assert all(text in words(drawings.figure(beam, "M0", "Side view")) for text in ("main bars 4Ø20", "side bars 9Ø12", "stirrups Ø12 at 150 mm"))
 
 
 def m_plate(storey):

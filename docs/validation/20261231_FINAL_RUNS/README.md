@@ -63,9 +63,11 @@ Tables: [Members.csv](Members.csv), [Strengths.csv](Strengths.csv), [Settings.cs
 - Coupling beams: rotation of the hinge, [Naish et al. 2013](https://doi.org/10.14359/51686161), Table 5, p. 1074. Braces: shortening after buckling and extension after yield, ANSI/AISC 342-22 Table C3.4, pp. 38–39. Dampers: force and stroke with the design margins.
 - Drift: 2.5 % at ULS, NBC 105:2025 main code §5.5.3, p. 37.
 
-## Members in the finished runs
+## Drift, displacement, base shear, D/C ratios and sizes
 
-[Results.md](Results.md) has the largest value of every check so far, [Results.csv](Results.csv) one column for each earthquake and direction, and [Checks.csv](Checks.csv) every run. `check_runs.py` adds each finished run once and only reads the run folders.
+The [results page](QuickResults/Sizes/README.md) has the top displacement, the largest drift, the base shear and the highest D/C ratio of every finished run, the same values of ESM and MRSM, and one line for each member size with the decision. The third tab of the form shows them ([guide](../../source/components/ui/size_results.py.md)). Excel and Word are in [EARTHQUAKE_SETS](../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/FINAL_RUNS/EARTHQUAKE_SETS/).
+
+The publisher adds every finished run by itself. `check_runs.py` compares the members of a run with their limits, and `size_report.py` adds the response and writes tables, pictures, Excel and Word. Both only read the run folders. A size stays as long as no check is over 1.00. If one goes over, its bars change first, then its size, in all seven layouts.
 
 ## Start, pause, results
 
@@ -78,7 +80,8 @@ python -B docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_setup.py <outputs> 
 python -B docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_queue.py <outputs> --final
 python -B docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_publish.py <outputs> --final --watch
 python -B docs/validation/20261231_FINAL_RUNS/verify_members.py <outputs>
-python -B docs/validation/20261231_FINAL_RUNS/check_runs.py <outputs>
+python -B docs/validation/20261231_FINAL_RUNS/size_report.py <outputs>
+python -B docs/validation/20261231_FINAL_RUNS/size_report.py <outputs> --linear <results of check_trials.py>
 ```
 
 ## Member review of every finished run

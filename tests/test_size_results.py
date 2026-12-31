@@ -1,0 +1,137 @@
+"""Drift, top movement, base shear and use of every member, and the decision about the sizes. [REF docs/source/components/ui/size_results.py.md]"""
+import importlib.util
+import json
+from pathlib import Path
+
+import pytest
+
+from components.nbc105 import member_details as details
+from components.ui import size_results as sizes
+
+ROOT = Path(__file__).resolve().parents[1]
+FINAL = ROOT / "docs/validation/20261231_FINAL_RUNS"
+
+
+@pytest.fixture(scope="module")
+def script():
+    spec = importlib.util.spec_from_file_location("size_report", FINAL / "size_report.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def check(member, use, run="M1 Gorkha XY", **more):
+    layout, event, direction = run.split()
+    return dict(run=run, layout=layout, event=event, direction=direction, part="1", member=member, compared="Shear", check="c", use=use, storey="13", place="1") | more
+
+
+def test_a_size_is_kept_only_when_every_check_is_inside_its_limit(script):
+    linear = [dict(state="ULS", layout="M5", use_Beams=".97", use_Columns=".7"), dict(state="ULS", layout="M0", use_Beams=".98", use_Columns=".6")]
+    beams, columns = script.decisions([check("Beams", .77), check("Columns", 1.02), check("Columns", .5)], linear, {"Beams": "650 × 1,050 mm", "Columns": "1,300 mm"})
+    assert beams["linear_use"] == .98 and beams["linear_layout"] == "M0" and beams["nonlinear_use"] == .77 and beams["decision"] == "Keep"
+    assert columns["nonlinear_use"] == 1.02 and columns["decision"].startswith("Over") and columns["run"] == "M1 Gorkha XY"
+
+
+def test_the_named_sizes_are_those_of_the_member_tables(script):
+    named = script.sizes_now()
+    assert named["Beams"] == "650 × 1,050 mm; 650 × 950 mm in storeys 14–24; 950 × 1,150 mm in storeys 12–13 and 25"
+    assert named["Columns"] == "1,300 × 1,300 mm" and named["Steel plates"] == "55 mm in storeys 1–5; 36 mm in storeys 6–25"
+    assert named["Steel braces"].startswith("Tube Ø406.4 × 20 mm") and named["Dampers"].startswith("3,000 kN")
+
+
+def test_every_finished_run_has_its_drift_movement_and_base_shear():
+    data = sizes.read(sizes.FOLDER)
+    runs = {r["run"] for r in data["Checks"]}
+    assert len(runs) >= 13 and {r["run"] for r in data["Response"]} == runs
+    for r in data["Response"]:
+        assert 0 < sizes.number(r["drift_X_percent"]) < 2.5 and 0 < sizes.number(r["drift_Y_percent"]) < 2.5, r["run"]
+        assert min(sizes.number(r[k]) for k in ("top_X_mm", "top_Y_mm", "base_shear_X_kN", "base_shear_Y_kN")) > 0
+    page = json.loads((FINAL / "QuickResults/Runs/004_M3_Chi-Chi_YX/Values.json").read_bytes())           # the page of the run has the same numbers
+    mine = next(r for r in data["Response"] if r["run"] == "OutriggerBeamsT3_M3_Chi-Chi_YX_ULS_1")
+    assert all(sizes.number(mine[k]) == pytest.approx(page[k], abs=1e-3) for k in ("top_X_mm", "top_Y_mm", "drift_X_percent", "drift_Y_percent", "base_shear_X_kN", "base_shear_Y_kN"))
+
+
+def test_gravity_esm_and_mrsm_stand_beside_the_runs():
+    rows = sizes.read(sizes.FOLDER)["Linear"]
+    assert [(r["layout"], r["state"]) for r in rows] == [(f"M{k}", s) for k in range(7) for s in ("ULS", "SLS")]
+    for r in rows:
+        limit = 2.5 if r["state"] == "ULS" else .6
+        assert sizes.number(r["limit_percent"]) == pytest.approx(limit)
+        assert all(0 < sizes.number(r[f"{m}_drift_{a}_percent"]) < limit and sizes.number(r[f"{m}_top_{a}_mm"]) > 0 for m in ("ESM", "MRSM") for a in "XY")
+    assert all(sizes.number(r["use_" + k]) <= 1 for r in rows if r["state"] == "ULS" for k in ("Beams", "Columns", "Joints", "Shear walls", "Coupling beams"))
+
+
+def test_the_decisions_name_the_state_of_the_queue():
+    data = sizes.read(sizes.FOLDER)
+    names = [r["member"] for r in data["Sizes"]]
+    assert names == ["Beams", "Columns", "Joints", "Shear walls", "Steel plates", "Coupling beams", "Steel braces", "Dampers", "Storeys"]
+    text = sizes.summary(data)
+    assert f"{len(data['Response'])} of 133 short runs" in text and ("inside" in text) == all(r["decision"] == "Keep" for r in data["Sizes"])
+
+
+@pytest.mark.parametrize("view", sizes.VIEWS)
+def test_every_view_has_a_table_and_a_drawing(view):
+    data = sizes.read(sizes.FOLDER)
+    heads, rows = sizes.table(data, view, sizes.ALL)
+    assert rows and all(len(r) == len(heads) for r in rows)
+    figure = sizes.figure(data, view, sizes.ALL)
+    assert any(ax.patches or ax.images for ax in figure.axes)
+
+
+def test_one_earthquake_can_be_chosen():
+    data = sizes.read(sizes.FOLDER)
+    assert "Chi-Chi YX" in sizes.sets(data)
+    _, rows = sizes.table(data, sizes.VIEWS[1], "Chi-Chi YX")
+    assert len(rows) >= 6 and all("Chi-Chi" in r and "YX" in r for r in rows)
+
+
+def test_a_complete_earthquake_is_one_with_all_seven_layouts():
+    row = lambda layout, event: dict(layout=layout, event=event, direction="YX")
+    rows = [row(k, "Chi-Chi") for k in sizes.LAYOUTS]
+    assert sizes.complete(dict(Response=rows[:6])) == sizes.ALL
+    assert sizes.complete(dict(Response=rows + [row("M0", "Kobe")])) == "Chi-Chi YX"
+
+
+def test_the_newer_results_of_the_queue_go_before_the_published_ones(tmp_path):
+    local = tmp_path / sizes.QUEUE / "Results"
+    assert sizes.folder(tmp_path) == sizes.FOLDER
+    local.mkdir(parents=True)
+    for name in sizes.TABLES:
+        (local / f"{name}.csv").write_bytes((sizes.FOLDER / f"{name}.csv").read_bytes())
+    assert sizes.folder(tmp_path) == local
+    kept = (sizes.FOLDER / "Response.csv").read_text("utf8").splitlines()
+    (local / "Response.csv").write_text("\n".join(kept[:3]) + "\n", "utf8")
+    assert sizes.folder(tmp_path) == sizes.FOLDER
+
+
+def test_the_tab_shows_all_views(tmp_path):
+    tk = pytest.importorskip("tkinter")
+    from tkinter import ttk
+
+    try:
+        root = tk.Tk()
+    except tk.TclError:
+        pytest.skip("no display")
+    try:
+        root.withdraw()
+        book = ttk.Notebook(root)
+        tab = sizes.SizeResults(book, tmp_path)
+        tab.open()
+        for view in sizes.VIEWS:
+            tab.choose(view=view)
+            assert tab.grid.get_children() and tab.canvas
+        tab.choose(view=sizes.VIEWS[1], earthquake="Chi-Chi YX")
+        assert len(tab.grid.get_children()) >= 6 and "133" in tab.line.cget("text")
+    finally:
+        root.destroy()
+
+
+def test_the_publisher_renews_the_results_after_a_run(tmp_path, monkeypatch, script):
+    import sys
+
+    sys.path.insert(0, str(FINAL.parent / "20261230_OUTRIGGER_BEAMS"))
+    import nonlinear_publish
+
+    called = []
+    monkeypatch.setattr(nonlinear_publish, "size_report", lambda: type("S", (), dict(update=staticmethod(lambda outputs, target: called.append((outputs, target)) or 3))))
+    assert nonlinear_publish.renew_results(tmp_path, tmp_path / "queue") == 3 and called == [(tmp_path, tmp_path / "queue" / "Results")]

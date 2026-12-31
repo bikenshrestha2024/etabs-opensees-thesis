@@ -65,11 +65,22 @@ def test_few_thick_bars(cages):
             assert min(gaps) >= max(d, 25) - .1 and max(gaps) <= 155, key
 
 
+def test_every_main_bar_has_its_own_stirrup_leg(cages):
+    """The user on 31 December 2026, on five bars with four legs: "middle beam bar is without stirrup"."""
+    for key, (row, bars) in cages.items():
+        legs, width, link = int(row["legs_y"]), float(row["width_mm"]), float(row["link_mm"])
+        half = width / 2 - float(row["cover_mm"]) - 16 + link / 2
+        across = [-half + 2 * half * k / (legs - 1) for k in range(legs)]
+        for face in faces(bars):
+            assert len(face) == legs, key
+            assert all(abs(abs(y - v) - (d + link) / 2) < .6 for (y, _, d), v in zip(face, across)), key
+
+
 def test_ties_at_the_side_bars_are_even(cages):
-    """Six side bars at each face have four ties, at the first, third, fourth and sixth bar. Wide beams have a leg for every main bar place."""
+    """Six side bars at each face have four ties, at the first, third, fourth and sixth bar."""
     for key, (row, bars) in cages.items():
         side = len({round(z) for y, z, a in bars if y > 0 and abs(z) < max(abs(b[1]) for b in bars) - 100})
-        assert int(row["legs_z"]) - 2 == (4 if side == 6 else int(row["legs_z"]) - 2) and (float(row["width_mm"]) < 900 or int(row["legs_y"]) == 6), key
+        assert int(row["legs_z"]) - 2 == (4 if side == 6 else int(row["legs_z"]) - 2), key
 
 
 def test_no_zone_got_weaker_hoops_and_the_walls_stay(cages):

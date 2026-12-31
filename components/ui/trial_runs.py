@@ -436,7 +436,7 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
     from components.ui.studio_damped_nltha import COLUMNS, result_row
     from components.ui.studio_hibernate import add_hibernate_button
     from components.ui.output_folder import open_folder
-    from components.ui import damper_review, member_details_tab, run_queue, trial_comparison, trial_review, trial_sizes, trial_gorkha, trial_evidence62
+    from components.ui import damper_review, member_details_tab, run_queue, size_results, trial_comparison, trial_review, trial_sizes, trial_gorkha, trial_evidence62
 
     if parent is not None:
         owner = parent.winfo_toplevel()
@@ -480,6 +480,8 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
     book.add(queue_tab.box, text="  Run queue · all earthquakes  ")
     members = member_details_tab.MemberDetails(book, outputs, sizes.pool)
     book.add(members.box, text="  Members · strengths, bars, curves  ")
+    results = size_results.SizeResults(book, outputs)
+    book.add(results.box, text="  Results · final sizes  ")
     book.add(comparison.box, text="  All running trials  ")
     gorkha = trial_gorkha.Members(book, outputs, sizes.pool)
     book.add(gorkha.box, text="  M5 Gorkha XY · All members  ")
@@ -628,6 +630,7 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
                 tag = "warning" if interrupted or mode.startswith("Keep") else "live" if mode else ""
                 rows.append((str(saved["folder"]), tuple(row.get(c, "") for c in cols), tag))
             queue_tab.update(queued)
+            results.refresh()
             comparison.update(active, force)
             gorkha.follow(states, force)
             dampers.follow(damped, force)

@@ -25,9 +25,10 @@ from components.nbc105 import member_details as details, rc_section_design as rc
 
 BEFORE = HERE.parent / "20261230_FINAL_SIZES/Tables"
 SIZES = (20., 25., 28., 32., 36., 40.)          # mm
-MOST = {650.: 7, 950.: 9}                       # bars in the one layer of a face
+COUNTS = {650.: (4, 5, 6), 950.: (6, 7, 8)}     # bars of a face, by the width of the beam. The stirrups have as many legs, one for every bar
 EACH_BAR = 150.                                 # mm2 of steel that one bar less is worth. A choice of this project, for fewer and thicker bars
 LIMIT = .98                                     # of the bending strength and of the stirrups, for the saved forces of gravity, ESM and MRSM
+OUTER = {12: "Y"}                               # storeys where the beams along Y have the outer place. Everywhere else the beams along X have it
 CLEAR = 5.                                      # mm between a beam bar and a column bar, for placing
 EDGE = 25. + details.LARGEST_HOOP               # cover and room for the stirrup, as in all beams of the model
 LINKS, PITCHES = (10., 12., 16.), (75., 100., 125., 150., 200., 250., 300.)
@@ -97,9 +98,14 @@ def strength(width, depth, top, bottom, down, side=()):
     return tuple(float(rc.moment_capacity(rc.interaction(width, depth, layers, details.CUBE, details.BAR_FY), 0.)) for layers in ([(depth - z, a) for z, a in at], at))
 
 
-def level(line, sizes, along_x):
-    """How far the bars of a line along Y stand inside, to pass straight under the bars of the beams along X. ``along_x`` is {beam: (top size, bottom size, depth)}."""
-    if details.runs_along(line[0]) == "X":
+def is_outer(line):
+    """True for a line whose bars have the outer place where it crosses other beams."""
+    return details.runs_along(line[0]) == OUTER.get(line[0]["storey"], "X")
+
+
+def level(line, sizes, outer):
+    """How far the other bars stand inside, to pass straight under the bars at the outer place. ``outer`` is {beam: (top size, bottom size, depth)}."""
+    if is_outer(line):
         return 0., 0.
     depth, out = float(before()[line[0]["member"], "START"]["depth_mm"]), []
     for k, size in enumerate(sizes):
@@ -107,8 +113,8 @@ def level(line, sizes, along_x):
         for m in line:
             for end in ("START", "END"):
                 for other, _ in details._nodes()[1][details._at(m, end)]:
-                    if other["member"] in along_x:
-                        *bars, deep = along_x[other["member"]]
+                    if other["member"] in outer:
+                        *bars, deep = outer[other["member"]]
                         step = depth - deep if k else 0.
                         crossing.append((EDGE + step, EDGE + step + bars[k]))
         out.append(details.lowering([(EDGE, EDGE + size)], crossing))
@@ -128,11 +134,6 @@ def side_of(row):
         if abs(z) < reach:
             rows_[round(float(row["depth_mm"]) / 2 - z, 1)] += a
     return tuple(sorted(rows_.items()))
-
-
-def legs_of(row):
-    """Stirrup legs across the width: four in a beam of 650 mm and six in one of 950 mm. More legs would need more bars than pass a column."""
-    return 6 if float(row["width_mm"]) > 900 else 4
 
 
 def ties_of(row):
@@ -176,8 +177,18 @@ def fitting(width, bar, blocks):
     return count
 
 
-def choices(line, zone, pull, along_x):
-    """Bars of a line that carry every zone, the best first: top, bottom and level. Bars that pass between the column bars in one layer come first."""
+def hoop_steel(line, legs, link, pitch):
+    """Steel of the vertical stirrup legs, spread over the length of the line, in mm2."""
+    held = before()
+    volume = sum(legs * rc.bar_area(link) * float(held[m["member"], "START"]["depth_mm"]) / pitch[m["member"], z.upper()] * length(m, z) for m in line for z in zones_of(m))
+    return volume / sum(m["length_m"] for m in line)
+
+
+def choices(line, zone, pull, outer, hoops):
+    """Bars of a line that carry every zone, the best first: top, bottom and level. Both faces have the same number of bars, one for every stirrup leg.
+
+    ``hoops`` is {number of legs: steel of hoop_steel}. Bars that pass between the column bars in one layer come first, then the least steel.
+    """
     row = before()[line[0]["member"], "START"]
     width, depth = float(row["width_mm"]), float(row["depth_mm"])
     least = rc.beam_minimum_ratio(details.CUBE, details.BAR_FY) * width * depth
@@ -187,19 +198,19 @@ def choices(line, zone, pull, along_x):
             most = groups.setdefault(side_of(before()[m["member"], z.upper()]), [0., 0., 0.])
             most[:] = map(max, most, (*zone[m["member"], z.upper()], pull.get(m["member"], 0.)))
     clear = lambda n, d: (width - 2 * EDGE - n * d) / (n - 1)
-    faces = [(n, d) for d in SIZES for n in range(legs_of(row), MOST[width] + 1) if least <= n * rc.bar_area(d) <= rc.BEAM_MAX_RATIO * width * (depth - 60)
+    faces = [(n, d) for d in SIZES for n in hoops if least <= n * rc.bar_area(d) <= rc.BEAM_MAX_RATIO * width * (depth - 60)
              and max(d, 25.) <= clear(n, d) <= details.WIDEST_GAP]
     area = lambda f: f[0] * rc.bar_area(f[1])
     lever = lambda steel: steel * .87 * details.BAR_FY * depth / 1e6               # more than the bars can give, to leave out what is far too weak
     columns = {b for m in line for end in ("START", "END") for b in (in_the_way(m, end),) if b}
     passes = {f: all(f[0] <= fitting(width, f[1], b) for b in columns) for f in faces}
-    for *_, top, bottom in sorted((not (passes[t] and passes[b]), area(t) + area(b) + EACH_BAR * (t[0] + b[0]), t, b) for t in faces for b in faces if .5 * area(t) <= area(b) <= 2 * area(t)):
+    for *_, top, bottom in sorted((not (passes[t] and passes[b]), area(t) + area(b) + EACH_BAR * (t[0] + b[0]) + hoops[t[0]], t, b) for t in faces for b in faces if t[0] == b[0] and .5 * area(t) <= area(b) <= 2 * area(t)):
         down = None
         for side, (hogging, sagging, carry) in groups.items():
             beside = sum(a for _, a in side)
             if lever(area(top) + beside) < hogging or lever(area(bottom) + beside) < sagging:
                 break
-            down = down or level(line, (top[1], bottom[1]), along_x)
+            down = down or level(line, (top[1], bottom[1]), outer)
             has = strength(width, depth, top, bottom, down, side)
             if has[0] * LIMIT < hogging or has[1] * LIMIT < sagging or sum(has) * LIMIT < carry:
                 break
@@ -243,13 +254,13 @@ def cage(row, legs, link, pitch, top, bottom, down):
 
 
 def beams(folder, after):
-    """{(beam, zone): section} for all beams, the lines along X first because the others pass under them."""
+    """{(beam, zone): section} for all beams, the lines at the outer place first because the others pass under them."""
     zone, pull = needs(folder)
-    held, along_x, out, report = before(), {}, {}, []
-    for line in sorted(lines(), key=lambda v: details.runs_along(v[0])):
-        legs = legs_of(held[line[0]["member"], "START"])
-        link, pitch = stirrups(line, legs, after)
-        for top, bottom, down in choices(line, zone, pull, along_x):
+    held, outer, out, report = before(), {}, {}, []
+    for line in sorted(lines(), key=lambda v: not is_outer(v)):
+        tied = {n: stirrups(line, n, after) for n in COUNTS[float(held[line[0]["member"], "START"]["width_mm"])]}
+        for top, bottom, down in choices(line, zone, pull, outer, {n: hoop_steel(line, n, *v) for n, v in tied.items()}):
+            legs, (link, pitch) = top[0], tied[top[0]]
             try:
                 made = {k: cage(held[k], legs, link, pitch[k], top, bottom, down) for k in pitch}
                 break
@@ -258,8 +269,8 @@ def beams(folder, after):
         else:
             raise ValueError(f"No bars fit the line of beam {line[0]['member']}, storey {line[0]['storey']}.")
         out.update(made)
-        if details.runs_along(line[0]) == "X":
-            along_x.update({m["member"]: (top[1], bottom[1], float(held[m["member"], "START"]["depth_mm"])) for m in line})
+        if is_outer(line):
+            outer.update({m["member"]: (top[1], bottom[1], float(held[m["member"], "START"]["depth_mm"])) for m in line})
         report.append(dict(storey=line[0]["storey"], along=details.runs_along(line[0]), at_m=details._line(line[0])[2], beams=" ".join(m["member"] for m in line), width_mm=made[next(iter(made))][1], depth_mm=made[next(iter(made))][2],
                            top=f"{top[0]}Ø{top[1]:g}", bottom=f"{bottom[0]}Ø{bottom[1]:g}", top_level_mm=down[0], bottom_level_mm=down[1], stirrup_mm=link, legs=legs, spacing_mm=" ".join(f"{pitch[m['member'], z.upper()]:g}" for m in line for z in zones_of(m))))
     return out, report

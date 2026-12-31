@@ -47,18 +47,19 @@ def test_bars_and_hoops_come_from_the_published_tables():
     beam = next(m for m in details.members("M0", "Beam") if m["member"] == "251")
     rows = details.rows(beam, "START")
     assert details.bar_text(details.running_section(beam)) == dict(top="3Ø40", bottom="3Ø40", side="6Ø16")
-    assert details.bar_text(details.sections()[beam["start"]]) == dict(top="5Ø32", bottom="7Ø25", side="6Ø16")
+    assert details.bar_text(details.sections()[beam["start"]]) == dict(top="5Ø32", bottom="5Ø32", side="6Ø16")
     assert value(rows, "Bars", "Top") == "5Ø32" and value(rows, "Bars", "In the running NLTHA") == "earlier bars, top 3Ø40, bottom 3Ø40"
     assert value(rows, "Hoops", "Size and spacing") == "Ø10 at 100 mm"
-    assert value(rows, "Hoops", "Legs") == "4 across the width, 5 over the depth"
+    assert value(rows, "Hoops", "Legs") == "5 across the width, 5 over the depth"
 
 
-def test_six_legs_above_the_braces():
-    """28 beams of storey 13 above the braces. In the new table all beams of 950 mm width have six legs."""
+def test_six_legs_or_more_above_the_braces():
+    """28 beams of storey 13 above the braces. In the new table every main bar has its own leg: 4 to 6 in beams of 650 mm, 6 to 8 in beams of 950 mm."""
     legs = lambda m, find: {find(m, zone)["legs_y"] for zone in details.ZONES if m[zone.lower()]}
     assert sum(6 in legs(m, details.running_section) for m in details.members("M0", "Beam", 13)) == 28
     for m in details.members("M0", "Beam"):
-        assert legs(m, lambda m, zone: details.sections()[m[zone.lower()]]) == {6 if details.end_section(m, "START")["width_mm"] > 900 else 4}, m["member"]
+        assert legs(m, lambda m, zone: details.sections()[m[zone.lower()]]) == {len([b for b in details.end_section(m, "START")["bars"] if b[1] > details.end_section(m, "START")["depth_mm"] / 2 - 110])}, m["member"]
+        assert details.end_section(m, "START")["legs_y"] in ((6, 7, 8) if details.end_section(m, "START")["width_mm"] > 900 else (4, 5, 6))
 
 
 def test_the_saved_strengths_are_those_of_the_model_code():

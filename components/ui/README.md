@@ -85,6 +85,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [run_queue.py](run_queue.py) · [Guide](../../docs/source/components/ui/run_queue.py.md) — The run queue tab: all earthquakes in XY and YX, order, pauses and the data of each run.
 - [run_order.py](run_order.py) · [Guide](../../docs/source/components/ui/run_order.py.md) — Order, removed runs and pauses that the form and the queue program share.
 - [member_details_tab.py](member_details_tab.py) · [Guide](../../docs/source/components/ui/member_details_tab.py.md) — The members tab: strengths, cover, bars, drawings and loops of one member.
+- [size_results.py](size_results.py) · [Guide](../../docs/source/components/ui/size_results.py.md) — The results tab: drift, top displacement, base shear and D/C ratios of every run, and the decision about each size.
 - [member_drawings.py](member_drawings.py) · [Guide](../../docs/source/components/ui/member_drawings.py.md) — Section, side view, 3D bars, stress and strain and hysteresis of a member.
 - [member_ifc.py](member_ifc.py) · [Guide](../../docs/source/components/ui/member_ifc.py.md) — Strengths, cover and bars as properties in the Revit files.
 - [trial_review.py](trial_review.py) — Member screens, references and concurrent sampled column results matched to the selected trial.

@@ -13,7 +13,7 @@ from pathlib import Path
 
 from components.nonlinear_time_history import peak_window
 from components.nonlinear_time_history.soil_c_nltha_suite import register_rows
-from components.ui import run_order, trial_runs
+from components.ui import run_order, size_results, trial_runs
 from components.ui.trial_runs import QUEUE
 
 FINAL = Path(__file__).resolve().parents[2] / "docs/validation/20261231_FINAL_RUNS"
@@ -400,7 +400,7 @@ class RunQueue:
         listed = {r["name"] for r in self.rows}
         self.rows += [r for r in finished_before(self.outputs) if r["name"] not in listed]
         self.pages = {**published(FINAL / "QuickResults/Runs"), **published(self.root / "Site" / PAGES)}
-        self.members = checks(FINAL / "Checks.csv")                           # the full member check goes before the page of the run
+        self.members = checks(size_results.folder(self.outputs) / "Checks.csv")                           # the full member check goes before the page of the run
         for key, found in self.members.items():
             self.pages[key] = {**self.pages.get(key, {}), **found}
         for r in self.rows:

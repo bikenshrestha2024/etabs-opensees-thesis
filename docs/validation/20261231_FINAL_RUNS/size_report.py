@@ -1,0 +1,291 @@
+"""Drift, top movement, base shear and the use of every member in all finished runs with the final sizes, and the decision about each size.
+
+    python -B docs/validation/20261231_FINAL_RUNS/size_report.py <outputs folder>                            new runs, tables, pictures, Excel and Word
+    python -B docs/validation/20261231_FINAL_RUNS/size_report.py <outputs folder> --linear <results folder>   gravity, ESM and MRSM again, from check_trials.py
+
+``nonlinear_publish.py`` calls ``update`` after every finished run, so the form and GitHub always have the newest state. No solver runs here.
+A size is kept when no check of gravity, ESM, MRSM and of the finished runs is over 1. [REF docs/source/components/ui/size_results.py.md]
+"""
+from __future__ import annotations
+
+import csv
+import json
+from pathlib import Path
+import shutil
+import sys
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+sys.path[:0] = [str(ROOT), str(HERE), str(HERE.parent / "20261230_OUTRIGGER_BEAMS")]
+import check_runs
+from components.nbc105 import member_details as details
+from components.ui import size_results as shown
+
+LINEAR = {"Beams": "beams_present_bars", "Columns": "columns_present_bars", "Joints": "joints_present_bars", "Shear walls": "walls_present_bars", "Coupling beams": "coupling_beams_present_bars",
+          "Steel braces": "braces"}
+RECORDED = {"Braces": "Steel braces"}                                         # names of check_runs.py that differ here
+SOURCES = (("NBC 105:2025 main code", "§5.5.3, p. 37", "Drift limits, 2.5 % at ULS and 0.6 % at SLS"), ("NBC 105:2025 main code", "§9.3, pp. 45–48", "Nonlinear time history analysis. Short intervals do not replace it"),
+           ("NBC 105:2025 Annex A", "§4.1 to §5.5, pp. 60–80", "Strength of beams, columns, joints, walls and coupling beams"), ("ACI 318-25", "§A.11.3.2, p. 630", "Wall shear in the nonlinear runs, in SI units"),
+           ("ASCE 7-22", "Eq. 16.4-1, p. 190", "Load factors for force checks of nonlinear runs"), ("ANSI/AISC 342-22", "Table C3.4, pp. 38–39", "Shortening and extension of the braces"))
+NOTE = ("The running models have the earlier beam bars. The gravity, ESM and MRSM values of the beams belong to the new continuous bars.",
+        "Dampers take no force in ESM and MRSM, and the plates are not checked there. Joints are not checked in the nonlinear runs.",
+        "The layouts have different finished runs. Compare them within one earthquake.",
+        "The runs are short intervals in one direction. They are sizing trials and no design approval.")
+
+
+# --- tables ---
+
+def _write(path, rows):
+    with path.open("w", encoding="utf-8", newline="") as file:
+        writer = csv.DictWriter(file, list(rows[0]), lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def _storeys(numbers):
+    """14–24, or 12–13 and 25."""
+    parts, numbers = [], sorted(numbers)
+    for n in numbers:
+        if parts and parts[-1][1] == n - 1:
+            parts[-1][1] = n
+        else:
+            parts.append([n, n])
+    names = [str(a) if a == b else f"{a}–{b}" for a, b in parts]
+    return " and ".join(filter(None, (", ".join(names[:-1]), names[-1])))
+
+
+def sizes_now():
+    """The present size of every member kind, read from the member tables."""
+    beams, plates, brace = {}, {}, details.curves()["brace"]
+    for m in details.members("M0", "Beam"):
+        s = details.end_section(m, "START")
+        beams.setdefault((s["width_mm"], s["depth_mm"]), set()).add(m["storey"])
+    for m in details.members("M0", "Shear wall"):
+        plates.setdefault(m["plate_mm"], set()).add(m["storey"])
+    first, *others = sorted(beams.items(), key=lambda v: -len(v[1]))
+    column = details.end_section(details.members("M0", "Column")[0], "START")["width_mm"]
+    thick, = {details.wall(m["member"])["thickness_mm"] for m in details.members("M0", "Shear wall")}
+    damper = dict((i, v) for _, i, v in details.rows(details.members("M2", "Damper")[0]))
+    joints = "Column bars and hoops of the joint"
+    return {"Beams": "; ".join([f"{first[0][0]:,.0f} × {first[0][1]:,.0f} mm", *(f"{w:,.0f} × {d:,.0f} mm in storeys {_storeys(at)}" for (w, d), at in sorted(others))]),
+            "Columns": f"{column:,.0f} × {column:,.0f} mm", "Joints": joints, "Shear walls": f"{thick:,.0f} mm thick, M45",
+            "Steel plates": "; ".join(f"{t:g} mm in storeys {_storeys(at)}" for t, at in sorted(plates.items(), key=lambda v: min(v[1]))), "Coupling beams": "600 × 1,500 mm, diagonal bars",
+            "Steel braces": f"Tube Ø{1e3 * brace['width_m']:g} × {1e3 * brace['wall_m']:g} mm, 345 MPa", "Dampers": damper["Rated force and stroke"], "Storeys": "Drift limit 2.5 %"}
+
+
+def decisions(checks, linear, named):
+    """One row for each member kind: highest use of the linear methods and of the finished runs, and whether the size stays."""
+    out = []
+    for member, size in named.items():
+        lin = max(((float(r["use_" + member]), r["layout"]) for r in linear if r.get("use_" + member)), default=(None, ""))
+        rows = [r for r in checks if RECORDED.get(r["member"], r["member"]) == member]
+        top = max(rows, key=lambda r: float(r["use"]), default=None)
+        over = [name for name, use in (("gravity, ESM or MRSM", lin[0]), ("NLTHA", top and float(top["use"]))) if use and use > 1]
+        out.append(dict(member=member, size=size, linear_use="" if lin[0] is None else lin[0], linear_layout=lin[1], nonlinear_use=float(top["use"]) if top else "", check=top["compared"] if top else "",
+                        run=f"{top['layout']} {top['event']} {top['direction']}" if top else "", storey=top["storey"] if top else "",
+                        decision="Over in " + " and ".join(over) + ": bars first, then the size" if over else "Keep"))
+    return out
+
+
+def _response(outputs, checks):
+    """Peaks of one finished run. ``checks`` are its rows of check_runs.py."""
+    import numpy as np
+    from components.nonlinear_time_history import result_book
+
+    first = checks[0]
+    top = next(p for p in (Path(outputs) / place / "Runs" / first["run"] for place in check_runs.PLACES) if (p / "Finished.json").is_file())
+    run = result_book.load_run(top / json.loads((top / "Finished.json").read_bytes())["run"])
+    most = max(checks, key=lambda r: float(r["use"]))
+    out = {k: first[k] for k in ("run", "layout", "event", "direction", "part")} | dict(start_s=float(run["plan"].get("start_s") or 0), length_s=round(float(run["time"][-1]), 3))
+    for a in result_book.AXES:
+        drift, move = run["drift"][a], abs(run["disp"][a][-1])
+        out |= {f"top_{a}_mm": round(1e3 * float(move.max()), 1), f"top_{a}_at_s": round(float(run["time"][int(move.argmax())]), 3), f"drift_{a}_percent": round(100 * float(np.max(drift)), 4),
+                f"drift_{a}_storey": int(np.argmax(drift)) + 1, f"base_shear_{a}_kN": round(float(abs(run["shear"][a]).max()))}
+    return out | dict(highest_use=round(float(most["use"]), 3), highest_check=f"{most['member']}: {most['compared'][0].lower()}{most['compared'][1:]}")
+
+
+def update(outputs, target=shown.FOLDER):
+    """Read the new runs and renew all tables in ``target``. Gives the number of finished runs."""
+    outputs, target = Path(outputs).resolve(), Path(target)
+    checks = check_runs.update(outputs, target)
+    kept = {r["run"]: r for folder in (shown.FOLDER, target) for r in shown.read(folder)["Response"]}
+    response = []
+    for name in dict.fromkeys(r["run"] for r in checks):
+        response.append(kept.get(name) or _response(outputs, [r for r in checks if r["run"] == name]))
+    if not response:
+        return 0
+    if target != shown.FOLDER:
+        shutil.copyfile(shown.FOLDER / "Linear.csv", target / "Linear.csv")
+    _write(target / "Response.csv", response)
+    _write(target / "Sizes.csv", decisions(checks, shown.read(target)["Linear"], sizes_now()))
+    page(target, checks)
+    office(target, shown.REPORT if target == shown.FOLDER else target)
+    return len(response)
+
+
+def linear(outputs, results, target=shown.FOLDER):
+    """Gravity, ESM and MRSM of M0 to M6: response from the solved cases, uses from the checks with the present bars."""
+    rows = []
+    for name in shown.LAYOUTS:
+        with (Path(results) / name / "Response.csv").open(encoding="utf-8-sig", newline="") as file:
+            found = {r["state"]: r for r in csv.DictReader(file)}
+        with (Path(results) / name / "Summary.csv").open(encoding="utf-8-sig", newline="") as file:
+            use = {r["kind"]: float(r["largest_use"]) for r in csv.DictReader(file) if r["share_after_buckling"] == "0.3"}
+        case = Path(outputs) / "OutriggerBeams/T3/Cases" / name
+        for state in ("ULS", "SLS"):
+            r = found[state]
+            row = dict(layout=name, state=state, period_s=round(float(r["T1_s"]), 4), limit_percent=100 * float(r["drift_limit_X"]))
+            drift = max(case.glob(f"09_SOFTWARE_DIAGNOSTICS/Run_All_Checks/*/DRIFT_{state}/ESM_Drift_and_PDelta.csv"))
+            with drift.open(encoding="utf-8-sig", newline="") as file:
+                roof = [s for s in csv.DictReader(file) if s["storey"] == "25"]
+            spectrum = json.loads(max(case.glob(f"05_MRSM/RUNS/{state}/*/02_RESULTS/MRSM_Results_V132.json")).read_bytes())
+            for a in "XY":
+                factor = lambda s: float(s["design_drift"]) / float(s["elastic_drift_pdelta"])            # from the elastic to the design movement
+                row |= {f"base_shear_{a}_kN": round(float(r[f"ESM_shear_{a}_kN"])), f"ESM_drift_{a}_percent": round(100 * float(r[f"ESM_drift_{a}"]), 4), f"MRSM_drift_{a}_percent": round(100 * float(r[f"MRSM_drift_{a}"]), 4),
+                        f"ESM_top_{a}_mm": round(max(abs(float(s["master_pdelta_mm"])) * factor(s) for s in roof if s["axis"] == a), 1),
+                        f"MRSM_top_{a}_mm": round(1e3 * max(s["design_displacement_m"] for v in spectrum.values() if v["axis"] == a for s in v["stories"] if s["story_number"] == 25), 1)}
+            uses = {member: use.get(kind) for member, kind in LINEAR.items()} if state == "ULS" else {}
+            uses["Storeys"] = max(row[f"{m}_drift_{a}_percent"] for m in ("ESM", "MRSM") for a in "XY") / row["limit_percent"]
+            rows.append(row | {f"use_{k}": "" if uses.get(k) is None else round(uses[k], 4) for k in (*LINEAR, "Storeys")})
+    target.mkdir(parents=True, exist_ok=True)
+    _write(target / "Linear.csv", rows)
+
+
+# --- page, Excel and Word ---
+
+def pictures(target, data, draw=True):
+    """The drawings of the page and of both reports as (name, title, file). The response is that of the newest complete earthquake."""
+    full = shown.complete(data)
+    out = []
+    for view, name, title, runs in zip(shown.VIEWS, ("01_Uses", "02_Response", "03_Layouts", "04_Linear"),
+                                       ("Highest use of every member. 1.00 is the limit", "Top displacement, drift and base shear, " + (full if full != shown.ALL else "highest of all finished runs"),
+                                        "Highest D/C ratio in each layout, all finished runs", "ESM and MRSM at ULS: top displacement, drift and base shear"), (shown.ALL, full, shown.ALL, shown.ALL)):
+        path = target / f"{name}.png"
+        if draw:
+            shown.figure(data, view, runs).savefig(path, dpi=110)
+        out.append((name, title, path))
+    return out
+
+
+def page(target, checks):
+    """The short page for GitHub."""
+    data = shown.read(target)
+    line = lambda row: "| " + " | ".join(row) + " |"
+    text = ["# Results for the final sizes, M0 to M6", "", f"**{shown.summary(data)}**", ""]
+    for view in (shown.VIEWS[0], shown.VIEWS[1], shown.VIEWS[3]):
+        heads, rows = shown.table(data, view)
+        text += [f"## {view}", "", line(heads), line(["---"] * len(heads)), *map(line, rows), ""]
+    text += [check_runs.page(checks), "## Pictures", "", *(f"![{title}]({path.name})\n" for _, title, path in pictures(target, data)), "## Notes", "", *(f"- {n}" for n in NOTE), "",
+             "Tables: [Sizes](Sizes.csv), [Response](Response.csv), [Checks](Checks.csv), [Results](Results.csv), [Linear](Linear.csv). Written by `size_report.py`.", ""]
+    (target / "README.md").write_text("\n".join(text), encoding="utf-8", newline="\n")
+
+
+def tables(data):
+    """The tables for Excel, with numbers as numbers."""
+    from components.nonlinear_time_history.report_tables import Column as C, Table
+
+    clean = lambda rows: [{k: v if k in ("run", "part", "storey", "place") else shown.number(v) if shown.number(v) is not None else v or None for k, v in r.items()} for r in rows]
+    t, n, u = "@", "#,##0", "0.00"
+    pair = lambda key, head, unit, form: [C(f"{key}_{a}_{unit}", f"{head} {a} ({'%' if unit == 'percent' else unit})", form) for a in "XY"]
+    use = lambda k: C("use_" + k, k, u)
+    made = (Table("Sizes", "Sizes and highest D/C ratios", (C("member", "Member", t), C("size", "Size", t), C("linear_use", "Gravity, ESM, MRSM", u), C("linear_layout", "In", t), C("nonlinear_use", "NLTHA", u), C("check", "Highest NLTHA check", t),
+                  C("run", "Run", t), C("storey", "Storey", t), C("decision", "Decision", t)), clean(data["Sizes"]), "1.00 is the limit. " + NOTE[0]),
+            Table("Response", "Top displacement, drift and base shear of every finished run", (C("layout", "Layout", t), C("event", "Earthquake", t), C("direction", "Way", t), C("part", "Part", t), C("start_s", "From (s)", u), C("length_s", "Length (s)", u),
+                  *pair("top", "Top displacement", "mm", n), *pair("drift", "Largest drift", "percent", u), C("drift_X_storey", "Storey of drift X", "0"), C("drift_Y_storey", "Storey of drift Y", "0"), *pair("base_shear", "Base shear", "kN", n),
+                  C("highest_use", "Highest D/C", u), C("highest_check", "Of", t)), clean(data["Response"]), "Drift limit 2.5 % at ULS, NBC 105:2025 main code §5.5.3, p. 37. " + NOTE[-1]),
+            Table("Checks", "D/C ratio of every check in every finished run", (C("layout", "Layout", t), C("event", "Earthquake", t), C("direction", "Way", t), C("part", "Part", t), C("member", "Member", t), C("compared", "Compared with", t), C("use", "D/C", u),
+                  C("storey", "Storey", t), C("place", "Element", t)), clean(data["Checks"]), "1.00 is the limit. Real steel strength and confined concrete."),
+            Table("Gravity, ESM and MRSM", "Linear methods, M0 to M6", (C("layout", "Layout", t), C("state", "State", t), C("period_s", "First period (s)", u), *pair("base_shear", "Base shear", "kN", n), C("limit_percent", "Drift limit (%)", "0.0"),
+                  *pair("ESM_drift", "ESM drift", "percent", u), *pair("MRSM_drift", "MRSM drift", "percent", u), *pair("ESM_top", "ESM top", "mm", n), *pair("MRSM_top", "MRSM top", "mm", n), *map(use, (*LINEAR, "Storeys"))), clean(data["Linear"]),
+                  "Design movements with P-Delta. MRSM is scaled to the base shear of ESM. The last columns are D/C ratios."))
+    return {x.name: x for x in made}
+
+
+def office(source, target):
+    """Excel and Word with the same tables and pictures. Gives both paths."""
+    from components.nonlinear_time_history.run_report import _Book, _Word
+
+    data = shown.read(source)
+    drawn = pictures(source, data, draw=False)
+
+    class Book(_Book):
+        def _dashboard(self):
+            sheet, wrap = self.dashboard, self.style(text_wrap=True, align="left")
+            self._title(sheet, "Results for the final sizes, M0 to M6", shown.summary(data))
+            self._header(sheet, 3, ("Member", "Size", "Gravity, ESM, MRSM", "NLTHA", "Decision"))
+            for line, row in enumerate(self.tables["Sizes"].rows, 4):
+                for k, key in enumerate(("member", "size", "linear_use", "nonlinear_use", "decision")):
+                    if key.endswith("_use"):
+                        found = self.style(num_format="0.00", align="center")
+                        sheet.write_formula(line, k, f"=IF('Sizes'!{'C' if key == 'linear_use' else 'E'}{line + 1}=\"\",\"\",'Sizes'!{'C' if key == 'linear_use' else 'E'}{line + 1})", found, "" if row[key] is None else row[key])
+                    else:
+                        sheet.write(line, k, row[key], wrap)
+            for line, text in enumerate(NOTE, 6 + len(self.tables["Sizes"].rows)):
+                sheet.write(line, 0, text, self.style(font_color="#6B7F89", font_size=9))
+            for k, width in enumerate((18, 62, 14, 14, 44)):
+                sheet.set_column(k, k, width)
+            sheet.set_landscape(), sheet.fit_to_pages(1, 1)
+
+        def _settings(self):
+            return None
+
+        def _literature(self):
+            sheet = self.book.add_worksheet("Sources")
+            self._title(sheet, "Sources", "NBC 105:2025 is the main standard.")
+            self._header(sheet, 3, ("Source", "Part", "Used for"))
+            for line, row in enumerate(SOURCES, 4):
+                for k, value in enumerate(row):
+                    sheet.write(line, k, value, self.style(text_wrap=True, align="left"))
+            for k, width in enumerate((34, 34, 70)):
+                sheet.set_column(k, k, width)
+
+    target.mkdir(parents=True, exist_ok=True)
+    paths = [target / f"{shown.NAME}.{kind}" for kind in ("xlsx", "docx")]
+    Book(paths[0], dict(tables=tables(data), plan={}), drawn)
+    w = _Word(dict(tables={}), drawn)
+    w.doc.add_heading("Results for the final sizes, M0 to M6", 0)
+    w.text(shown.summary(data))
+    w.heading("Sizes")
+    rows = [r[:5] for r in shown.table(data, shown.VIEWS[0])[1]]
+    w.table("Sizes and highest D/C ratios", ("Member", "Size", "Gravity, ESM, MRSM", "NLTHA", "Decision"), rows, (1.1, 2.9, .9, .7, 1.2), (0, 1, 4))
+    w.bullets(NOTE)
+    w.figure("01_Uses")
+    w.heading("Drift, top displacement and base shear")
+    rows = [(f"{r[0]} {r[1]} {r[2]}" + (f" part {r[3]}" if r[3] != "1" else ""), *r[5:12]) for r in shown.table(data, shown.VIEWS[1])[1]]
+    w.table("Finished runs. The drift limit is 2.5 %", ("Run", "Top X (mm)", "Top Y (mm)", "Drift X (%)", "Drift Y (%)", "Shear X (kN)", "Shear Y (kN)", "Highest D/C"), rows, (2.2, .8, .8, .8, .8, .9, .9, .8), (0,))
+    w.figure("02_Response")
+    w.heading("Members in each layout")
+    w.figure("03_Layouts")
+    w.heading("Gravity, ESM and MRSM")
+    rows = [(f"{r['layout']} {r['state']}", f"{float(r['period_s']):.2f}", *(f"{float(r[f'base_shear_{a}_kN']):,.0f}" for a in "XY"), *(f"{max(float(r[f'{m}_drift_{a}_percent']) for m in ('ESM', 'MRSM')):.2f}" for a in "XY"),
+             *(f"{max(float(r[f'{m}_top_{a}_mm']) for m in ('ESM', 'MRSM')):,.0f}" for a in "XY")) for r in data["Linear"]]
+    w.table("The larger value of ESM and MRSM. Drift limits 2.5 % at ULS and 0.6 % at SLS", ("Layout", "Period (s)", "Shear X (kN)", "Shear Y (kN)", "Drift X (%)", "Drift Y (%)", "Top X (mm)", "Top Y (mm)"), rows, (1.2, .8, 1, 1, .9, .9, .9, .9), (0,))
+    w.figure("04_Linear")
+    w.heading("Sources")
+    w.table("Standards", ("Source", "Part", "Used for"), SOURCES, (1.6, 1.6, 2.6), (0, 1, 2))
+    w.doc.save(str(paths[1]))
+    return paths
+
+
+def to_site(source, results, site):
+    """Copy the newest results into the folder that goes to GitHub. A complete earthquake also renews Excel and Word."""
+    from components.validation import report_folder
+
+    target = results / "Sizes"
+    target.mkdir(parents=True, exist_ok=True)
+    for path in source.iterdir():
+        if path.suffix in (".csv", ".md", ".png"):
+            shutil.copyfile(path, target / path.name)
+    data = shown.read(source)
+    newest = data["Response"][-1]
+    done = {r["layout"] for r in data["Response"] if all(r[k] == newest[k] for k in ("event", "direction", "part"))}
+    if done == set(shown.LAYOUTS) and (site / "REPORTS/INDEX.csv").is_file():
+        for path, kind in zip(office(target, site / shown.REPORT.relative_to(shown.ROOT)), ("Excel workbook", "Word report")):
+            report_folder.add_file(site / "REPORTS", path.relative_to(site / "REPORTS").as_posix(), layout="M0–M6", stage="Trial 3 (final sizes), short nonlinear runs",
+                                   report=f"{kind} · Results for the final sizes, {len(data['Response'])} of {shown.RUNS} runs", basis="Research review")
+
+
+if __name__ == "__main__":
+    if "--linear" in sys.argv:
+        linear(sys.argv[1], sys.argv[sys.argv.index("--linear") + 1])
+    print(update(sys.argv[1]), "finished runs")
