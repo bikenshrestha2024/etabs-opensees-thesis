@@ -669,8 +669,8 @@ def test_monitor_close_is_only_a_reader_cleanup(tmp_path, monkeypatch):
         mon = trial_runs.monitor(root, tmp_path)
         mon.withdraw()
         book, = (w for w in widgets(mon) if isinstance(w, ttk.Notebook))
-        assert book.tab(book.select(), "text").strip() == "All running trials"
-        trees = [w for w in widgets(mon) if isinstance(w, ttk.Treeview)]
+        assert book.tab(book.select(), "text").strip() == "Run queue · all earthquakes"
+        trees = [w for w in widgets(mon) if isinstance(w, ttk.Treeview) and ".run_queue." not in str(w)]
         evidence, = (w for w in trees if tuple(w["columns"])[:3] == ("Member", "Check", "Basis"))
         assert len(evidence.get_children()) == 32
         grid, sizing, matched = (w for w in trees if w is not evidence)

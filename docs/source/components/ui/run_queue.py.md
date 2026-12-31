@@ -1,0 +1,27 @@
+# Run queue tab in Live NLTHA trials
+
+[Module](../../../../components/ui/run_queue.py) · [Order and pauses](run_order.py.md) · [Form](trial_runs.py.md) · [Final runs](../../../validation/20261231_FINAL_RUNS/README.md) · [Tests](../../../../tests/test_run_queue_tab.py)
+
+Open **Live NLTHA trials.cmd**, or **Live trials & sizes** in either Studio. The first tab lists all runs with the final sizes for M0 to M6: eight earthquakes, YX and XY, 126 runs in the queue and seven XY runs from before.
+
+## Table
+
+Working runs come first, then the waiting ones with their place, then removed and finished runs. The filters choose earthquake, direction, layout and state. The highest use and the deciding check come from `Checks.csv` of [check_runs.py](../../../validation/20261231_FINAL_RUNS/check_runs.py), which counts confined concrete and real steel strength. Until a run is in that file, the values of its published page are shown. A run over a limit is red.
+
+## Buttons
+
+| Section | Buttons |
+| --- | --- |
+| 1 Queue | Start, hold or continue. Number of runs together |
+| 2 All runs | Pause all and Resume all. Pause before you hibernate the PC |
+| 3 Selected run | Start next, Pause, Resume |
+| 4 Order | First, Up, Down, Last, Remove, Put back |
+| 5 Files | Folder of the selected run |
+
+There is no stop button, because a stopped run is lost. **Hibernate PC** is at the top right for all tabs. A run starts only with 5 GB of free memory, 7 GB of commit and 25 GB of disk space.
+
+## Data of the selected run
+
+The drawing shows both records over their whole length. The light band is the studied interval and the dark band is the part that is calculated. In YX the second component acts in X.
+
+The list shows the record, scale, seconds, site, analysis settings, plain and confined concrete strength, wall, brace, coupling beam and damper models, recorders, all member sizes, results and file identities. It reads the files of the run. A waiting run shows the prepared files of the same layout, because the building is the same. One direction pair is used, NBC 105:2025 main code §9.3.2.3(c), p. 47.

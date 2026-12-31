@@ -117,3 +117,32 @@ def test_the_published_member_table_has_every_member_nonlinear_and_confined():
     beam = dict(kind="BEAM", width_mm=650., depth_mm=950., fcc_MPa=40.04, eps_cu=.006)
     found, = module.strengths([beam, dict(beam, fcc_MPa=48.), dict(kind="WALL_WEB")])
     assert (found["element"], found["sections"], found["confined_low_MPa"], found["confined_high_MPa"]) == ("Beams 650 × 950", 2, 40., 48.)
+
+
+def test_the_queue_follows_the_order_and_the_places_of_the_form(tmp_path):
+    from components.ui import run_order
+
+    (tmp_path / "Runs").mkdir()
+    rows = [dict(layout=f"M{i}", event="Kobe", orientation="YX", part=1, length_s=1.) for i in range(3)]
+    names = [nonlinear_queue.run_name(r) for r in rows]
+    run_order.change(tmp_path, order=[names[2], names[0]], removed=[names[0]], workers=2)
+    states, workers = nonlinear_queue.turn(tmp_path, rows, tmp_path / "Runs", set(), 4)
+    assert [(r["name"], r["state"]) for r in states] == [(names[2], "WAITING"), (names[0], "REMOVED"), (names[1], "WAITING")] and workers == 2
+    assert [r["name"] for r in json.loads((tmp_path / "Queue.json").read_text("utf8"))["runs"]] == [names[2], names[0], names[1]]
+
+
+def test_the_member_check_reads_the_runs_of_both_folders_and_keeps_earlier_rows(tmp_path):
+    import importlib.util
+
+    file = Path(nonlinear_queue.__file__).parents[1] / "20261231_FINAL_RUNS/check_runs.py"
+    spec = importlib.util.spec_from_file_location("final_check_runs", file)
+    check_runs = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(check_runs)
+    assert check_runs.PLACES == ("OutriggerBeams/T3/Critical", "OutriggerBeams/T3/Nonlinear_M0_M6")
+    row = dict(run="a", layout="M1", event="Gorkha", direction="XY", part="1", member="Beams", compared="Shear", check="beam_shear_expected", use=.77, storey="5", place="287")
+    rows = [row, dict(row, run="b", event="Kobe", direction="YX", use=1.04)]
+    table, = check_runs.results(rows)
+    assert table["Gorkha XY"] == .77 and table["Kobe YX"] == 1.04 and table["largest"] == 1.04 and table["over"] == 1
+    assert "Over the limit" in check_runs.page(rows) and "Every member is inside" in check_runs.page(rows[:1])
+    check_runs.write(tmp_path / "Checks.csv", rows, check_runs.FIELDS)
+    assert check_runs.saved(tmp_path / "Checks.csv") == rows

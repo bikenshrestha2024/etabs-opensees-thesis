@@ -1,0 +1,139 @@
+"""The run list of the final sizes in the form. No solver is started. [REF docs/source/components/ui/run_queue.py.md]"""
+import json
+
+import pytest
+
+from components.ui import run_order, run_queue as rq
+
+
+def row(layout, event, way, state, part=1, length=4.):
+    return dict(name=f"S_{layout}_{event}_{way}_{part}", layout=layout, event=event, orientation=way, part=part, length_s=length, state=state)
+
+
+ROWS = [row("M0", "Chi-Chi", "YX", "DONE"), row("M1", "Chi-Chi", "YX", "RUNNING"), row("M2", "Chi-Chi", "YX", "WAITING"), row("M3", "Kobe", "YX", "WAITING"),
+        row("M4", "Kobe", "XY", "WAITING"), row("M5", "Kobe", "XY", "STOPPED")]
+
+
+def test_the_list_shows_working_runs_first_then_the_order_of_the_queue(tmp_path):
+    (tmp_path / "Queue.json").write_text(json.dumps(dict(runs=ROWS)))
+    run_order.change(tmp_path, order=["S_M4_Kobe_XY_1"], removed=["S_M3_Kobe_YX_1"])
+    found = rq.board(tmp_path)
+    assert [(r["layout"], r["state"], r["place"]) for r in found] == [("M1", "RUNNING", ""), ("M5", "STOPPED", ""), ("M4", "WAITING", 1), ("M2", "WAITING", 2), ("M3", "REMOVED", ""), ("M0", "DONE", "")]
+    assert rq.board(tmp_path / "none") == []
+
+
+def test_filters_keep_the_chosen_runs():
+    pick = lambda **k: [r["layout"] for r in ROWS if rq.shown(r, **k)]
+    assert pick() == ["M0", "M1", "M2", "M3", "M4", "M5"]
+    assert pick(event="Kobe", direction="XY") == ["M4", "M5"]
+    assert pick(show="Remaining") == ["M1", "M2", "M3", "M4", "M5"] and pick(show="Finished") == ["M0"] and pick(show="Running") == ["M1"]
+    assert pick(layout="M3") == ["M3"] and pick(event="All", direction="All", layout="All", show="All runs") == ["M0", "M1", "M2", "M3", "M4", "M5"]
+
+
+def test_the_time_left_counts_running_and_waiting_seconds():
+    """Two at a time: 1 h left in the working run and two waiting runs of 4 s at 0.5 h a second. The removed one does not count."""
+    rows = [dict(ROWS[1], left_h=1., pace=.5), ROWS[2], ROWS[4], dict(ROWS[3], state="REMOVED")]
+    assert rq.hours_left(rows, 2) == pytest.approx((1. + 8 * .5) / 2)
+    assert rq.hours_left([ROWS[2]], 1) == pytest.approx(4 * rq.PACE_H)
+    assert rq.hours_left([ROWS[0]], 4) == 0
+
+
+def test_the_earthquake_names_both_components_in_their_direction():
+    """In YX the second component acts in X and the first one in Y."""
+    xy, yx = ({r[1]: r[2] for r in rq.earthquake_rows("Chi-Chi", way, 1)} for way in ("XY", "YX"))
+    assert xy["Record in X"] == yx["Record in Y"] and xy["Record in Y"] == yx["Record in X"] and xy["Record in X"] != xy["Record in Y"]
+    assert "34.875 to 38.875 s" in yx["Calculated seconds"] and "g" in yx["Largest acceleration in X"]
+    assert "2 of 2" in {r[1]: r[2] for r in rq.earthquake_rows("Hector Mine", "YX", 2)}["Calculated seconds"]
+
+
+CONFIG = dict(dt_s=.0025, convergence_tolerance=1e-7, inherent_damping_ratio=.025, coupling_beam_hinge_pinching="TESTED", coupling_beam_hinge_stiffness_factor=20.,
+              brace_model="BUCKLING", full_recorders=True, member_histories=True, energy_balance=True, expected_model_sha256="a" * 64, expected_reinforcement_sha256="b" * 64)
+FVD = dict(kind="FVD", axis="X", parameters=dict(Cd=5200, K=362478.46, alpha=.4))
+
+
+def test_the_data_of_a_run_come_from_its_own_files(tmp_path):
+    folder = tmp_path / "M2_x"
+    folder.mkdir()
+    (folder / "Inputs.json").write_text(json.dumps(dict(layout="M2", devices=[FVD] * 20, plan=dict(modes=96, limit_state="ULS", beam_core="CONFINED", column_core="CONFINED"))))
+    (folder / "Nonlinear_RC_Config.json").write_text(json.dumps(CONFIG))
+    found = {(g, i): v for g, i, v in rq.model_rows(folder)}
+    assert found["Dampers", "Number"] == "20" and "5,200" in found["Dampers", "Damping constant Cd"] and "0.4" in found["Dampers", "Exponent"]
+    assert found["Braces", "Number"] == "none in M2"
+    assert found["Analysis", "Time step"] == "0.0025 s" and found["Analysis", "Inherent damping"] == "2.5 %"
+    assert "confined" in found["Concrete", "Beams and columns"].lower() and found["Files", "Model"] == "a" * 12
+    (folder / "Inputs.json").write_text(json.dumps(dict(layout="M0", devices=[], plan=dict(modes=96, limit_state="ULS", beam_core="CONFINED", column_core="CONFINED"))))
+    assert ("Dampers", "Number") in {(g, i) for g, i, v in rq.model_rows(folder) if v == "none in M0"}
+
+
+def test_the_number_of_braces_belongs_to_the_layout():
+    assert {k: rq.braces(k) for k in ("M0", "M1", "M2", "M3", "M4", "M5", "M6")} == dict(M0=0, M1=20, M2=0, M3=56, M4=36, M5=112, M6=72)
+
+
+def test_the_strength_table_gives_plain_and_confined_values():
+    found = {i: v for _, i, v in rq.strength_rows()}
+    assert "36" in found["Columns 1300 × 1300"] and "56.4 to 62.6" in found["Columns 1300 × 1300"]
+
+
+def test_results_of_published_runs_are_read_by_run(tmp_path):
+    page = tmp_path / "001_M0_Chi-Chi_YX"
+    page.mkdir()
+    (page / "Values.json").write_text(json.dumps(dict(layout="M0", event="Chi-Chi", direction="YX", part=1, highest_use=.61, highest_check="drift", above=[])))
+    (tmp_path / "002_broken").mkdir()
+    assert rq.published(tmp_path)["M0", "Chi-Chi", "YX", 1]["highest_use"] == .61
+
+
+def test_the_record_is_drawn_from_lows_and_highs():
+    assert rq.envelope([0., 1., -2., 3., 0., -1.], 3) == [(0., 1.), (-2., 3.), (-1., 0.)]
+    assert rq.envelope([], 5) == []
+
+
+def test_the_tab_fills_and_its_buttons_write_the_order(tmp_path, monkeypatch):
+    tk = pytest.importorskip("tkinter")
+    from tkinter import ttk
+    try:
+        root = tk.Tk()
+    except tk.TclError:
+        pytest.skip("No Tk display")
+    root.withdraw()
+    try:
+        place = tmp_path / rq.QUEUE
+        place.mkdir(parents=True)
+        (place / "Queue.json").write_text(json.dumps(dict(runs=ROWS)))
+        tab = rq.RunQueue(ttk.Notebook(root), tmp_path)
+        tab.update({})
+        assert len(tab.table.get_children()) == 6
+        tab.table.selection_set("S_M4_Kobe_XY_1")
+        tab.shift("first")
+        assert run_order.read(place)["order"][:2] == ["S_M4_Kobe_XY_1", "S_M2_Chi-Chi_YX_1"]
+        tab.table.selection_set("S_M4_Kobe_XY_1")
+        tab.remove(sure=lambda text: True)
+        assert run_order.read(place)["removed"] == ["S_M4_Kobe_XY_1"]
+        tab.table.selection_set("S_M0_Chi-Chi_YX_1")
+        tab.start_selected()
+        assert "finished" in tab.note.cget("text")
+        tab.values["Earthquake"].set("Chi-Chi")
+        tab.fill()
+        assert len(tab.table.get_children()) == 3
+    finally:
+        root.destroy()
+
+
+def test_the_seven_runs_from_before_are_listed_as_finished(tmp_path):
+    folder = tmp_path / rq.EARLIER / "Runs" / "S_M1_Gorkha_XY_ULS_1"
+    folder.mkdir(parents=True)
+    plan = dict(event="Gorkha", orientation="XY", peak_part=1, duration_s=7.5)
+    (folder / "Identity.json").write_text(json.dumps(dict(job=dict(id=folder.name, layout="M1", plan=plan))))
+    assert rq.finished_before(tmp_path) == []                                 # no result yet
+    (folder / "Finished.json").write_text("{}")
+    r, = rq.finished_before(tmp_path)
+    assert (r["name"], r["layout"], r["event"], r["orientation"], r["part"], r["length_s"], r["state"]) == (folder.name, "M1", "Gorkha", "XY", 1, 7.5, "DONE")
+    assert r["root"] == tmp_path / rq.EARLIER
+
+
+def test_the_highest_use_and_the_checks_over_the_limit_come_from_the_member_check(tmp_path):
+    (tmp_path / "Checks.csv").write_text("run,layout,event,direction,part,member,compared,check,use,storey,place\n"
+                                         "a,M1,Gorkha,XY,1,Beams,Shear,beam_shear_expected,0.77,5,287\na,M1,Gorkha,XY,1,Braces,Shortening,brace_shortening,1.04,13,7\n"
+                                         "b,M2,Kobe,YX,1,Beams,Shear,beam_shear_expected,0.6,5,287\n", encoding="utf-8")
+    found = rq.checks(tmp_path / "Checks.csv")
+    assert found["M1", "Gorkha", "XY", 1] == dict(highest_use=1.04, highest_check="Braces: Shortening", above=["Braces: Shortening"])
+    assert found["M2", "Kobe", "YX", 1]["above"] == [] and rq.checks(tmp_path / "none.csv") == {}

@@ -317,4 +317,6 @@ nltha_composite_audit,components/nonlinear_time_history/composite_shear.py,NEW_W
 studio_cage_geometry,components/ui/assignment_geometry.py,NEW_WITH_JUSTIFICATION,"Bind the reviewed cage schedule to the actual model hashes and drawing coordinates in both Studio editions",FOCUSED_TESTS_PASSED
 studio_cage_views,components/ui/assignment_tabs.py,NEW_WITH_JUSTIFICATION,"Show cage sections and navigable member assignments in the existing form using the shared geometry",FOCUSED_TESTS_PASSED
 nltha_trial_runs,components/ui/trial_runs.py,NEW_WITH_JUSTIFICATION,"List the runs of trial buildings for the run form and the command line. The form itself lists only runs below its seven case folders",FOCUSED_TESTS_PASSED
+nltha_run_queue_tab,components/ui/run_queue.py,NEW_WITH_JUSTIFICATION,"Run list of the final sizes in the trial form. The earlier Depth650 form is bound to its own queue and case folders",FOCUSED_TESTS_PASSED
+nltha_run_order,components/ui/run_order.py,NEW_WITH_JUSTIFICATION,"Order, removed runs and pauses of the short runs. queue_control keeps those of the Depth650 queue",FOCUSED_TESTS_PASSED
 nltha_bar_pack,components/nonlinear_time_history/bar_pack.py,NEW_WITH_JUSTIFICATION,"Beam and column rows of a verified bar pack for the result tables. Moved from the report script of the outrigger beam trials",FOCUSED_TESTS_PASSED

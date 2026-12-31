@@ -145,10 +145,22 @@ def prepared(outputs, root, row):
     return identity.is_file()
 
 
-def note(root, rows, runs, own):
-    states = [dict(r, state=state(runs, r, own)) for r in rows]
+def turn(root, rows, runs, own, workers):
+    """The runs in the order of the form, with their states, and the number of parallel runs."""
+    from components.ui import run_order
+
+    saved, by_name = run_order.read(root), {run_name(r): r for r in rows}
+    workers = saved["workers"] or workers
+    return note(root, [by_name[n] for n in run_order.arranged(list(by_name), saved["order"])], runs, own, saved["removed"], workers), workers
+
+
+def note(root, rows, runs, own, removed=(), workers=None):
+    states = [dict(r, name=run_name(r), state=state(runs, r, own)) for r in rows]
+    for r in states:
+        if r["state"] == "WAITING" and r["name"] in removed:
+            r["state"] = "REMOVED"
     temporary = root / "Queue.tmp"
-    payload = json.dumps(dict(at=time.strftime("%Y-%m-%d %H:%M:%S"), pid=os.getpid(),
+    payload = json.dumps(dict(at=time.strftime("%Y-%m-%d %H:%M:%S"), pid=os.getpid(), workers=workers,
                               counts=collections.Counter(r["state"] for r in states), runs=states), indent=1) + "\n"
     # A Windows reader may briefly deny replacement. Keep the previous
     # snapshot intact and retry only access, sharing and lock violations.
@@ -177,11 +189,16 @@ def note(root, rows, runs, own):
 
 def work(outputs, rows, workers):
     from components.shared import disk_space
+    from components.ui import run_order
 
     root = outputs / nonlinear_run.BASE / nonlinear_setup.ALL
     runs, live, last, ends, refused = root / "Runs", {}, -GAP_S, [], set()
     (root / "Logs").mkdir(exist_ok=True)
     take(root / "Queue.lock")
+    known = {run_name(r) for r in rows}
+    live.update({name: run_order.Adopted(p) for name, p in run_order.solvers(root).items() if name in known})     # the runs of the queue program before this one
+    if live:
+        print(time.strftime("%d %b %H:%M"), "goes on with", ", ".join(sorted(live)), flush=True)
     try:
         while True:
             for name in [n for n, p in live.items() if p.poll() is not None]:
@@ -194,12 +211,13 @@ def work(outputs, rows, workers):
                 if finished and disk_space.AVAILABLE:
                     disk_space.compress(runs / name)
             stay_awake()
-            states = note(root, rows, runs, set(live))
+            states, places = turn(root, rows, runs, set(live), workers)
+            run_order.keep_paused(root, live)
             running = sum(r["state"] == "RUNNING" for r in states)
             waiting = [r for r in states if r["state"] == "WAITING" and run_name(r) not in live and run_name(r) not in refused]
-            if not waiting and not running:
+            if not waiting and not running and not any(r["state"] == "BLOCKED" for r in states):
                 return states
-            if waiting and may_start(running, workers, nonlinear_run.free(), (root / "PAUSE_STARTS").exists(), time.monotonic() - last):
+            if waiting and may_start(running, places, nonlinear_run.free(), (root / "PAUSE_STARTS").exists(), time.monotonic() - last):
                 row = waiting[0]
                 if prepared(outputs, root, row):
                     live[run_name(row)], last = start(outputs, root, row), time.monotonic()

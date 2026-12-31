@@ -1,0 +1,122 @@
+run,layout,event,direction,part,member,compared,check,use,storey,place
+OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1,M0,Loma Prieta,XY,1,Beams,Strain of the confined concrete,beam_core,0.38644,13,321
+OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1,M0,Loma Prieta,XY,1,Beams,Shear and torsion over the real strength of the hoops,beam_shear_expected,0.70604,22,469
+OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1,M0,Loma Prieta,XY,1,Columns,Strain of the confined concrete,column_core,0.14695,25,193
+OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1,M0,Loma Prieta,XY,1,Columns,Bending in both directions with axial force over the confined strength,both_axes_use,0.68895,25,193
+OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1,M0,Loma Prieta,XY,1,Columns,Axial force over 0.80 P0,axial_use,0.57347,2,1074
+OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1,M0,Loma Prieta,XY,1,Columns,Shear over the real strength of the hoops,column_shear_expected,0.44282,25,200
+OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1,M0,Loma Prieta,XY,1,Shear walls,Strain of the confined wall ends,wall_core,0.26253,1,9568
+OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1,M0,Loma Prieta,XY,1,Shear walls,Vertical concrete strain over 0.005,wall_aci_concrete,0.41206,1,9562
+OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1,M0,Loma Prieta,XY,1,Shear walls,Vertical bar strain over 0.01,wall_aci_bars,0.19358,1,6414
+OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1,M0,Loma Prieta,XY,1,Shear walls,"Shear of one pier, plate alone, with safety factors",wall_shear_pier,0.61403,6,"Y12_Z20-24_X6-12, plate alone"
+OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1,M0,Loma Prieta,XY,1,Shear walls,Residual shear in RC and jamb links over the RC reference,wall_concrete_share,0.74739,2,X12_Z4-6.5_X10-14
+OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1,M0,Loma Prieta,XY,1,Steel plates,Vertical strain over the wall limits,plate_strain,0.40705,1,X12_Z0-2.5_X10-14
+OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1,M0,Loma Prieta,XY,1,Steel plates,"Shear, with safety factor",plate_shear,0.28549,7,X6_Z24-26.5_X10-14
+OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1,M0,Loma Prieta,XY,1,Coupling beams,Rotation over the start of strength loss,coupling_turn,0.22147,16,832
+OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1,M0,Loma Prieta,XY,1,Storeys,Drift over 2.5 %,drift,0.37663,21,Y
+OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,M1,Gorkha,XY,1,Beams,Strain of the confined concrete,beam_core,0.46454,13,287
+OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,M1,Gorkha,XY,1,Beams,Shear and torsion over the real strength of the hoops,beam_shear_expected,0.771,13,287
+OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,M1,Gorkha,XY,1,Columns,Strain of the confined concrete,column_core,0.16331,25,193
+OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,M1,Gorkha,XY,1,Columns,Bending in both directions with axial force over the confined strength,both_axes_use,0.73491,25,193
+OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,M1,Gorkha,XY,1,Columns,Axial force over 0.80 P0,axial_use,0.64071,6,95
+OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,M1,Gorkha,XY,1,Columns,Shear over the real strength of the hoops,column_shear_expected,0.41769,25,193
+OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,M1,Gorkha,XY,1,Shear walls,Strain of the confined wall ends,wall_core,0.24679,1,6424
+OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,M1,Gorkha,XY,1,Shear walls,Vertical concrete strain over 0.005,wall_aci_concrete,0.32799,1,6426
+OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,M1,Gorkha,XY,1,Shear walls,Vertical bar strain over 0.01,wall_aci_bars,0.16534,1,8927
+OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,M1,Gorkha,XY,1,Shear walls,"Shear of one pier, plate alone, with safety factors",wall_shear_pier,0.69023,6,"Y12_Z20-24_X6-12, plate alone"
+OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,M1,Gorkha,XY,1,Shear walls,Residual shear in RC and jamb links over the RC reference,wall_concrete_share,0.74566,6,X6_Z20-22.5_X10-14
+OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,M1,Gorkha,XY,1,Steel plates,Vertical strain over the wall limits,plate_strain,0.32436,1,X6_Z0-2.5_X6-8
+OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,M1,Gorkha,XY,1,Steel plates,"Shear, with safety factor",plate_shear,0.28045,2,Y12_Z4-8_X6-12
+OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,M1,Gorkha,XY,1,Coupling beams,Rotation over the start of strength loss,coupling_turn,0.08275,5,718
+OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,M1,Gorkha,XY,1,Braces,Shortening over the limit,brace_shortening,0.33655,13,1232
+OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,M1,Gorkha,XY,1,Braces,Extension over the limit,brace_extension,0.14305,13,1233
+OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,M1,Gorkha,XY,1,Storeys,Drift over 2.5 %,drift,0.39226,20,Y
+OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,M2,Kocaeli,XY,1,Beams,Strain of the confined concrete,beam_core,0.43972,13,331
+OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,M2,Kocaeli,XY,1,Beams,Shear and torsion over the real strength of the hoops,beam_shear_expected,0.6814,22,471
+OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,M2,Kocaeli,XY,1,Columns,Strain of the confined concrete,column_core,0.14858,1,985
+OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,M2,Kocaeli,XY,1,Columns,Bending in both directions with axial force over the confined strength,both_axes_use,0.6254,25,200
+OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,M2,Kocaeli,XY,1,Columns,Axial force over 0.80 P0,axial_use,0.5982,2,1074
+OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,M2,Kocaeli,XY,1,Columns,Shear over the real strength of the hoops,column_shear_expected,0.39969,25,200
+OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,M2,Kocaeli,XY,1,Shear walls,Strain of the confined wall ends,wall_core,0.2642,1,8928
+OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,M2,Kocaeli,XY,1,Shear walls,Vertical concrete strain over 0.005,wall_aci_concrete,0.37793,1,9562
+OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,M2,Kocaeli,XY,1,Shear walls,Vertical bar strain over 0.01,wall_aci_bars,0.18642,1,6414
+OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,M2,Kocaeli,XY,1,Shear walls,"Shear of one pier, plate alone, with safety factors",wall_shear_pier,0.55525,6,"X12_Z20-22.5_X6-8, plate alone"
+OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,M2,Kocaeli,XY,1,Shear walls,Residual shear in RC and jamb links over the RC reference,wall_concrete_share,0.70984,2,X12_Z4-6.5_X10-14
+OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,M2,Kocaeli,XY,1,Steel plates,Vertical strain over the wall limits,plate_strain,0.37252,1,X12_Z0-2.5_X10-14
+OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,M2,Kocaeli,XY,1,Steel plates,"Shear, with safety factor",plate_shear,0.25023,2,X6_Z4-6.5_X10-14
+OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,M2,Kocaeli,XY,1,Coupling beams,Rotation over the start of strength loss,coupling_turn,0.20651,5,718
+OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,M2,Kocaeli,XY,1,Dampers,"Force over the rating, with margins",damper_force,0.87665,13,X
+OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,M2,Kocaeli,XY,1,Dampers,"Stroke over the rating, with margins",damper_stroke,0.32752,13,Y
+OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,M2,Kocaeli,XY,1,Storeys,Drift over 2.5 %,drift,0.30717,16,Y
+OutriggerBeamsT3_M3_Gorkha_XY_ULS_1,M3,Gorkha,XY,1,Beams,Strain of the confined concrete,beam_core,0.39868,13,287
+OutriggerBeamsT3_M3_Gorkha_XY_ULS_1,M3,Gorkha,XY,1,Beams,Shear and torsion over the real strength of the hoops,beam_shear_expected,0.73391,13,287
+OutriggerBeamsT3_M3_Gorkha_XY_ULS_1,M3,Gorkha,XY,1,Columns,Strain of the confined concrete,column_core,0.1534,14,8
+OutriggerBeamsT3_M3_Gorkha_XY_ULS_1,M3,Gorkha,XY,1,Columns,Bending in both directions with axial force over the confined strength,both_axes_use,0.66903,25,193
+OutriggerBeamsT3_M3_Gorkha_XY_ULS_1,M3,Gorkha,XY,1,Columns,Axial force over 0.80 P0,axial_use,0.69715,2,1009
+OutriggerBeamsT3_M3_Gorkha_XY_ULS_1,M3,Gorkha,XY,1,Columns,Shear over the real strength of the hoops,column_shear_expected,0.38793,25,193
+OutriggerBeamsT3_M3_Gorkha_XY_ULS_1,M3,Gorkha,XY,1,Shear walls,Strain of the confined wall ends,wall_core,0.24958,1,6424
+OutriggerBeamsT3_M3_Gorkha_XY_ULS_1,M3,Gorkha,XY,1,Shear walls,Vertical concrete strain over 0.005,wall_aci_concrete,0.3334,1,6426
+OutriggerBeamsT3_M3_Gorkha_XY_ULS_1,M3,Gorkha,XY,1,Shear walls,Vertical bar strain over 0.01,wall_aci_bars,0.16827,1,8926
+OutriggerBeamsT3_M3_Gorkha_XY_ULS_1,M3,Gorkha,XY,1,Shear walls,"Shear of one pier, plate alone, with safety factors",wall_shear_pier,0.73852,13,"Y12_Z48-51.8_X6-12, plate alone"
+OutriggerBeamsT3_M3_Gorkha_XY_ULS_1,M3,Gorkha,XY,1,Shear walls,Residual shear in RC and jamb links over the RC reference,wall_concrete_share,0.75871,6,X6_Z20-22.5_X10-14
+OutriggerBeamsT3_M3_Gorkha_XY_ULS_1,M3,Gorkha,XY,1,Steel plates,Vertical strain over the wall limits,plate_strain,0.32993,1,X6_Z0-2.5_X6-8
+OutriggerBeamsT3_M3_Gorkha_XY_ULS_1,M3,Gorkha,XY,1,Steel plates,"Shear, with safety factor",plate_shear,0.28285,2,Y12_Z4-8_X6-12
+OutriggerBeamsT3_M3_Gorkha_XY_ULS_1,M3,Gorkha,XY,1,Coupling beams,Rotation over the start of strength loss,coupling_turn,0.14799,5,718
+OutriggerBeamsT3_M3_Gorkha_XY_ULS_1,M3,Gorkha,XY,1,Braces,Shortening over the limit,brace_shortening,0.27368,13,1232
+OutriggerBeamsT3_M3_Gorkha_XY_ULS_1,M3,Gorkha,XY,1,Braces,Extension over the limit,brace_extension,0.07813,13,1233
+OutriggerBeamsT3_M3_Gorkha_XY_ULS_1,M3,Gorkha,XY,1,Storeys,Drift over 2.5 %,drift,0.38528,21,Y
+OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,M4,Loma Prieta,XY,1,Beams,Strain of the confined concrete,beam_core,0.30954,19,315
+OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,M4,Loma Prieta,XY,1,Beams,Shear and torsion over the real strength of the hoops,beam_shear_expected,0.70957,22,471
+OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,M4,Loma Prieta,XY,1,Columns,Strain of the confined concrete,column_core,0.14136,1,1075
+OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,M4,Loma Prieta,XY,1,Columns,Bending in both directions with axial force over the confined strength,both_axes_use,0.62791,25,193
+OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,M4,Loma Prieta,XY,1,Columns,Axial force over 0.80 P0,axial_use,0.63461,4,1147
+OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,M4,Loma Prieta,XY,1,Columns,Shear over the real strength of the hoops,column_shear_expected,0.41719,25,200
+OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,M4,Loma Prieta,XY,1,Shear walls,Strain of the confined wall ends,wall_core,0.24136,1,9568
+OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,M4,Loma Prieta,XY,1,Shear walls,Vertical concrete strain over 0.005,wall_aci_concrete,0.38373,1,9562
+OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,M4,Loma Prieta,XY,1,Shear walls,Vertical bar strain over 0.01,wall_aci_bars,0.17518,1,6414
+OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,M4,Loma Prieta,XY,1,Shear walls,"Shear of one pier, plate alone, with safety factors",wall_shear_pier,0.66399,6,"Y12_Z20-24_X6-12, plate alone"
+OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,M4,Loma Prieta,XY,1,Shear walls,Residual shear in RC and jamb links over the RC reference,wall_concrete_share,0.73608,2,X12_Z4-6.5_X10-14
+OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,M4,Loma Prieta,XY,1,Steel plates,Vertical strain over the wall limits,plate_strain,0.37889,1,X12_Z0-2.5_X10-14
+OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,M4,Loma Prieta,XY,1,Steel plates,"Shear, with safety factor",plate_shear,0.29033,10,X12_Z36-38.5_X6-8
+OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,M4,Loma Prieta,XY,1,Coupling beams,Rotation over the start of strength loss,coupling_turn,0.17196,4,594
+OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,M4,Loma Prieta,XY,1,Braces,Shortening over the limit,brace_shortening,0.11406,13,1286
+OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,M4,Loma Prieta,XY,1,Braces,Extension over the limit,brace_extension,0.00583,13,1287
+OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,M4,Loma Prieta,XY,1,Dampers,"Force over the rating, with margins",damper_force,0.72613,13,Y
+OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,M4,Loma Prieta,XY,1,Dampers,"Stroke over the rating, with margins",damper_stroke,0.31734,13,Y
+OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,M4,Loma Prieta,XY,1,Storeys,Drift over 2.5 %,drift,0.36589,22,Y
+OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,M5,Gorkha,XY,1,Beams,Strain of the confined concrete,beam_core,0.32348,13,287
+OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,M5,Gorkha,XY,1,Beams,Shear and torsion over the real strength of the hoops,beam_shear_expected,0.70707,13,287
+OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,M5,Gorkha,XY,1,Columns,Strain of the confined concrete,column_core,0.14767,1,1010
+OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,M5,Gorkha,XY,1,Columns,Bending in both directions with axial force over the confined strength,both_axes_use,0.58376,14,8
+OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,M5,Gorkha,XY,1,Columns,Axial force over 0.80 P0,axial_use,0.76349,2,1009
+OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,M5,Gorkha,XY,1,Columns,Shear over the real strength of the hoops,column_shear_expected,0.40434,14,48
+OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,M5,Gorkha,XY,1,Shear walls,Strain of the confined wall ends,wall_core,0.2466,1,6424
+OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,M5,Gorkha,XY,1,Shear walls,Vertical concrete strain over 0.005,wall_aci_concrete,0.32641,1,6426
+OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,M5,Gorkha,XY,1,Shear walls,Vertical bar strain over 0.01,wall_aci_bars,0.16992,1,8927
+OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,M5,Gorkha,XY,1,Shear walls,"Shear of one pier, plate alone, with safety factors",wall_shear_pier,0.75857,25,"Y12_Z95.8-99.6_X6-12, plate alone"
+OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,M5,Gorkha,XY,1,Shear walls,Residual shear in RC and jamb links over the RC reference,wall_concrete_share,0.72671,6,X6_Z20-22.5_X10-14
+OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,M5,Gorkha,XY,1,Steel plates,Vertical strain over the wall limits,plate_strain,0.32329,1,X6_Z0-2.5_X6-8
+OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,M5,Gorkha,XY,1,Steel plates,"Shear, with safety factor",plate_shear,0.30992,2,Y12_Z4-8_X6-12
+OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,M5,Gorkha,XY,1,Coupling beams,Rotation over the start of strength loss,coupling_turn,0.19354,5,718
+OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,M5,Gorkha,XY,1,Braces,Shortening over the limit,brace_shortening,0.21503,13,1232
+OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,M5,Gorkha,XY,1,Braces,Extension over the limit,brace_extension,0.02143,13,1233
+OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,M5,Gorkha,XY,1,Storeys,Drift over 2.5 %,drift,0.35656,18,Y
+OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Beams,Strain of the confined concrete,beam_core,0.30867,13,287
+OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Beams,Shear and torsion over the real strength of the hoops,beam_shear_expected,0.65743,22,471
+OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Columns,Strain of the confined concrete,column_core,0.14458,1,1010
+OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Columns,Bending in both directions with axial force over the confined strength,both_axes_use,0.53268,14,8
+OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Columns,Axial force over 0.80 P0,axial_use,0.74191,2,1009
+OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Columns,Shear over the real strength of the hoops,column_shear_expected,0.35111,14,48
+OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Shear walls,Strain of the confined wall ends,wall_core,0.25802,1,6424
+OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Shear walls,Vertical concrete strain over 0.005,wall_aci_concrete,0.34057,1,6426
+OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Shear walls,Vertical bar strain over 0.01,wall_aci_bars,0.1703,1,8926
+OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Shear walls,"Shear of one pier, plate alone, with safety factors",wall_shear_pier,0.6941,6,"Y12_Z20-24_X6-12, plate alone"
+OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Shear walls,Residual shear in RC and jamb links over the RC reference,wall_concrete_share,0.7031,6,X6_Z20-22.5_X10-14
+OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Steel plates,Vertical strain over the wall limits,plate_strain,0.33737,1,X6_Z0-2.5_X6-8
+OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Steel plates,"Shear, with safety factor",plate_shear,0.29363,2,Y12_Z4-8_X6-12
+OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Coupling beams,Rotation over the start of strength loss,coupling_turn,0.11761,5,718
+OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Braces,Shortening over the limit,brace_shortening,0.06301,13,1286
+OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Braces,Extension over the limit,brace_extension,0.0,25,1308
+OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Dampers,"Force over the rating, with margins",damper_force,0.81612,25,Y
+OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Dampers,"Stroke over the rating, with margins",damper_stroke,0.31235,25,Y
+OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Storeys,Drift over 2.5 %,drift,0.37095,19,Y

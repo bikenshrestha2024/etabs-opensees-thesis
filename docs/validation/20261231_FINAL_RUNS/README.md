@@ -63,10 +63,14 @@ Tables: [Members.csv](Members.csv), [Strengths.csv](Strengths.csv), [Settings.cs
 - Coupling beams: rotation of the hinge, [Naish et al. 2013](https://doi.org/10.14359/51686161), Table 5, p. 1074. Braces: shortening after buckling and extension after yield, ANSI/AISC 342-22 Table C3.4, pp. 38–39. Dampers: force and stroke with the design margins.
 - Drift: 2.5 % at ULS, NBC 105:2025 main code §5.5.3, p. 37.
 
+## Members in the finished runs
+
+[Results.md](Results.md) has the largest value of every check so far, [Results.csv](Results.csv) one column for each earthquake and direction, and [Checks.csv](Checks.csv) every run. `check_runs.py` adds each finished run once and only reads the run folders.
+
 ## Start, pause, results
 
-- The run form **Live NLTHA trials** shows the queue as **Final sizes** and has the buttons to hold and continue it. No black window opens.
-- `Start_Queue.cmd` in the run folder `OutriggerBeams/T3/Nonlinear_M0_M6` goes on after a restart of the PC. Finished runs are never repeated. A run that was lost by a restart is listed as stopped, and it is not started again by itself.
+- The first tab of **Live NLTHA trials** is the [run queue](../../source/components/ui/run_queue.py.md): all earthquakes in YX and XY, the order, start, pause and resume for one run or all, and the data of each run. No black window opens.
+- `Start_Queue.cmd` in the run folder `OutriggerBeams/T3/Nonlinear_M0_M6` goes on after a restart of the PC. Finished runs are never repeated. A run that was lost by a restart is listed as stopped, and it is not started again by itself. **Start next** in the form starts it again and keeps the old folder.
 - Every finished run goes to [QuickResults](QuickResults) with page, tables and figures, and its ZIP, Excel and Word files go to the GitHub release. After each finished set the page of the earthquake shows M0 to M6 side by side.
 
 ```
@@ -74,4 +78,5 @@ python -B docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_setup.py <outputs> 
 python -B docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_queue.py <outputs> --final
 python -B docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_publish.py <outputs> --final --watch
 python -B docs/validation/20261231_FINAL_RUNS/verify_members.py <outputs>
+python -B docs/validation/20261231_FINAL_RUNS/check_runs.py <outputs>
 ```

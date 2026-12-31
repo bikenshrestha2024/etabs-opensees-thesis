@@ -1096,6 +1096,7 @@ Date,Editor,Model,Title,Path
 2026-12-31,Claude Code,Claude Opus 5.6,Check the finished M1 and M3 Gorkha XY runs of Trial 3 and confirm the brace and plate sizes,engineering/agent_edits/2026-12-31/20261231_M1_M3_FINISHED.json
 2026-12-31,Claude Code,Claude Opus 5.6,"Give every factor of the finished Trial 3 nonlinear runs with confined and real strengths, and review beams, columns, walls, plates, couplin",engineering/agent_edits/2026-12-31/20261231_NONLINEAR_STRENGTH.json
 2026-12-31,Claude Code,UNKNOWN,Adopt the stronger studs and welds for the 55 mm wall plate in storeys 1 to 5,engineering/agent_edits/2026-12-31/20261231_PLATE55_CONNECTORS.json
+2026-12-31,Claude Code,UNKNOWN,"Show every run of the final sizes in the form, with order, start, pause, resume, hibernate and the data of each run, and check the members o",engineering/agent_edits/2026-12-31/20261231_RUN_QUEUE_TAB.json
 2026-12-31,Claude Code,Claude Opus 5.6,"Six hoop legs of 16 mm at 100 mm instead of four in the 28 beams of storey 13 above the braces, the same in M0 to M6. Check whether the draw",engineering/agent_edits/2026-12-31/20261231_SIX_LEGS.json
 2026-12-31,Claude Code,UNKNOWN,"Linear check of layout M5 with steel braces 35 % stiffer, asked by the user",engineering/agent_edits/2026-12-31/20261231_STIFFER_BRACES.json
 2026-12-31,Claude Code,UNKNOWN,Add the statement on connections to the thesis and keep the model,engineering/agent_edits/2026-12-31/20261231_THESIS_CONNECTIONS.json

@@ -1,0 +1,547 @@
+"""The run list of the final sizes: every earthquake in XY and YX, the order, the pauses and the data of each run.
+
+The tab reads the files of the queue and writes only its choices (``run_order``). It starts no solver itself.
+
+[REF docs/source/components/ui/run_queue.py.md]
+"""
+from __future__ import annotations
+
+import csv
+import json
+from functools import lru_cache
+from pathlib import Path
+
+from components.nonlinear_time_history import peak_window
+from components.nonlinear_time_history.soil_c_nltha_suite import register_rows
+from components.ui import run_order, trial_runs
+from components.ui.trial_runs import QUEUE
+
+FINAL = Path(__file__).resolve().parents[2] / "docs/validation/20261231_FINAL_RUNS"
+PAGES = "docs/validation/20261231_FINAL_RUNS/QuickResults/Runs"
+EARLIER = trial_runs.T3_CRITICAL                                              # the seven XY runs with these sizes from before the queue
+PACE_H = .6                                                                   # hours for one second of shaking with four runs together
+STATES = ("RUNNING", "STOPPED", "WAITING", "REMOVED", "DONE")
+SHOW = {"All runs": STATES, "Remaining": ("RUNNING", "STOPPED", "WAITING"), "Running": ("RUNNING",), "Waiting": ("WAITING",), "Finished": ("DONE",),
+        "Ended early": ("STOPPED",), "Removed": ("REMOVED",)}
+WORDS = dict(RUNNING="Running", STOPPED="Ended early", WAITING="Waiting", REMOVED="Removed", DONE="Finished")
+COLUMNS = {"Order": 48, "Layout": 52, "Earthquake": 96, "Direction": 66, "Part": 42, "Seconds of the record": 142, "State": 92, "Time s": 86, "Left h": 52,
+           "Highest use": 82, "Deciding check": 170, "Drift X %": 66, "Drift Y %": 66, "GitHub": 58}
+GROUPS = ("All data", "Earthquake", "Analysis", "Concrete", "Walls", "Coupling beams", "Braces", "Dampers", "Recorders", "Sizes", "Results", "Files")
+
+
+def board(root):
+    """The runs with state and place: working ones, lost ones, the waiting ones in their order, removed and finished ones. [REF docs/source/components/ui/run_queue.py.md]"""
+    try:
+        rows = json.loads((Path(root) / "Queue.json").read_bytes())["runs"]
+        by_name = {r["name"]: dict(r, place="") for r in rows}
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+    saved = run_order.read(root)
+    rows = [by_name[n] for n in run_order.arranged(list(by_name), saved["order"])]
+    for r in rows:
+        if r["state"] in ("WAITING", "REMOVED"):                              # the choice counts at once, also before the queue program has read it
+            r["state"] = "REMOVED" if r["name"] in saved["removed"] else "WAITING"
+    for place, r in enumerate((r for r in rows if r["state"] == "WAITING"), 1):
+        r["place"] = place
+    return sorted(rows, key=lambda r: STATES.index(r["state"]))
+
+
+def finished_before(outputs):
+    """The finished runs with the same sizes from before the queue. They are not repeated. [REF docs/source/components/ui/run_queue.py.md]"""
+    root, rows = Path(outputs, EARLIER), []
+    for file in sorted(root.glob("Runs/*/Finished.json")):
+        try:
+            job = json.loads((file.parent / "Identity.json").read_bytes())["job"]
+            plan = job["plan"]
+            rows.append(dict(name=file.parent.name, layout=job["layout"], event=plan["event"], orientation=plan["orientation"], part=plan["peak_part"], length_s=plan["duration_s"],
+                             state="DONE", place="", root=root))
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+    return rows
+
+
+def checks(path):
+    """Highest use of all members in each run, and the checks over the limit. [REF docs/validation/20261231_FINAL_RUNS/check_runs.py]"""
+    found = {}
+    try:
+        with Path(path).open(encoding="utf-8", newline="") as f:
+            for r in csv.DictReader(f):
+                run = found.setdefault((r["layout"], r["event"], r["direction"], int(r["part"])), dict(highest_use=0., highest_check="", above=[]))
+                use, title = float(r["use"]), f"{r['member']}: {r['compared']}"
+                if use > run["highest_use"]:
+                    run.update(highest_use=round(use, 2), highest_check=title)
+                if use > 1:
+                    run["above"].append(title)
+    except OSError:
+        pass
+    return found
+
+
+def shown(row, event="", direction="", layout="", show=""):
+    """True for a run that fits the filters. ``All`` or an empty choice keeps every run. [REF docs/source/components/ui/run_queue.py.md]"""
+    fits = lambda wanted, value: wanted in ("", "All", value)
+    return fits(event, row["event"]) and fits(direction, row["orientation"]) and fits(layout, row["layout"]) and row["state"] in SHOW.get(show, STATES)
+
+
+def hours_left(rows, workers):
+    """Hours until the working and waiting runs are finished, from the pace of the working ones. [REF docs/source/components/ui/run_queue.py.md]"""
+    paces = [r["pace"] for r in rows if r.get("pace")]
+    pace = sum(paces) / len(paces) if paces else PACE_H
+    hours = sum(r["left_h"] if r.get("left_h") is not None else pace * r["length_s"] for r in rows if r["state"] in ("RUNNING", "WAITING"))
+    return hours / workers
+
+
+def _pair(event, way):
+    """The registered records in X and in Y. In YX the second component acts in X."""
+    records = register_rows()
+    return [records[event, c] for c in ("AB" if way == "XY" else "BA")]
+
+
+def earthquake_rows(event, way, part):
+    """Record, scale and calculated seconds of one run. [REF docs/source/components/ui/run_queue.py.md]"""
+    x, y = _pair(event, way)
+    pieces = peak_window.pieces(event, way)
+    start, length = pieces[part - 1]
+    name = lambda r: f"component {r['component']}, {Path(r['source_filename']).stem.removeprefix('Matched_')}"
+    fit = lambda r: f"mean difference {r['mean_abs_conditional_psa_error_percent']} %, largest {r['max_abs_conditional_psa_error_percent']} %"
+    rows = [("Event", event), ("Direction", f"{way} (one direction pair, NBC 105:2025 main code §9.3.2.3(c), p. 47)"),
+            ("Record in X", name(x)), ("Record in Y", name(y)),
+            ("Largest acceleration in X", f"{float(x['matched_pga_g']):.3f} g"), ("Largest acceleration in Y", f"{float(y['matched_pga_g']):.3f} g"),
+            ("Fit of X to the NBC spectrum", fit(x)), ("Fit of Y to the NBC spectrum", fit(y)),
+            ("Whole record", f"{max(float(r['matched_end_time_s']) for r in (x, y)):.2f} s, step {x['matched_dt_s']} s"),
+            ("Calculated seconds", f"{start:g} to {start + length:g} s ({length:g} s, part {part} of {len(pieces)})"),
+            ("Site", "soil C, Z = 0.35, I = 1.0 (NBC 105:2025 main code §4.1, pp. 22–24)")]
+    return [("Earthquake", item, value) for item, value in rows]
+
+
+@lru_cache(maxsize=7)
+def braces(layout):
+    """Number of steel braces in a layout, from the member check before the first run. [REF docs/validation/20261231_FINAL_RUNS/verify_members.py]"""
+    with (FINAL / "Members.csv").open(encoding="utf-8-sig", newline="") as f:
+        return next(int(r["braces"]) for r in csv.DictReader(f) if r["layout"] == layout)
+
+
+def model_rows(folder):
+    """Settings of one run from its own files: analysis, concrete, walls, coupling beams, braces, dampers, recorders. [REF docs/source/components/ui/run_queue.py.md]"""
+    card = json.loads((Path(folder) / "Inputs.json").read_bytes())
+    run = json.loads((Path(folder) / "Nonlinear_RC_Config.json").read_bytes())
+    plan, legs = card["plan"], [d for d in card["devices"] if d["kind"] == "FVD"]
+    yes = lambda value: "yes" if value else "no"
+    confined = lambda core: "nonlinear fibre sections, confined core" if core == "CONFINED" else f"core {core}"
+    rows = [("Analysis", "Limit state", plan["limit_state"]), ("Analysis", "Time step", f"{run['dt_s']:g} s"), ("Analysis", "Convergence tolerance", f"{run['convergence_tolerance']:g}"),
+            ("Analysis", "Inherent damping", f"{100 * run['inherent_damping_ratio']:g} %"), ("Analysis", "Modes", str(plan["modes"])), ("Analysis", "Scale of the record", f"{plan.get('scale', 1):g}"),
+            ("Analysis", "Solution strategy", str(run.get("recovery_strategy", ""))), ("Analysis", "Gravity and P-Delta", "1.0 D + 1.0 L first, P-Delta included"),
+            ("Concrete", "Beams and columns", f"beams: {confined(plan['beam_core'])}; columns: {confined(plan['column_core'])}"),
+            ("Concrete", "Material", str(run.get("column_core_model", ""))),
+            ("Walls", "Walls", "nonlinear, confined ends" if run.get("nonlinear_walls") else "linear"), ("Walls", "Confined ends", "all wall ends" if plan.get("wall_boundaries") == "ALL_ENDS" else str(plan.get("wall_boundaries", ""))),
+            ("Coupling beams", "Model", f"beam elements with end hinges, pinching {run['coupling_beam_hinge_pinching'].lower()}"),
+            ("Coupling beams", "Hinge stiffness factor", f"{run['coupling_beam_hinge_stiffness_factor']:g}"),
+            ("Braces", "Number", str(braces(card["layout"])) if braces(card["layout"]) else f"none in {card['layout']}"),
+            ("Recorders", "All member forces and deformations", yes(run["full_recorders"])), ("Recorders", "Member histories", yes(run["member_histories"])), ("Recorders", "Energy balance", yes(run["energy_balance"])),
+            ("Files", "Model", run["expected_model_sha256"][:12]), ("Files", "Bars", run["expected_reinforcement_sha256"][:12])]
+    if braces(card["layout"]):
+        rows.append(("Braces", "Model", "buckling and yielding" if run["brace_model"] == "BUCKLING" else run["brace_model"]))
+    if legs:
+        p = legs[0]["parameters"]
+        rows += [("Dampers", "Number", str(len(legs))), ("Dampers", "Damping constant Cd", f"{p['Cd']:,g} kN/(m/s)^α"), ("Dampers", "Exponent", f"α = {p['alpha']:g}"),
+                 ("Dampers", "Stiffness", f"{p['K']:,.0f} kN/m"), ("Dampers", "Rated", "3,000 kN and ±125 mm")]
+    else:
+        rows.append(("Dampers", "Number", f"none in {card['layout']}"))
+    return rows
+
+
+def strength_rows(path=FINAL / "Strengths.csv"):
+    """Cylinder strength without and with the hoops, as used in the runs. [REF docs/source/components/ui/run_queue.py.md]"""
+    with Path(path).open(encoding="utf-8-sig", newline="") as f:
+        return [("Concrete", r["element"], f"M{r['cube_MPa']}: {r['unconfined_cylinder_MPa']} MPa plain, {r['confined_low_MPa']} to {r['confined_high_MPa']} MPa confined, "
+                                           f"limit strain {r['limit_strain_low']} to {r['limit_strain_high']}") for r in csv.DictReader(f)]
+
+
+def published(folder):
+    """The values of the finished runs by layout, earthquake, direction and part. [REF docs/source/components/ui/run_queue.py.md]"""
+    found = {}
+    for path in sorted(Path(folder).glob("*/Values.json")):
+        try:
+            v = json.loads(path.read_bytes())
+            found[v["layout"], v["event"], v["direction"], v["part"]] = v
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+    return found
+
+
+def result_rows(values):
+    """The saved peaks of a finished run. [REF docs/source/components/ui/run_queue.py.md]"""
+    words = lambda key: key.replace("_", " ").replace(" percent", " in %").replace(" kN", " in kN").replace(" mm", " in mm").replace(" rad", " in rad")
+    return [("Results", words(k)[:1].upper() + words(k)[1:], f"{v:,}" if isinstance(v, (int, float)) and not isinstance(v, bool) else str(v)) for k, v in values.items()
+            if isinstance(v, (int, float, str)) and k not in ("edition", "layout", "event", "direction", "part", "full_record", "model_sha256")]
+
+
+def envelope(values, columns):
+    """Lowest and highest value of each column of a drawing. [REF docs/source/components/ui/run_queue.py.md]"""
+    size = max(1, -(-len(values) // columns))
+    return [(min(values[k:k + size]), max(values[k:k + size])) for k in range(0, len(values), size)]
+
+
+@lru_cache(maxsize=16)
+def acceleration(path):
+    """Acceleration of a matched record in g. [REF docs/source/components/ui/run_queue.py.md]"""
+    out = []
+    for text in Path(path).read_text(encoding="utf-8", errors="replace").splitlines():
+        try:
+            _, g = map(float, text.split())
+        except ValueError:                                                    # the lines above the numbers
+            continue
+        out.append(g)
+    return tuple(out)
+
+
+def data_folder(root, row):
+    """The files of the run, else of its preparation, else of another run of the same layout. The building is the same in all of them. [REF docs/source/components/ui/run_queue.py.md]"""
+    for pattern in (f"Runs/{row['name']}/M?_*", f"Prepared/{row['name']}/M?_*", f"Prepared/*_{row['layout']}_*/M?_*"):
+        found = next((p for p in sorted(Path(root).glob(pattern)) if (p / "Nonlinear_RC_Config.json").is_file()), None)
+        if found:
+            return found
+    return None
+
+
+class RunQueue:
+    """Table, buttons and data of the queue in the run form. [REF docs/source/components/ui/run_queue.py.md]"""
+
+    def __init__(self, book, outputs, pool=None):
+        import tkinter as tk
+        from tkinter import ttk
+
+        self.outputs, self.root, self.pool = Path(outputs), Path(outputs, QUEUE), pool
+        self.rows, self.live, self.values, self.sizes, self.pages, self.left = [], {}, {}, {}, {}, ""
+        self.box = box = ttk.Frame(book, name="run_queue", padding=(0, 6))
+        self.note = ttk.Label(box, foreground="#8d4100", wraplength=1300, text="Select a run to see its data. Hold Ctrl or Shift to select more than one.")
+        self.note.pack(fill="x", pady=(2, 4))
+        tools = ttk.Frame(box)
+        tools.pack(fill="x")
+
+        def section(title, *buttons):
+            frame = ttk.LabelFrame(tools, text=title, padding=(5, 2))
+            frame.pack(side="left", padx=(0, 6), pady=(0, 4), fill="y")
+            made = [ttk.Button(frame, text=name, width=max(6, len(name) + (4 if name == "Start queue" else 1)), command=lambda c=call: self.do(c)) for name, call in buttons]
+            for button in made:
+                button.pack(side="left", padx=1)
+            return frame, made
+
+        first, (self.main,) = section("1  Queue", ("Start queue", self.press))
+        ttk.Label(first, text="together").pack(side="left", padx=(6, 2))
+        self.workers = ttk.Combobox(first, state="readonly", width=3, values=[str(k) for k in range(1, run_order.MOST + 1)])
+        self.workers.pack(side="left")
+        self.workers.bind("<<ComboboxSelected>>", lambda e: self.do(self.set_workers))
+        section("2  All runs", ("Pause all", lambda: self.pause_all(True)), ("Resume all", lambda: self.pause_all(False)))
+        section("3  Selected run", ("Start next", self.start_selected), ("Pause", lambda: self.pause(True)), ("Resume", lambda: self.pause(False)))
+        section("4  Order", ("First", lambda: self.shift("first")), ("Up", lambda: self.shift("up")), ("Down", lambda: self.shift("down")), ("Last", lambda: self.shift("last")),
+                ("Remove", self.remove), ("Put back", self.put_back))
+        section("5  Files", ("Run folder", self.folder))
+        filters = ttk.Frame(box)
+        filters.pack(fill="x", pady=(2, 4))
+        for name, options in (("Earthquake", ("All", *dict.fromkeys(e for e, _, _ in peak_window.RUN_ORDER))), ("Direction", ("All", "YX", "XY")),
+                              ("Layout", ("All", *(f"M{k}" for k in range(7)))), ("Show", tuple(SHOW))):
+            ttk.Label(filters, text=name).pack(side="left", padx=(0, 3))
+            self.values[name] = tk.StringVar(box, options[0])
+            choice = ttk.Combobox(filters, textvariable=self.values[name], values=options, state="readonly", width=12)
+            choice.pack(side="left", padx=(0, 10))
+            choice.bind("<<ComboboxSelected>>", lambda e: self.fill())
+        self.count = ttk.Label(filters, foreground="#435a66")
+        self.count.pack(side="left")
+        halves = ttk.Panedwindow(box, orient="vertical")
+        halves.pack(fill="both", expand=True)
+
+        def tree(parent, columns, height, **more):
+            frame = ttk.Frame(parent)
+            made = ttk.Treeview(frame, columns=tuple(columns), show="headings", height=height, **more)
+            for name, width in columns.items():
+                made.heading(name, text=name)
+                made.column(name, width=width, minwidth=width, anchor="center" if len(columns) > 4 else "w", stretch=name in ("Deciding check", "Value"))
+            for way, side, fill, view in (("horizontal", "bottom", "x", made.xview), ("vertical", "right", "y", made.yview)):
+                bar = ttk.Scrollbar(frame, orient=way, command=view)
+                bar.pack(side=side, fill=fill)
+                made.configure(**{fill + "scrollcommand": bar.set})
+            made.pack(fill="both", expand=True)
+            return frame, made
+
+        top, self.table = tree(halves, COLUMNS, 12, selectmode="extended")
+        halves.add(top, weight=3)
+        for tag, back, front in (("RUNNING", "#dbf2ec", "#00594f"), ("PAUSED", "#fff0cb", "#7e3800"), ("STOPPED", "#fff0cb", "#7e3800"), ("DONE", "#edf5f8", "#1d3a46"), ("REMOVED", "#f2f2f2", "#777777"), ("OVER", "#fde4e1", "#8c1d18")):
+            self.table.tag_configure(tag, background=back, foreground=front)
+        self.table.bind("<<TreeviewSelect>>", lambda e: self.show())
+        low = ttk.Panedwindow(halves, orient="horizontal")
+        halves.add(low, weight=2)
+        self.canvas = tk.Canvas(low, background="white", highlightthickness=1, highlightbackground="#c9d6dc", width=620, height=210)
+        low.add(self.canvas, weight=3)
+        self.canvas.bind("<Configure>", lambda e: self.draw())
+        right = ttk.Frame(low)
+        low.add(right, weight=2)
+        pick = ttk.Frame(right)
+        pick.pack(fill="x")
+        ttk.Label(pick, text="Data used for this run").pack(side="left", padx=(6, 4))
+        self.group = ttk.Combobox(pick, state="readonly", values=GROUPS, width=16)
+        self.group.set(GROUPS[0])
+        self.group.pack(side="left")
+        self.group.bind("<<ComboboxSelected>>", lambda e: self.show())
+        frame, self.data = tree(right, {"Group": 96, "Item": 190, "Value": 330}, 8)
+        frame.pack(fill="both", expand=True, padx=(6, 0))
+
+    def do(self, action):
+        """Run a button and show what it could not do. [REF docs/source/components/ui/run_queue.py.md]"""
+        try:
+            self.say(action() or "")
+        except (ValueError, OSError) as error:
+            self.say(str(error))
+        self.reload()
+
+    def say(self, text):
+        """Show one line above the buttons. [REF docs/source/components/ui/run_queue.py.md]"""
+        self.note.configure(text=text)
+
+    def chosen(self):
+        """The selected runs in the order of the table. [REF docs/source/components/ui/run_queue.py.md]"""
+        names = self.table.selection()
+        if not names:
+            raise ValueError("Select one or more runs in the table first.")
+        return [r for r in self.rows if r["name"] in names]
+
+    def press(self):
+        """Start, hold or continue the queue. [REF docs/source/components/ui/run_queue.py.md]"""
+        return trial_runs.press_queue(self.outputs, self.main.cget("text"))
+
+    def set_workers(self):
+        """Change the number of runs at the same time. [REF docs/source/components/ui/run_queue.py.md]"""
+        run_order.change(self.root, workers=int(self.workers.get()))
+        return f"Up to {self.workers.get()} runs together. A new one starts only when enough memory is free."
+
+    def pause_all(self, paused):
+        """Pause or resume everything. No program is closed. [REF docs/source/components/ui/run_queue.py.md]"""
+        setup = run_order.pause_all(self.root, [r["name"] for r in self.rows if r["state"] == "RUNNING"], paused)
+        if not paused:
+            return "All runs go on."
+        return "All runs pause at their next step, and nothing new starts. Keep the PC on or hibernate it." + (f" {len(setup)} run(s) still build the model and pause at their first step." if setup else "")
+
+    def pause(self, paused):
+        """Pause or resume the selected runs. [REF docs/source/components/ui/run_queue.py.md]"""
+        rows = self.chosen()
+        if any(r["state"] != "RUNNING" for r in rows):
+            raise ValueError("Select runs that work now.")
+        for r in rows:
+            run_order.pause(self.root, r["name"], paused)
+        return "The run pauses at its next step and keeps its place." if paused else "The run goes on."
+
+    def start_selected(self):
+        """Put the selected runs at the front. [REF docs/source/components/ui/run_queue.py.md]"""
+        try:
+            rows = self.chosen()
+            run_order.start_next(self.root, [r["name"] for r in self._queued()], [r["name"] for r in rows], {r["name"]: r["state"] for r in rows})
+        except ValueError as error:
+            self.say(str(error))
+            return str(error)
+        self.reload()
+        return "These runs start next, as soon as a place and enough memory are free."
+
+    def _queued(self):
+        """The runs in the order of the queue."""
+        by_name = {r["name"]: r for r in self.rows}
+        return [by_name[n] for n in run_order.arranged(list(by_name), run_order.read(self.root)["order"])]
+
+    def _waiting(self):
+        rows = self.chosen()
+        if any(r["state"] != "WAITING" for r in rows):
+            raise ValueError("Select waiting runs. Working runs keep their place, and you can pause them.")
+        return [r["name"] for r in rows]
+
+    def shift(self, move):
+        """Move the selected waiting runs. [REF docs/source/components/ui/run_queue.py.md]"""
+        chosen = self._waiting()
+        run_order.change(self.root, order=run_order.moved([r["name"] for r in self._queued() if r["state"] == "WAITING"], chosen, move))
+        self.reload()
+
+    def remove(self, sure=None):
+        """Take waiting runs out of the queue. [REF docs/source/components/ui/run_queue.py.md]"""
+        from tkinter import messagebox
+
+        chosen = self._waiting()
+        ask = sure or (lambda text: messagebox.askyesno("Remove from queue", text, parent=self.box))
+        if not ask(f"Take {len(chosen)} waiting run(s) out of the queue?\n\nNothing is deleted. Put back returns them."):
+            return None
+        run_order.change(self.root, removed=[*run_order.read(self.root)["removed"], *chosen])
+        self.reload()
+        return "Removed. Put back returns them to their place."
+
+    def put_back(self):
+        """Return removed runs to their place. [REF docs/source/components/ui/run_queue.py.md]"""
+        chosen = {r["name"] for r in self.chosen()}
+        saved = run_order.read(self.root)["removed"]
+        if not chosen & set(saved):
+            raise ValueError("Select removed runs. Choose Removed in the Show list to see them.")
+        run_order.change(self.root, removed=[n for n in saved if n not in chosen])
+        return "Back in the queue."
+
+    def folder(self):
+        """Open the folder of the selected run. [REF docs/source/components/ui/run_queue.py.md]"""
+        from components.ui.output_folder import open_folder
+
+        r = self.chosen()[0]
+        folder = r.get("root", self.root) / "Runs" / r["name"]
+        if not folder.is_dir():
+            raise ValueError("This run has not started yet, so it has no folder.")
+        open_folder(folder, parent=self.box.winfo_toplevel(), title="Run folder")
+
+    def update(self, live):
+        """Take the progress of the working runs, by name of the run. [REF docs/source/components/ui/run_queue.py.md]"""
+        self.live = live
+        self.reload()
+
+    def reload(self):
+        """Read the queue again. [REF docs/source/components/ui/run_queue.py.md]"""
+        self.rows = board(self.root)
+        listed = {r["name"] for r in self.rows}
+        self.rows += [r for r in finished_before(self.outputs) if r["name"] not in listed]
+        self.pages = {**published(FINAL / "QuickResults/Runs"), **published(self.root / "Site" / PAGES)}
+        self.members = checks(FINAL / "Checks.csv")                           # the full member check goes before the page of the run
+        for key, found in self.members.items():
+            self.pages[key] = {**self.pages.get(key, {}), **found}
+        for r in self.rows:
+            now = self.live.get(r["name"], {}) if r["state"] == "RUNNING" else {}
+            try:
+                r["left_h"] = float(now["Left h"])
+                reached, end = (float(v) for v in now["Time s"].split("/"))
+                r["pace"] = r["left_h"] / (end - reached)
+            except (KeyError, ValueError, ZeroDivisionError):
+                r["left_h"] = r["pace"] = None
+        state = trial_runs.queue_state(self.outputs)
+        places = run_order.read(self.root)["workers"] or 4
+        self.workers.set(str(places))
+        hours = hours_left(self.rows, places)
+        self.left = f"about {hours / 24:.1f} days left with {places} together" if hours > 48 else f"about {hours:.0f} h left with {places} together" if hours else ""
+        self.main.configure(text=state and state[1] or "Hold new runs")
+        self.main.state(["!disabled" if state and state[1] else "disabled"])
+        self.fill()
+
+    def cells(self, r):
+        """The table row and the colour of one run. [REF docs/source/components/ui/run_queue.py.md]"""
+        start, length = peak_window.pieces(r["event"], r["orientation"])[r["part"] - 1]
+        now = self.live.get(r["name"], {}) if r["state"] == "RUNNING" else {}
+        done = self.pages.get((r["layout"], r["event"], r["orientation"], r["part"]), {}) if r["state"] == "DONE" else {}
+        word, tag = WORDS[r["state"]], "OVER" if done.get("above") else r["state"]
+        if "PAUSE" in now.get("Status", ""):
+            word, tag = "Paused" if now["Status"] == "PAUSED LIVE" else "Pausing", "PAUSED"
+        elif r["state"] == "RUNNING" and not now.get("Time s"):
+            word = "Building"
+        check = ("above: " + ", ".join(map(str, done["above"])) if done.get("above") else str(done.get("highest_check", ""))).replace("_", " ")
+        return (r["place"], r["layout"], r["event"], r["orientation"], r["part"], f"{start:g} to {start + length:g}", word,
+                now.get("Time s") or (f"{length:g} / {length:g}" if r["state"] == "DONE" else f"0 / {length:g}"), now.get("Left h", ""),
+                done.get("highest_use", ""), check, done.get("drift_X_percent", now.get("Drift X %", "")), done.get("drift_Y_percent", now.get("Drift Y %", "")),
+                "yes" if r.get("root") and done or next((self.root / "Published").glob(f"*_{r['layout']}_{r['event'].replace(' ', '-')}_{r['orientation']}_{r['part']}.json"), None) else ""), tag
+
+    def fill(self):
+        """Show the runs that fit the filters. [REF docs/source/components/ui/run_queue.py.md]"""
+        v = {k: s.get() for k, s in self.values.items()}
+        rows = [r for r in self.rows if shown(r, v["Earthquake"], v["Direction"], v["Layout"], v["Show"])]
+        names = {r["name"] for r in rows}
+        for key in self.table.get_children():
+            if key not in names:
+                self.table.delete(key)
+        for index, r in enumerate(rows):
+            values, tag = self.cells(r)
+            if self.table.exists(r["name"]):
+                self.table.item(r["name"], values=values, tags=(tag,))
+                self.table.move(r["name"], "", index)
+            else:
+                self.table.insert("", index, iid=r["name"], values=values, tags=(tag,))
+        self.count.configure(text=f"{len(rows)} of {len(self.rows)} runs shown, {sum(r['length_s'] for r in rows):.1f} s of shaking"
+                             + (f"   ·   whole queue: {self.left}" if self.left else ""))
+        if rows and not self.table.selection():
+            self.table.selection_set(rows[0]["name"])
+        self.show()
+
+    def focus(self):
+        """The run whose data are shown. [REF docs/source/components/ui/run_queue.py.md]"""
+        picked = self.table.selection()
+        return next((r for r in self.rows if picked and r["name"] == picked[0]), None)
+
+    def size_rows(self, r, folder):
+        """Sizes of all members, read in the background once per layout. [REF docs/source/components/ui/run_queue.py.md]"""
+        from components.ui import trial_sizes
+
+        if self.pool is None:
+            return []
+        job = self.sizes.setdefault(r["layout"], None) or self.pool.submit(trial_sizes._schedule, folder, self.outputs)
+        self.sizes[r["layout"]] = job
+        if not job.done():
+            return [("Sizes", "All members", "being read")]
+        try:
+            return [("Sizes", family, f"{size}, storeys {floors} ({number})") for family, size, floors, number in trial_sizes._summary(job.result()[1])]
+        except (OSError, ValueError, KeyError) as error:
+            return [("Sizes", "All members", f"not readable: {error}")]
+
+    def show(self):
+        """Fill the data list and the drawing for the selected run. [REF docs/source/components/ui/run_queue.py.md]"""
+        r = self.focus()
+        rows = []
+        if r:
+            rows = earthquake_rows(r["event"], r["orientation"], r["part"])
+            folder = data_folder(r.get("root", self.root), r)
+            if folder:
+                try:
+                    rows += model_rows(folder) + strength_rows()
+                except (OSError, ValueError, KeyError) as error:
+                    rows.append(("Files", "Settings", f"not readable: {error}"))
+                rows += self.size_rows(r, folder)
+                if r["name"] != folder.parent.name:
+                    rows.append(("Files", "Source", "the prepared files of the same layout. The run writes its own when it starts"))
+            rows += result_rows(self.pages.get((r["layout"], r["event"], r["orientation"], r["part"]), {}))
+        wanted = self.group.get()
+        rows = sorted((x for x in rows if wanted in (GROUPS[0], x[0])), key=lambda x: GROUPS.index(x[0]))
+        if rows != getattr(self, "listed", None):                             # a refresh keeps the place in the list
+            self.listed = rows
+            self.data.delete(*self.data.get_children())
+            for x in rows:
+                self.data.insert("", "end", values=x)
+        self.draw()
+
+    def draw(self):
+        """Both records over their whole length, with the calculated seconds marked. [REF docs/source/components/ui/run_queue.py.md]"""
+        canvas, r = self.canvas, self.focus()
+        canvas.delete("all")
+        width, height = canvas.winfo_width(), canvas.winfo_height()
+        if not r or width < 200 or height < 120:
+            return
+        pair = _pair(r["event"], r["orientation"])
+        total = max(float(x["matched_end_time_s"]) for x in pair)
+        start, length = peak_window.pieces(r["event"], r["orientation"])[r["part"] - 1]
+        left, right, top, bottom = 58, width - 12, 26, height - 24
+        at = lambda second: left + (right - left) * second / total
+        try:
+            reached = float(self.live.get(r["name"], {}).get("Time s", "").split("/")[0])
+        except ValueError:
+            reached = length if r["state"] == "DONE" else 0.
+        canvas.create_rectangle(at(start), top, max(at(start + length), at(start) + 2), bottom, fill="#d6e8f2", outline="")
+        if reached:
+            canvas.create_rectangle(at(start), top, max(at(start + reached), at(start) + 1), bottom, fill="#93c1d9", outline="")
+        canvas.create_text(left, 13, anchor="w", fill="#15576b", text=f"{r['layout']} {r['event']} {r['orientation']}: {start:g} to {start + length:g} s of {total:.1f} s are calculated"
+                           + (f", done to {start + reached:.2f} s" if reached else ""))
+        folder = data_folder(r.get("root", self.root), r)
+        records = None
+        try:
+            place = Path(json.loads((folder / "Nonlinear_RC_Config.json").read_bytes())["x_path"]).parent
+            records = [acceleration(place / x["source_filename"]) for x in pair]
+        except (OSError, ValueError, KeyError, TypeError):
+            canvas.create_text((left + right) / 2, (top + bottom) / 2, fill="#435a66", text="The record file is not on this PC.")
+        lane = (bottom - top) / 2
+        for k, (name, x) in enumerate(zip("XY", pair)):
+            middle, peak = top + lane * (k + .5), float(x["matched_pga_g"])
+            canvas.create_line(left, middle, right, middle, fill="#c9d6dc")
+            canvas.create_text(6, middle - 7, anchor="w", fill="#1d3a46", text=name, font=("Segoe UI", 10, "bold"))
+            canvas.create_text(6, middle + 8, anchor="w", fill="#435a66", text=f"±{peak:.2f} g", font=("Segoe UI", 8))
+            if records and records[k]:
+                step = float(x["matched_dt_s"])
+                pieces = envelope(records[k], max(int(at(len(records[k]) * step) - left), 1))
+                span = len(records[k]) * step / len(pieces)
+                for i, (low, high) in enumerate(pieces):
+                    place_x = at(i * span)
+                    canvas.create_line(place_x, middle - high / peak * lane * .45, place_x, middle - low / peak * lane * .45 + 1, fill="#15576b")
+        for k in range(6):
+            canvas.create_text(at(total * k / 5), bottom + 11, fill="#435a66", text=f"{total * k / 5:.0f} s", font=("Segoe UI", 8), anchor="w" if k == 0 else "e" if k == 5 else "center")

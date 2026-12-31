@@ -152,16 +152,16 @@ def _bend(job):
 FINAL_RUNS = "OutriggerBeams/T3/Critical"
 
 
-def final_runs(outputs):
+def final_runs(outputs, place=FINAL_RUNS):
     """The finished runs with the final sizes, in the form of ``columns52.sources``."""
     rows = []
-    for file in sorted((outputs / FINAL_RUNS / "Runs").glob("*/Finished.json")):
+    for file in sorted((outputs / place / "Runs").glob("*/Finished.json")):
         done = json.loads(file.read_bytes())
         job = json.loads((file.parent / "Identity.json").read_bytes())["job"]
         plan = job["plan"]
         history = file.parent / done["run"] / "NONLINEAR_RC" / plan["orientation"]
         columns = json.loads((history / "Member_History_Index.json").read_bytes())["columns"]
-        rows.append(dict(job=file.parent.name, variant="T3", layout=job["layout"], axis=plan["orientation"], event=plan["event"], finished_sha256=hashlib.sha256(file.read_bytes()).hexdigest(),
+        rows.append(dict(place=place, job=file.parent.name, variant="T3", layout=job["layout"], axis=plan["orientation"], event=plan["event"], finished_sha256=hashlib.sha256(file.read_bytes()).hexdigest(),
                          states=done["gate"]["accepted_states"], samples=(history / "Member_History.f32").stat().st_size // 4 // columns))
     return rows
 
@@ -170,7 +170,7 @@ def _load(outputs, run):
     sys.path[:0] = [str(HERE.parent / "20261230_REVIEW52")]
     import columns52 as old
 
-    old.LOCATIONS.setdefault("T3", FINAL_RUNS)
+    old.LOCATIONS["T3"] = run.get("place", FINAL_RUNS)
     return old, old.load(outputs, run)
 
 

@@ -361,6 +361,8 @@ def queue_state(outputs):
     parts = [f"{count['DONE']} of {len(rows)} finished", f"{published} on GitHub", f"{count['RUNNING']} running", f"{count['WAITING']} waiting"]
     if count["STOPPED"]:
         parts.append(f"{count['STOPPED']} ended without a result")
+    if removed := sum(r["state"] == "REMOVED" for r in rows):
+        parts.append(f"{removed} removed")
     text = "Queue M0–M6: " + ", ".join(parts) + "."
     waiting = next((r for r in rows if r["state"] == "WAITING"), None)
     if not waiting:
@@ -390,7 +392,24 @@ def hold_queue(outputs, held):
     else:
         if _critical_pending(outputs):
             raise ValueError("Reconcile the separate critical trials before releasing the common queue.")
+        if (mark.parent / "PAUSE_RUNS").exists():
+            raise ValueError("All runs are paused. Press Resume all.")
         mark.unlink(missing_ok=True)
+
+
+def press_queue(outputs, action):
+    """Do what the button of the queue says, if it still applies, and return a message. [REF docs/source/components/ui/trial_runs.py.md]"""
+    current = queue_state(outputs)
+    if not action or not current or current[1] != action:
+        return ""
+    if action != "Start queue":
+        hold_queue(outputs, action == "Hold new runs")
+        return "Working runs go on, and nothing new starts." if action == "Hold new runs" else "The queue goes on."
+    starter = Path(outputs, QUEUE, "Start_Queue.cmd")
+    if not starter.is_file():
+        raise ValueError("Start_Queue.cmd is missing in the folder of the queue.")
+    os.startfile(starter)                       # the queue is a program of its own and outlives this window
+    return "The queue starts."
 
 
 def runs(outputs):
@@ -417,7 +436,7 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
     from components.ui.studio_damped_nltha import COLUMNS, result_row
     from components.ui.studio_hibernate import add_hibernate_button
     from components.ui.output_folder import open_folder
-    from components.ui import damper_review, trial_comparison, trial_review, trial_sizes, trial_gorkha, trial_evidence62
+    from components.ui import damper_review, run_queue, trial_comparison, trial_review, trial_sizes, trial_gorkha, trial_evidence62
 
     if parent is not None:
         owner = parent.winfo_toplevel()
@@ -447,15 +466,18 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
     notice.pack(fill="x", pady=(8, 6))
     t3_text = ttk.Label(body, foreground="#09576b", wraplength=1120)
     line = ttk.Frame(body)
-    queue_text = ttk.Label(line, foreground="#09576b", wraplength=930)
+    queue_text = ttk.Label(line, foreground="#09576b", wraplength=1200)
     queue_text.pack(side="left", fill="x", expand=True)
-    queue_button = ttk.Button(line, command=lambda: queue_action())
+    foot = ttk.Label(body, foreground="#09576b")
+    foot.pack(side="bottom", fill="x", pady=(6, 0))
     book = ttk.Notebook(body)
     book.pack(fill="both", expand=True)
     split = ttk.Panedwindow(book, orient="vertical")
     panel = ttk.Frame(split)
     sizes = trial_sizes.SizePanel(split, outputs)
     comparison = trial_comparison.Comparison(book, outputs, sizes.pool)
+    queue_tab = run_queue.RunQueue(book, outputs, sizes.pool)
+    book.add(queue_tab.box, text="  Run queue · all earthquakes  ")
     book.add(comparison.box, text="  All running trials  ")
     gorkha = trial_gorkha.Members(book, outputs, sizes.pool)
     book.add(gorkha.box, text="  M5 Gorkha XY · All members  ")
@@ -479,8 +501,6 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
     grid.tag_configure("warning", background="#fff0cb", foreground="#7e3800")
     grid.tag_configure("live", background="#dbf2ec", foreground="#00594f")
     grid.pack(fill="both", expand=True)
-    foot = ttk.Label(body, foreground="#09576b")
-    foot.pack(fill="x", pady=(8, 2))
     folders = {}
     saved_runs = {}
     reports = trial_review.Catalogue()
@@ -519,6 +539,7 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
         gorkha.checks()
     win.show_gorkha_checks = show_gorkha_checks
     win.show_dampers = lambda: book.select(dampers.box)
+    win.show_queue = lambda: book.select(queue_tab.box)
     win.show_member_review = lambda: book.select(findings.box)
     win.show_sizing = findings._sizes
 
@@ -552,7 +573,7 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
             open_folder(folder, parent=win, title="Trial folder")
 
     def show_queue():
-        t3 = _t3_summary(outputs)
+        t3 = _t3_summary(outputs) if _critical_pending(outputs) else ""       # finished runs are in the run queue tab
         if t3:
             t3_text.configure(text=t3)
             t3_text.pack(fill="x", pady=(0, 6), before=book)
@@ -563,31 +584,7 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
             line.pack_forget()
             return
         queue_text.configure(text=f"{QUEUE_NAME}   ·   " + state[0])
-        queue_button.configure(text=state[1])
-        if state[1]:
-            queue_button.pack(side="right")
-        else:
-            queue_button.pack_forget()
         line.pack(fill="x", pady=(0, 6), before=book)
-
-    def queue_action():
-        action = queue_button.cget("text")
-        current = queue_state(outputs)
-        if not current or current[1] != action:
-            show_queue()
-            return
-        if action == "Start queue":
-            starter = Path(outputs, QUEUE, "Start_Queue.cmd")
-            if starter.is_file():
-                os.startfile(starter)               # the queue is a program of its own and outlives this window
-            else:
-                foot.configure(text="Start_Queue.cmd is missing in the folder of the queue.")
-        elif action:
-            try:
-                hold_queue(outputs, action == "Hold new runs")
-            except ValueError as exc:
-                foot.configure(text=str(exc))
-        show_queue()
 
     def refresh(*, force=False):
         show_queue()
@@ -599,7 +596,7 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
             if progress:
                 note += "   |   " + progress
             notice.configure(text=note, foreground="#8d4100" if "Keep" in note else "#09576b")
-            rows, active, states, damped = [], [], {}, []
+            rows, active, states, damped, queued = [], [], {}, [], {}
             for name, saved in trials:
                 row = dict(zip(COLUMNS, result_row(name, saved, alive=alive)))
                 mode = modes[saved["folder"]]
@@ -612,6 +609,8 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
                     damped.append((saved["card"]["layout"], row))
                 elif place.match(QUEUE) or place.match(EARLIER_QUEUE):
                     row["Final"] = place.match(QUEUE)
+                    if row["Final"]:
+                        queued[saved["folder"].parent.name] = dict(row)
                     damped.append((saved["card"]["layout"], row))
                 states[saved["folder"]] = row["Status"]
                 column = trial_comparison.live_column(name, saved, row["Status"], row["Time s"], mode)
@@ -625,6 +624,7 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
                 row["Member checks"] = "Incomplete · no review" if interrupted else reports.label(saved)
                 tag = "warning" if interrupted or mode.startswith("Keep") else "live" if mode else ""
                 rows.append((str(saved["folder"]), tuple(row.get(c, "") for c in cols), tag))
+            queue_tab.update(queued)
             comparison.update(active, force)
             gorkha.follow(states, force)
             dampers.follow(damped, force)
