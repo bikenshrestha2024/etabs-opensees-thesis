@@ -1,6 +1,6 @@
 # Results for the final sizes, M0 to M6
 
-**14 of 133 short runs are finished. Every member is inside its limit so far. A ratio of 1.00 is the limit.**
+**15 of 133 short runs are finished. Every member is inside its limit so far. A ratio of 1.00 is the limit.**
 
 ## Sizes and D/C ratios
 
@@ -34,6 +34,7 @@
 | M4 | Chi-Chi | YX | 1 | earlier | 4.0 | 372 | 685 | 0.63 | 0.87 | 67,842 | 59,285 | 0.74 | Dampers: force over the rating, with margins |
 | M5 | Chi-Chi | YX | 1 | earlier | 4.0 | 336 | 681 | 0.65 | 0.86 | 69,815 | 58,640 | 0.80 | Shear walls: shear of one pier, plate alone, with safety factors |
 | M6 | Chi-Chi | YX | 1 | earlier | 4.0 | 364 | 678 | 0.64 | 0.85 | 68,529 | 57,883 | 0.75 | Dampers: force over the rating, with margins |
+| M0 | Northridge | YX | 1 | earlier | 6.5 | 470 | 659 | 0.62 | 0.87 | 61,738 | 55,369 | 0.72 | Beams: shear and torsion over the real strength of the hoops |
 
 ## Gravity, ESM and MRSM
 
@@ -54,7 +55,7 @@
 | M6 | ULS | 2.33 | 30,468 | 28,597 | 2.5 | 0.67 | 1.15 | 523 | 818 | 0.54 | 0.69 | 413 | 531 | 0.98 | 0.58 | 0.90 | 0.90 | 0.91 | 0.71 | 0.46 |
 | M6 | SLS | 2.01 | 29,077 | 23,355 | 0.6 | 0.13 | 0.20 | 102 | 142 | 0.11 | 0.14 | 82 | 107 | — | — | — | — | — | — | 0.33 |
 
-## Members in the 14 finished runs
+## Members in the 15 finished runs
 
 **Every member is inside its limit.**
 
@@ -69,7 +70,7 @@
 | Columns | Axial force over 0.80 P0 | **0.76** | M5 Gorkha XY | 2 |
 | Columns | Shear over the real strength of the hoops | **0.44** | M0 Loma Prieta XY | 25 |
 | Joints | Shear over the strength of the joint concrete and its hoops | **0.43** | M0 Loma Prieta XY | 13 |
-| Shear walls | Strain of the confined wall ends | **0.26** | M2 Kocaeli XY | 1 |
+| Shear walls | Strain of the confined wall ends | **0.27** | M0 Northridge YX | 1 |
 | Shear walls | Vertical concrete strain over 0.005 | **0.41** | M0 Loma Prieta XY | 1 |
 | Shear walls | Vertical bar strain over 0.01 | **0.19** | M0 Loma Prieta XY | 1 |
 | Shear walls | Shear of one pier, plate alone, with safety factors | **0.85** | M3 Chi-Chi YX | 13 |
