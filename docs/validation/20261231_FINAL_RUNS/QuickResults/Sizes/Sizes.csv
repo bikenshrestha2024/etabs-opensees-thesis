@@ -1,10 +1,10 @@
 member,size,linear_use,linear_layout,nonlinear_use,check,run,storey,decision
 Beams,"650 × 1,050 mm; 650 × 950 mm in storeys 14–24; 950 × 1,150 mm in storeys 12–13 and 25",0.9792,M2,0.771,Shear and torsion over the real strength of the hoops,M1 Gorkha XY,13,Keep
 Columns,"1,300 × 1,300 mm",0.7361,M5,0.76349,Axial force over 0.80 P0,M5 Gorkha XY,2,Keep
-Joints,Column bars and hoops of the joint,0.9351,M2,0.42737,Shear over the strength of the joint concrete and its hoops,M0 Loma Prieta XY,13,Keep
+Joints,Column bars and hoops of the joint,0.9351,M2,0.473,Shear over the strength of the joint concrete and its hoops,M0 Chi-Chi XY,13,Keep
 Shear walls,"600 mm thick, M45",0.8975,M6,0.85349,"Shear of one pier, plate alone, with safety factors",M3 Chi-Chi YX,13,Keep
 Steel plates,55 mm in storeys 1–5; 36 mm in storeys 6–25,,,0.40705,Vertical strain over the wall limits,M0 Loma Prieta XY,1,Keep
-Coupling beams,"600 × 1,500 mm, diagonal bars",0.943,M5,0.31058,Rotation over the start of strength loss,M5 Chi-Chi YX,4,Keep
+Coupling beams,"600 × 1,500 mm, diagonal bars",0.943,M5,0.34849,Rotation over the start of strength loss,M1 Chi-Chi XY,7,Keep
 Steel braces,"Tube Ø406.4 × 20 mm, 345 MPa",0.8061,M1,0.35366,Shortening over the limit,M1 Northridge YX,13,Keep
 Dampers,"3,000 kN, ±125 mm",,,0.87665,"Force over the rating, with margins",M2 Kocaeli XY,13,Keep
 Storeys,Drift limit 2.5 %,0.4859,M2,0.39226,Drift over 2.5 %,M1 Gorkha XY,20,Keep

@@ -1,6 +1,6 @@
 # Results for the final sizes, M0 to M6
 
-**19 of 133 short runs are finished. Every member is inside its limit so far. A ratio of 1.00 is the limit.**
+**21 of 133 short runs are finished. Every member is inside its limit so far. A ratio of 1.00 is the limit.**
 
 ## Sizes and D/C ratios
 
@@ -8,10 +8,10 @@
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Beams | 650 × 1,050 mm; 650 × 950 mm in storeys 14–24; 950 × 1,150 mm in storeys 12–13 and 25 | 0.98 | 0.77 | Keep | Shear and torsion over the real strength of the hoops | M1 Gorkha XY | 13 |
 | Columns | 1,300 × 1,300 mm | 0.74 | 0.76 | Keep | Axial force over 0.80 P0 | M5 Gorkha XY | 2 |
-| Joints | Column bars and hoops of the joint | 0.94 | 0.43 | Keep | Shear over the strength of the joint concrete and its hoops | M0 Loma Prieta XY | 13 |
+| Joints | Column bars and hoops of the joint | 0.94 | 0.47 | Keep | Shear over the strength of the joint concrete and its hoops | M0 Chi-Chi XY | 13 |
 | Shear walls | 600 mm thick, M45 | 0.90 | 0.85 | Keep | Shear of one pier, plate alone, with safety factors | M3 Chi-Chi YX | 13 |
 | Steel plates | 55 mm in storeys 1–5; 36 mm in storeys 6–25 | — | 0.41 | Keep | Vertical strain over the wall limits | M0 Loma Prieta XY | 1 |
-| Coupling beams | 600 × 1,500 mm, diagonal bars | 0.94 | 0.31 | Keep | Rotation over the start of strength loss | M5 Chi-Chi YX | 4 |
+| Coupling beams | 600 × 1,500 mm, diagonal bars | 0.94 | 0.35 | Keep | Rotation over the start of strength loss | M1 Chi-Chi XY | 7 |
 | Steel braces | Tube Ø406.4 × 20 mm, 345 MPa | 0.81 | 0.35 | Keep | Shortening over the limit | M1 Northridge YX | 13 |
 | Dampers | 3,000 kN, ±125 mm | — | 0.88 | Keep | Force over the rating, with margins | M2 Kocaeli XY | 13 |
 | Storeys | Drift limit 2.5 % | 0.49 | 0.39 | Keep | Drift over 2.5 % | M1 Gorkha XY | 20 |
@@ -39,6 +39,8 @@
 | M2 | Northridge | YX | 1 | earlier | 6.5 | 455 | 652 | 0.61 | 0.86 | 61,829 | 56,154 | 0.79 | Dampers: force over the rating, with margins |
 | M3 | Northridge | YX | 1 | earlier | 6.5 | 438 | 706 | 0.64 | 0.96 | 67,886 | 63,104 | 0.75 | Shear walls: shear of one pier, plate alone, with safety factors |
 | M4 | Northridge | YX | 1 | earlier | 6.5 | 450 | 676 | 0.64 | 0.90 | 65,270 | 59,853 | 0.75 | Dampers: force over the rating, with margins |
+| M0 | Chi-Chi | XY | 1 | new | 4.0 | 554 | 526 | 0.79 | 0.77 | 62,538 | 62,051 | 0.68 | Shear walls: residual shear in RC and jamb links over the RC reference |
+| M1 | Chi-Chi | XY | 1 | new | 4.0 | 533 | 510 | 0.81 | 0.76 | 66,219 | 61,336 | 0.67 | Shear walls: residual shear in RC and jamb links over the RC reference |
 
 ## Gravity, ESM and MRSM
 
@@ -59,7 +61,7 @@
 | M6 | ULS | 2.33 | 30,468 | 28,597 | 2.5 | 0.67 | 1.15 | 523 | 818 | 0.54 | 0.69 | 413 | 531 | 0.98 | 0.58 | 0.90 | 0.90 | 0.91 | 0.71 | 0.46 |
 | M6 | SLS | 2.01 | 29,077 | 23,355 | 0.6 | 0.13 | 0.20 | 102 | 142 | 0.11 | 0.14 | 82 | 107 | — | — | — | — | — | — | 0.33 |
 
-## Members in the 19 finished runs
+## Members in the 21 finished runs
 
 **Every member is inside its limit.**
 
@@ -72,8 +74,8 @@
 | Columns | Strain of the confined concrete | **0.17** | M3 Northridge YX | 1 |
 | Columns | Bending in both directions with axial force over the confined strength | **0.73** | M1 Gorkha XY | 25 |
 | Columns | Axial force over 0.80 P0 | **0.76** | M5 Gorkha XY | 2 |
-| Columns | Shear over the real strength of the hoops | **0.44** | M0 Loma Prieta XY | 25 |
-| Joints | Shear over the strength of the joint concrete and its hoops | **0.43** | M0 Loma Prieta XY | 13 |
+| Columns | Shear over the real strength of the hoops | **0.47** | M0 Chi-Chi XY | 13 |
+| Joints | Shear over the strength of the joint concrete and its hoops | **0.47** | M0 Chi-Chi XY | 13 |
 | Shear walls | Strain of the confined wall ends | **0.27** | M0 Northridge YX | 1 |
 | Shear walls | Vertical concrete strain over 0.005 | **0.41** | M0 Loma Prieta XY | 1 |
 | Shear walls | Vertical bar strain over 0.01 | **0.22** | M3 Northridge YX | 1 |
@@ -87,7 +89,7 @@
 | Shear walls | Least horizontal steel over the steel in place | **0.30** | M0 Loma Prieta XY | 6 |
 | Steel plates | Vertical strain over the wall limits | **0.41** | M0 Loma Prieta XY | 1 |
 | Steel plates | Shear, with safety factor | **0.31** | M5 Gorkha XY | 2 |
-| Coupling beams | Rotation over the start of strength loss | **0.31** | M5 Chi-Chi YX | 4 |
+| Coupling beams | Rotation over the start of strength loss | **0.35** | M1 Chi-Chi XY | 7 |
 | Storeys | Drift over 2.5 % | **0.39** | M1 Gorkha XY | 20 |
 | Braces | Shortening over the limit | **0.35** | M1 Northridge YX | 13 |
 | Braces | Extension over the limit | **0.19** | M1 Northridge YX | 13 |
