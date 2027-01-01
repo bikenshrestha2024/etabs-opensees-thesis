@@ -95,6 +95,39 @@ SOURCES = {
 }
 
 
+# What each check of a finished run compares, in one plain sentence. The exact limit and its clause stand in SOURCES.
+_HOOP = "{} is compared with the strain at which the first {} would break."
+_PIER = "1.3 times the shear of {} is compared with the reduced strength of the steel plate or of the concrete. Both are never added."
+MEANING = {
+    "beam_core": _HOOP.format("The pressed concrete inside the stirrups", "stirrup"),
+    "beam_shear_expected": "Shear and twist together are compared with what the stirrups carry at their real strength. The concrete of a yielding end is not counted.",
+    "column_core": _HOOP.format("The pressed concrete inside the hoops", "hoop"),
+    "both_axes_use": "Axial force with bending in X and Y together is compared with the strength of the column, with confined concrete and the real strength of the bars.",
+    "axial_use": "The compression of the column is compared with 80 % of its full axial strength.",
+    "column_shear_expected": "The shear of the column is compared with what its hoops alone carry at their real strength. The concrete is not counted.",
+    "joint_shear": "The shear where beam and column cross is compared with the strength of the joint concrete and its hoops.",
+    "wall_core": _HOOP.format("The pressed concrete at the end of the wall", "hoop"),
+    "wall_aci_concrete": "The vertical strain of the wall concrete is compared with 0.005. Up to there the shear strength of the wall holds.",
+    "wall_aci_bars": "The vertical strain of the wall bars is compared with 0.01. Up to there the shear strength of the wall holds.",
+    "wall_shear_pier": _PIER.format("one pier"),
+    "wall_concrete_share": "The steel plate carries most of the shear. What is left for the concrete of the wall is compared with its expected shear strength.",
+    "wall_shear_storey": _PIER.format("all walls of one direction in a storey"),
+    "wall_shear_strength": "The shear of the whole wall is compared with its expected shear strength.",
+    "wall_shear_struts": "The sloping compression in the wall concrete is compared with a strain of 0.0035.",
+    "wall_shear_bars": "The strain of the horizontal wall bars is compared with the strain at which they start to yield.",
+    "wall_shear_angle": "The sideways distortion of a pier is compared with 0.60 %.",
+    "wall_bars": "The least horizontal steel that the wall needs is compared with the steel in place.",
+    "plate_strain": "The vertical strain of the steel plate is compared with the limits of the wall around it.",
+    "plate_shear": "The shear of the steel plate is compared with its shear strength, reduced by a safety factor.",
+    "coupling_turn": "The rotation of the coupling beam is compared with the rotation at which tested beams start to lose strength.",
+    "drift": "The sideways movement between two floors is compared with 2.5 % of the storey height.",
+    "brace_shortening": "The shortening of the brace is compared with the life safety limit after buckling.",
+    "brace_extension": "The extension of the brace is compared with the life safety limit after yielding.",
+    "damper_force": "The damper force of the earthquake, raised for 30 % more speed and a 15 % project margin, is compared with the 3,000 kN that the damper is rated for.",
+    "damper_stroke": "1.3 times the movement of the damper and 10 mm more are compared with the 125 mm that it can move each way.",
+}
+
+
 def document(key):
     """Title, authors, year and link of one document. [REF docs/source/components/validation/check_sources.py.md]"""
     if key in STANDARDS:
@@ -113,9 +146,15 @@ def documents(key):
     return "; ".join(f"{title}, {who} ({year})" + (f", {link}" if link else "") for title, who, year, link in map(document, SOURCES[key].documents))
 
 
+def meaning(key):
+    """What the check compares, in one plain sentence. Empty for a check that is no result of a run. [REF docs/source/components/validation/check_sources.py.md]"""
+    return MEANING.get(key, "")
+
+
 def text(key):
-    """Clause, limit and documents, for the line below a table. [REF docs/source/components/validation/check_sources.py.md]"""
-    return f"{short(key)}. {SOURCES[key].limit}\n{documents(key)}"
+    """Plain sentence, clause, limit and documents, for the line below a table. [REF docs/source/components/validation/check_sources.py.md]"""
+    plain = meaning(key)
+    return (plain + "\n" if plain else "") + f"{short(key)}. {SOURCES[key].limit}\n{documents(key)}"
 
 
 def rows():

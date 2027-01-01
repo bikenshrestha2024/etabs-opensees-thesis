@@ -1,0 +1,24 @@
+{
+ "task": "Check the finished M2 Northridge XY result and the test suite. Explain the damper check 'force over the rating, with margins'.",
+ "editor": "Claude Code",
+ "model": "claude-opus-5-6",
+ "utc": "2027-01-01T18:20:00+00:00",
+ "existing_code_search": "size_results.PLAIN has a short name for each of the 26 checks, used in the Results tab and Member checks. check_sources.SOURCES has the exact limit and clause of each check. No text said in plain words what a check compares.",
+ "finding": "The run queue tab still showed the long stored names, where 'over' means divided by and can be read as a failure. Long names were cut off in the table.",
+ "change": "check_sources.MEANING gives one plain sentence for each check. The run queue tab uses the short names and explains the deciding check of the selected run with its value and PASS or FAIL. Member checks and Member review show the same sentence above the clause. Combined with the change f5104a40a of Codex: its incomplete checks get no explanation, and a value close to 1 keeps five decimals in the sentence. The publisher error Unexpected author of 00:06 is fixed by Codex in 152366a0a. A second fix was prepared here and dropped, so one remains.",
+ "result": "A picture of the real window with M2 Northridge YX selected shows the damper check explained in one line, and no check name is cut off. No result or limit changed.",
+ "test_result": "The new tests failed before the change and pass now. Full suite before combining with 31d01b9d1 and 152366a0a of Codex: 9,883 passed, 199 skipped, 0 failed. After combining, the 58 test files that use the changed files: 938 passed, 1 skipped, 0 failed. The full suite was not repeated after combining.",
+ "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED",
+ "open": "",
+ "edited_paths": [
+  "components/ui/run_queue.py",
+  "components/validation/check_sources.py",
+  "docs/source/components/ui/run_queue.py.md",
+  "docs/source/components/validation/check_sources.py.md",
+  "engineering/agent_edits/2027-01-01/20270101_PLAIN_CHECKS.json",
+  "engineering/agent_edits/INDEX.csv",
+  "engineering/agent_edits/INDEX.md",
+  "tests/test_check_sources.py",
+  "tests/test_run_queue_tab.py"
+ ]
+}

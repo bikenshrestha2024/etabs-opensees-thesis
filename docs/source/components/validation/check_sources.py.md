@@ -6,6 +6,8 @@ One list names the clause, page, limit and document behind each check of a nonli
 
 **Decides** means the check gives PASS or FAIL. **Comparison** means the value is for information and never makes a run fail. NBC 105:2025 is the main standard. Its Annex A §5.2 (pp. 76–77, wall shear) is not its main code §5.2 (p. 30, seismic weight), so each line says which one it is.
 
+`MEANING` says in one plain sentence what each of the 26 checks of a finished run compares. The run queue, Member checks and Member review show it. Excel and Word keep the exact limit.
+
 The stored tables of the runs keep their texts. This list is joined to them by the short name of the check. Write the page again after a change:
 
 ```powershell

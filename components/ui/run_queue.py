@@ -18,6 +18,7 @@ from components.nonlinear_time_history import bar_pack, peak_window
 from components.nonlinear_time_history.soil_c_nltha_suite import register_rows
 from components.ui import run_order, size_results, trial_runs
 from components.ui.trial_runs import QUEUE
+from components.validation import check_sources
 
 FINAL = Path(__file__).resolve().parents[2] / "docs/validation/20261231_FINAL_RUNS"
 PAGES = "docs/validation/20261231_FINAL_RUNS/QuickResults/Runs"
@@ -126,13 +127,13 @@ def checks(path):
         with Path(path).open(encoding="utf-8-sig", newline="") as f:
             for r in csv.DictReader(f):
                 key = r["layout"], r["event"], r["direction"], int(r["part"])
-                run = found.setdefault(key, dict(highest_use=None, highest_check="", above=[]))
-                use, title = size_results._ratio(r), f"{r['member']}: {r['compared']}"
+                run = found.setdefault(key, dict(highest_use=None, highest_check="", deciding="", above=[]))
+                use, title = size_results._ratio(r), f"{r['member']}: {size_results.PLAIN.get(r.get('check'), r['compared'])}"
                 if use is None:
                     incomplete.add(key)
                     continue
                 if run["highest_use"] is None or use > run["highest_use"]:
-                    run.update(highest_use=use, highest_check=title)
+                    run.update(highest_use=use, highest_check=title, deciding=r.get("check", ""))
                 if use > 1:
                     run["above"].append(title)
     except (OSError, KeyError, TypeError, ValueError, csv.Error):
@@ -140,7 +141,7 @@ def checks(path):
     for key, run in found.items():
         use = run["highest_use"]
         if key in incomplete and not run["above"]:
-            run.update(highest_use="", highest_check="Incomplete checks")
+            run.update(highest_use="", highest_check="Incomplete checks", deciding="")
         elif use is not None:
             run["highest_use"] = round(use, 5 if abs(use - 1) < .005 else 2)
     for r in size_results.read(Path(path).parent)["Response"]:
@@ -154,6 +155,15 @@ def checks(path):
                 if drift is not None:
                     run[field] = drift
     return found
+
+
+def explained(done):
+    """Result of the deciding check of one run and what it compares, in plain words. [REF docs/source/components/validation/check_sources.py.md]"""
+    words, use = check_sources.meaning(done.get("deciding")), done.get("highest_use")
+    if not words or not isinstance(use, float):
+        return ""
+    near = abs(use - 1) < .005                                                # 1.00004 is a failure and must not read as 1.00
+    return f"{done['highest_check']} = {use:.{5 if near else 2}f}. {'FAIL' if use > 1 else 'PASS'}, because {100 * use:.{3 if near else 0}f} % of the limit is reached. {words}"
 
 
 def shown(row, event="", direction="", layout="", show=""):
@@ -379,7 +389,7 @@ def result_rows(values):
     """The saved peaks of a finished run. [REF docs/source/components/ui/run_queue.py.md]"""
     words = lambda key: key.replace("_", " ").replace(" percent", " in %").replace(" kN", " in kN").replace(" mm", " in mm").replace(" rad", " in rad")
     return [("Results", words(k)[:1].upper() + words(k)[1:], f"{v:,}" if isinstance(v, (int, float)) and not isinstance(v, bool) else str(v)) for k, v in values.items()
-            if isinstance(v, (int, float, str)) and k not in ("edition", "layout", "event", "direction", "part", "full_record", "model_sha256")]
+            if isinstance(v, (int, float, str)) and k not in ("edition", "layout", "event", "direction", "part", "full_record", "model_sha256", "deciding")]
 
 
 def envelope(values, columns):
@@ -491,6 +501,8 @@ class RunQueue:
         for tag, back, front in (("RUNNING", "#dbf2ec", "#00594f"), ("PAUSED", "#fff0cb", "#7e3800"), ("STOPPED", "#fff0cb", "#7e3800"), ("DONE", "#edf5f8", "#1d3a46"), ("REMOVED", "#f2f2f2", "#777777"), ("OVER", "#fde4e1", "#8c1d18")):
             self.table.tag_configure(tag, background=back, foreground=front)
         self.table.bind("<<TreeviewSelect>>", lambda e: self.show())
+        self.meaning = ttk.Label(top, foreground="#0b5563", wraplength=1300)
+        self.meaning.pack(side="bottom", fill="x", pady=(3, 2), before=top.pack_slaves()[0])
         low = ttk.Panedwindow(halves, orient="horizontal")
         halves.add(low, weight=2)
         self.canvas = tk.Canvas(low, background="white", highlightthickness=1, highlightbackground="#c9d6dc", width=620, height=210)
@@ -705,6 +717,7 @@ class RunQueue:
         """Fill the data list and the drawing for the selected run. [REF docs/source/components/ui/run_queue.py.md]"""
         r = self.focus()
         rows = []
+        self.meaning.configure(text=explained(self.pages.get((r["layout"], r["event"], r["orientation"], r["part"]), {})) if r else "")
         if r:
             rows = earthquake_rows(r["event"], r["orientation"], r["part"]) + work_rows(self.root, r["name"])
             folder = data_folder(r.get("root", self.root), r)

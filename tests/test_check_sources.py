@@ -45,3 +45,13 @@ def test_the_table_for_excel_and_word_has_one_line_per_check():
     rows = sources.rows()
     assert len(rows) == len(KEYS) and {r["role"] for r in rows} == {"Decides", "Comparison"}
     assert all(r["member"] and r["check"] and r["source"] and r["limit"] and r["documents"] for r in rows)
+
+
+def test_every_check_of_the_results_has_one_plain_sentence():
+    """[REF docs/source/components/validation/check_sources.py.md]"""
+    for key in size_results.PLAIN:
+        words = sources.meaning(key)
+        assert words.endswith(".") and 40 < len(words) < 260, key
+        assert sources.text(key).startswith(words), key                       # Member checks and Member review show it above the clause
+    assert "3,000 kN" in sources.meaning("damper_force") and "30 %" in sources.meaning("damper_force")
+    assert sources.meaning("unknown") == ""

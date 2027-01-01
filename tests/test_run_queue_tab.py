@@ -163,7 +163,7 @@ def test_the_highest_use_and_the_checks_over_the_limit_come_from_the_member_chec
                                          "a,M1,Gorkha,XY,1,Beams,Shear,beam_shear_expected,0.77,5,287\na,M1,Gorkha,XY,1,Braces,Shortening,brace_shortening,1.04,13,7\n"
                                          "b,M2,Kobe,YX,1,Beams,Shear,beam_shear_expected,0.6,5,287\n", encoding="utf-8")
     found = rq.checks(tmp_path / "Checks.csv")
-    assert found["M1", "Gorkha", "XY", 1] == dict(highest_use=1.04, highest_check="Braces: Shortening", above=["Braces: Shortening"])
+    assert found["M1", "Gorkha", "XY", 1] == dict(highest_use=1.04, highest_check="Braces: Shortening", deciding="brace_shortening", above=["Braces: Shortening"])
     assert found["M2", "Kobe", "YX", 1]["above"] == [] and rq.checks(tmp_path / "none.csv") == {}
 
 
@@ -175,6 +175,24 @@ def test_the_drift_of_a_finished_run_comes_from_the_results_and_needs_no_publish
     found = rq.checks(tmp_path / "Checks.csv")
     assert (found["M0", "Loma Prieta", "XY", 1]["drift_X_percent"], found["M0", "Loma Prieta", "XY", 1]["drift_Y_percent"]) == (.8101, .9402)
     assert set(found) == {("M0", "Loma Prieta", "XY", 1)}                     # a run without member checks gets no half-filled row
+
+
+def test_the_deciding_check_is_explained_with_its_own_value():
+    words = rq.explained(dict(highest_use=.79, highest_check="Dampers: Force against the rating", deciding="damper_force", above=[]))
+    assert words.startswith("Dampers: Force against the rating = 0.79. PASS, because 79 % of the limit is reached.") and "3,000 kN" in words
+    over = rq.explained(dict(highest_use=1.04, highest_check="Braces: Shortening", deciding="brace_shortening", above=["Braces: Shortening"]))
+    assert over.startswith("Braces: Shortening = 1.04. FAIL, because 104 % of the limit is reached.")
+    edge = rq.explained(dict(highest_use=1.00004, highest_check="Beams: Shear", deciding="beam_shear_expected"))
+    assert edge.startswith("Beams: Shear = 1.00004. FAIL, because 100.004 % of the limit is reached.")
+    assert rq.explained(dict(highest_use="", highest_check="Incomplete checks", deciding="")) == ""
+    assert rq.explained({}) == "" and rq.explained(dict(highest_use=.61, highest_check="drift")) == ""        # a page alone names no check of the list
+
+
+def test_the_deciding_check_has_the_same_short_name_as_in_the_other_tabs(tmp_path):
+    (tmp_path / "Checks.csv").write_text("run,layout,event,direction,part,member,compared,check,use,storey,place\n"
+                                         "a,M2,Kobe,YX,1,Dampers,\"Force over the rating, with margins\",damper_force,0.79,13,Y\n", encoding="utf-8")
+    found = rq.checks(tmp_path / "Checks.csv")["M2", "Kobe", "YX", 1]
+    assert (found["highest_check"], found["deciding"]) == ("Dampers: Force against the rating", "damper_force")
 
 
 def test_the_maximum_is_selected_before_rounding(tmp_path):
