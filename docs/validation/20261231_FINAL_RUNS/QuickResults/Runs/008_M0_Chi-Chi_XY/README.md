@@ -1,6 +1,6 @@
 # M0, Chi-Chi XY, 34.875 to 38.875 s of the record
 
-**Every deciding check is met.** The highest use is **0.66**: beams, shear and torsion against the real strength of the hoops.
+**Every deciding check is met.** The highest use is **0.68**: shear walls, residual shear in RC and jamb links over the RC reference.
 
 This is a short sizing trial and no full record of NBC 105:2025 main code §9.3, printed pp. 45–48. It is a research result and no design approval.
 

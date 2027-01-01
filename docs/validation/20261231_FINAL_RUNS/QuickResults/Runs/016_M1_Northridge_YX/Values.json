@@ -11,8 +11,8 @@
  "accepted_steps": 2767,
  "damping_percent": 2.5,
  "model_sha256": "80db25d73471e46cdd84888771d676675863144ba337f5111261b859141cb8c7",
- "highest_use": 0.69,
- "highest_check": "beam_shear_expected",
+ "highest_use": 0.7015,
+ "highest_check": "both_axes_use",
  "above": [],
  "top_X_mm": 441.6,
  "top_X_at_s": 2.36,
@@ -44,5 +44,6 @@
    "sha256": "5e67eae66464e922ce1bbfa046d7737af9c13230a1464cf3fc90636d255b2102",
    "bytes": 3297319
   }
- ]
+ ],
+ "highest_name": "Columns: bending in both directions with axial force over the confined strength"
 }

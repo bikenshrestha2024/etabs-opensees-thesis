@@ -11,8 +11,8 @@
  "accepted_steps": 1687,
  "damping_percent": 2.5,
  "model_sha256": "8967c29df2dce73d55afbcec56aca5eaf8b9c8bffc4fc3afa9b2d1940fc42ea6",
- "highest_use": 0.684,
- "highest_check": "wall_shear_pier",
+ "highest_use": 0.6917,
+ "highest_check": "axial_use",
  "above": [],
  "top_X_mm": 494.1,
  "top_X_at_s": 2.272,
@@ -44,5 +44,6 @@
    "sha256": "446c25e6fd95c789f1d762ae5a1bf218a46e749f6f0d422019a8f98b0a6a7f50",
    "bytes": 3188971
   }
- ]
+ ],
+ "highest_name": "Columns: axial force over 0.80 P0"
 }

@@ -11,8 +11,8 @@
  "accepted_steps": 1652,
  "damping_percent": 2.5,
  "model_sha256": "80db25d73471e46cdd84888771d676675863144ba337f5111261b859141cb8c7",
- "highest_use": 0.6269,
- "highest_check": "beam_shear_expected",
+ "highest_use": 0.6694,
+ "highest_check": "wall_concrete_share",
  "above": [],
  "top_X_mm": 532.8,
  "top_X_at_s": 2.282,
@@ -44,5 +44,6 @@
    "sha256": "545d8ac104fd1d81522217217f373167e50aacd89472aa362c4808721d06a204",
    "bytes": 3157490
   }
- ]
+ ],
+ "highest_name": "Shear walls: residual shear in RC and jamb links over the RC reference"
 }

@@ -44,5 +44,6 @@
    "sha256": "8c904c480d783f3afb278adf5ca9c3d175195c302a400b33bb6b3a741ba66abc",
    "bytes": 3249820
   }
- ]
+ ],
+ "highest_name": "Dampers: force over the rating, with margins"
 }

@@ -1,6 +1,6 @@
 # M0, Northridge YX, 2.52 to 9.02 s of the record
 
-**Every deciding check is met.** The highest use is **0.72**: beams, shear and torsion against the real strength of the hoops.
+**Every deciding check is met.** The highest use is **0.72**: beams, shear and torsion over the real strength of the hoops.
 
 This is a short sizing trial and no full record of NBC 105:2025 main code §9.3, printed pp. 45–48. It is a research result and no design approval.
 

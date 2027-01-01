@@ -1,6 +1,6 @@
 # M2, Chi-Chi XY, 34.875 to 38.875 s of the record
 
-**Every deciding check is met.** The highest use is **0.75**: dampers, force with the design margins.
+**Every deciding check is met.** The highest use is **0.75**: dampers, force over the rating, with margins.
 
 This is a short sizing trial and no full record of NBC 105:2025 main code §9.3, printed pp. 45–48. It is a research result and no design approval.
 

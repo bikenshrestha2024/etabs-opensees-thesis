@@ -6,21 +6,21 @@ Each run has its own page with values, checks, code clauses, figures and data. T
 
 | Run | Top X, Y (mm) | Drift X, Y (%) | Base shear X, Y (MN) | Highest use | Check |
 | --- | --- | --- | --- | --- | --- |
-| [M0 Chi-Chi YX part 1](001_M0_Chi-Chi_YX/README.md) | 408, 687 | 0.62, 0.86 | 64.2, 57.8 | **0.71** | Beams: shear and torsion against the real strength of the hoops |
-| [M1 Chi-Chi YX part 1](002_M1_Chi-Chi_YX/README.md) | 370, 693 | 0.63, 0.88 | 66.5, 59.3 | **0.66** | Beams: shear and torsion against the real strength of the hoops |
-| [M2 Chi-Chi YX part 1](003_M2_Chi-Chi_YX/README.md) | 398, 677 | 0.61, 0.85 | 64.7, 58.7 | **0.78** | Dampers: force with the design margins |
-| [M3 Chi-Chi YX part 1](004_M3_Chi-Chi_YX/README.md) | 351, 700 | 0.64, 0.90 | 68.3, 59.9 | **0.85** | Walls: shear of a single pier |
-| [M4 Chi-Chi YX part 1](005_M4_Chi-Chi_YX/README.md) | 372, 685 | 0.63, 0.87 | 67.8, 59.3 | **0.74** | Dampers: force with the design margins |
-| [M5 Chi-Chi YX part 1](006_M5_Chi-Chi_YX/README.md) | 336, 681 | 0.65, 0.86 | 69.8, 58.6 | **0.80** | Walls: shear of a single pier |
-| [M6 Chi-Chi YX part 1](007_M6_Chi-Chi_YX/README.md) | 364, 678 | 0.64, 0.85 | 68.5, 57.9 | **0.75** | Dampers: force with the design margins |
-| [M0 Chi-Chi XY part 1](008_M0_Chi-Chi_XY/README.md) | 554, 526 | 0.79, 0.77 | 62.5, 62.1 | **0.66** | Beams: shear and torsion against the real strength of the hoops |
-| [M1 Chi-Chi XY part 1](009_M1_Chi-Chi_XY/README.md) | 533, 510 | 0.81, 0.76 | 66.2, 61.3 | **0.63** | Beams: shear and torsion against the real strength of the hoops |
-| [M2 Chi-Chi XY part 1](010_M2_Chi-Chi_XY/README.md) | 545, 518 | 0.78, 0.76 | 62.6, 61.3 | **0.75** | Dampers: force with the design margins |
-| [M3 Chi-Chi XY part 1](011_M3_Chi-Chi_XY/README.md) | 527, 503 | 0.85, 0.75 | 68.1, 60.8 | **0.63** | Walls: shear of a single pier |
-| [M4 Chi-Chi XY part 1](012_M4_Chi-Chi_XY/README.md) | 541, 510 | 0.83, 0.74 | 65.9, 60.5 | **0.69** | Dampers: force with the design margins |
-| [M5 Chi-Chi XY part 1](013_M5_Chi-Chi_XY/README.md) | 494, 498 | 0.85, 0.75 | 65.4, 73.6 | **0.68** | Walls: shear of a single pier |
-| [M0 Northridge YX part 1](015_M0_Northridge_YX/README.md) | 470, 659 | 0.62, 0.87 | 61.7, 55.4 | **0.72** | Beams: shear and torsion against the real strength of the hoops |
-| [M1 Northridge YX part 1](016_M1_Northridge_YX/README.md) | 442, 694 | 0.62, 0.93 | 63.1, 60.4 | **0.69** | Beams: shear and torsion against the real strength of the hoops |
-| [M2 Northridge YX part 1](017_M2_Northridge_YX/README.md) | 455, 652 | 0.61, 0.86 | 61.8, 56.2 | **0.79** | Dampers: force with the design margins |
-| [M3 Northridge YX part 1](018_M3_Northridge_YX/README.md) | 438, 706 | 0.64, 0.96 | 67.9, 63.1 | **0.75** | Walls: shear of a single pier |
-| [M4 Northridge YX part 1](019_M4_Northridge_YX/README.md) | 450, 676 | 0.64, 0.90 | 65.3, 59.9 | **0.75** | Dampers: force with the design margins |
+| [M0 Chi-Chi YX part 1](001_M0_Chi-Chi_YX/README.md) | 408, 687 | 0.62, 0.86 | 64.2, 57.8 | **0.71** | Beams: shear and torsion over the real strength of the hoops |
+| [M1 Chi-Chi YX part 1](002_M1_Chi-Chi_YX/README.md) | 370, 693 | 0.63, 0.88 | 66.5, 59.3 | **0.70** | Shear walls: residual shear in RC and jamb links over the RC reference |
+| [M2 Chi-Chi YX part 1](003_M2_Chi-Chi_YX/README.md) | 398, 677 | 0.61, 0.85 | 64.7, 58.7 | **0.78** | Dampers: force over the rating, with margins |
+| [M3 Chi-Chi YX part 1](004_M3_Chi-Chi_YX/README.md) | 351, 700 | 0.64, 0.90 | 68.3, 59.9 | **0.85** | Shear walls: shear of one pier, plate alone, with safety factors |
+| [M4 Chi-Chi YX part 1](005_M4_Chi-Chi_YX/README.md) | 372, 685 | 0.63, 0.87 | 67.8, 59.3 | **0.74** | Dampers: force over the rating, with margins |
+| [M5 Chi-Chi YX part 1](006_M5_Chi-Chi_YX/README.md) | 336, 681 | 0.65, 0.86 | 69.8, 58.6 | **0.80** | Shear walls: shear of one pier, plate alone, with safety factors |
+| [M6 Chi-Chi YX part 1](007_M6_Chi-Chi_YX/README.md) | 364, 678 | 0.64, 0.85 | 68.5, 57.9 | **0.75** | Dampers: force over the rating, with margins |
+| [M0 Chi-Chi XY part 1](008_M0_Chi-Chi_XY/README.md) | 554, 526 | 0.79, 0.77 | 62.5, 62.1 | **0.68** | Shear walls: residual shear in RC and jamb links over the RC reference |
+| [M1 Chi-Chi XY part 1](009_M1_Chi-Chi_XY/README.md) | 533, 510 | 0.81, 0.76 | 66.2, 61.3 | **0.67** | Shear walls: residual shear in RC and jamb links over the RC reference |
+| [M2 Chi-Chi XY part 1](010_M2_Chi-Chi_XY/README.md) | 545, 518 | 0.78, 0.76 | 62.6, 61.3 | **0.75** | Dampers: force over the rating, with margins |
+| [M3 Chi-Chi XY part 1](011_M3_Chi-Chi_XY/README.md) | 527, 503 | 0.85, 0.75 | 68.1, 60.8 | **0.67** | Shear walls: residual shear in RC and jamb links over the RC reference |
+| [M4 Chi-Chi XY part 1](012_M4_Chi-Chi_XY/README.md) | 541, 510 | 0.83, 0.74 | 65.9, 60.5 | **0.69** | Dampers: force over the rating, with margins |
+| [M5 Chi-Chi XY part 1](013_M5_Chi-Chi_XY/README.md) | 494, 498 | 0.85, 0.75 | 65.4, 73.6 | **0.69** | Columns: axial force over 0.80 P0 |
+| [M0 Northridge YX part 1](015_M0_Northridge_YX/README.md) | 470, 659 | 0.62, 0.87 | 61.7, 55.4 | **0.72** | Beams: shear and torsion over the real strength of the hoops |
+| [M1 Northridge YX part 1](016_M1_Northridge_YX/README.md) | 442, 694 | 0.62, 0.93 | 63.1, 60.4 | **0.70** | Columns: bending in both directions with axial force over the confined strength |
+| [M2 Northridge YX part 1](017_M2_Northridge_YX/README.md) | 455, 652 | 0.61, 0.86 | 61.8, 56.2 | **0.79** | Dampers: force over the rating, with margins |
+| [M3 Northridge YX part 1](018_M3_Northridge_YX/README.md) | 438, 706 | 0.64, 0.96 | 67.9, 63.1 | **0.75** | Shear walls: shear of one pier, plate alone, with safety factors |
+| [M4 Northridge YX part 1](019_M4_Northridge_YX/README.md) | 450, 676 | 0.64, 0.90 | 65.3, 59.9 | **0.75** | Dampers: force over the rating, with margins |
