@@ -78,16 +78,16 @@ def _stirrup(ax, x0, y0, x1, y1, size, name):
     for side, turn in ((size / 2, 1), (-size / 2, -1)):
         ring = [(x0 - side, y0 - side), (x1 + side, y0 - side), (x1 + side, y1 + side), (x0 - side, y1 + side)][::turn]
         rings.append(Path([*ring, ring[0]], [Path.MOVETO, *[Path.LINETO] * 3, Path.CLOSEPOLY]))
-    ax.add_patch(PathPatch(Path.make_compound_path(*rings), facecolor=HOOP, edgecolor="none", gid=name, zorder=3.5))
+    ax.add_patch(PathPatch(Path.make_compound_path(*rings), facecolor=HOOP, edgecolor="none", gid=name, zorder=3.5, snap=False))
 
 
 def _strips(ax, segments, size, colour=HOOP, name="tie"):
-    """Cross ties with their real bar size. They run along X or Y."""
+    """Cross ties with their real bar size. They run along X or Y. ``snap=False`` keeps a tie of one pixel, whose edges would be rounded to the same pixel."""
     from matplotlib.patches import Rectangle
 
     for (xa, ya), (xb, yb) in segments:
         flat = ya == yb
-        ax.add_patch(Rectangle((min(xa, xb) - (0 if flat else size / 2), min(ya, yb) - (size / 2 if flat else 0)), abs(xb - xa) or size, abs(yb - ya) or size, facecolor=colour, edgecolor="none", gid=name, zorder=3.4))
+        ax.add_patch(Rectangle((min(xa, xb) - (0 if flat else size / 2), min(ya, yb) - (size / 2 if flat else 0)), abs(xb - xa) or size, abs(yb - ya) or size, facecolor=colour, edgecolor="none", gid=name, zorder=3.4, snap=False))
 
 
 def _measure(ax, a, b, text, away=(0, 0), rotate=0):

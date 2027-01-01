@@ -1,0 +1,21 @@
+{
+ "task": "Find the stirrup that is missing in the overview of column 100.",
+ "editor": "Claude Code",
+ "model": "claude-opus-5-6",
+ "utc": "2027-01-01T11:50:00+00:00",
+ "existing_code_search": "member_drawings._strips draws the ties and _stirrup the hoops. member_details.leg_places gives their places.",
+ "finding": "No stirrup is missing. All 4 column sections have 8 x 8 legs at even distances, and the zoomed drawing shows them. A 10 mm leg is about one pixel wide in the overview, and the drawing rounded both edges to whole pixels, so a leg could disappear at some window sizes.",
+ "change": "Hoops and ties are drawn without rounding to whole pixels.",
+ "result": "The overview of column 100 shows all legs at six window sizes. Bars, tables and models are unchanged.",
+ "test_result": "Three of four cases of the new test failed before the change and pass now. Full suite: 9,854 passed, 198 skipped, 0 failed.",
+ "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED",
+ "open": "",
+ "edited_paths": [
+  "components/ui/member_drawings.py",
+  "docs/source/components/ui/member_drawings.py.md",
+  "engineering/agent_edits/2027-01-01/20270101_VISIBLE_STIRRUPS.json",
+  "engineering/agent_edits/INDEX.csv",
+  "engineering/agent_edits/INDEX.md",
+  "tests/test_member_bar_places.py"
+ ]
+}

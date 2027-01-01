@@ -303,3 +303,34 @@ def test_the_drawn_hoops_confine_as_well_as_the_hoops_of_the_running_models():
     assert sum(r["piers"] for r in ends) == 225 and sum(r["zones"] for r in beams) == 1778
     assert all(r["confined_drawing_MPa"] >= r["confined_model_MPa"] - .01 for r in ends + beams)
     assert all(r["force_drawing_kN"] > .95 * r["force_model_kN"] and r["ash_one_leg_mm2"] > r["ash_needed_mm2"] for r in ends)
+
+
+@pytest.mark.parametrize("wide", [.7, 1., 1.3, 1.8])
+def test_every_stirrup_leg_has_the_same_width_in_a_small_drawing(wide):
+    """On 1 January 2027 one stirrup of column 100 was missing in the overview and there after zooming. A leg is about one
+    pixel wide there, and both of its edges were rounded to the same pixel."""
+    import numpy as np
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from matplotlib.figure import Figure
+
+    def ink(draw, rows):
+        """Dark pixels across every leg. One unit of the drawing is one pixel, and each leg begins at another part of a pixel."""
+        figure = Figure(figsize=(4, 4), dpi=100, facecolor="white")
+        canvas, ax = FigureCanvasAgg(figure), figure.add_axes([0, 0, 1, 1])
+        ax.set_axis_off()
+        ax.set_xlim(0, 400)
+        ax.set_ylim(0, 400)
+        draw(ax)
+        canvas.draw()
+        dark = 1 - np.asarray(canvas.buffer_rgba())[..., :3].astype(float).mean(2) / 255
+        return [dark[200, int(v) - 6:int(v) + 7].sum() if upright else dark[int(400 - v) - 6:int(400 - v) + 7, 200].sum() for upright, v in rows]
+
+    places = [20 + 20.1 * k for k in range(18)]
+    ties = ink(lambda ax: drawings._strips(ax, [((v, 5), (v, 395)) for v in places], wide), [(True, v) for v in places])
+    ties += ink(lambda ax: drawings._strips(ax, [((5, v), (395, v)) for v in places], wide), [(False, v) for v in places])
+    hoops = []
+    for k in range(10):
+        low, high = 100.1 + .1 * k, 300.37 + .1 * k
+        hoops += ink(lambda ax: drawings._stirrup(ax, low, low, high, high, wide, "hoop"), [(True, low), (True, high), (False, low), (False, high)])
+    for found in (ties, hoops):
+        assert min(found) > .9 * max(found), [round(v, 2) for v in found]
