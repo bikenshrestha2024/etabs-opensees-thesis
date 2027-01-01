@@ -20,6 +20,8 @@ Working runs come first, then the waiting ones with their place, then removed an
 | 4 Order | First, Up, Down, Last, Remove, Put back |
 | 5 Files | Folder of the selected run |
 
+The time left of a working run comes from its own last steps. A waiting run takes `PACE_H`, 0.73 h for each second of shaking. That is the mean of the first 12 finished runs, which took 0.65 to 0.81 h with six runs together. Sleep and pauses do not count.
+
 There is no stop button, because a stopped run is lost. **Hibernate PC** is at the top right for all tabs. A run starts only with 5 GB of free memory, 7 GB of commit and 25 GB of disk space.
 
 ## Data of the selected run

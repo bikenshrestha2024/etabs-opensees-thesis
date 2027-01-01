@@ -23,7 +23,7 @@ def main(argv=None):
     if "--list" in words:
         words.remove("--list")
     else:
-        words.append("--gui")
+        words += ["--gui", "--replace"]
     return trial_runs.main(words)
 
 

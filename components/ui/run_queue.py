@@ -19,7 +19,7 @@ from components.ui.trial_runs import QUEUE
 FINAL = Path(__file__).resolve().parents[2] / "docs/validation/20261231_FINAL_RUNS"
 PAGES = "docs/validation/20261231_FINAL_RUNS/QuickResults/Runs"
 EARLIER = trial_runs.T3_CRITICAL                                              # the seven XY runs with these sizes from before the queue
-PACE_H = .6                                                                   # hours for one second of shaking with four runs together
+PACE_H = .73                                                                  # hours for one second of shaking, six together: mean of the 12 finished runs, 0.65 to 0.81
 STATES = ("RUNNING", "STOPPED", "WAITING", "REMOVED", "DONE")
 SHOW = {"All runs": STATES, "Remaining": ("RUNNING", "STOPPED", "WAITING"), "Running": ("RUNNING",), "Waiting": ("WAITING",), "Finished": ("DONE",),
         "Ended early": ("STOPPED",), "Removed": ("REMOVED",)}
@@ -101,10 +101,9 @@ def shown(row, event="", direction="", layout="", show=""):
 
 
 def hours_left(rows, workers):
-    """Hours until the working and waiting runs are finished, from the pace of the working ones. [REF docs/source/components/ui/run_queue.py.md]"""
-    paces = [r["pace"] for r in rows if r.get("pace")]
-    pace = sum(paces) / len(paces) if paces else PACE_H
-    hours = sum(r["left_h"] if r.get("left_h") is not None else pace * r["length_s"] for r in rows if r["state"] in ("RUNNING", "WAITING"))
+    """Hours until the working and waiting runs are finished. A waiting run takes the mean pace of the finished ones, because the last steps of a working run can be slow.
+    [REF docs/source/components/ui/run_queue.py.md]"""
+    hours = sum(r["left_h"] if r.get("left_h") is not None else PACE_H * r["length_s"] for r in rows if r["state"] in ("RUNNING", "WAITING"))
     return hours / workers
 
 
@@ -424,10 +423,8 @@ class RunQueue:
             now = self.live.get(r["name"], {}) if r["state"] == "RUNNING" else {}
             try:
                 r["left_h"] = float(now["Left h"])
-                reached, end = (float(v) for v in now["Time s"].split("/"))
-                r["pace"] = r["left_h"] / (end - reached)
-            except (KeyError, ValueError, ZeroDivisionError):
-                r["left_h"] = r["pace"] = None
+            except (KeyError, ValueError):
+                r["left_h"] = None
         state = trial_runs.queue_state(self.outputs)
         places = run_order.read(self.root)["workers"] or 4
         self.workers.set(str(places))

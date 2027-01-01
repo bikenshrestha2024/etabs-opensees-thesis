@@ -12,13 +12,16 @@ import argparse
 import json
 import os
 from pathlib import Path
+import sys
+import time
 
 from components.nonlinear_time_history import damped_outrigger as runner, run_health
 from components.nonlinear_time_history.pilot_control import read_status
 
+ROOT, FORM = Path(__file__).resolve().parents[2], "46_MAIN_NLTHA_RUN.py"        # the numbered start of the form
 CRITICAL = "OutriggerBeams/T1/Critical"
 T3_CRITICAL = "OutriggerBeams/T3/Critical"
-_CRITICAL_SCRIPT = Path(__file__).resolve().parents[2] / "docs/validation/20261230_REVIEW51/critical.py"
+_CRITICAL_SCRIPT = ROOT / "docs/validation/20261230_REVIEW51/critical.py"
 _CRITICAL_LAYOUTS = ("M2", "M4", "M6")
 
 # Place of the runs below the outputs folder, and the word that follows the layout in the table.
@@ -431,6 +434,67 @@ def runs(outputs):
     return [(name, saved) for _, name, saved in sorted(found, key=lambda r: -r[0])]
 
 
+def _is_form(words):
+    """True for the command line of a run form with its own window, under its number or its earlier name."""
+    if not words or "python" not in Path(words[0]).name.lower() or "--list" in words:
+        return False
+    return any(Path(w).name == FORM for w in words) or "components.ui.trial_runs" in words and "--gui" in words
+
+
+def _ask_to_close(pid):
+    """Press the close button of every window of one form. The form is not killed."""
+    import ctypes
+    from ctypes import wintypes
+
+    user = ctypes.WinDLL("user32")
+    visit = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    user.EnumWindows.argtypes, user.IsWindowVisible.argtypes = (visit, wintypes.LPARAM), (wintypes.HWND,)
+    user.GetWindowThreadProcessId.argtypes = wintypes.HWND, ctypes.POINTER(wintypes.DWORD)
+    user.PostMessageW.argtypes = wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM
+
+    def each(window, _):
+        owner = wintypes.DWORD()
+        user.GetWindowThreadProcessId(window, ctypes.byref(owner))
+        if owner.value == pid and user.IsWindowVisible(window):
+            user.PostMessageW(window, 0x0010, 0, 0)                            # WM_CLOSE
+        return True
+    user.EnumWindows(visit(each), 0)
+
+
+def close_earlier_forms(own=None):
+    """Ask the forms of earlier starts to close, so that only the newest stays open. Queue, runs, publisher and Studio go on.
+    [REF docs/source/components/ui/trial_runs.py.md]"""
+    import psutil
+
+    own, asked = own or os.getpid(), []
+    for process in psutil.process_iter(["pid", "cmdline"]):
+        if process.info["pid"] != own and _is_form(process.info["cmdline"]):
+            _ask_to_close(process.info["pid"])
+            asked.append(process.info["pid"])
+    return asked
+
+
+def program_replaced(since):
+    """True when a loaded file of the program was written after ``since``. An open form then still runs the earlier program.
+    [REF docs/source/components/ui/trial_runs.py.md]"""
+    place = str(ROOT / "components") + os.sep
+    for module in list(sys.modules.values()):
+        file = getattr(module, "__file__", None)
+        try:
+            if file and file.startswith(place) and os.stat(file).st_mtime > since:
+                return True
+        except OSError:
+            continue
+    return False
+
+
+def open_again(outputs):
+    """Start the form with the program of today. It closes the earlier one. [REF docs/source/components/ui/trial_runs.py.md]"""
+    import subprocess
+
+    return subprocess.Popen([sys.executable, "-B", str(ROOT / FORM), str(outputs)], cwd=ROOT)
+
+
 def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=False):
     """Open a trial reader with no solver, queue owner or power action on startup. [REF docs/source/components/ui/trial_runs.py.md]"""
     import tkinter as tk
@@ -470,6 +534,10 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
     line = ttk.Frame(body)
     queue_text = ttk.Label(line, foreground="#09576b", wraplength=1200)
     queue_text.pack(side="left", fill="x", expand=True)
+    started = time.time()
+    win.update_line = ttk.Frame(body)
+    ttk.Label(win.update_line, text="This window runs an earlier program, and some tabs can be wrong. The runs are not affected.", foreground="#8d2316", font=("Segoe UI", 10, "bold")).pack(side="left")
+    ttk.Button(win.update_line, text="Open the new one", command=lambda: open_again(outputs)).pack(side="left", padx=10)
     foot = ttk.Label(body, foreground="#09576b")
     foot.pack(side="bottom", fill="x", pady=(6, 0))
     book = ttk.Notebook(body)
@@ -660,6 +728,8 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
         selection(force=force)
 
     def refresh(*, force=False):
+        if not win.update_line.winfo_manager() and program_replaced(started):
+            win.update_line.pack(fill="x", pady=(0, 6), before=book)
         show_queue()
         try:
             trials = runs(outputs)
@@ -724,7 +794,7 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
         if event.widget is win and timer is not None:
             win.after_cancel(timer)
 
-    timer = None
+    timer, win.refresh = None, refresh
     ttk.Button(bar, text="Refresh", command=lambda: refresh(force=True)).pack(side="right", padx=6)
     ttk.Button(bar, text="Open run folder", command=show).pack(side="right")
     ttk.Button(bar, text="Member checks", command=review).pack(side="right", padx=6)
@@ -760,6 +830,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Progress of the trial runs outside the M0 to M6 folders. It only reads.")
     parser.add_argument("outputs", type=Path)
     parser.add_argument("--gui", action="store_true", help="Monitor trials without starting a solver")
+    parser.add_argument("--replace", action="store_true", help="Close the run forms of earlier starts. Runs and queue go on")
     views = parser.add_mutually_exclusive_group()
     views.add_argument("--gorkha", action="store_true", help="Open the M5 Gorkha XY member comparison with --gui")
     views.add_argument("--dampers", action="store_true", help="Open the M2, M4 and M6 damper comparison with --gui")
@@ -767,6 +838,8 @@ def main(argv=None):
     views.add_argument("--sizing", action="store_true", help="Open the read-only member sizing schedule with --gui")
     args = parser.parse_args(argv)
     if args.gui:
+        if args.replace:
+            close_earlier_forms()
         window = monitor(None, args.outputs.resolve(), show_gorkha=args.gorkha, show_dampers=args.dampers)
         if args.review or args.sizing:
             window.show_member_review()

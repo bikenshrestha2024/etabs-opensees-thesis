@@ -23,7 +23,7 @@ def test_the_number_belongs_to_the_run_form(started, tmp_path):
     main([str(tmp_path)])
     main([str(tmp_path), "--dampers"])
     main([str(tmp_path), "--list"])
-    assert calls == [[str(tmp_path), "--gui"], [str(tmp_path), "--dampers", "--gui"], [str(tmp_path)]]
+    assert calls == [[str(tmp_path), "--gui", "--replace"], [str(tmp_path), "--dampers", "--gui", "--replace"], [str(tmp_path)]]
 
 
 def test_without_a_folder_it_finds_the_saved_runs(started, tmp_path, monkeypatch):
@@ -34,7 +34,7 @@ def test_without_a_folder_it_finds_the_saved_runs(started, tmp_path, monkeypatch
         main([])
     (found / trial_runs.QUEUE).mkdir(parents=True)
     main([])
-    assert calls == [[str(found), "--gui"]]
+    assert calls == [[str(found), "--gui", "--replace"]]
 
 
 def test_both_double_click_files_start_the_same_program():

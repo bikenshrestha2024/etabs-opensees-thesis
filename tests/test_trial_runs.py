@@ -671,9 +671,9 @@ def test_monitor_close_is_only_a_reader_cleanup(tmp_path, monkeypatch):
         book, earlier = (w for w in widgets(mon) if isinstance(w, ttk.Notebook))
         assert book.tab(book.select(), "text").strip() == "Run queue · all earthquakes"
         trees = [w for w in widgets(mon) if isinstance(w, ttk.Treeview) and not any(tab in str(w) for tab in (".run_queue.", ".member_details.", ".size_results.", ".run_checks_"))]
-        evidence, = (w for w in trees if tuple(w["columns"])[:3] == ("Member", "Check", "Basis"))
-        assert len(evidence.get_children()) == 32
-        grid, sizing, matched = (w for w in trees if w is not evidence)
+        evidence = [w for w in trees if tuple(w["columns"])[:3] == ("Member", "Check", "Basis")]
+        assert len(evidence) == 2 and len(evidence[1].get_children()) == 32           # Review 63, then Review 62 as it was
+        grid, sizing, matched = (w for w in trees if w not in evidence)
         assert "B21" in matched["columns"]
         titles = [book.tab(t, "text").strip() for t in book.tabs()]
         assert titles == ["Run queue · all earthquakes", "Members · strengths, bars, curves", "Results · final sizes", "Member review", "Interaction and joints",
@@ -957,3 +957,102 @@ def test_the_revit_button_opens_the_file_of_the_trial_only(tmp_path, monkeypatch
     (revit / "T1_M5.ifc").write_bytes(b"other")
     with pytest.raises(ValueError, match="another model"):
         element_sizes.open_plated_ifc(case)
+
+
+class _Process:
+    def __init__(self, pid, *words):
+        self.pid, self.words = pid, list(words)
+        self.info = dict(pid=pid, cmdline=self.words)
+
+
+def test_a_new_form_asks_the_forms_of_earlier_starts_to_close(monkeypatch):
+    """Eight forms were open on 1 January 2027. Two ran a program of the day before and said "No indexed member review"."""
+    import psutil
+
+    asked, old, out = [], "components.ui.trial_runs", "C:/outputs"
+    found = [_Process(1, "pythonw.exe", "-B", "46_MAIN_NLTHA_RUN.py", out), _Process(2, "pythonw.exe", "-B", "-m", old, out, "--gui"), _Process(3, "pythonw.exe", "-B", "46_MAIN_NLTHA_RUN.py", out),
+             _Process(4, "pythonw.exe", "-B", "docs/nonlinear_queue.py", out, "--run"), _Process(5, "pythonw.exe", "-B", "docs/nonlinear_publish.py", out, "--watch"),
+             _Process(6, "python.exe", "-m", old, out), _Process(7, "python.exe", "46_MAIN_NLTHA_RUN.py", "--list"), _Process(8, "python.exe", "37_OPENSEES_STUDIO.py"),
+             _Process(9, "python.exe", "-m", "pytest", "tests/test_main_nltha_run.py"), _Process(10, "notepad.exe", "46_MAIN_NLTHA_RUN.py"), _Process(11)]
+    monkeypatch.setattr(psutil, "process_iter", lambda attrs: iter(found))
+    monkeypatch.setattr(trial_runs, "_ask_to_close", asked.append)
+    assert trial_runs.close_earlier_forms(own=3) == [1, 2] and asked == [1, 2]
+
+
+def test_only_the_program_with_the_number_replaces_earlier_forms(tmp_path, monkeypatch):
+    """A test, a picture copy and Studio open the same form and close nothing."""
+    from types import SimpleNamespace
+
+    closed = []
+    monkeypatch.setattr(trial_runs, "close_earlier_forms", lambda: closed.append(1))
+    monkeypatch.setattr(trial_runs, "monitor", lambda *a, **k: SimpleNamespace(mainloop=lambda: None))
+    trial_runs.main([str(tmp_path), "--gui"])
+    assert closed == []
+    trial_runs.main([str(tmp_path), "--gui", "--replace"])
+    assert closed == [1]
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows closes the window")
+def test_a_form_closes_itself_when_it_is_asked():
+    """The window gets the same message as from its own close button. The program is not killed."""
+    import subprocess
+    import sys
+
+    pytest.importorskip("tkinter")
+    code = "import tkinter as tk; r=tk.Tk(); r.title('form'); tk.Toplevel(r).title('checks'); r.after(300, lambda: print('open', flush=True)); r.after(25000, r.destroy); r.mainloop(); print('closed by itself', flush=True)"
+    child = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    try:
+        if child.stdout.readline().strip() != "open":
+            pytest.skip("No Tk display")
+        began = time.time()
+        trial_runs._ask_to_close(child.pid)
+        assert child.wait(timeout=15) == 0 and time.time() - began < 15
+        assert child.stdout.read().strip() == "closed by itself"
+    finally:
+        child.kill()
+        child.stdout.close()
+
+
+def test_a_form_knows_that_its_program_was_replaced(tmp_path, monkeypatch):
+    import sys
+    from types import ModuleType
+
+    file = tmp_path / "components/part.py"
+    file.parent.mkdir()
+    file.write_text("x = 1")
+    part = ModuleType("form_part")
+    part.__file__ = str(file)
+    monkeypatch.setitem(sys.modules, "form_part", part)
+    monkeypatch.setattr(trial_runs, "ROOT", tmp_path)
+    started = time.time()
+    os.utime(file, (started - 60, started - 60))
+    assert not trial_runs.program_replaced(started)
+    os.utime(file, (started + 60, started + 60))
+    assert trial_runs.program_replaced(started)
+    file.unlink()
+    assert not trial_runs.program_replaced(started)
+
+
+def test_an_older_form_says_so_and_offers_the_new_one(tmp_path, monkeypatch):
+    tk = pytest.importorskip("tkinter")
+    try:
+        root = tk.Tk()
+    except tk.TclError:
+        pytest.skip("No Tk display")
+    root.withdraw()
+    replaced, opened = [False], []
+    monkeypatch.setattr(trial_runs, "program_replaced", lambda since: replaced[0])
+    monkeypatch.setattr(trial_runs, "open_again", opened.append)
+    try:
+        mon = trial_runs.monitor(root, tmp_path)
+        mon.withdraw()
+        assert not mon.update_line.winfo_manager()
+        replaced[0] = True
+        mon.refresh()
+        assert mon.update_line.winfo_manager() == "pack"
+        text, button = mon.update_line.winfo_children()
+        assert "earlier program" in text.cget("text") and button.cget("text") == "Open the new one"
+        button.invoke()
+        assert opened == [tmp_path]
+    finally:
+        root.destroy()

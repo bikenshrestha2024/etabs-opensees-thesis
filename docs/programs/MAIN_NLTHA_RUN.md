@@ -16,6 +16,8 @@ Add the folder with the saved runs when it is not found by itself. `--list` prin
 
 Opening or closing the form does not start or stop an earthquake run.
 
+Only one form stays open. A new start closes the forms of earlier starts, which could still run an earlier program. When the program is updated while the form is open, a red line says so, and **Open the new one** changes to it. A form inside a Studio stays open.
+
 ## Tabs
 
 | Tab | Shows |

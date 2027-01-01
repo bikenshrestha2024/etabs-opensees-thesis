@@ -1,0 +1,28 @@
+{
+ "task": "Find why Member checks said that a finished run has no indexed review, and keep one run form with the program of today.",
+ "editor": "Claude Code",
+ "model": "claude-opus-5-6",
+ "utc": "2027-01-01T11:45:00+00:00",
+ "existing_code_search": "trial_review.show writes the message when trial_t3_reports.applies does not know the folder of a run. The present program knows the queue since d73c043e2. Only a Studio reused its own window, a form with its own window never looked for earlier ones.",
+ "finding": "Eight run forms were open. The two of 31 December, 20:47 and 21:33, ran a program that knew only the first seven runs. Its code of 8a4414b14 gives exactly this message for M0 Chi-Chi YX. In the present program Member checks opens the review of all 19 finished runs. The time left of the queue jumped between 2.9 and 6.6 days, because the slow last steps of the working runs stood for all waiting runs.",
+ "change": "Module 46 closes the forms of earlier starts with their own close button. An open form shows a red line when its program was replaced, with a button that opens the new one. Waiting runs take the measured mean of 0.73 h for each second of shaking. One older test now expects the two review tables that Codex published with Review 63.",
+ "result": "One form stays open. Queue, runs, publisher and Studio are not touched.",
+ "test_result": "Eight tests failed before the change and pass now. Full suite: 9,849 passed, 199 skipped, 0 failed.",
+ "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED",
+ "open": "",
+ "edited_paths": [
+  "46_MAIN_NLTHA_RUN.py",
+  "components/ui/run_queue.py",
+  "components/ui/trial_runs.py",
+  "docs/programs/MAIN_NLTHA_RUN.md",
+  "docs/source/46_MAIN_NLTHA_RUN.py.md",
+  "docs/source/components/ui/run_queue.py.md",
+  "docs/source/components/ui/trial_runs.py.md",
+  "engineering/agent_edits/2027-01-01/20270101_ONE_RUN_FORM.json",
+  "engineering/agent_edits/INDEX.csv",
+  "engineering/agent_edits/INDEX.md",
+  "tests/test_main_nltha_run.py",
+  "tests/test_run_queue_tab.py",
+  "tests/test_trial_runs.py"
+ ]
+}

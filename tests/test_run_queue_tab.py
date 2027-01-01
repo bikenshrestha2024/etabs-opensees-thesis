@@ -31,10 +31,12 @@ def test_filters_keep_the_chosen_runs():
 
 
 def test_the_time_left_counts_running_and_waiting_seconds():
-    """Two at a time: 1 h left in the working run and two waiting runs of 4 s at 0.5 h a second. The removed one does not count."""
-    rows = [dict(ROWS[1], left_h=1., pace=.5), ROWS[2], ROWS[4], dict(ROWS[3], state="REMOVED")]
-    assert rq.hours_left(rows, 2) == pytest.approx((1. + 8 * .5) / 2)
+    """Two at a time: 1 h left in the working run and two waiting runs of 4 s. The removed one does not count.
+    The slow steps of a working run said 6.6 days on 1 January 2027, so the waiting runs take the pace of the finished ones."""
+    rows = [dict(ROWS[1], left_h=1., pace=2.5), ROWS[2], ROWS[4], dict(ROWS[3], state="REMOVED")]
+    assert rq.hours_left(rows, 2) == pytest.approx((1. + 8 * rq.PACE_H) / 2)
     assert rq.hours_left([ROWS[2]], 1) == pytest.approx(4 * rq.PACE_H)
+    assert .65 < rq.PACE_H < .81                                               # slowest and fastest of the 12 finished runs
     assert rq.hours_left([ROWS[0]], 4) == 0
 
 
