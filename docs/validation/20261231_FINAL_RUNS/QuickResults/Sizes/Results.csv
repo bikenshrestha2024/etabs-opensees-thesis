@@ -6,22 +6,22 @@ Columns,Bending in both directions with axial force over the confined strength,0
 Columns,Axial force over 0.80 P0,0.63461,0.76349,0.5982,0.73076,0.72259,0.63563,0.76349,M5 Gorkha XY,2,1009,0
 Columns,Shear over the real strength of the hoops,0.44282,0.41769,0.39969,0.41545,0.42872,0.4669,0.4669,M0 Chi-Chi XY,13,149,0
 Joints,Shear over the strength of the joint concrete and its hoops,0.42737,0.37309,0.40017,0.4261,0.41474,0.473,0.473,M0 Chi-Chi XY,13,89 X,0
-Shear walls,Strain of the confined wall ends,0.26253,0.25802,0.2642,0.23428,0.26997,0.20293,0.26997,M0 Northridge YX,1,8928,0
-Shear walls,Vertical concrete strain over 0.005,0.41206,0.34057,0.37793,0.38601,0.39086,0.31315,0.41206,M0 Loma Prieta XY,1,9562,0
-Shear walls,Vertical bar strain over 0.01,0.19358,0.1703,0.18642,0.17833,0.21541,0.14527,0.21541,M3 Northridge YX,1,9562,0
-Shear walls,"Shear of one pier, plate alone, with safety factors",0.66399,0.75857,0.55525,0.85349,0.74597,0.56573,0.85349,M3 Chi-Chi YX,13,"Y12_Z48-51.8_X6-12, plate alone",0
+Shear walls,Strain of the confined wall ends,0.26253,0.25802,0.2642,0.23428,0.26997,0.20474,0.26997,M0 Northridge YX,1,8928,0
+Shear walls,Vertical concrete strain over 0.005,0.41206,0.34057,0.37793,0.38601,0.39086,0.3245,0.41206,M0 Loma Prieta XY,1,9562,0
+Shear walls,Vertical bar strain over 0.01,0.19358,0.1703,0.18642,0.17833,0.21541,0.15378,0.21541,M3 Northridge YX,1,9562,0
+Shear walls,"Shear of one pier, plate alone, with safety factors",0.66399,0.75857,0.55525,0.85349,0.74597,0.63364,0.85349,M3 Chi-Chi YX,13,"Y12_Z48-51.8_X6-12, plate alone",0
 Shear walls,Residual shear in RC and jamb links over the RC reference,0.74739,0.75871,0.70984,0.70888,0.66659,0.67732,0.75871,M3 Gorkha XY,6,X6_Z20-22.5_X10-14,0
-Shear walls,"Shear of all walls of one direction, with safety factors",0.53928,0.61403,0.49664,0.61986,0.60925,0.50373,0.61986,M3 Chi-Chi YX,13,"All Y walls, plate alone",0
-Shear walls,Shear of the whole wall over its expected strength,0.45969,0.52516,0.33658,0.59088,0.51644,0.39166,0.59088,M3 Chi-Chi YX,13,Y12_Z48-51.8_X6-12,0
-Shear walls,Strain of the diagonal concrete over 0.0035,0.58939,0.48011,0.53862,0.51283,0.55864,0.4402,0.58939,M0 Loma Prieta XY,1,9562,0
+Shear walls,"Shear of all walls of one direction, with safety factors",0.53928,0.61403,0.49664,0.61986,0.60925,0.53182,0.61986,M3 Chi-Chi YX,13,"All Y walls, plate alone",0
+Shear walls,Shear of the whole wall over its expected strength,0.45969,0.52516,0.33658,0.59088,0.51644,0.43867,0.59088,M3 Chi-Chi YX,13,Y12_Z48-51.8_X6-12,0
+Shear walls,Strain of the diagonal concrete over 0.0035,0.58939,0.48011,0.53862,0.51283,0.55864,0.45767,0.58939,M0 Loma Prieta XY,1,9562,0
 Shear walls,Strain of the horizontal bars over yield,0.03885,0.03318,0.02987,0.03748,0.03884,0.03132,0.03885,M0 Loma Prieta XY,7,8190,0
-Shear walls,Shear angle of the piers over 0.60 %,0.08544,0.09685,0.06388,0.09397,0.09702,0.06928,0.09702,M3 Northridge YX,13,Y12_Z48-51.8_X6-12,0
+Shear walls,Shear angle of the piers over 0.60 %,0.08544,0.09685,0.06388,0.09397,0.09702,0.09006,0.09702,M3 Northridge YX,13,Y12_Z48-51.8_X6-12,0
 Shear walls,Least horizontal steel over the steel in place,0.29842,0.29842,0.29842,0.29842,0.29842,0.29842,0.29842,M0 Loma Prieta XY,6,X6_Z20-22.5_X6-8,0
-Steel plates,Vertical strain over the wall limits,0.40705,0.33737,0.37252,0.37944,0.38565,0.30822,0.40705,M0 Loma Prieta XY,1,X12_Z0-2.5_X10-14,0
-Steel plates,"Shear, with safety factor",0.29033,0.30992,0.25023,0.29748,0.28064,0.276,0.30992,M5 Gorkha XY,2,Y12_Z4-8_X6-12,0
-Coupling beams,Rotation over the start of strength loss,0.22147,0.19354,0.20651,0.31058,0.2477,0.34849,0.34849,M1 Chi-Chi XY,7,468,0
-Storeys,Drift over 2.5 %,0.37663,0.39226,0.30717,0.36043,0.3828,0.32202,0.39226,M1 Gorkha XY,20,Y,0
+Steel plates,Vertical strain over the wall limits,0.40705,0.33737,0.37252,0.37944,0.38565,0.31918,0.40705,M0 Loma Prieta XY,1,X12_Z0-2.5_X10-14,0
+Steel plates,"Shear, with safety factor",0.29033,0.30992,0.25023,0.29748,0.28064,0.27616,0.30992,M5 Gorkha XY,2,Y12_Z4-8_X6-12,0
+Coupling beams,Rotation over the start of strength loss,0.22147,0.19354,0.20651,0.31058,0.2477,0.39204,0.39204,M3 Chi-Chi XY,7,468,0
+Storeys,Drift over 2.5 %,0.37663,0.39226,0.30717,0.36043,0.3828,0.33982,0.39226,M1 Gorkha XY,20,Y,0
 Braces,Shortening over the limit,0.11406,0.33655,,0.28673,0.35366,0.22678,0.35366,M1 Northridge YX,13,1232,0
 Braces,Extension over the limit,0.00583,0.14305,,0.10997,0.19427,0.01257,0.19427,M1 Northridge YX,13,1233,0
-Dampers,"Force over the rating, with margins",0.72613,0.81612,0.87665,0.77614,0.79321,,0.87665,M2 Kocaeli XY,13,X,0
-Dampers,"Stroke over the rating, with margins",0.31734,0.31235,0.32752,0.33073,0.35271,,0.35271,M2 Northridge YX,13,Y,0
+Dampers,"Force over the rating, with margins",0.72613,0.81612,0.87665,0.77614,0.79321,0.74943,0.87665,M2 Kocaeli XY,13,X,0
+Dampers,"Stroke over the rating, with margins",0.31734,0.31235,0.32752,0.33073,0.35271,0.31358,0.35271,M2 Northridge YX,13,Y,0
