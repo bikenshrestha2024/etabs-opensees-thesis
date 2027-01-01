@@ -166,6 +166,16 @@ def test_the_highest_use_and_the_checks_over_the_limit_come_from_the_member_chec
     assert found["M2", "Kobe", "YX", 1]["above"] == [] and rq.checks(tmp_path / "none.csv") == {}
 
 
+def test_the_drift_of_a_finished_run_comes_from_the_results_and_needs_no_published_page(tmp_path):
+    (tmp_path / "Checks.csv").write_text("run,layout,event,direction,part,member,compared,check,use,storey,place\n"
+                                         "a,M0,Loma Prieta,XY,1,Beams,Shear,beam_shear,0.75,2,1\n", encoding="utf-8")
+    (tmp_path / "Response.csv").write_text("run,layout,event,direction,part,drift_X_percent,drift_Y_percent\n"
+                                           "a,M0,Loma Prieta,XY,1,0.8101,0.9402\nb,M1,Kobe,YX,2,0.5,0.6\n", encoding="utf-8-sig")
+    found = rq.checks(tmp_path / "Checks.csv")
+    assert (found["M0", "Loma Prieta", "XY", 1]["drift_X_percent"], found["M0", "Loma Prieta", "XY", 1]["drift_Y_percent"]) == (.8101, .9402)
+    assert set(found) == {("M0", "Loma Prieta", "XY", 1)}                     # a run without member checks gets no half-filled row
+
+
 def test_every_run_names_its_bars(tmp_path):
     """The user asked that all new runs have the latest bars, so the list shows it for each run."""
     import hashlib

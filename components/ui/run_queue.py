@@ -79,7 +79,7 @@ def finished_before(outputs):
 
 
 def checks(path):
-    """Highest use of all members in each run, and the checks over the limit. [REF docs/validation/20261231_FINAL_RUNS/check_runs.py]"""
+    """Highest use of all members in each run, the checks over the limit, and the drift from the table of the response beside it. [REF docs/validation/20261231_FINAL_RUNS/check_runs.py]"""
     found = {}
     try:
         with Path(path).open(encoding="utf-8", newline="") as f:
@@ -92,6 +92,10 @@ def checks(path):
                     run["above"].append(title)
     except OSError:
         pass
+    for r in size_results.read(Path(path).parent)["Response"]:
+        run = found.get((r["layout"], r["event"], r["direction"], int(r["part"])))
+        if run:
+            run.update({k: float(r[k]) for k in ("drift_X_percent", "drift_Y_percent")})
     return found
 
 
