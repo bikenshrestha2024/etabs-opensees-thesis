@@ -20,7 +20,7 @@ Working runs come first, then the waiting ones with their place, then removed an
 | 4 Order | First, Up, Down, Last, Remove, Put back |
 | 5 Files | Folder of the selected run |
 
-The time left of a working run comes from its own last steps. A waiting run takes `PACE_H`, 0.73 h for each second of shaking. That is the mean of the first 12 finished runs, which took 0.65 to 0.81 h with six runs together. Sleep and pauses do not count.
+The time left of a working run comes from the finished runs with the same seconds of the same earthquake. Their logs show how long the coming seconds take, and the speed of the run so far scales them. Without such a run the mean pace counts. Asked at 90 points of 18 finished runs, this estimate was wrong by 7 minutes on average, and by 14 minutes without a finished run of that earthquake. The last steps alone were wrong by 48 minutes, because strong shaking needs more iterations. The data of the selected run name its computing time and its speed against the finished runs. A waiting run takes `PACE_H`, 0.73 h for each second of shaking. That is the mean of the first 12 finished runs, which took 0.65 to 0.81 h with six runs together. Sleep and pauses do not count.
 
 There is no stop button, because a stopped run is lost. **Hibernate PC** is at the top right for all tabs. A run starts only with 5 GB of free memory, 7 GB of commit and 25 GB of disk space.
 

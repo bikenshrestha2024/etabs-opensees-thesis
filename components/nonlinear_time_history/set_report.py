@@ -16,9 +16,11 @@ import numpy as np
 from components.nonlinear_time_history import record_demands, result_book, run_page, run_report
 from components.nonlinear_time_history.report_tables import Column, Table
 from components.sections import concrete_grade
+from components.validation import check_sources
 
-METHODS = dict(Gravity="Gravity", ESM_SLS="ESM, SLS", ESM_ULS="ESM, ULS", MRSM_SLS="MRSM, SLS", MRSM_ULS="MRSM, ULS")
-KINDS = ("Storeys", "Beams", "Columns", "Walls", "Steel plates", "Coupling beams", "Braces", "Dampers")
+METHODS = dict(Linear="Gravity, ESM and MRSM, highest", Gravity="Gravity", ESM_SLS="ESM, SLS", ESM_ULS="ESM, ULS", MRSM_SLS="MRSM, SLS", MRSM_ULS="MRSM, ULS")
+KINDS = ("Storeys", "Beams", "Columns", "Joints", "Walls", "Steel plates", "Coupling beams", "Braces", "Dampers")
+SAME_KIND = {"Shear walls": "Walls", "Steel braces": "Braces"}                 # names of the results table and of the run reports
 PROFILES = (("Drift", "drift", 100, "Largest storey drift (%)", "0.00"), ("Movement", "disp", 1, "Largest floor displacement (mm)", "#,##0"),
             ("Storey shear", "shear", 1e-3, "Largest storey shear (MN)", "0.0"))
 WORKBOOK, REPORT = "{event}_M0-M6.xlsx", "{event}_M0-M6.docx"
@@ -35,13 +37,40 @@ def _number(text):
     return float(text) if text not in (None, "") else None
 
 
-def load(pages, plan, event, linear=()):
+def _with_results(run, rows):
+    """The checks of one run as the results table judges them. The page keeps its demand, limit and basis, and the checks that only inform.
+    Joints, columns bent in both directions and the axial force are judged after the run, so its page does not have them."""
+    if run["values"] is None or not rows:
+        return run["checks"]
+    page, judged = {c["check"]: c for c in run["checks"]}, {}
+    for r in rows:
+        source = check_sources.SOURCES.get(r["check"])
+        known = page.get(r["check"]) or dict(check=r["check"], member_kind=SAME_KIND.get(r["member"], r["member"]), title=r["compared"], demand=r["use"], limit=1, unit="ratio",
+                                             basis=f"{source.short}. {source.limit}" if source else "")
+        judged[r["check"]] = dict(known, use=r["use"], storey=r["storey"], member=r["place"], counts="decides")
+    return [*judged.values(), *(c for name, c in page.items() if name not in judged)]
+
+
+def _highest_linear(rows):
+    """Highest use by gravity, ESM and MRSM together, one row for every member type and layout of the results table."""
+    for r in rows:
+        for name, use in r.items():
+            if name.startswith("use_") and use not in ("", None):
+                kind = name.removeprefix("use_")
+                yield dict(member=SAME_KIND.get(kind, kind), check="Highest of all checks", basis="See the member checks of every layout", layout=r["layout"], method="Linear", use=float(use))
+
+
+def load(pages, plan, event, linear=(), *, results=None):
     """Collect the published pages of one earthquake.
 
     ``plan`` lists every run that belongs to the set (layout, event, orientation, part, start_s, end_s). ``linear`` holds the uses of the linear checks as
-    rows with member, check, basis, layout, method and use. [REF docs/source/components/nonlinear_time_history/set_report.py.md]
+    rows with member, check, basis, layout, method and use. ``results`` holds the tables ``Checks`` and ``Linear`` of all runs (``size_results.read``).
+    Then page, results and form judge by the same checks. [REF docs/source/components/nonlinear_time_history/set_report.py.md]
     """
-    done = {}
+    done, judged, results = {}, {}, results or {}
+    for r in results.get("Checks", ()):
+        judged.setdefault((r["layout"], r["event"], r["direction"], int(r["part"] or 1)), []).append(r)
+    linear = [*linear, *_highest_linear(results.get("Linear", ()))]
     for path in sorted(Path(pages).glob("*/Values.json")):
         values = json.loads(path.read_text(encoding="utf-8"))
         if values["event"] == event and not values["full_record"]:
@@ -55,10 +84,11 @@ def load(pages, plan, event, linear=()):
         runs.append(dict(layout=row["layout"], direction=row["orientation"], part=int(row["part"]), start_s=float(row["start_s"]), end_s=float(row["end_s"]), folder=folder, values=values,
                          checks=read("Checks.csv"), storeys=read("Storeys.csv"), peaks=read("Member_Peaks.csv"), concrete=read("Concrete_Strengths.csv"),
                          sections=read("Section_Strengths.csv")))
+        runs[-1]["checks"] = _with_results(runs[-1], judged.get((row["layout"], event, row["orientation"], int(row["part"]))))
     if not runs:
         raise ValueError(f"The list of runs has no earthquake {event}.")
     directions = list(dict.fromkeys(r["direction"] for r in runs))
-    return dict(event=event, runs=runs, linear=[r for r in linear], layouts=sorted({r["layout"] for r in runs}), directions=directions, finished=sum(r["values"] is not None for r in runs),
+    return dict(event=event, runs=runs, linear=linear, layouts=sorted({r["layout"] for r in runs}), directions=directions, finished=sum(r["values"] is not None for r in runs),
                 total=len(runs), complete=[d for d in directions if all(r["values"] for r in runs if r["direction"] == d)])
 
 
@@ -66,6 +96,19 @@ def _label(run, found):
     """M1 XY, with the part when the earthquake is studied in two parts."""
     parts = {r["part"] for r in found["runs"] if r["direction"] == run["direction"]}
     return f"{run['layout']} {run['direction']}" + (f" part {run['part']}" if len(parts) > 1 else "")
+
+
+def _named(found, key):
+    """Member type and title of a check, also of one that is judged after the run."""
+    if key in record_demands.CHECKS:
+        return record_demands.CHECKS[key].member, record_demands.CHECKS[key].title
+    row = next((c for r in _ready(found) for c in r["checks"] if c["check"] == key), None)
+    return (row["member_kind"], row["title"]) if row else ("Members", key.replace("_", " "))
+
+
+def _highest_name(found, v):
+    member, title = _named(found, v["highest_check"])
+    return v.get("highest_name") or f"{member}: {title[0].lower()}{title[1:]}"
 
 
 def _ready(found):
@@ -79,7 +122,7 @@ def _runs_table(found):
         links = {link["kind"]: link["url"] for link in v.get("reports") or ()}
         rows.append(dict(layout=r["layout"], direction=r["direction"], part=r["part"], state="Finished" if v else "Waiting", start_s=r["start_s"], end_s=r["end_s"], record_s=v.get("record_s"),
                          **{k: v.get(k) for k in ("top_X_mm", "top_X_at_s", "top_Y_mm", "top_Y_at_s", "drift_X_percent", "drift_Y_percent", "base_shear_X_kN", "base_shear_Y_kN", "highest_use")},
-                         check=(lambda c: f"{c.member}: {c.title[0].lower()}{c.title[1:]}")(record_demands.CHECKS[v["highest_check"]]) if v else None,
+                         check=_highest_name(found, v) if v else None,
                          result=None if not v else "ABOVE LIMIT" if v["above"] else "Met", excel=links.get("Excel workbook"), word=links.get("Word report"), data=(v.get("archive") or {}).get("url")))
     return Table("Runs", f"{found['event']}: runs of the set", (
         Column("layout", "Layout", "@"), Column("direction", "Direction", "@"), Column("part", "Part", "0"), Column("state", "State", "@"),
@@ -105,45 +148,49 @@ def _methods_table(found):
         for c in filter(_decides, run["checks"]):
             for key in ((c["member_kind"], run["layout"], run["direction"]),):
                 nltha[key] = max(nltha.get(key, 0.), float(c["use"]))
-    rows = []
+    rows, used = [], [m for m in METHODS if any(key[2] == m for key in linear)]
     for member in KINDS:
         for layout in found["layouts"]:
-            row = dict(member=member, layout=layout, **{m: linear.get((member, layout, m)) for m in METHODS})
+            row = dict(member=member, layout=layout, **{m: linear.get((member, layout, m)) for m in used})
             each = {d: nltha.get((member, layout, d)) for d in found["directions"]}
             row.update({f"NLTHA_{d}": v for d, v in each.items()}, NLTHA=max((v for v in each.values() if v is not None), default=None))
             values = [v for v in row.values() if isinstance(v, float)]
             if values:
                 rows.append(dict(row, largest=max(values), result="Met" if max(values) <= 1 else "ABOVE LIMIT"))
-    last = f"NLTHA_{found['directions'][-1]}"
+    first, last = (f"NLTHA_{found['directions'][k]}" for k in (0, -1))
     return Table("All methods", "Highest use of every member type by gravity, ESM, MRSM and NLTHA. 1.00 is the limit", (
-        Column("member", "Members", "@"), Column("layout", "Layout", "@"), *(Column(m, title, "0.00") for m, title in METHODS.items()),
-        *(Column(f"NLTHA_{d}", f"NLTHA {found['event']} {d}", "0.00") for d in found["directions"]), Column("largest", "Largest use", "0.00", f"MAX({{Gravity}}:{{{last}}})"),
+        Column("member", "Members", "@"), Column("layout", "Layout", "@"), *(Column(m, METHODS[m], "0.00") for m in used),
+        *(Column(f"NLTHA_{d}", f"NLTHA {found['event']} {d}", "0.00") for d in found["directions"]), Column("largest", "Largest use", "0.00", f"MAX({{{(used + [first])[0]}}}:{{{last}}})"),
         Column("result", "Result", "@", 'IF({largest}<=1,"Met","ABOVE LIMIT")')), rows,
         "Use is demand divided by strength or limit. The linear checks compare factored forces with design strength. The nonlinear checks compare strains, rotations and forces with their own "
-        "limits. The sheets Linear checks and Nonlinear checks name each one. An empty cell has no such check or no finished run. Dampers carry no force in the linear strength checks.")
+        "limits. " + ("The linear checks of every layout are in the workbook of the final sizes." if "Linear" in used else "The sheets Linear checks and Nonlinear checks name each one.") + " An empty cell has no such check or no finished run. Dampers carry no force in the linear strength checks.")
 
 
 def _linear_table(found):
     rows = {}
-    for r in found["linear"]:
+    each = [m for m in METHODS if m != "Linear"]                                # the highest of all three methods stands in the table of all methods
+    for r in (r for r in found["linear"] if r["method"] in each):
         row = rows.setdefault((r["member"], r["check"], r["layout"]), dict(member=r["member"], check=r["check"], layout=r["layout"], basis=r["basis"]))
         row[r["method"]] = max(row.get(r["method"], 0.), float(r["use"]))
-    rows = [dict(r, largest=max(r[m] for m in METHODS if m in r)) for r in sorted(rows.values(), key=lambda r: (KINDS.index(r["member"]), r["check"], r["layout"]))]
+    rows = [dict(r, largest=max(r[m] for m in each if m in r)) for r in sorted(rows.values(), key=lambda r: (KINDS.index(r["member"]), r["check"], r["layout"]))]
     return Table("Linear checks", "Highest use of every linear check. 1.00 is the limit", (
-        Column("member", "Members", "@"), Column("check", "Check", "@"), Column("layout", "Layout", "@"), *(Column(m, title, "0.00") for m, title in METHODS.items()),
+        Column("member", "Members", "@"), Column("check", "Check", "@"), Column("layout", "Layout", "@"), *(Column(m, METHODS[m], "0.00") for m in each),
         Column("largest", "Largest use", "0.00", "MAX({Gravity}:{MRSM_ULS})"), Column("basis", "Basis", "@")), rows,
         "Each layout has its own Rayleigh period and its own forces. All layouts share one set of sizes and bars.")
 
 
 def _checks_table(found):
     rows = []
-    for name, check in record_demands.CHECKS.items():
+    names = list(dict.fromkeys([*record_demands.CHECKS, *(c["check"] for run in _ready(found) for c in run["checks"])]))
+    kind = lambda name: KINDS.index(_named(found, name)[0]) if _named(found, name)[0] in KINDS else len(KINDS)
+    for name in sorted(names, key=kind):
         some = [(run, c) for run in _ready(found) for c in run["checks"] if c["check"] == name]
         if some:
             run, worst = max(some, key=lambda x: float(x[1]["use"]))
             by = {m: max((float(c["use"]) for r, c in some if r["layout"] == m), default=None) for m in found["layouts"]}
-            rows.append(dict(member=check.member, title=check.title, **by, largest=float(worst["use"]), where=f"{_label(run, found)}, storey {worst['storey']}, {worst['member']}",
-                             demand=float(worst["demand"]), limit=float(worst["limit"]), unit=worst["unit"], counts="Informs only" if check.side else "Decides", basis=worst["basis"]))
+            member, title = _named(found, name)
+            rows.append(dict(member=member, title=title, **by, largest=float(worst["use"]), where=f"{_label(run, found)}, storey {worst['storey']}, {worst['member']}",
+                             demand=float(worst["demand"]), limit=float(worst["limit"]), unit=worst["unit"], counts="Decides" if any(c["counts"] == "decides" for _, c in some) else "Informs only", basis=worst["basis"]))
     return Table("Nonlinear checks", f"Highest use of every nonlinear check in {found['event']}. 1.00 is the limit", (
         Column("member", "Members", "@"), Column("title", "Check", "@"), *(Column(m, m, "0.00") for m in found["layouts"]),
         Column("largest", "Largest use", "0.00", f"MAX({{{found['layouts'][0]}}}:{{{found['layouts'][-1]}}})"), Column("where", "Where", "@"), Column("demand", "Demand there", "#,##0.000"),
@@ -300,7 +347,7 @@ def _verdict(found):
     above = sorted({(_label(r, found), c) for r in _ready(found) for c in r["values"]["above"]})
     if not above:
         return "Every deciding check of the finished nonlinear runs is met."
-    return "Above the limit: " + "; ".join(f"{run}, {record_demands.CHECKS[c].member.lower()}, {record_demands.CHECKS[c].title.lower()}" for run, c in above) + "."
+    return "Above the limit: " + "; ".join(", ".join((run, *map(str.lower, _named(found, c)))) for run, c in above) + "."
 
 
 def _span(found):

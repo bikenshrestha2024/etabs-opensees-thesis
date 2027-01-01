@@ -69,6 +69,40 @@ def test_a_check_above_its_limit_is_never_called_met(pages):
     assert row["result"] == "ABOVE LIMIT" and row["NLTHA"] == 1.2
 
 
+RESULTS = dict(
+    Checks=[dict(layout=m, event="Kobe", direction="XY", part="1", member=kind, compared=title, check=name, use=str(u), storey="6", place="c9")
+            for m in ("M0", "M1") for kind, title, name, u in (("Beams", "Shear and torsion over the real strength of the hoops", "beam_shear_expected", .8),
+                                                               ("Columns", "Axial force over 0.80 P0", "axial_use", .95), ("Joints", "Shear over the strength", "joint_shear", .4))],
+    Linear=[{"layout": m, "state": state, "use_Beams": use, "use_Shear walls": "0.7", "use_Steel braces": ""} for m in ("M0", "M1") for state, use in (("ULS", "0.9"), ("SLS", ""))])
+
+
+def test_the_set_takes_every_check_of_the_results(pages, tmp_path):
+    """The highest check of M5 Chi-Chi XY on 1 January 2027, axial force, is no check of the run report. The page of the set could not name it."""
+    path = pages / "01_M0_Kobe_XY/Values.json"
+    path.write_text(json.dumps(dict(json.loads(path.read_text(encoding="utf-8")), highest_use=.95, highest_check="axial_use", highest_name="Columns: axial force over 0.80 P0")), encoding="utf-8")
+    plain = {t.name: t for t in set_report.tables(set_report.load(pages, PLAN, "Kobe"))}
+    assert plain["Runs"].rows[0]["check"] == "Columns: axial force over 0.80 P0"                    # also without the results table
+    found = set_report.load(pages, PLAN, "Kobe", results=RESULTS)
+    tables = {t.name: t for t in set_report.tables(found)}
+    checks = {r["title"]: r for r in tables["Nonlinear checks"].rows}
+    axial = checks["Axial force over 0.80 P0"]
+    assert (axial["member"], axial["M0"], axial["largest"], axial["counts"]) == ("Columns", .95, .95, "Decides") and "22.4.2" in axial["basis"] and "c9" in axial["where"]
+    rows = {(r["member"], r["layout"]): r for r in tables["All methods"].rows}
+    assert rows["Joints", "M1"]["NLTHA"] == .4 and rows["Columns", "M0"]["largest"] == .95
+    assert rows["Beams", "M0"]["Linear"] == .9 and rows["Walls", "M0"]["Linear"] == .7 and ("Braces", "M0") not in rows
+    names = [c.key for c in tables["All methods"].columns]
+    assert "Linear" in names and not {"Gravity", "ESM_ULS"} & set(names)                            # no empty columns
+    set_report.write_page(found, tmp_path / "Sets/Kobe", runs="../../Runs")
+    assert "Axial force over 0.80 P0" in (tmp_path / "Sets/Kobe/README.md").read_text(encoding="utf-8")
+
+
+def test_a_check_above_one_that_only_the_results_have_is_named(pages):
+    path = pages / "01_M0_Kobe_XY/Values.json"
+    path.write_text(json.dumps(dict(json.loads(path.read_text(encoding="utf-8")), highest_use=1.1, highest_check="axial_use", above=["axial_use"])), encoding="utf-8")
+    found = set_report.load(pages, PLAN, "Kobe", results=RESULTS)
+    assert "M0 XY, columns, axial force over 0.80 p0" in set_report._verdict(found)
+
+
 def test_excel_and_word_hold_the_set(pages, tmp_path):
     openpyxl, docx = pytest.importorskip("openpyxl"), pytest.importorskip("docx")
     pytest.importorskip("xlsxwriter")

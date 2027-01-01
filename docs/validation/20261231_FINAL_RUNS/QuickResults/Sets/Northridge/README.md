@@ -19,11 +19,11 @@ The layout opens the page of the run with its curves, Excel workbook and Word re
 
 | Layout | Direction | State | Top storey X (mm) | Top storey Y (mm) | Drift X (%) | Drift Y (%) | Base shear X (kN) | Base shear Y (kN) | Highest use | Check with the highest use | Result |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [M0](../../Runs/015_M0_Northridge_YX/README.md) | YX | Finished | 470 | 659 | 0.62 | 0.87 | 61,738 | 55,369 | 0.72 | Beams: shear and torsion against the real strength of the hoops | Met |
-| [M1](../../Runs/016_M1_Northridge_YX/README.md) | YX | Finished | 442 | 694 | 0.62 | 0.93 | 63,053 | 60,360 | 0.69 | Beams: shear and torsion against the real strength of the hoops | Met |
-| [M2](../../Runs/017_M2_Northridge_YX/README.md) | YX | Finished | 455 | 652 | 0.61 | 0.86 | 61,829 | 56,154 | 0.79 | Dampers: force with the design margins | Met |
-| [M3](../../Runs/018_M3_Northridge_YX/README.md) | YX | Finished | 438 | 706 | 0.64 | 0.96 | 67,886 | 63,104 | 0.75 | Walls: shear of a single pier | Met |
-| [M4](../../Runs/019_M4_Northridge_YX/README.md) | YX | Finished | 450 | 676 | 0.64 | 0.90 | 65,270 | 59,853 | 0.75 | Dampers: force with the design margins | Met |
+| [M0](../../Runs/015_M0_Northridge_YX/README.md) | YX | Finished | 470 | 659 | 0.62 | 0.87 | 61,738 | 55,369 | 0.72 | Beams: shear and torsion over the real strength of the hoops | Met |
+| [M1](../../Runs/016_M1_Northridge_YX/README.md) | YX | Finished | 442 | 694 | 0.62 | 0.93 | 63,053 | 60,360 | 0.70 | Columns: bending in both directions with axial force over the confined strength | Met |
+| [M2](../../Runs/017_M2_Northridge_YX/README.md) | YX | Finished | 455 | 652 | 0.61 | 0.86 | 61,829 | 56,154 | 0.79 | Dampers: force over the rating, with margins | Met |
+| [M3](../../Runs/018_M3_Northridge_YX/README.md) | YX | Finished | 438 | 706 | 0.64 | 0.96 | 67,886 | 63,104 | 0.75 | Shear walls: shear of one pier, plate alone, with safety factors | Met |
+| [M4](../../Runs/019_M4_Northridge_YX/README.md) | YX | Finished | 450 | 676 | 0.64 | 0.90 | 65,270 | 59,853 | 0.75 | Dampers: force over the rating, with margins | Met |
 | M5 | YX | Waiting |  |  |  |  |  |  |  |  |  |
 | M6 | YX | Waiting |  |  |  |  |  |  |  |  |  |
 | M0 | XY | Waiting |  |  |  |  |  |  |  |  |  |
@@ -36,59 +36,81 @@ The layout opens the page of the run with its curves, Excel workbook and Word re
 
 ## All methods
 
-Use is demand divided by strength or limit. The linear checks compare factored forces with design strength. The nonlinear checks compare strains, rotations and forces with their own limits. The sheets Linear checks and Nonlinear checks name each one. An empty cell has no such check or no finished run. Dampers carry no force in the linear strength checks.
+Use is demand divided by strength or limit. The linear checks compare factored forces with design strength. The nonlinear checks compare strains, rotations and forces with their own limits. The linear checks of every layout are in the workbook of the final sizes. An empty cell has no such check or no finished run. Dampers carry no force in the linear strength checks.
 
-| Members | Layout | Gravity | ESM, SLS | ESM, ULS | MRSM, SLS | MRSM, ULS | NLTHA Northridge YX | NLTHA Northridge XY | Largest use | Result |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Storeys | M0 |  |  |  |  |  | 0.35 |  | 0.35 | Met |
-| Storeys | M1 |  |  |  |  |  | 0.37 |  | 0.37 | Met |
-| Storeys | M2 |  |  |  |  |  | 0.34 |  | 0.34 | Met |
-| Storeys | M3 |  |  |  |  |  | 0.38 |  | 0.38 | Met |
-| Storeys | M4 |  |  |  |  |  | 0.36 |  | 0.36 | Met |
-| Beams | M0 |  |  |  |  |  | 0.72 |  | 0.72 | Met |
-| Beams | M1 |  |  |  |  |  | 0.69 |  | 0.69 | Met |
-| Beams | M2 |  |  |  |  |  | 0.71 |  | 0.71 | Met |
-| Beams | M3 |  |  |  |  |  | 0.71 |  | 0.71 | Met |
-| Beams | M4 |  |  |  |  |  | 0.71 |  | 0.71 | Met |
-| Columns | M0 |  |  |  |  |  | 0.43 |  | 0.43 | Met |
-| Columns | M1 |  |  |  |  |  | 0.42 |  | 0.42 | Met |
-| Columns | M2 |  |  |  |  |  | 0.42 |  | 0.42 | Met |
-| Columns | M3 |  |  |  |  |  | 0.42 |  | 0.42 | Met |
-| Columns | M4 |  |  |  |  |  | 0.40 |  | 0.40 | Met |
-| Walls | M0 |  |  |  |  |  | 0.53 |  | 0.53 | Met |
-| Walls | M1 |  |  |  |  |  | 0.54 |  | 0.54 | Met |
-| Walls | M2 |  |  |  |  |  | 0.53 |  | 0.53 | Met |
-| Walls | M3 |  |  |  |  |  | 0.75 |  | 0.75 | Met |
-| Walls | M4 |  |  |  |  |  | 0.55 |  | 0.55 | Met |
-| Steel plates | M0 |  |  |  |  |  | 0.37 |  | 0.37 | Met |
-| Steel plates | M1 |  |  |  |  |  | 0.37 |  | 0.37 | Met |
-| Steel plates | M2 |  |  |  |  |  | 0.36 |  | 0.36 | Met |
-| Steel plates | M3 |  |  |  |  |  | 0.39 |  | 0.39 | Met |
-| Steel plates | M4 |  |  |  |  |  | 0.38 |  | 0.38 | Met |
-| Coupling beams | M0 |  |  |  |  |  | 0.21 |  | 0.21 | Met |
-| Coupling beams | M1 |  |  |  |  |  | 0.23 |  | 0.23 | Met |
-| Coupling beams | M2 |  |  |  |  |  | 0.21 |  | 0.21 | Met |
-| Coupling beams | M3 |  |  |  |  |  | 0.25 |  | 0.25 | Met |
-| Coupling beams | M4 |  |  |  |  |  | 0.25 |  | 0.25 | Met |
-| Braces | M1 |  |  |  |  |  | 0.35 |  | 0.35 | Met |
-| Braces | M3 |  |  |  |  |  | 0.31 |  | 0.31 | Met |
-| Braces | M4 |  |  |  |  |  | 0.14 |  | 0.14 | Met |
-| Dampers | M2 |  |  |  |  |  | 0.79 |  | 0.79 | Met |
-| Dampers | M4 |  |  |  |  |  | 0.75 |  | 0.75 | Met |
+| Members | Layout | Gravity, ESM and MRSM, highest | NLTHA Northridge YX | NLTHA Northridge XY | Largest use | Result |
+| --- | --- | --- | --- | --- | --- | --- |
+| Storeys | M0 | 0.49 | 0.35 |  | 0.49 | Met |
+| Storeys | M1 | 0.45 | 0.37 |  | 0.45 | Met |
+| Storeys | M2 | 0.49 | 0.34 |  | 0.49 | Met |
+| Storeys | M3 | 0.43 | 0.38 |  | 0.43 | Met |
+| Storeys | M4 | 0.46 | 0.36 |  | 0.46 | Met |
+| Storeys | M5 | 0.42 |  |  | 0.42 | Met |
+| Storeys | M6 | 0.46 |  |  | 0.46 | Met |
+| Beams | M0 | 0.98 | 0.72 |  | 0.98 | Met |
+| Beams | M1 | 0.98 | 0.69 |  | 0.98 | Met |
+| Beams | M2 | 0.98 | 0.71 |  | 0.98 | Met |
+| Beams | M3 | 0.98 | 0.71 |  | 0.98 | Met |
+| Beams | M4 | 0.98 | 0.71 |  | 0.98 | Met |
+| Beams | M5 | 0.98 |  |  | 0.98 | Met |
+| Beams | M6 | 0.98 |  |  | 0.98 | Met |
+| Columns | M0 | 0.59 | 0.67 |  | 0.67 | Met |
+| Columns | M1 | 0.71 | 0.70 |  | 0.71 | Met |
+| Columns | M2 | 0.59 | 0.67 |  | 0.67 | Met |
+| Columns | M3 | 0.73 | 0.72 |  | 0.73 | Met |
+| Columns | M4 | 0.58 | 0.71 |  | 0.71 | Met |
+| Columns | M5 | 0.74 |  |  | 0.74 | Met |
+| Columns | M6 | 0.58 |  |  | 0.58 | Met |
+| Joints | M0 | 0.94 | 0.41 |  | 0.94 | Met |
+| Joints | M1 | 0.82 | 0.40 |  | 0.82 | Met |
+| Joints | M2 | 0.94 | 0.41 |  | 0.94 | Met |
+| Joints | M3 | 0.82 | 0.38 |  | 0.82 | Met |
+| Joints | M4 | 0.92 | 0.38 |  | 0.92 | Met |
+| Joints | M5 | 0.84 |  |  | 0.84 | Met |
+| Joints | M6 | 0.90 |  |  | 0.90 | Met |
+| Walls | M0 | 0.90 | 0.66 |  | 0.90 | Met |
+| Walls | M1 | 0.90 | 0.67 |  | 0.90 | Met |
+| Walls | M2 | 0.90 | 0.66 |  | 0.90 | Met |
+| Walls | M3 | 0.90 | 0.75 |  | 0.90 | Met |
+| Walls | M4 | 0.90 | 0.66 |  | 0.90 | Met |
+| Walls | M5 | 0.90 |  |  | 0.90 | Met |
+| Walls | M6 | 0.90 |  |  | 0.90 | Met |
+| Steel plates | M0 |  | 0.37 |  | 0.37 | Met |
+| Steel plates | M1 |  | 0.37 |  | 0.37 | Met |
+| Steel plates | M2 |  | 0.36 |  | 0.36 | Met |
+| Steel plates | M3 |  | 0.39 |  | 0.39 | Met |
+| Steel plates | M4 |  | 0.38 |  | 0.38 | Met |
+| Coupling beams | M0 | 0.88 | 0.21 |  | 0.88 | Met |
+| Coupling beams | M1 | 0.91 | 0.23 |  | 0.91 | Met |
+| Coupling beams | M2 | 0.88 | 0.21 |  | 0.88 | Met |
+| Coupling beams | M3 | 0.93 | 0.25 |  | 0.93 | Met |
+| Coupling beams | M4 | 0.91 | 0.25 |  | 0.91 | Met |
+| Coupling beams | M5 | 0.94 |  |  | 0.94 | Met |
+| Coupling beams | M6 | 0.91 |  |  | 0.91 | Met |
+| Braces | M1 | 0.81 | 0.35 |  | 0.81 | Met |
+| Braces | M3 | 0.71 | 0.31 |  | 0.71 | Met |
+| Braces | M4 | 0.73 | 0.14 |  | 0.73 | Met |
+| Braces | M5 | 0.69 |  |  | 0.69 | Met |
+| Braces | M6 | 0.71 |  |  | 0.71 | Met |
+| Dampers | M2 |  | 0.79 |  | 0.79 | Met |
+| Dampers | M4 |  | 0.75 |  | 0.75 | Met |
 
 ## Nonlinear checks
 
 | Members | Check | M0 | M1 | M2 | M3 | M4 | M5 | M6 | Largest use | Where | Counts | Basis |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Storeys | Drift | 0.35 | 0.37 | 0.34 | 0.38 | 0.36 |  |  | 0.38 | M3 YX, storey 21, Y | Decides | NBC 105:2025 §5.5.3, p. 37, 2.5% at ULS |
-| Columns | Strain of the confined core | 0.14 | 0.16 | 0.14 | 0.17 | 0.16 |  |  | 0.17 | M3 YX, storey 1, 1010 | Decides | Strain at hoop fracture of the designed hoops |
-| Columns | Shear | 0.55 | 0.52 | 0.52 | 0.52 | 0.49 |  |  | 0.55 | M0 YX, storey 13, 9 | Informs only | Design shear strength of the section and its hoops, IS 456:2000 §40. A reference for the linear design. The real strength of the hoops decides |
-| Columns | Shear against the real strength of the hoops | 0.43 | 0.42 | 0.42 | 0.42 | 0.40 |  |  | 0.43 | M0 YX, storey 13, 9 | Decides | Hoops at their yield strength, ACI 318-25 §A.11.3.2, p. 630, without safety factors. The concrete does not count, §18.7.6.2.1, p. 340. Project rule: factors of nonlinear runs use real strengths |
-| Columns | Axial compression with gravity | 1.23 | 1.33 | 1.22 | 1.49 | 1.46 |  |  | 1.49 | M3 YX, storey 1, 1010 | Informs only | 0.40 fck Ag, IS 13920:2016 §7.1, p. 7, for factored design forces. The strain of the core decides |
 | Beams | Strain of the confined core | 0.32 | 0.39 | 0.31 | 0.38 | 0.36 |  |  | 0.39 | M1 YX, storey 13, 287 | Decides | Strain at hoop fracture of the designed hoops |
 | Beams | Shear | 0.73 | 0.87 | 0.72 | 0.86 | 0.72 |  |  | 0.87 | M1 YX, storey 13, 287 | Informs only | Design shear strength of the section and its hoops, IS 456:2000 §40. Use the smaller effective depth when both faces are scheduled. A reference for the linear design. The real strength of the hoops decides |
 | Beams | Shear with the torsion of the same moment | 0.80 | 0.88 | 0.79 | 0.86 | 0.80 |  |  | 0.88 | M1 YX, storey 13, 287 | Informs only | Equivalent shear V + 1.6 T/b, IS 456:2000 §41.3.1. The torsion counts up to the cracking torque, ACI 318-25 §22.7.3.2, p. 462. A reference for the linear design. The real strength of the hoops decides |
 | Beams | Shear and torsion against the real strength of the hoops | 0.72 | 0.69 | 0.71 | 0.71 | 0.71 |  |  | 0.72 | M0 YX, storey 22, 471 | Decides | Hoops at their yield strength, ACI 318-25 §A.11.3.2, p. 630, without safety factors. The concrete of a yielding end does not count, §18.6.5.2, p. 333. Project rule: factors of nonlinear runs use real strengths |
+| Columns | Strain of the confined core | 0.14 | 0.16 | 0.14 | 0.17 | 0.16 |  |  | 0.17 | M3 YX, storey 1, 1010 | Decides | Strain at hoop fracture of the designed hoops |
+| Columns | Shear | 0.55 | 0.52 | 0.52 | 0.52 | 0.49 |  |  | 0.55 | M0 YX, storey 13, 9 | Informs only | Design shear strength of the section and its hoops, IS 456:2000 §40. A reference for the linear design. The real strength of the hoops decides |
+| Columns | Shear against the real strength of the hoops | 0.43 | 0.42 | 0.42 | 0.42 | 0.40 |  |  | 0.43 | M0 YX, storey 13, 9 | Decides | Hoops at their yield strength, ACI 318-25 §A.11.3.2, p. 630, without safety factors. The concrete does not count, §18.7.6.2.1, p. 340. Project rule: factors of nonlinear runs use real strengths |
+| Columns | Axial compression with gravity | 1.23 | 1.33 | 1.22 | 1.49 | 1.46 |  |  | 1.49 | M3 YX, storey 1, 1010 | Informs only | 0.40 fck Ag, IS 13920:2016 §7.1, p. 7, for factored design forces. The strain of the core decides |
+| Columns | Bending in both directions with axial force over the confined strength | 0.67 | 0.70 | 0.67 | 0.65 | 0.62 |  |  | 0.70 | M1 YX, storey 25, 200 | Decides | NBC 105:2025 Annex A §4.2, pp. 64–67; ACI 318-25 §A.11.3.2, p. 630. Axial force with bending in both directions against the strength of the column with its confined core and real steel strength. |
+| Columns | Axial force over 0.80 P0 | 0.59 | 0.66 | 0.59 | 0.72 | 0.71 |  |  | 0.72 | M3 YX, storey 2, 1009 | Decides | ACI 318-25 §22.4.2, p. 440. 0.80 of the axial strength P0, the largest compression of a tied column. |
+| Joints | Shear over the strength of the joint concrete and its hoops | 0.41 | 0.40 | 0.41 | 0.38 | 0.38 |  |  | 0.41 | M0 YX, storey 13, 109 X | Decides | NBC 105:2025 Annex A §4.4.1, pp. 70–72. Shear in the middle of the joint against its concrete and its hoops, at every saved step. |
 | Walls | Strain of the confined ends | 0.27 | 0.25 | 0.27 | 0.25 | 0.25 |  |  | 0.27 | M0 YX, storey 1, 8928 | Decides | Strain at hoop fracture of the designed hoops |
 | Walls | Strain of the horizontal bars | 0.04 | 0.04 | 0.04 | 0.04 | 0.04 |  |  | 0.04 | M3 YX, storey 6, 9842 | Decides | Yield strain of the bars. Deformation check of NBC 105:2025 §9.3.3.2, p. 48 |
 | Walls | Strain of the diagonal concrete | 0.53 | 0.54 | 0.53 | 0.56 | 0.55 |  |  | 0.56 | M3 YX, storey 1, 9562 | Decides | 0.0035, IS 456:2000 §38.1(b). Deformation check of NBC 105:2025 §9.3.3.2, p. 48 |
@@ -100,7 +122,7 @@ Use is demand divided by strength or limit. The linear checks compare factored f
 | Walls | Shear of a single pier, as if it had no plate | 1.48 | 1.56 | 1.49 | 1.65 | 1.55 |  |  | 1.65 | M3 YX, storey 13, Y12_Z48-51.8_X6-12 | Informs only | ACI 318-25 §A.11.3.2.1, p. 630, with ASCE 7-22 Eq. 16.4-1, p. 190. Shows what the plate is needed for |
 | Walls | Vertical concrete strain at the wall ends | 0.37 | 0.38 | 0.37 | 0.39 | 0.38 |  |  | 0.39 | M3 YX, storey 1, 9562 | Decides | 0.005, ACI 318-25 §A.11.3.2.1(c), p. 630. Below it the shear strength of the rule holds |
 | Walls | Vertical bar strain at the wall ends | 0.19 | 0.20 | 0.19 | 0.22 | 0.21 |  |  | 0.22 | M3 YX, storey 1, 9562 | Decides | 0.01, ACI 318-25 §A.11.3.2.1(d), p. 630. Below it the shear strength of the rule holds |
-| Walls | Residual shear in RC and jamb links | 0.66 | 0.67 | 0.66 | 0.66 | 0.66 |  |  | 0.67 | M1 YX, storey 2, X6_Z4-6.5_X10-14 | Informs only | Expected strength 1.5 (2 √f'ce + ρ fy), ACI 318-25 §A.11.3.2.1.1, p. 630, without safety factors. Sampled total minus simultaneous plate shear includes any jamb links. Use separate signed RC cuts for RC alone. |
+| Walls | Residual shear in RC and jamb links | 0.66 | 0.67 | 0.66 | 0.66 | 0.66 |  |  | 0.67 | M1 YX, storey 2, X6_Z4-6.5_X10-14 | Decides | Expected strength 1.5 (2 √f'ce + ρ fy), ACI 318-25 §A.11.3.2.1.1, p. 630, without safety factors. Sampled total minus simultaneous plate shear includes any jamb links. Use separate signed RC cuts for RC alone. |
 | Walls | Total demand on gross RC reference screen | 1.65 | 1.82 | 1.68 | 1.93 | 1.81 |  |  | 1.93 | M3 YX, storey 13, Y12_Z48-51.8_X6-12 | Informs only | NBC 105:2025 Annex A §5.2, p. 77. A hypothetical solid RC wall takes the entire shear |
 | Walls | Horizontal steel, minimum only for plated piers | 0.30 | 0.30 | 0.30 | 0.30 | 0.30 |  |  | 0.30 | M0 YX, storey 6, X6_Z20-22.5_X6-8 | Decides | NBC 105:2025 Annex A §5.2, p. 77. On plated piers this checks minimum detailing only where the separate plate screen holds. Transfer and RC resistance remain open |
 | Walls | Gross RC bar reference without plate | 0.87 | 0.87 | 0.87 | 0.87 | 0.87 |  |  | 0.87 | M4 YX, storey 12, X12_Z44-46.5_X10-14 | Informs only | NBC 105:2025 Annex A §5.2, p. 77. Valid only below the solid RC stress ceiling |

@@ -40,6 +40,31 @@ def test_the_time_left_counts_running_and_waiting_seconds():
     assert rq.hours_left([ROWS[0]], 4) == 0
 
 
+def worklog(root, name, points, length=4.):
+    """A run log with progress lines: second of the run and seconds on the clock. [REF docs/source/components/ui/run_queue.py.md]"""
+    (root / "Logs").mkdir(exist_ok=True)
+    lines = [f"[EXPLORATORY PROGRESS] XY: t={t:.3f}/{length:.3f}s | wall={w:.1f}s | failed_attempts=0" for t, w in points]
+    (root / f"Logs/{name}.log").write_text("model ready\n" + "\n".join(lines) + "\n", encoding="utf-8")
+
+
+def test_the_time_left_comes_from_finished_runs_of_the_same_earthquake(tmp_path):
+    """The strong shaking takes longer, so the last steps alone mislead. M6 Chi-Chi XY said 0.96 h at 19:17 and 1.43 h at 19:25 on 1 January 2027."""
+    rows = [row("M0", "Chi-Chi", "XY", "DONE"), row("M1", "Chi-Chi", "XY", "RUNNING"), row("M2", "Kobe", "XY", "RUNNING"), row("M3", "Chi-Chi", "XY", "WAITING")]
+    (tmp_path / "Queue.json").write_text(json.dumps(dict(runs=rows)), encoding="utf-8")
+    steps = lambda *ends: [(t0 + k * (t1 - t0) / 20, w0 + k * (w1 - w0) / 20) for (t0, w0), (t1, w1) in zip(ends, ends[1:]) for k in range(1, 21)]
+    worklog(tmp_path, rows[0]["name"], steps((0, 0), (2, 3600), (4, 10800)))                     # 1 h to second 2, then 2 h
+    worklog(tmp_path, rows[1]["name"], steps((0, 0), (2, 3960)))                                 # 10 % slower to second 2
+    assert rq.time_left(tmp_path, rows[1]["name"]) == pytest.approx(2.2, abs=.01)
+    assert rq.work_rows(tmp_path, rows[1]["name"]) == [("Analysis", "Computing time", "1.10 h to second 2.00. 1 finished run of this earthquake needed 1.00 h"),
+                                                       ("Analysis", "Speed against them", "10 % slower")]
+    worklog(tmp_path, rows[1]["name"], steps((0, 0), (1, 1800)) + [(1.01, 1800 + 30000)] + [(t, w + 30000) for t, w in steps((1.01, 1800), (2, 3600))])
+    assert rq.time_left(tmp_path, rows[1]["name"]) == pytest.approx(2., abs=.05)                 # eight hours of sleep do not count
+    worklog(tmp_path, rows[2]["name"], steps((0, 0), (2, 3600)))                                 # no finished run of this earthquake yet
+    assert rq.time_left(tmp_path, rows[2]["name"]) == pytest.approx(4 * rq.PACE_H - 1, abs=.01)
+    assert rq.time_left(tmp_path, rows[3]["name"]) is None and rq.work_rows(tmp_path, rows[3]["name"]) == []
+    assert rq.time_left(tmp_path, rows[0]["name"]) is None and rq.work_rows(tmp_path, rows[0]["name"]) == [("Analysis", "Computing time", "3.00 h")]
+
+
 def test_the_earthquake_names_both_components_in_their_direction():
     """In YX the second component acts in X and the first one in Y."""
     xy, yx = ({r[1]: r[2] for r in rq.earthquake_rows("Chi-Chi", way, 1)} for way in ("XY", "YX"))

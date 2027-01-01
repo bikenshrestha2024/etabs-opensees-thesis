@@ -141,7 +141,7 @@ None.
 | `run_report` | 838 | 5 | yes | - | 5 |
 | `runner_and_gui` | 2115 | 28 | yes | Charney 2008, L045, L046, L301, L302, L303, LATBSDC 2020, NBC105-2025, Newmark 1959, OpenSees documentation, PEER TBI 2017, Scott & Fenves 2010, Zareian & Medina 2010 | 12 |
 | `seismomatch_audit` | 98 | 4 | yes | NBC105-2025 | 1 |
-| `set_report` | 492 | 5 | yes | - | 5 |
+| `set_report` | 539 | 5 | yes | - | 5 |
 | `soil_c_nltha_suite` | 354 | 6 | yes | NBC105-2025 | 4 |
 | `soil_c_physics_preflight` | 226 | 7 | yes | L046, LATBSDC 2020, NBC105-2025, PEER TBI 2017, R10 | 2 |
 | `soil_c_run_matrix` | 316 | 6 | none: run-configuration generator; the NBC105-2025 pairing checks are in soil_c_nltha_suite | - | 5 |

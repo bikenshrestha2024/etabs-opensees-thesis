@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import csv
 import json
+import re
 from functools import lru_cache
 from pathlib import Path
 
@@ -105,6 +106,82 @@ def hours_left(rows, workers):
     [REF docs/source/components/ui/run_queue.py.md]"""
     hours = sum(r["left_h"] if r.get("left_h") is not None else PACE_H * r["length_s"] for r in rows if r["state"] in ("RUNNING", "WAITING"))
     return hours / workers
+
+
+STEP = re.compile(r"t=([0-9.]+)/[0-9.]+s \| wall=([0-9.]+)s")
+SLEEP_S = 600                                                                 # a longer gap between two progress lines is sleep or a pause
+
+
+def work(log):
+    """Second of the run and computing hours to that second, from the progress lines of its log. Sleep and pauses are left out. [REF docs/source/components/ui/run_queue.py.md]"""
+    try:
+        stat = Path(log).stat()
+    except OSError:
+        return ()
+    return _work(str(log), stat.st_size, stat.st_mtime_ns)
+
+
+@lru_cache(maxsize=64)
+def _work(log, size, changed):
+    points, busy, before = [(0., 0.)], 0., 0.
+    for second, clock in STEP.findall(Path(log).read_text(encoding="utf-8", errors="replace")):
+        busy += max(float(clock) - before, 0.) if float(clock) - before < SLEEP_S else 0.
+        before = float(clock)
+        points.append((float(second), busy / 3600))
+    return tuple(points) if len(points) > 1 else ()
+
+
+def _hours_to(points, second):
+    """Computing hours to one second of the run, between two progress lines."""
+    for (t0, h0), (t1, h1) in zip(points, points[1:]):
+        if t1 >= second:
+            return h0 + (h1 - h0) * (second - t0) / max(t1 - t0, 1e-9)
+    return points[-1][1]
+
+
+def _with_same_earthquake(root, name):
+    """The run and the work of the finished runs with the same seconds of the same earthquake. [REF docs/source/components/ui/run_queue.py.md]"""
+    rows = board(root)
+    run = next((r for r in rows if r["name"] == name), None)
+    if not run:
+        return None, []
+    key = lambda r: (r["event"], r["orientation"], r["part"])
+    same = [r for r in rows + finished_before(Path(root).parents[2]) if r["state"] == "DONE" and key(r) == key(run) and r["name"] != name]
+    return run, [w for w in (work(Path(r.get("root", root)) / f"Logs/{r['name']}.log") for r in same) if w]
+
+
+def _speed(own, others):
+    """Mean hours of the other runs to the same second, and the time of this run against it."""
+    mean = sum(_hours_to(w, own[-1][0]) for w in others) / len(others)
+    return mean, own[-1][1] / mean if own[-1][0] >= .5 and mean else 1.       # the first half second is too short to judge the speed
+
+
+def time_left(root, name):
+    """Hours a working run still needs. The finished runs of the same earthquake show how slow the coming seconds are; the speed of this run so far scales them.
+    Without such a run the mean pace of all finished runs counts. [REF docs/source/components/ui/run_queue.py.md]"""
+    run, others = _with_same_earthquake(root, name)
+    own = work(Path(root) / f"Logs/{name}.log") if run and run["state"] == "RUNNING" else ()
+    if not own:
+        return None
+    second, used = own[-1]
+    if not others:
+        return max(PACE_H * run["length_s"] - used, used / second * (run["length_s"] - second))
+    mean, speed = _speed(own, others)
+    return speed * (sum(w[-1][1] for w in others) / len(others) - mean)
+
+
+def work_rows(root, name):
+    """Computing time of one run, and its speed against the finished runs of the same earthquake. [REF docs/source/components/ui/run_queue.py.md]"""
+    run, others = _with_same_earthquake(root, name)
+    own = work(Path(root) / f"Logs/{name}.log") if run else ()
+    if not own:
+        return []
+    if run["state"] != "RUNNING" or not others:
+        return [("Analysis", "Computing time", f"{own[-1][1]:.2f} h" + (f" to second {own[-1][0]:.2f}" if run["state"] == "RUNNING" else ""))]
+    mean, speed = _speed(own, others)
+    count, change = f"{len(others)} finished run{'s' * (len(others) > 1)}", round(100 * (speed - 1))
+    return [("Analysis", "Computing time", f"{own[-1][1]:.2f} h to second {own[-1][0]:.2f}. {count} of this earthquake needed {mean:.2f} h"),
+            ("Analysis", "Speed against them", f"{abs(change)} % {'slower' if change > 0 else 'faster'}" if abs(change) > 2 else "the same")]
 
 
 def _pair(event, way):
@@ -496,7 +573,7 @@ class RunQueue:
         r = self.focus()
         rows = []
         if r:
-            rows = earthquake_rows(r["event"], r["orientation"], r["part"])
+            rows = earthquake_rows(r["event"], r["orientation"], r["part"]) + work_rows(self.root, r["name"])
             folder = data_folder(r.get("root", self.root), r)
             if folder:
                 try:

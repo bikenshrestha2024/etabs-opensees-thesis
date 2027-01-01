@@ -434,6 +434,16 @@ def runs(outputs):
     return [(name, saved) for _, name, saved in sorted(found, key=lambda r: -r[0])]
 
 
+def _time_left(saved, row):
+    """Hours left of a run of the final sizes, from the finished runs of the same earthquake. Other runs keep their own estimate.
+    [REF docs/source/components/ui/trial_runs.py.md]"""
+    from components.ui import run_queue
+
+    place = saved["folder"].parents[2]
+    left = run_queue.time_left(place, saved["folder"].parent.name) if row["Status"] == "RUNNING" and place.match(QUEUE) else None
+    return row["Left h"] if left is None else f"{left:.2f}"
+
+
 def _is_form(words):
     """True for the command line of a run form with its own window, under its number or its earlier name."""
     if not words or "python" not in Path(words[0]).name.lower() or "--list" in words:
@@ -750,6 +760,7 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
                 elif place.match(QUEUE) or place.match(EARLIER_QUEUE):
                     row["Final"] = place.match(QUEUE)
                     if row["Final"]:
+                        row["Left h"] = _time_left(saved, row)
                         queued[saved["folder"].parent.name] = dict(row)
                     damped.append((saved["card"]["layout"], row))
                 states[saved["folder"]] = row["Status"]
@@ -856,6 +867,7 @@ def main(argv=None):
     rows, peaks = [shown], LivePeaks()
     for name, saved in runs(args.outputs):
         row = dict(zip(COLUMNS, result_row(name, saved, alive=alive, live=peaks.sample(saved, wait=True))))
+        row["Left h"] = _time_left(saved, row)
         rows.append([str(row.get(k, "")) for k in shown])
     for row in rows:
         print("  ".join(v.ljust(max(len(r[k]) for r in rows)) for k, v in enumerate(row)).rstrip())

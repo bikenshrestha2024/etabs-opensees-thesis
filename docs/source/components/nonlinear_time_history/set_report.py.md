@@ -6,7 +6,7 @@ A set is one earthquake in both directions, XY and YX, with the layouts M0 to M6
 
 | Function | What it does |
 | --- | --- |
-| `load` | Collects the pages of one earthquake and compares them with the list of runs. It names the finished runs, the waiting runs and the complete directions |
+| `load` | Collects the pages of one earthquake and compares them with the list of runs. It names the finished runs, the waiting runs and the complete directions. With `results`, the tables of `size_results.read`, it takes the same checks as the results and the form. They include joints, columns bent in both directions and the axial force, which are judged after the run. It also adds one column with the highest value of gravity, ESM and MRSM. A method without values gets no column |
 | `tables` | Makes the tables below |
 | `write_page` | Writes the page, its figures and its CSV files |
 | `write_office` | Writes the Excel workbook and the Word report |
