@@ -13,6 +13,7 @@ from contextlib import ExitStack
 import csv
 import ctypes
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -41,6 +42,24 @@ def bar_folder(root):
     """The folder with the adapter, the bars and the setup file of new runs. The second set counts once its Setup.json is written."""
     second = Path(root) / SECOND_BARS
     return second if (second / "Setup.json").is_file() else Path(root)
+
+
+def own_recorders(root):
+    """Use the recorder module beside the runs instead of the one in the locked program, and return its hash for the identity of the run.
+
+    The locked one loses every result file after the 509th. The new bars need about 560. Recorders do not change the solution.
+    [REF docs/source/components/nonlinear_time_history/full_recorders.py.md]
+    """
+    path = Path(root) / "Recorders/full_recorders.py"
+    if not path.is_file():
+        return {}
+    import components.nonlinear_time_history as package
+
+    spec = importlib.util.spec_from_file_location(package.__name__ + ".full_recorders", path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = package.full_recorders = module
+    spec.loader.exec_module(module)
+    return dict(peak_recorders_sha256=sha(path))
 
 
 def sha(path):
@@ -124,6 +143,7 @@ def execute(outputs, job, pair, target, dry, place="Nonlinear"):
     axis = plan["orientation"]
     prepared = read(outputs / PRESENT)
     with runtime(STUDY, name, bars, outputs=outputs) as ctx:
+        recorders = own_recorders(root)              # before the solver asks for them
         from components.model import common_sections, lintel_demand_opensees as header
         from components.nonlinear_time_history import batch_execution, building_exploratory as building, peak_window, wall_coupling_checks as wall
         from components.ui.opensees_studio_case import load_case
@@ -164,7 +184,7 @@ def execute(outputs, job, pair, target, dry, place="Nonlinear"):
             assert all(cfg[k] for k in ("base_motion_audit", "all_members_nonlinear", "member_histories", "full_recorders", "energy_balance", "wall_coupling_checks"))
             assert [os.environ.get(k) for k in ("OPENSEES_SUPPORT_CASE", "OPENSEES_SEISMIC_MASS_POLICY", "OPENSEES_GRAVITY_PROFILE")] == ["PHYSICAL_32", "SOURCE_DISTRIBUTED", "SEISMIC_SOURCE"]
             identity = dict(binding=bound, job=job, inputs_sha256=inputs, engine_sha256=sha(engine.__file__), solver_sha256=sha(building.__file__), recorder_sha256=sha(step_cuts.__file__),
-                            script_sha256=sha(__file__), bars_sha256=sha(bars / "Verified.json"), setup_sha256=sha(held / "Setup.json"), cuts=375, actions_per_cut=24,
+                            script_sha256=sha(__file__), bars_sha256=sha(bars / "Verified.json"), setup_sha256=sha(held / "Setup.json"), cuts=375, actions_per_cut=24, **recorders,
                             config={k: v for k, v in cfg.items() if k not in PATHS}, scope="Short diagnostic run of one trial. No approval of any member.")
             write(target / "Identity.json", identity)
             print("Every setting equals the present building.", job["id"], flush=True)

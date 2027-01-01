@@ -229,7 +229,7 @@ def test_recorders_keep_the_plates_with_the_walls(tmp_path, monkeypatch):
     assert {"plate_shear_out_kN", "plate_moment_out_kNm", "plate_torsion_kNm"} <= set(cut)
     payload.update(frames=[], base_z_m=0., diaphragms=[dict(master_xyz=[0., 0., 3.5])])
     peaks = SimpleNamespace(rows=[])
-    peaks.add = lambda *a: peaks.rows.append(a)
+    peaks.add = lambda *a, read: peaks.rows.append(a)
     whole = full_recorders.FullRecorders(ops, payload, tmp_path, wall_tags=dict(enumerate(range(1, 7))), supports=[1, 2, 3], peaks=peaks)
     state = whole.storey_actions()[0]
     assert abs(state[0, full_recorders.GROUPS.index("walls"), 0]) == pytest.approx(30.) and state[0, full_recorders.GROUPS.index("links"), 0] == pytest.approx(0., abs=1e-6)

@@ -26,6 +26,16 @@ Native [envelope recorders](https://opensees.github.io/OpenSeesDocumentation/use
 
 The recorder asks each element for a response first and records only what the element returns.
 
+### Room for 509 files
+
+OpenSees on Windows can hold 509 result files open. It skips every later one, and the run goes on. Its warning can even end up inside another result file. The limit belongs to the compiled OpenSees module, and Python cannot raise it. The first set of bars needs 478 to 485 files. The bars of 31 December 2026 have 57 kinds of confined beam concrete instead of 47, and need 558 to 565.
+
+- `OPEN_FILES`: 450 peak files are written by OpenSees. Beyond this number the groups with the fewest members are read by `PeakRecorders.sample` at every accepted step, with the same request. These are about 115 files with 8 beams or fewer, and a read takes about 2 µs.
+- `ROOM`: a recorder beyond 500 open files is refused at the start, with the name of its file.
+- `-closeOnWrite` of the [envelope recorder](https://github.com/OpenSees/OpenSees/blob/master/SRC/recorder/EnvelopeElementRecorder.cpp) does not help. It closes a file only after the first step, so all files are open at the start.
+
+The names and the channels of the files stay the same. The values that are read also hold the state at the start of the earthquake, one step before a recorder begins. M0 Chi-Chi XY was compared at 0.2475 s with the stopped run, whose 456 files of confined beam concrete came from recorders. The peaks of all 3,300 beams are identical in the files of OpenSees. Among the files that are read, two mirrored beams differ by 0.0016 %, because their largest value is the one at the start.
+
 ## Values at every accepted step
 
 | File | Content |
@@ -52,7 +62,7 @@ Storey 1 is close to the base reaction but not equal to it. The support reaction
 
 ## Checks
 
-A slab strip under a known pull must return its force per metre and its storey. A two-storey frame with known statics checks the storey shear, moment, axial force and reactions ([test](../../tests/test_full_recorders.py.md)). Peaks saved in parts equal those of one recorder over the whole run. On M6, 0.05 s of the nonlinear model gave complete files for 450 columns, 3,300 beams, 72 braces and 3,200 wall elements.
+A slab strip under a known pull must return its force per metre and its storey. A two-storey frame with known statics checks the storey shear, moment, axial force and reactions ([test](../../tests/test_full_recorders.py.md)). Peaks saved in parts equal those of one recorder over the whole run, and peaks read step by step equal those of a recorder. On M6, 0.05 s of the nonlinear model gave complete files for 450 columns, 3,300 beams, 72 braces and 3,200 wall elements.
 
 ## Recorder audit and stiffness review
 

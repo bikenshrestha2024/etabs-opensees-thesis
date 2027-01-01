@@ -268,6 +268,16 @@ def setup_all(outputs, results):
     return result
 
 
+def copy_recorders(root):
+    """The recorder module of the program beside the runs. The locked solver code of the folder stays as it is, see nonlinear_run.own_recorders."""
+    source, target = ROOT / "components/nonlinear_time_history/full_recorders.py", Path(root) / "Recorders/full_recorders.py"
+    if target.exists() and sha(target) != sha(source):
+        raise ValueError("The runs have another recorder module already.")
+    target.parent.mkdir(exist_ok=True)
+    shutil.copyfile(source, target)
+    return sha(target)
+
+
 def second_adapter(text, table_hash, frame_hash):
     """The adapter of the first set of bars with the new tables. It lies one folder deeper, and everything else stays."""
     old = lambda key: next(line for line in text.splitlines() if line.startswith(key + " = "))

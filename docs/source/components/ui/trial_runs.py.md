@@ -38,7 +38,7 @@ Above the tabs one line shows the queue of the 126 short runs of M0 to M6 with t
 
 | Button | What it does |
 | --- | --- |
-| Hold new runs | Nothing new starts. Running runs go on (`hold_queue`) |
+| Hold new runs | Nothing new starts. Running runs go on (`hold_queue`). The queue also holds itself after two runs in a row without a result, and then the line says so |
 | Continue queue | The queue starts runs again |
 | Start queue | Starts the queue program after a restart of the PC. Finished runs are not repeated |
 

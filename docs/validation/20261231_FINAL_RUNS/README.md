@@ -32,6 +32,12 @@ The new bars passed gravity, ESM and MRSM in all seven layouts before the first 
 
 The first five earthquakes had no finished run on these sizes. Seven XY runs finished on 31 December 2026 and are not repeated: Loma Prieta in M0 and M4, Kocaeli in M2, Gorkha in M1, M3, M5 and M6. They have four hoop legs instead of six in the storey 13 beams above the braces, and the earlier rotation limits of the coupling beams (0.0425 instead of 0.0387 rad in storeys 18 to 24). Their results are in the [review of the finished runs](../20261231_NONLINEAR_STRENGTH/README.md).
 
+### Repeat of two runs, 1 January 2027
+
+M0 and M1 Chi-Chi XY were the first runs with the new bars. Both ended at 0.245 s of 4 s, at 01:26 and 01:35, and the queue then held all new runs. No member failed, and the solver had no difficult step. OpenSees has [room for 509 result files](../../source/components/nonlinear_time_history/full_recorders.py.md), and the new bars need about 560. The first save then missed a file.
+
+`nonlinear_run.py` now takes the corrected recorder module from `Recorders` beside the runs (`own_recorders`), and its hash is in the identity file of each run. The locked solver code did not change. Both runs start again from the beginning, and the two ended folders are kept in `Ended_Early`. The finished runs need 478 to 485 files, so none of them lost a value.
+
 ## What the model holds
 
 `verify_members.py` reads the files that the solver uses and stops at the first difference. It passed for all seven layouts before the first run.

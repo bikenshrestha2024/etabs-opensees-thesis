@@ -380,7 +380,9 @@ def queue_state(outputs):
     if not working:
         return text + " The queue program does not work at the moment.", "Start queue"
     if (root / "PAUSE_STARTS").is_file():
-        return text + " New runs are on hold. Running ones go on.", "Continue queue"
+        own = (root / "PAUSE_STARTS").read_text(encoding="utf-8", errors="replace").startswith("Two runs in a row")
+        why = " because two runs in a row ended without a result. The cause is in their logs, in the run folder" if own else ""
+        return text + f" New runs are on hold{why}. Running ones go on.", "Continue queue"
     return text, "Hold new runs"
 
 

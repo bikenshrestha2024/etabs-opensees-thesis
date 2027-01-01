@@ -167,6 +167,42 @@ def test_peaks_saved_in_parts_equal_one_recorder_over_the_whole_run(frame, tmp_p
     assert not list(tmp_path.glob("*.part")) and not list(tmp_path.glob("*.new"))
 
 
+def test_small_groups_are_read_when_opensees_has_no_room_for_their_files(frame, tmp_path, monkeypatch):
+    """OpenSees skips every file after the 509th without a word, so the smallest groups are read step by step. Their peaks must be the same."""
+    both = []
+    for folder, room in (("files", 400), ("read", 1)):
+        monkeypatch.setattr(f, "OPEN_FILES", room)
+        (tmp_path / folder).mkdir()
+        both.append(f.FullRecorders(ops, frame, tmp_path / folder, wall_tags=[], supports=[1, 2]))
+    native, read = ([r["recorder"] is not None for r in full.peaks.rows] for full in both)
+    assert all(native) and sum(read) == 1 and len(read) > 1
+    ops.timeSeries("Path", 5, "-time", 0, 2, 3, 4, 5, 6, 7, "-values", 0, 0, 5, -8, 2, 1, 0)
+    ops.pattern("Plain", 5, 5)
+    ops.load(21, PUSH, 0, 0, 0, 0, 0)
+    for step in range(5):
+        assert ops.analyze(1) == 0
+        for full in both:
+            full.sample(ops.getTime())
+            if step == 2:
+                full.save()
+    for full in both:
+        full.close()
+    ops.wipe()
+    for row in both[0].native:
+        one, other = (f.read_peaks(tmp_path / folder, row["file"])[1] for folder in ("files", "read"))
+        np.testing.assert_allclose(other, one, rtol=1e-6, atol=1e-7, err_msg=row["file"])
+
+
+def test_a_file_that_opensees_would_lose_is_refused(frame, tmp_path, monkeypatch):
+    monkeypatch.setattr(f, "ROOM", 3)
+    peaks = f.PeakRecorders(ops, tmp_path)
+    for k in range(3):
+        peaks.add(f"r{k}.out", [BASE], ("localForce",))
+    peaks.add("read.out", [BASE], ("localForce",), read=True)
+    with pytest.raises(RuntimeError, match="no room"):
+        peaks.add("r4.out", [BASE], ("localForce",))
+
+
 def test_a_stopped_run_keeps_member_and_storey_peaks(frame, tmp_path, monkeypatch):
     monkeypatch.setattr(f, "PART_SAMPLES", 2)
     recorder = f.FullRecorders(ops, frame, tmp_path, wall_tags=[], supports=[1, 2])

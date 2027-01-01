@@ -41,6 +41,8 @@ LOCAL = ("N", "Vy", "Vz", "T", "My", "Mz")
 
 
 PART_SAMPLES = 100      # accepted steps between two saves of the member peaks
+ROOM = 500              # files that OpenSees may hold open. It has room for 509 on Windows and skips every later one without a word
+OPEN_FILES = 450        # files of the peaks. The groups with the fewest members beyond this number are read at every accepted step
 CORNER_M = 10.0         # a point far outside the section, so OpenSees picks the corner bar
 CORNERS = ((1, 1, "Top"), (1, -1, "Bottom"), (-1, 1, "Top2"), (-1, -1, "Bottom2"))
 SLAB = ("n11_kN_m", "n22_kN_m", "n12_kN_m", "m11_kNm_m", "m22_kNm_m", "m12_kNm_m", "q13_kN_m", "q23_kN_m")
@@ -61,6 +63,7 @@ class PeakRecorders:
 
     OpenSees writes an envelope only when its recorder is removed. ``save`` removes each recorder, adds its
     minimum, maximum and absolute values to those of the earlier parts and starts it again.
+    A row with ``read`` has no recorder and no open file. ``sample`` asks for its values at every accepted step.
     [REF docs/source/components/nonlinear_time_history/full_recorders.py.md]
     [REF https://github.com/OpenSees/OpenSees/blob/master/SRC/recorder/EnvelopeElementRecorder.cpp (written by the destructor)]
     """
@@ -68,11 +71,22 @@ class PeakRecorders:
     def __init__(self, ops, folder):
         self.ops, self.folder, self.rows = ops, Path(folder), []
 
-    def add(self, file, tags, request, limit=None):
+    def add(self, file, tags, request, limit=None, read=False):
         """Record ``request`` of every tag. ``limit`` also keeps the time when a value first reaches it."""
-        row = dict(file=file, tags=[int(t) for t in tags], request=list(request), limit=limit, peaks=None, reached=None)
+        row = dict(file=file, tags=[int(t) for t in tags], request=list(request), limit=limit, peaks=None, reached=None, read=read, recorder=None, part=None)
+        if not read and sum(not r["read"] for r in self.rows) >= ROOM:
+            raise RuntimeError(f"OpenSees has no room for the file {file}. It would be lost without a word.")
         self.rows.append(row)
-        self._start(row)
+        if not read:
+            self._start(row)
+
+    def sample(self):
+        """Take the values of the rows without a recorder at the present accepted step."""
+        for row in self.rows:
+            if row["read"]:
+                now = np.array([v for tag in row["tags"] for v in self.ops.eleResponse(tag, *row["request"])])
+                old = row["part"]
+                row["part"] = np.stack([now, now, abs(now)] if old is None else [np.minimum(old[0], now), np.maximum(old[1], now), np.maximum(old[2], abs(now))])
 
     def _start(self, row):
         row["recorder"] = int(self.ops.recorder(
@@ -81,6 +95,9 @@ class PeakRecorders:
     def save(self, time_s, restart=True):
         """Bring every peak file up to date with the accepted steps so far."""
         for row in self.rows:
+            if row["part"] is not None:
+                self._merge(row, row["part"], time_s)
+                row["part"] = None
             if row["recorder"] is None:
                 continue
             part = self.folder / (row["file"] + ".part")
@@ -318,8 +335,10 @@ class FullRecorders:
         self.native = native_plan(ops, self.frames, self.walls, bar_material, steel_report, self.slabs, gaps=self.unavailable, braces=self.fibre_braces,
                                   plates=self.plates)
         self.peaks = peaks or PeakRecorders(ops, folder)
+        spare = max(0, len(self.native) - OPEN_FILES)
+        small = {row["file"] for row in sorted(self.native, key=lambda r: len(r["tags"]))[:spare]}
         for row in self.native:
-            self.peaks.add(row["file"], row["tags"], row["request"], yield_strain if "_Peak_Bar_" in row["file"] else None)
+            self.peaks.add(row["file"], row["tags"], row["request"], yield_strain if "_Peak_Bar_" in row["file"] else None, read=row["file"] in small)
         self.time_s = 0.0
         self.streams, self.writers = [], {}
         storey = [f"S{k + 1}_{g}_{a}" for k in range(len(self.base)) for g in ("total", *GROUPS) for a in ACTIONS]
@@ -435,6 +454,7 @@ class FullRecorders:
         if self.samples % 20 == 0:
             for stream in self.streams:
                 stream.flush()
+        self.peaks.sample()
         if self.samples % PART_SAMPLES == 0:
             _quietly(self.save)
 

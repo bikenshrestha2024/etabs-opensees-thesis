@@ -71,6 +71,26 @@ def test_the_adapter_reads_the_solver_code_beside_it(final):
     assert 'STUDY, BASE = "OutriggerBeamsT3", "OutriggerBeams/T3"' in runner
 
 
+def test_new_runs_take_the_recorders_beside_them(tmp_path, monkeypatch):
+    """The program of the run folder is locked. Its recorders lost every file after the 509th, so the first two runs with the new bars ended early."""
+    from components.nonlinear_time_history import full_recorders
+
+    monkeypatch.setitem(sys.modules, full_recorders.__name__, full_recorders)
+    monkeypatch.setattr(sys.modules["components.nonlinear_time_history"], "full_recorders", full_recorders)
+    assert nonlinear_run.own_recorders(tmp_path) == {}
+    nonlinear_setup.copy_recorders(tmp_path)
+    found = nonlinear_run.own_recorders(tmp_path)
+    from components.nonlinear_time_history import full_recorders as used
+    from components.nonlinear_time_history.full_recorders import PeakRecorders
+
+    assert Path(used.__file__) == tmp_path / "Recorders/full_recorders.py" and PeakRecorders is used.PeakRecorders and used is not full_recorders
+    assert found == dict(peak_recorders_sha256=nonlinear_run.sha(full_recorders.__file__))
+    nonlinear_setup.copy_recorders(tmp_path)                    # the same file again changes nothing
+    (tmp_path / "Recorders/full_recorders.py").write_text("x = 1")
+    with pytest.raises(ValueError, match="another"):
+        nonlinear_setup.copy_recorders(tmp_path)
+
+
 def test_new_runs_take_the_second_set_of_bars(tmp_path):
     """The runs before 1 January 2027 keep the first set. The second one counts from the moment its Setup.json is there."""
     assert nonlinear_run.bar_folder(tmp_path) == tmp_path

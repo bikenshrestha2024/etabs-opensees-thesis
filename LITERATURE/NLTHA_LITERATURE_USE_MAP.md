@@ -103,7 +103,7 @@ None.
 | `failure_evidence` | 372 | 6 | none: bounded diagnostic capture of solver state; no literature basis | OpenSees documentation | 1 |
 | `first_step_transition` | 221 | 5 | yes | - | 5 |
 | `full_record_gate` | 347 | 6 | none: numerical completeness checks of accepted states; NBC105-2025 §9.3, printed pp. 45–48 and PEER 2015/12 are separate acceptance gates not implemented here | - | 5 |
-| `full_recorders` | 499 | 9 | yes | OpenSees documentation | 7 |
+| `full_recorders` | 519 | 9 | yes | OpenSees documentation | 7 |
 | `ground_acceleration` | 86 | 3 | yes | OpenSees documentation | 0 |
 | `headless_run_tab` | 210 | 8 | yes | - | 8 |
 | `joint_shear` | 67 | 4 | yes | NBC105-2025 | 3 |

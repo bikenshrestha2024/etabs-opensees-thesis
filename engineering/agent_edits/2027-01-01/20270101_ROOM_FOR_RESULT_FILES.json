@@ -1,0 +1,31 @@
+{
+ "task": "Find out why M0 and M1 Chi-Chi XY ended early and the queue stood still, correct it and start the runs again.",
+ "editor": "Claude Code",
+ "model": "UNKNOWN",
+ "utc": "2027-01-01T06:50:00+05:45",
+ "existing_code_search": "full_recorders.PeakRecorders writes one file per group of members with one OpenSees recorder each. native_plan makes one group for every confined concrete. nonlinear_queue.hold stops new runs after two without a result.",
+ "finding": "The compiled OpenSees module has its own room for 509 open files and skips every later one. Python cannot raise it. The first bars need 478 to 485 files, the new bars 558 to 565. The first save at 0.25 s then missed a file. A short trial of the new bars ended before the first save and did not show it. The form said that new runs are on hold, but not why.",
+ "change": "Beyond 450 files the groups with the fewest members are read at every accepted step with the same request. A recorder beyond 500 files is refused by name. nonlinear_run.own_recorders takes the corrected module beside the runs, because the solver code of the run folder is locked, and writes its hash into the identity of each run. The line of the queue names the reason when it holds itself.",
+ "result": "M0 Chi-Chi XY passed the moment of the earlier stop with all 558 files. Its peaks at 0.2475 s equal those of the stopped run in 506 files, except 0.0016 % in two beams whose largest value is the state at the start. M1 runs too. The seven Chi-Chi XY preparations passed with every setting compared.",
+ "test_result": "A test with more recorders than room failed before the change and passes after it. Full suite: 9,765 passed, 199 skipped, 2 failed. One failure was a stand-in for the recorders in test_wall_steel_plates.py that did not know the new option. It is corrected and its 19 tests pass. The other was a clash of two Tk windows, and its 8 tests pass alone.",
+ "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED",
+ "open": "The first run with the new bars has not finished. The two ended runs are kept in Ended_Early beside the queue.",
+ "edited_paths": [
+  "LITERATURE/NLTHA_LITERATURE_USE_MAP.md",
+  "components/nonlinear_time_history/full_recorders.py",
+  "components/ui/trial_runs.py",
+  "docs/source/components/nonlinear_time_history/full_recorders.py.md",
+  "docs/source/components/ui/trial_runs.py.md",
+  "docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_run.py",
+  "docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_setup.py",
+  "docs/validation/20261231_FINAL_RUNS/README.md",
+  "engineering/agent_edits/2027-01-01/20270101_ROOM_FOR_RESULT_FILES.json",
+  "engineering/agent_edits/INDEX.csv",
+  "engineering/agent_edits/INDEX.md",
+  "engineering/registry/WORK_BOARD.csv",
+  "tests/test_final_runs.py",
+  "tests/test_full_recorders.py",
+  "tests/test_trial_runs.py",
+  "tests/test_wall_steel_plates.py"
+ ]
+}

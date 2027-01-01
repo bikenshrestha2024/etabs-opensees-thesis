@@ -715,7 +715,9 @@ def test_the_monitor_tells_what_the_queue_does(tmp_path, monkeypatch):
     assert "1 on GitHub" in trial_runs.queue_state(tmp_path)[0]
     trial_runs.hold_queue(tmp_path, True)
     text, action = trial_runs.queue_state(tmp_path)
-    assert (root / "PAUSE_STARTS").is_file() and action == "Continue queue" and "on hold" in text
+    assert (root / "PAUSE_STARTS").is_file() and action == "Continue queue" and "on hold" in text and "in a row" not in text
+    (root / "PAUSE_STARTS").write_text("Two runs in a row ended without a result. Look at their logs, then delete this file to go on.\n", "utf8")
+    assert "on hold because two runs in a row ended without a result" in trial_runs.queue_state(tmp_path)[0]       # the hold of the queue itself says why
     trial_runs.hold_queue(tmp_path, False)
     assert not (root / "PAUSE_STARTS").exists() and trial_runs.queue_state(tmp_path)[1] == "Hold new runs"
     monkeypatch.setattr(trial_runs, "_queue_works", lambda folder: False)          # for example after a restart of the PC
