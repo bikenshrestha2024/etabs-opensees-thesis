@@ -1,6 +1,6 @@
 # Results for the final sizes, M0 to M6
 
-**25 of 133 short runs are finished. Every member is inside its limit so far. A ratio of 1.00 is the limit.**
+**26 of 133 short runs are finished. Every member is inside its limit so far. A ratio of 1.00 is the limit.**
 
 ## Sizes and D/C ratios
 
@@ -45,6 +45,7 @@
 | M3 | Chi-Chi | XY | 1 | new | 4.0 | 527 | 503 | 0.85 | 0.75 | 68,117 | 60,839 | 0.67 | Shear walls: residual shear in RC and jamb links over the RC reference |
 | M4 | Chi-Chi | XY | 1 | new | 4.0 | 541 | 510 | 0.83 | 0.74 | 65,910 | 60,490 | 0.69 | Dampers: force over the rating, with margins |
 | M5 | Chi-Chi | XY | 1 | new | 4.0 | 494 | 498 | 0.85 | 0.75 | 65,400 | 73,559 | 0.69 | Columns: axial force over 0.80 P0 |
+| M6 | Chi-Chi | XY | 1 | new | 4.0 | 517 | 504 | 0.83 | 0.73 | 64,245 | 66,816 | 0.80 | Dampers: force over the rating, with margins |
 
 ## Gravity, ESM and MRSM
 
@@ -65,7 +66,7 @@
 | M6 | ULS | 2.33 | 30,468 | 28,597 | 2.5 | 0.67 | 1.15 | 523 | 818 | 0.54 | 0.69 | 413 | 531 | 0.98 | 0.58 | 0.90 | 0.90 | 0.91 | 0.71 | 0.46 |
 | M6 | SLS | 2.01 | 29,077 | 23,355 | 0.6 | 0.13 | 0.20 | 102 | 142 | 0.11 | 0.14 | 82 | 107 | — | — | — | — | — | — | 0.33 |
 
-## Members in the 25 finished runs
+## Members in the 26 finished runs
 
 **Every member is inside its limit.**
 
@@ -104,7 +105,7 @@
 
 ![Highest use of every member. 1.00 is the limit](01_Uses.png)
 
-![Top displacement, drift and base shear, Chi-Chi YX](02_Response.png)
+![Top displacement, drift and base shear, Chi-Chi XY](02_Response.png)
 
 ![Highest D/C ratio in each layout, all finished runs](03_Layouts.png)
 
