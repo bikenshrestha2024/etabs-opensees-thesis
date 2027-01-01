@@ -1,6 +1,6 @@
 # Results for the final sizes, M0 to M6
 
-**31 of 133 short runs are finished. All 31 intervals pass the project checks. Each governing ratio is inside its limit. Review references separately. A ratio of 1.00 is the limit.**
+**32 of 133 short runs are finished. All 32 intervals pass the project checks. Each governing ratio is inside its limit. Review references separately. A ratio of 1.00 is the limit.**
 
 ## Sizes and D/C ratios
 
@@ -51,6 +51,7 @@
 | M0 | Northridge | XY | 1 | new | 6.0 | 439 | 825 | 0.57 | 1.13 | 61,479 | 66,413 | 0.71 | Shear walls: residual shear in RC and jamb links over the RC reference |
 | M1 | Northridge | XY | 1 | new | 6.0 | 396 | 806 | 0.54 | 1.10 | 63,548 | 67,949 | 0.69 | Columns: bending in both directions with axial force over the confined strength |
 | M2 | Northridge | XY | 1 | new | 6.0 | 427 | 804 | 0.55 | 1.10 | 62,194 | 66,293 | 0.79 | Dampers: force over the rating, with margins |
+| M3 | Northridge | XY | 1 | new | 6.0 | 378 | 790 | 0.53 | 1.08 | 63,583 | 69,125 | 0.81 | Shear walls: shear of one pier, plate alone, with safety factors |
 
 ## Gravity, ESM and MRSM
 
@@ -71,7 +72,7 @@
 | M6 | ULS | 2.33 | 30,468 | 28,597 | 2.5 | 0.67 | 1.15 | 523 | 818 | 0.54 | 0.69 | 413 | 531 | 0.98 | 0.58 | 0.90 | 0.90 | 0.91 | 0.71 | 0.46 |
 | M6 | SLS | 2.01 | 29,077 | 23,355 | 0.6 | 0.13 | 0.20 | 102 | 142 | 0.11 | 0.14 | 82 | 107 | — | — | — | — | — | — | 0.33 |
 
-## Members in the 31 finished runs
+## Members in the 32 finished runs
 
 **No listed governing ratio exceeds 1. Review the supplementary comparisons and missing evidence separately.**
 
@@ -91,7 +92,7 @@
 | Shear walls | Vertical bar strain over 0.01 | **0.23** | M5 Northridge YX | 1 |
 | Shear walls | Shear of one pier, plate alone, with safety factors | **0.85** | M3 Chi-Chi YX | 13 |
 | Shear walls | Residual shear in RC and jamb links over the RC reference | **0.76** | M3 Gorkha XY | 6 |
-| Shear walls | Shear of all walls of one direction, with safety factors | **0.62** | M3 Chi-Chi YX | 13 |
+| Shear walls | Shear of all walls of one direction, with safety factors | **0.69** | M3 Northridge XY | 13 |
 | Shear walls | Shear of the whole wall over its expected strength | **0.59** | M3 Chi-Chi YX | 13 |
 | Shear walls | Strain of the diagonal concrete over 0.0035 | **0.59** | M0 Loma Prieta XY | 1 |
 | Shear walls | Strain of the horizontal bars over yield | **0.04** | M5 Northridge YX | 6 |

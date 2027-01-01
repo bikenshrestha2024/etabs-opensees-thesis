@@ -1,0 +1,49 @@
+{
+ "edition": 2,
+ "record_s": 39.96,
+ "layout": "M3",
+ "event": "Northridge",
+ "direction": "XY",
+ "part": 1,
+ "full_record": false,
+ "start_s": 2.52,
+ "length_s": 6.0,
+ "accepted_steps": 2506,
+ "damping_percent": 2.5,
+ "model_sha256": "ce2afbc283cdc9154b01a2d623a376ba045d38932f15d34008ac0e106a83d939",
+ "highest_use": 0.8153,
+ "highest_check": "wall_shear_pier",
+ "above": [],
+ "top_X_mm": 377.8,
+ "top_X_at_s": 4.69,
+ "drift_X_percent": 0.527,
+ "base_shear_X_kN": 63583,
+ "top_Y_mm": 790.2,
+ "top_Y_at_s": 5.125,
+ "drift_Y_percent": 1.0825,
+ "base_shear_Y_kN": 69125,
+ "wall_storey_use": 0.693,
+ "wall_pier_use": 0.815,
+ "coupling_rotation_rad": 0.00503,
+ "members": "All deciding checks inside their limits",
+ "archive": {
+  "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/final_M3_Northridge_XY_1.zip",
+  "sha256": "ed1e1f5be6d92025ac9d7d5b4c58026da104f9fba595b2f17b8b67c50c06af35",
+  "bytes": 167706500
+ },
+ "reports": [
+  {
+   "kind": "Excel workbook",
+   "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/Final_025_M3_Northridge_XY_Results_6e8dc1.xlsx",
+   "sha256": "6e8dc1f77705b496a29fee14cc5ddb48be3b17c8e01cb8911c685ae86bdc1687",
+   "bytes": 7129478
+  },
+  {
+   "kind": "Word report",
+   "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/Final_025_M3_Northridge_XY_Results_2dd3d5.docx",
+   "sha256": "2dd3d59a9afae22dd13876011021f437c88345086c245aca97167b20045b7ba9",
+   "bytes": 3297350
+  }
+ ],
+ "highest_name": "Shear walls: shear of one pier, plate alone, with safety factors"
+}
