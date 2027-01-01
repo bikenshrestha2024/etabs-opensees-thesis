@@ -1,6 +1,6 @@
 # Finished nonlinear runs of the Trial 3 (final sizes) building
 
-**26 of 126 short intervals are finished.** Every deciding check of all finished runs is met.
+**27 of 126 short intervals are finished.** Every deciding check of all finished runs is met.
 
 Each run has its own page with values, checks, code clauses, figures and data. The list is made again after every finished run. [Table as CSV](../Runs.csv).
 
@@ -32,3 +32,4 @@ Each run has its own page with values, checks, code clauses, figures and data. T
 | [M2 Northridge XY part 1](024_M2_Northridge_XY/README.md) | 427, 804 | 0.55, 1.10 | 62.2, 66.3 | **0.79** | Dampers: force over the rating, with margins |
 | [M3 Northridge XY part 1](025_M3_Northridge_XY/README.md) | 378, 790 | 0.53, 1.08 | 63.6, 69.1 | **0.82** | Shear walls: shear of one pier, plate alone, with safety factors |
 | [M4 Northridge XY part 1](026_M4_Northridge_XY/README.md) | 397, 796 | 0.54, 1.10 | 64.2, 67.8 | **0.73** | Dampers: force over the rating, with margins |
+| [M5 Northridge XY part 1](027_M5_Northridge_XY/README.md) | 360, 750 | 0.57, 1.00 | 62.4, 70.3 | **0.79** | Shear walls: shear of one pier, plate alone, with safety factors |

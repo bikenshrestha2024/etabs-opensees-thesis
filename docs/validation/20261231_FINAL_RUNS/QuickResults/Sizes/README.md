@@ -1,6 +1,6 @@
 # Results for the final sizes, M0 to M6
 
-**33 of 133 short runs are finished. All 33 intervals pass the project checks. Each governing ratio is inside its limit. Review references separately. A ratio of 1.00 is the limit.**
+**35 of 133 short runs are finished. All 35 intervals pass the project checks. Each governing ratio is inside its limit. Review references separately. A ratio of 1.00 is the limit.**
 
 ## Sizes and D/C ratios
 
@@ -53,6 +53,8 @@
 | M2 | Northridge | XY | 1 | new | 6.0 | 427 | 804 | 0.55 | 1.10 | 62,194 | 66,293 | 0.79 | Dampers: force over the rating, with margins |
 | M3 | Northridge | XY | 1 | new | 6.0 | 378 | 790 | 0.53 | 1.08 | 63,583 | 69,125 | 0.81 | Shear walls: shear of one pier, plate alone, with safety factors |
 | M4 | Northridge | XY | 1 | new | 6.0 | 397 | 796 | 0.54 | 1.10 | 64,199 | 67,751 | 0.73 | Dampers: force over the rating, with margins |
+| M5 | Northridge | XY | 1 | new | 6.0 | 360 | 750 | 0.57 | 1.00 | 62,375 | 70,347 | 0.79 | Shear walls: shear of one pier, plate alone, with safety factors |
+| M6 | Northridge | XY | 1 | new | 6.0 | 381 | 766 | 0.57 | 1.03 | 62,947 | 67,708 | 0.75 | Dampers: force over the rating, with margins |
 
 ## Gravity, ESM and MRSM
 
@@ -73,7 +75,7 @@
 | M6 | ULS | 2.33 | 30,468 | 28,597 | 2.5 | 0.67 | 1.15 | 523 | 818 | 0.54 | 0.69 | 413 | 531 | 0.98 | 0.58 | 0.90 | 0.90 | 0.91 | 0.71 | 0.46 |
 | M6 | SLS | 2.01 | 29,077 | 23,355 | 0.6 | 0.13 | 0.20 | 102 | 142 | 0.11 | 0.14 | 82 | 107 | — | — | — | — | — | — | 0.33 |
 
-## Members in the 33 finished runs
+## Members in the 35 finished runs
 
 **No listed governing ratio exceeds 1. Review the supplementary comparisons and missing evidence separately.**
 
@@ -88,7 +90,7 @@
 | Columns | Axial force over 0.80 P0 | **0.79** | M5 Northridge YX | 2 |
 | Columns | Shear over the real strength of the hoops | **0.47** | M0 Northridge XY | 25 |
 | Joints | Shear over the strength of the joint concrete and its hoops | **0.47** | M0 Chi-Chi XY | 13 |
-| Shear walls | Strain of the confined wall ends | **0.27** | M0 Northridge YX | 1 |
+| Shear walls | Strain of the confined wall ends | **0.28** | M5 Northridge XY | 1 |
 | Shear walls | Vertical concrete strain over 0.005 | **0.41** | M0 Loma Prieta XY | 1 |
 | Shear walls | Vertical bar strain over 0.01 | **0.23** | M5 Northridge YX | 1 |
 | Shear walls | Shear of one pier, plate alone, with safety factors | **0.85** | M3 Chi-Chi YX | 13 |
@@ -97,7 +99,7 @@
 | Shear walls | Shear of the whole wall over its expected strength | **0.59** | M3 Chi-Chi YX | 13 |
 | Shear walls | Strain of the diagonal concrete over 0.0035 | **0.59** | M0 Loma Prieta XY | 1 |
 | Shear walls | Strain of the horizontal bars over yield | **0.04** | M5 Northridge YX | 6 |
-| Shear walls | Shear angle of the piers over 0.60 % | **0.10** | M3 Northridge YX | 13 |
+| Shear walls | Shear angle of the piers over 0.60 % | **0.10** | M5 Northridge XY | 25 |
 | Shear walls | Least horizontal steel over the steel in place | **0.30** | M0 Loma Prieta XY | 6 |
 | Steel plates | Vertical strain over the wall limits | **0.41** | M0 Loma Prieta XY | 1 |
 | Steel plates | Shear, with safety factor | **0.31** | M5 Gorkha XY | 2 |
@@ -112,7 +114,7 @@
 
 ![Highest use of every member. 1.00 is the limit](01_Uses.png)
 
-![Top displacement, drift and base shear, Chi-Chi XY](02_Response.png)
+![Top displacement, drift and base shear, Northridge XY](02_Response.png)
 
 ![Highest D/C ratio in each layout, all finished runs](03_Layouts.png)
 
