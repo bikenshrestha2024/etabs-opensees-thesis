@@ -91,3 +91,17 @@ def test_the_drawings_keep_their_scale_without_warnings(caplog):
         figure = drawings.figure(details.members(layout, family, storey)[0], layout)
         figure.canvas.draw()
     assert not caplog.records
+
+
+@pytest.mark.parametrize("length, end, middle", [(2., "400 mm", "1,200 mm"), (4., None, None)])
+def test_a_wall_shows_the_length_of_both_ends_and_of_the_middle(length, end, middle):
+    """The user asked for the size of the confined ends and of the part between them."""
+    member = next(m for m in details.members("M6", "Shear wall", 1) if m["length_m"] == length)
+    w = details.wall(member["member"])
+    end, middle = end or f"{w['end_zone_mm']:,.0f} mm", middle or f"{w['length_mm'] - 2 * w['end_zone_mm']:,.0f} mm"
+    side = [t.get_text() for ax in drawings.figure(member, "M6", "Side view").axes for t in ax.texts]
+    assert sum(t.startswith(end) and "confined end" in t for t in side) == 2 and sum(t.startswith(middle) and "middle" in t for t in side) == 1
+    section = " | ".join(t.get_text() for ax in drawings.figure(member, "M6", "Section").axes for t in ax.texts)
+    assert f"{end}\nconfined end" in section and f"{middle}\nmiddle" in section
+    rows = {(a, b): c for a, b, c in details.rows(member)}
+    assert rows["Size", "Confined ends"] == f"{end} long at each end" and rows["Size", "Middle part"] == f"{middle} long"

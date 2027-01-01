@@ -10,7 +10,8 @@ from pathlib import Path
 from tkinter import messagebox, ttk
 import tkinter as tk
 
-from components.ui import plate_comparison as catalog, trial_t3_reports as t3
+from components.ui import plate_comparison as catalog, table_filters, trial_t3_reports as t3
+from components.validation import check_sources
 
 _ERRORS = (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError, OverflowError, csv.Error)
 _B21_IDENTITY = "491554e12702f4e7b0484351ef4a05695126ebd33450f743a5be02dc70b10ad0"
@@ -302,7 +303,7 @@ def show(parent, name, saved):
 
     child = tk.Toplevel(parent)
     child.title(f"OpenSees Studio   |   {title}   ·   Member checks")
-    child.geometry(f"{min(1150, child.winfo_screenwidth()-60)}x{min(590, child.winfo_screenheight()-100)}")
+    child.geometry(f"{min(1500, child.winfo_screenwidth()-60)}x{min(760, child.winfo_screenheight()-100)}")
     box = ttk.Frame(child, padding=12)
     box.pack(fill="both", expand=True)
     top = ttk.Frame(box)
@@ -344,13 +345,15 @@ def show(parent, name, saved):
         line = (f"Short interval   ·   {counts[0]} within screen   ·   {counts[1]} over screen   ·   "
                 f"{counts[2]} comparison values above 1, no failure   ·   {detail_note}")
     ttk.Label(box, text=line, foreground="#09576b").pack(anchor="w", pady=(2, 4))
-    columns = ("Member", "Check", "Result", "Ratio", "Location")
+    columns = ("Member", "Check", "Result", "Ratio", "Location", "Code or source")
+    child.filters = table_filters.Filters(box, ("Member", "Result"), lambda: populate())
+    child.filters.box.pack(anchor="w", pady=(2, 6))
     panel = ttk.Frame(box)
     panel.pack(fill="both", expand=True)
     grid = ttk.Treeview(panel, columns=columns, show="headings", selectmode="browse")
-    for col, size in zip(columns, (134, 315, 131, 98, 228)):
-        grid.heading(col, text=col)
-        grid.column(col, width=size, minwidth=80)
+    for col, size in zip(columns, (118, 290, 100, 62, 170, 560)):
+        grid.heading(col, text=col, anchor="center" if col == "Ratio" else "w")
+        grid.column(col, width=size, minwidth=60, anchor="center" if col == "Ratio" else "w", stretch=col == "Code or source")
     scroll = ttk.Scrollbar(panel, command=grid.yview)
     scroll.pack(side="right", fill="y")
     grid.configure(yscrollcommand=scroll.set)
@@ -358,7 +361,7 @@ def show(parent, name, saved):
     grid.tag_configure("review", background="#fff0cb", foreground="#754000")
     grid.tag_configure("over", background="#fce1dd", foreground="#8d2316")
     grid.tag_configure("compared", foreground="#6b7f89")
-    basis = ttk.Label(box, wraplength=955)
+    basis = ttk.Label(box, wraplength=1420)
     basis.pack(anchor="w", pady=(8, 0))
     if pmm:
         rows.append(dict(member="Column", check="Concurrent axial force and biaxial bending", status="SAMPLED",
@@ -366,13 +369,19 @@ def show(parent, name, saved):
                      basis=f"{pmm['above_one_samples']} sampled ends and times above 1. Moments available at "
                            f"{pmm['sampled']} of {pmm['states']} steps. The peak between samples is unknown."))
 
+    def source_of(r):
+        return check_sources.short(r["key"]) if r.get("key") in check_sources.SOURCES else ""
+
     def detail(event=None):
         if grid.selection():
-            basis.configure(text=rows[int(grid.selection()[0])]["basis"])
+            r = rows[int(grid.selection()[0])]
+            basis.configure(text=r["basis"] + ("\n" + check_sources.text(r["key"]) if source_of(r) else ""))
 
     def populate():
         grid.delete(*grid.get_children())
-        for i, r in enumerate(rows):
+        named = [dict(row=i, Member=r["member"], Result=result_of(r)) for i, r in enumerate(rows)]
+        child.filters.offer(named)
+        for i, r in ((n["row"], rows[n["row"]]) for n in child.filters.keep(named)):
             status = r["status"]
             over = status == "OVER" or (status == "SAMPLED" and float(r["ratio"]) > 1)
             tag = "over" if over else "compared" if local and _compared(r) else "review" if status in ("REVIEW", "GAP", "ROUND") else ""
@@ -382,12 +391,12 @@ def show(parent, name, saved):
             if not local and r["ratio"]:
                 value = f"{float(r['ratio']):.6f}"
             grid.insert("", "end", iid=str(i), tags=(tag,), values=(
-                r["member"], r["check"], result_of(r), value, r["location"]))
+                r["member"], r["check"], result_of(r), value, r["location"], source_of(r)))
         if grid.get_children():
             grid.selection_set(grid.get_children()[0])
             detail()
         else:
-            basis.configure(text="No failure and no missing value.")
+            basis.configure(text="No failure and no missing value." if flags.get() else "No check fits these filters.")
 
     grid.bind("<<TreeviewSelect>>", detail)
     ttk.Checkbutton(top, text="Only failures and missing values" if local else "Above 1 or missing", variable=flags,

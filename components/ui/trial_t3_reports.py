@@ -275,7 +275,7 @@ def _checks(rows, layout, drift, catalogue):
     _check("drift" in seen, "CSV identity")
     for key, spec in expected.values():
         if spec.member not in absent:
-            yield _gap(spec.title, spec.member)
+            yield dict(_gap(spec.title, spec.member), key=key)
     for member in sorted(absent):
         yield {
             "member": member,

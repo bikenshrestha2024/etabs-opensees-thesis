@@ -10,7 +10,7 @@ from collections import Counter
 from pathlib import Path
 from tkinter import font, ttk
 
-from components.ui import plate_comparison, size_results, trial_review, trial_t3_reports as t3
+from components.ui import plate_comparison, size_results, table_filters, trial_review, trial_t3_reports as t3
 
 _LEVELS = (("M2", "13"), ("M4", "13"), ("M6", "13"), ("M6", "25"))
 _LAYOUTS = ("M2", "M4", "M6")
@@ -268,7 +268,7 @@ def _fill(grid, rows, keys=None):
     measure = font.nametofont("TkDefaultFont", root=grid).measure
     for i, heading in enumerate(grid["columns"]):
         width = max(measure(v) for v in [heading, *(row[i] for row in rows)]) + 26
-        grid.column(heading, width=width, minwidth=width, anchor="center" if i else "w", stretch=bool(i))
+        grid.column(heading, width=width, minwidth=width, anchor="center" if i and heading != "Code or source" else "w", stretch=bool(i))
     for n, row in enumerate(rows):
         tag = "stripe" if n % 2 else "plain"
         if "Missing" in row:
@@ -556,7 +556,8 @@ class ReviewPanel:
     """PASS or FAIL of every finished run with the sizes of today, and the members of the chosen run. [REF docs/source/components/ui/damper_review.py.md]"""
 
     RUNS = ("Layout", "Earthquake", "Direction", "Result", "Highest D/C", "Governing member", "Storey", "Bars")
-    MEMBERS = ("Member", "D/C", "Result", "What is checked", "Storey")
+    MEMBERS = ("Member", "D/C", "Result", "What is checked", "Storey", "Code or source")
+    FILTERS = "Layout", "Earthquake", "Direction", "Result", "Bars"
     COLOURS = {"PASS": "#157347", "FAIL": "#b42318", "": "#09576b"}
     NOTE = "D/C is demand over limit, and 1.00 is the limit. Confined concrete and real steel strengths. Short intervals in one direction, no design approval."
 
@@ -564,7 +565,7 @@ class ReviewPanel:
         self.book, self.folder, self.outputs = book, trial_review._report_root() / "T1_INTERACTION", outputs
         self.box = ttk.Frame(book, padding=6)
         self.runs = self.version = self.data = None
-        self.states = {}
+        self.states, self.found = {}, []
         self.opener = None                                                     # the monitor opens every check of one run
         book.bind("<<NotebookTabChanged>>", lambda e: self.follow(self.states), add="+")
 
@@ -578,8 +579,12 @@ class ReviewPanel:
         for text, work in (("All checks of this run", self.checks), ("Excel", lambda: self._report("xlsx")), ("Word", lambda: self._report("docx")), ("Final sizes", self._final)):
             ttk.Button(bar, text=text, command=work).pack(side="left", padx=(0, 4))
         ttk.Button(bar, text="Earlier trials", command=self._earlier).pack(side="right")
+        self.filters = table_filters.Filters(bar, self.FILTERS, self.fill)
+        self.filters.box.pack(side="left", padx=(12, 0))
+        self.note, self.awaited = ttk.Label(self.box, foreground="#8d4100", wraplength=1400), None
         halves = ttk.Panedwindow(self.box, orient="horizontal")
         halves.pack(fill="both", expand=True)
+        self.halves = halves
         made = []
         for titles, text in ((self.RUNS, "1   Choose a finished run"), (self.MEMBERS, "")):
             side = ttk.Frame(halves)
@@ -610,11 +615,36 @@ class ReviewPanel:
         self.chosen.configure(text=f"2   Members in {name}" if run else "2   Members")
         self._show(self.members, rows, [r[2] for r in rows])
 
+    def run(self):
+        """The marked run, or None. [REF docs/source/components/ui/damper_review.py.md]"""
+        return next(iter(self.runs.selection()), None) if self.runs else None
+
     def checks(self):
         """Open every check of the marked run. [REF docs/source/components/ui/damper_review.py.md]"""
-        run = next(iter(self.runs.selection()), None) if self.runs else None
+        run = self.run()
         if run and self.opener:
             self.opener(run)
+
+    def say(self, text):
+        """One line above the tables, or none. [REF docs/source/components/ui/damper_review.py.md]"""
+        self.note.configure(text=text)
+        if text:
+            self.note.pack(anchor="w", pady=(0, 4), before=self.halves)
+        else:
+            self.note.pack_forget()
+
+    def show_earthquake(self, layout, event, direction, state):
+        """Show the finished runs of one earthquake, for a run that has no checks yet. ``state`` is the rest of the sentence about that run. [REF docs/source/components/ui/damper_review.py.md]"""
+        if self.runs is None:
+            self.refresh(size_results.folder(self.outputs or ""))
+        mine = [r for r in self.found if r["event"] == event]
+        self.filters.choose(**dict.fromkeys(self.FILTERS, table_filters.ALL) | dict(Earthquake=event if mine else table_filters.ALL))
+        best = max(mine, key=lambda r: (r["layout"] == layout, r["direction"] == direction), default=None)
+        if best:
+            self.runs.selection_set(best["run"])
+            self.runs.see(best["run"])
+        self.awaited = layout, event, direction
+        self.say(f"{layout} {event} {direction} {state} " + (f"Below are the finished {event} runs." if mine else f"No finished {event} run yet, so all runs are shown."))
 
     def _report(self, kind):
         found = size_results.report_file(self.outputs, kind)
@@ -842,12 +872,23 @@ class ReviewPanel:
         if self.runs is None:
             self._build()
         self.data = size_results.read(place)
-        rows = size_results.by_run(self.data)
+        rows = self.found = size_results.by_run(self.data)
         word, text = size_results.sentence(rows)
         self.verdict.configure(text=f"{word}   ·   {text}" if word else text, foreground=self.COLOURS[word])
         more = len(finished - {r["run"] for r in rows})
         self.status.configure(text=self.NOTE + (f" {more} more run{' has' if more == 1 else 's have'} finished and {'is' if more == 1 else 'are'} being checked." if more else ""))
-        kept = next(iter(self.runs.selection()), None)
+        self.filters.offer(self._named(rows))
+        self.fill(keep=True)
+
+    @staticmethod
+    def _named(rows):
+        return [{"run": r, "Layout": r["layout"], "Earthquake": r["event"], "Direction": r["direction"], "Result": r["result"], "Bars": r["bars"]} for r in rows]
+
+    def fill(self, keep=False):
+        """Show the runs that fit the filters. ``keep`` leaves the sentence about a run that still has no result. [REF docs/source/components/ui/damper_review.py.md]"""
+        if not keep or self.awaited in {(r["layout"], r["event"], r["direction"]) for r in self.found}:
+            self.say("")
+        rows, kept = [r["run"] for r in self.filters.keep(self._named(self.found))], self.run()
         self._show(self.runs, [(r["layout"], r["event"] + (f", part {r['part']}" if r["part"] != "1" else ""), r["direction"], r["result"],
                                 "—" if r["use"] is None else f"{r['use']:.2f}", r["member"], r["storey"], r["bars"]) for r in rows], [r["result"] for r in rows], [r["run"] for r in rows])
         keys = self.runs.get_children()

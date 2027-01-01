@@ -96,6 +96,13 @@ def _measure(ax, a, b, text, away=(0, 0), rotate=0):
     ax.text(*(a + b) / 2, text, ha="center", va="center", fontsize=8, color=INK, rotation=rotate, bbox=dict(facecolor="white", edgecolor="none", pad=1))
 
 
+def _lengths(ax, level, parts, lift):
+    """Lengths side by side: an arrow for each part and its two lines of text above, so that a short part keeps its arrow."""
+    for a, b, text in parts:
+        ax.annotate("", (a, level), (b, level), arrowprops=dict(arrowstyle="<->", color=MUTED, linewidth=.8, shrinkA=0, shrinkB=0))
+        ax.text((a + b) / 2, level + lift, text, ha="center", va="bottom", fontsize=7.5, color=INK, linespacing=1.15)
+
+
 def hoop_places(member):
     """Heights or distances of the hoops along a column, or along a beam between its columns, in m. [REF docs/source/components/ui/member_drawings.py.md]"""
     found, total = [], member["length_m"]
@@ -200,15 +207,19 @@ def _wall_section(ax, member, zone):
         x += spacing
     _bars(ax, bars)
     _bars(ax, small, "small bar", ORANGE)
-    ax.text(left + end + .1 * t, .66 * t, f"{len(made['small'])}Ø{details.SMALL_BAR:g} small bars at the plate (orange)", fontsize=7.5, color=ORANGE, va="center")
+    ax.text(left + whole / 2, 1.2 * t, f"{len(made['small'])}Ø{details.SMALL_BAR:g} small bars at the plate (orange)", fontsize=7.5, color=ORANGE, ha="center", va="center")
     _strips(ax, [((left + c, side * (t / 2 - c - level / 2)), (left + whole - c * (whole == length), side * (t / 2 - c - level / 2))) for side in (1, -1)], level, "#b98a76", "horizontal bar")
     _measure(ax, (left, -t / 2), (left + whole, -t / 2), f"{length:,.0f} mm" if whole == length else f"first {whole:,.0f} of {length:,.0f} mm", (0, -.2 * t))
     _measure(ax, (left, -t / 2), (left, t / 2), f"{t:g} mm", (-.18 * t, 0), 90)
-    _measure(ax, (left, t / 2), (left + end, t / 2), f"end {end:,.0f} mm", (0, .2 * t))
+    middle = length - 2 * end
+    sides = [(left, left + end, f"{end:,.0f} mm\nconfined end"), (left + end, left + whole - end * (whole == length), f"{middle:,.0f} mm\nmiddle" + ("" if whole == length else f", {whole - end:,.0f} mm drawn"))]
+    _lengths(ax, .64 * t, sides + [(left + whole - end, left + whole, sides[0][2])] * (whole == length), .04 * t)
+    for at in (left + end, *((left + whole - end,) if whole == length else ())):
+        ax.plot((at, at), (-t / 2, .7 * t), color=MUTED, linewidth=.8, linestyle=(0, (4, 3)), zorder=6)
     ax.text(0, -t / 2 - .5 * t, f"ends {count}Ø{size:g}, hoops and a tie at every main bar Ø{link:g} at {hoop['spacing_mm']:g} mm\n vertical Ø{d:g} at {spacing:g} mm · horizontal Ø{level:g} at {w['horizontal_bars'][1]:g} mm\n"
             f"two curtains · steel plate {plate:g} mm (orange) · cover {c:g} mm", ha="center", va="top", fontsize=8, color=INK, linespacing=1.5)
     ax.set_xlim(left - .45 * t, left + whole + .1 * t)
-    ax.set_ylim(-1.6 * t, .95 * t)
+    ax.set_ylim(-1.6 * t, 1.32 * t)
     _bare(ax)
 
 
@@ -345,10 +356,11 @@ def _wall_side(ax, member, zone):
         _lines(ax, [((start + c, y), (start + end - c, y)) for y in np.arange(hoop["spacing_mm"] / 2, high, hoop["spacing_mm"])], HOOP, .7)
         _lines(ax, [((x, 0), (x, high)) for x in (start + v for v in bars)], BAR, 2)
     _measure(ax, (0, 0), (length, 0), f"{length:,.0f} mm", (0, -.07 * high))
+    _lengths(ax, 1.05 * high, [(a, b, f"{b - a:,.0f} mm\n{word}") for a, b, word in ((0, end, "confined end"), (end, length - end, "middle"), (length - end, length, "confined end"))], .015 * high)
     _measure(ax, (0, 0), (0, high), f"{high:,.0f} mm", (-.07 * high, 0), 90)
     ax.text(length / 2, -.15 * high, f"steel plate {member['plate_mm']:g} mm behind the front curtain, over the full face", ha="center", va="top", fontsize=8, color=INK)
     ax.set_xlim(-.14 * high, max(length, .8 * high) * 1.03)
-    ax.set_ylim(-.24 * high, 1.03 * high)
+    ax.set_ylim(-.24 * high, 1.22 * high)
     _bare(ax)
 
 

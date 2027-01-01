@@ -1,0 +1,47 @@
+"""Clause, page, title, authors and DOI of every member check. [REF docs/source/components/validation/check_sources.py.md]"""
+import re
+
+import pytest
+
+from components.nonlinear_time_history import record_demands
+from components.ui import size_results, trial_t3_reports
+from components.validation import check_sources as sources
+
+KEYS = {*record_demands.CHECKS, *trial_t3_reports._MEASURED, *size_results.PLAIN}
+
+
+def test_every_check_names_its_source_and_nothing_else_is_listed():
+    assert set(sources.SOURCES) == KEYS
+
+
+@pytest.mark.parametrize("key", sorted(KEYS))
+def test_a_source_has_a_place_to_look_it_up(key):
+    short, text = sources.short(key), sources.text(key)
+    assert re.search(r"§|Eqs?\.|Table", short), short
+    assert re.search(r"\bpp?\. |Table", short), short
+    named = [sources.document(d) for d in sources.SOURCES[key].documents]
+    assert named and all(title in text for title, *_ in named)                # the full title stands below the table
+    if "NBC 105:2025" in short:                                               # the main code and Annex A have different clauses 5.2
+        assert "main code" in short or "Annex A" in short
+
+
+def test_pages_of_the_nepal_code_come_from_the_register():
+    assert "main code §5.5.3, p. 37" in sources.short("drift")
+    assert "Annex A §5.2, pp. 76–77" in sources.short("wall_shear")
+    assert "Annex A §4.4.1, pp. 70–72" in sources.short("joint_shear")
+
+
+def test_papers_keep_the_doi_of_the_paper_list():
+    assert "https://doi.org/10.14359/51686161" in sources.text("coupling_turn")
+    assert "https://doi.org/10.1193/080118EQS193M" in sources.text("wall_core")
+    assert "https://doi.org/10.1061/(ASCE)0733-9445(1988)114:8(1804)" in sources.text("wall_core")
+
+
+def test_an_assumption_is_called_one():
+    assert "project" in sources.text("damper_force").lower() and "maker" in sources.text("damper_stroke")
+
+
+def test_the_table_for_excel_and_word_has_one_line_per_check():
+    rows = sources.rows()
+    assert len(rows) == len(KEYS) and {r["role"] for r in rows} == {"Decides", "Comparison"}
+    assert all(r["member"] and r["check"] and r["source"] and r["limit"] and r["documents"] for r in rows)

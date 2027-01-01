@@ -1,0 +1,47 @@
+# 46 Main NLTHA run
+
+One form for the nonlinear time history analysis of the final building, M0 to M6. It shows the queue, the members with their bars, the results and every check with its clause.
+
+## Start
+
+Double-click **46 MAIN NLTHA RUN.cmd** in the project folder. **Live NLTHA trials.cmd** opens the same form. In a terminal, with the Python environment that holds OpenSeesPy:
+
+```powershell
+python 46_MAIN_NLTHA_RUN.py
+```
+
+In either Studio, open the page **Numbered operations** and choose module 46, or press **Live trials & sizes**.
+
+Add the folder with the saved runs when it is not found by itself. `--list` prints the runs without a window.
+
+Opening or closing the form does not start or stop an earthquake run.
+
+## Tabs
+
+| Tab | Shows |
+| --- | --- |
+| [Run queue](../source/components/ui/run_queue.py.md) | All 133 runs: order, state, bars, time left, highest D/C ratio, both records and the data of the chosen run. Start, hold, pause and order |
+| [Members](../source/components/ui/member_details_tab.py.md) | Strengths, cover, bars, section, side view, 3D bars, stress and strain, hysteresis |
+| [Results](../source/components/ui/size_results.py.md) | D/C ratios, drift, top displacement, base shear, and the decision about each size |
+| [Member review](../source/components/ui/damper_review.py.md#member-review) | PASS or FAIL for each run, and the highest check of every member with its clause |
+| [Interaction and joints](../source/components/ui/run_checks.py.md) | Axial force with bending, joints, walls with their steel plates, in all finished runs |
+| [Dampers M2 / M4 / M6](../source/components/ui/run_checks.py.md) | Force and stroke of the dampers in all finished runs |
+| [All running trials](../source/components/ui/trial_comparison.py.md) | Sizes of the running models side by side |
+| [Progress and individual sizes](../source/components/ui/trial_sizes.py.md) | Progress of all runs, and sizes and bars of one of them |
+| Earlier trials | Closed trials with other sizes, kept as a record |
+
+Every table has filters for layout, earthquake and direction. Some also filter by member, check, storey or result. **Show all** clears them.
+
+## Member checks
+
+Mark a run on any tab and press **Member checks**, or double-click its line. A finished run opens the window with every check, its limit and the clause behind it. A run without a result leads to the finished runs of the same earthquake, with a line that gives its state.
+
+[Clause and source of every check](../source/components/validation/check_sources.py.md)
+
+## Bars
+
+**Latest** in the run queue means the [continuous thick bars](../validation/20261231_BEAM_BARS/README.md) used since 1 January 2027. Every run that has not started takes them. **Earlier** marks the runs finished before.
+
+## Limits
+
+The runs cover the studied interval of each record, in one direction pair, NBC 105:2025 main code §9.3.2.3(c), p. 47. They are research results. A PASS is not a design approval.

@@ -6,7 +6,7 @@ When a **T3 critical** column is present, the **Diagonals** rows show coupling b
 
 **Assigned sizes** shows the sections supplied to each run before analysis. Use member checks to review actual demand. The summary reads `Study42/Trials/PAUSE_STARTS` on every refresh. **L5R40 · New starts held** applies only to future L5R40 runs. Active trials keep their columns and the Trial 1 queue has its own status.
 
-The first tab opens with a column for each active trial. Each header identifies the layout, study, earthquake, direction, part and current analysis time. The Trial 1 common queue can have fewer workers than the total because the monitor also shows the original Trial 1 and L5R40 jobs. Paused and closed cases are available on **Progress and individual sizes**.
+The tab shows a column for each active trial. Filters choose layout, earthquake and direction. Each header identifies the layout, study, earthquake, direction, part and current analysis time. The Trial 1 common queue can have fewer workers than the total because the monitor also shows the original Trial 1 and L5R40 jobs. Paused and closed cases are available on **Progress and individual sizes**.
 
 Each section is followed by its number of distinct objects per storey in parentheses. A range is grouped only when all columns repeat the same schedule. The beam count includes each object once across end and middle zones. Wall sizes show gross thickness × pier length. Steel plate counts refer to plated piers. Host braces replaced by FVDs are excluded from the active brace rows. A missing input shows as unavailable, separate from an absent brace or damper.
 

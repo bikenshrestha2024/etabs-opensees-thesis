@@ -89,6 +89,7 @@ _ADDED_LAUNCHERS = (
     ("fvd_layout_study", "FVD_LAYOUT_STUDY", "H"),
     ("coupled_wall_check", "COUPLED_WALL_CHECK", "H"),
     ("my_own_checks", "MY_OWN_CHECKS", "H"),
+    ("main_nltha_run", "MAIN_NLTHA_RUN", "F"),
 )
 
 

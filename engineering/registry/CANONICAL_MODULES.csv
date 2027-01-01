@@ -325,5 +325,8 @@ nltha_member_details,components/nbc105/member_details.py,NEW_WITH_JUSTIFICATION,
 nltha_member_drawings,components/ui/member_drawings.py,NEW_WITH_JUSTIFICATION,"Section, side view, 3D bars and curves of one member from member_details",FOCUSED_TESTS_PASSED
 nltha_member_details_tab,components/ui/member_details_tab.py,NEW_WITH_JUSTIFICATION,"Tab of the trial form for member_details and member_drawings",FOCUSED_TESTS_PASSED
 nltha_size_results,components/ui/size_results.py,NEW_WITH_JUSTIFICATION,"Response and D/C ratios of all runs with the final sizes beside gravity, ESM and MRSM. run_queue shows single runs only",FOCUSED_TESTS_PASSED
+nltha_check_sources,components/validation/check_sources.py,NEW_WITH_JUSTIFICATION,"Clause, page, limit and document of each run check by its short name. report_sources lists whole standards and papers and is reused for titles and DOIs",FOCUSED_TESTS_PASSED
+nltha_run_checks,components/ui/run_checks.py,NEW_WITH_JUSTIFICATION,"All checks of all finished runs in one filtered table. trial_review shows the checks of one run only",FOCUSED_TESTS_PASSED
+ui_table_filters,components/ui/table_filters.py,NEW_WITH_JUSTIFICATION,"Layout, earthquake and direction filters that six tabs share. run_queue keeps its own state filter",FOCUSED_TESTS_PASSED
 nltha_member_loops,components/nonlinear_time_history/member_loops.py,NEW_WITH_JUSTIFICATION,"Recorded loop of one member. member_histories saves and opens the files, this module picks force and movement with their signs",FOCUSED_TESTS_PASSED
 revit_member_data,components/ui/member_ifc.py,NEW_WITH_JUSTIFICATION,"Property sets for existing IFC files. common_revit and r90_revit write the geometry",FOCUSED_TESTS_PASSED

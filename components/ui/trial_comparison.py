@@ -8,7 +8,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import NamedTuple
 
-from components.ui import trial_t3_reports
+from components.ui import table_filters, trial_t3_reports
 from components.ui.trial_sizes import _ranges, _schedule, _signature
 
 _FAMILIES = ("Beam", "Column", "Shear wall", "Steel plate", "Coupling beam", "Brace", "FVD")
@@ -130,6 +130,9 @@ class Comparison:
         tools.pack(fill="x", pady=(0, 4))
         self.summary = ttk.Label(tools, foreground="#09576b")
         self.summary.pack(side="left")
+        self.given = ()
+        self.filters = table_filters.Filters(tools, ("Layout", "Earthquake", "Direction"), lambda: self.update(self.given))
+        self.filters.box.pack(side="left", padx=(14, 0))
         self.changes = tk.BooleanVar(box)
         self.show_bars = tk.BooleanVar(box)
         self.bar_switch = ttk.Checkbutton(tools, text="Show bar changes", variable=self.show_bars, command=self._toggle_bars)
@@ -202,6 +205,13 @@ class Comparison:
 
     def update(self, columns, force=False):
         """Reconcile live folders without launching a solver or another watcher. [REF docs/source/components/ui/trial_comparison.py.md]"""
+        self.given = tuple(columns)
+        named = []
+        for path, text in self.given:                                         # text is ("M2 · Final sizes", "Kobe XY · Part 1", time)
+            event, _, direction = text[1].partition(" · ")[0].rpartition(" ")
+            named.append(dict(pair=(path, text), Layout=text[0].partition(" · ")[0], Earthquake=event, Direction=direction))
+        self.filters.offer(named)
+        columns = [r["pair"] for r in self.filters.keep(named)]
         labels = dict(sorted(columns, key=lambda pair: (pair[1][:2], str(pair[0]))))
         changed = list(labels) != list(self.labels)
         self.labels = labels
@@ -267,7 +277,7 @@ class Comparison:
     def _heads(self):
         # The L5R40 hold can change while the same trials keep running.
         count = sum(r.different for r in self.rows)
-        summary = (f"Assigned sizes   ·   {len(self.labels)} running   ·   {len(self.data)} schedules loaded"
+        summary = (f"Assigned sizes   ·   {len(self.labels)} of {len(self.given)} running   ·   {len(self.data)} schedules loaded"
                    f"   ·   {count} rows differ in size or count")
         if (self.root / "Study42/Trials/PAUSE_STARTS").exists():
             summary += "     |     L5R40 · New starts held"

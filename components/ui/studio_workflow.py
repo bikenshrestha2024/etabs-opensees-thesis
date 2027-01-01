@@ -78,6 +78,7 @@ ROUTES = {
     "fvd_layout_study": _Route("FVD layout study", "explicit", "command"),
     "coupled_wall_check": _Route("Coupled wall piers and coupling beams", "explicit", "command"),
     "my_own_checks": _Route("My own checks", "explicit", "command"),
+    "main_nltha_run": _Route("Main NLTHA run, final building M0–M6"),
 }
 
 _CONTEXT = {

@@ -137,3 +137,23 @@ def test_the_highest_use_and_the_checks_over_the_limit_come_from_the_member_chec
     found = rq.checks(tmp_path / "Checks.csv")
     assert found["M1", "Gorkha", "XY", 1] == dict(highest_use=1.04, highest_check="Braces: Shortening", above=["Braces: Shortening"])
     assert found["M2", "Kobe", "YX", 1]["above"] == [] and rq.checks(tmp_path / "none.csv") == {}
+
+
+def test_every_run_names_its_bars(tmp_path):
+    """The user asked that all new runs have the latest bars, so the list shows it for each run."""
+    import hashlib
+
+    root = tmp_path / rq.QUEUE
+    (root / "Line_Bars").mkdir(parents=True)
+    (root / "Line_Bars/Setup.json").write_text("{}", encoding="utf-8")
+    latest = hashlib.sha256(b"{}").hexdigest()
+    for name, digest in (("new", latest), ("old", "0" * 64)):
+        (root / "Runs" / name).mkdir(parents=True)
+        (root / "Runs" / name / "Identity.json").write_text(json.dumps(dict(setup_sha256=digest)), encoding="utf-8")
+    bars = lambda name, state, **more: rq.bars(root, dict(name=name, state=state, **more))
+    assert bars("new", "RUNNING") == "latest" and bars("old", "DONE") == "earlier"
+    assert bars("later", "WAITING") == "latest"                               # the queue gives every new run the second set
+    (root / "Line_Bars/Setup.json").unlink()
+    rq.bars.cache.clear()
+    assert bars("later", "WAITING") == "earlier"
+    assert list(rq.COLUMNS)[6:8] == ["State", "Bars"]

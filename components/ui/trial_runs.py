@@ -438,7 +438,7 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
     from components.ui.studio_damped_nltha import COLUMNS, result_row
     from components.ui.studio_hibernate import add_hibernate_button
     from components.ui.output_folder import open_folder
-    from components.ui import damper_review, member_details_tab, run_queue, size_results, trial_comparison, trial_review, trial_sizes, trial_gorkha, trial_evidence62
+    from components.ui import damper_review, member_details_tab, run_queue, run_checks, size_results, table_filters, trial_comparison, trial_review, trial_sizes, trial_gorkha, trial_evidence62
 
     if parent is not None:
         owner = parent.winfo_toplevel()
@@ -456,13 +456,13 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
         win = tk.Toplevel(owner, name="trial_monitor")
     else:
         win = tk.Tk()
-    win.title(f"OpenSees Studio | {trial_evidence62.TITLE} • NLTHA trials")
+    win.title("OpenSees Studio | 46 MAIN NLTHA RUN · final sizes M0 to M6")
     win.geometry(f"{min(1540, win.winfo_screenwidth()-50)}x{min(1030, win.winfo_screenheight()-95)}")
     body = ttk.Frame(win, padding=12)
     body.pack(fill="both", expand=True)
     bar = ttk.Frame(body)
     bar.pack(fill="x")
-    ttk.Label(bar, text="NLTHA trials", font=("Segoe UI", 13, "bold"), foreground="#09576b").pack(side="left")
+    ttk.Label(bar, text="Main NLTHA run · final sizes M0 to M6", font=("Segoe UI", 13, "bold"), foreground="#09576b").pack(side="left")
     add_hibernate_button(bar).pack(side="right")
     notice = ttk.Label(body, foreground="#8d4100", wraplength=950)
     notice.pack(fill="x", pady=(8, 6))
@@ -484,18 +484,23 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
     book.add(members.box, text="  Members · strengths, bars, curves  ")
     results = size_results.SizeResults(book, outputs)
     book.add(results.box, text="  Results · final sizes  ")
-    book.add(comparison.box, text="  All running trials  ")
-    gorkha = trial_gorkha.Members(book, outputs, sizes.pool)
-    book.add(gorkha.box, text="  M5 Gorkha XY · All members  ")
-    dampers = damper_review.Dampers(book, Path(outputs, QUEUE))
-    book.add(dampers.box, text="  Dampers M2 / M4 / M6  ")
+    old = ttk.Notebook(book)                                                  # other sizes, kept as a record apart from the building of today
+    gorkha = trial_gorkha.Members(old, outputs, sizes.pool)
+    old.add(gorkha.box, text="  M5 Gorkha XY · earlier sizes  ")
+    dampers = damper_review.Dampers(old, Path(outputs, QUEUE))
+    old.add(dampers.box, text="  Dampers of Trial 1  ")
+    old.add(trial_evidence62.panel(old), text="  Review 62 · first five intervals  ")
     findings = damper_review.ReviewPanel(book, outputs)
-    book.add(findings.box, text="  Member review  ")
-    book.add(trial_evidence62.panel(book), text="  T3 · Interaction and joints  ")
-    book.add(split, text="  Progress and individual sizes  ")
+    joints = run_checks.RunChecks(book, outputs, "Interaction and joints")
+    devices = run_checks.RunChecks(book, outputs, "Dampers")
+    for box, text in ((findings.box, "Member review"), (joints.box, "Interaction and joints"), (devices.box, "Dampers M2 / M4 / M6"), (comparison.box, "All running trials"),
+                      (split, "Progress and individual sizes"), (old, "Earlier trials")):
+        book.add(box, text=f"  {text}  ")
     split.add(panel, weight=1)
     split.add(sizes.box, weight=3)
     cols = ("Case", "Pair", "Dir", "Status", "Time s", "Worker", "Pace", "Left h", "Member checks")
+    filters = table_filters.Filters(panel, ("Layout", "Earthquake", "Direction", "Building", "Status"), lambda: fill())
+    filters.box.pack(anchor="w", pady=(4, 4))
     grid = ttk.Treeview(panel, columns=cols, show="headings", height=7, selectmode="browse")
     for column, size in zip(cols, (160, 100, 45, 135, 118, 144, 124, 58, 280)):
         grid.heading(column, text=column)
@@ -507,8 +512,7 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
     grid.tag_configure("warning", background="#fff0cb", foreground="#7e3800")
     grid.tag_configure("live", background="#dbf2ec", foreground="#00594f")
     grid.pack(fill="both", expand=True)
-    folders = {}
-    saved_runs = {}
+    listed, saved_runs = [], {}
     reports = trial_review.Catalogue()
 
     def selection(event=None, *, force=False):
@@ -525,6 +529,7 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
         book.select(comparison.box)
         key = str(Path(folder).resolve())
         if not grid.exists(key):
+            filters.clear()
             refresh()
         if grid.exists(key):
             grid.focus(key)
@@ -538,55 +543,88 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
             foot.configure(text="The selected trial is unavailable. Check its saved inputs.")
 
     win.select_trial = select_trial
-    win.show_gorkha = lambda: book.select(gorkha.box)
+    def show_earlier(box):
+        book.select(old)
+        old.select(box)
+    win.show_gorkha = lambda: show_earlier(gorkha.box)
     def show_gorkha_checks():
         """Open the verified local results for newly completed M5 intervals."""
-        book.select(gorkha.box)
+        show_earlier(gorkha.box)
         gorkha.checks()
     win.show_gorkha_checks = show_gorkha_checks
-    win.show_dampers = lambda: book.select(dampers.box)
+    win.show_dampers = lambda: book.select(devices.box)
+    win.show_progress = lambda: book.select(split)
+    win.queue_table, win.review_panel, win.progress_table, win.progress_filters = queue_tab.table, findings, grid, filters
     win.show_queue = lambda: book.select(queue_tab.box)
     win.show_members = lambda: book.select(members.box)
     win.show_member_review = lambda: book.select(findings.box)
     win.show_sizing = findings._sizes
 
-    def open_checks(job):
-        """Every check of one finished run of the member review."""
-        found = next((saved for saved in saved_runs.values() if saved[1]["folder"].parent.name == job), None)
-        if found:
-            trial_review.show(win, *found)
+    def marked():
+        """The run that is marked on the open tab, by the name of its run folder."""
+        tab = book.select()
+        for box, read in ((queue_tab.box, lambda: (queue_tab.focus() or {}).get("name")), (members.box, members.run), (results.box, results.chosen), (findings.box, findings.run),
+                          (joints.box, joints.chosen), (devices.box, devices.chosen), (comparison.box, lambda: next((Path(p).parent.name for p in comparison.labels), None))):
+            if tab == str(box):
+                return read()
+        return None
+
+    def open_saved(key):
+        """Every check of one run. A run of today that still works has none yet, so the finished runs of its earthquake come up."""
+        name, saved = saved_runs[key]
+        folder = saved["folder"]
+        if (folder / "Completed.json").is_file() or not folder.parents[2].match(QUEUE):
+            trial_review.show(win, name, saved)
         else:
+            not_yet(folder.parent.name)
+
+    def not_yet(job):
+        row = next((r for r in queue_tab.rows if r["name"] == job), None)
+        if row is None:
             foot.configure(text="The folder of this run is not on this computer.")
-    findings.opener = open_checks
+            return
+        now = queue_tab.live.get(job, {}).get("Time s", "").replace(" / ", " of ")
+        state = {"RUNNING": f"is still running{f' ({now} s)' if now else ''}. Its checks appear here when it ends.", "WAITING": "is waiting in the queue. Its checks appear here after it has run.",
+                 "REMOVED": "is taken out of the queue.", "STOPPED": "ended before its last second, so it has no checks."}.get(row["state"], "has no checks yet.")
+        book.select(findings.box)
+        findings.show_earthquake(row["layout"], row["event"], row["orientation"], state)
+
+    def open_checks(job):
+        """Every check of one run, by the name of its folder."""
+        key = next((k for k, saved in saved_runs.items() if saved[1]["folder"].parent.name == job), None)
+        if key:
+            open_saved(key)
+        else:
+            not_yet(job)
+    for tab in (findings, joints, devices):
+        tab.opener = open_checks
 
     def review(event=None):
-        if not event and book.select() == str(findings.box):
-            findings.checks()
-            return
-        if not event and book.select() == str(dampers.box):
-            dampers.show_checks()
-            return
-        if not event and book.select() == str(gorkha.box):
-            gorkha.checks()
-            return
-        if not event and book.select() != str(split):
-            book.select(split)
-            foot.configure(text="Choose a trial and double-click its row for member checks.")
-            return
-        key = grid.identify_row(event.y) if event else grid.focus()
-        if key in saved_runs:
-            trial_review.show(win, *saved_runs[key])
-        elif not event:
-            foot.configure(text="Select a run to view its member checks.")
+        """The button Member checks: the run that is marked on the open tab."""
+        tab = book.select()
+        if event or tab == str(split):
+            key = grid.identify_row(event.y) if event else next(iter(grid.selection()), grid.focus())
+            if key in saved_runs:
+                open_saved(key)
+            elif not event:
+                foot.configure(text="Select a run to view its member checks.")
+        elif tab == str(old):
+            {str(gorkha.box): gorkha.checks, str(dampers.box): dampers.show_checks}.get(old.select(), findings._earlier)()
+        elif job := marked():
+            open_checks(job)
+        else:
+            book.select(findings.box)
+            foot.configure(text="Mark a run in the table, then press Member checks.")
+    win.member_checks = review
 
     def show():
-        if book.select() != str(split):
-            book.select(split)
-            foot.configure(text="Choose a trial before opening its run folder.")
-            return
-        folder = folders.get(grid.focus())
-        if folder:
-            open_folder(folder, parent=win, title="Trial folder")
+        """The button Open run folder: the run that is marked on the open tab."""
+        job = marked()
+        key = next(iter(grid.selection()), grid.focus()) if book.select() == str(split) else next((k for k, saved in saved_runs.items() if saved[1]["folder"].parent.name == job), None)
+        if key in saved_runs:
+            open_folder(saved_runs[key][1]["folder"], parent=win, title="Trial folder")
+        else:
+            foot.configure(text="This run has not started yet, so it has no folder." if job else "Mark a run in the table, then press Open run folder.")
 
     def show_queue():
         t3 = _t3_summary(outputs) if _critical_pending(outputs) else ""       # finished runs are in the run queue tab
@@ -601,6 +639,24 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
             return
         queue_text.configure(text=f"{QUEUE_NAME}   ·   " + state[0])
         line.pack(fill="x", pady=(0, 6), before=book)
+
+    def fill(*, force=False):
+        """The saved runs that fit the filters. The marked run stays, else a working one is marked."""
+        filters.offer(listed)
+        rows = filters.keep(listed)
+        for index, r in enumerate(rows):
+            if grid.exists(r["key"]):
+                grid.item(r["key"], values=r["cells"], tags=(r["tag"],))
+                grid.move(r["key"], "", index)
+            else:
+                grid.insert("", index, iid=r["key"], values=r["cells"], tags=(r["tag"],))
+        for key in set(grid.get_children()) - {r["key"] for r in rows}:
+            grid.delete(key)
+        if not grid.selection() and rows:
+            first = next((r["key"] for r in rows if r["tag"] == "live"), rows[0]["key"])
+            grid.focus(first)
+            grid.selection_set(first)
+        selection(force=force)
 
     def refresh(*, force=False):
         show_queue()
@@ -636,35 +692,25 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
                     row["Left h"] = row["Pace"] = ""
                 row["Member checks"] = "Incomplete · no review" if interrupted else reports.label(saved)
                 tag = "warning" if interrupted or mode.startswith("Keep") else "live" if mode else ""
-                rows.append((str(saved["folder"]), tuple(row.get(c, "") for c in cols), tag))
+                plan, layout = saved["card"].get("plan") or {}, saved["card"].get("layout", "")
+                rows.append(dict(key=str(saved["folder"]), cells=tuple(row.get(c, "") for c in cols), tag=tag, Layout=layout, Earthquake=plan.get("event", ""), Direction=plan.get("orientation", ""),
+                                 Building=name.removeprefix(layout).strip(), Status=row["Status"]))
             queue_tab.update(queued)
-            results.refresh()
+            for tab in (results, joints, devices):
+                tab.refresh()
             comparison.update(active, force)
-            gorkha.follow(states, force)
-            dampers.follow(damped, force)
+            old.states = states, damped
+            if book.select() == str(old):                                      # earlier trials are read only while they are on the screen
+                gorkha.follow(states, force)
+                dampers.follow(damped, force)
             findings.follow(states, force)
-            folders.clear()
             saved_runs.clear()
             saved_runs.update((str(saved["folder"]), (name, saved)) for name, saved in trials)
-            for index, (key, values, tag) in enumerate(rows):
-                folders[key] = Path(key)
-                if grid.exists(key):
-                    grid.item(key, values=values, tags=(tag,))
-                    grid.move(key, "", index)
-                else:
-                    grid.insert("", index, iid=key, values=values, tags=(tag,))
-            for key in grid.get_children():
-                if key not in folders:
-                    grid.delete(key)
-            if not grid.selection() and rows:
-                first = next((key for key, values, tag in rows if tag == "live"), rows[0][0])
-                grid.focus(first)
-                grid.selection_set(first)
-            selection(force=force)
+            listed[:] = rows
+            fill(force=force)
             foot.configure(text=f"{len(rows)} saved runs   ·   Refreshes every 5 seconds   ·   Closing the monitor leaves workers running. Hibernate pauses the PC.")
         except (OSError, KeyError, TypeError, ValueError) as error:
             comparison.update([])
-            dampers.follow([], force)
             findings.follow({}, force)
             foot.configure(text=f"Check trial output. {error}")
 
@@ -684,6 +730,16 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
     grid.bind("<Double-1>", review)
     grid.bind("<<TreeviewSelect>>", selection)
     grid.bind("<Return>", lambda event: review())
+    for table in (queue_tab.table, results.grid):
+        table.bind("<Double-1>", lambda event: event.widget.identify_row(event.y) and review())
+
+    def open_earlier(event):
+        if book.select() == str(old):
+            states, damped = old.states
+            gorkha.follow(states)
+            dampers.follow(damped)
+    old.states = {}, []
+    book.bind("<<NotebookTabChanged>>", open_earlier, add="+")
     win.bind("<Destroy>", close, add="+")
     tick()
     if selected:

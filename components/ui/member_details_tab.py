@@ -196,6 +196,11 @@ class MemberDetails:
         self._list_runs()
         self.show()
 
+    def run(self):
+        """The chosen earthquake run, or None. [REF docs/source/components/ui/member_details_tab.py.md]"""
+        found = self.runs.get(self.values["Earthquake run"].get())
+        return found and found["name"]
+
     def member(self):
         """The chosen member. [REF docs/source/components/ui/member_details_tab.py.md]"""
         v = {k: x.get() for k, x in self.values.items()}

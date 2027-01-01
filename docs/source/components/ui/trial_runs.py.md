@@ -30,9 +30,13 @@ For T3, **Background** requires the matching job identity and queue entry, the q
 
 When a T3 run finishes, the **Member checks** column shows the status of its [local report](trial_t3_reports.py.md), including gaps and rounded values. Double-click the row to inspect the summary or open its Excel and Word files.
 
+[46 MAIN NLTHA RUN](../../../programs/MAIN_NLTHA_RUN.md) starts this form. Its tabs are: run queue, members, results, member review, interaction and joints, dampers, all running trials, progress and individual sizes, and earlier trials. The first six show only the building of today. **Earlier trials** holds the closed ones and reads them only when it is open.
+
+**Member checks** and **Open run folder** act on the run that is marked on the open tab. A double-click on a line does the same as **Member checks**. A run without a result leads to the finished runs of its earthquake, and a line there gives its state.
+
 The monitor opens on the [run queue](run_queue.py.md) with all earthquakes, the order and the pauses. [Members](member_details_tab.py.md) shows strengths, cover, bars, drawings and hysteresis of each member. [All running trials](trial_comparison.py.md) compares the active ones. Each active run gets a column automatically. [M5 Gorkha XY · All members](trial_gorkha.py.md) keeps all four comparison columns visible as trials finish. **Progress and individual sizes** keeps the progress table, [Trial sizes](trial_sizes.py.md), member checks and **Pin for comparison**. The main Studio form keeps its selected run on that tab. A prepared case can be viewed without starting it.
 
-Open **Live NLTHA trials.cmd**, **Live trials & sizes** on the NLTHA form or **Live trials** in the standalone plate window. The window reads clocks every five seconds. Close and reopen it without starting a run. The queue buttons belong to the current building. Use **Pause selected** or **Resume selected** in the main form for a live trial. Start and reorder actions reject selections that include external trials.
+Open **46 MAIN NLTHA RUN.cmd**, **Live trials & sizes** on the NLTHA form or **Live trials** in the standalone plate window. The window reads clocks every five seconds. Close and reopen it without starting a run. The queue buttons belong to the current building. Use **Pause selected** or **Resume selected** in the main form for a live trial. Start and reorder actions reject selections that include external trials.
 
 Above the tabs one line shows the queue of the 126 short runs of M0 to M6 with the final sizes (`queue_state`). The earlier Trial 1 queue is on hold and its finished runs stay in the lists. An unfinished run in the folder `Critical` beside the queue locks Start and Continue, a finished one does not. The line gives: finished, on GitHub, running, waiting and the next run. Its button changes with the state:
 

@@ -11,7 +11,7 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
-from components.nonlinear_time_history import peak_window
+from components.nonlinear_time_history import bar_pack, peak_window
 from components.nonlinear_time_history.soil_c_nltha_suite import register_rows
 from components.ui import run_order, size_results, trial_runs
 from components.ui.trial_runs import QUEUE
@@ -24,7 +24,7 @@ STATES = ("RUNNING", "STOPPED", "WAITING", "REMOVED", "DONE")
 SHOW = {"All runs": STATES, "Remaining": ("RUNNING", "STOPPED", "WAITING"), "Running": ("RUNNING",), "Waiting": ("WAITING",), "Finished": ("DONE",),
         "Ended early": ("STOPPED",), "Removed": ("REMOVED",)}
 WORDS = dict(RUNNING="Running", STOPPED="Ended early", WAITING="Waiting", REMOVED="Removed", DONE="Finished")
-COLUMNS = {"Order": 48, "Layout": 52, "Earthquake": 96, "Direction": 66, "Part": 42, "Seconds of the record": 142, "State": 92, "Time s": 86, "Left h": 52,
+COLUMNS = {"Order": 48, "Layout": 52, "Earthquake": 96, "Direction": 66, "Part": 42, "Seconds of the record": 142, "State": 92, "Bars": 56, "Time s": 86, "Left h": 52,
            "Highest use": 82, "Deciding check": 170, "Drift X %": 66, "Drift Y %": 66, "GitHub": 58}
 GROUPS = ("All data", "Earthquake", "Analysis", "Concrete", "Walls", "Coupling beams", "Braces", "Dampers", "Recorders", "Sizes", "Results", "Files")
 
@@ -44,6 +44,23 @@ def board(root):
     for place, r in enumerate((r for r in rows if r["state"] == "WAITING"), 1):
         r["place"] = place
     return sorted(rows, key=lambda r: STATES.index(r["state"]))
+
+
+def bars(root, r):
+    """``latest`` or ``earlier``: the set of bars of one run. A run that has not started takes the latest set. [REF docs/source/components/ui/run_queue.py.md]"""
+    place = Path(r.get("root", root))
+    key = str(place), r["name"]
+    if key not in bars.cache:
+        new = place / bar_pack.SECOND_BARS / "Setup.json"
+        try:
+            digest = json.loads((place / "Runs" / r["name"] / "Identity.json").read_bytes())["setup_sha256"]
+        except (OSError, ValueError, KeyError):
+            return "latest" if new.is_file() else "earlier"                   # no folder yet, so it is asked again next time
+        bars.cache[key] = "latest" if bar_pack.setup_folder(place, digest) == new.parent else "earlier"
+    return bars.cache[key]
+
+
+bars.cache = {}
 
 
 def finished_before(outputs):
@@ -431,7 +448,7 @@ class RunQueue:
         elif r["state"] == "RUNNING" and not now.get("Time s"):
             word = "Building"
         check = ("above: " + ", ".join(map(str, done["above"])) if done.get("above") else str(done.get("highest_check", ""))).replace("_", " ")
-        return (r["place"], r["layout"], r["event"], r["orientation"], r["part"], f"{start:g} to {start + length:g}", word,
+        return (r["place"], r["layout"], r["event"], r["orientation"], r["part"], f"{start:g} to {start + length:g}", word, bars(self.root, r),
                 now.get("Time s") or (f"{length:g} / {length:g}" if r["state"] == "DONE" else f"0 / {length:g}"), now.get("Left h", ""),
                 done.get("highest_use", ""), check, done.get("drift_X_percent", now.get("Drift X %", "")), done.get("drift_Y_percent", now.get("Drift Y %", "")),
                 "yes" if r.get("root") and done or next((self.root / "Published").glob(f"*_{r['layout']}_{r['event'].replace(' ', '-')}_{r['orientation']}_{r['part']}.json"), None) else ""), tag

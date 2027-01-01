@@ -11,6 +11,9 @@ import csv
 import os
 from pathlib import Path
 
+from components.ui import table_filters
+from components.validation import check_sources
+
 ROOT = Path(__file__).resolve().parents[2]
 QUEUE = "OutriggerBeams/T3/Nonlinear_M0_M6"
 FOLDER = ROOT / "docs/validation/20261231_FINAL_RUNS/QuickResults/Sizes"
@@ -20,10 +23,11 @@ TABLES = "Sizes", "Response", "Checks", "Linear"
 LAYOUTS = tuple(f"M{k}" for k in range(7))
 RUNS = 133                                                                    # 7 earlier runs and the 126 of the queue
 VIEWS = "Sizes and D/C ratios", "Drift, displacement, base shear", "D/C ratio by layout", "Gravity, ESM and MRSM"
-ALL = "Highest of all runs"
+ALL, EVERY = "Highest of all runs", "All"
 FAMILIES = "Beams", "Columns", "Joints", "Shear walls", "Steel plates", "Coupling beams", "Steel braces", "Dampers", "Storeys"
 RESPONSE = (("top", "mm", "Top storey displacement (mm)"), ("drift", "percent", "Largest storey drift (%)"), ("base_shear", "kN", "Largest base shear (MN)"))
 NAMES = {"Storeys": "Storey drift"}
+RECORDED = {"Braces": "Steel braces"}                                         # the check tables say Braces
 PLAIN = {                                                                      # what each check compares, for the page with one line per run
     "beam_core": "Concrete strain inside the stirrups", "beam_shear_expected": "Shear and twist against the stirrups",
     "column_core": "Concrete strain inside the hoops", "both_axes_use": "Bending in both directions with axial force", "axial_use": "Axial force",
@@ -95,7 +99,24 @@ def complete(data):
 
 
 def _chosen(data, earthquake, name="Response"):
-    return [r for r in data[name] if earthquake in (ALL, _set(r))]
+    """``earthquake`` is ALL, a name, a direction, or both like "Kobe YX"."""
+    return [r for r in data[name] if earthquake in (ALL, _set(r), r["event"], r["direction"])]
+
+
+def only(data, layout):
+    """The tables with the rows of one layout. [REF docs/source/components/ui/size_results.py.md]"""
+    return data if layout == EVERY else dict(data, **{n: [r for r in data.get(n, ()) if r["layout"] == layout] for n in ("Response", "Checks", "Linear")})
+
+
+def _sizes(data, earthquake):
+    """The size table with the highest use of the runs and layouts that are in ``data``. The size itself is the same in M0 to M6."""
+    out = []
+    for r in data["Sizes"]:
+        top = _worst(c for c in _chosen(data, earthquake, "Checks") if RECORDED.get(c["member"], c["member"]) == r["member"])
+        linear = max((number(row.get("use_" + r["member"])) or 0 for row in data["Linear"]), default=0)
+        out.append(dict(r, linear_use=linear or "", nonlinear_use=top["use"] if top else "", check=top["compared"] if top else "", storey=top["storey"] if top else "",
+                        run=f"{top['layout']} {top['event']} {top['direction']}" if top else ""))
+    return out
 
 
 def _show(value, form):
@@ -107,10 +128,10 @@ def table(data, view, earthquake=ALL):
     """Heads and rows of one view, as text. [REF docs/source/components/ui/size_results.py.md]"""
     if view == VIEWS[0]:
         return (("Member", "Size", "Gravity, ESM, MRSM", "NLTHA", "Decision", "Highest NLTHA check", "Run", "Storey"),
-                [(r["member"], r["size"], _show(r["linear_use"], ".2f"), _show(r["nonlinear_use"], ".2f"), r["decision"], r["check"] or "—", r["run"] or "—", r["storey"] or "—") for r in data["Sizes"]])
+                [(r["member"], r["size"], _show(r["linear_use"], ".2f"), _show(r["nonlinear_use"], ".2f"), r["decision"], r["check"] or "—", r["run"] or "—", r["storey"] or "—") for r in _sizes(data, earthquake)])
     if view == VIEWS[1]:
         rows = sorted(_chosen(data, earthquake), key=lambda r: (sets(data).index(_set(r)), int(r["part"]), r["layout"]))
-        return (("Layout", "Earthquake", "Way", "Part", "Bars", "Seconds", "Top X (mm)", "Top Y (mm)", "Drift X (%)", "Drift Y (%)", "Base shear X (kN)", "Base shear Y (kN)", "Highest D/C", "Of"),
+        return (("Layout", "Earthquake", "Direction", "Part", "Bars", "Seconds", "Top X (mm)", "Top Y (mm)", "Drift X (%)", "Drift Y (%)", "Base shear X (kN)", "Base shear Y (kN)", "Highest D/C", "Of"),
                 [(r["layout"], r["event"], r["direction"], r["part"], r.get("bars", ""), _show(r["length_s"], ".1f"), *(_show(r[f"{q}_{a}_{u}"], f) for q, u, f in (("top", "mm", ",.0f"), ("drift", "percent", ".2f"), ("base_shear", "kN", ",.0f"))
                   for a in "XY"), _show(r["highest_use"], ".2f"), r["highest_check"]) for r in rows])
     if view == VIEWS[2]:
@@ -163,10 +184,11 @@ def sentence(rows):
 
 
 def members_of(data, run):
-    """Member, highest use, PASS or FAIL, what is compared and the storey, for one run. [REF docs/source/components/ui/size_results.py.md]"""
+    """Member, highest use, PASS or FAIL, what is compared, the storey and the clause, for one run. [REF docs/source/components/ui/size_results.py.md]"""
     rows = [r for r in data["Checks"] if r["run"] == run]
     tops = [top for name in dict.fromkeys(r["member"] for r in rows) if (top := _worst(r for r in rows if r["member"] == name))]
-    return [(NAMES.get(r["member"], r["member"]), f"{number(r['use']):.2f}", "FAIL" if number(r["use"]) > 1 else "PASS", PLAIN.get(r["check"], r["compared"]), r["storey"]) for r in tops]
+    return [(NAMES.get(r["member"], r["member"]), f"{number(r['use']):.2f}", "FAIL" if number(r["use"]) > 1 else "PASS", PLAIN.get(r["check"], r["compared"]), r["storey"],
+             check_sources.short(r["check"]) if r["check"] in check_sources.SOURCES else "") for r in tops]
 
 
 # --- drawings ---
@@ -239,8 +261,8 @@ def figure(data, view, earthquake=ALL):
     FigureCanvasAgg(fig)
     if view == VIEWS[0]:
         ax = fig.subplots()
-        ax.set_title("Highest use of every member, M0 to M6", fontsize=10, fontweight="bold", loc="left", color=INK, pad=14)
-        _uses(ax, data["Sizes"])
+        ax.set_title("Highest use of every member" + (", M0 to M6" if earthquake == ALL else f" · {earthquake}"), fontsize=10, fontweight="bold", loc="left", color=INK, pad=14)
+        _uses(ax, _sizes(data, earthquake))
     elif view == VIEWS[2]:
         ax = fig.subplots()
         ax.set_title(f"Highest D/C ratio in each layout · {earthquake[0].lower()}{earthquake[1:]}" if earthquake == ALL else f"D/C ratio in each layout · {earthquake}", fontsize=10, fontweight="bold", loc="left", color=INK, pad=22)
@@ -253,7 +275,7 @@ def figure(data, view, earthquake=ALL):
             title = "Finished runs, " + (ALL[0].lower() + ALL[1:] if earthquake == ALL else earthquake)
         else:
             rows = {r["layout"]: r for r in data["Linear"] if r["state"] == "ULS"}
-            most = lambda q, u, a, k: max(number(rows[k][f"{m}{q}_{a}_{u}"]) for m in (("",) if q == "base_shear" else ("ESM_", "MRSM_")))
+            most = lambda q, u, a, k: max(number(rows[k][f"{m}{q}_{a}_{u}"]) for m in (("",) if q == "base_shear" else ("ESM_", "MRSM_"))) if k in rows else None
             title = "ULS, the larger of ESM and MRSM"
         for ax, (q, u, text) in zip(axes, RESPONSE):
             values = {(k, a): most(q, u, a, k) for k in LAYOUTS for a in "XY"}
@@ -280,13 +302,13 @@ class SizeResults:
         self.box = box = ttk.Frame(book, name="size_results", padding=(0, 6))
         bar = ttk.Frame(box)
         bar.pack(fill="x", pady=(2, 4))
-        self.view, self.earthquake = tk.StringVar(box, VIEWS[0]), tk.StringVar(box, ALL)
-        for text, variable, width in (("Show", self.view, 32), ("Earthquake", self.earthquake, 24)):
-            ttk.Label(bar, text=text).pack(side="left", padx=(0, 3))
-            made = ttk.Combobox(bar, textvariable=variable, values=VIEWS, state="readonly", width=width, height=20)
-            made.pack(side="left", padx=(0, 10))
-            made.bind("<<ComboboxSelected>>", lambda e: self.show())
-        self.sets = made
+        self.view, self.names = tk.StringVar(box, VIEWS[0]), {}
+        ttk.Label(bar, text="Show").pack(side="left", padx=(0, 3))
+        made = ttk.Combobox(bar, textvariable=self.view, values=VIEWS, state="readonly", width=32)
+        made.pack(side="left", padx=(0, 10))
+        made.bind("<<ComboboxSelected>>", lambda e: self.show())
+        self.filters = table_filters.Filters(bar, ("Layout", "Earthquake", "Direction"), self.show)
+        self.filters.box.pack(side="left", padx=(0, 10))
         for text, work in (("Excel", lambda: self.report("xlsx")), ("Word", lambda: self.report("docx"))):
             ttk.Button(bar, text=text, command=work, width=len(text) + 1).pack(side="left", padx=(0, 4))
         self.line = ttk.Label(box, foreground="#09576b", wraplength=1350)
@@ -314,7 +336,7 @@ class SizeResults:
         stamp = place, *((place / f"{n}.csv").stat().st_mtime_ns if (place / f"{n}.csv").is_file() else 0 for n in TABLES)
         if stamp != self.seen:
             self.seen, self.data = stamp, read(place)
-            self.sets.configure(values=(ALL, *sets(self.data)))
+            self.filters.offer([dict(Layout=r["layout"], Earthquake=r["event"], Direction=r["direction"]) for r in self.data["Response"]])
             self.show()
 
     def refresh(self):
@@ -322,11 +344,15 @@ class SizeResults:
         if self.box.winfo_ismapped():
             self.open()
 
-    def choose(self, view=None, earthquake=None):
-        """Set the choices and show them. [REF docs/source/components/ui/size_results.py.md]"""
+    def choose(self, view=None, **filters):
+        """Set the view and the filters and show them. [REF docs/source/components/ui/size_results.py.md]"""
         self.view.set(view or self.view.get())
-        self.earthquake.set(earthquake or self.earthquake.get())
-        self.show()
+        self.filters.choose(**filters)
+
+    def chosen(self):
+        """The run of the marked line, or None where a line stands for many runs. [REF docs/source/components/ui/size_results.py.md]"""
+        picked = self.grid.selection()
+        return self.names.get(picked[0]) if picked else None
 
     def show(self):
         """Fill the table and draw. [REF docs/source/components/ui/size_results.py.md]"""
@@ -334,14 +360,21 @@ class SizeResults:
         from components.ui.member_details_tab import MemberDetails
 
         view = self.view.get()
-        self.sets.configure(state="readonly" if view in VIEWS[1:3] else "disabled")
+        for name in ("Earthquake", "Direction"):                              # gravity, ESM and MRSM have no earthquake record
+            self.filters.lists[name].configure(state="disabled" if view == VIEWS[3] else "readonly")
         if not self.data or not self.data["Response"]:
             self.line.configure(text="No finished run yet.")
             return
-        mixed = view in VIEWS[1:3] and self.earthquake.get() == ALL
+        words = [self.filters.value(name) for name in ("Earthquake", "Direction") if self.filters.value(name) != table_filters.ALL]
+        earthquake, data = " ".join(words) or ALL, only(self.data, self.filters.value("Layout"))
+        mixed = view in VIEWS[1:3] and earthquake == ALL and data is self.data
         self.line.configure(text=summary(self.data) + (" The layouts have different finished runs, so compare them within one earthquake." if mixed else " Short intervals in one direction, no design approval."))
-        heads, rows = table(self.data, view, self.earthquake.get())
+        heads, rows = table(data, view, earthquake)
         self.grid.delete(*self.grid.get_children())
+        self.names, found = {}, {}
+        for r in data["Response"]:
+            found[r["layout"], r["event"], r["direction"], r["part"]] = r["run"]
+            found.setdefault(f"{r['layout']} {r['event']} {r['direction']}", r["run"])
         self.grid.configure(columns=heads)
         for k, head in enumerate(heads):
             words = head in self.WIDE
@@ -350,10 +383,13 @@ class SizeResults:
             self.grid.column(head, width=width, minwidth=width, anchor="w" if words else "center", stretch=False)
         for k, row in enumerate(rows):
             row = [str(v).replace(" in storeys ", " in S") for v in row]
-            self.grid.insert("", "end", values=row, tags=("over",) if any(str(v).startswith("Over") for v in row) else ("odd",) if k % 2 else ())
+            key = self.grid.insert("", "end", values=row, tags=("over",) if any(str(v).startswith("Over") for v in row) else ("odd",) if k % 2 else ())
+            self.names[key] = found.get(tuple(row[:4])) if view == VIEWS[1] else found.get(row[6]) if view == VIEWS[0] else None
+        if rows:
+            self.grid.selection_set(self.grid.get_children()[0])
         if self.canvas:
             self.canvas.get_tk_widget().destroy()
-        drawn = figure(self.data, view, self.earthquake.get())
+        drawn = figure(data, view, earthquake)
         self.canvas = FigureCanvasTkAgg(drawn, master=self.right)
         widget = self.canvas.get_tk_widget()
         widget.configure(width=400, height=300)

@@ -90,7 +90,7 @@ The publisher adds every finished run by itself. `check_runs.py` compares the me
 
 ## Start, pause, results
 
-- The first tab of **Live NLTHA trials** is the [run queue](../../source/components/ui/run_queue.py.md): all earthquakes in YX and XY, the order, start, pause and resume for one run or all, and the data of each run. No black window opens.
+- [46 MAIN NLTHA RUN](../../programs/MAIN_NLTHA_RUN.md) opens the form. Its first tab is the [run queue](../../source/components/ui/run_queue.py.md): all earthquakes in YX and XY, the order, start, pause and resume for one run or all, and the data of each run. No black window opens.
 - `Start_Queue.cmd` in the run folder `OutriggerBeams/T3/Nonlinear_M0_M6` goes on after a restart of the PC. Finished runs are never repeated. A run that was lost by a restart is listed as stopped, and it is not started again by itself. **Start next** in the form starts it again and keeps the old folder.
 - Every finished run goes to [QuickResults](QuickResults) with page, tables and figures, and its ZIP, Excel and Word files go to the GitHub release. After each finished set the page of the earthquake shows M0 to M6 side by side.
 

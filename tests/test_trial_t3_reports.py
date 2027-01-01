@@ -347,3 +347,32 @@ def test_the_list_says_pass_and_the_highest_value_only():
     assert trial_review.short(rows) == "PASS · highest 0.776"
     assert trial_review.short([*rows, row("GAP", "")]) == "OPEN · highest 0.776, 1 without a value"
     assert trial_review.short([*rows, row("OVER", "1.120")]) == "FAIL · 1 over, highest 1.120"
+
+
+def test_the_window_of_one_run_names_the_clause_of_every_check(closed):
+    """The user asked for the code, the clause and the literature of all checks."""
+    import tkinter as tk
+    from tkinter import ttk
+
+    try:
+        root = tk.Tk()
+    except tk.TclError:
+        pytest.skip("No Tk display")
+    root.withdraw()
+    try:
+        card = json.loads((closed / "Inputs.json").read_text(encoding="utf-8"))
+        card.setdefault("plan", dict(event="Gorkha", orientation="XY"))
+        child = trial_review.show(root, "M5 Trial 3", dict(folder=closed, card=card))
+        def widgets(frame):
+            for w in frame.winfo_children():
+                yield w
+                yield from widgets(w)
+        grid, = (w for w in widgets(child) if isinstance(w, ttk.Treeview))
+        assert "Code or source" in grid["columns"]
+        sources = {grid.set(k, "Check"): grid.set(k, "Code or source") for k in grid.get_children() if grid.set(k, "Ratio") != "—"}
+        assert sources and all(sources.values()), sources
+        child.filters.choose(Member="Dampers")
+        assert {grid.set(k, "Member") for k in grid.get_children()} == {"Dampers"}
+        assert "ASCE/SEI 7-22" in " ".join(str(w.cget("text")) for w in widgets(child) if isinstance(w, ttk.Label))
+    finally:
+        root.destroy()

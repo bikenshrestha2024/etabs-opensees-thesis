@@ -20,7 +20,10 @@ sys.path[:0] = [str(ROOT), str(HERE), str(HERE.parent / "20261230_OUTRIGGER_BEAM
 import check_runs
 from components.nbc105 import member_details as details
 from components.ui import size_results as shown
+from components.validation import check_sources
 
+CLAUSES = "Member", "Check", "Role", "Clause and page", "Limit", "Title, authors, year, link"
+CLAUSE_KEYS = "member", "check", "role", "source", "limit", "documents"
 LINEAR = {"Beams": "beams_present_bars", "Columns": "columns_present_bars", "Joints": "joints_present_bars", "Shear walls": "walls_present_bars", "Coupling beams": "coupling_beams_present_bars",
           "Steel braces": "braces"}
 RECORDED = {"Braces": "Steel braces"}                                         # names of check_runs.py that differ here
@@ -240,6 +243,15 @@ def office(source, target):
                     sheet.write(line, k, value, self.style(text_wrap=True, align="left"))
             for k, width in enumerate((34, 34, 70)):
                 sheet.set_column(k, k, width)
+            sheet = self.book.add_worksheet("Checks and clauses")
+            self._title(sheet, "Clause and source of every check", "Decides: pass or fail. Comparison: for information only.")
+            self._header(sheet, 3, CLAUSES)
+            for line, row in enumerate(check_sources.rows(), 4):
+                for k, key in enumerate(CLAUSE_KEYS):
+                    sheet.write(line, k, row[key], self.style(text_wrap=True, align="left", valign="top"))
+            for k, width in enumerate((16, 44, 12, 52, 62, 90)):
+                sheet.set_column(k, k, width)
+            sheet.freeze_panes(4, 2), sheet.set_landscape(), sheet.fit_to_pages(1, 0)
 
     target.mkdir(parents=True, exist_ok=True)
     paths = [target / f"{shown.NAME}.{kind}" for kind in ("xlsx", "docx")]
@@ -265,6 +277,8 @@ def office(source, target):
     w.figure("04_Linear")
     w.heading("Sources")
     w.table("Standards", ("Source", "Part", "Used for"), SOURCES, (1.6, 1.6, 2.6), (0, 1, 2))
+    w.table("Clause of every check. A comparison is for information only", CLAUSES[:5], [tuple(r[k] for k in CLAUSE_KEYS[:5]) for r in check_sources.rows()], (.9, 1.5, .8, 1.7, 2.1), (0, 1, 2, 3, 4))
+    w.table("Documents", ("Title", "Authors or publisher", "Year", "Link"), check_sources.used(), (2.6, 2.2, .6, 1.6), (0, 1, 2, 3))
     w.doc.save(str(paths[1]))
     return paths
 

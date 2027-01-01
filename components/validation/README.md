@@ -1,6 +1,6 @@
 # ETABS/OpenSees independent comparison and engineering review
 
-**Active owner:** `components/validation/` · **Current Python modules:** 54 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/validation/` · **Current Python modules:** 55 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -15,6 +15,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 ## Current Python source files
 
 - [case_review.py](case_review.py)
+- [check_sources.py](check_sources.py) · [Guide](../../docs/source/components/validation/check_sources.py.md) — Clause, page, limit and document of every check of a nonlinear run.
 - [component_baselines.py](component_baselines.py)
 - [coupled_wall.py](coupled_wall.py)
 - [coupled_wall_report.py](coupled_wall_report.py)

@@ -1,8 +1,8 @@
-# Members tab in Live NLTHA trials
+# Members tab of the main NLTHA run
 
 [Module](../../../../components/ui/member_details_tab.py) · [Drawings](member_drawings.py.md) · [Data](../nbc105/member_details.py.md) · [Form](trial_runs.py.md) · [Tests](../../../../tests/test_member_details_tab.py)
 
-Open **Live NLTHA trials.cmd**, or **Live trials & sizes** in either Studio, and choose the second tab.
+Open **46 MAIN NLTHA RUN.cmd**, or **Live trials & sizes** in either Studio, and choose the second tab.
 
 1. Choose layout, member type, storey, member and zone. Steel braces and dampers are always in the list. M0 has neither, so the tab then goes to the nearest layout that has them and says so.
 2. The table on the left lists strengths, cover, bars, hoops and limits.

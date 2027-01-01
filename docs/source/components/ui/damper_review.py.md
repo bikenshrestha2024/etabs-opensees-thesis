@@ -9,7 +9,8 @@ The tab answers one question: does every finished run with the sizes of today pa
 | Part | Shows |
 | --- | --- |
 | 1 Choose a finished run | One line per run: PASS or FAIL, highest D/C ratio, the member that governs, its storey and the bars. A failure stands first, then the newest earthquake. Green means pass and red means fail |
-| 2 Members in the chosen run | One line per kind of member with its highest check in plain words |
+| 2 Members in the chosen run | One line per kind of member with its highest check in plain words and its [clause](../validation/check_sources.py.md) |
+| Filters | Layout, earthquake, direction, result and bars |
 | All checks of this run | The [window with every check](trial_review.py.md), its place, rule and comparisons. A double-click on the run opens it too |
 | Excel, Word | The [result report](size_results.py.md) of all runs |
 | Earlier trials | A window of its own for the closed trials with other sizes: Trial 1, L5R40, B21, and the earlier reviews with their Office files |

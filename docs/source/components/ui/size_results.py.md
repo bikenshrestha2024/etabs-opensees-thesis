@@ -11,7 +11,7 @@ Third tab of the run form. It answers one question: do the sizes hold in every r
 | D/C ratio by layout | All checks for M0 to M6, also the shear of the joints |
 | Gravity, ESM and MRSM | Period, base shear, drift and top displacement at ULS and SLS, and the use of every member |
 
-A D/C ratio is demand over limit, and 1.00 is the limit. Choose one earthquake to compare the layouts, because they have different finished runs.
+Layout, earthquake and direction can be chosen in every view. Gravity, ESM and MRSM have no earthquake, so only the layout counts there. A D/C ratio is demand over limit, and 1.00 is the limit. Choose one earthquake to compare the layouts, because they have different finished runs.
 
 ## Where the values come from
 
@@ -23,6 +23,8 @@ A D/C ratio is demand over limit, and 1.00 is the limit. Choose one earthquake t
 ## One line per run
 
 `by_run` gives PASS or FAIL, the highest D/C ratio and the governing member of every finished run. `members_of` gives the highest check of each member in one run, in plain words. `sentence` says in one line whether all runs pass. The [member review tab](damper_review.py.md#member-review) shows them.
+
+Excel and Word have a table with the [clause and source of every check](../validation/check_sources.py.md).
 
 ## Update
 

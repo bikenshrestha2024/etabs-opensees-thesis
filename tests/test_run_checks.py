@@ -1,0 +1,77 @@
+"""Every check of all finished runs in one table with filters. [REF docs/source/components/ui/run_checks.py.md]"""
+import csv
+import tkinter as tk
+from tkinter import ttk
+
+import pytest
+
+from components.ui import run_checks, size_results
+
+FIELDS = "run", "layout", "event", "direction", "part", "member", "compared", "check", "use", "storey", "place"
+
+
+def _check(run, check, use, member="Columns", storey="2", place="60"):
+    layout, event, direction = run.split()
+    return dict(zip(FIELDS, (run, layout, event, direction, "1", member, "Shear", check, use, storey, place)))
+
+
+CHECKS = [_check("M1 Kobe YX", "column_core", ".2"), _check("M1 Kobe YX", "both_axes_use", ".6"), _check("M2 Chi-Chi XY", "joint_shear", "1.02", "Joints", "13"),
+          _check("M2 Chi-Chi XY", "damper_force", ".75", "Dampers", "13"), _check("M2 Chi-Chi XY", "damper_stroke", ".3", "Dampers", "13")]
+
+
+def test_the_highest_ratio_comes_first_and_every_row_has_its_clause():
+    rows = run_checks.rows(dict(Checks=CHECKS))
+    assert [r["D/C"] for r in rows] == ["1.02", "0.75", "0.60", "0.30", "0.20"]
+    assert rows[0]["Result"] == "FAIL" and rows[1]["Result"] == "PASS"
+    assert rows[0]["Layout"] == "M2" and rows[0]["Earthquake"] == "Chi-Chi" and rows[0]["Direction"] == "XY" and rows[0]["Storey"] == "13"
+    assert "Annex A §4.4.1" in rows[0]["Code or source"]
+
+
+def test_interaction_and_joints_are_one_group_and_dampers_another():
+    rows = run_checks.rows(dict(Checks=CHECKS))
+    assert [r["key"] for r in run_checks.group(rows, "Interaction and joints")] == ["joint_shear", "both_axes_use"]
+    assert [r["key"] for r in run_checks.group(rows, "Dampers")] == ["damper_force", "damper_stroke"]
+    assert run_checks.group(rows, "All members") == rows
+
+
+@pytest.fixture
+def place(tmp_path, monkeypatch):
+    folder = tmp_path / size_results.QUEUE / "Results"
+    folder.mkdir(parents=True)
+    for name, data in (("Checks", CHECKS), ("Response", [dict(run=r["run"]) for r in CHECKS]), ("Sizes", []), ("Linear", [])):
+        with (folder / f"{name}.csv").open("w", encoding="utf-8", newline="") as file:
+            writer = csv.DictWriter(file, list(data[0]) if data else ["run"])
+            writer.writeheader()
+            writer.writerows(data)
+    monkeypatch.setattr(size_results, "folder", lambda outputs: folder)
+    return tmp_path
+
+
+def test_the_tab_filters_and_opens_the_chosen_run(place):
+    try:
+        root = tk.Tk()
+    except tk.TclError:
+        pytest.skip("No Tk display")
+    try:
+        root.withdraw()
+        opened, book = [], ttk.Notebook(root)
+        tab = run_checks.RunChecks(book, place, "Interaction and joints")
+        tab.opener = opened.append
+        tab.open()
+        cells = lambda: [(tab.grid.set(k, "Layout"), tab.grid.set(k, "Member")) for k in tab.grid.get_children()]
+        assert cells() == [("M2", "Joints"), ("M1", "Columns")]
+        tab.filters.choose(Earthquake="Kobe")
+        assert cells() == [("M1", "Columns")]
+        assert "1 of 2" in tab.count.cget("text")
+        tab.grid.selection_set(tab.grid.get_children()[0])
+        tab.describe()
+        assert "NBC 105:2025" in tab.source.cget("text")
+        assert tab.chosen() == "M1 Kobe YX"
+        tab.checks()
+        assert opened == ["M1 Kobe YX"]
+        tab.filters.clear()
+        tab.show.set("All members")
+        tab.fill()
+        assert len(cells()) == 5
+    finally:
+        root.destroy()

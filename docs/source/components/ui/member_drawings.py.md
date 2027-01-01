@@ -14,6 +14,8 @@
 | Hysteresis | The calculated loop, and the recorded loop of a finished run in orange |
 | Force and speed | The law of a damper |
 
+A wall shows the length of both confined ends and of the part between them, in the section and in the side view. The section of a long wall shows its first 2 m.
+
 Number and size of the bars are the ones of the model. Hoops and ties have their real thickness in a section. The legs stand at even distances. Every stirrup corner of a column holds one bar or a pair. Beam bars are straight and every one has its own stirrup leg. A wall end has one hoop on each side of the steel plate and a tie at every main bar. Orange dots are small bars Ø12 that hold stirrup corners without a main bar. They are not counted.
 
 The diagonal cages of a coupling beam are two bars wide. One stands near each face, just inside the bars of the pier. The green bars stand around them: four main bars at the top and at the bottom, side bars at both faces, and an outer and an inner stirrup.

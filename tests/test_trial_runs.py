@@ -668,15 +668,18 @@ def test_monitor_close_is_only_a_reader_cleanup(tmp_path, monkeypatch):
     try:
         mon = trial_runs.monitor(root, tmp_path)
         mon.withdraw()
-        book, = (w for w in widgets(mon) if isinstance(w, ttk.Notebook))
+        book, earlier = (w for w in widgets(mon) if isinstance(w, ttk.Notebook))
         assert book.tab(book.select(), "text").strip() == "Run queue · all earthquakes"
-        trees = [w for w in widgets(mon) if isinstance(w, ttk.Treeview) and not any(tab in str(w) for tab in (".run_queue.", ".member_details.", ".size_results."))]
+        trees = [w for w in widgets(mon) if isinstance(w, ttk.Treeview) and not any(tab in str(w) for tab in (".run_queue.", ".member_details.", ".size_results.", ".run_checks_"))]
         evidence, = (w for w in trees if tuple(w["columns"])[:3] == ("Member", "Check", "Basis"))
         assert len(evidence.get_children()) == 32
         grid, sizing, matched = (w for w in trees if w is not evidence)
         assert "B21" in matched["columns"]
+        titles = [book.tab(t, "text").strip() for t in book.tabs()]
+        assert titles == ["Run queue · all earthquakes", "Members · strengths, bars, curves", "Results · final sizes", "Member review", "Interaction and joints",
+                          "Dampers M2 / M4 / M6", "All running trials", "Progress and individual sizes", "Earlier trials"]
         mon.show_gorkha()
-        assert "M5 Gorkha XY" in book.tab(book.select(), "text")
+        assert book.tab(book.select(), "text").strip() == "Earlier trials" and "M5 Gorkha XY" in earlier.tab(earlier.select(), "text")
         requested = []
         monkeypatch.setattr(trial_gorkha, "_open_pair_report", lambda parent, ext: requested.append(ext))
         buttons = {w.cget("text"): w for w in widgets(mon) if isinstance(w, ttk.Button)}
@@ -692,6 +695,57 @@ def test_monitor_close_is_only_a_reader_cleanup(tmp_path, monkeypatch):
         assert trial_runs.alive(folder)
         assert not (folder / "Control/PAUSE").exists()
         assert not root.tk.call("after", "info")
+    finally:
+        root.destroy()
+
+
+def test_member_checks_opens_the_run_that_is_marked(tmp_path, monkeypatch):
+    """The button went to the top of a list of all runs, whichever run was marked."""
+    tk = pytest.importorskip("tkinter")
+    from components.ui import trial_review
+
+    try:
+        root = tk.Tk()
+    except tk.TclError:
+        pytest.skip("No Tk display")
+    root.withdraw()
+    done = _run(tmp_path, trial_runs.QUEUE + "/Runs", run="OutriggerBeamsT3_M0_Chi-Chi_YX_ULS_1", folder="M0_Chi-Chi_YX_ULS_1", Completed={})
+    live = _run(tmp_path, trial_runs.QUEUE + "/Runs", run="OutriggerBeamsT3_M2_Chi-Chi_XY_ULS_1", folder="M2_Chi-Chi_XY_ULS_1")
+    for folder, layout, way in ((done, "M0", "YX"), (live, "M2", "XY")):
+        card = json.loads((folder / "Inputs.json").read_text())
+        card.update(layout=layout, plan=dict(card["plan"], event="Chi-Chi", orientation=way))
+        (folder / "Inputs.json").write_text(json.dumps(card))
+    rows = [dict(name=f.parent.name, layout=k, event="Chi-Chi", orientation=w, part=1, length_s=4., state=s)
+            for f, k, w, s in ((done, "M0", "YX", "DONE"), (live, "M2", "XY", "RUNNING"))]
+    rows.append(dict(name="OutriggerBeamsT3_M6_Gorkha_XY_ULS_1", layout="M6", event="Gorkha", orientation="XY", part=1, length_s=7.5, state="WAITING"))
+    (tmp_path / trial_runs.QUEUE / "Queue.json").write_text(json.dumps(dict(at="now", pid=1, counts={}, runs=rows)))
+    opened = []
+    monkeypatch.setattr(trial_review, "show", lambda parent, name, saved: opened.append(saved["folder"]))
+    try:
+        mon = trial_runs.monitor(root, tmp_path)
+        mon.withdraw()
+        mon.show_queue()
+        mon.queue_table.selection_set(done.parent.name)
+        mon.member_checks()
+        assert opened == [done]
+        mon.show_queue()
+        mon.queue_table.selection_set(live.parent.name)
+        mon.member_checks()
+        assert opened == [done] and mon.review_panel.filters.value("Earthquake") == "Chi-Chi" and "M2 Chi-Chi XY is still running" in mon.review_panel.note["text"]
+        mon.show_queue()
+        mon.queue_table.selection_set(rows[-1]["name"])
+        mon.member_checks()
+        assert "M6 Gorkha XY is waiting" in mon.review_panel.note["text"] and mon.review_panel.filters.value("Earthquake") == "Gorkha"
+        mon.show_progress()
+        mon.progress_table.focus(str(live))
+        mon.progress_table.selection_set(str(live))
+        mon.member_checks()
+        assert "M2 Chi-Chi XY is still running" in mon.review_panel.note["text"] and opened == [done]
+        mon.show_progress()
+        mon.progress_filters.choose(Layout="M0")
+        assert mon.progress_table.get_children() == (str(done),)
+        mon.member_checks()
+        assert opened == [done, done]
     finally:
         root.destroy()
 

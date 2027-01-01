@@ -1,6 +1,6 @@
 # Desktop application and results navigation
 
-**Active owner:** `components/ui/` · **Current Python modules:** 89 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/ui/` · **Current Python modules:** 91 · **Status:** module navigation only; engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -86,6 +86,8 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [run_order.py](run_order.py) · [Guide](../../docs/source/components/ui/run_order.py.md) — Order, removed runs and pauses that the form and the queue program share.
 - [member_details_tab.py](member_details_tab.py) · [Guide](../../docs/source/components/ui/member_details_tab.py.md) — The members tab: strengths, cover, bars, drawings and loops of one member.
 - [size_results.py](size_results.py) · [Guide](../../docs/source/components/ui/size_results.py.md) — The results tab: drift, top displacement, base shear and D/C ratios of every run, and the decision about each size.
+- [run_checks.py](run_checks.py) · [Guide](../../docs/source/components/ui/run_checks.py.md) — Interaction and joints, and dampers: every check of all finished runs in one table with its clause.
+- [table_filters.py](table_filters.py) · [Guide](../../docs/source/components/ui/table_filters.py.md) — The filters above the tables of the run form.
 - [member_drawings.py](member_drawings.py) · [Guide](../../docs/source/components/ui/member_drawings.py.md) — Section, side view, 3D bars, stress and strain and hysteresis of a member.
 - [member_ifc.py](member_ifc.py) · [Guide](../../docs/source/components/ui/member_ifc.py.md) — Strengths, cover and bars as properties in the Revit files.
 - [trial_review.py](trial_review.py) — Member screens, references and concurrent sampled column results matched to the selected trial.

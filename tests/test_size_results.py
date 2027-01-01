@@ -72,8 +72,10 @@ def test_each_run_has_one_line_that_says_pass_or_fail():
 def test_the_members_of_one_run_show_their_highest_check_in_plain_words():
     data = {"Checks": [check("Beams", ".4", check="beam_core", compared="Strain of the confined concrete"), check("Beams", ".7", check="beam_shear_expected", storey="22"),
                        check("Storeys", ".3", check="drift"), check("Beams", "1.9", "M2 Gorkha XY")]}
-    assert sizes.members_of(data, "M1 Gorkha XY") == [("Beams", "0.70", "PASS", "Shear and twist against the stirrups", "22"), ("Storey drift", "0.30", "PASS", "Drift, limit 2.5 %", "13")]
-    assert sizes.members_of(data, "M2 Gorkha XY") == [("Beams", "1.90", "FAIL", "Shear", "13")]
+    assert sizes.members_of(data, "M1 Gorkha XY") == [
+        ("Beams", "0.70", "PASS", "Shear and twist against the stirrups", "22", "ACI 318-25 §A.11.3.2, p. 630, and §18.6.5.2, p. 333"),
+        ("Storey drift", "0.30", "PASS", "Drift, limit 2.5 %", "13", "NBC 105:2025 main code §5.5.3, p. 37")]
+    assert sizes.members_of(data, "M2 Gorkha XY") == [("Beams", "1.90", "FAIL", "Shear", "13", "")]
 
 
 def test_the_published_runs_all_pass_and_every_check_has_plain_words():
@@ -129,6 +131,24 @@ def test_one_earthquake_can_be_chosen():
     assert len(rows) >= 6 and all("Chi-Chi" in r and "YX" in r for r in rows)
 
 
+def test_layout_earthquake_and_direction_filter_every_view():
+    data = sizes.read(sizes.FOLDER)
+    for view in sizes.VIEWS[1:]:
+        heads, rows = sizes.table(sizes.only(data, "M3"), view, sizes.ALL)
+        assert rows and len(rows) < len(sizes.table(data, view, sizes.ALL)[1]) or view == sizes.VIEWS[2]
+        assert sizes.figure(sizes.only(data, "M3"), view, sizes.ALL).axes
+    _, rows = sizes.table(data, sizes.VIEWS[1], "YX")
+    assert rows and {r[2] for r in rows} == {"YX"}
+    _, rows = sizes.table(data, sizes.VIEWS[1], "Chi-Chi")
+    assert rows and {r[1] for r in rows} == {"Chi-Chi"}
+    checks = [check("Beams", ".4", "M1 Kobe YX", storey="3"), check("Beams", ".6", "M2 Kobe YX"), check("Braces", ".9", "M1 Gorkha XY")]
+    small = dict(Checks=checks, Response=[], Linear=[dict(layout="M1", state="ULS", use_Beams=".8"), dict(layout="M2", state="ULS", use_Beams=".97")],
+                 Sizes=[dict(member="Beams", size="650", linear_use=".97", linear_layout="M2", nonlinear_use=".6", check="Shear", run="M2 Kobe YX", storey="13", decision="Keep"),
+                        dict(member="Steel braces", size="406", linear_use="", linear_layout="", nonlinear_use=".9", check="Shear", run="M1 Gorkha XY", storey="13", decision="Keep")])
+    _, rows = sizes.table(sizes.only(small, "M1"), sizes.VIEWS[0], "Kobe")
+    assert [r[2:4] + r[6:] for r in rows] == [("0.80", "0.40", "M1 Kobe YX", "3"), ("—", "—", "—", "—")]
+
+
 def test_a_complete_earthquake_is_one_with_all_seven_layouts():
     row = lambda layout, event: dict(layout=layout, event=event, direction="YX")
     rows = [row(k, "Chi-Chi") for k in sizes.LAYOUTS]
@@ -164,8 +184,12 @@ def test_the_tab_shows_all_views(tmp_path):
         for view in sizes.VIEWS:
             tab.choose(view=view)
             assert tab.grid.get_children() and tab.canvas
-        tab.choose(view=sizes.VIEWS[1], earthquake="Chi-Chi YX")
+        tab.choose(view=sizes.VIEWS[1], Earthquake="Chi-Chi", Direction="YX")
         assert len(tab.grid.get_children()) >= 6 and "133" in tab.line.cget("text")
+        tab.grid.selection_set(tab.grid.get_children()[0])
+        assert tab.chosen() == "OutriggerBeamsT3_M0_Chi-Chi_YX_ULS_1"
+        tab.choose(Layout="M3")
+        assert len(tab.grid.get_children()) == 1 and tab.chosen() == "OutriggerBeamsT3_M3_Chi-Chi_YX_ULS_1"
     finally:
         root.destroy()
 
@@ -179,3 +203,17 @@ def test_the_publisher_renews_the_results_after_a_run(tmp_path, monkeypatch, scr
     called = []
     monkeypatch.setattr(nonlinear_publish, "size_report", lambda: type("S", (), dict(update=staticmethod(lambda outputs, target: called.append((outputs, target)) or 3))))
     assert nonlinear_publish.renew_results(tmp_path, tmp_path / "queue") == 3 and called == [(tmp_path, tmp_path / "queue" / "Results")]
+
+
+def test_excel_and_word_name_the_clause_of_every_check(tmp_path, script):
+    from docx import Document
+    from openpyxl import load_workbook
+
+    from components.validation import check_sources
+
+    excel, word = script.office(sizes.FOLDER, tmp_path)
+    book = load_workbook(excel, read_only=True)
+    rows = [r for r in book["Checks and clauses"].iter_rows(min_row=5, values_only=True) if r[0]]
+    assert len(rows) >= len(check_sources.SOURCES) and {r["source"] for r in check_sources.rows()} <= {r[3] for r in rows}
+    words = "\n".join(c.text for t in Document(word).tables for row in t.rows for c in row.cells)
+    assert all(r["source"] in words for r in check_sources.rows()) and "10.1193/080118EQS193M" in words

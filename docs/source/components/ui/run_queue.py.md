@@ -1,12 +1,14 @@
-# Run queue tab in Live NLTHA trials
+# Run queue tab of the main NLTHA run
 
 [Module](../../../../components/ui/run_queue.py) · [Order and pauses](run_order.py.md) · [Form](trial_runs.py.md) · [Final runs](../../../validation/20261231_FINAL_RUNS/README.md) · [Tests](../../../../tests/test_run_queue_tab.py)
 
-Open **Live NLTHA trials.cmd**, or **Live trials & sizes** in either Studio. The first tab lists all runs with the final sizes for M0 to M6: eight earthquakes, YX and XY, 126 runs in the queue and seven XY runs from before.
+Open **46 MAIN NLTHA RUN.cmd**, or **Live trials & sizes** in either Studio. The first tab lists all runs with the final sizes for M0 to M6: eight earthquakes, YX and XY, 126 runs in the queue and seven XY runs from before.
 
 ## Table
 
 Working runs come first, then the waiting ones with their place, then removed and finished runs. The filters choose earthquake, direction, layout and state. The highest use and the deciding check come from `Checks.csv` of [check_runs.py](../../../validation/20261231_FINAL_RUNS/check_runs.py), which counts confined concrete and real steel strength. Until a run is in that file, the values of its published page are shown. A run over a limit is red.
+
+**Bars** says which set a run has. `bars` compares the setup file that the run has signed with the newest one of the queue. Every run that has not started takes the latest set.
 
 ## Buttons
 
