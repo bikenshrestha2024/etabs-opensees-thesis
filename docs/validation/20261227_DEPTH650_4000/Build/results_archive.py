@@ -199,6 +199,18 @@ def review_office(path):
                 require(not PRIVATE.search(z.read(name).decode("utf-8")),"Private text in "+path.name)
 
 
+def _publisher_identity():
+    """Use the authenticated account, regardless of who last updated main."""
+    with github() as session:
+        response=session.get("https://api.github.com/user",timeout=40,allow_redirects=False)
+        require(response.status_code==200,"Cannot verify the GitHub publishing account")
+        profile=response.json()
+    login,number=profile.get("login"),profile.get("id")
+    require(isinstance(login,str) and re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9-]{0,38}",login)
+            and type(number) is int and number>0,"Invalid GitHub publishing identity")
+    return login,f"{number}+{login}@users.noreply.github.com"
+
+
 def push_files(message,files):
     """Let ``files`` write into the results folder and push the change as one commit. Return False when nothing changed.
 
@@ -214,8 +226,7 @@ def push_files(message,files):
         if not changed:
             return False
         review([SITE/name for name in changed if (SITE/name).is_file()])
-        name,mail=site("log","-1","--format=%an%n%ae").splitlines()
-        require(mail.endswith("@users.noreply.github.com"),"Unexpected author")
+        name,mail=_publisher_identity()
         site("-c","user.name="+name,"-c","user.email="+mail,"commit","--quiet","-m",message)
         try:
             site("push","--quiet","origin","HEAD:"+BRANCH)

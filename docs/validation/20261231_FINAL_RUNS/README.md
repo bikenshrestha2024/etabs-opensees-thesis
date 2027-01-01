@@ -93,6 +93,7 @@ The publisher adds every finished run by itself. `check_runs.py` compares the me
 - [46 MAIN NLTHA RUN](../../programs/MAIN_NLTHA_RUN.md) opens the form. Its first tab is the [run queue](../../source/components/ui/run_queue.py.md): all earthquakes in YX and XY, the order, start, pause and resume for one run or all, and the data of each run. No black window opens.
 - `Start_Queue.cmd` in the run folder `OutriggerBeams/T3/Nonlinear_M0_M6` goes on after a restart of the PC. Finished runs are never repeated. A run that was lost by a restart is listed as stopped, and it is not started again by itself. **Start next** in the form starts it again and keeps the old folder.
 - Every finished run goes to [QuickResults](QuickResults) with page, tables and figures, and its ZIP, Excel and Word files go to the GitHub release. After each finished set the page of the earthquake shows M0 to M6 side by side.
+- The [Chi-Chi review](Chi_Chi_review.md) separates the two reinforcement editions. Reference coverage appears in the combined workbook and report. The publisher uses the authenticated GitHub account and its [ID-based no-reply address](https://docs.github.com/en/account-and-profile/reference/email-addresses-reference). Commits by another editor can precede a result without changing its author.
 
 ```
 python -B docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_setup.py <outputs> --final <checked design>

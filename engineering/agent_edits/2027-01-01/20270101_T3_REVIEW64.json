@@ -26,16 +26,21 @@
     "engineering/agent_edits/",
     "REPORTS/INDEX.csv",
     "REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/FINAL_RUNS/EARTHQUAKE_SETS",
-    "docs/validation/20261231_FINAL_RUNS/QuickResults/Sizes/README.md"
+    "docs/validation/20261231_FINAL_RUNS/QuickResults/Sizes/README.md",
+    "docs/validation/20261227_DEPTH650_4000/Build/results_archive.py",
+    "docs/validation/20261227_DEPTH650_4000/Build/test_results_archive.py",
+    "docs/validation/20261231_FINAL_RUNS/README.md"
   ],
-  "existing_code": "Extended the shared Studio and main run tables and existing combined report writer. Preserved the publisher, drift change f8a6e738b, all solver inputs and exchange geometries. Verified finished recorder transfers separately by checksum and original-path readback.",
+  "existing_code": "Extended the shared Studio and main run tables and existing combined report writer. Preserved the publisher, drift change f8a6e738b, all solver inputs and exchange geometries. Verified finished recorder transfers separately by checksum and original-path readback. The publisher now reads its authenticated account for the no-reply identity. The running publisher retried M2 on its existing version, without restart or duplicate files.",
   "tests": [
     "pytest -q tests/test_studio_results.py tests/test_size_results.py tests/test_run_checks.py tests/test_run_queue_tab.py tests/test_component_readme_catalog.py tests/verify_documentation_coverage.py tests/test_report_folder.py tests/test_agent_coordination.py tests/test_final_runs.py tests/test_trial_t3_reports.py tests/test_trial_t3_progress.py observed 142 passes, 14 subtests and three skips. Tk view passed on separate Windows rerun. Two filesystem fixtures unavailable.",
     "python tests/verify_ref_tags.py passed",
-    "29 drift pairs, 22 finished strength ledgers, 14 Studio material/project receipts and seven IFC model/config bindings checked."
+    "29 drift pairs, 22 finished strength ledgers, 14 Studio material/project receipts and seven IFC model/config bindings checked.",
+    "After integration, 157 distinct tests passed across the suite and offline Windows publication rerun, plus 14 subtests. Two unsupported filesystem fixtures skipped.",
+    "Matched GitHub sizes and SHA-256 for 66 release assets, 29 Office response rows, 700 checks and 262 supplementary values. Rendered all ten Word pages."
   ],
   "gates": {
-    "SOURCE_CHECKED": "Saved short intervals and assigned concrete ledgers",
+    "SOURCE_CHECKED": "22 newer windows and seven earlier windows with distinct bar editions. 44 original-path directory junctions verified. No native model changes.",
     "NUMERICALLY_CONVERGED": "29 short windows only",
     "ETABS_OPENSEES_MATCHED": "NOT_VERIFIED",
     "EXPERIMENT_VALIDATED": "NOT_VERIFIED",

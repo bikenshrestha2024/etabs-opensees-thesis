@@ -207,7 +207,7 @@ class Sets(unittest.TestCase):
 class Pages(unittest.TestCase):
     """Each finished run goes to main as one commit, also when somebody else pushed in between. A local repository stands for GitHub."""
     def test_a_page_is_pushed_after_another_commit_and_only_once(self):
-        git=lambda at,*words:subprocess.run(["git","-C",str(at),"-c","user.name=t","-c","user.email=t@users.noreply.github.com",*words],check=True,capture_output=True,text=True).stdout.strip()
+        git=lambda at,*words:subprocess.run(["git","-C",str(at),"-c","user.name=t","-c","user.email=other@localhost",*words],check=True,capture_output=True,text=True).stdout.strip()
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             root=Path(tmp).resolve()
             remote,other=root/"remote.git",root/"other"
@@ -228,14 +228,14 @@ class Pages(unittest.TestCase):
                 if len(calls)==1:
                     (other/"new.txt").write_text("new")
                     git(other,"add","-A"); git(other,"commit","-m","in between"); git(other,"push","origin","HEAD:main")
-            with patch.object(arc,"SITE",root/"site"),patch.object(arc,"REMOTE",remote.as_uri()):
+            with patch.object(arc,"SITE",root/"site"),patch.object(arc,"REMOTE",remote.as_uri()),patch.object(arc,"_publisher_identity",return_value=("publisher","123+publisher@users.noreply.github.com")):
                 self.assertTrue(arc.push_files("Add the finished run M0 Kobe XY",files))
                 self.assertFalse((root/"site"/"big.txt").exists())                 # only the results folder is on disk
                 self.assertFalse(arc.push_files("Again",lambda results:None))      # nothing new, no commit
             self.assertEqual(len(calls),2)
             self.assertEqual(git(remote,"log","--format=%s","main").splitlines(),["Add the finished run M0 Kobe XY","in between","first"])
             self.assertIn(arc.RESULTS+"/Runs/01_M0_Kobe_XY/README.md",git(remote,"ls-tree","-r","--name-only","main"))
-            self.assertEqual(git(remote,"log","-1","--format=%ae","main"),"t@users.noreply.github.com")
+            self.assertEqual(git(remote,"log","-1","--format=%ae","main"),"123+publisher@users.noreply.github.com")
 
     def test_a_private_text_is_never_pushed(self):
         with tempfile.TemporaryDirectory() as tmp:

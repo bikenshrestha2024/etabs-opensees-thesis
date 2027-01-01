@@ -1,6 +1,6 @@
 # Results for the final sizes, M0 to M6
 
-**29 of 133 short runs are finished. Every member is inside its limit so far. A ratio of 1.00 is the limit.**
+**29 of 133 short runs are finished. All 29 intervals pass the project checks. Each governing ratio is inside its limit. Review references separately. A ratio of 1.00 is the limit.**
 
 ## Sizes and D/C ratios
 
@@ -71,7 +71,7 @@
 
 ## Members in the 29 finished runs
 
-**Every member is inside its limit.**
+**No listed governing ratio exceeds 1. Review the supplementary comparisons and missing evidence separately.**
 
 1 is the limit. Short intervals in one direction, no full records of NBC 105:2025 main code §9.3, pp. 45–48. Written by `check_runs.py`.
 

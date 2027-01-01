@@ -11,6 +11,23 @@ import nonlinear_queue
 import nonlinear_run
 import nonlinear_setup
 
+
+def test_results_publisher_uses_authenticated_account_and_no_private_email(monkeypatch):
+    import results_archive as archive
+    from contextlib import nullcontext
+    from types import SimpleNamespace
+
+    profile = {"id": 123, "login": "trial-author", "email": "private@example.test"}
+    def get(url, **options):
+        assert url == "https://api.github.com/user" and options["allow_redirects"] is False
+        return SimpleNamespace(status_code=200, json=lambda: profile)
+    monkeypatch.setattr(archive, "github", lambda: nullcontext(SimpleNamespace(get=get)))
+    assert archive._publisher_identity() == ("trial-author", "123+trial-author@users.noreply.github.com")
+    for invalid in ({"id": True}, {"id": -1}, {"id": 123, "login": "invalid\nname"}):
+        profile.update(invalid)
+        with pytest.raises(ValueError):
+            archive._publisher_identity()
+
 EVENTS = {"Gorkha": (1, 1), "Landers": (1, 1), "Northridge": (1, 1), "Kobe": (2, 1), "Kocaeli": (1, 1), "Chi-Chi": (1, 1), "Hector Mine": (2, 2), "Loma Prieta": (1, 1)}      # intervals in XY and YX
 
 
