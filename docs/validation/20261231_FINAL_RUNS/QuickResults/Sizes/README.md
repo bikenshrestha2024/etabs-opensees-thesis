@@ -1,6 +1,6 @@
 # Results for the final sizes, M0 to M6
 
-**28 of 133 short runs are finished. Every member is inside its limit so far. A ratio of 1.00 is the limit.**
+**29 of 133 short runs are finished. Every member is inside its limit so far. A ratio of 1.00 is the limit.**
 
 ## Sizes and D/C ratios
 
@@ -48,6 +48,7 @@
 | M6 | Chi-Chi | XY | 1 | new | 4.0 | 517 | 504 | 0.83 | 0.73 | 64,245 | 66,816 | 0.80 | Dampers: force over the rating, with margins |
 | M0 | Northridge | XY | 1 | new | 6.0 | 439 | 825 | 0.57 | 1.13 | 61,479 | 66,413 | 0.71 | Shear walls: residual shear in RC and jamb links over the RC reference |
 | M1 | Northridge | XY | 1 | new | 6.0 | 396 | 806 | 0.54 | 1.10 | 63,548 | 67,949 | 0.69 | Columns: bending in both directions with axial force over the confined strength |
+| M2 | Northridge | XY | 1 | new | 6.0 | 427 | 804 | 0.55 | 1.10 | 62,194 | 66,293 | 0.79 | Dampers: force over the rating, with margins |
 
 ## Gravity, ESM and MRSM
 
@@ -68,7 +69,7 @@
 | M6 | ULS | 2.33 | 30,468 | 28,597 | 2.5 | 0.67 | 1.15 | 523 | 818 | 0.54 | 0.69 | 413 | 531 | 0.98 | 0.58 | 0.90 | 0.90 | 0.91 | 0.71 | 0.46 |
 | M6 | SLS | 2.01 | 29,077 | 23,355 | 0.6 | 0.13 | 0.20 | 102 | 142 | 0.11 | 0.14 | 82 | 107 | — | — | — | — | — | — | 0.33 |
 
-## Members in the 28 finished runs
+## Members in the 29 finished runs
 
 **Every member is inside its limit.**
 
@@ -101,7 +102,7 @@
 | Braces | Shortening over the limit | **0.39** | M1 Northridge XY | 13 |
 | Braces | Extension over the limit | **0.19** | M1 Northridge YX | 13 |
 | Dampers | Force over the rating, with margins | **0.88** | M2 Kocaeli XY | 13 |
-| Dampers | Stroke over the rating, with margins | **0.35** | M2 Northridge YX | 13 |
+| Dampers | Stroke over the rating, with margins | **0.37** | M2 Northridge XY | 13 |
 
 ## Pictures
 

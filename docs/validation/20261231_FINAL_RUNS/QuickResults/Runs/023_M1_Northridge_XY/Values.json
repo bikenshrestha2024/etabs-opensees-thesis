@@ -1,0 +1,49 @@
+{
+ "edition": 2,
+ "record_s": 39.96,
+ "layout": "M1",
+ "event": "Northridge",
+ "direction": "XY",
+ "part": 1,
+ "full_record": false,
+ "start_s": 2.52,
+ "length_s": 6.0,
+ "accepted_steps": 2480,
+ "damping_percent": 2.5,
+ "model_sha256": "80db25d73471e46cdd84888771d676675863144ba337f5111261b859141cb8c7",
+ "highest_use": 0.6914,
+ "highest_check": "both_axes_use",
+ "above": [],
+ "top_X_mm": 396.4,
+ "top_X_at_s": 4.698,
+ "drift_X_percent": 0.5388,
+ "base_shear_X_kN": 63548,
+ "top_Y_mm": 806.5,
+ "top_Y_at_s": 5.155,
+ "drift_Y_percent": 1.0989,
+ "base_shear_Y_kN": 67949,
+ "wall_storey_use": 0.48,
+ "wall_pier_use": 0.592,
+ "coupling_rotation_rad": 0.0052,
+ "members": "All deciding checks inside their limits",
+ "archive": {
+  "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/final_M1_Northridge_XY_1.zip",
+  "sha256": "2a1fab1a99adc3f2307910c68a9e62b54cd21090cb537f70b19662f0f94dfa39",
+  "bytes": 165630727
+ },
+ "reports": [
+  {
+   "kind": "Excel workbook",
+   "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/Final_023_M1_Northridge_XY_Results_02bb55.xlsx",
+   "sha256": "02bb5596e7f252956e4e06c4531d1aa1931a604e38a4b123bda8636e66e234e4",
+   "bytes": 7114406
+  },
+  {
+   "kind": "Word report",
+   "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/Final_023_M1_Northridge_XY_Results_14c5ee.docx",
+   "sha256": "14c5eedba1b82314042ef187452637b06735cfc485008a200962317295d35f96",
+   "bytes": 3309699
+  }
+ ],
+ "highest_name": "Columns: bending in both directions with axial force over the confined strength"
+}

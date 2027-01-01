@@ -27,3 +27,4 @@ OutriggerBeamsT3_M5_Chi-Chi_XY_ULS_1,M5,Chi-Chi,XY,1,new,34.875,4.0,494.1,2.272,
 OutriggerBeamsT3_M6_Chi-Chi_XY_ULS_1,M6,Chi-Chi,XY,1,new,34.875,4.0,516.9,2.282,0.8277,8,64245,504.0,3.337,0.7347,19,66816,0.796,"Dampers: force over the rating, with margins"
 OutriggerBeamsT3_M0_Northridge_XY_ULS_1,M0,Northridge,XY,1,new,2.52,6.0,439.3,4.73,0.5692,9,61479,825.3,5.215,1.1275,18,66413,0.714,Shear walls: residual shear in RC and jamb links over the RC reference
 OutriggerBeamsT3_M1_Northridge_XY_ULS_1,M1,Northridge,XY,1,new,2.52,6.0,396.4,4.698,0.5388,8,63548,806.5,5.155,1.0989,21,67949,0.691,Columns: bending in both directions with axial force over the confined strength
+OutriggerBeamsT3_M2_Northridge_XY_ULS_1,M2,Northridge,XY,1,new,2.52,6.0,426.7,4.725,0.5525,8,62194,803.5,5.198,1.0996,18,66293,0.789,"Dampers: force over the rating, with margins"
