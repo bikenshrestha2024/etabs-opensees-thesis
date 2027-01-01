@@ -51,6 +51,40 @@ def test_every_finished_run_has_its_drift_movement_and_base_shear():
     assert all(sizes.number(mine[k]) == pytest.approx(page[k], abs=1e-3) for k in ("top_X_mm", "top_Y_mm", "drift_X_percent", "drift_Y_percent", "base_shear_X_kN", "base_shear_Y_kN"))
 
 
+def _row(layout, event, direction, highest, bars="earlier"):
+    return dict(run=f"{layout} {event} {direction}", layout=layout, event=event, direction=direction, part="1", bars=bars, highest_use=highest)
+
+
+def test_each_run_has_one_line_that_says_pass_or_fail():
+    data = {"Response": [_row("M1", "Kobe", "YX", ".7"), _row("M0", "Kobe", "YX", ".5"), _row("M0", "Landers", "XY", "1.02", "new"), _row("M1", "Landers", "XY", "")],
+            "Checks": [check("Beams", ".5", "M0 Kobe YX"), check("Columns", ".7", "M1 Kobe YX", storey="2"), check("Beams", ".6", "M1 Kobe YX"),
+                       check("Storeys", "1.02", "M0 Landers XY", check="drift", storey="21")]}
+    rows = sizes.by_run(data)
+    assert [(r["run"], r["result"]) for r in rows] == [                       # a failure first, then the newest earthquake, M0 to M6 in each
+        ("M0 Landers XY", "FAIL"), ("M1 Landers XY", "Not checked"), ("M0 Kobe YX", "PASS"), ("M1 Kobe YX", "PASS")]
+    assert (rows[0]["use"], rows[0]["member"], rows[0]["storey"], rows[0]["bars"]) == (1.02, "Storey drift", "21", "latest")
+    assert (rows[3]["use"], rows[3]["member"], rows[3]["storey"]) == (.7, "Columns", "2")
+    assert sizes.sentence(rows) == ("FAIL", "1 of 4 finished runs fails: M0 Landers XY. 1 is not checked yet.")
+    assert sizes.sentence(rows[2:]) == ("PASS", "All 2 finished runs pass. Every member is inside its limit.")
+    assert sizes.sentence([]) == ("", "No finished run yet.")
+
+
+def test_the_members_of_one_run_show_their_highest_check_in_plain_words():
+    data = {"Checks": [check("Beams", ".4", check="beam_core", compared="Strain of the confined concrete"), check("Beams", ".7", check="beam_shear_expected", storey="22"),
+                       check("Storeys", ".3", check="drift"), check("Beams", "1.9", "M2 Gorkha XY")]}
+    assert sizes.members_of(data, "M1 Gorkha XY") == [("Beams", "0.70", "PASS", "Shear and twist against the stirrups", "22"), ("Storey drift", "0.30", "PASS", "Drift, limit 2.5 %", "13")]
+    assert sizes.members_of(data, "M2 Gorkha XY") == [("Beams", "1.90", "FAIL", "Shear", "13")]
+
+
+def test_the_published_runs_all_pass_and_every_check_has_plain_words():
+    data = sizes.read(sizes.FOLDER)
+    rows = sizes.by_run(data)
+    assert len(rows) == len(data["Response"]) >= 19 and sizes.sentence(rows)[0] == "PASS"
+    written = {r["run"]: sizes.number(r["highest_use"]) for r in data["Response"]}
+    assert {r["run"]: r["use"] for r in rows} == pytest.approx(written, abs=6e-4)
+    assert {r["check"] for r in data["Checks"]} <= sizes.PLAIN.keys()
+
+
 def test_every_run_names_its_bars_and_has_its_joints():
     data = sizes.read(sizes.FOLDER)
     assert {r["bars"] for r in data["Response"]} <= {"earlier", "new"} and sum(r["bars"] == "earlier" for r in data["Response"]) >= 13

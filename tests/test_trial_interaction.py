@@ -271,23 +271,29 @@ def test_summary_rejects_changed_kocaeli_checks(monkeypatch):
         list(_review_rows(review._report_root(), {}))
 
 
-def test_panel_follows_status_and_receipt_changes_without_reloading_every_tick(closed):
+def test_panel_reads_again_only_when_a_run_was_added(tmp_path):
     from types import SimpleNamespace
+    from components.ui import size_results
     from components.ui.damper_review import ReviewPanel
 
-    root, saved, _, _ = closed
+    results = tmp_path / size_results.QUEUE / "Results"
+    results.mkdir(parents=True)
+    for name in size_results.TABLES:
+        (results / f"{name}.csv").write_text("run\n" + "one\n" * 999, encoding="utf-8")
     changes = []
-    panel = SimpleNamespace(folder=root / "T1_INTERACTION", version=None, box="review",
-                            book=SimpleNamespace(select=lambda: "review"),
-                            refresh=lambda: changes.append(panel.states))
-    states = {saved["folder"]: "RUNNING"}
-    ReviewPanel.follow(panel, states)
-    states[saved["folder"]] = "Interval done"
-    ReviewPanel.follow(panel, states)
-    ReviewPanel.follow(panel, states)
-    (saved["folder"] / "Failed.json").write_text("{}", encoding="utf-8")
-    ReviewPanel.follow(panel, states)
-    assert [s[saved["folder"]] for s in changes] == ["RUNNING", "Interval done", "Interval done"]
+    panel = SimpleNamespace(outputs=tmp_path, version=None, box="review", book=SimpleNamespace(select=lambda: "review"),
+                            refresh=lambda place, finished: changes.append((place, sorted(finished))))
+    run = tmp_path / "OutriggerBeams/T3/Nonlinear_M0_M6/Runs/job/M0"
+    old = tmp_path / "OutriggerBeams/T1/Critical/Runs/old/M2"                # an earlier trial is no run of today
+    ReviewPanel.follow(panel, {run: "RUNNING", old: "Interval done"})
+    ReviewPanel.follow(panel, {run: "GRAVITY", old: "Interval done"})
+    assert changes == [(results, [])]
+    ReviewPanel.follow(panel, {run: "Interval done", old: "Interval done"})
+    ReviewPanel.follow(panel, {run: "Interval done", old: "Interval done"})
+    assert changes[1:] == [(results, ["job"])]
+    (results / "Checks.csv").write_text("run\n", encoding="utf-8")
+    ReviewPanel.follow(panel, {run: "Interval done"})
+    assert len(changes) == 3
 
 
 def test_review52_sizes_by_storey(monkeypatch):

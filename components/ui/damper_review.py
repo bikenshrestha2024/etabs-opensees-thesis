@@ -10,7 +10,7 @@ from collections import Counter
 from pathlib import Path
 from tkinter import font, ttk
 
-from components.ui import plate_comparison, trial_review, trial_t3_reports as t3
+from components.ui import plate_comparison, size_results, trial_review, trial_t3_reports as t3
 
 _LEVELS = (("M2", "13"), ("M4", "13"), ("M6", "13"), ("M6", "25"))
 _LAYOUTS = ("M2", "M4", "M6")
@@ -262,7 +262,7 @@ def _table(box, headings, height):
     return frame, grid
 
 
-def _fill(grid, rows):
+def _fill(grid, rows, keys=None):
     rows = list(rows)
     grid.delete(*grid.get_children())
     measure = font.nametofont("TkDefaultFont", root=grid).measure
@@ -273,9 +273,9 @@ def _fill(grid, rows):
         tag = "stripe" if n % 2 else "plain"
         if "Missing" in row:
             tag = "missing"
-        if any(v.endswith(" OVER") for v in row):
+        if any(str(v).endswith(" OVER") for v in row):
             tag = "over"
-        grid.insert("", "end", values=row, tags=(tag,))
+        grid.insert("", "end", iid=keys[n] if keys else None, values=row, tags=(tag,))
     grid.xview_moveto(0)
 
 
@@ -553,46 +553,116 @@ def _final_model(outputs, layout, kind):
 
 
 class ReviewPanel:
-    """Read-only comparison of the indexed closed trials. [REF docs/source/components/ui/damper_review.py.md]"""
+    """PASS or FAIL of every finished run with the sizes of today, and the members of the chosen run. [REF docs/source/components/ui/damper_review.py.md]"""
+
+    RUNS = ("Layout", "Earthquake", "Direction", "Result", "Highest D/C", "Governing member", "Storey", "Bars")
+    MEMBERS = ("Member", "D/C", "Result", "What is checked", "Storey")
+    COLOURS = {"PASS": "#157347", "FAIL": "#b42318", "": "#09576b"}
+    NOTE = "D/C is demand over limit, and 1.00 is the limit. Confined concrete and real steel strengths. Short intervals in one direction, no design approval."
 
     def __init__(self, book, outputs=None):
         self.book, self.folder, self.outputs = book, trial_review._report_root() / "T1_INTERACTION", outputs
         self.box = ttk.Frame(book, padding=6)
-        self.grids = []
+        self.runs = self.version = self.data = None
         self.states = {}
-        self.version = None
-        book.bind("<<NotebookTabChanged>>", lambda e: self.refresh(), add="+")
+        self.opener = None                                                     # the monitor opens every check of one run
+        book.bind("<<NotebookTabChanged>>", lambda e: self.follow(self.states), add="+")
 
     def _build(self):
+        self.verdict = ttk.Label(self.box, font=("Segoe UI", 14, "bold"))
+        self.verdict.pack(anchor="w", pady=(2, 0))
+        self.status = ttk.Label(self.box, foreground="#09576b", wraplength=1400)
+        self.status.pack(anchor="w", pady=(0, 6))
         bar = ttk.Frame(self.box)
-        bar.pack(fill="x")
-        self.status = ttk.Label(bar, foreground="#09576b", wraplength=900)
-        self.status.pack(anchor="w")
-        reports = ttk.Frame(bar)
+        bar.pack(fill="x", pady=(0, 6))
+        for text, work in (("All checks of this run", self.checks), ("Excel", lambda: self._report("xlsx")), ("Word", lambda: self._report("docx")), ("Final sizes", self._final)):
+            ttk.Button(bar, text=text, command=work).pack(side="left", padx=(0, 4))
+        ttk.Button(bar, text="Earlier trials", command=self._earlier).pack(side="right")
+        halves = ttk.Panedwindow(self.box, orient="horizontal")
+        halves.pack(fill="both", expand=True)
+        made = []
+        for titles, text in ((self.RUNS, "1   Choose a finished run"), (self.MEMBERS, "")):
+            side = ttk.Frame(halves)
+            halves.add(side, weight=1)
+            head = ttk.Label(side, text=text, font=("Segoe UI", 10, "bold"), foreground="#09576b")
+            head.pack(anchor="w", pady=3)
+            frame, grid = _table(side, titles, 18)
+            frame.pack(fill="both", expand=True, padx=(0, 8))
+            for tag, back, ink in (("pass", "#e7f6ec", "#14532d"), ("fail", "#fbd9d4", "#782717"), ("open", "#eef2f4", "#34505c")):
+                grid.tag_configure(tag, background=back, foreground=ink)
+            made += head, grid
+        _, self.runs, self.chosen, self.members = made
+        self.runs.bind("<<TreeviewSelect>>", lambda e: self.choose())
+        self.runs.bind("<Double-1>", lambda e: self.runs.identify_row(e.y) and self.checks())
+
+    @staticmethod
+    def _show(grid, rows, results, keys=None):
+        """Fill a table and colour each line by its result."""
+        _fill(grid, rows, keys)
+        for key, result in zip(grid.get_children(), results, strict=True):
+            grid.item(key, tags=({"PASS": "pass", "FAIL": "fail"}.get(result, "open"),))
+
+    def choose(self):
+        """Show the members of the run that is marked. [REF docs/source/components/ui/damper_review.py.md]"""
+        run = next(iter(self.runs.selection()), None)
+        rows = size_results.members_of(self.data, run) if run else []
+        name = " ".join(self.runs.item(run, "values")[:3]) if run else ""
+        self.chosen.configure(text=f"2   Members in {name}" if run else "2   Members")
+        self._show(self.members, rows, [r[2] for r in rows])
+
+    def checks(self):
+        """Open every check of the marked run. [REF docs/source/components/ui/damper_review.py.md]"""
+        run = next(iter(self.runs.selection()), None) if self.runs else None
+        if run and self.opener:
+            self.opener(run)
+
+    def _report(self, kind):
+        found = size_results.report_file(self.outputs, kind)
+        if found:
+            os.startfile(str(found))
+        else:
+            self.status.configure(text="The report is not written yet.")
+
+    def _earlier(self):
+        """The closed trials of other sizes, apart from the building of today."""
+        from tkinter import Toplevel
+
+        win = Toplevel(self.box)
+        win.title("OpenSees Studio   |   Earlier trials")
+        win.geometry(f"{min(1400, int(win.winfo_screenwidth()*.92))}x{min(900, int(win.winfo_screenheight()*.85))}")
+        ttk.Label(win, text="Earlier trials, kept as a record. Not the building of today.", font=("Segoe UI", 12, "bold"), foreground="#8d4100", padding=6).pack(anchor="w")
+        status = ttk.Label(win, foreground="#09576b", padding=(6, 0))
+        status.pack(anchor="w")
+        reports = ttk.Frame(win, padding=6)
         reports.pack(fill="x")
-        ttk.Button(reports, text="Trial 3 sizes", command=self._final).pack(side="left", padx=(0, 3))
         ttk.Button(reports, text="Sizing by storey", command=self._sizes).pack(side="left")
         for ext, label in (("docx", "Word"), ("xlsx", "Excel")):
             ttk.Button(reports, text=f"Review 52 {label}", command=lambda k=ext: self._open(k, b21=True)).pack(side="right", padx=3)
             ttk.Button(reports, text=f"Review 51 {label}", command=lambda k=ext: self._open(k, True)).pack(side="right", padx=3)
             ttk.Button(reports, text=f"Interaction {label}", command=lambda k=ext: self._open(k)).pack(side="right", padx=3)
-        panes = ttk.Panedwindow(self.box, orient="vertical")
-        panes.pack(fill="both", expand=True)
-        for text, titles, height in (
-            ("Finished runs   ·   Final sizes and T3 critical have the sizes of today, all others are earlier trials. Only Over counts as a failure. A comparison above 1 is none.",
+        from components.ui import trial_gorkha                                 # it reads this module itself
+        ttk.Label(win, text=trial_gorkha.progress(Path(self.outputs or "")), foreground="#09576b", padding=(6, 0)).pack(anchor="w")
+        states = {p: s for p, s in self.states.items() if not t3.applies(p)}
+        try:
+            tables = _interaction_rows(self.folder, states)
+        except _ERRORS as exc:
+            status.configure(text=f"Review unavailable · {exc}")
+            return
+        status.configure(text=_review_status(tables[0], states))
+        panes = ttk.Panedwindow(win, orient="vertical")
+        panes.pack(fill="both", expand=True, padx=6, pady=(0, 6))
+        for (text, titles, height), rows in zip((
+            ("Finished intervals of earlier trials. Only Over counts as a failure, and a comparison above 1 is none.",
              ("Trial", "Motion", "Review", "Screens", "Over", "Comparisons > 1", "No value", "Plate comparison", "PMM sample"), 9),
-            ("Earlier trial, kept as a record: Loma Prieta M0–M3 with other plates   ·   Plate mm at S1 / S2 / S6. Today: 55 mm in S1 to S5 and 36 mm above.",
-             ("Option at saved forces", "M2 ratio¹", "Max M0–M3", "Stress case", "Weight or PMM bound"), 9),
-            ("Installed members   ·   Elastic / building NLTHA screen maxima. Dash means no separate ratio.",
-             ("Family", "M2", "M4", "M6"), 8)):
+            ("Loma Prieta M0–M3 with other plates   ·   Plate mm at S1 / S2 / S6. Today: 55 mm in S1 to S5 and 36 mm above. Plate at 345 MPa, no revised building response.",
+             ("Option at saved forces", "M2 ratio", "Max M0–M3", "Stress case", "Weight or PMM bound"), 9),
+            ("Members of Trial 1   ·   Elastic / building NLTHA. Dash means no separate ratio.", ("Family", "M2", "M4", "M6"), 8)), tables, strict=True):
             panel = ttk.Frame(panes)
             panes.add(panel, weight=height)
             ttk.Label(panel, text=text, foreground="#09576b").pack(anchor="w", pady=3)
             frame, grid = _table(panel, titles, height)
             frame.pack(fill="both", expand=True)
-            self.grids.append(grid)
-        ttk.Label(self.box, text="¹ Plate at 345 MPa. Alternatives have no revised building response. "
-                  "Double-click a completed run on Progress for individual checks.", foreground="#8d4100").pack(anchor="w")
+            _fill(grid, rows)
 
     def _sizes(self):
         """Show common sizes and fixed-action options without touching any control files."""
@@ -755,47 +825,35 @@ class ReviewPanel:
         ReviewPanel._open_file(self, path)
 
     def follow(self, states, force=False):
-        """Track the Progress view without polling worker histories. [REF docs/source/components/ui/damper_review.py.md]"""
+        """Read the results again when a run was added, never the histories of a running one. [REF docs/source/components/ui/damper_review.py.md]"""
         self.states = dict(states)
         if self.book.select() != str(self.box):
             return
-        index = next(p for p in self.folder.parents if p.name == "REPORTS") / "INDEX.csv"
-        receipts = [f for p, state in states.items() if state in _FINISHED
-                    for f in (p.parent / "Finished.json", p.parent / "Identity.json", p / "Inputs.json",
-                              p / "Completed.json", p / "Failed.json")]
-        receipts.extend(f for p, state in states.items() if state in _FINISHED and t3.applies(p)
-                        for f in t3.report_files(p))
-        try:
-            version = tuple(states.items()), tuple(f.stat().st_mtime_ns if f.is_file() else None
-                                                  for f in [index, *receipts])
-        except OSError:
-            version = None
-        if force or version is None or self.version != version:
-            self.refresh()
+        place = size_results.folder(self.outputs or "")
+        files = [place / f"{n}.csv" for n in ("Response", "Checks")]
+        finished = frozenset(p.parent.name for p, s in self.states.items() if s == "Interval done" and t3.applies(p))
+        version = finished, place, *(f.stat().st_mtime_ns if f.is_file() else None for f in files)
+        if force or self.version != version:
             self.version = version
+            self.refresh(place, finished)
 
-    def refresh(self):
-        """Reload only on demand. [REF docs/source/components/ui/damper_review.py.md]"""
-        if self.book.select() != str(self.box):
-            return
-        if not self.grids:
+    def refresh(self, place, finished=frozenset()):
+        """Fill both tables and keep the marked run. [REF docs/source/components/ui/damper_review.py.md]"""
+        if self.runs is None:
             self._build()
-        try:
-            tables = _interaction_rows(self.folder, self.states)
-            for grid, rows in zip(self.grids, tables, strict=True):
-                _fill(grid, rows)
-            for i, row in enumerate(tables[0]):
-                tag = ("over" if row[2] in ("Check receipt", "Check T3 report") or row[4] not in ("—", "0") else
-                       "missing" if row[5] != "0" or row[6] not in ("—", "0") else "plain")
-                self.grids[0].item(self.grids[0].get_children()[i], tags=(tag,))
-            for i, row in enumerate(tables[1]):
-                if any(float(v.split()[-1]) > 1 for v in row[1:] if v != "—" and not v.endswith("kN")):
-                    self.grids[1].item(self.grids[1].get_children()[i], tags=("missing",))
-            self.status.configure(text=_review_status(tables[0], self.states))
-        except _ERRORS as exc:
-            for grid in self.grids:
-                grid.delete(*grid.get_children())
-            self.status.configure(text=f"Review unavailable · {exc}")
+        self.data = size_results.read(place)
+        rows = size_results.by_run(self.data)
+        word, text = size_results.sentence(rows)
+        self.verdict.configure(text=f"{word}   ·   {text}" if word else text, foreground=self.COLOURS[word])
+        more = len(finished - {r["run"] for r in rows})
+        self.status.configure(text=self.NOTE + (f" {more} more run{' has' if more == 1 else 's have'} finished and {'is' if more == 1 else 'are'} being checked." if more else ""))
+        kept = next(iter(self.runs.selection()), None)
+        self._show(self.runs, [(r["layout"], r["event"] + (f", part {r['part']}" if r["part"] != "1" else ""), r["direction"], r["result"],
+                                "—" if r["use"] is None else f"{r['use']:.2f}", r["member"], r["storey"], r["bars"]) for r in rows], [r["result"] for r in rows], [r["run"] for r in rows])
+        keys = self.runs.get_children()
+        if keys:
+            self.runs.selection_set(kept if kept in keys else keys[0])
+        self.choose()
 
 
 class Dampers:

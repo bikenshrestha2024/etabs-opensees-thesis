@@ -23,6 +23,16 @@ VIEWS = "Sizes and D/C ratios", "Drift, displacement, base shear", "D/C ratio by
 ALL = "Highest of all runs"
 FAMILIES = "Beams", "Columns", "Joints", "Shear walls", "Steel plates", "Coupling beams", "Steel braces", "Dampers", "Storeys"
 RESPONSE = (("top", "mm", "Top storey displacement (mm)"), ("drift", "percent", "Largest storey drift (%)"), ("base_shear", "kN", "Largest base shear (MN)"))
+NAMES = {"Storeys": "Storey drift"}
+PLAIN = {                                                                      # what each check compares, for the page with one line per run
+    "beam_core": "Concrete strain inside the stirrups", "beam_shear_expected": "Shear and twist against the stirrups",
+    "column_core": "Concrete strain inside the hoops", "both_axes_use": "Bending in both directions with axial force", "axial_use": "Axial force",
+    "column_shear_expected": "Shear against the hoops", "joint_shear": "Shear in the beam-column joint",
+    "wall_core": "Concrete strain at the wall ends", "wall_aci_concrete": "Concrete strain, limit 0.005", "wall_aci_bars": "Strain of the vertical bars, limit 0.01",
+    "wall_shear_pier": "Shear of one pier on its steel plate", "wall_concrete_share": "Shear left for the wall concrete",
+    "plate_strain": "Strain of the steel plate", "plate_shear": "Shear of the steel plate", "coupling_turn": "Rotation", "drift": "Drift, limit 2.5 %",
+    "brace_shortening": "Shortening", "brace_extension": "Extension", "damper_force": "Force against the rating", "damper_stroke": "Stroke against the rating",
+}
 SHEET = 7.4, 7.2                                                               # inches of a drawing
 X, Y, INK, MUTED, RED = "#257de0", "#f47230", "#1d3a46", "#6b7f89", "#c92a2a"
 
@@ -34,6 +44,11 @@ def folder(outputs):
     local = Path(outputs, QUEUE, "Results")
     count = lambda place: len(_rows(place / "Response.csv"))
     return local if all((local / f"{n}.csv").is_file() for n in TABLES) and count(local) >= count(FOLDER) else FOLDER
+
+
+def report_file(outputs, kind):
+    """The Excel or Word file, the one beside the queue first, or None. [REF docs/source/components/ui/size_results.py.md]"""
+    return next((p for p in (Path(outputs or "", QUEUE, "Results", f"{NAME}.{kind}"), REPORT / f"{NAME}.{kind}") if p.is_file()), None)
 
 
 def _rows(path):
@@ -114,6 +129,44 @@ def by_layout(data, earthquake=ALL):
     names = list(dict.fromkeys((r["member"], r["compared"]) for r in rows))
     most = lambda name, layout: max((number(r["use"]) for r in rows if (r["member"], r["compared"]) == name and r["layout"] == layout), default=None)
     return names, [[most(n, k) for k in LAYOUTS] for n in names]
+
+
+def _worst(rows):
+    """The check with the highest use, or None."""
+    return max((r for r in rows if number(r["use"]) is not None), key=lambda r: number(r["use"]), default=None)
+
+
+def by_run(data):
+    """One line per finished run: PASS or FAIL, the highest use and its member. A failure comes first, then the newest earthquake. [REF docs/source/components/ui/size_results.py.md]"""
+    order, found = sets(data), []
+    for r in data["Response"]:
+        top = _worst(c for c in data["Checks"] if c["run"] == r["run"])
+        use = number(top["use"]) if top else None
+        found.append(dict(run=r["run"], layout=r["layout"], event=r["event"], direction=r["direction"], part=r["part"],
+                          bars={"new": "latest"}.get(r.get("bars"), r.get("bars", "")), use=use, member=NAMES.get(top["member"], top["member"]) if top else "—",
+                          storey=top["storey"] if top else "—", result="Not checked" if top is None else "FAIL" if use > 1 else "PASS"))
+    return sorted(found, key=lambda r: (r["result"] != "FAIL", -order.index(_set(r)), int(r["part"]), r["layout"]))
+
+
+def sentence(rows):
+    """(PASS, FAIL or nothing, one sentence) about all finished runs. [REF docs/source/components/ui/size_results.py.md]"""
+    if not rows:
+        return "", "No finished run yet."
+    failed, unchecked = ([r for r in rows if r["result"] == word] for word in ("FAIL", "Not checked"))
+    rest = f" {len(unchecked)} {'is' if len(unchecked) == 1 else 'are'} not checked yet." if unchecked else ""
+    if failed:
+        named = ", ".join(f"{r['layout']} {r['event']} {r['direction']}" for r in failed)
+        return "FAIL", f"{len(failed)} of {len(rows)} finished runs {'fails' if len(failed) == 1 else 'fail'}: {named}.{rest}"
+    if unchecked:
+        return "", f"{len(rows) - len(unchecked)} of {len(rows)} finished runs pass.{rest}"
+    return "PASS", f"All {len(rows)} finished runs pass. Every member is inside its limit."
+
+
+def members_of(data, run):
+    """Member, highest use, PASS or FAIL, what is compared and the storey, for one run. [REF docs/source/components/ui/size_results.py.md]"""
+    rows = [r for r in data["Checks"] if r["run"] == run]
+    tops = [top for name in dict.fromkeys(r["member"] for r in rows) if (top := _worst(r for r in rows if r["member"] == name))]
+    return [(NAMES.get(r["member"], r["member"]), f"{number(r['use']):.2f}", "FAIL" if number(r["use"]) > 1 else "PASS", PLAIN.get(r["check"], r["compared"]), r["storey"]) for r in tops]
 
 
 # --- drawings ---
@@ -310,7 +363,7 @@ class SizeResults:
 
     def report(self, kind):
         """Open the Excel or Word file, the one beside the queue first."""
-        found = next((p for p in (Path(self.outputs, QUEUE, "Results", f"{NAME}.{kind}"), REPORT / f"{NAME}.{kind}") if p.is_file()), None)
+        found = report_file(self.outputs, kind)
         if found:
             os.startfile(str(found))
         else:

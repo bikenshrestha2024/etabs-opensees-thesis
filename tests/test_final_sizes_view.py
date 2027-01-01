@@ -1,6 +1,8 @@
 """The final sizes in the live form. [REF docs/source/components/ui/damper_review.py.md]"""
 import csv
 import hashlib
+import tkinter as tk
+from tkinter import ttk
 
 import pytest
 
@@ -111,3 +113,40 @@ def test_a_studio_opens_without_a_command_window(tmp_path, monkeypatch):
     assert opened == [str(files["Revit"].parent)] and not said
     review.ReviewPanel._open_model(panel, "M2", "Revit")
     assert "T3_M2.ifc" in said[-1] and len(opened) == 1
+
+
+def _words(widget):
+    found = [str(widget["text"])] if "text" in widget.keys() else []
+    if isinstance(widget, ttk.Treeview):
+        found += [widget.heading(c, "text") for c in widget["columns"]]
+    return found + [t for child in widget.winfo_children() for t in _words(child)]
+
+
+def test_member_review_shows_only_the_runs_of_today(tmp_path):
+    """One line per run with PASS or FAIL, the members of the chosen run beside it, and the earlier trials in a window of their own."""
+    try:
+        root = tk.Tk()
+    except tk.TclError:
+        pytest.skip("no screen")
+    try:
+        root.withdraw()
+        book = ttk.Notebook(root)
+        panel = review.ReviewPanel(book, tmp_path)
+        book.add(panel.box, text="Member review")
+        panel.follow({tmp_path / "OutriggerBeams/T3/Nonlinear_M0_M6/Runs/new/new": "Interval done"})
+        text = " ".join(_words(panel.box))
+        assert panel.verdict["text"].startswith("PASS") and "inside its limit" in text and "1 more run has finished and is being checked" in text
+        assert not [w for w in ("Plate comparison", "Comparisons", "PMM", "Loma Prieta M0–M3", "M2 ratio", "Trial 3", "Review 51", "Screens") if w in text]
+        rows = [panel.runs.item(k, "values") for k in panel.runs.get_children()]
+        assert len(rows) >= 19 and {r[3] for r in rows} == {"PASS"} and {panel.runs.item(k, "tags")[0] for k in panel.runs.get_children()} == {"pass"}
+        members = [panel.members.item(k, "values") for k in panel.members.get_children()]
+        assert {"Beams", "Columns", "Shear walls", "Storey drift"} <= {m[0] for m in members} and panel.chosen["text"].endswith(" ".join(rows[0][:3]))
+        opened = []
+        panel.opener = opened.append
+        panel.checks()
+        assert opened == [panel.runs.get_children()[0]]
+        panel._earlier()
+        window = next(w for w in panel.box.winfo_children() if isinstance(w, tk.Toplevel))
+        assert "Not the building of today" in " ".join(_words(window)) and "Review 51 Excel" in _words(window)
+    finally:
+        root.destroy()

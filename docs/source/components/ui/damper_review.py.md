@@ -2,7 +2,19 @@
 
 The activity line distinguishes **T3 critical** from **T1 critical** and **T1 common**. Live clocks and partial peaks do not enter indexed comparisons or establish a new member pass.
 
-The **Member review** tab shows [local T3 summaries](trial_t3_reports.py.md) at the top when a T3 interval finishes. The local counts stay separate from the number of indexed reviews. Missing reports and ratios rounded to 1.000 require review. Double-click the trial on **Progress and individual sizes** for the underlying local checks and Office files.
+## Member review
+
+The tab answers one question: does every finished run with the sizes of today pass? The first line says PASS or FAIL for all runs together.
+
+| Part | Shows |
+| --- | --- |
+| 1 Choose a finished run | One line per run: PASS or FAIL, highest D/C ratio, the member that governs, its storey and the bars. A failure stands first, then the newest earthquake. Green means pass and red means fail |
+| 2 Members in the chosen run | One line per kind of member with its highest check in plain words |
+| All checks of this run | The [window with every check](trial_review.py.md), its place, rule and comparisons. A double-click on the run opens it too |
+| Excel, Word | The [result report](size_results.py.md) of all runs |
+| Earlier trials | A window of its own for the closed trials with other sizes: Trial 1, L5R40, B21, and the earlier reviews with their Office files |
+
+The values come from the same tables as the [results tab](size_results.py.md), so both tabs agree. They also count the axial force of the columns over 0.80 P0 and the shear left for the wall concrete. The window with every check shows other axial and wall comparisons, so its highest value can be a little lower. The tab reads the tables again when a run was added, and never the histories of a running one. A finished run that is still being checked is named under the first line.
 
 [Module](../../../../components/ui/damper_review.py) · [Live trials](trial_runs.py.md) · [Tests](../../tests/test_damper_review.py.md)
 
@@ -20,13 +32,13 @@ Excel and Word open the indexed report for the chosen study. The tables reject d
 
 [Trial 1 results](../../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/FVD_T1/README.md) · [Earlier P36 results](../../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/FVD_M246/README.md)
 
-## Completed interval update
+## Earlier trials
 
-The **Member review** tab combines the six Trial 1 and Gorkha reviews with both M5 L5R40 Kocaeli directions. The table reads the indexed ClosedRuns and ClosedChecks files alongside the earlier TrialSources, Impact and ColumnSummary files. Kocaeli XY and YX each have 18 screens. Their 11 and 9 references above unity exclude the separately sampled column PMM. A dash in the gap column means the earlier report did not count gaps.
+The **Earlier trials** window combines the six Trial 1 and Gorkha reviews with both M5 L5R40 Kocaeli directions. The table reads the indexed ClosedRuns and ClosedChecks files alongside the earlier TrialSources, Impact and ColumnSummary files. Kocaeli XY and YX each have 18 screens. Their 11 and 9 references above unity exclude the separately sampled column PMM. A dash in the gap column means the earlier report did not count gaps.
 
 The heading counts locally reviewed completions and reports running critical tests separately from the common queue. Reviewed requires a completed local run and matching receipts. Indexed means only the published result is available. Check receipt hides values when local files disagree. The tab follows Progress state changes without opening worker histories. The damper activity line identifies M2, M4 and M6 Kocaeli YX tests as **T1 critical** even while **T1 common** remains on hold.
 
-The second table compares S1, S2 and S6 plates and columns 193 and 199 at saved forces. The last distinguishes elastic demand from building evidence in M2, M4 and M6. Amber marks comparisons or gaps. Excel and Word buttons verify the indexed T1 interaction report first. Open a completed interval on Progress for its individual checks and report.
+Everything in this window belongs to closed trials, not to the building of today. The second table compares S1, S2 and S6 plates and columns 193 and 199 at saved forces. The last distinguishes elastic demand from building evidence in M2, M4 and M6. Excel and Word buttons verify the indexed T1 interaction report first. Open a completed interval on Progress for its individual checks and report.
 
 Review 51 Excel and Word open the separate sizing reports after checking each file against the report index. For Cd 5,200 the full-motion display uses the greater of original and refined peaks in the indexed Review 51 envelope. It checks that the four model and storey combinations are unique, original peaks remain covered and the project margins agree. M6 uses one coefficient on both storeys. No live peak replaces a completed value.
 
@@ -58,7 +70,7 @@ Review 56 reads 13 decisions from the indexed `REVIEW_56/Decision56.csv` in the 
 
 ## Trial 3 sizes
 
-The **Trial 3 sizes** button opens the separate M0 to M6 schedule. The first table shows the sizes, materials and checks for each family. The second compares beams, columns, walls and plates across 25 storeys, with the mesh and end bars of the walls and the diagonals of the coupling beams. The view checks four indexed tables in FINAL_SIZES and rejects changed files and missing storeys. Amber flags plate interaction ratios above one, where the plate yields. Its strain decides. Excel and Word open this schedule's indexed reports. Choose a layout to open its existing project in either Studio edition or its Revit folder. The model files are under `OutriggerBeams/T3` in the outputs folder. A missing file appears in the status line.
+The **Final sizes** button opens the separate M0 to M6 schedule. The first table shows the sizes, materials and checks for each family. The second compares beams, columns, walls and plates across 25 storeys, with the mesh and end bars of the walls and the diagonals of the coupling beams. The view checks four indexed tables in FINAL_SIZES and rejects changed files and missing storeys. Amber flags plate interaction ratios above one, where the plate yields. Its strain decides. Excel and Word open this schedule's indexed reports. Choose a layout to open its existing project in either Studio edition or its Revit folder. The model files are under `OutriggerBeams/T3` in the outputs folder. A missing file appears in the status line.
 
 Trial 3 reduces 330 beams on storeys 14–24 to 650 × 950. The nonlinear values come from the finished Trial 3 runs with confined concrete and real yield strengths, see the [review](../../../validation/20261231_NONLINEAR_STRENGTH/README.md). They replace the former estimate of 0.848. Its 1,300 mm M45 columns, 55/36 mm plate, 406.4 × 20 mm tube and RC coupling hinge remain separate from Reviews 55 and 56. Neither review changes existing Studio projects or Revit files.
 

@@ -1,0 +1,27 @@
+{
+ "task": "Make the member review page of the run form clear.",
+ "editor": "Claude Code",
+ "model": "UNKNOWN",
+ "utc": "2027-01-01T07:15:00+05:45",
+ "existing_code_search": "ReviewPanel showed three tables: all finished trials of every building, options of Trial 1 and the members of Trial 1. size_results reads the checks of every run with the sizes of today, and trial_review.show opens all checks of one run. Both are reused.",
+ "finding": "Runs without any failure were amber because they had comparisons above 1. Two of the three tables and two lines above the tabs belonged to closed trials with other sizes, and showed ratios up to 1.6.",
+ "change": "The page has one line that says PASS or FAIL for all runs, one line per run with its governing member, and the members of the chosen run beside it. The closed trials and their Office files moved into a window of their own. The values come from the tables of the results tab.",
+ "result": "19 finished runs, all PASS. Highest D/C ratio 0.88, dampers in M2 Kocaeli XY.",
+ "test_result": "The new tests failed before the change. Full suite: 9,772 passed, 198 skipped, 0 failed. The line about the old receipts moved into the window of the earlier trials after it, and the 182 tests of the form pass with it. Page and windows looked at on the screen.",
+ "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED",
+ "open": "All 19 finished runs have the earlier bars. The runs with the latest bars have not finished.",
+ "edited_paths": [
+  "components/ui/damper_review.py",
+  "components/ui/size_results.py",
+  "components/ui/trial_runs.py",
+  "docs/source/components/ui/damper_review.py.md",
+  "docs/source/components/ui/size_results.py.md",
+  "docs/source/components/ui/trial_gorkha.py.md",
+  "docs/source/components/ui/trial_runs.py.md",
+  "docs/validation/20261231_FINAL_RUNS/README.md",
+  "engineering/agent_edits/2027-01-01/20270101_CLEAR_MEMBER_REVIEW.json",
+  "tests/test_final_sizes_view.py",
+  "tests/test_size_results.py",
+  "tests/test_trial_interaction.py"
+ ]
+}

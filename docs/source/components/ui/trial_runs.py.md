@@ -73,7 +73,7 @@ python -m components.ui.trial_runs <outputs folder> --gui --dampers
 
 ## Completed interval update
 
-Select **Member review** or run the module with the outputs directory and `--gui --review`. The review combines six T1 and Gorkha receipts with both earlier Kocaeli reviews. Its live counts distinguish running critical tests, pauses and verified completions. Double-click an individual row on **Progress and individual sizes** for that run’s checks. Closing the monitor destroys only its readers.
+Select **Member review** or run the module with the outputs directory and `--gui --review`. It [lists every finished run](damper_review.py.md#member-review) of the sizes of today with PASS or FAIL. **Member checks** opens all checks of the chosen run there. The closed trials, with the receipts of B21 and T3, are in the window **Earlier trials**. Closing the monitor destroys only its readers.
 
 ## Review 52
 

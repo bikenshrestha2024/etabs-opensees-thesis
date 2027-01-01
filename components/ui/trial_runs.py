@@ -550,9 +550,18 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
     win.show_member_review = lambda: book.select(findings.box)
     win.show_sizing = findings._sizes
 
+    def open_checks(job):
+        """Every check of one finished run of the member review."""
+        found = next((saved for saved in saved_runs.values() if saved[1]["folder"].parent.name == job), None)
+        if found:
+            trial_review.show(win, *found)
+        else:
+            foot.configure(text="The folder of this run is not on this computer.")
+    findings.opener = open_checks
+
     def review(event=None):
         if not event and book.select() == str(findings.box):
-            findings.refresh()
+            findings.checks()
             return
         if not event and book.select() == str(dampers.box):
             dampers.show_checks()
@@ -599,9 +608,6 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
             trials = runs(outputs)
             modes = {saved["folder"]: worker_note(saved) for _, saved in trials}
             note = close_notice(trials, modes)
-            progress = trial_gorkha.progress(Path(outputs))
-            if progress:
-                note += "   |   " + progress
             notice.configure(text=note, foreground="#8d4100" if "Keep" in note else "#09576b")
             rows, active, states, damped, queued = [], [], {}, [], {}
             for name, saved in trials:
@@ -655,7 +661,7 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
                 grid.focus(first)
                 grid.selection_set(first)
             selection(force=force)
-            foot.configure(text=f"{len(rows)} saved intervals   ·   Refreshes every 5 seconds   ·   Closing the monitor leaves workers running. Hibernate pauses the PC.")
+            foot.configure(text=f"{len(rows)} saved runs   ·   Refreshes every 5 seconds   ·   Closing the monitor leaves workers running. Hibernate pauses the PC.")
         except (OSError, KeyError, TypeError, ValueError) as error:
             comparison.update([])
             dampers.follow([], force)

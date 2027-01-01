@@ -20,6 +20,10 @@ A D/C ratio is demand over limit, and 1.00 is the limit. Choose one earthquake t
 - **Highest D/C ratio:** counts the shear left in the wall concrete beside the plate as well. The review window of a run shows that value as a comparison, so its highest ratio can be a little lower, for example 0.66 against 0.70 in M1 Chi-Chi YX.
 - **Drift limits:** 2.5 % at ULS and 0.6 % at SLS, NBC 105:2025 main code §5.5.3, p. 37.
 
+## One line per run
+
+`by_run` gives PASS or FAIL, the highest D/C ratio and the governing member of every finished run. `members_of` gives the highest check of each member in one run, in plain words. `sentence` says in one line whether all runs pass. The [member review tab](damper_review.py.md#member-review) shows them.
+
 ## Update
 
 The publisher of the queue calls `size_report.update` after every finished run. The tables go to `Results` in the run folder and to GitHub. The tab reads them again when they change. `folder(outputs)` takes the ones of the run folder when they hold at least as many runs as the published ones. Excel and Word are renewed beside the queue after every run, and in `REPORTS` after every complete set of seven.
