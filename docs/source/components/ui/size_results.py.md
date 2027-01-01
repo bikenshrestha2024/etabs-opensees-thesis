@@ -30,6 +30,6 @@ Excel and Word have a table with the [clause and source of every check](../valid
 
 ## Update
 
-The combined Excel workbook includes a References sheet with the reinforcement edition, location and basis of each matched comparison. Word groups comparisons above unity by their highest ratio. Coverage excludes unavailable pages and the earlier critical set. Refer to Review 63 for that set. The sizes tab shows Review or No data when the selected records cannot support a Keep decision.
+The combined Excel workbook names the reinforcement edition on Response, Checks and References. The dashboard and the Word summary state how many run pages were matched. Word groups comparisons above unity by their highest ratio. Coverage excludes unavailable pages and the earlier critical set. Refer to Review 63 for that set. The sizes tab shows Review or No data when the selected records cannot support a Keep decision.
 
 The publisher of the queue calls `size_report.update` after every finished run. The tables go to `Results` in the run folder and to GitHub. The tab reads them again when they change. `folder(outputs)` takes the ones of the run folder when they hold at least as many runs as the published ones. Excel and Word are renewed beside the queue after every run, and in `REPORTS` after every complete set of seven.

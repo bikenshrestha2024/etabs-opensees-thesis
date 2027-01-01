@@ -193,13 +193,14 @@ def tables(data):
     t, n, u = "@", "#,##0", "0.00"
     pair = lambda key, head, unit, form: [C(f"{key}_{a}_{unit}", f"{head} {a} ({'%' if unit == 'percent' else unit})", form) for a in "XY"]
     use = lambda k: C("use_" + k, k, u)
+    bars = {r["run"]: r.get("bars", "") for r in data["Response"]}
     made = (Table("Sizes", "Sizes and highest D/C ratios", (C("member", "Member", t), C("size", "Size", t), C("linear_use", "Gravity, ESM, MRSM", u), C("linear_layout", "In", t), C("nonlinear_use", "NLTHA", u), C("check", "Highest NLTHA check", t),
                   C("run", "Run", t), C("storey", "Storey", t), C("decision", "Decision", t)), clean(data["Sizes"]), "1.00 is the limit. " + NOTE[0]),
             Table("Response", "Top displacement, drift and base shear of every finished run", (C("layout", "Layout", t), C("event", "Earthquake", t), C("direction", "Way", t), C("part", "Part", t), C("start_s", "From (s)", u), C("length_s", "Length (s)", u),
                   *pair("top", "Top displacement", "mm", n), *pair("drift", "Largest drift", "percent", u), C("drift_X_storey", "Storey of drift X", "0"), C("drift_Y_storey", "Storey of drift Y", "0"), *pair("base_shear", "Base shear", "kN", n),
-                  C("highest_use", "Highest D/C", u), C("highest_check", "Of", t)), clean(data["Response"]), "Drift limit 2.5 % at ULS, NBC 105:2025 main code §5.5.3, p. 37. " + NOTE[-1]),
-            Table("Checks", "D/C ratio of every check in every finished run", (C("layout", "Layout", t), C("event", "Earthquake", t), C("direction", "Way", t), C("part", "Part", t), C("member", "Member", t), C("compared", "Compared with", t), C("use", "D/C", u),
-                  C("storey", "Storey", t), C("place", "Element", t)), clean(data["Checks"]), "1.00 is the limit. Real steel strength and confined concrete."),
+                  C("highest_use", "Highest D/C", "0.000"), C("highest_check", "Of", t), C("bars", "Bars", t)), clean(data["Response"]), "Drift limit 2.5 % at ULS, NBC 105:2025 main code §5.5.3, p. 37. " + NOTE[-1]),
+            Table("Checks", "Governing checks in every finished run", (C("layout", "Layout", t), C("event", "Earthquake", t), C("direction", "Way", t), C("part", "Part", t), C("member", "Member", t), C("compared", "Compared with", t), C("use", "D/C", "0.00000"),
+                  C("storey", "Storey", t), C("place", "Element", t), C("bars", "Bars", t)), clean([dict(r, bars=bars.get(r["run"], "")) for r in data["Checks"]]), "1.00 is the limit. Confinement applies only to assigned regions. See References for supplementary comparisons."),
             Table("Gravity, ESM and MRSM", "Linear methods, M0 to M6", (C("layout", "Layout", t), C("state", "State", t), C("period_s", "First period (s)", u), *pair("base_shear", "Base shear", "kN", n), C("limit_percent", "Drift limit (%)", "0.0"),
                   *pair("ESM_drift", "ESM drift", "percent", u), *pair("MRSM_drift", "MRSM drift", "percent", u), *pair("ESM_top", "ESM top", "mm", n), *pair("MRSM_top", "MRSM top", "mm", n), *map(use, (*LINEAR, "Storeys"))), clean(data["Linear"]),
                   "Design movements with P-Delta. MRSM is scaled to the base shear of ESM. The last columns are D/C ratios."))
@@ -224,6 +225,8 @@ def office(source, target):
         def _dashboard(self):
             sheet, wrap = self.dashboard, self.style(text_wrap=True, align="left")
             self._title(sheet, "Results for the final sizes, M0 to M6", shown.summary(data))
+            sheet.merge_range(2, 0, 2, 4, note, self.style(bold=True, bg_color="#FFEDC5", font_color="#784000", text_wrap=True))
+            sheet.set_row(2, 30)
             self._header(sheet, 3, ("Member", "Size", "Gravity, ESM, MRSM", "NLTHA", "Decision"))
             for line, row in enumerate(self.tables["Sizes"].rows, 4):
                 for k, key in enumerate(("member", "size", "linear_use", "nonlinear_use", "decision")):
@@ -284,13 +287,14 @@ def office(source, target):
     w = _Word(dict(tables={}), drawn)
     w.doc.add_heading("Results for the final sizes, M0 to M6", 0)
     w.text(shown.summary(data))
+    w.text(note + " The References sheet lists the comparisons and their basis. Review 63 covers the original seven intervals.")
     w.heading("Sizes")
     rows = [r[:5] for r in shown.table(data, shown.VIEWS[0])[1]]
     w.table("Sizes and highest D/C ratios", ("Member", "Size", "Gravity, ESM, MRSM", "NLTHA", "Decision"), rows, (1.1, 2.9, .9, .7, 1.2), (0, 1, 4))
     w.bullets(NOTE)
     w.figure("01_Uses")
     w.heading("Drift, top displacement and base shear")
-    rows = [(f"{r[0]} {r[1]} {r[2]}" + (f" part {r[3]}" if r[3] != "1" else ""), *r[5:12]) for r in shown.table(data, shown.VIEWS[1])[1]]
+    rows = [(f"{r[0]} {r[1]} {r[2]}" + (f" part {r[3]}" if r[3] != "1" else "") + f" · {r[4]}", *r[5:12]) for r in shown.table(data, shown.VIEWS[1])[1]]
     w.table("Finished runs. The drift limit is 2.5 %", ("Run", "Top X (mm)", "Top Y (mm)", "Drift X (%)", "Drift Y (%)", "Shear X (kN)", "Shear Y (kN)", "Highest D/C"), rows, (2.2, .8, .8, .8, .8, .9, .9, .8), (0,))
     w.figure("02_Response")
     w.heading("Members in each layout")
@@ -300,9 +304,10 @@ def office(source, target):
              *(f"{max(float(r[f'{m}_top_{a}_mm']) for m in ('ESM', 'MRSM')):,.0f}" for a in "XY")) for r in data["Linear"]]
     w.table("The larger value of ESM and MRSM. Drift limits 2.5 % at ULS and 0.6 % at SLS", ("Layout", "Period (s)", "Shear X (kN)", "Shear Y (kN)", "Drift X (%)", "Drift Y (%)", "Top X (mm)", "Top Y (mm)"), rows, (1.2, .8, 1, 1, .9, .9, .9, .9), (0,))
     w.figure("04_Linear")
+    w.doc.add_page_break()
     w.heading("References above unity")
     w.text(note)
-    w.text("These comparisons use different limits from the governing checks. Review the assumptions and detailing before accepting a size. The References sheet lists each available comparison and its basis.")
+    w.text("These comparisons use different limits from the governing checks. Review load transfer, anchorage and restraint before accepting a size.")
     worst = {}
     for r in above:
         worst.setdefault(r["key"], r)

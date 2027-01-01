@@ -245,6 +245,9 @@ def test_excel_and_word_name_the_clause_of_every_check(tmp_path, script):
 
     excel, word = script.office(sizes.FOLDER, tmp_path)
     book = load_workbook(excel, read_only=True)
+    assert "Reference pages" in book["Dashboard"]["A3"].value
+    for sheet in ("Checks", "Response"):
+        assert {r[-1] for r in book[sheet].iter_rows(min_row=5, values_only=True)} == {"earlier", "new"}
     refs = list(book["References"].iter_rows(min_row=5, values_only=True))
     assert any(r[0:3] == ("M3", "Northridge", "YX") and r[7] == pytest.approx(1.12651, abs=1e-5)
                and r[8] == "Review >1" for r in refs)
