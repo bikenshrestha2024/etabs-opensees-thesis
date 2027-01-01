@@ -6,7 +6,7 @@ M3,YX,1,Finished,2.52,9.02,39.96,438.4,2.355,705.7,4.958,0.6381,0.957,67886,6310
 M4,YX,1,Finished,2.52,9.02,39.96,449.5,3.562,675.7,5.005,0.6359,0.8953,65270,59853,0.7543,"Dampers: force over the rating, with margins",Met,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/Final_019_M4_Northridge_YX_Results_75c3e2.xlsx,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/Final_019_M4_Northridge_YX_Results_23a33d.docx,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/final_M4_Northridge_YX_1.zip
 M5,YX,1,Waiting,2.52,9.02,,,,,,,,,,,,,,,
 M6,YX,1,Waiting,2.52,9.02,,,,,,,,,,,,,,,
-M0,XY,1,Waiting,2.52,8.52,,,,,,,,,,,,,,,
+M0,XY,1,Finished,2.52,8.52,39.96,439.3,4.73,825.3,5.215,0.5692,1.1275,61479,66413,0.7139,Shear walls: residual shear in RC and jamb links over the RC reference,Met,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/Final_022_M0_Northridge_XY_Results_3c2ccc.xlsx,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/Final_022_M0_Northridge_XY_Results_ec092e.docx,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/final_M0_Northridge_XY_1.zip
 M1,XY,1,Waiting,2.52,8.52,,,,,,,,,,,,,,,
 M2,XY,1,Waiting,2.52,8.52,,,,,,,,,,,,,,,
 M3,XY,1,Waiting,2.52,8.52,,,,,,,,,,,,,,,

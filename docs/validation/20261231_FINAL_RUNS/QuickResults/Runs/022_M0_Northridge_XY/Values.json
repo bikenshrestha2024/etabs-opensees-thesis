@@ -1,0 +1,49 @@
+{
+ "edition": 2,
+ "record_s": 39.96,
+ "layout": "M0",
+ "event": "Northridge",
+ "direction": "XY",
+ "part": 1,
+ "full_record": false,
+ "start_s": 2.52,
+ "length_s": 6.0,
+ "accepted_steps": 2480,
+ "damping_percent": 2.5,
+ "model_sha256": "2302f818a4a66461e25a3939f2c824452a46e54b113e258604d6f69a1a4f7b43",
+ "highest_use": 0.7139,
+ "highest_check": "wall_concrete_share",
+ "above": [],
+ "top_X_mm": 439.3,
+ "top_X_at_s": 4.73,
+ "drift_X_percent": 0.5692,
+ "base_shear_X_kN": 61479,
+ "top_Y_mm": 825.3,
+ "top_Y_at_s": 5.215,
+ "drift_Y_percent": 1.1275,
+ "base_shear_Y_kN": 66413,
+ "wall_storey_use": 0.463,
+ "wall_pier_use": 0.567,
+ "coupling_rotation_rad": 0.00532,
+ "members": "All deciding checks inside their limits",
+ "archive": {
+  "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/final_M0_Northridge_XY_1.zip",
+  "sha256": "5dd0d8de0c453e9b424e6a5927f667f53312e295e2c8f595beab98884b09b588",
+  "bytes": 164587253
+ },
+ "reports": [
+  {
+   "kind": "Excel workbook",
+   "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/Final_022_M0_Northridge_XY_Results_3c2ccc.xlsx",
+   "sha256": "3c2ccc412733db56d77866b36819b02af8e94e649638ac6d04d1045f1ced6cc2",
+   "bytes": 6921265
+  },
+  {
+   "kind": "Word report",
+   "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/Final_022_M0_Northridge_XY_Results_ec092e.docx",
+   "sha256": "ec092e8d90cbc3f8b18ebe96b73923d705e00037b4219ff804e396f86081f8a0",
+   "bytes": 3140913
+  }
+ ],
+ "highest_name": "Shear walls: residual shear in RC and jamb links over the RC reference"
+}
