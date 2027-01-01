@@ -16,8 +16,11 @@ The reinforcement design runs it too and writes `Damper_Sizing.csv` for M2, M4 a
 | Design force | 1.15 × Cd × (1.3 v)^α |
 | Design stroke | 1.3 × peak stroke + 10 mm |
 | Rating | 3,000 kN and 125 mm |
+| Storey | `force_storey` and `stroke_storey` name the storey of each largest value. M6 has dampers in storeys 13 and 25, and the two values can come from different storeys |
 | Pull in the beam | horizontal part of one leg in each half of the beam, with one leg pushing and the other pulling |
 | Vertical force at the foot | vertical part of one leg |
+
+With α = 0.4 the two force margins together are 1.15 × 1.3^0.4 = 1.28. A check of 0.80 therefore means: recorded force 1,869 kN, design force 2,387 kN, rating 3,000 kN (M6 Chi-Chi XY, storey 25). The damper itself reaches 0.62 of its rating in that run.
 
 The margins, rating and spare travel are the project assumptions of the damper study. NBC 105:2025 has no damper rule, and a maker must confirm the values. Temperature, fatigue, pins, clevises and anchor plates are not checked.
 

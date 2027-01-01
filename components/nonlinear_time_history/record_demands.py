@@ -461,6 +461,18 @@ def brace_deformations(run, rows, design=None):
     return out
 
 
+def damper_demands(folder):
+    """[(check, storey, direction, demand, rating)]: largest force and stroke of the dampers, each with its own storey.
+
+    [REF docs/source/components/sections/damper_sizing.py.md]
+    """
+    from components.sections import damper_sizing
+
+    return [found for row in damper_sizing.run_rows(folder) for found in (
+        ("damper_force", str(row["force_storey"]), row["axis"], row["design_force_kN"], row["rated_force_kN"]),
+        ("damper_stroke", str(row["stroke_storey"]), row["axis"], row["design_stroke_mm"], row["rated_stroke_mm"]))]
+
+
 def member_rows(run, design):
     """Every checked member of one run: check, storey, member, demand, limit and use. ``run`` comes from ``result_book.load_run``.
 
@@ -468,7 +480,6 @@ def member_rows(run, design):
     """
     from components.nonlinear_time_history import report_tables
     from components.nonlinear_time_history.damped_outrigger import DRIFT_LIMITS
-    from components.sections import damper_sizing
 
     rows = []
 
@@ -524,10 +535,8 @@ def member_rows(run, design):
     for row in braces.rows if braces else ():
         add("brace_tension", row["storey"], row["brace"], row["tension_kN"], row["yield_kN"])
         add("brace_compression", row["storey"], row["brace"], row["compression_kN"], row["buckling_kN"])
-    for row in damper_sizing.run_rows(run["folder"]):
-        storey = str(row["storey"]).split(" ")[-1]
-        add("damper_force", storey, row["axis"], row["design_force_kN"], row["rated_force_kN"])
-        add("damper_stroke", storey, row["axis"], row["design_stroke_mm"], row["rated_stroke_mm"])
+    for found in damper_demands(run["folder"]):
+        add(*found)
     return rows
 
 

@@ -167,7 +167,7 @@ OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Coupling beams,Rotation over 
 OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Braces,Shortening over the limit,brace_shortening,0.06301,13,1286
 OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Braces,Extension over the limit,brace_extension,0.0,25,1308
 OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Dampers,"Force over the rating, with margins",damper_force,0.81612,25,Y
-OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Dampers,"Stroke over the rating, with margins",damper_stroke,0.31235,25,Y
+OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Dampers,"Stroke over the rating, with margins",damper_stroke,0.31235,13,Y
 OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Storeys,Drift over 2.5 %,drift,0.37095,19,Y
 OutriggerBeamsT3_M0_Chi-Chi_YX_ULS_1,M0,Chi-Chi,YX,1,Beams,Strain of the confined concrete,beam_core,0.39207,13,321
 OutriggerBeamsT3_M0_Chi-Chi_YX_ULS_1,M0,Chi-Chi,YX,1,Beams,Shear and torsion over the real strength of the hoops,beam_shear_expected,0.70891,22,470
@@ -337,7 +337,7 @@ OutriggerBeamsT3_M6_Chi-Chi_YX_ULS_1,M6,Chi-Chi,YX,1,Coupling beams,Rotation ove
 OutriggerBeamsT3_M6_Chi-Chi_YX_ULS_1,M6,Chi-Chi,YX,1,Braces,Shortening over the limit,brace_shortening,0.0899,13,1242
 OutriggerBeamsT3_M6_Chi-Chi_YX_ULS_1,M6,Chi-Chi,YX,1,Braces,Extension over the limit,brace_extension,0.0,25,1308
 OutriggerBeamsT3_M6_Chi-Chi_YX_ULS_1,M6,Chi-Chi,YX,1,Dampers,"Force over the rating, with margins",damper_force,0.74694,25,Y
-OutriggerBeamsT3_M6_Chi-Chi_YX_ULS_1,M6,Chi-Chi,YX,1,Dampers,"Stroke over the rating, with margins",damper_stroke,0.30225,25,Y
+OutriggerBeamsT3_M6_Chi-Chi_YX_ULS_1,M6,Chi-Chi,YX,1,Dampers,"Stroke over the rating, with margins",damper_stroke,0.30225,13,Y
 OutriggerBeamsT3_M6_Chi-Chi_YX_ULS_1,M6,Chi-Chi,YX,1,Storeys,Drift over 2.5 %,drift,0.34078,16,Y
 OutriggerBeamsT3_M0_Northridge_YX_ULS_1,M0,Northridge,YX,1,Beams,Strain of the confined concrete,beam_core,0.31854,14,330
 OutriggerBeamsT3_M0_Northridge_YX_ULS_1,M0,Northridge,YX,1,Beams,Shear and torsion over the real strength of the hoops,beam_shear_expected,0.72393,22,471
@@ -627,5 +627,5 @@ OutriggerBeamsT3_M6_Chi-Chi_XY_ULS_1,M6,Chi-Chi,XY,1,Coupling beams,Rotation ove
 OutriggerBeamsT3_M6_Chi-Chi_XY_ULS_1,M6,Chi-Chi,XY,1,Braces,Shortening over the limit,brace_shortening,0.0,25,1308
 OutriggerBeamsT3_M6_Chi-Chi_XY_ULS_1,M6,Chi-Chi,XY,1,Braces,Extension over the limit,brace_extension,0.0,25,1308
 OutriggerBeamsT3_M6_Chi-Chi_XY_ULS_1,M6,Chi-Chi,XY,1,Dampers,"Force over the rating, with margins",damper_force,0.79572,25,Y
-OutriggerBeamsT3_M6_Chi-Chi_XY_ULS_1,M6,Chi-Chi,XY,1,Dampers,"Stroke over the rating, with margins",damper_stroke,0.24731,25,Y
+OutriggerBeamsT3_M6_Chi-Chi_XY_ULS_1,M6,Chi-Chi,XY,1,Dampers,"Stroke over the rating, with margins",damper_stroke,0.24731,13,Y
 OutriggerBeamsT3_M6_Chi-Chi_XY_ULS_1,M6,Chi-Chi,XY,1,Storeys,Drift over 2.5 %,drift,0.33109,8,X

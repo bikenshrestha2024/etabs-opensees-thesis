@@ -30,14 +30,15 @@ def design_force(force_kN, card):
     return max(abs(force_kN), PROPERTY_MARGIN * card["Cd"] * (SPEED_SCENARIO * piston_speed(force_kN, card)) ** card["alpha"])
 
 
-def _row(layout, axis, legs, card, source, *, peak_force, peak_stroke, force, stroke, eligible=True):
+def _row(layout, axis, legs, card, source, *, peak_force, peak_stroke, force, stroke, eligible=True, force_storey=None, stroke_storey=None):
     checks = dict(FORCE_ABOVE_RATING=force / FORCE_LIMIT, STROKE_ABOVE_RATING=stroke / STROKE_LIMIT)
     return dict(
         layout=layout, axis=axis, z_m=None, storey=" and ".join(map(str, sorted({leg["storey"] for leg in legs}))), legs=len(legs), Cd=card["Cd"], alpha=card["alpha"],
         K_kN_m=card["K"], demand_from=source, peak_force_kN=peak_force, peak_stroke_mm=peak_stroke, design_force_kN=force, rated_force_kN=FORCE_LIMIT,
         design_stroke_mm=stroke, rated_stroke_mm=STROKE_LIMIT, force_use=force / FORCE_LIMIT, stroke_use=stroke / STROKE_LIMIT, use=max(checks.values()),
         beam_pull_each_side_kN=force * RUN / LEG_LENGTH, floor_steel_mm2=force * RUN / LEG_LENGTH * 1e3 / (.87 * 500), post_axial_kN=force * RISE / LEG_LENGTH,
-        reason=";".join([k for k, v in checks.items() if v > 1] + ([] if eligible else ["NOT_ELIGIBLE_IN_STUDY"])))
+        reason=";".join([k for k, v in checks.items() if v > 1] + ([] if eligible else ["NOT_ELIGIBLE_IN_STUDY"])),
+        force_storey=force_storey, stroke_storey=stroke_storey)
 
 
 def demand_rows(layout, devices, demand, source):
@@ -45,6 +46,7 @@ def demand_rows(layout, devices, demand, source):
 
     Two legs meet at the middle of a beam. Under sway one pushes and the other pulls, so their horizontal parts add and each half of
     the beam takes the horizontal part of one leg. The vertical part of a leg goes to the joint at its foot.
+    ``force_storey`` and ``stroke_storey`` name the storey of each largest value, because M6 has dampers in storeys 13 and 25.
     [REF docs/source/components/sections/damper_sizing.py.md]
     """
     missing = [d["tag"] for d in devices if d["tag"] not in demand]
@@ -54,9 +56,11 @@ def demand_rows(layout, devices, demand, source):
     for axis in sorted({d["axis"] for d in devices}):
         legs = [d for d in devices if d["axis"] == axis]
         hard = max(legs, key=lambda d: design_force(demand[d["tag"]][0], d["parameters"]))
-        force, stroke = demand[hard["tag"]][0], 1e3 * max(demand[d["tag"]][1] for d in legs)
+        longest = max(legs, key=lambda d: demand[d["tag"]][1])
+        force, stroke = demand[hard["tag"]][0], 1e3 * demand[longest["tag"]][1]
         rows.append(_row(layout, axis, legs, hard["parameters"], source, peak_force=force, peak_stroke=stroke,
-                         force=design_force(force, hard["parameters"]), stroke=SPEED_SCENARIO * stroke + ALLOWANCE))
+                         force=design_force(force, hard["parameters"]), stroke=SPEED_SCENARIO * stroke + ALLOWANCE,
+                         force_storey=hard["storey"], stroke_storey=longest["storey"]))
     return rows
 
 

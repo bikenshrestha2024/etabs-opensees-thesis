@@ -34,4 +34,4 @@ brace_fracture,Braces,Way from the longest to the shortest state,18.659294833,15
 brace_tension,Braces,Tension,8440.614233,8375.98866929496,kN,1.0077155743944528,13,1243,side value,Yield strength. The extension decides
 brace_compression,Braces,Compression,8165.73241,7523.033350138221,kN,1.085430840187618,13,1290,side value,Buckling strength. The shortening decides
 damper_force,Dampers,Force with the design margins,2240.817868219017,3000.0,kN,0.7469392894063389,25,Y,decides,Assumed rating
-damper_stroke,Dampers,Stroke with the design margins,37.78087544441958,125.0,mm,0.3022470035553566,25,Y,decides,Assumed rating
+damper_stroke,Dampers,Stroke with the design margins,37.78087544441958,125.0,mm,0.3022470035553566,13,Y,decides,Assumed rating

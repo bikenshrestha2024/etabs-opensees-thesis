@@ -41,7 +41,7 @@ Accepted steps 1,716. Inherent damping 2.5 %. The times start at the first secon
 | Braces | Shortening after buckling (mm) | 0 | 50.3 | **0.00** | Storey 25, 1308 | ANSI/AISC 342-22 Table C3.4, p. 38, life safety. Deformation check of NBC 105:2025 §9.3.3.2, p. 48 |
 | Braces | Extension after yield (mm) | 0 | 33.6 | **0.00** | Storey 25, 1308 | ANSI/AISC 342-22 Table C3.4, p. 39, life safety. Deformation check of NBC 105:2025 §9.3.3.2, p. 48 |
 | Dampers | Force with the design margins (kN) | 2,387 | 3,000 | **0.80** | Storey 25, Y | Assumed rating |
-| Dampers | Stroke with the design margins (mm) | 30.9 | 125 | **0.25** | Storey 25, Y | Assumed rating |
+| Dampers | Stroke with the design margins (mm) | 30.9 | 125 | **0.25** | Storey 13, Y | Assumed rating |
 
 ## Side values
 

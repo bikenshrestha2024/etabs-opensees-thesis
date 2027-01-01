@@ -62,6 +62,7 @@ The values of a run are kept beside it in `Record_Demands.json`, so a second cal
 User rule of 31 December 2026: every factor of a nonlinear run is given with the strength that the member really has. Bending and axial force use the confined concrete of the model, steel uses its real yield strength, and a member that may yield is judged by its strain or its rotation. The unconfined design strength belongs to the linear checks and appears in a nonlinear report only as a named reference.
 
 - `expected_shear_strengths` gives the hoops at yield and decides for the shear of beams and columns. `shear_strengths` keeps the design strength with safety factors as a named reference (`side` in `CHECKS`). A design saved without its steel grade keeps the lower design strength on both rows. Hoops do not raise the shear strength of concrete in the codes, so no confined value is given for shear.
+- `damper_demands` gives the largest force and stroke of the dampers, each with the storey where it happened.
 - `plate_strains` reads the vertical strain of the plate layer in every accepted step.
 - `concrete_share` subtracts the plate force from the pier force at the same moment. A run without saved plate forces has no row.
 

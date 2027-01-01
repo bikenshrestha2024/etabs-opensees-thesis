@@ -30,6 +30,23 @@ def test_one_row_per_direction_with_the_hardest_worked_leg():
     assert x["post_axial_kN"] == pytest.approx(x["design_force_kN"] * 3.8 / sizing.LEG_LENGTH)
 
 
+def test_dampers_in_two_storeys_name_the_storey_of_each_largest_value(tmp_path):
+    """In M6 the largest force can be at the cap level and the largest stroke at the outrigger level."""
+    from components.nonlinear_time_history.record_demands import damper_demands
+
+    legs = [dict(leg, axis="Y", storey=storey) for leg, storey in zip(_legs(), (13, 13, 25, 25))]
+    row, = sizing.demand_rows("M6", legs, {700: (1396., .0161), 701: (1300., .010), 702: (1869., .0155), 703: (1700., .009)}, "past run")
+    assert (row["storey"], row["force_storey"], row["stroke_storey"]) == ("13 and 25", 25, 13)
+    result = tmp_path / "NONLINEAR_RC" / "XY"
+    result.mkdir(parents=True)
+    (tmp_path / "Inputs.json").write_text(json.dumps(dict(layout="M6", devices=legs, plan=dict(event="Chi-Chi", orientation="XY", limit_state="ULS"))), encoding="utf-8")
+    (result / "Device_Demand_Summary.csv").write_text(
+        "element_tag,peak_force_kN,peak_displacement_m\n700,1396,0.0161\n701,1300,0.010\n702,1869,0.0155\n703,1700,0.009\n", encoding="utf-8")
+    force, stroke = damper_demands(tmp_path)
+    assert force[:3] == ("damper_force", "25", "Y") and force[3:] == (pytest.approx(row["design_force_kN"]), 3000)
+    assert stroke[:3] == ("damper_stroke", "13", "Y") and stroke[3:] == (pytest.approx(1.3 * 16.1 + 10), 125)
+
+
 def test_a_leg_without_a_recorded_force_stops_the_table():
     with pytest.raises(ValueError, match="703"):
         sizing.demand_rows("M2", _legs(), {700: (1., 0.), 701: (1., 0.), 702: (1., 0.)}, "past run")
