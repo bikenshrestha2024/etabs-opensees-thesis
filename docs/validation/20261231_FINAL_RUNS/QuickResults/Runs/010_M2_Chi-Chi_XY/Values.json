@@ -1,0 +1,48 @@
+{
+ "edition": 2,
+ "record_s": 89.99,
+ "layout": "M2",
+ "event": "Chi-Chi",
+ "direction": "XY",
+ "part": 1,
+ "full_record": false,
+ "start_s": 34.875,
+ "length_s": 4.0,
+ "accepted_steps": 1676,
+ "damping_percent": 2.5,
+ "model_sha256": "167d86f4dc1cda28daed6b55414124279a28734b043e32d4258ff7577efc2f23",
+ "highest_use": 0.7494,
+ "highest_check": "damper_force",
+ "above": [],
+ "top_X_mm": 544.8,
+ "top_X_at_s": 2.307,
+ "drift_X_percent": 0.7774,
+ "base_shear_X_kN": 62607,
+ "top_Y_mm": 518.3,
+ "top_Y_at_s": 3.37,
+ "drift_Y_percent": 0.764,
+ "base_shear_Y_kN": 61323,
+ "wall_storey_use": 0.479,
+ "wall_pier_use": 0.548,
+ "coupling_rotation_rad": 0.01054,
+ "members": "All deciding checks inside their limits",
+ "archive": {
+  "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/final_M2_Chi-Chi_XY_1.zip",
+  "sha256": "46741dfa80923b2d01bca6fa814997bf44004337d11d382540d478719679dbde",
+  "bytes": 117386109
+ },
+ "reports": [
+  {
+   "kind": "Excel workbook",
+   "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/Final_010_M2_Chi-Chi_XY_Results_df6858.xlsx",
+   "sha256": "df6858267136c035d4467deeb70128c31d8ddc6ae7529d49c7c986f0c278a205",
+   "bytes": 7290950
+  },
+  {
+   "kind": "Word report",
+   "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/Final_010_M2_Chi-Chi_XY_Results_e56365.docx",
+   "sha256": "e56365c018e76a39e030b7afeba49f82e0be2be55d605e5275b8dec62fbdef4f",
+   "bytes": 3174408
+  }
+ ]
+}

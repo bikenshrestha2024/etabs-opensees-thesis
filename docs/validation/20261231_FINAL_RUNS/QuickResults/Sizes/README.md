@@ -1,6 +1,6 @@
 # Results for the final sizes, M0 to M6
 
-**23 of 133 short runs are finished. Every member is inside its limit so far. A ratio of 1.00 is the limit.**
+**24 of 133 short runs are finished. Every member is inside its limit so far. A ratio of 1.00 is the limit.**
 
 ## Sizes and D/C ratios
 
@@ -43,6 +43,7 @@
 | M1 | Chi-Chi | XY | 1 | new | 4.0 | 533 | 510 | 0.81 | 0.76 | 66,219 | 61,336 | 0.67 | Shear walls: residual shear in RC and jamb links over the RC reference |
 | M2 | Chi-Chi | XY | 1 | new | 4.0 | 545 | 518 | 0.78 | 0.76 | 62,607 | 61,323 | 0.75 | Dampers: force over the rating, with margins |
 | M3 | Chi-Chi | XY | 1 | new | 4.0 | 527 | 503 | 0.85 | 0.75 | 68,117 | 60,839 | 0.67 | Shear walls: residual shear in RC and jamb links over the RC reference |
+| M4 | Chi-Chi | XY | 1 | new | 4.0 | 541 | 510 | 0.83 | 0.74 | 65,910 | 60,490 | 0.69 | Dampers: force over the rating, with margins |
 
 ## Gravity, ESM and MRSM
 
@@ -63,7 +64,7 @@
 | M6 | ULS | 2.33 | 30,468 | 28,597 | 2.5 | 0.67 | 1.15 | 523 | 818 | 0.54 | 0.69 | 413 | 531 | 0.98 | 0.58 | 0.90 | 0.90 | 0.91 | 0.71 | 0.46 |
 | M6 | SLS | 2.01 | 29,077 | 23,355 | 0.6 | 0.13 | 0.20 | 102 | 142 | 0.11 | 0.14 | 82 | 107 | — | — | — | — | — | — | 0.33 |
 
-## Members in the 23 finished runs
+## Members in the 24 finished runs
 
 **Every member is inside its limit.**
 
