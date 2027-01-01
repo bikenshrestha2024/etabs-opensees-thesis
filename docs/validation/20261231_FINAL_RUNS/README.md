@@ -86,7 +86,7 @@ Tables: [Members.csv](Members.csv), [Strengths.csv](Strengths.csv), [Settings.cs
 
 The [results page](QuickResults/Sizes/README.md) has the top displacement, the largest drift, the base shear and the highest D/C ratio of every finished run, the same values of ESM and MRSM, and one line for each member size with the decision. The third tab of the form shows them ([guide](../../source/components/ui/size_results.py.md)). Excel and Word are in [EARTHQUAKE_SETS](../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/FINAL_RUNS/EARTHQUAKE_SETS/).
 
-The publisher adds every finished run by itself. `check_runs.py` compares the members of a run with their limits, and `size_report.py` adds the response and writes tables, pictures, Excel and Word. Both only read the run folders. A size stays as long as no check is over 1.00. If one goes over, its bars change first, then its size, in all seven layouts.
+The publisher adds every finished run by itself. `check_runs.py` compares the members of a run with their limits. Its list has every check that decides in the report of a run. Since 1 January 2027 that includes six wall checks that stood only in the run reports: shear of all walls of one direction, shear of a whole wall, strain of the diagonal concrete and of the horizontal bars, shear angle, and the least horizontal steel. Then `size_report.py` adds the response and writes tables, pictures, Excel and Word. Both only read the run folders. A size stays as long as no check is over 1.00. If one goes over, its bars change first, then its size, in all seven layouts.
 
 ## Start, pause, results
 

@@ -220,10 +220,32 @@ def test_every_finished_run_gets_its_joints(tmp_path, monkeypatch):
     check_runs.write(tmp_path / "published/Checks.csv", [row, columns, walls], check_runs.FIELDS)
     monkeypatch.setattr(column_runs, "finished", lambda outputs, place: [dict(job="a", place=place)] if place == check_runs.PLACES[1] else [])
     monkeypatch.setattr(check_runs, "joints_of", lambda tops: [dict(use=.46, storey=13, member="1023", direction="Y") for _ in tops])
+    monkeypatch.setattr(check_runs, "walls_of", lambda tops: [[dict(check="wall_shear_storey", use=.58, storey=6, member="All Y walls")] for _ in tops])
     kept = check_runs.update(tmp_path, tmp_path / "new")
-    assert [r["member"] for r in kept] == ["Beams", "Columns", "Joints", "Shear walls"]
+    assert [r["member"] for r in kept] == ["Beams", "Columns", "Joints", "Shear walls", "Shear walls"]
+    assert (kept[4]["check"], kept[4]["use"], kept[4]["place"]) == ("wall_shear_storey", .58, "All Y walls")
     assert kept[2]["check"] == "joint_shear" and kept[2]["use"] == .46 and kept[2]["event"] == "Gorkha" and kept[2]["place"] == "1023 Y"
     assert check_runs.update(tmp_path, tmp_path / "new") == check_runs.saved(tmp_path / "new/Checks.csv")                 # nothing is read twice
+
+
+def test_the_results_hold_every_check_that_decides_in_a_run_report():
+    """Six wall checks decided in the report of a run but not in the results, so a member could fail there unseen."""
+    import importlib.util
+
+    from components.nonlinear_time_history.record_demands import CHECKS
+    from components.ui import size_results
+
+    folder = Path(nonlinear_queue.__file__).parents[1]
+    sys.path[:0] = [str(folder / "20261231_FINAL_RUNS"), str(folder / "20261230_CONFINED_STRENGTH"), str(folder / "20261231_NONLINEAR_STRENGTH")]
+    spec = importlib.util.spec_from_file_location("final_check_runs", folder / "20261231_FINAL_RUNS/check_runs.py")
+    check_runs = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(check_runs)
+    held = [check for _, _, check in check_runs.measures()]
+    assert len(held) == len(set(held)) and {k for k, c in CHECKS.items() if not c.side} <= set(held) | {"joint_shear"}
+    published = size_results.read(size_results.FOLDER)["Checks"]
+    for run in {r["run"] for r in published}:
+        mine = {r["check"] for r in published if r["run"] == run}
+        assert {k for k, c in CHECKS.items() if not c.side and c.member == "Walls"} <= mine, run
 
 
 def test_column_cages_are_known_by_their_bars_and_every_interval_is_read(tmp_path):

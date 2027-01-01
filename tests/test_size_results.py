@@ -217,3 +217,11 @@ def test_excel_and_word_name_the_clause_of_every_check(tmp_path, script):
     assert len(rows) >= len(check_sources.SOURCES) and {r["source"] for r in check_sources.rows()} <= {r[3] for r in rows}
     words = "\n".join(c.text for t in Document(word).tables for row in t.rows for c in row.cells)
     assert all(r["source"] in words for r in check_sources.rows()) and "10.1193/080118EQS193M" in words
+
+
+def test_the_picture_by_layout_names_every_check_in_full():
+    """The names were cut, as in "shear and torsion over the real …"."""
+    data = sizes.read(sizes.FOLDER)
+    names = [t.get_text() for t in sizes.figure(data, sizes.VIEWS[2]).axes[0].get_yticklabels()]
+    assert names and not any("…" in n for n in names) and "Shear walls: shear of all walls of one direction" in names
+    assert len(names) == len(set(names)) == len({(r["member"], r["check"]) for r in data["Checks"]})

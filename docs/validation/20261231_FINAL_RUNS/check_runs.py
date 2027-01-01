@@ -4,8 +4,8 @@
 
 Every finished run is read once and its values are kept in ``QuickResults/Sizes/Checks.csv``. ``Results.csv`` beside it has one row for each check with the
 largest value of every earthquake and direction. ``size_report.py`` adds the response of the runs and the sizes. A value of 1 is the limit. Concrete counts with its hoops, steel with its real yield
-strength, and a member that may yield is judged by strain or rotation. The checks are those of the first seven runs (``review_runs.MEASURES``), and the shear
-of every beam-column joint from the saved forces (``joint_shear.py``).
+strength, and a member that may yield is judged by strain or rotation. The checks are those of the first seven runs (``review_runs.MEASURES``), the other wall
+checks that decide in the report of a run (``WALLS``), and the shear of every beam-column joint from the saved forces (``joint_shear.py``).
 [REF docs/validation/20261231_NONLINEAR_STRENGTH/README.md; docs/validation/20261230_CONFINED_STRENGTH/README.md]
 """
 from __future__ import annotations
@@ -22,6 +22,10 @@ sys.path[:0] = [str(ROOT), str(HERE), str(HERE.parent / "20261231_NONLINEAR_STRE
 FOLDER = HERE / "QuickResults/Sizes"
 PLACES = "OutriggerBeams/T3/Critical", "OutriggerBeams/T3/Nonlinear_M0_M6"       # the first seven runs, and the queue
 JOINTS = "Joints", "Shear over the strength of the joint concrete and its hoops", "joint_shear"
+WALLS = (                                                                     # with the limits of record_demands.CHECKS
+    ("Shear walls", "Shear of all walls of one direction, with safety factors", "wall_shear_storey"), ("Shear walls", "Shear of the whole wall over its expected strength", "wall_shear_strength"),
+    ("Shear walls", "Strain of the diagonal concrete over 0.0035", "wall_shear_struts"), ("Shear walls", "Strain of the horizontal bars over yield", "wall_shear_bars"),
+    ("Shear walls", "Shear angle of the piers over 0.60 %", "wall_shear_angle"), ("Shear walls", "Least horizontal steel over the steel in place", "wall_bars"))
 FIELDS = "run", "layout", "event", "direction", "part", "member", "compared", "check", "use", "storey", "place"
 
 
@@ -31,6 +35,14 @@ def saved(path):
         return []
     with path.open(encoding="utf-8", newline="") as source:
         return [dict(r, use=float(r["use"])) for r in csv.DictReader(source)]
+
+
+def measures():
+    """Every check of the results in its order. Each one that decides in the report of a run is here, so none can fail unseen."""
+    import review_runs
+
+    last = max(k for k, m in enumerate(review_runs.MEASURES) if m[0] == "Shear walls") + 1
+    return (*review_runs.MEASURES[:last], *WALLS, *review_runs.MEASURES[last:])
 
 
 def largest(rows, measures, columns):
@@ -110,11 +122,25 @@ def joints_of(tops):
         return list(pool.map(joint, tops))
 
 
+def walls(top):
+    """All checks of the report of one run. ``top`` is the folder of the run with Finished.json."""
+    from components.nonlinear_time_history import record_demands, result_book
+    from components.nonlinear_time_history.bar_pack import design_rows, linear_results
+
+    folder = Path(top) / json.loads((Path(top) / "Finished.json").read_bytes())["run"]
+    return record_demands.member_rows(result_book.load_run(folder), design_rows(json.loads((folder / "Reinforcement_Design.json").read_bytes()), linear_results(folder)))
+
+
+def walls_of(tops):
+    """``walls`` for several runs at a time."""
+    with ProcessPoolExecutor(4) as pool:
+        return list(pool.map(walls, tops))
+
+
 def update(outputs, folder=FOLDER):
     """Read the runs that are new and write both tables into ``folder``. The published rows are the start of a new folder. Gives all rows."""
     import column_runs
     import confined_columns as cc
-    import review_runs
 
     outputs = Path(outputs).resolve()
     kept = max(saved(folder / "Checks.csv"), saved(FOLDER / "Checks.csv"), key=len)
@@ -138,14 +164,19 @@ def update(outputs, folder=FOLDER):
             checks = list(pool.map(read, [outputs / r["place"] / "Runs" / r["job"] / "Finished.json" for r in new]))
         for r, columns, rows in zip(new, ends, checks, strict=True):
             part = r["job"].rsplit("_", 1)[1]
-            kept += [dict(run=r["job"], layout=r["layout"], event=r["event"], direction=r["axis"], part=part, **row) for row in largest(rows, review_runs.MEASURES, cc.run_row(r["job"], columns))]
+            kept += [dict(run=r["job"], layout=r["layout"], event=r["event"], direction=r["axis"], part=part, **row) for row in largest(rows, measures(), cc.run_row(r["job"], columns))]
     jointed = {r["run"] for r in kept if r["check"] == JOINTS[2]}
     late = [r for r in finished if r["job"] not in jointed]
     for r, top in zip(late, joints_of([outputs / r["place"] / "Runs" / r["job"] for r in late]) if late else (), strict=True):
         same = next(k for k in kept if k["run"] == r["job"])
         kept.append({k: same[k] for k in FIELDS[:5]} | dict(zip(("member", "compared", "check"), JOINTS)) | dict(use=round(top["use"], 5), storey=str(top["storey"]), place=f"{top['member']} {top['direction']}"))
-    runs, order = list(dict.fromkeys(r["run"] for r in kept)), [m[2] for m in review_runs.MEASURES]
-    order.insert(max(k for k, m in enumerate(review_runs.MEASURES) if m[0] == "Columns") + 1, JOINTS[2])
+    walled = {r["run"] for r in kept if r["check"] == WALLS[0][2]}
+    late = [r for r in finished if r["job"] not in walled]
+    for r, rows in zip(late, walls_of([outputs / r["place"] / "Runs" / r["job"] for r in late]) if late else (), strict=True):
+        same = next(k for k in kept if k["run"] == r["job"])
+        kept += [{k: same[k] for k in FIELDS[:5]} | dict(row, storey=str(row["storey"])) for row in largest(rows, WALLS, {})]
+    runs, order = list(dict.fromkeys(r["run"] for r in kept)), [m[2] for m in measures()]
+    order.insert(max(k for k, m in enumerate(measures()) if m[0] == "Columns") + 1, JOINTS[2])
     kept.sort(key=lambda r: (runs.index(r["run"]), order.index(r["check"])))
     if kept:
         folder.mkdir(parents=True, exist_ok=True)

@@ -125,22 +125,30 @@ def _gap(
     }
 
 
-# Two checks need the whole history and all members together. size_report.py writes them beside the queue after every finished run.
+# Three checks need the whole history and all members together. size_report.py writes them beside the queue after every finished run.
 _MEASURED = {
     "both_axes_use": ("Columns", "Axial force with bending in both directions", "Axial and biaxial interaction",
                       "Confined strength of the column, NBC 105:2025 Annex A §4.2, p. 65, and ACI 318-25 §A.11.3.2, p. 630. Every saved step counts"),
+    "axial_use": ("Columns", "Axial force over 0.80 P0", "Axial force over 0.80 P0",
+                  "Largest axial force of a column without confinement, ACI 318-25 §22.4.2, p. 440. Every saved step counts"),
     "joint_shear": ("Joints", "Shear of the beam-column joint", "Joint demand",
                     "Concrete of the joint and its hoops, NBC 105:2025 Annex A §4.4.1, pp. 70–72. Every saved step counts"),
 }
 
 
-def _measured(folder):
-    """Column bending in both directions and joint shear of this run, or a gap until the results are written."""
+# It is a comparison in the report of a run. The results judge it, so the form does too.
+_ALSO_DECIDES = frozenset({"wall_concrete_share"})
+
+
+def _measured(folder, seen):
+    """The checks of this run that its report does not have, from the results of all runs, or a gap until they are written."""
+    from components.nonlinear_time_history.record_demands import CHECKS
     from components.ui import size_results
 
     place = folder.parents[2].with_name(Path(size_results.QUEUE).name) / "Results"
     found = {r["check"]: r for r in size_results.read(place)["Checks"] if r["run"] == folder.parent.name}
-    for key, (member, title, before, basis) in _MEASURED.items():
+    later = {k: (CHECKS[k].member, CHECKS[k].title, CHECKS[k].title, CHECKS[k].basis) for k in sorted(_LATER_CHECKS - seen) if not CHECKS[k].side or k in _ALSO_DECIDES}
+    for key, (member, title, before, basis) in {**_MEASURED, **later}.items():
         row = found.get(key)
         if not row:
             yield _gap(before, member)
@@ -189,7 +197,7 @@ _EARLIER_SHEAR = {
 
 
 def _roles(rows, specs):
-    """A report keeps the roles of the day it was written."""
+    """The roles that a report was written with. They check the file. The form judges by the rule of today."""
     declared = {(r["check"], r["basis"]) for r in rows}
     return {k: s._replace(side=_EARLIER_SHEAR[k][0], basis=_EARLIER_SHEAR[k][1])
             if k in _EARLIER_SHEAR and (f"{s.member}: {s.title}", _EARLIER_SHEAR[k][1]) in declared else s for k, s in specs.items()}
@@ -214,6 +222,8 @@ def _catalogue(rows):
 
 
 def _checks(rows, layout, drift, catalogue):
+    from components.nonlinear_time_history import record_demands
+
     expected = {
         f"{spec.member}: {spec.title}": (key, spec) for key, spec in catalogue.items()
     }
@@ -257,9 +267,11 @@ def _checks(rows, layout, drift, catalogue):
                 "CSV drift against final record",
             )
         seen.add(key)
+        now = record_demands.CHECKS[key] if key in _EARLIER_SHEAR else spec            # the rule of today for every run
+        side = now.side and key not in _ALSO_DECIDES
         if ratio == 1:
             status = "ROUND"
-        elif spec.side:
+        elif side:
             status = "REVIEW" if ratio > 1 else "REFERENCE"
         else:
             status = "OVER" if ratio > 1 else "WITHIN"
@@ -270,11 +282,11 @@ def _checks(rows, layout, drift, catalogue):
             "status": status,
             "ratio": row["use"],
             "location": f"S{row['storey']} / {row['member']}",
-            "basis": f"{'Reference' if spec.side else 'Screen'} · {row['demand']} / {row['limit']} {spec.unit} · {spec.basis}",
+            "basis": f"{'Reference' if side else 'Screen'} · {row['demand']} / {row['limit']} {spec.unit} · {now.basis}",
         }
     _check("drift" in seen, "CSV identity")
     for key, spec in expected.values():
-        if spec.member not in absent:
+        if spec.member not in absent and key not in _LATER_CHECKS:                     # those come from the results
             yield dict(_gap(spec.title, spec.member), key=key)
     for member in sorted(absent):
         yield {
@@ -319,7 +331,7 @@ def read(folder):
     else:
         rows = [_gap("Member checks pending")]
     rows.extend(_gap(name, "Missing table") for name in report["missing"])
-    rows.extend(_measured(folder))
+    rows.extend(_measured(folder, {r.get("key") for r in rows if r["status"] != "GAP"}))
     files = {}
     for path in (excel, word):
         if path.name in report["files"] and path.is_file() and path.stat().st_size:

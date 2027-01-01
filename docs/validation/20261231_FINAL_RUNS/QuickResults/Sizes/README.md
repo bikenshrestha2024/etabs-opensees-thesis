@@ -18,7 +18,7 @@
 
 ## Drift, displacement, base shear
 
-| Layout | Earthquake | Way | Part | Bars | Seconds | Top X (mm) | Top Y (mm) | Drift X (%) | Drift Y (%) | Base shear X (kN) | Base shear Y (kN) | Highest D/C | Of |
+| Layout | Earthquake | Direction | Part | Bars | Seconds | Top X (mm) | Top Y (mm) | Drift X (%) | Drift Y (%) | Base shear X (kN) | Base shear Y (kN) | Highest D/C | Of |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | M0 | Loma Prieta | XY | 1 | earlier | 5.5 | 534 | 656 | 0.81 | 0.94 | 59,630 | 70,556 | 0.75 | Shear walls: residual shear in RC and jamb links over the RC reference |
 | M4 | Loma Prieta | XY | 1 | earlier | 5.5 | 502 | 632 | 0.72 | 0.91 | 62,092 | 75,333 | 0.74 | Shear walls: residual shear in RC and jamb links over the RC reference |
@@ -79,6 +79,12 @@
 | Shear walls | Vertical bar strain over 0.01 | **0.22** | M3 Northridge YX | 1 |
 | Shear walls | Shear of one pier, plate alone, with safety factors | **0.85** | M3 Chi-Chi YX | 13 |
 | Shear walls | Residual shear in RC and jamb links over the RC reference | **0.76** | M3 Gorkha XY | 6 |
+| Shear walls | Shear of all walls of one direction, with safety factors | **0.62** | M3 Chi-Chi YX | 13 |
+| Shear walls | Shear of the whole wall over its expected strength | **0.59** | M3 Chi-Chi YX | 13 |
+| Shear walls | Strain of the diagonal concrete over 0.0035 | **0.59** | M0 Loma Prieta XY | 1 |
+| Shear walls | Strain of the horizontal bars over yield | **0.04** | M0 Loma Prieta XY | 7 |
+| Shear walls | Shear angle of the piers over 0.60 % | **0.10** | M3 Northridge YX | 13 |
+| Shear walls | Least horizontal steel over the steel in place | **0.30** | M0 Loma Prieta XY | 6 |
 | Steel plates | Vertical strain over the wall limits | **0.41** | M0 Loma Prieta XY | 1 |
 | Steel plates | Shear, with safety factor | **0.31** | M5 Gorkha XY | 2 |
 | Coupling beams | Rotation over the start of strength loss | **0.31** | M5 Chi-Chi YX | 4 |

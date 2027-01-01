@@ -34,6 +34,8 @@ PLAIN = {                                                                      #
     "column_shear_expected": "Shear against the hoops", "joint_shear": "Shear in the beam-column joint",
     "wall_core": "Concrete strain at the wall ends", "wall_aci_concrete": "Concrete strain, limit 0.005", "wall_aci_bars": "Strain of the vertical bars, limit 0.01",
     "wall_shear_pier": "Shear of one pier on its steel plate", "wall_concrete_share": "Shear left for the wall concrete",
+    "wall_shear_storey": "Shear of all walls of one direction", "wall_shear_strength": "Shear of the whole wall against its real strength",
+    "wall_shear_struts": "Strain of the diagonal concrete", "wall_shear_bars": "Strain of the horizontal bars", "wall_shear_angle": "Shear angle of a pier", "wall_bars": "Least horizontal bars",
     "plate_strain": "Strain of the steel plate", "plate_shear": "Shear of the steel plate", "coupling_turn": "Rotation", "drift": "Drift, limit 2.5 %",
     "brace_shortening": "Shortening", "brace_extension": "Extension", "damper_force": "Force against the rating", "damper_stroke": "Stroke against the rating",
 }
@@ -245,8 +247,7 @@ def _table_of_uses(ax, names, values):
             ax.text(j, k, f"{v:.2f}", ha="center", va="center", fontsize=7.5, color=RED if v > 1 else "white" if v > .6 else INK, fontweight="bold" if v > 1 else "normal")
         else:
             ax.text(j, k, "–", ha="center", va="center", fontsize=7.5, color=MUTED)
-    short = lambda t: t if len(t) < 47 else t[:45].rsplit(" ", 1)[0] + " …"
-    ax.set_yticks(range(len(names)), [short(f"{m}: {c[0].lower()}{c[1:]}") for m, c in names], fontsize=7.5)
+    ax.set_yticks(range(len(names)), [f"{m}: {c[0].lower()}{c[1:]}" for m, c in names], fontsize=7.5)
     ax.set_xticks(range(7), LAYOUTS)
     ax.tick_params(length=0, colors=INK, labelsize=8, top=True, labeltop=True, bottom=False, labelbottom=False)
     ax.spines[:].set_visible(False)
@@ -266,7 +267,9 @@ def figure(data, view, earthquake=ALL):
     elif view == VIEWS[2]:
         ax = fig.subplots()
         ax.set_title(f"Highest D/C ratio in each layout · {earthquake[0].lower()}{earthquake[1:]}" if earthquake == ALL else f"D/C ratio in each layout · {earthquake}", fontsize=10, fontweight="bold", loc="left", color=INK, pad=22)
-        _table_of_uses(ax, *by_layout(data, earthquake))
+        names, values = by_layout(data, earthquake)
+        plain = {(r["member"], r["compared"]): PLAIN.get(r["check"], r["compared"]) for r in data["Checks"]}       # short enough to stand in full
+        _table_of_uses(ax, [(m, plain[m, c]) for m, c in names], values)
     else:
         axes = fig.subplots(3, 1)
         if view == VIEWS[1]:

@@ -19,4 +19,8 @@ The reader accepts the stored plate declarations for 0.9 Fy and 1.1 Fy separatel
 
 ## Reports from before the real strength rule
 
-Since 31 December 2026 the real strength of the hoops decides for the shear of beams and columns, and the design strength is a reference. The seven first Trial 3 reports were written the other way round. `_EARLIER_SHEAR` holds their wording, and `_roles` gives such a report the roles of the day it was written. Any other wording still stops the reader.
+Since 31 December 2026 the real strength of the hoops decides for the shear of beams and columns, and the design strength is a reference. The seven first Trial 3 reports were written the other way round, and their files stay as they are. `_EARLIER_SHEAR` holds their wording, and `_roles` checks such a file with the roles of the day it was written. Any other wording still stops the reader. The form then judges every run by the present rule.
+
+## One list of checks
+
+Since 1 January 2027 the form and the [Results tab](size_results.py.md) judge a run by the same checks, so both show the same highest value. Before, M1 Gorkha XY had 0.98 in the member review, from the design strength, and 0.77 in the results, from the real strength. A check that the report of a run does not have comes from `Results/Checks.csv` of the queue: axial force over 0.80 P0, bending in both directions, joints, and the later checks of the first reports. The shear that is left for the wall concrete decides in both places.

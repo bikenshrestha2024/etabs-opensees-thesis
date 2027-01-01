@@ -220,7 +220,7 @@ def test_frozen_plate_catalogue_and_mixed_versions(closed):
     _save_rows(path, rows)
     archived = t3.read(closed)
     assert archived["plate_basis"] == "0.9 Fy"
-    assert archived["gaps"] == current["gaps"] - 4
+    assert archived["gaps"] == current["gaps"]                 # a deciding check that the report does not have stays open until the results have it
     assert archived["refs"] == current["refs"] == 1
     assert t3.office(closed, "xlsx").is_file()
     for extra in (plate, dict(plate, check=": ".join(CHECKS["plate_strain"][:2]))):
@@ -233,8 +233,8 @@ def test_frozen_plate_catalogue_and_mixed_versions(closed):
         t3.read(closed)
 
 
-def test_reports_from_before_the_real_strength_rule_keep_their_roles(closed):
-    """The first Trial 3 reports let the design shear strength decide. They stay readable as they were written."""
+def test_reports_from_before_the_real_strength_rule_follow_it_in_the_form(closed):
+    """The first Trial 3 reports let the design shear strength decide. The files stay as they are, and the form judges every run by the same rule."""
     path = t3.report_files(closed)[1]
     with path.open(encoding="utf-8") as source:
         rows = list(csv.DictReader(source))
@@ -245,10 +245,26 @@ def test_reports_from_before_the_real_strength_rule_keep_their_roles(closed):
         old.append(dict(rows[1], check=f"{spec.member}: {spec.title}", decides="no" if side else "yes", basis=basis, unit=spec.unit))
     _save_rows(path, rows + old)
     status = {r.get("key"): r["status"] for r in t3.read(closed)["rows"]}
-    assert status["beam_shear"] == "OVER" and status["beam_shear_expected"] == "REVIEW"
+    assert status["beam_shear"] == "REVIEW" and status["beam_shear_expected"] == "OVER"
     _save_rows(path, rows + [dict(old[0], basis=CHECKS["column_shear"].basis)])
     with pytest.raises(ValueError, match="check basis"):
         t3.read(closed)
+
+
+def test_the_form_and_the_results_judge_a_run_by_the_same_checks(closed):
+    """M1 Gorkha XY had 0.98 as its highest value in one tab and 0.77 in another."""
+    place = closed.parents[2].with_name("Nonlinear_M0_M6") / "Results"
+    place.mkdir(parents=True)
+    fields = "run", "layout", "event", "direction", "part", "member", "compared", "check", "use", "storey", "place"
+    line = dict(run=closed.parent.name, layout="M2", event="Kocaeli", direction="XY", part="1", compared="")
+    with (place / "Checks.csv").open("w", encoding="utf-8", newline="") as target:
+        table = csv.DictWriter(target, fields)
+        table.writeheader()
+        table.writerows(dict(line, member=m, check=c, use=u, storey="6", place="287") for m, c, u in (
+            ("Beams", "beam_shear_expected", "0.66"), ("Columns", "axial_use", "0.70"), ("Shear walls", "wall_concrete_share", "1.20")))
+    rows = {r["key"]: r for r in t3.read(closed)["rows"] if r.get("key")}
+    assert {k: rows[k]["status"] for k in ("beam_shear_expected", "axial_use", "wall_concrete_share")} == dict(beam_shear_expected="WITHIN", axial_use="WITHIN", wall_concrete_share="OVER")
+    assert rows["beam_shear_expected"]["ratio"] == "0.660" and CHECKS["beam_shear_expected"].basis in rows["beam_shear_expected"]["basis"]
 
 
 def test_old_wall_label_does_not_claim_concrete_only(closed):

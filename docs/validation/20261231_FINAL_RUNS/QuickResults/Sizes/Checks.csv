@@ -11,6 +11,12 @@ OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1,M0,Loma Prieta,XY,1,Shear walls,Vertica
 OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1,M0,Loma Prieta,XY,1,Shear walls,Vertical bar strain over 0.01,wall_aci_bars,0.19358,1,6414
 OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1,M0,Loma Prieta,XY,1,Shear walls,"Shear of one pier, plate alone, with safety factors",wall_shear_pier,0.61403,6,"Y12_Z20-24_X6-12, plate alone"
 OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1,M0,Loma Prieta,XY,1,Shear walls,Residual shear in RC and jamb links over the RC reference,wall_concrete_share,0.74739,2,X12_Z4-6.5_X10-14
+OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1,M0,Loma Prieta,XY,1,Shear walls,"Shear of all walls of one direction, with safety factors",wall_shear_storey,0.51046,6,"All Y walls, plate alone"
+OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1,M0,Loma Prieta,XY,1,Shear walls,Shear of the whole wall over its expected strength,wall_shear_strength,0.4251,6,Y12_Z20-24_X6-12
+OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1,M0,Loma Prieta,XY,1,Shear walls,Strain of the diagonal concrete over 0.0035,wall_shear_struts,0.58939,1,9562
+OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1,M0,Loma Prieta,XY,1,Shear walls,Strain of the horizontal bars over yield,wall_shear_bars,0.03885,7,8190
+OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1,M0,Loma Prieta,XY,1,Shear walls,Shear angle of the piers over 0.60 %,wall_shear_angle,0.08148,2,Y12_Z4-8_X6-12
+OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1,M0,Loma Prieta,XY,1,Shear walls,Least horizontal steel over the steel in place,wall_bars,0.29842,6,X6_Z20-22.5_X6-8
 OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1,M0,Loma Prieta,XY,1,Steel plates,Vertical strain over the wall limits,plate_strain,0.40705,1,X12_Z0-2.5_X10-14
 OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1,M0,Loma Prieta,XY,1,Steel plates,"Shear, with safety factor",plate_shear,0.28549,7,X6_Z24-26.5_X10-14
 OutriggerBeamsT3_M0_Loma-Prieta_XY_ULS_1,M0,Loma Prieta,XY,1,Coupling beams,Rotation over the start of strength loss,coupling_turn,0.22147,16,832
@@ -27,6 +33,12 @@ OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,M1,Gorkha,XY,1,Shear walls,Vertical concrete
 OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,M1,Gorkha,XY,1,Shear walls,Vertical bar strain over 0.01,wall_aci_bars,0.16534,1,8927
 OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,M1,Gorkha,XY,1,Shear walls,"Shear of one pier, plate alone, with safety factors",wall_shear_pier,0.69023,6,"Y12_Z20-24_X6-12, plate alone"
 OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,M1,Gorkha,XY,1,Shear walls,Residual shear in RC and jamb links over the RC reference,wall_concrete_share,0.74566,6,X6_Z20-22.5_X10-14
+OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,M1,Gorkha,XY,1,Shear walls,"Shear of all walls of one direction, with safety factors",wall_shear_storey,0.57557,6,"All Y walls, plate alone"
+OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,M1,Gorkha,XY,1,Shear walls,Shear of the whole wall over its expected strength,wall_shear_strength,0.47785,6,Y12_Z20-24_X6-12
+OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,M1,Gorkha,XY,1,Shear walls,Strain of the diagonal concrete over 0.0035,wall_shear_struts,0.4613,1,6426
+OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,M1,Gorkha,XY,1,Shear walls,Strain of the horizontal bars over yield,wall_shear_bars,0.03318,7,8528
+OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,M1,Gorkha,XY,1,Shear walls,Shear angle of the piers over 0.60 %,wall_shear_angle,0.08572,2,Y12_Z4-8_X6-12
+OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,M1,Gorkha,XY,1,Shear walls,Least horizontal steel over the steel in place,wall_bars,0.29842,6,X6_Z20-22.5_X6-8
 OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,M1,Gorkha,XY,1,Steel plates,Vertical strain over the wall limits,plate_strain,0.32436,1,X6_Z0-2.5_X6-8
 OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,M1,Gorkha,XY,1,Steel plates,"Shear, with safety factor",plate_shear,0.28045,2,Y12_Z4-8_X6-12
 OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,M1,Gorkha,XY,1,Coupling beams,Rotation over the start of strength loss,coupling_turn,0.08275,5,718
@@ -45,6 +57,12 @@ OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,M2,Kocaeli,XY,1,Shear walls,Vertical concre
 OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,M2,Kocaeli,XY,1,Shear walls,Vertical bar strain over 0.01,wall_aci_bars,0.18642,1,6414
 OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,M2,Kocaeli,XY,1,Shear walls,"Shear of one pier, plate alone, with safety factors",wall_shear_pier,0.55525,6,"X12_Z20-22.5_X6-8, plate alone"
 OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,M2,Kocaeli,XY,1,Shear walls,Residual shear in RC and jamb links over the RC reference,wall_concrete_share,0.70984,2,X12_Z4-6.5_X10-14
+OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,M2,Kocaeli,XY,1,Shear walls,"Shear of all walls of one direction, with safety factors",wall_shear_storey,0.49664,6,"All X walls, plate alone"
+OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,M2,Kocaeli,XY,1,Shear walls,Shear of the whole wall over its expected strength,wall_shear_strength,0.33658,6,X6_Z20-22.5_X6-18
+OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,M2,Kocaeli,XY,1,Shear walls,Strain of the diagonal concrete over 0.0035,wall_shear_struts,0.53862,1,9562
+OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,M2,Kocaeli,XY,1,Shear walls,Strain of the horizontal bars over yield,wall_shear_bars,0.02987,6,8204
+OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,M2,Kocaeli,XY,1,Shear walls,Shear angle of the piers over 0.60 %,wall_shear_angle,0.06388,6,X6_Z20-22.5_X10-14
+OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,M2,Kocaeli,XY,1,Shear walls,Least horizontal steel over the steel in place,wall_bars,0.29842,6,X6_Z20-22.5_X6-8
 OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,M2,Kocaeli,XY,1,Steel plates,Vertical strain over the wall limits,plate_strain,0.37252,1,X12_Z0-2.5_X10-14
 OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,M2,Kocaeli,XY,1,Steel plates,"Shear, with safety factor",plate_shear,0.25023,2,X6_Z4-6.5_X10-14
 OutriggerBeamsT3_M2_Kocaeli_XY_ULS_1,M2,Kocaeli,XY,1,Coupling beams,Rotation over the start of strength loss,coupling_turn,0.20651,5,718
@@ -63,6 +81,12 @@ OutriggerBeamsT3_M3_Gorkha_XY_ULS_1,M3,Gorkha,XY,1,Shear walls,Vertical concrete
 OutriggerBeamsT3_M3_Gorkha_XY_ULS_1,M3,Gorkha,XY,1,Shear walls,Vertical bar strain over 0.01,wall_aci_bars,0.16827,1,8926
 OutriggerBeamsT3_M3_Gorkha_XY_ULS_1,M3,Gorkha,XY,1,Shear walls,"Shear of one pier, plate alone, with safety factors",wall_shear_pier,0.73852,13,"Y12_Z48-51.8_X6-12, plate alone"
 OutriggerBeamsT3_M3_Gorkha_XY_ULS_1,M3,Gorkha,XY,1,Shear walls,Residual shear in RC and jamb links over the RC reference,wall_concrete_share,0.75871,6,X6_Z20-22.5_X10-14
+OutriggerBeamsT3_M3_Gorkha_XY_ULS_1,M3,Gorkha,XY,1,Shear walls,"Shear of all walls of one direction, with safety factors",wall_shear_storey,0.61403,13,"All Y walls, plate alone"
+OutriggerBeamsT3_M3_Gorkha_XY_ULS_1,M3,Gorkha,XY,1,Shear walls,Shear of the whole wall over its expected strength,wall_shear_strength,0.51128,13,Y12_Z48-51.8_X6-12
+OutriggerBeamsT3_M3_Gorkha_XY_ULS_1,M3,Gorkha,XY,1,Shear walls,Strain of the diagonal concrete over 0.0035,wall_shear_struts,0.47356,1,6426
+OutriggerBeamsT3_M3_Gorkha_XY_ULS_1,M3,Gorkha,XY,1,Shear walls,Strain of the horizontal bars over yield,wall_shear_bars,0.03122,6,8542
+OutriggerBeamsT3_M3_Gorkha_XY_ULS_1,M3,Gorkha,XY,1,Shear walls,Shear angle of the piers over 0.60 %,wall_shear_angle,0.08734,2,Y12_Z4-8_X6-12
+OutriggerBeamsT3_M3_Gorkha_XY_ULS_1,M3,Gorkha,XY,1,Shear walls,Least horizontal steel over the steel in place,wall_bars,0.29842,6,X6_Z20-22.5_X6-8
 OutriggerBeamsT3_M3_Gorkha_XY_ULS_1,M3,Gorkha,XY,1,Steel plates,Vertical strain over the wall limits,plate_strain,0.32993,1,X6_Z0-2.5_X6-8
 OutriggerBeamsT3_M3_Gorkha_XY_ULS_1,M3,Gorkha,XY,1,Steel plates,"Shear, with safety factor",plate_shear,0.28285,2,Y12_Z4-8_X6-12
 OutriggerBeamsT3_M3_Gorkha_XY_ULS_1,M3,Gorkha,XY,1,Coupling beams,Rotation over the start of strength loss,coupling_turn,0.14799,5,718
@@ -81,6 +105,12 @@ OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,M4,Loma Prieta,XY,1,Shear walls,Vertica
 OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,M4,Loma Prieta,XY,1,Shear walls,Vertical bar strain over 0.01,wall_aci_bars,0.17518,1,6414
 OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,M4,Loma Prieta,XY,1,Shear walls,"Shear of one pier, plate alone, with safety factors",wall_shear_pier,0.66399,6,"Y12_Z20-24_X6-12, plate alone"
 OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,M4,Loma Prieta,XY,1,Shear walls,Residual shear in RC and jamb links over the RC reference,wall_concrete_share,0.73608,2,X12_Z4-6.5_X10-14
+OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,M4,Loma Prieta,XY,1,Shear walls,"Shear of all walls of one direction, with safety factors",wall_shear_storey,0.53928,6,"All Y walls, plate alone"
+OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,M4,Loma Prieta,XY,1,Shear walls,Shear of the whole wall over its expected strength,wall_shear_strength,0.45969,6,Y12_Z20-24_X6-12
+OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,M4,Loma Prieta,XY,1,Shear walls,Strain of the diagonal concrete over 0.0035,wall_shear_struts,0.54813,1,9562
+OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,M4,Loma Prieta,XY,1,Shear walls,Strain of the horizontal bars over yield,wall_shear_bars,0.03613,13,9395
+OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,M4,Loma Prieta,XY,1,Shear walls,Shear angle of the piers over 0.60 %,wall_shear_angle,0.08544,2,Y12_Z4-8_X6-12
+OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,M4,Loma Prieta,XY,1,Shear walls,Least horizontal steel over the steel in place,wall_bars,0.29842,6,X6_Z20-22.5_X6-8
 OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,M4,Loma Prieta,XY,1,Steel plates,Vertical strain over the wall limits,plate_strain,0.37889,1,X12_Z0-2.5_X10-14
 OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,M4,Loma Prieta,XY,1,Steel plates,"Shear, with safety factor",plate_shear,0.29033,10,X12_Z36-38.5_X6-8
 OutriggerBeamsT3_M4_Loma-Prieta_XY_ULS_1,M4,Loma Prieta,XY,1,Coupling beams,Rotation over the start of strength loss,coupling_turn,0.17196,4,594
@@ -101,6 +131,12 @@ OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,M5,Gorkha,XY,1,Shear walls,Vertical concrete
 OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,M5,Gorkha,XY,1,Shear walls,Vertical bar strain over 0.01,wall_aci_bars,0.16992,1,8927
 OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,M5,Gorkha,XY,1,Shear walls,"Shear of one pier, plate alone, with safety factors",wall_shear_pier,0.75857,25,"Y12_Z95.8-99.6_X6-12, plate alone"
 OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,M5,Gorkha,XY,1,Shear walls,Residual shear in RC and jamb links over the RC reference,wall_concrete_share,0.72671,6,X6_Z20-22.5_X10-14
+OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,M5,Gorkha,XY,1,Shear walls,"Shear of all walls of one direction, with safety factors",wall_shear_storey,0.61344,25,"All Y walls, plate alone"
+OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,M5,Gorkha,XY,1,Shear walls,Shear of the whole wall over its expected strength,wall_shear_strength,0.52516,25,Y12_Z95.8-99.6_X6-12
+OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,M5,Gorkha,XY,1,Shear walls,Strain of the diagonal concrete over 0.0035,wall_shear_struts,0.46273,1,6426
+OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,M5,Gorkha,XY,1,Shear walls,Strain of the horizontal bars over yield,wall_shear_bars,0.03049,7,8528
+OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,M5,Gorkha,XY,1,Shear walls,Shear angle of the piers over 0.60 %,wall_shear_angle,0.09685,2,Y12_Z4-8_X6-12
+OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,M5,Gorkha,XY,1,Shear walls,Least horizontal steel over the steel in place,wall_bars,0.29842,6,X6_Z20-22.5_X6-8
 OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,M5,Gorkha,XY,1,Steel plates,Vertical strain over the wall limits,plate_strain,0.32329,1,X6_Z0-2.5_X6-8
 OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,M5,Gorkha,XY,1,Steel plates,"Shear, with safety factor",plate_shear,0.30992,2,Y12_Z4-8_X6-12
 OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,M5,Gorkha,XY,1,Coupling beams,Rotation over the start of strength loss,coupling_turn,0.19354,5,718
@@ -119,6 +155,12 @@ OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Shear walls,Vertical concrete
 OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Shear walls,Vertical bar strain over 0.01,wall_aci_bars,0.1703,1,8926
 OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Shear walls,"Shear of one pier, plate alone, with safety factors",wall_shear_pier,0.6941,6,"Y12_Z20-24_X6-12, plate alone"
 OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Shear walls,Residual shear in RC and jamb links over the RC reference,wall_concrete_share,0.7031,6,X6_Z20-22.5_X10-14
+OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Shear walls,"Shear of all walls of one direction, with safety factors",wall_shear_storey,0.59284,6,"All Y walls, plate alone"
+OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Shear walls,Shear of the whole wall over its expected strength,wall_shear_strength,0.48053,6,Y12_Z20-24_X6-12
+OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Shear walls,Strain of the diagonal concrete over 0.0035,wall_shear_struts,0.48011,1,6426
+OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Shear walls,Strain of the horizontal bars over yield,wall_shear_bars,0.03087,6,8542
+OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Shear walls,Shear angle of the piers over 0.60 %,wall_shear_angle,0.08993,2,Y12_Z4-8_X6-12
+OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Shear walls,Least horizontal steel over the steel in place,wall_bars,0.29842,6,X6_Z20-22.5_X6-8
 OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Steel plates,Vertical strain over the wall limits,plate_strain,0.33737,1,X6_Z0-2.5_X6-8
 OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Steel plates,"Shear, with safety factor",plate_shear,0.29363,2,Y12_Z4-8_X6-12
 OutriggerBeamsT3_M6_Gorkha_XY_ULS_1,M6,Gorkha,XY,1,Coupling beams,Rotation over the start of strength loss,coupling_turn,0.11761,5,718
@@ -139,6 +181,12 @@ OutriggerBeamsT3_M0_Chi-Chi_YX_ULS_1,M0,Chi-Chi,YX,1,Shear walls,Vertical concre
 OutriggerBeamsT3_M0_Chi-Chi_YX_ULS_1,M0,Chi-Chi,YX,1,Shear walls,Vertical bar strain over 0.01,wall_aci_bars,0.16785,1,8912
 OutriggerBeamsT3_M0_Chi-Chi_YX_ULS_1,M0,Chi-Chi,YX,1,Shear walls,"Shear of one pier, plate alone, with safety factors",wall_shear_pier,0.53534,6,"X6_Z20-22.5_X10-14, plate alone"
 OutriggerBeamsT3_M0_Chi-Chi_YX_ULS_1,M0,Chi-Chi,YX,1,Shear walls,Residual shear in RC and jamb links over the RC reference,wall_concrete_share,0.66509,3,X6_Z8-10.5_X16-18
+OutriggerBeamsT3_M0_Chi-Chi_YX_ULS_1,M0,Chi-Chi,YX,1,Shear walls,"Shear of all walls of one direction, with safety factors",wall_shear_storey,0.48737,6,"All X walls, plate alone"
+OutriggerBeamsT3_M0_Chi-Chi_YX_ULS_1,M0,Chi-Chi,YX,1,Shear walls,Shear of the whole wall over its expected strength,wall_shear_strength,0.36458,6,Y12_Z20-24_X6-12
+OutriggerBeamsT3_M0_Chi-Chi_YX_ULS_1,M0,Chi-Chi,YX,1,Shear walls,Strain of the diagonal concrete over 0.0035,wall_shear_struts,0.48189,1,8263
+OutriggerBeamsT3_M0_Chi-Chi_YX_ULS_1,M0,Chi-Chi,YX,1,Shear walls,Strain of the horizontal bars over yield,wall_shear_bars,0.03368,8,7842
+OutriggerBeamsT3_M0_Chi-Chi_YX_ULS_1,M0,Chi-Chi,YX,1,Shear walls,Shear angle of the piers over 0.60 %,wall_shear_angle,0.07946,7,X6_Z24-26.5_X6-8
+OutriggerBeamsT3_M0_Chi-Chi_YX_ULS_1,M0,Chi-Chi,YX,1,Shear walls,Least horizontal steel over the steel in place,wall_bars,0.29842,6,X6_Z20-22.5_X6-8
 OutriggerBeamsT3_M0_Chi-Chi_YX_ULS_1,M0,Chi-Chi,YX,1,Steel plates,Vertical strain over the wall limits,plate_strain,0.35459,1,X6_Z0-2.5_X10-14
 OutriggerBeamsT3_M0_Chi-Chi_YX_ULS_1,M0,Chi-Chi,YX,1,Steel plates,"Shear, with safety factor",plate_shear,0.28195,7,X6_Z24-26.5_X6-8
 OutriggerBeamsT3_M0_Chi-Chi_YX_ULS_1,M0,Chi-Chi,YX,1,Coupling beams,Rotation over the start of strength loss,coupling_turn,0.2536,5,593
@@ -155,6 +203,12 @@ OutriggerBeamsT3_M1_Chi-Chi_YX_ULS_1,M1,Chi-Chi,YX,1,Shear walls,Vertical concre
 OutriggerBeamsT3_M1_Chi-Chi_YX_ULS_1,M1,Chi-Chi,YX,1,Shear walls,Vertical bar strain over 0.01,wall_aci_bars,0.16027,1,8912
 OutriggerBeamsT3_M1_Chi-Chi_YX_ULS_1,M1,Chi-Chi,YX,1,Shear walls,"Shear of one pier, plate alone, with safety factors",wall_shear_pier,0.57204,6,"X6_Z20-22.5_X10-14, plate alone"
 OutriggerBeamsT3_M1_Chi-Chi_YX_ULS_1,M1,Chi-Chi,YX,1,Shear walls,Residual shear in RC and jamb links over the RC reference,wall_concrete_share,0.70015,3,X6_Z8-10.5_X16-18
+OutriggerBeamsT3_M1_Chi-Chi_YX_ULS_1,M1,Chi-Chi,YX,1,Shear walls,"Shear of all walls of one direction, with safety factors",wall_shear_storey,0.50497,6,"All X walls, plate alone"
+OutriggerBeamsT3_M1_Chi-Chi_YX_ULS_1,M1,Chi-Chi,YX,1,Shear walls,Shear of the whole wall over its expected strength,wall_shear_strength,0.38497,6,Y12_Z20-24_X6-12
+OutriggerBeamsT3_M1_Chi-Chi_YX_ULS_1,M1,Chi-Chi,YX,1,Shear walls,Strain of the diagonal concrete over 0.0035,wall_shear_struts,0.48103,1,8262
+OutriggerBeamsT3_M1_Chi-Chi_YX_ULS_1,M1,Chi-Chi,YX,1,Shear walls,Strain of the horizontal bars over yield,wall_shear_bars,0.03459,7,7854
+OutriggerBeamsT3_M1_Chi-Chi_YX_ULS_1,M1,Chi-Chi,YX,1,Shear walls,Shear angle of the piers over 0.60 %,wall_shear_angle,0.07987,7,X6_Z24-26.5_X6-8
+OutriggerBeamsT3_M1_Chi-Chi_YX_ULS_1,M1,Chi-Chi,YX,1,Shear walls,Least horizontal steel over the steel in place,wall_bars,0.29842,6,X6_Z20-22.5_X6-8
 OutriggerBeamsT3_M1_Chi-Chi_YX_ULS_1,M1,Chi-Chi,YX,1,Steel plates,Vertical strain over the wall limits,plate_strain,0.35437,1,X6_Z0-2.5_X10-14
 OutriggerBeamsT3_M1_Chi-Chi_YX_ULS_1,M1,Chi-Chi,YX,1,Steel plates,"Shear, with safety factor",plate_shear,0.28738,7,X6_Z24-26.5_X6-8
 OutriggerBeamsT3_M1_Chi-Chi_YX_ULS_1,M1,Chi-Chi,YX,1,Coupling beams,Rotation over the start of strength loss,coupling_turn,0.28246,5,593
@@ -173,6 +227,12 @@ OutriggerBeamsT3_M2_Chi-Chi_YX_ULS_1,M2,Chi-Chi,YX,1,Shear walls,Vertical concre
 OutriggerBeamsT3_M2_Chi-Chi_YX_ULS_1,M2,Chi-Chi,YX,1,Shear walls,Vertical bar strain over 0.01,wall_aci_bars,0.1646,1,8912
 OutriggerBeamsT3_M2_Chi-Chi_YX_ULS_1,M2,Chi-Chi,YX,1,Shear walls,"Shear of one pier, plate alone, with safety factors",wall_shear_pier,0.53745,6,"X6_Z20-22.5_X10-14, plate alone"
 OutriggerBeamsT3_M2_Chi-Chi_YX_ULS_1,M2,Chi-Chi,YX,1,Shear walls,Residual shear in RC and jamb links over the RC reference,wall_concrete_share,0.67036,3,X6_Z8-10.5_X16-18
+OutriggerBeamsT3_M2_Chi-Chi_YX_ULS_1,M2,Chi-Chi,YX,1,Shear walls,"Shear of all walls of one direction, with safety factors",wall_shear_storey,0.48752,6,"All X walls, plate alone"
+OutriggerBeamsT3_M2_Chi-Chi_YX_ULS_1,M2,Chi-Chi,YX,1,Shear walls,Shear of the whole wall over its expected strength,wall_shear_strength,0.36794,6,Y12_Z20-24_X6-12
+OutriggerBeamsT3_M2_Chi-Chi_YX_ULS_1,M2,Chi-Chi,YX,1,Shear walls,Strain of the diagonal concrete over 0.0035,wall_shear_struts,0.47877,1,8263
+OutriggerBeamsT3_M2_Chi-Chi_YX_ULS_1,M2,Chi-Chi,YX,1,Shear walls,Strain of the horizontal bars over yield,wall_shear_bars,0.03342,8,7842
+OutriggerBeamsT3_M2_Chi-Chi_YX_ULS_1,M2,Chi-Chi,YX,1,Shear walls,Shear angle of the piers over 0.60 %,wall_shear_angle,0.07908,7,X6_Z24-26.5_X6-8
+OutriggerBeamsT3_M2_Chi-Chi_YX_ULS_1,M2,Chi-Chi,YX,1,Shear walls,Least horizontal steel over the steel in place,wall_bars,0.29842,6,X6_Z20-22.5_X6-8
 OutriggerBeamsT3_M2_Chi-Chi_YX_ULS_1,M2,Chi-Chi,YX,1,Steel plates,Vertical strain over the wall limits,plate_strain,0.35264,1,X6_Z0-2.5_X10-14
 OutriggerBeamsT3_M2_Chi-Chi_YX_ULS_1,M2,Chi-Chi,YX,1,Steel plates,"Shear, with safety factor",plate_shear,0.28112,7,X6_Z24-26.5_X6-8
 OutriggerBeamsT3_M2_Chi-Chi_YX_ULS_1,M2,Chi-Chi,YX,1,Coupling beams,Rotation over the start of strength loss,coupling_turn,0.25296,5,593
@@ -191,6 +251,12 @@ OutriggerBeamsT3_M3_Chi-Chi_YX_ULS_1,M3,Chi-Chi,YX,1,Shear walls,Vertical concre
 OutriggerBeamsT3_M3_Chi-Chi_YX_ULS_1,M3,Chi-Chi,YX,1,Shear walls,Vertical bar strain over 0.01,wall_aci_bars,0.16401,1,8912
 OutriggerBeamsT3_M3_Chi-Chi_YX_ULS_1,M3,Chi-Chi,YX,1,Shear walls,"Shear of one pier, plate alone, with safety factors",wall_shear_pier,0.85349,13,"Y12_Z48-51.8_X6-12, plate alone"
 OutriggerBeamsT3_M3_Chi-Chi_YX_ULS_1,M3,Chi-Chi,YX,1,Shear walls,Residual shear in RC and jamb links over the RC reference,wall_concrete_share,0.70888,3,X6_Z8-10.5_X16-18
+OutriggerBeamsT3_M3_Chi-Chi_YX_ULS_1,M3,Chi-Chi,YX,1,Shear walls,"Shear of all walls of one direction, with safety factors",wall_shear_storey,0.61986,13,"All Y walls, plate alone"
+OutriggerBeamsT3_M3_Chi-Chi_YX_ULS_1,M3,Chi-Chi,YX,1,Shear walls,Shear of the whole wall over its expected strength,wall_shear_strength,0.59088,13,Y12_Z48-51.8_X6-12
+OutriggerBeamsT3_M3_Chi-Chi_YX_ULS_1,M3,Chi-Chi,YX,1,Shear walls,Strain of the diagonal concrete over 0.0035,wall_shear_struts,0.48322,1,8262
+OutriggerBeamsT3_M3_Chi-Chi_YX_ULS_1,M3,Chi-Chi,YX,1,Shear walls,Strain of the horizontal bars over yield,wall_shear_bars,0.03528,7,7854
+OutriggerBeamsT3_M3_Chi-Chi_YX_ULS_1,M3,Chi-Chi,YX,1,Shear walls,Shear angle of the piers over 0.60 %,wall_shear_angle,0.0933,13,Y12_Z48-51.8_X6-12
+OutriggerBeamsT3_M3_Chi-Chi_YX_ULS_1,M3,Chi-Chi,YX,1,Shear walls,Least horizontal steel over the steel in place,wall_bars,0.29842,6,X6_Z20-22.5_X6-8
 OutriggerBeamsT3_M3_Chi-Chi_YX_ULS_1,M3,Chi-Chi,YX,1,Steel plates,Vertical strain over the wall limits,plate_strain,0.35576,1,X6_Z0-2.5_X10-14
 OutriggerBeamsT3_M3_Chi-Chi_YX_ULS_1,M3,Chi-Chi,YX,1,Steel plates,"Shear, with safety factor",plate_shear,0.28957,7,X6_Z24-26.5_X6-8
 OutriggerBeamsT3_M3_Chi-Chi_YX_ULS_1,M3,Chi-Chi,YX,1,Coupling beams,Rotation over the start of strength loss,coupling_turn,0.29324,5,593
@@ -209,6 +275,12 @@ OutriggerBeamsT3_M4_Chi-Chi_YX_ULS_1,M4,Chi-Chi,YX,1,Shear walls,Vertical concre
 OutriggerBeamsT3_M4_Chi-Chi_YX_ULS_1,M4,Chi-Chi,YX,1,Shear walls,Vertical bar strain over 0.01,wall_aci_bars,0.16775,1,8912
 OutriggerBeamsT3_M4_Chi-Chi_YX_ULS_1,M4,Chi-Chi,YX,1,Shear walls,"Shear of one pier, plate alone, with safety factors",wall_shear_pier,0.5649,6,"X6_Z20-22.5_X10-14, plate alone"
 OutriggerBeamsT3_M4_Chi-Chi_YX_ULS_1,M4,Chi-Chi,YX,1,Shear walls,Residual shear in RC and jamb links over the RC reference,wall_concrete_share,0.7028,3,X6_Z8-10.5_X16-18
+OutriggerBeamsT3_M4_Chi-Chi_YX_ULS_1,M4,Chi-Chi,YX,1,Shear walls,"Shear of all walls of one direction, with safety factors",wall_shear_storey,0.5006,6,"All X walls, plate alone"
+OutriggerBeamsT3_M4_Chi-Chi_YX_ULS_1,M4,Chi-Chi,YX,1,Shear walls,Shear of the whole wall over its expected strength,wall_shear_strength,0.38107,6,Y12_Z20-24_X6-12
+OutriggerBeamsT3_M4_Chi-Chi_YX_ULS_1,M4,Chi-Chi,YX,1,Shear walls,Strain of the diagonal concrete over 0.0035,wall_shear_struts,0.49064,1,8262
+OutriggerBeamsT3_M4_Chi-Chi_YX_ULS_1,M4,Chi-Chi,YX,1,Shear walls,Strain of the horizontal bars over yield,wall_shear_bars,0.03456,7,7854
+OutriggerBeamsT3_M4_Chi-Chi_YX_ULS_1,M4,Chi-Chi,YX,1,Shear walls,Shear angle of the piers over 0.60 %,wall_shear_angle,0.08056,7,X6_Z24-26.5_X6-8
+OutriggerBeamsT3_M4_Chi-Chi_YX_ULS_1,M4,Chi-Chi,YX,1,Shear walls,Least horizontal steel over the steel in place,wall_bars,0.29842,6,X6_Z20-22.5_X6-8
 OutriggerBeamsT3_M4_Chi-Chi_YX_ULS_1,M4,Chi-Chi,YX,1,Steel plates,Vertical strain over the wall limits,plate_strain,0.36243,1,X6_Z0-2.5_X10-14
 OutriggerBeamsT3_M4_Chi-Chi_YX_ULS_1,M4,Chi-Chi,YX,1,Steel plates,"Shear, with safety factor",plate_shear,0.28696,7,X6_Z24-26.5_X6-8
 OutriggerBeamsT3_M4_Chi-Chi_YX_ULS_1,M4,Chi-Chi,YX,1,Coupling beams,Rotation over the start of strength loss,coupling_turn,0.2786,5,593
@@ -229,6 +301,12 @@ OutriggerBeamsT3_M5_Chi-Chi_YX_ULS_1,M5,Chi-Chi,YX,1,Shear walls,Vertical concre
 OutriggerBeamsT3_M5_Chi-Chi_YX_ULS_1,M5,Chi-Chi,YX,1,Shear walls,Vertical bar strain over 0.01,wall_aci_bars,0.17632,1,8912
 OutriggerBeamsT3_M5_Chi-Chi_YX_ULS_1,M5,Chi-Chi,YX,1,Shear walls,"Shear of one pier, plate alone, with safety factors",wall_shear_pier,0.80019,13,"Y12_Z48-51.8_X6-12, plate alone"
 OutriggerBeamsT3_M5_Chi-Chi_YX_ULS_1,M5,Chi-Chi,YX,1,Shear walls,Residual shear in RC and jamb links over the RC reference,wall_concrete_share,0.69343,3,X6_Z8-10.5_X16-18
+OutriggerBeamsT3_M5_Chi-Chi_YX_ULS_1,M5,Chi-Chi,YX,1,Shear walls,"Shear of all walls of one direction, with safety factors",wall_shear_storey,0.58416,13,"All Y walls, plate alone"
+OutriggerBeamsT3_M5_Chi-Chi_YX_ULS_1,M5,Chi-Chi,YX,1,Shear walls,Shear of the whole wall over its expected strength,wall_shear_strength,0.55398,13,Y12_Z48-51.8_X6-12
+OutriggerBeamsT3_M5_Chi-Chi_YX_ULS_1,M5,Chi-Chi,YX,1,Shear walls,Strain of the diagonal concrete over 0.0035,wall_shear_struts,0.50158,1,8262
+OutriggerBeamsT3_M5_Chi-Chi_YX_ULS_1,M5,Chi-Chi,YX,1,Shear walls,Strain of the horizontal bars over yield,wall_shear_bars,0.03748,7,7854
+OutriggerBeamsT3_M5_Chi-Chi_YX_ULS_1,M5,Chi-Chi,YX,1,Shear walls,Shear angle of the piers over 0.60 %,wall_shear_angle,0.09397,13,Y12_Z48-51.8_X6-12
+OutriggerBeamsT3_M5_Chi-Chi_YX_ULS_1,M5,Chi-Chi,YX,1,Shear walls,Least horizontal steel over the steel in place,wall_bars,0.29842,6,X6_Z20-22.5_X6-8
 OutriggerBeamsT3_M5_Chi-Chi_YX_ULS_1,M5,Chi-Chi,YX,1,Steel plates,Vertical strain over the wall limits,plate_strain,0.37183,1,X6_Z0-2.5_X10-14
 OutriggerBeamsT3_M5_Chi-Chi_YX_ULS_1,M5,Chi-Chi,YX,1,Steel plates,"Shear, with safety factor",plate_shear,0.29748,7,X6_Z24-26.5_X6-8
 OutriggerBeamsT3_M5_Chi-Chi_YX_ULS_1,M5,Chi-Chi,YX,1,Coupling beams,Rotation over the start of strength loss,coupling_turn,0.31058,4,594
@@ -247,6 +325,12 @@ OutriggerBeamsT3_M6_Chi-Chi_YX_ULS_1,M6,Chi-Chi,YX,1,Shear walls,Vertical concre
 OutriggerBeamsT3_M6_Chi-Chi_YX_ULS_1,M6,Chi-Chi,YX,1,Shear walls,Vertical bar strain over 0.01,wall_aci_bars,0.17833,1,8912
 OutriggerBeamsT3_M6_Chi-Chi_YX_ULS_1,M6,Chi-Chi,YX,1,Shear walls,"Shear of one pier, plate alone, with safety factors",wall_shear_pier,0.57147,6,"X6_Z20-22.5_X10-14, plate alone"
 OutriggerBeamsT3_M6_Chi-Chi_YX_ULS_1,M6,Chi-Chi,YX,1,Shear walls,Residual shear in RC and jamb links over the RC reference,wall_concrete_share,0.70867,3,X6_Z8-10.5_X16-18
+OutriggerBeamsT3_M6_Chi-Chi_YX_ULS_1,M6,Chi-Chi,YX,1,Shear walls,"Shear of all walls of one direction, with safety factors",wall_shear_storey,0.50494,6,"All X walls, plate alone"
+OutriggerBeamsT3_M6_Chi-Chi_YX_ULS_1,M6,Chi-Chi,YX,1,Shear walls,Shear of the whole wall over its expected strength,wall_shear_strength,0.3865,25,Y12_Z95.8-99.6_X6-12
+OutriggerBeamsT3_M6_Chi-Chi_YX_ULS_1,M6,Chi-Chi,YX,1,Shear walls,Strain of the diagonal concrete over 0.0035,wall_shear_struts,0.51283,1,8262
+OutriggerBeamsT3_M6_Chi-Chi_YX_ULS_1,M6,Chi-Chi,YX,1,Shear walls,Strain of the horizontal bars over yield,wall_shear_bars,0.03629,7,7854
+OutriggerBeamsT3_M6_Chi-Chi_YX_ULS_1,M6,Chi-Chi,YX,1,Shear walls,Shear angle of the piers over 0.60 %,wall_shear_angle,0.08175,7,X6_Z24-26.5_X6-8
+OutriggerBeamsT3_M6_Chi-Chi_YX_ULS_1,M6,Chi-Chi,YX,1,Shear walls,Least horizontal steel over the steel in place,wall_bars,0.29842,6,X6_Z20-22.5_X6-8
 OutriggerBeamsT3_M6_Chi-Chi_YX_ULS_1,M6,Chi-Chi,YX,1,Steel plates,Vertical strain over the wall limits,plate_strain,0.37944,1,X6_Z0-2.5_X10-14
 OutriggerBeamsT3_M6_Chi-Chi_YX_ULS_1,M6,Chi-Chi,YX,1,Steel plates,"Shear, with safety factor",plate_shear,0.29319,7,X6_Z24-26.5_X6-8
 OutriggerBeamsT3_M6_Chi-Chi_YX_ULS_1,M6,Chi-Chi,YX,1,Coupling beams,Rotation over the start of strength loss,coupling_turn,0.29147,4,594
@@ -267,6 +351,12 @@ OutriggerBeamsT3_M0_Northridge_YX_ULS_1,M0,Northridge,YX,1,Shear walls,Vertical 
 OutriggerBeamsT3_M0_Northridge_YX_ULS_1,M0,Northridge,YX,1,Shear walls,Vertical bar strain over 0.01,wall_aci_bars,0.18915,1,9562
 OutriggerBeamsT3_M0_Northridge_YX_ULS_1,M0,Northridge,YX,1,Shear walls,"Shear of one pier, plate alone, with safety factors",wall_shear_pier,0.49768,6,"X6_Z20-22.5_X10-14, plate alone"
 OutriggerBeamsT3_M0_Northridge_YX_ULS_1,M0,Northridge,YX,1,Shear walls,Residual shear in RC and jamb links over the RC reference,wall_concrete_share,0.65916,2,X6_Z4-6.5_X10-14
+OutriggerBeamsT3_M0_Northridge_YX_ULS_1,M0,Northridge,YX,1,Shear walls,"Shear of all walls of one direction, with safety factors",wall_shear_storey,0.46025,6,"All X walls, plate alone"
+OutriggerBeamsT3_M0_Northridge_YX_ULS_1,M0,Northridge,YX,1,Shear walls,Shear of the whole wall over its expected strength,wall_shear_strength,0.32489,6,Y12_Z20-24_X6-12
+OutriggerBeamsT3_M0_Northridge_YX_ULS_1,M0,Northridge,YX,1,Shear walls,Strain of the diagonal concrete over 0.0035,wall_shear_struts,0.53247,1,8926
+OutriggerBeamsT3_M0_Northridge_YX_ULS_1,M0,Northridge,YX,1,Shear walls,Strain of the horizontal bars over yield,wall_shear_bars,0.03742,6,9842
+OutriggerBeamsT3_M0_Northridge_YX_ULS_1,M0,Northridge,YX,1,Shear walls,Shear angle of the piers over 0.60 %,wall_shear_angle,0.07254,6,X12_Z20-22.5_X16-18
+OutriggerBeamsT3_M0_Northridge_YX_ULS_1,M0,Northridge,YX,1,Shear walls,Least horizontal steel over the steel in place,wall_bars,0.29842,6,X6_Z20-22.5_X6-8
 OutriggerBeamsT3_M0_Northridge_YX_ULS_1,M0,Northridge,YX,1,Steel plates,Vertical strain over the wall limits,plate_strain,0.36764,1,X12_Z0-2.5_X16-18
 OutriggerBeamsT3_M0_Northridge_YX_ULS_1,M0,Northridge,YX,1,Steel plates,"Shear, with safety factor",plate_shear,0.28064,6,X12_Z20-22.5_X16-18
 OutriggerBeamsT3_M0_Northridge_YX_ULS_1,M0,Northridge,YX,1,Coupling beams,Rotation over the start of strength loss,coupling_turn,0.20955,5,718
@@ -283,6 +373,12 @@ OutriggerBeamsT3_M1_Northridge_YX_ULS_1,M1,Northridge,YX,1,Shear walls,Vertical 
 OutriggerBeamsT3_M1_Northridge_YX_ULS_1,M1,Northridge,YX,1,Shear walls,Vertical bar strain over 0.01,wall_aci_bars,0.20455,1,9562
 OutriggerBeamsT3_M1_Northridge_YX_ULS_1,M1,Northridge,YX,1,Shear walls,"Shear of one pier, plate alone, with safety factors",wall_shear_pier,0.52139,7,"Y12_Z24-28_X6-12, plate alone"
 OutriggerBeamsT3_M1_Northridge_YX_ULS_1,M1,Northridge,YX,1,Shear walls,Residual shear in RC and jamb links over the RC reference,wall_concrete_share,0.66659,2,X6_Z4-6.5_X10-14
+OutriggerBeamsT3_M1_Northridge_YX_ULS_1,M1,Northridge,YX,1,Shear walls,"Shear of all walls of one direction, with safety factors",wall_shear_storey,0.47473,7,"All X walls, plate alone"
+OutriggerBeamsT3_M1_Northridge_YX_ULS_1,M1,Northridge,YX,1,Shear walls,Shear of the whole wall over its expected strength,wall_shear_strength,0.36096,7,Y12_Z24-28_X6-12
+OutriggerBeamsT3_M1_Northridge_YX_ULS_1,M1,Northridge,YX,1,Shear walls,Strain of the diagonal concrete over 0.0035,wall_shear_struts,0.53902,1,9562
+OutriggerBeamsT3_M1_Northridge_YX_ULS_1,M1,Northridge,YX,1,Shear walls,Strain of the horizontal bars over yield,wall_shear_bars,0.03835,6,9842
+OutriggerBeamsT3_M1_Northridge_YX_ULS_1,M1,Northridge,YX,1,Shear walls,Shear angle of the piers over 0.60 %,wall_shear_angle,0.07028,6,X12_Z20-22.5_X10-14
+OutriggerBeamsT3_M1_Northridge_YX_ULS_1,M1,Northridge,YX,1,Shear walls,Least horizontal steel over the steel in place,wall_bars,0.29842,6,X6_Z20-22.5_X6-8
 OutriggerBeamsT3_M1_Northridge_YX_ULS_1,M1,Northridge,YX,1,Steel plates,Vertical strain over the wall limits,plate_strain,0.37095,1,X12_Z0-2.5_X10-14
 OutriggerBeamsT3_M1_Northridge_YX_ULS_1,M1,Northridge,YX,1,Steel plates,"Shear, with safety factor",plate_shear,0.27274,6,X12_Z20-22.5_X16-18
 OutriggerBeamsT3_M1_Northridge_YX_ULS_1,M1,Northridge,YX,1,Coupling beams,Rotation over the start of strength loss,coupling_turn,0.23045,5,718
@@ -301,6 +397,12 @@ OutriggerBeamsT3_M2_Northridge_YX_ULS_1,M2,Northridge,YX,1,Shear walls,Vertical 
 OutriggerBeamsT3_M2_Northridge_YX_ULS_1,M2,Northridge,YX,1,Shear walls,Vertical bar strain over 0.01,wall_aci_bars,0.18912,1,9562
 OutriggerBeamsT3_M2_Northridge_YX_ULS_1,M2,Northridge,YX,1,Shear walls,"Shear of one pier, plate alone, with safety factors",wall_shear_pier,0.50207,6,"X6_Z20-22.5_X10-14, plate alone"
 OutriggerBeamsT3_M2_Northridge_YX_ULS_1,M2,Northridge,YX,1,Shear walls,Residual shear in RC and jamb links over the RC reference,wall_concrete_share,0.66006,2,X6_Z4-6.5_X10-14
+OutriggerBeamsT3_M2_Northridge_YX_ULS_1,M2,Northridge,YX,1,Shear walls,"Shear of all walls of one direction, with safety factors",wall_shear_storey,0.46178,6,"All X walls, plate alone"
+OutriggerBeamsT3_M2_Northridge_YX_ULS_1,M2,Northridge,YX,1,Shear walls,Shear of the whole wall over its expected strength,wall_shear_strength,0.33038,6,Y12_Z20-24_X6-12
+OutriggerBeamsT3_M2_Northridge_YX_ULS_1,M2,Northridge,YX,1,Shear walls,Strain of the diagonal concrete over 0.0035,wall_shear_struts,0.52652,1,8926
+OutriggerBeamsT3_M2_Northridge_YX_ULS_1,M2,Northridge,YX,1,Shear walls,Strain of the horizontal bars over yield,wall_shear_bars,0.0365,6,9842
+OutriggerBeamsT3_M2_Northridge_YX_ULS_1,M2,Northridge,YX,1,Shear walls,Shear angle of the piers over 0.60 %,wall_shear_angle,0.07085,6,X12_Z20-22.5_X16-18
+OutriggerBeamsT3_M2_Northridge_YX_ULS_1,M2,Northridge,YX,1,Shear walls,Least horizontal steel over the steel in place,wall_bars,0.29842,6,X6_Z20-22.5_X6-8
 OutriggerBeamsT3_M2_Northridge_YX_ULS_1,M2,Northridge,YX,1,Steel plates,Vertical strain over the wall limits,plate_strain,0.36331,1,X12_Z0-2.5_X16-18
 OutriggerBeamsT3_M2_Northridge_YX_ULS_1,M2,Northridge,YX,1,Steel plates,"Shear, with safety factor",plate_shear,0.27438,6,X12_Z20-22.5_X16-18
 OutriggerBeamsT3_M2_Northridge_YX_ULS_1,M2,Northridge,YX,1,Coupling beams,Rotation over the start of strength loss,coupling_turn,0.20865,5,718
@@ -319,6 +421,12 @@ OutriggerBeamsT3_M3_Northridge_YX_ULS_1,M3,Northridge,YX,1,Shear walls,Vertical 
 OutriggerBeamsT3_M3_Northridge_YX_ULS_1,M3,Northridge,YX,1,Shear walls,Vertical bar strain over 0.01,wall_aci_bars,0.21541,1,9562
 OutriggerBeamsT3_M3_Northridge_YX_ULS_1,M3,Northridge,YX,1,Shear walls,"Shear of one pier, plate alone, with safety factors",wall_shear_pier,0.74597,13,"Y12_Z48-51.8_X6-12, plate alone"
 OutriggerBeamsT3_M3_Northridge_YX_ULS_1,M3,Northridge,YX,1,Shear walls,Residual shear in RC and jamb links over the RC reference,wall_concrete_share,0.66211,2,X6_Z4-6.5_X10-14
+OutriggerBeamsT3_M3_Northridge_YX_ULS_1,M3,Northridge,YX,1,Shear walls,"Shear of all walls of one direction, with safety factors",wall_shear_storey,0.60925,13,"All Y walls, plate alone"
+OutriggerBeamsT3_M3_Northridge_YX_ULS_1,M3,Northridge,YX,1,Shear walls,Shear of the whole wall over its expected strength,wall_shear_strength,0.51644,13,Y12_Z48-51.8_X6-12
+OutriggerBeamsT3_M3_Northridge_YX_ULS_1,M3,Northridge,YX,1,Shear walls,Strain of the diagonal concrete over 0.0035,wall_shear_struts,0.55864,1,9562
+OutriggerBeamsT3_M3_Northridge_YX_ULS_1,M3,Northridge,YX,1,Shear walls,Strain of the horizontal bars over yield,wall_shear_bars,0.03884,6,9842
+OutriggerBeamsT3_M3_Northridge_YX_ULS_1,M3,Northridge,YX,1,Shear walls,Shear angle of the piers over 0.60 %,wall_shear_angle,0.09702,13,Y12_Z48-51.8_X6-12
+OutriggerBeamsT3_M3_Northridge_YX_ULS_1,M3,Northridge,YX,1,Shear walls,Least horizontal steel over the steel in place,wall_bars,0.29842,6,X6_Z20-22.5_X6-8
 OutriggerBeamsT3_M3_Northridge_YX_ULS_1,M3,Northridge,YX,1,Steel plates,Vertical strain over the wall limits,plate_strain,0.38565,1,X12_Z0-2.5_X10-14
 OutriggerBeamsT3_M3_Northridge_YX_ULS_1,M3,Northridge,YX,1,Steel plates,"Shear, with safety factor",plate_shear,0.27184,6,X12_Z20-22.5_X10-14
 OutriggerBeamsT3_M3_Northridge_YX_ULS_1,M3,Northridge,YX,1,Coupling beams,Rotation over the start of strength loss,coupling_turn,0.2477,5,718
@@ -337,6 +445,12 @@ OutriggerBeamsT3_M4_Northridge_YX_ULS_1,M4,Northridge,YX,1,Shear walls,Vertical 
 OutriggerBeamsT3_M4_Northridge_YX_ULS_1,M4,Northridge,YX,1,Shear walls,Vertical bar strain over 0.01,wall_aci_bars,0.20614,1,9562
 OutriggerBeamsT3_M4_Northridge_YX_ULS_1,M4,Northridge,YX,1,Shear walls,"Shear of one pier, plate alone, with safety factors",wall_shear_pier,0.52774,13,"X12_Z48-50.3_X10-14, plate alone"
 OutriggerBeamsT3_M4_Northridge_YX_ULS_1,M4,Northridge,YX,1,Shear walls,Residual shear in RC and jamb links over the RC reference,wall_concrete_share,0.66025,2,X6_Z4-6.5_X10-14
+OutriggerBeamsT3_M4_Northridge_YX_ULS_1,M4,Northridge,YX,1,Shear walls,"Shear of all walls of one direction, with safety factors",wall_shear_storey,0.48172,6,"All X walls, plate alone"
+OutriggerBeamsT3_M4_Northridge_YX_ULS_1,M4,Northridge,YX,1,Shear walls,Shear of the whole wall over its expected strength,wall_shear_strength,0.35798,6,Y12_Z20-24_X6-12
+OutriggerBeamsT3_M4_Northridge_YX_ULS_1,M4,Northridge,YX,1,Shear walls,Strain of the diagonal concrete over 0.0035,wall_shear_struts,0.54766,1,9562
+OutriggerBeamsT3_M4_Northridge_YX_ULS_1,M4,Northridge,YX,1,Shear walls,Strain of the horizontal bars over yield,wall_shear_bars,0.03708,6,9842
+OutriggerBeamsT3_M4_Northridge_YX_ULS_1,M4,Northridge,YX,1,Shear walls,Shear angle of the piers over 0.60 %,wall_shear_angle,0.06977,7,X12_Z24-26.5_X16-18
+OutriggerBeamsT3_M4_Northridge_YX_ULS_1,M4,Northridge,YX,1,Shear walls,Least horizontal steel over the steel in place,wall_bars,0.29842,6,X6_Z20-22.5_X6-8
 OutriggerBeamsT3_M4_Northridge_YX_ULS_1,M4,Northridge,YX,1,Steel plates,Vertical strain over the wall limits,plate_strain,0.37672,1,X12_Z0-2.5_X10-14
 OutriggerBeamsT3_M4_Northridge_YX_ULS_1,M4,Northridge,YX,1,Steel plates,"Shear, with safety factor",plate_shear,0.26781,6,X12_Z20-22.5_X16-18
 OutriggerBeamsT3_M4_Northridge_YX_ULS_1,M4,Northridge,YX,1,Coupling beams,Rotation over the start of strength loss,coupling_turn,0.24634,5,718
