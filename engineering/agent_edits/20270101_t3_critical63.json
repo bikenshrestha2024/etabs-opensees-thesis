@@ -1,0 +1,41 @@
+{
+  "date_utc": "2027-01-01T11:20:48+00:00",
+  "task": "Complete the original seven critical Trial 3 windows with the verified M1 and M3 Gorkha XY results and reconcile interaction, restraint and joint methods",
+  "editor": "OpenAI Codex desktop",
+  "model": "GPT-6",
+  "branch": "main",
+  "base_sha": "c11c3159069561d86fc58af2f2c5abfc189cad86",
+  "edited_paths": [
+    "REPORTS/INDEX.csv",
+    "REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/REVIEW_63",
+    "docs/validation/20261231_REVIEW63",
+    "docs/source/docs/validation/20261231_REVIEW63",
+    "components/ui/README.md",
+    "components/ui/studio_results.py",
+    "docs/source/components/ui/studio_results.py.md",
+    "components/ui/trial_evidence62.py",
+    "docs/source/components/ui/trial_evidence62.py.md",
+    "components/ui/trial_runs.py",
+    "docs/source/components/ui/trial_runs.py.md",
+    "tests/test_studio_results.py",
+    "docs/source/tests/test_studio_results.py.md",
+    "tests/test_trial_evidence62.py",
+    "docs/source/tests/test_trial_evidence62.py.md",
+    "engineering/registry/WORK_BOARD.csv",
+    "engineering/agent_edits/"
+  ],
+  "existing_code": "Used original recorded histories and the common project checks. Added read-only reviewed comparisons. No changes to solver inputs, dispatchers, running jobs or exchange models.",
+  "tests": [
+    "Verified 90 evidence digests, 57 indexed files, member counts and the 65-entry frozen input history",
+    "Reviewed M1 and M3 signed cut balances and archived output-only release receipts",
+    "Studio catalogue and read-only seven-window GUI tests"
+  ],
+  "gates": {
+    "SOURCE_CHECKED": "T3 final identities, input receipts, original material and report ledgers and both release readbacks",
+    "NUMERICALLY_CONVERGED": "Seven original short critical XY windows only",
+    "ETABS_OPENSEES_MATCHED": "NOT_VERIFIED",
+    "EXPERIMENT_VALIDATED": "NOT_VERIFIED",
+    "CODE_ACCEPTED": "NOT_VERIFIED"
+  },
+  "coordination": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/issues/75"
+}

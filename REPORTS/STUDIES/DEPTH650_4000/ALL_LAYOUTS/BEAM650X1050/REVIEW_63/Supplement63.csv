@@ -1,0 +1,5 @@
+group,check,kind,note,M0,M1,M2,M3,M4,M5,M6
+Column,Directional P–M–M,Sampled,Interpolated axial and biaxial bending surface for the confined section. The linear sum is reported separately.,0.688950,0.734910,0.625400,0.669030,0.627910,0.583760,0.532680
+Column,Design P–M–M,Reference,Original design comparator at concurrent sampled actions. The governing column can differ from the axial maximum.,1.356630,1.454340,1.201650,1.309360,1.226190,1.011730,0.962370
+Beam,Plain cover / 0.006,Sampled,Peak sampled compression divided by the plain concrete marker. Cover and core have different limits.,0.857858,1.039617,0.937612,0.895842,0.790950,0.731297,0.812815
+Beam,Hoop shear / 0.75,Sensitivity,Expected hoop strength with a 0.75 factor on the four-leg model. The six-leg revision has no matched NLTHA.,0.941389,1.028003,0.908528,0.978543,0.946096,0.942753,0.876569

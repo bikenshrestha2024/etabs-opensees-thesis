@@ -62,6 +62,15 @@ def test_updated_snapshot_must_match_index(tmp_path):
         panel._comparison(folder)
 
 
+def test_seven_layouts_use_separate_confined_comparisons():
+    rows = panel._comparison(panel._CURRENT, current=True)
+    assert all("Pending" not in row.values() for row in rows)
+    assert [rows[i]["M1"] for i in (4, 5)] == ["1.005860", "0.734910"]
+    assert [r["M1"] for r in rows[:3]] == ["0.77100", "0.77100", "0.35817"]
+    assert all(r["M1"] == r["M3"] == "Absent" for r in rows if r["group"] == "FVD")
+    assert sum(map(panel._highlight, rows)) == 17
+
+
 def test_render_without_starting_monitor():
     import tkinter as tk
     from tkinter import ttk
@@ -79,7 +88,7 @@ def test_render_without_starting_monitor():
             for child in parent.winfo_children()
             if isinstance(child, ttk.Treeview)
         ]
-        assert len(grid.get_children()) == 32
+        assert len(grid.get_children()) == 39
         (button,) = [
             child
             for parent in tab.winfo_children()
@@ -87,8 +96,8 @@ def test_render_without_starting_monitor():
             if isinstance(child, ttk.Checkbutton)
         ]
         button.invoke()
-        assert len(grid.get_children()) == 12
+        assert len(grid.get_children()) == 17
         button.invoke()
-        assert len(grid.get_children()) == 32
+        assert len(grid.get_children()) == 39
     finally:
         root.destroy()

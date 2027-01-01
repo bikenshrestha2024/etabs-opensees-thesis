@@ -1,0 +1,5 @@
+layout,event_XY,direction,T3_elastic_combined_max_both_axes,directions,roof,upper_end_bounds,direct_joint_histories,source_review,Vcol_zero_max_link_use,base_max_link_use,base_above_1,base_column_below,faces_max_link_use,faces_above_1,faces_column_below,side_max_link_use,side_above_1,side_column_below,side_faces_max_link_use,side_faces_above_1,side_faces_column_below,side_415_max_link_use,side_415_above_1,side_415_column_below
+M1,Gorkha,X,,450,18,432,0,63,0.0,0.29378288,0,9,0.0,0,,0.92341251,0,9,0.32252181,0,49,1.22379972,4,9
+M1,Gorkha,Y,,450,18,432,0,63,0.05442007,0.31667119,0,136,0.0,0,,0.65335078,0,9,0.19259154,0,136,0.86588658,0,9
+M3,Gorkha,X,,450,18,432,0,63,0.0,0.31078978,0,9,0.0,0,,0.94041941,0,9,0.34446769,0,49,1.24633897,4,9
+M3,Gorkha,Y,,450,18,432,0,63,0.05442007,0.31100862,0,136,0.0,0,,0.67035768,0,9,0.18692897,0,136,0.88842584,0,9

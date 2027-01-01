@@ -28,6 +28,7 @@ EVERY = "M0–M6"
 _PUBLIC = Path(__file__).resolve().parents[2] / "REPORTS"
 _STUDY = "STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050"
 _SHARED = (
+    ("REVIEW_63/Trial3_Review63", "Review 63 · All seven layouts", "Seven XY intervals · confined interaction and joint bounds"),
     ("REVIEW_62/Trial3_Review62", "Review 62 · Interaction and joints", "Five intervals · restraint assumptions and joint bounds"),
     ("REVIEW_61/Trial3_Review61", "Review 61 · Five completed windows", "Design and confined comparisons · linked wall forces"),
     ("FINAL_SIZES/Final_Sizes_M0-M6", "Final sizes · six-leg schedule", "S13 hoop revision · saved forces"),
@@ -115,7 +116,7 @@ def _t3_reports(study, cases, local):
 
     for stem, title, basis in _SHARED:
         yield from reports(stem, EVERY, title, basis)
-    for number, layouts in ((60, ("M0",)), (59, ("M2", "M5", "M6")), (58, ("M4",))):
+    for number, layouts in ((63, ("M1", "M3")), (60, ("M0",)), (59, ("M2", "M5", "M6")), (58, ("M4",))):
         for layout in layouts:
             if layout not in matched:
                 continue
@@ -166,7 +167,7 @@ def saved_results(cases):
             if r["state"] != "written here":
                 continue
             if study.match("OutriggerBeams/T3/Cases") and re.fullmatch(
-                    r"M[0-6]/Review_(?:58|59|60)/Depth650_Review_[^/]+\.(xlsx|docx)", r["file"], re.I):
+                    r"M[0-6]/Review_(?:58|59|60|63)/Depth650_Review_[^/]+\.(xlsx|docx)", r["file"], re.I):
                 continue  # The verified pair above owns this job even if a copy is stale.
             found.append((r["layout"], r["report"], r["basis"], r["file"], root / r["file"]))
         for layout, report, basis, file, path in found:

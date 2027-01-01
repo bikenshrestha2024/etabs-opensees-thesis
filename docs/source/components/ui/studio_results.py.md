@@ -32,3 +32,7 @@ Review 61 is a shared publication linked to matching models. The original four-l
 ## Review 62
 
 Review 62 adds one Office pair to the shared catalogue in both Studios. The existing study and model fingerprint checks still apply.
+
+## Review 63
+
+Both catalogues include the shared seven-window comparison. The M1 and M3 reports require the corresponding verified Critical job and model.

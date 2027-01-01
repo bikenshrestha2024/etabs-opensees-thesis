@@ -62,7 +62,8 @@ def saved(tmp_path, monkeypatch):
 def test_verified_review_and_schedule_are_distinct_and_not_duplicated(saved):
     case, original, copy = saved
     found = tab.saved_results({"M0": case})
-    assert len(found) == len({r["path"] for r in found}) == 12
+    assert len(found) == len({r["path"] for r in found}) == 14
+    assert len([r for r in found if "Review 63" in r["title"]]) == 2
     assert len([r for r in found if "Review 62" in r["title"]]) == 2
     assert len([r for r in found if "Review 61" in r["title"]]) == 2
     assert copy in {r["path"] for r in found} and original not in {r["path"] for r in found}
@@ -94,7 +95,7 @@ def test_broken_window_binding_hides_both_review_formats_only(saved):
     case, original, _ = saved
     (original.parent / "M0Window60.csv").write_text("invalid")
     rows = tab.saved_results({"M0": case})
-    assert len(rows) == 10 and all(r["layout"] == tab.EVERY for r in rows)
+    assert len(rows) == 12 and all(r["layout"] == tab.EVERY for r in rows)
 
 
 def test_matching_digest_alone_does_not_make_a_valid_workbook(tmp_path):

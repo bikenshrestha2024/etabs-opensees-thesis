@@ -106,3 +106,7 @@ The monitor title follows the latest sizing review. Sizing opens Review 57 first
 ## Review 62
 
 The T3 interaction and joints tab uses the fixed Review 62 publication. Live progress stays separate. Closing the monitor does not write solver controls.
+
+## Review 63
+
+Earlier trials provides both the seven-window comparison and the previous five-window cutoff. No additional polling or run controls are used.

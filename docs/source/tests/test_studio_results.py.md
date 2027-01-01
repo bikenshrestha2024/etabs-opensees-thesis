@@ -7,3 +7,7 @@ Small temporary indexes and Office packages exercise selection by model, job and
 ## Review 62
 
 The Review 62 pair is part of the shared T3 catalogue. Check unique file counts and the fallback when a single window has a broken identity.
+
+## Review 63
+
+Checks both shared publication counts and the case-specific fallback on failed identity verification.

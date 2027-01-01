@@ -1,0 +1,33 @@
+group,check,kind,M0,M1,M2,M3,M4,M5,M6,note
+Building,Drift / 2.5%,Screen,0.376633,0.392260,0.307170,0.385284,0.365887,0.356555,0.370951,Original T3 • ratio
+Column,Confined P–M–M,Sampled,0.942130,1.005860,0.842590,0.912150,0.856970,0.776750,0.714680,Sampled confined interaction from the M45 column table. The separate biaxial comparison uses a different surface.
+Column,Compression / 0.80 P₀,Envelope,0.573636,0.640726,0.598400,0.697420,0.634731,0.764051,0.742120,Plain P₀ at the member’s actual bar area. Maxima are independent of the interaction locations.
+Column,Tension / steel yield,Envelope,0.416494,0.582489,0.445529,0.620128,0.490394,0.612226,0.584049,No concrete tension credit. Separate from biaxial interaction.
+Column,Axial / 0.40 fck Ag,Reference,1.100890,1.272447,1.229453,1.435942,1.251974,1.570588,1.526025,Original T3 • kN
+Column,Over axial reference,Count,24,31,16,40,51,72,35,Column occurrences per layout above the axial reference.
+Column,Core strain,Screen,0.146949,0.163308,0.148576,0.153401,0.141358,0.147668,0.144576,Original T3 • ratio of the strain limit
+Column,Shear,Screen,0.556200,0.515779,0.505741,0.479033,0.515161,0.499293,0.433566,Original T3 • kN
+Beam,Reduced restraint · strain,Conditional,0.855551,1.029594,0.972498,0.884207,0.783751,0.717716,0.805113,Upper bound at unchanged sampled compression. Requires an effective outer hoop in each direction.
+Wall,Reduced restraint · strain,Conditional,0.322245,0.256499,0.295560,0.260735,0.300090,0.255268,0.266337,Upper bound at unchanged sampled compression. Requires an effective outer hoop in each direction.
+Beam,Core strain,Screen,0.386441,0.464537,0.439715,0.398677,0.309544,0.323479,0.308674,Original T3 • ratio of the strain limit
+Beam,Shear and torsion,Screen,0.768264,0.981331,0.786565,0.946688,0.763573,0.912064,0.758658,Original T3 • kN
+Wall,Confined end strain,Screen,0.262525,0.246792,0.264198,0.249579,0.241361,0.246605,0.258017,Original T3 • ratio of the strain limit
+Wall,Composite pier shear,Screen,0.614035,0.690228,0.555247,0.738519,0.663990,0.758566,0.694100,Original T3 • MPa on the net area
+Wall,Pier RC reference,Reference,1.797517,2.083380,1.545443,2.132613,1.954257,2.344034,2.167763,Original T3 • MPa on the net area
+Plate,In-plane shear,Screen,0.285486,0.280454,0.250225,0.282849,0.290327,0.309920,0.293625,Original T3 • kN
+Plate,N–M–V at 0.9 Fy,Reference,1.355444,1.223610,1.496981,1.313671,1.164104,1.305433,1.305875,Peak over all saved steps. No fixed distribution of shear.
+Plate,N–M–V at 1.1 Fy,Sampled,0.995998,0.869143,1.072198,0.935335,0.865207,0.923855,0.922857,Expected strength sensitivity at sampled times.
+Plate,1.1 Fy · lower bound,Witness,0.994166,0.869202,1.072108,0.936293,0.864669,0.923556,0.923115,"Concurrent signed extrema. An exceedance here is demonstrated. M1 and M3 have exact all-state peaks, so their bounds coincide."
+Plate,1.1 Fy · upper bound,Conditional,1.013843,0.869202,1.120756,0.936293,0.894634,0.977755,0.962341,"Bounds all steps. An upper bound above one alone is inconclusive. M1 and M3 have exact all-state peaks, so their bounds coincide."
+Coupling,V / nominal yield,Reference,1.000022,1.000008,1.000020,1.000014,1.000017,1.000019,1.000011,Full precision matters near the hinge plateau.
+Coupling,N–M–V / nominal,Sampled,1.264622,1.170564,1.161017,1.168547,1.252156,1.156238,1.144126,Simultaneous recorded forces. Independent maxima are not added.
+Coupling,Hinge rotation,Screen,0.221466,0.082749,0.206510,0.147990,0.171957,0.193539,0.117608,Original T3 • mrad
+Joint,Bar forces,Conditional,0.325931,0.316671,0.314152,0.311009,0.331287,0.322866,0.321086,Supplemental link demand / assumed provision. No confinement uplift. 864 nonroof directions per window. No panel histories.
+Joint,Incl. side bars,Conditional,0.928721,0.923413,0.927660,0.940419,0.960917,0.949969,0.903589,Supplemental link demand / assumed provision. No confinement uplift. 864 nonroof directions per window. No panel histories.
+Joint,Side bars · 415 MPa,Conditional,1.230835,1.223800,1.229429,1.246339,1.273504,1.258995,1.197527,Supplemental link demand / assumed provision. No confinement uplift. 864 nonroof directions per window. No panel histories.
+Brace,Compression / buckling,Reference,Absent,1.088219,Absent,1.088165,1.077193,1.087839,1.087008,Original T3 • kN
+Brace,Tension / yield,Reference,Absent,1.022205,Absent,1.020759,1.021142,1.021811,1.009678,Original T3 • kN
+Brace,Shortening,Screen,Absent,0.336553,Absent,0.273685,0.114062,0.215028,0.063009,Original T3 • mm
+Brace,Extension,Screen,Absent,0.143049,Absent,0.078129,0.005826,0.021434,0.000000,Original T3 • mm
+FVD,Force,Screen,Absent,Absent,0.876648,Absent,0.726132,Absent,0.816124,Original T3 • kN
+FVD,Stroke,Screen,Absent,Absent,0.327524,Absent,0.317339,Absent,0.312354,Original T3 • mm

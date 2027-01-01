@@ -1,0 +1,35 @@
+layout,family,method,scope,storey,member,end,record_s,use,above_one,count_unit,demand_kN,capacity_kN,evidence
+M1,Column,design_use,376 sampled states,25,193,J,47.145,1.45434,7,ends,,,Column_Strength and design event
+M1,Column,M45_plain_use,376 sampled states,25,193,,,1.15213,2,ends,,,Column_Strength
+M1,Column,M45_confined_use,376 sampled states,25,193,J,,1.00586,1,ends,,,Column_Strength
+M1,Column,both_axes_use,376 sampled states,25,193,J,,0.73491,0,ends,,,Column_Strength
+M1,Column,axial_use,376 sampled states,6,95,,,0.64071,0,ends,,,Column_Strength
+M1,Column,compression_over_080P0,Native axial envelope,6,95,,46.9875,0.640725568,0,columns,,,Axial63
+M1,Column,compression_over_040,Native axial envelope,1,60,,46.9725,1.272447252,31,columns,,,Axial63
+M1,Column,column_core,Native core proxy,25,193,,,0.163308,0,pieces,,,Checks63
+M1,Beam,beam_core,Native core proxy,13,287,,,0.464537,0,pieces,,,Checks63
+M1,Beam,design4,All 750 beams,13,287,,47.085,0.981330547,0,pieces,3636.024297,3705.198323,Checks63
+M1,Beam,expected4,All 750 beams,13,287,,,0.771001547,0,pieces,3654.264276,4739.632872,Checks63
+M1,Beam,factor4,All 750 beams,13,287,,,1.028002062,2,pieces,3654.264276,3554.724654,Checks63
+M1,Beam,design6,28 S13 receivers,13,287,,,0.897478762,0,pieces,3654.264276,4071.7,"Fixed demand, revised S13 only"
+M1,Beam,expected6,28 S13 receivers,13,287,,,0.631977699,0,pieces,3654.264276,5782.267759,"Fixed demand, revised S13 only"
+M1,Beam,factor6,28 S13 receivers,13,287,,,0.842636933,0,pieces,3654.264276,4336.700819,"Fixed demand, revised S13 only"
+M1,Beam,design6,All 750 beams,13,287,,,0.897478762,0,pieces,3654.264276,4071.7,"Fixed demand, revised S13 only"
+M1,Beam,factor6,All 750 beams,22,471,,,0.933759213,0,pieces,626.600736,671.051731,"Fixed demand, revised S13 only"
+M3,Column,design_use,376 sampled states,25,193,J,47.145,1.30936,7,ends,,,Column_Strength and design event
+M3,Column,M45_plain_use,376 sampled states,25,193,,,1.04489,1,ends,,,Column_Strength
+M3,Column,M45_confined_use,376 sampled states,25,193,,,0.91215,0,ends,,,Column_Strength
+M3,Column,both_axes_use,376 sampled states,25,193,,,0.66903,0,ends,,,Column_Strength
+M3,Column,axial_use,376 sampled states,2,1009,,,0.69715,0,ends,,,Column_Strength
+M3,Column,compression_over_080P0,Native axial envelope,2,1009,,47.0125,0.697419723,0,columns,,,Axial63
+M3,Column,compression_over_040,Native axial envelope,1,1010,,47.01,1.435942601,40,columns,,,Axial63
+M3,Column,column_core,Native core proxy,14,8,,,0.153401,0,pieces,,,Checks63
+M3,Beam,beam_core,Native core proxy,13,287,,,0.398677,0,pieces,,,Checks63
+M3,Beam,design4,All 750 beams,13,287,,47.085,0.946687549,0,pieces,3507.665119,3705.198323,Checks63
+M3,Beam,expected4,All 750 beams,13,287,,,0.733906654,0,pieces,3507.665119,4779.443134,Checks63
+M3,Beam,factor4,All 750 beams,13,287,,,0.978542206,0,pieces,3507.665119,3584.58235,Checks63
+M3,Beam,design6,28 S13 receivers,13,287,,,0.854298721,0,pieces,3507.665119,4105.9,"Fixed demand, revised S13 only"
+M3,Beam,expected6,28 S13 receivers,13,287,,,0.601571606,0,pieces,3507.665119,5830.835571,"Fixed demand, revised S13 only"
+M3,Beam,factor6,28 S13 receivers,13,287,,,0.802095475,0,pieces,3507.665119,4373.126678,"Fixed demand, revised S13 only"
+M3,Beam,design6,All 750 beams,13,287,,,0.854298721,0,pieces,3507.665119,4105.9,"Fixed demand, revised S13 only"
+M3,Beam,factor6,All 750 beams,22,471,,,0.912020612,0,pieces,612.01301,671.051731,"Fixed demand, revised S13 only"

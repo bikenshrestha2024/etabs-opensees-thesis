@@ -1,0 +1,9 @@
+job,storey,basis,threshold,members,compression,tension,both,either
+OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,13,nominal,0.95,20,14,8,6,16
+OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,13,nominal,1.0,20,13,7,5,15
+OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,13,design,0.95,20,17,15,14,18
+OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,13,design,1.0,20,15,10,8,17
+OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,all,nominal,0.95,20,14,8,6,16
+OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,all,nominal,1.0,20,13,7,5,15
+OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,all,design,0.95,20,17,15,14,18
+OutriggerBeamsT3_M1_Gorkha_XY_ULS_1,all,design,1.0,20,15,10,8,17
