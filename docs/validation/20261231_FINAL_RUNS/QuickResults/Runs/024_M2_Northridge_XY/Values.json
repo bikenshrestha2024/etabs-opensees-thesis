@@ -1,0 +1,49 @@
+{
+ "edition": 2,
+ "record_s": 39.96,
+ "layout": "M2",
+ "event": "Northridge",
+ "direction": "XY",
+ "part": 1,
+ "full_record": false,
+ "start_s": 2.52,
+ "length_s": 6.0,
+ "accepted_steps": 2470,
+ "damping_percent": 2.5,
+ "model_sha256": "167d86f4dc1cda28daed6b55414124279a28734b043e32d4258ff7577efc2f23",
+ "highest_use": 0.7891,
+ "highest_check": "damper_force",
+ "above": [],
+ "top_X_mm": 426.7,
+ "top_X_at_s": 4.725,
+ "drift_X_percent": 0.5525,
+ "base_shear_X_kN": 62194,
+ "top_Y_mm": 803.5,
+ "top_Y_at_s": 5.198,
+ "drift_Y_percent": 1.0996,
+ "base_shear_Y_kN": 66293,
+ "wall_storey_use": 0.463,
+ "wall_pier_use": 0.567,
+ "coupling_rotation_rad": 0.00505,
+ "members": "All deciding checks inside their limits",
+ "archive": {
+  "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/final_M2_Northridge_XY_1.zip",
+  "sha256": "d612a58c889dfd5974e01631517a815aac05f21b5178a29f25e59b70f7e5bcc1",
+  "bytes": 166284677
+ },
+ "reports": [
+  {
+   "bytes": 7103607,
+   "kind": "Excel workbook",
+   "sha256": "6bfff1faec012b2c3cde08c94974a07049617d28a67946fc02ad4f3846044b47",
+   "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/Final_024_M2_Northridge_XY_Results_6bfff1.xlsx"
+  },
+  {
+   "bytes": 3299185,
+   "kind": "Word report",
+   "sha256": "916797b87fdbc4a98c1001495455f02a77c791a9e52a6837efa6ce2bacf9b4e4",
+   "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/Final_024_M2_Northridge_XY_Results_916797.docx"
+  }
+ ],
+ "highest_name": "Dampers: force over the rating, with margins"
+}
