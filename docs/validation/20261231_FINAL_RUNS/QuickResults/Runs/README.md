@@ -1,6 +1,6 @@
 # Finished nonlinear runs of the Trial 3 (final sizes) building
 
-**15 of 126 short intervals are finished.** Every deciding check of all finished runs is met.
+**16 of 126 short intervals are finished.** Every deciding check of all finished runs is met.
 
 Each run has its own page with values, checks, code clauses, figures and data. The list is made again after every finished run. [Table as CSV](../Runs.csv).
 
@@ -16,6 +16,7 @@ Each run has its own page with values, checks, code clauses, figures and data. T
 | [M0 Chi-Chi XY part 1](008_M0_Chi-Chi_XY/README.md) | 554, 526 | 0.79, 0.77 | 62.5, 62.1 | **0.66** | Beams: shear and torsion against the real strength of the hoops |
 | [M1 Chi-Chi XY part 1](009_M1_Chi-Chi_XY/README.md) | 533, 510 | 0.81, 0.76 | 66.2, 61.3 | **0.63** | Beams: shear and torsion against the real strength of the hoops |
 | [M2 Chi-Chi XY part 1](010_M2_Chi-Chi_XY/README.md) | 545, 518 | 0.78, 0.76 | 62.6, 61.3 | **0.75** | Dampers: force with the design margins |
+| [M3 Chi-Chi XY part 1](011_M3_Chi-Chi_XY/README.md) | 527, 503 | 0.85, 0.75 | 68.1, 60.8 | **0.63** | Walls: shear of a single pier |
 | [M0 Northridge YX part 1](015_M0_Northridge_YX/README.md) | 470, 659 | 0.62, 0.87 | 61.7, 55.4 | **0.72** | Beams: shear and torsion against the real strength of the hoops |
 | [M1 Northridge YX part 1](016_M1_Northridge_YX/README.md) | 442, 694 | 0.62, 0.93 | 63.1, 60.4 | **0.69** | Beams: shear and torsion against the real strength of the hoops |
 | [M2 Northridge YX part 1](017_M2_Northridge_YX/README.md) | 455, 652 | 0.61, 0.86 | 61.8, 56.2 | **0.79** | Dampers: force with the design margins |
