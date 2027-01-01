@@ -52,6 +52,42 @@ def test_a_leg_without_a_recorded_force_stops_the_table():
         sizing.demand_rows("M2", _legs(), {700: (1., 0.), 701: (1., 0.), 702: (1., 0.)}, "past run")
 
 
+@pytest.mark.parametrize("problem", [
+    "duplicate row", "duplicate assignment", "extra", "partial", "nonfinite", "negative",
+    "wrong frame", "wrong kind", "wrong direction", "wrong event", "missing sample count", "missing row", "valid",
+])
+def test_saved_device_table_requires_one_matching_row_per_leg(tmp_path, problem):
+    folder = tmp_path / "NONLINEAR_RC" / "XY"
+    folder.mkdir(parents=True)
+    legs = _legs()
+    if problem == "duplicate assignment":
+        legs.append(legs[0])
+    card = dict(layout="M2", devices=legs,
+                plan=dict(event="Kobe", orientation="YX" if problem == "wrong direction" else "XY", limit_state="ULS"))
+    (tmp_path / "Inputs.json").write_text(json.dumps(card))
+    summary = dict(completion_gate=dict(accepted_states=100), pair_id="Kocaeli" if problem == "wrong event" else "Kobe")
+    (folder / "Case_Summary.json").write_text(json.dumps(summary))
+    records = [[str(700+n), str(n), "FVD", "100", "1000", "0.01"] for n in range(4)]
+    if problem == "duplicate row":
+        records.append(["700", "0", "FVD", "100", "1", "0.001"])
+    if problem == "extra":
+        records.append(["704", "4", "FVD", "100", "100", "0.01"])
+    if problem == "missing row":
+        records.pop()
+    for issue, column, value in [("partial", 3, "99"), ("nonfinite", 4, "nan"), ("negative", 5, "-0.01"),
+                                 ("wrong frame", 1, "other"), ("wrong kind", 2, "BRB"), ("missing sample count", 3, "")]:
+        if issue == problem:
+            records[1][column] = value
+    (folder / "Device_Demand_Summary.csv").write_text(
+        "element_tag,source_frame,device_kind,samples,peak_force_kN,peak_displacement_m\n"
+        + "".join(",".join(row) + "\n" for row in records))
+    if problem == "valid":
+        assert len(sizing.run_rows(tmp_path)) == 2
+    else:
+        with pytest.raises(ValueError):
+            sizing.run_rows(tmp_path)
+
+
 def test_a_saved_run_gives_force_and_stroke_by_leg(tmp_path):
     result = tmp_path / "NONLINEAR_RC" / "XY"
     result.mkdir(parents=True)

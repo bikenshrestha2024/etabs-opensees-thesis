@@ -8,6 +8,7 @@ A size is kept when no check of gravity, ESM, MRSM and of the finished runs is o
 """
 from __future__ import annotations
 
+from collections import Counter
 import csv
 import json
 from pathlib import Path
@@ -185,6 +186,44 @@ def page(target, checks):
     (target / "README.md").write_text("\n".join(text), encoding="utf-8", newline="\n")
 
 
+DAMPER_NOTE = ("Trial ratings per device are 3,000 kN and ±125 mm. Each peak includes the project margins. "
+               "Travel uses terminal displacement. Piston travel and manufacturer qualification remain open.")
+
+
+def damper_peaks(data):
+    """Separate force and travel envelopes by installed bar schedule and layout."""
+    groups = {}
+    counts = Counter(r["run"] for r in data["Response"])
+    for run in data["Response"]:
+        layout = run["layout"]
+        if layout not in ("M2", "M4", "M6"):
+            continue
+        bars = run.get("bars") or "Unknown"
+        group = groups.setdefault((layout, bars), dict(layout=layout, bars=bars, count=0))
+        group["count"] += 1
+        selected = [r for r in data["Checks"] if r["run"] == run["run"]]
+        if counts[run["run"]] != 1 or bars not in ("earlier", "new") or not shown._complete_checks(run, selected):
+            group["open"] = True
+            continue
+        for row in selected:
+            if row["check"] not in ("damper_force", "damper_stroke"):
+                continue
+            if row.get("place") not in ("X", "Y") or str(row.get("storey")) not in (("13", "25") if layout == "M6" else ("13",)):
+                group["open"] = True
+                continue
+            key = row["check"].removeprefix("damper_")
+            ratio = shown.number(row["use"])
+            if ratio is not None and ratio > group.get(key, -1):
+                part = "" if str(row["part"]) == "1" else f" part {row['part']}"
+                group[key] = ratio
+                group[key + "_at"] = f"{row['event']} {row['direction']}{part} · S{row['storey']} {row['place']}"
+    for key in sorted(groups):
+        group = groups[key]
+        if group.pop("open", False):
+            group.update(force=None, stroke=None, force_at="Check data", stroke_at="Check data")
+        yield group
+
+
 def tables(data):
     """The tables for Excel, with numbers as numbers."""
     from components.nonlinear_time_history.report_tables import Column as C, Table
@@ -204,7 +243,14 @@ def tables(data):
             Table("Gravity, ESM and MRSM", "Linear methods, M0 to M6", (C("layout", "Layout", t), C("state", "State", t), C("period_s", "First period (s)", u), *pair("base_shear", "Base shear", "kN", n), C("limit_percent", "Drift limit (%)", "0.0"),
                   *pair("ESM_drift", "ESM drift", "percent", u), *pair("MRSM_drift", "MRSM drift", "percent", u), *pair("ESM_top", "ESM top", "mm", n), *pair("MRSM_top", "MRSM top", "mm", n), *map(use, (*LINEAR, "Storeys"))), clean(data["Linear"]),
                   "Design movements with P-Delta. MRSM is scaled to the base shear of ESM. The last columns are D/C ratios."))
-    return {x.name: x for x in made}
+    by_name = {x.name: x for x in made}
+    peaks = list(damper_peaks(data))
+    if peaks:
+        by_name["Damper peaks"] = Table("Damper peaks", "Peak damper ratios by layout and bar schedule",
+            (C("layout", "Layout", t), C("bars", "Bars", t), C("count", "Intervals", "0"),
+             C("force", "Force D/C", "0.00000"), C("force_at", "Force motion and location", t),
+             C("stroke", "Travel D/C", "0.00000"), C("stroke_at", "Travel motion and location", t)), peaks, DAMPER_NOTE)
+    return by_name
 
 
 def office(source, target):
@@ -283,7 +329,8 @@ def office(source, target):
 
     target.mkdir(parents=True, exist_ok=True)
     paths = [target / f"{shown.NAME}.{kind}" for kind in ("xlsx", "docx")]
-    Book(paths[0], dict(tables=tables(data), plan={}), drawn)
+    made = tables(data)
+    Book(paths[0], dict(tables=made, plan={}), drawn)
     w = _Word(dict(tables={}), drawn)
     w.doc.add_heading("Results for the final sizes, M0 to M6", 0)
     w.text(shown.summary(data))
@@ -305,6 +352,13 @@ def office(source, target):
     w.table("The larger value of ESM and MRSM. Drift limits 2.5 % at ULS and 0.6 % at SLS", ("Layout", "Period (s)", "Shear X (kN)", "Shear Y (kN)", "Drift X (%)", "Drift Y (%)", "Top X (mm)", "Top Y (mm)"), rows, (1.2, .8, 1, 1, .9, .9, .9, .9), (0,))
     w.figure("04_Linear")
     w.doc.add_page_break()
+    if "Damper peaks" in made:
+        w.heading("Damper force and travel")
+        w.text(DAMPER_NOTE)
+        peaks = made["Damper peaks"]
+        w.table("Peaks by layout and beam bars", ("Layout", "Bars", "Runs", "Force D/C", "Force location", "Travel D/C", "Travel location"),
+                [tuple("—" if row[c.key] is None else f"{row[c.key]:.5f}" if c.key in ("force", "stroke") else str(row[c.key])
+                       for c in peaks.columns) for row in peaks.rows], (.6, .65, .5, .75, 1.9, .75, 1.9), (0, 1, 4, 6))
     w.heading("References above unity")
     w.text(note)
     w.text("These comparisons use different limits from the governing checks. Review load transfer, anchorage and restraint before accepting a size.")

@@ -71,9 +71,38 @@ def run_rows(run):
     if not card["devices"]:
         return []
     table, = run.glob("NONLINEAR_RC/*/Device_Demand_Summary.csv")
-    with table.open(encoding="utf-8-sig", newline="") as stream:
-        demand = {int(r["element_tag"]): (float(r["peak_force_kN"]), float(r["peak_displacement_m"])) for r in csv.DictReader(stream)}
     plan = card["plan"]
+    if table.parent.name != plan["orientation"]:
+        raise ValueError("Damper results belong to another direction.")
+    devices = {d["tag"]: d for d in card["devices"]}
+    if len(devices) != len(card["devices"]):
+        raise ValueError("Duplicate damper assignment.")
+    summary = table.with_name("Case_Summary.json")
+    case = json.loads(summary.read_bytes()) if summary.is_file() else {}
+    if case.get("orientation", plan["orientation"]) != plan["orientation"] or case.get("pair_id", plan["event"]) != plan["event"]:
+        raise ValueError("Damper results belong to another motion.")
+    expected = case.get("completion_gate", {}).get("accepted_states")
+    demand = {}
+    with table.open(encoding="utf-8-sig", newline="") as stream:
+        for row in csv.DictReader(stream):
+            tag = int(row["element_tag"])
+            if tag in demand or tag not in devices:
+                raise ValueError(f"Duplicate or unexpected damper tag {tag}.")
+            # Older tables only contain tags and peaks. Match the recorded identity
+            # and all accepted states, including the initial state, when supplied.
+            leg = devices[tag]
+            if row.get("device_kind", "FVD") != "FVD" or (
+                "source_frame" in row and row["source_frame"] != str(leg.get("source_frame"))
+            ):
+                raise ValueError(f"Wrong device type or source frame for damper {tag}.")
+            if "samples" in row or expected is not None:
+                count = int(row.get("samples") or "0")
+                if count < 1 or (expected is not None and count != expected):
+                    raise ValueError(f"Damper {tag} has {count} samples, expected {expected or 'a positive count'}.")
+            peaks = float(row["peak_force_kN"]), float(row["peak_displacement_m"])
+            if not all(math.isfinite(value) and value >= 0 for value in peaks):
+                raise ValueError(f"Invalid force or travel peak for damper {tag}.")
+            demand[tag] = peaks
     return demand_rows(card["layout"], card["devices"], demand, f"Nonlinear run, {plan['event']} {plan['orientation']} {plan['limit_state']}")
 
 

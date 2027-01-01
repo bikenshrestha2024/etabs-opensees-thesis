@@ -5,6 +5,11 @@ They open the copy with more finished intervals. For the same count, the copy
 with more matching reference pages wins. This matters when the queue creates its
 summary just before publishing the newest page. Incomplete Office files are skipped.
 
+The **Damper peaks** worksheet and Word table group M2, M4 and M6 by beam bar
+schedule. Each ratio carries its own motion, direction, part, storey and axis.
+The force and travel maxima can occur at different storeys. An unresolved
+identity, duplicate interval or missing check leaves the group open.
+
 A green run needs a finite, nonnegative ratio for every required check, once each, with matching layout, motion, orientation and part. M0 and M2 have no brace rows. Only M2, M4 and M6 require damper force and stroke. A confirmed excess takes priority over incomplete evidence. “Not checked” includes incomplete tables. A pass covers the governing checks for the saved interval only.
 
 [Module](../../../../components/ui/size_results.py) · [Script that writes the tables](../../../validation/20261231_FINAL_RUNS/size_report.py) · [Results page](../../../validation/20261231_FINAL_RUNS/QuickResults/Sizes/README.md) · [Tests](../../../../tests/test_size_results.py)

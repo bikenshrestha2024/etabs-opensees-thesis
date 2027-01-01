@@ -278,6 +278,19 @@ def test_the_publisher_renews_the_results_after_a_run(tmp_path, monkeypatch, scr
     assert nonlinear_publish.renew_results(tmp_path, tmp_path / "queue") == 3 and called == [(tmp_path, tmp_path / "queue" / "Results")]
 
 
+def test_damper_peaks_keep_each_schedule_and_storey_separate(script):
+    data = sizes.read(sizes.FOLDER)
+    peaks = {(r["layout"], r["bars"]): r for r in script.damper_peaks(data)}
+    assert set(peaks) == {(m, b) for m in ("M2", "M4", "M6") for b in ("new", "earlier")}
+    assert sum(p["count"] for p in peaks.values()) == sum(r["layout"] in ("M2", "M4", "M6") for r in data["Response"])
+    assert "S25" in peaks["M6", "earlier"]["force_at"] and "S13" in peaks["M6", "earlier"]["stroke_at"]
+    new = next(r for r in data["Response"] if r["layout"] == "M2" and r["bars"] == "new")
+    data["Checks"] = [r for r in data["Checks"] if not (r["run"] == new["run"] and r["check"] == "damper_stroke")]
+    changed = {(r["layout"], r["bars"]): r for r in script.damper_peaks(data)}
+    assert changed["M2", "new"]["stroke"] is None and changed["M2", "new"]["stroke_at"] == "Check data"
+    assert changed["M2", "earlier"] == peaks["M2", "earlier"]
+
+
 def test_excel_and_word_name_the_clause_of_every_check(tmp_path, script):
     from docx import Document
     from openpyxl import load_workbook
@@ -287,6 +300,7 @@ def test_excel_and_word_name_the_clause_of_every_check(tmp_path, script):
     excel, word = script.office(sizes.FOLDER, tmp_path)
     book = load_workbook(excel, read_only=True)
     assert "Reference pages" in book["Dashboard"]["A3"].value
+    assert len(list(book["Damper peaks"].iter_rows(min_row=5, values_only=True))) == 6
     for sheet in ("Checks", "Response"):
         assert {r[-1] for r in book[sheet].iter_rows(min_row=5, values_only=True)} == {"earlier", "new"}
     refs = list(book["References"].iter_rows(min_row=5, values_only=True))
@@ -296,6 +310,7 @@ def test_excel_and_word_name_the_clause_of_every_check(tmp_path, script):
     rows = [r for r in book["Checks and clauses"].iter_rows(min_row=5, values_only=True) if r[0]]
     assert len(rows) >= len(check_sources.SOURCES) and {r["source"] for r in check_sources.rows()} <= {r[3] for r in rows}
     words = "\n".join(c.text for t in Document(word).tables for row in t.rows for c in row.cells)
+    assert "Gorkha XY · S25 Y" in words and "Gorkha XY · S13 Y" in words
     assert f"{max(r[7] for r in refs if r[8] == 'Review >1'):.5f}" in words
     assert all(r["source"] in words for r in check_sources.rows()) and "10.1193/080118EQS193M" in words
 

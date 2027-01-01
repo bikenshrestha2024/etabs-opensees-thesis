@@ -4,6 +4,14 @@
 
 Compares the force and stroke of the fluid viscous dampers with their rating. It uses the reduced study of eight motion pairs and saved nonlinear runs.
 
+For saved runs the reader checks one row per assigned damper, the motion and
+direction, finite nonnegative peaks, and each recorded device type and source
+frame. When a completion gate gives the state count, each device must have
+that many samples including time zero. Older three-column tables without a
+gate only support tag and peak checks. The displacement channel measures
+relative terminal motion. The stroke comparison uses it as a proxy.
+Manufacturer qualification and actual piston travel remain open.
+
 ```powershell
 python -m components.sections.damper_sizing "<layout folder>" "<output folder>" --run "<nonlinear run folder>"
 ```

@@ -122,6 +122,29 @@ Compare layouts with matching direction, part and reinforcement using the
 **Bars** filter. In Northridge YX, M0–M4 used earlier bars and M5–M6 used
 the new bars. Northridge XY uses the new bars in every published layout.
 
+The combined [reports](../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/FINAL_RUNS/EARTHQUAKE_SETS/)
+separate damper force and travel by layout and installed beam bars. M6 can
+have its largest force at storey 25 and its largest travel at storey 13.
+Each location includes the record direction and the device axis. The
+[saved-run checks](../../source/components/sections/damper_sizing.py.md)
+reject duplicate device rows and incomplete counts. The trial ratings still
+require device qualification.
+
+### 2 January 2027, through Northridge XY M4
+
+All 800 governing checks were within their project limits in 33 of 133
+short intervals. The 170 checks from [Review 63](../20261231_REVIEW63/)
+are counted once. Of 314 supplementary comparisons on the other 26 run
+pages, 174 exceeded unity. Overall member acceptance remains open.
+
+[M4 Northridge XY](QuickResults/Runs/026_M4_Northridge_XY/Checks.csv)
+used the new beam bars. Its 20 omitted host frames match the 20 installed
+dampers. Each device has 2,463 states including the initial state. Force
+and travel with margins reached 0.73457 and 0.33877 of the trial ratings
+at storey 13 on the Y axis. Eight supplementary ratios exceeded unity,
+including gross wall shear at 2.08123 and plate interaction at 1.10833.
+Review load sharing and anchorage before accepting the wall and plate.
+
 The publisher does these steps by itself, about three minutes after a run ends:
 
 1. Member report of the run in Excel and Word, and all checks against their limits, also joints and columns bent in both directions.
