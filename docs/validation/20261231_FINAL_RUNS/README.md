@@ -1,5 +1,7 @@
 # Short nonlinear runs with the final sizes, M0 to M6
 
+[Northridge review through M3 XY](Northridge_M3_review.md) records the 32-interval snapshot, including reinforcement differences and comparisons above unity.
+
 User requests of 31 December 2026 and 1 January 2027: run the nonlinear time history of all seven layouts with the final sizes, start with the earthquakes that have no finished run yet, finish YX and XY of one earthquake together, and use the newest bars in every new run. The intervals are the ones [already chosen for every record](../../source/components/nonlinear_time_history/peak_window.py.md).
 
 These are short sizing trials. They are no full records under NBC 105:2025 main code §9.3, pp. 45–48, and no design approval. One direction at a time is the project check. NBC 105:2025 main code §9.3.2.3(c), p. 47, asks for the pair of components together.
@@ -109,6 +111,16 @@ python -B docs/validation/20261231_FINAL_RUNS/size_report.py <outputs> --linear 
 The publisher writes the full member report of a run (Excel, Word, table and figures) to the local folder `Reports/<job>` before the run goes to GitHub. The form opens it from the tab **Member review**, which lists every finished run with PASS or FAIL, and under **Progress and individual sizes**. Until 31 December 2026 the queue wrote no such report and the list knew only the seven runs made before it, so a finished run showed "No indexed member review for this trial yet". See the [reader](../../source/components/ui/trial_t3_reports.py.md).
 
 ## After every finished run
+
+Trial 3 exports the indexed event and combined Excel and Word reports for partial
+directions as each page is published. The combined export uses the staged pages
+so the newest matching references are included. The run count and reference
+coverage are separate. The seven original windows stay in the governing table
+and their supplementary evidence stays in Review 63.
+
+Compare layouts with matching direction, part and reinforcement using the
+**Bars** filter. In Northridge YX, M0–M4 used earlier bars and M5–M6 used
+the new bars. Northridge XY uses the new bars in every published layout.
 
 The publisher does these steps by itself, about three minutes after a run ends:
 

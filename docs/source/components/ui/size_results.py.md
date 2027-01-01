@@ -1,5 +1,10 @@
 # Results for the final sizes
 
+The Excel and Word buttons compare the coverage printed in each available report.
+They open the copy with more finished intervals. For the same count, the copy
+with more matching reference pages wins. This matters when the queue creates its
+summary just before publishing the newest page. Incomplete Office files are skipped.
+
 A green run needs a finite, nonnegative ratio for every required check, once each, with matching layout, motion, orientation and part. M0 and M2 have no brace rows. Only M2, M4 and M6 require damper force and stroke. A confirmed excess takes priority over incomplete evidence. “Not checked” includes incomplete tables. A pass covers the governing checks for the saved interval only.
 
 [Module](../../../../components/ui/size_results.py) · [Script that writes the tables](../../../validation/20261231_FINAL_RUNS/size_report.py) · [Results page](../../../validation/20261231_FINAL_RUNS/QuickResults/Sizes/README.md) · [Tests](../../../../tests/test_size_results.py)
@@ -32,4 +37,4 @@ Excel and Word have a table with the [clause and source of every check](../valid
 
 The combined Excel workbook names the reinforcement edition on Response, Checks and References. The dashboard and the Word summary state how many run pages were matched. Word groups comparisons above unity by their highest ratio. Coverage excludes unavailable pages and the earlier critical set. Refer to Review 63 for that set. The sizes tab shows Review or No data when the selected records cannot support a Keep decision.
 
-The publisher of the queue calls `size_report.update` after every finished run. The tables go to `Results` in the run folder and to GitHub. The tab reads them again when they change. `folder(outputs)` takes the ones of the run folder when they hold at least as many runs as the published ones. Excel and Word are renewed beside the queue after every run, and in `REPORTS` after every complete set of seven.
+The publisher calls `size_report.update` after every finished run. The tab reloads the tables on change. `folder(outputs)` uses the queue's `Results` tables when they hold at least as many runs as the published tables. The publisher exports the local reports first, then renews the indexed copies in `REPORTS` after staging the new reference page.

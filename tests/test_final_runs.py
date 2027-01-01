@@ -44,6 +44,27 @@ def matrix():
             for event, counts in EVENTS.items() for order, count in zip(("XY", "YX"), counts) for part in range(1, count + 1) for i in range(7)]
 
 
+def test_partial_final_set_exports_only_after_its_page(final, monkeypatch, tmp_path):
+    from components.nonlinear_time_history import run_page, set_report
+    from components.validation import report_folder
+
+    calls = []
+    results = tmp_path / nonlinear_publish.RESULTS
+    (tmp_path / "REPORTS").mkdir()
+    (tmp_path / "REPORTS/INDEX.csv").touch()
+    for fn in ("agree", "write", "write_list"):
+        monkeypatch.setattr(run_page, fn, lambda *a, **kw: None)
+    monkeypatch.setattr(nonlinear_publish, "bar_note", lambda *a: "new")
+    monkeypatch.setattr(set_report, "load", lambda *a, **kw: dict(event="Northridge", complete=["YX"], finished=11, total=14))
+    monkeypatch.setattr(set_report, "write_page", lambda *a, **kw: calls.append("page"))
+    monkeypatch.setattr(set_report, "write_office", lambda found, target, page, **kw: [target / f"set.{ext}" for ext in ("xlsx", "docx")])
+    monkeypatch.setattr(report_folder, "add_file", lambda root, file, **kw: calls.append((file, kw["report"])))
+    nonlinear_publish.write_pages(tmp_path, results, [], dict(event="Northridge", orientation="XY"),
+                                  "025_M3_Northridge_XY", {"folder": tmp_path / "Runs/x/y"}, [], None, [])
+    assert calls[0] == "page" and len(calls) == 3
+    assert all("Northridge" in title and "11 of 14" in title for _, title in calls[1:])
+
+
 def test_final_runs_finish_both_directions_of_one_earthquake_first(final):
     """The user asked on 1 January 2027 for YX and XY of the same earthquake together, so that a set is complete early."""
     rows = nonlinear_queue.rows_of(matrix())

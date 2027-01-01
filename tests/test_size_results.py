@@ -200,6 +200,47 @@ def test_the_newer_results_of_the_queue_go_before_the_published_ones(tmp_path):
     assert sizes.folder(tmp_path) == sizes.FOLDER
 
 
+@pytest.mark.parametrize("kind,xml", [("xlsx", "xl/sharedStrings.xml"), ("docx", "word/document.xml")])
+def test_report_prefers_more_matched_pages_for_same_run_count(tmp_path, monkeypatch, kind, xml):
+    from zipfile import ZipFile
+
+    monkeypatch.setattr(sizes, "REPORT", tmp_path / "published")
+    name = f"{sizes.NAME}.{kind}"
+    local = tmp_path / sizes.QUEUE / "Results" / name
+    published = sizes.REPORT / name
+
+    def save(path, pages, runs):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with ZipFile(path, "w") as package:
+            package.writestr(xml, f"<t>Reference pages matched {pages} of {runs} runs.</t>")
+
+    save(local, 24, 32)
+    save(published, 25, 32)
+    assert sizes.report_file(tmp_path, kind) == published
+    save(local, 25, 33)
+    assert sizes.report_file(tmp_path, kind) == local
+    local.write_bytes(b"writing in progress")
+    assert sizes.report_file(tmp_path, kind) == published
+    published.unlink()
+    assert sizes.report_file(tmp_path, kind) is None
+
+
+def test_partial_direction_exports_after_the_new_page(tmp_path, monkeypatch, script):
+    from components.validation import report_folder
+
+    results, source = tmp_path / "QuickResults", tmp_path / "source"
+    source.mkdir()
+    (source / "Response.csv").write_text("layout,event,direction,part\nM0,Northridge,XY,1\n")
+    (tmp_path / "REPORTS").mkdir()
+    (tmp_path / "REPORTS/INDEX.csv").touch()
+    called = []
+    monkeypatch.setattr(script, "office", lambda folder, target: [
+        target / f"example.{kind}" for kind in ("xlsx", "docx") if folder == results / "Sizes"])
+    monkeypatch.setattr(report_folder, "add_file", lambda root, file, **kw: called.append((file, kw["report"])))
+    script.to_site(source, results, tmp_path)
+    assert len(called) == 2 and all("1 of 133" in title for _, title in called)
+
+
 def test_the_tab_shows_all_views(tmp_path):
     tk = pytest.importorskip("tkinter")
     from tkinter import ttk

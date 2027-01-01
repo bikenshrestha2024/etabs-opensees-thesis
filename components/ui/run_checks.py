@@ -12,8 +12,8 @@ import json
 from components.ui import size_results, table_filters
 from components.validation import check_sources
 
-COLUMNS = {"Layout": 54, "Earthquake": 92, "Direction": 66, "Part": 40, "Member": 108, "Check": 270, "D/C": 82, "Result": 100, "Storey": 52, "Element": 130, "Code or source": 480}
-FILTERS = "Layout", "Earthquake", "Direction", "Member", "Check", "Storey", "Result"
+COLUMNS = {"Layout": 54, "Earthquake": 92, "Direction": 66, "Part": 40, "Bars": 72, "Member": 108, "Check": 270, "D/C": 82, "Result": 100, "Storey": 52, "Element": 130, "Code or source": 480}
+FILTERS = "Layout", "Earthquake", "Direction", "Bars", "Member", "Check", "Storey", "Result"
 GROUPS = {
     "Interaction and joints": ("both_axes_use", "axial_use", "joint_shear", "wall_core", "wall_shear_pier", "plate_use", "plate_strain"),
     "Dampers": ("damper_force", "damper_stroke"),
@@ -24,13 +24,30 @@ WORDS = {"Interaction and joints": "Axial force with bending, joints, and the wa
 WORDS["Published references"] = "References from individual run pages"
 
 
+def _responses(data):
+    """A duplicate run cannot identify which reinforcement schedule was used."""
+    runs = {}
+    for row in data.get("Response", ()):
+        key = row.get("run")
+        if key:
+            runs[key] = row if key not in runs else None
+    return runs
+
+
+def _bars(run, row):
+    if not run or any(str(run.get(k)) != str(row[k]) for k in ("layout", "event", "direction", "part")):
+        return "—"
+    return (run.get("bars") or "").strip() or "—"
+
+
 def rows(data):
     """One row per check and run, the highest ratio first. [REF docs/source/components/ui/run_checks.py.md]"""
     out = []
+    runs = _responses(data)
     for r in data["Checks"]:
         use = size_results._ratio(r)
         out.append({"key": r["check"], "run": r["run"], "use": -1 if use is None else use, "Layout": r["layout"], "Earthquake": r["event"], "Direction": r["direction"], "Part": r["part"],
-                    "Member": r["member"], "Check": size_results.PLAIN.get(r["check"], r["compared"]),
+                    "Bars": _bars(runs.get(r["run"]), r), "Member": r["member"], "Check": size_results.PLAIN.get(r["check"], r["compared"]),
                     "D/C": "—" if use is None else f"{use:.5f}" if abs(use - 1) < 0.005 else f"{use:.2f}",
                     "Result": "Open" if use is None else "FAIL" if use > 1 else "PASS", "Storey": r["storey"], "Element": r["place"],
                     "Code or source": check_sources.short(r["check"]) if r["check"] in check_sources.SOURCES else ""})
@@ -46,9 +63,7 @@ def _pages(source):
 
 def _references(data, folder):
     """Join individual published side values by run, motion, interval and part. Never add them to governing checks."""
-    runs = {}
-    for r in data["Response"]:
-        runs[r["run"]] = r if r["run"] not in runs else None
+    runs = _responses(data)
     indexes = {}
     for r in data["Checks"]:
         indexes.setdefault(r["run"], {})[r["check"]] = size_results._ratio(r)
@@ -83,7 +98,7 @@ def _references(data, folder):
                 use = size_results._ratio(row)
                 entries.append({"reference": True, "key": row["check"], "run": key, "use": -1 if use is None else use,
                                 "Layout": v["layout"], "Earthquake": v["event"], "Direction": v["direction"], "Part": str(v["part"]),
-                                "Member": row["member_kind"], "Check": row["title"], "D/C": "—" if use is None else f"{use:.5f}",
+                                "Bars": _bars(run, v), "Member": row["member_kind"], "Check": row["title"], "D/C": "—" if use is None else f"{use:.5f}",
                                 "Result": "Open" if use is None else "Review >1" if use > 1 else "Reference",
                                 "Storey": row["storey"], "Element": row["member"], "Code or source": row["basis"]})
             found[key] = entries
@@ -147,7 +162,8 @@ class RunChecks:
         """Read the table when the tab is seen, and again when a run was added. [REF docs/source/components/ui/run_checks.py.md]"""
         file = size_results.folder(self.outputs) / "Checks.csv"
         published = _pages(file.parent)
-        stamp = file, file.stat().st_mtime_ns if file.is_file() else 0, published, published.stat().st_mtime_ns if published.is_dir() else 0
+        response = file.with_name("Response.csv")
+        stamp = tuple((p, p.stat().st_mtime_ns if p.exists() else 0) for p in (file, response, published))
         if stamp != self.seen:
             data = size_results.read(file.parent)
             self.total = len(data["Response"])

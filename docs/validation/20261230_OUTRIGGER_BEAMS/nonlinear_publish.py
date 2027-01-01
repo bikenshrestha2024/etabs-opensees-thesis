@@ -6,7 +6,7 @@
 
 ``--final`` takes the runs with the final sizes (Trial 3) instead of Trial 1.
 Packing, the search for private text, the upload with its control download and the push are those of results_archive.py of the present building.
-No earthquake record, model or script is uploaded. A complete direction of one earthquake also gets a page, Excel and Word with M0 to M6 side by side.
+No earthquake record, model or script is uploaded. Trial 3 refreshes both Office summaries after each published interval.
 [REF docs/validation/20261227_DEPTH650_4000/Build/results_archive.py; docs/source/components/nonlinear_time_history/run_page.py.md; README.md beside this file]
 """
 import argparse
@@ -106,7 +106,6 @@ def bar_note(root, rows, event):
 def write_pages(site, results, plan, row, name, run, rows, info, reports):
     """The page of the run, the list of all runs and the page of its earthquake below ``site``."""
     from components.nonlinear_time_history import run_page, set_report
-    from components.validation import report_folder
 
     page = results / "Runs" / name
     if page.is_dir():
@@ -125,11 +124,20 @@ def write_pages(site, results, plan, row, name, run, rows, info, reports):
         shutil.rmtree(whole)
     note = bar_note(run["folder"].parents[2], plan, row["event"])
     set_report.write_page(found, whole, runs="../../Runs", note=note)
-    if row["orientation"] in found["complete"] and (site / "REPORTS/INDEX.csv").is_file():
+    if MARK == "final" or row["orientation"] in found["complete"]:
+        export_event(site, found, whole, note)
+
+
+def export_event(site, found, whole, note):
+    """Write both indexed files from the same event snapshot as the published page."""
+    from components.nonlinear_time_history import set_report
+    from components.validation import report_folder
+
+    if found["finished"] and (site / "REPORTS/INDEX.csv").is_file():
         reports_root = site / "REPORTS"
         for path, kind in zip(set_report.write_office(found, reports_root / REPORTS / "EARTHQUAKE_SETS", whole, notes=(*NOTES, *filter(None, (note,)))), ("Excel workbook", "Word report")):
             report_folder.add_file(reports_root, path.relative_to(reports_root).as_posix(), layout="M0–M6", stage=f"{BUILDING}, short nonlinear runs",
-                                   report=f"{kind} · {row['event']}, all layouts, {found['finished']} of {found['total']} runs", basis="Research review")
+                                   report=f"{kind} · {found['event']}, all layouts, {found['finished']} of {found['total']} runs", basis="Research review")
 
 
 def keep_local(ra):

@@ -323,18 +323,21 @@ def office(source, target):
 
 
 def to_site(source, results, site):
-    """Copy the newest results into the folder that goes to GitHub. A complete earthquake also renews Excel and Word."""
-    from components.validation import report_folder
-
+    """Stage the summary after the individual page so that its references are included."""
     target = results / "Sizes"
     target.mkdir(parents=True, exist_ok=True)
     for path in source.iterdir():
         if path.suffix in (".csv", ".md", ".png"):
             shutil.copyfile(path, target / path.name)
-    data = shown.read(source)
-    newest = data["Response"][-1]
-    done = {r["layout"] for r in data["Response"] if all(r[k] == newest[k] for k in ("event", "direction", "part"))}
-    if done == set(shown.LAYOUTS) and (site / "REPORTS/INDEX.csv").is_file():
+    export_summary(target, site)
+
+
+def export_summary(target, site):
+    """Refresh both indexed reports from the staged tables, including partial directions."""
+    from components.validation import report_folder
+
+    data = shown.read(target)
+    if data["Response"] and (site / "REPORTS/INDEX.csv").is_file():
         for path, kind in zip(office(target, site / shown.REPORT.relative_to(shown.ROOT)), ("Excel workbook", "Word report")):
             report_folder.add_file(site / "REPORTS", path.relative_to(site / "REPORTS").as_posix(), layout="M0–M6", stage="Trial 3 (final sizes), short nonlinear runs",
                                    report=f"{kind} · Results for the final sizes, {len(data['Response'])} of {shown.RUNS} runs", basis="Research review")

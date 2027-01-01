@@ -12,6 +12,8 @@ import csv
 import math
 import os
 from pathlib import Path
+import re
+from zipfile import BadZipFile, ZipFile
 
 from components.ui import table_filters
 from components.validation import check_sources
@@ -55,8 +57,22 @@ def folder(outputs):
 
 
 def report_file(outputs, kind):
-    """The Excel or Word file, the one beside the queue first, or None. [REF docs/source/components/ui/size_results.py.md]"""
-    return next((p for p in (Path(outputs or "", QUEUE, "Results", f"{NAME}.{kind}"), REPORT / f"{NAME}.{kind}") if p.is_file()), None)
+    """Prefer more runs, then more matched reference pages. [REF docs/source/components/ui/size_results.py.md]"""
+    xml = {"xlsx": "xl/sharedStrings.xml", "docx": "word/document.xml"}[kind]
+    best, score = None, (-1, -1)
+    for folder in (Path(outputs or "", QUEUE, "Results"), REPORT):
+        path = folder / f"{NAME}.{kind}"
+        try:
+            with ZipFile(path) as package, package.open(xml) as stream:
+                # Both exports place this note near the start. A later copy time
+                # alone cannot distinguish a snapshot taken before publication.
+                note = re.search(rb"Reference pages matched (\d+) of (\d+) runs\.", stream.read(512 * 1024))
+        except (OSError, BadZipFile, KeyError, EOFError):
+            continue
+        pages, runs = map(int, note.groups()) if note else (0, 0)
+        if pages <= runs <= RUNS and (runs, pages) > score:
+            best, score = path, (runs, pages)
+    return best
 
 
 def _rows(path):
@@ -438,7 +454,7 @@ class SizeResults:
         self.canvas.draw_idle()
 
     def report(self, kind):
-        """Open the Excel or Word file, the one beside the queue first."""
+        """Open the available report with the most complete coverage."""
         found = report_file(self.outputs, kind)
         if found:
             os.startfile(str(found))

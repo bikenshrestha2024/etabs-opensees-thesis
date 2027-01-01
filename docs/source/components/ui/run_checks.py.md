@@ -2,7 +2,7 @@
 
 [Module](../../../../components/ui/run_checks.py) · [Tests](../../../../tests/test_run_checks.py) · [Form](trial_runs.py.md) · [Results](size_results.py.md)
 
-Both tabs show one table: every check of every finished run with the final sizes, highest first. They differ in what **Show** is set to at the start.
+Both tabs show the checks of finished runs with the final sizes, highest first. They differ in what **Show** is set to at the start.
 
 | Show | Checks |
 | --- | --- |
@@ -13,8 +13,10 @@ Both tabs show one table: every check of every finished run with the final sizes
 
 The reference count shows how many runs have matching published pages. To match, a page must identify the same short interval and part and agree with the combined table on shared check values at five-decimal precision. Duplicate checks or ambiguous pages are omitted. A comparison already present in the governing table appears only once. Missing reference pages convey no evidence about acceptance.
 
-Filters: layout, earthquake, direction, member, check, storey and result. The line below the table gives the full source of the marked check from [check_sources](../validation/check_sources.py.md): clause, page, limit, document, authors and DOI.
+Filter by layout, earthquake, direction, **Bars**, member, check, storey or result. Choose **earlier** or **new** to compare runs with the same beam reinforcement schedule. For Northridge YX, M0–M4 used earlier bars and M5–M6 used new bars. The line below the table gives the clause, page, limit, document, authors and DOI from [check_sources](../validation/check_sources.py.md).
+
+The Bars column uses the schedule recorded in `Response.csv` for each run, including its supplementary comparisons. A dash means the schedule is unknown. A missing or duplicate run, a conflicting layout, earthquake, direction or part, or a blank schedule leaves the governing row visible without assigning it to either schedule. References still require a unique matching interval. Filtering leaves ratios and results unchanged.
 
 **All checks of this run**, or a double-click, opens the [window of that run](trial_review.py.md).
 
-The rows come from `Checks.csv` beside the queue. The publisher writes it after each finished run, and the table reads it again when it changes. No record of a running model is opened.
+The table refreshes when `Checks.csv` or `Response.csv` changes, or when the published runs directory changes. It does not open a running model.
