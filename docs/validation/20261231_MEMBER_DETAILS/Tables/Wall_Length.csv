@@ -1,0 +1,4 @@
+﻿length_mm,walls,boundary_mm,central_mm,boundary_over_length,largest_edge_stress_over_fck,aci_concrete_and_bars_mm,aci_longer_up_to_storey,aci_with_plate_mm
+2000,100,400,1200,0.20,0.44,758,6,805
+4000,50,800,2400,0.20,0.33,1367,6,1552
+6000,75,1200,3600,0.20,0.36,1609,6,2166

@@ -214,3 +214,19 @@ def test_every_drawing_of_the_overview_can_be_shown_alone(tab, layout, family):
         assert tab.values["View"].get() != "Overview" and name in [ax.get_label() for ax in tab.figure.axes], name
         tab.enlarge(name)
         assert tab.values["View"].get() == "Overview"
+
+
+def test_a_drawing_that_fails_never_leaves_the_one_of_another_member(tab, monkeypatch):
+    """The table showed a wall along Y beside the drawing of a wall along X."""
+    tab.choose(Layout="M0", Type="Shear wall", Storey="1", Member="Y6_Z0-4_X6-12", View="Overview")
+    assert tab.canvas is not None and "Y6_Z0-4_X6-12" in tab.figure.texts[0].get_text()
+    good = drawings.figure
+
+    def broken(*args):
+        raise ValueError("no bars")
+    monkeypatch.setattr(drawings, "figure", broken)
+    tab.choose(Member="X6_Z0-2.5_X6-8")
+    assert tab.canvas is None and "X6_Z0-2.5_X6-8 could not be drawn" in tab.note["text"]
+    monkeypatch.setattr(drawings, "figure", good)
+    tab.choose(Member="X6_Z0-2.5_X10-14")
+    assert tab.canvas is not None and "could not" not in tab.note["text"]

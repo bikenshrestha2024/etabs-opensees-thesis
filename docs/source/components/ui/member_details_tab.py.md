@@ -10,4 +10,6 @@ Open **46 MAIN NLTHA RUN.cmd**, or **Live trials & sizes** in either Studio, and
 4. Choose an earthquake run to lay its recorded loop over the calculated one. Only finished runs are in the list.
 5. **Save picture** writes the drawing to a file. **Excel** and **Word** open the [report with all members](../../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/MEMBER_DETAILS/).
 
+Every wall has its drawing, along X and along Y. When a drawing fails, the tab shows the reason and no picture, never the one of another member.
+
 The tab reads files only. It starts no solver and changes no run.

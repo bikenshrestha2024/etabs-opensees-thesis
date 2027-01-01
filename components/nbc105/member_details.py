@@ -575,7 +575,8 @@ def _wall(member):
     core = curves()["walls"][member["member"]]
     vertical, level, end, hoop, plate = w["web_bars"], w["horizontal_bars"], w["end_bars"], w["end_hoops"], member["plate_mm"]
     return [("Size", "Thickness", f"{w['thickness_mm']:g} mm, of which {plate:g} mm steel plate and {w['thickness_mm'] - plate:g} mm concrete"), ("Size", "Length", f"{w['length_mm']:,.0f} mm"),
-            ("Size", "Confined ends", f"{w['end_zone_mm']:,.0f} mm long at each end"), ("Size", "Middle part", f"{w['length_mm'] - 2 * w['end_zone_mm']:,.0f} mm long"),
+            ("Size", "Boundary elements", f"{w['end_zone_mm']:,.0f} mm at each end, {w['end_zone_mm'] / w['length_mm']:.2f} × length, NBC 105:2025 Annex A §5.3(2), p. 78"),
+            ("Size", "Central part", f"{w['length_mm'] - 2 * w['end_zone_mm']:,.0f} mm, {1 - 2 * w['end_zone_mm'] / w['length_mm']:.2f} × length"),
             ("Size", "Height", f"{member['z2_m'] - member['z1_m']:g} m"), *_concrete(core), *_bar_steel(),
             ("Steel plate", "Yield strength", f"{PLATE_FY:g} MPa, no hardening in the model"), ("Steel plate", "Thickness", f"{plate:g} mm in the middle of the wall"),
             ("Cover", "Clear cover", f"{WALL_COVER:g} mm to the horizontal bars, {WALL_COVER + level[0] - hoop['hoop_mm']:g} mm to the hoops"),

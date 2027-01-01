@@ -55,6 +55,16 @@ Two full layers 100 mm apart were also checked. They give 1 to 6 % less bending 
 
 The strip between the hoops and the plate counts with 36 MPa in the force. The steel for one leg follows NBC 105:2025 Annex A §4.3(c), pp. 67–70. The strip counts as core there, because it cannot spall between hoop and plate ([table](Tables/Wall_Ends.csv)).
 
+**Length of the boundary elements.** NBC 105:2025 Annex A §5.3(2), p. 78, sets 0.2 times the wall length at each side, and every wall has exactly that. The central part is three times as long as one boundary element.
+
+| Pier (mm) | Walls | Each boundary element (mm) | Central part (mm) | ACI 318-25, concrete and bars (mm) | ACI 318-25, with the steel plate (mm) |
+| --- | --- | --- | --- | --- | --- |
+| 2,000 | 100 | 400 | 1,200 | 758 | 805 |
+| 4,000 | 50 | 800 | 2,400 | 1,367 | 1,552 |
+| 6,000 | 75 | 1,200 | 3,600 | 1,609 | 2,166 |
+
+NBC decides. The ACI columns are a comparison: §18.10.6.4(a), p. 358, asks for the larger of c − 0.1 lw and c/2, with c the neutral axis depth at the nominal strength under the largest factored axial force. They are the largest values of all storeys and layouts. Counted with concrete and bars, ACI asks for more than NBC in storeys 1 to 6 ([table](Tables/Wall_Length.csv)). So the boundary elements are not too long by either code. In the 19 finished nonlinear runs the concrete of the central part reached a compression strain of 0.0016 at most, below the 0.0020 at its peak stress ([table](Tables/Wall_Strains.csv)). Whether the lowest storeys should follow ACI as well is a question for the supervisor.
+
 **Less beam steel in storey 1 than in storey 9.** The base is fixed and the walls carry most of the load at the bottom. The design drift is 0.18 % in storey 1, 0.65 % in storey 9 and 0.71 % at most in storeys 15 to 18. Beam 620 in storey 1 has to carry 860 kN·m and beam 612 in storey 9 has to carry 1,674 kN·m at the start. The 5Ø25 of storey 1 are above the least steel of NBC 105:2025 Annex A §4.1.2, p. 60.
 
 **Coupling beams.** The two diagonals carry the whole force, as NBC 105:2025 Annex A §5.5(2), p. 79, asks. Around them stand 4Ø20 main bars at the top and 4Ø20 at the bottom, 9Ø12 side bars at each face, and stirrups Ø12 at 150 mm with four legs: one outer stirrup, and one inner stirrup between the diagonals. A main bar stands in every stirrup corner. ACI 318-25 §18.10.7.4(c), pp. 368–369, asks for 0.20 % steel in both directions and at most 305 mm spacing. NBC 105:2025 Annex A Fig. 5-1, p. 80, shows the same arrangement. Main and side bars end 150 mm inside the wall, so that they do not add bending strength.
@@ -67,6 +77,8 @@ The strip between the hoops and the plate counts with 36 MPa in the force. The s
 | `Tables/Curves.json` | 406 sections of the new and the earlier bars, their stress and strain curves and their loops under growing cycles |
 | `Tables/Recorded_Loops.csv` | Widest recorded loop of each member kind in every finished run |
 | `Tables/Beam_Hoops.csv` | Stirrup height and confined strength of every beam section and level, against a stirrup of full height |
+| `Tables/Wall_Length.csv` | Boundary elements and central part of the three wall lengths, NBC beside ACI |
+| `Tables/Wall_Strains.csv` | Largest compression strain in both parts in every finished run |
 | `Tables/Wall_Ends.csv` | Hoops, confined strength and steel of the six kinds of wall ends, against the models |
 
 ```powershell
@@ -74,6 +86,7 @@ python -B docs/validation/20261231_MEMBER_DETAILS/build_details.py <outputs fold
 python -B docs/validation/20261231_MEMBER_DETAILS/report_details.py <outputs folder> <report folder>
 python -B docs/validation/20261231_MEMBER_DETAILS/verify_cards.py <Direct_OpenSeesPy_Model.py>
 python -B docs/validation/20261231_MEMBER_DETAILS/wall_ends.py
+python -B docs/validation/20261231_MEMBER_DETAILS/wall_length.py <outputs folder>
 ```
 
 `build_details.py` reads the files of the models with the first set of bars and stops where a strength, a plate or a hinge differs from the tables of the final sizes. The confined strength of the new beam bars comes from the function of the models, after it gave the saved strength of every running section.

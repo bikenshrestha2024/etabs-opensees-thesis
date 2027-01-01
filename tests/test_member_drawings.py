@@ -93,15 +93,23 @@ def test_the_drawings_keep_their_scale_without_warnings(caplog):
     assert not caplog.records
 
 
-@pytest.mark.parametrize("length, end, middle", [(2., "400 mm", "1,200 mm"), (4., None, None)])
-def test_a_wall_shows_the_length_of_both_ends_and_of_the_middle(length, end, middle):
-    """The user asked for the size of the confined ends and of the part between them."""
+@pytest.mark.parametrize("length, end, middle", [(2., "400 mm", "1,200 mm"), (4., "800 mm", "2,400 mm"), (6., "1,200 mm", "3,600 mm")])
+def test_a_wall_shows_the_length_of_both_boundary_elements_and_of_the_central_part(length, end, middle):
+    """The user asked for these lengths. The walls along Y are 6 m long and had no drawing at all. NBC 105:2025 Annex A §5.3(2), p. 78: 0.2 times the length."""
     member = next(m for m in details.members("M6", "Shear wall", 1) if m["length_m"] == length)
-    w = details.wall(member["member"])
-    end, middle = end or f"{w['end_zone_mm']:,.0f} mm", middle or f"{w['length_mm'] - 2 * w['end_zone_mm']:,.0f} mm"
-    side = [t.get_text() for ax in drawings.figure(member, "M6", "Side view").axes for t in ax.texts]
-    assert sum(t.startswith(end) and "confined end" in t for t in side) == 2 and sum(t.startswith(middle) and "middle" in t for t in side) == 1
-    section = " | ".join(t.get_text() for ax in drawings.figure(member, "M6", "Section").axes for t in ax.texts)
-    assert f"{end}\nconfined end" in section and f"{middle}\nmiddle" in section
+    assert details.wall(member["member"])["end_zone_mm"] == pytest.approx(.2 * 1e3 * length)
+    for view in ("Section", "Side view"):
+        found = [t.get_text() for ax in drawings.figure(member, "M6", view).axes for t in ax.texts]
+        assert sum(t.startswith(end) and "boundary" in t for t in found) >= 2 and sum(t.startswith(middle) and "central" in t for t in found) >= 1, view
     rows = {(a, b): c for a, b, c in details.rows(member)}
-    assert rows["Size", "Confined ends"] == f"{end} long at each end" and rows["Size", "Middle part"] == f"{middle} long"
+    assert rows["Size", "Boundary elements"] == f"{end} at each end, 0.20 × length, NBC 105:2025 Annex A §5.3(2), p. 78"
+    assert rows["Size", "Central part"] == f"{middle}, 0.60 × length"
+
+
+@pytest.mark.parametrize("length", [2., 4., 6.])
+def test_the_bars_of_a_wall_in_3d_have_the_true_length(length):
+    """A long wall was cut to 2 m, so its ends looked longer than the part between them."""
+    member = next(m for m in details.members("M6", "Shear wall", 1) if m["length_m"] == length)
+    ax = next(a for a in drawings.figure(member, "M6", "3D bars").axes if hasattr(a, "get_zlim"))
+    assert ax.get_xlim() == pytest.approx((0, length))
+    assert f"{200 * length:,.0f} + {600 * length:,.0f} + {200 * length:,.0f} mm" in " ".join(t.get_text() for t in ax.texts)

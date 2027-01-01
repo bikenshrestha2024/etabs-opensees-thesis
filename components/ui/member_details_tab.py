@@ -250,9 +250,14 @@ class MemberDetails:
         from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 
         self.loop, view = loop, self.values["View"].get()
-        self.figure = drawings.figure(self.member(), self.values["Layout"].get(), view, self.values["Zone"].get(), loop)
-        if self.canvas:
+        if self.canvas:                                                       # first, so that no picture of another member stays beside the table
             self.canvas.get_tk_widget().destroy()
+            self.canvas = None
+        try:
+            self.figure = drawings.figure(self.member(), self.values["Layout"].get(), view, self.values["Zone"].get(), loop)
+        except Exception as error:                                            # the window has no console that could show it
+            self.note.configure(text=f"{self.member()['member']} could not be drawn: {error}")
+            return
         self.canvas = FigureCanvasTkAgg(self.figure, master=self.right)
         self.hand = Hand(self.canvas, self.enlarge)
         widget = self.canvas.get_tk_widget()

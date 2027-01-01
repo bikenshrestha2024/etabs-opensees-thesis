@@ -96,11 +96,12 @@ def _measure(ax, a, b, text, away=(0, 0), rotate=0):
     ax.text(*(a + b) / 2, text, ha="center", va="center", fontsize=8, color=INK, rotation=rotate, bbox=dict(facecolor="white", edgecolor="none", pad=1))
 
 
-def _lengths(ax, level, parts, lift):
-    """Lengths side by side: an arrow for each part and its two lines of text above, so that a short part keeps its arrow."""
+def _lengths(ax, level, parts, lift, outward=False):
+    """Lengths side by side: an arrow for each part and its text above, so that a short part keeps its arrow. ``outward`` leads the text of the outer parts away from the middle."""
     for a, b, text in parts:
         ax.annotate("", (a, level), (b, level), arrowprops=dict(arrowstyle="<->", color=MUTED, linewidth=.8, shrinkA=0, shrinkB=0))
-        ax.text((a + b) / 2, level + lift, text, ha="center", va="bottom", fontsize=7.5, color=INK, linespacing=1.15)
+        side = "center" if not outward or (a, b, text) not in (parts[0], parts[-1]) else "right" if (a, b, text) == parts[0] else "left"
+        ax.text({"center": (a + b) / 2, "right": b, "left": a}[side], level + lift, text, ha=side, va="bottom", fontsize=7.5, color=INK, linespacing=1.15)
 
 
 def hoop_places(member):
@@ -181,6 +182,24 @@ def _column_cut(ax, s, joint, level, x0):
     return x0 + w / 2 + 45
 
 
+def _wall_parts(start, length, end):
+    """Both boundary elements and the central part of a wall, as (from, to, text)."""
+    return [(start, start + end, f"{end:,.0f} mm\nboundary\nelement"), (start + end, start + length - end, f"{length - 2 * end:,.0f} mm\ncentral part"),
+            (start + length - end, start + length, f"{end:,.0f} mm\nboundary\nelement")]
+
+
+def _whole_wall(ax, left, width, low, member, w):
+    """A long wall over its full length at a smaller scale, above its enlarged end. Gives the height of the strip."""
+    length, end, scale = w["length_mm"], w["end_zone_mm"], width / w["length_mm"]
+    high, plate = scale * w["thickness_mm"], scale * member["plate_mm"]
+    _box(ax, left, low, width, high, COVER)
+    for x in (left, left + width - scale * end):
+        _box(ax, x, low, scale * end, high, CORE, HOOP, 1)
+    _box(ax, left, low + high / 2 - plate / 2, width, plate, PLATE, "none", zorder=3)
+    _lengths(ax, low + high + 60, [(left + scale * a, left + scale * b, text) for a, b, text in _wall_parts(0, length, end)], 25)
+    return high
+
+
 def _wall_section(ax, member, zone):
     w = details.wall(member["member"])
     length, t, plate, end = w["length_mm"], w["thickness_mm"], member["plate_mm"], w["end_zone_mm"]
@@ -207,19 +226,21 @@ def _wall_section(ax, member, zone):
         x += spacing
     _bars(ax, bars)
     _bars(ax, small, "small bar", ORANGE)
-    ax.text(left + whole / 2, 1.2 * t, f"{len(made['small'])}Ø{details.SMALL_BAR:g} small bars at the plate (orange)", fontsize=7.5, color=ORANGE, ha="center", va="center")
+    ax.text(left + whole / 2, (.66 if whole < length else 1.36) * t, f"{len(made['small'])}Ø{details.SMALL_BAR:g} small bars at the plate (orange)", fontsize=7.5, color=ORANGE, ha="center", va="center")
     _strips(ax, [((left + c, side * (t / 2 - c - level / 2)), (left + whole - c * (whole == length), side * (t / 2 - c - level / 2))) for side in (1, -1)], level, "#b98a76", "horizontal bar")
-    _measure(ax, (left, -t / 2), (left + whole, -t / 2), f"{length:,.0f} mm" if whole == length else f"first {whole:,.0f} of {length:,.0f} mm", (0, -.2 * t))
+    _measure(ax, (left, -t / 2), (left + whole, -t / 2), f"{length:,.0f} mm" if whole == length else f"one end enlarged, {whole:,.0f} of {length:,.0f} mm", (0, -.2 * t))
     _measure(ax, (left, -t / 2), (left, t / 2), f"{t:g} mm", (-.18 * t, 0), 90)
-    middle = length - 2 * end
-    sides = [(left, left + end, f"{end:,.0f} mm\nconfined end"), (left + end, left + whole - end * (whole == length), f"{middle:,.0f} mm\nmiddle" + ("" if whole == length else f", {whole - end:,.0f} mm drawn"))]
-    _lengths(ax, .64 * t, sides + [(left + whole - end, left + whole, sides[0][2])] * (whole == length), .04 * t)
+    if whole == length:
+        _lengths(ax, .64 * t, _wall_parts(left, length, end), .04 * t)
+        top = 1.5 * t
+    else:
+        top = .84 * t + _whole_wall(ax, left, whole, .84 * t, member, w) + .62 * t
     for at in (left + end, *((left + whole - end,) if whole == length else ())):
-        ax.plot((at, at), (-t / 2, .7 * t), color=MUTED, linewidth=.8, linestyle=(0, (4, 3)), zorder=6)
+        ax.plot((at, at), (-t / 2, (.7 if whole == length else .54) * t), color=MUTED, linewidth=.8, linestyle=(0, (4, 3)), zorder=6)
     ax.text(0, -t / 2 - .5 * t, f"ends {count}Ø{size:g}, hoops and a tie at every main bar Ø{link:g} at {hoop['spacing_mm']:g} mm\n vertical Ø{d:g} at {spacing:g} mm · horizontal Ø{level:g} at {w['horizontal_bars'][1]:g} mm\n"
             f"two curtains · steel plate {plate:g} mm (orange) · cover {c:g} mm", ha="center", va="top", fontsize=8, color=INK, linespacing=1.5)
     ax.set_xlim(left - .45 * t, left + whole + .1 * t)
-    ax.set_ylim(-1.6 * t, 1.32 * t)
+    ax.set_ylim(-1.6 * t, top)
     _bare(ax)
 
 
@@ -356,11 +377,11 @@ def _wall_side(ax, member, zone):
         _lines(ax, [((start + c, y), (start + end - c, y)) for y in np.arange(hoop["spacing_mm"] / 2, high, hoop["spacing_mm"])], HOOP, .7)
         _lines(ax, [((x, 0), (x, high)) for x in (start + v for v in bars)], BAR, 2)
     _measure(ax, (0, 0), (length, 0), f"{length:,.0f} mm", (0, -.07 * high))
-    _lengths(ax, 1.05 * high, [(a, b, f"{b - a:,.0f} mm\n{word}") for a, b, word in ((0, end, "confined end"), (end, length - end, "middle"), (length - end, length, "confined end"))], .015 * high)
+    _lengths(ax, 1.05 * high, _wall_parts(0, length, end), .015 * high, outward=length < .9 * high)
     _measure(ax, (0, 0), (0, high), f"{high:,.0f} mm", (-.07 * high, 0), 90)
     ax.text(length / 2, -.15 * high, f"steel plate {member['plate_mm']:g} mm behind the front curtain, over the full face", ha="center", va="top", fontsize=8, color=INK)
     ax.set_xlim(-.14 * high, max(length, .8 * high) * 1.03)
-    ax.set_ylim(-.24 * high, 1.22 * high)
+    ax.set_ylim(-.24 * high, 1.3 * high)
     _bare(ax)
 
 
@@ -452,7 +473,7 @@ def _cage3d(ax, member, zone):
     from mpl_toolkits.mplot3d.art3d import Line3DCollection, Poly3DCollection
 
     family = member["family"]
-    put = lambda segments, colour, width: ax.add_collection3d(Line3DCollection(segments, colors=colour, linewidths=width))
+    put = lambda segments, colour, width: len(segments) and ax.add_collection3d(Line3DCollection(segments, colors=colour, linewidths=width))
     if family == "Steel brace":
         b = details.curves()["brace"]
         turn, along = np.meshgrid(np.linspace(0, 2 * np.pi, 40), np.linspace(0, PIECE, 2))
@@ -462,7 +483,7 @@ def _cage3d(ax, member, zone):
         ax.set(xlim=(0, PIECE), ylim=(-.25, .25), zlim=(-.25, .25))
     elif family == "Shear wall":
         w, c = details.wall(member["member"]), details.WALL_COVER / 1e3
-        length, t, end = min(w["length_mm"], 2000.) / 1e3, w["thickness_mm"] / 1e3, w["end_zone_mm"] / 1e3
+        length, t, end = (w[k] / 1e3 for k in ("length_mm", "thickness_mm", "end_zone_mm"))      # the true length, so that the parts compare as they are
         d, spacing = (v / 1e3 for v in w["web_bars"])
         level, step = (v / 1e3 for v in w["horizontal_bars"])
         face = t / 2 - c - level / 2
@@ -477,7 +498,7 @@ def _cage3d(ax, member, zone):
             put([[at(x, y, z) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0))] for x0, y0, x1, y1 in made["hoops"] for z in heights], HOOP, .8)
             put([[at(*a, z), at(*b, z)] for a, b in made["ties"] for z in heights], "#7fb3bf", .5)
         ax.add_collection3d(Poly3DCollection([[(0, 0, 0), (length, 0, 0), (length, 0, PIECE), (0, 0, PIECE)]], facecolors=PLATE, alpha=.35))
-        size, title = (length, t, PIECE), f"{PIECE:g} m high piece, plate in orange"
+        size, title = (length, t, PIECE), f"{1e3 * end:,.0f} + {1e3 * (length - 2 * end):,.0f} + {1e3 * end:,.0f} mm, {PIECE:g} m high piece, plate in orange"
         ax.set(xlim=(0, length), ylim=(-t / 2, t / 2), zlim=(0, PIECE))
     elif family == "Coupling beam":
         c, span = cage(member), member["length_m"]
@@ -516,7 +537,7 @@ def _cage3d(ax, member, zone):
         put([[p, q] for i, p in enumerate(corners) for q in corners[i + 1:] if sum(abs(a - b) > 1e-9 for a, b in zip(p, q)) == 1], MUTED, .8)
         size, title = (2 * w, 2 * h, PIECE) if upright else (PIECE, 2 * w, 2 * h), f"{PIECE:g} m long piece"
         ax.set(xlim=(-w, w) if upright else (0, PIECE), ylim=(-h, h) if upright else (-w, w), zlim=(0, PIECE) if upright else (-h, h))
-    ax.set_box_aspect(size, zoom=1.05)
+    ax.set_box_aspect(size, zoom=1.3 if family == "Shear wall" and size[0] > 3 else 1.05)
     ax.set_axis_off()
     ax.view_init(elev=20, azim=-55)
     ax.text2D(.5, .0, title, transform=ax.transAxes, ha="center", fontsize=8, color=MUTED)
