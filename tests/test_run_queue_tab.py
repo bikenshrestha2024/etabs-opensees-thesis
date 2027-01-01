@@ -1,4 +1,5 @@
 """The run list of the final sizes in the form. No solver is started. [REF docs/source/components/ui/run_queue.py.md]"""
+from hashlib import sha256
 import json
 
 import pytest
@@ -176,21 +177,119 @@ def test_the_drift_of_a_finished_run_comes_from_the_results_and_needs_no_publish
     assert set(found) == {("M0", "Loma Prieta", "XY", 1)}                     # a run without member checks gets no half-filled row
 
 
-def test_every_run_names_its_bars(tmp_path):
-    """The user asked that all new runs have the latest bars, so the list shows it for each run."""
-    import hashlib
+def test_the_maximum_is_selected_before_rounding(tmp_path):
+    f = tmp_path / "Checks.csv"
+    header = "layout,event,direction,part,member,compared,use\n"
+    f.write_text(header + "M0,Kobe,YX,1,Beams,Shear,0.8746\nM0,Kobe,YX,1,Columns,Shear,0.8731\n")
+    assert rq.checks(f)["M0", "Kobe", "YX", 1]["highest_check"] == "Beams: Shear"
+    f.write_text(header + "M0,Kobe,YX,1,Beams,Shear,1.00004\n")
+    assert rq.checks(f)["M0", "Kobe", "YX", 1]["highest_use"] == 1.00004
+    f.write_text(header + "M0,Kobe,YX,1,Beams,Shear,nan\n")
+    assert rq.checks(f)["M0", "Kobe", "YX", 1]["highest_check"] == "Incomplete checks"
 
+
+def _write(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    data = json.dumps(value).encode()
+    path.write_bytes(data)
+    return sha256(data).hexdigest()
+
+
+def _selected(root, state="DONE", earlier=False, way="YX"):
+    run = f"M0_Chi-Chi_{way}_ULS_1"
+    name = "OutriggerBeamsT3_" + run
+    row = dict(ROWS[0], state=state, name=name, orientation=way)
+    folder = root / ("Prepared" if state == "WAITING" else "Runs") / name / run
+    plan = dict(event="Chi-Chi", orientation=way, peak_part=1, duration_s=4., limit_state="ULS", level="NONLINEAR_RC")
+    case = dict(model_sha256="m" * 64, config_sha256="c" * 64)
+    setup = dict(study="OutriggerBeamsT3", cases={"M0": case}, frame_sha256="frame", table_sha256="first")
+    first = _write(root / "Setup.json", setup)
+    latest = _write(root / "Line_Bars/Setup.json", dict(setup, table_sha256="second"))
+    card = dict(case, layout="M0", plan=plan)
+    inputs = _write(folder / "Inputs.json", card)
+    config = dict(expected_reinforcement_sha256="a" * 64, expected_model_sha256=case["model_sha256"])
+    _write(folder / "Nonlinear_RC_Config.json", config)
+    job = dict(card, id=name, study=setup["study"], frame_sha256="frame", design_table_sha256="first" if earlier else "second")
+    identity = _write(folder.parent / "Identity.json", dict(job=job, config=config,
+                      binding=dict(case, job=name, inputs_sha256=inputs), inputs_sha256=inputs, setup_sha256=first if earlier else latest))
+    if state == "DONE":
+        _write(folder.parent / "Finished.json", dict(run=run, identity_sha256=identity))
+    return row, folder
+
+
+def test_every_run_names_its_bars(tmp_path):
     root = tmp_path / rq.QUEUE
-    (root / "Line_Bars").mkdir(parents=True)
-    (root / "Line_Bars/Setup.json").write_text("{}", encoding="utf-8")
-    latest = hashlib.sha256(b"{}").hexdigest()
-    for name, digest in (("new", latest), ("old", "0" * 64)):
-        (root / "Runs" / name).mkdir(parents=True)
-        (root / "Runs" / name / "Identity.json").write_text(json.dumps(dict(setup_sha256=digest)), encoding="utf-8")
-    bars = lambda name, state, **more: rq.bars(root, dict(name=name, state=state, **more))
-    assert bars("new", "RUNNING") == "latest" and bars("old", "DONE") == "earlier"
-    assert bars("later", "WAITING") == "latest"                               # the queue gives every new run the second set
-    (root / "Line_Bars/Setup.json").unlink()
-    rq.bars.cache.clear()
-    assert bars("later", "WAITING") == "earlier"
+    old, folder = _selected(root, earlier=True)
+    new, _ = _selected(root, "RUNNING", way="XY")
+    assert rq.bars(root, old) == "earlier" and rq.bars(root, new) == "latest"
+    assert rq.data_folder(root, old) == folder
+    assert rq.data_folder(root, dict(old, orientation="XY")) is None
+    _write(folder.parent / "Identity.json", dict(setup_sha256="0" * 64))
+    assert rq.bars(root, old) == "unverified" and rq.data_folder(root, old) is None
     assert list(rq.COLUMNS)[6:8] == ["State", "Bars"]
+
+
+def test_preparation_requires_this_run_and_current_setup(tmp_path):
+    waiting, folder = _selected(tmp_path, "WAITING", earlier=True)
+    assert rq.data_folder(tmp_path, waiting) is None
+    assert rq.bars(tmp_path, waiting) == "unverified"
+    _selected(tmp_path, "WAITING")
+    assert rq.bars(tmp_path, waiting) == "planned"
+    assert rq.data_folder(tmp_path, waiting) == folder
+    assert "Planned inputs only" in str(rq.recorded_strengths(folder, waiting))
+    assert rq.data_folder(tmp_path, dict(waiting, state="RUNNING")) is None
+    assert rq.data_folder(tmp_path, dict(waiting, orientation="XY", name=waiting["name"].replace("YX", "XY"))) is None
+    _write(tmp_path / "Line_Bars/Setup.json", {})
+    assert rq.data_folder(tmp_path, waiting) is None
+
+
+@pytest.mark.parametrize("file", ["Finished.json", "Inputs.json", "Nonlinear_RC_Config.json"])
+def test_changed_inputs_cannot_label_selected_run(tmp_path, file):
+    selected, folder = _selected(tmp_path)
+    _write((folder.parent if file == "Finished.json" else folder) / file, {})
+    assert rq.data_folder(tmp_path, selected) is None
+
+
+def test_unknown_setup_cannot_be_called_earlier_after_a_refresh(tmp_path):
+    selected, folder = _selected(tmp_path, "RUNNING")
+    assert rq.bars(tmp_path, selected) == "latest"
+    _write(tmp_path / "Line_Bars/Setup.json", {"changed": True})
+    assert rq.bars(tmp_path, selected) == "unverified"
+    assert rq.data_folder(tmp_path, selected) is None
+    assert "unverified" in str(rq.recorded_strengths(folder, selected))
+
+
+def test_concrete_uses_this_runs_recorded_cores_and_strains_only(tmp_path):
+    selected, folder = _selected(tmp_path, earlier=True)
+    path = folder / "NONLINEAR_RC/YX/Designed_Reinforcement_In_Model.json"
+    beam = dict(kind="BEAM", width_mm=950, depth_mm=1150, fck_MPa=45, fco_MPa=36,
+                core_confined=True, fcc_MPa=48.447, eps_cc=.003, eps_cu=.00788)
+    rows = [beam, dict(beam, fcc_MPa=59.304, eps_cu=.01174), dict(beam, kind="COLUMN", width_mm=1300, depth_mm=1300),
+            dict(kind="WALL_END_ZONE", fcc_MPa=51.4, eps_cc=.003, eps_cu=.009), dict(kind="WALL_WEB")]
+    _write(path, dict(design_sha256="a" * 64, layouts=rows))
+    values = {key: value for _, key, value in rq.recorded_strengths(folder, selected)}
+    assert "48.4 to 59.3 MPa" in values["Beams 950 × 1150"]
+    assert "0.0079 to 0.0117" in values["Beams 950 × 1150"]
+    assert "51.4" in values["Wall ends"] and "unconfined" in values["Wall webs"]
+    _write(path, dict(design_sha256="0" * 64, layouts=rows, changed=True))
+    assert "unverified" in str(rq.recorded_strengths(folder, selected))
+    _write(path, dict(design_sha256="a" * 64, layouts=[dict(beam, eps_cu=.001), *rows[1:]]))
+    assert "unverified" in str(rq.recorded_strengths(folder, selected))
+
+
+def test_two_runs_of_the_same_layout_do_not_share_cached_sizes(tmp_path, monkeypatch):
+    from concurrent.futures import Future
+    from types import SimpleNamespace
+
+    def submit(fn, folder, outputs):
+        future = Future()
+        future.set_result(fn(folder, outputs))
+        return future
+
+    panel = SimpleNamespace(pool=SimpleNamespace(submit=submit), outputs=tmp_path, sizes={})
+    monkeypatch.setattr(rq, "_size_summary", lambda folder, outputs: [("Beam", folder.name, "13", 28)])
+    for way in ("XY", "YX"):
+        selected, folder = _selected(tmp_path, way=way)
+        for name in ("Reinforcement_Design.json", "Coupling_Beam_Strength.json"):
+            _write(folder / name, {})
+        assert way in rq.RunQueue.size_rows(panel, selected, folder)[0][2]

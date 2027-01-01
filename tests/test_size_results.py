@@ -59,14 +59,45 @@ def test_each_run_has_one_line_that_says_pass_or_fail():
     data = {"Response": [_row("M1", "Kobe", "YX", ".7"), _row("M0", "Kobe", "YX", ".5"), _row("M0", "Landers", "XY", "1.02", "new"), _row("M1", "Landers", "XY", "")],
             "Checks": [check("Beams", ".5", "M0 Kobe YX"), check("Columns", ".7", "M1 Kobe YX", storey="2"), check("Beams", ".6", "M1 Kobe YX"),
                        check("Storeys", "1.02", "M0 Landers XY", check="drift", storey="21")]}
+    for layout, primary in (("M0", "beam_core"), ("M1", "column_core")):
+        run = layout + " Kobe YX"
+        expected = set(sizes.PLAIN) - {"damper_force", "damper_stroke"}
+        if layout == "M0":
+            expected -= {"brace_shortening", "brace_extension"}
+        for row in data["Checks"]:
+            if row["run"] == run:
+                row["check"] = primary if row["member"] == "Columns" or layout == "M0" else "beam_core"
+                expected.remove(row["check"])
+        data["Checks"].extend(check("Beams", ".1", run, check=key) for key in sorted(expected))
     rows = sizes.by_run(data)
     assert [(r["run"], r["result"]) for r in rows] == [                       # a failure first, then the newest earthquake, M0 to M6 in each
         ("M0 Landers XY", "FAIL"), ("M1 Landers XY", "Not checked"), ("M0 Kobe YX", "PASS"), ("M1 Kobe YX", "PASS")]
     assert (rows[0]["use"], rows[0]["member"], rows[0]["storey"], rows[0]["bars"]) == (1.02, "Storey drift", "21", "latest")
     assert (rows[3]["use"], rows[3]["member"], rows[3]["storey"]) == (.7, "Columns", "2")
     assert sizes.sentence(rows) == ("FAIL", "1 of 4 finished runs fails: M0 Landers XY. 1 is not checked yet.")
-    assert sizes.sentence(rows[2:]) == ("PASS", "All 2 finished runs pass. Every member is inside its limit.")
+    assert sizes.sentence(rows[2:])[0] == "PASS"
+    assert "references" in sizes.sentence(rows[2:])[1]
     assert sizes.sentence([]) == ("", "No finished run yet.")
+
+
+@pytest.mark.parametrize("problem", ["missing", "repeat", "mismatch", "NaN", "inf", "-0.4"])
+def test_bad_evidence_never_earns_a_pass(problem):
+    response = _row("M6", "Kobe", "YX", ".7")
+    data = {"Response": [response], "Checks": [check("Beams", ".7", "M6 Kobe YX", check=k) for k in sizes.PLAIN]}
+    assert sizes.by_run(data)[0]["result"] == "PASS"
+    assert all(r["result"] == "Not checked" for r in sizes.by_run(dict(data, Response=[response, response])))
+    records = data["Checks"]
+    if problem == "missing":
+        records.pop()
+    elif problem == "repeat":
+        records[-1] = records[0]
+    elif problem == "mismatch":
+        records[-1]["direction"] = "XY"
+    else:
+        records[-1]["use"] = problem
+    assert sizes.by_run(data)[0]["result"] == "Not checked"
+    records[0]["use"] = "1.00001"
+    assert sizes.by_run(data)[0]["result"] == "FAIL"
 
 
 def test_the_members_of_one_run_show_their_highest_check_in_plain_words():
@@ -146,6 +177,7 @@ def test_layout_earthquake_and_direction_filter_every_view():
                  Sizes=[dict(member="Beams", size="650", linear_use=".97", linear_layout="M2", nonlinear_use=".6", check="Shear", run="M2 Kobe YX", storey="13", decision="Keep"),
                         dict(member="Steel braces", size="406", linear_use="", linear_layout="", nonlinear_use=".9", check="Shear", run="M1 Gorkha XY", storey="13", decision="Keep")])
     _, rows = sizes.table(sizes.only(small, "M1"), sizes.VIEWS[0], "Kobe")
+    assert [r[4] for r in rows] == ["Review", "No data"]
     assert [r[2:4] + r[6:] for r in rows] == [("0.80", "0.40", "M1 Kobe YX", "3"), ("—", "—", "—", "—")]
 
 
@@ -213,9 +245,14 @@ def test_excel_and_word_name_the_clause_of_every_check(tmp_path, script):
 
     excel, word = script.office(sizes.FOLDER, tmp_path)
     book = load_workbook(excel, read_only=True)
+    refs = list(book["References"].iter_rows(min_row=5, values_only=True))
+    assert any(r[0:3] == ("M3", "Northridge", "YX") and r[7] == pytest.approx(1.12651, abs=1e-5)
+               and r[8] == "Review >1" for r in refs)
+    assert all(r[8] not in {"PASS", "FAIL"} for r in refs)
     rows = [r for r in book["Checks and clauses"].iter_rows(min_row=5, values_only=True) if r[0]]
     assert len(rows) >= len(check_sources.SOURCES) and {r["source"] for r in check_sources.rows()} <= {r[3] for r in rows}
     words = "\n".join(c.text for t in Document(word).tables for row in t.rows for c in row.cells)
+    assert f"{max(r[7] for r in refs if r[8] == 'Review >1'):.5f}" in words
     assert all(r["source"] in words for r in check_sources.rows()) and "10.1193/080118EQS193M" in words
 
 

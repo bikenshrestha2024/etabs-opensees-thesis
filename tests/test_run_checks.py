@@ -1,5 +1,6 @@
 """Every check of all finished runs in one table with filters. [REF docs/source/components/ui/run_checks.py.md]"""
 import csv
+import json
 import tkinter as tk
 from tkinter import ttk
 
@@ -32,6 +33,45 @@ def test_interaction_and_joints_are_one_group_and_dampers_another():
     assert [r["key"] for r in run_checks.group(rows, "Interaction and joints")] == ["joint_shear", "both_axes_use"]
     assert [r["key"] for r in run_checks.group(rows, "Dampers")] == ["damper_force", "damper_stroke"]
     assert run_checks.group(rows, "All members") == rows
+
+
+@pytest.mark.parametrize("bad", ["nan", "inf", "", "-0.1"])
+def test_unusable_ratio_is_open(bad):
+    assert run_checks.rows(dict(Checks=[dict(CHECKS[0], use=bad)]))[0]["Result"] == "Open"
+
+
+def test_reference_is_matched_to_the_interval_and_shown_once(tmp_path):
+    run = "OutriggerBeamsT3_M1_Kobe_YX_ULS_1"
+    check = dict(CHECKS[0], run=run)
+    info = dict(layout="M1", event="Kobe", direction="YX", part=1, start_s=2, length_s=4, full_record=False)
+    data = dict(Response=[dict(info, run=run)], Checks=[check])
+    folder = tmp_path / "one"
+    folder.mkdir()
+    path = folder / "Values.json"
+    path.write_text(json.dumps(info))
+    text = ("check,counts,member_kind,title,use,storey,member,basis\n"
+            "column_core,decides,Columns,Core,0.200004,2,60,Strain\n"
+            "plate_use,side value,Plates,Interaction,1.00001,1,P1,Reference\n"
+            "brace_compression,side value,Braces,Compression,1.1,13,B1,Reference\n")
+    table = folder / "Checks.csv"
+    table.write_text(text)
+    refs = run_checks._references(data, tmp_path)
+    assert [r["key"] for r in refs] == ["brace_compression", "plate_use"]
+    assert all(r["Result"] == "Review >1" for r in refs)
+    assert run_checks.group(refs, "Published references") == refs
+    assert run_checks.group(refs, "Interaction and joints") == refs[1:]
+    assert not run_checks.group(refs, "All members")
+    for bad in (text.replace("0.200004", "0.20002"), text + text.splitlines()[-1]):
+        table.write_text(bad)
+        assert not run_checks._references(data, tmp_path)
+    table.write_text(text)
+    for key, value in (("start_s", 0), ("part", 2), ("direction", "XY"), ("full_record", True)):
+        path.write_text(json.dumps(dict(info, **{key: value})))
+        assert not run_checks._references(data, tmp_path)
+    path.write_text(json.dumps(info))
+    (tmp_path / "two").mkdir()
+    (tmp_path / "two" / "Values.json").write_text(json.dumps(info))
+    assert not run_checks._references(data, tmp_path)
 
 
 @pytest.fixture

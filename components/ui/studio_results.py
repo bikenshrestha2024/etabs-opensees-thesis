@@ -28,6 +28,8 @@ EVERY = "M0–M6"
 _PUBLIC = Path(__file__).resolve().parents[2] / "REPORTS"
 _STUDY = "STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050"
 _SHARED = (
+    ("FINAL_RUNS/EARTHQUAKE_SETS/Size_Results_M0-M6", "Trial 3 · Combined results", "Short intervals · check reinforcement by run"),
+    ("FINAL_RUNS/EARTHQUAKE_SETS/Chi_Chi_M0-M6", "Trial 3 · Chi-Chi", "Earlier YX and revised XY reinforcement"),
     ("REVIEW_63/Trial3_Review63", "Review 63 · All seven layouts", "Seven XY intervals · confined interaction and joint bounds"),
     ("REVIEW_62/Trial3_Review62", "Review 62 · Interaction and joints", "Five intervals · restraint assumptions and joint bounds"),
     ("REVIEW_61/Trial3_Review61", "Review 61 · Five completed windows", "Design and confined comparisons · linked wall forces"),

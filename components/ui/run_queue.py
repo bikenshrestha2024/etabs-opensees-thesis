@@ -10,6 +10,8 @@ import csv
 import json
 import re
 from functools import lru_cache
+from hashlib import sha256
+from math import isfinite
 from pathlib import Path
 
 from components.nonlinear_time_history import bar_pack, peak_window
@@ -25,7 +27,7 @@ STATES = ("RUNNING", "STOPPED", "WAITING", "REMOVED", "DONE")
 SHOW = {"All runs": STATES, "Remaining": ("RUNNING", "STOPPED", "WAITING"), "Running": ("RUNNING",), "Waiting": ("WAITING",), "Finished": ("DONE",),
         "Ended early": ("STOPPED",), "Removed": ("REMOVED",)}
 WORDS = dict(RUNNING="Running", STOPPED="Ended early", WAITING="Waiting", REMOVED="Removed", DONE="Finished")
-COLUMNS = {"Order": 48, "Layout": 52, "Earthquake": 96, "Direction": 66, "Part": 42, "Seconds of the record": 142, "State": 92, "Bars": 56, "Time s": 86, "Left h": 52,
+COLUMNS = {"Order": 48, "Layout": 52, "Earthquake": 96, "Direction": 66, "Part": 42, "Seconds of the record": 142, "State": 92, "Bars": 88, "Time s": 86, "Left h": 52,
            "Highest use": 82, "Deciding check": 170, "Drift X %": 66, "Drift Y %": 66, "GitHub": 58}
 GROUPS = ("All data", "Earthquake", "Analysis", "Concrete", "Walls", "Coupling beams", "Braces", "Dampers", "Recorders", "Sizes", "Results", "Files")
 
@@ -47,21 +49,60 @@ def board(root):
     return sorted(rows, key=lambda r: STATES.index(r["state"]))
 
 
+_READ_ERRORS = (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError)
+
+
+@lru_cache(maxsize=6)
+def _setup(path, stamp):
+    data = path.read_bytes()
+    return sha256(data).hexdigest(), json.loads(data)
+
+
+def _selection(root, row):
+    """Bind this exact interval to the recorded setup. A prepared job is only a preview."""
+    from components.ui.trial_sizes import _stamp
+
+    root = Path(row.get("root", root))
+    layout, event, axis, part = (row[k] for k in ("layout", "event", "orientation", "part"))
+    run = f"{layout}_{event.replace(' ', '-')}_{axis}_ULS_{part}"
+    name = "OutriggerBeamsT3_" + run
+    planned = row["state"] in ("WAITING", "REMOVED")
+    if name != row["name"] or Path(run).name != run or (planned and (root / "Runs" / name).exists()):
+        raise ValueError("run name or state")
+    top = root / ("Prepared" if planned else "Runs") / name
+    raw = (top / "Identity.json").read_bytes()
+    if row["state"] == "DONE":
+        end = json.loads((top / "Finished.json").read_bytes())
+        if end["run"] != run or end["identity_sha256"] != sha256(raw).hexdigest():
+            raise ValueError("completion receipt")
+    identity = json.loads(raw)
+    job, bind = identity["job"], identity["binding"]
+    plan = job["plan"]
+    if not (job["id"] == bind["job"] == name and job["layout"] == layout
+            and plan["limit_state"] == "ULS" and plan["level"] == "NONLINEAR_RC"
+            and (plan["event"], plan["orientation"], plan["peak_part"], plan["duration_s"]) == (event, axis, part, row["length_s"])
+            and bind["inputs_sha256"] == identity["inputs_sha256"]):
+        raise ValueError("interval identity")
+    latest = root / bar_pack.SECOND_BARS / "Setup.json"
+    candidates = ([latest] if latest.is_file() else []) + [root / "Setup.json"]
+    for path in candidates[:1] if planned else candidates:
+        digest, setup = _setup(path, _stamp(path))
+        if digest != identity["setup_sha256"]:
+            continue
+        if (setup["study"] != job["study"] or job["study"] != "OutriggerBeamsT3"
+                or setup["frame_sha256"] != job["frame_sha256"] or setup["table_sha256"] != job["design_table_sha256"]
+                or not all(setup["cases"][layout][k] == job[k] == bind[k] for k in ("model_sha256", "config_sha256"))):
+            raise ValueError("setup model")
+        return top / run, identity, "planned" if planned else "latest" if path == latest else "earlier"
+    raise ValueError("unknown or stale setup")
+
+
 def bars(root, r):
-    """``latest`` or ``earlier``: the set of bars of one run. A run that has not started takes the latest set. [REF docs/source/components/ui/run_queue.py.md]"""
-    place = Path(r.get("root", root))
-    key = str(place), r["name"]
-    if key not in bars.cache:
-        new = place / bar_pack.SECOND_BARS / "Setup.json"
-        try:
-            digest = json.loads((place / "Runs" / r["name"] / "Identity.json").read_bytes())["setup_sha256"]
-        except (OSError, ValueError, KeyError):
-            return "latest" if new.is_file() else "earlier"                   # no folder yet, so it is asked again next time
-        bars.cache[key] = "latest" if bar_pack.setup_folder(place, digest) == new.parent else "earlier"
-    return bars.cache[key]
-
-
-bars.cache = {}
+    """Bar set of a verified identity or a planned job. [REF docs/source/components/ui/run_queue.py.md]"""
+    try:
+        return _selection(root, r)[2]
+    except _READ_ERRORS:
+        return "unverified"
 
 
 def finished_before(outputs):
@@ -80,22 +121,38 @@ def finished_before(outputs):
 
 def checks(path):
     """Highest use of all members in each run, the checks over the limit, and the drift from the table of the response beside it. [REF docs/validation/20261231_FINAL_RUNS/check_runs.py]"""
-    found = {}
+    found, incomplete = {}, set()
     try:
-        with Path(path).open(encoding="utf-8", newline="") as f:
+        with Path(path).open(encoding="utf-8-sig", newline="") as f:
             for r in csv.DictReader(f):
-                run = found.setdefault((r["layout"], r["event"], r["direction"], int(r["part"])), dict(highest_use=0., highest_check="", above=[]))
-                use, title = float(r["use"]), f"{r['member']}: {r['compared']}"
-                if use > run["highest_use"]:
-                    run.update(highest_use=round(use, 2), highest_check=title)
+                key = r["layout"], r["event"], r["direction"], int(r["part"])
+                run = found.setdefault(key, dict(highest_use=None, highest_check="", above=[]))
+                use, title = size_results._ratio(r), f"{r['member']}: {r['compared']}"
+                if use is None:
+                    incomplete.add(key)
+                    continue
+                if run["highest_use"] is None or use > run["highest_use"]:
+                    run.update(highest_use=use, highest_check=title)
                 if use > 1:
                     run["above"].append(title)
-    except OSError:
-        pass
+    except (OSError, KeyError, TypeError, ValueError, csv.Error):
+        return {}
+    for key, run in found.items():
+        use = run["highest_use"]
+        if key in incomplete and not run["above"]:
+            run.update(highest_use="", highest_check="Incomplete checks")
+        elif use is not None:
+            run["highest_use"] = round(use, 5 if abs(use - 1) < .005 else 2)
     for r in size_results.read(Path(path).parent)["Response"]:
-        run = found.get((r["layout"], r["event"], r["direction"], int(r["part"])))
+        try:
+            run = found.get((r["layout"], r["event"], r["direction"], int(r["part"])))
+        except (TypeError, ValueError, KeyError):
+            continue
         if run:
-            run.update({k: float(r[k]) for k in ("drift_X_percent", "drift_Y_percent")})
+            for field in ("drift_X_percent", "drift_Y_percent"):
+                drift = size_results.number(r.get(field))
+                if drift is not None:
+                    run[field] = drift
     return found
 
 
@@ -248,10 +305,62 @@ def model_rows(folder):
 
 
 def strength_rows(path=FINAL / "Strengths.csv"):
-    """Cylinder strength without and with the hoops, as used in the runs. [REF docs/source/components/ui/run_queue.py.md]"""
+    """Reference schedule only. A selected run has its own ledger. [REF docs/source/components/ui/run_queue.py.md]"""
     with Path(path).open(encoding="utf-8-sig", newline="") as f:
         return [("Concrete", r["element"], f"M{r['cube_MPa']}: {r['unconfined_cylinder_MPa']} MPa plain, {r['confined_low_MPa']} to {r['confined_high_MPa']} MPa confined, "
                                            f"limit strain {r['limit_strain_low']} to {r['limit_strain_high']}") for r in csv.DictReader(f)]
+
+
+def recorded_strengths(folder, row):
+    """Read the sections installed by this solver from its own design ledger. [REF docs/source/components/ui/run_queue.py.md]"""
+    from components.ui.trial_sizes import _stamp
+
+    if row["state"] in ("WAITING", "REMOVED"):
+        return [("Concrete", "Strengths", "Planned inputs only. No installed material ledger yet.")]
+    try:
+        config = json.loads((folder.parent / "Identity.json").read_bytes())["config"]
+        path = folder / "NONLINEAR_RC" / row["orientation"] / "Designed_Reinforcement_In_Model.json"
+        digest = config["expected_reinforcement_sha256"]
+        source = ("Concrete", "Source", f"Installed sections · {row['orientation']} · bars {digest[:12]}")
+        return [source, *_installed_rows(path, digest, _stamp(path))]
+    except FileNotFoundError:
+        return [("Concrete", "Strengths", "unverified · installed section ledger unavailable")]
+    except _READ_ERRORS as error:
+        return [("Concrete", "Strengths", f"unverified · {error}")]
+
+
+@lru_cache(maxsize=8)
+def _installed_rows(path, digest, stamp):
+    """Retain only the compact ranges across monitor refreshes."""
+    report = json.loads(path.read_bytes())
+    if not re.fullmatch("[0-9a-f]{64}", digest) or report["design_sha256"] != digest:
+        raise ValueError("reinforcement identity")
+    groups = {}
+    names = {"BEAM": "Beams", "COLUMN": "Columns", "WALL_END_ZONE": "Wall ends"}
+    kinds = set()
+    for section in report["layouts"]:
+        kind = section["kind"]
+        kinds.add(kind)
+        if kind == "WALL_WEB":
+            continue
+        name, plain = names[kind], ""
+        strength, peak, limit = section["fcc_MPa"], section["eps_cc"], section["eps_cu"]
+        if not (isfinite(strength) and strength > 0 and isfinite(limit) and 0 < peak < limit):
+            raise ValueError("core strength or strain limits")
+        if kind in ("BEAM", "COLUMN"):
+            name += f" {section['width_mm']:g} × {section['depth_mm']:g}"
+            cube, cylinder = section["fck_MPa"], section["fco_MPa"]
+            if not (section["core_confined"] is True and isfinite(cube) and 0 < cylinder <= cube and cylinder < strength):
+                raise ValueError("core or grade")
+            plain = f"M{cube:g} cube, {cylinder:g} MPa unconfined cylinder, "
+        groups.setdefault((name, plain), []).append((strength, limit))
+    if kinds != set(names) | {"WALL_WEB"}:
+        raise ValueError("incomplete section ledger")
+    rows = []
+    for (name, plain), values in sorted(groups.items()):
+        fc, ecu = zip(*values)
+        rows.append(("Concrete", name, f"{plain}{min(fc):.1f} to {max(fc):.1f} MPa confined, limit strain {min(ecu):.4f} to {max(ecu):.4f}"))
+    return rows + [("Concrete", "Wall webs", "unconfined")]
 
 
 def published(folder):
@@ -293,12 +402,28 @@ def acceleration(path):
 
 
 def data_folder(root, row):
-    """The files of the run, else of its preparation, else of another run of the same layout. The building is the same in all of them. [REF docs/source/components/ui/run_queue.py.md]"""
-    for pattern in (f"Runs/{row['name']}/M?_*", f"Prepared/{row['name']}/M?_*", f"Prepared/*_{row['layout']}_*/M?_*"):
-        found = next((p for p in sorted(Path(root).glob(pattern)) if (p / "Nonlinear_RC_Config.json").is_file()), None)
-        if found:
-            return found
+    """Only this run's verified inputs, or its current preparation before launch. [REF docs/source/components/ui/run_queue.py.md]"""
+    from components.ui.trial_sizes import _read
+
+    try:
+        folder, identity, _ = _selection(root, row)
+        job, config = identity["job"], identity["config"]
+        card = _read(folder / "Inputs.json", identity["inputs_sha256"])
+        actual = json.loads((folder / "Nonlinear_RC_Config.json").read_bytes())
+        if (all(job[k] == card[k] for k in ("plan", "layout", "model_sha256", "config_sha256"))
+                and config["expected_model_sha256"] == job["model_sha256"]
+                and re.fullmatch("[0-9a-f]{64}", config["expected_reinforcement_sha256"])
+                and all(actual[k] == v for k, v in config.items())):
+            return folder
+    except _READ_ERRORS:
+        return None
     return None
+
+
+def _size_summary(folder, outputs):
+    from components.ui import trial_sizes
+
+    return tuple(trial_sizes._summary(trial_sizes._schedule(folder, outputs)[1]))
 
 
 class RunQueue:
@@ -558,18 +683,22 @@ class RunQueue:
         return next((r for r in self.rows if picked and r["name"] == picked[0]), None)
 
     def size_rows(self, r, folder):
-        """Sizes of all members, read in the background once per layout. [REF docs/source/components/ui/run_queue.py.md]"""
+        """Sizes of all members, cached only for the same selected input files. [REF docs/source/components/ui/run_queue.py.md]"""
         from components.ui import trial_sizes
 
         if self.pool is None:
             return []
-        job = self.sizes.setdefault(r["layout"], None) or self.pool.submit(trial_sizes._schedule, folder, self.outputs)
-        self.sizes[r["layout"]] = job
-        if not job.done():
-            return [("Sizes", "All members", "being read")]
         try:
-            return [("Sizes", family, f"{size}, storeys {floors} ({number})") for family, size, floors, number in trial_sizes._summary(job.result()[1])]
-        except (OSError, ValueError, KeyError) as error:
+            files = ("../Identity.json", "Inputs.json", "Nonlinear_RC_Config.json", "Reinforcement_Design.json", "Coupling_Beam_Strength.json")
+            stamp = tuple(trial_sizes._stamp(folder / name) for name in files)
+            saved, job = self.sizes.get(folder, (None, None))
+            if stamp != saved:
+                job = self.pool.submit(_size_summary, folder, self.outputs)
+                self.sizes[folder] = stamp, job
+            if not job.done():
+                return [("Sizes", "All members", "being read")]
+            return [("Sizes", family, f"{size}, storeys {floors} ({number})") for family, size, floors, number in job.result()]
+        except _READ_ERRORS as error:
             return [("Sizes", "All members", f"not readable: {error}")]
 
     def show(self):
@@ -580,14 +709,19 @@ class RunQueue:
             rows = earthquake_rows(r["event"], r["orientation"], r["part"]) + work_rows(self.root, r["name"])
             folder = data_folder(r.get("root", self.root), r)
             if folder:
+                rows += recorded_strengths(folder, r)
                 try:
-                    rows += model_rows(folder) + strength_rows()
-                except (OSError, ValueError, KeyError) as error:
+                    rows += model_rows(folder)
+                except _READ_ERRORS as error:
                     rows.append(("Files", "Settings", f"not readable: {error}"))
                 rows += self.size_rows(r, folder)
-                if r["name"] != folder.parent.name:
-                    rows.append(("Files", "Source", "the prepared files of the same layout. The run writes its own when it starts"))
-            rows += result_rows(self.pages.get((r["layout"], r["event"], r["orientation"], r["part"]), {}))
+                if r["state"] in ("WAITING", "REMOVED"):
+                    rows.append(("Files", "Source", "Prepared inputs only. The run has not started."))
+            else:
+                rows += [("Concrete", "Strengths", "unverified · no matching inputs"),
+                         ("Files", "Source", "Missing or mismatched run, setup, settings or completion receipt.")]
+            if r["state"] == "DONE":
+                rows += result_rows(self.pages.get((r["layout"], r["event"], r["orientation"], r["part"]), {}))
         wanted = self.group.get()
         rows = sorted((x for x in rows if wanted in (GROUPS[0], x[0])), key=lambda x: GROUPS.index(x[0]))
         if rows != getattr(self, "listed", None):                             # a refresh keeps the place in the list

@@ -7,7 +7,9 @@ A use of 1 is the limit. Gravity, ESM and MRSM use the design strengths, NLTHA t
 """
 from __future__ import annotations
 
+from collections import Counter
 import csv
+import math
 import os
 from pathlib import Path
 
@@ -73,9 +75,28 @@ def read(place):
 def number(text):
     """A number of a table, or None. [REF docs/source/components/ui/size_results.py.md]"""
     try:
-        return float(text)
+        value = float(text)
+        return value if math.isfinite(value) else None
     except (TypeError, ValueError):
         return None
+
+
+def _ratio(row):
+    value = number(row.get("use"))
+    return value if value is not None and value >= 0 else None
+
+
+def _complete_checks(run, checks):
+    # The governing list is layout-specific. A missing device differs from
+    # an installed device with a missing, duplicate or invalid check.
+    layout = run["layout"]
+    expected = set(PLAIN)
+    if layout in {"M0", "M2"}:
+        expected -= {"brace_shortening", "brace_extension"}
+    if layout not in {"M2", "M4", "M6"}:
+        expected -= {"damper_stroke", "damper_force"}
+    return (layout in LAYOUTS and len(checks) == len(expected) and {c.get("check") for c in checks} == expected
+            and all(_ratio(c) is not None and all(c.get(k) == run[k] for k in ("layout", "event", "direction", "part")) for c in checks))
 
 
 def _set(row):
@@ -90,7 +111,12 @@ def sets(data):
 def summary(data):
     """One sentence about the state of the sizes. [REF docs/source/components/ui/size_results.py.md]"""
     over = [r["member"] for r in data["Sizes"] if r["decision"] != "Keep"]
-    state = "Over the limit: " + ", ".join(over) + "." if over else "Every member is inside its limit so far."
+    if not data["Sizes"] or not data["Response"] or not data.get("Checks"):
+        state = "Member checks incomplete."
+    elif over:
+        state = "Review " + ", ".join(over) + "."
+    else:
+        state = sentence(by_run(data))[1]
     return f"{len(data['Response'])} of {RUNS} short runs are finished. {state} A ratio of 1.00 is the limit."
 
 
@@ -113,10 +139,18 @@ def only(data, layout):
 def _sizes(data, earthquake):
     """The size table with the highest use of the runs and layouts that are in ``data``. The size itself is the same in M0 to M6."""
     out = []
+    selected = _chosen(data, earthquake)
+    checks = _chosen(data, earthquake, "Checks")
+    complete_set = bool(selected) and all(r["result"] == "PASS" for r in by_run(dict(Response=selected, Checks=checks)))
     for r in data["Sizes"]:
-        top = _worst(c for c in _chosen(data, earthquake, "Checks") if RECORDED.get(c["member"], c["member"]) == r["member"])
+        top = _worst(c for c in checks if RECORDED.get(c["member"], c["member"]) == r["member"])
         linear = max((number(row.get("use_" + r["member"])) or 0 for row in data["Linear"]), default=0)
-        out.append(dict(r, linear_use=linear or "", nonlinear_use=top["use"] if top else "", check=top["compared"] if top else "", storey=top["storey"] if top else "",
+        decision = r["decision"]
+        if top and _ratio(top) > 1:
+            decision = "Over limit"
+        elif decision == "Keep" and (not top or not complete_set):
+            decision = "No data" if not top else "Review"
+        out.append(dict(r, decision=decision, linear_use=linear or "", nonlinear_use=top["use"] if top else "", check=top["compared"] if top else "", storey=top["storey"] if top else "",
                         run=f"{top['layout']} {top['event']} {top['direction']}" if top else ""))
     return out
 
@@ -139,7 +173,7 @@ def table(data, view, earthquake=ALL):
     if view == VIEWS[2]:
         names, values = by_layout(data, earthquake)
         return (("Member", "Compared with", *LAYOUTS, "Highest"),
-                [(*name, *("—" if v is None else f"{v:.2f}" for v in row), f"{max(v for v in row if v is not None):.2f}") for name, row in zip(names, values)])
+                [(*name, *(_show(v, ".2f") for v in row), _show(max((v for v in row if v is not None), default=None), ".2f")) for name, row in zip(names, values)])
     uses = [f for f in FAMILIES if any(r.get("use_" + f) for r in data["Linear"])]
     return (("Layout", "State", "Period (s)", "Base shear X (kN)", "Base shear Y (kN)", "Drift limit (%)", *(f"{m} {q} {a} ({u})" for m in ("ESM", "MRSM") for q, u in (("drift", "%"), ("top", "mm")) for a in "XY"), *uses),
             [(r["layout"], r["state"], _show(r["period_s"], ".2f"), _show(r["base_shear_X_kN"], ",.0f"), _show(r["base_shear_Y_kN"], ",.0f"), _show(r["limit_percent"], ".1f"),
@@ -150,24 +184,27 @@ def by_layout(data, earthquake=ALL):
     """Names of the checks and their largest use in M0 to M6. [REF docs/source/components/ui/size_results.py.md]"""
     rows = _chosen(data, earthquake, "Checks")
     names = list(dict.fromkeys((r["member"], r["compared"]) for r in rows))
-    most = lambda name, layout: max((number(r["use"]) for r in rows if (r["member"], r["compared"]) == name and r["layout"] == layout), default=None)
+    most = lambda name, layout: max((_ratio(r) for r in rows if (r["member"], r["compared"]) == name and r["layout"] == layout and _ratio(r) is not None), default=None)
     return names, [[most(n, k) for k in LAYOUTS] for n in names]
 
 
 def _worst(rows):
     """The check with the highest use, or None."""
-    return max((r for r in rows if number(r["use"]) is not None), key=lambda r: number(r["use"]), default=None)
+    return max((r for r in rows if _ratio(r) is not None), key=_ratio, default=None)
 
 
 def by_run(data):
     """One line per finished run: PASS or FAIL, the highest use and its member. A failure comes first, then the newest earthquake. [REF docs/source/components/ui/size_results.py.md]"""
     order, found = sets(data), []
+    counts = Counter(r["run"] for r in data["Response"])
     for r in data["Response"]:
-        top = _worst(c for c in data["Checks"] if c["run"] == r["run"])
+        checks = [c for c in data["Checks"] if c["run"] == r["run"]]
+        top = _worst(checks)
         use = number(top["use"]) if top else None
+        status = "FAIL" if use is not None and use > 1 else "PASS" if counts[r["run"]] == 1 and _complete_checks(r, checks) else "Not checked"
         found.append(dict(run=r["run"], layout=r["layout"], event=r["event"], direction=r["direction"], part=r["part"],
                           bars={"new": "latest"}.get(r.get("bars"), r.get("bars", "")), use=use, member=NAMES.get(top["member"], top["member"]) if top else "—",
-                          storey=top["storey"] if top else "—", result="Not checked" if top is None else "FAIL" if use > 1 else "PASS"))
+                          storey=top["storey"] if top else "—", result=status))
     return sorted(found, key=lambda r: (r["result"] != "FAIL", -order.index(_set(r)), int(r["part"]), r["layout"]))
 
 
@@ -182,7 +219,7 @@ def sentence(rows):
         return "FAIL", f"{len(failed)} of {len(rows)} finished runs {'fails' if len(failed) == 1 else 'fail'}: {named}.{rest}"
     if unchecked:
         return "", f"{len(rows) - len(unchecked)} of {len(rows)} finished runs pass.{rest}"
-    return "PASS", f"All {len(rows)} finished runs pass. Every member is inside its limit."
+    return "PASS", f"All {len(rows)} intervals pass the project checks. Each governing ratio is inside its limit. Review references separately."
 
 
 def members_of(data, run):

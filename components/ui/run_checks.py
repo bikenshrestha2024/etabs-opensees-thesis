@@ -6,34 +6,97 @@ renews after every finished run, and starts nothing. A D/C ratio of 1.00 is the 
 """
 from __future__ import annotations
 
+import csv
+import json
+
 from components.ui import size_results, table_filters
 from components.validation import check_sources
 
-COLUMNS = {"Layout": 54, "Earthquake": 92, "Direction": 66, "Part": 40, "Member": 108, "Check": 270, "D/C": 52, "Result": 54, "Storey": 52, "Element": 130, "Code or source": 480}
+COLUMNS = {"Layout": 54, "Earthquake": 92, "Direction": 66, "Part": 40, "Member": 108, "Check": 270, "D/C": 82, "Result": 100, "Storey": 52, "Element": 130, "Code or source": 480}
 FILTERS = "Layout", "Earthquake", "Direction", "Member", "Check", "Storey", "Result"
 GROUPS = {
     "Interaction and joints": ("both_axes_use", "axial_use", "joint_shear", "wall_core", "wall_shear_pier", "plate_use", "plate_strain"),
     "Dampers": ("damper_force", "damper_stroke"),
+    "Published references": (),
     "All members": (),
 }
 WORDS = {"Interaction and joints": "Axial force with bending, joints, and the walls with their steel plates", "Dampers": "Force and stroke with their margins", "All members": "Every check"}
+WORDS["Published references"] = "References from individual run pages"
 
 
 def rows(data):
     """One row per check and run, the highest ratio first. [REF docs/source/components/ui/run_checks.py.md]"""
     out = []
     for r in data["Checks"]:
-        use = size_results.number(r["use"])
+        use = size_results._ratio(r)
         out.append({"key": r["check"], "run": r["run"], "use": -1 if use is None else use, "Layout": r["layout"], "Earthquake": r["event"], "Direction": r["direction"], "Part": r["part"],
-                    "Member": r["member"], "Check": size_results.PLAIN.get(r["check"], r["compared"]), "D/C": "—" if use is None else f"{use:.2f}",
-                    "Result": "—" if use is None else "FAIL" if use > 1 else "PASS", "Storey": r["storey"], "Element": r["place"],
+                    "Member": r["member"], "Check": size_results.PLAIN.get(r["check"], r["compared"]),
+                    "D/C": "—" if use is None else f"{use:.5f}" if abs(use - 1) < 0.005 else f"{use:.2f}",
+                    "Result": "Open" if use is None else "FAIL" if use > 1 else "PASS", "Storey": r["storey"], "Element": r["place"],
                     "Code or source": check_sources.short(r["check"]) if r["check"] in check_sources.SOURCES else ""})
     return sorted(out, key=lambda r: -r["use"])
 
 
+def _pages(source):
+    if source.name == "Sizes":
+        return source.parent / "Runs"
+    local = source.parent / "Site" / "docs/validation/20261231_FINAL_RUNS/QuickResults/Runs"
+    return local if local.is_dir() else size_results.FOLDER.parent / "Runs"
+
+
+def _references(data, folder):
+    """Join individual published side values by run, motion, interval and part. Never add them to governing checks."""
+    runs = {}
+    for r in data["Response"]:
+        runs[r["run"]] = r if r["run"] not in runs else None
+    indexes = {}
+    for r in data["Checks"]:
+        indexes.setdefault(r["run"], {})[r["check"]] = size_results._ratio(r)
+    found = {}
+    for file in folder.glob("*/Values.json"):
+        try:
+            v = json.loads(file.read_bytes())
+            key = f"OutriggerBeamsT3_{v['layout']}_{v['event'].replace(' ', '-')}_{v['direction']}_ULS_{v['part']}"
+            run = runs.get(key)
+            if not run or v["full_record"] is not False or any(str(v[k]) != str(run[k]) for k in ("layout", "event", "direction", "part")):
+                continue
+            if any(float(v[k]) != float(run[k]) for k in ("start_s", "length_s")):
+                continue
+            if key in found:
+                found[key] = []  # conflicting editions cannot be distinguished
+                continue
+            with (file.parent / "Checks.csv").open(encoding="utf-8-sig", newline="") as stream:
+                page = list(csv.DictReader(stream))
+            # Some page comparisons (e.g. residual wall shear) now also
+            # govern the summary. Match shared ratios at CSV precision.
+            index = indexes.get(key, {})
+            shared = [r for r in page if r["check"] in index]
+            if not shared or len({r["check"] for r in page}) != len(page):
+                continue
+            if any(index[r["check"]] is None or size_results._ratio(r) is None or
+                   abs(index[r["check"]] - float(r["use"])) > 0.00000501 for r in shared):
+                continue
+            entries = []
+            for row in page:
+                if row["counts"] != "side value" or row["check"] in index:
+                    continue
+                use = size_results._ratio(row)
+                entries.append({"reference": True, "key": row["check"], "run": key, "use": -1 if use is None else use,
+                                "Layout": v["layout"], "Earthquake": v["event"], "Direction": v["direction"], "Part": str(v["part"]),
+                                "Member": row["member_kind"], "Check": row["title"], "D/C": "—" if use is None else f"{use:.5f}",
+                                "Result": "Open" if use is None else "Review >1" if use > 1 else "Reference",
+                                "Storey": row["storey"], "Element": row["member"], "Code or source": row["basis"]})
+            found[key] = entries
+        except (OSError, KeyError, TypeError, AttributeError, ValueError, csv.Error):
+            continue
+    return sorted((r for entries in found.values() for r in entries), key=lambda r: -r["use"])
+
+
 def group(found, name):
     """The rows of one group of checks. [REF docs/source/components/ui/run_checks.py.md]"""
-    return [r for r in found if not GROUPS[name] or r["key"] in GROUPS[name]]
+    return [r for r in found if (bool(r.get("reference")) == (name == "Published references")
+                                 or name == "Interaction and joints" and r["key"] == "plate_use")
+            and (not GROUPS[name] or r["key"] in GROUPS[name])]
 
 
 class RunChecks:
@@ -74,6 +137,7 @@ class RunChecks:
             self.grid.configure(**{fill + "scrollcommand": scroll.set})
         self.grid.pack(fill="both", expand=True)
         self.grid.tag_configure("FAIL", background="#fbd9d4", foreground="#782717")
+        self.grid.tag_configure("review", background="#fff0cc", foreground="#784000")
         self.grid.tag_configure("odd", background="#edf5f8")
         self.grid.bind("<<TreeviewSelect>>", lambda e: self.describe())
         self.grid.bind("<Double-1>", lambda e: self.grid.identify_row(e.y) and self.checks())
@@ -82,9 +146,13 @@ class RunChecks:
     def open(self):
         """Read the table when the tab is seen, and again when a run was added. [REF docs/source/components/ui/run_checks.py.md]"""
         file = size_results.folder(self.outputs) / "Checks.csv"
-        stamp = file, file.stat().st_mtime_ns if file.is_file() else 0
+        published = _pages(file.parent)
+        stamp = file, file.stat().st_mtime_ns if file.is_file() else 0, published, published.stat().st_mtime_ns if published.is_dir() else 0
         if stamp != self.seen:
-            self.seen, self.rows = stamp, rows(size_results.read(file.parent))
+            data = size_results.read(file.parent)
+            self.total = len(data["Response"])
+            self.rows = sorted(rows(data) + _references(data, published), key=lambda r: -r["use"])
+            self.seen = stamp
             self.fill()
 
     def refresh(self):
@@ -99,10 +167,15 @@ class RunChecks:
         self.drawn = self.filters.keep(mine)
         self.grid.delete(*self.grid.get_children())
         for k, r in enumerate(self.drawn):
-            self.grid.insert("", "end", iid=str(k), values=[r[c] for c in COLUMNS], tags=("FAIL",) if r["Result"] == "FAIL" else ("odd",) if k % 2 else ())
+            tag = {"FAIL": "FAIL", "Review >1": "review", "Open": "review"}.get(r["Result"])
+            self.grid.insert("", "end", iid=str(k), values=[r[c] for c in COLUMNS], tags=(tag,) if tag else ("odd",) if k % 2 else ())
         over, runs = sum(r["Result"] == "FAIL" for r in self.drawn), len({r["run"] for r in self.drawn})
-        self.count.configure(text=f"{WORDS[self.show.get()]}   ·   {len(self.drawn)} of {len(mine)} checks in {runs} finished runs   ·   {over or 'none'} over 1.00" if self.drawn else
-                             "No finished run fits these filters.", foreground="#b42318" if over else "#09576b")
+        review = sum(r["Result"] == "Review >1" for r in self.drawn)
+        gaps = sum(r["Result"] == "Open" for r in self.drawn)
+        counts = f"{len(self.drawn)} of {len(mine)} rows in {runs} runs · {over} failures · {review} references above 1 · {gaps} open"
+        if self.show.get() in ("Interaction and joints", "Published references"):
+            counts += f" · Reference pages for {len({r['run'] for r in mine if r.get('reference')})}/{self.total} runs"
+        self.count.configure(text=counts, foreground="#b42318" if over else "#865600" if review or gaps else "#09576b")
         if self.drawn:
             self.grid.selection_set("0")
         self.describe()
@@ -119,7 +192,10 @@ class RunChecks:
     def describe(self):
         """The limit, the clause and the documents of the marked check. [REF docs/source/components/ui/run_checks.py.md]"""
         row = self._marked()
-        self.source.configure(text=check_sources.text(row["key"]) if row and row["key"] in check_sources.SOURCES else "")
+        if row and row.get("reference"):
+            self.source.configure(text="Reference comparison only. " + (row["Code or source"] or "Basis missing"))
+        else:
+            self.source.configure(text=check_sources.text(row["key"]) if row and row["key"] in check_sources.SOURCES else "")
 
     def checks(self):
         """Open every check of the run of the marked row. [REF docs/source/components/ui/run_checks.py.md]"""

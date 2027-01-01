@@ -75,7 +75,7 @@ def page(rows):
     table, runs = results(rows), len({r["run"] for r in rows})
     over = [r for r in table if r["over"]]
     lines = [f"## Members in the {runs} finished runs", "",
-             "**Every member is inside its limit.**" if not over else "**Over the limit:** " + "; ".join(f"{r['member'].lower()}, {r['compared'][0].lower()}{r['compared'][1:]}, {r['largest']:.2f} in {r['run']}" for r in over) + ".", "",
+             "**No listed governing ratio exceeds 1. Review the supplementary comparisons and missing evidence separately.**" if not over else "**Over the limit:** " + "; ".join(f"{r['member'].lower()}, {r['compared'][0].lower()}{r['compared'][1:]}, {r['largest']:.5f} in {r['run']}" for r in over) + ".", "",
              "1 is the limit. Short intervals in one direction, no full records of NBC 105:2025 main code §9.3, pp. 45–48. Written by `check_runs.py`.", "",
              "| Member | Compared with | Highest | Run | Storey |", "| --- | --- | --- | --- | --- |"]
     lines += [f"| {r['member']} | {r['compared']} | **{r['largest']:.2f}** | {r['run']} | {r['storey']} |" for r in table]

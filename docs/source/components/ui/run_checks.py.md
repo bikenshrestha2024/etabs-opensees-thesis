@@ -6,9 +6,12 @@ Both tabs show one table: every check of every finished run with the final sizes
 
 | Show | Checks |
 | --- | --- |
-| Interaction and joints | Column axial force and bending in both directions, joint shear, wall shear on the plate and in the concrete, plate force and strain |
+| Interaction and joints | Column axial force and bending in both directions, joint shear, wall shear, plate force and strain, and the separate plate interaction reference where available |
 | Dampers | Force and stroke against the rating, with their margins |
-| All members | Everything |
+| Published references | Supplementary comparisons from individual run pages. Amber marks ratios above unity or invalid readings. |
+| All members | Governing checks only |
+
+The reference count shows how many runs have matching published pages. To match, a page must identify the same short interval and part and agree with the combined table on shared check values at five-decimal precision. Duplicate checks or ambiguous pages are omitted. A comparison already present in the governing table appears only once. Missing reference pages convey no evidence about acceptance.
 
 Filters: layout, earthquake, direction, member, check, storey and result. The line below the table gives the full source of the marked check from [check_sources](../validation/check_sources.py.md): clause, page, limit, document, authors and DOI.
 

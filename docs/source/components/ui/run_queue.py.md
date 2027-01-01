@@ -8,7 +8,7 @@ Open **46 MAIN NLTHA RUN.cmd**, or **Live trials & sizes** in either Studio. The
 
 Working runs come first, then the waiting ones with their place, then removed and finished runs. The filters choose earthquake, direction, layout and state. Drift comes from `Response.csv` beside `Checks.csv`, so a finished run shows it before its page is published. The highest use and the deciding check come from `Checks.csv` of [check_runs.py](../../../validation/20261231_FINAL_RUNS/check_runs.py), which counts confined concrete and real steel strength. Until a run is in that file, the values of its published page are shown. A run over a limit is red.
 
-**Bars** says which set a run has. `bars` compares the setup file that the run has signed with the newest one of the queue. Every run that has not started takes the latest set.
+**Bars** shows `earlier` for the original setup or `latest` for the second setup in `Line_Bars`. The identity must match the layout, motion, direction, part, duration, model, frame and reinforcement table. For finished runs the completion receipt must also match the identity. A waiting or removed job shows `planned` only when its own preparation matches the current setup. Missing, stale or unknown identities show `unverified`.
 
 ## Buttons
 
@@ -28,4 +28,7 @@ There is no stop button, because a stopped run is lost. **Hibernate PC** is at t
 
 The drawing shows both records over their whole length. The light band is the studied interval and the dark band is the part that is calculated. In YX the second component acts in X.
 
-The list shows the record, scale, seconds, site, analysis settings, plain and confined concrete strength, wall, brace, coupling beam and damper models, recorders, all member sizes, results and file identities. It reads the files of the run. A waiting run shows the prepared files of the same layout, because the building is the same. One direction pair is used, NBC 105:2025 main code §9.3.2.3(c), p. 47.
+The list shows the record, scale, seconds, site, analysis settings, concrete strengths, wall, brace, coupling beam and damper models, recorders, member sizes, results and file identities. The input file hash and saved configuration must match the selected job. The reader never borrows another interval's preparation. The size cache is separate for each input folder and refreshes on changes to the input files. One direction pair is used, NBC 105:2025 main code §9.3.2.3(c), p. 47.
+
+**Concrete** reads `NONLINEAR_RC/<direction>/Designed_Reinforcement_In_Model.json` from that interval and compares its design digest with the run identity. Beam and column rows distinguish the cube grade, unconfined cylinder strength and confined core range. The wall end range comes from the end panels. Wall webs are unconfined. Limit strains are dimensionless. Missing records, mismatched reinforcement, incomplete section families and a cutoff at or before peak strain leave the strengths unverified. Planned runs have no installed material values. The shared `Strengths.csv` is a reference schedule only.
+The maximum is selected using the saved precision before rounding for display. Invalid ratios leave the check open and a value close to unity retains five decimal places.

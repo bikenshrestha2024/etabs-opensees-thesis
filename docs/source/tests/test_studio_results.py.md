@@ -1,5 +1,7 @@
 # Trial 3 saved reports
 
+The combined and Chi-Chi reports must each appear once per format alongside the earlier reviews.
+
 [Tests](../../../tests/test_studio_results.py) · [Shared Studio tab](../components/ui/studio_results.py.md)
 
 Small temporary indexes and Office packages exercise selection by model, job and format. The tests cover identical local copies, corrupt or missing evidence, unrelated cases and distinct schedule and response labels. They run without starting an analysis or opening a window.

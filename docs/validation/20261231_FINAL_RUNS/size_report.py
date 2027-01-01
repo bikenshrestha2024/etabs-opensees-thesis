@@ -209,9 +209,16 @@ def tables(data):
 def office(source, target):
     """Excel and Word with the same tables and pictures. Gives both paths."""
     from components.nonlinear_time_history.run_report import _Book, _Word
+    from components.ui import run_checks
 
     data = shown.read(source)
     drawn = pictures(source, data, draw=False)
+    refs = run_checks._references(data, run_checks._pages(Path(source)))
+    covered = len({r["run"] for r in refs})
+    above = [r for r in refs if r["Result"] == "Review >1"]
+    note = (f"Reference pages matched {covered} of {len(data['Response'])} runs. "
+            f"{len(above)} comparisons exceed 1. Missing pages stay open.")
+    bars = {r["run"]: r.get("bars", "") for r in data["Response"]}
 
     class Book(_Book):
         def _dashboard(self):
@@ -235,6 +242,24 @@ def office(source, target):
             return None
 
         def _literature(self):
+            sheet = self.book.add_worksheet("References")
+            self._title(sheet, "Supplementary comparisons", note)
+            fields = ("Layout", "Earthquake", "Direction", "Part", "Bars", "Member", "Check", "D/C", "Result", "Storey", "Element", "Code or source")
+            self._header(sheet, 3, fields)
+            for k, width in enumerate((9, 16, 11, 7, 11, 19, 43, 12, 15, 10, 25, 78)):
+                sheet.set_column(k, k, width)
+            for line, row in enumerate(refs, 4):
+                values = dict(row, Bars=bars[row["run"]])
+                sheet.set_row(line, max(48, 15 * (2 + len(row["Code or source"] or "") // 65)))
+                for k, key in enumerate(fields):
+                    if key == "D/C" and row["use"] >= 0:
+                        sheet.write_number(line, k, row["use"], self.style(num_format="0.00000"))
+                    else:
+                        flag = key == "Result" and row[key] in ("Review >1", "Open")
+                        sheet.write_string(line, k, str(values[key] or "—"), self.style(text_wrap=True, bg_color="#FFEDC5" if flag else "#F0F6F8" if line % 2 else "#FFFFFF"))
+            if refs:
+                sheet.autofilter(3, 0, 3 + len(refs), len(fields) - 1)
+            sheet.freeze_panes(4, 2), sheet.set_landscape(), sheet.fit_to_pages(1, 0)
             sheet = self.book.add_worksheet("Sources")
             self._title(sheet, "Sources", "NBC 105:2025 is the main standard.")
             self._header(sheet, 3, ("Source", "Part", "Used for"))
@@ -275,6 +300,15 @@ def office(source, target):
              *(f"{max(float(r[f'{m}_top_{a}_mm']) for m in ('ESM', 'MRSM')):,.0f}" for a in "XY")) for r in data["Linear"]]
     w.table("The larger value of ESM and MRSM. Drift limits 2.5 % at ULS and 0.6 % at SLS", ("Layout", "Period (s)", "Shear X (kN)", "Shear Y (kN)", "Drift X (%)", "Drift Y (%)", "Top X (mm)", "Top Y (mm)"), rows, (1.2, .8, 1, 1, .9, .9, .9, .9), (0,))
     w.figure("04_Linear")
+    w.heading("References above unity")
+    w.text(note)
+    w.text("These comparisons use different limits from the governing checks. Review the assumptions and detailing before accepting a size. The References sheet lists each available comparison and its basis.")
+    worst = {}
+    for r in above:
+        worst.setdefault(r["key"], r)
+    w.table("Highest ratio for each flagged comparison", ("Comparison", "Layout and motion", "Bars", "Storey", "D/C"),
+            [(r["Check"], f"{r['Layout']} {r['Earthquake']} {r['Direction']} · {r['Part']}", bars[r["run"]], r["Storey"], r["D/C"]) for r in worst.values()],
+            (3.1, 1.9, .75, .65, .85), (0, 1, 2))
     w.heading("Sources")
     w.table("Standards", ("Source", "Part", "Used for"), SOURCES, (1.6, 1.6, 2.6), (0, 1, 2))
     w.table("Clause of every check. A comparison is for information only", CLAUSES[:5], [tuple(r[k] for k in CLAUSE_KEYS[:5]) for r in check_sources.rows()], (.9, 1.5, .8, 1.7, 2.1), (0, 1, 2, 3, 4))

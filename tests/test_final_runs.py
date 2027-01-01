@@ -198,7 +198,8 @@ def test_the_member_check_reads_the_runs_of_both_folders_and_keeps_earlier_rows(
     rows = [row, dict(row, run="b", event="Kobe", direction="YX", use=1.04)]
     table, = check_runs.results(rows)
     assert table["Gorkha XY"] == .77 and table["Kobe YX"] == 1.04 and table["largest"] == 1.04 and table["over"] == 1
-    assert "Over the limit" in check_runs.page(rows) and "Every member is inside" in check_runs.page(rows[:1])
+    assert "Over the limit" in check_runs.page(rows) and "No listed governing ratio exceeds" in check_runs.page(rows[:1])
+    assert "Every member is inside" not in check_runs.page(rows[:1])
     check_runs.write(tmp_path / "Checks.csv", rows, check_runs.FIELDS)
     assert check_runs.saved(tmp_path / "Checks.csv") == rows
 

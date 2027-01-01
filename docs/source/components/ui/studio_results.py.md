@@ -4,6 +4,8 @@
 
 Tab 8 of the [workflow window](studio_device_workflow.py.md). The main GUI, Module 37 and both Studios open the same tab with **Reports & sources**.
 
+The combined Trial 3 and Chi-Chi Excel and Word files appear alongside the dated reviews when the linked model and the report index verify. The combined files are snapshots. Their coverage can lag the live queue. Chi-Chi XY and YX use different reinforcement schedules.
+
 | Table | Shows |
 |---|---|
 | Upper | Excel, Word and PDF reports of every stage, base shear against roof displacement, yield order, softening, layout comparisons and the NBC 105 check table of every linked layout |
