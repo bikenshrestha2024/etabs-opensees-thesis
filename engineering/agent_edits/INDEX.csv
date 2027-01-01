@@ -1126,4 +1126,5 @@ Date,Editor,Model,Title,Path
 2027-01-01,Claude Code,claude-opus-5-6,"The speed of the runs looks slower than before. Check it, check all results for discrepancies and correct them",engineering/agent_edits/2027-01-01/20270101_TIME_LEFT.json
 2027-01-01,Claude Code,claude-opus-5-6,Find the stirrup that is missing in the overview of column 100,engineering/agent_edits/2027-01-01/20270101_VISIBLE_STIRRUPS.json
 2027-01-01,Claude Code,claude-opus-5-6,"Walls along Y had no drawing. Lengths of boundary elements and central part, checked against the code. Why number 46 was missing in OpenSees",engineering/agent_edits/2027-01-01/20270101_WALL_DRAWINGS.json
+2027-01-01,Claude Code,claude-opus-5-6,"All new runs in the queue use the latest bars, and the form says so. Found while the form was checked after f5104a40a of Codex",engineering/agent_edits/2027-01-01/20270102_WAITING_BARS.json
 2027-01-01,OpenAI Codex desktop,GPT-6,"Complete the original seven critical Trial 3 windows with the verified M1 and M3 Gorkha XY results and reconcile interaction, restraint and ",engineering/agent_edits/20270101_t3_critical63.json

@@ -247,12 +247,28 @@ def test_every_run_names_its_bars(tmp_path):
     assert list(rq.COLUMNS)[6:8] == ["State", "Bars"]
 
 
+def test_a_run_without_files_yet_takes_the_latest_bars_at_its_start(tmp_path):
+    """The queue prepares a run just before its start, with nonlinear_run.bar_folder. 98 waiting runs had no files on 2 January 2027 and were called unverified."""
+    waiting = dict(ROWS[0], state="WAITING", name="OutriggerBeamsT3_M0_Hector-Mine_YX_ULS_1", event="Hector Mine")
+    _write(tmp_path / "Setup.json", {})
+    assert rq.bars(tmp_path, waiting) == "earlier"                            # only the first set exists
+    _write(tmp_path / "Line_Bars/Setup.json", {})
+    assert rq.bars(tmp_path, waiting) == "latest" and rq.bars(tmp_path, dict(waiting, state="REMOVED")) == "latest"
+    planned = rq.planned_rows()
+    assert any(x[0] == "Concrete" and "confined" in x[2] for x in planned) and "unverified" not in str(planned)
+    assert "just before the start" in str(planned)
+    assert rq.bars(tmp_path, dict(waiting, state="RUNNING")) == "unverified"  # a started run must show its own files
+    (tmp_path / "Prepared" / waiting["name"]).mkdir(parents=True)
+    (tmp_path / "Prepared" / waiting["name"] / "Identity.json").write_text("{}")
+    assert rq.bars(tmp_path, waiting) == "unverified"                         # files that do not fit are still named
+
+
 def test_preparation_requires_this_run_and_current_setup(tmp_path):
     waiting, folder = _selected(tmp_path, "WAITING", earlier=True)
     assert rq.data_folder(tmp_path, waiting) is None
     assert rq.bars(tmp_path, waiting) == "unverified"
     _selected(tmp_path, "WAITING")
-    assert rq.bars(tmp_path, waiting) == "planned"
+    assert rq.bars(tmp_path, waiting) == "latest"
     assert rq.data_folder(tmp_path, waiting) == folder
     assert "Planned inputs only" in str(rq.recorded_strengths(folder, waiting))
     assert rq.data_folder(tmp_path, dict(waiting, state="RUNNING")) is None

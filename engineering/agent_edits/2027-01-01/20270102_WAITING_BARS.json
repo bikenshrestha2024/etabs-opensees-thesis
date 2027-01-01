@@ -1,0 +1,21 @@
+{
+ "task": "All new runs in the queue use the latest bars, and the form says so. Found while the form was checked after f5104a40a of Codex.",
+ "editor": "Claude Code",
+ "model": "claude-opus-5-6",
+ "utc": "2027-01-01T18:35:00+00:00",
+ "existing_code_search": "nonlinear_queue.prepared makes the files of a run just before its start, and nonlinear_run.bar_folder takes Line_Bars once its Setup.json exists. The form already binds started runs to their identity (_selection of Codex).",
+ "finding": "The 98 waiting runs have no files yet, so the identity check had nothing to read and the form showed their bars as unverified, and missing or mismatched files in the data list. The six running runs have the latest set.",
+ "change": "A waiting or removed run without files shows the set that bar_folder takes at the start, and its data list shows the planned strengths and when the files are made. A preparation that fits the current setup shows latest in place of planned. Files that do not fit are still unverified.",
+ "result": "Real queue at 00:20 on 2 January 2027: 98 waiting and 6 running runs show latest, 10 finished runs latest and 12 earlier. No run, size, bar or result changed.",
+ "test_result": "The new test and the corrected one failed before the change and pass now. Full suite in 32 parts: 9,884 passed, 198 skipped, 0 failed.",
+ "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED",
+ "open": "",
+ "edited_paths": [
+  "components/ui/run_queue.py",
+  "docs/source/components/ui/run_queue.py.md",
+  "engineering/agent_edits/2027-01-01/20270102_WAITING_BARS.json",
+  "engineering/agent_edits/INDEX.csv",
+  "engineering/agent_edits/INDEX.md",
+  "tests/test_run_queue_tab.py"
+ ]
+}

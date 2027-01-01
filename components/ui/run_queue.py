@@ -94,12 +94,20 @@ def _selection(root, row):
                 or setup["frame_sha256"] != job["frame_sha256"] or setup["table_sha256"] != job["design_table_sha256"]
                 or not all(setup["cases"][layout][k] == job[k] == bind[k] for k in ("model_sha256", "config_sha256"))):
             raise ValueError("setup model")
-        return top / run, identity, "planned" if planned else "latest" if path == latest else "earlier"
+        return top / run, identity, "latest" if path == latest else "earlier"
     raise ValueError("unknown or stale setup")
 
 
+def unprepared(root, r):
+    """True for a run that has no files yet. The queue makes them just before the start. [REF docs/source/components/ui/run_queue.py.md]"""
+    root = Path(r.get("root", root))
+    return r["state"] in ("WAITING", "REMOVED") and not (root / "Prepared" / r["name"] / "Identity.json").is_file() and not (root / "Runs" / r["name"]).exists()
+
+
 def bars(root, r):
-    """Bar set of a verified identity or a planned job. [REF docs/source/components/ui/run_queue.py.md]"""
+    """Bar set of a verified identity. A run without files takes the set of ``nonlinear_run.bar_folder`` at its start. [REF docs/source/components/ui/run_queue.py.md]"""
+    if unprepared(root, r):
+        return "latest" if (Path(r.get("root", root)) / bar_pack.SECOND_BARS / "Setup.json").is_file() else "earlier"
     try:
         return _selection(root, r)[2]
     except _READ_ERRORS:
@@ -319,6 +327,12 @@ def strength_rows(path=FINAL / "Strengths.csv"):
     with Path(path).open(encoding="utf-8-sig", newline="") as f:
         return [("Concrete", r["element"], f"M{r['cube_MPa']}: {r['unconfined_cylinder_MPa']} MPa plain, {r['confined_low_MPa']} to {r['confined_high_MPa']} MPa confined, "
                                            f"limit strain {r['limit_strain_low']} to {r['limit_strain_high']}") for r in csv.DictReader(f)]
+
+
+def planned_rows():
+    """What a run without files will use. [REF docs/source/components/ui/run_queue.py.md]"""
+    return strength_rows() + [("Sizes", "All members", "the final sizes, the same in M0 to M6. The tab Members shows them with their bars"),
+                              ("Files", "Source", "not prepared yet. The files are made just before the start, with the latest bars")]
 
 
 def recorded_strengths(folder, row):
@@ -730,6 +744,8 @@ class RunQueue:
                 rows += self.size_rows(r, folder)
                 if r["state"] in ("WAITING", "REMOVED"):
                     rows.append(("Files", "Source", "Prepared inputs only. The run has not started."))
+            elif unprepared(self.root, r):
+                rows += planned_rows()
             else:
                 rows += [("Concrete", "Strengths", "unverified · no matching inputs"),
                          ("Files", "Source", "Missing or mismatched run, setup, settings or completion receipt.")]
