@@ -237,6 +237,24 @@ class Pages(unittest.TestCase):
             self.assertIn(arc.RESULTS+"/Runs/01_M0_Kobe_XY/README.md",git(remote,"ls-tree","-r","--name-only","main"))
             self.assertEqual(git(remote,"log","-1","--format=%ae","main"),"123+publisher@users.noreply.github.com")
 
+    def test_the_list_of_uploaded_files_is_read_with_the_account(self):
+        """Without the account GitHub allows 60 requests an hour for the whole PC. On 2 January 2027 that held back M5 Northridge YX."""
+        from contextlib import nullcontext
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"run.zip"
+            path.write_bytes(b"run")
+            sha=arc.digest(path)
+            asset=dict(name="run.zip",state="uploaded",size=3,digest="sha256:"+sha)
+            pages=[]
+            def get(url,params=None,timeout=None):
+                pages.append((url,params["page"]))
+                return SimpleNamespace(raise_for_status=lambda:None,json=lambda:[asset])
+            with patch.object(arc,"github",lambda:nullcontext(SimpleNamespace(get=get))),patch.object(arc,"release",return_value=7),\
+                 patch.object(arc,"readback",return_value=sha),patch.object(arc.requests,"get",side_effect=AssertionError("request without the account")):
+                self.assertEqual(arc.upload(path),(asset,sha))
+            self.assertEqual(pages,[(arc.API+"/releases/7/assets",1)])
+
     def test_a_private_text_is_never_pushed(self):
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp)/"a.md").write_text("see C:"+"/Users/x/run")

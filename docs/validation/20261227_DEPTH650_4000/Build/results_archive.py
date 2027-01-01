@@ -260,9 +260,10 @@ def release(session):
     return info["id"]
 
 
-def existing(number,name):
+def existing(number,name,get=requests.get):
+    """The uploaded file with this name, or None. ``get`` of a signed-in session avoids the limit of 60 requests an hour for the PC."""
     for page in range(1,12):
-        r=requests.get(f"{API}/releases/{number}/assets",params={"per_page":100,"page":page},timeout=60)
+        r=get(f"{API}/releases/{number}/assets",params={"per_page":100,"page":page},timeout=60)
         r.raise_for_status()
         assets=r.json()
         for asset in assets:
@@ -294,7 +295,7 @@ def upload(path):
     require(path.stat().st_size<2**31,"Split archive before uploading")
     with github() as session:
         number=release(session)
-        asset=existing(number,path.name)
+        asset=existing(number,path.name,session.get)
         if asset is None:
             with path.open("rb") as src:
                 r=session.post(f"https://uploads.github.com/repos/{REPO}/releases/{number}/assets",
