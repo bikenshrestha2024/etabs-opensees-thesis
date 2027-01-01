@@ -112,6 +112,10 @@ def write_pages(site, results, plan, row, name, run, rows, info, reports):
     if page.is_dir():
         shutil.rmtree(page)
     run_page.write(run, rows, page, archive=info and {k: info[k] for k in ("url", "sha256", "bytes")}, reports=reports)
+    if MARK == "final":                         # pages, results and form name the same highest value
+        from components.ui import size_results
+
+        run_page.agree(results / "Runs", size_results.read(run["folder"].parents[2] / "Results")["Checks"])
     run_page.write_list(results / "Runs", results / "Runs.csv", total=len(plan), building=BUILDING)
     found = set_report.load(results / "Runs", plan, row["event"])
     whole = results / "Sets" / row["event"].replace(" ", "_")

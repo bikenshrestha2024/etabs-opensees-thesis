@@ -37,3 +37,7 @@ The curves and the storey, member and strength files need a run that went throug
 **What the page is not.** A run of chosen seconds is a sizing trial. NBC 105:2025 main code §9.3, printed pp. 45–48, asks for full records.
 
 The program that follows the queue calls `write` a few minutes after a run ends and pushes the page as one commit. The page holds no local path.
+
+## One highest value
+
+The report of one run does not judge joints and columns bent in both directions, and it only compares the wall shear beside the plate. The results table of all runs judges them. `agree` gives every page the highest value of that table, so the page, the list of runs, the results and the form name the same one. The publisher calls it after every finished run, for the earlier pages too.

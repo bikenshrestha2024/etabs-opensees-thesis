@@ -112,3 +112,23 @@ def test_the_remark_counts_the_plate_forces():
     assert run_health.repeat_remark(run_health.plate_forces(piers(*six[:1]))) == "Repeat last: plate shear only"
     assert run_health.repeat_remark(run_health.plate_forces(piers(*six[:3]))) == "Repeat last: 3 of 6 plate forces"
     assert run_health.repeat_remark(run_health.plate_forces(piers(*six))) == "" == run_health.repeat_remark(run_health.plate_forces(piers()))
+
+
+def test_every_page_names_the_highest_value_of_the_results(finished, tmp_path):
+    """The page of M0 Chi-Chi XY said 0.66 and the results 0.68 on 1 January 2027, because the results also judge joints, columns bent in
+    both directions and the wall shear beside the plate."""
+    runs, page = tmp_path / "Runs", tmp_path / "Runs" / "01_M1_Kobe_XY"
+    run_page.write(finished, ROWS, page)
+    result = lambda use, **other: dict(dict(layout="M1", event="Kobe", direction="XY", part="1", member="Joints", compared="Shear over the strength of the joint concrete", check="joint_shear", use=str(use)), **other)
+    checks = [result(.95, compared="Shear over the strength of the RC joint"), result(.9, member="Beams", check="beam_shear_expected"), result(3., layout="M2"), result(3., direction="YX"), result(3., part="2")]
+    assert run_page.agree(runs, checks) == 1
+    text, values = (page / "README.md").read_text(encoding="utf-8"), json.loads((page / "Values.json").read_text(encoding="utf-8"))
+    assert "Every deciding check is met.** The highest use is **0.95**: joints, shear over the strength of the RC joint." in text and text.count("The highest use is") == 1
+    assert values["highest_use"] == .95 and values["highest_check"] == "joint_shear" and values["above"] == []
+    run_page.write_list(runs, tmp_path / "Runs.csv", total=133)
+    assert "| **0.95** | Joints: shear over the strength of the RC joint |" in (runs / "README.md").read_text(encoding="utf-8")
+    assert run_page.agree(runs, checks) == 0                                   # a page that agrees stays as it is
+    run_page.agree(runs, [result(1.2)])
+    text, values = (page / "README.md").read_text(encoding="utf-8"), json.loads((page / "Values.json").read_text(encoding="utf-8"))
+    assert "**Above the limit: joints, shear over the strength of the joint concrete.** The highest use is **1.20**" in text
+    assert values["above"] == ["joint_shear"] and values["members"] == "Above the limit: joint_shear"

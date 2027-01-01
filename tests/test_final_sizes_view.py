@@ -148,12 +148,12 @@ def test_member_review_shows_only_the_runs_of_today(tmp_path):
         assert all(m[5] for m in members)                                     # every check names its clause
         panel.filters.choose(Earthquake="Chi-Chi", Direction="YX")
         assert {tuple(panel.runs.item(k, "values")[1:3]) for k in panel.runs.get_children()} == {("Chi-Chi", "YX")}
-        panel.show_earthquake("M2", "Chi-Chi", "XY", "is still running.")           # a run that has no checks yet leads to its earthquake
-        assert {panel.runs.item(k, "values")[1] for k in panel.runs.get_children()} == {"Chi-Chi"} and "M2 Chi-Chi XY is still running" in panel.note["text"]
+        panel.show_earthquake("M2", "Chi-Chi", "45°", "is still running.")          # a run that has no checks yet leads to its earthquake. No real run has this direction
+        assert {panel.runs.item(k, "values")[1] for k in panel.runs.get_children()} == {"Chi-Chi"} and "M2 Chi-Chi 45° is still running" in panel.note["text"]
         assert panel.runs.item(panel.run(), "values")[0] == "M2"
         panel.follow({}, force=True)                                             # the tab reads its tables again when it comes to the front
-        assert "M2 Chi-Chi XY is still running." in panel.note["text"] and panel.note.winfo_manager()
-        panel.found.append(dict(panel.found[0], run="new", layout="M2", event="Chi-Chi", direction="XY"))
+        assert "M2 Chi-Chi 45° is still running." in panel.note["text"] and panel.note.winfo_manager()
+        panel.found.append(dict(panel.found[0], run="new", layout="M2", event="Chi-Chi", direction="45°"))
         panel.fill(keep=True)                                                    # the run has its result now, so the sentence goes
         assert not panel.note["text"]
         panel.found.pop()

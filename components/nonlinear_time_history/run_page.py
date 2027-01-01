@@ -146,15 +146,53 @@ def _damper_table(rows):
     return lines
 
 
+def _small(text):
+    return text[:1].lower() + text[1:]
+
+
+def _verdict(use, name, above):
+    """First sentence of a page. ``name`` and ``above`` are (member, check)."""
+    words = lambda part: f"{_small(part[0])}, {_small(part[1])}"
+    return (f"**Above the limit: {'; '.join(map(words, above))}.**" if above else "**Every deciding check is met.**") + f" The highest use is **{use:.2f}**: {words(name)}."
+
+
+def agree(folder, checks):
+    """Give every page below ``folder`` the highest value of the results table of all runs, and return the number of changed pages.
+
+    ``checks`` are the rows of ``Checks.csv`` of the results. They also judge joints, columns bent in both directions and the wall shear beside the plate,
+    which the report of one run does not have or only compares. [REF docs/source/components/nonlinear_time_history/run_page.py.md]
+    """
+    held, changed = {}, 0
+    for r in checks:
+        held.setdefault((r["layout"], r["event"], r["direction"], int(r["part"] or 1)), []).append(r)
+    for path in sorted(Path(folder).glob("*/Values.json")):
+        v = json.loads(path.read_text(encoding="utf-8"))
+        rows = held.get((v["layout"], v["event"], v["direction"], int(v["part"] or 1)))
+        if not rows or v["full_record"]:
+            continue
+        top, above = max(rows, key=lambda r: float(r["use"])), [r for r in rows if float(r["use"]) > 1]
+        page = path.with_name("README.md")
+        lines = page.read_text(encoding="utf-8").split("\n")
+        first = next(k for k, line in enumerate(lines) if "The highest use is **" in line)
+        lines[first] = _verdict(float(top["use"]), (top["member"], top["compared"]), [(r["member"], r["compared"]) for r in above])
+        keys = [r["check"] for r in above]
+        found = dict(v, highest_use=round(float(top["use"]), 4), highest_check=top["check"], highest_name=f"{top['member']}: {_small(top['compared'])}", above=keys,
+                     members="Above the limit: " + ", ".join(keys) if keys else "All deciding checks inside their limits")
+        if found != v:
+            path.write_text(json.dumps(found, indent=1, ensure_ascii=False, allow_nan=False) + "\n", encoding="utf-8", newline="\n")
+            page.write_text("\n".join(lines), encoding="utf-8", newline="\n")
+            changed += 1
+    return changed
+
+
 def _text(values, worst, figures, dampers, archive, reports, data, remark=""):
     v = values
     span = "full record" if v["full_record"] else f"{v['start_s']:g} to {v['start_s'] + v['length_s']:g} s of the record"
     side = [r for r in worst if record_demands.CHECKS[r["check"]].side]
     top = record_demands.CHECKS[v["highest_check"]]
-    verdict = ("**Above the limit: " + "; ".join(f"{record_demands.CHECKS[c].member.lower()}, {record_demands.CHECKS[c].title.lower()}" for c in v["above"]) + ".**" if v["above"]
-               else "**Every deciding check is met.**")
+    verdict = _verdict(v["highest_use"], (top.member, top.title), [(record_demands.CHECKS[c].member, record_demands.CHECKS[c].title) for c in v["above"]])
     links = " · ".join(f"[{r['kind']}]({r['url']}), {r['bytes'] / 1e6:,.1f} MB" for r in reports)
-    lines = [f"# {v['layout']}, {v['event']} {v['direction']}, {span}", "", f"{verdict} The highest use is **{v['highest_use']:.2f}**: {top.member.lower()}, {top.title.lower()}.", "",
+    lines = [f"# {v['layout']}, {v['event']} {v['direction']}, {span}", "", verdict, "",
              ("This is a full record." if v["full_record"] else "This is a short sizing trial and no full record of NBC 105:2025 main code §9.3, printed pp. 45–48.")
              + " It is a research result and no design approval.", "",
              *([f"Calculated: {v['start_s']:g} to {v['start_s'] + v['length_s']:g} s of the {v['record_s']:g} s of the earthquake.", ""] if v["record_s"] else []),
@@ -245,11 +283,11 @@ def write_list(folder, table, *, total, building="Depth650_4000"):
              "Each run has its own page with values, checks, code clauses, figures and data. The list is made again after every finished run. [Table as CSV](../Runs.csv).", "",
              "| Run | Top X, Y (mm) | Drift X, Y (%) | Base shear X, Y (MN) | Highest use | Check |", "| --- | --- | --- | --- | --- | --- |"]
     for name, v in pages:
-        check = record_demands.CHECKS[v["highest_check"]]
+        check = record_demands.CHECKS.get(v["highest_check"])
         part = f" part {v['part']}" if v["part"] else ""
         lines.append(f"| [{v['layout']} {v['event']} {v['direction']}{' full' if v['full_record'] else part}]({name}/README.md) | {v['top_X_mm']:,.0f}, {v['top_Y_mm']:,.0f} | "
                      f"{v['drift_X_percent']:.2f}, {v['drift_Y_percent']:.2f} | {v['base_shear_X_kN'] / 1e3:.1f}, {v['base_shear_Y_kN'] / 1e3:.1f} | **{v['highest_use']:.2f}** | "
-                     f"{check.member}: {check.title.lower()} |")
+                     f"{v.get('highest_name') or f'{check.member}: {check.title.lower()}'} |")
     (Path(folder) / "README.md").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     if pages:
         _csv(Path(table), [{k: v.get(k) for k in LIST} for _, v in pages], encoding="utf-8")

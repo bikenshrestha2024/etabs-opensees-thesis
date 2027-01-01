@@ -1,0 +1,21 @@
+{
+ "task": "Check M0 Chi-Chi XY and find why its page names 0.66 as the highest value and the results 0.68.",
+ "editor": "Claude Code",
+ "model": "claude-opus-5-6",
+ "utc": "2027-01-01T13:00:00+00:00",
+ "existing_code_search": "run_page._values takes the highest deciding check of the run report. size_report.update writes Checks.csv with joints, biaxial bending and the residual wall shear. size_results.read reads it.",
+ "finding": "Four of 14 pages named a lower highest value than the results: M1 Chi-Chi YX 0.66 and 0.70, M0 Chi-Chi XY 0.66 and 0.68, M1 Chi-Chi XY 0.63 and 0.67, M1 Northridge YX 0.69 and 0.70. Every value is below 1, so no verdict changes.",
+ "change": "run_page.agree gives every page and the list of runs the highest value of the results table. The publisher calls it after every finished run. One older test read the published results and expected M2 Chi-Chi XY to be unfinished. It now uses a direction that no run has.",
+ "result": "On a copy of the 14 published pages no page differs from the results.",
+ "test_result": "The new test failed before the change and passes now. Full suite: 9,854 passed, 198 skipped, 1 failed. The failed test was the one that expected an unfinished M2. It passes after its correction, with the 69 tests of results, pages and form.",
+ "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED",
+ "open": "",
+ "edited_paths": [
+  "components/nonlinear_time_history/run_page.py",
+  "docs/source/components/nonlinear_time_history/run_page.py.md",
+  "docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_publish.py",
+  "engineering/agent_edits/2027-01-01/20270101_ONE_HIGHEST_VALUE.json",
+  "tests/test_final_sizes_view.py",
+  "tests/test_run_page.py"
+ ]
+}
