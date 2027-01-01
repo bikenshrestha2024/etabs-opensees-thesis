@@ -1,0 +1,64 @@
+﻿members,action,unit,peak,storey,member
+Beams,Axial compression,kN,0.6567238,6,719
+Beams,Axial tension,kN,0.001498956,13,403
+Beams,"Shear, vertical",kN,2144.743,13,331
+Beams,"Shear, sideways",kN,6.564586,8,741
+Beams,Torsion,kN·m,341.2134,25,531
+Beams,"Moment end I, lowest",kN·m,5114.645,12,380
+Beams,"Moment end I, highest",kN·m,5383.491,12,332
+Beams,"Moment end J, lowest",kN·m,4335.624,12,380
+Beams,"Moment end J, highest",kN·m,5529.714,12,332
+Beams,Sideways moment,kN·m,16.05749,11,381
+Beams,Chord rotation,mrad,7.478212,8,727
+Beams,Lengthening,mm,3.8884828090667725,8,727
+Columns,Axial compression,kN,42100.36,1,985
+Columns,Axial tension,kN,8595.172,2,1009
+Columns,"Shear, local y",kN,1639.714,12,230
+Columns,"Shear, local z",kN,2083.824,12,10
+Columns,Torsion,kN·m,222.5222,18,4
+Columns,Moment about local y,kN·m,9824.157,1,1170
+Columns,Moment about local z,kN·m,7837.524,1,80
+Columns,Chord rotation,mrad,1.937414,12,150
+Walls,Vertical tension strain,‰,1.5841425629332662,1,9562
+Walls,Vertical compression strain,‰,1.6846212092787027,1,6414
+Walls,Edge panel compression,MPa,42.9834296875,1,8912
+Walls,Edge panel tension,MPa,6.9347060546875,1,9562
+Walls,Shear deformation,‰,2.223174786195159,2,10384
+Wall piers,Axial compression,kN,117915.0859375,1,Y6_Z0-4_X6-12
+Wall piers,Axial tension,kN,66031.2734375,1,Y18_Z0-4_X6-12
+Wall piers,In-plane shear,kN,27393.40009516611,2,Y12_Z4-8_X6-12
+Wall piers,In-plane moment,kN·m,182052.28125,1,Y18_Z0-4_X6-12
+Wall piers,Out-of-plane shear,kN,3007.394287109375,13,Y12_Z48-51.8_X6-12
+Wall piers,Out-of-plane moment,kN·m,5791.43701171875,13,Y12_Z48-51.8_X6-12
+Wall piers,Torsion,kN·m,2311.93798828125,25,Y18_Z95.8-99.6_X6-12
+Wall piers,Shear stress,MPa,9.511597255266011,2,Y12_Z4-8_X6-12
+Wall piers,Total V,kN,27393.40009516611,2,Y12_Z4-8_X6-12
+Wall piers,Plate V,kN,15693.666536424374,2,Y12_Z4-8_X6-12
+Wall piers,RC V,kN,13984.033297554595,6,Y12_Z20-24_X6-12
+Wall piers,Jamb V,kN,8092.515589204087,6,X6_Z20-22.5_X10-14
+Wall piers,Net RC,mm,564.0,6,X6_Z20-22.5_X6-8
+Wall piers,Independent RC peak,kN,14035.585864020515,6,Y12_Z20-24_X6-12
+Wall piers,RC peak on net leaves,MPa,5.225655818932742,13,X12_Z48-50.3_X10-14
+Wall piers,RC reference,MPa,4.159086438149609,1,X6_Z0-2.5_X6-8
+Steel plates,In-plane shear,kN,15691.3974609375,2,Y12_Z4-8_X6-12
+Steel plates,Axial compression,kN,52637.1640625,1,Y6_Z0-4_X6-12
+Steel plates,Axial tension,kN,54454.8359375,1,Y18_Z0-4_X6-12
+Steel plates,In-plane moment,kN·m,110845.875,1,Y6_Z0-4_X6-12
+Steel plates,Out-of-plane shear,kN,2868.79541015625,13,Y12_Z48-51.8_X6-12
+Steel plates,Out-of-plane moment,kN·m,5451.07470703125,13,Y12_Z48-51.8_X6-12
+Steel plates,Torsion,kN·m,2158.1875,25,Y18_Z95.8-99.6_X6-12
+Coupling beams,Shear,kN,5185.483,7,468
+Coupling beams,Axial force,kN,2058.585205078125,1,722
+Coupling beams,Sideways shear,kN,47.97501754760742,18,830
+Coupling beams,Torsion,kN·m,5.4056715965271,25,573
+Coupling beams,End moment,kN·m,5420.130126953125,7,468
+Coupling beams,Sideways moment,kN·m,50.5062141418457,17,831
+Coupling beams,Mid-span slip,mm,28.45328432,7,468
+Coupling beams,Hinge rotation,mrad,14.22664,7,468
+Braces,Tension,kN,8119.213226,13,858
+Braces,Compression,kN,8156.618397,13,929
+Braces,Largest extension,mm,8.251646802000002,13,929
+Braces,Largest shortening,mm,12.709933450000001,13,1239
+Braces,E,MPa,200000.0,25,1308
+Braces,Design T,kN,7614.53515390451,25,1308
+Braces,Design C,kN,6839.121227398382,25,1308
