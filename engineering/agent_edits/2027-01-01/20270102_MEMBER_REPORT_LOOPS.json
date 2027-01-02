@@ -1,0 +1,28 @@
+{
+ "task": "Renew the member report in Excel and Word with the new hysteresis drawings.",
+ "editor": "Claude Code",
+ "model": "claude-opus-5-6",
+ "utc": "2027-01-02T05:00:00+00:00",
+ "existing_code_search": "report_details.py writes the report from the finished runs. No new module is needed.",
+ "finding": "The report had the earlier drawings. In M1 Northridge XY brace 1232 of storey 13 buckles and shortens 28.9 mm, 0.39 of its limit. The coupling beam of storey 7 in M5 Chi-Chi XY slips 28.5 mm, 0.41 of its limit.",
+ "change": "Member_Details_M0-M6 in Excel and Word, its pictures and Recorded_Loops.csv with 145 recorded loops.",
+ "result": "Small earthquake loops are also drawn enlarged, and the calculated damper loops say so in the legend.",
+ "test_result": "Report, member drawing, loop and source tests: 160 passed, 2 skipped, 0 failed. The program itself is unchanged since the full suite of the same day (9,939 passed).",
+ "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED",
+ "open": "",
+ "edited_paths": [
+  "REPORTS/INDEX.csv",
+  "REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/MEMBER_DETAILS/01_Beam_S13.png",
+  "REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/MEMBER_DETAILS/02_Beam_S1.png",
+  "REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/MEMBER_DETAILS/03_Column_S1.png",
+  "REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/MEMBER_DETAILS/04_Shear_wall_S1.png",
+  "REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/MEMBER_DETAILS/08_Damper_S13.png",
+  "REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/MEMBER_DETAILS/09_Recorded_Loops.png",
+  "REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/MEMBER_DETAILS/Member_Details_M0-M6.docx",
+  "REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/MEMBER_DETAILS/Member_Details_M0-M6.xlsx",
+  "docs/validation/20261231_MEMBER_DETAILS/Tables/Recorded_Loops.csv",
+  "engineering/agent_edits/2027-01-01/20270102_MEMBER_REPORT_LOOPS.json",
+  "engineering/agent_edits/INDEX.csv",
+  "engineering/agent_edits/INDEX.md"
+ ]
+}
