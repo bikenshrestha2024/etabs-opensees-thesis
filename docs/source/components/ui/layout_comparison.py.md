@@ -12,4 +12,4 @@ Three views of the [Results tab](size_results.py.md). The page on GitHub, the Ex
 
 A minus sign and blue mean less than the reference, orange means more. The layout filter is off in these views, because a comparison needs all seven layouts. Earthquake, direction and bars can be chosen. The views stay empty when no interval of the choice is finished in all seven layouts with equal bars.
 
-`sentences(rows)` says what the runs show, and `proposal(rows)` names the proposed layout, its price, the layout that moves least and the one that costs least. Both are written from the numbers, so they change when a new run changes the order. **Excel** and **Word** open the report of the comparison.
+`sentences(rows)` describes the matched intervals. `proposal(rows)` identifies how the lowest score changes when the column-force goal is omitted. The [supplement](matched62.py.md) compares event and window weights and reports independent references. Excel and Word open the same comparison from both forms.

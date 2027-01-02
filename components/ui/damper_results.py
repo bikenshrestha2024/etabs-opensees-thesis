@@ -185,6 +185,8 @@ class DamperResults:
         self.filters = table_filters.Filters(bar, FILTERS, self.fill)
         self.filters.box.pack(side="left")
         ttk.Button(bar, text="All checks of this run", command=self.checks).pack(side="right")
+        from components.ui import matched62
+        ttk.Button(bar, text="Compare X / Y", command=lambda: matched62.show(box, "FVD axes")).pack(side="right", padx=4)
         self.count = ttk.Label(bar, foreground="#09576b")
         self.count.pack(side="left", padx=8)
         halves = ttk.Panedwindow(box, orient="vertical")

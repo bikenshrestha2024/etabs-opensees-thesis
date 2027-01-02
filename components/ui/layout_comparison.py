@@ -68,7 +68,7 @@ def sentences(rows):
         count = max((r["intervals"] for r in effects.systems(rows) if r["system"] == name), default=0)
         out.append(f"{name}: {'. It '.join(said) if said else 'no clear effect on any measure'}. {count} matched pair{'s' * (count != 1)}.")
     least = effects.winner(balance, "Movement")
-    out.append(f"{least} has the smallest movement: top displacement {change(least, 'top_X_mm')} in X and {change(least, 'top_Y_mm')} in Y against M0, with {change(least, 'column_force_kN')} column axial force from the earthquake.")
+    out.append(f"{least} has the lowest movement score. Mean top displacement changes by {change(least, 'top_X_mm')} in X and {change(least, 'top_Y_mm')} in Y against M0, with {change(least, 'column_force_kN')} column axial force from the earthquake.")
     for kind, text in BEST.items():
         name, often = effects.winner(balance, kind), effects.steadiness(rows, kind)
         value = _percent(0. if name == "M0" else balance[name][kind])
@@ -93,12 +93,16 @@ def proposal(rows):
     least, whole, chosen = (effects.winner(found, k) for k in ("Movement", *BEST))
     at = _changes(rows)
     words = lambda k: (f"top displacement {_percent(at[k, 'top_X_mm'])} in X and {_percent(at[k, 'top_Y_mm'])} in Y, overturning moment Y {_percent(at[k, 'overturning_Y_kNm'])}, "
-                       f"column force {_percent(at[k, 'column_force_kN'])}, energy in the members {_percent(at[k, 'members_energy_kJ'])}")
-    out = [f"Proposed optimum: {chosen} ({effects.NAMES[chosen][0].lower()}{effects.NAMES[chosen][1:]})." + (f" Against M0 it gives {words(chosen)}." if chosen != "M0" else "")]
+                       f"column force increment {_percent(at[k, 'column_force_kN'])}, net member work {_percent(at[k, 'members_energy_kJ'])}")
+    out = [f"Proposed optimum (preliminary) · {chosen} when the separate column force goal is omitted. "
+           f"Weight sensitivity. With all seven goals {whole} ranks first. "
+           "These scores compare short intervals. Foundation capacity and full-record performance remain open."]
+    if chosen != "M0":
+        out.append(f"{chosen} against M0 gives {words(chosen)}.")
     if least not in (chosen, "M0"):
-        out.append(f"{least} moves least, with {words(least)}. It asks more of the columns, the foundation and the coupling beams ({_percent(at[least, 'use_Coupling beams'])} against {_percent(at[chosen, 'use_Coupling beams']) if chosen != 'M0' else _percent(0.)} D/C ratio).")
+        out.append(f"{least} has the lowest movement score. It gives {words(least)}. Coupling beam D/C changes by {_percent(at[least, 'use_Coupling beams'])}.")
     if whole not in (chosen, "M0"):
-        out.append(f"{whole} asks least of columns and foundation: {words(whole)}. It is the choice when extra column force counts as much as every other goal.")
+        out.append(f"{whole} against M0 gives {words(whole)}.")
     return out
 
 

@@ -17,7 +17,7 @@ Conventional outrigger truss,core_base_Y_kNm,Core moment at the base Y,7,2,2.644
 Conventional outrigger truss,wall_shear_X_kN,Wall shear at the base X,7,2,1.8171,-1.5325,6.8611,No clear effect
 Conventional outrigger truss,wall_shear_Y_kN,Wall shear at the base Y,7,2,2.6146,-2.6197,9.5015,No clear effect
 Conventional outrigger truss,column_force_kN,Column axial force from the earthquake,7,0,16.1075,8.4578,22.1976,Higher in every interval
-Conventional outrigger truss,members_energy_kJ,Energy taken by the members,7,4,-6.4443,-39.5724,5.8482,No clear effect
+Conventional outrigger truss,members_energy_kJ,Net member work at interval end,7,4,-6.4443,-39.5724,5.8482,No clear effect
 Conventional outrigger truss,use_Beams,"D/C ratio, beams",7,7,-5.2617,-8.0659,-3.7828,Lower in every interval
 Conventional outrigger truss,use_Columns,"D/C ratio, columns",7,3,2.1438,-2.8008,10.1591,No clear effect
 Conventional outrigger truss,use_Joints,"D/C ratio, joints",7,6,-5.471,-16.5107,13.8656,Mostly lower
@@ -42,7 +42,7 @@ Damped outrigger,core_base_Y_kNm,Core moment at the base Y,7,5,-0.6491,-2.3821,1
 Damped outrigger,wall_shear_X_kN,Wall shear at the base X,7,3,-0.2847,-1.81,0.9247,No clear effect
 Damped outrigger,wall_shear_Y_kN,Wall shear at the base Y,7,4,-0.1662,-2.771,1.6452,No clear effect
 Damped outrigger,column_force_kN,Column axial force from the earthquake,7,2,0.7932,-1.0406,1.8306,No clear effect
-Damped outrigger,members_energy_kJ,Energy taken by the members,7,7,-7.6251,-16.9988,-3.937,Lower in every interval
+Damped outrigger,members_energy_kJ,Net member work at interval end,7,7,-7.6251,-16.9988,-3.937,Lower in every interval
 Damped outrigger,use_Beams,"D/C ratio, beams",7,7,-1.3599,-2.0657,-0.4436,Lower in every interval
 Damped outrigger,use_Columns,"D/C ratio, columns",7,6,-0.4187,-1.0244,0.529,No clear effect
 Damped outrigger,use_Joints,"D/C ratio, joints",7,7,-1.8785,-3.6926,-0.8583,Lower in every interval
@@ -67,7 +67,7 @@ Belt truss,core_base_Y_kNm,Core moment at the base Y,15,5,1.7031,-2.465,6.3515,N
 Belt truss,wall_shear_X_kN,Wall shear at the base X,15,6,1.7519,-1.5164,6.9473,No clear effect
 Belt truss,wall_shear_Y_kN,Wall shear at the base Y,15,4,1.1597,-1.3123,6.9684,No clear effect
 Belt truss,column_force_kN,Column axial force from the earthquake,15,2,13.4242,-2.252,28.1022,Mostly higher
-Belt truss,members_energy_kJ,Energy taken by the members,15,6,-2.5607,-25.5154,6.6307,No clear effect
+Belt truss,members_energy_kJ,Net member work at interval end,15,6,-2.5607,-25.5154,6.6307,No clear effect
 Belt truss,use_Beams,"D/C ratio, beams",15,10,-0.8974,-4.8106,4.94,No clear effect
 Belt truss,use_Columns,"D/C ratio, columns",15,12,-2.0288,-8.018,5.2399,Mostly lower
 Belt truss,use_Joints,"D/C ratio, joints",15,10,-2.3442,-16.6008,19.1336,No clear effect
@@ -92,7 +92,7 @@ Cap truss,core_base_Y_kNm,Core moment at the base Y,13,8,-0.1763,-8.2272,12.2219
 Cap truss,wall_shear_X_kN,Wall shear at the base X,13,9,-1.6182,-4.504,2.3224,No clear effect
 Cap truss,wall_shear_Y_kN,Wall shear at the base Y,13,5,3.0014,-11.9245,22.8345,No clear effect
 Cap truss,column_force_kN,Column axial force from the earthquake,13,0,10.5381,1.7193,17.4969,Higher in every interval
-Cap truss,members_energy_kJ,Energy taken by the members,13,8,-2.9344,-24.843,8.6873,No clear effect
+Cap truss,members_energy_kJ,Net member work at interval end,13,8,-2.9344,-24.843,8.6873,No clear effect
 Cap truss,use_Beams,"D/C ratio, beams",13,10,-3.2243,-14.1229,3.513,Mostly lower
 Cap truss,use_Columns,"D/C ratio, columns",13,2,6.0441,-2.8173,13.1358,Mostly higher
 Cap truss,use_Joints,"D/C ratio, joints",13,11,-1.9985,-7.5443,1.5736,Mostly lower
@@ -117,7 +117,7 @@ Dampers in place of steel braces,core_base_Y_kNm,Core moment at the base Y,22,18
 Dampers in place of steel braces,wall_shear_X_kN,Wall shear at the base X,22,15,-0.983,-6.1928,2.5262,No clear effect
 Dampers in place of steel braces,wall_shear_Y_kN,Wall shear at the base Y,22,21,-3.0211,-10.2525,2.398,Mostly lower
 Dampers in place of steel braces,column_force_kN,Column axial force from the earthquake,22,22,-8.367,-16.9443,-2.084,Lower in every interval
-Dampers in place of steel braces,members_energy_kJ,Energy taken by the members,22,19,0.9892,-13.6084,54.2695,No clear effect
+Dampers in place of steel braces,members_energy_kJ,Net member work at interval end,22,19,0.9892,-13.6084,54.2695,No clear effect
 Dampers in place of steel braces,use_Beams,"D/C ratio, beams",22,2,3.2131,-7.0205,18.076,Mostly higher
 Dampers in place of steel braces,use_Columns,"D/C ratio, columns",22,21,-4.245,-9.6582,1.9913,Mostly lower
 Dampers in place of steel braces,use_Joints,"D/C ratio, joints",22,10,1.0697,-13.7315,19.1995,No clear effect
@@ -142,7 +142,7 @@ M1,core_base_Y_kNm,Core moment at the base Y,6,2,2.654,-3.965,10.6611,No clear e
 M1,wall_shear_X_kN,Wall shear at the base X,6,2,1.6063,-1.5325,6.8611,No clear effect
 M1,wall_shear_Y_kN,Wall shear at the base Y,6,2,1.4667,-2.6197,5.8205,No clear effect
 M1,column_force_kN,Column axial force from the earthquake,6,0,17.3824,13.5385,22.1976,Higher in every interval
-M1,members_energy_kJ,Energy taken by the members,6,4,-7.6537,-39.5724,5.8482,No clear effect
+M1,members_energy_kJ,Net member work at interval end,6,4,-7.6537,-39.5724,5.8482,No clear effect
 M1,use_Beams,"D/C ratio, beams",6,6,-5.358,-8.0659,-3.7828,Lower in every interval
 M1,use_Columns,"D/C ratio, columns",6,3,1.7692,-2.8008,10.1591,No clear effect
 M1,use_Joints,"D/C ratio, joints",6,5,-5.7856,-16.5107,13.8656,Mostly lower
@@ -167,7 +167,7 @@ M2,core_base_Y_kNm,Core moment at the base Y,6,5,-0.7771,-2.3821,1.3642,Mostly l
 M2,wall_shear_X_kN,Wall shear at the base X,6,3,-0.3542,-1.81,0.9247,No clear effect
 M2,wall_shear_Y_kN,Wall shear at the base Y,6,4,-0.4575,-2.771,1.6452,No clear effect
 M2,column_force_kN,Column axial force from the earthquake,6,1,1.0988,-0.5643,1.8306,Mostly higher
-M2,members_energy_kJ,Energy taken by the members,6,6,-7.7967,-16.9988,-3.937,Lower in every interval
+M2,members_energy_kJ,Net member work at interval end,6,6,-7.7967,-16.9988,-3.937,Lower in every interval
 M2,use_Beams,"D/C ratio, beams",6,6,-1.3237,-2.0657,-0.4436,Lower in every interval
 M2,use_Columns,"D/C ratio, columns",6,5,-0.4679,-1.0244,0.529,No clear effect
 M2,use_Joints,"D/C ratio, joints",6,6,-1.9404,-3.6926,-0.8583,Lower in every interval
@@ -192,7 +192,7 @@ M3,core_base_Y_kNm,Core moment at the base Y,6,2,4.5784,-5.4812,15.8546,No clear
 M3,wall_shear_X_kN,Wall shear at the base X,6,3,1.7629,-3.0257,9.6291,No clear effect
 M3,wall_shear_Y_kN,Wall shear at the base Y,6,2,1.4169,-2.3521,4.4318,No clear effect
 M3,column_force_kN,Column axial force from the earthquake,6,0,24.4007,10.9816,34.7625,Higher in every interval
-M3,members_energy_kJ,Energy taken by the members,6,4,-10.0326,-54.9908,7.224,No clear effect
+M3,members_energy_kJ,Net member work at interval end,6,4,-10.0326,-54.9908,7.224,No clear effect
 M3,use_Beams,"D/C ratio, beams",6,5,-5.1254,-11.1946,0.5856,Mostly lower
 M3,use_Columns,"D/C ratio, columns",6,4,-0.1521,-4.6105,8.0586,No clear effect
 M3,use_Joints,"D/C ratio, joints",6,4,-4.9479,-24.7745,27.6054,No clear effect
@@ -217,7 +217,7 @@ M4,core_base_Y_kNm,Core moment at the base Y,6,2,1.3075,-4.2477,7.8023,No clear 
 M4,wall_shear_X_kN,Wall shear at the base X,6,3,1.593,-2.1937,6.6199,No clear effect
 M4,wall_shear_Y_kN,Wall shear at the base Y,6,2,0.3654,-2.9659,2.666,No clear effect
 M4,column_force_kN,Column axial force from the earthquake,6,1,18.0378,-0.6142,29.0893,Mostly higher
-M4,members_energy_kJ,Energy taken by the members,6,5,-10.4346,-36.622,1.946,Mostly lower
+M4,members_energy_kJ,Net member work at interval end,6,5,-10.4346,-36.622,1.946,Mostly lower
 M4,use_Beams,"D/C ratio, beams",6,6,-3.2405,-4.6583,-1.7449,Lower in every interval
 M4,use_Columns,"D/C ratio, columns",6,6,-4.1575,-8.8139,-1.0435,Lower in every interval
 M4,use_Joints,"D/C ratio, joints",6,5,-6.4504,-17.3996,17.025,Mostly lower
@@ -242,7 +242,7 @@ M5,core_base_Y_kNm,Core moment at the base Y,6,2,4.3017,-5.5905,11.8423,No clear
 M5,wall_shear_X_kN,Wall shear at the base X,6,4,0.2885,-5.9838,7.0807,No clear effect
 M5,wall_shear_Y_kN,Wall shear at the base Y,6,1,5.5583,-10.9427,20.9126,Mostly higher
 M5,column_force_kN,Column axial force from the earthquake,6,0,39.6196,12.8898,58.3418,Higher in every interval
-M5,members_energy_kJ,Energy taken by the members,6,3,-9.7545,-66.1724,4.8388,No clear effect
+M5,members_energy_kJ,Net member work at interval end,6,3,-9.7545,-66.1724,4.8388,No clear effect
 M5,use_Beams,"D/C ratio, beams",6,6,-9.4548,-23.7365,-1.0544,Lower in every interval
 M5,use_Columns,"D/C ratio, columns",6,1,7.3235,-2.4575,12.342,Mostly higher
 M5,use_Joints,"D/C ratio, joints",6,5,-7.0286,-30.4497,24.1764,Mostly lower
@@ -267,7 +267,7 @@ M6,core_base_Y_kNm,Core moment at the base Y,6,2,0.1521,-5.422,3.4575,No clear e
 M6,wall_shear_X_kN,Wall shear at the base X,6,3,0.2373,-4.8825,6.0561,No clear effect
 M6,wall_shear_Y_kN,Wall shear at the base Y,6,3,0.9872,-8.8071,8.516,No clear effect
 M6,column_force_kN,Column axial force from the earthquake,6,0,28.7156,2.7086,44.9457,Higher in every interval
-M6,members_energy_kJ,Energy taken by the members,6,6,-13.5036,-47.8144,-0.7477,Lower in every interval
+M6,members_energy_kJ,Net member work at interval end,6,6,-13.5036,-47.8144,-0.7477,Lower in every interval
 M6,use_Beams,"D/C ratio, beams",6,6,-4.858,-9.9511,-0.2373,Lower in every interval
 M6,use_Columns,"D/C ratio, columns",6,4,-0.4562,-6.0242,5.0691,No clear effect
 M6,use_Joints,"D/C ratio, joints",6,5,-8.4582,-20.0254,14.752,Mostly lower

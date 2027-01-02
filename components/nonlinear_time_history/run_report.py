@@ -459,8 +459,8 @@ def findings(run):
     if "Dampers" in tables:
         worst, input_energy = _best(tables["Dampers"], "force_kN"), float(run["energy"]["input_kJ"][-1]) if run["energy"] else 0.
         taken = sum(r["energy_kJ"] for r in tables["Dampers"].rows)
-        out.append(f"The largest damper force is {worst['force_kN']:,.0f} kN at a displacement of up to {_best(tables['Dampers'], 'stroke_mm')['stroke_mm']:.1f} mm."
-                   + (f" The dampers took {taken / input_energy:.1%} of the input energy." if input_energy > 0 else ""))
+        out.append(f"Peak damper force is {worst['force_kN']:,.0f} kN. The separate peak terminal travel is {_best(tables['Dampers'], 'stroke_mm')['stroke_mm']:.1f} mm."
+                   + (f" Terminal work including spring storage is {taken / input_energy:.1%} of seismic input." if input_energy > 0 else ""))
     return out
 
 
@@ -690,7 +690,7 @@ class _Word:
             self.figure("08_Damper_Loop", "09_Damper_Peaks")
             self.top("Dampers", "Ten dampers with the largest force", "force_kN", (
                 ("frame", "Damper", "", 1), ("axis", "Direction", "", .9), ("storey", "Storey", "d", 1), ("Cd", "Cd (kN·(s/m)^α)", ",.0f", 1.4), ("alpha", "α", ".2f", .6), ("force_kN", "Force (kN)", ",.0f", 1),
-                ("stroke_mm", "Displacement (mm)", ".1f", 1.3), ("velocity_m_s", "Velocity (m/s)", ".3f", 1.1), ("energy_kJ", "Energy (kJ)", ",.0f", 1)))
+                ("stroke_mm", "End travel (mm)", ".1f", 1.3), ("velocity_m_s", "End speed (m/s)", ".3f", 1.1), ("energy_kJ", "End work (kJ)", ",.0f", 1)))
         if "Concrete strengths" in tables:
             self.heading("Unconfined and confined strength")
             self.text(concrete_grade.BASIS_NOTE + " The cover and the wall webs are unconfined. The hoops confine the core of the beams and columns, the wall ends and the diagonals of the coupling beams. "

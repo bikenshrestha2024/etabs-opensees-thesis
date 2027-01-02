@@ -1,5 +1,7 @@
 # Form 46 nonlinear acceptance review
 
+The [comparison supplement](../../source/components/ui/matched62.py.md) adds M6 Hector Mine YX part 1 to the 55-window evidence below. See [the shared report](../20261231_FINAL_RUNS/QuickResults/Sizes/Layout_Comparison.md) and its Audit 56 table. The original replay and signed tables below retain their named sample sizes.
+
 [Monitor guide](../../programs/MAIN_NLTHA_RUN.md) · [Excel and Word](../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/NLTHA_ACCEPTANCE) · [Detailed pages](../20261231_FINAL_RUNS/README.md) · [Current bars](../20261231_BEAM_BARS/Tables) · [Member drawings](../20261231_MEMBER_DETAILS/README.md)
 
 ## Board 61 · 55 closed intervals

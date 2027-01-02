@@ -116,7 +116,7 @@ class AcceptancePanel:
         ttk.Label(head, text="DESIGN OPEN   ·   Short windows only", foreground="#865600",
                   font=("Segoe UI", 12, "bold")).pack(side="left")
         for name, command in (("Word", lambda: self._open("docx")), ("Excel", lambda: self._open("xlsx")),
-                              ("Copy row", self._copy), ("Refresh", self.refresh)):
+                              ("Copy row", self._copy), ("Refresh", self.refresh), ("M0 comparison", self._comparison)):
             ttk.Button(head, text=name, command=command).pack(side="right", padx=2)
         ttk.Label(frame, text="Full shear uses the plate alone. Net RC is a separate reference. "
                   "See Plate full shear for the force split. Full records and connections remain open.",
@@ -377,6 +377,10 @@ class AcceptancePanel:
             self.box.clipboard_append("\t".join(map(_heading, row)) + "\n" + "\t".join(
                 _cell(table_filters.display(k, v), exact=True) for k, v in row.items()))
         return "break"
+
+    def _comparison(self):
+        from components.ui import matched62
+        return matched62.show(self.box)
 
     def _open(self, ext):
         try:

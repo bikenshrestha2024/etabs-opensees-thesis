@@ -86,6 +86,8 @@ class Viewer:
         bar = ttk.Frame(frame)
         bar.pack(fill="x")
         ttk.Label(bar, text=book.TITLE, foreground=TEAL, font=("Segoe UI", 15, "bold")).pack(side="left")
+        from components.ui import matched62
+        ttk.Button(bar, text="M0 comparison", command=lambda: matched62.show(win)).pack(side="left", padx=6)
         for key in ("Revit IFC", "Studio Tcl", "Studio Py", "Word", "Excel"):
             ttk.Button(bar, text=key, width=10, command=lambda k=key: self.open(k)).pack(side="right", padx=2)
         self.scope = ttk.Label(frame, text=book.NOTICE, foreground=GOLD, wraplength=1110)

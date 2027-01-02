@@ -54,8 +54,10 @@ def test_page_gives_the_answer_the_reasons_and_the_limits(script, made):
     data = sizes.read(made)
     for line in compare.sentences(sizes.layout_rows(data)):
         assert line in text
-    for part in ("Preliminary", "Proposed optimum", "10.3390/buildings15193563", "§D.11", "§9.3.3", "Largest value", "M0 passes", "ESM and MRSM"):
+    for part in ("Preliminary", "Weight sensitivity", "10.3390/buildings15193563", "§D.11", "§9.3.3", "Largest value", "M0 passes", "ESM and MRSM"):
         assert part in text, part
+    assert "not needed to pass" not in text and "Same direction, smaller effect" not in text
+    assert "Beam cover" in text and "M6 Hector Mine YX part 1" in text
     assert not any(bad in text for bad in ("nan", "None", "{", "C:/", "C:\\"))
     assert all((made / name).is_file() and name in text for name, _, _ in script.PICTURES)
 
@@ -72,6 +74,9 @@ def test_workbook_calculates_the_means_from_the_pairs(script, made):
 
     book = openpyxl.load_workbook(made / f"{script.NAME}.xlsx")
     assert {"Overview", "Systems", "Against M0", "Goals", "Largest values", "Pairs", "Runs", "Literature"} <= set(book.sheetnames)
+    assert {"Governing","Audit 56","Common changes","Weight sensitivity","Evidence","Eligibility"} <= set(book.sheetnames)
+    assert book["Paired changes"]["J5"].data_type=="f"
+    assert book["Audit 56"]["A5"].value == "Beam core"
     sheet = book["Systems"]
     assert "AVERAGEIFS" in sheet["C5"].value and book["Pairs"]["J5"].value.startswith("=")
     values = openpyxl.load_workbook(made / f"{script.NAME}.xlsx", data_only=True)
@@ -83,5 +88,5 @@ def test_word_report_has_the_answer_first(script, made):
     from docx import Document
 
     text = [p.text for p in Document(str(made / f"{script.NAME}.docx")).paragraphs if p.text]
-    assert text[0].startswith("M0 to M6") and any(t.startswith("Proposed optimum") for t in text[:12])
+    assert text[0].startswith("M0 to M6") and any(t.startswith("Proposed optimum (preliminary)") and "Weight sensitivity" in t for t in text[:12])
     assert len(Document(str(made / f"{script.NAME}.docx")).inline_shapes) == len(script.PICTURES)

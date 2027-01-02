@@ -596,10 +596,10 @@ def _dampers(run):
     return Table("Dampers", "Peak response of every fluid viscous damper", (
         Column("storey", "Storey", "0"), Column("tag", "Damper", "0"), Column("frame", "Source frame", "@"), Column("axis", "Direction", "@"), Column("bay", "Bay", "@"),
         Column("Cd", "Cd (kN·(s/m)^α)", "#,##0"), Column("alpha", "α", "0.00"), Column("force_kN", "Force (kN)", "#,##0"), Column("stroke_mm", "Displacement (mm)", "0.0"),
-        Column("arm_mm", "Stiff arm alone (mm)", "0.0"), Column("velocity_m_s", "Velocity (m/s)", "0.000"), Column("law_kN", "Cd·v^α (kN)", "#,##0", "{Cd}*{velocity_m_s}^{alpha}"),
-        Column("energy_kJ", "Energy taken (kJ)", "#,##0")), rows,
-        "The damper has a stiff arm in series, so its force can be a little below Cd·v^α of the total velocity. The arm takes the largest force divided by its stiffness as movement. "
-        "This part of the displacement takes no energy.")
+        Column("arm_mm", "Series spring (mm)", "0.0"), Column("velocity_m_s", "End speed (m/s)", "0.000"), Column("law_kN", "Rigid arm estimate (kN)", "#,##0", "{Cd}*{velocity_m_s}^{alpha}"),
+        Column("energy_kJ", "Terminal work (kJ)", "#,##0")), rows,
+        "The rigid arm estimate uses total end speed. The Maxwell law uses piston speed. Compare separate peaks independently. "
+        "Spring travel is F/K and the change in F²/(2K) contributes to terminal work.")
 
 
 def _slabs(run):

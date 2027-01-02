@@ -4,34 +4,37 @@ Preliminary, 56 of 133 short runs are finished. The page renews itself after eve
 
 ## Answer
 
-- Proposed optimum: M6 (damped outrigger and steel belt truss at storey 13, damped cap truss at storey 25). Against M0 it gives top displacement −8.4 % in X and −4.7 % in Y, overturning moment Y +5.3 %, column force +28.7 %, energy in the members −13.5 %.
-- M2 asks least of columns and foundation: top displacement −2.2 % in X and −2.1 % in Y, overturning moment Y −0.3 %, column force +1.1 %, energy in the members −7.8 %. It is the choice when extra column force counts as much as every other goal.
-- M0 passes the governing checks in its 8 finished runs. Its highest D/C ratio is 0.75 (shear walls), and 0.98 in gravity, ESM and MRSM. In this building the outriggers improve the response. They are not needed to pass.
+- Proposed optimum (preliminary) · M6 when the separate column force goal is omitted. Weight sensitivity. With all seven goals M2 ranks first. These scores compare short intervals. Foundation capacity and full-record performance remain open.
+- M6 against M0 gives top displacement −8.4 % in X and −4.7 % in Y, overturning moment Y +5.3 %, column force increment +28.7 %, net member work −13.5 %.
+- M2 against M0 gives top displacement −2.2 % in X and −2.1 % in Y, overturning moment Y −0.3 %, column force increment +1.1 %, net member work −7.8 %.
+- M0 passes the ranked project screens for 8 short windows. The peak is 0.74739 (shear walls), with 0.978 in the linear checks. Full design acceptance remains open.
 
 ## What the runs show
 
 - Compared are 6 intervals that are finished in all seven layouts with equal bars: Chi-Chi YX, Chi-Chi XY, Northridge XY, Hector Mine YX, Hector Mine YX part 2, Hector Mine XY.
 - Conventional outrigger truss: lowers most: core moment below the outrigger X (−27.8 %), core moment below the outrigger Y (−21.5 %), D/C ratio, joints (−5.5 %), D/C ratio, beams (−5.3 %). It raises most: column axial force from the earthquake (+16.1 %), overturning moment at the base Y (+7.7 %), D/C ratio, coupling beams (+6.1 %), floor acceleration Y (+2.8 %). 7 matched pairs.
-- Damped outrigger: lowers most: energy taken by the members (−7.6 %), core moment below the outrigger X (−4.8 %), core moment below the outrigger Y (−4.5 %), top displacement X (−2.4 %). 7 matched pairs.
+- Damped outrigger: lowers most: net member work at interval end (−7.6 %), core moment below the outrigger X (−4.8 %), core moment below the outrigger Y (−4.5 %), top displacement X (−2.4 %). 7 matched pairs.
 - Belt truss: lowers most: core moment below the outrigger X (−14.7 %), core moment below the outrigger Y (−7.1 %), D/C ratio, columns (−2.0 %), core moment at the base X (−1.8 %). It raises most: column axial force from the earthquake (+13.4 %), D/C ratio, coupling beams (+10.5 %), overturning moment at the base Y (+4.5 %), floor acceleration Y (+2.4 %). 15 matched pairs.
 - Cap truss: lowers most: core moment below the outrigger X (−13.2 %), floor acceleration X (−7.4 %), floor acceleration Y (−7.0 %), largest twist of a floor (−6.4 %). It raises most: column axial force from the earthquake (+10.5 %), D/C ratio, columns (+6.0 %), D/C ratio, coupling beams (+6.0 %). 13 matched pairs.
 - Dampers in place of steel braces: lowers most: column axial force from the earthquake (−8.4 %), D/C ratio, coupling beams (−7.5 %), overturning moment at the base Y (−6.8 %), D/C ratio, columns (−4.2 %). It raises most: core moment below the outrigger X (+36.4 %), core moment at the base X (+4.0 %), D/C ratio, beams (+3.2 %). 22 matched pairs.
-- M6 has the smallest movement: top displacement −8.4 % in X and −4.7 % in Y against M0, with +28.7 % column axial force from the earthquake.
+- M6 has the lowest movement score. Mean top displacement changes by −8.4 % in X and −4.7 % in Y against M0, with +28.7 % column axial force from the earthquake.
 - Mean of all goals: M2 is best with −2.0 %. Taken one interval at a time it wins 4 of 6.
 - Mean without the column force: M6 is best with −6.5 %. Taken one interval at a time it wins 5 of 6.
 
 ## Why the changes are small
 
-- The frame works like an outrigger already. In M0 the walls carry 42 % of the overturning moment at the base in X and 44 % in Y. Columns of 1,300 mm and beams of 1,050 mm carry the rest at every storey.
-- The steel outrigger relieves the core where it stands, −28.0 % in X and −21.6 % in Y at storey 12. At the base only −4.8 % and +2.7 % are left.
-- A stiffer building draws more force. The overturning moment in Y rises by +7.2 % in M1 and +13.7 % in M5.
-- The dampers move little, 6 to 28 mm at most in each group. So they take only 5.3 % of the input energy in M2 and 6.9 % in M6.
+- M0 retains the plated core and frame. At the respective peak total overturning moments, mean wall shares are 42% in X and 44% in Y.
+- M1 changes wall moments at storey 12 by −28.0 % in X and −21.6 % in Y. At the base the changes are −4.8 % and +2.7 %.
+- Whole-building Y overturning changes by +7.2 % in M1 and +13.7 % in M5. This includes the frame.
+- Group peak assembly travel spans 5.8 to 27.7 mm. Mean terminal work relative to seismic input is 5.3% for M2 and 6.9% for M6. Subtract the series spring energy change to estimate dashpot heat.
 
 ![Mean change of every measure against M0](05_Layouts_Against_M0.png)
 
 ![Change by each system, mean and range of the intervals](06_Effect_Of_Each_System.png)
 
 ![Mean change of each goal against M0](07_Balance_Of_Goals.png)
+
+![X and Y damper response at matching levels](08_FVD_Axes.png)
 
 ## Layouts M1 to M6 against M0
 
@@ -57,7 +60,7 @@ Mean change in percent. A minus sign means less than M0.
 | Wall shear at the base X | Forces at the base | +1.6 | -0.4 | +1.8 | +1.6 | +0.3 | +0.2 | — |
 | Wall shear at the base Y | Forces at the base | +1.5 | -0.5 | +1.4 | +0.4 | +5.6 | +1.0 | — |
 | Column axial force from the earthquake | Column force | +17.4 | +1.1 | +24.4 | +18.0 | +39.6 | +28.7 | M0 |
-| Energy taken by the members | Energy | -7.7 | -7.8 | -10.0 | -10.4 | -9.8 | -13.5 | M6 |
+| Net member work at interval end | Energy | -7.7 | -7.8 | -10.0 | -10.4 | -9.8 | -13.5 | M6 |
 | D/C ratio, beams | Members | -5.4 | -1.3 | -5.1 | -3.2 | -9.5 | -4.9 | M5 |
 | D/C ratio, columns | Members | +1.8 | -0.5 | -0.2 | -4.2 | +7.3 | -0.5 | M4 |
 | D/C ratio, joints | Members | -5.8 | -1.9 | -4.9 | -6.5 | -7.0 | -8.5 | M6 |
@@ -101,7 +104,7 @@ Mean change in percent. A minus sign means less than M0.
 | Conventional outrigger truss | Wall shear at the base X | +1.8 | -1.5 | +6.9 | 2 of 7 | No clear effect |
 | Conventional outrigger truss | Wall shear at the base Y | +2.6 | -2.6 | +9.5 | 2 of 7 | No clear effect |
 | Conventional outrigger truss | Column axial force from the earthquake | +16.1 | +8.5 | +22.2 | 0 of 7 | Higher in every interval |
-| Conventional outrigger truss | Energy taken by the members | -6.4 | -39.6 | +5.8 | 4 of 7 | No clear effect |
+| Conventional outrigger truss | Net member work at interval end | -6.4 | -39.6 | +5.8 | 4 of 7 | No clear effect |
 | Conventional outrigger truss | D/C ratio, beams | -5.3 | -8.1 | -3.8 | 7 of 7 | Lower in every interval |
 | Conventional outrigger truss | D/C ratio, columns | +2.1 | -2.8 | +10.2 | 3 of 7 | No clear effect |
 | Conventional outrigger truss | D/C ratio, joints | -5.5 | -16.5 | +13.9 | 6 of 7 | Mostly lower |
@@ -126,7 +129,7 @@ Mean change in percent. A minus sign means less than M0.
 | Damped outrigger | Wall shear at the base X | -0.3 | -1.8 | +0.9 | 3 of 7 | No clear effect |
 | Damped outrigger | Wall shear at the base Y | -0.2 | -2.8 | +1.6 | 4 of 7 | No clear effect |
 | Damped outrigger | Column axial force from the earthquake | +0.8 | -1.0 | +1.8 | 2 of 7 | No clear effect |
-| Damped outrigger | Energy taken by the members | -7.6 | -17.0 | -3.9 | 7 of 7 | Lower in every interval |
+| Damped outrigger | Net member work at interval end | -7.6 | -17.0 | -3.9 | 7 of 7 | Lower in every interval |
 | Damped outrigger | D/C ratio, beams | -1.4 | -2.1 | -0.4 | 7 of 7 | Lower in every interval |
 | Damped outrigger | D/C ratio, columns | -0.4 | -1.0 | +0.5 | 6 of 7 | No clear effect |
 | Damped outrigger | D/C ratio, joints | -1.9 | -3.7 | -0.9 | 7 of 7 | Lower in every interval |
@@ -151,7 +154,7 @@ Mean change in percent. A minus sign means less than M0.
 | Belt truss | Wall shear at the base X | +1.8 | -1.5 | +6.9 | 6 of 15 | No clear effect |
 | Belt truss | Wall shear at the base Y | +1.2 | -1.3 | +7.0 | 4 of 15 | No clear effect |
 | Belt truss | Column axial force from the earthquake | +13.4 | -2.3 | +28.1 | 2 of 15 | Mostly higher |
-| Belt truss | Energy taken by the members | -2.6 | -25.5 | +6.6 | 6 of 15 | No clear effect |
+| Belt truss | Net member work at interval end | -2.6 | -25.5 | +6.6 | 6 of 15 | No clear effect |
 | Belt truss | D/C ratio, beams | -0.9 | -4.8 | +4.9 | 10 of 15 | No clear effect |
 | Belt truss | D/C ratio, columns | -2.0 | -8.0 | +5.2 | 12 of 15 | Mostly lower |
 | Belt truss | D/C ratio, joints | -2.3 | -16.6 | +19.1 | 10 of 15 | No clear effect |
@@ -176,7 +179,7 @@ Mean change in percent. A minus sign means less than M0.
 | Cap truss | Wall shear at the base X | -1.6 | -4.5 | +2.3 | 9 of 13 | No clear effect |
 | Cap truss | Wall shear at the base Y | +3.0 | -11.9 | +22.8 | 5 of 13 | No clear effect |
 | Cap truss | Column axial force from the earthquake | +10.5 | +1.7 | +17.5 | 0 of 13 | Higher in every interval |
-| Cap truss | Energy taken by the members | -2.9 | -24.8 | +8.7 | 8 of 13 | No clear effect |
+| Cap truss | Net member work at interval end | -2.9 | -24.8 | +8.7 | 8 of 13 | No clear effect |
 | Cap truss | D/C ratio, beams | -3.2 | -14.1 | +3.5 | 10 of 13 | Mostly lower |
 | Cap truss | D/C ratio, columns | +6.0 | -2.8 | +13.1 | 2 of 13 | Mostly higher |
 | Cap truss | D/C ratio, joints | -2.0 | -7.5 | +1.6 | 11 of 13 | Mostly lower |
@@ -201,7 +204,7 @@ Mean change in percent. A minus sign means less than M0.
 | Dampers in place of steel braces | Wall shear at the base X | -1.0 | -6.2 | +2.5 | 15 of 22 | No clear effect |
 | Dampers in place of steel braces | Wall shear at the base Y | -3.0 | -10.3 | +2.4 | 21 of 22 | Mostly lower |
 | Dampers in place of steel braces | Column axial force from the earthquake | -8.4 | -16.9 | -2.1 | 22 of 22 | Lower in every interval |
-| Dampers in place of steel braces | Energy taken by the members | +1.0 | -13.6 | +54.3 | 19 of 22 | No clear effect |
+| Dampers in place of steel braces | Net member work at interval end | +1.0 | -13.6 | +54.3 | 19 of 22 | No clear effect |
 | Dampers in place of steel braces | D/C ratio, beams | +3.2 | -7.0 | +18.1 | 2 of 22 | Mostly higher |
 | Dampers in place of steel braces | D/C ratio, columns | -4.2 | -9.7 | +2.0 | 21 of 22 | Mostly lower |
 | Dampers in place of steel braces | D/C ratio, joints | +1.1 | -13.7 | +19.2 | 10 of 22 | No clear effect |
@@ -231,7 +234,7 @@ Mean change in percent. A minus sign means less than M0.
 | Wall shear at the base X (MN) | 48.0 | 47.3 | 47.5 | 48.2 | 48.0 | 48.9 | 48.5 |
 | Wall shear at the base Y (MN) | 49.9 | 52.8 | 50.1 | 52.1 | 51.0 | 56.6 | 53.5 |
 | Column axial force from the earthquake (MN) | 24.6 | 28.8 | 24.8 | 33.2 | 31.8 | 39.0 | 35.7 |
-| Energy taken by the members (MJ) | 20.4 | 19.3 | 18.9 | 19.7 | 18.9 | 20.8 | 18.4 |
+| Net member work at interval end (MJ) | 20.4 | 19.3 | 18.9 | 19.7 | 18.9 | 20.8 | 18.4 |
 | D/C ratio, beams | 0.71 | 0.66 | 0.70 | 0.67 | 0.70 | 0.65 | 0.65 |
 | D/C ratio, columns | 0.70 | 0.69 | 0.69 | 0.69 | 0.68 | 0.78 | 0.73 |
 | D/C ratio, joints | 0.47 | 0.43 | 0.47 | 0.43 | 0.39 | 0.41 | 0.38 |
@@ -253,7 +256,7 @@ Mean change in percent. A minus sign means less than M0.
 
 ## ESM and MRSM against M0
 
-These methods hold no damper force, so M2 equals M0 there.
+Linear runs omit damper force and retain host weight. Small differences between M2 and M0 remain possible.
 
 | Layout | Period (s) | ESM top X (%) | ESM top Y (%) | MRSM top X (%) | MRSM top Y (%) | MRSM drift X (%) | MRSM drift Y (%) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -265,34 +268,159 @@ These methods hold no damper force, so M2 equals M0 there.
 | M5 | 2.23 | -9.2 | -14.8 | -7.3 | -7.7 | +1.2 | -6.4 |
 | M6 | 2.33 | -4.5 | -5.5 | -3.5 | -2.8 | +0.7 | -2.8 |
 
+## Independent checks
+
+6 common windows from 3 earthquakes. 1,360 project checks include 26 later than the 55-window replay. Later rows use published summaries. Interaction surfaces and full-record qualification remain open.
+
+Read each row from reference to target. Negative changes mean lower peaks. Use the larger X or Y peak per window, then average the paired percentage changes. Floor twist is the largest absolute rotation.
+M0 retains the plated core and frame. M1, M3 and M5 use braces. M2, M4 and M6 substitute 20, 20 and 40 devices at matching positions. M4 retains 36 braces and M6 retains 72.
+Equal earthquake weights average the windows within each event first. The scores below average percentage changes across goal groups. A dash keeps all goals. The gap is in percentage points. Preferences depend on the selected goals.
+Morales-Beltrán et al., Tables 8–10, report lower normalized drift (1.62 to 1.46) and higher normalized base shear (0.69 to 0.70) under severe shaking with double damped outriggers. Their 60-storey model supplies a qualitative comparison.
+The 17WCEE hybrid experiment also changed the support stiffness. Separate device qualification, support deformation and connection verification are required for this building.
+The three plain cover crossings are M1 beams 287, 641 and 321. The largest is beam 321 at storey 13. The confined core has a different material limit. Check cover loss and bar restraint.
+Obtain the biaxial interaction surfaces, cyclic brace and connection qualification, diagonal development and Taylor unit tests. Verify residual response and P–Δ on full records.
+Project D/C is action specific. Check cover separately from confined core. Plate-only design shear still requires restraint, boundaries and transfer. Check combined stresses and diagonal anchorage before acceptance.
+
+Only 4 of eight events have all parts planned with Paired bars in both orientations for each layout. Landers LCN260 and LCN345 labels differ by 85°. Check instrument axes and preprocessing before treating these components as orthogonal.
+
+### Damper directions
+
+Of 640 device observations in the audit, 640 show positive force, travel, speed, work and estimated heat. 0 have formal energy sign approval. Qualification remains open.
+Each level has eight X and twelve Y devices. Both use C = 5,200 kN(s/m)^0.4, exponent 0.4 and K = 362,478 kN/m. Compare heat per device before judging the arrangement.
+The Maxwell model uses piston speed. Using the speed of the entire assembly gives a rigid support estimate. The spring stores energy. The 3,000 kN rating is a capacity screen, not an activation force.
+The M6 roof merits a separate displacement and support review. Use identical durations, bars, reversed components and a fixed layout before changing the coefficient. The observed differences alone do not establish a tuning error.
+
+### Coverage and project screens
+
+| Model | Closed | Pending | Paired | Checks | Peak D/C |
+| --- | --- | --- | --- | --- | --- |
+| M0 | 8 | 11 | 0 | 176 | 0.74739 |
+| M1 | 8 | 11 | 0 | 192 | 0.77100 |
+| M2 | 8 | 11 | 0 | 192 | 0.87665 |
+| M3 | 8 | 11 | 0 | 192 | 0.85349 |
+| M4 | 8 | 11 | 0 | 208 | 0.77164 |
+| M5 | 8 | 11 | 0 | 192 | 0.80019 |
+| M6 | 8 | 11 | 0 | 208 | 0.81612 |
+
+### Closed / planned parts in XY and YX
+
+| Motion | M0 | M1 | M2 | M3 | M4 | M5 | M6 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Chi-Chi | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 |
+| Northridge | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 |
+| Hector Mine | 1/2 · 2/2 | 1/2 · 2/2 | 1/2 · 2/2 | 1/2 · 2/2 | 1/2 · 2/2 | 1/2 · 2/2 | 1/2 · 2/2 |
+| Kobe | 0/2 · 0/1 | 0/2 · 0/1 | 0/2 · 0/1 | 0/2 · 0/1 | 0/2 · 0/1 | 0/2 · 0/1 | 0/2 · 0/1 |
+| Landers | 0/1 · 0/1 | 0/1 · 0/1 | 0/1 · 0/1 | 0/1 · 0/1 | 0/1 · 0/1 | 0/1 · 0/1 | 0/1 · 0/1 |
+| Gorkha | 0/1 · 0/1 | 1/1 · 0/1 | 0/1 · 0/1 | 1/1 · 0/1 | 0/1 · 0/1 | 1/1 · 0/1 | 1/1 · 0/1 |
+| Loma Prieta | 1/1 · 0/1 | 0/1 · 0/1 | 0/1 · 0/1 | 0/1 · 0/1 | 1/1 · 0/1 | 0/1 · 0/1 | 0/1 · 0/1 |
+| Kocaeli | 0/1 · 0/1 | 0/1 · 0/1 | 1/1 · 0/1 | 0/1 · 0/1 | 0/1 · 0/1 | 0/1 · 0/1 | 0/1 · 0/1 |
+
+### Paired schedule and constructability
+
+| Item | Count | Review | Open |
+| --- | --- | --- | --- |
+| Beam | 750 | Mapped beam IDs | Check layers, bar restraint and revised cover response |
+| Column | 450 | Mapped column IDs | Check joints, concurrent P–M2–M3 and stability |
+| Wall | 225 | Lowest end hoop provided / required 1.00531 | Confirm actual restraint, jamb and plate anchorage |
+| Coupling | 100 | Diagonal areas reproduced | Check diagonal transfer and development |
+| Layer | 2500 | 1662 with repositioning | Review individual end and face |
+| Shortage | 58 | 28 affected beam IDs | Single-layer placement needs resolution |
+| 5 + 3 trial | 8 | S13, Ø36. Gaps 2.286 / 4.286 mm at 147 / 145 mm inset | Below 5 mm project allowance. Verify full cage and continuity. |
+
+### Mean change in peak demand (%)
+
+| Pair | Drift | Roof | Accel. | Shear | Twist | Drift lower |
+| --- | --- | --- | --- | --- | --- | --- |
+| M0 to M1 | +0.28 | -1.32 | +1.64 | +2.21 | +5.74 | 2 / 6 |
+| M0 to M2 | -1.87 | -2.15 | -0.29 | -0.44 | -1.49 | 6 / 6 |
+| M0 to M3 | +1.00 | -2.15 | +2.90 | +3.09 | +1.69 | 2 / 6 |
+| M0 to M4 | -0.38 | -2.28 | +0.79 | +1.60 | -0.88 | 3 / 6 |
+| M0 to M5 | -3.90 | -6.07 | -2.64 | +7.40 | -4.16 | 3 / 6 |
+| M0 to M6 | -3.82 | -5.14 | -6.10 | +2.87 | -9.04 | 4 / 6 |
+| M1 to M2 | -2.07 | -0.77 | -1.83 | -2.52 | -5.87 | 4 / 6 |
+| M3 to M4 | -1.26 | -0.05 | -1.97 | -1.40 | -1.70 | 4 / 6 |
+| M5 to M6 | +0.26 | +1.11 | -3.13 | -4.09 | -5.19 | 3 / 6 |
+
+### Sensitivity of the lowest score
+
+| Bars | Cases | Weight | Omitted | First | Next | Gap |
+| --- | --- | --- | --- | --- | --- | --- |
+| All matched | 6 | Window | — | M2 | M6 | 0.5381 |
+| All matched | 6 | Window | Column force | M6 | M5 | 1.4902 |
+| All matched | 6 | Window | Energy | M2 | M0 | 1.0373 |
+| All matched | 6 | Event | — | M2 | M6 | 1.4703 |
+| All matched | 6 | Event | Column force | M6 | M5 | 1.7842 |
+| All matched | 6 | Event | Energy | M2 | M0 | 0.9651 |
+| Earlier | 1 | Window | — | M2 | M0 | 1.3832 |
+| Earlier | 1 | Event | — | M2 | M0 | 1.3832 |
+| Line bars | 5 | Window | — | M6 | M2 | 0.1386 |
+| Line bars | 5 | Event | — | M2 | M6 | 1.1171 |
+
+### Project screens followed by four independent references
+
+| Action | Peak | Over 1 | Runs | Model | Peak window | Bars |
+| --- | --- | --- | --- | --- | --- | --- |
+| Beams | 0.77100 | 0 | 56 | M1 | Gorkha XY · 1 | Original |
+| Columns | 0.79145 | 0 | 56 | M5 | Northridge YX · 1 | Line bars |
+| Joints | 0.47300 | 0 | 56 | M0 | Chi-Chi XY · 1 | Line bars |
+| Shear walls | 0.85349 | 0 | 56 | M3 | Chi-Chi YX · 1 | Earlier |
+| Steel plates | 0.40705 | 0 | 56 | M0 | Loma Prieta XY · 1 | Original |
+| Coupling beams | 0.40648 | 0 | 56 | M5 | Chi-Chi XY · 1 | Line bars |
+| Braces | 0.38968 | 0 | 40 | M1 | Northridge XY · 1 | Line bars |
+| Dampers | 0.87665 | 0 | 24 | M2 | Kocaeli XY · 1 | Original |
+| Storeys | 0.45102 | 0 | 56 | M0 | Northridge XY · 1 | Line bars |
+| Wall N-M | 1.05748 | 5 | 56 | M5 | Northridge XY · 1 | Line bars |
+| Plate N-M-V | 1.21644 | 16 | 56 | M5 | Northridge XY · 1 | Line bars |
+| Tension transfer | 1.16780 | 49 | 56 | M5 | Northridge YX · 1 | Line bars |
+| Both signs | 1.31178 | 49 | 56 | M3 | Chi-Chi YX · 1 | Earlier |
+
+### Frozen audit of 55 windows plus M6 Hector Mine YX part 1
+
+| Action | First 55 | M6 YX 1 | Peak | Over 1 | Cases |
+| --- | --- | --- | --- | --- | --- |
+| Beam core | 0.54063 | 0.24946 | 0.54063 | 0 | 56 |
+| Beam cover | 1.06819 | 0.48065 | 1.06819 | 3 | 56 |
+| Column core | 0.17993 | 0.13952 | 0.17993 | 0 | 56 |
+| Column axial | 0.79159 | 0.60604 | 0.79159 | 0 | 56 |
+| Plate full shear | 0.85349 | 0.52596 | 0.85349 | 0 | 56 |
+| Net RC | 1.70484 | 1.31781 | 1.70484 | 51 | 56 |
+| Plate N-M-V | 1.21644 | 0.84887 | 1.21644 | 16 | 56 |
+| Diagonal tension | 1.16780 | 1.08830 | 1.16780 | 49 | 56 |
+| Both signs | 1.31178 | 1.15869 | 1.31178 | 49 | 56 |
+| Brace yield | 1.02324 | 0.79286 | 1.02324 | 24 | 40 |
+| Brace buckling | 1.10608 | 0.90092 | 1.10608 | 36 | 40 |
+| FVD force | 0.87665 | 0.77016 | 0.87665 | 0 | 24 |
+| FVD travel | 0.36853 | 0.22362 | 0.36853 | 0 | 24 |
+| Energy error (%) | 0.01649 | 0.00631 | 0.01649 | — | 56 |
+
 ## Codes and papers beside this building
 
 | Question | What the source found | Source and place | This building | Meaning, state of 2 January 2027 |
 | --- | --- | --- | --- | --- |
-| How many levels? | 24 storeys with an RC core: storey drift +14 % with one outrigger at 0.66 H, +34 % with one at the roof, -10 % with both, mean of five earthquake sequences | İnam and Dindar 2025, Table 6, pp. 20–21 | Drift: M1 −1.1 % in X, −0.2 % in Y. M5 −0.1 % in X, −5.6 % in Y | Same pattern: one level hardly helps the drift at this height, two levels help more |
-| Where? | Two steel trusses on an RC core, height 90 m: least top displacement with trusses at 0.50 H and 1.00 H | Alhaddad et al. 2020, Table 5, p. 22, row 5 (review of earlier studies) | Storey 13 and storey 25 of 25: 0.50 H and the roof | M5 and M6 already stand where this study has its best pair |
-| Where does one damped outrigger belong? | 0.6 to 0.9 H, and 0.7 to 0.8 H | Malik and Kolay 2023, Section 6, p. 21. Morales-Beltran et al. 2018, Section 3.1, p. 5 | M2 at 0.50 H: top displacement −2.2 % in X, −2.1 % in Y | M2 stands lower than both studies advise. Storeys 16 to 20 are worth a trial |
-| How much energy do dampers take? | 31 % of the input with one damped level, 41 % with two | Morales-Beltran et al. 2018, Table 7, p. 17 (60 storeys, linear dampers, whole records) | M2 5.3 %, M6 6.9 % | The dampers are small for this building, and its stiff frame moves them little |
-| Do dampers spare the members? | Energy lost in the members 23 % of the input with steel outriggers, 19 % with one damped level, 14 % with two | Morales-Beltran et al. 2018, Table 7, p. 17 | Members take 55.5 % in M0, 51.6 % in M2 and 48.3 % in M6, with elastic energy included | Same direction, smaller effect |
-| What does a stiffer outrigger cost? | Stiffer outriggers reduce movement and can raise the moment of the wall | Dehghani and Tobber 2026, §§2–3 and 5, PDF pp. 3–6 and 15–19 | M5: overturning moment +2.6 % in X, +13.7 % in Y | Seen here in Y |
-| What do the columns get? | An outrigger can push much more axial force into a column than the usual design assumes. Check columns and walls at the largest demand | PEER 2017/06, §D.11, pp. D-8 to D-9 | Column force M1 +17.4 %, M5 +39.6 %, M6 +28.7 % | The columns pay for the relief of the core. Their checks hold in all finished runs |
-| When do dampers work best? | Base shear -0.6 % at 0.035 g and -38.5 % at 0.4 g | Zhou and Li 2013, Table 7, p. 15 (8-storey steel model) | M2: base shear −0.3 % in X, −0.5 % in Y | Dampers need movement. This building is much stiffer than the steel model |
-| Do dampers lower the shear of the walls? | Damped outriggers reduced drift and shear stress at the foot of the wall | Tobber et al. 2025, §§2–4.3, PDF pp. 3–10 (40 storeys, friction dampers) | M2: wall shear −0.4 % in X, −0.5 % in Y. M6 in place of M5 in Y: +1.0 % instead of +5.6 % | Against M0 no change. Against steel outriggers the walls get less shear in Y |
+| How many levels? | 24 storeys with an RC core: storey drift +14 % with one outrigger at 0.66 H, +34 % with one at the roof, -10 % with both, mean of five earthquake sequences | İnam and Dindar 2025, Table 6, pp. 20–21 | M1 drift changes by −1.1 % in X, −0.2 % in Y. M5 changes by −0.1 % in X, −5.6 % in Y | Check both axes and the range by motion. Layout, elevation and record sets differ. |
+| Where? | Two steel trusses on an RC core, height 90 m: least top displacement with trusses at 0.50 H and 1.00 H | Alhaddad et al. 2020, Table 5, p. 22, row 5 (review of earlier studies) | M5 and M6 have levels near mid-height and the roof | A similar location alone cannot establish optimality |
+| Where does one damped outrigger belong? | 0.6 to 0.9 H, and 0.7 to 0.8 H | Malik and Kolay 2023, Section 6, p. 21. Morales-Beltran et al. 2018, Section 3.1, p. 5 | M2 roof change is −2.2 % in X, −2.1 % in Y | A separate height study would be needed here |
+| How much energy do dampers take? | 31 % of the input with one damped level, 41 % with two | Morales-Beltran et al. 2018, Table 7, p. 17 (60 storeys, linear dampers, whole records) | M2 5.3 %, M6 6.9 % | Severe peak ratios and short-window end work have different definitions. Device sizing needs further evidence. |
+| Do dampers spare the members? | Energy lost in the members 23 % of the input with steel outriggers, 19 % with one damped level, 14 % with two | Morales-Beltran et al. 2018, Table 7, p. 17 | Member work shares include elastic storage. M1 52.4 %, M2 51.6 %, M6 48.3 % | The paper reports severe hysteretic ratios. End work alone cannot measure damage. |
+| What does a stiffer outrigger cost? | Stiffer outriggers reduce movement and can raise the moment of the wall | Dehghani and Tobber 2026, §§2–3 and 5, PDF pp. 3–6 and 15–19 | M5 wall moment at base changes by −8.8 % in X, +4.3 % in Y | Compare wall moments by direction |
+| What do the columns get? | An outrigger can push much more axial force into a column than the usual design assumes. Check columns and walls at the largest demand | PEER 2017/06, §D.11, pp. D-8 to D-9 | Earthquake increment in M1 +17.4 %, M5 +39.6 %, M6 +28.7 % | Check supporting columns and transfer forces separately |
+| When do dampers work best? | Base shear -0.6 % at 0.035 g and -38.5 % at 0.4 g | Zhou and Li 2013, Table 7, p. 15 (8-storey steel model) | M2 base shear change is −0.3 % in X, −0.5 % in Y | Different frame, amplitudes and support stiffness |
+| Do dampers lower the shear of the walls? | Damped outriggers reduced drift and shear stress at the foot of the wall | Tobber et al. 2025, §§2–4.3, PDF pp. 3–10 (40 storeys, friction dampers) | Wall shear in M2 changes by −0.4 % in X, −0.5 % in Y. Y relative to M0 changes by +1.0 % in M6 and +5.6 % in M5. | Friction and viscous devices have different force laws |
 
 ## Method
 
-- Two runs are compared only with the same earthquake, direction, seconds and bars. All seven layouts have the same sizes, so the layout is the one thing that differs.
-- M1 to M6 are compared with M0 in the same complete intervals. Each system uses every matched pair that differs in this system only.
-- An effect counts as clear when at least three of four intervals agree and the mean is at least 0.5 %. This rule is a choice of this project, it comes from no code.
-- NBC 105:2025 main code §9.3.3, p. 47, asks for the largest value with fewer than seven records. The table of largest values follows it. The means serve to compare layouts.
-- The column force is the change from the gravity force. The core moment is that of all walls of one direction about the same point.
+- Compare identical motions, axes, time slices and reinforcement. Mass and stiffness vary with the hardware.
+- M0 comparisons require all layouts. Pooled system effects also use matching pairs, including legacy Gorkha rows without a shared settings digest. The independent envelope tables exclude those rows.
+- At least two observations, 75% agreement and an absolute mean change of 0.5% define a project trend.
+- NBC 105:2025 §9.3.3 applies to records. Here maxima and averages describe short intervals. A swap or second interval adds no earthquake.
+- Column force measures the maximum absolute increment from gravity. Check total concurrent P and biaxial moments separately. End work includes recoverable energy.
 - The steel weight holds the brace tubes only, without end plates and gussets.
 
 ## Limits
 
 - The runs cover the strong seconds of each earthquake, not the whole record. Lasting drift and the number of cycles are not compared.
-- The choice is preliminary until all eight earthquakes are finished in all seven layouts.
-- The outrigger stands at storey 13 in every layout. Other storeys need their own nonlinear runs before this position can be called the best.
+- Ranks depend on the sample and selected goals. Full motions, degradation, P–Δ, stability, transfer and device tests remain open.
+- M1 to M6 have outriggers at storey 13. M5 and M6 add a cap at 25. No elevation sweep is included.
 - Costs are not compared. Steel weight and number of dampers stand for them.
 - Equal weight for every goal is a choice. The table of the goals shows where the order changes.
 
@@ -306,5 +434,9 @@ These methods hold no damper force, so M2 equals M0 there.
 - Y. Zhou, H. Li (2013). Analysis of a high-rise steel structure with viscous damped outriggers. <https://doi.org/10.1002/tal.1098>
 - L. Tobber, T. Y. Yang, F. A. Najam (2025). Seismic performance of reinforced concrete (RC) shear walls with and without damped outriggers and controlled rocking. <https://doi.org/10.1016/j.engstruct.2025.119899>
 - PEER Tall Buildings Initiative (2017). Guidelines for Performance-Based Seismic Design of Tall Buildings, Version 2.03, PEER Report 2017/06. <https://peer.berkeley.edu/publications/2017-06>
+- Nepal NBC 105 (2025). Nonlinear time history and drift, §§9.3 and 5.5.3. <https://ebps.kathmandu.gov.np/UploadFiles/NBC_105_2025_Sesmic_Design.pdf#page=69>
+- OpenSeesPy (Docs). ViscousDamper material and series stiffness. <https://openseespydoc.readthedocs.io/en/latest/src/ViscousDamper.html>
+- Ricles et al. (17WCEE). Damped outrigger hybrid simulation, §§4 and 8. <https://wcee.nicee.org/wcee/article/17WCEE/2c-0283.pdf>
+- Taylor Devices (Guide). Damped outrigger design guide. <https://www.taylordevices.com/wp-content/uploads/Taylor-Devices_Damped-Outrigger-Design-Guide.pdf>
 
 Tables: [Layouts](Layouts.csv) (measures of each run), [Effects](Effects.csv), [Response](Response.csv), [Checks](Checks.csv). Back to the [results of the final sizes](README.md).

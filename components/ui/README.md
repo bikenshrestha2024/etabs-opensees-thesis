@@ -1,5 +1,7 @@
 # Desktop application and results navigation
 
+Forms 46 and 47 open [the M0 comparison](../../docs/source/components/ui/matched62.py.md) from `matched62.py`. Both use the same indexed Excel and Word reports as the Studio results catalogue. Review the selected configuration through Studio Py, Studio Tcl or Revit IFC in Form 47. The models carry geometry and member data. Acceptance and comparison figures stay in the reports.
+
 **Active owner:** `components/ui/` · **Current Python modules:** 121 · **Status:** module navigation only. Engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces

@@ -40,7 +40,7 @@ def test_third_view_shows_both_ways_to_weigh_the_column_force():
 def test_sentences_name_the_intervals_the_choice_and_its_price():
     text = " ".join(compare.sentences(_rows()))
     assert "2 intervals" in text and "Kobe XY" in text and "Gorkha XY" in text
-    assert "M6 has the smallest movement" in text and "column" in text
+    assert "M6 has the lowest movement score" in text and "column" in text
     assert compare.sentences([]) == ["No interval is finished in all seven layouts with equal bars yet."]
 
 

@@ -52,7 +52,7 @@ MEASURES = (
     *_both("core_base", "Core moment at the base", "kNm", "Core moment", "PEER 2017/06 §D.11, pp. D-8 to D-9"),
     *_both("wall_shear", "Wall shear at the base", "kN", "Forces at the base", "An outrigger does not relieve shear"),
     Measure("column_force_kN", "Column axial force from the earthquake", "kN", "Column force", "PEER 2017/06 §D.11: the columns pay for the relief of the core"),
-    Measure("members_energy_kJ", "Energy taken by the members", "kJ", "Energy", "Less energy in the members means less damage"),
+    Measure("members_energy_kJ", "Net member work at interval end", "kJ", "Energy", "Includes recoverable strain energy and hysteretic work. Damage needs separate checks."),
     *(Measure(f"use_{k}", f"D/C ratio, {k.lower()}", "ratio", "Members", "Highest governing check of these members") for k in FAMILIES),
 )
 SHARES = "core_share_X_percent", "core_share_Y_percent", "input_kJ", "members_share_percent", "damping_share_percent", "damper_share_percent"
@@ -97,9 +97,11 @@ def measures(folder):
     out["column_force_kN"] = max(float(abs(v - v[0]).max()) for v in columns.values())                     # the first step holds gravity only
     energy, kinds = _last(saved / "Energy_Balance.csv"), _last(saved / "Energy_By_Member_Kind.csv")
     members = sum(v for k, v in kinds.items() if k not in ("time_s", "Links_kJ", "Dampers_kJ"))
-    share = lambda value: None if value is None else 100 * value / energy["input_kJ"]
+    denominator = energy["input_kJ"]
+    share = lambda value: (100 * value / denominator if value is not None and math.isfinite(value)
+                           and math.isfinite(denominator) and denominator > 0 else None)
     return out | dict(input_kJ=energy["input_kJ"], members_energy_kJ=members, members_share_percent=share(members), damping_share_percent=share(energy["rayleigh_kJ"]),
-                      damper_share_percent=share(kinds.get("Dampers_kJ") or None))
+                      damper_share_percent=share(kinds.get("Dampers_kJ")))
 
 
 # --- tables ---
@@ -129,8 +131,14 @@ def _motion(row):
 
 def pairs(rows, new, old):
     """Runs of two layouts that differ in the layout only, as (new, old). [REF docs/source/components/nonlinear_time_history/layout_effects.py.md]"""
-    found = {_motion(r): r for r in rows if r["layout"] == old}
-    return [(r, found[_motion(r)]) for r in rows if r["layout"] == new and _motion(r) in found]
+    def index(layout):
+        picked = [r for r in rows if r["layout"] == layout]
+        found = {_motion(r): r for r in picked}
+        if len(found) != len(picked):
+            raise ValueError(f"Duplicate motion for {layout}")
+        return found
+    found = index(old)
+    return [(r, found[key]) for key, r in index(new).items() if key in found]
 
 
 def change(matched, key):
@@ -161,17 +169,21 @@ def systems(rows):
     return [r for name, both in SYSTEMS.items() for r in _rows(name, [p for new, old in both for p in pairs(rows, new, old)])]
 
 
-def complete(rows):
-    """Intervals with all seven layouts and equal bars, as (earthquake, direction, part). [REF docs/source/components/nonlinear_time_history/layout_effects.py.md]"""
+def _keys(rows):
     found = {}
     for r in rows:
         found.setdefault(_motion(r), set()).add(r["layout"])
-    return [k[:3] for k, v in found.items() if v == set(LAYOUTS)]
+    return [k for k, v in found.items() if v == set(LAYOUTS)]
+
+
+def complete(rows):
+    """Intervals with all seven layouts and equal bars, as (earthquake, direction, part). [REF docs/source/components/nonlinear_time_history/layout_effects.py.md]"""
+    return [k[:3] for k in _keys(rows)]
 
 
 def _full(rows):
-    motions = set(complete(rows))
-    return [r for r in rows if (r["event"], r["direction"], str(r["part"])) in motions]
+    motions = set(_keys(rows))
+    return [r for r in rows if _motion(r) in motions]
 
 
 def layouts(rows):
@@ -213,8 +225,8 @@ def winner(found, kind):
 def steadiness(rows, kind):
     """How often each layout wins when only one of the complete intervals is taken. [REF docs/source/components/nonlinear_time_history/layout_effects.py.md]"""
     out = {}
-    for motion in complete(rows):
-        name = winner(balance([r for r in rows if (r["event"], r["direction"], str(r["part"])) == motion]), kind)
+    for motion in _keys(rows):
+        name = winner(balance([r for r in rows if _motion(r) == motion]), kind)
         out[name] = out.get(name, 0) + 1
     return dict(sorted(out.items()))
 

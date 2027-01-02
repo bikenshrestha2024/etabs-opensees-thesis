@@ -1,5 +1,7 @@
 # 46 Main NLTHA run
 
+Open **NLTHA acceptance → M0 comparison** or use the same button in **47 NBC calculations**. The [comparison report](../validation/20261231_FINAL_RUNS/QuickResults/Sizes/Layout_Comparison.md) separates directional changes from the larger X/Y response. Start with Eligibility, then compare M1, M3 and M5 with their damped alternatives M2, M4 and M6. See [measurement definitions and independent checks](../source/components/ui/matched62.py.md). The historical 55-window audit and NBC book keep their original scope. The shared comparison includes the sixth complete interval and the separate Audit 56 table.
+
 One form for the nonlinear time history analysis of the final building, M0 to M6. It shows the queue, the members with their bars, the results and every check with its clause.
 
 ## Start

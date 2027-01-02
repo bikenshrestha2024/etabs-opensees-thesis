@@ -396,7 +396,7 @@ def test_the_tab_shows_all_views(tmp_path, monkeypatch):
             if view in sizes.layout_comparison.VIEWS:                          # a base overturning moment is no exceeded limit, and the names must be readable
                 assert not any("over" in tab.grid.item(k, "tags") for k in tab.grid.get_children())
                 assert all(int(tab.grid.column(h, "width")) >= 130 for h in tab.grid["columns"] if h in ("Measure", "System", "Goal", "Group", "Reading"))
-        assert str(tab.filters.lists["Layout"].cget("state")) == "disabled" and "Proposed optimum" in tab.line.cget("text")      # a comparison needs all layouts
+        assert str(tab.filters.lists["Layout"].cget("state")) == "disabled" and "Weight sensitivity" in tab.line.cget("text")      # a comparison needs all layouts
         opened = []
         monkeypatch.setattr(sizes.os, "startfile", lambda path: opened.append(Path(path).name), raising=False)
         tab.report("xlsx")
