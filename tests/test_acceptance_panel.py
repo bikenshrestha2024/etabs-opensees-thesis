@@ -87,6 +87,21 @@ def test_member_filter_is_specific_to_assessment(screen):
     assert len(screen.rows)==2 and screen.member.get()=="All"
 
 
+def test_frame_paging_and_source_selection(screen):
+    screen.tables["Frame fibres"] = [dict(Layout="M0",Member="Beam",ID=str(i)) for i in range(601)]
+    screen.table.set("Frame fibres")
+    screen._filter()
+    assert len(screen.tree.get_children())==600 and screen._row()["ID"]=="0"
+    screen._turn(1)
+    assert len(screen.tree.get_children())==1 and screen._row()["ID"]=="600"
+    screen.frame_id.set("12")
+    assert screen.page==0 and len(screen.rows)==1 and screen._row()["ID"]=="12"
+    screen._reset()
+    screen.table.set("Decision")
+    screen._filter()
+    assert screen._row()["Run"]=="A"
+
+
 def test_missing_evidence_and_reports(screen, monkeypatch):
     opened = []
     monkeypatch.setattr(panel, "_report", lambda ext: "saved." + ext)

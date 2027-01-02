@@ -93,8 +93,8 @@ def _frames(r):
                "Above first yield":a["yielded"], "Cover D/C":a["strain"]/.006 if a["strain"] is not None else None,
                "Cover member":a["member"], "Cover crossings":a["lost"], "Cover strain":a["strain"],
                "Recorder rotation (rad)":a["rotation"][0], "Rotation location":a["rotation"][1],
-                 "Review":"Check panel-to-limit mapping for web and boundary strains." if a["kind"]=="WALL" else
-                    "Core index uses corner bar strain. Verify core coordinates, cover loss and bar support."}
+                 "Review":"Combined wall index. Native strains separates each material region." if a["kind"]=="WALL" else
+                    "Core index uses corner bars. Compare Native strains and check cover loss and bar support."}
 
 
 def _modal(r):
@@ -198,6 +198,7 @@ def tables():
     for row in run_checks.column_evidence(data):
         operands.setdefault(row["run"],{})["axial_use"] = dict(demand=row["sample_force_kN"],
                                                                 limit=row["sample_cap_kN"],unit="kN")
+    from components.ui import assessment46, current_detail46, strain46
     for key, row in summaries.items():
         checks, w, h = by_check[key], by_pier[key], by_beam[key]
         r = saved.get(key)
@@ -230,8 +231,8 @@ def tables():
                 "Storey":c["storey"],"Location":c["place"],"Demand":demand,"Limit":limit,"Unit":source.get("unit"),
                 "Division":division,"Arithmetic":"Summary only" if division is None else
                 "Matches" if abs(division-use)<5.01e-6 else "Inspect","Key":check,
-                "Review":("Verify end and web panel cutoffs separately." if check == "wall_core" else
-                          "Corner bar strain proxy. Verify concrete at core coordinates." if check in ("beam_core","column_core")
+                "Review":("Combined wall index. See Native strains for the web and boundary separately." if check == "wall_core" else
+                          "Corner bar proxy. See Native strains for recorded core compression." if check in ("beam_core","column_core")
                           else nbc_book.DECISIONS[family])})
         for tab, fn in (("Modal and damping",_modal),("Concrete laws",_sections),
                         ("Motion and model",_window),("Drift and acceleration",_visible),("Energy",_energy),
@@ -242,12 +243,7 @@ def tables():
         for a in w:
             add("Wall and plate",key,a)
         for x in h:
-            add("Coupling actions",key,{"Storey":int(x["storey"]),"Beam":x["beam"],"Ratio":float(x["ratio"]),
-                "Reduced D/C":float(x["design_ratio"]),"Local time (s)":float(x["time_s"]),
-                "V (kN)":float(x["V_kN"]),"N (kN)":float(x["N_kN"]),"M (kN·m)":float(x["M_kNm"]),
-                "Angle (°)":float(x["angle_deg"]),"Demand (kN)":float(x["demand_kN"]),
-                "Vn (kN)":float(x["nominal_kN"]),"0.87Vn (kN)":float(x["design_kN"]),
-                "Opening":x["opening"],"Samples":int(x["samples"])})
+            add("Coupling actions",key,strain46.coupling_row(x))
         for label, val, text in (
             ("Net wall shear",peak(w,"RC ratio"),"Verify simultaneous concrete, link and steel transfer and collectors."),
             ("Plate interaction",peak(w,"Plate ratio"),"Verify N–M–V, interface strength, studs, anchorage, restraint and transitions."),
@@ -277,10 +273,37 @@ def tables():
             "Record (s)":r["record_s"], "Status":"Short windows only. Avoid counting parts or swaps as independent records."})
     for x in beam_rows:
         add("Opening review",x["Run"],x)
-    from components.ui import assessment46, current_detail46
     tabs.update(current_detail46.tables())
+    measured = strain46.verify(STORE,data,_hash,saved,tabs)
     evidence = assessment46.rows(tabs)
+    direct = {(r["Run"],r["Region"]):r for r in measured["Native strains"]}
+    for row in tabs["Decision"]:
+        for region in ("Beam core", "Column core", "Boundary", "Web", "Beam cover", "Column cover"):
+            row[region+" native D/C"] = direct.get((row["Run"],region),{}).get("Ratio")
+    for row in evidence:
+        key = row["Evidence"]
+        region = {"Action checks / beam_core":"Beam core", "Action checks / column_core":"Column core",
+                  "Action checks / wall_core":"Boundary"}.get(key)
+        if row["Consideration"]=="Unconfined cover strain":
+            region = row["Member"]+" cover"
+        record = direct.get((row["Run"],region))
+        row["Native D/C"] = record["Ratio"] if record else None
+        if row["Status"]=="Verify mapping" and record:
+            row.update(Consideration="Boundary strain and combined wall index", Status="Mapped",
+                       **{"Basis or follow-up":"D/C combines web and end panels. Native D/C is the confined boundary only."})
+        elif row["Status"]=="Proxy only" and record:
+            row["Basis or follow-up"]="D/C uses corner bar strain. Native D/C uses concrete fibres at the section ends."
+        elif row["Status"]=="Awaiting review" and (row["Run"],"Beam core") in direct:
+            row["Basis or follow-up"]="See Native strains, Window verification, New pier checks and New coupling checks. Full review pending."
     later = [x for d in tabs["Decision"] if d["Decision"] == "Awaiting saved review"
              for x in assessment46.later(d, by_check[d["Run"]])]
+    for row in later:
+        run = row["Run"]
+        if (run,"Beam core") in direct and row["Key"]=="wall_core":
+            row["Consideration"]="Combined wall strain index · web governs"
+        for region,check in (("Beam core","beam_core"),("Column core","column_core"),
+                             ("Boundary","wall_core"),("Web","wall_core")):
+            obs = direct.get((run,region)) if row["Key"]==check else None
+            row[region+" native D/C"] = obs["Ratio"] if obs else None
     return {"Decision": tabs["Decision"], "Assessment overview": list(assessment46.overview(evidence)),
-            "Member assessment": evidence, **({"Later screens": later} if later else {}), **tabs}
+            "Member assessment": evidence, **measured, **({"Later screens": later} if later else {}), **tabs}

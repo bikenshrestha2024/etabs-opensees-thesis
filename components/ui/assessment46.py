@@ -237,11 +237,11 @@ def overview(evidence):
     """Eight-group guide to the reviewed edition. [REF docs/source/components/ui/assessment46.py.md]"""
     for member, considerations, follow_up in (
         ("Beam", "Plastic rotation, concrete strain, shear, torsion and bar restraint",
-         "Check core strain, cover loss and receiver restraint."),
+         "Check cover loss, bar support and receiver restraint."),
         ("Column", "Concurrent P–M2–M3, confined core strain, shear and stability",
-         "Check concrete strain, joints and second-order stability."),
+         "Check joints, bar support and second-order stability."),
         ("Shear wall", "Boundary strain, web shear, composite interaction and force transfer",
-         "Verify panel limits, interface forces and collectors."),
+         "Verify interface forces, restraint and collectors."),
         ("Steel plate", "Cyclic strain, buckling, N–M–V, studs and anchorage",
          "Verify restraint, fatigue and load transfer."),
         ("Coupling beam", "Hinge rotation, degradation, diagonal steel and anchorage",

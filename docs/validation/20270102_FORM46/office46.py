@@ -21,28 +21,38 @@ SOURCES = (
     ("PEER TBI 2017  /  action classification and modelling, Appendix E",
      "https://peer.berkeley.edu/sites/default/files/final_tbi_report_10.9.2017_0.pdf#page=144"),
     ("OpenSeesPy  /  ViscousDamper, spring in series", "https://openseespydoc.readthedocs.io/en/latest/src/ViscousDamper.html"),
+    ("OpenSees  /  material-tagged fibre selection", "https://github.com/OpenSees/OpenSees/blob/master/SRC/material/section/FiberSection3d.cpp#L461-L463"),
+    ("AISC 341-22  /  §H6.5c plate restraint, subject to applicability", "https://www.aisc.org/globalassets/aisc/publications/standards/a341-22w.pdf#page=180"),
     ("NIST  /  Guidelines for testing passive energy dissipation devices",
      "https://www.nist.gov/publications/guidelines-testing-passive-energy-dissipation-devices"))
 NAVY, TEAL, MIST, RUST = "133449", "09675E", "E8F4F3", "97430F"
 NOTES = [
-    "This edition covers 41 published short ULS windows. Parts and component swaps do not add independent earthquakes.",
+    "44 short windows have native checks. The 41 reviewed windows and three additional summaries remain separate.",
     "Amber marks a ratio above 1. Check which limit applies. A project PASS covers only the stated comparison.",
     "The 34 detailed reference pages have 222 ratios above 1. Seven original windows contribute signed transfers and summaries.",
     "A blank means unavailable or inapplicable. 759 divisions reproduce the published ratio. 231 comparisons lack a separate operand.",
     "Current detailing tables describe the latest schedule. The earlier group includes seven original and twelve six-leg windows.",
-    "Opening review combines all windows. Other force tables keep the sampled run, time and applicable limit separate.",
+    "Opening review combines 41 windows. See New pier checks and New coupling checks for the other three.",
     "Wall shear uses a single resisting path. No added plate plus concrete capacity or redistribution is credited.",
     "Coupling rotation is the project criterion. The combined force sensitivity flags a separate transfer review.",
     "All sizes and bars are unchanged. Read Installed schedule to identify the exact reinforcement used by each run.",
     "The modal diagnostic uses the largest horizontal mass increment as a period proxy. Directional T1 remains unverified.",
     "Values are from the published schedule of each interval. Separate earlier and latest bars when comparing layouts.",
     "Blue numeric cells use worksheet formulas. The workbook is a fixed review. Rebuild from evidence after any change.",
-    "Filter Member assessment by group and run. Later screens lists additional summaries awaiting independent review."
+    "See Native strains for measured peaks. Frame fibres lists each member. Three M1 beam covers exceed 0.006."
 ]
 
 
 def _formulas(tab):
+    tab = {"New pier checks":"Wall and plate", "New coupling checks":"Coupling actions"}.get(tab,tab)
     return {
+        "Native strains":{"Ratio":"{Compression}/{Limit}"},
+        "Window verification":{"Hinge D/C":"{Rotation (mrad)}/{Onset (mrad)}"},
+        "Brace excursion":{"Ratio":"{Range (mm)}/{Reference (mm)}"},
+        "Connection studies":{"Ratio":"{Demand}/{Limit}"},
+        "Boundary ties":{"Ratio":"{Required (mm²)}/{One leg (mm²)}"},
+        "FVD verification":{"Force D/C":"{Force (kN)}*1.15*1.3^0.4/3000","Stroke D/C":"(1.3*{Travel (mm)}+10)/125",
+                            "Inferred (m/s)":"({Force (kN)}/5200)^2.5"},
         "Action checks":{"Division":"{Demand}/{Limit}"},
         "Motion and model":{"Step D/C":"{Largest dt (s)}/{Available bound (s)}"},
         "Modal and damping":{"Step D/C":"{Largest dt (s)}/{Trial bound (s)}"},
@@ -79,7 +89,7 @@ def _excel(path,t):
         first.set_column(0,7,18)
         first.set_row(0,34)
         first.merge_range("A1:H1","46    /    NLTHA acceptance    •    M0 to M6     /     02 Jan 2027",title)
-        first.merge_range("A2:H2","DESIGN OPEN      •      41 short windows      /      990 project checks      /      3 transfer questions",note)
+        first.merge_range("A2:H2","DESIGN OPEN      •      44 concrete reviews      /      990 project checks plus 74 later summaries",note)
         first.set_row(1,26)
         for i,line in enumerate(NOTES,3):
             first.set_row(i,21)
@@ -106,6 +116,13 @@ def _excel(path,t):
                 message = "D/C = project comparison. Ratio = reference. Blank limits require review."
             if tab == "Later screens":
                 message = "Additional summaries only. Excluded from the reviewed results and charts."
+            message = {"Frame fibres":"Independent peak strain ratios. Same-end bounds for column rotation.",
+                       "Native strains":"Positive compression. Compare each region to its assigned reference.",
+                       "Joint layer fit":"Single-layer conflicts in the detailing schedule. Check actual routing.",
+                       "Connection studies":"Assumed details only. All connection approvals remain open.",
+                       "Brace excursion":"Extrapolated range screen only. Cyclic fracture remains open.",
+                       "New pier checks":"Additional Hector Mine windows. RC and plate peaks can differ in time.",
+                       "New coupling checks":"Additional Hector Mine windows. Concurrent action sensitivity."}.get(tab,message)
             sheet.merge_range(1,0,1,5,"DESIGN OPEN     •     "+message,note)
             sheet.write_url(2,0,"internal:'Read first'!A1",string="Contents")
             sheet.set_row(3,37)
@@ -204,7 +221,7 @@ def _word(path,t):
                 if not i:
                     r.font.color.rgb=RGBColor.from_string("FFFFFF")
     title(1,"Current sizes and bars retained")
-    tag(d.add_paragraph(),"990 reported project ratios are within 1.00 across 41 short windows. Verify 123 strain indices. Design review remains open.",RUST,12)
+    tag(d.add_paragraph(),"The 990 project checks across 41 windows are within 1.00. Direct checks across 44 windows show three M1 beam cover crossings. Design review remains open.",RUST,12)
     para("These checks cover 34 published queue runs and seven original intervals. Both horizontal components act together. The schedules cover different motions. Their maxima cannot establish the effect of changing the reinforcement.")
     table([1.64,.72,1.0,1.08,1.16,1.04],[
         ["S13 schedule","Runs","Project","Pier shear","Plate strain","Hinge turn"],
@@ -272,13 +289,13 @@ def _word(path,t):
         ["Wall ends","246","51.37–62.13","Cutoff after peak"],
         ["Wall webs","82","36 basis","No confined credit"]])
     para("Repeated section tags across windows are counted separately. Parameter order does not validate cyclic calibration. Review bar buckling, fatigue, ties, strain localization, biaxial column interaction and hinge-rotation capacities.")
-    sub("Three beam cover crossings need inspection")
+    sub("Beam cover crossings in the sampled histories")
     table([1.2,1.87,1.15,1.25,1.13],[
         ["Layout","Event","Bars","Member","ε / 0.006"],
         ["M1","Northridge XY","Latest","321","1.06897"],
         ["M1","Northridge YX","Earlier","641","1.00210"],
         ["M1","Gorkha XY","Earlier","287","1.03962"]])
-    para("The 0.79145 axial ratio uses 0.80 P0 with 36 MPa plain concrete and Fe550. The confined column interaction is 0.73491. The 0.18216 core index uses corner bar strain. Verify core compression and bar stability after cover loss.")
+    para("The 0.79145 axial ratio uses 0.80 P0 with 36 MPa plain concrete and Fe550. Confined column interaction reaches 0.73491. The 0.18216 index uses bar strain. Page 7 gives direct fibre extrema from a separate recorder.")
     sub("Brace and damper force paths")
     para("The 1,668 brace rows reach 8,570.63 kN tension and 8,321.05 kN compression. The maximum shortening ratio after buckling is 0.38968. Design the connection and adjacent receiver for the applicable capacity demand, including unbalanced forces, rotation and fracture.")
     para("The 420 device rows reach 0.87665 for force and 0.36853 for stroke against assumed 3,000 kN and ±125 mm ratings. The project applies 1.15 × 1.3^0.4 to force and 1.3 times travel plus 10 mm. Peak terminal speed is 0.10825 m/s. Individual window dashpot work reaches 217.87 kJ.")
@@ -314,7 +331,7 @@ def _word(path,t):
         [r["Member"],r["Considerations"],f'{r["Peak project D/C"]:.5f}  ·  {r["Action"]}',r["Follow-up"]]
         for r in t["Assessment overview"]])
     sub("Reading the strain and rotation results")
-    para("The frame core indices divide corner bar compression by a section strain limit. Check concrete at the core coordinates. Verify the web and boundary panel assignments separately because an interior wall panel can inherit an end limit.")
+    para("The frame indices use corner bars. The combined wall index is governed by the web. Page 7 separates concrete measurements by material and region.")
     def rotation(member):
         return max(r["Value"] for r in t["Member assessment"]
                    if r["Member"] == member and r["Consideration"] == "Plastic rotation")
@@ -325,15 +342,46 @@ def _word(path,t):
         by_run = defaultdict(list)
         for row in latest:
             by_run[row["Run"]].append(row)
-        if len(by_run)>3:
-            title(7,"Additional intervals")
-        sub("Later summaries awaiting review")
+        sub("Later summaries with partial verification")
         para(f"The following {len(latest)} comparisons are separate from the reviewed totals and figures.")
         lines = [["Layout","Interval","Checks","Highest reported action","D/C"]]
         for rows in by_run.values():
             peak = max(rows,key=lambda x:x["D/C"])
             lines.append([peak["Layout"],peak["Interval"],len(rows),peak["Consideration"],f'{peak["D/C"]:.5f}'])
         table([.78,1.97,.84,2.18,.84],lines)
+    title(7,"Concrete strain at the recorders")
+    para("The 44 closed ULS windows include 112,134 accepted states. Native envelopes retain the extrema at each recorded fibre or panel. A peak gives no time of occurrence or concurrent force. Short windows leave full-record demand open.")
+    sub("Peak compression by material")
+    lines = [["Region","Locations","Strain","Limit","Ratio","Layout and storey"]]
+    for region in ("Beam core","Beam cover","Column core","Column cover","Boundary","Web"):
+        group = [r for r in t["Native strains"] if r["Region"]==region]
+        x = max(group,key=lambda r:r["Ratio"])
+        lines.append([region,f'{sum(r["Readings"] for r in group):,}',f'{x["Compression"]:.7f}',f'{x["Limit"]:.7f}',
+                      f'{x["Ratio"]:.5f}',f'{x["Layout"]}   S{x["Storey"]}'])
+    table([1.19,.97,1.01,1.01,.89,1.54],lines)
+    para("Compression is positive and strain is dimensionless. Each row uses the limit at its highest ratio. Frame results use material-tagged concrete at the four recorded corners of both element ends. Peak core and cover demands can occur separately.")
+    sub("Wall mapping verified across 704,000 panel locations")
+    para("All five local panel tags per shell agreed with the edge-based assignment in these windows. The unconfined web governed the combined index in all 44. Its 0.006 comparison is a project reference. Only the confined boundary uses the assigned end cutoff. Mixed shells still require panel-by-panel mapping.")
+    sub("Three M1 beams exceed the unconfined cover reference")
+    bad = [r for r in t["Frame fibres"] if r["Cover D/C"]>=1]
+    table([2.18,.9,.9,1.28,1.35],[["Window","Beam","Storey","Cover D/C","Core D/C"]]+[
+        [r["Interval"],r["ID"],r["Storey"],f'{r["Cover D/C"]:.5f}',f'{r["Core D/C"]:.5f}'] for r in bad])
+    para("Use these direct values for the recorder comparison. The sampled histories on page 4 use different strain estimates. Inspect cover loss, bar support and cyclic capacity at these locations. The column rotation peak lies between 2.07987 and 2.71578 mrad using same-end bounds. Simultaneous axis histories would refine it.")
+    title(8,"Transfer and qualification")
+    sub("Three additional Hector Mine YX windows")
+    table([1.75,1.49,1.58,1.79],[["Window","Net RC shear","Plate N–M–V","Diagonal transfer"]]+[
+        [layout+"   part "+str(part),*[f'{max(r[key] for r in t[sheet] if r["Layout"]==layout):.5f}'
+        for sheet,key in (("New pier checks","RC ratio"),("New pier checks","Plate ratio"),("New coupling checks","Ratio"))]]
+        for layout,part in (("M1",2),("M2",2),("M4",1))])
+    para("M4 adds 13 net RC and 69 diagonal references above unity. Across 44 windows, 1,014 of 9,900 net RC comparisons, 23 plate interactions and 3,043 of 4,400 diagonal transfer references exceed unity. The earlier peaks still govern. All 4,400 hinge rotations stayed below modelled degradation onset. Verify anchorage, cyclic damage and joint transfer.")
+    sub("Restraint and connections")
+    para("At 58 of 2,500 face and end checks on 28 beams, the indicated bars exceed the single-layer spaces. Confirm routing, development and cross-ties. Wall end tie area reaches 0.806 of one leg. Confirm continuity at the steel plate, intermediate buckling restraint, studs, splices, welds and anchorage.")
+    table([2.41,1.4,1.4,1.4],[["Receiver study","Full push","30% push","Zero push"]]+[
+        [f"{pitch} mm pitch",*[f'{r["Ratio"]:.5f}' for r in t["Connection studies"]
+          if r["Group"]=="Receiver study" and r["Check"].startswith(str(pitch))]] for pitch in (125,120)])
+    para("This sensitivity assumes a 4,000 × 800 mm embed plate, 575 mm lever arm and studs on both faces. Neither pitch is adopted. Check concrete breakout, pryout, group action, welds, cyclic loading and fit. Brace slenderness falls outside the fracture calibration. Peak excursion alone cannot qualify fatigue life.")
+    sub("Device and building limits")
+    para("The 460 FVD observations reach 2,059.07 kN, 27.74 mm terminal travel, 0.1083 m/s terminal speed and 217.87 kJ estimated work. Obtain supplier tests and support details. End kinetic energy ranges from 0.858 to 12.808 MJ. Verify settled residual drift, torsion, P–Δ, gravity support and dynamic stability over complete records.")
     d.save(path)
 
 
@@ -342,6 +390,9 @@ def export(folder,t):
     import hashlib
     # The signed edition stays fixed while new quick summaries arrive asynchronously.
     t = dict(t)
+    if (len(t["Window verification"])!=44 or len(t["Later screens"])!=74
+            or {r["Run"] for r in t["New pier checks"]}!={r["Run"] for r in t["Later screens"]}):
+        raise ValueError("Refresh the narrative for this additional evidence.")
     pending = {r["Run"] for r in t["Decision"] if r["Decision"] == "Awaiting saved review"}
     if pending != {r["Run"] for r in t.get("Later screens", [])}:
         raise ValueError("Missing or mismatched later summary.")

@@ -85,6 +85,16 @@ class AcceptancePanel:
         self.member.bind("<<ComboboxSelected>>", self._filter)
         ttk.Label(head, text="Member").pack(side="left", padx=(16, 4))
         self.member.pack(side="left")
+        self.pages = ttk.Frame(frame)
+        self.page = 0
+        self.page_note = tk.StringVar(frame)
+        ttk.Button(self.pages,text="Previous",command=lambda:self._turn(-1)).pack(side="left")
+        ttk.Label(self.pages,textvariable=self.page_note).pack(side="left",padx=5)
+        ttk.Button(self.pages,text="Next",command=lambda:self._turn(1)).pack(side="left")
+        ttk.Label(self.pages,text="Frame ID").pack(side="left",padx=(12,4))
+        self.frame_id = tk.StringVar(frame)
+        self.frame_id.trace_add("write",lambda *_: self._filter())
+        ttk.Entry(self.pages,width=10,textvariable=self.frame_id).pack(side="left")
         ttk.Button(controls, text="Show all", command=self._reset).grid(row=0, column=8, padx=4)
         self.note = tk.StringVar(frame)
         ttk.Label(frame, textvariable=self.note, foreground="#09576b", wraplength=1040).grid(
@@ -164,15 +174,31 @@ class AcceptancePanel:
     def _reset(self):
         for combo in (self.layout, self.interval, self.bars, self.member):
             combo.set("All")
+        self.frame_id.set("")
         self._filter()
 
-    def _filter(self, event=None):
+    def _turn(self, step):
+        self.page = max(0,min(self.page+step,(len(self.rows)-1)//600))
+        self._filter(keep_page=True)
+
+    def _filter(self, event=None, *, keep_page=False):
+        if not keep_page:
+            self.page = 0
         data = self.tables.get(self.table.get(), [])
         options = {k: w.get() for k, w in self.filters.items() if k != "Table" and w.get() != "All"}
-        envelope = self.table.get() in ("Opening review", "Assessment overview")
+        envelope = self.table.get() in ("Opening review", "Assessment overview", "Boundary ties",
+                                        "Joint layer fit", "Connection studies")
         assessment = self.table.get() in ("Member assessment", "Later screens")
-        self.member.configure(state="readonly" if assessment else "disabled")
-        if assessment and self.member.get() != "All":
+        fibres = self.table.get() == "Frame fibres"
+        if fibres:
+            self.pages.grid(row=5,column=0,sticky="w",pady=4)
+            if self.frame_id.get().strip():
+                options["ID"] = self.frame_id.get().strip()
+        else:
+            self.pages.grid_remove()
+        by_member = assessment or fibres or self.table.get()=="Native strains"
+        self.member.configure(state="readonly" if by_member else "disabled")
+        if by_member and self.member.get() != "All":
             options["Member"] = self.member.get()
         detailing = bool(data and "Layouts" in data[0])
         self.layout.configure(state="disabled" if envelope else "readonly")
@@ -191,17 +217,20 @@ class AcceptancePanel:
             tree.heading(k, text=k)
             tree.column(k, width=min(335, max(84, 8*width+22)), stretch=False)
         count = 0
-        for i, row in enumerate(self.rows):
+        start = self.page*600 if fibres else 0
+        visible = self.rows[start:start+600] if fibres else self.rows
+        self.page_note.set(f"{start+1 if visible else 0}–{start+len(visible)} of {len(self.rows)}")
+        for i, row in enumerate(visible):
             above = _over(row)
             count += above
-            review = assessment and row["Status"] not in ("Within screen", "Inside reference", "Absent")
+            review = assessment and row["Status"] not in ("Within screen", "Inside reference", "Absent", "Mapped")
             tree.insert("", "end", iid=str(i), values=[_cell(row.get(k)) for k in fields],
                         tags=("over" if above else "review" if review else "alt" if i%2 else "plain",))
         if self.rows:
             tree.selection_set("0")
             tree.focus("0")
             tree.see("0")
-            scope = "Reviewed windows combined. Filters inactive." if envelope else "Select a row for full details."
+            scope = "Filters inactive for this table." if envelope else "Select a row for full details."
             if self.table.get() == "Assessment overview":
                 scope = "Reviewed windows combined. Choose Member assessment to filter by member and interval."
             if detailing:
@@ -209,15 +238,25 @@ class AcceptancePanel:
             if assessment:
                 scope = "D/C = project check. Ratio = separate reference. Yellow rows need evidence."
             if self.table.get() == "Later screens":
-                scope = "Summary values only. Verify completion, schedule, recorders and independent checks."
-            self.note.set(f"{len(self.rows)} rows   ·   {count} rows with a ratio above 1   ·   {scope}")
+                scope = "Project summaries. Check Window verification for available recorder evidence."
+            if self.table.get() in ("New pier checks", "New coupling checks"):
+                scope = "Additional Hector Mine windows. Independent transfer references only."
+            if self.table.get() == "Joint layer fit":
+                scope = "All rows exceed the spaces for one layer. Check actual placement and bar restraint."
+            if self.table.get() == "Connection studies":
+                scope = "Hypothetical details only. No changes to the installed schedule."
+            if self.table.get() == "Native strains":
+                scope = "Compression is positive. Boundary and web use different limits. Select a row for the source."
+            if fibres:
+                scope = "Current page · Beam rotation about local y. Column bounds use axis envelopes at each end."
+            self.note.set(f"{len(visible)} rows   ·   {count} rows with a ratio above 1   ·   {scope}")
         elif self.tables:
             self.note.set("No matching evidence for this selection. Use Show all or select another table.")
         self._detail()
 
     def _row(self):
         selection = self.tree.selection()
-        return self.rows[int(selection[0])] if selection else {}
+        return self.rows[self.page*600+int(selection[0])] if selection else {}
 
     def _detail(self, event=None):
         self.detail.configure(state="normal")

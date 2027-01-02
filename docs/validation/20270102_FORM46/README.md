@@ -2,6 +2,29 @@
 
 [Monitor guide](../../programs/MAIN_NLTHA_RUN.md) · [Excel and Word](../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/NLTHA_ACCEPTANCE) · [Detailed pages](../20261231_FINAL_RUNS/README.md) · [Current bars](../20261231_BEAM_BARS/Tables) · [Member drawings](../20261231_MEMBER_DETAILS/README.md)
 
+## Direct verification of 44 saved windows
+
+The [Board 54 handoff](https://github.com/bikenshrestha2024/etabs-opensees-thesis/issues/75#issuecomment-8305915919) retains Claude’s installed detailing and the original project comparisons. The [recorder review](native54.py) covers 37 queue intervals plus seven original intervals. Three queue windows extend the preceding 41. Review the 112,134 accepted states as short intervals. No full earthquake record was completed by these windows.
+
+| Concrete region | Location comparisons | Peak compression at highest ratio | Assigned comparison | D/C |
+|---|---:|---:|---:|---:|
+| Beam core | 1,161,600 | 0.004790530 | 0.008860969 | 0.54063 |
+| Beam cover | 1,161,600 | 0.006409127 | 0.006000000 | **1.06819** |
+| Column core | 158,400 | 0.001747817 | 0.009714119 | 0.17993 |
+| Column cover | 158,400 | 0.001860050 | 0.006000000 | 0.31001 |
+| Wall boundary | 253,000 | 0.002061113 | 0.009973118 | 0.20667 |
+| Wall web | 451,000 | 0.001650757 | 0.006000000 | 0.27513 |
+
+Compression is positive. Limits follow the recorded material tag at each location. **Native strains** lists the controlling fibre or panel and concrete basis by run. **Frame fibres** contains 52,800 member-window combinations. Direct cover ratios above unity occur on M1 beam 287 at S13 in Gorkha XY (1.04009), 641 at S10 in Northridge YX (1.00268) and 321 at S13 in Northridge XY (1.06819). Only 321 uses the latest line bars. Investigate cover loss and support at each location. The first four Word pages retain the earlier sampled estimates. Pages 7–8 report the independent checks.
+
+**New pier checks** and **New coupling checks** extend the separate transfer sensitivities to M1 and M2 Hector Mine YX part 2 and M4 part 1. M4 adds 13 net RC and 69 diagonal references above unity. Across all 44 windows, net shear exceeds the reference in 1,014 of 9,900 pier windows, plate interaction in 23, and diagonal transfer in 3,043 of 4,400 coupling comparisons. Maxima remain 1.70484, 1.21644 and 1.31178 respectively. These refer to different paths and can occur at different times. A hinge below the modelled degradation onset cannot establish the connection or anchorage resistance.
+
+**Joint layer fit** lists 58 single-layer conflicts on 28 beams among 2,500 face and end checks. Check routing and restraint against the final cage drawings. **Boundary ties** gives a maximum required-to-single-leg area ratio of 0.806. Confirm tie closure, support and anchorage on both sides of the plate. The idealised buckling comparison assumes a long strip, two simply supported edges and no intermediate restraint. Verify actual clear spacing, encasement, cyclic behaviour and the applicability of [AISC 341-22 §H6.5c](https://www.aisc.org/globalassets/aisc/publications/standards/a341-22w.pdf#page=180).
+
+**Connection studies** uses hypothetical details from [brace_end.py](../../../components/nbc105/brace_end.py). Assumed tube and wall steel checks reach 0.94790 and 0.96801. For a 4,000 × 800 mm receiver plate, 575 mm arm and studs on both faces, the full-compression stud ratio is 1.01172 at 125 mm pitch and 0.82761 at 120 mm. Zero residual compression gives 0.88218 and 0.71575. Neither spacing is adopted. Verify breakout, pryout, welds, group effects, cover, congestion and cyclic force transfer. **Brace excursion** covers 1,724 brace-window pairs. The 0.23232 excursion comparison extrapolates [Kumar and Sahoo](https://doi.org/10.1016/j.tws.2018.06.005) at KL/r 35.39. Cyclic fracture remains open.
+
+**FVD verification** contains 460 device-window pairs. Terminal speed reaches 0.10825 m/s and inferred dashpot speed 0.09867 m/s. The upper bound on internal movement is max |u| + max |F|/K, up to 32.47 mm. The largest estimated work is 217.87 kJ. Obtain [device qualification data](https://www.nist.gov/publications/guidelines-testing-passive-energy-dissipation-devices) at the specified operating conditions. End kinetic energy spans 0.858–12.808 MJ. Full histories and a settled endpoint are still required for residual drift and stability assessment. See [PEER TBI](https://peer.berkeley.edu/sites/default/files/final_tbi_report_10.9.2017_0.pdf#page=63).
+
 ## Edition and coordination
 
 The 2 January 2027 edition reads 41 published short ULS windows through `945cc5a61`. The [shared coordination request](https://github.com/bikenshrestha2024/etabs-opensees-thesis/issues/75#issuecomment-8305282965) and direct handoff with Claude identified the bar tables and project decision rules. The sizes, bars, strength laws, worker inputs, limits and publisher remain unchanged. The 34 queue windows include M3 and M5 Hector Mine YX part 1. Seven original critical intervals are outside that queue. Form 47 retains its dated 39-window report.
@@ -18,7 +41,7 @@ The counts do not establish the effect of a reinforcement change. The motions di
 
 ## Eight assessment groups
 
-The **Later screens** sheet adds 74 project summaries from [18931605d](https://github.com/bikenshrestha2024/etabs-opensees-thesis/commit/18931605d14168b7051e5dfebeadb22578df39b7). M4 Hector Mine YX part 1 reports 0.77164, M1 part 2 reports 0.57112 and M2 part 2 reports 0.56131. These are pending independent evidence. The reviewed totals and plots still cover 41 intervals. Studio marks each additional group as awaiting review and lets the user filter available summaries separately.
+The **Later screens** sheet adds 74 project summaries from [18931605d](https://github.com/bikenshrestha2024/etabs-opensees-thesis/commit/18931605d14168b7051e5dfebeadb22578df39b7). M4 Hector Mine YX part 1 reports 0.77164, M1 part 2 reports 0.57112 and M2 part 2 reports 0.56131. These three have separate recorder and transfer verification. The full assessment totals and plots still cover 41 intervals.
 
 Open **46 MAIN NLTHA RUN → NLTHA acceptance → Assessment overview** for the eight-group summary and **Member assessment** to select a layout, interval, bar schedule and member group. The shared Excel tables use the same names. Word page 6 gives the summary. [Coordination on issue 75](https://github.com/bikenshrestha2024/etabs-opensees-thesis/issues/75#issuecomment-8305538506) covers this extension.
 
@@ -26,9 +49,9 @@ The 2,257 assessment rows include 990 project comparisons, 233 additional refere
 
 | Group | Evidence in the 41 reviewed intervals | Further verification |
 |---|---|---|
-| Beam | Plastic rotation up to 10.5022 mrad. Combined shear and torsion D/C up to 0.77100. Three cover crossings. | Core coordinates, cyclic limit, restraint, joint reactions and receivers |
-| Column | Concurrent P–M2–M3 up to 0.73491. Separate axial D/C 0.79145, shear 0.47179. | Core compression, joint anchorage and stability |
-| Shear wall | Boundary strain index 0.27513. Residual web and jamb shear 0.75871. Net RC reference above one in 40 intervals. | Panel mapping, composite interaction, collectors and foundation transfer |
+| Beam | Plastic rotation up to 10.5022 mrad. Combined shear and torsion D/C up to 0.77100. Three cover crossings. | Cyclic limit, restraint, joint reactions and receivers |
+| Column | Concurrent P–M2–M3 up to 0.73491. Separate axial D/C 0.79145, shear 0.47179. | Joint anchorage, restraint and stability |
+| Shear wall | Web governs the combined index at 0.27513. Residual web and jamb shear 0.75871. Net RC reference above one in 40 intervals. | Composite interaction, collectors and foundation transfer |
 | Steel plate | Peak vertical strain D/C 0.40705. N–M–V reference above one in 15 intervals. | Cyclic strain, buckling restraint, studs, welds and anchorage |
 | Coupling beam | Rotation D/C 0.40648. Diagonal transfer reference above one in 40 intervals. | Cyclic degradation, confinement, development and anchorage |
 | Steel brace | 27 intervals exceed the shortening at model buckling onset. Peak post-buckling D/C 0.38968. | Cyclic fracture, receiver forces and connection capacity |
@@ -37,7 +60,7 @@ The 2,257 assessment rows include 990 project comparisons, 233 additional refere
 
 The 125 above-reference rows count **interval maxima** for five selected checks, including buckling onset relative to shortening. They differ in definition and population from the 222 individual flags on the 34 published reference pages. Neither count is a count of failed members. The brace onset reference uses shortening divided by the model onset displacement. The project check uses the excess shortening divided by its post-buckling allowance.
 
-The [member-state calculation](../../../components/nonlinear_time_history/member_states.py) uses compression at corner bars divided by the section cutoff for 82 frame indices. Compare with concrete at actual core coordinates before relying on those values. The [recorder](../../../components/nonlinear_time_history/full_recorders.py) includes interior wall panels. The member-state code can select the first edge cutoff for an interior panel. Verify the 41 wall indices against individual web and end cutoffs. Published ratios are preserved. The column plastic rotation envelope can combine different ends and times, unlike the concurrent column interaction.
+The [member-state calculation](../../../components/nonlinear_time_history/member_states.py) uses compression at corner bars divided by the section cutoff for 82 frame indices. The [recorder](../../../components/nonlinear_time_history/full_recorders.py) provides separate [material-tagged fibre](https://github.com/OpenSees/OpenSees/blob/master/SRC/material/section/FiberSection3d.cpp#L461-L463) extrema and all five local panel positions. The prior edge shortcut would misclassify a mixed shell. Resolving each panel against its own region produced zero tag differences in these 704,000 comparisons. The web governed in every window. Its 0.006 reference does not establish a terminal material strain. Column rotation peaks are bounded by 2.07987–2.71578 mrad using same-end axis envelopes. The two components can peak at different times.
 
 ## Meaning of a check
 
@@ -51,6 +74,8 @@ All 990 project checks are inside their limits. Of these, 759 reproduce the divi
 - The saved clocks contain 103,760 accepted states. The review checks simultaneous horizontal commands, supports, 90% modal mass, time step, damping assignment, floor acceleration, twist, drift, device demand and energy closure. The available time-step bound uses a global period. A separate diagnostic uses the largest translational mass increment for each axis. Confirm directional periods, full-duration input, scaling, gravity effects, P–Δ, degradation, damping and settled drift. No suite statistic or engineering approval follows from partial windows.
 
 ## Reproduction
+
+For the additional checks use [native54.py](native54.py) with the exact 44 closed copies, an empty private staging folder and a separate output file. The archive includes receipt, design, assignment and recorder evidence fingerprints. [strain46.py](../../../components/ui/strain46.py) validates the compressed payload and published summary before displaying it. The compact archive contains no raw motion or solver files. Do not mix staging caches across editions.
 
 Use [collect_saved.py](collect_saved.py) only on closed, verified copies of both archives corresponding to this edition. Its arguments are the T3 root and a separate staging folder. It verifies the original seven member streams and uses the hash-checked [queue evidence](../20261231_FINAL_RUNS/Evidence). Review the produced manifest against the published summaries and the installed design files. [office46.py](office46.py) takes an output folder and validates the edition before exporting. New windows stay pending in the decision tab until a new review is published. Missing or changed evidence cannot silently become a pass.
 
