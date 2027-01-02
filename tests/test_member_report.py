@@ -55,6 +55,39 @@ def test_recorded_and_plotted_loops_follow_verified_620_start(monkeypatch, sched
         report._frame_record(RUN, member, "START", schedule)
 
 
+def test_original_four_leg_zone_keeps_its_trace_without_a_six_leg_benchmark(monkeypatch):
+    """S13 beam 259 START was built with a different cage in the original T3 intervals."""
+    member = next(m for m in report.details.members("M0", "Beam", 13) if m["member"] == "259")
+    earlier = report.details.running_section(member)
+    assert earlier["legs_y"] == 6
+    section = dict(earlier, id="d5096b2c98c64736", legs_y=4)
+    core = dict(fck_MPa=45, fco_MPa=36, fcc_MPa=57.7088442673, eps_cc=.0080302345, eps_cu=.0103034290)
+    verified = {("BEAM", "259", "START"): section["id"]}
+    monkeypatch.setattr(report, "installed", lambda *args: ("earlier", section, core))
+    monkeypatch.setattr(report, "finished", lambda outputs: [RUN])
+    monkeypatch.setattr(report, "_run_inputs", lambda run: (run["root"], dict(schedule="earlier", _frame_ids=verified)))
+    loop = dict(x=np.array([-.002, .001]), y=np.array([-416., 242.]), scale=1e3,
+                xlabel="Local Y curvature (1/km)", ylabel="Moment (kN·m)", where="start zone, I, local Y",
+                axis="Y", source="Member_History.f32", samples=2, run="Original T3")
+    monkeypatch.setattr(report, "measured", lambda *args: ([], {"Beam": (member, "START", loop)}, []))
+    monkeypatch.setattr(report.drawings, "calculated", lambda *args, **kw: pytest.fail("No substitute benchmark"))
+    coverage = []
+    (row,), made = report.recorded(None, coverage)
+    assert coverage == [{"schedule": "earlier"}]
+    assert row["section"] == section["id"] and row["legs_y"] == 4 and row["fcc"] == core["fcc_MPa"]
+    assert (row["x_low"], row["x_high"], row["y_low"], row["y_high"]) == (-2., 1., -416., 242.)
+    assert row["calculated"] is None and "benchmark unavailable" in row["where"]
+    m, zone, trace = made[row["run"], "Beam"]
+    from matplotlib.figure import Figure
+    ax = Figure().subplots()
+    report.drawings._hysteresis(ax, m, zone, trace)
+    labels = [t.get_text() for t in ax.get_legend().get_texts()]
+    assert len(labels) == 1 and "benchmark unavailable" in labels[0]
+    verified["BEAM", "259", "START"] = earlier["id"]
+    with pytest.raises(ValueError, match="no matching"):
+        report.recorded(None)
+
+
 def test_clock_rejects_shift_and_duplicate():
     t = np.arange(4.)
     with pytest.raises(ValueError, match="mismatch"):

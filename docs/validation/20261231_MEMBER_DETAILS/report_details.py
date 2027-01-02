@@ -148,18 +148,25 @@ def _run_inputs(run):
     if len(frame) != len(design["frame_map"]) or frame.keys() != baseline.keys():
         raise ValueError(f"{label(run)} has missing, duplicated or unexpected frame zones")
     curves = details.curves()
-    report = dict(run=label(run), schedule=schedule, zones=len(frame),
+    report = dict(run=label(run), schedule=schedule, zones=len(frame), _frame_ids=frame,
                   changed=sum(v != baseline[k] for k, v in frame.items()),
                   missing=sum(v not in curves["sections"] or v not in curves["loops"] for v in frame.values()))
     return folder / "NONLINEAR_RC" / run["orientation"], report
 
 
-def _frame_record(run, member, zone, schedule):
-    """Require the exact installed section behind the calculated comparison, including the core law."""
+def _frame_record(run, member, zone, schedule, verified_ids=None):
+    """Bind the recorded trace to its installed cage even when a section benchmark is unavailable."""
     bound, s, core = installed(run, member, zone)
     expected = details.running_section(member, zone)["id"] if schedule == "earlier" else details.section_of(member, zone)
-    if bound != schedule or s["id"] != expected or expected not in details.curves()["loops"]:
-        raise ValueError(f"{label(run)} {member['family']} {member['member']} {zone} has no matching comparison curve")
+    # The original seven T3 runs predate the comparison schedule. Only the independently
+    # verified design map may establish an earlier ID that differs from the baseline.
+    key = member["family"].upper(), member["member"], zone
+    recorded_id = verified_ids.get(key) if verified_ids is not None else expected
+    if bound != schedule or s["id"] != recorded_id or (schedule == "latest" and s["id"] != expected):
+        raise ValueError(f"{label(run)} {member['family']} {member['member']} {zone} has no matching installed section")
+    curves = details.curves()
+    if (s["id"] in curves["loops"]) != (s["id"] in curves["sections"]):
+        raise ValueError(f"Inconsistent section and benchmark inventory for {s['id']}")
     return dict(section=s["id"], **details.bar_text(s), hoop=f"Ø{s['link_mm']:g} at {s['pitch_mm']:g}",
                 legs_y=s["legs_y"], legs_z=s["legs_z"], cube=core["fck_MPa"], cylinder=core["fco_MPa"], fcc=core["fcc_MPa"],
                 ecc=core["eps_cc"], ecu=core["eps_cu"])
@@ -181,6 +188,7 @@ def recorded(outputs, coverage=None, audits=None, splits=None):
     seen = set()
     for run in finished(outputs):
         place, audit = _run_inputs(run)
+        verified_ids = audit.pop("_frame_ids", None)
         if label(run) in seen:
             raise ValueError(f"Duplicate interval label {label(run)}")
         seen.add(label(run))
@@ -194,13 +202,17 @@ def recorded(outputs, coverage=None, audits=None, splits=None):
             splits.extend(cuts)
         for family, (m, zone, found) in selected.items():
             found["schedule"] = schedule
-            frame = _frame_record(run, m, zone, schedule) if family in ("Beam", "Column") else {}
+            frame = _frame_record(run, m, zone, schedule, verified_ids) if family in ("Beam", "Column") else {}
+            missing = bool(frame and frame["section"] not in details.curves()["loops"])
             if frame:
                 m = dict(m, installed_section=frame["section"], schedule=schedule)
+            if missing:
+                # The location is displayed in the workbook, Word table, CSV and recorded-loop legend.
+                found = dict(found, where=found["where"] + " · Cyclic benchmark unavailable")
             x, y = found["scale"] * np.asarray(found["x"]), np.asarray(found["y"])
             made[label(run), family] = m, zone, found
             reference = None
-            if family != "Shear wall" and (not frame or found.get("axis") == "Y"):
+            if not missing and family != "Shear wall" and (not frame or found.get("axis") == "Y"):
                 reference = float(max(np.abs(drawings.calculated(m, zone, running=schedule == "earlier")[1])))
             out.append(dict(run=label(run), kind=family, member=m["member"], storey=m["storey"], where=found["where"],
                             movement=found["xlabel"].split(",")[0], x_low=x.min(), x_high=x.max(),

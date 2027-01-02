@@ -266,17 +266,41 @@ def test_report_groups_references_and_holds_an_incomplete_family_open(tmp_path, 
         assert all(x[13] / x[14] == pytest.approx(x[15]) and x[13] / x[16] == pytest.approx(x[17]) for x in replay)
         matched = list(wb["Saved review"].iter_rows(min_row=5, values_only=True))
         assert len(matched) == sum(r[4] for r in rows)
-        assert sum(x[10] != "No match" for x in matched) == 190
-        assert sum(x[10] == "Transfer >1" and x[14] > 1 for x in matched) == 28
+        assert sum(x[10] != "No match" for x in matched) == 202
+        assert sum(x[10] == "Transfer >1" and x[14] > 1 for x in matched) == 30
+        intervals = list(wb["Interval review"].iter_rows(min_row=5, values_only=True))
+        assert len(intervals) == len(data["Response"])
+        assert sum("cover 1." in x[5] for x in intervals) == 3
+        assert sum(x[6] is not None for x in intervals) == 30
+        repeated = list(wb["Repeated locations"].iter_rows(min_row=5, values_only=True))
+        assert len(repeated) == len(set(x[:3] for x in repeated)) == 185
+        assert all(x[3] == x[5] + x[7] and x[4] == x[6] + x[8] == 30 for x in repeated)
+        assert sum(x[0] == "Transfer / Vn" and x[3] == 30 for x in repeated) == 50
+        assert {x[1] for x in repeated if x[0] == "Net RC" and x[3] == 26} == {
+            "X6_Z20-22.5_X10-14", "X6_Z24-26.5_X10-14"}
+        hector = {x[0]: x for x in intervals if x[1:4] == ("Hector Mine", "YX", 1)}
+        for key, expected in (("M0", 1.39395), ("M1", 1.32281)):
+            assert hector[key][6:8] == ("X12_Z12-14.5_X16-18", 4)
+            assert hector[key][8] == pytest.approx(expected, abs=5e-6)
         options = list(wb["Fixed actions"].iter_rows(min_row=5, values_only=True))
         assert options[0][3] == pytest.approx(1.2664367)
-        assert options[2][4:6] == (0, 6300)
-        assert options[-1][4:6] == (39, 2800)
+        assert options[2][4:6] == (0, 6750)
+        assert options[-1][4:6] == (39, 3000)
     finally:
         wb.close()
     words = " ".join(c.text for t in Document(word).tables for row in t.rows for c in row.cells)
     assert plate[7] in words and run_checks.reference_text(plate[6]) in words
-    assert "701/6300" in words and "2077/2800" in words
+    assert "727/6750" in words and "2231/3000" in words
+    assert "1.39395" in words and "1.32281" in words and "cover 1.06897" in words
+
+
+def test_repeat_location_rejects_duplicate_instead_of_inflating_counts(monkeypatch):
+    from pathlib import Path
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "docs/validation/20261231_FINAL_RUNS"))
+    import size_report
+    row = dict(run="M1", beam="456", storey="19")
+    with pytest.raises(ValueError, match="Duplicate"):
+        size_report._repeat_locations([], [row, row])
 
 
 def test_distinct_axial_peaks_and_strength_paths(monkeypatch):
@@ -315,24 +339,50 @@ def test_saved_pier_and_coupling_evidence_has_one_row_per_location(tmp_path):
     for file in ("Manifest.json", "Reviewed.csv"):
         shutil.copyfile(at / file, tmp_path / file)
     rows = run_checks._verified("Reviewed.csv", tmp_path)
-    assert len(rows) == 190
+    assert len(rows) == 202
     with (tmp_path / "Reviewed.csv").open("ab") as f:
         f.write(b"extra")
     assert not run_checks._verified("Reviewed.csv", tmp_path)
     data = size_results.read(size_results.FOLDER)
     flags = run_checks.group(run_checks._references(data, size_results.FOLDER.parent / "Runs"), run_checks.REVIEW)
     reviewed = [r for r in flags if "review" in r]
-    assert Counter(r["Finding"] for r in reviewed) == {"Within screen": 79, "RC >1": 69, "Transfer >1": 28, "N-M-V >1": 14}
+    assert Counter(r["Finding"] for r in reviewed) == {"Within screen": 88, "RC >1": 70, "Transfer >1": 30, "N-M-V >1": 14}
     assert all(r["use"] > 1 and r["Result"] == "Review >1" for r in reviewed)
     piers = run_checks._members(reviewed, "Piers.csv", "pier", 225)
     beams = run_checks._members(reviewed, "Coupling.csv", "beam", 100)
-    assert len({(r["run"], r["pier"]) for r in piers}) == len(piers) == 6300
-    assert len({(r["run"], r["beam"]) for r in beams}) == len(beams) == 2800
+    assert len({(r["run"], r["pier"]) for r in piers}) == len(piers) == 6750
+    assert len({(r["run"], r["beam"]) for r in beams}) == len(beams) == 3000
     assert sum(float(p["plate_ratio"]) > 1 for p in piers) == 22
-    assert sum(float(p["rc_ratio"]) > 1 for p in piers) == 701
+    assert sum(float(p["rc_ratio"]) > 1 for p in piers) == 727
     assert all(float(p["rc_ratio"]) == pytest.approx(float(p["rc_shear_kN"]) / float(p["rc_limit_kN"])) for p in piers)
-    assert sum(float(b["ratio"]) > 1 for b in beams) == 2077
+    assert sum(float(b["ratio"]) > 1 for b in beams) == 2231
     assert all(float(b["ratio"]) == pytest.approx(float(b["demand_kN"]) / float(b["nominal_kN"])) for b in beams)
+
+
+def test_incremental_evidence_only_reuses_complete_matching_sets(monkeypatch, tmp_path):
+    from pathlib import Path
+    from collections import defaultdict
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "docs/validation/20261231_FINAL_RUNS"))
+    import saved_evidence as se
+    data = size_results.read(size_results.FOLDER)
+    above = defaultdict(list)
+    for ref in run_checks._references(data, size_results.FOLDER.parent / "Runs"):
+        if ref["use"] > 1:
+            above[ref["run"]].append(ref)
+    at = run_checks.EVIDENCE
+    saved, piers, beams, provenance, columns = se._reuse(at, data, above)
+    assert len(piers) == 225 * len(provenance) and len(beams) == 100 * len(provenance)
+    assert len(saved) == sum(len(above[name]) for name in provenance)
+    assert set(columns) >= set(provenance)
+    with pytest.raises(ValueError):
+        se._reuse(tmp_path, data, above)
+    first = next(iter(provenance))
+    above[first][0]["archive"] = "different"
+    with pytest.raises(ValueError, match="prior"):
+        se._reuse(at, data, above)
+    del above[first]
+    with pytest.raises(ValueError, match="prior"):
+        se._reuse(at, data, above)
 
 
 def test_fixed_thickness_inverts_the_saved_plate_expression(monkeypatch):
@@ -357,13 +407,13 @@ def test_saved_review_button_shows_the_matched_object_and_resets_filters(tmp_pat
         tab.open()
         tab.filters.choose(Layout="M0")
         tab._review()
-        assert len(tab.drawn) >= 190
+        assert len(tab.drawn) >= 202
         assert "Decided by" in tab.grid["displaycolumns"]
         tab.filters.choose(Finding="Transfer >1")
-        assert len(tab.drawn) == 28 and "Review 58" in tab.source.cget("text")
+        assert len(tab.drawn) == 30 and "Review 58" in tab.source.cget("text")
         assert "Transfer" in tab.grid.cget("displaycolumns")
         tab.filters.choose(Finding="RC >1")
-        assert len(tab.drawn) == 69
+        assert len(tab.drawn) == 70
         tab.show.set(run_checks.STRENGTH)
         tab.filters.clear()
         assert "Basis" in tab.grid["displaycolumns"] and "36 MPa" in tab.words.cget("text")

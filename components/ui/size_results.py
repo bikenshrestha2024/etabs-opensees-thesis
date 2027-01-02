@@ -7,8 +7,9 @@ A use of 1 is the limit. Gravity, ESM and MRSM use the design strengths, NLTHA t
 """
 from __future__ import annotations
 
-from collections import Counter
+from collections import Counter, defaultdict
 import csv
+from functools import lru_cache
 import json
 import math
 import os
@@ -22,6 +23,7 @@ from components.validation import check_sources
 ROOT = Path(__file__).resolve().parents[2]
 QUEUE = "OutriggerBeams/T3/Nonlinear_M0_M6"
 FOLDER = ROOT / "docs/validation/20261231_FINAL_RUNS/QuickResults/Sizes"
+AUDITS = ROOT / "docs/validation/20261231_MEMBER_DETAILS/Tables"
 REPORT = ROOT / "REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/FINAL_RUNS/EARTHQUAKE_SETS"
 NAME = "Size_Results_M0-M6"
 TABLES = "Sizes", "Response", "Checks", "Linear"
@@ -161,6 +163,133 @@ def _ambiguous(data):
 def _unique_responses(data):
     ambiguous = _ambiguous(data)
     return {r["run"]: r for r in data.get("Response", ()) if r.get("run") not in ambiguous}
+
+
+def _cover_flags(row, clocks, covers):
+    """Return flagged segments or None for missing, duplicate or mismatched compact audits."""
+    from components.nonlinear_time_history import peak_window
+    from components.ui.member_details_tab import label
+
+    try:
+        layout, event, way, part = row["layout"], row["event"], row["direction"], int(row["part"])
+        if (part < 1 or layout not in LAYOUTS or row["bars"] not in ("new", "earlier")
+                or row["run"] != f"OutriggerBeamsT3_{layout}_{event.replace(' ', '-')}_{way}_ULS_{part}"):
+            return None
+        start, length = peak_window.pieces(event, way)[part - 1]
+        name = label(dict(row, orientation=way, part=part))
+        clock, = clocks
+        if (clock["crosscheck"] != "Matched" or (number(row["start_s"]), number(row["length_s"])) != (start, length)
+                or abs(number(clock["duration"]) - length) > 1e-7
+                or any(r["run"] != name or r["schedule"] != bar_name(row["bars"]) for r in [clock, *covers])):
+            return None
+        # Clock_Audit keeps the signed peaks. Response rounds to 0.1 mm, 0.001 s and 1 kN.
+        for axis in "XY":
+            if (abs(abs(number(clock[axis + "_roof"])) - number(row[f"top_{axis}_mm"])) > .050001
+                    or abs(number(clock[axis + "_t"]) - number(row[f"top_{axis}_at_s"])) > .000501
+                    or abs(abs(number(clock[axis + "_shear"])) - number(row[f"base_shear_{axis}_kN"])) > .500001):
+                return None
+        if len(covers) != 2 or {r["kind"]: int(r["segments"]) for r in covers} != {"Beam": 3300, "Column": 450}:
+            return None
+        flags = []
+        for r in covers:
+            ratio, flagged, at = number(r["ratio"]), int(r["flagged"]), number(r["at"])
+            if (not 0 <= at <= length + 1e-6 or ratio < 0 or number(r["limit"]) != .006
+                    or abs(number(r["strain"]) / .006 - ratio) > 1e-8 or flagged < 0 or (ratio >= 1) != bool(flagged)):
+                return None
+            if flagged:
+                if not 0 <= number(r["first"]) <= at:
+                    return None
+                flags.append(f"{r['kind']} {r['member']} S{r['storey']} cover {ratio:.5f}")
+        return flags
+    except (IndexError, KeyError, TypeError, ValueError):
+        return None
+
+
+def _review_rows(data, clocks, covers, references):
+    """Keep member-cover flags and the verified page diagnostics separate from deciding checks."""
+    from components.ui.member_details_tab import label
+
+    def grouped(rows):
+        groups = defaultdict(list)
+        for item in rows:
+            groups[item.get("run")].append(item)
+        return groups
+
+    times, members, pages = map(grouped, (clocks, covers, references))
+    found = {}
+    for key, row in _unique_responses(data).items():
+        if not str(row["part"]).isdigit():
+            continue
+        name = label(dict(row, orientation=row["direction"], part=int(row["part"])))
+        flags = _cover_flags(row, times[name], members[name])
+        refs = pages[key]
+        flagged = sum(r["use"] > 1 for r in refs)
+        high = sum(r.get("Finding", "").endswith(">1") for r in refs)
+        missing = sum(r["use"] < 0 or (r["use"] > 1 and r.get("Finding") in (None, "No match")) for r in refs)
+        found[key] = row, flags, flagged, high, missing, bool(refs)
+    return found
+
+
+def _review_stamp():
+    from components.ui import run_checks
+
+    files = (FOLDER / "Response.csv", FOLDER / "Checks.csv", FOLDER.parent / "Runs",
+             AUDITS / "Cover_Audit.csv", AUDITS / "Clock_Audit.csv",
+             run_checks.EVIDENCE / "Manifest.json", run_checks.EVIDENCE / "Reviewed.csv")
+    return tuple((p, p.stat().st_mtime_ns if p.exists() else None) for p in files)
+
+
+@lru_cache(maxsize=1)
+def _review_index(stamp):
+    """The two tabs share one cached index of the tracked summaries, never the raw histories."""
+    from components.ui import run_checks
+
+    data = {k: _rows(FOLDER / f"{k}.csv") for k in ("Response", "Checks")}
+    refs = run_checks._references(data, FOLDER.parent / "Runs")
+    return _review_rows(data, _rows(AUDITS / "Clock_Audit.csv"), _rows(AUDITS / "Cover_Audit.csv"), refs)
+
+
+def _review_notice(rows, index):
+    """Show only the selected rows. An unverified interval cannot inherit a published result."""
+    flags, unknown, flagged, high, gaps, pages = [], 0, 0, 0, 0, 0
+    for row in rows:
+        item = index.get(row.get("run"))
+        if not item or row != item[0]:
+            unknown += 1
+            continue
+        _, cover, refs, above, missing, page = item
+        unknown += cover is None
+        flags.extend(cover or ())
+        flagged += refs
+        high += above
+        gaps += missing
+        pages += page
+    parts = []
+    if flags:
+        parts.append(", ".join(flags) if len(rows) == 1 else f"{len(flags)} cover flag{'s' if len(flags) != 1 else ''}")
+    if unknown:
+        parts.append(f"{unknown} cover audit{'s' if unknown != 1 else ''} unmatched")
+    if flagged:
+        parts.append(f"{flagged} reference{'s' if flagged != 1 else ''} >1")
+    if high:
+        parts.append(f"{high} diagnostic{'s' if high != 1 else ''} >1")
+    if gaps:
+        parts.append(f"{gaps} unmatched reference{'s' if gaps != 1 else ''}")
+    if pages < len(rows):
+        parts.append("reference page missing" if len(rows) == 1 else f"{pages}/{len(rows)} reference pages")
+    return " · ".join(parts)
+
+
+def _results_line(data, earthquake, index):
+    selected = _chosen(data, earthquake)
+    subset = dict(data, Response=selected, _ambiguous_runs=_ambiguous(data))
+    status, words = sentence(by_run(subset))
+    if status == "PASS":
+        words = "Deciding checks inside limits."
+    warning = _review_notice(selected, {k: item for k, item in index.items() if k not in subset["_ambiguous_runs"]})
+    if warning:
+        words += " Review " + warning + "."
+    return f"{len(selected)} of {RUNS} short runs selected. {words}", RED if status == "FAIL" else "#865600" if warning else "#09576b"
 
 
 def _set(row):
@@ -528,9 +657,11 @@ class SizeResults:
     def open(self):
         """Read the tables when the tab is seen, and again when a run was added. [REF docs/source/components/ui/size_results.py.md]"""
         place = folder(self.outputs)
-        stamp = place, *((place / f"{n}.csv").stat().st_mtime_ns if (place / f"{n}.csv").is_file() else 0 for n in TABLES)
+        reviews = _review_stamp()
+        stamp = place, reviews, *((place / f"{n}.csv").stat().st_mtime_ns if (place / f"{n}.csv").is_file() else 0 for n in TABLES)
         if stamp != self.seen:
             self.seen, self.data = stamp, read(place)
+            self.reviews = _review_index(reviews)
             self.filters.offer([dict(Layout=r["layout"], Earthquake=r["event"], Direction=r["direction"], Bars=bar_name(r.get("bars"))) for r in self.data["Response"]])
             self.show()
 
@@ -564,7 +695,11 @@ class SizeResults:
         words = [self.filters.value(name) for name in ("Earthquake", "Direction") if self.filters.value(name) != table_filters.ALL]
         earthquake, data = " ".join(words) or ALL, only(self.data, self.filters.value("Layout"), self.filters.value("Bars"))
         mixed = view in VIEWS[1:3] and earthquake == ALL and data is self.data
-        self.line.configure(text=summary(self.data) + (" The layouts have different finished runs, so compare them within one earthquake." if mixed else " Short intervals in one direction, no design approval."))
+        if view == VIEWS[3] or view in METHODS:
+            self.line.configure(text="Gravity, ESM and MRSM use the latest bars. See NLTHA views for interval reviews.", foreground="#09576b")
+        else:
+            line, colour = _results_line(data, earthquake, self.reviews)
+            self.line.configure(text=line + (" Compare layouts within one earthquake." if mixed else " Short intervals only, no design approval."), foreground=colour)
         heads, rows = table(data, view, earthquake)
         self.grid.delete(*self.grid.get_children())
         self.names, found = {}, {}

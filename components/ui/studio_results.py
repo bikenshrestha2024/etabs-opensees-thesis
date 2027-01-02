@@ -30,6 +30,9 @@ _STUDY = "STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050"
 _SHARED = (
     ("FINAL_RUNS/EARTHQUAKE_SETS/Size_Results_M0-M6", "Trial 3 · Combined results", "Short intervals · check reinforcement by run"),
     ("FINAL_RUNS/EARTHQUAKE_SETS/Chi_Chi_M0-M6", "Trial 3 · Chi-Chi", "Earlier YX and revised XY reinforcement"),
+    ("FINAL_RUNS/EARTHQUAKE_SETS/Northridge_M0-M6", "Trial 3 · Northridge", "Earlier YX M0–M4 · all others revised"),
+    ("FINAL_RUNS/EARTHQUAKE_SETS/Hector_Mine_M0-M6", "Trial 3 · Hector Mine", "Revised bars · available intervals only"),
+    ("MEMBER_DETAILS/Member_Details_M0-M6", "Trial 3 · Member details", "Current bars · recorded schedule per run"),
     ("REVIEW_63/Trial3_Review63", "Review 63 · All seven layouts", "Seven XY intervals · confined interaction and joint bounds"),
     ("REVIEW_62/Trial3_Review62", "Review 62 · Interaction and joints", "Five intervals · restraint assumptions and joint bounds"),
     ("REVIEW_61/Trial3_Review61", "Review 61 · Five completed windows", "Design and confined comparisons · linked wall forces"),

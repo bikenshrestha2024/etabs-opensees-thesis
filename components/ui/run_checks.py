@@ -101,12 +101,12 @@ def _verified(name, folder=None):
     return []
 
 
-def column_evidence(data):
+def column_evidence(data, *, recorded=None):
     """Match the fine axial histories to a unique published sample, installation and interval. [REF docs/source/components/ui/run_checks.py.md]"""
     runs = size_results._unique_responses(data)
     samples, saved = {}, {}
     for group, items in ((samples, (r for r in data["Checks"] if r["check"] == "axial_use")),
-                         (saved, _verified("Columns.csv"))):
+                         (saved, _verified("Columns.csv") if recorded is None else recorded)):
         for row in items:
             key = row.get("run")
             group[key] = row if key not in group else None

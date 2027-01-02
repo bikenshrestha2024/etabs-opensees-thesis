@@ -38,3 +38,5 @@ Review 62 adds one Office pair to the shared catalogue in both Studios. The exis
 ## Review 63
 
 Both catalogues include the shared seven-window comparison. The M1 and M3 reports require the corresponding verified Critical job and model.
+
+The shared report list also includes both Office formats for Northridge, Hector Mine and member details. The schedules can differ by run. Check the published interval and installed reinforcement before comparing layouts.

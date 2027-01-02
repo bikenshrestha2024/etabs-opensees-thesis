@@ -9,3 +9,5 @@ The signed wall channels preserve force signs through the balance check. Each pi
 The column comparison uses 0.80 times the project concentric resistance. The brace comparison measures deformation beyond its own buckling or yield threshold. Coupling shear and rotation use the accepted histories. Coupling transfer uses the shorter sampled member history, preserving concurrent V, N and M. No interpolation or summation of independent maxima is used. A missing match does not count as a pass.
 
 Run the command in the results guide on the completed archive. Use the reviewed snapshots with the matching publication. Do not overwrite a live solver folder.
+
+Use `--prior <Evidence>` with a separate target to extend a verified snapshot. The old pages, signed cut receipts, layouts, schedules, column samples and unique location counts must still match. Only previously unreviewed intervals require a history replay. A changed or incomplete snapshot stops the incremental review.

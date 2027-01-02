@@ -153,12 +153,16 @@ def checks(path):
             run.update(highest_use="", highest_check="Incomplete checks", deciding="")
         elif use is not None:
             run["highest_use"] = round(use, 5 if abs(use - 1) < .005 else 2)
-    for r in size_results.read(Path(path).parent)["Response"]:
+    responses = size_results.read(Path(path).parent)
+    unique = size_results._unique_responses(responses)
+    for r in responses["Response"]:
         try:
             run = found.get((r["layout"], r["event"], r["direction"], int(r["part"])))
         except (TypeError, ValueError, KeyError):
             continue
         if run:
+            if r.get("run") in unique:
+                run["_response"] = r
             for field in ("drift_X_percent", "drift_Y_percent"):
                 drift = size_results.number(r.get(field))
                 if drift is not None:
@@ -173,6 +177,25 @@ def explained(done):
         return ""
     near = abs(use - 1) < .005                                                # 1.00004 is a failure and must not read as 1.00
     return f"{done['highest_check']} = {use:.{5 if near else 2}f}. {'FAIL' if use > 1 else 'PASS'}, because {100 * use:.{3 if near else 0}f} % of the limit is reached. {words}"
+
+
+def _queue_meaning(row, done, bars):
+    """The governing screen and a separate review notice for the exact finished selection."""
+    if not row or row["state"] != "DONE":
+        return "", "#0b5563"
+    response = done.get("_response", {})
+    if (response.get("run") == row["name"] and size_results.bar_name(response.get("bars")) == bars
+            and (response.get("layout"), response.get("event"), response.get("direction"), response.get("part")) ==
+            (row["layout"], row["event"], row["orientation"], str(row["part"]))
+            and size_results.number(response.get("length_s")) == row.get("length_s")):
+        warning = size_results._review_notice([response], size_results._review_index(size_results._review_stamp()))
+    else:
+        warning = "Cover and references unverified for this interval and schedule"
+    text = explained(done)
+    if warning:
+        text = f"Review {warning}. {text}"
+    failed = done.get("above") or (size_results.number(done.get("highest_use")) or 0) > 1
+    return text, size_results.RED if failed else "#865600" if warning else "#0b5563"
 
 
 def shown(row, event="", direction="", layout="", show="", bars="", have=""):
@@ -418,7 +441,7 @@ def envelope(values, columns):
 
 
 @lru_cache(maxsize=16)
-def _verified_acceleration(path, stamp, metadata):
+def _verified_acceleration(path, metadata):
     from tools.verify_matched_waveforms import read_checked_matched
 
     checked, values = read_checked_matched(path, dict(metadata))
@@ -428,18 +451,18 @@ def _verified_acceleration(path, stamp, metadata):
 
 
 def acceleration(path, record=None):
-    """Registered acceleration in g, cached by file version and source metadata. [REF docs/source/components/ui/run_queue.py.md]"""
-    from components.ui.trial_sizes import _stamp
+    """Acceleration in g. Verify the bytes before reusing a registered trace. [REF docs/source/components/ui/run_queue.py.md]"""
 
     path = Path(path)
     if record is None:
         record, = (r for r in register_rows().values() if r["source_filename"] == path.name)
-    return _verified_acceleration(path, _stamp(path), tuple(record.items()))
+    if sha256(path.read_bytes()).hexdigest() != record["matched_sha256"]:
+        raise ValueError("Registered waveform mismatch")
+    return _verified_acceleration(path, tuple(record.items()))
 
 
 def _waveforms(outputs, row, pair):
     """Use a registered preview until preparation. Once prepared, only the selected configuration can supply records."""
-    from components.ui.trial_sizes import _stamp
     from tools.verify_matched_waveforms import CHECKOUT_COMPONENT_FILENAMES, CHECKOUT_EVENT_FOLDERS
 
     root = outputs / QUEUE
@@ -452,7 +475,8 @@ def _waveforms(outputs, row, pair):
         if row["name"] != "OutriggerBeamsT3_" + suffix:
             raise ValueError("Unexpected planned job")
         matrix = outputs / "Study42/Trials/Matrix.json"
-        _, jobs = _setup(matrix, _stamp(matrix))
+        # Different editions of a plan can have the same size and Windows timestamp.
+        jobs = json.loads(matrix.read_bytes())
         job, = (j for j in jobs if j["id"] == "L5R40_" + suffix)
         if job["study"] != "L5R40":
             raise ValueError("Unexpected motion study")
@@ -480,11 +504,6 @@ def _waveforms(outputs, row, pair):
     return [acceleration(path, record) for path, record in zip(paths, pair, strict=True)]
 
 
-@lru_cache(maxsize=64)
-def _same_record(path, digest, stamp):
-    return sha256(Path(path).read_bytes()).hexdigest() == digest
-
-
 def record_files(root, row, pair):
     """The two matched records of a run, or None. A waiting run has no files yet, so the other runs of its queue name the folder.
     Only a file with the registered sha256 is used. [REF docs/source/components/ui/run_queue.py.md]"""
@@ -498,7 +517,7 @@ def record_files(root, row, pair):
                 continue
             seen.add(folder)
             files = [folder / x["source_filename"] for x in pair]
-            if all(_same_record(f, x["matched_sha256"], f.stat().st_mtime_ns) for f, x in zip(files, pair)):
+            if all(sha256(f.read_bytes()).hexdigest() == x["matched_sha256"] for f, x in zip(files, pair)):
                 return files
         except (OSError, ValueError, KeyError, TypeError):
             continue
@@ -812,7 +831,9 @@ class RunQueue:
         """Fill the data list and the drawing for the selected run. [REF docs/source/components/ui/run_queue.py.md]"""
         r = self.focus()
         rows = []
-        self.meaning.configure(text=explained(self.pages.get((r["layout"], r["event"], r["orientation"], r["part"]), {})) if r else "")
+        done = self.pages.get((r["layout"], r["event"], r["orientation"], r["part"]), {}) if r else {}
+        words, colour = _queue_meaning(r, done, self.bar_sets.get(r["name"]) if r else None)
+        self.meaning.configure(text=words, foreground=colour)
         if r:
             rows = earthquake_rows(r["event"], r["orientation"], r["part"], planned=r["state"] in ("WAITING", "REMOVED")) + work_rows(self.root, r["name"])
             folder = data_folder(r.get("root", self.root), r)

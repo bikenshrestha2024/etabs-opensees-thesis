@@ -80,3 +80,5 @@ Trial 3 reduces 330 beams on storeys 14–24 to 650 × 950. The nonlinear values
 The sizing view distinguishes uniform M45, the assumed 36 MPa plain material, the 50 MPa cube limit and the six-leg schedule. Values near unity show six decimals. The cap-truss summary must agree with the indexed roof row. Review 61 opens indexed, digest-checked files only.
 
 **Installed cores** uses the indexed UniformGrade61 table. The displayed material ranges require complete records for M0 through M6. The report distinguishes assignment from response completion.
+
+The final sizes panel opens the selected layout’s geometry or its separate Revit member data folder. The member data IFC carries current and earlier schedule information. The viewer identifies the file and reports a missing supplement even if the geometry exists.

@@ -103,7 +103,7 @@ def _forces(data, idx, group, info, full, gate):
     return ts, sample, tf, fine
 
 
-def _one(base, record, published):
+def _one(base, record, published, prior=None):
     name = record["run"]
     _check(re.fullmatch(r"OutriggerBeamsT3_M[0-6]_[A-Za-z0-9-]+_(?:XY|YX)_ULS_[1-9][0-9]*", name), "Unrecognized run name")
     top, = (base / s / "Runs" / name for s in ("Critical", "Nonlinear_M0_M6") if (base / s / "Runs" / name / "Finished.json").is_file())
@@ -119,6 +119,11 @@ def _one(base, record, published):
            and math.isclose(plan["duration_s"], float(record["length_s"]), abs_tol=1e-7),
            "Run, motion, interval or core identity differs")
     case = top / done["run"]
+    if prior is not None:
+        _check(job["model_sha256"] == prior["model_sha256"] and
+               config["expected_reinforcement_sha256"] == prior["design_sha256"] and
+               prior["n_fine"] == str(done["gate"]["accepted_states"]), "Prior column identity differs")
+        return prior
     data = case / "NONLINEAR_RC" / plan["orientation"]
     end = _read(case / "Completed.json", done["completed_sha256"])
     design = _read(case / "Reinforcement_Design.json", config["expected_reinforcement_sha256"])
@@ -152,7 +157,7 @@ def _one(base, record, published):
                 **peak("fine", m, tf[k], fine[k, m]), **peak("reference", b, tf[h], fine[h, b]))
 
 
-def replay(outputs, sizes):
+def replay(outputs, sizes, *, verified=None):
     """Return a row per published case. [REF docs/validation/20261231_FINAL_RUNS/column_runs.py]"""
     base = Path(outputs) / "OutriggerBeams" / "T3"
     records = _rows(Path(sizes) / "Response.csv")
@@ -160,4 +165,6 @@ def replay(outputs, sizes):
     held = {r["run"]: r for r in checks}
     _check(len(records) == len(checks) == len(held) and set(held) == {r["run"] for r in records} and bool(held),
            "Ambiguous run identities")
-    return [_one(base, record, held[record["run"]]) for record in records]
+    previous = verified or {}
+    _check(previous.keys() <= held.keys(), "Unmatched previous columns")
+    return [_one(base, record, held[record["run"]], previous.get(record["run"])) for record in records]

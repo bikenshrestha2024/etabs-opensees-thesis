@@ -455,19 +455,61 @@ def _write(folder, name, records):
     return _digest(path)
 
 
-def build(queue, pages, target):
+def _reuse(prior, data, selected):
+    """Reuse only whole, verified sets matching the current pages and installed schedules."""
+    from components.ui import run_checks
+
+    if prior is None:
+        return [], [], [], {}, {}
+    manifest = prior / "Manifest.json"
+    _require(manifest.is_file(), "missing prior manifest")
+    snapshot = _read(manifest)
+    runs = snapshot["runs"]
+    _require(runs and runs.keys() <= selected.keys(), "unmatched prior run")
+    tables = [run_checks._verified(f + ".csv", prior) for f in ("Reviewed", "Piers", "Coupling", "Columns")]
+    _require(all(tables) and snapshot == _read(manifest), "prior snapshot changed or incomplete")
+    reviewed, piers, beams, axial = tables
+    flags = [r.copy() for name in runs for r in selected[name]]
+    _require(len(flags) == len(reviewed) == len({(r["run"], r["key"]) for r in flags}), "prior comparisons")
+    for ref in run_checks._attach(flags, reviewed):
+        info = runs[ref["run"]]
+        _require("review" in ref and info["bars"] == ref["Bars"] and
+                 all(info[k] == ref[k] for k in ("model", "page", "archive")), "prior reference changed")
+    for group, key, n in ((piers, "pier", 225), (beams, "beam", 100)):
+        members = {name: set() for name in runs}
+        for row in group:
+            _require(row["run"] in runs and row[key], "unknown prior member")
+            members[row["run"]].add(row[key])
+        _require(len(group) == n * len(runs) and all(len(ids) == n for ids in members.values()), "prior member count")
+    columns = {r["run"]: r for r in run_checks.column_evidence(data, recorded=axial)}
+    _require(len(columns) == len(axial) and runs.keys() <= columns.keys(), "prior column sample")
+    return reviewed, piers, beams, runs, columns
+
+
+def build(queue, pages, target, *, prior=None):
     """Use only closed, published intervals. [REF docs/validation/20261231_FINAL_RUNS/README.md]"""
     from components.ui import size_results, run_checks
     from column_replay import replay
 
     selected = {}
-    refs = run_checks._references(size_results.read(pages / "Sizes"), pages / "Runs")
+    data = size_results.read(pages / "Sizes")
+    refs = run_checks._references(data, pages / "Runs")
     for ref in refs:
         if ref["use"] > 1:
             selected.setdefault(ref["run"], []).append(ref)
     _require(selected, "no matching references")
-    reviewed, piers, beams, provenance = [], [], [], {}
+    _require(prior is None or prior.resolve() != target.resolve(), "stage separately from prior snapshot")
+    reviewed, piers, beams, provenance, previous = _reuse(prior, data, selected)
     for name, flags in sorted(selected.items()):
+        if name in provenance:
+            info = provenance[name]
+            _require(re.fullmatch(r"OutriggerBeamsT3_M[0-6]_[A-Za-z0-9-]+_(XY|YX)_ULS_[0-9]+", name),
+                     "prior case name")
+            done = _read(queue / "Runs" / name / "Finished.json")
+            _require((info["identity"], info["members"], info["cuts"], info["states"]) ==
+                     (done["identity_sha256"], done["member_sha256"], done["cuts"]["data_sha256"],
+                      done["gate"]["accepted_states"]), "prior completion receipt")
+            continue
         folder, info = _verified_case(queue, name, flags)
         walls, headers = [], []
         matched = _wall_evidence(folder, flags, walls) | _other_evidence(folder, flags, headers)
@@ -482,7 +524,7 @@ def build(queue, pages, target):
             reviewed.append(row | checked)
         piers.extend(dict(run=name, **row) for row in walls)
         beams.extend(headers)
-    columns = replay(queue.resolve().parents[2], pages / "Sizes")
+    columns = replay(queue.resolve().parents[2], pages / "Sizes", verified=previous)
     target.mkdir(parents=True, exist_ok=True)
     hashes = {name: _write(target, name, records) for name, records in
               (("Reviewed.csv", reviewed), ("Piers.csv", piers), ("Coupling.csv", beams), ("Columns.csv", columns))}
@@ -496,6 +538,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Review saved, published Trial 3 histories without running a solver.")
     parser.add_argument("queue", type=Path)
     parser.add_argument("target", type=Path)
+    parser.add_argument("--prior", type=Path, help="Verified evidence to carry forward into a separate target")
     here = Path(__file__).resolve().parent
     arguments = parser.parse_args()
-    print(build(arguments.queue, here / "QuickResults", arguments.target))
+    print(build(arguments.queue, here / "QuickResults", arguments.target, prior=arguments.prior))

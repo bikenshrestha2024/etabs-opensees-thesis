@@ -8,6 +8,31 @@ import pytest
 from components.ui import damper_review as review
 
 
+def test_revit_member_data_is_layout_specific_and_never_falls_back_to_geometry(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    revit = tmp_path / "OutriggerBeams/T3/Revit"
+    supplemental = revit / "Member_data"
+    supplemental.mkdir(parents=True)
+    opened, messages = [], []
+    monkeypatch.setattr(review.os, "startfile", opened.append, raising=False)
+    monkeypatch.setattr(review.subprocess, "Popen", lambda *a, **k: pytest.fail("IFC must not start a Studio"))
+    panel = SimpleNamespace(outputs=tmp_path)
+    notice = SimpleNamespace(configure=lambda **k: messages.append(k["text"]))
+    for i in range(7):
+        layout = f"M{i}"
+        geometry = revit / f"T3_{layout}.ifc"
+        geometry.touch()
+        target = supplemental / f"T3_{layout}_data.ifc"
+        review.ReviewPanel._open_model(panel, layout, "Revit · member data", notice)
+        assert len(opened) == 2 * i and target.name in messages[-1] and "unavailable" in messages[-1]
+        target.touch()
+        review.ReviewPanel._open_model(panel, layout, "Revit · member data", notice)
+        assert opened[-1] == str(supplemental) and target.name in messages[-1] and "unavailable" not in messages[-1]
+        review.ReviewPanel._open_model(panel, layout, "Revit", notice)
+        assert opened[-1] == str(revit) and geometry.name in messages[-1]
+
+
 def test_full_record_drivers_are_separate_and_indexed(tmp_path):
     """The elastic model ranks whole layouts and must not overwrite NLTHA peaks."""
     folder = _files(tmp_path, lambda s, m: None)

@@ -8,7 +8,7 @@ A size is kept when no check of gravity, ESM, MRSM and of the finished runs is o
 """
 from __future__ import annotations
 
-from collections import Counter
+from collections import Counter, defaultdict
 import csv
 import json
 from pathlib import Path
@@ -436,6 +436,138 @@ def _path_word(w, paths, covered, total, columns):
                "Fine axial samples add no simultaneous bending data between saved frame states. Retain the sampled biaxial check.")
 
 
+def _interval_review(data, refs, piers, beams):
+    """Independent location peaks. Restrict each axis to the complete installed pier set."""
+    checks = shown._review_rows(data, shown._rows(shown.AUDITS / "Clock_Audit.csv"),
+                                shown._rows(shown.AUDITS / "Cover_Audit.csv"), refs)
+    walls, links = defaultdict(list), defaultdict(list)
+    for p in piers:
+        walls[p["run"]].append(p)
+    for b in beams:
+        links[b["run"]].append(b)
+    for r in data["Response"]:
+        key = r["run"]
+        row = {k: r[k] for k in ("layout", "event", "direction", "part")}
+        row["bars"] = shown.bar_name(r["bars"])
+        flags = checks[key][1] if key in checks else None
+        row["cover"] = "Unmatched" if flags is None else ", ".join(flags) or "No crossing"
+        if key in checks:
+            for axis, n in (("X", 150), ("Y", 75)):
+                group = [p for p in walls[key] if p["pier"].startswith(axis)]
+                if len(group) == len({p["pier"] for p in group}) == n:
+                    peak = max(group, key=lambda p: float(p["rc_ratio"]))
+                    row.update({axis + k: peak[k] for k in ("pier", "storey", "rc_ratio", "rc_time_s")})
+                    row[axis + "above"] = sum(float(p["rc_ratio"]) > 1 for p in group)
+            if len(walls[key]) == 225 and "Xpier" in row and "Ypier" in row:
+                plate = max(walls[key], key=lambda p: float(p["plate_ratio"]))
+                row.update({k: plate[k] for k in ("pier", "plate_ratio", "plate_time_s")})
+            if len(links[key]) == len({b["beam"] for b in links[key]}) == 100:
+                peak = max(links[key], key=lambda b: float(b["ratio"]))
+                row.update({k: peak[k] for k in ("beam", "storey", "ratio", "time_s")})
+                row["above"] = sum(float(b["ratio"]) > 1 for b in links[key])
+        yield row
+
+
+def _interval_sheet(book, rows):
+    fields = [("layout", "Layout", 10, "text"), ("event", "Motion", 18, "text"),
+              ("direction", "Pair", 8, "text"), ("part", "Part", 8, "int"),
+              ("bars", "Bars", 12, "text"), ("cover", "Frame cover at cutoff", 35, "text")]
+    for a in "XY":
+        fields.extend([(a + "pier", a + " pier", 26, "text"), (a + "storey", a + " storey", 10, "int"),
+                       (a + "rc_ratio", a + " net RC", 14, "ratio"), (a + "rc_time_s", a + " time (s)", 13, "num"),
+                       (a + "above", a + " piers >1", 12, "int")])
+    fields.extend([("pier", "Plate pier", 26, "text"), ("plate_ratio", "Plate N-M-V", 14, "ratio"),
+                   ("plate_time_s", "Plate time (s)", 14, "num"), ("beam", "Coupling ID", 12, "text"),
+                   ("storey", "Storey", 10, "int"), ("ratio", "Transfer / Vn", 16, "ratio"),
+                   ("time_s", "Transfer time (s)", 15, "num"), ("above", "Beams >1", 12, "int")])
+    _review_sheet(book, "Interval review", "Review by interval and wall direction",
+                  "Independent peaks in local seconds. Blank = no matched set. X and Y identify walls, not the record order.",
+                  fields, rows, 32)
+
+
+def _repeat_locations(piers, beams):
+    """Count a location at most once per interval for each supplemental comparison."""
+    overview = []
+    for label, source, tag, ratio, when in (
+            ("Net RC", piers, "pier", "rc_ratio", "rc_time_s"),
+            ("Plate N-M-V", piers, "pier", "plate_ratio", "plate_time_s"),
+            ("Transfer / Vn", beams, "beam", "ratio", "time_s")):
+        places = defaultdict(dict)
+        for r in source:
+            group = places[r[tag], r["storey"]]
+            if r["run"] in group:
+                raise ValueError("Duplicate location in one interval")
+            group[r["run"]] = r
+        for (member, storey), cases in places.items():
+            high = [r for r in cases.values() if float(r[ratio]) > 1]
+            if not high:
+                continue
+            peak = max(high, key=lambda r: float(r[ratio]))
+            counts = Counter(r["bars_used"] for r in cases.values())
+            flags = Counter(r["bars_used"] for r in high)
+            overview.append(dict(kind=label, member=member, storey=storey, over=len(high), total=len(cases),
+                                 earlier=flags["earlier"], first=counts["earlier"], latest=flags["latest"],
+                                 second=counts["latest"], peak=float(peak[ratio]), time=peak[when],
+                                 layout=peak["layout"], event=peak["event"], way=peak["direction"],
+                                 part=peak["part"], bars=peak["bars_used"]))
+    return sorted(overview, key=lambda r: (r["kind"], -r["over"], -r["peak"], r["member"]))
+
+
+def _repeat_sheet(book, rows):
+    _review_sheet(book, "Repeated locations", "Where a diagnostic exceeds unity",
+                  "One count per location per interval. The two schedules cover different motions. Peaks use local seconds.",
+                  [("kind", "Comparison", 18, "text"), ("member", "Object", 26, "text"), ("storey", "Storey", 10, "int"),
+                   ("over", "Above 1", 10, "int"), ("total", "Matched", 10, "int"), ("earlier", "Earlier >1", 12, "int"),
+                   ("first", "Earlier total", 12, "int"), ("latest", "Latest >1", 12, "int"), ("second", "Latest total", 12, "int"),
+                   ("peak", "Peak ratio", 15, "ratio"), ("time", "Local s", 14, "num"), ("layout", "Layout", 10, "text"),
+                   ("event", "Motion", 18, "text"), ("way", "Pair", 9, "text"), ("part", "Part", 8, "int"),
+                   ("bars", "Peak bars", 11, "text")], rows, 24)
+
+
+def _interval_word(w, rows, repeated):
+    def case(r):
+        return f"{r['layout']} {r['event']} {r['direction']} · {r['part']}"
+
+    cover = [(case(r), r["bars"], r["cover"]) for r in rows if r["cover"] != "No crossing"]
+    if cover:
+        w.doc.add_heading("Frame cover review", 1).paragraph_format.page_break_before = True
+        w.text("The ratio uses the model’s unconfined cover cutoff of 0.006. The confined core has its own "
+               "strain limit. Check local damage and bar restraint wherever the cover cutoff was reached. "
+               "Unmatched means the installed schedule and response could not be confirmed together.")
+        w.table("Cover crossings and missing audits", ("Interval", "Bars", "Member and cover ratio"),
+                cover, (2.45, 1.0, 3.65), (0, 1, 2))
+    if repeated:
+        w.heading("Locations to review first")
+        w.text("The table ranks locations by the number of intervals above unity, then by the peak ratio. "
+               "Each row counts a given object once per interval. The earlier and latest bar schedules cover "
+               "different motions. The workbook lists every flagged location in Repeated locations.")
+        example = []
+        for kind in sorted({r["kind"] for r in repeated}):
+            found = [r for r in repeated if r["kind"] == kind]
+            for r in found[:2]:
+                example.append((kind, r["member"], str(r["storey"]), f"{r['earlier']}/{r['first']}",
+                                f"{r['latest']}/{r['second']}", f"{r['peak']:.5f}"))
+        w.table("Two most frequent locations per comparison", ("Comparison", "Object", "Storey", "Earlier", "Latest", "Peak"),
+                example, (1.3, 2.15, .62, .92, .92, .92), (0, 1))
+        everywhere = sum(r["kind"] == "Transfer / Vn" and r["over"] == r["total"] for r in repeated)
+        w.text(f"At {everywhere} coupling beam locations, the sampled transfer comparison exceeds unity in "
+               "every matched interval. Review the simultaneous shear, axial force and moment at the wall face "
+               "and the development of the diagonals. Rotation alone cannot verify that load path.")
+        w.text("At the wall, verify how the two concrete leaves transfer load to the steel plate through "
+               "the studs, splices and anchorage. Keep the net concrete and plate interaction checks separate.")
+    matched = [r for r in rows if "plate_ratio" in r and "ratio" in r]
+    if not matched:
+        return
+    w.doc.add_heading("Review by interval and wall direction", 1).paragraph_format.page_break_before = True
+    w.text(f"{len(matched)} of {len(rows)} intervals have both location sets. The X and Y columns show the highest net RC "
+           "ratio and its storey among 150 X piers and 75 Y piers. Plate interaction and sampled coupling transfer "
+           "have independent peaks. See Interval review in Excel for locations, counts and times.")
+    w.table("Location checks by interval", ("Layout, motion and part", "Bars", "X net RC", "Y net RC", "Plate N-M-V", "Transfer / Vn"),
+            [(case(r), r["bars"], *(f"{float(r[a+'rc_ratio']):.5f} S{r[a+'storey']}" for a in "XY"),
+              f"{float(r['plate_ratio']):.5f}", f"{float(r['ratio']):.5f}") for r in matched],
+            (2.08, .78, 1.14, 1.14, .95, .95), (0, 1))
+
+
 def _detail_tables(book, above, piers, beams):
     identity = [("layout", "Layout", 10, "text"), ("event", "Motion", 16, "text"), ("direction", "Axis", 9, "text"),
                 ("part", "Part", 7, "int"), ("bars_used", "Bars", 11, "text"), ("storey", "Storey", 10, "int")]
@@ -579,12 +711,18 @@ def office(source, target):
     above = [r for r in refs if r["Result"] == "Review >1"]
     piers = run_checks._members(above, "Piers.csv", "pier", 225)
     beams = run_checks._members(above, "Coupling.csv", "beam", 100)
+    intervals = list(_interval_review(data, refs, piers, beams))
+    repeated = _repeat_locations(piers, beams)
     comparisons = list(run_checks.reference_summary(refs))
     strengths = list(_paths(data, refs))
     columns = list(run_checks.column_evidence(data))
     linked_pass = sum(bool(r.get("decided")) and r["decided"][0] <= 1 for r in above)
+    extra = sum(r["Finding"].endswith(">1") for r in above)
+    cover = sum(r["cover"] not in ("Unmatched", "No crossing") for r in intervals)
+    missing = sum(r["cover"] == "Unmatched" for r in intervals)
     note = (f"Reference pages matched {covered} of {len(data['Response'])} runs. "
-            f"{len(above)} comparisons exceed 1. {linked_pass} are within the linked project limits. Missing pages stay open.")
+            f"{len(above)} comparisons exceed 1. {linked_pass} have a linked project check within limits. "
+            f"{extra} further diagnostics exceed 1. Cover crossings in {cover} intervals, {missing} audits unmatched.")
     bars = {r["run"]: r.get("bars", "") for r in data["Response"]}
 
     class Book(_Book):
@@ -620,6 +758,9 @@ def office(source, target):
                      ("basis", "Basis", 21, "text"), ("use", "Highest D/C", 15, "ratio"), ("case", "Peak run", 28, "text"),
                      ("storey", "Storey", 10, "text"), ("location", "Object", 28, "text"), ("bars", "Bars", 12, "text"),
                      ("meaning", "Material and comparison", 64, "text"), ("key", "Project key", 27, "text")], strengths, 58)
+            _interval_sheet(self, intervals)
+            if repeated:
+                _repeat_sheet(self, repeated)
             if above:
                 _detail_tables(self, above, piers, beams)
             sheet = self.book.add_worksheet("References")
@@ -731,6 +872,7 @@ def office(source, target):
            "Plate interaction and strain maxima may come from different locations.")
     _path_word(w, strengths, covered, len(data["Response"]), columns)
     _review_word(w, above, piers, beams)
+    _interval_word(w, intervals, repeated)
     w.heading("Sources")
     w.table("Standards", ("Source", "Part", "Used for"), SOURCES, (1.6, 1.6, 2.6), (0, 1, 2))
     w.table("Clause of every check. A comparison is for information only", CLAUSES[:5], [tuple(r[k] for k in CLAUSE_KEYS[:5]) for r in check_sources.rows()], (.9, 1.5, .8, 1.7, 2.1), (0, 1, 2, 3, 4))

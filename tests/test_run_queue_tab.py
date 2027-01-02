@@ -203,6 +203,22 @@ def test_preview_rejects_wrong_jobs_stale_records_and_fallback_for_started_runs(
         rq._waveforms(tmp_path, picked, pair)
 
 
+def test_preview_cache_rechecks_bytes_when_windows_timestamps_repeat(tmp_path, monkeypatch):
+    from components.ui import trial_sizes
+    picked, matrix, job, paths = _waiting_pair(tmp_path, monkeypatch)
+    pair = rq._pair("Hector Mine", "YX")
+    monkeypatch.setattr(trial_sizes, "_stamp", lambda path: (100, 42, 42))
+    assert rq._waveforms(tmp_path, picked, pair)
+    _write(matrix, [dict(job, plan=dict(job["plan"], peak_part=2))])
+    with pytest.raises(ValueError):
+        rq._waveforms(tmp_path, picked, pair)
+    _write(matrix, [job])
+    assert rq._waveforms(tmp_path, picked, pair)
+    paths["B"].write_bytes(paths["A"].read_bytes())
+    with pytest.raises(ValueError):
+        rq._waveforms(tmp_path, picked, pair)
+
+
 def test_the_tab_fills_and_its_buttons_write_the_order(tmp_path, monkeypatch):
     tk = pytest.importorskip("tkinter")
     from tkinter import ttk
@@ -268,6 +284,22 @@ def test_the_drift_of_a_finished_run_comes_from_the_results_and_needs_no_publish
     found = rq.checks(tmp_path / "Checks.csv")
     assert (found["M0", "Loma Prieta", "XY", 1]["drift_X_percent"], found["M0", "Loma Prieta", "XY", 1]["drift_Y_percent"]) == (.8101, .9402)
     assert set(found) == {("M0", "Loma Prieta", "XY", 1)}                     # a run without member checks gets no half-filled row
+
+
+def test_selected_run_review_keeps_the_verdict_and_only_names_its_own_cover(monkeypatch):
+    selected = row("M1", "Gorkha", "XY", "DONE", length=7.5)
+    saved = dict(run=selected["name"], bars="earlier", length_s="7.5", layout="M1", event="Gorkha", direction="XY", part="1")
+    done = dict(highest_use=.77, highest_check="Beams", deciding="beam_shear_expected", above=[], _response=saved)
+    monkeypatch.setattr(rq.size_results, "_review_index", lambda stamp: {})
+    monkeypatch.setattr(rq.size_results, "_review_notice", lambda rows, index: "Beam 287" if rows == [saved] else "unknown")
+    text, colour = rq._queue_meaning(selected, done, "earlier")
+    assert "PASS" in text and "Beam 287" in text and colour == "#865600"
+    text, colour = rq._queue_meaning(selected, dict(done, highest_use=1.03, above=["beam"]), "earlier")
+    assert "FAIL" in text and "Beam 287" in text and colour == rq.size_results.RED
+    for bad in (dict(selected, name="wrong"), dict(selected, part=2), dict(selected, length_s=6.)):
+        assert "Beam 287" not in rq._queue_meaning(bad, done, "earlier")[0]
+    assert "Beam 287" not in rq._queue_meaning(selected, done, "latest")[0]
+    assert rq._queue_meaning(dict(selected, state="WAITING"), done, "earlier")[0] == ""
 
 
 def test_the_deciding_check_is_explained_with_its_own_value():

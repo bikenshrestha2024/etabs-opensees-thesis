@@ -12,6 +12,66 @@ ROOT = Path(__file__).resolve().parents[1]
 FINAL = ROOT / "docs/validation/20261231_FINAL_RUNS"
 
 
+def _cover_case():
+    row = dict(run="OutriggerBeamsT3_M1_Gorkha_XY_ULS_1", layout="M1", event="Gorkha", direction="XY", part="1",
+               start_s="41.785", length_s="7.5", bars="earlier", top_X_mm="363.0", top_Y_mm="662.6",
+               top_X_at_s="5.398", top_Y_at_s="5.355", base_shear_X_kN="60216", base_shear_Y_kN="77298")
+    clock = dict(run="M1 Gorkha XY", schedule="earlier", crosscheck="Matched", duration="7.5",
+                 X_roof="-362.98", Y_roof="-662.605", X_t="5.3975", Y_t="5.355", X_shear="60215.55", Y_shear="-77297.68")
+    beam = dict(run=clock["run"], schedule="earlier", kind="Beam", storey="13", member="287", flagged="1", first="5.26",
+                segments="3300", ratio="1.04", strain="0.00624", limit="0.006", at="5.32")
+    column = dict(beam, kind="Column", segments="450", ratio="0.25", strain="0.0015", flagged="0", first="")
+    return row, clock, [beam, column]
+
+
+def test_review_warning_requires_exact_case_time_and_schedule():
+    row, clock, covers = _cover_case()
+    assert sizes._cover_flags(row, [clock], covers) == ["Beam 287 S13 cover 1.04000"]
+    for key, value in (("run", "wrong"), ("part", "2"), ("direction", "YX"), ("bars", "new"), ("start_s", "41.78"),
+                       ("length_s", "6.5"), ("top_X_at_s", "5.2"), ("base_shear_Y_kN", "77299")):
+        assert sizes._cover_flags(dict(row, **{key: value}), [clock], covers) is None
+    for key, value in (("schedule", "latest"), ("crosscheck", "Pending"), ("duration", "7.4"), ("X_t", "nan")):
+        assert sizes._cover_flags(row, [dict(clock, **{key: value})], covers) is None
+    assert sizes._cover_flags(row, [clock, clock], covers) is None
+    for bad in (covers[:1], covers + covers[:1], [covers[0], covers[0]]):
+        assert sizes._cover_flags(row, [clock], bad) is None
+    for key, value in (("run", "M1 Gorkha YX"), ("schedule", "latest"), ("first", "8"), ("flagged", "0"), ("ratio", "nan")):
+        assert sizes._cover_flags(row, [clock], [dict(covers[0], **{key: value}), covers[1]]) is None
+
+
+def test_review_warning_filters_without_mixing_reference_counts_or_losing_failures():
+    row, clock, covers = _cover_case()
+    other = dict(row, layout="M2", run=row["run"].replace("M1", "M2"), bars="new")
+    data = dict(Response=[row, other], Checks=[], Sizes=[])
+    refs = [dict(run=other["run"], use=1.1, Finding=v) for v in ("RC >1", "Transfer >1", "Within screen", "No match")]
+    evidence = sizes._review_rows(data, [clock], covers, refs)
+    earlier = sizes.only(data, "All", "earlier")
+    text = sizes._review_notice(sizes._chosen(earlier, "Gorkha XY"), evidence)
+    assert "Beam 287 S13 cover 1.04000" in text and "reference page missing" in text and "diagnostics" not in text
+    text = sizes._review_notice([other], evidence)
+    assert "cover" in text and "4 references >1" in text and "2 diagnostics >1" in text and "1 unmatched" in text and "287" not in text
+    assert sizes._review_notice([], evidence) == ""
+    assert "287" not in sizes._review_notice([dict(row, start_s="1")], evidence)
+    text = sizes._review_notice(data["Response"], evidence)
+    assert "1 cover flag" in text and "1/2 reference pages" in text and "2 diagnostics >1" in text
+    data["Checks"] = [dict(row, member="Beams", check="beam_core", use="1.03", storey="13")]
+    text, colour = sizes._results_line(data, "Gorkha XY", evidence)
+    assert "fail" in text and "2 diagnostics >1" in text and colour == sizes.RED
+
+
+def test_review_index_is_cached_and_rechecks_manifest(monkeypatch, tmp_path):
+    from components.ui import run_checks
+    calls = []
+    monkeypatch.setattr(run_checks, "EVIDENCE", tmp_path)
+    monkeypatch.setattr(run_checks, "_references", lambda data, folder: calls.append(folder) or [])
+    for _ in range(2):
+        sizes._review_index(sizes._review_stamp())
+    assert len(calls) == 1
+    (tmp_path / "Manifest.json").write_text("{}")
+    sizes._review_index(sizes._review_stamp())
+    assert len(calls) == 2
+
+
 @pytest.fixture(scope="module")
 def script():
     spec = importlib.util.spec_from_file_location("size_report", FINAL / "size_report.py")

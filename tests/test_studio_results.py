@@ -62,7 +62,7 @@ def saved(tmp_path, monkeypatch):
 def test_verified_review_and_schedule_are_distinct_and_not_duplicated(saved):
     case, original, copy = saved
     found = tab.saved_results({"M0": case})
-    assert len(found) == len({r["path"] for r in found}) == 18
+    assert len(found) == len({r["path"] for r in found}) == 24
     for title in ("Trial 3 · Combined results", "Trial 3 · Chi-Chi"):
         assert {r["path"].suffix for r in found if title in r["title"]} == {".xlsx", ".docx"}
     assert len([r for r in found if "Review 63" in r["title"]]) == 2
@@ -72,6 +72,21 @@ def test_verified_review_and_schedule_are_distinct_and_not_duplicated(saved):
     assert len([r for r in found if "six-leg schedule" in r["title"]]) == 2
     assert len([r for r in found if "references separate" in r["basis"]]) == 2
     assert len([r for r in found if "Four-leg T3" in r["basis"]]) == 2
+
+
+@pytest.mark.parametrize("stem, title, basis", [
+    ("FINAL_RUNS/EARTHQUAKE_SETS/Northridge_M0-M6", "Northridge", "Earlier YX M0–M4 · all others revised"),
+    ("FINAL_RUNS/EARTHQUAKE_SETS/Hector_Mine_M0-M6", "Hector Mine", "Revised bars · available intervals only"),
+    ("MEMBER_DETAILS/Member_Details_M0-M6", "Member details", "Current bars · recorded schedule per run"),
+])
+def test_shared_report_pairs_use_the_indexed_files_and_name_their_schedule(saved, stem, title, basis):
+    case, _, _ = saved
+    base = tab._PUBLIC / tab._STUDY / stem
+    found = [r for r in tab.saved_results({"M0": case}) if f"Trial 3 · {title} · " in r["title"]]
+    assert {(r["path"], r["basis"]) for r in found} == {(base.with_suffix(ext), basis) for ext in (".xlsx", ".docx")}
+    base.with_suffix(".xlsx").write_bytes(b"stale")
+    paths = {r["path"] for r in tab.saved_results({"M0": case})}
+    assert base.with_suffix(".docx") in paths and base.with_suffix(".xlsx") not in paths
 
 
 def test_corrupt_local_copy_falls_back_and_changed_public_copy_is_omitted(saved):
@@ -97,7 +112,7 @@ def test_broken_window_binding_hides_both_review_formats_only(saved):
     case, original, _ = saved
     (original.parent / "M0Window60.csv").write_text("invalid")
     rows = tab.saved_results({"M0": case})
-    assert len(rows) == 16 and all(r["layout"] == tab.EVERY for r in rows)
+    assert len(rows) == 22 and all(r["layout"] == tab.EVERY for r in rows)
 
 
 def test_matching_digest_alone_does_not_make_a_valid_workbook(tmp_path):

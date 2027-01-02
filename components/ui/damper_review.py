@@ -546,7 +546,9 @@ def _final_model(outputs, layout, kind):
         raise FileNotFoundError("The outputs folder is not known")
     base = Path(outputs, "OutriggerBeams", "T3")
     path = {"OpenSeesPy Studio": base / "Studios" / f"Beam_{layout}_OpenSeesPy.osmodel",
-            "OpenSees Studio": base / "Studios" / f"Beam_{layout}_Tcl.ospj", "Revit": base / "Revit" / f"T3_{layout}.ifc"}[kind]
+            "OpenSees Studio": base / "Studios" / f"Beam_{layout}_Tcl.ospj",
+            "Revit": base / "Revit" / f"T3_{layout}.ifc",
+            "Revit · member data": base / "Revit" / "Member_data" / f"T3_{layout}_data.ifc"}[kind]
     if not path.is_file():
         raise FileNotFoundError(f"{path.name} is missing")
     return path
@@ -794,12 +796,15 @@ class ReviewPanel:
                   foreground="#8d4100", padding=(6, 0, 6, 6)).pack(anchor="w")
         models = ttk.Frame(win, padding=(6, 0, 6, 6))
         models.pack(fill="x")
-        ttk.Label(models, text="Trial 3 geometry only").pack(side="left")
+        ttk.Label(models, text="Trial 3 layout").pack(side="left")
         layout = ttk.Combobox(models, values=[f"M{i}" for i in range(7)], state="readonly", width=5)
         layout.set("M5")
         layout.pack(side="left", padx=6)
-        for kind in ("OpenSeesPy Studio", "OpenSees Studio", "Revit"):
-            ttk.Button(models, text=kind, command=lambda k=kind: self._open_model(layout.get(), k)).pack(side="left", padx=(0, 3))
+        notice = ttk.Label(win, text="Studio and Revit geometry are review copies. Revit member data shows the current schedule and earlier bars for comparison.",
+                           padding=(6, 0, 6, 4), foreground="#09576b")
+        notice.pack(anchor="w")
+        for kind in ("OpenSeesPy Studio", "OpenSees Studio", "Revit", "Revit · member data"):
+            ttk.Button(models, text=kind, command=lambda k=kind: self._open_model(layout.get(), k, notice)).pack(side="left", padx=(0, 3))
         panes = ttk.Panedwindow(win, orient="vertical")
         panes.pack(fill="both", expand=True)
         for title, columns, rows, height in (
@@ -818,17 +823,21 @@ class ReviewPanel:
                     if row[-1] != "—" and float(row[-1]) > 1:
                         grid.item(key, tags=("missing",))
 
-    def _open_model(self, layout, kind):
+    def _open_model(self, layout, kind, notice=None):
         """Open a Studio with the final sizes of one layout, or the folder with its Revit file. No command window."""
         try:
             path = _final_model(self.outputs, layout, kind)
-            if kind == "Revit":
+            if path.suffix == ".ifc":
                 os.startfile(str(path.parent))
+                if notice is not None:
+                    notice.configure(text=f"{path.name} · {kind} · Static review copy. Check the bar schedule of each run.")
                 return
             subprocess.Popen([sys.executable, "-m", "components.ui.opensees_studio", str(path), "--detach"],
                              cwd=Path(__file__).resolve().parents[2], creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            if notice is not None:
+                notice.configure(text=f"{path.name} · Geometry review copy. Check the bar schedule of each run.")
         except _ERRORS as exc:
-            self.status.configure(text=f"Model unavailable · {exc}")
+            (notice if notice is not None else self.status).configure(text=f"Model unavailable · {exc}")
 
     def _open_file(self, path):
         """Open a report whose bytes match the index."""
