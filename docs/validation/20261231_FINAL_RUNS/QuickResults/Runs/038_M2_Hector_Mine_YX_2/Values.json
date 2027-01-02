@@ -1,0 +1,49 @@
+{
+ "edition": 2,
+ "record_s": 45.29,
+ "layout": "M2",
+ "event": "Hector Mine",
+ "direction": "YX",
+ "part": 2,
+ "full_record": false,
+ "start_s": 27.87,
+ "length_s": 5.0,
+ "accepted_steps": 2001,
+ "damping_percent": 2.5,
+ "model_sha256": "167d86f4dc1cda28daed6b55414124279a28734b043e32d4258ff7577efc2f23",
+ "highest_use": 0.5613,
+ "highest_check": "damper_force",
+ "above": [],
+ "top_X_mm": 200.5,
+ "top_X_at_s": 4.55,
+ "drift_X_percent": 0.2353,
+ "base_shear_X_kN": 36718,
+ "top_Y_mm": 403.1,
+ "top_Y_at_s": 3.495,
+ "drift_Y_percent": 0.5013,
+ "base_shear_Y_kN": 37674,
+ "wall_storey_use": 0.3,
+ "wall_pier_use": 0.345,
+ "coupling_rotation_rad": 0.00015,
+ "members": "All deciding checks inside their limits",
+ "archive": {
+  "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/final_M2_Hector-Mine_YX_2.zip",
+  "sha256": "f530dde9be490130598046761c7fccdf8ebc2db762cfb78454c0ebe34388600e",
+  "bytes": 140516101
+ },
+ "reports": [
+  {
+   "kind": "Excel workbook",
+   "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/Final_038_M2_Hector_Mine_YX_2_Results_7d5c8e.xlsx",
+   "sha256": "7d5c8e4d5b2dd2c0e6fccb696c32931fba4559a0a9c0a7fae68d97c3bfdae31c",
+   "bytes": 7559323
+  },
+  {
+   "kind": "Word report",
+   "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/Final_038_M2_Hector_Mine_YX_2_Results_c2e614.docx",
+   "sha256": "c2e614cd776736302f8ac85e5bd12a2e3f1518920688ef14308785951ec94948",
+   "bytes": 3091997
+  }
+ ],
+ "highest_name": "Dampers: force over the rating, with margins"
+}

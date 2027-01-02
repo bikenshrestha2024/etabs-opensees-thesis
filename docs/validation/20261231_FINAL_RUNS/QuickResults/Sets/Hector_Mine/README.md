@@ -1,6 +1,6 @@
 # Hector Mine: M0 to M6 side by side
 
-**8 of 28 runs of this set are finished. Still to come: M6 YX part 1, M2 YX part 2, M3 YX part 2, M4 YX part 2, M5 YX part 2, M6 YX part 2, M0 XY part 1, M1 XY part 1, M2 XY part 1, M3 XY part 1, M4 XY part 1, M5 XY part 1, M6 XY part 1, M0 XY part 2, M1 XY part 2, M2 XY part 2, M3 XY part 2, M4 XY part 2, M5 XY part 2, M6 XY part 2.** Every deciding check of the finished nonlinear runs is met.
+**9 of 28 runs of this set are finished. Still to come: M6 YX part 1, M3 YX part 2, M4 YX part 2, M5 YX part 2, M6 YX part 2, M0 XY part 1, M1 XY part 1, M2 XY part 1, M3 XY part 1, M4 XY part 1, M5 XY part 1, M6 XY part 1, M0 XY part 2, M1 XY part 2, M2 XY part 2, M3 XY part 2, M4 XY part 2, M5 XY part 2, M6 XY part 2.** Every deciding check of the finished nonlinear runs is met.
 
 These are short sizing trials and no full records of NBC 105:2025 main code §9.3, printed pp. 45–48. It is a research result and no design approval.
 
@@ -30,7 +30,7 @@ The layout opens the page of the run with its curves, Excel workbook and Word re
 | M6 | YX | Waiting |  |  |  |  |  |  |  |  |  |
 | [M0](../../Runs/036_M0_Hector_Mine_YX_2/README.md) | YX | Finished | 209 | 420 | 0.24 | 0.52 | 37,373 | 38,838 | 0.55 | Beams: shear and torsion over the real strength of the hoops | Met |
 | [M1](../../Runs/037_M1_Hector_Mine_YX_2/README.md) | YX | Finished | 190 | 393 | 0.23 | 0.49 | 37,153 | 37,528 | 0.57 | Columns: axial force over 0.80 P0 | Met |
-| M2 | YX | Waiting |  |  |  |  |  |  |  |  |  |
+| [M2](../../Runs/038_M2_Hector_Mine_YX_2/README.md) | YX | Finished | 200 | 403 | 0.24 | 0.50 | 36,718 | 37,674 | 0.56 | Dampers: force over the rating, with margins | Met |
 | M3 | YX | Waiting |  |  |  |  |  |  |  |  |  |
 | M4 | YX | Waiting |  |  |  |  |  |  |  |  |  |
 | M5 | YX | Waiting |  |  |  |  |  |  |  |  |  |
@@ -124,7 +124,7 @@ Use is demand divided by strength or limit. The linear checks compare factored f
 | Columns | Strain of the confined core | 0.14 | 0.14 | 0.14 | 0.14 | 0.14 | 0.15 |  | 0.15 | M5 YX part 1, storey 1, 960 | Decides | Strain at hoop fracture of the designed hoops |
 | Columns | Shear | 0.52 | 0.49 | 0.49 | 0.47 | 0.46 | 0.45 |  | 0.52 | M0 YX part 1, storey 13, 9 | Informs only | Design shear strength of the section and its hoops, IS 456:2000 §40. A reference for the linear design. The real strength of the hoops decides |
 | Columns | Shear against the real strength of the hoops | 0.41 | 0.40 | 0.38 | 0.38 | 0.37 | 0.37 |  | 0.41 | M0 YX part 1, storey 13, 9 | Decides | Hoops at their yield strength, ACI 318-25 §A.11.3.2, p. 630, without safety factors. The concrete does not count, §18.7.6.2.1, p. 340. Project rule: factors of nonlinear runs use real strengths |
-| Columns | Axial compression with gravity | 1.06 | 1.16 | 1.03 | 1.16 | 1.11 | 1.25 |  | 1.25 | M5 YX part 1, storey 1, 1035 | Informs only | 0.40 fck Ag, IS 13920:2016 §7.1, p. 7, for factored design forces. The strain of the core decides |
+| Columns | Axial compression with gravity | 1.06 | 1.16 | 1.05 | 1.16 | 1.11 | 1.25 |  | 1.25 | M5 YX part 1, storey 1, 1035 | Informs only | 0.40 fck Ag, IS 13920:2016 §7.1, p. 7, for factored design forces. The strain of the core decides |
 | Columns | Bending in both directions with axial force over the confined strength | 0.64 | 0.66 | 0.65 | 0.64 | 0.62 | 0.49 |  | 0.66 | M1 YX part 1, storey 25, 194 | Decides | NBC 105:2025 Annex A §4.2, pp. 64–67; ACI 318-25 §A.11.3.2, p. 630. Axial force with bending in both directions against the strength of the column with its confined core and real steel strength. |
 | Columns | Axial force over 0.80 P0 | 0.54 | 0.59 | 0.53 | 0.60 | 0.59 | 0.63 |  | 0.63 | M5 YX part 1, storey 4, 1167 | Decides | ACI 318-25 §22.4.2, p. 440. Sampled compression / (0.80 P0). P0 uses unconfined cylinder strength on concrete and installed steel at fy. Confined core strain and biaxial interaction are separate. |
 | Joints | Shear over the strength of the joint concrete and its hoops | 0.37 | 0.34 | 0.36 | 0.34 | 0.33 | 0.34 |  | 0.37 | M0 YX part 1, storey 12, 10 X | Decides | NBC 105:2025 Annex A §4.4.1, pp. 70–72. Shear in the middle of the joint against its concrete and its hoops, at every saved step. |
@@ -164,19 +164,19 @@ Largest absolute value over both directions. A damper works along its axis only,
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Beams | Axial compression (kN) | 1 | 1 | 1 | 0 | 1 | 0 |  | 1 | M0 YX part 1, storey 12, 388 |
 | Beams | Axial tension (kN) | 0 | 0 | 0 | 0 | 0 | 0 |  | 0 | M2 YX part 1, storey 13, 379 |
-| Beams | Shear, vertical (kN) | 2,022 | 2,186 | 1,988 | 1,901 | 1,968 | 1,898 |  | 2,186 | M1 YX part 1, storey 13, 395 |
+| Beams | Shear, vertical (kN) | 2,022 | 2,186 | 2,002 | 1,901 | 1,968 | 1,898 |  | 2,186 | M1 YX part 1, storey 13, 395 |
 | Beams | Shear, sideways (kN) | 12 | 9 | 7 | 8 | 19 | 14 |  | 19 | M4 YX part 1, storey 7, 732 |
 | Beams | Torsion (kN·m) | 568 | 587 | 569 | 573 | 540 | 285 |  | 587 | M1 YX part 1, storey 25, 530 |
 | Beams | Moment end I, lowest (kN·m) | 5,522 | 5,501 | 5,478 | 5,364 | 5,559 | 5,400 |  | 5,559 | M4 YX part 1, storey 12, 322 |
-| Beams | Moment end I, highest (kN·m) | 5,635 | 5,166 | 5,548 | 5,220 | 5,481 | 4,763 |  | 5,635 | M0 YX part 2, storey 12, 296 |
+| Beams | Moment end I, highest (kN·m) | 5,635 | 5,166 | 5,570 | 5,220 | 5,481 | 4,763 |  | 5,635 | M0 YX part 2, storey 12, 296 |
 | Beams | Moment end J, lowest (kN·m) | 5,326 | 5,327 | 5,149 | 5,167 | 5,398 | 5,199 |  | 5,398 | M4 YX part 1, storey 12, 322 |
-| Beams | Moment end J, highest (kN·m) | 5,747 | 5,367 | 5,654 | 5,255 | 5,597 | 5,061 |  | 5,747 | M0 YX part 2, storey 12, 296 |
+| Beams | Moment end J, highest (kN·m) | 5,747 | 5,367 | 5,684 | 5,255 | 5,597 | 5,061 |  | 5,747 | M0 YX part 2, storey 12, 296 |
 | Beams | Sideways moment (kN·m) | 16 | 15 | 16 | 16 | 22 | 16 |  | 22 | M4 YX part 1, storey 7, 732 |
 | Beams | Chord rotation (mrad) | 6 | 6 | 6 | 6 | 6 | 5 |  | 6 | M4 YX part 1, storey 17, 535 |
 | Beams | Lengthening (mm) | 3 | 3 | 3 | 3 | 3 | 3 |  | 3 | M0 YX part 1, storey 6, 795 |
-| Columns | Axial compression (kN) | 32,176 | 35,364 | 31,318 | 35,339 | 33,787 | 38,052 |  | 38,052 | M5 YX part 1, storey 1, 1035 |
+| Columns | Axial compression (kN) | 32,176 | 35,364 | 32,069 | 35,339 | 33,787 | 38,052 |  | 38,052 | M5 YX part 1, storey 1, 1035 |
 | Columns | Axial tension (kN) | 4,943 | 5,965 | 4,804 | 6,880 | 5,856 | 7,103 |  | 7,103 | M5 YX part 1, storey 1, 1035 |
-| Columns | Shear, local y (kN) | 1,953 | 1,626 | 1,756 | 1,650 | 1,646 | 1,453 |  | 1,953 | M0 YX part 2, storey 13, 29 |
+| Columns | Shear, local y (kN) | 1,953 | 1,626 | 1,846 | 1,650 | 1,646 | 1,453 |  | 1,953 | M0 YX part 2, storey 13, 29 |
 | Columns | Shear, local z (kN) | 2,254 | 1,878 | 2,146 | 1,952 | 1,857 | 1,917 |  | 2,254 | M0 YX part 1, storey 13, 9 |
 | Columns | Torsion (kN·m) | 164 | 166 | 165 | 172 | 185 | 150 |  | 185 | M4 YX part 1, storey 21, 161 |
 | Columns | Moment about local y (kN·m) | 9,856 | 9,968 | 9,745 | 9,801 | 9,738 | 10,005 |  | 10,005 | M5 YX part 1, storey 1, 220 |
