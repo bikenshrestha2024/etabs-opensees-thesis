@@ -2,6 +2,16 @@
 
 [Monitor guide](../../programs/MAIN_NLTHA_RUN.md) · [Excel and Word](../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/NLTHA_ACCEPTANCE) · [Detailed pages](../20261231_FINAL_RUNS/README.md) · [Current bars](../20261231_BEAM_BARS/Tables) · [Member drawings](../20261231_MEMBER_DETAILS/README.md)
 
+## Board 61 · 55 closed intervals
+
+Start with **Calculation audit** in Form 46 and [the replay instructions](../../source/docs/validation/20270102_FORM46/audit61.py.md). The 3,581 rows cover 1,334 ranked comparisons and 2,247 cross-checks or diagnostics. Arithmetic matches on 1,277 project rows. Two M4 column shears differ in the last displayed digit due to rounding of component peaks. The 55 confined interaction checks retain the original ratios with sampled forces because the original surfaces are unavailable. See the [Form 46 workbook and report](../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/NLTHA_ACCEPTANCE) for evidence and limits.
+
+The 48 closed queue intervals and seven original windows include 36 Line bars, 12 Earlier and seven Original schedules. Paired estimates use prior demands. None of these 55 windows is a Paired solve. M6 Hector Mine XY part 1 finished at 22:40 on 2 January. The publisher completed review at 22:44 and publication at 22:50. Until then its summary cells legitimately remained pending. Check the [queue schedule](../20270102_PAIR_BARS/Tables/Queue.csv) to distinguish the already started M0–M3 from the subsequent Paired cases M4–M6 in part 2.
+
+**Plate full shear** separates the simultaneous signed forces from the full steel-only capacity assessment. All 12,375 pier and 2,750 storey checks select the plate path. Gross stress uses the whole thickness over the solid length. Local RC stress uses the RC force and concrete area excluding the plate. M6 Hector Mine XY part 1 has a 1.20142 net RC comparison and a 1.09725 coupling transfer comparison. Neither decides the plate shear capacity. Local damage, combined action, development and actual force transfer remain open. Inspect the [plate derivation](../../source/docs/validation/20270102_FORM46/plate61.py.md).
+
+Window-wide references exceed one in 50 cases for net concrete, 16 for plate interaction and 48 for the tension transfer path. The cover crossings for M1 beams 287, 321 and 641 remain. Confinement belongs to the core and wall boundaries only. The plain web governs all 55 combined wall indices. Device work includes spring storage. The brace range sensitivity extrapolates outside its fitted slenderness range. Verify full-duration response, stability, connection actions, and manufacturer tests independently.
+
 ## Board 58 · 49 saved intervals
 
 **Design remains open.** The fixed Office edition uses `69f6031f3` with 42 queue intervals and seven original intervals. Of 1,186 project comparisons within their own limits, Form 47 reproduces 908 from available operands. Another 278 are summary values only. Form 46 holds 41 detailed member assessments and eight follow-up summaries. These are different sets from Form 47's 41 published pages. Neither the count of windows nor a project pass establishes final acceptance.

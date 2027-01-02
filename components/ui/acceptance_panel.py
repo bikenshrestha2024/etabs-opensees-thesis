@@ -8,6 +8,8 @@ from threading import Thread
 import tkinter as tk
 from tkinter import ttk
 
+from components.ui import table_filters
+
 
 def _load():
     from components.ui.acceptance46 import tables
@@ -38,6 +40,11 @@ def _cell(value, *, exact=False):
             return "Unavailable"
         return str(value) if exact else f"{value:.10g}"
     return str(value)
+
+
+def _heading(key):
+    # The detailing table's legacy column is built from member_details.DESIGN.
+    return "Paired ID" if key == "Latest ID" else key
 
 
 def _review_row(source, fields):
@@ -111,8 +118,8 @@ class AcceptancePanel:
         for name, command in (("Word", lambda: self._open("docx")), ("Excel", lambda: self._open("xlsx")),
                               ("Copy row", self._copy), ("Refresh", self.refresh)):
             ttk.Button(head, text=name, command=command).pack(side="right", padx=2)
-        ttk.Label(frame, text="Ratios above 1 are highlighted. Review the action and limit before deciding. "
-                  "Full records, force transfer and device qualification still require review.",
+        ttk.Label(frame, text="Full shear uses the plate alone. Net RC is a separate reference. "
+                  "See Plate full shear for the force split. Full records and connections remain open.",
                   foreground="#865600", wraplength=1000).grid(row=1, column=0, sticky="w", pady=4)
         controls = ttk.Frame(frame)
         controls.grid(row=2, column=0, sticky="ew")
@@ -212,7 +219,7 @@ class AcceptancePanel:
             self.member.set("All")
         for key, combo in self.filters.items():
             choices = (list(self.tables) if key == "Table" else
-                       ["All", *sorted({str(r[key]) for r in self.tables["Decision"] if r.get(key)})])
+                       ["All", *sorted({str(table_filters.display(key, r[key])) for r in self.tables["Decision"] if r.get(key)})])
             combo.configure(values=choices)
             if combo.get() not in choices:
                 combo.set(choices[0])
@@ -237,12 +244,12 @@ class AcceptancePanel:
         summary = self.table.get() == "Building review" or schedule
         envelope = self.table.get() in ("Opening review", "Assessment overview", "Boundary ties",
                                         "Joint layer fit", "Connection studies", "Beam routing", "Routing strength",
-                                        "Cage fit", "Plate restraint")
-        assessment = self.table.get() in ("Member assessment", "Later screens")
+                                        "Cage fit", "Plate restraint", "Paired estimates")
+        assessment = self.table.get() in ("Member assessment", "Later screens", "Calculation audit")
         fibres = self.table.get() == "Frame fibres"
-        field = {"Frame fibres":"ID", "Net RC shear":"Pier", "Diagonal equilibrium":"Beam",
+        field = {"Frame fibres":"ID", "Net RC shear":"Pier", "Diagonal equilibrium":"Beam", "Calculation audit":"Check",
                  "Window stability":"Storey", "Brace cycles":"Brace", "Shear transfer":"Pier",
-                 "Plate interaction":"Pier", "Taylor 20870":"Device", "Cover response":"Beam"}.get(self.table.get())
+                 "Plate interaction":"Pier", "Plate full shear":"Pier", "Taylor 20870":"Device", "Cover response":"Beam"}.get(self.table.get())
         paged = field is not None
         if paged:
             self.pages.grid(row=5,column=0,sticky="w",pady=4)
@@ -268,7 +275,7 @@ class AcceptancePanel:
         if detailing:
             self.rows = [r for r in data if "Layout" not in options or options["Layout"] in r["Layouts"].split()]
         else:
-            self.rows = [r for r in data if envelope or all(str(r.get(k)) == v for k, v in options.items())]
+            self.rows = data if envelope else table_filters.kept(data, options)
         tree = self.tree
         tree.delete(*tree.get_children())
         fields = list(dict.fromkeys(k for r in data for k in r))
@@ -285,16 +292,16 @@ class AcceptancePanel:
         tree.configure(columns=fields)
 
         def cell(row, key):
-            return _ratio_cell(row.get(key)) if summary and key.endswith("D/C") else _cell(row.get(key))
+            return _ratio_cell(row.get(key)) if summary and key.endswith("D/C") else _cell(table_filters.display(key, row.get(key)))
 
         for k in fields:
-            tree.heading(k, text=k)
+            tree.heading(k, text=_heading(k))
             if summary:
                 width = max([heading.measure(k), *(body.measure(v) for v in {cell(r, k) for r in self.rows})])
                 tree.column(k, width=max(64, min(440, width + 24)), stretch=False,
                             anchor="e" if k.endswith("D/C") else "w")
             else:
-                width = max([len(k), *(len(_cell(r.get(k))) for r in self.rows[:60])])
+                width = max([len(k), *(len(cell(r, k)) for r in self.rows[:60])])
                 tree.column(k, width=min(335, max(84, 8*width+22)), stretch=False)
         count = 0
         start = self.page*600 if paged else 0
@@ -303,7 +310,7 @@ class AcceptancePanel:
         for i, row in enumerate(visible):
             above = _over(row)
             count += above
-            review = assessment and row["Status"] not in ("Within screen", "Inside reference", "Absent", "Mapped")
+            review = assessment and row["Status"] not in ("Within screen", "Inside reference", "Absent", "Mapped", "Matches", "Within project limit")
             if summary:
                 review = reviews[i][2]
             tree.insert("", "end", iid=str(i), values=[cell(row, k) for k in fields],
@@ -316,11 +323,13 @@ class AcceptancePanel:
             if self.table.get() == "Assessment overview":
                 scope = "Reviewed windows combined. Choose Member assessment to filter by member and interval."
             if detailing:
-                scope = "Latest schedule. Only the layout filter applies."
+                scope = "Paired detailing. Only the layout filter applies."
             if assessment:
                 scope = "D/C = project check. Ratio = separate reference. Yellow rows need evidence."
             if self.table.get() == "Later screens":
                 scope = "Project summaries. Check Window verification for available recorder evidence."
+            if self.table.get() == "Calculation audit":
+                scope = "Matches checks arithmetic only. Blank Project D/C means a separate check. See Finding for limits."
             if self.table.get() in ("New pier checks", "New coupling checks"):
                 scope = "Four additional Hector Mine windows. Independent transfer references only."
             if self.table.get() == "Joint layer fit":
@@ -356,8 +365,8 @@ class AcceptancePanel:
         self.detail.configure(state="normal")
         self.detail.delete("1.0", "end")
         for key, value in self._row().items():
-            self.detail.insert("end", key + "    ", "label")
-            self.detail.insert("end", _cell(value, exact=True) + "\n")
+            self.detail.insert("end", _heading(key) + "    ", "label")
+            self.detail.insert("end", _cell(table_filters.display(key, value), exact=True) + "\n")
         self.detail.yview_moveto(0)
         self.detail.configure(state="disabled")
 
@@ -365,7 +374,8 @@ class AcceptancePanel:
         row = self._row()
         if row:
             self.box.clipboard_clear()
-            self.box.clipboard_append("\t".join(row) + "\n" + "\t".join(_cell(v, exact=True) for v in row.values()))
+            self.box.clipboard_append("\t".join(map(_heading, row)) + "\n" + "\t".join(
+                _cell(table_filters.display(k, v), exact=True) for k, v in row.items()))
         return "break"
 
     def _open(self, ext):

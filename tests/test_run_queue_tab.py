@@ -29,7 +29,38 @@ def test_filters_keep_the_chosen_runs():
     assert pick(event="Kobe", direction="XY") == ["M4", "M5"]
     assert pick(show="Remaining") == ["M1", "M2", "M3", "M4", "M5"] and pick(show="Finished") == ["M0"] and pick(show="Running") == ["M1"]
     assert rq.shown(ROWS[0], bars="latest", have="latest") and not rq.shown(ROWS[0], bars="earlier", have="latest") and rq.shown(ROWS[0], bars="All", have="earlier")
+    assert rq.shown(ROWS[0], bars="Line bars", have="latest") and not rq.shown(ROWS[0], bars="Line bars", have="paired")
     assert pick(layout="M3") == ["M3"] and pick(event="All", direction="All", layout="All", show="All runs") == ["M0", "M1", "M2", "M3", "M4", "M5"]
+
+
+def test_finished_interval_separates_review_from_publication(tmp_path):
+    selected = dict(row("M6", "Hector Mine", "XY", "DONE"), place="")
+    tab = rq.RunQueue.__new__(rq.RunQueue)
+    tab.root, tab.pages, tab.live = tmp_path, {}, {}
+    tab.bar_sets = {selected["name"]: "latest"}
+    queue = tmp_path / rq.QUEUE
+    queue.mkdir(parents=True)
+    (queue / "Queue.json").write_text(json.dumps(dict(runs=[selected])))
+    tab.root = queue
+    receipts = queue / "Published"
+    receipts.mkdir()
+    (receipts / "final_M6_Hector-Mine_XY_2.json").write_text("{}")
+    assert "1 pending publication" in rq.trial_runs.queue_state(tmp_path)[0]
+    values, tag = tab.cells(selected)
+    cells = dict(zip(rq.COLUMNS, values))
+    assert (cells["State"], cells["Bars"], tag) == ("Finished", "Line bars", "PENDING")
+    assert cells["Highest use"] == cells["GitHub"] == "Pending"
+    assert "Awaiting member review" in cells["Deciding check"]
+    assert "Awaiting" in rq._queue_meaning(selected, {}, "latest")[0]
+    tab.pages["M6", "Hector Mine", "XY", 1] = dict(highest_use=0.0, highest_check="Drift")
+    cells = dict(zip(rq.COLUMNS, tab.cells(selected)[0]))
+    assert cells["Highest use"] == 0.0 and cells["GitHub"] == "Pending"
+    (receipts / "final_M6_Hector-Mine_XY_1.json").write_text("{}")
+    assert "1 on GitHub" in rq.trial_runs.queue_state(tmp_path)[0]
+    tab.pages.clear()
+    cells = dict(zip(rq.COLUMNS, tab.cells(selected)[0]))
+    assert cells["Highest use"] == "Pending" and cells["GitHub"] == "yes"
+    assert tab.bar_sets[selected["name"]] == "latest"
 
 
 def test_the_time_left_counts_running_and_waiting_seconds():
@@ -248,9 +279,10 @@ def test_the_tab_fills_and_its_buttons_write_the_order(tmp_path, monkeypatch):
         assert len(tab.table.get_children()) == 3
         assert set(tab.bar_sets) == {r["name"] for r in ROWS}
         monkeypatch.setattr(rq, "bars", lambda root, r: "latest" if r["layout"] == "M1" else "earlier")
-        tab.values["Bars"].set("latest")
+        tab.values["Bars"].set("Line bars")
         tab.reload()
         assert [tab.table.item(k)["values"][1] for k in tab.table.get_children()] == ["M1"]
+        assert tab.table.set("S_M1_Chi-Chi_YX_1", "Bars") == "Line bars"
     finally:
         root.destroy()
 

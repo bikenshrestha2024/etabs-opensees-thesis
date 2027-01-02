@@ -31,7 +31,7 @@ SHOW = {"All runs": STATES, "Remaining": ("RUNNING", "STOPPED", "WAITING"), "Run
         "Ended early": ("STOPPED",), "Removed": ("REMOVED",)}
 WORDS = dict(RUNNING="Running", STOPPED="Ended early", WAITING="Waiting", REMOVED="Removed", DONE="Finished")
 COLUMNS = {"Order": 48, "Layout": 52, "Earthquake": 96, "Direction": 66, "Part": 42, "Seconds of the record": 142, "State": 92, "Bars": 88, "Time s": 86, "Left h": 52,
-           "Highest use": 82, "Deciding check": 170, "Drift X %": 66, "Drift Y %": 66, "GitHub": 58}
+           "Highest use": 82, "Deciding check": 180, "Drift X %": 66, "Drift Y %": 66, "GitHub": 84}
 BUILD_S = 1800                                                                # a run that builds its model writes to its log within this time
 PROOF_WORDS = "This interval is solved again with the paired bars, beside the queue. The run in the queue keeps its own result. See docs/validation/20270102_PAIR_BARS."
 GROUPS = ("All data", "Earthquake", "Analysis", "Concrete", "Walls", "Coupling beams", "Braces", "Dampers", "Recorders", "Sizes", "Results", "Files")
@@ -89,7 +89,7 @@ def _selection(root, row):
             and (plan["event"], plan["orientation"], plan["peak_part"], plan["duration_s"]) == (event, axis, part, row["length_s"])
             and bind["inputs_sha256"] == identity["inputs_sha256"]):
         raise ValueError("interval identity")
-    places = [bar_pack.next_folder(root, event)] if planned else [store / bar_pack.PAIR_BARS, store / bar_pack.SECOND_BARS, store]
+    places = [bar_pack.next_folder(root, event, layout, axis, part)] if planned else [store / bar_pack.PAIR_BARS, store / bar_pack.SECOND_BARS, store]
     for path in (p / "Setup.json" for p in places if (p / "Setup.json").is_file()):
         digest, setup = _setup(path, _stamp(path))
         if digest != identity["setup_sha256"]:
@@ -110,9 +110,10 @@ def unprepared(root, r):
 
 def bars(root, r):
     """Bar set of a verified identity. A run without files takes the set of ``nonlinear_run.bar_folder`` at its start. [REF docs/source/components/ui/run_queue.py.md]"""
-    if unprepared(root, r):
-        return bar_pack.NAMES[bar_pack.set_of(bar_pack.next_folder(r.get("root", root), r["event"]))]
     try:
+        if unprepared(root, r):
+            folder = bar_pack.next_folder(r.get("root", root), r["event"], r["layout"], r["orientation"], r["part"])
+            return bar_pack.NAMES[bar_pack.set_of(folder)]
         return _selection(root, r)[2]
     except _READ_ERRORS:
         return "unverified"
@@ -184,6 +185,7 @@ def checks(path):
         if run:
             if r.get("run") in unique:
                 run["_response"] = r
+                run["_review_folder"] = Path(path).parent
             for field in ("drift_X_percent", "drift_Y_percent"):
                 drift = size_results.number(r.get(field))
                 if drift is not None:
@@ -204,12 +206,15 @@ def _queue_meaning(row, done, bars):
     """The governing screen and a separate review notice for the exact finished selection."""
     if not row or row["state"] != "DONE":
         return "", "#0b5563"
+    if size_results.number(done.get("highest_use")) is None:
+        return "Interval finished. Awaiting the member review for this interval and schedule.", "#865600"
     response = done.get("_response", {})
     if (response.get("run") == row["name"] and size_results.bar_name(response.get("bars")) == bars
             and (response.get("layout"), response.get("event"), response.get("direction"), response.get("part")) ==
             (row["layout"], row["event"], row["orientation"], str(row["part"]))
             and size_results.number(response.get("length_s")) == row.get("length_s")):
-        warning = size_results._review_notice([response], size_results._review_index(size_results._review_stamp()))
+        stamp = size_results._review_stamp(done.get("_review_folder"))
+        warning = size_results._review_notice([response], size_results._review_index(stamp))
     else:
         warning = "Cover and references unverified for this interval and schedule"
     text = explained(done)
@@ -222,7 +227,8 @@ def _queue_meaning(row, done, bars):
 def shown(row, event="", direction="", layout="", show="", bars="", have=""):
     """True for a run that fits the filters. ``All`` or an empty choice keeps every run. [REF docs/source/components/ui/run_queue.py.md]"""
     fits = lambda wanted, value: wanted in ("", "All", value)
-    return fits(event, row["event"]) and fits(direction, row["orientation"]) and fits(layout, row["layout"]) and fits(bars, have) and row["state"] in SHOW.get(show, STATES)
+    return (fits(event, row["event"]) and fits(direction, row["orientation"]) and fits(layout, row["layout"])
+            and fits(bar_pack.display_name(bars), bar_pack.display_name(have)) and row["state"] in SHOW.get(show, STATES))
 
 
 def hours_left(rows, workers):
@@ -355,7 +361,7 @@ def model_rows(folder):
             ("Concrete", "Beams and columns", f"beams: {confined(plan['beam_core'])}; columns: {confined(plan['column_core'])}"),
             ("Concrete", "Material", str(run.get("column_core_model", ""))),
             ("Walls", "Walls", "nonlinear, confined ends" if run.get("nonlinear_walls") else "linear"), ("Walls", "Confined ends", "all wall ends" if plan.get("wall_boundaries") == "ALL_ENDS" else str(plan.get("wall_boundaries", ""))),
-            ("Coupling beams", "Model", f"beam elements with end hinges, pinching {run['coupling_beam_hinge_pinching'].lower()}"),
+            ("Coupling beams", "Model", f"one midspan shear hinge per beam, pinching option {run['coupling_beam_hinge_pinching']}"),
             ("Coupling beams", "Hinge stiffness factor", f"{run['coupling_beam_hinge_stiffness_factor']:g}"),
             ("Braces", "Number", str(braces(card["layout"])) if braces(card["layout"]) else f"none in {card['layout']}"),
             ("Recorders", "All member forces and deformations", yes(run["full_recorders"])), ("Recorders", "Member histories", yes(run["member_histories"])), ("Recorders", "Energy balance", yes(run["energy_balance"])),
@@ -606,7 +612,9 @@ class RunQueue:
         filters = ttk.Frame(box)
         filters.pack(fill="x", pady=(2, 4))
         for name, options in (("Earthquake", ("All", *dict.fromkeys(e for e, _, _ in peak_window.RUN_ORDER))), ("Direction", ("All", "YX", "XY")),
-                              ("Layout", ("All", *(f"M{k}" for k in range(7)))), ("Bars", ("All", *reversed(bar_pack.NAMES.values()))), ("Show", tuple(SHOW))):
+                              ("Layout", ("All", *(f"M{k}" for k in range(7)))),
+                              ("Bars", ("All", *(bar_pack.display_name(tag) for tag in reversed(bar_pack.NAMES.values())), "unverified")),
+                              ("Show", tuple(SHOW))):
             ttk.Label(filters, text=name).pack(side="left", padx=(0, 3))
             self.values[name] = tk.StringVar(box, options[0])
             choice = ttk.Combobox(filters, textvariable=self.values[name], values=options, state="readonly", width=12)
@@ -632,7 +640,7 @@ class RunQueue:
 
         top, self.table = tree(halves, COLUMNS, 12, selectmode="extended")
         halves.add(top, weight=3)
-        for tag, back, front in (("RUNNING", "#dbf2ec", "#00594f"), ("PAUSED", "#fff0cb", "#7e3800"), ("STOPPED", "#fff0cb", "#7e3800"), ("DONE", "#edf5f8", "#1d3a46"), ("REMOVED", "#f2f2f2", "#777777"), ("OVER", "#fde4e1", "#8c1d18")):
+        for tag, back, front in (("RUNNING", "#dbf2ec", "#00594f"), ("PAUSED", "#fff0cb", "#7e3800"), ("STOPPED", "#fff0cb", "#7e3800"), ("PENDING", "#fff5d8", "#724706"), ("DONE", "#edf5f8", "#1d3a46"), ("REMOVED", "#f2f2f2", "#777777"), ("OVER", "#fde4e1", "#8c1d18")):
             self.table.tag_configure(tag, background=back, foreground=front)
         self.table.bind("<<TreeviewSelect>>", lambda e: self.show())
         self.meaning = ttk.Label(top, foreground="#0b5563", wraplength=1300)
@@ -791,6 +799,15 @@ class RunQueue:
         self.main.state(["!disabled" if state and state[1] else "disabled"])
         self.fill()
 
+    def _publication(self, row):
+        if row["state"] != "DONE" or row.get("proof"):
+            return ""
+        # Earlier critical cases predate this publisher. A local result alone
+        # cannot establish a GitHub upload for one of those cases.
+        if row.get("root"):
+            return "Unknown"
+        return "yes" if (self.root / "Published" / trial_runs._publication_key(row)).is_file() else "Pending"
+
     def cells(self, r):
         """The table row and the colour of one run. [REF docs/source/components/ui/run_queue.py.md]"""
         start, length = peak_window.pieces(r["event"], r["orientation"])[r["part"] - 1]
@@ -804,10 +821,15 @@ class RunQueue:
         elif r["state"] == "RUNNING" and not now.get("Time s"):
             word = "Building"
         check = ("above: " + ", ".join(map(str, done["above"])) if done.get("above") else str(done.get("highest_check", ""))).replace("_", " ")
-        return (r["place"], r["layout"], r["event"], r["orientation"], r["part"], f"{start:g} to {start + length:g}", word, self.bar_sets.get(r["name"], ""),
+        use = done.get("highest_use", "")
+        if r["state"] == "DONE" and size_results.number(use) is None:
+            use, check = "Pending", check or "Awaiting member review"
+            if tag != "OVER":
+                tag = "PENDING"
+        return (r["place"], r["layout"], r["event"], r["orientation"], r["part"], f"{start:g} to {start + length:g}", word, bar_pack.display_name(self.bar_sets.get(r["name"], "")),
                 now.get("Time s") or (f"{length:g} / {length:g}" if r["state"] == "DONE" else f"0 / {length:g}"), now.get("Left h", ""),
-                done.get("highest_use", ""), check, done.get("drift_X_percent", now.get("Drift X %", "")), done.get("drift_Y_percent", now.get("Drift Y %", "")),
-                "yes" if r.get("root") and done or next((self.root / "Published").glob(f"*_{r['layout']}_{r['event'].replace(' ', '-')}_{r['orientation']}_{r['part']}.json"), None) else ""), tag
+                use, check, done.get("drift_X_percent", now.get("Drift X %", "")), done.get("drift_Y_percent", now.get("Drift Y %", "")),
+                self._publication(r)), tag
 
     def _proof_cells(self, r, start, length):
         """A run beside the queue. Its time comes from its log, and it shows no result of the run in the queue."""
@@ -815,8 +837,8 @@ class RunQueue:
         second = length if r["state"] == "DONE" else points[-1][0] if points else 0
         left = "" if r.get("left_h") is None else f"{r['left_h']:.2f}"
         word = "Proof run" if r["state"] == "RUNNING" else "Proof done" if r["state"] == "DONE" else WORDS[r["state"]]
-        return ("", r["layout"], r["event"], r["orientation"], r["part"], f"{start:g} to {start + length:g}", word, self.bar_sets.get(r["name"], ""),
-                f"{second:.2f} / {length:g}", left, "", "solved again with the new bars, beside the queue", "", "", ""), r["state"]
+        return ("", r["layout"], r["event"], r["orientation"], r["part"], f"{start:g} to {start + length:g}", word, bar_pack.display_name(self.bar_sets.get(r["name"], "")),
+                f"{second:.2f} / {length:g}", left, "", "solved again with Paired bars, beside the queue", "", "", ""), r["state"]
 
     def fill(self):
         """Show the runs that fit the filters. [REF docs/source/components/ui/run_queue.py.md]"""
@@ -872,9 +894,13 @@ class RunQueue:
         rows = []
         done = self.pages.get((r["layout"], r["event"], r["orientation"], r["part"]), {}) if r and not r.get("proof") else {}
         words, colour = (PROOF_WORDS, "#0b5563") if r and r.get("proof") else _queue_meaning(r, done, self.bar_sets.get(r["name"]) if r else None)
+        if r and self._publication(r) == "Pending":
+            words = f"GitHub publication pending. {words}"
         self.meaning.configure(text=words, foreground=colour)
         if r:
             rows = earthquake_rows(r["event"], r["orientation"], r["part"], planned=r["state"] in ("WAITING", "REMOVED")) + work_rows(self.root, r["name"])
+            schedule = bar_pack.display_name(self.bar_sets.get(r["name"], "unverified"))
+            rows.append(("Files", "Planned bars" if r["state"] in ("WAITING", "REMOVED") else "Installed bars", schedule))
             folder = data_folder(r.get("root", self.root), r)
             if folder:
                 rows += recorded_strengths(folder, r)

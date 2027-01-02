@@ -11,7 +11,7 @@ M0,Concrete,Beams and columns,"beams: nonlinear fibre sections, confined core; c
 M0,Concrete,Material,Concrete04,Concrete04
 M0,Walls,Walls,"nonlinear, confined ends","nonlinear, confined ends"
 M0,Walls,Confined ends,all wall ends,all wall ends
-M0,Coupling beams,Model,"beam elements with end hinges, pinching tested","beam elements with end hinges, pinching tested"
+M0,Coupling beams,Model,"one midspan shear hinge per beam, pinching option TESTED","one midspan shear hinge per beam, pinching option TESTED"
 M0,Coupling beams,Hinge stiffness factor,20,20
 M0,Braces,Number,none in M0,none in M0
 M0,Recorders,All member forces and deformations,yes,yes
@@ -32,7 +32,7 @@ M1,Concrete,Beams and columns,"beams: nonlinear fibre sections, confined core; c
 M1,Concrete,Material,Concrete04,Concrete04
 M1,Walls,Walls,"nonlinear, confined ends","nonlinear, confined ends"
 M1,Walls,Confined ends,all wall ends,all wall ends
-M1,Coupling beams,Model,"beam elements with end hinges, pinching tested","beam elements with end hinges, pinching tested"
+M1,Coupling beams,Model,"one midspan shear hinge per beam, pinching option TESTED","one midspan shear hinge per beam, pinching option TESTED"
 M1,Coupling beams,Hinge stiffness factor,20,20
 M1,Braces,Number,20,20
 M1,Recorders,All member forces and deformations,yes,yes
@@ -54,7 +54,7 @@ M2,Concrete,Beams and columns,"beams: nonlinear fibre sections, confined core; c
 M2,Concrete,Material,Concrete04,Concrete04
 M2,Walls,Walls,"nonlinear, confined ends","nonlinear, confined ends"
 M2,Walls,Confined ends,all wall ends,all wall ends
-M2,Coupling beams,Model,"beam elements with end hinges, pinching tested","beam elements with end hinges, pinching tested"
+M2,Coupling beams,Model,"one midspan shear hinge per beam, pinching option TESTED","one midspan shear hinge per beam, pinching option TESTED"
 M2,Coupling beams,Hinge stiffness factor,20,20
 M2,Braces,Number,none in M2,none in M2
 M2,Recorders,All member forces and deformations,yes,yes
@@ -79,7 +79,7 @@ M3,Concrete,Beams and columns,"beams: nonlinear fibre sections, confined core; c
 M3,Concrete,Material,Concrete04,Concrete04
 M3,Walls,Walls,"nonlinear, confined ends","nonlinear, confined ends"
 M3,Walls,Confined ends,all wall ends,all wall ends
-M3,Coupling beams,Model,"beam elements with end hinges, pinching tested","beam elements with end hinges, pinching tested"
+M3,Coupling beams,Model,"one midspan shear hinge per beam, pinching option TESTED","one midspan shear hinge per beam, pinching option TESTED"
 M3,Coupling beams,Hinge stiffness factor,20,20
 M3,Braces,Number,56,56
 M3,Recorders,All member forces and deformations,yes,yes
@@ -101,7 +101,7 @@ M4,Concrete,Beams and columns,"beams: nonlinear fibre sections, confined core; c
 M4,Concrete,Material,Concrete04,Concrete04
 M4,Walls,Walls,"nonlinear, confined ends","nonlinear, confined ends"
 M4,Walls,Confined ends,all wall ends,all wall ends
-M4,Coupling beams,Model,"beam elements with end hinges, pinching tested","beam elements with end hinges, pinching tested"
+M4,Coupling beams,Model,"one midspan shear hinge per beam, pinching option TESTED","one midspan shear hinge per beam, pinching option TESTED"
 M4,Coupling beams,Hinge stiffness factor,20,20
 M4,Braces,Number,36,36
 M4,Recorders,All member forces and deformations,yes,yes
@@ -127,7 +127,7 @@ M5,Concrete,Beams and columns,"beams: nonlinear fibre sections, confined core; c
 M5,Concrete,Material,Concrete04,Concrete04
 M5,Walls,Walls,"nonlinear, confined ends","nonlinear, confined ends"
 M5,Walls,Confined ends,all wall ends,all wall ends
-M5,Coupling beams,Model,"beam elements with end hinges, pinching tested","beam elements with end hinges, pinching tested"
+M5,Coupling beams,Model,"one midspan shear hinge per beam, pinching option TESTED","one midspan shear hinge per beam, pinching option TESTED"
 M5,Coupling beams,Hinge stiffness factor,20,20
 M5,Braces,Number,112,112
 M5,Recorders,All member forces and deformations,yes,yes
@@ -149,7 +149,7 @@ M6,Concrete,Beams and columns,"beams: nonlinear fibre sections, confined core; c
 M6,Concrete,Material,Concrete04,Concrete04
 M6,Walls,Walls,"nonlinear, confined ends","nonlinear, confined ends"
 M6,Walls,Confined ends,all wall ends,all wall ends
-M6,Coupling beams,Model,"beam elements with end hinges, pinching tested","beam elements with end hinges, pinching tested"
+M6,Coupling beams,Model,"one midspan shear hinge per beam, pinching option TESTED","one midspan shear hinge per beam, pinching option TESTED"
 M6,Coupling beams,Hinge stiffness factor,20,20
 M6,Braces,Number,72,72
 M6,Recorders,All member forces and deformations,yes,yes

@@ -17,7 +17,8 @@ KEPT = dict(beams=("beam", "zone", "z_m", "use"), beams_present_bars=("beam", "z
 COVER = {"BEAM": 25., "COLUMN": 40.}
 SECOND_BARS = "Line_Bars"          # folder with the bars of the runs from 1 January 2027 on, inside the folder of the queue
 PAIR_BARS = "Pair_Bars"            # the third set, for the earthquakes named in its setup file. A run may be older and keep another set
-NAMES = dict(first="earlier", second="latest", third="paired")                 # the words of the form and of the reports
+NAMES = dict(first="earlier", second="latest", third="paired")  # stable saved keys, including the historic "latest"
+HECTOR_SETUP = "d297cacc9e64395b02fe961b3b040a48a672a1980139588ddf61b4f3b4cecb31"
 OUTER = 100.                       # mm, the bars of one face stand in at most this height
 
 # 2df5c0bd corrected the installed beam zones after the common queue was prepared.
@@ -118,13 +119,23 @@ def setup_folder(root, digest):
     return Path(root)
 
 
-def next_folder(root, event):
+def display_name(tag):
+    """Human-readable schedule without migrating saved identities. [REF docs/source/components/nonlinear_time_history/bar_pack.py.md]"""
+    return {"new": "Line bars", "latest": "Line bars", "paired": "Paired",
+            "earlier": "Earlier", "original": "Original"}.get(tag, tag)
+
+
+def next_folder(root, event, layout=None, orientation=None, part=None):
     """The folder with the bars that a waiting run of this earthquake will take, as ``nonlinear_run.bar_folder`` chooses it at the start.
 
     The run program works with its own pinned copy of the components, so it cannot call this function.
     [REF docs/source/components/nonlinear_time_history/bar_pack.py.md]
     """
     third = Path(root) / PAIR_BARS / "Setup.json"
+    if (Path(root).name == "Nonlinear_M0_M6"
+            and (event, orientation, part) == ("Hector Mine", "XY", 2) and layout in ("M4", "M5", "M6")):
+        _checked(third, HECTOR_SETUP)
+        return third.parent
     if third.is_file() and event in json.loads(third.read_bytes()).get("events", ()):
         return third.parent
     second = Path(root) / SECOND_BARS

@@ -1,4 +1,4 @@
-"""Closed Hector Mine increments. [REF docs/source/docs/validation/20270102_FORM46/update56.py.md]"""
+"""Closed Trial 3 increments. [REF docs/source/docs/validation/20270102_FORM46/update56.py.md]"""
 import csv
 import gzip
 import hashlib
@@ -28,38 +28,68 @@ def _require(ok, label):
         raise ValueError("Signed increment mismatch in "+label)
 
 
+def _installed(root, identity, folder):
+    """Resolve the schedule by the archived job's digests. [REF docs/source/docs/validation/20270102_FORM46/update56.py.md]"""
+    job = identity["job"]
+    layout = job["layout"]
+    matches = [root/name for name in (".", "Line_Bars", "Pair_Bars")
+               if (root/name/"Setup.json").is_file()
+               and study55._sha(root/name/"Setup.json") == identity["setup_sha256"]]
+    _require(len(matches) == 1, "unique reinforcement setup")
+    setup = _read(matches[0]/"Setup.json")
+    bars = matches[0]/"Bars"/layout
+    _require(study55._sha(bars/"Verified.json") == identity["bars_sha256"], "verified bars")
+    verified = _read(bars/"Verified.json")
+    _require(setup["study"] == verified["study"] == job["study"] == "OutriggerBeamsT3"
+             and verified["layout"] == layout and setup["table_sha256"] == job["design_table_sha256"]
+             and setup["frame_sha256"] == job["frame_sha256"] == verified["mechanical_frame_sha256"]
+             and all(setup["cases"][layout][k] == verified[k] == job[k] == identity["binding"][k]
+                     for k in ("model_sha256", "config_sha256")), "reinforcement job")
+    name = "Reinforcement_Design.json"
+    _require(study55._sha(folder/name) == study55._sha(bars/name) == verified["sha256"][name]
+             == identity["config"]["expected_reinforcement_sha256"], "installed reinforcement")
+
+
 def _closed(outputs, data, run):
     row, = [r for r in data["Response"] if r["run"]==run]
     layout, event, axis = row["layout"],row["event"],row["direction"]
-    _require(event=="Hector Mine" and layout in {f"M{i}" for i in range(7)} and axis in ("XY","YX")
-             and row["part"] in ("1","2") and run==f'OutriggerBeamsT3_{layout}_Hector-Mine_{axis}_ULS_{row["part"]}', "window")
-    label = f'final_{layout}_Hector-Mine_{axis}_{row["part"]}'
+    pairs = fvd_building_sizing._pairs(outputs/"Depth650_4000/Cases")
+    token = event.replace(" ", "-")
+    _require(event in pairs and layout in {f"M{i}" for i in range(7)} and axis in ("XY","YX")
+             and row["part"] in ("1","2") and run==f'OutriggerBeamsT3_{layout}_{token}_{axis}_ULS_{row["part"]}', "window")
+    label = f'final_{layout}_{token}_{axis}_{row["part"]}'
     root = outputs/"OutriggerBeams/T3/Nonlinear_M0_M6"
     top = root/"Runs"/run
     folder = top/run.removeprefix("OutriggerBeamsT3_")
     i = _read(top/"Identity.json")
     job = i["job"]
     j = i["binding"]
-    line = root/"Line_Bars"
+    plan = job["plan"]
+    _require(job["id"] == j["job"] == run and job["layout"] == layout
+             and plan["event"] == j["event"] == event and plan["orientation"] == axis
+             and plan["peak_part"] == int(row["part"]) and plan["limit_state"] == "ULS"
+             and plan["start_s"] == j["start_s"] == float(row["start_s"])
+             and plan["duration_s"] == j["duration_s"] == float(row["length_s"]), "job identity")
     receipt = folder/"SignedCuts/Receipt.json"
     capture = _read(top/"Capture.json")
     end = _read(top/"Finished.json")
     marker = root/"Published"/(label+".json")
     published = _read(marker) if marker.is_file() else None
-    if published:
+    if published is not None:
         archive = published["archive"]
-        _require(published["page"].partition("_")[2]==label[6:].replace("-","_")
+        page_name = f'{layout}_{event.replace(" ", "_")}_{axis}' + ("" if row["part"]=="1" else "_"+row["part"])
+        prefix, _, suffix = published["page"].partition("_")
+        _require(prefix.isdigit() and suffix==page_name and archive["name"]==label+".zip"
+                 and archive["event"]==event and archive["axis"]==axis
                  and archive["model"]==j["model_sha256"] and archive["member_sha256"]==end["member_sha256"]
                  and archive["states"]==capture["states"], "published archive")
-    _require(capture["binding"]==j==_read(receipt)["identity"] and study55._sha(receipt)==capture["receipt_sha256"]
+    _require(end["identity_sha256"] == study55._sha(top/"Identity.json") and end["run"] == folder.name
+             and capture["binding"]==j==_read(receipt)["identity"] and study55._sha(receipt)==capture["receipt_sha256"]
              and study55._sha(folder/"Inputs.json")==j["inputs_sha256"]
              and hashlib.sha256(json.dumps(job,sort_keys=True,separators=(",",":")).encode()).hexdigest()==j["job_sha256"],
              "closed source")
-    _require(study55._sha(line/"Bars"/layout/"Verified.json")==i["bars_sha256"]
-             and study55._sha(line/"Setup.json")==i["setup_sha256"]
-             and study55._sha(folder/"Reinforcement_Design.json")==study55._sha(line/"Bars"/layout/"Reinforcement_Design.json"),
-             "installed reinforcement")
-    pair = fvd_building_sizing._pairs(outputs/"Depth650_4000/Cases")[event]
+    _installed(root, i, folder)
+    pair = pairs[event]
     _require([study55._sha(Path(r["samples_path"])) for r in (pair[::-1] if axis=="YX" else pair)]==[job["motion_x_sha256"],job["motion_y_sha256"]]
              and [r["source_sha256"] for r in _read(folder/"Inputs.json")["records"]]==[job["source_x_sha256"],job["source_y_sha256"]],
              "source and applied motion")
@@ -67,10 +97,11 @@ def _closed(outputs, data, run):
     row, = subset["Response"]
     checks = []
     published_use = {r["check"]:float(r["use"]) for r in subset["Checks"]}
-    _require(len(published_use)==len(subset["Checks"])==22+2*(layout!="M0")+2*bool(subset["Dampers"])
+    # M2 uses dampers without steel braces. Only M4 and M6 carry both systems.
+    _require(len(published_use)==len(subset["Checks"])==22+2*(layout not in ("M0","M2"))+2*bool(subset["Dampers"])
              and bool(subset["Dampers"])==(layout in ("M2","M4","M6"))
              and all(math.isfinite(v) and v>=0 for v in published_use.values()), "summary")
-    if published:
+    if published is not None:
         page = HERE.parent/"20261231_FINAL_RUNS/QuickResults/Runs"/published["page"]
         with (page/"Checks.csv").open(encoding="utf-8-sig",newline="") as stream:
             checks = list(csv.DictReader(stream))

@@ -127,7 +127,7 @@ def test_profiles_are_one_part_with_bars_and_both_axes(tmp_path, monkeypatch):
     plan = dict(event="Northridge", orientation="YX", peak_part=1, start_s=2.52, duration_s=6.5)
     figure = tab.figure(name, dict(plan=plan))
     lines = figure.axes[0].lines
-    assert [line.get_label() for line in lines] == [f"M{k} {'earlier' if k < 5 else 'latest'}" for k in range(7)]
+    assert [line.get_label() for line in lines] == [f"M{k} {'Earlier' if k < 5 else 'Line bars'}" for k in range(7)]
     assert lines[0].get_xdata()[0] == pytest.approx(61.69758563)
     for field, wrong in (("peak_part", 2), ("start_s", 2.5), ("duration_s", 7.5)):
         assert tab.figure(name, dict(plan=dict(plan, **{field: wrong}))) is None

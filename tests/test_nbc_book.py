@@ -63,6 +63,40 @@ def test_updated_m3_rejects_a_mismatched_publication():
         book._recorders(data)
 
 
+def test_queue_assignment_and_paired_identity():
+    data = book.sizes.read(book.sizes.FOLDER)
+    jobs, settings, files = book._job_tables(data)
+    assert {j["tag"] for j in jobs.values()} == set(book.SCHEDULES)
+    assert all(r["latest"] == r["paired"] or r["item"] == "Bars" for r in settings)
+    hinges = [r for r in settings if (r["group"], r["item"]) == ("Coupling beams", "Model")]
+    assert {r["layout"] for r in hinges} == set(book.LAYOUTS)
+    assert all(r["latest"] == "one midspan shear hinge per beam, pinching option TESTED" for r in hinges)
+    # This published split requires the layout and part as well as the earthquake.
+    name = "OutriggerBeamsT3_{}_Hector-Mine_XY_ULS_2"
+    line, paired = jobs[name.format("M3")], jobs[name.format("M4")]
+    assert line["tag"] == "latest" and paired["tag"] == "paired"
+    assert book.bar_label("latest") == "Line bars"
+    def probe(tag):
+        return dict(table=book.TABLES[tag], model=files["M4","Model"][tag], design=files["M4","Bars"][tag])
+    assert book._installed(paired, probe("paired"), files) == "paired"
+    for bad in (probe("latest"), dict(probe("paired"), design=probe("latest")["design"])):
+        with pytest.raises(ValueError, match="differs from its job"):
+            book._installed(paired, bad, files)
+
+
+def test_queue_plan_rejects_a_swapped_setup(monkeypatch):
+    rows = book.sizes._rows
+    def changed(path):
+        values = rows(path)
+        if path.name == "Queue.csv":
+            paired = next(r for r in values if r["bars"] == "paired")
+            paired["setup_sha256"] = book.SETUPS["latest"]
+        return values
+    monkeypatch.setattr(book.sizes, "_rows", changed)
+    with pytest.raises(ValueError, match="setup"):
+        book._job_tables({"Response":[]})
+
+
 def test_section_rows_with_missing_pair_or_pending_schedule():
     from components.ui import section58
     data = book.sizes.read(book.sizes.FOLDER)
@@ -104,6 +138,9 @@ def test_windows_do_not_become_acceptance_and_revisions_stay_distinct():
         t = book.nonlinear(m, data, joined)
         assert all(r["Acceptance"] == "Open" for r in t["NLTHA windows"])
         matched = [r for r in t["NLTHA windows"] if r["Bars"] in book.SCHEDULES]
+        assert sum(r["Evidence"] == "Installed" for r in t["Run plan"]) == len(matched)
+        assert all(r["Setup SHA256"] or r["Order"] is None for r in t["Run plan"])
+        assert all(r["Bars"] != "latest" for r in book.displayed(t["NLTHA windows"]))
         schedules.update(r["Bars"] for r in matched)
         assert sum(r["Windows"] for r in t["Motion coverage"]) == len(matched)
         assert all(r["Suite evaluation"].startswith("Open") for r in t["Motion coverage"])
@@ -162,8 +199,12 @@ def test_windows_do_not_become_acceptance_and_revisions_stay_distinct():
             assert signed["Location"] == "722" and signed["Transfer location"] == "836"
             assert (signed["Reference ratio"],signed["N (kN)"],signed["Project D/C"]) == pytest.approx((1.16780,1763.9,.24408))
         found.extend(t["NLTHA checks"])
-    assert set(schedules) == set(book.SCHEDULES)
-    assert schedules == Counter(r["schedule"].split(" · ")[0].lower() for r in joined[5].values())
+    assert schedules == Counter(r["bar_id"] for r in joined[5].values())
+    for key in ("wall_shear_pier", "wall_shear_storey", "wall_concrete_share"):
+        samples = [r for r in found if r["Key"] == key and r["Demand"] is not None]
+        assert samples
+        unit = "MPa on the net area" if key == "wall_concrete_share" else "MPa on gross wall area"
+        assert all(r["Unit"] == unit and r["Arithmetic"] == "Matches" for r in samples)
     for beam, value in (("287",1.04009),("641",1.00268),("321",1.06819)):
         assert crossings["M1",beam] == pytest.approx(value, abs=.000005)
     assert len(found) == len(data["Checks"])

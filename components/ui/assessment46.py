@@ -16,13 +16,13 @@ ACTIONS = {
         "joint_shear": "Beam–column joint shear",
     },
     "Shear wall": {
-        "wall_core": "Boundary strain index · verify panels",
+        "wall_core": "Concrete index · boundary and web",
         "wall_aci_concrete": "Vertical concrete strain",
-        "wall_aci_bars": "Vertical bar strain",
+        "wall_aci_bars": "Sampled vertical bar strain",
         "wall_shear_pier": "Pier shear on plate alone",
         "wall_concrete_share": "Residual web shear and jamb links",
         "wall_shear_storey": "Storey shear",
-        "wall_shear_strength": "Web shear strength",
+        "wall_shear_strength": "Plane shear / nominal plate strength",
         "wall_shear_struts": "Diagonal concrete strain",
         "wall_shear_bars": "Horizontal bar strain",
         "wall_shear_angle": "Shear angle",
@@ -130,6 +130,14 @@ def _interval(d, data, hardware):
             value, unit, limit, ratio=ratio, place=place, source=source)
 
     for member, keys in ACTIONS.items():
+        if d["Decision"] == "Reviewed window · open":
+            if ((member == "Steel brace" and not hardware[d["Layout"],"Steel brace"])
+                    or (member == "FVD" and not hardware[d["Layout"],"Damper"])):
+                add("Applicability", "Absent", "No such member in this layout.", source="Braces and FVDs")
+            else:
+                add("Recorded window", "Open", "Project checks in Later screens. See Building review for separate transfer and strain checks.",
+                    source="Later screens")
+            continue
         if d["Decision"] == "Awaiting saved review":
             add("Independent review pending", "Awaiting review", "See Later screens for available project ratios only.")
             continue

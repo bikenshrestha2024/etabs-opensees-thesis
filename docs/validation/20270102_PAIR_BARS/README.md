@@ -2,14 +2,14 @@
 
 2 January 2027. [pair_bars.py](pair_bars.py) · [Tables](Tables) · [Values and deciding checks](Tables/Readings.csv) · [readings.py](readings.py) · [Test](../../../tests/test_pair_bars.py)
 
-The member review of 49 finished intervals showed five ratios above 1, all marked "Open". This folder gives for each one the rule, the cause, the change and the check that decides. All sizes stay as they are, and M0 to M6 get the same bars.
+The initial 49-window study identified five comparisons above one. The [55-window audit](../20270102_FORM46/README.md) keeps their project screens separate from design verification. Paired estimates reuse saved demands. No Paired run contributes to this edition.
 
 ## The five values
 
-| Comparison | Highest | Rule | Change | With the new bars | Decided by |
+| Comparison | Highest | Rule | Change | With the new bars | Separate project screen |
 | --- | ---: | --- | --- | ---: | --- |
-| Shear in the net concrete of a wall | 1.705 | NBC 105:2025 Annex A §5.2, pp. 76–77 | none, bars have no part in this limit | 1.705 | plate alone carries 1.3 times the whole shear, 0.853 |
-| Steel plate alone, N, M and V | 1.216 | AISC 341-22 Commentary §H6.3a, p. 9.1-399 | none | 1.216 | strain of the steel, 0.407, and shear of the plate, 0.310 |
+| Shear in the net concrete of a wall | 1.705 | NBC 105:2025 Annex A §5.2, pp. 76–77 | none, bars have no part in this limit | 1.705 | 1.3 × full shear / plate strength, 0.853 |
+| Steel plate alone, N, M and V | 1.216 | AISC 341-22 Commentary §H6.3a, p. 9.1-399 | none | 1.216 | strain 0.407 and allocated shear 0.310. Interaction and anchorage remain open |
 | Whole wall section, plate at 345 MPa | 1.057 | ACI 318-25 §A.7.2.2(d), p. 624 | second vertical bars at both ends of every X wall pier | **0.943** at the saved forces | strains of steel and concrete, 0.412 |
 | Coupling beam, shear with pull | 1.168 | ACI 318-25 §A.7.2.2(b), (e), p. 624 | none, straight bars may not be added to the diagonals, §R18.10.7, p. 364 | 1.168 | rotation, 0.406 |
 | Concrete cover of a beam | 1.069 | ACI 318-25 §A.7.2.2(a), p. 624 | 8Ø36 top and bottom in four beams of storey 13 | about **0.94** at the recorded curvature | confined core, 0.465 |
@@ -18,7 +18,7 @@ The values with the new bars are calculated from runs that had other bars. They 
 
 ### Net concrete of a wall
 
-The ratio takes only the shear that the concrete beside the plate carries in the run, 12,797 kN in pier X6_Z20-22.5_X10-14 of M3 in Gorkha XY. The limit is 0.62 √fck of the net concrete with 0.8 of the length, 7,506 kN. This limit belongs to ULS design, and it has no term for bars. Thicker concrete would take more shear as well. The steel plate is there for this reason. AISC 341-22 Eq. H6-1, p. 9.1-126, gives the plate the whole shear and adds no concrete, and with the factor 1.3 of ASCE/SEI 7-22 Eq. 16.4-1, p. 190, the highest ratio is 0.853. The share of the concrete in the same pier is 0.759 of its expected strength, ACI 318-25 §A.11.3.2.1.1, p. 630, without a safety factor. With the factors 1.3 and 0.9 this share alone would be about 1.10, so the wall needs its plate.
+[Board 60’s original shear basis](https://github.com/bikenshrestha2024/etabs-opensees-thesis/blob/d9216ff0ca1f25fc27bf90b79581863dbef48f64/docs/validation/20270102_PAIR_BARS/README.md#L21) cites two different provisions. In M3 Gorkha XY the peak RC component is 12,797 kN on pier X6_Z20-22.5_X10-14. Its design reference is 0.62 √fck times 0.8 of the net concrete area, about 7,506 kN. Its expected-strength reference gives 0.759. Under ANSI/AISC 341-22 H6.5b the stiffened steel web supplies the design shear strength, subject to H6 scope and detailing. The project checks 1.3 times total shear using the plate alone. ASCE 7-22 §16.4.2.1 applies the factor to the seismic increment of a suite mean, with importance and gravity terms. Verify both combinations, the H6.3b boundary actions and H6.6 transfer. The plate strength expression does not remove the RC force from the model.
 
 Confinement does not raise the shear strength in any of these rules.
 
@@ -60,7 +60,9 @@ Three beam ends came above 1. Cover that spalls is no failed beam, because the c
 | Whole wall at the saved forces | 0 of 53 runs above 1, before 5 |
 | Proof runs M5 and M1 Northridge XY | not finished |
 
-Runs of Kobe, Landers, Gorkha, Loma Prieta and Kocaeli use these bars. Chi-Chi, Northridge and Hector Mine keep the bars of 31 December, so M0 to M6 stay comparable within each earthquake. The form, Excel and Word call the three sets **earlier**, **latest** and **paired**.
+The **Paired** schedule applies to the queued Kobe, Landers, Gorkha, Loma Prieta and Kocaeli runs and the three remaining Hector Mine XY part 2 jobs (M4–M6). M0–M3 of that interval had started with **Line bars** before the switch. All other Hector Mine intervals retain Line bars. Compare results within a schedule. In particular, an M3 to M4 difference for XY part 2 includes a change of reinforcement.
+
+Saved keys remain compatible. The second schedule uses `latest` or `new` on disk and reads **Line bars** on screen. Use the complete run ID and setup hash in [Queue.csv](Tables/Queue.csv) to select the schedule. A prepared or finished job also has an identity receipt. A planned schedule alone cannot prove which bars ran.
 
 ## Settings of the runs, for the queue and for Codex
 
@@ -69,11 +71,11 @@ The runs with the paired bars keep every setting of the present queue. Only the 
 | Table | Contents |
 | --- | --- |
 | [Queue.csv](Tables/Queue.csv) | All 133 runs in their order: layout, earthquake, direction, part, start and length in the record, record in X and in Y, scale 1.00, bars, setup file by SHA-256 |
-| [Settings.csv](Tables/Settings.csv) | Time step 0.0025 s, tolerance 1e-7, 2.5 % damping, 96 modes, P-Delta, confined concrete, hinges, braces, dampers and recorders of M0 to M6, with the latest and with the paired bars |
+| [Settings.csv](Tables/Settings.csv) | Time step 0.0025 s, tolerance 1e-7, 2.5 % damping, 96 modes, P-Delta, confined concrete, hinges, braces, dampers and recorders of M0 to M6 with Line bars and Paired |
 
 [queue_settings.py](queue_settings.py) makes both tables from the files that the run program reads. It stops when model, settings or an interval differ from the present queue. The setups of the three sets have the same model and the same settings for each layout. The prepared proof run of M5 has all 22 settings of the table.
 
-The order stays: both directions of one earthquake together, YX before XY, M0 to M6. Hector Mine is finished with the latest bars first. In the form, the list of runs shows **paired** for the runs from Kobe on, and the proof runs at the top.
+The published plan retains its original order numbers. It contains 73 Paired, 41 Line bars and 19 earlier runs, including seven before the common queue. The separate proof runs do not count toward these 133 intervals.
 
 For Codex: read the set of a run from `bars` in Response.csv or in Queue.csv, and its tables from `member_details.SCHEDULES`. Never take `member_details.BARS` for a finished run, because that name follows the newest set.
 

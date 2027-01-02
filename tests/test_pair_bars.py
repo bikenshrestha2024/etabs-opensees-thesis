@@ -214,9 +214,13 @@ def test_the_settings_of_every_run_stand_in_one_table():
         motions.setdefault((r["event"], r["direction"]), set()).add((r["record_X"], r["record_Y"]))
     assert all(len(v) == 1 for v in motions.values())
     assert all(next(iter(motions[e, "XY"])) == next(iter(motions[e, "YX"]))[::-1] for e, _ in motions)
-    paired = {r["event"] for r in rows if r["bars"] == "paired"}
-    assert paired == {"Kobe", "Landers", "Gorkha", "Loma Prieta", "Kocaeli"}
-    assert all(r["bars"] == "paired" for r in rows if r["event"] in paired and r["order"])            # the seven runs from before the queue keep their bars
+    from components.nonlinear_time_history import bar_pack
+    ordinary = {"Kobe", "Landers", "Gorkha", "Loma Prieta", "Kocaeli"}
+    for r in rows:
+        switch = (r["event"], r["direction"], r["part"]) == ("Hector Mine", "XY", "2") and r["layout"] in ("M4", "M5", "M6")
+        assert (r["bars"] == "paired") == bool(r["order"] and (r["event"] in ordinary or switch))
+        assert (r["setup_sha256"] == bar_pack.HECTOR_SETUP) == (r["bars"] == "paired")
+    assert sum(r["bars"] == "paired" for r in rows) == 73
 
 
 def test_only_the_bars_differ_between_the_present_and_the_new_runs():

@@ -14,12 +14,12 @@ TEAL, BLUE, GOLD = "#07566b", "#2875a7", "#ac5018"
 DEFAULTS = {"Member limits": "D/C", "NLTHA checks": "D/C", "NLTHA windows": "D/C", "References": "Reference ratio",
             "Native strains": "Reference ratio", "Calculation audit": "Force factor", "System benchmark": "Dual V (kN)",
             "Drift and shear": "Peak (%)", "Linear checks": "D/C", "FVD demand": "Force D/C",
-            "Section comparisons": "Reference ratio", "Wall envelopes": "Model Fy D/C",
+            "Section comparisons": "Reference ratio", "Wall envelopes": "Model Fy D/C", "Run plan": "Window (s)",
             "Transfer review": "Reference ratio", "Motion coverage": "Windows",
             "Seismic weights": "W (kN)", "Periods": "Adopted (s)", "Rayleigh steps": "d (mm)",
             "ESM storeys": "Shear (kN)", "MRSM storeys": "Shear (kN)",
             "MRSM modes": "Cumulative (%)", "ESM factors": "Base shear (kN)", "Gravity": "Applied (kN)"}
-FILTERS = ("Bars", "State", "Axis", "Eccentricity", "Method", "Interval", "Region", "Action")
+FILTERS = ("Bars", "Planned bars", "State", "Axis", "Eccentricity", "Method", "Interval", "Region", "Action")
 HINTS = {"Member limits": "Peak by installed bar schedule. Select a row to read the design checks still needed.",
          "Native strains": "Direct material peaks can occur at different times and locations. Use cover or web limits outside confinement.",
          "Section comparisons": "Forces and time belong to the new peak only. The earlier and transfer peaks can occur elsewhere. Select a row for strength and sign conventions.",
@@ -27,6 +27,9 @@ HINTS = {"Member limits": "Peak by installed bar schedule. Select a row to read 
          "Calculation audit": "Arithmetic only. Inspect differences beyond 0.001 kN or 0.000001 for time in seconds and factors.",
          "System benchmark": "NBC Table 5-2 rows 20 and 10 at fixed weight, spectrum and period. Confirm system eligibility separately.",
          "NLTHA windows": "One paired ULS interval per row. Parts and swaps are not independent earthquakes.",
+         "NLTHA checks": book.WALL_SCREEN,
+         "Run plan": "Published plan only. Blank order identifies an original interval. Planned bars enter member peaks only after installation is verified.",
+         "Analysis settings": "Line bars and Paired share the published analysis inputs. The reinforcement files differ.",
          "FVD demand": "Peaks can belong to different devices. Force and displacement are separate checks.",
          "Periods": "Compare the empirical cap, saved static Rayleigh period and modal period separately.",
          "Seismic weights": "Active mass excludes restrained translations. Full gravity retains the full live load.",
@@ -156,7 +159,7 @@ class Viewer:
     def load(self):
         prev = self.section.get()
         try:
-            self.tables = book.tables(self.layout.get())
+            self.tables = {k: book.displayed(rows) for k, rows in book.tables(self.layout.get()).items()}
             self.scope.configure(text=book.NOTICE + "\n" + book.section_summary(self.tables))
             self.tables["Acceptance guide"] = book.policy()
         except (OSError, ValueError, KeyError, IndexError) as exc:
@@ -174,7 +177,7 @@ class Viewer:
         for key in FILTERS:
             options = list(dict.fromkeys(str(r[key]) for r in self.source if key in r and r[key]))
             if len(options) > 1:
-                box = self.combo(self.filters, key, {"Interval": 24, "Region": 14, "Bars": 11, "Action": 17}.get(key, 9), self.fill, ["All", *options])
+                box = self.combo(self.filters, key, {"Interval": 24, "Region": 14, "Bars": 11, "Action": 17, "Planned bars": 21}.get(key, 9), self.fill, ["All", *options])
                 self.filter_boxes[key] = box
                 if key == "Action" and self.section.get() == "Section comparisons":
                     box.set(options[0])
@@ -276,8 +279,9 @@ class Viewer:
                 labels = [" · ".join(str(r[k]) for k in ("Bars", "Earthquake", "Member", "Interval", "Region") if k in r) or
                           " ".join(str(r[k]) for k in ("State", "Axis", "Eccentricity") if k in r)
                           or str(i+1) for i, r in enumerate(rows)]
-                colors = {"original": "#74588f", "earlier": BLUE, "unverified": GOLD}
-                ax.bar(range(len(rows)), [r[field] for r in rows], color=[colors.get(r.get("Bars"), TEAL) for r in rows])
+                colors = {"Original": "#74588f", "Earlier": BLUE, "Paired": "#b47923", "Unverified": GOLD}
+                ax.bar(range(len(rows)), [r[field] for r in rows],
+                       color=[colors.get(r.get("Bars", r.get("Planned bars", "").split(" · ")[0]), TEAL) for r in rows])
                 if len(rows) <= 24:
                     ax.set_xticks(range(len(rows)), labels, rotation=28, ha="right", fontsize=7)
                 else:

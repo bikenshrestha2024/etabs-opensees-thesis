@@ -361,6 +361,11 @@ def _critical_pending(outputs):
         return True
 
 
+def _publication_key(row):
+    # The publisher marks one layout, motion, direction and part after upload.
+    return f"final_{row['layout']}_{row['event'].replace(' ', '-')}_{row['orientation']}_{row['part']}.json"
+
+
 def queue_state(outputs):
     """One sentence about the queue and the action that its button offers, or None without a queue. [REF docs/source/components/ui/trial_runs.py.md]"""
     root = Path(outputs or "", QUEUE)
@@ -369,8 +374,11 @@ def queue_state(outputs):
     except (OSError, ValueError, KeyError):
         return None
     count = {s: sum(r["state"] == s for r in rows) for s in ("DONE", "RUNNING", "WAITING", "STOPPED")}
-    published = len(list((root / "Published").glob("*.json")))
+    receipts = {p.name for p in (root / "Published").glob("final_*.json")}
+    published = sum(_publication_key(r) in receipts for r in rows if r["state"] == "DONE")
     parts = [f"{count['DONE']} of {len(rows)} finished", f"{published} on GitHub", f"{count['RUNNING']} running", f"{count['WAITING']} waiting"]
+    if published < count["DONE"]:
+        parts.append(f"{count['DONE'] - published} pending publication")
     if count["STOPPED"]:
         parts.append(f"{count['STOPPED']} ended without a result")
     if removed := sum(r["state"] == "REMOVED" for r in rows):
@@ -768,9 +776,10 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
             return
         now = queue_tab.live.get(job, {}).get("Time s", "").replace(" / ", " of ")
         state = {"RUNNING": f"is still running{f' ({now} s)' if now else ''}. Its checks appear here when it ends.", "WAITING": "is waiting in the queue. Its checks appear here after it has run.",
-                 "REMOVED": "is taken out of the queue.", "STOPPED": "ended before its last second, so it has no checks."}.get(row["state"], "has no checks yet.")
+                 "REMOVED": "is taken out of the queue.", "STOPPED": "ended before its last second, so it has no checks.",
+                 "DONE": f"part {row['part']} finished. The member review is pending."}.get(row["state"], "has no checks yet.")
         book.select(findings.box)
-        findings.show_earthquake(row["layout"], row["event"], row["orientation"], state)
+        findings.show_earthquake(row["layout"], row["event"], row["orientation"], state, part=row["part"])
 
     def open_checks(job):
         """Every check of one run, by the name of its folder."""

@@ -42,12 +42,12 @@ RESPONSE = (("top", "mm", "Top storey displacement (mm)"), ("drift", "percent", 
 NAMES = {"Storeys": "Storey drift"}
 RECORDED = {"Braces": "Steel braces"}                                         # the check tables say Braces
 PLAIN = {                                                                      # what each check compares, for the page with one line per run
-    "beam_core": "Concrete strain inside the stirrups", "beam_shear_expected": "Shear and twist against the stirrups",
-    "column_core": "Concrete strain inside the hoops", "both_axes_use": "Bending in both directions with axial force", "axial_use": "Axial force",
-    "column_shear_expected": "Shear against the hoops", "joint_shear": "Shear in the beam-column joint",
-    "wall_core": "Concrete strain at the wall ends", "wall_aci_concrete": "Concrete strain, limit 0.005", "wall_aci_bars": "Strain of the vertical bars, limit 0.01",
-    "wall_shear_pier": "Shear of one pier on its steel plate", "wall_concrete_share": "Residual shear in RC and jamb links",
-    "wall_shear_storey": "Shear of all walls of one direction", "wall_shear_strength": "Shear of the whole wall against its real strength",
+    "beam_core": "Corner-bar compression / beam core limit (proxy)", "beam_shear_expected": "Shear and twist against the stirrups",
+    "column_core": "Corner-bar compression / column core limit (proxy)", "both_axes_use": "Bending in both directions with axial force", "axial_use": "Axial force",
+    "column_shear_expected": "Shear envelope from component maxima", "joint_shear": "Shear in the beam-column joint",
+    "wall_core": "Wall concrete index including web", "wall_aci_concrete": "Concrete strain, limit 0.005", "wall_aci_bars": "Strain of the vertical bars, limit 0.01",
+    "wall_shear_pier": "Full pier shear / plate capacity", "wall_concrete_share": "Residual shear in RC and jamb links",
+    "wall_shear_storey": "Shear of all walls of one direction", "wall_shear_strength": "Wall plane shear / nominal plate strength",
     "wall_shear_struts": "Strain of the diagonal concrete", "wall_shear_bars": "Strain of the horizontal bars", "wall_shear_angle": "Shear angle of a pier", "wall_bars": "Least horizontal bars",
     "plate_strain": "Strain of the steel plate", "plate_shear": "Shear of the steel plate", "coupling_turn": "Rotation", "drift": "Drift, limit 2.5 %",
     "brace_shortening": "Shortening", "brace_extension": "Extension", "damper_force": "Force against the rating", "damper_stroke": "Stroke against the rating",
@@ -255,10 +255,48 @@ def _review_rows(data, clocks, covers, references):
     return found
 
 
-def _review_stamp():
-    from components.ui import run_checks
+def _native_covers(data):
+    """Only the signed Hector Mine increments may supplement a missing compact audit."""
+    from components.ui import acceptance46, strain46
 
-    files = (FOLDER / "Response.csv", FOLDER / "Checks.csv", FOLDER.parent / "Runs",
+    try:
+        updates = strain46._increments(acceptance46.STORE)
+        if len(updates) != 11 or len({u["native"]["run"] for u in updates}) != 11:
+            return {}
+        unique = _unique_responses(data)
+        verified = {}
+        for update in updates:
+            record = update["native"]
+            run = record["run"]
+            if run not in unique or unique[run]["bars"] != "new":
+                continue
+            subset = {k: [r for r in data[k] if r["run"] == run] for k in ("Response", "Checks", "Dampers")}
+            if acceptance46._hash(subset) != update["summary"]:
+                continue
+            peaks = []
+            for region, count in (("Beam cover", 26400), ("Column cover", 3600)):
+                ratio, strain, limit, member, level, _, strength = record["peaks"][region]
+                if (record["counts"][region] != count or limit != .006 or strength != 36
+                        or not math.isfinite(ratio) or ratio < 0 or not math.isclose(strain / limit, ratio)
+                        or (ratio >= 1) != bool(record["crossed"].get(region))):
+                    break
+                peaks.append((ratio, f"{region.split()[0]} {member} S{level}"))
+            if len(peaks) == 2:
+                verified[run] = tuple(peaks)
+        return verified
+    except (OSError, EOFError, KeyError, TypeError, ValueError):
+        return {}
+
+
+def _review_stamp(place=None):
+    from components.ui import acceptance46, run_checks
+
+    # A local results tree can be ahead of the published one. Bind the native
+    # fallback to all three selected tables, including the damper summaries.
+    place = Path(place or FOLDER)
+    files = (place / "Response.csv", place / "Checks.csv", place / "Dampers.csv",
+             *(acceptance46.STORE / f"Update{n}.json.gz" for n in (56, 58, 61)),
+             FOLDER / "Response.csv", FOLDER / "Checks.csv", FOLDER.parent / "Runs",
              AUDITS / "Cover_Audit.csv", AUDITS / "Clock_Audit.csv",
              run_checks.EVIDENCE / "Manifest.json", run_checks.EVIDENCE / "Reviewed.csv")
     return tuple((p, p.stat().st_mtime_ns if p.exists() else None) for p in files)
@@ -271,18 +309,29 @@ def _review_index(stamp):
 
     data = {k: _rows(FOLDER / f"{k}.csv") for k in ("Response", "Checks")}
     refs = run_checks._references(data, FOLDER.parent / "Runs")
-    return _review_rows(data, _rows(AUDITS / "Clock_Audit.csv"), _rows(AUDITS / "Cover_Audit.csv"), refs)
+    index = _review_rows(data, _rows(AUDITS / "Clock_Audit.csv"), _rows(AUDITS / "Cover_Audit.csv"), refs)
+    place = stamp[0][0].parent
+    selected = {k: _rows(place / f"{k}.csv") for k in ("Response", "Checks", "Dampers")}
+    unique = _unique_responses(selected)
+    for run, peaks in _native_covers(selected).items():
+        if run in index and index[run][1] is None and index[run][0] == unique[run]:
+            index[run] = (*index[run], peaks)
+    return index
 
 
 def _review_notice(rows, index):
     """Show only the selected rows. An unverified interval cannot inherit a published result."""
     flags, unknown, flagged, high, gaps, pages = [], 0, 0, 0, 0, 0
+    native = []
     for row in rows:
         item = index.get(row.get("run"))
         if not item or row != item[0]:
             unknown += 1
             continue
-        _, cover, refs, above, missing, page = item
+        _, cover, refs, above, missing, page, *fallback = item
+        if fallback:
+            native.append(fallback[0])
+            flags.extend(f"{member} native cover {ratio:.5f}" for ratio, member in fallback[0] if ratio >= 1)
         unknown += cover is None
         flags.extend(cover or ())
         flagged += refs
@@ -292,8 +341,13 @@ def _review_notice(rows, index):
     parts = []
     if flags:
         parts.append(", ".join(flags) if len(rows) == 1 else f"{len(flags)} cover flag{'s' if len(flags) != 1 else ''}")
+    if native:
+        if len(rows) == 1:
+            parts.append("Native cover only · " + ", ".join(f"{member} D/C {ratio:.5f}" for ratio, member in native[0]))
+        else:
+            parts.append(f"{len(native)} with native cover only")
     if unknown:
-        parts.append(f"{unknown} cover audit{'s' if unknown != 1 else ''} unmatched")
+        parts.append(f"{unknown} {'compact ' if native else ''}cover audit{'s' if unknown != 1 else ''} unmatched")
     if flagged:
         parts.append(f"{flagged} reference{'s' if flagged != 1 else ''} >1")
     if high:
@@ -350,7 +404,7 @@ def _chosen(data, earthquake, name="Response"):
 
 
 def bar_name(text):
-    """``latest`` or ``earlier``, the two bar sets of the runs. [REF docs/source/components/ui/size_results.py.md]"""
+    """Canonical machine tag for joining saved runs to schedules. [REF docs/source/components/ui/size_results.py.md]"""
     return {"new": "latest"}.get(text, text or "—")                            # "paired" keeps its name
 
 
@@ -363,7 +417,8 @@ def only(data, layout, bars=EVERY):
         runs = {r["run"] for r in data["Response"]}
         data["Checks"] = [c for c in data["Checks"] if c["layout"] == layout or c["run"] in runs]
     if bars != EVERY:
-        kept = [r for r in data["Response"] if bar_name(r.get("bars")) == bars]
+        label = table_filters.display("Bars", bars)
+        kept = [r for r in data["Response"] if table_filters.display("Bars", bar_name(r.get("bars"))) == label]
         runs = {r["run"] for r in kept}
         data = dict(data, Response=kept, **{n: [r for r in data.get(n, ()) if r["run"] in runs] for n in ("Checks", "Dampers")})
     return data
@@ -638,7 +693,7 @@ def figure(data, view, earthquake=ALL):
 class SizeResults:
     """Choices, one table and one drawing. [REF docs/source/components/ui/size_results.py.md]"""
 
-    WIDE = {"Size": 392, "Highest NLTHA check": 330, "Of": 380, "Compared with": 300, "Run": 130, "Member": 132, "Decision": 90, "Result": 103, "Value": 84, "Place": 300, "Load case": 300, "Code or source": 380, "Runs": 168}
+    WIDE = {"Size": 392, "Bars": 88, "Highest NLTHA check": 330, "Of": 380, "Compared with": 300, "Run": 130, "Member": 132, "Decision": 90, "Result": 103, "Value": 84, "Place": 300, "Load case": 300, "Code or source": 380, "Runs": 168}
 
     def __init__(self, book, outputs):
         import tkinter as tk
@@ -682,7 +737,7 @@ class SizeResults:
     def open(self):
         """Read the tables when the tab is seen, and again when a run was added. [REF docs/source/components/ui/size_results.py.md]"""
         place = folder(self.outputs)
-        reviews = _review_stamp()
+        reviews = _review_stamp(place)
         stamp = place, reviews, *((place / f"{n}.csv").stat().st_mtime_ns if (place / f"{n}.csv").is_file() else 0 for n in TABLES)
         if stamp != self.seen:
             self.seen, self.data = stamp, read(place)
@@ -711,7 +766,7 @@ class SizeResults:
         from components.ui.member_details_tab import MemberDetails
 
         view = self.view.get()
-        for name in ("Earthquake", "Direction", "Bars"):                      # gravity, ESM and MRSM have no earthquake record and the latest bars
+        for name in ("Earthquake", "Direction", "Bars"):                      # linear methods use the Paired schedule
             self.filters.lists[name].configure(state="disabled" if view == VIEWS[3] or view in METHODS else "readonly")
         self.strength.configure(text=STRENGTH[view])
         if not self.data or not self.data["Response"]:
@@ -738,7 +793,7 @@ class SizeResults:
             self.grid.heading(head, text=head, anchor="w" if words else "center")
             self.grid.column(head, width=width, minwidth=width, anchor="w" if words else "center", stretch=False)
         for k, row in enumerate(rows):
-            row = [str(v).replace(" in storeys ", " in S") for v in row]
+            row = [str(table_filters.display(head, v)).replace(" in storeys ", " in S") for head, v in zip(heads, row)]
             tags = ("odd",) if k % 2 else ()
             if "FAIL" in row or any(v.startswith("Over") for v in row):
                 tags = ("over",)

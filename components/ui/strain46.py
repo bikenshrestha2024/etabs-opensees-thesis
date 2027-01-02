@@ -23,7 +23,10 @@ def _increments(folder):
     raw = (folder/"Update58.json.gz").read_bytes()
     if hashlib.sha256(raw).hexdigest() != "771baf25ac2a8a5774f8ca8b94974d02711506b4583f105f20494b7d73f6b874":
         raise ValueError("Hector Mine transfer archive changed")
-    return [extension(folder), *json.loads(gzip.decompress(raw))]
+    current = (folder/"Update61.json.gz").read_bytes()
+    if hashlib.sha256(current).hexdigest() != "7b8378703f6ec8e552ae9d6a7d17a5964bd653fdf1f961b0a7feae61f1a03e84":
+        raise ValueError("Hector Mine XY part 1 transfer archive changed")
+    return [extension(folder), *json.loads(gzip.decompress(raw)), *json.loads(gzip.decompress(current))]
 
 
 def _read(path, data, fingerprint):
@@ -90,7 +93,7 @@ def coupling_row(x):
 def _transfer(obj, by_run, saved):
     from components.ui import transfer_walls
     ids = {r["run"]:r["identity"] for r in obj["records"] if r["run"] not in saved}
-    if len(ids)!=8 or Counter(r["run"] for r in obj["transfers"])!=Counter(ids.keys()):
+    if len(ids)!=14 or Counter(r["run"] for r in obj["transfers"])!=Counter(ids.keys()):
         raise ValueError("Unexpected additional transfer runs")
     piers, openings = [], []
     for r in obj["transfers"]:
@@ -122,7 +125,7 @@ def verify(folder, data, fingerprint, saved, tabs):
         elif r["table"]!="73f67f23a16815fbef427c998e441042c1994a2b62c99419a53fe16115acb2d1" or d["Bars"]!="latest":
             raise ValueError("Verify additional installed schedule")
         fields = {k:d[k] for k in ("Layout","Interval","Bars")}
-        schedule = d["Schedule"] if name in saved else "Latest · line bars"
+        schedule = d["Schedule"] if name in saved else "Line bars"
         trace = {"Schedule":schedule,"Run":name}
         if set(r["peaks"])!=set(LABELS) or len(r["frames"])!=1200:
             raise ValueError("Incomplete native measurements")

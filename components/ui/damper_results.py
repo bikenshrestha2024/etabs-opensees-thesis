@@ -18,10 +18,10 @@ from components.ui import size_results, table_filters
 FACTOR = sizing.PROPERTY_MARGIN * sizing.SPEED_SCENARIO ** .4              # 1.277: recorded force to design force
 MEANING = ("A damper has two separate limits. Both D/C ratios must be at most 1.00. Compare the design force with 3,000 kN.   "
            "Terminal travel is a proxy for piston stroke, rated ±125 mm.\n"
-           f"D/C = design value / rating. Design force = recorded force × {FACTOR:.3f} (damper 15 % stronger and 30 % faster). Design stroke = 1.3 × recorded stroke + 10 mm. "
-           "The 1.3 comes from ASCE 7-22 §18.2.4.6, p. 207. The rating is a project assumption until a maker confirms it.")
-COLUMNS = {"Layout": 50, "Earthquake": 92, "Direction": 62, "Part": 36, "Bars": 54, "Storey": 48, "Along": 44, "Dampers": 58, "Recorded force (kN)": 122, "Design force (kN)": 110, "Rated force (kN)": 104,
-           "Force D/C": 66, "Recorded stroke (mm)": 128, "Design stroke (mm)": 116, "Rated stroke (mm)": 110, "Stroke D/C": 70, "Speed (m/s)": 76, "Energy (MJ)": 78, "Share of input (%)": 112, "Result": 58}
+           f"D/C = design value / rating. Design force = recorded force × {FACTOR:.3f} (damper 15 % stronger and 30 % faster). Design stroke = 1.3 × terminal travel + 10 mm. "
+           "End work includes spring storage. ASCE 7-22 §18.2.4.6, p. 207 is conditional. Ratings are project assumptions. Confirm MCER demand and device qualification.")
+COLUMNS = {"Layout": 50, "Earthquake": 92, "Direction": 62, "Part": 36, "Bars": 88, "Storey": 48, "Along": 44, "Dampers": 58, "Recorded force (kN)": 122, "Design force (kN)": 110, "Rated force (kN)": 104,
+           "Force D/C": 66, "Terminal travel (mm)": 128, "Design stroke (mm)": 116, "Rated stroke (mm)": 110, "Stroke D/C": 70, "End speed (m/s)": 118, "End work (MJ)": 106, "Share of input (%)": 112, "Result": 58}
 FILTERS = "Layout", "Earthquake", "Direction", "Part", "Bars", "Storey", "Along", "Result"
 VIEWS = "Hysteresis curves of one damper", "Force, stroke and speed over time", "All dampers of this run", "M2, M4 and M6 in every earthquake"
 SHEET = 13.6, 4.3                                                             # inches
@@ -59,8 +59,8 @@ def rows(data):
                     "Layout": r["layout"], "Earthquake": r["event"], "Direction": r["direction"], "Part": r["part"], "Bars": size_results.bar_name(bars),
                     "Storey": r["storey"], "Along": r["along"], "Dampers": r["dampers"],
                     "Recorded force (kN)": show("force_kN", ",.0f"), "Design force (kN)": show("design_force_kN", ",.0f"), "Rated force (kN)": show("rated_force_kN", ",.0f"), "Force D/C": _ratio(v["force_use"]),
-                    "Recorded stroke (mm)": show("stroke_mm", ".1f"), "Design stroke (mm)": show("design_stroke_mm", ".1f"), "Rated stroke (mm)": show("rated_stroke_mm", ".0f"), "Stroke D/C": _ratio(v["stroke_use"]),
-                    "Speed (m/s)": show("speed_m_s", ".3f"), "Energy (MJ)": show("energy_kJ", ".2f", 1e-3), "Share of input (%)": show("energy_share_percent", ".1f"),
+                    "Terminal travel (mm)": show("stroke_mm", ".1f"), "Design stroke (mm)": show("design_stroke_mm", ".1f"), "Rated stroke (mm)": show("rated_stroke_mm", ".0f"), "Stroke D/C": _ratio(v["stroke_use"]),
+                    "End speed (m/s)": show("speed_m_s", ".3f"), "End work (MJ)": show("energy_kJ", ".2f", 1e-3), "Share of input (%)": show("energy_share_percent", ".1f"),
                     "Result": "FAIL" if highest > 1 else "Open" if missing else "PASS"})
     return sorted(out, key=lambda r: -r["use"])
 
@@ -96,21 +96,21 @@ def _curves(loop, name):
     top, far = abs(loop["force_kN"]).argmax(), abs(loop["stroke_mm"]).argmax()
     left.plot(loop["stroke_mm"], loop["force_kN"], color=ORANGE, linewidth=1.2, label=f"Damper {name}, this earthquake")
     left.plot(loop["stroke_mm"][top], loop["force_kN"][top], "o", color=BLUE, markersize=7, markeredgecolor="white", label=f"Largest force {abs(loop['force_kN'][top]):,.0f} kN")
-    left.plot(loop["stroke_mm"][far], loop["force_kN"][far], "s", color=GREEN, markersize=7, markeredgecolor="white", label=f"Largest stroke {abs(loop['stroke_mm'][far]):.1f} mm")
-    _finish(left, "Force and displacement (hysteresis)", "Stroke (mm)", "Force (kN)")
+    left.plot(loop["stroke_mm"][far], loop["force_kN"][far], "s", color=GREEN, markersize=7, markeredgecolor="white", label=f"Largest travel {abs(loop['stroke_mm'][far]):.1f} mm")
+    _finish(left, "Force and displacement (hysteresis)", "Terminal travel (mm)", "Force (kN)")
     speed = np.linspace(-1.05 * abs(loop["speed_m_s"]).max(), 1.05 * abs(loop["speed_m_s"]).max(), 400)
     middle.plot(loop["speed_m_s"], loop["force_kN"], color=ORANGE, linewidth=.9, label="Recorded, with the spring in line")
-    middle.plot(speed, np.sign(speed) * law["Cd"] * abs(speed) ** law["alpha"], color=INK, linewidth=1.8, linestyle="--", label=f"Damper law F = {law['Cd']:,.0f} · v^{law['alpha']:g}")
-    _finish(middle, "Force and speed", "Speed between the ends (m/s)", "Force (kN)")
+    middle.plot(speed, np.sign(speed) * law["Cd"] * abs(speed) ** law["alpha"], color=INK, linewidth=1.8, linestyle="--", label=f"Dashpot only · |F| = {law['Cd']:,.0f} · |v|^{law['alpha']:g}")
+    _finish(middle, "Force and speed", "Velocity at ends or dashpot (m/s)", "Force (kN)")
     work = damper_response.work_kJ(loop)
-    right.plot(loop["time_s"], work, color=ORANGE, linewidth=1.8, label=f"Energy taken by damper {name}, {work[-1]:,.0f} kJ at the end")
-    _finish(right, "Energy (area inside the loops)", "Time (s)", "Energy (kJ)")
+    right.plot(loop["time_s"], work, color=ORANGE, linewidth=1.8, label=f"Signed terminal work · {name}, {work[-1]:,.0f} kJ at the end")
+    _finish(right, "Terminal work including spring storage", "Time (s)", "Work (kJ)")
     return fig
 
 
 def _times(loop, name):
     fig, axes = _panels(3)
-    for ax, (key, title, unit, form) in zip(axes, (("force_kN", "Force", "kN", ",.0f"), ("stroke_mm", "Stroke", "mm", ".1f"), ("speed_m_s", "Speed between the ends", "m/s", ".3f"))):
+    for ax, (key, title, unit, form) in zip(axes, (("force_kN", "Force", "kN", ",.0f"), ("stroke_mm", "Terminal travel", "mm", ".1f"), ("speed_m_s", "Speed between the ends", "m/s", ".3f"))):
         at = abs(loop[key]).argmax()
         ax.plot(loop["time_s"], loop[key], color=ORANGE, linewidth=1.1, label=f"Damper {name}")
         ax.plot(loop["time_s"][at], loop[key][at], "o", color=BLUE, markersize=7, markeredgecolor="white", label=f"Largest {abs(loop[key][at]):{form}} {unit} at {loop['time_s'][at]:.2f} s")
@@ -122,7 +122,7 @@ def _all(loops):
     """Force and stroke of every damper of the run against the values that would use up the rating."""
     fig, axes = _panels(2)
     names = sorted(loops, key=int)
-    for ax, (key, title, unit, limit) in zip(axes, (("force_kN", "Largest recorded force of every damper", "kN", sizing.FORCE_LIMIT / FACTOR), ("stroke_mm", "Largest recorded stroke of every damper", "mm", (sizing.STROKE_LIMIT - sizing.ALLOWANCE) / sizing.SPEED_SCENARIO))):
+    for ax, (key, title, unit, limit) in zip(axes, (("force_kN", "Largest recorded force of every damper", "kN", sizing.FORCE_LIMIT / FACTOR), ("stroke_mm", "Largest terminal travel of every damper", "mm", (sizing.STROKE_LIMIT - sizing.ALLOWANCE) / sizing.SPEED_SCENARIO))):
         values = [float(abs(loops[n][key]).max()) for n in names]
         ax.bar(range(len(names)), values, width=.7, color=BLUE, label="Recorded in this run")
         ax.axhline(limit, color=RED, linestyle="--", linewidth=1.4, label=f"Recorded value that would give D/C = 1.00: {limit:,.0f} {unit}")
@@ -240,7 +240,7 @@ class DamperResults:
         self.shown = self.filters.keep(self.lines)
         self.grid.delete(*self.grid.get_children())
         for k, r in enumerate(self.shown):
-            self.grid.insert("", "end", iid=str(k), values=[r[c] for c in COLUMNS], tags=("FAIL",) if r["Result"] == "FAIL" else ("odd",) if k % 2 else ())
+            self.grid.insert("", "end", iid=str(k), values=[table_filters.display(c, r[c]) for c in COLUMNS], tags=("FAIL",) if r["Result"] == "FAIL" else ("odd",) if k % 2 else ())
         over = sum(r["Result"] == "FAIL" for r in self.shown)
         self.count.configure(text=f"{len(self.shown)} lines from {len({r['run'] for r in self.shown})} runs, {over} over the limit")
         if self.shown:
@@ -314,7 +314,7 @@ class DamperResults:
         if self.view.get() == VIEWS[3]:
             self.note.configure(text="Highest ratios for the visible rows of each layout.")
         else:
-            self.note.configure(text=f"{row['Layout']} {row['Earthquake']} {row['Direction']}, storey {row['Storey']}, dampers along {row['Along']}. Largest force in damper {row['damper']}, largest stroke in damper {row['stroke damper']}.")
+            self.note.configure(text=f"{row['Layout']} {row['Earthquake']} {row['Direction']}, storey {row['Storey']}, dampers along {row['Along']}. Largest force in damper {row['damper']}, largest travel in damper {row['stroke damper']}.")
         made = figure(self.view.get(), [line["raw"] for line in self.shown], loops, self.damper.get())
         self.canvas = FigureCanvasTkAgg(made, master=self.low)
         widget = self.canvas.get_tk_widget()

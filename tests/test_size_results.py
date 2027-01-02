@@ -1,4 +1,5 @@
 """Drift, top movement, base shear and use of every member, and the decision about the sizes. [REF docs/source/components/ui/size_results.py.md]"""
+import csv
 import importlib.util
 import json
 from pathlib import Path
@@ -72,6 +73,37 @@ def test_review_index_is_cached_and_rechecks_manifest(monkeypatch, tmp_path):
     assert len(calls) == 2
 
 
+def test_native_cover_fallback_requires_signed_rows_and_keeps_unmatched_notice(monkeypatch, tmp_path):
+    from components.ui import acceptance46, strain46
+
+    updates = strain46._increments(acceptance46.STORE)
+    monkeypatch.setattr(strain46, "_increments", lambda folder: updates)
+    run = "OutriggerBeamsT3_M6_Hector-Mine_XY_ULS_1"
+    source = {k: sizes._rows(sizes.FOLDER / f"{k}.csv") for k in ("Response", "Checks", "Dampers")}
+    confirmed = sizes._native_covers(source)
+    assert len(confirmed) == 11 and run in confirmed
+    selected = {k: [r for r in rows if r["run"] == run] for k, rows in source.items()}
+    row, = selected["Response"]
+    assert len(selected["Checks"]) == 26 and selected["Dampers"]
+    for key, rows in selected.items():
+        changed = {**selected, key: [dict(rows[0], edited="1"), *rows[1:]]}
+        assert sizes._native_covers(changed) == {}
+        with (tmp_path / f"{key}.csv").open("w", newline="", encoding="utf-8") as stream:
+            writer = csv.DictWriter(stream, list(rows[0]))
+            writer.writeheader()
+            writer.writerows(rows)
+    assert sizes._native_covers(dict(selected, Response=[row, row])) == {}
+    monkeypatch.setattr(sizes, "AUDITS", tmp_path)  # only native records for this test
+    index = sizes._review_index(sizes._review_stamp(tmp_path))
+    notice = sizes._review_notice([row], index)
+    assert "Native cover only" in notice and "compact cover audit unmatched" in notice
+    assert "Beam 295 S13 D/C 0.58282" in notice and "Column 1035 S1 D/C 0.24067" in notice
+    assert "Native cover" not in sizes._review_notice([dict(row, part="2")], index)
+    (tmp_path / "Dampers.csv").unlink()
+    index = sizes._review_index(sizes._review_stamp(tmp_path))
+    assert "Native cover" not in sizes._review_notice([row], index)
+
+
 @pytest.fixture(scope="module")
 def script():
     spec = importlib.util.spec_from_file_location("size_report", FINAL / "size_report.py")
@@ -117,6 +149,15 @@ def _row(layout, event, direction, highest, bars="earlier"):
 
 def _family(key):
     return next(member for member, required in sizes.FAMILY_CHECKS.items() if key in required)
+
+
+def test_display_schedule_matches_saved_identity():
+    data = {"Response": [_row("M1", "Kobe", "YX", ".7", bars="new"),
+                         _row("M2", "Kobe", "YX", ".8", bars="paired")]}
+    for label, tag in (("Line bars", "new"), ("latest", "new"), ("Paired", "paired")):
+        selection = sizes.only(data, sizes.EVERY, label)
+        assert [r["bars"] for r in selection["Response"]] == [tag]
+    assert sizes.bar_name("new") == "latest"
 
 
 def test_each_run_has_one_line_that_says_pass_or_fail():

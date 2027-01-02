@@ -214,7 +214,7 @@ SECTION_NOTE = ("Whole wall section: axial force and bending of one moment on co
                 "Above 1 the pier yields at its foot, and the strain of the plate decides. Steel has 200,000 MPa in both. "
                 "The beam sensitivity adds tensile N only. Check compression transfer, anchorage and rotation independently.")
 READINGS = HERE.parent / "20270102_PAIR_BARS/Tables/Readings.csv"
-READING_NOTE = ("Highest values of 2 January 2027. A comparison above 1 is no failed member when the check named beside it holds. "
+READING_NOTE = ("Highest values of 2 January 2027. Project checks and independent references answer different questions. Confirm load transfer before acceptance. "
                 "The paired bars add a second vertical bar beside the first seven at both ends of every X wall pier, and Ø36 bars in four beams of storey 13. "
                 "Values with the paired bars are calculated from saved runs with other bars. Solved runs with these bars replace them.")
 READING_HEADS = "Comparison", "Highest", "Run and member", "Clause and page", "Decided by", "Its highest", "With the paired bars"
@@ -320,9 +320,9 @@ def tables(data):
         by_name["Damper results"] = Table("Damper results", "Force, stroke, speed and energy of the dampers in every finished run",
             (C("run", "Run", t), C("layout", "Layout", t), C("event", "Earthquake", t), C("direction", "Way", t), C("storey", "Storey", t), C("along", "Along", t), C("dampers", "Dampers", "0"),
              C("force_kN", "Recorded force (kN)", n), C("design_force_kN", "Design force (kN)", n), C("rated_force_kN", "Rated force (kN)", n), C("force_use", "Force D/C", "0.00"),
-             C("stroke_mm", "Recorded stroke (mm)", "0.0"), C("design_stroke_mm", "Design stroke (mm)", "0.0"), C("rated_stroke_mm", "Rated stroke (mm)", "0"), C("stroke_use", "Stroke D/C", "0.00"),
-             C("speed_m_s", "Speed (m/s)", "0.000"), C("energy_kJ", "Energy (kJ)", n), C("energy_share_percent", "Share of input (%)", "0.0")), clean(data["Dampers"]),
-            "Two separate limits. Force: recorded force × 1.277 against 3,000 kN. Stroke: 1.3 × recorded stroke + 10 mm against 125 mm. The 1.3 comes from ASCE 7-22 §18.2.4.6, p. 207. The rating is a project assumption until a maker confirms it.")
+             C("stroke_mm", "Terminal travel (mm)", "0.0"), C("design_stroke_mm", "Design stroke (mm)", "0.0"), C("rated_stroke_mm", "Rated stroke (mm)", "0"), C("stroke_use", "Stroke D/C", "0.00"),
+             C("speed_m_s", "End speed (m/s)", "0.000"), C("energy_kJ", "End work (kJ)", n), C("energy_share_percent", "Share of input (%)", "0.0")), clean(data["Dampers"]),
+            "Force uses 1.15 × 1.3^0.4 on the recorded peak against 3,000 kN. Stroke uses 1.3 × terminal travel + 10 mm against 125 mm. End work includes spring storage. Verify ASCE 7-22 §18.2.4.6 applicability and manufacturer qualification.")
     if data.get("Sections"):
         titles = {k: v[0] for k, v in shown.SECTIONS.items()}
         by_name["Whole sections"] = Table("Whole sections", "Whole wall section and coupling beam diagonals at the real strength",
@@ -912,7 +912,7 @@ def office(source, target):
                        for c in peaks.columns) for row in peaks.rows], (.6, .65, .5, .75, 1.9, .75, 1.9), (0, 1, 4, 6))
     if "Damper results" in made:
         w.text(made["Damper results"].note)
-        w.table("Dampers in every finished run", ("Run", "Storey, along", "Force (kN)", "Design force (kN)", "Force D/C", "Stroke (mm)", "Design stroke (mm)", "Stroke D/C", "Energy (kJ)"),
+        w.table("Dampers in every finished run", ("Run", "Storey, along", "Force (kN)", "Design force (kN)", "Force D/C", "Travel (mm)", "Design stroke (mm)", "Stroke D/C", "End work (kJ)"),
                 [(f"{r['layout']} {r['event']} {r['direction']}", f"{r['storey']}, {r['along']}", show(r["force_kN"], ",.0f"), show(r["design_force_kN"], ",.0f"), show(r["force_use"]),
                   show(r["stroke_mm"], ".1f"), show(r["design_stroke_mm"], ".1f"), show(r["stroke_use"]), show(r["energy_kJ"], ",.0f")) for r in made["Damper results"].rows],
                 (1.7, .7, .7, .8, .6, .7, .8, .6, .7), (0, 1))

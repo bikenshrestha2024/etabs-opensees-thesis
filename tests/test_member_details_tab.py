@@ -57,6 +57,7 @@ def test_beam_620_uses_selected_law_for_table_and_curves(monkeypatch):
         selected, rows, evidence = mdt.property_rows(beam, "START", run)
         table = {(g, i): value for g, i, value in rows}
         assert selected == schedule and table["Bars", "Top"] == table["Bars", "Bottom"] == bars
+        assert table["Run", "Installed section"].startswith("Line bars · " if schedule == "latest" else "Earlier · ")
         assert table["Concrete", "Concrete04 initial tangent"] == "36,000 MPa"
         assert table["Concrete", "Reference elastic modulus"] == "33,541 MPa"
         shown = dict(beam, schedule=selected, **evidence)

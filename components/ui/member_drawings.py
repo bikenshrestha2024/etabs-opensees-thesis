@@ -776,7 +776,11 @@ def figure(member, layout, view="Overview", zone="START", loop=None, size=None):
     second = {"Stress and strain": "Steel", "Hysteresis": "Steel cycles"}.get(view) if family not in ("Steel brace", "Damper") else None
     grid = PANELS.get(family, USUAL) if view == "Overview" else ((view, second) if second else (view,),)
     fig = Figure(figsize=size or SHEET.get(view, ONE), layout="constrained", facecolor="white")
-    caption = {"earlier": " · Earlier curves · Paired detailing", "latest": " · Latest curves · Paired detailing", "unverified": " · Design reference only"}.get(member.get("schedule"), "")
+    from components.nonlinear_time_history import bar_pack
+    schedule = member.get("schedule")
+    caption = " · Design reference only" if schedule == "unverified" else ""
+    if schedule in ("earlier", "latest", "new", "original"):
+        caption = f" · {bar_pack.display_name(schedule)} curves · Paired detailing"
     if family == "Shear wall" and view in ("Overview", "3D bars", "Side view", "Section"):
         caption += " · Two-hoop detail for reference"
     fig.suptitle(title(member, layout, zone) + caption, fontsize=11, color=INK, x=.01, ha="left", fontweight="bold")

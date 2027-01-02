@@ -6,11 +6,17 @@ from textwrap import wrap
 from components.ui import nbc_book as book
 
 NAVY, TEAL, BLUE, GOLD = "#143549", "#006961", "#2768A3", "#A04A13"
+BAR_COLORS = ("#74588F", BLUE, TEAL, "#B47923")
+BAR_FIELDS = tuple(book.bar_label(k) + " D/C" for k in book.SCHEDULES)
 REFS = [
     ("Nepal NBC 105:2025", "§§1.2, 3.2, 4–7 and 9.3. Site spectrum, force, drift and nonlinear requirements. Check the printed cross-reference for drift.",
      "https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf"),
     ("PEER TBI 2017", "Sections 2 and 6, Appendix D.11 and Table E-1. Classify each action and protect the outrigger force path. Supplemental guidance.",
      "https://peer.berkeley.edu/sites/default/files/final_tbi_report_10.9.2017_0.pdf"),
+    ("ASCE/SEI 7-22 · Errata 1", "§16.4.2.1, p. E38. Both combinations include 1.3 Iₑ(Qᵤ − Qₙₛ) plus separate gravity effects. Eq. 16.4-1 also includes 0.2S.",
+     "https://ascelibrary.com/doi/pdf/10.1061/9780784415788.err#page=38"),
+    ("ANSI/AISC 341-22 · H6", "§H6.5b. Vn = 0.6 Asp Fy, φv = 0.90 for LRFD. Verify system scope, stiffening, buckling, anchorage and edge transfer under H6.",
+     "https://www.aisc.org/globalassets/aisc/publications/standards/a341-22w.pdf#page=180"),
     ("OpenSees · Element Recorder", "Converged step responses are observations from the model. Check time, sign, section and axis before forming a pair.",
      "https://opensees.berkeley.edu/wiki/index.php/Element_Recorder"),
     ("OpenSeesPy · ViscousDamper", "Maxwell series model. Dashpot speed differs from terminal speed.",
@@ -27,6 +33,8 @@ REFS = [
      "https://link.springer.com/article/10.1007/s42452-026-09861-x"),
 ]
 NOTES = {
+ "Run plan": "One row per published job. A blank order denotes an original interval outside the main queue. Planned reinforcement is separate from verified results.",
+ "Analysis settings": "The published Line bars and Paired settings differ by the reinforcement design file. Compare the file prefixes and setup hashes on Run plan.",
  "Section comparisons": "N, V, M, location and time refer to the new sampled peak only. The earlier and transfer peaks may occur at other times or locations. Pending pairs have no new values. See Basis for assumptions.",
  "Wall envelopes": "Whole pier N–M only at E = 200,000 MPa. Model J2 uses 345 MPa, expected 379.5 and reduced 310.5. Legacy used kN/m² as MPa. The model peak has its own location and time.",
  "Calculation audit": "Recomputed minus saved. Inspect beyond 0.001 kN or 0.000001 for periods and factors. Gravity and weight repeat by case. These tolerances check arithmetic only.",
@@ -37,7 +45,7 @@ NOTES = {
  "NLTHA windows": "ULS sizing intervals. Different parts and axis swaps of one event cannot be counted as independent earthquakes.",
  "Drift and shear": "Peak envelopes occur at independent times. Drift D/C uses rounded peak divided by 2.5%, so the last digits can differ.",
  "Transfer review": "One peak per independent comparison and window. Blank means no matched set. A low hinge rotation cannot prove anchorage.",
- "NLTHA checks": "Division = published demand / limit. Summary only means operands were unavailable. A normalized demand with limit 1 is already a ratio.",
+ "NLTHA checks": "Division = demand / limit. Pier and storey limits already divide strength by 1.3. " + book.WALL_SCREEN,
  "References": "Separate stress, first yield and buckling references. Preserve even small exceedances and review their force paths.",
  "FVD demand": "Envelope values can refer to different devices and instants. Ratios use full precision in the source. Ratings await supplier tests.",
  "Linear checks": "Peaks by layout and method. A member missing from a saved method has no verified ratio here.",
@@ -67,7 +75,7 @@ def summary(t):
                 record[column + axis + (" (s)" if column == "T" else " (kN)")] = row[key]
         for bars in book.SCHEDULES:
             values = [r["D/C"] for r in t["NLTHA windows"] if r["Layout"] == layout and r["Bars"] == bars and r["D/C"] is not None]
-            record[bars.title() + " D/C"] = max(values, default=None)
+            record[book.bar_label(bars) + " D/C"] = max(values, default=None)
         out.append(record)
     return out
 
@@ -168,13 +176,13 @@ def spreadsheet(path, t, overview):
                 formats[odd,kind] = fmt(font_color=TEAL if kind=="formula" else NAVY, bg_color="#F0F6F8" if odd else "#FFFFFF", **opts)
         start = wb.add_worksheet("Overview")
         start.hide_gridlines(2)
-        start.set_column(0, 11, 16)
+        start.set_column(0, 12, 16)
         start.set_column(0, 0, 21)
         start.set_row(0, 35)
-        start.merge_range("A1:L1", "47    /    NBC 105:2025     •     M0–M6 calculation book", title)
+        start.merge_range("A1:M1", "47    /    NBC 105:2025     •     M0–M6 calculation book", title)
         start.set_row(1, 30)
-        start.merge_range("A2:L2", f"{len(t['NLTHA windows'])} published windows   /   {len(t['NLTHA checks'])} project checks   /   Design open.   " + book.section_summary(t), sub)
-        start.merge_range("A3:L3", "ULS   ·   V = ESM benchmark   ·   CQC = unscaled MRSM at zero eccentricity   ·   Original = four legs, earlier = six legs, latest = line bars. Motion sets differ.", sub)
+        start.merge_range("A2:M2", f"{len(t['NLTHA windows'])} published windows   /   {len(t['NLTHA checks'])} project checks   /   Design open.   " + book.section_summary(t), sub)
+        start.merge_range("A3:M3", "ULS   ·   V = ESM benchmark   ·   CQC = unscaled MRSM at zero eccentricity   ·   Original, Earlier, Line bars and Paired are separate. Blank means no verified peak.", sub)
         start.set_row(3, 31)
         start.write_row(3, 0, list(overview[0]), header)
         for i,r in enumerate(overview,4):
@@ -183,9 +191,9 @@ def spreadsheet(path, t, overview):
                 start.write(i,j,v,formats[i%2, "number" if j else "text"])
         for i, (label, indices, y, loc) in enumerate((
                 ("ULS reference and modal shear", (5,6,7,8), "Base shear (kN)", "A13"),
-                ("Short-window project peaks", (9,10,11), "D/C", "G13"))):
+                ("Short-window project peaks", (9,10,11,12), "D/C", "G13"))):
             chart = wb.add_chart({"type":"column"})
-            for col, color in zip(indices, (TEAL, BLUE, "#D59137", "#7593A4")):
+            for col, color in zip(indices, BAR_COLORS if i else (TEAL, BLUE, "#D59137", "#7593A4"), strict=True):
                 # The overview rows have been streamed out of memory. Supply the chart caches
                 # alongside the live references so previews can show every point before Excel opens.
                 field = list(overview[0])[col]
@@ -194,11 +202,11 @@ def spreadsheet(path, t, overview):
                                   "values":["Overview",4,col,10,col], "values_data":[r[field] for r in overview],
                                   "fill":{"color":color}, "border":{"none":True}})
             chart.set_title({"name":label,"name_font":{"size":12}})
-            chart.set_y_axis({"name":y,"min":0, **({"max":1} if i and all((r[k] or 0)<=1 for r in overview for k in ("Original D/C","Earlier D/C","Latest D/C")) else {})})
+            chart.set_y_axis({"name":y,"min":0, **({"max":1} if i and all((r[k] or 0)<=1 for r in overview for k in BAR_FIELDS) else {})})
             chart.set_legend({"position":"bottom","font":{"size":8}})
             chart.set_size({"width":535,"height":282})
             start.insert_chart(loc,chart)
-        start.merge_range("A28:L28","Calculation sheets   /   Select a link. Teal numbers are formulas. Empty cells retain missing or inapplicable evidence.",header)
+        start.merge_range("A28:M28","Calculation sheets   /   Select a link. Teal numbers are formulas. Empty cells retain missing or inapplicable evidence.",header)
         for i,k in enumerate(t):
             start.write_url(28+i//3, 4*(i%3), "internal:'"+k+"'!A1", link, k)
         start.freeze_panes(4,1)
@@ -207,6 +215,7 @@ def spreadsheet(path, t, overview):
         for name, rows in t.items():
             if not rows:
                 raise ValueError(f"No data for {name}")
+            rows = book.displayed(rows)
             ws = wb.add_worksheet(name)
             ws.hide_gridlines(2)
             ws.freeze_panes(4,1)
@@ -322,7 +331,8 @@ def report(path,t,overview):
         width = .75 / len(sets)
         for n,(name,field) in enumerate(sets):
             vals=[row[field] if row[field] is not None else float("nan") for row in overview]
-            ax.bar([i + width*(n-(len(sets)-1)/2) for i in range(7)],vals,width*.94,color=[TEAL,BLUE,"#D59137"][n],label=name)
+            color = BAR_COLORS[n] if limit else (TEAL, BLUE)[n]
+            ax.bar([i + width*(n-(len(sets)-1)/2) for i in range(7)],vals,width*.94,color=color,label=name)
         ax.set_xticks(range(7),book.LAYOUTS)
         ax.set_ylabel(ylabel,fontsize=9)
         ax.tick_params(labelsize=9)
@@ -345,8 +355,8 @@ def report(path,t,overview):
     note("Form 46",f"{len(t['NLTHA windows'])} published short ULS windows. {inside['Inside']} inside the project limits, {inside['Over']} over and {inside['Incomplete']} incomplete. No full-record suite decision follows from these windows.")
     note("Section review",book.section_summary(t)+". See chapter 7 for scope.")
     counts = Counter(r["Bars"] for r in t["NLTHA windows"])
-    graphic([(f"{label} ({counts[k]})",k.title()+" D/C") for k,label in book.SCHEDULES.items()],"Peak project D/C",True)
-    note("Read by schedule.",f"{counts['original']} original and {counts['earlier'] + counts['latest']} later windows have verified schedules. Pending schedule checks exclude {counts['unverified']} windows from this chart. Earthquake sets differ, so peaks alone cannot establish the benefit of a change.")
+    graphic([(f"{book.bar_label(k)} ({counts[k]})",book.bar_label(k)+" D/C") for k in book.SCHEDULES],"Peak project D/C",True)
+    note("Read by schedule.",f"{counts['original']} original and {sum(counts[k] for k in book.SCHEDULES if k != 'original')} later windows have verified schedules. {counts['unverified']} await verification. Blank means no verified result. The earthquake sets differ.")
     table(("Decision","Evidence required"),[
         ("Force-controlled","Protect shear, axial load paths, joints, connections, anchorage and collectors against the applicable force demands."),
         ("Deformation-controlled","Compare strain, rotation and shortening with substantiated cyclic limits for the actual detailing and load history."),
@@ -411,12 +421,12 @@ def report(path,t,overview):
             f"{r['Dual V (kN)']:,.2f}", f"{r['Wall V (kN)']:,.2f}", f"{r['Change (%)']:.3f}")
            for r in benchmark if r["Layout"] == "M0"],(1.,1.15,1.12,1.32,1.32,.86))
     note("Force benchmark","ULS uses C(T)W / (Rμ Ωu). SLS uses Cs(T)W / Ωs. Check frame capacity and system eligibility independently. Do not apply the percentage change to NLTHA demands, device ratings or member D/C.")
-    table(("Layout", "Original", "Earlier", "Latest", "Checks", "Verified division", "No operands"),
+    table(("Layout", "Original", "Earlier", "Line bars", "Paired", "Checks", "Verified division", "No operands"),
           [(m, *[sum(r["Layout"] == m and r["Bars"] == k for r in t["NLTHA windows"]) for k in book.SCHEDULES],
             sum(r["Layout"] == m for r in t["NLTHA checks"]),
             *[sum(r["Layout"] == m and r["Arithmetic"] == k for r in t["NLTHA checks"]) for k in ("Matches","Summary only")])
-           for m in book.LAYOUTS],(.77,.85,.8,.8,.83,1.51,1.21))
-    note("Record identity","The first three counts are published short windows by installed reinforcement. The NLTHA windows sheet retains the original summary label and the installed table hash. A missing operand leaves the division blank.")
+           for m in book.LAYOUTS],(.66,.74,.7,.83,.72,.76,1.26,1.0))
+    note("Record identity","The four schedule counts are verified short windows. NLTHA windows retains both the published label and the installed table hash. A missing operand leaves the division blank.")
 
     heading("07     /     Section comparisons","Whole walls and signed beam forces")
     sections = t["Section comparisons"]
@@ -431,7 +441,7 @@ def report(path,t,overview):
         for bars in book.SCHEDULES:
             rows = [r for r in cases if r["Bars"] == bars]
             if rows:
-                by_schedule.append((action, bars, len(rows), sum(r["Reference ratio"] > 1 for r in rows),
+                by_schedule.append((action, book.bar_label(bars), len(rows), sum(r["Reference ratio"] > 1 for r in rows),
                                     f"{max(r['Reference ratio'] for r in rows):.5f}",
                                     f"{max(r['Earlier peak'] for r in rows):.5f}"))
         if cases:
@@ -446,13 +456,37 @@ def report(path,t,overview):
         note("Peak samples","Each row gives concurrent forces at local time. N is positive in compression for piers and in tension for coupling beams.")
     corrected = [r for r in t["Wall envelopes"] if r["Evidence"] == "Matched"]
     if corrected:
-        values = [f"{fy} MPa at {max(r[k] for r in corrected if r[k] is not None):.5f}" for fy,k in
-                  ((379.5,"Expected D/C"), (345,"Model Fy D/C"), (310.5,"Reduced Fy D/C"))]
+        values = []
+        for fy,k in ((379.5,"Expected D/C"), (345,"Model Fy D/C"), (310.5,"Reduced Fy D/C")):
+            ratios = [r[k] for r in corrected if r[k] is not None]
+            values.append(f"{fy} MPa at {max(ratios):.5f} ({len(ratios)} windows)" if ratios else f"{fy} MPa pending")
         note("Corrected N–M peaks",", ".join(values)+". Legacy calculations used 200,000,000 kN/m² as MPa, overstating E by 1,000.")
     note("Wall",book.SECTION_BASIS["wall_section"])
     note("Beam",book.SECTION_BASIS["coupling_signed"]+" The sampled numerator is |V| + 2|M|/L + max(N, 0) tan θ.")
 
-    heading("08     /     Basis and further evidence","Before an overall acceptance decision")
+    heading("08     /     Job and schedule identity","Planned and installed reinforcement")
+    plans = t["Run plan"]
+    note("Run plan",f"The published plan lists {len(plans)} intervals, including {sum(r['Order'] is None for r in plans)} original runs outside the main queue. "
+         "Each ordered job has an earthquake, both horizontal records, an interval, a scale and a setup hash. The plan gives no evidence of completion by itself.")
+    table(("Schedule", "Planned", "Verified", "Awaiting review", "Plan only"),
+          [(label,len(group),*[sum(r["Evidence"] == status for r in group) for status in
+           ("Installed","Published · verification pending","Plan only")]) for label in book.SCHEDULES.values()
+           for group in [[r for r in plans if r["Planned bars"] == label]]],(2.02,.98,.94,1.64,1.09))
+    note("Schedule assignment","Use the individual job. The second part of Hector Mine XY can use different bars between layouts. "
+         "The original intervals and the later six-leg set both carried the earlier summary label. Their installed table hashes separate them.")
+    setup = {(r["Layout"],r["Setting"]):r for r in t["Analysis settings"] if r["Group"] == "Files"}
+    table(("Layout", "Model", "Line bars design", "Paired design"),
+          [(m,setup[m,"Model"]["Line bars"],setup[m,"Bars"]["Line bars"],setup[m,"Bars"]["Paired"])
+           for m in book.LAYOUTS],(.73,1.87,2.11,2.06))
+    note("File identity","The table shows the first twelve SHA-256 characters. The workbook lists the setup hash per job. "
+         "Compare the full reinforcement table hash in NLTHA windows for each verified interval.")
+    note("Settings",f"The Analysis settings sheet compares {len(t['Analysis settings'])} input entries. "
+         "Only the reinforcement design file differs between the Line bars and Paired columns. Original intervals have no queue setup hash.")
+    note("Design scope","Paired adds reinforcement beside wall openings and strengthens selected receiver beams. "
+         "Only recorded paired analyses can contribute a paired project peak. Earlier force comparisons and isolated proof runs stay separate.")
+    note("Wall shear",book.WALL_SCREEN + " The saved limit already divides strength by 1.3. Residual RC and jamb shear uses net concrete area. See chapter 9 for conditions.")
+
+    heading("09     /     Basis and further evidence","Before an overall acceptance decision")
     note("NBC 105:2025 §§1.2 and 9.3","Retain NBC minimum forces. Verify 3D behaviour, gravity, P–Δ, inherent torsion, hysteresis, degradation and damping. Use hazard-compatible paired components, the lower fitted factor for both and both axis permutations.")
     note("Records","Check the target C(T)/Ωu from Tn to √Rμ × T1 and the factor range 0.33–3. Check Δt ≤ min(record step, T1/100, Tn, 0.01 s). Evaluate full independent records. Below seven take maxima, above seven take means. Resolve exactly seven with the authority.")
     note("Drift","The printed §9.3.3.1 refers to §5.6. Numerical limits appear in §5.5.3 at 2.5% ULS and 0.6% SLS. Confirm the cross-reference. A short-window end displacement is not residual drift.")

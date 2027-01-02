@@ -78,6 +78,6 @@ def loops(folder):
 
 
 def work_kJ(loop):
-    """Energy taken by one damper up to every step: the area inside its loop. [REF docs/source/components/nonlinear_time_history/damper_response.py.md]"""
+    """Signed terminal work including changes in spring storage. [REF docs/source/components/nonlinear_time_history/damper_response.py.md]"""
     force, move = loop["force_kN"], loop["stroke_mm"] / 1e3
     return np.concatenate([[0.], np.cumsum(.5 * (force[1:] + force[:-1]) * np.diff(move))])

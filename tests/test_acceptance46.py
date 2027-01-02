@@ -14,7 +14,7 @@ def tables():
 def test_edition_and_missing_gates(tables):
     decision = [x for x in tables["Decision"] if x["Decision"] == "Open"]
     assert Counter(x["Bars"] for x in decision) == {"earlier":19,"latest":22}
-    assert Counter(x["Schedule"] for x in decision)=={"Original · four legs":7,"Earlier · six legs":12,"Latest · line bars":22}
+    assert Counter(x["Schedule"] for x in decision)=={"Original · four legs":7,"Earlier · six legs":12,"Line bars":22}
     assert len(tables["Original beam zones"])==7*84
     assert all(x["Full records"]=="Open" for x in decision)
     assert max(x["Project D/C"] for x in decision) == pytest.approx(.87665)

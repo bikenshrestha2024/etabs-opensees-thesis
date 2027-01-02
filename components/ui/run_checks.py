@@ -19,11 +19,11 @@ REVIEW = "Saved review"
 STRENGTH = "Strength paths"
 # Trial 3 material and check definitions. [REF docs/validation/20261231_FINAL_RUNS/README.md]
 PATHS = {
-    "column_core": ("Column core strain", "Confined", "Concrete04 core 56.4–62.6 MPa. Strain limit depends on the cage. Cover stays at 36 MPa."),
+    "column_core": ("Column core proxy", "Corner bar", "Corner-bar compression / confined limit. See Native strains for recorded concrete. Concrete04 core 56.4–62.6 MPa. Strain limit depends on the cage. Cover stays at 36 MPa."),
     "both_axes_use": ("Column N, My, Mz", "Confined core", "Concurrent sampled axial load and biaxial bending at both ends. Confined core, plain cover and installed bars."),
     "axial_use": ("Column compression", "Gross axial limit", "Sampled N / (0.80 P0). P0 = 0.85 × 36 × (Ag − As) + 550 × As in N with areas in mm²."),
-    "beam_core": ("Main beam strain", "Confined", "Confined beam core with the installed hoops. Earlier and latest bar schedules differ. Cover stays at 36 MPa."),
-    "wall_core": ("Wall end strain", "Confined", "Confined ends 51.4–62.1 MPa. Wall web and cover use 36 MPa."),
+    "beam_core": ("Beam core proxy", "Corner bar", "Corner-bar compression / confined limit. See Native strains for recorded concrete. Confined beam core with the installed hoops. Earlier, Line bars and Paired schedules differ. Cover stays at 36 MPa."),
+    "wall_core": ("Wall concrete index", "End and web", "Web governs the combined ratio. See Native strains for separate limits. " "Confined ends 51.4–62.1 MPa. Wall web and cover use 36 MPa."),
     "wall_shear_pier": ("Pier shear", "Separate paths", "Factored pier shear against plate or concrete capacity separately. The two strengths are never added."),
     "wall_shear_storey": ("Storey shear", "Separate paths", "Concurrent shear along one axis. Check the wall-to-plate load path separately."),
     "wall_concrete_share": ("Residual wall shear", "RC and jambs", "Shear remaining after plate action at the same step. The net RC comparison excludes jamb links."),
@@ -252,7 +252,12 @@ def _references(data, folder, *, matched_pages=None):
                                 "Storey": row["storey"], "Element": row["member"], "Code or source": row["basis"]})
             found[key] = entries
             if matched_pages is not None:
-                matched_pages[key] = {r["check"]: r for r in shared}
+                # The archived label says net area. aci_wall_shear.rows expresses both
+                # full-pier and storey demand and capacity per gross wall area.
+                matched_pages[key] = {
+                    r["check"]: dict(r, unit="MPa on gross wall area") if
+                    r["check"] in ("wall_shear_pier", "wall_shear_storey")
+                    and r.get("unit") == "MPa on the net area" else r for r in shared}
         except (OSError, KeyError, TypeError, AttributeError, ValueError, csv.Error):
             continue
     refs = sorted((r for entries in found.values() for r in entries), key=lambda r: -r["use"])
@@ -424,7 +429,7 @@ class RunChecks:
             tag = {"FAIL": "FAIL", "Review >1": "review", "Open": "review"}.get(r["Result"])
             if matched and r.get("Finding") == "Within screen":
                 tag = "recorded"
-            self.grid.insert("", "end", iid=str(k), values=[r.get(c, "—") for c in (*COLUMNS, *REVIEW_COLS, "Basis")], tags=(tag,) if tag else ("odd",) if k % 2 else ())
+            self.grid.insert("", "end", iid=str(k), values=[table_filters.display(c, r.get(c, "—")) for c in (*COLUMNS, *REVIEW_COLS, "Basis")], tags=(tag,) if tag else ("odd",) if k % 2 else ())
         over, runs = sum(r["Result"] == "FAIL" for r in self.drawn), len({r["run"] for r in self.drawn})
         review = sum(r["Result"] == "Review >1" for r in self.drawn)
         gaps = sum(r["Result"] == "Open" for r in self.drawn)

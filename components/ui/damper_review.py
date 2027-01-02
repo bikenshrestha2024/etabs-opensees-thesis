@@ -635,7 +635,7 @@ class ReviewPanel:
         else:
             self.note.pack_forget()
 
-    def show_earthquake(self, layout, event, direction, state):
+    def show_earthquake(self, layout, event, direction, state, part=1):
         """Show the finished runs of one earthquake, for a run that has no checks yet. ``state`` is the rest of the sentence about that run. [REF docs/source/components/ui/damper_review.py.md]"""
         if self.runs is None:
             self.refresh(size_results.folder(self.outputs or ""))
@@ -645,8 +645,8 @@ class ReviewPanel:
         if best:
             self.runs.selection_set(best["run"])
             self.runs.see(best["run"])
-        self.awaited = layout, event, direction
-        self.say(f"{layout} {event} {direction} {state} " + (f"Below are the finished {event} runs." if mine else f"No finished {event} run yet, so all runs are shown."))
+        self.awaited = layout, event, direction, str(part)
+        self.say(f"{layout} {event} {direction} {state} " + (f"Below are the reviewed {event} runs." if mine else f"No {event} review yet, so all reviews are shown."))
 
     def _report(self, kind):
         found = size_results.report_file(self.outputs, kind)
@@ -871,7 +871,7 @@ class ReviewPanel:
         place = size_results.folder(self.outputs or "")
         files = [place / f"{n}.csv" for n in ("Response", "Checks")]
         finished = frozenset(p.parent.name for p, s in self.states.items() if s == "Interval done" and t3.applies(p))
-        version = finished, place, size_results._review_stamp(), *(f.stat().st_mtime_ns if f.is_file() else None for f in files)
+        version = finished, place, size_results._review_stamp(place), *(f.stat().st_mtime_ns if f.is_file() else None for f in files)
         if force or self.version != version:
             self.version = version
             self.refresh(place, finished)
@@ -880,6 +880,7 @@ class ReviewPanel:
         """Fill both tables and keep the marked run. [REF docs/source/components/ui/damper_review.py.md]"""
         if self.runs is None:
             self._build()
+        self.review_place = place
         self.data = size_results.read(place)
         rows = self.found = size_results.by_run(self.data)
         word, text = size_results.sentence(rows)
@@ -899,16 +900,16 @@ class ReviewPanel:
 
     def fill(self, keep=False):
         """Show the runs that fit the filters. ``keep`` leaves the sentence about a run that still has no result. [REF docs/source/components/ui/damper_review.py.md]"""
-        if not keep or self.awaited in {(r["layout"], r["event"], r["direction"]) for r in self.found}:
+        if not keep or self.awaited in {(r["layout"], r["event"], r["direction"], str(r["part"])) for r in self.found}:
             self.say("")
         rows, kept = [r["run"] for r in self.filters.keep(self._named(self.found))], self.run()
         keys_shown = {r["run"] for r in rows}
         warning = size_results._review_notice(
             [r for r in self.data["Response"] if r["run"] in keys_shown],
-            size_results._review_index(size_results._review_stamp()))
+            size_results._review_index(size_results._review_stamp(self.review_place)))
         self.status.configure(text=self.coverage_note + ("\nSelection · " + warning if warning else ""))
         self._show(self.runs, [(r["layout"], r["event"] + (f", part {r['part']}" if r["part"] != "1" else ""), r["direction"], r["result"],
-                                "—" if r["use"] is None else f"{r['use']:.2f}", r["member"], r["storey"], r["bars"]) for r in rows], [r["result"] for r in rows], [r["run"] for r in rows])
+                                "—" if r["use"] is None else f"{r['use']:.2f}", r["member"], r["storey"], table_filters.display("Bars", r["bars"])) for r in rows], [r["result"] for r in rows], [r["run"] for r in rows])
         keys = self.runs.get_children()
         if keys:
             self.runs.selection_set(kept if kept in keys else keys[0])

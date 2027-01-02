@@ -141,14 +141,14 @@ def test_the_tab_filters_and_opens_the_chosen_run(place, checks_root):
         assert cells() == [("M2", "Joints"), ("M1", "Columns")]
         tab.filters.choose(Bars="earlier")
         assert cells() == [("M1", "Columns")]
-        assert tab.grid.set("0", "Bars") == "earlier"
+        assert tab.grid.set("0", "Bars") == "Earlier"
         tab.filters.clear()
         response = place / size_results.QUEUE / "Results" / "Response.csv"
         changed = response.stat().st_mtime + 2
         response.write_bytes(response.read_bytes().replace(b"earlier", b"new"))
         os.utime(response, (changed, changed))
         tab.open()
-        assert tab.grid.set("1", "Bars") == "latest"
+        assert tab.grid.set("1", "Bars") == "Line bars"
         tab.filters.choose(Earthquake="Kobe")
         assert cells() == [("M1", "Columns")]
         assert "1 of 2" in tab.count.cget("text")
@@ -257,7 +257,7 @@ def test_report_groups_references_and_holds_an_incomplete_family_open(tmp_path, 
         assert plate[6] > 1 and plate[10] < 1 and "plate" in plate[11]         # the strain or the shear of the plate decides
         paths = list(wb["Strength paths"].iter_rows(min_row=5, values_only=True))
         assert {row[0] for row in paths} == {"Matched pages", "All saved"}
-        for key, basis in (("axial_use", "Gross axial limit"), ("both_axes_use", "Confined core"), ("column_core", "Confined")):
+        for key, basis in (("axial_use", "Gross axial limit"), ("both_axes_use", "Confined core"), ("column_core", "Corner bar"), ("beam_core", "Corner bar"), ("wall_core","End and web")):
             path, = (row for row in paths if row[-1] == key and row[0] == "All saved")
             assert path[3] == basis
             assert path[4] == max(float(x["use"]) for x in data["Checks"] if x["check"] == key)

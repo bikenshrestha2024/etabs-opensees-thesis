@@ -36,15 +36,18 @@ NOTES = {
 
 STUDY_NOTES = dict(NOTES)
 # What a value above 1 means, from the one list of rules. The building decision itself stays open.
-_DECIDES = {r.name: f" Above 1 is no failed member by itself. {r.why} {r.clause}." for r in READINGS}
+_DECIDES = {r.name: f" {r.why} {r.clause}." for r in READINGS}
 NOTES.update({"Building review":"Whole wall uses 345 MPa and N–M only. Transfer includes |N|. Tension path includes positive N only.",
+              "Paired estimates":"Saved-force and curvature studies only. No Paired solve or design acceptance implied.",
               "Wall envelopes":"N–M only at 375 sampled cuts per run. Model 345, expected 379.5, reduced 310.5 MPa. V shown separately.",
               "Signed transfer":"Forces at the tension-path peak. Compression transfer and diagonal anchorage remain open.",
               "Transfer by schedule":"Separate schedules and layouts. Peaks may come from different motions."})
 for _table, _name in (("Net RC shear", "Shear in the net concrete of a wall"), ("Plate interaction", "Steel plate alone, N, M and V"), ("Wall envelopes", "Whole wall section at 345 MPa"),
                       ("Signed transfer", "Coupling beam, shear with pull"), ("Cover response", "Concrete cover of a beam")):
     NOTES[_table] += _DECIDES[_name]
-NOTES["Building review"] += " Values above 1 are decided by plate shear, strains, rotation and the confined core. See What decides in the size report."
+NOTES["Building review"] += " Full shear uses the plate alone. Net RC is a separate reference. Verify the load path."
+NOTES["Plate full shear"] = ("Full pier shear on steel only. The factor 1.3 is a project screen. "
+                             "AISC 341-22 H6 strength requires stiffening, boundary and connection checks.")
 
 
 def _require(ok, label):
@@ -60,7 +63,7 @@ def _archive(path, digest):
 
 def _index(rows, windows):
     records = {x["run"]: x for x in rows}
-    _require(len(rows) == len(records) == len(windows) == 49 and set(records) == set(windows)
+    _require(len(rows) == len(records) == len(windows) == 55 and set(records) == set(windows)
              and all(x["identity"] == windows[k]["Identity SHA256"] for k,x in records.items()), "window identity")
     return records
 
@@ -248,9 +251,71 @@ def tables(folder, data):
             "Status":"Ideal strip shear only. Verify continuous supports, N–M–V, concrete damage and cyclic restraint."})
     _beams(data["Coupling actions"]+data["New coupling checks"],data["Opening review"],records,motion,out)
     _members(data,windows,records,motion,out)
-    _require([len(out[k]) for k in STUDY_NOTES]==[3,108,180,11025,sum(x["RC ratio"]>1 for x in out["Net RC shear"]),
-             sum(x["Plate ratio"]>1 for x in out["Net RC shear"]),6,4900,100,2000,520,2450],"row totals")
+    _require([len(out[k]) for k in STUDY_NOTES]==[3,108,180,12375,sum(x["RC ratio"]>1 for x in out["Net RC shear"]),
+             sum(x["Plate ratio"]>1 for x in out["Net RC shear"]),6,5500,100,2296,600,2750],"row totals")
     return out
+
+
+def plate_shear(folder, data):
+    """Replay the steel-only path and distinguish simultaneous and separate peaks.
+
+    [REF ANSI/AISC 341-22 §§H6.3, H6.5b–c and H6.6c–d]
+    [REF docs/source/components/ui/review55.py.md]
+    """
+    raw = _archive(folder/"Plate61.json.gz", "45af64945b4d75ff2270131d6a959ceb1de72e3e9cba9d53ca2d1756f18b8aea")
+    windows = {r["Run"]:r for r in data["Window verification"]}
+    _require(set(raw) == set(windows), "full-shear windows")
+    result = []
+    for row in data["Net RC shear"]:
+        run, pier = row["Run"], row["Pier"]
+        source = raw[run]
+        _require(source["identity"] == windows[run]["Identity SHA256"], "plate identity")
+        level, length, t, z, time, total, steel, rc, link, peak, use = source["piers"].pop(pier)
+        area = t * length
+        nominal = .6 * FY * area / 1000
+        strength = .9 * nominal
+        demand = 1.3 * abs(total)
+        _require((level,length,t) == (row["Storey"],row["L (mm)"],row["Plate (mm)"])
+                 and abs(total-steel-rc-link) < 1.e-6 and abs(rc) <= peak + 1.e-6
+                 and abs(peak-row["RC (kN)"]) < 1.e-5 and abs(demand/strength-use) < 1.e-8, "full-shear operands")
+        result.append({**_base(row),"Pier":pier,"Storey":level,"Full shear D/C":demand/strength,
+                       "Net RC reference D/C":row["RC ratio"], "RC expected D/C":row["Expected D/C"],
+                       "Peak time (s)":time, "Cut (m)":z, "Total V (kN)":total,
+                       "Plate V (kN)":steel, "RC V (kN)":rc, "Link V (kN)":link,
+                       "Balance (kN)":total-steel-rc-link,"L (mm)":length, "Plate (mm)":t, "Area (mm²)":area,
+                       "Fy (MPa)":FY, "Vn (kN)":nominal,"φVn (kN)":strength,"Factor":1.3,"Demand (kN)":demand,
+                       "Raw D/C":abs(total)/strength,"RC peak (kN)":peak,"RC time (s)":row["RC time (s)"],
+                       "Storey envelope D/C":source["storey_peak"],
+                       "Basis":"Steel alone for whole pier. Storey envelope is the run maximum. H6 qualification open."})
+    _require(not any(s["piers"] for s in raw.values()), "unmatched pier")
+    return result
+
+
+def paired_study(folder, performance):
+    """Cross-check the five study readings against the signed review. [REF docs/source/components/ui/review55.py.md]"""
+    import io
+
+    text = (folder.parent/"20270102_PAIR_BARS/Tables/Readings.csv").read_text(encoding="utf8")
+    _require(hashlib.sha256(text.encode()).hexdigest() ==
+             "9b46b1be8c685ed72d63cb47fe9299f0da63f8136d47fb14b7339f6300ee0701", "paired study source")
+    keys = ("Net RC D/C", "Plate N–M–V D/C", "Whole wall D/C", "Tension path D/C", "Beam cover D/C")
+    windows = [r for r in performance["Building review"] if r["Schedule"] != "Pending"]
+    result = []
+    for row, key in zip(csv.DictReader(io.StringIO(text)), keys, strict=True):
+        values = [r[key] for r in windows if r[key] is not None]
+        high = float(row["highest"])
+        estimate = float(row["paired"]) if row["paired"] else None
+        _require(len(values) == len(windows) and (key == "Beam cover D/C" or abs(high-max(values)) <= .0000051),
+                 "paired comparison " + key)
+        result.append({"Comparison":row["name"], "Recorded D/C":max(values), "Study baseline":high,
+                       "Paired estimate":estimate, "Basis":row["paired_basis"] if estimate is not None
+                       else "No reduction credited from longitudinal bar changes.",
+                       "Project check":row["decides"], "Project D/C":float(row["decides_use"]),
+                       "Reference case":row["where"], "Project case":row["decides_where"],
+                       "Review":"Cover study uses a reconstruction. The recorded value uses concrete fibres."
+                       if key == "Beam cover D/C" else row["compares"],
+                       "Source":row["clause"], "Design":"Open"})
+    return result
 
 
 def performance(data, source):
@@ -266,6 +331,7 @@ def performance(data, source):
 
     actions = grouped("Action checks","Later screens")
     walls = grouped("Net RC shear")
+    plates = grouped("Plate full shear")
     hinges = grouped("Diagonal equilibrium")
     devices = grouped("Taylor 20870")
     from components.ui import section58
@@ -282,12 +348,13 @@ def performance(data, source):
         key = {"Layout":d["Layout"],"Interval":d["Interval"],"Bars":d["Bars"]}
         signed = pairs.get(run, {}).get("coupling_signed")
         whole = corrected.get(run)
-        result = {**key, "Design":"Open", "Project D/C":d["Project D/C"], "Net RC D/C":None,
+        result = {**key, "Design":"Open", "Project D/C":d["Project D/C"], "Full shear D/C":None,
+                  "Net RC D/C":None, "Plate at RC pier D/C":None,
                   "Whole wall D/C":whole["Model Fy D/C"] if whole else None,
                   "Plate N–M–V D/C":None, "Transfer D/C":None,
                   "Tension path D/C":signed["use"] if signed else None, "Beam cover D/C":None,
                   "FVD force D/C":None, "Schedule":"Pending", "Checks":len(checks),
-                  "RC pier":"", "Plate pier":"", "Opening":"", "Hinge D/C":None,
+                  "RC pier":"", "Full shear pier":"", "Plate pier":"", "Opening":"", "Hinge D/C":None,
                   "Evidence":"Quick summary only", "Section review":"Matched" if whole else "Pending wall replay",
                   "Full records":"Required", "Run":run}
         decisions.append(result)
@@ -301,6 +368,13 @@ def performance(data, source):
         _require(all(key[k]==w[k] for k in key) and len(walls[run])==225 and len(hinges[run])==100,
                  "window join")
         peak = max(walls[run],key=lambda x:x["RC ratio"])
+        full = max(plates[run],key=lambda x:x["Full shear D/C"])
+        at_rc, = [x for x in plates[run] if x["Pier"] == peak["Pier"]]
+        storey, = [x for x in checks if x["Key"] == "wall_shear_storey"]
+        _require(abs(full["Full shear D/C"]-d["Pier shear D/C"]) <= .0000051
+                 and abs(full["Storey envelope D/C"]-storey["D/C"]) <= .0000051, "pier and storey envelope")
+        result.update({"Full shear D/C":full["Full shear D/C"], "Plate at RC pier D/C":at_rc["Full shear D/C"],
+                       "Full shear pier":full["Pier"]})
         plate = max(walls[run],key=lambda x:x["Plate ratio"])
         beam = max(hinges[run],key=lambda x:x["With M D/C"])
         if signed:
@@ -390,3 +464,36 @@ def performance(data, source):
                         "Full records":0,"Design":"Open"})
     return {"Building review":decisions,"Transfer by schedule":summary,
             "Wall envelopes":wall_results,"Signed transfer":transfer_results}
+
+
+NOTES["Calculation audit"] = ("Published and recomputed use the stated unit. Project D/C identifies a ranked action. "
+                              "Matches confirms arithmetic only. See Finding for limitations.")
+
+
+def calculation_audit(folder, data, source):
+    """Bind every replay to its own signed window. [REF docs/source/components/ui/review55.py.md]"""
+    records = _archive(folder/"Audit61.json.gz", "4de6e733f51c4ebd3aced723e613e3007e6551897e428df12b4f28b1de5a80a3")
+    windows = {r["Run"]:r for r in data["Window verification"]}
+    _require(set(records)==set(windows) and len(windows)==55, "calculation windows")
+    actions = [r for r in source["Checks"] if r["run"] in windows]
+    project = {(r["run"],r["check"]):float(r["use"]) for r in actions}
+    _require(len(project)==len(actions)==1334, "project actions")
+    result, seen = [], set()
+    names = {"Building":"Overall building","Joint":"Column","Shear walls":"Shear wall",
+             "Coupling beams":"Coupling beam","Steel plates":"Steel plate"}
+    for run, window in windows.items():
+        record = records[run]
+        _require(record["identity"]==window["Identity SHA256"], "audit identity")
+        for row in record["rows"]:
+            key = run,row["Check"]
+            _require(row["Run"]==run and key not in seen and row["project"]==project.get(key), "audit action")
+            seen.add(key)
+            value = row["Recomputed"]
+            delta = value-row["project"] if value is not None and row["project"] is not None else None
+            result.append({**_base(window),"Member":names.get(row["Family"],row["Family"]),
+                           "Check":row["Check"],"Status":row["Status"],"Project D/C":row["project"],
+                           "Published":row["Published"],"Recomputed":value,"Unit":row["Unit"],
+                           "Difference vs project":delta,"Count":row["Count"],
+                           "Basis":row["Basis"],"Finding":row["Finding"]})
+    _require(set(project)<=seen and len(result)==3581, "audit coverage")
+    return result

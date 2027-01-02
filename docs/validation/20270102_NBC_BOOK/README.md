@@ -4,18 +4,35 @@
 
 ## Scope of this edition
 
-Board 58 joins the [published summaries](../20261231_FINAL_RUNS/QuickResults/Sizes) with the [Form 46 archive](../20270102_FORM46). See **Overview** and **NLTHA windows** for the counts and identities in the exported edition. The main queue counts the later windows separately from the seven original windows. The live viewer may show newer published rows. Only complete section pairs with matching run, layout, earthquake, orientation and part are used. A pending native assignment excludes that window from reinforcement groups. Each unavailable corrected wall peak stays blank.
+Board 61 joins the [published summaries](../20261231_FINAL_RUNS/QuickResults/Sizes) with the [Form 46 archive](../20270102_FORM46) through M6 Hector Mine XY part 1. The 55 published windows include 48 in the main queue and seven original windows. The viewer may show newer published rows. Only complete section pairs with matching run, layout, earthquake, orientation and part are used. A pending native assignment excludes that window from reinforcement groups. Each unavailable corrected wall peak stays blank.
+
+### Job and reinforcement checks
+
+**Run plan** uses the [published assignments](../20270102_PAIR_BARS/Tables/Queue.csv). The split for Hector Mine XY part 2 occurs between M3 and M4. **Analysis settings** compares all 164 [published settings](../20270102_PAIR_BARS/Tables/Settings.csv). Only the design file for each of the seven layouts differs between Line bars and Paired. These tables record intended inputs. They supply no live progress information.
+
+| Schedule | Planned | Verified installations | Plan only |
+|---|---:|---:|---:|
+| Original · four legs | 7 | 7 | 0 |
+| Earlier · six legs | 12 | 12 | 0 |
+| Line bars | 41 | 36 | 5 |
+| Paired · door bars | 73 | 0 | 73 |
+
+The original intervals have no order or setup hash. The ordered jobs carry their schedule's setup hash. Match each published response to its run, layout, motion, orientation, part, time window and schedule. Confirm the full table hash and model prefix against the verified recorder archive and check the published design prefix for Line bars or Paired. For older schedules check the archived design and table hashes. A proposed schedule or isolated proof run cannot supply a project peak. The Paired series is blank in this edition.
+
+The coupling beam settings now describe one midspan shear hinge per beam. The [assembly](../../../components/model/lintel_beam_hinge.py) joins the beam halves with a zero-length shear spring. The [saved configuration check](../20261231_FINAL_RUNS/saved_evidence.py) identifies `TESTED` as the pinching option. This corrects the former description of end hinges. The analysis and saved forces are unchanged.
+
+Of 1,334 project checks, 1,061 reproduce by division at the published precision. The other 273 have no separate operands here. The 48 detailed pages contain 582 reference comparisons, including 293 above one. A low project ratio leaves the independent checks below open.
 
 ### Section comparisons
 
-The Board 58 review matched 49 published intervals through M0 Hector Mine XY part 1. The 1,186 project checks are separate from the section references. The following ratios summarize the specific matched set. Newly published pages may provide additional arithmetic operands.
+The Board 58 replay supplied 49 intervals through M0 Hector Mine XY part 1. Six further intervals have the model and expected plate strength checks. The reduced-strength sensitivity and the legacy values remain limited to the first 49 intervals.
 
 | Sampled comparison | Peak | Intervals above one |
 |---|---:|---:|
-| Whole wall N–M, expected plate yield 379.5 MPa | 0.98215 | 0 |
-| Whole wall N–M, model plate yield 345 MPa | 1.05748 | 5 |
-| Whole wall N–M, reduced sensitivity 310.5 MPa | 1.14537 | 17 |
-| Signed coupling beam diagonal demand | 1.16780 | 42 |
+| Whole wall N–M, expected plate yield 379.5 MPa | 0.98215 | 0 of 55 |
+| Whole wall N–M, model plate yield 345 MPa | 1.05748 | 5 of 55 |
+| Whole wall N–M, reduced sensitivity 310.5 MPa | 1.14537 | 17 of 49 |
+| Signed coupling beam diagonal demand | 1.16780 | 48 of 55 |
 
 M5 Northridge XY governs the three wall comparisons. The legacy 0.98088 peak used the wrong modulus. M5 Northridge YX governs the signed diagonal check. These results leave transfer and detailing open.
 
@@ -34,7 +51,7 @@ These figures refer to the Board 56 snapshot at `b9c5acc50` through M3 Hector Mi
 | Summary only | 243 | Insufficient published operands for direct division. |
 | Original four-leg schedule | 0.87665 | Seven windows. M2 Kocaeli XY, damper comparison. |
 | Earlier six-leg schedule | 0.85349 | Twelve windows. M3 Chi-Chi YX, shear wall comparison. |
-| Latest line bars | 0.82374 | Twenty-six windows. M2 Hector Mine YX part 1, storey 13. Design force 2,471.21 kN divided by assumed 3,000 kN. |
+| Line bars | 0.82374 | Twenty-six windows. M2 Hector Mine YX part 1, storey 13. Design force 2,471.21 kN divided by assumed 3,000 kN. |
 | References above one | 239 | From 38 matched pages. These are action references with separate checks and can repeat across windows. |
 | Peak net RC comparison | 1.70484 | M3 Gorkha XY, storey 6, original bars. Verify shear allocation between RC, jambs and plate. |
 | Plate N–M–V comparison | 1.21644 | M5 Northridge XY, storey 1. Check the interaction model and transfer. |
@@ -54,7 +71,7 @@ The [NBC 105:2025 code](https://ebps.kathmandu.gov.np/UploadFiles/NBC_105_2025_S
 - The linear snapshots contain the derived tables for 25 storeys in each of seven layouts. The build compares elastic case identities, wall dimensions, weights, Rayleigh periods, gravity reactions, 378 saved combinations, 700 ESM rows, 2,688 E0 modal rows and 2,100 MRSM storey rows. MRSM recombines signed modal forces with equal damping and checks 84 force scaling cases. Model/source equivalence beyond the recorded identities needs independent confirmation.
 - Run `python docs/validation/20270102_NBC_BOOK/build_book.py <staging-directory> --snapshot` only where the saved elastic cases and model views are installed. Compare the seven deterministic gzip files with Manifest.json. Views.json records the 14 Studio files and seven Revit IFC member views. Neither raw accelerograms nor private analysis folders belong in this chapter.
 - Run `python docs/validation/20270102_NBC_BOOK/build_book.py <staging-directory>` to prepare the Office pair from installed snapshots and published nonlinear files. Inspect the dated examples and source checks before publishing another edition. Do not replace a newer edition. The shared report index verifies both files. Form 47 reads the current published nonlinear summary and does not open any workers.
-- The workbook and eight Word chapters use the same published summary and verified linear tables as Form 47. Formula inputs do not recompute the underlying analysis, snapshots or curated summary. The stored schedules are linked by table identity, as the published label “earlier” covers both original and earlier reinforcement.
+- The 37 workbook sheets and nine Word chapters use the same published summary and verified linear tables as Form 47. Formula inputs do not recompute the underlying analysis, snapshots or curated summary. The stored schedules are linked by table identity, as the published label “earlier” covers both original and earlier reinforcement. The published key `latest` and response key `new` still identify Line bars.
 
 ## Source notes
 
@@ -67,3 +84,7 @@ The [NBC 105:2025 code](https://ebps.kathmandu.gov.np/UploadFiles/NBC_105_2025_S
 - [Al-Subaihawi et al. · Elsevier 2024](https://www.sciencedirect.com/science/article/pii/S0141029624009106) — Hybrid tests coupled a tall building model with a physical viscous damper. A test on another device cannot certify this one.
 - [Yang et al. · MDPI 2026](https://www.mdpi.com/2075-5309/16/23/4699) — Performance targets include displacement and acceleration in an adaptive outrigger. Different control system.
 - [Kavyashree and Rao · Springer 2026](https://link.springer.com/article/10.1007/s42452-026-09861-x) — Compares control strategies for damped outriggers. Its response measures inform comparison, without supplying project capacity limits.
+
+### Local models for the Paired schedule
+
+Views.json records 14 unchanged OpenSees views and seven refreshed IFC member files. Each IFC regenerated in memory with member_ifc.add_member_data matched the local property sets exactly. The base IFC hash and its configuration and model identifiers match the Period basis entries. These links provide geometry and member data for inspection. Identify the actual solved schedule in the run receipt. The [Form 46 audit](../20270102_FORM46/README.md) covers the separate nonlinear evidence.

@@ -14,7 +14,7 @@ import os
 from pathlib import Path
 
 from components.nbc105 import member_details as details
-from components.nonlinear_time_history import member_loops
+from components.nonlinear_time_history import bar_pack, member_loops
 from components.ui import member_drawings as drawings
 
 LAYOUTS = tuple(f"M{k}" for k in range(7))
@@ -121,7 +121,7 @@ def property_rows(member, zone, run):
         except (OSError, KeyError, IndexError, ValueError, TypeError, AttributeError):
             return "unverified", [("Run", "Earthquake", label(run)), ("Run", "Installed section", "Unverified. No saved section attributed.")], {}
         drawing = dict(installed_section=section["id"], installed_core=core)
-        prefix = [("Run", "Earthquake", label(run)), ("Run", "Installed section", f"{schedule} · {section['id']}"),
+        prefix = [("Run", "Earthquake", label(run)), ("Run", "Installed section", f"{bar_pack.display_name(schedule)} · {section['id']}"),
                   ("Run", "Concrete01 cover", f"{core['fco_MPa']:.2f} MPa"),
                   ("Run", "Concrete04 core", f"{core['fcc_MPa']:.3f} MPa"),
                   ("Run", "Peak and limit, core", f"{100*core['eps_cc']:.4f} % and {100*core['eps_cu']:.4f} %")]
@@ -510,9 +510,12 @@ class MemberDetails:
 
     def say(self, text=""):
         """Show a message, or what the strengths mean. [REF docs/source/components/ui/member_details_tab.py.md]"""
-        caption = {"earlier": "Table and curves use earlier bars. Construction drawings show the paired bars of new runs.",
-                   "latest": "This run has the latest bars. Construction drawings show the paired bars of new runs.",
-                   "unverified": "Section unverified. Design of new runs shown for reference only."}.get(self.schedule, "Drawings show the paired bars of new runs.")
+        if self.schedule == "unverified":
+            caption = "Section unverified. Paired detailing shown for reference only."
+        elif self.schedule == "paired":
+            caption = "Drawings show the Paired schedule."
+        else:
+            caption = f"Table and curves use {bar_pack.display_name(self.schedule)}. Drawings show the Paired schedule."
         self.note.configure(text="  ".join(filter(None, (text or self.missing, caption,
             "M45 cube · 36 MPa unconfined cylinder · higher strength inside the hoops. Ctrl+C copies complete rows."))))
 

@@ -129,6 +129,30 @@ def test_new_runs_take_the_recorders_beside_them(tmp_path, monkeypatch):
         nonlinear_setup.copy_recorders(tmp_path)
 
 
+def test_only_unstarted_hector_parts_switch(tmp_path, monkeypatch):
+    import hashlib
+    from components.nonlinear_time_history import bar_pack
+    root = tmp_path/"Nonlinear_M0_M6"
+    root.mkdir()
+    for folder in ("Pair_Bars", "Line_Bars"):
+        (root/folder).mkdir()
+        (root/folder/"Setup.json").write_bytes(b'{"events":["Kobe"]}')
+    monkeypatch.setattr(nonlinear_run,"STUDY","OutriggerBeamsT3")
+    match = (root/"Pair_Bars"/"Setup.json")
+    for choose in (nonlinear_run.bar_folder, bar_pack.next_folder):
+        assert choose(root,"Hector Mine","M3","XY",2) == root/"Line_Bars"
+        assert choose(root,"Hector Mine","M6","YX",2) == root/"Line_Bars"
+        assert choose(root,"Hector Mine","M6","XY",1) == root/"Line_Bars"
+        with pytest.raises(ValueError):
+            choose(root,"Hector Mine","M6","XY",2)
+    deployed = bar_pack.HECTOR_SETUP
+    monkeypatch.setattr(bar_pack,"HECTOR_SETUP",hashlib.sha256(match.read_bytes()).hexdigest())
+    monkeypatch.setattr(nonlinear_run,"sha",lambda path: deployed if path==match else "")
+    for layout in ("M4","M5","M6"):
+        for choose in (nonlinear_run.bar_folder, bar_pack.next_folder):
+            assert choose(root,"Hector Mine",layout,"XY",2) == root/"Pair_Bars"
+
+
 def test_new_runs_take_the_second_set_of_bars(tmp_path):
     """The runs before 1 January 2027 keep the first set. The second one counts from the moment its Setup.json is there."""
     assert nonlinear_run.bar_folder(tmp_path) == tmp_path

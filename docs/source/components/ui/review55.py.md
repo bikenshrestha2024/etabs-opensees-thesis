@@ -9,3 +9,7 @@ Use **Net RC shear** for all piers. **Shear transfer** contains only excess RC s
 The Excel exporter uses the same tables and supplies formulas for direct arithmetic checks. Wall and member identifiers are specific to the selected run. The 58 conflicts and the 108 face checks cover different populations. The second includes the adjacent sections on the same bar lines.
 
 Five tables explain a value above 1 with the rule, its page and the deciding check. The words come from `READINGS` in [check_sources](../validation/check_sources.py.md). Whether the building is accepted stays open.
+
+## Calculation audit
+
+The [55-window audit](../../../validation/20270102_FORM46/README.md) checks the digest of the compressed audit, matches each receipt to its window identity and verifies every active ranking key. The project column is blank for independent comparisons. A joint appears under Column in the member filter. Requests for missing, changed or duplicate records fail validation. See [the replay](../../docs/validation/20270102_FORM46/audit61.py.md) for source precision and data gaps.

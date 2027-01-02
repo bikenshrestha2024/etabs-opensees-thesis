@@ -99,6 +99,8 @@ def test_comparison_uses_only_visible_rows_at_full_precision(comparison):
     made.filters.choose(Bars="latest", Storey="13")
     root.update()
     assert len(made.shown) == 1
+    assert made.filters.value("Bars") == "Line bars"
+    assert made.grid.set(made.grid.get_children()[0], "Bars") == "Line bars"
     for axis, key in zip(made.canvas.figure.axes, ("force_use", "stroke_use")):
         assert [bar.get_height() for bar in axis.patches] == [float(lower[key])]
 

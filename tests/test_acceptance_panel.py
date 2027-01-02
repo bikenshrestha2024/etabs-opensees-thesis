@@ -60,10 +60,12 @@ def screen(monkeypatch):
 def test_filter_details_and_copy(screen, monkeypatch):
     view = screen
     assert len(view.tree.get_children()) == 2
+    assert tuple(view.bars["values"]) == ("All", "Earlier", "Line bars")
+    assert view.tree.set("1", "Bars") == "Line bars"
     assert "over" in view.tree.item("1", "tags")
     view.layout.set("M1")
     view.interval.set("Kobe YX 2")
-    view.bars.set("latest")
+    view.bars.set("Line bars")
     view.table.set("Transfer")
     view._filter()
     assert len(view.tree.get_children()) == 1
@@ -73,6 +75,7 @@ def test_filter_details_and_copy(screen, monkeypatch):
     monkeypatch.setattr(view.box, "clipboard_append", copied.append)
     view._copy()
     assert "Location" in copied[0] and "S1" in copied[0] and "1.00004" in copied[0]
+    assert "Line bars" in copied[0] and view._row()["Bars"] == "latest"
     view.bars.set("earlier")
     view._filter()
     assert not view.tree.get_children()

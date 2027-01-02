@@ -6,11 +6,17 @@ Use **47 NBC calculations** in [Form 46](MAIN_NLTHA_RUN.md), the Studio workflow
 
 D/C answers one question for one action, one definition of demand and one capacity or deformation limit. A ratio at or below one is useful if both operands, load history and performance objective are valid. The green rows in Form 46 show that project check. The overall decision stays open until the record set, force paths, cyclic capacities, failure modes and devices have been verified.
 
-1. Choose a layout and **Member limits**. Filter by installed bar schedule. **Original** uses four legs in the affected zones, **earlier** uses six and **latest** uses the line bars. The original summary combined both older schedules. **NLTHA windows** retains both the published label and the verified schedule hash. A new unverified window stays outside schedule peaks until matched.
+1. Choose a layout and **Member limits**. Filter by installed bar schedule. **Original** uses four legs in the affected zones, **Earlier** uses six, **Line bars** continues bars along a grid line and **Paired** adds bars beside openings and strengthens selected receiver beams. The original summary combined both older schedules. **NLTHA windows** retains both the published label and the verified schedule hash. A new unverified window stays outside schedule peaks until matched.
 2. In **NLTHA windows**, inspect duration and independent review. In **NLTHA checks**, select the interval and read demand, limit, unit and arithmetic. A normalized demand divided by one only checks the reported ratio. A blank operand precludes even that check. Time labels are local to the window unless marked otherwise.
 3. Filter **Native strains** by region and interval for separate cover, core, web and boundary ratios from the Form 46 archive. Use **References** and **Transfer review** to distinguish onset of yielding or buckling from limits on transfer, deformation, cyclic degradation, stability and connections. Region peaks can occur at different times and locations.
 4. Review **Motion coverage**, **Drift and shear**, **FVD demand** and **Acceptance guide**. Use Form 46 for the underlying time histories. Distinguish peak interval drift from settled residual drift. Confirm full-duration, appropriately selected and scaled pairs, both axis assignments, the time step and record-set statistic. Retain the NBC minimum forces for controlled buildings.
 5. For a damper, check the element force and the spring and dashpot in series. Speed of the assembly differs from dashpot speed. Confirm device qualification, temperature, cumulative energy, stroke and support capacity using the supplier's tested envelope.
+
+### Identify the reinforcement for a run
+
+Filter **Run plan** by layout, interval and planned bars. The assignment depends on the individual run. For Hector Mine XY part 2, M0–M3 use Line bars and M4–M6 use Paired. A blank order marks an original interval outside the main queue. **Plan only** means no response has been published here. The run may already be in progress. **Installed** means the archived reinforcement matches the job. Only verified installations contribute to schedule peaks. A blank peak leaves the comparison open.
+
+Compare **Analysis settings** for the two designs. Check the model and reinforcement file prefixes against **Run plan** and the setup and table hashes in **NLTHA windows**. The original jobs have no queue setup hash. The published settings give design prefixes only for Line bars and Paired. See chapter 8 in Word for the counts and file prefixes.
 
 ### Read the section checks
 

@@ -152,7 +152,7 @@ def _energy(r):
            "Numerical tolerance":r["energy_limit"],"Input (kJ)":f["input_kJ"],"Gravity (kJ)":f["gravity_work_kJ"],
            "Kinetic (kJ)":f["kinetic_kJ"],"Rayleigh (kJ)":f["rayleigh_kJ"],
            "Strain and hysteresis (kJ)":f["strain_hysteretic_kJ"],"Devices (kJ)":f["device_kJ"],
-           "Balance error (kJ)":f["error_kJ"],"Basis":"Final terms. Peak error may occur earlier."}
+           "Balance error (kJ)":f["error_kJ"],"Basis":"Final terms. Peak ratio = max |error| / max |input| over the window."}
 
 def _check_response(row, checks, r, devices, braces):
     calc = {"drift":max(r["X"],r["Y"])/.025}
@@ -171,6 +171,9 @@ def tables():
     """One read-only decision dataset shared by Studio and Office. [REF docs/source/components/ui/acceptance46.py.md]"""
     data = sizes.read(sizes.FOLDER)
     saved, walls, beams = _snapshot(data)
+    # Translate only after the legacy snapshot and its original strings have been authenticated.
+    saved = {key:dict(row, version="Line bars") if row["version"] == "Latest · line bars" else row
+             for key,row in saved.items()}
     summaries = {r["run"]:r for r in sizes.by_run(data)}
     if len(summaries) != len(data["Response"]):
         raise ValueError("Duplicated or missing run")
@@ -281,6 +284,12 @@ def tables():
         add("Opening review",x["Run"],x)
     tabs.update(current_detail46.tables())
     measured = strain46.verify(STORE,data,_hash,saved,tabs)
+    verified = {r["Run"]:r for r in measured["Window verification"]}
+    for row in tabs["Decision"]:
+        run = row["Run"]
+        if run not in saved and run in verified:
+            row.update(Schedule=verified[run]["Schedule"], Decision="Reviewed window · open",
+                       Basis="Recorded strains and transfer checked. Project actions in Later screens. Full records required.")
     evidence = assessment46.rows(tabs)
     direct = {(r["Run"],r["Region"]):r for r in measured["Native strains"]}
     for row in tabs["Decision"]:
@@ -299,12 +308,13 @@ def tables():
                        **{"Basis or follow-up":"D/C combines web and end panels. Native D/C is the confined boundary only."})
         elif row["Status"]=="Proxy only" and record:
             row["Basis or follow-up"]="D/C uses corner bar strain. Native D/C uses concrete fibres at the section ends."
-        elif row["Status"]=="Awaiting review" and (row["Run"],"Beam core") in direct:
-            row["Basis or follow-up"]="See Native strains, Window verification, New pier checks and New coupling checks. Full review pending."
-    later = [x for d in tabs["Decision"] if d["Decision"] == "Awaiting saved review"
+    later = [x for d in tabs["Decision"] if d["Run"] not in saved
              for x in assessment46.later(d, by_check[d["Run"]])]
     for row in later:
         run = row["Run"]
+        row["Schedule"] = verified[run]["Schedule"] if run in verified else "Pending"
+        if run in verified:
+            row["Status"] = "Above project limit" if row["D/C"] > 1 else "Within project limit"
         if (run,"Beam core") in direct and row["Key"]=="wall_core":
             row["Consideration"]="Combined wall strain index · web governs"
         for region,check in (("Beam core","beam_core"),("Column core","column_core"),
@@ -313,6 +323,11 @@ def tables():
             row[region+" native D/C"] = obs["Ratio"] if obs else None
     from components.ui import review55
     studies = review55.tables(STORE, {**tabs, **measured})
-    result = {"Decision": tabs["Decision"], "Assessment overview": list(assessment46.overview(evidence)),
+    reviewed = [r for r in later if r["Run"] in verified]
+    result = {"Decision": tabs["Decision"], "Assessment overview": list(assessment46.overview(evidence + reviewed)),
             "Member assessment": evidence, **measured, **studies, **({"Later screens": later} if later else {}), **tabs}
-    return {**review55.performance(result, data), **result}
+    result["Plate full shear"] = review55.plate_shear(STORE, result)
+    performance = review55.performance(result, data)
+    return {**performance, "Plate full shear":result["Plate full shear"],
+            "Calculation audit":review55.calculation_audit(STORE, result, data),
+            "Paired estimates":review55.paired_study(STORE, performance), **result}

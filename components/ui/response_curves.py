@@ -31,7 +31,7 @@ LAYERS = {"M0 to M6: storey drift": ("drift_{}", 100., "Largest storey drift (%)
           "M0 to M6: storey shear": ("total_V{}_kN", .001, "Largest storey shear (MN)", None)}
 CURVES = (("Base shear against roof displacement", None), (EARTHQUAKE, None), (TOP, None), (BASE, None), *((name, None) for name in LAYERS), *((title, draw) for _, title, draw in book.FIGURES if title != "Base shear against roof displacement"))
 SHEET = 9.2, 5.6
-COLUMNS = {"Layout": 50, "Earthquake": 88, "Direction": 62, "Part": 36, "Bars": 54, "Top X (mm)": 74, "Top Y (mm)": 74, "Highest D/C": 78}
+COLUMNS = {"Layout": 50, "Earthquake": 88, "Direction": 62, "Part": 36, "Bars": 88, "Top X (mm)": 74, "Top Y (mm)": 74, "Highest D/C": 78}
 DRIFT_SOURCE, MOTION_SOURCE = "NBC 105:2025 main code §5.5.3, p. 37", "NBC 105:2025 main code §9.3.2.2, pp. 46–47"
 REPORTED = "PEER 2017/06 §7.8, pp. 7-3 to 7-4"
 
@@ -118,7 +118,7 @@ def values(run):
                 out.append(("Energy", f"{label} at the end", f"{float(energy[name][-1]) / 1e3:,.2f} MJ{share}", REPORTED))
     error = ((run.get("result") or {}).get("energy_balance") or {}).get("max_relative_error")      # measured against the largest energy. The column in the table divides by almost zero at the first step
     if error is not None:
-        out.append(("Energy", "Largest error of the balance", f"{100 * error:.3f} % of the largest energy", "Check of the solution"))
+        out.append(("Energy", "Largest absolute balance error", f"{100 * error:.3f} % of peak absolute input energy", "Numerical check over this window"))
     if run["dampers"]:
         hard, far = max(run["dampers"], key=lambda d: abs(d[3]).max()), max(run["dampers"], key=lambda d: abs(d[2]).max())
         travel = "Largest terminal travel" if run["plan"]["level"] == "NONLINEAR_RC" else "Largest damper stroke"
@@ -240,7 +240,7 @@ def _layouts(run, name):
     for k, (ax, a) in enumerate(zip(axes, book.AXES)):
         for colour, m in zip(("#191919", *book.COLOURS), size_results.LAYOUTS):
             bars, pair = profiles[m]
-            ax.plot(pair[k], np.arange(1, 26), color=colour, linewidth=2.2 if m == "M0" else 1.4, linestyle="--" if m == "M0" else "-", label=f"{m} {bars}")
+            ax.plot(pair[k], np.arange(1, 26), color=colour, linewidth=2.2 if m == "M0" else 1.4, linestyle="--" if m == "M0" else "-", label=f"{m} {table_filters.display('Bars', bars)}")
         if limit:
             ax.axvline(limit, color=size_results.RED, linestyle=":", linewidth=1.4, label=f"Limit {limit:g} %")
         ax.set(xlabel=f"{label}, direction {a}", ylabel="Storey", ylim=(.5, 25.5))
@@ -395,7 +395,7 @@ class ResponseCurves:
         self.shown = self.filters.keep(self.lines)
         self.grid.delete(*self.grid.get_children())
         for k, r in enumerate(self.shown):
-            self.grid.insert("", "end", iid=r["run"], values=[r[c] for c in COLUMNS], tags=("odd",) if k % 2 else ())
+            self.grid.insert("", "end", iid=r["run"], values=[table_filters.display(c, r[c]) for c in COLUMNS], tags=("odd",) if k % 2 else ())
         if self.shown:
             self.grid.selection_set(before if self.grid.exists(before or "") and before else self.shown[0]["run"])
         else:
@@ -477,7 +477,7 @@ class ResponseCurves:
         self.drawn = self.chosen(), name
         self.note.configure(text=size_results.REAL + " Highest D/C covers deciding checks only.")
         row = self.responses[self.chosen()]
-        selected = "" if name in LAYERS else f"{row['layout']} {size_results.bar_name(row['bars'])} · "
+        selected = "" if name in LAYERS else f"{row['layout']} {table_filters.display('Bars', size_results.bar_name(row['bars']))} · "
         title = f"{selected}{row['event']} {row['direction']} part {row['part']}"
         made.suptitle(f"{name} · {title}", fontsize=10, fontweight="bold", color=size_results.INK)
         width, height = made.get_size_inches()

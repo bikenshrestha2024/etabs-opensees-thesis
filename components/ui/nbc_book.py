@@ -7,6 +7,7 @@ import json
 import math
 from pathlib import Path
 
+from components.nonlinear_time_history.bar_pack import display_name
 from components.nbc105.constants import NBC105_TABLE_5_1_SEISMIC_WEIGHT_FACTORS as SHARE
 from components.ui import size_results as sizes
 
@@ -16,7 +17,17 @@ REPORT = sizes.REPORT.parents[1] / "NBC_BOOK"
 BOOK = "NBC_105_Calculations_M0-M6"
 STORE = ROOT / "docs/validation/20270102_NBC_BOOK"
 LAYOUTS = tuple(f"M{i}" for i in range(7))
-SCHEDULES = {"original": "Original · four legs", "earlier": "Earlier · six legs", "latest": "Latest · line bars"}
+SCHEDULES = {"original": "Original · four legs", "earlier": "Earlier · six legs",
+             "latest": "Line bars", "paired": "Paired · door bars"}
+PLAN = ROOT / "docs/validation/20270102_PAIR_BARS/Tables"
+SETUPS = {"original": "",
+          "earlier": "b2bdd1f21ed9ffb154246eb4a0154981f9e8c507a047b49778bf950ae2af8b47",
+          "latest": "06bcd4705ba08518750ca9b0e002318423916a8bdbfe8ebdcbf24573250573ef",
+          "paired": "d297cacc9e64395b02fe961b3b040a48a672a1980139588ddf61b4f3b4cecb31"}
+TABLES = {"original": "d1522343e09922212f6d796d1f1cbfd41fdd849ced89964a391953a766b41d19",
+          "earlier": "5d11e4034907ce958f88a1aa2eae3d28a175e529beef769d9ec9e09a008262a0",
+          "latest": "73f67f23a16815fbef427c998e441042c1994a2b62c99419a53fe16115acb2d1",
+          "paired": "941364c5b7841fcaed7b4028391883ff91b5611174fe95ac8befbfbcb78131c0"}
 SECTIONS = {
     "wall_section": ("Whole wall N–M", "Plate N–M–V", "Plate N-M-V", "Compression", "Plate strain", "plate_strain"),
     "coupling_signed": ("Signed diagonals", "Both signs of N", "Coupling transfer", "Tension", "Hinge rotation", "coupling_turn"),
@@ -30,6 +41,8 @@ SECTION_BASIS = {
 }
 TITLE = "47  NBC 105 Calculation Book"
 NOTICE = "Short ULS windows only  ·  Design acceptance open  ·  Full records and independent checks required"
+WALL_SCREEN = ("Pier and storey checks use 1.3 × whole shear on gross wall area. This project screen checks the plate and RC separately. "
+               "ASCE 7-22 §16.4.2.1 applies 1.3 Iₑ to the seismic part of the suite mean. AISC 341-22 H6-1 gives plate strength.")
 DECISIONS = {
     "Beams": "Check core and cover strain, plastic rotation, shear and torsion. Verify receiver actions and bar restraint.",
     "Columns": "Use concurrent axial force and biaxial moments. Check force-controlled shear, cover, core strain and restraint separately.",
@@ -73,26 +86,85 @@ def _optional(x):
     return None if x in ("", None) else float(x)
 
 
-def _recorders(data):
+def bar_label(tag):
+    """Translate a stored schedule key for the reports. [REF docs/source/components/ui/nbc_book.py.md]"""
+    return display_name(tag) if tag in SCHEDULES else "Unverified"
+
+
+def displayed(rows):
+    """Keep archived keys intact and label visible rows. [REF docs/source/components/ui/nbc_book.py.md]"""
+    return [{k: bar_label(v) if k in ("Bars", "Published bars") else v for k,v in row.items()} for row in rows]
+
+
+def _job_tables(data):
+    # These two CSVs are published snapshots. No access to the live queue is needed.
+    jobs, orders, labels = {}, set(), set()
+    for r in sizes._rows(PLAN / "Queue.csv"):
+        tag = r["bars"] if r["order"] else "original"
+        if (r["run"] in jobs or tag not in SETUPS or SETUPS[tag] != r["setup_sha256"]
+                or tag == "original" and (r["order"] or r["bars"] != "earlier")
+                or r["layout"] not in LAYOUTS or r["direction"] not in ("XY","YX")
+                or not r["record_X"] or not r["record_Y"] or r["record_X"] == r["record_Y"]
+                or not (float(r["start_s"]) >= 0 and float(r["length_s"]) > 0 and float(r["scale"]) == 1)):
+            raise ValueError("Unexpected queue identity or setup for " + r["run"])
+        if r["order"]:
+            orders.add(int(r["order"]))
+        labels.add((r["layout"], r["event"], r["direction"], r["part"]))
+        jobs[r["run"]] = dict(r, tag=tag)
+    if len(jobs) != 133 or len(labels) != len(jobs) or orders != set(range(1, 127)) or sum(not r["order"] for r in jobs.values()) != len(LAYOUTS):
+        raise ValueError("Incomplete published run plan")
+    settings = sizes._rows(PLAN / "Settings.csv")
+    files, seen = {}, set()
+    for r in settings:
+        key = r["layout"], r["group"], r["item"]
+        if (key in seen or key[0] not in LAYOUTS
+                or (r["latest"] != r["paired"]) != (key[1:] == ("Files","Bars"))):
+            raise ValueError("Unexpected setting change or duplicate")
+        seen.add(key)
+        if r["group"] == "Files":
+            if any(len(r[k]) != 12 or set(r[k]) - set("0123456789abcdef") for k in ("latest","paired")):
+                raise ValueError("Invalid model or design file prefix")
+            files[r["layout"], r["item"]] = r
+    if any((layout, "Files", key) not in seen for layout in LAYOUTS for key in ("Bars","Model")):
+        raise ValueError("Missing published setup identity")
+    for r in data["Response"]:
+        job = jobs.get(r["run"])
+        if (not job or any(r[k] != job[k] for k in ("layout","event","direction","part"))
+                or any(float(r[k]) != float(job[k]) for k in ("start_s","length_s"))
+                or r["bars"] != {"latest":"new"}.get(job["bars"], job["bars"])):
+            raise ValueError("Published run identity changed against plan for " + r["run"])
+    return jobs, settings, files
+
+
+def _installed(job, row, files):
+    tag = job["tag"]
+    layout = job["layout"]
+    # Earlier settings have no published design prefix. Their full hashes are checked against Saved.
+    if (row["table"] != TABLES[tag]
+            or not row["model"].startswith(files[layout,"Model"]["latest"])
+            or tag in ("latest","paired") and not row["design"].startswith(files[layout,"Bars"][tag])):
+        raise ValueError("Installed model or reinforcement differs from its job setup")
+    return tag
+
+
+def _recorders(data, plan=None):
     """Use only signed Form 46 summaries, without reopening model or recorder files."""
     from components.ui import acceptance46 as archive, strain46
+    jobs, _, files = _job_tables(data) if plan is None else plan
     saved, piers, beams = archive._snapshot(data)
     native = strain46._read(archive.STORE / "Native54.json.gz", data, archive._hash)
     records = {}
     published = sizes._unique_responses(data)
-    names = {row["table_sha"]: row["version"] for row in saved.values()}
     for row in native["records"]:
         key = row["run"]
-        version = names.get(row["table"])
-        if key in records or key not in published or version not in SCHEDULES.values():
+        if key in records or key not in published:
             raise ValueError("Duplicate, missing or unknown Form 46 schedule")
-        if (published[key]["bars"] != ("new" if version == SCHEDULES["latest"] else "earlier")
-                or key in saved and (row["table"], row["design"]) !=
-                (saved[key]["table_sha"], saved[key]["installed_sha"])):
+        tag = _installed(jobs[key], row, files)
+        if key in saved and (row["table"], row["design"]) != (saved[key]["table_sha"], saved[key]["installed_sha"]):
             raise ValueError("Member schedule differs from the published interval")
         if row["mismatches"] or set(row["peaks"]) != set(strain46.LABELS):
             raise ValueError("Incomplete native strain regions")
-        records[key] = dict(row, schedule=version)
+        records[key] = dict(row, schedule=SCHEDULES[tag], bar_id=tag)
     extra_runs = set(records) - set(saved)
     for page in native["transfers"]:
         key = page["run"]
@@ -114,7 +186,8 @@ def evidence(data):
     from components.ui import run_checks, section58, wall58
     pages = {}
     refs = run_checks._references(data, sizes.FOLDER.parent / "Runs", matched_pages=pages)
-    records, piers, beams = _recorders(data)
+    plan = _job_tables(data)
+    records, piers, beams = _recorders(data, plan)
     index = sizes._review_rows(data, [], [], refs)
     for key, rec in records.items():
         # Native Concrete01 fibres replace the older estimate from section kinematics.
@@ -129,7 +202,7 @@ def evidence(data):
         pages.setdefault(row["run"], {})["axial_use"] = {
             "demand": row["sample_force_kN"], "limit": row["sample_cap_kN"], "unit": "kN",
             "member": row["sample_column"], "storey": row["sample_storey"]}
-    return index, pages, refs, piers, beams, records, section58.verified(data), wall58.envelopes(data)
+    return index, pages, refs, piers, beams, records, section58.verified(data), wall58.envelopes(data), plan
 
 
 def _section_rows(response, meta, pair, transfers, decisions, wall=None):
@@ -182,7 +255,8 @@ def nonlinear(layout, data=None, joined=None):
     if layout not in LAYOUTS:
         raise ValueError("Unknown layout")
     data = sizes.read(sizes.FOLDER) if data is None else data
-    index, pages, refs, piers, beams, records, pairs, walls = evidence(data) if joined is None else joined
+    index, pages, refs, piers, beams, records, pairs, walls, plan = evidence(data) if joined is None else joined
+    jobs, settings, files = plan
     results = {r["run"]: r for r in sizes.by_run(data)}
     intervals, checks, families, travel, drifts, design = [], [], [], [], [], []
     identities, strains, actions = {}, [], {}
@@ -194,7 +268,7 @@ def nonlinear(layout, data=None, joined=None):
         row = results[key]
         label = f"{r['event']} {r['direction']} · {r['part']}"
         native = records.get(key)
-        bars = native["schedule"].split(" · ")[0].lower() if native else "unverified"
+        bars = native["bar_id"] if native else "unverified"
         identities[key] = dict(Interval=label, Bars=bars)
         notice = sizes._review_notice([r], index)
         if native:
@@ -211,7 +285,8 @@ def nonlinear(layout, data=None, joined=None):
                           "Acceptance": "Open", "Storey": row["storey"],
                           "Schedule": SCHEDULES.get(bars, "Pending independent review"),
                           "Section pair": "Matched" if key in pairs else "Pending",
-                          "Published bars": row["bars"], "Tables SHA256": native["table"] if native else None,
+                          "Published bars": jobs[key]["bars"], "Tables SHA256": native["table"] if native else None,
+                          "Setup SHA256": jobs[key]["setup_sha256"] or None,
                           "Run": key})
         for axis in "XY":
             drift = float(r[f"drift_{axis}_percent"])
@@ -303,7 +378,25 @@ def nonlinear(layout, data=None, joined=None):
                          "YX parts": ", ".join(sorted(r["part"] for r in group if r["direction"] == "YX")),
                          "Orientation coverage": "Missing " + ", ".join(missing) if missing else "Both in short windows",
                          "Suite evaluation": "Open. Full histories required for this schedule."})
-    return {"Member limits": families, "NLTHA windows": intervals, "Motion coverage": coverage, "Drift and shear": drifts,
+    planned = []
+    for key, job in jobs.items():
+        if job["layout"] != layout:
+            continue
+        tag = job["tag"]
+        planned.append({"Order": int(job["order"]) if job["order"] else None,
+                        "Interval": f"{job['event']} {job['direction']} · {job['part']}",
+                        "Planned bars": SCHEDULES[tag],
+                        "Evidence": "Installed" if key in records else "Published · verification pending" if key in identities else "Plan only",
+                        "Start (s)": float(job["start_s"]), "Window (s)": float(job["length_s"]),
+                        "Record X": job["record_X"], "Record Y": job["record_Y"], "Scale": float(job["scale"]),
+                        "Model prefix": files[layout,"Model"]["latest"],
+                        "Design prefix": files[layout,"Bars"][tag] if tag in ("latest","paired") else None,
+                        "Setup SHA256": job["setup_sha256"] or None, "Run": key})
+    inputs = [{"Group": r["group"], "Setting": r["item"], "Line bars": r["latest"], "Paired": r["paired"],
+               "Comparison": "Design file differs" if r["latest"] != r["paired"] else "Same"}
+              for r in settings if r["layout"] == layout]
+    return {"Member limits": families, "NLTHA windows": intervals, "Run plan": planned,
+            "Analysis settings": inputs, "Motion coverage": coverage, "Drift and shear": drifts,
             "Section comparisons": sections, "Wall envelopes": envelopes,
             "Transfer review": transfer, "Native strains": strains,
             "NLTHA checks": checks, "References": supplemental, "FVD demand": travel, "Linear checks": design}

@@ -51,7 +51,8 @@ _CORE = Source("Shegay et al. 2019, Table 1; " + DEFORMATION,
                "Strain at which the first hoop breaks, 0.004 + 0.6 ρ fyh εsu / f'cc, with the confined strength f'cc of Mander et al. and εsu = 0.06 as a project value.", (SHEGAY, MANDER, NBC))
 _HOOPS = "The hoops alone at their real yield strength, without safety factors. "
 _DESIGN = "Design shear strength of concrete and hoops. It belongs to gravity, ESM and MRSM and stands here for comparison."
-_WALL = "1.3 times the shear against 0.75 × 0.9 of the expected strength. The concrete alone or its steel plate alone, never both added."
+_WALL = ("Project screen on total shear with a 1.3 demand factor. For the stiffened plate use 0.90 × 0.6 Fy Asp. "
+         "The RC alternative uses 0.75 × 0.9 of expected strength. No sum. Verify H6 detailing and ASCE suite combinations separately.")
 _BARE = "The same rule for the concrete alone, as if the wall had no steel plate. It shows why the plate is there."
 _SOLID = _nbc("A 5.2")
 SOURCES = {
@@ -69,7 +70,7 @@ SOURCES = {
     "wall_shear_bars": Source("IS 1786:2008 Table 3; " + DEFORMATION, "Yield strain of the horizontal bars, 550 / 200,000 = 0.00275.", (IS1786, NBC)),
     "wall_shear_struts": Source("IS 456:2000 §38.1(b), p. 69; " + DEFORMATION, "0.0035, the largest concrete strain of the code.", (IS456, NBC)),
     "wall_shear_angle": Source("FEMA 356 Table 6-19, p. 6-52; " + DEFORMATION, "0.60 % for life safety.", (FEMA356, NBC)),
-    "wall_shear_strength": Source("PEER 2017/06 Eq. 4-2, p. 4-29", "Expected shear strength of a wall with small bending strains.", (TBI,)),
+    "wall_shear_strength": Source(PLATE_RULE, "These plated planes use nominal 0.6 Fy times the summed plate area. The separate full-pier and storey screens apply reduction and amplification.", (AISC341,)),
     "wall_shear_storey": Source(f"{WALL_RULE}; {PLATE_RULE}", _WALL, (ACI, ASCE, AISC341)),
     "wall_shear_pier": Source(f"{WALL_RULE}; {PLATE_RULE}", _WALL, (ACI, ASCE, AISC341)),
     "wall_shear_storey_concrete": Source(WALL_RULE, _BARE, (ACI, ASCE)),
@@ -82,7 +83,7 @@ SOURCES = {
     "wall_bars_concrete": Source(_SOLID, "Horizontal steel of a solid concrete wall without a plate.", (NBC,)),
     "plate_shear": Source(PLATE_RULE, "0.9 × 0.6 Fy of the plate area.", (AISC341,)),
     "plate_strain": Source("ACI 318-25 §A.11.3.2.1(c)–(d), p. 630", "0.005 in compression and 0.01 in tension, the limits of the wall around the plate.", (ACI,)),
-    "plate_use": Source("ANSI/AISC 341-22 Table A3.2, p. 9.1-6", "Real yield strength 1.1 Fy for axial force, bending and shear together. At 1 the plate yields, and then its strain decides.", (AISC341,)),
+    "plate_use": Source("ANSI/AISC 341-22 Table A3.2, p. 9.1-6", "The project uses 1.1 Fy as an expected-strength sensitivity. Review concurrent interaction, restraint and anchorage independently of strain.", (AISC341,)),
     "coupling_shear": Source("NBC 105:2025 Annex A §5.5(2), Eq. 5.5.2(b), p. 79", "Strength of the diagonal bars, 2 Asd fy sin α, without the 0.87 of the design. A yielded beam stays at 1, and its rotation decides.", (NBC,)),
     "coupling_turn": Source("Naish et al. 2013, Table 5, p. 1074", "Rotation at which the strength starts to fall in tests of diagonally reinforced coupling beams.", (NAISH,)),
     "brace_shortening": Source("ANSI/AISC 342-22 Table C3.4, p. 38; " + DEFORMATION, "Shortening after buckling for life safety.", (AISC342, NBC)),
@@ -90,8 +91,8 @@ SOURCES = {
     "brace_fracture": Source("Ashwin Kumar and Sahoo 2018, Eqs. 2–3, p. 359", "Expected way to fracture of hollow tubes. Our braces are shorter than the tested ones, so it only informs.", (ASHWIN,)),
     "brace_tension": Source("ANSI/AISC 360-22 §D2(a), Eq. D2-1, p. 16.1-32", "Yield strength Fy Ag without a safety factor. Above 1 the brace yields, and then its extension decides.", (AISC360,)),
     "brace_compression": Source("ANSI/AISC 360-22 §E3, Eq. E3-1, pp. 16.1-40–41", "Buckling strength without a safety factor. Above 1 the brace buckles, and then its shortening decides.", (AISC360,)),
-    "damper_force": Source("Project rating 3,000 kN; margin after ASCE/SEI 7-22 §18.2.4.6, p. 207", "The larger of the recorded force and 1.15 Cd (1.3 v)^α. The rating is a project value until a maker confirms it. 130 % of the speed comes from the code.", (ASCE,)),
-    "damper_stroke": Source("Project rating ±125 mm; margin after ASCE/SEI 7-22 §18.2.4.6, p. 207", "1.3 times the stroke and 10 mm. The rating is a project value until a maker confirms it. 130 % of the movement comes from the code.", (ASCE,)),
+    "damper_force": Source("Project rating 3,000 kN; margin after ASCE/SEI 7-22 §18.2.4.6, p. 207", "Peak force × 1.15 × 1.3^α is a project screen. Check redundancy, MCER speed and §18.6 qualification separately.", (ASCE,)),
+    "damper_stroke": Source("Project rating ±125 mm; margin after ASCE/SEI 7-22 §18.2.4.6, p. 207", "1.3 × terminal travel + 10 mm is a project proxy. Verify piston travel, redundancy and MCER demand.", (ASCE,)),
 }
 
 
@@ -128,18 +129,18 @@ class Reading(NamedTuple):
 # The comparisons of the member review that stood above 1 on 2 January 2027. Values stand in docs/validation/20270102_PAIR_BARS/Tables/Readings.csv.
 READINGS = (
     Reading("Shear in the net concrete of a wall", "The shear that the concrete beside the plate takes, over 0.62 √fck of its net area with 0.8 of the length.",
-            "NBC 105:2025 Annex A §5.2, pp. 76–77; ACI 318-25 §A.11.3.2.1.1, p. 630", (*_WALL_CHECKS, "wall_concrete_share"),
-            "0.62 √fck belongs to ULS design and has no term for bars, so no bars can change this ratio. In a nonlinear run the plate alone must carry 1.3 times the whole shear, "
-            f"{PLATE_RULE}. The share of the concrete is also held against its expected strength."),
+            "NBC 105:2025 Annex A §5.2, pp. 76–77. AISC 341-22 §§H6.5b–c and H6.6. ASCE 7-22 §16.4.2.1", (*_WALL_CHECKS, "wall_concrete_share"),
+            "Net RC stress is a separate comparison. The project checks 1.3 times full shear against the plate alone. "
+            "H6-1 requires verified stiffening. Confirm boundary members, anchors and both ASCE suite combinations."),
     Reading("Steel plate alone, N, M and V", "Axial force, bending and shear of the plate without the wall around it, over its first yield at 1.1 Fy.",
             "ANSI/AISC 341-22 Commentary §H6.3a, p. 9.1-399, and Table A3.2, p. 9.1-6", ("plate_strain", "plate_shear"),
-            "The plate is meant to be the first part that yields. After that its strain decides, and its shear strength is checked apart."),
+            "Strain is the project deformation screen. Verify simultaneous interaction, buckling, anchors and the separate full shear check."),
     Reading("Whole wall section at 345 MPa", "Axial force and bending of the whole pier over its strength, with the plate at the yield strength of the model.",
             "ACI 318-25 §A.7.2.2(d), p. 624", ("plate_strain", "wall_core", "wall_aci_concrete", "wall_aci_bars"),
-            "Bending of a wall with axial force is judged by deformation. Above 1 the foot of the pier yields, and the strains decide. More vertical bars lower this ratio."),
+            "N and M use a section comparison. Review strains, concurrent shear and transfer. Additional bars require new analysis."),
     Reading("Coupling beam, shear with pull", "Shear and axial pull at one moment over the strength of the diagonals in tension.",
             "ACI 318-25 §A.7.2.2(b) and (e), p. 624, and §R18.10.7, p. 364", ("coupling_turn",),
-            "A yielding beam stands at 1.00 in shear alone, so any pull lifts the sum above 1. Shear and pull of diagonally reinforced coupling beams are judged by deformation, here the rotation."),
+            "Hinge rotation measures deformation. Axial transfer, diagonal development, compression and cyclic degradation require separate evidence."),
     Reading("Concrete cover of a beam", "Compression strain outside the stirrups over the strain at which the model drops the cover.",
             "ACI 318-25 §A.7.2.2(a), p. 624; " + DEFORMATION, ("beam_core",),
             "Bending of a beam is judged by deformation. The cover can spall, and the confined core inside the stirrups must stay below its own limit."),
@@ -150,20 +151,20 @@ READINGS = (
 _HOOP = "{} is compared with the strain at which the first {} would break."
 _PIER = "1.3 times the shear of {} is compared with the reduced strength of the steel plate or of the concrete. Both are never added."
 MEANING = {
-    "beam_core": _HOOP.format("The pressed concrete inside the stirrups", "stirrup"),
+    "beam_core": "Beam corner-bar compression divided by the core strain limit. See Native strains for concrete.",
     "beam_shear_expected": "Shear and twist together are compared with what the stirrups carry at their real strength. The concrete of a yielding end is not counted.",
-    "column_core": _HOOP.format("The pressed concrete inside the hoops", "hoop"),
+    "column_core": "Column corner-bar compression divided by the core strain limit. See Native strains for concrete.",
     "both_axes_use": "Axial force with bending in X and Y together is compared with the strength of the column, with confined concrete and the real strength of the bars.",
     "axial_use": "Compression is compared with 0.80 P0 using plain cylinder strength and the installed bars. Confinement enters the core strain and biaxial checks.",
-    "column_shear_expected": "The shear of the column is compared with what its hoops alone carry at their real strength. The concrete is not counted.",
+    "column_shear_expected": "The resultant combines local shear component envelopes, possibly at different times, against the hoop capacity.",
     "joint_shear": "The shear where beam and column cross is compared with the strength of the joint concrete and its hoops.",
-    "wall_core": _HOOP.format("The pressed concrete at the end of the wall", "hoop"),
+    "wall_core": "Combined concrete index including web panels. Verify confined boundaries and unconfined webs separately.",
     "wall_aci_concrete": "The vertical strain of the wall concrete is compared with 0.005. Up to there the shear strength of the wall holds.",
     "wall_aci_bars": "The vertical strain of the wall bars is compared with 0.01. Up to there the shear strength of the wall holds.",
     "wall_shear_pier": _PIER.format("one pier"),
     "wall_concrete_share": "The steel plate carries most of the shear. What is left for the concrete of the wall is compared with its expected shear strength.",
     "wall_shear_storey": _PIER.format("all walls of one direction in a storey"),
-    "wall_shear_strength": "The shear of the whole wall is compared with its expected shear strength.",
+    "wall_shear_strength": "The plated wall plane uses the nominal strength of its steel plates.",
     "wall_shear_struts": "The sloping compression in the wall concrete is compared with a strain of 0.0035.",
     "wall_shear_bars": "The strain of the horizontal wall bars is compared with the strain at which they start to yield.",
     "wall_shear_angle": "The sideways distortion of a pier is compared with 0.60 %.",
@@ -174,8 +175,8 @@ MEANING = {
     "drift": "The sideways movement between two floors is compared with 2.5 % of the storey height.",
     "brace_shortening": "The shortening of the brace is compared with the life safety limit after buckling.",
     "brace_extension": "The extension of the brace is compared with the life safety limit after yielding.",
-    "damper_force": "The damper force of the earthquake, raised for 30 % more speed and a 15 % project margin, is compared with the 3,000 kN that the damper is rated for.",
-    "damper_stroke": "1.3 times the movement of the damper and 10 mm more are compared with the 125 mm that it can move each way.",
+    "damper_force": "The damper force of the earthquake, raised for 30 % more speed and a 15 % project margin, is compared with the assumed 3,000 kN rating.",
+    "damper_stroke": "1.3 times the movement of the damper and 10 mm more are compared with the assumed 125 mm each way.",
 }
 
 
