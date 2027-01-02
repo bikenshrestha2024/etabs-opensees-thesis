@@ -257,6 +257,9 @@ def test_full_shear_separate_from_rc_and_paired_estimates(tables):
         [2.6875,2.6825,.60222433,1.20141653,.53490855], abs=1.e-7)
     assert [x["Paired estimate"] for x in tables["Paired estimates"]] == [None,None,.943,None,.935]
     assert all(r["Design"]=="Open" for r in tables["Paired estimates"])
+    proof=next(r for r in tables["Paired proof"] if r["Layout"]=="M5" and r["Comparison"]=="Wall 345 MPa")
+    assert (proof["Line D/C"],proof["Paired estimate"],proof["Paired D/C"])==(1.05748,.939,.96238)
+    assert len(tables["Replay actions"])==118
 
 
 def test_unmatched_and_duplicate_section_rows():

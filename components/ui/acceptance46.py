@@ -321,7 +321,7 @@ def tables():
                              ("Boundary","wall_core"),("Web","wall_core")):
             obs = direct.get((run,region)) if row["Key"]==check else None
             row[region+" native D/C"] = obs["Ratio"] if obs else None
-    from components.ui import review55
+    from components.ui import matched62, review55
     studies = review55.tables(STORE, {**tabs, **measured})
     reviewed = [r for r in later if r["Run"] in verified]
     result = {"Decision": tabs["Decision"], "Assessment overview": list(assessment46.overview(evidence + reviewed)),
@@ -330,4 +330,5 @@ def tables():
     performance = review55.performance(result, data)
     return {**performance, "Plate full shear":result["Plate full shear"],
             "Calculation audit":review55.calculation_audit(STORE, result, data),
-            "Paired estimates":review55.paired_study(STORE, performance), **result}
+            "Paired estimates":review55.paired_study(STORE, performance),
+            **matched62.proof_tables(STORE.parent,data), **result}

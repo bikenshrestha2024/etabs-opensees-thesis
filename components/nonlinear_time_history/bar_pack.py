@@ -151,7 +151,15 @@ def bar_set(folder):
     """``first``, ``second`` or ``third``: the set of bars that a run used. [REF docs/source/components/nonlinear_time_history/bar_pack.py.md]"""
     folder = Path(folder)
     identity = json.loads((folder.parent / "Identity.json").read_bytes())
-    return set_of(setup_folder(folder.parents[2], identity["setup_sha256"]))
+    root = folder.parents[2]
+    if root.name == "Proof":
+        root = root.parent
+    digest = identity["setup_sha256"]
+    place = setup_folder(root, digest)
+    if (root.name == "Nonlinear_M0_M6" or folder.parents[2].name == "Proof") and (
+            not (place/"Setup.json").is_file() or hashlib.sha256((place/"Setup.json").read_bytes()).hexdigest() != digest):
+        raise ValueError("Cannot identify this run's installed bar schedule")
+    return set_of(place)
 
 
 def _common_results(root, folder):

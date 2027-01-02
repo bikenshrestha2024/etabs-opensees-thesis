@@ -84,7 +84,7 @@ def test_matrix_and_detailing(report):
 
 def test_unit_normalized_dissipation(report):
     record,=report["FVD coverage"]
-    assert record["Audited device cases"]==record["Responding"]==640
+    assert record["Audited device cases"]==record["Responding"]==660
     assert record["Sign approved"]==0
     for r in report["FVD level pairs"]:
         assert (r["X units"],r["Y units"])==(8,12)
@@ -92,6 +92,39 @@ def test_unit_normalized_dissipation(report):
     roof=next(x for x in report["FVD heat"] if x["Sample"]=="Common" and x["Layout / level"]=="M6 L25")
     assert roof["Pairs"]==6 and roof["Mean change %"]==pytest.approx(27.01569,abs=1e-5)
     assert len(audit.damper_figure(report).axes)==2
+
+
+def test_paired_proof_is_a_repeat_not_an_extra_motion(report):
+    replay=report["Section replay"]
+    assert sum(x["Checks"] for x in replay)==len(report["Replay actions"])==118
+    proof,=[r for r in replay if r["Bars"]=="Paired proof"]
+    assert proof["Layout"]=="M5" and proof["Checks"]==24 and proof["States"]==2482
+    assert proof["Peak D/C"]==pytest.approx(.78748476)
+    assert proof["Piers over"]==35
+    assert proof["Wall 345 D/C"]<1<min(proof[k+" D/C"] for k in ("Net RC","Plate N-M-V","Pull","Both signs"))
+    assert sum(r["Checks"] for r in report["Layout checks"])==sum(r["Ranked"] for r in report["Evidence"])
+    assert sum(r["Separate replay"] for r in report["Paired gaps"])==1
+    assert all(r["D/C"]==pytest.approx(r["Line D/C"],abs=.0000051)
+               for r in report["Replay actions"] if r["Evidence"]=="Reconciled")
+
+
+def test_reject_family_swaps_and_misattribution():
+    from components.ui import size_results
+    data=size_results.read(size_results.FOLDER)
+    r=data["Response"][0]
+    batch=[x.copy() for x in data["Checks"] if x["run"]==r["run"]]
+    sections=audit._unique(data["Sections"],("run","check"))
+    audit._verify_action_set(r,batch,sections)
+    with pytest.raises(ValueError,match="label"):
+        audit._verify_action_set(dict(r,highest_check="Other"),batch,sections)
+    x,y=(next(item for item in batch if item["member"]==kind) for kind in ("Beams","Columns"))
+    x["member"],y["member"]=y["member"],x["member"]
+    with pytest.raises(ValueError,match="action"):
+        audit._verify_action_set(r,batch,sections)
+    x["member"],y["member"]=y["member"],x["member"]
+    sections[r["run"],"wall_section"]["part"]="wrong"
+    with pytest.raises(ValueError,match="identity"):
+        audit._verify_action_set(r,batch,sections)
 
 
 def test_tk_navigation(report):
@@ -105,7 +138,7 @@ def test_tk_navigation(report):
         table,metric,tree=audit._show_table(root,report)
         assert len(tree.get_children())==9
         for name in ("Governing","Weight sensitivity","Eligibility","Paired changes","Common changes",
-                     "Eight earthquakes","Placement","FVD axes","FVD heat","Layout checks"):
+                     "Eight earthquakes","Placement","FVD axes","FVD heat","Layout checks","Paired proof","Replay actions"):
             table.set(name)
             table.event_generate("<<ComboboxSelected>>")
             root.update_idletasks()

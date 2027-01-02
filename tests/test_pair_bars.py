@@ -137,6 +137,22 @@ def test_a_run_names_the_third_set_by_its_setup_file(tmp_path):
     assert bar_pack.NAMES == dict(first="earlier", second="latest", third="paired")
 
 
+def test_repeat_uses_the_receipt_not_its_folder_name(tmp_path):
+    import pytest
+    from components.nonlinear_time_history import bar_pack
+
+    made = _root(tmp_path)
+    folder = tmp_path / "Proof/Runs/M5/run"
+    folder.mkdir(parents=True)
+    receipt = folder.parent / "Identity.json"
+    for key,name in [("Pair_Bars","third"),("Line_Bars","second")]:
+        receipt.write_text(json.dumps(dict(setup_sha256=made[key])))
+        assert bar_pack.bar_set(folder) == name
+    receipt.write_text(json.dumps(dict(setup_sha256="0"*64)))
+    with pytest.raises(ValueError,match="schedule"):
+        bar_pack.bar_set(folder)
+
+
 def test_the_queue_names_the_bars_that_a_waiting_run_will_take(tmp_path):
     from components.ui import run_queue
 

@@ -27,10 +27,14 @@ def _require(condition, name):
         raise ValueError(name)
 
 
-def _collect(base):
+def _collect(base, run=None):
     # Read existing compact summaries after signed closure. No native histories.
     groups = _rows(SOURCE/"Dampers.csv")
-    _require(len(groups)==64, "Run at the 56-window edition")
+    if run is not None:
+        groups=[g for g in groups if g["run"]==run]
+        _require(bool(groups), "Missing closed FVD groups")
+    else:
+        _require(len(groups)==64, "Run at the 56-window edition")
     result = []
     for name in dict.fromkeys(g["run"] for g in groups):
         cases = [g for g in groups if g["run"]==name]
@@ -81,7 +85,7 @@ def _collect(base):
 
 if __name__=="__main__":
     import sys
-    records = _collect(Path(sys.argv[1]))
+    records = _collect(Path(sys.argv[1]), *sys.argv[3:])
     with Path(sys.argv[2]).open("x",encoding="utf-8",newline="") as stream:
         writer=csv.DictWriter(stream,records[0].keys(),lineterminator="\n")
         writer.writeheader()

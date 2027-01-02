@@ -108,7 +108,10 @@ def joint(top):
     arm = {k: joint_shear.lever_arm(float(s["depth_mm"]), json.loads(s["fibres_y_z_mm_area_mm2"])) for k, s in pack["sections"].items() if s["kind"] == "BEAM"}
     arms = {i: arm[p["matched_id"]] for p in pack["frame_map"] if p["kind"] == "BEAM" for i in p["indices"]}
     # The first seven runs have the first set of bars too, so the linear check of the queue holds for them.
-    place = bar_pack.setup_folder(top.parents[2] / Path(PLACES[1]).name, identity["setup_sha256"])
+    parent = top.parents[1]
+    if parent.name == "Proof":
+        parent = parent.parent
+    place = bar_pack.setup_folder(parent.parent / Path(PLACES[1]).name, identity["setup_sha256"])
     linear = json.loads((place / "Linear" / f"T3_{card['layout']}_AISC.json").read_bytes())
     if linear["model_sha256"] != card["model_sha256"]:
         raise ValueError(f"{top.name}: the linear check belongs to another model.")

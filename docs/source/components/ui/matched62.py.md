@@ -51,3 +51,15 @@ Each layout has 19 short intervals for eight earthquakes. The queue assigns ever
 The [two-layer trial](../../../validation/20270102_FORM46/route55.py) previously gave 6.2857 mm crossing clearance at 147 mm inset for Ø32. For Paired Ø36 on level 13, beams 287 and 321 at the start and 295 and 331 at the end require eight face checks. Keeping the perpendicular cage in place gives 147 + 32 + 6.2857 − inset − 36 mm. The 145 mm trial equals 73 + 36 + 36 and leaves only 4.2857 mm. The 5 mm allowance is a project target. Neither trial changes the schedule. A continuous placement, transverse restraint, joint and section review is still required.
 
 For the 49 individual pages, all 1,638 printed action ratios reproduce within 0.0000051 from their demand and limit. The combined review promotes some residual wall checks and adds column actions. This changes 18 governing results relative to those individual summaries. Use the combined basis and retain separate checks above unity.
+
+## Board 67 update for 59 production windows
+
+The [five-case replay](../../docs/validation/20270102_FORM46/proof67.py.md) covers 94 main-queue checks and 24 actions from the separate M5 Northridge XY proof. The production total of 1,430 excludes all repeats. Compare all 19 short parts per model by motion, orientation and part. After crediting this single repeat and all planned Paired jobs, 31 XY and 28 YX parts still use earlier schedules. The Paired gaps table is an inventory. It does not change the queue.
+
+All M0, M1 and M2 Hector Mine XY part 2 checks match their published values. M3 closed during the review with a project ratio of 0.63577. Its 24 replayed actions are compared with the main table when published. All four exceed the separate diagonal transfer reference. The extra [M2 device rows](../../../validation/20270102_FORM46/Device_axes67.csv) bring the response count to 660. All 20 additional dampers responded. Mean estimated heat was 70.85 kJ per device in X and 53.15 in Y. The six complete matched intervals are unchanged.
+
+The Paired M5 proof has 24 ratios below one. Its highest ratio is 0.78748 for compression on column 1009. The confined biaxial screen peaks at 0.55068 on column 8. The highest net RC reference is 1.57923 with 35 of 225 piers above one. The whole wall comparison at 345 MPa is 0.96238 but the independent plate, restraint, anchorage and diagonal transfer questions remain. No M1 Paired proof appears in this edition.
+
+### Storey 13 routing constraint
+
+Under the frozen perpendicular steel and a 5 mm project allowance, the two available near-face intervals across both supports are 78 to 105 and 147 to 180.286 mm. At widths 27 and 33.286 mm neither fits Ø36. A depth-only trial placing X and Y courses at outside insets of 41, 79, 121 and 159 mm can separate the layers, but moves the Ø36 centroid from 91 to 127 mm. Side bars, tie legs, column transitions, wall development and the 36 mm change in effective depth need a coordinated cage review and reanalysis. This trial is excluded from the solved proof. No routing change has been adopted.

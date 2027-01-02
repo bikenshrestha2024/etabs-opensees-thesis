@@ -227,9 +227,10 @@ def _validation(data, source=None):
     scope = results["Common changes"][0]
     count = sum(r["Ranked"] for r in results["Evidence"])
     later = sum(r["Later"] for r in results["Evidence"])
+    joined = sum(r["Checks"] for r in results["Section replay"] if r["Evidence"]=="Reconciled")
     return results, (f'{scope["Windows"]} common windows from {scope["Events"]} earthquakes. '
                      f'{count:,} project checks include {later} later than the 55-window replay. '
-                     "Later rows use published summaries. Interaction surfaces and full-record qualification remain open.")
+                     f"The replay below checks {joined} of these later actions and a separate 24-action proof. Full-record review remains open.")
 
 
 NOTES = (
@@ -239,7 +240,7 @@ NOTES = (
     "Morales-Beltrán et al., Tables 8–10, report lower normalized drift (1.62 to 1.46) and higher normalized base shear (0.69 to 0.70) under severe shaking with double damped outriggers. Their 60-storey model supplies a qualitative comparison.",
     "The 17WCEE hybrid experiment also changed the support stiffness. Separate device qualification, support deformation and connection verification are required for this building.",
     "The three plain cover crossings are M1 beams 287, 641 and 321. The largest is beam 321 at storey 13. The confined core has a different material limit. Check cover loss and bar restraint.",
-    "Obtain the biaxial interaction surfaces, cyclic brace and connection qualification, diagonal development and Taylor unit tests. Verify residual response and P–Δ on full records.",
+    "Four column cage surfaces were regenerated for the five-case replay. Check the earlier runs separately. Confirm brace fracture, connections, diagonal development and Taylor tests. Verify residual response and P–Δ on full records.",
     "Project D/C is action specific. Check cover separately from confined core. Plate-only design shear still requires restraint, boundaries and transfer. Check combined stresses and diagonal anchorage before acceptance.",
 )
 
@@ -262,6 +263,29 @@ def _plan_note(tables):
     if any("85°" in r["Source review"] for r in tables["Eight earthquakes"]):
         note += " Landers LCN260 and LCN345 labels differ by 85°. Check instrument axes and preprocessing before treating these components as orthogonal."
     return note
+
+
+def _proof(tables):
+    def value(x):
+        return "—" if x is None else f"{x:.5f}"
+    lines=[(r["Layout"],r["Comparison"],value(r["Line D/C"]),value(r["Paired estimate"]),value(r["Paired D/C"]))
+           for r in tables["Paired proof"]]
+    yield "Northridge XY part 1 by reinforcement",("Layout","Comparison","Line","Estimate","Paired"),lines,(.8,2.3,1.,1.,1.),(0,1)
+    lines=[(r["Layout"],r["Checks"],*[value(r[k+" D/C"]) for k in ("Peak","Wall 345","Net RC","Plate N-M-V","Pull","Both signs")])
+           for r in tables["Section replay"]]
+    yield "Recalculated D/C for the saved intervals",("Layout","Checks","Project","Wall","Net RC","Plate","Pull","Both signs"),lines,(.66,.6,.85,.85,.85,.85,.85,.9),(0,)
+
+
+def _proof_notes(tables):
+    gap=tables["Paired gaps"]
+    missing=[sum(r[a+" gap"] for r in gap) for a in ("XY","YX")]
+    return [
+        "M5 repeats 6 s with Paired reinforcement. Its estimate of 0.939 used Line forces. The separate 0.943 estimate belongs to M5 YX. Blank values have no matched evidence.",
+        "M0–M3 are Hector Mine XY part 2 with Line bars. The four cage surfaces use 14 axial loads and four bending directions. "+
+        ("M3 has closed and awaits the production table." if any(r["Evidence"]=="Replay only" for r in tables["Section replay"]) else "All four match the published ratios."),
+        "Net RC exceeded its reference on 35 of 225 piers in the M5 repeat. The project full plate shear ratio was 0.78586. The signed force balance closed at all 1,125 pier peaks. Check actual plate anchorage, restraint and coupling transfer.",
+        f"With the M5 repeat credited once, {sum(missing)} short parts ({missing[0]} XY and {missing[1]} YX) still lack Paired coverage after all planned jobs. The 118 action peaks and missing parts are in the workbook."
+    ]
 
 
 def _additional(tables):
@@ -325,10 +349,11 @@ def _append_sheets(tables, extra):
                      "FVD level pairs":"Terminal peaks may differ in time and device. Heat uses the 56-window audit.",
                      "FVD heat":"Mean estimated Maxwell dissipation per unit. Change compares mean Y with mean X. Signs remain unqualified.",
                      "FVD units":"End work includes spring storage. Rigid limit uses terminal speed. Piston speed is inferred from peak force.",
-                     "FVD coverage":"The 640 audited device cases include the seven originals. Individual rows come from the later detailed export.",
+                     "FVD coverage":"The 660 device cases include original and Line bars. Individual rows come from the later detailed export.",
                      "Placement":"Number of additional bar spaces required for a single layer. A constructability check.",
                      "Schedules":"Do not assign planned reinforcement to a result before closure.",
                      "Eight earthquakes":"All parts includes short intervals only. Missing responses remain blank."})
+        note.update(matched62.PROOF_NOTES)
         tables[name] = Table(name,name,tuple(columns),values,note.get(name,"Short intervals only. See Eligibility for matched schedules."))
 
 
@@ -350,7 +375,8 @@ def page(target, data, rows, *, review=None):
     if extra:
         text += [*NOTES,"",_plan_note(extra),""]
         text += ["### Damper directions","",*_axis_notes(extra),""]
-        for title, heads, lines, *_ in [*_additional(extra),*_summary(extra)]:
+        text += ["### Paired proof and action replay","",*("- "+n for n in _proof_notes(extra)),""]
+        for title, heads, lines, *_ in [*_proof(extra),*_additional(extra),*_summary(extra)]:
             text += ["### "+title,"",*grid(heads,lines)]
     text += ["## Codes and papers beside this building", "", *grid(LITERATURE_HEADS, literature(data, rows))]
     text += ["## Method", "", *(f"- {s}" for s in METHOD), "", "## Limits", "", *(f"- {s}" for s in LIMITS), "", "## Documents", "", *(f"- {a} ({y}). {t}. <{u}>" for t, a, y, u in DOCUMENTS), "",
@@ -492,6 +518,12 @@ def office(source, target, data, rows, *, review=None):
             w.text(NOTES[(0,2,7)[i]] if i<3 else "Over 1 counts windows exceeding a reference. Buckling and yielding can be intentional. The energy residual is a percentage. Each peak has its own time and location.")
             w.table(caption,heads,lines,widths,words)
         w.bullets([NOTES[i] for i in (1,3,4,5,6)])
+        w.doc.add_page_break()
+        w.heading("Paired proof and action replay")
+        w.text("The whole wall D/C fell below one in M5. Plate interaction and coupling transfer still exceed the independent references.")
+        for caption,heads,lines,widths,words in _proof(extra):
+            w.table(caption,heads,lines,widths,words)
+        w.bullets(_proof_notes(extra))
         w.doc.add_page_break()
         w.heading("Earthquake coverage and installed bars")
         w.text("M0 is the reference. Read each cell as XY followed by YX. All parts are short intervals. The Paired count includes only finished runs with those bars. "+_plan_note(extra))

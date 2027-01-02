@@ -20,3 +20,7 @@ The [installed beam zone correction](https://github.com/bikenshrestha2024/etabs-
 The runs from 1 January 2027 on have new bars for the same sizes. Their tables and setup file are in `Line_Bars` inside the folder of the queue. `setup_folder` finds the folder whose setup file a run names by its SHA-256, so the reports of an earlier run keep the first set. `bar_set` says `first` or `second` for one run.
 
 Since 2 January 2027 a third folder `Pair_Bars` holds the [paired bars](../../../validation/20270102_PAIR_BARS/README.md). Its setup file lists the earthquakes that use it: Kobe, Landers, Gorkha, Loma Prieta and Kocaeli. `next_folder(root, event)` gives the folder of the next run, and `bar_set` then also says `third`. `NAMES` translates first, second and third into the words of the reports: earlier, latest and paired.
+
+## Proof folder
+
+The separate Proof/Runs branch shares its parent queue's schedules. Match the setup digest against the queue root, Line_Bars or Pair_Bars. A missing or unknown setup in the main queue or proof raises an error. This reporting lookup leaves installed schedules unchanged.

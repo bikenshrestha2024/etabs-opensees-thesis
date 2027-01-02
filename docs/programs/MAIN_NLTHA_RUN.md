@@ -67,3 +67,7 @@ Mark a run on any tab and press **Member checks**, or double-click its line. A f
 ## Limits
 
 The runs cover the studied interval of each record, in one direction pair, NBC 105:2025 main code §9.3.2.3(c), p. 47. They are research results. A PASS is not a design approval.
+
+## Separate repeat with Paired reinforcement
+
+Under **NLTHA acceptance** select **Paired proof**, **Section replay**, **Replay actions** or **Paired gaps**. Excel and Word from these four tables and Paired estimates open the indexed M0–M6 comparison. See the [method and results](../source/components/ui/matched62.py.md). The first separate proof repeats the same six seconds in M5 Northridge XY. Repeating an interval with different reinforcement does not increase earthquake coverage.

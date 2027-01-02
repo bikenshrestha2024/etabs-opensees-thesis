@@ -38,7 +38,7 @@ STUDY_NOTES = dict(NOTES)
 # What a value above 1 means, from the one list of rules. The building decision itself stays open.
 _DECIDES = {r.name: f" {r.why} {r.clause}." for r in READINGS}
 NOTES.update({"Building review":"Whole wall uses 345 MPa and N–M only. Transfer includes |N|. Tension path includes positive N only.",
-              "Paired estimates":"Saved-force and curvature studies only. No Paired solve or design acceptance implied.",
+              "Paired estimates":"Saved-force and curvature estimates. Select Paired proof for solved repeats or Section replay for independent checks.",
               "Wall envelopes":"N–M only at 375 sampled cuts per run. Model 345, expected 379.5, reduced 310.5 MPa. V shown separately.",
               "Signed transfer":"Forces at the tension-path peak. Compression transfer and diagonal anchorage remain open.",
               "Transfer by schedule":"Separate schedules and layouts. Peaks may come from different motions."})

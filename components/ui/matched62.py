@@ -7,7 +7,7 @@ from collections import defaultdict
 import csv
 import hashlib
 import json
-from math import isfinite
+from math import isclose, isfinite
 from pathlib import Path
 from statistics import fmean
 from components.nonlinear_time_history.variant_comparison import VARIANTS
@@ -15,6 +15,11 @@ from components.nbc105.constants import GRAVITY_M_S2
 from components.ui.layout_comparison import REPORT as TITLE
 
 ROOT = Path(__file__).resolve().parents[2]
+PROOF_NOTES = {
+    "Paired proof":"Northridge XY repeats. Cover uses Material_States. The main queue count excludes proofs.",
+    "Section replay":"Five cases. Net RC uses its own peak. Plate and transfer checks are separate from ranked project checks.",
+    "Replay actions":"118 action peaks. The M5 Line baseline belongs to the original run. See Section replay for independent checks.",
+    "Paired gaps":"Missing parts if planned Paired runs finish and the M5 repeat counts once. No jobs added."}
 MODELS = tuple(f"M{i}" for i in range(7))
 PAIRS = [("M0", m) for m in MODELS[1:]] + [("M1","M2"),("M3","M4"),("M5","M6")]
 METRICS = ("Edge drift (%)","Roof (mm)","Floor acceleration (g)","Base shear (kN)","Floor twist (mrad)")
@@ -350,7 +355,10 @@ def damper_axes(folder, root, pages, resp, plans, shared):
     file = folder/"20270102_FORM46/Device_axes64.csv"
     _check(hashlib.sha256(file.read_bytes().replace(b"\r\n",b"\n")).hexdigest()==
            "2b0c720823cd64555e48e5af769e4ae4ced4ebaef2d6eb83c1bc6dcdad5de346","FVD evidence changed")
-    heat = _unique(_read(file),("run","level","axis"))
+    extra=file.with_name("Device_axes67.csv")
+    _check(hashlib.sha256(extra.read_bytes().replace(b"\r\n",b"\n")).hexdigest()==
+           "fd7309b7d2cfd65d67e50d7cddfcbc14f0dd30b6a5847c34eb25ca7e0e260ee6","FVD replay changed")
+    heat = _unique(_read(file)+_read(extra),("run","level","axis"))
     _check(set(heat)<=set(groups),"Device audit scope")
     expected = {(n,l,a) for (n,),r in resp.items() for m,l,a in roster if m==r["layout"]}
     _check(set(groups)==expected, "Missing or extra FVD group")
@@ -453,6 +461,122 @@ def damper_axes(folder, root, pages, resp, plans, shared):
                 "Matched swap sets":sum(axes=={"XY","YX"} for axes in motion.values())}]}
 
 
+def _verify_action_set(row, batch, sections):
+    from components.ui import size_results
+    _check(size_results._complete_checks(row,batch), "Missing, invalid or misattributed action")
+    for action in ("wall_section","coupling_signed"):
+        detail=sections[row["run"],action]
+        _check(all(detail[k]==row[k] for k in ("layout","event","direction","part")), "Section identity")
+    peak=max(_number(x["use"]) for x in batch)
+    _check(row["highest_check"] in {r["member"]+": "+r["compared"][:1].lower()+r["compared"][1:]
+           for r in batch if _number(r["use"])==peak}, "Governing action label")
+    return peak
+
+
+def proof_tables(folder, data):
+    """Compare repeats without overwriting a production run. [REF docs/source/components/ui/matched62.py.md]"""
+    from components.ui import size_results
+    proof=_unique(_read(folder/"20270102_PAIR_BARS/Tables/Proof.csv"),("layout","event","direction","bars"))
+    source=(folder/"20270102_FORM46/Proof67.json").read_bytes()
+    _check(hashlib.sha256(source).hexdigest()=="0989ffa3a836d302d012d2a0a278ac4c9b2574198c34b9b3e5c0ce6e4924e44e","Changed proof replay")
+    cases=json.loads(source)["cases"]
+    production=_unique(data["Response"],("run",))
+    members=_unique(data["Checks"],("run","check"))
+    sections=_unique(data["Sections"],("run","check"))
+    details,summary,by_layout=[],[],{}
+    for case in cases:
+        run=case["run"]
+        published=(run,) in production
+        if not published:
+            _check(run=="OutriggerBeamsT3_M3_Hector-Mine_XY_ULS_2","Unpublished baseline")
+            plan,=[x for x in _read(folder/"20270102_PAIR_BARS/Tables/Queue.csv") if x["run"]==run]
+            _check(plan["bars"]=="latest" and plan["setup_sha256"]==case["setup"],"Pending schedule")
+            original=dict(plan,bars="new")
+        else:
+            original=production[run,]
+        layout=original["layout"]
+        repeat=case["kind"]=="Proof"
+        _check(original["bars"]=="new" and float(original["start_s"])==case["start"] and
+               float(original["length_s"])==case["seconds"], "Replay schedule or clock")
+        group="Paired proof" if repeat else "Line bars"
+        tag={"Layout":layout,"Interval":f'{original["event"]} {original["direction"]} part {original["part"]}',
+             "Bars":group,"Evidence":"Separate proof" if repeat else "Reconciled" if published else "Replay only"}
+        actions=case["checks"]
+        _check(len(actions)==len(size_results._required(layout)) and
+               {r["check"] for r in actions}==size_results._required(layout),"Proof action coverage")
+        for r in actions:
+            base=members.get((run,r["check"]))
+            ratio=r["use"]
+            family=size_results.RECORDED.get(r["family"],r["family"])
+            _check(r["check"] in size_results.FAMILY_CHECKS[family] and isclose(r["demand"]/r["limit"],ratio),
+                   "Replay demand or family")
+            if published:
+                _check(base and r["family"]==base["member"] and
+                       (repeat or abs(_number(base["use"])-ratio)<=.0000051), "Replay action mismatch")
+            details.append({**tag,"Member":r["family"],"Check":r["check"],"D/C":ratio,
+                            "Line D/C":_number(base["use"]) if base else None,"Storey":int(r["storey"]),"Location":str(r["member"]),
+                            "Values":r["count"],"Demand":r["demand"],"Limit":r["limit"],
+                            "Description":r["action"],"Status":"Above limit" if ratio>1 else "Within limit"})
+        top=max(actions,key=lambda r:r["use"])
+        beam,wall=case["sections"]
+        if repeat:
+            by_layout[layout]=case
+        elif published:
+            for x in (beam,wall):
+                saved=sections[run,x["check"]]
+                for key in ("use","beside")+(("use_345",) if x is wall else ()):
+                    _check(_number(saved[key])==x[key],"Section replay mismatch")
+        summary.append({**tag,"States":case["states"],"Checks":len(actions),"Peak D/C":top["use"],
+                        "Control":top["check"],"Wall 345 D/C":wall["use_345"],"Net RC D/C":case["net_rc"],
+                        "Piers over":case["over"],"Net RC pier":case["net_location"],"Plate N-M-V D/C":wall["beside"],
+                        "Pull D/C":beam["use"],"Both signs D/C":beam["beside"],"Cover D/C":case["cover"],
+                        "Energy error %":case["energy_percent"],"Design":"Open"})
+    rows=[]
+    for (layout,event,direction,bars),old in proof.items():
+        if bars!="latest":
+            continue
+        new=proof.get((layout,event,direction,"paired"))
+        line,=[r for r in production.values() if (r["layout"],r["event"],r["direction"])==(layout,event,direction)
+               and r["part"]=="1" and r["bars"]=="new"]
+        wall=sections[line["run"],"wall_section"]
+        beam=sections[line["run"],"coupling_signed"]
+        _check((_number(old["wall_345"]),_number(old["plate_alone"]),_number(old["pull"]))==
+               (_number(wall["use_345"]),_number(wall["beside"]),_number(beam["use"])), "Proof baseline")
+        replay=by_layout.get(layout)
+        if replay:
+            diag,sec=replay["sections"]
+            _check(new is not None and replay["run"]==line["run"] and
+                   all(_number(new[k])==v for k,v in (("wall_345",sec["use_345"]),("wall_379",sec["use"]),
+                       ("plate_alone",sec["beside"]),("pull",diag["use"]),("beam_cover",round(replay["cover"],5))))
+                   and new["beam"]==replay["beam"] and new["wall_place"]==sec["place_345"] and
+                   float(new["wall_at_s"])==sec["time_345_s"], "Paired proof mismatch")
+        for check,key in (("Wall 345 MPa","wall_345"),("Wall 379.5 MPa","wall_379"),("Cover reconstruction","beam_cover"),
+                          ("Plate N-M-V","plate_alone"),("Tensile transfer","pull")):
+            value=_number(new[key]) if new else None
+            rows.append({"Layout":layout,"Interval":f"{event} {direction} part 1","Comparison":check,
+                         "Line D/C":_number(old[key]),"Paired estimate":.939 if key=="wall_345" and replay else None,
+                         "Paired D/C":value,"Above reference":None if value is None else ("Yes" if value>1 else "No"),
+                         "Source":"Recorder replay" if replay else "Published proof" if new else "Pending",
+                         "Line beam":old["beam"] if key=="beam_cover" else None,
+                         "Paired beam":new["beam"] if new and key=="beam_cover" else None,"Design":"Open"})
+    plans=_read(folder/"20270102_PAIR_BARS/Tables/Queue.csv")
+    _unique(plans,("layout","event","direction","part"))
+    counted={r["run"] for r in cases if r["kind"]=="Proof"}
+    gaps=[]
+    for m in MODELS:
+        _check(sum(r["layout"]==m for r in plans)==19,"Expected 19 planned intervals per layout")
+        for e in dict.fromkeys(r["event"] for r in plans):
+            group=[r for r in plans if r["layout"]==m and r["event"]==e]
+            gap=[r for r in group if r["bars"]!="paired" and r["run"] not in counted]
+            closed=sum(r["bars"]=="paired" and (r["run"],) in production for r in group)
+            gaps.append({"Layout":m,"Event":e,"Planned":len(group),"Paired planned":sum(r["bars"]=="paired" for r in group),
+                         "Paired closed":closed,"Separate replay":sum(r["run"] in counted for r in group),
+                         "XY gap":sum(r["direction"]=="XY" for r in gap),"YX gap":sum(r["direction"]=="YX" for r in gap),
+                         "Missing parts":", ".join(r["direction"]+" "+r["part"] for r in gap) or "—",
+                         "Full record":"Open"})
+    return {"Paired proof":rows,"Section replay":summary,"Replay actions":details,"Paired gaps":gaps}
+
+
 def compare(folder=ROOT/"docs/validation", *, quick=None):
     """Read compact published outputs and separate ranked actions from diagnostics.
 
@@ -467,6 +591,7 @@ def compare(folder=ROOT/"docs/validation", *, quick=None):
     _unique(list(resp.values()),("layout","event","direction","part"))
     checks = _unique(_read(sizes/"Checks.csv"), ("run","check"))
     sections = _unique(_read(sizes/"Sections.csv"), ("run","check"))
+    _check(set(sections)=={(n,k) for n, in resp for k in ("wall_section","coupling_signed")}, "Section coverage")
     _check(all((key[0],) in resp for key in checks), "Stale check")
     byrun = defaultdict(list)
     for (n,k),item in checks.items():
@@ -500,9 +625,7 @@ def compare(folder=ROOT/"docs/validation", *, quick=None):
         batch = byrun[n]
         _check({r["member"] for r in batch}==families and len(batch)==22+2*bool(link["Braces"])+2*bool(link["FVDs"]),
                "Missing or extra member family or comparison")
-        for r in batch:
-            _check(all(row[k]==r[k] for k in ("layout","event","direction","part")), "Misattributed comparison")
-        peak = max(_number(r["use"]) for r in batch)
+        peak = _verify_action_set(row,batch,sections)
         _check(abs(peak-_number(row["highest_use"])) < .00051,"Peak D/C conflict")
         usage.append({**tag, **{member:max((_number(r["use"]) for r in batch if r["member"]==member),default=None)
                                  for member in MEMBERS},"Peak D/C":peak,"Checks":len(batch),"Run":n})
@@ -555,6 +678,7 @@ def compare(folder=ROOT/"docs/validation", *, quick=None):
     return {"Common changes":summarize(details),"Weight sensitivity":sensitivity(ranked),
             "Governing":list(governing(usage,refs)),"Paired changes":details,"Responses":metrics,
             "Eligibility":scope,"Member screens":usage,"Transfer references":refs,"Layouts":roster,
+            **proof_tables(folder,dict(Response=list(resp.values()),Checks=list(checks.values()),Sections=list(sections.values()))),
             **detailing(folder),
             **coverage(plans,usage),
             **damper_axes(folder,sizes,pages,resp,plans,shared),
@@ -693,6 +817,7 @@ def _show_table(box, tables):
         hints = {"Weight sensitivity":"Scores average group changes against M0. The gap uses percentage points. A low score does not establish safety.",
                  "Governing":"Peak by action across all published schedules. Over 1 counts windows. Independent references require separate review.",
                  "Evidence":"Separate counts ranked checks outside individual pages. Later counts new summaries after the 55-window replay."}
+        hints.update(PROOF_NOTES)
         hints["Schedules"] = "Planned bars are unconfirmed until publication. Original critical windows predate the shared setup. Pending cases have no ratio."
         hints["Eight earthquakes"] = "All parts covers short windows in both orientations only. Blank peak means no published result."
         hints["Audit 56"] = "Frozen 55-window audit plus M6 Hector Mine YX part 1. Over 1 counts crossings of each separate reference. Energy error is a percent."

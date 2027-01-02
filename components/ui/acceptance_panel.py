@@ -242,7 +242,8 @@ class AcceptancePanel:
         options = {k: w.get() for k, w in self.filters.items() if k != "Table" and w.get() != "All"}
         schedule = self.table.get() == "Transfer by schedule"
         summary = self.table.get() == "Building review" or schedule
-        envelope = self.table.get() in ("Opening review", "Assessment overview", "Boundary ties",
+        from components.ui.matched62 import PROOF_NOTES
+        envelope = self.table.get() in PROOF_NOTES or self.table.get() in ("Opening review", "Assessment overview", "Boundary ties",
                                         "Joint layer fit", "Connection studies", "Beam routing", "Routing strength",
                                         "Cage fit", "Plate restraint", "Paired estimates")
         assessment = self.table.get() in ("Member assessment", "Later screens", "Calculation audit")
@@ -341,7 +342,7 @@ class AcceptancePanel:
             if fibres:
                 scope = "Current page · Beam rotation about local y. Column bounds use axis envelopes at each end."
             from components.ui.review55 import NOTES
-            scope = NOTES.get(self.table.get(), scope)
+            scope = PROOF_NOTES.get(self.table.get(), NOTES.get(self.table.get(), scope))
             if summary:
                 project = sum(r["Project check"] == "Above limit" for r in visible)
                 flagged = sum(n for _, n, _ in reviews)
@@ -384,6 +385,8 @@ class AcceptancePanel:
 
     def _open(self, ext):
         try:
-            os.startfile(_report(ext))
+            from components.ui import matched62
+            proof = self.table.get() in matched62.PROOF_NOTES or self.table.get()=="Paired estimates"
+            os.startfile(matched62.report(ext) if proof else _report(ext))
         except (OSError, ImportError, KeyError, ValueError, RuntimeError, AttributeError) as exc:
             self.note.set(f"Report unavailable. {exc}")

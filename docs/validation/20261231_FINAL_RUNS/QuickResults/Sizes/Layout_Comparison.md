@@ -270,7 +270,7 @@ Linear runs omit damper force and retain host weight. Small differences between 
 
 ## Independent checks
 
-6 common windows from 3 earthquakes. 1,430 project checks include 96 later than the 55-window replay. Later rows use published summaries. Interaction surfaces and full-record qualification remain open.
+6 common windows from 3 earthquakes. 1,430 project checks include 96 later than the 55-window replay. The replay below checks 70 of these later actions and a separate 24-action proof. Full-record review remains open.
 
 Read each row from reference to target. Negative changes mean lower peaks. Use the larger X or Y peak per window, then average the paired percentage changes. Floor twist is the largest absolute rotation.
 M0 retains the plated core and frame. M1, M3 and M5 use braces. M2, M4 and M6 substitute 20, 20 and 40 devices at matching positions. M4 retains 36 braces and M6 retains 72.
@@ -278,17 +278,49 @@ Equal earthquake weights average the windows within each event first. The scores
 Morales-Beltrán et al., Tables 8–10, report lower normalized drift (1.62 to 1.46) and higher normalized base shear (0.69 to 0.70) under severe shaking with double damped outriggers. Their 60-storey model supplies a qualitative comparison.
 The 17WCEE hybrid experiment also changed the support stiffness. Separate device qualification, support deformation and connection verification are required for this building.
 The three plain cover crossings are M1 beams 287, 641 and 321. The largest is beam 321 at storey 13. The confined core has a different material limit. Check cover loss and bar restraint.
-Obtain the biaxial interaction surfaces, cyclic brace and connection qualification, diagonal development and Taylor unit tests. Verify residual response and P–Δ on full records.
+Four column cage surfaces were regenerated for the five-case replay. Check the earlier runs separately. Confirm brace fracture, connections, diagonal development and Taylor tests. Verify residual response and P–Δ on full records.
 Project D/C is action specific. Check cover separately from confined core. Plate-only design shear still requires restraint, boundaries and transfer. Check combined stresses and diagonal anchorage before acceptance.
 
 Only 4 of eight events have all parts planned with Paired bars in both orientations for each layout. Landers LCN260 and LCN345 labels differ by 85°. Check instrument axes and preprocessing before treating these components as orthogonal.
 
 ### Damper directions
 
-Of 640 device observations in the audit, 640 show positive force, travel, speed, work and estimated heat. 0 have formal energy sign approval. Qualification remains open.
+Of 660 device observations in the audit, 660 show positive force, travel, speed, work and estimated heat. 0 have formal energy sign approval. Qualification remains open.
 Each level has eight X and twelve Y devices. Both use C = 5,200 kN(s/m)^0.4, exponent 0.4 and K = 362,478 kN/m. Compare heat per device before judging the arrangement.
 The Maxwell model uses piston speed. Using the speed of the entire assembly gives a rigid support estimate. The spring stores energy. The 3,000 kN rating is a capacity screen, not an activation force.
 The M6 roof merits a separate displacement and support review. Use identical durations, bars, reversed components and a fixed layout before changing the coefficient. The observed differences alone do not establish a tuning error.
+
+### Paired proof and action replay
+
+- M5 repeats 6 s with Paired reinforcement. Its estimate of 0.939 used Line forces. The separate 0.943 estimate belongs to M5 YX. Blank values have no matched evidence.
+- M0–M3 are Hector Mine XY part 2 with Line bars. The four cage surfaces use 14 axial loads and four bending directions. M3 has closed and awaits the production table.
+- Net RC exceeded its reference on 35 of 225 piers in the M5 repeat. The project full plate shear ratio was 0.78586. The signed force balance closed at all 1,125 pier peaks. Check actual plate anchorage, restraint and coupling transfer.
+- With the M5 repeat credited once, 59 short parts (31 XY and 28 YX) still lack Paired coverage after all planned jobs. The 118 action peaks and missing parts are in the workbook.
+
+### Northridge XY part 1 by reinforcement
+
+| Layout | Comparison | Line | Estimate | Paired |
+| --- | --- | --- | --- | --- |
+| M5 | Wall 345 MPa | 1.05748 | 0.93900 | 0.96238 |
+| M5 | Wall 379.5 MPa | 0.98215 | — | 0.93174 |
+| M5 | Cover reconstruction | 0.80410 | — | 0.73777 |
+| M5 | Plate N-M-V | 1.21644 | — | 1.19760 |
+| M5 | Tensile transfer | 1.10919 | — | 1.10908 |
+| M1 | Wall 345 MPa | 1.00974 | — | — |
+| M1 | Wall 379.5 MPa | 0.93788 | — | — |
+| M1 | Cover reconstruction | 1.06897 | — | — |
+| M1 | Plate N-M-V | 1.12843 | — | — |
+| M1 | Tensile transfer | 1.09088 | — | — |
+
+### Recalculated D/C for the saved intervals
+
+| Layout | Checks | Project | Wall | Net RC | Plate | Pull | Both signs |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| M5 | 24 | 0.78748 | 0.96238 | 1.57923 | 1.19760 | 1.10908 | 1.21086 |
+| M0 | 22 | 0.60287 | 0.75505 | 1.05179 | 0.63884 | 1.03746 | 1.10952 |
+| M1 | 24 | 0.62910 | 0.75066 | 0.98003 | 0.63347 | 1.03703 | 1.12597 |
+| M2 | 24 | 0.68545 | 0.74317 | 0.99668 | 0.62252 | 1.03382 | 1.11284 |
+| M3 | 24 | 0.63577 | 0.75859 | 1.26085 | 0.65405 | 1.03531 | 1.10888 |
 
 ### Coverage and project screens
 
