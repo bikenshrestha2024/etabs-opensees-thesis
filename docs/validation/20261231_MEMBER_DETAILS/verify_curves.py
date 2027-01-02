@@ -135,6 +135,11 @@ def maxwell(t, x, force, velocity):
                 terminal_speed=abs(velocity).max(), inferred_speed=abs(v).max(), piston_mm=1e3*abs(piston).max())
 
 
+def retries(diagnostics):
+    """Repeated and split steps of a run. The solver writes the count of splits only from the first split on, so a missing one means zero."""
+    return dict(retries=diagnostics["attempts"] - diagnostics["accepted_steps"], bisections=diagnostics.get("bisections", 0))
+
+
 def trace(run, place, h, audit):
     """Identify extremes, preserving the paired ordinate and its actual time in each row."""
     name, layout = label(run), run["layout"]
@@ -148,8 +153,7 @@ def trace(run, place, h, audit):
     require(ds["accepted_test_tolerance"] == 1e-7 and ds["accepted_steps"] == len(t)-1
             and ds.get("relaxed_steps", 0) == 0, "Convergence evidence")
     base = dict(run=name, schedule=audit["schedule"])
-    audit.update(samples=len(ix), accepted=len(t), retries=ds["attempts"]-ds["accepted_steps"],
-                 bisections=ds["bisections"], duration=t[-1], full=read(folder.parent / "Finished.json")["gate"]["full_record_duration_s"])
+    audit.update(samples=len(ix), accepted=len(t), **retries(ds), duration=t[-1], full=read(folder.parent / "Finished.json")["gate"]["full_record_duration_s"])
     for axis in "XY":
         roof, force = shear[f"roof_U{axis}_m"]*1000, shear[f"base_shear_{axis}_kN"]
         i, j = np.argmax(abs(roof)), np.argmax(abs(force))

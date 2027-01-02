@@ -18,3 +18,5 @@ The two limits apply separately. Either ratio above one gives FAIL even when its
 The table uses `Dampers.csv` for demand and `Response.csv` for the bar schedule. The comparison uses the saved ratios at their original precision. For example, choosing **latest** and storey **13** excludes the earlier bars and the storey 25 dampers from both the table and the comparison.
 
 The individual curves need the recorded history on this computer. An empty selection or unavailable history clears the previous plot. Changing the selection while a history is loading prevents that history from replacing the new selection.
+
+**Bars** also offers **paired**, the [third set of bars](../../../validation/20270102_PAIR_BARS/README.md) of the runs from Kobe on.

@@ -115,6 +115,37 @@ DECIDED_BY = {
 }
 
 
+class Reading(NamedTuple):
+    """One comparison of the member review that can pass 1 without a failed member. [REF docs/source/components/validation/check_sources.py.md]"""
+
+    name: str
+    compares: str
+    clause: str
+    decides: tuple
+    why: str
+
+
+# The comparisons of the member review that stood above 1 on 2 January 2027. Values stand in docs/validation/20270102_PAIR_BARS/Tables/Readings.csv.
+READINGS = (
+    Reading("Shear in the net concrete of a wall", "The shear that the concrete beside the plate takes, over 0.62 √fck of its net area with 0.8 of the length.",
+            "NBC 105:2025 Annex A §5.2, pp. 76–77; ACI 318-25 §A.11.3.2.1.1, p. 630", (*_WALL_CHECKS, "wall_concrete_share"),
+            "0.62 √fck belongs to ULS design and has no term for bars, so no bars can change this ratio. In a nonlinear run the plate alone must carry 1.3 times the whole shear, "
+            f"{PLATE_RULE}. The share of the concrete is also held against its expected strength."),
+    Reading("Steel plate alone, N, M and V", "Axial force, bending and shear of the plate without the wall around it, over its first yield at 1.1 Fy.",
+            "ANSI/AISC 341-22 Commentary §H6.3a, p. 9.1-399, and Table A3.2, p. 9.1-6", ("plate_strain", "plate_shear"),
+            "The plate is meant to be the first part that yields. After that its strain decides, and its shear strength is checked apart."),
+    Reading("Whole wall section at 345 MPa", "Axial force and bending of the whole pier over its strength, with the plate at the yield strength of the model.",
+            "ACI 318-25 §A.7.2.2(d), p. 624", ("plate_strain", "wall_core", "wall_aci_concrete", "wall_aci_bars"),
+            "Bending of a wall with axial force is judged by deformation. Above 1 the foot of the pier yields, and the strains decide. More vertical bars lower this ratio."),
+    Reading("Coupling beam, shear with pull", "Shear and axial pull at one moment over the strength of the diagonals in tension.",
+            "ACI 318-25 §A.7.2.2(b) and (e), p. 624, and §R18.10.7, p. 364", ("coupling_turn",),
+            "A yielding beam stands at 1.00 in shear alone, so any pull lifts the sum above 1. Shear and pull of diagonally reinforced coupling beams are judged by deformation, here the rotation."),
+    Reading("Concrete cover of a beam", "Compression strain outside the stirrups over the strain at which the model drops the cover.",
+            "ACI 318-25 §A.7.2.2(a), p. 624; " + DEFORMATION, ("beam_core",),
+            "Bending of a beam is judged by deformation. The cover can spall, and the confined core inside the stirrups must stay below its own limit."),
+)
+
+
 # What each check of a finished run compares, in one plain sentence. The exact limit and its clause stand in SOURCES.
 _HOOP = "{} is compared with the strain at which the first {} would break."
 _PIER = "1.3 times the shear of {} is compared with the reduced strength of the steel plate or of the concrete. Both are never added."

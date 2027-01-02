@@ -3,7 +3,7 @@
     python -B docs/validation/20261231_BEAM_BARS/column_fit.py
 
 A beam bar can pass at any place where it stays clear of the column bars above and below the floor. Counts the layers of beam bars at the columns, those
-that need bars moved sideways inside the column, and those for which one layer has no room at all. Writes Tables/Column_Fit.csv.
+that need bars moved sideways inside the column, and those for which one layer has no room at all. Writes Column_Fit.csv beside the bar tables of new runs (``member_details.BARS``).
 [REF IS 456:2000 §26.3.2; README.md beside this file]
 """
 from __future__ import annotations
@@ -38,7 +38,7 @@ def layers():
 
 if __name__ == "__main__":
     rows = layers()
-    with (HERE / "Tables/Column_Fit.csv").open("w", encoding="utf-8", newline="") as file:
+    with (details.BARS / "Column_Fit.csv").open("w", encoding="utf-8", newline="") as file:
         writer = csv.DictWriter(file, list(rows[0]), lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)

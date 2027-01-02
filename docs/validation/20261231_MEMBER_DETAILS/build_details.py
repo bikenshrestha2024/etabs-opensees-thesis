@@ -293,7 +293,8 @@ def main(outputs):
     for name, value in own.items():
         if any(abs(core_of(earlier[name])[k] / value[k] - 1) > 1e-9 for k in ("fcc", "ecc", "ecu")):
             raise ValueError(f"The concrete of section {name} differs in the model.")
-    for name, row in details.raw_sections().items():
+    later = {r["id"]: r for folder in details.SCHEDULES.values() for r in details._rows(folder / "Sections.csv") if r["id"] not in earlier}
+    for name, row in later.items():
         core = core_of(row)
         law = model.checked_concrete04(core, fco, eps, name)
         key = tuple(law)
@@ -381,10 +382,10 @@ def main(outputs):
     for (family, name), (row, _) in found.items():
         if family == "Column":
             row["gravity_kN"] = round(gravity[name], 1)
-            for section in (row["start"], details._running()["COLUMN", name, "START"]["id"]):
+            for section in {row["start"], *(details._held(s)["COLUMN", name, "START"]["id"] for s in details.SCHEDULES)}:
                 pressed[section] = max(pressed.get(section, 0.), row["gravity_kN"])
     with ProcessPoolExecutor(6) as pool:
-        loops = dict(pool.map(loop, [(n, r, pressed.get(n, 0.)) for n, r in {**earlier, **details.raw_sections()}.items()], chunksize=8))
+        loops = dict(pool.map(loop, [(n, r, pressed.get(n, 0.)) for n, r in {**earlier, **later}.items()], chunksize=8))
 
     from components.sections.concrete_grade import grade_properties
     g = grade_properties("M45")

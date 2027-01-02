@@ -37,3 +37,5 @@ Selecting a column axial result shows the sampled, every-step and design-referen
 The table refreshes when `Checks.csv` or `Response.csv` changes, or when the published runs directory changes. It does not open a running model.
 
 A marked comparison of the plate alone or of the coupling beam shear also shows the value of the whole section in the same run (`section_text`, from [Sections.csv](size_results.py.md)).
+
+**Bars** also offers **paired**, the [third set of bars](../../../validation/20270102_PAIR_BARS/README.md) of the runs from Kobe on.

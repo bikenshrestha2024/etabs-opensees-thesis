@@ -54,7 +54,7 @@ def _bars(run, row):
     if not run or any(str(run.get(k)) != str(row[k]) for k in ("layout", "event", "direction", "part")):
         return "—"
     bars = (run.get("bars") or "").strip()
-    return size_results.bar_name(bars) if bars in ("new", "earlier") else "—"
+    return size_results.bar_name(bars) if bars in size_results.SETS else "—"
 
 
 def rows(data):

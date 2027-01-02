@@ -18,6 +18,9 @@ ORDER, HOLD, ALL = "Order.json", "PAUSE_STARTS", "PAUSE_RUNS"
 MOST = 6                                                                      # parallel runs
 
 
+PROOF = "Proof_"                                                              # start of the name of a run that is solved again beside the queue
+
+
 def read(root):
     """The saved choices. A missing or damaged file counts as no choice. [REF docs/source/components/ui/run_order.py.md]"""
     try:
@@ -55,9 +58,14 @@ def moved(names, chosen, move):
     return out if move == "up" else out[::-1]
 
 
+def place(root, name):
+    """Folder of a run. A run that is solved again beside the queue has ``Proof_`` before its name and stands in ``Proof/Runs``. [REF docs/source/components/ui/run_order.py.md]"""
+    return Path(root, "Proof/Runs", name[len(PROOF):]) if name.startswith(PROOF) else Path(root, "Runs", name)
+
+
 def control(root, name):
     """The folder with the pause file of a run, or None before the run made it. [REF docs/source/components/ui/run_order.py.md]"""
-    return next((p for p in sorted(Path(root, "Runs", name).glob("M?_*/Control")) if p.is_dir()), None)
+    return next((p for p in sorted(place(root, name).glob("M?_*/Control")) if p.is_dir()), None)
 
 
 def _ask(root, name, paused):

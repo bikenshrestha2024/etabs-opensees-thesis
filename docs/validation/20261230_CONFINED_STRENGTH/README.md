@@ -60,3 +60,5 @@ The strength stays within 3 %, so the finished runs still speak for these beams.
 4. `../20261230_FINAL_SIZES/final_sizes.py` writes the report.
 
 Tests: [test_confined_strength.py](../../../tests/test_confined_strength.py)
+
+The bars that a door cuts, named here as a remark, stand in the tables and in the model since 2 January 2027. See [paired bars](../20270102_PAIR_BARS/README.md).

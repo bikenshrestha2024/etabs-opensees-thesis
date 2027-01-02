@@ -55,3 +55,14 @@ def test_every_check_of_the_results_has_one_plain_sentence():
         assert sources.text(key).startswith(words), key                       # Member checks and Member review show it above the clause
     assert "3,000 kN" in sources.meaning("damper_force") and "30 %" in sources.meaning("damper_force")
     assert sources.meaning("unknown") == ""
+
+
+def test_every_review_value_names_its_rule_and_the_check_that_decides():
+    """Five comparisons of the member review stand above 1. Each one needs its clause with the page, and a deciding check that exists. [REF docs/validation/20270102_PAIR_BARS/README.md]"""
+    assert [r.name for r in sources.READINGS] == ["Shear in the net concrete of a wall", "Steel plate alone, N, M and V", "Whole wall section at 345 MPa", "Coupling beam, shear with pull", "Concrete cover of a beam"]
+    for r in sources.READINGS:
+        assert r.decides and set(r.decides) <= KEYS, r.name
+        assert "p. " in r.clause or "pp. " in r.clause, r.name
+        assert r.compares.endswith(".") and r.why.endswith("."), r.name
+        for clause in re.findall(r"NBC 105:2025 \S+ \S+", r.clause + r.why):    # the main code and Annex A both have a clause 5.2
+            assert "main code" in clause or "Annex A" in clause, r.name

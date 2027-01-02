@@ -74,9 +74,8 @@ def test_the_saved_strengths_are_those_of_the_model_code():
     from components.sections.column_confinement_option import resolve_ecu_coefficient
 
     saved = details.curves()["sections"]
-    with (details.RUNNING / "Sections.csv").open(encoding="utf-8-sig", newline="") as file:
-        raw = {**{r["id"]: r for r in csv.DictReader(file)}, **details.raw_sections()}
-    assert set(saved) == set(raw) == {*details.sections(), *(s["id"] for s in details._running().values())}
+    raw = {r["id"]: r for folder in details.SCHEDULES.values() for r in details._rows(folder / "Sections.csv")}
+    assert set(saved) == set(raw) == {*details.sections(), *(s["id"] for name in details.SCHEDULES for s in details._held(name).values())}
     for name, row in raw.items():
         core = model.frame_core(frame_row(row)["model_section"], 36., .002, 550., resolve_ecu_coefficient())
         assert [saved[name][k] for k in ("fcc", "ecc", "ecu")] == pytest.approx([core[k] for k in ("fcc", "ecc", "ecu")], rel=1e-9)

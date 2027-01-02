@@ -1,0 +1,165 @@
+layout,group,item,latest,paired
+M0,Analysis,Limit state,ULS,ULS
+M0,Analysis,Time step,0.0025 s,0.0025 s
+M0,Analysis,Convergence tolerance,1e-07,1e-07
+M0,Analysis,Inherent damping,2.5 %,2.5 %
+M0,Analysis,Modes,96,96
+M0,Analysis,Scale of the record,1,1
+M0,Analysis,Solution strategy,KRYLOV_ONLY,KRYLOV_ONLY
+M0,Analysis,Gravity and P-Delta,"1.0 D + 1.0 L first, P-Delta included","1.0 D + 1.0 L first, P-Delta included"
+M0,Concrete,Beams and columns,"beams: nonlinear fibre sections, confined core; columns: nonlinear fibre sections, confined core","beams: nonlinear fibre sections, confined core; columns: nonlinear fibre sections, confined core"
+M0,Concrete,Material,Concrete04,Concrete04
+M0,Walls,Walls,"nonlinear, confined ends","nonlinear, confined ends"
+M0,Walls,Confined ends,all wall ends,all wall ends
+M0,Coupling beams,Model,"beam elements with end hinges, pinching tested","beam elements with end hinges, pinching tested"
+M0,Coupling beams,Hinge stiffness factor,20,20
+M0,Braces,Number,none in M0,none in M0
+M0,Recorders,All member forces and deformations,yes,yes
+M0,Recorders,Member histories,yes,yes
+M0,Recorders,Energy balance,yes,yes
+M0,Files,Model,2302f818a4a6,2302f818a4a6
+M0,Files,Bars,f2017356a716,0d9f6879e536
+M0,Dampers,Number,none in M0,none in M0
+M1,Analysis,Limit state,ULS,ULS
+M1,Analysis,Time step,0.0025 s,0.0025 s
+M1,Analysis,Convergence tolerance,1e-07,1e-07
+M1,Analysis,Inherent damping,2.5 %,2.5 %
+M1,Analysis,Modes,96,96
+M1,Analysis,Scale of the record,1,1
+M1,Analysis,Solution strategy,KRYLOV_ONLY,KRYLOV_ONLY
+M1,Analysis,Gravity and P-Delta,"1.0 D + 1.0 L first, P-Delta included","1.0 D + 1.0 L first, P-Delta included"
+M1,Concrete,Beams and columns,"beams: nonlinear fibre sections, confined core; columns: nonlinear fibre sections, confined core","beams: nonlinear fibre sections, confined core; columns: nonlinear fibre sections, confined core"
+M1,Concrete,Material,Concrete04,Concrete04
+M1,Walls,Walls,"nonlinear, confined ends","nonlinear, confined ends"
+M1,Walls,Confined ends,all wall ends,all wall ends
+M1,Coupling beams,Model,"beam elements with end hinges, pinching tested","beam elements with end hinges, pinching tested"
+M1,Coupling beams,Hinge stiffness factor,20,20
+M1,Braces,Number,20,20
+M1,Recorders,All member forces and deformations,yes,yes
+M1,Recorders,Member histories,yes,yes
+M1,Recorders,Energy balance,yes,yes
+M1,Files,Model,80db25d73471,80db25d73471
+M1,Files,Bars,e7583b9e804c,18c40f953a27
+M1,Braces,Model,buckling and yielding,buckling and yielding
+M1,Dampers,Number,none in M1,none in M1
+M2,Analysis,Limit state,ULS,ULS
+M2,Analysis,Time step,0.0025 s,0.0025 s
+M2,Analysis,Convergence tolerance,1e-07,1e-07
+M2,Analysis,Inherent damping,2.5 %,2.5 %
+M2,Analysis,Modes,96,96
+M2,Analysis,Scale of the record,1,1
+M2,Analysis,Solution strategy,KRYLOV_ONLY,KRYLOV_ONLY
+M2,Analysis,Gravity and P-Delta,"1.0 D + 1.0 L first, P-Delta included","1.0 D + 1.0 L first, P-Delta included"
+M2,Concrete,Beams and columns,"beams: nonlinear fibre sections, confined core; columns: nonlinear fibre sections, confined core","beams: nonlinear fibre sections, confined core; columns: nonlinear fibre sections, confined core"
+M2,Concrete,Material,Concrete04,Concrete04
+M2,Walls,Walls,"nonlinear, confined ends","nonlinear, confined ends"
+M2,Walls,Confined ends,all wall ends,all wall ends
+M2,Coupling beams,Model,"beam elements with end hinges, pinching tested","beam elements with end hinges, pinching tested"
+M2,Coupling beams,Hinge stiffness factor,20,20
+M2,Braces,Number,none in M2,none in M2
+M2,Recorders,All member forces and deformations,yes,yes
+M2,Recorders,Member histories,yes,yes
+M2,Recorders,Energy balance,yes,yes
+M2,Files,Model,167d86f4dc1c,167d86f4dc1c
+M2,Files,Bars,38b60ab5f75b,5c60a25df3b7
+M2,Dampers,Number,20,20
+M2,Dampers,Damping constant Cd,"5,200 kN/(m/s)^α","5,200 kN/(m/s)^α"
+M2,Dampers,Exponent,α = 0.4,α = 0.4
+M2,Dampers,Stiffness,"362,478 kN/m","362,478 kN/m"
+M2,Dampers,Rated,"3,000 kN and ±125 mm","3,000 kN and ±125 mm"
+M3,Analysis,Limit state,ULS,ULS
+M3,Analysis,Time step,0.0025 s,0.0025 s
+M3,Analysis,Convergence tolerance,1e-07,1e-07
+M3,Analysis,Inherent damping,2.5 %,2.5 %
+M3,Analysis,Modes,96,96
+M3,Analysis,Scale of the record,1,1
+M3,Analysis,Solution strategy,KRYLOV_ONLY,KRYLOV_ONLY
+M3,Analysis,Gravity and P-Delta,"1.0 D + 1.0 L first, P-Delta included","1.0 D + 1.0 L first, P-Delta included"
+M3,Concrete,Beams and columns,"beams: nonlinear fibre sections, confined core; columns: nonlinear fibre sections, confined core","beams: nonlinear fibre sections, confined core; columns: nonlinear fibre sections, confined core"
+M3,Concrete,Material,Concrete04,Concrete04
+M3,Walls,Walls,"nonlinear, confined ends","nonlinear, confined ends"
+M3,Walls,Confined ends,all wall ends,all wall ends
+M3,Coupling beams,Model,"beam elements with end hinges, pinching tested","beam elements with end hinges, pinching tested"
+M3,Coupling beams,Hinge stiffness factor,20,20
+M3,Braces,Number,56,56
+M3,Recorders,All member forces and deformations,yes,yes
+M3,Recorders,Member histories,yes,yes
+M3,Recorders,Energy balance,yes,yes
+M3,Files,Model,ce2afbc283cd,ce2afbc283cd
+M3,Files,Bars,3a4e4f71a93c,5dc986145f34
+M3,Braces,Model,buckling and yielding,buckling and yielding
+M3,Dampers,Number,none in M3,none in M3
+M4,Analysis,Limit state,ULS,ULS
+M4,Analysis,Time step,0.0025 s,0.0025 s
+M4,Analysis,Convergence tolerance,1e-07,1e-07
+M4,Analysis,Inherent damping,2.5 %,2.5 %
+M4,Analysis,Modes,96,96
+M4,Analysis,Scale of the record,1,1
+M4,Analysis,Solution strategy,KRYLOV_ONLY,KRYLOV_ONLY
+M4,Analysis,Gravity and P-Delta,"1.0 D + 1.0 L first, P-Delta included","1.0 D + 1.0 L first, P-Delta included"
+M4,Concrete,Beams and columns,"beams: nonlinear fibre sections, confined core; columns: nonlinear fibre sections, confined core","beams: nonlinear fibre sections, confined core; columns: nonlinear fibre sections, confined core"
+M4,Concrete,Material,Concrete04,Concrete04
+M4,Walls,Walls,"nonlinear, confined ends","nonlinear, confined ends"
+M4,Walls,Confined ends,all wall ends,all wall ends
+M4,Coupling beams,Model,"beam elements with end hinges, pinching tested","beam elements with end hinges, pinching tested"
+M4,Coupling beams,Hinge stiffness factor,20,20
+M4,Braces,Number,36,36
+M4,Recorders,All member forces and deformations,yes,yes
+M4,Recorders,Member histories,yes,yes
+M4,Recorders,Energy balance,yes,yes
+M4,Files,Model,e3a615d6602c,e3a615d6602c
+M4,Files,Bars,c9b492494c52,3e6e9184a589
+M4,Braces,Model,buckling and yielding,buckling and yielding
+M4,Dampers,Number,20,20
+M4,Dampers,Damping constant Cd,"5,200 kN/(m/s)^α","5,200 kN/(m/s)^α"
+M4,Dampers,Exponent,α = 0.4,α = 0.4
+M4,Dampers,Stiffness,"362,478 kN/m","362,478 kN/m"
+M4,Dampers,Rated,"3,000 kN and ±125 mm","3,000 kN and ±125 mm"
+M5,Analysis,Limit state,ULS,ULS
+M5,Analysis,Time step,0.0025 s,0.0025 s
+M5,Analysis,Convergence tolerance,1e-07,1e-07
+M5,Analysis,Inherent damping,2.5 %,2.5 %
+M5,Analysis,Modes,96,96
+M5,Analysis,Scale of the record,1,1
+M5,Analysis,Solution strategy,KRYLOV_ONLY,KRYLOV_ONLY
+M5,Analysis,Gravity and P-Delta,"1.0 D + 1.0 L first, P-Delta included","1.0 D + 1.0 L first, P-Delta included"
+M5,Concrete,Beams and columns,"beams: nonlinear fibre sections, confined core; columns: nonlinear fibre sections, confined core","beams: nonlinear fibre sections, confined core; columns: nonlinear fibre sections, confined core"
+M5,Concrete,Material,Concrete04,Concrete04
+M5,Walls,Walls,"nonlinear, confined ends","nonlinear, confined ends"
+M5,Walls,Confined ends,all wall ends,all wall ends
+M5,Coupling beams,Model,"beam elements with end hinges, pinching tested","beam elements with end hinges, pinching tested"
+M5,Coupling beams,Hinge stiffness factor,20,20
+M5,Braces,Number,112,112
+M5,Recorders,All member forces and deformations,yes,yes
+M5,Recorders,Member histories,yes,yes
+M5,Recorders,Energy balance,yes,yes
+M5,Files,Model,8967c29df2dc,8967c29df2dc
+M5,Files,Bars,972e97616ddd,f51072ee8db0
+M5,Braces,Model,buckling and yielding,buckling and yielding
+M5,Dampers,Number,none in M5,none in M5
+M6,Analysis,Limit state,ULS,ULS
+M6,Analysis,Time step,0.0025 s,0.0025 s
+M6,Analysis,Convergence tolerance,1e-07,1e-07
+M6,Analysis,Inherent damping,2.5 %,2.5 %
+M6,Analysis,Modes,96,96
+M6,Analysis,Scale of the record,1,1
+M6,Analysis,Solution strategy,KRYLOV_ONLY,KRYLOV_ONLY
+M6,Analysis,Gravity and P-Delta,"1.0 D + 1.0 L first, P-Delta included","1.0 D + 1.0 L first, P-Delta included"
+M6,Concrete,Beams and columns,"beams: nonlinear fibre sections, confined core; columns: nonlinear fibre sections, confined core","beams: nonlinear fibre sections, confined core; columns: nonlinear fibre sections, confined core"
+M6,Concrete,Material,Concrete04,Concrete04
+M6,Walls,Walls,"nonlinear, confined ends","nonlinear, confined ends"
+M6,Walls,Confined ends,all wall ends,all wall ends
+M6,Coupling beams,Model,"beam elements with end hinges, pinching tested","beam elements with end hinges, pinching tested"
+M6,Coupling beams,Hinge stiffness factor,20,20
+M6,Braces,Number,72,72
+M6,Recorders,All member forces and deformations,yes,yes
+M6,Recorders,Member histories,yes,yes
+M6,Recorders,Energy balance,yes,yes
+M6,Files,Model,288743749b41,288743749b41
+M6,Files,Bars,7e7155f79bb4,2043a43275c0
+M6,Braces,Model,buckling and yielding,buckling and yielding
+M6,Dampers,Number,40,40
+M6,Dampers,Damping constant Cd,"5,200 kN/(m/s)^α","5,200 kN/(m/s)^α"
+M6,Dampers,Exponent,α = 0.4,α = 0.4
+M6,Dampers,Stiffness,"362,478 kN/m","362,478 kN/m"
+M6,Dampers,Rated,"3,000 kN and ±125 mm","3,000 kN and ±125 mm"

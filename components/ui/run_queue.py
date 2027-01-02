@@ -9,6 +9,7 @@ from __future__ import annotations
 import csv
 import json
 import re
+import time
 from functools import lru_cache
 from hashlib import sha256
 from math import isfinite
@@ -31,6 +32,8 @@ SHOW = {"All runs": STATES, "Remaining": ("RUNNING", "STOPPED", "WAITING"), "Run
 WORDS = dict(RUNNING="Running", STOPPED="Ended early", WAITING="Waiting", REMOVED="Removed", DONE="Finished")
 COLUMNS = {"Order": 48, "Layout": 52, "Earthquake": 96, "Direction": 66, "Part": 42, "Seconds of the record": 142, "State": 92, "Bars": 88, "Time s": 86, "Left h": 52,
            "Highest use": 82, "Deciding check": 170, "Drift X %": 66, "Drift Y %": 66, "GitHub": 58}
+BUILD_S = 1800                                                                # a run that builds its model writes to its log within this time
+PROOF_WORDS = "This interval is solved again with the paired bars, beside the queue. The run in the queue keeps its own result. See docs/validation/20270102_PAIR_BARS."
 GROUPS = ("All data", "Earthquake", "Analysis", "Concrete", "Walls", "Coupling beams", "Braces", "Dampers", "Recorders", "Sizes", "Results", "Files")
 
 
@@ -69,7 +72,8 @@ def _selection(root, row):
     run = f"{layout}_{event.replace(' ', '-')}_{axis}_ULS_{part}"
     name = "OutriggerBeamsT3_" + run
     planned = row["state"] in ("WAITING", "REMOVED")
-    if name != row["name"] or Path(run).name != run or (planned and (root / "Runs" / name).exists()):
+    store = root.parent if row.get("proof") else root                         # the setups stand beside the folder of the proof runs
+    if name != row["name"].removeprefix(run_order.PROOF) or Path(run).name != run or (planned and (root / "Runs" / name).exists()):
         raise ValueError("run name or state")
     top = root / ("Prepared" if planned else "Runs") / name
     raw = (top / "Identity.json").read_bytes()
@@ -85,9 +89,8 @@ def _selection(root, row):
             and (plan["event"], plan["orientation"], plan["peak_part"], plan["duration_s"]) == (event, axis, part, row["length_s"])
             and bind["inputs_sha256"] == identity["inputs_sha256"]):
         raise ValueError("interval identity")
-    latest = root / bar_pack.SECOND_BARS / "Setup.json"
-    candidates = ([latest] if latest.is_file() else []) + [root / "Setup.json"]
-    for path in candidates[:1] if planned else candidates:
+    places = [bar_pack.next_folder(root, event)] if planned else [store / bar_pack.PAIR_BARS, store / bar_pack.SECOND_BARS, store]
+    for path in (p / "Setup.json" for p in places if (p / "Setup.json").is_file()):
         digest, setup = _setup(path, _stamp(path))
         if digest != identity["setup_sha256"]:
             continue
@@ -95,7 +98,7 @@ def _selection(root, row):
                 or setup["frame_sha256"] != job["frame_sha256"] or setup["table_sha256"] != job["design_table_sha256"]
                 or not all(setup["cases"][layout][k] == job[k] == bind[k] for k in ("model_sha256", "config_sha256"))):
             raise ValueError("setup model")
-        return top / run, identity, "latest" if path == latest else "earlier"
+        return top / run, identity, bar_pack.NAMES[bar_pack.set_of(path.parent)]
     raise ValueError("unknown or stale setup")
 
 
@@ -108,7 +111,7 @@ def unprepared(root, r):
 def bars(root, r):
     """Bar set of a verified identity. A run without files takes the set of ``nonlinear_run.bar_folder`` at its start. [REF docs/source/components/ui/run_queue.py.md]"""
     if unprepared(root, r):
-        return "latest" if (Path(r.get("root", root)) / bar_pack.SECOND_BARS / "Setup.json").is_file() else "earlier"
+        return bar_pack.NAMES[bar_pack.set_of(bar_pack.next_folder(r.get("root", root), r["event"]))]
     try:
         return _selection(root, r)[2]
     except _READ_ERRORS:
@@ -125,6 +128,24 @@ def finished_before(outputs):
             rows.append(dict(name=file.parent.name, layout=job["layout"], event=plan["event"], orientation=plan["orientation"], part=plan["peak_part"], length_s=plan["duration_s"],
                              state="DONE", place="", root=root))
         except (OSError, ValueError, KeyError, TypeError):
+            continue
+    return rows
+
+
+def proof_runs(root):
+    """Intervals of the queue that are solved again with other bars, in the folder ``Proof``. They take no place in the queue and give no result of it.
+    [REF docs/source/components/ui/run_queue.py.md] [REF docs/validation/20270102_PAIR_BARS/README.md]"""
+    store, rows = Path(root) / "Proof", []
+    for file in sorted(store.glob("Runs/*/Identity.json")):
+        try:
+            job = json.loads(file.read_bytes())["job"]
+            plan = job["plan"]
+            name, case = run_order.PROOF + file.parent.name, next(file.parent.glob("M?_*"))
+            log = Path(root) / f"Logs/{name}.log"
+            works = trial_runs.alive(case) or log.is_file() and time.time() - log.stat().st_mtime < BUILD_S
+            rows.append(dict(name=name, layout=job["layout"], event=plan["event"], orientation=plan["orientation"], part=plan["peak_part"], length_s=plan["duration_s"],
+                             state="DONE" if (file.parent / "Finished.json").is_file() else "RUNNING" if works else "STOPPED", place="", root=store, proof=True))
+        except (OSError, ValueError, KeyError, TypeError, StopIteration):
             continue
     return rows
 
@@ -245,7 +266,7 @@ def _hours_to(points, second):
 def _with_same_earthquake(root, name):
     """The run and the work of the finished runs with the same seconds of the same earthquake. [REF docs/source/components/ui/run_queue.py.md]"""
     rows = board(root)
-    run = next((r for r in rows if r["name"] == name), None)
+    run = next((r for r in rows + proof_runs(root) if r["name"] == name), None)
     if not run:
         return None, []
     key = lambda r: (r["event"], r["orientation"], r["part"])
@@ -360,7 +381,7 @@ def strength_rows(path=FINAL / "Strengths.csv"):
 def planned_rows():
     """What a run without files will use. [REF docs/source/components/ui/run_queue.py.md]"""
     return strength_rows() + [("Sizes", "All members", "the final sizes, the same in M0 to M6. The tab Members shows them with their bars"),
-                              ("Files", "Source", "not prepared yet. The files are made just before the start, with the latest bars")]
+                              ("Files", "Source", "not prepared yet. The files are made just before the start, with the bars named in the list")]
 
 
 def recorded_strengths(folder, row):
@@ -585,7 +606,7 @@ class RunQueue:
         filters = ttk.Frame(box)
         filters.pack(fill="x", pady=(2, 4))
         for name, options in (("Earthquake", ("All", *dict.fromkeys(e for e, _, _ in peak_window.RUN_ORDER))), ("Direction", ("All", "YX", "XY")),
-                              ("Layout", ("All", *(f"M{k}" for k in range(7)))), ("Bars", ("All", "latest", "earlier")), ("Show", tuple(SHOW))):
+                              ("Layout", ("All", *(f"M{k}" for k in range(7)))), ("Bars", ("All", *reversed(bar_pack.NAMES.values()))), ("Show", tuple(SHOW))):
             ttk.Label(filters, text=name).pack(side="left", padx=(0, 3))
             self.values[name] = tk.StringVar(box, options[0])
             choice = ttk.Combobox(filters, textvariable=self.values[name], values=options, state="readonly", width=12)
@@ -681,6 +702,8 @@ class RunQueue:
         """Put the selected runs at the front. [REF docs/source/components/ui/run_queue.py.md]"""
         try:
             rows = self.chosen()
+            if any(r.get("proof") for r in rows):
+                raise ValueError("A proof run stands beside the queue. Its own program starts it.")
             run_order.start_next(self.root, [r["name"] for r in self._queued()], [r["name"] for r in rows], {r["name"]: r["state"] for r in rows})
         except ValueError as error:
             self.say(str(error))
@@ -690,7 +713,7 @@ class RunQueue:
 
     def _queued(self):
         """The runs in the order of the queue."""
-        by_name = {r["name"]: r for r in self.rows}
+        by_name = {r["name"]: r for r in self.rows if not r.get("proof")}
         return [by_name[n] for n in run_order.arranged(list(by_name), run_order.read(self.root)["order"])]
 
     def _waiting(self):
@@ -731,7 +754,7 @@ class RunQueue:
         from components.ui.output_folder import open_folder
 
         r = self.chosen()[0]
-        folder = r.get("root", self.root) / "Runs" / r["name"]
+        folder = run_order.place(self.root, r["name"]) if r.get("proof") else r.get("root", self.root) / "Runs" / r["name"]
         if not folder.is_dir():
             raise ValueError("This run has not started yet, so it has no folder.")
         open_folder(folder, parent=self.box.winfo_toplevel(), title="Run folder")
@@ -746,6 +769,8 @@ class RunQueue:
         self.rows = board(self.root)
         listed = {r["name"] for r in self.rows}
         self.rows += [r for r in finished_before(self.outputs) if r["name"] not in listed]
+        proof = proof_runs(self.root)
+        self.rows = [r for r in proof if r["state"] != "DONE"] + self.rows + [r for r in proof if r["state"] == "DONE"]
         self.pages = {**published(FINAL / "QuickResults/Runs"), **published(self.root / "Site" / PAGES)}
         self.members = checks(size_results.folder(self.outputs) / "Checks.csv")                           # the full member check goes before the page of the run
         for key, found in self.members.items():
@@ -755,7 +780,7 @@ class RunQueue:
             try:
                 r["left_h"] = float(now["Left h"])
             except (KeyError, ValueError):
-                r["left_h"] = None
+                r["left_h"] = time_left(self.root, r["name"]) if r.get("proof") else None
         self.bar_sets = {r["name"]: bars(self.root, r) for r in self.rows}
         state = trial_runs.queue_state(self.outputs)
         places = run_order.read(self.root)["workers"] or 4
@@ -770,6 +795,8 @@ class RunQueue:
         """The table row and the colour of one run. [REF docs/source/components/ui/run_queue.py.md]"""
         start, length = peak_window.pieces(r["event"], r["orientation"])[r["part"] - 1]
         now = self.live.get(r["name"], {}) if r["state"] == "RUNNING" else {}
+        if r.get("proof"):
+            return self._proof_cells(r, start, length)
         done = self.pages.get((r["layout"], r["event"], r["orientation"], r["part"]), {}) if r["state"] == "DONE" else {}
         word, tag = WORDS[r["state"]], "OVER" if done.get("above") else r["state"]
         if "PAUSE" in now.get("Status", ""):
@@ -781,6 +808,15 @@ class RunQueue:
                 now.get("Time s") or (f"{length:g} / {length:g}" if r["state"] == "DONE" else f"0 / {length:g}"), now.get("Left h", ""),
                 done.get("highest_use", ""), check, done.get("drift_X_percent", now.get("Drift X %", "")), done.get("drift_Y_percent", now.get("Drift Y %", "")),
                 "yes" if r.get("root") and done or next((self.root / "Published").glob(f"*_{r['layout']}_{r['event'].replace(' ', '-')}_{r['orientation']}_{r['part']}.json"), None) else ""), tag
+
+    def _proof_cells(self, r, start, length):
+        """A run beside the queue. Its time comes from its log, and it shows no result of the run in the queue."""
+        points = work(self.root / f"Logs/{r['name']}.log")
+        second = length if r["state"] == "DONE" else points[-1][0] if points else 0
+        left = "" if r.get("left_h") is None else f"{r['left_h']:.2f}"
+        word = "Proof run" if r["state"] == "RUNNING" else "Proof done" if r["state"] == "DONE" else WORDS[r["state"]]
+        return ("", r["layout"], r["event"], r["orientation"], r["part"], f"{start:g} to {start + length:g}", word, self.bar_sets.get(r["name"], ""),
+                f"{second:.2f} / {length:g}", left, "", "solved again with the new bars, beside the queue", "", "", ""), r["state"]
 
     def fill(self):
         """Show the runs that fit the filters. [REF docs/source/components/ui/run_queue.py.md]"""
@@ -797,7 +833,10 @@ class RunQueue:
                 self.table.move(r["name"], "", index)
             else:
                 self.table.insert("", index, iid=r["name"], values=values, tags=(tag,))
-        self.count.configure(text=f"{len(rows)} of {len(self.rows)} runs shown, {sum(r['length_s'] for r in rows):.1f} s of shaking"
+        proof = sum(bool(r.get("proof")) for r in rows)
+        listed = [r for r in rows if not r.get("proof")]
+        self.count.configure(text=f"{len(listed)} of {sum(not r.get('proof') for r in self.rows)} runs shown, {sum(r['length_s'] for r in listed):.1f} s of shaking"
+                             + (f", and {proof} proof run{'s' * (proof > 1)}" if proof else "")
                              + (f"   ·   whole queue: {self.left}" if self.left else ""))
         if rows and not self.table.selection():
             self.table.selection_set(rows[0]["name"])
@@ -831,8 +870,8 @@ class RunQueue:
         """Fill the data list and the drawing for the selected run. [REF docs/source/components/ui/run_queue.py.md]"""
         r = self.focus()
         rows = []
-        done = self.pages.get((r["layout"], r["event"], r["orientation"], r["part"]), {}) if r else {}
-        words, colour = _queue_meaning(r, done, self.bar_sets.get(r["name"]) if r else None)
+        done = self.pages.get((r["layout"], r["event"], r["orientation"], r["part"]), {}) if r and not r.get("proof") else {}
+        words, colour = (PROOF_WORDS, "#0b5563") if r and r.get("proof") else _queue_meaning(r, done, self.bar_sets.get(r["name"]) if r else None)
         self.meaning.configure(text=words, foreground=colour)
         if r:
             rows = earthquake_rows(r["event"], r["orientation"], r["part"], planned=r["state"] in ("WAITING", "REMOVED")) + work_rows(self.root, r["name"])
@@ -851,7 +890,7 @@ class RunQueue:
             else:
                 rows += [("Concrete", "Strengths", "unverified · no matching inputs"),
                          ("Files", "Source", "Missing or mismatched run, setup, settings or completion receipt.")]
-            if r["state"] == "DONE":
+            if r["state"] == "DONE" and not r.get("proof"):
                 rows += result_rows(self.pages.get((r["layout"], r["event"], r["orientation"], r["part"]), {}))
         wanted = self.group.get()
         rows = sorted((x for x in rows if wanted in (GROUPS[0], x[0])), key=lambda x: GROUPS.index(x[0]))

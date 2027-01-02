@@ -66,7 +66,7 @@ def installed(run, member, zone):
     s = details.section_of_row(cages[entry["matched_id"]])
     # The seven initial intervals had a third set of zones. Read their ledger directly.
     law = details.curves()["sections"].get(s["id"])
-    if ((schedule == "latest" and s != details.sections()[details.section_of(member, zone)])
+    if ((schedule in ("latest", "paired") and s != details.scheduled(member, zone, schedule))
             or core["kind"] != s["kind"] or not core["core_confined"] or s["id"] != entry["matched_id"]
             or len(s["bars"]) != core["bars"] or s["link_mm"] != core["hoop_mm"] or s["pitch_mm"] != core["spacing_mm"]
             or core["cover_law"][0] != "Concrete01" or core["core_law"][0] != "Concrete04"
@@ -112,7 +112,7 @@ def property_rows(member, zone, run):
     """Return the displayed schedule and all table values. [REF docs/source/components/ui/member_details_tab.py.md]"""
     rows = details.rows(member, zone)
     frame = member["family"] in ("Beam", "Column")
-    schedule = "latest"
+    schedule = details.DESIGN
     drawing = {}
     prefix = []
     if run and frame:
@@ -125,8 +125,8 @@ def property_rows(member, zone, run):
                   ("Run", "Concrete01 cover", f"{core['fco_MPa']:.2f} MPa"),
                   ("Run", "Concrete04 core", f"{core['fcc_MPa']:.3f} MPa"),
                   ("Run", "Peak and limit, core", f"{100*core['eps_cc']:.4f} % and {100*core['eps_cu']:.4f} %")]
-        if schedule == "earlier":
-            # Placement and the construction drawings belong to the latest schedule only.
+        if schedule == "earlier" or section["id"] != details.section_of(member, zone):
+            # Placement and the construction drawings belong to the bars of new runs only.
             faces = details.bar_text(section)
             rows = [r for r in rows if r[0] == "Size"]
             rows += details._concrete(dict(fcc=core["fcc_MPa"], ecc=core["eps_cc"], ecu=core["eps_cu"])) + details._bar_steel()
@@ -357,7 +357,7 @@ class MemberDetails:
         self.data.pack(fill="both", expand=True)
         self.data.tag_configure("odd", background="#edf5f8")
         self.data.tag_configure("run", background="#d9f2ee", foreground="#074d51")
-        self.schedule, self.properties, self.cells, self.table_width = "latest", [], {}, None
+        self.schedule, self.properties, self.cells, self.table_width = details.DESIGN, [], {}, None
         self.data.bind("<Configure>", lambda e: self._fit_table(e.width))
         self.data.bind("<Control-c>", self._copy)
         self.data.bind("<Control-C>", self._copy)
@@ -510,8 +510,9 @@ class MemberDetails:
 
     def say(self, text=""):
         """Show a message, or what the strengths mean. [REF docs/source/components/ui/member_details_tab.py.md]"""
-        caption = {"earlier": "Table and curves use earlier bars. Construction drawings show the latest detailing.",
-                   "unverified": "Section unverified. Latest design shown for reference only."}.get(self.schedule, "Drawings show the latest detailing.")
+        caption = {"earlier": "Table and curves use earlier bars. Construction drawings show the paired bars of new runs.",
+                   "latest": "This run has the latest bars. Construction drawings show the paired bars of new runs.",
+                   "unverified": "Section unverified. Design of new runs shown for reference only."}.get(self.schedule, "Drawings show the paired bars of new runs.")
         self.note.configure(text="  ".join(filter(None, (text or self.missing, caption,
             "M45 cube · 36 MPa unconfined cylinder · higher strength inside the hoops. Ctrl+C copies complete rows."))))
 

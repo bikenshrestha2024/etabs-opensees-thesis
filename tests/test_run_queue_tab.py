@@ -452,3 +452,64 @@ def test_two_runs_of_the_same_layout_do_not_share_cached_sizes(tmp_path, monkeyp
         for name in ("Reinforcement_Design.json", "Coupling_Beam_Strength.json"):
             _write(folder / name, {})
         assert way in rq.RunQueue.size_rows(panel, selected, folder)[0][2]
+
+
+def _proof(tmp_path, state="RUNNING"):
+    """A finished run of the queue, and the same interval solved again with the paired bars in the folder Proof."""
+    root = tmp_path / rq.QUEUE
+    old, folder = _selected(root)
+    setup = json.loads((root / "Setup.json").read_bytes())
+    third = _write(root / "Pair_Bars/Setup.json", dict(setup, table_sha256="third", events=["Kobe"]))
+    again = root / "Proof/Runs" / old["name"] / folder.name
+    for name in ("Inputs.json", "Nonlinear_RC_Config.json"):
+        _write(again / name, json.loads((folder / name).read_bytes()))
+    identity = json.loads((folder.parent / "Identity.json").read_bytes())
+    identity["job"]["design_table_sha256"], identity["setup_sha256"] = "third", third
+    mine = _write(again.parent / "Identity.json", identity)
+    if state == "DONE":
+        _write(again.parent / "Finished.json", dict(run=folder.name, identity_sha256=mine))
+    (root / "Logs").mkdir(exist_ok=True)
+    (root / f"Logs/Proof_{old['name']}.log").write_text("[EXPLORATORY PROGRESS] XY: t=1.000/4.000s | wall=300.0s\n[EXPLORATORY PROGRESS] XY: t=2.000/4.000s | wall=600.0s\n")
+    return root, old, again
+
+
+def test_a_proof_run_beside_the_queue_is_listed_with_its_bars(tmp_path):
+    """M5 Northridge XY was solved again on 2 January 2027 with other bars, and the list did not show it. [REF docs/validation/20270102_PAIR_BARS/README.md]"""
+    root, old, again = _proof(tmp_path)
+    found, = rq.proof_runs(root)
+    assert found["name"] == "Proof_" + old["name"] and (found["state"], found["layout"], found["place"]) == ("RUNNING", "M0", "")
+    assert rq.bars(root, found) == "paired" and rq.bars(root, old) == "latest"
+    assert rq.data_folder(root, found) == again
+    assert rq.time_left(root, found["name"]) == pytest.approx(rq.PACE_H * 4 - 600 / 3600)
+    assert rq.proof_runs(tmp_path) == []
+    assert rq.proof_runs(_proof(tmp_path / "b", "DONE")[0])[0]["state"] == "DONE"
+
+
+def test_a_proof_run_takes_no_result_and_no_place_of_the_queue(tmp_path):
+    tk = pytest.importorskip("tkinter")
+    from tkinter import ttk
+    try:
+        window = tk.Tk()
+    except tk.TclError:
+        pytest.skip("No Tk display")
+    window.withdraw()
+    try:
+        root, old, _ = _proof(tmp_path, "DONE")
+        (root / "Queue.json").write_text(json.dumps(dict(runs=[dict(old, length_s=4.)])))
+        tab = rq.RunQueue(ttk.Notebook(window), tmp_path)
+        tab.pages = {}
+        tab.reload()
+        tab.pages = {("M0", "Chi-Chi", "YX", 1): dict(highest_use="0.68", highest_check="shear")}
+        cells = {r["name"]: tab.cells(r)[0] for r in tab.rows}
+        use = list(rq.COLUMNS).index("Highest use")
+        assert cells[old["name"]][use] == "0.68" and cells["Proof_" + old["name"]][use] == ""
+        assert "again" in cells["Proof_" + old["name"]][use + 1]
+        assert [r["name"] for r in tab._queued()] == [old["name"]]
+    finally:
+        window.destroy()
+
+
+def test_pause_finds_a_proof_run(tmp_path):
+    (tmp_path / "Proof/Runs/S_1/M5_a/Control").mkdir(parents=True)
+    assert run_order.control(tmp_path, "Proof_S_1") == tmp_path / "Proof/Runs/S_1/M5_a/Control"
+    assert run_order.control(tmp_path, "S_1") is None

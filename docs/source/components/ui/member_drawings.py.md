@@ -25,3 +25,5 @@ A wall shows the length of both boundary elements and of the central part, in th
 Number and size of the bars are the ones of the model. Hoops and ties have their real thickness in a section. They are not rounded to whole pixels, because a tie of one pixel could then disappear in the small overview. The legs stand at even distances. Every stirrup corner of a column holds one bar or a pair. Beam bars are straight and every one has its own stirrup leg. A wall end has one hoop on each side of the steel plate and a tie at every main bar. Orange dots are small bars Ø12 that hold stirrup corners without a main bar. They are not counted.
 
 The diagonal cages of a coupling beam are two bars wide. One stands near each face, just inside the bars of the pier. The green bars stand around them: four main bars at the top and at the bottom, side bars at both faces, and an outer and an inner stirrup.
+
+Second bars of a wall are violet in the section, the side view and the 3D cage. They touch the first bars along the wall. See [paired bars](../../../validation/20270102_PAIR_BARS/README.md).

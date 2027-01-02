@@ -139,3 +139,5 @@ The first M5 Gorkha XY run uses the original bars. A matched comparison with B21
 Run `python -B docs/validation/20261230_OUTRIGGER_BEAMS/verify_revit.py` from the source checkout with the prepared T1 outputs, both Studio installations and their receipts available. The check compares each archived file with the installed copy, reads the STEP geometry and checks it against the assigned members. Native Revit import and structural performance remain separate checks.
 
 Archive SHA-256 is `5d0623a35e4f220a44623b6741f40533efa29f0fefd46ee6a196cf0dfd1f629b`.
+
+`nonlinear_setup.py <outputs> --pairs <linear results>` adds the third folder `Pair_Bars` to a queue, and `nonlinear_run.py --proof` solves one interval again below `Proof` without touching the queue. See [paired bars](../20270102_PAIR_BARS/README.md).

@@ -80,7 +80,7 @@ None.
 |---|---|---|---|---|---|
 | `aci_wall_shear` | 169 | 13 | yes | ACI 318-25, ASCE/SEI 7-22 | 11 |
 | `active_timing` | 195 | 2 | yes | - | 2 |
-| `bar_pack` | 172 | 9 | yes | IS 456:2000 | 8 |
+| `bar_pack` | 194 | 11 | yes | IS 456:2000 | 10 |
 | `batch_execution` | 335 | 9 | none: process scheduling and input-hash binding; no literature basis | - | 8 |
 | `buckling_braces` | 247 | 14 | yes | ANSI/AISC 341-22, ANSI/AISC 342-22, ANSI/AISC 360-22, L053, L323 | 10 |
 | `building_exploratory` | 1962 | 33 | yes | Charney 2008, Christopoulos & Filiatrault 2006, L031, L045, L046, L299, L300, L301, LATBSDC 2020, Mander et al. 1988, NBC105-2025, OpenSees documentation, PEER 2015/12, PEER TBI 2017, R01, Uang & Bertero 1990, Zareian & Medina 2010 | 16 |

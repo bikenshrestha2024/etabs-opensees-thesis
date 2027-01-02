@@ -1,7 +1,7 @@
 """Strengths, cover, bars, hoops and curves of every member of the final sizes, M0 to M6.
 
-One source for the run form, the Excel file, the Word file and the drawings. The bars are the tables of 31 December 2026 (``BARS``): the main bars of a
-beam run straight and with one size through the whole grid line. ``RUNNING`` is the earlier comparison schedule.
+One source for the run form, the Excel file, the Word file and the drawings. The bars are the tables of 2 January 2027 (``BARS``), made from those of 31 December 2026: the main bars of a
+beam run straight and with one size through the whole grid line. ``SCHEDULES`` holds all three sets, for the runs that have an older one.
 The saved run identity and material ledger identify installed bars. This module only reads. It starts no solver.
 
 [REF NBC105-2025 Annex A §§4.1-4.3, 5.1-5.5 and Fig. 5-1, printed pp. 60–80]
@@ -23,8 +23,10 @@ from pathlib import Path
 from components.nbc105.rc_section_design import CONCRETE_FACTOR
 
 ROOT = Path(__file__).resolve().parents[2]
-BARS = ROOT / "docs/validation/20261231_BEAM_BARS/Tables"
-RUNNING = ROOT / "docs/validation/20261230_FINAL_SIZES/Tables"                # the bars of the models in the queue
+RUNNING = ROOT / "docs/validation/20261230_FINAL_SIZES/Tables"                # the first set
+SCHEDULES = dict(earlier=RUNNING, latest=ROOT / "docs/validation/20261231_BEAM_BARS/Tables", paired=ROOT / "docs/validation/20270102_PAIR_BARS/Tables")
+DESIGN = "paired"                                                             # the set of new runs, which the drawings show
+BARS = SCHEDULES[DESIGN]
 FOLDER = ROOT / "docs/validation/20261231_MEMBER_DETAILS/Tables"
 FAMILIES = ("Beam", "Column", "Shear wall", "Coupling beam", "Steel brace", "Damper")
 ZONES = ("START", "MIDDLE", "END")
@@ -82,15 +84,20 @@ def sections():
 
 
 @lru_cache(None)
-def _running():
-    held = {r["id"]: section_of_row(r) for r in _rows(RUNNING / "Sections.csv")}
-    return {(p["kind"], p["member"], p["zone"] or "START"): held[p["matched_id"]] for p in _rows(RUNNING / "Map.csv")}
+def _held(schedule):
+    held = {r["id"]: section_of_row(r) for r in _rows(SCHEDULES[schedule] / "Sections.csv")}
+    return {(p["kind"], p["member"], p["zone"] or "START"): held[p["matched_id"]] for p in _rows(SCHEDULES[schedule] / "Map.csv")}
+
+
+def scheduled(member, zone="START", schedule=DESIGN):
+    """The section at this location in one of the three sets of bars. [REF docs/source/components/nbc105/member_details.py.md]"""
+    found = _held(schedule)
+    return found.get((member["family"].upper(), member["member"], zone)) or found[member["family"].upper(), member["member"], "START"]
 
 
 def running_section(member, zone="START"):
     """The earlier baseline section for this location. [REF docs/source/components/nbc105/member_details.py.md]"""
-    found = _running()
-    return found.get((member["family"].upper(), member["member"], zone)) or found[member["family"].upper(), member["member"], "START"]
+    return scheduled(member, zone, "earlier")
 
 
 @lru_cache(None)
@@ -467,13 +474,49 @@ def coupling_bars():
     return main + [(s * beside(outer[0], c["side_mm"]), -z + 2 * z * k / rows, c["side_mm"], "side") for s in (1, -1) for k in range(1, rows)]
 
 
+# --- vertical bars of a wall ---
+
+def web_places(w):
+    """Places of the vertical bars between the boundary elements in mm from the end of the pier. [REF docs/source/components/nbc105/member_details.py.md]"""
+    size, spacing = w["web_bars"]
+    first, last = w["end_zone_mm"] + spacing / 2, w["length_mm"] - w["end_zone_mm"] - size
+    return [first + k * spacing for k in range(max(0, math.ceil((last - first) / spacing)))]
+
+
+def second_bars(member):
+    """Second vertical bars of a pier of an X wall as (x from the end of the pier, y from the middle of the thickness, diameter) in mm.
+
+    A door of 2 m cuts 13 bars of each face. Half of them stands on each side of the door, beside the first seven bars there and in contact with them.
+    Both ends of every pier are the same, at a door and at the outer end of the wall. Other walls have none.
+    [REF NBC105-2025 Annex A §5.6(2)(a), p. 79] [REF IS 456:2000 §26.1.1] [REF docs/source/components/nbc105/member_details.py.md]
+    """
+    w = wall(member["member"])
+    if "pair_bars" not in w:
+        return []
+    number, size = w["pair_bars"]
+    face, end, first = w["thickness_mm"] / 2 - WALL_COVER - w["horizontal_bars"][0], w["end_zone_mm"], w["end_bars"][1]
+    own = sorted({x for x, _, _ in wall_end(member)["bars"]})
+    places = [x + (1 if x < end / 2 + 1 else -1) * (first + size) / 2 for x in own][:number]
+    places += [x + (w["web_bars"][0] + size) / 2 for x in web_places(w)[:number - len(places)]]
+    return [(x, side * (face - size / 2), size) for v in places for x in (v, w["length_mm"] - v) for side in (1, -1)]
+
+
+def face_bars(member):
+    """Every vertical bar of a pier, first and second ones, as in ``second_bars``. [REF docs/source/components/nbc105/member_details.py.md]"""
+    w = wall(member["member"])
+    face, length, size = w["thickness_mm"] / 2 - WALL_COVER - w["horizontal_bars"][0], w["length_mm"], w["web_bars"][0]
+    ends = [(at, y, d) for x, y, d in wall_end(member)["bars"] for at in (x, length - x)]
+    return ends + [(x, side * (face - size / 2), size) for x in web_places(w) for side in (1, -1)] + second_bars(member)
+
+
 # --- confined ends of a wall ---
 
 def wall_end(member):
     """Bars and hoops of one confined end of a wall in mm: x from the end of the wall, y from the middle of its thickness.
 
     The steel plate divides the end, so each side has its own closed hoop and no leg crosses the plate. The hoop touches the main bars inside the
-    horizontal wall bars. Every main bar stands in a hoop corner or at a cross tie. The middle bar of an odd row has a tie on both sides. Small bars hold the
+    horizontal wall bars. Every main bar stands in a hoop corner or at a cross tie. The middle bar of an odd row has a tie on both sides, and a tie goes
+    around a pair where a second bar stands beside the first (``second_bars``). Small bars hold the
     corners at the plate. [REF NBC105-2025 Annex A §4.3(c), printed pp. 67-70] [REF docs/source/components/nbc105/member_details.py.md]
     """
     w = wall(member["member"])
@@ -485,7 +528,8 @@ def wall_end(member):
     near, far, x0, x1 = member["plate_mm"] / 2 + PLATE_GAP + link / 2, face + link / 2, WALL_COVER + link / 2, end - WALL_COVER - link / 2
     beside, hook = (size + link) / 2, (link + SMALL_BAR) / 2
     sides = lambda x: (-1, 1) if abs(x - end / 2) < 1 else (-1,) if x < end / 2 else (1,)
-    legs = [(x + k * beside, -k * hook) for x in at[1:-1] for k in sides(x)]
+    second = w["pair_bars"][1] if "pair_bars" in w else 0.                     # the second bar of the middle one stands on the far side from the end
+    legs = [(x + k * (beside + (second if k > 0 and x < end / 2 + 1 else 0.)), -k * hook) for x in at[1:-1] for k in sides(x)]
     inner, middle = near + hook, (near + far) / 2 if far - near > most else None        # a third leg along the wall where two stand too far apart
     corners = [x0 + hook, x1 - hook]
     small = [(x, inner) for x in (*corners, *(x + k for x, k in legs))] + ([(x, middle - hook) for x in corners] if middle else [])
@@ -582,6 +626,7 @@ def _wall(member):
             ("Cover", "Clear cover", f"{WALL_COVER:g} mm to the horizontal bars, {WALL_COVER + level[0] - hoop['hoop_mm']:g} mm to the hoops"),
             ("Bars", "Vertical, between the ends", f"Ø{vertical[0]:g} at {vertical[1]:g} mm in two curtains"), ("Bars", "Horizontal", f"Ø{level[0]:g} at {level[1]:g} mm in two curtains"),
             ("Bars", f"Each end, {w['end_zone_mm']:g} mm long", f"{end[0]}Ø{end[1]:g}"),
+            *([("Bars", "Second bars, each end", f"{w['pair_bars'][0]}Ø{w['pair_bars'][1]:g} on each face, beside the first seven vertical bars, NBC 105:2025 Annex A §5.6(2)(a), p. 79")] if "pair_bars" in w else []),
             ("Bars", "Steel share", f"vertical {100 * w['web_ratio']:.2f} %, horizontal {100 * w['horizontal_ratio']:.2f} %, ends {100 * w['end_ratio']:.2f} %"),
             ("Hoops", "Wall ends", f"Ø{hoop['hoop_mm']:g} at {hoop['spacing_mm']:g} mm, one closed hoop on each side of the plate"),
             ("Hoops", "Ties", f"Ø{hoop['hoop_mm']:g} at every main bar, legs not more than {hoop['link_mm']:g} mm apart"),

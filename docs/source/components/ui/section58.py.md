@@ -19,3 +19,5 @@ The actions and time on a row refer to its own governing sample. The `beside` co
 * Each of 220 neutral-axis depths gives a signed sum of strip forces and its moment about mid-length. Pure tension and pure compression close the curve. The postprocessor compares the demand point with the resistance along its radial direction.
 
 This comparison excludes simultaneous shear reduction, weak-axis bending, local buckling, connector slip and transfer at openings and foundations. A whole-pier ratio below unity leaves these checks open. The signed coupling comparison omits the compressive axial term. Where the trigger in [NBC 105:2025 Annex A §5.5](https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf#page=102) applies, verify earthquake-induced shear, bending and axial compression in the diagonals and verify anchorage separately.
+
+The steel of the confined ends comes from `end_ratio` of the wall table, so the [second bars](../../../validation/20270102_PAIR_BARS/README.md) of the X walls count. All 225 piers of the earlier tables keep their resistance.

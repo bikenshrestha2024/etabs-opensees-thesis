@@ -61,7 +61,8 @@ def wall_curve(wall, fcc, fy=550., plate_mpa=345.):
     if not end.any() or end.all():
         raise ValueError("Trial 3 wall needs both end and web strips")
     count, size = wall["end_bars"] or (0, 0.)
-    ends_area = 2 * count * math.pi * size**2 / 4
+    # The steel ratio of the ends also holds second bars beside the first ones.
+    ends_area = 2 * (wall["end_ratio"] * wall["thickness_mm"] * zone if wall.get("end_ratio") else count * math.pi * size**2 / 4)
     web_area = wall["vertical_steel_mm2"] - ends_area
     bars = np.where(end, ends_area / end.sum(), web_area / (~end).sum())
     if not np.all((bars >= 0) & (bars < net * step)):

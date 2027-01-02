@@ -18,6 +18,7 @@ from components.nbc105 import member_details as details
 
 INK, MUTED, COVER, CORE = "#1d3a46", "#6b7f89", "#e3e6e8", "#cfe3ee"
 BAR, HOOP, PLATE, BLUE, ORANGE, GREEN = "#7a2e12", "#0b7285", "#e08a1e", "#1f6fb2", "#d9730d", "#2b8a3e"
+SECOND = "#8b3fb5"                                                            # the second bar of a pair in a wall
 CROSSING = "#d6a08c"                                                          # bars of the crossing beam
 DEVELOPMENT = 59.4                                                            # bar diameters for the diagonals in Fe550, NBC 105:2025 Annex A Table 4.3, p. 74, and §5.5(3), p. 79
 PIECE = 1.5                                                                   # m, length of the piece in the 3D view
@@ -219,12 +220,11 @@ def _wall_section(ax, member, zone):
     count, size = int(w["end_bars"][0]), w["end_bars"][1]
     d, spacing = w["web_bars"]
     level = w["horizontal_bars"][0]
-    x = left + end + spacing / 2
-    stop = left + whole - (end if whole == length else 0)
-    while x < stop - d:
-        bars += [(x, side * (t / 2 - c - level - d / 2), d) for side in (1, -1)]
-        x += spacing
+    bars += [(left + x, side * (t / 2 - c - level - d / 2), d) for x in details.web_places(w) if x < whole - d for side in (1, -1)]
     _bars(ax, bars)
+    second = [(left + x, y, size) for x, y, size in details.second_bars(member) if x < whole - d]
+    if second:
+        _bars(ax, second, "second bar", SECOND)
     _bars(ax, small, "small bar", ORANGE)
     ax.text(left + whole / 2, (.66 if whole < length else 1.36) * t, f"{len(made['small'])}Ø{details.SMALL_BAR:g} small bars at the plate (orange)", fontsize=7.5, color=ORANGE, ha="center", va="center")
     _strips(ax, [((left + c, side * (t / 2 - c - level / 2)), (left + whole - c * (whole == length), side * (t / 2 - c - level / 2))) for side in (1, -1)], level, "#b98a76", "horizontal bar")
@@ -238,7 +238,8 @@ def _wall_section(ax, member, zone):
     for at in (left + end, *((left + whole - end,) if whole == length else ())):
         ax.plot((at, at), (-t / 2, (.7 if whole == length else .54) * t), color=MUTED, linewidth=.8, linestyle=(0, (4, 3)), zorder=6)
     ax.text(0, -t / 2 - .5 * t, f"ends {count}Ø{size:g}, hoops and a tie at every main bar Ø{link:g} at {hoop['spacing_mm']:g} mm\n vertical Ø{d:g} at {spacing:g} mm · horizontal Ø{level:g} at {w['horizontal_bars'][1]:g} mm\n"
-            f"two curtains · steel plate {plate:g} mm (orange) · cover {c:g} mm", ha="center", va="top", fontsize=8, color=INK, linespacing=1.5)
+            f"two curtains · steel plate {plate:g} mm (orange) · cover {c:g} mm"
+            + ("\nviolet: second bars {}Ø{:g} on each face at each end".format(*w["pair_bars"]) if second else ""), ha="center", va="top", fontsize=8, color=INK, linespacing=1.5)
     ax.set_xlim(left - .45 * t, left + whole + .1 * t)
     ax.set_ylim(-1.6 * t, top)
     _bare(ax)
@@ -367,19 +368,21 @@ def _wall_side(ax, member, zone):
     w = details.wall(member["member"])
     length, high, end, c = w["length_mm"], 1e3 * (member["z2_m"] - member["z1_m"]), w["end_zone_mm"], details.WALL_COVER
     _box(ax, 0, 0, length, high, COVER)
-    d, spacing = w["web_bars"]
     level, step = w["horizontal_bars"]
     _lines(ax, [((c, y), (length - c, y)) for y in np.arange(step / 2, high, step)], "#b98a76", .6)
-    _lines(ax, [((x, 0), (x, high)) for x in np.arange(end + spacing / 2, length - end - d, spacing)], BAR, 1)
+    _lines(ax, [((x, 0), (x, high)) for x in details.web_places(w)], BAR, 1)
     hoop, bars = w["end_hoops"], sorted({x for x, _, _ in details.wall_end(member)["bars"]})
     for start in (0, length - end):
         _box(ax, start + c, 0, end - 2 * c, high, CORE, HOOP, 1, alpha=.8)
         _lines(ax, [((start + c, y), (start + end - c, y)) for y in np.arange(hoop["spacing_mm"] / 2, high, hoop["spacing_mm"])], HOOP, .7)
         _lines(ax, [((x, 0), (x, high)) for x in (start + v for v in bars)], BAR, 2)
+    second = sorted({x for x, _, _ in details.second_bars(member)})
+    _lines(ax, [((x, 0), (x, high)) for x in second], SECOND, 1)
     _measure(ax, (0, 0), (length, 0), f"{length:,.0f} mm", (0, -.07 * high))
     _lengths(ax, 1.05 * high, _wall_parts(0, length, end), .015 * high, outward=length < .9 * high)
     _measure(ax, (0, 0), (0, high), f"{high:,.0f} mm", (-.07 * high, 0), 90)
-    ax.text(length / 2, -.15 * high, f"steel plate {member['plate_mm']:g} mm behind the front curtain, over the full face", ha="center", va="top", fontsize=8, color=INK)
+    ax.text(length / 2, -.15 * high, f"steel plate {member['plate_mm']:g} mm behind the front curtain, over the full face"
+            + (f"\nviolet: second bar beside the first {len(second) // 2} bars at each end" if second else ""), ha="center", va="top", fontsize=8, color=INK)
     ax.set_xlim(-.14 * high, max(length, .8 * high) * 1.03)
     ax.set_ylim(-.24 * high, 1.3 * high)
     _bare(ax)
@@ -484,15 +487,15 @@ def _cage3d(ax, member, zone):
     elif family == "Shear wall":
         w, c = details.wall(member["member"]), details.WALL_COVER / 1e3
         length, t, end = (w[k] / 1e3 for k in ("length_mm", "thickness_mm", "end_zone_mm"))      # the true length, so that the parts compare as they are
-        d, spacing = (v / 1e3 for v in w["web_bars"])
         level, step = (v / 1e3 for v in w["horizontal_bars"])
         face = t / 2 - c - level / 2
         put([[(c, s * face, z), (length - c, s * face, z)] for s in (1, -1) for z in np.arange(step / 2, PIECE, step)], "#c79a86", .7)
-        put([[(x, s * (face - level), 0), (x, s * (face - level), PIECE)] for s in (1, -1) for x in np.arange(end + spacing / 2, length - end, spacing)], BAR, 1.2)
+        put([[(x / 1e3, s * (face - level), 0), (x / 1e3, s * (face - level), PIECE)] for s in (1, -1) for x in details.web_places(w)], BAR, 1.2)
+        put([[(x / 1e3, y / 1e3, 0), (x / 1e3, y / 1e3, PIECE)] for x, y, _ in details.second_bars(member)], SECOND, 1.2)
         made, hoop = details.wall_end(member), w["end_hoops"]
         heights = np.arange(hoop["spacing_mm"] / 2e3, PIECE, hoop["spacing_mm"] / 1e3)
         for start in (0, length - end):
-            at = lambda x, y, z: (start + x / 1e3, y / 1e3, z)
+            at = lambda x, y, z: (x / 1e3 if not start else length - x / 1e3, y / 1e3, z)      # the far end is the mirror image
             put([[at(x, y, 0), at(x, y, PIECE)] for x, y, _ in made["bars"]], BAR, 2.6)
             put([[at(x, y, 0), at(x, y, PIECE)] for x, y in made["small"]], ORANGE, .8)
             put([[at(x, y, z) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0))] for x0, y0, x1, y1 in made["hoops"] for z in heights], HOOP, .8)
@@ -595,7 +598,7 @@ def core_of(member, zone="START"):
     """Law and strengths of the confined concrete of a member, or None. [REF docs/source/components/ui/member_drawings.py.md]"""
     saved = details.curves()
     if member["family"] in ("Beam", "Column"):
-        name = details.running_section(member, zone)["id"] if member.get("schedule") == "earlier" else details.section_of(member, zone)
+        name = details.scheduled(member, zone, member["schedule"] if member.get("schedule") in details.SCHEDULES else details.DESIGN)["id"]
         return saved["sections"].get(member.get("installed_section", name))
     return saved["walls"][member["member"]] if member["family"] == "Shear wall" else None
 
@@ -643,14 +646,14 @@ def _loop_axis(ax, x, y, colour, label, width=1.1):
     ax.axvline(0, color="#c2ccd1", linewidth=.8)
 
 
-def calculated(member, zone="START", running=False):
-    """Calculated loop of a member: x, y, names of both axes and a short text. ``running`` takes the earlier bars of the runs before 1 January 2027.
+def calculated(member, zone="START", schedule=details.DESIGN):
+    """Calculated loop of a member: x, y, names of both axes and a short text. ``schedule`` takes the bars of an older run.
 
     [REF docs/source/components/ui/member_drawings.py.md]
     """
     family, saved = member["family"], details.curves()
     if family in ("Beam", "Column"):
-        name = details.running_section(member, zone)["id"] if running else details.section_of(member, zone)
+        name = details.scheduled(member, zone, schedule)["id"]
         found = saved["loops"][member.get("installed_section", name)]
         text = f"Section about local Y, constant compression {found['axial_kN']:,.1f} kN"
         return 1e3 * np.array(found["curvature"]), found["moment"], "Local Y curvature (1/km)", "Moment (kN·m)", text
@@ -668,10 +671,10 @@ def calculated(member, zone="START", running=False):
 
 
 def _hysteresis(ax, member, zone, loop):
-    earlier = member.get("schedule", (loop or {}).get("schedule")) == "earlier"
+    schedule = member.get("schedule", (loop or {}).get("schedule"))
     available = "installed_section" not in member or member["installed_section"] in details.curves()["loops"]
     if available:
-        x, y, xlabel, ylabel, text = calculated(member, zone, running=earlier)
+        x, y, xlabel, ylabel, text = calculated(member, zone, schedule if schedule in details.SCHEDULES else details.DESIGN)
     elif not loop:
         ax.text(.5, .5, "No calculated or recorded loop for this section", ha="center", transform=ax.transAxes)
         ax.set_axis_off()
@@ -773,7 +776,7 @@ def figure(member, layout, view="Overview", zone="START", loop=None, size=None):
     second = {"Stress and strain": "Steel", "Hysteresis": "Steel cycles"}.get(view) if family not in ("Steel brace", "Damper") else None
     grid = PANELS.get(family, USUAL) if view == "Overview" else ((view, second) if second else (view,),)
     fig = Figure(figsize=size or SHEET.get(view, ONE), layout="constrained", facecolor="white")
-    caption = {"earlier": " · Earlier curves · Latest detailing", "unverified": " · Latest reference only"}.get(member.get("schedule"), "")
+    caption = {"earlier": " · Earlier curves · Paired detailing", "latest": " · Latest curves · Paired detailing", "unverified": " · Design reference only"}.get(member.get("schedule"), "")
     if family == "Shear wall" and view in ("Overview", "3D bars", "Side view", "Section"):
         caption += " · Two-hoop detail for reference"
     fig.suptitle(title(member, layout, zone) + caption, fontsize=11, color=INK, x=.01, ha="left", fontweight="bold")

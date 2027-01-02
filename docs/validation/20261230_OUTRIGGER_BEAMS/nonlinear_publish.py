@@ -97,10 +97,11 @@ def bar_note(root, rows, event):
     kinds = {k for way in ways.values() for k in way}
     if not kinds:
         return ""
-    text = dict(first="the earlier beam bars", second="the new continuous beam bars with a stirrup leg for every bar")
+    text = dict(first="the earlier beam bars", second="the new continuous beam bars with a stirrup leg for every bar",
+                third="the same bars with a second wall bar beside each of the first seven at both ends of every X wall pier")
     if len(kinds) == 1:
         return f"All finished runs have {text[kinds.pop()]}. The sizes are the same in every run."
-    return "Beam bars. " + "; ".join(f"{way}: " + ", ".join(f"{', '.join(found[k])} with {text[k]}" for k in ("first", "second") if k in found) for way, found in ways.items()) + ". The sizes are the same."
+    return "Beam bars. " + "; ".join(f"{way}: " + ", ".join(f"{', '.join(found[k])} with {text[k]}" for k in bar_pack.NAMES if k in found) for way, found in ways.items()) + ". The sizes are the same."
 
 
 def write_pages(site, results, plan, row, name, run, rows, info, reports):

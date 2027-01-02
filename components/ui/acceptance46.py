@@ -222,11 +222,11 @@ def tables():
         add("Installed schedule",key,{"Schedule":r["version"],"Frame zones":2228,
             "Different from earlier baseline within earlier group":len(r["original_zones"]) if row["bars"]=="earlier" else None,
             "Design SHA256":r["installed_sha"],"Tables SHA256":r["table_sha"],
-            "Scope":"Schedules differ at S13. Current detailing tables describe the latest bars."})
+            "Scope":"Schedules differ at S13. Current detailing tables describe the paired bars of new runs."})
         for member,zone,section in r["original_zones"]:
             add("Original beam zones",key,{"Beam":member,"Zone":zone,"Installed section ID":section,
                 "Original legs":4,"Later baseline legs":6,"Hoop (mm)":16,
-                "Scope":"Earlier group only. Read Frame detailing for the latest bars."})
+                "Scope":"Earlier group only. Read Frame detailing for the paired bars of new runs."})
         for check, c in checks.items():
             source = operands.get(key,{}).get(check,{})
             use = float(c["use"])

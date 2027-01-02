@@ -15,6 +15,8 @@ The common runs of Trial 1 and of Trial 3, the final sizes, have identical reinf
 
 The [installed beam zone correction](https://github.com/bikenshrestha2024/etabs-opensees-thesis/commit/2df5c0bd344252b4eaf35aebf2d6dea3de760ffc) followed queue preparation. The original setup digest selects six revised design digests, with M5 unchanged. The corrected tables match all 1,778 installed [beam zones](../../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/TRIAL1_M0_M6/Beams.csv) and 450 [columns](../../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/TRIAL1_M0_M6/Columns.csv) in each layout. Other setups require their own design digests. The reader changes no file or solver input.
 
-## Two sets of bars
+## Three sets of bars
 
 The runs from 1 January 2027 on have new bars for the same sizes. Their tables and setup file are in `Line_Bars` inside the folder of the queue. `setup_folder` finds the folder whose setup file a run names by its SHA-256, so the reports of an earlier run keep the first set. `bar_set` says `first` or `second` for one run.
+
+Since 2 January 2027 a third folder `Pair_Bars` holds the [paired bars](../../../validation/20270102_PAIR_BARS/README.md). Its setup file lists the earthquakes that use it: Kobe, Landers, Gorkha, Loma Prieta and Kocaeli. `next_folder(root, event)` gives the folder of the next run, and `bar_set` then also says `third`. `NAMES` translates first, second and third into the words of the reports: earlier, latest and paired.

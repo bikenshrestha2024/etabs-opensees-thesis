@@ -32,7 +32,8 @@ RECORDED = {"Braces": "Steel braces"}                                         # 
 SOURCES = (("NBC 105:2025 main code", "§5.5.3, p. 37", "Drift limits, 2.5 % at ULS and 0.6 % at SLS"), ("NBC 105:2025 main code", "§9.3, pp. 45–48", "Nonlinear time history analysis. Short intervals do not replace it"),
            ("NBC 105:2025 Annex A", "§4.1 to §5.5, pp. 60–80", "Strength of beams, columns, joints, walls and coupling beams"), ("ACI 318-25", "§A.11.3.2, p. 630", "Wall shear in the nonlinear runs, in SI units"),
            ("ASCE 7-22", "Eq. 16.4-1, p. 190", "Load factors for force checks of nonlinear runs"), ("ANSI/AISC 342-22", "Table C3.4, pp. 38–39", "Shortening and extension of the braces"))
-NOTE = ("Every run names its bars. New runs have the continuous beam bars with a stirrup leg for each bar, earlier runs the set before. The sizes are the same. Gravity, ESM and MRSM belong to the new bars.",
+NOTE = ("Every run names its bars. Latest means the continuous beam bars with a stirrup leg for each bar, earlier the set before. Paired means the latest bars with a second vertical bar beside the first seven "
+        "at both ends of every X wall pier and Ø36 bars in four beams of storey 13, from Kobe on. The sizes are the same. Gravity, ESM and MRSM belong to the paired bars.",
         "Dampers take no force in ESM and MRSM, and the plates are not checked there.",
         "Compare layouts only for the same motion, direction, interval and beam bars.",
         "Keep means retain the trial size under the governing checks. Supplementary comparisons, detailing and full records remain open.")
@@ -101,7 +102,7 @@ def _response(outputs, checks):
     folder = shown.case_folder(outputs, first["run"])
     run = result_book.load_run(folder)
     most = max(checks, key=lambda r: float(r["use"]))
-    out = {k: first[k] for k in ("run", "layout", "event", "direction", "part")} | dict(bars="new" if bar_pack.bar_set(folder) == "second" else "earlier", start_s=float(run["plan"].get("start_s") or 0), length_s=round(float(run["time"][-1]), 3))
+    out = {k: first[k] for k in ("run", "layout", "event", "direction", "part")} | dict(bars=dict(first="earlier", second="new", third="paired")[bar_pack.bar_set(folder)], start_s=float(run["plan"].get("start_s") or 0), length_s=round(float(run["time"][-1]), 3))
     for a in result_book.AXES:
         drift, move = run["drift"][a], abs(run["disp"][a][-1])
         out |= {f"top_{a}_mm": round(1e3 * float(move.max()), 1), f"top_{a}_at_s": round(float(run["time"][int(move.argmax())]), 3), f"drift_{a}_percent": round(100 * float(np.max(drift)), 4),
@@ -201,6 +202,8 @@ def page(target, checks):
     found = list(shown.sections(data))
     if found:
         text += ["## Whole sections", "", SECTION_NOTE, "", line(SECTION_HEADS), line(["---"] * len(SECTION_HEADS)), *map(line, section_rows(found)), ""]
+    text += ["## Comparisons above 1 and what decides", "", READING_NOTE, "", line(READING_HEADS), line(["---"] * len(READING_HEADS)), *map(line, reading_rows(readings())), "",
+             *(f"- {r['name']}. {r['compares']} {r['why']}" for r in readings()), ""]
     text += [check_runs.page(checks), "## Pictures", "", *(f"![{title}]({path.name})\n" for _, title, path in pictures(target, data)), "## Notes", "", *(f"- {n}" for n in NOTE), "",
              "Tables: [Sizes](Sizes.csv), [Response](Response.csv), [Checks](Checks.csv), [Results](Results.csv), [Linear](Linear.csv), [Methods](Methods.csv) (gravity, ESM and MRSM apart), [Dampers](Dampers.csv), [Sections](Sections.csv) (whole wall section and coupling beam diagonals). Written by `size_report.py`.", ""]
     (target / "README.md").write_text("\n".join(text), encoding="utf-8", newline="\n")
@@ -210,7 +213,23 @@ SECTION_NOTE = ("Whole wall section: axial force and bending of one moment on co
                 "The first value has the plate at 345 MPa, the strength in the model that gave the forces. The second has it at the expected 1.1 Fy = 379.5 MPa. "
                 "Above 1 the pier yields at its foot, and the strain of the plate decides. Steel has 200,000 MPa in both. "
                 "The beam sensitivity adds tensile N only. Check compression transfer, anchorage and rotation independently.")
+READINGS = HERE.parent / "20270102_PAIR_BARS/Tables/Readings.csv"
+READING_NOTE = ("Highest values of 2 January 2027. A comparison above 1 is no failed member when the check named beside it holds. "
+                "The paired bars add a second vertical bar beside the first seven at both ends of every X wall pier, and Ø36 bars in four beams of storey 13. "
+                "Values with the paired bars are calculated from saved runs with other bars. Solved runs with these bars replace them.")
+READING_HEADS = "Comparison", "Highest", "Run and member", "Clause and page", "Decided by", "Its highest", "With the paired bars"
 SECTION_HEADS = "Comparison", "Highest", "Plate at 379.5 MPa", "Run", "Storey, member", "Runs above 1", "Earlier comparison", "Its highest", "Decided by"
+
+
+def readings():
+    """The comparisons above 1 with the rule and the check that decides, made by ``readings.py`` in the folder of the paired bars. [REF docs/validation/20270102_PAIR_BARS/README.md]"""
+    with READINGS.open(encoding="utf-8", newline="") as file:
+        return list(csv.DictReader(file))
+
+
+def reading_rows(rows):
+    """The lines of the small table in the page and in Word."""
+    return [(r["name"], f"{float(r['highest']):.3f}", r["where"].split("@")[0], r["clause"], r["decides"], f"{float(r['decides_use']):.2f}", f"{float(r['paired']):.2f}" if r["paired"] else "not changed") for r in rows]
 
 
 def section_rows(found):
@@ -235,7 +254,7 @@ def damper_peaks(data):
         group = groups.setdefault((layout, bars), dict(layout=layout, bars=bars, count=0))
         group["count"] += 1
         selected = [r for r in data["Checks"] if r["run"] == run["run"]]
-        if counts[run["run"]] != 1 or bars not in ("earlier", "new") or not shown._complete_checks(run, selected):
+        if counts[run["run"]] != 1 or bars not in shown.SETS or not shown._complete_checks(run, selected):
             group["open"] = True
             continue
         for row in selected:
@@ -310,6 +329,10 @@ def tables(data):
             (C("layout", "Layout", t), C("event", "Earthquake", t), C("direction", "Way", t), C("part", "Part", t), C("title", "Comparison", t), C("use", "Ratio", "0.000"), C("use_345", "With the plate at 345 MPa", "0.000"), C("beside", "Earlier comparison", "0.000"),
              C("storey", "Storey", t), C("place", "Member", t), C("time_s", "Time in the interval (s)", "0.00"), C("N_kN", "Axial force (kN)", n), C("V_kN", "Shear (kN)", n), C("M_kNm", "Bending (kN·m)", n)),
             clean([dict(r, title=titles[r["check"]]) for r in data["Sections"]]), SECTION_NOTE + " Axial force: compression is positive in walls, tension is positive in coupling beams.")
+    by_name["What decides"] = Table("What decides", "Comparisons above 1, their rule and the check that decides",
+        (C("name", "Comparison", t), C("compares", "What it compares", t), C("highest", "Highest", "0.000"), C("where", "Run and member", t), C("clause", "Clause and page", t), C("decides", "Decided by", t),
+         C("decides_use", "Its highest", "0.000"), C("decides_where", "Run and member of it", t), C("paired", "With the paired bars", "0.000"), C("paired_basis", "Basis", t), C("why", "Why", t)),
+        [{k: (float(v) if v else None) if k in ("highest", "decides_use", "paired") else v for k, v in r.items()} for r in readings()], READING_NOTE)
     peaks = list(damper_peaks(data))
     if peaks:
         by_name["Damper peaks"] = Table("Damper peaks", "Peak damper ratios by layout and bar schedule",
@@ -531,7 +554,7 @@ def _repeat_locations(piers, beams):
             flags = Counter(r["bars_used"] for r in high)
             overview.append(dict(kind=label, member=member, storey=storey, over=len(high), total=len(cases),
                                  earlier=flags["earlier"], first=counts["earlier"], latest=flags["latest"],
-                                 second=counts["latest"], peak=float(peak[ratio]), time=peak[when],
+                                 second=counts["latest"], paired=flags["paired"], third=counts["paired"], peak=float(peak[ratio]), time=peak[when],
                                  layout=peak["layout"], event=peak["event"], way=peak["direction"],
                                  part=peak["part"], bars=peak["bars_used"]))
     return sorted(overview, key=lambda r: (r["kind"], -r["over"], -r["peak"], r["member"]))
@@ -539,10 +562,11 @@ def _repeat_locations(piers, beams):
 
 def _repeat_sheet(book, rows):
     _review_sheet(book, "Repeated locations", "Where a diagnostic exceeds unity",
-                  "One count per location per interval. The two schedules cover different motions. Peaks use local seconds.",
+                  "One count per location per interval. The schedules cover different motions. Peaks use local seconds.",
                   [("kind", "Comparison", 18, "text"), ("member", "Object", 26, "text"), ("storey", "Storey", 10, "int"),
                    ("over", "Above 1", 10, "int"), ("total", "Matched", 10, "int"), ("earlier", "Earlier >1", 12, "int"),
                    ("first", "Earlier total", 12, "int"), ("latest", "Latest >1", 12, "int"), ("second", "Latest total", 12, "int"),
+                   ("paired", "Paired >1", 12, "int"), ("third", "Paired total", 12, "int"),
                    ("peak", "Peak ratio", 15, "ratio"), ("time", "Local s", 14, "num"), ("layout", "Layout", 10, "text"),
                    ("event", "Motion", 18, "text"), ("way", "Pair", 9, "text"), ("part", "Part", 8, "int"),
                    ("bars", "Peak bars", 11, "text")], rows, 24)
@@ -838,7 +862,7 @@ def office(source, target):
              C("use", "Highest ratio", "0.00000###"), C("location", "Layout and motion", "@"),
              C("storey", "Storey", "@"), C("element", "Element", "@"),
              C("decided_use", "Highest deciding D/C", "0.00"), C("decided_by", "Check that decides", "@")), comparisons,
-            f"{covered} matching pages. Latest means new bars. Counts use unrounded ratios. Missing pages and absent hardware are excluded.")
+            f"{covered} matching pages. Latest and paired name the bar sets. Counts use unrounded ratios. Missing pages and absent hardware are excluded.")
     Book(paths[0], dict(tables=made, plan={}), drawn)
     w = _Word(dict(tables={}), drawn)
     w.doc.add_heading("Results for the final sizes, M0 to M6", 0)
@@ -859,6 +883,11 @@ def office(source, target):
               r["where"], f"{r['status']} · {r['coverage']}") for r in made["By method"].rows],
             (1.45, .85, .85, .85, .85, 1.5, 1.65), (0, 5, 6))
     if data.get("Sections"):
+        w.heading("Comparisons above 1 and what decides")
+        w.text(READING_NOTE)
+        w.table("Rule, clause and deciding check", READING_HEADS, reading_rows(readings()), (1.25, .55, 1.3, 1.6, 1.3, .55, .75), (0, 2, 3, 4))
+        for r in readings():
+            w.text(f"{r['name']}. {r['compares']} {r['why']}")
         w.heading("Whole sections")
         w.text(SECTION_NOTE)
         w.table("Whole wall section and coupling beam diagonals, highest of all runs", SECTION_HEADS, section_rows(shown.sections(data)), (1.35, .6, .65, 1.1, 1.05, .6, .95, .6, .85), (0, 3, 4, 6, 8))
@@ -893,7 +922,7 @@ def office(source, target):
     w.text("These references include design stresses, concrete without the steel plate, initial buckling and first yield. "
            "The last column shows the highest linked project ratio across the group. It can occur on a different object or in another interval.")
     w.text("These comparisons use different limits from the governing checks. Review load transfer, anchorage and restraint before accepting a size.")
-    w.text("Latest means new beam bars. Counts use unrounded ratios and include only valid comparisons on matched pages. "
+    w.text("Latest and paired name the bar sets. Counts use unrounded ratios and include only valid comparisons on matched pages. "
            "The schedules cover different motions. A difference between peaks cannot isolate the effect of a bar change.")
     w.table("Flagged comparisons by beam bars", ("Member and comparison", "Bars", "Above 1 / valid", "Highest ratio", "Layout and motion", "Storey", "Decided by"),
             [(f"{r['member']} · {r['check']}", r["bars"], f"{r['above']} / {r['valid']}",

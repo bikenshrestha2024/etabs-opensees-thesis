@@ -151,3 +151,10 @@ def test_summary_requires_same_record_and_signed_peaks(monkeypatch):
     row["direction"] = "XY"
     with pytest.raises(ValueError, match="identity mismatch"):
         report.compare_summary(Path("saved"), coverage)
+
+
+def test_a_run_without_one_split_step_counts_as_zero():
+    """M5 Hector Mine YX part 2 needed 2,000 attempts for 2,000 steps. The solver writes the count of splits only from the first split on."""
+    curves = report.verify_curves
+    assert curves.retries({"attempts": 2000, "accepted_steps": 2000}) == dict(retries=0, bisections=0)
+    assert curves.retries({"attempts": 2006, "accepted_steps": 2003, "bisections": 3}) == dict(retries=3, bisections=3)

@@ -117,3 +117,5 @@ A form keeps the program that it was started with. On 1 January 2027 eight forms
 
 * `close_earlier_forms` presses the close button of the forms of earlier starts. Only [module 46](../../46_MAIN_NLTHA_RUN.py.md) asks for it with `--replace`. Studio, the queue, the runs and the publisher are never touched.
 * `program_replaced` compares the time of the loaded files with the start of the form. A form with an earlier program shows a red line, and its button calls `open_again`.
+
+**All running trials** also lists the folder `Proof/Runs` of the final sizes as **Proof run**.

@@ -207,7 +207,7 @@ def _profiles(run, field, scale):
             continue
         m = page["layout"]
         row = chosen[m]
-        if m in found or row["bars"] not in ("new", "earlier") or page["full_record"]:
+        if m in found or row["bars"] not in size_results.SETS or page["full_record"]:
             return None
         if any(page[key] != float(row[key]) for key in ("start_s", "length_s", "top_X_mm", "top_Y_mm")):
             return None

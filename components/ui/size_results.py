@@ -29,6 +29,7 @@ NAME = "Size_Results_M0-M6"
 TABLES = "Sizes", "Response", "Checks", "Linear"
 MORE = "Methods", "Dampers", "Sections"                                                   # older results do not have these three
 LAYOUTS = tuple(f"M{k}" for k in range(7))
+SETS = ("earlier", "new", "paired")                                           # bars of a run as Response.csv names them, see bar_name
 RUNS = 133                                                                    # 7 earlier runs and the 126 of the queue
 VIEWS = ("Sizes and D/C ratios", "NLTHA: drift, displacement, base shear", "NLTHA: D/C ratio by layout", "Gravity, ESM and MRSM together", "NLTHA only", "Gravity only", "ESM only", "MRSM only")
 METHODS = {VIEWS[5]: "Gravity", VIEWS[6]: "ESM", VIEWS[7]: "MRSM"}
@@ -168,7 +169,7 @@ def _complete_checks(run, checks, member=None):
     # The governing list is layout-specific. A missing device differs from
     # an installed device with a missing, duplicate or invalid check.
     expected = _required(run["layout"], member)
-    return (run["layout"] in LAYOUTS and run.get("bars") in ("earlier", "new")
+    return (run["layout"] in LAYOUTS and run.get("bars") in SETS
             and len(checks) == len(expected) and {c.get("check") for c in checks} == expected
             and all(_ratio(c) is not None and all(c.get(k) == run[k] for k in ("run", "layout", "event", "direction", "part"))
                     and c["check"] in FAMILY_CHECKS.get(RECORDED.get(c.get("member"), c.get("member")), ()) for c in checks))
@@ -196,7 +197,7 @@ def _cover_flags(row, clocks, covers):
 
     try:
         layout, event, way, part = row["layout"], row["event"], row["direction"], int(row["part"])
-        if (part < 1 or layout not in LAYOUTS or row["bars"] not in ("new", "earlier")
+        if (part < 1 or layout not in LAYOUTS or row["bars"] not in SETS
                 or row["run"] != f"OutriggerBeamsT3_{layout}_{event.replace(' ', '-')}_{way}_ULS_{part}"):
             return None
         start, length = peak_window.pieces(event, way)[part - 1]
@@ -350,7 +351,7 @@ def _chosen(data, earthquake, name="Response"):
 
 def bar_name(text):
     """``latest`` or ``earlier``, the two bar sets of the runs. [REF docs/source/components/ui/size_results.py.md]"""
-    return {"new": "latest"}.get(text, text or "—")
+    return {"new": "latest"}.get(text, text or "—")                            # "paired" keeps its name
 
 
 def only(data, layout, bars=EVERY):
@@ -498,7 +499,7 @@ def by_run(data):
         use = number(top["use"]) if top else None
         status = "FAIL" if use is not None and use > 1 else "PASS" if r["run"] not in ambiguous and _complete_checks(r, checks) else "Not checked"
         found.append(dict(run=r["run"], layout=r["layout"], event=r["event"], direction=r["direction"], part=r["part"],
-                          bars={"new": "latest"}.get(r.get("bars"), r.get("bars", "")), use=use, member=NAMES.get(top["member"], top["member"]) if top else "—",
+                          bars=bar_name(r.get("bars")), use=use, member=NAMES.get(top["member"], top["member"]) if top else "—",
                           storey=top["storey"] if top else "—", result=status))
     return sorted(found, key=lambda r: (r["result"] != "FAIL", -order.index(_set(r)), int(r["part"]), r["layout"]))
 
@@ -720,7 +721,7 @@ class SizeResults:
         earthquake, data = " ".join(words) or ALL, only(self.data, self.filters.value("Layout"), self.filters.value("Bars"))
         mixed = view in VIEWS[1:3] and earthquake == ALL and data is self.data
         if view == VIEWS[3] or view in METHODS:
-            self.line.configure(text="Gravity, ESM and MRSM use the latest bars. See NLTHA views for interval reviews.", foreground="#09576b")
+            self.line.configure(text="Gravity, ESM and MRSM use the paired bars of new runs. See NLTHA views for interval reviews.", foreground="#09576b")
         else:
             line, colour = _results_line(data, earthquake, self.reviews)
             self.line.configure(text=line + (" Compare layouts within one earthquake." if mixed else " Short intervals only, no design approval."), foreground=colour)

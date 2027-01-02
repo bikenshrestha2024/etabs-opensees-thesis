@@ -79,3 +79,7 @@ python -m components.validation.check_sources
 | ANSI/AISC 342-22 Seismic Provisions for Evaluation and Retrofit of Existing Structural Steel Buildings | American Institute of Steel Construction | 2022 | Private copy, not in the repository |
 | Fracture ductility of hollow circular and square steel braces under cyclic loading | Ashwin Kumar P.C., Sahoo D.R. | 2018 | <https://doi.org/10.1016/j.tws.2018.06.005> |
 | ANSI/AISC 360-22 Specification for Structural Steel Buildings | American Institute of Steel Construction | 2022 | Private copy, not in the repository |
+
+## Comparisons above 1
+
+`READINGS` holds five comparisons of the member review that stood above 1 on 2 January 2027: net concrete of a wall, plate alone, whole wall at 345 MPa, coupling beam with pull, and beam cover. Each one has its clause with the page, the reason and the checks that decide. The size report, Excel, Word and the review tables use the same words. Values stand in [Readings.csv](../../../validation/20270102_PAIR_BARS/Tables/Readings.csv).

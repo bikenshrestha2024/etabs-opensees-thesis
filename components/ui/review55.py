@@ -10,10 +10,11 @@ import re
 
 from components.ui import transfer_beams
 from components.nonlinear_time_history import aci_wall_shear
+from components.validation.check_sources import READINGS
 
 TRANSFER = "51cfcf6cfab632a7e583b16894e8936516b20eca6de11b617c9ae9066f3965ae"
 MOTION = "906306862c98fe6cd09a1985f8be0429a5290f60449aceffdd4cabf28146cb77"
-COVER = "8f722c410012bba525857f0e07f106b20bd086e325c98533dce4c27bd5b86d5e"
+COVER = "b13aaec23e6ba7fc770284cc88f943febf60c0bc4322a265f05acfebbce5e383"
 FY = 345.
 EXPECTED = 1.1 * FY
 
@@ -34,10 +35,16 @@ NOTES = {
 
 
 STUDY_NOTES = dict(NOTES)
+# What a value above 1 means, from the one list of rules. The building decision itself stays open.
+_DECIDES = {r.name: f" Above 1 is no failed member by itself. {r.why} {r.clause}." for r in READINGS}
 NOTES.update({"Building review":"Whole wall uses 345 MPa and N–M only. Transfer includes |N|. Tension path includes positive N only.",
               "Wall envelopes":"N–M only at 375 sampled cuts per run. Model 345, expected 379.5, reduced 310.5 MPa. V shown separately.",
               "Signed transfer":"Forces at the tension-path peak. Compression transfer and diagonal anchorage remain open.",
               "Transfer by schedule":"Separate schedules and layouts. Peaks may come from different motions."})
+for _table, _name in (("Net RC shear", "Shear in the net concrete of a wall"), ("Plate interaction", "Steel plate alone, N, M and V"), ("Wall envelopes", "Whole wall section at 345 MPa"),
+                      ("Signed transfer", "Coupling beam, shear with pull"), ("Cover response", "Concrete cover of a beam")):
+    NOTES[_table] += _DECIDES[_name]
+NOTES["Building review"] += " Values above 1 are decided by plate shear, strains, rotation and the confined core. See What decides in the size report."
 
 
 def _require(ok, label):
@@ -64,13 +71,14 @@ def _base(row):
 
 def _covers(folder, data, native):
     path = folder.parent / "20261231_MEMBER_DETAILS/Tables/Cover_Audit.csv"
-    # Normalise Git CRLF conversion before checking the source.
-    raw = path.read_bytes()
-    _require(any(hashlib.sha256(b).hexdigest()==COVER for b in
-                 (raw, raw.replace(b"\r\n",b"\n"), raw.replace(b"\r\n",b"\n").replace(b"\n",b"\r\n"))), "cover reconstruction")
-    audited = [x for x in csv.DictReader(raw.decode("utf-8-sig").splitlines()) if x["flagged"]=="1"]
     crossings = [r for r in data if r["Cover D/C"]>1]
+    named = {(r["Layout"]+" "+r["Interval"].removesuffix(" part 1"),r["Member"],r["ID"]) for r in crossings}
+    with path.open(encoding="utf-8-sig",newline="") as file:
+        audited = [x for x in csv.DictReader(file) if (x["run"],x["kind"],x["member"]) in named and x["flagged"]=="1"]
     _require(len(audited)==len(crossings)==3,"cover count")
+    # The table grows with every finished run. Only the rows of this study are frozen.
+    frozen = "\n".join(",".join(f"{k}={v}" for k,v in x.items()) for x in sorted(audited,key=lambda x:-float(x["ratio"])))
+    _require(hashlib.sha256(frozen.encode()).hexdigest()==COVER, "cover reconstruction")
     result = []
     for r in sorted(crossings,key=lambda r:-r["Cover D/C"]):
         x, = [q for q in audited if q["member"]==r["ID"] and q["kind"]==r["Member"]

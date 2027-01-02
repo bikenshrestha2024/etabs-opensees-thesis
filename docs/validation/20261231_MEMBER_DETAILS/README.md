@@ -168,3 +168,5 @@ The finished XY runs of M4, M5 and M6 have one strength that is no longer in the
 | M1 Northridge YX, earlier | S10, 641 I | 4.94 | 1.00209 | 0.54027 |
 
 The original [Review 63 replay](../20261231_REVIEW63/cover63.py) indexed the section by subtracting 100000. The [recorder mapping](../../../components/shared/response_recorders.py) starts at 100001. Use the latter here and in Form 46. For M1 beam 287 the correction changes the core limit at the cover peak from 0.01028065 to 0.01032128. The cover peak and first crossing remain unchanged. Keep the earlier results as a historical snapshot.
+
+Curves and drawings cover three sets of bars since 2 January 2027. New runs use the [paired bars](../20270102_PAIR_BARS/README.md).

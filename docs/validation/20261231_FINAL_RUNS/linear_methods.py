@@ -17,7 +17,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path[:0] = [str(ROOT), str(HERE.parent / "20261230_OUTRIGGER_BEAMS")]
-TABLES = HERE.parent / "20261231_BEAM_BARS/Tables"
+TABLES = HERE.parent / "20270102_PAIR_BARS/Tables"
 LINEAR = HERE / "QuickResults/Sizes/Linear.csv"
 STARTS = {"ULS_GRAVITY": "Gravity", "SLS_GRAVITY": "Gravity", "ESM_": "ESM", "MRSM_": "MRSM", "FRAME25_": "Frame alone"}
 GROUPS = tuple(dict.fromkeys(STARTS.values()))

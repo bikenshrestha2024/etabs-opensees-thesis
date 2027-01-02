@@ -128,16 +128,16 @@ def law_rows():
     return out
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=3)
 def _baseline(schedule):
-    path = details.RUNNING if schedule == "earlier" else details.BARS
+    path = details.SCHEDULES[schedule]
     return {(r["kind"], r["member"], r["zone"] or "START"): r["matched_id"] for r in details._rows(path / "Map.csv")}
 
 
 def _run_inputs(run):
     """Bind the completion receipt and record coverage of actual frame zones against the matching schedule."""
     schedule = run_queue.bars(run["root"], run)
-    if run["state"] != "DONE" or schedule not in ("latest", "earlier"):
+    if run["state"] != "DONE" or schedule not in details.SCHEDULES:
         raise ValueError(f"{label(run)} has no verified finished bar schedule")
     folder, identity, bound = run_queue._selection(run["root"], run)
     if schedule != bound:
@@ -157,12 +157,12 @@ def _run_inputs(run):
 def _frame_record(run, member, zone, schedule, verified_ids=None):
     """Bind the recorded trace to its installed cage even when a section benchmark is unavailable."""
     bound, s, core = installed(run, member, zone)
-    expected = details.running_section(member, zone)["id"] if schedule == "earlier" else details.section_of(member, zone)
+    expected = details.scheduled(member, zone, schedule)["id"]
     # The original seven T3 runs predate the comparison schedule. Only the independently
     # verified design map may establish an earlier ID that differs from the baseline.
     key = member["family"].upper(), member["member"], zone
     recorded_id = verified_ids.get(key) if verified_ids is not None else expected
-    if bound != schedule or s["id"] != recorded_id or (schedule == "latest" and s["id"] != expected):
+    if bound != schedule or s["id"] != recorded_id or (schedule != "earlier" and s["id"] != expected):
         raise ValueError(f"{label(run)} {member['family']} {member['member']} {zone} has no matching installed section")
     curves = details.curves()
     if (s["id"] in curves["loops"]) != (s["id"] in curves["sections"]):
@@ -213,7 +213,7 @@ def recorded(outputs, coverage=None, audits=None, splits=None):
             made[label(run), family] = m, zone, found
             reference = None
             if not missing and family != "Shear wall" and (not frame or found.get("axis") == "Y"):
-                reference = float(max(np.abs(drawings.calculated(m, zone, running=schedule == "earlier")[1])))
+                reference = float(max(np.abs(drawings.calculated(m, zone, schedule=schedule)[1])))
             out.append(dict(run=label(run), kind=family, member=m["member"], storey=m["storey"], where=found["where"],
                             movement=found["xlabel"].split(",")[0], x_low=x.min(), x_high=x.max(),
                             force=found["ylabel"].split(", tension")[0], y_low=y.min(), y_high=y.max(),
@@ -430,7 +430,7 @@ def word(path, data, figures):
         w.figure(*picks)
     w.heading("Which bar schedule was installed")
     counts = collections.Counter(r["schedule"] for r in data["coverage"])
-    w.text(f"Of {sum(counts.values())} finished intervals, {counts['earlier']} used the earlier schedule and {counts['latest']} used the latest. The comparison checks the installed section ID of each selected beam and column. Other zones can differ from the baseline for the same schedule.")
+    w.text(f"Of {sum(counts.values())} finished intervals, {counts['earlier']} used the earlier schedule, {counts['latest']} the latest and {counts['paired']} the paired one. The comparison checks the installed section ID of each selected beam and column. Other zones can differ from the baseline for the same schedule.")
     w.table("Intervals with differences or missing calculated curves", ("Run", "Schedule", "Frame zones", "Different IDs", "No curve"),
             [(r["run"], r["schedule"], r["zones"], r["changed"], r["missing"]) for r in data["coverage"] if r["changed"] or r["missing"]], (2.2, 1., 1., 1., .9), (0, 1))
     w.text("Each count covers one interval and includes every beam zone and column. A missing curve leaves the calculated comparison open. It does not erase the recorded response.")

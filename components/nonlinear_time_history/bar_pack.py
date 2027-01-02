@@ -16,6 +16,8 @@ LINEAR = "Linear_Results.json"     # highest use, level and axial force of the l
 KEPT = dict(beams=("beam", "zone", "z_m", "use"), beams_present_bars=("beam", "zone", "z_m", "use"), columns=("segment", "z_m", "N_kN"), columns_present_bars=("column", "use"))
 COVER = {"BEAM": 25., "COLUMN": 40.}
 SECOND_BARS = "Line_Bars"          # folder with the bars of the runs from 1 January 2027 on, inside the folder of the queue
+PAIR_BARS = "Pair_Bars"            # the third set, for the earthquakes named in its setup file. A run may be older and keep another set
+NAMES = dict(first="earlier", second="latest", third="paired")                 # the words of the form and of the reports
 OUTER = 100.                       # mm, the bars of one face stand in at most this height
 
 # 2df5c0bd corrected the installed beam zones after the common queue was prepared.
@@ -104,21 +106,41 @@ def _checked(path, expected):
 
 
 def setup_folder(root, digest):
-    """The folder whose setup file a run names: the folder of the queue, or ``Line_Bars`` in it with the second set of bars.
+    """The folder whose setup file a run names: the folder of the queue, or ``Line_Bars`` or ``Pair_Bars`` in it with a later set of bars.
 
     Without a match the folder of the queue comes back, and the check of the caller names the changed file.
     [REF docs/source/components/nonlinear_time_history/bar_pack.py.md]
     """
-    file = Path(root) / SECOND_BARS / "Setup.json"
-    second = file.is_file() and hashlib.sha256(file.read_bytes()).hexdigest() == digest
-    return file.parent if second else Path(root)
+    for name in (PAIR_BARS, SECOND_BARS):
+        file = Path(root) / name / "Setup.json"
+        if file.is_file() and hashlib.sha256(file.read_bytes()).hexdigest() == digest:
+            return file.parent
+    return Path(root)
+
+
+def next_folder(root, event):
+    """The folder with the bars that a waiting run of this earthquake will take, as ``nonlinear_run.bar_folder`` chooses it at the start.
+
+    The run program works with its own pinned copy of the components, so it cannot call this function.
+    [REF docs/source/components/nonlinear_time_history/bar_pack.py.md]
+    """
+    third = Path(root) / PAIR_BARS / "Setup.json"
+    if third.is_file() and event in json.loads(third.read_bytes()).get("events", ()):
+        return third.parent
+    second = Path(root) / SECOND_BARS
+    return second if (second / "Setup.json").is_file() else Path(root)
+
+
+def set_of(place):
+    """``first``, ``second`` or ``third`` for a folder of ``setup_folder`` or ``next_folder``. [REF docs/source/components/nonlinear_time_history/bar_pack.py.md]"""
+    return {SECOND_BARS: "second", PAIR_BARS: "third"}.get(Path(place).name, "first")
 
 
 def bar_set(folder):
-    """``first`` or ``second``: the set of bars that a run used. [REF docs/source/components/nonlinear_time_history/bar_pack.py.md]"""
+    """``first``, ``second`` or ``third``: the set of bars that a run used. [REF docs/source/components/nonlinear_time_history/bar_pack.py.md]"""
     folder = Path(folder)
     identity = json.loads((folder.parent / "Identity.json").read_bytes())
-    return "second" if setup_folder(folder.parents[2], identity["setup_sha256"]).name == SECOND_BARS else "first"
+    return set_of(setup_folder(folder.parents[2], identity["setup_sha256"]))
 
 
 def _common_results(root, folder):

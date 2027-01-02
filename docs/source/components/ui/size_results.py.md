@@ -31,7 +31,7 @@ A line above the table names the strength. Gravity, ESM and MRSM use unconfined 
 
 The values of the single methods are in `Methods.csv`. [linear_methods.py](../../../validation/20261231_FINAL_RUNS/linear_methods.py) writes it from the member checks of all seven layouts and stops when its highest value differs from `Linear.csv`. Hoops, joints and the horizontal wall bars have no load case of their own, because they are designed for the strength of the member. They stay in the view with all methods together.
 
-Layout, earthquake, direction and bars can be chosen. **Latest** and **earlier** are the two bar sets of the runs. Gravity, ESM and MRSM have no earthquake and use the latest bars, so only the layout counts there. A D/C ratio is demand over limit, and 1.00 is the limit. Choose one earthquake to compare the layouts, because they have different finished runs.
+Layout, earthquake, direction and bars can be chosen. **Latest** and **earlier** are the two bar sets of the runs. Gravity, ESM and MRSM have no earthquake and use the paired bars of new runs, so only the layout counts there. A D/C ratio is demand over limit, and 1.00 is the limit. Choose one earthquake to compare the layouts, because they have different finished runs.
 
 ## Where the values come from
 
@@ -64,3 +64,5 @@ The filtered status line reports cover cutoff crossings and supplementary findin
 * `coupling_signed`: (|V| + 2 |M| / l + tension × tan α) / (2 As fy sin α). `beside` counts compression like tension, as `saved_evidence._beam_envelopes` does.
 
 `sections` gives the highest value of all runs beside the earlier one. For a wall the value at 345 MPa leads, and `expected` holds the one at 379.5 MPa. The form shows the value of the run under a marked plate or coupling beam comparison. Excel has the sheet **Whole sections**, and Word and the page have a small table.
+
+`SETS` lists the three words of Response.csv: `earlier`, `new` and `paired`. The form shows `new` as **latest**. See [paired bars](../../../validation/20270102_PAIR_BARS/README.md).

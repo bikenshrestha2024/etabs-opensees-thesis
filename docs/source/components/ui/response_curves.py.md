@@ -24,3 +24,5 @@ Comparison plots join each published Values.json and Storeys.csv with the matchi
 The acceleration histories cover the saved window, with every time checked against the building history. Full-record peaks and spectra refer to the matched components. Roof displacement is relative to the ground. The slope of that displacement estimates relative velocity. Floor acceleration is absolute. The base moment change uses the first saved sample as its origin, about Y for X loading and about X for Y loading. Nonlinear damper travel measures terminal displacement. Piston stroke requires separate evidence.
 
 The error of the energy balance is measured against the largest energy of the run. The tab reads saved files and starts nothing.
+
+**Bars** also offers **paired**, the [third set of bars](../../../validation/20270102_PAIR_BARS/README.md) of the runs from Kobe on.

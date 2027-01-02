@@ -215,6 +215,8 @@ core 106,Concrete04,71,strain / MPa,0.0,0.0077976,-0.0,44.317
 core 106,Calculated cycle,193,strain / MPa,0.0,0.0077188,0.0,44.317
 core 107,Concrete04,71,strain / MPa,0.0,0.011763,-0.0,63.201
 core 107,Calculated cycle,193,strain / MPa,0.0,0.011644,0.0,63.201
+core 108,Concrete04,71,strain / MPa,0.0,0.0114,-0.0,58.612
+core 108,Calculated cycle,193,strain / MPa,0.0,0.011285,0.0,58.612
 wall web,ConcreteCM,61,strain / MPa,0.0,0.01,-0.0,36.0
 wall web,Calculated cycle,193,strain / MPa,-0.002,0.01,-3.255,36.0
 wall end 62.1,ConcreteCM,61,strain / MPa,0.0,0.012228,-0.0,62.131
@@ -653,6 +655,9 @@ cea6c44ac46c91af,Frame cycle Y,319,1/m / kN·m,-0.02718,0.02718,-4782.9,4942.6
 2755c9dc6738b443,Frame cycle Y,322,1/m / kN·m,-0.030191,0.030191,-14223.0,14193.0
 e84c7b8db5305d2b,Frame cycle Y,321,1/m / kN·m,-0.028178,0.028178,-10507.0,10522.0
 3e55d842be1ae700,Frame cycle Y,323,1/m / kN·m,-0.032204,0.032204,-24385.0,24252.0
+9d0416c3ae59950b,Frame cycle Y,320,1/m / kN·m,-0.03039,0.03039,-5906.4,5880.0
+ecc8fa70297ffe2a,Frame cycle Y,320,1/m / kN·m,-0.03039,0.03039,-5803.1,5960.5
+099f80832169a3fc,Frame cycle Y,320,1/m / kN·m,-0.03039,0.03039,-5875.0,5903.3
 CHS,Brace cycle,671,m / kN,-0.050109,0.050109,-7911.6,8781.6
 FVD ±25 mm,Maxwell cycle,81,m / kN,-0.025,0.025,-1773.8,1773.8
 FVD ±50 mm,Maxwell cycle,81,m / kN,-0.05,0.05,-2341.9,2341.9

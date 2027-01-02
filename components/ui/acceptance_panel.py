@@ -338,7 +338,7 @@ class AcceptancePanel:
                 flagged = sum(n for _, n, _ in reviews)
                 pending = sum(incomplete for _, _, incomplete in reviews)
                 scope = ("Only layout applies. Peaks can come from different motions." if schedule else
-                         "Short intervals only. Partial counts cover available references.")
+                         "Short intervals only. Partial counts cover available references. Each table names what decides above 1.")
                 self.note.set(f"{len(visible)} shown   ·   {project} above project limit   ·   "
                               f"{flagged} reference flag{'s' if flagged != 1 else ''}   ·   "
                               f"{pending} partial or pending   ·   {scope}")

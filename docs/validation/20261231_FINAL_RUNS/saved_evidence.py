@@ -433,7 +433,7 @@ def _verified_case(queue, run, refs):
     _require(plan["column_core"] == plan["beam_core"] == "CONFINED" and plan["wall_boundaries"] == "ALL_ENDS"
              and plan["hinge_pinching"] == "TESTED" and plan["peak_window"]
              and all(w["fck_MPa"] == 45 for w in design["walls"]) and design["steel_fy_MPa"] == 550, "material basis")
-    bars = "latest" if bar_pack.bar_set(folder) == "second" else "earlier"
+    bars = bar_pack.NAMES[bar_pack.bar_set(folder)]
     for ref in refs:
         _require(ref["model"] == published["model"] and ref["archive"] == published["sha256"]
                  and (ref["Bars"], ref["Layout"], ref["Earthquake"], ref["Direction"], ref["Part"]) ==

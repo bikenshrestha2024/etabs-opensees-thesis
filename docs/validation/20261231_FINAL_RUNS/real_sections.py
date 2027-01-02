@@ -52,8 +52,8 @@ def wall_use(curve, n, m):
     return np.hypot(n, m) / np.interp(np.arctan2(m, n), angle[order], np.hypot(axial, moment)[order])
 
 
-def read(top):
-    """The two rows of one finished run. ``top`` is its folder with Finished.json."""
+def read(top, bars=None):
+    """The two rows of one finished run. ``top`` is its folder with Finished.json. ``bars`` holds walls by pier with other steel ratios, at the saved forces."""
     from components.nonlinear_time_history import designed_reinforcement as model
     from components.nonlinear_time_history.wall_steel_plates import FY, elastic_use
     from components.sections.column_confinement_option import resolve_ecu_coefficient
@@ -93,12 +93,17 @@ def read(top):
     rows = [row("coupling_signed", found, lambda j: level[j], lambda j: beams[j], v)]
 
     walls, curves, found, model_strength = {w["pier"]: w for w in design["walls"]}, {}, [], []
+    for name, other in (bars or {}).items():
+        w = walls[name]
+        inside = 2 * w["end_zone_mm"] * (other["end_ratio"] or 0)
+        walls[name] = dict(w, end_ratio=other["end_ratio"], web_ratio=other["web_ratio"],
+                           vertical_steel_mm2=w["thickness_mm"] * ((w["length_mm"] - 2 * w["end_zone_mm"]) * other["web_ratio"] + inside))
     grade = model.DesignedModel._grade(45.)
     piers, v = group("PIER")
     heights = sorted({w["z_m"] for w in design["walls"] if w["pier"].startswith("Y")})      # each storey starts at the foot of its Y walls
     for j, name in enumerate(piers):
         w = walls[name.split("@")[0]]
-        key = tuple(w[k] for k in ("length_mm", "thickness_mm", "plate_mm", "end_zone_mm", "vertical_steel_mm2", "fck_MPa")), tuple(w["end_bars"] or ()), json.dumps(w["end_hoops"], sort_keys=True)
+        key = tuple(w[k] for k in ("length_mm", "thickness_mm", "plate_mm", "end_zone_mm", "vertical_steel_mm2", "fck_MPa", "end_ratio")), tuple(w["end_bars"] or ()), json.dumps(w["end_hoops"], sort_keys=True)
         if key not in curves:
             core = model.wall_end_core(w, w["end_bars"][1], w["end_hoops"], grade["fc_cylinder_mpa"], abs(grade["eps_c0"]), float(design["steel_fy_MPa"]), resolve_ecu_coefficient()) if w["end_bars"] else None
             curves[key] = [wall_curve(w, core["fcc"] if core else grade["fc_cylinder_mpa"], float(design["steel_fy_MPa"]), plate) for plate in (None, FY)]

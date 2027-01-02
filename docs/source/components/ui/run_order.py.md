@@ -17,3 +17,5 @@ The queue program reads them every 20 s. Runs that are not named in `Order.json`
 * **A new queue program takes over the working runs.** `solvers` finds them by the log file in their command line, also while they still build the model. Without this a run could start twice.
 
 No function deletes a result.
+
+`place` gives the folder of a run. A name that starts with `Proof_` belongs to a run in `Proof/Runs`, so a pause reaches it as well.

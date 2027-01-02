@@ -1142,3 +1142,25 @@ def test_an_older_form_says_so_and_offers_the_new_one(tmp_path, monkeypatch):
         assert opened == [tmp_path]
     finally:
         root.destroy()
+
+
+def test_a_proof_run_has_no_terminal_to_keep_open(tmp_path, monkeypatch):
+    """The form said "Launch unverified" for the proof run of 2 January 2027. Its program stands beside the folder Proof and has no window."""
+    from components.nonlinear_time_history import pilot_control
+    import psutil
+    from types import SimpleNamespace
+    place = "OutriggerBeams/T3/Nonlinear_M0_M6/Proof/Runs"
+    folder = _run(tmp_path, place, run="OutriggerBeamsT3_M5_Gorkha_XY_ULS_1", control=dict(status="RUNNING", event="Gorkha", orientation="XY", updated=10))
+    queue = folder.parents[3]
+    args = ["pythonw.exe", str(queue / "nonlinear_run.py"), str(tmp_path), "Gorkha", "XY", "--proof", "--run", "--log", str(queue / f"Logs/Proof_{folder.parent.name}.log")]
+    worker = SimpleNamespace(name=lambda: "pythonw.exe", create_time=lambda: 1, cmdline=lambda: args, info=dict(name="pythonw.exe"))
+    monkeypatch.setattr(pilot_control, "_active", lambda path: True)
+    monkeypatch.setattr(psutil, "Process", lambda pid: worker)
+    (name, saved), = trial_runs.runs(tmp_path)
+    assert name == "M5 Proof run" and trial_runs.worker_note(saved) == "Background"
+    for file in (folder / "Control").iterdir():                               # while the model is built there is no control file yet
+        file.unlink()
+    monkeypatch.setattr(psutil, "process_iter", lambda fields=None: [worker])
+    assert trial_runs.worker_note(saved) == "Background"
+    monkeypatch.setattr(psutil, "process_iter", lambda fields=None: [])
+    assert trial_runs.worker_note(saved).startswith("Keep")

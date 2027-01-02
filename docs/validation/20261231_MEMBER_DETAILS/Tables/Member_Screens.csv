@@ -725,6 +725,394 @@ M1 Hector Mine YX,latest,Coupling beams,coupling_turn,Rotation over the start of
 M1 Hector Mine YX,latest,Braces,brace_shortening,Shortening over the limit,13,1226,0.11043
 M1 Hector Mine YX,latest,Braces,brace_extension,Extension over the limit,13,858,0.0
 M1 Hector Mine YX,latest,Storeys,drift,Drift over 2.5 %,20,Y,0.24891
+M2 Hector Mine YX,latest,Beams,beam_core,Strain of the confined concrete,9,730,0.23731
+M2 Hector Mine YX,latest,Beams,beam_shear_expected,Shear and torsion over the real strength of the hoops,17,539,0.61845
+M2 Hector Mine YX,latest,Columns,column_core,Strain of the confined concrete,1,1170,0.13756
+M2 Hector Mine YX,latest,Columns,both_axes_use,Bending in both directions with axial force over the confined strength,25,194,0.64798
+M2 Hector Mine YX,latest,Columns,axial_use,Axial force over 0.80 P0,2,1054,0.53403
+M2 Hector Mine YX,latest,Columns,column_shear_expected,Shear over the real strength of the hoops,13,9,0.38484
+M2 Hector Mine YX,latest,Joints,joint_shear,Shear over the strength of the joint concrete and its hoops,12,10 X,0.36474
+M2 Hector Mine YX,latest,Shear walls,wall_core,Strain of the confined wall ends,1,8922,0.22942
+M2 Hector Mine YX,latest,Shear walls,wall_aci_concrete,Vertical concrete strain over 0.005,1,8262,0.32774
+M2 Hector Mine YX,latest,Shear walls,wall_aci_bars,Vertical bar strain over 0.01,1,8262,0.16049
+M2 Hector Mine YX,latest,Shear walls,wall_shear_pier,"Shear of one pier, plate alone, with safety factors",6,"X12_Z20-22.5_X16-18, plate alone",0.54522
+M2 Hector Mine YX,latest,Shear walls,wall_concrete_share,Residual shear in RC and jamb links over the RC reference,2,X6_Z4-6.5_X10-14,0.69711
+M2 Hector Mine YX,latest,Shear walls,wall_shear_storey,"Shear of all walls of one direction, with safety factors",6,"All X walls, plate alone",0.47673
+M2 Hector Mine YX,latest,Shear walls,wall_shear_strength,Shear of the whole wall over its expected strength,6,Y12_Z20-24_X6-12,0.35928
+M2 Hector Mine YX,latest,Shear walls,wall_shear_struts,Strain of the diagonal concrete over 0.0035,1,8912,0.46205
+M2 Hector Mine YX,latest,Shear walls,wall_shear_bars,Strain of the horizontal bars over yield,6,7876,0.02343
+M2 Hector Mine YX,latest,Shear walls,wall_shear_angle,Shear angle of the piers over 0.60 %,6,X6_Z20-22.5_X6-8,0.06645
+M2 Hector Mine YX,latest,Shear walls,wall_bars,Least horizontal steel over the steel in place,6,X6_Z20-22.5_X6-8,0.29842
+M2 Hector Mine YX,latest,Steel plates,plate_strain,Vertical strain over the wall limits,1,X6_Z0-2.5_X10-14,0.32265
+M2 Hector Mine YX,latest,Steel plates,plate_shear,"Shear, with safety factor",6,X6_Z20-22.5_X6-8,0.24022
+M2 Hector Mine YX,latest,Coupling beams,coupling_turn,Rotation over the start of strength loss,4,844,0.21928
+M2 Hector Mine YX,latest,Dampers,damper_force,"Force over the rating, with margins",13,X,0.82374
+M2 Hector Mine YX,latest,Dampers,damper_stroke,"Stroke over the rating, with margins",13,X,0.25273
+M2 Hector Mine YX,latest,Storeys,drift,Drift over 2.5 %,20,Y,0.24182
+M3 Hector Mine YX,latest,Beams,beam_core,Strain of the confined concrete,8,735,0.23085
+M3 Hector Mine YX,latest,Beams,beam_shear_expected,Shear and torsion over the real strength of the hoops,19,291,0.5942
+M3 Hector Mine YX,latest,Columns,column_core,Strain of the confined concrete,1,1170,0.14291
+M3 Hector Mine YX,latest,Columns,both_axes_use,Bending in both directions with axial force over the confined strength,25,194,0.636
+M3 Hector Mine YX,latest,Columns,axial_use,Axial force over 0.80 P0,4,1167,0.60361
+M3 Hector Mine YX,latest,Columns,column_shear_expected,Shear over the real strength of the hoops,25,194,0.38416
+M3 Hector Mine YX,latest,Joints,joint_shear,Shear over the strength of the joint concrete and its hoops,8,133 X,0.33554
+M3 Hector Mine YX,latest,Shear walls,wall_core,Strain of the confined wall ends,1,8922,0.22535
+M3 Hector Mine YX,latest,Shear walls,wall_aci_concrete,Vertical concrete strain over 0.005,1,8262,0.34921
+M3 Hector Mine YX,latest,Shear walls,wall_aci_bars,Vertical bar strain over 0.01,1,8912,0.17346
+M3 Hector Mine YX,latest,Shear walls,wall_shear_pier,"Shear of one pier, plate alone, with safety factors",13,"X12_Z48-50.3_X10-14, plate alone",0.63461
+M3 Hector Mine YX,latest,Shear walls,wall_concrete_share,Residual shear in RC and jamb links over the RC reference,5,X6_Z16-18.5_X6-8,0.68563
+M3 Hector Mine YX,latest,Shear walls,wall_shear_storey,"Shear of all walls of one direction, with safety factors",6,"All X walls, plate alone",0.48665
+M3 Hector Mine YX,latest,Shear walls,wall_shear_strength,Shear of the whole wall over its expected strength,13,Y12_Z48-51.8_X6-12,0.37868
+M3 Hector Mine YX,latest,Shear walls,wall_shear_struts,Strain of the diagonal concrete over 0.0035,1,8912,0.48527
+M3 Hector Mine YX,latest,Shear walls,wall_shear_bars,Strain of the horizontal bars over yield,2,8598,0.02535
+M3 Hector Mine YX,latest,Shear walls,wall_shear_angle,Shear angle of the piers over 0.60 %,2,Y12_Z4-8_X6-12,0.06929
+M3 Hector Mine YX,latest,Shear walls,wall_bars,Least horizontal steel over the steel in place,6,X6_Z20-22.5_X6-8,0.29842
+M3 Hector Mine YX,latest,Steel plates,plate_strain,Vertical strain over the wall limits,1,X6_Z0-2.5_X10-14,0.34404
+M3 Hector Mine YX,latest,Steel plates,plate_shear,"Shear, with safety factor",2,X6_Z4-6.5_X10-14,0.24788
+M3 Hector Mine YX,latest,Coupling beams,coupling_turn,Rotation over the start of strength loss,4,844,0.23851
+M3 Hector Mine YX,latest,Braces,brace_shortening,Shortening over the limit,13,1226,0.06138
+M3 Hector Mine YX,latest,Braces,brace_extension,Extension over the limit,13,851,0.0
+M3 Hector Mine YX,latest,Storeys,drift,Drift over 2.5 %,21,Y,0.24847
+M4 Hector Mine YX,latest,Beams,beam_core,Strain of the confined concrete,11,389,0.22699
+M4 Hector Mine YX,latest,Beams,beam_shear_expected,Shear and torsion over the real strength of the hoops,17,539,0.60662
+M4 Hector Mine YX,latest,Columns,column_core,Strain of the confined concrete,1,1170,0.14272
+M4 Hector Mine YX,latest,Columns,both_axes_use,Bending in both directions with axial force over the confined strength,25,194,0.6233
+M4 Hector Mine YX,latest,Columns,axial_use,Axial force over 0.80 P0,4,1167,0.58748
+M4 Hector Mine YX,latest,Columns,column_shear_expected,Shear over the real strength of the hoops,25,194,0.37482
+M4 Hector Mine YX,latest,Joints,joint_shear,Shear over the strength of the joint concrete and its hoops,8,133 X,0.3348
+M4 Hector Mine YX,latest,Shear walls,wall_core,Strain of the confined wall ends,1,8922,0.2286
+M4 Hector Mine YX,latest,Shear walls,wall_aci_concrete,Vertical concrete strain over 0.005,1,8262,0.33901
+M4 Hector Mine YX,latest,Shear walls,wall_aci_bars,Vertical bar strain over 0.01,1,8912,0.1655
+M4 Hector Mine YX,latest,Shear walls,wall_shear_pier,"Shear of one pier, plate alone, with safety factors",6,"X12_Z20-22.5_X16-18, plate alone",0.53979
+M4 Hector Mine YX,latest,Shear walls,wall_concrete_share,Residual shear in RC and jamb links over the RC reference,2,X6_Z4-6.5_X10-14,0.69211
+M4 Hector Mine YX,latest,Shear walls,wall_shear_storey,"Shear of all walls of one direction, with safety factors",6,"All X walls, plate alone",0.48249
+M4 Hector Mine YX,latest,Shear walls,wall_shear_strength,Shear of the whole wall over its expected strength,6,Y12_Z20-24_X6-12,0.3632
+M4 Hector Mine YX,latest,Shear walls,wall_shear_struts,Strain of the diagonal concrete over 0.0035,1,8912,0.47752
+M4 Hector Mine YX,latest,Shear walls,wall_shear_bars,Strain of the horizontal bars over yield,2,8598,0.02418
+M4 Hector Mine YX,latest,Shear walls,wall_shear_angle,Shear angle of the piers over 0.60 %,2,Y12_Z4-8_X6-12,0.06795
+M4 Hector Mine YX,latest,Shear walls,wall_bars,Least horizontal steel over the steel in place,6,X6_Z20-22.5_X6-8,0.29842
+M4 Hector Mine YX,latest,Steel plates,plate_strain,Vertical strain over the wall limits,1,X6_Z0-2.5_X10-14,0.33359
+M4 Hector Mine YX,latest,Steel plates,plate_shear,"Shear, with safety factor",2,X6_Z4-6.5_X10-14,0.2425
+M4 Hector Mine YX,latest,Coupling beams,coupling_turn,Rotation over the start of strength loss,4,844,0.23232
+M4 Hector Mine YX,latest,Braces,brace_shortening,Shortening over the limit,13,851,0.0
+M4 Hector Mine YX,latest,Braces,brace_extension,Extension over the limit,13,851,0.0
+M4 Hector Mine YX,latest,Dampers,damper_force,"Force over the rating, with margins",13,X,0.77164
+M4 Hector Mine YX,latest,Dampers,damper_stroke,"Stroke over the rating, with margins",13,X,0.22833
+M4 Hector Mine YX,latest,Storeys,drift,Drift over 2.5 %,21,Y,0.24335
+M5 Hector Mine YX,latest,Beams,beam_core,Strain of the confined concrete,8,735,0.22464
+M5 Hector Mine YX,latest,Beams,beam_shear_expected,Shear and torsion over the real strength of the hoops,17,539,0.5705
+M5 Hector Mine YX,latest,Columns,column_core,Strain of the confined concrete,1,960,0.14564
+M5 Hector Mine YX,latest,Columns,both_axes_use,Bending in both directions with axial force over the confined strength,14,28,0.4892
+M5 Hector Mine YX,latest,Columns,axial_use,Axial force over 0.80 P0,4,1167,0.62873
+M5 Hector Mine YX,latest,Columns,column_shear_expected,Shear over the real strength of the hoops,14,28,0.36769
+M5 Hector Mine YX,latest,Joints,joint_shear,Shear over the strength of the joint concrete and its hoops,8,33 X,0.34082
+M5 Hector Mine YX,latest,Shear walls,wall_core,Strain of the confined wall ends,1,8922,0.21378
+M5 Hector Mine YX,latest,Shear walls,wall_aci_concrete,Vertical concrete strain over 0.005,1,8262,0.3508
+M5 Hector Mine YX,latest,Shear walls,wall_aci_bars,Vertical bar strain over 0.01,1,8912,0.17542
+M5 Hector Mine YX,latest,Shear walls,wall_shear_pier,"Shear of one pier, plate alone, with safety factors",25,"Y12_Z95.8-99.6_X6-12, plate alone",0.61035
+M5 Hector Mine YX,latest,Shear walls,wall_concrete_share,Residual shear in RC and jamb links over the RC reference,5,X6_Z16-18.5_X6-8,0.66993
+M5 Hector Mine YX,latest,Shear walls,wall_shear_storey,"Shear of all walls of one direction, with safety factors",6,"All X walls, plate alone",0.49821
+M5 Hector Mine YX,latest,Shear walls,wall_shear_strength,Shear of the whole wall over its expected strength,25,Y12_Z95.8-99.6_X6-12,0.42255
+M5 Hector Mine YX,latest,Shear walls,wall_shear_struts,Strain of the diagonal concrete over 0.0035,1,8912,0.48646
+M5 Hector Mine YX,latest,Shear walls,wall_shear_bars,Strain of the horizontal bars over yield,2,8598,0.02413
+M5 Hector Mine YX,latest,Shear walls,wall_shear_angle,Shear angle of the piers over 0.60 %,25,Y12_Z95.8-99.6_X6-12,0.06236
+M5 Hector Mine YX,latest,Shear walls,wall_bars,Least horizontal steel over the steel in place,6,X6_Z20-22.5_X6-8,0.29842
+M5 Hector Mine YX,latest,Steel plates,plate_strain,Vertical strain over the wall limits,1,X6_Z0-2.5_X10-14,0.34571
+M5 Hector Mine YX,latest,Steel plates,plate_shear,"Shear, with safety factor",2,X6_Z4-6.5_X10-14,0.24391
+M5 Hector Mine YX,latest,Coupling beams,coupling_turn,Rotation over the start of strength loss,4,844,0.24635
+M5 Hector Mine YX,latest,Braces,brace_shortening,Shortening over the limit,13,1226,0.02955
+M5 Hector Mine YX,latest,Braces,brace_extension,Extension over the limit,25,1308,0.0
+M5 Hector Mine YX,latest,Storeys,drift,Drift over 2.5 %,5,X,0.22371
+M0 Hector Mine YX part 2,latest,Beams,beam_core,Strain of the confined concrete,12,296,0.15839
+M0 Hector Mine YX part 2,latest,Beams,beam_shear_expected,Shear and torsion over the real strength of the hoops,18,544,0.54848
+M0 Hector Mine YX part 2,latest,Columns,column_core,Strain of the confined concrete,1,80,0.08917
+M0 Hector Mine YX part 2,latest,Columns,both_axes_use,Bending in both directions with axial force over the confined strength,25,196,0.48314
+M0 Hector Mine YX part 2,latest,Columns,axial_use,Axial force over 0.80 P0,4,117,0.51845
+M0 Hector Mine YX part 2,latest,Columns,column_shear_expected,Shear over the real strength of the hoops,13,29,0.34157
+M0 Hector Mine YX part 2,latest,Joints,joint_shear,Shear over the strength of the joint concrete and its hoops,12,30 Y,0.29708
+M0 Hector Mine YX part 2,latest,Shear walls,wall_core,Strain of the confined wall ends,1,8922,0.15504
+M0 Hector Mine YX part 2,latest,Shear walls,wall_aci_concrete,Vertical concrete strain over 0.005,1,8924,0.20181
+M0 Hector Mine YX part 2,latest,Shear walls,wall_aci_bars,Vertical bar strain over 0.01,1,6478,0.09497
+M0 Hector Mine YX part 2,latest,Shear walls,wall_shear_pier,"Shear of one pier, plate alone, with safety factors",6,"X12_Z20-22.5_X16-18, plate alone",0.35303
+M0 Hector Mine YX part 2,latest,Shear walls,wall_concrete_share,Residual shear in RC and jamb links over the RC reference,6,X12_Z20-22.5_X16-18,0.41569
+M0 Hector Mine YX part 2,latest,Shear walls,wall_shear_storey,"Shear of all walls of one direction, with safety factors",6,"All X walls, plate alone",0.3063
+M0 Hector Mine YX part 2,latest,Shear walls,wall_shear_strength,Shear of the whole wall over its expected strength,6,Y12_Z20-24_X6-12,0.22945
+M0 Hector Mine YX part 2,latest,Shear walls,wall_shear_struts,Strain of the diagonal concrete over 0.0035,1,8924,0.28823
+M0 Hector Mine YX part 2,latest,Shear walls,wall_shear_bars,Strain of the horizontal bars over yield,6,9166,0.01286
+M0 Hector Mine YX part 2,latest,Shear walls,wall_shear_angle,Shear angle of the piers over 0.60 %,6,X12_Z20-22.5_X6-8,0.04455
+M0 Hector Mine YX part 2,latest,Shear walls,wall_bars,Least horizontal steel over the steel in place,6,X6_Z20-22.5_X6-8,0.29842
+M0 Hector Mine YX part 2,latest,Steel plates,plate_strain,Vertical strain over the wall limits,1,X12_Z0-2.5_X6-8,0.20034
+M0 Hector Mine YX part 2,latest,Steel plates,plate_shear,"Shear, with safety factor",6,X12_Z20-22.5_X6-8,0.17279
+M0 Hector Mine YX part 2,latest,Coupling beams,coupling_turn,Rotation over the start of strength loss,4,594,0.00444
+M0 Hector Mine YX part 2,latest,Storeys,drift,Drift over 2.5 %,17,Y,0.20857
+M1 Hector Mine YX part 2,latest,Beams,beam_core,Strain of the confined concrete,12,296,0.09744
+M1 Hector Mine YX part 2,latest,Beams,beam_shear_expected,Shear and torsion over the real strength of the hoops,18,544,0.50424
+M1 Hector Mine YX part 2,latest,Columns,column_core,Strain of the confined concrete,1,80,0.09392
+M1 Hector Mine YX part 2,latest,Columns,both_axes_use,Bending in both directions with axial force over the confined strength,25,196,0.43653
+M1 Hector Mine YX part 2,latest,Columns,axial_use,Axial force over 0.80 P0,6,75,0.57112
+M1 Hector Mine YX part 2,latest,Columns,column_shear_expected,Shear over the real strength of the hoops,25,196,0.25762
+M1 Hector Mine YX part 2,latest,Joints,joint_shear,Shear over the strength of the joint concrete and its hoops,13,948 Y,0.24803
+M1 Hector Mine YX part 2,latest,Shear walls,wall_core,Strain of the confined wall ends,1,8922,0.14783
+M1 Hector Mine YX part 2,latest,Shear walls,wall_aci_concrete,Vertical concrete strain over 0.005,1,8924,0.19379
+M1 Hector Mine YX part 2,latest,Shear walls,wall_aci_bars,Vertical bar strain over 0.01,1,6478,0.09116
+M1 Hector Mine YX part 2,latest,Shear walls,wall_shear_pier,"Shear of one pier, plate alone, with safety factors",13,"Y12_Z48-51.8_X6-12, plate alone",0.36538
+M1 Hector Mine YX part 2,latest,Shear walls,wall_concrete_share,Residual shear in RC and jamb links over the RC reference,5,X12_Z16-18.5_X16-18,0.41729
+M1 Hector Mine YX part 2,latest,Shear walls,wall_shear_storey,"Shear of all walls of one direction, with safety factors",7,"All X walls, plate alone",0.30526
+M1 Hector Mine YX part 2,latest,Shear walls,wall_shear_strength,Shear of the whole wall over its expected strength,13,Y12_Z48-51.8_X6-12,0.25296
+M1 Hector Mine YX part 2,latest,Shear walls,wall_shear_struts,Strain of the diagonal concrete over 0.0035,1,8924,0.27665
+M1 Hector Mine YX part 2,latest,Shear walls,wall_shear_bars,Strain of the horizontal bars over yield,6,9504,0.01196
+M1 Hector Mine YX part 2,latest,Shear walls,wall_shear_angle,Shear angle of the piers over 0.60 %,6,X12_Z20-22.5_X10-14,0.03838
+M1 Hector Mine YX part 2,latest,Shear walls,wall_bars,Least horizontal steel over the steel in place,6,X6_Z20-22.5_X6-8,0.29842
+M1 Hector Mine YX part 2,latest,Steel plates,plate_strain,Vertical strain over the wall limits,1,X12_Z0-2.5_X6-8,0.1922
+M1 Hector Mine YX part 2,latest,Steel plates,plate_shear,"Shear, with safety factor",6,X12_Z20-22.5_X6-8,0.15835
+M1 Hector Mine YX part 2,latest,Coupling beams,coupling_turn,Rotation over the start of strength loss,4,471,0.00449
+M1 Hector Mine YX part 2,latest,Braces,brace_shortening,Shortening over the limit,13,1235,0.01055
+M1 Hector Mine YX part 2,latest,Braces,brace_extension,Extension over the limit,13,858,0.0
+M1 Hector Mine YX part 2,latest,Storeys,drift,Drift over 2.5 %,18,Y,0.19668
+M2 Hector Mine YX part 2,latest,Beams,beam_core,Strain of the confined concrete,12,296,0.13395
+M2 Hector Mine YX part 2,latest,Beams,beam_shear_expected,Shear and torsion over the real strength of the hoops,18,544,0.53715
+M2 Hector Mine YX part 2,latest,Columns,column_core,Strain of the confined concrete,1,80,0.08788
+M2 Hector Mine YX part 2,latest,Columns,both_axes_use,Bending in both directions with axial force over the confined strength,25,196,0.46231
+M2 Hector Mine YX part 2,latest,Columns,axial_use,Axial force over 0.80 P0,4,117,0.51596
+M2 Hector Mine YX part 2,latest,Columns,column_shear_expected,Shear over the real strength of the hoops,13,29,0.32712
+M2 Hector Mine YX part 2,latest,Joints,joint_shear,Shear over the strength of the joint concrete and its hoops,12,30 Y,0.28611
+M2 Hector Mine YX part 2,latest,Shear walls,wall_core,Strain of the confined wall ends,1,8922,0.151
+M2 Hector Mine YX part 2,latest,Shear walls,wall_aci_concrete,Vertical concrete strain over 0.005,1,8924,0.1966
+M2 Hector Mine YX part 2,latest,Shear walls,wall_aci_bars,Vertical bar strain over 0.01,1,6478,0.09136
+M2 Hector Mine YX part 2,latest,Shear walls,wall_shear_pier,"Shear of one pier, plate alone, with safety factors",6,"X12_Z20-22.5_X16-18, plate alone",0.34486
+M2 Hector Mine YX part 2,latest,Shear walls,wall_concrete_share,Residual shear in RC and jamb links over the RC reference,6,X12_Z20-22.5_X16-18,0.4078
+M2 Hector Mine YX part 2,latest,Shear walls,wall_shear_storey,"Shear of all walls of one direction, with safety factors",6,"All X walls, plate alone",0.29965
+M2 Hector Mine YX part 2,latest,Shear walls,wall_shear_strength,Shear of the whole wall over its expected strength,6,Y12_Z20-24_X6-12,0.2218
+M2 Hector Mine YX part 2,latest,Shear walls,wall_shear_struts,Strain of the diagonal concrete over 0.0035,1,8924,0.28071
+M2 Hector Mine YX part 2,latest,Shear walls,wall_shear_bars,Strain of the horizontal bars over yield,6,9166,0.01235
+M2 Hector Mine YX part 2,latest,Shear walls,wall_shear_angle,Shear angle of the piers over 0.60 %,6,X12_Z20-22.5_X6-8,0.04339
+M2 Hector Mine YX part 2,latest,Shear walls,wall_bars,Least horizontal steel over the steel in place,6,X6_Z20-22.5_X6-8,0.29842
+M2 Hector Mine YX part 2,latest,Steel plates,plate_strain,Vertical strain over the wall limits,1,X12_Z0-2.5_X6-8,0.19513
+M2 Hector Mine YX part 2,latest,Steel plates,plate_shear,"Shear, with safety factor",6,X12_Z20-22.5_X6-8,0.16816
+M2 Hector Mine YX part 2,latest,Coupling beams,coupling_turn,Rotation over the start of strength loss,4,471,0.00436
+M2 Hector Mine YX part 2,latest,Dampers,damper_force,"Force over the rating, with margins",13,Y,0.56131
+M2 Hector Mine YX part 2,latest,Dampers,damper_stroke,"Stroke over the rating, with margins",13,Y,0.21442
+M2 Hector Mine YX part 2,latest,Storeys,drift,Drift over 2.5 %,17,Y,0.20052
+M3 Hector Mine YX part 2,latest,Beams,beam_core,Strain of the confined concrete,17,536,0.08299
+M3 Hector Mine YX part 2,latest,Beams,beam_shear_expected,Shear and torsion over the real strength of the hoops,18,544,0.48708
+M3 Hector Mine YX part 2,latest,Columns,column_core,Strain of the confined concrete,1,80,0.09248
+M3 Hector Mine YX part 2,latest,Columns,both_axes_use,Bending in both directions with axial force over the confined strength,25,196,0.40714
+M3 Hector Mine YX part 2,latest,Columns,axial_use,Axial force over 0.80 P0,6,75,0.56023
+M3 Hector Mine YX part 2,latest,Columns,column_shear_expected,Shear over the real strength of the hoops,14,128,0.25806
+M3 Hector Mine YX part 2,latest,Joints,joint_shear,Shear over the strength of the joint concrete and its hoops,13,29 Y,0.22348
+M3 Hector Mine YX part 2,latest,Shear walls,wall_core,Strain of the confined wall ends,1,8922,0.145
+M3 Hector Mine YX part 2,latest,Shear walls,wall_aci_concrete,Vertical concrete strain over 0.005,1,8924,0.1902
+M3 Hector Mine YX part 2,latest,Shear walls,wall_aci_bars,Vertical bar strain over 0.01,1,6478,0.08863
+M3 Hector Mine YX part 2,latest,Shear walls,wall_shear_pier,"Shear of one pier, plate alone, with safety factors",13,"Y12_Z48-51.8_X6-12, plate alone",0.5624
+M3 Hector Mine YX part 2,latest,Shear walls,wall_concrete_share,Residual shear in RC and jamb links over the RC reference,13,Y12_Z48-51.8_X6-12,0.5106
+M3 Hector Mine YX part 2,latest,Shear walls,wall_shear_storey,"Shear of all walls of one direction, with safety factors",13,"All Y walls, plate alone",0.48369
+M3 Hector Mine YX part 2,latest,Shear walls,wall_shear_strength,Shear of the whole wall over its expected strength,13,Y12_Z48-51.8_X6-12,0.38936
+M3 Hector Mine YX part 2,latest,Shear walls,wall_shear_struts,Strain of the diagonal concrete over 0.0035,1,8924,0.27168
+M3 Hector Mine YX part 2,latest,Shear walls,wall_shear_bars,Strain of the horizontal bars over yield,6,9166,0.00912
+M3 Hector Mine YX part 2,latest,Shear walls,wall_shear_angle,Shear angle of the piers over 0.60 %,13,Y12_Z48-51.8_X6-12,0.04422
+M3 Hector Mine YX part 2,latest,Shear walls,wall_bars,Least horizontal steel over the steel in place,6,X6_Z20-22.5_X6-8,0.29842
+M3 Hector Mine YX part 2,latest,Steel plates,plate_strain,Vertical strain over the wall limits,1,X12_Z0-2.5_X6-8,0.18868
+M3 Hector Mine YX part 2,latest,Steel plates,plate_shear,"Shear, with safety factor",2,X12_Z4-6.5_X10-14,0.14403
+M3 Hector Mine YX part 2,latest,Coupling beams,coupling_turn,Rotation over the start of strength loss,4,471,0.00447
+M3 Hector Mine YX part 2,latest,Braces,brace_shortening,Shortening over the limit,13,851,0.0
+M3 Hector Mine YX part 2,latest,Braces,brace_extension,Extension over the limit,13,851,0.0
+M3 Hector Mine YX part 2,latest,Storeys,drift,Drift over 2.5 %,19,Y,0.19166
+M4 Hector Mine YX part 2,latest,Beams,beam_core,Strain of the confined concrete,12,296,0.1221
+M4 Hector Mine YX part 2,latest,Beams,beam_shear_expected,Shear and torsion over the real strength of the hoops,18,544,0.52293
+M4 Hector Mine YX part 2,latest,Columns,column_core,Strain of the confined concrete,1,80,0.08789
+M4 Hector Mine YX part 2,latest,Columns,both_axes_use,Bending in both directions with axial force over the confined strength,25,196,0.43161
+M4 Hector Mine YX part 2,latest,Columns,axial_use,Axial force over 0.80 P0,6,75,0.51304
+M4 Hector Mine YX part 2,latest,Columns,column_shear_expected,Shear over the real strength of the hoops,14,128,0.26333
+M4 Hector Mine YX part 2,latest,Joints,joint_shear,Shear over the strength of the joint concrete and its hoops,12,70 Y,0.24856
+M4 Hector Mine YX part 2,latest,Shear walls,wall_core,Strain of the confined wall ends,1,8922,0.1476
+M4 Hector Mine YX part 2,latest,Shear walls,wall_aci_concrete,Vertical concrete strain over 0.005,1,8924,0.19264
+M4 Hector Mine YX part 2,latest,Shear walls,wall_aci_bars,Vertical bar strain over 0.01,1,6478,0.08896
+M4 Hector Mine YX part 2,latest,Shear walls,wall_shear_pier,"Shear of one pier, plate alone, with safety factors",6,"X12_Z20-22.5_X16-18, plate alone",0.34417
+M4 Hector Mine YX part 2,latest,Shear walls,wall_concrete_share,Residual shear in RC and jamb links over the RC reference,6,X12_Z20-22.5_X16-18,0.41092
+M4 Hector Mine YX part 2,latest,Shear walls,wall_shear_storey,"Shear of all walls of one direction, with safety factors",7,"All X walls, plate alone",0.30181
+M4 Hector Mine YX part 2,latest,Shear walls,wall_shear_strength,Shear of the whole wall over its expected strength,6,Y12_Z20-24_X6-12,0.22612
+M4 Hector Mine YX part 2,latest,Shear walls,wall_shear_struts,Strain of the diagonal concrete over 0.0035,1,8924,0.27512
+M4 Hector Mine YX part 2,latest,Shear walls,wall_shear_bars,Strain of the horizontal bars over yield,6,9504,0.01176
+M4 Hector Mine YX part 2,latest,Shear walls,wall_shear_angle,Shear angle of the piers over 0.60 %,6,X12_Z20-22.5_X6-8,0.03884
+M4 Hector Mine YX part 2,latest,Shear walls,wall_bars,Least horizontal steel over the steel in place,6,X6_Z20-22.5_X6-8,0.29842
+M4 Hector Mine YX part 2,latest,Steel plates,plate_strain,Vertical strain over the wall limits,1,X12_Z0-2.5_X6-8,0.19115
+M4 Hector Mine YX part 2,latest,Steel plates,plate_shear,"Shear, with safety factor",6,X12_Z20-22.5_X6-8,0.16157
+M4 Hector Mine YX part 2,latest,Coupling beams,coupling_turn,Rotation over the start of strength loss,4,471,0.00442
+M4 Hector Mine YX part 2,latest,Braces,brace_shortening,Shortening over the limit,13,851,0.0
+M4 Hector Mine YX part 2,latest,Braces,brace_extension,Extension over the limit,13,851,0.0
+M4 Hector Mine YX part 2,latest,Dampers,damper_force,"Force over the rating, with margins",13,Y,0.53933
+M4 Hector Mine YX part 2,latest,Dampers,damper_stroke,"Stroke over the rating, with margins",13,Y,0.19868
+M4 Hector Mine YX part 2,latest,Storeys,drift,Drift over 2.5 %,18,Y,0.19525
+M5 Hector Mine YX part 2,latest,Beams,beam_core,Strain of the confined concrete,8,735,0.07511
+M5 Hector Mine YX part 2,latest,Beams,beam_shear_expected,Shear and torsion over the real strength of the hoops,15,293,0.41829
+M5 Hector Mine YX part 2,latest,Columns,column_core,Strain of the confined concrete,1,80,0.09331
+M5 Hector Mine YX part 2,latest,Columns,both_axes_use,Bending in both directions with axial force over the confined strength,14,28,0.33891
+M5 Hector Mine YX part 2,latest,Columns,axial_use,Axial force over 0.80 P0,6,75,0.56746
+M5 Hector Mine YX part 2,latest,Columns,column_shear_expected,Shear over the real strength of the hoops,14,128,0.24432
+M5 Hector Mine YX part 2,latest,Joints,joint_shear,Shear over the strength of the joint concrete and its hoops,8,133 X,0.20662
+M5 Hector Mine YX part 2,latest,Shear walls,wall_core,Strain of the confined wall ends,1,8922,0.14361
+M5 Hector Mine YX part 2,latest,Shear walls,wall_aci_concrete,Vertical concrete strain over 0.005,1,8924,0.18858
+M5 Hector Mine YX part 2,latest,Shear walls,wall_aci_bars,Vertical bar strain over 0.01,1,6478,0.08809
+M5 Hector Mine YX part 2,latest,Shear walls,wall_shear_pier,"Shear of one pier, plate alone, with safety factors",13,"Y12_Z48-51.8_X6-12, plate alone",0.51603
+M5 Hector Mine YX part 2,latest,Shear walls,wall_concrete_share,Residual shear in RC and jamb links over the RC reference,13,Y12_Z48-51.8_X6-12,0.47681
+M5 Hector Mine YX part 2,latest,Shear walls,wall_shear_storey,"Shear of all walls of one direction, with safety factors",13,"All Y walls, plate alone",0.44279
+M5 Hector Mine YX part 2,latest,Shear walls,wall_shear_strength,Shear of the whole wall over its expected strength,13,Y12_Z48-51.8_X6-12,0.35725
+M5 Hector Mine YX part 2,latest,Shear walls,wall_shear_struts,Strain of the diagonal concrete over 0.0035,1,8924,0.26938
+M5 Hector Mine YX part 2,latest,Shear walls,wall_shear_bars,Strain of the horizontal bars over yield,3,9546,0.00853
+M5 Hector Mine YX part 2,latest,Shear walls,wall_shear_angle,Shear angle of the piers over 0.60 %,25,Y12_Z95.8-99.6_X6-12,0.03832
+M5 Hector Mine YX part 2,latest,Shear walls,wall_bars,Least horizontal steel over the steel in place,6,X6_Z20-22.5_X6-8,0.29842
+M5 Hector Mine YX part 2,latest,Steel plates,plate_strain,Vertical strain over the wall limits,1,X12_Z0-2.5_X6-8,0.18703
+M5 Hector Mine YX part 2,latest,Steel plates,plate_shear,"Shear, with safety factor",2,X12_Z4-6.5_X10-14,0.14187
+M5 Hector Mine YX part 2,latest,Coupling beams,coupling_turn,Rotation over the start of strength loss,4,471,0.0044
+M5 Hector Mine YX part 2,latest,Braces,brace_shortening,Shortening over the limit,25,1308,0.0
+M5 Hector Mine YX part 2,latest,Braces,brace_extension,Extension over the limit,25,1308,0.0
+M5 Hector Mine YX part 2,latest,Storeys,drift,Drift over 2.5 %,18,Y,0.17994
+M6 Hector Mine YX part 2,latest,Beams,beam_core,Strain of the confined concrete,12,296,0.11641
+M6 Hector Mine YX part 2,latest,Beams,beam_shear_expected,Shear and torsion over the real strength of the hoops,18,544,0.4939
+M6 Hector Mine YX part 2,latest,Columns,column_core,Strain of the confined concrete,1,960,0.0878
+M6 Hector Mine YX part 2,latest,Columns,both_axes_use,Bending in both directions with axial force over the confined strength,14,28,0.32277
+M6 Hector Mine YX part 2,latest,Columns,axial_use,Axial force over 0.80 P0,6,75,0.51379
+M6 Hector Mine YX part 2,latest,Columns,column_shear_expected,Shear over the real strength of the hoops,14,128,0.25053
+M6 Hector Mine YX part 2,latest,Joints,joint_shear,Shear over the strength of the joint concrete and its hoops,12,70 Y,0.24629
+M6 Hector Mine YX part 2,latest,Shear walls,wall_core,Strain of the confined wall ends,1,8922,0.14643
+M6 Hector Mine YX part 2,latest,Shear walls,wall_aci_concrete,Vertical concrete strain over 0.005,1,8924,0.19102
+M6 Hector Mine YX part 2,latest,Shear walls,wall_aci_bars,Vertical bar strain over 0.01,1,6478,0.08792
+M6 Hector Mine YX part 2,latest,Shear walls,wall_shear_pier,"Shear of one pier, plate alone, with safety factors",25,"Y12_Z95.8-99.6_X6-12, plate alone",0.39951
+M6 Hector Mine YX part 2,latest,Shear walls,wall_concrete_share,Residual shear in RC and jamb links over the RC reference,6,X12_Z20-22.5_X16-18,0.40916
+M6 Hector Mine YX part 2,latest,Shear walls,wall_shear_storey,"Shear of all walls of one direction, with safety factors",25,"All Y walls, plate alone",0.31116
+M6 Hector Mine YX part 2,latest,Shear walls,wall_shear_strength,Shear of the whole wall over its expected strength,25,Y12_Z95.8-99.6_X6-12,0.27659
+M6 Hector Mine YX part 2,latest,Shear walls,wall_shear_struts,Strain of the diagonal concrete over 0.0035,1,8924,0.27282
+M6 Hector Mine YX part 2,latest,Shear walls,wall_shear_bars,Strain of the horizontal bars over yield,6,9504,0.01126
+M6 Hector Mine YX part 2,latest,Shear walls,wall_shear_angle,Shear angle of the piers over 0.60 %,6,X12_Z20-22.5_X6-8,0.03776
+M6 Hector Mine YX part 2,latest,Shear walls,wall_bars,Least horizontal steel over the steel in place,6,X6_Z20-22.5_X6-8,0.29842
+M6 Hector Mine YX part 2,latest,Steel plates,plate_strain,Vertical strain over the wall limits,1,X12_Z0-2.5_X6-8,0.18955
+M6 Hector Mine YX part 2,latest,Steel plates,plate_shear,"Shear, with safety factor",6,X12_Z20-22.5_X6-8,0.15765
+M6 Hector Mine YX part 2,latest,Coupling beams,coupling_turn,Rotation over the start of strength loss,4,471,0.00438
+M6 Hector Mine YX part 2,latest,Braces,brace_shortening,Shortening over the limit,25,1308,0.0
+M6 Hector Mine YX part 2,latest,Braces,brace_extension,Extension over the limit,25,1308,0.0
+M6 Hector Mine YX part 2,latest,Dampers,damper_force,"Force over the rating, with margins",13,Y,0.53122
+M6 Hector Mine YX part 2,latest,Dampers,damper_stroke,"Stroke over the rating, with margins",13,Y,0.19315
+M6 Hector Mine YX part 2,latest,Storeys,drift,Drift over 2.5 %,17,Y,0.18661
+M0 Hector Mine XY,latest,Beams,beam_core,Strain of the confined concrete,17,536,0.26349
+M0 Hector Mine XY,latest,Beams,beam_shear_expected,Shear and torsion over the real strength of the hoops,18,316,0.64476
+M0 Hector Mine XY,latest,Columns,column_core,Strain of the confined concrete,25,194,0.14577
+M0 Hector Mine XY,latest,Columns,both_axes_use,Bending in both directions with axial force over the confined strength,25,194,0.68301
+M0 Hector Mine XY,latest,Columns,axial_use,Axial force over 0.80 P0,6,75,0.55166
+M0 Hector Mine XY,latest,Columns,column_shear_expected,Shear over the real strength of the hoops,25,194,0.42226
+M0 Hector Mine XY,latest,Joints,joint_shear,Shear over the strength of the joint concrete and its hoops,12,130 X,0.3542
+M0 Hector Mine XY,latest,Shear walls,wall_core,Strain of the confined wall ends,1,8922,0.23432
+M0 Hector Mine XY,latest,Shear walls,wall_aci_concrete,Vertical concrete strain over 0.005,1,8262,0.33488
+M0 Hector Mine XY,latest,Shear walls,wall_aci_bars,Vertical bar strain over 0.01,1,8912,0.16834
+M0 Hector Mine XY,latest,Shear walls,wall_shear_pier,"Shear of one pier, plate alone, with safety factors",6,"Y12_Z20-24_X6-12, plate alone",0.57894
+M0 Hector Mine XY,latest,Shear walls,wall_concrete_share,Residual shear in RC and jamb links over the RC reference,2,X6_Z4-6.5_X10-14,0.64827
+M0 Hector Mine XY,latest,Shear walls,wall_shear_storey,"Shear of all walls of one direction, with safety factors",6,"All Y walls, plate alone",0.45477
+M0 Hector Mine XY,latest,Shear walls,wall_shear_strength,Shear of the whole wall over its expected strength,6,Y12_Z20-24_X6-12,0.4008
+M0 Hector Mine XY,latest,Shear walls,wall_shear_struts,Strain of the diagonal concrete over 0.0035,1,8262,0.47735
+M0 Hector Mine XY,latest,Shear walls,wall_shear_bars,Strain of the horizontal bars over yield,6,9504,0.02897
+M0 Hector Mine XY,latest,Shear walls,wall_shear_angle,Shear angle of the piers over 0.60 %,6,Y6_Z20-24_X6-12,0.06754
+M0 Hector Mine XY,latest,Shear walls,wall_bars,Least horizontal steel over the steel in place,6,X6_Z20-22.5_X6-8,0.29842
+M0 Hector Mine XY,latest,Steel plates,plate_strain,Vertical strain over the wall limits,1,X6_Z0-2.5_X10-14,0.33097
+M0 Hector Mine XY,latest,Steel plates,plate_shear,"Shear, with safety factor",2,X12_Z4-6.5_X10-14,0.22917
+M0 Hector Mine XY,latest,Coupling beams,coupling_turn,Rotation over the start of strength loss,3,845,0.07918
+M0 Hector Mine XY,latest,Storeys,drift,Drift over 2.5 %,20,Y,0.34578
+M1 Hector Mine XY,latest,Beams,beam_core,Strain of the confined concrete,13,295,0.22284
+M1 Hector Mine XY,latest,Beams,beam_shear_expected,Shear and torsion over the real strength of the hoops,18,544,0.62037
+M1 Hector Mine XY,latest,Columns,column_core,Strain of the confined concrete,1,80,0.14416
+M1 Hector Mine XY,latest,Columns,both_axes_use,Bending in both directions with axial force over the confined strength,25,194,0.66388
+M1 Hector Mine XY,latest,Columns,axial_use,Axial force over 0.80 P0,6,115,0.64601
+M1 Hector Mine XY,latest,Columns,column_shear_expected,Shear over the real strength of the hoops,25,194,0.41225
+M1 Hector Mine XY,latest,Joints,joint_shear,Shear over the strength of the joint concrete and its hoops,12,130 X,0.33095
+M1 Hector Mine XY,latest,Shear walls,wall_core,Strain of the confined wall ends,1,8922,0.24231
+M1 Hector Mine XY,latest,Shear walls,wall_aci_concrete,Vertical concrete strain over 0.005,1,8262,0.33715
+M1 Hector Mine XY,latest,Shear walls,wall_aci_bars,Vertical bar strain over 0.01,1,8912,0.17014
+M1 Hector Mine XY,latest,Shear walls,wall_shear_pier,"Shear of one pier, plate alone, with safety factors",6,"Y12_Z20-24_X6-12, plate alone",0.6189
+M1 Hector Mine XY,latest,Shear walls,wall_concrete_share,Residual shear in RC and jamb links over the RC reference,2,X6_Z4-6.5_X10-14,0.64351
+M1 Hector Mine XY,latest,Shear walls,wall_shear_storey,"Shear of all walls of one direction, with safety factors",6,"All Y walls, plate alone",0.49427
+M1 Hector Mine XY,latest,Shear walls,wall_shear_strength,Shear of the whole wall over its expected strength,6,Y12_Z20-24_X6-12,0.42847
+M1 Hector Mine XY,latest,Shear walls,wall_shear_struts,Strain of the diagonal concrete over 0.0035,1,8262,0.48054
+M1 Hector Mine XY,latest,Shear walls,wall_shear_bars,Strain of the horizontal bars over yield,6,9504,0.02511
+M1 Hector Mine XY,latest,Shear walls,wall_shear_angle,Shear angle of the piers over 0.60 %,6,Y6_Z20-24_X6-12,0.0712
+M1 Hector Mine XY,latest,Shear walls,wall_bars,Least horizontal steel over the steel in place,6,X6_Z20-22.5_X6-8,0.29842
+M1 Hector Mine XY,latest,Steel plates,plate_strain,Vertical strain over the wall limits,1,X6_Z0-2.5_X10-14,0.333
+M1 Hector Mine XY,latest,Steel plates,plate_shear,"Shear, with safety factor",2,X12_Z4-6.5_X10-14,0.22904
+M1 Hector Mine XY,latest,Coupling beams,coupling_turn,Rotation over the start of strength loss,3,845,0.08022
+M1 Hector Mine XY,latest,Braces,brace_shortening,Shortening over the limit,13,1235,0.24582
+M1 Hector Mine XY,latest,Braces,brace_extension,Extension over the limit,13,1234,0.00265
+M1 Hector Mine XY,latest,Storeys,drift,Drift over 2.5 %,20,Y,0.36139
+M2 Hector Mine XY,latest,Beams,beam_core,Strain of the confined concrete,16,292,0.23905
+M2 Hector Mine XY,latest,Beams,beam_shear_expected,Shear and torsion over the real strength of the hoops,18,316,0.6419
+M2 Hector Mine XY,latest,Columns,column_core,Strain of the confined concrete,25,194,0.14374
+M2 Hector Mine XY,latest,Columns,both_axes_use,Bending in both directions with axial force over the confined strength,25,194,0.6771
+M2 Hector Mine XY,latest,Columns,axial_use,Axial force over 0.80 P0,6,75,0.5666
+M2 Hector Mine XY,latest,Columns,column_shear_expected,Shear over the real strength of the hoops,25,194,0.41843
+M2 Hector Mine XY,latest,Joints,joint_shear,Shear over the strength of the joint concrete and its hoops,12,130 X,0.35116
+M2 Hector Mine XY,latest,Shear walls,wall_core,Strain of the confined wall ends,1,8922,0.23453
+M2 Hector Mine XY,latest,Shear walls,wall_aci_concrete,Vertical concrete strain over 0.005,1,8262,0.33259
+M2 Hector Mine XY,latest,Shear walls,wall_aci_bars,Vertical bar strain over 0.01,1,8912,0.16674
+M2 Hector Mine XY,latest,Shear walls,wall_shear_pier,"Shear of one pier, plate alone, with safety factors",6,"Y12_Z20-24_X6-12, plate alone",0.585
+M2 Hector Mine XY,latest,Shear walls,wall_concrete_share,Residual shear in RC and jamb links over the RC reference,2,X6_Z4-6.5_X10-14,0.64405
+M2 Hector Mine XY,latest,Shear walls,wall_shear_storey,"Shear of all walls of one direction, with safety factors",6,"All Y walls, plate alone",0.46179
+M2 Hector Mine XY,latest,Shear walls,wall_shear_strength,Shear of the whole wall over its expected strength,6,Y12_Z20-24_X6-12,0.405
+M2 Hector Mine XY,latest,Shear walls,wall_shear_struts,Strain of the diagonal concrete over 0.0035,1,8262,0.47353
+M2 Hector Mine XY,latest,Shear walls,wall_shear_bars,Strain of the horizontal bars over yield,6,9504,0.02815
+M2 Hector Mine XY,latest,Shear walls,wall_shear_angle,Shear angle of the piers over 0.60 %,6,Y6_Z20-24_X6-12,0.06861
+M2 Hector Mine XY,latest,Shear walls,wall_bars,Least horizontal steel over the steel in place,6,X6_Z20-22.5_X6-8,0.29842
+M2 Hector Mine XY,latest,Steel plates,plate_strain,Vertical strain over the wall limits,1,X6_Z0-2.5_X10-14,0.32854
+M2 Hector Mine XY,latest,Steel plates,plate_shear,"Shear, with safety factor",2,X12_Z4-6.5_X10-14,0.22763
+M2 Hector Mine XY,latest,Coupling beams,coupling_turn,Rotation over the start of strength loss,3,845,0.07414
+M2 Hector Mine XY,latest,Dampers,damper_force,"Force over the rating, with margins",13,X,0.8049
+M2 Hector Mine XY,latest,Dampers,damper_stroke,"Stroke over the rating, with margins",13,Y,0.29452
+M2 Hector Mine XY,latest,Storeys,drift,Drift over 2.5 %,20,Y,0.34461
+M3 Hector Mine XY,latest,Beams,beam_core,Strain of the confined concrete,9,730,0.21046
+M3 Hector Mine XY,latest,Beams,beam_shear_expected,Shear and torsion over the real strength of the hoops,18,544,0.61995
+M3 Hector Mine XY,latest,Columns,column_core,Strain of the confined concrete,1,80,0.14926
+M3 Hector Mine XY,latest,Columns,both_axes_use,Bending in both directions with axial force over the confined strength,25,199,0.61966
+M3 Hector Mine XY,latest,Columns,axial_use,Axial force over 0.80 P0,6,75,0.65152
+M3 Hector Mine XY,latest,Columns,column_shear_expected,Shear over the real strength of the hoops,25,194,0.3952
+M3 Hector Mine XY,latest,Joints,joint_shear,Shear over the strength of the joint concrete and its hoops,13,69 Y,0.33991
+M3 Hector Mine XY,latest,Shear walls,wall_core,Strain of the confined wall ends,1,8922,0.24826
+M3 Hector Mine XY,latest,Shear walls,wall_aci_concrete,Vertical concrete strain over 0.005,1,8262,0.33759
+M3 Hector Mine XY,latest,Shear walls,wall_aci_bars,Vertical bar strain over 0.01,1,8262,0.17564
+M3 Hector Mine XY,latest,Shear walls,wall_shear_pier,"Shear of one pier, plate alone, with safety factors",13,"Y12_Z48-51.8_X6-12, plate alone",0.65403
+M3 Hector Mine XY,latest,Shear walls,wall_concrete_share,Residual shear in RC and jamb links over the RC reference,2,X6_Z4-6.5_X10-14,0.63971
+M3 Hector Mine XY,latest,Shear walls,wall_shear_storey,"Shear of all walls of one direction, with safety factors",13,"All Y walls, plate alone",0.53702
+M3 Hector Mine XY,latest,Shear walls,wall_shear_strength,Shear of the whole wall over its expected strength,13,Y12_Z48-51.8_X6-12,0.45279
+M3 Hector Mine XY,latest,Shear walls,wall_shear_struts,Strain of the diagonal concrete over 0.0035,1,8924,0.48313
+M3 Hector Mine XY,latest,Shear walls,wall_shear_bars,Strain of the horizontal bars over yield,6,9504,0.02251
+M3 Hector Mine XY,latest,Shear walls,wall_shear_angle,Shear angle of the piers over 0.60 %,13,Y12_Z48-51.8_X6-12,0.07808
+M3 Hector Mine XY,latest,Shear walls,wall_bars,Least horizontal steel over the steel in place,6,X6_Z20-22.5_X6-8,0.29842
+M3 Hector Mine XY,latest,Steel plates,plate_strain,Vertical strain over the wall limits,1,X6_Z0-2.5_X10-14,0.33397
+M3 Hector Mine XY,latest,Steel plates,plate_shear,"Shear, with safety factor",2,X6_Z4-6.5_X10-14,0.2276
+M3 Hector Mine XY,latest,Coupling beams,coupling_turn,Rotation over the start of strength loss,3,845,0.07956
+M3 Hector Mine XY,latest,Braces,brace_shortening,Shortening over the limit,13,1235,0.19223
+M3 Hector Mine XY,latest,Braces,brace_extension,Extension over the limit,13,851,0.0
+M3 Hector Mine XY,latest,Storeys,drift,Drift over 2.5 %,20,Y,0.36063
+M4 Hector Mine XY,latest,Beams,beam_core,Strain of the confined concrete,9,734,0.21861
+M4 Hector Mine XY,latest,Beams,beam_shear_expected,Shear and torsion over the real strength of the hoops,18,316,0.6214
+M4 Hector Mine XY,latest,Columns,column_core,Strain of the confined concrete,1,1035,0.14037
+M4 Hector Mine XY,latest,Columns,both_axes_use,Bending in both directions with axial force over the confined strength,25,249,0.61257
+M4 Hector Mine XY,latest,Columns,axial_use,Axial force over 0.80 P0,2,959,0.62281
+M4 Hector Mine XY,latest,Columns,column_shear_expected,Shear over the real strength of the hoops,25,194,0.39923
+M4 Hector Mine XY,latest,Joints,joint_shear,Shear over the strength of the joint concrete and its hoops,13,973 Y,0.32215
+M4 Hector Mine XY,latest,Shear walls,wall_core,Strain of the confined wall ends,1,8922,0.24191
+M4 Hector Mine XY,latest,Shear walls,wall_aci_concrete,Vertical concrete strain over 0.005,1,8262,0.33732
+M4 Hector Mine XY,latest,Shear walls,wall_aci_bars,Vertical bar strain over 0.01,1,8912,0.16879
+M4 Hector Mine XY,latest,Shear walls,wall_shear_pier,"Shear of one pier, plate alone, with safety factors",6,"Y12_Z20-24_X6-12, plate alone",0.60162
+M4 Hector Mine XY,latest,Shear walls,wall_concrete_share,Residual shear in RC and jamb links over the RC reference,2,X6_Z4-6.5_X10-14,0.64334
+M4 Hector Mine XY,latest,Shear walls,wall_shear_storey,"Shear of all walls of one direction, with safety factors",6,"All Y walls, plate alone",0.48002
+M4 Hector Mine XY,latest,Shear walls,wall_shear_strength,Shear of the whole wall over its expected strength,6,Y12_Z20-24_X6-12,0.41651
+M4 Hector Mine XY,latest,Shear walls,wall_shear_struts,Strain of the diagonal concrete over 0.0035,1,8262,0.4801
+M4 Hector Mine XY,latest,Shear walls,wall_shear_bars,Strain of the horizontal bars over yield,6,9504,0.02453
+M4 Hector Mine XY,latest,Shear walls,wall_shear_angle,Shear angle of the piers over 0.60 %,6,Y6_Z20-24_X6-12,0.07426
+M4 Hector Mine XY,latest,Shear walls,wall_bars,Least horizontal steel over the steel in place,6,X6_Z20-22.5_X6-8,0.29842
+M4 Hector Mine XY,latest,Steel plates,plate_strain,Vertical strain over the wall limits,1,X6_Z0-2.5_X10-14,0.33337
+M4 Hector Mine XY,latest,Steel plates,plate_shear,"Shear, with safety factor",2,X12_Z4-6.5_X10-14,0.22644
+M4 Hector Mine XY,latest,Coupling beams,coupling_turn,Rotation over the start of strength loss,3,845,0.07681
+M4 Hector Mine XY,latest,Braces,brace_shortening,Shortening over the limit,13,1289,0.08571
+M4 Hector Mine XY,latest,Braces,brace_extension,Extension over the limit,13,851,0.0
+M4 Hector Mine XY,latest,Dampers,damper_force,"Force over the rating, with margins",13,X,0.75669
+M4 Hector Mine XY,latest,Dampers,damper_stroke,"Stroke over the rating, with margins",13,Y,0.2727
+M4 Hector Mine XY,latest,Storeys,drift,Drift over 2.5 %,20,Y,0.35145
 M0 Loma Prieta XY,earlier,Beams,beam_core,Strain of the confined concrete,13,321,0.38644
 M0 Loma Prieta XY,earlier,Beams,beam_shear_expected,Shear and torsion over the real strength of the hoops,22,469,0.70604
 M0 Loma Prieta XY,earlier,Columns,column_core,Strain of the confined concrete,25,193,0.14695
@@ -895,49 +1283,3 @@ M6 Gorkha XY,earlier,Braces,brace_extension,Extension over the limit,25,1308,0.0
 M6 Gorkha XY,earlier,Dampers,damper_force,"Force over the rating, with margins",25,Y,0.81612
 M6 Gorkha XY,earlier,Dampers,damper_stroke,"Stroke over the rating, with margins",13,Y,0.31235
 M6 Gorkha XY,earlier,Storeys,drift,Drift over 2.5 %,19,Y,0.37095
-M2 Hector Mine YX,latest,Beams,beam_core,Strain of the confined concrete,9,730,0.23731
-M2 Hector Mine YX,latest,Beams,beam_shear_expected,Shear and torsion over the real strength of the hoops,17,539,0.61845
-M2 Hector Mine YX,latest,Columns,column_core,Strain of the confined concrete,1,1170,0.13756
-M2 Hector Mine YX,latest,Columns,both_axes_use,Bending in both directions with axial force over the confined strength,25,194,0.64798
-M2 Hector Mine YX,latest,Columns,axial_use,Axial force over 0.80 P0,2,1054,0.53403
-M2 Hector Mine YX,latest,Columns,column_shear_expected,Shear over the real strength of the hoops,13,9,0.38484
-M2 Hector Mine YX,latest,Joints,joint_shear,Shear over the strength of the joint concrete and its hoops,12,10 X,0.36474
-M2 Hector Mine YX,latest,Shear walls,wall_core,Strain of the confined wall ends,1,8922,0.22942
-M2 Hector Mine YX,latest,Shear walls,wall_aci_concrete,Vertical concrete strain over 0.005,1,8262,0.32774
-M2 Hector Mine YX,latest,Shear walls,wall_aci_bars,Vertical bar strain over 0.01,1,8262,0.16049
-M2 Hector Mine YX,latest,Shear walls,wall_shear_pier,"Shear of one pier, plate alone, with safety factors",6,"X12_Z20-22.5_X16-18, plate alone",0.54522
-M2 Hector Mine YX,latest,Shear walls,wall_concrete_share,Residual shear in RC and jamb links over the RC reference,2,X6_Z4-6.5_X10-14,0.69711
-M2 Hector Mine YX,latest,Shear walls,wall_shear_storey,"Shear of all walls of one direction, with safety factors",6,"All X walls, plate alone",0.47673
-M2 Hector Mine YX,latest,Shear walls,wall_shear_strength,Shear of the whole wall over its expected strength,6,Y12_Z20-24_X6-12,0.35928
-M2 Hector Mine YX,latest,Shear walls,wall_shear_struts,Strain of the diagonal concrete over 0.0035,1,8912,0.46205
-M2 Hector Mine YX,latest,Shear walls,wall_shear_bars,Strain of the horizontal bars over yield,6,7876,0.02343
-M2 Hector Mine YX,latest,Shear walls,wall_shear_angle,Shear angle of the piers over 0.60 %,6,X6_Z20-22.5_X6-8,0.06645
-M2 Hector Mine YX,latest,Shear walls,wall_bars,Least horizontal steel over the steel in place,6,X6_Z20-22.5_X6-8,0.29842
-M2 Hector Mine YX,latest,Steel plates,plate_strain,Vertical strain over the wall limits,1,X6_Z0-2.5_X10-14,0.32265
-M2 Hector Mine YX,latest,Steel plates,plate_shear,"Shear, with safety factor",6,X6_Z20-22.5_X6-8,0.24022
-M2 Hector Mine YX,latest,Coupling beams,coupling_turn,Rotation over the start of strength loss,4,844,0.21928
-M2 Hector Mine YX,latest,Dampers,damper_force,"Force over the rating, with margins",13,X,0.82374
-M2 Hector Mine YX,latest,Dampers,damper_stroke,"Stroke over the rating, with margins",13,X,0.25273
-M2 Hector Mine YX,latest,Storeys,drift,Drift over 2.5 %,20,Y,0.24182
-M0 Hector Mine YX part 2,latest,Beams,beam_core,Strain of the confined concrete,12,296,0.15839
-M0 Hector Mine YX part 2,latest,Beams,beam_shear_expected,Shear and torsion over the real strength of the hoops,18,544,0.54848
-M0 Hector Mine YX part 2,latest,Columns,column_core,Strain of the confined concrete,1,80,0.08917
-M0 Hector Mine YX part 2,latest,Columns,both_axes_use,Bending in both directions with axial force over the confined strength,25,196,0.48314
-M0 Hector Mine YX part 2,latest,Columns,axial_use,Axial force over 0.80 P0,4,117,0.51845
-M0 Hector Mine YX part 2,latest,Columns,column_shear_expected,Shear over the real strength of the hoops,13,29,0.34157
-M0 Hector Mine YX part 2,latest,Joints,joint_shear,Shear over the strength of the joint concrete and its hoops,12,30 Y,0.29708
-M0 Hector Mine YX part 2,latest,Shear walls,wall_core,Strain of the confined wall ends,1,8922,0.15504
-M0 Hector Mine YX part 2,latest,Shear walls,wall_aci_concrete,Vertical concrete strain over 0.005,1,8924,0.20181
-M0 Hector Mine YX part 2,latest,Shear walls,wall_aci_bars,Vertical bar strain over 0.01,1,6478,0.09497
-M0 Hector Mine YX part 2,latest,Shear walls,wall_shear_pier,"Shear of one pier, plate alone, with safety factors",6,"X12_Z20-22.5_X16-18, plate alone",0.35303
-M0 Hector Mine YX part 2,latest,Shear walls,wall_concrete_share,Residual shear in RC and jamb links over the RC reference,6,X12_Z20-22.5_X16-18,0.41569
-M0 Hector Mine YX part 2,latest,Shear walls,wall_shear_storey,"Shear of all walls of one direction, with safety factors",6,"All X walls, plate alone",0.3063
-M0 Hector Mine YX part 2,latest,Shear walls,wall_shear_strength,Shear of the whole wall over its expected strength,6,Y12_Z20-24_X6-12,0.22945
-M0 Hector Mine YX part 2,latest,Shear walls,wall_shear_struts,Strain of the diagonal concrete over 0.0035,1,8924,0.28823
-M0 Hector Mine YX part 2,latest,Shear walls,wall_shear_bars,Strain of the horizontal bars over yield,6,9166,0.01286
-M0 Hector Mine YX part 2,latest,Shear walls,wall_shear_angle,Shear angle of the piers over 0.60 %,6,X12_Z20-22.5_X6-8,0.04455
-M0 Hector Mine YX part 2,latest,Shear walls,wall_bars,Least horizontal steel over the steel in place,6,X6_Z20-22.5_X6-8,0.29842
-M0 Hector Mine YX part 2,latest,Steel plates,plate_strain,Vertical strain over the wall limits,1,X12_Z0-2.5_X6-8,0.20034
-M0 Hector Mine YX part 2,latest,Steel plates,plate_shear,"Shear, with safety factor",6,X12_Z20-22.5_X6-8,0.17279
-M0 Hector Mine YX part 2,latest,Coupling beams,coupling_turn,Rotation over the start of strength loss,4,594,0.00444
-M0 Hector Mine YX part 2,latest,Storeys,drift,Drift over 2.5 %,17,Y,0.20857

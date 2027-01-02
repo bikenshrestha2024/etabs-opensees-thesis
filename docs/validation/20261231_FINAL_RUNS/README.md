@@ -277,3 +277,5 @@ The publisher does these steps by itself, about three minutes after a run ends:
 2. New results page, table and decision about the sizes. The form reads them again without a restart.
 3. Page, tables, figures and reports to GitHub, and the ZIP to the release.
 4. The same files into the program folder that the form uses.
+
+Runs from Kobe on use the [paired bars](../20270102_PAIR_BARS/README.md). That page also gives the rule and the deciding check of the five comparisons above 1. `linear_methods.py` reads the paired bars since 2 January 2027.

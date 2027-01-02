@@ -31,6 +31,7 @@ PATHS = {"output_dir", "live_control_folder", "wall_boundary_manifest", "reinfor
 OWN = {"expected_model_sha256", "expected_reinforcement_sha256", "expected_boundary_sha256", "coupling_beam_demand_sha256"}
 MOTION = {"pair_id", "orientations", "record_start_s", "duration_s"}      # checked against the job
 SECOND_BARS = "Line_Bars"                               # new bars of the same building beside the first set, see nonlinear_setup.setup_second
+PAIR_BARS = "Pair_Bars"                                 # third set, only for the earthquakes named in its setup file, see nonlinear_setup.setup_pairs
 PRESENT = "Study42/Trials/Runs/L5R40_M5_Kocaeli_YX_ULS_1/Identity.json"    # settings of the present M5 building
 
 
@@ -38,10 +39,21 @@ class Prepared(BaseException):
     """Ends a preparation at the door of the solver."""
 
 
-def bar_folder(root):
-    """The folder with the adapter, the bars and the setup file of new runs. The second set counts once its Setup.json is written."""
+def bar_folder(root, event=None):
+    """The folder with the adapter, the bars and the setup file of new runs. A later set counts once its Setup.json is written.
+
+    The third set serves the earthquakes that had no run when it was made, so M0 to M6 of one earthquake keep the same bars.
+    """
+    third = Path(root) / PAIR_BARS / "Setup.json"
+    if third.is_file() and (event is None or event in read(third)["events"]):
+        return third.parent
     second = Path(root) / SECOND_BARS
     return second if (second / "Setup.json").is_file() else Path(root)
+
+
+def store(root, proof):
+    """Where a run and its preparation lie. A proof run repeats a finished interval with the third set of bars and stays apart from the queue."""
+    return Path(root) / "Proof" if proof else Path(root)
 
 
 def own_recorders(root):
@@ -133,12 +145,12 @@ def motions(outputs, job):
     return pair
 
 
-def execute(outputs, job, pair, target, dry, place="Nonlinear"):
+def execute(outputs, job, pair, target, dry, place="Nonlinear", held=None):
     root, name = outputs / BASE / place, job["layout"]
     from matched_sections import runtime
     from wall_cuts import step_cuts
 
-    held = bar_folder(root)
+    held = held or bar_folder(root, job["plan"]["event"])
     plan, bars = job["plan"], held / "Bars" / (name if place != "Nonlinear" else "")
     axis = plan["orientation"]
     prepared = read(outputs / PRESENT)
@@ -190,7 +202,7 @@ def execute(outputs, job, pair, target, dry, place="Nonlinear"):
             print("Every setting equals the present building.", job["id"], flush=True)
             if dry:
                 raise Prepared
-            assert identity == read(root / "Prepared" / job["id"] / "Identity.json")
+            assert identity == read(target.parents[1] / "Prepared" / job["id"] / "Identity.json")
             batch_execution.use_fast_cores(os.getpid())                 # as the queue does
             with ExitStack() as stack:
                 def capture(piers, t, *, shared=None):
@@ -260,6 +272,7 @@ def main():
     p.add_argument("--layout", default="M5", choices=[f"M{i}" for i in range(7)])
     p.add_argument("--place", default="Nonlinear", choices=("Nonlinear", "Nonlinear_M0_M6"))
     p.add_argument("--run", action="store_true")
+    p.add_argument("--proof", action="store_true", help="repeat a finished interval with the third set of bars, in the folder Proof")
     p.add_argument("--log", type=Path, help="file for all output, for a run without a window")
     p.add_argument("--launcher", action="store_true", help="only write the file that starts the run without a command window")
     a = p.parse_args()
@@ -276,16 +289,17 @@ def main():
     os.environ.update({k: "1" for k in ("MKL_NUM_THREADS", "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMEXPR_NUM_THREADS")}, MKL_THREADING_LAYER="SEQUENTIAL", OPENSEES_LINTEL_FY_MPA="550",
                       **{k: str(scratch) for k in ("MPLCONFIGDIR", "TEMP", "TMP", "TMPDIR")})
     psutil.Process().nice(psutil.BELOW_NORMAL_PRIORITY_CLASS if a.run else psutil.IDLE_PRIORITY_CLASS)
-    sys.path[:0] = [str(bar_folder(root) / "Adapter"), str(root)]
+    held = root / PAIR_BARS if a.proof else bar_folder(root, a.event)
+    sys.path[:0] = [str(held / "Adapter"), str(root)]
     name = f"L5R40_{a.layout}_{a.event.replace(' ', '-')}_{a.orientation}_ULS_{a.part}"
-    job = trial_job(next(j for j in read(outputs / "Study42/Trials/Matrix.json") if j["id"] == name), read(bar_folder(root) / "Setup.json"), a.layout)
-    target = root / ("Runs" if a.run else "Prepared") / job["id"]
+    job = trial_job(next(j for j in read(outputs / "Study42/Trials/Matrix.json") if j["id"] == name), read(held / "Setup.json"), a.layout)
+    target = store(root, a.proof) / ("Runs" if a.run else "Prepared") / job["id"]
     assert not target.exists(), f"{target.name} exists already."
     room = free()
     print("Free GiB", {k: round(v, 1) for k, v in room.items()}, flush=True)
     if a.run and any(room[k] < v for k, v in FREE.items()):
         raise SystemExit("Too little free memory or disk space. Nothing was started.")
-    execute(outputs, job, motions(outputs, job), target, not a.run, a.place)
+    execute(outputs, job, motions(outputs, job), target, not a.run, a.place, held)
 
 
 if __name__ == "__main__":

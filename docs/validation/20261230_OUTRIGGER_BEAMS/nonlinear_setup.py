@@ -7,10 +7,12 @@ Every other beam, column, wall and coupling beam keeps the bars of the present b
     python -B docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_setup.py <outputs folder> --all <folder with M0 to M6 and Tables>
     python -B docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_setup.py <outputs folder> --final <folder with M0 to M6 and Tables>
     python -B docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_setup.py <outputs folder> --second <folder with M0 to M6 and Tables>
+    python -B docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_setup.py <outputs folder> --pairs <folder with M0 to M6 and Tables>
 
 The second form prepares all seven layouts with one set of bars in the folder Nonlinear_M0_M6. Every member must pass in every layout first.
 The third form does the same for the final sizes (Trial 3) and gives the folder its own copy of the solver code of this repository.
 The fourth form puts a second set of bars for the same building into the folder ``Line_Bars`` of the queue. New runs take it, and older runs keep the first set.
+The fifth form does the same with a third set in ``Pair_Bars``. Only earthquakes without any run take it, so M0 to M6 of one earthquake keep the same bars.
 Its Setup.json is written last, after check_adapter.py compared the bars of all seven models with the tables.
 [REF NBC105-2025 Annex A 4.1.2-4.1.3, printed pp. 60-64; IS 456:2000 26.3.2; docs/validation/20261229_REVIEW42/Adapter/README.md; README.md beside this file]
 """
@@ -31,6 +33,7 @@ STUDY, BASE, STOREYS_55 = "OutriggerBeamsT1", "OutriggerBeams/T1", 5
 COVER, HOOP_ALLOWANCE = 25., 16.                 # as in components.nbc105.reinforcement_design
 PINNED = "OpenSees_Complete_Model_Data_V118.json", "OpenSees_Complete_Model_Config_V118.json"
 ALL = "Nonlinear_M0_M6"
+CHECK_GIB = 2.                                   # free memory for each model that is built at the same time
 CHECKED = "beams_present_bars", "columns_present_bars", "walls_present_bars", "coupling_beams_present_bars", "braces"
 FINAL = "OutriggerBeamsT3", "OutriggerBeams/T3"  # the final sizes, docs/validation/20261230_FINAL_SIZES
 
@@ -293,17 +296,31 @@ def checked_bars(outputs, here, layout):
                             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf8", creationflags=0x08000000 if os.name == "nt" else 0)
 
 
-def setup_second(outputs, results):
+def new_events(root):
+    """The earthquakes of the queue without a started run, in the order of the queue."""
+    runs = json.loads((root / "Queue.json").read_bytes())["runs"]
+    begun = {r["event"] for r in runs if r["state"] not in ("WAITING", "REMOVED")}
+    return [e for e in dict.fromkeys(r["event"] for r in runs) if e not in begun]
+
+
+def setup_pairs(outputs, results):
+    """The third set of bars, for the earthquakes that have no run yet."""
+    import nonlinear_run
+
+    return setup_second(outputs, results, nonlinear_run.PAIR_BARS, dict(events=new_events(outputs / BASE / ALL)))
+
+
+def setup_second(outputs, results, place=None, more=None):
     """New bars for the building of the queue. Every member must pass with them in every layout, and the models, the solver and the settings stay."""
     import nonlinear_run
 
     trial, label, layouts = outputs / BASE, STUDY[-2:], [f"M{i}" for i in range(7)]
     root = trial / ALL
-    here = root / nonlinear_run.SECOND_BARS
+    here = root / (place or nonlinear_run.SECOND_BARS)
     if not (root / "Setup.json").is_file():
         raise ValueError("The first set of bars is missing.")
     if here.exists():
-        raise ValueError("The second set of bars exists already.")
+        raise ValueError(f"The set of bars in {here.name} exists already.")
     first = json.loads((root / "Setup.json").read_bytes())
     designs = {m: json.loads((results / m / f"{label}_{m}_AISC.json").read_bytes()) for m in layouts}
     all_pass(designs)
@@ -327,12 +344,13 @@ def setup_second(outputs, results):
     (here / "Bars").mkdir()
     for m in layouts:
         shutil.copyfile(results / m / f"{label}_{m}_AISC.json", here / "Linear" / f"{label}_{m}_AISC.json")
-    for m, check in [(m, checked_bars(outputs, here, m)) for m in layouts]:
+    at_once = max(1, min(len(layouts), int(nonlinear_run.free()["ram"] // CHECK_GIB)))              # other runs may be at work
+    for m, check in (pair for k in range(0, len(layouts), at_once) for pair in [(m, checked_bars(outputs, here, m)) for m in layouts[k:k + at_once]]):
         said, _ = check.communicate()
         print(said.strip()[-300:], flush=True)
         if check.returncode or not (here / "Bars" / m / "Verified.json").is_file():
             raise ValueError(f"{m}: the bars of the model differ from the table.")
-    result = dict(first, frame_sha256=frame_hash, table_sha256=table_hash, design_sha256={m: sha(here / "Linear" / f"{label}_{m}_AISC.json") for m in layouts})
+    result = dict(first, frame_sha256=frame_hash, table_sha256=table_hash, design_sha256={m: sha(here / "Linear" / f"{label}_{m}_AISC.json") for m in layouts}, **(more or {}))
     (here / "Setup.json").write_text(json.dumps(result, indent=2) + "\n", "utf8", newline="")
     return result
 
@@ -366,7 +384,7 @@ def setup(outputs, design_file):
 
 
 if __name__ == "__main__":
-    whole = {"--all": setup_all, "--final": setup_all, "--second": setup_second}.get(sys.argv[2], setup)
-    if sys.argv[2] in ("--final", "--second"):
+    whole = {"--all": setup_all, "--final": setup_all, "--second": setup_second, "--pairs": setup_pairs}.get(sys.argv[2], setup)
+    if sys.argv[2] in ("--final", "--second", "--pairs"):
         use_final()
     print(json.dumps(whole(Path(sys.argv[1]).resolve(), Path(sys.argv[-1]).resolve())))

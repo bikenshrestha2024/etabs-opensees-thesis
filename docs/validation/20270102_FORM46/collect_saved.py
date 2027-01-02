@@ -94,12 +94,13 @@ def modal_and_sections(place, model_sha):
 
 
 def installed(root, folder, bar_label):
-    """Verify the distinguishing four-leg, six-leg and line schedules against installed files."""
+    """Verify the distinguishing four-leg, six-leg, line and paired schedules against installed files."""
     from components.nbc105 import member_details as md
-    latest = bar_label == "new"
+    latest = bar_label in ("new", "paired")
+    place, name = {"new": ("Line_Bars", "latest"), "paired": ("Pair_Bars", "paired")}.get(bar_label, ("", "earlier"))
     queue = root/"Nonlinear_M0_M6"
-    setup = queue/"Line_Bars" if latest else queue
-    tables = md.BARS if latest else md.RUNNING
+    setup = queue/place
+    tables = md.SCHEDULES[name]
     layout = read(folder/"Inputs.json")["layout"]
     candidate = setup/"Bars"/layout/"Reinforcement_Design.json"
     control = read(candidate)
@@ -127,7 +128,7 @@ def installed(root, folder, bar_label):
                     dict(x,id=y["id"],legs_y=y["legs_y"])==y, "unexpected earlier change")
             prior.append([a["member"],a["zone"],a["matched_id"]])
         require(len(prior)==84, "unrecognized critical layout")
-    return dict(version="Original · four legs" if prior else "Latest · line bars" if latest else "Earlier · six legs",
+    return dict(version="Original · four legs" if prior else {"new":"Latest · line bars","paired":"Paired · door bars"}.get(bar_label,"Earlier · six legs"),
                 original_zones=prior, installed_sha=actual_sha, table_sha=actual["table_digest_sha256"])
 
 

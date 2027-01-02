@@ -160,7 +160,7 @@ def test_wall_end_hoops_match_the_main_bars_and_clear_the_plate():
             assert y0 * y1 > 0
         assert len(e["hoops"]) == 2 and all(a[1] * b[1] > 0 for a, b in e["ties"])
         ends = [q for tie in e["ties"] for q in tie] + [(x, y) for x0, y0, x1, y1 in e["hoops"] for x in (x0, x1) for y in (y0, y1)]
-        held = [(x, y, d) for x, y, d in e["bars"]] + [(x, y, details.SMALL_BAR) for x, y in e["small"]]
+        held = [(x, y, d) for x, y, d in (*e["bars"], *details.second_bars(m))] + [(x, y, details.SMALL_BAR) for x, y in e["small"]]
         for x, y in ends:                                                                     # a bar at every hook and corner
             assert any(((x - a) ** 2 + (y - b) ** 2) ** .5 <= 1.5 * (d / 2 + link) for a, b, d in held), (m["member"], x, y)
         along = sorted({round(v, 1) for x0, _, x1, _ in e["hoops"] for v in (x0, x1)} | {round(a[0], 1) for a, b in e["ties"] if a[0] == b[0]})

@@ -20,7 +20,13 @@ _SLOTS = {
 # Outside surfaces of the new courses from top and bottom faces respectively.
 _SECOND = {(3, "X"): (130, 130), (5, "Y"): (130, 130), (12, "Y"): (146, 191),
            (13, "X"): (110, 110), (13, "Y"): (147, 147)}
+SCHEDULE = "latest"  # the bars of 31 December 2026 that this study checked. Later tables change four beams of storey 13
 _CLEAR = 5.0  # placement allowance used in line_bars.py, not a code tolerance
+
+
+def _section(member, end):
+    """The end section with the bars of this study, also after later bar tables. [REF docs/source/docs/validation/20270102_FORM46/route55.py.md]"""
+    return md.scheduled(member, end, SCHEDULE)
 
 
 def _layers(line, face):
@@ -38,11 +44,11 @@ def _crossing(member, end, face, second, diameter, lines):
     # Compare with all original perpendicular bars and candidate inner layers.
     # The existing main layer keeps its depth. The bottom face can step.
     gaps = []
-    depth = md.end_section(member, end)["depth_mm"]
+    depth = _section(member, end)["depth_mm"]
     for other, edge in md._nodes()[1][md._at(member, end)]:
         if md.runs_along(other) == md.runs_along(member):
             continue
-        sec = md.end_section(other, edge)
+        sec = _section(other, edge)
         step = 0 if face == "top" else depth - sec["depth_mm"]
         sign = 1 if face == "top" else -1
         bands = [(sec["depth_mm"]/2 - sign*z - d/2, d)
@@ -63,7 +69,7 @@ def _route(member, line, fit, columns, lines):
     for k in (level, level + 1):
         col = columns.get((x, y, k))
         if col:
-            sec = md.end_section(col, "START")
+            sec = _section(col, "START")
             if (len(sec["bars"]) not in (20, 28) or {d for _, _, d in sec["bars"]} != {36}
                     or sec["width_mm"] != 1300 or sec["depth_mm"] != 1300):
                 raise ValueError("Column schedule changed at a proposed route")
@@ -77,7 +83,7 @@ def _route(member, line, fit, columns, lines):
     centroid = sum(primary+secondary)/n
     loss = (second-first)*len(secondary)/n
     depth = float(line["depth_mm"]) - first - db/2
-    sec = md.end_section(member, end)
+    sec = _section(member, end)
     if (fit["bars"] != line[face] or column < _CLEAR or (crossing is not None and crossing < _CLEAR)
             or min(outer + inner) < max(db, md.LEAST_GAP) or max(outer + inner) > md.WIDEST_GAP
             or max(map(abs,primary)) + db/2 + sec["link_mm"] + sec["cover_mm"] > sec["width_mm"]/2):
@@ -98,7 +104,7 @@ def _route(member, line, fit, columns, lines):
 
 
 def _strength(member, line, zone):
-    sec = md.sections()[member[zone]]
+    sec = md.scheduled(member, zone.upper(), SCHEDULE)
     h, w = sec["depth_mm"], sec["width_mm"]
     reach = md._reach(sec)
     installed = [(h/2-z, rc.bar_area(d)) for _, z, d in sec["bars"]]
@@ -131,11 +137,11 @@ def build():
     """Return the frozen geometric and flexural sensitivity, without changing any model.
     [REF docs/source/docs/validation/20270102_FORM46/route55.py.md]
     """
-    fits = md._rows(md.BARS/"Column_Fit.csv")
+    fits = md._rows(md.SCHEDULES[SCHEDULE]/"Column_Fit.csv")
     failed = [f for f in fits if int(f["bars"].split("Ø")[0])>int(f["room_for"])]
     ids = {f["beam"] for f in failed}
     lines = {}
-    for line in md._rows(md.BARS/"Lines.csv"):
+    for line in md._rows(md.SCHEDULES[SCHEDULE]/"Lines.csv"):
         beams = line["beams"].split()
         if ids.intersection(beams):
             for b in beams:

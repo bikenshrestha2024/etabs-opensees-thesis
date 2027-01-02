@@ -44,7 +44,7 @@ def rows(data):
     for r in data.get("Dampers", ()):
         source = sources.get(r["run"], {})
         bars = source.get("bars")
-        if (bars not in ("new", "earlier") or
+        if (bars not in size_results.SETS or
                 any(str(source.get(k)) != str(r[k]) for k in ("layout", "event", "direction", "part"))):
             bars = None
         v = {k: size_results.number(r.get(k)) for k in ("force_kN", "design_force_kN", "rated_force_kN", "force_use", "stroke_mm", "design_stroke_mm", "rated_stroke_mm", "stroke_use", "speed_m_s", "energy_kJ", "energy_share_percent")}

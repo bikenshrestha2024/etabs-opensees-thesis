@@ -29,7 +29,7 @@ PLACES = tuple((f"OutriggerBeams/T{arm}/{place}/Runs", f"Trial {arm}{suffix}")
                for arm in (1, 2) for place, suffix in (("Nonlinear", ""), ("Nonlinear_M0_M6", " common"))
                ) + (("Study42/Trials/Runs", "present"), ("OutriggerBeams/B21/Nonlinear/Runs", "B21"),
                     (CRITICAL + "/Runs", "T1 critical"), (T3_CRITICAL + "/Runs", "T3 critical"),
-                    ("OutriggerBeams/T3/Nonlinear_M0_M6/Runs", "Final sizes"))
+                    ("OutriggerBeams/T3/Nonlinear_M0_M6/Runs", "Final sizes"), ("OutriggerBeams/T3/Nonlinear_M0_M6/Proof/Runs", "Proof run"))
 ENDS = ("Completed.json", "Failed.json", "Progress.json")
 QUEUE, QUEUE_NAME = "OutriggerBeams/T3/Nonlinear_M0_M6", "Final sizes"    # the short runs of M0 to M6 with the final sizes, see nonlinear_queue.py
 EARLIER_QUEUE = "OutriggerBeams/T1/Nonlinear_M0_M6"                       # Trial 1, on hold since 30 December 2026. Its finished runs stay in the lists
@@ -270,7 +270,7 @@ def worker_note(saved):
             pid = control["pid"] if control else None
             return "Background" if _critical_background(folder.resolve(), saved["card"], pid) else unknown
         if not control:                             # the first step comes after gravity. Until then the list of the queue knows the run
-            return "Background" if _started_by_queue(folder.parents[2], saved["card"]) or _b21_background(folder) else unknown
+            return "Background" if _started_by_queue(folder.parents[2], saved["card"]) or _b21_background(folder) or _proof_works(folder) else unknown
         if not control["live"]:
             return ""
         plan = saved["card"]["plan"]
@@ -283,7 +283,7 @@ def worker_note(saved):
             if "--run-one" in args and folder.parent.name in args and str(root / "runner.py") in args:
                 return "L5 batch"
             return unknown
-        script = root / "nonlinear_run.py"
+        script = (root.parent if root.name == "Proof" else root) / "nonlinear_run.py"                       # a proof run takes the program of the queue beside it
         if not any(Path(v).resolve() == script for v in args if v.lower().endswith("nonlinear_run.py")):
             return unknown
         if not all(k in args for k in ("--run", plan["event"], plan["orientation"])):
@@ -328,6 +328,15 @@ def _queue_works(root):
         return any(Path(part).name == "nonlinear_queue.py" for part in psutil.Process(int((root / "Queue.lock").read_text())).cmdline())
     except (psutil.Error, OSError, ValueError):
         return False
+
+
+def _proof_works(folder):
+    """True while the windowless program of a proof run works. Its log names the run, also before the first step."""
+    import psutil
+
+    root = folder.parents[2]
+    log = str(root.parent / "Logs" / f"Proof_{folder.parent.name}.log")
+    return root.name == "Proof" and any((p.info["name"] or "").lower() == "pythonw.exe" and log in p.cmdline() for p in psutil.process_iter(["name"]))
 
 
 def _started_by_queue(root, card):

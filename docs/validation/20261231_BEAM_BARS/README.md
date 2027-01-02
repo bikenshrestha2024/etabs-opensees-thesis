@@ -71,3 +71,5 @@ python -B docs/validation/20261231_BEAM_BARS/column_fit.py
 - Runs that started before 1 January 2027, 00:31, have the [earlier tables](../20261230_FINAL_SIZES/Tables/). Every later run has these bars, see the [page of the runs](../20261231_FINAL_RUNS/README.md).
 - Laps, couplers and hooks belong to the detailing.
 - This is research output and no design approval.
+
+Newer tables: the [paired bars](../20270102_PAIR_BARS/README.md) of 2 January 2027 add door bars in the X walls and Ø36 bars in four beams of storey 13.

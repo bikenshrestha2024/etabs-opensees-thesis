@@ -38,3 +38,7 @@ The list shows the record, scale, seconds, site, analysis settings, concrete str
 The maximum is selected using the saved precision before rounding for display. Invalid ratios leave the check open and a value close to unity retains five decimal places.
 
 The selected row includes the independent review flags from the same interval as the displayed result. A waiting preview reads the motion plan on selection and checks both registered file digests before reusing any parsed samples. A change with the same file size and Windows timestamp must still invalidate the preview.
+
+**paired** is the third set, in `Pair_Bars`. A waiting run shows the set that it will start with, which depends on its earthquake. See [paired bars](../../../validation/20270102_PAIR_BARS/README.md).
+
+`proof_runs` lists the intervals that are solved again in the folder `Proof` beside the queue, with the state **Proof run** or **Proof done**. Their time comes from their own log. They take no place in the queue and show no result of it. Pause, Resume and Pause all work for them, Start next does not.

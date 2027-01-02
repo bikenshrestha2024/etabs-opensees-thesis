@@ -10,6 +10,8 @@ Gives strengths, cover, bars, hoops and curves of each beam, column, wall, coupl
 | `rows(member, zone)` | Group, item and value of every strength, cover and bar |
 | `section_of`, `wall`, `coupling_beam` | The section with bars and hoops |
 | `running_section` | The earlier baseline section at this location |
+| `scheduled` | The section at this location in the set earlier, latest or paired. `DESIGN` names the set of new runs |
+| `web_places`, `second_bars`, `face_bars` | Places of the vertical wall bars, and of the second bars that touch the first ones at both ends of an X wall pier |
 | `even_bars`, `drawn_bars` | Main bars at their place in the cage: one bar or one pair in every stirrup corner of a column, straight layers in a beam |
 | `leg_places`, `open_corners` | Stirrup legs at even spacing around the main bars, and the small bars in their open corners |
 | `wall_end` | Bars, hoops, ties and small bars of one confined wall end |
@@ -33,3 +35,5 @@ Gives strengths, cover, bars, hoops and curves of each beam, column, wall, coupl
 Drawings and [IFC properties](../ui/member_ifc.py.md) show the latest detailing. The **Earlier schedule** row compares it with the earlier baseline. The running date cannot identify the reinforcement. The seven initial runs differ from that baseline at 84 frame zones each. Two column bars in contact are a pair after IS 456:2000 §26.1.1 and ACI 318-25 §25.6.1, p. 543. Every bar stands beside the leg that holds it. Beam bars are straight and the same through the whole grid line ([rule and checks](../../../validation/20261231_BEAM_BARS/README.md)). Every beam bar has its own stirrup leg. Beams along Y have their bars under those along X, and their stirrup is lower by the same distance. In storey 12 it is the other way round. A wall end has one closed hoop on each side of the steel plate and a tie at every main bar, because no leg can pass the plate. A coupling beam has 4Ø20 at the top and at the bottom, 9Ø12 at each face and stirrups Ø12 at 150 mm with four legs around its two diagonals. They follow ACI 318-25 §18.10.7.4(c), pp. 368–369, and NBC 105:2025 Annex A Fig. 5-1, p. 80. The strength counts the diagonals only.
 
 Clear cover to the hoops is 25 mm in beams and 40 mm in columns. As built, the stirrups of the beams have 25 to 31 mm at the sides, and up to 96 mm at the top and bottom of the beams along Y. In walls 40 mm is the cover of the horizontal bars. The hoops of the ends lie inside them.
+
+The drawings and tables show the [paired bars](../../../validation/20270102_PAIR_BARS/README.md) of 2 January 2027. NBC 105:2025 Annex A §5.6(2), p. 79, asks for the steel that a door cuts beside the door.

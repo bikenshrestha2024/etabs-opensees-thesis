@@ -138,6 +138,28 @@ def test_new_runs_take_the_second_set_of_bars(tmp_path):
     assert nonlinear_run.bar_folder(tmp_path) == tmp_path / nonlinear_run.SECOND_BARS
 
 
+def test_only_new_earthquakes_take_the_third_set_of_bars(tmp_path):
+    """M0 to M6 of one earthquake are compared with each other, so an earthquake that has started keeps its bars."""
+    for name, text in ((nonlinear_run.SECOND_BARS, {}), (nonlinear_run.PAIR_BARS, dict(events=["Kobe", "Landers"]))):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "Setup.json").write_text(json.dumps(text))
+    assert nonlinear_run.bar_folder(tmp_path, "Hector Mine") == tmp_path / nonlinear_run.SECOND_BARS
+    assert nonlinear_run.bar_folder(tmp_path, "Kobe") == tmp_path / nonlinear_run.PAIR_BARS
+    (tmp_path / nonlinear_run.PAIR_BARS / "Setup.json").unlink()
+    assert nonlinear_run.bar_folder(tmp_path, "Kobe") == tmp_path / nonlinear_run.SECOND_BARS
+
+
+def test_the_third_set_starts_with_the_first_earthquake_without_a_run(tmp_path):
+    state = lambda event, *states: [dict(event=event, state=s) for s in states]
+    (tmp_path / "Queue.json").write_text(json.dumps(dict(runs=state("Chi-Chi", "DONE", "DONE") + state("Hector Mine", "RUNNING", "WAITING") + state("Kobe", "WAITING", "WAITING") + state("Landers", "REMOVED"))))
+    assert nonlinear_setup.new_events(tmp_path) == ["Kobe", "Landers"]
+
+
+def test_a_proof_run_has_its_own_folder(tmp_path):
+    """It repeats a finished interval, so it must not stand among the runs of the queue."""
+    assert nonlinear_run.store(tmp_path, False) == tmp_path and nonlinear_run.store(tmp_path, True) == tmp_path / "Proof"
+
+
 def test_the_second_adapter_differs_only_in_its_tables_and_its_place(final):
     source = nonlinear_setup.ROOT / "docs/validation/20261229_REVIEW42/Adapter/matched_sections.py"
     first = nonlinear_setup.own_engine(nonlinear_setup.adapter_text(source.read_text("utf8"), "a" * 64, "b" * 64, "c" * 64))

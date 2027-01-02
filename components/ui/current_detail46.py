@@ -67,7 +67,7 @@ def _wall(m):
         raise ValueError("Unexpected wall or plate")
     return {"Total (mm)": w["thickness_mm"], "Plate (mm)": t, "Plate yield (MPa)": md.PLATE_FY,
             "Net RC (mm)": w["thickness_mm"]-t, "Curtains": 2, "Vertical Ø @ mm": "{:g} @ {:g}".format(*w["web_bars"]),
-            "Horizontal Ø @ mm": "{:g} @ {:g}".format(*w["horizontal_bars"]), "End zone (mm)": w["end_zone_mm"],
+            "Second bars, each end and face": "{}Ø{:g}".format(*w["pair_bars"]) if "pair_bars" in w else "None", "Horizontal Ø @ mm": "{:g} @ {:g}".format(*w["horizontal_bars"]), "End zone (mm)": w["end_zone_mm"],
             "Each end": f"{end[0]}Ø{end[1]:g}", "Hoop (mm)": h["hoop_mm"], "Pitch (mm)": h["spacing_mm"],
             "Tie leg limit (mm)": h["link_mm"], "Horizontal cover (mm)": md.WALL_COVER,
             "End hoop cover (mm)": md.WALL_COVER+w["horizontal_bars"][0]-h["hoop_mm"],
@@ -104,12 +104,18 @@ def _link(m):
 
 
 def tables():
-    """Latest common detailing, plus earlier baseline IDs for reference.
+    """Detailing of new runs, plus earlier baseline IDs for reference. The X wall piers differ from the earlier sets only in their second bars.
 
     [REF docs/source/components/ui/current_detail46.py.md]
     """
-    if _verify(md.BARS)["WallAndHeader.json"] != _verify(md.RUNNING)["WallAndHeader.json"]:
-        raise ValueError("Earlier and latest wall details differ")
+    packs = []
+    for folder in (md.BARS, md.RUNNING):
+        _verify(folder)
+        pack = json.loads((folder / "WallAndHeader.json").read_text("utf8"))
+        pack["walls"] = [{k: v for k, v in w.items() if k not in ("pair_bars", "end_ratio", "web_ratio")} for w in pack["walls"]]
+        packs.append({k: pack[k] for k in ("walls", "coupling_beams")})
+    if packs[0] != packs[1]:
+        raise ValueError("Earlier and new wall details differ in more than the second bars")
     latest, earlier = _mapping(md.BARS), _mapping(md.RUNNING)
     if latest.keys() != earlier.keys():
         raise ValueError("Frame zone coverage differs between schedules")

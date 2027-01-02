@@ -29,3 +29,5 @@ The main layer centroid moves inward by the separation between layers times the 
 **Routing strength** compares both bending senses for all 90 affected zones using the project’s M45 and Fe550 design stress calculation at zero axial force. Side bars retain their tabulated coordinates. The installed column gives the baseline capacity of the latest line schedule. Retained is study capacity divided by baseline capacity. The 180 comparisons retain 95.74–99.81%. The beam 321 START hogging value falls from 4,541.87 to 4,364.99 kN·m and sagging falls from 4,648.63 to 4,471.62 kN·m.
 
 This is a geometric and sectional sensitivity only. A change in bar positions, effective depth or confinement can alter the nonlinear response. The original saved cover crossing remains on record. No new earthquake response or joint qualification follows from the study.
+
+`SCHEDULE` fixes the study to the bars of 31 December 2026. Four beams of storey 13 have Ø36 bars since 2 January 2027. In the two-layer layout these bars have about 4 mm to the crossing bars, and the study aims for 5 mm. See [paired bars](../../../../validation/20270102_PAIR_BARS/README.md).

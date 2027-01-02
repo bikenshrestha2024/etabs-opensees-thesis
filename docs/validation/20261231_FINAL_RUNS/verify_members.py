@@ -31,7 +31,7 @@ def load(path):
 def prepared_run(root, held, layout):
     """The settings of a run of this layout that takes the bars in ``held``."""
     digest = hashlib.sha256((held / "Setup.json").read_bytes()).hexdigest()
-    return next(p.parent for p in sorted(root.glob(f"Prepared/OutriggerBeamsT3_{layout}_*/*/Inputs.json")) if load(p.parents[1] / "Identity.json")["setup_sha256"] == digest)
+    return next(p.parent for p in sorted(q for place in (root, root / "Proof") for q in place.glob(f"Prepared/OutriggerBeamsT3_{layout}_*/*/Inputs.json")) if load(p.parents[1] / "Identity.json")["setup_sha256"] == digest)
 
 
 def layout_row(root, layout):
