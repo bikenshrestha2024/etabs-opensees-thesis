@@ -1,0 +1,49 @@
+{
+ "edition": 2,
+ "record_s": 45.29,
+ "layout": "M0",
+ "event": "Hector Mine",
+ "direction": "YX",
+ "part": 2,
+ "full_record": false,
+ "start_s": 27.87,
+ "length_s": 5.0,
+ "accepted_steps": 2003,
+ "damping_percent": 2.5,
+ "model_sha256": "2302f818a4a66461e25a3939f2c824452a46e54b113e258604d6f69a1a4f7b43",
+ "highest_use": 0.5485,
+ "highest_check": "beam_shear_expected",
+ "above": [],
+ "top_X_mm": 209.0,
+ "top_X_at_s": 4.563,
+ "drift_X_percent": 0.2448,
+ "base_shear_X_kN": 37373,
+ "top_Y_mm": 420.2,
+ "top_Y_at_s": 3.507,
+ "drift_Y_percent": 0.5214,
+ "base_shear_Y_kN": 38838,
+ "wall_storey_use": 0.306,
+ "wall_pier_use": 0.353,
+ "coupling_rotation_rad": 0.00016,
+ "members": "All deciding checks inside their limits",
+ "archive": {
+  "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/final_M0_Hector-Mine_YX_2.zip",
+  "sha256": "39bf203c49d6f8a88a4a471a5dba7bdd80c200ecfe96174acb03477100c1530b",
+  "bytes": 139049487
+ },
+ "reports": [
+  {
+   "kind": "Excel workbook",
+   "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/Final_036_M0_Hector_Mine_YX_2_Results_de0694.xlsx",
+   "sha256": "de0694ec25ff91f7df602840341cd047b76409d061ae3476c0a29e513af1c2a6",
+   "bytes": 7378820
+  },
+  {
+   "kind": "Word report",
+   "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/Final_036_M0_Hector_Mine_YX_2_Results_0ee51d.docx",
+   "sha256": "0ee51d539a254ba7bbc84dd8297347ae3811aa450deac861cc2b983cc24316e2",
+   "bytes": 2931857
+  }
+ ],
+ "highest_name": "Beams: shear and torsion over the real strength of the hoops"
+}
