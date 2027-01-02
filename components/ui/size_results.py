@@ -17,7 +17,8 @@ from pathlib import Path
 import re
 from zipfile import BadZipFile, ZipFile
 
-from components.ui import table_filters
+from components.nonlinear_time_history import layout_effects
+from components.ui import layout_comparison, table_filters
 from components.validation import check_sources
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -27,15 +28,15 @@ AUDITS = ROOT / "docs/validation/20261231_MEMBER_DETAILS/Tables"
 REPORT = ROOT / "REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/FINAL_RUNS/EARTHQUAKE_SETS"
 NAME = "Size_Results_M0-M6"
 TABLES = "Sizes", "Response", "Checks", "Linear"
-MORE = "Methods", "Dampers", "Sections"                                                   # older results do not have these three
+MORE = "Methods", "Dampers", "Sections", "Layouts"                                        # older results do not have these four
 LAYOUTS = tuple(f"M{k}" for k in range(7))
 SETS = ("earlier", "new", "paired")                                           # bars of a run as Response.csv names them, see bar_name
 RUNS = 133                                                                    # 7 earlier runs and the 126 of the queue
-VIEWS = ("Sizes and D/C ratios", "NLTHA: drift, displacement, base shear", "NLTHA: D/C ratio by layout", "Gravity, ESM and MRSM together", "NLTHA only", "Gravity only", "ESM only", "MRSM only")
+VIEWS = ("Sizes and D/C ratios", "NLTHA: drift, displacement, base shear", "NLTHA: D/C ratio by layout", "Gravity, ESM and MRSM together", "NLTHA only", "Gravity only", "ESM only", "MRSM only", *layout_comparison.VIEWS)
 METHODS = {VIEWS[5]: "Gravity", VIEWS[6]: "ESM", VIEWS[7]: "MRSM"}
 DESIGN = "Design strength, concrete not confined: M45 with 0.67 × 45 / 1.5 = 20.1 MPa, bars with 0.87 × 550 = 478.5 MPa (IS 456:2000 §38.1, p. 69)."
 REAL = "NLTHA uses concrete confined in frame cores and wall ends. Cover and wall webs remain unconfined. See each run’s Concrete rows for recorded strengths."
-STRENGTH = {VIEWS[0]: "Gravity, ESM and MRSM use design strengths. " + REAL, **dict.fromkeys(VIEWS[1:3] + VIEWS[4:5], REAL), **dict.fromkeys(VIEWS[3:4] + VIEWS[5:], DESIGN)}
+STRENGTH = {VIEWS[0]: "Gravity, ESM and MRSM use design strengths. " + REAL, **dict.fromkeys(VIEWS[1:3] + VIEWS[4:5] + VIEWS[8:], REAL), **dict.fromkeys(VIEWS[3:4] + VIEWS[5:8], DESIGN)}
 ALL, EVERY = "Highest of all runs", "All"
 FAMILIES = "Beams", "Columns", "Joints", "Shear walls", "Steel plates", "Coupling beams", "Steel braces", "Dampers", "Storeys"
 RESPONSE = (("top", "mm", "Top storey displacement (mm)"), ("drift", "percent", "Largest storey drift (%)"), ("base_shear", "kN", "Largest base shear (MN)"))
@@ -100,6 +101,14 @@ def report_file(outputs, kind):
         if pages <= runs <= RUNS and (runs, pages, audited) > score:
             best, score = path, (runs, pages, audited)
     return best
+
+
+def comparison_file(outputs, kind):
+    """Report of the layout comparison beside the tables that the tab shows, else the published one. [REF docs/source/components/ui/size_results.py.md]"""
+    for place in dict.fromkeys((folder(outputs), REPORT)):
+        if (place / f"{layout_comparison.REPORT}.{kind}").is_file():
+            return place / f"{layout_comparison.REPORT}.{kind}"
+    return None
 
 
 def _rows(path):
@@ -509,6 +518,8 @@ def _nonlinear_rows(data, earthquake, run=None):
 
 def table(data, view, earthquake=ALL):
     """Heads and rows of one view, as text. [REF docs/source/components/ui/size_results.py.md]"""
+    if view in layout_comparison.VIEWS:
+        return layout_comparison.table(layout_rows(data, earthquake), view)
     if view == VIEWS[0]:
         return (("Member", "Size", "Gravity, ESM, MRSM", "NLTHA", "Decision", "Highest NLTHA check", "Run", "Storey"),
                 [(r["member"], r["size"], _show(r["linear_use"], ".2f"), _show(r["nonlinear_use"], ".2f"), r["decision"], r["check"] or "—", r["run"] or "—", r["storey"] or "—") for r in _sizes(data, earthquake)])
@@ -529,6 +540,11 @@ def table(data, view, earthquake=ALL):
     return (("Layout", "State", "Period (s)", "Base shear X (kN)", "Base shear Y (kN)", "Drift limit (%)", *(f"{m} {q} {a} ({u})" for m in ("ESM", "MRSM") for q, u in (("drift", "%"), ("top", "mm")) for a in "XY"), *uses),
             [(r["layout"], r["state"], _show(r["period_s"], ".2f"), _show(r["base_shear_X_kN"], ",.0f"), _show(r["base_shear_Y_kN"], ",.0f"), _show(r["limit_percent"], ".1f"),
               *(_show(r[f"{m}_{q}_{a}_{u}"], f) for m in ("ESM", "MRSM") for q, u, f in (("drift", "percent", ".2f"), ("top", "mm", ",.0f")) for a in "XY"), *(_show(r["use_" + k], ".2f") for k in uses)) for r in data["Linear"]])
+
+
+def layout_rows(data, earthquake=ALL):
+    """The runs of one choice with all measures of the layout comparison. [REF docs/source/components/ui/size_results.py.md]"""
+    return layout_effects.joined(_chosen(data, earthquake), data.get("Layouts", ()), data["Checks"])
 
 
 def by_layout(data, earthquake=ALL):
@@ -646,6 +662,8 @@ def figure(data, view, earthquake=ALL):
     from matplotlib.backends.backend_agg import FigureCanvasAgg
     from matplotlib.figure import Figure
 
+    if view in layout_comparison.VIEWS:
+        return layout_comparison.figure(layout_rows(data, earthquake), view)
     fig = Figure(figsize=SHEET, layout="constrained", facecolor="white")
     FigureCanvasAgg(fig)
     if view == VIEWS[0]:
@@ -693,7 +711,8 @@ def figure(data, view, earthquake=ALL):
 class SizeResults:
     """Choices, one table and one drawing. [REF docs/source/components/ui/size_results.py.md]"""
 
-    WIDE = {"Size": 392, "Bars": 88, "Highest NLTHA check": 330, "Of": 380, "Compared with": 300, "Run": 130, "Member": 132, "Decision": 90, "Result": 103, "Value": 84, "Place": 300, "Load case": 300, "Code or source": 380, "Runs": 168}
+    WIDE = {"Size": 392, "Bars": 88, "Highest NLTHA check": 330, "Of": 380, "Compared with": 300, "Run": 130, "Member": 132, "Decision": 90, "Result": 103, "Value": 84, "Place": 300, "Load case": 300, "Code or source": 380, "Runs": 168,
+            "Measure": 238, "System": 196, "Goal": 196, "Group": 132, "Reading": 136}
 
     def __init__(self, book, outputs):
         import tkinter as tk
@@ -768,14 +787,19 @@ class SizeResults:
         view = self.view.get()
         for name in ("Earthquake", "Direction", "Bars"):                      # linear methods use the Paired schedule
             self.filters.lists[name].configure(state="disabled" if view == VIEWS[3] or view in METHODS else "readonly")
+        compared = view in layout_comparison.VIEWS                            # these views need all layouts
+        self.filters.lists["Layout"].configure(state="disabled" if compared else "readonly")
         self.strength.configure(text=STRENGTH[view])
         if not self.data or not self.data["Response"]:
             self.line.configure(text="No finished run yet.")
             return
         words = [self.filters.value(name) for name in ("Earthquake", "Direction") if self.filters.value(name) != table_filters.ALL]
-        earthquake, data = " ".join(words) or ALL, only(self.data, self.filters.value("Layout"), self.filters.value("Bars"))
+        earthquake, data = " ".join(words) or ALL, only(self.data, EVERY if compared else self.filters.value("Layout"), self.filters.value("Bars"))
         mixed = view in VIEWS[1:3] and earthquake == ALL and data is self.data
-        if view == VIEWS[3] or view in METHODS:
+        if compared:
+            rows = layout_rows(data, earthquake)
+            self.line.configure(text=(layout_comparison.proposal(rows) or layout_comparison.sentences(rows))[0] + " Preliminary until all eight earthquakes are finished.", foreground="#09576b")
+        elif view == VIEWS[3] or view in METHODS:
             self.line.configure(text="Gravity, ESM and MRSM use the paired bars of new runs. See NLTHA views for interval reviews.", foreground="#09576b")
         else:
             line, colour = _results_line(data, earthquake, self.reviews)
@@ -795,7 +819,7 @@ class SizeResults:
         for k, row in enumerate(rows):
             row = [str(table_filters.display(head, v)).replace(" in storeys ", " in S") for head, v in zip(heads, row)]
             tags = ("odd",) if k % 2 else ()
-            if "FAIL" in row or any(v.startswith("Over") for v in row):
+            if "FAIL" in row or any(v.startswith("Over ") for v in row):
                 tags = ("over",)
             elif "Not checked" in row or "Review" in row:
                 tags = ("open",)
@@ -815,7 +839,7 @@ class SizeResults:
 
     def report(self, kind):
         """Open the available report with the most complete coverage."""
-        found = report_file(self.outputs, kind)
+        found = (comparison_file if self.view.get() in layout_comparison.VIEWS else report_file)(self.outputs, kind)
         if found:
             os.startfile(str(found))
         else:

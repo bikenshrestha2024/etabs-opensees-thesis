@@ -106,20 +106,20 @@ Whole wall section: axial force and bending of one moment on concrete, confined 
 
 ## Comparisons above 1 and what decides
 
-Highest values of 2 January 2027. A comparison above 1 is no failed member when the check named beside it holds. The paired bars add a second vertical bar beside the first seven at both ends of every X wall pier, and Ø36 bars in four beams of storey 13. Values with the paired bars are calculated from saved runs with other bars. Solved runs with these bars replace them.
+Highest values of 2 January 2027. Project checks and independent references answer different questions. Confirm load transfer before acceptance. The paired bars add a second vertical bar beside the first seven at both ends of every X wall pier, and Ø36 bars in four beams of storey 13. Values with the paired bars are calculated from saved runs with other bars. Solved runs with these bars replace them.
 
 | Comparison | Highest | Run and member | Clause and page | Decided by | Its highest | With the paired bars |
 | --- | --- | --- | --- | --- | --- | --- |
-| Shear in the net concrete of a wall | 1.705 | M3 Gorkha XY, X6_Z20-22.5_X10-14 | NBC 105:2025 Annex A §5.2, pp. 76–77; ACI 318-25 §A.11.3.2.1.1, p. 630 | Shear of one pier on its steel plate | 0.85 | not changed |
+| Shear in the net concrete of a wall | 1.705 | M3 Gorkha XY, X6_Z20-22.5_X10-14 | NBC 105:2025 Annex A §5.2, pp. 76–77. AISC 341-22 §§H6.5b–c and H6.6. ASCE 7-22 §16.4.2.1 | Shear of one pier on its steel plate | 0.85 | not changed |
 | Steel plate alone, N, M and V | 1.216 | M5 Northridge XY | ANSI/AISC 341-22 Commentary §H6.3a, p. 9.1-399, and Table A3.2, p. 9.1-6 | Strain of the steel plate | 0.41 | not changed |
 | Whole wall section at 345 MPa | 1.057 | M5 Northridge XY, X12_Z0-2.5_X16-18 | ACI 318-25 §A.7.2.2(d), p. 624 | Concrete strain, limit 0.005 | 0.41 | 0.94 |
 | Coupling beam, shear with pull | 1.168 | M5 Northridge YX, beam 722 | ACI 318-25 §A.7.2.2(b) and (e), p. 624, and §R18.10.7, p. 364 | Rotation | 0.41 | not changed |
 | Concrete cover of a beam | 1.069 | M1 Northridge XY, beam 321 | ACI 318-25 §A.7.2.2(a), p. 624; NBC 105:2025 main code §9.3.3.2, p. 48 | Concrete strain inside the stirrups | 0.46 | 0.94 |
 
-- Shear in the net concrete of a wall. The shear that the concrete beside the plate takes, over 0.62 √fck of its net area with 0.8 of the length. 0.62 √fck belongs to ULS design and has no term for bars, so no bars can change this ratio. In a nonlinear run the plate alone must carry 1.3 times the whole shear, ANSI/AISC 341-22 Eq. H6-1, p. 9.1-126. The share of the concrete is also held against its expected strength.
-- Steel plate alone, N, M and V. Axial force, bending and shear of the plate without the wall around it, over its first yield at 1.1 Fy. The plate is meant to be the first part that yields. After that its strain decides, and its shear strength is checked apart.
-- Whole wall section at 345 MPa. Axial force and bending of the whole pier over its strength, with the plate at the yield strength of the model. Bending of a wall with axial force is judged by deformation. Above 1 the foot of the pier yields, and the strains decide. More vertical bars lower this ratio.
-- Coupling beam, shear with pull. Shear and axial pull at one moment over the strength of the diagonals in tension. A yielding beam stands at 1.00 in shear alone, so any pull lifts the sum above 1. Shear and pull of diagonally reinforced coupling beams are judged by deformation, here the rotation.
+- Shear in the net concrete of a wall. The shear that the concrete beside the plate takes, over 0.62 √fck of its net area with 0.8 of the length. Net RC stress is a separate comparison. The project checks 1.3 times full shear against the plate alone. H6-1 requires verified stiffening. Confirm boundary members, anchors and both ASCE suite combinations.
+- Steel plate alone, N, M and V. Axial force, bending and shear of the plate without the wall around it, over its first yield at 1.1 Fy. Strain is the project deformation screen. Verify simultaneous interaction, buckling, anchors and the separate full shear check.
+- Whole wall section at 345 MPa. Axial force and bending of the whole pier over its strength, with the plate at the yield strength of the model. N and M use a section comparison. Review strains, concurrent shear and transfer. Additional bars require new analysis.
+- Coupling beam, shear with pull. Shear and axial pull at one moment over the strength of the diagonals in tension. Hinge rotation measures deformation. Axial transfer, diagonal development, compression and cyclic degradation require separate evidence.
 - Concrete cover of a beam. Compression strain outside the stirrups over the strain at which the model drops the cover. Bending of a beam is judged by deformation. The cover can spall, and the confined core inside the stirrups must stay below its own limit.
 
 ## Members in the 55 finished runs
@@ -174,4 +174,4 @@ Highest values of 2 January 2027. A comparison above 1 is no failed member when 
 - Compare layouts only for the same motion, direction, interval and beam bars.
 - Keep means retain the trial size under the governing checks. Supplementary comparisons, detailing and full records remain open.
 
-Tables: [Sizes](Sizes.csv), [Response](Response.csv), [Checks](Checks.csv), [Results](Results.csv), [Linear](Linear.csv), [Methods](Methods.csv) (gravity, ESM and MRSM apart), [Dampers](Dampers.csv), [Sections](Sections.csv) (whole wall section and coupling beam diagonals). Written by `size_report.py`.
+Tables: [Sizes](Sizes.csv), [Response](Response.csv), [Checks](Checks.csv), [Results](Results.csv), [Linear](Linear.csv), [Methods](Methods.csv) (gravity, ESM and MRSM apart), [Layouts](Layouts.csv) and [Effects](Effects.csv) (see the [comparison of M0 to M6](Layout_Comparison.md)), [Dampers](Dampers.csv), [Sections](Sections.csv) (whole wall section and coupling beam diagonals). Written by `size_report.py`.

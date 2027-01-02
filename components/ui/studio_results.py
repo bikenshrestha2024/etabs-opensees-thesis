@@ -30,6 +30,7 @@ _STUDY = "STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050"
 _SHARED = (
     ("NBC_BOOK/NBC_105_Calculations_M0-M6", "Trial 3 · NBC 105 Calculation Book", "Linear calculations and short ULS windows · acceptance open"),
     ("FINAL_RUNS/EARTHQUAKE_SETS/Size_Results_M0-M6", "Trial 3 · Combined results", "Short intervals · check reinforcement by run"),
+    ("FINAL_RUNS/EARTHQUAKE_SETS/Layout_Comparison_M0-M6", "Trial 3 · Comparison of M0 to M6", "Outrigger, belt, cap and dampers · preliminary"),
     ("FINAL_RUNS/EARTHQUAKE_SETS/Chi_Chi_M0-M6", "Trial 3 · Chi-Chi", "Earlier YX and revised XY reinforcement"),
     ("FINAL_RUNS/EARTHQUAKE_SETS/Northridge_M0-M6", "Trial 3 · Northridge", "Earlier YX M0–M4 · all others revised"),
     ("FINAL_RUNS/EARTHQUAKE_SETS/Hector_Mine_M0-M6", "Trial 3 · Hector Mine", "Revised bars · available intervals only"),

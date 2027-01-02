@@ -91,8 +91,8 @@ SOURCES = {
     "brace_fracture": Source("Ashwin Kumar and Sahoo 2018, Eqs. 2–3, p. 359", "Expected way to fracture of hollow tubes. Our braces are shorter than the tested ones, so it only informs.", (ASHWIN,)),
     "brace_tension": Source("ANSI/AISC 360-22 §D2(a), Eq. D2-1, p. 16.1-32", "Yield strength Fy Ag without a safety factor. Above 1 the brace yields, and then its extension decides.", (AISC360,)),
     "brace_compression": Source("ANSI/AISC 360-22 §E3, Eq. E3-1, pp. 16.1-40–41", "Buckling strength without a safety factor. Above 1 the brace buckles, and then its shortening decides.", (AISC360,)),
-    "damper_force": Source("Project rating 3,000 kN; margin after ASCE/SEI 7-22 §18.2.4.6, p. 207", "Peak force × 1.15 × 1.3^α is a project screen. Check redundancy, MCER speed and §18.6 qualification separately.", (ASCE,)),
-    "damper_stroke": Source("Project rating ±125 mm; margin after ASCE/SEI 7-22 §18.2.4.6, p. 207", "1.3 × terminal travel + 10 mm is a project proxy. Verify piston travel, redundancy and MCER demand.", (ASCE,)),
+    "damper_force": Source("Project rating 3,000 kN; margin after ASCE/SEI 7-22 §18.2.4.6, p. 207", "Peak force × 1.15 × 1.3^α is a project screen. Check redundancy, MCER speed and §18.6 qualification separately. The rating is a project value until a maker confirms it.", (ASCE,)),
+    "damper_stroke": Source("Project rating ±125 mm; margin after ASCE/SEI 7-22 §18.2.4.6, p. 207", "1.3 × terminal travel + 10 mm is a project proxy. Verify piston travel, redundancy and MCER demand. The rating is a project value until a maker confirms it.", (ASCE,)),
 }
 
 

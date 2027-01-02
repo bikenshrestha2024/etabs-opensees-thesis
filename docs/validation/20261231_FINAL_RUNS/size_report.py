@@ -19,6 +19,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path[:0] = [str(ROOT), str(HERE), str(HERE.parent / "20261230_OUTRIGGER_BEAMS")]
 import check_runs
+import layout_report
 import real_sections
 from components.nbc105 import member_details as details
 from components.ui import size_results as shown
@@ -143,6 +144,7 @@ def update(outputs, target=shown.FOLDER):
     real_sections.update([p.parent for p in (shown.case_folder(outputs, r["run"]) for r in response) if p], target, shown.FOLDER)
     _write(target / "Sizes.csv", decisions(checks, shown.read(target)["Linear"], sizes_now()))
     page(target, checks)
+    layout_report.update(outputs, target, response, shown.REPORT if target == shown.FOLDER else target)
     office(target, shown.REPORT if target == shown.FOLDER else target)
     return len(response)
 
@@ -205,7 +207,7 @@ def page(target, checks):
     text += ["## Comparisons above 1 and what decides", "", READING_NOTE, "", line(READING_HEADS), line(["---"] * len(READING_HEADS)), *map(line, reading_rows(readings())), "",
              *(f"- {r['name']}. {r['compares']} {r['why']}" for r in readings()), ""]
     text += [check_runs.page(checks), "## Pictures", "", *(f"![{title}]({path.name})\n" for _, title, path in pictures(target, data)), "## Notes", "", *(f"- {n}" for n in NOTE), "",
-             "Tables: [Sizes](Sizes.csv), [Response](Response.csv), [Checks](Checks.csv), [Results](Results.csv), [Linear](Linear.csv), [Methods](Methods.csv) (gravity, ESM and MRSM apart), [Dampers](Dampers.csv), [Sections](Sections.csv) (whole wall section and coupling beam diagonals). Written by `size_report.py`.", ""]
+             "Tables: [Sizes](Sizes.csv), [Response](Response.csv), [Checks](Checks.csv), [Results](Results.csv), [Linear](Linear.csv), [Methods](Methods.csv) (gravity, ESM and MRSM apart), [Layouts](Layouts.csv) and [Effects](Effects.csv) (see the [comparison of M0 to M6](Layout_Comparison.md)), [Dampers](Dampers.csv), [Sections](Sections.csv) (whole wall section and coupling beam diagonals). Written by `size_report.py`.", ""]
     (target / "README.md").write_text("\n".join(text), encoding="utf-8", newline="\n")
 
 
@@ -959,9 +961,11 @@ def export_summary(target, site):
 
     data = shown.read(target)
     if data["Response"] and (site / "REPORTS/INDEX.csv").is_file():
-        for path, kind in zip(office(target, site / shown.REPORT.relative_to(shown.ROOT)), ("Excel workbook", "Word report")):
-            report_folder.add_file(site / "REPORTS", path.relative_to(site / "REPORTS").as_posix(), layout="M0–M6", stage="Trial 3 (final sizes), short nonlinear runs",
-                                   report=f"{kind} · Results for the final sizes, {len(data['Response'])} of {shown.RUNS} runs", basis="Research review")
+        reports = site / shown.REPORT.relative_to(shown.ROOT)
+        for paths, name in ((office(target, reports), "Results for the final sizes"), (layout_report.write(target, reports), "Comparison of the layouts M0 to M6")):
+            for path, kind in zip(paths, ("Excel workbook", "Word report")):
+                report_folder.add_file(site / "REPORTS", path.relative_to(site / "REPORTS").as_posix(), layout="M0–M6", stage="Trial 3 (final sizes), short nonlinear runs",
+                                       report=f"{kind} · {name}, {len(data['Response'])} of {shown.RUNS} runs", basis="Research review")
 
 
 if __name__ == "__main__":

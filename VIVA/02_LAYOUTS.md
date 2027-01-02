@@ -44,6 +44,8 @@ The explicit reference domains contain 450 column segments, 3,300 beam segments,
 | M2 → M4 | Belt with the same 20 devices | Different relative pin velocities can alter device work |
 | M4 → M6 | Damped cap | Both the number of devices and the transfer elevation change |
 
+The nonlinear answer to these questions, with the same sizes in all layouts, is in the [comparison of M0 to M6](../docs/validation/20261231_FINAL_RUNS/QuickResults/Sizes/Layout_Comparison.md). It renews itself after every run.
+
 For a damping-only experiment, keep pin geometry, mass and support flexibility controlled and run a documented device-off variant. Keep the same input pair, orientation and common intensity for that physical sensitivity. Present any separately required code-scaled cases alongside it.
 
 **Why level 13?** It is the source template near mid-height. It is a defensible reference, not a demonstrated optimum. An elevation sweep moves the transfer band to one of 3, 5, 7, 9, 11, 13, 15, 17, 19, 21 or 23. Keep the cap at 25 where applicable. Rank feasible schemes using drift, acceleration, transfer demand, device travel and cost. M0 needs only one run for identical inputs.

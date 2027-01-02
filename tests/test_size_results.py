@@ -259,7 +259,7 @@ def test_every_view_has_a_table_and_a_drawing(view):
     heads, rows = sizes.table(data, view, sizes.ALL)
     assert rows and all(len(r) == len(heads) for r in rows)
     figure = sizes.figure(data, view, sizes.ALL)
-    assert any(ax.patches or ax.images for ax in figure.axes)
+    assert any(ax.patches or ax.images or ax.lines for ax in figure.axes)
 
 
 def test_gravity_esm_mrsm_and_nltha_have_their_own_view_and_strength():
@@ -288,7 +288,7 @@ def test_one_earthquake_can_be_chosen():
 
 def test_layout_earthquake_and_direction_filter_every_view():
     data = sizes.read(sizes.FOLDER)
-    for view in sizes.VIEWS[1:]:
+    for view in sizes.VIEWS[1:8]:                                             # the last three compare all layouts
         heads, rows = sizes.table(sizes.only(data, "M3"), view, sizes.ALL)
         assert rows and rows != sizes.table(data, view, sizes.ALL)[1]
         assert sizes.figure(sizes.only(data, "M3"), view, sizes.ALL).axes
@@ -370,12 +370,14 @@ def test_partial_direction_exports_after_the_new_page(tmp_path, monkeypatch, scr
     called = []
     monkeypatch.setattr(script, "office", lambda folder, target: [
         target / f"example.{kind}" for kind in ("xlsx", "docx") if folder == results / "Sizes"])
+    monkeypatch.setattr(script.layout_report, "write", lambda folder, target: [target / f"layouts.{kind}" for kind in ("xlsx", "docx") if folder == results / "Sizes"])
     monkeypatch.setattr(report_folder, "add_file", lambda root, file, **kw: called.append((file, kw["report"])))
     script.to_site(source, results, tmp_path)
-    assert len(called) == 2 and all("1 of 133" in title for _, title in called)
+    assert len(called) == 4 and all("1 of 133" in title for _, title in called)
+    assert sum("Comparison of the layouts" in title for _, title in called) == 2
 
 
-def test_the_tab_shows_all_views(tmp_path):
+def test_the_tab_shows_all_views(tmp_path, monkeypatch):
     tk = pytest.importorskip("tkinter")
     from tkinter import ttk
 
@@ -391,7 +393,18 @@ def test_the_tab_shows_all_views(tmp_path):
         for view in sizes.VIEWS:
             tab.choose(view=view)
             assert tab.grid.get_children() and tab.canvas
+            if view in sizes.layout_comparison.VIEWS:                          # a base overturning moment is no exceeded limit, and the names must be readable
+                assert not any("over" in tab.grid.item(k, "tags") for k in tab.grid.get_children())
+                assert all(int(tab.grid.column(h, "width")) >= 130 for h in tab.grid["columns"] if h in ("Measure", "System", "Goal", "Group", "Reading"))
+        assert str(tab.filters.lists["Layout"].cget("state")) == "disabled" and "Proposed optimum" in tab.line.cget("text")      # a comparison needs all layouts
+        opened = []
+        monkeypatch.setattr(sizes.os, "startfile", lambda path: opened.append(Path(path).name), raising=False)
+        tab.report("xlsx")
+        assert opened == ["Layout_Comparison_M0-M6.xlsx"]
+        tab.choose(Earthquake="Loma Prieta")                                  # no complete set there
+        assert not tab.grid.get_children() and "No interval" in tab.line.cget("text")
         tab.choose(view=sizes.VIEWS[1], Earthquake="Chi-Chi", Direction="YX")
+        assert str(tab.filters.lists["Layout"].cget("state")) == "readonly"
         assert len(tab.grid.get_children()) >= 6 and "133" in tab.line.cget("text")
         tab.grid.selection_set(tab.grid.get_children()[0])
         assert tab.chosen() == "OutriggerBeamsT3_M0_Chi-Chi_YX_ULS_1"

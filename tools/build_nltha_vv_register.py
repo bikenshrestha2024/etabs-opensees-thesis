@@ -55,6 +55,7 @@ UNMAPPED = {
     "full_recorders.py": "Records member envelopes and storey forces of research runs. Checked on a small frame and short trials only.",
     "member_histories.py": "Saves member responses of research runs for hysteresis loops. It changes no result.",
     "damper_response.py": "Reads force, stroke, speed and energy of the dampers of one finished run for the form and the reports. It changes no result.",
+    "layout_effects.py": "Compares finished runs of M0 to M6 with the same earthquake, seconds and bars. It reads saved files and changes no result.",
     "member_loops.py": "Reads the recorded loop of one member of a finished run for the form and the report. It changes no result.",
     "member_states.py": "Counts nonlinear and confined members and compares saved strains with yield. A screen, not acceptance.",
     "buckling_braces.py": "Gives the steel outrigger and belt braces compression buckling. Checked on one brace and short trials only.",

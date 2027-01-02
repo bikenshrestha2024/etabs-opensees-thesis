@@ -25,6 +25,7 @@ Third tab of the run form. It answers one question: do the sizes hold in every r
 | NLTHA: D/C ratio by layout | All checks for M0 to M6, also the shear of the joints |
 | Gravity, ESM and MRSM together | Period, base shear, drift and top displacement at ULS and SLS, and the use of every member |
 | NLTHA only | Highest check of every member in the nonlinear runs, with its run, bars, storey and clause |
+| Three comparison views | Change by outrigger, belt, cap and dampers, M1 to M6 against M0, and the balance of the goals ([guide](layout_comparison.py.md)) |
 | Gravity only, ESM only, MRSM only | D/C ratio of every member in M0 to M6 for the load cases of that method alone, with place and load case. ESM and MRSM also have drift, top displacement and base shear |
 
 A line above the table names the strength. Gravity, ESM and MRSM use unconfined design strengths of 20.1 MPa for the concrete and 478.5 MPa for the bars. In NLTHA, the frame cores and wall ends use confined concrete. The cover and wall webs remain unconfined. The range varies by reinforcement schedule. See the selected interval's **Concrete** rows in the [run queue](run_queue.py.md) for the recorded values.

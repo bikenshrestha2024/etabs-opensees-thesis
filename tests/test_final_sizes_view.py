@@ -160,7 +160,7 @@ def test_member_review_shows_only_the_runs_of_today(tmp_path):
         assert not panel.note["text"]
         panel.found.pop()
         panel.show_earthquake("M2", "No such place", "XY", "is waiting in the queue.")
-        assert len(panel.runs.get_children()) == len(rows) and "No finished No such place run yet" in panel.note["text"]
+        assert len(panel.runs.get_children()) == len(rows) and "No No such place review yet" in panel.note["text"]
         panel._earlier()
         window = next(w for w in panel.box.winfo_children() if isinstance(w, tk.Toplevel))
         assert "Not the building of today" in " ".join(_words(window)) and "Review 51 Excel" in _words(window)
