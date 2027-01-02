@@ -17,13 +17,19 @@ User request of 31 December 2026: show confined and unconfined strength, cover, 
 | Wall ends, 600 thick | 45 | 36 | 51.4 to 62.1 | 40 |
 | Coupling beams 600 × 1,500 | 45 | 36 | not used | 40 |
 
-The nonlinear runs use 36 MPa for the cover and the confined strength inside the hoops. Gravity, ESM and MRSM use the design stress of 20.1 MPa. The beam values belong to the [continuous bars](../20261231_BEAM_BARS/README.md) of 31 December 2026. The beams of the runs before 1 January 2027 have 38.9 to 59.3 MPa.
+The nonlinear runs use 36 MPa for the cover and the confined strength inside the hoops. Gravity, ESM and MRSM use the design stress of 20.1 MPa. The beam values above belong to the [latest continuous bars](../20261231_BEAM_BARS/README.md). The earlier beam schedule has 38.9 to 59.3 MPa.
+
+## Matching recorded and calculated loops
+
+The exporter verifies the finished run and its bar schedule with `run_queue.bars`. It checks the original reinforcement file against the saved digest and compares the installed section ID and concrete law for every selected beam and column with their calculated curve. A missing or unverified match stops the export. The recorded force range is separate from the peak magnitude of the reference cycle. Neither is a code acceptance check.
+
+The 35-interval snapshot includes 16 latest and 19 earlier schedules. Each of the seven initial intervals has 84 of 2,228 frame zones with a different section ID from the earlier baseline. Of those 84, 56 have no saved section curve. The Excel **Run coverage** sheet and Word table give counts by interval. All 70 selected frame loops have matching curves. For example, M0 beam 620 at the start of storey 1 has 2Ø36 on each face and a 46.71875 MPa core in the earlier schedule, or 5Ø25 and 46.54144 MPa in the latest. Both have 6Ø16 side bars and 36 MPa cover concrete.
 
 ## Where the bars stand
 
 Requests of the user on 31 December 2026: main bars in the stirrup corners, no bent beam bars, a regular column layout, main bars, side bars and stirrups of the coupling beams, a check of braces and dampers, beam bars that sit on their stirrups, a stirrup leg for every beam bar, and hoops of the wall ends that match the main bars.
 
-| Member | In the drawings and in runs from 1 January 2027 | In runs before it |
+| Member | Latest detailing | Earlier schedule or model simplification |
 | --- | --- | --- |
 | Beam along X | One bar size and number from the first to the last support, at the full height | Earlier bars that change along the line |
 | Beam along Y | The same, 20 to 40 mm further inside, under the bars along X. The stirrup is lower by the same distance. In storey 12 the beams along X are the lower ones | Earlier bars, 65 mm inside in storeys 1 to 11 and at the full height above. Stirrup of full height |
@@ -75,7 +81,7 @@ NBC decides. The ACI columns are a comparison: §18.10.6.4(a), p. 358, asks for 
 | --- | --- |
 | `Tables/Members.csv` | 1,677 members with place, storey, layouts, zones, plate and gravity force |
 | `Tables/Curves.json` | 406 sections of the new and the earlier bars, their stress and strain curves and their loops under growing cycles |
-| `Tables/Recorded_Loops.csv` | Widest recorded loop of each member kind in every finished run |
+| `Tables/Recorded_Loops.csv` | Widest recorded loop per plotted family and interval, bar schedule and installed frame strengths |
 | `Tables/Beam_Hoops.csv` | Stirrup height and confined strength of every beam section and level, against a stirrup of full height |
 | `Tables/Wall_Length.csv` | Boundary elements and central part of the three wall lengths, NBC beside ACI |
 | `Tables/Wall_Strains.csv` | Largest compression strain in both parts in every finished run |
@@ -83,11 +89,13 @@ NBC decides. The ACI columns are a comparison: §18.10.6.4(a), p. 358, asks for 
 
 ```powershell
 python -B docs/validation/20261231_MEMBER_DETAILS/build_details.py <outputs folder>
-python -B docs/validation/20261231_MEMBER_DETAILS/report_details.py <outputs folder> <report folder>
+python -B docs/validation/20261231_MEMBER_DETAILS/report_details.py <outputs folder> <report folder> [loops.csv]
 python -B docs/validation/20261231_MEMBER_DETAILS/verify_cards.py <Direct_OpenSeesPy_Model.py>
 python -B docs/validation/20261231_MEMBER_DETAILS/wall_ends.py
 python -B docs/validation/20261231_MEMBER_DETAILS/wall_length.py <outputs folder>
 ```
+
+`report_details.py` takes an optional third path for staging the CSV. Without it the export updates `Tables/Recorded_Loops.csv`. The exporter reads completed intervals only.
 
 `build_details.py` reads the files of the models with the first set of bars and stops where a strength, a plate or a hinge differs from the tables of the final sizes. The confined strength of the new beam bars comes from the function of the models, after it gave the saved strength of every running section.
 
@@ -105,7 +113,7 @@ The finished XY runs of M4, M5 and M6 have one strength that is no longer in the
 
 ## Open
 
-- Runs from 1 January 2027 on have the new beam bars and the new places of the column bars, in all seven layouts ([page of the runs](../20261231_FINAL_RUNS/README.md)). The wall ends keep one hoop over the whole thickness in the model. The two hoops of the drawing give the same or a little more confined strength.
+- The latest [run setup](../20261231_FINAL_RUNS/README.md) has the new beam bars and column bar positions in all seven layouts. Earlier and latest schedules coexist in the queue. The wall ends keep one hoop over the whole thickness in the model. The two hoops of the drawing give the same or a little more confined strength.
 - The 14 columns with 28 pairs have hoops Ø10 at 60 mm. IS 456:2000 §26.5.3.2 accepts Ø10 around bars of 40 mm. ACI 318-25 §25.6.1.2, p. 543, asks for a No. 4 bar, about 13 mm, around bundles. Hoops Ø12 at 85 mm have the same steel and are closer to it.
 - These 14 columns have 3.99 % steel, just under the 4 % of NBC 105:2025 Annex A §4.2.2, p. 65. Their bars need couplers, because laps would double the steel.
 - The two hoops of a wall end hold each other only through the steel plate and its studs. The supervisor has to accept this or ask for bars through holes in the plate.
@@ -113,4 +121,4 @@ The finished XY runs of M4, M5 and M6 have one strength that is no longer in the
 - One diagonal on each side bends the coupling beam sideways. The slab has to hold it.
 - In 58 of 2,500 places one layer of beam bars has no room beside the column bars. See the [beam bar page](../20261231_BEAM_BARS/README.md).
 - The calculated loops hold the axial force constant. In an earthquake it changes.
-- The recorded loops come from short intervals in one direction. They are research output and no design approval.
+- The recorded loops come from short intervals with one XY or YX component assignment per run. They are research output and no design approval.

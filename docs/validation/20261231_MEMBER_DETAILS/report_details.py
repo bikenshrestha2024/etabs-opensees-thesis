@@ -1,6 +1,6 @@
 """Excel, Word and pictures: strengths, cover, bars, hoops, stress and strain, and hysteresis of every member, M0 to M6.
 
-    python -B docs/validation/20261231_MEMBER_DETAILS/report_details.py <outputs folder> <report folder>
+    python -B docs/validation/20261231_MEMBER_DETAILS/report_details.py <outputs folder> <report folder> [loops.csv]
 
 The data come from the tables of build_details.py, the recorded loops from the finished runs. No solver runs here. [REF README.md beside this file]
 """
@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import collections
 import csv
+from functools import lru_cache
 import sys
 from pathlib import Path
 
@@ -20,8 +21,9 @@ from components.nonlinear_time_history import member_loops
 from components.nonlinear_time_history.member_histories import SavedHistories
 from components.nonlinear_time_history.report_tables import Column as C, Table
 from components.nonlinear_time_history.run_report import _Book, _Word
-from components.ui import member_drawings as drawings
-from components.ui.member_details_tab import finished, label
+from components.ui import member_drawings as drawings, run_queue
+from components.ui.member_details_tab import finished, installed, label
+from components.ui.trial_sizes import _read
 
 NAME = "Member_Details_M0-M6"
 PICKS = (("Beam", "M5", 13, "START"), ("Beam", "M0", 1, "START"), ("Column", "M5", 1, "START"), ("Shear wall", "M6", 1, "START"), ("Coupling beam", "M0", 5, "START"), ("Coupling beam", "M0", 25, "START"),
@@ -115,11 +117,51 @@ def law_rows():
     return out
 
 
-def recorded(outputs):
+@lru_cache(maxsize=2)
+def _baseline(schedule):
+    path = details.RUNNING if schedule == "earlier" else details.BARS
+    return {(r["kind"], r["member"], r["zone"] or "START"): r["matched_id"] for r in details._rows(path / "Map.csv")}
+
+
+def _run_inputs(run):
+    """Bind the completion receipt and record coverage of actual frame zones against the matching schedule."""
+    schedule = run_queue.bars(run["root"], run)
+    if run["state"] != "DONE" or schedule not in ("latest", "earlier"):
+        raise ValueError(f"{label(run)} has no verified finished bar schedule")
+    folder, identity, bound = run_queue._selection(run["root"], run)
+    if schedule != bound:
+        raise ValueError(f"{label(run)} changed schedule during export")
+    design = _read(folder / "Reinforcement_Design.json", identity["config"]["expected_reinforcement_sha256"])
+    frame = {(r["kind"], r["member"], r["zone"] or "START"): r["matched_id"] for r in design["frame_map"]}
+    baseline = _baseline(schedule)
+    if len(frame) != len(design["frame_map"]) or frame.keys() != baseline.keys():
+        raise ValueError(f"{label(run)} has missing, duplicated or unexpected frame zones")
+    curves = details.curves()
+    report = dict(run=label(run), schedule=schedule, zones=len(frame),
+                  changed=sum(v != baseline[k] for k, v in frame.items()),
+                  missing=sum(v not in curves["sections"] or v not in curves["loops"] for v in frame.values()))
+    return folder / "NONLINEAR_RC" / run["orientation"], report
+
+
+def _frame_record(run, member, zone, schedule):
+    """Require the exact installed section behind the calculated comparison, including the core law."""
+    bound, s, core = installed(run, member, zone)
+    expected = details.running_section(member, zone)["id"] if schedule == "earlier" else details.section_of(member, zone)
+    if bound != schedule or s["id"] != expected or expected not in details.curves()["loops"]:
+        raise ValueError(f"{label(run)} {member['family']} {member['member']} {zone} has no matching comparison curve")
+    return dict(section=s["id"], **details.bar_text(s), hoop=f"Ø{s['link_mm']:g} at {s['pitch_mm']:g}",
+                legs_y=s["legs_y"], legs_z=s["legs_z"], cube=core["fck_MPa"], cylinder=core["fco_MPa"], fcc=core["fcc_MPa"],
+                ecc=core["eps_cc"], ecu=core["eps_cu"])
+
+
+def recorded(outputs, coverage=None):
     """The member with the widest loop of each kind in every finished run, against its calculated strength."""
     out, made = [], {}
     for run in finished(outputs):
-        place, layout = member_loops.folder(run["root"], run["name"], run["orientation"]), run["layout"]
+        place, audit = _run_inputs(run)
+        layout, schedule = run["layout"], audit["schedule"]
+        if coverage is not None:
+            coverage.append(audit)
         histories = SavedHistories(place)
         wanted = {}
         for family, group, channel in (("Beam", "BEAM", "KY"), ("Column", "COLUMN", "KY"), ("Coupling beam", "COUPLING BEAM", "slip_m")):
@@ -140,11 +182,15 @@ def recorded(outputs):
                     found = member_loops.read(place, m, zone, label(run))
                     if found and (best is None or np.ptp(found["x"]) > np.ptp(best[2]["x"])):
                         best = m, zone, found
+            if best is None:
+                raise ValueError(f"Missing {family} loop for {label(run)}")
             m, zone, found = best
+            found["schedule"] = schedule
+            frame = _frame_record(run, m, zone, schedule) if family in ("Beam", "Column") else {}
             x, y = found["scale"] * found["x"], found["y"]
             made[label(run), family] = best
             out.append(dict(run=label(run), kind=family, member=m["member"], storey=m["storey"], where=found["where"], movement=found["xlabel"].split(",")[0], x_low=x.min(), x_high=x.max(), force=found["ylabel"].split(",")[0], y_low=y.min(), y_high=y.max(),
-                            calculated=float(max(np.abs(drawings.calculated(m, zone, running=True)[1])))))
+                            calculated=float(max(np.abs(drawings.calculated(m, zone, running=schedule == "earlier")[1]))), schedule=schedule, **frame))
     return out, made
 
 
@@ -179,7 +225,7 @@ def pictures(target, made):
     for k, (family, (m, zone, loop)) in enumerate(chosen.items(), 1):
         ax = fig.add_subplot(3, 2, k)
         drawings._hysteresis(ax, m, zone, loop)
-        ax.set_title(f"{family} {m['member']}, storey {m['storey']}", fontsize=9, loc="left", color=drawings.INK, fontweight="bold")
+        ax.set_title(f"{family} {m['member']}, storey {m['storey']} · {loop['schedule']} schedule", fontsize=9, loc="left", color=drawings.INK, fontweight="bold")
     keep(fig, "09_Recorded_Loops", "Widest recorded loop of each member kind in the finished runs, over the calculated loop")
     return out
 
@@ -191,7 +237,7 @@ class Book(_Book):
 
     def _dashboard(self):
         sheet, plain, wrap = self.dashboard, self.style(align="left"), self.style(text_wrap=True, align="left")
-        self._title(sheet, "Strengths, cover, bars and curves of every member, M0 to M6", "Final sizes of 30 December 2026 with the continuous beam bars of 31 December 2026. Nonlinear runs from 1 January 2027 on have these bars, runs before it the earlier ones. Research output, no design approval.")
+        self._title(sheet, "Strengths, cover, bars and curves of every member, M0 to M6", "Drawings show the latest detailing. Run coverage and Recorded loops identify the verified bar set for each interval. Research only.")
         self._header(sheet, 3, ("Concrete strength", "Value", "Where it is used"))
         for line, row in enumerate(USE, 4):
             for k, value in enumerate(row):
@@ -211,7 +257,7 @@ class Book(_Book):
         for k, r in enumerate(rows):
             place[r["law"]].append(k + 5)
         strong = max((v for v in details.curves()["sections"].values()), key=lambda v: v["fcc"])["law"]
-        for k, (title, names) in enumerate((("Concrete, compression", (("cover", "Unconfined, 36 MPa"), (strong, "Confined, strongest column core"))), ("Steel", (("bar", "Bars Fe550"), ("plate", "Wall plate 345 MPa"), ("brace", "Brace tube 345 MPa"))))):
+        for k, (title, names) in enumerate((("Concrete, compression", (("cover", "Unconfined, 36 MPa"), (strong, "Confined, strongest frame core"))), ("Steel", (("bar", "Bars Fe550"), ("plate", "Wall plate 345 MPa"), ("brace", "Brace tube 345 MPa"))))):
             chart = self.book.add_chart(dict(type="scatter", subtype="straight"))
             for (name, text), colour in zip(names, ("#6B7F89", "#1F6FB2", "#D9730D") if k == 0 else ("#7A2E12", "#D9730D", "#1F6FB2")):
                 a, b = place[name][0], place[name][-1]
@@ -245,20 +291,24 @@ def tables(data):
     strain = (C("ecc", "Strain at confined strength", p), C("ecu", "Strain limit", p))
     frame = (C("steel", "Bars / section", p), C("hoop", "Hoops (mm)", t), C("legs_y", "Legs across", "0"), C("legs_z", "Legs over depth", "0"))
     curve = (C("axial", "Axial force (kN)", n), C("curvature", "Yield curvature (1/km)", u), C("plus", "Largest moment + (kN·m)", n), C("minus", "Largest moment − (kN·m)", n))
-    note = "Same bars in M0 to M6. Confined strength after Mander et al. (1988) with the hoops of the row and the formula of the model."
+    note = "Latest schedule, M0 to M6. Confined strength after Mander et al. (1988) with the indicated hoops."
     made = (Table("Strengths", "Concrete strength by member kind", (C("element", "Members", t), C("number", "Number", "0"), C("cover", "Clear cover (mm)", "0"), C("cube", "Cube (MPa)", "0"), C("cylinder", "Cylinder, unconfined (MPa)", "0"), C("low", "Confined, lowest (MPa)", "0.0"),
                   C("high", "Confined, highest (MPa)", "0.0"), C("peak_low", "Strain at strength, from", p), C("peak_high", "to", p), C("limit_low", "Strain limit, from", p), C("limit_high", "to", p), C("gravity", "Design stress, gravity ESM MRSM (MPa)", "0.0")), data["strengths"], note + " Unconfined concrete peaks at 0.20 % and is lost at 0.60 %."),
-            Table("Beams", "Beams: every zone with its bars", (C("member", "Beam", t), C("storey", "Storey", "0"), C("zone", "Zone", t), *place, C("length", "Length (m)", u), C("width", "Width (mm)", n), C("depth", "Depth (mm)", n), C("cover", "Cover (mm)", "0"), C("top", "Top", t), C("bottom", "Bottom", t), C("side", "Sides", t), C("level_top", "Top bars below their highest place (mm)", "0"), C("level_bottom", "Bottom bars above their lowest place (mm)", "0"), C("was_top", "Top in the running models", t), C("was_bottom", "Bottom in the running models", t), C("stirrup", "Stirrup height (mm)", n),
-                  *frame, *strong, *strain, *curve), data["beams"], note + " Every bar runs straight and with one size from the first to the last support of its grid line. Runs before 1 January 2027 have the earlier bars of the two last bar columns."),
+            Table("Beams", "Beams: every zone with its bars", (C("member", "Beam", t), C("storey", "Storey", "0"), C("zone", "Zone", t), *place, C("length", "Length (m)", u), C("width", "Width (mm)", n), C("depth", "Depth (mm)", n), C("cover", "Cover (mm)", "0"), C("top", "Top", t), C("bottom", "Bottom", t), C("side", "Sides", t), C("level_top", "Top bars below their highest place (mm)", "0"), C("level_bottom", "Bottom bars above their lowest place (mm)", "0"), C("was_top", "Earlier baseline top", t), C("was_bottom", "Earlier baseline bottom", t), C("stirrup", "Stirrup height (mm)", n),
+                  *frame, *strong, *strain, *curve), data["beams"], note + " Earlier baseline bars are shown for comparison. Check Run coverage for installed variations."),
             Table("Columns", "Columns", (C("member", "Column", t), C("storey", "Storey", "0"), C("x1", "X (m)", "0.0"), C("y1", "Y (m)", "0.0"), C("length", "Height (m)", u), C("width", "Width (mm)", n), C("depth", "Depth (mm)", n), C("cover", "Cover (mm)", "0"), C("top", "Bars", t), *frame, *strong, *strain, *curve), data["columns"],
-                  note + " The moments belong to the largest gravity force of a column with these bars. One bar or one pair stands in every stirrup corner. Runs before 1 January 2027 have the same bars at other places."),
+                  note + " The moments belong to the largest gravity force of a column with these bars. One bar or one pair stands in every stirrup corner. The earlier schedule puts these bars at different locations."),
             Table("Walls", "Shear walls", (C("member", "Pier", t), C("storey", "Storey", "0"), C("length", "Length (mm)", n), C("thickness", "Thickness (mm)", "0"), C("plate", "Steel plate (mm)", "0"), C("concrete", "Concrete (mm)", "0"), C("cover", "Cover (mm)", "0"), C("vertical", "Vertical bars, two curtains", t),
                   C("horizontal", "Horizontal bars, two curtains", t), C("end_zone", "End length (mm)", "0"), C("ends", "Bars of each end", t), C("hoop", "Hoops of the ends (mm)", t), C("link", "Largest leg distance (mm)", "0"), C("ties", "Hoops and ties of each end", t), C("small", "Small bars Ø12 of each end", "0"), C("web", "Vertical steel", p), C("level", "Horizontal steel", p), C("end", "End steel", p), *strong, *strain), data["walls"], note),
             Table("Coupling beams", "Coupling beams, 600 × 1,500 mm", (C("member", "Beam", t), C("storey", "Storey", "0"), C("span", "Clear span (m)", u), C("bars", "Bars of each diagonal", t), C("angle", "Angle (°)", "0.0"), C("area", "Steel of a diagonal (mm²)", n), C("hoop", "Hoops (mm)", t), C("face", "Diagonal bars from the face (mm)", "0"), C("main", "Main bars", t), C("side", "Side bars", t), C("stirrup", "Stirrups of the beam (mm)", t), C("into", "Bars into the wall (mm)", n),
                   C("vn", "Shear strength (kN)", n), C("held", "Held to rotation (mrad)", "0"), C("after", "Then falls to (kN)", n), C("last", "at rotation (mrad)", "0"), *strong[:2]), data["coupling"], "Beam elements with a shear hinge at midspan. The strength counts the diagonals only. Main and side bars end 150 mm inside the wall. The roof beams have flat diagonals, because no wall stands above them."),
             Table("Braces and dampers", "Steel braces and dampers", (C("kind", "Kind", t), C("member", "Member", t), C("storey", "Storey", "0"), C("layouts", "In layouts", t), *place, C("length", "Length between axes (m)", "0.000"), C("clear", "Clear of column and beam (m)", "0.00"), C("size", "Tube or force law", t), C("strength", "Strength", t)), data["legs"], "Inverted V, hinged at both ends."),
-            Table("Recorded loops", "Widest recorded loop of each member kind in the finished runs", (C("run", "Run", t), C("kind", "Kind", t), C("member", "Member", t), C("storey", "Storey", "0"), C("where", "Place", t), C("movement", "Movement", t), C("x_low", "from", u), C("x_high", "to", u), C("force", "Force", t), C("y_low", "from", n), C("y_high", "to", n),
-                  C("calculated", "Largest calculated force", n)), data["recorded"], "Short intervals, one direction. The calculated value is the largest force of the loop under growing cycles with a constant axial force. It is no code limit."),
+            Table("Run coverage", "Installed bar schedules and calculated curve coverage", (C("run", "Run", t), C("schedule", "Bar schedule", t), C("zones", "Frame zones", n), C("changed", "IDs differing from schedule", n), C("missing", "Zones without curves", n)),
+                  data["coverage"], "Counts are per interval. One beam zone or one column is a frame zone. All selected frame loops matched their installed sections."),
+            Table("Recorded loops", "Widest recorded loop of each plotted member kind by interval", (C("run", "Run", t), C("schedule", "Bar schedule", t), C("kind", "Kind", t), C("member", "Member", t), C("storey", "Storey", "0"), C("where", "Place", t), C("movement", "Movement", t), C("x_low", "from", u), C("x_high", "to", u), C("force", "Force", t), C("y_low", "from", n), C("y_high", "to", n),
+                  C("calculated", "Calculated peak magnitude", u), C("section", "Installed section", t), C("top", "Top or column bars", t), C("bottom", "Bottom", t), C("side", "Sides", t), *frame[1:], *strong[:2],
+                  C("fcc", "Core, confined (MPa)", "0.00000"), C("ecc", "Core peak strain", "0.00000%"), C("ecu", "Core limit strain", "0.00000%")),
+                  data["recorded"], "Paired XY or YX interval. Frame strengths are Concrete01 cover and Concrete04 core. Calculated peak in the force or moment units shown is a cyclic reference only. Frame fields are blank for other families."),
             Table("Stress and strain", "Points of every stress and strain curve", (C("law", "Material", t), C("command", "OpenSees material", t), C("strain", "Strain", "0.000%"), C("stress", "Stress (MPa)", "0.0")), data["laws"], "Concrete in compression, steel in tension. The core numbers are the ones of the file Curves.json."))
     return {x.name: x for x in made}
 
@@ -268,7 +318,7 @@ def tables(data):
 def word(path, data, figures):
     w = _Word(dict(tables={}), figures)
     w.text("Strengths, cover, bars and curves of the members", "Title")
-    w.text("Final sizes of M0 to M6 with the continuous beam bars of 31 December 2026. Sizes, walls, plates, braces, dampers and materials are those of the nonlinear models that are running now. The beam bars are new. Those models still have the earlier ones.")
+    w.text("The drawings show the latest schedule for M0 to M6. Each finished interval is identified by its saved setup and completion receipt. Recorded beam and column loops use their verified section and concrete strengths.")
     w.heading("Which concrete strength is used")
     w.bullets(["The grade M45 is a cube strength. The nonlinear runs do not use 45 MPa. They use the cylinder strength of 36 MPa for the cover and the higher confined strength inside the hoops.",
                "Gravity, the equivalent static method and the response spectrum method use the design stress of 20.1 MPa.", "Confined concrete helps in bending and axial force. The codes do not allow more wall shear for it. There the steel plate carries the shear."])
@@ -281,11 +331,11 @@ def word(path, data, figures):
     for title, picks, lines in (
             ("Beams", names[:2], ["Every beam has at least 25 mm clear cover to the hoops. One bar size with one number of bars runs straight through the whole grid line, at the top and at the bottom. Only the stirrup spacing changes along the line.",
                                   "The bars along Y lie 20 to 40 mm further inside, just under those along X. In storey 12 it is the other way round. The stirrups move with the bars.",
-                                  "All beams of M0 to M6 pass gravity, ESM and MRSM with these bars, with a largest use of 0.98. Nonlinear runs from 1 January 2027 on have them too. Runs before it have the earlier bars, for example 17Ø16 in storey 25. The Excel file names them for every zone.",
+                                  "The largest reported gravity, ESM and MRSM beam ratio with these bars is 0.98. See Recorded loops for the actual bars of each selected section.",
                                   "Storey 1 has less beam steel because the base is fixed and the walls carry most of the load there. The design drift is 0.18 % in storey 1 and 0.65 % in storey 9.", "Every top bar and every bottom bar stands at its own stirrup leg: 4 to 6 legs in beams of 650 mm and 6 to 8 in beams of 950 mm."]),
             ("Columns", names[2:3], ["All columns are 1,300 mm square with 40 mm clear cover. The curves use the gravity force of the column.",
                                           "Every stirrup corner holds one main bar or a pair in contact: 28 pairs with 56 bars, 20 pairs and 8 single bars with 48 bars, single bars in all other columns. All columns of M0 to M6 pass gravity, ESM and MRSM with these places, with a largest use of 0.74.",
-                                          "The running nonlinear models have the same bars at other places. Their bending strength is 3 % lower to 5 % higher."]),
+                                          "The earlier schedule places the column bars differently. The reported bending strength changes by −3 % to +5 %."]),
             ("Shear walls", names[3:4], ["All walls are 600 mm thick with 40 mm clear cover, two curtains and a steel plate in the middle: 55 mm in storeys 1 to 5 and 36 mm above.",
                                                "Each boundary element is 0.2 times the wall length, as NBC 105:2025 Annex A §5.3(2), p. 78, asks: 400, 800 and 1,200 mm in walls of 2, 4 and 6 m. The central part is 1,200, 2,400 and 3,600 mm.",
                                                "The plate divides every wall end. Each side has its own closed hoop Ø12 at 100 mm around the main bars, with a tie at every main bar between the corners. No leg crosses the plate. Small bars Ø12 hold the corners at the plate.",
@@ -298,11 +348,23 @@ def word(path, data, figures):
         for paragraph in w.doc.paragraphs[before:]:
             paragraph.paragraph_format.keep_with_next = True                  # the drawing belongs to these lines
         w.figure(*picks)
+    w.heading("Which bar schedule was installed")
+    counts = collections.Counter(r["schedule"] for r in data["coverage"])
+    w.text(f"Of {sum(counts.values())} finished intervals, {counts['earlier']} used the earlier schedule and {counts['latest']} used the latest. The comparison checks the installed section ID of each selected beam and column. Other zones can differ from the baseline for the same schedule.")
+    w.table("Intervals with differences or missing calculated curves", ("Run", "Schedule", "Frame zones", "Different IDs", "No curve"),
+            [(r["run"], r["schedule"], r["zones"], r["changed"], r["missing"]) for r in data["coverage"] if r["changed"] or r["missing"]], (2.2, 1., 1., 1., .9), (0, 1))
+    w.text("Each count covers one interval and includes every beam zone and column. A missing curve leaves the calculated comparison open. It does not erase the recorded response.")
     w.heading("Recorded hysteresis")
-    w.text("The orange loops are from the finished runs. The runs last only a few seconds and act in one direction.").paragraph_format.keep_with_next = True
+    w.text("Orange curves show short, paired-component intervals. Grey curves show calculated cycles for the matching schedule. The comparison does not establish member acceptance.").paragraph_format.keep_with_next = True
     w.figure(names[8])
-    w.table("Widest recorded loop in each finished run", ("Run", "Member", "Storey", "Movement", "Range", "Force range"),
-            [(r["run"], f"{r['kind']} {r['member']}", str(r["storey"]), r["movement"], f"{r['x_low']:.1f} to {r['x_high']:.1f}", f"{r['y_low']:,.0f} to {r['y_high']:,.0f} {r['force'].split('(')[-1].rstrip(')')}") for r in data["recorded"]], (1.2, 1.9, .5, 1.2, .9, 1.4), (0, 1, 3))
+    w.table("Widest recorded loop for each plotted family and interval", ("Run and bars", "Member", "Storey", "Movement", "Range", "Force range"),
+            [(f"{r['run']}\n{r['schedule']}", f"{r['kind']} {r['member']}", str(r["storey"]), r["movement"], f"{r['x_low']:.1f} to {r['x_high']:.1f}", f"{r['y_low']:,.0f} to {r['y_high']:,.0f} {r['force'].split('(')[-1].rstrip(')')}") for r in data["recorded"]], (1.4, 1.8, .6, 1.2, .9, 1.4), (0, 1, 3))
+    w.heading("Installed beam and column sections")
+    w.text("Beam bars are listed as top, bottom and sides. Column bars are totals. Hoop legs are listed across the width and over the depth. Concrete01 models the unconfined cover and Concrete04 the confined core. Both strengths are in MPa.")
+    w.table("Sections used for the recorded moment comparisons", ("Run and bars", "Member and location", "Bars", "Hoops (mm) and legs", "Cover", "Core", "Calculated peak |M| (kN·m)"),
+            [(f"{r['run']}\n{r['schedule']}", f"{r['kind']} {r['member']}\n{r['where']}", " / ".join(r[k] for k in ("top", "bottom", "side") if r[k]),
+              f"{r['hoop']}\n{r['legs_y']} × {r['legs_z']}", f"{r['cylinder']:.1f}", f"{r['fcc']:.3f}", f"{r['calculated']:,.1f}") for r in data["recorded"] if r.get("section")],
+            (1.6, 1.6, 1.2, 1.2, .6, .65, 1.1), (0, 1, 2, 3))
     w.heading("What the drawings do not show")
     w.bullets(["They show the bars to scale. Hooks, laps, anchorage and end plates belong to the detailing.", "Orange dots are small bars of 12 mm that hold stirrup corners. They are not counted.", "The calculated loops hold the axial force constant. In the earthquake runs it changes.",
                "This is research output and no design approval."])
@@ -311,20 +373,23 @@ def word(path, data, figures):
     w.doc.save(str(path))
 
 
-def main(outputs, target):
+def main(outputs, target, loops_csv=HERE / "Tables/Recorded_Loops.csv"):
     target.mkdir(parents=True, exist_ok=True)
     beams, columns, walls = frame_rows("Beam"), frame_rows("Column"), wall_rows()
-    loops, made = recorded(outputs)
-    data = dict(beams=beams, columns=columns, walls=walls, coupling=coupling_rows(), legs=leg_rows(), strengths=strength_rows(beams, columns, walls), laws=law_rows(), recorded=loops)
+    coverage = []
+    loops, made = recorded(outputs, coverage)
+    if not loops:
+        raise ValueError("No completed intervals for this report")
+    data = dict(beams=beams, columns=columns, walls=walls, coupling=coupling_rows(), legs=leg_rows(), strengths=strength_rows(beams, columns, walls), laws=law_rows(), recorded=loops, coverage=coverage)
     figures = pictures(target, made)
     Book(target / f"{NAME}.xlsx", dict(tables=tables(data), plan={}), figures)
     word(target / f"{NAME}.docx", data, figures)
-    with (HERE / "Tables/Recorded_Loops.csv").open("w", encoding="utf-8-sig", newline="") as file:
-        writer = csv.DictWriter(file, list(loops[0]))
+    with loops_csv.open("w", encoding="utf-8-sig", newline="") as file:
+        writer = csv.DictWriter(file, list(dict.fromkeys(k for r in loops for k in r)))
         writer.writeheader()
-        writer.writerows({k: round(float(v), 3) if isinstance(v, (float, np.floating)) else v for k, v in r.items()} for r in loops)
+        writer.writerows({k: round(float(v), 8 if k in {"ecc", "ecu", "fcc"} else 3) if isinstance(v, (float, np.floating)) else v for k, v in r.items()} for r in loops)
     print({k: len(v) for k, v in data.items()})
 
 
 if __name__ == "__main__":
-    main(*(Path(v).resolve() for v in sys.argv[1:3]))
+    main(*(Path(v).resolve() for v in sys.argv[1:4]))

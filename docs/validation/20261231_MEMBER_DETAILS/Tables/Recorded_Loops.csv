@@ -1,146 +1,146 @@
-﻿run,kind,member,storey,where,movement,x_low,x_high,force,y_low,y_high,calculated
-M0 Chi-Chi YX,Beam,320,14,start zone,Curvature (1/km),-17.521,39.552,Moment (kN·m),-1785.783,2454.018,2270.7
-M0 Chi-Chi YX,Column,194,25,"upper end, bending about its y axis",Curvature (1/km),-1.723,1.954,Moment (kN·m),-3463.844,3368.811,10575.0
-M0 Chi-Chi YX,Coupling beam,X6_Z14.5_gap14-16,4,shear hinge,Slip at midspan (mm),-1.541,17.419,Shear (kN),-5185.282,5185.4,5185.8
-M1 Chi-Chi YX,Beam,318,16,start zone,Curvature (1/km),-15.043,33.986,Moment (kN·m),-1661.457,2357.209,2224.7
-M1 Chi-Chi YX,Column,199,25,"upper end, bending about its y axis",Curvature (1/km),-1.665,2.06,Moment (kN·m),-2983.242,3959.852,10575.0
-M1 Chi-Chi YX,Coupling beam,X6_Z14.5_gap14-16,4,shear hinge,Slip at midspan (mm),-1.534,19.505,Shear (kN),-5185.283,5185.416,5185.8
-M1 Chi-Chi YX,Steel brace,1236,13,whole brace,Extension (mm),-23.744,5.907,Axial force (kN),-8012.907,7844.15,8781.6
-M2 Chi-Chi YX,Beam,320,14,start zone,Curvature (1/km),-18.072,37.578,Moment (kN·m),-1812.509,2449.571,2270.7
-M2 Chi-Chi YX,Column,194,25,"upper end, bending about its y axis",Curvature (1/km),-1.718,1.923,Moment (kN·m),-3450.633,3329.61,10575.0
-M2 Chi-Chi YX,Coupling beam,X6_Z14.5_gap14-16,4,shear hinge,Slip at midspan (mm),-1.231,17.458,Shear (kN),-5185.28,5185.401,5185.8
-M2 Chi-Chi YX,Damper,1236,13,whole damper,Movement (mm),-24.108,13.281,Force (kN),-1774.878,1722.608,2754.5
-M3 Chi-Chi YX,Beam,318,16,start zone,Curvature (1/km),-15.428,33.343,Moment (kN·m),-1691.584,2345.174,2224.7
-M3 Chi-Chi YX,Column,199,25,"upper end, bending about its y axis",Curvature (1/km),-1.655,1.85,Moment (kN·m),-2952.689,3774.87,10575.0
-M3 Chi-Chi YX,Coupling beam,X6_Z14.5_gap14-16,4,shear hinge,Slip at midspan (mm),-1.075,20.434,Shear (kN),-5185.28,5185.423,5185.8
-M3 Chi-Chi YX,Steel brace,1236,13,whole brace,Extension (mm),-21.533,5.494,Axial force (kN),-8018.807,7641.902,8781.6
-M4 Chi-Chi YX,Beam,319,15,start zone,Curvature (1/km),-17.157,36.29,Moment (kN·m),-1762.827,2364.993,2228.8
-M4 Chi-Chi YX,Column,249,25,"upper end, bending about its z axis",Curvature (1/km),-2.038,1.541,Moment (kN·m),-4281.681,2616.715,10575.0
-M4 Chi-Chi YX,Coupling beam,X6_Z14.5_gap14-16,4,shear hinge,Slip at midspan (mm),-0.979,19.438,Shear (kN),-5185.279,5185.416,5185.8
-M4 Chi-Chi YX,Steel brace,1286,13,whole brace,Extension (mm),-15.488,4.983,Axial force (kN),-8036.361,6822.831,8781.6
-M4 Chi-Chi YX,Damper,1236,13,whole damper,Movement (mm),-21.957,11.297,Force (kN),-1678.017,1590.349,2754.5
-M5 Chi-Chi YX,Beam,667,8,start zone,Curvature (1/km),-14.093,32.933,Moment (kN·m),-2461.34,2998.02,2853.6
-M5 Chi-Chi YX,Column,148,14,"lower end, bending about its z axis",Curvature (1/km),-1.246,1.369,Moment (kN·m),-4599.372,3109.6,10575.0
-M5 Chi-Chi YX,Coupling beam,X6_Z14.5_gap14-16,4,shear hinge,Slip at midspan (mm),-2.135,21.739,Shear (kN),-5185.287,5185.433,5185.8
-M5 Chi-Chi YX,Steel brace,1236,13,whole brace,Extension (mm),-19.534,5.478,Axial force (kN),-8019.137,7648.891,8781.6
-M6 Chi-Chi YX,Beam,318,16,start zone,Curvature (1/km),-17.479,34.117,Moment (kN·m),-1749.834,2356.259,2224.7
-M6 Chi-Chi YX,Column,249,25,"upper end, bending about its z axis",Curvature (1/km),-1.754,0.918,Moment (kN·m),-4000.553,1656.492,10575.0
-M6 Chi-Chi YX,Coupling beam,X6_Z14.5_gap14-16,4,shear hinge,Slip at midspan (mm),-1.643,20.403,Shear (kN),-5185.284,5185.423,5185.8
-M6 Chi-Chi YX,Steel brace,1242,13,whole brace,Extension (mm),-13.836,4.824,Axial force (kN),-8028.113,6563.903,8781.6
-M6 Chi-Chi YX,Damper,1236,13,whole damper,Movement (mm),-21.37,11.099,Force (kN),-1660.445,1541.745,2754.5
-M0 Chi-Chi XY,Beam,378,14,end zone,Curvature (1/km),-30.952,21.306,Moment (kN·m),-1931.057,2851.303,2996.6
-M0 Chi-Chi XY,Column,194,25,"upper end, bending about its y axis",Curvature (1/km),-2.48,2.149,Moment (kN·m),-4966.889,3613.428,10575.0
-M0 Chi-Chi XY,Coupling beam,X6_Z42.5_gap8-10,11,shear hinge,Slip at midspan (mm),-19.807,2.909,Shear (kN),-4119.278,4119.179,4119.6
-M1 Chi-Chi XY,Beam,741,8,start zone,Curvature (1/km),-18.264,23.754,Moment (kN·m),-2614.072,3876.912,3863.2
-M1 Chi-Chi XY,Column,200,25,"upper end, bending about its y axis",Curvature (1/km),-1.557,2.528,Moment (kN·m),-2679.491,4881.961,10575.0
-M1 Chi-Chi XY,Coupling beam,X6_Z22.5_gap8-10,6,shear hinge,Slip at midspan (mm),-23.509,3.962,Shear (kN),-5185.445,5185.301,5185.8
-M1 Chi-Chi XY,Steel brace,858,13,whole brace,Extension (mm),-20.726,9.42,Axial force (kN),-7808.784,8520.372,8781.6
-M2 Chi-Chi XY,Beam,377,15,end zone,Curvature (1/km),-28.988,20.963,Moment (kN·m),-1942.918,2816.403,2854.5
-M2 Chi-Chi XY,Column,194,25,"upper end, bending about its y axis",Curvature (1/km),-2.459,2.109,Moment (kN·m),-4911.347,3557.675,10575.0
-M2 Chi-Chi XY,Coupling beam,X6_Z42.5_gap8-10,11,shear hinge,Slip at midspan (mm),-18.841,2.689,Shear (kN),-4119.272,4119.178,4119.6
-M2 Chi-Chi XY,Damper,858,13,whole damper,Movement (mm),-22.46,18.3,Force (kN),-1651.289,1720.567,2754.5
-M3 Chi-Chi XY,Beam,727,8,start zone,Curvature (1/km),-17.589,25.428,Moment (kN·m),-2603.891,3912.482,2448.1
-M3 Chi-Chi XY,Column,200,25,"upper end, bending about its y axis",Curvature (1/km),-1.467,2.348,Moment (kN·m),-2535.628,4681.125,10575.0
-M3 Chi-Chi XY,Coupling beam,X6_Z22.5_gap8-10,6,shear hinge,Slip at midspan (mm),-27.111,5.681,Shear (kN),-5185.473,5185.314,5185.8
-M3 Chi-Chi XY,Steel brace,858,13,whole brace,Extension (mm),-14.323,8.461,Axial force (kN),-8045.371,8342.317,8781.6
-M4 Chi-Chi XY,Beam,726,9,start zone,Curvature (1/km),-21.111,25.77,Moment (kN·m),-2656.778,3919.888,2448.1
-M4 Chi-Chi XY,Column,194,25,"upper end, bending about its y axis",Curvature (1/km),-2.276,1.951,Moment (kN·m),-4654.372,3301.96,10575.0
-M4 Chi-Chi XY,Coupling beam,X6_Z22.5_gap8-10,6,shear hinge,Slip at midspan (mm),-24.747,4.068,Shear (kN),-5185.455,5185.302,5185.8
-M4 Chi-Chi XY,Steel brace,1300,13,whole brace,Extension (mm),-8.252,5.842,Axial force (kN),-7813.919,5845.62,8781.6
-M4 Chi-Chi XY,Damper,858,13,whole damper,Movement (mm),-16.224,13.146,Force (kN),-1476.207,1538.228,2754.5
-M5 Chi-Chi XY,Beam,741,8,start zone,Curvature (1/km),-19.86,22.832,Moment (kN·m),-2639.469,3857.265,3863.2
-M5 Chi-Chi XY,Column,10,12,"upper end, bending about its y axis",Curvature (1/km),-1.55,1.34,Moment (kN·m),-8098.135,2622.401,14586.0
-M5 Chi-Chi XY,Coupling beam,X6_Z26.5_gap8-10,7,shear hinge,Slip at midspan (mm),-28.451,7.389,Shear (kN),-5185.482,5185.326,5185.8
-M5 Chi-Chi XY,Steel brace,858,13,whole brace,Extension (mm),-11.526,8.137,Axial force (kN),-8025.567,8119.213,8781.6
-M6 Chi-Chi XY,Beam,727,8,start zone,Curvature (1/km),-20.917,25.277,Moment (kN·m),-2655.246,3910.194,2448.1
-M6 Chi-Chi XY,Column,10,12,"upper end, bending about its y axis",Curvature (1/km),-1.578,1.369,Moment (kN·m),-7201.222,3288.905,14586.0
-M6 Chi-Chi XY,Coupling beam,X6_Z26.5_gap8-10,7,shear hinge,Slip at midspan (mm),-25.803,4.45,Shear (kN),-5185.462,5185.305,5185.8
-M6 Chi-Chi XY,Steel brace,1300,13,whole brace,Extension (mm),-7.456,5.574,Axial force (kN),-7294.777,5576.873,8781.6
-M6 Chi-Chi XY,Damper,858,13,whole damper,Movement (mm),-15.074,12.629,Force (kN),-1438.515,1548.563,2754.5
-M0 Northridge YX,Beam,739,10,middle zone,Curvature (1/km),-35.897,34.329,Moment (kN·m),-1586.624,1622.98,1456.2
-M0 Northridge YX,Column,193,25,"upper end, bending about its y axis",Curvature (1/km),-2.263,2.167,Moment (kN·m),-4528.246,3751.517,10575.0
-M0 Northridge YX,Coupling beam,X12_Z18.5_gap8-10,5,shear hinge,Slip at midspan (mm),-14.668,6.685,Shear (kN),-5185.379,5185.321,5185.8
-M1 Northridge YX,Beam,549,18,start zone,Curvature (1/km),-20.933,40.702,Moment (kN·m),-1735.413,2183.226,2050.1
-M1 Northridge YX,Column,200,25,"upper end, bending about its y axis",Curvature (1/km),-1.795,2.201,Moment (kN·m),-3253.991,4279.484,10575.0
-M1 Northridge YX,Coupling beam,X12_Z18.5_gap8-10,5,shear hinge,Slip at midspan (mm),-16.125,11.221,Shear (kN),-5185.391,5185.355,5185.8
-M1 Northridge YX,Steel brace,1232,13,whole brace,Extension (mm),-27.114,6.491,Axial force (kN),-8040.84,7771.792,8781.6
-M2 Northridge YX,Beam,725,10,middle zone,Curvature (1/km),-29.952,37.36,Moment (kN·m),-1552.993,1593.397,1456.2
-M2 Northridge YX,Column,193,25,"upper end, bending about its y axis",Curvature (1/km),-2.246,2.127,Moment (kN·m),-4486.733,3695.282,10575.0
-M2 Northridge YX,Coupling beam,X12_Z18.5_gap8-10,5,shear hinge,Slip at midspan (mm),-14.601,6.802,Shear (kN),-5185.38,5185.322,5185.8
-M2 Northridge YX,Damper,858,13,whole damper,Movement (mm),-24.164,20.395,Force (kN),-1844.09,1708.775,2754.5
-M3 Northridge YX,Beam,458,22,start zone,Curvature (1/km),-22.438,39.24,Moment (kN·m),-1360.796,1741.365,1644.0
-M3 Northridge YX,Column,195,25,"upper end, bending about its z axis",Curvature (1/km),-2.119,1.665,Moment (kN·m),-4461.217,2820.604,10575.0
-M3 Northridge YX,Coupling beam,X6_Z18.5_gap14-16,5,shear hinge,Slip at midspan (mm),-17.037,14.525,Shear (kN),-5185.398,5185.379,5185.8
-M3 Northridge YX,Steel brace,1232,13,whole brace,Extension (mm),-25.003,6.318,Axial force (kN),-8043.123,7711.213,8781.6
-M4 Northridge YX,Beam,802,6,middle zone,Curvature (1/km),-32.329,32.301,Moment (kN·m),-1578.254,1577.971,1456.2
-M4 Northridge YX,Column,200,25,"upper end, bending about its y axis",Curvature (1/km),-1.925,1.972,Moment (kN·m),-3358.893,4056.026,10575.0
-M4 Northridge YX,Coupling beam,X6_Z18.5_gap14-16,5,shear hinge,Slip at midspan (mm),-16.613,12.481,Shear (kN),-5185.395,5185.364,5185.8
-M4 Northridge YX,Steel brace,1286,13,whole brace,Extension (mm),-16.317,6.933,Axial force (kN),-8018.405,7364.982,8781.6
-M4 Northridge YX,Damper,1232,13,whole damper,Movement (mm),-24.298,12.115,Force (kN),-1771.716,1507.346,2754.5
-M5 Northridge YX,Beam,742,7,start zone,Curvature (1/km),-26.137,22.343,Moment (kN·m),-2645.125,3241.529,3863.2
-M5 Northridge YX,Column,10,12,"upper end, bending about its y axis",Curvature (1/km),-1.283,1.501,Moment (kN·m),-7269.616,2467.454,14586.0
-M5 Northridge YX,Coupling beam,X6_Z18.5_gap14-16,5,shear hinge,Slip at midspan (mm),-16.533,15.615,Shear (kN),-5185.394,5185.388,5185.8
-M5 Northridge YX,Steel brace,1232,13,whole brace,Extension (mm),-23.221,6.114,Axial force (kN),-7971.852,7932.378,8781.6
-M6 Northridge YX,Beam,284,16,start zone,Curvature (1/km),-20.217,35.143,Moment (kN·m),-1911.533,2774.771,2224.7
-M6 Northridge YX,Column,195,25,"upper end, bending about its z axis",Curvature (1/km),-2.108,1.241,Moment (kN·m),-4705.719,2170.32,10575.0
-M6 Northridge YX,Coupling beam,X6_Z18.5_gap14-16,5,shear hinge,Slip at midspan (mm),-15.89,13.646,Shear (kN),-5185.39,5185.373,5185.8
-M6 Northridge YX,Steel brace,1286,13,whole brace,Extension (mm),-16.887,6.3,Axial force (kN),-8015.767,7186.641,8781.6
-M6 Northridge YX,Damper,1232,13,whole damper,Movement (mm),-22.783,11.382,Force (kN),-1724.343,1526.088,2754.5
-M0 Northridge XY,Beam,329,15,end zone,Curvature (1/km),-20.092,32.269,Moment (kN·m),-2455.094,2647.075,2228.8
-M0 Northridge XY,Column,199,25,"upper end, bending about its y axis",Curvature (1/km),-1.91,2.535,Moment (kN·m),-3209.896,4698.193,10575.0
-M0 Northridge XY,Coupling beam,X6_Z18.5_gap14-16,5,shear hinge,Slip at midspan (mm),-8.637,10.072,Shear (kN),-5185.335,5185.346,5185.8
-M1 Northridge XY,Beam,321,13,start zone,Curvature (1/km),-2.079,46.881,Moment (kN·m),-2675.231,6620.561,5964.8
-M1 Northridge XY,Column,199,25,"upper end, bending about its y axis",Curvature (1/km),-1.568,2.597,Moment (kN·m),-2768.516,4730.574,10575.0
-M1 Northridge XY,Coupling beam,X6_Z14.5_gap14-16,4,shear hinge,Slip at midspan (mm),-9.012,10.39,Shear (kN),-5185.338,5185.349,5185.8
-M1 Northridge XY,Steel brace,1232,13,whole brace,Extension (mm),-28.927,6.542,Axial force (kN),-8030.519,8235.943,8781.6
-M2 Northridge XY,Beam,329,15,end zone,Curvature (1/km),-18.905,31.46,Moment (kN·m),-2319.004,2631.312,2228.8
-M2 Northridge XY,Column,199,25,"upper end, bending about its y axis",Curvature (1/km),-1.878,2.495,Moment (kN·m),-3169.613,4656.274,10575.0
-M2 Northridge XY,Coupling beam,X6_Z14.5_gap14-16,4,shear hinge,Slip at midspan (mm),-8.138,10.104,Shear (kN),-5185.332,5185.347,5185.8
-M2 Northridge XY,Damper,1232,13,whole damper,Movement (mm),-26.997,13.706,Force (kN),-1776.387,1625.35,2754.5
-M3 Northridge XY,Beam,458,22,start zone,Curvature (1/km),-3.338,41.885,Moment (kN·m),-1485.414,2274.203,1644.0
-M3 Northridge XY,Column,250,25,"upper end, bending about its z axis",Curvature (1/km),-1.802,2.303,Moment (kN·m),-3021.54,4774.36,10575.0
-M3 Northridge XY,Coupling beam,X6_Z14.5_gap14-16,4,shear hinge,Slip at midspan (mm),-8.803,10.062,Shear (kN),-5185.336,5185.346,5185.8
-M3 Northridge XY,Steel brace,1232,13,whole brace,Extension (mm),-26.006,5.879,Axial force (kN),-8035.673,8023.285,8781.6
-M4 Northridge XY,Beam,329,15,end zone,Curvature (1/km),-14.368,30.447,Moment (kN·m),-2315.506,2628.798,2228.8
-M4 Northridge XY,Column,250,25,"upper end, bending about its z axis",Curvature (1/km),-1.835,2.274,Moment (kN·m),-3048.203,4753.975,10575.0
-M4 Northridge XY,Coupling beam,X6_Z14.5_gap14-16,4,shear hinge,Slip at midspan (mm),-9.176,10.132,Shear (kN),-5185.339,5185.346,5185.8
-M4 Northridge XY,Steel brace,1286,13,whole brace,Extension (mm),-22.197,5.344,Axial force (kN),-7975.304,6304.943,8781.6
-M4 Northridge XY,Damper,1232,13,whole damper,Movement (mm),-24.586,11.516,Force (kN),-1710.678,1514.76,2754.5
-M5 Northridge XY,Beam,676,9,end zone,Curvature (1/km),-19.533,23.308,Moment (kN·m),-2807.317,3623.353,2853.6
-M5 Northridge XY,Column,148,14,"lower end, bending about its z axis",Curvature (1/km),-1.045,1.52,Moment (kN·m),-4801.006,2932.895,10575.0
-M5 Northridge XY,Coupling beam,X6_Z18.5_gap14-16,5,shear hinge,Slip at midspan (mm),-12.174,8.182,Shear (kN),-5185.362,5185.332,5185.8
-M5 Northridge XY,Steel brace,1232,13,whole brace,Extension (mm),-23.765,5.986,Axial force (kN),-8037.155,7960.99,8781.6
-M6 Northridge XY,Beam,677,8,end zone,Curvature (1/km),-16.799,23.841,Moment (kN·m),-2724.684,3642.565,2853.6
-M6 Northridge XY,Column,197,25,"upper end, bending about its z axis",Curvature (1/km),-2.173,0.911,Moment (kN·m),-4773.456,1634.159,10575.0
-M6 Northridge XY,Coupling beam,X6_Z14.5_gap14-16,4,shear hinge,Slip at midspan (mm),-10.363,9.171,Shear (kN),-5185.349,5185.34,5185.8
-M6 Northridge XY,Steel brace,1286,13,whole brace,Extension (mm),-19.708,5.385,Axial force (kN),-7961.744,6264.393,8781.6
-M6 Northridge XY,Damper,1232,13,whole damper,Movement (mm),-23.874,11.441,Force (kN),-1614.648,1570.887,2754.5
-M0 Loma Prieta XY,Beam,542,17,start zone,Curvature (1/km),-36.877,34.819,Moment (kN·m),-2052.808,1858.099,1879.1
-M0 Loma Prieta XY,Column,200,25,"upper end, bending about its y axis",Curvature (1/km),-2.11,2.733,Moment (kN·m),-3569.711,5076.208,10575.0
-M0 Loma Prieta XY,Coupling beam,X12_Z62.3_gap14-16,16,shear hinge,Slip at midspan (mm),-0.206,15.503,Shear (kN),-3429.185,4119.251,4119.6
-M1 Gorkha XY,Beam,282,20,start zone,Curvature (1/km),-19.159,40.717,Moment (kN·m),-1520.197,2102.467,1911.4
-M1 Gorkha XY,Column,193,25,"upper end, bending about its y axis",Curvature (1/km),-2.283,1.689,Moment (kN·m),-4099.129,3117.121,10575.0
-M1 Gorkha XY,Coupling beam,X12_Z14.5_gap8-10,4,shear hinge,Slip at midspan (mm),-5.638,5.071,Shear (kN),-5185.313,5185.309,5185.8
-M1 Gorkha XY,Steel brace,1232,13,whole brace,Extension (mm),-26.252,5.687,Axial force (kN),-8011.749,7527.0,8781.6
-M2 Kocaeli XY,Beam,798,6,middle zone,Curvature (1/km),-31.101,28.185,Moment (kN·m),-1566.692,1583.769,1456.2
-M2 Kocaeli XY,Column,200,25,"upper end, bending about its y axis",Curvature (1/km),-1.928,2.296,Moment (kN·m),-3389.76,4470.844,10575.0
-M2 Kocaeli XY,Coupling beam,X12_Z14.5_gap8-10,4,shear hinge,Slip at midspan (mm),-14.163,10.721,Shear (kN),-5185.376,5185.351,5185.8
-M2 Kocaeli XY,Damper,1229,13,whole damper,Movement (mm),-22.966,14.544,Force (kN),-2038.282,1799.073,2754.5
-M3 Gorkha XY,Beam,282,20,start zone,Curvature (1/km),-19.621,39.13,Moment (kN·m),-1542.375,2086.062,1911.4
-M3 Gorkha XY,Column,250,25,"upper end, bending about its z axis",Curvature (1/km),-1.748,1.914,Moment (kN·m),-2956.028,4036.996,10575.0
-M3 Gorkha XY,Coupling beam,X12_Z18.5_gap8-10,5,shear hinge,Slip at midspan (mm),-10.359,5.473,Shear (kN),-5185.349,5185.312,5185.8
-M3 Gorkha XY,Steel brace,1232,13,whole brace,Extension (mm),-23.087,5.377,Axial force (kN),-8018.485,7217.451,8781.6
-M4 Loma Prieta XY,Beam,538,17,end zone,Curvature (1/km),-27.692,37.956,Moment (kN·m),-1864.688,1951.609,1879.1
-M4 Loma Prieta XY,Column,200,25,"upper end, bending about its y axis",Curvature (1/km),-1.999,2.27,Moment (kN·m),-3399.247,4568.022,10575.0
-M4 Loma Prieta XY,Coupling beam,X6_Z14.5_gap14-16,4,shear hinge,Slip at midspan (mm),-3.2,12.037,Shear (kN),-5185.295,5185.361,5185.8
-M4 Loma Prieta XY,Steel brace,1286,13,whole brace,Extension (mm),-15.052,4.319,Axial force (kN),-8046.611,7621.29,8781.6
-M4 Loma Prieta XY,Damper,1232,13,whole damper,Movement (mm),-22.821,9.538,Force (kN),-1705.539,1403.004,2754.5
-M5 Gorkha XY,Beam,727,8,start zone,Curvature (1/km),-17.35,26.161,Moment (kN·m),-2329.595,2513.194,2448.1
-M5 Gorkha XY,Column,28,14,"lower end, bending about its z axis",Curvature (1/km),-0.963,1.43,Moment (kN·m),-3552.164,3281.206,10575.0
-M5 Gorkha XY,Coupling beam,X12_Z22.5_gap8-10,6,shear hinge,Slip at midspan (mm),-13.261,7.915,Shear (kN),-5185.37,5185.33,5185.8
-M5 Gorkha XY,Steel brace,1232,13,whole brace,Extension (mm),-20.134,5.002,Axial force (kN),-8045.016,7354.037,8781.6
-M6 Gorkha XY,Beam,549,18,start zone,Curvature (1/km),-10.73,38.969,Moment (kN·m),-1626.11,2222.872,2050.1
-M6 Gorkha XY,Column,195,25,"upper end, bending about its z axis",Curvature (1/km),-1.823,1.037,Moment (kN·m),-4196.871,1866.53,10575.0
-M6 Gorkha XY,Coupling beam,X12_Z18.5_gap8-10,5,shear hinge,Slip at midspan (mm),-8.23,4.998,Shear (kN),-5185.333,5185.308,5185.8
-M6 Gorkha XY,Steel brace,1286,13,whole brace,Extension (mm),-12.482,4.227,Axial force (kN),-8037.206,6258.253,8781.6
-M6 Gorkha XY,Damper,1232,13,whole damper,Movement (mm),-22.342,8.361,Force (kN),-1629.467,1710.124,2754.5
+﻿run,kind,member,storey,where,movement,x_low,x_high,force,y_low,y_high,calculated,schedule,section,top,bottom,side,hoop,legs_y,legs_z,cube,cylinder,fcc,ecc,ecu
+M0 Chi-Chi YX,Beam,320,14,start zone,Curvature (1/km),-17.521,39.552,Moment (kN·m),-1785.783,2454.018,2270.7,earlier,33a2b8dd01d6377c,8Ø25,18Ø16,6Ø16,Ø10 at 75,4,4,45.0,36.0,47.72128953,0.00525591,0.00889848
+M0 Chi-Chi YX,Column,194,25,"upper end, bending about its y axis",Curvature (1/km),-1.723,1.954,Moment (kN·m),-3463.844,3368.811,10575.0,earlier,87100a76a6198922,20Ø36,,,Ø12 at 75,6,6,45.0,36.0,56.41043962,0.00766957,0.00925789
+M0 Chi-Chi YX,Coupling beam,X6_Z14.5_gap14-16,4,shear hinge,Slip at midspan (mm),-1.541,17.419,Shear (kN),-5185.282,5185.4,5185.8,earlier,,,,,,,,,,,,
+M1 Chi-Chi YX,Beam,318,16,start zone,Curvature (1/km),-15.043,33.986,Moment (kN·m),-1661.457,2357.209,2224.7,earlier,0dc849bc0fc884bd,12Ø20,7Ø25,6Ø16,Ø10 at 75,4,4,45.0,36.0,47.86493847,0.00529582,0.00888378
+M1 Chi-Chi YX,Column,199,25,"upper end, bending about its y axis",Curvature (1/km),-1.665,2.06,Moment (kN·m),-2983.242,3959.852,10575.0,earlier,87100a76a6198922,20Ø36,,,Ø12 at 75,6,6,45.0,36.0,56.41043962,0.00766957,0.00925789
+M1 Chi-Chi YX,Coupling beam,X6_Z14.5_gap14-16,4,shear hinge,Slip at midspan (mm),-1.534,19.505,Shear (kN),-5185.283,5185.416,5185.8,earlier,,,,,,,,,,,,
+M1 Chi-Chi YX,Steel brace,1236,13,whole brace,Extension (mm),-23.744,5.907,Axial force (kN),-8012.907,7844.15,8781.6,earlier,,,,,,,,,,,,
+M2 Chi-Chi YX,Beam,320,14,start zone,Curvature (1/km),-18.072,37.578,Moment (kN·m),-1812.509,2449.571,2270.7,earlier,33a2b8dd01d6377c,8Ø25,18Ø16,6Ø16,Ø10 at 75,4,4,45.0,36.0,47.72128953,0.00525591,0.00889848
+M2 Chi-Chi YX,Column,194,25,"upper end, bending about its y axis",Curvature (1/km),-1.718,1.923,Moment (kN·m),-3450.633,3329.61,10575.0,earlier,87100a76a6198922,20Ø36,,,Ø12 at 75,6,6,45.0,36.0,56.41043962,0.00766957,0.00925789
+M2 Chi-Chi YX,Coupling beam,X6_Z14.5_gap14-16,4,shear hinge,Slip at midspan (mm),-1.231,17.458,Shear (kN),-5185.28,5185.401,5185.8,earlier,,,,,,,,,,,,
+M2 Chi-Chi YX,Damper,1236,13,whole damper,Movement (mm),-24.108,13.281,Force (kN),-1774.878,1722.608,2754.5,earlier,,,,,,,,,,,,
+M3 Chi-Chi YX,Beam,318,16,start zone,Curvature (1/km),-15.428,33.343,Moment (kN·m),-1691.584,2345.174,2224.7,earlier,0dc849bc0fc884bd,12Ø20,7Ø25,6Ø16,Ø10 at 75,4,4,45.0,36.0,47.86493847,0.00529582,0.00888378
+M3 Chi-Chi YX,Column,199,25,"upper end, bending about its y axis",Curvature (1/km),-1.655,1.85,Moment (kN·m),-2952.689,3774.87,10575.0,earlier,87100a76a6198922,20Ø36,,,Ø12 at 75,6,6,45.0,36.0,56.41043962,0.00766957,0.00925789
+M3 Chi-Chi YX,Coupling beam,X6_Z14.5_gap14-16,4,shear hinge,Slip at midspan (mm),-1.075,20.434,Shear (kN),-5185.28,5185.423,5185.8,earlier,,,,,,,,,,,,
+M3 Chi-Chi YX,Steel brace,1236,13,whole brace,Extension (mm),-21.533,5.494,Axial force (kN),-8018.807,7641.902,8781.6,earlier,,,,,,,,,,,,
+M4 Chi-Chi YX,Beam,319,15,start zone,Curvature (1/km),-17.157,36.29,Moment (kN·m),-1762.827,2364.993,2228.8,earlier,55b66181c5f056dc,12Ø20,11Ø20,6Ø16,Ø10 at 75,4,4,45.0,36.0,47.86493847,0.00529582,0.00888378
+M4 Chi-Chi YX,Column,249,25,"upper end, bending about its z axis",Curvature (1/km),-2.038,1.541,Moment (kN·m),-4281.681,2616.715,10575.0,earlier,87100a76a6198922,20Ø36,,,Ø12 at 75,6,6,45.0,36.0,56.41043962,0.00766957,0.00925789
+M4 Chi-Chi YX,Coupling beam,X6_Z14.5_gap14-16,4,shear hinge,Slip at midspan (mm),-0.979,19.438,Shear (kN),-5185.279,5185.416,5185.8,earlier,,,,,,,,,,,,
+M4 Chi-Chi YX,Steel brace,1286,13,whole brace,Extension (mm),-15.488,4.983,Axial force (kN),-8036.361,6822.831,8781.6,earlier,,,,,,,,,,,,
+M4 Chi-Chi YX,Damper,1236,13,whole damper,Movement (mm),-21.957,11.297,Force (kN),-1678.017,1590.349,2754.5,earlier,,,,,,,,,,,,
+M5 Chi-Chi YX,Beam,667,8,start zone,Curvature (1/km),-14.093,32.933,Moment (kN·m),-2461.34,2998.02,2853.6,earlier,0d5584105e530d15,4Ø40,4Ø40,6Ø16,Ø10 at 75,4,5,45.0,36.0,50.46168873,0.00601714,0.00886097
+M5 Chi-Chi YX,Column,148,14,"lower end, bending about its z axis",Curvature (1/km),-1.246,1.369,Moment (kN·m),-4599.372,3109.6,10575.0,earlier,87100a76a6198922,20Ø36,,,Ø12 at 75,6,6,45.0,36.0,56.41043962,0.00766957,0.00925789
+M5 Chi-Chi YX,Coupling beam,X6_Z14.5_gap14-16,4,shear hinge,Slip at midspan (mm),-2.135,21.739,Shear (kN),-5185.287,5185.433,5185.8,earlier,,,,,,,,,,,,
+M5 Chi-Chi YX,Steel brace,1236,13,whole brace,Extension (mm),-19.534,5.478,Axial force (kN),-8019.137,7648.891,8781.6,earlier,,,,,,,,,,,,
+M6 Chi-Chi YX,Beam,318,16,start zone,Curvature (1/km),-17.479,34.117,Moment (kN·m),-1749.834,2356.259,2224.7,earlier,0dc849bc0fc884bd,12Ø20,7Ø25,6Ø16,Ø10 at 75,4,4,45.0,36.0,47.86493847,0.00529582,0.00888378
+M6 Chi-Chi YX,Column,249,25,"upper end, bending about its z axis",Curvature (1/km),-1.754,0.918,Moment (kN·m),-4000.553,1656.492,10575.0,earlier,87100a76a6198922,20Ø36,,,Ø12 at 75,6,6,45.0,36.0,56.41043962,0.00766957,0.00925789
+M6 Chi-Chi YX,Coupling beam,X6_Z14.5_gap14-16,4,shear hinge,Slip at midspan (mm),-1.643,20.403,Shear (kN),-5185.284,5185.423,5185.8,earlier,,,,,,,,,,,,
+M6 Chi-Chi YX,Steel brace,1242,13,whole brace,Extension (mm),-13.836,4.824,Axial force (kN),-8028.113,6563.903,8781.6,earlier,,,,,,,,,,,,
+M6 Chi-Chi YX,Damper,1236,13,whole damper,Movement (mm),-21.37,11.099,Force (kN),-1660.445,1541.745,2754.5,earlier,,,,,,,,,,,,
+M0 Chi-Chi XY,Beam,378,14,end zone,Curvature (1/km),-30.952,21.306,Moment (kN·m),-1931.057,2851.303,2839.0,latest,4964ebc5494e7fc1,5Ø36,5Ø28,6Ø16,Ø10 at 100,5,4,45.0,36.0,45.2451172,0.00456809,0.00845747
+M0 Chi-Chi XY,Column,194,25,"upper end, bending about its y axis",Curvature (1/km),-2.48,2.149,Moment (kN·m),-4966.889,3613.428,10522.0,latest,e84c7b8db5305d2b,20Ø36,,,Ø12 at 75,6,6,45.0,36.0,56.41043962,0.00766957,0.00925789
+M0 Chi-Chi XY,Coupling beam,X6_Z42.5_gap8-10,11,shear hinge,Slip at midspan (mm),-19.807,2.909,Shear (kN),-4119.278,4119.179,4119.6,latest,,,,,,,,,,,,
+M1 Chi-Chi XY,Beam,741,8,start zone,Curvature (1/km),-18.264,23.754,Moment (kN·m),-2614.072,3876.912,3816.5,latest,560c7b96ea92684d,5Ø40,5Ø32,6Ø16,Ø10 at 75,5,5,45.0,36.0,50.34670951,0.0059852,0.00957009
+M1 Chi-Chi XY,Column,200,25,"upper end, bending about its y axis",Curvature (1/km),-1.557,2.528,Moment (kN·m),-2679.491,4881.961,10522.0,latest,e84c7b8db5305d2b,20Ø36,,,Ø12 at 75,6,6,45.0,36.0,56.41043962,0.00766957,0.00925789
+M1 Chi-Chi XY,Coupling beam,X6_Z22.5_gap8-10,6,shear hinge,Slip at midspan (mm),-23.509,3.962,Shear (kN),-5185.445,5185.301,5185.8,latest,,,,,,,,,,,,
+M1 Chi-Chi XY,Steel brace,858,13,whole brace,Extension (mm),-20.726,9.42,Axial force (kN),-7808.784,8520.372,8781.6,latest,,,,,,,,,,,,
+M2 Chi-Chi XY,Beam,377,15,end zone,Curvature (1/km),-28.988,20.963,Moment (kN·m),-1942.918,2816.403,2814.5,latest,e4d620b87dbd05eb,5Ø36,5Ø28,6Ø16,Ø10 at 75,5,4,45.0,36.0,48.39355566,0.00544265,0.00955663
+M2 Chi-Chi XY,Column,194,25,"upper end, bending about its y axis",Curvature (1/km),-2.459,2.109,Moment (kN·m),-4911.347,3557.675,10522.0,latest,e84c7b8db5305d2b,20Ø36,,,Ø12 at 75,6,6,45.0,36.0,56.41043962,0.00766957,0.00925789
+M2 Chi-Chi XY,Coupling beam,X6_Z42.5_gap8-10,11,shear hinge,Slip at midspan (mm),-18.841,2.689,Shear (kN),-4119.272,4119.178,4119.6,latest,,,,,,,,,,,,
+M2 Chi-Chi XY,Damper,858,13,whole damper,Movement (mm),-22.46,18.3,Force (kN),-1651.289,1720.567,2754.5,latest,,,,,,,,,,,,
+M3 Chi-Chi XY,Beam,727,8,start zone,Curvature (1/km),-17.589,25.428,Moment (kN·m),-2603.891,3912.482,3816.5,latest,560c7b96ea92684d,5Ø40,5Ø32,6Ø16,Ø10 at 75,5,5,45.0,36.0,50.34670951,0.0059852,0.00957009
+M3 Chi-Chi XY,Column,200,25,"upper end, bending about its y axis",Curvature (1/km),-1.467,2.348,Moment (kN·m),-2535.628,4681.125,10522.0,latest,e84c7b8db5305d2b,20Ø36,,,Ø12 at 75,6,6,45.0,36.0,56.41043962,0.00766957,0.00925789
+M3 Chi-Chi XY,Coupling beam,X6_Z22.5_gap8-10,6,shear hinge,Slip at midspan (mm),-27.111,5.681,Shear (kN),-5185.473,5185.314,5185.8,latest,,,,,,,,,,,,
+M3 Chi-Chi XY,Steel brace,858,13,whole brace,Extension (mm),-14.323,8.461,Axial force (kN),-8045.371,8342.317,8781.6,latest,,,,,,,,,,,,
+M4 Chi-Chi XY,Beam,726,9,start zone,Curvature (1/km),-21.111,25.77,Moment (kN·m),-2656.778,3919.888,3816.5,latest,560c7b96ea92684d,5Ø40,5Ø32,6Ø16,Ø10 at 75,5,5,45.0,36.0,50.34670951,0.0059852,0.00957009
+M4 Chi-Chi XY,Column,194,25,"upper end, bending about its y axis",Curvature (1/km),-2.276,1.951,Moment (kN·m),-4654.372,3301.96,10522.0,latest,e84c7b8db5305d2b,20Ø36,,,Ø12 at 75,6,6,45.0,36.0,56.41043962,0.00766957,0.00925789
+M4 Chi-Chi XY,Coupling beam,X6_Z22.5_gap8-10,6,shear hinge,Slip at midspan (mm),-24.747,4.068,Shear (kN),-5185.455,5185.302,5185.8,latest,,,,,,,,,,,,
+M4 Chi-Chi XY,Steel brace,1300,13,whole brace,Extension (mm),-8.252,5.842,Axial force (kN),-7813.919,5845.62,8781.6,latest,,,,,,,,,,,,
+M4 Chi-Chi XY,Damper,858,13,whole damper,Movement (mm),-16.224,13.146,Force (kN),-1476.207,1538.228,2754.5,latest,,,,,,,,,,,,
+M5 Chi-Chi XY,Beam,741,8,start zone,Curvature (1/km),-19.86,22.832,Moment (kN·m),-2639.469,3857.265,3816.5,latest,560c7b96ea92684d,5Ø40,5Ø32,6Ø16,Ø10 at 75,5,5,45.0,36.0,50.34670951,0.0059852,0.00957009
+M5 Chi-Chi XY,Column,10,12,"upper end, bending about its y axis",Curvature (1/km),-1.55,1.34,Moment (kN·m),-8098.135,2622.401,14223.0,latest,2755c9dc6738b443,28Ø36,,,Ø12 at 75,8,8,45.0,36.0,62.63811152,0.00939948,0.01031351
+M5 Chi-Chi XY,Coupling beam,X6_Z26.5_gap8-10,7,shear hinge,Slip at midspan (mm),-28.451,7.389,Shear (kN),-5185.482,5185.326,5185.8,latest,,,,,,,,,,,,
+M5 Chi-Chi XY,Steel brace,858,13,whole brace,Extension (mm),-11.526,8.137,Axial force (kN),-8025.567,8119.213,8781.6,latest,,,,,,,,,,,,
+M6 Chi-Chi XY,Beam,727,8,start zone,Curvature (1/km),-20.917,25.277,Moment (kN·m),-2655.246,3910.194,3816.5,latest,560c7b96ea92684d,5Ø40,5Ø32,6Ø16,Ø10 at 75,5,5,45.0,36.0,50.34670951,0.0059852,0.00957009
+M6 Chi-Chi XY,Column,10,12,"upper end, bending about its y axis",Curvature (1/km),-1.578,1.369,Moment (kN·m),-7201.222,3288.905,14223.0,latest,2755c9dc6738b443,28Ø36,,,Ø12 at 75,8,8,45.0,36.0,62.63811152,0.00939948,0.01031351
+M6 Chi-Chi XY,Coupling beam,X6_Z26.5_gap8-10,7,shear hinge,Slip at midspan (mm),-25.803,4.45,Shear (kN),-5185.462,5185.305,5185.8,latest,,,,,,,,,,,,
+M6 Chi-Chi XY,Steel brace,1300,13,whole brace,Extension (mm),-7.456,5.574,Axial force (kN),-7294.777,5576.873,8781.6,latest,,,,,,,,,,,,
+M6 Chi-Chi XY,Damper,858,13,whole damper,Movement (mm),-15.074,12.629,Force (kN),-1438.515,1548.563,2754.5,latest,,,,,,,,,,,,
+M0 Northridge YX,Beam,739,10,middle zone,Curvature (1/km),-35.897,34.329,Moment (kN·m),-1586.624,1622.98,1456.2,earlier,e0934813a3fc6a17,2Ø36,2Ø36,6Ø16,Ø10 at 125,6,5,45.0,36.0,44.70402557,0.00441778,0.00823558
+M0 Northridge YX,Column,193,25,"upper end, bending about its y axis",Curvature (1/km),-2.263,2.167,Moment (kN·m),-4528.246,3751.517,10575.0,earlier,87100a76a6198922,20Ø36,,,Ø12 at 75,6,6,45.0,36.0,56.41043962,0.00766957,0.00925789
+M0 Northridge YX,Coupling beam,X12_Z18.5_gap8-10,5,shear hinge,Slip at midspan (mm),-14.668,6.685,Shear (kN),-5185.379,5185.321,5185.8,earlier,,,,,,,,,,,,
+M1 Northridge YX,Beam,549,18,start zone,Curvature (1/km),-20.933,40.702,Moment (kN·m),-1735.413,2183.226,2050.1,earlier,f3c1e59d343b7216,7Ø25,4Ø32,6Ø16,Ø10 at 100,4,4,45.0,36.0,44.98138807,0.00449483,0.00789764
+M1 Northridge YX,Column,200,25,"upper end, bending about its y axis",Curvature (1/km),-1.795,2.201,Moment (kN·m),-3253.991,4279.484,10575.0,earlier,87100a76a6198922,20Ø36,,,Ø12 at 75,6,6,45.0,36.0,56.41043962,0.00766957,0.00925789
+M1 Northridge YX,Coupling beam,X12_Z18.5_gap8-10,5,shear hinge,Slip at midspan (mm),-16.125,11.221,Shear (kN),-5185.391,5185.355,5185.8,earlier,,,,,,,,,,,,
+M1 Northridge YX,Steel brace,1232,13,whole brace,Extension (mm),-27.114,6.491,Axial force (kN),-8040.84,7771.792,8781.6,earlier,,,,,,,,,,,,
+M2 Northridge YX,Beam,725,10,middle zone,Curvature (1/km),-29.952,37.36,Moment (kN·m),-1552.993,1593.397,1456.2,earlier,e0934813a3fc6a17,2Ø36,2Ø36,6Ø16,Ø10 at 125,6,5,45.0,36.0,44.70402557,0.00441778,0.00823558
+M2 Northridge YX,Column,193,25,"upper end, bending about its y axis",Curvature (1/km),-2.246,2.127,Moment (kN·m),-4486.733,3695.282,10575.0,earlier,87100a76a6198922,20Ø36,,,Ø12 at 75,6,6,45.0,36.0,56.41043962,0.00766957,0.00925789
+M2 Northridge YX,Coupling beam,X12_Z18.5_gap8-10,5,shear hinge,Slip at midspan (mm),-14.601,6.802,Shear (kN),-5185.38,5185.322,5185.8,earlier,,,,,,,,,,,,
+M2 Northridge YX,Damper,858,13,whole damper,Movement (mm),-24.164,20.395,Force (kN),-1844.09,1708.775,2754.5,earlier,,,,,,,,,,,,
+M3 Northridge YX,Beam,458,22,start zone,Curvature (1/km),-22.438,39.24,Moment (kN·m),-1360.796,1741.365,1644.0,earlier,124037a4ac88658b,13Ø16,3Ø32,6Ø16,Ø10 at 100,4,4,45.0,36.0,44.72974322,0.00442493,0.00791957
+M3 Northridge YX,Column,195,25,"upper end, bending about its z axis",Curvature (1/km),-2.119,1.665,Moment (kN·m),-4461.217,2820.604,10575.0,earlier,87100a76a6198922,20Ø36,,,Ø12 at 75,6,6,45.0,36.0,56.41043962,0.00766957,0.00925789
+M3 Northridge YX,Coupling beam,X6_Z18.5_gap14-16,5,shear hinge,Slip at midspan (mm),-17.037,14.525,Shear (kN),-5185.398,5185.379,5185.8,earlier,,,,,,,,,,,,
+M3 Northridge YX,Steel brace,1232,13,whole brace,Extension (mm),-25.003,6.318,Axial force (kN),-8043.123,7711.213,8781.6,earlier,,,,,,,,,,,,
+M4 Northridge YX,Beam,802,6,middle zone,Curvature (1/km),-32.329,32.301,Moment (kN·m),-1578.254,1577.971,1456.2,earlier,b265afef38d9fb52,2Ø36,2Ø36,6Ø16,Ø12 at 175,6,5,45.0,36.0,44.37558739,0.00432655,0.00840176
+M4 Northridge YX,Column,200,25,"upper end, bending about its y axis",Curvature (1/km),-1.925,1.972,Moment (kN·m),-3358.893,4056.026,10575.0,earlier,87100a76a6198922,20Ø36,,,Ø12 at 75,6,6,45.0,36.0,56.41043962,0.00766957,0.00925789
+M4 Northridge YX,Coupling beam,X6_Z18.5_gap14-16,5,shear hinge,Slip at midspan (mm),-16.613,12.481,Shear (kN),-5185.395,5185.364,5185.8,earlier,,,,,,,,,,,,
+M4 Northridge YX,Steel brace,1286,13,whole brace,Extension (mm),-16.317,6.933,Axial force (kN),-8018.405,7364.982,8781.6,earlier,,,,,,,,,,,,
+M4 Northridge YX,Damper,1232,13,whole damper,Movement (mm),-24.298,12.115,Force (kN),-1771.716,1507.346,2754.5,earlier,,,,,,,,,,,,
+M5 Northridge YX,Beam,742,7,start zone,Curvature (1/km),-26.137,22.343,Moment (kN·m),-2645.125,3241.529,3155.2,latest,b97d21f25b57b175,5Ø36,5Ø32,6Ø16,Ø10 at 75,5,5,45.0,36.0,50.34670951,0.0059852,0.00957009
+M5 Northridge YX,Column,10,12,"upper end, bending about its y axis",Curvature (1/km),-1.283,1.501,Moment (kN·m),-7269.616,2467.454,14223.0,latest,2755c9dc6738b443,28Ø36,,,Ø12 at 75,8,8,45.0,36.0,62.63811152,0.00939948,0.01031351
+M5 Northridge YX,Coupling beam,X6_Z18.5_gap14-16,5,shear hinge,Slip at midspan (mm),-16.533,15.615,Shear (kN),-5185.394,5185.388,5185.8,latest,,,,,,,,,,,,
+M5 Northridge YX,Steel brace,1232,13,whole brace,Extension (mm),-23.221,6.114,Axial force (kN),-7971.852,7932.378,8781.6,latest,,,,,,,,,,,,
+M6 Northridge YX,Beam,284,16,start zone,Curvature (1/km),-20.217,35.143,Moment (kN·m),-1911.533,2774.771,2692.6,latest,37d89e7ca0409f27,5Ø36,5Ø32,6Ø16,Ø10 at 75,5,4,45.0,36.0,48.55304652,0.00548696,0.00953838
+M6 Northridge YX,Column,195,25,"upper end, bending about its z axis",Curvature (1/km),-2.108,1.241,Moment (kN·m),-4705.719,2170.32,10522.0,latest,e84c7b8db5305d2b,20Ø36,,,Ø12 at 75,6,6,45.0,36.0,56.41043962,0.00766957,0.00925789
+M6 Northridge YX,Coupling beam,X6_Z18.5_gap14-16,5,shear hinge,Slip at midspan (mm),-15.89,13.646,Shear (kN),-5185.39,5185.373,5185.8,latest,,,,,,,,,,,,
+M6 Northridge YX,Steel brace,1286,13,whole brace,Extension (mm),-16.887,6.3,Axial force (kN),-8015.767,7186.641,8781.6,latest,,,,,,,,,,,,
+M6 Northridge YX,Damper,1232,13,whole damper,Movement (mm),-22.783,11.382,Force (kN),-1724.343,1526.088,2754.5,latest,,,,,,,,,,,,
+M0 Northridge XY,Beam,329,15,end zone,Curvature (1/km),-20.092,32.269,Moment (kN·m),-2455.094,2647.075,2600.8,latest,7726b90f46eeebd9,6Ø32,6Ø32,6Ø16,Ø10 at 100,6,4,45.0,36.0,45.48374742,0.00463437,0.00901358
+M0 Northridge XY,Column,199,25,"upper end, bending about its y axis",Curvature (1/km),-1.91,2.535,Moment (kN·m),-3209.896,4698.193,10522.0,latest,e84c7b8db5305d2b,20Ø36,,,Ø12 at 75,6,6,45.0,36.0,56.41043962,0.00766957,0.00925789
+M0 Northridge XY,Coupling beam,X6_Z18.5_gap14-16,5,shear hinge,Slip at midspan (mm),-8.637,10.072,Shear (kN),-5185.335,5185.346,5185.8,latest,,,,,,,,,,,,
+M1 Northridge XY,Beam,321,13,start zone,Curvature (1/km),-2.079,46.881,Moment (kN·m),-2675.231,6620.561,5728.7,latest,0d65d406dfa2ba01,8Ø32,8Ø32,12Ø28,Ø12 at 75,8,6,45.0,36.0,58.41825834,0.00822729,0.0114231
+M1 Northridge XY,Column,199,25,"upper end, bending about its y axis",Curvature (1/km),-1.568,2.597,Moment (kN·m),-2768.516,4730.574,10522.0,latest,e84c7b8db5305d2b,20Ø36,,,Ø12 at 75,6,6,45.0,36.0,56.41043962,0.00766957,0.00925789
+M1 Northridge XY,Coupling beam,X6_Z14.5_gap14-16,4,shear hinge,Slip at midspan (mm),-9.012,10.39,Shear (kN),-5185.338,5185.349,5185.8,latest,,,,,,,,,,,,
+M1 Northridge XY,Steel brace,1232,13,whole brace,Extension (mm),-28.927,6.542,Axial force (kN),-8030.519,8235.943,8781.6,latest,,,,,,,,,,,,
+M2 Northridge XY,Beam,329,15,end zone,Curvature (1/km),-18.905,31.46,Moment (kN·m),-2319.004,2631.312,2600.8,latest,7726b90f46eeebd9,6Ø32,6Ø32,6Ø16,Ø10 at 100,6,4,45.0,36.0,45.48374742,0.00463437,0.00901358
+M2 Northridge XY,Column,199,25,"upper end, bending about its y axis",Curvature (1/km),-1.878,2.495,Moment (kN·m),-3169.613,4656.274,10522.0,latest,e84c7b8db5305d2b,20Ø36,,,Ø12 at 75,6,6,45.0,36.0,56.41043962,0.00766957,0.00925789
+M2 Northridge XY,Coupling beam,X6_Z14.5_gap14-16,4,shear hinge,Slip at midspan (mm),-8.138,10.104,Shear (kN),-5185.332,5185.347,5185.8,latest,,,,,,,,,,,,
+M2 Northridge XY,Damper,1232,13,whole damper,Movement (mm),-26.997,13.706,Force (kN),-1776.387,1625.35,2754.5,latest,,,,,,,,,,,,
+M3 Northridge XY,Beam,458,22,start zone,Curvature (1/km),-3.338,41.885,Moment (kN·m),-1485.414,2274.203,2199.2,latest,c9606a086dad3b36,5Ø32,5Ø28,6Ø16,Ø12 at 100,5,4,45.0,36.0,48.90616627,0.00558505,0.00995609
+M3 Northridge XY,Column,250,25,"upper end, bending about its z axis",Curvature (1/km),-1.802,2.303,Moment (kN·m),-3021.54,4774.36,10522.0,latest,e84c7b8db5305d2b,20Ø36,,,Ø12 at 75,6,6,45.0,36.0,56.41043962,0.00766957,0.00925789
+M3 Northridge XY,Coupling beam,X6_Z14.5_gap14-16,4,shear hinge,Slip at midspan (mm),-8.803,10.062,Shear (kN),-5185.336,5185.346,5185.8,latest,,,,,,,,,,,,
+M3 Northridge XY,Steel brace,1232,13,whole brace,Extension (mm),-26.006,5.879,Axial force (kN),-8035.673,8023.285,8781.6,latest,,,,,,,,,,,,
+M4 Northridge XY,Beam,329,15,end zone,Curvature (1/km),-14.368,30.447,Moment (kN·m),-2315.506,2628.798,2600.8,latest,7726b90f46eeebd9,6Ø32,6Ø32,6Ø16,Ø10 at 100,6,4,45.0,36.0,45.48374742,0.00463437,0.00901358
+M4 Northridge XY,Column,250,25,"upper end, bending about its z axis",Curvature (1/km),-1.835,2.274,Moment (kN·m),-3048.203,4753.975,10522.0,latest,e84c7b8db5305d2b,20Ø36,,,Ø12 at 75,6,6,45.0,36.0,56.41043962,0.00766957,0.00925789
+M4 Northridge XY,Coupling beam,X6_Z14.5_gap14-16,4,shear hinge,Slip at midspan (mm),-9.176,10.132,Shear (kN),-5185.339,5185.346,5185.8,latest,,,,,,,,,,,,
+M4 Northridge XY,Steel brace,1286,13,whole brace,Extension (mm),-22.197,5.344,Axial force (kN),-7975.304,6304.943,8781.6,latest,,,,,,,,,,,,
+M4 Northridge XY,Damper,1232,13,whole damper,Movement (mm),-24.586,11.516,Force (kN),-1710.678,1514.76,2754.5,latest,,,,,,,,,,,,
+M5 Northridge XY,Beam,676,9,end zone,Curvature (1/km),-19.533,23.308,Moment (kN·m),-2807.317,3623.353,3626.1,latest,1a6b04f34f0943c9,5Ø40,5Ø36,6Ø16,Ø12 at 100,5,5,45.0,36.0,51.1230981,0.00620086,0.00994145
+M5 Northridge XY,Column,148,14,"lower end, bending about its z axis",Curvature (1/km),-1.045,1.52,Moment (kN·m),-4801.006,2932.895,10522.0,latest,e84c7b8db5305d2b,20Ø36,,,Ø12 at 75,6,6,45.0,36.0,56.41043962,0.00766957,0.00925789
+M5 Northridge XY,Coupling beam,X6_Z18.5_gap14-16,5,shear hinge,Slip at midspan (mm),-12.174,8.182,Shear (kN),-5185.362,5185.332,5185.8,latest,,,,,,,,,,,,
+M5 Northridge XY,Steel brace,1232,13,whole brace,Extension (mm),-23.765,5.986,Axial force (kN),-8037.155,7960.99,8781.6,latest,,,,,,,,,,,,
+M6 Northridge XY,Beam,677,8,end zone,Curvature (1/km),-16.799,23.841,Moment (kN·m),-2724.684,3642.565,3626.1,latest,1a6b04f34f0943c9,5Ø40,5Ø36,6Ø16,Ø12 at 100,5,5,45.0,36.0,51.1230981,0.00620086,0.00994145
+M6 Northridge XY,Column,197,25,"upper end, bending about its z axis",Curvature (1/km),-2.173,0.911,Moment (kN·m),-4773.456,1634.159,10522.0,latest,e84c7b8db5305d2b,20Ø36,,,Ø12 at 75,6,6,45.0,36.0,56.41043962,0.00766957,0.00925789
+M6 Northridge XY,Coupling beam,X6_Z14.5_gap14-16,4,shear hinge,Slip at midspan (mm),-10.363,9.171,Shear (kN),-5185.349,5185.34,5185.8,latest,,,,,,,,,,,,
+M6 Northridge XY,Steel brace,1286,13,whole brace,Extension (mm),-19.708,5.385,Axial force (kN),-7961.744,6264.393,8781.6,latest,,,,,,,,,,,,
+M6 Northridge XY,Damper,1232,13,whole damper,Movement (mm),-23.874,11.441,Force (kN),-1614.648,1570.887,2754.5,latest,,,,,,,,,,,,
+M0 Loma Prieta XY,Beam,542,17,start zone,Curvature (1/km),-36.877,34.819,Moment (kN·m),-2052.808,1858.099,1879.1,earlier,4a24614ab237d2a5,6Ø25,10Ø20,6Ø16,Ø10 at 100,4,4,45.0,36.0,44.83974265,0.00445548,0.00790995
+M0 Loma Prieta XY,Column,200,25,"upper end, bending about its y axis",Curvature (1/km),-2.11,2.733,Moment (kN·m),-3569.711,5076.208,10575.0,earlier,87100a76a6198922,20Ø36,,,Ø12 at 75,6,6,45.0,36.0,56.41043962,0.00766957,0.00925789
+M0 Loma Prieta XY,Coupling beam,X12_Z62.3_gap14-16,16,shear hinge,Slip at midspan (mm),-0.206,15.503,Shear (kN),-3429.185,4119.251,4119.6,earlier,,,,,,,,,,,,
+M1 Gorkha XY,Beam,282,20,start zone,Curvature (1/km),-19.159,40.717,Moment (kN·m),-1520.197,2102.467,1911.4,earlier,bdd0ba6f11077490,10Ø20,14Ø16,6Ø16,Ø10 at 100,4,4,45.0,36.0,44.72974322,0.00442493,0.00791957
+M1 Gorkha XY,Column,193,25,"upper end, bending about its y axis",Curvature (1/km),-2.283,1.689,Moment (kN·m),-4099.129,3117.121,10575.0,earlier,87100a76a6198922,20Ø36,,,Ø12 at 75,6,6,45.0,36.0,56.41043962,0.00766957,0.00925789
+M1 Gorkha XY,Coupling beam,X12_Z14.5_gap8-10,4,shear hinge,Slip at midspan (mm),-5.638,5.071,Shear (kN),-5185.313,5185.309,5185.8,earlier,,,,,,,,,,,,
+M1 Gorkha XY,Steel brace,1232,13,whole brace,Extension (mm),-26.252,5.687,Axial force (kN),-8011.749,7527.0,8781.6,earlier,,,,,,,,,,,,
+M2 Kocaeli XY,Beam,798,6,middle zone,Curvature (1/km),-31.101,28.185,Moment (kN·m),-1566.692,1583.769,1456.2,earlier,b265afef38d9fb52,2Ø36,2Ø36,6Ø16,Ø12 at 175,6,5,45.0,36.0,44.37558739,0.00432655,0.00840176
+M2 Kocaeli XY,Column,200,25,"upper end, bending about its y axis",Curvature (1/km),-1.928,2.296,Moment (kN·m),-3389.76,4470.844,10575.0,earlier,87100a76a6198922,20Ø36,,,Ø12 at 75,6,6,45.0,36.0,56.41043962,0.00766957,0.00925789
+M2 Kocaeli XY,Coupling beam,X12_Z14.5_gap8-10,4,shear hinge,Slip at midspan (mm),-14.163,10.721,Shear (kN),-5185.376,5185.351,5185.8,earlier,,,,,,,,,,,,
+M2 Kocaeli XY,Damper,1229,13,whole damper,Movement (mm),-22.966,14.544,Force (kN),-2038.282,1799.073,2754.5,earlier,,,,,,,,,,,,
+M3 Gorkha XY,Beam,282,20,start zone,Curvature (1/km),-19.621,39.13,Moment (kN·m),-1542.375,2086.062,1911.4,earlier,bdd0ba6f11077490,10Ø20,14Ø16,6Ø16,Ø10 at 100,4,4,45.0,36.0,44.72974322,0.00442493,0.00791957
+M3 Gorkha XY,Column,250,25,"upper end, bending about its z axis",Curvature (1/km),-1.748,1.914,Moment (kN·m),-2956.028,4036.996,10575.0,earlier,87100a76a6198922,20Ø36,,,Ø12 at 75,6,6,45.0,36.0,56.41043962,0.00766957,0.00925789
+M3 Gorkha XY,Coupling beam,X12_Z18.5_gap8-10,5,shear hinge,Slip at midspan (mm),-10.359,5.473,Shear (kN),-5185.349,5185.312,5185.8,earlier,,,,,,,,,,,,
+M3 Gorkha XY,Steel brace,1232,13,whole brace,Extension (mm),-23.087,5.377,Axial force (kN),-8018.485,7217.451,8781.6,earlier,,,,,,,,,,,,
+M4 Loma Prieta XY,Beam,538,17,end zone,Curvature (1/km),-27.692,37.956,Moment (kN·m),-1864.688,1951.609,1879.1,earlier,4a24614ab237d2a5,6Ø25,10Ø20,6Ø16,Ø10 at 100,4,4,45.0,36.0,44.83974265,0.00445548,0.00790995
+M4 Loma Prieta XY,Column,200,25,"upper end, bending about its y axis",Curvature (1/km),-1.999,2.27,Moment (kN·m),-3399.247,4568.022,10575.0,earlier,87100a76a6198922,20Ø36,,,Ø12 at 75,6,6,45.0,36.0,56.41043962,0.00766957,0.00925789
+M4 Loma Prieta XY,Coupling beam,X6_Z14.5_gap14-16,4,shear hinge,Slip at midspan (mm),-3.2,12.037,Shear (kN),-5185.295,5185.361,5185.8,earlier,,,,,,,,,,,,
+M4 Loma Prieta XY,Steel brace,1286,13,whole brace,Extension (mm),-15.052,4.319,Axial force (kN),-8046.611,7621.29,8781.6,earlier,,,,,,,,,,,,
+M4 Loma Prieta XY,Damper,1232,13,whole damper,Movement (mm),-22.821,9.538,Force (kN),-1705.539,1403.004,2754.5,earlier,,,,,,,,,,,,
+M5 Gorkha XY,Beam,727,8,start zone,Curvature (1/km),-17.35,26.161,Moment (kN·m),-2329.595,2513.194,2448.1,earlier,b83147bc3eb64a1b,3Ø40,3Ø40,6Ø16,Ø10 at 75,4,5,45.0,36.0,50.46168873,0.00601714,0.00886097
+M5 Gorkha XY,Column,28,14,"lower end, bending about its z axis",Curvature (1/km),-0.963,1.43,Moment (kN·m),-3552.164,3281.206,10575.0,earlier,87100a76a6198922,20Ø36,,,Ø12 at 75,6,6,45.0,36.0,56.41043962,0.00766957,0.00925789
+M5 Gorkha XY,Coupling beam,X12_Z22.5_gap8-10,6,shear hinge,Slip at midspan (mm),-13.261,7.915,Shear (kN),-5185.37,5185.33,5185.8,earlier,,,,,,,,,,,,
+M5 Gorkha XY,Steel brace,1232,13,whole brace,Extension (mm),-20.134,5.002,Axial force (kN),-8045.016,7354.037,8781.6,earlier,,,,,,,,,,,,
+M6 Gorkha XY,Beam,549,18,start zone,Curvature (1/km),-10.73,38.969,Moment (kN·m),-1626.11,2222.872,2050.1,earlier,f3c1e59d343b7216,7Ø25,4Ø32,6Ø16,Ø10 at 100,4,4,45.0,36.0,44.98138807,0.00449483,0.00789764
+M6 Gorkha XY,Column,195,25,"upper end, bending about its z axis",Curvature (1/km),-1.823,1.037,Moment (kN·m),-4196.871,1866.53,10575.0,earlier,87100a76a6198922,20Ø36,,,Ø12 at 75,6,6,45.0,36.0,56.41043962,0.00766957,0.00925789
+M6 Gorkha XY,Coupling beam,X12_Z18.5_gap8-10,5,shear hinge,Slip at midspan (mm),-8.23,4.998,Shear (kN),-5185.333,5185.308,5185.8,earlier,,,,,,,,,,,,
+M6 Gorkha XY,Steel brace,1286,13,whole brace,Extension (mm),-12.482,4.227,Axial force (kN),-8037.206,6258.253,8781.6,earlier,,,,,,,,,,,,
+M6 Gorkha XY,Damper,1232,13,whole damper,Movement (mm),-22.342,8.361,Force (kN),-1629.467,1710.124,2754.5,earlier,,,,,,,,,,,,

@@ -7,6 +7,9 @@ finished runs. It draws nothing until it is opened.
 """
 from __future__ import annotations
 
+from functools import lru_cache
+import json
+import math
 import os
 from pathlib import Path
 
@@ -31,6 +34,121 @@ def finished(outputs):
 def label(run):
     """Short name of a run. [REF docs/source/components/ui/member_details_tab.py.md]"""
     return f"{run['layout']} {run['event']} {run['orientation']}" + (f" part {run['part']}" if run["part"] > 1 else "")
+
+
+@lru_cache(maxsize=2)
+def _ledger(design_path, model_path, digest, stamps):
+    """Cache two saved installations. File stamps invalidate a replaced ledger."""
+    from components.ui.trial_sizes import _read
+    design = _read(design_path, digest)
+    model = json.loads(model_path.read_bytes())
+    if model["design_sha256"] != digest:
+        raise ValueError("Section ledger and bar file differ")
+    frames = {(x["kind"], x["member"], x["zone"] or "START"): x for x in design["frame_map"]}
+    if len(frames) != len(design["frame_map"]):
+        raise ValueError("Ambiguous member zone")
+    sections = {s["section_tag"]: s for s in model["layouts"] if s["kind"] in ("BEAM", "COLUMN")}
+    return frames, model["frame_section"], sections, design["sections"]
+
+
+def installed(run, member, zone):
+    """Bind a frame zone to the finished model, original design and plotted law. [REF docs/source/components/ui/member_details_tab.py.md]"""
+    from components.ui import run_queue
+    from components.ui.trial_sizes import _stamp
+    folder, identity, schedule = run_queue._selection(run["root"], run)
+    design = folder / "Reinforcement_Design.json"
+    model = folder / "NONLINEAR_RC" / run["orientation"] / "Designed_Reinforcement_In_Model.json"
+    frames, tags, sections, cages = _ledger(design, model, identity["config"]["expected_reinforcement_sha256"],
+                                            (_stamp(design), _stamp(model)))
+    entry = frames[member["family"].upper(), member["member"], zone]
+    tag, = {tags[str(i)] for i in entry["indices"]}
+    core = sections[tag]
+    s = details.section_of_row(cages[entry["matched_id"]])
+    # The seven initial intervals had a third set of zones. Read their ledger directly.
+    law = details.curves()["sections"].get(s["id"])
+    if ((schedule == "latest" and s != details.sections()[details.section_of(member, zone)])
+            or core["kind"] != s["kind"] or not core["core_confined"] or s["id"] != entry["matched_id"]
+            or len(s["bars"]) != core["bars"] or s["link_mm"] != core["hoop_mm"] or s["pitch_mm"] != core["spacing_mm"]
+            or core["cover_law"][0] != "Concrete01" or core["core_law"][0] != "Concrete04"
+            or core["fck_MPa"] != details.CUBE or core["fco_MPa"] != details.curves()["concrete"]["cylinder_MPa"]
+            or not 0 < core["eps_cc"] < core["eps_cu"]
+            or law is not None and any(not math.isclose(core[k], law[q], rel_tol=1e-6)
+                   for k, q in (("fcc_MPa", "fcc"), ("eps_cc", "ecc"), ("eps_cu", "ecu")))):
+        raise ValueError("Saved section differs from the plotted law")
+    return schedule, s, core
+
+
+def property_rows(member, zone, run):
+    """Return the displayed schedule and all table values. [REF docs/source/components/ui/member_details_tab.py.md]"""
+    rows = details.rows(member, zone)
+    frame = member["family"] in ("Beam", "Column")
+    schedule = "latest"
+    drawing = {}
+    prefix = []
+    if run and frame:
+        try:
+            schedule, section, core = installed(run, member, zone)
+        except (OSError, KeyError, IndexError, ValueError, TypeError, AttributeError):
+            return "unverified", [("Run", "Earthquake", label(run)), ("Run", "Installed section", "Unverified. No saved section attributed.")], {}
+        drawing = dict(installed_section=section["id"], installed_core=core)
+        prefix = [("Run", "Earthquake", label(run)), ("Run", "Installed section", f"{schedule} · {section['id']}"),
+                  ("Run", "Concrete01 cover", f"{core['fco_MPa']:.2f} MPa"),
+                  ("Run", "Concrete04 core", f"{core['fcc_MPa']:.3f} MPa"),
+                  ("Run", "Peak and limit, core", f"{100*core['eps_cc']:.4f} % and {100*core['eps_cu']:.4f} %")]
+        if schedule == "earlier":
+            # Placement and the construction drawings belong to the latest schedule only.
+            faces = details.bar_text(section)
+            rows = [r for r in rows if r[0] == "Size"]
+            rows += details._concrete(dict(fcc=core["fcc_MPa"], ecc=core["eps_cc"], ecu=core["eps_cu"])) + details._bar_steel()
+            rows.append(("Cover", "Model cover", f"{section['cover_mm']:g} mm"))
+            rows.extend(("Bars", "Around the edge" if member["family"] == "Column" else k.title(), v)
+                        for k, v in faces.items() if v)
+            loop = details.curves()["loops"].get(section["id"])
+            rows += [("Bars", "Total", f"{len(section['bars'])} bars, {section['As_mm2']:,.2f} mm²"),
+                     ("Hoops", "Size and spacing", f"Ø{section['link_mm']:g} at {section['pitch_mm']:g} mm"),
+                     ("Hoops", "Legs", f"{section['legs_y']} across the width, {section['legs_z']} over the depth")]
+            if loop:
+                rows += [("Section curve", "Yield curvature", f"{1e3 * loop['yield_curvature']:.2f} per km"),
+                         ("Section curve", "Largest moment", f"{max(loop['moment']):,.1f} and {min(loop['moment']):,.1f} kN·m"),
+                         ("Section curve", "Axial force", f"{loop['axial_kN']:,.1f} kN")]
+            else:
+                rows.append(("Section curve", "Calculated loop", "Unavailable for this installed section"))
+            rows += details._place(member)
+    display = []
+    family = member["family"]
+    law = None
+    if frame and run:
+        law = {"fcc": core["fcc_MPa"], "ecc": core["eps_cc"], "ecu": core["eps_cu"]}
+    elif frame or family == "Shear wall":
+        law = drawings.core_of(member, zone)
+    for group, item, value in rows:
+        if item == "In runs before 1 January 2027":
+            item = "Earlier schedule"
+        if group == "Concrete" and item == "Cylinder strength, unconfined":
+            base = details.curves()["concrete"]["cylinder_MPa"]
+            if family == "Shear wall":
+                value = f"{base:g} MPa in cover and web. Confinement applies at wall ends."
+            elif family == "Coupling beam":
+                value = f"{base:g} MPa reference. Shear hinge uses force and rotation."
+        if group == "Concrete" and law:
+            plain = details.curves()["concrete"]
+            if item == "Confined strength inside the hoops":
+                value = f"{law['fcc']:.3f} MPa, {law['fcc']/plain['cylinder_MPa']:.3f} × cylinder"
+            elif item in ("Strain at the strength", "Strain limit"):
+                a, b = ("eps_c0", "ecc") if item == "Strain at the strength" else ("eps_lost", "ecu")
+                value = f"{100*plain[a]:.4f} % unconfined, {100*law[b]:.4f} % confined"
+        if group == "Concrete" and item == "Elastic modulus":
+            item = "Reference elastic modulus"
+            if frame:
+                concrete = details.curves()["concrete"]
+                tangent = core["core_law"][4] / 1000 if run else 2 * concrete["cylinder_MPa"] / concrete["eps_c0"]
+                display.append(("Concrete", "Concrete04 initial tangent", f"{tangent:,.0f} MPa"))
+        if group == "Cover" and item == "Clear cover to the hoop" and " in the model, as built " in value:
+            model, cover = value.split(" in the model, as built ")
+            display.append((group, item, model + " in the model"))
+            item, value = "Drawn hoop cover", cover
+        display.append((group, item, value))
+    return schedule, prefix + display, drawing
 
 
 class Hand:
@@ -149,6 +267,12 @@ class MemberDetails:
             self.data.configure(**{fill + "scrollcommand": bar.set})
         self.data.pack(fill="both", expand=True)
         self.data.tag_configure("odd", background="#edf5f8")
+        self.data.tag_configure("run", background="#d9f2ee", foreground="#074d51")
+        self.schedule, self.properties, self.cells, self.table_width = "latest", [], {}, None
+        self.data.bind("<Configure>", lambda e: self._fit_table(e.width))
+        self.data.bind("<Control-c>", self._copy)
+        self.data.bind("<Control-C>", self._copy)
+        box.bind("<Configure>", lambda e: self.note.configure(wraplength=max(300, e.width - 10)))
         self.box.bind("<Map>", lambda e: self.open())
 
     def open(self):
@@ -206,17 +330,66 @@ class MemberDetails:
         v = {k: x.get() for k, x in self.values.items()}
         return next(m for m in details.members(v["Layout"], v["Type"], int(v["Storey"])) if m["member"] == v["Member"])
 
+    def _copy(self, event):
+        values = [self.cells[i] for i in self.data.selection() if i in self.cells]
+        if values:
+            self.data.clipboard_clear()
+            self.data.clipboard_append("\n".join(dict.fromkeys("\t".join(x) for x in values)))
+        return "break"
+
+    def _fit_table(self, width, reset=False):
+        """Measure in the active theme, wrapping long cells onto continuation lines without changing source values."""
+        from tkinter import font, ttk
+        if not self.properties or (not reset and self.table_width == width):
+            return
+        self.table_width = width
+        measure = font.Font(self.data, font=ttk.Style(self.data).lookup("Treeview", "font") or "TkDefaultFont").measure
+        space = max(420, width - 8)
+        widths = [max(map(measure, (name, *values))) + 20 for name, values in zip(("Group", "Item", "Value"), zip(*self.properties))]
+        if width > 1 and sum(widths) > space:
+            widths[0] = min(widths[0], int(space * .19))
+            widths[1] = min(widths[1], int(space * .38))
+            widths[2] = space - widths[0] - widths[1]
+        for name, pixels in zip(("Group", "Item", "Value"), widths):
+            self.data.column(name, minwidth=pixels, width=pixels)
+
+        def wrap(value, pixels):
+            available = pixels - 18
+            while measure(value) > available:
+                end = len(value)
+                while end > 1 and measure(value[:end]) > available:
+                    end -= 1
+                split = value.rfind(" ", 1, end + 1)
+                end = split if split > 0 else end
+                yield value[:end]
+                value = value[end:].lstrip()
+            yield value
+
+        from itertools import zip_longest
+        previous = self.data.yview()[0] if not reset else 0
+        marked = {self.cells[i] for i in self.data.selection() if i in self.cells} if not reset else set()
+        self.cells.clear()
+        self.data.delete(*self.data.get_children())
+        group, shade = None, False
+        for row in self.properties:
+            shade = shade if row[0] == group else not shade
+            group = row[0]
+            tags = ("run",) if group == "Run" else ("odd",) if shade else ()
+            for line in zip_longest(*(wrap(v, w) for v, w in zip(row, widths)), fillvalue=""):
+                item = self.data.insert("", "end", values=line, tags=tags)
+                self.cells[item] = row
+                if row in marked:
+                    self.data.selection_add(item)
+        self.data.yview_moveto(previous)
+        self.data.xview_moveto(0)
+
     def show(self):
         """Fill the table and draw. A recorded loop is read beside the form. [REF docs/source/components/ui/member_details_tab.py.md]"""
         member, zone = self.member(), self.values["Zone"].get()
-        self.data.delete(*self.data.get_children())
-        group, shade = None, False
-        for row in details.rows(member, zone):
-            shade = shade if row[0] == group else not shade
-            group = row[0]
-            self.data.insert("", "end", values=row, tags=("odd",) if shade else ())
         self.ticket += 1
         run = self.runs.get(self.values["Earthquake run"].get())
+        self.schedule, self.properties, self.installed_data = property_rows(member, zone, run)
+        self._fit_table(self.data.winfo_width(), reset=True)
         if run and self.values["View"].get() in ("Overview", "Hysteresis"):
             self.note.configure(text=f"Reading the recorded loop of {label(run)}.")
             work = self.pool.submit(self._loop, run, member, zone)
@@ -242,8 +415,10 @@ class MemberDetails:
 
     def say(self, text=""):
         """Show a message, or what the strengths mean. [REF docs/source/components/ui/member_details_tab.py.md]"""
-        self.note.configure(text=text or self.missing or "Grade M45 is the cube strength. NLTHA uses the cylinder strength: 36 MPa in the cover and the higher confined strength inside the hoops. "
-                                         "Gravity, ESM and MRSM use the design stresses. Drawings show the bars as they have to be built. New runs have these bars. A row names the earlier bars of the runs before 1 January 2027. Hooks, laps and end plates belong to the detailing.")
+        caption = {"earlier": "Table and curves use earlier bars. Construction drawings show the latest detailing.",
+                   "unverified": "Section unverified. Latest design shown for reference only."}.get(self.schedule, "Drawings show the latest detailing.")
+        self.note.configure(text="  ".join(filter(None, (text or self.missing, caption,
+            "M45 cube · 36 MPa unconfined cylinder · higher strength inside the hoops. Ctrl+C copies complete rows."))))
 
     def draw(self, loop):
         """Draw the chosen view. [REF docs/source/components/ui/member_details_tab.py.md]"""
@@ -254,7 +429,9 @@ class MemberDetails:
             self.canvas.get_tk_widget().destroy()
             self.canvas = None
         try:
-            self.figure = drawings.figure(self.member(), self.values["Layout"].get(), view, self.values["Zone"].get(), loop)
+            member = dict(self.member(), schedule=self.schedule, **self.installed_data)
+            self.figure = drawings.figure(member, self.values["Layout"].get(), view, self.values["Zone"].get(),
+                                          loop if self.schedule != "unverified" else None)
         except Exception as error:                                            # the window has no console that could show it
             self.note.configure(text=f"{self.member()['member']} could not be drawn: {error}")
             return

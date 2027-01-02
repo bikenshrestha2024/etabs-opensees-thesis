@@ -1,5 +1,7 @@
 # Drawings of a member
 
+The Members tab passes the installed section ID alongside the bar schedule when a run is selected. Only its own calculated loop can be paired with the recorded motion. An unknown curve leaves the recorded trace alone. The stress plot marks the recorded input peak and strain limit in that case. Section placement drawings stay on the latest schedule and are labelled separately for earlier runs.
+
 [Module](../../../../components/ui/member_drawings.py) · [Data](../nbc105/member_details.py.md) · [Tab in the form](member_details_tab.py.md) · [Tests](../../../../tests/test_member_drawings.py)
 
 `figure(member, layout, view, zone, loop)` draws one member. `views(family)` lists the views of its kind.

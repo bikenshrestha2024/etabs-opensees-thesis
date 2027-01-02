@@ -5,11 +5,15 @@
 Open **46 MAIN NLTHA RUN.cmd**, or **Live trials & sizes** in either Studio, and choose the second tab.
 
 1. Choose layout, member type, storey, member and zone. Steel braces and dampers are always in the list. M0 has neither, so the tab then goes to the nearest layout that has them and says so.
-2. The table on the left lists strengths, cover, bars, hoops and limits.
+2. The table on the left lists strengths, cover, bars, hoops and limits. Long entries continue onto the next line. Resize the divider to reflow them. Ctrl+C copies the complete selected rows.
 3. Choose a drawing: section, side view, 3D bars, stress and strain or hysteresis. Turn the mouse wheel to zoom at the pointer. Drag to move a drawing or to turn a 3D view. Double click to see one drawing large, and again to go back. The buttons **+**, **−** and **Whole drawing** do the same without a wheel.
-4. Choose an earthquake run to lay its recorded loop over the calculated one. Only finished runs are in the list.
+4. Choose a finished earthquake run. For beam zones and columns the highlighted entries identify the exact installed section, cover, core and peak and limiting strains. The program verifies the completed identity and bar digest, maps the selected zone to the installed material tag and compares the saved law. A missing identity leaves the table unverified. Calculated only uses the latest details. The frame reference modulus and the initial slope of the nonlinear core law appear separately.
+
+   Drawings of bar placement show the latest detailing. Earlier runs can have different bars. The strength plots and calculated loops follow the installed ID where available. If no calculated curve exists for an older zone, the table gives the saved peak and strain limit, and the plot identifies the gap. The recorded loop can still be read.
 5. **Save picture** writes the drawing to a file. **Excel** and **Word** open the [report with all members](../../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/MEMBER_DETAILS/).
 
 Every wall has its drawing, along X and along Y. When a drawing fails, the tab shows the reason and no picture, never the one of another member.
+
+The concrete rows distinguish the frame core from the cover, and confined wall ends from the web. The coupling beam row identifies its shear hinge. The plain cylinder value there is a reference. The table displays peak strength to three decimal places and strain percentages to four.
 
 The tab reads files only. It starts no solver and changes no run.

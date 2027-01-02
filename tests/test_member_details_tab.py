@@ -45,6 +45,71 @@ def cells(tab):
     return {tuple(tab.data.item(i, "values")[:2]): tab.data.item(i, "values")[2] for i in tab.data.get_children()}
 
 
+def test_beam_620_uses_selected_law_for_table_and_curves(monkeypatch):
+    beam = next(b for b in details.members("M0", "Beam", 1) if b["member"] == "620")
+    run = dict(layout="M0", event="Chi-Chi", orientation="YX", part=1)
+    for schedule, section, bars, peak in (
+            ("earlier", details.running_section(beam), "2Ø36", 46.71875),
+            ("latest", details.sections()[beam["start"]], "5Ø25", 46.54144)):
+        law = details.curves()["sections"][section["id"]]
+        core = dict(fco_MPa=36, fcc_MPa=law["fcc"], eps_cc=law["ecc"], eps_cu=law["ecu"], core_law=["Concrete04", 0, 0, 0, 36000000])
+        monkeypatch.setattr(mdt, "installed", lambda *_: (schedule, section, core))
+        selected, rows, evidence = mdt.property_rows(beam, "START", run)
+        table = {(g, i): value for g, i, value in rows}
+        assert selected == schedule and table["Bars", "Top"] == table["Bars", "Bottom"] == bars
+        assert table["Concrete", "Concrete04 initial tangent"] == "36,000 MPa"
+        assert table["Concrete", "Reference elastic modulus"] == "33,541 MPa"
+        shown = dict(beam, schedule=selected, **evidence)
+        assert drawings.core_of(shown)["fcc"] == pytest.approx(peak, abs=1e-5)
+        assert np.allclose(drawings.calculated(shown)[1], details.section_loop(section["id"])["moment"])
+
+
+def test_earlier_unlisted_zone_has_no_substitute_curve(monkeypatch):
+    beam = details.members("M0", "Beam", 1)[0]
+    section = dict(details.running_section(beam), id="unlisted")
+    core = dict(fco_MPa=36, fcc_MPa=57.70884, eps_cc=.00803, eps_cu=.01030, core_law=["Concrete04", 0, 0, 0, 36000000])
+    monkeypatch.setattr(mdt, "installed", lambda *_: ("earlier", section, core))
+    run = dict(layout="M0", event="Loma Prieta", orientation="XY", part=1)
+    schedule, rows, evidence = mdt.property_rows(beam, "START", run)
+    assert any(v.startswith("Unavailable") for _, _, v in rows)
+    shown = dict(beam, schedule=schedule, **evidence)
+    assert drawings.core_of(shown) is None
+    loop = dict(x=[0, .001], y=[0, 20], xlabel="Curvature", ylabel="Moment", run="early", where="start")
+    ax = drawings.figure(shown, "M0", "Hysteresis", loop=loop).axes[0]
+    assert [x.get_text() for x in ax.get_legend().get_texts()] == ["Earthquake run early, start"]
+
+
+def test_cover_and_strengths_fit_after_narrowing_the_pane(tab):
+    from tkinter import font
+    tab.open()
+    original = list(tab.properties)
+    assert any(i == "Drawn hoop cover" and "sides" in v for g, i, v in original)
+    for width in (590, 450, 790):
+        tab._fit_table(width)
+        pieces = {}
+        face = font.Font(tab.data, font=ttk.Style(tab.data).lookup("Treeview", "font") or "TkDefaultFont")
+        for item, row in tab.cells.items():
+            columns = pieces.setdefault(row, [[], [], []])
+            for k, (label, text) in enumerate(zip(("Group", "Item", "Value"), tab.data.item(item, "values"))):
+                assert face.measure(text) <= tab.data.column(label, "width") - 12
+                columns[k].append(text)
+        assert [tuple("".join(c).replace(" ", "") for c in cols) for cols in pieces.values()] == [
+            tuple(c.replace(" ", "") for c in r) for r in original]
+
+
+def test_table_distinguishes_frame_core_wall_ends_and_coupling_hinge():
+    def values(family):
+        first = details.members("M0", family, 1)[0]
+        return {i: v for g, i, v in mdt.property_rows(first, "START", None)[1] if g == "Concrete"}
+    beam = values("Beam")
+    assert beam["Confined strength inside the hoops"].startswith("46.541 MPa")
+    assert "0.4928 %" in beam["Strain at the strength"] and "0.8519 %" in beam["Strain limit"]
+    assert "cover and web" in values("Shear wall")["Cylinder strength, unconfined"]
+    coupling = values("Coupling beam")
+    assert "Shear hinge" in coupling["Cylinder strength, unconfined"]
+    assert "Confined strength inside the hoops" not in coupling
+
+
 def test_every_family_can_be_chosen_and_shows_its_strengths(tab):
     tab.open()
     assert tuple(tab.boxes["Type"]["values"]) == details.FAMILIES and {"Steel brace", "Damper"} < set(details.FAMILIES)      # also in M0, which has neither

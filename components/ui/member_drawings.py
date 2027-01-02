@@ -595,7 +595,8 @@ def core_of(member, zone="START"):
     """Law and strengths of the confined concrete of a member, or None. [REF docs/source/components/ui/member_drawings.py.md]"""
     saved = details.curves()
     if member["family"] in ("Beam", "Column"):
-        return saved["sections"][details.section_of(member, zone)]
+        name = details.running_section(member, zone)["id"] if member.get("schedule") == "earlier" else details.section_of(member, zone)
+        return saved["sections"].get(member.get("installed_section", name))
     return saved["walls"][member["member"]] if member["family"] == "Shear wall" else None
 
 
@@ -610,6 +611,11 @@ def _concrete_curve(ax, member, zone):
         ax.annotate(f"{core['fcc']:.1f} MPa at {100 * core['ecc']:.2f} %", (100 * core["ecc"], core["fcc"]), (0, 6), textcoords="offset points", ha="center", fontsize=7.5, color=INK)
         ax.axvline(100 * core["ecu"], color=BLUE, linewidth=.8, linestyle="--", label=f"Strain limit {100 * core['ecu']:.2f} %")
         top = core["fcc"]
+    elif "installed_core" in member:
+        point = member["installed_core"]
+        top = point["fcc_MPa"]
+        ax.plot(100 * point["eps_cc"], top, "o", color=BLUE, label=f"Recorded input peak {top:.1f} MPa · curve unavailable")
+        ax.axvline(100 * point["eps_cu"], color=BLUE, linestyle="--", label=f"Limit {100*point['eps_cu']:.3f} %")
     ax.axhline(details.CUBE, color=ORANGE, linewidth=1, linestyle=":", label="Grade M45, cube 45 MPa, not used in NLTHA")
     ax.set_ylim(0, 1.6 * top)
     ax.set_xlim(0, None)
@@ -642,7 +648,8 @@ def calculated(member, zone="START", running=False):
     """
     family, saved = member["family"], details.curves()
     if family in ("Beam", "Column"):
-        found = saved["loops"][details.running_section(member, zone)["id"] if running else details.section_of(member, zone)]
+        name = details.running_section(member, zone)["id"] if running else details.section_of(member, zone)
+        found = saved["loops"][member.get("installed_section", name)]
         return 1e3 * np.array(found["curvature"]), found["moment"], "Curvature (1/km), top in tension positive", "Moment (kN·m)", "Section of the running model under growing cycles" if running else "Section under growing cycles"
     if family == "Shear wall":
         found = details.law(core_of(member)["law"])
@@ -658,9 +665,16 @@ def calculated(member, zone="START", running=False):
 
 
 def _hysteresis(ax, member, zone, loop):
-    x, y, xlabel, ylabel, text = calculated(member, zone, running=bool(loop))         # a run is compared with the bars that it had
-    same = loop and loop.get("ylabel", "").split(" (")[0] == ylabel.split(" (")[0]
-    if not loop or same:
+    earlier = member.get("schedule", (loop or {}).get("schedule")) == "earlier"
+    available = "installed_section" not in member or member["installed_section"] in details.curves()["loops"]
+    if available:
+        x, y, xlabel, ylabel, text = calculated(member, zone, running=earlier)
+    elif not loop:
+        ax.text(.5, .5, "No calculated or recorded loop for this section", ha="center", transform=ax.transAxes)
+        ax.set_axis_off()
+        return
+    same = available and loop and loop.get("ylabel", "").split(" (")[0] == ylabel.split(" (")[0]
+    if available and (not loop or same):
         if member["family"] == "Damper":
             for k, found in enumerate(details.curves()["damper"]["loops"]):
                 _loop_axis(ax, 1e3 * np.array(found["movement_m"]), found["force_kN"], ("#a9cbe4", "#5b9bc8", BLUE)[k], f"Calculated, ±{1e3 * found['stroke_m']:.0f} mm")
@@ -746,7 +760,8 @@ def figure(member, layout, view="Overview", zone="START", loop=None, size=None):
     second = {"Stress and strain": "Steel", "Hysteresis": "Steel cycles"}.get(view) if family not in ("Steel brace", "Damper") else None
     grid = PANELS.get(family, USUAL) if view == "Overview" else ((view, second) if second else (view,),)
     fig = Figure(figsize=size or SHEET.get(view, ONE), layout="constrained", facecolor="white")
-    fig.suptitle(title(member, layout, zone), fontsize=11, color=INK, x=.01, ha="left", fontweight="bold")
+    caption = {"earlier": " · Earlier curves · Latest detailing", "unverified": " · Latest reference only"}.get(member.get("schedule"), "")
+    fig.suptitle(title(member, layout, zone) + caption, fontsize=11, color=INK, x=.01, ha="left", fontweight="bold")
     columns = len(grid[0])
     for r, line in enumerate(grid):
         for c, name in enumerate(line):
