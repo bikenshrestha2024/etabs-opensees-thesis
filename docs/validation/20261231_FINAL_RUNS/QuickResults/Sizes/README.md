@@ -1,6 +1,6 @@
 # Results for the final sizes, M0 to M6
 
-**45 of 133 short runs are finished. All 45 intervals pass the project checks. Each governing ratio is inside its limit. Review references separately. A ratio of 1.00 is the limit.**
+**46 of 133 short runs are finished. All 46 intervals pass the project checks. Each governing ratio is inside its limit. Review references separately. A ratio of 1.00 is the limit.**
 
 ## Sizes and D/C ratios
 
@@ -65,6 +65,7 @@
 | M1 | Hector Mine | YX | 2 | latest | 5.0 | 190 | 393 | 0.23 | 0.49 | 37,153 | 37,528 | 0.57 | Columns: axial force over 0.80 P0 |
 | M2 | Hector Mine | YX | 2 | latest | 5.0 | 200 | 403 | 0.24 | 0.50 | 36,718 | 37,674 | 0.56 | Dampers: force over the rating, with margins |
 | M3 | Hector Mine | YX | 2 | latest | 5.0 | 178 | 381 | 0.22 | 0.48 | 36,560 | 37,476 | 0.56 | Shear walls: shear of one pier, plate alone, with safety factors |
+| M4 | Hector Mine | YX | 2 | latest | 5.0 | 187 | 390 | 0.23 | 0.49 | 36,681 | 37,418 | 0.54 | Dampers: force over the rating, with margins |
 
 ## Gravity, ESM and MRSM together
 
@@ -85,7 +86,7 @@
 | M6 | ULS | 2.33 | 30,468 | 28,597 | 2.5 | 0.67 | 1.15 | 523 | 818 | 0.54 | 0.69 | 413 | 531 | 0.98 | 0.58 | 0.90 | 0.90 | 0.91 | 0.71 | 0.46 |
 | M6 | SLS | 2.01 | 29,077 | 23,355 | 0.6 | 0.13 | 0.20 | 102 | 142 | 0.11 | 0.14 | 82 | 107 | — | — | — | — | — | — | 0.33 |
 
-## Members in the 45 finished runs
+## Members in the 46 finished runs
 
 **No listed governing ratio exceeds 1. Review the supplementary comparisons and missing evidence separately.**
 
