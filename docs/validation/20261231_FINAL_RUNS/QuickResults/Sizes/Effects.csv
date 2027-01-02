@@ -74,203 +74,203 @@ Belt truss,use_Joints,"D/C ratio, joints",15,10,-2.3442,-16.6008,19.1336,No clea
 Belt truss,use_Shear walls,"D/C ratio, shear walls",15,5,5.9416,-4.9954,34.7744,No clear effect
 Belt truss,use_Steel plates,"D/C ratio, steel plates",15,2,2.0516,-2.0397,6.6392,Mostly higher
 Belt truss,use_Coupling beams,"D/C ratio, coupling beams",15,3,10.5264,-3.1385,78.8399,Mostly higher
-Cap truss,top_X_mm,Top displacement X,12,12,-4.3804,-6.3341,-2.1534,Lower in every interval
-Cap truss,top_Y_mm,Top displacement Y,12,12,-3.0624,-5.8592,-0.8355,Lower in every interval
-Cap truss,drift_X_percent,Storey drift X,12,6,0.9898,-7.7577,9.3813,No clear effect
-Cap truss,drift_Y_percent,Storey drift Y,12,11,-4.2284,-10.2382,0.6152,Mostly lower
-Cap truss,base_shear_X_kN,Base shear X,12,9,-1.6055,-3.9887,2.1822,Mostly lower
-Cap truss,base_shear_Y_kN,Base shear Y,12,5,3.5218,-11.9435,20.9076,No clear effect
-Cap truss,overturning_X_kNm,Overturning moment at the base X,12,8,-0.4732,-3.7431,2.7258,No clear effect
-Cap truss,overturning_Y_kNm,Overturning moment at the base Y,12,3,1.5427,-1.3891,8.3574,Mostly higher
-Cap truss,acceleration_X_g,Floor acceleration X,12,11,-6.4187,-19.4182,0.9561,Mostly lower
-Cap truss,acceleration_Y_g,Floor acceleration Y,12,10,-6.625,-16.0695,5.6065,Mostly lower
-Cap truss,twist_mrad,Largest twist of a floor,12,9,-4.38,-14.0699,15.9056,Mostly lower
-Cap truss,core_below_X_kNm,Core moment below the outrigger X,12,12,-13.5706,-41.3043,-2.3738,Lower in every interval
-Cap truss,core_below_Y_kNm,Core moment below the outrigger Y,12,8,-1.5939,-12.2757,16.7184,No clear effect
-Cap truss,core_base_X_kNm,Core moment at the base X,12,10,-2.2137,-4.7391,1.0274,Mostly lower
-Cap truss,core_base_Y_kNm,Core moment at the base Y,12,7,0.4,-8.2272,12.2219,No clear effect
-Cap truss,wall_shear_X_kN,Wall shear at the base X,12,9,-1.8372,-4.504,2.3224,Mostly lower
-Cap truss,wall_shear_Y_kN,Wall shear at the base Y,12,4,4.0334,-11.9245,22.8345,No clear effect
-Cap truss,column_force_kN,Column axial force from the earthquake,12,0,10.6382,1.7193,17.4969,Higher in every interval
-Cap truss,members_energy_kJ,Energy taken by the members,12,7,-2.9738,-24.843,8.6873,No clear effect
-Cap truss,use_Beams,"D/C ratio, beams",12,9,-3.3436,-14.1229,3.513,Mostly lower
-Cap truss,use_Columns,"D/C ratio, columns",12,1,6.7826,-1.1431,13.1358,Mostly higher
-Cap truss,use_Joints,"D/C ratio, joints",12,10,-2.0747,-7.5443,1.5736,Mostly lower
-Cap truss,use_Shear walls,"D/C ratio, shear walls",12,8,-0.1294,-8.245,16.5833,No clear effect
-Cap truss,use_Steel plates,"D/C ratio, steel plates",12,5,1.2323,-3.5303,6.3933,No clear effect
-Cap truss,use_Coupling beams,"D/C ratio, coupling beams",12,3,6.3844,-9.3998,30.7791,Mostly higher
-Dampers in place of steel braces,top_X_mm,Top displacement X,21,6,2.9627,-3.1278,8.249,No clear effect
-Dampers in place of steel braces,top_Y_mm,Top displacement Y,21,12,-0.4175,-6.0807,4.4815,No clear effect
-Dampers in place of steel braces,drift_X_percent,Storey drift X,21,16,-1.3759,-17.1166,4.3922,Mostly lower
-Dampers in place of steel braces,drift_Y_percent,Storey drift Y,21,14,-1.2579,-7.7699,4.0386,No clear effect
-Dampers in place of steel braces,base_shear_X_kN,Base shear X,21,12,-1.0677,-5.4546,1.2672,No clear effect
-Dampers in place of steel braces,base_shear_Y_kN,Base shear Y,21,20,-3.0278,-9.1668,0.389,Mostly lower
-Dampers in place of steel braces,overturning_X_kNm,Overturning moment at the base X,21,13,-1.3631,-7.4014,2.5637,No clear effect
-Dampers in place of steel braces,overturning_Y_kNm,Overturning moment at the base Y,21,20,-6.7364,-11.4188,0.3198,Mostly lower
-Dampers in place of steel braces,acceleration_X_g,Floor acceleration X,21,8,0.3094,-5.4675,3.898,No clear effect
-Dampers in place of steel braces,acceleration_Y_g,Floor acceleration Y,21,17,-2.7701,-10.883,4.2536,Mostly lower
-Dampers in place of steel braces,twist_mrad,Largest twist of a floor,21,14,-3.499,-18.0285,17.4372,No clear effect
-Dampers in place of steel braces,core_below_X_kNm,Core moment below the outrigger X,21,0,36.8661,5.3195,170.3093,Higher in every interval
-Dampers in place of steel braces,core_below_Y_kNm,Core moment below the outrigger Y,21,5,15.7766,-11.2413,136.5713,Mostly higher
-Dampers in place of steel braces,core_base_X_kNm,Core moment at the base X,21,0,4.062,0.3665,7.4116,Higher in every interval
-Dampers in place of steel braces,core_base_Y_kNm,Core moment at the base Y,21,17,-3.0949,-8.4013,1.6482,Mostly lower
-Dampers in place of steel braces,wall_shear_X_kN,Wall shear at the base X,21,14,-0.9863,-6.1928,2.5262,No clear effect
-Dampers in place of steel braces,wall_shear_Y_kN,Wall shear at the base Y,21,21,-3.2791,-10.2525,-0.1553,Lower in every interval
-Dampers in place of steel braces,column_force_kN,Column axial force from the earthquake,21,21,-8.4043,-16.9443,-2.084,Lower in every interval
-Dampers in place of steel braces,members_energy_kJ,Energy taken by the members,21,18,1.4416,-13.6084,54.2695,No clear effect
-Dampers in place of steel braces,use_Beams,"D/C ratio, beams",21,2,3.1554,-7.0205,18.076,Mostly higher
-Dampers in place of steel braces,use_Columns,"D/C ratio, columns",21,20,-4.2731,-9.6582,1.9913,Mostly lower
-Dampers in place of steel braces,use_Joints,"D/C ratio, joints",21,9,1.2555,-13.7315,19.1995,No clear effect
-Dampers in place of steel braces,use_Shear walls,"D/C ratio, shear walls",21,16,-7.5964,-26.9346,4.6295,Mostly lower
-Dampers in place of steel braces,use_Steel plates,"D/C ratio, steel plates",21,14,-1.756,-7.8353,4.3552,No clear effect
-Dampers in place of steel braces,use_Coupling beams,"D/C ratio, coupling beams",21,20,-7.6545,-39.2322,0.6466,Mostly lower
-M1,top_X_mm,Top displacement X,5,4,-5.8072,-9.7655,2.9644,Mostly lower
-M1,top_Y_mm,Top displacement Y,5,3,-1.6619,-6.4493,2.6107,No clear effect
-M1,drift_X_percent,Storey drift X,5,2,-1.2104,-7.9248,3.6566,No clear effect
-M1,drift_Y_percent,Storey drift Y,5,3,-0.5335,-5.6962,4.5113,No clear effect
-M1,base_shear_X_kN,Base shear X,5,2,2.1584,-1.4684,5.886,No clear effect
-M1,base_shear_Y_kN,Base shear Y,5,2,1.2433,-3.373,5.8245,No clear effect
-M1,overturning_X_kNm,Overturning moment at the base X,5,3,1.7139,-2.5366,8.8191,No clear effect
-M1,overturning_Y_kNm,Overturning moment at the base Y,5,0,7.3429,0.695,14.8515,Higher in every interval
-M1,acceleration_X_g,Floor acceleration X,5,3,-1.2215,-7.1559,1.6924,No clear effect
-M1,acceleration_Y_g,Floor acceleration Y,5,1,2.0254,-2.6883,4.12,Mostly higher
-M1,twist_mrad,Largest twist of a floor,5,2,5.3005,-14.4478,21.9358,No clear effect
-M1,core_below_X_kNm,Core moment below the outrigger X,5,5,-28.2425,-50.1058,-14.5733,Lower in every interval
-M1,core_below_Y_kNm,Core moment below the outrigger Y,5,5,-25.8374,-62.5097,-11.6706,Lower in every interval
-M1,core_base_X_kNm,Core moment at the base X,5,5,-5.1732,-7.2214,-2.4331,Lower in every interval
-M1,core_base_Y_kNm,Core moment at the base Y,5,2,2.715,-3.965,10.6611,No clear effect
-M1,wall_shear_X_kN,Wall shear at the base X,5,1,2.2148,-1.5325,6.8611,Mostly higher
-M1,wall_shear_Y_kN,Wall shear at the base Y,5,2,1.6144,-2.6197,5.8205,No clear effect
-M1,column_force_kN,Column axial force from the earthquake,5,0,16.4194,13.5385,17.7827,Higher in every interval
-M1,members_energy_kJ,Energy taken by the members,5,3,-8.0726,-39.5724,5.8482,No clear effect
-M1,use_Beams,"D/C ratio, beams",5,5,-5.4488,-8.0659,-3.7828,Lower in every interval
-M1,use_Columns,"D/C ratio, columns",5,3,1.5329,-2.8008,10.1591,No clear effect
-M1,use_Joints,"D/C ratio, joints",5,4,-5.4124,-16.5107,13.8656,Mostly lower
-M1,use_Shear walls,"D/C ratio, shear walls",5,3,-0.1104,-4.2988,5.2715,No clear effect
-M1,use_Steel plates,"D/C ratio, steel plates",5,2,1.9494,-4.0631,8.7541,No clear effect
-M1,use_Coupling beams,"D/C ratio, coupling beams",5,1,5.5757,-2.38,16.4389,Mostly higher
-M2,top_X_mm,Top displacement X,5,5,-2.2452,-4.067,-0.0988,Lower in every interval
-M2,top_Y_mm,Top displacement Y,5,5,-2.1535,-4.0695,-1.1238,Lower in every interval
-M2,drift_X_percent,Storey drift X,5,5,-2.0875,-3.8807,-0.6711,Lower in every interval
-M2,drift_Y_percent,Storey drift Y,5,5,-1.8665,-3.855,-0.347,Lower in every interval
-M2,base_shear_X_kN,Base shear X,5,2,-0.1488,-1.7526,1.163,No clear effect
-M2,base_shear_Y_kN,Base shear Y,5,3,-0.4477,-2.9971,1.5141,No clear effect
-M2,overturning_X_kNm,Overturning moment at the base X,5,3,-0.4865,-2.3217,0.765,No clear effect
-M2,overturning_Y_kNm,Overturning moment at the base Y,5,3,-0.3058,-2.1189,1.7369,No clear effect
-M2,acceleration_X_g,Floor acceleration X,5,5,-1.556,-4.7089,-0.2946,Lower in every interval
-M2,acceleration_Y_g,Floor acceleration Y,5,3,-0.1474,-1.6106,1.3961,No clear effect
-M2,twist_mrad,Largest twist of a floor,5,4,-1.7526,-9.3559,2.9138,Mostly lower
-M2,core_below_X_kNm,Core moment below the outrigger X,5,5,-5.2598,-8.3616,-3.5683,Lower in every interval
-M2,core_below_Y_kNm,Core moment below the outrigger Y,5,5,-5.1621,-11.3088,-2.8712,Lower in every interval
-M2,core_base_X_kNm,Core moment at the base X,5,5,-1.3705,-2.9729,-0.5615,Lower in every interval
-M2,core_base_Y_kNm,Core moment at the base Y,5,4,-0.8227,-2.3821,1.3642,Mostly lower
-M2,wall_shear_X_kN,Wall shear at the base X,5,2,-0.2165,-1.81,0.9247,No clear effect
-M2,wall_shear_Y_kN,Wall shear at the base Y,5,3,-0.3907,-2.771,1.6452,No clear effect
-M2,column_force_kN,Column axial force from the earthquake,5,1,1.0201,-0.5643,1.8306,Mostly higher
-M2,members_energy_kJ,Energy taken by the members,5,5,-7.8521,-16.9988,-3.937,Lower in every interval
-M2,use_Beams,"D/C ratio, beams",5,5,-1.4239,-2.0657,-0.4436,Lower in every interval
-M2,use_Columns,"D/C ratio, columns",5,5,-0.6673,-1.0244,-0.1705,Lower in every interval
-M2,use_Joints,"D/C ratio, joints",5,5,-1.9066,-3.6926,-0.8583,Lower in every interval
-M2,use_Shear walls,"D/C ratio, shear walls",5,3,-0.4449,-1.898,0.7924,No clear effect
-M2,use_Steel plates,"D/C ratio, steel plates",5,3,-0.5764,-2.6006,0.7699,No clear effect
-M2,use_Coupling beams,"D/C ratio, coupling beams",5,4,-2.5833,-6.3652,0.6048,Mostly lower
-M3,top_X_mm,Top displacement X,5,4,-8.6082,-14.6411,4.4137,Mostly lower
-M3,top_Y_mm,Top displacement Y,5,3,-2.6765,-9.4241,2.7835,No clear effect
-M3,drift_X_percent,Storey drift X,5,2,-0.4479,-11.1928,7.2998,No clear effect
-M3,drift_Y_percent,Storey drift Y,5,3,-1.2066,-8.0936,5.1459,No clear effect
-M3,base_shear_X_kN,Base shear X,5,2,2.7376,-2.8886,8.921,No clear effect
-M3,base_shear_Y_kN,Base shear Y,5,2,1.4111,-3.5069,4.8434,No clear effect
-M3,overturning_X_kNm,Overturning moment at the base X,5,3,2.2991,-4.5392,13.0218,No clear effect
-M3,overturning_Y_kNm,Overturning moment at the base Y,5,0,11.6882,1.1334,21.5303,Higher in every interval
-M3,acceleration_X_g,Floor acceleration X,5,4,-2.3551,-6.1851,2.4447,Mostly lower
-M3,acceleration_Y_g,Floor acceleration Y,5,1,3.6816,-0.5204,6.7997,Mostly higher
-M3,twist_mrad,Largest twist of a floor,5,2,2.3404,-19.2424,16.8511,No clear effect
-M3,core_below_X_kNm,Core moment below the outrigger X,5,5,-37.3382,-66.293,-20.4858,Lower in every interval
-M3,core_below_Y_kNm,Core moment below the outrigger Y,5,5,-27.0084,-55.8551,-10.995,Lower in every interval
-M3,core_base_X_kNm,Core moment at the base X,5,5,-6.8128,-10.1434,-1.7254,Lower in every interval
-M3,core_base_Y_kNm,Core moment at the base Y,5,2,4.7303,-5.4812,15.8546,No clear effect
-M3,wall_shear_X_kN,Wall shear at the base X,5,2,2.627,-3.0257,9.6291,No clear effect
-M3,wall_shear_Y_kN,Wall shear at the base Y,5,2,1.4774,-2.3521,4.4318,No clear effect
-M3,column_force_kN,Column axial force from the earthquake,5,0,24.4708,10.9816,34.7625,Higher in every interval
-M3,members_energy_kJ,Energy taken by the members,5,3,-11.3302,-54.9908,7.224,No clear effect
-M3,use_Beams,"D/C ratio, beams",5,4,-5.2082,-11.1946,0.5856,Mostly lower
-M3,use_Columns,"D/C ratio, columns",5,3,0.0834,-4.6105,8.0586,No clear effect
-M3,use_Joints,"D/C ratio, joints",5,3,-3.9483,-24.7745,27.6054,No clear effect
-M3,use_Shear walls,"D/C ratio, shear walls",5,1,15.547,-0.9715,35.2931,Mostly higher
-M3,use_Steel plates,"D/C ratio, steel plates",5,1,2.8977,-5.8201,12.6213,Mostly higher
-M3,use_Coupling beams,"D/C ratio, coupling beams",5,1,8.4665,-5.4438,30.99,Mostly higher
-M4,top_X_mm,Top displacement X,5,4,-5.8527,-10.7177,2.5033,Mostly lower
-M4,top_Y_mm,Top displacement Y,5,4,-2.65,-7.1871,0.6224,Mostly lower
-M4,drift_X_percent,Storey drift X,5,2,-0.5985,-7.9657,4.7487,No clear effect
-M4,drift_Y_percent,Storey drift Y,5,3,-2.0322,-6.3867,1.631,No clear effect
-M4,base_shear_X_kN,Base shear X,5,2,2.3929,-1.8516,5.6581,No clear effect
-M4,base_shear_Y_kN,Base shear Y,5,2,0.1482,-3.6562,2.5887,No clear effect
-M4,overturning_X_kNm,Overturning moment at the base X,5,3,1.7489,-3.3499,8.0435,No clear effect
-M4,overturning_Y_kNm,Overturning moment at the base Y,5,1,4.6087,-1.1489,10.9505,Mostly higher
-M4,acceleration_X_g,Floor acceleration X,5,4,-1.1924,-2.9133,3.5396,Mostly lower
-M4,acceleration_Y_g,Floor acceleration Y,5,2,1.6582,-2.021,3.7915,No clear effect
-M4,twist_mrad,Largest twist of a floor,5,2,-4.1758,-17.3159,8.07,No clear effect
-M4,core_below_X_kNm,Core moment below the outrigger X,5,5,-20.3097,-36.6253,-11.0699,Lower in every interval
-M4,core_below_Y_kNm,Core moment below the outrigger Y,5,5,-18.8976,-43.1237,-9.1385,Lower in every interval
-M4,core_base_X_kNm,Core moment at the base X,5,4,-3.1713,-6.6962,1.1209,Mostly lower
-M4,core_base_Y_kNm,Core moment at the base Y,5,2,1.2096,-4.2477,7.8023,No clear effect
-M4,wall_shear_X_kN,Wall shear at the base X,5,2,2.3503,-1.8025,6.6199,No clear effect
-M4,wall_shear_Y_kN,Wall shear at the base Y,5,2,0.3116,-2.9659,2.666,No clear effect
-M4,column_force_kN,Column axial force from the earthquake,5,1,18.1034,-0.6142,29.0893,Mostly higher
-M4,members_energy_kJ,Energy taken by the members,5,4,-11.0814,-36.622,1.946,Mostly lower
-M4,use_Beams,"D/C ratio, beams",5,5,-3.3447,-4.6583,-1.7449,Lower in every interval
-M4,use_Columns,"D/C ratio, columns",5,5,-4.3291,-8.8139,-1.0435,Lower in every interval
-M4,use_Joints,"D/C ratio, joints",5,4,-5.7115,-17.3996,17.025,Mostly lower
-M4,use_Shear walls,"D/C ratio, shear walls",5,4,-0.7263,-4.8703,5.6699,Mostly lower
-M4,use_Steel plates,"D/C ratio, steel plates",5,1,1.8034,-4.5872,6.8875,Mostly higher
-M4,use_Coupling beams,"D/C ratio, coupling beams",5,3,4.2791,-4.8323,19.8136,No clear effect
-M5,top_X_mm,Top displacement X,5,5,-13.3386,-20.0478,-0.0329,Lower in every interval
-M5,top_Y_mm,Top displacement Y,5,4,-5.8531,-14.7311,0.7089,Mostly lower
-M5,drift_X_percent,Storey drift X,5,2,-0.27,-12.9493,6.9588,No clear effect
-M5,drift_Y_percent,Storey drift Y,5,3,-4.8782,-13.7323,3.1348,No clear effect
-M5,base_shear_X_kN,Base shear X,5,2,0.8984,-5.5927,8.7309,No clear effect
-M5,base_shear_Y_kN,Base shear Y,5,1,7.726,-0.672,18.546,Mostly higher
-M5,overturning_X_kNm,Overturning moment at the base X,5,3,1.6441,-5.9124,16.1025,No clear effect
-M5,overturning_Y_kNm,Overturning moment at the base Y,5,0,14.295,1.9861,20.5781,Higher in every interval
-M5,acceleration_X_g,Floor acceleration X,5,5,-6.681,-10.4791,-1.4026,Lower in every interval
-M5,acceleration_Y_g,Floor acceleration Y,5,3,-2.4566,-15.4907,12.7271,No clear effect
-M5,twist_mrad,Largest twist of a floor,5,4,-3.4941,-18.238,8.5783,Mostly lower
-M5,core_below_X_kNm,Core moment below the outrigger X,5,5,-46.4892,-80.2154,-31.0322,Lower in every interval
-M5,core_below_Y_kNm,Core moment below the outrigger Y,5,5,-25.1041,-54.5026,-1.6251,Lower in every interval
-M5,core_base_X_kNm,Core moment at the base X,5,5,-9.4722,-14.3764,-0.7158,Lower in every interval
-M5,core_base_Y_kNm,Core moment at the base Y,5,1,6.1066,-5.5905,11.8423,Mostly higher
-M5,wall_shear_X_kN,Wall shear at the base X,5,3,0.405,-5.9838,7.0807,No clear effect
-M5,wall_shear_Y_kN,Wall shear at the base Y,5,0,8.8585,0.6423,20.9126,Higher in every interval
-M5,column_force_kN,Column axial force from the earthquake,5,0,39.6912,12.8898,58.3418,Higher in every interval
-M5,members_energy_kJ,Energy taken by the members,5,2,-11.4926,-66.1724,4.8388,No clear effect
-M5,use_Beams,"D/C ratio, beams",5,5,-9.6433,-23.7365,-1.0544,Lower in every interval
-M5,use_Columns,"D/C ratio, columns",5,0,9.2797,5.0788,12.342,Higher in every interval
-M5,use_Joints,"D/C ratio, joints",5,4,-6.7284,-30.4497,24.1764,Mostly lower
-M5,use_Shear walls,"D/C ratio, shear walls",5,0,14.8558,0.9818,24.1382,Higher in every interval
-M5,use_Steel plates,"D/C ratio, steel plates",5,2,5.1744,-6.6437,17.053,No clear effect
-M5,use_Coupling beams,"D/C ratio, coupling beams",5,1,15.7232,-0.9009,35.8148,Mostly higher
-M6,top_X_mm,Top displacement X,5,5,-9.283,-14.8325,-0.7246,Lower in every interval
-M6,top_Y_mm,Top displacement Y,5,5,-4.8724,-11.3517,-0.2939,Lower in every interval
-M6,drift_X_percent,Storey drift X,5,2,-0.7927,-9.3546,4.534,No clear effect
-M6,drift_Y_percent,Storey drift Y,5,4,-4.7764,-10.5293,1.0526,Mostly lower
-M6,base_shear_X_kN,Base shear X,5,2,0.7575,-4.4136,6.728,No clear effect
-M6,base_shear_Y_kN,Base shear Y,5,1,2.6424,-4.148,7.6792,Mostly higher
-M6,overturning_X_kNm,Overturning moment at the base X,5,3,1.2491,-4.5992,10.2625,No clear effect
-M6,overturning_Y_kNm,Overturning moment at the base Y,5,1,5.9476,-1.0853,9.4094,Mostly higher
-M6,acceleration_X_g,Floor acceleration X,5,4,-6.1526,-11.7041,0.7995,Mostly lower
-M6,acceleration_Y_g,Floor acceleration Y,5,4,-4.9585,-11.896,0.4591,Mostly lower
-M6,twist_mrad,Largest twist of a floor,5,3,-6.7699,-24.6416,6.3691,No clear effect
-M6,core_below_X_kNm,Core moment below the outrigger X,5,5,-29.8265,-46.5204,-19.1141,Lower in every interval
-M6,core_below_Y_kNm,Core moment below the outrigger Y,5,5,-23.6329,-49.405,-12.6836,Lower in every interval
-M6,core_base_X_kNm,Core moment at the base X,5,5,-5.0354,-9.1515,-0.3518,Lower in every interval
-M6,core_base_Y_kNm,Core moment at the base Y,5,1,1.2669,-4.6895,3.4575,Mostly higher
-M6,wall_shear_X_kN,Wall shear at the base X,5,2,0.5258,-4.8825,6.0561,No clear effect
-M6,wall_shear_Y_kN,Wall shear at the base Y,5,2,2.946,-3.3631,8.516,No clear effect
-M6,column_force_kN,Column axial force from the earthquake,5,0,28.7185,2.7086,44.9457,Higher in every interval
-M6,members_energy_kJ,Energy taken by the members,5,5,-14.3073,-47.8144,-0.7477,Lower in every interval
-M6,use_Beams,"D/C ratio, beams",5,5,-4.937,-9.9511,-0.2373,Lower in every interval
-M6,use_Columns,"D/C ratio, columns",5,3,0.6574,-2.0659,5.0691,No clear effect
-M6,use_Joints,"D/C ratio, joints",5,4,-7.926,-20.0254,14.752,Mostly lower
-M6,use_Shear walls,"D/C ratio, shear walls",5,4,-0.8563,-5.3367,6.5525,Mostly lower
-M6,use_Steel plates,"D/C ratio, steel plates",5,2,3.0513,-5.3858,8.8211,No clear effect
-M6,use_Coupling beams,"D/C ratio, coupling beams",5,2,5.8546,-12.1116,23.1682,No clear effect
+Cap truss,top_X_mm,Top displacement X,13,13,-4.2807,-6.3341,-2.1534,Lower in every interval
+Cap truss,top_Y_mm,Top displacement Y,13,13,-3.0574,-5.8592,-0.8355,Lower in every interval
+Cap truss,drift_X_percent,Storey drift X,13,6,0.9723,-7.7577,9.3813,No clear effect
+Cap truss,drift_Y_percent,Storey drift Y,13,12,-4.5138,-10.2382,0.6152,Mostly lower
+Cap truss,base_shear_X_kN,Base shear X,13,9,-1.4504,-3.9887,2.1822,No clear effect
+Cap truss,base_shear_Y_kN,Base shear Y,13,6,2.5276,-11.9435,20.9076,No clear effect
+Cap truss,overturning_X_kNm,Overturning moment at the base X,13,8,-0.4193,-3.7431,2.7258,No clear effect
+Cap truss,overturning_Y_kNm,Overturning moment at the base Y,13,4,1.2541,-2.2095,8.3574,No clear effect
+Cap truss,acceleration_X_g,Floor acceleration X,13,12,-7.3571,-19.4182,0.9561,Mostly lower
+Cap truss,acceleration_Y_g,Floor acceleration Y,13,11,-6.9594,-16.0695,5.6065,Mostly lower
+Cap truss,twist_mrad,Largest twist of a floor,13,10,-6.4379,-31.1328,15.9056,Mostly lower
+Cap truss,core_below_X_kNm,Core moment below the outrigger X,13,13,-13.2291,-41.3043,-2.3738,Lower in every interval
+Cap truss,core_below_Y_kNm,Core moment below the outrigger Y,13,9,-2.4135,-12.2757,16.7184,No clear effect
+Cap truss,core_base_X_kNm,Core moment at the base X,13,11,-2.0924,-4.7391,1.0274,Mostly lower
+Cap truss,core_base_Y_kNm,Core moment at the base Y,13,8,-0.1763,-8.2272,12.2219,No clear effect
+Cap truss,wall_shear_X_kN,Wall shear at the base X,13,9,-1.6182,-4.504,2.3224,No clear effect
+Cap truss,wall_shear_Y_kN,Wall shear at the base Y,13,5,3.0014,-11.9245,22.8345,No clear effect
+Cap truss,column_force_kN,Column axial force from the earthquake,13,0,10.5381,1.7193,17.4969,Higher in every interval
+Cap truss,members_energy_kJ,Energy taken by the members,13,8,-2.9344,-24.843,8.6873,No clear effect
+Cap truss,use_Beams,"D/C ratio, beams",13,10,-3.2243,-14.1229,3.513,Mostly lower
+Cap truss,use_Columns,"D/C ratio, columns",13,2,6.0441,-2.8173,13.1358,Mostly higher
+Cap truss,use_Joints,"D/C ratio, joints",13,11,-1.9985,-7.5443,1.5736,Mostly lower
+Cap truss,use_Shear walls,"D/C ratio, shear walls",13,8,-0.1124,-8.245,16.5833,No clear effect
+Cap truss,use_Steel plates,"D/C ratio, steel plates",13,6,1.1017,-3.5303,6.3933,No clear effect
+Cap truss,use_Coupling beams,"D/C ratio, coupling beams",13,3,5.9903,-9.3998,30.7791,Mostly higher
+Dampers in place of steel braces,top_X_mm,Top displacement X,22,6,2.8481,-3.1278,8.249,No clear effect
+Dampers in place of steel braces,top_Y_mm,Top displacement Y,22,13,-0.4751,-6.0807,4.4815,No clear effect
+Dampers in place of steel braces,drift_X_percent,Storey drift X,22,17,-1.354,-17.1166,4.3922,Mostly lower
+Dampers in place of steel braces,drift_Y_percent,Storey drift Y,22,14,-1.1804,-7.7699,4.0386,No clear effect
+Dampers in place of steel braces,base_shear_X_kN,Base shear X,22,13,-1.0727,-5.4546,1.2672,No clear effect
+Dampers in place of steel braces,base_shear_Y_kN,Base shear Y,22,20,-2.7915,-9.1668,2.1721,Mostly lower
+Dampers in place of steel braces,overturning_X_kNm,Overturning moment at the base X,22,14,-1.4149,-7.4014,2.5637,No clear effect
+Dampers in place of steel braces,overturning_Y_kNm,Overturning moment at the base Y,22,21,-6.7743,-11.4188,0.3198,Mostly lower
+Dampers in place of steel braces,acceleration_X_g,Floor acceleration X,22,8,0.341,-5.4675,3.898,No clear effect
+Dampers in place of steel braces,acceleration_Y_g,Floor acceleration Y,22,18,-2.9803,-10.883,4.2536,Mostly lower
+Dampers in place of steel braces,twist_mrad,Largest twist of a floor,22,15,-3.9735,-18.0285,17.4372,No clear effect
+Dampers in place of steel braces,core_below_X_kNm,Core moment below the outrigger X,22,0,36.4185,5.3195,170.3093,Higher in every interval
+Dampers in place of steel braces,core_below_Y_kNm,Core moment below the outrigger Y,22,6,14.7759,-11.2413,136.5713,No clear effect
+Dampers in place of steel braces,core_base_X_kNm,Core moment at the base X,22,0,4.0325,0.3665,7.4116,Higher in every interval
+Dampers in place of steel braces,core_base_Y_kNm,Core moment at the base Y,22,18,-2.9876,-8.4013,1.6482,Mostly lower
+Dampers in place of steel braces,wall_shear_X_kN,Wall shear at the base X,22,15,-0.983,-6.1928,2.5262,No clear effect
+Dampers in place of steel braces,wall_shear_Y_kN,Wall shear at the base Y,22,21,-3.0211,-10.2525,2.398,Mostly lower
+Dampers in place of steel braces,column_force_kN,Column axial force from the earthquake,22,22,-8.367,-16.9443,-2.084,Lower in every interval
+Dampers in place of steel braces,members_energy_kJ,Energy taken by the members,22,19,0.9892,-13.6084,54.2695,No clear effect
+Dampers in place of steel braces,use_Beams,"D/C ratio, beams",22,2,3.2131,-7.0205,18.076,Mostly higher
+Dampers in place of steel braces,use_Columns,"D/C ratio, columns",22,21,-4.245,-9.6582,1.9913,Mostly lower
+Dampers in place of steel braces,use_Joints,"D/C ratio, joints",22,10,1.0697,-13.7315,19.1995,No clear effect
+Dampers in place of steel braces,use_Shear walls,"D/C ratio, shear walls",22,16,-7.0963,-26.9346,4.6295,No clear effect
+Dampers in place of steel braces,use_Steel plates,"D/C ratio, steel plates",22,15,-1.8559,-7.8353,4.3552,No clear effect
+Dampers in place of steel braces,use_Coupling beams,"D/C ratio, coupling beams",22,21,-7.5113,-39.2322,0.6466,Mostly lower
+M1,top_X_mm,Top displacement X,6,5,-4.9419,-9.7655,2.9644,Mostly lower
+M1,top_Y_mm,Top displacement Y,6,3,-1.2022,-6.4493,2.6107,No clear effect
+M1,drift_X_percent,Storey drift X,6,3,-1.1376,-7.9248,3.6566,No clear effect
+M1,drift_Y_percent,Storey drift Y,6,3,-0.1917,-5.6962,4.5113,No clear effect
+M1,base_shear_X_kN,Base shear X,6,3,1.6368,-1.4684,5.886,No clear effect
+M1,base_shear_Y_kN,Base shear Y,6,2,1.2221,-3.373,5.8245,No clear effect
+M1,overturning_X_kNm,Overturning moment at the base X,6,3,2.2453,-2.5366,8.8191,No clear effect
+M1,overturning_Y_kNm,Overturning moment at the base Y,6,0,7.2452,0.695,14.8515,Higher in every interval
+M1,acceleration_X_g,Floor acceleration X,6,3,-0.5671,-7.1559,2.7053,No clear effect
+M1,acceleration_Y_g,Floor acceleration Y,6,1,2.985,-2.6883,7.7833,Mostly higher
+M1,twist_mrad,Largest twist of a floor,6,2,5.7431,-14.4478,21.9358,No clear effect
+M1,core_below_X_kNm,Core moment below the outrigger X,6,6,-27.9738,-50.1058,-14.5733,Lower in every interval
+M1,core_below_Y_kNm,Core moment below the outrigger Y,6,6,-21.5974,-62.5097,-0.3975,Lower in every interval
+M1,core_base_X_kNm,Core moment at the base X,6,6,-4.7629,-7.2214,-2.4331,Lower in every interval
+M1,core_base_Y_kNm,Core moment at the base Y,6,2,2.654,-3.965,10.6611,No clear effect
+M1,wall_shear_X_kN,Wall shear at the base X,6,2,1.6063,-1.5325,6.8611,No clear effect
+M1,wall_shear_Y_kN,Wall shear at the base Y,6,2,1.4667,-2.6197,5.8205,No clear effect
+M1,column_force_kN,Column axial force from the earthquake,6,0,17.3824,13.5385,22.1976,Higher in every interval
+M1,members_energy_kJ,Energy taken by the members,6,4,-7.6537,-39.5724,5.8482,No clear effect
+M1,use_Beams,"D/C ratio, beams",6,6,-5.358,-8.0659,-3.7828,Lower in every interval
+M1,use_Columns,"D/C ratio, columns",6,3,1.7692,-2.8008,10.1591,No clear effect
+M1,use_Joints,"D/C ratio, joints",6,5,-5.7856,-16.5107,13.8656,Mostly lower
+M1,use_Shear walls,"D/C ratio, shear walls",6,4,-0.914,-4.932,5.2715,No clear effect
+M1,use_Steel plates,"D/C ratio, steel plates",6,2,2.2893,-4.0631,8.7541,No clear effect
+M1,use_Coupling beams,"D/C ratio, coupling beams",6,1,5.5018,-2.38,16.4389,Mostly higher
+M2,top_X_mm,Top displacement X,6,6,-2.2067,-4.067,-0.0988,Lower in every interval
+M2,top_Y_mm,Top displacement Y,6,6,-2.131,-4.0695,-1.1238,Lower in every interval
+M2,drift_X_percent,Storey drift X,6,6,-2.0576,-3.8807,-0.6711,Lower in every interval
+M2,drift_Y_percent,Storey drift Y,6,6,-1.7838,-3.855,-0.347,Lower in every interval
+M2,base_shear_X_kN,Base shear X,6,3,-0.2798,-1.7526,1.163,No clear effect
+M2,base_shear_Y_kN,Base shear Y,6,4,-0.4879,-2.9971,1.5141,No clear effect
+M2,overturning_X_kNm,Overturning moment at the base X,6,3,-0.3526,-2.3217,0.765,No clear effect
+M2,overturning_Y_kNm,Overturning moment at the base Y,6,3,-0.2538,-2.1189,1.7369,No clear effect
+M2,acceleration_X_g,Floor acceleration X,6,6,-1.6003,-4.7089,-0.2946,Lower in every interval
+M2,acceleration_Y_g,Floor acceleration Y,6,3,0.0958,-1.6106,1.3961,No clear effect
+M2,twist_mrad,Largest twist of a floor,6,5,-1.4914,-9.3559,2.9138,Mostly lower
+M2,core_below_X_kNm,Core moment below the outrigger X,6,6,-5.1918,-8.3616,-3.5683,Lower in every interval
+M2,core_below_Y_kNm,Core moment below the outrigger Y,6,6,-4.6699,-11.3088,-2.2085,Lower in every interval
+M2,core_base_X_kNm,Core moment at the base X,6,6,-1.2449,-2.9729,-0.5615,Lower in every interval
+M2,core_base_Y_kNm,Core moment at the base Y,6,5,-0.7771,-2.3821,1.3642,Mostly lower
+M2,wall_shear_X_kN,Wall shear at the base X,6,3,-0.3542,-1.81,0.9247,No clear effect
+M2,wall_shear_Y_kN,Wall shear at the base Y,6,4,-0.4575,-2.771,1.6452,No clear effect
+M2,column_force_kN,Column axial force from the earthquake,6,1,1.0988,-0.5643,1.8306,Mostly higher
+M2,members_energy_kJ,Energy taken by the members,6,6,-7.7967,-16.9988,-3.937,Lower in every interval
+M2,use_Beams,"D/C ratio, beams",6,6,-1.3237,-2.0657,-0.4436,Lower in every interval
+M2,use_Columns,"D/C ratio, columns",6,5,-0.4679,-1.0244,0.529,No clear effect
+M2,use_Joints,"D/C ratio, joints",6,6,-1.9404,-3.6926,-0.8583,Lower in every interval
+M2,use_Shear walls,"D/C ratio, shear walls",6,4,-0.9682,-3.5849,0.7924,No clear effect
+M2,use_Steel plates,"D/C ratio, steel plates",6,4,-0.583,-2.6006,0.7699,No clear effect
+M2,use_Coupling beams,"D/C ratio, coupling beams",6,5,-2.5229,-6.3652,0.6048,Mostly lower
+M3,top_X_mm,Top displacement X,6,5,-7.2248,-14.6411,4.4137,Mostly lower
+M3,top_Y_mm,Top displacement Y,6,3,-2.0767,-9.4241,2.7835,No clear effect
+M3,drift_X_percent,Storey drift X,6,3,-0.4933,-11.1928,7.2998,No clear effect
+M3,drift_Y_percent,Storey drift Y,6,3,-0.7825,-8.0936,5.1459,No clear effect
+M3,base_shear_X_kN,Base shear X,6,3,1.9153,-2.8886,8.921,No clear effect
+M3,base_shear_Y_kN,Base shear Y,6,2,1.4636,-3.5069,4.8434,No clear effect
+M3,overturning_X_kNm,Overturning moment at the base X,6,3,3.0995,-4.5392,13.0218,No clear effect
+M3,overturning_Y_kNm,Overturning moment at the base Y,6,0,11.473,1.1334,21.5303,Higher in every interval
+M3,acceleration_X_g,Floor acceleration X,6,4,-1.0451,-6.1851,5.5048,No clear effect
+M3,acceleration_Y_g,Floor acceleration Y,6,1,5.0897,-0.5204,12.1303,Mostly higher
+M3,twist_mrad,Largest twist of a floor,6,3,1.691,-19.2424,16.8511,No clear effect
+M3,core_below_X_kNm,Core moment below the outrigger X,6,6,-36.5871,-66.293,-20.4858,Lower in every interval
+M3,core_below_Y_kNm,Core moment below the outrigger Y,6,5,-22.424,-55.8551,0.4979,Mostly lower
+M3,core_base_X_kNm,Core moment at the base X,6,6,-6.3172,-10.1434,-1.7254,Lower in every interval
+M3,core_base_Y_kNm,Core moment at the base Y,6,2,4.5784,-5.4812,15.8546,No clear effect
+M3,wall_shear_X_kN,Wall shear at the base X,6,3,1.7629,-3.0257,9.6291,No clear effect
+M3,wall_shear_Y_kN,Wall shear at the base Y,6,2,1.4169,-2.3521,4.4318,No clear effect
+M3,column_force_kN,Column axial force from the earthquake,6,0,24.4007,10.9816,34.7625,Higher in every interval
+M3,members_energy_kJ,Energy taken by the members,6,4,-10.0326,-54.9908,7.224,No clear effect
+M3,use_Beams,"D/C ratio, beams",6,5,-5.1254,-11.1946,0.5856,Mostly lower
+M3,use_Columns,"D/C ratio, columns",6,4,-0.1521,-4.6105,8.0586,No clear effect
+M3,use_Joints,"D/C ratio, joints",6,4,-4.9479,-24.7745,27.6054,No clear effect
+M3,use_Shear walls,"D/C ratio, shear walls",6,2,12.0937,-5.1727,35.2931,No clear effect
+M3,use_Steel plates,"D/C ratio, steel plates",6,1,3.4102,-5.8201,12.6213,Mostly higher
+M3,use_Coupling beams,"D/C ratio, coupling beams",6,1,8.1145,-5.4438,30.99,Mostly higher
+M4,top_X_mm,Top displacement X,6,5,-5.0638,-10.7177,2.5033,Mostly lower
+M4,top_Y_mm,Top displacement Y,6,5,-2.3869,-7.1871,0.6224,Mostly lower
+M4,drift_X_percent,Storey drift X,6,3,-0.6607,-7.9657,4.7487,No clear effect
+M4,drift_Y_percent,Storey drift Y,6,4,-1.8185,-6.3867,1.631,No clear effect
+M4,base_shear_X_kN,Base shear X,6,3,1.6417,-2.1144,5.6581,No clear effect
+M4,base_shear_Y_kN,Base shear Y,6,2,0.2937,-3.6562,2.5887,No clear effect
+M4,overturning_X_kNm,Overturning moment at the base X,6,3,2.191,-3.3499,8.0435,No clear effect
+M4,overturning_Y_kNm,Overturning moment at the base Y,6,1,4.6162,-1.1489,10.9505,Mostly higher
+M4,acceleration_X_g,Floor acceleration X,6,4,-0.0739,-2.9133,5.5185,No clear effect
+M4,acceleration_Y_g,Floor acceleration Y,6,2,2.3991,-2.021,6.1038,No clear effect
+M4,twist_mrad,Largest twist of a floor,6,2,-0.8781,-17.3159,15.6099,No clear effect
+M4,core_below_X_kNm,Core moment below the outrigger X,6,6,-19.9173,-36.6253,-11.0699,Lower in every interval
+M4,core_below_Y_kNm,Core moment below the outrigger Y,6,6,-16.7149,-43.1237,-5.8015,Lower in every interval
+M4,core_base_X_kNm,Core moment at the base X,6,5,-2.9198,-6.6962,1.1209,Mostly lower
+M4,core_base_Y_kNm,Core moment at the base Y,6,2,1.3075,-4.2477,7.8023,No clear effect
+M4,wall_shear_X_kN,Wall shear at the base X,6,3,1.593,-2.1937,6.6199,No clear effect
+M4,wall_shear_Y_kN,Wall shear at the base Y,6,2,0.3654,-2.9659,2.666,No clear effect
+M4,column_force_kN,Column axial force from the earthquake,6,1,18.0378,-0.6142,29.0893,Mostly higher
+M4,members_energy_kJ,Energy taken by the members,6,5,-10.4346,-36.622,1.946,Mostly lower
+M4,use_Beams,"D/C ratio, beams",6,6,-3.2405,-4.6583,-1.7449,Lower in every interval
+M4,use_Columns,"D/C ratio, columns",6,6,-4.1575,-8.8139,-1.0435,Lower in every interval
+M4,use_Joints,"D/C ratio, joints",6,5,-6.4504,-17.3996,17.025,Mostly lower
+M4,use_Shear walls,"D/C ratio, shear walls",6,5,-1.318,-4.8703,5.6699,Mostly lower
+M4,use_Steel plates,"D/C ratio, steel plates",6,1,1.9618,-4.5872,6.8875,Mostly higher
+M4,use_Coupling beams,"D/C ratio, coupling beams",6,3,4.1649,-4.8323,19.8136,No clear effect
+M5,top_X_mm,Top displacement X,6,6,-11.8802,-20.0478,-0.0329,Lower in every interval
+M5,top_Y_mm,Top displacement Y,6,5,-5.2763,-14.7311,0.7089,Mostly lower
+M5,drift_X_percent,Storey drift X,6,2,-0.111,-12.9493,6.9588,No clear effect
+M5,drift_Y_percent,Storey drift Y,6,4,-5.5714,-13.7323,3.1348,No clear effect
+M5,base_shear_X_kN,Base shear X,6,3,0.6586,-5.5927,8.7309,No clear effect
+M5,base_shear_Y_kN,Base shear Y,6,2,4.7011,-10.4237,18.546,No clear effect
+M5,overturning_X_kNm,Overturning moment at the base X,6,3,2.5908,-5.9124,16.1025,No clear effect
+M5,overturning_Y_kNm,Overturning moment at the base Y,6,0,13.6998,1.9861,20.5781,Higher in every interval
+M5,acceleration_X_g,Floor acceleration X,6,6,-8.0645,-14.9823,-1.4026,Lower in every interval
+M5,acceleration_Y_g,Floor acceleration Y,6,3,-1.7128,-15.4907,12.7271,No clear effect
+M5,twist_mrad,Largest twist of a floor,6,5,-4.1599,-18.238,8.5783,Mostly lower
+M5,core_below_X_kNm,Core moment below the outrigger X,6,6,-45.6253,-80.2154,-31.0322,Lower in every interval
+M5,core_below_Y_kNm,Core moment below the outrigger Y,6,6,-22.8932,-54.5026,-1.6251,Lower in every interval
+M5,core_base_X_kNm,Core moment at the base X,6,6,-8.8124,-14.3764,-0.7158,Lower in every interval
+M5,core_base_Y_kNm,Core moment at the base Y,6,2,4.3017,-5.5905,11.8423,No clear effect
+M5,wall_shear_X_kN,Wall shear at the base X,6,4,0.2885,-5.9838,7.0807,No clear effect
+M5,wall_shear_Y_kN,Wall shear at the base Y,6,1,5.5583,-10.9427,20.9126,Mostly higher
+M5,column_force_kN,Column axial force from the earthquake,6,0,39.6196,12.8898,58.3418,Higher in every interval
+M5,members_energy_kJ,Energy taken by the members,6,3,-9.7545,-66.1724,4.8388,No clear effect
+M5,use_Beams,"D/C ratio, beams",6,6,-9.4548,-23.7365,-1.0544,Lower in every interval
+M5,use_Columns,"D/C ratio, columns",6,1,7.3235,-2.4575,12.342,Mostly higher
+M5,use_Joints,"D/C ratio, joints",6,5,-7.0286,-30.4497,24.1764,Mostly lower
+M5,use_Shear walls,"D/C ratio, shear walls",6,1,11.1558,-7.3441,24.1382,Mostly higher
+M5,use_Steel plates,"D/C ratio, steel plates",6,2,5.3932,-6.6437,17.053,No clear effect
+M5,use_Coupling beams,"D/C ratio, coupling beams",6,1,14.7443,-0.9009,35.8148,Mostly higher
+M6,top_X_mm,Top displacement X,6,6,-8.4307,-14.8325,-0.7246,Lower in every interval
+M6,top_Y_mm,Top displacement Y,6,6,-4.7331,-11.3517,-0.2939,Lower in every interval
+M6,drift_X_percent,Storey drift X,6,3,-0.6966,-9.3546,4.534,No clear effect
+M6,drift_Y_percent,Storey drift Y,6,5,-5.4186,-10.5293,1.0526,Mostly lower
+M6,base_shear_X_kN,Base shear X,6,3,0.346,-4.4136,6.728,No clear effect
+M6,base_shear_Y_kN,Base shear Y,6,2,0.789,-8.4779,7.6792,No clear effect
+M6,overturning_X_kNm,Overturning moment at the base X,6,3,1.8141,-4.5992,10.2625,No clear effect
+M6,overturning_Y_kNm,Overturning moment at the base Y,6,1,5.3466,-1.0853,9.4094,Mostly higher
+M6,acceleration_X_g,Floor acceleration X,6,5,-7.4816,-14.127,0.7995,Mostly lower
+M6,acceleration_Y_g,Floor acceleration Y,6,5,-5.0549,-11.896,0.4591,Mostly lower
+M6,twist_mrad,Largest twist of a floor,6,4,-9.0387,-24.6416,6.3691,No clear effect
+M6,core_below_X_kNm,Core moment below the outrigger X,6,6,-29.0967,-46.5204,-19.1141,Lower in every interval
+M6,core_below_Y_kNm,Core moment below the outrigger Y,6,6,-22.584,-49.405,-12.6836,Lower in every interval
+M6,core_base_X_kNm,Core moment at the base X,6,6,-4.5775,-9.1515,-0.3518,Lower in every interval
+M6,core_base_Y_kNm,Core moment at the base Y,6,2,0.1521,-5.422,3.4575,No clear effect
+M6,wall_shear_X_kN,Wall shear at the base X,6,3,0.2373,-4.8825,6.0561,No clear effect
+M6,wall_shear_Y_kN,Wall shear at the base Y,6,3,0.9872,-8.8071,8.516,No clear effect
+M6,column_force_kN,Column axial force from the earthquake,6,0,28.7156,2.7086,44.9457,Higher in every interval
+M6,members_energy_kJ,Energy taken by the members,6,6,-13.5036,-47.8144,-0.7477,Lower in every interval
+M6,use_Beams,"D/C ratio, beams",6,6,-4.858,-9.9511,-0.2373,Lower in every interval
+M6,use_Columns,"D/C ratio, columns",6,4,-0.4562,-6.0242,5.0691,No clear effect
+M6,use_Joints,"D/C ratio, joints",6,5,-8.4582,-20.0254,14.752,Mostly lower
+M6,use_Shear walls,"D/C ratio, shear walls",6,5,-1.4116,-5.3367,6.5525,Mostly lower
+M6,use_Steel plates,"D/C ratio, steel plates",6,2,2.9222,-5.3858,8.8211,No clear effect
+M6,use_Coupling beams,"D/C ratio, coupling beams",6,2,5.6956,-12.1116,23.1682,No clear effect

@@ -2,7 +2,7 @@
 
 [Module](../../../../components/nonlinear_time_history/layout_effects.py) · [Tests](../../../../tests/test_layout_effects.py) · [Views in the form](../ui/layout_comparison.py.md) · [Page with the results](../../../validation/20261231_FINAL_RUNS/QuickResults/Sizes/Layout_Comparison.md)
 
-The seven layouts have the same sizes, so a difference between two runs comes from the layout when the earthquake, the direction, the seconds and the bars are the same. `pairs` finds such runs. A run with other bars is left out.
+The seven layouts have the same sizes, so a difference between two runs comes from the layout when the earthquake, the direction, the seconds and the bars are the same. `pairs` finds such runs. A run with other bars is left out. In Hector Mine XY part 2, M0 to M3 have line bars and M4 to M6 paired bars. `complete` leaves that interval out, and `pairs` still finds M1-M0, M2-M0, M2-M1, M3-M1, M6-M4 and M6-M5.
 
 | System | Pairs |
 | --- | --- |

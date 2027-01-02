@@ -107,7 +107,7 @@ Whole wall section: axial force and bending of one moment on concrete, confined 
 
 ## Comparisons above 1 and what decides
 
-Highest values of 2 January 2027. A comparison above 1 is no failed member when the check named beside it holds. The paired bars add a second vertical bar beside the first seven at both ends of every X wall pier, and Ø36 bars in four beams of storey 13. Values with the paired bars are calculated from saved runs with other bars. Solved runs with these bars replace them.
+Highest values of 2 January 2027. Project checks and independent references answer different questions. Confirm load transfer before acceptance. The paired bars add a second vertical bar beside the first seven at both ends of every X wall pier, and Ø36 bars in four beams of storey 13. Values with the paired bars are calculated from saved runs with other bars. Solved runs with these bars replace them.
 
 | Comparison | Highest | Run and member | Clause and page | Decided by | Its highest | With the paired bars |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -175,4 +175,4 @@ Highest values of 2 January 2027. A comparison above 1 is no failed member when 
 - Compare layouts only for the same motion, direction, interval and beam bars.
 - Keep means retain the trial size under the governing checks. Supplementary comparisons, detailing and full records remain open.
 
-Tables: [Sizes](Sizes.csv), [Response](Response.csv), [Checks](Checks.csv), [Results](Results.csv), [Linear](Linear.csv), [Methods](Methods.csv) (gravity, ESM and MRSM apart), [Dampers](Dampers.csv), [Sections](Sections.csv) (whole wall section and coupling beam diagonals). Written by `size_report.py`.
+Tables: [Sizes](Sizes.csv), [Response](Response.csv), [Checks](Checks.csv), [Results](Results.csv), [Linear](Linear.csv), [Methods](Methods.csv) (gravity, ESM and MRSM apart), [Layouts](Layouts.csv) and [Effects](Effects.csv) (see the [comparison of M0 to M6](Layout_Comparison.md)), [Dampers](Dampers.csv), [Sections](Sections.csv) (whole wall section and coupling beam diagonals). Written by `size_report.py`.

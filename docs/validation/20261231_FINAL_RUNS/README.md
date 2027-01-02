@@ -280,4 +280,4 @@ The publisher does these steps by itself, about three minutes after a run ends:
 3. Page, tables, figures and reports to GitHub, and the ZIP to the release.
 4. The same files into the program folder that the form uses.
 
-Runs from Kobe on use the [paired bars](../20270102_PAIR_BARS/README.md). That page also gives the rule and the deciding check of the five comparisons above 1. `linear_methods.py` reads the paired bars since 2 January 2027.
+Runs from Kobe on use the [paired bars](../20270102_PAIR_BARS/README.md). M4 to M6 of Hector Mine XY part 2 use them too, while M0 to M3 of that interval keep the line bars they started with (user decision of 2 January 2027). The comparison of all seven layouts therefore leaves that interval out. Its six pairs with equal bars still count for the effect of each system. That page also gives the rule and the deciding check of the five comparisons above 1. `linear_methods.py` reads the paired bars since 2 January 2027.
