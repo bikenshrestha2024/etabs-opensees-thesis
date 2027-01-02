@@ -4,6 +4,8 @@ One form for the nonlinear time history analysis of the final building, M0 to M6
 
 ## Start
 
+For the fixed-size review open **NLTHA acceptance** and choose **Cover response** or **Beam routing** for beam 321. Use **Net RC shear**, **Shear transfer**, **Plate interaction** and **Plate restraint** to distinguish recorded pier actions from proposed load paths. **Diagonal equilibrium** and **Cage fit** keep hinge rotation separate from transfer. **Brace cycles**, **Taylor 20870** and **Window stability** show the qualification limits. Page through large tables or enter an exact ID. Clear the field to restore the full list. Studies preserve the installed dimensions. The Excel workbook and Word pages 9–12 use the same 44 saved windows.
+
 Open **NLTHA acceptance** for the [saved nonlinear review](../validation/20270102_FORM46/README.md). Decision shows which project checks govern. Independent review and References give the separate transfer, material and qualification questions. The two historic schedules appear together under earlier bars. Installed schedule distinguishes their storey 13 hoops.
 
 Choose **Assessment overview** for seven member groups and the building. Select **Member assessment** to filter by member, layout, interval and reinforcement. Compare project D/C, independent reference ratio, recorded demand and native D/C in separate columns. Word page 6 and the corresponding workbook sheets cover 41 reviewed windows.

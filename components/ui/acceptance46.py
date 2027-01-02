@@ -305,5 +305,7 @@ def tables():
                              ("Boundary","wall_core"),("Web","wall_core")):
             obs = direct.get((run,region)) if row["Key"]==check else None
             row[region+" native D/C"] = obs["Ratio"] if obs else None
+    from components.ui import review55
+    studies = review55.tables(STORE, {**tabs, **measured})
     return {"Decision": tabs["Decision"], "Assessment overview": list(assessment46.overview(evidence)),
-            "Member assessment": evidence, **measured, **({"Later screens": later} if later else {}), **tabs}
+            "Member assessment": evidence, **measured, **studies, **({"Later screens": later} if later else {}), **tabs}

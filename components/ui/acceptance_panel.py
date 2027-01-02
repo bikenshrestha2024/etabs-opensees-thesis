@@ -40,7 +40,8 @@ def _cell(value):
 
 def _over(row):
     for key, value in row.items():
-        if key.endswith("D/C") or key in ("Ratio", "RC ratio", "Plate ratio"):
+        if key.endswith("D/C") or key in ("Ratio", "RC ratio", "Plate ratio", "RC before diversion",
+                                         "Bound 1.1Fy", "Bound Fy", "Bound 0.9Fy", "Unbraced ratio"):
             try:
                 if float(value) > 1:
                     return True
@@ -91,7 +92,8 @@ class AcceptancePanel:
         ttk.Button(self.pages,text="Previous",command=lambda:self._turn(-1)).pack(side="left")
         ttk.Label(self.pages,textvariable=self.page_note).pack(side="left",padx=5)
         ttk.Button(self.pages,text="Next",command=lambda:self._turn(1)).pack(side="left")
-        ttk.Label(self.pages,text="Frame ID").pack(side="left",padx=(12,4))
+        self.id_label = ttk.Label(self.pages,text="Frame ID")
+        self.id_label.pack(side="left",padx=(12,4))
         self.frame_id = tk.StringVar(frame)
         self.frame_id.trace_add("write",lambda *_: self._filter())
         ttk.Entry(self.pages,width=10,textvariable=self.frame_id).pack(side="left")
@@ -187,13 +189,23 @@ class AcceptancePanel:
         data = self.tables.get(self.table.get(), [])
         options = {k: w.get() for k, w in self.filters.items() if k != "Table" and w.get() != "All"}
         envelope = self.table.get() in ("Opening review", "Assessment overview", "Boundary ties",
-                                        "Joint layer fit", "Connection studies")
+                                        "Joint layer fit", "Connection studies", "Beam routing", "Routing strength",
+                                        "Cage fit", "Plate restraint")
         assessment = self.table.get() in ("Member assessment", "Later screens")
         fibres = self.table.get() == "Frame fibres"
-        if fibres:
+        field = {"Frame fibres":"ID", "Net RC shear":"Pier", "Diagonal equilibrium":"Beam",
+                 "Window stability":"Storey", "Brace cycles":"Brace", "Shear transfer":"Pier",
+                 "Plate interaction":"Pier", "Taylor 20870":"Device", "Cover response":"Beam"}.get(self.table.get())
+        paged = field is not None
+        if paged:
             self.pages.grid(row=5,column=0,sticky="w",pady=4)
+            if self.id_label.cget("text") != field:
+                self.id_label.configure(text=field)
+                if self.frame_id.get():
+                    self.frame_id.set("")
+                    return
             if self.frame_id.get().strip():
-                options["ID"] = self.frame_id.get().strip()
+                options[field] = self.frame_id.get().strip()
         else:
             self.pages.grid_remove()
         by_member = assessment or fibres or self.table.get()=="Native strains"
@@ -217,8 +229,8 @@ class AcceptancePanel:
             tree.heading(k, text=k)
             tree.column(k, width=min(335, max(84, 8*width+22)), stretch=False)
         count = 0
-        start = self.page*600 if fibres else 0
-        visible = self.rows[start:start+600] if fibres else self.rows
+        start = self.page*600 if paged else 0
+        visible = self.rows[start:start+600] if paged else self.rows
         self.page_note.set(f"{start+1 if visible else 0}–{start+len(visible)} of {len(self.rows)}")
         for i, row in enumerate(visible):
             above = _over(row)
@@ -249,7 +261,9 @@ class AcceptancePanel:
                 scope = "Compression is positive. Boundary and web use different limits. Select a row for the source."
             if fibres:
                 scope = "Current page · Beam rotation about local y. Column bounds use axis envelopes at each end."
-            self.note.set(f"{len(visible)} rows   ·   {count} rows with a ratio above 1   ·   {scope}")
+            from components.ui.review55 import NOTES
+            scope = NOTES.get(self.table.get(), scope)
+            self.note.set(f"{len(visible)} shown   ·   {count} above reference on screen   ·   {scope}")
         elif self.tables:
             self.note.set("No matching evidence for this selection. Use Show all or select another table.")
         self._detail()

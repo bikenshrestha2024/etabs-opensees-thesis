@@ -1,0 +1,9 @@
+# review55.py
+
+[Source](../../../../components/ui/review55.py) · [Form 46 evidence](../../../validation/20270102_FORM46/README.md) · [Extraction](../../docs/validation/20270102_FORM46/study55.py.md)
+
+The read-only adapter joins the 44 native windows to two compressed evidence files by run and identity SHA256. It checks the prior cover reconstruction and verifies the signed plate resultants, member coverage, paired diagonal equilibrium and actuator sign convention. An archive or identity mismatch blocks display. The decision table retains its independent project criteria.
+
+Use **Net RC shear** for all piers. **Shear transfer** contains only excess RC shear and **Plate interaction** contains only flagged N–M–V cuts. Peak timestamps can differ. **Diagonal equilibrium** includes a separate ideal fully developed chord calculation. Those bars currently terminate 150 mm inside the wall. **Beam routing**, **Routing strength**, **Cage fit** and **Plate restraint** describe studies at fixed dimensions. They do not modify a design or authorize construction.
+
+The Excel exporter uses the same tables and supplies formulas for direct arithmetic checks. Wall and member identifiers are specific to the selected run. The 58 conflicts and the 108 face checks cover different populations. The second includes the adjacent sections on the same bar lines.

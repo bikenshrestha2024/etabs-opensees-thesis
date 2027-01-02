@@ -2,6 +2,33 @@
 
 [Monitor guide](../../programs/MAIN_NLTHA_RUN.md) · [Excel and Word](../../../REPORTS/STUDIES/DEPTH650_4000/ALL_LAYOUTS/BEAM650X1050/NLTHA_ACCEPTANCE) · [Detailed pages](../20261231_FINAL_RUNS/README.md) · [Current bars](../20261231_BEAM_BARS/Tables) · [Member drawings](../20261231_MEMBER_DETAILS/README.md)
 
+## Fixed-size assessment across 44 windows
+
+[Board 55 coordination](https://github.com/bikenshrestha2024/etabs-opensees-thesis/issues/75#issuecomment-8306426667) · [Method, equations and replay](../../source/docs/validation/20270102_FORM46/study55.py.md) · [Two-layer routing](../../source/docs/validation/20270102_FORM46/route55.py.md) · [Transfer data](Transfer55.json.gz) · [Motion and routing data](Motion55.json.gz)
+
+**Design review remains open.** Word pages 9–12 and the 12 additional tables retain the 44-window edition. Earlier and latest refer to different schedules and motions. No solver input, section, bar schedule or connector was changed.
+
+| Saved comparison | Earlier | Latest | Interpretation |
+|---|---:|---:|---|
+| Beam cover | 1.04009 | 1.06819 | Beam 321 core 0.43914. Cover lies outside the hoops. |
+| Net RC design shear | 1.70484 | 1.60899 | 1,014 flags across 9,900 pier windows. |
+| Same shear at expected stress | 0.75905 | 0.71637 | Peak over a suite-mean limit reaches 1.46187. Suite check pending. |
+| Hypothetical excess to plate at 1.1Fy | 0.94506 | 0.87535 | Upper bound only. Three bounds exceed one at nominal Fy. |
+| Plate N–M–V | 1.12801 | 1.21644 | All 23 flags persist if shear is removed. |
+| Coupling N, V and M reference | 1.31178 | 1.24520 | All 4,400 hinge comparisons are below degradation onset. |
+| Diagonal N and V equilibrium | 1.27800 | 1.23569 | Even ideal variable angles leave 13 flags. |
+| Fully developed chords, N and M at 0.87Fy | 1.55172 | 1.10919 | 52 flags. The 150 mm tails receive no credit. |
+
+The two-layer study clears 58 projected one-layer conflicts. Check actual corner support, side bars, cross-ties, weak-axis eccentricity, anchorage, tolerances and reduced effective depth. Beam 321 loses 27.75 mm of depth. Its recorded cover strain remains unchanged. No confined stress was assigned to cover or web.
+
+Reconcile the cut on M5 Northridge XY, storey 1 X12_Z0-2.5_X16-18 at 4.760 s. Plastic N–M interaction alone would need 425.07 MPa. The largest longitudinal membrane stress over that pier and window is 386.38 MPa. Check [OpenSees J2](https://opensees.github.io/OpenSeesDocumentation/user/manual/material/ndMaterials/J2Plasticity.html) against simultaneous integration-point histories. Confirm actual intermediate restraint, studs, edge welds, concrete and boundary capacity. See [NBC 105:2025 Annex A §§5.2 and 5.5](https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf#page=100) and the project's [single-pier comparison](../../../components/nonlinear_time_history/aci_wall_shear.py).
+
+**Brace qualification.** The conditional highly ductile round tube compactness ratio is 0.82670. The largest reconstructed range reaches 4.7104% at brace 1236 on M1 Northridge XY. Do not infer fracture life from the sampled range or the global deformation ratio. Verify connection buckling rotation or applicable flexural strength, welds, gussets, pins, receiver concrete and cyclic anchorage. Compare [AISC 341-22 §F2](https://www.aisc.org/globalassets/aisc/publications/standards/a341-22w.pdf#page=129), [round HSS tests](https://files.ssrcweb.org/proceedings/2025/Swanson_et_al_SSRC_2025.pdf#page=10), [fixed-end tests](https://doi.org/10.1061/(ASCE)0733-9445(2003)129:4(507)) and [OpenSeesPy fatigue](https://openseespydoc.readthedocs.io/en/latest/src/Fatigue.html). End conditions, cyclic protocols and slenderness differ. Verify specimen applicability before calibration.
+
+**Device qualification.** [Taylor 20870 metric dimensions](https://www.taylordevices.com/custom/pdf/brochures/Taylor%20Devices%20FVD%20Dimensions_Metric.pdf) list 3,000 kN and ±125 mm. Confirm the [US listing](https://www.taylordevices.com/custom/pdf/brochures/Taylor%20Devices%20FVD%20Dimensions.pdf) difference and request [Taylor test reports](https://www.taylordevices.com/products/fluid-viscous-damper/). Check pin geometry, available length, cumulative heating, C, exponent, tolerances and the [earlier stiffness assumption](../Export5_Kobe_FVD/README.md). Travel, force and velocity measurements apply to the saved model. Kinematic agreement cannot validate the supplier assembly.
+
+The 2,200 storey directions give at most 0.03563 for the seismic-weight sensitivity at peak shear. Verify simultaneous gravity loading, column stability, torsion, full-record P–Δ, residual drift and the complete seismic suite before drawing a design conclusion.
+
 ## Direct verification of 44 saved windows
 
 The [Board 54 handoff](https://github.com/bikenshrestha2024/etabs-opensees-thesis/issues/75#issuecomment-8305915919) retains Claude’s installed detailing and the original project comparisons. The [recorder review](native54.py) covers 37 queue intervals plus seven original intervals. Three queue windows extend the preceding 41. Review the 112,134 accepted states as short intervals. No full earthquake record was completed by these windows.

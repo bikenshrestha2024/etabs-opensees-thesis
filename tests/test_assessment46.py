@@ -139,3 +139,62 @@ def test_rounded_or_invalid_ratio(tables):
     revised["Action checks"][0]["D/C"]=float("nan")
     with pytest.raises(ValueError, match="Invalid project comparison"):
         assessment46.rows(revised)
+
+
+def test_cover_and_routing_study(tables):
+    from components.ui import review55
+    from importlib import import_module
+    routes = import_module("docs.validation.20270102_FORM46.route55").build()
+    assert all(tables[k] == rows for k,rows in routes.items())
+    cover = tables["Cover response"]
+    assert {r["Beam"] for r in cover}=={"287","321","641"}
+    assert all(r["Core D/C"]<1<r["Cover D/C"] and r["Cover (MPa)"]==36 for r in cover)
+    assert cover[0]["Cover strain"]==pytest.approx(.006409127)
+    assert cover[0]["Core D/C"]==pytest.approx(.43913992)
+    assert sum(r["Conflict"]=="yes" for r in tables["Beam routing"])==58
+    assert min(r["Retained"] for r in tables["Routing strength"])==pytest.approx(.957393576)
+    with pytest.raises(ValueError,match="window identity"):
+        review55.tables(acceptance46.STORE,{**tables,"Window verification":tables["Window verification"][1:]})
+
+
+def test_signed_shear_and_interaction(tables):
+    from components.ui import review55
+    w = tables["Net RC shear"]
+    assert sum(r["Plate points"] for r in w)==563200
+    assert max(r["Expected D/C"] for r in w)==pytest.approx(.759047)
+    assert sum(r["Peak vs mean D/C"]>1 for r in w)==261
+    assert not any(r["Plate ratio"]>1 and r["RC ratio"]>1 for r in w)
+    transfer = tables["Shear transfer"]
+    assert len(transfer)==1014 and max(r["Bound 1.1Fy"] for r in transfer)==pytest.approx(.945062)
+    assert sum(r["Bound Fy"]>1 for r in transfer)==3
+    p = tables["Plate interaction"]
+    assert len(p)==23 and min(r["No shear D/C"] for r in p)>1
+    assert max(r["Plate ratio"] for r in p)==pytest.approx(1.2164362)
+    assert all(abs(r["Total V (kN)"]-r["Plate V (kN)"]-r["RC V (kN)"]-r["Link V (kN)"])<1e-5 for r in p)
+    assert sum(r["Unbraced ratio"]>1 for r in tables["Plate restraint"])==4
+    rows=tables["New pier checks"]
+    with pytest.raises(ValueError,match="member coverage"):
+        review55.tables(acceptance46.STORE,{**tables,"New pier checks":rows[1:]+rows[-1:]})
+
+
+def test_anchorage_sensitivities(tables):
+    d = tables["Diagonal equilibrium"]
+    assert [sum(r[k]>1 for r in d) for k in ("With M D/C","Pair D/C","Increment D/C","Ideal D/C",
+                                             "Hypothetical chord D/C","Reduced chord D/C")]==[3043,3038,2949,13,32,52]
+    assert max(r["Hypothetical chord D/C"] for r in d if r["Bars"]=="latest")==pytest.approx(.96499186)
+    assert sum(r["Projection"]=="Outside" for r in tables["Cage fit"])==90
+    assert all("no credit" in r["Chord assumption"] for r in d)
+
+
+def test_cycles_and_motion_bounds(tables):
+    braces = tables["Brace cycles"]
+    assert max(r["Range"] for r in braces)==pytest.approx(.047103927)
+    assert all(r["Total variation"]>=r["Range"]-1e-9 for r in braces)
+    devices = tables["Taylor 20870"]
+    assert len(devices)==460 and max(r["Motion error (mm)"] for r in devices)<.00064
+    assert all(r["Reconstructed (mm)"]<=r["Dashpot bound (mm)"] for r in devices)
+    assert max(r["Bound D/C"] for r in devices)==pytest.approx(.4177046)
+    levels = tables["Window stability"]
+    assert len({(r["Run"],r["Storey"],r["Axis"]) for r in levels})==2200
+    assert max(r["At peak V index"] for r in levels)==pytest.approx(.035634,abs=1e-6)
+    assert all(r["At peak V index"]<=r["Separate peak index"] for r in levels)

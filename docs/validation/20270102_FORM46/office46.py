@@ -13,6 +13,7 @@ from docx.oxml.ns import qn
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from components.ui import acceptance46 as ac
+from components.ui import review55
 
 NBC = "https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf"
 SOURCES = (
@@ -26,18 +27,35 @@ SOURCES = (
     ("NIST  /  Guidelines for testing passive energy dissipation devices",
      "https://www.nist.gov/publications/guidelines-testing-passive-energy-dissipation-devices"))
 NAVY, TEAL, MIST, RUST = "133449", "09675E", "E8F4F3", "97430F"
+MORE = (
+    ("Taylor Devices 20870  /  metric specifications, p. 1",
+     "https://www.taylordevices.com/custom/pdf/brochures/Taylor%20Devices%20FVD%20Dimensions_Metric.pdf"),
+    ("Taylor Devices  /  US specifications and rating comparison",
+     "https://www.taylordevices.com/custom/pdf/brochures/Taylor%20Devices%20FVD%20Dimensions.pdf"),
+    ("Taylor Devices  /  dynamic testing and shipment reports",
+     "https://www.taylordevices.com/products/fluid-viscous-damper/"),
+    ("AISC 341-22  /  Table D1.1 and §F2.6c, brace connections",
+     "https://www.aisc.org/globalassets/aisc/publications/standards/a341-22w.pdf#page=129"),
+    ("Swanson et al. 2025  /  cyclic testing of round HSS braces",
+     "https://files.ssrcweb.org/proceedings/2025/Swanson_et_al_SSRC_2025.pdf#page=10"),
+    ("Elchalakani et al. 2003  /  fixed-end CHS tests",
+     "https://doi.org/10.1061/(ASCE)0733-9445(2003)129:4(507)"),
+    ("OpenSeesPy  /  fatigue parameters and damage accumulation",
+     "https://openseespydoc.readthedocs.io/en/latest/src/Fatigue.html"),
+    ("OpenSees  /  J2 plasticity and material parameters",
+     "https://opensees.github.io/OpenSeesDocumentation/user/manual/material/ndMaterials/J2Plasticity.html"))
 NOTES = [
     "44 short windows have native checks. The 41 reviewed windows and three additional summaries remain separate.",
     "Amber marks a ratio above 1. Check which limit applies. A project PASS covers only the stated comparison.",
     "The 34 detailed reference pages have 222 ratios above 1. Seven original windows contribute signed transfers and summaries.",
     "A blank means unavailable or inapplicable. 759 divisions reproduce the published ratio. 231 comparisons lack a separate operand.",
     "Current detailing tables describe the latest schedule. The earlier group includes seven original and twelve six-leg windows.",
-    "Opening review combines 41 windows. See New pier checks and New coupling checks for the other three.",
+    "Opening review combines 41 windows. Net RC shear, Diagonal equilibrium and fixed-size studies cover 44.",
     "Wall shear uses a single resisting path. No added plate plus concrete capacity or redistribution is credited.",
     "Coupling rotation is the project criterion. The combined force sensitivity flags a separate transfer review.",
     "All sizes and bars are unchanged. Read Installed schedule to identify the exact reinforcement used by each run.",
     "The modal diagnostic uses the largest horizontal mass increment as a period proxy. Directional T1 remains unverified.",
-    "Values are from the published schedule of each interval. Separate earlier and latest bars when comparing layouts.",
+    "See Cover response, Beam routing and Routing strength. All alternate paths are studies with no capacity credit.",
     "Blue numeric cells use worksheet formulas. The workbook is a fixed review. Rebuild from evidence after any change.",
     "See Native strains for measured peaks. Frame fibres lists each member. Three M1 beam covers exceed 0.006."
 ]
@@ -47,6 +65,23 @@ def _formulas(tab):
     tab = {"New pier checks":"Wall and plate", "New coupling checks":"Coupling actions"}.get(tab,tab)
     return {
         "Native strains":{"Ratio":"{Compression}/{Limit}"},
+        "Cover response":{"Cover D/C":"{Cover strain}/{Cover limit}","Core D/C":"{Core strain}/{Core limit}",
+                          "To cutoff (%)":"100*(1-1/{Cover D/C})"},
+        "Net RC shear":{"Net (MPa)":"1000*{RC (kN)}/({L (mm)}*(600-{Plate (mm)}))",
+                        "RC ratio":"{RC (kN)}/{RC limit (kN)}","Expected D/C":"{Net (MPa)}/{Expected (MPa)}",
+                        "Peak vs mean D/C":"{Net (MPa)}/{Mean limit (MPa)}"},
+        "Shear transfer":{"Added bound (mm)":"SQRT(3)*1000*{Shift (kN)}/({L (mm)}*379.5)",
+                          "Bound 1.1Fy":"({Original need (mm)}+{Added bound (mm)})/{Plate (mm)}",
+                          "Bound Fy":"1.1*{Bound 1.1Fy}","Bound 0.9Fy":"{Bound Fy}/0.9"},
+        "Plate interaction":{"No shear D/C":"ABS({Plate M (kNm)})*4E6/({Plate (mm)}*{L (mm)}^2*379.5)+(1000*{Plate N (kN)}/({Plate (mm)}*{L (mm)}*379.5))^2"},
+        "Routing strength":{"Retained":"{Study (kNm)}/{Installed (kNm)}","Loss (%)":"100*(1-{Retained})"},
+        "Diagonal equilibrium":{"Pair D/C":"MAX(ABS({Cage A (kN)}),ABS({Cage B (kN)}))/{Each FyA (kN)}",
+                                "Reduced chord D/C":"{Hypothetical chord D/C}/0.87"},
+        "Brace cycles":{"Range":"{Max strain}-{Min strain}","Compactness D/C":"{D/t}/{D/t limit}"},
+        "Taylor 20870":{"Bound D/C":"(1.3*{Dashpot bound (mm)}+10)/{Stroke ± (mm)}",
+                        "Force D/C":"{Force (kN)}*1.15*1.3^0.4/{Rating (kN)}"},
+        "Window stability":{"At peak V index":"{Weight above (kN)}*{Drift at peak V}/{Peak V (kN)}",
+                            "Separate peak index":"{Weight above (kN)}*{Max drift}/{Peak V (kN)}"},
         "Window verification":{"Hinge D/C":"{Rotation (mrad)}/{Onset (mrad)}"},
         "Brace excursion":{"Ratio":"{Range (mm)}/{Reference (mm)}"},
         "Connection studies":{"Ratio":"{Demand}/{Limit}"},
@@ -99,7 +134,7 @@ def _excel(path,t):
             first.set_row(i,18)
             first.write_url(i,0,"internal:'"+tab+"'!A1",string=tab)
             first.write(i,2,len(values))
-        for i,(name,url) in enumerate(SOURCES,17+len(t)+1):
+        for i,(name,url) in enumerate(SOURCES+MORE,17+len(t)+1):
             first.write_url(i,0,url,string=name)
         first.freeze_panes(2,0)
         for tab,values in t.items():
@@ -123,7 +158,7 @@ def _excel(path,t):
                        "Brace excursion":"Extrapolated range screen only. Cyclic fracture remains open.",
                        "New pier checks":"Additional Hector Mine windows. RC and plate peaks can differ in time.",
                        "New coupling checks":"Additional Hector Mine windows. Concurrent action sensitivity."}.get(tab,message)
-            sheet.merge_range(1,0,1,5,"DESIGN OPEN     •     "+message,note)
+            sheet.merge_range(1,0,1,5,"DESIGN OPEN     •     "+review55.NOTES.get(tab,message),note)
             sheet.write_url(2,0,"internal:'Read first'!A1",string="Contents")
             sheet.set_row(3,37)
             for j,key in enumerate(cols):
@@ -133,7 +168,7 @@ def _excel(path,t):
                 if key == "Status" and tab == "Member assessment":
                     for flag in ("Open", "Missing", "Inspect", "Proxy only", "Verify mapping", "Demand only"):
                         sheet.conditional_format(4,j,len(values)+3,j,{"type":"text","criteria":"containing","value":flag,"format":hot})
-                if key.endswith("D/C") or key in ("Ratio","RC ratio","Plate ratio","RC before diversion","Bound 0.9Fy"):
+                if key.endswith("D/C") or key in ("Ratio","RC ratio","Plate ratio","RC before diversion","Bound 1.1Fy","Bound Fy","Bound 0.9Fy","Unbraced ratio"):
                     sheet.conditional_format(4,j,len(values)+3,j,{"type":"cell","criteria":">","value":1,"format":hot})
             sheet.freeze_panes(4,3)
             sheet.autofilter(3,0,len(values)+3,len(cols)-1)
@@ -382,6 +417,68 @@ def _word(path,t):
     para("This sensitivity assumes a 4,000 × 800 mm embed plate, 575 mm lever arm and studs on both faces. Neither pitch is adopted. Check concrete breakout, pryout, group action, welds, cyclic loading and fit. Brace slenderness falls outside the fracture calibration. Peak excursion alone cannot qualify fatigue life.")
     sub("Device and building limits")
     para("The 460 FVD observations reach 2,059.07 kN, 27.74 mm terminal travel, 0.1083 m/s terminal speed and 217.87 kJ estimated work. Obtain supplier tests and support details. End kinetic energy ranges from 0.858 to 12.808 MJ. Verify settled residual drift, torsion, P–Δ, gravity support and dynamic stability over complete records.")
+    title(9,"Beam 321 and joint routing")
+    sub("Two concrete regions at the same member")
+    para("M1 Northridge XY, storey 13, beam 321. The start-end bottom cover fibre exceeded the 0.006 compression cutoff. Its confined core stayed below the core cutoff. These are independent peaks. Each comparison uses the limit assigned to that material.")
+    table([.68,1.08,1.14,1.15,1.19,1.37],[["Beam","Schedule","Cover","Cover D/C","Core MPa","Core D/C"]]+[
+        [r["Beam"],r["Bars"],f'{r["Cover strain"]:.7f}',f'{r["Cover D/C"]:.5f}',f'{r["Core (MPa)"]:.3f}',
+         f'{r["Core D/C"]:.5f}'] for r in t["Cover response"]])
+    para("For 321 the direct core peak is 0.00501634 against 0.01142310. The M45 cube basis gives a 36 MPa unconfined cylinder in this model. Concrete outside the hoops receives no confinement enhancement. The cover law has zero residual stress at the cutoff. Inspect cover loss and bar support after cycling.")
+    para("The sampled reconstruction has 17 retained steps above the reference, first at 5.20 s and highest at 5.30 s. Direct cover strain would have to decrease by 6.38% to meet the reference. The study below does not establish that decrease.")
+    sub("A route for all 58 one-layer conflicts")
+    para("Keeping column bars fixed, a second layer clears the projected conflicts in 28 beams. The check covers 108 end faces on 18 continuous lines. Minimum projected gaps are 6.2 mm at columns and 5.0 mm at new crossings. These are geometric clearances. Check construction tolerance, aggregate passage, closed hoops, side bars, anchorage and joint shear in three dimensions.")
+    table([1.77,2.49,2.35],[["321 • 8Ø32 per face","First layer","Second layer"],
+        ["Bar centres, mm","−286, −160, 0, 160, 286","−160, 0, 160"],
+        ["Clear vertical gap","42 mm between layers","Ø12 hoops at 75 mm"],
+        ["Effective depth","Original 1,061 mm","Study 1,033.25 mm"]])
+    para("The 180 zero-axial bending comparisons retain 95.74–99.81% of the original resistance. Beam 321 retains at least 96.09%. Five-bar arrangements shift 10 mm off centre. Review biaxial bending, restraint, confinement and demands before adopting any route.")
+    title(10,"Net concrete shear and plate forces")
+    para("The earlier and latest schedules cover different motions. Keep their maxima separate. The ratios below use the same signed cut histories at the original dimensions.")
+    table([3.07,1.16,1.15,1.23],[["Reference","Earlier","Latest","Over 1"],
+        ["Net RC design stress","1.70484","1.60899","1,014"],
+        ["Expected single-pier stress","0.75905","0.71637","0"],
+        ["Peak divided by mean limit","1.46187","1.37968","261"],
+        ["Plate N–M–V","1.12801","1.21644","23"]])
+    sub("What changes the wall ratio")
+    para("M3 Gorkha XY, storey 6, X6_Z20-22.5_X10-14 at 5.265 s. The RC share of 12,797 kN acts on 4,000 × 564 mm. Its 5.67245 MPa exceeds the 3.327 MPa design comparison. The project’s ACI 318-25 Appendix A implementation caps expected stress at 7.47312 MPa. The 3.88027 MPa reduced mean comparison requires a qualifying record suite. Confined boundary strength cannot replace the web basis.")
+    para("None of the 1,014 net RC flags coincides with a plate flag in the same pier and window. Holding N and M fixed and moving only the excess shear to the same centroid gives an upper bound of 0.94506 at 1.1Fy. At Fy, three bounds exceed one. The maximum shift is 6,068 kN. Verify compatibility, cyclic interface shear and spare connector strength before assigning any redistribution.")
+    sub("Plate interaction persists without shear")
+    para("M5 Northridge XY at 4.760 s, X12_Z0-2.5_X16-18. N = −35,672 kN, M = −9,772 kNm and V = 3,272 kN. All 23 flagged cuts remain over one at zero shear. The governing ratio falls only to 1.19835. Proportional N and M relief at this cut would require about 3,000 kN at one boundary with a 1.2 m lever arm. Existing jamb bars already carry load.")
+    para("A rectangular stress block would require 425.07 MPa even at zero shear. The ideal plane-stress J2 longitudinal bound is 398.37 MPa. The same pier’s peak membrane stress is 386.38 MPa. Reconcile nodal moments and edge forces with simultaneous membrane tractions. Separate component peaks cannot establish yielding or failure.")
+    title(11,"Coupling transfer and restraint")
+    sub("What the hinge comparison leaves open")
+    para("All 4,400 hinge comparisons remain below degradation onset. Rotation peaks at 0.40648 of its reference. The separate transfer study uses concurrent saved samples. Ratios above unity identify a load-path question even if rotation is small.")
+    table([3.10,1.12,1.12,1.27],[["Force sensitivity","Earlier","Latest","Over 1"],
+        ["N, V and middle moment","1.31178","1.24520","3,043"],
+        ["Two diagonals with N and V","1.27800","1.23569","3,038"],
+        ["N and V less initial values","1.25512","1.23824","2,949"],
+        ["Ideal angle, no cover or cage size","1.02939","1.03675","13"],
+        ["Fully developed chords at Fy","1.34999","0.96499","32"],
+        ["Fully developed chords at 0.87Fy","1.55172","1.10919","52"]])
+    para("With two symmetric diagonals, each group carries N/(2 cos α) ± V/(2 sin α). M6 Northridge XY beam 587 exceeds capacity even with an idealized variable angle. At fixed angles, adding matching bar pairs fails the assumed fit at 90 of 100 openings. For beam 469 the 20Ø32 study cage would be 640 mm deep with negative face cover. Keep the existing 600 × 1,500 mm section and 1,920 mm projection limit under review.")
+    para("If the existing 4Ø20 top and bottom plus 9Ø12 at each side were fully developed, they could carry up to 2,502 kN in pure axial action. Four latest cases still exceed the reduced N–M comparison. The 150 mm tails receive no credit. Check force transfer into both jambs, splitting, confinement and development under reversal against NBC Annex A §5.5. The diagonal groups still have to transfer shear.")
+    sub("Plate restraint at fixed thickness")
+    para("Under the ideal long-strip shear study, simple support lines would need spacing no greater than 2,458 mm at 36 mm thickness and 3,756 mm at 55 mm. A 6 m pier would require at least two and one intermediate lines respectively. Check actual restraint after cracking, local buckling, studs, welds and anchorage. Individual stud checks cannot establish continuous support.")
+    title(12,"Brace cycles, Taylor devices and drift")
+    sub("Round tube and its connections")
+    para("The 406.4 × 20 mm tube has D/t = 20.32 versus 24.58 for the assumed A1085 properties and AISC 341-22 highly ductile benchmark. The 1,724 brace observations include a 4.7104% reconstructed surface strain range at one sampled section of M1 brace 1236, Northridge XY. A short segment history cannot qualify cyclic fracture. Obtain full histories and test calibration for KL/r = 35.39, local buckling and end restraint.")
+    para("The connection study uses 11,517 kN pull and 10,470 kN push. Under the conditional §F2 benchmark, demonstrate rotation capacity or the applicable flexural resistance of 1,418 kNm. A model pin supplies no evidence of that capacity. Verify receiver concrete, anchors and welds at both ends.")
+    sub("Taylor 20870 is a catalogue match")
+    para("The metric sheet lists 3,000 kN and ±125 mm. Keep these values pending written confirmation despite the different US listing. Across 460 observations, reconstructed dashpot travel peaks at 26.13 mm. The maximum mismatch against integrated velocity is 0.00064 mm or less. The factored travel bound reaches 0.41770 of stroke.")
+    para("Confirm the actual extender length and series stiffness. The assumed 362,478 kN/m derives from an earlier configuration. Request force–velocity data for C = 5,200 and α = 0.4, stroke, cumulative heat, tolerances, pin and clevis details and qualification and production reports.")
+    sub("Building response across 2,200 storey directions")
+    para("Peak edge drift is 1.128%. Differential twist reaches 0.1944 mrad. Using Form 47 seismic weight above each storey, W times concurrent drift divided by peak shear reaches 0.03563. This is a sensitivity only. Check gravity loads, column stability, P–Δ, torsion and settled residual drift on full records.")
+    for label,url in MORE:
+        p=d.add_paragraph()
+        p.paragraph_format.space_after=Pt(1)
+        link=OxmlElement("w:hyperlink")
+        link.set(qn("r:id"),p.part.relate_to(url,RT.HYPERLINK,is_external=True))
+        r=p.add_run(label)
+        r.underline=True
+        r.font.color.rgb=RGBColor.from_string(TEAL)
+        r.font.size=Pt(9)
+        link.append(r._r)
+        p._p.append(link)
     d.save(path)
 
 
