@@ -38,3 +38,4 @@ OutriggerBeamsT3_M0_Hector-Mine_YX_ULS_1,M0,Hector Mine,YX,1,new,5.43,10.0,357.4
 OutriggerBeamsT3_M1_Hector-Mine_YX_ULS_1,M1,Hector Mine,YX,1,new,5.43,10.0,355.2,1.55,0.5512,5,68849,405.7,3.135,0.6223,20,65324,0.687,Shear walls: residual shear in RC and jamb links over the RC reference
 OutriggerBeamsT3_M0_Hector-Mine_YX_ULS_2,M0,Hector Mine,YX,2,new,27.87,5.0,209.0,4.563,0.2448,10,37373,420.2,3.507,0.5214,17,38838,0.548,Beams: shear and torsion over the real strength of the hoops
 OutriggerBeamsT3_M2_Hector-Mine_YX_ULS_1,M2,Hector Mine,YX,1,new,5.43,10.0,350.2,1.56,0.5449,6,68874,393.2,3.155,0.6046,20,64158,0.824,"Dampers: force over the rating, with margins"
+OutriggerBeamsT3_M3_Hector-Mine_YX_ULS_1,M3,Hector Mine,YX,1,new,5.43,10.0,356.3,1.547,0.5515,5,67997,405.0,3.122,0.6212,21,65718,0.686,Shear walls: residual shear in RC and jamb links over the RC reference

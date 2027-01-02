@@ -1,0 +1,49 @@
+{
+ "edition": 2,
+ "record_s": 45.29,
+ "layout": "M3",
+ "event": "Hector Mine",
+ "direction": "YX",
+ "part": 1,
+ "full_record": false,
+ "start_s": 5.43,
+ "length_s": 10.0,
+ "accepted_steps": 4376,
+ "damping_percent": 2.5,
+ "model_sha256": "ce2afbc283cdc9154b01a2d623a376ba045d38932f15d34008ac0e106a83d939",
+ "highest_use": 0.6856,
+ "highest_check": "wall_concrete_share",
+ "above": [],
+ "top_X_mm": 356.3,
+ "top_X_at_s": 1.547,
+ "drift_X_percent": 0.5515,
+ "base_shear_X_kN": 67997,
+ "top_Y_mm": 405.0,
+ "top_Y_at_s": 3.122,
+ "drift_Y_percent": 0.6212,
+ "base_shear_Y_kN": 65718,
+ "wall_storey_use": 0.487,
+ "wall_pier_use": 0.635,
+ "coupling_rotation_rad": 0.00835,
+ "members": "All deciding checks inside their limits",
+ "archive": {
+  "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/final_M3_Hector-Mine_YX_1.zip",
+  "sha256": "8301b739a2570fe1c43f22ccb3a936bb008b9098b28e619daae26cfc14e83941",
+  "bytes": 270926695
+ },
+ "reports": [
+  {
+   "kind": "Excel workbook",
+   "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/Final_032_M3_Hector_Mine_YX_Results_c62c7e.xlsx",
+   "sha256": "c62c7e7cf07fe501b45ac6c8e92e96ba3f1d5aceabf934e7d24cba029ac6f978",
+   "bytes": 8038443
+  },
+  {
+   "kind": "Word report",
+   "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/Final_032_M3_Hector_Mine_YX_Results_c4fc9b.docx",
+   "sha256": "c4fc9b0dfe2dfa5b01b89afa026cd10f3d3e5fcebb6605000f3e9e45d56a7a4a",
+   "bytes": 3732352
+  }
+ ],
+ "highest_name": "Shear walls: residual shear in RC and jamb links over the RC reference"
+}
