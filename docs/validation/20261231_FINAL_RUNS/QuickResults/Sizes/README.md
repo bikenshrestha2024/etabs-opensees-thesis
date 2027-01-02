@@ -1,6 +1,6 @@
 # Results for the final sizes, M0 to M6
 
-**51 of 133 short runs are finished. Project D/C inside the stated limits in 51 short intervals. Design acceptance remains open. Review references separately. A ratio of 1.00 is the limit.**
+**53 of 133 short runs are finished. Project D/C inside the stated limits in 53 short intervals. Design acceptance remains open. Review references separately. A ratio of 1.00 is the limit.**
 
 ## Sizes and D/C ratios
 
@@ -71,6 +71,8 @@
 | M0 | Hector Mine | XY | 1 | latest | 3.0 | 304 | 578 | 0.43 | 0.86 | 60,132 | 64,521 | 0.68 | Columns: bending in both directions with axial force over the confined strength |
 | M1 | Hector Mine | XY | 1 | latest | 3.0 | 313 | 594 | 0.45 | 0.90 | 59,249 | 68,279 | 0.66 | Columns: bending in both directions with axial force over the confined strength |
 | M2 | Hector Mine | XY | 1 | latest | 3.0 | 303 | 572 | 0.43 | 0.86 | 59,500 | 64,907 | 0.81 | Dampers: force over the rating, with margins |
+| M3 | Hector Mine | XY | 1 | latest | 3.0 | 317 | 594 | 0.46 | 0.90 | 58,395 | 67,646 | 0.65 | Shear walls: shear of one pier, plate alone, with safety factors |
+| M4 | Hector Mine | XY | 1 | latest | 3.0 | 311 | 582 | 0.45 | 0.88 | 59,135 | 66,011 | 0.76 | Dampers: force over the rating, with margins |
 
 ## Gravity, ESM and MRSM together
 
@@ -97,10 +99,10 @@ Whole wall section: axial force and bending of one moment on concrete, confined 
 
 | Comparison | Highest | Plate at 379.5 MPa | Run | Storey, member | Runs above 1 | Earlier comparison | Its highest | Decided by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Whole wall section, concrete, bars and plate together | 1.06 | 0.98 | M5 Northridge XY part 1 | 1, X12_Z0-2.5_X16-18 | 5 of 51 | Plate alone | 1.22 | Strain of the steel plate |
-| Coupling beam diagonals, only tension adds to the shear | 1.17 | — | M5 Northridge YX part 1 | 1, 722 | 44 of 51 | Compression counted like tension | 1.31 | Rotation |
+| Whole wall section, concrete, bars and plate together | 1.06 | 0.98 | M5 Northridge XY part 1 | 1, X12_Z0-2.5_X16-18 | 5 of 53 | Plate alone | 1.22 | Strain of the steel plate |
+| Coupling beam diagonals, only tension adds to the shear | 1.17 | — | M5 Northridge YX part 1 | 1, 722 | 46 of 53 | Compression counted like tension | 1.31 | Rotation |
 
-## Members in the 51 finished runs
+## Members in the 53 finished runs
 
 **No listed governing ratio exceeds 1. Review the supplementary comparisons and missing evidence separately.**
 

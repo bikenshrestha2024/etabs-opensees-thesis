@@ -50,3 +50,5 @@ OutriggerBeamsT3_M5_Hector-Mine_YX_ULS_2,M5,Hector Mine,YX,2,new,27.87,5.0,167.1
 OutriggerBeamsT3_M6_Hector-Mine_YX_ULS_2,M6,Hector Mine,YX,2,new,27.87,5.0,178.0,4.488,0.2219,9,36011,372.5,3.425,0.4665,17,37227,0.531,"Dampers: force over the rating, with margins"
 OutriggerBeamsT3_M1_Hector-Mine_XY_ULS_1,M1,Hector Mine,XY,1,new,5.43,3.0,312.6,1.562,0.4479,19,59249,593.5,3.0,0.9035,20,68279,0.664,Columns: bending in both directions with axial force over the confined strength
 OutriggerBeamsT3_M2_Hector-Mine_XY_ULS_1,M2,Hector Mine,XY,1,new,5.43,3.0,303.3,1.565,0.4292,19,59500,571.9,3.0,0.8615,20,64907,0.805,"Dampers: force over the rating, with margins"
+OutriggerBeamsT3_M3_Hector-Mine_XY_ULS_1,M3,Hector Mine,XY,1,new,5.43,3.0,317.0,1.56,0.4589,18,58395,594.5,3.0,0.9016,20,67646,0.654,"Shear walls: shear of one pier, plate alone, with safety factors"
+OutriggerBeamsT3_M4_Hector-Mine_XY_ULS_1,M4,Hector Mine,XY,1,new,5.43,3.0,311.2,1.562,0.4462,18,59135,582.0,3.0,0.8786,20,66011,0.757,"Dampers: force over the rating, with margins"
