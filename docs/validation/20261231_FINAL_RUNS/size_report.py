@@ -295,6 +295,277 @@ def tables(data):
     return by_name
 
 
+def _review_sheet(book, name, title, note, columns, records, height=20):
+    """Write full-precision measurements and leave unavailable cells empty."""
+    sheet = book.book.add_worksheet(name)
+    book._title(sheet, title, note)
+    book._header(sheet, 3, [title for _, title, _, _ in columns])
+    text = book.style(text_wrap=True, valign="vcenter")
+    amber = book.style(text_wrap=True, valign="vcenter", bg_color="#FFEDC5", font_color="#784000")
+    numeric = book.style(num_format="0.00000###")
+    count = book.style(num_format="0")
+    sheet.set_default_row(height)
+    sheet.set_row(1, 20)
+    sheet.set_row(2, 8)
+    sheet.set_row(3, 36)
+    for j, (_, _, width, _) in enumerate(columns):
+        sheet.set_column(j, j, width)
+    for i, r in enumerate(records, 4):
+        for j, (k, _, _, fmt) in enumerate(columns):
+            v = r.get(k)
+            if v is None or v == "":
+                continue
+            if fmt == "text":
+                sheet.write_string(i, j, str(v), amber if k == "Finding" and v != "Within screen" else text)
+            else:
+                sheet.write_number(i, j, float(v), count if fmt == "int" else numeric)
+    for j, (_, _, _, fmt) in enumerate(columns):
+        if fmt == "ratio" and records:
+            sheet.conditional_format(4, j, 3 + len(records), j, dict(type="cell", criteria=">", value=1, format=amber))
+    if records:
+        sheet.autofilter(3, 0, len(records) + 3, len(columns) - 1)
+    sheet.freeze_panes(4, 3)
+    sheet.set_landscape()
+    sheet.fit_to_pages(1, 0)
+    sheet.repeat_rows(0, 3)
+
+
+def _fixed_actions(above, piers, beams):
+    """Sensitivity to the user limits. These are arithmetic changes to reference capacities only."""
+    import math
+    if not piers or not beams:
+        return []
+    cases = []
+    def add(item, limit, metric, values, meaning):
+        if values:
+            cases.append(dict(member=item, option=limit, measure=metric, peak=max(values),
+                              above=sum(v > 1 for v in values), count=len(values), meaning=meaning))
+
+    axial = [float(r["review"]["demand_kN"]) / (.40 * 50 * 1400**2 / 1000) for r in above
+             if "review" in r and r["key"] == "column_axial"]
+    add("Column", "M50 cube, 1,400 mm square", "N / (0.40 fck Ag)", axial,
+        "Upper bound on the project reference at unchanged NLTHA force. Check the actual factored combination separately.")
+    add("Net RC", "M50 cube, installed plates", "Stress / (0.62 √50)", [float(r["rc_ratio"]) * math.sqrt(45 / 50) for r in piers],
+        "Grade alone cannot close a remaining excess. Check the assignment of shear to the concrete leaves.")
+    targets = {p["pier"] for p in piers if int(p["storey"]) == 1 and float(p["plate_ratio"]) > 1}
+    if targets:
+        changed = [p for p in piers if p["pier"] in targets]
+        option = f"65 mm at {len(targets)} flagged S1 piers only"
+        add("Steel plate", option, "Required / assumed thickness",
+            [float(p["required_mm"]) / (65 if p["pier"] in targets else float(p["plate_mm"])) for p in piers],
+            "Fixed simultaneous N, M and V. The thickness ratio differs from the original interaction ratio. Recheck weight, connections and redistribution.")
+        add("Net RC", option, "Net RC ratio at changed piers",
+            [float(p["rc_ratio"]) * (600 - float(p["plate_mm"])) / (600 - 65) for p in changed],
+            "The remaining concrete is thinner. Only the affected locations are included. This cannot resolve excesses elsewhere.")
+    add("Coupling beam", "Ø40, same count and angle", "Sampled transfer / (0.87 Vn)",
+        [float(b["design_ratio"]) * (float(b["diameter_mm"]) / 40)**2 for b in beams],
+        "Upper steel area sensitivity only. Fit, cover, concrete limits, anchorage and shared force transfer remain unverified.")
+    return cases
+
+
+def _paths(data, refs):
+    """Independent peaks over the matched pages and all saved intervals, including the original seven."""
+    from components.ui import run_checks
+    rows = run_checks.rows(data)
+    cohorts = (("Matched pages", {r["run"] for r in refs}), ("All saved", set(shown._unique_responses(data))))
+    for label, runs in cohorts:
+        for key, (name, basis, meaning) in run_checks.PATHS.items():
+            items = [r for r in rows if r["key"] == key and r["run"] in runs and r["use"] >= 0]
+            if not items:
+                continue
+            peak = max(items, key=lambda r: r["use"])
+            yield dict(cohort=label, count=len({r["run"] for r in items}), name=name, basis=basis, meaning=meaning,
+                       use=peak["use"], storey=peak["Storey"], location=peak["Element"], key=key, bars=peak["Bars"],
+                       case=f"{peak['Layout']} {peak['Earthquake']} {peak['Direction']} p{peak['Part']}")
+
+
+def _column_table(book, columns):
+    if not columns:
+        return
+    lines = []
+    for c in columns:
+        for k, name in (("sample", "Sampled / cap"), ("fine", "Every step / cap"), ("reference", "Every step / 0.40 fck Ag")):
+            row = {f: c[f] for f in ("layout", "event", "direction", "part", "bars", "n_columns", "n_sample", "n_fine", "run")}
+            lines.append(dict(row, comparison=name, **{f[len(k)+1:] if f != k + "_bars" else "cage": v
+                                                        for f, v in c.items() if f.startswith(k + "_")}))
+    _review_sheet(book, "Column replay", "Axial peaks from separate recorders",
+        "M45 cube and 36 MPa unconfined cylinder. Core strength belongs to the confined interaction and strain paths. Both ratios use the force on this line.",
+        [("layout", "Layout", 10, "text"), ("event", "Motion", 16, "text"), ("direction", "Axis", 9, "text"),
+         ("part", "Part", 8, "int"), ("bars", "Beam bars", 12, "text"), ("comparison", "Peak selected by", 26, "text"),
+         ("storey", "Storey", 10, "int"), ("column", "Column", 11, "text"), ("cage", "Installed bars", 22, "text"),
+         ("fcc_MPa", "Core MPa", 14, "num"), ("As_mm2", "Steel mm²", 15, "num"), ("local_s", "Local s", 12, "num"),
+         ("record_s", "Record s", 12, "num"), ("force_kN", "Force kN", 18, "num"), ("cap_kN", "0.80 P0 kN", 18, "num"),
+         ("axial_use", "N / cap", 16, "ratio"), ("reference_kN", "0.40 fck Ag kN", 16, "num"),
+         ("reference_use", "N / reference", 17, "ratio"), ("n_columns", "Columns", 11, "int"), ("n_sample", "Samples", 11, "int"),
+         ("n_fine", "All states", 12, "int"), ("run", "Run", 46, "text")], lines, 32)
+
+
+def _path_word(w, paths, covered, total, columns):
+    from components.ui import run_checks
+    if not paths:
+        return
+    w.doc.add_heading("Confined cores, plain cover and independent limits", 1).paragraph_format.page_break_before = True
+    w.text(run_checks.STRENGTH_NOTE)
+    w.text("The tied column compression check uses 0.80 P0. In N and mm² the model uses P0 = 0.85 × 36 × (Ag − As) + 550 × As. "
+           "The 0.40 × 45 × Ag reference serves a different design check. The column core peaks of 56.4–62.6 MPa apply to "
+           "the confined stress–strain curves and biaxial capacity, never to the whole section. Wall ends use 51.4–62.1 MPa. "
+           "The cover and web retain 36 MPa.")
+    subset = {x["key"]: x for x in paths if x["cohort"] == "Matched pages"}
+    w.table("Highest project D/C by evidence set", ("Check", "Basis", f"Pages ({covered})", f"All ({total})", "All saved peak", "S", "Element"),
+            [(p["name"], p["basis"], f"{subset[p['key']]['use']:.5f}" if p["key"] in subset else "—",
+              f"{p['use']:.5f}", p["case"], p["storey"], p["location"]) for p in paths if p["cohort"] == "All saved"],
+            (1.42, 1.18, .77, .77, 1.48, .38, 1.32), (0, 1, 4, 6))
+    w.text("The first set includes intervals with verified reference pages. The second includes every available interval with that check. "
+           "Layouts without braces contribute no brace check. Compression and interaction use sampled forces. "
+           "Neither the object nor the instant of one peak can be inferred from another.")
+    if columns:
+        c = max(columns, key=lambda r: float(r["fine_axial_use"]))
+        w.doc.add_heading("Column peaks by recorder and limit", 1).paragraph_format.page_break_before = True
+        w.text(f"The replay covers {len(columns)} of {total} intervals with 450 columns each and "
+               f"{sum(int(x['n_fine']) for x in columns):,} saved time states including initial states. "
+               f"The largest every-step axial ratio occurs in {c['layout']} {c['event']} {c['direction']} part {c['part']}. "
+               "For that interval, each row uses one object and one time. Compare the two ratios on the same line.")
+        w.table("Peak selection within the governing interval", ("Selection", "Column", "Core MPa", "Local s", "Force kN", "0.80 P0 kN", "N / cap", "N / ref"),
+                [(label, f"S{c[p+'_storey']} #{c[p+'_column']}", f"{float(c[p+'_fcc_MPa']):.2f}", c[p+'_local_s'],
+                  f"{float(c[p+'_force_kN']):,.2f}", f"{float(c[p+'_cap_kN']):,.2f}", f"{float(c[p+'_axial_use']):.5f}",
+                  f"{float(c[p+'_reference_use']):.5f}") for p, label in
+                 (("sample", "Sampled"), ("fine", "Every step"), ("reference", "Reference"))],
+                (1.1, .9, .72, .76, 1.12, 1.12, .82, .82), (0, 1))
+        w.text(f"The reference is 0.40 fck Ag = {float(c['reference_reference_kN']):,.2f} kN. "
+               f"The every-step axial peak uses {c['fine_bars']}. The reference peak uses {c['reference_bars']}. "
+               "Fine axial samples add no simultaneous bending data between saved frame states. Retain the sampled biaxial check.")
+
+
+def _detail_tables(book, above, piers, beams):
+    identity = [("layout", "Layout", 10, "text"), ("event", "Motion", 16, "text"), ("direction", "Axis", 9, "text"),
+                ("part", "Part", 7, "int"), ("bars_used", "Bars", 11, "text"), ("storey", "Storey", 10, "int")]
+    detail = []
+    for r in above:
+        check = r.get("review", {})
+        detail.append(dict(check, layout=r["Layout"], event=r["Earthquake"], direction=r["Direction"], part=r["Part"],
+                           bars_used=r["Bars"], storey=r["Storey"], element=r["Element"], member=r["Member"],
+                           original=r["Check"], demand=r["demand"], limit=r["limit"], unit=r["unit"], original_use=r["use"],
+                           Finding=r["Finding"], linked=r["Decided by"], linked_use=r["decided"][0] if r.get("decided") else None,
+                           record_s=r["start"] + float(check["time_s"]) if check else None))
+    _review_sheet(book, "Saved review", "Follow-up of references above unity",
+        "The original D/C is unchanged. Matched ratios use different criteria. The net RC value for a storey is its worst individual pier. Times start at the interval unless marked record.",
+        identity + [("member", "Member", 17, "text"), ("element", "Object", 23, "text"), ("original", "Comparison", 32, "text"),
+        ("original_use", "Original D/C", 15, "ratio"), ("Finding", "Finding", 20, "text"), ("check", "Matched check", 24, "text"),
+        ("ratio", "Matched D/C", 15, "ratio"), ("rc_ratio", "Net RC", 14, "ratio"), ("transfer_ratio", "Transfer / Vn", 16, "ratio"),
+        ("interaction", "Plate N-M-V", 16, "ratio"), ("time_s", "Force peak s", 15, "num"), ("record_s", "Record s", 15, "num"),
+        ("demand", "Demand", 16, "num"), ("limit", "Reference", 16, "num"), ("unit", "Unit or basis", 19, "text"),
+        ("evidence", "Saved evidence", 63, "text"), ("action", "Still to verify", 42, "text"),
+        ("source", "Source in run folder", 36, "text"), ("run", "Run", 46, "text"),
+        ("linked", "Decided by in same run", 38, "text"), ("linked_use", "Run D/C", 15, "ratio")], detail, 98)
+    options = _fixed_actions(above, piers, beams)
+    if options:
+        _review_sheet(book, "Fixed actions", "Sensitivity at saved forces only",
+            "Each row changes a single assumption. Counts cover the rows indicated. These bounds cannot predict the response of a modified building.",
+            [("member", "Member", 18, "text"), ("option", "Assumption", 28, "text"), ("measure", "Comparison", 26, "text"),
+             ("peak", "Highest ratio", 17, "ratio"), ("above", "Above 1", 12, "int"), ("count", "Rows", 10, "int"),
+             ("meaning", "Interpretation", 60, "text")], options, 62)
+    if piers:
+        _review_sheet(book, "Pier envelopes", "Wall and plate envelopes at all accepted steps",
+            "Separate local peak times. Fixed-force thickness is a mathematical bound before redistribution, detailing and transfer checks.",
+            identity + [("pier", "Pier", 25, "text"), ("rc_ratio", "Net RC ratio", 16, "ratio"),
+            ("rc_time_s", "RC peak s", 15, "num"), ("rc_z_m", "RC cut m", 13, "num"), ("rc_shear_kN", "RC kN", 18, "num"),
+            ("rc_limit_kN", "RC ref. kN", 18, "num"), ("plate_mm", "Plate mm", 12, "int"), ("plate_ratio", "Plate N-M-V", 16, "ratio"),
+            ("plate_time_s", "Plate peak s", 15, "num"), ("plate_ratio_z_m", "Plate cut m", 15, "num"),
+            ("required_mm", "Fixed-force bound mm", 19, "num"), ("required_time_s", "Bound peak s", 16, "num"),
+            ("required_mm_z_m", "Bound cut m", 15, "num"), ("run", "Run", 46, "text")], piers)
+    if beams:
+        _review_sheet(book, "Coupling transfer", "Simultaneous sampled actions at coupling beams",
+            "Review 58 sensitivity only. All signed actions are at the indicated local time. This comparison cannot verify diagonal development or anchorage.",
+            identity + [("beam", "Beam ID", 11, "text"), ("ratio", "Demand / Vn", 16, "ratio"),
+            ("design_ratio", "Demand / 0.87 Vn", 17, "ratio"), ("demand_kN", "Demand kN", 18, "num"),
+            ("nominal_kN", "Vn kN", 18, "num"), ("design_kN", "0.87 Vn kN", 17, "num"),
+            ("time_s", "Local s", 12, "num"), ("V_kN", "V kN", 17, "num"), ("N_kN", "N kN", 17, "num"),
+            ("M_kNm", "M kNm", 17, "num"), ("samples", "Samples", 11, "int"), ("opening", "Opening", 24, "text"),
+            ("bars", "Bars per diagonal", 14, "int"), ("diameter_mm", "Bar mm", 11, "int"), ("angle_deg", "Angle deg", 13, "num"),
+            ("run", "Run", 46, "text")], beams)
+
+
+def _review_word(w, above, piers, beams):
+    linked = [r for r in above if r.get("review")]
+    if not linked:
+        return
+    w.heading("What the saved histories explain")
+    counts = Counter(r["Finding"] for r in linked)
+    w.text(f"{len(linked)} of {len(above)} flagged rows match saved histories. "
+           f"{len(linked) - counts['Within screen']} have an additional diagnostic above unity. These include "
+           f"{counts['RC >1']} concrete channel, {counts['N-M-V >1']} plate interaction and {counts['Transfer >1']} transfer comparisons. "
+           "These counts describe diagnostic rows. A pier can appear repeatedly. The original project decisions remain unchanged.")
+    entries = []
+    for key in sorted({r["key"] for r in linked}):
+        items = [r for r in linked if r["key"] == key]
+        peak = max(items, key=lambda r: float(r["review"]["ratio"]))
+        entries.append((peak["Check"], str(len(items)), peak["Matched check"], peak["Matched D/C"],
+                        str(sum(r["Finding"] != "Within screen" for r in items))))
+    w.table("Matched checks and additional flags", ("Original reference", "Rows", "Related screen", "Peak D/C", "Still flagged"),
+            entries, (2.6, .6, 2.2, .9, .8), (0, 2))
+    w.text("Column compression uses the installed bars and the project 0.80 P0 expression. This cannot establish the factored axial limit, "
+           "biaxial strength or confinement detailing. Brace deformation screens address extension and shortening. "
+           "Gussets, restraint, fracture and receivers remain separate checks.")
+    if not piers or not beams:
+        w.text("Full location tables could not be matched. Check the evidence manifest.")
+        return
+
+    def highest(data, key):
+        return max(data, key=lambda r: float(r[key]))
+
+    def where(r):
+        return f"{r['layout']} {r['event']} {r['direction']}, part {r['part']}, S{r['storey']}"
+
+    def n_over(data, key):
+        return sum(float(r[key]) > 1 for r in data)
+
+    rc, plate, bound = (highest(piers, k) for k in ("rc_ratio", "plate_ratio", "required_mm"))
+    beam = highest(beams, "ratio")
+    w.doc.add_heading("Checks beyond the reported peak locations", 1).paragraph_format.page_break_before = True
+    w.text("The wall review reads all accepted steps. The coupling comparison uses sampled simultaneous actions. "
+           "Peak times below are seconds from the start of the selected interval.")
+    w.table("Independent maxima across the matched intervals", ("Comparison", "Above 1", "Peak", "Layout and interval", "Location", "Time s"),
+            [(label, f"{n_over(data, k)}/{len(data)}", f"{float(x[k]):.5f}", where(x), x.get("pier", x.get("beam")), f"{float(x[time]):.5f}")
+             for label, data, x, k, time in (("Net RC stress", piers, rc, "rc_ratio", "rc_time_s"),
+                  ("Plate N-M-V", piers, plate, "plate_ratio", "plate_time_s"),
+                  ("Transfer / Vn", beams, beam, "ratio", "time_s"),
+                  ("Transfer / 0.87 Vn", beams, highest(beams, "design_ratio"), "design_ratio", "time_s"))],
+            (1.35, 1.0, .85, 1.8, 1.6, .85), (0, 3, 4))
+    w.heading("Wall force transfer")
+    w.text(f"{rc['pier']} carries {float(rc['rc_shear_kN']):,.1f} kN in the RC channel against {float(rc['rc_limit_kN']):,.1f} kN. "
+           "This comparison uses the net concrete leaves and 0.8 times the pier length. The governing residual check includes jamb links "
+           "and uses a different area and strength. Verify the load path and interface forces before relying on plate capacity.")
+    w.heading("Plate interaction")
+    w.text(f"The largest fixed-force thickness bound is {float(bound['required_mm']):.2f} mm at {where(bound)}, {bound['pier']}. "
+           "The calculation holds the recorded plate actions fixed. A thicker plate would alter both stiffness and the remaining concrete area. "
+           "An independent vertical strain envelope cannot demonstrate simultaneous stress, buckling resistance or anchorage.")
+    w.heading("Coupling beams")
+    w.text("The TESTED hinge has a small rising plateau. Check the rotation and the separate Review 58 sensitivity "
+           "(|V| + 2|M|/L + |N| tan θ) / Vn. It uses concurrent V, N and M at each saved sample. "
+           f"The largest nominal comparison uses {float(beam['demand_kN']):,.1f} kN against {float(beam['nominal_kN']):,.1f} kN. "
+           "Verify diagonal development and local transfer within the available pier length. The sensitivity is a diagnostic, not a code criterion.")
+    w.text("See Saved review, Pier envelopes and Coupling transfer in Excel for the original data and traceable locations.")
+    w.doc.add_heading("What changes at fixed forces", 1).paragraph_format.page_break_before = True
+    w.text("Each comparison changes one assumption at a time. None of the options has been installed or analysed as a revised structure. "
+           "Areas, stiffnesses, confinement, inertia and force paths would need to be checked together.")
+    w.table("Bounds at unchanged demand", ("Member", "Assumption", "Comparison", "Peak", "Above 1 / rows"),
+            [(r["member"], r["option"], r["measure"], f"{r['peak']:.5f}", f"{r['above']} / {r['count']}")
+             for r in _fixed_actions(above, piers, beams)], (1.15, 1.85, 2.1, .85, 1.05), (0, 1, 2))
+    targets = sorted({p["pier"] for p in piers if int(p["storey"]) == 1 and float(p["plate_ratio"]) > 1})
+    if targets:
+        w.text("The plate sensitivity applies only to " + " and ".join(targets) + ". The thickness ratio compares the minimum mathematical "
+               "thickness at the saved actions with the assumed thickness. It does not check the connection or the change in wall stiffness.")
+    w.text("The concrete grade sensitivity uses the cube strength appropriate to each original comparison. The recorded core laws remain unchanged. "
+           "Column axial force under earthquake loading cannot replace a factored design combination. The bar area sensitivity keeps the "
+           "recorded number and angle of diagonals. Check development length and fit before considering a larger diameter.")
+    w.text("The original 14-bar diagonal at storey 6 illustrates the fit problem. With the project development estimate, "
+           "changing Ø32 to Ø40 at the same angle moves the projected end including cover from 1,860 to 2,313 mm. "
+           "This exceeds the 2,000 mm pier. The estimate uses an extrapolation for Fe550. It does not qualify an anchorage.")
+    w.text("Use the recorded controls to plan the connection and confinement review. No modified section has been verified. "
+           "Method context for interpreting actions and deformations separately comes from PEER Report 2017/06, "
+           "Guidelines for Performance-Based Seismic Design of Tall Buildings, Chapter 6 and Appendix E.")
+
+
 def office(source, target):
     """Excel and Word with the same tables and pictures. Gives both paths."""
     from components.nonlinear_time_history.run_report import _Book, _Word
@@ -306,17 +577,23 @@ def office(source, target):
     refs = run_checks._references(data, run_checks._pages(Path(source)))
     covered = len({r["run"] for r in refs})
     above = [r for r in refs if r["Result"] == "Review >1"]
+    piers = run_checks._members(above, "Piers.csv", "pier", 225)
+    beams = run_checks._members(above, "Coupling.csv", "beam", 100)
     comparisons = list(run_checks.reference_summary(refs))
+    strengths = list(_paths(data, refs))
+    columns = list(run_checks.column_evidence(data))
+    linked_pass = sum(bool(r.get("decided")) and r["decided"][0] <= 1 for r in above)
     note = (f"Reference pages matched {covered} of {len(data['Response'])} runs. "
-            f"{len(above)} comparisons exceed 1. Missing pages stay open.")
+            f"{len(above)} comparisons exceed 1. {linked_pass} are within the linked project limits. Missing pages stay open.")
     bars = {r["run"]: r.get("bars", "") for r in data["Response"]}
 
     class Book(_Book):
         def _dashboard(self):
             sheet, wrap = self.dashboard, self.style(text_wrap=True, align="left")
             self._title(sheet, "Results for the final sizes, M0 to M6", shown.summary(data))
-            sheet.merge_range(2, 0, 2, 4, note, self.style(bold=True, bg_color="#FFEDC5", font_color="#784000", text_wrap=True))
-            sheet.set_row(2, 30)
+            report_note = note + (f" See Saved review for {sum('review' in r for r in above)} matched rows. Acceptance remains open." if above else "")
+            sheet.merge_range(2, 0, 2, 4, report_note, self.style(bold=True, bg_color="#FFEDC5", font_color="#784000", text_wrap=True))
+            sheet.set_row(2, 56)
             self._header(sheet, 3, ("Member", "Size", "Gravity, ESM, MRSM", "NLTHA", "Decision"))
             for line, row in enumerate(self.tables["Sizes"].rows, 4):
                 for k, key in enumerate(("member", "size", "linear_use", "nonlinear_use", "decision")):
@@ -335,6 +612,16 @@ def office(source, target):
             return None
 
         def _literature(self):
+            _column_table(self, columns)
+            if strengths:
+                _review_sheet(self, "Strength paths", "Trial 3 material and acceptance paths",
+                    "M45 cube · 36 MPa plain cylinder · Fe550. Each peak is independent. Counts include only runs with a recorded check.",
+                    [("cohort", "Coverage", 18, "text"), ("count", "Runs", 9, "int"), ("name", "Check", 25, "text"),
+                     ("basis", "Basis", 21, "text"), ("use", "Highest D/C", 15, "ratio"), ("case", "Peak run", 28, "text"),
+                     ("storey", "Storey", 10, "text"), ("location", "Object", 28, "text"), ("bars", "Bars", 12, "text"),
+                     ("meaning", "Material and comparison", 64, "text"), ("key", "Project key", 27, "text")], strengths, 58)
+            if above:
+                _detail_tables(self, above, piers, beams)
             sheet = self.book.add_worksheet("References")
             self._title(sheet, "Supplementary comparisons", note)
             fields = ("Layout", "Earthquake", "Direction", "Part", "Bars", "Member", "Check", "D/C", "Result", "Storey", "Element", "Decided by", "Code or source")
@@ -429,8 +716,8 @@ def office(source, target):
     w.doc.add_page_break()
     w.heading("References above unity")
     w.text(note)
-    w.text("A ratio above 1 in this table is no failed member. The limits use a design strength without confinement, a wall without its steel plate, or the first yield of steel. "
-           "The last column gives the highest check with the real strength in the same runs, and that check decides.")
+    w.text("These references include design stresses, concrete without the steel plate, initial buckling and first yield. "
+           "The last column shows the highest linked project ratio across the group. It can occur on a different object or in another interval.")
     w.text("These comparisons use different limits from the governing checks. Review load transfer, anchorage and restraint before accepting a size.")
     w.text("Latest means new beam bars. Counts use unrounded ratios and include only valid comparisons on matched pages. "
            "The schedules cover different motions. A difference between peaks cannot isolate the effect of a bar change.")
@@ -442,6 +729,8 @@ def office(source, target):
     w.text("Gross concrete wall comparisons exclude plate resistance. Verify how the wall transfers force to the plate. "
            "Check brace restraint and receiver forces together. Compare coupling shear with rotation at the same member and time. "
            "Plate interaction and strain maxima may come from different locations.")
+    _path_word(w, strengths, covered, len(data["Response"]), columns)
+    _review_word(w, above, piers, beams)
     w.heading("Sources")
     w.table("Standards", ("Source", "Part", "Used for"), SOURCES, (1.6, 1.6, 2.6), (0, 1, 2))
     w.table("Clause of every check. A comparison is for information only", CLAUSES[:5], [tuple(r[k] for k in CLAUSE_KEYS[:5]) for r in check_sources.rows()], (.9, 1.5, .8, 1.7, 2.1), (0, 1, 2, 3, 4))

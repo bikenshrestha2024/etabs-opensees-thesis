@@ -21,6 +21,7 @@ from components.ui.trial_runs import QUEUE
 from components.validation import check_sources
 
 FINAL = Path(__file__).resolve().parents[2] / "docs/validation/20261231_FINAL_RUNS"
+RECORDS = Path(__file__).resolve().parents[2] / "Input_Records_V141"
 PAGES = "docs/validation/20261231_FINAL_RUNS/QuickResults/Runs"
 EARLIER = trial_runs.T3_CRITICAL                                              # the seven XY runs with these sizes from before the queue
 PACE_H = .73                                                                  # hours for one second of shaking, six together: mean of the 12 finished runs, 0.65 to 0.81
@@ -269,7 +270,7 @@ def _pair(event, way):
     return [records[event, c] for c in ("AB" if way == "XY" else "BA")]
 
 
-def earthquake_rows(event, way, part):
+def earthquake_rows(event, way, part, *, planned=False):
     """Record, scale and calculated seconds of one run. [REF docs/source/components/ui/run_queue.py.md]"""
     from components.ui import response_curves
 
@@ -285,7 +286,7 @@ def earthquake_rows(event, way, part):
               for _, item, value, _ in response_curves.scale_rows(event, way) if item.startswith(("Scale", "Mean"))),
             ("Fit of X to the NBC spectrum", fit(x)), ("Fit of Y to the NBC spectrum", fit(y)),
             ("Whole record", f"{max(float(r['matched_end_time_s']) for r in (x, y)):.2f} s, step {x['matched_dt_s']} s"),
-            ("Calculated seconds", f"{start:g} to {start + length:g} s ({length:g} s, part {part} of {len(pieces)})"),
+            ("Planned interval" if planned else "Calculated seconds", f"{start:g} to {start + length:g} s ({length:g} s, part {part} of {len(pieces)})"),
             ("Site", "soil C, Z = 0.35, I = 1.0 (NBC 105:2025 main code §4.1, pp. 22–24)")]
     return [("Earthquake", item, value) for item, value in rows]
 
@@ -417,16 +418,66 @@ def envelope(values, columns):
 
 
 @lru_cache(maxsize=16)
-def acceleration(path):
-    """Acceleration of a matched record in g. [REF docs/source/components/ui/run_queue.py.md]"""
-    out = []
-    for text in Path(path).read_text(encoding="utf-8", errors="replace").splitlines():
-        try:
-            _, g = map(float, text.split())
-        except ValueError:                                                    # the lines above the numbers
-            continue
-        out.append(g)
-    return tuple(out)
+def _verified_acceleration(path, stamp, metadata):
+    from tools.verify_matched_waveforms import read_checked_matched
+
+    checked, values = read_checked_matched(path, dict(metadata))
+    if checked["status"] != "SOURCE_REGISTER_MATCH":
+        raise ValueError("Registered waveform mismatch")
+    return tuple(values)
+
+
+def acceleration(path, record=None):
+    """Registered acceleration in g, cached by file version and source metadata. [REF docs/source/components/ui/run_queue.py.md]"""
+    from components.ui.trial_sizes import _stamp
+
+    path = Path(path)
+    if record is None:
+        record, = (r for r in register_rows().values() if r["source_filename"] == path.name)
+    return _verified_acceleration(path, _stamp(path), tuple(record.items()))
+
+
+def _waveforms(outputs, row, pair):
+    """Use a registered preview until preparation. Once prepared, only the selected configuration can supply records."""
+    from components.ui.trial_sizes import _stamp
+    from tools.verify_matched_waveforms import CHECKOUT_COMPONENT_FILENAMES, CHECKOUT_EVENT_FOLDERS
+
+    root = outputs / QUEUE
+    event, way, part = row["event"], row["orientation"], row["part"]
+    waiting = unprepared(root, row)
+    if waiting:
+        # The Trial 3 launcher takes the interval and motion hashes from this matrix.
+        # [REF docs/validation/20261230_OUTRIGGER_BEAMS/nonlinear_run.py]
+        suffix = f"{row['layout']}_{event.replace(' ', '-')}_{way}_ULS_{part}"
+        if row["name"] != "OutriggerBeamsT3_" + suffix:
+            raise ValueError("Unexpected planned job")
+        matrix = outputs / "Study42/Trials/Matrix.json"
+        _, jobs = _setup(matrix, _stamp(matrix))
+        job, = (j for j in jobs if j["id"] == "L5R40_" + suffix)
+        if job["study"] != "L5R40":
+            raise ValueError("Unexpected motion study")
+        folder = RECORDS / CHECKOUT_EVENT_FOLDERS[event]
+        paths = [folder / CHECKOUT_COMPONENT_FILENAMES[r["component"]] for r in pair]
+    else:
+        folder = data_folder(root, row)
+        if not folder:
+            raise ValueError("No verified configuration")
+        job = json.loads((folder.parent / "Identity.json").read_bytes())["job"]
+        config = json.loads((folder / "Nonlinear_RC_Config.json").read_bytes())
+        # Config paths are A then B. The job digests and the plot are in building X,Y order.
+        paths = [config[k + "_path"] for k in way.lower()]
+    plan = job["plan"]
+    if (plan["level"] != "NONLINEAR_RC" or plan["limit_state"] != "ULS"
+            or (job["layout"], plan["event"], plan["orientation"], plan["peak_part"]) != (row["layout"], event, way, part)
+            or (plan["start_s"], plan["duration_s"]) != peak_window.pieces(event, way)[part - 1]
+            or plan["duration_s"] != row["length_s"]
+            or any(job[f"source_{axis}_sha256"] != r["matched_sha256"] for axis, r in zip("xy", pair, strict=True))):
+        raise ValueError("Motion or interval mismatch")
+    if waiting and not all(p.is_file() for p in paths):
+        paths = record_files(root, row, pair)
+        if not paths:
+            raise FileNotFoundError("Missing registered pair")
+    return [acceleration(path, record) for path, record in zip(paths, pair, strict=True)]
 
 
 @lru_cache(maxsize=64)
@@ -763,7 +814,7 @@ class RunQueue:
         rows = []
         self.meaning.configure(text=explained(self.pages.get((r["layout"], r["event"], r["orientation"], r["part"]), {})) if r else "")
         if r:
-            rows = earthquake_rows(r["event"], r["orientation"], r["part"]) + work_rows(self.root, r["name"])
+            rows = earthquake_rows(r["event"], r["orientation"], r["part"], planned=r["state"] in ("WAITING", "REMOVED")) + work_rows(self.root, r["name"])
             folder = data_folder(r.get("root", self.root), r)
             if folder:
                 rows += recorded_strengths(folder, r)
@@ -806,15 +857,21 @@ class RunQueue:
             reached = float(self.live.get(r["name"], {}).get("Time s", "").split("/")[0])
         except ValueError:
             reached = length if r["state"] == "DONE" else 0.
+        planned = r["state"] in ("WAITING", "REMOVED")
+        if planned:
+            reached = 0.
         canvas.create_rectangle(at(start), top, max(at(start + length), at(start) + 2), bottom, fill="#d6e8f2", outline="")
         if reached:
             canvas.create_rectangle(at(start), top, max(at(start + reached), at(start) + 1), bottom, fill="#93c1d9", outline="")
-        canvas.create_text(left, 13, anchor="w", fill="#15576b", text=f"{r['layout']} {r['event']} {r['orientation']}: {start:g} to {start + length:g} s of {total:.1f} s are calculated"
+        label = "Planned interval" if planned else "Interval"
+        canvas.create_text(left, 13, anchor="w", fill="#15576b", text=f"{r['layout']} {r['event']} {r['orientation']} · Part {r['part']} · {label} {start:g} to {start + length:g} s of {total:.1f} s"
                            + (f", done to {start + reached:.2f} s" if reached else ""))
-        files = record_files(self.root, r, pair)
-        records = [acceleration(x) for x in files] if files else None
-        if not records:
-            canvas.create_text((left + right) / 2, (top + bottom) / 2, fill="#435a66", text="The record file is not on this PC.")
+        records = None
+        try:
+            records = _waveforms(self.outputs, r, pair)
+        except _READ_ERRORS as error:
+            reason = "Missing input file" if isinstance(error, FileNotFoundError) else "Check the interval and record identities"
+            canvas.create_text((left + right) / 2, (top + bottom) / 2, fill="#435a66", text=f"Preview unavailable · {reason}")
         lane = (bottom - top) / 2
         for k, (name, x) in enumerate(zip("XY", pair)):
             middle, peak = top + lane * (k + .5), float(x["matched_pga_g"])

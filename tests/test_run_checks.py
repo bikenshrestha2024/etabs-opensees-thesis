@@ -116,14 +116,24 @@ def place(tmp_path, monkeypatch):
     return tmp_path
 
 
-def test_the_tab_filters_and_opens_the_chosen_run(place):
+@pytest.fixture(scope="module")
+def checks_root():
+    if os.environ.get("NO_TK") == "1":
+        pytest.skip("No Tk display")
     try:
         root = tk.Tk()
     except tk.TclError:
         pytest.skip("No Tk display")
     try:
         root.withdraw()
-        opened, book = [], ttk.Notebook(root)
+        yield root
+    finally:
+        root.destroy()
+
+
+def test_the_tab_filters_and_opens_the_chosen_run(place, checks_root):
+    opened, book = [], ttk.Notebook(checks_root)
+    try:
         tab = run_checks.RunChecks(book, place, "Interaction and joints")
         tab.opener = opened.append
         tab.open()
@@ -153,7 +163,7 @@ def test_the_tab_filters_and_opens_the_chosen_run(place):
         tab.fill()
         assert len(cells()) == 5
     finally:
-        root.destroy()
+        book.destroy()
 
 
 def test_deciding_checks_stand_before_comparisons_and_the_words_explain_them():
@@ -167,14 +177,10 @@ def test_deciding_checks_stand_before_comparisons_and_the_words_explain_them():
     assert run_checks.explain("All members", shown) == ""
 
 
-def test_filtered_evidence_cannot_clear_a_missing_or_failed_strain(place):
+def test_filtered_evidence_cannot_clear_a_missing_or_failed_strain(place, checks_root):
+    book = ttk.Notebook(checks_root)
     try:
-        root = tk.Tk()
-    except tk.TclError:
-        pytest.skip("No Tk display")
-    try:
-        root.withdraw()
-        tab = run_checks.RunChecks(ttk.Notebook(root), place, "Interaction and joints")
+        tab = run_checks.RunChecks(book, place, "Interaction and joints")
         tab.open()
         plate = dict(tab.rows[0], key="plate_use", Result="Review >1", reference=True, use=1.2)
         tab.rows += [plate, dict(plate, reference=False, key="plate_strain", Result="FAIL", use=1.03)]
@@ -188,7 +194,7 @@ def test_filtered_evidence_cannot_clear_a_missing_or_failed_strain(place):
         tab.filters.choose(Layout="M1")
         assert "1 plate reference" not in tab.words.cget("text")
     finally:
-        root.destroy()
+        book.destroy()
 
 
 def test_every_comparison_names_the_check_that_decides():
@@ -249,7 +255,126 @@ def test_report_groups_references_and_holds_an_incomplete_family_open(tmp_path, 
         assert sum(r[4] for r in rows) == sum(r[8] == "Review >1" for r in details)
         plate = max((r for r in rows if r[0] == "latest" and r[1] == "Steel plates"), key=lambda r: r[6])
         assert plate[6] > 1 and plate[10] < 1 and "plate" in plate[11]         # the strain or the shear of the plate decides
+        paths = list(wb["Strength paths"].iter_rows(min_row=5, values_only=True))
+        assert {row[0] for row in paths} == {"Matched pages", "All saved"}
+        for key, basis in (("axial_use", "Gross axial limit"), ("both_axes_use", "Confined core"), ("column_core", "Confined")):
+            path, = (row for row in paths if row[-1] == key and row[0] == "All saved")
+            assert path[3] == basis
+            assert path[4] == max(float(x["use"]) for x in data["Checks"] if x["check"] == key)
+        replay = list(wb["Column replay"].iter_rows(min_row=5, values_only=True))
+        assert len(replay) == 3 * len(list(run_checks.column_evidence(data)))
+        assert all(x[13] / x[14] == pytest.approx(x[15]) and x[13] / x[16] == pytest.approx(x[17]) for x in replay)
+        matched = list(wb["Saved review"].iter_rows(min_row=5, values_only=True))
+        assert len(matched) == sum(r[4] for r in rows)
+        assert sum(x[10] != "No match" for x in matched) == 190
+        assert sum(x[10] == "Transfer >1" and x[14] > 1 for x in matched) == 28
+        options = list(wb["Fixed actions"].iter_rows(min_row=5, values_only=True))
+        assert options[0][3] == pytest.approx(1.2664367)
+        assert options[2][4:6] == (0, 6300)
+        assert options[-1][4:6] == (39, 2800)
     finally:
         wb.close()
     words = " ".join(c.text for t in Document(word).tables for row in t.rows for c in row.cells)
     assert plate[7] in words and run_checks.reference_text(plate[6]) in words
+    assert "701/6300" in words and "2077/2800" in words
+
+
+def test_distinct_axial_peaks_and_strength_paths(monkeypatch):
+    data = size_results.read(size_results.FOLDER)
+    run = "OutriggerBeamsT3_M5_Northridge_YX_ULS_1"
+    row, = (r for r in run_checks.column_evidence(data) if r["run"] == run)
+    assert row["sample_column"] == row["fine_column"] == "1009"
+    assert row["reference_column"] == "1010"
+    assert float(row["fine_axial_use"]) > float(row["sample_axial_use"])
+    for k in ("sample", "fine", "reference"):
+        area = float(row[k + "_As_mm2"])
+        cap = .8 * (.85 * 36 * (1300**2 - area) + 550 * area) / 1000
+        assert float(row[k + "_cap_kN"]) == pytest.approx(cap)
+        assert float(row[k + "_fcc_MPa"]) > 36
+    for bad in ([row, row], [dict(row, bars="wrong")], [dict(row, core="Concrete01")],
+                [dict(row, fine_record_s="-1")], [dict(row, published_axial_use="0")]):
+        monkeypatch.setattr(run_checks, "_verified", lambda name: bad)
+        assert not list(run_checks.column_evidence(data))
+
+
+def test_saved_review_cannot_reuse_a_different_record_or_duplicate():
+    saved, *_ = run_checks._verified("Reviewed.csv")
+    row = dict(saved, use=float(saved["use"]), length=10.0, reference=True)
+    assert run_checks._attach([row], [saved])[0]["Finding"] == "Within screen"
+    for key in ("archive", "model", "page", "Bars", "Element", "Storey", "key", "use", "ratio", "time_s"):
+        run_checks._attach([row], [dict(saved, **{key: "nan"})])
+        assert row["Finding"] == "No match" and "review" not in row
+    run_checks._attach([row], [saved, saved])
+    assert row["Finding"] == "No match" and "review" not in row
+
+
+def test_saved_pier_and_coupling_evidence_has_one_row_per_location(tmp_path):
+    from collections import Counter
+    import shutil
+    at = run_checks.EVIDENCE
+    for file in ("Manifest.json", "Reviewed.csv"):
+        shutil.copyfile(at / file, tmp_path / file)
+    rows = run_checks._verified("Reviewed.csv", tmp_path)
+    assert len(rows) == 190
+    with (tmp_path / "Reviewed.csv").open("ab") as f:
+        f.write(b"extra")
+    assert not run_checks._verified("Reviewed.csv", tmp_path)
+    data = size_results.read(size_results.FOLDER)
+    flags = run_checks.group(run_checks._references(data, size_results.FOLDER.parent / "Runs"), run_checks.REVIEW)
+    reviewed = [r for r in flags if "review" in r]
+    assert Counter(r["Finding"] for r in reviewed) == {"Within screen": 79, "RC >1": 69, "Transfer >1": 28, "N-M-V >1": 14}
+    assert all(r["use"] > 1 and r["Result"] == "Review >1" for r in reviewed)
+    piers = run_checks._members(reviewed, "Piers.csv", "pier", 225)
+    beams = run_checks._members(reviewed, "Coupling.csv", "beam", 100)
+    assert len({(r["run"], r["pier"]) for r in piers}) == len(piers) == 6300
+    assert len({(r["run"], r["beam"]) for r in beams}) == len(beams) == 2800
+    assert sum(float(p["plate_ratio"]) > 1 for p in piers) == 22
+    assert sum(float(p["rc_ratio"]) > 1 for p in piers) == 701
+    assert all(float(p["rc_ratio"]) == pytest.approx(float(p["rc_shear_kN"]) / float(p["rc_limit_kN"])) for p in piers)
+    assert sum(float(b["ratio"]) > 1 for b in beams) == 2077
+    assert all(float(b["ratio"]) == pytest.approx(float(b["demand_kN"]) / float(b["nominal_kN"])) for b in beams)
+
+
+def test_fixed_thickness_inverts_the_saved_plate_expression(monkeypatch):
+    import numpy as np
+    from pathlib import Path
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "docs/validation/20261231_FINAL_RUNS"))
+    import saved_evidence as se
+    actions = np.zeros((2, 4, 24))
+    actions[:, :, 6:9] = np.array([[300, 400, 0], [0, 0, 720], [0, 2400, 0], [1800, 8000, 2150]])
+    actions[1] *= -1
+    use, thickness = se._plate_fields(actions, np.array([2000.] * 4), np.array([55.] * 4))
+    assert np.allclose(use[0], use[1])
+    assert np.allclose(thickness[0], thickness[1])
+    check, _ = se._plate_fields(actions, np.array([2000.] * 4), thickness[0] * 1.000001)
+    assert np.all(check <= 1) and np.allclose(check, 1, atol=1e-5)
+
+
+def test_saved_review_button_shows_the_matched_object_and_resets_filters(tmp_path, checks_root):
+    book = ttk.Notebook(checks_root)
+    try:
+        tab = run_checks.RunChecks(book, tmp_path, "Interaction and joints")
+        tab.open()
+        tab.filters.choose(Layout="M0")
+        tab._review()
+        assert len(tab.drawn) >= 190
+        assert "Decided by" in tab.grid["displaycolumns"]
+        tab.filters.choose(Finding="Transfer >1")
+        assert len(tab.drawn) == 28 and "Review 58" in tab.source.cget("text")
+        assert "Transfer" in tab.grid.cget("displaycolumns")
+        tab.filters.choose(Finding="RC >1")
+        assert len(tab.drawn) == 69
+        tab.show.set(run_checks.STRENGTH)
+        tab.filters.clear()
+        assert "Basis" in tab.grid["displaycolumns"] and "36 MPa" in tab.words.cget("text")
+        assert {r["key"] for r in tab.drawn} == set(run_checks.PATHS)
+        assert all(not r.get("reference") for r in tab.drawn)
+        pos = next(i for i,r in enumerate(tab.drawn) if r["key"] == "axial_use")
+        tab.grid.selection_set(str(pos))
+        tab.describe()
+        assert "0.85 × 36" in tab.source.cget("text")
+        tab.show.set("All members")
+        tab.fill()
+        assert not any(r.get("reference") for r in tab.drawn)
+    finally:
+        book.destroy()

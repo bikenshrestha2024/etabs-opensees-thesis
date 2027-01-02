@@ -1,5 +1,55 @@
 # Short nonlinear runs with the final sizes, M0 to M6
 
+## Follow-up of the 190 references above unity
+
+The 28 published Chi-Chi and Northridge intervals supplied 59,981 accepted states including the initial state of each interval. **All 190 references above one have a linked project check below one in the same run.** The [location review](Evidence/Reviewed.csv) follows the reported run, part, bars, storey and object. A further diagnostic exceeds one on 111 rows, comprising 69 wall, 14 plate and 28 coupling comparisons. The other 79 have no additional flag in these comparisons. Several definitions can refer to a single pier. These are counts of comparisons, and design acceptance still requires separate evidence.
+
+### Which concrete strength enters the calculation
+
+The [column replay](Evidence/Columns.csv) covers 450 columns in each of 35 saved intervals. Across 80,095 states including initial states, [the replay](column_replay.py) verifies the installed bar area, core law, cover law and native force envelope. It also verifies the forces at every shared sample time. The governing axial column is unchanged between the sampled and finer records for each of the 35 intervals.
+
+The Trial 3 model uses uniform M45. The 45 MPa cube value becomes 36 MPa plain cylinder strength in this model. The [section builder](../../../components/nonlinear_time_history/designed_reinforcement.py) assigns a [Concrete01](https://openseespydoc.readthedocs.io/en/latest/src/Concrete01.html) cover and uses [Concrete04](https://openseespydoc.readthedocs.io/en/latest/src/Concrete04.html) for the confined frame core. The installed hoops determine the peak and the limiting strain. The [strength table](Strengths.csv) shows the separate wall ends. The web and cover retain unconfined properties.
+
+For columns, [axial_limit](../20261230_CONFINED_STRENGTH/confined_columns.py) evaluates 0.80 P0. In N and mm², P0 = 0.85 × 36 × (Ag − As) + 550 × As. The [biaxial comparison](column_runs.py) uses concurrent sampled N, My and Mz on a section with a confined core. The core strain check uses its own confinement-dependent limit. Substituting the core peak throughout the gross section would also strengthen the cover incorrectly.
+
+M5 Northridge YX illustrates the different locations and sampling. S1 column 1010 carries 49,644.32 kN at 4.8525 s against 30,420 kN on 0.40 fck Ag (1.63196) and 69,421.52 kN on 0.80 P0 (0.71511). S2 column 1009 governs the published axial ratio at 48,810.78 / 61,672.70 kN (0.79145) at 4.8600 s. Its finer axial recorder peaks at 48,819.27 kN at 4.8550 s (0.79159). Times start at the interval. The monitored model and original ratios are unchanged.
+
+| Independent project peak | 28 matched pages | All 35 saved intervals |
+| --- | ---: | ---: |
+| Confined column core strain | 0.18216 | 0.18216 |
+| Axial load with biaxial bending | 0.70154 | 0.73491 |
+| Sampled axial limit | 0.79145 | 0.79145 |
+| Pier shear against plate capacity | 0.85349 | 0.85349 |
+| Residual wall shear including jambs | 0.71486 | 0.75871 |
+| Plate strain | 0.39573 | 0.40705 |
+| Brace shortening | 0.38968 | 0.38968 |
+| Coupling hinge rotation | 0.40648 | 0.40648 |
+
+### Follow-up at the reported location
+
+| Original comparison | Flags | Related check at the reported location | Peak related ratio | Further finding |
+| --- | ---: | --- | ---: | --- |
+| Gross RC shear | 28 | Total shear on plate capacity | 0.85349 | 24 of the same piers exceed the net RC reference |
+| Individual pier without plate | 28 | Total shear on plate capacity | 0.85349 | 24 of the same piers exceed the net RC reference |
+| Storey without plates | 28 | Concurrent axis shear on plate capacity | 0.69344 | 21 groups contain a pier above the net RC reference |
+| Column axial | 28 | Compression / 0.80 P0 | 0.71511 | Separate factored design check still required |
+| Plate interaction | 14 | Independent vertical strain envelope | 0.36764 | All 14 have concurrent N-M-V above one |
+| Brace compression | 20 | Shortening beyond buckling / allowance | 0.18166 | Check gussets, restraint and receivers |
+| Brace tension | 16 | Extension beyond yield / allowance | 0.19427 | Check connections and cyclic fracture |
+| Coupling shear | 28 | Hinge rotation / plateau | 0.40648 | All 28 have sampled transfer sensitivity above one |
+
+**Walls and plates.** [Pier envelopes](Evidence/Piers.csv) cover 225 piers per interval. All 375 signed cuts balance total shear against plate, RC and link contributions at each accepted step. The net RC check uses the RC channel alone on 0.8 times the length times the net concrete thickness against 0.62√fck. It exceeds one in 701 of 6,300 pier-intervals across 91 pier IDs. The largest is 1.60899 at M0 Northridge XY S7 X6_Z24-26.5_X16-18. The governing residual check includes the jamb links and uses a different area and expected strength. Neither a plate capacity nor a confined core strength establishes the transfer across that interface.
+
+Concurrent plate interaction exceeds one in 22 pier-intervals. X12_Z0-2.5_X16-18 accounts for 14 and X6_Z0-2.5_X6-8 for eight. M5 Northridge XY gives the largest ratio of 1.21644 at 4.7600 s. M5 Northridge YX gives the largest fixed-force thickness bound of 62.22 mm at 4.7525 s. Both times start at the interval. At those two S1 piers only, **65 mm** would cover all recorded thickness bounds with a maximum recalculated net RC ratio of 0.98788 at the affected piers. This assumes unchanged forces and a 600 mm wall. Recheck plate continuity and transition, restraint, anchorage, net concrete, weight and redistribution before adoption. No modified section was analysed.
+
+**Columns and braces.** M5 Northridge YX column 1010 carries 49,644.32 kN against a project axial cap of 69,421.52 kN. Changing only the 0.40 fck Ag denominator to M50 and 1,400 mm square still leaves 15 of 28 saved peak comparisons above one. Use factored demands to evaluate that limit. Keep the saved frame core and wall end confinement separate from cube strength and cover concrete. Brace force excursions beyond buckling or yield must be read with the same member’s deformation history and the connection checks.
+
+**Coupling beams.** The [hinge implementation](../../../components/sections/coupling_beam_hinge.py) uses a 0.01% rise on its TESTED plateau. The original peak of 1.0000402 lies inside this numerical range. The [sampled transfer table](Evidence/Coupling.csv) uses the [Review 58](../20261231_REVIEW58/cuts58.py) sensitivity (|V| + 2|M|/L + |N| tan θ) / Vn at each common time before taking the maximum. It exceeds one in 2,077 of 2,800 beam-intervals across 88 IDs. The largest is 1.31178 for M3 Chi-Chi YX beam 469 at S6 and 3.04 s. The diagnostic against 0.87 Vn exceeds one in 2,271 rows. With Ø40 at unchanged count and angle, 39 rows would still exceed that latter comparison. The [project fit estimate](../20261230_CONFINED_STRENGTH/common_wall_bars.py) for 14Ø32 at S6 gives a 1,860 mm projected end including cover. Ø40 increases this to 2,313 mm, beyond the 2,000 mm pier. The Fe550 length estimate uses an extrapolation. Confirm independent shear resistance, diagonal development and transfer into the plated wall.
+
+The [PEER tall building guidelines, Chapter 6 and Appendix E](https://peer.berkeley.edu/sites/default/files/final_tbi_report_10.9.2017_0.pdf) provide context for distinguishing force and deformation checks. The extra comparisons here remain project diagnostics. Missing proof and incomplete records prevent design clearance.
+
+**Reproduction.** Run `python -B docs/validation/20261231_FINAL_RUNS/saved_evidence.py <queue-folder> <new-output-folder>` against the completed local records. Compare the [manifest](Evidence/Manifest.json) and CSVs before replacing the snapshot. The tool does not dispatch analyses. It checks hashes and interval identity, replays signed actions in chunks and verifies the original ratios. Later pages without matching saved evidence show **No match** in Studio. See [the calculation guide](../../source/docs/validation/20261231_FINAL_RUNS/saved_evidence.py.md).
+
 ## Review of 35 saved intervals on 2 January 2027
 
 The [850 governing checks](QuickResults/Sizes/Checks.csv) were within the project limits. Beams, columns, joints, walls, plates, coupling beams and drift had evidence for 35 of 35 intervals. Braces were present in 25 and dampers in 15. The highest ratio was 0.87665 for the M2 Kocaeli XY damper force, using the assumed rating. The [damper groups](QuickResults/Sizes/Dampers.csv) use separate force and travel limits. Device qualification remains open.
@@ -24,12 +74,12 @@ These are short sizing trials. They are no full records under NBC 105:2025 main 
 
 ### Which check decides beside each comparison
 
-None of these ratios is a failed member. Each one uses a limit that does not fit a nonlinear run: a design strength without confinement, a wall without its steel plate, or the first yield of steel. The check with the real strength or the deformation limit decides. The values are the highest of all 28 pages.
+The project uses these supplementary ratios to identify design stress, concrete-only demand, first yield or initial buckling. Its linked nonlinear checks are separate. These columns give independent peaks over the 28 pages. The peak objects and times can differ.
 
 | Comparison | Highest | What its limit is | Check that decides | Its highest D/C |
 | --- | ---: | --- | --- | ---: |
 | Wall shear | 2.29 | 0.62 √fck of a concrete wall without a plate, NBC 105:2025 Annex A §5.2, p. 77 | Shear of a pier on its steel plate alone, ACI 318-25 §A.11.3.2.1, p. 630 | 0.85 |
-| Column compression | 1.63 | 0.40 fck Ag for factored design forces, IS 13920:2016 §7.1, p. 7 | 0.80 of the strength with confined concrete, ACI 318-25 §22.4.2, p. 440 | 0.79 |
+| Column compression | 1.63 | 0.40 fck Ag for factored design forces, IS 13920:2016 §7.1, p. 7 | 0.80 P0 using 36 MPa and installed steel, ACI 318-25 §22.4.2, p. 440. Confined core strain checked separately. | 0.79 |
 | Plate forces together | 1.22 | First yield of the plate at 1.1 Fy, ANSI/AISC 341-22 Table A3.2, p. 9.1-6 | Strain of the plate, ACI 318-25 §A.11.3.2.1(c), p. 630 | 0.40 |
 | Brace compression | 1.11 | Buckling force, ANSI/AISC 360-22 §E3, pp. 16.1-40–41 | Shortening after buckling, ANSI/AISC 342-22 Table C3.4, p. 38 | 0.39 |
 | Brace tension | 1.02 | Yield force, ANSI/AISC 360-22 §D2(a), p. 16.1-32 | Extension after yield, ANSI/AISC 342-22 Table C3.4, p. 39 | 0.19 |
@@ -115,7 +165,7 @@ Tables: [Members.csv](Members.csv), [Strengths.csv](Strengths.csv), [Settings.cs
 - Shear of walls: ACI 318-25 §A.11.3.2.1, p. 630, with ASCE 7-22 Eq. 16.4-1, p. 190. The plate alone or the concrete alone, never added.
 - Coupling beams: rotation of the hinge, [Naish et al. 2013](https://doi.org/10.14359/51686161), Table 5, p. 1074. Braces: shortening after buckling and extension after yield, ANSI/AISC 342-22 Table C3.4, pp. 38–39. Dampers: force and stroke with the design margins.
 - Beam-column joints: the shear in the middle of each joint at every saved moment, from the end forces of its beams and the column below, against the joint concrete and its hoops, NBC 105:2025 Annex A §4.4.1, pp. 70–72 ([guide](../../source/components/nonlinear_time_history/joint_shear.py.md)).
-- Columns: axial force and bending in both directions together against the confined strength, at every saved moment. `column_runs.py` reads either set of bars.
+- Columns use axial load and bending together against the confined section at each sampled force state. `column_runs.py` reads both sets of bars. The standalone axial cap uses plain cylinder strength.
 - Drift: 2.5 % at ULS, NBC 105:2025 main code §5.5.3, p. 37.
 
 ## Drift, displacement, base shear, D/C ratios and sizes

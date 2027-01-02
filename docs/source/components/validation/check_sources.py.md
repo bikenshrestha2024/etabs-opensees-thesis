@@ -1,5 +1,7 @@
 # Clause and source of every check
 
+The Trial 3 gross column limit uses the [plain cylinder strength](../../../validation/20261230_CONFINED_STRENGTH/confined_columns.py) and installed bars. The core strain and the combined bending and axial check use the confined core. See the [worked comparison](../../../validation/20261231_FINAL_RUNS/README.md) for the separate objects, times and axial limits.
+
 [Module](../../../../components/validation/check_sources.py) · [Tests](../../../../tests/test_check_sources.py) · [Standards and papers of the project](report_sources.py.md) · [Checks of a run](../nonlinear_time_history/record_demands.py.md)
 
 One list names the clause, page, limit and document behind each check of a nonlinear run. The form, Excel and Word read it, so they give the same source. Titles, authors and DOIs come from [report_sources](report_sources.py.md) where that list has them.
@@ -25,8 +27,8 @@ python -m components.validation.check_sources
 | Beams | Strain of the confined core | Decides | Shegay et al. 2019, Table 1; NBC 105:2025 main code §9.3.3.2, p. 48 | Strain at which the first hoop breaks, 0.004 + 0.6 ρ fyh εsu / f'cc, with the confined strength f'cc of Mander et al. and εsu = 0.06 as a project value. |
 | Walls | Strain of the confined ends | Decides | Shegay et al. 2019, Table 1; NBC 105:2025 main code §9.3.3.2, p. 48 | Strain at which the first hoop breaks, 0.004 + 0.6 ρ fyh εsu / f'cc, with the confined strength f'cc of Mander et al. and εsu = 0.06 as a project value. |
 | Columns | Axial force with bending in both directions | Decides | NBC 105:2025 Annex A §4.2, pp. 64–67; ACI 318-25 §A.11.3.2, p. 630 | Axial force with bending in both directions against the strength of the column with its confined core and real steel strength. |
-| Columns | Axial force | Decides | ACI 318-25 §22.4.2, p. 440 | 0.80 of the axial strength P0, the largest compression of a tied column. |
-| Columns | Axial compression with gravity | Comparison | IS 13920:2016 §7.1, p. 7, Amendment No. 2 | 0.40 fck Ag for factored design forces. The strain of the confined core decides in a nonlinear run. |
+| Columns | Axial force | Decides | ACI 318-25 §22.4.2, p. 440 | Sampled compression / (0.80 P0). P0 uses unconfined cylinder strength on concrete and installed steel at fy. Confined core strain and biaxial interaction are separate. |
+| Columns | Axial compression with gravity | Comparison | IS 13920:2016 §7.1, p. 7, Amendment No. 2 | 0.40 fck Ag for factored design forces. Verify those combinations separately. The nonlinear review also checks axial capacity, confined core strain and biaxial interaction. |
 | Columns | Shear | Comparison | IS 456:2000 §40, pp. 72–73 | Design shear strength of concrete and hoops. It belongs to gravity, ESM and MRSM and stands here for comparison. |
 | Columns | Shear against the real strength of the hoops | Decides | ACI 318-25 §A.11.3.2, p. 630, and §18.7.6.2.1, p. 340 | The hoops alone at their real yield strength, without safety factors. The concrete does not count. |
 | Beams | Shear | Comparison | IS 456:2000 §40, pp. 72–73 | Design shear strength of concrete and hoops. It belongs to gravity, ESM and MRSM and stands here for comparison. |

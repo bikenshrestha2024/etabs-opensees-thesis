@@ -58,8 +58,8 @@ SOURCES = {
     "drift": Source(_nbc("5.5.3"), "2.5 % of the storey height at ULS.", (NBC,)),
     "column_core": _CORE, "beam_core": _CORE, "wall_core": _CORE,
     "both_axes_use": Source("NBC 105:2025 Annex A §4.2, pp. 64–67; ACI 318-25 §A.11.3.2, p. 630", "Axial force with bending in both directions against the strength of the column with its confined core and real steel strength.", (NBC, ACI, MANDER)),
-    "axial_use": Source("ACI 318-25 §22.4.2, p. 440", "0.80 of the axial strength P0, the largest compression of a tied column.", (ACI,)),
-    "column_axial": Source("IS 13920:2016 §7.1, p. 7, Amendment No. 2", "0.40 fck Ag for factored design forces. The strain of the confined core decides in a nonlinear run.", (IS13920,)),
+    "axial_use": Source("ACI 318-25 §22.4.2, p. 440", "Sampled compression / (0.80 P0). P0 uses unconfined cylinder strength on concrete and installed steel at fy. Confined core strain and biaxial interaction are separate.", (ACI,)),
+    "column_axial": Source("IS 13920:2016 §7.1, p. 7, Amendment No. 2", "0.40 fck Ag for factored design forces. Verify those combinations separately. The nonlinear review also checks axial capacity, confined core strain and biaxial interaction.", (IS13920,)),
     "column_shear": Source("IS 456:2000 §40, pp. 72–73", _DESIGN, (IS456,)),
     "column_shear_expected": Source("ACI 318-25 §A.11.3.2, p. 630, and §18.7.6.2.1, p. 340", _HOOPS + "The concrete does not count.", (ACI,)),
     "beam_shear": Source("IS 456:2000 §40, pp. 72–73", _DESIGN, (IS456,)),
@@ -95,8 +95,8 @@ SOURCES = {
 }
 
 
-# A comparison uses a design strength without confinement, a wall without its steel plate, or the first yield of steel.
-# These checks use the real strength or the deformation limit, and they decide in a nonlinear run.
+# Project comparison links. A maximum in the same run can govern at a different location.
+# This lookup does not replace family coverage, design combinations or force transfer checks.
 _WALL_CHECKS = "wall_shear_pier", "wall_shear_storey"
 DECIDED_BY = {
     "column_axial": ("axial_use", "column_core"),
@@ -123,7 +123,7 @@ MEANING = {
     "beam_shear_expected": "Shear and twist together are compared with what the stirrups carry at their real strength. The concrete of a yielding end is not counted.",
     "column_core": _HOOP.format("The pressed concrete inside the hoops", "hoop"),
     "both_axes_use": "Axial force with bending in X and Y together is compared with the strength of the column, with confined concrete and the real strength of the bars.",
-    "axial_use": "The compression of the column is compared with 80 % of its full axial strength.",
+    "axial_use": "Compression is compared with 0.80 P0 using plain cylinder strength and the installed bars. Confinement enters the core strain and biaxial checks.",
     "column_shear_expected": "The shear of the column is compared with what its hoops alone carry at their real strength. The concrete is not counted.",
     "joint_shear": "The shear where beam and column cross is compared with the strength of the joint concrete and its hoops.",
     "wall_core": _HOOP.format("The pressed concrete at the end of the wall", "hoop"),

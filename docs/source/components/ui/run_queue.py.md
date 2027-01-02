@@ -26,7 +26,11 @@ There is no stop button, because a stopped run is lost. **Hibernate PC** is at t
 
 ## Data of the selected run
 
-The drawing shows both records over their whole length. A waiting run has no files of its own before its start. Its record is then read from the folder that the other runs of the queue use, and only when the file has the sha256 of the register. The light band is the studied interval and the dark band is the part that is calculated. In YX the second component acts in X.
+The drawing shows both matched records in g over their full lengths. The light band identifies the selected part. The dark band shows calculated progress, which stays empty for a waiting or removed job. In XY the axes use A and B respectively. In YX they use B and A.
+
+Until preparation, **Planned interval** reads the registered pair from `Input_Records_V141` in this checkout. The [Trial 3 launcher](../../../validation/20261230_OUTRIGGER_BEAMS/nonlinear_run.py) uses the motion plan from `Study42/Trials/Matrix.json`. The preview matches its exact layout, event, direction, part, start, duration and both source hashes. It creates no run folder and uses no other job's inputs. A missing or ambiguous plan leaves the preview unavailable.
+
+Once prepared or started, a job uses its own verified configuration. The [waveform reader](../../../../tools/verify_matched_waveforms.py) checks each component against the register, including its SHA-256, time step, duration, acceleration units and peak. Changes to the source file or register invalidate the cached series. A failed check hides both traces. When a registered checkout file is absent from an unprepared job, other jobs can identify a candidate directory. Both files must pass the same source checks.
 
 The list shows the record, scale, seconds, site, analysis settings, concrete strengths, wall, brace, coupling beam and damper models, recorders, member sizes, results and file identities. The input file hash and saved configuration must match the selected job. The reader never borrows another interval's preparation. The size cache is separate for each input folder and refreshes on changes to the input files. One direction pair is used, NBC 105:2025 main code §9.3.2.3(c), p. 47.
 

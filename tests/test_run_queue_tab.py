@@ -130,9 +130,77 @@ def test_a_waiting_run_shows_the_record_its_queue_will_use(tmp_path):
     _write(queue / "Runs/a/a/Nonlinear_RC_Config.json", dict(x_path=str(tmp_path / "moved" / "Matched_B.txt")))
     _write(queue / "Runs/b/b/Nonlinear_RC_Config.json", dict(x_path=str(data / "Matched_other.txt")))
     found = rq.record_files(queue, waiting, pair)
-    assert [x.name for x in found] == ["Matched_B.txt", "Matched_A.txt"] and rq.acceleration(found[1]) == (1.5,)
+    assert [x.name for x in found] == ["Matched_B.txt", "Matched_A.txt"]
     (data / "Matched_A.txt").write_bytes(b"0.0 9.9\n")
     assert rq.record_files(queue, waiting, pair) is None                      # another record is never drawn under this name
+
+
+def _waiting_pair(outputs, monkeypatch, way="YX", part=1):
+    from tools.verify_matched_waveforms import CHECKOUT_COMPONENT_FILENAMES, CHECKOUT_EVENT_FOLDERS
+
+    records, paths = rq.register_rows(), {}
+    event = "Hector Mine"
+    monkeypatch.setattr(rq, "RECORDS", outputs / "matched")
+    for component, sign in (("A", 1), ("B", -1)):
+        path = rq.RECORDS / CHECKOUT_EVENT_FOLDERS[event] / CHECKOUT_COMPONENT_FILENAMES[component]
+        path.parent.mkdir(parents=True, exist_ok=True)
+        samples = "".join(f"{i / 100:.2f} {sign if i == 701 else 0}\n" for i in range(4530))
+        path.write_text("Time Series matched accelerogram\nTime Step: 0.01 s\nTime(sec) Acc(g)\n" + samples)
+        paths[component] = path
+        records[event, component].update(matched_sha256=sha256(path.read_bytes()).hexdigest(), matched_pga_g="1")
+    monkeypatch.setattr(rq, "register_rows", lambda: records)
+    start, length = rq.peak_window.pieces(event, way)[part - 1]
+    picked = row("M6", event, way, "WAITING", part, length)
+    picked["name"] = f"OutriggerBeamsT3_M6_Hector-Mine_{way}_ULS_{part}"
+    plan = dict(event=event, orientation=way, peak_part=part, start_s=start, duration_s=length, level="NONLINEAR_RC", limit_state="ULS")
+    x, y = rq._pair(event, way)
+    job = dict(id=picked["name"].replace("OutriggerBeamsT3_", "L5R40_"), layout="M6", study="L5R40", plan=plan,
+               source_x_sha256=x["matched_sha256"], source_y_sha256=y["matched_sha256"])
+    matrix = outputs / "Study42/Trials/Matrix.json"
+    _write(matrix, [job])
+    return picked, matrix, job, paths
+
+
+@pytest.mark.parametrize("way,part,sign", [("YX", 1, -1), ("YX", 2, -1), ("XY", 2, 1)])
+def test_waiting_preview_reads_registered_axes_without_preparing_a_run(tmp_path, monkeypatch, way, part, sign):
+    picked, _, _, _ = _waiting_pair(tmp_path, monkeypatch, way, part)
+    x, y = rq._waveforms(tmp_path, picked, rq._pair("Hector Mine", way))
+    assert len(x) == len(y) == 4530
+    assert (x[701], y[701]) == (sign, -sign)
+    assert not (tmp_path / rq.QUEUE).exists()
+
+
+def test_waiting_drawing_shows_both_components_and_only_the_planned_band(tmp_path, monkeypatch):
+    from unittest.mock import Mock
+
+    picked, _, _, _ = _waiting_pair(tmp_path, monkeypatch, part=2)
+    tab = Mock(outputs=tmp_path, live={picked["name"]: {"Time s": "1 / 5"}})
+    tab.focus.return_value = picked
+    tab.canvas.winfo_width.return_value = 740
+    tab.canvas.winfo_height.return_value = 240
+    rq.RunQueue.draw(tab)
+    labels = [c.kwargs["text"] for c in tab.canvas.create_text.call_args_list]
+    assert "Part 2" in labels[0] and "Planned interval 27.87 to 32.87 s" in labels[0]
+    tab.canvas.create_rectangle.assert_called_once()
+    traces = [c.args for c in tab.canvas.create_line.call_args_list if c.kwargs["fill"] == "#15576b"]
+    assert any(line[1] < 120 for line in traces) and any(line[1] > 120 for line in traces)
+
+
+def test_preview_rejects_wrong_jobs_stale_records_and_fallback_for_started_runs(tmp_path, monkeypatch):
+    picked, matrix, job, paths = _waiting_pair(tmp_path, monkeypatch)
+    pair = rq._pair("Hector Mine", "YX")
+    for invalid in ([job, job], [dict(job, study="wrong")], [dict(job, source_x_sha256=job["source_y_sha256"])],
+                    [dict(job, plan=dict(job["plan"], peak_part=2))]):
+        _write(matrix, invalid)
+        with pytest.raises(ValueError):
+            rq._waveforms(tmp_path, picked, pair)
+    _write(matrix, [job])
+    assert rq._waveforms(tmp_path, picked, pair)
+    with pytest.raises(ValueError):
+        rq._waveforms(tmp_path, dict(picked, state="RUNNING"), pair)
+    paths["B"].write_bytes(paths["A"].read_bytes())
+    with pytest.raises(ValueError):
+        rq._waveforms(tmp_path, picked, pair)
 
 
 def test_the_tab_fills_and_its_buttons_write_the_order(tmp_path, monkeypatch):
