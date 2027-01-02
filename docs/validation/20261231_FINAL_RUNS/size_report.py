@@ -215,18 +215,31 @@ SECTION_NOTE = ("Whole wall section: axial force and bending of one moment on co
                 "The first value has the plate at 345 MPa, the strength in the model that gave the forces. The second has it at the expected 1.1 Fy = 379.5 MPa. "
                 "Above 1 the pier yields at its foot, and the strain of the plate decides. Steel has 200,000 MPa in both. "
                 "The beam sensitivity adds tensile N only. Check compression transfer, anchorage and rotation independently.")
-READINGS = HERE.parent / "20270102_PAIR_BARS/Tables/Readings.csv"
+READINGS, PROOF = (HERE.parent / "20270102_PAIR_BARS/Tables" / n for n in ("Readings.csv", "Proof.csv"))
 READING_NOTE = ("Highest values of 2 January 2027. Project checks and independent references answer different questions. Confirm load transfer before acceptance. "
                 "The paired bars add a second vertical bar beside the first seven at both ends of every X wall pier, and Ø36 bars in four beams of storey 13. "
-                "Values with the paired bars are calculated from saved runs with other bars. Solved runs with these bars replace them.")
+                "Values with the paired bars are calculated from saved runs with other bars. A solved run of the interval with the highest value replaces it, and the basis says so.")
 READING_HEADS = "Comparison", "Highest", "Run and member", "Clause and page", "Decided by", "Its highest", "With the paired bars"
 SECTION_HEADS = "Comparison", "Highest", "Plate at 379.5 MPa", "Run", "Storey, member", "Runs above 1", "Earlier comparison", "Its highest", "Decided by"
 
 
 def readings():
     """The comparisons above 1 with the rule and the check that decides, made by ``readings.py`` in the folder of the paired bars. [REF docs/validation/20270102_PAIR_BARS/README.md]"""
-    with READINGS.open(encoding="utf-8", newline="") as file:
-        return list(csv.DictReader(file))
+    with READINGS.open(encoding="utf-8", newline="") as file, PROOF.open(encoding="utf-8-sig", newline="") as proof:
+        return solved(list(csv.DictReader(file)), list(csv.DictReader(proof)))
+
+
+def solved(rows, proof):
+    """The same comparisons, with the value of a solved run with the paired bars for the interval that had the highest one. Never below the value of the other runs."""
+    fields, out = {"Whole wall section at 345 MPa": ("wall_345", "wall_place", ""), "Concrete cover of a beam": ("beam_cover", "beam", "beam ")}, []
+    for r in rows:
+        value, place, word = fields.get(r["name"], ("", "", ""))
+        run = next((p for p in proof if value and p["bars"] == "paired" and r["where"].startswith(f"{p['layout']} {p['event']} {p['direction']},")), None)
+        if run:
+            r = dict(r, paired=max(run[value], r["paired"], key=float),
+                     paired_basis=f"solved in {run['layout']} {run['event']} {run['direction']}, {word}{run[place].split('@')[0]}: {float(run[value]):.3f}. Other runs {r['paired']}, {r['paired_basis']}")
+        out.append(r)
+    return out
 
 
 def reading_rows(rows):

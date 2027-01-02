@@ -111,7 +111,8 @@ def test_extension_transfers_and_open_connections(tables):
 def test_additions_stay_distinct(tables):
     pending = {r["Run"]: r for r in tables["Decision"] if r["Decision"] == "Reviewed window · open"}
     later = tables.get("Later screens", [])
-    assert set(pending) == {r["Run"] for r in later}
+    waiting = {r["Run"] for r in tables["Decision"] if r["Decision"] == "Awaiting saved review"}      # runs published after the last review
+    assert set(pending) and set(pending) <= {r["Run"] for r in later} <= set(pending) | waiting
     assert not set(pending).intersection(r["Run"] for r in tables["Action checks"])
     for run, d in pending.items():
         items = [r for r in later if r["Run"] == run]

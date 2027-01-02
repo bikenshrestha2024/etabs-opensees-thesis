@@ -4,7 +4,7 @@
 
 Rules and words come from ``check_sources.READINGS``. The values of the 49 intervals of the member review come from its published tables, the others from
 ``Sections.csv`` and ``Checks.csv``. The whole wall is calculated again with the second bars at the forces that every run saved, with the same function.
-The beam cover is an estimate at the recorded curvature. A solved run replaces both as soon as it is there, see ``proof_runs.py``.
+The beam cover is an estimate at the recorded curvature. Solved runs stand in ``Proof.csv``, see ``proof_read.py``, and ``size_report.solved`` shows them in the reports.
 [REF docs/validation/20270102_PAIR_BARS/README.md] [REF docs/source/components/validation/check_sources.py.md]
 """
 from concurrent.futures import ProcessPoolExecutor

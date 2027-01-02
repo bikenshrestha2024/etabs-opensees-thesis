@@ -1,7 +1,7 @@
 """Compare published, schedule-matched windows only. No solver or queue imports.
 
 [REF docs/source/components/ui/matched62.py.md]
-[REF NBC105-2025 §§5.5.3 and 9.3]
+[REF NBC105-2025 main code §5.5.3, printed p. 37; §9.3, printed pp. 45–48]
 """
 from collections import defaultdict
 import csv

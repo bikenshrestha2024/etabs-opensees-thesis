@@ -108,7 +108,7 @@ None.
 | `ground_acceleration` | 86 | 3 | yes | OpenSees documentation | 0 |
 | `headless_run_tab` | 210 | 8 | yes | - | 8 |
 | `joint_shear` | 67 | 4 | yes | NBC105-2025 | 3 |
-| `layout_effects` | 227 | 15 | yes | NBC105-2025 | 14 |
+| `layout_effects` | 239 | 15 | yes | NBC105-2025 | 14 |
 | `literature_demo` | 355 | 10 | yes | OpenSees documentation | 3 |
 | `literature_materials` | 41 | 3 | yes | OpenSees documentation, PEER 2015/12, R01 | 1 |
 | `lot_comparison` | 1446 | 6 | yes | - | 6 |

@@ -1,3 +1,4 @@
 layout,event,direction,bars,wall_345,wall_place,wall_at_s,wall_N_kN,wall_M_kNm,wall_379,beam_cover,beam,beam_element,pull,pull_beam,plate_alone
 M5,Northridge,XY,latest,1.05748,X12_Z0-2.5_X16-18@0,4.76,-40701.3,-10263.6,0.98215,0.8041,287,100395,1.10919,721,1.21644
+M5,Northridge,XY,paired,0.96238,X12_Z0-2.5_X16-18@0,4.76,-42670.8,-10799.4,0.93174,0.73777,303,100459,1.10908,721,1.1976
 M1,Northridge,XY,latest,1.00974,X12_Z0-2.5_X16-18@0,4.8,-38453.1,-10150.2,0.93788,1.06897,321,100531,1.09088,846,1.12843

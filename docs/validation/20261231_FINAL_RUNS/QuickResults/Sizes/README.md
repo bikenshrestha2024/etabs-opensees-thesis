@@ -110,13 +110,13 @@ Whole wall section: axial force and bending of one moment on concrete, confined 
 
 ## Comparisons above 1 and what decides
 
-Highest values of 2 January 2027. Project checks and independent references answer different questions. Confirm load transfer before acceptance. The paired bars add a second vertical bar beside the first seven at both ends of every X wall pier, and Ø36 bars in four beams of storey 13. Values with the paired bars are calculated from saved runs with other bars. Solved runs with these bars replace them.
+Highest values of 2 January 2027. Project checks and independent references answer different questions. Confirm load transfer before acceptance. The paired bars add a second vertical bar beside the first seven at both ends of every X wall pier, and Ø36 bars in four beams of storey 13. Values with the paired bars are calculated from saved runs with other bars. A solved run of the interval with the highest value replaces it, and the basis says so.
 
 | Comparison | Highest | Run and member | Clause and page | Decided by | Its highest | With the paired bars |
 | --- | --- | --- | --- | --- | --- | --- |
 | Shear in the net concrete of a wall | 1.705 | M3 Gorkha XY, X6_Z20-22.5_X10-14 | NBC 105:2025 Annex A §5.2, pp. 76–77. AISC 341-22 §§H6.5b–c and H6.6. ASCE 7-22 §16.4.2.1 | Shear of one pier on its steel plate | 0.85 | not changed |
 | Steel plate alone, N, M and V | 1.216 | M5 Northridge XY | ANSI/AISC 341-22 Commentary §H6.3a, p. 9.1-399, and Table A3.2, p. 9.1-6 | Strain of the steel plate | 0.41 | not changed |
-| Whole wall section at 345 MPa | 1.057 | M5 Northridge XY, X12_Z0-2.5_X16-18 | ACI 318-25 §A.7.2.2(d), p. 624 | Concrete strain, limit 0.005 | 0.41 | 0.94 |
+| Whole wall section at 345 MPa | 1.057 | M5 Northridge XY, X12_Z0-2.5_X16-18 | ACI 318-25 §A.7.2.2(d), p. 624 | Concrete strain, limit 0.005 | 0.41 | 0.96 |
 | Coupling beam, shear with pull | 1.168 | M5 Northridge YX, beam 722 | ACI 318-25 §A.7.2.2(b) and (e), p. 624, and §R18.10.7, p. 364 | Rotation | 0.41 | not changed |
 | Concrete cover of a beam | 1.069 | M1 Northridge XY, beam 321 | ACI 318-25 §A.7.2.2(a), p. 624; NBC 105:2025 main code §9.3.3.2, p. 48 | Concrete strain inside the stirrups | 0.46 | 0.94 |
 

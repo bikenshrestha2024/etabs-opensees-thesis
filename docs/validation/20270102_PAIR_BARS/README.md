@@ -1,8 +1,8 @@
 # Paired bars: door bars in the X walls and stronger beams above the braces
 
-2 January 2027. [pair_bars.py](pair_bars.py) · [Tables](Tables) · [Values and deciding checks](Tables/Readings.csv) · [readings.py](readings.py) · [Test](../../../tests/test_pair_bars.py)
+2 January 2027, solved run of M5 added on 3 January. [pair_bars.py](pair_bars.py) · [Tables](Tables) · [Values and deciding checks](Tables/Readings.csv) · [readings.py](readings.py) · [Test](../../../tests/test_pair_bars.py)
 
-The initial 49-window study identified five comparisons above one. The [55-window audit](../20270102_FORM46/README.md) keeps their project screens separate from design verification. Paired estimates reuse saved demands. No Paired run contributes to this edition.
+The initial 49-window study identified five comparisons above one. The [55-window audit](../20270102_FORM46/README.md) keeps their project screens separate from design verification. Paired estimates reuse saved demands. Since 3 January 2027 one solved Paired run stands beside them, M5 Northridge XY in [Proof.csv](Tables/Proof.csv).
 
 ## The five values
 
@@ -10,11 +10,23 @@ The initial 49-window study identified five comparisons above one. The [55-windo
 | --- | ---: | --- | --- | ---: | --- |
 | Shear in the net concrete of a wall | 1.705 | NBC 105:2025 Annex A §5.2, pp. 76–77 | none, bars have no part in this limit | 1.705 | 1.3 × full shear / plate strength, 0.853 |
 | Steel plate alone, N, M and V | 1.216 | AISC 341-22 Commentary §H6.3a, p. 9.1-399 | none | 1.216 | strain 0.407 and allocated shear 0.310. Interaction and anchorage remain open |
-| Whole wall section, plate at 345 MPa | 1.057 | ACI 318-25 §A.7.2.2(d), p. 624 | second vertical bars at both ends of every X wall pier | **0.943** at the saved forces | strains of steel and concrete, 0.412 |
+| Whole wall section, plate at 345 MPa | 1.057 | ACI 318-25 §A.7.2.2(d), p. 624 | second vertical bars at both ends of every X wall pier | **0.962** solved in M5 Northridge XY. Other runs at most 0.943, calculated at the saved forces | strains of steel and concrete, 0.412 |
 | Coupling beam, shear with pull | 1.168 | ACI 318-25 §A.7.2.2(b), (e), p. 624 | none, straight bars may not be added to the diagonals, §R18.10.7, p. 364 | 1.168 | rotation, 0.406 |
 | Concrete cover of a beam | 1.069 | ACI 318-25 §A.7.2.2(a), p. 624 | 8Ø36 top and bottom in four beams of storey 13 | about **0.94** at the recorded curvature | confined core, 0.465 |
 
-The values with the new bars are calculated from runs that had other bars. They are no solved runs. Two runs with the new bars solve the same intervals again, M5 and M1 Northridge XY, started by [proof_runs.py](proof_runs.py). Their values come into this table when they are finished.
+Two runs with the new bars solve finished intervals again, M5 and M1 Northridge XY, started by [proof_runs.py](proof_runs.py). M5 is finished. M1 starts when 5 GB of memory are free. Values without the word solved are calculated from runs that had other bars.
+
+### Solved run M5 Northridge XY
+
+| Value | Line bars, solved | Paired bars, calculated before | Paired bars, solved |
+| --- | ---: | ---: | ---: |
+| Whole wall section, plate at 345 MPa | 1.057 | 0.939 | **0.962** |
+| Whole wall section, plate at 379.5 MPa | 0.982 | | 0.932 |
+| Cover of the beams | 0.804 | | 0.738 |
+| Steel plate alone | 1.216 | 1.216 | 1.198 |
+| Coupling beam, shear with pull | 1.109 | 1.109 | 1.109 |
+
+Every value is the highest of the whole run. The solved wall value is 2.5 % above the calculated one. The second bars make the pier stiffer, so it takes more of the load: axial tension 42,671 kN after 40,701 kN and bending 10,799 kN·m after 10,264 kN·m, at the same moment of 4.76 s. The highest calculated value of the other runs, 0.943 in M5 Northridge YX, would be about 0.967 with the same rise. That is an estimate and no solved run. [proof_read.py](proof_read.py) reads the values with the functions of the other reports.
 
 ### Net concrete of a wall
 
@@ -58,7 +70,8 @@ Three beam ends came above 1. Cover that spalls is no failed beam, because the c
 | Gravity, ESM and MRSM, M0 to M6 | every ratio at most 0.979. In bending the X walls of M1 drop from 0.75 to 0.66 under ESM. The horizontal bars stay at 0.897 |
 | The seven nonlinear models against the tables | 238 frame sections, 3,200 wall and plate parts and 100 coupling hinges agree in each |
 | Whole wall at the saved forces | 0 of 53 runs above 1, before 5 |
-| Proof runs M5 and M1 Northridge XY | not finished |
+| Proof run M5 Northridge XY | finished, whole wall 0.962 |
+| Proof run M1 Northridge XY | waits for free memory |
 
 The **Paired** schedule applies to the queued Kobe, Landers, Gorkha, Loma Prieta and Kocaeli runs and the three remaining Hector Mine XY part 2 jobs (M4–M6). M0–M3 of that interval had started with **Line bars** before the switch. All other Hector Mine intervals retain Line bars. Compare results within a schedule. In particular, an M3 to M4 difference for XY part 2 includes a change of reinforcement.
 

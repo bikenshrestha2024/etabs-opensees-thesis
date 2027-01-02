@@ -194,7 +194,7 @@ def test_the_reports_say_what_decides_when_a_comparison_stands_above_one():
     assert all(float(r["highest"]) > 1 > float(r["decides_use"]) for r in rows)
     assert all((r["compares"], r["clause"], r["why"]) == (s.compares, s.clause, s.why) for r, s in zip(rows, check_sources.READINGS))
     wall = rows[2]
-    assert float(wall["paired"]) < 1 and "calculated at the saved forces" in wall["paired_basis"]      # not a solved run, and the table says so
+    assert float(wall["paired"]) < 1 and wall["paired_basis"].startswith("solved in M5 Northridge XY") and "calculated at the saved forces" in wall["paired_basis"]   # one solved run, the others say so
     lines = size_report.reading_rows(rows)
     assert len(lines) == 5 and all(len(line) == len(size_report.READING_HEADS) for line in lines)
 
@@ -228,3 +228,21 @@ def test_only_the_bars_differ_between_the_present_and_the_new_runs():
     assert {r["layout"] for r in rows} == {f"M{k}" for k in range(7)} and len(rows) > 150
     for r in rows:
         assert (r["latest"] == r["paired"]) == (r["item"] != "Bars"), (r["layout"], r["item"])
+
+
+def test_a_solved_run_takes_the_place_of_the_calculated_value():
+    """It counts for the run that had the highest value, and a run with the former bars is no proof. The table of the estimates stays as it is. [REF docs/validation/20270102_PAIR_BARS/README.md]"""
+    import sys
+
+    sys.path.insert(0, str(ROOT / "docs/validation/20261231_FINAL_RUNS"))
+    import size_report
+
+    before = rows(HERE / "Tables/Readings.csv")
+    row = dict(layout="M5", event="Northridge", direction="XY", bars="paired", wall_345="0.96238", wall_place="pier C@0", beam_cover="0.7", beam="303")
+    assert size_report.solved(before, []) == before and size_report.solved(before, [dict(row, bars="latest")]) == before
+    after = size_report.solved(before, [row])
+    assert after[2]["paired"] == "0.96238" and after[2]["paired_basis"] == "solved in M5 Northridge XY, pier C: 0.962. Other runs 0.943, " + before[2]["paired_basis"]
+    assert after[4] == before[4]                                                 # the highest cover strain is in M1, which this run does not solve
+    cover = size_report.solved(before, [dict(row, layout="M1")])
+    assert cover[4]["paired"] == before[4]["paired"] and cover[4]["paired_basis"].startswith("solved in M1 Northridge XY, beam 303: 0.700. Other runs 0.935, ") and cover[2] == before[2]
+    assert size_report.solved(before, [dict(row, wall_345="0.5")])[2]["paired"] == before[2]["paired"]       # never below the value of the other runs

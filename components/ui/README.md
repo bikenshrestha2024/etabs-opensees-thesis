@@ -109,6 +109,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 - [response_curves.py](response_curves.py) · [Guide](../../docs/source/components/ui/response_curves.py.md) — Every curve and value of one nonlinear run, and the list of results that codes and papers ask for.
 - [table_filters.py](table_filters.py) · [Guide](../../docs/source/components/ui/table_filters.py.md) — The filters above the tables of the run form.
 - [member_drawings.py](member_drawings.py) · [Guide](../../docs/source/components/ui/member_drawings.py.md) — Section, side view, 3D bars, stress and strain and hysteresis of a member.
+- [matched62.py](matched62.py) · [Guide](../../docs/source/components/ui/matched62.py.md) — Independent check of the M0 to M6 comparison in Forms 46 and 47: matched windows, larger direction and weights of the goals.
 - [member_ifc.py](member_ifc.py) · [Guide](../../docs/source/components/ui/member_ifc.py.md) — Strengths, cover and bars as properties in the Revit files.
 - [trial_review.py](trial_review.py) — Member screens, references and concurrent sampled column results matched to the selected trial.
 - [trial_sizes.py](trial_sizes.py) — Saved model sections and reinforcement for each trial, with storey filters and side-by-side comparisons.
