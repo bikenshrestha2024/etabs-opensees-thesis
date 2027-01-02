@@ -42,15 +42,9 @@ def test_recorded_and_plotted_loops_follow_verified_620_start(monkeypatch, sched
     monkeypatch.setattr(report, "installed", lambda *args: (schedule, section, core))
     monkeypatch.setattr(report, "finished", lambda outputs: [RUN])
     monkeypatch.setattr(report, "_run_inputs", lambda run: (run["root"], dict(schedule=schedule)))
-    monkeypatch.setattr(report.details, "FAMILIES", ("Beam",))
-
-    class Histories:
-        def group(self, name):
-            return ["620"], ["KY_I", "slip_m"], np.ones((2, 1, 2))
-
-    monkeypatch.setattr(report, "SavedHistories", lambda place: Histories())
-    loop = dict(x=np.arange(2), y=np.arange(2), scale=1, xlabel="Curvature", ylabel="Moment", where="start zone")
-    monkeypatch.setattr(report.member_loops, "read", lambda place, m, z, run: dict(loop) if z == "START" else None)
+    loop = dict(x=np.arange(2), y=np.arange(2), scale=1, xlabel="Curvature", ylabel="Moment", where="start zone",
+                axis="Y", source="Member_History.f32", samples=2)
+    monkeypatch.setattr(report, "measured", lambda *args: ([], {"Beam": (member, "START", loop)}, []))
     (row,), made = report.recorded(None)
     assert row["schedule"] == made[row["run"], "Beam"][2]["schedule"] == schedule
     assert row["top"] == row["bottom"] == bars
@@ -59,3 +53,68 @@ def test_recorded_and_plotted_loops_follow_verified_620_start(monkeypatch, sched
     monkeypatch.setattr(report, "installed", lambda *args: (schedule, dict(section, id="different"), core))
     with pytest.raises(ValueError, match="no matching"):
         report._frame_record(RUN, member, "START", schedule)
+
+
+def test_clock_rejects_shift_and_duplicate():
+    t = np.arange(4.)
+    with pytest.raises(ValueError, match="mismatch"):
+        report.verify_curves.clock(t + .001, t, "force")
+    with pytest.raises(ValueError, match="Bad clock"):
+        report.verify_curves.clock(t, np.array([0., 1., 1., 2.]), "samples")
+
+
+def test_export_requires_local_history(tmp_path):
+    with pytest.raises(ValueError, match="Missing local"):
+        report.measured(RUN, tmp_path, {})
+
+
+def test_maxwell_terminal_movement_is_signed_and_includes_spring():
+    time = np.arange(3.)
+    force = np.array([0., -5200., 0.])
+    travel = np.array([0., -.5, -1.]) + force / 362478.46104403114
+    metrics = report.verify_curves.maxwell(time, travel, force, np.zeros(3))
+    assert metrics["error_mm"] < 1e-9 and metrics["work_kJ"] == pytest.approx(2600)
+    assert metrics["inferred_speed"] == 1 and metrics["piston_mm"] == 1000
+
+
+def test_only_comparable_curves_are_overlaid(monkeypatch):
+    monkeypatch.setattr(report, "finished", lambda _: [RUN])
+    monkeypatch.setattr(report, "_run_inputs", lambda _: (RUN["root"], {"schedule": "latest"}))
+    monkeypatch.setattr(report, "_frame_record", lambda *args: {"section": "verified"})
+    loop = dict(x=np.arange(2), y=np.arange(2), scale=1., xlabel="Strain", ylabel="Wall end, concrete and bars (MPa)",
+                axis="Z", where="end", source="Member_History.f32", samples=2)
+    chosen = {kind: (dict(member="1", storey=1), "START", dict(loop)) for kind in ("Column", "Shear wall")}
+    monkeypatch.setattr(report, "measured", lambda *args: ([], chosen, []))
+    rows, _ = report.recorded(None)
+    assert len(rows) == 2 and all(row["calculated"] is None for row in rows)
+    assert rows[1]["force"].endswith("(MPa)")
+
+
+def test_all_calculated_laws_and_cutoffs():
+    c = report.details.curves()
+    assert len(report.verify_curves.references(c)) == 2*len(c["laws"]) + len(c["loops"]) + 4
+    sections = dict(c["sections"])
+    key = next(iter(sections))
+    sections[key] = dict(sections[key], ecu=sections[key]["ecc"])
+    with pytest.raises(ValueError, match="Core peak or limit"):
+        report.verify_curves.references(dict(c, sections=sections))
+
+
+def test_summary_requires_same_record_and_signed_peaks(monkeypatch):
+    from components.ui import size_results
+
+    run = dict(RUN, name="job")
+    monkeypatch.setattr(report, "finished", lambda _: [run])
+    row = dict(run="job", layout="M0", event="Chi-Chi", direction="YX", part="1", bars="new",
+               top_X_mm="1", top_Y_mm="2", base_shear_X_kN="4", base_shear_Y_kN="5")
+    data = dict(Response=[row], Checks=[])
+    monkeypatch.setattr(size_results, "read", lambda _: data)
+    coverage = [dict(run=report.label(run), schedule="latest", X_roof=-1., Y_roof=2., X_shear=-4.4, Y_shear=5.)]
+    report.compare_summary(Path("saved"), coverage)
+    assert coverage[0]["crosscheck"] == "Matched"
+    row["top_X_mm"] = "1.1"
+    with pytest.raises(ValueError, match="peak mismatch"):
+        report.compare_summary(Path("saved"), coverage)
+    row["direction"] = "XY"
+    with pytest.raises(ValueError, match="identity mismatch"):
+        report.compare_summary(Path("saved"), coverage)

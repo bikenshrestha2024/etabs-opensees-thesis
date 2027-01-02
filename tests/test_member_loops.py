@@ -54,6 +54,8 @@ def test_a_beam_zone_takes_its_own_widest_end(run):
     assert loop["scale"] * max(loop["x"]) == pytest.approx(20, rel=1e-3) and max(loop["y"]) == pytest.approx(3000, rel=1e-3)
     start = member_loops.read(run, beam, "START", "M5 Test YX")
     assert max(start["y"]) == pytest.approx(900, rel=1e-3) and np.dot(start["x"], start["y"]) > 0
+    assert start["axis"] == "Y" and start["end"] == "I" and np.allclose(start["time_s"], TIME)
+    assert member_loops.read(run, beam, "missing zone") is None
 
 
 def test_a_column_takes_the_wider_direction(run):
@@ -64,6 +66,10 @@ def test_a_column_takes_the_wider_direction(run):
     _save(run, {"COLUMN": ([column["member"]], FRAME, data)})
     loop = member_loops.read(run, column)
     assert max(loop["y"]) == pytest.approx(8000, rel=1e-3) and "lower end" in loop["where"]
+    assert loop["axis"] == "Z" and loop["samples"] == 41
+    data[2, 0, FRAME.index("MZ_I")] = np.nan
+    _save(run, {"COLUMN": ([column["member"]], FRAME, data)})
+    assert member_loops.read(run, column) is None
 
 
 def test_a_coupling_beam_is_found_by_its_object(run):
@@ -73,6 +79,22 @@ def test_a_coupling_beam_is_found_by_its_object(run):
     _save(run, {"COUPLING BEAM": ([name], ["V_kN", "slip_m"], data)})
     loop = member_loops.read(run, beam)
     assert loop["scale"] * max(loop["x"]) == pytest.approx(10, rel=1e-3) and max(loop["y"]) == pytest.approx(4000, rel=1e-3) and loop["ylabel"] == "Shear (kN)"
+    assert loop["source"] == "Member_History.f32" and loop["samples"] == len(TIME)
+    t = np.linspace(0, 1, 81)
+    shear = 4000 * np.sin(4 * np.pi * t)
+    shear[1] = -5099.5
+    path = run / "Coupling_Beam_History.csv"
+    with path.open("w", newline="") as file:
+        writer = csv.writer(file)
+        writer.writerow(["time_s", f"L{name}_V_kN", f"L{name}_slip_m"])
+        writer.writerows(zip(t, shear, .01 * np.sin(4 * np.pi * t)))
+    loop = member_loops.read(run, beam)
+    assert loop["source"] == path.name and loop["samples"] == 81
+    assert loop["time_s"][1] == t[1] and loop["y"][1] == -5099.5 and loop["x"][1] > 0
+    assert member_loops._from_histories(member_histories.SavedHistories(run), beam)["samples"] == 41
+    with path.open("a", newline="") as file:
+        csv.writer(file).writerow([t[-1], 10, 10])
+    assert member_loops.read(run, beam) is None  # never hide a malformed accepted-step file
 
 
 def test_a_wall_takes_the_end_with_the_largest_strain_range(run):
@@ -87,6 +109,10 @@ def test_a_wall_takes_the_end_with_the_largest_strain_range(run):
     loop = member_loops.read(run, wall)
     assert loop["scale"] * max(loop["x"]) == pytest.approx(.2, rel=1e-3) and max(loop["y"]) == pytest.approx(30, rel=1e-3)
     assert loop["ylabel"] == "Wall end, concrete and bars (MPa)"
+    assert loop["shell_index"] == "2" and loop["end"] == "last"
+    history = member_histories.SavedHistories(run)
+    assert member_loops._widest_wall(history, zones["panels"][1:]) == wall["member"]
+    assert np.array_equal(member_loops._from_histories(history, wall, panels=zones["panels"])["y"], loop["y"])
 
 
 def test_braces_and_dampers_come_from_their_own_files(run):
@@ -104,6 +130,10 @@ def test_braces_and_dampers_come_from_their_own_files(run):
             writer.writerows([(t, 1, "0", 9, 9), (t, 2, damper["member"], .02 * w, 1500 * w)])
     loop = member_loops.read(run, damper)
     assert len(loop["x"]) == len(TIME) and loop["scale"] * max(loop["x"]) == pytest.approx(20) and max(loop["y"]) == pytest.approx(1500)
+    assert loop["tag"] == "2" and loop["source"] == "Device_Accepted_Step_History.csv"
+    with (run / "Device_Accepted_Step_History.csv").open("a", newline="") as file:
+        csv.writer(file).writerow((TIME[-1], 2, damper["member"], .02, 1500))
+    assert member_loops.read(run, damper) is None
 
 
 def test_a_missing_file_gives_no_loop(run):

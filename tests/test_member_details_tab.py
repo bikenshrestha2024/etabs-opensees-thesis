@@ -110,6 +110,34 @@ def test_table_distinguishes_frame_core_wall_ends_and_coupling_hinge():
     assert "Confined strength inside the hoops" not in coupling
 
 
+def test_recorded_table_has_source_location_axis_and_signed_sample_extrema():
+    recorded = dict(x=[.001, -.002, .003], y=[20., -30., 50.], xlabel="Local Z curvature (1/km)",
+                    ylabel="Moment (kN·m)", scale=1000, axis="Z", where="lower end, I, local Z",
+                    axial_kN=(-908., -902.), tag=801, time_s=[0., .25, .5], samples=3,
+                    source="Member_History.f32", run="M0 Test XY")
+    text = " ".join(" ".join(row) for row in mdt._recorded_rows(recorded))
+    for item in ("Member_History.f32", "3 samples", "lower end", "801", "Local Z", "1/km", "kN·m",
+                 "-2 at 0.25", "-30 at 0.25", "50 at 0.5", "-908", "tension positive"):
+        assert item in text
+
+
+def test_wall_distinguishes_assigned_law_from_drawn_hoops(monkeypatch):
+    wall = details.members("M5", "Shear wall", 1)[0]
+    run = dict(layout="M5", event="Test", orientation="XY", part=1)
+    for match in (True, False):
+        monkeypatch.setattr(mdt, "_wall_match", lambda *_: match)
+        _, rows, attrs = mdt.property_rows(wall, "START", run)
+        text = " ".join(" ".join(row) for row in rows)
+        assert "two-hoop" in text and ("Assigned wall end law" in text) == match
+        assert attrs["wall_assignment"] == ("Assigned" if match else "Reference")
+
+
+def test_damper_table_names_velocity_and_design_target():
+    damper = details.members("M2", "Damper", 13)[0]
+    text = " ".join(" ".join(row) for row in mdt.property_rows(damper, "START", None)[1])
+    assert "sign(v)" in text and "dashpot" in text and "target" in text and "Rated force" not in text
+
+
 def test_every_family_can_be_chosen_and_shows_its_strengths(tab):
     tab.open()
     assert tuple(tab.boxes["Type"]["values"]) == details.FAMILIES and {"Steel brace", "Damper"} < set(details.FAMILIES)      # also in M0, which has neither

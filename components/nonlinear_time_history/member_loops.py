@@ -1,6 +1,6 @@
 """Recorded loop of one member of a finished run: bending, shear, wall strain, brace or damper.
 
-Reads the files of the run and changes nothing. The drawings of ``components.ui.member_drawings`` lay these loops over the calculated ones.
+Reads the files of the run and changes nothing. Only comparable calculated and recorded responses share axes.
 
 [REF docs/source/components/nonlinear_time_history/member_loops.py.md]
 """
@@ -40,55 +40,141 @@ def pieces(member):
 
 
 def _bending(data, channels, pick, axes):
-    """Curvature and moment of the end with the widest curvature range. End forces at I act against the force in the section."""
-    best = max(((np.ptp(data[:, k, channels.index(f"K{a}_{e}")]), k, a, e) for k in pick for a in axes for e in "IJ"))
-    _, k, a, e = best
-    return data[:, k, channels.index(f"K{a}_{e}")], (-1 if e == "I" else 1) * data[:, k, channels.index(f"M{a}_{e}")], a, e
+    """Choose one axis and one element end by the sampled curvature range."""
+    _, k, axis, end = max((np.ptp(data[:, k, channels.index(f"K{a}_{e}")]), k, a, e)
+                          for k in pick for a in axes for e in "IJ")
+    # The local force at I acts against the section moment. Keep both coordinates at the same end.
+    return k, axis, end
 
 
-def _table(path, keep=None):
-    with Path(path).open(encoding="utf-8-sig", newline="") as file:
-        return [r for r in csv.DictReader(file) if keep is None or keep(r)]
+def _trace(times, x, y, *, run, source, tag=None, **labels):
+    """Keep the sampled order and native values. Copy only the selected trace out of the memory map."""
+    t, u, v = (np.array(values, dtype=float, copy=True) for values in (times, x, y))
+    if (len(t) < 2 or t.ndim != 1 or t.shape != u.shape or t.shape != v.shape
+            or not np.isfinite((t, u, v)).all() or not np.all(np.diff(t) > 0)):
+        raise ValueError("The recorded times and response channels must be finite, paired and in increasing time.")
+    return dict(x=u, y=v, run=run, source=source, tag=tag, time_s=t, samples=len(t), **labels)
 
 
-def _read(place, member, zone):
+def _wall_pick(histories, panels, pier=None):
+    names, channels, data = histories.group("WALL")
+    panel_map = {str(p["shell_index"]): p["pier_id"] for p in panels}
+    if len(panel_map) != len(panels) or len(set(names)) != len(names):
+        raise ValueError("Ambiguous boundary shell.")
+    own = {k for k, owner in panel_map.items() if pier is None or pier == owner}
+    if not own or not own.issubset(names):
+        raise ValueError("Missing wall boundary history.")
+    ids = np.array([i for i, name in enumerate(names) if name in own])
+    spans = np.stack([np.ptp(data[:, ids, channels.index(f"{side}_vertical_strain")], axis=0)
+                      for side in ("first", "last")])
+    if not np.isfinite(spans).all():
+        raise ValueError("Invalid wall history.")
+    j, i = np.unravel_index(spans.argmax(), spans.shape)
+    k = int(ids[i])
+    return panel_map[names[k]], k, ("first", "last")[j]
+
+
+def _widest_wall(histories, panels):
+    """Pier ID for the widest sampled vertical strain range among the mapped boundary panels."""
+    return _wall_pick(histories, panels)[0]
+
+
+def _from_histories(histories, member, zone="START", panels=None, run=""):
+    """Extract a paired response from an already mapped Member_History file. Invalid evidence raises."""
     family, name = member["family"], member["member"]
+    category = "WALL" if family == "Shear wall" else family.upper()
+    names, channels, data = histories.group(category)
+    group, = [g for g in histories.index["groups"] if g["category"] == category]
+    tags = group.get("tags")
+    if len(set(channels)) != len(channels) or (tags is not None and len(tags) != len(names)):
+        raise ValueError("Inconsistent channel or element mapping.")
+
+    def selected(k, x, y, **details):
+        return _trace(histories.time, x, y, run=run, source="Member_History.f32", tag=tags[k] if tags else None, **details)
+
     if family in ("Beam", "Column"):
-        names, channels, data = SavedHistories(place).group(family.upper())
-        own = [k for k, n in enumerate(names) if n == name]
+        own = [i for i, n in enumerate(names) if n == name]
         if family == "Beam":
             zones = pieces(member)
-            own = [own[k] for k in zones.get(zone) or zones["START"]]
-        x, y, axis, end = _bending(data, channels, own, "Y" if family == "Beam" else "YZ")
-        where = f"{zone.lower()} zone" if family == "Beam" else f"{'lower' if end == 'I' else 'upper'} end, bending about its {axis.lower()} axis"
-        return dict(x=x, y=y, scale=1e3, xlabel="Curvature (1/km), top in tension positive" if family == "Beam" else "Curvature (1/km)", ylabel="Moment (kN·m)", where=where)
+            if len(own) != sum(map(len, zones.values())):
+                raise ValueError("Incomplete beam mapping.")
+            own = [own[i] for i in zones[zone]]
+        elif len(own) != 1:
+            raise ValueError("Ambiguous column history.")
+        k, axis, end = _bending(data, channels, own, "Y" if family == "Beam" else "YZ")
+        x = data[:, k, channels.index(f"K{axis}_{end}")]
+        y = (-1 if end == "I" else 1) * data[:, k, channels.index(f"M{axis}_{end}")]
+        axial = data[:, k, channels.index("N")]
+        if not np.isfinite(axial).all():
+            raise ValueError("Invalid frame axial history.")
+        where = f"{zone.lower()} zone" if family == "Beam" else ("lower end" if end == "I" else "upper end")
+        return selected(k, x, y, axis=axis, end=end, scale=1e3, xlabel=f"Local {axis} curvature (1/km)",
+                        ylabel="Moment (kN·m)", where=f"{where}, {end}, local {axis}",
+                        axial_kN=(float(axial.min()), float(axial.max())))
     if family == "Coupling beam":
-        names, channels, data = SavedHistories(place).group("COUPLING BEAM")
-        k = names.index(member["source"].split()[-1])
-        return dict(x=data[:, k, channels.index("slip_m")], y=data[:, k, channels.index("V_kN")], scale=1e3, xlabel="Slip at midspan (mm)", ylabel="Shear (kN)", where="shear hinge")
+        obj = member["source"].split()[-1]
+        if names.count(obj) != 1:
+            raise ValueError("Missing or duplicated coupling hinge.")
+        k = names.index(obj)
+        return selected(k, data[:, k, channels.index("slip_m")], data[:, k, channels.index("V_kN")],
+                        scale=1e3, xlabel="Slip at midspan (mm)", ylabel="Shear (kN)", where=f"shear hinge {obj}")
     if family == "Shear wall":
-        zones = json.loads((place.parents[1] / "Wall_Boundary_Zones.json").read_text(encoding="utf-8"))["panels"]
-        names, channels, data = SavedHistories(place).group("WALL")
-        own = {str(p["shell_index"]) for p in zones if p["pier_id"] == name}
-        _, k, side = max((np.ptp(data[:, k, channels.index(f"{s}_vertical_strain")]), k, s) for k, n in enumerate(names) if n in own for s in ("first", "last"))
-        return dict(x=data[:, k, channels.index(f"{side}_vertical_strain")], y=data[:, k, channels.index(f"{side}_vertical_stress")] / 1e3, scale=100., xlabel="Strain (%), tension positive",
-                    ylabel="Wall end, concrete and bars (MPa)", where="edge with the largest strain range")
-    if family == "Steel brace":
-        rows = _table(place / "Brace_History.csv")
-        x, y = (np.array([float(r[f"B{name}_{k}"]) for r in rows]) for k in ("extension_m", "N_kN"))
-        return dict(x=x, y=y, scale=1e3, xlabel="Extension (mm)", ylabel="Axial force (kN), tension positive", where="whole brace")
-    rows = _table(place / "Device_Accepted_Step_History.csv", lambda r: r["source_frame"] == name)
-    x, y = (np.array([float(r[k]) for r in rows]) for k in ("relative_displacement_m", "signed_force_kN"))
-    return dict(x=x, y=y, scale=1e3, xlabel="Movement (mm)", ylabel="Force (kN)", where="whole damper") if rows else None
+        _, k, side = _wall_pick(histories, panels, name)
+        return selected(k, data[:, k, channels.index(f"{side}_vertical_strain")],
+                        data[:, k, channels.index(f"{side}_vertical_stress")] / 1e3,
+                        scale=100., xlabel="Vertical strain (%), tension positive", shell_index=names[k], end=side,
+                        ylabel="Wall end, concrete and bars (MPa)", where=f"shell {names[k]}, {side} RC panel")
+    raise ValueError("No sampled response for this family.")
+
+
+def _accepted(path, run, x, y, frame=None, **labels):
+    """Select only the requested columns from the wide accepted-step files or one damper's rows."""
+    with path.open(encoding="utf-8-sig", newline="") as file:
+        reader = csv.reader(file)
+        headings = next(reader, [])
+        if not headings or len(headings) != len(set(headings)):
+            raise ValueError("Missing or duplicated recorder headings.")
+        it, ix, iy = map(headings.index, ("time_s", x, y))
+        owner = headings.index("source_frame") if frame is not None else None
+        element = headings.index("element_tag") if "element_tag" in headings else None
+        times, values, forces, tags = [], [], [], set()
+        for row in reader:
+            if len(row) != len(headings):
+                raise ValueError("Incomplete recorder row.")
+            if owner is not None and row[owner] != frame:
+                continue
+            times.append(float(row[it]))
+            values.append(float(row[ix]))
+            forces.append(float(row[iy]))
+            if element is not None:
+                tags.add(row[element])
+    if len(tags) > 1:
+        raise ValueError("Device tag changed during the record.")
+    return _trace(times, values, forces, run=run, source=path.name, tag=next(iter(tags), None), scale=1e3, **labels)
 
 
 def read(place, member, zone="START", run=""):
-    """Loop of a member as {x, y, scale, xlabel, ylabel, where, run}, or None when the run has no such record.
+    """Recorded pairs, times, source and location, or None for missing or invalid evidence.
 
     [REF docs/source/components/nonlinear_time_history/member_loops.py.md]
     """
     try:
-        found = _read(Path(place), member, zone)
-    except (OSError, KeyError, ValueError, IndexError):
+        place = Path(place)
+        family, name = member["family"], member["member"]
+        if family == "Coupling beam" and (place / "Coupling_Beam_History.csv").is_file():
+            obj = member["source"].split()[-1]
+            return _accepted(place / "Coupling_Beam_History.csv", run, f"L{obj}_slip_m", f"L{obj}_V_kN",
+                             xlabel="Slip at midspan (mm)", ylabel="Shear (kN)", where=f"shear hinge {obj}")
+        if family == "Steel brace":
+            return _accepted(place / "Brace_History.csv", run, f"B{name}_extension_m", f"B{name}_N_kN",
+                             xlabel="Extension (mm)", ylabel="Axial force (kN), tension positive", where="whole brace")
+        if family == "Damper":
+            return _accepted(place / "Device_Accepted_Step_History.csv", run, "relative_displacement_m",
+                             "signed_force_kN", frame=name, xlabel="Terminal movement (mm)",
+                             ylabel="Force (kN)", where="damper terminals")
+        panels = None
+        if family == "Shear wall":
+            panels = json.loads((place.parents[1] / "Wall_Boundary_Zones.json").read_text(encoding="utf-8"))["panels"]
+        return _from_histories(SavedHistories(place), member, zone, panels, run)
+    except (OSError, KeyError, ValueError, TypeError, IndexError, csv.Error):
         return None
-    return found and dict(found, x=np.array(found["x"], float), y=np.array(found["y"], float), run=run)

@@ -44,14 +44,19 @@ def test_the_kinds_of_concrete_strength_are_named_apart():
 
 
 def test_bars_and_hoops_come_from_the_published_tables():
-    """The new table for the drawings, the table of the running models for the comparison."""
+    """The latest table drives the drawings. The earlier schedule is a reference only."""
     beam = next(m for m in details.members("M0", "Beam") if m["member"] == "251")
     rows = details.rows(beam, "START")
     assert details.bar_text(details.running_section(beam)) == dict(top="3Ø40", bottom="3Ø40", side="6Ø16")
     assert details.bar_text(details.sections()[beam["start"]]) == dict(top="5Ø32", bottom="5Ø32", side="6Ø16")
-    assert value(rows, "Bars", "Top") == "5Ø32" and value(rows, "Bars", "In runs before 1 January 2027") == "earlier bars, top 3Ø40, bottom 3Ø40"
+    assert value(rows, "Bars", "Top") == "5Ø32" and value(rows, "Bars", "Earlier schedule") == "earlier bars, top 3Ø40, bottom 3Ø40"
     assert value(rows, "Hoops", "Size and spacing") == "Ø10 at 100 mm"
     assert value(rows, "Hoops", "Legs") == "5 across the width, 5 over the depth"
+    column = details.members("M0", "Column", 1)[0]
+    for member in (beam, column):
+        labels = [item for group, item, _ in details.rows(member) if group == "Bars"]
+        assert labels.count("Earlier schedule") == 1
+        assert all("January" not in item for item in labels)
 
 
 def test_six_legs_or_more_above_the_braces():
@@ -169,9 +174,11 @@ def test_a_small_earthquake_loop_is_shown_enlarged():
 
     member = details.members("M2", "Damper")[0]
     angle = [.1 * k for k in range(64)]
-    loop = dict(run="M2 Kobe XY", where="damper", xlabel="Stroke (mm)", ylabel="Force (kN)", x=[3 * math.cos(a) for a in angle], y=[900 * math.sin(a) for a in angle])
+    loop = dict(run="M2 Kobe XY", where="damper", xlabel="Terminal movement (mm)", ylabel="Force (kN)", x=[3 * math.cos(a) for a in angle], y=[900 * math.sin(a) for a in angle])
     ax, = member_drawings.figure(member, "M2", "Hysteresis", loop=loop).axes
     assert len(ax.child_axes) == 1 and len(ax.child_axes[0].lines[0].get_xdata()) == 64
-    assert [t.get_text() for t in ax.get_legend().get_texts()][:3] == ["Calculated, ±25 mm", "Calculated, ±50 mm", "Calculated, ±75 mm"]
+    assert [t.get_text() for t in ax.get_legend().get_texts()][:3] == [
+        f"Calculated sine, ±{amplitude} mm, 2.30 s" for amplitude in (25, 50, 75)
+    ]
     ax, = member_drawings.figure(member, "M2", "Hysteresis").axes
     assert not ax.child_axes

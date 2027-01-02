@@ -78,6 +78,36 @@ def installed(run, member, zone):
     return schedule, s, core
 
 
+@lru_cache(maxsize=2)
+def _wall_ledger(zones, model, digest, stamps):
+    """Assign the recorded end-panel material tags by pier, keeping web panels separate."""
+    ledger = json.loads(model.read_bytes())
+    if ledger["design_sha256"] != digest:
+        raise ValueError("Wall ledger belongs to a different design.")
+    tags = {r["panel_tag"]: r for r in ledger["layouts"] if r["kind"] == "WALL_END_ZONE"}
+    piers = {}
+    for panel in json.loads(zones.read_bytes())["panels"]:
+        ends = ledger["wall_edge_panels_by_shell"][str(panel["shell_index"])]
+        piers.setdefault(panel["pier_id"], set()).update(ends)
+    return tags, piers
+
+
+def _wall_match(run, member, law):
+    from components.ui import run_queue
+    from components.ui.trial_sizes import _stamp
+    try:
+        folder, identity, _ = run_queue._selection(run["root"], run)
+        zones = folder / "Wall_Boundary_Zones.json"
+        model = folder / "NONLINEAR_RC" / run["orientation"] / "Designed_Reinforcement_In_Model.json"
+        tags, piers = _wall_ledger(zones, model, identity["config"]["expected_reinforcement_sha256"],
+                                   (_stamp(zones), _stamp(model)))
+        tag, = piers[member["member"]]
+        return all(math.isclose(tags[tag][k], law[q], rel_tol=1e-6)
+                   for k, q in (("fcc_MPa", "fcc"), ("eps_cc", "ecc"), ("eps_cu", "ecu")))
+    except (OSError, KeyError, IndexError, ValueError, TypeError, AttributeError):
+        return False
+
+
 def property_rows(member, zone, run):
     """Return the displayed schedule and all table values. [REF docs/source/components/ui/member_details_tab.py.md]"""
     rows = details.rows(member, zone)
@@ -117,11 +147,30 @@ def property_rows(member, zone, run):
     display = []
     family = member["family"]
     law = None
+    if run and not frame:
+        prefix.append(("Run", "Earthquake", label(run)))
     if frame and run:
         law = {"fcc": core["fcc_MPa"], "ecc": core["eps_cc"], "ecu": core["eps_cu"]}
     elif frame or family == "Shear wall":
         law = drawings.core_of(member, zone)
+    if family == "Shear wall":
+        assigned = bool(run and _wall_match(run, member, law))
+        drawing["wall_assignment"] = "Assigned" if assigned else "Reference"
+        if run:
+            prefix.append(("Run", "Wall end law", "Peak stress and strains match the assigned end panels."
+                           if assigned else "Unverified. Strengths shown for reference only."))
+        display.append(("Hoops", "Drawing", "The two-hoop detail is a drawing reference. It does not establish the simulated confinement."))
     for group, item, value in rows:
+        if group == "Damper":
+            if item == "Force law":
+                d = details.curves()["damper"]
+                value = f"F = {d['Cd']:,.0f} · sign(v) · |v|^{d['alpha']:g} kN, v is dashpot velocity in m/s"
+            elif item == "Rated force and stroke":
+                item = "Force and stroke targets"
+            elif item == "Speed at the rated force":
+                item = "Dashpot speed at target force"
+        if group == "Section curve" and item == "Axial force":
+            item = "Local Y test, constant compression"
         if item == "In runs before 1 January 2027":
             item = "Earlier schedule"
         if group == "Concrete" and item == "Cylinder strength, unconfined":
@@ -134,6 +183,8 @@ def property_rows(member, zone, run):
             plain = details.curves()["concrete"]
             if item == "Confined strength inside the hoops":
                 value = f"{law['fcc']:.3f} MPa, {law['fcc']/plain['cylinder_MPa']:.3f} × cylinder"
+                if family == "Shear wall":
+                    item = drawing["wall_assignment"] + " wall end law"
             elif item in ("Strain at the strength", "Strain limit"):
                 a, b = ("eps_c0", "ecc") if item == "Strain at the strength" else ("eps_lost", "ecu")
                 value = f"{100*plain[a]:.4f} % unconfined, {100*law[b]:.4f} % confined"
@@ -149,6 +200,31 @@ def property_rows(member, zone, run):
             item, value = "Drawn hoop cover", cover
         display.append((group, item, value))
     return schedule, prefix + display, drawing
+
+
+def _recorded_rows(loop):
+    """Signed extrema of the plotted history in display units with times measured from interval start."""
+    times = loop["time_s"]
+    place = loop["where"]
+    if loop.get("tag") is not None:
+        place += f" · element {loop['tag']}"
+    kind = "samples" if loop["source"] == "Member_History.f32" else "accepted steps"
+    rows = [("Run", "Recorder", loop["source"]), ("Run", "Location", place),
+            ("Run", "Local time", f"{loop['samples']:,} {kind} from {times[0]:.7g} to {times[-1]:.7g} s")]
+    for channel, scale in (("x", loop["scale"]), ("y", 1.)):
+        values = loop[channel]
+        low, high = (fn(range(len(times)), key=values.__getitem__) for fn in (min, max))
+        rows.append(("Run", loop[channel + "label"],
+                     f"Min {scale*values[low]:.7g} at {times[low]:.7g} s · max {scale*values[high]:.7g} at {times[high]:.7g} s"))
+    if "axial_kN" in loop:
+        low, high = loop["axial_kN"]
+        rows += [("Run", "Axial force", f"{low:,.6g} to {high:,.6g} kN, tension positive"),
+                 ("Run", "Section moment", "Local end force negated at I, retained at J")]
+        if loop["axis"] == "Z":
+            rows.append(("Run", "Axis", "Local Z recorded. Local Y test omitted from plot."))
+    if "shell_index" in loop:
+        rows.append(("Run", "Wall response", "RC panel includes concrete and reinforcing bars. The separate steel plate is excluded."))
+    return rows
 
 
 class Hand:
@@ -390,7 +466,8 @@ class MemberDetails:
         run = self.runs.get(self.values["Earthquake run"].get())
         self.schedule, self.properties, self.installed_data = property_rows(member, zone, run)
         self._fit_table(self.data.winfo_width(), reset=True)
-        if run and self.values["View"].get() in ("Overview", "Hysteresis"):
+        if run:
+            self._clear()
             self.note.configure(text=f"Reading the recorded loop of {label(run)}.")
             work = self.pool.submit(self._loop, run, member, zone)
             self._wait(work, self.ticket, run)
@@ -410,7 +487,12 @@ class MemberDetails:
             self.box.after(120, self._wait, work, ticket, run)
             return
         loop = None if work.exception() else work.result()
-        self.say("" if loop else f"{label(run)} has no record of this member, so only the calculated loop is shown.")
+        if self.schedule == "unverified":
+            loop = None
+        if loop:
+            self.properties[1:1] = _recorded_rows(loop)
+            self._fit_table(self.data.winfo_width(), reset=True)
+        self.say("" if loop else f"{label(run)} has no record that can be verified for this member. Only reference data are shown.")
         self.draw(loop)
 
     def say(self, text=""):
@@ -420,14 +502,18 @@ class MemberDetails:
         self.note.configure(text="  ".join(filter(None, (text or self.missing, caption,
             "M45 cube · 36 MPa unconfined cylinder · higher strength inside the hoops. Ctrl+C copies complete rows."))))
 
+    def _clear(self):
+        """Prevent the previous drawing being saved or shown while another member loads."""
+        if self.canvas:
+            self.canvas.get_tk_widget().destroy()
+        self.figure = self.canvas = self.hand = self.loop = None
+
     def draw(self, loop):
         """Draw the chosen view. [REF docs/source/components/ui/member_details_tab.py.md]"""
         from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 
+        self._clear()
         self.loop, view = loop, self.values["View"].get()
-        if self.canvas:                                                       # first, so that no picture of another member stays beside the table
-            self.canvas.get_tk_widget().destroy()
-            self.canvas = None
         try:
             member = dict(self.member(), schedule=self.schedule, **self.installed_data)
             self.figure = drawings.figure(member, self.values["Layout"].get(), view, self.values["Zone"].get(),
@@ -444,15 +530,18 @@ class MemberDetails:
 
     def closer(self):
         """Show the drawing that was used last larger, at first the upper left one. [REF docs/source/components/ui/member_details_tab.py.md]"""
-        self.hand.zoom(Hand.STEP)
+        if self.hand:
+            self.hand.zoom(Hand.STEP)
 
     def farther(self):
         """Show it smaller. [REF docs/source/components/ui/member_details_tab.py.md]"""
-        self.hand.zoom(1 / Hand.STEP)
+        if self.hand:
+            self.hand.zoom(1 / Hand.STEP)
 
     def whole(self):
         """Draw the view again in its first size. [REF docs/source/components/ui/member_details_tab.py.md]"""
-        self.draw(self.loop)
+        if self.canvas:
+            self.draw(self.loop)
 
     def enlarge(self, name):
         """One drawing of the overview alone, or the overview again. [REF docs/source/components/ui/member_details_tab.py.md]"""

@@ -606,7 +606,8 @@ def _concrete_curve(ax, member, zone):
     top = details.CUBE
     if core:
         held = details.law(core["law"])
-        ax.plot(100 * np.array(held["strain"]), held["stress"], color=BLUE, linewidth=2, label=f"Confined by hoops, {core['fcc']:.1f} MPa")
+        kind = member.get("wall_assignment", "Reference") + " wall end law" if member["family"] == "Shear wall" else "Confined by hoops"
+        ax.plot(100 * np.array(held["strain"]), held["stress"], color=BLUE, linewidth=2, label=f"{kind}, {core['fcc']:.1f} MPa")
         ax.plot(100 * core["ecc"], core["fcc"], marker="o", color=BLUE, markersize=5)
         ax.annotate(f"{core['fcc']:.1f} MPa at {100 * core['ecc']:.2f} %", (100 * core["ecc"], core["fcc"]), (0, 6), textcoords="offset points", ha="center", fontsize=7.5, color=INK)
         ax.axvline(100 * core["ecu"], color=BLUE, linewidth=.8, linestyle="--", label=f"Strain limit {100 * core['ecu']:.2f} %")
@@ -616,7 +617,8 @@ def _concrete_curve(ax, member, zone):
         top = point["fcc_MPa"]
         ax.plot(100 * point["eps_cc"], top, "o", color=BLUE, label=f"Recorded input peak {top:.1f} MPa · curve unavailable")
         ax.axvline(100 * point["eps_cu"], color=BLUE, linestyle="--", label=f"Limit {100*point['eps_cu']:.3f} %")
-    ax.axhline(details.CUBE, color=ORANGE, linewidth=1, linestyle=":", label="Grade M45, cube 45 MPa, not used in NLTHA")
+    note = "grade reference" if member["family"] != "Coupling beam" else "reference only, shear hinge model"
+    ax.axhline(details.CUBE, color=ORANGE, linewidth=1, linestyle=":", label=f"M45 cube {details.CUBE:g} MPa · {note}")
     ax.set_ylim(0, 1.6 * top)
     ax.set_xlim(0, None)
     _axes(ax, "Compression strain (%)", "Concrete stress (MPa)")
@@ -650,7 +652,8 @@ def calculated(member, zone="START", running=False):
     if family in ("Beam", "Column"):
         name = details.running_section(member, zone)["id"] if running else details.section_of(member, zone)
         found = saved["loops"][member.get("installed_section", name)]
-        return 1e3 * np.array(found["curvature"]), found["moment"], "Curvature (1/km), top in tension positive", "Moment (kN·m)", "Section of the running model under growing cycles" if running else "Section under growing cycles"
+        text = f"Section about local Y, constant compression {found['axial_kN']:,.1f} kN"
+        return 1e3 * np.array(found["curvature"]), found["moment"], "Local Y curvature (1/km)", "Moment (kN·m)", text
     if family == "Shear wall":
         found = details.law(core_of(member)["law"])
         return -100 * np.array(found["cycle_strain"]), -np.array(found["cycle_stress"]), "Strain (%), tension positive", "Stress (MPa)", "Confined concrete of the wall ends"
@@ -661,7 +664,7 @@ def calculated(member, zone="START", running=False):
         found = saved["brace"]["loop"]
         return 1e3 * np.array(found["extension_m"]), found["force_kN"], "Extension (mm)", "Axial force (kN), tension positive", "Buckling brace under growing cycles"
     found = saved["damper"]["loops"][-1]
-    return 1e3 * np.array(found["movement_m"]), found["force_kN"], "Movement (mm)", "Force (kN)", f"Sine movement, period {found['period_s']:.2f} s"
+    return 1e3 * np.array(found["movement_m"]), found["force_kN"], "Terminal movement (mm)", "Force (kN)", f"Sine movement, period {found['period_s']:.2f} s"
 
 
 def _hysteresis(ax, member, zone, loop):
@@ -673,20 +676,29 @@ def _hysteresis(ax, member, zone, loop):
         ax.text(.5, .5, "No calculated or recorded loop for this section", ha="center", transform=ax.transAxes)
         ax.set_axis_off()
         return
-    same = available and loop and loop.get("ylabel", "").split(" (")[0] == ylabel.split(" (")[0]
+    # A Y-axis section cycle cannot represent Z-axis bending. A wall panel includes reinforcing bars.
+    same = (available and loop and member["family"] != "Shear wall"
+            and (member["family"] not in ("Beam", "Column") or loop.get("axis") == "Y")
+            and (loop.get("xlabel"), loop.get("ylabel")) == (xlabel, ylabel))
     if available and (not loop or same):
         if member["family"] == "Damper":
             for k, found in enumerate(details.curves()["damper"]["loops"]):
-                _loop_axis(ax, 1e3 * np.array(found["movement_m"]), found["force_kN"], ("#a9cbe4", "#5b9bc8", BLUE)[k], f"Calculated, ±{1e3 * found['stroke_m']:.0f} mm")
+                _loop_axis(ax, 1e3 * np.array(found["movement_m"]), found["force_kN"], ("#a9cbe4", "#5b9bc8", BLUE)[k],
+                           f"Calculated sine, ±{1e3 * found['stroke_m']:.0f} mm, {found['period_s']:.2f} s")
         else:
             _loop_axis(ax, x, y, "#9db8c6" if loop else BLUE, "Calculated: " + text[0].lower() + text[1:])
         _axes(ax, xlabel, ylabel)
     if loop:
         scale = loop.get("scale", 1.)
-        _loop_axis(ax, scale * np.array(loop["x"]), loop["y"], ORANGE, f"Earthquake run {loop['run']}, {loop['where']}", 1.3)
+        label = f"Earthquake run {loop['run']}, {loop['where']}"
+        if "source" in loop:
+            kind = "samples" if loop["source"] == "Member_History.f32" else "accepted steps"
+            label += f"\n{loop['samples']:,} {kind} · {loop['source']}"
+        _loop_axis(ax, scale * np.array(loop["x"]), loop["y"], ORANGE, label, 1.3)
         _axes(ax, loop["xlabel"], loop["ylabel"])
     _legend(ax, loc="upper left")
-    ax.set_ylim(ax.get_ylim()[0], ax.get_ylim()[1] * 1.25)
+    bottom, top = ax.get_ylim()
+    ax.set_ylim(bottom, top + .23 * (top - bottom))
     if loop and same and np.ptp(scale * np.array(loop["x"])) < .5 * np.ptp(ax.get_xlim()):
         _enlarged(ax, scale * np.array(loop["x"]), np.array(loop["y"]))
 
@@ -695,7 +707,7 @@ def _enlarged(ax, x, y):
     """The loop of the earthquake alone in the free corner, when it is small beside the calculated cycles."""
     inset = ax.inset_axes((.6, .07, .38, .36))
     inset.plot(x, y, color=ORANGE, linewidth=1)
-    inset.set_title(f"Earthquake, enlarged\n{x.min():.1f} to {x.max():.1f}, {y.min():,.0f} to {y.max():,.0f}", fontsize=6.5, color=INK, loc="left", pad=2)
+    inset.set_title(f"Earthquake, enlarged\n{x.min():.3g} to {x.max():.3g}, {y.min():.3g} to {y.max():.3g}", fontsize=6.5, color=INK, loc="left", pad=2)
     inset.tick_params(labelsize=6, colors=INK, length=2)
     inset.grid(color="#e6ecef", linewidth=.6)
     inset.patch.set_alpha(.93)
@@ -711,12 +723,13 @@ def _bar_cycles(ax, member):
 
 def _force_speed(ax, member):
     d = details.curves()["damper"]
-    v = np.linspace(0, .4, 200)
-    ax.plot(v, d["Cd"] * v ** d["alpha"], color=ORANGE, linewidth=2, label=f"F = {d['Cd']:,.0f} · v^{d['alpha']:g}")
-    ax.axhline(details.RATED_KN, color=INK, linestyle="--", linewidth=1, label=f"Rated force {details.RATED_KN:,.0f} kN")
-    ax.set_xlim(0, .4)
-    ax.set_ylim(0, None)
-    _axes(ax, "Speed (m/s)", "Force (kN)")
+    v = np.linspace(-.4, .4, 401)
+    force = d["Cd"] * np.sign(v) * np.abs(v) ** d["alpha"]
+    ax.plot(v, force, color=ORANGE, linewidth=2, label=f"F = {d['Cd']:,.0f} · sign(v) · |v|^{d['alpha']:g}")
+    ax.axhline(details.RATED_KN, color=INK, linestyle="--", linewidth=1, label=f"Design target ±{details.RATED_KN:,.0f} kN")
+    ax.axhline(-details.RATED_KN, color=INK, linestyle="--", linewidth=1)
+    ax.set_xlim(-.4, .4)
+    _axes(ax, "Dashpot velocity (m/s)", "Force (kN)")
     _legend(ax, loc="lower right")
 
 
@@ -761,6 +774,8 @@ def figure(member, layout, view="Overview", zone="START", loop=None, size=None):
     grid = PANELS.get(family, USUAL) if view == "Overview" else ((view, second) if second else (view,),)
     fig = Figure(figsize=size or SHEET.get(view, ONE), layout="constrained", facecolor="white")
     caption = {"earlier": " · Earlier curves · Latest detailing", "unverified": " · Latest reference only"}.get(member.get("schedule"), "")
+    if family == "Shear wall" and view in ("Overview", "3D bars", "Side view", "Section"):
+        caption += " · Two-hoop detail for reference"
     fig.suptitle(title(member, layout, zone) + caption, fontsize=11, color=INK, x=.01, ha="left", fontweight="bold")
     columns = len(grid[0])
     for r, line in enumerate(grid):

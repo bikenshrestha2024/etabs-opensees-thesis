@@ -14,7 +14,11 @@ The Members tab passes the installed section ID alongside the bar schedule when 
 | Place | The member in the floor plan and its storey |
 | Stress and strain | Unconfined and confined concrete, and the steel |
 | Hysteresis | The calculated loop, and the recorded loop of a finished run in orange. A small recorded loop is also drawn enlarged in the corner, with its lowest and highest values |
-| Force and speed | The law of a damper |
+| Force and speed | Signed dashpot law and design force target in both directions |
+
+The frame section test bends about local Y at a fixed compressive load. A recorded local Z response appears alone. Vertical RC panel histories include reinforcement, so the wall plot shows that recording separately from the concrete reference law. The drawing of two closed hoops is a detailing reference. The label **Assigned** requires agreement of the end panel peak and limiting strains and peak strength with the finished model.
+
+The [OpenSeesPy ViscousDamper](https://openseespydoc.readthedocs.io/en/latest/src/ViscousDamper.html) places a spring in series with the nonlinear dashpot. The force law uses the signed velocity across the dashpot. Recorded movement covers both terminals of the device. The calculated sine cycles identify amplitude and period. Force and stroke targets require independent device qualification.
 
 A wall shows the length of both boundary elements and of the central part, in the section and in the side view. The section of a 4 m or 6 m wall has two parts: the whole wall to scale at the top and one end enlarged below it, so that the bars can be read. The 3D view has the true length. Each boundary element is 0.2 times the wall length, NBC 105:2025 Annex A §5.3(2), printed p. 78.
 

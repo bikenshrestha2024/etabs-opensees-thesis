@@ -1,0 +1,659 @@
+﻿name,test,points,units,x_min,x_max,y_min,y_max
+cover,Concrete01,61,strain / MPa,0.0,0.008,-0.0,36.0
+cover,Calculated cycle,193,strain / MPa,0.0,0.006,-0.0,36.0
+core 1,Concrete04,71,strain / MPa,0.0,0.0079272,-0.0,46.855
+core 1,Calculated cycle,193,strain / MPa,0.0,0.0078471,0.0,46.855
+core 2,Concrete04,71,strain / MPa,0.0,0.0079204,-0.0,44.73
+core 2,Calculated cycle,193,strain / MPa,0.0,0.0078404,0.0,44.73
+core 3,Concrete04,71,strain / MPa,0.0,0.0079107,-0.0,44.84
+core 3,Calculated cycle,193,strain / MPa,0.0,0.0078309,0.0,44.84
+core 4,Concrete04,71,strain / MPa,0.0,0.0078984,-0.0,44.981
+core 4,Calculated cycle,193,strain / MPa,0.0,0.0078187,0.0,44.981
+core 5,Concrete04,71,strain / MPa,0.0,0.011723,-0.0,58.775
+core 5,Calculated cycle,193,strain / MPa,0.0,0.011604,0.0,58.775
+core 6,Concrete04,71,strain / MPa,0.0,0.011654,-0.0,59.304
+core 6,Calculated cycle,193,strain / MPa,0.0,0.011536,0.0,59.304
+core 7,Concrete04,71,strain / MPa,0.0,0.011744,-0.0,58.611
+core 7,Calculated cycle,193,strain / MPa,0.0,0.011626,0.0,58.611
+core 8,Concrete04,71,strain / MPa,0.0,0.0090979,-0.0,53.307
+core 8,Calculated cycle,193,strain / MPa,0.0,0.009006,0.0,53.307
+core 9,Concrete04,71,strain / MPa,0.0,0.0078794,-0.0,48.549
+core 9,Calculated cycle,193,strain / MPa,0.0,0.0077998,0.0,48.549
+core 10,Concrete04,71,strain / MPa,0.0,0.0088619,-0.0,50.462
+core 10,Calculated cycle,193,strain / MPa,0.0,0.0087724,0.0,50.462
+core 11,Concrete04,71,strain / MPa,0.0,0.0084298,-0.0,47.986
+core 11,Calculated cycle,193,strain / MPa,0.0,0.0083447,0.0,47.986
+core 12,Concrete04,71,strain / MPa,0.0,0.0072671,-0.0,42.94
+core 12,Calculated cycle,193,strain / MPa,0.0,0.0071937,0.0,42.94
+core 13,Concrete04,71,strain / MPa,0.0,0.0072653,-0.0,40.357
+core 13,Calculated cycle,193,strain / MPa,0.0,0.007192,0.0,40.357
+core 14,Concrete04,71,strain / MPa,0.0,0.0088847,-0.0,47.865
+core 14,Calculated cycle,193,strain / MPa,0.0,0.0087949,0.0,47.865
+core 15,Concrete04,71,strain / MPa,0.0,0.0088994,-0.0,47.721
+core 15,Calculated cycle,193,strain / MPa,0.0,0.0088095,0.0,47.721
+core 16,Concrete04,71,strain / MPa,0.0,0.0088659,-0.0,48.05
+core 16,Calculated cycle,193,strain / MPa,0.0,0.0087763,0.0,48.05
+core 17,Concrete04,71,strain / MPa,0.0,0.011695,-0.0,58.989
+core 17,Calculated cycle,193,strain / MPa,0.0,0.011577,0.0,58.989
+core 18,Concrete04,71,strain / MPa,0.0,0.010203,-0.0,54.652
+core 18,Calculated cycle,193,strain / MPa,0.0,0.0101,0.0,54.652
+core 19,Concrete04,71,strain / MPa,0.0,0.0090814,-0.0,53.481
+core 19,Calculated cycle,193,strain / MPa,0.0,0.0089897,0.0,53.481
+core 20,Concrete04,71,strain / MPa,0.0,0.0090575,-0.0,53.733
+core 20,Calculated cycle,193,strain / MPa,0.0,0.0089661,0.0,53.733
+core 21,Concrete04,71,strain / MPa,0.0,0.0084436,-0.0,47.837
+core 21,Calculated cycle,193,strain / MPa,0.0,0.0083583,0.0,47.837
+core 22,Concrete04,71,strain / MPa,0.0,0.0070403,-0.0,41.652
+core 22,Calculated cycle,193,strain / MPa,0.0,0.0069692,0.0,41.652
+core 23,Concrete04,71,strain / MPa,0.0,0.006844,-0.0,40.1
+core 23,Calculated cycle,193,strain / MPa,0.0,0.0067749,0.0,40.1
+core 24,Concrete04,71,strain / MPa,0.0,0.0076359,-0.0,41.821
+core 24,Calculated cycle,193,strain / MPa,0.0,0.0075588,0.0,41.821
+core 25,Concrete04,71,strain / MPa,0.0,0.0091108,-0.0,53.172
+core 25,Calculated cycle,193,strain / MPa,0.0,0.0090188,0.0,53.172
+core 26,Concrete04,71,strain / MPa,0.0,0.0079374,-0.0,41.835
+core 26,Calculated cycle,193,strain / MPa,0.0,0.0078572,0.0,41.835
+core 27,Concrete04,71,strain / MPa,0.0,0.0082251,-0.0,44.823
+core 27,Calculated cycle,193,strain / MPa,0.0,0.0081421,0.0,44.823
+core 28,Concrete04,71,strain / MPa,0.0,0.010269,-0.0,54.075
+core 28,Calculated cycle,193,strain / MPa,0.0,0.010166,0.0,54.075
+core 29,Concrete04,71,strain / MPa,0.0,0.0078806,-0.0,45.188
+core 29,Calculated cycle,193,strain / MPa,0.0,0.007801,0.0,45.188
+core 30,Concrete04,71,strain / MPa,0.0,0.0063365,-0.0,39.049
+core 30,Calculated cycle,193,strain / MPa,0.0,0.0062725,0.0,39.049
+core 31,Concrete04,71,strain / MPa,0.0,0.0065189,-0.0,40.219
+core 31,Calculated cycle,193,strain / MPa,0.0,0.0064531,0.0,40.219
+core 32,Concrete04,71,strain / MPa,0.0,0.0061939,-0.0,39.969
+core 32,Calculated cycle,193,strain / MPa,0.0,0.0061313,0.0,39.969
+core 33,Concrete04,71,strain / MPa,0.0,0.010322,-0.0,57.546
+core 33,Calculated cycle,193,strain / MPa,0.0,0.010218,0.0,57.546
+core 34,Concrete04,71,strain / MPa,0.0,0.0091069,-0.0,49.788
+core 34,Calculated cycle,193,strain / MPa,0.0,0.0090149,0.0,49.788
+core 35,Concrete04,71,strain / MPa,0.0,0.0079386,-0.0,46.719
+core 35,Calculated cycle,193,strain / MPa,0.0,0.0078584,0.0,46.719
+core 36,Concrete04,71,strain / MPa,0.0,0.010304,-0.0,57.709
+core 36,Calculated cycle,193,strain / MPa,0.0,0.0102,0.0,57.709
+core 37,Concrete04,71,strain / MPa,0.0,0.010282,-0.0,57.918
+core 37,Calculated cycle,193,strain / MPa,0.0,0.010178,0.0,57.918
+core 38,Concrete04,71,strain / MPa,0.0,0.0063813,-0.0,39.768
+core 38,Calculated cycle,193,strain / MPa,0.0,0.0063168,0.0,39.768
+core 39,Concrete04,71,strain / MPa,0.0,0.0062122,-0.0,40.041
+core 39,Calculated cycle,193,strain / MPa,0.0,0.0061495,0.0,40.041
+core 40,Concrete04,71,strain / MPa,0.0,0.0060281,-0.0,38.913
+core 40,Calculated cycle,193,strain / MPa,0.0,0.0059672,0.0,38.913
+core 41,Concrete04,71,strain / MPa,0.0,0.0079628,-0.0,43.138
+core 41,Calculated cycle,193,strain / MPa,0.0,0.0078824,0.0,43.138
+core 42,Concrete04,71,strain / MPa,0.0,0.0078753,-0.0,45.711
+core 42,Calculated cycle,193,strain / MPa,0.0,0.0077958,0.0,45.711
+core 43,Concrete04,71,strain / MPa,0.0,0.0082364,-0.0,44.704
+core 43,Calculated cycle,193,strain / MPa,0.0,0.0081532,0.0,44.704
+core 44,Concrete04,71,strain / MPa,0.0,0.0073111,-0.0,44.459
+core 44,Calculated cycle,193,strain / MPa,0.0,0.0072372,0.0,44.459
+core 45,Concrete04,71,strain / MPa,0.0,0.0084026,-0.0,44.376
+core 45,Calculated cycle,193,strain / MPa,0.0,0.0083177,0.0,44.376
+core 46,Concrete04,71,strain / MPa,0.0,0.0088953,-0.0,50.116
+core 46,Calculated cycle,193,strain / MPa,0.0,0.0088055,0.0,50.116
+core 47,Concrete04,71,strain / MPa,0.0,0.0078875,-0.0,48.447
+core 47,Calculated cycle,193,strain / MPa,0.0,0.0078079,0.0,48.447
+core 48,Concrete04,71,strain / MPa,0.0,0.010315,-0.0,62.638
+core 48,Calculated cycle,193,strain / MPa,0.0,0.01021,0.0,62.638
+core 49,Concrete04,71,strain / MPa,0.0,0.0092588,-0.0,56.41
+core 49,Calculated cycle,193,strain / MPa,0.0,0.0091653,0.0,56.41
+core 50,Concrete04,71,strain / MPa,0.0,0.0097151,-0.0,59.978
+core 50,Calculated cycle,193,strain / MPa,0.0,0.009617,0.0,59.978
+core 51,Concrete04,71,strain / MPa,0.0,0.0084983,-0.0,46.766
+core 51,Calculated cycle,193,strain / MPa,0.0,0.0084125,0.0,46.766
+core 52,Concrete04,71,strain / MPa,0.0,0.0084671,-0.0,45.156
+core 52,Calculated cycle,193,strain / MPa,0.0,0.0083816,0.0,45.156
+core 53,Concrete04,71,strain / MPa,0.0,0.0084583,-0.0,45.245
+core 53,Calculated cycle,193,strain / MPa,0.0,0.0083729,0.0,45.245
+core 54,Concrete04,71,strain / MPa,0.0,0.011448,-0.0,58.234
+core 54,Calculated cycle,193,strain / MPa,0.0,0.011332,0.0,58.234
+core 55,Concrete04,71,strain / MPa,0.0,0.0090479,-0.0,50.37
+core 55,Calculated cycle,193,strain / MPa,0.0,0.0089565,0.0,50.37
+core 56,Concrete04,71,strain / MPa,0.0,0.010052,-0.0,50.346
+core 56,Calculated cycle,193,strain / MPa,0.0,0.0099507,0.0,50.346
+core 57,Concrete04,71,strain / MPa,0.0,0.0099205,-0.0,51.312
+core 57,Calculated cycle,193,strain / MPa,0.0,0.0098204,0.0,51.312
+core 58,Concrete04,71,strain / MPa,0.0,0.0090434,-0.0,48.19
+core 58,Calculated cycle,193,strain / MPa,0.0,0.008952,0.0,48.19
+core 59,Concrete04,71,strain / MPa,0.0,0.00773,-0.0,43.264
+core 59,Calculated cycle,193,strain / MPa,0.0,0.007652,0.0,43.264
+core 60,Concrete04,71,strain / MPa,0.0,0.009937,-0.0,49.072
+core 60,Calculated cycle,193,strain / MPa,0.0,0.0098367,0.0,49.072
+core 61,Concrete04,71,strain / MPa,0.0,0.0074685,-0.0,41.999
+core 61,Calculated cycle,193,strain / MPa,0.0,0.0073931,0.0,41.999
+core 62,Concrete04,71,strain / MPa,0.0,0.0095393,-0.0,48.553
+core 62,Calculated cycle,193,strain / MPa,0.0,0.009443,0.0,48.553
+core 63,Concrete04,71,strain / MPa,0.0,0.0084463,-0.0,45.368
+core 63,Calculated cycle,193,strain / MPa,0.0,0.008361,0.0,45.368
+core 64,Concrete04,71,strain / MPa,0.0,0.0090145,-0.0,45.484
+core 64,Calculated cycle,193,strain / MPa,0.0,0.0089234,0.0,45.484
+core 65,Concrete04,71,strain / MPa,0.0,0.0095205,-0.0,48.718
+core 65,Calculated cycle,193,strain / MPa,0.0,0.0094244,0.0,48.718
+core 66,Concrete04,71,strain / MPa,0.0,0.011424,-0.0,58.418
+core 66,Calculated cycle,193,strain / MPa,0.0,0.011309,0.0,58.418
+core 67,Concrete04,71,strain / MPa,0.0,0.010757,-0.0,55.146
+core 67,Calculated cycle,193,strain / MPa,0.0,0.010649,0.0,55.146
+core 68,Concrete04,71,strain / MPa,0.0,0.0095192,-0.0,50.638
+core 68,Calculated cycle,193,strain / MPa,0.0,0.0094231,0.0,50.638
+core 69,Concrete04,71,strain / MPa,0.0,0.0084339,-0.0,45.495
+core 69,Calculated cycle,193,strain / MPa,0.0,0.0083487,0.0,45.495
+core 70,Concrete04,71,strain / MPa,0.0,0.0099424,-0.0,51.123
+core 70,Calculated cycle,193,strain / MPa,0.0,0.009842,0.0,51.123
+core 71,Concrete04,71,strain / MPa,0.0,0.0090596,-0.0,48.035
+core 71,Calculated cycle,193,strain / MPa,0.0,0.0089681,0.0,48.035
+core 72,Concrete04,71,strain / MPa,0.0,0.0099571,-0.0,48.906
+core 72,Calculated cycle,193,strain / MPa,0.0,0.0098565,0.0,48.906
+core 73,Concrete04,71,strain / MPa,0.0,0.0074752,-0.0,41.918
+core 73,Calculated cycle,193,strain / MPa,0.0,0.0073997,0.0,41.918
+core 74,Concrete04,71,strain / MPa,0.0,0.0072093,-0.0,41.904
+core 74,Calculated cycle,193,strain / MPa,0.0,0.0071365,0.0,41.904
+core 75,Concrete04,71,strain / MPa,0.0,0.0077216,-0.0,43.362
+core 75,Calculated cycle,193,strain / MPa,0.0,0.0076436,0.0,43.362
+core 76,Concrete04,71,strain / MPa,0.0,0.011738,-0.0,63.409
+core 76,Calculated cycle,193,strain / MPa,0.0,0.011619,0.0,63.409
+core 77,Concrete04,71,strain / MPa,0.0,0.0090349,-0.0,50.5
+core 77,Calculated cycle,193,strain / MPa,0.0,0.0089437,0.0,50.5
+core 78,Concrete04,71,strain / MPa,0.0,0.0083692,-0.0,44.455
+core 78,Calculated cycle,193,strain / MPa,0.0,0.0082846,0.0,44.455
+core 79,Concrete04,71,strain / MPa,0.0,0.00852,-0.0,46.541
+core 79,Calculated cycle,193,strain / MPa,0.0,0.0084339,0.0,46.541
+core 80,Concrete04,71,strain / MPa,0.0,0.009055,-0.0,45.119
+core 80,Calculated cycle,193,strain / MPa,0.0,0.0089635,0.0,45.119
+core 81,Concrete04,71,strain / MPa,0.0,0.011465,-0.0,58.101
+core 81,Calculated cycle,193,strain / MPa,0.0,0.011349,0.0,58.101
+core 82,Concrete04,71,strain / MPa,0.0,0.0095711,-0.0,50.347
+core 82,Calculated cycle,193,strain / MPa,0.0,0.0094744,0.0,50.347
+core 83,Concrete04,71,strain / MPa,0.0,0.0072138,-0.0,41.845
+core 83,Calculated cycle,193,strain / MPa,0.0,0.007141,0.0,41.845
+core 84,Concrete04,71,strain / MPa,0.0,0.0095576,-0.0,48.394
+core 84,Calculated cycle,193,strain / MPa,0.0,0.0094611,0.0,48.394
+core 85,Concrete04,71,strain / MPa,0.0,0.0095339,-0.0,50.504
+core 85,Calculated cycle,193,strain / MPa,0.0,0.0094376,0.0,50.504
+core 86,Concrete04,71,strain / MPa,0.0,0.010037,-0.0,50.473
+core 86,Calculated cycle,193,strain / MPa,0.0,0.0099356,0.0,50.473
+core 87,Concrete04,71,strain / MPa,0.0,0.0099718,-0.0,48.786
+core 87,Calculated cycle,193,strain / MPa,0.0,0.0098711,0.0,48.786
+core 88,Concrete04,71,strain / MPa,0.0,0.0074801,-0.0,41.859
+core 88,Calculated cycle,193,strain / MPa,0.0,0.0074046,0.0,41.859
+core 89,Concrete04,71,strain / MPa,0.0,0.0065142,-0.0,40.118
+core 89,Calculated cycle,193,strain / MPa,0.0,0.0064485,0.0,40.118
+core 90,Concrete04,71,strain / MPa,0.0,0.0068865,-0.0,40.376
+core 90,Calculated cycle,193,strain / MPa,0.0,0.0068169,0.0,40.376
+core 91,Concrete04,71,strain / MPa,0.0,0.010886,-0.0,58.1
+core 91,Calculated cycle,193,strain / MPa,0.0,0.010776,0.0,58.1
+core 92,Concrete04,71,strain / MPa,0.0,0.0096617,-0.0,52.999
+core 92,Calculated cycle,193,strain / MPa,0.0,0.0095642,0.0,52.999
+core 93,Concrete04,71,strain / MPa,0.0,0.010308,-0.0,58.094
+core 93,Calculated cycle,193,strain / MPa,0.0,0.010204,0.0,58.094
+core 94,Concrete04,71,strain / MPa,0.0,0.0096729,-0.0,52.895
+core 94,Calculated cycle,193,strain / MPa,0.0,0.0095752,0.0,52.895
+core 95,Concrete04,71,strain / MPa,0.0,0.0095897,-0.0,50.179
+core 95,Calculated cycle,193,strain / MPa,0.0,0.0094929,0.0,50.179
+core 96,Concrete04,71,strain / MPa,0.0,0.0085109,-0.0,46.636
+core 96,Calculated cycle,193,strain / MPa,0.0,0.0084249,0.0,46.636
+core 97,Concrete04,71,strain / MPa,0.0,0.0065778,-0.0,40.806
+core 97,Calculated cycle,193,strain / MPa,0.0,0.0065114,0.0,40.806
+core 98,Concrete04,71,strain / MPa,0.0,0.009999,-0.0,50.641
+core 98,Calculated cycle,193,strain / MPa,0.0,0.009898,0.0,50.641
+core 99,Concrete04,71,strain / MPa,0.0,0.0065338,-0.0,39.969
+core 99,Calculated cycle,193,strain / MPa,0.0,0.0064678,0.0,39.969
+core 100,Concrete04,71,strain / MPa,0.0,0.0099636,-0.0,50.942
+core 100,Calculated cycle,193,strain / MPa,0.0,0.009863,0.0,50.942
+core 101,Concrete04,71,strain / MPa,0.0,0.0090753,-0.0,47.887
+core 101,Calculated cycle,193,strain / MPa,0.0,0.0089836,0.0,47.887
+core 102,Concrete04,71,strain / MPa,0.0,0.0061255,-0.0,39.593
+core 102,Calculated cycle,193,strain / MPa,0.0,0.0060637,0.0,39.593
+core 103,Concrete04,71,strain / MPa,0.0,0.0084268,-0.0,45.752
+core 103,Calculated cycle,193,strain / MPa,0.0,0.0083417,0.0,45.752
+core 104,Concrete04,71,strain / MPa,0.0,0.0099841,-0.0,50.768
+core 104,Calculated cycle,193,strain / MPa,0.0,0.0098832,0.0,50.768
+core 105,Concrete04,71,strain / MPa,0.0,0.0084383,-0.0,45.633
+core 105,Calculated cycle,193,strain / MPa,0.0,0.0083531,0.0,45.633
+core 106,Concrete04,71,strain / MPa,0.0,0.0077976,-0.0,44.317
+core 106,Calculated cycle,193,strain / MPa,0.0,0.0077188,0.0,44.317
+core 107,Concrete04,71,strain / MPa,0.0,0.011763,-0.0,63.201
+core 107,Calculated cycle,193,strain / MPa,0.0,0.011644,0.0,63.201
+wall web,ConcreteCM,61,strain / MPa,0.0,0.01,-0.0,36.0
+wall web,Calculated cycle,193,strain / MPa,-0.002,0.01,-3.255,36.0
+wall end 62.1,ConcreteCM,61,strain / MPa,0.0,0.012228,-0.0,62.131
+wall end 62.1,Calculated cycle,193,strain / MPa,-0.002,0.012228,-2.4465,62.131
+wall end 56.0,ConcreteCM,61,strain / MPa,0.0,0.0099731,-0.0,55.996
+wall end 56.0,Calculated cycle,193,strain / MPa,-0.002,0.0099731,-3.2525,55.996
+wall end 60.4,ConcreteCM,61,strain / MPa,0.0,0.012459,-0.0,60.435
+wall end 60.4,Calculated cycle,193,strain / MPa,-0.002,0.012459,-2.7024,60.435
+wall end 55.2,ConcreteCM,61,strain / MPa,0.0,0.010058,-0.0,55.208
+wall end 55.2,Calculated cycle,193,strain / MPa,-0.002,0.010058,-3.0874,55.208
+wall end 51.9,ConcreteCM,61,strain / MPa,0.0,0.0097343,-0.0,51.896
+wall end 51.9,Calculated cycle,193,strain / MPa,-0.002,0.0097343,-2.8977,51.896
+wall end 51.4,ConcreteCM,61,strain / MPa,0.0,0.0097932,-0.0,51.368
+wall end 51.4,Calculated cycle,193,strain / MPa,-0.002,0.0097932,-3.0031,51.368
+bar,Steel02,120,strain / MPa,0.0,0.05,0.0,738.95
+bar,Calculated cycle,193,strain / MPa,-0.02,0.03,-587.46,635.45
+"wall bar, between the ends",SteelMPF,120,strain / MPa,0.0,0.05,0.0,738.95
+"wall bar, between the ends",Calculated cycle,193,strain / MPa,-0.02,0.03,-587.46,635.45
+"wall bar, ends",SteelMPF,120,strain / MPa,0.0,0.05,0.0,597.24
+"wall bar, ends",Calculated cycle,193,strain / MPa,-0.02,0.03,-535.24,553.36
+plate,J2Plasticity,3,strain / MPa,0.0,0.05,0,345
+plate,Calculated cycle,7,strain / MPa,-0.005,0.005,-345,345
+hinge 1871,Pinching4,160,m / kN,0.0,0.13013,0.0,1871.0
+hinge 1871,Calculated cycle,241,m / kN,-0.11717,0.11717,-1871.0,1871.0
+hinge 3257,Pinching4,160,m / kN,0.0,0.1176,0.0,3257.3
+hinge 3257,Calculated cycle,241,m / kN,-0.10087,0.10087,-3257.3,3257.2
+hinge 4119,Pinching4,160,m / kN,0.0,0.11029,0.0,4119.6
+hinge 4119,Calculated cycle,241,m / kN,-0.091382,0.091382,-4119.6,4119.5
+hinge 5185,Pinching4,160,m / kN,0.0,0.11037,0.0,5185.8
+hinge 5185,Calculated cycle,241,m / kN,-0.091481,0.091481,-5185.8,5185.8
+brace,Steel02,120,strain / MPa,0.0,0.05,0.0,373.96
+brace,Calculated cycle,193,strain / MPa,-0.02,0.03,-386.46,403.52
+3bb27e4c6cb75870,Frame cycle Y,319,1/m / kN·m,-0.032151,0.032151,-2180.1,2198.3
+e4a6fa60284e8f86,Frame cycle Y,319,1/m / kN·m,-0.032151,0.032151,-1552.6,1602.8
+647c5f129cf4eacc,Frame cycle Y,319,1/m / kN·m,-0.032151,0.032151,-1509.7,2198.8
+1cbde8d5c80e7861,Frame cycle Y,319,1/m / kN·m,-0.032082,0.032082,-1851.6,1862.0
+0d5584105e530d15,Frame cycle Y,320,1/m / kN·m,-0.03483,0.03483,-2842.8,2853.6
+789e6dc5ce1a90fd,Frame cycle Y,319,1/m / kN·m,-0.030038,0.030038,-1710.2,1750.6
+e95d232b6e5389c7,Frame cycle Y,320,1/m / kN·m,-0.03483,0.03483,-3453.9,3466.2
+c0434c9400981987,Frame cycle Y,320,1/m / kN·m,-0.03483,0.03483,-2186.0,2846.5
+772e3534d6398e39,Frame cycle Y,318,1/m / kN·m,-0.027479,0.027479,-1414.3,1456.2
+f40f9fd2c6e6e489,Frame cycle Y,320,1/m / kN·m,-0.03483,0.03483,-2842.1,2852.2
+b9f438ad280e5d64,Frame cycle Y,320,1/m / kN·m,-0.03483,0.03483,-2186.7,2848.8
+9fc66151d87ca5ba,Frame cycle Y,318,1/m / kN·m,-0.027479,0.027479,-1414.3,1456.2
+0640ebc39fceef6f,Frame cycle Y,320,1/m / kN·m,-0.03483,0.03483,-2805.7,3457.2
+e26c3e1c2686d6b5,Frame cycle Y,318,1/m / kN·m,-0.027479,0.027479,-1414.3,1456.2
+d5f37311121efc8d,Frame cycle Y,319,1/m / kN·m,-0.030038,0.030038,-1697.2,2418.1
+d01d06cc4ec9396a,Frame cycle Y,319,1/m / kN·m,-0.030038,0.030038,-1710.3,1750.6
+137dd091c174840b,Frame cycle Y,318,1/m / kN·m,-0.027479,0.027479,-1414.3,1456.2
+b83147bc3eb64a1b,Frame cycle Y,319,1/m / kN·m,-0.030038,0.030038,-2409.6,2448.1
+80c40acf901a8d9a,Frame cycle Y,319,1/m / kN·m,-0.030038,0.030038,-1710.3,1750.6
+b3d979a210b85d2a,Frame cycle Y,320,1/m / kN·m,-0.032541,0.032541,-3209.2,3863.2
+656468418a6e1002,Frame cycle Y,319,1/m / kN·m,-0.030038,0.030038,-2409.6,2448.0
+2e153b7ff7b209bb,Frame cycle Y,319,1/m / kN·m,-0.030038,0.030038,-2423.1,3107.1
+2744a33efe274d16,Frame cycle Y,318,1/m / kN·m,-0.027479,0.027479,-1414.3,1456.2
+b9017a218996f175,Frame cycle Y,319,1/m / kN·m,-0.032082,0.032082,-1318.2,1371.9
+0c15d51f5b54f931,Frame cycle Y,318,1/m / kN·m,-0.027479,0.027479,-1414.3,1456.3
+5df1d831f76bd891,Frame cycle Y,318,1/m / kN·m,-0.027479,0.027479,-1414.3,1456.3
+a32ebce5123d5f27,Frame cycle Y,319,1/m / kN·m,-0.032151,0.032151,-2180.4,2199.0
+6449e0f8d7450569,Frame cycle Y,318,1/m / kN·m,-0.027479,0.027479,-1414.3,1456.3
+e0934813a3fc6a17,Frame cycle Y,318,1/m / kN·m,-0.027479,0.027479,-1414.3,1456.2
+1e673234250f68e3,Frame cycle Y,319,1/m / kN·m,-0.030038,0.030038,-3117.9,3144.5
+b265afef38d9fb52,Frame cycle Y,318,1/m / kN·m,-0.027479,0.027479,-1414.3,1456.2
+bdacb5d50b5fa81b,Frame cycle Y,319,1/m / kN·m,-0.029917,0.029917,-3483.4,3497.0
+ef4dfc96874f1396,Frame cycle Y,319,1/m / kN·m,-0.030038,0.030038,-1697.1,2418.8
+87100a76a6198922,Frame cycle Y,321,1/m / kN·m,-0.02827,0.02827,-10569.0,10575.0
+ceb4b1772765e317,Frame cycle Y,323,1/m / kN·m,-0.032309,0.032309,-20080.0,19992.0
+091c9effa2b58d55,Frame cycle Y,322,1/m / kN·m,-0.030289,0.030289,-14586.0,14555.0
+697ec01fd97b3295,Frame cycle Y,323,1/m / kN·m,-0.032361,0.032361,-23660.0,23500.0
+d95a477757819cfd,Frame cycle Y,319,1/m / kN·m,-0.027032,0.027032,-3136.8,3376.6
+14c7743d4d55bfd8,Frame cycle Y,319,1/m / kN·m,-0.027032,0.027032,-3308.3,3424.1
+70bbad11d22b6a14,Frame cycle Y,319,1/m / kN·m,-0.02718,0.02718,-4883.6,4918.1
+fa7d2c0cc9a1a712,Frame cycle Y,320,1/m / kN·m,-0.029351,0.029351,-5733.0,6498.1
+05225f0f48df9161,Frame cycle Y,318,1/m / kN·m,-0.024734,0.024734,-2680.5,2504.6
+12179659ea761fc7,Frame cycle Y,319,1/m / kN·m,-0.026982,0.026982,-2518.6,3057.7
+2e0f144a520eff6a,Frame cycle Y,319,1/m / kN·m,-0.027032,0.027032,-3522.8,4092.0
+e2e1c53253b6d7de,Frame cycle Y,319,1/m / kN·m,-0.027032,0.027032,-3881.1,3556.9
+52270469e6e2d44a,Frame cycle Y,319,1/m / kN·m,-0.027093,0.027093,-4358.8,4422.9
+eda4b8d5d96b3a7f,Frame cycle Y,319,1/m / kN·m,-0.026982,0.026982,-4574.8,5253.6
+db66eb9d4baa2ff2,Frame cycle Y,319,1/m / kN·m,-0.027032,0.027032,-4197.4,3875.0
+96ce53db473a1921,Frame cycle Y,319,1/m / kN·m,-0.026982,0.026982,-4589.9,5538.5
+def326fe86073d92,Frame cycle Y,319,1/m / kN·m,-0.032972,0.032972,-1268.7,1635.5
+11e42f961c8d2c24,Frame cycle Y,319,1/m / kN·m,-0.033045,0.033045,-1491.4,1427.6
+48b6150d32896b30,Frame cycle Y,319,1/m / kN·m,-0.032972,0.032972,-1396.9,1739.3
+9815ecb688c92592,Frame cycle Y,319,1/m / kN·m,-0.032972,0.032972,-1610.3,1528.1
+1f89a46216004afe,Frame cycle Y,319,1/m / kN·m,-0.033137,0.033137,-1489.6,1794.2
+d5de7bb5296e5761,Frame cycle Y,319,1/m / kN·m,-0.032972,0.032972,-1714.7,1529.6
+75e03c2a1c5d7e24,Frame cycle Y,319,1/m / kN·m,-0.033045,0.033045,-1496.3,1889.3
+a878efa72d48fdfb,Frame cycle Y,319,1/m / kN·m,-0.032972,0.032972,-1718.7,1594.0
+78ab0028096f10d7,Frame cycle Y,319,1/m / kN·m,-0.033045,0.033045,-1560.2,1899.2
+6923752b9c8ae193,Frame cycle Y,319,1/m / kN·m,-0.032972,0.032972,-1775.0,1647.0
+cd8697280163aec0,Frame cycle Y,319,1/m / kN·m,-0.032972,0.032972,-1614.2,1903.5
+739e2a6cbdf5aa8b,Frame cycle Y,319,1/m / kN·m,-0.032972,0.032972,-1774.1,1748.6
+b913e94131a0c153,Frame cycle Y,318,1/m / kN·m,-0.030224,0.030224,-1204.6,1310.5
+4ea2f05cce4a81e6,Frame cycle Y,319,1/m / kN·m,-0.033045,0.033045,-1230.4,1430.1
+ca74b1bba4d0c209,Frame cycle Y,319,1/m / kN·m,-0.033045,0.033045,-1390.2,1529.7
+124037a4ac88658b,Frame cycle Y,319,1/m / kN·m,-0.032972,0.032972,-1489.8,1644.0
+e9c1ea7609817ec5,Frame cycle Y,319,1/m / kN·m,-0.032972,0.032972,-1490.5,1742.7
+bdd0ba6f11077490,Frame cycle Y,319,1/m / kN·m,-0.032972,0.032972,-1716.7,1911.4
+b135c803ccf14ef4,Frame cycle Y,318,1/m / kN·m,-0.030292,0.030292,-1205.6,1243.9
+5047dddd6550387e,Frame cycle Y,319,1/m / kN·m,-0.033045,0.033045,-2003.2,2421.9
+30f81de1a926834b,Frame cycle Y,319,1/m / kN·m,-0.033045,0.033045,-1879.5,2054.0
+9b6bafdff6c2214e,Frame cycle Y,318,1/m / kN·m,-0.030292,0.030292,-1205.7,1244.0
+4de27b880a05e25f,Frame cycle Y,319,1/m / kN·m,-0.033045,0.033045,-2200.4,2695.8
+9cedbf3e52056517,Frame cycle Y,319,1/m / kN·m,-0.033045,0.033045,-2027.6,2224.4
+6fff6b1d18d38ce0,Frame cycle Y,318,1/m / kN·m,-0.030224,0.030224,-1366.8,1310.8
+d43067dd364396ce,Frame cycle Y,320,1/m / kN·m,-0.035799,0.035799,-2466.3,3025.2
+fc8dc3e4b7c4f036,Frame cycle Y,319,1/m / kN·m,-0.033045,0.033045,-2045.6,2228.7
+4585677bb72c68f4,Frame cycle Y,319,1/m / kN·m,-0.033045,0.033045,-1394.5,1430.3
+7952356083e40c88,Frame cycle Y,320,1/m / kN·m,-0.035899,0.035899,-2582.3,3048.2
+9573eb16323cbb84,Frame cycle Y,319,1/m / kN·m,-0.032972,0.032972,-1615.0,1753.9
+030ba6e941a475e8,Frame cycle Y,318,1/m / kN·m,-0.030292,0.030292,-1205.7,1243.9
+23afcc0b6fe5108e,Frame cycle Y,319,1/m / kN·m,-0.033137,0.033137,-1771.0,2264.9
+79a350e4ae1ae33f,Frame cycle Y,318,1/m / kN·m,-0.030292,0.030292,-1205.6,1244.0
+84809bd3bf13b50d,Frame cycle Y,319,1/m / kN·m,-0.033045,0.033045,-1904.6,2349.7
+68a12f5be579086c,Frame cycle Y,319,1/m / kN·m,-0.033137,0.033137,-2023.5,2053.7
+c74f5b9b6dbe1958,Frame cycle Y,318,1/m / kN·m,-0.030292,0.030292,-1205.6,1244.0
+17ce195ed14caf8b,Frame cycle Y,319,1/m / kN·m,-0.033045,0.033045,-2025.1,2069.5
+07f8dd88945e4218,Frame cycle Y,319,1/m / kN·m,-0.032972,0.032972,-2012.4,2083.8
+f3c1e59d343b7216,Frame cycle Y,319,1/m / kN·m,-0.033137,0.033137,-1900.9,2050.1
+f622cf9881ec754b,Frame cycle Y,318,1/m / kN·m,-0.030292,0.030292,-1241.3,1243.2
+09435647483a54ce,Frame cycle Y,319,1/m / kN·m,-0.033137,0.033137,-2271.8,2704.6
+8f3a49214831d5e6,Frame cycle Y,318,1/m / kN·m,-0.030292,0.030292,-1365.7,1279.5
+0e6b985ee7b93d4c,Frame cycle Y,320,1/m / kN·m,-0.03572,0.03572,-2393.0,2883.2
+9789c40f7e41270f,Frame cycle Y,318,1/m / kN·m,-0.030292,0.030292,-1205.6,1243.9
+6ac4c6166d943fa6,Frame cycle Y,318,1/m / kN·m,-0.030292,0.030292,-1203.7,1278.9
+ca5e3a05a74c3128,Frame cycle Y,319,1/m / kN·m,-0.033045,0.033045,-1226.8,1520.1
+d276ce42ec12bd3f,Frame cycle Y,319,1/m / kN·m,-0.033045,0.033045,-1266.7,1433.0
+97479281ce2e3bcc,Frame cycle Y,319,1/m / kN·m,-0.026982,0.026982,-3961.9,4093.5
+1453ed7022774ef7,Frame cycle Y,319,1/m / kN·m,-0.026982,0.026982,-8086.1,4279.4
+dead31de770539aa,Frame cycle Y,319,1/m / kN·m,-0.032972,0.032972,-1613.8,1592.5
+16c835606b33abec,Frame cycle Y,319,1/m / kN·m,-0.032972,0.032972,-1709.1,2345.2
+159d524b33c92035,Frame cycle Y,319,1/m / kN·m,-0.032972,0.032972,-1719.8,1649.5
+bd238d5e224f69d5,Frame cycle Y,319,1/m / kN·m,-0.033137,0.033137,-1759.0,2500.8
+75e4644f5fceb708,Frame cycle Y,319,1/m / kN·m,-0.033045,0.033045,-2025.1,1912.6
+193981a2ce786f62,Frame cycle Y,320,1/m / kN·m,-0.03572,0.03572,-2024.0,2851.1
+d6be02860b409050,Frame cycle Y,320,1/m / kN·m,-0.03572,0.03572,-2088.7,2996.6
+fac82bae278fed75,Frame cycle Y,319,1/m / kN·m,-0.033045,0.033045,-1229.7,1548.1
+7018766cc9ea8e85,Frame cycle Y,318,1/m / kN·m,-0.030224,0.030224,-1375.7,1279.9
+895ea17c197d8b64,Frame cycle Y,319,1/m / kN·m,-0.033045,0.033045,-1878.5,2309.4
+5ef85439f57f3ece,Frame cycle Y,319,1/m / kN·m,-0.032972,0.032972,-1520.1,1645.9
+3c21e9cf5e6541dc,Frame cycle Y,319,1/m / kN·m,-0.032972,0.032972,-1716.7,2197.4
+6a2cb5142e0e2abb,Frame cycle Y,319,1/m / kN·m,-0.033267,0.033267,-1489.0,1525.2
+31c5d125611ec591,Frame cycle Y,318,1/m / kN·m,-0.030292,0.030292,-1205.7,1244.0
+86ff40d320c69218,Frame cycle Y,319,1/m / kN·m,-0.032972,0.032972,-1618.5,2191.7
+d845494d96f39fdb,Frame cycle Y,318,1/m / kN·m,-0.030292,0.030292,-1367.5,1245.4
+7e966d4a71626b2a,Frame cycle Y,319,1/m / kN·m,-0.033045,0.033045,-1719.4,2197.0
+574e281bad853f65,Frame cycle Y,319,1/m / kN·m,-0.032972,0.032972,-1490.8,1539.6
+4990013d68786a8c,Frame cycle Y,318,1/m / kN·m,-0.030292,0.030292,-1205.6,1244.0
+f5ee7898b8c9bb0d,Frame cycle Y,319,1/m / kN·m,-0.033045,0.033045,-1566.6,2023.1
+3f6d65c23bf08abf,Frame cycle Y,319,1/m / kN·m,-0.032972,0.032972,-1479.1,2050.9
+a05ee6b52a5f53b9,Frame cycle Y,319,1/m / kN·m,-0.032972,0.032972,-1620.7,2026.3
+e074538bc9900f93,Frame cycle Y,318,1/m / kN·m,-0.030376,0.030376,-1240.0,1278.6
+db2bd95edf15e16c,Frame cycle Y,319,1/m / kN·m,-0.032972,0.032972,-1297.8,1882.2
+a3549f81588158a1,Frame cycle Y,319,1/m / kN·m,-0.033137,0.033137,-1528.4,2020.9
+d267c1be962ff723,Frame cycle Y,318,1/m / kN·m,-0.030292,0.030292,-1205.6,1244.0
+27529d8992b0b381,Frame cycle Y,319,1/m / kN·m,-0.032972,0.032972,-1305.0,1783.1
+4a99077c5420a112,Frame cycle Y,319,1/m / kN·m,-0.033045,0.033045,-1394.2,1906.4
+7316dc91f3e68382,Frame cycle Y,319,1/m / kN·m,-0.026982,0.026982,-8037.4,4280.0
+e3bc15b83ac52fcb,Frame cycle Y,319,1/m / kN·m,-0.026982,0.026982,-3960.3,4089.8
+751d66140315cd28,Frame cycle Y,319,1/m / kN·m,-0.026982,0.026982,-4067.6,4104.6
+af9a738b16a05684,Frame cycle Y,319,1/m / kN·m,-0.027032,0.027032,-9157.3,5119.0
+38c454fefabb4f94,Frame cycle Y,319,1/m / kN·m,-0.027032,0.027032,-4201.9,4823.0
+1f2d0767a194db3e,Frame cycle Y,319,1/m / kN·m,-0.026982,0.026982,-9002.1,4324.6
+8dee29a310cedf83,Frame cycle Y,319,1/m / kN·m,-0.027093,0.027093,-9070.1,4625.6
+1c43dbb809272a7f,Frame cycle Y,319,1/m / kN·m,-0.026982,0.026982,-3967.7,4355.0
+4a24614ab237d2a5,Frame cycle Y,319,1/m / kN·m,-0.033045,0.033045,-1879.1,1807.3
+e4fe5dee153e53e9,Frame cycle Y,320,1/m / kN·m,-0.035899,0.035899,-2055.6,2731.2
+403c647bf235677c,Frame cycle Y,320,1/m / kN·m,-0.03572,0.03572,-2086.4,2725.1
+27aa0dc6885e6660,Frame cycle Y,319,1/m / kN·m,-0.032972,0.032972,-1882.7,1752.4
+1a831dbafd8876f5,Frame cycle Y,320,1/m / kN·m,-0.035799,0.035799,-1894.7,2726.2
+4948dd603679990d,Frame cycle Y,319,1/m / kN·m,-0.033045,0.033045,-1874.9,1934.4
+57b0e2cac089de31,Frame cycle Y,319,1/m / kN·m,-0.032972,0.032972,-1299.9,1434.3
+9f980913d8c5f8b1,Frame cycle Y,319,1/m / kN·m,-0.033045,0.033045,-1232.4,1582.3
+ce84927b316488f0,Frame cycle Y,318,1/m / kN·m,-0.030224,0.030224,-1274.0,1244.4
+50f418eecd9b5754,Frame cycle Y,319,1/m / kN·m,-0.027032,0.027032,-3323.4,3424.1
+0dc849bc0fc884bd,Frame cycle Y,319,1/m / kN·m,-0.033045,0.033045,-2027.5,2224.7
+55b66181c5f056dc,Frame cycle Y,319,1/m / kN·m,-0.033045,0.033045,-2045.6,2228.8
+976f481a10d81c21,Frame cycle Y,320,1/m / kN·m,-0.035799,0.035799,-2466.3,3026.6
+33a2b8dd01d6377c,Frame cycle Y,319,1/m / kN·m,-0.032972,0.032972,-2049.7,2270.7
+17f868967691b1f2,Frame cycle Y,319,1/m / kN·m,-0.033045,0.033045,-1394.5,1430.3
+322897a4541421bc,Frame cycle Y,320,1/m / kN·m,-0.035899,0.035899,-2582.1,3049.7
+8c5daff38ead56d9,Frame cycle Y,319,1/m / kN·m,-0.02718,0.02718,-4883.6,4918.2
+3233ee64ee057aec,Frame cycle Y,318,1/m / kN·m,-0.030292,0.030292,-1241.3,1243.2
+bb74c3ac100dbd1c,Frame cycle Y,320,1/m / kN·m,-0.03572,0.03572,-2392.9,2884.5
+205d67f114bfca58,Frame cycle Y,318,1/m / kN·m,-0.030224,0.030224,-1366.7,1310.8
+66c0d36c9012ce3f,Frame cycle Y,320,1/m / kN·m,-0.03572,0.03572,-2023.5,2854.5
+8a4baeb6b8d54cad,Frame cycle Y,319,1/m / kN·m,-0.026982,0.026982,-4590.0,5538.8
+d4453023e5660356,Frame cycle Y,319,1/m / kN·m,-0.027032,0.027032,-4786.8,5347.4
+2ce2162c92e9900c,Frame cycle Y,319,1/m / kN·m,-0.02718,0.02718,-8312.3,5597.4
+9534e5773a8b3022,Frame cycle Y,319,1/m / kN·m,-0.026982,0.026982,-4856.4,4938.5
+fd3466ee426487ec,Frame cycle Y,319,1/m / kN·m,-0.026982,0.026982,-5807.1,5964.8
+9ba58fefd4743a50,Frame cycle Y,320,1/m / kN·m,-0.029351,0.029351,-9201.1,7609.5
+05ac6fc011b3a823,Frame cycle Y,320,1/m / kN·m,-0.029351,0.029351,-6842.6,7405.6
+68a23d24ba5c129f,Frame cycle Y,319,1/m / kN·m,-0.027093,0.027093,-5484.8,5585.5
+37a11b535ac91acc,Frame cycle Y,319,1/m / kN·m,-0.027093,0.027093,-9373.5,6581.4
+8f73610ad7a57352,Frame cycle Y,320,1/m / kN·m,-0.029351,0.029351,-5919.3,6424.6
+c04994e6d45a7826,Frame cycle Y,319,1/m / kN·m,-0.026982,0.026982,-3962.3,4094.4
+7db5698d366e11bf,Frame cycle Y,319,1/m / kN·m,-0.026982,0.026982,-8093.7,4279.4
+b3a05f25f05222bb,Frame cycle Y,319,1/m / kN·m,-0.027032,0.027032,-5244.7,5102.5
+0cf924e99cf1a5db,Frame cycle Y,320,1/m / kN·m,-0.029351,0.029351,-9123.0,7066.3
+5312aef48528b3ad,Frame cycle Y,320,1/m / kN·m,-0.029284,0.029284,-5722.2,6769.6
+382495b92638faf2,Frame cycle Y,319,1/m / kN·m,-0.026982,0.026982,-3968.7,4210.2
+551650590c000b61,Frame cycle Y,319,1/m / kN·m,-0.026982,0.026982,-8118.3,4405.4
+823ac9db472d6f7e,Frame cycle Y,319,1/m / kN·m,-0.026982,0.026982,-4067.9,4105.4
+88f8bf330fcc3be3,Frame cycle Y,319,1/m / kN·m,-0.026982,0.026982,-8154.8,4653.6
+023158eaa5c9e563,Frame cycle Y,319,1/m / kN·m,-0.026982,0.026982,-3974.3,4431.9
+8d267807d73bf60a,Frame cycle Y,319,1/m / kN·m,-0.030913,0.030913,-2425.9,2455.4
+d8130ad270eb88c0,Frame cycle Y,319,1/m / kN·m,-0.034088,0.034088,-1444.0,1481.6
+4e1f788be9d4caef,Frame cycle Y,319,1/m / kN·m,-0.034088,0.034088,-1443.1,1482.2
+b47a9ba7a0111c8b,Frame cycle Y,319,1/m / kN·m,-0.034206,0.034206,-1428.7,1766.0
+69b9ddd9c8babc07,Frame cycle Y,319,1/m / kN·m,-0.034206,0.034206,-1434.3,1761.7
+6e4303ef34f70895,Frame cycle Y,319,1/m / kN·m,-0.034206,0.034206,-1427.4,1766.7
+7aca277bf5068354,Frame cycle Y,319,1/m / kN·m,-0.034265,0.034265,-1728.5,1762.8
+15d508541a970f74,Frame cycle Y,319,1/m / kN·m,-0.034265,0.034265,-1732.6,1760.1
+c3a39a728108ffd2,Frame cycle Y,319,1/m / kN·m,-0.034265,0.034265,-1731.6,1760.8
+b71a637dd3cf760c,Frame cycle Y,319,1/m / kN·m,-0.034265,0.034265,-1729.3,1762.3
+6b9e97ad5bf9b97b,Frame cycle Y,319,1/m / kN·m,-0.027947,0.027947,-4717.5,4817.4
+3e1c95de1d4b7dd5,Frame cycle Y,319,1/m / kN·m,-0.027947,0.027947,-4704.2,4828.3
+7dd688f93e873714,Frame cycle Y,319,1/m / kN·m,-0.027947,0.027947,-4584.5,4907.0
+6831e1b1a45f6eae,Frame cycle Y,319,1/m / kN·m,-0.02723,0.02723,-4178.8,4209.1
+ad78a89c10cab870,Frame cycle Y,319,1/m / kN·m,-0.034088,0.034088,-1445.4,1480.7
+b3d1306de91b0371,Frame cycle Y,319,1/m / kN·m,-0.034206,0.034206,-1429.7,1765.1
+906bd56b2e8ef094,Frame cycle Y,319,1/m / kN·m,-0.034206,0.034206,-1433.0,1762.6
+f70b03cf6a5eb1e6,Frame cycle Y,319,1/m / kN·m,-0.034265,0.034265,-1727.6,1763.5
+59af82daf5f81afc,Frame cycle Y,319,1/m / kN·m,-0.027947,0.027947,-3286.1,3333.7
+87798d9c874271c7,Frame cycle Y,320,1/m / kN·m,-0.033629,0.033629,-3629.8,3652.7
+c4fef6f9a5e1284d,Frame cycle Y,320,1/m / kN·m,-0.033629,0.033629,-3629.5,3651.8
+1cf0e2ac4a957cbd,Frame cycle Y,319,1/m / kN·m,-0.034147,0.034147,-1718.5,2192.3
+302a53efbd05e373,Frame cycle Y,319,1/m / kN·m,-0.034147,0.034147,-1717.9,2192.8
+588fb4ae759c26b5,Frame cycle Y,319,1/m / kN·m,-0.034147,0.034147,-1733.1,2176.3
+00d83280d7a9c202,Frame cycle Y,320,1/m / kN·m,-0.037206,0.037206,-2208.4,2705.2
+1972d89bbb5c1771,Frame cycle Y,320,1/m / kN·m,-0.037206,0.037206,-2207.4,2702.6
+b2a5c96f5d997c2d,Frame cycle Y,320,1/m / kN·m,-0.037206,0.037206,-2210.9,2703.8
+37d89e7ca0409f27,Frame cycle Y,320,1/m / kN·m,-0.037206,0.037206,-2194.2,2692.6
+cf3cce70ce1fa76a,Frame cycle Y,320,1/m / kN·m,-0.037206,0.037206,-2195.1,2690.7
+206c47519f648e76,Frame cycle Y,320,1/m / kN·m,-0.037206,0.037206,-2166.7,2708.1
+7726b90f46eeebd9,Frame cycle Y,320,1/m / kN·m,-0.037206,0.037206,-2579.5,2600.8
+accf1c2a0245cfaa,Frame cycle Y,320,1/m / kN·m,-0.037206,0.037206,-2578.5,2601.4
+800210b55a5ae847,Frame cycle Y,320,1/m / kN·m,-0.037206,0.037206,-2568.7,2617.2
+4cdd34966ce403fd,Frame cycle Y,320,1/m / kN·m,-0.037292,0.037292,-2674.7,2726.4
+72d8bea49b72d0f7,Frame cycle Y,320,1/m / kN·m,-0.037292,0.037292,-2692.9,2712.4
+431dd7464b1b5f58,Frame cycle Y,320,1/m / kN·m,-0.037292,0.037292,-2692.8,2712.3
+0d65d406dfa2ba01,Frame cycle Y,320,1/m / kN·m,-0.030333,0.030333,-5728.7,5694.7
+b808a8b5f0d00ff4,Frame cycle Y,320,1/m / kN·m,-0.030333,0.030333,-5523.0,5855.3
+54a3a83e72d6e1f6,Frame cycle Y,320,1/m / kN·m,-0.030333,0.030333,-5681.4,5763.4
+860b8793f603d467,Frame cycle Y,319,1/m / kN·m,-0.02728,0.02728,-5831.0,5848.4
+d95df552feb095cd,Frame cycle Y,319,1/m / kN·m,-0.02728,0.02728,-5831.0,5847.9
+ac5d4549ba3ad668,Frame cycle Y,320,1/m / kN·m,-0.037206,0.037206,-2194.6,2690.9
+57c3dffabf5cac3e,Frame cycle Y,320,1/m / kN·m,-0.037292,0.037292,-2682.8,2729.1
+1a406d3fd3473391,Frame cycle Y,320,1/m / kN·m,-0.037292,0.037292,-2691.5,2712.4
+5d256c2dbd25879e,Frame cycle Y,320,1/m / kN·m,-0.037292,0.037292,-2692.5,2711.7
+a1e025ab126bc6e6,Frame cycle Y,320,1/m / kN·m,-0.037292,0.037292,-2692.4,2711.7
+6906f46c02692a13,Frame cycle Y,319,1/m / kN·m,-0.030753,0.030753,-3022.7,3058.0
+ef3ec16b82165816,Frame cycle Y,319,1/m / kN·m,-0.030753,0.030753,-3022.4,3057.7
+6edad573fb0157a2,Frame cycle Y,319,1/m / kN·m,-0.033952,0.033952,-1759.1,2224.0
+d1e2542372a3c51a,Frame cycle Y,319,1/m / kN·m,-0.033952,0.033952,-1759.1,2222.6
+3793f4fabe9bd93d,Frame cycle Y,319,1/m / kN·m,-0.033952,0.033952,-1758.8,2224.0
+a98cee36f1cae2a1,Frame cycle Y,319,1/m / kN·m,-0.033952,0.033952,-1759.6,2222.9
+c65b67e4a18aeeb4,Frame cycle Y,319,1/m / kN·m,-0.033952,0.033952,-1758.9,2223.1
+7c677bf748f37350,Frame cycle Y,319,1/m / kN·m,-0.033952,0.033952,-1755.0,2226.1
+0b93d29b3b8fca32,Frame cycle Y,320,1/m / kN·m,-0.036865,0.036865,-2256.1,2761.5
+f0c8631f8cfc6d8c,Frame cycle Y,320,1/m / kN·m,-0.036865,0.036865,-2256.6,2760.5
+614a14553335267a,Frame cycle Y,320,1/m / kN·m,-0.036865,0.036865,-2260.8,2759.0
+449c291c0e5f0206,Frame cycle Y,320,1/m / kN·m,-0.036865,0.036865,-2254.1,2762.5
+b8179e121dd8c5c6,Frame cycle Y,320,1/m / kN·m,-0.036865,0.036865,-2270.8,2751.2
+0a7b6682304d50cb,Frame cycle Y,319,1/m / kN·m,-0.027816,0.027816,-5350.9,4835.1
+ef704adb4c88850f,Frame cycle Y,319,1/m / kN·m,-0.027816,0.027816,-5223.2,4933.1
+94e1f418e990246f,Frame cycle Y,319,1/m / kN·m,-0.027816,0.027816,-5357.2,4826.8
+277c470115934b37,Frame cycle Y,319,1/m / kN·m,-0.02728,0.02728,-5046.3,5073.5
+6513324155703c2c,Frame cycle Y,319,1/m / kN·m,-0.033952,0.033952,-1758.9,2223.3
+527d3bbdbb02e552,Frame cycle Y,320,1/m / kN·m,-0.037206,0.037206,-2203.7,2707.6
+eda66895948db753,Frame cycle Y,320,1/m / kN·m,-0.037206,0.037206,-2205.5,2703.5
+ecf719e4136029d8,Frame cycle Y,320,1/m / kN·m,-0.037206,0.037206,-2208.9,2704.7
+331e6efef43f1b5f,Frame cycle Y,320,1/m / kN·m,-0.037206,0.037206,-2198.2,2688.9
+738d0674dd356f80,Frame cycle Y,320,1/m / kN·m,-0.037206,0.037206,-2213.7,2678.7
+16613c3309205807,Frame cycle Y,320,1/m / kN·m,-0.037206,0.037206,-2205.2,2704.8
+d1efd5bb26544afe,Frame cycle Y,320,1/m / kN·m,-0.037206,0.037206,-2213.5,2680.4
+39f497f1b2904b09,Frame cycle Y,320,1/m / kN·m,-0.037206,0.037206,-2166.3,2709.9
+c5a9bf09e44acb08,Frame cycle Y,319,1/m / kN·m,-0.029812,0.029812,-1705.8,1739.3
+e6db0168e7eda800,Frame cycle Y,318,1/m / kN·m,-0.030292,0.030292,-1205.6,1243.9
+82d0ded6706094f5,Frame cycle Y,318,1/m / kN·m,-0.030292,0.030292,-1206.8,1243.0
+8986e8181228a429,Frame cycle Y,318,1/m / kN·m,-0.030292,0.030292,-1204.7,1244.7
+bc7af4839c2d513a,Frame cycle Y,318,1/m / kN·m,-0.030292,0.030292,-1208.5,1241.8
+fed3ff6b92d3c808,Frame cycle Y,318,1/m / kN·m,-0.030292,0.030292,-1204.3,1245.0
+afa252c6c63fe36c,Frame cycle Y,319,1/m / kN·m,-0.027093,0.027093,-4265.1,4394.1
+f02ba29164c3a588,Frame cycle Y,319,1/m / kN·m,-0.027093,0.027093,-4240.9,4410.1
+935340e5e2a0c6f4,Frame cycle Y,318,1/m / kN·m,-0.027328,0.027328,-1629.4,1617.7
+560c7b96ea92684d,Frame cycle Y,320,1/m / kN·m,-0.03241,0.03241,-2644.1,3816.5
+1ad2aa4e187e56cc,Frame cycle Y,320,1/m / kN·m,-0.03241,0.03241,-2643.9,3811.0
+11ca62120a5baa5a,Frame cycle Y,319,1/m / kN·m,-0.033137,0.033137,-1501.7,2289.2
+3ef316f343c15be1,Frame cycle Y,319,1/m / kN·m,-0.033137,0.033137,-1501.1,2289.1
+1a520351932fe1dc,Frame cycle Y,319,1/m / kN·m,-0.033193,0.033193,-1834.1,2301.0
+3a5bf3f3df2e13c9,Frame cycle Y,319,1/m / kN·m,-0.033193,0.033193,-1834.0,2300.7
+caebb05257191203,Frame cycle Y,319,1/m / kN·m,-0.033193,0.033193,-1833.8,2301.0
+1e121777d44a1ede,Frame cycle Y,320,1/m / kN·m,-0.035959,0.035959,-1877.3,2825.1
+7fdd126907c93993,Frame cycle Y,320,1/m / kN·m,-0.035959,0.035959,-1878.3,2823.3
+e4d620b87dbd05eb,Frame cycle Y,320,1/m / kN·m,-0.035959,0.035959,-1881.3,2814.5
+9e4c97e0f9412b86,Frame cycle Y,320,1/m / kN·m,-0.035959,0.035959,-1878.0,2824.2
+4964ebc5494e7fc1,Frame cycle Y,320,1/m / kN·m,-0.035959,0.035959,-1866.8,2839.0
+5744e4bdd8df17c1,Frame cycle Y,319,1/m / kN·m,-0.02718,0.02718,-4788.0,4937.8
+c3de5509b4fd5d99,Frame cycle Y,319,1/m / kN·m,-0.02718,0.02718,-4644.9,5023.6
+77606cab05e1f5aa,Frame cycle Y,319,1/m / kN·m,-0.02718,0.02718,-4810.6,4920.1
+5c98d96a6df5daf0,Frame cycle Y,320,1/m / kN·m,-0.030622,0.030622,-4549.0,5559.0
+272f5a1ac0d8f029,Frame cycle Y,320,1/m / kN·m,-0.035959,0.035959,-1880.9,2809.3
+4281f54cbdfc380a,Frame cycle Y,319,1/m / kN·m,-0.028212,0.028212,-4065.1,5101.3
+e1fc186177d15e99,Frame cycle Y,319,1/m / kN·m,-0.034088,0.034088,-1447.7,1479.1
+5d9079df67281dfa,Frame cycle Y,319,1/m / kN·m,-0.034088,0.034088,-1448.9,1478.4
+fec942b57085d77b,Frame cycle Y,319,1/m / kN·m,-0.034088,0.034088,-1446.4,1480.0
+8f34cc139d9bfb98,Frame cycle Y,319,1/m / kN·m,-0.034147,0.034147,-1718.4,2193.4
+9ef178176cfd554d,Frame cycle Y,319,1/m / kN·m,-0.034147,0.034147,-1717.8,2192.4
+569e2485181ab7d0,Frame cycle Y,319,1/m / kN·m,-0.034147,0.034147,-1719.1,2191.0
+ad208ce73a82baa1,Frame cycle Y,319,1/m / kN·m,-0.033894,0.033894,-1426.1,2221.2
+83d39203d58873aa,Frame cycle Y,319,1/m / kN·m,-0.033894,0.033894,-1426.8,2216.8
+855e8153222b776f,Frame cycle Y,319,1/m / kN·m,-0.033894,0.033894,-1427.5,2218.2
+2a2d976c45a36ebe,Frame cycle Y,319,1/m / kN·m,-0.033137,0.033137,-1499.9,2290.2
+69da9f1d6082d1c1,Frame cycle Y,319,1/m / kN·m,-0.033137,0.033137,-1501.1,2288.4
+b95edbc3ad6d3ab0,Frame cycle Y,319,1/m / kN·m,-0.033137,0.033137,-1501.7,2289.5
+3da7ea47c5df0e27,Frame cycle Y,319,1/m / kN·m,-0.034088,0.034088,-1453.8,1485.5
+6410307f85aa6d78,Frame cycle Y,319,1/m / kN·m,-0.034088,0.034088,-1450.5,1487.4
+c9606a086dad3b36,Frame cycle Y,319,1/m / kN·m,-0.034147,0.034147,-1728.2,2199.2
+df4bcdf1b62ab0ad,Frame cycle Y,319,1/m / kN·m,-0.034147,0.034147,-1735.0,2194.5
+d250329e4fef6f4e,Frame cycle Y,319,1/m / kN·m,-0.034147,0.034147,-1734.6,2195.9
+33382ada7d14b2ab,Frame cycle Y,319,1/m / kN·m,-0.033894,0.033894,-1450.8,1803.0
+a4e566c84e9c9433,Frame cycle Y,319,1/m / kN·m,-0.033894,0.033894,-1455.8,1799.8
+acb295e85e32fa40,Frame cycle Y,319,1/m / kN·m,-0.033894,0.033894,-1457.3,1798.4
+cbf72e0bfa9a4e7d,Frame cycle Y,319,1/m / kN·m,-0.033137,0.033137,-1519.3,1857.4
+aeb94bf6ea9c26f1,Frame cycle Y,319,1/m / kN·m,-0.033137,0.033137,-1519.3,1857.4
+fa273efa2ea783e8,Frame cycle Y,319,1/m / kN·m,-0.033137,0.033137,-1539.5,1844.1
+e2188f7cc7b6f77c,Frame cycle Y,319,1/m / kN·m,-0.033137,0.033137,-1519.2,1857.6
+04a6b77d0f945c2e,Frame cycle Y,319,1/m / kN·m,-0.033991,0.033991,-1179.3,1218.3
+25a23dc9281169e2,Frame cycle Y,319,1/m / kN·m,-0.034088,0.034088,-1442.3,1774.4
+859e22be22437b47,Frame cycle Y,319,1/m / kN·m,-0.034088,0.034088,-1438.9,1777.2
+c537207c8cbc1c6d,Frame cycle Y,319,1/m / kN·m,-0.034088,0.034088,-1441.6,1775.0
+0ca16bc9b498ba54,Frame cycle Y,319,1/m / kN·m,-0.033894,0.033894,-1456.1,1799.8
+bbdaab90414b6899,Frame cycle Y,319,1/m / kN·m,-0.033894,0.033894,-1456.1,1799.9
+097fe93a82184861,Frame cycle Y,319,1/m / kN·m,-0.033894,0.033894,-1452.3,1802.4
+3983e10b02bad663,Frame cycle Y,319,1/m / kN·m,-0.033137,0.033137,-1519.2,1857.4
+edad0ee517c249c3,Frame cycle Y,319,1/m / kN·m,-0.033137,0.033137,-1520.7,1856.6
+deb3d062f4363f7d,Frame cycle Y,319,1/m / kN·m,-0.034088,0.034088,-1442.8,1775.0
+c215eb4a7c062dd7,Frame cycle Y,319,1/m / kN·m,-0.034088,0.034088,-1439.4,1777.6
+e38e4d7beea3bb7d,Frame cycle Y,319,1/m / kN·m,-0.034088,0.034088,-1439.2,1777.6
+50aa5769fa2b0cc8,Frame cycle Y,319,1/m / kN·m,-0.033894,0.033894,-1455.7,1799.5
+2e6bc819f206798d,Frame cycle Y,319,1/m / kN·m,-0.033894,0.033894,-1458.8,1797.6
+81a89ba64f4af835,Frame cycle Y,319,1/m / kN·m,-0.033137,0.033137,-1523.0,1854.9
+727b28bdec77d24e,Frame cycle Y,319,1/m / kN·m,-0.027947,0.027947,-4349.2,4479.9
+012da15dd035cb7b,Frame cycle Y,319,1/m / kN·m,-0.027947,0.027947,-4326.0,4487.6
+430ca14fb44dc49e,Frame cycle Y,319,1/m / kN·m,-0.027947,0.027947,-4346.7,4472.7
+c2e985abf85aca0d,Frame cycle Y,318,1/m / kN·m,-0.027328,0.027328,-1633.5,1634.9
+38a91d70fb7b459b,Frame cycle Y,319,1/m / kN·m,-0.028,0.028,-5312.8,4798.7
+f6ca82607a2169b0,Frame cycle Y,319,1/m / kN·m,-0.028,0.028,-5171.2,4909.1
+a121164eb84c05b9,Frame cycle Y,319,1/m / kN·m,-0.028,0.028,-5310.9,4797.7
+8a3666e0ecebe298,Frame cycle Y,319,1/m / kN·m,-0.027816,0.027816,-5340.8,4828.6
+07bc93330d411c2f,Frame cycle Y,319,1/m / kN·m,-0.027816,0.027816,-5196.4,4944.3
+a8ba7a46f648c475,Frame cycle Y,319,1/m / kN·m,-0.027093,0.027093,-4433.4,4123.5
+14b9560e25a9dfe1,Frame cycle Y,319,1/m / kN·m,-0.027093,0.027093,-4411.5,4139.0
+eac57877998687f8,Frame cycle Y,319,1/m / kN·m,-0.02718,0.02718,-4808.1,4925.3
+82cfc920d114ae67,Frame cycle Y,319,1/m / kN·m,-0.02718,0.02718,-4646.8,5019.6
+39d88270f2784cd6,Frame cycle Y,319,1/m / kN·m,-0.02718,0.02718,-4814.8,4914.7
+b0727e2dfbd1a90a,Frame cycle Y,320,1/m / kN·m,-0.035959,0.035959,-1878.7,2828.6
+1253464d9c7eba87,Frame cycle Y,320,1/m / kN·m,-0.035959,0.035959,-1877.8,2818.0
+1231fca4e4814826,Frame cycle Y,320,1/m / kN·m,-0.035959,0.035959,-1878.2,2828.0
+4cee768f3d93b73a,Frame cycle Y,319,1/m / kN·m,-0.034029,0.034029,-2198.8,2256.3
+88fca4f18bdc8198,Frame cycle Y,319,1/m / kN·m,-0.034029,0.034029,-2204.2,2243.2
+9094f53b8f93998d,Frame cycle Y,319,1/m / kN·m,-0.034029,0.034029,-2216.9,2242.3
+d34361a86a6dce85,Frame cycle Y,319,1/m / kN·m,-0.033193,0.033193,-1833.8,2302.1
+e75172658efe15a5,Frame cycle Y,319,1/m / kN·m,-0.033193,0.033193,-1834.1,2300.1
+a32496c81219636d,Frame cycle Y,319,1/m / kN·m,-0.033193,0.033193,-1835.0,2298.8
+f5e1e95a74aa908b,Frame cycle Y,319,1/m / kN·m,-0.033952,0.033952,-1774.1,2212.2
+86dffa37527865be,Frame cycle Y,319,1/m / kN·m,-0.033952,0.033952,-1758.8,2223.7
+63082e2b126b0011,Frame cycle Y,319,1/m / kN·m,-0.033952,0.033952,-1761.3,2226.5
+73b2cbec01256b9a,Frame cycle Y,319,1/m / kN·m,-0.030913,0.030913,-2426.0,2455.5
+010567ba2a9195fe,Frame cycle Y,319,1/m / kN·m,-0.030913,0.030913,-2430.9,2469.2
+70e016f41d0d191f,Frame cycle Y,319,1/m / kN·m,-0.030849,0.030849,-1908.6,2458.0
+da67ce13be557852,Frame cycle Y,319,1/m / kN·m,-0.030849,0.030849,-1936.9,2462.6
+d2984d77326783d1,Frame cycle Y,319,1/m / kN·m,-0.030674,0.030674,-1597.1,1993.5
+f595e311b132d5e0,Frame cycle Y,319,1/m / kN·m,-0.030579,0.030579,-1638.9,1677.8
+25548bc8b3b14b92,Frame cycle Y,319,1/m / kN·m,-0.030849,0.030849,-1908.6,2457.4
+1a6b04f34f0943c9,Frame cycle Y,320,1/m / kN·m,-0.033559,0.033559,-3007.8,3626.1
+3e9c6c67b22a1e0c,Frame cycle Y,320,1/m / kN·m,-0.033559,0.033559,-3008.1,3623.8
+601623cb5ec25fad,Frame cycle Y,320,1/m / kN·m,-0.033559,0.033559,-3017.7,3646.9
+04480a2eafb31416,Frame cycle Y,320,1/m / kN·m,-0.033559,0.033559,-3018.0,3644.6
+458eff18aa36d48a,Frame cycle Y,319,1/m / kN·m,-0.030674,0.030674,-1597.2,1993.6
+0ffb7024a18d33d9,Frame cycle Y,319,1/m / kN·m,-0.030579,0.030579,-1639.5,1677.9
+e5fcaa89b25af57a,Frame cycle Y,319,1/m / kN·m,-0.030579,0.030579,-1639.6,1677.9
+33e64f09abdb0a76,Frame cycle Y,320,1/m / kN·m,-0.033247,0.033247,-2486.5,3081.3
+8aeea5e7de3b4320,Frame cycle Y,320,1/m / kN·m,-0.033247,0.033247,-2486.8,3079.9
+cd61e6450e89a700,Frame cycle Y,319,1/m / kN·m,-0.030579,0.030579,-1638.9,1677.6
+7acbf75bb71cb777,Frame cycle Y,319,1/m / kN·m,-0.030978,0.030978,-2962.7,3005.7
+0090701f8c131712,Frame cycle Y,319,1/m / kN·m,-0.030978,0.030978,-2962.4,3005.2
+40ac1e3dee85cd9c,Frame cycle Y,320,1/m / kN·m,-0.033489,0.033489,-2435.7,3054.1
+222790d6c63ae73d,Frame cycle Y,320,1/m / kN·m,-0.033489,0.033489,-2435.6,3052.3
+e9aec423133d7536,Frame cycle Y,319,1/m / kN·m,-0.030849,0.030849,-1937.1,2462.9
+3e65a992339da810,Frame cycle Y,319,1/m / kN·m,-0.030849,0.030849,-1936.8,2462.0
+80d3b8980f605372,Frame cycle Y,319,1/m / kN·m,-0.029812,0.029812,-1706.1,2075.0
+b97d21f25b57b175,Frame cycle Y,319,1/m / kN·m,-0.029917,0.029917,-2585.0,3155.2
+08143f3ded13be0d,Frame cycle Y,319,1/m / kN·m,-0.029917,0.029917,-2585.1,3154.0
+795183f9d32899e4,Frame cycle Y,319,1/m / kN·m,-0.029857,0.029857,-2067.5,2576.9
+c0230d7502b7c998,Frame cycle Y,319,1/m / kN·m,-0.029857,0.029857,-2067.5,2575.9
+8986a7227054437e,Frame cycle Y,319,1/m / kN·m,-0.029812,0.029812,-1705.8,1739.3
+4c1d08ba19508c0e,Frame cycle Y,319,1/m / kN·m,-0.029917,0.029917,-2585.6,3154.4
+4effe67c50842bad,Frame cycle Y,319,1/m / kN·m,-0.029917,0.029917,-2585.8,3152.7
+0be7508ac6ebf834,Frame cycle Y,319,1/m / kN·m,-0.030627,0.030627,-1959.9,2491.1
+12d3abdcae1dd824,Frame cycle Y,319,1/m / kN·m,-0.030627,0.030627,-1959.7,2490.3
+1f150ace7f32fd52,Frame cycle Y,319,1/m / kN·m,-0.029917,0.029917,-2589.0,2613.5
+3f0916dfdeb08ed8,Frame cycle Y,319,1/m / kN·m,-0.029917,0.029917,-2589.0,2613.4
+66e4b66d74f983b0,Frame cycle Y,319,1/m / kN·m,-0.030579,0.030579,-1628.7,2002.4
+bd994429fbc8fe85,Frame cycle Y,319,1/m / kN·m,-0.030579,0.030579,-1628.7,2002.4
+810690c51333e14a,Frame cycle Y,319,1/m / kN·m,-0.029917,0.029917,-2585.8,3153.4
+89edeb2ad753f0d0,Frame cycle Y,320,1/m / kN·m,-0.033247,0.033247,-2516.1,3085.3
+db2de4b9c6b823e6,Frame cycle Y,320,1/m / kN·m,-0.033247,0.033247,-2516.2,3082.9
+80285a0372afca5d,Frame cycle Y,319,1/m / kN·m,-0.030801,0.030801,-1583.8,1970.3
+fb208a70cf6de907,Frame cycle Y,319,1/m / kN·m,-0.030849,0.030849,-1930.8,1969.8
+4f529b7d295ffc64,Frame cycle Y,319,1/m / kN·m,-0.030849,0.030849,-1933.7,1980.7
+9e45689ae5b5c76d,Frame cycle Y,319,1/m / kN·m,-0.030849,0.030849,-1952.1,1990.6
+fa6c36d9046ec00c,Frame cycle Y,319,1/m / kN·m,-0.030674,0.030674,-1613.4,1662.7
+cbc481ed45026cad,Frame cycle Y,319,1/m / kN·m,-0.030801,0.030801,-1601.3,1644.6
+2302a85e31d5de3f,Frame cycle Y,318,1/m / kN·m,-0.031158,0.031158,-1150.7,1189.2
+dcb0e0e5d75456ff,Frame cycle Y,319,1/m / kN·m,-0.034108,0.034108,-1172.8,1211.7
+795215a7fe098f02,Frame cycle Y,319,1/m / kN·m,-0.034108,0.034108,-1171.0,1205.0
+3bd7a8891cc06e06,Frame cycle Y,319,1/m / kN·m,-0.034108,0.034108,-1168.4,1206.8
+cbba863e2d2ce27e,Frame cycle Y,319,1/m / kN·m,-0.034108,0.034108,-1170.8,1205.2
+4f271da6e6871ebc,Frame cycle Y,319,1/m / kN·m,-0.027947,0.027947,-4580.9,4156.6
+04b86013911c6c3e,Frame cycle Y,319,1/m / kN·m,-0.027947,0.027947,-4564.3,4168.5
+a082d72698872f43,Frame cycle Y,319,1/m / kN·m,-0.033137,0.033137,-1501.1,2290.0
+cb20d96804e9d2d3,Frame cycle Y,319,1/m / kN·m,-0.033137,0.033137,-1501.3,2288.8
+d1d4c9f8ee85980a,Frame cycle Y,319,1/m / kN·m,-0.033193,0.033193,-1834.0,2301.0
+d82d7fe4ae1ba0b9,Frame cycle Y,319,1/m / kN·m,-0.02718,0.02718,-4807.9,4927.0
+cea6c44ac46c91af,Frame cycle Y,319,1/m / kN·m,-0.02718,0.02718,-4782.9,4942.6
+6e38cbc8978de8f5,Frame cycle Y,319,1/m / kN·m,-0.033137,0.033137,-1501.2,2290.4
+7b85e59a8e52c08e,Frame cycle Y,319,1/m / kN·m,-0.02718,0.02718,-4784.3,4940.2
+0e1564e68fbed4a2,Frame cycle Y,320,1/m / kN·m,-0.035959,0.035959,-1878.4,2829.7
+43bd502185dd6a6f,Frame cycle Y,320,1/m / kN·m,-0.035959,0.035959,-1879.0,2827.2
+3edcb8c7023b8ebd,Frame cycle Y,319,1/m / kN·m,-0.033193,0.033193,-1834.4,2300.5
+6a2be37ad01d1f8c,Frame cycle Y,323,1/m / kN·m,-0.032204,0.032204,-20182.0,20098.0
+2755c9dc6738b443,Frame cycle Y,322,1/m / kN·m,-0.030191,0.030191,-14223.0,14193.0
+e84c7b8db5305d2b,Frame cycle Y,321,1/m / kN·m,-0.028178,0.028178,-10507.0,10522.0
+3e55d842be1ae700,Frame cycle Y,323,1/m / kN·m,-0.032204,0.032204,-24385.0,24252.0
+CHS,Brace cycle,671,m / kN,-0.050109,0.050109,-7911.6,8781.6
+FVD ±25 mm,Maxwell cycle,81,m / kN,-0.025,0.025,-1773.8,1773.8
+FVD ±50 mm,Maxwell cycle,81,m / kN,-0.05,0.05,-2341.9,2341.9
+FVD ±75 mm,Maxwell cycle,81,m / kN,-0.075,0.075,-2754.5,2754.5

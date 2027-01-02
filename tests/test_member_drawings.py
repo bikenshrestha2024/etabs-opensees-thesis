@@ -3,6 +3,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import numpy as np
 import pytest
 
 from components.nbc105 import member_details as details
@@ -63,6 +64,27 @@ def test_a_recorded_loop_is_drawn_beside_the_calculated_one():
     loop = dict(x=[0, .001, 0, -.001], y=[0, 500, 0, -500], xlabel="Curvature (1/km)", ylabel="Moment (kN·m)", scale=1000, where="start of the beam", run="M0 Gorkha XY")
     figure = drawings.figure(member, "M0", "Hysteresis", loop=loop)
     assert any("M0 Gorkha XY" in t.get_text() for ax in figure.axes for t in (ax.title, *ax.texts, *(ax.get_legend().get_texts() if ax.get_legend() else ())))
+
+
+@pytest.mark.parametrize("axis, expected", [("Y", 2), ("Z", 1)])
+def test_local_y_benchmark_only_shares_axes_with_local_y(axis, expected):
+    member = details.members("M0", "Column", 1)[0]
+    loop = dict(x=[.001, .002], y=[-420, -490], xlabel=f"Local {axis} curvature (1/km)",
+                ylabel="Moment (kN·m)", scale=1000, axis=axis, where="lower end", run="M0 Gorkha XY")
+    ax = drawings.figure(member, "M0", "Hysteresis", loop=loop).axes[0]
+    labels = [l.get_text() for l in ax.get_legend().get_texts()]
+    assert len(labels) == expected and "Earthquake run" in labels[-1]
+    assert axis == "Z" or ("Y" in labels[0] and "kN" in labels[0])
+    assert ax.get_ylim()[0] < -490 and ax.get_ylim()[1] > -420
+
+
+def test_dashpot_law_is_signed_and_nameplate_is_a_target():
+    figure = drawings.figure(details.members("M2", "Damper")[0], "M2", "Force and speed")
+    ax = figure.axes[0]
+    v, force = ax.lines[0].get_data()
+    assert min(v) < 0 < max(v) and np.allclose(force, -force[::-1]) and force[len(v) // 2] == 0
+    assert "dashpot" in ax.get_xlabel().lower()
+    assert any("target" in t.get_text().lower() for t in ax.get_legend().get_texts())
 
 
 def test_the_calculated_loops_reach_the_named_strengths():

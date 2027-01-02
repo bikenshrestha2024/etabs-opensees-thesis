@@ -1,8 +1,8 @@
 """Strengths, cover, bars, hoops and curves of every member of the final sizes, M0 to M6.
 
 One source for the run form, the Excel file, the Word file and the drawings. The bars are the tables of 31 December 2026 (``BARS``): the main bars of a
-beam run straight and with one size through the whole grid line. The models that are running were made before and have the bars of ``RUNNING``. The
-materials are those of the nonlinear models. New runs have these bars. This module only reads. It starts no solver.
+beam run straight and with one size through the whole grid line. ``RUNNING`` is the earlier comparison schedule.
+The saved run identity and material ledger identify installed bars. This module only reads. It starts no solver.
 
 [REF NBC105-2025 Annex A §§4.1-4.3, 5.1-5.5 and Fig. 5-1, printed pp. 60–80]
 [REF ACI 318-25 §18.10.7.4(c), printed p. 368: bars around a coupling beam, 0.002 bw s in both directions]
@@ -88,7 +88,7 @@ def _running():
 
 
 def running_section(member, zone="START"):
-    """The section that the models of the runs before 1 January 2027 have in this place. [REF docs/source/components/nbc105/member_details.py.md]"""
+    """The earlier baseline section for this location. [REF docs/source/components/nbc105/member_details.py.md]"""
     found = _running()
     return found.get((member["family"].upper(), member["member"], zone)) or found[member["family"].upper(), member["member"], "START"]
 
@@ -296,7 +296,7 @@ def open_corners(section, level=(0., 0.)):
 
 @lru_cache(None)
 def _grouped_gain(name, running):
-    """Bending strength of a column in the models before 1 January 2027 over that with the bars of ``even_bars``, at 15 % of the cube strength on the gross area."""
+    """Bending strength of a column in the earlier schedule over that with the bars of ``even_bars``, at 15 % of the cube strength on the gross area."""
     from components.nbc105 import rc_section_design as rc
 
     s = sections()[name]
@@ -551,13 +551,13 @@ def _frame(member, zone):
         extra, pairs = 100 * (_grouped_gain(member["start"], tuple(running_section(member)["bars"])) - 1), len(s["bars"]) - 4 * (s["legs_y"] - 1)
         corners = 4 * (s["legs_y"] - 1)
         place = "one bar in every stirrup corner" if not pairs else f"{pairs} pairs, one in every stirrup corner" if pairs == corners else f"{pairs} pairs and {corners - pairs} singles, one group in every stirrup corner"
-        rows += [("Bars", "Place", place), ("Bars", "In runs before 1 January 2027", f"same bars in other places, {abs(extra):.0f} % {'more' if extra > 0 else 'less'} bending strength")]
+        rows += [("Bars", "Place", place), ("Bars", "Earlier schedule", f"same bars in other places, {abs(extra):.0f} % {'more' if extra > 0 else 'less'} bending strength")]
     if beam:
         level, small, earlier = beam_level(member), len(open_corners(s, beam_level(member))), bar_text(running_section(member, zone))
         inside = f"{level[0]:.0f} mm" if level[0] == level[1] else f"top {level[0]:.0f} and bottom {level[1]:.0f} mm"
         rows += [("Bars", "Along the grid line", "the same bars from the first to the last support"),
                  ("Bars", "Level", f"straight, {inside} inside, under the crossing beam" if any(level) else "straight, at the full height"),
-                 ("Bars", "In runs before 1 January 2027", f"earlier bars, top {earlier['top']}, bottom {earlier['bottom']}")]
+                 ("Bars", "Earlier schedule", f"earlier bars, top {earlier['top']}, bottom {earlier['bottom']}")]
         if small:
             rows.append(("Bars", "Small bars", f"{small}Ø{SMALL_BAR:g} in the stirrup corners without a main bar, not counted"))
     rows += [("Bars", "Total", f"{len(s['bars'])} bars, {s['As_mm2']:,.0f} mm², {100 * s['As_mm2'] / gross:.2f} % of the section")]

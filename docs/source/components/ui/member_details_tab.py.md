@@ -16,4 +16,8 @@ Every wall has its drawing, along X and along Y. When a drawing fails, the tab s
 
 The concrete rows distinguish the frame core from the cover, and confined wall ends from the web. The coupling beam row identifies its shear hinge. The plain cylinder value there is a reference. The table displays peak strength to three decimal places and strain percentages to four.
 
-The tab reads files only. It starts no solver and changes no run.
+When a run is selected the **Run** rows show the recorder filename, sample count and local time, selected end or hinge and signed extrema for the two plotted channels. Each extremum has its own time from the start of the interval. Sampled values can miss between-sample peaks. A local Z column response is displayed separately from the local Y benchmark. The frame axial range uses positive tension.
+
+The wall assignment check compares the saved end-panel tag and law parameters against the pier reference. The two-hoop drawing does not establish confinement in a saved model. The wall panel curve includes reinforcement and excludes the separate plate. The damper entries distinguish the dashpot law from the design force and stroke targets.
+
+The tab starts no solver and changes no run settings.

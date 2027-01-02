@@ -7,6 +7,7 @@ The data come from the tables of build_details.py, the recorded loops from the f
 from __future__ import annotations
 
 import collections
+import importlib
 import csv
 from functools import lru_cache
 import sys
@@ -17,7 +18,7 @@ sys.path.insert(0, str(HERE.parents[2]))
 import numpy as np
 
 from components.nbc105 import member_details as details
-from components.nonlinear_time_history import member_loops
+verify_curves = importlib.import_module("docs.validation.20261231_MEMBER_DETAILS.verify_curves")
 from components.nonlinear_time_history.member_histories import SavedHistories
 from components.nonlinear_time_history.report_tables import Column as C, Table
 from components.nonlinear_time_history.run_report import _Book, _Word
@@ -29,6 +30,16 @@ NAME = "Member_Details_M0-M6"
 PICKS = (("Beam", "M5", 13, "START"), ("Beam", "M0", 1, "START"), ("Column", "M5", 1, "START"), ("Shear wall", "M6", 1, "START"), ("Coupling beam", "M0", 5, "START"), ("Coupling beam", "M0", 25, "START"),
          ("Steel brace", "M5", 13, "START"), ("Damper", "M6", 13, "START"))
 SOURCES = (
+    ("NBC 105:2025", "§9.3.2.3 and §9.3.3, p. 47", "Swapped horizontal assignments and record statistics. Separate windows do not add independent earthquakes.", "https://ebps.kathmandu.gov.np/UploadFiles/NBC_105_2025_Sesmic_Design.pdf#page=69"),
+    ("PEER TBI 2017/06", "Nonlinear response evaluation", "Separate deformation demands from force checks for load transfer.", "https://peer.berkeley.edu/sites/default/files/final_tbi_report_10.9.2017_0.pdf"),
+    ("Mander, Priestley and Park, 1988", "Observed confined concrete response", "Hoop restraint and compression response. Test specimens differ from these cages.", "https://doi.org/10.1061/(ASCE)0733-9445(1988)114:8(1827)"),
+    ("Naish et al., 2013", "Coupling beams, Part I", "Cyclic tests of reinforced concrete coupling beams. The model idealizes shear slip.", "https://www.concrete.org/publications/internationalconcreteabstractsportal.aspx?id=51686160&m=details"),
+    ("Kolozvari et al., PEER 2015/12", "RC wall comparisons", "Shear and flexure interaction in RC. Does not qualify an embedded steel plate.", "https://apps.peer.berkeley.edu/publications/peer_reports/reports_2015/webPEER-2015-12-kolozvari.pdf"),
+    ("Uriz and Mahin, PEER 2008/08", "Cyclic brace tests and modelling", "Buckling, degradation and fracture limits. End restraint requires separate evidence.", "https://peer.berkeley.edu/sites/default/files/web_peer808_uriz_patxi_uriz_stephen_a._mahin.pdf"),
+    ("ANSI/AISC 341-22", "F2.6c and H6.5 to H6.6", "Comparative guidance on brace connections and composite plate systems. System applicability remains open.", "https://www.aisc.org/globalassets/aisc/publications/standards/a341-22w.pdf"),
+    ("Konstantinidis et al., PEER 2011/103", "Viscous damper testing", "Device tests and characteristics. No model-specific supplier certificate.", "https://peer.berkeley.edu/sites/default/files/webpeer-2011-103-dimitrios_konstantinidis_james_m._kelly_and_nicos_makris.pdf"),
+    ("FEMA P-1050-1", "Chapter 18", "Damper prototype and production testing as comparative guidance.", "https://www.fema.gov/sites/default/files/2020-07/fema_nehrp-seismic-provisions-new-buildings_p-1050-1_2015.pdf#page=128"),
+    ("OpenSeesPy", "ViscousDamper", "Spring and nonlinear dashpot in series.", "https://openseespydoc.readthedocs.io/en/stable/src/ViscousDamper.html"),
     ("IS 456:2000", "§6.1.1, Table 2 and §38.1(c)", "The grade is the strength of a 150 mm cube after 28 days. Design stress 0.67 fck / 1.5", ""),
     ("IS 456:2000", "§26.4", "Clear cover to the outer bars, here the hoops", ""),
     ("IS 1786:2008", "Table 3", "Bars of grade Fe550, yield strength 550 MPa", ""),
@@ -154,43 +165,45 @@ def _frame_record(run, member, zone, schedule):
                 ecc=core["eps_cc"], ecu=core["eps_cu"])
 
 
-def recorded(outputs, coverage=None):
-    """The member with the widest loop of each kind in every finished run, against its calculated strength."""
+def measured(run, place, audit):
+    """Use the original local recorders. Batch review must never restore or launch a job."""
+    if not (place / "Member_History.f32").is_file():
+        raise ValueError(f"Missing local member history for {label(run)}")
+    return verify_curves.trace(run, place, SavedHistories(place), audit)
+
+
+def recorded(outputs, coverage=None, audits=None, splits=None):
+    """Retain the widest movement for each present family and signed envelopes for all traces."""
     out, made = [], {}
+    seen = set()
     for run in finished(outputs):
         place, audit = _run_inputs(run)
-        layout, schedule = run["layout"], audit["schedule"]
+        if label(run) in seen:
+            raise ValueError(f"Duplicate interval label {label(run)}")
+        seen.add(label(run))
+        values, selected, cuts = measured(run, place, audit)
+        schedule = audit["schedule"]
         if coverage is not None:
             coverage.append(audit)
-        histories = SavedHistories(place)
-        wanted = {}
-        for family, group, channel in (("Beam", "BEAM", "KY"), ("Column", "COLUMN", "KY"), ("Coupling beam", "COUPLING BEAM", "slip_m")):
-            names, channels, data = histories.group(group)
-            picks = [k for k, c in enumerate(channels) if c == channel or c.startswith(channel + "_") or (family == "Column" and c.startswith("KZ_"))]
-            wanted[family] = names[np.ptp(data[:, :, picks], axis=0).max(axis=1).argmax()]
-        for family in details.FAMILIES:
-            own = details.members(layout, family)
-            if not own or family == "Shear wall":
-                continue
-            if family in wanted:
-                own = [m for m in own if wanted[family] in (m["member"], m["source"].split()[-1] if m["source"] else "")]
-            best = None
-            for m in own:
-                for zone in details.ZONES if family == "Beam" else ("START",):
-                    if family == "Beam" and not m[zone.lower()]:
-                        continue
-                    found = member_loops.read(place, m, zone, label(run))
-                    if found and (best is None or np.ptp(found["x"]) > np.ptp(best[2]["x"])):
-                        best = m, zone, found
-            if best is None:
-                raise ValueError(f"Missing {family} loop for {label(run)}")
-            m, zone, found = best
+        if audits is not None:
+            audits.extend(values)
+        if splits is not None:
+            splits.extend(cuts)
+        for family, (m, zone, found) in selected.items():
             found["schedule"] = schedule
             frame = _frame_record(run, m, zone, schedule) if family in ("Beam", "Column") else {}
-            x, y = found["scale"] * found["x"], found["y"]
-            made[label(run), family] = best
-            out.append(dict(run=label(run), kind=family, member=m["member"], storey=m["storey"], where=found["where"], movement=found["xlabel"].split(",")[0], x_low=x.min(), x_high=x.max(), force=found["ylabel"].split(",")[0], y_low=y.min(), y_high=y.max(),
-                            calculated=float(max(np.abs(drawings.calculated(m, zone, running=schedule == "earlier")[1]))), schedule=schedule, **frame))
+            if frame:
+                m = dict(m, installed_section=frame["section"], schedule=schedule)
+            x, y = found["scale"] * np.asarray(found["x"]), np.asarray(found["y"])
+            made[label(run), family] = m, zone, found
+            reference = None
+            if family != "Shear wall" and (not frame or found.get("axis") == "Y"):
+                reference = float(max(np.abs(drawings.calculated(m, zone, running=schedule == "earlier")[1])))
+            out.append(dict(run=label(run), kind=family, member=m["member"], storey=m["storey"], where=found["where"],
+                            movement=found["xlabel"].split(",")[0], x_low=x.min(), x_high=x.max(),
+                            force=found["ylabel"].split(", tension")[0], y_low=y.min(), y_high=y.max(),
+                            calculated=reference, schedule=schedule, source=found["source"], points=found["samples"],
+                            axis=found.get("axis", ""), **frame))
     return out, made
 
 
@@ -226,7 +239,7 @@ def pictures(target, made):
         ax = fig.add_subplot(3, 2, k)
         drawings._hysteresis(ax, m, zone, loop)
         ax.set_title(f"{family} {m['member']}, storey {m['storey']} · {loop['schedule']} schedule", fontsize=9, loc="left", color=drawings.INK, fontweight="bold")
-    keep(fig, "09_Recorded_Loops", "Widest recorded loop of each member kind in the finished runs, over the calculated loop")
+    keep(fig, "09_Recorded_Loops", "Largest movement ranges in the saved intervals. Grey cycles appear only for comparable quantities.")
     return out
 
 
@@ -303,12 +316,56 @@ def tables(data):
             Table("Coupling beams", "Coupling beams, 600 × 1,500 mm", (C("member", "Beam", t), C("storey", "Storey", "0"), C("span", "Clear span (m)", u), C("bars", "Bars of each diagonal", t), C("angle", "Angle (°)", "0.0"), C("area", "Steel of a diagonal (mm²)", n), C("hoop", "Hoops (mm)", t), C("face", "Diagonal bars from the face (mm)", "0"), C("main", "Main bars", t), C("side", "Side bars", t), C("stirrup", "Stirrups of the beam (mm)", t), C("into", "Bars into the wall (mm)", n),
                   C("vn", "Shear strength (kN)", n), C("held", "Held to rotation (mrad)", "0"), C("after", "Then falls to (kN)", n), C("last", "at rotation (mrad)", "0"), *strong[:2]), data["coupling"], "Beam elements with a shear hinge at midspan. The strength counts the diagonals only. Main and side bars end 150 mm inside the wall. The roof beams have flat diagonals, because no wall stands above them."),
             Table("Braces and dampers", "Steel braces and dampers", (C("kind", "Kind", t), C("member", "Member", t), C("storey", "Storey", "0"), C("layouts", "In layouts", t), *place, C("length", "Length between axes (m)", "0.000"), C("clear", "Clear of column and beam (m)", "0.00"), C("size", "Tube or force law", t), C("strength", "Strength", t)), data["legs"], "Inverted V, hinged at both ends."),
-            Table("Run coverage", "Installed bar schedules and calculated curve coverage", (C("run", "Run", t), C("schedule", "Bar schedule", t), C("zones", "Frame zones", n), C("changed", "IDs differing from schedule", n), C("missing", "Zones without curves", n)),
+            Table("Run coverage", "Installed bar schedules and calculated curve coverage", (C("run", "Run", t), C("schedule", "Bar schedule", t), C("zones", "Frame zones", n), C("changed", "IDs differing from schedule", n), C("missing", "Zones without curves", n),
+                   C("duration", "Interval (s)", "0.000"), C("full", "Full motion (s)", "0.000"), C("accepted", "States incl. t0", n),
+                   C("samples", "Member samples", n), C("retries", "Retries", n), C("bisections", "Bisections", n), C("crosscheck", "Roof and shear", t), C("highest", "Highest D/C", "0.00000"), C("governing", "Governing project screen", t)),
                   data["coverage"], "Counts are per interval. One beam zone or one column is a frame zone. All selected frame loops matched their installed sections."),
-            Table("Recorded loops", "Widest recorded loop of each plotted member kind by interval", (C("run", "Run", t), C("schedule", "Bar schedule", t), C("kind", "Kind", t), C("member", "Member", t), C("storey", "Storey", "0"), C("where", "Place", t), C("movement", "Movement", t), C("x_low", "from", u), C("x_high", "to", u), C("force", "Force", t), C("y_low", "from", n), C("y_high", "to", n),
+            Table("Reference review", "Independent comparisons and exceptions from each interval report",
+                  (C("run", "Interval", t), C("schedule", "Bars", t), C("kind", "Family", t), C("key", "Check ID", t),
+                   C("check", "Check", t), C("location", "Location", t), C("status", "Review status", t),
+                   C("ratio", "Rounded D/C", "0.000"), C("basis", "Basis and reported values", t)), data["references"],
+                  "REVIEW is a reference above one. ROUND requires unrounded values. GAP means evidence is missing. OVER is a project screen over one. Code applicability requires independent review."),
+            Table("Member screens", "Current interval checks from the Results tables",
+                  (C("run", "Interval", t), C("schedule", "Bars", t), C("kind", "Family", t), C("key", "Check ID", t), C("item", "Measure", t),
+                   C("storey", "Storey", t), C("member", "Location", t), C("ratio", "D/C", "0.00000")), data["screens"],
+                  "The axial check uses 0.80 P0 with unconfined concrete. Biaxial interaction includes the confined core. Separate references, connections and full motions remain open."),
+            Table("All traces", "Signed extrema by interval and family on each recorder's clock",
+                  (C("run", "Interval", t), C("schedule", "Bars", t), C("kind", "Family", t), C("members", "Members", n),
+                   C("traces", "Selected histories", n), C("sign_x", "x both signs", n), C("sign_y", "y both signs", n),
+                   C("z_count", "Local Z selected", n), C("source", "Recorder", t), C("points", "States", n),
+                   C("abscissa", "x quantity", t), C("ordinate", "y quantity", t),
+                   *(col for k in ("x_min", "x_max", "y_min", "y_max") for col in
+                     (C(k, k, "0.00000"), C(k+"_pair", "Paired value at "+k, "0.00000"), C(k+"_time", "Elapsed s at "+k, "0.00000"), C(k+"_id", "Location of "+k, t)))),
+                  data["audits"], "One widest trace per beam zone or member. Each extreme retains its simultaneous counterpart. Column axis is in the location. Both signs indicate reversal only."),
+            Table("Wall transfer", "Independent RC reference, components at total peak and sampled steel plate peak",
+                  (C("run", "Interval", t), C("schedule", "Bars", t), C("axis", "Axis", t), C("piers", "Piers", n), C("cuts", "Cuts", n),
+                   C("rc_id", "RC reference pier", t), C("rc_ratio", "RC reference ratio", "0.00000"), C("above", "Piers over 1", n),
+                   C("total_id", "Total peak pier", t), C("time", "Elapsed s", "0.00000"),
+                   *(C(k, k.title()+" (kN)", "0.000") for k in ("total", "rc", "link", "plate")),
+                   C("sampled_id", "Plate cut", t), C("sampled", "Sampled plate (kN)", "0.000"), C("sampled_s", "Sample time (s)", "0.00000")),
+                  data["splits"], "Only the signed RC, link and plate columns sum to the listed total. The other extremes may occur at other piers and times. Studs and anchorage remain open."),
+            Table("Roof pairs", "Simultaneous roof displacement and base shear at each absolute peak",
+                  (C("run", "Interval", t), C("schedule", "Bars", t),
+                   *(C(a+"_"+k, a+" "+title, "0.00000") for a in "XY" for k, title in
+                     (("roof","roof peak (mm)"), ("t","at roof peak (s)"), ("force_at_roof","shear then (kN)"),
+                      ("shear","shear peak (kN)"), ("at","at shear peak (s)"), ("roof_at_shear","roof then (mm)")))),
+                  data["coverage"], "Elapsed seconds from the start of each short interval. Signs follow the saved building history. These paths include inertia and damping."),
+            Table("FVD verification", "Maxwell model checked against the saved terminal histories",
+                  (C("run", "Interval", t), C("members", "Devices", n), C("points", "States", n),
+                   *(col for k, title in (("error_mm","Max travel error (mm)"), ("work_kJ","Min terminal work (kJ)"),
+                       ("terminal_speed","Max terminal speed (m/s)"), ("inferred_speed","Max dashpot speed (m/s)"),
+                       ("piston_mm","Max dashpot change (mm)")) for col in (C(k, title, "0.000000"), C(k+"_id", "Device for "+title, t)))),
+                  [r for r in data["audits"] if r["kind"] == "Damper" and r["members"]],
+                  "Integrate sign(F) × (|F| / 5200)^2.5, then add ΔF/K. K = 362478.461 kN/m. Work includes spring storage. Terminal motion differs from piston travel."),
+            Table("Reference tests", "Calculated cycles and material laws",
+                  (C("name", "Section or law", t), C("test", "Test", t), C("points", "Points", n), C("units", "x / y units", t),
+                   *(C(k, k, "0.000000") for k in ("x_min","x_max","y_min","y_max"))),
+                  data["checks"], "Numerical references only. A material cycle does not represent the entire member. No laboratory or supplier acceptance is implied."),
+            Table("Recorded loops", "Widest recorded loop of each plotted member kind by interval", (C("run", "Run", t), C("schedule", "Bar schedule", t), C("kind", "Kind", t), C("member", "Member", t), C("storey", "Storey", "0"), C("where", "Place", t), C("movement", "Movement", t), C("x_low", "Low x", "0.00000"), C("x_high", "High x", "0.00000"), C("force", "Response", t), C("y_low", "Low y", "0.000"), C("y_high", "High y", "0.000"),
+                  C("axis", "Local axis", t), C("source", "Recorder", t), C("points", "States", n),
                   C("calculated", "Calculated peak magnitude", u), C("section", "Installed section", t), C("top", "Top or column bars", t), C("bottom", "Bottom", t), C("side", "Sides", t), *frame[1:], *strong[:2],
                   C("fcc", "Core, confined (MPa)", "0.00000"), C("ecc", "Core peak strain", "0.00000%"), C("ecu", "Core limit strain", "0.00000%")),
-                  data["recorded"], "Paired XY or YX interval. Frame strengths are Concrete01 cover and Concrete04 core. Calculated peak in the force or moment units shown is a cyclic reference only. Frame fields are blank for other families."),
+                  data["recorded"], "Paired XY or YX interval. Frame strengths are Concrete01 cover and Concrete04 core. Calculated peak in the force or moment units shown is a cyclic reference only. No calculated peak for local Z or RC panel stress."),
             Table("Stress and strain", "Points of every stress and strain curve", (C("law", "Material", t), C("command", "OpenSees material", t), C("strain", "Strain", "0.000%"), C("stress", "Stress (MPa)", "0.0")), data["laws"], "Concrete in compression, steel in tension. The core numbers are the ones of the file Curves.json."))
     return {x.name: x for x in made}
 
@@ -321,7 +378,7 @@ def word(path, data, figures):
     w.text("The drawings show the latest schedule for M0 to M6. Each finished interval is identified by its saved setup and completion receipt. Recorded beam and column loops use their verified section and concrete strengths.")
     w.heading("Which concrete strength is used")
     w.bullets(["The grade M45 is a cube strength. The nonlinear runs do not use 45 MPa. They use the cylinder strength of 36 MPa for the cover and the higher confined strength inside the hoops.",
-               "Gravity, the equivalent static method and the response spectrum method use the design stress of 20.1 MPa.", "Confined concrete helps in bending and axial force. The codes do not allow more wall shear for it. There the steel plate carries the shear."])
+               "Gravity, the equivalent static method and the response spectrum method use the design stress of 20.1 MPa.", "The frame core and wall end use their assigned confined laws. Shear transfer still requires independent checks of the RC, links, plate and connections."])
     w.table("Concrete strengths", ("Strength", "Value", "Used for"), USE, (1.1, .8, 2.6), (0, 1, 2))
     span = lambda a, b, f: "not used" if a is None else f"{a:{f}} to {b:{f}}"
     w.table("Concrete strength inside the hoops", ("Members", "Number", "Cover (mm)", "Unconfined (MPa)", "Confined (MPa)", "Strain limit"),
@@ -354,16 +411,55 @@ def word(path, data, figures):
     w.table("Intervals with differences or missing calculated curves", ("Run", "Schedule", "Frame zones", "Different IDs", "No curve"),
             [(r["run"], r["schedule"], r["zones"], r["changed"], r["missing"]) for r in data["coverage"] if r["changed"] or r["missing"]], (2.2, 1., 1., 1., .9), (0, 1))
     w.text("Each count covers one interval and includes every beam zone and column. A missing curve leaves the calculated comparison open. It does not erase the recorded response.")
+    w.heading("What the saved histories establish")
+    coverage = data["coverage"]
+    traces = [r for r in data["audits"] if r["members"]]
+    w.text(f"Across {len(coverage)} short intervals, the building recorders saved {sum(r['accepted'] for r in coverage):,} states including initial states. Frame and RC panel histories have {sum(r['samples'] for r in coverage):,} timestamps. "
+           f"The review covers {sum(r['traces'] for r in traces):,} selected histories. Each beam zone or member contributes the widest recorded movement range among the available channels. Other ends may have larger force peaks.")
+    w.text(f"Roof displacement and base shear agree with the summary to its displayed precision in {sum(r['crosscheck']=='Matched' for r in coverage)} intervals. Each peak has its own time and paired coordinate in Roof pairs. The last step of a window cannot establish residual drift. Reversing components or splitting a motion does not create an independent earthquake.")
+    w.text(f"Local Z governs {sum(r.get('axis')=='Z' for r in data['recorded'] if r['kind']=='Column')} selected column loops. The calculated section cycles use local Y only. Wall histories pair vertical strain with RC panel stress including bars. Plate shear and the confined concrete material cycle are separate. A reversal alone does not prove yielding.")
+    w.text("The M45 frame cover uses Concrete01 and the core uses Concrete04. Wall webs and confined ends use distinct ConcreteCM laws. The drawn pair of wall hoops differs from the original model idealization. The coupling beam uses a Pinching4 shear hinge. Its measured quantity is slip, with rotation based on the 2 m span.")
+    if data["screens"]:
+        w.heading("Member checks under the current reporting method")
+        w.text(f"The workbook lists {len(data['screens']):,} project checks. This comparison uses the current Results tables. Individual historical run reports can use different limits. Reference exceedances and force transfer require separate review.")
+        peaks = {}
+        for r in data["screens"]:
+            if r["key"] not in peaks or r["ratio"] > peaks[r["key"]]["ratio"]:
+                peaks[r["key"]] = r
+        w.table("Largest demand divided by the specified limit", ("Measure", "Run", "Location", "D/C"),
+                [(title, peaks[key]["run"], f"S{peaks[key]['storey']} / {peaks[key]['member']}", f"{peaks[key]['ratio']:.5f}")
+                 for key, title in (("beam_shear_expected","Beam shear"), ("axial_use","Column gross axial"), ("both_axes_use","Column biaxial with axial load"),
+                                    ("joint_shear","Joint shear"), ("wall_shear_pier","Single pier shear"), ("wall_concrete_share","RC and jamb link share"), ("plate_strain","Plate vertical strain"),
+                                    ("coupling_turn","Coupling rotation"), ("brace_shortening","Brace shortening"), ("damper_force","FVD force"), ("damper_stroke","FVD travel")) if key in peaks],
+                (2.05, 1.85, 1.7, .9), (0, 1, 2))
+        w.text("Gross axial use divides sampled compression by 0.80 P₀ using the unconfined cylinder strength and installed bars. Biaxial interaction separately uses the confined core, cover and steel. Neither replaces the 0.40 fck Ag code comparison.")
+    counts = collections.Counter(r["status"] for r in data["references"])
+    w.text(f"The interval reports flag {counts['REVIEW']} reference comparisons above unity, {counts['ROUND']} near unity, {counts['GAP']} gaps and {counts['OVER']} project checks over unity. Reference review preserves each reported limit. Resolve applicable code checks even where deformation ratios remain below one.")
+    w.heading("Load transfer and device evidence still required")
+    w.text("First steel yield, brace buckling and diagonal yield are onset comparisons. Check deformation capacity, fracture and component restraint separately. The 0.005 plate compression limit and 0.010 tension limit are project screening assumptions.")
+    for r in data["splits"]:
+        if "Hector Mine YX" in r["run"] and r["axis"] == "X" and r["run"].split()[0] in ("M0","M1"):
+            w.text(f"{r['run']} has {r['above']} of {r['piers']} X piers above the RC reference. Peak {r['rc_ratio']:.5f} at {r['rc_id']}. The largest total occurs at {r['total_id']} and {r['time']:.4f} s. RC {r['rc']:,.1f}, link {r['link']:,.1f} and plate {r['plate']:,.1f} sum to {r['total']:,.1f} kN.")
+    w.text("The wall force split checks arithmetic. Verify shear flow, stud groups on both faces, welds, plate stability, edge effects and base anchorage for the 55 and 36 mm plates. RC wall tests alone cannot qualify this arrangement.")
+    braces = [r for r in traces if r["kind"] == "Steel brace"]
+    if braces:
+        w.text(f"Brace extremes are {max(r['y_max'] for r in braces):+,.2f} and {min(r['y_min'] for r in braces):+,.2f} kN. Check both directions and the applicable expected strength, gusset rotation, welds, pins, concrete breakout and the receiving joint. The model uses 4.841 m between axes. Clear length alone does not establish restraint.")
+    devices = [r for r in traces if r["kind"] == "Damper"]
+    if devices:
+        peak = max(max(abs(r["y_min"]), abs(r["y_max"])) for r in devices)
+        move = max(max(abs(r["x_min"]), abs(r["x_max"])) for r in devices)
+        w.text(f"The series spring and dashpot reproduce travel changes to {max(r['error_mm'] for r in devices):.6f} mm across {sum(r['members'] for r in devices)} device histories. Peak force {peak:,.2f} kN and terminal travel {move:.3f} mm are independent. Project margins give {peak*1.15*1.30**.4:,.2f} kN and {move*1.3+10:.2f} mm. Obtain supplier curves, thermal limits, cyclic qualification and production tests for the proposed 3,000 kN and ±125 mm device.")
+    w.text("The sources below provide modelling and test comparisons. They do not qualify the as-detailed members. Full motions and independent structural review are still required.")
     w.heading("Recorded hysteresis")
-    w.text("Orange curves show short, paired-component intervals. Grey curves show calculated cycles for the matching schedule. The comparison does not establish member acceptance.").paragraph_format.keep_with_next = True
+    w.text("Orange curves show short, paired-component intervals. Blue or grey curves show comparable calculated cycles. The comparison does not establish member acceptance.").paragraph_format.keep_with_next = True
     w.figure(names[8])
-    w.table("Widest recorded loop for each plotted family and interval", ("Run and bars", "Member", "Storey", "Movement", "Range", "Force range"),
-            [(f"{r['run']}\n{r['schedule']}", f"{r['kind']} {r['member']}", str(r["storey"]), r["movement"], f"{r['x_low']:.1f} to {r['x_high']:.1f}", f"{r['y_low']:,.0f} to {r['y_high']:,.0f} {r['force'].split('(')[-1].rstrip(')')}") for r in data["recorded"]], (1.4, 1.8, .6, 1.2, .9, 1.4), (0, 1, 3))
+    w.table("Widest recorded loop for each plotted family and interval", ("Run and bars", "Member", "Storey", "Movement", "Range", "Response"),
+            [(f"{r['run']}\n{r['schedule']}", f"{r['kind']} {r['member']}", str(r["storey"]), r["movement"], f"{r['x_low']:.3f} to {r['x_high']:.3f}", f"{r['y_low']:,.2f} to {r['y_high']:,.2f} {r['force'].split('(')[-1].rstrip(')')}") for r in data["recorded"]], (1.4, 1.8, .6, 1.2, .9, 1.4), (0, 1, 3))
     w.heading("Installed beam and column sections")
     w.text("Beam bars are listed as top, bottom and sides. Column bars are totals. Hoop legs are listed across the width and over the depth. Concrete01 models the unconfined cover and Concrete04 the confined core. Both strengths are in MPa.")
     w.table("Sections used for the recorded moment comparisons", ("Run and bars", "Member and location", "Bars", "Hoops (mm) and legs", "Cover", "Core", "Calculated peak |M| (kN·m)"),
             [(f"{r['run']}\n{r['schedule']}", f"{r['kind']} {r['member']}\n{r['where']}", " / ".join(r[k] for k in ("top", "bottom", "side") if r[k]),
-              f"{r['hoop']}\n{r['legs_y']} × {r['legs_z']}", f"{r['cylinder']:.1f}", f"{r['fcc']:.3f}", f"{r['calculated']:,.1f}") for r in data["recorded"] if r.get("section")],
+              f"{r['hoop']}\n{r['legs_y']} × {r['legs_z']}", f"{r['cylinder']:.1f}", f"{r['fcc']:.3f}", ("—" if r["calculated"] is None else f"{r['calculated']:,.1f}")) for r in data["recorded"] if r.get("section")],
             (1.6, 1.6, 1.2, 1.2, .6, .65, 1.1), (0, 1, 2, 3))
     w.heading("What the drawings do not show")
     w.bullets(["They show the bars to scale. Hooks, laps, anchorage and end plates belong to the detailing.", "Orange dots are small bars of 12 mm that hold stirrup corners. They are not counted.", "The calculated loops hold the axial force constant. In the earthquake runs it changes.",
@@ -373,14 +469,71 @@ def word(path, data, figures):
     w.doc.save(str(path))
 
 
+def references(outputs, coverage):
+    """Preserve the independent rounded checks, including exceedances, gaps and near-unity rows."""
+    from components.ui import trial_t3_reports as reports
+    runs = {label(r): r for r in finished(outputs)}
+    saved = []
+    for a in coverage:
+        run = runs[a["run"]]
+        folder = run_queue._selection(run["root"], run)[0]
+        try:
+            source = reports.read(folder)["rows"]
+        except reports.Pending:
+            source = [dict(status="GAP", check="Pending interval report")]
+        for r in source:
+            if r["status"] not in ("REFERENCE", "REVIEW", "ROUND", "GAP", "OVER"):
+                continue
+            saved.append(dict(run=a["run"], schedule=a["schedule"], kind=r.get("member"), key=r.get("key"),
+                              check=r["check"], location=r.get("location"), status=r["status"],
+                              ratio=float(r["ratio"]) if r.get("ratio") else None, basis=r.get("basis")))
+    return saved
+
+
+def compare_summary(outputs, coverage):
+    """Match the current published reporting method by interval. Preserve any pending result."""
+    from components.ui import size_results
+    data = size_results.read(outputs / size_results.QUEUE / "Results")
+    runs = {label(r): r for r in finished(outputs)}
+    screens = []
+    for a in coverage:
+        run = runs[a["run"]]
+        selected = [r for r in data["Response"] if r["run"] == run["name"]]
+        if not selected:
+            a["crosscheck"] = "Pending"
+            continue
+        row, = selected
+        if (row["layout"], row["event"], row["direction"], int(row["part"]), size_results.bar_name(row["bars"])) != (
+                run["layout"], run["event"], run["orientation"], int(run["part"]), a["schedule"]):
+            raise ValueError("Summary identity mismatch " + a["run"])
+        for axis in "XY":
+            if (abs(abs(a[axis+"_roof"]) - float(row[f"top_{axis}_mm"])) > .050001 or
+                    abs(abs(a[axis+"_shear"]) - float(row[f"base_shear_{axis}_kN"])) > .500001):
+                raise ValueError("Summary peak mismatch " + a["run"])
+        group = [r for r in data["Checks"] if r["run"] == run["name"]]
+        if len(set(r["check"] for r in group)) != len(group):
+            raise ValueError("Duplicate check " + a["run"])
+        for r in group:
+            if any(row[k] != r[k] for k in ("layout", "event", "direction", "part")) or not np.isfinite(float(r["use"])):
+                raise ValueError("Invalid check " + a["run"])
+            screens.append(dict(run=a["run"], schedule=a["schedule"], kind=r["member"], key=r["check"], item=r["compared"],
+                                storey=r["storey"], member=r["place"], ratio=float(r["use"])))
+        a["crosscheck"] = "Matched"
+        if group:
+            peak = max(group, key=lambda r: float(r["use"]))
+            a.update(highest=float(peak["use"]), governing=peak["compared"])
+    return screens
+
+
 def main(outputs, target, loops_csv=HERE / "Tables/Recorded_Loops.csv"):
     target.mkdir(parents=True, exist_ok=True)
     beams, columns, walls = frame_rows("Beam"), frame_rows("Column"), wall_rows()
-    coverage = []
-    loops, made = recorded(outputs, coverage)
+    coverage, audits, splits = [], [], []
+    checks = verify_curves.references(details.curves())
+    loops, made = recorded(outputs, coverage, audits, splits)
     if not loops:
         raise ValueError("No completed intervals for this report")
-    data = dict(beams=beams, columns=columns, walls=walls, coupling=coupling_rows(), legs=leg_rows(), strengths=strength_rows(beams, columns, walls), laws=law_rows(), recorded=loops, coverage=coverage)
+    data = dict(beams=beams, columns=columns, walls=walls, coupling=coupling_rows(), legs=leg_rows(), strengths=strength_rows(beams, columns, walls), laws=law_rows(), recorded=loops, coverage=coverage, audits=audits, splits=splits, checks=checks, screens=compare_summary(outputs, coverage), references=references(outputs, coverage))
     figures = pictures(target, made)
     Book(target / f"{NAME}.xlsx", dict(tables=tables(data), plan={}), figures)
     word(target / f"{NAME}.docx", data, figures)
@@ -388,6 +541,11 @@ def main(outputs, target, loops_csv=HERE / "Tables/Recorded_Loops.csv"):
         writer = csv.DictWriter(file, list(dict.fromkeys(k for r in loops for k in r)))
         writer.writeheader()
         writer.writerows({k: round(float(v), 8 if k in {"ecc", "ecu", "fcc"} else 3) if isinstance(v, (float, np.floating)) else v for k, v in r.items()} for r in loops)
+    for name, records in (("Curve_Audit", audits), ("Pier_Audit", splits), ("Clock_Audit", coverage), ("Reference_Audit", checks), ("Member_Screens", data["screens"]), ("Member_References", data["references"])):
+        with loops_csv.with_name(name + ".csv").open("w", encoding="utf-8-sig", newline="") as file:
+            writer = csv.DictWriter(file, list(dict.fromkeys(k for r in records for k in r)))
+            writer.writeheader()
+            writer.writerows(records)
     print({k: len(v) for k, v in data.items()})
 
 
