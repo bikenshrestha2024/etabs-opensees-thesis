@@ -119,11 +119,11 @@ The load path still has to be designed: the connections and the beams beside a b
 
 ### Codex's member table of 2 January and two corrected comparisons
 
-All nine project values of that table (beam 0.77100, column 0.79145, wall 0.85349, plate 0.40705, coupling beam 0.40648, brace 0.38968, damper 0.87665, damper stroke 0.36853 and drift 0.45102) are the same in [Checks.csv](QuickResults/Sizes/Checks.csv). Four of its further values are above 1. [real_sections.py](real_sections.py) repeats two of them for all 46 runs with the saved forces of the same moment and writes [Sections.csv](QuickResults/Sizes/Sections.csv) after every run.
+All nine project values of that table (beam 0.77100, column 0.79145, wall 0.85349, plate 0.40705, coupling beam 0.40648, brace 0.38968, damper 0.87665, damper stroke 0.36853 and drift 0.45102) are the same in [Checks.csv](QuickResults/Sizes/Checks.csv). Four of its further values are above 1. [real_sections.py](real_sections.py) repeats two of them for every run with the saved forces of the same moment and writes [Sections.csv](QuickResults/Sizes/Sections.csv) after every run. Until the evening of 2 January the plate had a wrong stiffness there, a mix of kN/m² and MPa that Codex found. All rows are corrected, and the other checks were repeated in base units without a second error ([unit check](../20270102_UNIT_CHECK/README.md)).
 
 | Value above 1 | What it compares | Checked again | What decides |
 | --- | --- | --- | --- |
-| Plate 1.22 | The plate alone with its own part of the forces | Whole wall section with concrete, confined ends, bars and plate: **0.98**, below 1 in all 46 runs. The pier still comes close to its strength at the foot of storey 1 in Northridge. | Plate strain 0.41 |
+| Plate 1.22 | The plate alone with its own part of the forces | Whole wall section with concrete, confined ends, bars and plate: **0.98** with the plate at its expected 379.5 MPa and **1.06** at the 345 MPa of the model, above 1 in 5 of 49 runs. The steel of one end pier yields at the foot of storey 1 in Northridge. | Plate strain 0.41 |
 | Coupling beam 1.31 | Shear, bending and axial force, with compression counted like tension | Compression does not load the diagonals. With tension alone **1.17**. Shear by itself reaches 1.00, as planned for a beam that yields. | Rotation 0.41 |
 | Wall shear 1.70 | 0.8 × 0.62 √fck of NBC 105:2025 Annex A §5.2, p. 77, a design limit, on the concrete without the plate | 0.76 with the real strength (Codex) | Shear of the pier 0.85 |
 | Beam cover 1.07 | Crushing of the 25 mm outside the stirrups at 0.006, one place in M1 | The concrete inside the stirrups of the same beam is at 0.44 (Codex) | Shear and twist of the beams 0.77 |

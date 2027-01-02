@@ -509,7 +509,7 @@ def _word(path,t):
     sub("Whole wall   /   simultaneous N and M")
     para("The earlier section calculation used 200,000,000 kN/m² as MPa. That made the plate 1,000 times too stiff before yield. Using 200,000 MPa changes the peak at 1.1 Fy from 0.98088 to 0.98215. This correction affects the comparison only. The simulation inputs remain unchanged.")
     table([1.23,1.05,1.05,1.05,1.04,1.19],[["Layout","Axes","Time (s)","1.1 Fy","Model Fy","0.9 Fy"]]+[
-        [r["Layout"],r["Interval"].split()[1],f'{r["Model time (s)"]:.3f}',*[f'{r[k]:.5f}' for k in ("Expected D/C","Model Fy D/C","Reduced Fy D/C")]]
+        [r["Layout"],r["Interval"].split()[1],f'{r["Model time (s)"]:.3f}',*["—" if r[k] is None else f'{r[k]:.5f}' for k in ("Expected D/C","Model Fy D/C","Reduced Fy D/C")]]
         for r in t["Wall envelopes"] if r["Model Fy D/C"]>1])
     para("The time belongs to the 345 MPa peak. Each strength has its own critical sample. Across 5,455,875 samples the 379.5, 345 and 310.5 MPa comparisons exceed unity in 0, 5 and 17 of 49 intervals. The higher and lower strengths are sensitivity studies.")
     para("At M5 XY, 4.76 s, X12_Z0-2.5_X16-18 at the base has N = −40,701 kN (compression positive), M = −10,264 kNm and V = 3,343 kN. The whole-wall N–M check excludes shear. Check simultaneous plate actions, shear transfer and restraint separately.")

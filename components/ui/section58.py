@@ -42,13 +42,14 @@ def envelopes(data):
 def wall_curve(wall, fcc, fy=550., plate_mpa=345.):
     """Trial 3 section resistance (N in kN, M in kN·m), compression positive.
 
-    The 0.8 cylinder conversion is fixed to the archived schedules. Both steel
+    The cylinder strength comes from the one conversion of the project. Both steel
     moduli are in MPa. [REF docs/source/components/ui/section58.py.md]
     """
     import numpy as np
+    from components.sections.concrete_grade import cylinder_strength
 
     length, plate, zone = wall["length_mm"], wall["plate_mm"], wall["end_zone_mm"]
-    net, fc = wall["thickness_mm"] - plate, .8 * wall["fck_MPa"]
+    net, fc = wall["thickness_mm"] - plate, cylinder_strength(wall["fck_MPa"])
     hoop = 40. + 12.
     if not (all(map(math.isfinite, (length, net, plate, zone, fcc, fy, plate_mpa)))
             and net > 2 * hoop and 0 <= plate and hoop < zone < length / 2 and fcc >= fc > 0

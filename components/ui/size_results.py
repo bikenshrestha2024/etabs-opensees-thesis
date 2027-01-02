@@ -63,7 +63,7 @@ FAMILY_CHECKS = {
     "Storeys": {"drift"},
 }
 SECTIONS = {                                                                   # real_sections.py: two comparisons with all forces of the same moment
-    "wall_section": ("Published wall N–M, see Form 46 Wall envelopes for corrected stiffness", "Plate alone", "plate_use", "plate_strain"),
+    "wall_section": ("Whole wall section, concrete, bars and plate together", "Plate alone", "plate_use", "plate_strain"),
     "coupling_signed": ("Coupling beam diagonals, only tension adds to the shear", "Compression counted like tension", "coupling_shear", "coupling_turn"),
 }
 SHEET = 7.4, 7.2                                                               # inches of a drawing
@@ -116,14 +116,20 @@ def read(place):
 
 
 def sections(data):
-    """The highest whole-section comparison of all runs beside the earlier one. [REF docs/source/components/ui/size_results.py.md]"""
+    """The highest whole-section comparison of all runs beside the earlier one.
+
+    A wall leads with the plate at 345 MPa, the strength in the model that gave the forces. ``expected`` has it at 1.1 Fy = 379.5 MPa.
+    [REF docs/source/components/ui/size_results.py.md]
+    """
     for check, (title, earlier, key, decides) in SECTIONS.items():
         rows = [r for r in data.get("Sections", ()) if r["check"] == check]
         if rows:
-            top = max(rows, key=lambda r: float(r["use"]))
-            yield dict(check=check, title=title, earlier=earlier, key=key, decided_by=PLAIN[decides], runs=len(rows), use=float(top["use"]), run=top["run"],
-                       storey=top["storey"], place=top["place"], beside=max(float(r["beside"]) for r in rows),
-                       above=sum(float(r["use"]) > 1 for r in rows), above_beside=sum(float(r["beside"]) > 1 for r in rows))
+            wall = check == "wall_section" and all(r.get("use_345") for r in rows)
+            use, storey, place = ("use_345", "storey_345", "place_345") if wall else ("use", "storey", "place")
+            top = max(rows, key=lambda r: float(r[use]))
+            yield dict(check=check, title=title, earlier=earlier, key=key, decided_by=PLAIN[decides], runs=len(rows), use=float(top[use]), run=top["run"],
+                       expected=max(float(r["use"]) for r in rows) if wall else None, storey=top[storey], place=top[place], beside=max(float(r["beside"]) for r in rows),
+                       above=sum(float(r[use]) > 1 for r in rows), above_beside=sum(float(r["beside"]) > 1 for r in rows))
 
 
 def case_folder(outputs, run):

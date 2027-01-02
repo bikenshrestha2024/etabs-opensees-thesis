@@ -1,0 +1,16 @@
+check,runs,lowest,highest,largest_gap_run,here,published,place_here,place_published
+axial_use,49,1.0,1.0,OutriggerBeamsT3_M0_Hector-Mine_XY_ULS_1,0.55166,0.55166,75,75
+beam_shear_expected,49,1.0,1.0,OutriggerBeamsT3_M5_Chi-Chi_YX_ULS_1,0.63814,0.63814,803,803
+brace_extension,14,1.0009,1.0011,OutriggerBeamsT3_M5_Gorkha_XY_ULS_1,0.02145,0.02143,1233,1233
+brace_shortening,26,1.0007,1.0009,OutriggerBeamsT3_M5_Chi-Chi_XY_ULS_1,0.0676,0.06754,1239,1239
+column_shear_expected,49,0.998,1.0,OutriggerBeamsT3_M2_Hector-Mine_YX_ULS_1,0.38408,0.38484,9,9
+coupling_turn,42,0.9995,1.0,OutriggerBeamsT3_M3_Northridge_XY_ULS_1,0.14375,0.14382,594,594
+damper_force,20,1.0,1.0,OutriggerBeamsT3_M6_Hector-Mine_YX_ULS_2,0.53122,0.53122,710009,Y
+damper_stroke,20,1.0,1.0,OutriggerBeamsT3_M4_Hector-Mine_YX_ULS_1,0.22833,0.22833,710007,X
+drift,49,1.0,1.0,OutriggerBeamsT3_M2_Hector-Mine_YX_ULS_2,0.20052,0.20052,S17 Y,Y
+plate_shear,49,0.9957,1.0,OutriggerBeamsT3_M4_Hector-Mine_YX_ULS_1,0.24145,0.2425,X6_Z4-6.5_X10-14@4,X6_Z4-6.5_X10-14
+wall_aci_bars,49,1.0,1.0036,OutriggerBeamsT3_M0_Hector-Mine_YX_ULS_1,0.16204,0.16146,8262,8262
+wall_aci_concrete,49,1.0,1.002,OutriggerBeamsT3_M0_Hector-Mine_YX_ULS_1,0.33024,0.32957,8262,8262
+wall_concrete_share,49,1.0,1.0,OutriggerBeamsT3_M6_Hector-Mine_YX_ULS_2,0.40916,0.40916,X12_Z20-22.5_X16-18@22.5,X12_Z20-22.5_X16-18
+wall_shear_pier,49,0.9952,1.0,OutriggerBeamsT3_M0_Northridge_XY_ULS_1,0.56388,0.56658,Y12_Z20-24_X6-12@20,"Y12_Z20-24_X6-12, plate alone"
+wall_shear_storey,49,1.0,1.0,OutriggerBeamsT3_M4_Hector-Mine_YX_ULS_2,0.30181,0.30181,S7 X,"All X walls, plate alone"

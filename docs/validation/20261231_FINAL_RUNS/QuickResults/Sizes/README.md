@@ -89,14 +89,14 @@
 | M6 | ULS | 2.33 | 30,468 | 28,597 | 2.5 | 0.67 | 1.15 | 523 | 818 | 0.54 | 0.69 | 413 | 531 | 0.98 | 0.58 | 0.90 | 0.90 | 0.91 | 0.71 | 0.46 |
 | M6 | SLS | 2.01 | 29,077 | 23,355 | 0.6 | 0.13 | 0.20 | 102 | 142 | 0.11 | 0.14 | 82 | 107 | — | — | — | — | — | — | 0.33 |
 
-## Whole sections at the real strength
+## Whole sections
 
-Whole wall section takes the concrete, the bars and the steel plate of a pier together, with the axial force and bending of the same moment. The wall ends are confined, bars have 550 MPa and the plate 1.1 Fy. Strain at the edge is 0.003 (ACI 318-25 §22.2.2, pp. 439–440). The plate alone carries only its own part of the forces. In a coupling beam tension loads the diagonals and compression does not. A coupling beam at 1 yields as planned. The tension beside it is not in the hinge of the model, so its shear would be lower by that share. The comparisons are for information. The strain of the plate and the rotation of the beam decide.
+Whole wall section: axial force and bending of one moment on concrete, confined ends, bars and plate together, without shear. The first value has the plate at 345 MPa, the strength in the model that gave the forces. The second has it at the expected 1.1 Fy = 379.5 MPa. Above 1 the pier yields at its foot, and the strain of the plate decides. Steel has 200,000 MPa in both. The beam sensitivity adds tensile N only. Check compression transfer, anchorage and rotation independently.
 
-| Comparison | Highest | Run | Storey, member | Runs above 1 | Earlier comparison | Its highest | Decided by |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Whole wall section, concrete, bars and plate together | 0.98 | M5 Northridge XY part 1 | 1, X12_Z0-2.5_X16-18 | 0 of 49 | Plate alone | 1.22 | Strain of the steel plate |
-| Coupling beam diagonals, only tension adds to the shear | 1.17 | M5 Northridge YX part 1 | 1, 722 | 42 of 49 | Compression counted like tension | 1.31 | Rotation |
+| Comparison | Highest | Plate at 379.5 MPa | Run | Storey, member | Runs above 1 | Earlier comparison | Its highest | Decided by |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Whole wall section, concrete, bars and plate together | 1.06 | 0.98 | M5 Northridge XY part 1 | 1, X12_Z0-2.5_X16-18 | 5 of 49 | Plate alone | 1.22 | Strain of the steel plate |
+| Coupling beam diagonals, only tension adds to the shear | 1.17 | — | M5 Northridge YX part 1 | 1, 722 | 42 of 49 | Compression counted like tension | 1.31 | Rotation |
 
 ## Members in the 49 finished runs
 

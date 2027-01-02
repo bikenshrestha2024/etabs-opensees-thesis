@@ -2,11 +2,14 @@
 
 * ``coupling_signed``: the diagonals of a coupling beam under shear, bending and axial force. This sensitivity assigns only the tensile portion of N to the diagonals.
   The earlier comparison (``saved_evidence._beam_envelopes``) counts compression like tension. Its value is kept in ``beside``.
-* ``wall_section``: axial force and bending of a whole pier, so concrete, bars and steel plate together. The earlier comparison
-  (``wall_steel_plates.elastic_use``) takes the plate alone with its own part of the forces. Its value is kept in ``beside``.
+* ``wall_section``: axial force and bending of a whole pier, so concrete, bars and steel plate together. ``use`` has the plate at its expected
+  strength, 1.1 Fy = 379.5 MPa. The columns with 345 have it at the strength of the model that gave the forces, each with its own pier and moment.
+  The curve is ``components.ui.section58.wall_curve``, the one that Forms 46 and 47 use. ``beside`` takes the plate alone with its own part of
+  the forces (``wall_steel_plates.elastic_use``).
 
 Both are for information. The rotation of the beam and the strains of the wall and its plate decide. ``size_report.py`` calls ``update`` after every
-finished run. Only saved samples are read and no solver runs. [REF docs/source/components/ui/size_results.py.md]
+finished run. Only saved samples are read and no solver runs. Until 2 January 2027 the plate had its stiffness in kN/m² beside stresses in MPa,
+so it yielded at once. Rows without the 345 columns come from that time and are read again. [REF docs/source/components/ui/size_results.py.md]
 """
 from __future__ import annotations
 
@@ -20,6 +23,8 @@ import numpy as np
 
 TABLE = "Sections.csv"
 FIELDS = "run", "layout", "event", "direction", "part", "check", "use", "beside", "storey", "place", "time_s", "N_kN", "V_kN", "M_kNm"
+AT_345 = "use_345", "storey_345", "place_345", "time_345_s", "N_345_kN", "V_345_kN", "M_345_kNm"            # the plate at the strength of the model
+FIELDS += AT_345
 CRUSHED, COVER, FIBRES = .003, 40., 400            # ACI 318-25 §22.2.2.1, p. 439; clear cover of the walls in mm
 BAYS = {"W21": ("X6", "8-10"), "W22": ("X6", "14-16"), "W37": ("X12", "8-10"), "W42": ("X12", "14-16")}        # as in saved_evidence.py
 
@@ -32,11 +37,11 @@ def beam_use(v, n, m, cage, fy, length):
     return (shear + np.maximum(n, 0) * math.tan(angle)) / strength, (shear + np.abs(n) * math.tan(angle)) / strength, strength
 
 
-def wall_curve(wall, fcc, fy=550.):
-    """Whole-pier N–M at expected yield. [REF docs/source/components/ui/section58.py.md]"""
+def wall_curve(wall, fcc, fy=550., plate_mpa=None):
+    """Whole-pier N–M, the plate at its expected yield stress or at ``plate_mpa``. All stresses are in MPa. [REF docs/source/components/ui/section58.py.md]"""
     from components.nonlinear_time_history.wall_steel_plates import EXPECTED_YIELD, FY
     from components.ui.section58 import wall_curve as section_curve
-    return section_curve(wall, fcc, fy, plate_mpa=EXPECTED_YIELD*FY)
+    return section_curve(wall, fcc, fy, plate_mpa=plate_mpa or EXPECTED_YIELD * FY)
 
 
 def wall_use(curve, n, m):
@@ -50,7 +55,7 @@ def wall_use(curve, n, m):
 def read(top):
     """The two rows of one finished run. ``top`` is its folder with Finished.json."""
     from components.nonlinear_time_history import designed_reinforcement as model
-    from components.nonlinear_time_history.wall_steel_plates import elastic_use
+    from components.nonlinear_time_history.wall_steel_plates import FY, elastic_use
     from components.sections.column_confinement_option import resolve_ecu_coefficient
 
     top = Path(top)
@@ -87,7 +92,7 @@ def read(top):
         found.append((float(use.max()), float(bound.max()), int(use.argmax()), j))
     rows = [row("coupling_signed", found, lambda j: level[j], lambda j: beams[j], v)]
 
-    walls, curves, found = {w["pier"]: w for w in design["walls"]}, {}, []
+    walls, curves, found, model_strength = {w["pier"]: w for w in design["walls"]}, {}, [], []
     grade = model.DesignedModel._grade(45.)
     piers, v = group("PIER")
     heights = sorted({w["z_m"] for w in design["walls"] if w["pier"].startswith("Y")})      # each storey starts at the foot of its Y walls
@@ -96,11 +101,14 @@ def read(top):
         key = tuple(w[k] for k in ("length_mm", "thickness_mm", "plate_mm", "end_zone_mm", "vertical_steel_mm2", "fck_MPa")), tuple(w["end_bars"] or ()), json.dumps(w["end_hoops"], sort_keys=True)
         if key not in curves:
             core = model.wall_end_core(w, w["end_bars"][1], w["end_hoops"], grade["fc_cylinder_mpa"], abs(grade["eps_c0"]), float(design["steel_fy_MPa"]), resolve_ecu_coefficient()) if w["end_bars"] else None
-            curves[key] = wall_curve(w, core["fcc"] if core else grade["fc_cylinder_mpa"], float(design["steel_fy_MPa"]))
-        use = wall_use(curves[key], v["N_kN"][:, j], v["M_kNm"][:, j])
+            curves[key] = [wall_curve(w, core["fcc"] if core else grade["fc_cylinder_mpa"], float(design["steel_fy_MPa"]), plate) for plate in (None, FY)]
+        use, weaker = (wall_use(curve, v["N_kN"][:, j], v["M_kNm"][:, j]) for curve in curves[key])
         plate = elastic_use(w, v["N_PLATE_kN"][:, j], v["M_PLATE_kNm"][:, j], v["V_PLATE_kN"][:, j], expected=True)[1]
         found.append((float(use.max()), float(plate.max()), int(use.argmax()), j))
-    rows.append(row("wall_section", found, lambda j: sum(walls[piers[j].split("@")[0]]["z_m"] >= h - .01 for h in heights), lambda j: piers[j], v))
+        model_strength.append((float(weaker.max()), 0., int(weaker.argmax()), j))
+    place = lambda j: sum(walls[piers[j].split("@")[0]]["z_m"] >= h - .01 for h in heights), lambda j: piers[j], v
+    other = row("wall_section", model_strength, *place)
+    rows.append(row("wall_section", found, *place) | dict(zip(AT_345, (other[k] for k in ("use", "storey", "place", "time_s", "N_kN", "V_kN", "M_kNm")))))
     return rows
 
 
@@ -109,7 +117,8 @@ def update(tops, folder, start):
     def saved(place):
         try:
             with (Path(place) / TABLE).open(encoding="utf-8", newline="") as source:
-                return list(csv.DictReader(source))
+                rows = list(csv.DictReader(source))
+                return rows if rows and AT_345[0] in rows[0] else []                # rows from before the correction are read again
         except OSError:
             return []
 
@@ -123,7 +132,7 @@ def update(tops, folder, start):
         kept += [r for top in new for r in read(top)]
     if kept:
         with (Path(folder) / TABLE).open("w", encoding="utf-8", newline="") as target:
-            table = csv.DictWriter(target, FIELDS, lineterminator="\n")
+            table = csv.DictWriter(target, FIELDS, restval="", lineterminator="\n")
             table.writeheader()
             table.writerows(kept)
     return kept

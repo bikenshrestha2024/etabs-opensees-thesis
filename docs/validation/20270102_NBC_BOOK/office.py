@@ -446,7 +446,7 @@ def report(path,t,overview):
         note("Peak samples","Each row gives concurrent forces at local time. N is positive in compression for piers and in tension for coupling beams.")
     corrected = [r for r in t["Wall envelopes"] if r["Evidence"] == "Matched"]
     if corrected:
-        values = [f"{fy} MPa at {max(r[k] for r in corrected):.5f}" for fy,k in
+        values = [f"{fy} MPa at {max(r[k] for r in corrected if r[k] is not None):.5f}" for fy,k in
                   ((379.5,"Expected D/C"), (345,"Model Fy D/C"), (310.5,"Reduced Fy D/C"))]
         note("Corrected N–M peaks",", ".join(values)+". Legacy calculations used 200,000,000 kN/m² as MPa, overstating E by 1,000.")
     note("Wall",book.SECTION_BASIS["wall_section"])

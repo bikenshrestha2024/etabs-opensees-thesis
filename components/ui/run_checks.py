@@ -286,7 +286,10 @@ def section_text(rows, row):
         return ""
     value = f"{float(found['use']):.2f} at storey {found['storey']}, {found['place'].split('@')[0]}"
     if row["key"] == "plate_use":
-        return f"\nWhole wall section, published N–M reference {value}. Use NLTHA acceptance → Wall envelopes for corrected plate stiffness and yield cases."
+        if found.get("use_345"):
+            value = (f"{float(found['use_345']):.2f} with the plate at 345 MPa as in the model, storey {found['storey_345']}, {found['place_345'].split('@')[0]}. "
+                     f"{float(found['use']):.2f} at its expected 379.5 MPa")
+        return f"\nWhole wall section with concrete, bars and plate: {value}. Above 1 the pier yields there, and the strain of the plate decides."
     return f"\nWith only tensile N added to shear and bending, the peak is {value}. Confirm the compression path, diagonal anchorage and rotation separately."
 
 
