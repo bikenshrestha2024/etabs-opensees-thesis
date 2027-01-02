@@ -561,7 +561,7 @@ class ReviewPanel:
     MEMBERS = ("Member", "D/C", "Result", "What is checked", "Storey", "Code or source")
     FILTERS = "Layout", "Earthquake", "Direction", "Result", "Bars"
     COLOURS = {"PASS": "#157347", "FAIL": "#b42318", "": "#09576b"}
-    NOTE = "D/C ≤ 1 applies to the stated check. Paired components in short windows. Review full records, deformation limits, force transfer and device qualification."
+    NOTE = "D/C ≤ 1 applies to the stated check. Open NLTHA acceptance for transfer, cover, device and full-record requirements."
 
     def __init__(self, book, outputs=None):
         self.book, self.folder, self.outputs = book, trial_review._report_root() / "T1_INTERACTION", outputs
@@ -888,7 +888,8 @@ class ReviewPanel:
         else:
             self.verdict.configure(text=f"{word}   ·   {text}" if word else text, foreground=self.COLOURS[word])
         more = len(finished - {r["run"] for r in rows})
-        self.coverage_note = self.NOTE + (f" {more} additional intervals awaiting checks." if more else "")
+        self.coverage_note = self.NOTE + (" 1 additional interval awaiting checks." if more == 1 else
+                                          f" {more} additional intervals awaiting checks." if more else "")
         self.filters.offer(self._named(rows))
         self.fill(keep=True)
 

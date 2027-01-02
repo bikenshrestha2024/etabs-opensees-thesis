@@ -574,6 +574,8 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
     old.add(trial_evidence62.panel(old), text="  Review 63 · seven critical XY intervals  ")
     old.add(trial_evidence62.panel(old, current=False), text="  Review 62 · first five intervals  ")
     findings = damper_review.ReviewPanel(book, outputs)
+    from components.ui.acceptance_panel import AcceptancePanel
+    win.acceptance = AcceptancePanel(book)
     joints = run_checks.RunChecks(book, outputs, "Interaction and joints")
     devices = damper_results.DamperResults(book, outputs, sizes.pool)
     for box, text in ((findings.box, "Member review"), (joints.box, "Interaction and joints"), (devices.box, "Dampers M2 / M4 / M6"), (comparison.box, "All running trials"),
@@ -647,6 +649,8 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
     def marked():
         """The run that is marked on the open tab, by the name of its run folder."""
         tab = book.select()
+        if tab == str(win.acceptance.box):
+            return win.acceptance._row().get("Run")
         for box, read in ((queue_tab.box, lambda: (queue_tab.focus() or {}).get("name")), (members.box, members.run), (results.box, results.chosen), (curves.box, curves.chosen), (findings.box, findings.run),
                           (joints.box, joints.chosen), (devices.box, devices.chosen), (comparison.box, lambda: next((Path(p).parent.name for p in comparison.labels), None))):
             if tab == str(box):

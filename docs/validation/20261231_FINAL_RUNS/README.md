@@ -1,5 +1,7 @@
 # Short nonlinear runs with the final sizes, M0 to M6
 
+The [Form 46 acceptance review](../20270102_FORM46/README.md) includes the M3 and M5 Hector Mine YX part 1 publications. The 34 detailed pages and seven original intervals have separate provenance. Counts in the dated notes below refer to those earlier editions.
+
 ## Hector Mine YX on 2 January 2027
 
 M2 part 1 and M0 part 2 add 46 project checks and 6,288 accepted states. Both used the latest bars. Neither crossed the frame cover cutoff. All 46 project checks stayed below unity. **M2 still needs review at the S4 X pier and S6 coupling beam.** These are separate windows of the record. Comparing them cannot establish the effect of a damper.

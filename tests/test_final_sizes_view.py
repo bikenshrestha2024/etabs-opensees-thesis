@@ -135,7 +135,8 @@ def test_member_review_shows_only_the_runs_of_today(tmp_path):
         book.add(panel.box, text="Member review")
         panel.follow({tmp_path / "OutriggerBeams/T3/Nonlinear_M0_M6/Runs/new/new": "Interval done"})
         text = " ".join(_words(panel.box))
-        assert panel.verdict["text"].startswith("PASS") and "inside its limit" in text and "1 more run has finished and is being checked" in text
+        assert panel.verdict["text"].startswith("DESIGN OPEN") and "within project D/C limits" in text
+        assert "1 additional interval awaiting checks" in text and "NLTHA acceptance" in text
         assert not [w for w in ("Plate comparison", "Comparisons", "PMM", "Loma Prieta M0–M3", "M2 ratio", "Trial 3", "Review 51", "Screens") if w in text]
         rows = [panel.runs.item(k, "values") for k in panel.runs.get_children()]
         assert len(rows) >= 19 and {r[3] for r in rows} == {"PASS"} and {panel.runs.item(k, "tags")[0] for k in panel.runs.get_children()} == {"pass"}

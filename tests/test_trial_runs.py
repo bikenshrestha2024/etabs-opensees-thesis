@@ -704,10 +704,11 @@ def test_monitor_close_is_only_a_reader_cleanup(tmp_path, monkeypatch):
         trees = [w for w in widgets(mon) if isinstance(w, ttk.Treeview) and not any(tab in str(w) for tab in (".run_queue.", ".member_details.", ".size_results.", ".run_checks_", ".damper_results.", ".response_curves."))]
         evidence = [w for w in trees if tuple(w["columns"])[:3] == ("Member", "Check", "Basis")]
         assert len(evidence) == 2 and len(evidence[1].get_children()) == 32           # Review 63, then Review 62 as it was
-        grid, sizing, matched = (w for w in trees if w not in evidence)
+        assert mon.acceptance.tree in trees and not mon.acceptance.tables
+        grid, sizing, matched = (w for w in trees if w not in evidence and w is not mon.acceptance.tree)
         assert "B21" in matched["columns"]
         titles = [book.tab(t, "text").strip() for t in book.tabs()]
-        assert titles == ["Run queue · all earthquakes", "Members · strengths, bars, curves", "Results · final sizes", "NLTHA curves and values", "Member review", "Interaction and joints",
+        assert titles == ["Run queue · all earthquakes", "Members · strengths, bars, curves", "Results · final sizes", "NLTHA curves and values", "NLTHA acceptance", "Member review", "Interaction and joints",
                           "Dampers M2 / M4 / M6", "All running trials", "Progress and individual sizes", "Earlier trials"]
         mon.show_gorkha()
         assert book.tab(book.select(), "text").strip() == "Earlier trials" and "M5 Gorkha XY" in earlier.tab(earlier.select(), "text")

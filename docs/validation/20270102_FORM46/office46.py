@@ -1,0 +1,317 @@
+"""Form 46 publication from the frozen review. [REF docs/source/docs/validation/20270102_FORM46/office46.py.md]"""
+from io import BytesIO
+from pathlib import Path
+import re
+import sys
+
+import xlsxwriter
+from xlsxwriter.utility import xl_col_to_name
+from docx import Document
+from docx.shared import Pt, Inches, RGBColor
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from components.ui import acceptance46 as ac
+
+NBC = "https://giwmscdnone.gov.np/media/files/NBC_105_2025_Seismic%20Design%20of%20Buildings%20in%20Nepal_lqqvx6a.pdf"
+SOURCES = (
+    ("NBC 105:2025  §§5.5.3, 9.3  /  drift, input and evaluation", NBC+"#page=69"),
+    ("NBC 105:2025  Annex A §§4.3, 5.3, 5.5  /  detailing and diagonal steel", NBC+"#page=102"),
+    ("PEER TBI 2017  /  action classification and modelling, Appendix E",
+     "https://peer.berkeley.edu/sites/default/files/final_tbi_report_10.9.2017_0.pdf#page=144"),
+    ("OpenSeesPy  /  ViscousDamper, spring in series", "https://openseespydoc.readthedocs.io/en/latest/src/ViscousDamper.html"),
+    ("NIST  /  Guidelines for testing passive energy dissipation devices",
+     "https://www.nist.gov/publications/guidelines-testing-passive-energy-dissipation-devices"))
+NAVY, TEAL, MIST, RUST = "133449", "09675E", "E8F4F3", "97430F"
+NOTES = [
+    "This edition covers 41 published short ULS windows. Parts and component swaps do not add independent earthquakes.",
+    "Amber marks a ratio above 1. Check which limit applies. A project PASS covers only the stated comparison.",
+    "The 34 detailed reference pages have 222 ratios above 1. Seven original windows contribute signed transfers and summaries.",
+    "A blank means unavailable or inapplicable. 759 divisions reproduce the published ratio. 231 comparisons lack a separate operand.",
+    "Current detailing tables describe the latest schedule. The earlier group includes seven original and twelve six-leg windows.",
+    "Opening review combines all windows. Other force tables keep the sampled run, time and applicable limit separate.",
+    "Wall shear uses a single resisting path. No added plate plus concrete capacity or redistribution is credited.",
+    "Coupling rotation is the project criterion. The combined force sensitivity flags a separate transfer review.",
+    "All sizes and bars are unchanged. Read Installed schedule to identify the exact reinforcement used by each run.",
+    "The modal diagnostic uses the largest horizontal mass increment as a period proxy. Directional T1 remains unverified.",
+    "Values are from the published schedule of each interval. Separate earlier and latest bars when comparing layouts.",
+    "Blue numeric cells use worksheet formulas. The workbook is a fixed review. Rebuild from evidence after any change."
+]
+
+
+def _formulas(tab):
+    return {
+        "Action checks":{"Division":"{Demand}/{Limit}"},
+        "Motion and model":{"Step D/C":"{Largest dt (s)}/{Available bound (s)}"},
+        "Modal and damping":{"Step D/C":"{Largest dt (s)}/{Trial bound (s)}"},
+        "Energy":{"Closure D/C":"{Peak relative error}/{Numerical tolerance}"},
+        "Drift and acceleration":{"Peak drift D/C":"MAX({X drift (%)},{Y drift (%)})/2.5"},
+        "Material states":{"Cover D/C":"{Cover strain}/0.006"},
+        "Wall and plate":{"RC limit (kN)":"0.8*0.62*SQRT(45)*{L (mm)}*(600-{Installed (mm)})/1000",
+                          "RC ratio":"{RC (kN)}/{RC limit (kN)}","RC excess (kN)":"MAX(0,{RC (kN)}-{RC limit (kN)})"},
+        "Coupling actions":{"Demand (kN)":"ABS({V (kN)})+2*ABS({M (kN·m)})/2+ABS({N (kN)})*TAN(RADIANS({Angle (°)}))",
+                            "Ratio":"{Demand (kN)}/{Vn (kN)}","0.87Vn (kN)":"0.87*{Vn (kN)}",
+                            "Reduced D/C":"{Demand (kN)}/{0.87Vn (kN)}"},
+        "Opening review":{"Ratio":"{Demand (kN)}/{Vn (kN)}","Reduced D/C":"{Demand (kN)}/{0.87Vn (kN)}"},
+        "Brace demands":{"Extension D/C":"MAX(0,{Extension (mm)}-{Yield (mm)})/{Allowance T (mm)}",
+                         "Shortening D/C":"MAX(0,{Shortening (mm)}-{Buckling (mm)})/{Allowance C (mm)}"},
+        "FVD demands":{"Force D/C":"{Factored (kN)}/3000","Stroke D/C":"{Travel (mm)}/125",
+                        "Factored (kN)":"{Force (kN)}*1.15*1.3^0.4","Travel (mm)":"1.3*{Terminal (mm)}+10",
+                        "Inferred dashpot (m/s)":"({Force (kN)}/5200)^2.5"}
+    }.get(tab,{})
+
+
+def _excel(path,t):
+    with xlsxwriter.Workbook(path,{"constant_memory":True,"strings_to_formulas":False,"strings_to_urls":False}) as wb:
+        def fmt(**kwargs):
+            return wb.add_format({"font_name":"Calibri","font_size":10,"valign":"vcenter","font_color":"#"+NAVY,**kwargs})
+        title=fmt(bold=True,font_color="#FFFFFF",bg_color="#"+NAVY,font_size=15)
+        heading=fmt(bold=True,font_color="#FFFFFF",bg_color="#"+TEAL,text_wrap=True)
+        note=fmt(bg_color="#FFF2E2",font_color="#"+RUST,bold=True)
+        hot=fmt(bg_color="#FFDFBD",font_color="#893500",bold=True)
+        stripe=[fmt(bg_color=c) for c in ("#FFFFFF","#"+MIST)]
+        num={(i,j):fmt(bg_color=c,font_color="#1556AC" if j else "#"+NAVY,num_format="#,##0.00000000")
+             for i,c in enumerate(("#FFFFFF","#"+MIST)) for j in (0,1)}
+        first=wb.add_worksheet("Read first")
+        first.hide_gridlines(2)
+        first.set_column(0,7,18)
+        first.set_row(0,34)
+        first.merge_range("A1:H1","46    /    NLTHA acceptance    •    M0 to M6     /     02 Jan 2027",title)
+        first.merge_range("A2:H2","DESIGN OPEN      •      41 short windows      /      990 project checks      /      3 transfer questions",note)
+        first.set_row(1,26)
+        for i,line in enumerate(NOTES,3):
+            first.set_row(i,21)
+            first.merge_range(i,0,i,7,line,stripe[i%2])
+        first.merge_range("A17:H17","Open a table    /    Source links follow the table list",heading)
+        for i,(tab,values) in enumerate(t.items(),17):
+            first.set_row(i,18)
+            first.write_url(i,0,"internal:'"+tab+"'!A1",string=tab)
+            first.write(i,2,len(values))
+        for i,(name,url) in enumerate(SOURCES,41):
+            first.write_url(i,0,url,string=name)
+        first.freeze_panes(2,0)
+        for tab,values in t.items():
+            sheet=wb.add_worksheet(tab)
+            sheet.hide_gridlines(2)
+            sheet.set_tab_color("#"+(RUST if tab in ("Decision","Independent review","Wall and plate","Opening review") else TEAL))
+            cols=list(values[0])
+            formulas=_formulas(tab)
+            sheet.set_row(0,30)
+            sheet.merge_range(0,0,0,5,"46    /    "+tab+"    •    "+format(len(values),",")+" rows",title)
+            sheet.set_row(1,21)
+            sheet.merge_range(1,0,1,5,"DESIGN OPEN     •     Saved short windows only. See Read first for definitions and scope.",note)
+            sheet.write_url(2,0,"internal:'Read first'!A1",string="Contents")
+            sheet.set_row(3,37)
+            for j,key in enumerate(cols):
+                sheet.set_column(j,j,min(105,max(14,len(key)+4,max(len(str(a[key]))+3 for a in values if isinstance(a[key],str))
+                                                     if any(isinstance(a[key],str) for a in values) else 19)))
+                sheet.write(3,j,key,heading)
+                if key.endswith("D/C") or key in ("Ratio","RC ratio","Plate ratio","RC before diversion","Bound 0.9Fy"):
+                    sheet.conditional_format(4,j,len(values)+3,j,{"type":"cell","criteria":">","value":1,"format":hot})
+            sheet.freeze_panes(4,3)
+            sheet.autofilter(3,0,len(values)+3,len(cols)-1)
+            sheet.set_landscape()
+            sheet.repeat_rows(0,3)
+            sheet.fit_to_pages(max(1,len(cols)//7),0)
+            letters={k:xl_col_to_name(j) for j,k in enumerate(cols)}
+            for i,a in enumerate(values,4):
+                refs={k:letter+str(i+1) for k,letter in letters.items()}
+                for j,k in enumerate(cols):
+                    x=a[k]
+                    if k in formulas and x is not None:
+                        expr=re.sub(r"{([^{}]+)}", lambda match: refs[match[1]], formulas[k])
+                        sheet.write_formula(i,j,"="+expr,num[i%2,1],x)
+                    else:
+                        sheet.write(i,j,x,num[i%2,0] if isinstance(x,float) else stripe[i%2])
+        chart=wb.add_chart({"type":"line"})
+        for k,c in (("Pier shear D/C","#AE531D"),("Plate strain D/C","#006D6C"),("Hinge rotation D/C","#38569A")):
+            j=list(t["Decision"][0]).index(k)
+            chart.add_series({"name":k,"values":["Decision",4,j,44,j],"line":{"color":c,"width":1.7}})
+        chart.set_title({"name":"Project checks in Decision row order"})
+        chart.set_y_axis({"min":0,"name":"Ratio"})
+        chart.set_x_axis({"name":"Interval index"})
+        chart.set_legend({"position":"bottom"})
+        first.insert_chart("D18",chart,{"x_scale":1.28,"y_scale":1.0})
+        first.fit_to_pages(1,1)
+
+def _word(path,t):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    d=Document()
+    section=d.sections[0]
+    section.page_width=Inches(8.27)
+    section.page_height=Inches(11.69)
+    section.left_margin=section.right_margin=Inches(.79)
+    section.top_margin=Inches(.83)
+    section.bottom_margin=Inches(.77)
+    normal=d.styles["Normal"]
+    normal.font.name="Calibri"
+    normal.font.size=Pt(11)
+    normal.font.color.rgb=RGBColor.from_string(NAVY)
+    normal.paragraph_format.space_after=Pt(7)
+    normal.paragraph_format.line_spacing=1.1
+    def tag(p,text,color=TEAL,size=10):
+        r=p.add_run(text)
+        r.bold=True
+        r.font.size=Pt(size)
+        r.font.color.rgb=RGBColor.from_string(color)
+    tag(section.header.paragraphs[0],"OPENSEES STUDIO      /      46     •     M0–M6                                      TRIAL 3     /     02 JAN 2027")
+    fp=section.footer.paragraphs[0]
+    tag(fp,"SAVED ULS WINDOWS      /      DESIGN OPEN                                                PAGE   ",RUST,9)
+    field=OxmlElement("w:fldSimple")
+    field.set(qn("w:instr"),"PAGE")
+    fp._p.append(field)
+    def title(n,s):
+        if n>1:
+            d.add_page_break()
+        tag(d.add_paragraph(),f"{n:02d}    /    NONLINEAR RESPONSE HISTORY",TEAL,10)
+        tag(d.add_paragraph(),s,NAVY,23)
+    def sub(s):
+        p=d.add_paragraph()
+        p.paragraph_format.space_before=Pt(6)
+        tag(p,s,TEAL,14)
+    def para(txt):
+        d.add_paragraph(txt)
+    def table(widths,body):
+        tb=d.add_table(rows=0,cols=len(widths))
+        tb.autofit=False
+        for column,width in zip(tb.columns,widths):
+            column.width=Inches(width)
+        for i,row in enumerate(body):
+            cells=tb.add_row().cells
+            for c,s,w in zip(cells,row,widths):
+                c.width=Inches(w)
+                fill=OxmlElement("w:shd")
+                fill.set(qn("w:fill"),TEAL if i==0 else MIST if i%2 else "F2F6F8")
+                c._tc.get_or_add_tcPr().append(fill)
+                p=c.paragraphs[0]
+                p.paragraph_format.space_before=Pt(4)
+                p.paragraph_format.space_after=Pt(4)
+                r=p.add_run(str(s))
+                r.font.size=Pt(10)
+                r.bold=i==0
+                if not i:
+                    r.font.color.rgb=RGBColor.from_string("FFFFFF")
+    title(1,"Current sizes and bars retained")
+    tag(d.add_paragraph(),"All 990 project checks are within their limits for 41 short windows. Design review remains open.",RUST,12)
+    para("These checks cover 34 published queue runs and seven original intervals. Both horizontal components act together. The schedules cover different motions. Their maxima cannot establish the effect of changing the reinforcement.")
+    table([1.64,.72,1.0,1.08,1.16,1.04],[
+        ["S13 schedule","Runs","Project","Pier shear","Plate strain","Hinge turn"],
+        ["Original four legs","7","0.87665","0.75857","0.40705","0.22147"],
+        ["Later six legs","12","0.85349","0.85349","0.38565","0.31058"],
+        ["Latest line bars","22","0.82374","0.81528","0.39573","0.40648"]])
+    sub("What the checks establish")
+    para("The project compares each force or deformation to its own limit. Its controlling ratios are shown below. Verify the resistance, load combinations and force path for brittle actions. For ductile actions confirm the applicable strain, rotation or shortening limit and the cyclic model.")
+    groups = {}
+    for row in t["Action checks"]:
+        key = row["Family"]
+        if key not in groups or row["D/C"] > groups[key]["D/C"]:
+            groups[key]=row
+    table([1.32,.87,2.14,2.27],[["Family","Peak D/C","Governing interval","Action"]]+[
+        [k,f'{r["D/C"]:.5f}',r["Layout"]+" "+r["Interval"].replace(" part 1",""),r["Action"]]
+        for k,r in sorted(groups.items(),key=lambda v:-v[1]["D/C"])])
+    sub("How to read the evidence")
+    para("759 divisions agree with the published ratios at reported precision. Another 231 checks have only a published summary. The 34 detailed reference pages contain 222 comparisons above one. They identify different limits from the deciding checks and can involve different members and times.")
+    para("The schedule and the model remain unchanged. All load-path questions below are independent review items. The 41 short windows cannot establish full-record acceptance.")
+    title(2,"Reinforcement in the current schedule")
+    para("The model tables for M0–M6 share the same frame, wall and coupling reinforcement. The workbook lists all 2,228 frame zones, 225 wall piers and 100 openings by identifier. It also lists the layouts in which each brace and damper is present.")
+    sub("Beams and columns")
+    para("Beams are 650 × 1,050 mm, with 650 × 950 mm members on storeys 14–24 and 950 × 1,150 mm members on storeys 12, 13 and 25. Top, bottom and side bars vary by zone. The model cover is 25 mm. Check actual cover against the staggered crossing bars.")
+    para("At storey 13 the 28 receiver beam middle zones use 12 sets of 6 × 6 legs Ø16 at 100 mm and 16 sets of 8 × 6 legs Ø12 at 75 mm. Their vertical steel areas per metre agree. The original seven windows had four vertical Ø16 legs at 84 zones where the next schedule had six. See Original beam zones.")
+    table([1.08,1.9,1.45,2.18],[["Columns","Edge bars","Hoop legs","Hoop and spacing"],
+        ["276","20Ø36","6 × 6","Ø12 at 75 mm"],["112","28Ø36","8 × 8","Ø12 at 75 mm"],
+        ["48","48Ø36","8 × 8","Ø12 at 75 mm"],["14","44Ø40 + 12Ø36","8 × 8","Ø10 at 60 mm"]])
+    para("All columns are 1,300 mm square with 40 mm cover. Inspect the 14 tight cages, restraint and bar access at the joints.")
+    sub("Two curtains in a 600 mm wall")
+    table([1.03,1.5,1.63,1.18,1.27],[["Storeys","Vertical","Horizontal","Plate","Net RC"],
+        ["1–5","Ø25 at 150","Ø20 at 100","55 mm","545 mm"],
+        ["6–25","Ø20 at 150","Ø20 at 125","36 mm","564 mm"]])
+    para("Spacing is in mm. The continuous steel plate has Fy = 345 MPa. The 400 mm wall end uses 6Ø36 below and 6Ø25 above, scaled by end-zone length. Check Ø12 hoops at 100 mm on both sides and how the ties are developed through or around the plate.")
+    para("For a lower 400 mm jamb, 6Ø36 plus 14Ø25 replacement bars after rounding to pairs give 12,979.49 mm² / (400 × 545) = 5.954%. This arithmetic is within the 6% comparison. Verify actual cut bars, zone and spacing under Annex A §5.3.")
+    title(3,"Wall and coupling force paths")
+    para("The project checks the pier against its plate alone. The largest ratio is 0.85349. The residual RC and jamb-link check peaks at 0.75871. These resistances are never added. For the plate, the project vertical strain comparison peaks at 0.40705.")
+    fig,ax=plt.subplots(figsize=(7.4,2.3),layout="constrained")
+    for key,color,name in (("Pier shear D/C","#A1491B","Pier shear"),("Plate strain D/C","#146E6A","Plate strain"),
+                           ("Hinge rotation D/C","#365299","Hinge rotation")):
+        ax.plot(range(7),[max(r[key] for r in t["Decision"] if r["Layout"]=="M"+str(i)) for i in range(7)],
+                label=name,color=color,lw=1.8,marker="o",ms=4)
+    ax.axhline(1,color="#55606A",ls="--",lw=.9)
+    ax.spines[["top","right"]].set_visible(False)
+    ax.set_xticks(range(7),[f"M{i}" for i in range(7)])
+    ax.set(ylabel="Project D/C",ylim=(0,1.28))
+    ax.legend(loc="upper right",ncol=3,fontsize=8,frameon=False)
+    image=BytesIO()
+    fig.savefig(image,format="png",dpi=185)
+    plt.close(fig)
+    image.seek(0)
+    d.add_picture(image,width=Inches(6.55))
+    para("Peaks span different motions and detailing. Of 9,225 pier windows, 1,001 exceed the net RC reference 0.8 L (600 − t) × 0.62√45 / 1,000 kN, with L and t in mm. M3 Gorkha XY reaches 1.70484. The N–M–V reference exceeds unity in 23 and reaches 1.21644 in M5 Northridge XY. Check local yielding, restraint, studs, welds, splices and anchorage.")
+    sub("Coupling beams remain 600 × 1,500 mm")
+    table([1.21,1.26,1.29,1.33,1.54],[["Storeys","1–10","11–17","18–24","25"],
+          ["Each group","14Ø32","10Ø32","6Ø36","12Ø32"],["Hoops, mm","Ø16 at 50","Ø16 at 50","Ø10 at 32","Ø16 at 50"]])
+    para("The clear span is 2 m. The schedule has 4Ø20 top and bottom, 9Ø12 each side and four-leg Ø12 stirrups at 150 mm. The hinge comparison is 14.22664 / 35 mrad = 0.40648. These additional bars receive no diagonal strength credit.")
+    para("The transfer sensitivity D = |V| + 2|Mmid|/L + |N| tan θ uses concurrent samples. Beam 469 in M3 Chi-Chi YX reaches 6,801.92 kN at 3.04 s. D/Vn = 1.31178 with Vn = 2 As fy sin θ. The sensitivity is separate from NBC Annex A §5.5 and from the hinge rotation check.")
+    para("All installed projections fit 1,920 mm. For 28 upper Ø36 groups the outer projection is 1,918.77 mm but length along the bar is 2,138.4 mm. Confirm the anchorage path, wall congestion and cyclic restraint. The Fe550 development estimate extrapolates Table 4.3 beyond Fe500.")
+    title(4,"Material and device evidence")
+    para("Gravity, ESM and MRSM use 20.1 MPa design concrete stress and 478.5 MPa steel stress. The assigned frame cover is Concrete01 at 36 MPa, based on 0.8 × M45. Confined frame cores use Concrete04. Wall webs retain the plain material basis. The wall boundary values below come from the designed end panels. Fe550 is the reinforcing steel grade.")
+    table([1.6,1.31,1.42,2.28],[
+        ["Assigned region","Rows","Peak MPa","Check"],
+        ["Beam cores","8,547","38.91–63.41","Cutoff after peak"],
+        ["Column cores","164","56.41–62.64","Cutoff after peak"],
+        ["Wall ends","246","51.37–62.13","Cutoff after peak"],
+        ["Wall webs","82","36 basis","No confined credit"]])
+    para("Repeated section tags across windows are counted separately. Parameter order does not validate cyclic calibration. Review bar buckling, fatigue, ties, strain localization, biaxial column interaction and hinge-rotation capacities.")
+    sub("Three beam cover crossings need inspection")
+    table([1.2,1.87,1.15,1.25,1.13],[
+        ["Layout","Event","Bars","Member","ε / 0.006"],
+        ["M1","Northridge XY","Latest","321","1.06897"],
+        ["M1","Northridge YX","Earlier","641","1.00210"],
+        ["M1","Gorkha XY","Earlier","287","1.03962"]])
+    para("The 0.79145 axial ratio uses 0.80 P0 with 36 MPa plain concrete and Fe550. The confined column interaction and core strain ratios are 0.73491 and 0.18216. Unconfined cover loss and core crushing have different thresholds. Verify residual confinement and bar stability after the cover crossings.")
+    sub("Brace and damper force paths")
+    para("The 1,668 brace rows reach 8,570.63 kN tension and 8,321.05 kN compression. The maximum shortening ratio after buckling is 0.38968. Design the connection and adjacent receiver for the applicable capacity demand, including unbalanced forces, rotation and fracture.")
+    para("The 420 device rows reach 0.87665 for force and 0.36853 for stroke against assumed 3,000 kN and ±125 mm ratings. The project applies 1.15 × 1.3^0.4 to force and 1.3 times travel plus 10 mm. Peak terminal speed is 0.10825 m/s. Individual window dashpot work reaches 217.87 kJ.")
+    para("The series spring permits terminal and dashpot speeds to differ. Dashpot speed is inferred from force using C = 5,200 and α = 0.4. Require test evidence for force, stroke, speed, heating, cycles, energy and support restraint.")
+    title(5,"What remains before acceptance")
+    para("The simultaneous pairs and saved identities match for the 41 windows. The largest accepted increment is 0.0025 s. Check both components against the lower common scaling factor, hazard target, period range and swap requirements in NBC §9.3.")
+    table([1.46,2.02,3.14],[
+        ["Review","Recorded evidence","Pending decision"],
+        ["Dynamics","90% modal mass in both axes. Peak step ratio 0.50.","Verify directional first periods. Largest mass increment is a diagnostic proxy."],
+        ["Damping","2.5% target with structural regions.","Confirm higher-mode damping, exclusions and compatibility with explicit dampers."],
+        ["Solver","4,919 rejected attempts before recovery. Peak energy error 0.01649%.","Audit convergence, degradation, pinching and P–Δ. The 5% energy tolerance is numerical."],
+        ["Drift","X 0.850%, Y 1.128% at edges. Maximum twist 1.980 mrad.","Verify 2.5% ULS and 0.6% SLS applicability. Short-window end drift cannot give a settled residual."],
+        ["Acceleration","X 0.791 g, Y 0.883 g.","Set nonstructural and equipment acceptance criteria and verify floor spectra."],
+        ["Restraint","32 active supports. Beam axial ratio 0.00001.","Confirm diaphragm and collector load paths, gravity loads, stability, joints and foundation restraint."]])
+    sub("Separate independent motions from intervals")
+    para("Complete the required records and axis swaps on consistent inputs before computing the suite statistic. Confirm the exactly-seven case with the authority. Check minimum forces, system classification and frame share. Do not combine maxima as if they were simultaneous.")
+    para("The workbook gives the underlying rows and formulas. The Form 46 review is separate from Form 47’s earlier 39-window edition. Rebuild the review after further publications and reanalyse any adopted design change.")
+    sub("Technical sources")
+    for label,url in SOURCES:
+        from docx.opc.constants import RELATIONSHIP_TYPE as RT
+        p=d.add_paragraph()
+        link=OxmlElement("w:hyperlink")
+        link.set(qn("r:id"),p.part.relate_to(url,RT.HYPERLINK,is_external=True))
+        r=p.add_run(label)
+        r.underline=True
+        r.font.color.rgb=RGBColor.from_string(TEAL)
+        r.font.size=Pt(10)
+        link.append(r._r)
+        p._p.append(link)
+    d.save(path)
+
+
+def export(folder,t):
+    """Publish this edition only. Renew the narrative and thresholds for new runs."""
+    import hashlib
+    digest=hashlib.sha256((ac.STORE/"Manifest.json").read_text(encoding="utf8").encode()).hexdigest()
+    if digest!="ca89a1f8a746f1b1cd7d2a20d1e79c3cfe65f45555b155baa27282a7164a2765" or len(t["Decision"])!=41 or any(x["Decision"]!="Open" for x in t["Decision"]):
+        raise ValueError("The saved evidence edition changed. Review the narrative before exporting.")
+    folder.mkdir(parents=True,exist_ok=True)
+    _excel(folder/(ac.NAME+".xlsx"),t)
+    _word(folder/(ac.NAME+".docx"),t)
+
+
+if __name__=="__main__":
+    export(Path(sys.argv[1]),ac.tables())

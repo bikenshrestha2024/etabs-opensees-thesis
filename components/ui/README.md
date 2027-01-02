@@ -1,6 +1,6 @@
 # Desktop application and results navigation
 
-**Active owner:** `components/ui/` · **Current Python modules:** 113 · **Status:** module navigation only. Engineering acceptance requires independent evidence.
+**Active owner:** `components/ui/` · **Current Python modules:** 118 · **Status:** module navigation only. Engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -13,6 +13,12 @@
 All modules follow [the active integration and latest-source policy](../../docs/architecture/ACTIVE_MODULE_INTEGRATION_AUDIT_20261122.md) and [the uniform output structure](../../docs/architecture/UNIFORM_OUTPUT_STRUCTURE_20261122.md). Source EDB and workbook identity require actual SHA-256 verification; source file names, modification times and passing syntax tests never establish structural equivalence. Historical V134 module indexes are compatibility history, not an authoritative current file inventory.
 
 ## Current Python source files
+
+- [acceptance46.py](acceptance46.py) — Verified project screens and independent evidence for Form 46.
+- [acceptance_panel.py](acceptance_panel.py) — Read-only NLTHA acceptance tab and indexed reports.
+- [current_detail46.py](current_detail46.py) — Latest frame, wall, opening, plate, brace and device schedules.
+- [transfer_beams.py](transfer_beams.py) — Sampled coupling actions and installed anchorage geometry.
+- [transfer_walls.py](transfer_walls.py) — Signed pier shear and steel force-interaction comparisons.
 
 - [nbc_book.py](nbc_book.py) · [Guide](../../docs/source/components/ui/nbc_book.py.md) — Published NLTHA comparison and linear tables.
 - [nbc_view.py](nbc_view.py) · [Guide](../../docs/source/components/ui/nbc_view.py.md) — Form 47 tables, charts and linked model views.

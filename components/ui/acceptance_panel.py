@@ -1,0 +1,221 @@
+"""Read-only acceptance evidence for Form 46. [REF docs/source/components/ui/acceptance_panel.py.md]"""
+from __future__ import annotations
+
+import math
+import os
+from queue import Empty, SimpleQueue
+from threading import Thread
+import tkinter as tk
+from tkinter import ttk
+
+
+def _load():
+    from components.ui.acceptance46 import tables
+    return tables()
+
+
+def _report(ext):
+    from components.ui.acceptance46 import report
+    return report(ext)
+
+
+def _read(out):
+    # No Tk or monitor calls from the background reader.
+    try:
+        tables = _load()
+        if not tables.get("Decision"):
+            raise ValueError("No published decision rows.")
+        out.put((tables, ""))
+    except (OSError, ImportError, KeyError, ValueError, TypeError, RuntimeError, IndexError) as exc:
+        out.put(({}, f"Evidence unavailable. {exc}"))
+
+
+def _cell(value):
+    if value is None or value == "":
+        return "—"
+    if isinstance(value, float):
+        return f"{value:.10g}" if math.isfinite(value) else "Unavailable"
+    return str(value)
+
+
+def _over(row):
+    for key, value in row.items():
+        if key.endswith("D/C") or key in ("Ratio", "RC ratio", "Plate ratio"):
+            try:
+                if float(value) > 1:
+                    return True
+            except (ValueError, TypeError):
+                continue
+    return False
+
+
+class AcceptancePanel:
+    """Show published results on demand. [REF docs/source/components/ui/acceptance_panel.py.md]"""
+
+    def __init__(self, book):
+        self.book = book
+        self.tables, self.rows, self.pending, self.timer = {}, [], None, None
+        self.box = frame = ttk.Frame(book, padding=7)
+        frame.columnconfigure(0, weight=1)
+        frame.rowconfigure(4, weight=1)
+        head = ttk.Frame(frame)
+        head.grid(row=0, column=0, sticky="ew")
+        ttk.Label(head, text="DESIGN OPEN   ·   Short windows only", foreground="#865600",
+                  font=("Segoe UI", 12, "bold")).pack(side="left")
+        for name, command in (("Word", lambda: self._open("docx")), ("Excel", lambda: self._open("xlsx")),
+                              ("Copy row", self._copy), ("Refresh", self.refresh)):
+            ttk.Button(head, text=name, command=command).pack(side="right", padx=2)
+        ttk.Label(frame, text="Ratios above 1 are highlighted. Review the action and limit before deciding. "
+                  "Full records, force transfer and device qualification still require review.",
+                  foreground="#865600", wraplength=1000).grid(row=1, column=0, sticky="w", pady=4)
+        controls = ttk.Frame(frame)
+        controls.grid(row=2, column=0, sticky="ew")
+        self.filters = {}
+        for j, (key, width) in enumerate((("Table", 23), ("Layout", 6), ("Interval", 25), ("Bars", 9))):
+            ttk.Label(controls, text=key).grid(row=0, column=2*j, padx=(3, 4))
+            combo = ttk.Combobox(controls, state="readonly", width=width)
+            combo.grid(row=0, column=2*j+1, sticky="ew")
+            combo.bind("<<ComboboxSelected>>", self._filter)
+            self.filters[key] = combo
+        controls.columnconfigure(1, weight=1)
+        controls.columnconfigure(5, weight=1)
+        self.table, self.layout, self.interval, self.bars = self.filters.values()
+        ttk.Button(controls, text="Show all", command=self._reset).grid(row=0, column=8, padx=4)
+        self.note = tk.StringVar(frame)
+        ttk.Label(frame, textvariable=self.note, foreground="#09576b", wraplength=1040).grid(
+            row=3, column=0, sticky="w", pady=4)
+        grid = ttk.Frame(frame)
+        grid.grid(row=4, column=0, sticky="nsew")
+        grid.columnconfigure(0, weight=1)
+        grid.rowconfigure(0, weight=1)
+        self.tree = ttk.Treeview(grid, show="headings", selectmode="browse", height=8)
+        self.tree.grid(row=0, column=0, sticky="nsew")
+        self.tree.tag_configure("over", background="#ffedd7", foreground="#833400")
+        self.tree.tag_configure("alt", background="#ecf5f8")
+        self.tree.bind("<<TreeviewSelect>>", self._detail)
+        self.tree.bind("<Control-c>", self._copy)
+        x = ttk.Scrollbar(grid, orient="horizontal", command=self.tree.xview)
+        y = ttk.Scrollbar(grid, orient="vertical", command=self.tree.yview)
+        self.tree.configure(xscrollcommand=x.set, yscrollcommand=y.set)
+        x.grid(row=1, column=0, sticky="ew")
+        y.grid(row=0, column=1, sticky="ns")
+        self.detail = tk.Text(grid, height=6, width=40, wrap="word", relief="flat", state="disabled",
+                              font=("Segoe UI", 10), padx=6, pady=5)
+        self.detail.tag_configure("label", foreground="#09576b", font=("Segoe UI", 10, "bold"))
+        bar = ttk.Scrollbar(grid, command=self.detail.yview)
+        self.detail.configure(yscrollcommand=bar.set)
+        self.detail.grid(row=2, column=0, sticky="ew", pady=(5, 0))
+        bar.grid(row=2, column=1, sticky="ns")
+        book.add(frame, text="NLTHA acceptance")
+        frame.bind("<Destroy>", self._close, add="+")
+        book.bind("<<NotebookTabChanged>>", self._selected, add="+")
+
+    def _close(self, event):
+        if event.widget is self.box and self.timer is not None:
+            self.box.after_cancel(self.timer)
+            self.timer = None
+
+    def _selected(self, event=None):
+        if not self.tables:
+            self.refresh()
+
+    def refresh(self):
+        """Reload the active view only. [REF docs/source/components/ui/acceptance_panel.py.md]"""
+        if self.pending is not None or self.book.select() != str(self.box):
+            return
+        self.tables = {}
+        self._filter()
+        self.note.set("Reading published checks…")
+        self.pending = SimpleQueue()
+        Thread(target=_read, args=(self.pending,), daemon=True).start()
+        self.timer = self.box.after(70, self._finish)
+
+    def _finish(self):
+        self.timer = None
+        if self.pending is None:
+            return
+        try:
+            self.tables, error = self.pending.get_nowait()
+        except Empty:
+            self.timer = self.box.after(70, self._finish)
+            return
+        self.pending = None
+        if error:
+            self.note.set(error)
+            return
+        for key, combo in self.filters.items():
+            choices = (list(self.tables) if key == "Table" else
+                       ["All", *sorted({str(r[key]) for r in self.tables["Decision"] if r.get(key)})])
+            combo.configure(values=choices)
+            if combo.get() not in choices:
+                combo.set(choices[0])
+        self._filter()
+
+    def _reset(self):
+        for combo in (self.layout, self.interval, self.bars):
+            combo.set("All")
+        self._filter()
+
+    def _filter(self, event=None):
+        data = self.tables.get(self.table.get(), [])
+        options = {k: w.get() for k, w in self.filters.items() if k != "Table" and w.get() != "All"}
+        envelope = self.table.get() == "Opening review"
+        detailing = bool(data and "Layouts" in data[0])
+        self.layout.configure(state="disabled" if envelope else "readonly")
+        for combo in (self.interval, self.bars):
+            combo.configure(state="disabled" if envelope or detailing else "readonly")
+        if detailing:
+            self.rows = [r for r in data if "Layout" not in options or options["Layout"] in r["Layouts"].split()]
+        else:
+            self.rows = [r for r in data if envelope or all(str(r.get(k)) == v for k, v in options.items())]
+        tree = self.tree
+        tree.delete(*tree.get_children())
+        fields = list(dict.fromkeys(k for r in data for k in r))
+        tree.configure(columns=fields)
+        for k in fields:
+            width = max([len(k), *(len(_cell(r.get(k))) for r in self.rows[:60])])
+            tree.heading(k, text=k)
+            tree.column(k, width=min(335, max(84, 8*width+22)), stretch=False)
+        count = 0
+        for i, row in enumerate(self.rows):
+            above = _over(row)
+            count += above
+            tree.insert("", "end", iid=str(i), values=[_cell(row.get(k)) for k in fields],
+                        tags=("over" if above else "alt" if i%2 else "plain",))
+        if self.rows:
+            tree.selection_set("0")
+            tree.focus("0")
+            tree.see("0")
+            scope = "All windows combined. Filters inactive." if envelope else "Select a row for full details."
+            if detailing:
+                scope = "Latest schedule. Only the layout filter applies."
+            self.note.set(f"{len(self.rows)} rows   ·   {count} rows with a ratio above 1   ·   {scope}")
+        elif self.tables:
+            self.note.set("No matching evidence for this selection. Use Show all or select another table.")
+        self._detail()
+
+    def _row(self):
+        selection = self.tree.selection()
+        return self.rows[int(selection[0])] if selection else {}
+
+    def _detail(self, event=None):
+        self.detail.configure(state="normal")
+        self.detail.delete("1.0", "end")
+        for key, value in self._row().items():
+            self.detail.insert("end", key + "    ", "label")
+            self.detail.insert("end", _cell(value) + "\n")
+        self.detail.yview_moveto(0)
+        self.detail.configure(state="disabled")
+
+    def _copy(self, event=None):
+        row = self._row()
+        if row:
+            self.box.clipboard_clear()
+            self.box.clipboard_append("\t".join(row) + "\n" + "\t".join(_cell(v) for v in row.values()))
+        return "break"
+
+    def _open(self, ext):
+        try:
+            os.startfile(_report(ext))
+        except (OSError, ImportError, KeyError, ValueError, RuntimeError, AttributeError) as exc:
+            self.note.set(f"Report unavailable. {exc}")

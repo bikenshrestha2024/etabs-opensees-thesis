@@ -4,6 +4,10 @@ One form for the nonlinear time history analysis of the final building, M0 to M6
 
 ## Start
 
+Open **NLTHA acceptance** for the [saved nonlinear review](../validation/20270102_FORM46/README.md). Decision shows which project checks govern. Independent review and References give the separate transfer, material and qualification questions. The two historic schedules appear together under earlier bars. Installed schedule distinguishes their storey 13 hoops.
+
+Select Frame detailing, Wall detailing, Coupling detailing or Braces and FVDs to see the latest schedule by layout. Opening review uses the full envelope, so the interval filters are inactive there. Use Refresh in this tab to check for a new publication. Excel and Word open the indexed edition. A later run marked **Awaiting saved review** has no independent review in this edition.
+
 Use [47 NBC 105 Calculation Book](NBC_CALCULATION_BOOK.md) from the monitor to trace the checks and see the linear calculations. In Member review, PASS applies to the named short-window D/C screen. The amber DESIGN OPEN heading preserves the need for full records, detailing, transfer and qualification evidence.
 
 Double-click **46 MAIN NLTHA RUN.cmd** in the project folder. **Live NLTHA trials.cmd** opens the same form. In a terminal, with the Python environment that holds OpenSeesPy:
