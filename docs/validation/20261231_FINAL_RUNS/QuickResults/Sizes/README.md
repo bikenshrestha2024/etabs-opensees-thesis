@@ -1,6 +1,6 @@
 # Results for the final sizes, M0 to M6
 
-**49 of 133 short runs are finished. Project D/C inside the stated limits in 49 short intervals. Design acceptance remains open. Review references separately. A ratio of 1.00 is the limit.**
+**50 of 133 short runs are finished. Project D/C inside the stated limits in 50 short intervals. Design acceptance remains open. Review references separately. A ratio of 1.00 is the limit.**
 
 ## Sizes and D/C ratios
 
@@ -69,6 +69,7 @@
 | M5 | Hector Mine | YX | 2 | latest | 5.0 | 167 | 358 | 0.21 | 0.45 | 35,624 | 38,577 | 0.57 | Columns: axial force over 0.80 P0 |
 | M6 | Hector Mine | YX | 2 | latest | 5.0 | 178 | 372 | 0.22 | 0.47 | 36,011 | 37,227 | 0.53 | Dampers: force over the rating, with margins |
 | M0 | Hector Mine | XY | 1 | latest | 3.0 | 304 | 578 | 0.43 | 0.86 | 60,132 | 64,521 | 0.68 | Columns: bending in both directions with axial force over the confined strength |
+| M1 | Hector Mine | XY | 1 | latest | 3.0 | 313 | 594 | 0.45 | 0.90 | 59,249 | 68,279 | 0.66 | Columns: bending in both directions with axial force over the confined strength |
 
 ## Gravity, ESM and MRSM together
 
@@ -95,10 +96,10 @@ Whole wall section: axial force and bending of one moment on concrete, confined 
 
 | Comparison | Highest | Plate at 379.5 MPa | Run | Storey, member | Runs above 1 | Earlier comparison | Its highest | Decided by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Whole wall section, concrete, bars and plate together | 1.06 | 0.98 | M5 Northridge XY part 1 | 1, X12_Z0-2.5_X16-18 | 5 of 49 | Plate alone | 1.22 | Strain of the steel plate |
-| Coupling beam diagonals, only tension adds to the shear | 1.17 | — | M5 Northridge YX part 1 | 1, 722 | 42 of 49 | Compression counted like tension | 1.31 | Rotation |
+| Whole wall section, concrete, bars and plate together | 1.06 | 0.98 | M5 Northridge XY part 1 | 1, X12_Z0-2.5_X16-18 | 5 of 50 | Plate alone | 1.22 | Strain of the steel plate |
+| Coupling beam diagonals, only tension adds to the shear | 1.17 | — | M5 Northridge YX part 1 | 1, 722 | 43 of 50 | Compression counted like tension | 1.31 | Rotation |
 
-## Members in the 49 finished runs
+## Members in the 50 finished runs
 
 **No listed governing ratio exceeds 1. Review the supplementary comparisons and missing evidence separately.**
 
