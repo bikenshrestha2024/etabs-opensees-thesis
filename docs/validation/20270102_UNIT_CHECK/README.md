@@ -39,7 +39,7 @@ Claude and Codex read the same recorder files. Their numbers differed because th
 | Question | One function | One table | Strength | What decides |
 | --- | --- | --- | --- | --- |
 | Does a whole pier reach its strength under axial force and bending? | `section58.wall_curve` | Sections.csv, `wall_section` | 345 MPa first, 379.5 MPa beside it | Plate strain |
-| Does the plate alone carry its own part? | `wall_steel_plates.elastic_use` | Checks.csv, `plate_use` | 379.5 MPa | Plate strain |
+| Does the plate alone carry its own part? | `wall_steel_plates.elastic_use` | Sections.csv, `beside` of `wall_section` | 379.5 MPa | Plate strain |
 | Do the diagonals of a coupling beam carry shear, bending and tension? | `real_sections.beam_use` | Sections.csv, `coupling_signed` | 550 MPa | Rotation |
 | The same with compression counted like tension | `saved_evidence._beam_envelopes` | Coupling.csv | 550 MPa | Upper bound only |
 | Is the shear of a pier safe? | `record_demands` | Checks.csv, `wall_shear_pier` | Plate alone, 0.9 × 0.6 × 345 MPa | This check |
