@@ -1,6 +1,6 @@
 # Results for the final sizes, M0 to M6
 
-**54 of 133 short runs are finished. Project D/C inside the stated limits in 54 short intervals. Design acceptance remains open. Review references separately. A ratio of 1.00 is the limit.**
+**55 of 133 short runs are finished. Project D/C inside the stated limits in 55 short intervals. Design acceptance remains open. Review references separately. A ratio of 1.00 is the limit.**
 
 ## Sizes and D/C ratios
 
@@ -74,6 +74,7 @@
 | M3 | Hector Mine | XY | 1 | latest | 3.0 | 317 | 594 | 0.46 | 0.90 | 58,395 | 67,646 | 0.65 | Shear walls: shear of one pier, plate alone, with safety factors |
 | M4 | Hector Mine | XY | 1 | latest | 3.0 | 311 | 582 | 0.45 | 0.88 | 59,135 | 66,011 | 0.76 | Dampers: force over the rating, with margins |
 | M5 | Hector Mine | XY | 1 | latest | 3.0 | 304 | 582 | 0.42 | 0.89 | 56,769 | 73,141 | 0.76 | Shear walls: shear of one pier, plate alone, with safety factors |
+| M6 | Hector Mine | XY | 1 | latest | 3.0 | 301 | 577 | 0.42 | 0.87 | 57,478 | 69,404 | 0.76 | Dampers: force over the rating, with margins |
 
 ## Gravity, ESM and MRSM together
 
@@ -100,10 +101,28 @@ Whole wall section: axial force and bending of one moment on concrete, confined 
 
 | Comparison | Highest | Plate at 379.5 MPa | Run | Storey, member | Runs above 1 | Earlier comparison | Its highest | Decided by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Whole wall section, concrete, bars and plate together | 1.06 | 0.98 | M5 Northridge XY part 1 | 1, X12_Z0-2.5_X16-18 | 5 of 54 | Plate alone | 1.22 | Strain of the steel plate |
-| Coupling beam diagonals, only tension adds to the shear | 1.17 | — | M5 Northridge YX part 1 | 1, 722 | 47 of 54 | Compression counted like tension | 1.31 | Rotation |
+| Whole wall section, concrete, bars and plate together | 1.06 | 0.98 | M5 Northridge XY part 1 | 1, X12_Z0-2.5_X16-18 | 5 of 55 | Plate alone | 1.22 | Strain of the steel plate |
+| Coupling beam diagonals, only tension adds to the shear | 1.17 | — | M5 Northridge YX part 1 | 1, 722 | 48 of 55 | Compression counted like tension | 1.31 | Rotation |
 
-## Members in the 54 finished runs
+## Comparisons above 1 and what decides
+
+Highest values of 2 January 2027. A comparison above 1 is no failed member when the check named beside it holds. The paired bars add a second vertical bar beside the first seven at both ends of every X wall pier, and Ø36 bars in four beams of storey 13. Values with the paired bars are calculated from saved runs with other bars. Solved runs with these bars replace them.
+
+| Comparison | Highest | Run and member | Clause and page | Decided by | Its highest | With the paired bars |
+| --- | --- | --- | --- | --- | --- | --- |
+| Shear in the net concrete of a wall | 1.705 | M3 Gorkha XY, X6_Z20-22.5_X10-14 | NBC 105:2025 Annex A §5.2, pp. 76–77; ACI 318-25 §A.11.3.2.1.1, p. 630 | Shear of one pier on its steel plate | 0.85 | not changed |
+| Steel plate alone, N, M and V | 1.216 | M5 Northridge XY | ANSI/AISC 341-22 Commentary §H6.3a, p. 9.1-399, and Table A3.2, p. 9.1-6 | Strain of the steel plate | 0.41 | not changed |
+| Whole wall section at 345 MPa | 1.057 | M5 Northridge XY, X12_Z0-2.5_X16-18 | ACI 318-25 §A.7.2.2(d), p. 624 | Concrete strain, limit 0.005 | 0.41 | 0.94 |
+| Coupling beam, shear with pull | 1.168 | M5 Northridge YX, beam 722 | ACI 318-25 §A.7.2.2(b) and (e), p. 624, and §R18.10.7, p. 364 | Rotation | 0.41 | not changed |
+| Concrete cover of a beam | 1.069 | M1 Northridge XY, beam 321 | ACI 318-25 §A.7.2.2(a), p. 624; NBC 105:2025 main code §9.3.3.2, p. 48 | Concrete strain inside the stirrups | 0.46 | 0.94 |
+
+- Shear in the net concrete of a wall. The shear that the concrete beside the plate takes, over 0.62 √fck of its net area with 0.8 of the length. 0.62 √fck belongs to ULS design and has no term for bars, so no bars can change this ratio. In a nonlinear run the plate alone must carry 1.3 times the whole shear, ANSI/AISC 341-22 Eq. H6-1, p. 9.1-126. The share of the concrete is also held against its expected strength.
+- Steel plate alone, N, M and V. Axial force, bending and shear of the plate without the wall around it, over its first yield at 1.1 Fy. The plate is meant to be the first part that yields. After that its strain decides, and its shear strength is checked apart.
+- Whole wall section at 345 MPa. Axial force and bending of the whole pier over its strength, with the plate at the yield strength of the model. Bending of a wall with axial force is judged by deformation. Above 1 the foot of the pier yields, and the strains decide. More vertical bars lower this ratio.
+- Coupling beam, shear with pull. Shear and axial pull at one moment over the strength of the diagonals in tension. A yielding beam stands at 1.00 in shear alone, so any pull lifts the sum above 1. Shear and pull of diagonally reinforced coupling beams are judged by deformation, here the rotation.
+- Concrete cover of a beam. Compression strain outside the stirrups over the strain at which the model drops the cover. Bending of a beam is judged by deformation. The cover can spall, and the confined core inside the stirrups must stay below its own limit.
+
+## Members in the 55 finished runs
 
 **No listed governing ratio exceeds 1. Review the supplementary comparisons and missing evidence separately.**
 
@@ -142,7 +161,7 @@ Whole wall section: axial force and bending of one moment on concrete, confined 
 
 ![Highest use of every member. 1.00 is the limit](01_Uses.png)
 
-![Top displacement, drift and base shear, Hector Mine YX](02_Response.png)
+![Top displacement, drift and base shear, Hector Mine XY](02_Response.png)
 
 ![Highest D/C ratio in each layout, all finished runs](03_Layouts.png)
 
@@ -150,7 +169,7 @@ Whole wall section: axial force and bending of one moment on concrete, confined 
 
 ## Notes
 
-- Every run names its bars. New runs have the continuous beam bars with a stirrup leg for each bar, earlier runs the set before. The sizes are the same. Gravity, ESM and MRSM belong to the new bars.
+- Every run names its bars. Latest means the continuous beam bars with a stirrup leg for each bar, earlier the set before. Paired means the latest bars with a second vertical bar beside the first seven at both ends of every X wall pier and Ø36 bars in four beams of storey 13, from Kobe on. The sizes are the same. Gravity, ESM and MRSM belong to the paired bars.
 - Dampers take no force in ESM and MRSM, and the plates are not checked there.
 - Compare layouts only for the same motion, direction, interval and beam bars.
 - Keep means retain the trial size under the governing checks. Supplementary comparisons, detailing and full records remain open.
