@@ -1,54 +1,54 @@
 system,measure,name,intervals,lower,mean_percent,lowest_percent,highest_percent,reading
-Conventional outrigger truss,top_X_mm,Top displacement X,7,6,-5.1134,-9.7655,2.9644,Mostly lower
-Conventional outrigger truss,top_Y_mm,Top displacement Y,7,3,-0.2763,-6.4493,5.2791,No clear effect
-Conventional outrigger truss,drift_X_percent,Storey drift X,7,4,-1.0691,-7.9248,3.6566,No clear effect
-Conventional outrigger truss,drift_Y_percent,Storey drift Y,7,3,0.9247,-5.6962,7.623,No clear effect
-Conventional outrigger truss,base_shear_X_kN,Base shear X,7,3,1.7073,-1.4684,5.886,No clear effect
-Conventional outrigger truss,base_shear_Y_kN,Base shear Y,7,2,2.3352,-3.373,9.0141,No clear effect
-Conventional outrigger truss,overturning_X_kNm,Overturning moment at the base X,7,3,2.1571,-2.5366,8.8191,No clear effect
-Conventional outrigger truss,overturning_Y_kNm,Overturning moment at the base Y,7,0,7.7285,0.695,14.8515,Higher in every interval
-Conventional outrigger truss,acceleration_X_g,Floor acceleration X,7,3,0.23,-7.1559,5.0125,No clear effect
-Conventional outrigger truss,acceleration_Y_g,Floor acceleration Y,7,1,2.8191,-2.6883,7.7833,Mostly higher
-Conventional outrigger truss,twist_mrad,Largest twist of a floor,7,3,3.9558,-14.4478,21.9358,No clear effect
-Conventional outrigger truss,core_below_X_kNm,Core moment below the outrigger X,7,7,-27.811,-50.1058,-14.5733,Lower in every interval
-Conventional outrigger truss,core_below_Y_kNm,Core moment below the outrigger Y,7,7,-21.486,-62.5097,-0.3975,Lower in every interval
-Conventional outrigger truss,core_base_X_kNm,Core moment at the base X,7,7,-4.8666,-7.2214,-2.4331,Lower in every interval
-Conventional outrigger truss,core_base_Y_kNm,Core moment at the base Y,7,2,2.6448,-3.965,10.6611,No clear effect
-Conventional outrigger truss,wall_shear_X_kN,Wall shear at the base X,7,2,1.8171,-1.5325,6.8611,No clear effect
-Conventional outrigger truss,wall_shear_Y_kN,Wall shear at the base Y,7,2,2.6146,-2.6197,9.5015,No clear effect
-Conventional outrigger truss,column_force_kN,Column axial force from the earthquake,7,0,16.1075,8.4578,22.1976,Higher in every interval
-Conventional outrigger truss,members_energy_kJ,Net member work at interval end,7,4,-6.4443,-39.5724,5.8482,No clear effect
-Conventional outrigger truss,use_Beams,"D/C ratio, beams",7,7,-5.2617,-8.0659,-3.7828,Lower in every interval
-Conventional outrigger truss,use_Columns,"D/C ratio, columns",7,3,2.1438,-2.8008,10.1591,No clear effect
-Conventional outrigger truss,use_Joints,"D/C ratio, joints",7,6,-5.471,-16.5107,13.8656,Mostly lower
-Conventional outrigger truss,use_Shear walls,"D/C ratio, shear walls",7,4,-0.6224,-4.932,5.2715,No clear effect
-Conventional outrigger truss,use_Steel plates,"D/C ratio, steel plates",7,2,2.0909,-4.0631,8.7541,No clear effect
-Conventional outrigger truss,use_Coupling beams,"D/C ratio, coupling beams",7,1,6.1407,-2.38,16.4389,Mostly higher
-Damped outrigger,top_X_mm,Top displacement X,7,7,-2.3652,-4.067,-0.0988,Lower in every interval
-Damped outrigger,top_Y_mm,Top displacement Y,7,7,-1.9869,-4.0695,-1.1226,Lower in every interval
-Damped outrigger,drift_X_percent,Storey drift X,7,7,-2.1421,-3.8807,-0.6711,Lower in every interval
-Damped outrigger,drift_Y_percent,Storey drift Y,7,7,-1.6346,-3.855,-0.347,Lower in every interval
-Damped outrigger,base_shear_X_kN,Base shear X,7,3,-0.2188,-1.7526,1.163,No clear effect
-Damped outrigger,base_shear_Y_kN,Base shear Y,7,4,-0.2157,-2.9971,1.5141,No clear effect
-Damped outrigger,overturning_X_kNm,Overturning moment at the base X,7,4,-0.3235,-2.3217,0.765,No clear effect
-Damped outrigger,overturning_Y_kNm,Overturning moment at the base Y,7,3,-0.181,-2.1189,1.7369,No clear effect
-Damped outrigger,acceleration_X_g,Floor acceleration X,7,7,-1.4758,-4.7089,-0.2946,Lower in every interval
-Damped outrigger,acceleration_Y_g,Floor acceleration Y,7,4,-0.1973,-1.9564,1.3961,No clear effect
-Damped outrigger,twist_mrad,Largest twist of a floor,7,6,-1.8179,-9.3559,2.9138,Mostly lower
-Damped outrigger,core_below_X_kNm,Core moment below the outrigger X,7,7,-4.8116,-8.3616,-2.5306,Lower in every interval
-Damped outrigger,core_below_Y_kNm,Core moment below the outrigger Y,7,7,-4.4761,-11.3088,-2.2085,Lower in every interval
-Damped outrigger,core_base_X_kNm,Core moment at the base X,7,7,-1.162,-2.9729,-0.5615,Lower in every interval
-Damped outrigger,core_base_Y_kNm,Core moment at the base Y,7,5,-0.6491,-2.3821,1.3642,No clear effect
-Damped outrigger,wall_shear_X_kN,Wall shear at the base X,7,3,-0.2847,-1.81,0.9247,No clear effect
-Damped outrigger,wall_shear_Y_kN,Wall shear at the base Y,7,4,-0.1662,-2.771,1.6452,No clear effect
-Damped outrigger,column_force_kN,Column axial force from the earthquake,7,2,0.7932,-1.0406,1.8306,No clear effect
-Damped outrigger,members_energy_kJ,Net member work at interval end,7,7,-7.6251,-16.9988,-3.937,Lower in every interval
-Damped outrigger,use_Beams,"D/C ratio, beams",7,7,-1.3599,-2.0657,-0.4436,Lower in every interval
-Damped outrigger,use_Columns,"D/C ratio, columns",7,6,-0.4187,-1.0244,0.529,No clear effect
-Damped outrigger,use_Joints,"D/C ratio, joints",7,7,-1.8785,-3.6926,-0.8583,Lower in every interval
-Damped outrigger,use_Shear walls,"D/C ratio, shear walls",7,4,-0.8104,-3.5849,0.7924,No clear effect
-Damped outrigger,use_Steel plates,"D/C ratio, steel plates",7,5,-0.668,-2.6006,0.7699,No clear effect
-Damped outrigger,use_Coupling beams,"D/C ratio, coupling beams",7,6,-2.2238,-6.3652,0.6048,Mostly lower
+Conventional outrigger truss,top_X_mm,Top displacement X,8,7,-6.5148,-16.3241,2.9644,Mostly lower
+Conventional outrigger truss,top_Y_mm,Top displacement Y,8,4,-1.5823,-10.7247,5.2791,No clear effect
+Conventional outrigger truss,drift_X_percent,Storey drift X,8,5,-1.6688,-7.9248,3.6566,No clear effect
+Conventional outrigger truss,drift_Y_percent,Storey drift Y,8,4,-0.1521,-7.6895,7.623,No clear effect
+Conventional outrigger truss,base_shear_X_kN,Base shear X,8,3,1.8778,-1.4684,5.886,No clear effect
+Conventional outrigger truss,base_shear_Y_kN,Base shear Y,8,3,1.8254,-3.373,9.0141,No clear effect
+Conventional outrigger truss,overturning_X_kNm,Overturning moment at the base X,8,4,1.4374,-3.6004,8.8191,No clear effect
+Conventional outrigger truss,overturning_Y_kNm,Overturning moment at the base Y,8,1,6.4502,-2.4976,14.8515,Mostly higher
+Conventional outrigger truss,acceleration_X_g,Floor acceleration X,8,3,0.2027,-7.1559,5.0125,No clear effect
+Conventional outrigger truss,acceleration_Y_g,Floor acceleration Y,8,2,1.4256,-8.3283,7.7833,Mostly higher
+Conventional outrigger truss,twist_mrad,Largest twist of a floor,8,3,6.1835,-14.4478,21.9358,No clear effect
+Conventional outrigger truss,core_below_X_kNm,Core moment below the outrigger X,8,8,-27.8137,-50.1058,-14.5733,Lower in every interval
+Conventional outrigger truss,core_below_Y_kNm,Core moment below the outrigger Y,8,8,-21.0272,-62.5097,-0.3975,Lower in every interval
+Conventional outrigger truss,core_base_X_kNm,Core moment at the base X,8,8,-5.3709,-8.9008,-2.4331,Lower in every interval
+Conventional outrigger truss,core_base_Y_kNm,Core moment at the base Y,8,3,1.5352,-6.2323,10.6611,No clear effect
+Conventional outrigger truss,wall_shear_X_kN,Wall shear at the base X,8,2,2.0591,-1.5325,6.8611,Mostly higher
+Conventional outrigger truss,wall_shear_Y_kN,Wall shear at the base Y,8,3,2.0885,-2.6197,9.5015,No clear effect
+Conventional outrigger truss,column_force_kN,Column axial force from the earthquake,8,0,15.7133,8.4578,22.1976,Higher in every interval
+Conventional outrigger truss,members_energy_kJ,Net member work at interval end,8,5,-6.3843,-39.5724,5.8482,No clear effect
+Conventional outrigger truss,use_Beams,"D/C ratio, beams",8,8,-5.6167,-8.1014,-3.7828,Lower in every interval
+Conventional outrigger truss,use_Columns,"D/C ratio, columns",8,3,2.8325,-2.8008,10.1591,No clear effect
+Conventional outrigger truss,use_Joints,"D/C ratio, joints",8,7,-6.0859,-16.5107,13.8656,Mostly lower
+Conventional outrigger truss,use_Shear walls,"D/C ratio, shear walls",8,4,-0.0007,-4.932,5.2715,No clear effect
+Conventional outrigger truss,use_Steel plates,"D/C ratio, steel plates",8,3,1.7362,-4.0631,8.7541,No clear effect
+Conventional outrigger truss,use_Coupling beams,"D/C ratio, coupling beams",8,1,7.1891,-2.38,16.4389,Mostly higher
+Damped outrigger,top_X_mm,Top displacement X,8,8,-2.7435,-5.3917,-0.0988,Lower in every interval
+Damped outrigger,top_Y_mm,Top displacement Y,8,8,-2.479,-5.9233,-1.1226,Lower in every interval
+Damped outrigger,drift_X_percent,Storey drift X,8,8,-2.4457,-4.571,-0.6711,Lower in every interval
+Damped outrigger,drift_Y_percent,Storey drift Y,8,8,-2.1918,-6.0921,-0.347,Lower in every interval
+Damped outrigger,base_shear_X_kN,Base shear X,8,4,-0.1952,-1.7526,1.163,No clear effect
+Damped outrigger,base_shear_Y_kN,Base shear Y,8,5,-0.313,-2.9971,1.5141,No clear effect
+Damped outrigger,overturning_X_kNm,Overturning moment at the base X,8,5,-0.5509,-2.3217,0.765,No clear effect
+Damped outrigger,overturning_Y_kNm,Overturning moment at the base Y,8,4,-0.5509,-3.1405,1.7369,No clear effect
+Damped outrigger,acceleration_X_g,Floor acceleration X,8,8,-1.3603,-4.7089,-0.2946,Lower in every interval
+Damped outrigger,acceleration_Y_g,Floor acceleration Y,8,5,-0.4804,-2.4617,1.3961,No clear effect
+Damped outrigger,twist_mrad,Largest twist of a floor,8,7,-1.5942,-9.3559,2.9138,Mostly lower
+Damped outrigger,core_below_X_kNm,Core moment below the outrigger X,8,8,-5.3903,-9.4415,-2.5306,Lower in every interval
+Damped outrigger,core_below_Y_kNm,Core moment below the outrigger Y,8,8,-4.3765,-11.3088,-2.2085,Lower in every interval
+Damped outrigger,core_base_X_kNm,Core moment at the base X,8,8,-1.3885,-2.9735,-0.5615,Lower in every interval
+Damped outrigger,core_base_Y_kNm,Core moment at the base Y,8,6,-1.0276,-3.6771,1.3642,Mostly lower
+Damped outrigger,wall_shear_X_kN,Wall shear at the base X,8,4,-0.2626,-1.81,0.9247,No clear effect
+Damped outrigger,wall_shear_Y_kN,Wall shear at the base Y,8,5,-0.2735,-2.771,1.6452,No clear effect
+Damped outrigger,column_force_kN,Column axial force from the earthquake,8,3,0.6567,-1.0406,1.8306,No clear effect
+Damped outrigger,members_energy_kJ,Net member work at interval end,8,8,-7.8499,-16.9988,-3.937,Lower in every interval
+Damped outrigger,use_Beams,"D/C ratio, beams",8,8,-1.4758,-2.2868,-0.4436,Lower in every interval
+Damped outrigger,use_Columns,"D/C ratio, columns",8,7,-0.6801,-2.5093,0.529,Mostly lower
+Damped outrigger,use_Joints,"D/C ratio, joints",8,8,-1.9166,-3.6926,-0.8583,Lower in every interval
+Damped outrigger,use_Shear walls,"D/C ratio, shear walls",8,4,-0.6875,-3.5849,0.7924,No clear effect
+Damped outrigger,use_Steel plates,"D/C ratio, steel plates",8,6,-0.8076,-2.6006,0.7699,Mostly lower
+Damped outrigger,use_Coupling beams,"D/C ratio, coupling beams",8,7,-2.4391,-6.3652,0.6048,Mostly lower
 Belt truss,top_X_mm,Top displacement X,15,11,-2.5109,-7.0541,2.6047,No clear effect
 Belt truss,top_Y_mm,Top displacement Y,15,8,-0.2959,-3.2498,3.6668,No clear effect
 Belt truss,drift_X_percent,Storey drift X,15,4,1.8507,-4.2499,8.1469,No clear effect
@@ -99,31 +99,31 @@ Cap truss,use_Joints,"D/C ratio, joints",13,11,-1.9985,-7.5443,1.5736,Mostly low
 Cap truss,use_Shear walls,"D/C ratio, shear walls",13,8,-0.1124,-8.245,16.5833,No clear effect
 Cap truss,use_Steel plates,"D/C ratio, steel plates",13,6,1.1017,-3.5303,6.3933,No clear effect
 Cap truss,use_Coupling beams,"D/C ratio, coupling beams",13,3,5.9903,-9.3998,30.7791,Mostly higher
-Dampers in place of steel braces,top_X_mm,Top displacement X,22,6,2.8481,-3.1278,8.249,No clear effect
-Dampers in place of steel braces,top_Y_mm,Top displacement Y,22,13,-0.4751,-6.0807,4.4815,No clear effect
-Dampers in place of steel braces,drift_X_percent,Storey drift X,22,17,-1.354,-17.1166,4.3922,Mostly lower
-Dampers in place of steel braces,drift_Y_percent,Storey drift Y,22,14,-1.1804,-7.7699,4.0386,No clear effect
-Dampers in place of steel braces,base_shear_X_kN,Base shear X,22,13,-1.0727,-5.4546,1.2672,No clear effect
-Dampers in place of steel braces,base_shear_Y_kN,Base shear Y,22,20,-2.7915,-9.1668,2.1721,Mostly lower
-Dampers in place of steel braces,overturning_X_kNm,Overturning moment at the base X,22,14,-1.4149,-7.4014,2.5637,No clear effect
-Dampers in place of steel braces,overturning_Y_kNm,Overturning moment at the base Y,22,21,-6.7743,-11.4188,0.3198,Mostly lower
-Dampers in place of steel braces,acceleration_X_g,Floor acceleration X,22,8,0.341,-5.4675,3.898,No clear effect
-Dampers in place of steel braces,acceleration_Y_g,Floor acceleration Y,22,18,-2.9803,-10.883,4.2536,Mostly lower
-Dampers in place of steel braces,twist_mrad,Largest twist of a floor,22,15,-3.9735,-18.0285,17.4372,No clear effect
-Dampers in place of steel braces,core_below_X_kNm,Core moment below the outrigger X,22,0,36.4185,5.3195,170.3093,Higher in every interval
-Dampers in place of steel braces,core_below_Y_kNm,Core moment below the outrigger Y,22,6,14.7759,-11.2413,136.5713,No clear effect
-Dampers in place of steel braces,core_base_X_kNm,Core moment at the base X,22,0,4.0325,0.3665,7.4116,Higher in every interval
-Dampers in place of steel braces,core_base_Y_kNm,Core moment at the base Y,22,18,-2.9876,-8.4013,1.6482,Mostly lower
-Dampers in place of steel braces,wall_shear_X_kN,Wall shear at the base X,22,15,-0.983,-6.1928,2.5262,No clear effect
-Dampers in place of steel braces,wall_shear_Y_kN,Wall shear at the base Y,22,21,-3.0211,-10.2525,2.398,Mostly lower
-Dampers in place of steel braces,column_force_kN,Column axial force from the earthquake,22,22,-8.367,-16.9443,-2.084,Lower in every interval
-Dampers in place of steel braces,members_energy_kJ,Net member work at interval end,22,19,0.9892,-13.6084,54.2695,No clear effect
-Dampers in place of steel braces,use_Beams,"D/C ratio, beams",22,2,3.2131,-7.0205,18.076,Mostly higher
-Dampers in place of steel braces,use_Columns,"D/C ratio, columns",22,21,-4.245,-9.6582,1.9913,Mostly lower
-Dampers in place of steel braces,use_Joints,"D/C ratio, joints",22,10,1.0697,-13.7315,19.1995,No clear effect
-Dampers in place of steel braces,use_Shear walls,"D/C ratio, shear walls",22,16,-7.0963,-26.9346,4.6295,No clear effect
-Dampers in place of steel braces,use_Steel plates,"D/C ratio, steel plates",22,15,-1.8559,-7.8353,4.3552,No clear effect
-Dampers in place of steel braces,use_Coupling beams,"D/C ratio, coupling beams",22,21,-7.5113,-39.2322,0.6466,Mostly lower
+Dampers in place of steel braces,top_X_mm,Top displacement X,23,6,3.2923,-3.1278,13.0651,No clear effect
+Dampers in place of steel braces,top_Y_mm,Top displacement Y,23,13,-0.2207,-6.0807,5.3782,No clear effect
+Dampers in place of steel braces,drift_X_percent,Storey drift X,23,17,-1.2353,-17.1166,4.3922,No clear effect
+Dampers in place of steel braces,drift_Y_percent,Storey drift Y,23,14,-1.0538,-7.7699,4.0386,No clear effect
+Dampers in place of steel braces,base_shear_X_kN,Base shear X,23,14,-1.1569,-5.4546,1.2672,No clear effect
+Dampers in place of steel braces,base_shear_Y_kN,Base shear Y,23,20,-2.6369,-9.1668,2.1721,Mostly lower
+Dampers in place of steel braces,overturning_X_kNm,Overturning moment at the base X,23,14,-1.2876,-7.4014,2.5637,No clear effect
+Dampers in place of steel braces,overturning_Y_kNm,Overturning moment at the base Y,23,22,-6.5084,-11.4188,0.3198,Mostly lower
+Dampers in place of steel braces,acceleration_X_g,Floor acceleration X,23,9,0.3017,-5.4675,3.898,No clear effect
+Dampers in place of steel braces,acceleration_Y_g,Floor acceleration Y,23,18,-2.5725,-10.883,6.3997,Mostly lower
+Dampers in place of steel braces,twist_mrad,Largest twist of a floor,23,16,-4.5793,-18.0285,17.4372,No clear effect
+Dampers in place of steel braces,core_below_X_kNm,Core moment below the outrigger X,23,0,35.9431,5.3195,170.3093,Higher in every interval
+Dampers in place of steel braces,core_below_Y_kNm,Core moment below the outrigger Y,23,6,14.8813,-11.2413,136.5713,No clear effect
+Dampers in place of steel braces,core_base_X_kNm,Core moment at the base X,23,0,4.1401,0.3665,7.4116,Higher in every interval
+Dampers in place of steel braces,core_base_Y_kNm,Core moment at the base Y,23,18,-2.7392,-8.4013,2.7251,Mostly lower
+Dampers in place of steel braces,wall_shear_X_kN,Wall shear at the base X,23,16,-1.102,-6.1928,2.5262,No clear effect
+Dampers in place of steel braces,wall_shear_Y_kN,Wall shear at the base Y,23,21,-2.8646,-10.2525,2.398,Mostly lower
+Dampers in place of steel braces,column_force_kN,Column axial force from the earthquake,23,23,-8.5134,-16.9443,-2.084,Lower in every interval
+Dampers in place of steel braces,members_energy_kJ,Net member work at interval end,23,20,0.7863,-13.6084,54.2695,No clear effect
+Dampers in place of steel braces,use_Beams,"D/C ratio, beams",23,2,3.3485,-7.0205,18.076,Mostly higher
+Dampers in place of steel braces,use_Columns,"D/C ratio, columns",23,22,-4.4709,-9.6582,1.9913,Mostly lower
+Dampers in place of steel braces,use_Joints,"D/C ratio, joints",23,10,1.4214,-13.7315,19.1995,No clear effect
+Dampers in place of steel braces,use_Shear walls,"D/C ratio, shear walls",23,17,-6.9618,-26.9346,4.6295,No clear effect
+Dampers in place of steel braces,use_Steel plates,"D/C ratio, steel plates",23,16,-1.8207,-7.8353,4.3552,No clear effect
+Dampers in place of steel braces,use_Coupling beams,"D/C ratio, coupling beams",23,22,-7.8861,-39.2322,0.6466,Mostly lower
 M1,top_X_mm,Top displacement X,6,5,-4.9419,-9.7655,2.9644,Mostly lower
 M1,top_Y_mm,Top displacement Y,6,3,-1.2022,-6.4493,2.6107,No clear effect
 M1,drift_X_percent,Storey drift X,6,3,-1.1376,-7.9248,3.6566,No clear effect

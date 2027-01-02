@@ -1,6 +1,6 @@
 # M0 to M6: effect of outrigger, belt truss, cap truss and dampers
 
-Preliminary, 57 of 133 short runs are finished. The page renews itself after every run.
+Preliminary, 59 of 133 short runs are finished. The page renews itself after every run.
 
 ## Answer
 
@@ -12,11 +12,11 @@ Preliminary, 57 of 133 short runs are finished. The page renews itself after eve
 ## What the runs show
 
 - Compared are 6 intervals that are finished in all seven layouts with equal bars: Chi-Chi YX, Chi-Chi XY, Northridge XY, Hector Mine YX, Hector Mine YX part 2, Hector Mine XY.
-- Conventional outrigger truss: lowers most: core moment below the outrigger X (−27.8 %), core moment below the outrigger Y (−21.5 %), D/C ratio, joints (−5.5 %), D/C ratio, beams (−5.3 %). It raises most: column axial force from the earthquake (+16.1 %), overturning moment at the base Y (+7.7 %), D/C ratio, coupling beams (+6.1 %), floor acceleration Y (+2.8 %). 7 matched pairs.
-- Damped outrigger: lowers most: net member work at interval end (−7.6 %), core moment below the outrigger X (−4.8 %), core moment below the outrigger Y (−4.5 %), top displacement X (−2.4 %). 7 matched pairs.
+- Conventional outrigger truss: lowers most: core moment below the outrigger X (−27.8 %), core moment below the outrigger Y (−21.0 %), top displacement X (−6.5 %), D/C ratio, joints (−6.1 %). It raises most: column axial force from the earthquake (+15.7 %), D/C ratio, coupling beams (+7.2 %), overturning moment at the base Y (+6.5 %), wall shear at the base X (+2.1 %). 8 matched pairs.
+- Damped outrigger: lowers most: net member work at interval end (−7.8 %), core moment below the outrigger X (−5.4 %), core moment below the outrigger Y (−4.4 %), top displacement X (−2.7 %). 8 matched pairs.
 - Belt truss: lowers most: core moment below the outrigger X (−14.7 %), core moment below the outrigger Y (−7.1 %), D/C ratio, columns (−2.0 %), core moment at the base X (−1.8 %). It raises most: column axial force from the earthquake (+13.4 %), D/C ratio, coupling beams (+10.5 %), overturning moment at the base Y (+4.5 %), floor acceleration Y (+2.4 %). 15 matched pairs.
 - Cap truss: lowers most: core moment below the outrigger X (−13.2 %), floor acceleration X (−7.4 %), floor acceleration Y (−7.0 %), largest twist of a floor (−6.4 %). It raises most: column axial force from the earthquake (+10.5 %), D/C ratio, columns (+6.0 %), D/C ratio, coupling beams (+6.0 %). 13 matched pairs.
-- Dampers in place of steel braces: lowers most: column axial force from the earthquake (−8.4 %), D/C ratio, coupling beams (−7.5 %), overturning moment at the base Y (−6.8 %), D/C ratio, columns (−4.2 %). It raises most: core moment below the outrigger X (+36.4 %), core moment at the base X (+4.0 %), D/C ratio, beams (+3.2 %). 22 matched pairs.
+- Dampers in place of steel braces: lowers most: column axial force from the earthquake (−8.5 %), D/C ratio, coupling beams (−7.9 %), overturning moment at the base Y (−6.5 %), D/C ratio, columns (−4.5 %). It raises most: core moment below the outrigger X (+35.9 %), core moment at the base X (+4.1 %), D/C ratio, beams (+3.3 %). 23 matched pairs.
 - M6 has the lowest movement score. Mean top displacement changes by −8.4 % in X and −4.7 % in Y against M0, with +28.7 % column axial force from the earthquake.
 - Mean of all goals: M2 is best with −2.0 %. Taken one interval at a time it wins 4 of 6.
 - Mean without the column force: M6 is best with −6.5 %. Taken one interval at a time it wins 5 of 6.
@@ -86,56 +86,56 @@ Mean change in percent. A minus sign means less than M0.
 
 | System | Measure | Mean change (%) | Lowest (%) | Highest (%) | Lower in | Reading |
 | --- | --- | --- | --- | --- | --- | --- |
-| Conventional outrigger truss | Top displacement X | -5.1 | -9.8 | +3.0 | 6 of 7 | Mostly lower |
-| Conventional outrigger truss | Top displacement Y | -0.3 | -6.4 | +5.3 | 3 of 7 | No clear effect |
-| Conventional outrigger truss | Storey drift X | -1.1 | -7.9 | +3.7 | 4 of 7 | No clear effect |
-| Conventional outrigger truss | Storey drift Y | +0.9 | -5.7 | +7.6 | 3 of 7 | No clear effect |
-| Conventional outrigger truss | Base shear X | +1.7 | -1.5 | +5.9 | 3 of 7 | No clear effect |
-| Conventional outrigger truss | Base shear Y | +2.3 | -3.4 | +9.0 | 2 of 7 | No clear effect |
-| Conventional outrigger truss | Overturning moment at the base X | +2.2 | -2.5 | +8.8 | 3 of 7 | No clear effect |
-| Conventional outrigger truss | Overturning moment at the base Y | +7.7 | +0.7 | +14.9 | 0 of 7 | Higher in every interval |
-| Conventional outrigger truss | Floor acceleration X | +0.2 | -7.2 | +5.0 | 3 of 7 | No clear effect |
-| Conventional outrigger truss | Floor acceleration Y | +2.8 | -2.7 | +7.8 | 1 of 7 | Mostly higher |
-| Conventional outrigger truss | Largest twist of a floor | +4.0 | -14.4 | +21.9 | 3 of 7 | No clear effect |
-| Conventional outrigger truss | Core moment below the outrigger X | -27.8 | -50.1 | -14.6 | 7 of 7 | Lower in every interval |
-| Conventional outrigger truss | Core moment below the outrigger Y | -21.5 | -62.5 | -0.4 | 7 of 7 | Lower in every interval |
-| Conventional outrigger truss | Core moment at the base X | -4.9 | -7.2 | -2.4 | 7 of 7 | Lower in every interval |
-| Conventional outrigger truss | Core moment at the base Y | +2.6 | -4.0 | +10.7 | 2 of 7 | No clear effect |
-| Conventional outrigger truss | Wall shear at the base X | +1.8 | -1.5 | +6.9 | 2 of 7 | No clear effect |
-| Conventional outrigger truss | Wall shear at the base Y | +2.6 | -2.6 | +9.5 | 2 of 7 | No clear effect |
-| Conventional outrigger truss | Column axial force from the earthquake | +16.1 | +8.5 | +22.2 | 0 of 7 | Higher in every interval |
-| Conventional outrigger truss | Net member work at interval end | -6.4 | -39.6 | +5.8 | 4 of 7 | No clear effect |
-| Conventional outrigger truss | D/C ratio, beams | -5.3 | -8.1 | -3.8 | 7 of 7 | Lower in every interval |
-| Conventional outrigger truss | D/C ratio, columns | +2.1 | -2.8 | +10.2 | 3 of 7 | No clear effect |
-| Conventional outrigger truss | D/C ratio, joints | -5.5 | -16.5 | +13.9 | 6 of 7 | Mostly lower |
-| Conventional outrigger truss | D/C ratio, shear walls | -0.6 | -4.9 | +5.3 | 4 of 7 | No clear effect |
-| Conventional outrigger truss | D/C ratio, steel plates | +2.1 | -4.1 | +8.8 | 2 of 7 | No clear effect |
-| Conventional outrigger truss | D/C ratio, coupling beams | +6.1 | -2.4 | +16.4 | 1 of 7 | Mostly higher |
-| Damped outrigger | Top displacement X | -2.4 | -4.1 | -0.1 | 7 of 7 | Lower in every interval |
-| Damped outrigger | Top displacement Y | -2.0 | -4.1 | -1.1 | 7 of 7 | Lower in every interval |
-| Damped outrigger | Storey drift X | -2.1 | -3.9 | -0.7 | 7 of 7 | Lower in every interval |
-| Damped outrigger | Storey drift Y | -1.6 | -3.9 | -0.3 | 7 of 7 | Lower in every interval |
-| Damped outrigger | Base shear X | -0.2 | -1.8 | +1.2 | 3 of 7 | No clear effect |
-| Damped outrigger | Base shear Y | -0.2 | -3.0 | +1.5 | 4 of 7 | No clear effect |
-| Damped outrigger | Overturning moment at the base X | -0.3 | -2.3 | +0.8 | 4 of 7 | No clear effect |
-| Damped outrigger | Overturning moment at the base Y | -0.2 | -2.1 | +1.7 | 3 of 7 | No clear effect |
-| Damped outrigger | Floor acceleration X | -1.5 | -4.7 | -0.3 | 7 of 7 | Lower in every interval |
-| Damped outrigger | Floor acceleration Y | -0.2 | -2.0 | +1.4 | 4 of 7 | No clear effect |
-| Damped outrigger | Largest twist of a floor | -1.8 | -9.4 | +2.9 | 6 of 7 | Mostly lower |
-| Damped outrigger | Core moment below the outrigger X | -4.8 | -8.4 | -2.5 | 7 of 7 | Lower in every interval |
-| Damped outrigger | Core moment below the outrigger Y | -4.5 | -11.3 | -2.2 | 7 of 7 | Lower in every interval |
-| Damped outrigger | Core moment at the base X | -1.2 | -3.0 | -0.6 | 7 of 7 | Lower in every interval |
-| Damped outrigger | Core moment at the base Y | -0.6 | -2.4 | +1.4 | 5 of 7 | No clear effect |
-| Damped outrigger | Wall shear at the base X | -0.3 | -1.8 | +0.9 | 3 of 7 | No clear effect |
-| Damped outrigger | Wall shear at the base Y | -0.2 | -2.8 | +1.6 | 4 of 7 | No clear effect |
-| Damped outrigger | Column axial force from the earthquake | +0.8 | -1.0 | +1.8 | 2 of 7 | No clear effect |
-| Damped outrigger | Net member work at interval end | -7.6 | -17.0 | -3.9 | 7 of 7 | Lower in every interval |
-| Damped outrigger | D/C ratio, beams | -1.4 | -2.1 | -0.4 | 7 of 7 | Lower in every interval |
-| Damped outrigger | D/C ratio, columns | -0.4 | -1.0 | +0.5 | 6 of 7 | No clear effect |
-| Damped outrigger | D/C ratio, joints | -1.9 | -3.7 | -0.9 | 7 of 7 | Lower in every interval |
-| Damped outrigger | D/C ratio, shear walls | -0.8 | -3.6 | +0.8 | 4 of 7 | No clear effect |
-| Damped outrigger | D/C ratio, steel plates | -0.7 | -2.6 | +0.8 | 5 of 7 | No clear effect |
-| Damped outrigger | D/C ratio, coupling beams | -2.2 | -6.4 | +0.6 | 6 of 7 | Mostly lower |
+| Conventional outrigger truss | Top displacement X | -6.5 | -16.3 | +3.0 | 7 of 8 | Mostly lower |
+| Conventional outrigger truss | Top displacement Y | -1.6 | -10.7 | +5.3 | 4 of 8 | No clear effect |
+| Conventional outrigger truss | Storey drift X | -1.7 | -7.9 | +3.7 | 5 of 8 | No clear effect |
+| Conventional outrigger truss | Storey drift Y | -0.2 | -7.7 | +7.6 | 4 of 8 | No clear effect |
+| Conventional outrigger truss | Base shear X | +1.9 | -1.5 | +5.9 | 3 of 8 | No clear effect |
+| Conventional outrigger truss | Base shear Y | +1.8 | -3.4 | +9.0 | 3 of 8 | No clear effect |
+| Conventional outrigger truss | Overturning moment at the base X | +1.4 | -3.6 | +8.8 | 4 of 8 | No clear effect |
+| Conventional outrigger truss | Overturning moment at the base Y | +6.5 | -2.5 | +14.9 | 1 of 8 | Mostly higher |
+| Conventional outrigger truss | Floor acceleration X | +0.2 | -7.2 | +5.0 | 3 of 8 | No clear effect |
+| Conventional outrigger truss | Floor acceleration Y | +1.4 | -8.3 | +7.8 | 2 of 8 | Mostly higher |
+| Conventional outrigger truss | Largest twist of a floor | +6.2 | -14.4 | +21.9 | 3 of 8 | No clear effect |
+| Conventional outrigger truss | Core moment below the outrigger X | -27.8 | -50.1 | -14.6 | 8 of 8 | Lower in every interval |
+| Conventional outrigger truss | Core moment below the outrigger Y | -21.0 | -62.5 | -0.4 | 8 of 8 | Lower in every interval |
+| Conventional outrigger truss | Core moment at the base X | -5.4 | -8.9 | -2.4 | 8 of 8 | Lower in every interval |
+| Conventional outrigger truss | Core moment at the base Y | +1.5 | -6.2 | +10.7 | 3 of 8 | No clear effect |
+| Conventional outrigger truss | Wall shear at the base X | +2.1 | -1.5 | +6.9 | 2 of 8 | Mostly higher |
+| Conventional outrigger truss | Wall shear at the base Y | +2.1 | -2.6 | +9.5 | 3 of 8 | No clear effect |
+| Conventional outrigger truss | Column axial force from the earthquake | +15.7 | +8.5 | +22.2 | 0 of 8 | Higher in every interval |
+| Conventional outrigger truss | Net member work at interval end | -6.4 | -39.6 | +5.8 | 5 of 8 | No clear effect |
+| Conventional outrigger truss | D/C ratio, beams | -5.6 | -8.1 | -3.8 | 8 of 8 | Lower in every interval |
+| Conventional outrigger truss | D/C ratio, columns | +2.8 | -2.8 | +10.2 | 3 of 8 | No clear effect |
+| Conventional outrigger truss | D/C ratio, joints | -6.1 | -16.5 | +13.9 | 7 of 8 | Mostly lower |
+| Conventional outrigger truss | D/C ratio, shear walls | 0.0 | -4.9 | +5.3 | 4 of 8 | No clear effect |
+| Conventional outrigger truss | D/C ratio, steel plates | +1.7 | -4.1 | +8.8 | 3 of 8 | No clear effect |
+| Conventional outrigger truss | D/C ratio, coupling beams | +7.2 | -2.4 | +16.4 | 1 of 8 | Mostly higher |
+| Damped outrigger | Top displacement X | -2.7 | -5.4 | -0.1 | 8 of 8 | Lower in every interval |
+| Damped outrigger | Top displacement Y | -2.5 | -5.9 | -1.1 | 8 of 8 | Lower in every interval |
+| Damped outrigger | Storey drift X | -2.4 | -4.6 | -0.7 | 8 of 8 | Lower in every interval |
+| Damped outrigger | Storey drift Y | -2.2 | -6.1 | -0.3 | 8 of 8 | Lower in every interval |
+| Damped outrigger | Base shear X | -0.2 | -1.8 | +1.2 | 4 of 8 | No clear effect |
+| Damped outrigger | Base shear Y | -0.3 | -3.0 | +1.5 | 5 of 8 | No clear effect |
+| Damped outrigger | Overturning moment at the base X | -0.6 | -2.3 | +0.8 | 5 of 8 | No clear effect |
+| Damped outrigger | Overturning moment at the base Y | -0.6 | -3.1 | +1.7 | 4 of 8 | No clear effect |
+| Damped outrigger | Floor acceleration X | -1.4 | -4.7 | -0.3 | 8 of 8 | Lower in every interval |
+| Damped outrigger | Floor acceleration Y | -0.5 | -2.5 | +1.4 | 5 of 8 | No clear effect |
+| Damped outrigger | Largest twist of a floor | -1.6 | -9.4 | +2.9 | 7 of 8 | Mostly lower |
+| Damped outrigger | Core moment below the outrigger X | -5.4 | -9.4 | -2.5 | 8 of 8 | Lower in every interval |
+| Damped outrigger | Core moment below the outrigger Y | -4.4 | -11.3 | -2.2 | 8 of 8 | Lower in every interval |
+| Damped outrigger | Core moment at the base X | -1.4 | -3.0 | -0.6 | 8 of 8 | Lower in every interval |
+| Damped outrigger | Core moment at the base Y | -1.0 | -3.7 | +1.4 | 6 of 8 | Mostly lower |
+| Damped outrigger | Wall shear at the base X | -0.3 | -1.8 | +0.9 | 4 of 8 | No clear effect |
+| Damped outrigger | Wall shear at the base Y | -0.3 | -2.8 | +1.6 | 5 of 8 | No clear effect |
+| Damped outrigger | Column axial force from the earthquake | +0.7 | -1.0 | +1.8 | 3 of 8 | No clear effect |
+| Damped outrigger | Net member work at interval end | -7.8 | -17.0 | -3.9 | 8 of 8 | Lower in every interval |
+| Damped outrigger | D/C ratio, beams | -1.5 | -2.3 | -0.4 | 8 of 8 | Lower in every interval |
+| Damped outrigger | D/C ratio, columns | -0.7 | -2.5 | +0.5 | 7 of 8 | Mostly lower |
+| Damped outrigger | D/C ratio, joints | -1.9 | -3.7 | -0.9 | 8 of 8 | Lower in every interval |
+| Damped outrigger | D/C ratio, shear walls | -0.7 | -3.6 | +0.8 | 4 of 8 | No clear effect |
+| Damped outrigger | D/C ratio, steel plates | -0.8 | -2.6 | +0.8 | 6 of 8 | Mostly lower |
+| Damped outrigger | D/C ratio, coupling beams | -2.4 | -6.4 | +0.6 | 7 of 8 | Mostly lower |
 | Belt truss | Top displacement X | -2.5 | -7.1 | +2.6 | 11 of 15 | No clear effect |
 | Belt truss | Top displacement Y | -0.3 | -3.2 | +3.7 | 8 of 15 | No clear effect |
 | Belt truss | Storey drift X | +1.9 | -4.2 | +8.1 | 4 of 15 | No clear effect |
@@ -186,31 +186,31 @@ Mean change in percent. A minus sign means less than M0.
 | Cap truss | D/C ratio, shear walls | -0.1 | -8.2 | +16.6 | 8 of 13 | No clear effect |
 | Cap truss | D/C ratio, steel plates | +1.1 | -3.5 | +6.4 | 6 of 13 | No clear effect |
 | Cap truss | D/C ratio, coupling beams | +6.0 | -9.4 | +30.8 | 3 of 13 | Mostly higher |
-| Dampers in place of steel braces | Top displacement X | +2.8 | -3.1 | +8.2 | 6 of 22 | No clear effect |
-| Dampers in place of steel braces | Top displacement Y | -0.5 | -6.1 | +4.5 | 13 of 22 | No clear effect |
-| Dampers in place of steel braces | Storey drift X | -1.4 | -17.1 | +4.4 | 17 of 22 | Mostly lower |
-| Dampers in place of steel braces | Storey drift Y | -1.2 | -7.8 | +4.0 | 14 of 22 | No clear effect |
-| Dampers in place of steel braces | Base shear X | -1.1 | -5.5 | +1.3 | 13 of 22 | No clear effect |
-| Dampers in place of steel braces | Base shear Y | -2.8 | -9.2 | +2.2 | 20 of 22 | Mostly lower |
-| Dampers in place of steel braces | Overturning moment at the base X | -1.4 | -7.4 | +2.6 | 14 of 22 | No clear effect |
-| Dampers in place of steel braces | Overturning moment at the base Y | -6.8 | -11.4 | +0.3 | 21 of 22 | Mostly lower |
-| Dampers in place of steel braces | Floor acceleration X | +0.3 | -5.5 | +3.9 | 8 of 22 | No clear effect |
-| Dampers in place of steel braces | Floor acceleration Y | -3.0 | -10.9 | +4.3 | 18 of 22 | Mostly lower |
-| Dampers in place of steel braces | Largest twist of a floor | -4.0 | -18.0 | +17.4 | 15 of 22 | No clear effect |
-| Dampers in place of steel braces | Core moment below the outrigger X | +36.4 | +5.3 | +170.3 | 0 of 22 | Higher in every interval |
-| Dampers in place of steel braces | Core moment below the outrigger Y | +14.8 | -11.2 | +136.6 | 6 of 22 | No clear effect |
-| Dampers in place of steel braces | Core moment at the base X | +4.0 | +0.4 | +7.4 | 0 of 22 | Higher in every interval |
-| Dampers in place of steel braces | Core moment at the base Y | -3.0 | -8.4 | +1.6 | 18 of 22 | Mostly lower |
-| Dampers in place of steel braces | Wall shear at the base X | -1.0 | -6.2 | +2.5 | 15 of 22 | No clear effect |
-| Dampers in place of steel braces | Wall shear at the base Y | -3.0 | -10.3 | +2.4 | 21 of 22 | Mostly lower |
-| Dampers in place of steel braces | Column axial force from the earthquake | -8.4 | -16.9 | -2.1 | 22 of 22 | Lower in every interval |
-| Dampers in place of steel braces | Net member work at interval end | +1.0 | -13.6 | +54.3 | 19 of 22 | No clear effect |
-| Dampers in place of steel braces | D/C ratio, beams | +3.2 | -7.0 | +18.1 | 2 of 22 | Mostly higher |
-| Dampers in place of steel braces | D/C ratio, columns | -4.2 | -9.7 | +2.0 | 21 of 22 | Mostly lower |
-| Dampers in place of steel braces | D/C ratio, joints | +1.1 | -13.7 | +19.2 | 10 of 22 | No clear effect |
-| Dampers in place of steel braces | D/C ratio, shear walls | -7.1 | -26.9 | +4.6 | 16 of 22 | No clear effect |
-| Dampers in place of steel braces | D/C ratio, steel plates | -1.9 | -7.8 | +4.4 | 15 of 22 | No clear effect |
-| Dampers in place of steel braces | D/C ratio, coupling beams | -7.5 | -39.2 | +0.6 | 21 of 22 | Mostly lower |
+| Dampers in place of steel braces | Top displacement X | +3.3 | -3.1 | +13.1 | 6 of 23 | No clear effect |
+| Dampers in place of steel braces | Top displacement Y | -0.2 | -6.1 | +5.4 | 13 of 23 | No clear effect |
+| Dampers in place of steel braces | Storey drift X | -1.2 | -17.1 | +4.4 | 17 of 23 | No clear effect |
+| Dampers in place of steel braces | Storey drift Y | -1.1 | -7.8 | +4.0 | 14 of 23 | No clear effect |
+| Dampers in place of steel braces | Base shear X | -1.2 | -5.5 | +1.3 | 14 of 23 | No clear effect |
+| Dampers in place of steel braces | Base shear Y | -2.6 | -9.2 | +2.2 | 20 of 23 | Mostly lower |
+| Dampers in place of steel braces | Overturning moment at the base X | -1.3 | -7.4 | +2.6 | 14 of 23 | No clear effect |
+| Dampers in place of steel braces | Overturning moment at the base Y | -6.5 | -11.4 | +0.3 | 22 of 23 | Mostly lower |
+| Dampers in place of steel braces | Floor acceleration X | +0.3 | -5.5 | +3.9 | 9 of 23 | No clear effect |
+| Dampers in place of steel braces | Floor acceleration Y | -2.6 | -10.9 | +6.4 | 18 of 23 | Mostly lower |
+| Dampers in place of steel braces | Largest twist of a floor | -4.6 | -18.0 | +17.4 | 16 of 23 | No clear effect |
+| Dampers in place of steel braces | Core moment below the outrigger X | +35.9 | +5.3 | +170.3 | 0 of 23 | Higher in every interval |
+| Dampers in place of steel braces | Core moment below the outrigger Y | +14.9 | -11.2 | +136.6 | 6 of 23 | No clear effect |
+| Dampers in place of steel braces | Core moment at the base X | +4.1 | +0.4 | +7.4 | 0 of 23 | Higher in every interval |
+| Dampers in place of steel braces | Core moment at the base Y | -2.7 | -8.4 | +2.7 | 18 of 23 | Mostly lower |
+| Dampers in place of steel braces | Wall shear at the base X | -1.1 | -6.2 | +2.5 | 16 of 23 | No clear effect |
+| Dampers in place of steel braces | Wall shear at the base Y | -2.9 | -10.3 | +2.4 | 21 of 23 | Mostly lower |
+| Dampers in place of steel braces | Column axial force from the earthquake | -8.5 | -16.9 | -2.1 | 23 of 23 | Lower in every interval |
+| Dampers in place of steel braces | Net member work at interval end | +0.8 | -13.6 | +54.3 | 20 of 23 | No clear effect |
+| Dampers in place of steel braces | D/C ratio, beams | +3.3 | -7.0 | +18.1 | 2 of 23 | Mostly higher |
+| Dampers in place of steel braces | D/C ratio, columns | -4.5 | -9.7 | +2.0 | 22 of 23 | Mostly lower |
+| Dampers in place of steel braces | D/C ratio, joints | +1.4 | -13.7 | +19.2 | 10 of 23 | No clear effect |
+| Dampers in place of steel braces | D/C ratio, shear walls | -7.0 | -26.9 | +4.6 | 17 of 23 | No clear effect |
+| Dampers in place of steel braces | D/C ratio, steel plates | -1.8 | -7.8 | +4.4 | 16 of 23 | No clear effect |
+| Dampers in place of steel braces | D/C ratio, coupling beams | -7.9 | -39.2 | +0.6 | 22 of 23 | Mostly lower |
 
 ## Largest value in the complete intervals
 
@@ -270,128 +270,7 @@ Linear runs omit damper force and retain host weight. Small differences between 
 
 ## Independent checks
 
-6 common windows from 3 earthquakes. 1,382 project checks include 48 later than the 55-window replay. Later rows use published summaries. Interaction surfaces and full-record qualification remain open.
-
-Read each row from reference to target. Negative changes mean lower peaks. Use the larger X or Y peak per window, then average the paired percentage changes. Floor twist is the largest absolute rotation.
-M0 retains the plated core and frame. M1, M3 and M5 use braces. M2, M4 and M6 substitute 20, 20 and 40 devices at matching positions. M4 retains 36 braces and M6 retains 72.
-Equal earthquake weights average the windows within each event first. The scores below average percentage changes across goal groups. A dash keeps all goals. The gap is in percentage points. Preferences depend on the selected goals.
-Morales-Beltrán et al., Tables 8–10, report lower normalized drift (1.62 to 1.46) and higher normalized base shear (0.69 to 0.70) under severe shaking with double damped outriggers. Their 60-storey model supplies a qualitative comparison.
-The 17WCEE hybrid experiment also changed the support stiffness. Separate device qualification, support deformation and connection verification are required for this building.
-The three plain cover crossings are M1 beams 287, 641 and 321. The largest is beam 321 at storey 13. The confined core has a different material limit. Check cover loss and bar restraint.
-Obtain the biaxial interaction surfaces, cyclic brace and connection qualification, diagonal development and Taylor unit tests. Verify residual response and P–Δ on full records.
-Project D/C is action specific. Check cover separately from confined core. Plate-only design shear still requires restraint, boundaries and transfer. Check combined stresses and diagonal anchorage before acceptance.
-
-Only 4 of eight events have all parts planned with Paired bars in both orientations for each layout. Landers LCN260 and LCN345 labels differ by 85°. Check instrument axes and preprocessing before treating these components as orthogonal.
-
-### Damper directions
-
-Of 640 device observations in the audit, 640 show positive force, travel, speed, work and estimated heat. 0 have formal energy sign approval. Qualification remains open.
-Each level has eight X and twelve Y devices. Both use C = 5,200 kN(s/m)^0.4, exponent 0.4 and K = 362,478 kN/m. Compare heat per device before judging the arrangement.
-The Maxwell model uses piston speed. Using the speed of the entire assembly gives a rigid support estimate. The spring stores energy. The 3,000 kN rating is a capacity screen, not an activation force.
-The M6 roof merits a separate displacement and support review. Use identical durations, bars, reversed components and a fixed layout before changing the coefficient. The observed differences alone do not establish a tuning error.
-
-### Coverage and project screens
-
-| Model | Closed | Pending | Paired | Checks | Peak D/C |
-| --- | --- | --- | --- | --- | --- |
-| M0 | 9 | 10 | 0 | 198 | 0.74739 |
-| M1 | 8 | 11 | 0 | 192 | 0.77100 |
-| M2 | 8 | 11 | 0 | 192 | 0.87665 |
-| M3 | 8 | 11 | 0 | 192 | 0.85349 |
-| M4 | 8 | 11 | 0 | 208 | 0.77164 |
-| M5 | 8 | 11 | 0 | 192 | 0.80019 |
-| M6 | 8 | 11 | 0 | 208 | 0.81612 |
-
-### Closed / planned parts in XY and YX
-
-| Motion | M0 | M1 | M2 | M3 | M4 | M5 | M6 |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Chi-Chi | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 |
-| Northridge | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 |
-| Hector Mine | 2/2 · 2/2 | 1/2 · 2/2 | 1/2 · 2/2 | 1/2 · 2/2 | 1/2 · 2/2 | 1/2 · 2/2 | 1/2 · 2/2 |
-| Kobe | 0/2 · 0/1 | 0/2 · 0/1 | 0/2 · 0/1 | 0/2 · 0/1 | 0/2 · 0/1 | 0/2 · 0/1 | 0/2 · 0/1 |
-| Landers | 0/1 · 0/1 | 0/1 · 0/1 | 0/1 · 0/1 | 0/1 · 0/1 | 0/1 · 0/1 | 0/1 · 0/1 | 0/1 · 0/1 |
-| Gorkha | 0/1 · 0/1 | 1/1 · 0/1 | 0/1 · 0/1 | 1/1 · 0/1 | 0/1 · 0/1 | 1/1 · 0/1 | 1/1 · 0/1 |
-| Loma Prieta | 1/1 · 0/1 | 0/1 · 0/1 | 0/1 · 0/1 | 0/1 · 0/1 | 1/1 · 0/1 | 0/1 · 0/1 | 0/1 · 0/1 |
-| Kocaeli | 0/1 · 0/1 | 0/1 · 0/1 | 1/1 · 0/1 | 0/1 · 0/1 | 0/1 · 0/1 | 0/1 · 0/1 | 0/1 · 0/1 |
-
-### Paired schedule and constructability
-
-| Item | Count | Review | Open |
-| --- | --- | --- | --- |
-| Beam | 750 | Mapped beam IDs | Check layers, bar restraint and revised cover response |
-| Column | 450 | Mapped column IDs | Check joints, concurrent P–M2–M3 and stability |
-| Wall | 225 | Lowest end hoop provided / required 1.00531 | Confirm actual restraint, jamb and plate anchorage |
-| Coupling | 100 | Diagonal areas reproduced | Check diagonal transfer and development |
-| Layer | 2500 | 1662 with repositioning | Review individual end and face |
-| Shortage | 58 | 28 affected beam IDs | Single-layer placement needs resolution |
-| 5 + 3 trial | 8 | S13, Ø36. Gaps 2.286 / 4.286 mm at 147 / 145 mm inset | Below 5 mm project allowance. Verify full cage and continuity. |
-
-### Mean change in peak demand (%)
-
-| Pair | Drift | Roof | Accel. | Shear | Twist | Drift lower |
-| --- | --- | --- | --- | --- | --- | --- |
-| M0 to M1 | +0.28 | -1.32 | +1.64 | +2.21 | +5.74 | 2 / 6 |
-| M0 to M2 | -1.87 | -2.15 | -0.29 | -0.44 | -1.49 | 6 / 6 |
-| M0 to M3 | +1.00 | -2.15 | +2.90 | +3.09 | +1.69 | 2 / 6 |
-| M0 to M4 | -0.38 | -2.28 | +0.79 | +1.60 | -0.88 | 3 / 6 |
-| M0 to M5 | -3.90 | -6.07 | -2.64 | +7.40 | -4.16 | 3 / 6 |
-| M0 to M6 | -3.82 | -5.14 | -6.10 | +2.87 | -9.04 | 4 / 6 |
-| M1 to M2 | -2.07 | -0.77 | -1.83 | -2.52 | -5.87 | 4 / 6 |
-| M3 to M4 | -1.26 | -0.05 | -1.97 | -1.40 | -1.70 | 4 / 6 |
-| M5 to M6 | +0.26 | +1.11 | -3.13 | -4.09 | -5.19 | 3 / 6 |
-
-### Sensitivity of the lowest score
-
-| Bars | Cases | Weight | Omitted | First | Next | Gap |
-| --- | --- | --- | --- | --- | --- | --- |
-| All matched | 6 | Window | — | M2 | M6 | 0.5381 |
-| All matched | 6 | Window | Column force | M6 | M5 | 1.4902 |
-| All matched | 6 | Window | Energy | M2 | M0 | 1.0373 |
-| All matched | 6 | Event | — | M2 | M6 | 1.4703 |
-| All matched | 6 | Event | Column force | M6 | M5 | 1.7842 |
-| All matched | 6 | Event | Energy | M2 | M0 | 0.9651 |
-| Earlier | 1 | Window | — | M2 | M0 | 1.3832 |
-| Earlier | 1 | Event | — | M2 | M0 | 1.3832 |
-| Line bars | 5 | Window | — | M6 | M2 | 0.1386 |
-| Line bars | 5 | Event | — | M2 | M6 | 1.1171 |
-
-### Project screens followed by four independent references
-
-| Action | Peak | Over 1 | Runs | Model | Peak window | Bars |
-| --- | --- | --- | --- | --- | --- | --- |
-| Beams | 0.77100 | 0 | 57 | M1 | Gorkha XY · 1 | Original |
-| Columns | 0.79145 | 0 | 57 | M5 | Northridge YX · 1 | Line bars |
-| Joints | 0.47300 | 0 | 57 | M0 | Chi-Chi XY · 1 | Line bars |
-| Shear walls | 0.85349 | 0 | 57 | M3 | Chi-Chi YX · 1 | Earlier |
-| Steel plates | 0.40705 | 0 | 57 | M0 | Loma Prieta XY · 1 | Original |
-| Coupling beams | 0.40648 | 0 | 57 | M5 | Chi-Chi XY · 1 | Line bars |
-| Braces | 0.38968 | 0 | 40 | M1 | Northridge XY · 1 | Line bars |
-| Dampers | 0.87665 | 0 | 24 | M2 | Kocaeli XY · 1 | Original |
-| Storeys | 0.45102 | 0 | 57 | M0 | Northridge XY · 1 | Line bars |
-| Wall N-M | 1.05748 | 5 | 57 | M5 | Northridge XY · 1 | Line bars |
-| Plate N-M-V | 1.21644 | 16 | 57 | M5 | Northridge XY · 1 | Line bars |
-| Tension transfer | 1.16780 | 50 | 57 | M5 | Northridge YX · 1 | Line bars |
-| Both signs | 1.31178 | 50 | 57 | M3 | Chi-Chi YX · 1 | Earlier |
-
-### Frozen audit of 55 windows plus M6 Hector Mine YX part 1
-
-| Action | First 55 | M6 YX 1 | Peak | Over 1 | Cases |
-| --- | --- | --- | --- | --- | --- |
-| Beam core | 0.54063 | 0.24946 | 0.54063 | 0 | 56 |
-| Beam cover | 1.06819 | 0.48065 | 1.06819 | 3 | 56 |
-| Column core | 0.17993 | 0.13952 | 0.17993 | 0 | 56 |
-| Column axial | 0.79159 | 0.60604 | 0.79159 | 0 | 56 |
-| Plate full shear | 0.85349 | 0.52596 | 0.85349 | 0 | 56 |
-| Net RC | 1.70484 | 1.31781 | 1.70484 | 51 | 56 |
-| Plate N-M-V | 1.21644 | 0.84887 | 1.21644 | 16 | 56 |
-| Diagonal tension | 1.16780 | 1.08830 | 1.16780 | 49 | 56 |
-| Both signs | 1.31178 | 1.15869 | 1.31178 | 49 | 56 |
-| Brace yield | 1.02324 | 0.79286 | 1.02324 | 24 | 40 |
-| Brace buckling | 1.10608 | 0.90092 | 1.10608 | 36 | 40 |
-| FVD force | 0.87665 | 0.77016 | 0.87665 | 0 | 24 |
-| FVD travel | 0.36853 | 0.22362 | 0.36853 | 0 | 24 |
-| Energy error (%) | 0.01649 | 0.00631 | 0.01649 | — | 56 |
+Independent review unavailable. Check the publication files (ValueError).
 
 ## Codes and papers beside this building
 

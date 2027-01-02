@@ -19,7 +19,7 @@ Shear walls,Shear angle of the piers over 0.60 %,0.08544,0.09685,0.06388,0.09397
 Shear walls,Least horizontal steel over the steel in place,0.29842,0.29842,0.29842,0.29842,0.29842,0.29842,0.29842,0.29842,0.29842,0.29842,M0 Loma Prieta XY,6,X6_Z20-22.5_X6-8,0
 Steel plates,Vertical strain over the wall limits,0.40705,0.33737,0.37252,0.37944,0.39184,0.33174,0.39573,0.34571,0.33397,0.40705,M0 Loma Prieta XY,1,X12_Z0-2.5_X10-14,0
 Steel plates,"Shear, with safety factor",0.29033,0.30992,0.25023,0.29748,0.28064,0.2817,0.30934,0.2523,0.25045,0.30992,M5 Gorkha XY,2,Y12_Z4-8_X6-12,0
-Coupling beams,Rotation over the start of strength loss,0.22147,0.19354,0.20651,0.31058,0.2477,0.40648,0.1775,0.24635,0.08363,0.40648,M5 Chi-Chi XY,7,468,0
+Coupling beams,Rotation over the start of strength loss,0.22147,0.19354,0.20651,0.31058,0.2477,0.40648,0.1775,0.24635,0.09578,0.40648,M5 Chi-Chi XY,7,468,0
 Storeys,Drift over 2.5 %,0.37663,0.39226,0.30717,0.36043,0.3828,0.33982,0.45102,0.24891,0.36139,0.45102,M0 Northridge XY,18,Y,0
 Braces,Shortening over the limit,0.11406,0.33655,,0.28673,0.35366,0.22678,0.38968,0.11043,0.24582,0.38968,M1 Northridge XY,13,1232,0
 Braces,Extension over the limit,0.00583,0.14305,,0.10997,0.19427,0.01257,0.14894,0.0,0.00265,0.19427,M1 Northridge YX,13,1233,0

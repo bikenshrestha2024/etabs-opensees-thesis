@@ -1,6 +1,6 @@
 # Hector Mine: M0 to M6 side by side
 
-**22 of 28 runs of this set are finished. Still to come: M1 XY part 2, M2 XY part 2, M3 XY part 2, M4 XY part 2, M5 XY part 2, M6 XY part 2.** Every deciding check of the finished nonlinear runs is met.
+**23 of 28 runs of this set are finished. Still to come: M2 XY part 2, M3 XY part 2, M4 XY part 2, M5 XY part 2, M6 XY part 2.** Every deciding check of the finished nonlinear runs is met.
 
 These are short sizing trials and no full records of NBC 105:2025 main code §9.3, printed pp. 45–48. It is a research result and no design approval.
 
@@ -45,7 +45,7 @@ The layout opens the page of the run with its curves, Excel workbook and Word re
 | [M5](../../Runs/048_M5_Hector_Mine_XY/README.md) | XY | Finished | 304 | 582 | 0.42 | 0.89 | 56,769 | 73,141 | 0.76 | Shear walls: shear of one pier, plate alone, with safety factors | Met |
 | [M6](../../Runs/049_M6_Hector_Mine_XY/README.md) | XY | Finished | 301 | 577 | 0.42 | 0.87 | 57,478 | 69,404 | 0.76 | Dampers: force over the rating, with margins | Met |
 | [M0](../../Runs/050_M0_Hector_Mine_XY_2/README.md) | XY | Finished | 336 | 446 | 0.41 | 0.54 | 52,457 | 46,865 | 0.60 | Shear walls: residual shear in RC and jamb links over the RC reference | Met |
-| M1 | XY | Waiting |  |  |  |  |  |  |  |  |  |
+| [M1](../../Runs/051_M1_Hector_Mine_XY_2/README.md) | XY | Finished | 281 | 398 | 0.39 | 0.50 | 54,068 | 46,048 | 0.63 | Shear walls: residual shear in RC and jamb links over the RC reference | Met |
 | M2 | XY | Waiting |  |  |  |  |  |  |  |  |  |
 | M3 | XY | Waiting |  |  |  |  |  |  |  |  |  |
 | M4 | XY | Waiting |  |  |  |  |  |  |  |  |  |
@@ -101,7 +101,7 @@ Use is demand divided by strength or limit. The linear checks compare factored f
 | Steel plates | M5 |  | 0.35 | 0.32 | 0.35 | Met |
 | Steel plates | M6 |  | 0.33 | 0.32 | 0.33 | Met |
 | Coupling beams | M0 | 0.88 | 0.22 | 0.08 | 0.88 | Met |
-| Coupling beams | M1 | 0.91 | 0.24 | 0.08 | 0.91 | Met |
+| Coupling beams | M1 | 0.91 | 0.24 | 0.10 | 0.91 | Met |
 | Coupling beams | M2 | 0.88 | 0.22 | 0.07 | 0.88 | Met |
 | Coupling beams | M3 | 0.93 | 0.24 | 0.08 | 0.93 | Met |
 | Coupling beams | M4 | 0.91 | 0.23 | 0.08 | 0.91 | Met |
