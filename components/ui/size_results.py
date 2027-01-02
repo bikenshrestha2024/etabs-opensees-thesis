@@ -493,7 +493,7 @@ def sentence(rows):
         return "FAIL", f"{len(failed)} of {len(rows)} finished runs {'fails' if len(failed) == 1 else 'fail'}: {named}.{rest}"
     if unchecked:
         return "", f"{len(rows) - len(unchecked)} of {len(rows)} finished runs pass.{rest}"
-    return "PASS", f"All {len(rows)} intervals pass the project checks. Each governing ratio is inside its limit. Review references separately."
+    return "PASS", f"Project D/C inside the stated limits in {len(rows)} short intervals. Design acceptance remains open. Review references separately."
 
 
 def members_of(data, run):

@@ -90,6 +90,7 @@ _ADDED_LAUNCHERS = (
     ("coupled_wall_check", "COUPLED_WALL_CHECK", "H"),
     ("my_own_checks", "MY_OWN_CHECKS", "H"),
     ("main_nltha_run", "MAIN_NLTHA_RUN", "F"),
+    ("nbc_calculation_book", "NBC_CALCULATION_BOOK", "F"),
 )
 
 

@@ -561,7 +561,7 @@ class ReviewPanel:
     MEMBERS = ("Member", "D/C", "Result", "What is checked", "Storey", "Code or source")
     FILTERS = "Layout", "Earthquake", "Direction", "Result", "Bars"
     COLOURS = {"PASS": "#157347", "FAIL": "#b42318", "": "#09576b"}
-    NOTE = "D/C is demand over limit, and 1.00 is the limit. Confined concrete and real steel strengths. Short intervals in one direction, no design approval."
+    NOTE = "D/C ≤ 1 applies to the stated check. Paired components in short windows. Review full records, deformation limits, force transfer and device qualification."
 
     def __init__(self, book, outputs=None):
         self.book, self.folder, self.outputs = book, trial_review._report_root() / "T1_INTERACTION", outputs
@@ -572,7 +572,7 @@ class ReviewPanel:
         book.bind("<<NotebookTabChanged>>", lambda e: self.follow(self.states), add="+")
 
     def _build(self):
-        self.verdict = ttk.Label(self.box, font=("Segoe UI", 14, "bold"))
+        self.verdict = ttk.Label(self.box, font=("Segoe UI", 13, "bold"), wraplength=1270)
         self.verdict.pack(anchor="w", pady=(2, 0))
         self.status = ttk.Label(self.box, foreground="#09576b", wraplength=1400)
         self.status.pack(anchor="w", pady=(0, 6))
@@ -871,7 +871,7 @@ class ReviewPanel:
         place = size_results.folder(self.outputs or "")
         files = [place / f"{n}.csv" for n in ("Response", "Checks")]
         finished = frozenset(p.parent.name for p, s in self.states.items() if s == "Interval done" and t3.applies(p))
-        version = finished, place, *(f.stat().st_mtime_ns if f.is_file() else None for f in files)
+        version = finished, place, size_results._review_stamp(), *(f.stat().st_mtime_ns if f.is_file() else None for f in files)
         if force or self.version != version:
             self.version = version
             self.refresh(place, finished)
@@ -883,9 +883,12 @@ class ReviewPanel:
         self.data = size_results.read(place)
         rows = self.found = size_results.by_run(self.data)
         word, text = size_results.sentence(rows)
-        self.verdict.configure(text=f"{word}   ·   {text}" if word else text, foreground=self.COLOURS[word])
+        if word == "PASS":
+            self.verdict.configure(text=f"DESIGN OPEN   ·   {len(rows)} short intervals within project D/C limits", foreground="#865600")
+        else:
+            self.verdict.configure(text=f"{word}   ·   {text}" if word else text, foreground=self.COLOURS[word])
         more = len(finished - {r["run"] for r in rows})
-        self.status.configure(text=self.NOTE + (f" {more} more run{' has' if more == 1 else 's have'} finished and {'is' if more == 1 else 'are'} being checked." if more else ""))
+        self.coverage_note = self.NOTE + (f" {more} additional intervals awaiting checks." if more else "")
         self.filters.offer(self._named(rows))
         self.fill(keep=True)
 
@@ -898,6 +901,11 @@ class ReviewPanel:
         if not keep or self.awaited in {(r["layout"], r["event"], r["direction"]) for r in self.found}:
             self.say("")
         rows, kept = [r["run"] for r in self.filters.keep(self._named(self.found))], self.run()
+        keys_shown = {r["run"] for r in rows}
+        warning = size_results._review_notice(
+            [r for r in self.data["Response"] if r["run"] in keys_shown],
+            size_results._review_index(size_results._review_stamp()))
+        self.status.configure(text=self.coverage_note + ("\nSelection · " + warning if warning else ""))
         self._show(self.runs, [(r["layout"], r["event"] + (f", part {r['part']}" if r["part"] != "1" else ""), r["direction"], r["result"],
                                 "—" if r["use"] is None else f"{r['use']:.2f}", r["member"], r["storey"], r["bars"]) for r in rows], [r["result"] for r in rows], [r["run"] for r in rows])
         keys = self.runs.get_children()

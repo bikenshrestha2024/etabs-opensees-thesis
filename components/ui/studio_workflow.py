@@ -79,6 +79,7 @@ ROUTES = {
     "coupled_wall_check": _Route("Coupled wall piers and coupling beams", "explicit", "command"),
     "my_own_checks": _Route("My own checks", "explicit", "command"),
     "main_nltha_run": _Route("Main NLTHA run, final building M0–M6"),
+    "nbc_calculation_book": _Route("NBC 105 Calculation Book · gravity, ESM, MRSM and NLTHA"),
 }
 
 _CONTEXT = {

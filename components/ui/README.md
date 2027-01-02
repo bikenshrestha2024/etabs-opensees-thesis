@@ -1,6 +1,6 @@
 # Desktop application and results navigation
 
-**Active owner:** `components/ui/` · **Current Python modules:** 91 · **Status:** module navigation only; engineering acceptance requires independent evidence.
+**Active owner:** `components/ui/` · **Current Python modules:** 113 · **Status:** module navigation only. Engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -13,6 +13,11 @@
 All modules follow [the active integration and latest-source policy](../../docs/architecture/ACTIVE_MODULE_INTEGRATION_AUDIT_20261122.md) and [the uniform output structure](../../docs/architecture/UNIFORM_OUTPUT_STRUCTURE_20261122.md). Source EDB and workbook identity require actual SHA-256 verification; source file names, modification times and passing syntax tests never establish structural equivalence. Historical V134 module indexes are compatibility history, not an authoritative current file inventory.
 
 ## Current Python source files
+
+- [nbc_book.py](nbc_book.py) · [Guide](../../docs/source/components/ui/nbc_book.py.md) — Published NLTHA comparison and linear tables.
+- [nbc_view.py](nbc_view.py) · [Guide](../../docs/source/components/ui/nbc_view.py.md) — Form 47 tables, charts and linked model views.
+- [nbc_methods.py](nbc_methods.py) · [Guide](../../docs/source/components/ui/nbc_methods.py.md) — Saved gravity, ESM and MRSM arithmetic.
+- [nbc_periods.py](nbc_periods.py) · [Guide](../../docs/source/components/ui/nbc_periods.py.md) — Weight allocation and periods.
 
 - [application.py](application.py)
 - [assembled_mesh_view.py](assembled_mesh_view.py)

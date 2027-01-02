@@ -4,6 +4,8 @@ One form for the nonlinear time history analysis of the final building, M0 to M6
 
 ## Start
 
+Use [47 NBC 105 Calculation Book](NBC_CALCULATION_BOOK.md) from the monitor to trace the checks and see the linear calculations. In Member review, PASS applies to the named short-window D/C screen. The amber DESIGN OPEN heading preserves the need for full records, detailing, transfer and qualification evidence.
+
 Double-click **46 MAIN NLTHA RUN.cmd** in the project folder. **Live NLTHA trials.cmd** opens the same form. In a terminal, with the Python environment that holds OpenSeesPy:
 
 ```powershell

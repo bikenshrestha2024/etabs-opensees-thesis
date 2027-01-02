@@ -196,7 +196,7 @@ def decided_text(found):
     return f"{'FAIL' if found[0] > 1 else 'PASS'} {found[0]:.2f} · {size_results.PLAIN[found[1]]}" if found else "Not checked"
 
 
-def _references(data, folder):
+def _references(data, folder, *, matched_pages=None):
     """Join individual published side values by run, motion, interval and part. Never add them to governing checks."""
     runs = size_results._unique_responses(data)
     indexes, ambiguous = {}, set()
@@ -221,6 +221,8 @@ def _references(data, folder):
                 continue
             if key in seen:
                 found.pop(key, None)  # Reject both editions, even when the first page was incomplete.
+                if matched_pages is not None:
+                    matched_pages.pop(key, None)
                 continue
             seen.add(key)
             raw = (file.parent / "Checks.csv").read_bytes().replace(b"\r\n", b"\n")
@@ -249,6 +251,8 @@ def _references(data, folder):
                                 "Result": "Open" if use is None else "Review >1" if use > 1 else "Reference",
                                 "Storey": row["storey"], "Element": row["member"], "Code or source": row["basis"]})
             found[key] = entries
+            if matched_pages is not None:
+                matched_pages[key] = {r["check"]: r for r in shared}
         except (OSError, KeyError, TypeError, AttributeError, ValueError, csv.Error):
             continue
     refs = sorted((r for entries in found.values() for r in entries), key=lambda r: -r["use"])

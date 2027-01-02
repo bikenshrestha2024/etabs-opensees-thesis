@@ -29,6 +29,8 @@ def test_the_number_belongs_to_the_run_form(started, tmp_path):
 def test_without_a_folder_it_finds_the_saved_runs(started, tmp_path, monkeypatch):
     calls, main = started
     found = tmp_path / "Documents/ChatGPT/Opensees/outputs"
+    # Isolate both lookup paths even in a checkout next to the live queue.
+    monkeypatch.setitem(main.__globals__, "__file__", str(tmp_path / "copy" / "46_MAIN_NLTHA_RUN.py"))
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
     with pytest.raises(SystemExit, match="saved runs"):
         main([])

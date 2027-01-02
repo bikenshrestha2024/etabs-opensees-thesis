@@ -1,6 +1,6 @@
 # 00 — Numbered program index
 
-The root launchers run from 01 through 37. Start with `01_MAIN_GUI.py` and use the engineering dependency map to choose analysis prerequisites. Run `python tools/run_workflow.py OLD_FILENAME.py` for commands in the [historical filename map](../../archive/launchers/20261204_numbering_baseline/README.md). Historical engineering evidence retains its original stage numbers.
+The root launchers run from 01 through 47. Start with `01_MAIN_GUI.py` and use the engineering dependency map to choose analysis prerequisites. Run `python tools/run_workflow.py OLD_FILENAME.py` for commands in the [historical filename map](../../archive/launchers/20261204_numbering_baseline/README.md). Historical engineering evidence retains its original stage numbers.
 
 Module 37 **OpenSees Studio** opens an assembled ETABS export in Studio's viewport and provides the **Numbered operations** tab for every launcher in this index. Module 35 **Verification Studio** runs the B01–B12 thesis benchmarks. [OpenSees Studio setup and usage](OPENSEES_STUDIO.md)
 
@@ -56,6 +56,7 @@ In the workbench, select an export and choose **Export operation timings**. Open
 | 44 | [`44_COUPLED_WALL_CHECK.py`](../../44_COUPLED_WALL_CHECK.py) | [Guide](COUPLED_WALL_CHECK.md) | Shear walls with openings and coupling beams: pier forces at every floor cut, coupling-beam shear and chord rotation (shell lintels and TBI/Naish beam-hinge, compared), degree of coupling from NBC ESM, RSA design forces, Annex A 5.5.2(a) diagonal trigger and Naish rotation screen; elastic screen, not acceptance |
 | 45 | [`45_MY_OWN_CHECKS.py`](../../45_MY_OWN_CHECKS.py) | [Guide](MY_OWN_CHECKS.md) | Run your own checks without an assistant: status of every saved NLTHA run, NBC 105 result table, wall crack-friction jump, wall solver comparison, brace check and the software tests; diagnostic, not acceptance |
 | 46 | [`46_MAIN_NLTHA_RUN.py`](../../46_MAIN_NLTHA_RUN.py) | [Guide](MAIN_NLTHA_RUN.md) | Main nonlinear run of the final building, M0 to M6, in one form: run queue, members with bars, results, every check with its clause, interaction and joints, dampers and progress. Double-click `46 MAIN NLTHA RUN.cmd`. |
+| 47 | [`47_NBC_CALCULATION_BOOK.py`](../../47_NBC_CALCULATION_BOOK.py) | [Guide](NBC_CALCULATION_BOOK.md) | Review published NLTHA evidence and inspect gravity, weight, periods, ESM and MRSM for M0–M6. |
 
 The [workflow registry](../../components/shared/workflow_registry.py) owns the live numbering. See the [engineering dependency map](../review/00_CANONICAL_RUN_ORDER_AND_NAMING.md) and [repository audit](../../tools/audit_active_repository.py). Native engineering acceptance is separate.
 

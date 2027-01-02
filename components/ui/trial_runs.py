@@ -538,6 +538,8 @@ def monitor(parent, outputs, *, selected=None, show_gorkha=False, show_dampers=F
     bar.pack(fill="x")
     ttk.Label(bar, text="Main NLTHA run · final sizes M0 to M6", font=("Segoe UI", 13, "bold"), foreground="#09576b").pack(side="left")
     add_hibernate_button(bar).pack(side="right")
+    from components.ui.nbc_view import launch as calculation_book
+    ttk.Button(bar, text="47 NBC calculations", command=lambda: calculation_book(win)).pack(side="left", padx=10)
     notice = ttk.Label(body, foreground="#8d4100", wraplength=950)
     notice.pack(fill="x", pady=(8, 6))
     t3_text = ttk.Label(body, foreground="#09576b", wraplength=1120)
