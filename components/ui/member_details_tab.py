@@ -222,6 +222,19 @@ def _recorded_rows(loop):
                  ("Run", "Section moment", "Local end force negated at I, retained at J")]
         if loop["axis"] == "Z":
             rows.append(("Run", "Axis", "Local Z recorded. Local Y test omitted from plot."))
+        if "cover" in loop:
+            v = loop["cover"]
+            if v is None:
+                rows.append(("Run", "Cover strain", "No verified frame strain comparison"))
+            else:
+                status = "Cover cutoff reached" if v["flagged"] else "Below cover cutoff"
+                rows += [
+                    ("Run", "Cover strain in selection", f"{status} · {v['strain']:.5%} / {v['limit']:.5%} = {v['ratio']:.5f}"),
+                    ("Run", "Cover peak location", f"Element {v['element']} end {v['end']} at {v['at']:.4f} s · independent of plotted curvature range"),
+                    ("Run", "Core at cover peak", f"{v['core']:.5%} / {v['core_limit']:.5%} = {v['core_ratio']:.5f} · compression positive"),
+                ]
+                if v["flagged"]:
+                    rows.append(("Run", "Cover review", f"First at {v['first']:.4f} s · {v['samples']} samples on this segment. Check spalling and bar restraint."))
     if "shell_index" in loop:
         rows.append(("Run", "Wall response", "RC panel includes concrete and reinforcing bars. The separate steel plate is excluded."))
     return rows

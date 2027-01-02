@@ -169,7 +169,10 @@ def measured(run, place, audit):
     """Use the original local recorders. Batch review must never restore or launch a job."""
     if not (place / "Member_History.f32").is_file():
         raise ValueError(f"Missing local member history for {label(run)}")
-    return verify_curves.trace(run, place, SavedHistories(place), audit)
+    h = SavedHistories(place)
+    result = verify_curves.trace(run, place, h, audit)
+    audit["cover"] = verify_curves.cover_summary(run, place, h, audit)
+    return result
 
 
 def recorded(outputs, coverage=None, audits=None, splits=None):
@@ -320,6 +323,14 @@ def tables(data):
                    C("duration", "Interval (s)", "0.000"), C("full", "Full motion (s)", "0.000"), C("accepted", "States incl. t0", n),
                    C("samples", "Member samples", n), C("retries", "Retries", n), C("bisections", "Bisections", n), C("crosscheck", "Roof and shear", t), C("highest", "Highest D/C", "0.00000"), C("governing", "Governing project screen", t)),
                   data["coverage"], "Counts are per interval. One beam zone or one column is a frame zone. All selected frame loops matched their installed sections."),
+            Table("Cover and core", "Maximum unconfined cover compression and concurrent core strain",
+                  (C("run", "Interval", t), C("schedule", "Bars", t), C("kind", "Family", t), C("storey", "Storey", n),
+                   C("member", "Member", t), C("element", "Element", n), C("end", "End", t), C("segments", "Segments", n),
+                   C("flagged", "At cutoff or above", n), C("samples", "Samples at cutoff or above", n),
+                   C("first", "First crossing (s)", "0.000"), C("at", "Peak time (s)", "0.000"),
+                   *(C(k, title, "0.000000") for k, title in (("strain", "Cover strain"), ("limit", "Cover cutoff"), ("ratio", "Cover ratio"),
+                        ("core", "Concurrent core strain"), ("core_limit", "Core limit"), ("core_ratio", "Concurrent core ratio")))),
+                  data["cover"], "Compression is positive. The cutoff marks loss of cover resistance. Core values are at the same end and time. Sample counts refer to the governing segment."),
             Table("Reference review", "Independent comparisons and exceptions from each interval report",
                   (C("run", "Interval", t), C("schedule", "Bars", t), C("kind", "Family", t), C("key", "Check ID", t),
                    C("check", "Check", t), C("location", "Location", t), C("status", "Review status", t),
@@ -435,6 +446,14 @@ def word(path, data, figures):
         w.text("Gross axial use divides sampled compression by 0.80 P₀ using the unconfined cylinder strength and installed bars. Biaxial interaction separately uses the confined core, cover and steel. Neither replaces the 0.40 fck Ag code comparison.")
     counts = collections.Counter(r["status"] for r in data["references"])
     w.text(f"The interval reports flag {counts['REVIEW']} reference comparisons above unity, {counts['ROUND']} near unity, {counts['GAP']} gaps and {counts['OVER']} project checks over unity. Reference review preserves each reported limit. Resolve applicable code checks even where deformation ratios remain below one.")
+    w.heading("Unconfined cover strain")
+    flagged = [r for r in data["cover"] if r["flagged"]]
+    w.text(f"Checked both ends of {sum(r['segments'] for r in data['cover']):,} frame segments across the saved intervals. {sum(r['flagged'] for r in flagged)} reached the 0.006 unconfined cutoff. Local cover resistance is lost there in the model. The separate core check cannot clear this damage flag.")
+    if flagged:
+        w.table("Governing segment in each affected family and interval", ("Run and bars", "Member", "End", "Peak (s)", "Cover ratio", "Core ratio then"),
+                [(r["run"]+" / "+r["schedule"], f"{r['kind']} {r['member']} S{r['storey']}", r["end"], f"{r['at']:.3f}", f"{r['ratio']:.5f}", f"{r['core_ratio']:.5f}") for r in flagged],
+                (2.2, 1.3, .5, .7, .85, 1.), (0, 1))
+        w.text("Review cover spalling, confinement and bar restraint at these locations. The ratio at the same end and instant can differ from the maximum confined-core ratio elsewhere.")
     w.heading("Load transfer and device evidence still required")
     w.text("First steel yield, brace buckling and diagonal yield are onset comparisons. Check deformation capacity, fracture and component restraint separately. The 0.005 plate compression limit and 0.010 tension limit are project screening assumptions.")
     for r in data["splits"]:
@@ -534,6 +553,7 @@ def main(outputs, target, loops_csv=HERE / "Tables/Recorded_Loops.csv"):
     if not loops:
         raise ValueError("No completed intervals for this report")
     data = dict(beams=beams, columns=columns, walls=walls, coupling=coupling_rows(), legs=leg_rows(), strengths=strength_rows(beams, columns, walls), laws=law_rows(), recorded=loops, coverage=coverage, audits=audits, splits=splits, checks=checks, screens=compare_summary(outputs, coverage), references=references(outputs, coverage))
+    data["cover"] = [row for item in coverage for row in item.pop("cover")]
     figures = pictures(target, made)
     Book(target / f"{NAME}.xlsx", dict(tables=tables(data), plan={}), figures)
     word(target / f"{NAME}.docx", data, figures)
@@ -541,7 +561,7 @@ def main(outputs, target, loops_csv=HERE / "Tables/Recorded_Loops.csv"):
         writer = csv.DictWriter(file, list(dict.fromkeys(k for r in loops for k in r)))
         writer.writeheader()
         writer.writerows({k: round(float(v), 8 if k in {"ecc", "ecu", "fcc"} else 3) if isinstance(v, (float, np.floating)) else v for k, v in r.items()} for r in loops)
-    for name, records in (("Curve_Audit", audits), ("Pier_Audit", splits), ("Clock_Audit", coverage), ("Reference_Audit", checks), ("Member_Screens", data["screens"]), ("Member_References", data["references"])):
+    for name, records in (("Curve_Audit", audits), ("Pier_Audit", splits), ("Clock_Audit", coverage), ("Reference_Audit", checks), ("Member_Screens", data["screens"]), ("Member_References", data["references"]), ("Cover_Audit", data["cover"])):
         with loops_csv.with_name(name + ".csv").open("w", encoding="utf-8-sig", newline="") as file:
             writer = csv.DictWriter(file, list(dict.fromkeys(k for r in records for k in r)))
             writer.writeheader()

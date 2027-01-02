@@ -16,3 +16,8 @@ Frame moments use the negative local end force at I and the positive local end f
 The RC panel stress combines concrete and reinforcement and excludes the separately modelled plate. Tension is positive. A panel average cannot establish the stress of an individual concrete fibre or reinforcing bar. See the [OpenSeesPy wall formulation](https://openseespydoc.readthedocs.io/en/latest/src/SFI_MVLEM_3D.html) and [recorder channels](../../../../components/nonlinear_time_history/member_histories.py).
 
 The pairing uses the same hinge object in `Coupling_Beam_History.csv`, brace ID in `Brace_History.csv` or source frame in `Device_Accepted_Step_History.csv`. These files save accepted steps. Older runs missing the coupling file use the sampled history and show its count and filename. Invalid accepted-step data suppress that trace.
+
+
+## Concrete cover and core
+
+`cover_peak` selects the largest sampled compression relative to the installed unconfined cover cutoff across both ends and all segments of the requested frame or beam zone. It uses the recorded axial strain and available curvatures with the actual fibre coordinates, consistent with [material states](material_states.py.md). The element tag minus FRAME_SOLVER_TAG_BASE (100001) is the zero-based frame index. The core comparison uses the same element, end and sample, independent of the largest bending range. The routine returns the first crossing and number of samples for the governing segment. It performs no new analysis.

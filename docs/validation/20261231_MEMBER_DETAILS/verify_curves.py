@@ -309,3 +309,26 @@ def references(c):
         require(np.allclose([min(v["movement_m"]), max(v["movement_m"])], [-v["stroke_m"], v["stroke_m"]]),
                 "Damper amplitude")
     return report
+
+
+def cover_summary(run, place, h, audit):
+    """Check the governing beam and column cover, with core compression at the same end and time."""
+    model = read(place / "Designed_Reinforcement_In_Model.json")
+    with (place / "Material_States.csv").open(encoding="utf-8-sig") as stream:
+        rows = list(csv.DictReader(stream))
+    result = []
+    for kind in ("Beam", "Column"):
+        family = kind.upper()
+        v = member_loops.cover_peak(h, model, family)
+        saved = [r for r in rows if r["category"] == family]
+        require(len(saved) == len({r["element"] for r in saved}) == v["segments"], "Missing frame state")
+        actual, = [r for r in saved if int(r["element"]) == v["element"]]
+        require(actual["member"] == v["member"] and v["limit"] == .006
+                and v["flagged"] == sum(bool(r["COVER_LOST_s"]) for r in saved)
+                and min(float(r["cover_compression_strain"]) for r in saved) == float(actual["cover_compression_strain"])
+                and float(f"{-v['strain']:.6g}") == float(actual["cover_compression_strain"]), "Cover strain mismatch")
+        if v["samples"]:
+            require(float(f"{v['first']:.6g}") == float(actual["COVER_LOST_s"]), "Cover crossing mismatch")
+        member, = [m for m in details.members(run["layout"], kind) if m["member"] == v["member"]]
+        result.append(dict(run=label(run), schedule=audit["schedule"], kind=kind, storey=member["storey"], **v))
+    return result

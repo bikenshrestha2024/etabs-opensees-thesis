@@ -21,3 +21,8 @@ When a run is selected the **Run** rows show the recorder filename, sample count
 The wall assignment check compares the saved end-panel tag and law parameters against the pier reference. The two-hoop drawing does not establish confinement in a saved model. The wall panel curve includes reinforcement and excludes the separate plate. The damper entries distinguish the dashpot law from the design force and stroke targets.
 
 The tab starts no solver and changes no run settings.
+
+
+## Cover strain in the selected zone
+
+A saved beam or column displays the most compressed sampled cover, its element and end, and the confined core strain at the same instant. If the cover cutoff is reached, review the local damage separately. The selected curvature trace can be on a different segment or end. Missing strain evidence cannot be counted as a clear check.

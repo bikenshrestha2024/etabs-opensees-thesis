@@ -146,3 +146,29 @@ def test_the_folder_of_a_run_is_found_by_its_name(run):
     root = run.parents[4]
     assert member_loops.folder(root, "OutriggerBeamsT3_M5_Test_YX_ULS_1", "YX") == run
     assert member_loops.folder(root, "OutriggerBeamsT3_M5_Test_YX_ULS_1", "XY") is None
+
+
+def test_cover_peak_compares_same_time_and_end_on_the_installed_section():
+    class History:
+        time = np.array([0., .1, .2])
+        index = {"groups": [{"category": "BEAM", "tags": [100001, 100002]}]}
+
+        def group(self, category):
+            channels = ["EPS_I", "KZ_I", "KY_I", "EPS_J", "KZ_J", "KY_J"]
+            values = np.zeros((3, 2, 6), dtype=np.float32)
+            values[1, 0, 4:6] = .002, -.012
+            values[2, 0, 0] = -.0059
+            values[2, 1, 0] = -.008
+            return ["321", "322"], channels, values
+
+    model = dict(frame_section={"0": 11, "1": 12},
+                 layouts=[dict(section_tag=tag, kind="BEAM", eps_cover_lost=.006, eps_cu=limit,
+                               eps_cc=.004, fibre_points_m={"COVER": (.25, .5), "CORE": (.2, .4)})
+                          for tag, limit in [(11, .01), (12, .012)]])
+    trial = member_loops.cover_peak(History(), model, "BEAM", [100001])
+    assert (trial["member"], trial["end"], trial["at"], trial["samples"]) == ("321", "J", .1, 1)
+    assert trial["strain"] == pytest.approx(.0065)
+    assert trial["core_ratio"] == pytest.approx(.52)
+    whole = member_loops.cover_peak(History(), model, "BEAM")
+    assert whole["member"] == "322" and whole["flagged"] == 2
+    assert whole["core_limit"] == .012

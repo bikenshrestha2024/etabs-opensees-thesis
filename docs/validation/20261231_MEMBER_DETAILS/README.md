@@ -153,3 +153,16 @@ The finished XY runs of M4, M5 and M6 have one strength that is no longer in the
 - In 58 of 2,500 places one layer of beam bars has no room beside the column bars. See the [beam bar page](../20261231_BEAM_BARS/README.md).
 - The calculated loops hold the axial force constant. In an earthquake it changes.
 - The recorded loops come from short intervals with one XY or YX component assignment per run. They are research output and no design approval.
+
+
+## Sampled cover and core review
+
+[Cover evidence](Tables/Cover_Audit.csv) covers both ends of 122,100 beam segments and 16,650 columns across the 37 intervals. Peak compressive strain and cutoff counts agree with the original Material_States.csv outputs. The 0.006 compression cutoff applies to the cover. It marks a loss of cover resistance in the model. Local spalling and bar restraint need review even when the paired confined core has capacity remaining. Sampling may miss peaks between recorded times.
+
+| Record and bars | Beam | Peak time (s) | Cover ratio | Core ratio at that sample |
+| --- | --- | ---: | ---: | ---: |
+| M1 Northridge XY, latest | S13, 321 I | 5.30 | 1.06897 | 0.43955 |
+| M1 Gorkha XY, earlier | S13, 287 I | 5.32 | 1.03962 | 0.47029 |
+| M1 Northridge YX, earlier | S10, 641 I | 4.94 | 1.00209 | 0.54027 |
+
+The original [Review 63 replay](../20261231_REVIEW63/cover63.py) indexed the section by subtracting 100000. The [recorder mapping](../../../components/shared/response_recorders.py) starts at 100001. Use the latter here and in Form 46. For M1 beam 287 the correction changes the core limit at the cover peak from 0.01028065 to 0.01032128. The cover peak and first crossing remain unchanged. Keep the earlier results as a historical snapshot.

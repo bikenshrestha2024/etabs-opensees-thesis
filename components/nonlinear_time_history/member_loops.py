@@ -14,6 +14,7 @@ from pathlib import Path
 import numpy as np
 
 from components.nbc105 import member_details as details
+from components.shared.response_recorders import FRAME_SOLVER_TAG_BASE
 from components.nonlinear_time_history.member_histories import SavedHistories
 
 
@@ -153,6 +154,45 @@ def _accepted(path, run, x, y, frame=None, **labels):
     return _trace(times, values, forces, run=run, source=path.name, tag=next(iter(tags), None), scale=1e3, **labels)
 
 
+def cover_peak(histories, ledger, category, tags=None):
+    """Reconstruct extreme compression at both ends. Positive magnitudes, dimensionless strains.
+
+    [REF docs/source/components/nonlinear_time_history/member_loops.py.md]
+    """
+    names, channels, data = histories.group(category)
+    group, = [g for g in histories.index["groups"] if g["category"] == category]
+    chosen = [i for i, tag in enumerate(group["tags"]) if tags is None or tag in tags]
+    if not chosen or (tags is not None and len(chosen) != len(tags)):
+        raise ValueError("Cover history has no unique frame selection")
+    layouts = {r["section_tag"]: r for r in ledger["layouts"] if r.get("kind") == category}
+    laws = [layouts[ledger["frame_section"][str(group["tags"][i]-FRAME_SOLVER_TAG_BASE)]] for i in chosen]
+    limits = np.array([r["eps_cover_lost"] for r in laws])
+    if not np.all(limits > 0):
+        raise ValueError("Invalid cover cutoff")
+    def compression(material, end):
+        y, z = np.asarray([law["fibre_points_m"][material] for law in laws], dtype=np.float32).T
+        swing = z * np.abs(data[:, chosen, channels.index("KY_"+end)])
+        if "KZ_"+end in channels:
+            swing += y * np.abs(data[:, chosen, channels.index("KZ_"+end)])
+        return swing - data[:, chosen, channels.index("EPS_"+end)]
+    both = np.array([compression("COVER", end) for end in "IJ"])
+    if not np.isfinite(both).all():
+        raise ValueError("Invalid cover history")
+    peak = both.max(axis=(0, 1))
+    j = int(np.argmax(peak / limits))
+    e, i = np.unravel_index(both[:, :, j].argmax(), both[:, :, j].shape)
+    end, law = "IJ"[e], laws[j]
+    core = float(compression("CORE", end)[i, j])
+    if not (np.isfinite(core) and law["eps_cu"] > law["eps_cc"] > 0):
+        raise ValueError("Invalid paired core evidence")
+    above = both[:, :, j].max(axis=0) >= limits[j]
+    return dict(member=names[chosen[j]], element=group["tags"][chosen[j]], end=end, segments=len(chosen),
+                flagged=int((peak >= limits).sum()), samples=int(above.sum()), at=float(histories.time[i]),
+                first=float(histories.time[above.argmax()]) if above.any() else None,
+                strain=float(peak[j]), limit=float(limits[j]), ratio=float(peak[j]/limits[j]),
+                core=core, core_limit=law["eps_cu"], core_ratio=core/law["eps_cu"])
+
+
 def read(place, member, zone="START", run=""):
     """Recorded pairs, times, source and location, or None for missing or invalid evidence.
 
@@ -175,6 +215,19 @@ def read(place, member, zone="START", run=""):
         panels = None
         if family == "Shear wall":
             panels = json.loads((place.parents[1] / "Wall_Boundary_Zones.json").read_text(encoding="utf-8"))["panels"]
-        return _from_histories(SavedHistories(place), member, zone, panels, run)
+        histories = SavedHistories(place)
+        loop = _from_histories(histories, member, zone, panels, run)
+        ledger = place / "Designed_Reinforcement_In_Model.json"
+        if family in ("Beam", "Column") and ledger.is_file():
+            try:
+                category = family.upper()
+                group, = [g for g in histories.index["groups"] if g["category"] == category]
+                tags = [tag for tag, own in zip(group["tags"], group["members"], strict=True) if own == name]
+                if family == "Beam":
+                    tags = [tags[i] for i in pieces(member)[zone]]
+                loop["cover"] = cover_peak(histories, json.loads(ledger.read_bytes()), category, tags)
+            except (OSError, KeyError, ValueError, TypeError, IndexError):
+                loop["cover"] = None
+        return loop
     except (OSError, KeyError, ValueError, TypeError, IndexError, csv.Error):
         return None
