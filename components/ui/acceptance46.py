@@ -93,8 +93,8 @@ def _frames(r):
                "Above first yield":a["yielded"], "Cover D/C":a["strain"]/.006 if a["strain"] is not None else None,
                "Cover member":a["member"], "Cover crossings":a["lost"], "Cover strain":a["strain"],
                "Recorder rotation (rad)":a["rotation"][0], "Rotation location":a["rotation"][1],
-               "Review":"Check edge strain, restraint and transfer" if a["kind"]=="WALL" else
-                   "Review cover loss and bar support" if a["lost"] else "Confirm cyclic rotation and detailing limits"}
+                 "Review":"Check panel-to-limit mapping for web and boundary strains." if a["kind"]=="WALL" else
+                    "Core index uses corner bar strain. Verify core coordinates, cover loss and bar support."}
 
 
 def _modal(r):
@@ -230,7 +230,9 @@ def tables():
                 "Storey":c["storey"],"Location":c["place"],"Demand":demand,"Limit":limit,"Unit":source.get("unit"),
                 "Division":division,"Arithmetic":"Summary only" if division is None else
                 "Matches" if abs(division-use)<5.01e-6 else "Inspect","Key":check,
-                "Review":nbc_book.DECISIONS[family]})
+                "Review":("Verify end and web panel cutoffs separately." if check == "wall_core" else
+                          "Corner bar strain proxy. Verify concrete at core coordinates." if check in ("beam_core","column_core")
+                          else nbc_book.DECISIONS[family])})
         for tab, fn in (("Modal and damping",_modal),("Concrete laws",_sections),
                         ("Motion and model",_window),("Drift and acceleration",_visible),("Energy",_energy),
                         ("Material states",_frames),("Brace demands",_braces),("FVD demands",_devices)):
@@ -275,6 +277,10 @@ def tables():
             "Record (s)":r["record_s"], "Status":"Short windows only. Avoid counting parts or swaps as independent records."})
     for x in beam_rows:
         add("Opening review",x["Run"],x)
-    from components.ui import current_detail46
+    from components.ui import assessment46, current_detail46
     tabs.update(current_detail46.tables())
-    return tabs
+    evidence = assessment46.rows(tabs)
+    later = [x for d in tabs["Decision"] if d["Decision"] == "Awaiting saved review"
+             for x in assessment46.later(d, by_check[d["Run"]])]
+    return {"Decision": tabs["Decision"], "Assessment overview": list(assessment46.overview(evidence)),
+            "Member assessment": evidence, **({"Later screens": later} if later else {}), **tabs}

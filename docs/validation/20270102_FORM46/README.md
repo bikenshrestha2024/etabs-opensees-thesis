@@ -16,6 +16,29 @@ The prepared versions of both reinforcement schedules match the corresponding fr
 
 The counts do not establish the effect of a reinforcement change. The motions differ. The earlier filter contains the first two groups. Installed schedule identifies the exact hashes, while the four detailing tables are the current design. A changed section ID by itself does not measure a change in strength. The 28 middle zones at S13 use twelve 6×6 Ø16 sets at 100 mm and sixteen 8×6 Ø12 sets at 75 mm. Both provide the same vertical area per metre. Review buildability of the 14 column cages with 44Ø40 and 12Ø36 and Ø10 hoops at 60 mm. The other 436 columns have Ø12 hoops at 75 mm. Verify the actual wall-end ties, both curtains, cover at crossings, and congestion through openings and receivers.
 
+## Eight assessment groups
+
+The **Later screens** sheet adds 74 project summaries from [18931605d](https://github.com/bikenshrestha2024/etabs-opensees-thesis/commit/18931605d14168b7051e5dfebeadb22578df39b7). M4 Hector Mine YX part 1 reports 0.77164, M1 part 2 reports 0.57112 and M2 part 2 reports 0.56131. These are pending independent evidence. The reviewed totals and plots still cover 41 intervals. Studio marks each additional group as awaiting review and lets the user filter available summaries separately.
+
+Open **46 MAIN NLTHA RUN → NLTHA acceptance → Assessment overview** for the eight-group summary and **Member assessment** to select a layout, interval, bar schedule and member group. The shared Excel tables use the same names. Word page 6 gives the summary. [Coordination on issue 75](https://github.com/bikenshrestha2024/etabs-opensees-thesis/issues/75#issuecomment-8305538506) covers this extension.
+
+The 2,257 assessment rows include 990 project comparisons, 233 additional references, 309 demand rows, 687 open follow-ups and 38 absent groups. Each action appears once per applicable run. D/C belongs to the project comparison. Ratio belongs to the independent reference. Empty operands mean the underlying quantities are unavailable or inapplicable. Reference and demand rows never replace project limits.
+
+| Group | Evidence in the 41 reviewed intervals | Further verification |
+|---|---|---|
+| Beam | Plastic rotation up to 10.5022 mrad. Combined shear and torsion D/C up to 0.77100. Three cover crossings. | Core coordinates, cyclic limit, restraint, joint reactions and receivers |
+| Column | Concurrent P–M2–M3 up to 0.73491. Separate axial D/C 0.79145, shear 0.47179. | Core compression, joint anchorage and stability |
+| Shear wall | Boundary strain index 0.27513. Residual web and jamb shear 0.75871. Net RC reference above one in 40 intervals. | Panel mapping, composite interaction, collectors and foundation transfer |
+| Steel plate | Peak vertical strain D/C 0.40705. N–M–V reference above one in 15 intervals. | Cyclic strain, buckling restraint, studs, welds and anchorage |
+| Coupling beam | Rotation D/C 0.40648. Diagonal transfer reference above one in 40 intervals. | Cyclic degradation, confinement, development and anchorage |
+| Steel brace | 27 intervals exceed the shortening at model buckling onset. Peak post-buckling D/C 0.38968. | Cyclic fracture, receiver forces and connection capacity |
+| FVD | Force and stroke D/C 0.87665 and 0.36853. Peak terminal speed 0.108251 m/s. Largest device work 217.87 kJ. | Supplier qualification under the required speeds, temperatures and cycles |
+| Overall building | Peak drift D/C 0.45102. Peak absolute acceleration 0.88323 g. Maximum twist 1.97997 mrad. | Residual drift, floor limits, torsion, P–Δ and stability over complete histories |
+
+The 125 above-reference rows count **interval maxima** for five selected checks, including buckling onset relative to shortening. They differ in definition and population from the 222 individual flags on the 34 published reference pages. Neither count is a count of failed members. The brace onset reference uses shortening divided by the model onset displacement. The project check uses the excess shortening divided by its post-buckling allowance.
+
+The [member-state calculation](../../../components/nonlinear_time_history/member_states.py) uses compression at corner bars divided by the section cutoff for 82 frame indices. Compare with concrete at actual core coordinates before relying on those values. The [recorder](../../../components/nonlinear_time_history/full_recorders.py) includes interior wall panels. The member-state code can select the first edge cutoff for an interior panel. Verify the 41 wall indices against individual web and end cutoffs. Published ratios are preserved. The column plastic rotation envelope can combine different ends and times, unlike the concurrent column interaction.
+
 ## Meaning of a check
 
 All 990 project checks are inside their limits. Of these, 759 reproduce the division at the reported precision and 231 rely on summary values. Reproducing a ratio does not independently validate the resistance. The 34 detailed pages contain 222 supplementary comparisons above one. The Decided by entry points to a run-level action. Its peak need not be at the same time or location as the review item.

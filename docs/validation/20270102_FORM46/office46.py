@@ -36,7 +36,8 @@ NOTES = [
     "All sizes and bars are unchanged. Read Installed schedule to identify the exact reinforcement used by each run.",
     "The modal diagnostic uses the largest horizontal mass increment as a period proxy. Directional T1 remains unverified.",
     "Values are from the published schedule of each interval. Separate earlier and latest bars when comparing layouts.",
-    "Blue numeric cells use worksheet formulas. The workbook is a fixed review. Rebuild from evidence after any change."
+    "Blue numeric cells use worksheet formulas. The workbook is a fixed review. Rebuild from evidence after any change.",
+    "Filter Member assessment by group and run. Later screens lists additional summaries awaiting independent review."
 ]
 
 
@@ -88,7 +89,7 @@ def _excel(path,t):
             first.set_row(i,18)
             first.write_url(i,0,"internal:'"+tab+"'!A1",string=tab)
             first.write(i,2,len(values))
-        for i,(name,url) in enumerate(SOURCES,41):
+        for i,(name,url) in enumerate(SOURCES,17+len(t)+1):
             first.write_url(i,0,url,string=name)
         first.freeze_panes(2,0)
         for tab,values in t.items():
@@ -100,13 +101,21 @@ def _excel(path,t):
             sheet.set_row(0,30)
             sheet.merge_range(0,0,0,5,"46    /    "+tab+"    •    "+format(len(values),",")+" rows",title)
             sheet.set_row(1,21)
-            sheet.merge_range(1,0,1,5,"DESIGN OPEN     •     Saved short windows only. See Read first for definitions and scope.",note)
+            message = "Saved short windows only. See Read first for definitions and scope."
+            if tab == "Member assessment":
+                message = "D/C = project comparison. Ratio = reference. Blank limits require review."
+            if tab == "Later screens":
+                message = "Additional summaries only. Excluded from the reviewed results and charts."
+            sheet.merge_range(1,0,1,5,"DESIGN OPEN     •     "+message,note)
             sheet.write_url(2,0,"internal:'Read first'!A1",string="Contents")
             sheet.set_row(3,37)
             for j,key in enumerate(cols):
                 sheet.set_column(j,j,min(105,max(14,len(key)+4,max(len(str(a[key]))+3 for a in values if isinstance(a[key],str))
                                                      if any(isinstance(a[key],str) for a in values) else 19)))
                 sheet.write(3,j,key,heading)
+                if key == "Status" and tab == "Member assessment":
+                    for flag in ("Open", "Missing", "Inspect", "Proxy only", "Verify mapping", "Demand only"):
+                        sheet.conditional_format(4,j,len(values)+3,j,{"type":"text","criteria":"containing","value":flag,"format":hot})
                 if key.endswith("D/C") or key in ("Ratio","RC ratio","Plate ratio","RC before diversion","Bound 0.9Fy"):
                     sheet.conditional_format(4,j,len(values)+3,j,{"type":"cell","criteria":">","value":1,"format":hot})
             sheet.freeze_panes(4,3)
@@ -195,7 +204,7 @@ def _word(path,t):
                 if not i:
                     r.font.color.rgb=RGBColor.from_string("FFFFFF")
     title(1,"Current sizes and bars retained")
-    tag(d.add_paragraph(),"All 990 project checks are within their limits for 41 short windows. Design review remains open.",RUST,12)
+    tag(d.add_paragraph(),"990 reported project ratios are within 1.00 across 41 short windows. Verify 123 strain indices. Design review remains open.",RUST,12)
     para("These checks cover 34 published queue runs and seven original intervals. Both horizontal components act together. The schedules cover different motions. Their maxima cannot establish the effect of changing the reinforcement.")
     table([1.64,.72,1.0,1.08,1.16,1.04],[
         ["S13 schedule","Runs","Project","Pier shear","Plate strain","Hinge turn"],
@@ -269,7 +278,7 @@ def _word(path,t):
         ["M1","Northridge XY","Latest","321","1.06897"],
         ["M1","Northridge YX","Earlier","641","1.00210"],
         ["M1","Gorkha XY","Earlier","287","1.03962"]])
-    para("The 0.79145 axial ratio uses 0.80 P0 with 36 MPa plain concrete and Fe550. The confined column interaction and core strain ratios are 0.73491 and 0.18216. Unconfined cover loss and core crushing have different thresholds. Verify residual confinement and bar stability after the cover crossings.")
+    para("The 0.79145 axial ratio uses 0.80 P0 with 36 MPa plain concrete and Fe550. The confined column interaction is 0.73491. The 0.18216 core index uses corner bar strain. Verify core compression and bar stability after cover loss.")
     sub("Brace and damper force paths")
     para("The 1,668 brace rows reach 8,570.63 kN tension and 8,321.05 kN compression. The maximum shortening ratio after buckling is 0.38968. Design the connection and adjacent receiver for the applicable capacity demand, including unbalanced forces, rotation and fracture.")
     para("The 420 device rows reach 0.87665 for force and 0.36853 for stroke against assumed 3,000 kN and ±125 mm ratings. The project applies 1.15 × 1.3^0.4 to force and 1.3 times travel plus 10 mm. Peak terminal speed is 0.10825 m/s. Individual window dashpot work reaches 217.87 kJ.")
@@ -299,15 +308,52 @@ def _word(path,t):
         r.font.size=Pt(10)
         link.append(r._r)
         p._p.append(link)
+    title(6,"Member assessment")
+    para("Each peak is the highest project D/C in that group across the reviewed windows. A separate reference can exceed unity. Filter Member assessment in Excel or Form 46 for the specific member, run, schedule, location and limit.")
+    table([1.06,2.09,1.49,1.97],[["Group","Checks","Peak project D/C","Still open"]]+[
+        [r["Member"],r["Considerations"],f'{r["Peak project D/C"]:.5f}  ·  {r["Action"]}',r["Follow-up"]]
+        for r in t["Assessment overview"]])
+    sub("Reading the strain and rotation results")
+    para("The frame core indices divide corner bar compression by a section strain limit. Check concrete at the core coordinates. Verify the web and boundary panel assignments separately because an interior wall panel can inherit an end limit.")
+    def rotation(member):
+        return max(r["Value"] for r in t["Member assessment"]
+                   if r["Member"] == member and r["Consideration"] == "Plastic rotation")
+    para(f"Beam plastic rotation reaches {rotation('Beam'):.4f} mrad. The column envelope of {rotation('Column'):.5f} mrad combines axis peaks that may occur at different ends or times. Both require cyclic limits.")
+    if t.get("Later screens"):
+        from collections import defaultdict
+        latest = t["Later screens"]
+        by_run = defaultdict(list)
+        for row in latest:
+            by_run[row["Run"]].append(row)
+        if len(by_run)>3:
+            title(7,"Additional intervals")
+        sub("Later summaries awaiting review")
+        para(f"The following {len(latest)} comparisons are separate from the reviewed totals and figures.")
+        lines = [["Layout","Interval","Checks","Highest reported action","D/C"]]
+        for rows in by_run.values():
+            peak = max(rows,key=lambda x:x["D/C"])
+            lines.append([peak["Layout"],peak["Interval"],len(rows),peak["Consideration"],f'{peak["D/C"]:.5f}'])
+        table([.78,1.97,.84,2.18,.84],lines)
     d.save(path)
 
 
 def export(folder,t):
     """Publish this edition only. Renew the narrative and thresholds for new runs."""
     import hashlib
+    # The signed edition stays fixed while new quick summaries arrive asynchronously.
+    t = dict(t)
+    pending = {r["Run"] for r in t["Decision"] if r["Decision"] == "Awaiting saved review"}
+    if pending != {r["Run"] for r in t.get("Later screens", [])}:
+        raise ValueError("Missing or mismatched later summary.")
+    t["Decision"] = [r for r in t["Decision"] if r["Run"] not in pending]
+    t["Member assessment"] = [r for r in t["Member assessment"] if r["Run"] not in pending]
     digest=hashlib.sha256((ac.STORE/"Manifest.json").read_text(encoding="utf8").encode()).hexdigest()
     if digest!="ca89a1f8a746f1b1cd7d2a20d1e79c3cfe65f45555b155baa27282a7164a2765" or len(t["Decision"])!=41 or any(x["Decision"]!="Open" for x in t["Decision"]):
         raise ValueError("The saved evidence edition changed. Review the narrative before exporting.")
+    checks=t["Member assessment"]
+    if (len(t["Assessment overview"]) != 8 or sum(r["D/C"] is not None for r in checks) != 990
+            or any(r["Status"] in ("Missing", "Inspect", "Over limit", "Awaiting review") for r in checks)):
+        raise ValueError("Incomplete or changed assessment. Check the project comparisons.")
     folder.mkdir(parents=True,exist_ok=True)
     _excel(folder/(ac.NAME+".xlsx"),t)
     _word(folder/(ac.NAME+".docx"),t)

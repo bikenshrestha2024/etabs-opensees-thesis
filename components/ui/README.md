@@ -1,6 +1,6 @@
 # Desktop application and results navigation
 
-**Active owner:** `components/ui/` · **Current Python modules:** 118 · **Status:** module navigation only. Engineering acceptance requires independent evidence.
+**Active owner:** `components/ui/` · **Current Python modules:** 119 · **Status:** module navigation only. Engineering acceptance requires independent evidence.
 
 ## Responsibilities and interfaces
 
@@ -16,6 +16,7 @@ All modules follow [the active integration and latest-source policy](../../docs/
 
 - [acceptance46.py](acceptance46.py) — Verified project screens and independent evidence for Form 46.
 - [acceptance_panel.py](acceptance_panel.py) — Read-only NLTHA acceptance tab and indexed reports.
+- [assessment46.py](assessment46.py) — Member and building checks with evidence status for each interval.
 - [current_detail46.py](current_detail46.py) — Latest frame, wall, opening, plate, brace and device schedules.
 - [transfer_beams.py](transfer_beams.py) — Sampled coupling actions and installed anchorage geometry.
 - [transfer_walls.py](transfer_walls.py) — Signed pier shear and steel force-interaction comparisons.

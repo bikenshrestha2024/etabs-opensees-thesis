@@ -34,7 +34,9 @@ def screen(monkeypatch):
                 dict(Layout="M1", Interval="Kobe YX 2", Bars="latest", Run="B", Ratio=1.00004)]
         def read():
             calls.append(1)
-            return {"Decision": rows, "Transfer": [dict(rows[1], Location="S1")]}
+            return {"Decision": rows, "Transfer": [dict(rows[1], Location="S1")],
+                    "Member assessment": [dict(rows[0],Member="Beam",Status="Proxy only"),
+                                          dict(rows[1],Member="Column",Status="Above reference")]}
         monkeypatch.setattr(panel, "_load", read)
         monkeypatch.setattr(panel, "Thread", lambda target, args, daemon: SimpleNamespace(start=lambda: target(*args)))
         view = panel.AcceptancePanel(book)
@@ -70,6 +72,19 @@ def test_filter_details_and_copy(screen, monkeypatch):
     assert not view.tree.get_children()
     assert "S1" not in view.detail.get("1.0", "end")
     assert "No matching" in view.note.get()
+
+
+def test_member_filter_is_specific_to_assessment(screen):
+    screen.table.set("Member assessment")
+    screen.member.set("Beam")
+    screen._filter()
+    assert len(screen.rows)==1 and "review" in screen.tree.item("0","tags")
+    screen.table.set("Decision")
+    screen._filter()
+    assert len(screen.rows)==2 and screen.member.instate(["disabled"])
+    screen.table.set("Member assessment")
+    screen._reset()
+    assert len(screen.rows)==2 and screen.member.get()=="All"
 
 
 def test_missing_evidence_and_reports(screen, monkeypatch):

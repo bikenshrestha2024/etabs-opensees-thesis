@@ -80,6 +80,11 @@ class AcceptancePanel:
         controls.columnconfigure(1, weight=1)
         controls.columnconfigure(5, weight=1)
         self.table, self.layout, self.interval, self.bars = self.filters.values()
+        self.member = ttk.Combobox(head, state="disabled", width=18)
+        self.member.set("All")
+        self.member.bind("<<ComboboxSelected>>", self._filter)
+        ttk.Label(head, text="Member").pack(side="left", padx=(16, 4))
+        self.member.pack(side="left")
         ttk.Button(controls, text="Show all", command=self._reset).grid(row=0, column=8, padx=4)
         self.note = tk.StringVar(frame)
         ttk.Label(frame, textvariable=self.note, foreground="#09576b", wraplength=1040).grid(
@@ -91,6 +96,7 @@ class AcceptancePanel:
         self.tree = ttk.Treeview(grid, show="headings", selectmode="browse", height=8)
         self.tree.grid(row=0, column=0, sticky="nsew")
         self.tree.tag_configure("over", background="#ffedd7", foreground="#833400")
+        self.tree.tag_configure("review", background="#fff5d8", foreground="#724706")
         self.tree.tag_configure("alt", background="#ecf5f8")
         self.tree.bind("<<TreeviewSelect>>", self._detail)
         self.tree.bind("<Control-c>", self._copy)
@@ -143,6 +149,10 @@ class AcceptancePanel:
         if error:
             self.note.set(error)
             return
+        members = ["All", *dict.fromkeys(r["Member"] for r in self.tables.get("Member assessment", []))]
+        self.member.configure(values=members)
+        if self.member.get() not in members:
+            self.member.set("All")
         for key, combo in self.filters.items():
             choices = (list(self.tables) if key == "Table" else
                        ["All", *sorted({str(r[key]) for r in self.tables["Decision"] if r.get(key)})])
@@ -152,14 +162,18 @@ class AcceptancePanel:
         self._filter()
 
     def _reset(self):
-        for combo in (self.layout, self.interval, self.bars):
+        for combo in (self.layout, self.interval, self.bars, self.member):
             combo.set("All")
         self._filter()
 
     def _filter(self, event=None):
         data = self.tables.get(self.table.get(), [])
         options = {k: w.get() for k, w in self.filters.items() if k != "Table" and w.get() != "All"}
-        envelope = self.table.get() == "Opening review"
+        envelope = self.table.get() in ("Opening review", "Assessment overview")
+        assessment = self.table.get() in ("Member assessment", "Later screens")
+        self.member.configure(state="readonly" if assessment else "disabled")
+        if assessment and self.member.get() != "All":
+            options["Member"] = self.member.get()
         detailing = bool(data and "Layouts" in data[0])
         self.layout.configure(state="disabled" if envelope else "readonly")
         for combo in (self.interval, self.bars):
@@ -180,15 +194,22 @@ class AcceptancePanel:
         for i, row in enumerate(self.rows):
             above = _over(row)
             count += above
+            review = assessment and row["Status"] not in ("Within screen", "Inside reference", "Absent")
             tree.insert("", "end", iid=str(i), values=[_cell(row.get(k)) for k in fields],
-                        tags=("over" if above else "alt" if i%2 else "plain",))
+                        tags=("over" if above else "review" if review else "alt" if i%2 else "plain",))
         if self.rows:
             tree.selection_set("0")
             tree.focus("0")
             tree.see("0")
-            scope = "All windows combined. Filters inactive." if envelope else "Select a row for full details."
+            scope = "Reviewed windows combined. Filters inactive." if envelope else "Select a row for full details."
+            if self.table.get() == "Assessment overview":
+                scope = "Reviewed windows combined. Choose Member assessment to filter by member and interval."
             if detailing:
                 scope = "Latest schedule. Only the layout filter applies."
+            if assessment:
+                scope = "D/C = project check. Ratio = separate reference. Yellow rows need evidence."
+            if self.table.get() == "Later screens":
+                scope = "Summary values only. Verify completion, schedule, recorders and independent checks."
             self.note.set(f"{len(self.rows)} rows   ·   {count} rows with a ratio above 1   ·   {scope}")
         elif self.tables:
             self.note.set("No matching evidence for this selection. Use Show all or select another table.")
