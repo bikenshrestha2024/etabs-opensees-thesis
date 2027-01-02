@@ -4,50 +4,51 @@ Storeys,M1,0.4464,0.24891,,0.4464,Met
 Storeys,M2,0.4859,0.24182,,0.4859,Met
 Storeys,M3,0.435,0.24847,,0.435,Met
 Storeys,M4,0.4628,,,0.4628,Met
-Storeys,M5,0.4191,,,0.4191,Met
+Storeys,M5,0.4191,0.22371,,0.4191,Met
 Storeys,M6,0.4587,,,0.4587,Met
 Beams,M0,0.9781,0.62358,,0.9781,Met
 Beams,M1,0.9779,0.593,,0.9779,Met
 Beams,M2,0.9792,0.61845,,0.9792,Met
 Beams,M3,0.9752,0.5942,,0.9752,Met
 Beams,M4,0.9778,,,0.9778,Met
-Beams,M5,0.9753,,,0.9753,Met
+Beams,M5,0.9753,0.5705,,0.9753,Met
 Beams,M6,0.9776,,,0.9776,Met
 Columns,M0,0.5931,0.64457,,0.64457,Met
 Columns,M1,0.7119,0.66359,,0.7119,Met
 Columns,M2,0.5937,0.64798,,0.64798,Met
 Columns,M3,0.7323,0.636,,0.7323,Met
 Columns,M4,0.5817,,,0.5817,Met
-Columns,M5,0.7361,,,0.7361,Met
+Columns,M5,0.7361,0.62873,,0.7361,Met
 Columns,M6,0.5799,,,0.5799,Met
 Joints,M0,0.9351,0.3726,,0.9351,Met
 Joints,M1,0.8196,0.34409,,0.8196,Met
 Joints,M2,0.9351,0.36474,,0.9351,Met
 Joints,M3,0.8218,0.33554,,0.8218,Met
 Joints,M4,0.9154,,,0.9154,Met
-Joints,M5,0.8446,,,0.8446,Met
+Joints,M5,0.8446,0.34082,,0.8446,Met
 Joints,M6,0.9011,,,0.9011,Met
 Walls,M0,0.8975,0.72303,,0.8975,Met
 Walls,M1,0.8975,0.68737,,0.8975,Met
 Walls,M2,0.8975,0.69711,,0.8975,Met
 Walls,M3,0.8975,0.68563,,0.8975,Met
 Walls,M4,0.8975,,,0.8975,Met
-Walls,M5,0.8975,,,0.8975,Met
+Walls,M5,0.8975,0.66993,,0.8975,Met
 Walls,M6,0.8975,,,0.8975,Met
 Steel plates,M0,,0.32465,,0.32465,Met
 Steel plates,M1,,0.3376,,0.3376,Met
 Steel plates,M2,,0.32265,,0.32265,Met
 Steel plates,M3,,0.34404,,0.34404,Met
+Steel plates,M5,,0.34571,,0.34571,Met
 Coupling beams,M0,0.8788,0.22426,,0.8788,Met
 Coupling beams,M1,0.9145,0.23577,,0.9145,Met
 Coupling beams,M2,0.8794,0.21928,,0.8794,Met
 Coupling beams,M3,0.9318,0.23851,,0.9318,Met
 Coupling beams,M4,0.9065,,,0.9065,Met
-Coupling beams,M5,0.943,,,0.943,Met
+Coupling beams,M5,0.943,0.24635,,0.943,Met
 Coupling beams,M6,0.9107,,,0.9107,Met
 Braces,M1,0.8061,0.11043,,0.8061,Met
 Braces,M3,0.7117,0.06138,,0.7117,Met
 Braces,M4,0.7343,,,0.7343,Met
-Braces,M5,0.6939,,,0.6939,Met
+Braces,M5,0.6939,0.02955,,0.6939,Met
 Braces,M6,0.7103,,,0.7103,Met
 Dampers,M2,,0.82374,,0.82374,Met

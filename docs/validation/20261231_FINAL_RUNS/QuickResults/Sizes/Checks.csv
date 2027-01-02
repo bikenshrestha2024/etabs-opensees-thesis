@@ -965,3 +965,27 @@ OutriggerBeamsT3_M3_Hector-Mine_YX_ULS_1,M3,Hector Mine,YX,1,Coupling beams,Rota
 OutriggerBeamsT3_M3_Hector-Mine_YX_ULS_1,M3,Hector Mine,YX,1,Braces,Shortening over the limit,brace_shortening,0.06138,13,1226
 OutriggerBeamsT3_M3_Hector-Mine_YX_ULS_1,M3,Hector Mine,YX,1,Braces,Extension over the limit,brace_extension,0.0,13,851
 OutriggerBeamsT3_M3_Hector-Mine_YX_ULS_1,M3,Hector Mine,YX,1,Storeys,Drift over 2.5 %,drift,0.24847,21,Y
+OutriggerBeamsT3_M5_Hector-Mine_YX_ULS_1,M5,Hector Mine,YX,1,Beams,Strain of the confined concrete,beam_core,0.22464,8,735
+OutriggerBeamsT3_M5_Hector-Mine_YX_ULS_1,M5,Hector Mine,YX,1,Beams,Shear and torsion over the real strength of the hoops,beam_shear_expected,0.5705,17,539
+OutriggerBeamsT3_M5_Hector-Mine_YX_ULS_1,M5,Hector Mine,YX,1,Columns,Strain of the confined concrete,column_core,0.14564,1,960
+OutriggerBeamsT3_M5_Hector-Mine_YX_ULS_1,M5,Hector Mine,YX,1,Columns,Bending in both directions with axial force over the confined strength,both_axes_use,0.4892,14,28
+OutriggerBeamsT3_M5_Hector-Mine_YX_ULS_1,M5,Hector Mine,YX,1,Columns,Axial force over 0.80 P0,axial_use,0.62873,4,1167
+OutriggerBeamsT3_M5_Hector-Mine_YX_ULS_1,M5,Hector Mine,YX,1,Columns,Shear over the real strength of the hoops,column_shear_expected,0.36769,14,28
+OutriggerBeamsT3_M5_Hector-Mine_YX_ULS_1,M5,Hector Mine,YX,1,Joints,Shear over the strength of the joint concrete and its hoops,joint_shear,0.34082,8,33 X
+OutriggerBeamsT3_M5_Hector-Mine_YX_ULS_1,M5,Hector Mine,YX,1,Shear walls,Strain of the confined wall ends,wall_core,0.21378,1,8922
+OutriggerBeamsT3_M5_Hector-Mine_YX_ULS_1,M5,Hector Mine,YX,1,Shear walls,Vertical concrete strain over 0.005,wall_aci_concrete,0.3508,1,8262
+OutriggerBeamsT3_M5_Hector-Mine_YX_ULS_1,M5,Hector Mine,YX,1,Shear walls,Vertical bar strain over 0.01,wall_aci_bars,0.17542,1,8912
+OutriggerBeamsT3_M5_Hector-Mine_YX_ULS_1,M5,Hector Mine,YX,1,Shear walls,"Shear of one pier, plate alone, with safety factors",wall_shear_pier,0.61035,25,"Y12_Z95.8-99.6_X6-12, plate alone"
+OutriggerBeamsT3_M5_Hector-Mine_YX_ULS_1,M5,Hector Mine,YX,1,Shear walls,Residual shear in RC and jamb links over the RC reference,wall_concrete_share,0.66993,5,X6_Z16-18.5_X6-8
+OutriggerBeamsT3_M5_Hector-Mine_YX_ULS_1,M5,Hector Mine,YX,1,Shear walls,"Shear of all walls of one direction, with safety factors",wall_shear_storey,0.49821,6,"All X walls, plate alone"
+OutriggerBeamsT3_M5_Hector-Mine_YX_ULS_1,M5,Hector Mine,YX,1,Shear walls,Shear of the whole wall over its expected strength,wall_shear_strength,0.42255,25,Y12_Z95.8-99.6_X6-12
+OutriggerBeamsT3_M5_Hector-Mine_YX_ULS_1,M5,Hector Mine,YX,1,Shear walls,Strain of the diagonal concrete over 0.0035,wall_shear_struts,0.48646,1,8912
+OutriggerBeamsT3_M5_Hector-Mine_YX_ULS_1,M5,Hector Mine,YX,1,Shear walls,Strain of the horizontal bars over yield,wall_shear_bars,0.02413,2,8598
+OutriggerBeamsT3_M5_Hector-Mine_YX_ULS_1,M5,Hector Mine,YX,1,Shear walls,Shear angle of the piers over 0.60 %,wall_shear_angle,0.06236,25,Y12_Z95.8-99.6_X6-12
+OutriggerBeamsT3_M5_Hector-Mine_YX_ULS_1,M5,Hector Mine,YX,1,Shear walls,Least horizontal steel over the steel in place,wall_bars,0.29842,6,X6_Z20-22.5_X6-8
+OutriggerBeamsT3_M5_Hector-Mine_YX_ULS_1,M5,Hector Mine,YX,1,Steel plates,Vertical strain over the wall limits,plate_strain,0.34571,1,X6_Z0-2.5_X10-14
+OutriggerBeamsT3_M5_Hector-Mine_YX_ULS_1,M5,Hector Mine,YX,1,Steel plates,"Shear, with safety factor",plate_shear,0.24391,2,X6_Z4-6.5_X10-14
+OutriggerBeamsT3_M5_Hector-Mine_YX_ULS_1,M5,Hector Mine,YX,1,Coupling beams,Rotation over the start of strength loss,coupling_turn,0.24635,4,844
+OutriggerBeamsT3_M5_Hector-Mine_YX_ULS_1,M5,Hector Mine,YX,1,Braces,Shortening over the limit,brace_shortening,0.02955,13,1226
+OutriggerBeamsT3_M5_Hector-Mine_YX_ULS_1,M5,Hector Mine,YX,1,Braces,Extension over the limit,brace_extension,0.0,25,1308
+OutriggerBeamsT3_M5_Hector-Mine_YX_ULS_1,M5,Hector Mine,YX,1,Storeys,Drift over 2.5 %,drift,0.22371,5,X

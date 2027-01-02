@@ -1,6 +1,6 @@
 # Results for the final sizes, M0 to M6
 
-**40 of 133 short runs are finished. All 40 intervals pass the project checks. Each governing ratio is inside its limit. Review references separately. A ratio of 1.00 is the limit.**
+**41 of 133 short runs are finished. All 41 intervals pass the project checks. Each governing ratio is inside its limit. Review references separately. A ratio of 1.00 is the limit.**
 
 ## Sizes and D/C ratios
 
@@ -59,6 +59,7 @@
 | M1 | Hector Mine | YX | 1 | latest | 10.0 | 355 | 406 | 0.55 | 0.62 | 68,849 | 65,324 | 0.69 | Shear walls: residual shear in RC and jamb links over the RC reference |
 | M2 | Hector Mine | YX | 1 | latest | 10.0 | 350 | 393 | 0.54 | 0.60 | 68,874 | 64,158 | 0.82 | Dampers: force over the rating, with margins |
 | M3 | Hector Mine | YX | 1 | latest | 10.0 | 356 | 405 | 0.55 | 0.62 | 67,997 | 65,718 | 0.69 | Shear walls: residual shear in RC and jamb links over the RC reference |
+| M5 | Hector Mine | YX | 1 | latest | 10.0 | 341 | 392 | 0.56 | 0.56 | 69,148 | 57,869 | 0.67 | Shear walls: residual shear in RC and jamb links over the RC reference |
 | M0 | Hector Mine | YX | 2 | latest | 5.0 | 209 | 420 | 0.24 | 0.52 | 37,373 | 38,838 | 0.55 | Beams: shear and torsion over the real strength of the hoops |
 
 ## Gravity, ESM and MRSM together
@@ -80,7 +81,7 @@
 | M6 | ULS | 2.33 | 30,468 | 28,597 | 2.5 | 0.67 | 1.15 | 523 | 818 | 0.54 | 0.69 | 413 | 531 | 0.98 | 0.58 | 0.90 | 0.90 | 0.91 | 0.71 | 0.46 |
 | M6 | SLS | 2.01 | 29,077 | 23,355 | 0.6 | 0.13 | 0.20 | 102 | 142 | 0.11 | 0.14 | 82 | 107 | — | — | — | — | — | — | 0.33 |
 
-## Members in the 40 finished runs
+## Members in the 41 finished runs
 
 **No listed governing ratio exceeds 1. Review the supplementary comparisons and missing evidence separately.**
 
