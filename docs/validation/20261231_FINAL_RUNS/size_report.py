@@ -33,8 +33,8 @@ SOURCES = (("NBC 105:2025 main code", "§5.5.3, p. 37", "Drift limits, 2.5 % at 
            ("ASCE 7-22", "Eq. 16.4-1, p. 190", "Load factors for force checks of nonlinear runs"), ("ANSI/AISC 342-22", "Table C3.4, pp. 38–39", "Shortening and extension of the braces"))
 NOTE = ("Every run names its bars. New runs have the continuous beam bars with a stirrup leg for each bar, earlier runs the set before. The sizes are the same. Gravity, ESM and MRSM belong to the new bars.",
         "Dampers take no force in ESM and MRSM, and the plates are not checked there.",
-        "The layouts have different finished runs. Compare them within one earthquake.",
-        "The runs are short intervals in one direction. They are sizing trials and no design approval.")
+        "Compare layouts only for the same motion, direction, interval and beam bars.",
+        "Keep means retain the trial size under the governing checks. Supplementary comparisons, detailing and full records remain open.")
 
 
 # --- tables ---
@@ -242,12 +242,13 @@ def damper_peaks(data):
 def by_method(data):
     """Highest D/C ratio of every member in gravity, ESM, MRSM and NLTHA, with the layouts they belong to."""
     out = []
-    for member in shown.FAMILIES:
+    for member, top, status, coverage, _ in shown._family_evidence(data):
         linear = {k: shown._worst(r for r in data["Methods"] if r["member"] == member and r["method"] == k) for k in ("Gravity", "ESM", "MRSM")}
-        run = shown._worst(c for c in data["Checks"] if shown.RECORDED.get(c["member"], c["member"]) == member)
-        if run or any(linear.values()):
-            found = {**linear, "NLTHA": run}
-            out.append(dict(member=shown.NAMES.get(member, member), where=", ".join(r["layout"] if r else "—" for r in found.values()), **{k: r and float(r["use"]) for k, r in found.items()}))
+        if status != "Absent" or any(linear.values()):
+            found = {**linear, "NLTHA": top if status in ("PASS", "FAIL") else None}
+            out.append(dict(member=shown.NAMES.get(member, member), status=status, coverage=coverage,
+                            where=", ".join(r["layout"] if r else "—" for r in found.values()),
+                            **{k: r and float(r["use"]) for k, r in found.items()}))
     return out
 
 
@@ -259,19 +260,24 @@ def tables(data):
     t, n, u = "@", "#,##0", "0.00"
     pair = lambda key, head, unit, form: [C(f"{key}_{a}_{unit}", f"{head} {a} ({'%' if unit == 'percent' else unit})", form) for a in "XY"]
     use = lambda k: C("use_" + k, k, u)
-    bars = {r["run"]: r.get("bars", "") for r in data["Response"]}
+    from components.ui import run_checks
+    identities = shown._unique_responses(data)
+    def checked_bars(row):
+        run = identities.get(row["run"])
+        return run["bars"] if run_checks._bars(run, row) != "—" else "—"
     made = (Table("Sizes", "Sizes and highest D/C ratios", (C("member", "Member", t), C("size", "Size", t), C("linear_use", "Gravity, ESM, MRSM", u), C("linear_layout", "In", t), C("nonlinear_use", "NLTHA", u), C("check", "Highest NLTHA check", t),
-                  C("run", "Run", t), C("storey", "Storey", t), C("decision", "Decision", t)), clean(data["Sizes"]), "1.00 is the limit. " + NOTE[0]),
+                  C("run", "Run", t), C("storey", "Storey", t), C("decision", "Decision", t)), clean(shown._sizes(data, shown.ALL)), NOTE[3]),
             Table("Response", "Top displacement, drift and base shear of every finished run", (C("layout", "Layout", t), C("event", "Earthquake", t), C("direction", "Way", t), C("part", "Part", t), C("start_s", "From (s)", u), C("length_s", "Length (s)", u),
                   *pair("top", "Top displacement", "mm", n), *pair("drift", "Largest drift", "percent", u), C("drift_X_storey", "Storey of drift X", "0"), C("drift_Y_storey", "Storey of drift Y", "0"), *pair("base_shear", "Base shear", "kN", n),
                   C("highest_use", "Highest D/C", "0.000"), C("highest_check", "Of", t), C("bars", "Bars", t)), clean(data["Response"]), "Drift limit 2.5 % at ULS, NBC 105:2025 main code §5.5.3, p. 37. " + NOTE[-1]),
             Table("Checks", "Governing checks in every finished run", (C("layout", "Layout", t), C("event", "Earthquake", t), C("direction", "Way", t), C("part", "Part", t), C("member", "Member", t), C("compared", "Compared with", t), C("use", "D/C", "0.00000"),
-                  C("storey", "Storey", t), C("place", "Element", t), C("bars", "Bars", t)), clean([dict(r, bars=bars.get(r["run"], "")) for r in data["Checks"]]), "1.00 is the limit. Confinement applies only to assigned regions. See References for supplementary comparisons."),
+                  C("storey", "Storey", t), C("place", "Element", t), C("bars", "Bars", t)), clean([dict(r, bars=checked_bars(r)) for r in data["Checks"]]), "1.00 is the limit. Confinement applies only to assigned regions. See References for supplementary comparisons."),
             Table("Gravity, ESM and MRSM", "Linear methods, M0 to M6", (C("layout", "Layout", t), C("state", "State", t), C("period_s", "First period (s)", u), *pair("base_shear", "Base shear", "kN", n), C("limit_percent", "Drift limit (%)", "0.0"),
                   *pair("ESM_drift", "ESM drift", "percent", u), *pair("MRSM_drift", "MRSM drift", "percent", u), *pair("ESM_top", "ESM top", "mm", n), *pair("MRSM_top", "MRSM top", "mm", n), *map(use, (*LINEAR, "Storeys"))), clean(data["Linear"]),
                   "Design movements with P-Delta. MRSM is scaled to the base shear of ESM. The last columns are D/C ratios."))
     by_name = {x.name: x for x in made}
-    by_name["By method"] = Table("By method", "Highest D/C ratio of each method, M0 to M6", (C("member", "Member", t), *(C(k, k, u) for k in ("Gravity", "ESM", "MRSM", "NLTHA")), C("where", "In (gravity, ESM, MRSM, NLTHA)", t)),
+    by_name["By method"] = Table("By method", "Highest D/C ratio of each method, M0 to M6", (C("member", "Member", t), *(C(k, k, "0.00000") for k in ("Gravity", "ESM", "MRSM", "NLTHA")), C("where", "In (gravity, ESM, MRSM, NLTHA)", t),
+                                 C("status", "NLTHA checks", t), C("coverage", "Applicable intervals", t)),
                                  by_method(data), f"Gravity, ESM and MRSM: {shown.DESIGN} NLTHA: {shown.REAL}")
     if data["Dampers"]:
         by_name["Damper results"] = Table("Damper results", "Force, stroke, speed and energy of the dampers in every finished run",
@@ -292,6 +298,7 @@ def tables(data):
 def office(source, target):
     """Excel and Word with the same tables and pictures. Gives both paths."""
     from components.nonlinear_time_history.run_report import _Book, _Word
+    from components.nonlinear_time_history.report_tables import Column as C, Table
     from components.ui import run_checks
 
     data = shown.read(source)
@@ -299,6 +306,7 @@ def office(source, target):
     refs = run_checks._references(data, run_checks._pages(Path(source)))
     covered = len({r["run"] for r in refs})
     above = [r for r in refs if r["Result"] == "Review >1"]
+    comparisons = list(run_checks.reference_summary(refs))
     note = (f"Reference pages matched {covered} of {len(data['Response'])} runs. "
             f"{len(above)} comparisons exceed 1. Missing pages stay open.")
     bars = {r["run"]: r.get("bars", "") for r in data["Response"]}
@@ -338,7 +346,7 @@ def office(source, target):
                 sheet.set_row(line, max(48, 15 * (2 + len(row["Code or source"] or "") // 65)))
                 for k, key in enumerate(fields):
                     if key == "D/C" and row["use"] >= 0:
-                        sheet.write_number(line, k, row["use"], self.style(num_format="0.00000"))
+                        sheet.write_number(line, k, row["use"], self.style(num_format="0.00000###"))
                     else:
                         flag = key == "Result" and row[key] in ("Review >1", "Open")
                         sheet.write_string(line, k, str(values[key] or "—"), self.style(text_wrap=True, bg_color="#FFEDC5" if flag else "#F0F6F8" if line % 2 else "#FFFFFF"))
@@ -366,6 +374,13 @@ def office(source, target):
     target.mkdir(parents=True, exist_ok=True)
     paths = [target / f"{shown.NAME}.{kind}" for kind in ("xlsx", "docx")]
     made = tables(data)
+    if comparisons:
+        made["Review by bars"] = Table("Review by bars", "Supplementary comparisons by beam reinforcement",
+            (C("bars", "Bars", "@"), C("member", "Member", "@"), C("check", "Comparison", "@"),
+             C("valid", "Valid", "0"), C("above", "Above 1", "0"), C("gaps", "Invalid", "0"),
+             C("use", "Highest ratio", "0.00000###"), C("location", "Layout and motion", "@"),
+             C("storey", "Storey", "@"), C("element", "Element", "@")), comparisons,
+            f"{covered} matching pages. Latest means new bars. Counts use unrounded ratios. Missing pages and absent hardware are excluded.")
     Book(paths[0], dict(tables=made, plan={}), drawn)
     w = _Word(dict(tables={}), drawn)
     w.doc.add_heading("Results for the final sizes, M0 to M6", 0)
@@ -380,8 +395,11 @@ def office(source, target):
     w.text("Gravity, ESM and MRSM. " + shown.DESIGN)
     w.text("NLTHA. " + shown.REAL)
     show = lambda v, form=".2f": "—" if v is None else format(v, form)
-    w.table("Highest D/C ratio of each method, M0 to M6", ("Member", "Gravity", "ESM", "MRSM", "NLTHA", "Layouts"), [(r["member"], *(show(r[k]) for k in ("Gravity", "ESM", "MRSM", "NLTHA")), r["where"]) for r in by_method(data)],
-            (1.6, .8, .8, .8, .8, 1.8), (0, 5))
+    w.table("Highest D/C ratio by method and coverage of the governing NLTHA checks",
+            ("Member", "Gravity", "ESM", "MRSM", "NLTHA", "Layouts", "NLTHA checks"),
+            [(r["member"], *(show(r[k], ".5f") for k in ("Gravity", "ESM", "MRSM", "NLTHA")),
+              r["where"], f"{r['status']} · {r['coverage']}") for r in made["By method"].rows],
+            (1.45, .85, .85, .85, .85, 1.5, 1.65), (0, 5, 6))
     w.heading("Drift, top displacement and base shear")
     rows = [(f"{r[0]} {r[1]} {r[2]}" + (f" part {r[3]}" if r[3] != "1" else "") + f" · {r[4]}", *r[5:12]) for r in shown.table(data, shown.VIEWS[1])[1]]
     w.table("Finished runs. The drift limit is 2.5 %", ("Run", "Top X (mm)", "Top Y (mm)", "Drift X (%)", "Drift Y (%)", "Shear X (kN)", "Shear Y (kN)", "Highest D/C"), rows, (2.2, .8, .8, .8, .8, .9, .9, .8), (0,))
@@ -407,15 +425,19 @@ def office(source, target):
                 [(f"{r['layout']} {r['event']} {r['direction']}", f"{r['storey']}, {r['along']}", show(r["force_kN"], ",.0f"), show(r["design_force_kN"], ",.0f"), show(r["force_use"]),
                   show(r["stroke_mm"], ".1f"), show(r["design_stroke_mm"], ".1f"), show(r["stroke_use"]), show(r["energy_kJ"], ",.0f")) for r in made["Damper results"].rows],
                 (1.7, .7, .7, .8, .6, .7, .8, .6, .7), (0, 1))
+    w.doc.add_page_break()
     w.heading("References above unity")
     w.text(note)
     w.text("These comparisons use different limits from the governing checks. Review load transfer, anchorage and restraint before accepting a size.")
-    worst = {}
-    for r in above:
-        worst.setdefault(r["key"], r)
-    w.table("Highest ratio for each flagged comparison", ("Comparison", "Layout and motion", "Bars", "Storey", "D/C"),
-            [(r["Check"], f"{r['Layout']} {r['Earthquake']} {r['Direction']} · {r['Part']}", bars[r["run"]], r["Storey"], r["D/C"]) for r in worst.values()],
-            (3.1, 1.9, .75, .65, .85), (0, 1, 2))
+    w.text("Latest means new beam bars. Counts use unrounded ratios and include only valid comparisons on matched pages. "
+           "The schedules cover different motions. A difference between peaks cannot isolate the effect of a bar change.")
+    w.table("Flagged comparisons by beam bars", ("Member and comparison", "Bars", "Above 1 / valid", "Highest ratio", "Layout and motion", "Storey"),
+            [(f"{r['member']} · {r['check']}", r["bars"], f"{r['above']} / {r['valid']}",
+              run_checks.reference_text(r["use"]), r["location"], str(r["storey"])) for r in comparisons if r["above"]],
+            (2.9, .75, .8, 1.1, 1.95, .65), (0, 1, 4))
+    w.text("Gross concrete wall comparisons exclude plate resistance. Verify how the wall transfers force to the plate. "
+           "Check brace restraint and receiver forces together. Compare coupling shear with rotation at the same member and time. "
+           "Plate interaction and strain maxima may come from different locations.")
     w.heading("Sources")
     w.table("Standards", ("Source", "Part", "Used for"), SOURCES, (1.6, 1.6, 2.6), (0, 1, 2))
     w.table("Clause of every check. A comparison is for information only", CLAUSES[:5], [tuple(r[k] for k in CLAUSE_KEYS[:5]) for r in check_sources.rows()], (.9, 1.5, .8, 1.7, 2.1), (0, 1, 2, 3, 4))

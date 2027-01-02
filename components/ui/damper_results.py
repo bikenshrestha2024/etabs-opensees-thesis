@@ -5,6 +5,7 @@ The table comes from ``Dampers.csv``, which the publisher renews after every fin
 """
 from __future__ import annotations
 
+from collections import Counter
 from pathlib import Path
 
 import numpy as np
@@ -15,34 +16,52 @@ from components.sections import damper_sizing as sizing
 from components.ui import size_results, table_filters
 
 FACTOR = sizing.PROPERTY_MARGIN * sizing.SPEED_SCENARIO ** .4              # 1.277: recorded force to design force
-MEANING = ("A damper has two separate limits, and both D/C ratios must stay below 1.00.   Force: the oil pressure must stay below the rated force of 3,000 kN.   "
-           "Stroke: the piston must not reach the end of its cylinder, ±125 mm.\n"
+MEANING = ("A damper has two separate limits. Both D/C ratios must be at most 1.00. Compare the design force with 3,000 kN.   "
+           "Terminal travel is a proxy for piston stroke, rated ±125 mm.\n"
            f"D/C = design value / rating. Design force = recorded force × {FACTOR:.3f} (damper 15 % stronger and 30 % faster). Design stroke = 1.3 × recorded stroke + 10 mm. "
            "The 1.3 comes from ASCE 7-22 §18.2.4.6, p. 207. The rating is a project assumption until a maker confirms it.")
 COLUMNS = {"Layout": 50, "Earthquake": 92, "Direction": 62, "Part": 36, "Bars": 54, "Storey": 48, "Along": 44, "Dampers": 58, "Recorded force (kN)": 122, "Design force (kN)": 110, "Rated force (kN)": 104,
            "Force D/C": 66, "Recorded stroke (mm)": 128, "Design stroke (mm)": 116, "Rated stroke (mm)": 110, "Stroke D/C": 70, "Speed (m/s)": 76, "Energy (MJ)": 78, "Share of input (%)": 112, "Result": 58}
-FILTERS = "Layout", "Earthquake", "Direction", "Bars", "Storey", "Along", "Result"
+FILTERS = "Layout", "Earthquake", "Direction", "Part", "Bars", "Storey", "Along", "Result"
 VIEWS = "Hysteresis curves of one damper", "Force, stroke and speed over time", "All dampers of this run", "M2, M4 and M6 in every earthquake"
 SHEET = 13.6, 4.3                                                             # inches
 BLUE, ORANGE, GREEN, INK, MUTED, RED = "#257de0", "#f47230", "#00b894", "#1d3a46", "#6b7f89", "#c92a2a"
 LAYOUTS = {"M2": BLUE, "M4": ORANGE, "M6": GREEN}
 
 
+def _ratio(value):
+    if value is None:
+        return "—"
+    return str(value) if value != 1 and round(value, 2) == 1 else f"{value:.2f}"
+
+
 def rows(data):
     """Lines of the table, the highest ratio first. [REF docs/source/components/ui/damper_results.py.md]"""
-    bars = {r["run"]: r.get("bars", "") for r in data.get("Response", ())}
+    sources = size_results._unique_responses(data)
+    group = lambda r: (r["run"], str(r["storey"]), r["along"])
+    copies = Counter(group(r) for r in data.get("Dampers", ()))
     out = []
     for r in data.get("Dampers", ()):
+        source = sources.get(r["run"], {})
+        bars = source.get("bars")
+        if (bars not in ("new", "earlier") or
+                any(str(source.get(k)) != str(r[k]) for k in ("layout", "event", "direction", "part"))):
+            bars = None
         v = {k: size_results.number(r.get(k)) for k in ("force_kN", "design_force_kN", "rated_force_kN", "force_use", "stroke_mm", "design_stroke_mm", "rated_stroke_mm", "stroke_use", "speed_m_s", "energy_kJ", "energy_share_percent")}
         show = lambda key, form, scale=1: "—" if v[key] is None else format(v[key] * scale, form)
+        for key in ("force_use", "stroke_use"):
+            if v[key] is not None and v[key] < 0:
+                v[key] = None
         known = [v[k] for k in ("force_use", "stroke_use")]
-        out.append({"run": r["run"], "use": max((u for u in known if u is not None), default=-1), "damper": r["force_damper"], "stroke damper": r["stroke_damper"],
-                    "Layout": r["layout"], "Earthquake": r["event"], "Direction": r["direction"], "Part": r["part"], "Bars": size_results.bar_name(bars.get(r["run"])),
+        highest = max((u for u in known if u is not None), default=-1)
+        missing = None in known or not bars or copies[group(r)] != 1
+        out.append({"raw": r, "run": r["run"], "use": highest, "damper": r["force_damper"], "stroke damper": r["stroke_damper"],
+                    "Layout": r["layout"], "Earthquake": r["event"], "Direction": r["direction"], "Part": r["part"], "Bars": size_results.bar_name(bars),
                     "Storey": r["storey"], "Along": r["along"], "Dampers": r["dampers"],
-                    "Recorded force (kN)": show("force_kN", ",.0f"), "Design force (kN)": show("design_force_kN", ",.0f"), "Rated force (kN)": show("rated_force_kN", ",.0f"), "Force D/C": show("force_use", ".2f"),
-                    "Recorded stroke (mm)": show("stroke_mm", ".1f"), "Design stroke (mm)": show("design_stroke_mm", ".1f"), "Rated stroke (mm)": show("rated_stroke_mm", ".0f"), "Stroke D/C": show("stroke_use", ".2f"),
+                    "Recorded force (kN)": show("force_kN", ",.0f"), "Design force (kN)": show("design_force_kN", ",.0f"), "Rated force (kN)": show("rated_force_kN", ",.0f"), "Force D/C": _ratio(v["force_use"]),
+                    "Recorded stroke (mm)": show("stroke_mm", ".1f"), "Design stroke (mm)": show("design_stroke_mm", ".1f"), "Rated stroke (mm)": show("rated_stroke_mm", ".0f"), "Stroke D/C": _ratio(v["stroke_use"]),
                     "Speed (m/s)": show("speed_m_s", ".3f"), "Energy (MJ)": show("energy_kJ", ".2f", 1e-3), "Share of input (%)": show("energy_share_percent", ".1f"),
-                    "Result": "Open" if None in known else "FAIL" if max(known) > 1 else "PASS"})
+                    "Result": "FAIL" if highest > 1 else "Open" if missing else "PASS"})
     return sorted(out, key=lambda r: -r["use"])
 
 
@@ -116,22 +135,28 @@ def _all(loops):
 def _compare(table):
     """Highest force and stroke ratio of each layout in every earthquake."""
     fig, axes = _panels(2)
-    sets = list(dict.fromkeys(f"{r['event']}\n{r['direction']}" for r in table))
+    label = lambda r: f"{r['event']}\n{r['direction']} · {r['part']}"
+    sets = list(dict.fromkeys(label(r) for r in table))
     for ax, (key, title) in zip(axes, (("force_use", "Force D/C, highest damper"), ("stroke_use", "Stroke D/C, highest damper"))):
         for k, (layout, colour) in enumerate(LAYOUTS.items()):
             values = {}
             for r in table:
                 if r["layout"] == layout:
-                    at = sets.index(f"{r['event']}\n{r['direction']}")
-                    values[at] = max(values.get(at, 0), float(r[key]))
+                    value = size_results.number(r.get(key))
+                    if value is None or value < 0:
+                        continue
+                    at = sets.index(label(r))
+                    values[at] = max(values.get(at, 0), value)
+            if not values:
+                continue
             ax.bar([at + .27 * (k - 1) for at in values], list(values.values()), width=.24, color=colour, label=layout)
             for at, v in values.items():
-                ax.text(at + .27 * (k - 1), v, f"{v:.2f}", ha="center", va="bottom", fontsize=7, color=INK)
+                ax.text(at + .27 * (k - 1), v, _ratio(v), ha="center", va="bottom", fontsize=7, color=INK)
         ax.axhline(1, color=RED, linestyle="--", linewidth=1.4, label="Limit 1.00")
         ax.set_xticks(range(len(sets)), sets, fontsize=7.5)
         ax.set_xlim(-.6, max(len(sets), 2) - .4)
-        _finish(ax, title, "Earthquake and direction", "D/C ratio", ncols=4, loc="upper center")
-        ax.set_ylim(0, 1.3)
+        _finish(ax, title, "Earthquake, direction and part", "D/C ratio", ncols=4, loc="upper center")
+        ax.set_ylim(0, max(1.3, 1.3 * max((p.get_height() for p in ax.patches), default=0)))
     return fig
 
 
@@ -196,8 +221,8 @@ class DamperResults:
     def open(self):
         """Read the table when the tab is seen, and again when a run was added. [REF docs/source/components/ui/damper_results.py.md]"""
         place = size_results.folder(self.outputs)
-        file = place / "Dampers.csv"
-        stamp = place, file.stat().st_mtime_ns if file.is_file() else 0
+        stamp = tuple((file, file.stat().st_mtime_ns if file.is_file() else 0)
+                      for file in (place / "Dampers.csv", place / "Response.csv"))
         if stamp != self.seen:
             self.seen, self.data = stamp, size_results.read(place)
             self.lines = rows(self.data)
@@ -210,6 +235,7 @@ class DamperResults:
 
     def fill(self):
         """Show the lines that fit the filters. [REF docs/source/components/ui/damper_results.py.md]"""
+        self._clear_plot()
         self.filters.offer(self.lines)
         self.shown = self.filters.keep(self.lines)
         self.grid.delete(*self.grid.get_children())
@@ -219,6 +245,18 @@ class DamperResults:
         self.count.configure(text=f"{len(self.shown)} lines from {len({r['run'] for r in self.shown})} runs, {over} over the limit")
         if self.shown:
             self.grid.selection_set("0")
+        else:
+            self.damper.set("")
+            self.note.configure(text="No dampers match the filters.")
+
+    def _clear_plot(self):
+        """Discard the previous chart and ignore any pending read for its selection."""
+        self.ticket += 1
+        if self.canvas:
+            self.canvas.get_tk_widget().destroy()
+        self.canvas = self.drawn = None
+        self.dampers.configure(values=(), state="disabled")
+        self.note.configure(text="")
 
     def _marked(self):
         picked = self.grid.selection()
@@ -238,10 +276,10 @@ class DamperResults:
 
     def show(self):
         """Draw the chosen view. The curves are read beside the form. [REF docs/source/components/ui/damper_results.py.md]"""
+        self._clear_plot()
         row = self._marked()
         if not row:
             return
-        self.ticket += 1
         if self.view.get() == VIEWS[3]:
             self.draw(None, row)
         elif row["run"] in self.held:
@@ -254,13 +292,14 @@ class DamperResults:
     def _wait(self, work, ticket, row):
         if ticket != self.ticket:
             return                                                            # another line was marked meanwhile
-        if work is None or work.done() and work.exception():
-            self.note.configure(text="The curves of this run are not on this computer. The table stays valid.")
-            return
-        if not work.done():
+        if work is not None and not work.done():
             self.box.after(100, self._wait, work, ticket, row)
             return
-        self.held = {row["run"]: work.result()}                               # one run at a time keeps the memory small
+        loops = work.result() if work is not None and not work.cancelled() and not work.exception() else None
+        if not loops or row["damper"] not in loops:
+            self.note.configure(text="Recorded curves unavailable for this selection. The table stays visible.")
+            return
+        self.held = {row["run"]: loops}                                       # one run at a time keeps the memory small
         self.draw(self.held[row["run"]], row)
 
     def draw(self, loops, row):
@@ -269,13 +308,14 @@ class DamperResults:
         from components.ui.member_details_tab import MemberDetails
 
         if loops:
-            self.dampers.configure(values=sorted(loops, key=int))
+            self.dampers.configure(values=sorted(loops, key=int), state="readonly")
             if self.damper.get() not in loops:
                 self.damper.set(row["damper"])
-        self.note.configure(text=f"{row['Layout']} {row['Earthquake']} {row['Direction']}, storey {row['Storey']}, dampers along {row['Along']}. Largest force in damper {row['damper']}, largest stroke in damper {row['stroke damper']}.")
-        made = figure(self.view.get(), self.data.get("Dampers", ()), loops, self.damper.get())
-        if self.canvas:
-            self.canvas.get_tk_widget().destroy()
+        if self.view.get() == VIEWS[3]:
+            self.note.configure(text="Highest ratios for the visible rows of each layout.")
+        else:
+            self.note.configure(text=f"{row['Layout']} {row['Earthquake']} {row['Direction']}, storey {row['Storey']}, dampers along {row['Along']}. Largest force in damper {row['damper']}, largest stroke in damper {row['stroke damper']}.")
+        made = figure(self.view.get(), [line["raw"] for line in self.shown], loops, self.damper.get())
         self.canvas = FigureCanvasTkAgg(made, master=self.low)
         widget = self.canvas.get_tk_widget()
         widget.configure(width=600, height=260)

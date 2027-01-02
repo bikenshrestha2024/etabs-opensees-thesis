@@ -1,5 +1,21 @@
 # Short nonlinear runs with the final sizes, M0 to M6
 
+## Review of 35 saved intervals on 2 January 2027
+
+The [850 governing checks](QuickResults/Sizes/Checks.csv) were within the project limits. Beams, columns, joints, walls, plates, coupling beams and drift had evidence for 35 of 35 intervals. Braces were present in 25 and dampers in 15. The highest ratio was 0.87665 for the M2 Kocaeli XY damper force, using the assumed rating. The [damper groups](QuickResults/Sizes/Dampers.csv) use separate force and travel limits. Device qualification remains open.
+
+**Overall acceptance remains open.** The [28 individual run pages](QuickResults/Runs/) contain 340 supplementary comparisons. Of these, 81 of 144 exceeded unity on the earlier reinforcement and 109 of 196 on the latest reinforcement. The other seven intervals have a [separate review](../20261231_REVIEW63/README.md). Their 170 governing checks already count toward 850. The earthquake selections differ between schedules, so counts alone cannot measure the effect of reinforcement.
+
+| Supplementary comparison | Peak ratio | Layout and motion | Storey | Review needed |
+| --- | ---: | --- | ---: | --- |
+| Wall shear against the RC reference | 2.28694 | M5 Chi-Chi XY | 2 | Trace shear across plate, concrete and jambs and verify transfer and anchorage |
+| Column axial reference | 1.63196 | M5 Northridge YX | 1 | Check column 1010 with simultaneous bending, confinement and restraint |
+| Plate interaction | 1.21644 | M5 Northridge XY | 1 | Compare with recorded strains and verify the assumed composite connection |
+| Brace compression and tension | 1.10608 and 1.02324 | M1 Northridge XY | 13 | Review brace 1238, its connections and force transfer to the receiver |
+| Coupling shear | 1.00004 | M5 Chi-Chi XY | 7 | Retain the excess for member 468 and verify diagonal force transfer |
+
+The peaks can occur at different times. The combined workbook lists the governing location for each schedule on **Review by bars**. No limit, force, size or material assignment changed in this review. Each layout has two Studio review files and a Revit IFC geometry export. Check the analysis files for confined frame cores and wall ends. The cover and wall webs use the unconfined model. The review files do not reproduce every nonlinear material or bar assignment.
+
 [Northridge review through M3 XY](Northridge_M3_review.md) records the 32-interval snapshot, including reinforcement differences and comparisons above unity.
 
 User requests of 31 December 2026 and 1 January 2027: run the nonlinear time history of all seven layouts with the final sizes, start with the earthquakes that have no finished run yet, finish YX and XY of one earthquake together, and use the newest bars in every new run. The intervals are the ones [already chosen for every record](../../source/components/nonlinear_time_history/peak_window.py.md).
@@ -27,6 +43,7 @@ The sizes are the same in all runs. The bars changed once, on 1 January 2027 at 
 
 | Runs | Beam bars | Column bars |
 | --- | --- | --- |
+| Original XY intervals of 31 December, M0 and M4 Loma Prieta, M2 Kocaeli, M1, M3, M5 and M6 Gorkha | [Earlier bars with four hoop legs at S13](../20261231_REVIEW63/README.md) | Earlier positions |
 | Chi-Chi YX in M0 to M6, Northridge YX in M0 to M4 | [Tables of 30 December](../20261230_FINAL_SIZES/Tables/) | Places of 30 December |
 | All others | [Continuous bars](../20261231_BEAM_BARS/README.md), a stirrup leg for every bar | Same bars, one bar or one pair in every stirrup corner |
 

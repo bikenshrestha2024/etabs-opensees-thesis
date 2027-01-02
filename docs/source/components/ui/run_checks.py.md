@@ -4,9 +4,9 @@
 
 The tab shows the checks of finished runs with the final sizes. **Show** chooses the group. The dampers have [their own tab](damper_results.py.md).
 
-Interaction means axial force and bending acting together in a column or wall. Joint means the block where a beam crosses a column, which is checked for shear. The text above the table says this with the highest values.
+Interaction means axial force and bending acting together in a column or wall. Joint means the block where a beam crosses a column, which is checked for shear. The text above the table uses the filtered rows and identifies missing evidence.
 
-Yellow rows named **Review >1** are comparisons and no failures. They stand below the deciding checks. In the group Interaction and joints they belong to the steel plate of the wall: above 1.00 the plate begins to yield, and then its strain decides.
+Yellow **Review >1** rows flag supplementary comparisons for review. The plate interaction comparison alone cannot establish yield or a pass. Read it with the recorded strain check. The form shows an exceeded limit or missing strain where applicable. Each reference page must match the saved run, motion, direction and part unambiguously.
 
 | Show | Checks |
 | --- | --- |

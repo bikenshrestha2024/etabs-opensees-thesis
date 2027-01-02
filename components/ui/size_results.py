@@ -31,8 +31,8 @@ RUNS = 133                                                                    # 
 VIEWS = ("Sizes and D/C ratios", "NLTHA: drift, displacement, base shear", "NLTHA: D/C ratio by layout", "Gravity, ESM and MRSM together", "NLTHA only", "Gravity only", "ESM only", "MRSM only")
 METHODS = {VIEWS[5]: "Gravity", VIEWS[6]: "ESM", VIEWS[7]: "MRSM"}
 DESIGN = "Design strength, concrete not confined: M45 with 0.67 × 45 / 1.5 = 20.1 MPa, bars with 0.87 × 550 = 478.5 MPa (IS 456:2000 §38.1, p. 69)."
-REAL = "Real strength, concrete confined by the hoops: 39.6 to 63.4 MPa inside the hoops, 36 MPa cylinder strength in the cover, bars with 550 MPa."
-STRENGTH = {VIEWS[0]: "Gravity, ESM and MRSM use the unconfined design strength, NLTHA the confined concrete and the real strength of the steel.", **dict.fromkeys(VIEWS[1:3] + VIEWS[4:5], REAL), **dict.fromkeys(VIEWS[3:4] + VIEWS[5:], DESIGN)}
+REAL = "NLTHA uses concrete confined in frame cores and wall ends. Cover and wall webs remain unconfined. See each run’s Concrete rows for recorded strengths."
+STRENGTH = {VIEWS[0]: "Gravity, ESM and MRSM use design strengths. " + REAL, **dict.fromkeys(VIEWS[1:3] + VIEWS[4:5], REAL), **dict.fromkeys(VIEWS[3:4] + VIEWS[5:], DESIGN)}
 ALL, EVERY = "Highest of all runs", "All"
 FAMILIES = "Beams", "Columns", "Joints", "Shear walls", "Steel plates", "Coupling beams", "Steel braces", "Dampers", "Storeys"
 RESPONSE = (("top", "mm", "Top storey displacement (mm)"), ("drift", "percent", "Largest storey drift (%)"), ("base_shear", "kN", "Largest base shear (MN)"))
@@ -43,11 +43,22 @@ PLAIN = {                                                                      #
     "column_core": "Concrete strain inside the hoops", "both_axes_use": "Bending in both directions with axial force", "axial_use": "Axial force",
     "column_shear_expected": "Shear against the hoops", "joint_shear": "Shear in the beam-column joint",
     "wall_core": "Concrete strain at the wall ends", "wall_aci_concrete": "Concrete strain, limit 0.005", "wall_aci_bars": "Strain of the vertical bars, limit 0.01",
-    "wall_shear_pier": "Shear of one pier on its steel plate", "wall_concrete_share": "Shear left for the wall concrete",
+    "wall_shear_pier": "Shear of one pier on its steel plate", "wall_concrete_share": "Residual shear in RC and jamb links",
     "wall_shear_storey": "Shear of all walls of one direction", "wall_shear_strength": "Shear of the whole wall against its real strength",
     "wall_shear_struts": "Strain of the diagonal concrete", "wall_shear_bars": "Strain of the horizontal bars", "wall_shear_angle": "Shear angle of a pier", "wall_bars": "Least horizontal bars",
     "plate_strain": "Strain of the steel plate", "plate_shear": "Shear of the steel plate", "coupling_turn": "Rotation", "drift": "Drift, limit 2.5 %",
     "brace_shortening": "Shortening", "brace_extension": "Extension", "damper_force": "Force against the rating", "damper_stroke": "Stroke against the rating",
+}
+FAMILY_CHECKS = {
+    "Beams": {"beam_core", "beam_shear_expected"},
+    "Columns": {"column_core", "both_axes_use", "axial_use", "column_shear_expected"},
+    "Joints": {"joint_shear"},
+    "Shear walls": {k for k in PLAIN if k.startswith("wall_")},
+    "Steel plates": {"plate_strain", "plate_shear"},
+    "Coupling beams": {"coupling_turn"},
+    "Steel braces": {"brace_shortening", "brace_extension"},
+    "Dampers": {"damper_force", "damper_stroke"},
+    "Storeys": {"drift"},
 }
 SHEET = 7.4, 7.2                                                               # inches of a drawing
 X, Y, INK, MUTED, RED = "#257de0", "#f47230", "#1d3a46", "#6b7f89", "#c92a2a"
@@ -118,17 +129,38 @@ def _ratio(row):
     return value if value is not None and value >= 0 else None
 
 
-def _complete_checks(run, checks):
+def _required(layout, member=None):
+    expected = set(PLAIN if member is None else FAMILY_CHECKS[member])
+    if layout in {"M0", "M2"}:
+        expected -= FAMILY_CHECKS["Steel braces"]
+    if layout not in {"M2", "M4", "M6"}:
+        expected -= FAMILY_CHECKS["Dampers"]
+    return expected
+
+
+def _complete_checks(run, checks, member=None):
     # The governing list is layout-specific. A missing device differs from
     # an installed device with a missing, duplicate or invalid check.
-    layout = run["layout"]
-    expected = set(PLAIN)
-    if layout in {"M0", "M2"}:
-        expected -= {"brace_shortening", "brace_extension"}
-    if layout not in {"M2", "M4", "M6"}:
-        expected -= {"damper_stroke", "damper_force"}
-    return (layout in LAYOUTS and len(checks) == len(expected) and {c.get("check") for c in checks} == expected
-            and all(_ratio(c) is not None and all(c.get(k) == run[k] for k in ("layout", "event", "direction", "part")) for c in checks))
+    expected = _required(run["layout"], member)
+    return (run["layout"] in LAYOUTS and run.get("bars") in ("earlier", "new")
+            and len(checks) == len(expected) and {c.get("check") for c in checks} == expected
+            and all(_ratio(c) is not None and all(c.get(k) == run[k] for k in ("run", "layout", "event", "direction", "part"))
+                    and c["check"] in FAMILY_CHECKS.get(RECORDED.get(c.get("member"), c.get("member")), ()) for c in checks))
+
+
+def _ambiguous(data):
+    """Repeated run IDs or intervals stay ambiguous after a filter hides one of the rows."""
+    rows = data.get("Response", ())
+    interval = lambda r: tuple(str(r.get(k) or "") for k in ("layout", "event", "direction", "part"))
+    names, intervals = Counter(r.get("run") for r in rows), Counter(map(interval, rows))
+    return set(data.get("_ambiguous_runs", ())) | {
+        r.get("run") for r in rows if not r.get("run") or names[r["run"]] != 1
+        or not all(interval(r)) or intervals[interval(r)] != 1}
+
+
+def _unique_responses(data):
+    ambiguous = _ambiguous(data)
+    return {r["run"]: r for r in data.get("Response", ()) if r.get("run") not in ambiguous}
 
 
 def _set(row):
@@ -170,8 +202,12 @@ def bar_name(text):
 
 def only(data, layout, bars=EVERY):
     """The tables with the rows of one layout and the runs with one bar set. [REF docs/source/components/ui/size_results.py.md]"""
+    if layout != EVERY or bars != EVERY:
+        data = dict(data, _ambiguous_runs=_ambiguous(data))
     if layout != EVERY:
-        data = dict(data, **{n: [r for r in data.get(n, ()) if r["layout"] == layout] for n in ("Response", "Checks", "Linear", "Methods", "Dampers")})
+        data = dict(data, **{n: [r for r in data.get(n, ()) if r["layout"] == layout] for n in ("Response", "Linear", "Methods", "Dampers")})
+        runs = {r["run"] for r in data["Response"]}
+        data["Checks"] = [c for c in data["Checks"] if c["layout"] == layout or c["run"] in runs]
     if bars != EVERY:
         kept = [r for r in data["Response"] if bar_name(r.get("bars")) == bars]
         runs = {r["run"] for r in kept}
@@ -184,7 +220,7 @@ def _sizes(data, earthquake):
     out = []
     selected = _chosen(data, earthquake)
     checks = _chosen(data, earthquake, "Checks")
-    complete_set = bool(selected) and all(r["result"] == "PASS" for r in by_run(dict(Response=selected, Checks=checks)))
+    complete_set = bool(selected) and all(r["result"] == "PASS" for r in by_run(dict(data, Response=selected, _ambiguous_runs=_ambiguous(data))))
     for r in data["Sizes"]:
         top = _worst(c for c in checks if RECORDED.get(c["member"], c["member"]) == r["member"])
         linear = max((number(row.get("use_" + r["member"])) or 0 for row in data["Linear"]), default=0)
@@ -222,18 +258,43 @@ def _method_rows(data, method):
     return out
 
 
-def _nonlinear_rows(data, earthquake):
-    """One line for each member with the highest ratio of the nonlinear runs alone."""
-    checks, runs = _chosen(data, earthquake, "Checks"), {r["run"]: r for r in data["Response"]}
-    size = {r["member"]: r["size"] for r in data["Sizes"]}
-    out = []
+def _family_evidence(data, earthquake=ALL, run=None):
+    """Yield a peak, verdict, coverage and bar set for each family across the selected intervals."""
+    selected = [r for r in _chosen(data, earthquake) if run is None or r["run"] == run] if "Response" in data else []
+    runs = {r["run"]: r for r in selected}
+    known, ambiguous = {r["run"] for r in data.get("Response", ())}, _ambiguous(data)
+    # Keep even a mislabelled direction under its run key so a filter cannot hide a duplicate.
+    checks = [c for c in data.get("Checks", ()) if c["run"] in runs or
+              (c["run"] not in known and (run is None or c["run"] == run) and earthquake in (ALL, _set(c), c["event"], c["direction"]))]
     for member in FAMILIES:
-        mine = [c for c in checks if RECORDED.get(c["member"], c["member"]) == member]
-        top = _worst(mine)
-        if top:
-            over = len({c["run"] for c in mine if (_ratio(c) or 0) > 1})
-            out.append((NAMES.get(member, member), size.get(member, ""), _show(top["use"], ".2f"), "FAIL" if over else "PASS", PLAIN.get(top["check"], top["compared"]), f"{top['layout']} {top['event']} {top['direction']}",
-                        bar_name(runs.get(top["run"], {}).get("bars")), top["storey"], f"{len({c['run'] for c in mine})} checked, {over} over", check_sources.short(top["check"]) if top["check"] in check_sources.SOURCES else ""))
+        required = {r["run"] for r in selected if _required(r["layout"], member) or r["layout"] not in LAYOUTS}
+        mine = [c for c in checks if RECORDED.get(c.get("member"), c.get("member")) == member or c.get("check") in FAMILY_CHECKS[member]]
+        high = _worst(mine)
+        over = {c["run"] for c in mine if (_ratio(c) or 0) > 1}
+        complete = sum(_complete_checks(runs[key], [c for c in mine if c["run"] == key], member) for key in required - ambiguous)
+        total = len(required | {c["run"] for c in mine})
+        status = "Not checked"
+        if over:
+            status = "FAIL"
+        elif total and complete == total:
+            status = "PASS"
+        elif not total and selected:
+            status = "Absent"
+        peak_run = runs.get(high["run"]) if high else None
+        bars = bar_name(peak_run.get("bars")) if peak_run and high["run"] not in ambiguous else "—"
+        yield member, high, status, f"{complete}/{total} checked, {len(over)} over" if total else "—", bars
+
+
+def _nonlinear_rows(data, earthquake, run=None):
+    """One line for each member with the highest ratio of the nonlinear runs alone."""
+    size = {r["member"]: r["size"] for r in data.get("Sizes", ())}
+    out = []
+    for member, top, status, coverage, bars in _family_evidence(data, earthquake, run):
+        row = top or {}
+        key = row.get("check")
+        out.append((NAMES.get(member, member), "—" if status == "Absent" else size.get(member, ""), _show(row.get("use"), ".2f"), status,
+                    PLAIN.get(key, row.get("compared", "—")), f"{top['layout']} {top['event']} {top['direction']}" if top else "—",
+                    bars, row.get("storey", "—"), coverage, check_sources.short(key) if key in check_sources.SOURCES else ""))
     return out
 
 
@@ -277,12 +338,12 @@ def _worst(rows):
 def by_run(data):
     """One line per finished run: PASS or FAIL, the highest use and its member. A failure comes first, then the newest earthquake. [REF docs/source/components/ui/size_results.py.md]"""
     order, found = sets(data), []
-    counts = Counter(r["run"] for r in data["Response"])
+    ambiguous = _ambiguous(data)
     for r in data["Response"]:
         checks = [c for c in data["Checks"] if c["run"] == r["run"]]
         top = _worst(checks)
         use = number(top["use"]) if top else None
-        status = "FAIL" if use is not None and use > 1 else "PASS" if counts[r["run"]] == 1 and _complete_checks(r, checks) else "Not checked"
+        status = "FAIL" if use is not None and use > 1 else "PASS" if r["run"] not in ambiguous and _complete_checks(r, checks) else "Not checked"
         found.append(dict(run=r["run"], layout=r["layout"], event=r["event"], direction=r["direction"], part=r["part"],
                           bars={"new": "latest"}.get(r.get("bars"), r.get("bars", "")), use=use, member=NAMES.get(top["member"], top["member"]) if top else "—",
                           storey=top["storey"] if top else "—", result=status))
@@ -304,11 +365,8 @@ def sentence(rows):
 
 
 def members_of(data, run):
-    """Member, highest use, PASS or FAIL, what is compared, the storey and the clause, for one run. [REF docs/source/components/ui/size_results.py.md]"""
-    rows = [r for r in data["Checks"] if r["run"] == run]
-    tops = [top for name in dict.fromkeys(r["member"] for r in rows) if (top := _worst(r for r in rows if r["member"] == name))]
-    return [(NAMES.get(r["member"], r["member"]), f"{number(r['use']):.2f}", "FAIL" if number(r["use"]) > 1 else "PASS", PLAIN.get(r["check"], r["compared"]), r["storey"],
-             check_sources.short(r["check"]) if r["check"] in check_sources.SOURCES else "") for r in tops]
+    """Peak, evidence status, comparison, storey and clause of each family. [REF docs/source/components/ui/size_results.py.md]"""
+    return [(r[0], r[2], r[3], r[4], r[7], r[9]) for r in _nonlinear_rows(data, ALL, run=run)]
 
 
 # --- drawings ---
@@ -388,7 +446,8 @@ def figure(data, view, earthquake=ALL):
     elif view == VIEWS[4]:
         ax = fig.subplots()
         ax.set_title("NLTHA only: highest D/C ratio of every member" + (", M0 to M6" if earthquake == ALL else f" · {earthquake}"), fontsize=10, fontweight="bold", loc="left", color=INK, pad=14)
-        _uses(ax, [dict(member=r[0], nonlinear_use=r[2]) for r in _nonlinear_rows(data, earthquake)], both=False)
+        _uses(ax, [dict(member=r[0] if r[3] == "PASS" else f"{r[0]} · {r[3]}", nonlinear_use=r[2])
+                   for r in _nonlinear_rows(data, earthquake)], both=False)
     elif view in METHODS:
         ax = fig.subplots()
         ax.set_title(f"{METHODS[view]} only: highest D/C ratio of every member", fontsize=10, fontweight="bold", loc="left", color=INK, pad=24)
@@ -425,7 +484,7 @@ def figure(data, view, earthquake=ALL):
 class SizeResults:
     """Choices, one table and one drawing. [REF docs/source/components/ui/size_results.py.md]"""
 
-    WIDE = {"Size": 392, "Highest NLTHA check": 330, "Of": 380, "Compared with": 300, "Run": 130, "Member": 132, "Decision": 66, "Value": 84, "Place": 300, "Load case": 300, "Code or source": 380, "Runs": 128}
+    WIDE = {"Size": 392, "Highest NLTHA check": 330, "Of": 380, "Compared with": 300, "Run": 130, "Member": 132, "Decision": 90, "Result": 103, "Value": 84, "Place": 300, "Load case": 300, "Code or source": 380, "Runs": 168}
 
     def __init__(self, book, outputs):
         import tkinter as tk
@@ -463,6 +522,7 @@ class SizeResults:
         self.grid.pack(fill="both", expand=True)
         self.grid.tag_configure("odd", background="#edf5f8")
         self.grid.tag_configure("over", background="#ffe3e3")
+        self.grid.tag_configure("open", background="#fff0cc")
         box.bind("<Map>", lambda e: self.open())
 
     def open(self):
@@ -519,7 +579,12 @@ class SizeResults:
             self.grid.column(head, width=width, minwidth=width, anchor="w" if words else "center", stretch=False)
         for k, row in enumerate(rows):
             row = [str(v).replace(" in storeys ", " in S") for v in row]
-            key = self.grid.insert("", "end", values=row, tags=("over",) if any(str(v).startswith("Over") for v in row) else ("odd",) if k % 2 else ())
+            tags = ("odd",) if k % 2 else ()
+            if "FAIL" in row or any(v.startswith("Over") for v in row):
+                tags = ("over",)
+            elif "Not checked" in row or "Review" in row:
+                tags = ("open",)
+            key = self.grid.insert("", "end", values=row, tags=tags)
             self.names[key] = found.get(tuple(row[:4])) if view == VIEWS[1] else found.get(row[6]) if view == VIEWS[0] else found.get(row[5]) if view == VIEWS[4] else None
         if rows:
             self.grid.selection_set(self.grid.get_children()[0])

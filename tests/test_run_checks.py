@@ -38,6 +38,7 @@ def test_only_a_unique_matching_response_identifies_the_bars():
         ([second], "—"),
         ([second, first, first], "—"),
         ([second, first, dict(first, bars="new")], "—"),
+        ([second, first, dict(first, run="repeat")], "—"),
         ([second, dict(first, part="2")], "—"),
         ([second, dict(first, bars="")], "—"),
     ):
@@ -76,6 +77,9 @@ def test_reference_is_matched_to_the_interval_and_shown_once(tmp_path):
     table.write_text(text)
     refs = run_checks._references(data, tmp_path)
     assert [r["key"] for r in refs] == ["brace_compression", "plate_use"]
+    for extra in (check, dict(check, use="0.9")):
+        assert not run_checks._references(dict(data, Checks=[extra, check]), tmp_path)
+    assert not run_checks._references(dict(data, Checks=[dict(check, layout="M4")]), tmp_path)
     assert all(r["Bars"] == "latest" for r in refs)
     assert not run_checks._references(dict(Checks=[check]), tmp_path)
     assert not run_checks._references(dict(data, Response=[response, response]), tmp_path)
@@ -158,5 +162,73 @@ def test_deciding_checks_stand_before_comparisons_and_the_words_explain_them():
     shown = run_checks.group([plate, *rows], "Interaction and joints")
     assert [r["key"] for r in shown] == ["joint_shear", "plate_strain", "plate_use"]
     text = run_checks.explain("Interaction and joints", shown)
-    assert all(words in text for words in ("axial force and bending at the same time", "where a beam crosses a column", "highest 0.47", "no failure", "begins to yield", "highest 0.41 of its limit", "1 yellow row"))
+    assert all(words in text for words in ("axial force and bending", "where a beam crosses a column", "0.47", "0.41", "1 plate reference"))
+    assert "begins to yield" not in text and "no failure" not in text
     assert run_checks.explain("All members", shown) == ""
+
+
+def test_filtered_evidence_cannot_clear_a_missing_or_failed_strain(place):
+    try:
+        root = tk.Tk()
+    except tk.TclError:
+        pytest.skip("No Tk display")
+    try:
+        root.withdraw()
+        tab = run_checks.RunChecks(ttk.Notebook(root), place, "Interaction and joints")
+        tab.open()
+        plate = dict(tab.rows[0], key="plate_use", Result="Review >1", reference=True, use=1.2)
+        tab.rows += [plate, dict(plate, reference=False, key="plate_strain", Result="FAIL", use=1.03)]
+        tab.fill()
+        assert "1.03" in tab.words.cget("text") and "FAIL" in tab.words.cget("text")
+        tab.filters.choose(Result="Review >1")
+        words = tab.words.cget("text")
+        assert "1 plate reference" in words and "no strain" in words.lower()
+        assert "passes" not in words.lower() and "1.03" not in words
+        tab.filters.clear()
+        tab.filters.choose(Layout="M1")
+        assert "1 plate reference" not in tab.words.cget("text")
+    finally:
+        root.destroy()
+
+
+def test_reference_summary_separates_bar_sets_and_unrounded_ratios():
+    common = dict(key="brace_tension", Member="Braces", Check="Tension", Layout="M5",
+                  Earthquake="Kobe", Direction="XY", Part="2", Storey="13", Element="B1")
+    data = [dict(common, run="a", Bars="earlier", use=1.0),
+            dict(common, run="b", Bars="latest", use=1.0000003),
+            dict(common, run="c", Bars="latest", use=-1)]
+    peaks = {r["bars"]: r for r in run_checks.reference_summary(data)}
+    assert peaks["earlier"]["above"] == 0
+    assert peaks["latest"]["above"] == peaks["latest"]["valid"] == peaks["latest"]["gaps"] == 1
+    assert peaks["latest"]["use"] == 1.0000003
+    assert "part 2" in peaks["latest"]["location"]
+
+
+def test_report_groups_references_and_holds_an_incomplete_family_open(tmp_path, monkeypatch):
+    from pathlib import Path
+    from docx import Document
+    from openpyxl import load_workbook
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "docs/validation/20261231_FINAL_RUNS"))
+    import size_report
+
+    data = size_results.read(size_results.FOLDER)
+    check = next(c for c in data["Checks"] if c["check"] == "damper_stroke")
+    data["Checks"].remove(check)
+    row = next(r for r in size_report.by_method(data) if r["member"] == "Dampers")
+    assert row["NLTHA"] is None and row["status"] == "Not checked"
+    assert next(r for r in size_report.tables(data)["Sizes"].rows if r["member"] == "Dampers")["decision"] == "Review"
+    excel, word = size_report.office(size_results.FOLDER, tmp_path)
+    wb = load_workbook(excel, read_only=True)
+    try:
+        rows = list(wb["Review by bars"].iter_rows(min_row=5, values_only=True))
+        details = list(wb["References"].iter_rows(min_row=5, values_only=True))
+        assert {r[0] for r in rows} == {"earlier", "latest"}
+        assert sum(r[3] + r[5] for r in rows) == len(details)
+        assert sum(r[4] for r in rows) == sum(r[8] == "Review >1" for r in details)
+        plate = max((r for r in rows if r[0] == "latest" and r[1] == "Steel plates"), key=lambda r: r[6])
+        assert plate[6] > 1
+    finally:
+        wb.close()
+    words = " ".join(c.text for t in Document(word).tables for row in t.rows for c in row.cells)
+    assert plate[7] in words and run_checks.reference_text(plate[6]) in words

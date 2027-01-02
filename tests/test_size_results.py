@@ -55,6 +55,10 @@ def _row(layout, event, direction, highest, bars="earlier"):
     return dict(run=f"{layout} {event} {direction}", layout=layout, event=event, direction=direction, part="1", bars=bars, highest_use=highest)
 
 
+def _family(key):
+    return next(member for member, required in sizes.FAMILY_CHECKS.items() if key in required)
+
+
 def test_each_run_has_one_line_that_says_pass_or_fail():
     data = {"Response": [_row("M1", "Kobe", "YX", ".7"), _row("M0", "Kobe", "YX", ".5"), _row("M0", "Landers", "XY", "1.02", "new"), _row("M1", "Landers", "XY", "")],
             "Checks": [check("Beams", ".5", "M0 Kobe YX"), check("Columns", ".7", "M1 Kobe YX", storey="2"), check("Beams", ".6", "M1 Kobe YX"),
@@ -68,7 +72,7 @@ def test_each_run_has_one_line_that_says_pass_or_fail():
             if row["run"] == run:
                 row["check"] = primary if row["member"] == "Columns" or layout == "M0" else "beam_core"
                 expected.remove(row["check"])
-        data["Checks"].extend(check("Beams", ".1", run, check=key) for key in sorted(expected))
+        data["Checks"].extend(check(_family(key), ".1", run, check=key) for key in sorted(expected))
     rows = sizes.by_run(data)
     assert [(r["run"], r["result"]) for r in rows] == [                       # a failure first, then the newest earthquake, M0 to M6 in each
         ("M0 Landers XY", "FAIL"), ("M1 Landers XY", "Not checked"), ("M0 Kobe YX", "PASS"), ("M1 Kobe YX", "PASS")]
@@ -83,7 +87,7 @@ def test_each_run_has_one_line_that_says_pass_or_fail():
 @pytest.mark.parametrize("problem", ["missing", "repeat", "mismatch", "NaN", "inf", "-0.4"])
 def test_bad_evidence_never_earns_a_pass(problem):
     response = _row("M6", "Kobe", "YX", ".7")
-    data = {"Response": [response], "Checks": [check("Beams", ".7", "M6 Kobe YX", check=k) for k in sizes.PLAIN]}
+    data = {"Response": [response], "Checks": [check(_family(k), ".7", "M6 Kobe YX", check=k) for k in sizes.PLAIN]}
     assert sizes.by_run(data)[0]["result"] == "PASS"
     assert all(r["result"] == "Not checked" for r in sizes.by_run(dict(data, Response=[response, response])))
     records = data["Checks"]
@@ -101,12 +105,14 @@ def test_bad_evidence_never_earns_a_pass(problem):
 
 
 def test_the_members_of_one_run_show_their_highest_check_in_plain_words():
-    data = {"Checks": [check("Beams", ".4", check="beam_core", compared="Strain of the confined concrete"), check("Beams", ".7", check="beam_shear_expected", storey="22"),
+    data = {"Response": [_row("M1", "Gorkha", "XY", ".7"), _row("M2", "Gorkha", "XY", "1.9")],
+            "Checks": [check("Beams", ".4", check="beam_core", compared="Strain of the confined concrete"), check("Beams", ".7", check="beam_shear_expected", storey="22"),
                        check("Storeys", ".3", check="drift"), check("Beams", "1.9", "M2 Gorkha XY")]}
-    assert sizes.members_of(data, "M1 Gorkha XY") == [
+    first = sizes.members_of(data, "M1 Gorkha XY")
+    assert [r for r in first if r[2] == "PASS"] == [
         ("Beams", "0.70", "PASS", "Shear and twist against the stirrups", "22", "ACI 318-25 §A.11.3.2, p. 630, and §18.6.5.2, p. 333"),
         ("Storey drift", "0.30", "PASS", "Drift, limit 2.5 %", "13", "NBC 105:2025 main code §5.5.3, p. 37")]
-    assert sizes.members_of(data, "M2 Gorkha XY") == [("Beams", "1.90", "FAIL", "Shear", "13", "")]
+    assert [r for r in sizes.members_of(data, "M2 Gorkha XY") if r[2] == "FAIL"] == [("Beams", "1.90", "FAIL", "Shear", "13", "")]
 
 
 def test_the_published_runs_all_pass_and_every_check_has_plain_words():
@@ -355,3 +361,87 @@ def test_the_picture_by_layout_names_every_check_in_full():
     names = [t.get_text() for t in sizes.figure(data, sizes.VIEWS[2]).axes[0].get_yticklabels()]
     assert names and not any("…" in n for n in names) and "Shear walls: shear of all walls of one direction" in names
     assert len(names) == len(set(names)) == len({(r["member"], r["check"]) for r in data["Checks"]})
+
+
+def _damped_interval():
+    run = _row("M2", "Kobe", "XY", ".8", "new")
+    checks = [check("Dampers", ".8", run["run"], check=k) for k in ("damper_force", "damper_stroke")]
+    checks += [check("Beams", ".6", run["run"], check=k) for k in ("beam_core", "beam_shear_expected")]
+    return dict(Response=[run], Checks=checks, Sizes=[])
+
+
+def _nltha_verdicts(data, earthquake=sizes.ALL):
+    return {r[0]: r[3] for r in sizes.table(data, sizes.VIEWS[4], earthquake)[1]}
+
+
+@pytest.mark.parametrize("problem", ["missing", "duplicate", "invalid", "direction", "member", "ambiguous", "no checks"])
+def test_nltha_member_and_detail_need_every_applicable_check(problem):
+    data = _damped_interval()
+    run, rows = data["Response"][0], data["Checks"]
+    assert _nltha_verdicts(data)["Dampers"] == "PASS"
+    if problem == "missing":
+        rows.pop(1)
+    elif problem == "duplicate":
+        rows.append(dict(rows[1]))
+    elif problem == "direction":
+        rows[1]["direction"] = "YX"
+    elif problem == "member":
+        rows[1]["member"] = "Columns"
+    elif problem == "invalid":
+        rows[1]["use"] = "NaN"
+    elif problem == "ambiguous":
+        data["Response"].append(dict(run, bars="earlier"))
+    else:
+        del rows[:2]
+    verdicts = _nltha_verdicts(data, "Kobe XY")
+    assert verdicts["Dampers"] == "Not checked"
+    if problem != "ambiguous":
+        assert verdicts["Beams"] == "PASS"
+    assert {r[0]: r[2] for r in sizes.members_of(data, run["run"])}["Dampers"] == "Not checked"
+
+
+def test_a_valid_excess_takes_precedence_and_inapplicable_devices_are_absent():
+    data = _damped_interval()
+    data["Checks"].pop(1)
+    data["Checks"][0]["use"] = "1.00001"
+    assert _nltha_verdicts(data)["Dampers"] == "FAIL"
+    assert _nltha_verdicts(data)["Steel braces"] == "Absent"
+    assert {r[0]: r[2] for r in sizes.members_of(data, "M2 Kobe XY")}["Dampers"] == "FAIL"
+    data["Response"] = [_row("M0", "Kobe", "XY", ".7")]
+    data["Checks"] = []
+    assert _nltha_verdicts(data)["Dampers"] == "Absent"
+    assert _nltha_verdicts(data)["Beams"] == "Not checked"
+
+
+def test_a_complete_run_cannot_hide_another_run_missing_its_damper_rows():
+    data = _damped_interval()
+    data["Response"].extend([_row("M4", "Gorkha", "YX", ".7"), _row("M0", "Kobe", "XY", ".6")])
+    assert _nltha_verdicts(data)["Dampers"] == "Not checked"
+    assert _nltha_verdicts(data, "Kobe")["Dampers"] == "PASS"
+    assert _nltha_verdicts(data, "Gorkha YX")["Dampers"] == "Not checked"
+
+
+def test_strength_caption_points_to_each_runs_own_cores():
+    for view in (sizes.VIEWS[1], sizes.VIEWS[2], sizes.VIEWS[4]):
+        caption = sizes.STRENGTH[view]
+        assert "39.6" not in caption and "63.4" not in caption
+        assert "wall webs" in caption and "unconfined" in caption and "run" in caption
+
+
+def test_misfiled_member_cannot_pass_the_run_summary():
+    data = sizes.only(sizes.read(sizes.FOLDER), "M2")
+    run = data["Response"][0]["run"]
+    next(r for r in data["Checks"] if r["run"] == run and r["check"] == "damper_stroke")["member"] = "Columns"
+    assert next(r for r in sizes.by_run(data) if r["run"] == run)["result"] == "Not checked"
+    assert _nltha_verdicts(data)["Dampers"] == "Not checked"
+
+
+def test_filtering_bars_does_not_resolve_ambiguous_evidence():
+    data = _damped_interval()
+    data["Response"].append(dict(data["Response"][0], bars="earlier"))
+    assert _nltha_verdicts(sizes.only(data, sizes.EVERY, "latest"))["Dampers"] == "Not checked"
+
+
+def test_check_families_cover_the_governing_list_exactly_once():
+    assert tuple(sizes.FAMILY_CHECKS) == sizes.FAMILIES
+    assert sorted(key for family in sizes.FAMILY_CHECKS.values() for key in family) == sorted(sizes.PLAIN)
