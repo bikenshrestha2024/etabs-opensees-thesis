@@ -1,0 +1,49 @@
+{
+ "edition": 2,
+ "record_s": 45.29,
+ "layout": "M3",
+ "event": "Hector Mine",
+ "direction": "YX",
+ "part": 2,
+ "full_record": false,
+ "start_s": 27.87,
+ "length_s": 5.0,
+ "accepted_steps": 2001,
+ "damping_percent": 2.5,
+ "model_sha256": "ce2afbc283cdc9154b01a2d623a376ba045d38932f15d34008ac0e106a83d939",
+ "highest_use": 0.5624,
+ "highest_check": "wall_shear_pier",
+ "above": [],
+ "top_X_mm": 178.4,
+ "top_X_at_s": 4.462,
+ "drift_X_percent": 0.2174,
+ "base_shear_X_kN": 36560,
+ "top_Y_mm": 380.6,
+ "top_Y_at_s": 3.402,
+ "drift_Y_percent": 0.4792,
+ "base_shear_Y_kN": 37476,
+ "wall_storey_use": 0.484,
+ "wall_pier_use": 0.562,
+ "coupling_rotation_rad": 0.00016,
+ "members": "All deciding checks inside their limits",
+ "archive": {
+  "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/final_M3_Hector-Mine_YX_2.zip",
+  "sha256": "7d2196c4f47a55218c56d5f9041507bc55bec556c6a8f376504a345f3ad70a08",
+  "bytes": 141175890
+ },
+ "reports": [
+  {
+   "kind": "Excel workbook",
+   "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/Final_039_M3_Hector_Mine_YX_2_Results_929447.xlsx",
+   "sha256": "9294474a0a233fbc34ec3b69ec8de78f31c9e9873652b8d1aa5ea1324eb8d273",
+   "bytes": 7522817
+  },
+  {
+   "kind": "Word report",
+   "url": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/Final_039_M3_Hector_Mine_YX_2_Results_5a3d6d.docx",
+   "sha256": "5a3d6d452088320833bff83ff47f7f81bd433f6a4971de7e0a47b2bfebdc67ec",
+   "bytes": 3037873
+  }
+ ],
+ "highest_name": "Shear walls: shear of one pier, plate alone, with safety factors"
+}

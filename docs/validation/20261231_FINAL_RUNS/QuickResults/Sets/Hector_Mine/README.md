@@ -1,6 +1,6 @@
 # Hector Mine: M0 to M6 side by side
 
-**9 of 28 runs of this set are finished. Still to come: M6 YX part 1, M3 YX part 2, M4 YX part 2, M5 YX part 2, M6 YX part 2, M0 XY part 1, M1 XY part 1, M2 XY part 1, M3 XY part 1, M4 XY part 1, M5 XY part 1, M6 XY part 1, M0 XY part 2, M1 XY part 2, M2 XY part 2, M3 XY part 2, M4 XY part 2, M5 XY part 2, M6 XY part 2.** Every deciding check of the finished nonlinear runs is met.
+**10 of 28 runs of this set are finished. Still to come: M6 YX part 1, M4 YX part 2, M5 YX part 2, M6 YX part 2, M0 XY part 1, M1 XY part 1, M2 XY part 1, M3 XY part 1, M4 XY part 1, M5 XY part 1, M6 XY part 1, M0 XY part 2, M1 XY part 2, M2 XY part 2, M3 XY part 2, M4 XY part 2, M5 XY part 2, M6 XY part 2.** Every deciding check of the finished nonlinear runs is met.
 
 These are short sizing trials and no full records of NBC 105:2025 main code §9.3, printed pp. 45–48. It is a research result and no design approval.
 
@@ -31,7 +31,7 @@ The layout opens the page of the run with its curves, Excel workbook and Word re
 | [M0](../../Runs/036_M0_Hector_Mine_YX_2/README.md) | YX | Finished | 209 | 420 | 0.24 | 0.52 | 37,373 | 38,838 | 0.55 | Beams: shear and torsion over the real strength of the hoops | Met |
 | [M1](../../Runs/037_M1_Hector_Mine_YX_2/README.md) | YX | Finished | 190 | 393 | 0.23 | 0.49 | 37,153 | 37,528 | 0.57 | Columns: axial force over 0.80 P0 | Met |
 | [M2](../../Runs/038_M2_Hector_Mine_YX_2/README.md) | YX | Finished | 200 | 403 | 0.24 | 0.50 | 36,718 | 37,674 | 0.56 | Dampers: force over the rating, with margins | Met |
-| M3 | YX | Waiting |  |  |  |  |  |  |  |  |  |
+| [M3](../../Runs/039_M3_Hector_Mine_YX_2/README.md) | YX | Finished | 178 | 381 | 0.22 | 0.48 | 36,560 | 37,476 | 0.56 | Shear walls: shear of one pier, plate alone, with safety factors | Met |
 | M4 | YX | Waiting |  |  |  |  |  |  |  |  |  |
 | M5 | YX | Waiting |  |  |  |  |  |  |  |  |  |
 | M6 | YX | Waiting |  |  |  |  |  |  |  |  |  |
@@ -132,7 +132,7 @@ Use is demand divided by strength or limit. The linear checks compare factored f
 | Walls | Strain of the horizontal bars | 0.03 | 0.02 | 0.02 | 0.03 | 0.02 | 0.02 |  | 0.03 | M0 YX part 1, storey 6, 7876 | Decides | Yield strain of the bars. Deformation check of NBC 105:2025 §9.3.3.2, p. 48 |
 | Walls | Strain of the diagonal concrete | 0.46 | 0.48 | 0.46 | 0.49 | 0.48 | 0.49 |  | 0.49 | M5 YX part 1, storey 1, 8912 | Decides | 0.0035, IS 456:2000 §38.1(b). Deformation check of NBC 105:2025 §9.3.3.2, p. 48 |
 | Walls | Shear angle of the piers | 0.07 | 0.07 | 0.07 | 0.07 | 0.07 | 0.06 |  | 0.07 | M0 YX part 1, storey 6, X6_Z20-22.5_X6-8 | Decides | 0.60%, FEMA 356 Table 6-19, p. 6-52, life safety. Deformation check of NBC 105:2025 §9.3.3.2, p. 48 |
-| Walls | Shear of the whole wall against its expected strength | 0.36 | 0.38 | 0.36 | 0.38 | 0.36 | 0.42 |  | 0.42 | M5 YX part 1, storey 25, Y12_Z95.8-99.6_X6-12 | Decides | PEER 2017/06 Eq. 4-2, p. 4-29, for walls with small bending strains |
+| Walls | Shear of the whole wall against its expected strength | 0.36 | 0.38 | 0.36 | 0.39 | 0.36 | 0.42 |  | 0.42 | M5 YX part 1, storey 25, Y12_Z95.8-99.6_X6-12 | Decides | PEER 2017/06 Eq. 4-2, p. 4-29, for walls with small bending strains |
 | Walls | Shear of all walls of one direction | 0.48 | 0.48 | 0.48 | 0.49 | 0.48 | 0.50 |  | 0.50 | M5 YX part 1, storey 6, All X walls, plate alone | Decides | ACI 318-25 §A.11.3.2.1, p. 630, with ASCE 7-22 Eq. 16.4-1, p. 190. Project rule for the wall shear of nonlinear runs. The reinforced concrete alone or its steel plate alone, ANSI/AISC 341-22 Eq. H6-1, p. 9.1-126, never both added |
 | Walls | Shear of a single pier | 0.55 | 0.55 | 0.55 | 0.63 | 0.54 | 0.61 |  | 0.63 | M3 YX part 1, storey 13, X12_Z48-50.3_X10-14, plate alone | Decides | ACI 318-25 §A.11.3.2.1, p. 630, with ASCE 7-22 Eq. 16.4-1, p. 190. Project rule for the wall shear of nonlinear runs. The reinforced concrete alone or its steel plate alone, ANSI/AISC 341-22 Eq. H6-1, p. 9.1-126, never both added |
 | Walls | Shear of all walls of one direction, as if they had no plate | 1.74 | 1.75 | 1.73 | 1.76 | 1.75 | 1.78 |  | 1.78 | M5 YX part 1, storey 2, All X walls | Informs only | ACI 318-25 §A.11.3.2.1, p. 630, with ASCE 7-22 Eq. 16.4-1, p. 190. Shows what the plate is needed for |
