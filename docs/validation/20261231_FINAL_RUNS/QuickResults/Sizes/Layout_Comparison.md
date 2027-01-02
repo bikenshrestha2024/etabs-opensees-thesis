@@ -270,7 +270,128 @@ Linear runs omit damper force and retain host weight. Small differences between 
 
 ## Independent checks
 
-Independent review unavailable. Check the publication files (ValueError).
+6 common windows from 3 earthquakes. 1,430 project checks include 96 later than the 55-window replay. Later rows use published summaries. Interaction surfaces and full-record qualification remain open.
+
+Read each row from reference to target. Negative changes mean lower peaks. Use the larger X or Y peak per window, then average the paired percentage changes. Floor twist is the largest absolute rotation.
+M0 retains the plated core and frame. M1, M3 and M5 use braces. M2, M4 and M6 substitute 20, 20 and 40 devices at matching positions. M4 retains 36 braces and M6 retains 72.
+Equal earthquake weights average the windows within each event first. The scores below average percentage changes across goal groups. A dash keeps all goals. The gap is in percentage points. Preferences depend on the selected goals.
+Morales-Beltrán et al., Tables 8–10, report lower normalized drift (1.62 to 1.46) and higher normalized base shear (0.69 to 0.70) under severe shaking with double damped outriggers. Their 60-storey model supplies a qualitative comparison.
+The 17WCEE hybrid experiment also changed the support stiffness. Separate device qualification, support deformation and connection verification are required for this building.
+The three plain cover crossings are M1 beams 287, 641 and 321. The largest is beam 321 at storey 13. The confined core has a different material limit. Check cover loss and bar restraint.
+Obtain the biaxial interaction surfaces, cyclic brace and connection qualification, diagonal development and Taylor unit tests. Verify residual response and P–Δ on full records.
+Project D/C is action specific. Check cover separately from confined core. Plate-only design shear still requires restraint, boundaries and transfer. Check combined stresses and diagonal anchorage before acceptance.
+
+Only 4 of eight events have all parts planned with Paired bars in both orientations for each layout. Landers LCN260 and LCN345 labels differ by 85°. Check instrument axes and preprocessing before treating these components as orthogonal.
+
+### Damper directions
+
+Of 640 device observations in the audit, 640 show positive force, travel, speed, work and estimated heat. 0 have formal energy sign approval. Qualification remains open.
+Each level has eight X and twelve Y devices. Both use C = 5,200 kN(s/m)^0.4, exponent 0.4 and K = 362,478 kN/m. Compare heat per device before judging the arrangement.
+The Maxwell model uses piston speed. Using the speed of the entire assembly gives a rigid support estimate. The spring stores energy. The 3,000 kN rating is a capacity screen, not an activation force.
+The M6 roof merits a separate displacement and support review. Use identical durations, bars, reversed components and a fixed layout before changing the coefficient. The observed differences alone do not establish a tuning error.
+
+### Coverage and project screens
+
+| Model | Closed | Pending | Paired | Checks | Peak D/C |
+| --- | --- | --- | --- | --- | --- |
+| M0 | 9 | 10 | 0 | 198 | 0.74739 |
+| M1 | 9 | 10 | 0 | 216 | 0.77100 |
+| M2 | 9 | 10 | 0 | 216 | 0.87665 |
+| M3 | 8 | 11 | 0 | 192 | 0.85349 |
+| M4 | 8 | 11 | 0 | 208 | 0.77164 |
+| M5 | 8 | 11 | 0 | 192 | 0.80019 |
+| M6 | 8 | 11 | 0 | 208 | 0.81612 |
+
+### Closed / planned parts in XY and YX
+
+| Motion | M0 | M1 | M2 | M3 | M4 | M5 | M6 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Chi-Chi | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 |
+| Northridge | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 |
+| Hector Mine | 2/2 · 2/2 | 2/2 · 2/2 | 2/2 · 2/2 | 1/2 · 2/2 | 1/2 · 2/2 | 1/2 · 2/2 | 1/2 · 2/2 |
+| Kobe | 0/2 · 0/1 | 0/2 · 0/1 | 0/2 · 0/1 | 0/2 · 0/1 | 0/2 · 0/1 | 0/2 · 0/1 | 0/2 · 0/1 |
+| Landers | 0/1 · 0/1 | 0/1 · 0/1 | 0/1 · 0/1 | 0/1 · 0/1 | 0/1 · 0/1 | 0/1 · 0/1 | 0/1 · 0/1 |
+| Gorkha | 0/1 · 0/1 | 1/1 · 0/1 | 0/1 · 0/1 | 1/1 · 0/1 | 0/1 · 0/1 | 1/1 · 0/1 | 1/1 · 0/1 |
+| Loma Prieta | 1/1 · 0/1 | 0/1 · 0/1 | 0/1 · 0/1 | 0/1 · 0/1 | 1/1 · 0/1 | 0/1 · 0/1 | 0/1 · 0/1 |
+| Kocaeli | 0/1 · 0/1 | 0/1 · 0/1 | 1/1 · 0/1 | 0/1 · 0/1 | 0/1 · 0/1 | 0/1 · 0/1 | 0/1 · 0/1 |
+
+### Paired schedule and constructability
+
+| Item | Count | Review | Open |
+| --- | --- | --- | --- |
+| Beam | 750 | Mapped beam IDs | Check layers, bar restraint and revised cover response |
+| Column | 450 | Mapped column IDs | Check joints, concurrent P–M2–M3 and stability |
+| Wall | 225 | Lowest end hoop provided / required 1.00531 | Confirm actual restraint, jamb and plate anchorage |
+| Coupling | 100 | Diagonal areas reproduced | Check diagonal transfer and development |
+| Layer | 2500 | 1662 with repositioning | Review individual end and face |
+| Shortage | 58 | 28 affected beam IDs | Single-layer placement needs resolution |
+| 5 + 3 trial | 8 | S13, Ø36. Gaps 2.286 / 4.286 mm at 147 / 145 mm inset | Below 5 mm project allowance. Verify full cage and continuity. |
+
+### Mean change in peak demand (%)
+
+| Pair | Drift | Roof | Accel. | Shear | Twist | Drift lower |
+| --- | --- | --- | --- | --- | --- | --- |
+| M0 to M1 | +0.28 | -1.32 | +1.64 | +2.21 | +5.74 | 2 / 6 |
+| M0 to M2 | -1.87 | -2.15 | -0.29 | -0.44 | -1.49 | 6 / 6 |
+| M0 to M3 | +1.00 | -2.15 | +2.90 | +3.09 | +1.69 | 2 / 6 |
+| M0 to M4 | -0.38 | -2.28 | +0.79 | +1.60 | -0.88 | 3 / 6 |
+| M0 to M5 | -3.90 | -6.07 | -2.64 | +7.40 | -4.16 | 3 / 6 |
+| M0 to M6 | -3.82 | -5.14 | -6.10 | +2.87 | -9.04 | 4 / 6 |
+| M1 to M2 | -2.07 | -0.77 | -1.83 | -2.52 | -5.87 | 4 / 6 |
+| M3 to M4 | -1.26 | -0.05 | -1.97 | -1.40 | -1.70 | 4 / 6 |
+| M5 to M6 | +0.26 | +1.11 | -3.13 | -4.09 | -5.19 | 3 / 6 |
+
+### Sensitivity of the lowest score
+
+| Bars | Cases | Weight | Omitted | First | Next | Gap |
+| --- | --- | --- | --- | --- | --- | --- |
+| All matched | 6 | Window | — | M2 | M6 | 0.5381 |
+| All matched | 6 | Window | Column force | M6 | M5 | 1.4902 |
+| All matched | 6 | Window | Energy | M2 | M0 | 1.0373 |
+| All matched | 6 | Event | — | M2 | M6 | 1.4703 |
+| All matched | 6 | Event | Column force | M6 | M5 | 1.7842 |
+| All matched | 6 | Event | Energy | M2 | M0 | 0.9651 |
+| Earlier | 1 | Window | — | M2 | M0 | 1.3832 |
+| Earlier | 1 | Event | — | M2 | M0 | 1.3832 |
+| Line bars | 5 | Window | — | M6 | M2 | 0.1386 |
+| Line bars | 5 | Event | — | M2 | M6 | 1.1171 |
+
+### Project screens followed by four independent references
+
+| Action | Peak | Over 1 | Runs | Model | Peak window | Bars |
+| --- | --- | --- | --- | --- | --- | --- |
+| Beams | 0.77100 | 0 | 59 | M1 | Gorkha XY · 1 | Original |
+| Columns | 0.79145 | 0 | 59 | M5 | Northridge YX · 1 | Line bars |
+| Joints | 0.47300 | 0 | 59 | M0 | Chi-Chi XY · 1 | Line bars |
+| Shear walls | 0.85349 | 0 | 59 | M3 | Chi-Chi YX · 1 | Earlier |
+| Steel plates | 0.40705 | 0 | 59 | M0 | Loma Prieta XY · 1 | Original |
+| Coupling beams | 0.40648 | 0 | 59 | M5 | Chi-Chi XY · 1 | Line bars |
+| Braces | 0.38968 | 0 | 41 | M1 | Northridge XY · 1 | Line bars |
+| Dampers | 0.87665 | 0 | 25 | M2 | Kocaeli XY · 1 | Original |
+| Storeys | 0.45102 | 0 | 59 | M0 | Northridge XY · 1 | Line bars |
+| Wall N-M | 1.05748 | 5 | 59 | M5 | Northridge XY · 1 | Line bars |
+| Plate N-M-V | 1.21644 | 16 | 59 | M5 | Northridge XY · 1 | Line bars |
+| Tension transfer | 1.16780 | 52 | 59 | M5 | Northridge YX · 1 | Line bars |
+| Both signs | 1.31178 | 52 | 59 | M3 | Chi-Chi YX · 1 | Earlier |
+
+### Frozen audit of 55 windows plus M6 Hector Mine YX part 1
+
+| Action | First 55 | M6 YX 1 | Peak | Over 1 | Cases |
+| --- | --- | --- | --- | --- | --- |
+| Beam core | 0.54063 | 0.24946 | 0.54063 | 0 | 56 |
+| Beam cover | 1.06819 | 0.48065 | 1.06819 | 3 | 56 |
+| Column core | 0.17993 | 0.13952 | 0.17993 | 0 | 56 |
+| Column axial | 0.79159 | 0.60604 | 0.79159 | 0 | 56 |
+| Plate full shear | 0.85349 | 0.52596 | 0.85349 | 0 | 56 |
+| Net RC | 1.70484 | 1.31781 | 1.70484 | 51 | 56 |
+| Plate N-M-V | 1.21644 | 0.84887 | 1.21644 | 16 | 56 |
+| Diagonal tension | 1.16780 | 1.08830 | 1.16780 | 49 | 56 |
+| Both signs | 1.31178 | 1.15869 | 1.31178 | 49 | 56 |
+| Brace yield | 1.02324 | 0.79286 | 1.02324 | 24 | 40 |
+| Brace buckling | 1.10608 | 0.90092 | 1.10608 | 36 | 40 |
+| FVD force | 0.87665 | 0.77016 | 0.87665 | 0 | 24 |
+| FVD travel | 0.36853 | 0.22362 | 0.36853 | 0 | 24 |
+| Energy error (%) | 0.01649 | 0.00631 | 0.01649 | — | 56 |
 
 ## Codes and papers beside this building
 
