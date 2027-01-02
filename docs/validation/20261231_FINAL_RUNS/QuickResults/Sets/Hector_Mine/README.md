@@ -1,6 +1,6 @@
 # Hector Mine: M0 to M6 side by side
 
-**21 of 28 runs of this set are finished. Still to come: M0 XY part 2, M1 XY part 2, M2 XY part 2, M3 XY part 2, M4 XY part 2, M5 XY part 2, M6 XY part 2.** Every deciding check of the finished nonlinear runs is met.
+**22 of 28 runs of this set are finished. Still to come: M1 XY part 2, M2 XY part 2, M3 XY part 2, M4 XY part 2, M5 XY part 2, M6 XY part 2.** Every deciding check of the finished nonlinear runs is met.
 
 These are short sizing trials and no full records of NBC 105:2025 main code §9.3, printed pp. 45–48. It is a research result and no design approval.
 
@@ -11,7 +11,7 @@ All finished runs have the new continuous beam bars with a stirrup leg for every
 - YX part 1: 5.43 to 15.43 s of 45.29 s
 - YX part 2: 27.87 to 32.87 s of 45.29 s
 - XY part 1: 5.43 to 8.43 s of 45.29 s
-- XY part 2: 11.18 to 17.18 s
+- XY part 2: 11.18 to 17.18 s of 45.29 s
 
 ![Whole earthquake with the calculated seconds, YX](../../Runs/029_M0_Hector_Mine_YX/Earthquake.png)
 
@@ -44,7 +44,7 @@ The layout opens the page of the run with its curves, Excel workbook and Word re
 | [M4](../../Runs/047_M4_Hector_Mine_XY/README.md) | XY | Finished | 311 | 582 | 0.45 | 0.88 | 59,135 | 66,011 | 0.76 | Dampers: force over the rating, with margins | Met |
 | [M5](../../Runs/048_M5_Hector_Mine_XY/README.md) | XY | Finished | 304 | 582 | 0.42 | 0.89 | 56,769 | 73,141 | 0.76 | Shear walls: shear of one pier, plate alone, with safety factors | Met |
 | [M6](../../Runs/049_M6_Hector_Mine_XY/README.md) | XY | Finished | 301 | 577 | 0.42 | 0.87 | 57,478 | 69,404 | 0.76 | Dampers: force over the rating, with margins | Met |
-| M0 | XY | Waiting |  |  |  |  |  |  |  |  |  |
+| [M0](../../Runs/050_M0_Hector_Mine_XY_2/README.md) | XY | Finished | 336 | 446 | 0.41 | 0.54 | 52,457 | 46,865 | 0.60 | Shear walls: residual shear in RC and jamb links over the RC reference | Met |
 | M1 | XY | Waiting |  |  |  |  |  |  |  |  |  |
 | M2 | XY | Waiting |  |  |  |  |  |  |  |  |  |
 | M3 | XY | Waiting |  |  |  |  |  |  |  |  |  |
@@ -202,13 +202,13 @@ Largest absolute value over both directions. A damper works along its axis only,
 | Wall piers | Total V (kN) | 23,116 | 24,546 | 23,310 | 25,092 | 23,772 | 26,014 | 24,645 | 26,014 | M5 XY part 1, storey 2, Y12_Z4-8_X6-12 |
 | Wall piers | Plate V (kN) | 12,812 | 13,149 | 12,699 | 13,601 | 13,152 | 13,124 | 12,119 | 13,601 | M3 XY part 1, storey 2, Y12_Z4-8_X6-12 |
 | Wall piers | RC V (kN) | 13,140 | 13,662 | 13,198 | 13,405 | 13,463 | 14,120 | 13,513 | 14,120 | M5 XY part 1, storey 6, Y12_Z20-24_X6-12 |
-| Wall piers | Jamb V (kN) | 7,230 | 7,173 | 7,284 | 7,435 | 7,171 | 7,386 | 7,411 | 7,435 | M3 YX part 1, storey 5, X12_Z16-18.5_X10-14 |
+| Wall piers | Jamb V (kN) | 7,350 | 7,173 | 7,284 | 7,435 | 7,171 | 7,386 | 7,411 | 7,435 | M3 YX part 1, storey 5, X12_Z16-18.5_X10-14 |
 | Wall piers | Net RC (mm) | 564 | 564 | 564 | 564 | 564 | 564 | 564 | 564 | M6 YX part 1, storey 6, X6_Z20-22.5_X6-8 |
 | Wall piers | Independent RC peak (kN) | 13,196 | 13,765 | 13,257 | 13,498 | 13,538 | 14,340 | 13,527 | 14,340 | M5 XY part 1, storey 6, Y12_Z20-24_X6-12 |
 | Wall piers | RC peak on net leaves (MPa) | 6 | 6 | 6 | 6 | 5 | 5 | 5 | 6 | M0 YX part 1, storey 4, X12_Z12-14.5_X16-18 |
 | Wall piers | RC reference (MPa) | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | M6 YX part 1, storey 1, X6_Z0-2.5_X6-8 |
 | Steel plates | In-plane shear (kN) | 12,810 | 13,095 | 12,677 | 13,594 | 13,115 | 12,995 | 12,029 | 13,594 | M3 XY part 1, storey 2, Y12_Z4-8_X6-12 |
-| Steel plates | Axial compression (kN) | 48,928 | 46,359 | 48,388 | 45,291 | 47,225 | 43,714 | 46,179 | 48,928 | M0 YX part 1, storey 1, Y18_Z0-4_X6-12 |
+| Steel plates | Axial compression (kN) | 50,011 | 46,359 | 48,388 | 45,291 | 47,225 | 43,714 | 46,179 | 50,011 | M0 XY part 2, storey 1, Y6_Z0-4_X6-12 |
 | Steel plates | Axial tension (kN) | 49,444 | 47,306 | 48,940 | 49,007 | 48,089 | 46,037 | 46,388 | 49,444 | M0 YX part 1, storey 1, Y6_Z0-4_X6-12 |
 | Steel plates | In-plane moment (kN·m) | 93,889 | 102,567 | 94,048 | 108,990 | 99,544 | 102,467 | 93,928 | 108,990 | M3 XY part 1, storey 1, Y6_Z0-4_X6-12 |
 | Steel plates | Out-of-plane shear (kN) | 1,609 | 1,586 | 1,583 | 2,005 | 1,668 | 1,860 | 1,639 | 2,005 | M3 YX part 1, storey 13, Y12_Z48-51.8_X6-12 |

@@ -1,13 +1,13 @@
 # M0 to M6: effect of outrigger, belt truss, cap truss and dampers
 
-Preliminary, 56 of 133 short runs are finished. The page renews itself after every run.
+Preliminary, 57 of 133 short runs are finished. The page renews itself after every run.
 
 ## Answer
 
 - Proposed optimum (preliminary) · M6 when the separate column force goal is omitted. Weight sensitivity. With all seven goals M2 ranks first. These scores compare short intervals. Foundation capacity and full-record performance remain open.
 - M6 against M0 gives top displacement −8.4 % in X and −4.7 % in Y, overturning moment Y +5.3 %, column force increment +28.7 %, net member work −13.5 %.
 - M2 against M0 gives top displacement −2.2 % in X and −2.1 % in Y, overturning moment Y −0.3 %, column force increment +1.1 %, net member work −7.8 %.
-- M0 passes the ranked project screens for 8 short windows. The peak is 0.74739 (shear walls), with 0.978 in the linear checks. Full design acceptance remains open.
+- M0 passes the ranked project screens for 9 short windows. The peak is 0.74739 (shear walls), with 0.978 in the linear checks. Full design acceptance remains open.
 
 ## What the runs show
 
@@ -270,7 +270,7 @@ Linear runs omit damper force and retain host weight. Small differences between 
 
 ## Independent checks
 
-6 common windows from 3 earthquakes. 1,360 project checks include 26 later than the 55-window replay. Later rows use published summaries. Interaction surfaces and full-record qualification remain open.
+6 common windows from 3 earthquakes. 1,382 project checks include 48 later than the 55-window replay. Later rows use published summaries. Interaction surfaces and full-record qualification remain open.
 
 Read each row from reference to target. Negative changes mean lower peaks. Use the larger X or Y peak per window, then average the paired percentage changes. Floor twist is the largest absolute rotation.
 M0 retains the plated core and frame. M1, M3 and M5 use braces. M2, M4 and M6 substitute 20, 20 and 40 devices at matching positions. M4 retains 36 braces and M6 retains 72.
@@ -294,7 +294,7 @@ The M6 roof merits a separate displacement and support review. Use identical dur
 
 | Model | Closed | Pending | Paired | Checks | Peak D/C |
 | --- | --- | --- | --- | --- | --- |
-| M0 | 8 | 11 | 0 | 176 | 0.74739 |
+| M0 | 9 | 10 | 0 | 198 | 0.74739 |
 | M1 | 8 | 11 | 0 | 192 | 0.77100 |
 | M2 | 8 | 11 | 0 | 192 | 0.87665 |
 | M3 | 8 | 11 | 0 | 192 | 0.85349 |
@@ -308,7 +308,7 @@ The M6 roof merits a separate displacement and support review. Use identical dur
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Chi-Chi | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 |
 | Northridge | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 |
-| Hector Mine | 1/2 · 2/2 | 1/2 · 2/2 | 1/2 · 2/2 | 1/2 · 2/2 | 1/2 · 2/2 | 1/2 · 2/2 | 1/2 · 2/2 |
+| Hector Mine | 2/2 · 2/2 | 1/2 · 2/2 | 1/2 · 2/2 | 1/2 · 2/2 | 1/2 · 2/2 | 1/2 · 2/2 | 1/2 · 2/2 |
 | Kobe | 0/2 · 0/1 | 0/2 · 0/1 | 0/2 · 0/1 | 0/2 · 0/1 | 0/2 · 0/1 | 0/2 · 0/1 | 0/2 · 0/1 |
 | Landers | 0/1 · 0/1 | 0/1 · 0/1 | 0/1 · 0/1 | 0/1 · 0/1 | 0/1 · 0/1 | 0/1 · 0/1 | 0/1 · 0/1 |
 | Gorkha | 0/1 · 0/1 | 1/1 · 0/1 | 0/1 · 0/1 | 1/1 · 0/1 | 0/1 · 0/1 | 1/1 · 0/1 | 1/1 · 0/1 |
@@ -360,19 +360,19 @@ The M6 roof merits a separate displacement and support review. Use identical dur
 
 | Action | Peak | Over 1 | Runs | Model | Peak window | Bars |
 | --- | --- | --- | --- | --- | --- | --- |
-| Beams | 0.77100 | 0 | 56 | M1 | Gorkha XY · 1 | Original |
-| Columns | 0.79145 | 0 | 56 | M5 | Northridge YX · 1 | Line bars |
-| Joints | 0.47300 | 0 | 56 | M0 | Chi-Chi XY · 1 | Line bars |
-| Shear walls | 0.85349 | 0 | 56 | M3 | Chi-Chi YX · 1 | Earlier |
-| Steel plates | 0.40705 | 0 | 56 | M0 | Loma Prieta XY · 1 | Original |
-| Coupling beams | 0.40648 | 0 | 56 | M5 | Chi-Chi XY · 1 | Line bars |
+| Beams | 0.77100 | 0 | 57 | M1 | Gorkha XY · 1 | Original |
+| Columns | 0.79145 | 0 | 57 | M5 | Northridge YX · 1 | Line bars |
+| Joints | 0.47300 | 0 | 57 | M0 | Chi-Chi XY · 1 | Line bars |
+| Shear walls | 0.85349 | 0 | 57 | M3 | Chi-Chi YX · 1 | Earlier |
+| Steel plates | 0.40705 | 0 | 57 | M0 | Loma Prieta XY · 1 | Original |
+| Coupling beams | 0.40648 | 0 | 57 | M5 | Chi-Chi XY · 1 | Line bars |
 | Braces | 0.38968 | 0 | 40 | M1 | Northridge XY · 1 | Line bars |
 | Dampers | 0.87665 | 0 | 24 | M2 | Kocaeli XY · 1 | Original |
-| Storeys | 0.45102 | 0 | 56 | M0 | Northridge XY · 1 | Line bars |
-| Wall N-M | 1.05748 | 5 | 56 | M5 | Northridge XY · 1 | Line bars |
-| Plate N-M-V | 1.21644 | 16 | 56 | M5 | Northridge XY · 1 | Line bars |
-| Tension transfer | 1.16780 | 49 | 56 | M5 | Northridge YX · 1 | Line bars |
-| Both signs | 1.31178 | 49 | 56 | M3 | Chi-Chi YX · 1 | Earlier |
+| Storeys | 0.45102 | 0 | 57 | M0 | Northridge XY · 1 | Line bars |
+| Wall N-M | 1.05748 | 5 | 57 | M5 | Northridge XY · 1 | Line bars |
+| Plate N-M-V | 1.21644 | 16 | 57 | M5 | Northridge XY · 1 | Line bars |
+| Tension transfer | 1.16780 | 50 | 57 | M5 | Northridge YX · 1 | Line bars |
+| Both signs | 1.31178 | 50 | 57 | M3 | Chi-Chi YX · 1 | Earlier |
 
 ### Frozen audit of 55 windows plus M6 Hector Mine YX part 1
 
