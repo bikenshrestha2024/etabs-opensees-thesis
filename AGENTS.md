@@ -38,7 +38,11 @@ A new module needs a row in the README of its folder, a guide `docs/source/<path
 
 **Former model.** `Depth650_4000/Cases` had one plate of 36 mm in all storeys and no 650 × 950 mm beams. Its [schedule and results](docs/validation/20261227_DEPTH650_4000/README.md) stay readable with `ScreenWidths.json`, `Depths.json`, Frame/Nominal/DirectPull and EnvelopeLinks.csv. Its 56 shared beam-zone and four column flags belong to it alone. New runs on it are refused.
 
-**Nonlinear runs of Trial 3** follow the steps of [Review 57](docs/validation/20261230_REVIEW57/README.md), because their bars come from the [tables of the trial](docs/validation/20261230_FINAL_SIZES/Tables/Map.csv). They use a frozen copy of the program that still has the old hinge limits. Build it again before new runs. The user has put new nonlinear runs on hold.
+**Nonlinear runs of Trial 3.** The queue of short runs has been working since 31 December 2026 on the user's go. Order and results are on the [page of the runs](docs/validation/20261231_FINAL_RUNS/README.md). Seconds, records, scale, bars and setup of all 133 runs are in the [settings tables](docs/validation/20270102_PAIR_BARS/README.md). Claude runs NLTHA. The publisher commits each finished run to main by itself, so fetch before every commit. Keep the solver, adapter, bars and setup files of the run folder unchanged. Pause runs, never stop them.
+
+**Bars.** Sizes are final and the same in M0 to M6. The three bar sets are named earlier, latest (shown as Line bars) and paired. The paired set is the present design. Runs from Kobe on use it, and so do M4 to M6 of Hector Mine XY part 2. M0 to M3 of that interval keep the line bars. The user decided this on 2 January 2027.
+
+**Comparison of M0 to M6.** One function and one table answer this question: [layout_effects.py](components/nonlinear_time_history/layout_effects.py) and the [comparison page](docs/validation/20261231_FINAL_RUNS/QuickResults/Sizes/Layout_Comparison.md). Compare runs only with the same earthquake, direction, seconds and bars. The user asked for the optimum configuration, so the page names the proposed layout and calls it preliminary until all eight earthquakes are finished in all layouts.
 
 | Element | Same assignment at each location across layouts |
 |---|---|

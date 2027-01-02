@@ -1,0 +1,21 @@
+{
+ "edited_paths": [
+  "AGENTS.md",
+  "CLAUDE.md",
+  "ai/chatgpt/PROJECT_CONTEXT.md",
+  "engineering/registry/WORK_BOARD.csv",
+  "engineering/agent_edits/2027-01-02/20270102_LAYOUT_EFFECTS.json",
+  "engineering/agent_edits/2027-01-03/20270103_AGENT_GUIDES.json"
+ ],
+ "task": "Bring the guides of Codex, ChatGPT and Claude to the present state after the user asked to commit everything to main and to all tools.",
+ "editor": "Claude Code",
+ "model": "claude-opus-5-6",
+ "utc": "2027-01-02T18:16:45+00:00",
+ "existing_code_search": "AGENTS.md, CLAUDE.md, ai/chatgpt/PROJECT_CONTEXT.md, engineering/agent_edits/HANDOFF.md, WORK_BOARD.csv, tests/test_agent_coordination.py",
+ "finding": "AGENTS.md still said that new nonlinear runs are on hold, which the user lifted on 31 December 2026. The record of 2 January had lost 28 of its edited paths in the next commit. Codex has unpublished changes of the layout comparison, which were being saved at 23:59.",
+ "change": "Runs, bar sets, user decision and the one comparison are described in AGENTS.md and linked from the two other guides. Paths of the earlier record restored. Two requests to Codex on the work board.",
+ "result": "All three guides name the running queue, the paired bars and the comparison page. The files for both Studios and for Revit hold geometry and the unchanged sizes, the Revit data files were written with the paired bars on 2 January, 21:10.",
+ "test_result": "3 January 2027: tests of the guides, the prompt contract, the reference tags and the registers pass. No program code changed, so the full suite was not repeated.",
+ "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED",
+ "open": "Codex's own changes of the comparison are published by Codex after its tests."
+}
