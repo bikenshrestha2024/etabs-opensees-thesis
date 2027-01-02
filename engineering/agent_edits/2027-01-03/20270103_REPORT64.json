@@ -1,0 +1,26 @@
+{
+  "editor": "OpenAI Codex desktop",
+  "model": "GPT-6",
+  "date_utc": "2027-01-02T18:44:43+00:00",
+  "branch": "main",
+  "base_sha": "9f9ca4433b6bfde4300ce44a1646656c3d5ce5c2",
+  "tracker": "https://github.com/bikenshrestha2024/etabs-opensees-thesis/issues/75#issuecomment-8313970270",
+  "task": "Keep the independent supplement with the new case during automatic publication.",
+  "existing_code_search": "Reviewed nonlinear_publish.publish, size_report.to_site, sparse results_archive checkout and comparison writer.",
+  "finding": "Before copying the staged pages to the installation, the previous supplement could see older aggregate data and switch to pending.",
+  "change": "Read case pages and five tables together from staged QuickResults. Keep pinned audits and schedules at the installed source. Compute one supplement per edition.",
+  "result": "Same saved values and reports for the 56 closed windows. Incomplete staging cannot borrow an older receipt. No publisher or worker process changed.",
+  "test_result": "102 tests. Sparse publication fixture, missing receipt and mismatched group checks plus comparison and size regression tests.",
+  "engineering_status": "RESEARCH_REVIEW_NOT_APPROVED",
+  "open": "Full records, P-Delta, interaction surfaces, cover damage and bar fit, RC and plate interaction, boundary stiffening, connection and diagonal transfer, fracture and manufacturer qualification.",
+  "edited_paths": [
+    "components/ui/matched62.py",
+    "docs/source/components/ui/matched62.py.md",
+    "docs/validation/20261231_FINAL_RUNS/layout_report.py",
+    "tests/test_layout_report.py",
+    "engineering/registry/WORK_BOARD.csv",
+    "engineering/agent_edits/2027-01-03/20270103_REPORT64.json",
+    "engineering/agent_edits/INDEX.csv",
+    "engineering/agent_edits/INDEX.md"
+  ]
+}

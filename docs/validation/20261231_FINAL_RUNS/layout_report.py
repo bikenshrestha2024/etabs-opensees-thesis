@@ -189,11 +189,12 @@ def write(target, reports):
     found = effects.systems(rows) + effects.layouts(rows)
     if found:
         _write(target / "Effects.csv", [{k: round(v, 4) if isinstance(v, float) else v for k, v in r.items()} for r in found])
+    review = _validation(data, target)
     for name, _, view in PICTURES:
-        fig = compare.figure(rows, view) if view else matched62.damper_figure(_validation(data)[0])
+        fig = compare.figure(rows, view) if view else matched62.damper_figure(review[0])
         fig.savefig(target / name, dpi=125 if not view else 110)
-    page(target, data, rows)
-    return office(target, reports, data, rows)
+    page(target, data, rows, review=review)
+    return office(target, reports, data, rows, review=review)
 
 
 def update(outputs, target, response, reports):
@@ -203,17 +204,22 @@ def update(outputs, target, response, reports):
     return write(Path(target), reports)
 
 
-def _validation(data):
+def _validation(data, source=None):
     """Attach an independent comparison only for exactly the edition being reported.
 
     A publisher may have written aggregate summaries before the corresponding floor pages.
     Keep its primary result available and make an incomplete supplement explicit.
     """
     try:
-        for name in ("Response","Checks","Sections","Layouts"):
-            if data.get(name) != matched62._read(shown.FOLDER / f"{name}.csv"):
+        # The publishing clone holds QuickResults only. Read its new case pages
+        # with its own aggregates, keeping the pinned reference data in the installation.
+        at = Path(source) if source is not None else shown.FOLDER
+        if at.name != "Sizes" or at.parent.name != "QuickResults":
+            at = shown.FOLDER
+        for name in ("Response","Checks","Sections","Layouts","Dampers"):
+            if data.get(name) != matched62._read(at / f"{name}.csv"):
                 return {}, "Aggregate tables differ from the published edition. The independent comparison is pending."
-        results = matched62.compare()
+        results = matched62.compare(quick=at.parent)
         if any(x["Scope"] == "Pending" for x in results["Eligibility"]):
             return {}, "The independent comparison is waiting for all published floor summaries."
     except (OSError, KeyError, TypeError, ValueError, StopIteration) as exc:
@@ -326,7 +332,7 @@ def _append_sheets(tables, extra):
         tables[name] = Table(name,name,tuple(columns),values,note.get(name,"Short intervals only. See Eligibility for matched schedules."))
 
 
-def page(target, data, rows):
+def page(target, data, rows, *, review=None):
     """The page for GitHub."""
     line = lambda row: "| " + " | ".join(str(v) for v in row) + " |"
     grid = lambda heads, lines: [line(heads), line(["---"] * len(heads)), *map(line, lines), ""]
@@ -339,7 +345,7 @@ def page(target, data, rows):
     text += ["## Largest value in the complete intervals", "", *grid(LARGEST_HEADS, [tuple(map(_figure, r)) for r in largest(rows)])]
     text += ["## Steel and dampers", "", *grid(PRICE_HEADS, [(*map(_figure, r[:5]), compare._show(r[5]), _figure(r[6])) for r in price(rows)])]
     text += ["## ESM and MRSM against M0", "", "Linear runs omit damper force and retain host weight. Small differences between M2 and M0 remain possible.", "", *grid(LINEAR_HEADS, [_signed(r, 2) for r in linear(data)])]
-    extra, status = _validation(data)
+    extra, status = review if review is not None else _validation(data, target)
     text += ["## Independent checks", "", status, ""]
     if extra:
         text += [*NOTES,"",_plan_note(extra),""]
@@ -400,14 +406,14 @@ def _tables(data, rows):
     return {x.name: x for x in made if x.rows}
 
 
-def office(source, target, data, rows):
+def office(source, target, data, rows, *, review=None):
     """Excel and Word. Gives both paths."""
     from components.nonlinear_time_history.run_report import _Book, _Word
 
     target = Path(target)
     target.mkdir(parents=True, exist_ok=True)
     paths, tables = (target / f"{NAME}.xlsx", target / f"{NAME}.docx"), _tables(data, rows)
-    extra, status = _validation(data)
+    extra, status = review if review is not None else _validation(data, source)
     _append_sheets(tables,extra)
     drawn = [(name.split(".")[0], title, source / name) for name, title, _ in PICTURES]
     state = f"Preliminary, {len(data['Response'])} of {shown.RUNS} short runs are finished."

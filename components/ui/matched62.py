@@ -164,10 +164,10 @@ def sensitivity(rows):
     return out
 
 
-def independent(folder, history):
+def independent(quick, history):
     """Freeze the first 56 checks. Never project the M6 trace onto another window or schedule. [REF docs/source/components/ui/matched62.py.md]"""
     import re
-    page = folder/"20261231_FINAL_RUNS/QuickResults/Runs/035_M6_Hector_Mine_YX/Values.json"
+    page = quick/"Runs/035_M6_Hector_Mine_YX/Values.json"
     _check(hashlib.sha256(page.read_bytes().replace(b"\r\n",b"\n")).hexdigest()==
            "7f8e1fbe714ef4372ad5ba3642e5c23b8cf5cf3054345fd042704de61dc0b60e", "M6 evidence edition changed")
     # The caller verifies the archive digest during reconciliation.
@@ -335,10 +335,9 @@ def damper_figure(tables):
     return chart
 
 
-def damper_axes(folder, pages, resp, plans, shared):
+def damper_axes(folder, root, pages, resp, plans, shared):
     """Pair device groups within a single window and floor. [REF docs/source/components/ui/matched62.py.md]"""
     from statistics import median
-    root = folder/"20261231_FINAL_RUNS/QuickResults/Sizes"
     roster = defaultdict(set)
     for r in _read(folder/"20261231_MEMBER_DETAILS/Tables/Members.csv"):
         if r["family"] != "Damper":
@@ -454,13 +453,14 @@ def damper_axes(folder, pages, resp, plans, shared):
                 "Matched swap sets":sum(axes=={"XY","YX"} for axes in motion.values())}]}
 
 
-def compare(folder=ROOT/"docs/validation"):
+def compare(folder=ROOT/"docs/validation", *, quick=None):
     """Read compact published outputs and separate ranked actions from diagnostics.
 
     [REF docs/source/components/ui/matched62.py.md]
     """
     import gzip
-    quick = folder/"20261231_FINAL_RUNS/QuickResults"
+    if quick is None:
+        quick = folder/"20261231_FINAL_RUNS/QuickResults"
     sizes = quick/"Sizes"
     plans = _unique(_read(folder/"20270102_PAIR_BARS/Tables/Queue.csv"), ("run",))
     resp = _unique(_read(sizes/"Response.csv"),("run",))
@@ -557,8 +557,8 @@ def compare(folder=ROOT/"docs/validation"):
             "Eligibility":scope,"Member screens":usage,"Transfer references":refs,"Layouts":roster,
             **detailing(folder),
             **coverage(plans,usage),
-            **damper_axes(folder,pages,resp,plans,shared),
-            "Evidence":receipts, "Audit 56":list(independent(folder,history))}
+            **damper_axes(folder,sizes,pages,resp,plans,shared),
+            "Evidence":receipts, "Audit 56":list(independent(quick,history))}
 
 
 def report(ext, root=ROOT):

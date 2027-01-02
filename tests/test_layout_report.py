@@ -34,6 +34,30 @@ def made(script, tmp_path_factory):
     return place
 
 
+def test_sparse_site_uses_its_own_case_pages(script, tmp_path, monkeypatch):
+    quick = tmp_path / "QuickResults"
+    at = quick / "Sizes"
+    at.mkdir(parents=True)
+    for name in ("Response","Checks","Sections","Layouts","Dampers"):
+        shutil.copyfile(sizes.FOLDER / f"{name}.csv", at / f"{name}.csv")
+    for page in (sizes.FOLDER.parent / "Runs").glob("*/Values.json"):
+        dest = quick / "Runs" / page.parent.name
+        dest.mkdir(parents=True)
+        for name in ("Values.json","Checks.csv","Storeys.csv","Dampers.csv"):
+            if (page.parent / name).is_file():
+                shutil.copyfile(page.parent / name, dest / name)
+    data = sizes.read(at)
+    expected, _ = script._validation(data)
+    assert expected
+    monkeypatch.setattr(script.shown,"FOLDER",tmp_path / "older-installation")
+    assert script._validation(data, at)[0] == expected
+    # A partial upload must never borrow pages or damper rows from a different edition.
+    receipt = quick / "Runs/035_M6_Hector_Mine_YX/Values.json"
+    receipt.rename(receipt.with_suffix(".pending"))
+    assert not script._validation(data, at)[0]
+    assert not script._validation(dict(data,Dampers=[]), at)[0]
+
+
 def test_only_new_runs_are_read(script, monkeypatch):
     read = []
     monkeypatch.setattr(script.shown, "case_folder", lambda outputs, run: run)

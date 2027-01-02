@@ -40,6 +40,8 @@ The six matched intervals represent three earthquakes. No short-window mean subs
 
 ## Directional response and schedule coverage
 
+During publication the writer reads the five aggregate tables and all run pages from the same staged QuickResults folder. The installed code supplies the signed historical audits and schedule. A missing page or conflicting table blocks the supplement. The chart, Markdown, Excel and Word outputs share one calculation for each publication.
+
 Use **Compare X / Y** in the damper view. Across six matched windows, the equal-weight mean of device heat per level and window is 52.51 kJ in X and 51.51 kJ in Y. There are 8 X and 12 Y devices per level. At the M6 roof the respective means are 33.31 and 42.31 kJ. The Y value is higher in five windows. M2 at level 13 shows the opposite average ordering. Inspect relative support displacement, velocity, stiffness, torsion and the force path in identical full-length axis swaps before tuning C. The existing summary contains no such control. No sign approval is recorded. The heat estimate is provisional.
 
 The [device audit](../../../validation/20270102_FORM46/devices64.py) checks installation identifiers, peak force, travel, velocity and work against group results. [64 group rows](../../../validation/20270102_FORM46/Device_axes64.csv) preserve source fingerprints, the spring energy change, estimated dissipation and energy residual for 640 device-window observations across 24 damped runs. The detailed pages supply 560 individual rows. Later publications can extend terminal comparisons independently of this fixed audit.
