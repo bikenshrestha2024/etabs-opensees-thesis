@@ -549,9 +549,14 @@ def _interval_word(w, rows, repeated):
                                 f"{r['latest']}/{r['second']}", f"{r['peak']:.5f}"))
         w.table("Two most frequent locations per comparison", ("Comparison", "Object", "Storey", "Earlier", "Latest", "Peak"),
                 example, (1.3, 2.15, .62, .92, .92, .92), (0, 1))
-        everywhere = sum(r["kind"] == "Transfer / Vn" and r["over"] == r["total"] for r in repeated)
-        w.text(f"At {everywhere} coupling beam locations, the sampled transfer comparison exceeds unity in "
-               "every matched interval. Review the simultaneous shear, axial force and moment at the wall face "
+        transfers = [r for r in repeated if r["kind"] == "Transfer / Vn"]
+        frequency = max((r["over"] for r in transfers), default=0)
+        leaders = [r for r in transfers if r["over"] == frequency]
+        summary = "No sampled coupling transfer comparison exceeds unity. "
+        if leaders:
+            summary = (f"The sampled transfer comparison exceeds unity in {frequency} of {leaders[0]['total']} "
+                       f"matched intervals at {len(leaders)} coupling beam locations. ")
+        w.text(summary + "Review the simultaneous shear, axial force and moment at the wall face "
                "and the development of the diagonals. Rotation alone cannot verify that load path.")
         w.text("At the wall, verify how the two concrete leaves transfer load to the steel plate through "
                "the studs, splices and anchorage. Keep the net concrete and plate interaction checks separate.")

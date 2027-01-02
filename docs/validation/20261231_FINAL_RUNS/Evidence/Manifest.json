@@ -1,9 +1,9 @@
 {
   "files": {
-    "Columns.csv": "b9414d37dbba849884348a3f6d6e85244478a58d2fb740c6cd5d440c05db071d",
-    "Coupling.csv": "93d862d7a1fe10b1cdcb3870b49d450fb54969a887fe6db9e3dce1ee75ffaba4",
-    "Piers.csv": "720cd5f972a0fd157aa918f94c95a7e6c4984ef269123d6de909efab24cfbabc",
-    "Reviewed.csv": "e5a1e1c0774184d2256307db8e44757836d1a8f75b3598260a30493d4c46c678"
+    "Columns.csv": "8b45470c38452f56bca095dd43fbab6172c50c3d22c5b0b005064c186fced4c6",
+    "Coupling.csv": "1f205563e4a729326eba235af306feb2b27918c62ebbf0758ff437abb381a862",
+    "Piers.csv": "9abc298e59baf511459259ad97921aeb79798554685ee3122b1e9bc086c6d431",
+    "Reviewed.csv": "c15f1daf520fe2dca4923f1b7cc41d6ae4067b4ae02fcf84dd07eae5fb629d40"
   },
   "runs": {
     "OutriggerBeamsT3_M0_Chi-Chi_XY_ULS_1": {
@@ -35,6 +35,16 @@
       "model": "2302f818a4a66461e25a3939f2c824452a46e54b113e258604d6f69a1a4f7b43",
       "page": "e012d6cdf082d57df42b812450ffff288f8eaa1821a3880831940cbae3f44412",
       "states": 4324
+    },
+    "OutriggerBeamsT3_M0_Hector-Mine_YX_ULS_2": {
+      "archive": "39bf203c49d6f8a88a4a471a5dba7bdd80c200ecfe96174acb03477100c1530b",
+      "bars": "latest",
+      "cuts": "fa4e6f7efce81505bb8f5e2cf8019a597ff66a3991d06b7528ce750b6c107208",
+      "identity": "23d2449769c823d9428bd8d92586e5ee0ddea306771ea275ceb44d0c52ffef45",
+      "members": "6c0474fb7c6478771a6f348d392ada3e6310761f1ef4e7d174ef35e59f2a5e52",
+      "model": "2302f818a4a66461e25a3939f2c824452a46e54b113e258604d6f69a1a4f7b43",
+      "page": "f7ccc92655b56e49e1350ff64424f43b71b6af96de182a344605e9e0955a5eb1",
+      "states": 2004
     },
     "OutriggerBeamsT3_M0_Northridge_XY_ULS_1": {
       "archive": "5dd0d8de0c453e9b424e6a5927f667f53312e295e2c8f595beab98884b09b588",
@@ -125,6 +135,16 @@
       "model": "167d86f4dc1cda28daed6b55414124279a28734b043e32d4258ff7577efc2f23",
       "page": "7cd1ae477d6440adde765c20ef212fc8c85f6713118d88ea62b7672487a64aaa",
       "states": 1643
+    },
+    "OutriggerBeamsT3_M2_Hector-Mine_YX_ULS_1": {
+      "archive": "a29ca4224df32a894e297ec545fb43708844e17326677bc5bc4474f353ed0e25",
+      "bars": "latest",
+      "cuts": "eae014eaabd97db62bf2bbd41829eec113e419abf94a6e167b2ad93cb448baf3",
+      "identity": "ab45f1c82dc81ae03204fb937a83b2014583acd433cf73bcadbd238951586890",
+      "members": "3bb8a4c2db202ea2717264a6fc8f5c7c0ace0a06430a106065997f7597236c91",
+      "model": "167d86f4dc1cda28daed6b55414124279a28734b043e32d4258ff7577efc2f23",
+      "page": "1fe79e14139a156c6df4f66a9273a6cfec8160a145ac9c43d3ba343d6ec22b10",
+      "states": 4284
     },
     "OutriggerBeamsT3_M2_Northridge_XY_ULS_1": {
       "archive": "d612a58c889dfd5974e01631517a815aac05f21b5178a29f25e59b70f7e5bcc1",

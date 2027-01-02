@@ -295,14 +295,21 @@ def test_report_prefers_more_matched_pages_for_same_run_count(tmp_path, monkeypa
     local = tmp_path / sizes.QUEUE / "Results" / name
     published = sizes.REPORT / name
 
-    def save(path, pages, runs):
+    def save(path, pages, runs, audit=""):
         path.parent.mkdir(parents=True, exist_ok=True)
         with ZipFile(path, "w") as package:
-            package.writestr(xml, f"<t>Reference pages matched {pages} of {runs} runs.</t>")
+            package.writestr(xml, f"<t>Reference pages matched {pages} of {runs} runs. {audit}</t>")
 
     save(local, 24, 32)
     save(published, 25, 32)
     assert sizes.report_file(tmp_path, kind) == published
+    save(local, 25, 32)
+    save(published, 25, 32, "Cover crossings in 3 intervals, 0 audits unmatched.")
+    assert sizes.report_file(tmp_path, kind) == published
+    save(local, 25, 32, "Cover crossings in 3 intervals, 2 audits unmatched.")
+    assert sizes.report_file(tmp_path, kind) == published
+    save(local, 25, 32, "Cover crossings in 3 intervals, 0 audits unmatched.")
+    assert sizes.report_file(tmp_path, kind) == local
     save(local, 25, 33)
     assert sizes.report_file(tmp_path, kind) == local
     local.write_bytes(b"writing in progress")

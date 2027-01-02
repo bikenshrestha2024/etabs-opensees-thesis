@@ -48,6 +48,8 @@ Excel and Word have a table with the [clause and source of every check](../valid
 
 ## Update
 
+When opening Excel or Word, Studio compares the number of finished runs, then matched reference pages, then matched cover audits. This keeps a publisher copy with identical run and page counts from hiding the later audit. If all three counts tie, the local queue copy opens.
+
 The combined Excel workbook names the reinforcement edition on Response, Checks and References. The dashboard and the Word summary state how many run pages were matched. The **Review by bars** worksheet groups comparisons by installed reinforcement and identifies the peak run, storey and element. Word lists groups above unity for each schedule. Coverage excludes unavailable pages and the earlier critical set. Refer to Review 63 for that set. The sizes tab and both reports use the same coverage checks before recommending that a size be kept.
 
 The publisher calls `size_report.update` after every finished run. The tab reloads the tables on change. `folder(outputs)` uses the queue's `Results` tables when they hold at least as many runs as the published tables. The publisher exports the local reports first, then renews the indexed copies in `REPORTS` after staging the new reference page.

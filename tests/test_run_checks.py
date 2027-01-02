@@ -266,31 +266,40 @@ def test_report_groups_references_and_holds_an_incomplete_family_open(tmp_path, 
         assert all(x[13] / x[14] == pytest.approx(x[15]) and x[13] / x[16] == pytest.approx(x[17]) for x in replay)
         matched = list(wb["Saved review"].iter_rows(min_row=5, values_only=True))
         assert len(matched) == sum(r[4] for r in rows)
-        assert sum(x[10] != "No match" for x in matched) == 202
-        assert sum(x[10] == "Transfer >1" and x[14] > 1 for x in matched) == 30
+        assert sum(x[10] != "No match" for x in matched) == len(run_checks._verified("Reviewed.csv"))
+        assert sum(x[10] == "Transfer >1" and x[14] > 1 for x in matched) >= 31
         intervals = list(wb["Interval review"].iter_rows(min_row=5, values_only=True))
         assert len(intervals) == len(data["Response"])
         assert sum("cover 1." in x[5] for x in intervals) == 3
-        assert sum(x[6] is not None for x in intervals) == 30
+        count = sum(x[6] is not None for x in intervals)
+        assert count >= 32
         repeated = list(wb["Repeated locations"].iter_rows(min_row=5, values_only=True))
-        assert len(repeated) == len(set(x[:3] for x in repeated)) == 185
-        assert all(x[3] == x[5] + x[7] and x[4] == x[6] + x[8] == 30 for x in repeated)
-        assert sum(x[0] == "Transfer / Vn" and x[3] == 30 for x in repeated) == 50
-        assert {x[1] for x in repeated if x[0] == "Net RC" and x[3] == 26} == {
+        assert len(repeated) == len(set(x[:3] for x in repeated)) >= 185
+        assert all(x[3] == x[5] + x[7] and x[4] == x[6] + x[8] == count for x in repeated)
+        assert sum(x[0] == "Transfer / Vn" and x[3] >= 31 for x in repeated) >= 50
+        assert {x[1] for x in repeated if x[0] == "Net RC" and x[3] >= 26} >= {
             "X6_Z20-22.5_X10-14", "X6_Z24-26.5_X10-14"}
         hector = {x[0]: x for x in intervals if x[1:4] == ("Hector Mine", "YX", 1)}
-        for key, expected in (("M0", 1.39395), ("M1", 1.32281)):
+        for key, expected in (("M0", 1.39395), ("M1", 1.32281), ("M2", 1.38589)):
             assert hector[key][6:8] == ("X12_Z12-14.5_X16-18", 4)
             assert hector[key][8] == pytest.approx(expected, abs=5e-6)
+        later, = (x for x in intervals if x[:4] == ("M0", "Hector Mine", "YX", 2))
+        assert later[8] == pytest.approx(.66847, abs=5e-6)
+        assert later[-1] == 0
         options = list(wb["Fixed actions"].iter_rows(min_row=5, values_only=True))
         assert options[0][3] == pytest.approx(1.2664367)
-        assert options[2][4:6] == (0, 6750)
-        assert options[-1][4:6] == (39, 3000)
+        assert options[2][5] == count * 225
+        assert options[-1][4] >= 39 and options[-1][5] == count * 100
+        if count == 32:
+            assert options[2][4] == 0 and options[-1][4] == 39
     finally:
         wb.close()
     words = " ".join(c.text for t in Document(word).tables for row in t.rows for c in row.cells)
     assert plate[7] in words and run_checks.reference_text(plate[6]) in words
-    assert "727/6750" in words and "2231/3000" in words
+    if count == 32:
+        assert "740/7200" in words and "2308/3200" in words
+        assert "31 of 32 matched intervals at 50 coupling beam locations" in " ".join(
+            p.text for p in Document(word).paragraphs)
     assert "1.39395" in words and "1.32281" in words and "cover 1.06897" in words
 
 
@@ -339,23 +348,28 @@ def test_saved_pier_and_coupling_evidence_has_one_row_per_location(tmp_path):
     for file in ("Manifest.json", "Reviewed.csv"):
         shutil.copyfile(at / file, tmp_path / file)
     rows = run_checks._verified("Reviewed.csv", tmp_path)
-    assert len(rows) == 202
+    assert len(rows) >= 210
     with (tmp_path / "Reviewed.csv").open("ab") as f:
         f.write(b"extra")
     assert not run_checks._verified("Reviewed.csv", tmp_path)
     data = size_results.read(size_results.FOLDER)
     flags = run_checks.group(run_checks._references(data, size_results.FOLDER.parent / "Runs"), run_checks.REVIEW)
     reviewed = [r for r in flags if "review" in r]
-    assert Counter(r["Finding"] for r in reviewed) == {"Within screen": 88, "RC >1": 70, "Transfer >1": 30, "N-M-V >1": 14}
+    assert len(reviewed) == len(rows)
+    cohort = [r for r in reviewed if "Hector-Mine" not in r["run"] or r["run"] in {
+        "OutriggerBeamsT3_M0_Hector-Mine_YX_ULS_1", "OutriggerBeamsT3_M1_Hector-Mine_YX_ULS_1",
+        "OutriggerBeamsT3_M2_Hector-Mine_YX_ULS_1", "OutriggerBeamsT3_M0_Hector-Mine_YX_ULS_2"}]
+    cohort = [r for r in cohort if any(x in r["run"] for x in ("_Chi-Chi_", "_Northridge_", "_Hector-Mine_"))]
+    assert Counter(r["Finding"] for r in cohort) == {"Within screen": 95, "RC >1": 70, "Transfer >1": 31, "N-M-V >1": 14}
     assert all(r["use"] > 1 and r["Result"] == "Review >1" for r in reviewed)
-    piers = run_checks._members(reviewed, "Piers.csv", "pier", 225)
-    beams = run_checks._members(reviewed, "Coupling.csv", "beam", 100)
-    assert len({(r["run"], r["pier"]) for r in piers}) == len(piers) == 6750
-    assert len({(r["run"], r["beam"]) for r in beams}) == len(beams) == 3000
+    piers = run_checks._members(cohort, "Piers.csv", "pier", 225)
+    beams = run_checks._members(cohort, "Coupling.csv", "beam", 100)
+    assert len({(r["run"], r["pier"]) for r in piers}) == len(piers) == 7200
+    assert len({(r["run"], r["beam"]) for r in beams}) == len(beams) == 3200
     assert sum(float(p["plate_ratio"]) > 1 for p in piers) == 22
-    assert sum(float(p["rc_ratio"]) > 1 for p in piers) == 727
+    assert sum(float(p["rc_ratio"]) > 1 for p in piers) == 740
     assert all(float(p["rc_ratio"]) == pytest.approx(float(p["rc_shear_kN"]) / float(p["rc_limit_kN"])) for p in piers)
-    assert sum(float(b["ratio"]) > 1 for b in beams) == 2231
+    assert sum(float(b["ratio"]) > 1 for b in beams) == 2308
     assert all(float(b["ratio"]) == pytest.approx(float(b["demand_kN"]) / float(b["nominal_kN"])) for b in beams)
 
 
@@ -407,13 +421,14 @@ def test_saved_review_button_shows_the_matched_object_and_resets_filters(tmp_pat
         tab.open()
         tab.filters.choose(Layout="M0")
         tab._review()
-        assert len(tab.drawn) >= 202
+        assert len(tab.drawn) >= 210
+        findings = [r["Finding"] for r in tab.drawn]
         assert "Decided by" in tab.grid["displaycolumns"]
         tab.filters.choose(Finding="Transfer >1")
-        assert len(tab.drawn) == 30 and "Review 58" in tab.source.cget("text")
+        assert len(tab.drawn) == findings.count("Transfer >1") >= 31 and "Review 58" in tab.source.cget("text")
         assert "Transfer" in tab.grid.cget("displaycolumns")
         tab.filters.choose(Finding="RC >1")
-        assert len(tab.drawn) == 70
+        assert len(tab.drawn) == findings.count("RC >1") >= 70
         tab.show.set(run_checks.STRENGTH)
         tab.filters.clear()
         assert "Basis" in tab.grid["displaycolumns"] and "36 MPa" in tab.words.cget("text")

@@ -78,19 +78,22 @@ def folder(outputs):
 def report_file(outputs, kind):
     """Prefer more runs, then more matched reference pages. [REF docs/source/components/ui/size_results.py.md]"""
     xml = {"xlsx": "xl/sharedStrings.xml", "docx": "word/document.xml"}[kind]
-    best, score = None, (-1, -1)
+    best, score = None, (-1, -1, -1)
     for folder in (Path(outputs or "", QUEUE, "Results"), REPORT):
         path = folder / f"{NAME}.{kind}"
         try:
             with ZipFile(path) as package, package.open(xml) as stream:
                 # Both exports place this note near the start. A later copy time
                 # alone cannot distinguish a snapshot taken before publication.
-                note = re.search(rb"Reference pages matched (\d+) of (\d+) runs\.", stream.read(512 * 1024))
+                note = re.search(rb"Reference pages matched (\d+) of (\d+) runs\.([^<]*)", stream.read(512 * 1024))
         except (OSError, BadZipFile, KeyError, EOFError):
             continue
-        pages, runs = map(int, note.groups()) if note else (0, 0)
-        if pages <= runs <= RUNS and (runs, pages) > score:
-            best, score = path, (runs, pages)
+        pages, runs = map(int, note.group(1, 2)) if note else (0, 0)
+        # The publisher can have the same pages before the independent cover audit arrives.
+        missing = re.search(rb"(\d+) audits unmatched\.", note[3]) if note else None
+        audited = max(0, runs - int(missing[1])) if missing else -1
+        if pages <= runs <= RUNS and (runs, pages, audited) > score:
+            best, score = path, (runs, pages, audited)
     return best
 
 
