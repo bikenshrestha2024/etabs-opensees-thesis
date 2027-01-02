@@ -1,6 +1,6 @@
 ﻿layout,direction,part,state,start_s,end_s,record_s,top_X_mm,top_X_at_s,top_Y_mm,top_Y_at_s,drift_X_percent,drift_Y_percent,base_shear_X_kN,base_shear_Y_kN,highest_use,check,result,excel,word,data
 M0,YX,1,Finished,5.43,15.43,45.29,357.4,2.91,401.3,3.164,0.5555,0.613,69524,64603,0.723,Shear walls: residual shear in RC and jamb links over the RC reference,Met,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/Final_029_M0_Hector_Mine_YX_Results_6e146c.xlsx,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/Final_029_M0_Hector_Mine_YX_Results_d030bf.docx,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/final_M0_Hector-Mine_YX_1.zip
-M1,YX,1,Waiting,5.43,15.43,,,,,,,,,,,,,,,
+M1,YX,1,Finished,5.43,15.43,45.29,355.2,1.55,405.7,3.135,0.5512,0.6223,68849,65324,0.6874,Shear walls: residual shear in RC and jamb links over the RC reference,Met,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/Final_030_M1_Hector_Mine_YX_Results_70b25e.xlsx,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/Final_030_M1_Hector_Mine_YX_Results_0057b6.docx,https://github.com/bikenshrestha2024/etabs-opensees-thesis/releases/download/depth650-records-20261227/final_M1_Hector-Mine_YX_1.zip
 M2,YX,1,Waiting,5.43,15.43,,,,,,,,,,,,,,,
 M3,YX,1,Waiting,5.43,15.43,,,,,,,,,,,,,,,
 M4,YX,1,Waiting,5.43,15.43,,,,,,,,,,,,,,,
