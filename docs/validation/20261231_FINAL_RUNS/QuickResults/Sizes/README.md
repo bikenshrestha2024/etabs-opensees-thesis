@@ -1,6 +1,6 @@
 # Results for the final sizes, M0 to M6
 
-**35 of 133 short runs are finished. All 35 intervals pass the project checks. Each governing ratio is inside its limit. Review references separately. A ratio of 1.00 is the limit.**
+**37 of 133 short runs are finished. All 37 intervals pass the project checks. Each governing ratio is inside its limit. Review references separately. A ratio of 1.00 is the limit.**
 
 ## Sizes and D/C ratios
 
@@ -55,6 +55,8 @@
 | M4 | Northridge | XY | 1 | latest | 6.0 | 397 | 796 | 0.54 | 1.10 | 64,199 | 67,751 | 0.73 | Dampers: force over the rating, with margins |
 | M5 | Northridge | XY | 1 | latest | 6.0 | 360 | 750 | 0.57 | 1.00 | 62,375 | 70,347 | 0.79 | Shear walls: shear of one pier, plate alone, with safety factors |
 | M6 | Northridge | XY | 1 | latest | 6.0 | 381 | 766 | 0.57 | 1.03 | 62,947 | 67,708 | 0.75 | Dampers: force over the rating, with margins |
+| M0 | Hector Mine | YX | 1 | latest | 10.0 | 357 | 401 | 0.56 | 0.61 | 69,524 | 64,603 | 0.72 | Shear walls: residual shear in RC and jamb links over the RC reference |
+| M1 | Hector Mine | YX | 1 | latest | 10.0 | 355 | 406 | 0.55 | 0.62 | 68,849 | 65,324 | 0.69 | Shear walls: residual shear in RC and jamb links over the RC reference |
 
 ## Gravity, ESM and MRSM together
 
@@ -75,7 +77,7 @@
 | M6 | ULS | 2.33 | 30,468 | 28,597 | 2.5 | 0.67 | 1.15 | 523 | 818 | 0.54 | 0.69 | 413 | 531 | 0.98 | 0.58 | 0.90 | 0.90 | 0.91 | 0.71 | 0.46 |
 | M6 | SLS | 2.01 | 29,077 | 23,355 | 0.6 | 0.13 | 0.20 | 102 | 142 | 0.11 | 0.14 | 82 | 107 | — | — | — | — | — | — | 0.33 |
 
-## Members in the 35 finished runs
+## Members in the 37 finished runs
 
 **No listed governing ratio exceeds 1. Review the supplementary comparisons and missing evidence separately.**
 
@@ -124,7 +126,7 @@
 
 - Every run names its bars. New runs have the continuous beam bars with a stirrup leg for each bar, earlier runs the set before. The sizes are the same. Gravity, ESM and MRSM belong to the new bars.
 - Dampers take no force in ESM and MRSM, and the plates are not checked there.
-- The layouts have different finished runs. Compare them within one earthquake.
-- The runs are short intervals in one direction. They are sizing trials and no design approval.
+- Compare layouts only for the same motion, direction, interval and beam bars.
+- Keep means retain the trial size under the governing checks. Supplementary comparisons, detailing and full records remain open.
 
 Tables: [Sizes](Sizes.csv), [Response](Response.csv), [Checks](Checks.csv), [Results](Results.csv), [Linear](Linear.csv), [Methods](Methods.csv) (gravity, ESM and MRSM apart), [Dampers](Dampers.csv). Written by `size_report.py`.

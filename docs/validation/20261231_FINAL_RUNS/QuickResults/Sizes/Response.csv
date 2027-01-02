@@ -34,3 +34,5 @@ OutriggerBeamsT3_M3_Northridge_XY_ULS_1,M3,Northridge,XY,1,new,2.52,6.0,377.8,4.
 OutriggerBeamsT3_M4_Northridge_XY_ULS_1,M4,Northridge,XY,1,new,2.52,6.0,396.6,4.7,0.5426,7,64199,796.5,5.165,1.098,19,67751,0.735,"Dampers: force over the rating, with margins"
 OutriggerBeamsT3_M5_Northridge_XY_ULS_1,M5,Northridge,XY,1,new,2.52,6.0,359.7,4.705,0.5733,7,62375,749.7,5.05,0.9995,17,70347,0.794,"Shear walls: shear of one pier, plate alone, with safety factors"
 OutriggerBeamsT3_M6_Northridge_XY_ULS_1,M6,Northridge,XY,1,new,2.52,6.0,381.0,4.713,0.572,7,62947,765.9,5.12,1.0289,17,67708,0.753,"Dampers: force over the rating, with margins"
+OutriggerBeamsT3_M0_Hector-Mine_YX_ULS_1,M0,Hector Mine,YX,1,new,5.43,10.0,357.4,2.91,0.5555,6,69524,401.3,3.164,0.613,20,64603,0.723,Shear walls: residual shear in RC and jamb links over the RC reference
+OutriggerBeamsT3_M1_Hector-Mine_YX_ULS_1,M1,Hector Mine,YX,1,new,5.43,10.0,355.2,1.55,0.5512,5,68849,405.7,3.135,0.6223,20,65324,0.687,Shear walls: residual shear in RC and jamb links over the RC reference
