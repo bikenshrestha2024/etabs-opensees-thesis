@@ -1,6 +1,6 @@
 # Hector Mine: M0 to M6 side by side
 
-**11 of 28 runs of this set are finished. Still to come: M6 YX part 1, M5 YX part 2, M6 YX part 2, M0 XY part 1, M1 XY part 1, M2 XY part 1, M3 XY part 1, M4 XY part 1, M5 XY part 1, M6 XY part 1, M0 XY part 2, M1 XY part 2, M2 XY part 2, M3 XY part 2, M4 XY part 2, M5 XY part 2, M6 XY part 2.** Every deciding check of the finished nonlinear runs is met.
+**12 of 28 runs of this set are finished. Still to come: M6 YX part 1, M6 YX part 2, M0 XY part 1, M1 XY part 1, M2 XY part 1, M3 XY part 1, M4 XY part 1, M5 XY part 1, M6 XY part 1, M0 XY part 2, M1 XY part 2, M2 XY part 2, M3 XY part 2, M4 XY part 2, M5 XY part 2, M6 XY part 2.** Every deciding check of the finished nonlinear runs is met.
 
 These are short sizing trials and no full records of NBC 105:2025 main code §9.3, printed pp. 45–48. It is a research result and no design approval.
 
@@ -33,7 +33,7 @@ The layout opens the page of the run with its curves, Excel workbook and Word re
 | [M2](../../Runs/038_M2_Hector_Mine_YX_2/README.md) | YX | Finished | 200 | 403 | 0.24 | 0.50 | 36,718 | 37,674 | 0.56 | Dampers: force over the rating, with margins | Met |
 | [M3](../../Runs/039_M3_Hector_Mine_YX_2/README.md) | YX | Finished | 178 | 381 | 0.22 | 0.48 | 36,560 | 37,476 | 0.56 | Shear walls: shear of one pier, plate alone, with safety factors | Met |
 | [M4](../../Runs/040_M4_Hector_Mine_YX_2/README.md) | YX | Finished | 187 | 390 | 0.23 | 0.49 | 36,681 | 37,418 | 0.54 | Dampers: force over the rating, with margins | Met |
-| M5 | YX | Waiting |  |  |  |  |  |  |  |  |  |
+| [M5](../../Runs/041_M5_Hector_Mine_YX_2/README.md) | YX | Finished | 167 | 358 | 0.21 | 0.45 | 35,624 | 38,577 | 0.57 | Columns: axial force over 0.80 P0 | Met |
 | M6 | YX | Waiting |  |  |  |  |  |  |  |  |  |
 | M0 | XY | Waiting |  |  |  |  |  |  |  |  |  |
 | M1 | XY | Waiting |  |  |  |  |  |  |  |  |  |

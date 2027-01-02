@@ -1,6 +1,6 @@
 # Results for the final sizes, M0 to M6
 
-**46 of 133 short runs are finished. Project D/C inside the stated limits in 46 short intervals. Design acceptance remains open. Review references separately. A ratio of 1.00 is the limit.**
+**49 of 133 short runs are finished. Project D/C inside the stated limits in 49 short intervals. Design acceptance remains open. Review references separately. A ratio of 1.00 is the limit.**
 
 ## Sizes and D/C ratios
 
@@ -66,6 +66,9 @@
 | M2 | Hector Mine | YX | 2 | latest | 5.0 | 200 | 403 | 0.24 | 0.50 | 36,718 | 37,674 | 0.56 | Dampers: force over the rating, with margins |
 | M3 | Hector Mine | YX | 2 | latest | 5.0 | 178 | 381 | 0.22 | 0.48 | 36,560 | 37,476 | 0.56 | Shear walls: shear of one pier, plate alone, with safety factors |
 | M4 | Hector Mine | YX | 2 | latest | 5.0 | 187 | 390 | 0.23 | 0.49 | 36,681 | 37,418 | 0.54 | Dampers: force over the rating, with margins |
+| M5 | Hector Mine | YX | 2 | latest | 5.0 | 167 | 358 | 0.21 | 0.45 | 35,624 | 38,577 | 0.57 | Columns: axial force over 0.80 P0 |
+| M6 | Hector Mine | YX | 2 | latest | 5.0 | 178 | 372 | 0.22 | 0.47 | 36,011 | 37,227 | 0.53 | Dampers: force over the rating, with margins |
+| M0 | Hector Mine | XY | 1 | latest | 3.0 | 304 | 578 | 0.43 | 0.86 | 60,132 | 64,521 | 0.68 | Columns: bending in both directions with axial force over the confined strength |
 
 ## Gravity, ESM and MRSM together
 
@@ -92,10 +95,10 @@ Whole wall section takes the concrete, the bars and the steel plate of a pier to
 
 | Comparison | Highest | Run | Storey, member | Runs above 1 | Earlier comparison | Its highest | Decided by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Whole wall section, concrete, bars and plate together | 0.98 | M5 Northridge XY part 1 | 1, X12_Z0-2.5_X16-18 | 0 of 46 | Plate alone | 1.22 | Strain of the steel plate |
-| Coupling beam diagonals, only tension adds to the shear | 1.17 | M5 Northridge YX part 1 | 1, 722 | 41 of 46 | Compression counted like tension | 1.31 | Rotation |
+| Whole wall section, concrete, bars and plate together | 0.98 | M5 Northridge XY part 1 | 1, X12_Z0-2.5_X16-18 | 0 of 49 | Plate alone | 1.22 | Strain of the steel plate |
+| Coupling beam diagonals, only tension adds to the shear | 1.17 | M5 Northridge YX part 1 | 1, 722 | 42 of 49 | Compression counted like tension | 1.31 | Rotation |
 
-## Members in the 46 finished runs
+## Members in the 49 finished runs
 
 **No listed governing ratio exceeds 1. Review the supplementary comparisons and missing evidence separately.**
 
@@ -134,7 +137,7 @@ Whole wall section takes the concrete, the bars and the steel plate of a pier to
 
 ![Highest use of every member. 1.00 is the limit](01_Uses.png)
 
-![Top displacement, drift and base shear, Northridge XY](02_Response.png)
+![Top displacement, drift and base shear, Hector Mine YX](02_Response.png)
 
 ![Highest D/C ratio in each layout, all finished runs](03_Layouts.png)
 
